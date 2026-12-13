@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelter 节奏线大纲</title>
+<meta name="claude:search" content="把 Porter Robinson 与 Madeon 的歌曲 Shelter 做成一键转向节奏线关卡的框架大纲：跳舞的线玩法要点、我们的规矩、短片故事与场景库、扒歌结果、按十个段落排的难度地图、前人踩过的坑和对策、制作顺序。首屏是天空蓝底，一条按点击疏密起伏的白色折线配一条场景色带。类似跳舞的线（Dancing Line）饭制关卡的策划文档。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1430);--ink:light-dark(#0f1d3a,#e8eefc);--mute:light-dark(#4b5b7c,#a7b4d4);
+--panel:light-dark(#eef4fe,#111d44);--line:light-dark(#d6e1f4,#27345f);--accent:light-dark(#d93d74,#ff8fb4);
+--bar:light-dark(#2f6fe0,#6ea2ff);
+--sky1:light-dark(#2153cc,#0c1842);--sky2:light-dark(#4f8be9,#182c6b);--sky3:light-dark(#9fc6f6,#26408b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5.2vw,52px);line-height:1.08;margin:6px 0 18px;font-weight:700}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0 0 6px;font-weight:700}
+h3{font-size:18px;line-height:1.35;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px}
+a{color:inherit}
+.sub{color:var(--mute);max-width:72ch;margin-bottom:22px}
+.hero{background:linear-gradient(180deg,var(--sky1),var(--sky2) 62%,var(--sky3));color:#fff}
+.hero .meta{opacity:.85;font-size:14px;margin:0}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.lead{font-size:clamp(17px,1.6vw,19px);line-height:1.75;max-width:62ch}
+.ask{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:16px 18px}
+.ask ol{margin:6px 0 0;padding-left:1.3em}.ask li{margin:6px 0}
+#zz{display:block;width:100%;height:clamp(120px,18vw,190px);margin-top:18px}
+#zz .ln{fill:none;stroke:#fff;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+#zz .gl{fill:none;stroke:rgba(255,255,255,.28);stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+#zz .sep{stroke:rgba(255,255,255,.3);stroke-dasharray:2 5}
+#zz .hd{fill:#fff}#zz .hl{fill:rgba(255,255,255,.3)}
+.strip{display:flex;gap:3px}
+.blk{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}
+.blk i{display:block;height:22px;border-radius:5px}
+.blk b{font-size:14px;margin-top:6px}.blk span{opacity:.88}
+.dots{letter-spacing:1px;color:#ffd7e6}
+.cap{font-size:14px;opacity:.88;margin-top:16px;max-width:80ch}
+nav.toc{position:sticky;top:0;z-index:5;display:flex;gap:6px;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+nav.toc a{flex:none;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--panel)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+.alt{background:var(--panel)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card p:last-child,.card ul:last-child,.card ol:last-child{margin-bottom:0}
+.hot{border-color:var(--accent)}
+ul.tight,ol.tight{margin:0;padding-left:1.2em}.tight li{margin:5px 0}
+.k{color:var(--accent);font-weight:700}
+.big{font-size:clamp(28px,4vw,44px);font-weight:700;line-height:1.1}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px;margin:8px 0 26px}
+.fig{border-top:2px solid var(--ink);padding-top:8px}.fig small{display:block;color:var(--mute);font-size:13px;line-height:1.5;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+.act{margin:26px 0 10px;font-size:15px;color:var(--mute)}
+.scn{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.scn .card{padding:14px 16px}
+.pal{display:flex;gap:4px;margin:8px 0}.pal i{flex:1;height:10px;border-radius:3px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;background:var(--panel);color:var(--mute);margin-top:4px}
+.alt .tag{background:var(--bg)}
+.rows{display:grid;gap:7px;margin:6px 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.row .tr{height:16px;background:var(--panel);border-radius:4px}.row .tr i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.alt .row .tr{background:var(--bg)}
+.row em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;counter-reset:s}
+.flow .card h3{font-size:16px}
+.sev{color:var(--accent);letter-spacing:1px;white-space:nowrap}
+.note{font-size:14px;color:var(--mute)}
+.refs{columns:2 340px;column-gap:28px}.refs .card{break-inside:avoid;margin-bottom:16px}
+.refs a{overflow-wrap:anywhere}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:820px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.blk b{font-size:13px}.blk{font-size:12px}.row{grid-template-columns:minmax(0,5.5em) minmax(0,1fr) 2.6em}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero band">
+<div class="wrap">
+<p class="meta">一键转向的节奏线关卡 · 框架大纲 v0 · 2026-12-13</p>
+<h1>Shelter：一条线，走完整首歌</h1>
+<div class="top">
+<div>
+<p class="lead">把 Shelter 标准版（3:39，100 BPM，C 大调）做成一条一键转向的线，电脑和手机都能玩。前 20 秒教会玩家，前一分钟跟主旋律（人声切片和人声），中段逐步换到反拍、琶音和相位切片，2:53 起的最终 drop 最难，最后一段副歌把线送进星海。场景顺着短片的情绪走：醒来、造世界、草原、孤独与故障、回忆、末日与启程。</p>
+<p class="lead">我们不是第一个：饭制作者 BluesDawn 照着同一部短片做的《避难所》，拿过 2020 年度最佳饭制冠军。所以这一版也要做出不一样的东西。</p>
+</div>
+<div class="ask">
+<h3>要你拍板的几件事</h3>
+<ol>
+<li>"线不离中心"我理解为：镜头跟着线头，线头永远落在屏幕中心的一个框里。对吗？</li>
+<li>用网页做（一个链接，电脑手机都能玩），不用 Unity。同意吗？</li>
+<li>钻石：做成"记忆碎片"和故事绑在一起，还是干脆不要？</li>
+<li>歌停之后，要不要十秒左右不用操作的尾声：爸爸的信、真实的舱？</li>
+<li>把你手上的 Shelter 音频文件给我，我用它把每一拍扒到毫秒。</li>
+</ol>
+</div>
+</div>
+<svg id="zz" role="img" aria-label="全曲路线示意：折线越密，点击越密"></svg>
+<div class="strip" id="strip"></div>
+<p class="cap">折线越密，点击越密；色带是每一幕的场景色，圆点是难度。时间按标准版 3:39、100 BPM、第一拍约 0.32 秒算，拿到你的音频后精确到毫秒。</p>
+</div>
+</header>
+
+<nav class="toc scroll" aria-label="章节">
+<a href="#game">跳舞的线</a><a href="#rules">规矩</a><a href="#story">故事</a><a href="#scenes">场景库</a><a href="#song">扒歌</a><a href="#map">地图</a><a href="#pitfalls">前人的坑</a><a href="#pipeline">怎么做</a><a href="#tech">技术</a><a href="#steps">顺序</a><a href="#refs">来源</a>
+</nav>
+
+<main>
+<section class="band" id="game"><div class="wrap">
+<h2>跳舞的线是怎么回事</h2>
+<p class="sub">猎豹移动和 BoomBit 联合开发、猎豹发行，2016 年 12 月 12 日上线手机，用 Unity 做的 3D 游戏；2026 年 5 月底上了 Steam，电脑版用鼠标或键盘的一个键。下面只留做关卡要知道的部分。</p>
+<div class="figs">
+<div class="fig"><div class="big">56</div><small>移动版关卡数（另有几关因歌曲授权到期下架）</small></div>
+<div class="fig"><div class="big">357 下</div><small>官方认定最难的《赛车》：2 分 24 秒、110 BPM 里的点击数</small></div>
+<div class="fig"><div class="big">3 顶皇冠</div><small>每关的存档点，捡到才能从这里复活</small></div>
+<div class="fig"><div class="big">约 10 颗</div><small>每关的钻石，有的放在判定更严的小路上</small></div>
+</div>
+<div class="cols">
+<div class="card"><h3>核心规则</h3><ul class="tight">
+<li>线自己以恒定速度往前走，点一下拐 90°。</li>
+<li>大部分关卡只在两个固定方向之间来回切，饭制模板里就叫"第一朝向、第二朝向"；少数关卡在特定位置换方向，做出四个方向。</li>
+<li>只有线头参与判定，线头的碰撞体比看起来小一圈，所以有容错。</li>
+<li>撞到障碍、掉进虚空就失败；线头离地（飞跃中）时点击无效。</li>
+<li>进度用百分比显示，终点是一座金字塔。</li>
+</ul></div>
+<div class="card"><h3>画面和镜头</h3><ul class="tight">
+<li>斜俯视的 3D 世界，场景跟着音乐生长、坍塌：路会从天上掉下来、从坑里升起来、从侧面滑进来。</li>
+<li>转角处可以开"引导线"方框提示；Steam 版一度把它换成练习模式，因新玩家差评撤回。</li>
+<li>转弯和捡钻石的音效跟着当前歌曲的调和速度走。</li>
+</ul></div>
+<div class="card"><h3>玩家喜欢和讨厌什么</h3><ul class="tight">
+<li>喜欢：音乐、氛围、关卡多样，"上手简单、放不下"。</li>
+<li>讨厌：广告和付费墙（最多）、卡顿、点了没转、音乐跑在画面前面、屏幕震动、后期关卡没有引导只能背。</li>
+</ul></div>
+</div>
+<h3 style="margin-top:26px">我们留什么、改什么、砍什么</h3>
+<div class="cols">
+<div class="card"><h3>保留</h3><p>一键转 90°、两个方向交替、恒速、只判线头、百分比、检查点、路随音乐出现、终点有个仪式。</p></div>
+<div class="card"><h3>改</h3><p>线的位置由音乐时间决定，误差不累积；镜头把线头锁在中心框；开局做延迟校准；名字、画风、关卡全部自己做，不复刻官方关卡。</p></div>
+<div class="card"><h3>砍</h3><p>广告、体力、付费；引导线（路本身就是引导）；跳跃、传送、变速这些额外机制，除非某个场景非用不可。每个元素要么做好，要么不做。</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="rules"><div class="wrap">
+<h2>我们的基本规矩</h2>
+<p class="sub">前三条是你定的，后面是为了让前三条在电脑和手机上都站得住。</p>
+<div class="cols" id="rulelist"></div>
+</div></section>
+
+<section class="band" id="story"><div class="wrap">
+<h2>Shelter 讲了什么</h2>
+<p class="sub">官方简介：17 岁的 Rin 独自生活在一个未来的模拟世界里，每天醒来用一块平板给自己造一个新世界。现实里，她昏睡的身体在一艘小飞船里漂过宇宙。下面是我把 6 分 6 秒的正片逐段看完、再对照字幕时间轴和官方资料整理的，时间都是片中时间。</p>
+<div class="cols">
+<div class="card"><h3>片子讲的顺序</h3><ul class="tight">
+<li><b>0:00–0:49</b> 歌还没开始：水下的梦、醒来，Rin 的独白说一切早已不再改变，她习惯了，也不觉得孤单。</li>
+<li><b>0:49–2:45</b> 歌起：在玻璃穹顶的房间里拿起平板，光柱一道道落下，积木拼成高塔，雪坡、红岩峡谷、极光、草原巨树一个接一个长出来。</li>
+<li><b>2:45–3:23</b> 热闹退去：竹林浅水、浴缸、夜里的房间；世界开始故障，黑白枯树林里挂着方块。</li>
+<li><b>3:23–4:19</b> 记忆回来：街道被数据重建，她变成发光的影子，旁观 7 岁的自己和爸爸：公园沙坑、圣诞、樱花、新年参拜；爸爸在全息屏前造东西；电视里的东京成了废墟。</li>
+<li><b>4:19–4:50</b> 末日：一颗月亮大小的天体压在城市上空，火箭升空，一道强光。</li>
+<li><b>4:50–5:43</b> 歌停：爸爸留在系统里的信；回忆让她难过，也让她更坚强；天空中的小浮岛、草原；最后镜头回到星海里那台漆黑的舱，真实的她连着线缆。</li>
+<li><b>5:43–6:06</b> 片尾字幕。</li>
+</ul></div>
+<div class="card"><h3>按真实时间排</h3><ul class="tight">
+<li>7 岁的 Rin 和爸爸住在东京，爸爸是科学家兼工程师。</li>
+<li>一颗月亮大小的天体朝地球撞来。爸爸一边陪她把日子过好，一边偷偷造了一艘带维生系统的单人飞船和一个模拟世界。</li>
+<li>撞击前，他抹去她关于自己和地球的记忆，留下一封会在将来送到她手里的信，把她接进模拟世界、送上太空。</li>
+<li>十年后，17 岁的 Rin 每天在模拟里用平板画出新世界。</li>
+<li>世界里出现她没画过的画面，记忆和爸爸的信回来了；她决定带着这些往前走。</li>
+</ul></div>
+</div>
+<div class="card hot" style="margin-top:16px"><h3>对游戏最有用的一句话</h3><p>这条线就是 Rin：一个人往前走，被爸爸的爱托着，一路把世界画出来，最后飞进星海。所以全关只有一个核心招：<span class="k">光柱造路</span>。路从光里长出来，越往后出现得越晚，玩家越要靠耳朵。</p></div>
+</div></section>
+
+<section class="band alt" id="scenes"><div class="wrap">
+<h2>场景库：二十多个能用的画面</h2>
+<p class="sub">全部来自正片，时间是片中时间。我们只取"地点、颜色、情绪"，画面用自己的 low-poly 风格重画，不搬原片的镜头和人物画法。色条是每个场景的三个主色。</p>
+<div id="scn"></div>
+</div></section>
+
+<section class="band" id="song"><div class="wrap">
+<h2>扒歌 v0：Shelter 的骨架</h2>
+<p class="sub">还没用你的音频。这一版用几份公开数据互相印证：EDMProd 的逐小节编曲拆解、osu! 社区三张 Shelter 谱面的节拍和每小节音符数、AcousticBrainz 上十几份不同音频文件的节拍分析、同步歌词的时间戳（只取时间）。段落边界的误差在半拍以内。</p>
+<div class="figs">
+<div class="fig"><div class="big">3:39</div><small>标准版时长（约 219 秒）；短片版 6:06</small></div>
+<div class="fig"><div class="big">100 BPM</div><small>全曲不变速，4/4 拍，C 大调</small></div>
+<div class="fig"><div class="big">2.4 秒</div><small>一小节；全曲 92 小节，8 小节一段</small></div>
+<div class="fig"><div class="big">≈0.32 秒</div><small>第一拍的位置；不同音频文件相差 0.03–0.42 秒，必须在你那份上实测</small></div>
+</div>
+<div class="cols">
+<div class="card"><h3>每段有多少节奏可以采</h3>
+<p class="note">osu! 4K 谱面（Zyph）每小节的音符数，按段平均。它代表"这一段能拿来点的东西有多少"，不是我们的点击数。</p>
+<div class="rows" id="dens"></div>
+<p class="note">要点：主歌 2 是全曲最空的一段；两个 drop 和最终 drop 最满；Drop 1 在 0:19 就来了，比主歌还早。</p></div>
+<div class="card"><h3>和短片怎么对上</h3><ul class="tight">
+<li>歌在短片里从 <b>0:49.6</b> 开始（osu! 上有人对着片子的音轨做谱，第一拍就在这里）。</li>
+<li>短片把最终 drop 加长了一倍，用来放回忆蒙太奇（片中 3:42–4:19）；歌在 4:43 之后还放慢收尾，标准版没有这一段。</li>
+<li>歌停之后还有约一分钟独白和片尾，所以"爸爸的信""真实的舱"在标准版里没有对应的音乐。</li>
+</ul>
+<h3 style="margin-top:14px">拿到你的音频后，这样扒</h3><ol class="tight">
+<li>测 BPM 和第一拍，画出节拍网格（每拍 0.6 秒，十六分音符 0.15 秒）。</li>
+<li>把歌分成人声、鼓、其他几轨，每轨找起音点，得到"人声落点、切片落点、鼓点、琶音"几张时间表。</li>
+<li>所有候选点吸到网格上，我边听边对波形人工过一遍。</li>
+<li>输出每段的候选点击表，你听一遍确认，再交给地图生成。</li>
+</ol></div>
+</div>
+</div></section>
+
+<section class="band alt" id="map"><div class="wrap">
+<h2>地图：十段，难度一路往上</h2>
+<p class="sub">每段写清楚：歌里有什么、放哪个场景、线跟哪一层、多难、这一段的招。全关大约 300 到 350 下，平均每分钟 90 到 100 下；最密的最终 drop 每秒 3 到 4 下。作为参照，官方最难的《赛车》2 分 24 秒里有 357 下。</p>
+<div class="scroll"><table class="stack"><thead><tr><th>段落</th><th>时间</th><th>小节</th><th>歌里有什么</th><th>场景（片中时间）</th><th>线跟哪一层</th><th>难度</th><th>这一段的招</th></tr></thead><tbody id="maprows"></tbody></table></div>
+<div class="cols" style="margin-top:22px">
+<div class="card"><h3>难度靠什么往上加</h3><ul class="tight">
+<li>跟的层越来越往里：强拍 → 主旋律（切片和人声） → 反拍和切分 → 琶音和十六分。</li>
+<li>路提前出现的时间越来越短：前面整段亮着，后面只提前一拍左右亮起。</li>
+<li>镜头越来越会动，但从不和连点叠在一起。</li>
+<li>速度和路宽全关不变，不拿这两样加难度。</li>
+</ul></div>
+<div class="card"><h3>全关只用四个招</h3><ul class="tight">
+<li><b>光柱造路</b>：路从光里长出来，贯穿全关，也是难度的旋钮。</li>
+<li><b>故障</b>：副歌 2 的世界会闪、会掉色，但路本身不变。</li>
+<li><b>回忆切换</b>：最终 drop 每两小节在拍子上切一段回忆，线不停。</li>
+<li><b>末日拉远</b>：最后的副歌镜头拉远，看见压在城市上空的星球，最后一下后线升空。</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="pitfalls"><div class="wrap">
+<h2>前人踩过的坑，我们怎么避开</h2>
+<p class="sub">来源：跳舞的线 Wiki 上官方和饭制关卡的条目、Steam 和 App Store 的差评、饭制模板作者写明的已知问题、年度最佳饭制评选的扣分细则，以及冰与火之舞、Rhythm Quest、Geometry Dash、Beat Saber 这些同类游戏作者的经验。按严重程度排，三个点表示会毁掉一关。</p>
+<div class="cols" style="margin-bottom:22px">
+<div class="card hot"><h3>已经有人做过 Shelter</h3><p>BluesDawn 的《避难所》收在他的合集 Dawn Line 里（Unity 做的，Windows 和安卓），同样照着这部短片改编，拿过 2020 年度最佳饭制冠军。下一步先看它的通关视频，记下它用了哪些场景和招，我们刻意走不一样的路。冰与火之舞的创意工坊里也有好几张 Shelter 谱面可以参考节奏取舍。</p></div>
+<div class="card"><h3>饭制圈怎么打分（满分 60）</h3><p>年度评选按内容 12、画面基础 12、画面发展 8、易玩性 12、主题 8、创意 8 打分。易玩性从 6 分起：能靠耳朵通关 +2，盲点 −2；路线一目了然 +2，要背板 0，看不清 −2；难度合适 +1；存档点和收集物位置合适 +1；穿模、判定失误、卡顿、音画不同步都扣分。布景要求"风格统一又有变化，大约每小节都能看到变化"。这套标准直接当我们的验收清单。</p></div>
+</div>
+<div class="scroll"><table class="stack"><thead><tr><th>环节</th><th>坑</th><th>为什么会这样</th><th>我们怎么避开</th><th>严重</th><th>出处</th></tr></thead><tbody id="pitrows"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="pipeline"><div class="wrap">
+<h2>饭制关卡怎么做出来的，我们怎么做</h2>
+<p class="sub">饭制圈主流是 Unity 加现成模板，也有人做过网页版。思路都一样：先有节拍，再由节拍"算"出路，最后把场景和镜头挂上去。</p>
+<div class="cols">
+<div class="card"><h3>他们用的模板</h3><ul class="tight">
+<li><b>冰焰模板</b>（MaxIceFlame）：线有第一、第二朝向，默认线速 12，钻石上限 10；相机分"跟随、旋转、缩放"三层；场景动画用 Timeline；自带检查点、假线、障碍、百分比、终点金字塔、落点预测、引导线、自动播放。</li>
+<li><b>DL-Sample</b>（nfr1e）：时间是唯一输入，路径由节拍算出来；踩音可以手点录制或导入 osu! 谱面，作者自己写明还有偏移问题。</li>
+<li><b>LAM0578 模板</b>：能导入 Arcaea 谱面生成路，有节拍线显示和延迟校准向导；已知问题是暂停恢复后时间有偏差。</li>
+<li><b>网页上</b>：有人用 Three.js 加 Cannon.js 复刻，有能读 osu! 谱面的网页模拟器，还有导出到 Unity 模板的网页版"舞线设计器"。</li>
+</ul></div>
+<div class="card"><h3>他们的流程</h3><p>定 BPM 和偏移 → 手点或导入谱面得到点击时间 → 按速度算出路径 → 按路宽铺路 → 用 Timeline 做场景动画 → 加镜头触发 → 放皇冠、钻石、百分比 → 自动播放测试 → 打包 Windows 和安卓，发 B 站通关视频。</p></div>
+</div>
+<h3 style="margin-top:26px">我们的流水线</h3>
+<div class="flow" id="flow"></div>
+</div></section>
+
+<section class="band" id="tech"><div class="wrap">
+<h2>技术路线：推荐网页</h2>
+<p class="sub">一个链接，电脑和手机打开就能玩，不用装东西，以后也方便直接录成视频。Unity 是饭制圈主流，也能导出网页，但在手机浏览器里更重，音频同步更难控制，所以我推荐网页。</p>
+<div class="cols">
+<div class="card"><h3>画面</h3><p>Three.js（WebGL），正交相机斜俯视；low-poly 几何体主要用代码生成，个别模型可以在 Blender 里做好导出。地砖实例化合批，切场景前预热着色器，像素比封顶。</p></div>
+<div class="card"><h3>声音和时钟</h3><p>Web Audio 整首解码播放。游戏时间 = 音频时钟 − 输出延迟 − 你的校准值；线、镜头、场景动画都按这个时间算，不按帧数。</p></div>
+<div class="card"><h3>输入</h3><p>触屏和鼠标用 pointerdown，键盘用 F；关掉双击缩放和长按菜单；按住不放不连发。</p></div>
+<div class="card"><h3>手机</h3><p>第一下点击同时解锁声音；切后台自动暂停，回来按歌曲时间重新对齐；中端手机稳 60 帧。</p></div>
+<div class="card"><h3>自己的编辑页</h3><p>一个内部页面：看波形、节拍线和候选点，挑点、一键生成路、自动跑测试、竖屏横屏切换预览。</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="steps"><div class="wrap">
+<h2>做的顺序</h2>
+<p class="sub">先把手感做对，再铺满整首，最后上美术。每一步都有明确的完成标准。</p>
+<div class="flow" id="stepflow"></div>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap">
+<h2>来源</h2>
+<div class="refs">
+<div class="card"><h3>短片和歌</h3><ul class="tight">
+<li><a href="https://www.youtube.com/watch?v=fzQ6gRAEoy0">官方短片（YouTube）</a></li>
+<li><a href="https://sheltertheanimation.com">Shelter 官方网站</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Shelter_(Porter_Robinson_and_Madeon_song)">Wikipedia：Shelter</a></li>
+<li><a href="https://www.gizmodo.jp/article/a1-pictures-shelter/">Gizmodo Japan：制作团队访谈</a></li>
+<li><a href="https://www.edmprod.com/song-analysis-porter-robinson-madeon-shelter/">EDMProd：Shelter 编曲拆解</a></li>
+<li><a href="https://www.hooktheory.com/theorytab/view/porter-robinson-and-madeon/shelter">Hooktheory：和弦与调</a></li>
+<li><a href="https://osu.ppy.sh/beatmapsets/522857">osu!：Monstrata 的短片版谱面</a></li>
+<li><a href="https://acousticbrainz.org/97a6a79f-d760-4c52-9b14-5d15408a143f">AcousticBrainz：节拍分析数据</a></li>
+</ul></div>
+<div class="card"><h3>跳舞的线和饭制</h3><ul class="tight">
+<li><a href="https://dlfm-wiki.top/wiki/%E6%B8%B8%E6%88%8F%E6%9C%BA%E5%88%B6">跳舞的线及其饭制作品 Wiki：游戏机制</a></li>
+<li><a href="https://dlfm-wiki.top/wiki/%E9%81%BF%E9%9A%BE%E6%89%80">Wiki：《避难所》条目</a></li>
+<li><a href="https://dawnline.bluesdawn.top/">Dawn Line（BluesDawn）</a></li>
+<li><a href="https://maxiceflame.github.io/tutorial/">冰焰模板使用手册</a></li>
+<li><a href="https://nfr1e.github.io/docs/dl-sample/">DL-Sample 文档</a></li>
+<li><a href="https://github.com/LAM0578/Dancing-Line-Fanmade-Template">LAM0578 饭制模板</a></li>
+<li><a href="https://docs.chinadlrs.com/docs/bfls/2026/score">年度最佳饭制评选评分标准</a></li>
+<li><a href="https://store.steampowered.com/app/4395300">Steam：Dancing Line</a></li>
+</ul></div>
+<div class="card"><h3>同类游戏的经验</h3><ul class="tight">
+<li><a href="https://adofaieditor.gitbook.io/english/know-the-basics/finding-the-correct-bpm-and-offset">冰与火之舞编辑器指南：BPM 与偏移</a></li>
+<li><a href="https://adofaieditor.gitbook.io/english/level-preparation-and-assisting-techniques/good-practices/under-over-charting">冰与火之舞编辑器指南：欠采与过采</a></li>
+<li><a href="https://rhythmquestgame.com/devlog/10.html">Rhythm Quest 开发日志 10：延迟校准</a></li>
+<li><a href="https://rhythmquestgame.com/devlog/13.html">Rhythm Quest 开发日志 13：谱面设计</a></li>
+<li><a href="https://www.gdcreatorschool.com/docs/guides/gameplay-2/pacing-3-fairness/">GD Creator School：公平</a></li>
+<li><a href="https://bsmg.wiki/mapping/intermediate-mapping.html">Beat Saber 谱面指南：可读性</a></li>
+</ul></div>
+<div class="card"><h3>网页技术</h3><ul class="tight">
+<li><a href="https://web.dev/articles/audio-output-latency">web.dev：音频输出延迟</a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay">MDN：自动播放规则</a></li>
+<li><a href="https://bugs.webkit.org/show_bug.cgi?id=221334">WebKit bug 221334：Safari 音频延迟</a></li>
+<li><a href="https://exceed7.com/native-audio/rhythm-game-crash-course/index.html">节奏游戏音频速成课</a></li>
+<li><a href="https://discourse.threejs.org/t/noticeable-hiccup-freeze-when-not-visible-object-gets-visible-for-the-first-time/64940">three.js 论坛：首次显示卡顿</a></li>
+</ul></div>
+</div>
+<footer><p>歌曲和短片的版权属于 Porter Robinson、Madeon、A-1 Pictures 等权利人。这是不商用的粉丝作品，画面全部自己画；页面默认只有你能看，公开分享前要想清楚音乐授权。本页是框架 v0，时间点来自公开数据，拿到音频后更新。</p></footer>
+</div></section>
+</main>
+
+<script>
+{
+const S=[[0,19.2,.5],[19.2,38.4,1.4],[38.4,57.6,.8],[57.6,76.8,1.1],[76.8,115.2,2],[115.2,134.4,.8],[134.4,153.6,2],[153.6,172.8,2.6],[172.8,192,3.4],[192,219,1.4]];
+const A=[
+{n:'醒来',t0:0,t1:19.2,d:1,c:['#3b2c5e','#f6c3d3']},
+{n:'造世界',t0:19.2,t1:76.8,d:2,c:['#eef5ff','#d4683f','#3fc49b']},
+{n:'草原',t0:76.8,t1:115.2,d:3,c:['#77c84f','#2f6fe0']},
+{n:'孤独',t0:115.2,t1:153.6,d:4,c:['#6f9b74','#f2a7bf','#1e1e22']},
+{n:'回忆',t0:153.6,t1:192,d:5,c:['#7fe0d6','#ff9ec2','#f6c453']},
+{n:'启程',t0:192,t1:219,d:4,c:['#7d2557','#0b1230']}];
+const fm=t=>{const s=Math.round(t);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+document.getElementById('strip').innerHTML=A.map(a=>`<div class="blk" style="flex:${a.t1-a.t0} 1 0"><i style="background:linear-gradient(90deg,${a.c.join(',')})"></i><b>${a.n}</b><span>${fm(a.t0)}</span><span class="dots">${'●'.repeat(a.d)}</span></div>`).join('');
+const cuts=A.slice(1).map(a=>a.t0);
+const zz=document.getElementById('zz');
+const draw=()=>{
+const W=zz.clientWidth,H=zz.clientHeight;if(!W)return;
+const T=219;let x=0,y=H*.6,d=`M0 ${y.toFixed(1)}`;
+for(const [t0,t1,r] of S){
+const w=(t1-t0)/T*W;let n=Math.round(r*(t1-t0)*.3);n=Math.max(2,Math.min(n,Math.floor(w/3)));if(n%2)n--;
+const dx=w/n,dy=Math.min(dx*1.15,H*.34);let up=true;
+for(let i=0;i<n;i++){x+=dx;y+=up?-dy:dy;up=!up;d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}
+}
+const sep=cuts.map(t=>{const sx=(t/T*W).toFixed(1);return `<line class="sep" x1="${sx}" y1="${(H*.08).toFixed(1)}" x2="${sx}" y2="${(H*.96).toFixed(1)}"/>`}).join('');
+zz.innerHTML=sep+`<path class="gl" d="${d}"/><path class="ln" d="${d}"/><circle class="hl" cx="${(W-8).toFixed(1)}" cy="${y.toFixed(1)}" r="9"/><circle class="hd" cx="${(W-8).toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/>`;
+};
+const ro=new ResizeObserver(draw);ro.observe(zz);
+
+const R=[
+['一键转 90°','手机点屏幕任意位置，电脑点鼠标左键或按 F。只在两个固定方向之间来回切，路像楼梯一样一直往前，不会绕回来。'],
+['线头不离中心','镜头平滑跟着线头，线头永远在屏幕中心的框里（约中心上下左右各 12%）；镜头转动、拉远拉近时也不出框。'],
+['电脑手机一样好玩','同一套规则，竖屏和横屏各自适配，两种都要过测试。'],
+['视野按秒算','不管竖屏横屏，都要能看到前方至少约 1.5 秒的路。官方《出埃及记》就因竖屏看不见侧面的路被骂。'],
+['速度恒定','全关一个速度，线段长度就是两下点击之间的时间：地图本身就是谱面。'],
+['位置跟着音乐走','线在哪儿只由歌放到哪儿决定；判定窗口内点下去，转角自动吸回正路，永远不会越走越不同步。'],
+['路宽就是判定窗口','转角处的宽度决定早按晚按能差多少，目标约正负 70 毫秒，全关统一，不搞特别严的角。'],
+['只有一种失败','掉出路面，撞到障碍也算。没有别的扣分方式。'],
+['进度和检查点','百分比加 3 个检查点（都在段落起点）；死了从最近的检查点重来，音乐同步续上。'],
+['开局先校准','听声音点拍、看画面点拍，存一个全局延迟值；蓝牙耳机尤其需要。'],
+['录给抖音也安全','中心框正好避开右侧的按钮和底部文字，竖屏录屏不用另外处理。']];
+document.getElementById('rulelist').innerHTML=R.map(([h,t])=>`<div class="card"><h3>${h}</h3><p>${t}</p></div>`).join('');
+
+const SC=[
+['醒来 · 用在前奏',[
+['水下的梦','0:00','深蓝水里的光斑和气泡，人慢慢下沉','#0b2a6b,#1f5fc4,#8fd0ff'],
+['玻璃穹顶卧室','0:29 / 2:53','几何玻璃穹顶、粉色大床、毛绒玩具、吊灯、窗外淡蓝天','#f6c3d3,#fbe7ee,#a9cdf7'],
+['夜色吊灯','0:53','紫蓝色像夜空的天花板，两盏暖色吊灯','#1b1a3d,#4a2c5e,#f6b26b']]],
+['造世界 · 用在 Drop 1、主歌 1、副歌 1',[
+['光柱','1:23 起反复出现','一道白光从天而降，新世界在落点长出来','#ffffff,#cfe9ff,#7fb6ff'],
+['积木之塔','1:19','石块在空中拼成高塔，碎块四散','#b8a98a,#e9e2d0,#8aa6c9'],
+['荒原方块城','1:23','一整块方块城在荒原上拼合又崩解','#d8c79c,#f0e6cc,#9fb2c8'],
+['白色虚空','1:29','一片雾白，只有光柱和一个小小的建筑','#f4f8ff,#dfe9f7,#bcd3ef'],
+['雪坡','1:39','深蓝天空下的雪坡，几根枯枝','#ffffff,#dbe7f5,#2a5bd0'],
+['红岩峡谷','1:43','红色砂岩、孤树、积云','#c9573a,#e9a074,#2f6fe0'],
+['金色树影','1:53','逆光的树叶，满屏暖黄','#f6c453,#fff1c9,#6b7d3a'],
+['极光雪原','1:59','绿紫极光压着雪原','#0c1a3c,#3fc49b,#b06ad6']]],
+['草原 · 用在 Drop 2',[
+['草原巨树','2:23','一望无际的草原、巨树、散落的立石、积云','#77c84f,#2f6fe0,#ffffff'],
+['石柱之巅','2:13','她站在一根高耸入云的石柱顶上','#a89c8c,#1f56c8,#ffffff'],
+['草地仰躺','2:19','俯拍，她摊开手躺在草地上','#5fae3f,#8ad065,#f2c9d6']]],
+['孤独与故障 · 用在主歌 2、副歌 2',[
+['竹林浅水','2:49','竹林里一片浅水，光脚踩进去','#6f9b74,#b9d3a6,#9cc7c4'],
+['夜里的穹顶','3:19','房间暗下来，她抱膝坐在床上','#3b3355,#7a6a8f,#f2c9d6'],
+['黑白故障林','3:09','黑白的枯树林，白色方块挂在空中，一块红色故障','#1e1e22,#f2f2f2,#e0342a']]],
+['回忆 · 用在预备 drop、最终 drop',[
+['数据重建的街道','3:29','日本住宅街从青色体素里重新长出来','#7fe0d6,#bfeff0,#e9c48f'],
+['花瓣旋涡','3:43','品红色花瓣卷成一条隧道','#ff4fae,#ffc2e2,#2a0a24'],
+['童年四季','3:49 到 4:13','夏天公园沙坑、圣诞蛋糕和小熊、樱花、新年神社','#74b85a,#c8372d,#ffd0de'],
+['爸爸的工作台','3:59','全息蓝屏和焊台，他在造什么','#0d1b4a,#3d7bff,#9fe3ff'],
+['神社参道','4:19','红色木栅、树影，父女牵手走远','#c8372d,#2f4a2a,#f3d9a4']]],
+['末日与启程 · 用在最后的副歌和尾奏',[
+['巨星压城','4:29','暮色城市上空压着一颗旋涡状的巨大星球','#7d2557,#2a1640,#e0a07a'],
+['发射','4:33 到 4:43','火箭尾迹划过天空，然后一道青白强光','#e8fff8,#7fe8d0,#2a1640'],
+['天空浮岛','5:13','天空倒映着天空，中间一小块草地','#8fd0ff,#ffffff,#77c84f'],
+['星海','5:23','只剩星星','#050a1c,#1a2a5c,#cfe0ff'],
+['真实的舱','5:33','漆黑的舱、缠绕的线缆、蓝色全息面板','#05070f,#1a2bff,#6a7ba8']]]];
+document.getElementById('scn').innerHTML=SC.map(([a,l])=>`<p class="act">${a}</p><div class="scn">${l.map(([n,t,x,c])=>`<div class="card"><h3>${n}</h3><div class="pal">${c.split(',').map(h=>`<i style="background:${h}"></i>`).join('')}</div><p>${x}</p><span class="tag">片中 ${t}</span></div>`).join('')}</div>`).join('');
+
+const D=[['前奏',15.6],['Drop 1',43.1],['主歌 1',27.8],['副歌 1',13.3],['Drop 2',43.4],['主歌 2',6],['副歌 2',19.3],['预备 drop',31.9],['最终 drop',44],['最后的副歌',28.9]];
+document.getElementById('dens').innerHTML=D.map(([n,v])=>`<div class="row"><span>${n}</span><span class="tr"><i style="width:${(v/44*100).toFixed(1)}%"></i></span><em>${v}</em></div>`).join('');
+
+const M=[
+['前奏','0:00–0:19','1–8','铺底 pad，接着十六分 pluck；4–7 小节一个小 build','醒来：夜色吊灯、玻璃穹顶卧室（0:49–1:08）','每小节第 1 拍；最后两小节跟军鼓',1,'教学：第一下提示"点屏幕或按 F"，路全亮'],
+['Drop 1','0:19–0:38','9–16','全鼓组，人声切片唱主旋律','第一次造世界：平板亮起、积木塔、荒原方块城（1:08–1:28）','切片主旋律的重音',2,'光柱落下，路从光里长出来'],
+['主歌 1','0:38–0:58','17–24','能量骤降：人声和电钢琴，鼓慢慢进来','白色虚空 → 雪坡（1:28–1:47）','每句人声的第一个重音',1,'喘口气；每 4 小节换一个世界'],
+['副歌 1','0:58–1:17','25–32','先没有鼓，反拍 pluck；最后 4 小节军鼓滚奏','红岩峡谷 → 金色树影 → 极光（1:47–2:06）','人声；最后 4 小节跟滚奏',3,'第一次连点，前面先预告'],
+['Drop 2','1:17–1:55','33–48','Drop 1 重来，后半段和弦不停、往上抬','草原巨树、石柱之巅、草地仰躺（2:06–2:45）','前半跟切片主音，后半加切分',3,'检查点 1'],
+['主歌 2','1:55–2:14','49–56','全曲最空的一段','竹林浅水 → 夜里的穹顶 → 浴缸（2:45–3:04）','只跟人声乐句',3,'路只提前一拍左右亮起：难在靠耳朵，不在快'],
+['副歌 2','2:14–2:34','57–64','层次更少，琶音藏在背景','黑白故障林（3:04–3:23）','背景琶音的重音，第一次跟副旋律',4,'检查点 2；故障只闪不改路'],
+['预备 drop','2:34–2:53','65–72','切片和和弦加了相位效果，踩镲和军鼓回来','数据重建的街道 → 发光的 Rin（3:23–3:42）','相位切片的切分',4,'张力往上推，镜头慢慢拉高'],
+['最终 drop','2:53–3:12','73–80','全曲最满：切片、十六分滚奏、低音','回忆：花瓣隧道 → 公园 → 圣诞 → 樱花 → 神社（3:42–4:19）','切片加十六分，偶有双击',5,'检查点 3；每两小节切一段回忆'],
+['最后的副歌和尾奏','3:12–3:39','81–92','全编制和人声回归；85 小节起节奏打散','巨星压城 → 火箭升空 → 强光 → 星海（4:19–4:50）','先跟人声和切片，85 小节后越来越疏',4,'镜头拉远看见星球；最后一下后线飞进星海']];
+document.getElementById('maprows').innerHTML=M.map(([a,b,c,d,e,f,g,h])=>`<tr><td><b>${a}</b></td><td class="t">${b}</td><td class="t">${c}</td><td>${d}</td><td>${e}</td><td>${f}</td><td class="sev">${'●'.repeat(g)}${a==='最后的副歌和尾奏'?' → ●':''}</td><td>${h}</td></tr>`).join('');
+
+const P=[
+['同步','早点或晚点转弯，后面越走越不同步','线的位置是一步步累加出来的：早转一点，后面每段都差同样的距离；玩家只好跟着画面晚点，越点越偏。官方《迷宫》、饭制《The End》的跳跃段都中过。','线在哪儿只由音乐时间决定；窗口内的点击把转角吸回正路，误差不累积。',3,'跳舞的线 Wiki'],
+['镜头','竖屏看不见侧面的路，只能盲点','官方《出埃及记》17% 处：手机越来越窄，竖屏视野装不下右边的路。','线头锁在中心框；视野按"前方几秒的路"算，竖屏横屏各自缩放，两种都测。',3,'跳舞的线 Wiki'],
+['可读性','低视角、遮挡、装饰抢戏，看不清路','《游乐园》《All About Us》都因此难到劝退；评选里"路线看不清"直接扣分。','路面和背景明暗拉开；装饰不压路；镜头不放太低；前景物体压暗或半透明。',3,'跳舞的线 Wiki、评选标准'],
+['扒歌','BPM 或第一拍没对准就开工','整关跟着偏，后面怎么修都别扭。','先测准：Shelter 全曲 100 BPM 不变速；第一拍在你那份音频上实测，不同文件能差 0.03 到 0.42 秒。',3,'冰与火之舞指南、AcousticBrainz'],
+['公平','靠背板：隐藏路、盲转、假路','Steam 玩家最大的抱怨之一；评选里"要背的路线"不给分。','只在音乐给出清楚提示的地方让路晚出现；先教后考；不做假路陷阱。',3,'Steam 评测、评选标准'],
+['扒歌','手点录制或导入谱面有误差','模板作者自己写明有偏移问题。','不手点：用节拍网格和起音检测出候选点，全部吸到十六分音符上，再人工过一遍。',2,'DL-Sample、冰焰模板'],
+['采音','点歌里没有的音，或者只点强拍','过度采音像乱点，欠采音像换哪首歌都行。','每一下都要能听出理由；简单段点强拍，难段才加弱拍和切分；同一乐句重复时，节奏也重复。',2,'冰与火之舞指南、Rhythm Quest'],
+['难度','难点叠难点：连点加镜头突变','《All About Us》结尾 8 连点再加低视角，大多数人死在这里。','连点时镜头不动；镜头的大动作放在点击稀的地方。',2,'跳舞的线 Wiki'],
+['难度','难度尖刺、前难后水','玩家一掉出心流就放弃。','新招先在安全处出现一次再考；难度只在段落交界处上台阶；最难段开头放检查点。',2,'GD Creator School'],
+['存档','检查点太少或位置不对','Steam 玩家点名难关缺检查点。','3 个检查点放在段落起点：1:17、2:14、2:53（最终 drop 前）。',2,'Steam 评测'],
+['同步','调了延迟，碰撞也跟着变','《All About Us》调了音画同步后，飞跃会撞上纸团。','延迟只改输入和画面的对齐，世界和碰撞永远按标准时间。',2,'跳舞的线 Wiki'],
+['同步','暂停或切后台回来对不上','模板已知问题：暂停恢复后时间有偏差。','暂停时记下歌曲时间，恢复时从同一时间重新播放并对齐。',2,'LAM0578 模板'],
+['延迟','蓝牙耳机、安卓延迟大','三种延迟里音频延迟通常最大，而且每台设备都不一样。','开局校准：听声点拍加看画面点拍，存一个全局延迟值，不分关卡。',2,'Rhythm Quest 日志 10'],
+['性能','掉帧，新场景第一次出现卡一下','Steam 评测抱怨卡顿；评选对不稳 30 帧扣分；着色器第一次编译会卡。','地砖实例化合批；场景按段加载卸载；切场景前预热；像素比封顶。',2,'Steam、three.js 论坛'],
+['性能','高刷新率屏上动画慢慢漂','按帧数累加时间，120Hz 和 60Hz 走得不一样快。','所有运动按音频时间算，不按帧数。',2,'开发者论坛'],
+['网页','声音放不出来','浏览器不允许没点过就自动出声。','开场必须点一下：这一下同时解锁声音、开始游戏。',2,'MDN'],
+['网页','iPhone 上声音卡顿或慢半拍','Safari 在蓝牙和媒体元素播放上有老问题。','用 Web Audio 整首解码播放，不用 audio 标签；iPhone 加 AirPods 实测。',2,'WebKit bug 221334'],
+['画面','宽屏没适配','Steam 版评测：部分关卡宽屏没适配。','同一套镜头规则自动适配 9:16、16:9、21:9。',1,'Steam 评测'],
+['画面','屏幕震动','App Store 有玩家要求能关掉。','震动只用在一两个节点，而且可以关。',1,'App Store 评论'],
+['引导','引导线和练习模式做一半','Steam 版练习模式因差评撤回，引导线能拿成就又引发争议。','不做引导线；做"从检查点练习"，练习成绩不混进正式成绩。',1,'Steam、跳舞的线 Wiki'],
+['版权','用的歌被下架','官方的 Faded、Despacito 都因授权到期下架。','不商用的粉丝作品，页面默认私有；画面自己画；公开前想清楚音乐授权。',1,'跳舞的线 Wiki']];
+document.getElementById('pitrows').innerHTML=P.map(([a,b,c,d,e,f])=>`<tr><td>${a}</td><td><b>${b}</b></td><td>${c}</td><td>${d}</td><td class="sev">${'●'.repeat(e)}</td><td class="note">${f}</td></tr>`).join('');
+
+const F=[
+['扒歌','测 BPM 和第一拍，分轨找起音，得到每段的候选点。'],
+['写谱','按地图从候选点里挑出每一下，存成一张点击表。'],
+['生成路','点击表加恒定速度算出路径，自动铺路面、留出视野。'],
+['场景','每段一个场景模块，动画挂在拍子上。'],
+['镜头','按时间写镜头关键帧，竖屏横屏都检查线头在不在中心框。'],
+['检查点和结算','3 个检查点、百分比、结尾仪式。'],
+['自动跑测试','机器人按点击表跑完全曲，证明每个转角都能过；再找人试玩。'],
+['发布','一个链接；可选录一条完美通关的竖屏视频。']];
+document.getElementById('flow').innerHTML=F.map(([h,t])=>`<div class="card"><h3>${h}</h3><p>${t}</p></div>`).join('');
+
+const ST=[
+['先扒歌','你给音频后：BPM、第一拍、每段的候选点击表，你听一遍确认。'],
+['手感原型','灰盒，只做前奏加 Drop 1（约 40 秒），电脑手机都试，把速度、路宽、镜头、延迟定下来。'],
+['全曲灰盒','按地图把 3:39 的点击全部排好，能从头玩到尾，自动跑全过。'],
+['场景美术','先做三个代表段：Drop 1 造世界、副歌 2 故障林、最终 drop 回忆；风格定了再铺满。'],
+['打磨','找人试玩、调难度、中端手机稳 60 帧、校准和检查点。'],
+['发布','发链接；想发抖音的话，再录一条完美通关的竖屏视频。']];
+document.getElementById('stepflow').innerHTML=ST.map(([h,t])=>`<div class="card"><h3>${h}</h3><p>${t}</p></div>`).join('');
+}
+</script>
+</body>
+</html>
