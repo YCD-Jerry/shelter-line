@@ -13,3 +13,6 @@ audio/
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# 本机预览配置
+.claude/

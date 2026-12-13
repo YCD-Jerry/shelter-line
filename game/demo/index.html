@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Shelter 节奏线 · 听节奏 demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #15161c; color: #e8e8ee; font: 15px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #hud { position: fixed; left: 12px; top: 10px; right: 12px; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #hud b { color: #fff; }
+  #judge { position: fixed; left: 0; right: 0; top: 38%; text-align: center; font-size: 28px; font-weight: 700; pointer-events: none; }
+  #panel { position: fixed; inset: 0; background: rgba(21,22,28,.94); overflow: auto; padding: 18px; box-sizing: border-box; }
+  #panel .box { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 4px 0 6px; }
+  p.note { color: #a9abb8; margin: 4px 0 14px; font-size: 14px; }
+  label.row { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  label.row > span:first-child { width: 7.5em; color: #c9cad4; }
+  select, input[type=number] { font: inherit; background: #23252f; color: #fff; border: 1px solid #3a3d4b; border-radius: 6px; padding: 6px 8px; }
+  input[type=number] { width: 6em; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 16px; margin: 6px 8px 6px 0; cursor: pointer; background: #3a3d4b; color: #fff; }
+  button.go { background: #f080b0; color: #15161c; font-weight: 700; }
+  button:disabled { opacity: .4; cursor: default; }
+  #file { margin: 4px 0; }
+  #status { color: #f5c26b; min-height: 1.5em; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 8px 0 4px; }
+  th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #2c2e3a; }
+  th:first-child, td:first-child { text-align: left; }
+  .early { color: #7fc8ff; } .late { color: #ffb36b; } .ok { color: #8be08b; } .bad { color: #ff7b7b; }
+  #stop { position: fixed; right: 12px; bottom: 12px; display: none; }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="judge"></div>
+<button id="stop">停止</button>
+
+<div id="panel"><div class="box">
+  <h1>Shelter 节奏线 · 听节奏 demo</h1>
+  <p class="note">只用来检查一件事：谱面的每一下，是不是落在音乐上。没有画面、没有失败。音频只在你自己的设备上读取，不会上传。</p>
+
+  <div>1. 选你的 Shelter 音频文件（标准版或短片版都行）</div>
+  <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg">
+  <div id="status">正在读谱面……</div>
+
+  <label class="row"><span>2. 从哪开始</span><select id="from"></select></label>
+  <label class="row"><span>3. 模式</span>
+    <select id="mode">
+      <option value="auto">自动：线自己转，每一下"嗒"一声</option>
+      <option value="play">自己点：点屏幕或按 F，看早了还是晚了</option>
+    </select></label>
+  <label class="row"><span>"嗒"声</span><select id="tick"><option value="1">开</option><option value="0">关</option></select></label>
+  <label class="row"><span>谱面整体挪</span><input id="shift" type="number" step="5" value="0"> 毫秒 <small class="note">（所有点都偏早/偏晚时调这里，正数 = 往后挪；把调好的数告诉我们）</small></label>
+  <label class="row"><span>你的设备延迟</span><input id="lat" type="number" step="5" value="0"> 毫秒 <button id="cal" type="button">跟着嗒声校准</button></label>
+
+  <button class="go" id="go" disabled>开始</button>
+  <div id="result"></div>
+  <p class="note">歌的版本按文件时长自动判断。短片版只有前 80 小节（到 3:12）和标准版一样，后面的尾奏对不上，是正常的。</p>
+</div></div>
+
+<script>
+'use strict';
+const SPB = 0.6;                    // 秒每拍（100 BPM），开局从谱面里再读一次
+const FILM_BEAT0 = 49.63;           // 短片版音频里第 1 小节第 1 拍的秒数（初测）
+const WINDOW = 0.15;                // 判定窗口：±150 毫秒内算点中
+const $ = id => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d');
+const NAMES = { intro: '前奏', drop1: 'Drop 1', verse1: '主歌 1', chorus1: '副歌 1', drop2: 'Drop 2', verse2: '主歌 2', chorus2: '副歌 2', predrop: '预备 drop', final: '最终 drop', outro: '最后的副歌和尾奏' };
+const nm = id => NAMES[id] || id;
+
+let chart = null, spb = SPB, taps = [], sections = [];
+let ctx = null, buffer = null, fileBeat0 = 0, version = '';
+let run = null;                      // 正在跑的一局
+
+// ---------- 读谱面 ----------
+fetch('../../chart/shelter.chart.json', { cache: 'no-store' }).then(r => r.json()).then(c => {
+  chart = c; spb = 60 / c.audio.bpm;
+  taps = c.taps.map(t => ({ beat: t.beat, layer: t.layer || '', burst: !!t.burst }));
+  sections = c.sections.map(s => ({ ...s, b0: (s.bars[0] - 1) * c.audio.beats_per_bar, b1: s.bars[1] * c.audio.beats_per_bar }));
+  const sel = $('from');
+  sel.innerHTML = '<option value="-4">从头</option>' +
+    sections.map((s, i) => `<option value="${s.b0}">${i + 1}. ${nm(s.id)}（第 ${s.bars[0]}–${s.bars[1]} 小节）</option>`).join('') +
+    (c.checkpoints || []).map((k, i) => `<option value="${k.respawn_beat ?? k.beat - 4}">皇冠 ${i + 1}（第 ${k.beat / 4 + 1} 小节）</option>`).join('');
+  $('status').textContent = `谱面 v${c.version}：${taps.length} 下，${c.audio.bpm} BPM。` + (buffer ? '' : '请选音频文件。');
+  tryRestoreAudio();
+}).catch(e => { $('status').textContent = '读谱面失败：' + e; });
+
+// ---------- 音频：选文件，存在本机，下次自动读 ----------
+function idb() { return new Promise((ok, no) => { const r = indexedDB.open('shelter-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function saveAudio(name, bytes) { try { const d = await idb(); d.transaction('f', 'readwrite').objectStore('f').put({ name, bytes }, 'audio'); } catch (e) {} }
+async function loadSaved() { try { const d = await idb(); return await new Promise(ok => { const q = d.transaction('f').objectStore('f').get('audio'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+function ensureCtx() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return ctx; }
+async function useBytes(name, bytes) {
+  $('status').textContent = '正在解码音频……';
+  ensureCtx();
+  buffer = await ctx.decodeAudioData(bytes.slice(0));
+  const d = buffer.duration;
+  if (d > 300) { version = '短片版'; fileBeat0 = FILM_BEAT0; }
+  else { version = '标准版'; fileBeat0 = chart ? chart.audio.offset_s : 0.32; }
+  $('status').textContent = `已读入：${name}（${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}，判断为${version}）`;
+  $('go').disabled = !chart;
+}
+async function tryRestoreAudio() { if (buffer) return; const s = await loadSaved(); if (s && s.bytes) useBytes(s.name + '（上次选的）', s.bytes).catch(() => {}); }
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const bytes = await f.arrayBuffer();
+  try { await useBytes(f.name, bytes); saveAudio(f.name, bytes); } catch (err) { $('status').textContent = '解码失败：' + err; }
+});
+$('mode').addEventListener('change', () => { $('tick').value = $('mode').value === 'auto' ? '1' : '0'; });
+$('lat').value = localStorage.getItem('shelter-lat') || 0;
+$('shift').value = localStorage.getItem('shelter-shift') || 0;
+$('lat').addEventListener('change', () => localStorage.setItem('shelter-lat', $('lat').value));
+$('shift').addEventListener('change', () => localStorage.setItem('shelter-shift', $('shift').value));
+
+// ---------- 时钟：现在耳朵听到的是哪个时刻（音频上下文时间） ----------
+function heardCtxTime(perfNow) {
+  if (ctx.getOutputTimestamp) {
+    const ts = ctx.getOutputTimestamp();
+    if (ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + ((perfNow ?? performance.now()) - ts.performanceTime) / 1000;
+  }
+  return ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - (performance.now() - (perfNow ?? performance.now())) / 1000;
+}
+function tick(at, hi) {
+  const o = ctx.createOscillator(), v = ctx.createGain();
+  o.frequency.value = hi ? 1760 : 1320; o.type = 'square';
+  v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(0.35, at + 0.002); v.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+  o.connect(v).connect(ctx.destination); o.start(at); o.stop(at + 0.06);
+  return o;
+}
+
+// ---------- 开一局 ----------
+$('go').addEventListener('click', start);
+function start() {
+  ensureCtx(); ctx.resume();
+  const fromBeat = Number($('from').value);
+  const lead = 2;                                       // 开始前 2 秒助跑
+  const shift = Number($('shift').value) / 1000;
+  const beat0 = fileBeat0 + shift;                      // 文件里第 0 拍的秒数
+  const fileStart = Math.max(0, beat0 + fromBeat * spb - lead);
+  const src = ctx.createBufferSource(); src.buffer = buffer;
+  const music = ctx.createGain(); music.gain.value = 0.9;
+  src.connect(music).connect(ctx.destination);
+  const ctxStart = ctx.currentTime + 0.15;
+  src.start(ctxStart, fileStart);
+  const mode = $('mode').value;
+  const ticks = [];
+  if ($('tick').value === '1') for (const t of taps) {
+    const at = ctxStart + (beat0 + t.beat * spb - fileStart);
+    if (at > ctxStart) ticks.push(tick(at, mode === 'auto'));
+  }
+  run = { src, ticks, mode, beat0, fileStart, ctxStart, lat: Number($('lat').value) / 1000, judged: new Map(), extra: 0, flash: null, startBeat: fromBeat, done: false };
+  const me = run;
+  src.onended = () => { if (run === me) finish(); };   // 只结束自己这一局
+  $('panel').style.display = 'none'; $('stop').style.display = 'block';
+  requestAnimationFrame(frame);
+}
+function songBeatAt(ctxTime) { return (run.fileStart + (ctxTime - run.ctxStart) - run.beat0) / spb; }
+$('stop').addEventListener('click', e => { e.stopPropagation(); finish(); });
+
+// ---------- 输入：点屏幕或按 F ----------
+function onTap(perf) {
+  if (!run || run.done || run.mode !== 'play') return;
+  const b = songBeatAt(heardCtxTime(perf)) - run.lat / spb;
+  let best = -1, bestD = 1e9;
+  taps.forEach((t, i) => { const d = Math.abs(t.beat - b); if (d < bestD && !run.judged.has(i)) { bestD = d; best = i; } });
+  if (best >= 0 && bestD * spb <= WINDOW) {
+    const ms = Math.round((b - taps[best].beat) * spb * 1000);
+    run.judged.set(best, ms);
+    run.flash = { text: ms === 0 ? '正好' : (ms < 0 ? `早 ${-ms}` : `晚 ${ms}`), cls: Math.abs(ms) <= 50 ? '#8be08b' : (ms < 0 ? '#7fc8ff' : '#ffb36b'), t: performance.now() };
+  } else { run.extra++; run.flash = { text: '多点了', cls: '#ff7b7b', t: performance.now() }; }
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
+addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.repeat) { e.preventDefault(); onTap(e.timeStamp); } });
+
+// ---------- 路：位置只由拍决定 ----------
+function posAt(beat) {                 // A = 往右上，B = 往左上；单位：拍
+  let a = 0, b = 0, dir = 0, last = -16;
+  if (beat < last) return [beat - last, 0];
+  a = 0; // 从 -16 拍起算
+  for (const t of taps) {
+    if (t.beat >= beat) break;
+    const len = t.beat - last; if (dir === 0) a += len; else b += len;
+    dir ^= 1; last = t.beat;
+  }
+  const len = beat - last; if (dir === 0) a += len; else b += len;
+  return [a, b];
+}
+let corners = null;
+function buildCorners() { corners = [[-16, 0, 0]]; let a = 0, b = 0, dir = 0, last = -16; for (const t of taps) { const len = t.beat - last; if (dir === 0) a += len; else b += len; corners.push([t.beat, a, b]); dir ^= 1; last = t.beat; } }
+
+function frame() {
+  if (!run) return;
+  if (!corners) buildCorners();
+  const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio;
+  const now = performance.now();
+  const beat = songBeatAt(heardCtxTime(now));
+  // 漏掉的点
+  if (run.mode === 'play') taps.forEach((t, i) => { if (!run.judged.has(i) && t.beat >= run.startBeat && (beat - t.beat) * spb > WINDOW) run.judged.set(i, null); });
+  const s = Math.min(W, H) / 11, k = Math.SQRT1_2;
+  const [ha, hb] = posAt(beat);
+  const cx = W / 2, cy = H * 0.58;
+  const P = (a, b) => [cx + ((a - ha) - (b - hb)) * s * k, cy - ((a - ha) + (b - hb)) * s * k];
+  g.fillStyle = '#15161c'; g.fillRect(0, 0, W, H);
+  // 节拍格：每小节一条淡线（沿路的前进方向）
+  // 路
+  const ahead = beat + 24, behind = beat - 12;
+  const pts = [];
+  pts.push(P(...posAt(Math.max(behind, -16))));
+  for (const c of corners) if (c[0] > behind && c[0] < ahead) pts.push(P(c[1], c[2]));
+  pts.push(P(...posAt(ahead)));
+  g.lineCap = 'square'; g.lineJoin = 'miter';
+  g.strokeStyle = '#3b3e4e'; g.lineWidth = s * 0.9; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+  // 走过的线
+  const done = [P(...posAt(Math.max(behind, -16)))];
+  for (const c of corners) if (c[0] > behind && c[0] < beat) done.push(P(c[1], c[2]));
+  done.push(P(ha, hb));
+  g.strokeStyle = '#f080b0'; g.lineWidth = s * 0.5; g.beginPath(); done.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+  // 转角标记和它跟的那一层
+  g.font = `${Math.round(s * 0.32)}px system-ui, sans-serif`; g.textAlign = 'center';
+  taps.forEach((t, i) => {
+    if (t.beat < behind || t.beat > ahead) return;
+    const [x, y] = P(...posAt(t.beat));
+    const r = run.judged.get(i);
+    g.fillStyle = r === undefined ? (t.burst ? '#ffd36b' : '#9aa0b8') : r === null ? '#ff7b7b' : (Math.abs(r) <= 50 ? '#8be08b' : r < 0 ? '#7fc8ff' : '#ffb36b');
+    g.beginPath(); g.arc(x, y, s * 0.16, 0, 7); g.fill();
+    if (t.beat > beat) { g.fillStyle = '#6f7388'; g.fillText(t.layer, x + s * 0.9, y + s * 0.1); }
+  });
+  // 线头
+  g.fillStyle = '#fff'; g.fillRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6);
+  // 文字
+  const bar = Math.floor(beat / 4) + 1, bt = Math.floor(((beat % 4) + 4) % 4) + 1;
+  const sec = sections.find(x => beat >= x.b0 && beat < x.b1);
+  const tSong = beat * spb;
+  $('hud').innerHTML = `<b>${version}</b> · 第 <b>${bar}</b> 小节第 ${bt} 拍 · ${Math.floor(Math.max(0, tSong) / 60)}:${String(Math.floor(Math.max(0, tSong) % 60)).padStart(2, '0')}` +
+    (sec ? `<br>${nm(sec.id)}：跟 ${sec.follows}` : '') + (run.mode === 'play' ? '<br>点屏幕或按 F' : '');
+  if (run.flash && now - run.flash.t < 450) { $('judge').textContent = run.flash.text; $('judge').style.color = run.flash.cls; } else $('judge').textContent = '';
+  if (!run.done) requestAnimationFrame(frame);
+}
+
+// ---------- 结算：每段平均早还是晚 ----------
+function finish() {
+  if (!run || run.done) return;
+  run.done = true;
+  try { run.src.stop(); } catch (e) {} run.ticks.forEach(o => { try { o.stop(); } catch (e) {} });
+  $('panel').style.display = 'block'; $('stop').style.display = 'none'; $('judge').textContent = ''; $('hud').textContent = '';
+  if (run.mode !== 'play') { $('result').innerHTML = '<p class="note">自动模式结束。哪一段的"嗒"和音乐对不上，记下段落和小节号告诉我们。</p>'; run = null; return; }
+  const rows = sections.map(s => {
+    const v = [...run.judged].filter(([i]) => taps[i].beat >= s.b0 && taps[i].beat < s.b1);
+    const hit = v.filter(([, ms]) => ms !== null).map(([, ms]) => ms);
+    if (!v.length) return '';
+    const mean = hit.length ? Math.round(hit.reduce((a, b) => a + b, 0) / hit.length) : 0;
+    const abs = hit.length ? Math.round(hit.reduce((a, b) => a + Math.abs(b), 0) / hit.length) : 0;
+    return `<tr><td>${nm(s.id)}</td><td>${hit.length}/${v.length}</td><td class="${mean < -15 ? 'early' : mean > 15 ? 'late' : 'ok'}">${mean > 0 ? '晚 ' + mean : mean < 0 ? '早 ' + -mean : '0'}</td><td>${abs}</td></tr>`;
+  }).join('');
+  $('result').innerHTML = `<h1>这一遍的结果</h1><table><tr><th>段落</th><th>点中</th><th>平均（毫秒）</th><th>平均误差</th></tr>${rows}</table>` +
+    `<p class="note">多点了 ${run.extra} 下。某一段"平均"一直偏早或偏晚、或者老是点不中，多半是那段谱面没对上音乐；截个图发给我们。</p>`;
+  run = null;
+}
+
+// ---------- 延迟校准：跟着 16 下嗒声点 ----------
+$('cal').addEventListener('click', async () => {
+  ensureCtx(); await ctx.resume();
+  const n = 16, gap = 0.6, t0 = ctx.currentTime + 1.2, hits = [];
+  for (let i = 0; i < n; i++) tick(t0 + i * gap, i % 4 === 0);
+  $('status').textContent = '跟着嗒声点屏幕或按 F（从第 5 下开始算）……';
+  const handler = e => {
+    if (e.type === 'keydown' && (e.key !== 'f' && e.key !== 'F' || e.repeat)) return;
+    const h = heardCtxTime(e.timeStamp), x = (h - t0) / gap, i = Math.round(x);
+    if (i >= 4 && i < n) hits.push((x - i) * gap);
+  };
+  addEventListener('pointerdown', handler); addEventListener('keydown', handler);
+  setTimeout(() => {
+    removeEventListener('pointerdown', handler); removeEventListener('keydown', handler);
+    if (hits.length < 6) { $('status').textContent = '点得太少，没算出来，再试一次。'; return; }
+    hits.sort((a, b) => a - b); const med = hits[hits.length >> 1];
+    $('lat').value = Math.round(med * 1000); localStorage.setItem('shelter-lat', $('lat').value);
+    $('status').textContent = `校准好了：你的设备延迟约 ${$('lat').value} 毫秒。`;
+  }, (1.2 + n * gap + 0.6) * 1000);
+});
+</script>
+</body>
+</html>
