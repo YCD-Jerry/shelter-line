@@ -2,7 +2,7 @@
 
 把 Porter Robinson & Madeon 的《Shelter》做成一键转向的节奏线关卡（跳舞的线式玩法）：线自己往前走，点一下拐 90°，跟着音乐走完整首歌，场景取自 A-1 Pictures 的同名短片。
 
-现在是**框架大纲 v0**（2026-12-13），还没开始做。完整的大纲页在 [`plan/index.html`](plan/index.html)，下载后用浏览器打开就能看；下面是要点。
+现在是**框架大纲 v0**（2026-12-13），还没开始做。完整的大纲页：**<https://ycd-jerry.github.io/shelter-line/plan/>**（源文件是 [`plan/index.html`](plan/index.html)）；下面是要点。
 
 ## 规矩
 
