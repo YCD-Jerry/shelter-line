@@ -213,7 +213,7 @@ def check(chart):
                 rep.err(f"皇冠 {j + 1} 的 respawn_beat 是 {float(rb):g}，应该是皇冠前 {RUNUP_BARS} 小节（拍 {float(b - RUNUP_BARS * bpb):g}）")
             inside = [x for x in beats if rb <= x < b]
             if inside:
-                rep.err(f"皇冠 {j + 1} 前的助跑小节里有点击：拍 {', '.join(f'{float(x):g}' for x in inside)}")
+                rep.design(f"皇冠 {j + 1} 前的助跑小节里有点击（Jerry 打的，保留）：拍 {', '.join(f'{float(x):g}' for x in inside)}；游戏重来时会自动带跑这一小节，到皇冠再交给玩家")
         for i in range(1, len(beats)):
             if burst[i] and burst[i - 1] and beats[i - 1] < b <= beats[i]:
                 rep.err(f"皇冠 {j + 1} 落在连点中间")
