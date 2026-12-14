@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelter 线 · 场景预览</title>
+<meta name="claude:search" content="A gallery of rendered 3D scene previews for a rhythm-line game level, one section per part of the song. Each section shows a wide establishing shot and the landscape and portrait gameplay frames, with a short caption. Soft pastel and night palettes, isometric orthographic views.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f2ee,#141218);--ink:light-dark(#26232b,#eeeaf2);--soft:light-dark(#6d6875,#aaa4b4);--accent:#ff86b0;--card:light-dark(#ffffff,#1d1a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;font-weight:600}
+header p{color:var(--soft);max-width:68ch;margin:0 0 6px}
+nav{max-width:1240px;margin:0 auto;padding:12px 20px 4px;display:flex;flex-wrap:wrap;gap:8px}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;background:var(--card)}
+nav a:hover,nav a:focus-visible{outline:2px solid var(--accent)}
+section{max-width:1240px;margin:0 auto;padding:36px 20px 8px}
+h2{font-size:28px;line-height:1.1;margin:0 0 6px;font-weight:600}
+.meta{color:var(--soft);font-size:14px;margin:0 0 10px}
+.desc{max-width:70ch;margin:0 0 16px}
+figure{margin:0}
+.sheet{margin:18px 0 6px}
+img{display:block;width:100%;height:auto;border-radius:10px;background:var(--card)}
+.wide{margin-bottom:12px}
+.pair{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,5.06fr);gap:12px;align-items:start}
+figcaption{font-size:13px;color:var(--soft);margin-top:6px}
+.new{color:var(--accent);font-weight:600}
+footer{max-width:1240px;margin:0 auto;padding:40px 20px 60px;color:var(--soft);font-size:14px}
+@media(max-width:700px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,0.42fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Shelter 线 · 场景预览</h1>
+<p>按歌的段落排。每段一张拉远的全景（游戏里每段开头和高潮可以把镜头拉远给这一眼），下面是游戏镜头的横屏和竖屏。</p>
+<p>这一版的做法：路修在巨物身上，世界在路的下面落得很深。比路低的东西永远不会挡路，所以下面可以做得又大又满。</p>
+<figure class="sheet"><img src="img/mosaic.jpg" alt="全部场景的全景缩略图，按歌的顺序排列"><figcaption>全部场景一览（按歌的顺序，从左上到右下）。往下翻看每段的大图。</figcaption></figure>
+</header>
+<nav id="nav"></nav>
+<main id="list"></main>
+<footer>Blender 5.2 · Cycles 渲染 · 预览图，游戏里会烘焙光照后实时显示。</footer>
+<script>
+{
+const S=[
+ {id:"wakenight",t:"前奏 · 夜",b:"第 1–4 小节",d:"开局是夜：同一间浮空穹顶卧室，月光是蓝的，两盏吊灯亮着，穹顶玻璃上贴满了会发光的星星贴纸，平板的屏幕在被子上发亮。随后穹顶转成白天。",wide:true,n:true},
+ {id:"wake",t:"前奏 · 醒来",b:"第 5–8 小节",d:"路从床上的平板里长出来，跨过被子和心形抱枕。镜头拉远才看到：整间卧室是一座浮在粉色云海上的岛，罩着白色网格的玻璃穹顶，周围飘着开花小岛。",wide:true,n:true},
+ {id:"build",t:"Drop 1 · 第一次造世界",b:"第 9–16 小节",d:"路是飞来的石块，拼在高空；脚下九十米是沙漠和整座方块城，一节一节往上升的石柱，灰蓝巨塔穿过云层。",wide:true,n:true},
+ {id:"canyon",t:"主歌 1 · 红岩峡谷",b:"第 17–24 小节",d:"路走在一道红色岩脊顶上，四周是张家界式的分层石柱林，谷底有河和云，大树长在旁边的石柱顶。",wide:true,n:true},
+ {id:"icecave",t:"副歌 1 · 冰柱洞",b:"第 25–28 小节",d:"路走在一条挂满冰凌的雪桥上，下面的深渊里长满了上千根巨大的六棱冰晶，一簇簇从蓝色雾里伸上来，有的从里面发光（游戏里随军鼓一根根亮起）。",wide:true,n:true},
+ {id:"aurora",t:"副歌 1 · 极光",b:"第 29–32 小节",d:"夜里的冰川雪脊，两侧冰崖落向结冰的湖，成片的雪松，远处巨大的极光帘；路边冰晶会随军鼓一颗颗亮起。",wide:true,n:true},
+ {id:"meadow",t:"Drop 2 · 草原与秋千巨树",b:"第 33–48 小节",d:"路沿长满真草和小花的山脊走，草地更密了（几十万根草叶加细碎草皮纹理）；下坡是一条条彩色花田，白色石灰岩柱从谷底升起，山头上一棵挂着秋千的巨树。",wide:true,n:true},
+ {id:"bamboo",t:"主歌 2 · 竹林水梯田",b:"第 49–52 小节",d:"路浮在最高一层水面，两侧一级级水田落进雾里，每层台地上长着成片高竹。",wide:true,n:true},
+ {id:"icecliff",t:"主歌 2 · 紫夜冰崖",b:"第 53–56 小节",d:"竹林之后转进紫色的夜：路走在一道巨大的多面冰墙顶上，两边是一级级落下去的冰塔和冰崖，七十米下的冰湖倒映着画面外的大月亮和星星，冰崖边缘长着发光的冰晶。",wide:true,n:true},
+ {id:"glitch",t:"副歌 2 · 黑白深渊林",b:"第 57–64 小节",d:"白路在黑色岩脊上，下面是灰白雾气的深渊，巨大的黑色枯树从谷底长上来；全段唯一的颜色是路边那个红方块。",wide:true,n:true},
+ {id:"rebuild",t:"预备 drop · 坡地小镇（草图上色）",b:"第 65–72 小节",d:"路是山脊上的一条街，房子顺着石墙台地一层层落向海边。线还没走到的前方还是白纸铅笔线稿，走过的地方已经上色。",wide:true,n:true},
+ {id:"petals",t:"最终 drop · 花瓣漩涡",b:"第 73–76 小节",d:"路走在一条悬空的珍珠色栈桥上，脚下是十几万片真实的花瓣组成的四臂漩涡，顺着气流方向旋进发光的涡心；漩涡里立着长满樱花的岩岛。",wide:true,n:true},
+ {id:"park",t:"最终 drop · 孩子尺寸的公园",b:"第 77–80 小节",d:"线小得像一只虫，穿过一个巨大的沙坑：房子大的沙堡、红水桶、蓝铲子、星星模具和小孩的鞋印；四色木框外是比线还高的草叶和树一样高的蒲公英，旁边耸着秋千架。",wide:true,n:true},
+ {id:"memory",t:"最终 drop · 孩子尺寸的圣诞",b:"第 81–84 小节",d:"线像一只小虫走过巨大的木桌：房子大的草莓蛋糕、塔一样高的泰迪熊、礼物盒、糖针和银勺；桌边外六十米下是房间的地板：巨大的桌腿、绕着地毯跑的玩具火车、成堆的礼物和积木，还有挂满彩球的圣诞树。",wide:true,n:true},
+ {id:"shrine",t:"最终 drop · 神社参道",b:"第 85–88 小节",d:"朱红木栏的参道桥横跨云雾深谷，石灯笼沿桥排开；谷坡上几百座鸟居连成橙红色的隧道蜿蜒而下，杉树林和樱花，鸟居尽头是一座铜绿屋顶的神社正殿。",wide:true,n:true},
+ {id:"launch",t:"尾奏 · 巨星压城",b:"第 89–95 小节",d:"黄昏，路走在城市上方的山脊，路灯亮着；大地在远处断开，后面是一颗品红漩涡的巨大星球。",wide:true,n:true},
+ {id:"launchbeam",t:"尾奏 · 发射",b:"巨星压城之后",d:"天黑了，城市的窗都亮着。路爬上山顶，终点是一块深色发射台，一道青白光柱从这里冲上天，光环一圈圈往上走，四周是上升的光丝；线顺着光柱冲上去。",wide:true,n:true},
+ {id:"mirror",t:"尾奏 · 天空之镜",b:"放慢之后",d:"镜面一样的盐湖：高耸的积云在画面外的天上，地上全是它们的倒影；湖面间或露出白色六边形盐壳，一串长着小树和樱花的草岛。",wide:true,n:true},
+ {id:"stars",t:"尾奏 · 星海",b:"最后",d:"路变成一道淡淡发光的小径，悬在星空里；正下方是一整个旋涡星系，几千颗星星分布在各个深度，路边飘着一个亮着窗的小舱。",wide:true,n:true}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("nav").innerHTML=S.map(s=>`<a href="#${s.id}">${esc(s.t.split(" · ")[1]||s.t)}</a>`).join("");
+document.getElementById("list").innerHTML=S.map(s=>`
+<section id="${s.id}">
+ <h2>${esc(s.t)}</h2>
+ <p class="meta">${esc(s.b)}${s.n?' · <span class="new">这次新做</span>':''}</p>
+ <p class="desc">${esc(s.d)}</p>
+ ${s.wide?`<figure class="wide"><img loading="lazy" src="img/hq_${s.id}_wide.jpg" alt="${esc(s.t)} 全景"><figcaption>全景（镜头拉远）</figcaption></figure>`:""}
+ <div class="pair">
+  <figure><img loading="lazy" src="img/hq_${s.id}_landscape.jpg" alt="${esc(s.t)} 横屏"><figcaption>游戏镜头 · 横屏</figcaption></figure>
+  <figure><img loading="lazy" src="img/hq_${s.id}_portrait.jpg" alt="${esc(s.t)} 竖屏"><figcaption>竖屏</figcaption></figure>
+ </div>
+</section>`).join("");
+}
+</script>
+</body>
+</html>
