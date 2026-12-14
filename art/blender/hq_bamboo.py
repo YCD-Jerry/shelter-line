@@ -29,10 +29,10 @@ BED_Y = -1.6
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.7, "bloom_threshold": 0.8, "bloom_tint": (0.95, 1.0, 0.94),
-    "haze": "#cdeee4", "haze_from": 0.5, "haze_max": 0.3,
-    "shadow_tint": (0.82, 0.95, 0.95), "vignette": 0.08, "saturation": 1.4,
-    "shafts": ((0.22, 0.03, 0.12), (0.36, 0.05, 0.09), (0.52, 0.025, 0.1), (0.7, 0.04, 0.07)),
+    "bloom": 0.55, "bloom_threshold": 0.72, "bloom_tint": (1.0, 0.98, 0.85),
+    "contrast": 1.2, "pivot": 0.35, "saturation": 0.72, "gain": 0.9, "vignette": 0.22,
+    "shadow_col": "#14201a", "split": 0.3,
+    "shafts": ((0.32, 0.03, 0.10), (0.47, 0.05, 0.07), (0.66, 0.025, 0.08)), "shaft_angle": 70,
 }
 
 
@@ -45,7 +45,7 @@ def rel(head, da, dl):
 
 
 def mats():
-    water = hq.pbr("pal_water", "#8fe0d6", rough=0.02, transmission=0.97, ior=1.33)
+    water = hq.pbr("pal_water", "#2a4a3a", rough=0.02, transmission=0.6, ior=1.33)
     nt = water.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     nz = nt.nodes.new("ShaderNodeTexNoise")
@@ -55,19 +55,19 @@ def mats():
     bp.inputs["Strength"].default_value = 0.08
     nt.links.new(nz.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
-    stalk = sc.leaf_mat("pal_bamboo", "#8fbf7a", "#a9cf6e")
+    stalk = sc.leaf_mat("pal_bamboo", "#4e6b3a", "#6f8a45")
     bsdf = next(n for n in stalk.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Roughness"].default_value = 0.35
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 0.3
     return {
         "water": water,
-        "bed": sc.stone_mat("pal_riverbed", "#d9dcae", "#9fc08f", rough=0.9, scale=0.12, bump=0.2),
-        "pebble": sc.stone_mat("pal_pebble", "#d8d6c8", "#a7aa9c", rough=0.7, scale=1.0),
+        "bed": sc.stone_mat("pal_riverbed", "#3a4a30", "#4f5a3a", rough=0.9, scale=0.12, bump=0.2),
+        "pebble": sc.stone_mat("pal_pebble", "#8a8c7c", "#5f6458", rough=0.7, scale=1.0),
         "stalk": stalk,
-        "node": hq.pbr("pal_bamboo_dark", "#5f8f62", rough=0.4),
-        "leaf": sc.leaf_mat("pal_bamboo_leaf", "#6fae5f", "#9ccc6a"),
-        "pad": sc.leaf_mat("pal_lily_pad", "#6aa86a", "#86bd6e"),
+        "node": hq.pbr("pal_bamboo_dark", "#33502e", rough=0.4),
+        "leaf": sc.leaf_mat("pal_bamboo_leaf", "#3d5a2e", "#5c7a3a"),
+        "pad": sc.leaf_mat("pal_lily_pad", "#3f6a35", "#557f42"),
         "flower": hq.pbr("pal_flower", "#ffffff", rough=0.5, sheen=0.6, emit="#ffffff", emit_strength=0.15),
         "heart": hq.pbr("pal_flower_heart", "#ffe58a", rough=0.5),
     }
@@ -135,7 +135,7 @@ def lily(M, center, r, rng, flower=False):
 
 def terrace_mat():
     """Flat faces are still water (glossy teal, faint ripples); risers are mossy stone."""
-    m = hq.pbr("pal_terrace", "#7a8f7a", rough=0.8)
+    m = hq.pbr("pal_terrace", "#46553f", rough=0.8)
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -150,14 +150,14 @@ def terrace_mat():
     nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
     stone = nt.nodes.new("ShaderNodeMix")
     stone.data_type = "RGBA"
-    stone.inputs["A"].default_value = lp.hex_rgba("#6f9a62")
-    stone.inputs["B"].default_value = lp.hex_rgba("#b3b8a0")
+    stone.inputs["A"].default_value = lp.hex_rgba("#3f5a35")
+    stone.inputs["B"].default_value = lp.hex_rgba("#6a705c")
     nt.links.new(nz.outputs["Fac"], stone.inputs["Factor"])
     col = nt.nodes.new("ShaderNodeMix")
     col.data_type = "RGBA"
     nt.links.new(flat.outputs[0], col.inputs["Factor"])
     nt.links.new(stone.outputs["Result"], col.inputs["A"])
-    col.inputs["B"].default_value = lp.hex_rgba("#4fa39a")
+    col.inputs["B"].default_value = lp.hex_rgba("#2f5a48")
     nt.links.new(col.outputs["Result"], bsdf.inputs["Base Color"])
     rough = nt.nodes.new("ShaderNodeMapRange")
     rough.inputs["To Min"].default_value = 0.85
@@ -256,9 +256,10 @@ def main():
         sc.vol_cloud(rng, g2b(gx, rng.uniform(-42, -28), gz), rng.uniform(9, 14), M["cloud"], flat=0.4)
     sc.motes(rng, 70, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 10),
              color="#f4fff0", strength=7.0)
-    sc.sky_and_sun(sky="#bfe6da", sky_strength=1.2, sun="#fff6e0", sun_energy=4.2, toward=(0.3, 1.0), elevation=45)
-    sc.height_fog("#bfe3dc", -10.0, -58.0, max_f=0.55)
+    sc.sky_and_sun(sky="#5f7a62", sky_strength=0.6, sun="#fff1c8", sun_energy=4.0, toward=(0.3, 1.0), elevation=58)
+    sc.height_fog("#3e5440", -10.0, -58.0, max_f=0.5)
     sc.save_and_render("bamboo", target, LOOK, wide_scale=110.0)
 
 
-main()
+if __name__ == "__main__":
+    main()

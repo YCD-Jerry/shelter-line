@@ -26,14 +26,14 @@ from hq_lib import at, g2b  # noqa: E402
 HEAD_AT = 24.0
 STREET_Y = -0.4
 SEA_Y = -48.0
+GROUND_Y = -9.0
 SKETCH_FROM = 12.0      # along-distance ahead of the head where the world is still a sketch
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.6, "bloom_threshold": 0.84, "bloom_tint": (1.0, 0.95, 0.96),
-    "haze": "#dff1fb", "haze_from": 0.4, "haze_max": 0.3,
-    "shadow_tint": (0.88, 0.9, 1.0), "vignette": 0.07, "saturation": 1.3,
-    "shafts": ((0.3, 0.04, 0.07), (0.5, 0.06, 0.05)),
+    "bloom": 0.35, "bloom_threshold": 0.88, "bloom_tint": (1.0, 0.97, 0.92),
+    "contrast": 1.14, "pivot": 0.45, "saturation": 1.1, "gain": 1.3, "vignette": 0.12,
+    "shadow_col": "#1f2a44", "split": 0.22,
 }
 
 
@@ -188,7 +188,7 @@ def house(M, w, d, h, sketch, ink, rng):
     def mat(key):
         return M["paper"] if sketch else M[key]
     objs = []
-    body = hq.rounded_box("house", (w, d, h), Vector((0, 0, h / 2)), 0.05, mat(rng.choice(("wall_a", "wall_b", "wall_c", "wall_d", "wall_e"))))
+    body = hq.rounded_box("house", (w, d, h), Vector((0, 0, h / 2)), 0.05, mat(rng.choice(("wall_a", "wall_a", "wall_c", "wall_c", "wall_d", "wall_e", "wall_b"))))
     objs.append(body)
     band = hq.rounded_box("band", (w + 0.15, d + 0.15, 0.35), Vector((0, 0, h * 0.52)), 0.03, mat("wood"))
     objs.append(band)
@@ -211,12 +211,38 @@ def house(M, w, d, h, sketch, ink, rng):
     return objs
 
 
+def apartment(M, w, d, h, sketch, ink, rng):
+    """Small flat-roofed Tokyo apartment block (3-4 storeys) with balconies on the front."""
+    def mat(key):
+        return M["paper"] if sketch else M[key]
+    objs = [hq.rounded_box("apt", (w, d, h), Vector((0, 0, h / 2)), 0.05, mat(rng.choice(("apt", "apt_b"))))]
+    objs.append(hq.rounded_box("apt_parapet", (w + 0.2, d + 0.2, 0.3), Vector((0, 0, h + 0.15)), 0.03, mat("concrete")))
+    floors = int(h // 2.9)
+    for f in range(floors):
+        z = 1.2 + f * 2.9
+        objs.append(hq.rounded_box("apt_bal", (w * 0.92, 0.9, 1.0), Vector((0, -d / 2 - 0.45, z + 0.2)), 0.03, mat("concrete")))
+        objs.append(hq.rounded_box("apt_win", (w * 0.8, 0.08, 1.5), Vector((0, -d / 2 - 0.02, z + 0.9)), 0.02, mat("glass")))
+    if sketch:
+        for o in objs:
+            outline(o, ink, 0.06)
+    return objs
+
+
+def wires(M, bases, sketch):
+    for a, b in zip(bases, bases[1:]):
+        for off in (-0.7, 0.0, 0.7):
+            p0 = a + Vector((0, off, 7.9))
+            p1 = b + Vector((0, off, 7.9))
+            mid = (p0 + p1) / 2 - Vector((0, 0, 0.7))
+            hq.tube_curve("wire", [tuple(p0), tuple(mid), tuple(p1)], 0.025, M["paper"] if sketch else M["pole"])
+
+
 def pole(M, base, top_y, sketch, ink):
     p = hq.tube_curve("pole", [tuple(base), tuple(Vector((base.x, base.y, top_y)))], 0.16,
                       M["paper"] if sketch else M["pole"])
     arm = hq.rounded_box("pole_arm", (2.2, 0.15, 0.15), Vector((base.x, base.y, top_y - 0.6)), 0.02,
                          M["paper"] if sketch else M["pole"])
-    arm.rotation_euler = (0, 0, math.radians(45))
+    arm.rotation_euler = (0, 0, math.radians(90))
     return p
 
 
@@ -227,25 +253,25 @@ def main():
     ink = ink_mat()
     M = {
         "paper": paper_mat(),
-        "wall_a": hq.pbr("pal_wall_cream", "#f3e6cf", rough=0.8),
-        "wall_b": hq.pbr("pal_wall_wood", "#d9b48a", rough=0.8),
-        "wall_c": hq.pbr("pal_wall_white", "#f6f3ee", rough=0.8),
-        "wood": hq.pbr("pal_wood", "#b5835a", rough=0.6),
-        "roof": hq.pbr("pal_roof_grey", "#6b7280", rough=0.45),
-        "roof_b": hq.pbr("pal_roof_charcoal", "#3f4a5c", rough=0.4),
-        "roof_c": hq.pbr("pal_roof_terracotta", "#b4573e", rough=0.5),
-        "roof_d": hq.pbr("pal_roof_patina", "#4f7a6a", rough=0.45),
-        "roof_e": hq.pbr("pal_roof_brown", "#8a5a44", rough=0.5),
-        "wall_d": hq.pbr("pal_wall_bluegrey", "#e3ebf0", rough=0.8),
-        "wall_e": hq.pbr("pal_wall_blush", "#f2dcd0", rough=0.8),
+        "wall_a": hq.pbr("pal_wall_cream", "#e4e0d6", rough=0.8),
+        "wall_b": hq.pbr("pal_wall_wood", "#8a6448", rough=0.8),
+        "wall_c": hq.pbr("pal_wall_white", "#eeece6", rough=0.8),
+        "wood": hq.pbr("pal_wood", "#6e4a33", rough=0.6),
+        "roof": hq.pbr("pal_roof_grey", "#4a5060", rough=0.45),
+        "roof_b": hq.pbr("pal_roof_charcoal", "#2c323e", rough=0.4),
+        "roof_c": hq.pbr("pal_roof_terracotta", "#3e4a5c", rough=0.5),
+        "roof_d": hq.pbr("pal_roof_patina", "#555a60", rough=0.45),
+        "roof_e": hq.pbr("pal_roof_brown", "#5e4034", rough=0.5),
+        "wall_d": hq.pbr("pal_wall_bluegrey", "#c9cdd0", rough=0.8),
+        "wall_e": hq.pbr("pal_wall_blush", "#d6d0c4", rough=0.8),
         "glass": hq.pbr("pal_glass_dark", "#3f5466", rough=0.1, coat=1.0),
         "pole": hq.pbr("pal_pole", "#9a9a9a", rough=0.5),
-        "asphalt": sc.stone_mat("pal_asphalt", "#8c8f96", "#7c7f86", rough=0.9, scale=0.8, bump=0.1),
-        "terrace": sc.strata_mat("pal_stone_wall", ["#b9b3a8", "#cfc8bb", "#a8a296"], scale=1.2, distortion=0.3),
-        "garden": sc.stone_mat("pal_garden", "#8cbf6a", "#76ab5c", rough=0.9, scale=0.2),
-        "sakura": sc.leaf_mat("pal_sakura", "#ffc6d9", "#ffaecb"),
+        "asphalt": sc.stone_mat("pal_asphalt", "#5f626a", "#52555c", rough=0.9, scale=0.8, bump=0.1),
+        "terrace": sc.strata_mat("pal_stone_wall", ["#8f897e", "#a39c8f", "#7a756b"], scale=1.2, distortion=0.3),
+        "garden": sc.stone_mat("pal_garden", "#4f8a34", "#3f7a2c", rough=0.9, scale=0.2),
+        "sakura": sc.leaf_mat("pal_sakura", "#f4c2d2", "#e8a8bf"),
         "bark": hq.pbr("pal_bark", "#6a4e44", rough=0.8),
-        "sea": hq.pbr("pal_sea", "#4fa8d8", rough=0.08, coat=0.6),
+        "sea": hq.pbr("pal_sea", "#2f6fb0", rough=0.08, coat=0.6),
     }
     road_m, line_m = sc.road_mats()
     pts = sc.path_points()
@@ -254,124 +280,100 @@ def main():
     hx, hz = sc.point_at(pts, HEAD_AT)
     head = to_along_lat(hx, hz)
 
-    # Hillside: the street on the crest, terraces stepping down 3.2 m every 9 m on both sides.
-    cx, cz = rel(head, 20, 0)
-    g = sc.ground("hill", M["garden"], (cx, cz), 360, STREET_Y, amp=0.0, res=320)
-    g.data.materials.append(M["terrace"])
-    g.data.materials.append(M["asphalt"])
-    ph = rng.uniform(0, 6.28)
-    for v in g.data.vertices:
-        gx, gz = v.co.x, -v.co.y
-        d = sc.dist_to_path(pts, gx, gz)
-        if d < 5.0:
-            y = STREET_Y
-        else:
-            t = (d - 5.0) / 9.0 + 0.25 * math.sin(gx * 0.05 + ph) * math.cos(gz * 0.06)
-            k = math.floor(t)
-            f = t - k
-            e = min(1.0, max(0.0, (f - 0.88) / 0.12))
-            y = STREET_Y - 3.2 * (k + e) - 0.6
-        v.co.z = max(y, SEA_Y - 3)
-    g.data.update()
-    for p in g.data.polygons:
-        p.use_smooth = False
-        if p.normal.z < 0.6:
-            p.material_index = 1
-        elif abs(p.center.z - STREET_Y) < 0.05:
-            p.material_index = 2
-    bpy.ops.mesh.primitive_plane_add(size=800, location=g2b(hx, SEA_Y, hz))
-    bpy.context.active_object.data.materials.append(M["sea"])
+    # Tokyo residential grid (Jerry 2026-12-14): flat, orderly blocks of two-storey houses with a few
+    # small apartment blocks, narrow lanes, utility poles; the line runs on an elevated viaduct above.
+    M["lane"] = sc.stone_mat("pal_lane", "#6a6c72", "#5e6066", rough=0.9, scale=0.6, bump=0.08)
+    M["concrete"] = hq.pbr("pal_concrete", "#b9b6ae", rough=0.8)
+    M["apt"] = hq.pbr("pal_apartment", "#d8d4cc", rough=0.8)
+    M["apt_b"] = hq.pbr("pal_apartment_b", "#b8b2a6", rough=0.8)
+    bpy.ops.mesh.primitive_plane_add(size=900, location=g2b(hx, GROUND_Y, hz))
+    bpy.context.active_object.data.materials.append(M["lane"])
+    # Viaduct: a deck under the road and round columns every 12 m.
+    for s_ in range(-40, 130, 12):
+        x, z = sc.point_at(pts, max(0.0, s_))
+        c = g2b(x, (GROUND_Y + STREET_Y) / 2 - 0.3, z)
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.9, depth=STREET_Y - GROUND_Y - 0.6, location=c, vertices=24)
+        bpy.context.active_object.data.materials.append(M["paper"] if s_ - head[0] > SKETCH_FROM else M["concrete"])
+    # Street grid on the world axes, so the lanes run diagonally across the frame (like a real city
+    # seen from above). Blocks: 4 lots x 2 rows, 5 m lanes between blocks.
+    LOT_X, LOT_Z, LANE = 7.5, 8.5, 5.0
+    BLOCK_X = 4 * LOT_X + LANE
+    BLOCK_Z = 2 * LOT_Z + LANE
+    n = 0
+    x0 = math.floor((hx - 170) / BLOCK_X) * BLOCK_X
+    z0 = math.floor((hz - 170) / BLOCK_Z) * BLOCK_Z
+    for ix in range(int(340 / BLOCK_X) + 1):
+        for iz in range(int(340 / BLOCK_Z) + 1):
+            for row in (0, 1):
+                skip_next = False
+                for k in range(4):
+                    if skip_next:
+                        skip_next = False
+                        continue
+                    gx = x0 + ix * BLOCK_X + k * LOT_X + LOT_X / 2
+                    gz = z0 + iz * BLOCK_Z + row * LOT_Z + LOT_Z / 2
+                    da_, dl_ = to_along_lat(gx, gz)
+                    if not (-95 < da_ - head[0] < 140 and abs(dl_ - head[1]) < 125):
+                        continue
+                    if sc.dist_to_path(pts, gx, gz) < 6.0:
+                        continue
+                    r = rng.random()
+                    if r < 0.06:
+                        continue      # an empty lot: a tiny garden or parking space
+                    apt = r > 0.88 and k < 3
+                    if apt:
+                        cx_ = gx + LOT_X / 2
+                        w, dd, hh = 2 * LOT_X - 1.0, LOT_Z - 1.0, rng.choice((8.8, 11.6))
+                    else:
+                        cx_ = gx
+                        w, dd, hh = rng.uniform(5.9, 6.5), rng.uniform(6.6, 7.2), rng.uniform(5.6, 6.2)
+                    top = GROUND_Y + hh + (0.3 if apt else 2.2)
+                    if top > STREET_Y - 0.6 and sc.hides_road(samples, cx_, gz, top, w * 0.6):
+                        if apt:
+                            apt, cx_ = False, gx
+                            w, dd, hh = rng.uniform(5.9, 6.5), rng.uniform(6.6, 7.2), rng.uniform(5.6, 6.2)
+                            top = GROUND_Y + hh + 2.2
+                        if top > STREET_Y - 0.6 and sc.hides_road(samples, cx_, gz, top, w * 0.6):
+                            continue
+                    sketch = da_ - head[0] > SKETCH_FROM
+                    objs = (apartment if apt else house)(M, w, dd, hh, sketch, ink, rng)
+                    skip_next = apt
+                    empty = bpy.data.objects.new("house_root", None)
+                    hq.link(empty)
+                    for o in objs:
+                        o.parent = empty
+                    empty.location = g2b(cx_, GROUND_Y, gz)
+                    empty.rotation_euler = (0, 0, 0.0 if row == 0 else math.pi)
+                    n += 1
+    print("HOUSES", n)
 
-    # Houses on the terraces, colour behind the sketch line, paper ahead of it.
-    def floor_y(gx, gz):
-        d = sc.dist_to_path(pts, gx, gz)
-        if d < 5.0:
-            return STREET_Y, d
-        t = (d - 5.0) / 9.0 + 0.25 * math.sin(gx * 0.05 + ph) * math.cos(gz * 0.06)
-        k = math.floor(t)
-        f = t - k
-        if f > 0.8:
-            return None, d
-        return STREET_Y - 3.2 * k - 0.6, d
+    # Utility poles along every other lane, wires sagging between them.
+    for iz in range(0, int(340 / BLOCK_Z) + 1, 2):
+        gz = z0 + iz * BLOCK_Z + 2 * LOT_Z + 1.0
+        line_pts, sk = [], False
+        for j in range(int(340 / 10.0)):
+            gx = x0 + j * 10.0
+            da_, dl_ = to_along_lat(gx, gz)
+            ok = -95 < da_ - head[0] < 140 and abs(dl_ - head[1]) < 125
+            if not ok or sc.dist_to_path(pts, gx, gz) < 4.0 or sc.hides_road(samples, gx, gz, GROUND_Y + 8.4, 0.6):
+                if len(line_pts) > 1:
+                    wires(M, line_pts, sk)
+                line_pts = []
+                continue
+            sk = da_ - head[0] > SKETCH_FROM
+            base = g2b(gx, GROUND_Y, gz)
+            pole(M, base, GROUND_Y + 8.4, sk, ink)
+            line_pts.append(base)
+        if len(line_pts) > 1:
+            wires(M, line_pts, sk)
 
-    n, tries, spots = 0, 0, []
-    while n < 360 and tries < 20000:
-        tries += 1
-        da, dl = rng.uniform(-50, 70), rng.uniform(-70, 70)
-        gx, gz = rel(head, da, dl)
-        y, d = floor_y(gx, gz)
-        if y is None or d < 6.5:
-            continue
-        w, dd, hh = rng.uniform(5.5, 8.5), rng.uniform(5.5, 7.5), (rng.uniform(3.2, 3.8) if rng.random() < 0.25 else rng.uniform(5.2, 7.2))
-        if any(math.hypot(gx - p[0], gz - p[1]) < (w + p[2]) * 0.62 for p in spots):
-            continue
-        roof_top = y + hh + 2.6
-        if roof_top > -0.5 and sc.hides_road(samples, gx, gz, roof_top, w * 0.6):
-            continue
-        sketch = da > SKETCH_FROM
-        objs = house(M, w, dd, hh, sketch, ink, rng)
-        # Face the street: rotate so the front (-Y) points toward the nearest road point.
-        al, la = to_along_lat(gx, gz)
-        face = math.radians(45) if la > head[1] + (al - head[0]) * -0.15 else math.radians(225)
-        empty = bpy.data.objects.new("house_root", None)
-        hq.link(empty)
-        for o in objs:
-            o.parent = empty
-        empty.location = g2b(gx, y, gz)
-        empty.rotation_euler = (0, 0, face + rng.choice((0, math.pi / 2)) * 0)
-        spots.append((gx, gz, w))
-        n += 1
-    print("HOUSES", n, tries)
-
-    # Utility poles along the street with sagging wires, sakura trees on the terraces.
-    poles = []
-    for k, s_ in enumerate(range(0, 90, 11)):
-        x, z = sc.point_at(pts, s_)
-        a, l = to_along_lat(x, z)
-        gx, gz = at(a, l + 3.6)
-        if sc.dist_to_path(pts, gx, gz) < 2.5 or sc.hides_road(samples, gx, gz, 8.5, 0.6):
-            continue
-        sketch = a - head[0] > SKETCH_FROM
-        base = g2b(gx, STREET_Y, gz)
-        pole(M, base, 8.5, sketch, ink)
-        poles.append((base, sketch))
-    for (a, sa), (b, sb) in zip(poles, poles[1:]):
-        for off in (-0.8, 0.0, 0.8):
-            p0 = a + Vector((off * H, off * H, 7.9))
-            p1 = b + Vector((off * H, off * H, 7.9))
-            mid = (p0 + p1) / 2 - Vector((0, 0, 0.9))
-            hq.tube_curve("wire", [tuple(p0), tuple(mid), tuple(p1)], 0.025, M["paper"] if sb else M["pole"])
-    nt = 0
-    for _ in range(4000):
-        if nt >= 26:
-            break
-        da, dl = rng.uniform(-40, 60), rng.uniform(-45, 45)
-        gx, gz = rel(head, da, dl)
-        y, d = floor_y(gx, gz)
-        if y is None or d < 5.5:
-            continue
-        if any(math.hypot(gx - p[0], gz - p[1]) < p[2] * 0.7 + 2 for p in spots):
-            continue
-        hgt = rng.uniform(6, 9)
-        if y + hgt > -0.5 and sc.hides_road(samples, gx, gz, y + hgt, hgt * 0.45):
-            continue
-        before = set(bpy.data.objects)
-        sc.big_tree("sakura", (gx, gz), y - 0.2, hgt, M["bark"], M["sakura"] if da <= SKETCH_FROM else M["paper"], rng,
-                    clumps=40)
-        if da > SKETCH_FROM:
-            for o in set(bpy.data.objects) - before:
-                if o.type == "MESH" and o.data.materials:
-                    outline(o, ink, 0.05)
-        nt += 1
-
-    for key in ("garden", "terrace"):
-        sketchify(M[key], head[0] + SKETCH_FROM)
+    sketchify(M["lane"], head[0] + SKETCH_FROM)
     px, pz = rel(head, 60, -4)
-    sc.light_pillar(px, pz, STREET_Y, height=400, radius=2.2, color="#fff6e8", strength=6.0)
+    sc.light_pillar(px, pz, GROUND_Y, height=400, radius=2.2, color="#fff6e8", strength=6.0)
     sc.motes(rng, 60, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 10),
              color="#fff0f4", strength=5.0)
-    sc.sky_and_sun(sky="#a9d4f7", sky_strength=1.1, sun="#fff3e4", sun_energy=4.6, toward=(0.3, 1.0), elevation=40)
-    sc.height_fog("#cfe8f8", -8.0, SEA_Y, max_f=0.45, skip=("pal_road", "pal_line", "pal_mote", "pal_beam", "pal_ink"))
+    sc.sky_and_sun(sky="#4a7fd6", sky_strength=0.6, sun="#ffeccc", sun_energy=5.2, toward=(0.3, 1.0), elevation=40)
+    sc.height_fog("#9ab8e6", -8.0, GROUND_Y - 30, max_f=0.2, skip=("pal_road", "pal_line", "pal_mote", "pal_beam", "pal_ink"))
     sc.save_and_render("rebuild", target, LOOK, wide_scale=110.0)
 
 

@@ -27,9 +27,8 @@ FLOOR_Y = -0.4
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.5, "bloom_threshold": 0.85, "bloom_tint": (1.0, 1.0, 1.0),
-    "haze": "#e8e8ea", "haze_from": 0.45, "haze_max": 0.45,
-    "shadow_tint": (1.0, 1.0, 1.0), "vignette": 0.14, "saturation": 1.0, "shafts": (),
+    "bloom": 0.4, "bloom_threshold": 0.88, "bloom_tint": (1.0, 1.0, 1.0),
+    "contrast": 1.25, "pivot": 0.45, "saturation": 1.0, "vignette": 0.18,
 }
 
 
@@ -167,7 +166,7 @@ def main():
     sc.motes(rng, 60, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 12),
              color="#ffffff", strength=5.0)
     sc.sky_and_sun(sky="#d8d8dc", sky_strength=1.3, sun="#ffffff", sun_energy=3.0, toward=(0.3, 1.0), elevation=38)
-    sc.height_fog("#dcdce0", -6.0, -90.0, max_f=0.9, skip=("pal_road", "pal_line", "pal_mote", "pal_beam", "pal_red"))
+    sc.height_fog("#c4c4c8", -6.0, -90.0, max_f=0.8, skip=("pal_road", "pal_line", "pal_mote", "pal_beam", "pal_red"))
     sc.save_and_render("glitch", target, LOOK, wide_scale=110.0)
 
 

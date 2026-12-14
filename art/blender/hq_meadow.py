@@ -24,15 +24,14 @@ from hq_lib import at, g2b  # noqa: E402
 HEAD_AT = 24.0
 TOP_Y = -0.4
 LAKE_Y = -56.0
-SKY = "#9cc8f2"
+SKY = "#4a7fd6"
 H = math.sqrt(0.5)
 GRASS = int(os.environ.get("HQ_GRASS", "420000"))
 
 LOOK = {
-    "bloom": 0.6, "bloom_threshold": 0.82, "bloom_tint": (1.0, 0.97, 0.9),
-    "haze": "#d2ecfb", "haze_from": 0.4, "haze_max": 0.28,
-    "shadow_tint": (0.86, 0.92, 1.0), "vignette": 0.07, "saturation": 1.35,
-    "shafts": ((0.28, 0.04, 0.08), (0.46, 0.06, 0.06), (0.66, 0.03, 0.07)),
+    "bloom": 0.35, "bloom_threshold": 0.88, "bloom_tint": (1.0, 0.97, 0.9),
+    "contrast": 1.12, "pivot": 0.45, "saturation": 1.2, "gain": 1.12, "vignette": 0.12,
+    "shadow_col": "#1f3550", "split": 0.2,
 }
 
 
@@ -46,7 +45,7 @@ def rel(head, da, dl):
 
 def hillside_mat():
     """Grass in soft light/dark patches, bare pale rock where the slope is steep."""
-    m = hq.pbr("pal_grass_dark", "#7cbf63", rough=0.9, sheen=0.3)
+    m = hq.pbr("pal_grass_dark", "#7fbc3a", rough=0.9, sheen=0.3)
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -56,8 +55,8 @@ def hillside_mat():
     nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
     grass = nt.nodes.new("ShaderNodeMix")
     grass.data_type = "RGBA"
-    grass.inputs["A"].default_value = lp.hex_rgba("#4c9a43")
-    grass.inputs["B"].default_value = lp.hex_rgba("#93cc66")
+    grass.inputs["A"].default_value = lp.hex_rgba("#6fb030")
+    grass.inputs["B"].default_value = lp.hex_rgba("#bce85a")
     nt.links.new(nz.outputs["Fac"], grass.inputs["Factor"])
     # Fine speckle so the turf under the blades reads as grass, not paint.
     fine = nt.nodes.new("ShaderNodeTexNoise")
@@ -105,7 +104,7 @@ def hillside_mat():
     nt.links.new(rot.outputs["Vector"], stripes.inputs["Vector"])
     pal = nt.nodes.new("ShaderNodeValToRGB")
     pal.color_ramp.interpolation = "CONSTANT"
-    cols = ["#9b7fd6", "#7cbf63", "#ffd84a", "#f49ac0", "#7cbf63", "#b48ae0", "#ff9f6a", "#a9d97a"]
+    cols = ["#8fc43e", "#6fa838", "#e8d84a", "#a8d84a", "#6fa838", "#c9e05a", "#f2f0e6", "#7fb83a"]
     els = pal.color_ramp.elements
     while len(els) < len(cols):
         els.new(0.5)
@@ -143,17 +142,17 @@ def hillside_mat():
 def mats():
     return {
         "ground": hillside_mat(),
-        "blade": sc.grass_mat("pal_grass_light", "#468f40", "#bde391", "#dcee9a"),
+        "blade": sc.grass_mat("pal_grass_light", "#5aa02c", "#c4ec5a", "#e8f480"),
         "stone": sc.strata_mat("pal_stone", ["#e6cdb9", "#f0dccb", "#f7e9dc", "#e2c6b0", "#eadacb"], scale=0.1,
                                distortion=0.6),
-        "stone_top": sc.stone_mat("pal_stone_moss", "#8cc46c", "#74b05c", rough=0.9, scale=0.3),
-        "leaf": sc.leaf_mat("pal_leaf", "#3f9a55", "#7cc35e"),
+        "stone_top": sc.stone_mat("pal_stone_moss", "#6fa838", "#5a922c", rough=0.9, scale=0.3),
+        "leaf": sc.leaf_mat("pal_leaf", "#2f6a2c", "#4f8a3a"),
         "bark": hq.pbr("pal_bark", "#9b7b68", rough=0.8),
         "rope": hq.pbr("pal_rope", "#e9dcc4", rough=0.9),
         "seat": hq.pbr("pal_seat", "#c99a72", rough=0.6),
         "petal_w": hq.pbr("pal_flower_white", "#ffffff", rough=0.6, sheen=0.5),
         "petal_y": hq.pbr("pal_flower_yellow", "#ffe07a", rough=0.6, sheen=0.5),
-        "petal_p": hq.pbr("pal_flower_pink", "#ffb3cf", rough=0.6, sheen=0.5),
+        "petal_p": hq.pbr("pal_flower_pink", "#f4f0e8", rough=0.6, sheen=0.5),
         "heart": hq.pbr("pal_flower_heart", "#f6c453", rough=0.6),
         "lake": hq.pbr("pal_lake", "#5cc6d6", rough=0.05, transmission=0.5, ior=1.33),
         "cloud": sc.vol_cloud_mat(emission=0.3, density=2.0),
@@ -295,7 +294,7 @@ def main():
     sc.motes(rng, 50, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(1, 12),
              color="#fffbe6", strength=6.0)
     sc.sky_and_sun(sky=SKY, sky_strength=1.0, sun="#ffe2b8", sun_energy=5.5, toward=(0.15, 1.0), elevation=24)
-    sc.height_fog("#a9d0f2", -14.0, LAKE_Y - 4, max_f=0.45)
+    sc.height_fog("#8fb2e6", -14.0, LAKE_Y - 4, max_f=0.3)
     sc.save_and_render("meadow", target, LOOK, wide_scale=110.0)
 
 

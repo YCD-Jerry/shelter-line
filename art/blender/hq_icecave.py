@@ -27,9 +27,9 @@ H = math.sqrt(0.5)
 FLOOR_Y = -80.0
 
 LOOK = {
-    "bloom": 0.9, "bloom_threshold": 0.7, "bloom_tint": (0.85, 0.95, 1.0),
-    "haze": "#bfe6ff", "haze_from": 0.45, "haze_max": 0.15,
-    "shadow_tint": (0.85, 0.92, 1.0), "vignette": 0.14, "saturation": 1.25,
+    "bloom": 0.8, "bloom_threshold": 0.65, "bloom_tint": (0.8, 0.95, 1.0),
+    "contrast": 1.2, "pivot": 0.32, "saturation": 1.2, "gain": 0.7, "vignette": 0.25,
+    "shadow_col": "#060c18", "split": 0.4,
 }
 
 
@@ -117,14 +117,14 @@ def main():
     hq.cycles(samples=128)
     rng = random.Random(29)
     M = {
-        "snow": sc.stone_mat("pal_snow_bridge", "#f7fbff", "#e3eef8", rough=0.7, scale=0.8, bump=0.3),
+        "snow": sc.stone_mat("pal_snow_bridge", "#a9c4dc", "#8fb0cc", rough=0.7, scale=0.8, bump=0.3),
         "icicle": hq.pbr("pal_icicle", "#d8f2ff", rough=0.05, transmission=0.6, emit="#9fe3ff", emit_strength=0.4),
-        "rock": sc.strata_mat("pal_ice_rock", ["#2a3a5c", "#34507a", "#22304e", "#3e5f8a"], scale=0.1, distortion=1.5),
+        "rock": sc.strata_mat("pal_ice_rock", ["#0f1828", "#16243a", "#0c1420", "#1c3048"], scale=0.1, distortion=1.5),
     }
-    ices = [ice_mat("pal_ice_cyan", "#bfefff", "#7fe6ff", 0.42),
-            ice_mat("pal_ice_blue", "#a9c9ff", "#6fa8ff", 0.32),
+    ices = [ice_mat("pal_ice_cyan", "#5fb8d8", "#4fd8f0", 0.5),
+            ice_mat("pal_ice_blue", "#3f7aa8", "#3fa8d8", 0.35),
             ice_mat("pal_ice_glow", "#e8fbff", "#9ff6ff", 2.0),
-            ice_mat("pal_ice_violet", "#d2c4ff", "#b49cff", 0.5)]
+            ice_mat("pal_ice_violet", "#4f9ac0", "#5fd0e8", 0.45)]
     protos = [crystal_proto(m) for m in ices]
     road_m, line_m = sc.road_mats()
     pts = sc.path_points()
@@ -204,14 +204,14 @@ def main():
         gx, gz = rel(head, da, dl)
         ld = bpy.data.lights.new("deep_glow", "POINT")
         ld.energy = rng.uniform(25000, 55000)
-        ld.color = lp.hex_rgba(rng.choice(("#7fe6ff", "#9fb8ff", "#b9a0ff")))[:3]
+        ld.color = lp.hex_rgba(rng.choice(("#5fe0ff", "#4fc8f0", "#7fe8f8")))[:3]
         ld.shadow_soft_size = 8.0
         lo = hq.link(bpy.data.objects.new("deep_glow", ld))
         lo.location = g2b(gx, rng.uniform(-70, -40), gz)
     sc.motes(rng, 80, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(-6, 10),
              color="#dff6ff", strength=6.0)
-    sc.sky_and_sun(sky="#132a4f", sky_strength=0.6, sun="#cfe4ff", sun_energy=2.2, toward=(0.6, 0.8), elevation=45)
-    sc.height_fog("#1c4f86", -12.0, FLOOR_Y, max_f=0.6, skip=("pal_road", "pal_line", "pal_mote", "pal_ice_glow"))
+    sc.sky_and_sun(sky="#08121f", sky_strength=0.4, sun="#9fc4e8", sun_energy=1.0, toward=(0.6, 0.8), elevation=45)
+    sc.height_fog("#0b2036", -12.0, FLOOR_Y, max_f=0.65, skip=("pal_road", "pal_line", "pal_mote", "pal_ice_glow"))
     sc.save_and_render("icecave", target, LOOK, wide_scale=110.0)
 
 

@@ -28,9 +28,9 @@ CORE_Y = -42.0
 RIM_R = 110.0
 
 LOOK = {
-    "bloom": 0.85, "bloom_threshold": 0.7, "bloom_tint": (1.0, 0.85, 0.95),
-    "haze": "#f6c9e2", "haze_from": 0.45, "haze_max": 0.2,
-    "shadow_tint": (0.92, 0.86, 1.0), "vignette": 0.12, "saturation": 1.3,
+    "bloom": 0.45, "bloom_threshold": 0.85, "bloom_tint": (1.0, 0.85, 0.97),
+    "contrast": 1.3, "pivot": 0.5, "saturation": 1.5, "gain": 0.95, "vignette": 0.12,
+    "shadow_col": "#3a0a30", "split": 0.3,
 }
 
 
@@ -70,7 +70,7 @@ def petal_card(name, mat):
 
 def petal_mat(name, tip, base):
     """Petal: deeper colour at the base, light tip, soft back-light translucency."""
-    m = hq.pbr(name, tip, rough=0.45, sheen=0.6)
+    m = hq.pbr(name, tip, rough=0.45, sheen=0.2)
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -87,7 +87,7 @@ def petal_mat(name, tip, base):
     nt.links.new(mr.outputs[0], mix.inputs["Factor"])
     nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.35
+        bsdf.inputs["Subsurface Weight"].default_value = 0.15
     return m
 
 
@@ -193,11 +193,11 @@ def main():
         "bark": hq.pbr("pal_bark_dark", "#5d4250", rough=0.8),
         "sakura": sc.leaf_mat("pal_sakura_deep", "#ff8fc2", "#ffc4de"),
         "sakura2": sc.leaf_mat("pal_sakura_white", "#ffd6e8", "#fff1f7"),
-        "core": hq.pbr("pal_core", "#ff9fcf", emit="#ff8cc6", emit_strength=0.9),
+        "core": hq.pbr("pal_core", "#ffffff", emit="#fff0fa", emit_strength=3.0),
     }
-    petal_mats = [petal_mat("pal_petal_magenta", "#ff6fb4", "#e0287f"),
-                  petal_mat("pal_petal_pink", "#ffc4de", "#ff7fb6"),
-                  petal_mat("pal_petal_white", "#fff4f8", "#ffc0da")]
+    petal_mats = [petal_mat("pal_petal_magenta", "#d424b4", "#8a0a86"),
+                  petal_mat("pal_petal_pink", "#c01ca8", "#700870"),
+                  petal_mat("pal_petal_white", "#f080e0", "#b01aa0")]
     road_m, line_m = sc.road_mats()
     pts = sc.path_points()
     samples = sc.road_samples(pts)
@@ -280,8 +280,8 @@ def main():
                         rng, spread=1.25, clumps=90)
     print("RIM", len(placed), tries)
 
-    sc.sky_and_sun(sky="#4a2a63", sky_strength=0.9, sun="#ffd9ea", sun_energy=3.2, toward=(0.6, 0.8), elevation=38)
-    sc.height_fog("#a8569a", -12.0, CORE_Y, max_f=0.5, skip=("pal_road", "pal_line", "pal_core", "pal_deck"))
+    sc.sky_and_sun(sky="#f0cce8", sky_strength=1.1, sun="#fff0f8", sun_energy=3.2, toward=(0.6, 0.8), elevation=38)
+    sc.height_fog("#f6e4f2", -12.0, CORE_Y, max_f=0.12, skip=("pal_road", "pal_line", "pal_core", "pal_deck"))
     sc.save_and_render("petals", target, LOOK, wide_scale=110.0)
 
 

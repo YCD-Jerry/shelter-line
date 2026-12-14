@@ -28,28 +28,27 @@ HEAD_AT = 24.0
 PLAIN_Y = -95.0
 BLOCK_DEPTH = 1.3        # road stones are chunky; the top stays at y 0
 FLY_FROM = 13.0          # path metres ahead of the head where blocks are still flying in
-SKY = "#b9dcf7"
+SKY = "#9aa9bf"
 
 LOOK = {
-    "bloom": 0.6, "bloom_threshold": 0.82, "bloom_tint": (1.0, 0.96, 0.92),
-    "haze": "#c4e4fb", "haze_from": 0.4, "haze_max": 0.25,
-    "shadow_tint": (0.84, 0.9, 1.0), "vignette": 0.06, "saturation": 1.5,
-    "shafts": ((0.28, 0.04, 0.08), (0.45, 0.07, 0.06), (0.66, 0.03, 0.07)),
+    "bloom": 0.3, "bloom_threshold": 0.9, "bloom_tint": (1.0, 0.97, 0.92),
+    "contrast": 1.2, "pivot": 0.48, "saturation": 1.0, "vignette": 0.14,
+    "shadow_col": "#2a2d35", "split": 0.2,
 }
 
 
 def mats():
     return {
-        "stone_road": sc.stone_mat("pal_stone_light", "#eef2f6", "#dfe6ee", rough=0.6, scale=0.6, bump=0.12),
-        "stone_l": sc.stone_mat("pal_stone_light2", "#cfdcef", "#bccde6", rough=0.7, scale=0.5),
-        "stone_m": sc.stone_mat("pal_stone_mid", "#8eaedb", "#7b9bcb", rough=0.75, scale=0.5),
-        "stone_d": sc.stone_mat("pal_stone_dark", "#6684b8", "#5874a8", rough=0.8, scale=0.5),
-        "sand_l": sc.stone_mat("pal_sandstone_light", "#f3dcb8", "#e8cba2", rough=0.75, scale=0.4),
-        "sand_m": sc.stone_mat("pal_sandstone_mid", "#e2b98a", "#d4a676", rough=0.8, scale=0.4),
-        "sand_d": sc.stone_mat("pal_sandstone_dark", "#c48f68", "#b07b58", rough=0.85, scale=0.4),
-        "rock": sc.stone_mat("pal_rock_under", "#b8a48e", "#8f7c6c", rough=0.85, scale=0.3, bump=0.4),
-        "sand": sc.stone_mat("pal_sand", "#e9b47a", "#d99c62", rough=0.95, scale=0.04, bump=0.1),
-        "roof": hq.pbr("pal_roof_teal", "#5ec2c4", rough=0.5),
+        "stone_road": sc.stone_mat("pal_stone_light", "#cfc8b6", "#bdb5a2", rough=0.6, scale=0.6, bump=0.12),
+        "stone_l": sc.stone_mat("pal_stone_light2", "#b3aa96", "#a39a86", rough=0.7, scale=0.5),
+        "stone_m": sc.stone_mat("pal_stone_mid", "#8a8272", "#7a7364", rough=0.75, scale=0.5),
+        "stone_d": sc.stone_mat("pal_stone_dark", "#4a453f", "#3a3632", rough=0.8, scale=0.5),
+        "sand_l": sc.stone_mat("pal_sandstone_light", "#cdb88e", "#bba67c", rough=0.75, scale=0.4),
+        "sand_m": sc.stone_mat("pal_sandstone_mid", "#a8977a", "#978769", rough=0.8, scale=0.4),
+        "sand_d": sc.stone_mat("pal_sandstone_dark", "#7d705d", "#6b604f", rough=0.85, scale=0.4),
+        "rock": sc.stone_mat("pal_rock_under", "#6f665a", "#55504a", rough=0.85, scale=0.3, bump=0.4),
+        "sand": sc.stone_mat("pal_sand", "#c9a874", "#b0905e", rough=0.95, scale=0.04, bump=0.1),
+        "roof": hq.pbr("pal_roof_teal", "#6f6a60", rough=0.5),
         "glow": hq.pbr("pal_window", "#fff2cf", emit="#ffd98a", emit_strength=3.0),
         "cloud": hq.pbr("pal_cloud", "#ffffff", rough=1.0, sheen=0.6),
     }
@@ -337,8 +336,8 @@ def main():
     sc.motes(rng, 70, along=(head[0] - 25, head[0] + 40), lat=(head[1] - 20, head[1] + 20), height=(1.5, 20),
              color="#fff4e0", strength=7.0)
 
-    sc.sky_and_sun(sky=SKY, sky_strength=1.05, sun="#fff1dc", sun_energy=5.0, toward=(0.25, 1.0), elevation=34)
-    sc.height_fog("#9cc6ee", -22.0, PLAIN_Y - 5, max_f=0.55)
+    sc.sky_and_sun(sky=SKY, sky_strength=1.05, sun="#f4ede0", sun_energy=4.2, sun_angle=5.0, toward=(0.25, 1.0), elevation=34)
+    sc.height_fog("#a7b1bf", -22.0, PLAIN_Y - 5, max_f=0.3)
     sc.save_and_render("build", target, LOOK, wide_scale=110.0)
 
 

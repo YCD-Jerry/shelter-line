@@ -25,9 +25,9 @@ H = math.sqrt(0.5)
 LAKE_Y = -70.0
 
 LOOK = {
-    "bloom": 0.85, "bloom_threshold": 0.72, "bloom_tint": (0.95, 0.85, 1.0),
-    "haze": "#c9b6ff", "haze_from": 0.45, "haze_max": 0.14,
-    "shadow_tint": (0.86, 0.84, 1.0), "vignette": 0.14, "saturation": 1.3,
+    "bloom": 0.7, "bloom_threshold": 0.72, "bloom_tint": (0.92, 0.9, 1.0),
+    "contrast": 1.25, "pivot": 0.35, "saturation": 1.3, "gain": 0.78, "vignette": 0.2,
+    "shadow_col": "#3a0a2a", "split": 0.5,
 }
 
 
@@ -42,7 +42,7 @@ def rel(head, da, dl):
 def glacier_mat(name):
     """Faceted glacier ice: violet-blue bands in the walls, snow on flat tops, a cold inner glow
     on the edges that face away (Fresnel)."""
-    m = hq.pbr(name, "#8f9cf4", rough=0.18)
+    m = hq.pbr(name, "#b4d0f2", rough=0.18)
     nt0 = m.node_tree
     b0 = next(n for n in nt0.nodes if n.type == "BSDF_PRINCIPLED")
     geo0 = nt0.nodes.new("ShaderNodeNewGeometry")
@@ -51,10 +51,10 @@ def glacier_mat(name):
     nz.inputs["Detail"].default_value = 3.0
     nt0.links.new(geo0.outputs["Position"], nz.inputs["Vector"])
     ramp = nt0.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = lp.hex_rgba("#4a52c4")
+    ramp.color_ramp.elements[0].color = lp.hex_rgba("#6a8ad8")
     ramp.color_ramp.elements[1].color = lp.hex_rgba("#e9f2ff")
-    ramp.color_ramp.elements.new(0.45).color = lp.hex_rgba("#9a8cf2")
-    ramp.color_ramp.elements.new(0.7).color = lp.hex_rgba("#9fd6ff")
+    ramp.color_ramp.elements.new(0.45).color = lp.hex_rgba("#b8d4f6")
+    ramp.color_ramp.elements.new(0.7).color = lp.hex_rgba("#e4f2ff")
     nt0.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
     nt0.links.new(ramp.outputs["Color"], b0.inputs["Base Color"])
     fine = nt0.nodes.new("ShaderNodeTexNoise")
@@ -93,7 +93,7 @@ def glacier_mat(name):
     em.operation = "MULTIPLY"
     em.inputs[1].default_value = 0.6
     nt.links.new(lw.outputs["Fresnel"], em.inputs[0])
-    bsdf.inputs["Emission Color"].default_value = lp.hex_rgba("#b8a6ff")
+    bsdf.inputs["Emission Color"].default_value = lp.hex_rgba("#bcd8ff")
     nt.links.new(em.outputs[0], bsdf.inputs["Emission Strength"])
     return m
 
@@ -103,7 +103,7 @@ def lake_mat():
     m.use_nodes = True
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = lp.hex_rgba("#2a1d4f")
+    bsdf.inputs["Base Color"].default_value = lp.hex_rgba("#2a0c34")
     bsdf.inputs["Metallic"].default_value = 0.0
     bsdf.inputs["Roughness"].default_value = 0.03
     if "Coat Weight" in bsdf.inputs:
@@ -124,8 +124,8 @@ def lake_mat():
     nt.links.new(vor.outputs["Distance"], cr.inputs["Value"])
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
-    mix.inputs["A"].default_value = lp.hex_rgba("#2a1d4f")
-    mix.inputs["B"].default_value = lp.hex_rgba("#6a5aa8")
+    mix.inputs["A"].default_value = lp.hex_rgba("#2a0c34")
+    mix.inputs["B"].default_value = lp.hex_rgba("#7a1f56")
     nt.links.new(cr.outputs[0], mix.inputs["Factor"])
     nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
     rr = nt.nodes.new("ShaderNodeMapRange")
@@ -142,8 +142,8 @@ def main():
     rng = random.Random(53)
     M = {"ice": glacier_mat("pal_glacier"), "lake": lake_mat(),
          "snow": sc.stone_mat("pal_snow_cap", "#f6f4ff", "#e4e0f6", rough=0.6, scale=0.8, bump=0.3),
-         "icicle": hq.pbr("pal_icicle", "#dcd6ff", rough=0.05, transmission=0.5, emit="#b9a8ff", emit_strength=0.5),
-         "crystal": hq.pbr("pal_ledge_crystal", "#efe9ff", rough=0.05, emit="#d0b8ff", emit_strength=4.0),
+         "icicle": hq.pbr("pal_icicle", "#d6e8ff", rough=0.05, transmission=0.5, emit="#a8d0ff", emit_strength=0.5),
+         "crystal": hq.pbr("pal_ledge_crystal", "#eef6ff", rough=0.05, emit="#bcdcff", emit_strength=4.0),
          "moon": hq.pbr("pal_moon", "#ffffff", emit="#fff3e6", emit_strength=6.0)}
     road_m, line_m = sc.road_mats()
     pts = sc.path_points()
@@ -241,8 +241,8 @@ def main():
 
     sc.motes(rng, 120, along=(head[0] - 30, head[0] + 40), lat=(head[1] - 20, head[1] + 20), height=(-10, 12),
              color="#efe8ff", strength=5.0)
-    sc.sky_and_sun(sky="#3a2363", sky_strength=0.9, sun="#d9ccff", sun_energy=1.8, toward=(0.55, 0.85), elevation=34)
-    sc.height_fog("#4b2f86", -14.0, LAKE_Y, max_f=0.55,
+    sc.sky_and_sun(sky="#4a1248", sky_strength=0.9, sun="#eef4ff", sun_energy=2.8, toward=(0.55, 0.85), elevation=34)
+    sc.height_fog("#5a1440", -14.0, LAKE_Y, max_f=0.55,
                   skip=("pal_road", "pal_line", "pal_mote", "pal_moon", "pal_sky_star", "pal_frozen_lake",
                         "pal_ledge_crystal"))
     sc.save_and_render("icecliff", target, LOOK, wide_scale=110.0)

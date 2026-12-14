@@ -29,10 +29,14 @@ VARIANT = os.environ.get("HQ_VARIANT", "")   # "beam": the launch moment (the li
 PAD_DA = 22.0          # along-distance of the launch pad from the head (beam variant)
 H = math.sqrt(0.5)
 
-LOOK = {
-    "bloom": 0.85, "bloom_threshold": 0.72, "bloom_tint": (1.0, 0.85, 0.92),
-    "haze": "#f0a7b8", "haze_from": 0.4, "haze_max": 0.25,
-    "shadow_tint": (0.85, 0.82, 1.05), "vignette": 0.1, "saturation": 1.3, "shafts": (),
+LOOK = {   # 巨星压城: overcast, cold slate, muted (film 4:30 / 4:39)
+    "bloom": 0.3, "bloom_threshold": 0.9, "bloom_tint": (1.0, 0.9, 0.95),
+    "contrast": 1.1, "pivot": 0.4, "saturation": 1.0, "gain": 1.6, "vignette": 0.2,
+    "shadow_col": "#1c1c2a", "split": 0.3,
+} if VARIANT != "beam" else {   # launch: near-black teal night, one cyan beam (film 4:45)
+    "bloom": 0.9, "bloom_threshold": 0.6, "bloom_tint": (0.75, 1.0, 0.95),
+    "contrast": 1.2, "pivot": 0.3, "saturation": 1.1, "gain": 0.95, "vignette": 0.3,
+    "shadow_col": "#06141c", "split": 0.45,
 }
 
 
@@ -62,7 +66,7 @@ def planet_mat():
     nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     els = ramp.color_ramp.elements
-    cols = ["#2a1640", "#7d2557", "#c64a86", "#f0a0c8", "#7d2557", "#3a1d5c"]
+    cols = ["#1c1822", "#3a2834", "#6a3a44", "#8a6070", "#4a2c38", "#26202c"]
     while len(els) < len(cols):
         els.new(0.5)
     for i, c in enumerate(cols):
@@ -77,7 +81,7 @@ def planet_mat():
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.25
     rim = nt.nodes.new("ShaderNodeEmission")
-    rim.inputs["Color"].default_value = lp.hex_rgba("#ffc2e2")
+    rim.inputs["Color"].default_value = lp.hex_rgba("#b8a8b8")
     rim.inputs["Strength"].default_value = 3.0
     pw = nt.nodes.new("ShaderNodeMath")
     pw.operation = "POWER"
@@ -166,7 +170,7 @@ def launch_pad(rng, pts, head, samples):
     while to_along_lat(*sc.point_at(pts, s_))[0] < head[0] + PAD_DA:
         s_ += 0.25
     gx, gz = sc.point_at(pts, s_)
-    glow = "#c9fbff"
+    glow = "#8ff0e0"
     pad_m = hq.pbr("pal_pad", "#2c2840", rough=0.25, metal=0.6, coat=0.6)
     ring_m = hq.pbr("pal_beam_ring", "#ffffff", emit=glow, emit_strength=4.0)
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=6.2, depth=1.2, location=g2b(gx, -0.95, gz))
@@ -229,13 +233,13 @@ def main():
     hq.cycles(samples=128)
     rng = random.Random(89)
     M = {
-        "ground": sc.stone_mat("pal_dusk_grass", "#5fae62", "#4c9a58", rough=0.9, scale=0.05, bump=0.2),
-        "plain": sc.stone_mat("pal_city_ground", "#8a7f86", "#6f6670", rough=0.9, scale=0.02),
-        "cliff": sc.strata_mat("pal_cliff", ["#5a3a52", "#7a4a62", "#9a6070", "#6a4058"], scale=0.12, distortion=0.8),
-        "roof": hq.pbr("pal_roof", "#3a3550", rough=0.6),
+        "ground": sc.stone_mat("pal_dusk_grass", "#3f4a3a", "#333d30", rough=0.9, scale=0.05, bump=0.2),
+        "plain": sc.stone_mat("pal_city_ground", "#5a5c66", "#4a4c56", rough=0.9, scale=0.02),
+        "cliff": sc.strata_mat("pal_cliff", ["#3e3a44", "#4e4a54", "#5e5a62", "#46424c"], scale=0.12, distortion=0.8),
+        "roof": hq.pbr("pal_roof", "#30323c", rough=0.6),
         "planet": planet_mat(),
     }
-    walls = [building_mat(f"pal_city_{i}", c) for i, c in enumerate(("#8f7a96", "#b49ab0", "#6f6488", "#c7b2b8", "#7d8fb8", "#c9a88c", "#93ad9f", "#d9c3a6"))]
+    walls = [building_mat(f"pal_city_{i}", c) for i, c in enumerate(("#7a7c88", "#9a9ca6", "#5f6270", "#8a8890", "#6f7a8c", "#8f8a84", "#7f8a88", "#a8a6a4"))]
     road_m, line_m = sc.road_mats()
     pts = sc.path_points()
     samples = sc.road_samples(pts)
@@ -272,8 +276,8 @@ def main():
         if p.normal.z < 0.45 and p.center.z < CITY_Y - 3:
             p.material_index = 1
     # Grass, shrubs and a few trees on the hill; warm lamps along the road.
-    M["blade"] = sc.grass_mat("pal_grass_light", "#3f8a4a", "#8fd07a", "#b9e08a")
-    M["leaf"] = sc.leaf_mat("pal_leaf", "#3f9a55", "#6fbf5e")
+    M["blade"] = sc.grass_mat("pal_grass_light", "#2f3a2c", "#5a6a4a", "#7a8060")
+    M["leaf"] = sc.leaf_mat("pal_leaf", "#2f4a34", "#46604a")
     M["bark"] = hq.pbr("pal_bark", "#6a5048", rough=0.8)
     M["lamp_post"] = hq.pbr("pal_lamp_post", "#3a3550", rough=0.4, metal=0.6)
     M["lamp"] = hq.pbr("pal_lamp_glow", "#fff1d0", emit="#ffc879", emit_strength=12.0)
@@ -357,15 +361,15 @@ def main():
     pl.visible_shadow = False
 
     sc.motes(rng, 60, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 12),
-             color="#ffd9e8", strength=5.0)
+             color="#d8dce8", strength=3.0)
     if VARIANT == "beam":
         launch_pad(rng, pts, head, samples)
-        sc.sky_and_sun(sky="#6a3e7a", sky_strength=0.8, sun="#ff9f8a", sun_energy=1.6, sun_angle=2.0,
+        sc.sky_and_sun(sky="#0c1a24", sky_strength=0.5, sun="#5a7a8a", sun_energy=0.5, sun_angle=2.0,
                        toward=(-0.6, 0.8), elevation=10)
     else:
-        sc.sky_and_sun(sky="#c86a8a", sky_strength=0.9, sun="#ffb38a", sun_energy=3.2, sun_angle=2.0,
+        sc.sky_and_sun(sky="#5a5c70", sky_strength=0.85, sun="#c8c8d8", sun_energy=2.6, sun_angle=25.0,
                        toward=(-0.6, 0.8), elevation=14)
-    sc.depth_fog("#d98aa4", hq.CAM_DIST + 10, hq.CAM_DIST + 90, max_f=0.5,
+    sc.depth_fog("#0e1c26" if VARIANT == "beam" else "#62647a", hq.CAM_DIST + 10, hq.CAM_DIST + 90, max_f=0.5,
                  skip=("pal_road", "pal_line", "pal_mote", "pal_beam", "pal_planet"))
     sc.save_and_render("launchbeam" if VARIANT == "beam" else "launch", target, LOOK, wide_scale=110.0)
 

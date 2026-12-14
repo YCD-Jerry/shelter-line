@@ -25,14 +25,13 @@ from hq_lib import at, g2b  # noqa: E402
 
 HEAD_AT = 24.0
 FLOOR_Y = -75.0
-SKY = "#a9d4f7"
+SKY = "#3a64c4"
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.55, "bloom_threshold": 0.84, "bloom_tint": (1.0, 0.94, 0.88),
-    "haze": "#cfe6fb", "haze_from": 0.35, "haze_max": 0.3,
-    "shadow_tint": (0.86, 0.88, 1.0), "vignette": 0.07, "saturation": 1.4,
-    "shafts": ((0.3, 0.04, 0.07), (0.5, 0.06, 0.05), (0.7, 0.03, 0.06)),
+    "bloom": 0.35, "bloom_threshold": 0.88, "bloom_tint": (1.0, 0.95, 0.9),
+    "contrast": 1.18, "pivot": 0.4, "saturation": 1.15, "vignette": 0.14,
+    "shadow_col": "#1d2440", "split": 0.25,
 }
 
 
@@ -46,14 +45,14 @@ def rel(head, da, dl):
 
 def mats():
     return {
-        "rock": sc.strata_mat("pal_rock_red", ["#a8584a", "#d9775a", "#f0a983", "#d9775a", "#e88f6a", "#b9634e",
-                                               "#f2b48c", "#c46a50"], scale=0.09, distortion=0.5),
-        "rock_top": sc.stone_mat("pal_rock_top", "#a9b86a", "#d9a272", rough=0.9, scale=0.08, bump=0.3),
-        "floor": sc.stone_mat("pal_canyon_sand", "#e8b27e", "#9db66a", rough=0.95, scale=0.02, bump=0.15),
-        "water": hq.pbr("pal_river", "#5fd0c8", rough=0.06, transmission=0.6, ior=1.33),
-        "bush": sc.leaf_mat("pal_bush", "#6fae5a", "#4f9a50"),
-        "leaf": sc.leaf_mat("pal_leaf", "#4fae4a", "#86c95a"),
-        "bark": hq.pbr("pal_bark", "#8a6248", rough=0.8),
+        "rock": sc.strata_mat("pal_rock_red", ["#5a3020", "#77402a", "#8c4e30", "#663624", "#80462c", "#4a281c",
+                                               "#965636", "#6a3a26"], scale=0.09, distortion=0.5),
+        "rock_top": sc.stone_mat("pal_rock_top", "#5f6b34", "#7a5a3a", rough=0.9, scale=0.08, bump=0.3),
+        "floor": sc.stone_mat("pal_canyon_sand", "#8a5a3c", "#55663a", rough=0.95, scale=0.02, bump=0.15),
+        "water": hq.pbr("pal_river", "#3f8f9a", rough=0.06, transmission=0.6, ior=1.33),
+        "bush": sc.leaf_mat("pal_bush", "#3f6e32", "#2f5a2a"),
+        "leaf": sc.leaf_mat("pal_leaf", "#2f6a2c", "#4f8a3a"),
+        "bark": hq.pbr("pal_bark", "#5a3e2e", rough=0.8),
         "bird": hq.pbr("pal_bird", "#fff8f0", rough=0.6),
         "cloud": sc.vol_cloud_mat(emission=0.28, density=2.2),
     }
@@ -217,8 +216,8 @@ def main():
 
     sc.motes(rng, 50, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(1, 14),
              color="#fff1dc", strength=6.0)
-    sc.sky_and_sun(sky=SKY, sky_strength=1.0, sun="#ffe6c8", sun_energy=5.5, toward=(0.25, 1.0), elevation=30)
-    sc.height_fog("#9cc4ea", -10.0, FLOOR_Y - 5, max_f=0.42)
+    sc.sky_and_sun(sky=SKY, sky_strength=1.0, sun="#ffd8b0", sun_energy=4.6, toward=(0.25, 1.0), elevation=30)
+    sc.height_fog("#7f9ed8", -10.0, FLOOR_Y - 5, max_f=0.28)
     sc.save_and_render("canyon", target, LOOK, wide_scale=110.0)
 
 

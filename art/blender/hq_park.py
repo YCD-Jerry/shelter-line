@@ -31,9 +31,9 @@ WALL_W, WALL_TOP = 5.0, 4.5
 LAWN_Y = -4.5
 
 LOOK = {
-    "bloom": 0.6, "bloom_threshold": 0.85, "bloom_tint": (1.0, 0.95, 0.88),
-    "haze": "#eaf6ff", "haze_from": 0.42, "haze_max": 0.18,
-    "shadow_tint": (0.86, 0.9, 1.0), "vignette": 0.08, "saturation": 1.35,
+    "bloom": 0.4, "bloom_threshold": 0.86, "bloom_tint": (1.0, 0.97, 0.88),
+    "contrast": 1.15, "pivot": 0.42, "saturation": 1.18, "vignette": 0.14,
+    "shadow_col": "#1c2e1a", "split": 0.25,
 }
 
 
@@ -46,7 +46,7 @@ def rel(head, da, dl):
 
 
 def sand_mat():
-    m = hq.pbr("pal_sand", "#f3d8a4", rough=0.95)
+    m = hq.pbr("pal_sand", "#cfb98e", rough=0.95)
     nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     geo = nt.nodes.new("ShaderNodeNewGeometry")
@@ -59,8 +59,8 @@ def sand_mat():
     nt.links.new(geo.outputs["Position"], fine.inputs["Vector"])
     col = nt.nodes.new("ShaderNodeMix")
     col.data_type = "RGBA"
-    col.inputs["A"].default_value = lp.hex_rgba("#e9c88e")
-    col.inputs["B"].default_value = lp.hex_rgba("#f8e2b4")
+    col.inputs["A"].default_value = lp.hex_rgba("#bfa47a")
+    col.inputs["B"].default_value = lp.hex_rgba("#dcc8a0")
     nt.links.new(big.outputs["Fac"], col.inputs["Factor"])
     sp = nt.nodes.new("ShaderNodeMix")
     sp.data_type = "RGBA"
@@ -348,23 +348,23 @@ def main():
     rng = random.Random(77)
     M = {
         "sand": sand_mat(),
-        "sand_wet": sc.stone_mat("pal_sand_wet", "#ddb47c", "#cfa46c", rough=0.9, scale=1.2, bump=0.4),
-        "paint": [hq.pbr("pal_paint_red", "#ff6b6b", rough=0.45, coat=0.3),
-                  hq.pbr("pal_paint_yellow", "#ffd34d", rough=0.45, coat=0.3),
-                  hq.pbr("pal_paint_blue", "#5fb2ff", rough=0.45, coat=0.3),
-                  hq.pbr("pal_paint_green", "#6fd39a", rough=0.45, coat=0.3)],
+        "sand_wet": sc.stone_mat("pal_sand_wet", "#a88a62", "#977a54", rough=0.9, scale=1.2, bump=0.4),
+        "paint": [hq.pbr("pal_paint_red", "#9fd8b0", rough=0.45, coat=0.3),
+                  hq.pbr("pal_paint_yellow", "#8fcca2", rough=0.45, coat=0.3),
+                  hq.pbr("pal_paint_blue", "#a8dcb8", rough=0.45, coat=0.3),
+                  hq.pbr("pal_paint_green", "#93d0a6", rough=0.45, coat=0.3)],
         "red_plastic": hq.pbr("pal_red_plastic", "#ff4f5a", rough=0.3, coat=0.5),
         "yellow_plastic": hq.pbr("pal_yellow_plastic", "#ffc93c", rough=0.3, coat=0.5),
         "blue_plastic": hq.pbr("pal_blue_plastic", "#3fa7f5", rough=0.3, coat=0.5),
         "stick": hq.pbr("pal_stick", "#e8d2a8", rough=0.6),
         "ball": ball_mat(),
-        "lawn": sc.stone_mat("pal_lawn", "#5ea84a", "#4b9440", rough=0.9, scale=0.08, bump=0.2),
-        "blade": sc.grass_mat("pal_giant_blade", "#3f8a3a", "#a7d77a", "#cbe68a"),
-        "stem": hq.pbr("pal_stem", "#7fbf5a", rough=0.6),
+        "lawn": sc.stone_mat("pal_lawn", "#3f7a2a", "#2f6a24", rough=0.9, scale=0.08, bump=0.2),
+        "blade": sc.grass_mat("pal_giant_blade", "#2f6a24", "#6fae3a", "#9fcf4a"),
+        "stem": hq.pbr("pal_stem", "#5a9a3a", rough=0.6),
         "seed": hq.pbr("pal_seed", "#d9c9a8", rough=0.8),
         "pappus": hq.pbr("pal_pappus", "#ffffff", rough=0.7, sheen=0.8, emit="#ffffff", emit_strength=0.15),
         "dandelion": hq.pbr("pal_dandelion", "#ffd23a", rough=0.6, sheen=0.4),
-        "steel": hq.pbr("pal_steel_blue", "#7fa9e8", rough=0.3, metal=0.4, coat=0.4),
+        "steel": hq.pbr("pal_steel_blue", "#a89a7c", rough=0.3, metal=0.4, coat=0.4),
         "chain": hq.pbr("pal_chain", "#c9ccd6", rough=0.25, metal=1.0),
     }
     M["pappus_card"] = sc.blade_card(M["pappus"], name="pappus")
@@ -463,7 +463,7 @@ def main():
 
     sc.motes(rng, 40, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 9),
              color="#fffbe8", strength=5.0)
-    sc.sky_and_sun(sky="#bfe3ff", sky_strength=1.1, sun="#fff0d8", sun_energy=4.8, toward=(0.3, 1.0), elevation=27)
+    sc.sky_and_sun(sky="#5a8ad8", sky_strength=0.9, sun="#fff3d8", sun_energy=5.6, toward=(0.3, 1.0), elevation=27)
     sc.save_and_render("park", target, LOOK, wide_scale=110.0)
 
 

@@ -28,10 +28,9 @@ SNOW_Y = -0.4
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.9, "bloom_threshold": 0.7, "bloom_tint": (0.85, 1.0, 0.95),
-    "haze": "#24356e", "haze_from": 0.4, "haze_max": 0.3,
-    "shadow_tint": (0.8, 0.85, 1.05), "vignette": 0.12, "saturation": 1.35,
-    "shafts": (),
+    "bloom": 0.8, "bloom_threshold": 0.68, "bloom_tint": (0.85, 1.0, 0.9),
+    "contrast": 1.15, "pivot": 0.35, "saturation": 1.25, "gain": 0.85, "vignette": 0.2,
+    "shadow_col": "#0a1430", "split": 0.35,
 }
 
 
@@ -382,8 +381,8 @@ def main():
         crystal_cluster(M, (gx, gz), SNOW_Y, rng.uniform(1.0, 1.8), rng)
 
     # Huge aurora curtains beyond the ridge (up-screen: they never cover the road).
-    green = aurora_mat("pal_aurora_green", "#5ff0b0", "#a070f0", 5.0)
-    violet = aurora_mat("pal_aurora_violet", "#7ff5c8", "#c070f0", 4.0)
+    green = aurora_mat("pal_aurora_green", "#5ff09a", "#3fc0a0", 5.0)
+    violet = aurora_mat("pal_aurora_violet", "#8ff5a0", "#4fa8c0", 4.0)
     for k, (da0, da1, dl0, dl1, y0, hh, m) in enumerate((
             (38, 70, -70, 10, -20, 95, green),
             (52, 95, -20, 70, -15, 110, violet),
@@ -391,7 +390,7 @@ def main():
         aurora_curtain(f"aurora{k}", rel(head, da0, dl0), rel(head, da1, dl1), y0, hh, m, rng, waves=4 + k, amp=7.0)
         aurora_curtain(f"aurora{k}b", rel(head, da0 + 4, dl0 + 3), rel(head, da1 + 4, dl1 + 3), y0 + 6, hh * 0.8, m,
                        rng, waves=3 + k, amp=8.0)
-    for (da, dl, col, power) in ((20, -20, "#6ff2c2", 2500), (30, 25, "#b48cf5", 2000)):
+    for (da, dl, col, power) in ((20, -20, "#6ff2c2", 2500), (30, 25, "#6fd8b0", 2000)):
         ld = bpy.data.lights.new("aurora_light", "AREA")
         ld.shape = "DISK"
         ld.size = 60

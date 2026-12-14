@@ -25,9 +25,9 @@ MIRROR_Y = -0.3
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.7, "bloom_threshold": 0.82, "bloom_tint": (0.95, 0.98, 1.0),
-    "haze": "#dff2ff", "haze_from": 0.4, "haze_max": 0.3,
-    "shadow_tint": (0.9, 0.94, 1.0), "vignette": 0.06, "saturation": 1.35, "shafts": (),
+    "bloom": 0.45, "bloom_threshold": 0.86, "bloom_tint": (0.95, 0.98, 1.0),
+    "contrast": 1.1, "pivot": 0.5, "saturation": 1.3, "vignette": 0.1,
+    "shadow_col": "#1f3f7a", "split": 0.2,
 }
 
 
@@ -165,10 +165,10 @@ def main():
     M = {
         "mirror": salt_mirror_mat(),
         "islet": sc.stone_mat("pal_islet_soil", "#c9b08a", "#a78d6c", rough=0.9, scale=0.5),
-        "grass_g": sc.stone_mat("pal_islet_grass", "#77c84f", "#62b043", rough=0.9, scale=0.3),
-        "blade": sc.grass_mat("pal_islet_blade", "#4f9a40", "#9cdc6a", "#c9ea7a"),
+        "grass_g": sc.stone_mat("pal_islet_grass", "#4fae3a", "#3f9a30", rough=0.9, scale=0.3),
+        "blade": sc.grass_mat("pal_islet_blade", "#3f8a2c", "#7fca45", "#b0e05a"),
         "leaf": sc.leaf_mat("pal_leaf", "#4fae58", "#8fd06a"),
-        "leaf_pink": sc.leaf_mat("pal_leaf_pink", "#f5a3c0", "#ffd0df"),
+        "leaf_pink": sc.leaf_mat("pal_leaf_pink", "#5fae4a", "#8fcf5a"),
         "bark": hq.pbr("pal_bark", "#8f6f5c", rough=0.8),
         "cloud": sc.vol_cloud_mat("pal_cloud_volume", emission=0.4, density=2.0, scale=0.2,
                                   color=lp.hex_rgba("#ffffff")),
@@ -222,7 +222,7 @@ def main():
 
     sc.motes(rng, 40, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 15, head[1] + 15), height=(0.5, 8),
              color="#ffffff", strength=5.0)
-    sc.sky_and_sun(sky="#8fbff5", sky_strength=1.15, sun="#ffd9b8", sun_energy=6.0, toward=(0.9, -0.4), elevation=22)
+    sc.sky_and_sun(sky="#3f9ef0", sky_strength=1.2, sun="#ffd9b8", sun_energy=6.0, toward=(0.9, -0.4), elevation=22)
     sc.save_and_render("mirror", target, LOOK, wide_scale=110.0)
 
 

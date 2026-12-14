@@ -93,21 +93,21 @@ def build_motes(M, n=90):
 
 
 NIGHT_LOOK = {
-    "bloom": 0.9, "bloom_threshold": 0.72, "bloom_tint": (1.0, 0.92, 0.8),
-    "haze": "#34407a", "haze_from": 0.45, "haze_max": 0.12,
-    "shadow_tint": (0.8, 0.86, 1.0), "vignette": 0.16, "saturation": 1.25,
+    "bloom": 0.9, "bloom_threshold": 0.66, "bloom_tint": (1.0, 0.85, 0.6),
+    "contrast": 1.2, "pivot": 0.3, "saturation": 1.15, "gain": 0.6, "vignette": 0.3,
+    "shadow_col": "#140e22", "split": 0.45,
 }
 
 DREAMY = {
-    "bloom": 0.75, "bloom_threshold": 0.8, "bloom_tint": (1.0, 0.93, 0.97),
-    "haze": "#e2f4fb", "haze_from": 0.42, "haze_max": 0.24,
-    "shadow_tint": (0.84, 0.9, 1.0), "vignette": 0.06, "saturation": 1.6,
+    "bloom": 0.5, "bloom_threshold": 0.85, "bloom_tint": (0.95, 1.0, 1.0),
+    "contrast": 1.05, "pivot": 0.6, "saturation": 1.05, "vignette": 0.08,
+    "shadow_col": "#5a6a7a", "split": 0.15, "high_col": "#eef8fc", "split_hi": 0.2,
 }
 
 
 def materials():
     return {
-        "floor": hq.varied("pal_floor", "#ead8e7", "#dccfe3", rough=0.3),
+        "floor": hq.varied("pal_floor", "#e6eaec", "#d8dfe2", rough=0.3),
         "iron": hq.pbr("pal_iron", "#4e4262", rough=0.3, metal=0.7),
         "brass": hq.pbr("pal_brass", "#e8c27e", rough=0.22, metal=1.0),
         "sheet": hq.pbr("pal_sheet", "#fbf4f1", rough=0.85, sheen=0.4),
@@ -119,16 +119,16 @@ def materials():
         "shade": hq.pbr("pal_shade", "#fff3e2", rough=0.9, sheen=0.3),
         "pot": hq.pbr("pal_pot", "#f2a184", rough=0.7),
         "leaf": hq.pbr("pal_plant", "#7dbb88", rough=0.55, sheen=0.2),
-        "rug_a": hq.pbr("pal_rug", "#f7b3cc", rough=0.95, sheen=0.6),
-        "rug_b": hq.pbr("pal_rug_dark", "#d9b5e8", rough=0.95, sheen=0.6),
+        "rug_a": hq.pbr("pal_rug", "#d8c8c8", rough=0.95, sheen=0.6),
+        "rug_b": hq.pbr("pal_rug_dark", "#bcc8d2", rough=0.95, sheen=0.6),
         "glass": hq.pbr("pal_glass", "#eef7ff", rough=0.04, transmission=1.0, ior=1.45),
         "frame": hq.pbr("pal_frame", "#fbf7f8", rough=0.35, coat=0.3),
         "fake_glass": fake_glass(),
         "marble": hq.varied("pal_marble", "#fbf6f4", "#efe4ea", rough=0.25),
-        "isl_side": __import__("hq_scene").strata_mat("pal_island", ["#e7a9c6", "#c3a2e6", "#f5cfb6", "#b08fd0",
-                                                                      "#eeb6c9"], scale=0.12, distortion=4.0),
-        "isl_top": hq.pbr("pal_island_top", "#a8dcb8", rough=0.8, sheen=0.3),
-        "sea": hq.pbr("pal_cloud_sea", "#f6effc", rough=1.0, sheen=0.6, emit="#fff0f6", emit_strength=0.1),
+        "isl_side": __import__("hq_scene").strata_mat("pal_island", ["#a8a49c", "#8f8b84", "#bdb7ae", "#7f7a74",
+                                                                      "#9c968e"], scale=0.12, distortion=4.0),
+        "isl_top": hq.pbr("pal_island_top", "#6fae5a", rough=0.8, sheen=0.3),
+        "sea": hq.pbr("pal_cloud_sea", "#f4f9fc", rough=1.0, sheen=0.6, emit="#f0f8ff", emit_strength=0.1),
         "puff": hq.pbr("pal_cloud_puff", "#ffffff", rough=1.0, sheen=0.8, emit="#fff4f8", emit_strength=0.06),
         "road": hq.pbr("pal_road", "#ffffff", rough=0.35, emit="#ffffff", emit_strength=0.18),
         "line": hq.pbr("pal_line", "#ff86b0", rough=0.35, emit="#ff86b0", emit_strength=0.3),
@@ -559,8 +559,8 @@ def build_world(M):
         gx, gz = at(DOME_AT[0] + da, DOME_AT[1] + dl)
         sc.vol_cloud(r2, g2b(gx, y, gz), s, vm, flat=0.45)
     # Little islands around the big one, each carrying a pastel tree and shrubs.
-    leaves = [sc.leaf_mat("pal_tree_pink", "#f7a8c6", "#ffd1e2"), sc.leaf_mat("pal_tree_mint", "#93d6b5", "#c9f0d8"),
-              sc.leaf_mat("pal_tree_lilac", "#c6aef0", "#e6d8ff")]
+    leaves = [sc.leaf_mat("pal_tree_pink", "#4f8f3a", "#6fae4a"), sc.leaf_mat("pal_tree_mint", "#3f7a34", "#5f9a44"),
+              sc.leaf_mat("pal_tree_lilac", "#f4f0ec", "#e8e2dc")]
     bark = hq.pbr("pal_bark_pale", "#a98a86", rough=0.8)
     for da, dl, top, R in ((-40, -62, -14, 10), (30, -78, -22, 12), (85, -58, -10, 9), (-10, 70, -20, 11),
                            (60, 80, -12, 10), (110, 40, -26, 12), (-55, 48, -34, 9), (-70, -25, -48, 8)):
@@ -597,16 +597,16 @@ def make_night(M, dome):
     the cloud sea a deep moonlit blue."""
     w = bpy.context.scene.world
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = lp.hex_rgba("#1b2348")
+    bg.inputs["Color"].default_value = lp.hex_rgba("#130f26")
     bg.inputs["Strength"].default_value = 0.45
     sun = bpy.data.objects["sun"]
     sun.data.energy = 0.9
     sun.data.color = lp.hex_rgba("#b4c8ff")[:3]
-    for name, col in (("pal_cloud_sea", "#3b4a86"), ("pal_cloud_puff", "#56639e")):
+    for name, col in (("pal_cloud_sea", "#1c1a38"), ("pal_cloud_puff", "#2a2848")):
         m = bpy.data.materials[name]
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         b.inputs["Base Color"].default_value = lp.hex_rgba(col)
-        b.inputs["Emission Color"].default_value = lp.hex_rgba("#5a6bb0")
+        b.inputs["Emission Color"].default_value = lp.hex_rgba("#241f44")
     bulb = hq.pbr("pal_bulb", "#fff3dc", emit="#ffcf8a", emit_strength=18.0)
     for gx, gz, y in ((22.0, -6.0, 5.0), (26.0, 40.0, 6.0)):
         c = g2b(gx, y + 0.15 * S, gz)
@@ -618,7 +618,7 @@ def make_night(M, dome):
         ld.shadow_soft_size = 0.5
         hq.link(bpy.data.objects.new("globe", ld)).location = c
     glass = next(o for o in dome.children if o.name.startswith("dome_glass"))
-    star_m = hq.pbr("pal_glow_star", "#f6ffd0", emit="#eaffb0", emit_strength=7.0)
+    star_m = hq.pbr("pal_glow_star", "#f6ffd0", emit="#eaffb0", emit_strength=1.5)
     bm = bmesh.new()
     r2 = random.Random(31)
     polys = list(glass.data.polygons)
@@ -792,7 +792,7 @@ def main():
     build_plinth(M)
     build_world(M)
     import hq_scene as sc
-    sc.height_fog("#26305e" if NIGHT else "#ecd3ea", FLOOR_Y - 30, -125.0, max_f=0.5 if NIGHT else 0.42)
+    sc.height_fog("#14112a" if NIGHT else "#dcecf2", FLOOR_Y - 30, -125.0, max_f=0.5 if NIGHT else 0.3)
     target = build_road_line(M)
     build_motes(M)
     light()

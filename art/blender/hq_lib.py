@@ -273,21 +273,34 @@ def dreamy(path, look):
     ang = math.radians(look.get("shaft_angle", 62))
     d = (xx * math.cos(ang) + yy * math.sin(ang)) / (max(w, h))
     bands = np.zeros_like(d)
-    for c0, wd, k in look.get("shafts", ((0.30, 0.035, 0.10), (0.42, 0.06, 0.07), (0.61, 0.025, 0.08),
-                                          (0.78, 0.05, 0.05))):
+    for c0, wd, k in look.get("shafts", ()):
         bands += k * np.exp(-((d - c0) / wd) ** 2)
     bands *= np.clip(1.15 - v, 0, 1)
     px = px + bands[..., None] * np.array((1.0, 0.98, 0.95), dtype=np.float32)
     # Aqua haze toward the top of the frame.
     haze_c = np.array(lp.hex_rgba(look.get("haze", "#e4f5fb"))[:3], dtype=np.float32) ** (1 / 2.2)
-    t = np.clip((look.get("haze_from", 0.55) - v) / look.get("haze_from", 0.55), 0, 1) ** 1.6 * look.get("haze_max", 0.45)
+    t = np.clip((look.get("haze_from", 0.55) - v) / look.get("haze_from", 0.55), 0, 1) ** 1.6 * look.get("haze_max", 0.0)
     px = px * (1 - t[..., None]) + haze_c * t[..., None]
     # Lift and cool the shadows.
     lum = px.mean(axis=2, keepdims=True)
     shadow = np.clip(1 - lum / 0.6, 0, 1)
     cool = np.array(look.get("shadow_tint", (0.86, 0.9, 1.0)), dtype=np.float32)
     px = px * (1 - 0.35 * shadow) + px * cool * 0.35 * shadow
-    px = px * 0.93 + 0.06
+    lift = look.get("lift", 0.0)
+    px = px * (1 - lift) + lift
+    # Film grade (2026-12-14): exposure gain, contrast around a pivot, split toning.
+    px = px * look.get("gain", 1.0)
+    piv = look.get("pivot", 0.42)
+    px = np.clip((px - piv) * look.get("contrast", 1.0) + piv, 0, None)
+    lum = (px * np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)).sum(axis=2, keepdims=True)
+    if "shadow_col" in look:
+        sc_ = np.array(lp.hex_rgba(look["shadow_col"])[:3], dtype=np.float32) ** (1 / 2.2)
+        k = np.clip(1 - lum / 0.45, 0, 1) * look.get("split", 0.3)
+        px = px * (1 - k) + sc_ * lum / max(float(sc_.mean()), 1e-3) * k
+    if "high_col" in look:
+        hc_ = np.array(lp.hex_rgba(look["high_col"])[:3], dtype=np.float32) ** (1 / 2.2)
+        k = np.clip((lum - 0.55) / 0.45, 0, 1) * look.get("split_hi", 0.25)
+        px = px * (1 - k) + hc_ * k
     # Saturation.
     lum = (px * np.array((0.2126, 0.7152, 0.0722), dtype=np.float32)).sum(axis=2, keepdims=True)
     px = lum + (px - lum) * look.get("saturation", 1.0)

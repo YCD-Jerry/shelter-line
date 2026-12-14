@@ -27,9 +27,9 @@ GALAXY_Y = -90.0
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 1.0, "bloom_threshold": 0.6, "bloom_tint": (0.9, 0.92, 1.0),
-    "haze": "#1a2a5c", "haze_from": 0.3, "haze_max": 0.15,
-    "shadow_tint": (0.85, 0.9, 1.05), "vignette": 0.18, "saturation": 1.25, "shafts": (),
+    "bloom": 0.6, "bloom_threshold": 0.7, "bloom_tint": (0.85, 0.9, 1.0),
+    "contrast": 1.1, "pivot": 0.3, "saturation": 1.0, "gain": 0.55, "vignette": 0.3,
+    "shadow_col": "#03050e", "split": 0.4,
 }
 
 
@@ -263,19 +263,19 @@ def main():
         c = disk_pt(r, th, 0.5)
         for _k in range(rng.randint(10, 30)):
             knots.append(c + Vector((rng.gauss(0, 1.0), rng.gauss(0, 1.0), rng.gauss(0, 0.4))))
-    sc.gn_instance("galaxy_core", core, star_card("core", "#ffd6a0", 2.2), scale=(0.05, 0.14), random_rot=False)
-    sc.gn_instance("galaxy_arms", arms, star_card("arm", "#b9ccff", 1.9), scale=(0.03, 0.08), random_rot=False, seed=3)
-    sc.gn_instance("galaxy_knots", knots, star_card("knot", "#ff92c8", 3.0), scale=(0.05, 0.14), random_rot=False,
+    sc.gn_instance("galaxy_core", core, star_card("core", "#d8c8b0", 0.5), scale=(0.05, 0.14), random_rot=False)
+    sc.gn_instance("galaxy_arms", arms, star_card("arm", "#9fb0d8", 0.45), scale=(0.03, 0.08), random_rot=False, seed=3)
+    sc.gn_instance("galaxy_knots", knots, star_card("knot", "#a8a0c8", 0.5), scale=(0.05, 0.14), random_rot=False,
                    seed=5)
     print("GALAXY", len(core), len(arms), len(knots))
 
     # Stars at every depth, in varied colours and sizes.
     field = []
-    for name, n, yr, col, size, st in (("far", 7000, (-85, -30), "#ffffff", (0.03, 0.08), 8.0),
-                                         ("blue", 3000, (-60, -10), "#bcd2ff", (0.03, 0.07), 8.0),
-                                         ("warm", 2000, (-40, -4), "#ffdcb0", (0.03, 0.07), 7.0),
-                                         ("bright", 120, (-70, -6), "#eef4ff", (0.1, 0.2), 12.0),
-                                         ("near", 260, (-4, 14), "#ffffff", (0.03, 0.06), 8.0)):
+    for name, n, yr, col, size, st in (("far", 2500, (-85, -30), "#ffffff", (0.03, 0.08), 4.0),
+                                         ("blue", 900, (-60, -10), "#bcd2ff", (0.03, 0.07), 4.0),
+                                         ("warm", 500, (-40, -4), "#ffdcb0", (0.03, 0.07), 3.5),
+                                         ("bright", 40, (-70, -6), "#eef4ff", (0.1, 0.2), 8.0),
+                                         ("near", 80, (-4, 14), "#ffffff", (0.03, 0.06), 4.0)):
         p_ = [g2b(hx + rng.uniform(-130, 130), rng.uniform(*yr), hz + rng.uniform(-130, 130)) for _ in range(n)]
         sc.gn_instance("stars_" + name, p_, star_card(name, col, st), scale=size, random_rot=False, seed=len(field) + 9)
         field.append(name)

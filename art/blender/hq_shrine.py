@@ -28,10 +28,9 @@ STREAM_Y = -55.0
 H = math.sqrt(0.5)
 
 LOOK = {
-    "bloom": 0.65, "bloom_threshold": 0.82, "bloom_tint": (1.0, 0.92, 0.9),
-    "haze": "#dcefe6", "haze_from": 0.4, "haze_max": 0.3,
-    "shadow_tint": (0.86, 0.92, 0.95), "vignette": 0.08, "saturation": 1.3,
-    "shafts": ((0.28, 0.04, 0.08), (0.46, 0.06, 0.06), (0.66, 0.03, 0.07)),
+    "bloom": 0.6, "bloom_threshold": 0.8, "bloom_tint": (1.0, 0.82, 0.55),
+    "contrast": 1.2, "pivot": 0.35, "saturation": 0.85, "gain": 0.95, "vignette": 0.22,
+    "shadow_col": "#2a1a24", "split": 0.35, "high_col": "#ffc070", "split_hi": 0.22,
 }
 
 
@@ -175,18 +174,18 @@ def main():
         "vermilion": hq.pbr("pal_shrine_red", "#d8402f", rough=0.45, coat=0.3),
         "black": hq.pbr("pal_shrine_black", "#23201f", rough=0.5),
         "vermilion_dark": hq.pbr("pal_shrine_red_dark", "#c0382a", rough=0.5),
-        "plaster": hq.pbr("pal_plaster", "#f6f1e8", rough=0.8),
+        "plaster": hq.pbr("pal_plaster", "#e2d4b8", rough=0.8),
         "copper": sc.stone_mat("pal_copper_roof", "#5fa594", "#4a8a7c", rough=0.45, scale=0.6, bump=0.1),
         "gold": hq.pbr("pal_gold", "#e9c06a", rough=0.25, metal=1.0),
-        "wood": hq.pbr("pal_deck_wood", "#a8684a", rough=0.6),
-        "stone": sc.stone_mat("pal_path_stone", "#d9d2c5", "#bdb4a6", rough=0.8, scale=1.5),
+        "wood": hq.pbr("pal_deck_wood", "#5e3a2a", rough=0.6),
+        "stone": sc.stone_mat("pal_path_stone", "#8f8478", "#6f665c", rough=0.8, scale=1.5),
         "glow": hq.pbr("pal_lantern", "#fff0d6", emit="#ffd9a0", emit_strength=2.5),
-        "moss": sc.stone_mat("pal_moss", "#5f8f4a", "#2f4a2a", rough=0.9, scale=0.05, bump=0.3),
-        "cliff": sc.strata_mat("pal_mossy_rock", ["#6f7a64", "#8a917c", "#5a6a50"], scale=0.15, distortion=1.0),
-        "cedar": sc.leaf_mat("pal_cedar", "#2f5a3a", "#3f6f44"),
-        "bark": hq.pbr("pal_bark", "#6a4e44", rough=0.8),
-        "sakura": sc.leaf_mat("pal_sakura", "#ffc6d9", "#ffaecb"),
-        "water": hq.pbr("pal_stream", "#6fc6c0", rough=0.05, transmission=0.4, ior=1.33),
+        "moss": sc.stone_mat("pal_moss", "#3f5a30", "#24331f", rough=0.9, scale=0.05, bump=0.3),
+        "cliff": sc.strata_mat("pal_mossy_rock", ["#4f4a40", "#635c50", "#3e3a33"], scale=0.15, distortion=1.0),
+        "cedar": sc.leaf_mat("pal_cedar", "#1f3a26", "#2c4a30"),
+        "bark": hq.pbr("pal_bark", "#3e2c26", rough=0.8),
+        "sakura": sc.leaf_mat("pal_sakura", "#f2b6c8", "#e698b2"),
+        "water": hq.pbr("pal_stream", "#3a5a5c", rough=0.05, transmission=0.4, ior=1.33),
         "cloud": sc.vol_cloud_mat(emission=0.35, density=1.6),
     }
     road_m, line_m = sc.road_mats()
@@ -320,8 +319,8 @@ def main():
         sc.vol_cloud(rng, g2b(gx, rng.uniform(-48, -36), gz), rng.uniform(8, 12), M["cloud"], flat=0.4)
     sc.motes(rng, 140, along=(head[0] - 25, head[0] + 30), lat=(head[1] - 16, head[1] + 16), height=(0.5, 12),
              color="#ffc6d9", strength=3.0)
-    sc.sky_and_sun(sky="#cfe6e0", sky_strength=1.1, sun="#fff1dc", sun_energy=4.4, toward=(0.3, 1.0), elevation=40)
-    sc.height_fog("#cfe6e0", -10.0, STREAM_Y, max_f=0.55)
+    sc.sky_and_sun(sky="#d98a4a", sky_strength=0.7, sun="#ffab5a", sun_energy=5.5, toward=(0.3, 1.0), elevation=9)
+    sc.height_fog("#b8703f", -10.0, STREAM_Y, max_f=0.42)
     sc.save_and_render("shrine", target, LOOK, wide_scale=110.0)
 
 
