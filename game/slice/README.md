@@ -25,6 +25,7 @@
 | `assets/wake/` | 画面块（`night_*`、`day_*` 的 WebP）、高度图（`h_*` PNG）、全景（`wide_*`）、`plates.json` |
 | `bake/slice_layout.py` | 布局：路线（由谱面算）、穹顶和家具的位置、画面块范围 |
 | `bake/bake_wake.py` | Blender 脚本：借用 `art/blender/hq_wake.py` 的建模函数搭场景，按谱面的路摆布景，渲画面块 |
+| `bake/compare.py`、`compare/` | 游戏截图和建模预览图左右并排的对比图 |
 | `bake/pack_plates.py` | 裁边、压成 WebP/PNG、写 `plates.json`，并报告布景在哪些拍挡住了线 |
 
 ## 重新烘焙（谱面第 1–8 小节改了，或建模改了）
