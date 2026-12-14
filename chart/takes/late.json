@@ -1,0 +1,1310 @@
+{
+ "bar1_s": 49.638,
+ "clip_end_s": 341.2,
+ "first_bar": 64,
+ "taps": [
+  {
+   "beat": 253.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 254.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 255.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 255.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 255.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 256.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 257.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 259.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 259.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 259.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 260.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 261.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 261.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 263.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 263.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 264.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 265.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 266.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 267.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 267.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 268.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 268.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 269.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 270.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 271.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 272.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 273.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 275.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 275.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 275.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 276.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 277.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 277.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 278.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 279.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 280.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 281.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 282.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 282.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 283.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 288.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 289.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 289.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 289.75,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 290.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 291.5,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 293.0,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 293.25,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 293.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 294.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 295.5,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 296.0,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 297.0,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 297.25,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 297.75,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 299.5,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 300.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 300.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 300.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 301.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 301.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 301.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 302.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 302.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 302.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 303.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 303.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 303.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 304.0,
+   "layer": "chop",
+   "src": "搬第 33 小节"
+  },
+  {
+   "beat": 305.0,
+   "layer": "chop",
+   "src": "搬第 33 小节"
+  },
+  {
+   "beat": 305.5,
+   "layer": "chop",
+   "src": "搬第 33 小节"
+  },
+  {
+   "beat": 305.75,
+   "layer": "chop",
+   "src": "搬第 33 小节"
+  },
+  {
+   "beat": 307.5,
+   "layer": "chop",
+   "src": "搬第 33 小节"
+  },
+  {
+   "beat": 308.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 309.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 309.25,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 309.75,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 311.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 311.5,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 312.0,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 313.0,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 313.25,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 313.75,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 315.5,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 316.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 316.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 316.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 317.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 317.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 317.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 318.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 318.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 318.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 319.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 319.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 319.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 320.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 321.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 321.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 321.75,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 322.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 323.5,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 325.0,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 325.25,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 325.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 326.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 327.5,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 328.0,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 329.0,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 329.25,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 329.75,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 331.5,
+   "layer": "chop",
+   "src": "搬第 47 小节"
+  },
+  {
+   "beat": 332.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 332.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 332.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 333.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 333.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 333.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 334.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 334.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 334.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 335.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 335.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 335.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 336.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 337.0,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 337.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 337.75,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 338.25,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 339.5,
+   "layer": "chop",
+   "src": "搬第 9 小节"
+  },
+  {
+   "beat": 340.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 341.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 341.25,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 341.75,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 343.0,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 343.5,
+   "layer": "chop",
+   "src": "搬第 10 小节"
+  },
+  {
+   "beat": 344.0,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 345.0,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 345.25,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 345.75,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 347.5,
+   "layer": "chop",
+   "src": "搬第 11 小节"
+  },
+  {
+   "beat": 348.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 349.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 349.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 349.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 350.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 353.0,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 353.25,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 353.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 354.75,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 355.5,
+   "layer": "chop",
+   "src": "搬第 14 小节"
+  },
+  {
+   "beat": 356.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 357.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 357.5,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 357.75,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 359.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 359.5,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 360.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 360.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 360.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 361.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 361.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 361.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 362.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 362.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 362.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 363.0,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 363.5,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 363.75,
+   "layer": "chop",
+   "src": "搬第 44 小节"
+  },
+  {
+   "beat": 364.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 365.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 365.5,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 365.75,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 367.0,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 367.5,
+   "layer": "chop",
+   "src": "搬第 38 小节"
+  },
+  {
+   "beat": 368.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 368.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 369.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 370.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 371.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 372.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 373.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 374.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 374.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 375.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 376.0,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 376.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 377.25,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 377.75,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 379.5,
+   "layer": "vocal",
+   "src": "音频自动",
+   "draft": true
+  },
+  {
+   "beat": 380.5,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 381.4166666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 382.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 383.1666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 384.25,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 385.6666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 386.9166666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 388.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 389.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 390.4166666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 392.4166666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 393.5833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 394.75,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 395.9166666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 398.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 400.0,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 402.0,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 404.75,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 407.1666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 410.0,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 411.5833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 413.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 416.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 418.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 420.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 422.5833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 425.1666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 427.8333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 431.5,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 434.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 437.1666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 439.75,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 442.6666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 445.1666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 447.75,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 452.5,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 456.25,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 460.6666666666667,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 465.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 469.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 472.3333333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 478.0833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  },
+  {
+   "beat": 481.5833333333333,
+   "layer": "vocal",
+   "src": "音频自动（自由速度）",
+   "draft": true
+  }
+ ],
+ "report": [
+  "64: 自动 5 下（最像第 57 小节，相似 0.93，不够）",
+  "65: 自动 5 下（最像第 5 小节，相似 0.90，不够）",
+  "66: 自动 5 下（最像第 28 小节，相似 0.93，不够）",
+  "67: 自动 5 下（最像第 3 小节，相似 0.94，不够）",
+  "68: 自动 5 下（最像第 4 小节，相似 0.91，不够）",
+  "69: 自动 5 下（最像第 21 小节，相似 0.89，不够）",
+  "70: 自动 5 下（最像第 22 小节，相似 0.90，不够）",
+  "71: 自动 5 下（最像第 3 小节，相似 0.94，不够）",
+  "72: 空（皇冠 3 助跑）",
+  "73: 搬第 9 小节（相似 1.00）6 下",
+  "74: 搬第 14 小节（相似 1.00）5 下",
+  "75: 搬第 47 小节（相似 0.99）5 下",
+  "76: 搬第 44 小节（相似 1.00）12 下",
+  "77: 搬第 33 小节（相似 1.00）5 下",
+  "78: 搬第 10 小节（相似 1.00）6 下",
+  "79: 搬第 11 小节（相似 0.99）5 下",
+  "80: 搬第 44 小节（相似 1.00）12 下",
+  "81: 搬第 9 小节（相似 1.00）6 下",
+  "82: 搬第 14 小节（相似 1.00）5 下",
+  "83: 搬第 47 小节（相似 0.99）5 下",
+  "84: 搬第 44 小节（相似 1.00）12 下",
+  "85: 搬第 9 小节（相似 1.00）6 下",
+  "86: 搬第 10 小节（相似 1.00）6 下",
+  "87: 搬第 11 小节（相似 0.99）5 下",
+  "88: 自动 5 下（最像第 29 小节，相似 0.92，不够）",
+  "89: 搬第 14 小节（相似 0.97）5 下",
+  "90: 搬第 38 小节（相似 0.99）6 下",
+  "91: 搬第 44 小节（相似 0.98）12 下",
+  "92: 搬第 38 小节（相似 0.99）6 下",
+  "93: 自动 5 下（最像第 39 小节，相似 0.97，不够）",
+  "94: 自动 5 下（最像第 23 小节，相似 0.96，不够）",
+  "95: 自动 5 下（最像第 29 小节，相似 0.88，不够）",
+  "96–122: 自由速度，自动 43 下"
+ ]
+}

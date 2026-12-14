@@ -17,11 +17,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 AUDIO = {
+    # 2026-12-13 Jerry 定死：只做短片版。关卡 = 短片版 mp3 里从音乐开始到最后一声结束这一段，
+    # 前面的独白、后面的片尾字幕都不放。
+    "file": "audio/shelter_film_version.mp3",
     "bpm": 100,
-    "offset_s": 0.32,
+    "offset_s": 49.638,
     "beats_per_bar": 4,
-    "length_s": 219.0,
-    "measured_on": "公开数据（100 BPM、第一拍约 0.32 秒，osu! 与 AcousticBrainz 交叉印证），待用 Jerry 的音频实测",
+    "clip_start_s": 49.4,
+    "length_s": 341.2,
+    "steady_until_beat": 380,
+    "measured_on": "2026-12-13 用短片版 mp3 实测：100.000 BPM，第 1 小节第 1 拍 49.638 秒（±5 毫秒）；"
+                   "48.5–49.3 秒是静音，音乐从 49.5 秒进来；最后一声在 341.1 秒结束，之后全是静音。"
+                   "第 96 小节（拍 380，约 4:38）起音乐放慢、不在 100 BPM 网格上，那以后的拍只当计时单位（1/12 拍 = 5 毫秒）",
 }
 
 SECTIONS = [
@@ -33,8 +40,8 @@ SECTIONS = [
     {"id": "verse2",  "bars": [49, 56], "scene": "bamboo",  "difficulty": 3, "follows": "只跟人声乐句（路晚出现）"},
     {"id": "chorus2", "bars": [57, 64], "scene": "glitch",  "difficulty": 4, "follows": "背景琶音的重音"},
     {"id": "predrop", "bars": [65, 72], "scene": "rebuild", "difficulty": 4, "follows": "相位切片的切分；最后两小节跟军鼓"},
-    {"id": "final",   "bars": [73, 80], "scene": "memory",  "difficulty": 5, "follows": "切片加十六分，偶有双击"},
-    {"id": "outro",   "bars": [81, 92], "scene": "launch",  "difficulty": 4, "difficulty_end": 1, "follows": "先跟人声和切片，85 小节后越来越疏"},
+    {"id": "final",   "bars": [73, 88], "scene": "memory",  "difficulty": 5, "follows": "加长的最终 drop：搬 Drop 1/2 里 Jerry 的点（第 88 小节是过门）"},
+    {"id": "outro",   "bars": [89, 122], "scene": "launch",  "difficulty": 4, "difficulty_end": 1, "follows": "最后的副歌（89–95，100 BPM）；96 起自由速度的慢结尾，越来越疏"},
 ]
 
 # ---- 节奏型（拍内位置） ----
@@ -136,14 +143,15 @@ MEMORIES = {
                 "detour": {"layer": "chord", "pairs": [(144.5, 145), (154, 154.5)], "shift": None}},
     "verse2":  {"memory": "竹林浅水里的脚步"},
     "chorus2": {"memory": "故障林里那块红色",
-                "detour": {"layer": "arp", "pairs": [(238.5, 239.5)], "shift": ((232, 235.5), 0.5)}},
+                "detour": {"layer": "arp", "pairs": [(243.75, 244.25), (251.75, 252.25)], "shift": None}},
     "predrop": {"memory": "从数据里长回来的家门口",
-                "detour": {"layer": "chord", "pairs": [(268, 268.75), (275.25, 276)], "shift": None}},
+                "detour": {"layer": "chord", "pairs": [(267.75, 268.25), (275.75, 276.25)], "shift": None}},
     "final":   {"memory": "和爸爸一起看樱花"},
     "outro":   {"memory": "火箭的尾迹",
-                "detour": {"layer": "chord", "pairs": [(324, 324.75), (331.25, 332)], "shift": None}},
+                "detour": {"layer": "chord", "pairs": [(323.75, 324.25), (331.75, 332.25)], "shift": None}},
 }
 HARD_WINDOW = 2                          # 判断"最难那几下"的窗口（拍）
+DETOURS_ON = False                       # 主路换成 Jerry 打的点以后，岔路要重新排；先关掉，碎片都放主路
 
 
 def hardest_tap(beats):
@@ -171,10 +179,10 @@ def build_gems(chart):
         b0, b1 = F(bar_start(s["bars"][0])), F(s["bars"][1] * bpb)
         sec_beats = [b for b in main if b0 <= b < b1]
         gem = {"section": s["scene"], "memory": m["memory"]}
-        if "detour" not in m:
+        if "detour" not in m or not DETOURS_ON:
             h = hardest_tap(sec_beats)
             nxt = next((b for b in main if b > h), h + 2)
-            gem["beat"] = num(h + min(F(1, 2), (nxt - h) / 2))
+            gem["beat"] = num(snap12(h + min(F(1, 2), (nxt - h) / 2)))
             gems.append(gem)
             continue
         dt = m["detour"]
@@ -191,6 +199,11 @@ def build_gems(chart):
                 det[F(b)] = dt["layer"]
         diff = sorted(set(det) ^ set(main))
         fork, join = diff[0], diff[-1]
+        # 和岔路连成十六分连点的主路点也包进岔路，好在岔路这份里标 burst
+        while any(0 < fork - b <= BURST_GAP for b in main):
+            fork = max(b for b in main if 0 < fork - b <= BURST_GAP)
+        while any(0 < b - join <= BURST_GAP for b in main):
+            join = min(b for b in main if 0 < b - join <= BURST_GAP)
         # 走岔路时整条序列里的十六分连点，也标 burst
         seq = [b for b in main if b < fork] + [b for b in sorted(det) if fork <= b <= join] + [b for b in main if b > join]
         bset = {seq[i] for i in range(len(seq)) for j in (i - 1, i + 1)
@@ -227,11 +240,149 @@ def num(x):
     return int(x) if x.denominator == 1 else round(float(x), 6)
 
 
+# ---- Jerry 打的重音表：每段按难度从里面挑 ----
+# Jerry 打的那一遍 = 每句里所有能点的重音（最多的情况）。前面的段只挑几下，越往后挑得越多，
+# 最难的地方才全点。挑法：同一段里，同一个拍内位置要点就每小节都点（重复的乐句点法一致）；
+# 先挑小节头、拍头，再挑音频起音强、Jerry 每次都点了的位置，直到这一段的目标数。
+TAKE = HERE / "takes" / "jerry-take1.aligned.json"
+TAKE_BARS = (1, 63)                      # Jerry 已经打到的小节；之后的还用草稿
+DROP_BARS = set(range(9, 17)) | set(range(33, 49)) | set(range(73, 81))
+RUNUP_BARS = {32, 56, 72}                # 皇冠前的助跑小节，必须空
+TEACH_BEFORE_BAR = 1                     # Jerry 要求严格跟人声：从第 1 小节就点（游戏开局有一小节直路助跑）
+# 每段：目标点数（None = Jerry 标的重音全点）、最短间隔（拍）、能不能有十六分连点
+# 2026-12-13 Jerry：太简单了，人声每换一个重音就拐一下 → Jerry 打到的小节一律全点。
+PICK = {sid: (None, F(1, 4), True) for sid in ("intro", "drop1", "verse1", "chorus1", "drop2", "verse2", "chorus2")}
+MAX_RUN = 4
+
+
+def load_pool():
+    if not TAKE.exists():
+        return {}
+    d = json.loads(TAKE.read_text(encoding="utf-8"))
+    pool = {}
+    for o in d["taps"]:
+        b = F(round(o["beat"] * 12), 12)
+        bar = int(b // 4) + 1
+        if TAKE_BARS[0] <= bar <= TAKE_BARS[1]:
+            pool.setdefault(bar, []).append((b - bar_start(bar), o["strength"]))
+    return pool
+
+
+def fits(beats, min_gap, bursts):
+    run = 1
+    for a, b in zip(beats, beats[1:]):
+        g = b - a
+        if g < min_gap:
+            return False
+        if g <= BURST_GAP:
+            if not bursts:
+                return False
+            run += 1
+            if run > MAX_RUN:
+                return False
+        else:
+            run = 1
+    return True
+
+
+def pick_section(sec, pool, before, after):
+    target, min_gap, bursts = PICK[sec["id"]]
+    bars = [b for b in range(sec["bars"][0], sec["bars"][1] + 1)
+            if TAKE_BARS[0] <= b <= TAKE_BARS[1] and b not in RUNUP_BARS and b >= TEACH_BEFORE_BAR]
+    # 拍内位置 -> 出现在哪些小节、平均起音强度
+    by_pos = {}
+    for bar in bars:
+        for pos, st in pool.get(bar, []):
+            by_pos.setdefault(pos, []).append((bar, st))
+    def score(pos):
+        hits = by_pos[pos]
+        st = sum(s for _, s in hits) / len(hits)
+        struct = 3 if pos == 0 else 1.5 if pos.denominator == 1 else 0.5 if pos.denominator == 2 else 0
+        return struct + st + 2 * len(hits) / max(1, len(bars))
+    order = sorted(by_pos, key=lambda p: (-score(p), p))
+    chosen = set()
+    for pos in order:
+        if target is not None and len(chosen) >= target:
+            break
+        if target is not None and len(chosen) + len(by_pos[pos]) > target + 3:
+            continue                     # 整列加上去会明显超出目标：跳过，试下一个位置
+        for bar, _ in by_pos[pos]:
+            b = F(bar_start(bar)) + pos
+            trial = sorted(chosen | {b} | set(before) | set(after))
+            if fits(trial, min_gap, bursts):
+                chosen.add(b)
+    return sorted(chosen)
+
+
+def apply_take():
+    pool = load_pool()
+    if not pool:
+        return
+    prev = []
+    for sec in SECTIONS:
+        if sec["id"] not in PICK:
+            continue
+        b0, b1 = sec["bars"]
+        nxt = [F(bar_start(b1 + 1)) + p for p, _ in BARS.get(b1 + 1, [])][:1] if b1 + 1 not in range(TAKE_BARS[0], TAKE_BARS[1] + 1) else []
+        got = pick_section(sec, pool, prev[-1:], nxt)
+        for bar in range(b0, b1 + 1):
+            if TAKE_BARS[0] <= bar <= TAKE_BARS[1]:
+                BARS[bar] = []
+        for b in got:
+            bar = int(b // 4) + 1
+            BARS[bar].append((b - bar_start(bar), "chop" if bar in DROP_BARS else "vocal"))
+        prev = got or prev
+
+
+LATE = HERE / "takes" / "late.json"
+LATE_FROM_BAR = 64                       # 这一小节起用 late.json（auto_late.py 生成）
+
+
+VOCAL_ALL = HERE / "takes" / "vocal_all.json"
+JERRY_SPEC = HERE / "takes" / "jerry-spec.json"   # Jerry 用简谱口述的打点，盖过机器扒的
+SOURCE = "vocal"                         # "vocal" = 整首按人声轨扒（vocal_taps.py）；"jerry" = 1–63 用 Jerry 的打点
+
+
 def build():
     taps = []
+    if SOURCE == "vocal" and VOCAL_ALL.exists():
+        BARS.clear()
+        for o in json.loads(VOCAL_ALL.read_text(encoding="utf-8"))["taps"]:
+            taps.append({"beat": F(round(o["beat"] * 12), 12), "layer": "vocal"})
+        late = None
+    else:
+        apply_take()
+        late = json.loads(LATE.read_text(encoding="utf-8")) if LATE.exists() else None
+    if late:
+        for bar in [b for b in BARS if b >= LATE_FROM_BAR]:
+            del BARS[bar]
+        for o in late["taps"]:
+            t = {"beat": F(round(o["beat"] * 12), 12), "layer": o["layer"]}
+            if o.get("draft"):
+                t["draft"] = True
+            taps.append(t)
     for bar in sorted(BARS):
         for pos, layer in BARS[bar]:
             taps.append({"beat": F(bar_start(bar)) + pos, "layer": layer})
+    # Jerry 用简谱口述的段落优先：这些小节里机器扒的点全换成他的
+    if JERRY_SPEC.exists():
+        for sec in json.loads(JERRY_SPEC.read_text(encoding="utf-8"))["sections"]:
+            if "beat_range" in sec:
+                lo, hi = (F(x).limit_denominator(12) for x in sec["beat_range"])
+            else:
+                lo, hi = F(bar_start(sec["bars"][0])), F(bar_start(sec["bars"][1] + 1))
+            if "every_beats" in sec:            # 每 N 拍一下（4/4 按拍点）
+                step = F(sec["every_beats"]).limit_denominator(12)
+                beats, k = [], lo
+                while k < hi:
+                    beats.append(float(k)); k += step
+            else:
+                beats = sec["beats"]
+                ds = sec["digits"]
+                n = sum(1 for i, c in enumerate(ds) if c.isdigit() and not (i and ds[i - 1] == "/"))   # 斜杠后那个数字不点
+                assert not ds or len(beats) == n, "数字和拍位个数对不上"
+            taps = [t for t in taps if not (lo <= t["beat"] < hi)]
+            taps += [{"beat": F(round(b * 12), 12), "layer": "vocal"} for b in beats]
     taps.sort(key=lambda t: t["beat"])
     for i, t in enumerate(taps):
         prev_gap = t["beat"] - taps[i - 1]["beat"] if i else None
@@ -243,6 +394,8 @@ def build():
         o = {"beat": num(t["beat"]), "layer": t["layer"]}
         if t.get("burst"):
             o["burst"] = True
+        if t.get("draft"):
+            o["draft"] = True            # 机器排的草稿，等 Jerry 用打点工具重打
         out_taps.append(o)
     chart = {
         "format": "shelter-line-chart",

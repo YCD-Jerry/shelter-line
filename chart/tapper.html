@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shelter 打点</title>
+<meta name="claude:search" content="一个给节奏关卡扒点击的打点工具：选一个本地音频或视频文件播放，跟着音乐每点一下鼠标或屏幕就记下这一刻的时间，按 P 暂停。下面有拍子网格的滚动时间轴和整首歌的总览条，打好的点自动保存。深夜蓝底配粉色点，像节奏游戏的谱面录制器。">
+<style>
+:root{color-scheme:dark;--bg:#0b1230;--panel:#141d45;--line:#26316a;--ink:#f2f4ff;--dim:#9aa4d6;--pink:#ff8fb8;--rec:#ff4d6d;--ghost:#6f7bb8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+main{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:28px;line-height:1.1;margin:4px 0 2px}
+.sub{color:var(--dim);margin:0 0 12px;font-size:14px}
+button,select,label.file{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+button.on{background:var(--rec);border-color:var(--rec)}
+button.danger{border-color:#7a2a3e;color:#ffb3c4}button.danger.armed{background:var(--rec);border-color:var(--rec);color:#fff}
+button.primary{background:var(--pink);color:#1a0d1a;border-color:var(--pink);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+label.file input{display:none}
+#pad{position:relative;margin:10px 0;border-radius:16px;background:radial-gradient(circle at 50% 40%,#1d2a66,#0f173d);border:1px solid var(--line);height:clamp(110px,18vh,170px);display:grid;place-items:center;overflow:hidden;cursor:crosshair}
+#pad video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.55;pointer-events:none}
+#padtxt{position:relative;text-align:center;pointer-events:none}
+#big{font-size:clamp(32px,6vw,56px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#hint{color:var(--dim);font-size:15px;margin-top:8px}
+#flash{position:absolute;inset:0;background:var(--pink);opacity:0;pointer-events:none;transition:opacity .25s}
+#state{position:absolute;top:12px;left:14px;font-size:14px;padding:4px 10px;border-radius:99px;background:#0008}
+#state.rec{background:var(--rec)}
+canvas{display:block;width:100%;border-radius:12px;background:var(--panel)}
+#tl{height:326px;cursor:grab;touch-action:none}
+#tl.dragging{cursor:grabbing}
+.lay{display:inline-flex;align-items:center;gap:6px}.lay i{width:12px;height:12px;border-radius:50%;display:inline-block}
+button.lay.act{outline:2px solid currentColor;outline-offset:1px;font-weight:700}
+button.lay.off{opacity:.45}
+#pos{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+#pos b{color:var(--ink);font-weight:600}
+#ov{height:54px;cursor:pointer;margin-top:8px;touch-action:none}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;color:var(--dim);font-size:14px;margin-top:14px}
+kbd{font:600 13px/1 inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--ink)}
+#save{font-size:14px;color:var(--dim)}
+#save.ok{color:#8fe3b0}#save.bad{color:#ffb38f}
+details{margin-top:14px;color:var(--dim);font-size:14px}
+textarea{width:100%;height:120px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:13px/1.4 ui-monospace,Consolas,monospace;padding:8px}
+@media(prefers-reduced-motion:reduce){#flash{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Shelter 打点</h1>
+<p class="sub">只有这一首：短片版从音乐进来到最后一声，打开就加载好。先跟着歌词的重音点；没有歌词的地方，才跟伴奏点。</p>
+
+<div class="row">
+  <button id="play" class="primary" disabled>播放（P）</button>
+  <button id="mode">录制：关</button>
+  <select id="rate" aria-label="速度"><option value="1">原速</option><option value="0.75">0.75 倍</option><option value="0.5">0.5 倍</option></select>
+  <select id="jump" aria-label="跳到段落"><option value="">跳到段落…</option></select>
+  <button id="undo">撤销一下（Z）</button>
+  <button id="undopass">撤销这一遍</button>
+  <button id="clearall" class="danger">清空当前颜色</button>
+  <span id="save">还没有点</span>
+</div>
+
+<div id="pad" role="button" aria-label="打点区：点一下记一下">
+  <video id="media" playsinline preload="auto"></video>
+  <div id="flash"></div>
+  <span id="state">音乐加载中…</span>
+  <div id="padtxt"><div id="big">0</div><div id="hint">加载好后按 P 开始</div></div>
+</div>
+
+<div class="row" id="layers"></div>
+<div class="row">
+  <label>吸附 <select id="snap" aria-label="吸附"><option value="0.25" selected>1/4 拍</option><option value="0.5">1/2 拍</option><option value="0.3333333333">1/3 拍（三连音）</option><option value="0.125">1/8 拍</option><option value="0">不吸附</option><option value="word">吸附到词的起点</option></select></label>
+  <button id="zout" aria-label="缩小">－</button><button id="zin" aria-label="放大">＋</button>
+  <span id="pos"></span>
+</div>
+<canvas id="tl" aria-label="进度条：拖动换位置，点空白处加一个点，拖点移动，双击或右键删点"></canvas>
+<canvas id="ov" aria-label="整首歌总览，点一下跳过去"></canvas>
+
+<div class="keys">
+  <span><b>进度条上</b>：拖动 = 换位置；点空白处 = 加一个点；拖粉点 = 移动；双击或右键粉点 = 删掉；滚轮 = 前后挪，Ctrl+滚轮 = 缩放</span>
+  <span><kbd>Delete</kbd> 删掉选中的点</span>
+  <span><b>词</b>：人声里每个词一个框（"3-2" = 第 3 句第 2 个词），框的左边亮线就是这个词开口的那一刻；点框跳过去；吸附选"吸附到词的起点"，加的点会落在最近的词上</span>
+  <span><b>颜色</b>：粉、绿、蓝、黄各是一遍，各占进度条上一行；在哪一行点就加到哪个颜色；录制、清空、试听的"嗒"都只管当前颜色</span>
+  <span><kbd>点鼠标</kbd> <kbd>点屏幕</kbd> <kbd>F</kbd> 录制开着时跟着音乐记一下</span>
+  <span><kbd>P</kbd> 暂停 / 继续</span>
+  <span><kbd>Z</kbd> 撤销上一步（加、挪、删都能撤）</span>
+  <span><kbd>←</kbd> <kbd>→</kbd> 退 / 进 2 秒</span>
+  <span><kbd>[</kbd> <kbd>]</kbd> 退 / 进 1 小节</span>
+  <span>录制开着时，往回退再播，播过的那段会被这一遍重新记的覆盖；只想听、不想改，就把录制关掉，记好的点会响"嗒"。</span>
+</div>
+
+<details>
+  <summary>备份：复制全部打点（存不上的时候把这段贴给 Claude）</summary>
+  <div class="row"><button id="copy">复制</button><span id="copied"></span></div>
+  <textarea id="dump" readonly></textarea>
+</details>
+</main>
+
+<script>
+{
+const BPM = 100, SPB = 60 / BPM, BAR = 4 * SPB;
+// 标准版 3:39：第一拍约 0.32 秒（公开数据）。短片版 6:06：第一拍 49.638 秒（实测），最终 drop 加长成 16 小节。
+const STD = { off: 0.32, sections: [["前奏",1],["Drop 1",9],["主歌 1",17],["副歌 1",25],["Drop 2",33],["主歌 2",49],["副歌 2",57],["预备 drop",65],["最终 drop",73],["最后的副歌",81],["结尾",93]], shift: 0 };
+const FILM = { off: 49.638, sections: [["前奏",1],["Drop 1",9],["主歌 1",17],["副歌 1",25],["Drop 2",33],["主歌 2",49],["副歌 2",57],["预备 drop",65],["最终 drop（加长）",73],["最后的副歌",89],["放慢的结尾",96],["结尾",123]], shift: 0 };
+const CLIP = 49.4;   // 音频文件是短片版 49.4 秒起剪出来的；页面内部用文件时间，存盘加回 49.4
+let V = STD, OFF = STD.off, SECTIONS = STD.sections;
+const barT = b => OFF + (b - 1) * BAR;
+const KEY = "shelter-tapper-lyrics";   // 新的一份，旧的那遍留在 shelter-tapper-v1 / takes/current 不动
+// 现在谱面的点击（拍），做淡色参考
+const GHOST_BEATS = [];   // 粉色已经是整首谱面，不再显示灰色参考点
+const GHOST_DRAFT = new Set([]);
+const $ = id => document.getElementById(id);
+const media = $("media"), pad = $("pad"), tl = $("tl"), ov = $("ov");
+
+let taps = [];          // {t: 秒, p: 第几遍, c: 颜色}
+const LAYERS = [{ id: "pink", name: "粉", color: "#ff8fb8" }, { id: "green", name: "绿", color: "#7be0a0" }, { id: "blue", name: "蓝", color: "#7fb2ff" }, { id: "yellow", name: "黄", color: "#ffd76a" }];
+const COLOR = Object.fromEntries(LAYERS.map(l => [l.id, l.color]));
+let active = "pink";
+const hidden = new Set();
+const ofLayer = c => taps.filter(x => x.c === c);
+function showCount() {
+  $("big").textContent = ofLayer(active).length;
+  LAYERS.forEach(l => { const b = document.querySelector(`#layers [data-c="${l.id}"]`); if (b) { b.querySelector("span").textContent = `${l.name}（${ofLayer(l.id).length}）`; b.classList.toggle("act", l.id === active); b.classList.toggle("off", hidden.has(l.id)); } });
+}
+let pass = 0, passStart = 0, passBackup = null, playedTo = 0;
+let added = [];         // 这一遍新加的，按顺序，撤销用
+let recording = false, mediaName = "", dirty = false, lastHit = -1;
+let sel = null, hist = [];   // 进度条编辑：选中的点、撤销用的历史
+let ghost = [];         // v0 谱面的点（秒），淡色参考
+
+// ---------- 保存 ----------
+const secs = c => ofLayer(c).map(x => +(x.t + CLIP).toFixed(4)).sort((a, b) => a - b);
+const state = () => ({ layers: Object.fromEntries(LAYERS.map(l => [l.id, secs(l.id)])), times: secs("pink"), active, media: "短片版（秒）", rule: "先歌词重音，没歌词才跟伴奏；四种颜色是不同的几遍", updated: Date.now() });
+function local(save) {
+  try {
+    if (save) localStorage.setItem(KEY, JSON.stringify(state()));
+    else return JSON.parse(localStorage.getItem(KEY) || "null");
+  } catch (e) { return null; }
+}
+let db = null, saving = false, again = false;
+async function remote() {
+  if (!db) return;
+  if (saving) { again = true; return; }
+  saving = true;
+  try {
+    await db.doc("takes/lyrics").set(state());
+    setSave("已存好（" + taps.length + " 下）", "ok");
+  } catch (e) { setSave("云端没存上，本机已存；可以在下面复制备份", "bad"); }
+  saving = false;
+  if (again) { again = false; remote(); }
+}
+function setSave(txt, cls) { const s = $("save"); s.textContent = txt; s.className = cls || ""; }
+function persist() {
+  dirty = false;
+  local(true);
+  $("dump").value = JSON.stringify(state());
+  if (db) remote(); else setSave("本机已存（" + taps.length + " 下）", "ok");
+}
+setInterval(() => { if (dirty) persist(); }, 4000);
+
+function loadFrom(s) {
+  if (!s || !(s.layers || Array.isArray(s.times))) return;
+  const L = s.layers || { pink: s.times };
+  const ok = t => typeof t === "number" && isFinite(t) && t >= CLIP;
+  taps = [];
+  for (const l of LAYERS) for (const t of (L[l.id] || []).filter(ok)) taps.push({ t: t - CLIP, p: -1, c: l.id });
+  if (s.active && COLOR[s.active]) active = s.active;
+  showCount();
+  $("dump").value = JSON.stringify(s);
+}
+loadFrom(local(false));
+(async () => {
+  try {
+    const d = await claude.use("db");
+    if (!d) return;
+    db = d;
+    const snap = await db.doc("takes/lyrics").get();
+    const mine = local(false);
+    if (snap.exists) {
+      const r = snap.data();
+      if (!mine || (r.updated || 0) > (mine.updated || 0)) loadFrom(r);
+    }
+    setSave(taps.length ? "已连上，打点会自动存到云端（" + taps.length + " 下）" : "已连上，打点会自动存到云端", "ok");
+  } catch (e) { setSave("云端连不上，只存在本机", "bad"); }
+})();
+
+// ---------- 文件 ----------
+const MUTE = new URLSearchParams(location.search).has("mute");   // 地址后加 ?mute：Claude 自测用，不出声
+media.src = "shelter.mp3";
+media.muted = MUTE;
+media.preservesPitch = true;
+media.addEventListener("canplay", () => {
+  if (!$("play").disabled) return;
+  $("play").disabled = false;
+  $("hint").textContent = "按 P 开始，先跟歌词的重音点";
+  $("state").textContent = "准备好了";
+});
+media.addEventListener("error", () => { $("state").textContent = "音乐没加载出来，刷新一下试试"; });
+function useVersion(v) {
+  V = v; OFF = v.off; SECTIONS = v.sections;
+  const j = $("jump"); while (j.options.length > 1) j.remove(1);
+  SECTIONS.slice(0, -1).forEach(([n, b]) => { const o = document.createElement("option"); o.value = b; o.textContent = `${n}（第 ${b} 小节）`; j.append(o); });
+  // 灰点：标准版第 81 小节以后，在短片版里往后挪 8 小节
+  ghost = GHOST_BEATS.map(b => ({ t: OFF + (b >= 320 ? b + v.shift * 4 : b) * SPB, draft: GHOST_DRAFT.has(b) }));
+}
+// ---------- 播放和遍数 ----------
+function startPass() {
+  pass++;
+  passStart = playedTo = media.currentTime;
+  passBackup = taps.map(x => ({ ...x }));
+  added = [];
+}
+function endPass() {
+  if (recording) {
+    const now = playedTo;   // 真正播到的地方（拖动进度时 currentTime 已经跳走了）
+    taps = taps.filter(x => x.c !== active || x.p === pass || x.t < passStart || x.t > now);
+  }
+  showCount();
+  dirty = true; persist();
+}
+async function toggle() {
+  if (!media.src) return;
+  if (media.paused) {
+    try { await media.play(); } catch (e) { $("hint").textContent = "浏览器没让播放，再点一下播放按钮"; return; }
+  } else media.pause();
+}
+media.addEventListener("play", () => { startPass(); ui(); });
+media.addEventListener("pause", () => { if (!media.seeking) playedTo = media.currentTime; endPass(); ui(); });
+media.addEventListener("seeking", () => { if (!media.paused) { endPass(); startPass(); } });
+media.addEventListener("ended", () => { ui(); });
+function ui() {
+  const playing = !media.paused;
+  $("play").textContent = playing ? "暂停（P）" : "播放（P）";
+  const st = $("state");
+  st.textContent = playing ? (recording ? "● 录制中" : "试听中") : "已暂停";
+  st.className = playing && recording ? "rec" : "";
+  $("hint").textContent = playing ? (recording ? "听到该拐弯就点" : "试听：记好的点会响") : "按 P 继续";
+}
+$("play").addEventListener("click", toggle);
+$("mode").addEventListener("click", () => {
+  if (!media.paused) endPass();
+  recording = !recording;
+  $("mode").textContent = recording ? "录制：开" : "录制：关";
+  $("mode").classList.toggle("on", recording);
+  if (!media.paused) startPass();
+  ui();
+});
+$("rate").addEventListener("change", e => { media.playbackRate = +e.target.value; });
+$("jump").addEventListener("change", e => { if (e.target.value) seek(barT(+e.target.value) - 2 * SPB); e.target.value = ""; });
+function seek(t) { media.currentTime = Math.max(0, Math.min(t, (media.duration || 1e9) - 0.05)); draw(); }
+
+// ---------- 打点 ----------
+function snapshot() { hist.push(taps.map(x => ({ ...x }))); if (hist.length > 200) hist.shift(); }
+function hit() {
+  if (media.paused || !recording) return;
+  const t = media.currentTime;
+  snapshot();
+  const x = { t, p: pass, c: active };
+  taps.push(x); added.push(x);
+  $("big").textContent = taps.filter(y => y.c === active && (y.p === pass || y.t < passStart || y.t > t)).length;
+  const f = $("flash"); f.style.transition = "none"; f.style.opacity = .35;
+  requestAnimationFrame(() => { f.style.transition = ""; f.style.opacity = 0; });
+  dirty = true;
+}
+pad.addEventListener("pointerdown", e => { e.preventDefault(); hit(); });
+pad.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "f") { e.preventDefault(); hit(); }
+  else if (k === "p") { e.preventDefault(); toggle(); }
+  else if ((k === "delete" || k === "backspace") && sel) { e.preventDefault(); delTap(sel); }
+  else if (k === "z" || k === "backspace") { e.preventDefault(); undo(); }
+  else if (k === "arrowleft") { e.preventDefault(); seek(media.currentTime - 2); }
+  else if (k === "arrowright") { e.preventDefault(); seek(media.currentTime + 2); }
+  else if (k === "[") { e.preventDefault(); seek(media.currentTime - BAR); }
+  else if (k === "]") { e.preventDefault(); seek(media.currentTime + BAR); }
+});
+function undo() {
+  if (hist.length) {
+    const prev = hist.pop(); taps = prev; added = []; sel = null;
+    showCount();
+    dirty = true; persist(); draw(); return;
+  }
+  let x = added.pop();
+  if (!x) { // 不在这一遍里：删掉播放头前最近的一下
+    const now = media.currentTime;
+    const before = taps.filter(y => y.c === active && y.t <= now).sort((a, b) => b.t - a.t)[0];
+    x = before;
+  }
+  if (!x) return;
+  taps = taps.filter(y => y !== x);
+  showCount();
+  dirty = true; persist(); draw();
+}
+$("undo").addEventListener("click", undo);
+$("undopass").addEventListener("click", () => {
+  if (!passBackup) return;
+  taps = passBackup.map(x => ({ ...x })); added = [];
+  if (!media.paused) startPass();
+  showCount();
+  dirty = true; persist(); draw();
+});
+// 全部删除：点两下才删（第一下变红等确认，3 秒不点就复原）；删之前把旧的存一份到 takes/lyrics-prev
+let clearTimer = null;
+$("clearall").addEventListener("click", async () => {
+  const b = $("clearall");
+  if (!b.classList.contains("armed")) {
+    b.classList.add("armed"); b.textContent = `再点一下，删掉${COLOR[active] ? LAYERS.find(l => l.id === active).name : ""}色的 ${ofLayer(active).length} 下`;
+    clearTimer = setTimeout(() => { b.classList.remove("armed"); b.textContent = "清空当前颜色"; }, 3000);
+    return;
+  }
+  clearTimeout(clearTimer);
+  if (!media.paused) media.pause();
+  const old = state();
+  try { localStorage.setItem(KEY + "-prev", JSON.stringify(old)); } catch (e) {}
+  if (db && old.times.length) { try { await db.doc("takes/lyrics-prev").set(old); } catch (e) {} }
+  snapshot();
+  taps = taps.filter(x => x.c !== active); added = []; passBackup = null; lastHit = -1; sel = null;
+  showCount();
+  b.classList.remove("armed"); b.textContent = "清空当前颜色";
+  $("hint").textContent = "这个颜色清空了（按 Z 能撤回）；别的颜色还在";
+  dirty = true; persist(); draw();
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("dump").value); $("copied").textContent = "复制好了"; }
+  catch (e) { $("dump").select(); $("copied").textContent = "没能自动复制：已经选中，按 Ctrl+C"; }
+});
+
+// ---------- 试听时的"嗒" ----------
+let ac = null;
+function tick() {
+  if (MUTE) return;
+  try {
+    ac = ac || new AudioContext();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 1800; g.gain.setValueAtTime(0.25, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.05);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.06);
+  } catch (e) {}
+}
+
+// ---------- 画 ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function fit(c) {
+  const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); }
+  const g = c.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); return [g, w, h];
+}
+function visible() { const now = playedTo, live = !media.paused && recording; return taps.filter(x => !hidden.has(x.c) && (!live || x.c !== active || x.p === pass || x.t < passStart || x.t > now)); }
+// ---------- 进度条（可拖、可缩放、能直接加/挪/删点） ----------
+let span = 6;                                   // 进度条上看得见的秒数
+const HEAD = 0.35;                              // 播放头在进度条宽度的位置
+const WROW = 168;                               // "词"那一行的中线
+const LANE0 = 198, LSTEP = 26, GL = 304;        // 第一行（粉）的高度、行距；灰点的高度
+const laneY = c => LANE0 + LAYERS.findIndex(l => l.id === c) * LSTEP;
+const laneAt = y => { let best = null, bd = LSTEP / 2; for (const l of LAYERS) { const d = Math.abs(laneY(l.id) - y); if (d <= bd) { bd = d; best = l.id; } } return best; };
+let peaks = null, PPS = 200;                    // 波形：每秒 200 个峰值
+// 人声逐词对齐（短片版秒数；只有时间和"第几句第几个词"，不含歌词文字）
+const WORDS = /*WORDS*/[[87.715,87.782,1,1],[88.909,89.167,2,1],[89.316,89.649,2,2],[89.828,90.07,2,3],[90.164,90.432,2,4],[90.585,90.853,2,5],[90.896,91.054,2,6],[91.313,91.363,2,7],[91.659,91.997,2,8],[92.171,92.499,2,9],[93.579,93.629,3,1],[93.624,93.787,3,2],[93.901,94.371,3,3],[94.572,94.693,3,4],[94.887,94.954,3,5],[95.063,95.437,3,6],[98.421,98.984,4,1],[99.122,99.726,4,2],[99.749,99.886,4,3],[100.034,100.327,4,4],[100.471,100.768,4,5],[100.977,101.089,4,6],[101.328,101.49,4,7],[101.683,102.132,4,8],[102.891,102.994,5,1],[103.137,103.214,5,2],[103.513,103.675,5,3],[103.728,104.056,5,4],[104.5,104.55,5,5],[104.666,105.159,5,6],[106.754,106.921,6,1],[107.041,107.091,6,2],[107.25,107.522,6,3],[107.705,107.882,6,4],[108.146,108.943,6,5],[109.347,109.424,6,6],[109.632,109.924,6,7],[110.208,110.365,6,8],[110.543,110.725,6,9],[111.806,111.926,7,1],[112.025,112.387,7,2],[112.49,112.687,7,3],[112.93,113.448,7,4],[113.811,114.029,7,5],[114.127,114.329,7,6],[114.427,114.789,7,7],[114.877,115.25,7,8],[115.348,115.51,7,9],[115.944,116.071,7,10],[116.254,116.391,7,11],[116.549,116.912,7,12],[117.64,117.732,8,1],[117.765,118.233,8,2],[118.927,119.374,9,1],[119.948,120.255,9,2],[120.313,120.876,9,3],[120.884,121.016,9,4],[121.139,121.476,9,5],[121.679,121.957,9,6],[122.297,123.198,9,7],[123.366,124.539,9,8],[124.587,124.72,9,9],[165.445,165.547,10,1],[165.8,165.908,10,2],[166.096,166.549,10,3],[166.762,166.889,10,4],[166.933,167.03,10,5],[167.228,167.45,10,6],[167.679,167.729,10,7],[167.819,168.031,10,8],[168.125,168.212,10,9],[168.43,169.093,10,10],[170.233,170.356,11,1],[170.399,170.556,11,2],[170.714,171.097,11,3],[171.12,171.417,11,4],[171.441,171.638,11,5],[172.112,172.379,11,6],[174.864,174.972,12,1],[174.985,175.152,12,2],[175.205,175.473,12,3],[175.501,175.813,12,4],[175.862,176.054,12,5],[176.217,176.535,12,6],[176.758,177.256,12,7],[177.62,177.757,12,8],[177.871,177.921,12,9],[178.036,178.94,12,10],[179.678,179.77,13,1],[179.833,179.97,13,2],[180.043,180.191,13,3],[180.234,180.871,13,4],[180.989,181.211,13,5],[181.384,181.911,13,6],[182.074,182.351,13,7],[183.13,183.192,14,1],[183.44,183.652,14,2],[183.765,183.872,14,3],[184.06,184.312,14,4],[184.515,184.672,14,5],[184.946,185.653,14,6],[186.141,186.213,14,7],[186.436,186.753,14,8],[187.046,187.154,14,9],[187.342,187.514,14,10],[188.522,188.734,15,1],[188.792,189.174,15,2],[189.282,189.495,15,3],[189.728,190.275,15,4],[190.578,190.855,15,5],[190.923,191.115,15,6],[191.223,191.595,15,7],[191.678,192.016,15,8],[192.114,192.316,15,9],[192.734,192.876,15,10],[193.116,193.166,15,11],[193.349,193.736,15,12],[194.049,194.1,15,13],[194.555,195.017,15,14],[195.11,195.16,15,15],[195.43,196.057,15,16],[196.616,196.898,15,17],[196.941,197.018,15,18],[197.066,197.678,15,19],[197.911,198.518,15,20],[198.601,198.739,15,21],[199.099,200.059,15,22],[200.162,200.439,15,23],[200.512,201.24,15,24],[260.386,260.521,16,1],[260.563,260.691,16,2],[260.862,261.122,16,3],[261.312,261.482,16,4],[261.733,262.543,16,5],[262.929,263.024,16,6],[263.154,263.524,16,7],[263.83,263.965,16,8],[264.165,264.325,16,9],[265.338,265.526,17,1],[265.687,265.987,17,2],[266.042,266.287,17,3],[266.512,267.048,17,4],[267.388,267.629,17,5],[267.744,267.929,17,6],[268.024,268.389,17,7],[268.484,268.85,17,8],[268.89,269.11,17,9],[269.541,269.671,17,10],[269.776,269.991,17,11],[270.151,270.512,17,12],[271.197,271.332,18,1],[271.367,271.833,18,2],[272.534,272.974,19,1],[273.48,273.855,19,2],[273.93,274.476,19,3],[274.481,274.616,19,4],[274.721,275.076,19,5],[275.326,275.557,19,6],[275.819,276.798,19,7],[276.938,278.139,19,8],[278.229,278.32,19,9]]/*END*/.map(w => ({ s: w[0] - CLIP, e: w[1] - CLIP, l: w[2], n: w[3] }));
+(async () => {
+  try {
+    const data = await (await fetch("shelter.mp3")).arrayBuffer();
+    const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(data);   // 只解码，不出声
+    const ch = buf.getChannelData(0), step = Math.round(buf.sampleRate / PPS);
+    peaks = new Float32Array(Math.ceil(ch.length / step));
+    for (let i = 0; i < peaks.length; i++) { let m = 0; for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j++) { const v = Math.abs(ch[j]); if (v > m) m = v; } peaks[i] = m; }
+    let mx = 0; for (const v of peaks) if (v > mx) mx = v; if (mx) for (let i = 0; i < peaks.length; i++) peaks[i] /= mx;
+    // 拉开对比：只突出比周围响的起音，整片都响的地方压低
+    const sm = new Float32Array(peaks.length), R = PPS / 2;
+    let acc = 0; for (let i = 0; i < peaks.length; i++) { acc += peaks[i]; if (i >= R) acc -= peaks[i - R]; sm[i] = acc / Math.min(i + 1, R); }
+    for (let i = 0; i < peaks.length; i++) peaks[i] = Math.max(0.04, Math.min(1, Math.pow(peaks[i], 2) * 0.5 + Math.max(0, peaks[i] - sm[i]) * 2.2));
+    draw();
+  } catch (e) {}
+})();
+const tlW = () => tl.clientWidth;
+const TX = t => (t - (media.currentTime || 0)) / span * tlW() + HEAD * tlW();
+const XT = x => (media.currentTime || 0) + (x - HEAD * tlW()) / tlW() * span;
+function snapT(t) {
+  if ($("snap").value === "word") {
+    let best = t, bd = 0.6;
+    for (const w of WORDS) { const d = Math.abs(w.s - t); if (d < bd) { bd = d; best = w.s; } }
+    return best;
+  }
+  const g = +$("snap").value; if (!g) return t;
+  const b = (t - OFF) / SPB; return OFF + Math.round(b / g) * g * SPB;
+}
+function barBeat(t) {
+  let b = (t - OFF) / SPB; const q = Math.round(b * 12) / 12; if (Math.abs(q - b) < 0.03) b = q;   // 贴近 1/12 拍就按整格算，免得出现"第 5 拍"
+  const bar = Math.floor(b / 4 + 1e-9) + 1, beat = b - (bar - 1) * 4 + 1;
+  const f = Math.round((beat % 1) * 12), whole = Math.floor(beat + 1e-6);
+  const frac = { 0: "", 3: "¼", 4: "⅓", 6: "½", 8: "⅔", 9: "¾", 12: "" }[f];
+  return `第 ${bar} 小节 第 ${frac === undefined ? beat.toFixed(2) : (f === 12 ? whole + 1 : whole) + frac} 拍`;
+}
+function draw() {
+  const now = media.currentTime || 0;
+  let [g, w, h] = fit(tl);
+  const X = TX;
+  g.clearRect(0, 0, w, h);
+  const t0 = XT(0), t1 = XT(w);
+  // 波形
+  if (peaks) {
+    g.fillStyle = "#3a4a96";
+    const mid = 92, amp = 62;
+    for (let x = 0; x < w; x += 2) {
+      const a = Math.floor(XT(x) * PPS), b = Math.max(a + 1, Math.floor(XT(x + 2) * PPS));
+      let m = 0; for (let i = Math.max(0, a); i < Math.min(peaks.length, b); i++) if (peaks[i] > m) m = peaks[i];
+      if (m) g.fillRect(x, mid - m * amp, 1.6, m * amp * 2);
+    }
+  }
+  // 拍子线
+  const q0 = Math.floor((t0 - OFF) / SPB * 4), q1 = Math.ceil((t1 - OFF) / SPB * 4);
+  const dense = (q1 - q0) > w / 6;
+  for (let q = q0; q <= q1; q++) {
+    const isBar = q % 16 === 0, isBeat = q % 4 === 0;
+    if (dense && !isBeat) continue;
+    const x = X(OFF + q * SPB / 4);
+    g.strokeStyle = isBar ? "#7180cc" : isBeat ? "#3c4a8e" : "#252f66";
+    g.lineWidth = isBar ? 2 : 1;
+    g.beginPath(); g.moveTo(x, isBeat ? 18 : 26); g.lineTo(x, h - 4); g.stroke();
+    if (isBar) { g.fillStyle = css("--ink"); g.font = "12px sans-serif"; g.fillText("第 " + (q / 16 + 1) + " 小节", x + 4, 13); }
+  }
+  // 灰点（参考）和粉点（你的）
+  for (const q of ghost) if (q.t > t0 && q.t < t1) { g.fillStyle = css("--ghost"); g.beginPath(); g.arc(X(q.t), GL, 4, 0, 7); g.fill(); }
+  // 词：一个词一个框，左边亮线 = 词的起点（已贴到人声起音）
+  g.fillStyle = "#ffffff08"; g.fillRect(0, WROW - 13, w, 26);
+  g.fillStyle = css("--dim"); g.font = "11px sans-serif"; g.fillText("词", 4, WROW + 4);
+  for (const wd of WORDS) if (wd.e > t0 && wd.s < t1) {
+    const a = X(wd.s), b = Math.max(a + 3, X(wd.e));
+    const inside = now >= wd.s && now < wd.e;
+    g.fillStyle = inside ? "#ffffff40" : (wd.l % 2 ? "#c9d2ff22" : "#ffe6a822"); g.fillRect(a, WROW - 11, b - a - 1, 22);
+    g.fillStyle = "#ffffff"; g.fillRect(a, WROW - 11, 2, 22);
+    g.strokeStyle = "#ffffff30"; g.lineWidth = 1; g.beginPath(); g.moveTo(a + 1, 26); g.lineTo(a + 1, WROW - 11); g.stroke();
+    if (b - a > 26) { g.fillStyle = "#e8ecff"; g.font = "11px sans-serif"; g.fillText(wd.l + "-" + wd.n, a + 5, WROW + 4); }
+  }
+  for (const l of LAYERS) {                      // 每个颜色一行；当前颜色那一行底色亮一点
+    const y = laneY(l.id);
+    g.fillStyle = l.id === active ? "#ffffff14" : "#ffffff06"; g.fillRect(0, y - LSTEP / 2 + 1, w, LSTEP - 2);
+    g.fillStyle = l.color; g.globalAlpha = hidden.has(l.id) ? 0.3 : 0.9; g.font = "11px sans-serif"; g.fillText(l.name, 4, y + 4); g.globalAlpha = 1;
+  }
+  for (const x of visible()) if (x.t > t0 - 1 && x.t < t1 + 1) {
+    const px = X(x.t), y = laneY(x.c), col = COLOR[x.c];
+    if (x.c === active) { g.strokeStyle = col + "55"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, 26); g.lineTo(px, y - 8); g.stroke(); }
+    g.fillStyle = col; g.globalAlpha = x.c === active ? 1 : 0.75; g.beginPath(); g.arc(px, y, x.c === active ? 8 : 6, 0, 7); g.fill(); g.globalAlpha = 1;
+    if (x === sel) { g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(px, y, 12, 0, 7); g.stroke(); }
+  }
+  g.strokeStyle = "#ffffff"; g.lineWidth = 2; g.beginPath(); g.moveTo(X(now), 0); g.lineTo(X(now), h); g.stroke();
+  g.fillStyle = css("--dim"); g.font = "12px sans-serif";
+  
+  $("pos").innerHTML = `播放头：<b>${barBeat(now)}</b>` + (sel ? `　选中的点：<b>${barBeat(sel.t)}</b>` : "");
+  // 总览条
+  [g, w, h] = fit(ov);
+  const T = media.duration || 292, OX = t => t / T * w;
+  g.clearRect(0, 0, w, h);
+  SECTIONS.slice(0, -1).forEach(([n, b], i) => {
+    const x0 = OX(barT(b)), x1 = OX(barT(SECTIONS[i + 1][1]));
+    g.fillStyle = i % 2 ? "#18224f" : "#1e2a5e"; g.fillRect(x0, 0, x1 - x0, h);
+    g.fillStyle = css("--dim"); g.font = "11px sans-serif"; if (x1 - x0 > 46) g.fillText(n, x0 + 4, 12);
+  });
+  g.fillStyle = "#ffffff18"; g.fillRect(OX(t0), 0, OX(t1) - OX(t0), h);
+  for (const x of visible()) { const k = LAYERS.findIndex(l => l.id === x.c); g.fillStyle = COLOR[x.c]; g.fillRect(OX(x.t), 16 + k * 9, 1.5, 8); }
+  g.fillStyle = "#ffffff"; g.fillRect(OX(now) - 1, 0, 2, h);
+}
+function hitDot(x, y) {
+  const c = laneAt(y); if (!c) return null;
+  let best = null, bd = 13;
+  for (const q of visible()) if (q.c === c) { const d = Math.abs(TX(q.t) - x); if (d < bd) { bd = d; best = q; } }
+  return best;
+}
+function delTap(q) {
+  snapshot(); taps = taps.filter(y => y !== q); if (sel === q) sel = null;
+  showCount(); dirty = true; persist(); draw();
+}
+let drag = null;
+tl.addEventListener("pointerdown", e => {
+  if (e.button === 2) return;
+  const r = tl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (Math.abs(y - WROW) <= 13 && WORDS.length) {               // 点在"词"那一行：跳到这个词的起点
+    const t = XT(x), wd = WORDS.find(w => t >= w.s - 0.05 && t <= w.e);
+    if (wd) { seek(wd.s); return; }
+  }
+  const d = hitDot(x, y);
+  try { tl.setPointerCapture(e.pointerId); } catch (_) {}
+  if (d) { sel = d; if (d.c !== active) { active = d.c; showCount(); } drag = { mode: "dot", q: d, moved: false }; }
+  else drag = { mode: "pending", x0: x, now0: media.currentTime || 0, y };
+  draw();
+});
+tl.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const r = tl.getBoundingClientRect(), x = e.clientX - r.left;
+  if (drag.mode === "dot") {
+    if (!drag.moved) { snapshot(); drag.moved = true; }
+    drag.q.t = Math.max(0, snapT(XT(x))); draw();
+  } else {
+    if (drag.mode === "pending" && Math.abs(x - drag.x0) > 4) { drag.mode = "scrub"; tl.classList.add("dragging"); }
+    if (drag.mode === "scrub") seek(drag.now0 - (x - drag.x0) / tlW() * span);
+  }
+});
+tl.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const r = tl.getBoundingClientRect(), x = e.clientX - r.left;
+  if (drag.mode === "pending") {            // 没拖动：在这里加一个点
+    snapshot();
+    const lane = laneAt(drag.y); if (lane && lane !== active) { active = lane; hidden.delete(lane); }
+    const q = { t: Math.max(0, snapT(XT(x))), p: -1, c: active };
+    taps.push(q); sel = q; tick();
+    showCount();
+  }
+  if (drag.mode !== "scrub") { dirty = true; persist(); }
+  drag = null; tl.classList.remove("dragging"); draw();
+});
+tl.addEventListener("dblclick", e => {
+  const r = tl.getBoundingClientRect(), d = hitDot(e.clientX - r.left, e.clientY - r.top);
+  if (d) delTap(d);
+});
+tl.addEventListener("contextmenu", e => {
+  e.preventDefault();
+  const r = tl.getBoundingClientRect(), d = hitDot(e.clientX - r.left, e.clientY - r.top);
+  if (d) delTap(d);
+});
+tl.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (e.ctrlKey) { span = Math.max(1.5, Math.min(40, span * (e.deltaY > 0 ? 1.15 : 1 / 1.15))); draw(); }
+  else seek((media.currentTime || 0) + (e.deltaX || e.deltaY) / 500 * span);
+}, { passive: false });
+$("zin").addEventListener("click", () => { span = Math.max(1.5, span / 1.4); draw(); });
+$("zout").addEventListener("click", () => { span = Math.min(40, span * 1.4); draw(); });
+let ovDrag = false;
+ov.addEventListener("pointermove", e => { if (!ovDrag) return; const r = ov.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * (media.duration || 292)); });
+ov.addEventListener("pointerup", () => { ovDrag = false; });
+ov.addEventListener("pointerdown", e => { ovDrag = true; try { ov.setPointerCapture(e.pointerId); } catch (_) {} const r = ov.getBoundingClientRect(); seek((e.clientX - r.left) / r.width * (media.duration || 292)); });
+function loop() {
+  const now = media.currentTime;
+  if (!media.paused && !recording) {
+    for (const x of taps) if (x.c === active && x.t > lastHit && x.t <= now && now - x.t < 0.08) tick();
+  }
+  lastHit = now;
+  if (!media.paused && !media.seeking) playedTo = now;
+  draw();
+  requestAnimationFrame(loop);
+}
+const ro = new ResizeObserver(draw); ro.observe(tl);
+
+{
+  const box = $("layers");
+  box.innerHTML = '<span style="color:var(--dim);font-size:14px">这一遍用哪个颜色：</span>';
+  for (const l of LAYERS) {
+    const b = document.createElement("button"); b.className = "lay"; b.dataset.c = l.id; b.style.color = l.color;
+    b.innerHTML = `<i style="background:${l.color}"></i><span></span>`;
+    b.title = "点一下选这个颜色；再点一下隐藏/显示";
+    b.addEventListener("click", () => {
+      if (active === l.id) { hidden.has(l.id) ? hidden.delete(l.id) : hidden.add(l.id); }
+      else { active = l.id; hidden.delete(l.id); sel = null; }
+      if (!media.paused && recording) { endPass(); startPass(); }
+      showCount(); dirty = true; draw();
+    });
+    box.append(b);
+  }
+  const tip = document.createElement("span"); tip.style.cssText = "color:var(--dim);font-size:13px";
+  tip.textContent = "每个颜色是单独的一遍，互不影响；再点一下当前颜色可以隐藏它";
+  box.append(tip);
+  showCount();
+}
+useVersion({ ...FILM, off: FILM.off - CLIP });
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

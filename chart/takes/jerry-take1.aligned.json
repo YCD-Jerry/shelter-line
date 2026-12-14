@@ -1,0 +1,2619 @@
+{
+ "source": "jerry-take1.json",
+ "bar1_s": 49.638,
+ "bpm": 100.0,
+ "hand_lag_ms": 20.6,
+ "taps": [
+  {
+   "time_s": 49.9655,
+   "beat": 0.5,
+   "strength": 2.12,
+   "hand_beat": 0.511,
+   "moved": 0.0
+  },
+  {
+   "time_s": 50.3093,
+   "beat": 1.0,
+   "strength": 5.25,
+   "hand_beat": 1.085,
+   "moved": 0.0
+  },
+  {
+   "time_s": 50.53,
+   "beat": 1.5,
+   "strength": 0.36,
+   "hand_beat": 1.452,
+   "moved": 0.0
+  },
+  {
+   "time_s": 50.7665,
+   "beat": 1.75,
+   "strength": 7.1,
+   "hand_beat": 1.847,
+   "moved": 0.0
+  },
+  {
+   "time_s": 52.0705,
+   "beat": 4.0,
+   "strength": 17.11,
+   "hand_beat": 4.02,
+   "moved": 0.0
+  },
+  {
+   "time_s": 52.6633,
+   "beat": 5.0,
+   "strength": 6.7,
+   "hand_beat": 5.008,
+   "moved": 0.0
+  },
+  {
+   "time_s": 52.8818,
+   "beat": 5.25,
+   "strength": 2.44,
+   "hand_beat": 5.372,
+   "moved": 0.0
+  },
+  {
+   "time_s": 53.1663,
+   "beat": 5.75,
+   "strength": 13.4,
+   "hand_beat": 5.846,
+   "moved": 0.0
+  },
+  {
+   "time_s": 53.8657,
+   "beat": 7.0,
+   "strength": 1.1,
+   "hand_beat": 7.012,
+   "moved": 0.0
+  },
+  {
+   "time_s": 54.1854,
+   "beat": 7.5,
+   "strength": 3.76,
+   "hand_beat": 7.545,
+   "moved": 0.0
+  },
+  {
+   "time_s": 54.4666,
+   "beat": 8.0,
+   "strength": 5.87,
+   "hand_beat": 8.013,
+   "moved": 0.0
+  },
+  {
+   "time_s": 55.0648,
+   "beat": 9.0,
+   "strength": 8.03,
+   "hand_beat": 9.01,
+   "moved": 0.0
+  },
+  {
+   "time_s": 55.2452,
+   "beat": 9.25,
+   "strength": 2.15,
+   "hand_beat": 9.311,
+   "moved": 0.0
+  },
+  {
+   "time_s": 55.5402,
+   "beat": 9.75,
+   "strength": 18.21,
+   "hand_beat": 9.803,
+   "moved": 0.0
+  },
+  {
+   "time_s": 56.5712,
+   "beat": 11.5,
+   "strength": 22.01,
+   "hand_beat": 11.521,
+   "moved": 0.0
+  },
+  {
+   "time_s": 56.8559,
+   "beat": 12.0,
+   "strength": 1.58,
+   "hand_beat": 11.995,
+   "moved": 0.0
+  },
+  {
+   "time_s": 57.1102,
+   "beat": 12.5,
+   "strength": 1.65,
+   "hand_beat": 12.419,
+   "moved": 0.0
+  },
+  {
+   "time_s": 57.2947,
+   "beat": 12.75,
+   "strength": 2.8,
+   "hand_beat": 12.727,
+   "moved": 0.0
+  },
+  {
+   "time_s": 57.4659,
+   "beat": 13.0,
+   "strength": 3.08,
+   "hand_beat": 13.012,
+   "moved": 0.0
+  },
+  {
+   "time_s": 57.7326,
+   "beat": 13.5,
+   "strength": 0.84,
+   "hand_beat": 13.457,
+   "moved": 0.0
+  },
+  {
+   "time_s": 57.9033,
+   "beat": 13.75,
+   "strength": 4.27,
+   "hand_beat": 13.741,
+   "moved": 0.0
+  },
+  {
+   "time_s": 58.0695,
+   "beat": 14.0,
+   "strength": 3.38,
+   "hand_beat": 14.018,
+   "moved": 0.0
+  },
+  {
+   "time_s": 58.2796,
+   "beat": 14.5,
+   "strength": 1.29,
+   "hand_beat": 14.368,
+   "moved": 0.25
+  },
+  {
+   "time_s": 58.458,
+   "beat": 14.75,
+   "strength": 3.3,
+   "hand_beat": 14.666,
+   "moved": 0.0
+  },
+  {
+   "time_s": 58.616,
+   "beat": 15.0,
+   "strength": 4.05,
+   "hand_beat": 14.929,
+   "moved": 0.0
+  },
+  {
+   "time_s": 58.8938,
+   "beat": 15.5,
+   "strength": 1.42,
+   "hand_beat": 15.392,
+   "moved": 0.0
+  },
+  {
+   "time_s": 59.0588,
+   "beat": 15.75,
+   "strength": 1.51,
+   "hand_beat": 15.667,
+   "moved": 0.0
+  },
+  {
+   "time_s": 59.2434,
+   "beat": 16.0,
+   "strength": 4.56,
+   "hand_beat": 15.975,
+   "moved": 0.0
+  },
+  {
+   "time_s": 59.8135,
+   "beat": 17.0,
+   "strength": 6.38,
+   "hand_beat": 16.925,
+   "moved": 0.0
+  },
+  {
+   "time_s": 59.9842,
+   "beat": 17.25,
+   "strength": 5.05,
+   "hand_beat": 17.209,
+   "moved": 0.0
+  },
+  {
+   "time_s": 60.3456,
+   "beat": 17.75,
+   "strength": 15.28,
+   "hand_beat": 17.812,
+   "moved": 0.0
+  },
+  {
+   "time_s": 61.3368,
+   "beat": 19.5,
+   "strength": 13.82,
+   "hand_beat": 19.464,
+   "moved": 0.0
+  },
+  {
+   "time_s": 61.673,
+   "beat": 20.0,
+   "strength": 4.73,
+   "hand_beat": 20.024,
+   "moved": 0.0
+  },
+  {
+   "time_s": 62.296,
+   "beat": 21.0,
+   "strength": 7.07,
+   "hand_beat": 21.062,
+   "moved": 0.0
+  },
+  {
+   "time_s": 62.5144,
+   "beat": 21.25,
+   "strength": 6.72,
+   "hand_beat": 21.426,
+   "moved": -0.25
+  },
+  {
+   "time_s": 62.7669,
+   "beat": 21.75,
+   "strength": 14.41,
+   "hand_beat": 21.847,
+   "moved": 0.0
+  },
+  {
+   "time_s": 63.4106,
+   "beat": 23.0,
+   "strength": 3.61,
+   "hand_beat": 22.92,
+   "moved": 0.0
+  },
+  {
+   "time_s": 63.7404,
+   "beat": 23.5,
+   "strength": 3.94,
+   "hand_beat": 23.47,
+   "moved": 0.0
+  },
+  {
+   "time_s": 64.0225,
+   "beat": 24.0,
+   "strength": 8.56,
+   "hand_beat": 23.94,
+   "moved": 0.0
+  },
+  {
+   "time_s": 64.6464,
+   "beat": 25.0,
+   "strength": 6.19,
+   "hand_beat": 24.98,
+   "moved": 0.0
+  },
+  {
+   "time_s": 65.0384,
+   "beat": 25.75,
+   "strength": 6.7,
+   "hand_beat": 25.633,
+   "moved": 0.0
+  },
+  {
+   "time_s": 65.2229,
+   "beat": 26.0,
+   "strength": 2.19,
+   "hand_beat": 25.94,
+   "moved": 0.0
+  },
+  {
+   "time_s": 66.1431,
+   "beat": 27.5,
+   "strength": 5.72,
+   "hand_beat": 27.474,
+   "moved": 0.0
+  },
+  {
+   "time_s": 66.4289,
+   "beat": 28.0,
+   "strength": 4.53,
+   "hand_beat": 27.95,
+   "moved": 0.0
+  },
+  {
+   "time_s": 66.7096,
+   "beat": 28.5,
+   "strength": 1.77,
+   "hand_beat": 28.418,
+   "moved": 0.0
+  },
+  {
+   "time_s": 66.9088,
+   "beat": 28.75,
+   "strength": 1.78,
+   "hand_beat": 28.75,
+   "moved": 0.0
+  },
+  {
+   "time_s": 67.0881,
+   "beat": 29.0,
+   "strength": 2.02,
+   "hand_beat": 29.049,
+   "moved": 0.0
+  },
+  {
+   "time_s": 67.3724,
+   "beat": 29.5,
+   "strength": 0.82,
+   "hand_beat": 29.523,
+   "moved": 0.0
+  },
+  {
+   "time_s": 67.5482,
+   "beat": 29.75,
+   "strength": 5.44,
+   "hand_beat": 29.816,
+   "moved": 0.0
+  },
+  {
+   "time_s": 67.7014,
+   "beat": 30.0,
+   "strength": 1.34,
+   "hand_beat": 30.071,
+   "moved": 0.0
+  },
+  {
+   "time_s": 67.9258,
+   "beat": 30.5,
+   "strength": 1.67,
+   "hand_beat": 30.445,
+   "moved": 0.0
+  },
+  {
+   "time_s": 68.1038,
+   "beat": 30.75,
+   "strength": 4.07,
+   "hand_beat": 30.742,
+   "moved": 0.0
+  },
+  {
+   "time_s": 68.2472,
+   "beat": 31.0,
+   "strength": 7.02,
+   "hand_beat": 30.981,
+   "moved": 0.0
+  },
+  {
+   "time_s": 68.5222,
+   "beat": 31.5,
+   "strength": 1.57,
+   "hand_beat": 31.439,
+   "moved": 0.0
+  },
+  {
+   "time_s": 68.7071,
+   "beat": 31.75,
+   "strength": 2.2,
+   "hand_beat": 31.747,
+   "moved": 0.0
+  },
+  {
+   "time_s": 68.8712,
+   "beat": 32.0,
+   "strength": 4.31,
+   "hand_beat": 32.021,
+   "moved": 0.0
+  },
+  {
+   "time_s": 69.4601,
+   "beat": 33.0,
+   "strength": 2.22,
+   "hand_beat": 33.002,
+   "moved": 0.0
+  },
+  {
+   "time_s": 69.6342,
+   "beat": 33.25,
+   "strength": 1.72,
+   "hand_beat": 33.293,
+   "moved": 0.0
+  },
+  {
+   "time_s": 69.8456,
+   "beat": 33.75,
+   "strength": 1.96,
+   "hand_beat": 33.645,
+   "moved": 0.0
+  },
+  {
+   "time_s": 70.2137,
+   "beat": 34.25,
+   "strength": 3.33,
+   "hand_beat": 34.259,
+   "moved": 0.0
+  },
+  {
+   "time_s": 70.9569,
+   "beat": 35.5,
+   "strength": 8.03,
+   "hand_beat": 35.497,
+   "moved": 0.0
+  },
+  {
+   "time_s": 71.2494,
+   "beat": 36.0,
+   "strength": 6.41,
+   "hand_beat": 35.985,
+   "moved": 0.0
+  },
+  {
+   "time_s": 71.8771,
+   "beat": 37.0,
+   "strength": 2.75,
+   "hand_beat": 37.031,
+   "moved": 0.0
+  },
+  {
+   "time_s": 72.0747,
+   "beat": 37.25,
+   "strength": 1.92,
+   "hand_beat": 37.36,
+   "moved": 0.0
+  },
+  {
+   "time_s": 72.3366,
+   "beat": 37.75,
+   "strength": 3.29,
+   "hand_beat": 37.797,
+   "moved": 0.0
+  },
+  {
+   "time_s": 72.991,
+   "beat": 39.0,
+   "strength": 3.61,
+   "hand_beat": 38.887,
+   "moved": 0.0
+  },
+  {
+   "time_s": 73.2702,
+   "beat": 39.5,
+   "strength": 2.66,
+   "hand_beat": 39.353,
+   "moved": 0.25
+  },
+  {
+   "time_s": 73.6084,
+   "beat": 40.0,
+   "strength": 2.31,
+   "hand_beat": 39.916,
+   "moved": 0.0
+  },
+  {
+   "time_s": 74.187,
+   "beat": 41.0,
+   "strength": 4.62,
+   "hand_beat": 40.881,
+   "moved": 0.0
+  },
+  {
+   "time_s": 74.374,
+   "beat": 41.25,
+   "strength": 2.28,
+   "hand_beat": 41.192,
+   "moved": 0.0
+  },
+  {
+   "time_s": 74.6263,
+   "beat": 41.75,
+   "strength": 3.68,
+   "hand_beat": 41.613,
+   "moved": 0.25
+  },
+  {
+   "time_s": 75.7512,
+   "beat": 43.5,
+   "strength": 2.11,
+   "hand_beat": 43.488,
+   "moved": 0.0
+  },
+  {
+   "time_s": 76.0666,
+   "beat": 44.0,
+   "strength": 1.19,
+   "hand_beat": 44.013,
+   "moved": 0.0
+  },
+  {
+   "time_s": 76.3626,
+   "beat": 44.5,
+   "strength": 0.66,
+   "hand_beat": 44.507,
+   "moved": 0.0
+  },
+  {
+   "time_s": 76.5464,
+   "beat": 44.75,
+   "strength": 2.12,
+   "hand_beat": 44.813,
+   "moved": 0.0
+  },
+  {
+   "time_s": 76.7187,
+   "beat": 45.0,
+   "strength": 7.46,
+   "hand_beat": 45.1,
+   "moved": 0.0
+  },
+  {
+   "time_s": 76.9976,
+   "beat": 45.5,
+   "strength": 1.04,
+   "hand_beat": 45.565,
+   "moved": 0.0
+  },
+  {
+   "time_s": 77.1637,
+   "beat": 45.75,
+   "strength": 1.77,
+   "hand_beat": 45.842,
+   "moved": 0.0
+  },
+  {
+   "time_s": 77.3255,
+   "beat": 46.25,
+   "strength": 4.52,
+   "hand_beat": 46.112,
+   "moved": 0.25
+  },
+  {
+   "time_s": 77.5443,
+   "beat": 46.5,
+   "strength": 0.26,
+   "hand_beat": 46.476,
+   "moved": 0.0
+  },
+  {
+   "time_s": 77.7148,
+   "beat": 46.75,
+   "strength": 1.34,
+   "hand_beat": 46.76,
+   "moved": 0.0
+  },
+  {
+   "time_s": 77.8772,
+   "beat": 47.0,
+   "strength": 4.6,
+   "hand_beat": 47.031,
+   "moved": 0.0
+  },
+  {
+   "time_s": 78.167,
+   "beat": 47.5,
+   "strength": 1.38,
+   "hand_beat": 47.514,
+   "moved": 0.0
+  },
+  {
+   "time_s": 78.3193,
+   "beat": 47.75,
+   "strength": 2.34,
+   "hand_beat": 47.768,
+   "moved": 0.0
+  },
+  {
+   "time_s": 78.4867,
+   "beat": 48.0,
+   "strength": 3.18,
+   "hand_beat": 48.047,
+   "moved": 0.0
+  },
+  {
+   "time_s": 79.0113,
+   "beat": 49.0,
+   "strength": 2.61,
+   "hand_beat": 48.921,
+   "moved": 0.0
+  },
+  {
+   "time_s": 79.2028,
+   "beat": 49.25,
+   "strength": 2.43,
+   "hand_beat": 49.24,
+   "moved": 0.0
+  },
+  {
+   "time_s": 79.5013,
+   "beat": 49.75,
+   "strength": 4.26,
+   "hand_beat": 49.738,
+   "moved": 0.0
+  },
+  {
+   "time_s": 80.468,
+   "beat": 51.5,
+   "strength": 4.91,
+   "hand_beat": 51.349,
+   "moved": 0.25
+  },
+  {
+   "time_s": 80.7611,
+   "beat": 51.75,
+   "strength": 2.02,
+   "hand_beat": 51.838,
+   "moved": 0.0
+  },
+  {
+   "time_s": 81.3834,
+   "beat": 53.0,
+   "strength": 5.41,
+   "hand_beat": 52.875,
+   "moved": 0.25
+  },
+  {
+   "time_s": 81.5947,
+   "beat": 53.25,
+   "strength": 1.35,
+   "hand_beat": 53.227,
+   "moved": 0.0
+  },
+  {
+   "time_s": 81.9092,
+   "beat": 53.75,
+   "strength": 3.83,
+   "hand_beat": 53.751,
+   "moved": 0.0
+  },
+  {
+   "time_s": 82.5701,
+   "beat": 54.75,
+   "strength": 1.56,
+   "hand_beat": 54.852,
+   "moved": 0.0
+  },
+  {
+   "time_s": 82.8661,
+   "beat": 55.5,
+   "strength": 1.98,
+   "hand_beat": 55.346,
+   "moved": 0.25
+  },
+  {
+   "time_s": 83.1846,
+   "beat": 56.0,
+   "strength": 10.19,
+   "hand_beat": 55.877,
+   "moved": 0.0
+  },
+  {
+   "time_s": 83.7618,
+   "beat": 56.75,
+   "strength": 1.67,
+   "hand_beat": 56.839,
+   "moved": 0.0
+  },
+  {
+   "time_s": 83.975,
+   "beat": 57.25,
+   "strength": 2.31,
+   "hand_beat": 57.194,
+   "moved": 0.0
+  },
+  {
+   "time_s": 84.2655,
+   "beat": 57.75,
+   "strength": 1.56,
+   "hand_beat": 57.678,
+   "moved": 0.0
+  },
+  {
+   "time_s": 85.3255,
+   "beat": 59.5,
+   "strength": 6.95,
+   "hand_beat": 59.445,
+   "moved": 0.0
+  },
+  {
+   "time_s": 85.6082,
+   "beat": 60.0,
+   "strength": 1.15,
+   "hand_beat": 59.916,
+   "moved": 0.0
+  },
+  {
+   "time_s": 85.9485,
+   "beat": 60.5,
+   "strength": 2.44,
+   "hand_beat": 60.483,
+   "moved": 0.0
+  },
+  {
+   "time_s": 86.1586,
+   "beat": 60.75,
+   "strength": 1.49,
+   "hand_beat": 60.833,
+   "moved": 0.0
+  },
+  {
+   "time_s": 86.3167,
+   "beat": 61.0,
+   "strength": 4.84,
+   "hand_beat": 61.097,
+   "moved": 0.0
+  },
+  {
+   "time_s": 86.5595,
+   "beat": 61.5,
+   "strength": 1.32,
+   "hand_beat": 61.502,
+   "moved": 0.0
+  },
+  {
+   "time_s": 86.7372,
+   "beat": 61.75,
+   "strength": 2.59,
+   "hand_beat": 61.798,
+   "moved": 0.0
+  },
+  {
+   "time_s": 86.8994,
+   "beat": 62.0,
+   "strength": 1.91,
+   "hand_beat": 62.068,
+   "moved": 0.0
+  },
+  {
+   "time_s": 87.1179,
+   "beat": 62.5,
+   "strength": 1.05,
+   "hand_beat": 62.432,
+   "moved": 0.0
+  },
+  {
+   "time_s": 87.292,
+   "beat": 62.75,
+   "strength": 1.85,
+   "hand_beat": 62.722,
+   "moved": 0.0
+  },
+  {
+   "time_s": 87.4572,
+   "beat": 63.0,
+   "strength": 1.3,
+   "hand_beat": 62.998,
+   "moved": 0.0
+  },
+  {
+   "time_s": 87.7608,
+   "beat": 63.5,
+   "strength": 4.86,
+   "hand_beat": 63.504,
+   "moved": 0.0
+  },
+  {
+   "time_s": 87.9268,
+   "beat": 63.75,
+   "strength": 3.25,
+   "hand_beat": 63.78,
+   "moved": 0.0
+  },
+  {
+   "time_s": 88.0677,
+   "beat": 64.0,
+   "strength": 6.5,
+   "hand_beat": 64.015,
+   "moved": 0.0
+  },
+  {
+   "time_s": 88.7245,
+   "beat": 65.0,
+   "strength": 3.84,
+   "hand_beat": 65.11,
+   "moved": 0.0
+  },
+  {
+   "time_s": 88.9786,
+   "beat": 65.5,
+   "strength": 6.58,
+   "hand_beat": 65.533,
+   "moved": 0.0
+  },
+  {
+   "time_s": 89.2885,
+   "beat": 66.0,
+   "strength": 2.22,
+   "hand_beat": 66.05,
+   "moved": 0.0
+  },
+  {
+   "time_s": 89.5901,
+   "beat": 66.5,
+   "strength": 2.41,
+   "hand_beat": 66.553,
+   "moved": 0.0
+  },
+  {
+   "time_s": 89.8984,
+   "beat": 67.0,
+   "strength": 3.04,
+   "hand_beat": 67.066,
+   "moved": 0.0
+  },
+  {
+   "time_s": 90.2082,
+   "beat": 67.5,
+   "strength": 2.71,
+   "hand_beat": 67.583,
+   "moved": 0.0
+  },
+  {
+   "time_s": 90.498,
+   "beat": 68.0,
+   "strength": 5.29,
+   "hand_beat": 68.066,
+   "moved": 0.0
+  },
+  {
+   "time_s": 90.9637,
+   "beat": 68.75,
+   "strength": 1.74,
+   "hand_beat": 68.842,
+   "moved": 0.0
+  },
+  {
+   "time_s": 91.4009,
+   "beat": 69.5,
+   "strength": 13.81,
+   "hand_beat": 69.57,
+   "moved": 0.0
+  },
+  {
+   "time_s": 91.6733,
+   "beat": 70.0,
+   "strength": 1.78,
+   "hand_beat": 70.024,
+   "moved": 0.0
+  },
+  {
+   "time_s": 92.139,
+   "beat": 70.75,
+   "strength": 1.39,
+   "hand_beat": 70.801,
+   "moved": 0.0
+  },
+  {
+   "time_s": 93.5029,
+   "beat": 73.0,
+   "strength": 20.62,
+   "hand_beat": 73.074,
+   "moved": 0.0
+  },
+  {
+   "time_s": 93.6935,
+   "beat": 73.25,
+   "strength": 2.97,
+   "hand_beat": 73.392,
+   "moved": -0.25
+  },
+  {
+   "time_s": 93.9623,
+   "beat": 73.75,
+   "strength": 6.52,
+   "hand_beat": 73.84,
+   "moved": 0.0
+  },
+  {
+   "time_s": 94.3336,
+   "beat": 74.5,
+   "strength": 2.82,
+   "hand_beat": 74.458,
+   "moved": 0.0
+  },
+  {
+   "time_s": 94.6348,
+   "beat": 75.0,
+   "strength": 14.18,
+   "hand_beat": 74.96,
+   "moved": 0.0
+  },
+  {
+   "time_s": 94.9273,
+   "beat": 75.5,
+   "strength": 3.64,
+   "hand_beat": 75.448,
+   "moved": 0.0
+  },
+  {
+   "time_s": 95.1457,
+   "beat": 75.75,
+   "strength": 10.27,
+   "hand_beat": 75.812,
+   "moved": 0.0
+  },
+  {
+   "time_s": 98.3476,
+   "beat": 81.25,
+   "strength": 4.27,
+   "hand_beat": 81.148,
+   "moved": 0.0
+  },
+  {
+   "time_s": 98.5528,
+   "beat": 81.5,
+   "strength": 2.52,
+   "hand_beat": 81.49,
+   "moved": 0.0
+  },
+  {
+   "time_s": 98.831,
+   "beat": 82.0,
+   "strength": 2.18,
+   "hand_beat": 81.954,
+   "moved": 0.0
+  },
+  {
+   "time_s": 99.1623,
+   "beat": 82.5,
+   "strength": 5.42,
+   "hand_beat": 82.506,
+   "moved": 0.0
+  },
+  {
+   "time_s": 99.492,
+   "beat": 83.0,
+   "strength": 3.32,
+   "hand_beat": 83.056,
+   "moved": 0.0
+  },
+  {
+   "time_s": 99.8056,
+   "beat": 83.5,
+   "strength": 3.93,
+   "hand_beat": 83.578,
+   "moved": 0.0
+  },
+  {
+   "time_s": 100.1209,
+   "beat": 84.25,
+   "strength": 4.11,
+   "hand_beat": 84.104,
+   "moved": 0.25
+  },
+  {
+   "time_s": 100.5397,
+   "beat": 84.75,
+   "strength": 3.76,
+   "hand_beat": 84.802,
+   "moved": 0.0
+  },
+  {
+   "time_s": 100.9447,
+   "beat": 85.5,
+   "strength": 2.71,
+   "hand_beat": 85.477,
+   "moved": 0.0
+  },
+  {
+   "time_s": 101.2817,
+   "beat": 86.0,
+   "strength": 4.13,
+   "hand_beat": 86.038,
+   "moved": 0.0
+  },
+  {
+   "time_s": 101.7324,
+   "beat": 86.75,
+   "strength": 2.75,
+   "hand_beat": 86.79,
+   "moved": 0.0
+  },
+  {
+   "time_s": 103.1125,
+   "beat": 89.0,
+   "strength": 11.8,
+   "hand_beat": 89.09,
+   "moved": 0.0
+  },
+  {
+   "time_s": 103.3207,
+   "beat": 89.5,
+   "strength": 3.92,
+   "hand_beat": 89.437,
+   "moved": 0.0
+  },
+  {
+   "time_s": 103.5423,
+   "beat": 89.75,
+   "strength": 3.08,
+   "hand_beat": 89.806,
+   "moved": 0.0
+  },
+  {
+   "time_s": 103.9692,
+   "beat": 90.5,
+   "strength": 5.49,
+   "hand_beat": 90.518,
+   "moved": 0.0
+  },
+  {
+   "time_s": 104.2629,
+   "beat": 91.0,
+   "strength": 6.96,
+   "hand_beat": 91.007,
+   "moved": 0.0
+  },
+  {
+   "time_s": 104.6159,
+   "beat": 91.5,
+   "strength": 3.12,
+   "hand_beat": 91.596,
+   "moved": 0.0
+  },
+  {
+   "time_s": 104.8596,
+   "beat": 92.0,
+   "strength": 3.17,
+   "hand_beat": 92.002,
+   "moved": 0.0
+  },
+  {
+   "time_s": 106.7067,
+   "beat": 95.0,
+   "strength": 14.75,
+   "hand_beat": 95.08,
+   "moved": 0.0
+  },
+  {
+   "time_s": 107.0055,
+   "beat": 95.5,
+   "strength": 1.85,
+   "hand_beat": 95.578,
+   "moved": 0.0
+  },
+  {
+   "time_s": 107.3237,
+   "beat": 96.0,
+   "strength": 1.69,
+   "hand_beat": 96.108,
+   "moved": 0.0
+  },
+  {
+   "time_s": 107.7958,
+   "beat": 97.0,
+   "strength": 3.31,
+   "hand_beat": 96.895,
+   "moved": 0.0
+  },
+  {
+   "time_s": 108.2404,
+   "beat": 97.75,
+   "strength": 1.49,
+   "hand_beat": 97.636,
+   "moved": 0.0
+  },
+  {
+   "time_s": 108.6831,
+   "beat": 98.5,
+   "strength": 1.93,
+   "hand_beat": 98.374,
+   "moved": 0.25
+  },
+  {
+   "time_s": 109.4077,
+   "beat": 99.75,
+   "strength": 1.21,
+   "hand_beat": 99.582,
+   "moved": 0.25
+  },
+  {
+   "time_s": 109.7124,
+   "beat": 100.0,
+   "strength": 2.46,
+   "hand_beat": 100.09,
+   "moved": 0.0
+  },
+  {
+   "time_s": 110.1754,
+   "beat": 100.75,
+   "strength": 1.65,
+   "hand_beat": 100.861,
+   "moved": 0.0
+  },
+  {
+   "time_s": 110.5965,
+   "beat": 101.5,
+   "strength": 5.19,
+   "hand_beat": 101.563,
+   "moved": 0.0
+  },
+  {
+   "time_s": 111.7826,
+   "beat": 103.5,
+   "strength": 2.58,
+   "hand_beat": 103.54,
+   "moved": 0.0
+  },
+  {
+   "time_s": 112.0863,
+   "beat": 104.0,
+   "strength": 4.02,
+   "hand_beat": 104.046,
+   "moved": 0.0
+  },
+  {
+   "time_s": 112.5623,
+   "beat": 104.75,
+   "strength": 2.24,
+   "hand_beat": 104.839,
+   "moved": 0.0
+  },
+  {
+   "time_s": 112.9633,
+   "beat": 105.5,
+   "strength": 1.27,
+   "hand_beat": 105.508,
+   "moved": 0.0
+  },
+  {
+   "time_s": 113.5289,
+   "beat": 106.5,
+   "strength": 3.77,
+   "hand_beat": 106.45,
+   "moved": 0.0
+  },
+  {
+   "time_s": 113.8514,
+   "beat": 107.0,
+   "strength": 3.09,
+   "hand_beat": 106.988,
+   "moved": 0.0
+  },
+  {
+   "time_s": 114.1399,
+   "beat": 107.5,
+   "strength": 1.73,
+   "hand_beat": 107.469,
+   "moved": 0.0
+  },
+  {
+   "time_s": 114.4498,
+   "beat": 108.0,
+   "strength": 1.36,
+   "hand_beat": 107.985,
+   "moved": 0.0
+  },
+  {
+   "time_s": 114.9341,
+   "beat": 108.75,
+   "strength": 0.66,
+   "hand_beat": 108.792,
+   "moved": 0.0
+  },
+  {
+   "time_s": 115.3787,
+   "beat": 109.5,
+   "strength": 1.87,
+   "hand_beat": 109.534,
+   "moved": 0.0
+  },
+  {
+   "time_s": 115.9373,
+   "beat": 110.5,
+   "strength": 2.38,
+   "hand_beat": 110.464,
+   "moved": 0.0
+  },
+  {
+   "time_s": 116.2589,
+   "beat": 111.0,
+   "strength": 3.91,
+   "hand_beat": 111.001,
+   "moved": 0.0
+  },
+  {
+   "time_s": 116.5503,
+   "beat": 111.5,
+   "strength": 3.03,
+   "hand_beat": 111.486,
+   "moved": 0.0
+  },
+  {
+   "time_s": 117.419,
+   "beat": 113.0,
+   "strength": 9.74,
+   "hand_beat": 112.934,
+   "moved": 0.0
+  },
+  {
+   "time_s": 117.7382,
+   "beat": 113.5,
+   "strength": 2.24,
+   "hand_beat": 113.466,
+   "moved": 0.0
+  },
+  {
+   "time_s": 118.7139,
+   "beat": 115.0,
+   "strength": 3.37,
+   "hand_beat": 115.092,
+   "moved": 0.0
+  },
+  {
+   "time_s": 119.01,
+   "beat": 115.5,
+   "strength": 3.35,
+   "hand_beat": 115.586,
+   "moved": 0.0
+  },
+  {
+   "time_s": 119.9147,
+   "beat": 117.0,
+   "strength": 2.31,
+   "hand_beat": 117.094,
+   "moved": 0.0
+  },
+  {
+   "time_s": 120.1983,
+   "beat": 117.5,
+   "strength": 1.82,
+   "hand_beat": 117.566,
+   "moved": 0.0
+  },
+  {
+   "time_s": 120.4829,
+   "beat": 118.0,
+   "strength": 2.71,
+   "hand_beat": 118.04,
+   "moved": 0.0
+  },
+  {
+   "time_s": 120.7973,
+   "beat": 118.5,
+   "strength": 1.46,
+   "hand_beat": 118.565,
+   "moved": 0.0
+  },
+  {
+   "time_s": 121.1088,
+   "beat": 119.0,
+   "strength": 3.82,
+   "hand_beat": 119.084,
+   "moved": 0.0
+  },
+  {
+   "time_s": 121.3839,
+   "beat": 119.5,
+   "strength": 0.83,
+   "hand_beat": 119.542,
+   "moved": 0.0
+  },
+  {
+   "time_s": 121.6677,
+   "beat": 120.0,
+   "strength": 2.61,
+   "hand_beat": 120.015,
+   "moved": 0.0
+  },
+  {
+   "time_s": 122.3354,
+   "beat": 121.25,
+   "strength": 2.71,
+   "hand_beat": 121.128,
+   "moved": 0.0
+  },
+  {
+   "time_s": 122.7406,
+   "beat": 121.75,
+   "strength": 0.78,
+   "hand_beat": 121.803,
+   "moved": 0.0
+  },
+  {
+   "time_s": 123.473,
+   "beat": 123.0,
+   "strength": 1.66,
+   "hand_beat": 123.024,
+   "moved": 0.0
+  },
+  {
+   "time_s": 123.7408,
+   "beat": 123.5,
+   "strength": 3.95,
+   "hand_beat": 123.47,
+   "moved": 0.0
+  },
+  {
+   "time_s": 126.4972,
+   "beat": 128.0,
+   "strength": 14.72,
+   "hand_beat": 128.064,
+   "moved": 0.0
+  },
+  {
+   "time_s": 127.0948,
+   "beat": 129.0,
+   "strength": 2.26,
+   "hand_beat": 129.06,
+   "moved": 0.0
+  },
+  {
+   "time_s": 127.3016,
+   "beat": 129.5,
+   "strength": 0.79,
+   "hand_beat": 129.405,
+   "moved": 0.0
+  },
+  {
+   "time_s": 127.5457,
+   "beat": 129.75,
+   "strength": 2.12,
+   "hand_beat": 129.812,
+   "moved": 0.0
+  },
+  {
+   "time_s": 128.5511,
+   "beat": 131.5,
+   "strength": 5.18,
+   "hand_beat": 131.487,
+   "moved": 0.0
+  },
+  {
+   "time_s": 128.8689,
+   "beat": 132.0,
+   "strength": 2.6,
+   "hand_beat": 132.017,
+   "moved": 0.0
+  },
+  {
+   "time_s": 129.4768,
+   "beat": 133.0,
+   "strength": 2.94,
+   "hand_beat": 133.03,
+   "moved": 0.0
+  },
+  {
+   "time_s": 129.6715,
+   "beat": 133.25,
+   "strength": 2.79,
+   "hand_beat": 133.355,
+   "moved": 0.0
+  },
+  {
+   "time_s": 129.9583,
+   "beat": 133.75,
+   "strength": 3.6,
+   "hand_beat": 133.833,
+   "moved": 0.0
+  },
+  {
+   "time_s": 130.6276,
+   "beat": 135.0,
+   "strength": 1.73,
+   "hand_beat": 134.948,
+   "moved": 0.0
+  },
+  {
+   "time_s": 130.9234,
+   "beat": 135.5,
+   "strength": 2.39,
+   "hand_beat": 135.441,
+   "moved": 0.0
+  },
+  {
+   "time_s": 131.2349,
+   "beat": 136.0,
+   "strength": 2.98,
+   "hand_beat": 135.961,
+   "moved": 0.0
+  },
+  {
+   "time_s": 131.876,
+   "beat": 137.0,
+   "strength": 6.2,
+   "hand_beat": 137.029,
+   "moved": 0.0
+  },
+  {
+   "time_s": 132.09,
+   "beat": 137.25,
+   "strength": 1.85,
+   "hand_beat": 137.386,
+   "moved": -0.25
+  },
+  {
+   "time_s": 132.3717,
+   "beat": 137.75,
+   "strength": 6.11,
+   "hand_beat": 137.855,
+   "moved": 0.0
+  },
+  {
+   "time_s": 133.4556,
+   "beat": 139.75,
+   "strength": 1.77,
+   "hand_beat": 139.662,
+   "moved": 0.0
+  },
+  {
+   "time_s": 133.7273,
+   "beat": 140.25,
+   "strength": 2.77,
+   "hand_beat": 140.115,
+   "moved": 0.25
+  },
+  {
+   "time_s": 133.9713,
+   "beat": 140.5,
+   "strength": 2.56,
+   "hand_beat": 140.521,
+   "moved": 0.0
+  },
+  {
+   "time_s": 134.1415,
+   "beat": 140.75,
+   "strength": 1.17,
+   "hand_beat": 140.805,
+   "moved": 0.0
+  },
+  {
+   "time_s": 134.3104,
+   "beat": 141.0,
+   "strength": 5.49,
+   "hand_beat": 141.086,
+   "moved": 0.0
+  },
+  {
+   "time_s": 134.582,
+   "beat": 141.5,
+   "strength": 2.02,
+   "hand_beat": 141.539,
+   "moved": 0.0
+  },
+  {
+   "time_s": 134.7532,
+   "beat": 141.75,
+   "strength": 3.34,
+   "hand_beat": 141.824,
+   "moved": 0.0
+  },
+  {
+   "time_s": 134.9192,
+   "beat": 142.25,
+   "strength": 7.13,
+   "hand_beat": 142.101,
+   "moved": 0.25
+  },
+  {
+   "time_s": 135.1221,
+   "beat": 142.5,
+   "strength": 1.33,
+   "hand_beat": 142.439,
+   "moved": 0.0
+  },
+  {
+   "time_s": 135.336,
+   "beat": 142.75,
+   "strength": 2.76,
+   "hand_beat": 142.796,
+   "moved": 0.0
+  },
+  {
+   "time_s": 135.4963,
+   "beat": 143.0,
+   "strength": 4.66,
+   "hand_beat": 143.063,
+   "moved": 0.0
+  },
+  {
+   "time_s": 135.726,
+   "beat": 143.5,
+   "strength": 2.02,
+   "hand_beat": 143.446,
+   "moved": 0.0
+  },
+  {
+   "time_s": 135.9094,
+   "beat": 143.75,
+   "strength": 2.4,
+   "hand_beat": 143.751,
+   "moved": 0.0
+  },
+  {
+   "time_s": 136.0836,
+   "beat": 144.0,
+   "strength": 1.82,
+   "hand_beat": 144.042,
+   "moved": 0.0
+  },
+  {
+   "time_s": 136.6387,
+   "beat": 145.0,
+   "strength": 2.48,
+   "hand_beat": 144.967,
+   "moved": 0.0
+  },
+  {
+   "time_s": 136.8568,
+   "beat": 145.25,
+   "strength": 1.55,
+   "hand_beat": 145.33,
+   "moved": 0.0
+  },
+  {
+   "time_s": 137.144,
+   "beat": 145.75,
+   "strength": 1.96,
+   "hand_beat": 145.809,
+   "moved": 0.0
+  },
+  {
+   "time_s": 138.1056,
+   "beat": 147.5,
+   "strength": 6.47,
+   "hand_beat": 147.412,
+   "moved": 0.0
+  },
+  {
+   "time_s": 138.4392,
+   "beat": 148.0,
+   "strength": 3.3,
+   "hand_beat": 147.968,
+   "moved": 0.0
+  },
+  {
+   "time_s": 139.0532,
+   "beat": 149.0,
+   "strength": 5.82,
+   "hand_beat": 148.991,
+   "moved": 0.0
+  },
+  {
+   "time_s": 139.3147,
+   "beat": 149.5,
+   "strength": 2.8,
+   "hand_beat": 149.427,
+   "moved": 0.0
+  },
+  {
+   "time_s": 139.4916,
+   "beat": 149.75,
+   "strength": 4.88,
+   "hand_beat": 149.722,
+   "moved": 0.0
+  },
+  {
+   "time_s": 140.1767,
+   "beat": 151.0,
+   "strength": 4.22,
+   "hand_beat": 150.864,
+   "moved": 0.25
+  },
+  {
+   "time_s": 140.5076,
+   "beat": 151.5,
+   "strength": 2.38,
+   "hand_beat": 151.415,
+   "moved": 0.0
+  },
+  {
+   "time_s": 140.8047,
+   "beat": 152.0,
+   "strength": 14.62,
+   "hand_beat": 151.91,
+   "moved": 0.0
+  },
+  {
+   "time_s": 141.4572,
+   "beat": 153.0,
+   "strength": 5.47,
+   "hand_beat": 152.998,
+   "moved": 0.0
+  },
+  {
+   "time_s": 141.6468,
+   "beat": 153.25,
+   "strength": 1.12,
+   "hand_beat": 153.314,
+   "moved": 0.0
+  },
+  {
+   "time_s": 141.9257,
+   "beat": 153.75,
+   "strength": 2.89,
+   "hand_beat": 153.778,
+   "moved": 0.0
+  },
+  {
+   "time_s": 142.9487,
+   "beat": 155.5,
+   "strength": 5.07,
+   "hand_beat": 155.484,
+   "moved": 0.0
+  },
+  {
+   "time_s": 143.2647,
+   "beat": 156.0,
+   "strength": 3.2,
+   "hand_beat": 156.01,
+   "moved": 0.0
+  },
+  {
+   "time_s": 143.5644,
+   "beat": 156.5,
+   "strength": 0.45,
+   "hand_beat": 156.51,
+   "moved": 0.0
+  },
+  {
+   "time_s": 143.7478,
+   "beat": 156.75,
+   "strength": 1.81,
+   "hand_beat": 156.815,
+   "moved": 0.0
+  },
+  {
+   "time_s": 143.9169,
+   "beat": 157.0,
+   "strength": 4.48,
+   "hand_beat": 157.097,
+   "moved": 0.0
+  },
+  {
+   "time_s": 144.1939,
+   "beat": 157.5,
+   "strength": 1.42,
+   "hand_beat": 157.559,
+   "moved": 0.0
+  },
+  {
+   "time_s": 144.3618,
+   "beat": 157.75,
+   "strength": 3.17,
+   "hand_beat": 157.839,
+   "moved": 0.0
+  },
+  {
+   "time_s": 144.5336,
+   "beat": 158.25,
+   "strength": 6.43,
+   "hand_beat": 158.125,
+   "moved": 0.25
+  },
+  {
+   "time_s": 144.773,
+   "beat": 158.5,
+   "strength": 1.62,
+   "hand_beat": 158.524,
+   "moved": 0.0
+  },
+  {
+   "time_s": 144.9322,
+   "beat": 158.75,
+   "strength": 2.76,
+   "hand_beat": 158.789,
+   "moved": 0.0
+  },
+  {
+   "time_s": 145.0835,
+   "beat": 159.0,
+   "strength": 0.73,
+   "hand_beat": 159.041,
+   "moved": 0.0
+  },
+  {
+   "time_s": 145.3423,
+   "beat": 159.5,
+   "strength": 1.11,
+   "hand_beat": 159.473,
+   "moved": 0.0
+  },
+  {
+   "time_s": 145.5123,
+   "beat": 159.75,
+   "strength": 5.01,
+   "hand_beat": 159.756,
+   "moved": 0.0
+  },
+  {
+   "time_s": 145.6665,
+   "beat": 160.0,
+   "strength": 8.3,
+   "hand_beat": 160.013,
+   "moved": 0.0
+  },
+  {
+   "time_s": 146.2937,
+   "beat": 161.0,
+   "strength": 4.64,
+   "hand_beat": 161.058,
+   "moved": 0.0
+  },
+  {
+   "time_s": 146.4675,
+   "beat": 161.25,
+   "strength": 2.15,
+   "hand_beat": 161.348,
+   "moved": 0.0
+  },
+  {
+   "time_s": 146.7615,
+   "beat": 161.75,
+   "strength": 1.5,
+   "hand_beat": 161.838,
+   "moved": 0.0
+  },
+  {
+   "time_s": 147.732,
+   "beat": 163.5,
+   "strength": 4.06,
+   "hand_beat": 163.456,
+   "moved": 0.0
+  },
+  {
+   "time_s": 148.0435,
+   "beat": 164.0,
+   "strength": 1.47,
+   "hand_beat": 163.975,
+   "moved": 0.0
+  },
+  {
+   "time_s": 148.6103,
+   "beat": 165.0,
+   "strength": 5.31,
+   "hand_beat": 164.92,
+   "moved": 0.0
+  },
+  {
+   "time_s": 148.8107,
+   "beat": 165.25,
+   "strength": 2.71,
+   "hand_beat": 165.254,
+   "moved": 0.0
+  },
+  {
+   "time_s": 149.1058,
+   "beat": 165.75,
+   "strength": 2.88,
+   "hand_beat": 165.745,
+   "moved": 0.0
+  },
+  {
+   "time_s": 149.7906,
+   "beat": 167.0,
+   "strength": 3.96,
+   "hand_beat": 166.887,
+   "moved": 0.0
+  },
+  {
+   "time_s": 150.0962,
+   "beat": 167.5,
+   "strength": 2.07,
+   "hand_beat": 167.396,
+   "moved": 0.0
+  },
+  {
+   "time_s": 150.4154,
+   "beat": 168.0,
+   "strength": 2.21,
+   "hand_beat": 167.928,
+   "moved": 0.0
+  },
+  {
+   "time_s": 151.024,
+   "beat": 169.0,
+   "strength": 2.71,
+   "hand_beat": 168.942,
+   "moved": 0.0
+  },
+  {
+   "time_s": 151.2378,
+   "beat": 169.25,
+   "strength": 1.77,
+   "hand_beat": 169.299,
+   "moved": 0.0
+  },
+  {
+   "time_s": 151.5086,
+   "beat": 169.75,
+   "strength": 5.34,
+   "hand_beat": 169.75,
+   "moved": 0.0
+  },
+  {
+   "time_s": 152.5398,
+   "beat": 171.5,
+   "strength": 1.78,
+   "hand_beat": 171.469,
+   "moved": 0.0
+  },
+  {
+   "time_s": 152.8296,
+   "beat": 172.0,
+   "strength": 1.43,
+   "hand_beat": 171.952,
+   "moved": 0.0
+  },
+  {
+   "time_s": 153.144,
+   "beat": 172.5,
+   "strength": 0.86,
+   "hand_beat": 172.476,
+   "moved": 0.0
+  },
+  {
+   "time_s": 153.3119,
+   "beat": 172.75,
+   "strength": 1.24,
+   "hand_beat": 172.756,
+   "moved": 0.0
+  },
+  {
+   "time_s": 153.49,
+   "beat": 173.0,
+   "strength": 4.5,
+   "hand_beat": 173.052,
+   "moved": 0.0
+  },
+  {
+   "time_s": 153.7719,
+   "beat": 173.5,
+   "strength": 1.13,
+   "hand_beat": 173.522,
+   "moved": 0.0
+  },
+  {
+   "time_s": 153.9504,
+   "beat": 173.75,
+   "strength": 1.48,
+   "hand_beat": 173.82,
+   "moved": 0.0
+  },
+  {
+   "time_s": 154.1091,
+   "beat": 174.0,
+   "strength": 2.58,
+   "hand_beat": 174.084,
+   "moved": 0.0
+  },
+  {
+   "time_s": 154.3571,
+   "beat": 174.5,
+   "strength": 0.78,
+   "hand_beat": 174.498,
+   "moved": 0.0
+  },
+  {
+   "time_s": 154.5206,
+   "beat": 174.75,
+   "strength": 1.34,
+   "hand_beat": 174.77,
+   "moved": 0.0
+  },
+  {
+   "time_s": 154.6921,
+   "beat": 175.0,
+   "strength": 2.45,
+   "hand_beat": 175.056,
+   "moved": 0.0
+  },
+  {
+   "time_s": 154.9874,
+   "beat": 175.5,
+   "strength": 2.43,
+   "hand_beat": 175.548,
+   "moved": 0.0
+  },
+  {
+   "time_s": 155.1595,
+   "beat": 175.75,
+   "strength": 2.1,
+   "hand_beat": 175.835,
+   "moved": 0.0
+  },
+  {
+   "time_s": 155.324,
+   "beat": 176.0,
+   "strength": 2.36,
+   "hand_beat": 176.109,
+   "moved": 0.0
+  },
+  {
+   "time_s": 155.8679,
+   "beat": 177.0,
+   "strength": 3.52,
+   "hand_beat": 177.015,
+   "moved": 0.0
+  },
+  {
+   "time_s": 156.0583,
+   "beat": 177.25,
+   "strength": 3.05,
+   "hand_beat": 177.333,
+   "moved": 0.0
+  },
+  {
+   "time_s": 156.3968,
+   "beat": 177.75,
+   "strength": 3.24,
+   "hand_beat": 177.897,
+   "moved": -0.25
+  },
+  {
+   "time_s": 157.3082,
+   "beat": 179.5,
+   "strength": 3.21,
+   "hand_beat": 179.416,
+   "moved": 0.0
+  },
+  {
+   "time_s": 157.6148,
+   "beat": 180.0,
+   "strength": 2.76,
+   "hand_beat": 179.927,
+   "moved": 0.0
+  },
+  {
+   "time_s": 158.2303,
+   "beat": 181.0,
+   "strength": 2.27,
+   "hand_beat": 180.953,
+   "moved": 0.0
+  },
+  {
+   "time_s": 158.4197,
+   "beat": 181.25,
+   "strength": 2.55,
+   "hand_beat": 181.269,
+   "moved": 0.0
+  },
+  {
+   "time_s": 158.7231,
+   "beat": 181.75,
+   "strength": 2.62,
+   "hand_beat": 181.774,
+   "moved": 0.0
+  },
+  {
+   "time_s": 159.4335,
+   "beat": 183.0,
+   "strength": 3.66,
+   "hand_beat": 182.958,
+   "moved": 0.0
+  },
+  {
+   "time_s": 159.7399,
+   "beat": 183.5,
+   "strength": 1.98,
+   "hand_beat": 183.469,
+   "moved": 0.0
+  },
+  {
+   "time_s": 160.0727,
+   "beat": 184.0,
+   "strength": 4.65,
+   "hand_beat": 184.023,
+   "moved": 0.0
+  },
+  {
+   "time_s": 160.6368,
+   "beat": 185.0,
+   "strength": 5.76,
+   "hand_beat": 184.964,
+   "moved": 0.0
+  },
+  {
+   "time_s": 160.8485,
+   "beat": 185.25,
+   "strength": 2.47,
+   "hand_beat": 185.316,
+   "moved": 0.0
+  },
+  {
+   "time_s": 161.115,
+   "beat": 185.75,
+   "strength": 3.0,
+   "hand_beat": 185.761,
+   "moved": 0.0
+  },
+  {
+   "time_s": 162.1686,
+   "beat": 187.5,
+   "strength": 3.46,
+   "hand_beat": 187.517,
+   "moved": 0.0
+  },
+  {
+   "time_s": 162.4721,
+   "beat": 188.0,
+   "strength": 1.83,
+   "hand_beat": 188.022,
+   "moved": 0.0
+  },
+  {
+   "time_s": 162.7799,
+   "beat": 188.5,
+   "strength": 2.32,
+   "hand_beat": 188.535,
+   "moved": 0.0
+  },
+  {
+   "time_s": 162.9562,
+   "beat": 188.75,
+   "strength": 1.55,
+   "hand_beat": 188.829,
+   "moved": 0.0
+  },
+  {
+   "time_s": 163.1431,
+   "beat": 189.0,
+   "strength": 5.71,
+   "hand_beat": 189.141,
+   "moved": -0.25
+  },
+  {
+   "time_s": 163.4312,
+   "beat": 189.75,
+   "strength": 1.82,
+   "hand_beat": 189.621,
+   "moved": 0.25
+  },
+  {
+   "time_s": 163.6031,
+   "beat": 190.0,
+   "strength": 5.47,
+   "hand_beat": 189.908,
+   "moved": 0.0
+  },
+  {
+   "time_s": 163.7808,
+   "beat": 190.25,
+   "strength": 1.61,
+   "hand_beat": 190.204,
+   "moved": 0.0
+  },
+  {
+   "time_s": 164.0368,
+   "beat": 190.5,
+   "strength": 2.35,
+   "hand_beat": 190.63,
+   "moved": -0.25
+  },
+  {
+   "time_s": 164.1524,
+   "beat": 191.0,
+   "strength": 8.27,
+   "hand_beat": 190.823,
+   "moved": 0.25
+  },
+  {
+   "time_s": 164.3422,
+   "beat": 191.25,
+   "strength": 2.83,
+   "hand_beat": 191.139,
+   "moved": 0.0
+  },
+  {
+   "time_s": 165.7022,
+   "beat": 193.5,
+   "strength": 1.23,
+   "hand_beat": 193.406,
+   "moved": 0.0
+  },
+  {
+   "time_s": 165.8957,
+   "beat": 193.75,
+   "strength": 0.8,
+   "hand_beat": 193.728,
+   "moved": 0.0
+  },
+  {
+   "time_s": 166.1125,
+   "beat": 194.0,
+   "strength": 2.92,
+   "hand_beat": 194.09,
+   "moved": 0.0
+  },
+  {
+   "time_s": 166.4401,
+   "beat": 194.5,
+   "strength": 4.85,
+   "hand_beat": 194.636,
+   "moved": -0.25
+  },
+  {
+   "time_s": 166.7236,
+   "beat": 195.0,
+   "strength": 6.1,
+   "hand_beat": 195.108,
+   "moved": 0.0
+  },
+  {
+   "time_s": 167.0041,
+   "beat": 195.5,
+   "strength": 4.41,
+   "hand_beat": 195.576,
+   "moved": 0.0
+  },
+  {
+   "time_s": 167.2966,
+   "beat": 196.0,
+   "strength": 2.7,
+   "hand_beat": 196.063,
+   "moved": 0.0
+  },
+  {
+   "time_s": 167.721,
+   "beat": 196.75,
+   "strength": 1.19,
+   "hand_beat": 196.771,
+   "moved": 0.0
+  },
+  {
+   "time_s": 168.2142,
+   "beat": 197.5,
+   "strength": 7.96,
+   "hand_beat": 197.593,
+   "moved": 0.0
+  },
+  {
+   "time_s": 168.504,
+   "beat": 198.0,
+   "strength": 2.19,
+   "hand_beat": 198.076,
+   "moved": 0.0
+  },
+  {
+   "time_s": 168.96,
+   "beat": 198.75,
+   "strength": 1.67,
+   "hand_beat": 198.836,
+   "moved": 0.0
+  },
+  {
+   "time_s": 170.2816,
+   "beat": 201.0,
+   "strength": 8.34,
+   "hand_beat": 201.038,
+   "moved": 0.0
+  },
+  {
+   "time_s": 170.5058,
+   "beat": 201.5,
+   "strength": 2.17,
+   "hand_beat": 201.412,
+   "moved": 0.0
+  },
+  {
+   "time_s": 170.7353,
+   "beat": 201.75,
+   "strength": 1.39,
+   "hand_beat": 201.794,
+   "moved": 0.0
+  },
+  {
+   "time_s": 171.2026,
+   "beat": 202.5,
+   "strength": 1.7,
+   "hand_beat": 202.573,
+   "moved": 0.0
+  },
+  {
+   "time_s": 171.4901,
+   "beat": 203.0,
+   "strength": 14.03,
+   "hand_beat": 203.052,
+   "moved": 0.0
+  },
+  {
+   "time_s": 171.7708,
+   "beat": 203.5,
+   "strength": 1.19,
+   "hand_beat": 203.52,
+   "moved": 0.0
+  },
+  {
+   "time_s": 171.9459,
+   "beat": 203.75,
+   "strength": 2.71,
+   "hand_beat": 203.812,
+   "moved": 0.0
+  },
+  {
+   "time_s": 174.5566,
+   "beat": 208.25,
+   "strength": 1.43,
+   "hand_beat": 208.163,
+   "moved": 0.0
+  },
+  {
+   "time_s": 175.1656,
+   "beat": 209.25,
+   "strength": 0.63,
+   "hand_beat": 209.178,
+   "moved": 0.0
+  },
+  {
+   "time_s": 175.3583,
+   "beat": 209.5,
+   "strength": 1.14,
+   "hand_beat": 209.5,
+   "moved": 0.0
+  },
+  {
+   "time_s": 175.6004,
+   "beat": 210.0,
+   "strength": 2.57,
+   "hand_beat": 209.903,
+   "moved": 0.0
+  },
+  {
+   "time_s": 176.0176,
+   "beat": 210.5,
+   "strength": 3.86,
+   "hand_beat": 210.598,
+   "moved": 0.0
+  },
+  {
+   "time_s": 176.3183,
+   "beat": 211.0,
+   "strength": 4.18,
+   "hand_beat": 211.099,
+   "moved": 0.0
+  },
+  {
+   "time_s": 176.6025,
+   "beat": 211.5,
+   "strength": 1.59,
+   "hand_beat": 211.573,
+   "moved": 0.0
+  },
+  {
+   "time_s": 176.8736,
+   "beat": 212.0,
+   "strength": 4.47,
+   "hand_beat": 212.025,
+   "moved": 0.0
+  },
+  {
+   "time_s": 177.3128,
+   "beat": 212.75,
+   "strength": 0.9,
+   "hand_beat": 212.757,
+   "moved": 0.0
+  },
+  {
+   "time_s": 177.737,
+   "beat": 213.5,
+   "strength": 1.32,
+   "hand_beat": 213.464,
+   "moved": 0.0
+  },
+  {
+   "time_s": 178.0394,
+   "beat": 214.0,
+   "strength": 1.08,
+   "hand_beat": 213.968,
+   "moved": 0.0
+  },
+  {
+   "time_s": 178.4581,
+   "beat": 214.5,
+   "strength": 2.89,
+   "hand_beat": 214.666,
+   "moved": -0.25
+  },
+  {
+   "time_s": 179.8667,
+   "beat": 217.0,
+   "strength": 8.45,
+   "hand_beat": 217.014,
+   "moved": 0.0
+  },
+  {
+   "time_s": 180.0715,
+   "beat": 217.25,
+   "strength": 1.35,
+   "hand_beat": 217.355,
+   "moved": 0.0
+  },
+  {
+   "time_s": 180.4123,
+   "beat": 218.0,
+   "strength": 1.98,
+   "hand_beat": 217.923,
+   "moved": 0.0
+  },
+  {
+   "time_s": 180.7703,
+   "beat": 218.5,
+   "strength": 0.29,
+   "hand_beat": 218.52,
+   "moved": 0.0
+  },
+  {
+   "time_s": 181.0616,
+   "beat": 219.0,
+   "strength": 0.9,
+   "hand_beat": 219.005,
+   "moved": 0.0
+  },
+  {
+   "time_s": 181.3547,
+   "beat": 219.5,
+   "strength": 4.13,
+   "hand_beat": 219.494,
+   "moved": 0.0
+  },
+  {
+   "time_s": 181.6586,
+   "beat": 220.0,
+   "strength": 1.38,
+   "hand_beat": 220.0,
+   "moved": 0.0
+  },
+  {
+   "time_s": 183.1243,
+   "beat": 222.5,
+   "strength": 1.33,
+   "hand_beat": 222.443,
+   "moved": 0.0
+  },
+  {
+   "time_s": 183.4227,
+   "beat": 223.0,
+   "strength": 5.01,
+   "hand_beat": 222.94,
+   "moved": 0.0
+  },
+  {
+   "time_s": 183.7486,
+   "beat": 223.5,
+   "strength": 1.74,
+   "hand_beat": 223.483,
+   "moved": 0.0
+  },
+  {
+   "time_s": 184.0904,
+   "beat": 224.0,
+   "strength": 4.8,
+   "hand_beat": 224.053,
+   "moved": 0.0
+  },
+  {
+   "time_s": 184.583,
+   "beat": 225.0,
+   "strength": 2.69,
+   "hand_beat": 224.874,
+   "moved": 0.25
+  },
+  {
+   "time_s": 184.9573,
+   "beat": 225.5,
+   "strength": 1.69,
+   "hand_beat": 225.498,
+   "moved": 0.0
+  },
+  {
+   "time_s": 185.5127,
+   "beat": 226.5,
+   "strength": 1.26,
+   "hand_beat": 226.424,
+   "moved": 0.0
+  },
+  {
+   "time_s": 186.1775,
+   "beat": 227.5,
+   "strength": 2.34,
+   "hand_beat": 227.532,
+   "moved": 0.0
+  },
+  {
+   "time_s": 186.4574,
+   "beat": 228.0,
+   "strength": 1.28,
+   "hand_beat": 227.998,
+   "moved": 0.0
+  },
+  {
+   "time_s": 186.9352,
+   "beat": 228.75,
+   "strength": 1.78,
+   "hand_beat": 228.794,
+   "moved": 0.0
+  },
+  {
+   "time_s": 187.3063,
+   "beat": 229.5,
+   "strength": 1.7,
+   "hand_beat": 229.413,
+   "moved": 0.0
+  },
+  {
+   "time_s": 188.5682,
+   "beat": 231.5,
+   "strength": 2.4,
+   "hand_beat": 231.516,
+   "moved": 0.0
+  },
+  {
+   "time_s": 188.8733,
+   "beat": 232.0,
+   "strength": 5.0,
+   "hand_beat": 232.024,
+   "moved": 0.0
+  },
+  {
+   "time_s": 189.3531,
+   "beat": 232.75,
+   "strength": 2.1,
+   "hand_beat": 232.824,
+   "moved": 0.0
+  },
+  {
+   "time_s": 189.7763,
+   "beat": 233.5,
+   "strength": 0.92,
+   "hand_beat": 233.529,
+   "moved": 0.0
+  },
+  {
+   "time_s": 190.3327,
+   "beat": 234.5,
+   "strength": 2.49,
+   "hand_beat": 234.457,
+   "moved": 0.0
+  },
+  {
+   "time_s": 190.6643,
+   "beat": 235.0,
+   "strength": 2.22,
+   "hand_beat": 235.01,
+   "moved": 0.0
+  },
+  {
+   "time_s": 191.0105,
+   "beat": 235.5,
+   "strength": 2.32,
+   "hand_beat": 235.586,
+   "moved": 0.0
+  },
+  {
+   "time_s": 191.2893,
+   "beat": 236.0,
+   "strength": 4.15,
+   "hand_beat": 236.051,
+   "moved": 0.0
+  },
+  {
+   "time_s": 191.736,
+   "beat": 236.75,
+   "strength": 1.26,
+   "hand_beat": 236.796,
+   "moved": 0.0
+  },
+  {
+   "time_s": 192.172,
+   "beat": 237.5,
+   "strength": 2.51,
+   "hand_beat": 237.522,
+   "moved": 0.0
+  },
+  {
+   "time_s": 192.8214,
+   "beat": 238.5,
+   "strength": 3.19,
+   "hand_beat": 238.605,
+   "moved": 0.0
+  },
+  {
+   "time_s": 193.0898,
+   "beat": 239.0,
+   "strength": 3.49,
+   "hand_beat": 239.052,
+   "moved": 0.0
+  },
+  {
+   "time_s": 193.3775,
+   "beat": 239.5,
+   "strength": 1.89,
+   "hand_beat": 239.532,
+   "moved": 0.0
+  },
+  {
+   "time_s": 194.304,
+   "beat": 241.0,
+   "strength": 7.73,
+   "hand_beat": 241.076,
+   "moved": 0.0
+  },
+  {
+   "time_s": 194.6202,
+   "beat": 241.5,
+   "strength": 1.31,
+   "hand_beat": 241.603,
+   "moved": 0.0
+  },
+  {
+   "time_s": 195.5316,
+   "beat": 243.0,
+   "strength": 4.42,
+   "hand_beat": 243.122,
+   "moved": 0.0
+  },
+  {
+   "time_s": 195.8109,
+   "beat": 243.5,
+   "strength": 3.79,
+   "hand_beat": 243.587,
+   "moved": 0.0
+  },
+  {
+   "time_s": 196.7459,
+   "beat": 245.0,
+   "strength": 4.65,
+   "hand_beat": 245.146,
+   "moved": -0.25
+  },
+  {
+   "time_s": 197.0051,
+   "beat": 245.5,
+   "strength": 2.65,
+   "hand_beat": 245.578,
+   "moved": 0.0
+  },
+  {
+   "time_s": 197.3,
+   "beat": 246.0,
+   "strength": 2.33,
+   "hand_beat": 246.069,
+   "moved": 0.0
+  },
+  {
+   "time_s": 197.5851,
+   "beat": 246.5,
+   "strength": 2.33,
+   "hand_beat": 246.544,
+   "moved": 0.0
+  },
+  {
+   "time_s": 197.8894,
+   "beat": 247.0,
+   "strength": 2.31,
+   "hand_beat": 247.051,
+   "moved": 0.0
+  },
+  {
+   "time_s": 198.1902,
+   "beat": 247.5,
+   "strength": 2.83,
+   "hand_beat": 247.553,
+   "moved": 0.0
+  },
+  {
+   "time_s": 198.4637,
+   "beat": 248.0,
+   "strength": 2.03,
+   "hand_beat": 248.008,
+   "moved": 0.0
+  },
+  {
+   "time_s": 199.1133,
+   "beat": 249.0,
+   "strength": 2.32,
+   "hand_beat": 249.091,
+   "moved": 0.0
+  },
+  {
+   "time_s": 199.5606,
+   "beat": 249.75,
+   "strength": 1.25,
+   "hand_beat": 249.837,
+   "moved": 0.0
+  },
+  {
+   "time_s": 200.363,
+   "beat": 251.25,
+   "strength": 0.92,
+   "hand_beat": 251.174,
+   "moved": 0.0
+  },
+  {
+   "time_s": 200.6483,
+   "beat": 251.5,
+   "strength": 3.64,
+   "hand_beat": 251.65,
+   "moved": -0.25
+  }
+ ]
+}

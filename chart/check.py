@@ -45,6 +45,10 @@ class Report:
     def warn(self, msg):
         self.warnings.append(msg)
 
+    def design(self, msg):
+        """设计尺子（总数、难度和密度对应、路晚出现不叠连点……）：Jerry 可以推翻，只提醒不算错。"""
+        self.warnings.append("［设计建议］" + msg)
+
 
 def rate_level(rate):
     lvl = 1
@@ -147,12 +151,12 @@ def check(chart):
         if beats[i] <= beats[i - 1]:
             rep.err(f"第 {i + 1} 下（拍 {float(beats[i]):g}）没有比上一下晚")
     if not (TOTAL_RANGE[0] <= len(taps) <= TOTAL_RANGE[1]):
-        rep.err(f"全关 {len(taps)} 下，目标 {TOTAL_RANGE[0]}–{TOTAL_RANGE[1]} 下")
+        rep.design(f"全关 {len(taps)} 下，目标 {TOTAL_RANGE[0]}–{TOTAL_RANGE[1]} 下")
     if taps:
         if beats[0] < 0:
             rep.err("第一下在拍 0 之前")
         if sec(beats[0]) < MIN_FIRST_TAP_S:
-            rep.err(f"第一下在 {sec(beats[0]):.2f} 秒，前面至少留 {MIN_FIRST_TAP_S} 秒给玩家看提示")
+            rep.design(f"第一下在 {sec(beats[0]):.2f} 秒，前面至少留 {MIN_FIRST_TAP_S} 秒给玩家看提示")
         if sec(beats[-1]) > length - 1.0:
             rep.err(f"最后一下在 {sec(beats[-1]):.2f} 秒，歌在 {length} 秒结束，至少留 1 秒")
         if beats[-1] > last_bar * bpb:
@@ -251,7 +255,7 @@ def check(chart):
             reveal_cover[sid] = reveal_cover.get(sid, 0) + (b - a)
         for i in range(1, len(beats)):
             if a <= beats[i] < b and burst[i]:
-                rep.err(f"reveal {j + 1} 里有连点（拍 {float(beats[i]):g}）：路晚出现时不叠连点")
+                rep.design(f"reveal {j + 1} 里有连点（拍 {float(beats[i]):g}）：路晚出现时不叠连点")
             if a <= beats[i] < b and gaps[i] < lead / 4:
                 rep.warn(f"reveal {j + 1} 里拍 {float(beats[i]):g} 离上一下只有 {float(gaps[i]):g} 拍")
 
@@ -287,16 +291,16 @@ def check(chart):
             lvl = rate_level(rate_) + bonus
             ok = lvl == declared
             if not ok:
-                rep.err(f"{label}：每秒 {rate_:.2f} 下 → 密度等级 {rate_level(rate_)}"
+                rep.design(f"{label}：每秒 {rate_:.2f} 下 → 密度等级 {rate_level(rate_)}"
                         + (f" + 路晚出现 1" if bonus else "") + f" = {lvl}，和声明的难度 {declared} 不符")
             if min_gap is not None and min_gap < MIN_GAP_FOR_DIFF[declared]:
-                rep.err(f"{label}：最短间隔 {min_gap} 拍，难度 {declared} 最短只许 {MIN_GAP_FOR_DIFF[declared]} 拍")
+                rep.design(f"{label}：最短间隔 {min_gap} 拍，难度 {declared} 最短只许 {MIN_GAP_FOR_DIFF[declared]} 拍")
             return lvl
 
         if s.get("difficulty_end") is None:
             st["level"] = judge(rate, s["difficulty"], sid, st["min_beats"])
             if s["difficulty"] <= 2 and st["bursts"]:
-                rep.err(f"{sid}：难度 {s['difficulty']} 的段落不该有连点")
+                rep.design(f"{sid}：难度 {s['difficulty']} 的段落不该有连点")
         else:
             # 渐变段：前 4 小节对 difficulty，后 4 小节对 difficulty_end，中间按 4 小节一组不能变密
             groups = []
@@ -313,7 +317,7 @@ def check(chart):
             judge(groups[-1][1], s["difficulty_end"], f"{sid} 最后 4 小节", groups[-1][2])
             for (ba, ra, _), (bb_, rb, _) in zip(groups, groups[1:]):
                 if rb > ra + 1e-9:
-                    rep.err(f"{sid}：第 {bb_} 小节起比前面还密，应该先密后疏")
+                    rep.design(f"{sid}：第 {bb_} 小节起比前面还密，应该先密后疏")
             st["level"] = None
         stats.append(st)
 
@@ -376,7 +380,7 @@ def check_gems(chart, rep, sections, beats, taps, burst, bpb, spb, reveals):
     if gem_beats != sorted(gem_beats):
         rep.err("碎片没按时间排")
     if len(detours) != DETOUR_GEMS:
-        rep.err(f"岔路上的碎片应有 {DETOUR_GEMS} 颗，现在 {len(detours)} 颗")
+        rep.design(f"岔路上的碎片应有 {DETOUR_GEMS} 颗，现在 {len(detours)} 颗")
 
     lead_s = DETOUR_SEEN_S
     for j, g, s, gb in detours:
@@ -411,9 +415,22 @@ def check_gems(chart, rep, sections, beats, taps, burst, bpb, spb, reveals):
             continue
         main_in = [x for x in beats if f0 <= x <= f1]
         diff = sorted(set(main_in) ^ {x for x, _ in dbeats})
-        if not diff or diff[0] != f0 or diff[-1] != f1:
-            rep.err(f"{tag}：beats 应该正好是岔路和主路第一处、最后一处不同的拍"
-                    + (f"（现在不同的是拍 {float(diff[0]):g} 到 {float(diff[-1]):g}）" if diff else "（现在和主路一模一样）"))
+        # beats 从第一处不同包到最后一处不同；前后最多再包进和岔路连成十六分连点的主路点
+        dset = [x for x, _ in dbeats]
+        ok_span = bool(diff) and f0 <= diff[0] and diff[-1] <= f1
+        if ok_span:
+            for edge, inner in ((f0, diff[0]), (f1, diff[-1])):
+                if edge != inner and not (edge in dset and edge in main_in and abs(inner - edge) <= MIN_GAP * len(dset)):
+                    ok_span = False
+            pre = [x for x in dset if x < diff[0]]
+            post = [x for x in dset if x > diff[-1]]
+            for grp, ref in ((pre, diff[0]), (post, diff[-1])):
+                chain = sorted(grp + [ref])
+                if any(chain[k + 1] - chain[k] > MIN_GAP for k in range(len(chain) - 1)):
+                    ok_span = False
+        if not ok_span:
+            rep.err(f"{tag}：beats 应该从岔路和主路第一处不同包到最后一处不同（前后只许多包连成连点的主路点）"
+                    + (f"；现在不同的是拍 {float(diff[0]):g} 到 {float(diff[-1]):g}" if diff else "；现在和主路一模一样"))
         # 走岔路时整条点击序列的间隔
         seq = [(x, burst[i]) for i, x in enumerate(beats) if x < f0] + dbeats + [(x, burst[i]) for i, x in enumerate(beats) if x > f1]
         for k in range(1, len(seq)):
@@ -501,9 +518,30 @@ def main():
     print("-" * 86)
     print("* = 这段有\"路晚出现\"，难度按密度等级 + 1 算")
     print(f"线头最大横向偏移：{lateral_drift(chart):.1f} 米（参考，不算错）")
+    a = chart["audio"]
+    sec_of = lambda b: a["offset_s"] + float(b) * 60 / a["bpm"]
+    song_end = (a["length_s"] - a["offset_s"]) * a["bpm"] / 60
+    print()
+    prev = 0.0
+    for j, c in enumerate(chart.get("checkpoints", [])):
+        t = sec_of(c["beat"])
+        print(f"皇冠 {j + 1}：拍 {c['beat']:g}（{int(t // 60)}:{t % 60:04.1f}，{t / a['length_s'] * 100:.0f}%）"
+              f"  复活点拍 {c.get('respawn_beat', '?')}  离上一处 {t - prev:.0f} 秒")
+        prev = t
+    print(f"终点：{a['length_s']:.0f} 秒，离皇冠 3 {a['length_s'] - prev:.0f} 秒；最后一下后直路 "
+          f"{song_end - float(chart['taps'][-1]['beat']):.2f} 拍")
+    print()
+    for j, g in enumerate(chart.get("gems", [])):
+        where = "主路"
+        if "detour" in g:
+            d = g["detour"]
+            geo = g.get("_geo", {})
+            where = (f"岔路 拍 {d['beats'][0]:g}–{d['beats'][1]:g}，{len(d['taps'])} 下"
+                     f"（主路同段 {geo.get('main_n', '?')} 下），往 {geo.get('side', '?')} 侧鼓出 {geo.get('max_lat', 0):.1f} 米")
+        print(f"碎片 {j + 1:>2}：{g['section']:<8} 拍 {g['beat']:<9g} {where}  「{g['memory']}」")
     print()
     for w in rep.warnings:
-        print("警告：" + w)
+        print(("提醒：" if w.startswith("［设计建议］") else "警告：") + w)
     for e in rep.errors:
         print("错误：" + e)
     if rep.errors:
