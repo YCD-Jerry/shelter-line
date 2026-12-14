@@ -242,4 +242,5 @@ def main():
         print(f"KIT {obj.name}: {tris} tris, materials {[m.name for m in obj.data.materials]}, size {dims}")
 
 
-main()
+if __name__ == "__main__":
+    main()

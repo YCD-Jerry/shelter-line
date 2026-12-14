@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前奏分镜表（第 1–8 小节）</title>
+<style>
+  :root { --ink:#1d1f24; --mute:#6a6f7a; --line:#e3e5ea; --bg:#fbfbfc; --accent:#c2467e; --soft:#f6eef3; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:28px; line-height:1.3; margin:0 0 8px; }
+  h2 { font-size:21px; margin:44px 0 12px; padding-top:8px; border-top:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 24px; }
+  .box { background:var(--soft); border-left:4px solid var(--accent); padding:14px 18px; border-radius:6px; margin:18px 0; }
+  .box p { margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; margin:10px 0 6px; }
+  th, td { border-bottom:1px solid var(--line); padding:7px 8px; vertical-align:top; text-align:left; }
+  th { font-weight:600; background:#f1f2f5; }
+  td:nth-child(-n+5) { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  tr.n td:first-child { border-left:4px solid #7b6fd6; }
+  tr.m td:first-child { border-left:4px solid #e7a23a; }
+  .wrap { overflow-x:auto; }
+  .legend span { display:inline-block; margin-right:16px; }
+  .sw { display:inline-block; width:22px; height:5px; border-radius:3px; vertical-align:middle; margin-right:6px; }
+  small { color:var(--mute); }
+  li { margin:4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>前奏分镜表：第 1–8 小节</h1>
+<p class="sub">按你打的 %N% 下点击排的（谱面 <code>chart/shelter.chart.json</code>），每一下写清楚画面上发生什么。时间是短片版 mp3 里的秒数。2026-12-14，总指挥。等你点头后，建模聊天按这张表做。</p>
+
+<div class="box">
+  <p><b>这一段讲什么：</b>她在穹顶卧室里醒来。前 4 小节是夜，房间里的<b>光</b>一盏盏醒来；第 5 小节天亮；后 4 小节是早晨，房间里的<b>东西</b>一件件长出来、弹出来；最后线踩着升起的台阶，从穹顶门洞冲出去。</p>
+  <p><b>回应语言：</b>夜里用"亮"，早晨用"长"。每小节第 1 拍是换和弦，回应最大；中间那对紧挨的两下是一对，回应也成对；第 4 和第 8 小节是连续的四下，回应"一级一级"往上叠。</p>
+</div>
+
+<h2>一、路线俯视图</h2>
+<p class="legend"><span><i class="sw" style="background:#7b6fd6"></i>夜（第 1–4 小节）</span><span><i class="sw" style="background:#e7a23a"></i>早晨（第 5–8 小节）</span><span>白点 = 一下点击，大白点 = 大回应</span></p>
+%SVG%
+<p><small>图转了 45°，让线从左往右走；虚线是每小节的开头。整段大约 137 × 104 米，所以房间是"放大的卧室"：线只有床的几十分之一宽，像一只小虫在她房间里走，家具都很高大，画面自然就满了。</small></p>
+<p><small>每小节的形状都一样：拐一下、紧接着两下急拐、再拐一下，然后一段约 1.35 秒的长直路。<b>长直路是画面最容易空的地方</b>，所以长直路上一定要有慢慢在动的东西（升起的光点、扫过的阳光、从镜头前划过的花盆）。</small></p>
+
+<h2>二、每一下点击发生什么</h2>
+<div class="wrap">
+<table>
+<thead><tr><th>#</th><th>小节</th><th>拍</th><th>秒</th><th>回应大小</th><th>画面上发生什么</th></tr></thead>
+<tbody>
+%ROWS%
+</tbody>
+</table>
+</div>
+
+<h2>三、镜头</h2>
+<p><small>线头始终在屏幕中心的框里，镜头只改高度、角度和远近。</small></p>
+<div class="wrap"><table><thead><tr><th>小节</th><th>镜头</th></tr></thead><tbody>%CAM%</tbody></table></div>
+<p><small>开始前的标题画面：夜里整个浮空穹顶的全景（小样里已经有了，保留）；点一下推进到床上的平板。</small></p>
+
+<h2>四、路</h2>
+<ul>
+  <li><b>第 1–4 小节（夜）：看得见的路。</b>这是全关第一段，玩家还在学，路要清楚。路是平板照出来的一条淡淡的光，往前铺。</li>
+  <li><b>第 5–7 小节（早晨）：半隐形的路。</b>路就是地板上一条浅色的木板，两边摆着花盆、书、玩偶，靠它们把路"夹"出来。</li>
+  <li><b>第 8 小节：一级级升起的台阶</b>，每点一下升一级，通到门洞。</li>
+  <li><b>高度：</b>线一直走在同一个高度（判定不变）。第 1–4 小节在床上；第 5 小节天亮那一下，镜头转开的同时线从床沿轻轻落到地板上，只是画面上的一个小落差，判定照旧。</li>
+</ul>
+
+<h2>五、要做的东西（全部做成实时 3D、能动的）</h2>
+<div class="wrap">
+<table>
+<thead><tr><th>东西</th><th>数量</th><th>怎么动</th></tr></thead>
+<tbody>
+<tr><td>玻璃穹顶（骨架 + 玻璃）</td><td>1</td><td>骨架在第 4 小节一下一根发光；门洞的四块板在第 8 小节打开</td></tr>
+<tr><td>夜光星星贴纸</td><td>约 40</td><td>逐颗亮起、闪烁；天亮后褪成白天的样子</td></tr>
+<tr><td>琥珀色玻璃吊灯</td><td>2</td><td>第 2、3 小节的第 1 拍各亮一盏</td></tr>
+<tr><td>平板（在床上）</td><td>1</td><td>开场屏幕亮起，线从这里出发</td></tr>
+<tr><td>床：铁艺床架、粉色被子、心形抱枕</td><td>1 套</td><td>不动；抱枕在天亮时轻轻鼓一下</td></tr>
+<tr><td>大家具：粉色波点沙发、五斗柜</td><td>2</td><td>第 6、7 小节的第 1 拍各从地板里弹起、落位</td></tr>
+<tr><td>花盆（带花和新叶）</td><td>约 6</td><td>花成对开、叶子舒展</td></tr>
+<tr><td>书、玩偶、小摆件</td><td>约 20</td><td>摆在路两边夹出路；少数会翻页、晃一下</td></tr>
+<tr><td>地板台阶块</td><td>4</td><td>第 8 小节一下升一级</td></tr>
+<tr><td>天空和云海</td><td>1</td><td>夜 → 晨的渐变；云在穹顶下慢慢流</td></tr>
+<tr><td>光点、灰尘、光束</td><td>—</td><td>长直路上一直在动</td></tr>
+</tbody>
+</table>
+</div>
+<p><small>动画都用代码做（缩放、位移、发光的变化），不用骨骼动画，所以体积很小。目标：这一段模型和贴图加起来 1–2 MB。颜色照原片：夜是深紫蓝的天花板配两盏琥珀吊灯，早晨是冷青白的阳光灌满穹顶，粉色只留在床上。</small></p>
+
+<h2>六、要你定的</h2>
+<ol>
+  <li>回应语言"夜里亮、早晨长"对不对味？</li>
+  <li>线很小、房间很大（像小虫在她房间里走）这个尺度可以吗？</li>
+  <li>第 1–4 小节路看得见、第 5–7 小节半隐形、第 8 小节台阶，这个安排行吗？</li>
+</ol>
+</main>
+</body>
+</html>

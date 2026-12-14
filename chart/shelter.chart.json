@@ -244,7 +244,7 @@
     {"beat": 201.75, "layer": "vocal"},
     {"beat": 202.5, "layer": "vocal"},
     {"beat": 203.083333, "layer": "vocal"},
-    {"beat": 203.583333, "layer": "vocal"},
+    {"beat": 203.75, "layer": "vocal"},
     {"beat": 208.75, "layer": "vocal", "burst": true},
     {"beat": 209, "layer": "vocal", "burst": true},
     {"beat": 209.25, "layer": "vocal", "burst": true},

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#04070d">
+<title>Shelter · 副歌 1 测试页（冰柱洞 → 极光雪原）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04070d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; left: 12px; top: 10px; opacity: .55; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #hud[data-fail] { color: #ff9ab8; opacity: .9; }
+  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em;
+    background: rgba(4, 7, 13, .55); transition: opacity .6s; text-align: center; padding: 0 24px; }
+  #cover.hidden { opacity: 0; pointer-events: none; }
+  #cover b { font-weight: 300; font-size: 26px; letter-spacing: .25em; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "../../slice/vendor/three.module.min.js", "three/addons/": "../../intro/vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">加载中…</div>
+<div id="cover"><b>副歌 1</b><span>冰柱洞 → 极光雪原 · 第 25–32 小节</span><span>点屏幕、按 F 或空格开始；之后每一下拐弯</span></div>
+<script type="module" src="./harness.js"></script>
+</body>
+</html>

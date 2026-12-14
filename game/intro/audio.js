@@ -1,0 +1,77 @@
+// Music and the music clock (same method as game/demo and game/slice).
+// The chosen mp3 lives in IndexedDB 'shelter-demo' (shared with the rhythm demo on the same site).
+export class Music {
+  constructor(chart, { mute = false, localUrl = null } = {}) {
+    this.chart = chart; this.mute = mute; this.localUrl = localUrl;
+    this.spb = 60 / chart.audio.bpm;
+    this.beat0File = chart.audio.offset_s;
+    this.clipStart = chart.audio.clip_start_s ?? this.beat0File - 0.24;
+    this.ctx = null; this.buffer = null; this.src = null; this.gain = null;
+    this.clock = { mode: 'perf', t0: 0, p0: 0, startBeat: 0 };
+    this.latency = (Number(localStorage.getItem('shelter-lat')) || 0) / 1000;
+  }
+  ensureCtx() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
+  heard(perfNow) {
+    const c = this.ctx;
+    if (c.getOutputTimestamp) {
+      const ts = c.getOutputTimestamp();
+      if (ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (perfNow - ts.performanceTime) / 1000;
+    }
+    return c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - perfNow) / 1000;
+  }
+  beatAt(perfNow) {
+    const k = this.clock;
+    if (k.mode === 'ctx') return k.startBeat + (this.heard(perfNow) - k.t0) / this.spb;
+    return k.startBeat + (perfNow - k.p0) / 1000 / this.spb;
+  }
+  // --- choosing the file
+  async idb() { return new Promise((ok, no) => { const r = indexedDB.open('shelter-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+  async save(name, bytes) { try { const d = await this.idb(); d.transaction('f', 'readwrite').objectStore('f').put({ name, bytes }, 'audio'); } catch (e) { /* private mode */ } }
+  async loadSaved() { try { const d = await this.idb(); return await new Promise(ok => { const q = d.transaction('f').objectStore('f').get('audio'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+  async useBytes(bytes) {
+    this.ensureCtx();
+    this.buffer = await this.ctx.decodeAudioData(bytes.slice(0));
+    if (this.buffer.duration > 300) { this.beat0File = this.chart.audio.offset_s; this.clipStart = this.chart.audio.clip_start_s ?? this.beat0File - 0.24; }
+    else { this.beat0File = 0.32; this.clipStart = Math.max(0, this.beat0File - 0.24); }   // standard version, same bars 1-80
+  }
+  // Returns a label of what was found, or null (then the page shows the file picker).
+  async find() {
+    const s = await this.loadSaved();
+    if (s && s.bytes) { try { await this.useBytes(s.bytes); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
+    if (this.localUrl) {
+      try {
+        const r = await fetch(this.localUrl, { cache: 'no-store' });
+        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer()); return '本机的短片版'; }
+      } catch (e) { /* not on this machine */ }
+    }
+    return null;
+  }
+  // --- playing: call start() inside the tap handler (iOS needs the gesture)
+  async start(startBeat) {
+    this.ensureCtx();
+    const resumed = this.ctx.resume().catch(() => {});
+    await Promise.race([resumed, new Promise(r => setTimeout(r, 250))]);
+    const lead = 0.15, k = this.clock;
+    k.startBeat = startBeat;
+    if (this.ctx.state === 'running') { k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0); }
+    else k.mode = 'perf';
+    k.p0 = performance.now() + lead * 1000;
+    this.stop(0);
+    if (!this.buffer || k.mode !== 'ctx') return;
+    const src = this.ctx.createBufferSource(); src.buffer = this.buffer;
+    const g = this.ctx.createGain(); g.gain.value = this.mute ? 0 : 0.9;
+    src.connect(g).connect(this.ctx.destination);
+    const clipBeat = (this.clipStart - this.beat0File) / this.spb;
+    const when = k.t0 + (clipBeat - startBeat) * this.spb;
+    src.start(Math.max(this.ctx.currentTime, when), this.clipStart + Math.max(0, this.ctx.currentTime - when));
+    this.src = src; this.gain = g;
+  }
+  stop(fade) {
+    if (!this.src) return;
+    const src = this.src, g = this.gain; this.src = null;
+    const t = this.ctx.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
+    try { src.stop(t + Math.max(0.03, fade) + 0.05); } catch (e) { /* already stopped */ }
+  }
+}
