@@ -34,12 +34,12 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
 const post = new Post(renderer);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xeed9cf, 38, 105);
+scene.fog = new THREE.Fog(0xeed9cf, 30, 95);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 500);
 function resize() {
   const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
   renderer.setSize(w, h, false); post.resize(Math.round(w * pr), Math.round(h * pr));
-  cam.aspect = w / h; cam.fov = w >= h ? 38 : 54; cam.updateProjectionMatrix();
+  cam.aspect = w / h; cam.fov = w >= h ? 44 : 58; cam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 
@@ -210,10 +210,11 @@ function updateCam(b, dt) {
   if (!cs.init) { cs.x = tx; cs.z = tz; cs.init = true; }
   const k = 1 - Math.exp(-dt * (R.alive ? 10 : 2)); cs.x += (tx - cs.x) * k; cs.z += (tz - cs.z) * k;
   const dropK = b > DROP - 0.5 && b < DROP + 3 ? Math.exp(-Math.max(0, b - DROP) * 1.2) * smoothIn(b - (DROP - 0.5), 0.5) : 0;
-  const D = (portrait ? 33 : 28) * (1 - 0.07 * dropK), pitch = THREE.MathUtils.degToRad(portrait ? 50 : 46);
+  const D = (portrait ? 29 : 24) * (1 - 0.07 * dropK), pitch = THREE.MathUtils.degToRad(portrait ? 46 : 40);
   cs.shake *= Math.exp(-dt * 6);
   const sx = (Math.random() - 0.5) * cs.shake, sz = (Math.random() - 0.5) * cs.shake;
-  cam.position.set(cs.x - Math.cos(pitch) * D * FWD + sx, Math.sin(pitch) * D, cs.z - Math.cos(pitch) * D * FWD + sz);
+  const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05;     // a little off the diagonal, drifting slowly: never a flat plan view
+  cam.position.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
   cam.lookAt(cs.x + sx, 0, cs.z + sz);
 }
 const smoothIn = (v, w) => clamp(v / w, 0, 1);
@@ -234,7 +235,7 @@ function frame(now) {
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }
     for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; toast(gm.memory); }
-    if (R.lastB < DROP && b >= DROP) look.flash = 0.9;
+    if (R.lastB < DROP && b >= DROP) look.flash = 0.5;
     if (R.alive && b >= END) finish();
     R.lastB = b;
   }
@@ -249,7 +250,7 @@ function frame(now) {
   const L = world.update(b, dt, R.head);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color;
   look.exposure = L.ex; look.bloom = L.night ? 0.95 : 0.5; look.aces = L.night ? 0.2 : 0.35; look.sat = L.night ? 1.0 : 0.9;
-  look.flash *= Math.exp(-dt * 4);
+  look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
   post.render(scene, cam, look);
@@ -263,6 +264,6 @@ function toast(text) {
   const el = $('toast'); el.innerHTML = `<small>记忆碎片</small>${text}`; el.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200);
 }
-window.__dbg = { scene, cam, renderer, get world() { return world; }, get R() { return R; } };
+window.__dbg = { scene, cam, renderer, look, get world() { return world; }, get R() { return R; } };
 renderer.compile(scene, cam);
 requestAnimationFrame(frame);

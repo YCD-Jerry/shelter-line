@@ -515,6 +515,177 @@ export class World {
       o.position.set(a.x + ux * 3 + uz * lat, 0.04, a.z + uz * 3 + ux * lat); o.rotation.y = 0.5; this.root.add(o);
     }
   }
+  // ------------------------------------------------------------ depth: the room has walls (learned from the official
+  // levels: tall things on both sides of the picture, strings across overhead, one bright place far ahead)
+  midline() {
+    if (this.mid) return this.mid;
+    const P = this.P, out = [];
+    for (let b = P[0].beat; b <= this.endBeat - 1; b += 0.25) {
+      let x = 0, z = 0, n = 0;
+      for (let t = -1.5; t <= 1.5001; t += 0.5) { const p = this.posAt(b + t); x += p.x; z += p.z; n++; }
+      out.push({ beat: b, x: x / n, z: z / n });
+    }
+    // keep points about 1 m apart along the midline
+    const pts = [out[0]];
+    for (const p of out) { const q = pts[pts.length - 1]; if (Math.hypot(p.x - q.x, p.z - q.z) >= 1) pts.push(p); }
+    return (this.mid = pts);
+  }
+  walls() {
+    const r = rng(404), mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;     // p: across the room (screen right)
+    const units = this.wallUnits = [], books = [];
+    const dark = mat(COL.woodDark), mid2 = mat(COL.woodMid), white = mat(COL.white), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
+    const paneM = mat(0xfff6e8, { e: 0xfff1d6, ei: 1.6, r: 0.2 });
+    const curtM = mat(COL.cream, { op: 0.82, side: THREE.DoubleSide, e: 0xffe3c4, ei: 0.25 });
+    const pattern = ['case', 'case', 'window', 'ward', 'case', 'window', 'case', 'ward', 'window', 'case'];
+    for (const side of [1, -1]) {
+      let i = side > 0 ? 0 : 4, acc = side > 0 ? 0 : 2;
+      for (let j = 1; j < mid.length; j++) {
+        const m = mid[j]; if (m.beat > DROP + 3) break;
+        acc += 1; if (acc < 4.4) continue; acc = 0;
+        const kind = pattern[i++ % pattern.length], lat = 11.5 + r() * 1.5;
+        const x = m.x + PX * side * lat, z = m.z + PZ * side * lat;
+        if (distToPath(this.P, x, z) < 6.5) continue;
+        const g = new THREE.Group(), H = 6.5 + r() * 2.5;
+        if (kind === 'case') {
+          const W = 4.2, D = 1.3;
+          // an open case: back, sides, top, shelves; books stand on the shelves
+          g.add(mesh(rbox(W, H, 0.14, 0.04), mid2, 0, H / 2, -D / 2 + 0.07));
+          for (const s2 of [-1, 1]) g.add(mesh(rbox(0.18, H, D, 0.05), dark, s2 * (W / 2 - 0.09), H / 2, 0));
+          g.add(mesh(rbox(W + 0.2, 0.22, D + 0.15, 0.06), dark, 0, H + 0.05, 0));
+          const rows = Math.floor((H - 0.6) / 1.35);
+          for (let k = 0; k <= rows; k++) g.add(mesh(rbox(W - 0.3, 0.12, D - 0.1, 0.03), dark, 0, 0.39 + k * 1.35, 0, false));
+          for (let k = 0; k < rows; k++) {
+            const y = 0.45 + k * 1.35;
+            let bx = -W / 2 + 0.3;
+            while (bx < W / 2 - 0.5) {
+              const bw = 0.16 + r() * 0.14, bh = 0.7 + r() * 0.3, lean = r() < 0.12 ? 0.25 : 0;
+              books.push({ g, x: bx + bw / 2, y: y + bh / 2 + 0.02, z: -0.05, w: bw, h: bh, lean, c: BOOKS[Math.floor(r() * BOOKS.length)] });
+              bx += bw + 0.03 + (r() < 0.1 ? 0.4 : 0);
+            }
+          }
+        } else if (kind === 'ward') {
+          const W = 4.0, D = 1.6;
+          g.add(mesh(rbox(W, H, D, 0.1), dark, 0, H / 2, 0));
+          for (const s2 of [-1, 1]) {
+            g.add(mesh(rbox(W / 2 - 0.2, H - 0.8, 0.12, 0.05), mid2, s2 * W / 4, H / 2, D / 2, false));
+            g.add(sc(mesh(sphere(10), brass, s2 * 0.25, H / 2, D / 2 + 0.12, false), 0.1));
+          }
+          g.add(mesh(rbox(W + 0.3, 0.25, D + 0.3, 0.06), dark, 0, H + 0.12, 0, false));
+        } else {
+          // a tall window: white frame, glowing panes (morning outside), curtains that breathe
+          const W = 4.6, Hh = H + 1;
+          g.add(mesh(rbox(W, 0.3, 0.5, 0.06), white, 0, 0.15, 0));
+          g.add(mesh(rbox(W, 0.3, 0.5, 0.06), white, 0, Hh, 0, false));
+          for (const xx of [-W / 2, 0, W / 2]) g.add(mesh(rbox(0.22, Hh, 0.4, 0.05), white, xx, Hh / 2, 0, false));
+          for (const yy of [Hh * 0.38, Hh * 0.7]) g.add(mesh(rbox(W, 0.16, 0.36, 0.04), white, 0, yy, 0, false));
+          g.add(mesh(rbox(W - 0.1, Hh - 0.2, 0.06, 0.02), paneM, 0, Hh / 2, -0.12, false));
+          const cg = geo('curtain', () => { const q = new THREE.PlaneGeometry(1.6, 1, 8, 1); const p = q.attributes.position;
+            for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 7) * 0.12); q.translate(0, -0.5, 0); q.computeVertexNormals(); return q; });
+          for (const s2 of [-1, 1]) {
+            const c = new THREE.Mesh(cg, curtM); c.scale.y = Hh - 0.3; c.position.set(s2 * (W / 2 - 0.5), Hh - 0.15, 0.45); c.receiveShadow = true; g.add(c);
+            this.updaters.push({ update: (t) => { c.rotation.x = Math.sin(t * 0.9 + x * 0.1 + s2) * 0.06; c.scale.x = 1 + Math.sin(t * 0.7 + z * 0.1) * 0.06; } });
+          }
+          // a shaft of morning light falling into the room
+          const beam = new THREE.Mesh(geo('beam', () => new THREE.PlaneGeometry(3.6, 15).translate(0, -7.5, 0)), this.beamMat());
+          beam.position.set(0, Hh * 0.75, 0.4); beam.rotation.x = 0.95; g.add(beam);
+          g.userData.beam = beam;
+        }
+        g.position.set(x, 0, z);
+        g.rotation.y = side > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
+        g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+        this.root.add(g); units.push({ g, beat: m.beat, H, x, z });
+      }
+    }
+    // all the books on all the shelves: one instanced mesh
+    const bm = new THREE.InstancedMesh(rbox(1, 1, 1, 0.03), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, books.length));
+    const M = new THREE.Matrix4(), L = new THREE.Matrix4(), col = new THREE.Color();
+    books.forEach((b, k) => {
+      b.g.updateMatrixWorld(true);
+      L.makeTranslation(b.x, b.y, b.z).multiply(new THREE.Matrix4().makeRotationZ(b.lean)).multiply(new THREE.Matrix4().makeScale(b.w, b.h, 0.8));
+      M.multiplyMatrices(b.g.matrixWorld, L); bm.setMatrixAt(k, M); bm.setColorAt(k, col.set(b.c));
+    });
+    this.root.add(bm); this.shelfBooks = bm;
+    this.garlands();
+    this.motes();
+    // the drop: the walls break into pixels and blow away, and the room is open to the night sky
+    this.at(DROP, (instant) => this.shatter(instant));
+  }
+  beamMat() {
+    return this._beam || (this._beam = new THREE.MeshBasicMaterial({ map: canvasTex(64, 256, (c, W, H) => {
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'destination-in';
+      const h = c.createLinearGradient(0, 0, W, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.3, 'rgba(0,0,0,1)'); h.addColorStop(0.7, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = h; c.fillRect(0, 0, W, H);
+    }), color: 0xffd8a8, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  }
+  // strings of little flags and warm bulbs across the room, overhead: the nearest layer of the picture
+  garlands() {
+    const r = rng(9), mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, flags = [], bulbs = [];
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x5a4a48 });
+    this.garlandObjs = [];
+    let acc = 6;
+    for (const m of mid) {
+      if (m.beat > DROP + 2) break;
+      if ((acc += 1) < 15) continue; acc = r() * 4;
+      const tilt = (r() - 0.5) * 6, n = 26, pts = [];
+      for (let k = 0; k <= n; k++) {
+        const u = k / n, lat = lerp(-11, 11, u), sag = 2.2 * Math.sin(Math.PI * u);
+        pts.push(new THREE.Vector3(m.x + PX * lat + tilt * u * 0.3, 8.2 - sag + (u - 0.5) * 0.6, m.z + PZ * lat - tilt * u * 0.3));
+      }
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat); this.root.add(line); this.garlandObjs.push(line);
+      for (let k = 1; k < n; k++) {
+        const p = pts[k];
+        if (k % 2) flags.push({ p, ry: Math.atan2(PX, PZ) + Math.PI / 2, c: [COL.cream, COL.roseLight, COL.sage, COL.ochre, COL.blush][Math.floor(r() * 5)], ph: r() * 6 });
+        else bulbs.push(p);
+      }
+    }
+    const fg = geo('flag', () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.42, 0, 0, 0.42, 0, 0, 0, -0.9, 0], 3)); g.computeVertexNormals(); return g; });
+    const fm = new THREE.InstancedMesh(fg, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.9 }), Math.max(1, flags.length));
+    const col = new THREE.Color(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+    flags.forEach((f, k) => { fm.setColorAt(k, col.set(f.c)); });
+    const bm = new THREE.InstancedMesh(sphere(8), mat(0xfff0d0, { e: 0xffc070, ei: 2.2 }), Math.max(1, bulbs.length));
+    bulbs.forEach((p, k) => { M.compose(p.clone().setY(p.y - 0.15), q.identity(), one.clone().setScalar(0.13)); bm.setMatrixAt(k, M); });
+    this.root.add(fm, bm); this.garlandObjs.push(fm, bm);
+    this.updaters.push({ update: (t) => {
+      if (!fm.visible) return;
+      flags.forEach((f, k) => { e.set(Math.sin(t * 1.7 + f.ph) * 0.25, f.ry, 0); q.setFromEuler(e); M.compose(f.p, q, one); fm.setMatrixAt(k, M); });
+      fm.instanceMatrix.needsUpdate = true;
+    } });
+  }
+  // dust floating in the morning light, around the line
+  motes() {
+    const n = this.low ? 120 : 260, pos = new Float32Array(n * 3), r = rng(31);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * 30; pos[i * 3 + 1] = 0.5 + r() * 9; pos[i * 3 + 2] = (r() - 0.5) * 30; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color: 0xffe2b8, size: 0.16, map: glowTex(), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.dust = new THREE.Points(g, m); this.dust.frustumCulled = false; this.root.add(this.dust);
+  }
+  shatter(instant) {
+    const units = this.wallUnits || [];
+    for (const o of [...(this.garlandObjs || []), this.shelfBooks, this.dust]) if (o) o.visible = false;
+    for (const u of units) u.g.visible = false;
+    if (instant) return;
+    // every wall piece near the drop bursts into glowing cubes that fly up and away
+    const near = units.filter(u => Math.abs(u.beat - DROP) < 16);
+    const pieces = [];
+    const r = rng(1);
+    for (const u of near) for (let k = 0; k < 16; k++) pieces.push({ x: u.x + (r() - 0.5) * 4, y: r() * u.H, z: u.z + (r() - 0.5) * 4,
+      vx: (r() - 0.5) * 3, vy: 2 + r() * 5, vz: (r() - 0.5) * 3, s: 0.35 + r() * 0.6, d: r() * 0.5, rot: r() * 3 });
+    if (!pieces.length) return;
+    const im = new THREE.InstancedMesh(rbox(1, 1, 1, 0.04), new THREE.MeshStandardMaterial({ color: 0xeafcff, emissive: COL.pixel, emissiveIntensity: 0.8, transparent: true, opacity: 0.9 }), pieces.length);
+    im.frustumCulled = false; this.root.add(im);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
+    tween(3.2, k => {
+      const t = k * 3.2;
+      pieces.forEach((p, i) => {
+        const tt = Math.max(0, t - p.d), a = tt <= 0 ? 1 : Math.max(0, 1 - tt / 2.6);
+        v.set(p.x + p.vx * tt, p.y + p.vy * tt + 0.6 * tt * tt, p.z + p.vz * tt); e.set(p.rot + tt, p.rot * 0.5 + tt * 0.7, 0); q.setFromEuler(e);
+        M.compose(v, q, s.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (k >= 1) this.root.remove(im);
+    });
+  }
   floorAt(x, z) {
     const g = this.grid, i = Math.floor((x - g.x0) / CELL), j = Math.floor((z - g.z0) / CELL);
     return i >= 0 && j >= 0 && i < g.nx && j < g.nz && g.on[i * g.nz + j] === 1;
@@ -575,6 +746,8 @@ export class World {
     this.furnish();
     // night: lamps along the way drop in on the drop
     this.nightLamps();
+    // walls, garlands, light shafts and dust (the room part)
+    this.walls();
   }
   cornerPiece(k) {
     const P = this.P, c = P[k], din = P[k - 1].dir, dout = c.dir, r = this.r, night = c.beat >= DROP;
@@ -775,6 +948,16 @@ export class World {
       b.head.rotation.y += (want - b.head.rotation.y) * Math.min(1, dt * 4);
     }
     this.laneUpdate(beat);
+    if (this.dust && this.dust.visible) {
+      const p = this.dust.geometry.attributes.position, a = p.array;
+      for (let i = 0; i < a.length; i += 3) {
+        a[i + 1] += dt * 0.25; a[i] += Math.sin(this.t * 0.5 + i) * dt * 0.1;
+        let dx = a[i] - head.x, dz = a[i + 2] - head.z;
+        if (dx > 15) a[i] -= 30; if (dx < -15) a[i] += 30; if (dz > 15) a[i + 2] -= 30; if (dz < -15) a[i + 2] += 30;
+        if (a[i + 1] > 9.5) a[i + 1] = 0.5;
+      }
+      p.needsUpdate = true;
+    }
     this.pixels(beat, dt, head);
     this.lastBeat = beat;
     return L;
