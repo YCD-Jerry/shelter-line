@@ -51,6 +51,23 @@ export function rbox(w, h, d, r = 0.12) {
   g.computeBoundingSphere();
   GEO.set(key, g); return g;
 }
+// lighter rounded box (one step of rounding): for the hundreds of small pieces in the heaps
+export function rboxLite(w, h, d, r = 0.08) {
+  r = Math.max(0.01, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
+  const key = `l${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)}`;
+  if (GEO.has(key)) return GEO.get(key);
+  const g = new THREE.BoxGeometry(1, 1, 1, 4, 4, 4);
+  const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3(), nn = new THREE.Vector3();
+  const map = (t, half) => { const a = Math.abs(t); if (a <= 0.25 + 1e-6) return t / 0.25 * (half - r); return Math.sign(t) * (half - r + r * (a - 0.25) / 0.25); };
+  const hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    v.set(map(p.getX(i), w / 2), map(p.getY(i), h / 2), map(p.getZ(i), d / 2));
+    c.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+    nn.copy(v).sub(c); if (nn.lengthSq() < 1e-10) nn.set(n.getX(i), n.getY(i), n.getZ(i)); nn.normalize();
+    v.copy(c).addScaledVector(nn, r); p.setXYZ(i, v.x, v.y, v.z); n.setXYZ(i, nn.x, nn.y, nn.z);
+  }
+  g.computeBoundingSphere(); GEO.set(key, g); return g;
+}
 function geo(key, make) { if (!GEO.has(key)) GEO.set(key, make()); return GEO.get(key); }
 const sphere = (seg = 18) => geo('s' + seg, () => new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7)));
 const cyl = (rt, rb, h, seg = 20, open = false) => geo(`c${rt},${rb},${h},${seg},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open));
@@ -581,6 +598,16 @@ export class World {
       const jag = (r() - 0.5) * 1.1;                                   // a slightly ragged pixel edge
       if (d < FLOOR_R + jag || inExtra(x, z)) on[i * nz + j] = 1;
     }
+    // night: whole chunks of floor far from the road fall away on the drop, and the stars show through
+    const hole = new Uint8Array(nx * nz), hash = (a, b) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return h - Math.floor(h); };
+    this.holeCells = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      if (!on[i * nz + j]) continue;
+      const x = x0 + (i + 0.5) * CELL, z = z0 + (j + 0.5) * CELL;
+      if (hash(Math.floor(x / 4.8), Math.floor(z / 4.8)) > 0.36) continue;
+      if (distToPath(P, x, z) < 4.6 || beatNear(P, x, z) < DROP + 1) continue;
+      hole[i * nz + j] = 1; on[i * nz + j] = 0; this.holeCells.push({ x, z });
+    }
     this.grid = { x0, z0, nx, nz, on };
     const top = [], uv = [], side = [], edgeCells = [];
     const T = 9.6, D = 1.4;
@@ -602,6 +629,16 @@ export class World {
     const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
     const fm = this.floorMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.72, color: 0xf8efea });
     const fl = new THREE.Mesh(tg, fm); fl.receiveShadow = true; this.root.add(fl);
+    const htop = [], huv = [];
+    for (const c of this.holeCells) {
+      const ax = c.x - CELL / 2, az = c.z - CELL / 2, bx = ax + CELL, bz = az + CELL;
+      quad(htop, [ax, 0, az], [ax, 0, bz], [bx, 0, bz], [bx, 0, az]);
+      for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) huv.push(x / T, z / T);
+    }
+    const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(htop.length ? htop : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    hg.setAttribute('uv', new THREE.Float32BufferAttribute(huv.length ? huv : [0, 0, 0, 0, 0, 0], 2)); hg.computeVertexNormals();
+    this.holeFloor = new THREE.Mesh(hg, fm); this.holeFloor.receiveShadow = true; this.root.add(this.holeFloor);
+    this.at(DROP, (instant) => { this.holeFloor.visible = false; if (!instant) this.dropTiles(); });
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side, 3)); sg.computeVertexNormals();
     const sd = new THREE.Mesh(sg, mat(COL.white, { r: 0.6 })); sd.receiveShadow = true; this.root.add(sd);
     this.edgeCells = edgeCells;
@@ -631,7 +668,7 @@ export class World {
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), Math.max(1, night.length));
     night.forEach((p, i) => { q.setFromAxisAngle(v.set(0, 1, 0), Math.round(p.ry / 1.57) * 1.57); M.compose(v.set(p.x, 0.03, p.z), q, s.setScalar(p.s)); tile.setMatrixAt(i, M);
       tile.setColorAt(i, col.setRGB(0.3 + 0.35 * p.c, 0.7 + 0.3 * p.c, 1.0)); });
-    tile.visible = false; this.root.add(tile);
+    tile.visible = false; this.root.add(tile); this.nightTiles = tile;
     this.at(DROP, () => { tile.visible = true; });
     // window light lying on the floor (the film's bedroom is full of it)
     const wtex = canvasTex(256, 192, (c, W, H) => {
@@ -799,20 +836,20 @@ export class World {
     for (const u of units) u.g.visible = false;
     if (instant) return;
     // every wall piece near the drop bursts into glowing cubes that fly up and away
-    const near = units.filter(u => Math.abs(u.beat - DROP) < 16);
+    const near = units.filter(u => Math.abs(u.beat - DROP) < 10);
     const pieces = [];
     const r = rng(1);
-    for (const u of near) for (let k = 0; k < 16; k++) pieces.push({ x: u.x + (r() - 0.5) * 4, y: r() * u.H, z: u.z + (r() - 0.5) * 4,
-      vx: (r() - 0.5) * 3, vy: 2 + r() * 5, vz: (r() - 0.5) * 3, s: 0.35 + r() * 0.6, d: r() * 0.5, rot: r() * 3 });
+    for (const u of near) for (let k = 0; k < 9; k++) pieces.push({ x: u.x + (r() - 0.5) * 4, y: r() * Math.min(u.H, 6), z: u.z + (r() - 0.5) * 4,
+      vx: (r() - 0.5) * 1.2, vy: 0.5 + r() * 1.2, vz: (r() - 0.5) * 1.2, s: 0.3 + r() * 0.5, d: r() * 0.6, rot: r() * 3 });
     if (!pieces.length) return;
-    const im = new THREE.InstancedMesh(rbox(1, 1, 1, 0.04), new THREE.MeshStandardMaterial({ color: 0xeafcff, emissive: COL.pixel, emissiveIntensity: 0.8, transparent: true, opacity: 0.9 }), pieces.length);
+    const im = new THREE.InstancedMesh(rbox(1, 1, 1, 0.04), new THREE.MeshStandardMaterial({ color: 0xeafcff, emissive: COL.pixel, emissiveIntensity: 0.6 }), pieces.length);
     im.frustumCulled = false; this.root.add(im);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
     tween(3.2, k => {
       const t = k * 3.2;
       pieces.forEach((p, i) => {
         const tt = Math.max(0, t - p.d), a = tt <= 0 ? 1 : Math.max(0, 1 - tt / 2.6);
-        v.set(p.x + p.vx * tt, p.y + p.vy * tt + 0.6 * tt * tt, p.z + p.vz * tt); e.set(p.rot + tt, p.rot * 0.5 + tt * 0.7, 0); q.setFromEuler(e);
+        v.set(p.x + p.vx * tt, p.y + p.vy * tt + 0.25 * tt * tt, p.z + p.vz * tt); e.set(p.rot + tt, p.rot * 0.5 + tt * 0.7, 0); q.setFromEuler(e);
         M.compose(v, q, s.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M);
       });
       im.instanceMatrix.needsUpdate = true;
@@ -872,15 +909,19 @@ export class World {
     // the corner pieces: one thing straight ahead of every turn. If you do not turn, you run into it;
     // when you do turn, it answers the tap.
     for (let k = 1; k < P.length - 1; k++) this.cornerPiece(k);
-    // the way itself: both sides lined the whole way. In the room, standing books fall flat just ahead
-    // of the line (the gap between them is the road); at night, pixel cubes slide up out of the floor.
-    this.lanes();
+    // the way itself: heaps of things that happen to leave a gap (never neat rows)
+    this.piles();
     // bigger furniture a little further out, so the room feels full (room part only)
     this.furnish();
     // night: lamps along the way drop in on the drop
     this.nightLamps();
     // walls, garlands, light shafts and dust (the room part)
     this.walls();
+    // the night half: towers that build themselves, star strings, high lamps, a far pillar of light
+    this.nightTowers();
+    this.nightStrings();
+    this.highLamps();
+    this.pillar();
   }
   cornerPiece(k) {
     const P = this.P, c = P[k], din = P[k - 1].dir, dout = c.dir, r = this.r, night = c.beat >= DROP;
@@ -924,74 +965,108 @@ export class World {
       tween(0.45, k => { p.g.position.y = y0 - 3.2 * (1 - ease.out(k)); p.g.scale.setScalar(0.6 + 0.4 * ease.back(k)); });
     });
   }
-  // ---- lanes: hundreds of small pieces drawn as two instanced meshes each, animated from the beat alone
-  lanes() {
-    const P = this.P, r = this.r, books = [], cubes = [];
-    const BL = 1.3, BH = 1.9, BT = 0.26;          // a standing book: length along the road, height, thickness
+  // ---- the way itself: things lying about in heaps, of every size, at every distance. Nothing in a row.
+  // The road is simply where nothing happens to be. A few tall piles of books slump over just before the line.
+  piles() {
+    const P = this.P, r = this.r, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3();
+    const inst = { book: [], pages: [], cushion: [], box: [], block: [], ball: [], cloth: [] }, cubes = [];
+    const put1 = (kind, x, y, z, ry, sc, col, tilt = 0) => {
+      const M = new THREE.Matrix4().compose(v.set(x, y, z), q.setFromEuler(e.set(tilt, ry, tilt * 0.6)), sv.set(sc, sc, sc));
+      inst[kind].push({ M, col }); if (kind === 'book') inst.pages.push({ M });
+    };
+    const CUSH = [COL.blush, COL.roseLight, COL.cream, COL.sage], BOX = [COL.cream, COL.blush, COL.sage, 0xa9b6c4, 0xd9b77e];
+    const BLK = [COL.rose, COL.cream, COL.slate, COL.ochre, COL.sage, COL.blush], CLO = [COL.cream, COL.blush, COL.sage, 0xd8cfe0];
+    const pick = (arr) => arr[Math.floor(r() * arr.length)];
+    const DAY = [['stack', 30], ['cushion', 18], ['boxes', 14], ['blocks', 16], ['cloth', 12], ['ball', 10]];
+    const kindOf = () => { let t = r() * 100; for (const [k, w] of DAY) if ((t -= w) < 0) return k; return 'stack'; };
+    const RAD = { stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, pix: 0.9 };
+    const element = (kind, x, z, rot, beat) => {
+      if (kind === 'stack') { let y = 0; const n = 1 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { put1('book', x + (r() - 0.5) * 0.15, y + 0.13, z + (r() - 0.5) * 0.15, rot + (r() - 0.5) * 0.6, 1, pick(BOOKS)); y += 0.26; } }
+      else if (kind === 'cushion') { put1('cushion', x, 0.275, z, rot, 1, pick(CUSH)); if (r() < 0.4) put1('cushion', x + 0.15, 0.78, z - 0.1, rot + 0.7, 0.8, pick(CUSH)); else if (r() < 0.4) put1('book', x, 0.68, z, rot + 1.1, 0.85, pick(BOOKS)); }
+      else if (kind === 'boxes') { let y = 0; const n = 1 + Math.floor(r() * 2.4); for (let i = 0; i < n; i++) { const sc = 1 - 0.14 * i; put1('box', x + (r() - 0.5) * 0.2, y + 0.5 * sc, z + (r() - 0.5) * 0.2, rot + (r() - 0.5) * 0.4, sc, pick(BOX)); y += sc; } }
+      else if (kind === 'blocks') { const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const sc = 0.8 + r() * 0.45, a = r() * 6.28, d = r() * 0.75, up = i > 1 && r() < 0.35; put1('block', x + Math.cos(a) * d, (up ? 0.75 : 0) + 0.375 * sc, z + Math.sin(a) * d, r() * 6.28, sc, pick(BLK)); } }
+      else if (kind === 'cloth') { let y = 0; const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { put1('cloth', x + (r() - 0.5) * 0.2, y + 0.08, z + (r() - 0.5) * 0.2, rot + (r() - 0.5) * 0.5, 1, pick(CLO)); y += 0.16; } }
+      else if (kind === 'ball') { put1('ball', x, 0.55, z, 0, 1, pick([COL.rose, COL.cream, COL.slate])); put1('block', x + 0.8, 0.33, z - 0.3, r() * 3, 0.85, pick(BLK)); }
+      else if (kind === 'pix') {             // night: a clump of glowing cubes that slides up out of the floor
+        const n = 1 + Math.floor(r() * 3);
+        for (let i = 0; i < n; i++) { const S = 0.5 + r() * 0.85, a = r() * 6.28, d = i ? 0.4 + r() * 0.4 : 0, up = i === 2 && r() < 0.5;
+          cubes.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: up ? 0.9 : 0, S, ry: r() * 1.5, when: beat - 1.4 - r() * 0.5 }); }
+      }
+    };
+    this.topples = 0;
+    // heaps: a few things of one sort pushed together (books with books, toys with toys), heap after heap,
+    // the first piece of each heap close to the way, the rest spilling outward; between heaps, a gap of any size
+    const THEMES = [['stack', 'stack', 'stack', 'cloth'], ['cushion', 'cushion', 'cloth', 'stack'], ['blocks', 'ball', 'blocks', 'stack'], ['boxes', 'boxes', 'stack', 'cushion'], ['cloth', 'cushion', 'stack', 'ball']];
     for (let k = 0; k < P.length - 1; k++) {
-      const a = P[k], b = P[k + 1], L = (b.beat - a.beat) * MPB;
-      const ux = a.dir === 'A' ? 1 : 0, uz = a.dir === 'B' ? 1 : 0;
-      for (let s = 0.9; s < L + 0.9; s += 1.5) {
-        const beat = a.beat + s / MPB;
-        if (beat < -1.2) continue;
-        const night = beat >= DROP;
-        for (const side of [1, -1]) {
-          const lat = side * (HALF + GAP + 0.12);
-          const x = a.x + ux * s + uz * lat, z = a.z + uz * s + ux * lat;
-          if (!night) {
-            const h = 1.5 + r() * 0.55, far = h + 0.1;       // fallen, it reaches `far` away from the road
-            const fx0 = ux ? x - BL / 2 : (side > 0 ? x : x - far), fx1 = ux ? x + BL / 2 : (side > 0 ? x + far : x);
-            const fz0 = uz ? z - BL / 2 : (side > 0 ? z : z - far), fz1 = uz ? z + BL / 2 : (side > 0 ? z + far : z);
-            if (!this.fits(fx0, fx1, fz0, fz1, { b0: beat - 4, b1: beat + 4 })) continue;
-            const ry = a.dir === 'A' ? (side > 0 ? Math.PI : 0) : (side > 0 ? -Math.PI / 2 : Math.PI / 2);
-            books.push({ x, z, ry, h: h / BH, when: beat - 0.85, col: BOOKS[Math.floor(r() * BOOKS.length)], tilt: (r() - 0.5) * 0.06 });
-            this.boxes.push({ x0: fx0, x1: fx1, z0: fz0, z1: fz1 });
-          } else {
-            const S = 0.75 + r() * 0.45, c = S / 2;
-            const x0 = x - c + (side > 0 && uz ? c : 0) - (side < 0 && uz ? c : 0), z0 = z - c + (side > 0 && ux ? c : 0) - (side < 0 && ux ? c : 0);
-            if (!this.fits(x0, x0 + S, z0, z0 + S, { b0: beat - 4, b1: beat + 4 })) continue;
-            cubes.push({ x: x0 + c, z: z0 + c, S, when: beat - 1.6 - r() * 0.3, ry: (r() - 0.5) * 0.2, glow: r() });
-            this.boxes.push({ x0, x1: x0 + S, z0, z1: z0 + S });
+      const a = P[k], b = P[k + 1], L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      if (a.beat < DROP - 1 && L >= 4 && r() < 0.6) this.topple(a, L, ux, uz, r() < 0.5 ? 1 : -1);
+      for (const side of [1, -1]) {
+        let s = -0.6 + r() * 1.6;
+        while (s < L + 0.6) {
+          const night0 = a.beat + s / MPB >= DROP, theme = THEMES[Math.floor(r() * THEMES.length)];
+          const n = 2 + Math.floor(r() * 4), span = 1.0 + r() * 2.0;
+          for (let i = 0; i < n; i++) {
+            const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < -1.6) continue;
+            const kind = night0 ? 'pix' : theme[Math.floor(r() * theme.length)], R = RAD[kind];
+            const near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.6);
+            const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
+            if (!this.fits(x - R, x + R, z - R, z + R, { b0: beat - 4, b1: beat + 4 })) continue;
+            this.boxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8 });
+            element(kind, x, z, r() * 6.28, beat);
           }
+          s += span + 0.5 + r() * r() * 4.5;
         }
       }
     }
-    const coverG = rbox(BL, BH, BT, 0.05).clone().translate(0, BH / 2, -BT / 2);
-    const pagesG = rbox(BL - 0.06, BH - 0.12, BT * 0.7, 0.03).clone().translate(0.0, BH / 2 + 0.03, -BT / 2 - 0.02);
-    const cover = new THREE.InstancedMesh(coverG, new THREE.MeshStandardMaterial({ roughness: 0.8 }), books.length);
-    const pages = new THREE.InstancedMesh(pagesG, mat(COL.cream), books.length);
-    const col = new THREE.Color();
-    books.forEach((b, i) => cover.setColorAt(i, col.set(b.col)));
-    for (const m of [cover, pages]) { m.castShadow = true; m.receiveShadow = true; this.root.add(m); }
-    const cubeM = new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 1.0, roughness: 0.3, transparent: true, opacity: 0.9 });
-    const cube = new THREE.InstancedMesh(rbox(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
-    cubes.forEach((c, i) => cube.setColorAt(i, col.setRGB(0.85 + 0.15 * c.glow, 0.95 + 0.05 * c.glow, 1)));
+    const mk = (kind, g, m) => { const list = inst[kind]; if (!list.length) return;
+      const im = new THREE.InstancedMesh(g, m, list.length); const col = new THREE.Color();
+      list.forEach((o, i) => { im.setMatrixAt(i, o.M); if (o.col !== undefined) im.setColorAt(i, col.set(o.col)); });
+      im.castShadow = true; im.receiveShadow = true; this.root.add(im); };
+    mk('book', rboxLite(1.3, 0.26, 1.0, 0.05), new THREE.MeshStandardMaterial({ roughness: 0.8 }));
+    mk('pages', rboxLite(1.22, 0.18, 0.96, 0.03).clone().translate(0.06, 0, 0), mat(COL.cream));
+    mk('cushion', rboxLite(1.6, 0.55, 1.6, 0.26), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    mk('box', rboxLite(1.4, 1.0, 1.1, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.85 }));
+    mk('block', rboxLite(0.75, 0.75, 0.75, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+    mk('ball', geo('ball', () => new THREE.SphereGeometry(0.55, 16, 12)), new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+    mk('cloth', rboxLite(1.3, 0.16, 0.95, 0.07), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    const cubeM = this.pixCubeMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 1.0, roughness: 0.3 });
+    const cube = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
     cube.castShadow = true; cube.receiveShadow = true; this.root.add(cube);
-    this.lane = { books, cubes, cover, pages, cube, last: -1e9 };
-    this.laneUpdate(-1e9, true);
+    this.pileSet = { cubes, cube };
   }
-  laneUpdate(beat, all = false) {
-    const { books, cubes, cover, pages, cube } = this.lane;
-    const M = new THREE.Matrix4(), T = new THREE.Matrix4(), Rx = new THREE.Matrix4(), S = new THREE.Matrix4(), Ry = new THREE.Matrix4();
-    const FALL = 0.5, RISE = 0.7;                   // beats
-    let dirty = false;
-    books.forEach((b, i) => {
-      const p = (beat - b.when) / FALL;
-      if (!all && (p < -0.2 || p > 1.6) && b.done === (p > 1.6)) return;
-      b.done = p > 1.6;
-      let th = b.tilt;
-      if (p > 0) th = p < 1 ? Math.PI / 2 * p * p : Math.PI / 2 - (p < 1.35 ? Math.sin((p - 1) / 0.35 * Math.PI) * 0.09 : 0);
-      M.makeTranslation(b.x, 0, b.z).multiply(Ry.makeRotationY(b.ry)).multiply(Rx.makeRotationX(-th)).multiply(S.makeScale(1, b.h, 1));
-      cover.setMatrixAt(i, M); pages.setMatrixAt(i, M); dirty = true;
+  topple(a, L, ux, uz, side) {
+    const r = this.r, s = L * (0.3 + r() * 0.4), beat = a.beat + s / MPB;
+    const ox = uz * side, oz = ux * side, D = 1.0, near = HALF + GAP + 0.5;
+    const cx = a.x + ux * s + ox * (near + D / 2), cz = a.z + uz * s + oz * (near + D / 2);
+    const n = 5 + Math.floor(r() * 3), H = n * 0.26;
+    if (!this.fits(cx - 0.9, cx + 0.9, cz - 0.9, cz + 0.9, { b0: beat - 4, b1: beat + 4 })) return;
+    if (!this.fits(Math.min(cx, cx + ox * (H + 0.6)) - 0.8, Math.max(cx, cx + ox * (H + 0.6)) + 0.8, Math.min(cz, cz + oz * (H + 0.6)) - 0.8, Math.max(cz, cz + oz * (H + 0.6)) + 0.8, { b0: beat - 4, b1: beat + 4 })) return;
+    const pivot = new THREE.Group(); pivot.position.set(cx + ox * D / 2, 0, cz + oz * D / 2); this.root.add(pivot);
+    for (let i = 0; i < n; i++) {
+      const b = mesh(rboxLite(1.3, 0.26, 1.0, 0.05), mat(BOOKS[Math.floor(r() * BOOKS.length)]), -ox * D / 2 + (r() - 0.5) * 0.12, 0.13 + i * 0.26, -oz * D / 2 + (r() - 0.5) * 0.12);
+      b.rotation.y = (ux ? 0 : Math.PI / 2) + (r() - 0.5) * 0.35; pivot.add(b);
+    }
+    this.boxes.push({ x0: cx - 0.9, x1: cx + 0.9, z0: cz - 0.9, z1: cz + 0.9 });
+    // tip outward: about the road's direction, the top moving away from the road
+    const ax = new THREE.Vector3(ux, 0, uz), sign = Math.sign((uz * 0 - 0 * 1) * ox + (ux * 1 - uz * 0) * oz - (uz * 1) * ox) || 1;
+    const cross = new THREE.Vector3().crossVectors(ax, new THREE.Vector3(0, 1, 0));
+    const dir = Math.sign(cross.x * ox + cross.z * oz) || sign;
+    this.at(beat - 0.8, (instant) => {
+      const end = 1.32 * dir;
+      if (instant) { pivot.quaternion.setFromAxisAngle(ax, end); return; }
+      tween(0.42, k => { const t = k < 0.85 ? (k / 0.85) ** 2 : 1 - Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.05; pivot.quaternion.setFromAxisAngle(ax, end * t); });
     });
-    if (dirty) { cover.instanceMatrix.needsUpdate = true; pages.instanceMatrix.needsUpdate = true; }
-    dirty = false;
+    this.topples++;
+  }
+  pileUpdate(beat, all = false) {
+    const { cubes, cube } = this.pileSet, M = new THREE.Matrix4(), Ry = new THREE.Matrix4(), S = new THREE.Matrix4(), RISE = 0.7;
+    let dirty = false;
     cubes.forEach((c, i) => {
       const p = (beat - c.when) / RISE;
       if (!all && (p < -0.2 || p > 1.4) && c.done === (p > 1.4)) return;
       c.done = p > 1.4;
       const k = clamp(p, 0, 1), y = -c.S * 1.3 * (1 - ease.back(k)), s = p <= 0 ? 0.0001 : c.S;
-      M.makeTranslation(c.x, y + c.S / 2, c.z).multiply(Ry.makeRotationY(c.ry)).multiply(S.makeScale(s, s, s));
+      M.makeTranslation(c.x, c.y + y + c.S / 2, c.z).multiply(Ry.makeRotationY(c.ry)).multiply(S.makeScale(s, s, s));
       cube.setMatrixAt(i, M); dirty = true;
     });
     if (dirty) cube.instanceMatrix.needsUpdate = true;
@@ -1034,14 +1109,126 @@ export class World {
       });
     }
   }
+  // ------------------------------------------------------------ the night half (bars 9-16): the dream builds itself
+  // floor chunks far from the road drop into the starry dark on the drop, nearest first
+  dropTiles() {
+    const h = this.posAt(DROP), list = (this.holeCells || []).filter(c => Math.hypot(c.x - h.x, c.z - h.z) < 75);
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(rboxLite(CELL * 0.98, 0.45, CELL * 0.98, 0.04), new THREE.MeshStandardMaterial({ map: woodTex(), color: 0x6f75a8, roughness: 0.7 }), list.length);
+    im.frustumCulled = false; im.receiveShadow = true; this.root.add(im);
+    const r = rng(12), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const P = list.map(c => ({ ...c, d: Math.hypot(c.x - h.x, c.z - h.z) / 26 + r() * 0.25, rx: (r() - 0.5) * 3, rz: (r() - 0.5) * 3 }));
+    tween(5, k => {
+      const t = k * 5;
+      P.forEach((c, i) => {
+        const tt = Math.max(0, t - c.d), a = tt < 1.8 ? 1 : Math.max(0, 1 - (tt - 1.8) / 0.8);
+        e.set(c.rx * tt, 0, c.rz * tt); q.setFromEuler(e);
+        M.compose(v.set(c.x, -0.23 - 6 * tt * tt, c.z), q, sc.setScalar(Math.max(0.001, a))); im.setMatrixAt(i, M);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (k >= 1) this.root.remove(im);
+    });
+  }
+  // on both sides, towers of glowing cubes stack themselves up on the half-beat; a few cubes glow amber like lit windows
+  nightTowers() {
+    const mid = this.midline(), r = rng(808), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, white = [], amber = [];
+    let acc = 0;
+    for (const m of mid) {
+      if (m.beat < DROP - 1 || m.beat > this.endBeat - 5) continue;
+      if ((acc += 1) < 3.4) continue; acc = r() * 1.6;
+      for (const side of [1, -1]) {
+        if (r() < 0.2) continue;
+        const lat = 8 + r() * 7, S = 1.0 + r() * 1.0, n = 3 + Math.floor(r() * 8);
+        const x = m.x + PX * side * lat + (r() - 0.5) * 2.5, z = m.z + PZ * side * lat + (r() - 0.5) * 2.5, hh = S * 0.62;
+        if (!this.fits(x - hh, x + hh, z - hh, z + hh, { gap: 2.4 })) continue;
+        this.boxes.push({ x0: x - hh, x1: x + hh, z0: z - hh, z1: z + hh });
+        const start = Math.max(DROP + 0.25 + r() * 0.75, m.beat - 4 + r() * 0.5), ry = (r() - 0.5) * 0.4;
+        let y = 0;
+        for (let i = 0; i < n; i++) {
+          const sz = S * (1 - 0.035 * i) * (0.9 + r() * 0.15);
+          (r() < 0.15 ? amber : white).push({ x: x + (r() - 0.5) * 0.14, z: z + (r() - 0.5) * 0.14, y: y + sz / 2, s: sz, ry: ry + (r() - 0.5) * 0.25, land: start + i * 0.5 });
+          y += sz;
+        }
+      }
+    }
+    const mw = new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 0.8, roughness: 0.3 });
+    const ma = new THREE.MeshStandardMaterial({ color: 0xffe6c4, emissive: COL.amber, emissiveIntensity: 1.2, roughness: 0.35 });
+    const imW = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), mw, Math.max(1, white.length));
+    const imA = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), ma, Math.max(1, amber.length));
+    for (const im of [imW, imA]) { im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; this.root.add(im); }
+    this.towerSet = { white, amber, imW, imA, mw, ma };
+  }
+  towerUpdate(beat, all = false) {
+    const T = this.towerSet, M = new THREE.Matrix4(), Ry = new THREE.Matrix4(), S = new THREE.Matrix4(), DUR = 0.35;
+    for (const [list, im] of [[T.white, T.imW], [T.amber, T.imA]]) {
+      let dirty = false;
+      list.forEach((c, i) => {
+        const p = (beat - (c.land - DUR)) / DUR;
+        if (!all && (p < -0.3 || p > 1.6) && c.done === (p > 1.6)) return;
+        c.done = p > 1.6;
+        const vis = p > 0, y = c.y + (vis ? 8 * (1 - ease.bounce(clamp(p, 0, 1))) : 0), s = vis ? c.s : 0.0001;
+        M.makeTranslation(c.x, y, c.z).multiply(Ry.makeRotationY(c.ry)).multiply(S.makeScale(s, s, s));
+        im.setMatrixAt(i, M); dirty = true;
+      });
+      if (dirty) im.instanceMatrix.needsUpdate = true;
+    }
+  }
+  // strings of tiny star lights across the dark, high up: the nearest layer at night
+  nightStrings() {
+    const mid = this.midline(), r = rng(99), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, bulbs = [], objs = [];
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x8d93c9, transparent: true, opacity: 0.45 });
+    let acc = 6;
+    for (const m of mid) {
+      if (m.beat < DROP + 1) continue; if (m.beat > this.endBeat - 4) break;
+      if ((acc += 1) < 12) continue; acc = r() * 4;
+      const n = 34, pts = [], tilt = (r() - 0.5) * 4;
+      for (let k = 0; k <= n; k++) { const u = k / n, lat = lerp(-12.5, 12.5, u), sag = 2.6 * Math.sin(Math.PI * u);
+        pts.push(new THREE.Vector3(m.x + PX * lat + tilt * u * 0.3, 8.8 - sag + (u - 0.5) * 0.8, m.z + PZ * lat - tilt * u * 0.3)); }
+      objs.push(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+      for (let k = 1; k < n; k++) bulbs.push(pts[k].clone().setY(pts[k].y - 0.12));
+    }
+    const bm = new THREE.InstancedMesh(sphere(8), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xd7f7ff, emissiveIntensity: 2.6 }), Math.max(1, bulbs.length));
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(0.1, 0.1, 0.1);
+    bulbs.forEach((p, k) => { M.compose(p, q, one); bm.setMatrixAt(k, M); });
+    objs.push(bm);
+    for (const o of objs) { o.visible = false; this.root.add(o); }
+    this.at(DROP + 0.5, () => objs.forEach(o => { o.visible = true; }));
+  }
+  // far ahead, a pillar of light: where the dream is going (the canyon's light pillar comes next)
+  pillar() {
+    const p = this.posAt(this.endBeat - 2.5);
+    const tex = canvasTex(32, 256, (c, W, H) => { const g = c.createLinearGradient(0, H, 0, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
+    const m1 = new THREE.MeshBasicMaterial({ map: tex, color: 0xbff6ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const m2 = m1.clone(); m2.opacity = 0.75;
+    const g = new THREE.Group(); g.position.set(p.x + 7, 0, p.z + 7);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 150, 28, 1, true), m1); outer.position.y = 75; g.add(outer);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 150, 20, 1, true), m2); inner.position.y = 75; g.add(inner);
+    const base = glow(0xbff6ff, 26, 0.85); base.position.y = 1.5; base.material.fog = false; g.add(base);
+    g.visible = false; this.root.add(g); this.pillarMats = [m1, m2];
+    this.at(DROP, () => { g.visible = true; });
+  }
+  highLamps() {             // a second row of amber lamps hanging high, close to the camera
+    const mid = this.midline(), r = rng(66), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
+    let acc = 3;
+    for (const m of mid) {
+      if (m.beat < DROP) continue; if (m.beat > this.endBeat - 6) break;
+      if ((acc += 1) < 7) continue; acc = r() * 3;
+      const side = r() < 0.5 ? 1 : -1, lat = side * (3 + r() * 5);
+      const p = makePendant(r, 7 + r() * 2.2);
+      if (!this.put(p, m.x + PX * lat, m.z + PZ * lat, 0, { floor: false, gap: 1.0 })) continue;
+      this.nightPend.push(p); p.g.visible = false;
+      this.at(Math.max(DROP, m.beat - 3), (instant) => { p.g.visible = true; if (instant) return;
+        const y = p.swing.position.y; tween(0.7, k2 => { p.swing.position.y = y + 10 * (1 - ease.bounce(k2)); }); });
+    }
+  }
   nightLamps() {
     const P = this.P, r = this.r;
     this.nightPend = [];
     for (let k = 0; k < P.length - 1; k++) {
       const a = P[k], b = P[k + 1]; if (b.beat <= DROP) continue;
-      const L = (b.beat - a.beat) * MPB; if (L < 5 || r() < 0.3) continue;
+      const L = (b.beat - a.beat) * MPB; if (L < 4) continue;
       const ux = a.dir === 'A' ? 1 : 0, uz = a.dir === 'B' ? 1 : 0, side = r() < 0.5 ? 1 : -1, s = L * (0.3 + r() * 0.4);
-      const lat = side * (2.4 + r() * 1.6);
+      const lat = side * (2.4 + r() * 2.8);
       const p = makePendant(r, 4.2 + r() * 1.2);
       if (!this.put(p, a.x + ux * s + uz * lat, a.z + uz * s + ux * lat, 0, { floor: false, gap: 1.2 })) continue;
       this.nightPend.push(p);
@@ -1056,7 +1243,8 @@ export class World {
 
   // ------------------------------------------------------------ playing
   skipTo(beat) {            // a run that starts later: everything before it has already happened
-    if (this.lane) this.laneUpdate(beat, true);
+    if (this.pileSet) this.pileUpdate(beat, true);
+    if (this.towerSet) this.towerUpdate(beat, true);
     while (this.ev < this.events.length && this.events[this.ev].beat <= beat) this.events[this.ev++].fn(true);
     this.lastBeat = beat;
   }
@@ -1106,7 +1294,15 @@ export class World {
       const want = d < 26 ? clamp(Math.atan2(wx, wz), -1.0, 1.0) : 0;
       b.head.rotation.y += (want - b.head.rotation.y) * Math.min(1, dt * 4);
     }
-    this.laneUpdate(beat);
+    this.pileUpdate(beat);
+    if (this.towerSet) this.towerUpdate(beat);
+    if (beat >= DROP) {                     // the night breathes on the beat
+      const pulse = Math.exp(-(beat - Math.floor(beat)) * 5);
+      this.pixCubeMat.emissiveIntensity = 0.8 + 0.7 * pulse;
+      if (this.towerSet) { this.towerSet.mw.emissiveIntensity = 0.55 + 0.9 * pulse; this.towerSet.ma.emissiveIntensity = 0.9 + 1.2 * pulse; }
+      if (this.nightTiles) this.nightTiles.material.opacity = 0.45 + 0.5 * pulse;
+      if (this.pillarMats) { this.pillarMats[0].opacity = 0.3 + 0.2 * pulse; this.pillarMats[1].opacity = 0.65 + 0.3 * pulse; }
+    }
     if (this.dust && this.dust.visible) {
       const p = this.dust.geometry.attributes.position, a = p.array;
       for (let i = 0; i < a.length; i += 3) {
