@@ -5,15 +5,15 @@
 
 Rules: art/style-bible.md. Line scale S = 11 x real size, flat shading, solid colours,
 material names = palette keys, origin at the bottom centre, front (foot end) facing Blender -Y.
-Original design: a single bed with a cream rounded headboard, pink quilted duvet folded back
-over a white sheet, two puffy pillows and one heart cushion.
+After the film (Jerry, 2026-12-16: the film is the first reference): an old brass bed with
+spindles and scrolls, a big dusty mauve-pink duvet, puffy pillows with pink blotches, a checked cushion.
 
 Nodes the game can animate on a tap (origin where it "springs" from):
-  frame     headboard, rails, legs (no footboard)          (static)
+  frame     brass head and foot ends, side rails          (static)
   mattress  white mattress + folded sheet   (static)
   duvet     pink duvet                      (squash/stretch: origin at the mattress top)
   pillow_a  pillow_b                        (bounce: origin under each pillow)
-  heart     heart cushion                   (pop: origin under it)
+  cushion   checked cushion                 (pop)
 """
 import math
 import os
@@ -30,10 +30,10 @@ import lowpoly as lp  # noqa: E402
 
 S = 11.0
 PALETTE = {
-    "pal_bed_frame": "#efe4d2",   # warm cream painted wood
-    "pal_linen": "#f7f4ef",       # mattress, sheet, pillows
-    "pal_bed_pink": "#f0a3ba",    # duvet (pink is allowed on the bed only)
-    "pal_heart": "#e4849f",       # heart cushion, one step deeper than the duvet
+    "pal_bed_frame": "#8c6a3e",   # old brass / dark gold metal bed
+    "pal_linen": "#f4e9ec",       # sheet, pillow ground, light checks
+    "pal_bed_pink": "#c98ea4",    # dusty mauve-pink duvet
+    "pal_heart": "#e7a2b8",       # pink blotches on the pillows, dark checks on the cushion
 }
 
 # real sizes in metres (scaled by S below)
@@ -92,36 +92,58 @@ def obj_from(name, bm, mats, origin=(0, 0, 0)):
 
 # ---------------------------------------------------------------- parts (real metres, scaled at the end)
 
+def tube(bm, p0, p1, r, sides=6):
+    p0, p1 = Vector(p0), Vector(p1)
+    axis = (p1 - p0).normalized()
+    side = axis.cross(Vector((0, 0, 1)) if abs(axis.z) < 0.9 else Vector((1, 0, 0))).normalized()
+    up = axis.cross(side)
+    rings = []
+    for p in (p0, p1):
+        rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * i / sides) +
+                                        up * math.sin(2 * math.pi * i / sides)) * r) for i in range(sides)])
+    for i in range(sides):
+        j = (i + 1) % sides
+        bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[1])
+
+
+def ring_xz(bm, cx, y, cz, R, r, seg=8):
+    """Small scroll / ring in the XZ plane (the curly bits of an old brass bed)."""
+    pts = [Vector((cx + R * math.cos(2 * math.pi * i / seg), y, cz + R * math.sin(2 * math.pi * i / seg)))
+           for i in range(seg)]
+    for i in range(seg):
+        tube(bm, pts[i], pts[(i + 1) % seg], r, sides=4)
+
+
+def ball(bm, c, r):
+    res = bmesh.ops.create_uvsphere(bm, u_segments=6, v_segments=4, radius=r)
+    for v in res["verts"]:
+        v.co += Vector(c)
+
+
+def bed_end(bm, y, top, bars, rail_low):
+    """Brass end: two posts with ball finials, a top rail, a lower rail, spindles, two scrolls."""
+    hx = W / 2 + 0.03
+    post_r, bar_r = 0.022, 0.009
+    for sx in (-1, 1):
+        tube(bm, (sx * hx, y, 0), (sx * hx, y, top), post_r, sides=8)
+        ball(bm, (sx * hx, y, top + 0.03), 0.034)
+    tube(bm, (-hx, y, top - 0.04), (hx, y, top - 0.04), 0.014)
+    tube(bm, (-hx, y, rail_low), (hx, y, rail_low), 0.014)
+    for i in range(1, bars):
+        x = -hx + 2 * hx * i / bars
+        tube(bm, (x, y, rail_low), (x, y, top - 0.04), bar_r, sides=4)
+    for sx in (-1, 1):
+        ring_xz(bm, sx * hx * 0.5, y, (rail_low + top - 0.04) / 2, 0.06, 0.007)
+
+
 def build_frame(m):
     bm = bmesh.new()
-    hx = W / 2 + 0.04
-    # headboard at +Y, rounded top corners, a slightly thicker cap rail on top
-    vs = rounded_slab(bm, hx, 0.0, HEAD_H, L / 2, L / 2 + HEAD_T, 0.22, seg=5)
-    bevel_all(bm, vs, 0.012)
-    # two inset panels on the headboard face (reads at 40 deg as soft grooves)
-    for px in (-hx / 2, hx / 2):
-        vs = box(bm, px - hx / 2 + 0.08, px + hx / 2 - 0.08, L / 2 - 0.012, L / 2, MAT_TOP + 0.12, HEAD_H - 0.16)
-        bevel_all(bm, vs, 0.01)
-    # no footboard: the duvet hangs freely over the foot end (cleaner silhouette from the 40 deg camera)
-    vs = box(bm, -hx, hx, -L / 2 - 0.03, -L / 2 + 0.01, LEG_H, RAIL_TOP)
-    bevel_all(bm, vs, 0.01)
-    # side rails
+    bed_end(bm, L / 2 + 0.03, HEAD_H, 9, RAIL_TOP + 0.05)
+    bed_end(bm, -L / 2 - 0.03, 0.78, 7, RAIL_TOP)
     for sx in (-1, 1):
-        x0, x1 = sorted((sx * (W / 2 + 0.04), sx * (W / 2 - 0.02)))
-        vs = box(bm, x0, x1, -L / 2, L / 2, LEG_H, RAIL_TOP)
-        bevel_all(bm, vs, 0.01)
-    # turned legs under the four corners (8-sided, tapering)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            cx, cy = sx * (W / 2 - 0.0), (L / 2 + HEAD_T / 2) if sy > 0 else (-L / 2 + 0.01)
-            rings = []
-            for z, r in ((0.0, 0.028), (LEG_H, 0.04)):
-                rings.append([bm.verts.new((cx + r * math.cos(2 * math.pi * i / 8 + math.pi / 8),
-                                            cy + r * math.sin(2 * math.pi * i / 8 + math.pi / 8), z))
-                              for i in range(8)])
-            for i in range(8):
-                bm.faces.new((rings[0][i], rings[0][(i + 1) % 8], rings[1][(i + 1) % 8], rings[1][i]))
-            bm.faces.new(list(reversed(rings[0])))
+        tube(bm, (sx * (W / 2 + 0.03), -L / 2 - 0.03, RAIL_TOP - 0.06), (sx * (W / 2 + 0.03), L / 2 + 0.03, RAIL_TOP - 0.06), 0.02)
     return obj_from("frame", bm, [m["pal_bed_frame"]])
 
 
@@ -142,16 +164,17 @@ def build_duvet(m, rng):
     bm = bmesh.new()
     nx, ny = 8, 12                      # even: quilt squares are 2 x 2 cells
     x_half = W / 2 - 0.02
-    y_head, y_foot = L / 2 - 0.72, -L / 2 - 0.01
-    top_z = MAT_TOP + 0.06
+    y_head, y_foot = L / 2 - 0.72, -L / 2 + 0.005
+    top_z = MAT_TOP + 0.09
     grid = []
     for j in range(ny + 1):
         row = []
         for i in range(nx + 1):
             x = -x_half + 2 * x_half * i / nx
             y = y_foot + (y_head - y_foot) * j / ny
-            centre = i % 2 == 1 and j % 2 == 1
-            z = top_z + (0.045 if centre else 0.0) + rng.uniform(-0.006, 0.006)
+            centre = 0 < i < nx and 0 < j < ny
+            # soft rumpled folds (the film's duvet is plain and heavy, not quilted)
+            z = top_z + 0.035 * math.sin(x * 6.0 + y * 2.0) * math.cos(y * 4.5 - x) + rng.uniform(-0.01, 0.01)
             if centre:
                 x += rng.uniform(-0.012, 0.012)
                 y += rng.uniform(-0.012, 0.012)
@@ -177,6 +200,8 @@ def build_duvet(m, rng):
             roll.append(bm.verts.new(v.co + d * 0.02 + Vector((0, 0, -0.03))))
             hem.append(bm.verts.new(v.co + d * 0.03 + Vector((0, 0, -0.06))))
             continue
+        if abs(v.co.y - y_foot) < 1e-3:      # foot edge drops inside the brass foot rail
+            d = Vector((d.x, d.y * 0.15, 0))
         roll.append(bm.verts.new(v.co + d * 0.075 + Vector((0, 0, -0.05))))
         wave = 0.022 * math.sin(k * 1.9) + rng.uniform(-0.006, 0.006)
         hem.append(bm.verts.new(v.co + d * (0.10 + 0.02 * math.sin(k * 1.3)) +
@@ -195,7 +220,7 @@ def pillow_bm(lx, ly, lz, rng, nx=4, ny=3, nz=2):
     """Puffy pillow: a grid box squeezed thin at the rim, full in the middle, corners pinched."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=2.0)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=4, use_grid_fill=True)
     for v in bm.verts:
         x, y, z = v.co
         rim = max(abs(x), abs(y))                   # 0 centre .. 1 rim
@@ -209,48 +234,42 @@ def pillow_bm(lx, ly, lz, rng, nx=4, ny=3, nz=2):
 
 def build_pillows(m, rng):
     objs = []
-    for name, x, y, tilt in (("pillow_a", -0.26, L / 2 - 0.30, 0.20), ("pillow_b", 0.26, L / 2 - 0.26, 0.26)):
-        bm = pillow_bm(0.54, 0.38, 0.20, rng)
+    for name, x, y, tilt in (("pillow_a", -0.24, L / 2 - 0.30, 0.20), ("pillow_b", 0.27, L / 2 - 0.22, 0.30)):
+        bm = pillow_bm(0.62, 0.44, 0.24, rng)
         # lean back against the headboard
         for v in bm.verts:
             v.co = Vector((v.co.x, v.co.y * math.cos(tilt) - v.co.z * math.sin(tilt) * 0.0,
                            v.co.z + max(0.0, v.co.y) * math.sin(tilt)))
-        o = lp.new_object(name, bm, [m["pal_linen"]])
+        blobs = [Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.12, 0.12))) for _ in range(3)]
+        for f in bm.faces:                      # a few soft pink blotches, like a printed pillowcase
+            c = f.calc_center_median()
+            if c.z > 0.1 and any((Vector((c.x, c.y)) - b).length < 0.075 for b in blobs):
+                f.material_index = 1
+        o = lp.new_object(name, bm, [m["pal_linen"], m["pal_heart"]])
         o.location = (x, y, MAT_TOP - 0.01)
         o.rotation_euler = (0, 0, rng.uniform(-0.06, 0.06))
         objs.append(o)
     return objs
 
 
-def build_heart(m):
-    """Heart cushion: heart outline (two arcs + point), puffy, standing up leaning on the pillows."""
-    pts = []
-    n = 18
-    for i in range(n):
-        t = 2 * math.pi * i / n
-        x = 16 * math.sin(t) ** 3
-        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-        pts.append((x / 17 * 0.21, z / 17 * 0.21))
+def build_cushion(m, rng):
+    """Square cushion in a two-tone check, tossed near the foot of the bed."""
     bm = bmesh.new()
-    depth = 0.09
-    zmin = min(p[1] for p in pts)
-    rings = []
-    for y, k in ((-depth / 2, 0.80), (-depth / 4, 0.97), (depth / 4, 0.97), (depth / 2, 0.80)):
-        rings.append([bm.verts.new((x * k, y, (z - zmin) * k + (1 - k) * 0.17)) for x, z in pts])
-    for a, b in zip(rings, rings[1:]):
-        for i in range(n):
-            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
-    cf = bm.faces.new(list(reversed(rings[0])))
-    cb = bm.faces.new(rings[-1])
-    # puff the two big faces: poke a centre vertex outwards
-    for f, s in ((cf, -1), (cb, 1)):
-        r = bmesh.ops.poke(bm, faces=[f])
-        for v in r["verts"]:
-            v.co.y += s * 0.035
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    o = lp.new_object("heart", bm, [m["pal_heart"]])
-    o.location = (0.04, L / 2 - 0.47, MAT_TOP + 0.02)
-    o.rotation_euler = (math.radians(-32), 0, math.radians(10))
+    bmesh.ops.create_cube(bm, size=2.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    lx, ly, lz = 0.40, 0.40, 0.14
+    for v in bm.verts:
+        x, y, z = v.co
+        rim = max(abs(x), abs(y))
+        z *= 1.0 - 0.8 * rim ** 3
+        v.co = Vector((x * lx / 2, y * ly / 2, z * lz / 2 + lz / 2))
+    for f in bm.faces:
+        c = f.calc_center_median()
+        i, j = int((c.x / lx + 0.5) * 4), int((c.y / ly + 0.5) * 4)
+        f.material_index = (i + j) % 2
+    o = lp.new_object("cushion", bm, [m["pal_linen"], m["pal_heart"]])
+    o.location = (-0.30, -L / 2 + 0.42, MAT_TOP + 0.10)
+    o.rotation_euler = (math.radians(6), math.radians(-4), math.radians(28))
     return o
 
 
@@ -258,7 +277,7 @@ def build():
     lp.reset_scene()
     rng = random.Random(7)
     m = {k: mat(k) for k in PALETTE}
-    objs = [build_frame(m), build_mattress(m), build_duvet(m, rng)] + build_pillows(m, rng) + [build_heart(m)]
+    objs = [build_frame(m), build_mattress(m), build_duvet(m, rng)] + build_pillows(m, rng) + [build_cushion(m, rng)]
     # one root so the game can place the whole bed; parts scaled to line scale
     root = bpy.data.objects.new("room_bed", None)
     bpy.context.scene.collection.objects.link(root)
@@ -268,42 +287,6 @@ def build():
         o.parent = root
     bpy.context.view_layer.update()
     return root, objs
-
-
-def preview(objs, path):
-    """40-degree look like the game camera, with a 1 m pink line block for scale."""
-    scn = bpy.context.scene
-    floor = bmesh.new()
-    box(floor, -40, 40, -40, 40, -0.2, 0.0)
-    lp.new_object("floor", floor, [lp.palette_material("pal_floor_prev", "#d8c3a8")])
-    line = bmesh.new()
-    box(line, 9.5, 10.5, -16, -6, 0, 1)
-    lp.new_object("line", line, [lp.palette_material("pal_line", "#ff6fae")])
-    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    scn.collection.objects.link(cam)
-    cam.data.lens = 40
-    target = Vector((2, -2, 4))
-    d = Vector((0.55, -1.0, 1.05)).normalized() * 46
-    cam.location = target + d
-    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
-    scn.camera = cam
-    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
-    scn.collection.objects.link(sun)
-    sun.data.energy = 4.5
-    sun.data.angle = math.radians(12)
-    sun.rotation_euler = (math.radians(48), 0, math.radians(-35))
-    scn.world = bpy.data.worlds.new("w")
-    scn.world.use_nodes = True
-    bg = scn.world.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = lp.hex_rgba("#dcecf2")
-    bg.inputs[1].default_value = 0.55
-    scn.render.engine = "CYCLES"
-    scn.cycles.samples = 48
-    scn.cycles.use_denoising = True
-    scn.render.resolution_x, scn.render.resolution_y = 1280, 720
-    scn.view_settings.view_transform = "AgX"
-    scn.render.filepath = path
-    bpy.ops.render.render(write_still=True)
 
 
 def main():
@@ -319,7 +302,8 @@ def main():
                               export_apply=True, export_normals=True, export_materials="EXPORT")
     print(f"ROOM_BED {tris} tris, {os.path.getsize(out) / 1024:.1f} KB -> {out}")
     if "--no-preview" not in sys.argv:
-        preview(objs, os.path.join(lp.PREVIEWS_DIR, "room_bed.png"))
+        import room_preview
+        room_preview.render(os.path.join(lp.PREVIEWS_DIR, "room_bed.png"))
 
 
 main()
