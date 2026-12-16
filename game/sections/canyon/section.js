@@ -8,6 +8,7 @@
 import { PLAN } from './plan.js';
 
 const R2 = Math.SQRT1_2;
+const CELL_B = 3.2, HALF_B = 1.6;     // corridor block grid
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -16,7 +17,7 @@ const outBack = (t, s = 0.9) => { t = clamp(t, 0, 1) - 1; return 1 + (s + 1) * t
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 export const COLORS = {
-  pal_rock_dark: '#5e2416', pal_rock: '#a2462a', pal_rock_band: '#c97a4c', pal_rock_cap: '#8c6a3e',
+  pal_rock_dark: '#5e2416', pal_rock: '#a2462a', pal_rock_band: '#c97a4c', pal_rock_cap: '#8c6a3e', pal_rock_top: '#b25a36',
   pal_bark: '#4a2e22', pal_leaf_dark: '#1c4029', pal_leaf: '#2f6a3a', pal_shrub: '#3a5a2c', pal_cloud: '#ffffff',
   sand: '#93432a', sand_light: '#a9573a', road_top: '#f3e3d0', road_side: '#c98f68',
   light: '#fff0d2', dust: '#c0714a',
@@ -161,19 +162,13 @@ function build(ctx) {
     };
   });
 
-  // mesas: same placement rule as make_storyboard.py (push ahead until clear of the road and each other)
-  const mesaR = { mesa: 24, butte: 15 }, mesaH = { mesa: 34, butte: 56 };
-  const mesas = [];
-  for (const m of PLAN.mesas) {
-    const [x0, z0] = P.at(m.beat); const hu = U_of(x0, z0), hw = W_of(x0, z0);
-    const r = mesaR[m.kind] * m.s; let ahead = m.ahead, x, z;
-    for (let k = 0; k < 12; k++) {
-      [x, z] = XZ_of(hu + ahead, hw + m.lat);
-      if (distPath(x, z) > r + 8 && mesas.every(o => Math.hypot(x - o.x, z - o.z) > r + o.r + 6)) break;
-      ahead += 20;
-    }
-    mesas.push({ ...m, x, z, r, H: mesaH[m.kind] * m.s * 1.08, yaw: R() * 6.28, t: null });
-  }
+  const tree0 = PLAN.tree ? (() => { const [x0, z0] = P.at(PLAN.tree.beat); return XZ_of(U_of(x0, z0), W_of(x0, z0) + PLAN.tree.lat); })() : null;
+  // clusters: each phrase start lifts a group of corridor blocks out of a pillar of light, ahead of the line
+  // and to one side (docs/handoff.md「建模范围」: no far giants, everything inside the corridor).
+  const mesas = PLAN.clusters.map(m => {
+    const [x0, z0] = P.at(m.beat); const [x, z] = XZ_of(U_of(x0, z0) + m.ahead, W_of(x0, z0) + m.lat);
+    return { ...m, x, z, t: null };
+  });
   const tapFor = b => taps.find(t => Math.abs(t.beat - b) < 1e-3);
   for (const m of mesas) { const t = tapFor(m.beat); if (t) t.mesa = m; }
 
@@ -200,7 +195,7 @@ function build(ctx) {
 
   // --- ground: low-poly sand in a grid that follows the canyon, flat on the road, rising to the walls
   {
-    const du = 15, dw = 15, ua = u0 - 220, ub = u1 + 950, wa = -300, wb = 300;
+    const du = 12, dw = 12, ua = u0 - 90, ub = u1 + 140, wa = -70, wb = 70;
     const nu = Math.ceil((ub - ua) / du), nw = Math.ceil((wb - wa) / dw);
     const hgt = [], pos = [], col = [];
     const r2 = rng(77);
@@ -209,9 +204,7 @@ function build(ctx) {
       const u = ua + i * du + (j % 2) * du * 0.5, w = cw(u) + wa + j * dw + (r2() - 0.5) * 6;
       const [x, z] = XZ_of(u + (r2() - 0.5) * 5, w);
       const d = distPath(x, z), side = Math.abs(w - cw(u));
-      let y = -0.42;
-      if (d > 7) y += smooth((d - 7) / 30) * (r2() * 2.2 - 0.6);
-      y += smooth((side - 60) / 50) * (6 + r2() * 8);
+      const y = -0.42 + (d > 6 ? r2() * 0.3 : 0);
       hgt.push([x, y, z]);
     }
     const V = (i, j) => hgt[i * (nw + 1) + j];
@@ -236,7 +229,7 @@ function build(ctx) {
   // --- the road: cream sandstone slabs that rise out of the sand ahead of the line
   const slabs = [];
   {
-    const top = keep(patchLand(new THREE.MeshLambertMaterial({ color: COLORS.road_top }), U, { shadows: true }));
+    const top = keep(patchLand(new THREE.MeshLambertMaterial({ color: COLORS.road_top, emissive: COLORS.road_top, emissiveIntensity: 0.35 }), U, { shadows: true }));
     const side = keep(patchLand(new THREE.MeshLambertMaterial({ color: COLORS.road_side, flatShading: true }), U));
     const box = keep(new THREE.BoxGeometry(1, 1, 1));
     const all = P.corners.slice().sort((a, b) => a.beat - b.beat);
@@ -254,64 +247,91 @@ function build(ctx) {
     }
   }
 
-  // --- canyon walls: two rows each side, rise in a wave at the start of the section
-  const walls = [];
-  let wallI = null;
-  if (node(A.wall, 'wall')) {
-    for (const s of [-1, 1]) for (const [off, step, sc0, sc1] of [[62, 78, 0.85, 1.2], [100, 96, 1.3, 1.8]]) {
-      for (let u = u0 - 160; u < u1 + 1000; u += step * (0.85 + 0.3 * R())) {
-        const sc = lerp(sc0, sc1, R()), [x, z] = XZ_of(u, cw(u) + s * (off + R() * 14));
-        walls.push({ x, z, u, yaw: -Math.PI / 4 + (R() - 0.5) * 0.35, sx: sc * (0.9 + 0.3 * R()), sy: sc * (0.8 + 0.5 * R()), sz: sc, t: 0 });
-      }
+  // --- the corridor: red rock blocks on a 3.2 m grid, low beside the road and taller toward the edges,
+  // filling one screen width; outside it the fog takes over. The road is the strip cut out of them.
+  const segs = [];
+  { const cs = P.corners.filter(c => c.beat > PLAN.from - 6 && c.beat < PLAN.to + 5).sort((a, b) => a.beat - b.beat);
+    const ends = [{ beat: PLAN.from - 6, ...(([x, z]) => ({ x, z }))(P.at(PLAN.from - 6)) }, ...cs, { beat: PLAN.to + 5, ...(([x, z]) => ({ x, z }))(P.at(PLAN.to + 5)) }];
+    for (let i = 1; i < ends.length; i++) segs.push([ends[i - 1].x, ends[i - 1].z, ends[i].x, ends[i].z]); }
+  const distInf = (x, z) => {           // L∞ distance to the road centre line (the road is axis-aligned)
+    let d = 1e9;
+    for (const [ax, az, bx, bz] of segs) {
+      const cx = clamp(x, Math.min(ax, bx), Math.max(ax, bx)), cz = clamp(z, Math.min(az, bz), Math.max(az, bz));
+      d = Math.min(d, Math.max(Math.abs(x - cx), Math.abs(z - cz)));
     }
-    wallI = instanced(THREE, node(A.wall, 'wall'), walls.length, matFor, { receive: true });
-    wallI.meshes.forEach(m => G.add(m));
+    return d;
+  };
+  const CELL = 3.2, HALF = CELL / 2, CORR = 24;
+  const hash = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const avoidB = [...taps.map(t => [t.hx, t.hz, 2.4])];
+  const blocks = [];
+  {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const [ax, az, bx, bz] of segs) { x0 = Math.min(x0, ax, bx); x1 = Math.max(x1, ax, bx); z0 = Math.min(z0, az, bz); z1 = Math.max(z1, az, bz); }
+    for (let i = Math.floor((x0 - CORR) / CELL); i <= Math.ceil((x1 + CORR) / CELL); i++) for (let j = Math.floor((z0 - CORR) / CELL); j <= Math.ceil((z1 + CORR) / CELL); j++) {
+      const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, d = distInf(x, z);
+      if (d < 1.0 + HALF + 0.35 || d > CORR) continue;
+      if (avoidB.some(a => Math.hypot(a[0] - x, a[1] - z) < a[2] + HALF)) continue;
+      const n = hash(i, j), n2 = hash(j + 7, i - 3);
+      const band = d < 5 ? [0.25, 0.9] : d < 9 ? [0.8, 2.8] : d < 15 ? [2.4, 6] : d < 20 ? [5, 10] : [8, 13];
+      const h = Math.round(lerp(band[0], band[1], n) / 0.5) * 0.5;
+      blocks.push({ x, z, u: U_of(x, z), h, d, kind: n2 < 0.2 ? 'block_chip' : (h > 3.5 && n2 > 0.55 ? 'block_band' : 'block'),
+        yaw: (Math.floor(n2 * 4)) * Math.PI / 2, tint: 0.93 + 0.1 * n + 0.08 * clamp(h / 15, 0, 1), lift: 0, cl: -1, sink: 0 });
+    }
+  }
+  if (tree0) for (let k = blocks.length - 1; k >= 0; k--) if (Math.hypot(blocks[k].x - tree0[0], blocks[k].z - tree0[1]) < 7) blocks.splice(k, 1);
+  mesas.forEach((m, ci) => {
+    for (const b of blocks) {
+      const r = Math.hypot(b.x - m.x, b.z - m.z);
+      if (r < m.r && b.cl < 0) { b.cl = ci; b.lift = Math.round(m.lift * Math.sqrt(1 - r / m.r) * (0.75 + 0.5 * hash(b.x, b.z)) / 0.5) * 0.5; }
+    }
+  });
+  const blockI = {}, blockIdx = [];
+  for (const kind of ['block', 'block_band', 'block_chip']) {
+    const list = blocks.filter(b => b.kind === kind);
+    if (!list.length || !node(A.blocks, kind)) continue;
+    const I = instanced(THREE, node(A.blocks, kind), list.length, matFor, { cast: true, receive: true });
+    const c = new THREE.Color();
+    list.forEach((b, i) => { b.slot = i; for (const m of I.meshes) m.setColorAt(i, c.setScalar(b.tint)); });
+    I.meshes.forEach(m => { m.instanceColor.needsUpdate = true; G.add(m); });
+    blockI[kind] = I;
   }
 
-  // --- mesas, hoodoos, scatter, clouds, tree
-  const mesaI = {};
-  for (const kind of ['mesa', 'butte']) {
-    const list = mesas.filter(m => m.kind === kind);
-    if (!list.length || !node(A.mesa, kind)) continue;
-    mesaI[kind] = instanced(THREE, node(A.mesa, kind), list.length, matFor, { receive: true });
-    mesaI[kind].meshes.forEach(m => G.add(m));
-    list.forEach((m, i) => { m.slot = i; });
-  }
   const hoodooI = node(A.props, 'hoodoo') ? instanced(THREE, node(A.props, 'hoodoo'), taps.length, matFor, { cast: true, receive: true }) : null;
   hoodooI?.meshes.forEach(m => G.add(m));
   const hoodooH = hoodooI ? hoodooI.box.max.y : 6;
 
   const scatter = [];
   {
-    const avoid = [...taps.map(t => [t.hx, t.hz, 2.6]), ...mesas.map(m => [m.x, m.z, m.r + 2])];
-    for (let k = 0; k < 900 && scatter.length < 260; k++) {
-      const u = lerp(u0 - 60, u1 + 160, R()), w = cw(u) + (R() - 0.5) * 2 * 52;
-      const [x, z] = XZ_of(u, w);
-      const kind = R() < 0.55 ? 'shrub' : 'rock', dp = distPath(x, z);
-      if (dp < (kind === 'shrub' ? 7 : 3.4) || avoid.some(a => Math.hypot(a[0] - x, a[1] - z) < a[2])) continue;
-      scatter.push({ x, z, kind, s: (0.7 + R() * 1.6) * (dp < 12 ? 0.6 : 1), yaw: R() * 6.28 });
+    for (let k = 0; k < 3000 && scatter.length < 160; k++) {          // the sand strip beside the road
+      const b = PLAN.from - 6 + R() * (PLAN.to - PLAN.from + 12), [px, pz] = P.at(b), a = R() * 6.283, r = 1.6 + R() * 2.4;
+      const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r, d = distInf(x, z);
+      if (d < 1.5 || d > 3.4 || avoidB.some(q => Math.hypot(q[0] - x, q[1] - z) < 1.6)) continue;
+      scatter.push({ x, z, kind: R() < 0.35 ? 'shrub' : 'rock', s: 0.35 + R() * 0.45, yaw: R() * 6.28, on: null });
     }
-    for (const kind of ['shrub', 'rock']) {
-      const list = scatter.filter(s => s.kind === kind), nd = node(A.props, kind);
-      if (!nd || !list.length) continue;
-      const I = instanced(THREE, nd, list.length, matFor, { cast: kind === 'shrub', receive: true });
-      list.forEach((s, i) => I.set(i, compose(s.x, -0.42, s.z, s.yaw, s.s, s.s * (kind === 'rock' ? 0.8 : 1), s.s)));
-      I.commit(); I.meshes.forEach(m => G.add(m));
-    }
+    for (const b of blocks) if (b.cl < 0 && R() < 0.16) scatter.push({ x: b.x + (R() - 0.5) * 1.4, z: b.z + (R() - 0.5) * 1.4, kind: R() < 0.7 ? 'shrub' : 'rock', s: 0.5 + R() * 0.7, yaw: R() * 6.28, on: b });
+  }
+  const scatterI = {};
+  for (const kind of ['shrub', 'rock']) {
+    const list = scatter.filter(s => s.kind === kind), nd = node(A.props, kind);
+    if (!nd || !list.length) continue;
+    const I = instanced(THREE, nd, list.length, matFor, { cast: kind === 'shrub', receive: true });
+    list.forEach((s, i) => { s.slot = i; });
+    I.meshes.forEach(m => G.add(m)); scatterI[kind] = { I, list };
   }
   const clouds = [];
   let cloudI = null;
   if (node(A.props, 'cloud')) {
-    for (let k = 0; k < 16; k++) {
-      const u = lerp(u0 - 100, u1 + 1100, R()), w = cw(u) + (R() - 0.5) * 900;
-      clouds.push({ u, w, y: 80 + R() * 110, s: 0.9 + R() * 1.4, yaw: R() * 6.28, sp: 2 + R() * 2.5 });
+    for (let k = 0; k < 10; k++) {
+      const u = lerp(u0 - 60, u1 + 500, R()), w = cw(u) + (R() - 0.5) * 300;
+      clouds.push({ u, w, y: 60 + R() * 60, s: 0.9 + R() * 1.4, yaw: R() * 6.28, sp: 2 + R() * 2.5 });
     }
     cloudI = instanced(THREE, node(A.props, 'cloud'), clouds.length, matFor);
     cloudI.meshes.forEach(m => G.add(m));
   }
   let tree = null, canopy = null;
   if (node(A.tree, 'trunk')) {
-    const [x0, z0] = P.at(PLAN.tree.beat); const [x, z] = XZ_of(U_of(x0, z0), W_of(x0, z0) + PLAN.tree.lat);
+    const [x, z] = tree0;
     tree = new THREE.Group(); tree.position.set(x, -0.42, z); tree.scale.setScalar(1.3); tree.rotation.y = 2.2;
     const conv = o => { o.traverse(c => { if (c.isMesh) { c.material = matFor(c.material.name); c.castShadow = true; c.receiveShadow = true; } }); return o; };
     tree.add(conv(node(A.tree, 'trunk').clone()));
@@ -358,7 +378,7 @@ function build(ctx) {
   motes.frustumCulled = false; G.add(motes);
 
   const S = {
-    THREE, P, spb, G, own, U, taps, mesas, mesaI, walls, wallI, hoodooI, hoodooH, clouds, cloudI, tree, canopy,
+    THREE, P, spb, G, own, U, taps, mesas, blocks, blockI, scatterI, hoodooI, hoodooH, clouds, cloudI, tree, canopy,
     slabs, bigShafts, smallShafts, glows, rings, rays, bits, B, motes, motePos, moteSeed, compose, cw, u0, u1,
     lastBeat: -1e9, lastSpawnLeaf: 0, time: 0, finaleAt: null,
   };
@@ -382,15 +402,19 @@ function trigger(S, t, beat, quiet = false) {
   spawn(S, t.hx, -0.3, t.hz, 14, { speed: 3.2, up: 3.5, size: 0.32, life: 0.9, spread: 0.9 });
   if (t.mesa) {
     const m = t.mesa;
-    spawn(S, m.x, 0, m.z, 46, { speed: 14, up: 7, size: 1.6, life: 1.6, spread: m.r * 0.9, g: 9 });
+    spawn(S, m.x, 0, m.z, 30, { speed: 7, up: 6, size: 0.8, life: 1.3, spread: m.r * 0.8, g: 10 });
     if (Math.abs(m.beat - 95.25) < 1e-3) S.finaleAt = beat;
   }
+}
+
+export function specialWeight(sp, beat) {
+  return smooth((beat - sp.in[0]) / (sp.in[1] - sp.in[0])) * (1 - smooth((beat - sp.out[0]) / (sp.out[1] - sp.out[0])));
 }
 
 const SECTION = {
   id: 'verse1', bars: [17, 24], scene: 'canyon',
   assets: {
-    mesa: 'art/models/canyon_mesa.glb', wall: 'art/models/canyon_wall.glb',
+    blocks: 'art/models/canyon_blocks.glb',
     tree: 'art/models/canyon_tree.glb', props: 'art/models/canyon_props.glb',
   },
   road: 'hidden',                 // 路由本段自己画：砂岩石板，提前 2.5 拍从沙里升起（见 update）
@@ -431,50 +455,67 @@ const SECTION = {
       m.position.y = lerp(-1.75, -0.7, k);
       m.visible = k > 0.001;
     }
-    // walls: a wave from the line to the horizon on the first downbeat of the section
-    if (S.wallI) {
-      const hu = (S.u0);
-      S.walls.forEach((w, i) => {
-        const t0 = PLAN.from - 0.1 + clamp((w.u - hu + 80) / 900, 0, 1) * 1.4;
-        const k = outCubic((beat - t0) * spb / 1.0);
-        const y = lerp(-46 * w.sy, 0, k);
-        S.wallI.set(i, compose(w.x, y - 1, w.z, w.yaw, k > 0 ? w.sx : 0.0001, w.sy, w.sz));
-      });
-      S.wallI.commit();
+    // corridor blocks: rise in a wave from the line forward on the first downbeat; clusters lift on their tap;
+    // anything that would sit in the lens or hide the head sinks
+    const camP = cam?.position;
+    const blockY = new Map();
+    for (const b of S.blocks) {
+      const t0 = PLAN.from - 0.2 + clamp((b.u - S.u0 + 30) / 260, 0, 1) * 1.6;
+      const k = outCubic((beat - t0) * spb / 0.9);
+      let lift = 0;
+      if (b.cl >= 0) { const m = S.mesas[b.cl]; if (m.t !== null) lift = b.lift * outBack(sec(m.t) / 1.1, 0.35); }
+      let want = 0;
+      if (camP) {
+        const dx = camP.x - b.x, dz = camP.z - b.z;
+        if (dx * dx + dz * dz < 20) want = 1;
+        const vx = hx - camP.x, vz = hz - camP.z, L2 = vx * vx + vz * vz;
+        const f = ((b.x - camP.x) * vx + (b.z - camP.z) * vz) / L2;
+        if (f > 0 && f < 1) { const px = camP.x + vx * f - b.x, pz = camP.z + vz * f - b.z;
+          if (Math.hypot(px, pz) < HALF_B + 0.7 && b.h + lift > lerp(camP.y, 0.5, f) - 0.4) want = 1; }
+      }
+      b.sink += (want - b.sink) * (1 - Math.exp(-dt / 0.15));
+      const h = Math.max(0.05, (b.h + lift) * (1 - 0.9 * b.sink));
+      const y = lerp(-h - 1.5, -0.42, k);
+      blockY.set(b, y + h);
+      S.blockI[b.kind]?.set(b.slot, compose(b.x, y, b.z, b.yaw, CELL_B * 0.98, h, CELL_B * 0.98));
+    }
+    for (const k in S.blockI) S.blockI[k].commit();
+    for (const kind in S.scatterI) {
+      const { I, list } = S.scatterI[kind];
+      for (const s of list) {
+        const y = s.on ? blockY.get(s.on) : -0.42;
+        I.set(s.slot, compose(s.x, y, s.z, s.yaw, s.s, s.s * (kind === 'rock' ? 0.8 : 1), s.s));
+      }
+      I.commit();
     }
     // the sweeping band of sunlight: entry wave, the breath in bar 20, the finale
     let swU = -1e5, swA = 0, swW = 40;
     const sweepAt = (b0, b1, du0, du1, amt, wid) => { if (beat > b0 && beat < b1) { const k = (beat - b0) / (b1 - b0); swU = S.u0 + lerp(du0, du1, smooth(k)) ; swA = amt * Math.sin(Math.PI * k); swW = wid; } };
-    sweepAt(PLAN.from - 0.1, PLAN.from + 1.6, -20, 900, 0.9, 60);
+    sweepAt(PLAN.from - 0.1, PLAN.from + 1.6, -20, 260, 0.9, 30);
     const [bx, bz] = S.P.at(PLAN.breath[0][0]);
     if (beat > 76.4 && beat < 79.8) { const k = (beat - 76.4) / 3.4; swU = (bx + bz) * R2 + lerp(-10, 420, smooth(k)); swA = 0.55 * Math.sin(Math.PI * k); swW = 45; }
-    if (S.finaleAt !== null) { const k = (beat - S.finaleAt) / 2.2, hu = (hx + hz) * R2; if (k < 1) { swU = lerp(hu + 700, hu - 30, smooth(k)); swA = 0.7 * Math.sin(Math.PI * clamp(k, 0, 1)); swW = 90; } }
+    if (S.finaleAt !== null) { const k = (beat - S.finaleAt) / 2.2, hu = (hx + hz) * R2; if (k < 1) { swU = lerp(hu + 90, hu - 30, smooth(k)); swA = 0.7 * Math.sin(Math.PI * clamp(k, 0, 1)); swW = 90; } }
     S.U.uSweep.value = swU; S.U.uSweepAmt.value = swA; S.U.uSweepW.value = swW;
     const warm = S.finaleAt !== null ? smooth(sec(S.finaleAt) / 1.6) : 0;
     S.U.uWarm.value = warm;
 
-    // mesas + their pillars
-    const bySlot = { mesa: 0, butte: 0 };
+    // cluster pillars
     S.mesas.forEach((m, i) => {
-      const I = S.mesaI[m.kind]; const sh = S.bigShafts[i], ring = S.rings[i];
-      if (m.t === null) { I?.set(m.slot, compose(m.x, -1e4, m.z, 0, 1e-4, 1e-4, 1e-4)); sh.visible = false; ring.visible = false; return; }
+      const sh = S.bigShafts[i], ring = S.rings[i];
+      if (m.t === null) { sh.visible = false; ring.visible = false; return; }
       const s = sec(m.t);
-      const k = outBack(s / 1.15, 0.35);
-      I?.set(m.slot, compose(m.x, lerp(-m.H - 2, -0.6, k), m.z, m.yaw, m.s, m.s * 1.08, m.s));
-      // pillar: falls in 0.14 s, glows, fades over ~2 s
       const big = Math.abs(m.beat - 95.25) < 1e-3;
       sh.visible = s < 3.5;
       if (sh.visible) {
         sh.position.set(m.x, -0.5, m.z);
-        const r = m.r * (big ? 0.7 : 0.95) * (1 + 0.15 * smooth(s / 2));
-        sh.scale.set(r, 520, r);
+        const r = m.r * 0.9 * (1 + 0.15 * smooth(s / 2));
+        sh.scale.set(r, 260, r);
         sh.material.uniforms.uFall.value = clamp(s / 0.14, 0, 1);
-        sh.material.uniforms.uAlpha.value = (big ? 1.5 : 1.0) * (s < 0.14 ? 1.2 : 1.2 * Math.exp(-(s - 0.14) * (big ? 0.8 : 1.35)));
+        sh.material.uniforms.uAlpha.value = (big ? 1.4 : 1.0) * (s < 0.14 ? 1.2 : 1.2 * Math.exp(-(s - 0.14) * (big ? 0.8 : 1.35)));
       }
       ring.visible = s < 1.6;
-      if (ring.visible) { const rr = m.r * (1 + 1.4 * outCubic(s / 1.6)); ring.position.set(m.x, 0.2, m.z); ring.scale.set(rr, 1, rr); ring.material.opacity = 0.8 * (1 - s / 1.6); }
+      if (ring.visible) { const rr = m.r * (1 + 1.2 * outCubic(s / 1.6)); ring.position.set(m.x, 0.2, m.z); ring.scale.set(rr, 1, rr); ring.material.opacity = 0.8 * (1 - s / 1.6); }
     });
-    for (const k in S.mesaI) S.mesaI[k].commit();
 
     // hoodoos, thin shafts, corner glows
     S.taps.forEach((t, i) => {
@@ -555,20 +596,17 @@ const SECTION = {
     if (ctx.scene.fog && S.finaleAt !== null) ctx.scene.fog.color.lerpColors(new THREE.Color(PALETTE.fog), new THREE.Color('#e9cfa6'), warm * 0.6);
   },
 
-  // camera hint: per bar from PLAN.shots, eased over the first 1.6 beats of the bar (bar 20: 2.6); the
-  // last tap (95.25) cranes up. pitch = how far the lens looks down at the aim point, degrees.
+  // camera hint (docs/handoff.md「镜头角度规则」): top-down by default (PLAN.top, pitch about 42°, a little yaw per
+  // bar for life); low angles only in PLAN.specials, which sit in gaps with no tap and are back to top-down a full
+  // beat before the next tap. pitch = how far the lens looks down at the aim point, degrees.
   camera(ctx, beat) {
-    const shots = PLAN.shots;
+    const T = PLAN.top, Y = PLAN.yaw;
     const bar = clamp(Math.floor(beat / 4) + 1, 17, 24);
-    const cur = shots.find(s => s.bar === bar), prev = shots.find(s => s.bar === bar - 1) || cur;
-    const t = bar === 17 ? smooth((beat - 64) / 4) : smooth((beat - (bar - 1) * 4) / (bar === 20 ? 2.6 : 1.6));
-    const o = {};
-    const from = bar === 17 ? { ...cur, dist: 30, h: 13 } : prev;
-    for (const k of ['dist', 'h', 'yaw', 'aim', 'fov']) o[k] = lerp(from[k], cur[k], t);
-    const fin = ctx.canyon?.finaleAt ?? (beat >= 95.25 ? 95.25 : null);
-    if (fin !== null && beat >= fin) {
-      const last = shots[shots.length - 1], k = smooth((beat - fin) / 1.6);
-      for (const key of ['dist', 'h', 'yaw', 'aim', 'fov']) o[key] = lerp(o[key], last[key], k);
+    const yaw = lerp(Y[bar - 1] ?? Y[bar], Y[bar], smooth((beat - (bar - 1) * 4) / 1.6));
+    const o = { dist: T.dist, h: T.h, yaw, aim: T.aim, fov: T.fov };
+    for (const sp of PLAN.specials) {
+      const w = specialWeight(sp, beat);
+      if (w > 0) for (const k in o) o[k] = lerp(o[k], sp.shot[k], w);
     }
     return { distance: o.dist, height: o.h, yaw: o.yaw, aim: o.aim, fov: o.fov, pitch: Math.atan2(o.h - o.aim, o.dist) * 180 / Math.PI };
   },
@@ -583,6 +621,6 @@ const SECTION = {
 };
 
 // 这段的天色、雾、主光（引擎按它打一盏主光 + 半球光 + 雾）。sun = 光从哪个方向来（指向太阳）。
-const PALETTE = { sky: '#3a6cc0', fog: '#a9c3e3', key: '#ffe0b8', hemiSky: '#7fa3e0', hemiGround: '#7a3420', sun: [-0.72, 0.62, -0.12], fogDensity: 0.0013 };
+const PALETTE = { sky: '#3a6cc0', fog: '#b4c8e6', key: '#ffe0b8', hemiSky: '#7fa3e0', hemiGround: '#7a3420', sun: [-0.5, 0.8, -0.35], fogDensity: 0.011 };
 SECTION.palette = PALETTE;
 export default SECTION;

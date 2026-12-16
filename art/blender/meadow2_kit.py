@@ -1,7 +1,12 @@
 """Drop 2 (meadow, bars 33-48) real-time kit for game/sections/meadow/section.js.
 
 Run:   "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P art/blender/meadow2_kit.py
-Writes art/models/meadow2_{grass,flower,pillar,tree,cloud,city,rock}.glb and art/previews/meadow2_kit.png.
+Writes art/models/meadow2_*.glb and art/previews/meadow2_kit.png.
+
+Kit (docs/handoff.md "建模范围"): a small set of modules placed many times along the on-camera corridor
+  block, block_stone      ground blocks (1 x 1 m footprint, 6 m tall, origin bottom centre; scaled in x/z only)
+  tree_round, tree_tall   trees that stand close to the camera; bush; grass; flower; rock; pillar
+Hero object: tree (the swing tree). No clouds or far scenery: the corridor fades into fog and sky colour.
 
 Everything is flat-shaded low poly with palette materials (pal_*); the game recolours by key.
 Animated parts are separate nodes (origin = pivot):
@@ -39,7 +44,8 @@ PALETTE = {
     "pal_seat": "#8a6243",
     "pal_cloud": "#ffffff",
     "pal_cloud_shade": "#c8d6ec",
-    "pal_city": "#7d98bf",
+    "pal_grass_top": "#8cc23c",
+    "pal_earth": "#7a5c3e",
 }
 
 
@@ -57,11 +63,11 @@ def finish(name, bm, keys, loc=(0, 0, 0)):
 def build_grass():
     rng = random.Random(3)
     bm = bmesh.new()
-    for k in range(8):
+    for k in range(5):
         a = rng.uniform(0, 2 * math.pi)
         d = rng.uniform(0.02, 0.22)
         cx, cy = d * math.cos(a), d * math.sin(a)
-        w = rng.uniform(0.045, 0.07)
+        w = rng.uniform(0.055, 0.085)
         h = rng.uniform(0.32, 0.7)
         lean = rng.uniform(0.06, 0.2)
         face = rng.uniform(0, math.pi)
@@ -128,7 +134,8 @@ def build_pillar():
     for f in bm.faces:
         if f.calc_center_median().z > 39.9:
             f.material_index = 2
-    # drop the whole thing so the top surface sits at z = 40.35 -> keep origin at the bottom (convention)
+    for v in bm.verts:                  # origin at the bottom (convention)
+        v.co.z = max(0.0, v.co.z)
     return finish("meadow2_pillar", bm, ["pal_stone", "pal_stone_dark", "pal_moss"])
 
 
@@ -155,6 +162,8 @@ def build_tree():
         for v in ring:
             t = v.co.z / 17
             v.co = Vector((v.co.z, v.co.y + v.co.x * 0.0, 9.0 + v.co.x + 1.6 * t - 0.6 * t * t))
+    for v in bm.verts:
+        v.co.z = max(0.0, v.co.z)
     objs.append(finish("tree_trunk", bm, ["pal_bark", "pal_bark_dark"]))
 
     # crown: a broad umbrella of clumps (separate node so the game can shake it)
@@ -196,7 +205,7 @@ def build_tree():
     for f in bm.faces:
         if f.calc_center_median().z < -L + 0.3:
             f.material_index = 1
-    objs.append(finish("tree_swing", bm, ["pal_rope", "pal_seat"], loc=(12.0, 0.0, top_z - 0.75)))
+    objs.append(finish("tree_swing", bm, ["pal_bark_dark", "pal_bark"], loc=(12.0, 0.0, top_z - 0.75)))
     return objs
 
 
@@ -216,7 +225,7 @@ def build_clouds():
         # flat-ish base
         for v in bm.verts:
             if v.co.z < 0:
-                v.co.z *= 0.25
+                v.co.z = 0.0                 # flat base, origin at the bottom
         bm.normal_update()
         for f in bm.faces:
             f.material_index = 1 if f.normal.z < -0.2 else 0
@@ -224,32 +233,64 @@ def build_clouds():
     return objs
 
 
-# ---------------------------------------------------------------- distant city silhouette (one strip, 600 m)
-def build_city():
-    rng = random.Random(31)
+# ---------------------------------------------------------------- ground blocks (the terrain is made of these)
+def build_block(name, top_key, side_key, jitter=0.0, seed=1):
+    """1 x 1 m footprint, 6 m tall, origin at the bottom centre. Top edge chamfered, a 0.25 m lip of the top colour."""
+    rng = random.Random(seed)
     bm = bmesh.new()
-    x = -300.0
-    while x < 300:
-        w = rng.uniform(8, 22)
-        h = rng.uniform(10, 38) * (1.6 if abs(x) < 80 and rng.random() < 0.4 else 1.0)
-        d = rng.uniform(8, 18)
-        res = bmesh.ops.create_cube(bm, size=1.0)
-        for v in res["verts"]:
-            v.co = Vector((x + w / 2 + v.co.x * w, rng.uniform(-6, 6) * 0 + v.co.y * d, (v.co.z + 0.5) * h))
-        if rng.random() < 0.18:      # a stepped top
-            res = bmesh.ops.create_cube(bm, size=1.0)
-            for v in res["verts"]:
-                v.co = Vector((x + w / 2 + v.co.x * w * 0.55, v.co.y * d * 0.55, h + (v.co.z + 0.5) * h * 0.35))
-        x += w + rng.uniform(-2, 3)
-    # one lattice radio tower, generic
-    base = Vector((40, 0, 0))
-    lp.add_prism(bm, [(0, 9, 0), (30, 4.5, 0), (62, 1.6, 0), (86, 0.3, 0)], 4, rng, cap_top=True)
+    H, LIP, CH = 6.0, 0.25, 0.06
+    def ring(z, half):
+        return [bm.verts.new((x * half, y * half, z)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    r0, r1, r2 = ring(0.0, 0.5), ring(H - LIP, 0.5), ring(H - CH, 0.5)
+    r3 = ring(H, 0.5 - CH)
+    if jitter:
+        for v in r3:
+            v.co.z += rng.uniform(-jitter, jitter)
+    for lo, hi, mi in ((r0, r1, 1), (r1, r2, 0), (r2, r3, 0)):
+        for i in range(4):
+            f = bm.faces.new((lo[i], lo[(i + 1) % 4], hi[(i + 1) % 4], hi[i])); f.material_index = mi
+    bm.faces.new(r3).material_index = 0
+    return finish(name, bm, [top_key, side_key])
+
+
+# ---------------------------------------------------------------- trees and bushes that stand close to the camera
+def build_tree_round():
+    rng = random.Random(51)
+    bm = bmesh.new()
+    lp.add_prism(bm, [(0, 0.45, 0.05), (2.6, 0.32, 0.03), (3.4, 0.26, 0.0)], 7, rng, mat_for_band=lambda i: 2, cap_top=True)
+    for c, r in (((0, 0, 4.6), 2.4), ((1.1, 0.4, 3.9), 1.7), ((-1.0, -0.5, 4.0), 1.6), ((0.2, -0.2, 5.8), 1.5)):
+        lp.add_blob(bm, c, r, rng, subdiv=1, squash=0.85, amount=0.1)
+    bm.normal_update()
+    for f in bm.faces:
+        if f.material_index != 2:
+            f.material_index = 1 if f.normal.z > 0.3 else 0
+    return finish("meadow2_tree_round", bm, ["pal_leaf", "pal_leaf_light", "pal_bark"])
+
+
+def build_tree_tall():
+    rng = random.Random(53)
+    bm = bmesh.new()
+    lp.add_prism(bm, [(0, 0.4, 0.04), (3.0, 0.28, 0.0)], 7, rng, mat_for_band=lambda i: 2, cap_top=True)
+    for z0, r, h in ((2.4, 2.6, 4.2), (4.8, 2.0, 3.8), (7.0, 1.4, 3.6)):
+        _, _, loops = lp.add_prism(bm, [(z0, r, 0.05), (z0 + h, 0.12, 0.0)], 8, rng, mat_for_band=lambda i: 0, cap_top=True, cap_bottom=True)
+    bm.normal_update()
+    for f in bm.faces:
+        if f.material_index != 2:
+            f.material_index = 1 if f.normal.z > 0.45 else 0
+    return finish("meadow2_tree_tall", bm, ["pal_leaf", "pal_leaf_light", "pal_bark"])
+
+
+def build_bush():
+    rng = random.Random(57)
+    bm = bmesh.new()
+    for c, r in (((0, 0, 0.55), 0.8), ((0.7, 0.2, 0.4), 0.55), ((-0.6, -0.2, 0.45), 0.6)):
+        lp.add_blob(bm, c, r, rng, subdiv=1, squash=0.8, amount=0.1)
     for v in bm.verts:
-        if abs(v.co.x) < 10 and abs(v.co.y) < 10 and v.co.z > 0 and len(v.link_faces) and v.co.z <= 86.01:
-            pass
-    for v in list(bm.verts)[-16:]:
-        v.co += base
-    return finish("meadow2_city", bm, ["pal_city"])
+        v.co.z = max(0.0, v.co.z)
+    bm.normal_update()
+    for f in bm.faces:
+        f.material_index = 1 if f.normal.z > 0.3 else 0
+    return finish("meadow2_bush", bm, ["pal_leaf", "pal_leaf_light"])
 
 
 # ---------------------------------------------------------------- chunky rock (debris)
@@ -302,8 +343,10 @@ def main():
     lp.reset_scene()
     os.makedirs(lp.MODELS_DIR, exist_ok=True)
     jobs = [("meadow2_grass", build_grass, 120), ("meadow2_flower", build_flower, 120), ("meadow2_pillar", build_pillar, 1500),
-            ("meadow2_tree", build_tree, 5000), ("meadow2_cloud", build_clouds, 3000), ("meadow2_city", build_city, 2500),
-            ("meadow2_rock", build_rock, 200)]
+            ("meadow2_tree", build_tree, 5000), ("meadow2_rock", build_rock, 200),
+            ("meadow2_block", lambda: build_block("meadow2_block", "pal_grass_top", "pal_earth"), 40),
+            ("meadow2_block_stone", lambda: build_block("meadow2_block_stone", "pal_stone", "pal_stone_dark", 0.08, 3), 40),
+            ("meadow2_tree_round", build_tree_round, 500), ("meadow2_tree_tall", build_tree_tall, 500), ("meadow2_bush", build_bush, 300)]
     built = []
     total = 0
     for name, fn, limit in jobs:
@@ -318,7 +361,7 @@ def main():
         print(f"KIT {name}: {tris} tris, {kb:.1f} KB, nodes {[o.name for o in objs]}, size {dims}")
         built.append((objs, name))
     print(f"KIT total {total:.1f} KB")
-    scale = {"meadow2_grass": 8, "meadow2_flower": 8, "meadow2_rock": 6, "meadow2_cloud": 0.25, "meadow2_city": 0.08}
+    scale = {"meadow2_grass": 8, "meadow2_flower": 8, "meadow2_rock": 6, "meadow2_cloud": 0.25, "meadow2_bush": 3, "meadow2_block": 2, "meadow2_block_stone": 2}
     for objs, name in built:
         if name == "meadow2_cloud":
             for i, o in enumerate(objs):

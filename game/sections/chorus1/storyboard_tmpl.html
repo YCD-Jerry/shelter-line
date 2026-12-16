@@ -45,7 +45,7 @@ tr.a td:first-child{border-left:4px solid var(--green)}
 small{color:var(--mute)}
 li{margin:4px 0}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start}
-.shots img{width:100%;border-radius:8px;display:block}
+.shots img{width:100%;border-radius:8px;display:block}.shots figure{margin:0}.shots figcaption{color:var(--mute);font-size:13px}
 .legend span{display:inline-block;margin-right:16px;color:var(--mute);font-size:14px}
 .sw{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
 @media(max-width:600px){table{font-size:13px}}
@@ -59,14 +59,14 @@ li{margin:4px 0}
 <div class="big">
   <div><b>%NC% 下</b><span>冰柱洞（第 25–28 小节）：每下点亮洞顶的冰凌</span></div>
   <div><b>%NA% 下</b><span>极光雪原（第 29–32 小节）：每下抖一道极光帘</span></div>
-  <div><b>第 29 小节第 1 拍</b><span>记忆点：冲出洞口，镜头抬头，极光铺满天</span></div>
+  <div><b>第 29 小节第 1 拍</b><span>记忆点：冲出洞口，镜头拉开，雾里的极光帘亮起、光落满雪地</span></div>
 </div>
 </header>
 
 <div class="box">
   <p><b>这一段讲什么：</b>一次从暖到冷的换色。线带着峡谷的金色余光冲进漆黑的冰洞，洞顶倒挂的冰凌被她一下下点亮，走过的地方越来越亮；洞口透出绿光，冲出去的那一刻，整片天被极光占满。最后一小节的军鼓滚奏，把路边的冰柱一根根点亮，一直亮到皇冠。</p>
-  <p><b>回应语言（一段一种）：</b>洞里用"亮"（冰凌从尖到根亮起，亮完留余光）；雪原用"抖"（极光帘从天顶往下抖开）。乐句的第一下和小节重拍回应最大；军鼓滚奏不是点击，是线经过时冰柱自己一根根亮。</p>
-  <p><b>路：</b>全段用一级级升起的台阶（引擎接口 <code>road: 'steps'</code>），台阶在线前面约 1.5 拍从下面升起、落位回弹。洞里是从黑暗里浮上来的冰板，雪原上是悬在雪原上空的冰阶。</p>
+  <p><b>回应语言（一段一种）：</b>洞里用"亮"（冰凌从尖到根亮起，亮完留余光）；雪原用"抖"（画面上方雾里的极光帘从上往下抖开，雪地上的绿光跟着亮一档，拐角外侧同时升起冰柱）。乐句的第一下和小节重拍回应最大；军鼓滚奏不是点击，是线经过时冰柱自己一根根亮。</p>
+  <p><b>路和地形（照 handoff"建模范围"）：</b>只做镜头里那一条走廊。路两边铺满高高低低的方块（洞里是暗岩，外面是夜里的雪），离路越远越高、按 0.6 米一级错开；路是从方块里切出来的一道沟，冰台阶在线前 2 拍从沟里升起、落位回弹（引擎接口 <code>road: 'steps'</code>）。走廊外什么都不做，直接被雾吃掉；路永远是画面里最亮的东西。</p>
 </div>
 
 <h2>一、路线俯视图</h2>
@@ -83,16 +83,16 @@ li{margin:4px 0}
 </tbody>
 </table>
 </div>
-<p><small>不是点击、但要发生的：第 29 小节第 1 拍冲出洞口（记忆点）；第 29–32 小节军鼓滚奏，冰柱跑道一根根亮（第 29 小节每十六分音符一根，第 32 小节第 2–4 拍每三十二分音符一根）；第 32 小节第 4 拍后半拍全场一暗；第 33 小节第 1 拍全部一齐亮起。</small></p>
+<p><small>不是点击、但要发生的：第 29 小节第 1 拍冲出洞口（记忆点）；第 29–32 小节军鼓滚奏，冰柱跑道一根根亮（第 29–32 小节每半拍一根，第 32 小节第 2–4 拍的密集滚奏变成每四分之一拍一根）；第 32 小节第 4 拍后半拍全场一暗；第 33 小节第 1 拍全部一齐亮起。</small></p>
 
 <h2>三、镜头</h2>
-<p><small>洞里是线身后的低机位仰拍，冲出洞口后转成侧视仰拍。侧视时为了让天占 2/3，线头会落在画面中线稍下（约 40% 高度），比约定的中心框低一点，这是故意的。</small></p>
+<p><small>照 <code>docs/handoff.md</code>“镜头角度规则”：全段默认俯视（线头处俯角约 40°）。特殊角度只用一次，放在第 32 小节没有点击的长直路上（拍 123.6–126.9）。<b>俯视占这一段时间的 90%</b>：32 拍里特殊角度占 3.3 拍，过渡时间也算进去了。线头始终在画面左右正中、上下 36–38% 高。</small></p>
 <div class="scroll"><table><thead><tr><th>小节</th><th>镜头</th></tr></thead><tbody>%CAM%</tbody></table></div>
 
 <h2>四、颜色</h2>
 <ul>
-  <li><b>洞：</b>真黑（背景和雾 #04070d），冰凌是青色 #4fd8f0，亮到近白 #e8fbff。第 25 小节身后带进来的峡谷暖光 #f0b36a，两小节内退完。</li>
-  <li><b>雪原：</b>深蓝夜 #0b1a3a → 天顶 #050b1e，极光绿 #5cf2a6 为主，边上带一点青 #6fd8ff，少量淡紫只在帘子顶端。雪原和远山是暗蓝灰，只是画面底下一条边。</li>
+  <li><b>洞：</b>真黑（近黑深蓝 #0f1828，雾 #08121f），冰凌是青色 #4fd8f0，亮到近白 #e8fbff。第 25 小节身后带进来的峡谷暖光 #f0b36a，两小节内退完。</li>
+  <li><b>雪原：</b>深蓝夜雾 #14215a，夜里的雪是暗蓝灰 #4a5c86（比路暗，路最亮），极光绿 #5ff09a 不画在远景里，而是两处：画面上方雾里的光帘，和一条条慢慢漂过雪地的绿色光带。少量淡紫只在帘子顶端。</li>
   <li><b>线：</b>粉色（全关统一），是整段画面里唯一的暖色，冷色里最显眼。</li>
 </ul>
 
@@ -103,11 +103,11 @@ li{margin:4px 0}
 <tbody>
 <tr><td>倒挂冰凌簇</td><td>icecave_icicles.glb</td><td>约 160 簇</td><td>点击时从尖到根亮起，留余光；平时轻微闪烁</td></tr>
 <tr><td>深渊冰晶簇</td><td>icecave_crystal.glb</td><td>约 90 簇</td><td>大回应时从深渊里长出来；平时幽幽地亮</td></tr>
-<tr><td>洞穴外壳（顶和两壁）</td><td>icecave_vault.glb</td><td>2 段</td><td>不动，只被冰凌照亮</td></tr>
+<tr><td>洞穴外壳（顶和两壁，50 米一段）</td><td>icecave_vault.glb</td><td>2 段</td><td>不动，只被冰凌照亮</td></tr>
 <tr><td>洞口（冰拱）</td><td>icecave_mouth.glb</td><td>2（入口、出口）</td><td>出口透出绿光，越走越亮</td></tr>
 <tr><td>冰柱</td><td>aurora_spire.glb</td><td>约 80 根</td><td>军鼓滚奏时一根根亮；大回应时从雪里升起</td></tr>
-<tr><td>雪原和远山</td><td>aurora_land.glb</td><td>1</td><td>不动；被极光染绿</td></tr>
-<tr><td>极光天空</td><td>代码（着色器）</td><td>1</td><td>帘子一直在流动；点击时抖开、换层</td></tr>
+<tr><td>地形方块（雪 / 暗岩 / 冰面三种配色）</td><td>aurora_block.glb</td><td>约 1500 块</td><td>不动；雪地上漂着极光的绿光带，点击时亮一档</td></tr>
+<tr><td>雾里的极光帘</td><td>代码（3 张面向镜头的光帘）</td><td>3</td><td>一直在流动；点击时从上往下抖开</td></tr>
 <tr><td>冰尘、雪花、星星</td><td>代码（点）</td><td>—</td><td>长直路上一直在动</td></tr>
 </tbody>
 </table>
@@ -117,8 +117,8 @@ li{margin:4px 0}
 <h2>六、要你定的</h2>
 <ol>
   <li>回应语言"洞里亮、雪原抖"对味吗？</li>
-  <li>侧视时线头比中心框低一点（为了天占 2/3），可以吗？</li>
-  <li>冲出洞口时镜头绕 90° 到侧面，会不会太猛？要不要改成只抬头不绕？</li>
+  <li>极光不再做远景，只有雾里的光帘和落在雪地上的绿光，够不够？</li>
+  <li>唯一的特殊角度放在皇冠前的长直路（侧面仰看极光和冰柱跑道），喜欢吗？</li>
 </ol>
 </main>
 </body>

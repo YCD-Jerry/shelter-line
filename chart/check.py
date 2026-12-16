@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-SCENES = ["wake", "build", "void", "canyon", "meadow", "bamboo", "glitch", "rebuild", "memory", "launch"]
+SCENES = ["wake", "build", "canyon", "aurora", "meadow", "bamboo", "glitch", "rebuild", "memory", "launch"]
 LAYERS = {"kick", "snare", "chord", "pluck", "vocal", "chop", "arp", "phase", "bass"}
 TOTAL_RANGE = (300, 350)          # 全关目标点击数
 MIN_GAP = F(1, 4)                 # 两下之间最少 1/4 拍，除非是 burst

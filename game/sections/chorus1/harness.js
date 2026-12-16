@@ -44,7 +44,7 @@ renderer.setPixelRatio(DPR);
 const scene = new THREE.Scene();
 const pal = section.palette;
 scene.background = new THREE.Color(pal.sky);
-scene.fog = new THREE.FogExp2(new THREE.Color(pal.fog), 0.02);
+scene.fog = new THREE.Fog(new THREE.Color(pal.fog), 60, 220);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 4000);
 const key = new THREE.DirectionalLight(pal.key, 0.4); key.position.set(-30, 60, -20);
 const hemi = new THREE.HemisphereLight(0x223344, 0x05070c, 0.4);
@@ -99,6 +99,12 @@ function render() {
   mOut.uniforms.t.value = rtMain.texture; mOut.uniforms.bl.value = src.texture; blit(mOut, null);
 }
 addEventListener('resize', resize); resize();
+// GPU cost without the browser's frame pacing (a hidden tab is throttled): n synchronous renders.
+window.__bench = (n = 60) => { const gl = renderer.getContext(), px = new Uint8Array(4);
+  render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  const t = performance.now(); for (let i = 0; i < n; i++) { render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+  const ms = (performance.now() - t) / n; const info = renderer.info.render;
+  return { msPerFrame: +ms.toFixed(2), fps: +(1000 / ms).toFixed(0), size: [renderer.domElement.width, renderer.domElement.height], calls: info.calls, triangles: info.triangles }; };
 
 // ---------- the line (pink boxes from corner to corner) ----------
 const lineMat = new THREE.MeshStandardMaterial({ color: 0xff7aa8, emissive: 0xff4d8d, emissiveIntensity: 1.1, roughness: 0.5, flatShading: true });
@@ -163,6 +169,7 @@ function placeCamera(beat, dt) {
   camera.lookAt(head.x, 0.5, head.z); camera.rotateX(H.pitch * Math.PI / 180);
   const fov = Math.max(H.fov, 2 * Math.atan(Math.tan(26 * Math.PI / 180) / camera.aspect) * 180 / Math.PI);
   if (Math.abs(camera.fov - Math.min(fov, 100)) > 0.01) { camera.fov = Math.min(fov, 100); camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
   const n = new THREE.Vector3(head.x, 0.5, head.z).project(camera);
   if (beat > FROM + 2 && beat < UNTIL) { stats.ndc[0] = Math.min(stats.ndc[0], n.x); stats.ndc[1] = Math.max(stats.ndc[1], n.x); stats.ndc[2] = Math.min(stats.ndc[2], n.y); stats.ndc[3] = Math.max(stats.ndc[3], n.y); }
 }

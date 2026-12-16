@@ -6,16 +6,16 @@ Writes five small .glb files to art/models/ and a preview to art/previews/build_
 
   build_block.glb   road stones block_a/b/c (2 x 2 m top, 1.2 m deep): the road is laid from these
   build_rock.glb    floating debris rock_a (chunk), rock_b (floating island), rock_c (pebble), rock_d (slab)
-  build_tower.glb   the plus-plan tower: tower_base, tower_storey, tower_arm, tower_cap
+  build_tower.glb   the plus-plan tower (the section's hero): tower_storey, tower_arm, tower_cap
   build_city.glb    the block city: house_a..d, and pillar_seg (one stone of the stacks that rise to the road)
-  build_cloud.glb   cloud_a, cloud_b
+  build_cloud.glb   cloud_a (one 6-puff cloud; the game varies it by scale and turn)
+  build_terrain.glb terrain_a/b: ground columns the corridor is paved with (2 x 2 x 10 m)
 
 Style (docs/handoff.md): low poly, flat shaded, chamfered edges, one palette material per mesh
 (material name = palette key). Weathering is a grey vertex colour the game multiplies with the
 palette colour: darker underneath and in the window slits, a little noise per face.
 Units are metres. Each mesh is its own node named as above, so the game can instance it.
-Origins: blocks, houses, pillar segments, base, storey and cap sit on their bottom centre;
-rocks and clouds are centred (they tumble and drift); tower_arm starts at its root (it slides out).
+Origins: every mesh sits on its bottom centre; tower_arm's root end is at the origin (it slides out along +X).
 """
 import math
 import os
@@ -30,13 +30,14 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, 'art', 'models')
 PREV = os.path.join(REPO, 'art', 'previews')
 
-PAL = {   # default colours only; the game sets them from the section palette
-    'pal_build_road': '#d6cfbf',
-    'pal_build_rock': '#8f8676',
-    'pal_build_tower': '#b9b0a0',
-    'pal_build_city': '#a99f8e',
-    'pal_build_pillar': '#9a907f',
-    'pal_build_cloud': '#eef0f3',
+PAL = {   # shared palette keys (art/style-bible.md); default colours only, the section palette recolours
+    'pal_road': '#cdc5b3',        # road top
+    'pal_road_side': '#9c937f',   # road sides, a step darker so the edge reads
+    'pal_rock': '#8a8272',        # floating debris
+    'pal_stone': '#a69d8b',       # the tower
+    'pal_stone_light': '#c4b391', # the block city (weathered sandstone)
+    'pal_stone_dark': '#6e675b',  # stone stacks
+    'pal_cloud': '#e4e7ec',
 }
 
 
@@ -145,7 +146,11 @@ def colour(bm, rng, lo=0.6, noise=0.05, slit=0.32):
             lp[lay] = (g, g, g, 1.0)
 
 
-def finish(name, bm, material, rng, smooth=False, **kw):
+def finish(name, bm, material, rng, smooth=False, side=None, ground=True, **kw):
+    if ground:                                   # origin at the bottom centre (style bible)
+        zmin = min(v.co.z for v in bm.verts)
+        for v in bm.verts:
+            v.co.z -= zmin
     colour(bm, rng, **kw)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -154,6 +159,10 @@ def finish(name, bm, material, rng, smooth=False, **kw):
         p.use_smooth = smooth
     me.color_attributes.active_color = me.color_attributes['Color']
     me.materials.append(mat(material))
+    if side:
+        me.materials.append(mat(side))
+        for p in me.polygons:
+            p.material_index = 0 if p.normal.z > 0.7 else 1
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
@@ -176,7 +185,7 @@ def block(name, seed, kind):
     else:                                             # a top slab on a rougher, smaller footing
         add_box(bm, (0, 0, H - 0.22), (1.94, 1.94, 0.44), bevel=0.08, jitter=0.02, rng=rng, keep_top=True)
         add_box(bm, (0.05, 0.04, 0.42), (1.7, 1.66, 0.86), bevel=0.14, jitter=0.07, rng=rng, dark=True)
-    return finish(name, bm, 'pal_build_road', rng, lo=0.62, noise=0.035)
+    return finish(name, bm, 'pal_road', rng, side='pal_road_side', lo=0.62, noise=0.035)
 
 
 # ---------------------------------------------------------------- floating debris
@@ -184,7 +193,7 @@ def rock_chunk(name, seed):
     rng = random.Random(seed)
     bm = newbm()
     add_box(bm, (0, 0, 0), (1.0, 0.9, 0.85), bevel=0.18, jitter=0.11, rng=rng)
-    return finish(name, bm, 'pal_build_rock', rng, lo=0.55, noise=0.06)
+    return finish(name, bm, 'pal_rock', rng, lo=0.55, noise=0.06)
 
 
 def rock_island(name, seed):
@@ -212,7 +221,7 @@ def rock_island(name, seed):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     for v in bm.verts:
         v.co.z += 0.5
-    return finish(name, bm, 'pal_build_rock', rng, lo=0.42, noise=0.05)
+    return finish(name, bm, 'pal_rock', rng, lo=0.42, noise=0.05)
 
 
 def rock_pebble(name, seed):
@@ -221,14 +230,14 @@ def rock_pebble(name, seed):
     bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.55)
     for v in bm.verts:
         v.co = Vector((v.co.x * 1.0, v.co.y * 0.82, v.co.z * 0.7)) + Vector([rng.uniform(-0.07, 0.07) for _ in range(3)])
-    return finish(name, bm, 'pal_build_rock', rng, lo=0.6, noise=0.06)
+    return finish(name, bm, 'pal_rock', rng, lo=0.6, noise=0.06)
 
 
 def rock_slab(name, seed):
     rng = random.Random(seed)
     bm = newbm()
     add_box(bm, (0, 0, 0), (1.6, 1.0, 0.42), bevel=0.1, jitter=0.07, rng=rng)
-    return finish(name, bm, 'pal_build_rock', rng, lo=0.6, noise=0.05)
+    return finish(name, bm, 'pal_rock', rng, lo=0.6, noise=0.05)
 
 
 # ---------------------------------------------------------------- the tower (plus-shaped in plan)
@@ -248,7 +257,7 @@ def tower_base(name, seed):
         plus(bm, z, h, 14 * k, 22 * k, 8 * k, rng, bevel=0.45, jit=0.25, core_up=0)
         z += h
         add_box(bm, (0, 0, z - 0.6), (15.2 * k, 15.2 * k, 1.2), bevel=0.25, jitter=0.1, rng=rng, dark=True)
-    return finish(name, bm, 'pal_build_tower', rng, lo=0.45, noise=0.04)
+    return finish(name, bm, 'pal_stone', rng, lo=0.45, noise=0.04)
 
 
 def tower_storey(name, seed):
@@ -258,7 +267,7 @@ def tower_storey(name, seed):
     for vs, ax in ((w1, 0), (w2, 1)):
         for sg in (1, -1):
             slits(bm, side_faces(bm, vs, ax, sg, min_area=20), depth=0.5, thick=1.6)
-    return finish(name, bm, 'pal_build_tower', rng, lo=0.62, noise=0.04)
+    return finish(name, bm, 'pal_stone', rng, lo=0.62, noise=0.04)
 
 
 def tower_arm(name, seed):
@@ -267,7 +276,7 @@ def tower_arm(name, seed):
     bm = newbm()
     add_box(bm, (7, 0, 0), (14, 5.6, 5.6), bevel=0.3, jitter=0.12, rng=rng)
     add_box(bm, (13.2, 0, 0), (3.2, 7.2, 7.2), bevel=0.35, jitter=0.12, rng=rng)
-    return finish(name, bm, 'pal_build_tower', rng, lo=0.6, noise=0.04)
+    return finish(name, bm, 'pal_stone', rng, lo=0.6, noise=0.04)
 
 
 def tower_cap(name, seed):
@@ -278,7 +287,7 @@ def tower_cap(name, seed):
         add_box(bm, (0, 0, z + h / 2), (w, w, h), bevel=0.3, jitter=0.1, rng=rng)
         z += h
     add_box(bm, (0, 0, z + 5), (1.8, 1.8, 10), bevel=0.2, jitter=0.05, rng=rng)
-    return finish(name, bm, 'pal_build_tower', rng, lo=0.6, noise=0.04)
+    return finish(name, bm, 'pal_stone', rng, lo=0.6, noise=0.04)
 
 
 # ---------------------------------------------------------------- the block city
@@ -308,14 +317,26 @@ def house(name, seed, kind):
         for vv in new_verts(bm, before):
             if vv.co.z < 6.0:
                 vv.co.z = 6.0
-    return finish(name, bm, 'pal_build_city', rng, lo=0.55, noise=0.05)
+    return finish(name, bm, 'pal_stone_light', rng, lo=0.55, noise=0.05)
 
 
 def pillar_seg(name, seed):
     rng = random.Random(seed)
     bm = newbm()
     add_box(bm, (0, 0, 2.25), (5, 5, 4.5), bevel=0.35, jitter=0.2, rng=rng)
-    return finish(name, bm, 'pal_build_pillar', rng, lo=0.55, noise=0.05)
+    return finish(name, bm, 'pal_stone_dark', rng, lo=0.55, noise=0.05)
+
+
+# ---------------------------------------------------------------- the corridor terrain (docs/handoff.md "建模范围")
+def terrain(name, seed, kind):
+    """One ground column: 2 x 2 m top, 10 m tall, chamfered top edges; the game scales it to 2 or 4 m cells
+    and sinks it so only the top metres show above the fog. kind b has a lower step on one corner."""
+    rng = random.Random(seed)
+    bm = newbm()
+    add_box(bm, (0, 0, 5), (2, 2, 10), bevel=0.08, jitter=0.0, rng=rng)
+    if kind == 'b':
+        add_box(bm, (0.45, 0.45, 9.9), (1.0, 1.0, 0.5), bevel=0.06, rng=rng)
+    return finish(name, bm, 'pal_stone_light', rng, lo=0.35, noise=0.03)
 
 
 # ---------------------------------------------------------------- clouds
@@ -332,7 +353,7 @@ def cloud(name, seed, n):
         for v in new_verts(bm, before):
             if v.co.z < -0.05:
                 v.co.z = -0.05 + (v.co.z + 0.05) * 0.25
-    return finish(name, bm, 'pal_build_cloud', rng, smooth=True, lo=0.82, noise=0.0)
+    return finish(name, bm, 'pal_cloud', rng, smooth=True, lo=0.82, noise=0.0)
 
 
 # ---------------------------------------------------------------- build, export, preview
@@ -353,9 +374,10 @@ def main():
     kits = {
         'build_block': [block('block_a', 1, 'a'), block('block_b', 2, 'b'), block('block_c', 3, 'c')],
         'build_rock': [rock_chunk('rock_a', 11), rock_island('rock_b', 12), rock_pebble('rock_c', 13), rock_slab('rock_d', 14)],
-        'build_tower': [tower_base('tower_base', 21), tower_storey('tower_storey', 22), tower_arm('tower_arm', 23), tower_cap('tower_cap', 24)],
+        'build_tower': [tower_storey('tower_storey', 22), tower_arm('tower_arm', 23), tower_cap('tower_cap', 24)],
         'build_city': [house('house_a', 31, 'a'), house('house_b', 32, 'b'), house('house_c', 33, 'c'), house('house_d', 34, 'd'), pillar_seg('pillar_seg', 35)],
-        'build_cloud': [cloud('cloud_a', 41, 6), cloud('cloud_b', 42, 5)],
+        'build_cloud': [cloud('cloud_a', 41, 6)],
+        'build_terrain': [terrain('terrain_a', 51, 'a'), terrain('terrain_b', 52, 'b')],
     }
     total = 0
     for k, obs in kits.items():
@@ -373,8 +395,8 @@ def preview(kits):
     sc = bpy.context.scene
     x = 0
     show = [('block_a', 3), ('block_b', 3), ('block_c', 3), ('rock_a', 4), ('rock_b', 3), ('rock_c', 4), ('rock_d', 3),
-            ('tower_base', 0.12), ('tower_storey', 0.35), ('tower_arm', 0.35), ('tower_cap', 0.35),
-            ('house_a', 0.6), ('house_b', 0.6), ('house_c', 0.4), ('house_d', 0.6), ('pillar_seg', 0.9), ('cloud_a', 3), ('cloud_b', 3)]
+            ('tower_storey', 0.35), ('tower_arm', 0.35), ('tower_cap', 0.35),
+            ('house_a', 0.6), ('house_b', 0.6), ('house_c', 0.4), ('house_d', 0.6), ('pillar_seg', 0.9), ('cloud_a', 3)]
     for name, s in show:
         o = bpy.data.objects[name].copy()
         sc.collection.objects.link(o)

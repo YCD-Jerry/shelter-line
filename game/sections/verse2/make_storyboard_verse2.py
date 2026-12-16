@@ -35,7 +35,7 @@ def response(i, b, prev, nxt, burst):
     bamboo = b < 206
     if bamboo:
         if b == 193:
-            return '大', '路的第一块从倒影里浮上水面；第一束光从竹叶缝里落到拐角，水面一圈涟漪荡开，一朵白花在拐角外侧张开'
+            return '大', '竹林里的第一下：一束光从竹叶缝里落到拐角，水面一圈涟漪荡开，一朵白花在拐角外侧张开（路在这之前 4 拍就已经从倒影里浮上来了）'
         if b == LAST_BAMBOO:
             return '大', '涟漪荡开的同时，前方的竹子向两边倒开，让出一条出口（接第 52 小节的长直路）'
         if burst and nxt and nxt - b <= 0.26:
@@ -49,16 +49,16 @@ def response(i, b, prev, nxt, burst):
         return '小', '涟漪荡开，拐角外侧一朵白花张开'
     # ice
     if b == 208.75:
-        return '大', '冰面上第一下：三连击的第一根冰晶从冰下长出来，最近的冰崖亮一下'
+        return '大', '冰面上第一下：三连击的第一根冰晶从冰下长出来，拐角周围的冰块由近到远亮一圈'
     if burst:
         k = [208.75, 209, 209.25, 216.75, 217, 217.25].index(b) % 3 + 1 if b in (208.75, 209, 209.25, 216.75, 217, 217.25) else 1
         if b == 216.75:
-            return '大', '三连击第 1 下：冰晶长出来，另一侧的冰崖亮一下'
+            return '大', '三连击第 1 下：冰晶长出来，拐角周围一大片冰块由近到远亮起来'
         return '中', '三连击第 %d 下：冰晶一根比一根高，冰面上一圈冷光的裂纹荡开' % k
     if b in FIRST:
-        return '大', '这一句的第一下：拐角外侧长出一根高高的冰柱，最近的冰崖整面亮一下再退'
+        return '大', '这一句的第一下：拐角外侧长出一根高高的冰柱，拐角周围的冰块亮一圈再退'
     if b == 219.67:
-        return '中', '冰晶 + 裂纹光圈；后面 3.5 拍长直路，冰崖顶上的碎冰一路闪下来'
+        return '中', '冰晶 + 冷光圈，两边一大片冰块由近到远亮起来；后面整整一小节没有点击，镜头压低仰看冰墙之间的夜空'
     if b in (223.17, 223.58):
         return '中', '起拍：两根冰晶一左一右长出来，镜头开始抬起，交给副歌 2 的皇冠'
     return '小', '拐角外侧长出一小簇冰晶（长出、发光、退成冷蓝），冰面裂纹光圈'
@@ -122,14 +122,14 @@ for (i, b, t, bar, bi, size, what, bam) in rows:
     tr.append(f'<tr class="{cls}"><td>{i}</td><td>{bar}</td><td>{bi:.3g}</td><td>{t:.2f}</td><td>{size}</td><td>{html.escape(what)}</td></tr>')
 
 CAM = [
-    (49, '竹林穿行：低机位跟在线后面（离线头约 8 米、高约 2.6 米），往前看。两边的竹竿从镜头前左右划过；镜头和线头之间的竹子自动让开，线头永远不被挡。'),
-    (50, '同上，镜头跟着线左右轻轻摆（向线要拐去的那一侧偏 10° 左右），穿行感更强。'),
-    (51, '再压低一点、靠近一点（高约 2 米），竹竿划过得更快；连击那一下镜头轻轻一顿。'),
-    (52, '<b>记忆点：出竹林。</b>长直路 5 拍。竹子向两边倒开，镜头一边往后拉一边降到贴着水面，抬头仰看；夜一下子落下来，天变成深紫配绯红，水面从线头开始结冰，冰崖在前方亮起。'),
-    (53, '崖下低机位：在线后侧方（偏 30°），高约 3 米，略往上看，冰崖和紫红的天占画面上方三分之二。'),
-    (54, '升高一点（约 4.5 米）看清连拐，侧角加到 40°。'),
-    (55, '侧角换到另一边（−30°），让另一面冰崖进画；三连击时冰崖跟着亮。'),
-    (56, '长直路 3.5 拍：镜头再一次压低、慢慢拉远，仰看冰崖之间的紫红夜空；最后两下起拍时镜头抬起，第 57 小节第 1 拍交给副歌 2（皇冠 2）。'),
+    (49, '<b>俯视</b>（默认镜头）：在线头斜后上方约 20 米，往下看约 50°，前方 30 多米的路都看得见。竹林长在路两边高高低低的长苔土台上，竹竿和竹叶从画面四边划过；离镜头太近、或挡住线头的竹子会自动收起。'),
+    (50, '俯视。'),
+    (51, '俯视。最后一下（拍 203.75）之后到第 53 小节第一下之间有 5 拍没有点击，留给记忆点。'),
+    (52, '<b>特殊镜头 1，记忆点"出竹林"</b>（拍 204–207.4）：竹子向两边倒开，镜头一路降到贴着水面、抬头看；夜落下来，天变成深紫配绯红，水面从线头开始结冰，冰块一圈圈亮起。拍 207.4 回到俯视，比第 53 小节第一下（拍 208.75）早 1.35 拍。'),
+    (53, '俯视（稍微偏一点角度，让一边的冰墙进画）。'),
+    (54, '俯视，偏角换到另一边。'),
+    (55, '俯视。'),
+    (56, '<b>特殊镜头 2，助跑小节</b>（拍 220.6–223）：整小节没有点击，镜头压低，仰看两边冰墙之间的紫红夜空；拍 223 回到俯视，比第 57 小节第一下（拍 224.08）早 1.08 拍。'),
 ]
 cam = ''.join(f'<tr><td>第 {k} 小节</td><td>{v}</td></tr>' for k, v in CAM)
 
@@ -172,28 +172,31 @@ page = f'''<!DOCTYPE html>
   .sw {{ display:inline-block; width:22px; height:5px; border-radius:3px; vertical-align:middle; margin-right:6px; }}
   small {{ color:var(--mute); }}
   li {{ margin:4px 0; }}
+  .shots {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:14px; }}
+  .shots figure {{ margin:0; }} .shots img {{ width:100%; height:auto; border-radius:6px; display:block; }}
+  .shots figcaption {{ font-size:13.5px; color:var(--mute); margin-top:4px; }} .shots .tall img {{ max-width:300px; }}
   .chips span {{ display:inline-block; width:26px; height:26px; border-radius:6px; margin-right:4px; vertical-align:middle; border:1px solid rgba(0,0,0,.15); }}
 </style>
 </head>
 <body>
 <main>
 <h1>主歌 2 分镜表：第 49–56 小节</h1>
-<p class="sub">按谱面里的 {N} 下点击排的（<code>chart/shelter.chart.json</code>，拍 192–224，只跟人声乐句）。时间是短片版 mp3 里的秒数。2026-12-15，主歌 2 聊天。</p>
+<p class="sub">按谱面里的 {N} 下点击排的（<code>chart/shelter.chart.json</code>，拍 192–224，只跟人声乐句）。时间是短片版 mp3 里的秒数。2026-12-15，主歌 2 聊天。已做成能玩的实时 3D 段落，表里写的和游戏里一致。</p>
 
 <div class="box">
-  <p><b>这一段讲什么：</b>Drop 2 的大风草原之后，突然安静下来。前 4 小节，线在阴凉的竹林浅水里穿行，光从叶缝里一束束落下，水上漂着白花；第 52 小节一口气冲出竹林，夜落下来，水结成冰；后 4 小节在紫红夜空下、亮蓝白的冰崖脚下走，走到第 57 小节的皇冠。</p>
-  <p><b>回应语言：</b>竹林里是"<b>水</b>"：每一下一圈涟漪、一朵白花张开，每句第一下有一束光落到拐角。冰崖下是"<b>冰</b>"：每一下拐角外长出一簇冰晶，冰面上荡开一圈冷光裂纹，每句第一下长出高冰柱、最近的冰崖亮一下。两半的乐句是同一个形状（5 下、5 下、6 下），所以回应也一一对应：水里的花，就是冰里的晶。</p>
+  <p><b>这一段讲什么：</b>Drop 2 的大风草原之后，突然安静下来。前 4 小节，线在阴凉的竹林浅水里穿行，光从叶缝里一束束落下，水上漂着白花；第 52 小节一口气冲出竹林，夜落下来，水结成冰；后 4 小节在紫红夜空下，从两边一级级高起来的冰块和冰墙之间走过，走到第 57 小节的皇冠。</p>
+  <p><b>回应语言：</b>竹林里是"<b>水</b>"：每一下一圈涟漪、一朵白花张开，每句第一下有一束光落到拐角。冰里是"<b>冰</b>"：每一下拐角外长出一簇冰晶，冰面上荡开一圈冷光，每句第一下长出高冰柱、拐角周围的冰块由近到远亮一圈。两半的乐句是同一个形状（5 下、5 下、6 下），所以回应也一一对应：水里的花，就是冰里的晶。</p>
   <p><b>路：</b>路出现得晚，从水面的倒影里浮上来（前半提前 4 拍，后半只提前 2 拍，所以后半更紧）。</p>
 </div>
 
 <div class="box key">
-  <p><b>这段的记忆点：第 52 小节"出竹林"。</b>5 拍长直路里没有点击：竹子向两边倒开，镜头降到贴着水面抬头看，天从暗绿一下子换成深紫和绯红，水面从线头开始一路结冰，冰崖在前面亮起来。第 53 小节第一下正好落在冰上。</p>
+  <p><b>这段的记忆点：第 52 小节"出竹林"。</b>5 拍长直路里没有点击：竹子向两边倒开，镜头降到贴着水面抬头看，天从暗绿一下子换成深紫和绯红，水面从线头开始一路结冰，两边的冰块一圈圈亮起来。第 53 小节第一下之前镜头已经回到俯视，第一下正好落在冰上。</p>
 </div>
 
 <h2>一、路线俯视图</h2>
-<p class="legend"><span><i class="sw" style="background:#3f8a5e"></i>竹林（第 49–52 小节）</span><span><i class="sw" style="background:#7b5ad6"></i>冰崖（第 53–56 小节）</span><span>白点 = 一下点击，大白点 = 大回应</span><span>◆ 记忆碎片　♛ 皇冠 2</span></p>
+<p class="legend"><span><i class="sw" style="background:#3f8a5e"></i>竹林（第 49–52 小节）</span><span><i class="sw" style="background:#7b5ad6"></i>冰（第 53–56 小节）</span><span>白点 = 一下点击，大白点 = 大回应</span><span>◆ 记忆碎片　♛ 皇冠 2</span></p>
 {svg}
-<p><small>图转了 45°，线从左往右走；虚线和数字是每小节的开头。这一段大约 {span_u:.0f} × {span_w:.0f} 米。第 52 小节和第 56 小节各有一条长直路（36 米和 25 米），是换场和喘气的地方，也是画面最容易空的地方：竹林里靠落叶、晃动的光斑和划过的竹竿撑满，冰崖下靠飘的冰尘和崖顶一路闪下来的碎冰。</small></p>
+<p><small>图转了 45°，线从左往右走；虚线和数字是每小节的开头。这一段大约 {span_u:.0f} × {span_w:.0f} 米。第 52 小节和第 56 小节各有一条长直路（36 米和 32 米），是换场和喘气的地方，也是画面最容易空的地方：竹林里靠落叶、晃动的光斑和划过的竹竿撑满，冰里靠飘的冰尘、闪烁的星星和一片片亮起的冰块。</small></p>
 
 <h2>二、每一下点击发生什么</h2>
 <div class="wrap">
@@ -204,17 +207,17 @@ page = f'''<!DOCTYPE html>
 </tbody>
 </table>
 </div>
-<p><small>回应都正好从点击那一刻开始，0.15–0.3 秒到位（动作词汇：花和涟漪是 pop，冰晶是 grow，光束和冰崖是 glow，路块是 rise）。点错或没点，回应就不出现：所以玩家能"听见"自己点对了。</small></p>
+<p><small>回应都正好从点击那一刻开始，0.15–0.3 秒到位（动作词汇：花和涟漪是 pop，冰晶是 grow，光束和冰块是 glow，路块是 rise）。点错或没点，回应就不出现：所以玩家能"听见"自己点对了。</small></p>
 
 <h2>三、镜头</h2>
-<p><small>线头始终在屏幕中心的框里；镜头和线头之间不能有东西挡着，挡在视线上的竹子会自动往旁边让开。</small></p>
+<p><small>照"镜头角度规则"：默认俯视，特殊角度只放在两段没有点击的长直路里，并在下一下点击前 1 拍之内回到俯视。实测（测试页逐帧统计，俯视 = 镜头往下看线头至少 38°）：<b>本段 19.2 秒里俯视占 81%</b>，每一下点击前 1 拍内都是俯视。线头始终在屏幕中心的框里；竹子、冰块、冰晶在屏幕上挡住线头时会自动收起（射线检查 0 次被挡）。</small></p>
 <div class="wrap"><table><thead><tr><th>小节</th><th>镜头</th></tr></thead><tbody>{cam}</tbody></table></div>
 
 <h2>四、路</h2>
 <ul>
   <li><b>第 49–52 小节（竹林）：</b>水面下先出现一条淡淡发亮的倒影，然后路一块块（每块 1.8 米，正好一个十六分音符）从倒影里浮上来，比线早 4 拍到位。路是浅色的石板，在深色水面上一眼能看清。</li>
-  <li><b>第 53–56 小节（冰崖）：</b>同样的做法，只是冰下的倒影换成冷蓝的光，路是冰砖，只比线早 2 拍浮上来，更紧张。</li>
-  <li><b>第 56 小节的结尾：</b>按谱面现有的点做（第 56 小节第 4 拍有两下起拍，紧接第 57 小节）。还没定是留这几下起拍，还是留一个空的助跑小节，见"要你定的"。</li>
+  <li><b>第 53–56 小节（冰）：</b>同样的做法，只是冰下的倒影换成冷蓝的光，路是冰砖，只比线早 2 拍浮上来，更紧张。</li>
+  <li><b>第 56 小节：</b>谱面已改成空的助跑小节（没有点击），皇冠 2 前留出整整 1 小节直路，复活后有 2.4 秒助跑。路照样提前 2 拍浮上来。</li>
 </ul>
 
 <h2>五、要做的东西</h2>
@@ -222,26 +225,36 @@ page = f'''<!DOCTYPE html>
 <table>
 <thead><tr><th>东西</th><th>做法</th><th>数量</th><th>怎么动</th></tr></thead>
 <tbody>
-<tr><td>竹竿</td><td>Blender：<code>bamboo2_stalk.glb</code></td><td>约 700 根（一次画完）</td><td>一直随风轻晃；视线上的自动让开；第 51 小节最后一下向两边倒开</td></tr>
-<tr><td>竹叶</td><td>Blender：<code>bamboo2_leaves.glb</code></td><td>约 500 簇</td><td>跟着竹竿晃；拍子上抖落叶子</td></tr>
-<tr><td>白花（带浮叶）</td><td>Blender：<code>bamboo2_flower.glb</code></td><td>点击 16 朵 + 水上 120 朵</td><td>点击时张开（pop）；平时随水轻轻起伏</td></tr>
-<tr><td>冰崖</td><td>Blender：<code>icecliff2_cliff_a.glb</code>、<code>icecliff2_cliff_b.glb</code></td><td>约 16 块拼成两面崖</td><td>每句第一下整面亮一下（glow）</td></tr>
-<tr><td>冰晶簇</td><td>Blender：<code>icecliff2_shard.glb</code></td><td>点击 18 簇 + 冰面上 60 簇</td><td>点击时从冰下长出来（grow），发光再退</td></tr>
+<tr><td>长苔土台</td><td>Blender：<code>bamboo2_bank.glb</code></td><td>约 190 块，高低不一</td><td>竹林走廊的"地形"：路两边铺满，竹子长在上面</td></tr>
+<tr><td>河石</td><td>Blender：<code>bamboo2_rock.glb</code></td><td>约 10 块</td><td>贴着路边的浅水里</td></tr>
+<tr><td>竹竿</td><td>Blender：<code>bamboo2_stalk.glb</code></td><td>约 340 根，只在路两边约 24 米宽的走廊里</td><td>一直随风轻晃；挡住线头或贴近镜头的自动收起；第 51 小节最后一下向两边倒开</td></tr>
+<tr><td>竹叶</td><td>Blender：<code>bamboo2_leaves.glb</code></td><td>约 830 簇</td><td>跟着竹竿晃；拍子上抖落叶子</td></tr>
+<tr><td>白花（带浮叶）</td><td>Blender：<code>bamboo2_flower.glb</code></td><td>点击 16 朵 + 水上 130 朵</td><td>点击时张开（pop）；平时随水轻轻起伏</td></tr>
+<tr><td>冰块、冰墙</td><td>Blender：<code>icecliff2_block.glb</code>、<code>icecliff2_wall.glb</code></td><td>约 480 块：路边矮，越往外越高，走廊边上是冰墙（不做远处的大崖）</td><td>第 52 小节从近到远依次亮起；每句第一下拐角周围的冰块亮一圈（glow，每块单独发光）</td></tr>
+<tr><td>冰晶簇</td><td>Blender：<code>icecliff2_shard.glb</code></td><td>点击 18 簇 + 冰面上 64 簇</td><td>点击时从冰下长出来（grow），发光再退</td></tr>
 <tr><td>水面 / 冰面</td><td>代码（着色器）</td><td>1</td><td>光斑流动、涟漪；第 52 小节从线头开始结冰，涟漪变成裂纹光圈</td></tr>
-<tr><td>光束</td><td>代码（半透明发光片）</td><td>约 24</td><td>一直慢慢呼吸；每句第一下落到拐角</td></tr>
+<tr><td>光束</td><td>代码（半透明发光片）</td><td>10 束常亮 + 每句第一下落下的 3 束</td><td>一直慢慢呼吸；每句第一下落到拐角</td></tr>
 <tr><td>天</td><td>代码（渐变）</td><td>1</td><td>竹林里暗绿；第 52 小节换成深紫 + 绯红，星星闪</td></tr>
 <tr><td>落叶、冰尘</td><td>代码（粒子）</td><td>—</td><td>长直路上一直在动</td></tr>
-<tr><td>路块</td><td>代码</td><td>约 130 块</td><td>从倒影里浮上来（rise）</td></tr>
+<tr><td>路块</td><td>代码</td><td>129 块</td><td>从倒影里浮上来（rise）</td></tr>
 </tbody>
 </table>
 </div>
-<p class="chips"><small>颜色（原片风格卡）：</small> <span style="background:#0c1f18"></span><span style="background:#2f5a3a"></span><span style="background:#e9efd0"></span><span style="background:#ffffff"></span>　竹林：暗绿阴凉、黄绿光斑、白花　<span style="background:#24123e"></span><span style="background:#b8325a"></span><span style="background:#cfe4ff"></span><span style="background:#f4f8ff"></span>　冰崖：深紫、绯红、冰蓝白。粉色只留给线。</p>
+<p class="chips"><small>颜色（原片风格卡）：</small> <span style="background:#0c1f18"></span><span style="background:#2f5a3a"></span><span style="background:#e9efd0"></span><span style="background:#ffffff"></span>　竹林：暗绿阴凉、黄绿光斑、白花　<span style="background:#24123e"></span><span style="background:#b8325a"></span><span style="background:#cfe4ff"></span><span style="background:#f4f8ff"></span>　冰：深紫、绯红、冰蓝（冰块压暗，冰砖路最亮）。粉色只留给线。</p>
 
-<h2>六、要你定的</h2>
+<h2>六、截图（测试页实拍，静音）</h2>
+<div class="shots">
+<figure><img src="shots/desktop_bar50_grove.jpg" alt="第 50 小节，俯视竹林走廊"><figcaption>第 50 小节 · 俯视：竹子长在长苔土台上，路从水上穿过，白花和涟漪是点击的回应</figcaption></figure>
+<figure><img src="shots/desktop_bar52_memory.jpg" alt="第 52 小节，出竹林"><figcaption>第 52 小节 · 记忆点（特殊镜头 1）：贴着冰面仰看，水从线头开始结冰，冰块亮起</figcaption></figure>
+<figure><img src="shots/desktop_bar54_ice.jpg" alt="第 54 小节，俯视冰走廊"><figcaption>第 54 小节 · 俯视：两边冰块一级级高起来，冰砖路最亮，冰晶和冷光圈是点击的回应</figcaption></figure>
+<figure><img src="shots/desktop_bar56_runup.jpg" alt="第 56 小节，助跑"><figcaption>第 56 小节 · 助跑（特殊镜头 2）：冰墙之间的紫红夜空</figcaption></figure>
+<figure class="tall"><img src="shots/phone_bar50_grove.jpg" alt="手机竖屏，第 50 小节"><figcaption>手机竖屏 · 第 50 小节（虚线是线头必须待在里面的中心框）</figcaption></figure>
+</div>
+
+<h2>七、要你定的</h2>
 <ol>
-  <li><b>第 56 小节的结尾：</b>现在按谱面做的是第 56 小节第 4 拍两下起拍（拍 223.17、223.58），第 57 小节第 1 拍过后马上还有一下（拍 224.08）。你要留这 3 下起拍，还是把第 56 小节空出来当助跑小节？约定里"皇冠前 1 小节没有点击"和现在的谱面对不上，复活点（拍 220）后面 3.2 拍就要点。</li>
   {gem_note}
-  <li>"竹林是水、冰崖是冰"这套回应语言对不对味？第 52 小节"出竹林、水结冰"当记忆点行不行？</li>
+  <li>"竹林是水、冰是冰"这套回应语言对不对味？第 52 小节"出竹林、水结冰"当记忆点行不行？</li>
 </ol>
 </main>
 </body>

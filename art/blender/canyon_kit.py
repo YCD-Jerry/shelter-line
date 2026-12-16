@@ -2,9 +2,9 @@
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P art/blender/canyon_kit.py
 
+按 docs/handoff.md「建模范围」只做走廊里的小积木：路两边的地形全是高低错落的红岩块（游戏里实例化铺满）。
 导出（art/models/）：
-  canyon_mesa.glb   两个物件：mesa（平顶台地，约 48×48×34 米）、butte（孤峰，约 30×30×56 米）
-  canyon_wall.glb   一段峡谷岩壁（长条台地，约 92×32×40 米），两侧摆一排
+  canyon_blocks.glb block（1×1×1 米、顶边小倒角）、block_band（中间一圈浅色岩层）、block_chip（缺一角）
   canyon_tree.glb   峡谷边的大树：trunk（树干）+ canopy（树冠，单独一个物件，游戏里让它随风摆）
   canyon_props.glb  hoodoo（石笋，高 6 米）、shrub（灌木）、rock（碎石）、cloud（积云，约 60 米宽）
 和一张预览图 art/previews/canyon_kit.png。
@@ -31,6 +31,7 @@ PAL = {
     "pal_rock": "#a2462a",        # 砂岩主色
     "pal_rock_band": "#c97a4c",   # 浅色岩层
     "pal_rock_cap": "#8c6a3e",    # 台地顶（稀疏的草和土）
+    "pal_rock_top": "#cf8656",    # 岩块顶面（俯视时看到最多的面）
     "pal_bark": "#4a2e22",
     "pal_leaf_dark": "#1c4029",
     "pal_leaf": "#2f6a3a",
@@ -162,6 +163,33 @@ def make_hoodoo(rng):
     return layered_rock("hoodoo", rng, 8, 1.15, 1.05, L, talus=(0.7, 0.5), cap_mat=0)
 
 
+# ---------------------------------------------------------------- corridor blocks (unit size, origin bottom centre)
+def make_block(name, band=False, chip=False):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, 0.5))
+    top = [e for e in bm.edges if all(v.co.z > 0.99 for v in e.verts)]
+    bmesh.ops.bevel(bm, geom=top, offset=0.07, segments=1, affect="EDGES")
+    if band:   # a pale stratum around the middle of the sides
+        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.42), plane_no=(0, 0, 1))
+        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.58), plane_no=(0, 0, 1))
+    if chip:   # knock one top corner off
+        v = max(bm.verts, key=lambda v: v.co.x + v.co.y + v.co.z)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0.32, 0.32, 0.9),
+                               plane_no=Vector((1, 1, 1)).normalized(), clear_outer=True)
+        bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.normal.z > 0.5:
+            f.material_index = 1
+        elif band and 0.42 < c.z < 0.58 and abs(f.normal.z) < 0.5:
+            f.material_index = 2
+        else:
+            f.material_index = 0
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    return finish(name, bm, ["pal_rock", "pal_rock_top", "pal_rock_band"])
+
+
 # ---------------------------------------------------------------- tree, shrub, rock, cloud
 def blob(bm, c, r, rng, sq=1.0, amt=0.14, sub=1, mi=0, flat_bottom=None):
     res = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
@@ -291,12 +319,11 @@ def main():
     os.makedirs(MODELS, exist_ok=True)
     os.makedirs(PREVIEWS, exist_ok=True)
     rng = random.Random(1717)
-    mesa = make_mesa(rng)
-    butte = make_butte(rng)
-    butte.location.x = 0
-    export([mesa, butte], "canyon_mesa.glb")
-    wall = make_wall(rng)
-    export([wall], "canyon_wall.glb")
+    for old in ("canyon_mesa.glb", "canyon_wall.glb"):          # v1 far giants, replaced by the corridor kit
+        if os.path.exists(os.path.join(MODELS, old)):
+            os.remove(os.path.join(MODELS, old))
+    blocks = [make_block("block"), make_block("block_band", band=True), make_block("block_chip", chip=True)]
+    export(blocks, "canyon_blocks.glb")
     trunk, canopy = make_tree(rng)
     export([trunk, canopy], "canyon_tree.glb")
     hoodoo = make_hoodoo(rng)
@@ -304,8 +331,10 @@ def main():
     rock = make_rock(rng)
     cloud = make_cloud(rng)
     export([hoodoo, shrub, rock, cloud], "canyon_props.glb")
+    for i, b in enumerate(blocks):
+        b.scale = (6, 6, 4 + 3 * i)
     cloud.location.z = 40
-    preview([([mesa], 50), ([butte], 30), ([wall], 92), ([trunk, canopy], 16), ([hoodoo], 4), ([shrub], 2), ([rock], 2), ([cloud], 1)])
+    preview([([b], 8) for b in blocks] + [([trunk, canopy], 16), ([hoodoo], 4), ([shrub], 2), ([rock], 2), ([cloud], 1)])
     tot = sum(os.path.getsize(os.path.join(MODELS, f)) for f in os.listdir(MODELS) if f.startswith("canyon_"))
     print(f"canyon total {tot / 1024:.1f} KB")
 

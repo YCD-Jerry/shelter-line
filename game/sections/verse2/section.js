@@ -1,4 +1,4 @@
-// Verse 2 (bars 49-56): bamboo shallows -> purple-night ice cliff. Storyboard: docs/storyboard/verse2.html
+// Verse 2 (bars 49-56): bamboo shallows -> purple-night ice corridor. Storyboard: docs/storyboard/verse2.html
 //
 // Engine interface (docs/handoff.md "引擎接口"). What this section expects from ctx beyond that list:
 //   ctx.camera   the THREE camera being rendered (used to keep stalks and shards off the camera-to-head line)
@@ -16,7 +16,7 @@
 //
 // Response language (storyboard): bamboo = water (ripple + white flower every tap, a shaft of light on
 // each phrase's first tap); ice = ice (a crystal cluster grows at the corner + a ring of cold light in the
-// ice; tall spire and a cliff lighting up on each phrase's first tap). Memory point: bar 52, out of the grove.
+// ice; tall spire and the ice around the corner lighting up on each phrase's first tap). Memory point: bar 52, out of the grove.
 
 const B_START = 192, B_END = 224;
 const B_EXIT = 205.6;          // grove ends here along the path
@@ -37,7 +37,7 @@ const near = (a, b, e = 0.04) => Math.abs(a - b) < e;
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 const BAMBOO = { sky: '#0c1f18', fog: '#0f2a20', key: '#fff1c8', hemiSky: '#5f7a5a', hemiGround: '#0b1a12', keyI: 2.4, hemiI: 0.9, fogD: 0.026 };
-const NIGHT = { sky: '#24123e', fog: '#3a1a4a', key: '#d6e2ff', hemiSky: '#8a6ac8', hemiGround: '#2a1030', keyI: 1.7, hemiI: 1.1, fogD: 0.0075 };
+const NIGHT = { sky: '#24123e', fog: '#3a1a4a', key: '#d6e2ff', hemiSky: '#a08ee0', hemiGround: '#4a2a5e', keyI: 1.9, hemiI: 1.7, fogD: 0.011 };
 
 export default {
   id: 'verse2', bars: [49, 56], scene: 'bamboo',
@@ -45,8 +45,10 @@ export default {
     stalk: 'art/models/bamboo2_stalk.glb',
     leaves: 'art/models/bamboo2_leaves.glb',
     flower: 'art/models/bamboo2_flower.glb',
-    cliffA: 'art/models/icecliff2_cliff_a.glb',
-    cliffB: 'art/models/icecliff2_cliff_b.glb',
+    bank: 'art/models/bamboo2_bank.glb',
+    rock: 'art/models/bamboo2_rock.glb',
+    block: 'art/models/icecliff2_block.glb',
+    wall: 'art/models/icecliff2_wall.glb',
     shard: 'art/models/icecliff2_shard.glb',
   },
   road: 'hidden',
@@ -100,6 +102,24 @@ function segDist2(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
   const t = clamp(((px - ax) * dx + (pz - az) * dz) / L2, 0, 1);
   const ex = ax + dx * t - px, ez = az + dz * t - pz; return { d2: ex * ex + ez * ez, t };
+}
+
+// Does a vertical object (base x,z, height h, radius r) cover the head on screen while being nearer the lens?
+const _a = { x: 0, y: 0, z: 0 };
+function covers(THREE, cam, head, x, z, h, r) {
+  const cp = cam.position;
+  const dh = Math.hypot(head.x - cp.x, 0.5 - cp.y, head.z - cp.z), d = Math.hypot(x - cp.x, z - cp.z);
+  if (d > dh - 0.5) return false;                              // behind the head: the head is drawn over it
+  const v = covers.v || (covers.v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+  v[0].set(head.x, 0.5, head.z).project(cam);
+  v[1].set(x, 0, z).project(cam); v[2].set(x, h, z).project(cam);
+  if (v[1].z > 1 && v[2].z > 1) return false;
+  const ax = v[1].x, ay = v[1].y, bx = v[2].x, by = v[2].y, px = v[0].x, py = v[0].y;
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1);
+  const ex = ax + dx * t - px, ey = (ay + dy * t - py) / cam.aspect;
+  const rr = (r / Math.max(d, 0.5)) / Math.tan(cam.fov * Math.PI / 360) + 0.13;   // object half-width + a margin around the head
+  return ex * ex + ey * ey < rr * rr;
 }
 
 // geometry + material out of a glTF scene (all meshes, world transform baked)
@@ -184,15 +204,15 @@ function build(ctx) {
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       void main(){
         float e = vDir.y;
-        vec3 top = vec3(0.075,0.035,0.17), mid = vec3(0.20,0.07,0.24), hor = vec3(0.72,0.17,0.30);
+        vec3 top = vec3(0.022,0.010,0.060), mid = vec3(0.075,0.020,0.095), hor = vec3(0.50,0.06,0.15);
         vec3 night = mix(hor, mid, smoothstep(0.0, 0.22, e));
         night = mix(night, top, smoothstep(0.18, 0.75, e));
         // flat crimson cloud bands near the horizon
         float az = atan(vDir.z, vDir.x);
         float band = smoothstep(0.035, 0.0, abs(e - 0.07 - 0.025 * sin(az * 3.0 + 1.3))) * (0.6 + 0.4 * sin(az * 7.0 + uTime * 0.05));
         float band2 = smoothstep(0.022, 0.0, abs(e - 0.16 - 0.03 * sin(az * 2.0 - 0.7))) * 0.6;
-        night = mix(night, vec3(0.86,0.26,0.40), band * 0.55);
-        night = mix(night, vec3(0.42,0.12,0.34), band2 * 0.6);
+        night = mix(night, vec3(0.70,0.10,0.22), band * 0.55);
+        night = mix(night, vec3(0.22,0.04,0.16), band2 * 0.6);
         // stars
         vec2 g = vec2(az * 60.0, e * 120.0); vec2 c = floor(g);
         float s = step(0.985, h(c)) * smoothstep(0.08, 0.3, e);
@@ -208,20 +228,20 @@ function build(ctx) {
   root.add(S.sky);
 
   // ---------------- water / ice (one shader: dappled light, ripples, road reflections, freeze front)
-  const NSEG = 40, segA = [], segB = [];
+  const NSEG = 8, segA = [], segB = [];
   const roadSegs = segs.filter(s => s.b1 > B_START - 0.01 && s.b0 < B_END + 0.01);
-  for (let i = 0; i < NSEG; i++) {
-    const s = roadSegs[i];
-    segA.push(s ? new THREE.Vector4(s.x0, s.z0, s.x1, s.z1) : new THREE.Vector4());
-    segB.push(s ? new THREE.Vector4(Math.max(s.b0, B_START), Math.min(s.b1, B_END), 0, 0) : new THREE.Vector4(-1e3, -1e3, 0, 0));
-  }
+  for (let i = 0; i < NSEG; i++) { segA.push(new THREE.Vector4()); segB.push(new THREE.Vector4(-1e3, -1e3, 0, 0)); }
+  // per frame only the few segments whose reflection is showing go to the shader
+  S.ghostSegs = roadSegs.map(s => { const b0 = Math.max(s.b0, B_START), b1 = Math.min(s.b1, B_END);
+    return { s, b0, b1, from: b0 - LEAD(b0) - 3.3, to: b1 - LEAD(b1) + 0.5 }; }).filter(g => g.b1 > g.b0);
+  S.segA = segA; S.segB = segB;
   S.rip = []; for (let i = 0; i < 16; i++) S.rip.push(new THREE.Vector4(0, 0, -1e3, 0));
   S.ripI = 0;
   const waterMat = new THREE.ShaderMaterial({
     transparent: false, fog: false,
     uniforms: {
       uTime: U.time, uBeat: U.beat, uNight: { value: 0 }, uFreeze: { value: new THREE.Vector3(0, 0, -1e3) },
-      uSegA: { value: segA }, uSegB: { value: segB }, uSegN: { value: Math.min(NSEG, roadSegs.length) },
+      uSegA: { value: segA }, uSegB: { value: segB }, uSegN: { value: 0 },
       uRip: { value: S.rip }, uFogC: { value: new THREE.Color(BAMBOO.fog) }, uFogD: { value: BAMBOO.fogD },
       uCam: { value: new THREE.Vector3() }, uShaft: { value: [] }, uShaftN: { value: 0 },
     },
@@ -246,22 +266,24 @@ function build(ctx) {
         // ---- bamboo water: near-black green, sky sheen at grazing angles, dappled sun flecks
         vec2 dr = vec2(t * 0.11, t * 0.07);
         float n1 = noise(p * 0.42 + dr), n2 = noise(p * 1.25 - dr * 1.7 + 3.1);
-        float fleck = smoothstep(0.66, 0.8, n1 * 0.65 + n2 * 0.45);
+        float fleck = smoothstep(0.74, 0.86, n1 * 0.65 + n2 * 0.45);
         float pool = 0.0;
         for (int i = 0; i < 8; i++){ if (i >= uShaftN) break; vec4 s = uShaft[i]; pool += s.w * smoothstep(s.z, 0.0, length(p - s.xy)); }
-        vec3 water = vec3(0.020, 0.052, 0.040) + vec3(0.06, 0.13, 0.10) * fres;
-        water += vec3(0.86, 0.95, 0.55) * fleck * (0.22 + 0.9 * pool) + vec3(0.9, 0.95, 0.6) * pool * 0.25;
-        water += vec3(0.015, 0.03, 0.02) * sin(p.x * 0.9 + t * 1.3) * sin(p.y * 1.1 - t);
+        vec3 water = vec3(0.010, 0.030, 0.022) + vec3(0.03, 0.07, 0.05) * fres;
+        water += vec3(0.86, 0.92, 0.50) * fleck * (0.06 + 0.7 * pool) + vec3(0.9, 0.92, 0.55) * pool * 0.12;
+        water += vec3(0.008, 0.016, 0.010) * sin(p.x * 0.9 + t * 1.3) * sin(p.y * 1.1 - t);
         // ---- ice: deep violet glass reflecting the crimson horizon, cracks and sparkles
-        vec2 vo = vor(p * 0.32); float crack = smoothstep(0.07, 0.0, vo.y - vo.x);
-        vec2 vo2 = vor(p * 1.1 + 5.0); float crack2 = smoothstep(0.05, 0.0, vo2.y - vo2.x);
-        vec3 ice = mix(vec3(0.10, 0.08, 0.24), vec3(0.62, 0.20, 0.36), fres * 0.85);
-        ice += vec3(0.55, 0.72, 1.0) * (crack * 0.20 + crack2 * 0.07);
-        vec2 sc = floor(p * 2.0); float sp = step(0.992, hash(sc)) * (0.5 + 0.5 * sin(t * 4.0 + hash(sc + 3.0) * 40.0));
-        ice += vec3(0.9, 0.95, 1.0) * sp * 0.8;
-        // freeze front
         float fd = length(p - uFreeze.xy);
         float frozen = 1.0 - smoothstep(uFreeze.z - 6.0, uFreeze.z, fd);
+        vec3 ice = vec3(0.0);
+        if (frozen > 0.001) {
+          vec2 vo = vor(p * 0.32); float crack = smoothstep(0.07, 0.0, vo.y - vo.x);
+          vec2 vo2 = vor(p * 1.1 + 5.0); float crack2 = smoothstep(0.05, 0.0, vo2.y - vo2.x);
+          ice = mix(vec3(0.018, 0.012, 0.050), vec3(0.32, 0.05, 0.14), fres * 0.6);
+          ice += vec3(0.55, 0.72, 1.0) * (crack * 0.025 + crack2 * 0.025);
+          vec2 sc = floor(p * 2.0); float sp = step(0.992, hash(sc)) * (0.5 + 0.5 * sin(t * 4.0 + hash(sc + 3.0) * 40.0));
+          ice += vec3(0.9, 0.95, 1.0) * sp * 0.8;
+        }
         float edge = smoothstep(4.0, 0.0, abs(fd - uFreeze.z + 1.5)) * step(0.0, uFreeze.z);
         vec3 col = mix(water, ice, frozen);
         col += vec3(0.75, 0.88, 1.0) * edge * 0.9;
@@ -269,8 +291,8 @@ function build(ctx) {
         float r = 0.0;
         for (int i = 0; i < 16; i++){ vec4 q = uRip[i]; float age = t - q.z; if (age < 0.0 || age > 1.8) continue;
           float rad = age * (5.0 + 2.0 * q.w); float d = length(p - q.xy);
-          r += q.w * exp(-pow((d - rad) / 0.35, 2.0)) * (1.0 - age / 1.8) + q.w * exp(-pow((d - rad * 0.6) / 0.3, 2.0)) * 0.4 * (1.0 - age / 1.8); }
-        col += mix(vec3(0.62, 0.78, 0.62), vec3(0.6, 0.82, 1.0) * 1.6, frozen) * r;
+          r += q.w * exp(-pow((d - rad) / 0.22, 2.0)) * (1.0 - age / 1.8) * (1.0 - age / 1.8) + q.w * exp(-pow((d - rad * 0.6) / 0.18, 2.0)) * 0.3 * (1.0 - age / 1.8); }
+        col += mix(vec3(0.42, 0.55, 0.42), vec3(0.5, 0.75, 1.0) * 0.75, frozen) * r;
         // ---- the road's reflection, shown under the surface before each tile rises
         float g = 0.0;
         for (int i = 0; i < ${NSEG}; i++){ if (i >= uSegN) break;
@@ -319,7 +341,7 @@ function build(ctx) {
   }
   const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, -0.5, 0);
   const stoneMat = new THREE.MeshStandardMaterial({ color: 0xc9d4bd, roughness: 0.85, flatShading: true });
-  const iceMat = new THREE.MeshStandardMaterial({ color: 0xdfe9ff, roughness: 0.3, emissive: 0x6d86c8, emissiveIntensity: 0.35, flatShading: true });
+  const iceMat = new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.3, emissive: 0x9fb8ff, emissiveIntensity: 0.55, flatShading: true });
   S.tiles = tiles;
   S.tileStone = new THREE.InstancedMesh(box, stoneMat, tiles.filter(t => !t.ice).length || 1);
   S.tileIce = new THREE.InstancedMesh(box, iceMat, tiles.filter(t => t.ice).length || 1);
@@ -330,51 +352,49 @@ function build(ctx) {
   const stalkParts = parts(THREE, A.stalk), leafParts = parts(THREE, A.leaves);
   for (const p of stalkParts) addSway(p.material, U, 0.0011);
   for (const p of leafParts) { addSway(p.material, U, 0.0011); p.material.side = THREE.DoubleSide; }
-  // camera corridor: the band between the head and a camera ~8 m behind it (both yaw extremes)
-  const corridor = [];
-  for (let b = 186; b <= 207; b += 0.25) {
-    const h = pt(ctx, b);
-    for (const yaw of [-0.3, 0, 0.3]) {
-      const ux = Math.cos(Math.PI / 4 + yaw), uz = Math.sin(Math.PI / 4 + yaw);
-      corridor.push([h.x, h.z, h.x - ux * 9, h.z - uz * 9]);
-    }
-  }
-  const inCorridor = (x, z, r) => { for (const c of corridor) if (segDist2(x, z, c[0], c[1], c[2], c[3]).d2 < r * r) return true; return false; };
-  const near_ = [], far_ = [];
+  // Corridor only (docs/handoff.md 建模范围): everything stands within CW m of the road; beyond it the fog
+  // and the sky take over. Mossy banks at different heights fill the water on both sides, the bamboo grows
+  // on them, river stones sit in the water next to the road.
+  const CW = 24;
   const pb0 = pt(ctx, 184);
   const [u0] = uw(pb0.x, pb0.z);
-  for (let u = u0 - 10; u < uExit + 6; u += 2.3) {
-    for (let w = -80; w <= 80; w += 2.3) {
-      const ju = u + (R() - 0.5) * 2.0, jw = w + (R() - 0.5) * 2.0;
+  const banks = [], rocks = [], near_ = [];
+  const addStalk = (x, z, y) => near_.push({ x, z, y, s: 0.8 + R() * 0.5, r: 0.9 + R() * 0.55, rot: R() * 6.28, lx: (R() - 0.5) * 0.07, lz: (R() - 0.5) * 0.07 });
+  for (let u = u0 - 8; u < uExit + 4; u += 4.6) {
+    for (let w = -70; w <= 100; w += 4.6) {
+      const ju = u + (R() - 0.5) * 2.4, jw = w + (R() - 0.5) * 2.4;
       const x = (ju - jw) * S2, z = (ju + jw) * S2;
       const nn = nearest(segsBamboo, x, z);
-      if (ju > uExit - (R() * 5)) continue;
-      if (nn.d < 2.3) continue;
-      if (nn.d < 13) {
-        if (R() > 0.62) continue;
-        if (inCorridor(x, z, 1.6)) continue;
-        near_.push({ x, z, s: 0.85 + R() * 0.5, r: 0.9 + R() * 0.55, rot: R() * 6.28, lx: (R() - 0.5) * 0.07, lz: (R() - 0.5) * 0.07 });
-      } else if (nn.d < 46) {
-        if (R() > (low ? 0.16 : 0.26)) continue;
-        far_.push({ x, z, s: 0.9 + R() * 0.5, r: 1 + R() * 0.6, rot: R() * 6.28, lx: (R() - 0.5) * 0.05, lz: (R() - 0.5) * 0.05 });
+      if (nn.d > CW || ju > uExit - R() * 4) continue;
+      const fx = 2.6 + R() * 2.8, fz = 2.6 + R() * 2.8, rr = Math.max(fx, fz) / 2;
+      if (nn.d - rr < 1.9) {                    // too close to the road for a bank: a stone, or a lone stalk
+        if (nn.d > 2.5 && R() < 0.4) rocks.push({ x, z, s: 0.9 + R() * 1.2, h: 0.22 + R() * 0.25, rot: R() * 6.28 });
+        else if (nn.d > 2.6 && R() < 0.35) addStalk(x, z, WATER_Y);
+        continue;
       }
+      if (R() < 0.2) continue;                  // a patch of open water
+      const top = 0.12 + R() * 0.5 + clamp((nn.d - 4) / 20, 0, 1) * 1.8;
+      banks.push({ x, z, fx, fz, top, rot: R() * 6.28 });
+      const nst = (low ? 1 : 1 + Math.floor(R() * 2.6));
+      for (let k = 0; k < nst; k++) { const a = R() * 6.28, r = R() * rr * 0.55; addStalk(x + Math.cos(a) * r, z + Math.sin(a) * r, WATER_Y + top - 0.05); }
     }
   }
+  const bankI = instanced(THREE, root, parts(THREE, A.bank), Math.max(1, banks.length));
+  banks.forEach((b, i) => { E.set(0, b.rot, 0); Q.setFromEuler(E); M.compose(P.set(b.x, WATER_Y - 1.2, b.z), Q, SC.set(b.fx, b.top + 1.2, b.fz)); bankI.set(i, M); });
+  bankI.dirty();
+  const rockI = instanced(THREE, root, parts(THREE, A.rock), Math.max(1, rocks.length));
+  rocks.forEach((r, i) => { E.set(0, r.rot, 0); Q.setFromEuler(E); M.compose(P.set(r.x, WATER_Y - 0.3, r.z), Q, SC.set(r.s, r.h + 0.3, r.s * 0.8)); rockI.set(i, M); });
+  rockI.dirty();
+  S.banks = banks; S.rocks = rocks; S.bankI = bankI; S.rockI = rockI;
   S.stalks = near_; S.stalkI = instanced(THREE, root, stalkParts, near_.length);
   for (const st of near_) Object.assign(st, { push: 0, kick: -9, part: 0, partDir: 0, partAt: 1e9 });
   near_.forEach((st, i) => setStalk(S, i));
   S.stalkI.dirty();
-  // far stalks: a cheap 5-sided prism
-  const farGeo = new THREE.CylinderGeometry(0.15, 0.19, 15, 5, 1); farGeo.translate(0, 7.5, 0);
-  const farMat = stalkParts[0].material.clone(); addSway(farMat, U, 0.0009);
-  const farI = new THREE.InstancedMesh(farGeo, farMat, Math.max(1, far_.length)); farI.frustumCulled = false; root.add(farI);
-  far_.forEach((st, i) => { E.set(st.lx, st.rot, st.lz); Q.setFromEuler(E); M.compose(P.set(st.x, WATER_Y, st.z), Q, SC.set(st.r, st.s, st.r)); farI.setMatrixAt(i, M); });
-  S.farStalks = far_;
   // leaf sprays: 2-3 per near stalk, between 4.5 and 13 m
   const leavesArr = [];
   near_.forEach((st, i) => {
     const n = low ? 1 : 2 + (R() < 0.4 ? 1 : 0);
-    for (let k = 0; k < n; k++) leavesArr.push({ i, y: 4.5 + R() * 8.5, rot: R() * 6.28, s: 1.5 + R() * 1.1 });
+    for (let k = 0; k < n; k++) leavesArr.push({ i, y: 4.5 + R() * 8.5, rot: R() * 6.28, s: 1.0 + R() * 0.6 });
   });
   S.leaves = leavesArr; S.leafI = instanced(THREE, root, leafParts, leavesArr.length);
   leavesArr.forEach((l, k) => setLeaf(S, k));
@@ -433,40 +453,50 @@ function build(ctx) {
   for (let i = 0; i < 4; i++) { const sh = mkShaft(0, 0, 3.2, 30, 0.24, -0.45); sh.g.visible = false; sh.base = 0; S.tapShafts.push(sh); }
   S.tapShaftI = 0;
 
-  // ---------------- ice cliffs
-  const cliffs = [];
-  const cpA = parts(THREE, A.cliffA), cpB = parts(THREE, A.cliffB);
-  const segsIce = segs.filter(s => s.b1 > 203);
-  const placeCliff = (x, z, yaw, sc, kind) => {
-    const g = new THREE.Group();
-    for (const p of (kind ? cpB : cpA)) {
-      const m = p.material.clone(); const nm = m.name || '';
-      if (nm.includes('shade')) m.color.set('#6c74c4'); else if (nm.includes('snow')) m.color.set('#f6f2ff'); else m.color.set('#cfe2ff');
-      m.emissive = new THREE.Color(nm.includes('shade') ? '#3a3f9a' : '#8fb4ff'); m.emissiveIntensity = 0.12; m.roughness = 0.35;
-      g.add(new THREE.Mesh(p.geometry, m));
-    }
-    g.position.set(x, WATER_Y - 0.5, z); g.rotation.y = yaw; g.scale.setScalar(sc);
-    root.add(g);
-    const mats = []; g.traverse(o => o.material && mats.push(o.material));
-    cliffs.push({ g, mats, x, z, glow: 0, flash: -1e9, sweepAt: 1e9 });
-  };
-  const pI0 = pt(ctx, 204), [uI0] = uw(pI0.x, pI0.z);
+  // ---------------- ice corridor: blocks on both sides of the road, rising toward a jagged ice wall at the
+  // corridor's edge (no far cliffs: docs/handoff.md 建模范围). Each piece glows on its own (aGlow).
+  const ICE_COL = { shade: ['#4c55a6', '#262c78'], snow: ['#b9c3ec', '#6c8ad6'], ice: ['#7f92d8', '#6c8ad6'] };
+  const segsIceAll = segments(ctx, 203, 242);
+  const pI0 = pt(ctx, 205.2), [uI0] = uw(pI0.x, pI0.z);
   const pI1 = pt(ctx, 232), [uI1] = uw(pI1.x, pI1.z);
-  let side = 1;
-  for (let u = uI0 - 4; u < uI1 + 30; u += 9 + R() * 6) {
-    side = -side;
-    const pc = nearest(segsIce, (u - 0) * S2, u * S2);     // a point near the path at this u
-    const hp = pt(ctx, clamp(pc.beat, 200, 240)), [, wp] = uw(hp.x, hp.z);
-    const w = wp + side * (30 + R() * 26);
-    const x = (u - w) * S2, z = (u + w) * S2;
-    if (nearest(segs, x, z).d < 16) continue;
-    placeCliff(x, z, Math.atan2(hp.x - x, hp.z - z) + (R() - 0.5) * 0.6, 0.95 + R() * 0.6, R() < 0.55 ? 1 : 0);
+  const iceB = [], iceW = [];
+  for (let u = uI0 - 2; u < uI1 + 8; u += 3.3) {
+    for (let w = -90; w <= 70; w += 3.3) {
+      const ju = u + (R() - 0.5) * 1.8, jw = w + (R() - 0.5) * 1.8;
+      const x = (ju - jw) * S2, z = (ju + jw) * S2;
+      const nn = nearest(segsIceAll, x, z);
+      if (nn.d > CW + 2 || nn.beat < 205.6 || nn.d < 3.0) continue;
+      const hp = pt(ctx, nn.beat), rot = Math.atan2(hp.x - x, hp.z - z);
+      if (nn.d > 19) {                           // the corridor's outer edge: wall slabs
+        if (R() < 0.45) iceW.push({ x, z, sx: 1.5 + R() * 1.0, sz: 1.2 + R() * 0.7, sy: 6 + R() * 8, rot: rot + (R() - 0.5) * 0.3 });
+        continue;
+      }
+      if (R() < 0.14) continue;
+      const t = clamp((nn.d - 3) / 16, 0, 1), foot = 1.9 + R() * 1.4 + t * 1.6;
+      if (nn.d - foot * 0.55 < 2.6) continue;
+      iceB.push({ x, z, sx: foot, sz: foot * (0.75 + R() * 0.5), sy: 0.35 + t * t * 6.5 + R() * (0.5 + t * 2.5), rot: rot + R() * 6.28 });
+    }
   }
-  // the far end: a broad wall the line runs toward in bar 56
-  { const e = pt(ctx, 236), [ue, we] = uw(e.x, e.z);
-    for (const dw of [-42, -14, 18, 46]) { const u = ue + 60 + R() * 20, w = we + dw; placeCliff((u - w) * S2, (u + w) * S2, Math.PI * 1.25 + (R() - 0.5) * 0.5, 1.4 + R() * 0.5, 1); } }
-  S.cliffs = cliffs;
-  for (const c of cliffs) c.g.visible = false;
+  const glowInst = (asset, n) => {
+    const attr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n)), 1); attr.setUsage(THREE.DynamicDrawUsage);
+    const meshes = parts(THREE, asset).map(p => {
+      const g = p.geometry; g.setAttribute('aGlow', attr);
+      const m = p.material, key = Object.keys(ICE_COL).find(k => (m.name || '').includes(k)) || 'ice';
+      m.color.set(ICE_COL[key][0]); m.emissive = new THREE.Color(ICE_COL[key][1]); m.emissiveIntensity = key === 'shade' ? 0.6 : 1; m.roughness = 0.35;
+      m.onBeforeCompile = sh => {
+        sh.vertexShader = 'attribute float aGlow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vGlow = aGlow;');
+        sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vGlow;');
+      };
+      m.customProgramCacheKey = () => 'verse2-glow';
+      const im = new THREE.InstancedMesh(g, m, Math.max(1, n)); im.frustumCulled = false; root.add(im); return im;
+    });
+    return { meshes, attr, set(i, Mx) { for (const m of meshes) m.setMatrixAt(i, Mx); }, dirty() { for (const m of meshes) m.instanceMatrix.needsUpdate = true; } };
+  };
+  S.iceBI = glowInst(A.block, iceB.length); S.iceWI = glowInst(A.wall, iceW.length);
+  S.ice = [...iceB.map((o, i) => ({ ...o, inst: S.iceBI, i })), ...iceW.map((o, i) => ({ ...o, inst: S.iceWI, i }))];
+  for (const o of S.ice) Object.assign(o, { flash: -1e9, sweepAt: 1e9, hide: 0 });
+  S.ice.forEach(o => setIce(S, o));
+  S.iceBI.dirty(); S.iceWI.dirty();
 
   // ambient crystals on the ice
   const shParts = parts(THREE, A.shard);
@@ -480,14 +510,14 @@ function build(ctx) {
     }
   }
   S.ambS = ambS; S.ambSI = instanced(THREE, root, shParts.map(p => ({ ...p, material: p.material.clone() })), ambS.length);
-  for (const m of S.ambSI.meshes) { if (m.material.emissive) m.material.emissiveIntensity = 0.35; m.visible = false; }
+  for (const m of S.ambSI.meshes) { if (!(m.material.name || '').endsWith('_glow')) m.material.color.set('#aebff2'); m.material.emissiveIntensity = (m.material.name || '').endsWith('_glow') ? 0.35 : 0; m.visible = false; }
   ambS.forEach((a, i) => { E.set(a.lean, a.rot, 0); Q.setFromEuler(E); M.compose(P.set(a.x, WATER_Y, a.z), Q, SC.setScalar(a.s)); S.ambSI.set(i, M); });
   S.ambSI.dirty();
   // response crystals: separate meshes so each can glow on its own
   S.shards = [];
   for (let i = 0; i < 22; i++) {
     const g = new THREE.Group(); const mats = [];
-    for (const p of shParts) { const m = p.material.clone(); mats.push(m); g.add(new THREE.Mesh(p.geometry, m)); }
+    for (const p of shParts) { const m = p.material.clone(); if (!(m.name || '').endsWith('_glow')) m.color.set('#aebff2'); mats.push(m); g.add(new THREE.Mesh(p.geometry, m)); }
     g.visible = false; root.add(g); S.shards.push({ g, mats, t0: -1e9, s: 1, x: 0, z: 0 });
   }
   S.shardI = 0;
@@ -530,9 +560,21 @@ function build(ctx) {
   S.parts = new THREE.Points(pg, pm); S.parts.frustumCulled = false; root.add(S.parts);
 
   S.lastBeat = -1e9; S.parted = false; S.freezeC = null; S.cliffSwept = false;
+  // compile every shader now, so the ice (first seen in bar 52) does not stall the frame it appears
+  if (ctx.renderer && ctx.camera) {
+    const hidden = []; root.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    try { ctx.renderer.compile(ctx.scene, ctx.camera); } catch (e) { /* engine may not allow it here */ }
+    for (const o of hidden) o.visible = false;
+  }
   return S;
 }
 
+function setIce(S, o) {
+  const { M, Q, P, SC, E } = S.tmp;
+  E.set(0, o.rot, 0); Q.setFromEuler(E);
+  M.compose(P.set(o.x, WATER_Y - 0.4, o.z), Q, SC.set(o.sx, Math.max(1e-3, (o.sy + 0.4) * (1 - o.hide)), o.sz));
+  o.inst.set(o.i, M);
+}
 function setStalk(S, i) {
   const { M, Q, P, SC, E } = S.tmp, st = S.stalks[i];
   const sink = 1 - st.push;                                   // pushed stalks fold flat out of the shot
@@ -541,17 +583,17 @@ function setStalk(S, i) {
   Q.setFromEuler(E);
   // partDir leans the stalk sideways away from the path (rotate around the axis along the path)
   if (st.part > 0) { const q2 = new S.THREE.Quaternion().setFromAxisAngle(st.partAxis, st.part * 0.75); Q.premultiply(q2); }
-  M.compose(P.set(st.x, WATER_Y, st.z), Q, SC.set(st.r * Math.max(sink, 0.001), st.s * Math.max(sink, 0.001), st.r * Math.max(sink, 0.001)));
+  M.compose(P.set(st.x, st.y ?? WATER_Y, st.z), Q, SC.set(st.r * Math.max(sink, 0.001), st.s * Math.max(sink, 0.001), st.r * Math.max(sink, 0.001)));
   S.stalkI.set(i, M);
 }
 function setLeaf(S, k) {
   const { M, Q, P, SC, E } = S.tmp, l = S.leaves[k], st = S.stalks[l.i];
-  const sink = Math.max(1 - st.push, 0.001);
+  const sink = Math.max((1 - st.push) * (l.near ?? 1), 0.001);
   // follow the stalk's lean (part) roughly: rotate the attach point
   let x = st.x, y = l.y * st.s, z = st.z;
   if (st.part > 0) { const v = new S.THREE.Vector3(0, y, 0).applyAxisAngle(st.partAxis, st.part * 0.75); x += v.x; y = v.y; z += v.z; }
   E.set(0, l.rot, 0); Q.setFromEuler(E);
-  M.compose(P.set(x, WATER_Y + y * sink, z), Q, SC.setScalar(l.s * sink));
+  M.compose(P.set(x, (st.y ?? WATER_Y) + y * sink, z), Q, SC.setScalar(l.s * sink));
   S.leafI.set(k, M);
 }
 
@@ -596,13 +638,13 @@ function onTap(S, ctx, tap) {
     let s = kind === 'big' ? 3.0 : kind === 'mid' ? 1.6 : 1.1;
     if (near(b, 209, 0.08) || near(b, 217, 0.08)) s = 1.7;
     if (near(b, 209.25, 0.08) || near(b, 217.25, 0.08)) s = 2.3;
-    if (near(b, 223.17, 0.1)) s = 1.5; if (near(b, 223.58, 0.1)) s = 1.9;
     Object.assign(k, { t0: S.U.beat.value, x: ox, z: oz, s, rot: Math.random() * 6.28 });
     k.g.position.set(ox, WATER_Y, oz); k.g.rotation.y = k.rot; k.g.visible = true;
     if (kind === 'big' || near(b, 219.67, 0.1)) {
-      // the nearest cliff (or two) lights up
-      const byD = S.cliffs.map(c => ({ c, d: (c.x - x) ** 2 + (c.z - z) ** 2 })).sort((a, b2) => a.d - b2.d);
-      byD.slice(0, near(b, 216.75, 0.1) || near(b, 219.67, 0.1) ? 3 : 2).forEach((o, i) => { o.c.flash = S.U.beat.value + i * 0.12; });
+      // the ice around the corner lights up, rippling outward from it
+      const many = near(b, 216.75, 0.1) || near(b, 219.67, 0.1);
+      const byD = S.ice.map(o => ({ o, d: Math.hypot(o.x - x, o.z - z) })).filter(e => e.d < (many ? 22 : 15)).sort((a, b2) => a.d - b2.d);
+      byD.slice(0, many ? 24 : 12).forEach(e => { e.o.flash = S.U.beat.value + e.d * 0.025; });
     }
   }
 }
@@ -657,9 +699,13 @@ function update(S, ctx, beat, dt) {
     if (!S.freezeC) S.freezeC = pt(ctx, FREEZE_AT);
     wu.uFreeze.value.set(S.freezeC.x, S.freezeC.z, (beat - FREEZE_AT) * 34);
   } else { S.freezeC = null; wu.uFreeze.value.set(0, 0, -1e3); }
+  { let k = 0;
+    for (const g of S.ghostSegs) { if (k >= S.segA.length) break; if (beat < g.from || beat > g.to) continue;
+      S.segA[k].set(g.s.x0, g.s.z0, g.s.x1, g.s.z1); S.segB[k].set(g.b0, g.b1, 0, 0); k++; }
+    wu.uSegN.value = k; }
   // ambient ripples from falling drops (grove only)
   if (n < 0.6 && Math.floor(t * 3.2) !== S.dropT) { S.dropT = Math.floor(t * 3.2);
-    const a = Math.random() * 6.28, r = 3 + Math.random() * 14; ripple(S, head.x + Math.cos(a) * r + 6, head.z + Math.sin(a) * r + 6, t, 0.32); }
+    const a = Math.random() * 6.28, r = 3 + Math.random() * 14; ripple(S, head.x + Math.cos(a) * r + 6, head.z + Math.sin(a) * r + 6, t, 0.16); }
 
   // ---- road tiles surface out of their reflection
   const { M, Q, P, SC } = S.tmp;
@@ -679,7 +725,7 @@ function update(S, ctx, beat, dt) {
 
   // ---- grove: keep stalks off the camera-to-head line, shake, part
   const groveOn = n < 0.999 || beat < 209;
-  for (const m of [...S.stalkI.meshes, ...S.leafI.meshes]) m.visible = groveOn;
+  for (const m of [...S.stalkI.meshes, ...S.leafI.meshes, ...S.bankI.meshes, ...S.rockI.meshes]) m.visible = groveOn;
   if (groveOn) {
     let dirty = false;
     const cx = cam ? cam.position.x : head.x, cz = cam ? cam.position.z : head.z, cy = cam ? cam.position.y : 3;
@@ -688,10 +734,9 @@ function update(S, ctx, beat, dt) {
       let want = 0;
       const dd = (st.x - head.x) ** 2 + (st.z - head.z) ** 2;
       if (dd < 900 && cam) {
-        const r = segDist2(st.x, st.z, cx, cz, head.x, head.z);
-        if (r.d2 < 1.1 * 1.1 && r.t > 0.02) want = 1;
+        if (covers(THREE, cam, head, st.x, st.z, 15 * st.s, 0.3 * st.r)) want = 1;
         // also very close to the lens: fold away so the near plane never cuts a stalk
-        if ((st.x - cx) ** 2 + (st.z - cz) ** 2 < 0.6 * 0.6) want = 1;
+        if ((st.x - cx) ** 2 + (st.z - cz) ** 2 < 2.6 * 2.6 && 15 * st.s > cy - 3) want = 1;
       }
       const np = want ? Math.min(1, st.push + dt * 9) : Math.max(0, st.push - dt * 3);
       let ch = np !== st.push; st.push = np;
@@ -701,6 +746,16 @@ function update(S, ctx, beat, dt) {
         if (Math.abs(v - st.part) > 1e-4) { st.part = v; ch = true; }
       }
       if (ch) { setStalk(S, i); dirty = true; st.leafDirty = true; }
+    }
+    // leaves right next to the lens (the top-down camera sits at canopy height) shrink away
+    if (cam) {
+      const cp = cam.position;
+      for (let k = 0; k < S.leaves.length; k++) {
+        const l = S.leaves[k], st = S.stalks[l.i];
+        const d = Math.hypot(st.x - cp.x, l.y * st.s + WATER_Y - cp.y, st.z - cp.z);
+        const f = smooth((d - 8) / 8);
+        if (Math.abs(f - (l.near ?? 1)) > 0.01) { l.near = f; st.leafDirty = true; dirty = true; }
+      }
     }
     if (dirty) {
       S.stalkI.dirty();
@@ -755,22 +810,42 @@ function update(S, ctx, beat, dt) {
   for (const o of pools) { if (ns >= 8) break; S.shaftU[ns++].set(o.sh.x, o.sh.z, o.sh.w * 1.2, o.sh.m.uniforms.uI.value * 0.6); }
   wu.uShaftN.value = ns;
 
-  // ---- cliffs: appear with the night, sweep of light when the ice arrives, flashes on taps
-  const cliffOn = beat > 203;
-  for (const c of S.cliffs) c.g.visible = cliffOn;
+  // ---- ice corridor: appears with the night, a sweep of light when the ice arrives, flashes on taps,
+  // and any piece that would cover the head sinks for a moment
+  const iceOn = beat > 203;
+  for (const m of [...S.iceBI.meshes, ...S.iceWI.meshes]) m.visible = iceOn;
   for (const m of S.ambSI.meshes) m.visible = beat > 205.5;
-  if (cliffOn) {
+  if (iceOn) {
     if (!S.cliffSwept && beat >= 206.6 && S.freezeC) {
       S.cliffSwept = true;
-      for (const c of S.cliffs) c.sweepAt = 206.6 + Math.hypot(c.x - S.freezeC.x, c.z - S.freezeC.z) / 34;
+      for (const o of S.ice) o.sweepAt = 206.6 + Math.hypot(o.x - S.freezeC.x, o.z - S.freezeC.z) / 34;
     }
-    for (const c of S.cliffs) {
-      const sw = beat - c.sweepAt, fl = beat - c.flash;
-      let g = 0.12 + 0.18 * n;
+    let moved = false;
+    for (const o of S.ice) {
+      const sw = beat - o.sweepAt, fl = beat - o.flash;
+      let g = 0.1 + 0.12 * n;
       if (sw > 0) g += 1.1 * Math.exp(-sw * 1.4) * smooth(sw / 0.15);
-      if (fl > 0) g += 1.6 * Math.exp(-fl * 1.8) * smooth(fl / 0.12);
-      for (const m of c.mats) m.emissiveIntensity = g * (m.name && m.name.includes('shade') ? 0.6 : 1);
+      if (fl > 0) g += 1.5 * Math.exp(-fl * 1.8) * smooth(fl / 0.12);
+      o.inst.attr.array[o.i] = g;
+      if (cam && (o.x - head.x) ** 2 + (o.z - head.z) ** 2 < 1200) {
+        const want = covers(THREE, cam, head, o.x, o.z, o.sy, 0.5 * Math.max(o.sx, o.sz)) ? 1 : 0;
+        const hd = want ? Math.min(1, o.hide + dt * 16) : Math.max(0, o.hide - dt * 2);
+        if (hd !== o.hide) { o.hide = hd; setIce(S, o); moved = true; }
+      }
     }
+    S.iceBI.attr.needsUpdate = true; S.iceWI.attr.needsUpdate = true;
+    if (moved) { S.iceBI.dirty(); S.iceWI.dirty(); }
+  }
+  // ---- ambient crystals also sink while they would cover the head
+  if (beat > 205.5 && cam) {
+    let ch = false;
+    S.ambS.forEach((a, i) => {
+      const want = covers(THREE, cam, head, a.x, a.z, 2.6 * a.s, 0.7 * a.s) ? 1 : 0;
+      const h = want ? Math.min(1, (a.hide || 0) + dt * 16) : Math.max(0, (a.hide || 0) - dt * 2);
+      if (h === (a.hide || 0)) return; a.hide = h; ch = true;
+      E.set(a.lean, a.rot, 0); Q.setFromEuler(E); M.compose(P.set(a.x, WATER_Y, a.z), Q, SC.set(a.s, a.s * Math.max(1e-3, 1 - h), a.s)); S.ambSI.set(i, M);
+    });
+    if (ch) S.ambSI.dirty();
   }
   // ---- crystals grow on taps
   for (const k of S.shards) {
@@ -779,10 +854,11 @@ function update(S, ctx, beat, dt) {
     const gy = backOut(age / 0.26, 2.0), gx = lerp(0.45, 1, clamp(age / 0.2, 0, 1));
     k.g.scale.set(k.s * gx, Math.max(1e-3, k.s * gy), k.s * gx);
     const glow = 0.5 + 3.5 * Math.exp(-age * 2.2);
-    for (const m of k.mats) if (m.emissive) m.emissiveIntensity = glow;
-    if (cam) {   // never between the lens and the head: fold it down while it would be
-      const r = segDist2(k.x, k.z, cam.position.x, cam.position.z, head.x, head.z);
-      if (r.d2 < (0.9 + 0.5 * k.s) ** 2 && r.t > 0.05 && r.t < 0.98) k.g.scale.multiplyScalar(0.001);
+    for (const m of k.mats) m.emissiveIntensity = (m.name || '').endsWith('_glow') ? glow : 0;
+    if (cam) {   // never between the lens and the head: it sinks back into the ice while it would be
+      const want = covers(THREE, cam, head, k.x, k.z, 2.6 * k.s, 0.7 * k.s) ? 1 : 0;
+      k.hide = want ? Math.min(1, (k.hide || 0) + dt * 16) : Math.max(0, (k.hide || 0) - dt * 2);
+      if (k.hide > 0) k.g.scale.y *= Math.max(1e-3, 1 - k.hide);
     }
   }
 
@@ -793,33 +869,30 @@ function update(S, ctx, beat, dt) {
 }
 
 // ------------------------------------------------------------------ camera
+// Camera rule (docs/handoff.md "镜头角度规则"): top-down by default (about 50 degrees down, 30+ m of road
+// ahead visible); special angles only in the two tap-free runs, and back to top-down one beat before the
+// next tap: bar 52 (last tap 203.75, next 208.75) and bar 56 (last tap 219.67, next 224.08).
+const TOP = (yaw = 0) => [15.5, 13, yaw, 6, 56];
 const KEYS = [
   // beat, height, distance, yaw(deg), pitch(deg), fov
-  [186, 3.2, 10, 0, 3, 56],
-  [192, 2.5, 8.0, 0, 5, 58],
-  [200, 2.4, 7.6, 0, 5, 60],
-  [202.5, 2.0, 7.0, 0, 6, 62],
-  [204.2, 1.9, 7.2, 4, 6, 62],
-  [206.0, 0.9, 11.5, 16, 7, 64],     // out of the grove: down to the water, looking up
-  [207.6, 1.3, 12.5, 24, 7, 64],
-  [208.6, 3.2, 12.0, 30, 6, 60],     // ice: low behind-side
-  [211.8, 3.4, 12.0, 32, 6, 60],
-  [212.4, 4.4, 12.5, 40, 5, 60],
-  [215.8, 4.4, 12.5, 40, 5, 60],
-  [216.5, 3.8, 12.5, -30, 6, 60],
-  [219.6, 3.8, 12.5, -30, 6, 60],
-  [221.0, 1.3, 14.5, -18, 7, 64],     // bar 56: low again, the night sky between the cliffs
-  [222.8, 1.4, 14.5, -14, 7, 64],
-  [223.6, 3.2, 12.5, -6, 5, 60],
-  [226, 3.8, 12.5, 0, 5, 58],
+  [186, ...TOP()],
+  [203.9, ...TOP()],
+  [204.7, 2.4, 11, 6, 6, 60],        // memory point: dive down through the parting grove to the water
+  [205.9, 1.2, 14, 16, 7, 62],       // out of the grove: at water level, looking up at the night and the cliffs
+  [206.7, 1.6, 14.5, 22, 7, 62],
+  [207.4, ...TOP(18)],               // top-down again before bar 53's first tap (208.75)
+  [211.8, ...TOP(22)],
+  [212.6, ...TOP(-14)],
+  [219.8, ...TOP(-14)],
+  [220.6, 1.6, 16, -18, 7, 62],      // bar 56 (no taps): low, the night sky between the cliffs
+  [222.2, 1.8, 16, -14, 7, 62],
+  [223.0, ...TOP()],                 // top-down again a beat before bar 57's first tap (224.08)
+  [228, ...TOP()],
 ];
 function cameraHint(ctx, beat) {
   let i = 1; while (i < KEYS.length - 1 && KEYS[i][0] < beat) i++;
   const a = KEYS[i - 1], b = KEYS[i];
   const k = smooth((beat - a[0]) / (b[0] - a[0] || 1));
   const v = j => lerp(a[j], b[j], k);
-  let yaw = v(3);
-  // in the grove the camera leans toward the side the line is heading (weaving through the stalks)
-  if (beat < 204) yaw += (dirAt(ctx, beat) === 'A' ? 1 : -1) * 9;
-  return { height: v(1), distance: v(2), yaw, pitch: v(4), fov: v(5) };
+  return { height: v(1), distance: v(2), yaw: v(3), pitch: v(4), fov: v(5) };
 }

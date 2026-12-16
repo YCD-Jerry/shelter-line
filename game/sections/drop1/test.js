@@ -29,10 +29,11 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const pal = section.palette;
 scene.background = new THREE.Color(pal.sky);
-scene.fog = new THREE.Fog(pal.fog, 70, 950);
+scene.fog = new THREE.Fog(pal.fog, 30, 95);     // the corridor ends in fog: only the strip around the road is built
 const cam = new THREE.PerspectiveCamera(56, 1, 0.3, 6000);
-const hemi = new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, 1.55);
-const key = new THREE.DirectionalLight(pal.key, 1.9);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const hemi = new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, 0.75);
+const key = new THREE.DirectionalLight(pal.key, 2.7);
 key.castShadow = true;
 key.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
 Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 200 });
@@ -114,7 +115,8 @@ async function load() {
   const loader = new GLTFLoader();
   const assets = {};
   await Promise.all(Object.entries(section.assets).map(async ([k, url]) => { assets[k] = await loader.loadAsync(ROOT + url); }));
-  ctx = { THREE, scene, path: pathFrom(road), assets, palette: pal, gems: chart.gems, fromBeat: START - 1, fx: null };
+  ctx = { THREE, scene, path: pathFrom(road), assets, palette: pal, gems: chart.gems, fromBeat: START - 1, fx: null,
+    camera: cam, lights: { key, hemi }, lightsFollow: true, renderer, chart, bpm: chart.audio.bpm, quality: coarse ? 'low' : 'high' };
   section.build(ctx);
   const found = await loadMusic(chart);
   $('status').textContent = AUTO ? '自动演示' + (MUTE ? '（静音）' : '') : found ? '音乐：本机的短片版' : (MUTE ? '静音' : '没找到音乐，安静地玩');
@@ -178,7 +180,10 @@ function placeCamera(head, beat, dt, snap) {
     camPos.lerp(pos, k); camAim.lerp(aim, 1 - Math.exp(-dt / 0.12)); camFov += (h.fov - camFov) * k;
   }
   cam.position.copy(camPos); cam.fov = camFov; cam.updateProjectionMatrix(); cam.lookAt(camAim);
-  key.position.set(head.x - 26, 70, head.z - 44); key.target.position.set(head.x, 0, head.z);
+  // key light from the camera's upper left behind it, 45 degrees up (style bible)
+  const bx = camPos.x - head.x, bz = camPos.z - head.z, bl = Math.hypot(bx, bz) || 1;
+  const lx = (bx - bz) / bl * Math.SQRT1_2, lz = (bz + bx) / bl * Math.SQRT1_2;
+  key.position.set(head.x + lx * 60, 60, head.z + lz * 60); key.target.position.set(head.x, 0, head.z);
 }
 
 // ---------------------------------------------------------------- frame loop
@@ -228,5 +233,20 @@ load().then(() => {
   if (AT !== null) {       // jump: replay the beats up to AT in small steps so every response is in place
     for (let b = START; b < AT; b += 1 / 24) step(b, SPB / 24);
     frozen = AT; camInit = false;
+    const f = line.judge(Math.min(AT, JUDGE_END));
+    window.__drop1 = { state: f === null ? 'ok' : 'fail', beat: AT, failAt: f, debug: section.debug() };
   }
+  // ms per frame (section.update + render), measured without depending on requestAnimationFrame
+  window.__drop1Bench = (n = 120, from = 32, to = 64) => {
+    const t0 = performance.now(); let worst = 0;
+    for (let i = 0; i < n; i++) {
+      const b = from + (to - from) * i / n, s = performance.now();
+      section.update(ctx, b, 1 / 60);
+      const [x, z] = at(road.pts, b); placeCamera({ x, z }, b, 1 / 60, true);
+      renderer.render(scene, cam); renderer.getContext().finish();
+      worst = Math.max(worst, performance.now() - s);
+    }
+    const avg = (performance.now() - t0) / n;
+    return { avgMs: +avg.toFixed(2), worstMs: +worst.toFixed(2), fpsIfAvg: +(1000 / avg).toFixed(0), draws: renderer.info.render.calls, tris: renderer.info.render.triangles, px: [renderer.domElement.width, renderer.domElement.height] };
+  };
 }).catch(e => { $('status').textContent = '出错了：' + e.message; console.error(e); });

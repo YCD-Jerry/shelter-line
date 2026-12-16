@@ -2,12 +2,13 @@
 
 blender -b -P art/blender/bamboo2_kit.py
 
-Exports art/models/bamboo2_stalk.glb, bamboo2_leaves.glb, bamboo2_flower.glb and a preview
+Exports art/models/bamboo2_stalk.glb, bamboo2_leaves.glb, bamboo2_flower.glb, bamboo2_bank.glb (mossy
+earth block the grove stands on), bamboo2_rock.glb (river stone) and a preview
 art/previews/bamboo2_kit.png. Low-poly, flat-shaded, palette materials only (pal_* names are the
 palette keys the game recolours). Origin at the base centre, front faces -Y (docs/handoff.md).
 The game instances these hundreds of times, so they are kept tiny.
 
-Also holds the small helpers icecliff2_kit.py reuses (mesh_from, mat, export_glb, preview).
+Also holds the small helpers icecliff2_kit.py reuses (mesh_from, mat, export_glb, preview, block).
 """
 import math
 import os
@@ -171,6 +172,8 @@ def leaves(rnd):
         verts += [P(0, 0), P(0.35, -1), P(0.35, 1), P(0.75, -0.8), P(0.75, 0.8), P(1.0, 0)]
         for f in ([0, 1, 2], [1, 3, 4, 2], [3, 5, 4]):
             faces.append([k + v for v in f]); fm.append(1 if i % 3 == 0 else 0)
+    mz = min(v[2] for v in verts)            # origin at the bottom (style bible); the game lifts it back
+    verts = [(v[0], v[1], v[2] - mz) for v in verts]
     return mesh_from('bamboo2_leaves', verts, faces, [ml, ml2], fm)
 
 
@@ -179,7 +182,7 @@ def flower(rnd):
     """Two separate nodes: 'pad' (floating leaf disc, 0.9 m) and 'flower' (origin at its base,
     scale 0 -> 1 to open). Exported together under one root."""
     mp = mat('pal_lily_pad', '#355f34', 0.5)
-    mw = mat('pal_flower', '#ffffff', 0.45, emit='#ffffff', emit_strength=0.2)
+    mw = mat('pal_flower', '#ffffff', 0.45)
     mh = mat('pal_flower_heart', '#ffe07a', 0.5)
     root = bpy.data.objects.new('bamboo2_flower', None)
     bpy.context.scene.collection.objects.link(root)
@@ -209,6 +212,46 @@ def flower(rnd):
     mesh_from('flower', verts, faces, [mw, mh], fm, parent=root)
     return root
 
+# ------------------------------------------------------------------ corridor blocks (shared with icecliff2_kit)
+def block(name, rnd, mats_, n=7, jitter=0.12, chamfer=0.12, top_jit=0.06, sx=1.0, sy=1.0, peaks=0, side_mat=None):
+    """A low faceted block, footprint about 1 x 1 m (times sx, sy), 1 m tall, bevelled top edge.
+    Material 0 = top, 1 = sides (or side_mat(rnd) per side face). The game scales it to any size, so one
+    module gives banks, stones and ice blocks of many heights. peaks > 0 makes a jagged top (ice walls)."""
+    base = [(math.cos(2 * math.pi * i / n + 0.3) * 0.5 * sx * (1 + rnd.uniform(-jitter, jitter)),
+             math.sin(2 * math.pi * i / n + 0.3) * 0.5 * sy * (1 + rnd.uniform(-jitter, jitter))) for i in range(n)]
+    verts, faces, fm = [], [], []
+    rings = [(0.0, 1.0), (1.0 - chamfer, 1.0), (1.0, 1.0 - chamfer * 1.6)]
+    for z, k in rings:
+        for (x, y) in base:
+            dz = rnd.uniform(-top_jit, top_jit) if z > 0 else 0
+            if peaks and z > 0:
+                dz += 0.35 * abs(math.sin(math.atan2(y, x) * peaks + rnd.uniform(-0.3, 0.3)))
+            verts.append((x * k, y * k, z + dz))
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            a = j * n + i; b = j * n + (i + 1) % n
+            faces.append([a, b, b + n, a + n]); fm.append(1 if j == 0 else 0)
+    c = len(verts); top = (len(rings) - 1) * n
+    verts.append((0, 0, 1.0 + (0.25 if peaks else rnd.uniform(0, top_jit))))
+    for i in range(n):
+        faces.append([top + i, top + (i + 1) % n, c]); fm.append(0)
+    ob = mesh_from(name, verts, faces, mats_, fm)
+    if side_mat:
+        for p in ob.data.polygons:
+            if p.material_index == 1:
+                p.material_index = side_mat(rnd, p)
+    return ob
+
+
+def bank(rnd):
+    """Mossy earth bank the bamboo stands on; the water laps its sides."""
+    return block('bamboo2_bank', rnd, [mat('pal_moss', '#3d5a2e', 0.8), mat('pal_bank', '#2a2b20', 0.9)], n=8, jitter=0.16)
+
+
+def rock(rnd):
+    """Flat river stone."""
+    return block('bamboo2_rock', rnd, [mat('pal_stone_top', '#7c8270', 0.8), mat('pal_stone', '#565b4e', 0.85)], n=8, jitter=0.2, chamfer=0.3, top_jit=0.04)
+
 
 def main():
     rnd = random.Random(49)
@@ -222,6 +265,8 @@ def main():
     reset()
     fl = flower(rnd)
     export_glb([fl], os.path.join(MODELS, 'bamboo2_flower.glb'))
+    reset(); export_glb([bank(rnd)], os.path.join(MODELS, 'bamboo2_bank.glb'))
+    reset(); export_glb([rock(rnd)], os.path.join(MODELS, 'bamboo2_rock.glb'))
     # preview: a small grove with leaves on top and flowers in front
     reset()
     st = stalk(rnd); lv = leaves(rnd); fl = flower(rnd)

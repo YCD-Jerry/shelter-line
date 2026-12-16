@@ -26,7 +26,7 @@ Jerry（学生，第一次做游戏）在做一个"跳舞的线"（Dancing Line�
 ## 三、现在的状态（2026-12-16）
 
 - **从头重来，慢慢做。** Jerry 叫停了所有分段工作。`game/sections/` 里各段的东西和 `art/models/` 里的分段模型，只当废料和参考，不再往上叠。
-- **第一步：前奏卧室（第 1–8 小节）。** 先定一张目标画面（Codex 出的第一版在 `ref/concepts/`），Jerry 点头后再建模和写代码。
+- **第一步：前奏卧室（第 1–8 小节）。** 先定一张目标画面（Codex 出的第一版在 `ref/concepts/`，Jerry 还没定），Jerry 点头后再建模和写代码。
 - **目标范围：** 先做到"父亲把她和小熊送进救生舱、发射光柱"为止。最后一段（星海、尾声）以后再做。
 - **谱面已经完成**，基本不用动：`chart/shelter.chart.json`，是 Jerry 亲手打的点，共 498 下。
 
@@ -70,7 +70,7 @@ Jerry（学生，第一次做游戏）在做一个"跳舞的线"（Dancing Line�
 
 - **测试时绝对不能出声音。** 页面要支持 `?mute`；看视频先静音；听音乐用离线分析。
 - 不放歌词原文（文件、网页、代码里都不行），不把原片画面放进仓库或游戏。
-- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
+- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
 - Jerry 一直开着 VPN。连不上网时，试本地代理 `http://127.0.0.1:10090`；永远不要改他的 VPN 或网络设置。
 - 回复 Jerry 用中文，结果给他能在浏览器里打开的链接。
 
@@ -86,7 +86,10 @@ Jerry（学生，第一次做游戏）在做一个"跳舞的线"（Dancing Line�
 | `docs/breakdown/` | 饭制关卡拉片 |
 | `docs/storyboard/` | 分镜表（上一轮的） |
 | `docs/handoff.md` | 旧的分工合同（历史记录，冲突时以本文件为准） |
-| `ref/` | 本地参考：原片截图、概念图（不进 GitHub） |
+| `ref/concepts/` | Codex 出的概念图（进 GitHub） |
+| `ref/jerry-film-sequence/` | Jerry 扒的原片截图（版权在 A-1，只放本地，不进 GitHub） |
 | `audio/` | 本地音频（不进 GitHub） |
+
+项目在 `C:\Users\ycd_1\Documents\Shelter\shelter-line`（2026-12-16 从临时文件夹搬来）。旁边的 `Shelter\play`、`film-compare`、`shelter-plan` 是旧的本地工具和对照页，里面有音频和原片画面，不进仓库。
 
 本地预览：在本文件夹运行 `python -m http.server 8765`，然后打开 `http://localhost:8765/game/`。

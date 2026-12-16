@@ -9,8 +9,8 @@ Pieces (Blender Z up, exported Y up; game +X = Blender +X, game +Z = Blender -Y)
   attachment), icicles hang down to about -9 m. The game lights them from the tip upward with a
   shader that reads the vertex height, so keep the longest icicle near -9 m.
 - icecave_crystal: a cluster of hexagonal ice crystals, origin at the bottom centre, ~5 m tall.
-- icecave_vault: one tunnel segment, 100 m long along X, 120 m wide, roof ~32 m above the road,
-  walls down to the abyss floor at -42 m. Faces point inward. Origin on the tunnel axis at road
+- icecave_vault: one tunnel segment, 50 m long along X, 60 m wide, roof ~20 m above the road,
+  walls down to -12 m (under the corridor's floor blocks); the game repeats it along the cave. Faces point inward. Origin on the tunnel axis at road
   height (z = 0), so the game puts it on the road's diagonal at y = 0.
 - icecave_mouth: an end wall with a jagged opening (cave entrance/exit), plane at x = 0, facing
   -X and +X (double sided material in game). Origin at road height on the opening's axis.
@@ -113,19 +113,22 @@ def prism(bm, base, axis, r, length, rng, mi, tip=0.25):
 
 def crystal(rng):
     bm = bmesh.new()
-    prism(bm, (0, 0, -0.3), (0, 0, 1), 0.55, 5.2, rng, 0)
+    prism(bm, (0, 0, 0.0), (0, 0, 1), 0.55, 5.2, rng, 0)
     for k in range(6):
         a = k / 6 * math.tau + rng.uniform(-0.3, 0.3)
         tilt = rng.uniform(0.35, 0.7)
         ax = (math.cos(a) * tilt, math.sin(a) * tilt, 1)
-        prism(bm, (math.cos(a) * 0.45, math.sin(a) * 0.45, -0.3), ax, rng.uniform(0.25, 0.42), rng.uniform(1.8, 3.8), rng, 0)
+        prism(bm, (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.0), ax, rng.uniform(0.25, 0.42), rng.uniform(1.8, 3.8), rng, 0)
+    zmin = min(v.co.z for v in bm.verts)
+    for v in bm.verts:
+        v.co.z -= zmin           # origin on the lowest point (bottom centre)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return lp.new_object("icecave_crystal", bm, [mat("pal_crystal_glow")])
 
 
-ROOF = 32.0
-FLOOR = -42.0
-HALF_W = 60.0
+ROOF = 20.0
+FLOOR = -12.0
+HALF_W = 27.0   # corridor-sized (docs/handoff.md "建模范围"); the game repeats the segment
 
 
 def section_profile(rng):
@@ -143,7 +146,7 @@ def section_profile(rng):
 def vault(rng):
     bm = bmesh.new()
     prof = section_profile(rng)
-    L, segs = 100.0, 10
+    L, segs = 50.0, 5
     grid = []
     for i in range(segs + 1):
         x = -L / 2 + L * i / segs
@@ -163,12 +166,12 @@ def vault(rng):
     fl = [bm.verts.new((sx * L / 2, sy * HALF_W, FLOOR)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     bm.faces.new(fl).material_index = 0
     # rock stalactites hanging from the roof (big, dark; the lit icicles are separate)
-    for _ in range(70):
+    for _ in range(36):
         x = rng.uniform(-L / 2 + 4, L / 2 - 4)
         y = rng.uniform(-HALF_W * 0.85, HALF_W * 0.85)
         a = math.acos(max(-1, min(1, -y / HALF_W)))
         z = FLOOR + (ROOF - FLOOR) * math.sin(a) ** 0.55 + 1.5
-        cone(bm, (x, y, z), rng.uniform(1.2, 3.2), rng.uniform(3, 11), 5, rng, 0 if rng.random() < 0.7 else 1, down=True, rings=2, jit=0.2)
+        cone(bm, (x, y, z), rng.uniform(0.9, 2.2), rng.uniform(2.5, 7), 5, rng, 0 if rng.random() < 0.7 else 1, down=True, rings=2, jit=0.2)
     # normals inward: point toward the tunnel axis
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     for f in bm.faces:
@@ -179,21 +182,21 @@ def vault(rng):
 
 
 def mouth(rng):
-    """End wall (plane x = 0) with a jagged opening; the opening is ~44 m wide, from the abyss up to ~22 m."""
+    """End wall (plane x = 0) with a jagged opening; the opening is ~34 m wide and ~17 m high, the wall 60 m wide."""
     bm = bmesh.new()
     n = 28
     inner, outer = [], []
     for k in range(n):
         a = k / n * math.tau
         # opening: wide ellipse whose bottom is cut by the abyss floor
-        ry, rz = 22.0, 30.0
-        y = math.cos(a) * ry * rng.uniform(0.88, 1.08)
-        z = -8 + math.sin(a) * rz * rng.uniform(0.9, 1.06)
+        ry, rz = 17.0, 15.0
+        y = math.cos(a) * ry * rng.uniform(0.9, 1.05)
+        z = 2 + math.sin(a) * rz * rng.uniform(0.9, 1.05)
         z = max(z, FLOOR)
         inner.append(bm.verts.new((rng.uniform(-1.5, 1.5), y, z)))
-        oy = math.cos(a) * (HALF_W + 14)
-        oz = -5 + math.sin(a) * 60
-        oz = min(max(oz, FLOOR - 2), ROOF + 14)
+        oy = math.cos(a) * HALF_W
+        oz = 4 + math.sin(a) * 40
+        oz = min(max(oz, FLOOR - 2), ROOF + 6)
         outer.append(bm.verts.new((0, oy, oz)))
     for k in range(n):
         j = (k + 1) % n
@@ -204,7 +207,7 @@ def mouth(rng):
         if v.z > 4:
             for _ in range(2):
                 cone(bm, (rng.uniform(-1, 1), v.y + rng.uniform(-2, 2), v.z + 1.2), rng.uniform(0.6, 1.3),
-                     rng.uniform(3, 9), 5, rng, 1, down=True, rings=2, jit=0.15)
+                     rng.uniform(2, 6), 5, rng, 1, down=True, rings=2, jit=0.15)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return lp.new_object("icecave_mouth", bm, [mat("pal_rock_dark"), mat("pal_ice_glow")])
 

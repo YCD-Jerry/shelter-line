@@ -3,7 +3,7 @@
 blender -b -P art/blender/common_audit.py -- [prefix ...]      (no prefix = every file in art/models)
 
 Per file: triangles, bytes, materials (<= 4, all pal_*), origin at the bottom (min height ~ 0),
-pink / pastel colours outside the allowed keys. Prints one line per file and a total per prefix.
+pink / pastel colours outside the allowed keys, span over about 60 m (corridor rule). Prints one line per file and a total per prefix.
 """
 import colorsys
 import os
@@ -39,6 +39,12 @@ def audit(path):
     if zs and abs(min(zs)) > 0.05:
         notes.append(f"原点不在底面（最低点 {min(zs):.2f}）")
     size = max((o.dimensions.length for o in meshes), default=0)
+    if meshes:
+        xs = [(o.matrix_world @ v.co).x for o in meshes for v in o.data.vertices]
+        ys = [(o.matrix_world @ v.co).y for o in meshes for v in o.data.vertices]
+        span = max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+        if span > 60:
+            notes.append(f"跨度 {span:.0f} 米 > 60：走廊外的巨物？拆成积木或缩成雾里的剪影")
     limit = 5000 if any(b in os.path.basename(path) for b in BIG) or size > 6 else 500
     if tris > limit:
         notes.append(f"{tris} 面 > {limit}")

@@ -19,13 +19,13 @@ const H = Math.SQRT1_2;
 const RUN_BARS = new Set([36, 40, 44, 48]);
 
 const PAL = {                            // defaults; ctx.palette overrides by key
-  sky: '#2c66cf', skyHigh: '#1a4fb5', horizon: '#bcd9f1', fog: '#c3dcf0', key: '#fff1da',
-  pal_grass: '#9cc443', grass_a: '#93bd3f', grass_b: '#c3d957', grass_c: '#d7d06a', grass_valley: '#6f9a3a',
+  sky: '#4a7fd6', skyHigh: '#2f62c0', horizon: '#8fb2e6', fog: '#8fb2e6', key: '#fff1da',
+  pal_grass: '#8cc23c', grass_a: '#6fb030', grass_b: '#bce85a', grass_c: '#d8e070', grass_valley: '#4f8a2a',
   earth: '#6e5a40', pal_stone: '#cfc6b4', pal_stone_dark: '#9c927f', pal_moss: '#86b43c',
   pal_petal: '#fbfaf2', pal_petal_yellow: '#ffd64a', pal_flower_eye: '#f2b21c', pal_stem: '#6e9b34',
   pal_bark: '#6b5444', pal_bark_dark: '#4d3c31', pal_leaf: '#3f7a35', pal_leaf_light: '#79b046',
-  pal_rope: '#d9c7a4', pal_seat: '#8a6243', pal_cloud: '#ffffff', pal_cloud_shade: '#c8d6ec', pal_city: '#8aa5cb',
-  road: '#f3ecdc', road_side: '#cfc4ae',
+  pal_grass_top: '#8cc23c', pal_earth: '#7a5c3e', pal_path: '#d9c9a3',
+  pal_road: '#f3ecdc', pal_road_side: '#cfc4ae',
 };
 
 // ---------------------------------------------------------------- small math
@@ -58,7 +58,7 @@ function classify(b) {
 const STRENGTH = { down: 1, pair1: 0.55, pair2: 0.55, small: 0.35, pickup: -0.3, run: 0.65 };
 
 // ---------------------------------------------------------------- shaders: wind for grass/flowers, patches for all ground
-const N_GUST = 8, N_TEAR = 12;
+const N_GUST = 8, N_TEAR = 8;
 function makeUniforms(THREE) {
   return {
     uTime: { value: 0 }, uWind: { value: new THREE.Vector2(0.92, 0.38) },
@@ -70,7 +70,7 @@ const GLSL_COMMON = /* glsl */`
 uniform float uTime; uniform vec2 uWind; uniform vec4 uGust[${N_GUST}]; uniform vec4 uTear[${N_TEAR}];
 varying vec3 vWPos; varying float vK; varying float vLit;
 `;
-function patchMaterial(mat, U, { sway = 0, height = 0.7, fall = false } = {}) {
+function patchMaterial(mat, U, { sway = 0, height = 0.7, fall = false, bob = false } = {}) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = GLSL_COMMON + (fall ? 'attribute float aFall;\n' : '') + sh.vertexShader.replace('#include <project_vertex>', /* glsl */`
@@ -100,6 +100,21 @@ function patchMaterial(mat, U, { sway = 0, height = 0.7, fall = false } = {}) {
       }
       mvPosition.xz += off * k2 * ${sway.toFixed(3)};
       mvPosition.y -= length(off) * k2 * 0.25 * ${sway.toFixed(3)};` : ''}
+      ${bob ? `{                                       // ground blocks: a ring wave lifts and lights them from each tap
+        #ifdef USE_INSTANCING
+          vec3 ctr = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        #else
+          vec3 ctr = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        #endif
+        float lift = 0.0;
+        for (int i = 0; i < ${N_GUST}; i++) {
+          vec4 g = uGust[i]; float age = uTime - g.z;
+          if (age < 0.0 || age > 5.0 || g.w <= 0.0) continue;
+          float r = length(ctr.xz - g.xy), front = age * (g.w > 1.5 ? 30.0 : 16.0);
+          lift += exp(-pow((r - front) / 2.6, 2.0)) * min(g.w, 1.6) * exp(-age * (g.w > 1.5 ? 0.45 : 1.1));
+        }
+        mvPosition.y += lift * 0.4; vLit = lift;
+      }` : ''}
       ${fall ? `{ float fa = uTime - aFall; if (fa > 0.0) mvPosition.y -= 12.5 * fa * fa; }` : ''}
       vWPos = mvPosition.xyz;
       mvPosition = viewMatrix * mvPosition;
@@ -107,7 +122,8 @@ function patchMaterial(mat, U, { sway = 0, height = 0.7, fall = false } = {}) {
       .replace('void main() {', 'float pulse01(float t, float d) { return (t < 0.0 || t > d) ? 0.0 : sin(3.14159 * t / d); }\nvoid main() {');
     sh.fragmentShader = GLSL_COMMON + sh.fragmentShader.replace('#include <color_fragment>', /* glsl */`
       #include <color_fragment>
-      ${sway ? `diffuseColor.rgb *= mix(0.42, 1.12, vK);
+      ${bob ? `diffuseColor.rgb += vec3(0.30, 0.27, 0.06) * clamp(vLit, 0.0, 1.2) * step(0.97, vK);` : ''}
+      ${sway ? `diffuseColor.rgb *= mix(0.66, 1.1, vK);
       diffuseColor.rgb += vec3(0.30, 0.26, 0.02) * clamp(vLit, 0.0, 1.2) * vK;` : ''}
       float tm = 0.0;
       for (int i = 0; i < ${N_TEAR}; i++) {
@@ -124,7 +140,7 @@ function patchMaterial(mat, U, { sway = 0, height = 0.7, fall = false } = {}) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03 + 0.9 * bw), tm);
       }`);
   };
-  mat.customProgramCacheKey = () => `meadow2-${sway}-${height}-${fall}`;
+  mat.customProgramCacheKey = () => `meadow2-${sway}-${height}-${fall}-${bob}`;
   return mat;
 }
 
@@ -211,11 +227,12 @@ const section = {
   id: 'drop2', bars: [33, 48], scene: 'meadow',
   assets: {
     grass: 'art/models/meadow2_grass.glb', flower: 'art/models/meadow2_flower.glb', pillar: 'art/models/meadow2_pillar.glb',
-    tree: 'art/models/meadow2_tree.glb', cloud: 'art/models/meadow2_cloud.glb', city: 'art/models/meadow2_city.glb',
-    rock: 'art/models/meadow2_rock.glb',
+    tree: 'art/models/meadow2_tree.glb', rock: 'art/models/meadow2_rock.glb',
+    block: 'art/models/meadow2_block.glb', block_stone: 'art/models/meadow2_block_stone.glb',
+    tree_round: 'art/models/meadow2_tree_round.glb', tree_tall: 'art/models/meadow2_tree_tall.glb', bush: 'art/models/meadow2_bush.glb',
   },
   road: 'hidden',                      // the section draws its own road (stone slabs; pillar tops over the chasm)
-  palette: { sky: '#2c66cf', fog: '#c3dcf0', key: '#fff1da', hemiSky: '#a8cdf5', hemiGround: '#7a9a3c' },
+  palette: { sky: '#4a7fd6', fog: '#8fb2e6', key: '#fff1da', hemiSky: '#7fa8e8', hemiGround: '#5a7a30' },
 
   build(ctx) {
     const THREE = ctx.THREE;
@@ -254,79 +271,63 @@ const section = {
     const uOf = (x, z) => (x + z) * H, wOf = (x, z) => (z - x) * H;
     const W = { x: -H, z: H };                        // +w (camera side)
     const p144 = P(144), p165 = P(165.5);
-    const treePos = { x: p165.x - W.x * 21, z: p165.z - W.z * 21 };
+    const treePos = { x: p165.x - W.x * 13, z: p165.z - W.z * 13 };   // beside the road, far side (top of the screen)
 
-    // ------------------------------------------------ height field
+    // ------------------------------------------------ the corridor: ground blocks along the road (docs/handoff.md "建模范围")
+    // One screen wide, stepped up and down; the road is cut through it. Past the corridor the fog / sky colour takes over.
     const valleyB = b => smooth(B_CLIFF - 0.2, B_CLIFF + 0.15, b) * (1 - smooth(B_HILL - 0.15, B_HILL + 0.2, b));
-    function meadowH(x, z, n) {                       // the meadow without the chasm
-      const hills = 7 * fbm(x * 0.006 + 3, z * 0.006 - 2) + 2.2 * fbm(x * 0.03, z * 0.03);
-      const far = n.side < 0 ? 0.05 * Math.max(0, n.d - 25) + Math.max(0, hills) * smooth(20, 120, n.d)
-                             : -0.07 * Math.max(0, n.d - 18) + 0.6 * hills * smooth(20, 80, n.d);
+    const fallAt = (x, z) => 144 + Math.hypot(x - p144.x, z - p144.z) / 40 / SPB + 0.35 * hash2(Math.floor(x / 7), Math.floor(z / 7));
+    const CELL = 3, CORRIDOR = ctx.quality === 'low' ? 21 : 25;
+    function groundTop(x, z, n) {                     // top of the ground block here (quantised terraces)
+      if (n.d < 2.3) return -0.36;                     // the cut for the road
+      const k = Math.floor(x / CELL) * 7 + Math.floor(z / CELL) * 13;
+      let h;
+      if (n.side < 0) h = -0.4 + 0.2 * Math.max(0, n.d - 3.5) + 1.6 * fbm(x * 0.05, z * 0.05);   // far side climbs (frames the top of the screen)
+      else h = -0.4 - 0.18 * Math.max(0, n.d - 5) + 0.9 * fbm(x * 0.06, z * 0.06);              // camera side steps down (never hides the line)
+      if (n.d < 5) h = Math.min(h, n.side < 0 ? 0.8 : 0.2);
       const tdx = x - treePos.x, tdz = z - treePos.z;
-      const knoll = 5.5 * Math.exp(-(tdx * tdx + tdz * tdz) / (2 * 26 * 26)) * (n.side < 0 ? 1 : 0.2);
-      const natural = -0.8 + 1.2 * fbm(x * 0.05, z * 0.05) + far + knoll;
-      return lerp(-0.47, natural, smooth(2.6, 20, n.d));
+      h += 2.2 * Math.exp(-(tdx * tdx + tdz * tdz) / (2 * 9 * 9));                              // the swing tree's knoll
+      h = Math.round(h / 0.6) * 0.6 + (hash2(k, 5) < 0.18 ? 0.6 : 0);
+      return Math.max(-6, Math.min(5.4, h));
     }
-    function heightAt(x, z, n = nearest(x, z)) {
-      const h = meadowH(x, z, n);
-      const v = valleyB(n.b) * (1 - smooth(34, 58, n.d));
-      return { h: lerp(h, VALLEY + 5 * fbm(x * 0.02, z * 0.02), v), n, v, hm: h };
-    }
-
-    // ------------------------------------------------ terrain mesh (rotated grid in u,w, finer near the path)
+    const cells = new Map();                           // "ix,iz" -> cell
     {
-      let u0 = 1e9, u1 = -1e9, w0 = 1e9, w1 = -1e9;
-      for (const p of poly) { const u = uOf(p.x, p.z), w = wOf(p.x, p.z); u0 = Math.min(u0, u); u1 = Math.max(u1, u); w0 = Math.min(w0, w); w1 = Math.max(w1, w); }
-      const us = [], ws = [];
-      for (let u = u0 - 60; u <= u1 + 60; u += 3) us.push(u);
-      for (let s = 3, u = u0 - 60; s < 400; s *= 1.18) { us.unshift(u0 - 60 - s); us.push(u1 + 60 + s); }
-      us.sort((a, b) => a - b);
-      for (let w = w0 - 14; w <= w1 + 14; w += 2.6) ws.push(w);
-      for (let s = 3; s < 900; s *= 1.16) { ws.unshift(w0 - 14 - s); if (s < 420) ws.push(w1 + 14 + s); }
-      ws.sort((a, b) => a - b);
-      const NU = us.length, NW = ws.length;
-      const hs = new Float32Array(NU * NW), xs = new Float32Array(NU * NW), zs = new Float32Array(NU * NW);
-      for (let i = 0; i < NU; i++) for (let j = 0; j < NW; j++) {
-        const x = (us[i] - ws[j]) * H, z = (us[i] + ws[j]) * H, k = i * NW + j;
-        xs[k] = x; zs[k] = z; hs[k] = heightAt(x, z).h;
-      }
-      const pos = [], colr = [];
-      const cA = col('grass_a'), cB = col('grass_b'), cC = col('grass_c'), cV = col('grass_valley'), cS = col('pal_stone'), cD = col('pal_stone_dark');
-      const tmp = new THREE.Color();
-      const tri = (a, b, c) => {
-        const ax = xs[a], ay = hs[a], az = zs[a], bx = xs[b], by = hs[b], bz = zs[b], cx = xs[c], cy = hs[c], cz = zs[c];
-        pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
-        const e1x = bx - ax, e1y = by - ay, e1z = bz - az, e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
-        const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
-        const ny1 = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
-        const mx = (ax + bx + cx) / 3, my = (ay + by + cy) / 3, mz = (az + bz + cz) / 3;
-        if (ny1 < 0.62) {                               // rock face, layered
-          tmp.copy(Math.sin(my * 0.9 + fbm(mx * 0.1, mz * 0.1) * 2) > 0.1 ? cS : cD);
-        } else {
-          const s = fbm(mx * 0.012 + 1, mz * 0.012) * 2 + (mx * 0.018 - mz * 0.011);
-          const band = Math.sin(s * 5.5);
-          tmp.copy(cA).lerp(cB, smooth(-0.2, 0.5, band));
-          if (band > 0.82) tmp.lerp(cC, 0.6);
-          if (my < -20) tmp.lerp(cV, smooth(-20, -60, my));
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (const p of poly) if (p.beat >= 112 && p.beat <= 200) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      for (let ix = Math.floor((x0 - CORRIDOR) / CELL); ix <= Math.ceil((x1 + CORRIDOR) / CELL); ix++)
+        for (let iz = Math.floor((z0 - CORRIDOR) / CELL); iz <= Math.ceil((z1 + CORRIDOR) / CELL); iz++) {
+          const x = (ix + 0.5) * CELL, z = (iz + 0.5) * CELL, n = nearest(x, z);
+          if (n.d > (n.side < 0 ? CORRIDOR + 8 : CORRIDOR) || n.b < 114 || n.b > 198) continue;
+          const top = groundTop(x, z, n), chasm = valleyB(n.b) > 0.5;
+          const h = hash2(ix, iz);
+          cells.set(ix + ',' + iz, { ix, iz, x, z, n, top, chasm, fall: chasm ? fallAt(x, z) : 1e6,
+            stone: n.d > 2.3 && !chasm && h < 0.02, shade: fbm(x * 0.035 + 4, z * 0.035) });
         }
-        const v = 0.96 + 0.06 * hash2(Math.floor(mx * 3), Math.floor(mz * 3));
-        for (let q = 0; q < 3; q++) colr.push(tmp.r * v, tmp.g * v, tmp.b * v);
-      };
-      for (let i = 0; i < NU - 1; i++) for (let j = 0; j < NW - 1; j++) {
-        const a = i * NW + j, b = (i + 1) * NW + j, c = (i + 1) * NW + j + 1, d = i * NW + j + 1;
-        tri(a, d, c); tri(a, c, b);
+    }
+    const cellAt = (x, z) => cells.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL));
+    function heightAt(x, z) { const c = cellAt(x, z); return { h: c ? c.top : -6, c }; }
+    const blockMeshes = [];
+    {
+      const parts = { grass: partsOf(THREE, ctx.assets.block, 'meadow2_block'), stone: partsOf(THREE, ctx.assets.block_stone, 'meadow2_block_stone') };
+      const mats = {};
+      const bmat = k => mats[k] || (mats[k] = patchMaterial(lambert(k, k === 'pal_grass_top' ? { color: 0xffffff } : {}), U, { bob: true, height: 6, fall: true }));
+      const shades = [col('grass_a'), col('pal_grass_top'), col('grass_b')];
+      const buckets = new Map();
+      for (const c of cells.values()) { const key = Math.floor((c.n.b - 112) / 6) + (c.stone ? 's' : 'g');
+        if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(c); }
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(CELL, 1, CELL);
+      for (const [key, list] of buckets) {
+        const kind = key.endsWith('s') ? 'stone' : 'grass';
+        for (const part of parts[kind]) {
+          const geo = keep(part.geo.clone()), fallA = new Float32Array(list.length);
+          const im = new THREE.InstancedMesh(geo, bmat(part.matName in pal ? part.matName : 'pal_grass_top'), list.length);
+          list.forEach((c, i) => { m.compose(v.set(c.x, c.top - 6, c.z), q, sc); im.setMatrixAt(i, m); fallA[i] = c.fall * SPB;
+            if (part.matName === 'pal_grass_top') im.setColorAt(i, c.n.d < 2.3 ? col('pal_path') : shades[c.shade > 0.28 ? 2 : c.shade > -0.12 ? 1 : 0]); });
+          geo.setAttribute('aFall', new THREE.InstancedBufferAttribute(fallA, 1));
+          im.computeBoundingSphere(); im.boundingSphere.radius += 8;
+          im.receiveShadow = true; im.castShadow = false; im.name = 'meadow2_ground'; group.add(im); blockMeshes.push(im);
+        }
       }
-      const geo = keep(new THREE.BufferGeometry());
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
-      geo.computeVertexNormals();
-      const mat = patchMaterial(lambert('pal_grass', { color: 0xffffff, vertexColors: true }), U);
-      const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.name = 'meadow2_terrain';
-      group.add(mesh);
-      // far ground ring out to the horizon (fog does the rest)
-      const ring = new THREE.Mesh(keep(new THREE.RingGeometry(700, 6000, 48, 1)), lambert('grass_a', { fog: true }));
-      ring.rotation.x = -Math.PI / 2; ring.position.set((poly[0].x + poly.at(-1).x) / 2, 2, (poly[0].z + poly.at(-1).z) / 2);
-      group.add(ring);
     }
 
     // ------------------------------------------------ sky dome (cobalt to pale horizon)
@@ -348,7 +349,7 @@ const section = {
     // ------------------------------------------------ road slabs (instanced boxes, one per segment)
     const slabGeo = keep(new THREE.BoxGeometry(1, 1, 1));
     {
-      const cTop = col('road'), cSide = col('road_side');
+      const cTop = col('pal_road'), cSide = col('pal_road_side');
       const pos = slabGeo.attributes.position, nrm = slabGeo.attributes.normal, cs = [];
       for (let i = 0; i < pos.count; i++) { const c = nrm.getY(i) > 0.5 ? cTop : cSide; cs.push(c.r, c.g, c.b); }
       slabGeo.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3));
@@ -381,21 +382,21 @@ const section = {
     }
     for (let k = 0; k < 4; k++) {                     // bar 36: four pillars break out of the meadow ahead, taller each time
       const p = P(146 + k * 2.2);
-      addPillar(p.x - W.x * (11 + k * 4.5), p.z - W.z * (11 + k * 4.5), 3 + k * 3.6, 1.05 + k * 0.08, { run36: 140 + k });
+      addPillar(p.x - W.x * (9 + k * 3), p.z - W.z * (9 + k * 3), 1.6 + k * 1.5, 0.95 + k * 0.06, { run36: 140 + k });
     }
     {                                                 // decor pillars down in the chasm (some rise on pickups)
       const rr = rng(77); let made = 0, tries = 0;
-      while (made < 34 && tries++ < 4000) {
-        const b = lerp(B_CLIFF + 1, B_HILL - 1, rr()), p = P(b), side = rr() < 0.62 ? -1 : 1, off = lerp(8, 50, rr());
+      while (made < 9 && tries++ < 4000) {
+        const b = lerp(B_CLIFF + 1, B_HILL - 1, rr()), p = P(b), side = rr() < 0.7 ? -1 : 1, off = lerp(7, 20, rr());
         const x = p.x + W.x * off * side + (rr() - 0.5) * 6, z = p.z + W.z * off * side + (rr() - 0.5) * 6;
-        const n = nearest(x, z); if (n.d < 6.5 || valleyB(n.b) < 0.9 || n.d > 46) continue;
+        const n = nearest(x, z); if (n.d < 6.5 || valleyB(n.b) < 0.9 || n.d > 20 || (n.side > 0 && n.d < 12)) continue;
         addPillar(x, z, lerp(-30, -3, rr() ** 1.5), lerp(0.7, 1.25, rr()), { decor: true });
         made++;
       }
     }
     const pillarIM = pillarParts.map((p, i) => {
       const im = new THREE.InstancedMesh(keep(p.geo), pillarMats[i], pillarList.length);
-      im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.castShadow = false; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);   // 63 pillars: no shadow pass (triangle budget)
       im.frustumCulled = false; group.add(im); return im;
     });
     // which decor pillars answer the pickups of bars 37-40: the nearest unclaimed one ahead
@@ -406,87 +407,50 @@ const section = {
       if (best) { best.pick = t.i; best.top0 = best.top; best.top = Math.min(-1, best.top + 12); best.sy = (best.top - VALLEY + 6) / 40.35; }
     }
 
-    // ------------------------------------------------ collapsing meadow over the chasm (falls at bar 37 from the 144 corner outwards)
-    const chunkList = [];
-    {
-      const cell = 9;
-      const done = new Set();
-      for (const s of segs) {
-        if (s.b.beat < B_CLIFF - 1 || s.a.beat > B_HILL + 1) continue;
-        for (let t = 0; t <= 1; t += 0.05) {
-          const cx = lerp(s.a.x, s.b.x, t), cz = lerp(s.a.z, s.b.z, t);
-          for (let gx = -8; gx <= 8; gx++) for (let gz = -8; gz <= 8; gz++) {
-            const ix = Math.floor(cx / cell) + gx, iz = Math.floor(cz / cell) + gz, key = ix + ',' + iz;
-            if (done.has(key)) continue; done.add(key);
-            const x = (ix + 0.5) * cell, z = (iz + 0.5) * cell, hh = heightAt(x, z);
-            if (hh.v < 0.5) continue;
-            const d144 = Math.hypot(x - p144.x, z - p144.z);
-            chunkList.push({ x, z, top: Math.max(-0.5, hh.hm), fall: 144 + d144 / 40 / SPB + R() * 0.25, spin: (R() - 0.5) * 0.6 });
-          }
-        }
-      }
-    }
-    const chunkGeo = keep(new THREE.BoxGeometry(9.02, 9, 9.02, 2, 1, 2));
-    {
-      const g = chunkGeo, pos = g.attributes.position, cs = [];
-      for (let i = 0; i < pos.count; i++) { const top = pos.getY(i) > 4; cs.push(top ? 1 : 0.62, top ? 1 : 0.5, top ? 1 : 0.42); }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3));
-      g.translate(0, -4.5, 0);
-    }
-    const chunks = new THREE.InstancedMesh(chunkGeo, patchMaterial(lambert('pal_grass', { color: 0xffffff, vertexColors: true }), U), Math.max(1, chunkList.length));
-    chunks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); chunks.receiveShadow = true; chunks.frustumCulled = false;
-    {
-      const cA = col('grass_a'), cB = col('grass_b'), tc = new THREE.Color();
-      chunkList.forEach((c, i) => { const band = Math.sin((fbm(c.x * 0.012 + 1, c.z * 0.012) * 2 + (c.x * 0.018 - c.z * 0.011)) * 5.5);
-        chunks.setColorAt(i, tc.copy(cA).lerp(cB, smooth(-0.2, 0.5, band))); });
-    }
-    group.add(chunks);
-    const chunkAt = (x, z) => { for (const c of chunkList) if (Math.abs(x - c.x) <= 4.51 && Math.abs(z - c.z) <= 4.51) return c; return null; };
-
     // ------------------------------------------------ the giant tree with the swing
     const treeRoot = new THREE.Group(); treeRoot.name = 'meadow2_tree';
     const treeH = heightAt(treePos.x, treePos.z).h;
     treeRoot.position.set(treePos.x, treeH - 0.3, treePos.z);
     treeRoot.rotation.y = Math.atan2(-W.z, W.x);      // local +X (the swing branch) points to the road
-    treeRoot.scale.setScalar(1.05);
+    treeRoot.scale.setScalar(0.48);
     const treeNodes = {};
     for (const name of ['tree_trunk', 'tree_crown', 'tree_swing']) {
       const node = rootOf(ctx.assets.tree).getObjectByName(name);
       const holder = new THREE.Group(); holder.position.copy(node.position); holder.quaternion.copy(node.quaternion);
       for (const p of partsOf(THREE, ctx.assets.tree, name)) {
-        const m = new THREE.Mesh(keep(p.geo), lambert(p.matName in pal ? p.matName : 'pal_leaf'));
+        const k = p.matName in pal ? p.matName : 'pal_leaf';
+        const m = new THREE.Mesh(keep(p.geo), lambert(k, name === 'tree_crown' ? { emissive: col(k), emissiveIntensity: 0.28 } : {}));
         m.castShadow = true; m.receiveShadow = name !== 'tree_crown'; holder.add(m);
       }
       treeRoot.add(holder); treeNodes[name] = holder;
     }
     group.add(treeRoot);
 
-    // ------------------------------------------------ clouds and the city on the horizon
-    const clouds = [];
+    // ------------------------------------------------ trees and bushes in the corridor (big ones close to the camera make the line small)
+    const plants = { tree_round: [], tree_tall: [], bush: [] };
     {
-      const rr = rng(5); const names = ['cloud_a', 'cloud_b', 'cloud_c'];
-      const parts = names.map(n => partsOf(THREE, ctx.assets.cloud, n));
-      const cm = { pal_cloud: lambert('pal_cloud', { fog: false, flatShading: true }), pal_cloud_shade: lambert('pal_cloud_shade', { fog: false }) };
-      const pm = P((B_START + B_END) / 2);
-      for (let k = 0; k < 16; k++) {
-        const g = new THREE.Group();
-        for (const p of parts[k % 3]) g.add(new THREE.Mesh(p.geo, cm[p.matName] || cm.pal_cloud));
-        const along = lerp(-700, 700, (k + rr()) / 16), across = k % 4 === 3 ? lerp(120, 400, rr()) : -lerp(260, 1100, rr());
-        g.userData.base = { x: pm.x + H * along - W.x * -across, z: pm.z + H * along - W.z * -across, y: lerp(110, 260, rr()) };
-        g.scale.setScalar(lerp(1.4, 2.6, rr())); g.rotation.y = rr() * 6.28;
-        group.add(g); clouds.push(g);
+      for (const c of cells.values()) {
+        const h = hash2(c.ix * 3 + 1, c.iz * 5 + 2), d = c.n.d;
+        if (c.chasm || d < 3.4) continue;
+        const r = hash2(c.ix + 77, c.iz - 31);
+        const spot = { x: c.x + (r - 0.5) * 1.6, y: c.top, z: c.z + (hash2(c.iz, c.ix + 9) - 0.5) * 1.6, rot: r * 6.28, fall: c.fall * SPB };
+        if (Math.hypot(spot.x - treePos.x, spot.z - treePos.z) < 13) { if (h < 0.08) plants.bush.push(Object.assign(spot, { s: lerp(0.9, 1.4, r) })); continue; }
+        if (d > 8 && h < (c.n.side < 0 ? 0.06 : 0.035)) {
+          const tall = c.n.side < 0 && r < 0.45;                               // tall ones only on the far side
+          plants[tall ? 'tree_tall' : 'tree_round'].push(Object.assign(spot, { s: c.n.side < 0 ? lerp(1.1, 1.7, r) : lerp(0.9, 1.15, r) }));
+        } else if (d < 9 && h < 0.05) plants.bush.push(Object.assign(spot, { s: lerp(0.7, 1.3, r) }));
       }
-      parts.flat().forEach(p => keep(p.geo));
-    }
-    let cityMat;
-    {
-      const parts = partsOf(THREE, ctx.assets.city, 'meadow2_city');
-      cityMat = lambert('pal_city', { fog: false, flatShading: true, emissive: col('pal_city'), emissiveIntensity: 0.55 });
-      const pm = P(176), g = new THREE.Group();
-      for (const p of parts) g.add(new THREE.Mesh(keep(p.geo), cityMat));
-      g.position.set(pm.x - W.x * 1500, -4, pm.z - W.z * 1500);
-      g.lookAt(pm.x, -4, pm.z); g.scale.set(2.6, 1.7, 2.6);
-      group.add(g);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+      for (const [name, list] of Object.entries(plants)) {
+        if (!list.length) continue;
+        for (const part of partsOf(THREE, ctx.assets[name], 'meadow2_' + name)) {
+          const geo = keep(part.geo), fallA = new Float32Array(list.length);
+          const im = new THREE.InstancedMesh(geo, patchMaterial(lambert(part.matName in pal ? part.matName : 'pal_leaf'), U, { fall: true }), list.length);
+          list.forEach((t, i) => { e.set(0, t.rot, 0); q.setFromEuler(e); m.compose(v.set(t.x, t.y, t.z), q, sv.setScalar(t.s)); im.setMatrixAt(i, m); fallA[i] = t.fall; });
+          geo.setAttribute('aFall', new THREE.InstancedBufferAttribute(fallA, 1));
+          im.castShadow = name !== 'bush'; im.receiveShadow = true; im.name = 'meadow2_' + name; group.add(im);
+        }
+      }
     }
 
     // ------------------------------------------------ grass, static flowers
@@ -494,36 +458,38 @@ const section = {
     const grassGeo = keep(grassParts[0].geo);
     { const n = grassGeo.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); }
     const flowerParts = partsOf(THREE, ctx.assets.flower, 'meadow2_flower');
-    const grassSpots = [], flowerSpots = [];
+    const grassSpots = [], flowerSpots = [], lidDust = [];
     {
       const rr = rng(4242);
       let tries = 0;
-      const want = ctx.quality === 'low' ? 9000 : 17000;
-      while (grassSpots.length < want && tries++ < want * 6) {
-        const b = lerp(112, 200, rr()), p = P(b);
-        const off = (rr() < 0.75 ? lerp(-26, 22, rr()) : lerp(-95, 40, rr()));
-        const x = p.x + W.x * off + (rr() - 0.5) * 8, z = p.z + W.z * off + (rr() - 0.5) * 8;
-        const hh = heightAt(x, z);
-        if (hh.n.d < 1.25 || hh.v > 0.05 && !chunkAt(x, z)) continue;
-        if (hh.v > 0.05 && hh.n.d < 1.2) continue;
-        const ch = hh.v > 0.05 ? chunkAt(x, z) : null;
-        const y = ch ? ch.top : hh.h;
-        if (y < -12) continue;
-        const near = smooth(30, 4, hh.n.d);
-        grassSpots.push({ x, y: y - 0.05, z, s: lerp(1.0, 1.9, rr()) * lerp(1.15, 0.85, near), r: rr() * 6.28, fall: ch ? ch.fall * SPB : 1e6 });
-        if (rr() < 0.09) flowerSpots.push({ x: x + 0.3, y: y - 0.02, z: z + 0.2, s: lerp(0.9, 1.5, rr()), r: rr() * 6.28, yellow: rr() < 0.3, fall: ch ? ch.fall * SPB : 1e6 });
+      const want = ctx.quality === 'low' ? 1200 : 2000;
+      while (grassSpots.length < want && tries++ < want * 8) {
+        const b = lerp(114, 198, rr()), p = P(b);
+        const off = lerp(-11, 11, rr());
+        const x = p.x + W.x * off + (rr() - 0.5) * 6, z = p.z + W.z * off + (rr() - 0.5) * 6;
+        const c = cellAt(x, z);
+        if (!c || c.n.d < 2.4 || c.stone) continue;
+        const fall = c.chasm ? c.fall * SPB : 1e6;
+        grassSpots.push({ b, x, y: c.top - 0.02, z, s: lerp(0.8, 1.3, rr()), r: rr() * 6.28, fall });
+        if (c.chasm && rr() < 0.12) lidDust.push({ x, y: c.top, z, fall: c.fall });
+        if (rr() < 0.12) flowerSpots.push({ x: x + 0.3, y: c.top, z: z + 0.2, s: lerp(1.0, 1.6, rr()), r: rr() * 6.28, yellow: rr() < 0.3, fall });
       }
     }
     const grassMat = patchMaterial(lambert('pal_grass', { flatShading: false }), U, { sway: 1, height: 0.7, fall: true });
     grassMat.side = THREE.DoubleSide;
-    const grassIM = new THREE.InstancedMesh(grassGeo, grassMat, grassSpots.length);
+    const grassBuckets = new Map(), grassMeshes = [];
+    grassSpots.forEach(g => { const k = Math.floor((g.b - 112) / 6); if (!grassBuckets.has(k)) grassBuckets.set(k, []); grassBuckets.get(k).push(g); });
     {
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
-      const fallA = new Float32Array(grassSpots.length);
-      grassSpots.forEach((g, i) => { e.set(0, g.r, 0); q.setFromEuler(e); m.compose(v.set(g.x, g.y, g.z), q, s.set(g.s, g.s * lerp(0.85, 1.25, hash2(i, 3)), g.s)); grassIM.setMatrixAt(i, m); fallA[i] = g.fall; });
-      grassGeo.setAttribute('aFall', new THREE.InstancedBufferAttribute(fallA, 1));
+      for (const list of grassBuckets.values()) {
+        const geo = keep(grassGeo.clone()), fallA = new Float32Array(list.length);
+        const im = new THREE.InstancedMesh(geo, grassMat, list.length);
+        list.forEach((g, i) => { e.set(0, g.r, 0); q.setFromEuler(e); m.compose(v.set(g.x, g.y, g.z), q, s.set(g.s, g.s * lerp(0.85, 1.25, hash2(i, 3)), g.s)); im.setMatrixAt(i, m); fallA[i] = g.fall; });
+        geo.setAttribute('aFall', new THREE.InstancedBufferAttribute(fallA, 1));
+        im.computeBoundingSphere(); im.boundingSphere.radius += 3;
+        im.receiveShadow = true; im.name = 'meadow2_grass'; group.add(im); grassMeshes.push(im);
+      }
     }
-    grassIM.receiveShadow = true; grassIM.name = 'meadow2_grass'; group.add(grassIM);
 
     const flowerMats = {};
     const fmat = k => flowerMats[k] || (flowerMats[k] = patchMaterial(lambert(k, { flatShading: false, side: THREE.DoubleSide }), U, { sway: 0.8, height: 0.45, fall: true }));
@@ -593,7 +559,7 @@ const section = {
     const parts = makeParticles(THREE, U); group.add(parts.pts); keep(parts.pts.geometry); keep(parts.mat);
 
     S = { ctx, THREE, group, U, disposables, pal, col, taps, corners, poly, P, W, nearest, heightAt, segs, slabs, pillarList, pillarIM,
-      chunkList, chunks, treeRoot, treeNodes, treePos, clouds, cityMat, pops, popIM, rockIM, blockIM, parts,
+      lidDust, grassMeshes, blockMeshes, treeRoot, treeNodes, treePos, pops, popIM, rockIM, blockIM, parts,
       fired: [], rocks: [], blocks: [], gusts: [], tears: [], lastBeat: -1e9, ambientNext: 0, sky: S_sky,
       M: new THREE.Matrix4(), Q: new THREE.Quaternion(), E: new THREE.Euler(), V: new THREE.Vector3(), SC: new THREE.Vector3() };
     section.update(ctx, 124, 0);
@@ -690,6 +656,8 @@ const section = {
     for (let i = 0; i < N_GUST; i++) { const g = gl[i]; if (g) G[i].fromArray(g); else G[i].z = -999; }
     const T = S.U.uTear.value, tl = S.tears.slice(-N_TEAR);
     for (let i = 0; i < N_TEAR; i++) { const g = tl[i]; if (g) T[i].fromArray(g); else T[i].z = -999; }
+    if (ctx.camera) for (const g of S.blockMeshes) g.visible = ctx.camera.position.distanceTo(g.boundingSphere.center) - g.boundingSphere.radius < 200;
+    if (ctx.camera) for (const g of S.grassMeshes) g.visible = ctx.camera.position.distanceTo(g.boundingSphere.center) - g.boundingSphere.radius < 110;   // past this the fog has it
     if (ctx.camera && ctx.renderer) S.parts.mat.uniforms.uScale.value = ctx.renderer.domElement.height / (2 * Math.tan(ctx.camera.fov * Math.PI / 360));
 
     // road slabs: rise ahead over the late chasm; flash on the tear taps
@@ -719,18 +687,9 @@ const section = {
     });
     for (const im of S.pillarIM) im.instanceMatrix.needsUpdate = true;
 
-    // collapsing meadow
-    S.chunkList.forEach((c, i) => {
-      const a = (beat - c.fall) * SPB;
-      const y = a > 0 ? c.top - 12.5 * a * a : c.top;
-      E.set(a > 0 ? c.spin * a : 0, 0, a > 0 ? -c.spin * a * 0.7 : 0); Q.setFromEuler(E);
-      M.compose(V.set(c.x, a > 4 ? -500 : y, c.z), Q, SC.set(1, 1, 1));
-      S.chunks.setMatrixAt(i, M);
-    });
-    S.chunks.instanceMatrix.needsUpdate = true;
     if (!S.collapseDust && beat >= 144) {               // a sheet of dust when the meadow drops
       S.collapseDust = true; const R = rng(144);
-      for (const c of S.chunkList) if (R() < 0.5) S.parts.spawn({ x: c.x + (R() - 0.5) * 9, y: c.top, z: c.z + (R() - 0.5) * 9, vx: (R() - 0.5) * 2, vy: lerp(0.5, 3, R()), vz: (R() - 0.5) * 2,
+      for (const c of S.lidDust) if (R() < 0.6) S.parts.spawn({ x: c.x, y: c.y, z: c.z, vx: (R() - 0.5) * 2, vy: lerp(0.5, 3, R()), vz: (R() - 0.5) * 2,
         t0: c.fall * SPB, life: lerp(1.5, 3, R()), seed: R(), size: lerp(3, 6, R()), color: '#e9dfc4', kind: 3 });
     }
 
@@ -762,18 +721,6 @@ const section = {
       S.treeNodes.tree_swing.rotation.set(0, 0, clamp(ang, -1.1, 1.1));
     }
 
-    // clouds drift with the wind; the tear makes them jump sideways
-    S.clouds.forEach((g, i) => {
-      const b0 = g.userData.base, drift = ((sec * 6 + i * 97) % 1400) - 700;
-      let ox = 0; if (tearNow.a > 0.2 && hash2(i, Math.floor(beat * 8)) < tearNow.a * 0.5) ox = (hash2(i + 9, Math.floor(beat * 8)) - 0.5) * 40;
-      g.position.set(b0.x + drift * 0.92 + ox, b0.y, b0.z + drift * 0.38);
-    });
-    // city: hazy blue, turns into a hard dark silhouette through the tear
-    {
-      const k = smooth(174, 190, beat);
-      S.cityMat.color.set(S.pal.pal_city).lerp(new S.THREE.Color('#141820'), k * 0.9);
-      S.cityMat.emissiveIntensity = 0.55 * (1 - k);
-    }
     S.sky.uniforms.uDim.value = 0.35 * smooth(176, 192, beat) + 0.25 * tearNow.drain;
 
     // falling rocks
@@ -823,29 +770,35 @@ const section = {
   // distance: metres from the aim point; height: aim point above the head; fov: vertical degrees (16:9);
   // lead: metres the aim point sits ahead of the head along the stairs.
   camera(ctx, beat) {
-    const K = [
-      [-1e9, { yaw: 38, pitch: 36, distance: 52, height: 0, fov: 42, lead: 5 }],
-      [124.5, { yaw: 50, pitch: 22, distance: 40, height: 0, fov: 44, lead: 6 }, 3],
-      [128, { yaw: 62, pitch: 15, distance: 30, height: 1, fov: 46, lead: 6 }, 1.5],
-      [144, { yaw: 34, pitch: 38, distance: 46, height: 0, fov: 46, lead: 7 }, 1.2],
-      [152, { yaw: 74, pitch: -5, distance: 24, height: 1.6, fov: 52, lead: 6 }, 1.4],
-      [160, { yaw: 54, pitch: 8, distance: 50, height: 6, fov: 50, lead: 9 }, 1.6],
-      [164, { yaw: 66, pitch: 12, distance: 34, height: 2, fov: 48, lead: 7 }, 2],
-      [176, { yaw: 82, pitch: 8, distance: 27, height: 1, fov: 46, lead: 6 }, 1],
-      [188, { yaw: 86, pitch: 7, distance: 21, height: 0.8, fov: 44, lead: 5 }, 4],
+    // docs/handoff.md "镜头角度规则": top-down (pitch 40-60) is the default; special angles only in
+    // tap-free gaps of >= 1.5 beats, and back to top-down 1 beat before the next tap.
+    const TOP = [                                    // [from beat, top-down hint, blend beats] - varies only within top-down
+      [-1e9, { yaw: 14, pitch: 42, distance: 38, height: 0, fov: 46, lead: 7 }],
+      [144, { yaw: 8, pitch: 52, distance: 42, height: 0, fov: 46, lead: 7 }, 1],     // look down into the chasm
+      [160, { yaw: 24, pitch: 41, distance: 44, height: 2, fov: 48, lead: 8 }, 1],    // shallower: the giant tree and the horizon
+      [176, { yaw: 6, pitch: 47, distance: 36, height: 0, fov: 46, lead: 6 }, 1],     // the tear
+      [188, { yaw: 4, pitch: 50, distance: 32, height: 0, fov: 45, lead: 6 }, 3],
     ];
-    let cur = K[0][1];
-    for (let i = 1; i < K.length; i++) {
-      const [b, h, dur] = K[i];
+    const SPECIAL = [                                // [in, fully in, start out, back to top-down (<= next tap - 1), hint]
+      [-1e9, 124, 126.2, 127.0, { yaw: 62, pitch: 14, distance: 34, height: 1, fov: 46, lead: 6 }],        // bar 32 run-up: side view, horizon
+      [161.8, 162.05, 162.25, 162.58, { yaw: 54, pitch: 9, distance: 50, height: 6, fov: 50, lead: 9 }],  // memory point: the tree from low
+    ];
+    let cur = TOP[0][1];
+    for (let i = 1; i < TOP.length; i++) {
+      const [b, h, dur] = TOP[i];
       if (beat < b) break;
-      const t = smooth(0, 1, (beat - b) / dur);
-      const o = {}; for (const k in h) o[k] = lerp(cur[k], h[k], t);
+      const t = smooth(0, 1, (beat - b) / dur), o = {};
+      for (const k in h) o[k] = lerp(cur[k], h[k], t);
       cur = o;
     }
-    // a faint handheld drift, bigger in the tear
+    for (const [a, a1, b0, b1, h] of SPECIAL) {
+      const w = (a < -1e8 ? 1 : smooth(a, a1, beat)) * (1 - smooth(b0, b1, beat));
+      if (w <= 0) continue;
+      const o = {}; for (const k in cur) o[k] = lerp(cur[k], h[k], w); cur = o;
+    }
     const s = beat * SPB, tr = tearAmount(beat).a;
-    return Object.assign({}, cur, { yaw: cur.yaw + Math.sin(s * 0.5) * 1.2 + tr * (hash2(7, Math.floor(beat * 12)) - 0.5) * 3,
-      pitch: cur.pitch + Math.sin(s * 0.37 + 1) * 0.6 });
+    return Object.assign({}, cur, { yaw: cur.yaw + Math.sin(s * 0.5) * 1.0 + tr * (hash2(7, Math.floor(beat * 12)) - 0.5) * 3,
+      pitch: cur.pitch + Math.sin(s * 0.37 + 1) * 0.5 });
   },
 
   // ---------------------------------------------------------------- post-process hint (proposed engine extension)

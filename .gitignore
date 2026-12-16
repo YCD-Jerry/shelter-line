@@ -17,7 +17,7 @@ Thumbs.db
 # 本机预览配置
 .claude/
 
-# 渲染原图太大（200 MB+），脚本能重做；压缩版在 art/gallery/img
-art/previews/*
-!art/previews/meadow_landscape.png
-!art/previews/meadow_portrait.png
+
+# Jerry 扒的原片画面（版权在 A-1 Pictures），只作本地参考，不进仓库
+ref/jerry-film-sequence/
+ref/concepts/*.log

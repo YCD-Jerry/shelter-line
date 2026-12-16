@@ -98,58 +98,49 @@ function dotTexture(THREE) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-// ---------- the aurora sky (a dome that follows the camera) ----------
-const SKY_VS = `varying vec3 vDir; void main(){ vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`;
-const SKY_FS = `
-uniform float uTime, uInt, uSweep, uSweepAmp, uShake, uHue, uSeen;
-uniform vec3 uF, uR, uZen, uHor;
-varying vec3 vDir;
+// ---------- aurora: cheap light curtains in the fog at the top of the frame ----------
+// (docs/handoff.md "建模范围": no far landscape; the aurora is a few camera-facing planes in the fog,
+// and its light falls on the corridor's snow.)
+const CURTAIN_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const CURTAIN_FS = `
+uniform float uTime, uAur, uSweep, uSweepAmp, uShake, uHue, uSeed;
+varying vec2 vUv;
 float h1(float n){ return fract(sin(n) * 43758.5453); }
-float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
-vec3 aurora(vec3 d){
-  if (d.y < 0.015) return vec3(0.0);
-  vec3 acc = vec3(0.0);
-  for (int i = 0; i < 20; i++) {
-    float a = (float(i) + 0.5) / 20.0;
-    float H = mix(95.0, 430.0, a);
-    float t = H / d.y;
-    vec2 q = vec2(dot(d.xz, uR.xz), dot(d.xz, uF.xz)) * t;
-    float f = 0.0;
-    for (int k = 0; k < 3; k++) {
-      float fk = float(k);
-      float c = 170.0 + fk * 165.0
-        + (34.0 + uShake * 22.0) * sin(q.x * (0.006 + fk * 0.002) + uTime * (0.17 + fk * 0.05) + fk * 2.1)
-        + 16.0 * sin(q.x * 0.017 - uTime * 0.31 + fk)
-        + 26.0 * n1(q.x * 0.004 + uTime * 0.05 + fk * 7.0);
-      float w = 10.0 + fk * 5.0 + a * 26.0;
-      float dist = q.y - c;
-      float band = exp(-dist * dist / (w * w));
-      float rays = 0.5 + 0.5 * sin(q.x * 0.22 + 5.0 * n1(q.x * 0.03 + fk * 3.0 + uTime * 0.4));
-      f += band * mix(0.45, 1.0, rays) * (1.0 - fk * 0.22);
-    }
-    float prof = smoothstep(0.0, 0.07, a) * exp(-a * 2.4);
-    vec3 col = mix(vec3(0.22, 1.0, 0.58), vec3(0.4, 0.92, 1.0), smoothstep(0.12, 0.55, a) * (0.5 + 0.5 * uHue));
-    col = mix(col, vec3(0.72, 0.5, 1.0), smoothstep(0.55, 1.0, a) * 0.55);
-    col = mix(col, vec3(0.85, 1.0, 0.95), uHue * 0.25 * (1.0 - a));
-    float sw = 1.0 + uSweepAmp * exp(-pow((a - (1.05 - 1.15 * uSweep)) * 4.5, 2.0));
-    acc += col * f * prof * sw;
-  }
-  return acc * uInt * 0.16;
-}
 void main(){
-  vec3 d = normalize(vDir);
-  float e = max(d.y, 0.0);
-  vec3 col = mix(uHor, uZen, pow(e, 0.45));
-  vec3 g = floor(d * 380.0);
-  float s = step(0.9975, h3(g)) * (0.6 + 0.4 * sin(uTime * 2.0 + h3(g + 1.0) * 40.0)) * smoothstep(0.02, 0.2, e);
-  col += vec3(0.8, 0.9, 1.0) * s * 0.9 * uSeen;
-  col += aurora(d) * uSeen;
-  col += vec3(0.05, 0.25, 0.18) * exp(-e * 9.0) * uInt * 0.35 * uSeen;
-  if (d.y < 0.0) col = mix(uHor, uHor * 0.4, clamp(-d.y * 6.0, 0.0, 1.0));
-  gl_FragColor = vec4(col, 1.0);
+  float x = vUv.x * 6.0 + uSeed * 10.0, v = vUv.y;
+  float yb = 0.14 + 0.08 * sin(x * 1.3 + uTime * 0.4 + uSeed) + 0.05 * sin(x * 3.1 - uTime * 0.7) + uShake * 0.05 * sin(x * 5.0 + uTime * 3.0);
+  float prof = smoothstep(yb - 0.02, yb + 0.03, v) * exp(-(v - yb) * 2.4);
+  float rays = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(x * 9.0 + 4.0 * n1(x * 1.7 + uTime * 0.5)), 2.0);
+  float edge = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
+  vec3 col = mix(vec3(0.37, 0.94, 0.6), vec3(0.4, 0.92, 1.0), smoothstep(0.2, 0.6, v) * (0.5 + 0.5 * uHue));
+  col = mix(col, vec3(0.72, 0.5, 1.0), smoothstep(0.55, 1.0, v) * 0.5);
+  float sw = 1.0 + uSweepAmp * exp(-pow((v - (1.05 - 1.1 * uSweep)) * 5.0, 2.0));
+  gl_FragColor = vec4(col * prof * rays * edge * sw * uAur * 0.9, 1.0);
 }`;
+
+// Snow that catches the aurora: slow green bands of light drift across the corridor (top faces most).
+function auroraSnow(THREE, color, u) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying float vUp;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        mat4 mw = modelMatrix;
+        #ifdef USE_INSTANCING
+          mw = modelMatrix * instanceMatrix;
+        #endif
+        vWp = (mw * vec4(transformed, 1.0)).xyz; vUp = normalize((mw * vec4(objectNormal, 0.0)).xyz).y;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying float vUp; uniform float uTime, uAur, uHue;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float b = 0.5 + 0.5 * sin(dot(vWp.xz, vec2(0.05, -0.035)) + uTime * 0.35 + 1.6 * sin(vWp.x * 0.013 + uTime * 0.1));
+          b = pow(b, 3.0) * (0.65 + 0.35 * sin(vWp.z * 0.08 - uTime * 0.5));
+          vec3 c = mix(vec3(0.3, 0.95, 0.55), vec3(0.4, 0.9, 1.0), 0.5 * uHue);
+          totalEmissiveRadiance += c * b * uAur * (0.2 + 0.8 * max(vUp, 0.0)) * 0.3; }`);
+  };
+  m.customProgramCacheKey = () => 'c1snow';
+  return m;
+}
 
 // ---------- section ----------
 export default {
@@ -160,10 +151,10 @@ export default {
     vault: 'art/models/icecave_vault.glb',
     mouth: 'art/models/icecave_mouth.glb',
     spire: 'art/models/aurora_spire.glb',
-    land: 'art/models/aurora_land.glb',
+    block: 'art/models/aurora_block.glb',
   },
   road: 'steps',
-  palette: { sky: '#04070d', fog: '#04070d', key: '#7fd8f0', road: '#a9dcee', roadGlow: '#5fd8f0' },
+  palette: { sky: '#08121f', fog: '#08121f', key: '#7fd8f0', road: '#a9dcee', roadGlow: '#4fd8f0' },
 
   build(ctx) {
     const T = ctx.THREE, path = ctx.path, R = rng(2532);
@@ -188,50 +179,75 @@ export default {
 
     // --- materials ---
     const M = {
-      rock: glowMat(T, { color: 0x1a2436, rough: 0.9, side: T.DoubleSide }),
+      rock: glowMat(T, { color: 0x16243a, rough: 0.9, side: T.DoubleSide }),
       frost: glowMat(T, { color: 0x34486a, rough: 0.7, side: T.DoubleSide }),
-      ice: glowMat(T, { color: 0x3d7f9c, emissive: 0x06202c, glow: 0x6fe6ff, h0: -9.3, h1: 0.6, rough: 0.25 }),
+      ice: glowMat(T, { color: 0x3d7f9c, emissive: 0x06202c, glow: 0x4fd8f0, h0: -9.3, h1: 0.6, rough: 0.25 }),
       icecap: glowMat(T, { color: 0x121a28, rough: 0.9 }),
-      crystal: glowMat(T, { color: 0x3a86a8, emissive: 0x0a3446, glow: 0x5ff0ff, h0: -0.3, h1: 5.0, rough: 0.2 }),
-      spire: glowMat(T, { color: 0x8fc8da, emissive: 0x0a1c26, glow: 0x9fffd8, h0: 0, h1: 7.0, rough: 0.3 }),
-      spireSnow: glowMat(T, { color: 0x8aa2c4, rough: 1 }),
-      snow: glowMat(T, { color: 0x6f86aa, rough: 1 }),
-      snowShade: glowMat(T, { color: 0x4f6488, rough: 1 }),
-      mountain: glowMat(T, { color: 0x283a5c, rough: 1 }),
+      crystal: glowMat(T, { color: 0x3a86a8, emissive: 0x0a3446, glow: 0x4fd8f0, h0: 0, h1: 5.4, rough: 0.2 }),
+      spire: glowMat(T, { color: 0x8fc8da, emissive: 0x0a1c26, glow: 0x8fffc4, h0: 0, h1: 7.3, rough: 0.3 }),
+      spireSnow: glowMat(T, { color: 0xdfe8f4, rough: 1 }),
     };
+    const aurU = { uTime: { value: 0 }, uAur: { value: 0 }, uHue: { value: 0 } };
+    M.snow = auroraSnow(T, 0x4a5c86, aurU); M.snowShade = auroraSnow(T, 0x26335a, aurU);   // night snow; the road stays the brightest
+    M.caveTop = glowMat(T, { color: 0x24344e, rough: 0.8 }); M.caveSide = glowMat(T, { color: 0x111b2c, rough: 0.9 });
+    M.iceTop = glowMat(T, { color: 0x3f7f9a, emissive: 0x08202c, glow: 0x7fffc4, h0: 0, h1: 1, rough: 0.2 });
     M.mouthRock = M.rock; M.mouthIce = glowMat(T, { color: 0x4a8aa8, emissive: 0x0b2a38, glow: 0x7fffd0, h0: -9, h1: 1, rough: 0.3, side: T.DoubleSide });
 
     // --- cave shell: one vault segment stretched over the cave part, a wall with an opening at each end ---
     const len = uOut - uIn + 4;
-    const vault = new Kit(T, group, ctx.assets.vault, { pal_cave_rock: M.rock, pal_cave_frost: M.frost, default: M.rock }, 1);
-    vault.add(at((uIn + uOut) / 2, wC), -Math.PI / 4, new T.Vector3(len / 100, 0.6, 1.05), 0, 0);
-    const mouth = new Kit(T, group, ctx.assets.mouth, { pal_cave_rock: M.rock, pal_ice: M.mouthIce, default: M.rock }, 2);
-    mouth.add(at(uIn - 1, wC), -Math.PI / 4, new T.Vector3(1, 0.6, 1.05), 0.0, 1.2);
-    const mouthOut = mouth.add(at(uOut + 1, wC), -Math.PI / 4 + Math.PI, new T.Vector3(1, 0.6, 1.05), 0.25, 1.2);
+    const vault = new Kit(T, group, ctx.assets.vault, { pal_rock_dark: M.rock, pal_rock_frost: M.frost, default: M.rock }, 4);
+    const nSeg = Math.ceil(len / 50), segL = len / nSeg;   // the 50 m segment, repeated along the cave
+    for (let k = 0; k < nSeg; k++) vault.add(at(uIn - 2 + segL * (k + 0.5), wC), -Math.PI / 4 + (k % 2) * Math.PI, new T.Vector3(segL / 50, 1, 1.05), 0, 0);
+    const mouth = new Kit(T, group, ctx.assets.mouth, { pal_rock_dark: M.rock, pal_ice_glow: M.mouthIce, default: M.rock }, 2);
+    mouth.add(at(uIn - 1, wC), -Math.PI / 4, new T.Vector3(1, 1, 1.05), 0.0, 1.2);
+    const mouthOut = mouth.add(at(uOut + 1, wC), -Math.PI / 4 + Math.PI, new T.Vector3(1, 1, 1.05), 0.25, 1.2);
 
-    // --- the snowfield (also the cave floor), 3 m under the steps ---
-    const pmid = P(120);
-    const land = new Kit(T, group, ctx.assets.land, { pal_snow: M.snow, pal_snow_shade: M.snowShade, pal_mountain: M.mountain, default: M.snow }, 1);
-    land.add(new T.Vector3(pmid.x, -3.2, pmid.z), 0.3, new T.Vector3(1, 0.5, 1), 0, 0);
+    // --- terrain: the corridor along the road (about one screen wide) is lined with blocks of snow
+    // (dark rock in the cave), stepped in 0.6 m terraces and rising away from the road; the road is a
+    // trench cut through it. Nothing is built outside the corridor: the fog eats it.
+    const C = 2.4, CORR = 24, BOT = -8;
+    const tops = new Map(), kk = (i, j) => i + ',' + j;
+    const hn = (x, z) => Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09 - 0.7) + 0.6 * Math.sin((x + z) * 0.05 + 2.1) + 0.4 * Math.sin(x * 0.31 - z * 0.27);
+    const snowK = new Kit(T, group, ctx.assets.block, { pal_snow: M.snow, pal_snow_shade: M.snowShade, default: M.snow }, 1800);
+    const rockK = new Kit(T, group, ctx.assets.block, { pal_snow: M.caveTop, pal_snow_shade: M.caveSide, default: M.caveTop }, 1200);
+    const iceK = new Kit(T, group, ctx.assets.block, { pal_snow: M.iceTop, pal_snow_shade: M.snowShade, default: M.iceTop }, 200);
+    for (let b = B0 - 3; b <= B1 + 3; b += 0.15) {
+      const p = P(b);
+      for (let i = Math.floor((p.x - CORR) / C); i <= Math.floor((p.x + CORR) / C); i++)
+        for (let j = Math.floor((p.z - CORR) / C); j <= Math.floor((p.z + CORR) / C); j++) {
+          if (tops.has(kk(i, j))) continue;
+          const cx = (i + 0.5) * C, cz = (j + 0.5) * C;
+          if (Math.hypot(cx - p.x, cz - p.z) > CORR) continue;
+          const d = distPath(cx, cz), t = clamp((d - 2.6) / 14, 0, 1);
+          let top = d < 2.6 ? -0.95 : Math.round((-0.6 + t * t * 4.2 + hn(cx, cz) * (0.4 + 1.4 * t)) / 0.6) * 0.6 - 0.35;
+          if (d < 4.4) top = Math.min(top, -0.35);   // never above the road surface next to it
+          top = Math.max(top, -0.95);
+          tops.set(kk(i, j), top);
+          const inCave = uOf(cx, cz) < uOut + 1.5;
+          const kit = inCave ? rockK : (d > 5 && R() < 0.07 ? iceK : snowK);
+          kit.add(new T.Vector3(cx, BOT, cz), 0, new T.Vector3(C, top - BOT, C), kit === iceK ? 0.5 : 0, 1.2);
+        }
+    }
+    const topAt = (x, z) => tops.get(kk(Math.floor(x / C), Math.floor(z / C))) ?? -0.95;
 
     // --- icicles: background clusters over the whole vault, plus dedicated ones above every cave corner ---
-    const roofY = w => { const y = (w - wC) / 1.05; const c = clamp(-y / 60, -1, 1); return (-42 + 74 * Math.pow(Math.sqrt(1 - c * c), 0.55)) * 0.6; };
-    const ice = new Kit(T, group, ctx.assets.icicles, { pal_ice: M.ice, pal_cave_rock: M.icecap, default: M.ice }, 260);
+    const roofY = w => { const y = (w - wC) / 1.05; const c = clamp(-y / 27, -1, 1); return -12 + 32 * Math.pow(Math.sqrt(1 - c * c), 0.55); };
+    const ice = new Kit(T, group, ctx.assets.icicles, { pal_ice_glow: M.ice, pal_rock_dark: M.icecap, default: M.ice }, 260);
     for (let k = 0, tries = 0; k < 170 && tries < 4000; tries++) {
-      const u = lerp(uIn + 2, uOut - 2, R()), w = wC + (R() * 2 - 1) * 52;
+      const u = lerp(uIn + 2, uOut - 2, R()), w = wC + (R() * 2 - 1) * 25;
       const p = at(u, w); const d = distPath(p.x, p.z);
       const s = lerp(0.9, 1.7, R()), top = roofY(w) + 0.5, tip = top - 9.3 * s;
-      if (d < 4.5 && tip < 4.5) continue;
+      if (d < 7 && tip < 10.5) continue;   // the top-down camera (8.5 m up, 10 m back) flies through here
       if (d < 1.6) continue;
       if (tip < -1.5) continue;
       p.y = top; ice.add(p, R() * 6.28, new T.Vector3(s, s, s), lerp(0.05, 0.22, R()), 1.2); k++;
     }
     const tapIce = new Map();   // corner beat -> [instance]
-    const crystals = new Kit(T, group, ctx.assets.crystal, { pal_crystal: M.crystal, default: M.crystal }, 140);
+    const crystals = new Kit(T, group, ctx.assets.crystal, { pal_crystal_glow: M.crystal, default: M.crystal }, 140);
     const growC = new Map();     // corner beat -> crystal instance (big taps)
     const isBig = (b, prev) => b === B0 || Math.abs(b % 4) < 1e-3 || b - prev >= 1 - 1e-3;
     let prev = prevBeat;
-    S = { T, ctx, group, P, corners, M, vault, mouth, mouthOut, land, ice, crystals, tapIce, growC, U, Wv, F, wC, uIn, uOut, at,
+    S = { T, ctx, group, P, corners, M, vault, mouth, mouthOut, ice, crystals, tapIce, growC, U, Wv, F, wC, uIn, uOut, at,
           big: new Map(), used: new Set(), anims: [], time: 0, beat: B0 - 4, lit: 0 };
     for (const c of corners) {
       const big = isBig(c.beat, prev); prev = c.beat; S.big.set(c.beat, big);
@@ -240,32 +256,33 @@ export default {
       const n = big ? 4 : 1;
       for (let j = 0; j < n; j++) {
         const side = (j % 2 ? 1 : -1) * (j === 0 && !big ? (c.beat * 7 % 2 > 1 ? 1 : -1) : 1);
-        const w = wOf(c.x, c.z) + side * lerp(2.6, 5.5, R()) + (j > 1 ? side * 3 : 0);
+        const w = wOf(c.x, c.z) + side * lerp(4.5, 7.5, R()) + (j > 1 ? side * 3.5 : 0);
         const u = uOf(c.x, c.z) + lerp(-1.5, 3.5, R());
         const p = at(u, w); const s = lerp(1.0, 1.35, R()); const top = roofY(w) + 0.5;
-        const sc = Math.min(s, (top - 4.2) / 9.3);
+        const sc = Math.min(s, (top - 7.5) / 9.3);
         p.y = top; list.push(ice.add(p, R() * 6.28, new T.Vector3(sc, sc, sc), 0.02, 0));
       }
       tapIce.set(c.beat, list);
       if (big) {
         const side = R() < 0.5 ? -1 : 1;
-        const p = at(uOf(c.x, c.z) + 3, wOf(c.x, c.z) + side * 6.5, -3.6);
+        const p = at(uOf(c.x, c.z) + 3, wOf(c.x, c.z) + side * 6.5); p.y = topAt(p.x, p.z) - 0.2;
         if (distPath(p.x, p.z) > 4.5) growC.set(c.beat, crystals.add(p, R() * 6.28, new T.Vector3(0.001, 0.001, 0.001), 0.6, 1.2));
-        S.crystalScale = 2.3;
+        S.crystalScale = 1.6;
       }
     }
     // background crystals growing from the cave floor
     for (let k = 0, tries = 0; k < 90 && tries < 3000; tries++) {
-      const u = lerp(uIn + 1, uOut + 6, R()), w = wC + (R() * 2 - 1) * 50;
-      const p = at(u, w, -3.6); const s = lerp(1.1, 3.2, R()); const d = distPath(p.x, p.z);
+      const u = lerp(uIn + 1, uOut + 6, R()), w = wC + (R() * 2 - 1) * 22;   // inside the corridor
+      const p = at(u, w); p.y = topAt(p.x, p.z) - 0.2; const d = distPath(p.x, p.z);
+      const s = d < 16 ? lerp(0.7, 1.3, R()) : lerp(1.4, 3.0, R());   // low beside the road so the top-down view stays open
       if (d < 3 + s * 1.2) continue;
       crystals.add(p, R() * 6.28, new T.Vector3(s, s * lerp(0.8, 1.3, R()), s), lerp(0.2, 0.55, R()), 1.2); k++;
     }
 
     // --- spires: a runway lit by the snare roll, plus one that rises at every aurora corner ---
-    const spires = new Kit(T, group, ctx.assets.spire, { pal_spire_ice: M.spire, pal_snow: M.spireSnow, default: M.spire }, 180);
+    const spires = new Kit(T, group, ctx.assets.spire, { pal_spire_glow: M.spire, pal_snow: M.spireSnow, default: M.spire }, 180);
     const runway = [];
-    for (let b = EXIT + 0.25; b < B1 - 1e-6; b += (b >= 125 - 1e-6 && b < 127.5 - 1e-6) ? 0.125 : 0.25) {
+    for (let b = EXIT + 0.25; b < B1 - 1e-6; b += (b >= 125 - 1e-6 && b < 127.5 - 1e-6) ? 0.25 : 0.5) {
       const p = P(b);
       const off = (b >= 125 && b < 127.5) ? 2.5 : 2.9;
       const q = p.clone().addScaledVector(F, off * 1.25);
@@ -273,8 +290,8 @@ export default {
       const dir = path.dirAt ? path.dirAt(b) : null;
       if (dir === 'A') q.set(p.x, 0, p.z - off); else if (dir === 'B') q.set(p.x + off, 0, p.z);
       if (distPath(q.x, q.z) < 1.95) continue;
-      const s = lerp(1.15, 1.45, R()) * (b >= 124 ? 1.15 : 1);
-      q.y = -3.2;
+      const s = lerp(0.75, 1.0, R()) * (b >= 124 ? 1.1 : 1);
+      q.y = topAt(q.x, q.z);
       runway.push({ beat: b, i: spires.add(q, R() * 6.28, new T.Vector3(s, s * lerp(0.9, 1.15, R()), s), 0.03, 0) });
     }
     const tapSpire = new Map();
@@ -289,33 +306,23 @@ export default {
           q = new T.Vector3(c.x, 0, c.z).addScaledVector(F, off).addScaledVector(U, (j - (n - 1) / 2) * 3.2);
           if (distPath(q.x, q.z) > 2.2) break;
         }
-        const s = big ? lerp(1.7, 2.1, R()) * (j === 1 ? 1.25 : 1) : lerp(1.45, 1.7, R());
+        const s = big ? lerp(0.95, 1.15, R()) * (j === 1 ? 1.2 : 1) : lerp(0.85, 1.0, R());
         q.y = -12;
         const i = spires.add(q, R() * 6.28, new T.Vector3(s, s, s), 0.02, 0);
-        list.push({ i, y: -3.2, q: q.clone(), s, rot: spires.base[i].rotY });
+        list.push({ i, y: topAt(q.x, q.z), q: q.clone(), s, rot: spires.base[i].rotY });
       }
       tapSpire.set(c.beat, list);
     }
-    // a far ring of big dark spires and crystals on the snowfield, to give the sky a foreground
-    for (let k = 0; k < 26; k++) {
-      const u = lerp(uOut - 10, uOf(pmid.x, pmid.z) + 120, R()), w = wOf(pmid.x, pmid.z) - lerp(30, 140, R());
-      const p = at(u, w, -3.4); if (distPath(p.x, p.z) < 12) continue;
-      const s = lerp(2.2, 5.0, R());
-      if (k % 3) crystals.add(p, R() * 6.28, new T.Vector3(s, s, s), 0.25, 1.2);
-      else spires.add(p, R() * 6.28, new T.Vector3(s, s, s), 0.18, 1.2);
-    }
     Object.assign(S, { spires, runway, tapSpire });
 
-    // --- sky dome ---
-    const skyU = {
-      uTime: { value: 0 }, uInt: { value: 0.45 }, uSweep: { value: 1 }, uSweepAmp: { value: 0 }, uShake: { value: 0 },
-      uHue: { value: 0 }, uSeen: { value: 1 }, uF: { value: F.clone() }, uR: { value: U.clone() },
-      uZen: { value: new T.Color('#040a1c') }, uHor: { value: new T.Color('#0d2048') },
-    };
-    const sky = new T.Mesh(new T.SphereGeometry(1500, 32, 16),
-      new T.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, uniforms: skyU, side: T.BackSide, depthWrite: false, fog: false }));
-    sky.renderOrder = -10; sky.frustumCulled = false; sky.visible = false;
-    group.add(sky);
+    // --- aurora curtains in the fog at the top of the frame (camera-facing planes) ---
+    const curtains = [70, 95, 125].map((dist, k) => {
+      const u = { ...aurU, uSweep: { value: 1 }, uSweepAmp: { value: 0 }, uShake: { value: 0 }, uSeed: { value: k * 0.37 + 0.1 } };
+      const m = new T.Mesh(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0),
+        new T.ShaderMaterial({ vertexShader: CURTAIN_VS, fragmentShader: CURTAIN_FS, uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, side: T.DoubleSide }));
+      m.scale.set(150 + k * 40, 55 + k * 12, 1); m.frustumCulled = false; m.visible = false;
+      group.add(m); return { m, u, dist, side: [-18, 26, -4][k] };
+    });
 
     // --- particles: ice motes in the cave, snow outside ---
     const dot = dotTexture(T);
@@ -333,14 +340,14 @@ export default {
 
     // --- lights owned by the section ---
     const warm = new T.DirectionalLight(0xffb066, 0); warm.position.copy(at(uIn - 60, wC + 10, 25)); warm.target.position.copy(at(uIn + 40, wC, 0));
-    const headL = new T.PointLight(0x6fe6ff, 0, 34, 1.4);
-    const flashL = new T.PointLight(0x9ff6ff, 0, 26, 1.6);
+        const flashL = new T.PointLight(0x9ff6ff, 0, 26, 1.6);
     const mouthL = new T.PointLight(0x6fffc0, 0, 70, 1.2); mouthL.position.copy(at(uOut + 4, wC, 8));
     const moon = new T.HemisphereLight(0x3f9f88, 0x0a1430, 0);
-    group.add(warm, warm.target, headL, flashL, mouthL, moon);
+    group.add(warm, warm.target, flashL, mouthL, moon);
 
-    const fog = new T.FogExp2(new T.Color('#03060c'), 0.02);
-    Object.assign(S, { sky, skyU, motes, snow, warm, headL, flashL, mouthL, moon, fog, prevFog: ctx.scene.fog, prevBg: ctx.scene.background });
+    const fog = new T.Fog(new T.Color('#08121f'), 30, 120);
+    Object.assign(S, { aurU, curtains, motes, snow, warm, flashL, mouthL, moon, fog, prevFog: ctx.scene.fog, prevBg: ctx.scene.background,
+      cFogA: new T.Color('#08121f'), cFogB: new T.Color('#14215a') });
   },
 
   onTap(ctx, tap) {
@@ -375,30 +382,26 @@ export default {
     const inSec = beat >= B0 - 0.5 && beat < B1 + 3;
     if (inSec) {
       if (scene.fog !== S.fog) scene.fog = S.fog;
-      S.fog.color.set('#03060c').lerp(new T.Color('#0c1d44'), k);
-      S.fog.density = Math.exp(lerp(Math.log(0.02), Math.log(0.0019), k));
+      S.fog.color.copy(S.cFogA).lerp(S.cFogB, k);
+      // linear fog: the corridor ends in it (cave 30-120 m, outside 35-115 m)
+      S.fog.near = lerp(30, 35, k); S.fog.far = lerp(120, 115, k);
       scene.background = S.fog.color;
     }
-    S.sky.visible = beat > B0 + 1;
     S.warm.intensity = 2.2 * warmK * (beat > B0 - 2 ? 1 : 0);
-    S.headL.position.set(head.x, 5, head.z);
-    S.headL.intensity = (1 - k) * Math.min(26, 6 + S.lit * 1.1);
     S.mouthL.intensity = 40 * sstep(B0 + 6, EXIT, beat) * (1 - sstep(EXIT + 2, EXIT + 6, beat));
     S.moon.intensity = 1.3 * k;
     if (ctx.lights) {
-      if (ctx.lights.hemi) { ctx.lights.hemi.color.set('#1b3048').lerp(new T.Color('#3a9a86'), k); ctx.lights.hemi.groundColor.set('#05070c').lerp(new T.Color('#0b1838'), k); ctx.lights.hemi.intensity = lerp(0.35, 0.7, k); }
-      if (ctx.lights.key) { ctx.lights.key.color.set('#7fd8f0').lerp(new T.Color('#9fffe0'), k); ctx.lights.key.intensity = lerp(0.15, 0.9, k); }
+      if (ctx.lights.hemi) { ctx.lights.hemi.color.set('#0b2036').lerp(new T.Color('#1a2c66'), k); ctx.lights.hemi.groundColor.set('#080c14').lerp(new T.Color('#0a1030'), k); ctx.lights.hemi.intensity = lerp(0.3, 0.6, k); }
+      if (ctx.lights.key) { ctx.lights.key.color.set('#7fd8f0').lerp(new T.Color('#9ff0c8'), k); ctx.lights.key.intensity = lerp(0.5, 0.8, k); }
     }
     S.mouth.glow(S.mouthOut, 0.25 + 1.6 * sstep(B0 + 8, EXIT, beat), 1.2);
 
-    // sky: aurora wakes at the exit (memory point), then shakes on taps
-    const u = S.skyU;
+    // aurora: wakes at the exit (memory point), then shakes on taps; its light falls on the snow
+    const u = S.aurU;
     u.uTime.value = t;
     const reveal = sstep(EXIT - 0.5, EXIT + 1.2, beat);
-    u.uInt.value = lerp(0.55, 1.5, reveal) * (beat >= B1 ? 1 + 0.8 * Math.exp(-(beat - B1) * 3) : 1);
+    let aur = lerp(0, 1.5, reveal) * (beat >= B1 ? 1 + 0.8 * Math.exp(-(beat - B1) * 3) : 1);
     u.uHue.value = lerp(u.uHue.value, beat >= 120 ? 1 : 0, Math.min(1, dt * 2));
-    u.uZen.value.set('#020408').lerp(new T.Color('#040a1c'), k);
-    u.uHor.value.set('#03060c').lerp(new T.Color('#0d2048'), k);
     let sweep = 1, amp = 0, shake = 0;
     if (beat >= EXIT && beat < EXIT + 2.5) { const p = (beat - EXIT) / 2.5; sweep = p; amp = 2.6 * (1 - p * 0.5); }
 
@@ -424,7 +427,7 @@ export default {
         const sp = a.sp, p = clamp(e / 0.3, 0, 1);
         const y = lerp(-12, sp.y, easeOutBack(p));
         S.spires.set(sp.i, new T.Vector3(sp.q.x, y, sp.q.z), sp.rot, new T.Vector3(sp.s, sp.s, sp.s));
-        S.spires.glow(sp.i, 0.8 + (a.peak - 0.8) * Math.exp(-e * 2.5), Math.min(1.2, e / 0.25));
+        S.spires.glow(sp.i, 0.5 + (a.peak - 0.5) * Math.exp(-e * 2.5), Math.min(1.2, e / 0.25));
         if (e < 3) keep.push(a);
       } else if (a.kind === 'sky') {
         const p = clamp(e / 0.55, 0, 1);
@@ -434,7 +437,17 @@ export default {
       }
     }
     S.anims = keep;
-    u.uSweep.value = sweep; u.uSweepAmp.value = amp; u.uShake.value = shake;
+    u.uAur.value = aur * (1 + 0.35 * amp);    // taps brighten the light on the snow too
+    // curtains: camera-facing planes 70-125 m ahead of where the camera looks, in the fog
+    const cam = ctx.camera;
+    const fx = cam ? cam.getWorldDirection(S.v3 || (S.v3 = new T.Vector3())) : S.U;
+    const fl = Math.hypot(fx.x, fx.z) || 1, dx = fx.x / fl, dz = fx.z / fl;
+    for (const c of S.curtains) {
+      c.m.visible = aur > 0.01;
+      c.m.position.set(head.x + dx * c.dist - dz * c.side, -6, head.z + dz * c.dist + dx * c.side);
+      if (cam) c.m.rotation.y = Math.atan2(cam.position.x - c.m.position.x, cam.position.z - c.m.position.z);
+      c.u.uSweep.value = sweep; c.u.uSweepAmp.value = amp; c.u.uShake.value = shake;
+    }
 
     // snare roll: the runway lights as the line passes; dark on the last half beat, flash on bar 33
     const dark = beat >= 127.5 && beat < B1 ? 0.12 : 1;
@@ -467,28 +480,22 @@ export default {
       pb[i * 3 + 2] = head.z + (((s * 33.3) % 2) - 1) * 40;
     }
     sn.geometry.attributes.position.needsUpdate = true;
-
-    // the sky follows the camera
-    if (ctx.camera) S.sky.position.copy(ctx.camera.position); else S.sky.position.set(head.x, 0, head.z);
   },
 
   camera(ctx, beat) {
-    // yaw: horizontal look direction in degrees from +X toward +Z (45 = along the staircase,
-    // -45 = side view towards the aurora); pitch: degrees the view centre sits above the line head.
-    const chase = { height: 1.7, pitch: 9, yaw: 45, distance: 11, fov: 62 };
-    if (beat < 100) return { ...chase, height: lerp(2.4, 1.7, sstep(B0 - 1, 100, beat)) };
-    if (beat < 104) return { ...chase, height: 1.4, pitch: 11, distance: 10 };
-    if (beat < 108) { const s = sstep(104, 105.5, beat) * (1 - sstep(107, 108.5, beat)); return { ...chase, height: 1.6, pitch: 10, yaw: 45 + 25 * s, distance: 10.5 }; }
-    if (beat < EXIT) return { ...chase, height: 1.5, pitch: 8, distance: lerp(10.5, 9, sstep(108, EXIT, beat)) };
-    const side = { height: 0.6, pitch: 8.5, yaw: -45, distance: 16, fov: 58 };
-    if (beat < EXIT + 2) {
-      const p = easeInOut(clamp((beat - EXIT) / 1.6, 0, 1));
-      return { height: lerp(1.5, side.height, p), pitch: lerp(8, side.pitch + 3, p), yaw: lerp(45, -45, p), distance: lerp(9, side.distance, p), fov: lerp(62, side.fov, p) };
-    }
-    if (beat < 116) return { ...side, pitch: lerp(side.pitch + 3, side.pitch, sstep(EXIT + 2, 116, beat)) };
-    if (beat < 124) return side;
-    const p = sstep(123.5, 128, beat);
-    return { ...side, distance: lerp(16, 21, p), pitch: lerp(8.5, 11, p), height: lerp(0.6, 1.1, p) };
+    // Camera rule (docs/handoff.md "镜头角度规则"): top-down from behind the line head, looking
+    // down 40-42 degrees at the head, for everything except the 4.5-beat straight before crown 1.
+    // yaw: horizontal look direction in degrees from +X toward +Z (45 = along the staircase);
+    // pitch: degrees the view centre sits above the line head; height/distance from the head.
+    const cave = { height: 8.5, pitch: 8, yaw: 45, distance: 10, fov: 62 };    // 40.4 deg at the head
+    const field = { height: 12, pitch: 9, yaw: 45, distance: 14.3, fov: 60 };  // 40.0 deg; the aurora curtains sit in the fog at the top
+    const side = { height: 7.5, pitch: 15, yaw: -45, distance: 15, fov: 58 };  // special: side view above the terrain, tilted up at the curtains
+    const mix = (a, b, t) => ({ height: lerp(a.height, b.height, t), pitch: lerp(a.pitch, b.pitch, t), yaw: lerp(a.yaw, b.yaw, t), distance: lerp(a.distance, b.distance, t), fov: lerp(a.fov, b.fov, t) });
+    if (beat < 111.5) return cave;
+    if (beat < 123.5) return mix(cave, field, easeInOut(clamp((beat - 111.5) / 1.5, 0, 1)));   // exit: pull up and back, still top-down
+    // runway: no tap from 123.5 to 128 -> side view, back to top-down by beat 127 (1 beat before the next tap)
+    if (beat < 125.5) return mix(field, side, easeInOut(clamp((beat - 123.6) / 1.2, 0, 1)));
+    return mix(side, field, easeInOut(clamp((beat - 125.6) / 1.3, 0, 1)));
   },
 
   dispose(ctx) {

@@ -17,14 +17,14 @@ NAMES = {
     "verse2": "主歌 2", "chorus2": "副歌 2", "predrop": "预备 drop", "final": "最终 drop", "outro": "最后的副歌和尾奏",
 }
 SCENE_NAMES = {
-    "wake": "醒来", "build": "第一次造世界", "void": "白色虚空 → 雪坡", "canyon": "红岩峡谷 → 金色树影 → 极光",
-    "meadow": "草原巨树、石柱之巅", "bamboo": "竹林浅水 → 夜里的穹顶 → 浴缸", "glitch": "黑白故障林",
+    "wake": "醒来", "build": "第一次造世界", "canyon": "红岩峡谷", "aurora": "冰柱洞 → 极光雪原",
+    "meadow": "草原巨树、石柱之巅", "bamboo": "竹林浅水 → 紫夜冰崖", "glitch": "黑白故障林",
     "rebuild": "数据重建的街道 → 发光的 Rin", "memory": "回忆：花瓣隧道、公园、圣诞、樱花、神社",
     "launch": "巨星压城 → 火箭升空 → 星海",
 }
 # 场景底色（取自大纲页的场景色，调淡后当背景）
 SCENE_TINT = {
-    "wake": "#f6c3d3", "build": "#e9a074", "void": "#bcd3ef", "canyon": "#e9a074", "meadow": "#8ad065",
+    "wake": "#f6c3d3", "build": "#e9a074", "canyon": "#e9a074", "aurora": "#bcd3ef", "meadow": "#8ad065",
     "bamboo": "#b9d3a6", "glitch": "#b0b0b8", "rebuild": "#7fe0d6", "memory": "#ffc2e2", "launch": "#c9a0c8",
 }
 # 层归成三组（分类色只用三种，过了色盲校验），再配形状做第二编码

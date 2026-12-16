@@ -1,16 +1,18 @@
 // Drop 1 (bars 9-16), scene "build": the first world she makes. Storyboard: docs/storyboard/drop1.html.
 //
+// Only the screen-wide corridor along the road is built (docs/handoff.md "建模范围"): stone columns at
+// uneven heights pave it, the road is the channel cut through them, the fog closes the frame.
 // The road is stones that fly in and lock into place ahead of the line, and crumble away behind it.
 // Response language: "拼" (a stone locks into place). On every tap the stone under the corner thumps
-// and its seams glow pale gold, plus one response by the tap's place in the bar:
-//   down  (beat 1)        a whole storey of the plus-shaped tower drops from the clouds and slams on
-//   pair1/pair2 (2, 2.25) a floating rock docks against the road, left then right
-//   off   (2.75)          a handful of pebbles kicks up and tumbles into the void
-//   pick  (pickups)       a stone stack under the road grows one stone
-//   run12 (bar 12)        four stacks rise ahead of the line, each higher
+// and its seams glow, plus one response by the tap's place in the bar:
+//   down  (beat 1)        a big stone drops out of the sky onto the ground ahead; the hero tower gains a storey
+//   pair1/pair2 (2, 2.25) a ground block beside the corner snaps up, left then right
+//   off   (2.75)          a handful of pebbles kicks up and tumbles away
+//   pick  (pickups)       a little block house pops up beside the road (the film's block city builds itself)
+//   run12 (bar 12)        four ground blocks ahead rise one after another, each higher
 //   arm/cap (bar 16)      the tower's arms slide out and its spire drops: the cross is complete;
 //                         a light pillar lands on it on the next downbeat (bar 17 beat 1)
-// Memory point: bar 9 beat 1, the cloud bank tears open and the camera pulls back to show it all.
+// Memory point: bar 9 beat 1, the cloud bank tears open and the camera lifts to show the corridor.
 //
 // Everything is a function of the beat (responses keep the beat they started on), so seeking and
 // replays are exact. Engine interface: docs/handoff.md "引擎接口". Coordinates: metres, Y up,
@@ -20,8 +22,9 @@ const B0 = 32, B1 = 64;                 // bar 9 beat 1 .. bar 17 beat 1
 const SPB = 0.6;                        // seconds per beat (100 BPM)
 const LEAD = 2.2, FLY = 1.6;            // road stones land LEAD beats before the line, after FLY beats in the air
 const CRUMBLE = 4.5;                    // ... and fall away this many beats after the line passed
-const GROUND_Y = -95;                   // the desert
-const STOREY_H = 9, BASE_TOP = GROUND_Y + 80;
+// The tower stands under the road just past the section's end (the line runs onto it at bar 17), so the
+// default overhead camera sees it ahead. 7 storeys bring its top from -72 m up to -9 m under the road.
+const STOREY_H = 9;                     // tower storey height in the kit (the game scales the tower by S.TS)
 const R2 = Math.SQRT1_2;
 
 export function kindOf(b) {
@@ -32,11 +35,17 @@ export function kindOf(b) {
   return { 0: 'down', 1: 'pair1', 1.25: 'pair2', 1.75: 'off' }[pos] || 'pick';
 }
 
+// art/style-bible.md: weathered grey-brown stone #8a8272 #cdb88e #4a453f, overcast grey-blue sky
+// #9aa9bf / fog #a7b1bf, the one accent is the light pillar's white #fff6e4. Keys of the shared
+// palette (pal_*) map to the material names in the build_*.glb files.
 const PALETTE = {
-  sky: '#8696ad', horizon: '#c6ccd3', fog: '#bcc3cb', key: '#fff1dc',
-  hemiSky: '#b4bfcd', hemiGround: '#8a7d68',
-  road: '#d6cfbf', rock: '#a39a89', tower: '#bdb4a3', city: '#aea493', pillar: '#a09684',
-  sand: '#a99472', cloud: '#dfe3e8', glow: '#e9c77c', dust: '#c9bea8',
+  sky: '#9aa9bf', horizon: '#c3c8cd', fog: '#a7b1bf', key: '#fff6e4',
+  hemiSky: '#9aa9bf', hemiGround: '#45413a',
+  pal_road: '#e2dccd', pal_road_side: '#aaa18e', pal_rock: '#8a8272', pal_stone: '#a69d8b',
+  pal_stone_light: '#c2b08c', pal_stone_dark: '#4a453f', pal_cloud: '#dfe3e8',
+  ground1: '#8a8272', ground2: '#9d9381', ground3: '#ad9e7f',     // the corridor's ground tones (the road stays brighter)
+  pal_shard: '#d6ecff', pal_shard_core: '#ffe2b0', pal_beam: '#fff6e4', pal_beam_core: '#ffffff', pal_beam_ring: '#fff6e4',
+  sand: '#a8977a', glow: '#fff6e4', dust: '#c9bea8',
 };
 
 // ---------------------------------------------------------------- small helpers
@@ -52,11 +61,33 @@ const xz = p => Array.isArray(p) ? { x: p[0], z: p[1] } : { x: p.x, z: p.z };
 let T = null;                            // THREE
 let S = null;                            // this section's state (one instance at a time)
 
+// name -> { geometry, keys }: a node whose mesh has several materials (GLTFLoader makes it a group of
+// meshes) is merged into one geometry with groups, so it can still be instanced.
 function meshesOf(asset) {
   const root = asset && (asset.scene || asset);
   const out = {};
-  if (root && root.traverse) root.traverse(o => { if (o.isMesh) out[o.name] = o; });
+  if (!root || !root.children) return out;
+  const visit = o => {
+    if (o.isMesh && !out[o.name]) out[o.name] = { geometry: o.geometry, keys: [o.material.name] };
+    else if (!o.isMesh && o.children.length && o.children.every(c => c.isMesh)) out[o.name] = merge(o.children);
+    for (const c of o.children) if (!c.isMesh) visit(c);
+  };
+  for (const c of root.children) visit(c);
   return out;
+}
+function merge(meshes) {
+  const parts = meshes.map(m => m.geometry.index ? m.geometry.toNonIndexed() : m.geometry);
+  const g = new T.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) {
+    if (!parts.every(q => q.getAttribute(name))) continue;
+    const sz = parts[0].getAttribute(name).itemSize, arr = [];
+    for (const q of parts) { const a = q.getAttribute(name); for (let i = 0; i < a.count; i++) for (let k = 0; k < sz; k++) arr.push(a.getComponent(i, k)); }   // getComponent undoes normalised ints
+    g.setAttribute(name, new T.Float32BufferAttribute(arr, sz));
+  }
+  let start = 0;
+  parts.forEach((q, i) => { const n = q.getAttribute('position').count; g.addGroup(start, n, i); start += n; });
+  S.own.push(g);
+  return { geometry: g, keys: meshes.map(m => m.material.name) };
 }
 
 // Grey weathering in the vertex colours is multiplied with the palette colour. Darken it a little
@@ -64,7 +95,7 @@ function meshesOf(asset) {
 function prepGeom(g) {
   const c = g.getAttribute('color');
   if (c && !g.userData.drop1Prep) {
-    for (let i = 0; i < c.count; i++) for (let k = 0; k < 3; k++) c.setComponent(i, k, c.getComponent(i, k) ** 1.5);
+    for (let i = 0; i < c.count; i++) for (let k = 0; k < 3; k++) c.setComponent(i, k, c.getComponent(i, k) ** 1.25);
     g.userData.drop1Prep = true;
   }
   return g;
@@ -120,27 +151,30 @@ function build(ctx) {
   const R = rng(9016);
 
   const A = {};
-  for (const k of ['block', 'rock', 'tower', 'city', 'cloud']) Object.assign(A, meshesOf(ctx.assets && ctx.assets[k]));
-  const geo = n => { if (!A[n]) throw new Error('drop1: missing mesh ' + n); return prepGeom(A[n].geometry); };
+  for (const k of ['block', 'rock', 'tower', 'city', 'cloud', 'terrain']) Object.assign(A, meshesOf(ctx.assets && ctx.assets[k]));
+  const geo = n => { if (!A[n]) throw new Error('drop1: missing mesh ' + n); const g = prepGeom(A[n].geometry); g.computeBoundingBox(); return g; };
   const lam = (hex, extra = {}) => { const m = new T.MeshLambertMaterial({ color: hex, vertexColors: true, ...extra }); S.own.push(m); return m; };
   const mat = {
-    road: lam(pal.road), rock: lam(pal.rock), tower: lam(pal.tower), city: lam(pal.city), pillar: lam(pal.pillar),
-    cloud: lam(pal.cloud, { emissive: new T.Color(pal.cloud).multiplyScalar(0.22) }),
+    road: [lam(pal.pal_road), lam(pal.pal_road_side)], rock: lam(pal.pal_rock), tower: lam(pal.pal_stone),
+    city: lam(pal.pal_stone_light), pillar: lam(pal.pal_stone_dark),
+    cloud: lam(pal.pal_cloud, { emissive: new T.Color(pal.pal_cloud).multiplyScalar(0.22) }),
   };
+  const LOW = ctx.quality === 'low';
+  S.low = LOW;
   S.mat = mat;
 
   // chart taps of this section (and a bar before it), with their kinds
   S.taps = path.corners.filter(c => c.beat >= B0 - 0.01 && c.beat < B1).map(c => ({ ...c, kind: kindOf(c.beat) }));
   const tapAt = b => S.taps.find(t => Math.abs(t.beat - b) < 1e-3);
 
-  // ---------------- sky dome and the desert
+  // ---------------- sky: overcast above, fog colour below (holes in the ground show only haze)
   {
     const g = new T.SphereGeometry(2600, 32, 16);
-    const col = [], top = new T.Color(pal.sky), hor = new T.Color(pal.horizon), low = new T.Color(pal.sand).lerp(hor, 0.55);
+    const col = [], top = new T.Color(pal.sky), hor = new T.Color(pal.fog);
     const p = g.getAttribute('position'), c = new T.Color();
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) / 2600;
-      if (y >= 0) c.copy(hor).lerp(top, smooth(y ** 0.6)); else c.copy(hor).lerp(low, smooth(-y * 6));
+      c.copy(hor).lerp(top, y > 0 ? smooth(y ** 0.6) : 0);
       col.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
@@ -148,169 +182,189 @@ function build(ctx) {
     S.sky = new T.Mesh(g, m); S.sky.renderOrder = -10; S.sky.frustumCulled = false;
     S.group.add(S.sky); S.own.push(g, m);
   }
-  const mid = path.at((B0 + B1) / 2);
-  S.mid = mid;
+
+  // ---------------- the corridor (docs/handoff.md "建模范围"): only the screen-wide strip along the road.
+  // The ground is stone columns at uneven heights; the road is the channel cut through them.
+  const pts = path.corners.filter(c => c.beat >= fromBeat - 8 && c.beat <= B1 + 8);
+  const segs = [];
+  { let prev = { x: path.at(fromBeat - 2).x, z: path.at(fromBeat - 2).z };
+    for (const c of [...pts.filter(c => c.beat > fromBeat - 2), { ...path.at(B1 + 6) }]) { segs.push([prev, c]); prev = c; } }
+  const distRoad = (x, z) => {                   // distance from a point to the road's centre line
+    let best = 1e9;
+    for (const [a, b] of segs) {
+      const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1;
+      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / L, 0, 1);
+      const ex = a.x + dx * t - x, ez = a.z + dz * t - z;
+      best = Math.min(best, ex * ex + ez * ez);
+    }
+    return Math.sqrt(best);
+  };
+  const onRoadCell = (x, z, h) => {              // does a cell (centre x,z, half size h) overlap the road strip?
+    for (const [a, b] of segs) {
+      const x0 = Math.min(a.x, b.x) - 1.15, x1 = Math.max(a.x, b.x) + 1.15, z0 = Math.min(a.z, b.z) - 1.15, z1 = Math.max(a.z, b.z) + 1.15;
+      if (x + h > x0 && x - h < x1 && z + h > z0 && z - h < z1) return true;
+    }
+    return false;
+  };
+  const noise = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.11 + z * 0.05) + 0.17 * Math.sin(z * 0.13 - x * 0.07 + 1.7) + 0.08 * Math.sin((x + z) * 0.37);
+  const at66 = path.at(B1 + 2);
+  S.towerXZ = { x: at66.x - W.x * 13, z: at66.z - W.z * 13 };     // the hero tower, in the corridor just past the section
+  const nearTower = (x, z) => Math.hypot(x - S.towerXZ.x, z - S.towerXZ.z) < 5.5;
+  const uMin = uOf(path.at(fromBeat - 3).x, path.at(fromBeat - 3).z), uMax = uOf(at66.x, at66.z) + 30;
+  S.cells = [];
+  const WIDTH = LOW ? 20 : 30;
+  const addCells = (size, dmin, dmax) => {
+    const h = size / 2;
+    const xs = pts.map(c => c.x), zs = pts.map(c => c.z);
+    for (let x = Math.floor((Math.min(...xs) - 30) / size) * size + h; x < Math.max(...xs) + 30; x += size)
+      for (let z = Math.floor((Math.min(...zs) - 30) / size) * size + h; z < Math.max(...zs) + 30; z += size) {
+        const u = uOf(x, z); if (u < uMin || u > uMax) continue;
+        const d = distRoad(x, z);
+        if (d < dmin || d >= dmax || onRoadCell(x, z, h) || nearTower(x, z)) continue;
+        const n = noise(x, z);
+        if (d > 6 && n > 0.86) continue;                                 // a few holes down into the haze
+        const rise = smooth((d - 2.5) / 12);
+        let top = d < 3.6 ? -0.5 - 0.4 * n : -1.4 + 5.5 * (n - 0.38) * rise + (R() - 0.5) * 0.25;
+        top = Math.round(top) - (d < 3.6 ? 0 : 0.3);                      // whole-metre steps read as calm blocks
+        const tone = n > 0.62 ? 2 : n < 0.42 ? 0 : 1;
+        S.cells.push({ x, z, size, top, d, tone, kind: R() < 0.18 ? 1 : 0, ry: Math.floor(R() * 4) * Math.PI / 2, dy: 0 });
+      }
+  };
+  addCells(2, 0, 8);
+  addCells(4, 9, WIDTH);
+  const tcols = [new T.Color(pal.ground1), new T.Color(pal.ground2), new T.Color(pal.ground3)];   // all darker than the road
+  const tmat = lam('#ffffff');
+  const tn = [0, 0]; for (const c of S.cells) c.i = tn[c.kind]++;
+  S.terrain = ['terrain_a', 'terrain_b'].map((n, k) => inst(geo(n), tmat, Math.max(1, tn[k]), { receive: true }));
+  S.terrain.forEach(m => m.castShadow = true);
+  for (const c of S.cells) S.terrain[c.kind].setColorAt(c.i, tcols[c.tone]);
+  S.terrainTop = geo('terrain_a').boundingBox.max.y;
+  S.putCell = c => put(S.terrain[c.kind], c.i, c.x, c.top + c.dy - S.terrainTop * 1, c.z, 0, c.ry, 0, c.size / 2, 1, c.size / 2);
+  for (const c of S.cells) S.putCell(c);
+  S.terrain.forEach(m => { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+  {                                                        // a dark floor under the corridor: gaps read as crevices
+    const g = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new T.MeshLambertMaterial({ color: pal.pal_stone_dark });
+    const fl = new T.Mesh(g, m), c = path.at((fromBeat + B1) / 2);
+    fl.position.set(c.x, -9, c.z); fl.scale.set(600, 1, 600); S.group.add(fl); S.own.push(g, m);
+  }
+  // cells near a corner, for the responses that build the ground
+  const near = (x, z, side, dmin, dmax, ahead = 1) => {
+    let best = null, bd = 1e9;
+    for (const c of S.cells) {
+      if (c.used || c.d < dmin || c.d > dmax) continue;
+      const w = (c.x - x) * W.x + (c.z - z) * W.z, u = (c.x - x) * U.x + (c.z - z) * U.z;
+      if (side && Math.sign(w) !== side) continue;
+      const dd = Math.hypot(w, u - ahead);
+      if (dd < bd) { bd = dd; best = c; }
+    }
+    if (best) best.used = true;
+    return best;
+  };
+
+  // ---------------- responses that build the corridor
+  S.reacts = [];
+  for (const t of S.taps) {
+    if (t.kind === 'pair1' || t.kind === 'pair2') {        // a ground block beside the corner snaps up, left then right
+      const c = near(t.x, t.z, t.kind === 'pair1' ? -1 : 1, 2.5, 5.5);
+      if (c) { c.dy = -3.2; S.reacts.push({ tap: t.beat, cell: c, from: -3.2, to: 0, dur: 0.22 }); }
+    } else if (t.kind === 'run12') {                       // four blocks ahead rise one after another, each higher
+      const k = S.taps.filter(q => q.kind === 'run12').indexOf(t), p = path.at(t.beat + 1.3);
+      const c = near(p.x, p.z, -1, 3, 7, 0);
+      if (c) S.reacts.push({ tap: t.beat, cell: c, from: 0, to: 1.2 + 1.2 * k, dur: 0.3 });
+    }
+  }
+  // downbeats: a big stone drops out of the sky onto a ground block ahead of the corner; picks: a little house pops up
+  S.drops = []; S.houses = [];
+  const houseKinds = ['house_a', 'house_b', 'house_c', 'house_d'];
+  S.houseMesh = houseKinds.map(k => inst(geo(k), lam('#ffffff'), 24, { shadow: true }));
+  const hn = [0, 0, 0, 0];
+  for (const t of S.taps) {
+    if (t.kind === 'down' || t.kind === 'open') {
+      const c = near(t.x, t.z, -1, 4, 9, 5);
+      if (c) S.drops.push({ tap: t.beat, cell: c, s: 0.62 });
+    } else if (t.kind === 'pick') {
+      const c = near(t.x, t.z, 0, 3.5, 7.5, 2);
+      if (c) { const k = Math.floor(R() * 4); S.houses.push({ tap: t.beat, cell: c, k, i: hn[k]++, s: 0.3 + R() * 0.08, ry: Math.floor(R() * 4) * Math.PI / 2 }); }
+    }
+  }
+  S.dropMesh = inst(geo('pillar_seg'), mat.tower, Math.max(1, S.drops.length), { shadow: true });
+  // a still-standing little block city on some far cells (the film's 方块城), never next to the road
   {
-    const g = new T.PlaneGeometry(2600, 2600, 72, 72).toNonIndexed();
-    g.rotateX(-Math.PI / 2);
-    const p = g.getAttribute('position'), col = [], base = new T.Color(pal.sand), c = new T.Color();
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) + mid.x, z = p.getZ(i) + mid.z;
-      const h = Math.sin(x * 0.012) * 3.2 + Math.sin(z * 0.017 + 1.3) * 2.6 + Math.sin((x - z) * 0.031) * 1.2;
-      p.setY(i, h);
+    const tcity = new T.Color(pal.pal_stone_light);
+    for (const c of S.cells) {
+      if (c.used || c.d < 9 || R() > 0.16) continue;
+      const k = Math.floor(R() * 4); if (hn[k] >= 24) continue;
+      const i = hn[k]++;
+      put(S.houseMesh[k], i, c.x, c.top, c.z, 0, Math.floor(R() * 4) * Math.PI / 2, 0, 0.32 + R() * 0.12);
+      S.houseMesh[k].setColorAt(i, tcity);
+      c.used = true;
     }
-    for (let i = 0; i < p.count; i += 3) {
-      const n = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
-      c.copy(base).multiplyScalar(0.9 + y * 0.025 + n * 0.04);
-      for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-    g.computeVertexNormals();
-    const m = new T.MeshLambertMaterial({ vertexColors: true });
-    const d = new T.Mesh(g, m); d.position.set(mid.x, GROUND_Y, mid.z);
-    S.group.add(d); S.own.push(g, m);
+    for (const h of S.houses) S.houseMesh[h.k].setColorAt(h.i, tcity);
+    S.houseMesh.forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
   }
 
-  // ---------------- the tower: far on the -W side, level with the end of the section
+  // ---------------- the hero: a plus-shaped tower inside the corridor, built storey by storey on the downbeats
   {
-    const e = path.at(56);
-    S.towerXZ = { x: e.x - W.x * 150 + U.x * 10, z: e.z - W.z * 150 + U.z * 10 };
     const tx = S.towerXZ.x, tz = S.towerXZ.z, ry = Math.PI / 4;
-    const base = new T.Mesh(geo('tower_base'), mat.tower);
-    base.position.set(tx, GROUND_Y, tz); base.rotation.y = ry; S.group.add(base);
+    S.TS = 0.32;                                           // tower scale: a 2.9 m storey, 20 m when done
     S.storeyTaps = S.taps.filter(t => t.kind === 'down' || t.kind === 'open');
-    S.storeys = inst(geo('tower_storey'), mat.tower, S.storeyTaps.length);
-    S.arms = inst(geo('tower_arm'), mat.tower, 4);
-    S.cap = inst(geo('tower_cap'), mat.tower, 1);
-    S.topY = BASE_TOP + STOREY_H * S.storeyTaps.length;
+    S.storeys = inst(geo('tower_storey'), mat.tower, S.storeyTaps.length, { shadow: true });
+    S.arms = inst(geo('tower_arm'), mat.tower, 4, { shadow: true });
+    S.cap = inst(geo('tower_cap'), mat.tower, 1, { shadow: true });
+    S.baseY = -8;                                          // it rises out of a pit beside the road, top ends ~12 m up
+    S.topY = S.baseY + STOREY_H * S.TS * S.storeyTaps.length;
     S.armTaps = S.taps.filter(t => t.kind === 'arm');
     S.capTap = S.taps.find(t => t.kind === 'cap');
     S.towerRy = ry;
-  }
-
-  // ---------------- the block city on the sand, and stone stacks rising from it
-  {
-    const kinds = ['house_a', 'house_b', 'house_c', 'house_d'];
-    const per = 70;
-    const meshes = kinds.map(k => inst(geo(k), mat.city, per));
-    const used = kinds.map(() => 0);
-    const putHouse = (k, x, y, z, ry, s) => { const m = meshes[k]; if (used[k] >= per) return; put(m, used[k]++, x, y, z, 0, ry, 0, s); };
-    // clusters around the route, a big one around the tower foot
-    const clusters = [{ x: S.towerXZ.x, z: S.towerXZ.z, r: 90, n: 70 }];
-    for (let i = 0; i < 7; i++) {
-      const b = B0 - 4 + i * 6.5, p = path.at(b), side = i % 2 ? -1 : 1;
-      const lat = side * (40 + R() * 120);
-      clusters.push({ x: p.x + W.x * lat, z: p.z + W.z * lat, r: 40 + R() * 40, n: 22 });
-    }
-    for (const c of clusters) for (let i = 0; i < c.n; i++) {
-      const a = R() * Math.PI * 2, r = Math.sqrt(R()) * c.r;
-      const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
-      if (c.r === 90 && r < 16) continue;            // keep the tower foot clear
-      const k = Math.floor(R() * 4), ry = Math.floor(R() * 4) * Math.PI / 2 + (R() - 0.5) * 0.1, s = 0.8 + R() * 0.8;
-      putHouse(k, x, GROUND_Y + 1, z, ry, s);
-      if (R() < 0.22) putHouse(Math.floor(R() * 3), x + (R() - 0.5) * 2, GROUND_Y + 1 + 6.5 * s, z + (R() - 0.5) * 2, ry, s * 0.7);
-    }
-    for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-  }
-
-  // stone stacks: tall ones from the desert (static), plus the ones that answer taps
-  {
-    const statics = [];
-    for (let i = 0; i < 16; i++) {                      // stones going up from the sand toward the road, all below it
-      const b = B0 - 4 + (i + R() * 0.8) * (B1 - B0 + 8) / 16, p = path.at(b), side = i % 3 === 0 ? 1 : -1;
-      const lat = side * (22 + R() * 70);
-      const s = 1.0 + R() * 0.7, top = -10 - R() * 34;
-      const n = Math.max(3, Math.floor((top - GROUND_Y) / (4.5 * s)));
-      statics.push({ x: p.x + W.x * lat + (R() - 0.5) * 8, z: p.z + W.z * lat + (R() - 0.5) * 8, n, s, top: GROUND_Y });
-    }
-    // reactive stacks: one per pick tap (beside the corner, -W side), four for the run in bar 12
-    S.stacks = [];
-    for (const t of S.taps.filter(t => t.kind === 'pick')) {
-      S.stacks.push({ tap: t.beat, x: t.x - W.x * 4.8 + U.x * 1.2, z: t.z - W.z * 4.8 + U.z * 1.2, s: 0.75, segs: 7, add: 1, topTo: -1.8 });
-    }
-    S.taps.filter(t => t.kind === 'run12').forEach((t, k) => {
-      const p = path.at(t.beat + 1.4);
-      S.stacks.push({ tap: t.beat, x: p.x - W.x * 6.5, z: p.z - W.z * 6.5, s: 0.9, segs: 6, add: 2, topTo: [-6.5, -4.4, -2.2, 0][k] });
-    });
-    let count = statics.reduce((a, s) => a + s.n, 0) + S.stacks.reduce((a, s) => a + s.segs + s.add, 0);
-    S.pillars = inst(geo('pillar_seg'), mat.pillar, count);
-    let i = 0;
-    const segH = 4.5;
-    for (const s of statics) {
-      for (let k = 0; k < s.n; k++) put(S.pillars, i++, s.x + (R() - 0.5) * 0.6, s.top + k * segH * s.s, s.z + (R() - 0.5) * 0.6, 0, R() * 0.5, 0, s.s);
-    }
-    for (const s of S.stacks) {
-      s.h = segH * s.s;
-      s.base = s.topTo - (s.segs + s.add) * s.h;      // bottom of the stack
-      s.i0 = i; s.rot = [];
-      for (let k = 0; k < s.segs + s.add; k++) { s.rot.push((R() - 0.5) * 0.4); if (k < s.segs) put(S.pillars, i, s.x, s.base + k * s.h, s.z, 0, s.rot[k], 0, s.s); i++; }
-    }
-    S.pillars.instanceMatrix.needsUpdate = true;
+    const footMat = lam(pal.ground1);
+    const foot = new T.Mesh(geo('terrain_a'), footMat);    // the plinth it stands on
+    foot.scale.set(5.5, 1, 5.5); foot.position.set(tx, S.baseY - S.terrainTop, tz); foot.rotation.y = ry; S.group.add(foot);
   }
 
   // ---------------- the road: stones every 2 m along the chart path, and on every corner
   {
-    const pts = path.corners.filter(c => c.beat >= fromBeat - 8 && c.beat <= B1 + 4);
     const blocks = [];
     const mpb = 7.2;
     const startB = fromBeat, endB = B1 + 3.2;
-    const add = (b, x, z) => blocks.push({ b, x, z });
-    // walk the path from startB to endB in 2 m steps, and add every corner exactly
     const corners = path.corners.filter(c => c.beat > startB && c.beat < endB).map(c => c.beat);
-    let b = startB;
-    const step = 2 / mpb;
     const marks = [];
-    for (let k = b; k <= endB; k += step) marks.push(k);
+    for (let k = startB; k <= endB; k += 2 / mpb) marks.push(k);
     for (const c of corners) marks.push(c);
     marks.sort((a, b2) => a - b2);
-    for (const k of marks) { const p = path.at(k); add(k, p.x, p.z); }
+    for (const k of marks) { const p = path.at(k); blocks.push({ b: k, x: p.x, z: p.z }); }
     S.blocks = blocks;
     const types = [0, 0, 1, 2];
     const counts = [0, 0, 0];
-    for (const bl of blocks) {
+    blocks.forEach((bl, n) => {
       bl.type = types[Math.floor(R() * types.length)];
       bl.i = counts[bl.type]++;
       bl.ry = Math.floor(R() * 4) * Math.PI / 2;
-      bl.dy = -0.004 * (blocks.indexOf(bl) % 3);     // overlapping tops never z-fight
-      // flying in from the far side (-W), from below or above, tumbling
-      const side = -(0.4 + R() * 0.8);
-      bl.from = { x: W.x * side * 30 + U.x * (R() - 0.3) * 16, y: (R() < 0.7 ? -1 : 1) * (8 + R() * 18), z: W.z * side * 30 + U.z * (R() - 0.3) * 16 };
+      bl.dy = -0.004 * (n % 3);                           // overlapping tops never z-fight
+      // flying in low over the ground from the far side (-W), tumbling
+      const side = -(0.5 + R() * 0.7);
+      bl.from = { x: W.x * side * 16 + U.x * (R() - 0.2) * 10, y: 4 + R() * 9, z: W.z * side * 16 + U.z * (R() - 0.2) * 10 };
       bl.spin = { x: (R() - 0.5) * 7, y: (R() - 0.5) * 7, z: (R() - 0.5) * 7 };
       bl.crumble = bl.b + CRUMBLE + R() * 1.2;
       bl.fall = { x: (R() - 0.5) * 2, z: (R() - 0.5) * 2, rx: (R() - 0.5) * 3, rz: (R() - 0.5) * 3 };
-    }
+    });
     S.road = ['block_a', 'block_b', 'block_c'].map((n, k) => inst(geo(n), mat.road, Math.max(1, counts[k]), { shadow: true, receive: true }));
+    S.roadTop = ['block_a', 'block_b', 'block_c'].map(n => geo(n).boundingBox.max.y);   // road top stays at y = 0
   }
 
-  // ---------------- floating debris all around, the docking pairs, kicked pebbles, foreground flyers
+  // ---------------- a few floating stones over the corridor, kicked pebbles, edge flyers
   {
     const g = ['rock_a', 'rock_b', 'rock_c', 'rock_d'].map(geo);
-    const per = 24;
-    S.field = g.map(gg => ({ mesh: inst(gg, mat.rock, per), items: [] }));
+    const per = LOW ? 6 : 10;
+    S.field = g.map(gg => ({ mesh: inst(gg, mat.rock, per, { shadow: true }), items: [] }));
     for (let k = 0; k < 4; k++) for (let i = 0; i < per; i++) {
-      const b = fromBeat - 4 + R() * (B1 - fromBeat + 16), p = path.at(b), side = R() < 0.7 ? -1 : 1;
-      const lat = side * (10 + R() ** 1.3 * 110);
-      const far = Math.abs(lat) > 35;
-      S.field[k].items.push({
-        x: p.x + W.x * lat, z: p.z + W.z * lat,
-        y: far ? -45 + R() * 80 : (R() < 0.55 ? -5 - R() * 25 : 6 + R() * 18),
-        s: (k === 1 ? 1.5 : 1) * (far ? 1.6 + R() * 4 : 0.5 + R() * 1.3), ph: R() * 6.28, sp: 0.3 + R() * 0.5,
-        rx: R() * 6.28, ry: R() * 6.28, wr: (R() - 0.5) * 0.4,
-      });
+      const b = fromBeat + R() * (B1 - fromBeat + 6), p = path.at(b), side = R() < 0.6 ? -1 : 1;
+      const lat = side * (6 + R() * 12);
+      S.field[k].items.push({ x: p.x + W.x * lat, z: p.z + W.z * lat, y: 5 + R() * 9, s: (k === 1 ? 1.2 : 0.8) * (0.6 + R() * 1.1),
+        ph: R() * 6.28, sp: 0.3 + R() * 0.5, rx: R() * 6.28, ry: R() * 6.28, wr: (R() - 0.5) * 0.4 });
     }
-    // pairs: one big floating island per pair tap, waiting beside its corner
-    S.pairs = [];
-    const pairTaps = S.taps.filter(t => t.kind === 'pair1' || t.kind === 'pair2');
-    S.pairMesh = inst(g[1], mat.rock, Math.max(1, pairTaps.length), { shadow: true });
-    pairTaps.forEach((t, i) => {
-      const sd = t.kind === 'pair1' ? -1 : 1;
-      S.pairs.push({ tap: t.beat, i, sd, x: t.x, z: t.z, ph: R() * 6.28, ry: R() * 6.28 });
-    });
     S.pebbles = inst(g[2], mat.rock, 96);
     S.pebbleNext = 0; S.bursts = [];
     S.flyers = inst(g[0], mat.rock, 6);
-    // long straights get a rock across the foreground (only between corners, never over one)
     S.flights = [];
     const cs = path.corners;
     for (let i = 1; i < cs.length; i++) {
@@ -319,22 +373,16 @@ function build(ctx) {
     }
   }
 
-  // ---------------- clouds: a bank the line bursts out of at bar 9, and a sea below the road
+  // ---------------- clouds: the bank the line bursts out of at bar 9 (nothing else: the fog closes the frame)
   {
-    const g = [geo('cloud_a'), geo('cloud_b')];
-    S.cloudMesh = g.map(gg => inst(gg, mat.cloud, 50));
+    S.cloudMesh = [inst(geo('cloud_a'), mat.cloud, 40)];
     S.clouds = [];
-    for (let i = 0; i < 36; i++) {                    // the bank, around beats 28-34
+    for (let i = 0; i < 34; i++) {
       const b = 28 + R() * 6, p = path.at(b), side = R() < 0.5 ? -1 : 1;
-      const lat = side * (3.5 + R() * 22);
+      const lat = side * (3.5 + R() * 16);
       S.clouds.push({ bank: true, x: p.x + W.x * lat + U.x * (R() - 0.5) * 6, z: p.z + W.z * lat + U.z * (R() - 0.5) * 6,
-        y: -8 + R() * 16, s: 5 + R() * 9, side, push: 30 + R() * 40, ry: R() * 6.28 });
+        y: -3 + R() * 10, s: 4 + R() * 7, side, push: 24 + R() * 26, ry: R() * 6.28, m: 0, i });
     }
-    for (let i = 0; i < 28; i++) {                    // a thin sea, low between the road and the desert
-      const b = fromBeat - 6 + R() * (B1 - fromBeat + 20), p = path.at(b), lat = (R() - 0.5) * 380;
-      S.clouds.push({ bank: false, x: p.x + W.x * lat, z: p.z + W.z * lat, y: -52 - R() * 22, s: 10 + R() * 16, ry: R() * 6.28, drift: 0.6 + R() * 1.2 });
-    }
-    S.clouds.forEach((c, i) => { c.m = i % 2; c.i = Math.floor(i / 2); });
   }
 
   // ---------------- light: shafts falling through the overcast, the final pillar, glows and dust
@@ -345,15 +393,16 @@ function build(ctx) {
       gr.addColorStop(0.85, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0.0)');
       c.fillStyle = gr; c.fillRect(0, 0, w, h);
     });
-    const shaft = (r, h) => {
-      const g = new T.CylinderGeometry(r, r * 1.25, h, 20, 1, true); g.translate(0, h / 2, 0);
-      const m = new T.MeshBasicMaterial({ color: pal.glow, alphaMap: grad, transparent: true, opacity: 0.06, blending: T.AdditiveBlending,
-        depthWrite: false, side: T.DoubleSide, fog: false });
-      S.own.push(g, m); const o = new T.Mesh(g, m); S.group.add(o); return o;
-    };
-    S.beam = shaft(7, 900); S.beam.position.set(S.towerXZ.x, S.topY, S.towerXZ.z); S.beam.visible = false;
-    S.beamCore = shaft(2.6, 900); S.beamCore.position.copy(S.beam.position); S.beamCore.visible = false;
-    S.beamCore.material.color.set('#fff6e2');
+    // the final light pillar: the shared art/models/common_pillar.glb (unit beam + core + ground ring)
+    const P = meshesOf(ctx.assets && ctx.assets.pillar);
+    const beamMat = (hex, op, map) => { const m = new T.MeshBasicMaterial({ color: hex, alphaMap: map, transparent: true, opacity: op,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }); S.own.push(m); return m; };
+    const pg = n => P[n] ? P[n].geometry : null;
+    S.beam = new T.Group(); S.beam.position.set(S.towerXZ.x, S.topY, S.towerXZ.z); S.beam.visible = false; S.group.add(S.beam);
+    S.beamBody = new T.Mesh(pg('common_pillar') || new T.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0), beamMat(pal.pal_beam, 0.2, grad));
+    S.beamCore = new T.Mesh(pg('core') || new T.CylinderGeometry(0.45, 0.45, 1, 12, 1, true).translate(0, 0.5, 0), beamMat(pal.pal_beam_core, 0.4, grad));
+    S.beamRing = new T.Mesh(pg('ring') || new T.RingGeometry(1.15, 1.9, 24).rotateX(-Math.PI / 2), beamMat(pal.pal_beam_ring, 0.8));
+    S.beam.add(S.beamBody, S.beamCore, S.beamRing);
 
     const frame = canvasTex(64, 64, (c, w, h) => {
       c.clearRect(0, 0, w, h);
@@ -386,14 +435,19 @@ function build(ctx) {
   {
     const gem = (ctx.gems || []).find(g => g.section === 'build') || (ctx.gem) || null;
     S.gem = null;
-    if (gem && gem.beat >= B0 && gem.beat < B1) {
+    if (gem && gem.beat >= B0 && gem.beat < B1) {             // the shared shard (art/models/common_shard.glb)
       const p = path.at(gem.beat);
-      const g = new T.OctahedronGeometry(0.55, 0);
-      const m = new T.MeshBasicMaterial({ color: pal.glow });
-      const o = new T.Mesh(g, m); o.position.set(p.x, 1.7, p.z); S.group.add(o);
-      const sm = new T.SpriteMaterial({ map: S.glowTex, color: pal.glow, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
-      const halo = new T.Sprite(sm); halo.scale.set(3.4, 3.4, 1); o.add(halo);
-      S.own.push(g, m, sm);
+      const sh = meshesOf(ctx.assets && ctx.assets.shard);
+      const o = new T.Group(); o.position.set(p.x, 0.9, p.z); S.group.add(o);
+      const shell = new T.MeshLambertMaterial({ color: pal.pal_shard, emissive: new T.Color(pal.pal_shard).multiplyScalar(0.35), transparent: true, opacity: 0.85 });
+      const core = new T.MeshBasicMaterial({ color: pal.pal_shard_core });
+      const sg = sh.shell || sh.common_shard, cg = sh.core;
+      const body = new T.Mesh(sg ? sg.geometry : new T.OctahedronGeometry(0.55, 0), shell);
+      o.add(body);
+      if (cg) o.add(new T.Mesh(cg.geometry, core));
+      const sm = new T.SpriteMaterial({ map: S.glowTex, color: pal.pal_shard_core, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+      const halo = new T.Sprite(sm); halo.scale.set(3.6, 3.6, 1); halo.position.y = 1.05; o.add(halo);
+      S.own.push(shell, core, sm);
       S.gem = { beat: gem.beat, o, halo, p };
     }
   }
@@ -440,7 +494,7 @@ function update(ctx, beat, dt) {
   const pal = S.pal, U = S.U, W = S.W;
   const sec = beat * SPB;
   const head = S.path.at(beat);
-  const cam = camPose(beat, head);
+  const cam = ctx.camera ? ctx.camera.position : camPose(beat, head);
 
   // fog: inside the clouds until bar 9, then torn open
   const f = ctx.scene.fog;
@@ -458,7 +512,7 @@ function update(ctx, beat, dt) {
     const mesh = S.road[bl.type];
     const land = bl.b - LEAD, start = land - FLY;
     if (beat < start) { hide(mesh, bl.i); continue; }
-    let x = bl.x, y = -1.2 + bl.dy, z = bl.z, rx = 0, ry = bl.ry, rz = 0, s = 1;
+    let x = bl.x, y = -S.roadTop[bl.type] + bl.dy, z = bl.z, rx = 0, ry = bl.ry, rz = 0, s = 1;
     if (beat < land) {
       const k = (beat - start) / FLY, e = outCubic(k), r = 1 - e;
       x += bl.from.x * r; y += bl.from.y * r; z += bl.from.z * r;
@@ -499,17 +553,17 @@ function update(ctx, beat, dt) {
     let slam = null;
     S.storeyTaps.forEach((t, k) => {
       const fb = firedAt(t.beat);
-      const y0 = BASE_TOP + k * STOREY_H;
+      const y0 = S.baseY + k * STOREY_H * S.TS;
       if (fb === null || beat < fb) { hide(S.storeys, k); return; }
       const tt = (beat - fb) * SPB, fallT = 0.3;
       let y = y0;
-      if (tt < fallT) y = y0 + 90 * (1 - inQuad(tt / fallT));
-      else { y = y0 - 1.2 * Math.exp(-(tt - fallT) * 9) * Math.sin((tt - fallT) * 30); if (tt < fallT + 1.2) slam = { tt: tt - fallT, y: y0 }; }
-      put(S.storeys, k, tx, y, tz, 0, ry + (k % 2) * 0.02, 0, 1);
+      if (tt < fallT) y = y0 + 40 * (1 - inQuad(tt / fallT));
+      else { y = y0 - 0.5 * Math.exp(-(tt - fallT) * 9) * Math.sin((tt - fallT) * 30); if (tt < fallT + 1.2) slam = { tt: tt - fallT, y: y0 }; }
+      put(S.storeys, k, tx, y, tz, 0, ry + (k % 2) * 0.02, 0, S.TS);
     });
     S.storeys.instanceMatrix.needsUpdate = true;
     // arms: 61 -> -U, 62 -> +U, 63 -> both W arms
-    const armY = S.topY - STOREY_H / 2;
+    const armY = S.topY - (STOREY_H / 2 + 3.6 * 1.15) * S.TS;   // arm mesh sits on its bottom; centre it on the top storey
     const dirs = [[-1, 0], [1, 0], [0, 1], [0, -1]];
     const armTap = [0, 1, 2, 2];
     for (let a = 0; a < 4; a++) {
@@ -518,52 +572,66 @@ function update(ctx, beat, dt) {
       if (fb === null || beat < fb) { hide(S.arms, a); continue; }
       const k = outBack(((beat - fb) * SPB) / 0.32);
       const d = dirs[a], ang = Math.atan2(-(d[0] * U.z + d[1] * W.z), d[0] * U.x + d[1] * W.x);
-      put(S.arms, a, tx, armY, tz, 0, ang, 0, 2 * Math.max(0.05, k), 1.15, 1.15);
+      put(S.arms, a, tx, armY, tz, 0, ang, 0, 2 * S.TS * Math.max(0.05, k), 1.15 * S.TS, 1.15 * S.TS);
     }
     S.arms.instanceMatrix.needsUpdate = true;
     const cf = S.capTap ? firedAt(S.capTap.beat) : null;
     if (cf === null || beat < cf) hide(S.cap, 0);
     else {
       const tt = (beat - cf) * SPB;
-      const y = S.topY + 0.5 + (tt < 0.28 ? 70 * (1 - inQuad(tt / 0.28)) : -0.8 * Math.exp(-(tt - 0.28) * 9) * Math.sin((tt - 0.28) * 30));
-      put(S.cap, 0, tx, y, tz, 0, ry, 0, 1.3);
+      const y = S.topY + 0.2 + (tt < 0.28 ? 35 * (1 - inQuad(tt / 0.28)) : -0.4 * Math.exp(-(tt - 0.28) * 9) * Math.sin((tt - 0.28) * 30));
+      put(S.cap, 0, tx, y, tz, 0, ry, 0, S.TS);
       if (tt >= 0.28 && tt < 1.5) slam = { tt: tt - 0.28, y: S.topY };
     }
     S.cap.instanceMatrix.needsUpdate = true;
     const BD = S.bigDust, TF = S.towerFlash;
     if (slam) {
-      BD.visible = true; BD.position.set(tx, slam.y + 0.3, tz); BD.scale.setScalar(12 + 26 * outCubic(slam.tt / 1.1));
+      BD.visible = true; BD.position.set(tx, slam.y + 0.3, tz); BD.scale.setScalar(5 + 11 * outCubic(slam.tt / 1.1));
       BD.material.opacity = 0.7 * (1 - smooth(slam.tt / 1.1));
-      TF.visible = true; TF.position.set(tx, slam.y + 0.6, tz); TF.scale.setScalar(18 + 10 * slam.tt);
+      TF.visible = true; TF.position.set(tx, slam.y + 0.6, tz); TF.scale.setScalar(8 + 5 * slam.tt);
       TF.material.opacity = 0.9 * (1 - smooth(slam.tt / 0.6));
     } else { BD.visible = false; TF.visible = false; }
     // the light pillar on bar 17 beat 1, once the spire is on
     const on = cf !== null && beat >= B1 - 0.02;
-    S.beam.visible = S.beamCore.visible = on;
-    if (on) {
-      const tt = (beat - B1) * SPB, k = outCubic(tt / 0.18);
-      const y = S.topY + 12;
-      S.beam.position.y = S.beamCore.position.y = y;
-      S.beam.scale.set(k * (1 + 0.5 * Math.exp(-tt * 4)), 1, k * (1 + 0.5 * Math.exp(-tt * 4)));
-      S.beamCore.scale.set(k, 1, k);
-      S.beam.material.opacity = 0.22 + 0.5 * Math.exp(-tt * 3);
-      S.beamCore.material.opacity = 0.5 + 0.5 * Math.exp(-tt * 3);
+    S.beam.visible = on;
+    if (on) {                                                   // drops out of the clouds onto the spire
+      const tt = (beat - B1) * SPB, k = outCubic(tt / 0.18), w = 2.6 * k * (1 + 0.4 * Math.exp(-tt * 4));
+      S.beam.position.y = S.topY + 0.2;
+      S.beamBody.scale.set(w, 900, w); S.beamCore.scale.set(w, 900, w);
+      S.beamRing.scale.set(w * (1 + 1.5 * outCubic(tt / 0.8)), 1, w * (1 + 1.5 * outCubic(tt / 0.8)));
+      S.beamBody.material.opacity = 0.08 + 0.22 * Math.exp(-tt * 3);
+      S.beamCore.material.opacity = 0.2 + 0.35 * Math.exp(-tt * 3);
+      S.beamRing.material.opacity = 0.5 * Math.exp(-tt * 2);
     }
   }
 
-  // ---- stone stacks that answer taps
-  for (const s of S.stacks) {
-    const fb = firedAt(s.tap);
-    for (let a = 0; a < s.add; a++) {
-      const k = s.segs + a, i = s.i0 + k, y0 = s.base + k * s.h;
-      if (fb === null || beat < fb) { hide(S.pillars, i); continue; }
-      const tt = (beat - fb) * SPB - a * 0.09;
-      const e = outBack(tt / 0.3);
-      if (tt < 0) { hide(S.pillars, i); continue; }
-      put(S.pillars, i, s.x, y0 - (1 - e) * 22, s.z, 0, s.rot[k], 0, s.s);
-    }
+  // ---- the ground answering taps: blocks snap up, a stone drops from the sky, a house pops up
+  let cellsDirty = false;
+  for (const r of S.reacts) {
+    const fb = firedAt(r.tap);
+    const want = fb === null || beat < fb ? r.from : lerp(r.from, r.to, outBack(((beat - fb) * SPB) / r.dur));
+    if (want !== r.cell.dy) { r.cell.dy = want; S.putCell(r.cell); cellsDirty = true; }
   }
-  S.pillars.instanceMatrix.needsUpdate = true;
+  if (cellsDirty) S.terrain.forEach(m => (m.instanceMatrix.needsUpdate = true));
+  S.drops.forEach((d, i) => {
+    const fb = firedAt(d.tap);
+    if (fb === null || beat < fb) { hide(S.dropMesh, i); return; }
+    const tt = (beat - fb) * SPB, y0 = d.cell.top + d.cell.dy;
+    const y = tt < 0.26 ? y0 + 30 * (1 - inQuad(tt / 0.26)) : y0 - 0.3 * Math.exp(-(tt - 0.26) * 9) * Math.sin((tt - 0.26) * 30);
+    put(S.dropMesh, i, d.cell.x, y, d.cell.z, 0, d.cell.ry + 0.3, 0, d.s);
+    if (tt >= 0.26 && tt < 1.2) {                                // its own dust ring where it lands
+      const D = S.bigDust; D.visible = true; D.position.set(d.cell.x, y0 + 0.2, d.cell.z);
+      D.scale.setScalar(3 + 4 * outCubic((tt - 0.26) / 0.9)); D.material.opacity = 0.7 * (1 - smooth((tt - 0.26) / 0.9));
+    }
+  });
+  S.dropMesh.instanceMatrix.needsUpdate = true;
+  for (const h of S.houses) {
+    const fb = firedAt(h.tap), m = S.houseMesh[h.k];
+    if (fb === null || beat < fb) { hide(m, h.i); continue; }
+    const k = outBack(((beat - fb) * SPB) / 0.25);
+    put(m, h.i, h.cell.x, h.cell.top + h.cell.dy, h.cell.z, 0, h.ry, 0, h.s * Math.max(0.01, k), h.s * Math.max(0.01, k) * (1 + 0.15 * (1 - k)), h.s * Math.max(0.01, k));
+  }
+  S.houseMesh.forEach(m => (m.instanceMatrix.needsUpdate = true));
 
   // ---- floating debris (hidden where it would come between the camera and the line)
   const cx = cam.x, cy = cam.y, cz = cam.z, hx = head.x, hz = head.z;
@@ -581,22 +649,6 @@ function update(ctx, beat, dt) {
     });
     F.mesh.instanceMatrix.needsUpdate = true;
   }
-  // pairs dock against the road edge on their tap
-  for (const p of S.pairs) {
-    const fb = firedAt(p.tap);
-    const wait = { x: p.x + W.x * p.sd * 11 + U.x * 1.5, y: -2.6 + Math.sin(sec * 0.8 + p.ph) * 0.6, z: p.z + W.z * p.sd * 11 + U.z * 1.5 };
-    const dock = { x: p.x + W.x * p.sd * 3.4 + U.x * 1.0, y: p.sd > 0 ? -2.4 : -1.75, z: p.z + W.z * p.sd * 3.4 + U.z * 1.0 };
-    let x = wait.x, y = wait.y, z = wait.z, ry = p.ry + sec * 0.1;
-    if (fb !== null && beat >= fb) {
-      const k = outBack(((beat - fb) * SPB) / 0.22);
-      x = lerp(wait.x, dock.x, k); y = lerp(wait.y, dock.y, Math.min(1, k)); z = lerp(wait.z, dock.z, k); ry = p.ry;
-      const crum = p.tap + CRUMBLE + 0.8;                      // and go down with the road
-      if (beat > crum) { const t = (beat - crum) * SPB; y -= 0.5 * 9.8 * t * t * 0.5; if (t > 3) { hide(S.pairMesh, p.i); continue; } }
-    } else if (beat < p.tap - 10) { hide(S.pairMesh, p.i); continue; }
-    if (occl(x, y, z, 2.2) && !(fb !== null && beat >= fb)) { hide(S.pairMesh, p.i); continue; }
-    put(S.pairMesh, p.i, x, y, z, 0, ry, 0, p.sd > 0 ? 1.7 : 2.0);
-  }
-  S.pairMesh.instanceMatrix.needsUpdate = true;
   // kicked pebbles
   for (let i = 0; i < 96; i++) hide(S.pebbles, i);
   S.bursts = S.bursts.filter(b => (beat - b.beat) * SPB < 3.2);
@@ -611,18 +663,19 @@ function update(ctx, beat, dt) {
   for (const fl of S.flights) {
     const t = (beat - fl.b) * SPB / fl.dur;
     if (t < 0 || t > 1) continue;
-    const p = S.path.at(fl.b);
-    const c = camPose(fl.b, p);
-    const mx = lerp(c.x, p.x, 0.42), mz = lerp(c.z, p.z, 0.42), my = lerp(c.y, 0.5, 0.42) + 2.6 + fl.s * 0.5;
-    const sx = -(p.z - c.z), sz = p.x - c.x, sl = Math.hypot(sx, sz) || 1;
-    const across = (t - 0.5) * 34;
-    put(S.flyers, fl.k % 6, mx + sx / sl * across, my - (t - 0.5) * 3, mz + sz / sl * across, t * 5, t * 3, t * 2, fl.s);
+    // overhead camera: the rock skims up one side edge of the frame, close to the lens, never over the line
+    const C = ctx.camera;
+    if (!C) continue;
+    const depth = 11, side = fl.k % 2 ? 1 : -1;
+    const tv = Math.tan(C.fov * Math.PI / 360), th = tv * C.aspect;
+    V.set(side * th * depth * 0.88, (lerp(-1.3, 1.3, t)) * tv * depth, -depth).applyMatrix4(C.matrixWorld);
+    put(S.flyers, fl.k % 6, V.x, V.y, V.z, t * 5, t * 3, t * 2, fl.s * 0.55);
   }
   S.flyers.instanceMatrix.needsUpdate = true;
 
   // ---- clouds
   const tear = smooth((beat - (B0 - 0.05)) / 1.6);
-  S.cloudMesh.forEach(m => { for (let i = 0; i < 50; i++) hide(m, i); });
+  S.cloudMesh.forEach(m => { for (let i = 0; i < 40; i++) hide(m, i); });
   for (const c of S.clouds) {
     const m = S.cloudMesh[c.m];
     if (c.bank) {
@@ -639,11 +692,11 @@ function update(ctx, beat, dt) {
   if (S.gem) {
     const g = S.gem, t = (beat - g.beat) * SPB;
     if (t < 0) {
-      g.o.visible = true; g.o.position.set(g.p.x, 1.7 + Math.sin(sec * 3) * 0.18, g.p.z);
+      g.o.visible = true; g.o.position.set(g.p.x, 0.9 + Math.sin(sec * 3) * 0.18, g.p.z);
       g.o.rotation.y = sec * 1.6; g.o.scale.setScalar(1); g.halo.material.opacity = 0.75 + 0.25 * Math.sin(sec * 5);
     } else if (t < 1.4) {                                            // taken: a flash, then it flies to the tower
       const k = smooth((t - 0.2) / 1.2);
-      g.o.position.set(lerp(g.p.x, S.towerXZ.x, k), lerp(1.7, S.topY - 10, k) + Math.sin(k * Math.PI) * 25, lerp(g.p.z, S.towerXZ.z, k));
+      g.o.position.set(lerp(g.p.x, S.towerXZ.x, k), lerp(0.9, S.topY - 3, k) + Math.sin(k * Math.PI) * 10, lerp(g.p.z, S.towerXZ.z, k));
       g.o.scale.setScalar(t < 0.2 ? 1 + t * 5 : 2 * (1 - k) + 0.4);
       g.halo.material.opacity = 1;
     } else g.o.visible = false;
@@ -653,38 +706,44 @@ function update(ctx, beat, dt) {
 
 // ---------------------------------------------------------------- camera (storyboard section 3)
 // yaw: degrees around the line head, 0 = behind it along the stairs, +90 = out on the B (+W) side.
-function yawToTower(beat) {
-  const h = S.path.at(beat), dx = S.towerXZ.x - h.x, dz = S.towerXZ.z - h.z;
-  const ox = -dx, oz = -dz;                       // the camera sits opposite the tower: tower behind the line
-  const cu = -(ox * S.U.x + oz * S.U.z), sw = ox * S.W.x + oz * S.W.z;
-  return clamp(Math.atan2(sw, cu) * 180 / Math.PI, 35, 112);
+// docs/handoff.md "镜头角度规则": overhead by default (pitch 40-60 deg, 2+ s of road ahead), special
+// angles only where no tap comes for 1.5+ beats, back to overhead 1 beat before the next tap.
+// Default: behind and above the head, pitch ~48 deg; it breathes a little with the bar.
+function overhead(beat) {
+  const into = beat - Math.floor(beat / 4) * 4;
+  return { yaw: 20 + 6 * Math.sin(beat * Math.PI / 16), distance: 19, height: 21 + 0.6 * Math.cos(into * Math.PI / 2), pitch: 0, fov: 55 };
 }
-function shot(bar, beat) {
-  const yT = yawToTower(beat);
-  switch (bar) {
-    case 9: return { yaw: yT - lerp(25, 8, smooth((beat - 32) / 4)), distance: 50, height: lerp(30, 20, smooth((beat - 33) / 3)), pitch: 4, fov: 54 };
-    case 10: return { yaw: yT, distance: 21, height: 4.5, pitch: 3, fov: 56 };
-    case 11: return { yaw: yT, distance: 17, height: 3.6, pitch: 4, fov: 56 };
-    case 12: { const f = smooth((beat - 44) / 4); return { yaw: yT, distance: 20 + 4 * f, height: 5 + 9 * f, pitch: 2 - 2 * f, fov: 56 }; }
-    case 13: return { yaw: yT - 12, distance: 14, height: 2.4, pitch: 5, fov: 60 };
-    case 14: return { yaw: 22, distance: 17, height: 9, pitch: 0, fov: 56 };
-    case 15: return { yaw: yT, distance: 19, height: 5, pitch: 3, fov: 56 };
-    case 16: { const f = smooth((beat - 60.5) / 3.6); return { yaw: yT, distance: 20 + 44 * f, height: 6 + 28 * f, pitch: 2 - 2 * f, fov: 56 - 4 * f }; }
-    default: return bar < 9 ? { yaw: 8, distance: 10, height: 2.6, pitch: 2, fov: 64 } : { yaw: yT, distance: 64, height: 34, pitch: 0, fov: 52 };
-  }
-}
+// The one special shot: the longest gap (bar 10, beats 37.75 -> 40): low and side-on with the tower
+// rising ahead, back to overhead by beat 39.
+const SPECIAL = [{ from: 37.75, to: 39, hint: () => ({ yaw: 72, distance: 18, height: 5, pitch: 3, fov: 56 }) }];
+function blend(a, b, k) { const o = {}; for (const key of Object.keys(a)) o[key] = lerp(a[key], b[key], k); return o; }
 function camera(ctx, beat) {
   if (!S) return null;
-  const bar = Math.floor(beat / 4) + 1;
-  const cur = shot(bar, beat);
-  if (bar === 9 || bar === 10 || bar > 17) return cur;   // bar 9 cuts (the engine's smoothing makes the pull); 10 eases below
-  const into = beat - (bar - 1) * 4;
-  const k = smooth(into / (bar === 16 ? 0.5 : 1));
-  if (k >= 1) return cur;
-  const prev = shot(bar - 1, beat);
-  const o = {};
-  for (const key of Object.keys(cur)) o[key] = lerp(prev[key], cur[key], k);
-  return o;
+  let h = overhead(beat);
+  if (beat >= B0 - 0.05 && beat < B0 + 1) {               // the reveal at bar 9: a high wide overhead, settling by beat 33
+    const k = smooth((beat - B0) / 1);
+    h = blend({ yaw: 26, distance: 30, height: 42, pitch: 0, fov: 58 }, h, k);
+  }
+  if (beat >= 60 && beat < B1 + 2) {                       // bar 16: lift a little to see the tower finished ahead
+    const k = smooth((beat - 60) / 3);
+    h = blend(h, { yaw: 18, distance: 24, height: 29, pitch: 0, fov: 56 }, k);
+  }
+  for (const sp of SPECIAL) {
+    if (beat < sp.from || beat >= sp.to) continue;
+    const k = smooth((beat - sp.from) / 0.35) * (1 - smooth((beat - (sp.to - 0.45)) / 0.45));
+    h = blend(h, sp.hint(beat), k);
+  }
+  return h;
+}
+// share of the section's time that is overhead (pitch 40-60 deg): for the storyboard and the report
+export function overheadShare(step = 1 / 48) {
+  let n = 0, ok = 0;
+  for (let b = B0; b < B1; b += step) {
+    const h = camera(null, b); n++;
+    const pitch = Math.atan2(h.height - 0.6, h.distance) * 180 / Math.PI;
+    if (pitch >= 40 && pitch <= 60) ok++;
+  }
+  return ok / n;
 }
 // where that hint puts the camera (for occlusion and foreground flyers); the engine smooths its own
 function camPose(beat, head) {
@@ -708,11 +767,12 @@ export default {
   id: 'drop1', bars: [9, 16], scene: 'build',
   assets: {
     block: 'art/models/build_block.glb', rock: 'art/models/build_rock.glb', tower: 'art/models/build_tower.glb',
-    city: 'art/models/build_city.glb', cloud: 'art/models/build_cloud.glb',
+    city: 'art/models/build_city.glb', cloud: 'art/models/build_cloud.glb', terrain: 'art/models/build_terrain.glb',
+    shard: 'art/models/common_shard.glb', pillar: 'art/models/common_pillar.glb',
   },
   road: 'hidden',             // the road is this section's own flying stones; judging still uses the chart path
   palette: PALETTE,
   build, onTap, update, camera, dispose,
   // for the test page and the engine's debugging
-  debug: () => S && { events: S.events.length, stats: { ...(S.stats || {}) }, fired: S.fired.size, taps: S.taps.length },
+  debug: () => S && { overhead: +overheadShare().toFixed(3), events: S.events.length, stats: { ...(S.stats || {}) }, fired: S.fired.size, taps: S.taps.length },
 };

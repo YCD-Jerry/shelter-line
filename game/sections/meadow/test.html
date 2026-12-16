@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Drop 2 草原 · 测试页</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #9cc4ea; overflow: hidden; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; touch-action: none; font: 15px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .layer { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    pointer-events: none; transition: opacity .6s; padding: 0 24px; text-shadow: 0 1px 18px rgba(20, 40, 90, .55); }
+  .hidden { opacity: 0; }
+  h1 { font-weight: 300; letter-spacing: .25em; font-size: clamp(28px, 7vw, 52px); margin: 0 0 .3em .25em; }
+  .hint { opacity: .95; letter-spacing: .1em; }
+  #hud { position: fixed; left: 10px; top: 8px; font: 12px ui-monospace, monospace; opacity: .75; pointer-events: none; text-shadow: 0 0 4px #0006; }
+  #fps { position: fixed; right: 10px; bottom: 8px; font: 12px ui-monospace, monospace; opacity: .8; pointer-events: none; text-shadow: 0 0 4px #0008; }
+</style>
+<script type="importmap">{ "imports": { "three": "../../slice/vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"></div>
+<div id="fps"></div>
+<div id="title" class="layer">
+  <h1>DROP 2 · 草原</h1>
+  <div class="hint" id="status">正在加载……</div>
+</div>
+<div id="card" class="layer hidden"><h1 id="cardBig"></h1><div class="hint" id="cardSub"></div></div>
+<script type="module">window.__v = Date.now(); import('./test.js?v=' + window.__v);</script>
+</body>
+</html>

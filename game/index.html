@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120e24">
+<title>Shelter · 跳舞的线</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #120e24; overflow: hidden; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+    font: 15px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .layer { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; pointer-events: none; transition: opacity .9s ease; padding: 0 24px; }
+  .hidden { opacity: 0; }
+  .layer > * { pointer-events: auto; }
+  .layer .pass { pointer-events: none; }
+  h1 { font-weight: 200; letter-spacing: .32em; font-size: clamp(34px, 8vw, 64px); margin: 0 0 .2em .32em;
+    text-shadow: 0 2px 30px rgba(40, 20, 80, .45); }
+  .sub { font-weight: 300; letter-spacing: .2em; opacity: .85; margin-bottom: 2.4em; }
+  .hint { font-weight: 300; letter-spacing: .12em; opacity: .9; animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .45; } }
+  .status { margin-top: 1.4em; font-size: 13px; opacity: .7; min-height: 1.5em; max-width: 30em; }
+  .pick { margin-top: 1em; display: inline-block; font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 9px 20px; cursor: pointer; backdrop-filter: blur(6px); }
+  .pick:active { background: rgba(255,255,255,.28); }
+  .link { margin-top: .9em; font-size: 13px; opacity: .65; text-decoration: underline; cursor: pointer; background: none; border: 0; color: #fff; font-family: inherit; }
+  input[type=file] { display: none; }
+  #bar { position: fixed; left: 0; top: 0; height: 2px; width: 0; background: rgba(255,255,255,.75); pointer-events: none;
+    box-shadow: 0 0 8px rgba(255,255,255,.6); transition: opacity .6s; }
+  .big { font-weight: 200; font-size: clamp(44px, 12vw, 88px); letter-spacing: .06em; margin: 0; }
+  .card-sub { font-weight: 300; letter-spacing: .16em; opacity: .9; margin: .3em 0 2em; }
+  .layer { text-shadow: 0 1px 24px rgba(30, 20, 70, .55); }
+  body.day .layer { color: #3b3557; text-shadow: 0 1px 22px rgba(255, 255, 255, .9); }
+  body.day #bar { background: rgba(80, 70, 120, .6); box-shadow: none; }
+  body.day .pick { color: #3b3557; border-color: rgba(60, 50, 100, .35); background: rgba(255,255,255,.4); }
+  #autoBtn { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 5; font: 13px/1 inherit; letter-spacing: .08em;
+    color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 8px 14px;
+    cursor: pointer; backdrop-filter: blur(6px); font-family: inherit; }
+  #autoBtn.on { background: rgba(255,170,205,.85); border-color: rgba(255,255,255,.8); color: #3a1830; }
+  body.day #autoBtn:not(.on) { color: #3b3557; border-color: rgba(60,50,100,.35); background: rgba(255,255,255,.45); }
+  #fps { position: fixed; right: 8px; bottom: 6px; font: 12px ui-monospace, monospace; opacity: .7; pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./slice/vendor/three.module.min.js", "three/addons/": "./engine/vendor/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar"></div>
+
+<div id="title" class="layer loading">
+  <h1 class="pass">SHELTER</h1>
+  <div class="sub pass">跳舞的线 · 实时版</div>
+  <div id="hint" class="hint pass" style="display:none">点一下屏幕，或按 F 开始</div>
+  <div id="status" class="status pass">正在准备……</div>
+  <label id="pickLabel" class="pick" style="display:none">选择你的 Shelter 音乐文件<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
+  <button id="silent" class="link" style="display:none">先不放音乐，直接玩</button>
+</div>
+
+<div id="card" class="layer hidden">
+  <p id="cardBig" class="big pass"></p>
+  <div id="cardSub" class="card-sub pass"></div>
+  <div class="hint pass">点一下屏幕，或按 F 再来一次</div>
+</div>
+<div id="fps"></div>
+<button id="autoBtn" title="打开后线会自己拐弯，你只管看">自动：关</button>
+
+<script type="module">
+// The whole level: each chart section (chart/shelter.chart.json "sections") played by its module.
+// A section with no module here, or one that fails to load, is played on a flat placeholder road.
+import { boot } from './engine/engine.js';
+boot({
+  root: '../',
+  sections: {
+    intro:   './sections/intro/section.js',
+    drop1:   './sections/drop1/section.js',
+    verse1:  './sections/canyon/section.js',
+    chorus1: './sections/chorus1/section.js',
+    // still being made, played on the placeholder road for now:
+    // drop2:   './sections/meadow/section.js',
+    // verse2:  './sections/verse2/section.js',
+  },
+}).catch(e => { console.error(e); document.getElementById('status').textContent = '载入失败：' + e.message; });
+</script>
+</body>
+</html>

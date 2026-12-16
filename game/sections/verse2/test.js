@@ -25,8 +25,8 @@ if (Q.has('box')) $('box').style.display = 'block';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: !LOW, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW ? 1.25 : 1.75));
-renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW ? 1 : 1.5));
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(section.palette.sky);
 scene.fog = new THREE.FogExp2(section.palette.fog, 0.02);
@@ -77,7 +77,7 @@ const plainRoad = new THREE.Group(); scene.add(plainRoad);
 const lineMat = new THREE.MeshStandardMaterial({ color: 0xff8fb6, roughness: 0.35, emissive: 0xff4f8f, emissiveIntensity: 0.9 });
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const lineMesh = new THREE.InstancedMesh(unit, lineMat, 200); lineMesh.frustumCulled = false; scene.add(lineMesh);
-const headLight = new THREE.PointLight(0xff7aa8, 16, 10, 2); scene.add(headLight);
+const headLight = new THREE.PointLight(0xff7aa8, 6, 8, 2); scene.add(headLight);
 const gemB = (chart.gems || []).find(g => g.section === 'bamboo')?.beat;
 const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: 0x9feaff, emissive: 0x4fc8ff, emissiveIntensity: 1.2, flatShading: true }));
 if (gemB) { const g = path.pointAt(gemB); gem.position.set(g.x, 1.4, g.z); scene.add(gem); }
@@ -98,6 +98,7 @@ function drawLine(line, beat) {
 const ctx = { THREE, scene, path, assets, palette: section.palette, camera: cam, renderer, lights: { key, hemi }, quality: LOW ? 'low' : 'high' };
 $('status').textContent = '正在搭竹林……';
 section.build(ctx);
+window.__sec = section;
 
 // ---------------------------------------------------------------- camera (engine's job: smooth the hints, keep the head in the box)
 const camS = { h: 3, d: 10, yaw: 0, pitch: 3, fov: 58, tx: 0, tz: 0, init: false };
@@ -136,7 +137,8 @@ async function startAudio(beat) {
 
 // ---------------------------------------------------------------- run state
 let line, state = 'title', autoI = 0, clock = null, lastBeat = START, held = false;
-const stats = { frames: 0, t0: 0, worst: 0, win: [], fpsMin: 999, taps: 0, fails: 0 };
+const px1 = new Uint8Array(4);
+const stats = { work: [], frames: 0, t0: 0, worst: 0, win: [], fpsMin: 999, taps: 0, fails: 0 };
 function beatNow() {
   if (held) return lastBeat;
   if (audio) return audio.beat + (audio.ac.currentTime - audio.t0) / spb;
@@ -159,7 +161,7 @@ async function start() {
   if (audio) { try { audio.src.stop(); audio.ac.close(); } catch (e) { /* */ } audio = null; }
   audio = await startAudio(START - 1);
   clock = { b0: START - 1, p0: performance.now() };
-  stats.t0 = performance.now(); stats.frames = 0;
+  stats.t0 = performance.now(); stats.frames = 0; stats.work = [];
 }
 function input(e) {
   if (e && e.type === 'keydown') { if (e.code !== 'KeyF' && e.code !== 'Space') return; e.preventDefault(); }
@@ -175,9 +177,42 @@ function finish(ok, b) {
   $('card').classList.remove('hidden');
   if (!ok) stats.fails++;
   const dur = (performance.now() - stats.t0) / 1000;
-  window.__v2 = { done: ok, failBeat: ok ? null : b, taps: stats.taps, chartTaps: taps.length, fpsAvg: +(stats.frames / dur).toFixed(1), fpsMin: stats.fpsMin, errors: errors.slice(), info: infoNow() };
+  window.__v2 = { done: ok, failBeat: ok ? null : b, taps: stats.taps, chartTaps: taps.length, fpsAvg: +(stats.frames / dur).toFixed(1), fpsMin: stats.fpsMin, work: workStats(), camera: { topShare: +(camStat.top / Math.max(camStat.all, 1e-9) * 100).toFixed(1), seconds: +(camStat.all * spb).toFixed(1), notTopNearTap: camStat.bad }, covered: { frames: cover.frames, of: cover.checked, at: cover.beats }, errors: errors.slice(), info: infoNow() };
   console.log('VERSE2', JSON.stringify(window.__v2));
 }
+// is anything of the section between the lens and the head? (raycast; sway is ignored, so it is approximate)
+const ray = new THREE.Raycaster(), _h = new THREE.Vector3();
+const cover = { frames: 0, checked: 0, beats: [] };
+function coverTargets() {
+  const S = section.s; if (!S) return [];
+  const list = [...S.stalkI.meshes, ...S.leafI.meshes, ...S.ambSI.meshes, ...S.iceBI.meshes, ...S.iceWI.meshes, ...S.bankI.meshes];
+  for (const k of S.shards) list.push(k.g);
+  return list.filter(o => o.visible);
+}
+function checkCover(b, hx, hz) {
+  _h.set(hx, 0.5, hz); const d = _h.distanceTo(cam.position);
+  ray.set(cam.position, _h.clone().sub(cam.position).normalize()); ray.far = d - 0.7; ray.near = cam.near;
+  const hits = ray.intersectObjects(coverTargets(), true).filter(h => !(h.object.isMesh && h.object.scale.y < 0.01));
+  cover.checked++;
+  if (hits.length) { cover.frames++; if (cover.beats.length < 20) cover.beats.push(+b.toFixed(2) + ':' + (hits[0].object.parent?.name || hits[0].object.material?.name || '?')); }
+}
+// camera rule (docs/handoff.md 镜头角度规则): share of bars 49-56 that is top-down, and any frame within one
+// beat of a tap that is not. Top-down = the view looks down at the head by 38 degrees or more.
+const camStat = { top: 0, all: 0, bad: [], lastB: null };
+function camRule(b, hx, hz) {
+  const prev = camStat.lastB; camStat.lastB = b;
+  if (prev === null || b <= 192 || b > 224) return;
+  const db = b - prev; if (db <= 0) return;
+  const dx = hx - cam.position.x, dz = hz - cam.position.z, dy = 0.5 - cam.position.y;
+  const down = Math.atan2(-dy, Math.hypot(dx, dz)) * 180 / Math.PI;
+  const top = down >= 38;
+  camStat.all += db; if (top) camStat.top += db;
+  const next = taps.find(t => t.beat > b);
+  if (!top && next && next.beat - b <= 1 && camStat.bad.length < 20) camStat.bad.push(+b.toFixed(2) + '→' + next.beat + ' (' + down.toFixed(0) + '°)');
+}
+function workStats() { const w = stats.work.slice().sort((a, b) => a - b); if (!w.length) return null;
+  const avg = w.reduce((a, b) => a + b, 0) / w.length, p95 = w[Math.floor(w.length * 0.95)];
+  return { msAvg: +avg.toFixed(1), msP95: +p95.toFixed(1), fpsCapAvg: Math.round(1000 / avg), fpsCapP95: Math.round(1000 / p95), px: renderer.domElement.width + 'x' + renderer.domElement.height }; }
 function infoNow() { const i = renderer.info.render; return { calls: i.calls, tris: i.triangles, assetsKB: Math.round(bytes / 1024) }; }
 
 // ---------------------------------------------------------------- frame
@@ -204,10 +239,16 @@ function frame(now) {
   if (gemB) { gem.rotation.y += dt * 2; if (hb >= gemB) gem.visible = false; }
   placeCamera(b, hx, hz, dt);
   renderer.info.reset();
+  const w0 = performance.now();
   section.update(ctx, b, dt);
   plainRoad.visible = b < 200;
   renderer.render(scene, cam);
-  if (SHOW_FPS) $('hud').textContent = `拍 ${b.toFixed(2)}  小节 ${Math.floor(b / 4) + 1}  点击 ${stats.taps}/${taps.length}  ${stats.win.length} fps  调用 ${renderer.info.render.calls}  三角 ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
+  // frame cost including the GPU: a 1-pixel read waits for the frame to finish (only for measuring)
+  renderer.getContext().readPixels(0, 0, 1, 1, renderer.getContext().RGBA, renderer.getContext().UNSIGNED_BYTE, px1);
+  if (state === 'run') stats.work.push(performance.now() - w0);
+  if (state === 'run' && (stats.frames % 3 === 0)) checkCover(b, hx, hz);
+  if (state === 'run') camRule(b, hx, hz);
+  if (SHOW_FPS) $('hud').textContent = `拍 ${b.toFixed(2)}  小节 ${Math.floor(b / 4) + 1}  点击 ${stats.taps}/${taps.length}  ${stats.win.length} fps  ${(stats.work.at(-1)||0).toFixed(1)}ms  调用 ${renderer.info.render.calls}  三角 ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
 }
 requestAnimationFrame(frame);
 
