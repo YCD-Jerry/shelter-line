@@ -1,22 +1,23 @@
-// Shelter, the first minute (bars 1-24), third try: invisible road, close camera, every tap answered.
-// Bars 1-8 her room in the morning, 9-16 night and the room coming apart into pixels, 17-24 the red rock canyon.
-// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-24>  ?low (lighter, for weak phones)
+// Shelter up to the first crown (bars 1-32), third try: invisible road, close camera, every tap answered.
+// Bars 1-8 her room in the morning, 9-16 night and the room coming apart into pixels, 17-24 the red rock canyon,
+// 25-26 the golden tree in the snow, 27-30 the icicle cave, 31-32 the aurora.
+// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-32>  ?low (lighter, for weak phones)
 import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath } from './path.js';
-import { World, DROP, CANYON, glow } from './world.js';
+import { World, DROP, CANYON, SNOW, CAVE, AURORA, glow } from './world.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
 let AUTO = Q.has('auto');
 const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
-const END = 96;                    // bar 25 beat 1: the end of the first minute (bars 1-24)
+const END = 128;                   // bar 33 beat 1: the first crown
 const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
 const STRAY = 1.6;                 // off the route by more than this (metres) = out
-const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 24) : 1;
+const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 32) : 1;
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 const setStatus = t => { $('status').textContent = t; };
@@ -167,7 +168,7 @@ function finish() {
   state = 'end'; since = performance.now();
   if (!silent) music.stop(2.6);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.85; });
-  $('cardBig').textContent = '前 1 分钟';
+  $('cardBig').textContent = '第一顶皇冠';
   $('cardSub').textContent = `通过 · 记忆碎片 ${R.gems} / ${GEMS.filter(g => g.beat >= START).length}`;
   setTimeout(() => { if (state === 'end') $('card').classList.remove('hidden'); }, 1300);
 }
@@ -238,6 +239,9 @@ function frame(now) {
     for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; toast(gm.memory); }
     if (R.lastB < DROP && b >= DROP) look.flash = 0.5;
     if (R.lastB < CANYON && b >= CANYON) look.flash = 0.8;
+    if (R.lastB < SNOW && b >= SNOW) look.flash = 0.7;
+    if (R.lastB < CAVE && b >= CAVE) look.flash = 0.3;
+    if (R.lastB < AURORA && b >= AURORA) look.flash = 0.5;
     if (R.alive && b >= END) finish();
     R.lastB = b;
   }
@@ -251,7 +255,8 @@ function frame(now) {
   }
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color;
-  look.exposure = L.ex; look.bloom = L.night ? 0.95 : L.canyon ? 0.4 : 0.5; look.aces = L.night ? 0.2 : L.canyon ? 0.5 : 0.35; look.sat = L.night ? 1.0 : L.canyon ? 1.05 : 0.9;
+  const dark = L.night || L.cave || L.aurora;
+  look.exposure = L.ex; look.bloom = dark ? 0.95 : L.canyon ? 0.4 : L.snow ? 0.45 : 0.5; look.aces = dark ? 0.2 : L.canyon || L.snow ? 0.5 : 0.35; look.sat = dark ? 1.0 : L.canyon ? 1.05 : L.snow ? 0.95 : 0.9;
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);

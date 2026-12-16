@@ -11,6 +11,7 @@ import { MPB, LINE_W, distToPath, beatNear } from './path.js';
 
 export const DROP = 32;          // bar 9 (the drop): night
 export const CANYON = 64;        // bar 17: the red rock canyon (film: cliffs, blue sky, the big tree and its light pillar)
+export const SNOW = 96, CAVE = 104, AURORA = 120;   // bar 25 golden tree in the snow, bar 27 the icicle cave, bar 31 the aurora
 const FLOOR_R = 17;              // the floor reaches this far from the route (fills the picture, like a real room)
 const CELL = 1.6;                // floor is cut on this grid, so its edge reads as pixels
 const GAP = 0.55;                // clear space between the side of the line and any object
@@ -627,13 +628,13 @@ function makeShrub(r) {
     clumps.forEach((c, i) => { const s0 = c.scale.x; tween(0.35, k => c.scale.setScalar(s0 * (1 + 0.2 * Math.sin(Math.PI * k))), i * 0.03); });
   } };
 }
-function makeTree(r, big = false) {
+function makeTree(r, big = false, leaves = GREENS) {
   const g = new THREE.Group(), H = big ? 10 : 5 + r() * 2.5, R = big ? 1.1 : 0.45, bark = flatMat(0x6b4a3a);
   g.add(mesh(cyl(R * 0.7, R, H, 8), bark, 0, H / 2, 0));
   for (let i = 0; i < (big ? 4 : 2); i++) { const b = mesh(cyl(R * 0.22, R * 0.4, H * 0.45, 6), bark, 0, H * 0.78, 0); b.rotation.z = (i % 2 ? -1 : 1) * (0.6 + r() * 0.4); b.rotation.y = r() * 6; g.add(b); }
   const canopy = new THREE.Group(); canopy.position.y = H; g.add(canopy);
   const n = big ? 18 : 7, spread = big ? 6.5 : 2.4;
-  const mats = GREENS.map(c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85, transparent: true, opacity: 1 }));
+  const mats = leaves.map(c => new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85, transparent: true, opacity: 1 }));
   for (let i = 0; i < n; i++) {
     const s = (big ? 2.4 : 1.3) + r() * (big ? 1.6 : 0.8), a = r() * 6.28, d = Math.sqrt(r()) * spread;
     const c = mesh(clumpGeo(i % 3), mats[i % mats.length], Math.cos(a) * d, (r() - 0.3) * (big ? 2.4 : 1.2), Math.sin(a) * d);
@@ -641,6 +642,63 @@ function makeTree(r, big = false) {
   }
   return { g, w: R * 2 + 0.6, d: R * 2 + 0.6, h: H + 3, kind: big ? 'bigtree' : 'tree', canopy, H, mats, crown: spread + (big ? 3.5 : 1.8), op: 1, react() {
     tween(0.6, k => { canopy.rotation.z = Math.sin(k * Math.PI * 2) * 0.03 * (1 - k); });
+  } };
+}
+
+// ---- snow, ice and aurora (bars 25-32)
+const GOLDS = [0xf2c14e, 0xe8a83e, 0xf5d27a, 0xd98f3a, 0xffe08a];
+const ICE = 0xbfeeff;
+let SNOWT = null;
+function snowTex() {
+  return SNOWT || (SNOWT = canvasTex(512, 512, (g, W) => {
+    const r = rng(33); g.fillStyle = '#eef3fb'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * W, R = 25 + r() * 80, gr = g.createRadialGradient(x, y, 0, x, y, R);
+      gr.addColorStop(0, r() < 0.5 ? 'rgba(190,208,235,.35)' : 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(255,255,255,${0.5 + r() * 0.5})`; const z = 1 + r() * 2; g.fillRect(r() * W, r() * W, z, z); }
+  }));
+}
+function iceMat(glow = 0.25, op = 0.78) { return new THREE.MeshStandardMaterial({ color: ICE, emissive: 0x3fb6d6, emissiveIntensity: glow, roughness: 0.12, metalness: 0.1, transparent: true, opacity: op, flatShading: true }); }
+const crystalGeo = (k) => geo('crys' + k, () => jitterGeo(new THREE.OctahedronGeometry(1, 0), 0.18, 500 + k).scale(0.42, 1.6, 0.42));
+// a pine in tiers, each tier with snow lying on it
+function pineGeos() {
+  if (GEO.has('pineT')) return { tiers: GEO.get('pineT'), snow: GEO.get('pineS'), trunk: GEO.get('pineK') };
+  const tiers = [], snowp = [];
+  for (let i = 0; i < 4; i++) {
+    const R = 1.25 - i * 0.26, H = 1.3 - i * 0.12, y = 0.9 + i * 0.78;
+    tiers.push([jitterGeo(new THREE.ConeGeometry(R, H, 9, 1), 0.08, 600 + i), 0, y, 0]);
+    snowp.push([jitterGeo(new THREE.ConeGeometry(R * 0.82, H * 0.42, 9, 1), 0.05, 650 + i), 0, y + H * 0.36, 0]);
+  }
+  const t = mergeGeos(tiers), sn = mergeGeos(snowp), k = cyl(0.14, 0.2, 1.0, 7);
+  GEO.set('pineT', t); GEO.set('pineS', sn); GEO.set('pineK', k); return { tiers: t, snow: sn, trunk: k };
+}
+function makePine(r, scale = 1) {
+  const g = new THREE.Group(), P = pineGeos(), body = new THREE.Group(); g.add(body);
+  body.add(mesh(P.trunk, flatMat(0x5b4537), 0, 0.5, 0));
+  body.add(mesh(P.tiers, flatMat([0x2f5a4a, 0x365f4f, 0x2b5245][Math.floor(r() * 3)]), 0, 0, 0));
+  body.add(mesh(P.snow, flatMat(0xf4f8ff), 0, 0, 0));
+  g.scale.setScalar(scale * (0.9 + r() * 0.3)); g.rotation.y = r() * 6;
+  return { g, w: 2.4 * scale, d: 2.4 * scale, h: 4.4 * scale, kind: 'pine', react() {
+    tween(0.45, k => { body.rotation.z = Math.sin(k * Math.PI * 3) * 0.08 * (1 - k); body.scale.setScalar(1 + 0.06 * Math.sin(Math.PI * k)); });
+  } };
+}
+function makeSnowRock(r) {
+  const g = new THREE.Group(), s = 1.0 + r() * 0.6, body = new THREE.Group(); g.add(body);
+  const rock = mesh(rockGeo(Math.floor(r() * 3)), flatMat([0x7d8796, 0x6d7685, 0x8a93a1][Math.floor(r() * 3)]), 0, s * 0.6, 0); rock.scale.setScalar(s); body.add(rock);
+  const cap = mesh(geo('snowcap', () => jitterGeo(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.1, 700)), flatMat(0xf4f8ff), 0, s * 0.95, 0);
+  cap.scale.set(s * 0.85, s * 0.35, s * 0.85); body.add(cap);
+  return { g, w: 2.2 * s, d: 2.2 * s, h: 1.5 * s, kind: 'snowrock', react() {
+    tween(0.4, k => { body.position.y = Math.sin(Math.PI * k) * 0.5; cap.scale.y = s * 0.35 * (1 + 0.3 * Math.sin(Math.PI * k)); });
+  } };
+}
+function makeCrystal(r) {
+  const g = new THREE.Group(), m = iceMat(0.5, 0.85), n = 3 + Math.floor(r() * 3), parts = [];
+  for (let i = 0; i < n; i++) {
+    const c = mesh(crystalGeo(i % 3), m, (r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9); const s = (i ? 0.55 : 0.9) + r() * 0.35;
+    c.scale.setScalar(s); c.position.y = 1.5 * s; c.rotation.z = (r() - 0.5) * 0.7; c.rotation.x = (r() - 0.5) * 0.7; g.add(c); parts.push(c);
+  }
+  const halo = glow(0x9ff3ff, 4, 0.35); halo.position.y = 1.4; g.add(halo);
+  return { g, w: 2.0, d: 2.0, h: 3, kind: 'crystal', react() {
+    tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.5 + 2.5 * a; halo.material.opacity = 0.35 + 0.6 * a; });
   } };
 }
 
@@ -691,14 +749,21 @@ export class World {
       { b: 32, sun: [0x93a4ff, 0.55], hs: 0x3c4282, hg: 0x1c1428, hi: 0.55, bg: 0x111433, cloud: [0x2a3168, 0.5], ex: 1.05, pool: 22 },
       { b: 63.95, sun: [0x93a4ff, 0.55], hs: 0x434a8e, hg: 0x1c1428, hi: 0.6, bg: 0x141838, cloud: [0x2f3672, 0.5], ex: 1.05, pool: 22 },
       { b: 64, sun: [0xfff2e0, 3.4], hs: 0xa9c8ff, hg: 0x7a4030, hi: 0.95, bg: 0x86aee8, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0 },
-      { b: 999, sun: [0xfff0dc, 3.4], hs: 0xa9c8ff, hg: 0x7a4030, hi: 0.95, bg: 0x8ab2ea, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0 },
+      { b: 95.95, sun: [0xfff0dc, 3.4], hs: 0xa9c8ff, hg: 0x7a4030, hi: 0.95, bg: 0x8ab2ea, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0 },
+      { b: 96, sun: [0xffcf86, 3.0], hs: 0xd3e2ff, hg: 0x7d8fb8, hi: 0.95, bg: 0xdfe8f6, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0 },
+      { b: 103.95, sun: [0xffc27a, 2.8], hs: 0xc9dbff, hg: 0x7088b2, hi: 0.9, bg: 0xd3e0f2, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0 },
+      { b: 104, sun: [0x8fd8ff, 0.9], hs: 0x4f8fb0, hg: 0x0f2a3a, hi: 0.7, bg: 0x0e2232, cloud: [0x1f4a66, 0.4], ex: 1.08, pool: 0 },
+      { b: 119.95, sun: [0x8fd8ff, 0.9], hs: 0x4f8fb0, hg: 0x0f2a3a, hi: 0.7, bg: 0x0e2232, cloud: [0x1f4a66, 0.4], ex: 1.08, pool: 0 },
+      { b: 120, sun: [0xa8ffd8, 0.8], hs: 0x3f7a8f, hg: 0x101a2a, hi: 0.65, bg: 0x0b1a2b, cloud: [0x1a3a44, 0.4], ex: 1.06, pool: 0 },
+      { b: 999, sun: [0xa8ffd8, 0.8], hs: 0x3f7a8f, hg: 0x101a2a, hi: 0.65, bg: 0x0b1a2b, cloud: [0x1a3a44, 0.4], ex: 1.06, pool: 0 },
     ];
     let i = 0; while (i < K.length - 2 && K[i + 1].b <= beat) i++;
     const a = K[i], b = K[i + 1], f = clamp((beat - a.b) / (b.b - a.b), 0, 1);
     const C = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), f);
     return { sunC: C(a.sun[0], b.sun[0]), sunI: lerp(a.sun[1], b.sun[1], f), hs: C(a.hs, b.hs), hg: C(a.hg, b.hg), hi: lerp(a.hi, b.hi, f),
       bg: C(a.bg, b.bg), cloudC: C(a.cloud[0], b.cloud[0]), cloudO: lerp(a.cloud[1], b.cloud[1], f), ex: lerp(a.ex, b.ex, f), pool: lerp(a.pool, b.pool, f),
-      night: beat >= DROP && beat < CANYON ? 1 : 0, canyon: beat >= CANYON ? 1 : 0 };
+      night: beat >= DROP && beat < CANYON ? 1 : 0, canyon: beat >= CANYON && beat < SNOW ? 1 : 0,
+      snow: beat >= SNOW && beat < CAVE ? 1 : 0, cave: beat >= CAVE && beat < AURORA ? 1 : 0, aurora: beat >= AURORA ? 1 : 0 };
   }
   sky() {
     // a sea of soft clouds far below the floating room, and stars that only show at night
@@ -748,8 +813,8 @@ export class World {
     }
     this.grid = { x0, z0, nx, nz, on };
     const zone = new Uint8Array(nx * nz);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) zone[i * nz + j] = beatNear(P, x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL) >= CANYON ? 1 : 0;
-    const top = [[], []], uv = [[], []], side = [[], []], edgeCells = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) { const bn = beatNear(P, x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL); zone[i * nz + j] = bn >= SNOW ? 2 : bn >= CANYON ? 1 : 0; }
+    const top = [[], [], []], uv = [[], [], []], side = [[], [], []], edgeCells = [];
     const T = 9.6, TS = 14, D = 1.4;
     const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
@@ -777,6 +842,16 @@ export class World {
       const ss = new THREE.BufferGeometry(); ss.setAttribute('position', new THREE.Float32BufferAttribute(side[1].length ? side[1] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); ss.computeVertexNormals();
       const sandSide = new THREE.Mesh(ss, flatMat(0x9a4a30)); this.root.add(sandSide);
       for (const o of [sand, sandSide]) { o.visible = false; this.canyonObjs.push(o); }
+    }
+    this.snowObjs = [];
+    if (top[2].length) {
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(top[2], 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv[2], 2)); g2.computeVertexNormals();
+      const st = snowTex(); st.wrapS = st.wrapT = THREE.RepeatWrapping;
+      const sm = this.snowMat = new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, color: 0xffffff });
+      const sn = new THREE.Mesh(g2, sm); sn.receiveShadow = true; this.root.add(sn);
+      const s2 = new THREE.BufferGeometry(); s2.setAttribute('position', new THREE.Float32BufferAttribute(side[2].length ? side[2] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s2.computeVertexNormals();
+      const sns = new THREE.Mesh(s2, flatMat(0xd8e4f4)); this.root.add(sns);
+      for (const o of [sn, sns]) { o.visible = false; this.snowObjs.push(o); }
     }
     const htop = [], huv = [];
     for (const c of this.holeCells) {
@@ -806,6 +881,7 @@ export class World {
       if (!this.floorAt(x, z)) continue;
       const d = distToPath(P, x, z); if (d < HALF + 0.45) continue;
       const b = beatNear(P, x, z);
+      if (b >= SNOW) { (this._snowScatter = this._snowScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d, b }); continue; }
       if (b >= CANYON) { (this._canyonScatter = this._canyonScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d }); continue; }
       (b < DROP ? day : night).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d });
     }
@@ -819,6 +895,20 @@ export class World {
     night.forEach((p, i) => { q.setFromAxisAngle(v.set(0, 1, 0), Math.round(p.ry / 1.57) * 1.57); M.compose(v.set(p.x, 0.03, p.z), q, s.setScalar(p.s)); tile.setMatrixAt(i, M);
       tile.setColorAt(i, col.setRGB(0.3 + 0.35 * p.c, 0.7 + 0.3 * p.c, 1.0)); });
     tile.visible = false; this.root.add(tile); this.nightTiles = tile;
+    // snow: soft lumps; in the cave, glints of ice
+    const ss = this._snowScatter || [];
+    if (ss.length) {
+      const lump = new THREE.InstancedMesh(geo('lump', () => new THREE.SphereGeometry(0.5, 10, 6).scale(1, 0.35, 1)), flatMat(0xf4f8ff), ss.length);
+      const shard = new THREE.InstancedMesh(crystalGeo(1), iceMat(0.6, 0.85), ss.length);
+      let nl = 0, ns = 0;
+      ss.forEach((p) => {
+        q.setFromAxisAngle(v.set(0, 1, 0), p.ry);
+        if (p.b >= CAVE && p.b < AURORA && p.c < 0.5) { M.compose(v.set(p.x, 0.25 * p.s, p.z), q, s.setScalar(0.18 + 0.25 * p.s)); shard.setMatrixAt(ns++, M); }
+        else { M.compose(v.set(p.x, 0.02, p.z), q, s.setScalar(0.5 + 0.9 * p.s * p.c)); lump.setMatrixAt(nl++, M); }
+      });
+      lump.count = nl; shard.count = ns;
+      for (const o of [lump, shard]) { o.receiveShadow = true; o.visible = false; this.root.add(o); this.snowObjs.push(o); }
+    }
     // canyon: pebbles and little tufts of grass
     const cs = this._canyonScatter || [];
     if (cs.length) {
@@ -1088,13 +1178,14 @@ export class World {
     this.highLamps();
     this.pillar();
     this.canyonSet();
+    this.snowSet();
   }
   cornerPiece(k) {
-    const P = this.P, c = P[k], din = P[k - 1].dir, dout = c.dir, r = this.r, canyon = c.beat >= CANYON, night = c.beat >= DROP && !canyon;
+    const P = this.P, c = P[k], din = P[k - 1].dir, dout = c.dir, r = this.r, snow = c.beat >= SNOW, canyon = c.beat >= CANYON && !snow, night = c.beat >= DROP && c.beat < CANYON;
     const ux = din === 'A' ? 1 : 0, uz = din === 'B' ? 1 : 0;              // the way you were going
     const ox = dout === 'A' ? 1 : 0, oz = dout === 'B' ? 1 : 0;            // the way you turn
-    const kinds = canyon ? ['boulder', 'shrub', 'boulder'] : night ? ['tower3', 'tower2', 'tower1'] : (P[k].beat - P[k - 1].beat >= 1.5 ? ['chest', 'lamp', 'books', 'flower', 'cushion'] : ['lamp', 'books', 'flower', 'cushion']);
-    const order = night || canyon ? kinds : kinds.slice().sort(() => r() - 0.5).sort((a, b) => (a === 'chest' ? -1 : 0) - (b === 'chest' ? -1 : 0));
+    const kinds = snow ? (c.beat >= CAVE && c.beat < AURORA ? ['crystal', 'crystal', 'snowrock'] : c.beat >= AURORA ? ['crystal', 'snowrock'] : ['snowrock', 'pine']) : canyon ? ['boulder', 'shrub', 'boulder'] : night ? ['tower3', 'tower2', 'tower1'] : (P[k].beat - P[k - 1].beat >= 1.5 ? ['chest', 'lamp', 'books', 'flower', 'cushion'] : ['lamp', 'books', 'flower', 'cushion']);
+    const order = night || canyon || snow ? kinds : kinds.slice().sort(() => r() - 0.5).sort((a, b) => (a === 'chest' ? -1 : 0) - (b === 'chest' ? -1 : 0));
     for (const kind of order) {
       const p = this.make(kind);
       for (const ahead of [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
@@ -1105,6 +1196,7 @@ export class World {
           this.cornerProp.set(k, p);
           if (night) this.rise(p, c.beat - 1.25);
           if (canyon) { p.g.visible = false; this.canyonObjs.push(p.g); }
+          if (snow) { p.g.visible = false; this.snowObjs.push(p.g); }
           return;
         }
       }
@@ -1123,6 +1215,9 @@ export class World {
       case 'tower3': return makeTower(r, 3);
       case 'boulder': return makeBoulder(r);
       case 'shrub': return makeShrub(r);
+      case 'pine': return makePine(r, 0.8);
+      case 'snowrock': return makeSnowRock(r);
+      case 'crystal': return makeCrystal(r);
     }
   }
   // night pieces slide up out of the floor a beat or so before the line gets there
@@ -1138,7 +1233,7 @@ export class World {
   // The road is simply where nothing happens to be. A few tall piles of books slump over just before the line.
   piles() {
     const P = this.P, r = this.r, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3();
-    const inst = { rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], ball: [], cloth: [] }, cubes = [];
+    const inst = { mound: [], sr: [], cap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], ball: [], cloth: [] }, cubes = [];
     const light = (c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex();
     const put1 = (kind, x, y, z, ry, sc, col, tilt = 0) => {
       const M = new THREE.Matrix4().compose(v.set(x, y, z), q.setFromEuler(e.set(tilt, ry, tilt * 0.6)), sv.set(sc, sc, sc));
@@ -1153,7 +1248,7 @@ export class World {
     const pick = (arr) => arr[Math.floor(r() * arr.length)];
     const DAY = [['stack', 30], ['cushion', 18], ['boxes', 14], ['blocks', 16], ['cloth', 12], ['ball', 10]];
     const kindOf = () => { let t = r() * 100; for (const [k, w] of DAY) if ((t -= w) < 0) return k; return 'stack'; };
-    const RAD = { stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, pix: 0.9, rock: 1.0, tuft: 0.6, bush: 0.95 };
+    const RAD = { stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, pix: 0.9, rock: 1.0, tuft: 0.6, bush: 0.95, mound: 1.1, srock: 1.0, spine: 1.1, ice: 0.95, shard: 0.7 };
     const element = (kind, x, z, rot, beat) => {
       if (kind === 'stack') { let y = 0; const n = 1 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { put1('book', x + (r() - 0.5) * 0.15, y + 0.13, z + (r() - 0.5) * 0.15, rot + (r() - 0.5) * 0.6, 1, pick(BOOKS)); y += 0.26; } }
       else if (kind === 'cushion') { put1('cushion', x, 0.31, z, rot, 1, pick(CUSH)); if (r() < 0.4) put1('cushion', x + 0.15, 0.8, z - 0.1, rot + 0.7, 0.8, pick(CUSH)); else if (r() < 0.4) put1('book', x, 0.74, z, rot + 1.1, 0.85, pick(BOOKS)); }
@@ -1161,6 +1256,11 @@ export class World {
       else if (kind === 'blocks') { const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const sc = 0.8 + r() * 0.45, a = r() * 6.28, d = r() * 0.75, up = i > 1 && r() < 0.35; put1('block', x + Math.cos(a) * d, (up ? 0.75 : 0) + 0.375 * sc, z + Math.sin(a) * d, r() * 6.28, sc, pick(BLK)); } }
       else if (kind === 'cloth') { let y = 0; const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { put1('cloth', x + (r() - 0.5) * 0.2, y + 0.08, z + (r() - 0.5) * 0.2, rot + (r() - 0.5) * 0.5, 1, pick(CLO)); y += 0.16; } }
       else if (kind === 'ball') { put1('ball', x, 0.55, z, r() * 6.28, 1, 0xffffff, (r() - 0.5) * 1.2); put1('block', x + 0.8, 0.33, z - 0.3, r() * 3, 0.85, pick(BLK)); }
+      else if (kind === 'mound') { const sc = 0.8 + r() * 0.7; put1('mound', x, 0, z, r() * 6.28, sc); }
+      else if (kind === 'srock') { const sc = 0.55 + r() * 0.5; put1('sr', x, sc * 0.55, z, r() * 6.28, sc, pick([0x7d8796, 0x6d7685, 0x8a93a1])); put1('cap', x, sc * 0.86, z, r() * 6.28, sc); }
+      else if (kind === 'spine') { const sc = 0.45 + r() * 0.35; const ry = r() * 6.28; put1('pt', x, 0, z, ry, sc, pick([0x2f5a4a, 0x365f4f, 0x2b5245])); put1('ps', x, 0, z, ry, sc); put1('pk', x, 0.5 * sc, z, ry, sc); }
+      else if (kind === 'ice') { const n = 1 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const sc = 0.5 + r() * 0.6; put1('ice', x + (r() - 0.5) * 0.8, sc * 0.5, z + (r() - 0.5) * 0.8, r() * 6.28, sc, undefined, (r() - 0.5) * 0.6); } }
+      else if (kind === 'shard') { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const sc = 0.35 + r() * 0.45; put1('shard', x + (r() - 0.5) * 0.9, sc * 1.4, z + (r() - 0.5) * 0.9, r() * 6.28, sc, undefined, (r() - 0.5) * 0.8); } }
       else if (kind === 'rock') { const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const sc = (i ? 0.35 : 0.6) + r() * 0.55, a = r() * 6.28, d = i ? 0.5 + r() * 0.5 : 0;
           put1('rock' + Math.floor(r() * 3), x + Math.cos(a) * d, sc * 0.55, z + Math.sin(a) * d, r() * 6.28, sc, pick(ROCKC), (r() - 0.5) * 0.4); } }
       else if (kind === 'tuft') { for (let i = 0; i < 3; i++) put1('tuft', x + (r() - 0.5) * 0.8, 0, z + (r() - 0.5) * 0.8, r() * 6.28, 0.8 + r() * 0.6); }
@@ -1174,6 +1274,8 @@ export class World {
     this.topples = 0;
     // heaps: a few things of one sort pushed together (books with books, toys with toys), heap after heap,
     // the first piece of each heap close to the way, the rest spilling outward; between heaps, a gap of any size
+    const STHEMES = [['mound', 'srock', 'spine'], ['srock', 'srock', 'mound'], ['spine', 'mound', 'mound'], ['srock', 'mound', 'ice']];
+    const ITHEMES = [['ice', 'ice', 'shard'], ['ice', 'shard', 'srock'], ['shard', 'shard', 'ice']];
     const CTHEMES = [['rock', 'rock', 'tuft'], ['rock', 'bush', 'tuft', 'rock'], ['rock', 'rock', 'rock'], ['bush', 'tuft', 'rock']];
     const THEMES = [['stack', 'stack', 'stack', 'cloth'], ['cushion', 'cushion', 'cloth', 'stack'], ['blocks', 'ball', 'blocks', 'stack'], ['boxes', 'boxes', 'stack', 'cushion'], ['cloth', 'cushion', 'stack', 'ball']];
     for (let k = 0; k < P.length - 1; k++) {
@@ -1182,8 +1284,9 @@ export class World {
       for (const side of [1, -1]) {
         let s = -0.6 + r() * 1.6;
         while (s < L + 0.6) {
-          const bb = a.beat + s / MPB, zoneN = bb >= CANYON ? 2 : bb >= DROP ? 1 : 0, night0 = zoneN === 1;
-          const theme = zoneN === 2 ? CTHEMES[Math.floor(r() * CTHEMES.length)] : THEMES[Math.floor(r() * THEMES.length)];
+          const bb = a.beat + s / MPB, zoneN = bb >= SNOW ? 3 : bb >= CANYON ? 2 : bb >= DROP ? 1 : 0, night0 = zoneN === 1;
+          const ST = bb >= CAVE && bb < AURORA ? ITHEMES : STHEMES;
+          const theme = zoneN === 3 ? ST[Math.floor(r() * ST.length)] : zoneN === 2 ? CTHEMES[Math.floor(r() * CTHEMES.length)] : THEMES[Math.floor(r() * THEMES.length)];
           const n = 2 + Math.floor(r() * 4), span = 1.0 + r() * 2.0;
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < -1.6) continue;
@@ -1204,6 +1307,16 @@ export class World {
       im.castShadow = true; im.receiveShadow = true; this.root.add(im); };
     const canyonMk = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, m); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; this.canyonObjs.push(o); } };
     for (let k = 0; k < 3; k++) canyonMk('rock' + k, rockGeo(k), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.92 }));
+    const snowMk = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, m); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; this.snowObjs.push(o); } };
+    const PG = pineGeos();
+    snowMk('mound', geo('mound', () => jitterGeo(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0.08, 710).scale(1.2, 0.55, 1.0)), flatMat(0xf4f8ff));
+    snowMk('sr', rockGeo(2), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.9 }));
+    snowMk('cap', geo('snowcap', () => jitterGeo(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0.1, 700)).clone().scale(0.85, 0.35, 0.85), flatMat(0xf4f8ff));
+    snowMk('pt', PG.tiers, new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.9 }));
+    snowMk('ps', PG.snow, flatMat(0xf4f8ff));
+    snowMk('pk', PG.trunk, flatMat(0x5b4537));
+    snowMk('ice', geo('icechunk', () => jitterGeo(new THREE.IcosahedronGeometry(0.7, 0), 0.2, 720)), iceMat(0.35, 0.8));
+    snowMk('shard', crystalGeo(2), iceMat(0.7, 0.85));
     canyonMk('tuft', tuftGeo(), flatMat(0x7f9a4e));
     canyonMk('bush', clumpGeo(1), new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.85 }));
     const BG = bookGeos(), XG = boxGeos();
@@ -1299,6 +1412,85 @@ export class World {
       });
     }
   }
+  // ------------------------------------------------------------ bars 25-32: the golden tree in the snow, the icicle cave, the aurora
+  snowSet() {
+    const mid = this.midline(), r = rng(2525), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, show = [];
+    let acc = 0;
+    for (const m of mid) {
+      if (m.beat < SNOW - 0.5) continue; if (m.beat > this.endBeat - 2) break;
+      if ((acc += 1) < 3.6) continue; acc = r() * 1.4;
+      for (const side of [1, -1]) {
+        const lat = 9 + r() * 7, x = m.x + PX * side * lat + (r() - 0.5) * 2, z = m.z + PZ * side * lat + (r() - 0.5) * 2;
+        if (distToPath(this.P, x, z) < 6.5) continue;
+        if (m.beat < CAVE || m.beat >= AURORA) {
+          // snow field: stands of pines, and soft white hills further out
+          const p = makePine(r, 1.4 + r() * 1.1); p.g.position.set(x, 0, z); this.root.add(p.g); show.push(p.g);
+          if (r() < 0.5) { const p2 = makePine(r, 1.0 + r() * 0.6); p2.g.position.set(x + (r() - 0.5) * 3.5, 0, z + (r() - 0.5) * 3.5); this.root.add(p2.g); show.push(p2.g); }
+          if (r() < 0.6) { const hill = mesh(geo('hill', () => jitterGeo(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0.06, 730)), flatMat(0xf1f5fc), x + PX * side * 6, 0, z + PZ * side * 6);
+            hill.scale.set(5 + r() * 5, 2 + r() * 3, 5 + r() * 5); this.root.add(hill); show.push(hill); }
+        } else {
+          // the cave: walls of ice on both sides, cropped by the picture
+          const slab = mesh(geo('iceslab' + (acc > 0.7 ? 1 : 0), () => jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 3, 2), 0.16, 740 + (acc > 0.7 ? 1 : 0))), this.iceWallMat || (this.iceWallMat = iceMat(0.3, 0.72)), x, 0, z);
+          const H = 7 + r() * 8; slab.scale.set(3 + r() * 3, H, 3 + r() * 3); slab.position.y = H / 2 - 0.5; slab.rotation.y = r() * 1.5; slab.castShadow = false;
+          this.root.add(slab); show.push(slab);
+        }
+      }
+      // in the cave, icicles hang over both sides of the way, glowing (the nearest layer)
+      if (m.beat >= CAVE && m.beat < AURORA && r() < 0.8) for (const side of [1, -1]) {
+        const lat = 3 + r() * 5, x = m.x + PX * side * lat, z = m.z + PZ * side * lat, L = 2 + r() * 4.5;
+        const ic = mesh(geo('icicle', () => new THREE.ConeGeometry(0.35, 1, 6, 1).rotateX(Math.PI)), this.icicleMat || (this.icicleMat = iceMat(0.9, 0.85)), x, 11.5 - L / 2, z, false);
+        ic.scale.set(0.8 + r() * 0.8, L, 0.8 + r() * 0.8); this.root.add(ic); show.push(ic);
+      }
+    }
+    // the aurora: tall green curtains far off on both sides, waving
+    const curtains = this.curtains = [];
+    const ctex = canvasTex(64, 256, (g, W, H) => { const gr = g.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, 'rgba(120,255,190,0)'); gr.addColorStop(0.15, 'rgba(120,255,190,.9)');
+      gr.addColorStop(0.55, 'rgba(90,220,255,.45)'); gr.addColorStop(1, 'rgba(160,120,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); });
+    for (let i = 0; i < 6; i++) {
+      const b = AURORA + 1 + i * 3, p = this.posAt(b), side = i % 2 ? 1 : -1, lat = 19 + (i % 3) * 5;
+      const geoC = new THREE.PlaneGeometry(70, 46, 24, 1); geoC.translate(0, 30, 0);
+      const c = new THREE.Mesh(geoC, new THREE.MeshBasicMaterial({ map: ctex, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      c.position.set(p.x + PX * side * lat, 0, p.z + PZ * side * lat); c.rotation.y = Math.PI / 4 + (r() - 0.5) * 0.6;
+      c.userData.base = Float32Array.from(geoC.attributes.position.array); c.userData.ph = r() * 6;
+      c.visible = false; this.root.add(c); curtains.push(c);
+    }
+    this.at(AURORA - 2, () => curtains.forEach(c => { c.visible = true; }));
+    // snow falling around the line
+    const n = this.low ? 300 : 650, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * 40; pos[i * 3 + 1] = r() * 16; pos[i * 3 + 2] = (r() - 0.5) * 40; }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    this.snowfall = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, map: glowTex(), transparent: true, opacity: 0.9, depthWrite: false }));
+    this.snowfall.frustumCulled = false; this.snowfall.visible = false; this.root.add(this.snowfall);
+    for (const o of show) { o.visible = false; this.snowObjs.push(o); }
+    this.at(SNOW, (instant) => {
+      for (const o of this.snowObjs) o.visible = true;
+      this.snowfall.visible = true;
+      if (instant) return;
+      const h = this.posAt(SNOW);
+      for (const o of show) { const d = Math.hypot(o.position.x - h.x, o.position.z - h.z), sy = o.scale.y; o.scale.y = 0.001;
+        tween(0.5, k => { o.scale.y = Math.max(0.001, sy * ease.back(k)); }, Math.min(1.2, d / 60)); }
+    });
+  }
+  snowUpdate(beat, dt, head) {
+    if (this.snowfall && this.snowfall.visible) {
+      const a = this.snowfall.geometry.attributes.position.array, fall = beat >= CAVE && beat < AURORA ? 0.4 : 2.2;
+      for (let i = 0; i < a.length; i += 3) {
+        a[i + 1] -= dt * fall; a[i] += Math.sin(this.t * 0.7 + i) * dt * 0.3;
+        if (a[i + 1] < 0) a[i + 1] += 16;
+        const dx = a[i] - head.x, dz = a[i + 2] - head.z;
+        if (dx > 20) a[i] -= 40; if (dx < -20) a[i] += 40; if (dz > 20) a[i + 2] -= 40; if (dz < -20) a[i + 2] += 40;
+      }
+      this.snowfall.geometry.attributes.position.needsUpdate = true;
+      this.snowfall.material.color.set(beat >= CAVE && beat < AURORA ? 0x9ff3ff : 0xffffff);
+    }
+    if (this.snowMat) this.snowMat.color.set(beat >= CAVE && beat < AURORA ? 0x7fb6d0 : beat >= AURORA ? 0x9fc8d8 : 0xffffff);
+    if (beat >= CAVE && beat < AURORA && this.icicleMat) this.icicleMat.emissiveIntensity = 0.7 + 1.0 * Math.exp(-(beat - Math.floor(beat)) * 5);
+    if (this.curtains && beat >= AURORA - 2) for (const c of this.curtains) {
+      const p = c.geometry.attributes.position, b0 = c.userData.base;
+      for (let i = 0; i < p.count; i++) p.array[i * 3 + 2] = b0[i * 3 + 2] + Math.sin(b0[i * 3] * 0.08 + this.t * 0.9 + c.userData.ph) * 4;
+      p.needsUpdate = true; c.material.opacity = 0.55 + 0.25 * Math.sin(this.t * 0.7 + c.userData.ph);
+    }
+  }
   // ------------------------------------------------------------ the canyon (bars 17-24)
   // the big tree: its crown shades the road where the memory lies (gem 3). Placed before anything else is.
   placeBigTree() {
@@ -1306,7 +1498,13 @@ export class World {
     const seg = P.findIndex((p, i) => i < P.length - 1 && P[i + 1].beat > gb), dir = P[Math.max(0, seg)].dir;
     for (const lat of [7, -7, 8.5, -8.5, 10, -10, 12, -12]) for (const along of [0, 3, -3]) {
       const t = makeTree(r, true), x = gp.x + (dir === 'A' ? along : lat), z = gp.z + (dir === 'A' ? lat : along);
-      if (this.put(t, x, z, r() * 6, { gap: 1.8 })) { this.bigTree = t; this.trees.push(t); return; }
+      if (this.put(t, x, z, r() * 6, { gap: 1.8 })) { this.bigTree = t; this.trees.push(t); break; }
+    }
+    // where it will stand again: beside the way a few beats into the snow, its leaves gone gold
+    const gb2 = 100, gq = this.posAt(gb2), seg2 = P.findIndex((p, i) => i < P.length - 1 && P[i + 1].beat > gb2), dir2 = P[Math.max(0, seg2)].dir;
+    for (const lat of [8, -8, 9.5, -9.5, 11, -11]) for (const along of [0, 3, -3]) {
+      const t = makeTree(r, true, GOLDS), x = gq.x + (dir2 === 'A' ? along : lat), z = gq.z + (dir2 === 'A' ? lat : along);
+      if (this.put(t, x, z, r() * 6, { gap: 1.8 })) { this.goldTree = t; this.trees.push(t); t.g.visible = false; return; }
     }
   }
   canyonSet() {
@@ -1314,7 +1512,7 @@ export class World {
     // cliffs: layered red rock on both sides, cropped by the picture
     let acc = 0;
     for (const m of mid) {
-      if (m.beat < CANYON - 1) continue; if (m.beat > this.endBeat - 2) break;
+      if (m.beat < CANYON - 1) continue; if (m.beat > SNOW + 1) break;
       if ((acc += 1) < 4.5) continue; acc = r() * 1.5;
       for (const side of [1, -1]) {
         const lat = 14 + r() * 4, x = m.x + PX * side * lat, z = m.z + PZ * side * lat;
@@ -1332,7 +1530,7 @@ export class World {
     // a few green trees beside the way
     let side = 1; acc = 6;
     for (const m of mid) {
-      if (m.beat < CANYON + 1) continue; if (m.beat > this.endBeat - 6) break;
+      if (m.beat < CANYON + 1) continue; if (m.beat > SNOW - 2) break;
       if ((acc += 1) < 13) continue; acc = r() * 4;
       for (const lat of [7, 8.5, 10]) { const t = makeTree(r); if (this.put(t, m.x + PX * side * lat, m.z + PZ * side * lat, r() * 6, { gap: 1.6 })) { grow.push(t.g); this.trees.push(t); break; } }
       side = -side;
@@ -1353,22 +1551,38 @@ export class World {
     // end of bar 24: the big tree breaks into cyan pixels and blows away (as in the film)
     if (this.bigTree) this.at(92.75, (instant) => this.treeToPixels(instant));      // just after the line passes under it, still in view
   }
+  // the big tree is digitised: it breaks into cyan pixels, the pixels stream forward along the way,
+  // and the tree builds itself again ahead, golden, in the snow (bar 25)
   treeToPixels(instant) {
-    const t = this.bigTree; t.g.visible = false; if (instant) return;
+    const t = this.bigTree, gt = this.goldTree; t.g.visible = false;
+    if (instant) { if (gt) gt.g.visible = true; return; }
     const r = rng(5), pieces = [], wp = new THREE.Vector3();
-    t.canopy.children.forEach(c => { c.getWorldPosition(wp); for (let k = 0; k < 4; k++) pieces.push({ x: wp.x + (r() - 0.5) * 3, y: wp.y + (r() - 0.5) * 2, z: wp.z + (r() - 0.5) * 3, s: 0.2 + r() * 0.35 }); });
+    t.canopy.children.forEach(c => { c.getWorldPosition(wp); for (let k = 0; k < 4; k++) pieces.push({ x: wp.x + (r() - 0.5) * 3, y: wp.y + (r() - 0.5) * 2, z: wp.z + (r() - 0.5) * 3, s: 0.22 + r() * 0.35 }); });
     for (let k = 0; k < 14; k++) pieces.push({ x: t.g.position.x + (r() - 0.5), y: r() * t.H, z: t.g.position.z + (r() - 0.5), s: 0.2 + r() * 0.3 });
-    const gp = this.posAt(91.17); let ox = t.g.position.x - gp.x, oz = t.g.position.z - gp.z; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;   // blow away from the road
-    const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 0.7 }), pieces.length);
-    im.frustumCulled = false; this.root.add(im);
-    pieces.forEach((p, i) => { const sp = 1.5 + r() * 2.5; p.vx = ox * sp + (r() - 0.5); p.vy = 1.2 + r() * 2.2; p.vz = oz * sp + (r() - 0.5); p.d = r() * 0.5; p.rot = r() * 3; });
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    tween(3, k => {
-      const tt0 = k * 3;
-      pieces.forEach((p, i) => { const tt = Math.max(0, tt0 - p.d), a = Math.max(0, 1 - tt / 2.6);
-        e.set(p.rot + tt * 2, p.rot + tt, 0); q.setFromEuler(e); M.compose(v.set(p.x + p.vx * tt, p.y + p.vy * tt + 0.5 * tt * tt, p.z + p.vz * tt), q, sc.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M); });
-      im.instanceMatrix.needsUpdate = true; if (k >= 1) this.root.remove(im);
+    // targets: inside the golden tree's crown and trunk
+    const tgt = gt ? gt.g.position : this.posAt(100);
+    pieces.forEach(p => {
+      const a = r() * 6.28, d = Math.sqrt(r()) * 6, up = r() < 0.8;
+      p.tx = tgt.x + (up ? Math.cos(a) * d : (r() - 0.5)); p.ty = up ? 10 + (r() - 0.3) * 2.4 : r() * 10; p.tz = tgt.z + (up ? Math.sin(a) * d : (r() - 0.5));
+      p.cx = (p.x + p.tx) / 2 + (r() - 0.5) * 8; p.cy = Math.max(p.y, p.ty) + 8 + r() * 6; p.cz = (p.z + p.tz) / 2 + (r() - 0.5) * 8;
+      p.d = r() * 0.5; p.rot = r() * 3;
     });
+    const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 0.8 }), pieces.length);
+    im.frustumCulled = false; this.root.add(im);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), FLY = 1.7;
+    tween(FLY + 0.6, k => {
+      const tt0 = k * (FLY + 0.6);
+      pieces.forEach((p, i) => {
+        const u = clamp((tt0 - p.d) / FLY, 0, 1), w = ease.inOut(u), a = 1 - w, b2 = w;
+        v.set(a * a * p.x + 2 * a * b2 * p.cx + b2 * b2 * p.tx, a * a * p.y + 2 * a * b2 * p.cy + b2 * b2 * p.ty, a * a * p.z + 2 * a * b2 * p.cz + b2 * b2 * p.tz);
+        e.set(p.rot + u * 6, p.rot + u * 4, 0); q.setFromEuler(e);
+        M.compose(v, q, sc.setScalar(Math.max(0.001, p.s * (1 - 0.4 * Math.sin(Math.PI * u)) * (u >= 1 ? Math.max(0, 1 - (tt0 - p.d - FLY) / 0.4) : 1)))); im.setMatrixAt(i, M);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (k >= 1) this.root.remove(im);
+    });
+    // the golden tree builds up as the pixels arrive
+    if (gt) tween(0.7, k => { gt.g.visible = true; gt.g.scale.setScalar(Math.max(0.001, ease.back(k))); }, FLY * 0.75);
   }
   // ------------------------------------------------------------ the night half (bars 9-16): the dream builds itself
   // floor chunks far from the road drop into the starry dark on the drop, nearest first
@@ -1544,9 +1758,10 @@ export class World {
       if (!t.g.visible) continue;
       t.canopy.getWorldPosition(c);
       const k = clamp(tmp.subVectors(c, h).dot(seg) / L2, 0, 1), d = tmp.copy(h).addScaledVector(seg, k).distanceTo(c);
-      const want = d < t.crown ? 0.16 : 1;
-      t.op += (want - t.op) * Math.min(1, dt * 7);
+      const want = d < t.crown ? 0.04 : 1;
+      t.op += (want - t.op) * Math.min(1, dt * 8);
       for (const m of t.mats) { m.opacity = t.op; m.depthWrite = t.op > 0.6; }
+      t.canopy.visible = t.op > 0.07;
     }
   }
   update(beat, dt, head, cam) {
@@ -1556,12 +1771,12 @@ export class World {
     const L = this.palette(beat);
     this.sun.color.copy(L.sunC); this.sun.intensity = L.sunI;
     this.hemi.color.copy(L.hs); this.hemi.groundColor.copy(L.hg); this.hemi.intensity = L.hi;
-    const sx = beat < DROP ? -16 : beat < CANYON ? -8 : -20, sz = beat < DROP ? -26 : beat < CANYON ? 14 : -6;       // low morning sun; high moon at night
+    const sx = beat < DROP ? -16 : beat < CANYON ? -8 : beat < SNOW ? -20 : beat < CAVE ? -28 : beat < AURORA ? -4 : 10, sz = beat < DROP ? -26 : beat < CANYON ? 14 : beat < SNOW ? -6 : beat < CAVE ? 6 : beat < AURORA ? -4 : -20;       // low morning sun; high moon at night
     this.sun.position.set(head.x + sx, 34, head.z + sz); this.sun.target.position.set(head.x, 0, head.z);
     this.pool.intensity = L.pool; this.pool.position.set(head.x + 2, 5.5, head.z + 2);
     this.floorMat.color.set(L.night ? 0x6f75a8 : 0xf8efea);
     for (const c of this.clouds) { c.material.color.copy(L.cloudC); c.material.opacity = L.cloudO; c.position.x += dt * 0.6; }
-    this.stars.material.opacity = L.night * 0.9;
+    this.stars.material.opacity = (L.night || L.aurora) * 0.9;
     if (this.windowLight) this.windowLight.opacity = L.night ? 0 : 0.22 * clamp((DROP - beat) / 6, 0.3, 1);
     for (const u of this.updaters) u.update(this.t, dt);
     for (const gm of this.gems) if (!gm.taken) { gm.c.rotation.y += dt * 1.6; gm.c.position.y = 1.35 + Math.sin(this.t * 2.2) * 0.15; }
@@ -1589,6 +1804,7 @@ export class World {
       }
       p.needsUpdate = true;
     }
+    this.snowUpdate(beat, dt, head);
     this.pixels(beat, dt, head);
     this.lastBeat = beat;
     return L;
