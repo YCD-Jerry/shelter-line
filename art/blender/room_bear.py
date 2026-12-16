@@ -3,13 +3,13 @@
     python3 art/blender/room_bear.py     (bpy wheel)  or  blender -b -P art/blender/room_bear.py
     -> art/models/room_bear.glb, art/previews/room_bear.png
 
-After the film (Jerry, 2026-12-16: the film is the first reference): a worn tan bear sitting with
-its legs out, big round ears, a wide cream muzzle with a grumpy "he"-shaped mouth, small dark eyes,
-and a blue-grey T-shirt with a cream patch lettered "kuma". Four palette keys.
+In the film's style but our own design (Jerry, 2026-12-16: "follow the style, no need to copy"):
+a worn honey-brown bear sitting with its legs out, round ears (one with a stitched patch), cream
+muzzle with a small pouty mouth, button eyes, and a knitted mustard sweater-vest with a cream star.
 Line scale S = 11 x real size (real height ~0.34 m sitting). Origin bottom centre, faces Blender -Y.
 
 Nodes for the tap response:
-  body   torso, legs, arms, shirt      (squash / hop: origin at the seat)
+  body   torso, legs, arms, vest       (squash / hop: origin at the seat)
   head   head, ears, muzzle, eyes     (nod / tilt: origin at the neck)
 """
 import math
@@ -26,10 +26,10 @@ import lowpoly as lp  # noqa: E402
 
 S = 11.0
 PALETTE = {
-    "pal_bear_fur": "#b39678",     # worn tan plush
-    "pal_bear_cream": "#e9dccb",   # muzzle, shirt patch
-    "pal_bear_dark": "#3a2b2b",    # eyes, nose, mouth, lettering
-    "pal_bear_shirt": "#8d9fb3",   # blue-grey T-shirt
+    "pal_bear_fur": "#a9825e",     # worn honey-brown plush
+    "pal_bear_cream": "#eadfcd",   # muzzle, star, ear patch
+    "pal_bear_dark": "#33282a",    # button eyes, nose, mouth, stitches
+    "pal_bear_shirt": "#c99a45",   # knitted mustard sweater-vest
 }
 KEYS = list(PALETTE)
 NECK = Vector((0, 0, 0.19))
@@ -89,24 +89,23 @@ def build_body(m):
     shirt = ellipsoid(bm, (0, 0.01, 0.105), (0.096, 0.086, 0.10), SH, seg=10, rings=6)
     cut = [f for f in {f for v in shirt for f in v.link_faces} if f.calc_center_median().z < 0.075]
     bmesh.ops.delete(bm, geom=cut, context="FACES")
-    # cream patch with "kuma" lettering on the chest
-    py = -0.094
-    for v in ellipsoid(bm, (0, py + 0.006, 0.125), (0.045, 0.006, 0.028), C, seg=8, rings=3):
-        pass
-    k = -0.0
-    stroke(bm, (-0.02, py, 0.14), (-0.032, py, 0.125), 0.005, 0.004, D)      # ku
-    stroke(bm, (-0.032, py, 0.125), (-0.02, py, 0.11), 0.005, 0.004, D)
-    stroke(bm, (0.002, py, 0.135), (0.03, py, 0.135), 0.004, 0.004, D)       # ma
-    stroke(bm, (0.004, py, 0.124), (0.028, py, 0.124), 0.004, 0.004, D)
-    stroke(bm, (0.016, py, 0.142), (0.016, py, 0.108), 0.004, 0.004, D)
-    stroke(bm, (0.008, py, 0.11), (0.03, py, 0.112), 0.004, 0.004, D)
+    # cream five-point star stitched on the vest
+    py = -0.093
+    cz, R, r = 0.122, 0.024, 0.011
+    star = [bm.verts.new((((R if i % 2 == 0 else r) * math.sin(math.pi * i / 5)), py,
+                          cz + (R if i % 2 == 0 else r) * math.cos(math.pi * i / 5))) for i in range(10)]
+    back = [bm.verts.new(v.co + Vector((0, 0.008, 0))) for v in star]
+    bm.faces.new(list(reversed(star))).material_index = C
+    for i in range(10):
+        j = (i + 1) % 10
+        bm.faces.new((star[i], star[j], back[j], back[i])).material_index = C
+    # rib band along the vest hem (knit feel)
+    torus(bm, (0, 0.01, 0.078), 0.094, 0.008, SH, seg=12, sides=4, squash=0.9)
     for sx in (-1, 1):
         ellipsoid(bm, (sx * 0.055, -0.08, 0.038), (0.042, 0.075, 0.038), F, seg=8, rings=4)   # leg
         ellipsoid(bm, (sx * 0.058, -0.15, 0.045), (0.035, 0.014, 0.036), F, seg=8, rings=3)   # foot
         ellipsoid(bm, (sx * 0.095, -0.02, 0.10), (0.032, 0.032, 0.072), F, seg=6, rings=4,
                   rot=(math.radians(-15), math.radians(sx * 22), 0))                         # arm
-        ellipsoid(bm, (sx * 0.088, 0.0, 0.155), (0.04, 0.04, 0.03), SH, seg=6, rings=3,
-                  rot=(0, math.radians(sx * 30), 0))                                         # sleeve
     return lp.new_object("body", bm, [m[k] for k in KEYS])
 
 
@@ -116,15 +115,20 @@ def build_head(m):
     hc = Vector((0, 0, 0.08))                # relative to the neck
     ellipsoid(bm, hc, (0.1, 0.085, 0.085), F, seg=10, rings=6)
     mz = hc + Vector((0, -0.062, -0.022))
-    ellipsoid(bm, mz, (0.06, 0.032, 0.042), C, seg=10, rings=4)                 # wide muzzle
+    ellipsoid(bm, mz, (0.048, 0.03, 0.036), C, seg=10, rings=4)                 # muzzle
     fy = mz.y - 0.032                         # front of the muzzle
-    stroke(bm, (-0.012, fy, mz.z + 0.02), (0.012, fy, mz.z + 0.02), 0.007, 0.006, D)           # nose dash
-    stroke(bm, (-0.022, fy + 0.006, mz.z - 0.014), (-0.004, fy, mz.z + 0.002), 0.006, 0.008, D)   # grumpy "he" mouth
-    stroke(bm, (-0.004, fy, mz.z + 0.002), (0.022, fy + 0.006, mz.z - 0.016), 0.006, 0.008, D)
+    ellipsoid(bm, (0, fy + 0.004, mz.z + 0.016), (0.014, 0.008, 0.01), D, seg=6, rings=3)       # round nose
+    stroke(bm, (0, fy + 0.001, mz.z + 0.008), (0, fy + 0.002, mz.z - 0.008), 0.004, 0.006, D)   # philtrum
+    stroke(bm, (-0.014, fy + 0.004, mz.z - 0.014), (0, fy + 0.001, mz.z - 0.008), 0.004, 0.006, D)  # small pout
+    stroke(bm, (0, fy + 0.001, mz.z - 0.008), (0.014, fy + 0.004, mz.z - 0.014), 0.004, 0.006, D)
     for sx in (-1, 1):
-        ellipsoid(bm, hc + Vector((sx * 0.038, -0.078, 0.012)), (0.009, 0.005, 0.01), D, seg=6, rings=3)  # eye
-        ear = hc + Vector((sx * 0.074, 0.008, 0.058))
-        ellipsoid(bm, ear, (0.042, 0.02, 0.04), F, seg=8, rings=3, rot=(0, math.radians(sx * -30), 0))
+        ellipsoid(bm, hc + Vector((sx * 0.036, -0.079, 0.016)), (0.012, 0.006, 0.012), D, seg=8, rings=3)  # button eye
+        ear = hc + Vector((sx * 0.07, 0.008, 0.062))
+        ellipsoid(bm, ear, (0.038, 0.02, 0.037), F, seg=8, rings=3, rot=(0, math.radians(sx * -30), 0))
+    # stitched cream patch on the left ear (a well-loved bear)
+    ear = hc + Vector((-0.07, -0.006, 0.062))
+    ellipsoid(bm, ear, (0.02, 0.008, 0.02), C, seg=6, rings=3, rot=(0, math.radians(30), 0))
+    stroke(bm, ear + Vector((-0.012, -0.01, 0.012)), ear + Vector((0.012, -0.01, -0.012)), 0.003, 0.004, D)
     return lp.new_object("head", bm, [m[k] for k in KEYS])
 
 
@@ -138,7 +142,7 @@ def build():
     head.parent = root
     body.scale = head.scale = (S, S, S)
     head.location = NECK * S
-    head.rotation_euler = (math.radians(-4), math.radians(-6), 0)      # head slightly down, sulking
+    head.rotation_euler = (math.radians(-4), math.radians(-10), math.radians(8))   # a small head tilt
     bpy.context.view_layer.update()
     # sit the lowest point on z = 0
     zmin = min((o.matrix_world @ v.co).z for o in (body, head) for v in o.data.vertices)

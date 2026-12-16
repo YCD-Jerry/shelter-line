@@ -5,8 +5,9 @@
 
 Rules: art/style-bible.md. Line scale S = 11 x real size, flat shading, solid colours,
 material names = palette keys, origin at the bottom centre, front (foot end) facing Blender -Y.
-After the film (Jerry, 2026-12-16: the film is the first reference): an old brass bed with
-spindles and scrolls, a big dusty mauve-pink duvet, puffy pillows with pink blotches, a checked cushion.
+In the film's mood but our own design (Jerry, 2026-12-16: "follow the style, no need to copy"):
+an old metal bed with arched head and foot rails and a row of round medallions, a heavy dusty
+mauve-pink duvet, puffy pillows with pink blotches, a checked cushion.
 
 Nodes the game can animate on a tap (origin where it "springs" from):
   frame     brass head and foot ends, side rails          (static)
@@ -123,19 +124,31 @@ def ball(bm, c, r):
 
 
 def bed_end(bm, y, top, bars, rail_low):
-    """Brass end: two posts with ball finials, a top rail, a lower rail, spindles, two scrolls."""
+    """Metal bed end: posts with ball finials, an arched top rail, a straight lower rail,
+    spindles that follow the arch, and a row of small round medallions under the arch."""
     hx = W / 2 + 0.03
     post_r, bar_r = 0.022, 0.009
+    rise = 0.14                                   # how much the arch rises in the middle
+    shoulder = top - 0.05 - rise
+
+    def arch_z(x):
+        return shoulder + rise * math.cos(x / hx * math.pi / 2)
+
     for sx in (-1, 1):
-        tube(bm, (sx * hx, y, 0), (sx * hx, y, top), post_r, sides=8)
-        ball(bm, (sx * hx, y, top + 0.03), 0.034)
-    tube(bm, (-hx, y, top - 0.04), (hx, y, top - 0.04), 0.014)
+        tube(bm, (sx * hx, y, 0), (sx * hx, y, top - rise * 0.6), post_r, sides=8)
+        ball(bm, (sx * hx, y, top - rise * 0.6 + 0.03), 0.034)
+    n = 10
+    pts = [Vector((-hx + 2 * hx * i / n, y, arch_z(-hx + 2 * hx * i / n))) for i in range(n + 1)]
+    for a, b in zip(pts, pts[1:]):
+        tube(bm, a, b, 0.014)
     tube(bm, (-hx, y, rail_low), (hx, y, rail_low), 0.014)
     for i in range(1, bars):
         x = -hx + 2 * hx * i / bars
-        tube(bm, (x, y, rail_low), (x, y, top - 0.04), bar_r, sides=4)
-    for sx in (-1, 1):
-        ring_xz(bm, sx * hx * 0.5, y, (rail_low + top - 0.04) / 2, 0.06, 0.007)
+        tube(bm, (x, y, rail_low), (x, y, arch_z(x)), bar_r, sides=4)
+    mid = rail_low + 0.6 * (shoulder - rail_low)
+    for i in range(bars):
+        x = -hx + 2 * hx * (i + 0.5) / bars
+        ring_xz(bm, x, y, mid, 0.03, 0.006, seg=6)
 
 
 def build_frame(m):
