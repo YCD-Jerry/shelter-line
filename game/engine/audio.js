@@ -9,6 +9,12 @@ export class Music {
     this.ctx = null; this.buffer = null; this.src = null; this.gain = null;
     this.clock = { mode: 'perf', t0: 0, p0: 0, startBeat: 0 };
     this.latency = (Number(localStorage.getItem('shelter-lat')) || 0) / 1000;
+    const v = Number(localStorage.getItem('shelter-vol'));
+    this.vol = Number.isFinite(v) && localStorage.getItem('shelter-vol') !== null ? Math.min(1, Math.max(0, v)) : 0.9;   // this page's own volume (the slider), kept between visits
+  }
+  setVolume(v) {
+    this.vol = Math.min(1, Math.max(0, v)); try { localStorage.setItem('shelter-vol', String(this.vol)); } catch (e) { /* private mode */ }
+    if (this.gain && this.ctx && !this.mute) { const t = this.ctx.currentTime; this.gain.gain.cancelScheduledValues(t); this.gain.gain.setTargetAtTime(this.vol, t, 0.05); }
   }
   ensureCtx() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
   heard(perfNow) {
@@ -59,11 +65,14 @@ export class Music {
     this.stop(0);
     if (!this.buffer || k.mode !== 'ctx') return;
     const src = this.ctx.createBufferSource(); src.buffer = this.buffer;
-    const g = this.ctx.createGain(); g.gain.value = this.mute ? 0 : 0.9;
+    const g = this.ctx.createGain();
     src.connect(g).connect(this.ctx.destination);
     const clipBeat = (this.clipStart - this.beat0File) / this.spb;
-    const when = k.t0 + (clipBeat - startBeat) * this.spb;
-    src.start(Math.max(this.ctx.currentTime, when), this.clipStart + Math.max(0, this.ctx.currentTime - when));
+    const when = k.t0 + (clipBeat - startBeat) * this.spb, at = Math.max(this.ctx.currentTime, when);
+    // coming in part way through the song (after a pause, from a revive point) the music fades up instead of jumping in
+    const mid = startBeat > 0.5, v = this.mute ? 0 : this.vol;
+    g.gain.setValueAtTime(mid ? 0 : v, at); if (mid) g.gain.linearRampToValueAtTime(v, at + 0.45);
+    src.start(at, this.clipStart + Math.max(0, this.ctx.currentTime - when));
     this.src = src; this.gain = g;
   }
   stop(fade) {

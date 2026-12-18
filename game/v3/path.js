@@ -24,6 +24,38 @@ export function buildPath(tapBeats, startBeat, endBeat) {
   return pts;
 }
 
+// Where the line is carried up off the ground. Bars 36-38 (the film, bar 36: she stands on a stone that rises, more
+// stones rise; Jerry 2026-12-17: the stones go up and up, and the ground can go up with them, never back down): the
+// stones carry the line up onto high ground (HIGH), and it runs on up there to the black of bar 48, where it is set
+// down unseen. Bars 51-52, in the long rest: the tips of the crystals in the bamboo shallows (the film: she stands on
+// the top of a crystal) carry it up onto the ice cliff (bars 53-56), whose top is that much higher: it is not set
+// down again before the second crown. The height of the route is a smooth rise and fall, taken at the corners and at a few bends
+// (BENDS) in a long straight run, straight in between: every piece of the line stays one straight block, tilted a
+// little where it climbs.
+export const HIGH = 7.5;
+export const LIFTS = [
+  { a: 140.3, b: 150.0, c: 189.6, d: 191.2, h: HIGH },
+  { a: 204.3, b: 205.7, c: null, d: null, h: 3.4, bends: 4 },     // (c: null: never set down; what comes after stands this high)
+];
+export const LIFT = LIFTS[0];
+const sstep = (x0, x1, x) => { const t = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return t * t * (3 - 2 * t); };
+export function liftAt(beat) {
+  let y = 0; for (const L of LIFTS) y += L.h * sstep(L.a, L.b, beat) * (L.c == null ? 1 : 1 - sstep(L.c, L.d, beat));
+  return y;
+}
+export const BENDS = LIFTS.filter(L => L.bends).flatMap(L => {
+  const o = []; for (let i = 0; i <= L.bends; i++) { o.push(L.a + (L.b - L.a) * i / L.bends); if (L.c != null) o.push(L.c + (L.d - L.c) * i / L.bends); }
+  return o;
+}).sort((a, b) => a - b);
+export function yAt(pts, beat) {
+  const i = segAt(pts, beat), p = pts[i], q = pts[i + 1];
+  let b0 = p.beat, b1 = q && q.beat > p.beat ? q.beat : Infinity;
+  for (const k of BENDS) { if (k > b0 && k <= beat) b0 = k; if (k > beat && k < b1) b1 = k; }
+  if (!isFinite(b1)) return liftAt(b0);
+  const ya = liftAt(b0), yb = liftAt(b1), t = Math.min(1, Math.max(0, (beat - b0) / (b1 - b0)));
+  return ya + (yb - ya) * t;
+}
+
 // index of the segment that holds `beat` (segment i goes from pts[i] to pts[i+1])
 export function segAt(pts, beat) {
   let lo = 0, hi = pts.length - 2;
