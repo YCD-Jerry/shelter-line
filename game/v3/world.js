@@ -29,6 +29,7 @@ export const DOME = 22;          // bar 6.3: her room's walls have broken into p
 export const SOIL = 46;          // bar 12.3: the far hills are traced in light, slabs of olive earth fly in and pile up
 export const CANYON = 64;        // bar 17: the red rock canyon, first as a line drawing (bars 17-19), in colour from bar 19.4 (COLOUR)
 export const COLOUR = 75;        // bar 19.4: the film cuts to the canyon in colour (cobalt sky, red rock, the light pillar)
+const CANYON_ROAD = 88, ROAD_HW = 1.3;   // the canyon's dirt road runs to bar 23 (then the way is hidden between rocks); half its width
 export const SNOW = 103, CAVE = 107, AURORA = 116;  // the film's cuts: bar 26.4 snow on leaves in a golden light, 27.4 the icicle cave, 30.1 the aurora
 const TREE_A = 90.8, TREE_B = 97.4;   // the big tree: right of the way here (gem 3 in its shade), then left of it, well ahead (the film, bars 22-24)
 export const MEADOW = 128;        // bar 33: the first crown, and the meadow (film: running over the grass, stones in the sun, the swing tree)
@@ -1009,6 +1010,7 @@ function jitterGeo(base, amt, seed) {       // move each corner a little (shared
   }
   g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
+const EDGEC = [0x7d3324, 0x8a3a28, 0x74301f];      // the rocks that hug the hidden way: darker than the sand, one size, in a row
 const ROCKC = [0xa8492e, 0xbc5e3b, 0x93402a, 0xc9714a, 0xb2553a, 0xd08a5c];
 const GREENS = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c];
 function tuftGeo() {
@@ -1035,6 +1037,15 @@ function sandTex() {
     for (let i = 0; i < 14; i++) { const y = r() * W; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= W; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 6); g.stroke(); }
   }));
 }
+function dirtTex() {          // the canyon's road: packed pale dirt, lighter and yellower than the red sand around it
+  return DIRT || (DIRT = canvasTex(512, 512, (g, W) => {
+    const r = rng(23); g.fillStyle = '#e2b27c'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * W, R = 30 + r() * 80, c = r() < 0.5 ? '205,150,100' : '240,200,150', gr = g.createRadialGradient(x, y, 0, x, y, R);
+      gr.addColorStop(0, `rgba(${c},.4)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '160,110,75' : '250,225,190'},${0.25 + r() * 0.35})`; const z = 2 + r() * 4; g.fillRect(r() * W, r() * W, z, z * 0.7); }
+  }));
+}
+let DIRT = null;
 function makeBoulder(r) {
   const g = new THREE.Group(), s = 1.1 + r() * 0.7;
   const m = mesh(rockGeo(Math.floor(r() * 3)), flatMatV(ROCKC[Math.floor(r() * ROCKC.length)]), 0, s * 0.62, 0); m.scale.setScalar(s); m.rotation.y = r() * 6; g.add(m);
@@ -2204,6 +2215,7 @@ export class World {
       const b = beatNear(P, x, z);
       if (b >= MEADOW) continue;                                   // the meadow sows its own (meadowScatter)
       if (b >= SNOW) { (this._snowScatter = this._snowScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d, b }); continue; }
+      if (b >= CANYON && d < (b < CANYON_ROAD ? ROAD_HW + 0.55 : 1.8)) continue;   // (off the road and its curb; off the rocks that hug the hidden way)
       if (b >= CANYON) { (this._canyonScatter = this._canyonScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d }); continue; }
       if (b >= SOIL) continue;                                     // bars 13-16 lay their own ground
       (b < DOME ? day : dusk).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d });
@@ -2595,7 +2607,8 @@ export class World {
       : zone === 'dome' || zone === 'bath' || zone === 'dusk' ? kinds.slice().sort(() => r() - 0.5) : kinds;
     for (const kind of order) {
       const p = this.make(kind, c.beat);
-      for (const ahead of [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
+      const onRoad = zone === 'canyon' && c.beat < CANYON_ROAD;              // (the canyon's dirt road: the rock sits past its curb, not on it)
+      for (const ahead of onRoad ? [2.7, 3.0, 3.4] : [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
         const dist = ahead + p.d / 2;                                        // near edge `ahead` metres past the corner
         const x = c.x + ux * dist + ox * side, z = c.z + uz * dist + oz * side;
         const ry = din === 'A' ? -Math.PI / 2 : Math.PI;                    // front faces the oncoming line
@@ -4093,9 +4106,99 @@ export class World {
     // (those that bar 20's low camera sees far off are up before it comes down)
     for (const g of grow) { const b = beatNear(this.P, g.position.x, g.position.z); this.growIn(g, b, b > 79.2 && b < 95 ? b - 75.6 : 3.6, 0.55); }
     this.at(CANYON - 14, () => { for (const o of this.canyonObjs) o.visible = true; });
+    this.canyonWay();
     // the big tree, drawn and undrawn by code blocks, jumping ahead of the line (see placeBigTree)
     this.codeTreeSet();
     this.canyonSky();
+  }
+  // ------------------------------------------------------------ the way, built (2026-12-18)
+  // Jerry, after round 8: "only the colours changed"; what was wrong all along is how the models are made and laid out.
+  // The official levels (地球, 青石巷) run the line on a road that is a model of its own: the zigzag of the route as a
+  // strip a few lines wide, with a curb along both edges (dirt and grey stones, hex tiles with a white edge, planks, a
+  // branch), and everything else stands in relation to it. Where the road is hidden, the things beside it hug both
+  // edges at one distance and the ground beyond is filled, so the way is the gap that is left (the flower field, the red
+  // balls in pairs). Ours had neither: an endless floor with small things strewn at any distance and angle.
+  // offset(b0, b1, off): the line of points off to one side of the route (off > 0: left of the way) from b0 to b1
+  wayEdge(b0, b1, off) {
+    const P = this.P, pts = [];
+    const nrm = d => d === 'A' ? [0, 1] : [-1, 0];         // left of +X is +Z, left of +Z is -X
+    for (let k = 0; k < P.length - 1; k++) {
+      const a = P[k], c = P[k + 1]; if (c.beat <= b0 || a.beat >= b1) continue;
+      const n = nrm(a.dir), ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      const sa = Math.max(0, (b0 - a.beat) * MPB), sc = Math.min(c.beat, b1) - a.beat;
+      if (!pts.length) pts.push([a.x + ux * sa + n[0] * off, a.z + uz * sa + n[1] * off, a.dir]);
+      if (c.beat < b1) { const n2 = nrm(c.dir); pts.push([c.x + (n[0] + n2[0]) * off, c.z + (n[1] + n2[1]) * off, a.dir]); }
+      else pts.push([a.x + ux * sc * MPB + n[0] * off, a.z + uz * sc * MPB + n[1] * off, a.dir]);
+    }
+    return pts;
+  }
+  // stones (or rocks) along one edge line: every `step` metres, turned with the way, kept off the road itself
+  edgeStones(pts, o, r, out) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.3) continue;
+      const ang = Math.atan2(z1 - z0, x1 - x0);
+      for (let t = r() * o.step * 0.5; t < L; t += o.step * (0.8 + r() * 0.4)) {
+        const x = x0 + (x1 - x0) * t / L, z = z0 + (z1 - z0) * t / L;
+        if (distToPath(this.P, x, z, o.b0 - 2, o.b1 + 2) < o.keep) continue;      // (where the way doubles back, the edges cross the road)
+        const vr = o.vary ?? 0.5, sz = o.size * (1 - vr / 2 + r() * vr);
+        out.push({ x, z, ry: -ang + (r() - 0.5) * o.turn, sx: sz * (1.1 + r() * 0.4), sy: sz * o.tall * (0.7 + r() * 0.6), sz: sz * (0.8 + r() * 0.3), col: o.cols[Math.floor(r() * o.cols.length)] });
+      }
+    }
+  }
+  // one mesh of all the stones (baked shading x their colour), each rising with the front
+  stoneMesh(list, seed) {
+    const vars = [0, 1, 2, 3].map(i => shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 1, 2), 0.22, seed + i), 0.62, 1.05, 0.25).toNonIndexed());
+    const pos = [], nor = [], col = [], wb = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), nm = new THREE.Matrix3();
+    list.forEach((s, i) => {
+      const g = vars[i % 4].clone(); M.compose(v.set(s.x, s.y ?? s.sy * 0.38, s.z), q.setFromAxisAngle(up, s.ry), sc.set(s.sx, s.sy, s.sz)); g.applyMatrix4(M);
+      c.set(s.col); const w = (s.x + s.z) / MPB + ((i * 0.618) % 1) * 0.3;
+      const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+      for (let k = 0; k < P.count; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), N.getY(k), N.getZ(k)); col.push(C.getX(k) * c.r, C.getY(k) * c.g, C.getZ(k) * c.b); wb.push(w); }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aWb', new THREE.Float32BufferAttribute(wb, 1));
+    const m = new THREE.Mesh(g, waveMat(new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.9 })));
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m;
+  }
+  // the road: the route as a strip hw either side of the line, laid tile by tile as the front comes (2.2 m pieces)
+  roadMesh(b0, b1, hw, top, mat) {
+    const P = this.P, pos = [], nor = [], uv = [], wb = [];
+    for (let k = 0; k < P.length - 1; k++) {
+      const a = P[k], c = P[k + 1]; if (c.beat <= b0 || a.beat >= b1) continue;
+      const ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      const s0 = Math.max(0, (b0 - a.beat) * MPB) - (a.beat >= b0 ? hw : 0), s1 = (Math.min(c.beat, b1) - a.beat) * MPB + (c.beat <= b1 ? hw : 0);
+      const n = Math.max(1, Math.round((s1 - s0) / 2.2));
+      for (let i = 0; i < n; i++) {
+        const t0 = s0 + (s1 - s0) * i / n, t1 = s0 + (s1 - s0) * (i + 1) / n, m = (t0 + t1) / 2, L = t1 - t0 + 0.02;
+        const cx = a.x + ux * m, cz = a.z + uz * m;
+        const g = new THREE.BoxGeometry(ux ? L : hw * 2, 0.4, ux ? hw * 2 : L).toNonIndexed().translate(cx, top - 0.2, cz);
+        const Pp = g.attributes.position, N = g.attributes.normal, w = (cx + cz) / MPB;
+        for (let q = 0; q < Pp.count; q++) { pos.push(Pp.getX(q), Pp.getY(q), Pp.getZ(q)); nor.push(N.getX(q), N.getY(q), N.getZ(q)); uv.push(Pp.getX(q) / 4 + Pp.getY(q) / 4, Pp.getZ(q) / 4); wb.push(w); }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aWb', new THREE.Float32BufferAttribute(wb, 1));
+    const m = new THREE.Mesh(g, waveMat(mat)); m.receiveShadow = true; m.frustumCulled = false; return m;
+  }
+  // the canyon's way (prototype for the whole level): bars 17-22 a dirt road with a curb of grey stones (地球, 33 s);
+  // bars 22-26 the road is hidden and red rocks hug both sides of the way, the ground beyond them filled (地球, 46 s)
+  canyonWay() {
+    const r = rng(2412), A = CANYON + 0.3, B = CANYON_ROAD, C = SNOW - 0.4, HW = ROAD_HW, objs = [];
+    const dt = dirtTex(); dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
+    objs.push(this.roadMesh(A, B, HW, 0.05, new THREE.MeshStandardMaterial({ map: dt, roughness: 0.95 })));
+    const curb = [], GREY = [0x9a8f97, 0x8b8089, 0xa79ca2, 0x7f7580];
+    for (const side of [1, -1]) this.edgeStones(this.wayEdge(A, B, side * (HW + 0.22)), { step: 0.78, size: 0.55, tall: 0.62, turn: 0.35, keep: HW - 0.05, cols: GREY, b0: A, b1: B }, r, curb);
+    objs.push(this.stoneMesh(curb, 610));
+    // the hidden half: one even row of dark rocks right at each edge (they are the way's edge), a few bigger ones behind
+    const rocks = [];
+    for (const side of [1, -1]) {
+      this.edgeStones(this.wayEdge(B - 1, C, side * 1.3), { step: 0.95, size: 0.78, tall: 0.85, turn: 0.2, vary: 0.15, keep: 1.0, cols: EDGEC, b0: B - 1, b1: C }, r, rocks);
+      this.edgeStones(this.wayEdge(B - 1, C, side * 3.4), { step: 4.2, size: 1.5, tall: 0.7, turn: 0.5, vary: 0.3, keep: 2.6, cols: ROCKC, b0: B - 1, b1: C }, r, rocks);
+    }
+    objs.push(this.stoneMesh(rocks, 640));
+    for (const o of objs) { o.visible = false; this.root.add(o); this.canyonObjs.push(o); }
   }
   // the canyon's sky (seen when the camera goes down among the rocks in bar 20): deep cobalt overhead, lighter on the
   // sun's side, wisps of cloud; at the horizon it is the fog's colour, so the far ground runs into it

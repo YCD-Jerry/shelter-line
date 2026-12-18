@@ -283,7 +283,8 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
 // special shots. Jerry (2026-12-16): the high view is the everyday one, but there can be plenty of unusual moments.
 // A shot only takes over in a long rest with no taps, and the high view is back before the next tap comes.
 const SHOTS = [
-  { a: 75.85, ramp: 1.7, b: 79.9, out: 1.7, pose: canyonPose },  // bar 20's rest: down among the rocks, looking up at the cliffs, the code tiles and the light pillar (the film, bar 20)
+  // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
+  // was the most annoying thing; the official levels keep one view while you play)
   { a: 123.6, ramp: 1.7, b: 127.9, out: 1.7, pose: skyPose },   // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
   { a: 203.85, ramp: 1.7, b: 208.6, out: 1.7, pose: crystalPose },   // bars 51-52: down in the water among the bamboo, looking up at the line on the crystals' tips
   { a: 219.75, ramp: 1.8, b: 223.95, out: 1.9, pose: cliffPose },      // bars 55-56: far out over the valley, the line small on the edge of the ice cliff, the frozen falls below it; swung back in before the bath
@@ -328,13 +329,6 @@ function cliffPose(b, o, portrait) {
   o.pos.set(F.x - back * 0.8, Y + 1.6 - 1.2 * k, F.z + (portrait ? 16 : 24) + 4 * k);     // out over the valley, a little ahead: the cliff top runs away from it, the falls in front
   o.look.set(F.x, Y + (portrait ? -4 : -6), F.z - (portrait ? 2 : 5));
   o.fov = portrait ? 70 : 52;
-}
-function canyonPose(b, o, portrait) {
-  const h = R.head, p = posAt(P, b), d = p.dir === 'A' ? [1, 0] : [0, 1], s = [-d[1], d[0]];     // s: to the right
-  const back = portrait ? 8 : 6.5, off = portrait ? 0.4 : 1.4;
-  o.pos.set(h.x - d[0] * back + s[0] * off, portrait ? 1.7 : 1.35, h.z - d[1] * back + s[1] * off);
-  o.look.set(h.x + d[0] * 40 + s[0] * 7, 12, h.z + d[1] * 40 + s[1] * 7);
-  o.fov = portrait ? 68 : 56;
 }
 const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
 function skyPose(b, o, portrait) {
