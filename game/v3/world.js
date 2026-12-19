@@ -937,6 +937,9 @@ function fadeNear(m, a = 4.5, b = 11) {
 // (attribute aWb). World.update moves the front.
 const LEAD = 5.5;
 const FRONT = { value: -1e9 };
+// bars 16.3-19 (Jerry 2026-12-19): the canyon as a drawing starts with only a few things drawn; more and more are drawn
+// in (they come up out of the paper) until it is all there, and then it turns real. DRAWN: how much of it is drawn so far
+const DRAWN = { value: 1 };
 // bar 25: it snows all at once (Jerry, 2026-12-17, after the film: a sudden cut). Every surface that faces up goes
 // white in a moment: the canyon's sand and rocks, the tops of the cliffs, the crowns of the trees. 0..1, set per frame.
 const SNOWCOVER = { value: 0 }, SNOWCOL = { value: new THREE.Color(0.97, 0.97, 0.96) };   // (in the cave the snow takes its blue)
@@ -954,8 +957,8 @@ const waveBeat = (x, z) => (x + z) / MPB + hash01(x, z) * 0.45;
 function waveMat(m0, streak = false) {
   const m = m0.clone();
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFront = FRONT; if (streak) sh.uniforms.uBleach = BLEACH;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFront; attribute float aWb; varying float vWave; varying vec3 vWp;')
+    sh.uniforms.uFront = FRONT; sh.uniforms.uDrawn = DRAWN; if (streak) sh.uniforms.uBleach = BLEACH;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFront, uDrawn; attribute float aWb; varying float vWave; varying vec3 vWp;')
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           mvPosition = instanceMatrix * mvPosition;
@@ -965,6 +968,9 @@ function waveMat(m0, streak = false) {
           float wb = aWb;
         #endif
         float wk = clamp((wb - uFront) / 0.7, 0.0, 1.0);
+        #ifdef USE_INSTANCING
+          if (wb > 62.5 && wb < 76.5) wk = max(wk, clamp((fract(sin(dot(org.xz, vec2(0.7123, 0.3311))) * 24634.6345) - uDrawn) / 0.1, 0.0, 1.0));   // (DRAWN)
+        #endif
         mvPosition.y -= 9.0 * wk * wk; vWave = wk; vWp = (modelMatrix * mvPosition).xyz;
         mvPosition = modelViewMatrix * mvPosition;
         gl_Position = projectionMatrix * mvPosition;`);
@@ -2613,6 +2619,7 @@ export class World {
     if (instant) return;
     // (they go up and right on the screen: right, away from the camera and a little up, so they never fly into the lens)
     const h = this.posAt(DOME - 2), r = rng(61), T = [], PX = -0.774, PZ = 0.633, FX = 0.633, FZ = 0.774, S = 0.56;
+    const Cm = this.camGuess(DOME - 1, false);
     const cols = [0xffffff, 0xffffff, 0xf2f8fb, 0xc8f4ff, 0x9fe8f8, 0xffffff, 0xe2f1f7, 0x9aaabb, 0x3c4656];
     for (const u of units) {
       const dist = Math.hypot(u.x - h.x, u.z - h.z); if (dist > 75) continue;
@@ -2620,10 +2627,15 @@ export class World {
       const start = clamp((dist - 8) / 55, 0, 1) * 0.9;                 // nearest walls first
       for (let ly = S / 2; ly < H; ly += S) for (let lx = -W / 2 + S / 2; lx < W / 2; lx += S) {
         if (ly > H - S && r() < 0.5) continue;                               // a stair-stepped top edge
+        if (r() < 0.45) continue;                                            // (the rest just go: no storm of tiles over the picture)
         const x = g.position.x + c * lx + sn * D, z = g.position.z - sn * lx + c * D;
         const ord = (1 - ly / H) * 0.75 + (0.5 - (lx / W)) * 0.35;             // top first, then down the face
+        // out, away from the room (and so from the line and the camera over it), and up: they peel off the wall's outer side
+        const ax = x - h.x, az = z - h.z, aL = Math.hypot(ax, az) || 1, bx = x - Cm.x, bz = z - Cm.z, bL = Math.hypot(bx, bz) || 1;
+        let ox = ax / aL + bx / bL, oz = az / aL + bz / bL; const oL = Math.hypot(ox, oz) || 1, sp = (2 + r() * 3) * Math.min(1, oL); ox /= oL; oz /= oL;   // (never toward the lens)
+        const oL1 = 1;
         T.push({ x, y: ly, z, ry, d: start + ord * 0.9 + r() * 0.22, col: cols[Math.floor(r() * cols.length)],
-          vx: PX * (3 + r() * 3.5) + FX * (2 + r() * 3), vy: 0.4 + r() * 1.2, vz: PZ * (3 + r() * 3.5) + FZ * (2 + r() * 3), sp: (r() - 0.5) * 2, s: 0.9 + r() * 0.2 });
+          vx: ox * sp, vy: 1.6 + r() * 1.8, vz: oz * sp, sp: (r() - 0.5) * 2, s: 0.75 + r() * 0.2, ux: ox * oL1, uz: oz * oL1 });
       }
     }
     if (!T.length) return;
@@ -2635,8 +2647,8 @@ export class World {
     tween(DUR, k => {
       const t = k * DUR;
       T.forEach((p, i) => {
-        const tt = Math.max(0, t - p.d), a = clamp(1 - (tt - 1.4) / 0.9, 0, 1);
-        v.set(p.x + (p.vx + (PX + FX) * tt * 1.4) * tt, p.y + p.vy * tt + 0.35 * tt * tt, p.z + (p.vz + (PZ + FZ) * tt * 1.4) * tt);
+        const tt = Math.max(0, t - p.d), a = clamp(1 - (tt - 0.6) / 0.9, 0, 1);
+        v.set(p.x + (p.vx + p.ux * tt * 2) * tt, p.y + p.vy * tt + 0.5 * tt * tt, p.z + (p.vz + p.uz * tt * 2) * tt);
         e.set(p.sp * tt * 0.6, p.ry + p.sp * tt * 0.4, p.sp * tt * 0.3); q.setFromEuler(e);
         M.compose(v, q, sv.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M);
       });
@@ -2649,9 +2661,9 @@ export class World {
   dissolveStrings(instant) {
     for (const o of this.garlandObjs || []) o.visible = false;
     if (instant || !this.garlandPts) return;
-    const h = this.posAt(DOME + 1), r = rng(62), T = [];
+    const h = this.posAt(DOME + 1), r = rng(62), T = [], Cm = this.camGuess(DOME + 1, false);
     for (const p of this.garlandPts) {
-      if (Math.hypot(p.x - h.x, p.z - h.z) > 60) continue;
+      if (Math.hypot(p.x - h.x, p.z - h.z) > 60 || Math.hypot(p.x - Cm.x, p.z - Cm.z) < 16) continue;     // (none right under the lens)
       for (let k = 0; k < 3; k++) T.push({ x: p.x + (r() - 0.5) * 0.8, y: p.y - r() * 0.8, z: p.z + (r() - 0.5) * 0.8, d: r() * 0.5, vy: 0.8 + r() * 1.6, vx: (r() - 0.5) * 0.8, vz: (r() - 0.5) * 0.8, s: 0.14 + r() * 0.16 });
     }
     if (!T.length) return;
@@ -2905,7 +2917,12 @@ export class World {
     const kindOf = () => { let t = r() * 100; for (const [k, w] of DAY) if ((t -= w) < 0) return k; return 'stack'; };
     const RAD = { brock: 0.8, stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, jar: 0.6, pix: 0.9, rock: 1.0, tuft: 0.6, bush: 0.95, mound: 1.1, srock: 1.0, spine: 1.1, ice: 0.95, shard: 0.7, crock: 1.0, wstone: 0.6, mgrass: 0.6, daisy: 0.6, poppy: 0.6, mstone: 0.6, puffs: 0.55 };
     const element = (kind, x, z, rot, beat) => {
-      if (kind === 'stack') { let y = 0; const n = 1 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { put1('book', x + (r() - 0.5) * 0.15, y + 0.13, z + (r() - 0.5) * 0.15, rot + (r() - 0.5) * 0.6, 1, pick(BOOKS)); y += 0.26; } }
+      if (kind === 'stack') {           // a real pile, never one book lying alone: a stack, often a shorter one against it, one or two slid off its foot
+        let y = 0; const n = 3 + Math.floor(r() * 5); for (let i = 0; i < n; i++) { put1('book', x + (r() - 0.5) * 0.15, y + 0.13, z + (r() - 0.5) * 0.15, rot + (r() - 0.5) * 0.5, 1, pick(BOOKS)); y += 0.26; }
+        if (r() < 0.6) { const a = rot + (r() < 0.5 ? 0 : Math.PI / 2), ox = Math.cos(a) * 0.95, oz = Math.sin(a) * 0.95; let y2 = 0; const n2 = 2 + Math.floor(r() * 3);
+          for (let i = 0; i < n2; i++) { put1('book', x + ox + (r() - 0.5) * 0.12, y2 + 0.13, z + oz + (r() - 0.5) * 0.12, rot + 0.3 + (r() - 0.5) * 0.5, 1, pick(BOOKS)); y2 += 0.26; } }
+        for (let i = 0, m = Math.floor(r() * 2.5); i < m; i++) { const a = r() * 6.28; put1('book', x + Math.cos(a) * 0.85, 0.13, z + Math.sin(a) * 0.85, r() * 6.28, 1, pick(BOOKS), 0); }
+      }
       else if (kind === 'cushion') { put1('cushion', x, 0.31, z, rot, 1, pick(CUSH)); if (r() < 0.4) put1('cushion', x + 0.15, 0.8, z - 0.1, rot + 0.7, 0.8, pick(CUSH)); else if (r() < 0.4) put1('book', x, 0.74, z, rot + 1.1, 0.85, pick(BOOKS)); }
       else if (kind === 'boxes') { let y = 0; const n = 1 + Math.floor(r() * 2.4); for (let i = 0; i < n; i++) { const sc = 1 - 0.14 * i; put1('box', x + (r() - 0.5) * 0.2, y + 0.5 * sc, z + (r() - 0.5) * 0.2, rot + (r() - 0.5) * 0.4, sc, pick(BOX)); y += sc; } }
       else if (kind === 'blocks') { const n = 3 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const sc = 0.8 + r() * 0.45, a = r() * 6.28, d = r() * 0.75, up = i > 1 && r() < 0.35; put1('block', x + Math.cos(a) * d, (up ? 0.75 : 0) + 0.375 * sc, z + Math.sin(a) * d, r() * 6.28, sc, pick(BLK)); } }
@@ -2983,20 +3000,21 @@ export class World {
           if (zn === 'bamboo' || zn === 'cliff') { s += span; continue; }            // bars 49-56 lay their own (bambooSet, cliffSet)
           const ST = zn === 'cave' ? ITHEMES : STHEMES, pickT = (T) => T[Math.floor(r() * T.length)];
           const theme = REAL[zn] ? pickT(REAL[zn]) : zn === 'meadow' ? pickT(MTHEMES[bloomPhrase(bb)]) : zn === 'cave' || zn === 'aurora' ? pickT(ST) : zn === 'canyon' || zn === 'snow' ? pickT(CTHEMES) : zn === 'dome' ? pickT(DTHEMES) : pickT(THEMES);
-          const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : 2 + Math.floor(r() * 4);
+          const room = zn === 'room' || zn === 'dome';       // (Jerry 2026-12-19: her room's things looked strewn about: fewer, fuller heaps, more floor between)
+          const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : room ? 3 + Math.floor(r() * 4) : 2 + Math.floor(r() * 4);
           for (let i = 0; i < n; i++) {
-            const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < -1.6) continue;
+            const along = s + (r() - 0.5) * span * (room ? 0.55 : 1), beat = a.beat + along / MPB; if (beat < -1.6) continue;
             if (this.zone(beat) === 'soil' || this.zone(beat) === 'bamboo' || this.zone(beat) === 'cliff') continue;
             const kind = theme[Math.floor(r() * theme.length)], R = RAD[kind], zb = this.zone(beat);
             if ((REAL[zb] || REAL[zn]) && zb !== zn) continue;          // (a heap never runs over a cut)
             I = REAL[zb] ? (instZ[zb] || (instZ[zb] = fresh())) : inst;
-            const near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.6);
+            const near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * (room ? 1.5 : 2.6));
             const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
             if (!this.fits(x - R, x + R, z - R, z + R, { b0: beat - 4, b1: beat + 4 })) continue;
             this.boxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8 });
             element(kind, x, z, r() * 6.28, beat);
           }
-          s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : 0.5 + r() * r() * 4.5);
+          s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : room ? 1.6 + r() * 4.5 : 0.5 + r() * r() * 4.5);
         }
       }
     }
@@ -3191,15 +3209,17 @@ export class World {
     }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(gn, 3));
     const glassM = this.domeGlass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTint: { value: new THREE.Color(0xdcefff) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: 0 }, uT: { value: 0 } },
+      uniforms: { uTint: { value: new THREE.Color(0xdcefff) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: 0 }, uT: { value: 0 }, uRise: { value: 1e4 } },
       vertexShader: `varying vec3 vN, vW; varying float vNear;
         void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
           vec4 mv = viewMatrix * w; vNear = smoothstep(5.0, 14.0, length(mv.xyz)); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uTint, uRim; uniform float uOp, uT; varying vec3 vN, vW; varying float vNear;
-        void main() { vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - abs(dot(normalize(vN), V)), 2.4);
+      fragmentShader: `uniform vec3 uTint, uRim; uniform float uOp, uT, uRise; varying vec3 vN, vW; varying float vNear;
+        void main() { if (vW.y > uRise) discard;              // bar 6: the glass grows up from its foot (domeRise)
+          vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - abs(dot(normalize(vN), V)), 2.4);
           float sheen = smoothstep(0.94, 1.0, sin(dot(vW, vec3(0.05, 0.07, 0.035)) - uT * 0.15)) * 0.3;   // a slow glint sliding over the glass
-          float a = clamp((0.045 + 0.5 * f + sheen) * uOp * vNear, 0.0, 0.8);
-          gl_FragColor = vec4(mix(uTint, uRim, f) + sheen * 0.6, a); }` });
+          float edge = uRise < 1e3 ? smoothstep(1.6, 0.0, uRise - vW.y) : 0.0;           // the growing edge glows
+          float a = clamp((0.045 + 0.5 * f + sheen + 0.55 * edge) * uOp * vNear, 0.0, 0.85);
+          gl_FragColor = vec4(mix(uTint, uRim, f) + sheen * 0.6 + edge * vec3(0.6, 0.9, 1.0), a); }` });
     const glass = new THREE.Mesh(gg, glassM); glass.renderOrder = 4; glass.frustumCulled = false; this.root.add(glass); objs.push(glass); frame.push(glass);
     // the frame (Jerry 2026-12-17: the triangle frame looked cheap): a conservatory's, slender white ribs from the foot
     // to the crown, three rings round, a crown ring and a little brass finial on top; nothing where a bubble opens into
@@ -3210,6 +3230,8 @@ export class World {
     const steelM = new THREE.MeshStandardMaterial({ color: 0xcfd8e2, roughness: 0.3, metalness: 0.6, transparent: true });
     const rimM = new THREE.MeshStandardMaterial({ color: COL.white, roughness: 0.6, transparent: true });
     this.domeFrameMats = [strutM, hubM, archM, steelM, rimM];
+    this.domeRisePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);       // the frame grows up with the glass
+    for (const m of this.domeFrameMats) m.clippingPlanes = [this.domeRisePlane];
     const segs = [], at = (d, a, e) => new THREE.Vector3(d.cx + Math.cos(a) * Math.cos(e) * d.R, Math.sin(e) * d.H, d.cz + Math.sin(a) * Math.cos(e) * d.R);
     const add = (A, B, d, w) => { const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, z = (A.z + B.z) / 2; if (this.insideDomes(x, y, z, d) || inDoor(x, y, z)) return; segs.push([A, B, w]); };
     for (const d of domes) {
@@ -4801,7 +4823,8 @@ export class World {
     for (const p of this.pools || []) p.pool.visible = p.g.visible || (beat >= p.poolA && beat < p.dropB + 0.1);   // a lamp's pool of light: there while it hangs
     this.clearIceView(beat, dt, cam);
     this.t += dt;
-    FRONT.value = beat - this.P[0].beat + LEAD;             // the next place builds itself ahead of the line (waveMat)
+    FRONT.value = beat - this.P[0].beat + LEAD;
+    DRAWN.value = beat < 63.5 ? 0.06 : beat > 73.5 ? 1.2 : 0.06 + 1.14 * Math.pow((beat - 63.5) / 10, 1.7);   // (the drawing fills in over bars 16.4-19)             // the next place builds itself ahead of the line (waveMat)
     SNOWCOVER.value = swk(beat, CAVE) * (1 - swk(beat, AURORA));   // the cave is snowed on; the canyon before it is not (Jerry 2026-12-19: only a few trees carry snow)
     this.soilUpdate(beat, dt);
     this.codeTreeUpdate(beat, dt);
@@ -4855,9 +4878,14 @@ export class World {
     }
     this.pileUpdate(beat);
     if (this.domeFrame && beat > DOME - 8 && beat < SOIL + 6) {   // bar 6: the glass and its frame show as the walls fly off
-      const k = clamp((beat - (DOME - 1.4)) / 2.6, 0, 1), kk = k * k * (3 - 2 * k);
+      // (Jerry 2026-12-19: the hand-over from her room to the glass was ugly: a storm of tiles across the picture.) Now
+      // the walls peel away outward, and the glass room grows up out of the floor where they stood, from its foot to
+      // its crown, the rising edge lit; it is whole a beat and a half after the walls go
+      const k = clamp((beat - (DOME - 1.6)) / 1.0, 0, 1), kk = k * k * (3 - 2 * k), rise = clamp((beat - (DOME - 1.6)) / 3.2, 0, 1);
+      const Hm = Math.max(...this.domes.map(d => d.H)) + 2.5, h = rise >= 1 ? 1e4 : Hm * ease.inOut(rise);
       for (const o of this.domeFrame) o.visible = kk > 0.002;
-      this.domeGlass.uniforms.uOp.value = kk; this.domeGlass.uniforms.uT.value = this.t;
+      this.domeGlass.uniforms.uOp.value = kk; this.domeGlass.uniforms.uT.value = this.t; this.domeGlass.uniforms.uRise.value = h;
+      this.domeRisePlane.constant = h;
       for (const m of this.domeFrameMats) m.opacity = kk;
     }
     if (this.dust && this.dust.visible) {
