@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
-import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS } from './path.js';
+import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
@@ -104,16 +104,17 @@ function newRun(cp = null) {
   placeSeg(live, p.x, p.z, p.x, p.z, R.head.y, R.head.y); head.position.set(p.x, R.head.y + LINE_W / 2, p.z);
   cs.init = false; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity;
 }
-function addCorner(x, z, y = 0) {
+function addCorner(x, z, y = 0, gap = false) {
   const c = R.corners[R.corners.length - 1];
-  const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m);
+  if (!gap) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m); }   // (gap: it flew over that, path.js HOPS)
   R.corners.push({ x, z, y });
 }
 // where the head is at beat b; the line follows the route exactly while you keep up
 function stepLine(b) {
   if (R.mode === 'path') {
     while (R.bend < BENDS.length && BENDS[R.bend] <= b && (R.next > LASTC || BENDS[R.bend] < P[R.next].beat)) {   // a bend in a long run (path.js): the line goes on as a new piece
-      const k = BENDS[R.bend++], p = posAt(P, k); addCorner(p.x, p.z, yAt(P, k));
+      const k = BENDS[R.bend++], p = posAt(P, k), land = HOPS.some(h => h[1] === k); addCorner(p.x, p.z, yAt(P, k), land);
+      if (land) world.liftBurst(p.x, yAt(P, k), p.z);         // it lands: a ring of code tiles round the points it came down on
     }
     for (;;) {
       const k = R.next;
@@ -136,6 +137,7 @@ function stepLine(b) {
 const flip = d => d === 'A' ? 'B' : 'A';
 function tapAt(bt) {
   if (!R.alive) return;
+  if (R.mode === 'path' && hopAt(bt)) return;        // in the air a tap does nothing (as in the official levels)
   pulseHead();
   if (R.mode === 'path') {
     for (let j = R.next; j <= LASTC && P[j].beat <= bt + WIN; j++) {
@@ -474,7 +476,7 @@ function frame(now) {
   // line meshes
   if (R.alive) {
     const c = R.corners[R.corners.length - 1];
-    placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y);
+    placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
     head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
     headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z);
   }

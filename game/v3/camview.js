@@ -9,7 +9,7 @@
 // main.js (updateCam) and world.js (camGuess, which places trees and lamps out of the sight lines) both read it.
 export const VIEWS = [
   { b: 0, turn: 0, tilt: 0, far: 1 },              // her room in the morning, the glass room at night: the high everyday view
-  { b: 22.6, turn: -6, tilt: -9, far: 1.18, ease: 3 }, // bar 6.4: her room's walls go and the glass grows up round it: a little lower and back, to see it rise
+  { b: 22.6, turn: -6, tilt: -9, far: 1.1, ease: 3 }, // bar 6.4: her room's walls go and the glass grows up round it: a little lower and back, to see it rise
   { b: 27.5, turn: 0, tilt: 0, far: 1, ease: 3.5 },     // (and back up over the room under the glass)
   { b: 46, turn: -6, tilt: 2, far: 1, ease: 4 },
   // bars 12.4-16 (Jerry 2026-12-19: the earth blocks just popped up; the film moves the camera there): a slow crane move

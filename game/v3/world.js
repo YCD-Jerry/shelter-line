@@ -21,7 +21,7 @@
 // - close camera, few models, film colours.
 import * as THREE from 'three';
 import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
-import { MPB, SPB, LINE_W, distToPath, posAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH } from './path.js';
+import { MPB, SPB, LINE_W, distToPath, posAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 
@@ -2481,6 +2481,49 @@ export class World {
     make(L.puff, geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }),
       p => M.compose(v.set(p.x, p.gy + 0.32 * p.s + 0.05, p.z), q.identity(), sv.setScalar(p.s)));
     make(L.puff, stemGeo(), flatMat(0x6f9a44), p => M.compose(v.set(p.x, p.gy, p.z), q.identity(), sv.set(0.7, 0.32 * p.s, 0.7)));
+    // Round 10 (Jerry 2026-12-19: "太空". Measured: the grass is as busy as the official frames, but there were only 3-5
+    // things you could name on a meadow screen against their 15-30 in 3-5 groups): little groups along the way, one every
+    // beat or two, now this side, now that: a grey boulder with one or two smaller ones and moss, a round bush or two,
+    // flowers at their feet. Low things, so they hug the way; nothing tall near it.
+    const rocks = [], bushes = [], fl = [];
+    let side = 1;
+    for (let bt = MEADOW + 1.2; bt < M_DARK - 0.5; bt += 0.7 + r() * 0.8) {
+      if (bt > M_STONES - 0.5 && bt < M_HIGH + 0.5) continue;              // (the stones' stair has its own)
+      const o = posAt(P, bt), ax = o.dir === 'A' ? 0 : 1, az = 1 - ax;
+      side = r() < 0.75 ? -side : side;
+      const lat = side * (2.3 + r() * r() * 4.5), cx = o.x + ax * lat, cz = o.z + az * lat, gy = gyAt(cx, cz);
+      if (gy == null || Math.abs(gy - yAt(P, bt)) > 0.05) continue;
+      const big = 0.65 + r() * 0.6;
+      if (!this.fits(cx - big - 0.8, cx + big + 0.8, cz - big - 0.8, cz + big + 0.8, { b0: bt - 4, b1: bt + 4 })) continue;
+      if (distToPath(P, cx, cz, bt - 4, bt + 4) < HALF + 0.6 + big) continue;
+      this.boxes.push({ x0: cx - big, x1: cx + big, z0: cz - big, z1: cz + big });
+      const kind = r();
+      if (kind < 0.65) {                                                    // boulders: one big, one to three small round it
+        rocks.push({ x: cx, z: cz, gy, s: big, h: 0.55 + r() * 0.25, ry: r() * 6.28, k: Math.floor(r() * 4) });
+        for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
+          const a = r() * 6.28, d = big + 0.2 + r() * 0.5, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+          if (distToPath(P, x, z, bt - 4, bt + 4) < HALF + 0.35) continue;
+          rocks.push({ x, z, gy, s: 0.16 + r() * 0.24, h: 0.6 + r() * 0.3, ry: r() * 6.28, k: Math.floor(r() * 4) });
+        }
+      }
+      for (let i = 0, n = kind < 0.65 ? Math.floor(r() * 2) : 1 + Math.floor(r() * 2); i < n; i++) {   // round bushes
+        const a = r() * 6.28, d = kind < 0.65 ? big + 0.3 + r() * 0.5 : r() * 0.6, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, sb = 0.38 + r() * 0.3;
+        if (distToPath(P, x, z, bt - 4, bt + 4) < HALF + 0.35 + sb) continue;
+        bushes.push({ x, z, gy, s: sb, ry: r() * 6.28, k: Math.floor(r() * 3), col: MGREENS[Math.floor(r() * MGREENS.length)] });
+      }
+      const cols = BLOOMC[bloomPhrase(bt)] || BLOOMC.slope;                // and flowers at their feet
+      for (let i = 0, n = 3 + Math.floor(r() * 4); i < n; i++) {
+        const a = r() * 6.28, d = big * 0.7 + r() * 1.1, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+        if (distToPath(P, x, z, bt - 4, bt + 4) < HALF + 0.3) continue;
+        fl.push({ x, z, ry: r() * 6.28, s: 0.9 + r() * 0.5, y: gy + 0.08 + r() * 0.1, col: cols[Math.floor(r() * cols.length)] });
+      }
+    }
+    make(fl, petalsGeo(8, 0.15, 0.05, 0.22, 2), new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), flat, p => p.col);
+    make(fl, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)), () => 0xffc02e);
+    const rockM = new THREE.MeshStandardMaterial({ color: 0xcdc6b6, vertexColors: true, flatShading: true, roughness: 0.95 });
+    const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 0.05, 0);
+    for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), rockGeo(k), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
+    for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), clumpGeo(k), bushM, p => M.compose(v.set(p.x, p.gy + p.s * 0.5, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * 0.8, p.s)), p => p.col);
   }
   // ------------------------------------------------------------ depth: the room has walls (learned from the official
   // levels: tall things on both sides of the picture, strings across overhead, one bright place far ahead)
@@ -3722,29 +3765,29 @@ export class World {
       }
       g.visible = false; this.root.add(g); list.push({ g, top, beat, k: 0 });
     };
-    for (let i = 1; i < P.length - 1; i++) {                      // a stone under every corner that is off the ground (up to the high ground)
+    // Round 10 (official 大教堂 / 风暴: the line high up always runs on something you can see): the stones are a flat
+    // stair with no gaps. A stone under every corner off the ground, and between corners the run is filled with stones
+    // whose tops sit just under the line; each riser (path.js LIFTS[0].steps) is the front of the next, higher stone.
+    const ST = LIFT.steps || [], RISE = (LIFT.rise || 0) * MPB;
+    for (let i = 1; i < P.length - 1; i++) {
       const c = P[i], y = liftAt(c.beat); if (y < 0.12 || (c.beat > M_HIGH - 0.4 && c.beat < BAMBOO)) continue;
-      const sl = Math.max(Math.abs(slopeOf(i - 1)), Math.abs(slopeOf(i)));
-      stone(c.x, c.z, 1.75, 1.75, P[i - 1].dir, y - sl * 0.8 - 0.01, 0, c.beat, true);
+      stone(c.x, c.z, 1.75, 1.75, P[i - 1].dir, y - 0.01, 0, c.beat, true);
     }
-    for (let i = 0; i < P.length - 1; i++) {                      // and a row of them along each piece of the way between
+    for (let i = 0; i < P.length - 1; i++) {
       const p = P[i], q = P[i + 1]; if (q.beat < LIFT.a - 0.3 || p.beat > M_HIGH - 0.4) continue;
-      const L = (q.beat - p.beat) * MPB, ux = p.dir === 'A' ? 1 : 0, uz = 1 - ux, sl = slopeOf(i), tilt = Math.atan(sl);
-      let s = 0.875;
-      for (;;) {
-        const gap = 0.9 + r() * 1.0, len = 1.5 + r() * 1.3;           // a few big stones with clear gaps between them
-        const g0 = s, s0 = s + gap, s1 = Math.min(s0 + len, L - 0.875 - 0.25);
-        const gb = p.beat + (g0 + gap / 2) / MPB, gy = yAt(P, gb);
-        if (gy > 0.12 && gap >= 0.45) gaps.push({ x: p.x + ux * (g0 + gap / 2), z: p.z + uz * (g0 + gap / 2), len: gap, dir: p.dir, y: gy, beat: gb, tilt });
-        if (s1 - s0 < 0.9) {                                     // the rest is a gap up to the corner stone
-          const ge = L - 0.875, gl = ge - g0;
-          if (gl > 0.45) { const b2 = p.beat + (g0 + gl / 2) / MPB, y2 = yAt(P, b2); if (y2 > 0.12) gaps.push({ x: p.x + ux * (g0 + gl / 2), z: p.z + uz * (g0 + gl / 2), len: gl, dir: p.dir, y: y2, beat: b2, tilt }); }
-          break;
+      const L = (q.beat - p.beat) * MPB, ux = p.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      const cuts = [0.875];
+      for (const k of ST) if (k > p.beat && k < q.beat) { const sr = (k - p.beat) * MPB; cuts.push(sr, sr + RISE * 0.45); }
+      cuts.push(L - 0.875);
+      for (let j = 0; j + 1 < cuts.length; j += 2) {
+        const s0 = cuts[j], s1 = cuts[j + 1], len = s1 - s0; if (len < 0.3) continue;
+        const n = len > 3.2 ? 2 + Math.floor(r() * 2) : len > 1.6 ? 2 : 1, w = 1.5 + r() * 0.35;
+        let u = s0;
+        for (let k = 0; k < n; k++) {
+          const l = k === n - 1 ? s1 - u : len / n * (0.8 + r() * 0.4), sc = u + l / 2, bb = p.beat + sc / MPB, yy = yAt(P, bb);
+          if (yy > 0.12 && bb < M_HIGH + 0.2) stone(p.x + ux * sc, p.z + uz * sc, Math.max(0.3, l - 0.05), w, p.dir, yy - 0.01, 0, bb, false);
+          u += l;
         }
-        const sc = (s0 + s1) / 2, b = p.beat + sc / MPB, y = yAt(P, b);
-        if (b > M_HIGH - 0.3) break;
-        if (y > 0.12) stone(p.x + ux * sc, p.z + uz * sc, s1 - s0, 1.4 + r() * 0.5, p.dir, y - 0.01, tilt, b, false);
-        s = s1;
       }
     }
     // the code tiles for the gaps: two thin tiles each, at the line's underside
@@ -5069,11 +5112,13 @@ export class World {
     if (L2.b < this.endBeat) {
       // (Jerry 2026-12-19: not a fence of equal prisms) the ones under the line come at uneven steps and widths; round
       // them, clusters of very different sizes, now one great crystal standing taller than the line, now a few small ones
-      for (let b = L2.a + 0.1; b < Math.min(L2.d ?? 1e9, CLIFF + 0.75) - 0.03; b += 0.16 + r() * 0.32) {     // (on to where the ice begins: it carries the line from there)
-        const y = yAt(P, b); if (y < 0.4) continue;
-        const p = this.posAt(b), gb = b - 2.3, w = 0.5 + r() * r() * 0.9;
+      const cbs = (L2.hops || []).map((h, i, H) => h[1] + ((H[i + 1] ? H[i + 1][0] : h[1] + 0.3) - h[1]) * 0.5);   // one under each landing, for sure
+      for (let b = L2.a + 0.1; b < Math.min(L2.d ?? 1e9, CLIFF + 0.75) - 0.03; b += 0.16 + r() * 0.32) if (!cbs.some(c => Math.abs(c - b) < 0.1)) cbs.push(b);
+      for (const b of cbs) {     // (on to where the ice begins: it carries the line from there)
+        const y = yAt(P, b); if (y < 0.4 || hopAt(b - 0.06) || hopAt(b + 0.06)) continue;     // (none under a hop: it flies over open water)
+        const land = cbs.indexOf(b) < (L2.hops || []).length, p = this.posAt(b), gb = b - 2.3, w = land ? 1.05 + r() * 0.35 : 0.5 + r() * r() * 0.9;   // (a landing: a stout one)
         cry.push({ M: new THREE.Matrix4().compose(v.set(p.x + (r() - 0.5) * 0.12, -0.3, p.z + (r() - 0.5) * 0.12), q.setFromEuler(e.set(0, r() * 6, 0)), sv.set(w, y + 0.29, w * (0.8 + r() * 0.4))), col: GCRYC[Math.floor(r() * GCRYC.length)], gb, k: Math.floor(r() * 6) });
-        const roll = r(), n = roll < 0.25 ? 0 : roll < 0.8 ? 1 + Math.floor(r() * 3) : 4 + Math.floor(r() * 3);
+        const roll = r(), n = land ? 3 + Math.floor(r() * 3) : roll < 0.25 ? 0 : roll < 0.8 ? 1 + Math.floor(r() * 3) : 4 + Math.floor(r() * 3);
         for (let i = 0; i < n; i++) {
           const big = r() < 0.12, a = r() * 6.28, d = (big ? 1.4 : 0.5) + r() * (big ? 1.2 : 1.6), h = big ? y * (1.15 + r() * 0.6) + 0.6 : (0.12 + Math.pow(r(), 1.5) * 0.75) * y + 0.15, tilt = big ? 0.05 + r() * 0.15 : 0.15 + r() * 0.6;
           const ww = big ? 0.9 + r() * 0.7 : 0.18 + r() * r() * 0.8;
@@ -5189,7 +5234,7 @@ export class World {
       for (const side of [1, -1]) {
         let s = -0.4 + r() * 1.4;
         while (s < L + 0.4) {
-          const n = 1 + Math.floor(r() * 4), span = 0.8 + r() * 2.4;
+          const n = 2 + Math.floor(r() * 4), span = 0.8 + r() * 2.4;
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < CLIFF + 0.6 || beat > Math.min(this.endBeat - 1, BATH - 0.3)) continue;
             const R = 0.4 + r() * 0.75, near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.8);
@@ -5203,7 +5248,7 @@ export class World {
               spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.05, z), q, sv.set(R * 0.7, h, R * 0.7)), col: ICEC[Math.floor(r() * ICEC.length)], gb });
             } else blocks.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY + R * 0.25, z), q.setFromEuler(e.set((r() - 0.5) * 0.4, r() * 6.28, (r() - 0.5) * 0.4)), sv.set(R, R * (0.6 + r() * 0.5), R * (0.8 + r() * 0.4))), col: ICEC[Math.floor(r() * ICEC.length)], gb });
           }
-          s += span + 0.4 + r() * r() * 4;
+          s += span + 0.3 + r() * r() * 2.2;          // (round 10: tighter, more heaps: it read empty)
         }
       }
     }
