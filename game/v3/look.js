@@ -192,6 +192,7 @@ const SOILL = F([0.8, 0.84, 1.16], 0.8, 0.08, [0.95, 0.97, 1.0], 0.5, 0.16, 0.1,
 const WHITE = F([0.94, 0.94, 1.04], 0.5, 0.12, [1, 1, 1], 0.4, 0.2, 0.05, 0, 0);              // the white world (bars 16, 32)
 const SKETCH = F([1, 1, 1], 0, 0, [1, 1, 1], 0, 0, 0, 0, 0, 0);                                // the canyon as a line drawing: leave it alone
 const CANY = F([0.66, 0.72, 1.26], 0.9, 0.1, [0.62, 0.78, 1.0], 0.65, 0.16, 0.1, 0.36, 1);    // red rock, cobalt sky: blue-violet shade
+const CANYG = F([0.66, 0.72, 1.26], 0.9, 0.1, [1.0, 0.82, 0.55], 0.8, 0.16, 0.1, 0.36, 1);   // the canyon late in the afternoon: gold edges
 const SNOWL = F([0.62, 0.76, 1.3], 0.95, 0.16, [1.0, 0.78, 0.42], 0.95, 0.14, 0.07, 0, 0.6);  // golden backlight: blue shade, gold edges
 const CAVEL = F([0.66, 0.86, 1.2], 0.85, 0.12, [0.55, 0.95, 1.0], 0.75, 0.12, 0.06, 0, 0);    // icicle cave: cyan
 const AUR = F([0.62, 0.92, 1.1], 0.85, 0.12, [0.55, 1.0, 0.78], 0.7, 0.14, 0.06, 0, 0.5);     // aurora: teal, green edges
@@ -205,7 +206,7 @@ const DUSKL = F([0.68, 0.68, 1.22], 0.9, 0.1, [0.7, 0.8, 1.0], 0.6, 0.06, 0.07, 
 // keys: held from one to the next, blended in between (a cut's two keys sit either side of its front's run)
 const KEYS = [
   [-99, ROOM], [19.5, ROOM], [23.5, DOMEL], [44, DOMEL], [48, SOILL], [58, SOILL], [62.6, WHITE], [63.4, SKETCH], [74.3, SKETCH], [76, CANY],
-  [102.3, CANY], [104, SNOWL], [106.3, SNOWL], [108, CAVEL], [115.3, CAVEL], [117, AUR], [125, AUR], [127.4, WHITE], [129.5, MEAD], [174, MEAD],
+  [102.3, CANY], [104.5, CANYG], [106.3, CANYG], [108, CAVEL], [115.3, CAVEL], [117, AUR], [125, AUR], [127.4, WHITE], [129.5, MEAD], [174, MEAD],
   [177.5, MNIGHT], [189.6, MNIGHT], [191.5, BAMB], [205, BAMB], [208.5, CLIFFL], [222.75, CLIFFL], [224.45, BATHL], [231.8, BATHL], [233.5, BWL],
   [245.85, BWL], [247.55, DUSKL], [999, DUSKL],
 ];

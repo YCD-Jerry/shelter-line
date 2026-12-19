@@ -366,7 +366,9 @@ function updateCam(b, dt) {
   const m = R.alive ? routeMid(b) : { x: R.head.x, z: R.head.z };
   if (portrait && R.alive) {        // a tall picture is narrow: lean the view toward where the way is going, so a long run doesn't leave the screen
     const f = routeAhead(b); m.x = lerp(m.x, f.x, 0.45); m.z = lerp(m.z, f.z, 0.45);
-  }                                 // (round 8 check: was 0.35 over two beats with a field of view of 64; in a tall picture fewer
+  }
+  const F = R.alive && world.camFocus ? world.camFocus(b) : null;   // the big tree's move (bar 23.4): the aim leans toward it (world.js camGuess does the same)
+  if (F) { m.x = lerp(m.x, F.x, F.w); m.z = lerp(m.z, F.z, F.w); }                                 // (round 8 check: was 0.35 over two beats with a field of view of 64; in a tall picture fewer
                                     // than 3 beats of the way were in sight 9 % of the time, now 1.4 %, as in a wide one)
   const lead = portrait ? 3 : 3.5;              // the line sits a little below the middle; most of the picture is the way ahead
                                                 // (self-check 2026-12-16: was 8.5/5.5, the head sat at ~73 % of the height; R2 wants 55-65 %)
