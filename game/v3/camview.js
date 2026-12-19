@@ -1,0 +1,40 @@
+// The everyday camera's view, section by section (round 10, 2026-12-19, after the official level 情人节 studied frame
+// by frame). There the camera never cuts and never runs off for a close-up and back: each place has a view of its own
+// (the bedroom seen side on along its wall, the piers low toward the sun, the waiting hall from high up along the
+// aisle), and between places the camera turns slowly over to the next view (about 90 degrees in three seconds round
+// the wardrobe) while you keep playing, the head of the line near the middle and the next turns always in sight.
+//
+// Here each section has a view: turn (degrees off our usual diagonal look; + looks more along +Z (B), - more along +X (A)), tilt (degrees down from level; the usual is 40 wide / 46 tall) and far (distance
+// times the usual). Between two keys the view eases over `ease` beats, ending on the second key's beat.
+// main.js (updateCam) and world.js (camGuess, which places trees and lamps out of the sight lines) both read it.
+export const VIEWS = [
+  { b: 0, turn: 0, tilt: 0, far: 1 },              // her room in the morning, the glass room at night: the high everyday view
+  { b: 46, turn: -6, tilt: 2, far: 1, ease: 4 },    // the slabs of earth fly in: a little higher, a little round
+  { b: 75, turn: -14, tilt: -5, far: 1, ease: 5 }, // the canyon in colour: lower, round along the long runs toward +X (bars 19-20, 23)
+  { b: 103, turn: 6, tilt: -5, far: 1, ease: 4 }, // snow in the golden light: round the other way, toward the low sun
+  { b: 107.5, turn: 0, tilt: 4, far: 0.98, ease: 3 }, // the icicle cave: higher, down between the icicles
+  { b: 117, turn: 6, tilt: -6, far: 1, ease: 4 }, // the aurora: lower
+  { b: 123, turn: 0, tilt: -15, far: 0.96, ease: 5 }, // and lower still while you play, the sky coming into the top of the picture (then main.js's skyPose looks up)
+  { b: 131, turn: 6, tilt: 5, far: 1.08, ease: 5 }, // the meadow: higher and wider (Jerry 2026-12-19: like the film, she runs free over it)
+  { b: 151, turn: -10, tilt: 3, far: 1.08, ease: 6 }, // up on the high ground: round the other way, out over the hills
+  { b: 194, turn: 0, tilt: 4, far: 0.98, ease: 5 }, // the bamboo shallows: higher, down into the water
+  { b: 210, turn: 8, tilt: -3, far: 1, ease: 4 }, // the ice cliff under the purple night
+  { b: 225, turn: 16, tilt: 6, far: 1, ease: 3 },   // the bathroom: a doll's house from above, round toward the window
+  { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
+  { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 3 }, // her room at dusk
+];
+const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
+// the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }
+export function viewAt(b, portrait) {
+  const q = portrait ? 0.5 : 1;     // a tall picture is narrow: turn half as far, or the way ahead runs off its side
+  let A = VIEWS[0];
+  for (let i = 1; i < VIEWS.length; i++) {
+    const B = VIEWS[i];
+    if (b >= B.b) { A = B; continue; }
+    const e = B.ease || 4, k = (b - (B.b - e)) / e;
+    if (k <= 0) break;
+    const t = sm(Math.min(1, k));
+    return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t };
+  }
+  return { turn: q * A.turn * Math.PI / 180, tilt: A.tilt, far: A.far };
+}

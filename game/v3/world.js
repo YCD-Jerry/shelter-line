@@ -23,13 +23,13 @@ import * as THREE from 'three';
 import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
+import { viewAt } from './camview.js';
 
 // Round 5 (Jerry, 2026-12-17: "all elements must follow the film strictly"), every boundary set from the film's own cuts:
 export const DOME = 22;          // bar 6.3: her room's walls have broken into pixels (bar 6) and it is a glass room in the sky
 export const SOIL = 46;          // bar 12.3: the far hills are traced in light, slabs of olive earth fly in and pile up
 export const CANYON = 64;        // bar 17: the red rock canyon, first as a line drawing (bars 17-19), in colour from bar 19.4 (COLOUR)
 export const COLOUR = 75;        // bar 19.4: the film cuts to the canyon in colour (cobalt sky, red rock, the light pillar)
-const CANYON_ROAD = 88, ROAD_HW = 1.3;   // the canyon's dirt road runs to bar 23 (then the way is hidden between rocks); half its width
 export const SNOW = 103, CAVE = 107, AURORA = 116;  // the film's cuts: bar 26.4 snow on leaves in a golden light, 27.4 the icicle cave, 30.1 the aurora
 const TREE_A = 90.8, TREE_B = 97.4;   // the big tree: right of the way here (gem 3 in its shade), then left of it, well ahead (the film, bars 22-24)
 export const MEADOW = 128;        // bar 33: the first crown, and the meadow (film: running over the grass, stones in the sun, the swing tree)
@@ -1010,6 +1010,7 @@ function jitterGeo(base, amt, seed) {       // move each corner a little (shared
   }
   g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
+const REACTS = new Set(['bear', 'tower']);   // (see World.react)
 const EDGEC = [0x7d3324, 0x8a3a28, 0x74301f];      // the rocks that hug the hidden way: darker than the sand, one size, in a row
 const ROCKC = [0xa8492e, 0xbc5e3b, 0x93402a, 0xc9714a, 0xb2553a, 0xd08a5c];
 const GREENS = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c];
@@ -2215,7 +2216,7 @@ export class World {
       const b = beatNear(P, x, z);
       if (b >= MEADOW) continue;                                   // the meadow sows its own (meadowScatter)
       if (b >= SNOW) { (this._snowScatter = this._snowScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d, b }); continue; }
-      if (b >= CANYON && d < (b < CANYON_ROAD ? ROAD_HW + 0.55 : 1.8)) continue;   // (off the road and its curb; off the rocks that hug the hidden way)
+      if (b >= CANYON && d < 1.1) continue;
       if (b >= CANYON) { (this._canyonScatter = this._canyonScatter || []).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d }); continue; }
       if (b >= SOIL) continue;                                     // bars 13-16 lay their own ground
       (b < DOME ? day : dusk).push({ x, z, ry: r() * 6.28, s: 0.7 + r() * 0.7, c: r(), d });
@@ -2607,8 +2608,7 @@ export class World {
       : zone === 'dome' || zone === 'bath' || zone === 'dusk' ? kinds.slice().sort(() => r() - 0.5) : kinds;
     for (const kind of order) {
       const p = this.make(kind, c.beat);
-      const onRoad = zone === 'canyon' && c.beat < CANYON_ROAD;              // (the canyon's dirt road: the rock sits past its curb, not on it)
-      for (const ahead of onRoad ? [2.7, 3.0, 3.4] : [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
+      for (const ahead of [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
         const dist = ahead + p.d / 2;                                        // near edge `ahead` metres past the corner
         const x = c.x + ux * dist + ox * side, z = c.z + uz * dist + oz * side;
         const ry = din === 'A' ? -Math.PI / 2 : Math.PI;                    // front faces the oncoming line
@@ -2683,6 +2683,16 @@ export class World {
         g.position.y = base + 16 * (1 - f * f) + settle;
         pm.opacity = POOL * (0.75 + 0.25 * f);
       });
+    });
+  }
+  // the meadow's night lamps (Jerry 2026-12-19: no snapping into place, then swaying; just hang and sway): each one comes
+  // down slowly out of the dark, well ahead of the line, and comes to rest without a bounce
+  lowerIn(p, beat, dur = 4.5) {
+    const g = p.g, base = p.baseY || 0; g.visible = false;
+    this.at(beat - dur, (instant) => {
+      g.visible = true;
+      if (instant) { g.position.y = base; return; }
+      tween(dur * SPB, k => { g.position.y = base + 14 * (1 - ease.inOut(k)); });
     });
   }
   // night pieces slide up out of the floor a beat or so before the line gets there
@@ -3459,7 +3469,7 @@ export class World {
         const x = p.x + PX * sd * lat + PZ * al, z = p.z + PZ * sd * lat - PX * al;
         if (!this.lampClear(x, z, 5.2)) continue;
         const L = makePendant(r, 5.2, 'amber');
-        if (this.put(L, x, z, 0, { gap: 1.2 })) { this.nightLamps.push(L); this.dropIn(L, Math.floor(beatNear(P, x, z) - 1)); break; }
+        if (this.put(L, x, z, 0, { gap: 1.2 })) { this.nightLamps.push(L); this.lowerIn(L, beatNear(P, x, z) - 1.5); break; }
       }
     }
     for (const g of grow) this.growIn(g, beatNear(P, g.position.x, g.position.z), 3.6, 0.55);
@@ -3628,7 +3638,7 @@ export class World {
     }
   }
   // the swing tree (bars 45-48): a big tree on the far side of a straight run, one long limb reaching toward the way,
-  // a swing on two ropes with the bear on it. The swing keeps going, and every tap of the phrase gives it a push.
+  // a swing on two ropes with the bear on it. It hangs still; the tap as the line goes by sets it swinging (World.react).
   swingTree(r, grow) {
     const P = this.P, cands = [];
     for (let i = 0; i < P.length - 1; i++) {
@@ -3641,12 +3651,13 @@ export class World {
     // first spot that fits if none is clear)
     // (near the start of the run is best: the way turns toward the far side at the run's end, and the crown would
     // stand in front of it there)
-    for (const pass of [0, 1]) for (const best of cands) for (const fr of [0.5, 0.38, 0.26]) for (const lat of [7.0, 7.6, 8.4, 9.4]) {
+    for (const pass of [0, 1]) for (const best of cands) for (const fr of [0.5, 0.38, 0.26, 0.62, 0.16]) for (const lat of [7.0, 7.6, 8.4, 9.4, 10.6]) {
     const mb = lerp(best.a.beat, best.b.beat, fr), mp = this.posAt(mb), dir = best.a.dir, ux = dir === 'A' ? 0 : 1, uz = 1 - ux;   // (ux, uz): toward the far side
     {
       const t = makeTree(r, true, MGREENS, true), x = mp.x + ux * lat, z = mp.z + uz * lat, K = 0.8;
       t.g.scale.setScalar(K); t.H *= K; t.crown *= K;          // (a little smaller, so its crown keeps off the way that comes after)
-      if (!pass && !this.treeClear(x, z, { H: t.H, crown: t.crown - 2 })) continue;     // (the limb with the swing reaches in over the way on purpose)
+      if (!pass && !this.treeClear(x, z, { H: t.H, crown: t.crown - 2 })) continue;
+      if (pass) console.warn('swing tree: no clear spot');     // (the limb with the swing reaches in over the way on purpose)
       // the limb, and the swing hanging from it (local +x points back toward the way)
       const limbY = 5.3, reach = 4.5;
       const bark = flatMat(0x6b4a3a), limb = new THREE.Group(); limb.position.y = limbY; t.g.add(limb);
@@ -3656,7 +3667,7 @@ export class World {
       const L = limbY - 0.2 - 0.9, rope = mat(0xe8dcc0, { r: 0.9 });
       for (const o of [-0.42, 0.42]) { const rp = mesh(cyl(0.022, 0.022, L, 5), rope, o, -L / 2, 0); piv.add(rp); }
       const seat = mesh(rbox(1.25, 0.1, 0.46, 0.035), mat(0xc9473d, { r: 0.6 }), 0, -L, 0); piv.add(seat);
-      const bear = makeBear(); bear.g.scale.setScalar(0.3); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
+      const bear = makeBear(); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
       // the tree is turned so its limb points at the way
       const ry = Math.atan2(uz, -ux);           // local +x -> (-ux, -uz)
       if (!this.put(t, x, z, ry, { gap: 1.8 })) { continue; }
@@ -3706,8 +3717,8 @@ export class World {
     const S = this.swing;
     if (S) {
       const w = Math.sqrt(9.8 / S.L);
-      let ang = 0.3 * Math.sin(this.t * w);
-      for (const t0 of S.push) { const d = this.t - t0; if (d > 0 && d < 9) ang += 0.2 * Math.sin(d * w) * Math.exp(-d * 0.4); }
+      let ang = 0;            // it hangs still (Jerry 2026-12-19) until the line comes by and you tap: the wind of it sets the swing going
+      for (const t0 of S.push) { const d = this.t - t0; if (d > 0 && d < 14) ang += 0.42 * Math.sin(d * w) * Math.min(1, d * 3) * Math.exp(-d * 0.22); }
       S.piv.rotation.x = clamp(ang, -0.9, 0.9);
       if (S.push.length > 8) S.push.shift();
       const f = this.flicker(beat); S.bear.g.visible = !f.gone;    // in the black-and-white flickers the swing is empty
@@ -3775,8 +3786,8 @@ export class World {
     o.gray = swk(beat, BW) * (1 - swk(beat, DUSK));                   // bars 59.1-62.2: black and white but for the pink line and red
     o.black = clamp((beat - (M_DARK + 0.05)) / 0.35, 0, 1) * (1 - clamp((beat - (BAMBOO - 0.45)) / 0.45, 0, 1));   // bar 48.3: black (the film), the line alone
     o.sketch = beat < 62.9 ? 0 : smooth((beat - 62.9) / 0.7) * (1 - smooth((beat - (COLOUR - SWA)) / (SWA + SWB)));   // the colour comes back over a second
-    o.wipe = clamp((beat - 82.15) / 0.55, 0, 1); o.wipeA = o.wipe > 0 ? 0.92 * (1 - clamp((beat - 82.95) / 0.45, 0, 1)) : 0;
-    o.pix = beat < 124.95 ? 0 : beat < 126.6 ? clamp((beat - 124.95) / 0.85, 0, 1) : 1 - clamp((beat - 126.6) / 0.35, 0, 1);
+    o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
+    o.pix = beat < 126.35 ? 0 : beat < 127.25 ? clamp((beat - 126.35) / 0.9, 0, 1) : 1 - clamp((beat - 127.25) / 0.4, 0, 1);   // (later: the aurora is seen first)
     return o;
   }
   takeCrown(cr) {
@@ -4146,8 +4157,9 @@ export class World {
     }
   }
   // one mesh of all the stones (baked shading x their colour), each rising with the front
-  stoneMesh(list, seed) {
-    const vars = [0, 1, 2, 3].map(i => shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 1, 2), 0.22, seed + i), 0.62, 1.05, 0.25).toNonIndexed());
+  stoneMesh(list, seed, round = false) {
+    const vars = [0, 1, 2, 3].map(i => round ? shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.34, seed + i).scale(1, 0.72, 1), 0.58, 1.06, 0.22).toNonIndexed()
+      : shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 1, 2), 0.22, seed + i), 0.62, 1.05, 0.25).toNonIndexed());
     const pos = [], nor = [], col = [], wb = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), nm = new THREE.Matrix3();
     list.forEach((s, i) => {
       const g = vars[i % 4].clone(); M.compose(v.set(s.x, s.y ?? s.sy * 0.38, s.z), q.setFromAxisAngle(up, s.ry), sc.set(s.sx, s.sy, s.sz)); g.applyMatrix4(M);
@@ -4184,21 +4196,32 @@ export class World {
   }
   // the canyon's way (prototype for the whole level): bars 17-22 a dirt road with a curb of grey stones (地球, 33 s);
   // bars 22-26 the road is hidden and red rocks hug both sides of the way, the ground beyond them filled (地球, 46 s)
+  // Jerry 2026-12-19: no curbs, no walls of stones boxing the line in. Loose rocks, a few at a time, lie here and there
+  // along both sides, so the way is the gap they leave: clear, but not spelled out (like 地球's red balls). Sizes,
+  // distances and gaps all differ; now and then a pair faces each other across the way like a gate.
   canyonWay() {
-    const r = rng(2412), A = CANYON + 0.3, B = CANYON_ROAD, C = SNOW - 0.4, HW = ROAD_HW, objs = [];
-    const dt = dirtTex(); dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
-    objs.push(this.roadMesh(A, B, HW, 0.05, new THREE.MeshStandardMaterial({ map: dt, roughness: 0.95 })));
-    const curb = [], GREY = [0x9a8f97, 0x8b8089, 0xa79ca2, 0x7f7580];
-    for (const side of [1, -1]) this.edgeStones(this.wayEdge(A, B, side * (HW + 0.22)), { step: 0.78, size: 0.55, tall: 0.62, turn: 0.35, keep: HW - 0.05, cols: GREY, b0: A, b1: B }, r, curb);
-    objs.push(this.stoneMesh(curb, 610));
-    // the hidden half: one even row of dark rocks right at each edge (they are the way's edge), a few bigger ones behind
-    const rocks = [];
-    for (const side of [1, -1]) {
-      this.edgeStones(this.wayEdge(B - 1, C, side * 1.3), { step: 0.95, size: 0.78, tall: 0.85, turn: 0.2, vary: 0.15, keep: 1.0, cols: EDGEC, b0: B - 1, b1: C }, r, rocks);
-      this.edgeStones(this.wayEdge(B - 1, C, side * 3.4), { step: 4.2, size: 1.5, tall: 0.7, turn: 0.5, vary: 0.3, keep: 2.6, cols: ROCKC, b0: B - 1, b1: C }, r, rocks);
+    const r = rng(2412), A = COLOUR - 2, C = SNOW - 0.6, P = this.P, rocks = [];
+    for (let k = 0; k < P.length - 1; k++) {
+      const a = P[k], c = P[k + 1]; if (c.beat <= A || a.beat >= C) continue;
+      const ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux, nx = a.dir === 'A' ? 0 : -1, nz = a.dir === 'A' ? 1 : 0;
+      const s0 = Math.max(0, (A - a.beat) * MPB), s1 = (Math.min(c.beat, C) - a.beat) * MPB;
+      for (let t = s0 + r() * 2; t < s1; t += 1.6 + r() * 2.8) {
+        if (r() < 0.3) continue;                                         // gaps: the way is not walled
+        const gate = r() < 0.22;
+        for (const side of gate ? [1, -1] : [r() < 0.5 ? 1 : -1]) {
+          const sz = 0.55 + r() * r() * 1.3, off = 1.05 + sz * 0.95 + r() * 1.4;
+          const x = a.x + ux * t + nx * side * off, z = a.z + uz * t + nz * side * off;
+          if (distToPath(P, x, z, A - 3, C + 3) < 0.75 + sz * 0.9) continue;   // (the way that comes back past here)
+          rocks.push({ x, z, y: sz * 0.4, ry: r() * 6.28, sx: sz * (1 + r() * 0.35), sy: sz * (0.75 + r() * 0.5), sz: sz * (0.85 + r() * 0.3), col: (r() < 0.6 ? ROCKC : EDGEC)[Math.floor(r() * 3)] });
+          for (let j = 0, n = Math.floor(r() * 3); j < n; j++) {        // a pebble or two beside it
+            const a2 = r() * 6.28, d2 = sz * (1.1 + r() * 0.6), ps = 0.18 + r() * 0.25, px = x + Math.cos(a2) * d2, pz = z + Math.sin(a2) * d2;
+            if (distToPath(P, px, pz, A - 3, C + 3) < 0.7) continue;
+            rocks.push({ x: px, z: pz, y: ps * 0.3, ry: r() * 6.28, sx: ps * 1.2, sy: ps * 0.8, sz: ps, col: ROCKC[Math.floor(r() * 3)] });
+          }
+        }
+      }
     }
-    objs.push(this.stoneMesh(rocks, 640));
-    for (const o of objs) { o.visible = false; this.root.add(o); this.canyonObjs.push(o); }
+    const m = this.stoneMesh(rocks, 640, true); m.visible = false; this.root.add(m); this.canyonObjs.push(m);
   }
   // the canyon's sky (seen when the camera goes down among the rocks in bar 20): deep cobalt overhead, lighter on the
   // sun's side, wisps of cloud; at the horizon it is the fog's colour, so the far ground runs into it
@@ -4361,31 +4384,21 @@ export class World {
     this.lastBeat = beat;
   }
   // the tap on corner k landed: its piece answers (and the lamps hanging near it)
+  // what a tap does. Jerry 2026-12-19: small things jiggling, glowing and hopping on every tap mean nothing and look odd;
+  // keep only answers that mean something: the bear, things being built on the beat (the block towers), the snow shaken
+  // off the trees, rings on the water, the swing set going by the wind of the line. Everything else stays still.
   react(k) {
     const P = this.P, c = P[k], p = this.cornerProp.get(k);
-    if (p) p.react();
-    else {                    // nothing stands at this corner: the nearest thing answers instead
-      let best = null, bd = 9; for (const q of this.props) { if (!q.box) continue; const d = Math.hypot((q.box.x0 + q.box.x1) / 2 - c.x, (q.box.z0 + q.box.z1) / 2 - c.z); if (d < bd) { bd = d; best = q; } }
-      if (best) best.react();
-    }
+    if (p && REACTS.has(p.kind)) p.react();
     if (this.bear && c.beat >= 9.5 && c.beat <= 18) this.bear.react();
     if (Math.abs(c.beat - 20) < 0.01 && this.table) this.table.react();
     if (c.beat >= SNOW - 0.1 && c.beat < CAVE - 0.05) this.shakeSnow();      // the snow's trees drop clumps of snow
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); return; }   // the shallows: rings of light go out over the water
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
-    if (c.beat >= CLIFF + 0.5) { if (p) this.petalBurst(p.g.position.x, p.g.position.y + 1.3, p.g.position.z, 0xdcd8ff, 10); return; }   // the ice: a puff of frost
-    if (c.beat >= MEADOW - 0.5) {          // the meadow: a bush of flowers sheds petals, the stones catch the light, the swing gets a push
-      const ph = bloomPhrase(c.beat);
-      if (p && p.kind === 'bloom') this.petalBurst(p.g.position.x, p.g.position.y + 0.9, p.g.position.z, p.col, 12);
-      if (ph === 'stones') for (const s of this.stones || []) if (Math.hypot(s.x - c.x, s.z - c.z) < 20) s.glow = 1;
-      if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);
-      if (ph === 'night') for (const q of this.nightLamps || []) if (Math.hypot(q.g.position.x - c.x, q.g.position.z - c.z) < 16) q.react();
-      if (ph === 'swing' && this.swing) this.swing.push.push(this.t);
-      return;
-    }
-    const lamps = c.beat >= this.domeDoor - 1 && c.beat < SOIL ? this.domePend : null;
-    for (const q of lamps || []) {
-      const d = Math.hypot(q.g.position.x - c.x, q.g.position.z - c.z); if (d < 14 && q.g.visible) q.react();
+    if (c.beat >= CLIFF + 0.5) return;
+    if (c.beat >= MEADOW - 0.5) {
+      if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
+      if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
   }
   takeGem(gm) {
@@ -4419,7 +4432,8 @@ export class World {
     const bn = beatNear(this.P, x, z), cams = this.camCache || (this.camCache = new Map());
     for (let b = Math.max(0, Math.round((bn - 10) * 2) / 2); b <= Math.min(this.endBeat - 0.5, bn + 3); b += 0.5) for (const portrait of [false, true]) {
       const key = b + (portrait ? 'p' : 'l'); let C = cams.get(key); if (!C) cams.set(key, C = this.camGuess(b, portrait));
-      if (Math.hypot(C.x - x, C.z - z) > 55) continue;
+      const cd = Math.hypot(C.x - x, C.z - z); if (cd > 55) continue;
+      for (const [rad, y0, y1] of parts) if (cd < rad + 1.5 && C.y > y0 - 1.5 && C.y < y1 + 1.5) return false;   // (the camera itself would be inside it: 2026-12-19, a crown filled the screen at beat 169)
       for (let s = 0; s <= 3.5; s += 0.5) for (const [rad, y0, y1] of parts) if (this.blocksSight(C, b + s, x, z, rad, y0, y1)) return false;
     }
     return true;
@@ -4658,7 +4672,7 @@ export class World {
     for (let t = -0.9; t <= 0.9001; t += 0.3) { const p = this.posAt(b + t); mx += p.x; mz += p.z; n++; }
     mx /= n; mz /= n;
     if (portrait) { let ax = 0, az = 0, k = 0; for (let t = 0; t <= 3.0001; t += 0.3) { const p = this.posAt(b + t); ax += p.x; az += p.z; k++; } mx = lerp(mx, ax / k, 0.45); mz = lerp(mz, az / k, 0.45); }
-    const lead = portrait ? 3 : 3.5, D = portrait ? 26 : 19.5, pitch = (portrait ? 46 : 40) * Math.PI / 180, yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05;
+    const V = viewAt(b, portrait), lead = portrait ? 3 : 3.5, D = (portrait ? 26 : 19.5) * V.far, pitch = ((portrait ? 46 : 40) + V.tilt) * Math.PI / 180, yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;
     const tx = mx + Math.SQRT1_2 * lead, tz = mz + Math.SQRT1_2 * lead;
     return { x: tx - Math.cos(pitch) * D * Math.cos(yaw), y: Math.sin(pitch) * D + yAt(this.P, b), z: tz - Math.cos(pitch) * D * Math.sin(yaw) };   // (it rises with the line)
   }

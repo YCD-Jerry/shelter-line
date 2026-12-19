@@ -17,6 +17,7 @@ import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/t
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS } from './path.js';
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, glow } from './world.js';
 import { GRADE } from './look.js';
+import { viewAt } from './camview.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -178,7 +179,7 @@ $('file').addEventListener('change', async e => {
 });
 $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('没有音乐，只看画面'); ready(); });
 $('restart').addEventListener('pointerdown', e => e.stopPropagation());
-$('restart').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'end') { newRun(); startRun(); } });
+$('restart').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'end' || state === 'ready') { newRun(); startRun(); } });
 
 async function startRun() {
   state = 'starting';
@@ -200,6 +201,14 @@ function fail(b) {
   $('cardHint').textContent = R.crown ? (R.crown.save ? '点一下屏幕，或按 F 从上一个复活点接着来' : '点一下屏幕，或按 F 从皇冠接着来') : '点一下屏幕，或按 F 再来一次';
   $('restart').style.display = R.crown ? '' : 'none';
   setTimeout(() => { if (state === 'fail') $('card').classList.remove('hidden'); }, 700);
+  setTimeout(() => { if (state === 'fail') prepRun(); }, 900);
+}
+// Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
+// your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
+function prepRun() {
+  if (state !== 'fail') return;
+  newRun(R.crown || null); state = 'ready'; since = performance.now();
+  if (renderer.compileAsync) renderer.compileAsync(scene, cam).catch(() => {});
 }
 function finish() {
   state = 'end'; since = performance.now();
@@ -224,8 +233,9 @@ function onTap(perf) {
   if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) tapAt(bt); return; }   // (the run-up to a crown runs by itself)
   if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
+  if (state === 'ready') { if (performance.now() - since > 150) startRun(); return; }   // (built while the card was up)
   if (performance.now() - since < 700) return;
-  if (state === 'fail' && R.crown) { newRun(R.crown); startRun(); return; }   // back to the crown
+  if (state === 'fail' && performance.now() - since >= 700) { prepRun(); startRun(); return; }
   if (state === 'fail' || state === 'end') { newRun(); startRun(); }
 }
 // ---------------------------------------------------------------- pause (Jerry, 2026-12-16): P at any time, Space too in auto mode
@@ -285,8 +295,8 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
 const SHOTS = [
   // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
   // was the most annoying thing; the official levels keep one view while you play)
-  { a: 123.6, ramp: 1.7, b: 127.9, out: 1.7, pose: skyPose },   // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
-  { a: 203.85, ramp: 1.7, b: 208.6, out: 1.7, pose: crystalPose },   // bars 51-52: down in the water among the bamboo, looking up at the line on the crystals' tips
+  { a: 123.6, ramp: 2.6, b: 127.9, out: 1.5, pose: skyPose },   // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
+  { a: 203.85, ramp: 2.2, b: 208.6, out: 2.0, pose: crystalPose },   // bars 51-52: down in the water among the bamboo, looking up at the line on the crystals' tips
   { a: 219.75, ramp: 1.8, b: 223.95, out: 1.9, pose: cliffPose },      // bars 55-56: far out over the valley, the line small on the edge of the ice cliff, the frozen falls below it; swung back in before the bath
   { a: 229.55, ramp: 0.9, b: 231.4, out: 0.9, pose: planetPose },     // bar 58: the camera tips up from where it is to the red planet over the dead land, and back down
   { a: 251.75, ramp: 1.6, b: 999, out: 1, pose: duskPose },           // bar 64: down beside her bed, the bear on it and the blue window behind, the line going by
@@ -363,10 +373,11 @@ function updateCam(b, dt) {
   const tx = m.x + FWD * lead, tz = m.z + FWD * lead;
   if (!cs.init) { cs.x = tx; cs.z = tz; cs.init = true; }
   const k = 1 - Math.exp(-dt * (R.alive ? 10 : 2)); cs.x += (tx - cs.x) * k; cs.z += (tz - cs.z) * k;
-  const D = (portrait ? 26 : 19.5), pitch = THREE.MathUtils.degToRad(portrait ? 46 : 40);   // self-check 2026-12-16: was 29/24; a little closer so the line is ~5 % of the short side (R1)
+  const V = viewAt(b, portrait);               // this section's view (camview.js: round 10, after the official 情人节)
+  const D = (portrait ? 26 : 19.5) * V.far, pitch = THREE.MathUtils.degToRad((portrait ? 46 : 40) + V.tilt);   // self-check 2026-12-16: was 29/24; a little closer so the line is ~5 % of the short side (R1)
   cs.shake *= Math.exp(-dt * 6);
   const sx = (Math.random() - 0.5) * cs.shake, sz = (Math.random() - 0.5) * cs.shake;
-  const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05;     // a little off the diagonal, drifting slowly: never a flat plan view
+  const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;     // a little off the diagonal, drifting slowly: never a flat plan view
   const hy = cs.y = (cs.y ?? 0) + (((R.alive ? R.head.y : cs.y) || 0) - (cs.y ?? 0)) * Math.min(1, dt * 6);   // up with the line on the stones (bars 37-40)
   camP.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D + hy, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
   camT.set(cs.x + sx, hy, cs.z + sz);
