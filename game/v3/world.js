@@ -4553,7 +4553,8 @@ export class World {
         if (m.beat < CAVE) continue;                 // bar 26.4-27.3: the snowed canyon and the snow's trees (placeBigTree), nothing more
         if (m.beat >= AURORA) {
           // snow field: stands of pines, and soft white hills further out
-          const p = makePine(r, 1.4 + r() * 1.1); p.g.position.set(x, 0, z); p.g.userData.zb = m.beat; this.root.add(p.g); show.push(p.g);
+          const S1 = 1.4 + r() * 1.1; if (!this.auroraClear(x, z, 1.7 * S1, 6 * S1, m.beat)) continue;   // (never between the low camera and the line, nor where the camera comes back up out of the look at the sky)
+          const p = makePine(r, S1); p.g.position.set(x, 0, z); p.g.userData.zb = m.beat; this.root.add(p.g); show.push(p.g);
           if (r() < 0.5) { const p2 = makePine(r, 1.0 + r() * 0.6); p2.g.position.set(x + (r() - 0.5) * 3.5, 0, z + (r() - 0.5) * 3.5); p2.g.userData.zb = m.beat; this.root.add(p2.g); show.push(p2.g); }
           // soft drifts (smooth, not faceted: from above the facets read as flat terraces); none by the last run,
           // where the camera comes down to the snow and they would fill the foreground
@@ -6226,6 +6227,19 @@ export class World {
     const k = ease.inOut(clamp((b - TMOVE.U1) / (TMOVE.G1 - TMOVE.U1), 0, 1));
     const w = 0.25 * smooth(clamp((b - (TMOVE.U0 - 0.8)) / 1.4, 0, 1)) * (1 - smooth(clamp((b - (TMOVE.D1 - 0.1)) / 1.7, 0, 1)));
     return { x: lerp(a.x, c.x, k), z: lerp(a.z, c.z, k), w };
+  }
+  // a pine of the aurora's snow field at (x, z): does it leave the line in sight from the everyday camera (low there:
+  // camview 117.6, 121.4), and stay out of the way the camera takes down to the snow and back up (main.js skyPose)?
+  auroraClear(x, z, rad, H, bn) {
+    if (!this.clearView(x, z, rad, H, bn, 0, [], 3)) return false;
+    const segD = (ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, t = clamp(((x - ax) * dx + (z - az) * dz) / L, 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+    for (let b = 121.2; b <= MEADOW + 1.2; b += 0.3) for (const portrait of [false, true]) {
+      const h = this.posAt(Math.min(b, MEADOW - 0.01)), q = posAt(this.P, Math.min(b, MEADOW - 0.01)), d = q.dir === 'A' ? [1, 0] : [0, 1], back = portrait ? 9 : 7.5;
+      const lx = h.x - d[0] * back - d[1] * 1.3, lz = h.z - d[1] * back + d[0] * 1.3, C = this.camGuess(b, portrait);
+      if (segD(lx, lz, C.x, C.z) < rad + 2.6) return false;             // the camera's way between the two views
+      if (segD(lx, lz, h.x + d[0] * 6, h.z + d[1] * 6) < rad + 1.4) return false;   // the low view of the line itself
+    }
+    return true;
   }
   camGuess(b, portrait) {         // where main.js's everyday camera is when the line is at beat b (roughly)
     let mx = 0, mz = 0, n = 0;
