@@ -2969,9 +2969,9 @@ export class World {
       { b: 125.2, sun: [0xa8ffd8, 0.8, 10, -20], hs: 0x3f7a8f, hg: 0x101a2a, hi: 0.65, bg: 0x0b1a2b, cloud: [0x1a3a44, 0.4], ex: 1.06, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0.9, win: 0, bloom: 0.95, aces: 0.2, sat: 1.0 },
       // bar 32 (the film): the sky breaks into white squares (post 'pix'), all white, then a deep blue sky with the sun
       // and towering clouds; the meadow after the crown
-      { b: 126.2, sun: [0xffffff, 3.2, -36, -18], hs: 0xeaf2ff, hg: 0x5f6e3c, hi: 1.0, bg: 0xffffff, cloud: [0xffffff, 0.95], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.45, sat: 1.0 },
-      { b: 126.75, sun: [0xfff6e8, 3.4, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0x5f95e4, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.5, sat: 1.12 },
-      { b: 127.6, sun: [0xfff6e8, 3.4, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0x6a9fe8, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.5, sat: 1.1 },
+      { b: 126.5, sun: [0xffd4a8, 1.9, -36, -18], hs: 0x7ea4d8, hg: 0x2c3c34, hi: 0.8, bg: 0x2c5596, cloud: [0xffffff, 0.6], ex: 1.03, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0.35, win: 0, bloom: 0.75, aces: 0.32, sat: 1.05 },   // dawn: the dark blue lightens, the first warm light
+      { b: 127.4, sun: [0xfff6e8, 3.4, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0x5f95e4, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.5, sat: 1.12 },
+      { b: 127.8, sun: [0xfff6e8, 3.4, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0x6a9fe8, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.5, sat: 1.1 },
       { b: 128.6, sun: [0xfff0d8, 3.2, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0xcde5f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.5, sat: 1.08 },
       { b: 139.4, sun: [0xfff0d8, 3.2, -36, -18], hs: 0xc4defc, hg: 0x5f6e3c, hi: 0.95, bg: 0xcde5f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.5, sat: 1.08 },
       // bars 36-38: noon, the sun high over the stones that carry the line up
@@ -4773,14 +4773,16 @@ export class World {
     const on = beat >= AURORA - SWA && beat < MEADOW + 2.5;
     if (this._aurOn !== on) { this._aurOn = on; for (const o of this.auroraObjs) o.visible = on; }
     if (!on) { this.morning.visible = false; return; }
-    const dk = beat >= MORNING ? 1 : 0;
+    // dawn: from 125.7 to 127.5 the aurora and the stars fade as the sky lightens to blue and the sun and clouds come up in it (no cut, no white)
+    const dk = smooth(clamp((beat - 125.7) / 1.8, 0, 1)), sun = smooth(clamp((beat - 126.3) / 1.3, 0, 1));
     for (const m of this.aurMats) { m.uniforms.uT.value = this.t; m.uniforms.uOp.value = (1 - dk) * m.userData.k * swk(beat, AURORA); }
-    for (const c of this.aurCurtains) c.visible = !dk;
+    for (const c of this.aurCurtains) c.visible = dk < 0.999;
     for (const q of this.aurPools || []) q.m.opacity = (1 - dk) * swk(beat, AURORA) * q.k * (0.65 + 0.35 * Math.sin(this.t * 0.5 + q.ph));
-    this.skyStars.visible = !dk; this.morning.visible = !!dk;
+    this.skyStars.visible = dk < 0.999; this.skyStars.material.opacity = 0.85 * (1 - dk); this.morning.visible = sun > 0.001;
+    for (const o of this.morning.children) { if (o.userData.op0 === undefined) o.userData.op0 = o.material.opacity; o.material.opacity = o.userData.op0 * sun; }
     if (cam) { this.skyDome.position.copy(cam); this.skyStars.position.copy(cam); this.morning.position.copy(cam); this.aurG.position.set(cam.x, 0, cam.z); this.aurG.rotation.y = this.aurYaw; }
     this.skyMat.uniforms.uH.value.copy(bg);
-    this.skyMat.uniforms.uZ.value.setHex(dk ? 0x1f52c4 : 0x020611);
+    this.skyMat.uniforms.uZ.value.setHex(0x020611).lerp(this._dawnZ || (this._dawnZ = new THREE.Color(0x1f52c4)), dk);
     this.skyMat.uniforms.uG.value.setHex(0x0c3a35).multiplyScalar(1 - dk);
   }
 
@@ -5193,7 +5195,7 @@ export class World {
     o.sketch = beat < 62.5 ? 0 : smooth((beat - 62.5) / 0.7) * (1 - smooth((beat - (COLOUR - SWA)) / (SWA + SWB)));   // the colour comes back over a second
     if (beat > DRAW - 0.5) o.sketch = Math.max(o.sketch, smooth((beat - (DRAW - 0.5)) / 0.8) * (1 - smooth((beat - (PIXEL - 0.2)) / 1.9)));   // bars 65.3-66: the street on her tablet, a line drawing; the cyan pixels rebuild it in colour
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
-    o.pix = beat < 126.35 ? 0 : beat < 127.25 ? clamp((beat - 126.35) / 0.9, 0, 1) : 1 - clamp((beat - 127.25) / 0.4, 0, 1);   // (later: the aurora is seen first)
+    o.pix = 0;   // (no white-out between the aurora and the meadow: the night turns to morning in plain sight, auroraUpdate)
     if (beat > 270.6 && beat < 271.9) o.pix = Math.max(o.pix || 0, 0.55 * Math.sin(Math.PI * (beat - 270.6) / 1.3));   // bar 68.7: the tablet glitches (the film), and the memory comes
     return o;
   }

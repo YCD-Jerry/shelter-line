@@ -372,9 +372,12 @@ const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
 function skyPose(b, o, portrait) {
   const h = R.head, p = posAt(P, Math.min(b, MEADOW - 0.01)), d = p.dir === 'A' ? [1, 0] : [0, 1], s = [-d[1], d[0]];
   const back = portrait ? 9 : 7.5, off = portrait ? 0.3 : 1.3;        // a tall picture is narrow: keep the line near the middle
-  o.pos.set(h.x - d[0] * back + s[0] * off, portrait ? 2.2 : 1.8, h.z - d[1] * back + s[1] * off);
+  // (as the dawn comes, 126.2 on, the view itself rises and looks down toward the line again, so the way back to the
+  // everyday camera never loses the line or looks at empty sky)
+  const dn = state === 'end' ? 0 : smoother(clamp((b - 126.2) / 1.3, 0, 1)), bk = back + 5 * dn, ld = 40 - 33 * dn;
+  o.pos.set(h.x - d[0] * bk + s[0] * off, (portrait ? 2.2 : 1.8) + 8.5 * dn, h.z - d[1] * bk + s[1] * off);
   const up = state === 'end' ? 20 * ease.inOut(clamp((performance.now() - since) / 4500, 0, 1)) : 0;   // after the crown: tip up into the sky
-  o.look.set(h.x + d[0] * 40, 9.2 + up, h.z + d[1] * 40);
+  o.look.set(h.x + d[0] * ld, 9.2 * (1 - dn) + 0.6 * dn + up, h.z + d[1] * ld);
   o.fov = portrait ? 64 : 52;
 }
 
