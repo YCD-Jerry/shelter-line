@@ -37,6 +37,10 @@ export const VIEWS = [
   { b: 257.6, turn: 4, tilt: -9, far: 1.08, ease: 4 },  // (round 12) bar 65.1: her room a glass box in the sky: lower and back, to see the box afloat over the clouds ahead
   { b: 261.8, turn: 6, tilt: -10, far: 1.0, ease: 4.5 }, // the street on her tablet: lower, round to look down the street between the houses
   { b: 267, turn: 0, tilt: -13, far: 0.98, ease: 4.5 },  // rebuilt, real: lower still, the wires across the sky and the light pillar far down it
+  { b: 273.6, turn: -6, tilt: -6, far: 0.96, ease: 4 },  // (round 13) bar 69: the golden room: a little closer, round toward the sunny screens
+  { b: 279.6, turn: 8, tilt: -12, far: 1.0, ease: 4.5 },  // the cherry path: low, looking down it toward the bright door
+  { b: 283.8, turn: 0, tilt: -2, far: 1.06, ease: 4 },    // the white: back up and wider, the rows of pixels
+  { b: 287.8, turn: -4, tilt: 9, far: 1.14, ease: 4 },    // falling: higher and further back, looking down past the island into the purple whirl
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
 // the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }

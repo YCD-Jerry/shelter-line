@@ -21,7 +21,7 @@
 // - close camera, few models, film colours.
 import * as THREE from 'three';
 import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
-import { MPB, SPB, LINE_W, distToPath, posAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
+import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 
@@ -39,6 +39,13 @@ export const BAMBOO = 192, CLIFF = 208;   // bar 49 the bamboo shallows (crystal
 // cliff), bar 59.1+ black and white, bar 62.3+ her room at dusk
 export const BATH = 223.45, BW = 232.5, DUSK = 246.55;
 export const SKY = 256.4, DRAW = 258.6, PIXEL = 264;   // bars 65-68 (round 12): her room a glass box in the pale blue sky; the street on her tablet as a line drawing; rebuilt by cyan pixels
+// bars 69-72 (round 13; the film, bars 69-72, her memories): 69 a Japanese room in golden light; 70 a little girl with a
+// red school bag runs out of it; 70.7 a path under cherry trees to a bright doorway; 71.7 white space, rows of coloured
+// pixels; 72.6 a tunnel of magenta petals; the third crown at 73
+export const WASHI = 272, SAKURA = 278.75, WSPACE = 282.75, PETAL = 286.5;
+// the places from bar 57 on, in order: name, the beat its front comes over, its floor's zone in the grid
+const REALZ = [['bath', BATH, 9], ['bw', BW, 10], ['dusk', DUSK, 11], ['sky', SKY, 12], ['street', DRAW, 13], ['washi', WASHI, 14], ['sakura', SAKURA, 15], ['white', WSPACE, 16]];
+const realOf = (beat) => { let z = null; for (const q of REALZ) if (beat >= q[1]) z = q; return z; };
 const REALD = 11;                // the floor of bars 57-64 is a slab this deep (the bath stands up out of the dead land)
 // the meadow's phrases, from the film (bars 33-48): 33-35 running over the grass; 36-38.2 the stones rise and carry the
 // line up onto high ground (path.js LIFTS[0]); 38.3-42 the swing oak, the picture flickers (42); 43-44 a lone tree under
@@ -1574,7 +1581,7 @@ const SWA = 0.7, SWB = 1.0;                                     // beats it star
 const swk = (beat, c) => smooth((beat - (c - SWA)) / (SWA + SWB));   // 0 before, 1 after
 // the colour of the cells that light up for a moment where a front has just passed (look.js): the film builds and takes
 // down her worlds in glowing tiles (bars 12-15, 20, 23, 31); in each place's own light, pale in the real world
-const FRONTC = { snow: 0xffe6b0, cave: 0x8ff0ff, aurora: 0x9cffd8, bath: 0xeef4ff, bw: 0xffffff, dusk: 0xb4c8ff, sky: 0xe6f4ff, street: 0xbcd4ff, pixel: 0x5ff6ff };
+const FRONTC = { snow: 0xffe6b0, cave: 0x8ff0ff, aurora: 0x9cffd8, bath: 0xeef4ff, bw: 0xffffff, dusk: 0xb4c8ff, sky: 0xe6f4ff, street: 0xbcd4ff, pixel: 0x5ff6ff, washi: 0xffd890, sakura: 0xffd2e6, white: 0xffffff, petal: 0xff48c8 };
 function stretchCuts(K) {        // a palette cut (two keys a hair apart) becomes a change over the front's run
   for (let i = 1; i < K.length - 1; i++) if (K[i + 1].b - K[i].b < 0.1) {
     const c = K[i + 1].b; K[i].b = Math.max(K[i - 1].b + 0.05, c - SWA); K[i + 1].b = Math.min((K[i + 2] ? K[i + 2].b : 1e9) - 0.05, c + SWB);
@@ -1821,6 +1828,41 @@ function streetTex() {
     for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(${90 + r() * 30},${90 + r() * 30},${96 + r() * 30},.35)`; g.fillRect(r() * W, r() * W, 30 + r() * 120, 20 + r() * 60); }
     g.strokeStyle = 'rgba(60,60,64,.5)'; g.lineWidth = 1.2;
     for (let k = 0; k < 6; k++) { let x = r() * W, y = r() * W, a = r() * 6.28; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); } g.stroke(); }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+}
+// bar 69: tatami, laid like bricks (each mat 1.75 x 0.875 m at the floor's 14 m repeat), a dark cloth border down
+// both long sides, the rush weave across
+let TATAMIT = null, SAKPT = null, WHITET = null;
+function tatamiTex() {
+  return TATAMIT || (TATAMIT = (() => { const t = canvasTex(1152, 1152, (g, W) => {
+    const r = rng(7201); g.fillStyle = '#6a6448'; g.fillRect(0, 0, W, W);
+    const one = (x, y, w, h) => {
+      const tone = r(), gr = g.createLinearGradient(x, y, x + w * 0.3, y + h);
+      gr.addColorStop(0, tone < 0.5 ? '#d9d29e' : '#d2cc94'); gr.addColorStop(1, tone < 0.5 ? '#cfc890' : '#c9c288'); g.fillStyle = gr; g.fillRect(x + 1, y + 1, w - 2, h - 2);
+      g.strokeStyle = 'rgba(150,140,90,.22)'; g.lineWidth = 1;
+      for (let k = x + 3; k < x + w - 2; k += 3) { g.beginPath(); g.moveTo(k + 0.5, y + 5); g.lineTo(k + 0.5, y + h - 5); g.stroke(); }
+      for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${226 + r() * 26},${220 + r() * 24},${160 + r() * 30},.2)`; g.fillRect(x + r() * w, y + 5 + r() * (h - 10), 1 + r() * 2, 3 + r() * 10); }
+      g.fillStyle = 'rgba(70,74,56,.85)'; g.fillRect(x, y, w, 4); g.fillRect(x, y + h - 4, w, 4);           // the borders (heri), thin
+    };
+    for (let row = 0; row < W / 96; row++) { const off = row % 2 ? 96 : 0; for (let x = -off; x < W; x += 192) one(x, row * 96, 192, 96); }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+}
+// bar 70.7: the ground under the cherries: soft moss and earth, thick with fallen petals
+function sakuraPathTex() {
+  return SAKPT || (SAKPT = (() => { const t = canvasTex(512, 512, (g, W) => {
+    const r = rng(7202); g.fillStyle = '#8c8a5a'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * W, R = 20 + r() * 70, gr = g.createRadialGradient(x, y, 0, x, y, R), c = r();
+      gr.addColorStop(0, c < 0.4 ? 'rgba(110,140,70,.55)' : c < 0.75 ? 'rgba(150,128,96,.5)' : 'rgba(120,150,84,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+    for (let i = 0; i < 2600; i++) { const c = 60 + r() * 60; g.fillStyle = `rgba(${c + 20},${c + 40},${c},.35)`; g.fillRect(r() * W, r() * W, 1 + r() * 2, 1 + r() * 2); }
+    for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * W, a = r() * 3.14, p = r();
+      g.fillStyle = p < 0.55 ? '#f6c8d8' : p < 0.85 ? '#fbe2ea' : '#e8a0bc'; g.beginPath(); g.ellipse(x, y, 2.6 + r() * 1.6, 1.6 + r(), a, 0, 6.29); g.fill(); }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+}
+// bar 71.7: white, the faintest grid of pale lilac
+function whiteTex() {
+  return WHITET || (WHITET = (() => { const t = canvasTex(512, 512, (g, W) => {
+    g.fillStyle = '#fbf9fc'; g.fillRect(0, 0, W, W);
+    g.fillStyle = 'rgba(206,196,228,.35)'; for (let k = 0; k < W; k += 64) { g.fillRect(k, 0, 1, W); g.fillRect(0, k, W, 1); }
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
 }
 // soft heaped cloud, white (tinted by the sprite): the dark clouds under the planet
@@ -2139,15 +2181,207 @@ function makeCone(r) {
   for (const y of [0.36, 0.56]) g.add(mesh(cyl(0.2 - (y - 0.06) * 0.26, 0.205 - (y - 0.1) * 0.26, 0.09, 16), wht, 0, y, 0, false));
   return { g, w: 0.56, d: 0.56, h: 0.8, kind: 'cone' };
 }
+// ------------------------------------------------------------ bars 69-72 (round 13): her memories
+// (the same scale as the street of bars 65-68, which Jerry liked: real, quiet, everyday things a person could name)
+const WOODJ = 0x8a5a34, WOODJD = 0x4e3220, WOODJL = 0xb88a5c;
+let SHOJIT = null, PETALG = null;
+// paper panes in a wooden lattice (kumiko), lit from behind: three columns, six rows, a heavier frame
+function shojiTex() {
+  return SHOJIT || (SHOJIT = canvasTex(256, 512, (g, W, H) => {
+    g.fillStyle = '#fff7e8'; g.fillRect(0, 0, W, H);
+    const r = rng(7301);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${226 + r() * 20},${206 + r() * 24},${170 + r() * 30},.18)`; g.fillRect(r() * W, r() * H, 1 + r() * 3, 4 + r() * 14); }   // the paper's fibres
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,240,210,0)'); gr.addColorStop(1, 'rgba(230,196,150,.32)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#7a5434';
+    for (let k = 1; k < 3; k++) g.fillRect(Math.round(k * W / 3) - 3, 0, 6, H);
+    for (let k = 1; k < 6; k++) g.fillRect(0, Math.round(k * H / 6) - 3, W, 6);
+    g.fillStyle = '#563822'; g.fillRect(0, 0, 12, H); g.fillRect(W - 12, 0, 12, H); g.fillRect(0, 0, W, 12); g.fillRect(0, H - 22, W, 22);
+  }));
+}
+// a wall of sliding paper screens with posts, a head rail and plaster above (one side of the room), length L, along x;
+// front (+z) faces the room. `open`: one bay's screens stand slid aside onto the bright garden beyond
+function makeShojiWall(r, L, open = -1) {
+  const g = new THREE.Group(), B = UNITB(), postM = mat(WOODJD, { r: 0.6 }), railM = mat(WOODJ, { r: 0.55 }), plaster = mat(0xeadcc0, { r: 0.95 });
+  const paper = mat(0xffffff, { r: 0.9, map: shojiTex(), e: 0xffe4b8, ei: 0.55, side: THREE.DoubleSide });
+  const H = 2.85, HP = 1.95, box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
+  const n = Math.max(1, Math.round(L / 1.82)), bay = L / n;
+  box(L + 0.2, 0.06, 0.24, railM, 0, 0, 0, false);                     // the sill the screens run in
+  box(L + 0.2, 0.1, 0.22, railM, 0, HP, 0);                             // the head rail
+  box(L + 0.2, H - HP - 0.1, 0.12, plaster, 0, HP + 0.1, -0.02);        // plaster above
+  box(L + 0.24, 0.08, 0.26, railM, 0, H - 0.05, 0);                     // and the beam under the ceiling
+  for (let k = 0; k <= n; k++) box(0.13, H, 0.13, postM, -L / 2 + k * bay, 0, 0);
+  for (let k = 0; k < n; k++) {
+    const x0 = -L / 2 + k * bay, pw = bay / 2 - 0.02;
+    const pane = (x, z) => { const o = mesh(geo('shojiP' + pw.toFixed(2), () => new THREE.PlaneGeometry(pw, HP - 0.07).translate(0, (HP - 0.07) / 2, 0)), paper, x, 0.06, z, false); g.add(o); return o; };
+    if (k === open) {                       // slid aside: both panes stacked at one end, the garden's light in the gap
+      pane(x0 + pw / 2 + 0.04, 0.03); pane(x0 + pw / 2 + 0.08, -0.03);
+      const gl = mesh(geo('shojiGap' + bay.toFixed(2), () => new THREE.PlaneGeometry(bay - pw - 0.1, HP - 0.1).translate(0, (HP - 0.1) / 2, 0)), mat(0xfff8e6, { e: 0xfff2d2, ei: 1.4, r: 1 }), x0 + pw + (bay - pw) / 2, 0.06, -0.25, false); g.add(gl);
+    } else { pane(x0 + pw / 2 + 0.02, 0.03); pane(x0 + bay - pw / 2 - 0.02, -0.03); }
+  }
+  return { g, w: L + 0.3, d: 0.3, h: H, kind: 'shoji' };
+}
+// a floor cushion (zabuton), one or a small stack: soft square, a tuft in the middle, tassels at the corners
+function makeZabuton(r) {
+  const g = new THREE.Group(), C = [0x9a3a46, 0x3a5684, 0xc99a4a, 0x6e7e50, 0xb6586c], n = r() < 0.65 ? 1 : 2 + Math.floor(r() * 2), tm = mat(0xf2e4c4, { r: 0.8 });
+  let y = 0;
+  for (let i = 0; i < n; i++) {
+    const cu = mesh(pillowGeo(1.0, 0.18, 1.0, 0.3, 0.3), mat(C[Math.floor(r() * C.length)], { r: 0.92, map: cottonTex() }), (r() - 0.5) * 0.14, y + 0.09, (r() - 0.5) * 0.14);
+    cu.rotation.y = (r() - 0.5) * 0.5; g.add(cu);
+    const t = mesh(sphere(8), tm, 0, 0.085, 0, false); t.scale.set(0.05, 0.025, 0.05); cu.add(t);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = mesh(cyl(0.018, 0.032, 0.09, 6), tm, sx * 0.47, 0, sz * 0.47, false); q.rotation.set(sz * 0.8, 0, -sx * 0.8); cu.add(q); }
+    y += 0.165;
+  }
+  return { g, w: 1.15, d: 1.15, h: y + 0.08, kind: 'zabuton' };
+}
+// a round low table (chabudai) with a teapot, two cups and a bowl of mandarins
+function makeChabudai(r) {
+  const g = new THREE.Group(), top = mat(WOODJ, { r: 0.35 }), edge = mat(WOODJD, { r: 0.45 }), H = 0.36;
+  g.add(mesh(cyl(0.78, 0.78, 0.05, 40), top, 0, H - 0.025, 0));
+  g.add(mesh(cyl(0.795, 0.795, 0.03, 40), edge, 0, H - 0.055, 0, false));
+  g.add(mesh(cyl(0.6, 0.6, 0.07, 32, true), edge, 0, H - 0.1, 0, false));
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.add(mesh(rbox(0.07, H - 0.06, 0.07, 0.02), edge, Math.cos(a) * 0.52, (H - 0.06) / 2, Math.sin(a) * 0.52)); }
+  // the teapot: a squat glazed body, lid and knob, a spout and a cane handle over the top
+  const glaze = mat([0x4a6a5a, 0x7a4a3a, 0x3a4a6a][Math.floor(r() * 3)], { r: 0.25 }), tp = new THREE.Group(); tp.position.set(-0.22, H, 0.12); g.add(tp);
+  const body = mesh(sphere(16), glaze, 0, 0.1, 0); body.scale.set(0.15, 0.11, 0.15); tp.add(body);
+  tp.add(mesh(cyl(0.08, 0.09, 0.025, 16), glaze, 0, 0.2, 0, false)); tp.add(sc(mesh(sphere(8), glaze, 0, 0.225, 0, false), 0.025));
+  const sp = mesh(cyl(0.014, 0.03, 0.14, 8), glaze, 0.17, 0.13, 0, false); sp.rotation.z = -0.9; tp.add(sp);
+  const hd = mesh(new THREE.TorusGeometry(0.11, 0.008, 6, 16, Math.PI), mat(0x6a4a2a, { r: 0.6 }), 0, 0.2, 0, false); tp.add(hd);
+  const cupM = mat(0xf2eee4, { r: 0.3 }), tea = mat(0x9aa84a, { r: 0.2 });
+  for (const [x, z] of [[0.18, 0.3], [0.32, -0.12]]) { g.add(mesh(cyl(0.05, 0.04, 0.08, 14), cupM, x, H + 0.04, z, false)); g.add(mesh(cyl(0.045, 0.045, 0.005, 14), tea, x, H + 0.075, z, false)); }
+  const bowl = mesh(sphere(14), mat(0xe8e2d4, { r: 0.4 }), 0.05, H + 0.02, -0.32, false); bowl.scale.set(0.17, 0.07, 0.17); g.add(bowl);
+  const mand = mat(0xf2902a, { r: 0.55 }), leaf = mat(0x3e7a3a, { r: 0.6 });
+  for (const [x, z] of [[0, -0.3], [0.1, -0.36], [0.06, -0.24]]) { const m = mesh(sphere(10), mand, x, H + 0.09, z, false); m.scale.set(0.055, 0.048, 0.055); g.add(m); g.add(sc(mesh(sphere(5), leaf, x + 0.01, H + 0.14, z, false), 0.014)); }
+  return { g, w: 1.7, d: 1.7, h: H + 0.3, kind: 'chabudai' };
+}
+// a standing paper lamp (andon): four slim posts on little feet, paper sides with a lattice, lit amber inside. Still.
+function makeAndon(r) {
+  const g = new THREE.Group(), wd = mat(WOODJD, { r: 0.5 }), H = 1.05, S = 0.42;
+  const paper = mat(0xffffff, { r: 0.9, map: shojiTex(), e: 0xffc27a, ei: 1.15, side: THREE.DoubleSide });
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.add(mesh(rbox(0.05, H, 0.05, 0.015), wd, x * S / 2, H / 2, z * S / 2)); g.add(mesh(rbox(0.09, 0.05, 0.09, 0.02), wd, x * S / 2, 0.025, z * S / 2, false)); }
+  for (const y of [0.32, H - 0.03]) { g.add(mesh(rbox(S + 0.04, 0.035, 0.035, 0.01), wd, 0, y, S / 2, false)); g.add(mesh(rbox(S + 0.04, 0.035, 0.035, 0.01), wd, 0, y, -S / 2, false)); g.add(mesh(rbox(0.035, 0.035, S + 0.04, 0.01), wd, S / 2, y, 0, false)); g.add(mesh(rbox(0.035, 0.035, S + 0.04, 0.01), wd, -S / 2, y, 0, false)); }
+  const pg = geo('andonP', () => new THREE.PlaneGeometry(S - 0.02, H - 0.36).translate(0, (H - 0.36) / 2, 0));
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, o = mesh(pg, paper, Math.sin(a) * S / 2, 0.33, Math.cos(a) * S / 2, false); o.rotation.y = a; g.add(o); }
+  const h = glow(0xffb45a, 2.2, 0.55); h.position.set(0, 0.68, 0); g.add(h);
+  return { g, w: 0.6, d: 0.6, h: H, kind: 'andon' };
+}
+// bamboo in a glazed pot (the film, bar 70: by the window): culms with nodes, sprays of narrow leaves
+function makePotBamboo(r) {
+  const g = new THREE.Group(), pot = mat([0x2e3a48, 0x6a3a2a, 0xd8d2c4][Math.floor(r() * 3)], { r: 0.3 });
+  g.add(mesh(cyl(0.3, 0.22, 0.5, 20), pot, 0, 0.25, 0)); g.add(mesh(cyl(0.33, 0.33, 0.06, 20), pot, 0, 0.5, 0, false));
+  g.add(mesh(cyl(0.29, 0.29, 0.02, 16), mat(0x3a2a20, { r: 1 }), 0, 0.5, 0, false));
+  const culm = mat(0x7aa04a, { r: 0.5 }), node = mat(0x5a7a36, { r: 0.6 }), lm = setWind(mat(0x5e9a46, { r: 0.7, side: THREE.DoubleSide, unique: true }), 0.04, 1);
+  const leafG = geo('bLeaf', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.03, 0.12, 0, 0.3); s.quadraticCurveTo(-0.03, 0.12, 0, 0); return new THREE.ShapeGeometry(s, 4); });
+  const n = 4 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.28, d = 0.05 + r() * 0.14, Hc = 1.2 + r() * 1.1, lean = (r() - 0.5) * 0.12, c = new THREE.Group(); c.position.set(Math.cos(a) * d, 0.5, Math.sin(a) * d); c.rotation.set(lean, 0, (r() - 0.5) * 0.12); g.add(c);
+    c.add(mesh(cyl(0.022, 0.028, Hc, 7), culm, 0, Hc / 2, 0, false));
+    for (let y = 0.25; y < Hc; y += 0.22 + r() * 0.08) c.add(mesh(cyl(0.031, 0.031, 0.025, 7), node, 0, y, 0, false));
+    for (let k = 0; k < 7; k++) {          // a spray near the top: leaves hanging out and down
+      const y = Hc * (0.55 + r() * 0.45), b = r() * 6.28, L = mesh(leafG, lm, 0, y, 0, false);
+      L.rotation.set(-Math.PI / 2 + 0.7 + r() * 0.6, b, 0, 'YXZ'); L.scale.setScalar(0.9 + r() * 0.6); c.add(L);
+    }
+  }
+  return { g, w: 0.75, d: 0.75, h: 2.6, kind: 'potbamboo' };
+}
+// a chest of drawers (tansu): dark wood, two small drawers over three wide, black iron pulls and corner plates
+function makeTansu(r) {
+  const g = new THREE.Group(), wd = mat(WOODJ, { r: 0.4 }), dk = mat(WOODJD, { r: 0.5 }), iron = mat(0x2a2624, { r: 0.4, m: 0.6 }), W = 1.3, H = 1.15, D = 0.5;
+  g.add(mesh(rbox(W, H, D, 0.03), dk, 0, H / 2, 0));
+  const fr = (x, y, w, h) => { g.add(mesh(rbox(w - 0.03, h - 0.03, 0.04, 0.012), wd, x, y, D / 2, false)); g.add(mesh(rbox(0.16, 0.02, 0.03, 0.008), iron, x, y, D / 2 + 0.035, false)); };
+  fr(-W / 4, H - 0.15, W / 2, 0.26); fr(W / 4, H - 0.15, W / 2, 0.26);
+  for (let k = 0; k < 3; k++) fr(0, 0.18 + k * 0.29, W, 0.29);
+  for (const [x, y] of [[-1, 1], [1, 1], [-1, 0], [1, 0]]) g.add(mesh(rbox(0.08, 0.08, 0.02, 0.005), iron, x * (W / 2 - 0.04), y ? H - 0.04 : 0.04, D / 2 + 0.01, false));
+  return { g, w: W + 0.1, d: D + 0.1, h: H, kind: 'tansu' };
+}
+// a low cabinet with a television on it (the film, bar 69: a flat black screen in the golden room), a round blue toy by it
+function makeTV(r) {
+  const g = new THREE.Group(), wd = mat(WOODJL, { r: 0.45 }), dk = mat(WOODJD, { r: 0.5 });
+  g.add(mesh(rbox(1.8, 0.45, 0.5, 0.03), wd, 0, 0.225, 0));
+  for (const x of [-0.45, 0.45]) g.add(mesh(rbox(0.85, 0.34, 0.03, 0.01), dk, x, 0.225, 0.25, false));
+  g.add(mesh(rbox(0.3, 0.03, 0.18, 0.01), mat(0x2a2a2c, { r: 0.4 }), 0, 0.465, 0, false));
+  g.add(mesh(rbox(0.06, 0.12, 0.06, 0.01), mat(0x2a2a2c, { r: 0.4 }), 0, 0.53, 0, false));
+  g.add(mesh(rbox(1.4, 0.82, 0.06, 0.02), mat(0x1c1c1e, { r: 0.3 }), 0, 1.0, 0, true));
+  g.add(mesh(rbox(1.32, 0.74, 0.01, 0.005), mat(0x101418, { r: 0.08, m: 0.3 }), 0, 1.0, 0.033, false));
+  const toy = makeBlueToy(r); toy.g.position.set(0.68, 0.45, 0.05); toy.g.rotation.y = -0.4; g.add(toy.g);
+  return { g, w: 1.9, d: 0.6, h: 1.45, kind: 'tv' };
+}
+// a round blue toy (a roly-poly: wide bottom, little round ears, a pale face, two dot eyes)
+function makeBlueToy() {
+  const g = new THREE.Group(), blue = mat(0x4a7ad8, { r: 0.35 }), pale = mat(0xf4efe4, { r: 0.5 }), ink = mat(0x1e1e24, { r: 0.4 });
+  const b = mesh(sphere(18), blue, 0, 0.17, 0); b.scale.set(0.18, 0.17, 0.18); g.add(b);
+  const h = mesh(sphere(16), blue, 0, 0.38, 0); h.scale.setScalar(0.12); g.add(h);
+  const f = mesh(sphere(12), pale, 0, 0.375, 0.065); f.scale.set(0.08, 0.07, 0.06); g.add(f);
+  for (const s of [-1, 1]) { g.add(sc(mesh(sphere(8), blue, s * 0.08, 0.48, 0, false), 0.04)); g.add(sc(mesh(sphere(6), ink, s * 0.03, 0.39, 0.12, false), 0.012)); }
+  const belly = mesh(sphere(12), pale, 0, 0.15, 0.1); belly.scale.set(0.11, 0.1, 0.09); g.add(belly);
+  return { g, w: 0.4, d: 0.4, h: 0.55, kind: 'bluetoy' };
+}
+// a stone lantern (toro) by the path: base, post, platform, the light box with its window, a wide roof and a bud on top
+function makeToro(r) {
+  const g = new THREE.Group(), st = mat([0xa8a396, 0x9c978a, 0xb2ad9f][Math.floor(r() * 3)], { r: 0.95 }), moss = mat(0x6a8a3e, { r: 1 });
+  const h6 = (rt, rb, h, y) => { const o = mesh(cyl(rt, rb, h, 6), st, 0, y + h / 2, 0); g.add(o); return o; };
+  h6(0.34, 0.4, 0.16, 0); h6(0.24, 0.3, 0.1, 0.16); h6(0.11, 0.13, 0.62, 0.26); h6(0.32, 0.22, 0.14, 0.88);
+  const box = h6(0.22, 0.22, 0.32, 1.02);
+  const win = mat(0xffd29a, { e: 0xffb45a, ei: 1.0, r: 0.8 });
+  for (let k = 0; k < 2; k++) { const w = mesh(rbox(0.16, 0.18, 0.02, 0.01), win, 0, 1.18, 0, false); w.position.set(Math.sin(k * Math.PI) * 0.19, 1.18, Math.cos(k * Math.PI) * 0.19); w.rotation.y = k * Math.PI; g.add(w); }
+  const roof = mesh(cyl(0.06, 0.48, 0.24, 6), st, 0, 1.46, 0); g.add(roof);
+  g.add(mesh(cyl(0.47, 0.49, 0.04, 6), st, 0, 1.33, 0, false));
+  g.add(sc(mesh(sphere(10), st, 0, 1.64, 0, false), 0.08)); g.add(mesh(cyl(0.0, 0.05, 0.1, 8), st, 0, 1.75, 0, false));
+  for (let k = 0; k < 3; k++) { const m = mesh(sphere(8), moss, (r() - 0.5) * 0.6, 1.45 + r() * 0.05, (r() - 0.5) * 0.6, false); m.scale.set(0.12, 0.03, 0.1); g.add(m); }
+  const h = glow(0xffb860, 1.1, 0.4); h.position.set(0, 1.18, 0); g.add(h);
+  return { g, w: 0.9, d: 0.9, h: 1.8, kind: 'toro' };
+}
+// a cherry tree (the film, bars 70.7-71.6: an old cherry over the path): a leaning dark trunk that forks, and a wide,
+// low, layered crown of blossom in several pinks
+const SAKURAC = [0xf7c9da, 0xf2b3c9, 0xfbdde8, 0xeea0bd, 0xf9d2e2];
+function makeCherry(r, s = 1) {
+  // an old cherry: a short leaning trunk that forks, crooked limbs reaching out and up, and at their ends clouds of
+  // small blossom clusters in several pinks (many small lumps, not a few big ones), a little petal snow under it
+  const g = new THREE.Group(), bark = mat(0x3e2c2a, { r: 0.9 }), up = new THREE.Vector3(0, 1, 0), tips = [];
+  const limb = (a, b, r0, r1) => { const d = b.clone().sub(a), L = d.length(), m = mesh(cyl(1, 1, 1, 8), bark, 0, 0, 0); m.geometry = geo(`cherryL${r0.toFixed(2)},${r1.toFixed(2)}`, () => new THREE.CylinderGeometry(r1, r0, 1, 8, 1)); m.scale.set(1, L, 1); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(up, d.normalize()); g.add(m); };
+  const grow = (p, dir, len, rad, depth) => {
+    const q = p.clone().addScaledVector(dir, len); limb(p, q, rad, rad * 0.68); g.add(sc(mesh(sphere(8), bark, q.x, q.y, q.z), rad * 0.68));
+    if (depth === 0) { tips.push(q); return; }
+    const n = depth >= 2 ? 2 + Math.floor(r() * 2) : 2, base = r() * 6.28;
+    for (let k = 0; k < n; k++) {
+      const a = base + k / n * 6.28 + (r() - 0.5) * 0.8, out = 0.55 + r() * 0.35 + (2 - depth) * 0.12;
+      const nd = new THREE.Vector3(Math.cos(a) * out, 1 - out * 0.45, Math.sin(a) * out).add(dir.clone().multiplyScalar(0.5)).normalize();
+      grow(q, nd, len * (0.62 + r() * 0.18), rad * 0.62, depth - 1);
+    }
+  };
+  const lean = new THREE.Vector3((r() - 0.5) * 0.5, 1, (r() - 0.5) * 0.5).normalize();
+  grow(new THREE.Vector3(0, 0, 0), lean, 1.7 + r() * 0.5, 0.3, 3);
+  const parts = [[], [], []], bl = [0xf7c9da, 0xf0b0c8, 0xfbe0ea];
+  for (const t of tips) for (let k = 0; k < 7; k++) {
+    const rr = 0.38 + r() * 0.42, o = new THREE.Vector3((r() - 0.5) * 1.5, (r() - 0.3) * 0.8, (r() - 0.5) * 1.5).add(t);
+    parts[Math.floor(r() * 3)].push([geo('blossom' + (k % 3), () => jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.18, 880 + k)).clone().scale(rr, rr * 0.8, rr), o.x, o.y, o.z]);
+  }
+  parts.forEach((L, k) => { if (!L.length) return; const m = mesh(mergeGeos(L), setWind(new THREE.MeshStandardMaterial({ color: bl[k], roughness: 0.75, flatShading: false }), 0.04, 1), 0, 0, 0); m.castShadow = true; g.add(m); });
+  g.scale.setScalar(s); g.rotation.y = r() * 6.28;
+  let top = 0, spread = 0; for (const t of tips) { top = Math.max(top, t.y); spread = Math.max(spread, Math.hypot(t.x, t.z)); }
+  return { g, w: 1, d: 1, h: (top + 0.8) * s, crown: (spread + 1) * s, kind: 'cherry' };
+}
+// a little stack of coloured pixels (the white space, bar 72): two to four pastel cubes, slightly askew
+const PIXC = [0xff8a9e, 0xffb46a, 0xffe07a, 0x9ee07a, 0x7ac8ff, 0xc89aff, 0xff9ad8];
+function makePixStack(r) {
+  const g = new THREE.Group(), n = 2 + Math.floor(r() * 3); let y = 0;
+  for (let i = 0; i < n; i++) { const s = 0.62 - i * 0.1, c = PIXC[Math.floor(r() * PIXC.length)];
+    const o = mesh(rbox(s, s, s, 0.04), mat(c, { r: 0.4, e: c, ei: 0.25 }), (r() - 0.5) * 0.12, y + s / 2, (r() - 0.5) * 0.12); o.rotation.y = (r() - 0.5) * 0.5; g.add(o); y += s; }
+  return { g, w: 0.8, d: 0.8, h: y, kind: 'pixstack' };
+}
+// a petal: a little cupped oval with a notch (one geometry for all the falling and swirling petals)
+function petalGeo() {
+  return PETALG || (PETALG = (() => { const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(0.42, -0.3, 0.42, 0.32, 0.12, 0.5); s.lineTo(0, 0.38); s.lineTo(-0.12, 0.5); s.bezierCurveTo(-0.42, 0.32, -0.42, -0.3, 0, -0.5);
+    const g = new THREE.ShapeGeometry(s, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.18 * p.getX(i) * p.getX(i) * 4); g.computeVertexNormals(); return g; })());
+}
 export class World {
   constructor(scene, P, { startBeat = -2, endBeat = 64, gems = [], crowns = [], low = false, occ = false } = {}) {
     this.scene = scene; this.P = P; this.endBeat = endBeat; this.low = low; this.occ = occ; LOOKCFG.low = low;
     this.root = new THREE.Group(); scene.add(this.root);
     this.props = []; this.boxes = []; this.events = []; this.ev = 0; this.updaters = [];
     this.cornerProp = new Map(); this.uniqueMats = []; this.trees = [];
-    this.realObjs = { bath: [], bw: [], dusk: [], sky: [], street: [] }; this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
+    this.realObjs = Object.fromEntries(REALZ.map(q => [q[0], []])); this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
     this.r = rng(20261216);
-    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL]]) this.sweepSet(n, c);
+    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL], ['washi', WASHI], ['sakura', SAKURA], ['white', WSPACE], ['petal', PETAL]]) this.sweepSet(n, c);
     this.t = 0;
     this.lights();
     this.domePlan();
@@ -2166,16 +2400,11 @@ export class World {
     this.events.sort((a, b) => a.beat - b.beat);
     // who comes in and who goes at each change of scene (see sweepUpdate)
     const RO = this.realObjs, RF = this.realFloor || {}, CP = this.cutProps;
-    this.clipTo('bath', RO.bath, 'new'); this.clipTo('bw', RO.bath, 'old');
-    this.clipTo('bw', RO.bw, 'new'); this.clipTo('dusk', RO.bw, 'old');
-    this.clipTo('dusk', RO.dusk, 'new'); this.clipTo('sky', RO.dusk, 'old');
-    this.clipTo('sky', RO.sky, 'new'); this.clipTo('street', RO.sky, 'old'); this.clipTo('street', RO.street, 'new');
-    this.clipTo('bath', RF[9] || [], 'new'); this.clipTo('bw', RF[9] || [], 'old');
-    this.clipTo('bw', RF[10] || [], 'new'); this.clipTo('dusk', RF[10] || [], 'old');
-    this.clipTo('dusk', RF[11] || [], 'new'); this.clipTo('sky', RF[11] || [], 'old');
-    this.clipTo('sky', RF[12] || [], 'new'); this.clipTo('street', RF[12] || [], 'old'); this.clipTo('street', RF[13] || [], 'new');
-    this.clipTo('sky', (CP.dusk || []).map(p => p.g), 'old'); this.clipTo('street', (CP.sky || []).map(p => p.g), 'old');
-    this.clipTo('bath', (CP.cliff || []).map(p => p.g), 'old'); this.clipTo('bw', (CP.bath || []).map(p => p.g), 'old'); this.clipTo('dusk', (CP.bw || []).map(p => p.g), 'old');
+    REALZ.forEach(([n, , z], i) => {       // each place comes in with its front and goes with the next one's (its floor, its things, its corner pieces)
+      const nx = REALZ[i + 1]; this.clipTo(n, RO[n], 'new'); this.clipTo(n, RF[z] || [], 'new');
+      if (nx) { this.clipTo(nx[0], RO[n], 'old'); this.clipTo(nx[0], RF[z] || [], 'old'); this.clipTo(nx[0], (CP[n] || []).map(p => p.g), 'old'); }
+    });
+    this.clipTo('bath', (CP.cliff || []).map(p => p.g), 'old');
     this.clipTo('bath', [...(this.cliffObjs || []), ...(this.iceFloor || []), ...(this.mtns || [])], 'old');
     this.clipTo('aurora', this.auroraObjs || [], 'new');
     this.applyClips();
@@ -2186,7 +2415,7 @@ export class World {
     const P = this.P; let i = 0; while (i < P.length - 2 && P[i + 1].beat <= beat) i++;
     const p = P[i], s = (beat - p.beat) * MPB; return p.dir === 'A' ? { x: p.x + s, z: p.z } : { x: p.x, z: p.z + s };
   }
-  zone(beat) { return beat < DOME ? 'room' : beat < SOIL ? 'dome' : beat < CANYON ? 'soil' : beat < SNOW ? 'canyon' : beat < CAVE ? 'snow' : beat < AURORA ? 'cave' : beat < MEADOW ? 'aurora' : beat < BAMBOO ? 'meadow' : beat < CLIFF ? 'bamboo' : beat < BATH ? 'cliff' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : 'street'; }
+  zone(beat) { return beat < DOME ? 'room' : beat < SOIL ? 'dome' : beat < CANYON ? 'soil' : beat < SNOW ? 'canyon' : beat < CAVE ? 'snow' : beat < AURORA ? 'cave' : beat < MEADOW ? 'aurora' : beat < BAMBOO ? 'meadow' : beat < CLIFF ? 'bamboo' : beat < BATH ? 'cliff' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : beat < WASHI ? 'street' : beat < SAKURA ? 'washi' : beat < WSPACE ? 'sakura' : 'white'; }
 
   // ------------------------------------------------------------ light and air
   lights() {
@@ -2278,7 +2507,18 @@ export class World {
       // bars 65.3-68 (the film): the street on her tablet, a line drawing (post 'sketch' in the street's own light), rebuilt
       // by cyan pixels into a quiet street on a clear afternoon: blue sky, warm sun, the light pillar far down it
       { b: 258.6, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
-      { b: 999, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
+      { b: 271.99, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
+      // bars 69-70.6 (round 13; the film): a Japanese room in deep golden afternoon light
+      { b: 272, sun: [0xffc878, 3.3, -30, -8], hs: 0xffe2b4, hg: 0x7a5434, hi: 0.95, bg: 0xf0cf96, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
+      { b: 278.74, sun: [0xffc878, 3.3, -30, -8], hs: 0xffe2b4, hg: 0x7a5434, hi: 0.95, bg: 0xf0cf96, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
+      // bars 70.7-71.6: under the cherries, soft spring light, pink haze; bar 71.7 white
+      { b: 278.75, sun: [0xfff0e4, 2.9, -20, -24], hs: 0xf8dcee, hg: 0x5a6a48, hi: 0.92, bg: 0xf2d4e4, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.04, fog: [26, 105] },
+      { b: 282.74, sun: [0xfff0e4, 2.9, -20, -24], hs: 0xf8dcee, hg: 0x5a6a48, hi: 0.92, bg: 0xf2d4e4, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.04, fog: [26, 105] },
+      { b: 282.75, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
+      { b: 284, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
+      // bar 72: falling, the white going pink; 72.6 the magenta of the petals
+      { b: 286.6, sun: [0xfff0fa, 2.4, -12, -20], hs: 0xffe4f4, hg: 0xa04a92, hi: 1.0, bg: 0xf4c4e2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.85, aces: 0.34, sat: 1.12, fog: [34, 150] },
+      { b: 999, sun: [0xfff0fa, 2.4, -12, -20], hs: 0xffe4f4, hg: 0xa04a92, hi: 1.0, bg: 0xf4c4e2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.85, aces: 0.34, sat: 1.12, fog: [34, 150] },
     ]));
     let i = 0; while (i < K.length - 2 && K[i + 1].b <= beat) i++;
     const a = K[i], b = K[i + 1], t = clamp((beat - a.b) / (b.b - a.b), 0, 1), f = t * t * (3 - 2 * t);
@@ -2380,10 +2620,10 @@ export class World {
     this.grid = { x0, z0, nx, nz, on };
     const zone = new Uint8Array(nx * nz);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) { const cx = x0 + (i + 0.5) * CELL, cz = z0 + (j + 0.5) * CELL, bn = nearBeat(i * nz + j, cx, cz);
-      zone[i * nz + j] = bn >= DRAW ? 13 : bn >= SKY ? 12 : bn >= DUSK ? 11 : bn >= BW ? 10 : bn >= BATH ? 9 : bn >= CLIFF + 0.6 ? 7 : bn >= BAMBOO ? 6 : bn >= M_HIGH - 0.25 && bn < M_DARK - 0.1 ? 8 : bn >= MEADOW ? 5 : bn >= CAVE + 0.1 ? 2 : bn >= CANYON ? 1 : bn >= SOIL ? 3 : bn > this.domeDoor - 4 && bn < SOIL + 4 && this.inDome(cx, cz, 0.7) ? 4 : 0;   // (the canyon's sand runs on a little into the snow, and is snowed on: the snow must not be seen coming)
+      zone[i * nz + j] = bn >= WSPACE ? 16 : bn >= SAKURA ? 15 : bn >= WASHI ? 14 : bn >= DRAW ? 13 : bn >= SKY ? 12 : bn >= DUSK ? 11 : bn >= BW ? 10 : bn >= BATH ? 9 : bn >= CLIFF + 0.6 ? 7 : bn >= BAMBOO ? 6 : bn >= M_HIGH - 0.25 && bn < M_DARK - 0.1 ? 8 : bn >= MEADOW ? 5 : bn >= CAVE + 0.1 ? 2 : bn >= CANYON ? 1 : bn >= SOIL ? 3 : bn > this.domeDoor - 4 && bn < SOIL + 4 && this.inDome(cx, cz, 0.7) ? 4 : 0;   // (the canyon's sand runs on a little into the snow, and is snowed on: the snow must not be seen coming)
       if (bn >= MEADOW && bn < BAMBOO) (this.meadowCells || (this.meadowCells = [])).push({ x: cx, z: cz, bn, y: zone[i * nz + j] === 8 ? HIGH : 0 }); }
     this.grid.zone = zone;
-    const Z6 = () => Array.from({ length: 14 }, () => []);   // (zones 0-11; 6, the bamboo shallows, is one plane of water instead; 8, the high ground, is grass like 5; 9-11 bars 57-64)
+    const Z6 = () => Array.from({ length: 17 }, () => []);   // (zones 0-11; 6, the bamboo shallows, is one plane of water instead; 8, the high ground, is grass like 5; 9-11 bars 57-64)
     const top = Z6(), uv = Z6(), side = Z6(), wt = Z6(), ws = Z6(), edgeCells = [], soil = this.soilCells = [], hiEdges = [], hiCells = [], cliffCells = [], iceEdges = this.iceEdges = [];
     const T = 9.6, TS = 14, D = 1.4;
     const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -2393,8 +2633,10 @@ export class World {
     const lid = (q) => q === 7 || q >= 9;                             // the ice cliff's top and what comes after it (bars 57-64): one slab, one height
     // bars 57-64 change by hard cuts (the film): each place's floor runs on a little way under the next (the floor ahead
     // is there before the cut) and back a little way under the last (the floor just behind is the new one after it)
-    const twin = (zz, bn) => zz === 7 ? (bn >= BATH - 2 ? 9 : -1) : zz === 9 ? (bn < BATH + 6 ? 7 : bn >= BW - 2 ? 10 : -1)
-      : zz === 10 ? (bn < BW + 6 ? 9 : bn >= DUSK - 2 ? 11 : -1) : zz === 11 ? (bn < DUSK + 6 ? 10 : bn >= SKY - 2 ? 12 : -1) : zz === 12 ? (bn < SKY + 6 ? 11 : bn >= DRAW - 2 ? 13 : -1) : zz === 13 ? (bn < DRAW + 6 ? 12 : -1) : -1;
+    const twin = (zz, bn) => { if (zz === 7) return bn >= BATH - 2 ? 9 : -1;
+      const i = REALZ.findIndex(q => q[2] === zz); if (i < 0) return -1;
+      if (bn < REALZ[i][1] + 6) return i ? REALZ[i - 1][2] : 7;
+      return REALZ[i + 1] && bn >= REALZ[i + 1][1] - 2 ? REALZ[i + 1][2] : -1; };
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       if (!on[i * nz + j]) continue;
       const zz = zone[i * nz + j], ax = x0 + i * CELL, az = z0 + j * CELL, bx = ax + CELL, bz = az + CELL;
@@ -2514,6 +2756,9 @@ export class World {
     real(11, new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.7, color: 0xdccfe6 }), 0x5e5070);
     real(12, new THREE.MeshStandardMaterial({ map: skyTileTex(), roughness: 0.18, metalness: 0.1, color: 0xffffff }), 0xc8dcf0);   // bar 65: a floor of pale glass tiles in the sky
     real(13, new THREE.MeshStandardMaterial({ map: streetTex(), roughness: 0.9, color: 0xffffff }), 0x6e6a66);                    // the street: grey asphalt, white edge lines
+    real(14, new THREE.MeshStandardMaterial({ map: tatamiTex(), roughness: 0.85, color: 0xffffff }), 0x6a4a2c);                   // bar 69: tatami mats, dark cloth borders
+    real(15, new THREE.MeshStandardMaterial({ map: sakuraPathTex(), roughness: 0.95, color: 0xffffff }), 0x5a4636);               // bar 70.7: an earth path strewn with petals, moss at the sides
+    real(16, new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff }), 0xf4eef6);                     // bar 71.7: white, the faintest grid
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side[0], 3)); sg.computeVertexNormals();
     const sd = new THREE.Mesh(sg, mat(COL.white, { r: 0.6 })); sd.receiveShadow = true; this.root.add(sd);
     this.edgeCells = edgeCells;
@@ -3065,6 +3310,7 @@ export class World {
     // bars 57-64: the bath, the black-and-white wood, her room at dusk
     this.realitySet();
     this.tabletSet();
+    this.memorySet();
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
     this.piles();
     // bigger furniture a little further out, so the room feels full (room part only)
@@ -3093,13 +3339,15 @@ export class World {
       meadow: { slope: ['bloom', 'mrock', 'bloom', 'mbush'], stones: ['mrock', 'bloom', 'mrock'], swing: ['bloom', 'mrock', 'bloom', 'mbush'], lone: ['mrock', 'bloom', 'mrock'], night: ['bloom', 'mbush', 'bloom'] }[bloomPhrase(c.beat)],
       bamboo: ['gcrystal', 'gcrystal'], cliff: c.beat > CLIFF + 5 && k % 3 === 0 ? ['iceblock', 'icecrys'] : ['icecrys', 'iceblock'],
       bath: ['towels', 'bucket', 'bottles', 'bunny'], bw: ['wbox', 'wbox'], dusk: ['cushion', 'books', 'lamp', 'cushion'],
-      sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'] };
+      sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'],
+      washi: ['zabuton', 'chabudai', 'potbamboo', 'zabuton', 'andon'], sakura: ['mossrock', 'toro', 'mossrock'], white: ['pixstack', 'pixstack'] };
     if (zone === 'meadow' && liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) return;   // up on the stones: past the corner there is only the drop (the tap writes code tiles, liftBurst)
     const kinds = KINDS[zone];
     const order = zone === 'room' ? kinds.slice().sort(() => r() - 0.5).sort((a, b) => (a === 'chest' ? -1 : 0) - (b === 'chest' ? -1 : 0))
-      : zone === 'dome' || zone === 'bath' || zone === 'dusk' || zone === 'sky' ? kinds.slice().sort(() => r() - 0.5) : kinds;
+      : zone === 'dome' || zone === 'bath' || zone === 'dusk' || zone === 'sky' || zone === 'washi' ? kinds.slice().sort(() => r() - 0.5) : kinds;
     for (const kind of order) {
       const p = this.make(kind, c.beat);
+      if (zone === 'washi') { p.g.scale.multiplyScalar(1.6); p.w *= 1.6; p.d *= 1.6; p.h *= 1.6; }   // (her room, remembered a size larger: memorySet)
       for (const ahead of [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
         const dist = ahead + p.d / 2;                                        // near edge `ahead` metres past the corner
         const x = c.x + ux * dist + ox * side, z = c.z + uz * dist + oz * side;
@@ -3111,8 +3359,9 @@ export class World {
           if (zone === 'cave') { this.clipTo('cave', [p.g], 'new'); this.clipTo('aurora', [p.g], 'old'); }   // (not seen ahead in the canyon before the change comes over)
           if (zone === 'aurora') this.clipTo('aurora', [p.g], 'new');
           if (zone === 'cliff') this.growIn(p.g, c.beat, 2.0, 0.4);                    // the way shows late here (chart: reveal, lead 2)
-          if (zone === 'bath' || zone === 'bw' || zone === 'dusk' || zone === 'sky' || zone === 'street') this.cutIn(p.g, c.beat, { bath: BATH, bw: BW, dusk: DUSK, sky: SKY, street: DRAW }[zone]);
-          if (zone === 'cliff' || zone === 'bath' || zone === 'bw' || zone === 'dusk' || zone === 'sky') (this.cutProps[zone] || (this.cutProps[zone] = [])).push(p);   // gone with the cut after
+          const rz = REALZ.find(q => q[0] === zone);
+          if (rz) this.cutIn(p.g, c.beat, rz[1]);
+          if (zone === 'cliff' || rz) (this.cutProps[zone] || (this.cutProps[zone] = [])).push(p);   // gone with the cut after
           return;
         }
       }
@@ -3149,6 +3398,13 @@ export class World {
       case 'bucket': return makeBucket(r);
       case 'planter': return makePlanter(r);
       case 'cone': return makeCone(r);
+      case 'zabuton': return makeZabuton(r);
+      case 'chabudai': return makeChabudai(r);
+      case 'potbamboo': return makePotBamboo(r);
+      case 'andon': return makeAndon(r);
+      case 'mossrock': return makeMossRock(r);
+      case 'toro': return makeToro(r);
+      case 'pixstack': return makePixStack(r);
       case 'bottles': return makeBottles(r);
       case 'bunny': return makeBunny();
       case 'wbox': return makeWBox(r, r() < 0.18);
@@ -3204,7 +3460,7 @@ export class World {
   // ahead of the line
   cutIn(o, beat, cut, lead = 2.4) {
     // (no cuts: what stands near the change is there as its front sweeps over it, the rest grows in ahead of the line)
-    this.clipTo(cut === BATH ? 'bath' : cut === BW ? 'bw' : cut === DUSK ? 'dusk' : cut === SKY ? 'sky' : 'street', [o], 'new');
+    this.clipTo(REALZ.find(q => q[1] === cut)[0], [o], 'new');
     if (beat - lead > cut - SWA) return this.growIn(o, beat, lead, 0.4);
     o.visible = false; this.at(cut - SWA, () => { o.visible = true; });
   }
@@ -3337,7 +3593,7 @@ export class World {
           const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : room ? 3 + Math.floor(r() * 4) : 2 + Math.floor(r() * 4);
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span * (room ? 0.55 : 1), beat = a.beat + along / MPB; if (beat < -1.6) continue;
-            if (this.zone(beat) === 'soil' || this.zone(beat) === 'bamboo' || this.zone(beat) === 'cliff' || this.zone(beat) === 'street') continue;   // (the street is furnished by streetSet)
+            if (/^(soil|bamboo|cliff|street|washi|sakura|white)$/.test(this.zone(beat))) continue;   // (the street and the memories are furnished by tabletSet, memorySet)
             const kind = theme[Math.floor(r() * theme.length)], R = RAD[kind], zb = this.zone(beat);
             if ((REAL[zb] || REAL[zn]) && zb !== zn) continue;          // (a heap never runs over a cut)
             I = REAL[zb] ? (instZ[zb] || (instZ[zb] = fresh())) : inst;
@@ -4323,6 +4579,7 @@ export class World {
     if (beat > DRAW - 0.5) o.sketch = Math.max(o.sketch, smooth((beat - (DRAW - 0.5)) / 0.8) * (1 - smooth((beat - (PIXEL - 0.2)) / 1.9)));   // bars 65.3-66: the street on her tablet, a line drawing; the cyan pixels rebuild it in colour
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
     o.pix = beat < 126.35 ? 0 : beat < 127.25 ? clamp((beat - 126.35) / 0.9, 0, 1) : 1 - clamp((beat - 127.25) / 0.4, 0, 1);   // (later: the aurora is seen first)
+    if (beat > 270.6 && beat < 271.9) o.pix = Math.max(o.pix || 0, 0.55 * Math.sin(Math.PI * (beat - 270.6) / 1.3));   // bar 68.7: the tablet glitches (the film), and the memory comes
     return o;
   }
   takeCrown(cr) {
@@ -5189,7 +5446,7 @@ export class World {
                             // a thin slanting beam in the aurora (the film, bar 30), gone with the white of bar 32
                             // and a thin straight one up ahead in the black-and-white wood (the film, bar 59.4)
       const i = beat < 68 ? 0 : beat < CAVE + SWB ? 1 : beat < BW ? 2 : beat < DRAW - SWA ? 3 : 4, G = this.pillarG;
-      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && beat >= AURORA - SWA && beat < MORNING) || (i === 3 && beat < DUSK + SWB && !!this.bwPillar) || (i === 4 && !!this.streetPillar));
+      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && beat >= AURORA - SWA && beat < MORNING) || (i === 3 && beat < DUSK + SWB && !!this.bwPillar) || (i === 4 && !!this.streetPillar && beat < WASHI + SWB));
       G.visible = on;
       if (on) {
         G.position.copy(i === 3 ? this.bwPillar : i === 4 ? this.streetPillar : this.pillarAt[i]);
@@ -6257,7 +6514,7 @@ export class World {
         if (this.floorAt(x, z)) continue;
         const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); } }
     // ---- the street: an axis down the middle of the way's zigzag, houses in their lots either side of it
-    const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, 279);
+    const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, WASHI + 1.5);
     const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
     const nx = -az, nz = ax, uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az, vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
     const at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
@@ -6333,7 +6590,7 @@ export class World {
     // ---- each frame: the drawing drawn in ahead of the line, the pixels over it
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
     this.streetUpdate = (beat) => {
-      const live = beat >= DRAW - SWA;
+      const live = beat >= DRAW - SWA && beat < WASHI + SWB;
       for (const o of objs) {
         const k = live ? (beat - o.userData.show) / 0.45 : -1;
         o.visible = k > 0;
@@ -6352,18 +6609,336 @@ export class World {
       im.instanceMatrix.needsUpdate = true;
     };
   }
+  // ------------------------------------------------------------ bars 69-72 (round 13; the film, bars 69-72: her memories)
+  // 69 a Japanese room in golden afternoon light: tatami, paper screens, a low table with tea, a television, a blue toy;
+  // 70 a little girl with a red school bag runs out of it (here: a small red line, herself as a child, running the way
+  // a beat and a half ahead of the line); 70.7 a path under old cherry trees, petals falling, to a bright doorway, into
+  // which the little line runs; 71.7 white, rows of coloured pixels; 72, the 10-tap roll (Jerry 2026-12-20: in the film
+  // she suddenly falls into a purple hole; that image matters): the white ground under the line breaks away and falls,
+  // and all round it everything streams up, magenta petals rush past, a purple whirl opens below; 72.6 a tunnel of
+  // magenta petals; the third crown at 73. The line never leaves the ground: it falls with it.
+  memorySet() {
+    if (WASHI > this.endBeat - 2) return;
+    const P = this.P, r = rng(6969), Y = CLIFFY, O = this.realObjs, objs = this.memObjs = [];
+    const nextOf = (zn) => { const i = REALZ.findIndex(q => q[0] === zn); return REALZ[i + 1] ? REALZ[i + 1][1] : 1e9; };
+    const cutOf = (zn) => REALZ.find(q => q[0] === zn)[1];
+    // (as the street's things: each is drawn in a little ahead of the line, near ones first, and goes with the next front)
+    const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - SWA, b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + SWB;
+      o.userData.sy = o.scale.y; o.userData.pop = grow; o.visible = false; if (!o.parent) this.root.add(o); O[zn].push(o); objs.push(o); return o; };
+    // an axis down the middle of a stretch of the way's zigzag: u along it, v across (as the street's)
+    const axis = (b0, b1) => {
+      const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
+      const nx = -az, nz = ax, A = { pa, ax, az, nx, nz, AL, b0, b1 };
+      A.uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az; A.vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
+      A.at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
+      const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([A.uOf(p.x, p.z), A.vOf(p.x, p.z), b]); }
+      A.lane = (u0, u1, sd) => { let m = null, bt = null;
+        for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = m === null ? v : sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; }
+        return { v: m === null ? 0 : m, b: bt ? bt[1] : b0 + (b1 - b0) * clamp((u0 + u1) / 2 / AL, 0, 1) }; };
+      A.ry = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the axis from side sd
+      return A;
+    };
+    const place = (zn, p, x, z, ry, b, lead) => { if (!this.put(p, x, z, ry, { b0: b - 5, b1: b + 5 })) return null; add(zn, p.g, b, lead); return p; };
+    const clear = (x, z, rad, H, b, canopy = 0) => this.clearView(x, z, rad, H, b, canopy, [], 2);
+
+    // ---- bar 69: the room
+    if (SAKURA < this.endBeat) {
+      const A = axis(WASHI - 0.6, SAKURA + 0.3), sun = -1, S = 1.6;      // (her room as she remembers it: things a size larger, like the opening's)
+      const big = (p) => { p.g.scale.multiplyScalar(S); p.w *= S; p.d *= S; p.h *= S; return p; };                // (the low sun comes in through the screens on one side)
+      // its two long walls of paper screens, a little way out from the way: bay by bay, left open where a bay would
+      // stand in the camera's sight of the way (the room is open there, onto the garden's light)
+      for (const sd of [1, -1]) {
+        const BAY = 1.82 * S, bays = [];
+        for (let u = -3; u < A.AL + 3; u += BAY) { const Ln = A.lane(u - 2, u + BAY + 2, sd), v = Ln.v + sd * 6.4, ok = [0, 0.5, 1].every(t => { const c = A.at(u + BAY * t, v); return clear(c.x, c.z, 0.35, 2.9 * S, Ln.b) && this.floorAt(c.x, c.z); }); bays.push({ u, v, ok, b: Ln.b }); }
+        for (let i = 0; i < bays.length;) {
+          if (!bays[i].ok) { i++; continue; }
+          let j = i; while (j + 1 < bays.length && bays[j + 1].ok && j - i < 4) j++;
+          const n = j - i + 1, u0 = bays[i].u, L = n * BAY, v = Math.max(...bays.slice(i, j + 1).map(q => q.v * sd)) * sd, c = A.at(u0 + L / 2, v);
+          const w = makeShojiWall(r, L / S, n >= 3 && r() < 0.5 ? Math.floor(r() * n) : -1); w.g.scale.setScalar(S); w.g.position.set(c.x, Y, c.z); w.g.rotation.y = A.ry(sd); add('washi', w.g, bays[i].b);
+          i = j + 1;
+        }
+      }
+      // the room's things, in small groups between the way and the walls (a tea table with cushions round it, the
+      // television with the blue toy, a chest of drawers, bamboo in a pot by the light, a paper lamp)
+      const GROUPS = ['tea', 'tv', 'tansu', 'bamboo', 'andon', 'tea', 'cushions', 'bamboo'];
+      for (const sd of [1, -1]) {
+        let u = 1 + r() * 3, gi = Math.floor(r() * GROUPS.length);
+        while (u < A.AL) {
+          const kind = GROUPS[gi++ % GROUPS.length], Ln = A.lane(u - 2.4, u + 2.4, sd), at = (du, dv) => A.at(u + du * 1.45, Ln.v + sd * (0.7 + dv * 1.3)), ry = A.ry(sd);
+          const put1 = (p0, du, dv, rot = ry) => { const p = big(p0), c = at(du, dv); return clear(c.x, c.z, Math.max(p.w, p.d) * 0.4, p.h, Ln.b) ? place('washi', p, c.x, c.z, rot, Ln.b) : null; };
+          if (kind === 'tea') { if (put1(makeChabudai(r), 0, 2.6)) for (const [du, dv] of [[-1.25, 2.6], [1.25, 2.7], [0.1, 3.85]]) if (r() < 0.8) put1(makeZabuton(r), du, dv, ry + (r() - 0.5) * 0.4); }
+          else if (kind === 'tv') { if (put1(makeTV(r), 0, 3.6, ry + Math.PI)) put1(makeZabuton(r), 0.3, 2.1); }
+          else if (kind === 'tansu') { const t = put1(makeTansu(r), 0, 3.85, ry + Math.PI); if (t && r() < 0.6) { const toy = makeBlueToy(); toy.g.position.set(0.3, 1.15, 0); toy.g.rotation.y = 0.4; t.g.add(toy.g); } }
+          else if (kind === 'bamboo') { put1(makePotBamboo(r), 0, 3.7); if (r() < 0.6) put1(makeZabuton(r), 1.3, 2.4); }
+          else if (kind === 'andon') { put1(makeAndon(r), 0, 3.5); put1(makeZabuton(r), -1.1, 2.4); }
+          else { put1(makeZabuton(r), 0, 2.3); put1(makeZabuton(r), 1.2, 2.9); }
+          u += 6.6 + r() * 4;
+        }
+      }
+      // shafts of sun through the screens on the sunny side, slanting down across the mats
+      { const tex = canvasTex(32, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+        const bm = new THREE.MeshBasicMaterial({ map: tex, color: 0xffd892, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        for (let u = 2 + r() * 3; u < A.AL - 1; u += 4 + r() * 4) {
+          const Ln = A.lane(u - 2, u + 2, sun), w0 = Ln.v + sun * 6.3, w1 = Ln.v + sun * 1.2, d = 1.4 + r() * 1.0;
+          const a = A.at(u, w0), b = A.at(u + d, w0), c = A.at(u + d + 1.6, w1), e = A.at(u + 1.6, w1);
+          const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([a.x, 3.6, a.z, b.x, 3.6, b.z, c.x, 0.04, c.z, a.x, 3.6, a.z, c.x, 0.04, c.z, e.x, 0.04, e.z], 3));
+          gg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+          const sh = new THREE.Mesh(gg, bm); sh.position.y = Y; sh.renderOrder = 4; sh.frustumCulled = false; add('washi', sh, Ln.b, 3.0, false);
+        }
+      }
+      // dust in the sun, drifting (golden)
+      { const n = this.low ? 140 : 280, pos = new Float32Array(n * 3), seed = [];
+        for (let i = 0; i < n; i++) { const c = A.at(r() * A.AL, (r() - 0.5) * 16); seed.push([c.x, Y + 0.3 + r() * 3.2, c.z, r() * 6.28]); }
+        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const pts = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex(), color: 0xffd27a, size: 0.16, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        pts.frustumCulled = false; add('washi', pts, WASHI, 3, false); this.goldMotes = { pts, seed, pos };
+      }
+      // the golden sun the room opens with (the film, bar 69.1), high over the far end, fading as the room comes
+      { const s = glow(0xffcf6a, 34, 0); const c = A.at(A.AL * 0.7, 0); s.position.set(c.x, Y + 16, c.z); s.material.fog = false; this.root.add(s); this.goldSun = s; }
+    }
+    // ---- bar 70: herself as a child, a little red line running the way ahead of the line, into the light at the door
+    { const KB = 276.1, KE = Math.min(WSPACE - 1.6, this.endBeat - 3), red = mat(0xe8323e, { r: 0.35, e: 0xa01020, ei: 0.35 });
+      const head = mesh(rbox(0.5, 0.5, 0.5, 0.06), red, 0, 0, 0); head.visible = false; this.root.add(head);
+      const N = 26, tr = new THREE.InstancedMesh(rbox(1, 1, 1, 0.08), red, N); tr.frustumCulled = false; tr.visible = false; tr.castShadow = true; this.root.add(tr);
+      const puff = glow(0xfff0c8, 3, 0); this.root.add(puff);
+      this.kid = { KB, KE, head, tr, N, puff, lead: 1.6 };
+    }
+    // ---- bar 70.7: the path under the cherries
+    if (WSPACE < this.endBeat) {
+      const A = axis(SAKURA - 0.6, WSPACE + 0.2);
+      for (const sd of [1, -1]) {                 // old cherries either side, out past the way's swing
+        let u = -4 + r() * 3;
+        while (u < A.AL + 3) {
+          const Ln = A.lane(u - 2.5, u + 2.5, sd);
+          for (const [dv, s] of [[4.6, 1.15], [6.2, 1.15], [8, 1.05], [10, 1.0], [12.5, 0.95], [15, 0.9]]) {
+            const c = A.at(u + (r() - 0.5) * 1.5, Ln.v + sd * (dv + r() * 0.8));
+            if (!this.fits(c.x - 0.8, c.x + 0.8, c.z - 0.8, c.z + 0.8, { b0: Ln.b - 5, b1: Ln.b + 5 })) continue;
+            const t = makeCherry(rng(Math.floor(c.x * 31 + c.z * 17)), s);
+            if (!clear(c.x, c.z, 0.6, t.h, Ln.b, t.crown)) continue;
+            t.g.position.set(c.x, Y, c.z); add('sakura', t.g, Ln.b, 3.4); this.boxes.push({ x0: c.x - 0.6, x1: c.x + 0.6, z0: c.z - 0.6, z1: c.z + 0.6 }); break;
+          }
+          u += 5 + r() * 3;
+        }
+      }
+      for (const sd of [1, -1]) {                 // stone lanterns, mossy rocks and low shrubs along the edges of the way
+        let u = r() * 3;
+        while (u < A.AL) {
+          const Ln = A.lane(u - 1.2, u + 1.2, sd), k = r(), p = k < 0.3 ? makeToro(r) : k < 0.7 ? makeMossRock(r) : makeGardenTree(r), dv = 1.9 + r() * 1.6 + (p.kind === 'gtree' ? 1.4 : 0);
+          const c = A.at(u, Ln.v + sd * (dv + p.d / 2));
+          if (clear(c.x, c.z, p.w * 0.4, p.h, Ln.b)) place('sakura', p, c.x, c.z, A.ry(sd), Ln.b);
+          u += 2.4 + r() * 3.2;
+        }
+      }
+      // falling petals over the path
+      { const n = this.low ? 240 : 480, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color();
+        for (let i = 0; i < n; i++) { const c = A.at(-4 + r() * (A.AL + 10), (r() - 0.5) * 30); L.push({ x: c.x, z: c.z, y0: r() * 9, sp: 0.6 + r() * 0.6, ph: r() * 6.28, s: 0.14 + r() * 0.1 }); im.setColorAt(i, cc.set(SAKURAC[i % SAKURAC.length])); }
+        im.frustumCulled = false; add('sakura', im, SAKURA, 3, false); this.sakPetals = { im, L };
+      }
+      // the doorway at the end: a dark garden gate in a hedge, its opening full of white light; the line runs into it
+      { const k = segAt(P, WSPACE), d = P[k].dir, p = this.posAt(WSPACE), g = new THREE.Group(), wd = mat(0x3a2a22, { r: 0.7 }), roofM = mat(0x40403e, { r: 0.6 }), B = UNITB();
+        const box = (w, h, dd, m, x, y, z) => { const o = mesh(B, m, x, y, z); o.scale.set(w, h, dd); g.add(o); return o; };
+        const HW = 3.9, HG = 4.6;
+        for (const s of [-1, 1]) { box(0.42, HG, 0.42, wd, s * HW, 0, 0); box(0.6, 0.3, 0.6, mat(0x8a857a, { r: 0.9 }), s * HW, 0, 0); }
+        box(2 * HW + 1.4, 0.36, 0.44, wd, 0, HG - 0.5, 0); box(2 * HW + 0.6, 0.22, 0.3, wd, 0, HG - 1.3, 0);
+        const rf = mesh(hipRoofGeo(2 * HW + 2.2, 1.9, 0.75), roofM, 0, HG - 0.14, 0); g.add(rf);
+        const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+        const L = mesh(geo('doorLight', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)), lm, 0, 0.1, 0.05, false); L.scale.set(2 * HW - 0.4, HG - 1.5, 1); L.renderOrder = 5; g.add(L);
+        const h = glow(0xffffff, 16, 0.85); h.position.set(0, 1.8, -0.6); g.add(h);
+        const hm = mat(0x3e5a34, { r: 0.9 });
+        for (const s of [-1, 1]) for (let x = HW + 0.9; x < HW + 12; x += 1.1 + r() * 0.5) {          // the hedge either side
+          const cx = s * x, hh = 2.1 + r() * 0.7, o = mesh(sphere(10), hm, cx, hh * 0.5, (r() - 0.5) * 0.5); o.scale.set(0.9 + r() * 0.3, hh * 0.55, 0.85); g.add(o); }
+        g.position.set(p.x, Y, p.z); g.rotation.y = d === 'A' ? Math.PI / 2 : 0;
+        add('sakura', g, WSPACE, 3.6); this.doorLight = L;
+      }
+    }
+    // ---- bars 71.7-73: white, the pixels; the fall
+    if (WSPACE < this.endBeat - 1) {
+      const A = axis(WSPACE - 0.3, Math.min(this.endBeat - 1, WSPACE + 9)), G = this.grid, nz = G.nz;
+      // the white floor drawn here (the white's cells, and the white laid under the end of the path: floor(), twin) breaks
+      // at the fall into its own cells: a narrow strip along the way from just before the roll on stays (the island, the
+      // line runs on it to the crown), every other cell lifts away, near ones first, tumbling, gone before it nears the
+      // camera; beyond the floor's edge the white sheet all round rises after them
+      const cand = new Uint8Array(G.nx * nz), isl = new Uint8Array(G.nx * nz); let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1;
+      const FALL = 284, cx = (i) => G.x0 + (i + 0.5) * CELL, cz = (j) => G.z0 + (j + 0.5) * CELL;
+      for (let i = 0; i < G.nx; i++) for (let j = 0; j < nz; j++) { const q = i * nz + j; if (!G.on[q]) continue; const zz = G.zone[q];
+        if (zz === 16 || (zz === 15 && this._cellBeat(q, cx(i), cz(j)) >= WSPACE - 2)) { cand[q] = 1; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
+          if (distToPath(P, cx(i), cz(j), FALL - 0.45, this.endBeat + 3) < 3.4) isl[q] = 1; } }
+      const inC = (i, j) => i >= 0 && j >= 0 && i < G.nx && j < nz && cand[i * nz + j] === 1, inI = (i, j) => i >= 0 && j >= 0 && i < G.nx && j < nz && isl[i * nz + j] === 1;
+      this.island = (x, z) => inI(Math.floor((x - G.x0) / CELL), Math.floor((z - G.z0) / CELL));
+      const up = this.fallUp = [];
+      if (i1 >= 0) {
+        // the island: its cells' tops, and sides going down a long way into the pink
+        { const pos = [], uv = [], sp = [];
+          for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (inI(i, j)) {
+            const ax = G.x0 + i * CELL, bx = ax + CELL, az = G.z0 + j * CELL, bz = az + CELL;
+            pos.push(ax, 0, az, ax, 0, bz, bx, 0, bz, ax, 0, az, bx, 0, bz, bx, 0, az);
+            for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) uv.push(x / 14, z / 14);
+            const D = -9, f = (a, b, c, d) => sp.push(...a, ...b, ...c, ...a, ...c, ...d);
+            if (!inI(i - 1, j)) f([ax, 0, bz], [ax, 0, az], [ax, D, az], [ax, D, bz]);
+            if (!inI(i + 1, j)) f([bx, 0, az], [bx, 0, bz], [bx, D, bz], [bx, D, az]);
+            if (!inI(i, j - 1)) f([ax, 0, az], [bx, 0, az], [bx, D, az], [ax, D, az]);
+            if (!inI(i, j + 1)) f([bx, 0, bz], [ax, 0, bz], [ax, D, bz], [bx, D, bz]);
+          }
+          const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); tg.computeVertexNormals();
+          const top = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff })); top.position.y = Y; top.receiveShadow = true; top.frustumCulled = false; top.visible = false; this.root.add(top);
+          const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp.length ? sp : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); sg.computeVertexNormals();
+          const sd = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xf6dcef, roughness: 0.7, emissive: 0x6a1a5a, emissiveIntensity: 0.25 })); sd.position.y = Y; sd.frustumCulled = false; sd.visible = false; this.root.add(sd);
+          this.islandMesh = [top, sd];
+        }
+        // the cells that lift away (a few of them faintly coloured: the film's coloured pixels on the white floor)
+        { const L = [], cc = new THREE.Color();
+          for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (inC(i, j) && !inI(i, j)) { const x = cx(i), z = cz(j), d = distToPath(P, x, z, FALL - 0.45, this.endBeat + 3);
+            L.push({ x, z, dl: 0.05 + clamp((d - 3.4) / 16, 0, 1) * 0.7 + r() * 0.25, sp: 0.75 + r() * 0.5, ax: r() - 0.5, az: r() - 0.5, col: r() < 0.12 ? PIXC[Math.floor(r() * PIXC.length)] : [0xfbf9fc, 0xf6f2f8, 0xfdfbfd][Math.floor(r() * 3)] }); }
+          if (L.length) { const im = new THREE.InstancedMesh(UNITB(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), L.length); L.forEach((c, k) => im.setColorAt(k, cc.set(c.col)));
+            im.frustumCulled = false; im.visible = false; im.receiveShadow = true; this.root.add(im); this.fallTiles = { im, L }; }
+        }
+        // the white beyond the floor's edge, out to the haze: one sheet with the floor's shape cut out
+        { const M = Math.round(90 / CELL), pos = [], uv = [];
+          for (let i = i0 - M; i <= i1 + M; i++) for (let j = j0 - M; j <= j1 + M;) {
+            if (inC(i, j)) { j++; continue; }
+            let j2 = j; while (j2 + 1 <= j1 + M && !inC(i, j2 + 1)) j2++;
+            const ax = G.x0 + i * CELL, bx = ax + CELL, az = G.z0 + j * CELL, bz = G.z0 + (j2 + 1) * CELL;
+            pos.push(ax, 0, az, ax, 0, bz, bx, 0, bz, ax, 0, az, bx, 0, bz, bx, 0, az);
+            for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) uv.push(x / 14, z / 14);
+            j = j2 + 1;
+          }
+          const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); gg.computeVertexNormals();
+          const ring = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff, side: THREE.DoubleSide }));
+          ring.position.y = Y - 0.03; ring.receiveShadow = true; ring.frustumCulled = false; add('white', ring, WSPACE, 3, false); up.push({ o: ring, y: ring.position.y, dl: 0.55 });
+        }
+        // the crack: a line of magenta light round the island as it breaks away
+        const edges = [];
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (inI(i, j)) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!inI(i + di, j + dj)) edges.push([G.x0 + (i + 0.5 + di * 0.5) * CELL, G.z0 + (j + 0.5 + dj * 0.5) * CELL, di !== 0]);
+        if (edges.length) {
+          const cm = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xff3cc0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+          const im = new THREE.InstancedMesh(geo('crackQ', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), cm, edges.length), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler();
+          edges.forEach(([x, z, vx], k) => { Mx.compose(new THREE.Vector3(x, Y + 0.04, z), q.setFromEuler(e3.set(0, vx ? Math.PI / 2 : 0, 0)), new THREE.Vector3(CELL * 1.25, 1, 1.3)); im.setMatrixAt(k, Mx); });
+          im.frustumCulled = false; im.renderOrder = 4; im.visible = false; this.root.add(im); this.crack = im;
+        }
+      }
+      // rows of coloured pixels hanging in the white, long dotted lines at many heights (the film, bar 71.9), drawn out
+      // from the near end; and little coloured tiles on the floor
+      const cubes = [];
+      for (let k = 0; k < 24; k++) {
+        const sd = k % 2 ? 1 : -1, v = sd * (6 + r() * 28), h = 0.5 + r() * 9, u0 = -12 + r() * 14, u1 = A.AL + 14 + r() * 24, gp = r() * 0.35, rowT = WSPACE - 0.4 + r() * 0.8;
+        for (let u = u0; u < u1; u += 0.6 + r() * 0.8) { if (r() < gp) continue; const c = A.at(u, v + (r() - 0.5) * 0.2);
+          cubes.push({ x: c.x, y: Y + h, z: c.z, S: 0.32 + r() * 0.34, col: PIXC[Math.floor(r() * PIXC.length)], t0: rowT + (u - u0) / (u1 - u0) * 1.6, ph: r() }); }
+      }
+      for (let k = 0; k < 6; k++) {               // and a few across, far down the white
+        const u = A.AL + 8 + k * 6 + r() * 3, h = 1 + r() * 8, rowT = WSPACE + 0.2 + r() * 0.8;
+        for (let v = -46; v < 46; v += 0.6 + r() * 0.8) { if (r() < 0.2) continue; const c = A.at(u, v); cubes.push({ x: c.x, y: Y + h, z: c.z, S: 0.2 + r() * 0.3, col: PIXC[Math.floor(r() * PIXC.length)], t0: rowT + (v + 46) / 92 * 1.4, ph: r() }); }
+      }
+      if (cubes.length) {
+        const im = new THREE.InstancedMesh(rbox(1, 1, 1, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), cubes.length), cc = new THREE.Color();
+        cubes.forEach((q, k) => im.setColorAt(k, cc.set(q.col))); im.frustumCulled = false; add('white', im, WSPACE, 3, false); this.pixRows = { im, cubes };
+      }
+      // the purple whirl far below, seen once the white round the island has gone up
+      { const c = this.posAt(Math.min(this.endBeat - 1, 289)), vm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+          uniforms: { uT: { value: 0 }, uK: { value: 0 } },
+          vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `uniform float uT, uK; varying vec2 vP;
+            void main(){ float r = length(vP), a = atan(vP.y, vP.x);
+              float arm = 0.5 + 0.5 * sin(a * 5.0 + log(r + 1.0) * 7.0 - uT * 2.2), arm2 = 0.5 + 0.5 * sin(a * 9.0 - log(r + 1.0) * 5.0 + uT * 1.3);
+              vec3 deep = vec3(0.28, 0.02, 0.32), mag = vec3(0.95, 0.16, 0.72), pale = vec3(1.0, 0.86, 0.96);
+              vec3 c = mix(deep * 0.6, mag, smoothstep(6.0, 70.0, r));
+              c = mix(c, pale, smoothstep(50.0, 150.0, r) * 0.85);
+              c += vec3(0.5, 0.1, 0.35) * pow(arm, 3.0) * (1.0 - smoothstep(90.0, 170.0, r)) + vec3(0.25, 0.05, 0.2) * pow(arm2, 4.0);
+              gl_FragColor = vec4(c, uK * (1.0 - smoothstep(130.0, 190.0, r))); }` });
+        const vo = new THREE.Mesh(new THREE.CircleGeometry(190, 96), vm); vo.rotation.x = -Math.PI / 2; vo.position.set(c.x, Y - 70, c.z); vo.frustumCulled = false; vo.visible = false; vo.renderOrder = -1; this.root.add(vo); this.vortex = vo;
+      }
+      // magenta petals all round, streaming up past the falling island (it is the island that falls)
+      { const n = this.low ? 700 : 1500, pm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide, emissive: 0x501040 }), im = new THREE.InstancedMesh(petalGeo(), pm, n), L = [], cc = new THREE.Color();
+        const PC = [0xff3cc8, 0xd8209e, 0xff8ad8, 0xa01a8c, 0xffc2ea, 0xffd98a];
+        for (let k = 0; k < n; k++) { const bb = WSPACE - 1 + r() * 10, p = this.posAt(bb), a = r() * 6.28, d = 19 + Math.pow(r(), 0.7) * 46;
+          L.push({ x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, y0: r() * 90, s: 0.5 + r() * 0.6, ry: r() * 6.28, rs: (r() - 0.5) * 8, ph: r() * 6.28 }); im.setColorAt(k, cc.set(PC[k % 11 === 0 ? 5 : k % 5])); }
+        im.frustumCulled = false; im.visible = false; this.root.add(im); this.fallPetals = { im, L };
+      }
+      // bar 72.6: the tunnel of petals the line runs down to the crown (round it at the sides and below; little overhead)
+      { const n = this.low ? 300 : 620, im = new THREE.InstancedMesh(petalGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, side: THREE.DoubleSide, emissive: 0x6a1050 }), n), L = [], cc = new THREE.Color();
+        for (let k = 0; k < n; k++) { const bb = PETAL - 1 + r() * 7.5; let th; do th = r() * 6.28; while (Math.sin(th) > 0.45);
+          L.push({ bb, th, R: 4.2 + r() * 6, w: (0.6 + r() * 0.8) * (r() < 0.5 ? 1 : -1), s: 0.35 + r() * 0.4, ry: r() * 6.28, ph: r() * 6.28 }); im.setColorAt(k, cc.set([0xff3cc8, 0xff7ad4, 0xd0209a, 0xffb0e4][k % 4])); }
+        im.frustumCulled = false; im.visible = false; this.root.add(im); this.tunnel = { im, L };
+      }
+    }
+    this.clipTo('white', [], 'new');
+
+    // ---- each frame
+    const Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+    const FALL = 284, rise = (b) => { const t = b - FALL; return t <= 0 ? 0 : t < 2.5 ? 8 * t * t : 50 + 40 * (t - 2.5); };   // metres the world round the island has gone up
+    this.fallRise = rise;
+    this.memoryUpdate = (beat, dt) => {
+      if (beat < WASHI - 4) return;
+      for (const o of objs) {
+        const k = (beat - o.userData.show) / 0.45, on = k > 0 && beat < o.userData.hide; o.visible = on;
+        if (on && o.userData.pop) o.scale.y = o.userData.sy * (k >= 1 ? 1 : Math.max(0.001, ease.back(k)));
+      }
+      if (this.goldSun) { const k = clamp((beat - (WASHI - 0.6)) / 0.8, 0, 1) * (1 - clamp((beat - (WASHI + 2.5)) / 2.5, 0, 1)); this.goldSun.material.opacity = 0.9 * k; this.goldSun.visible = k > 0; }
+      if (this.goldMotes && this.goldMotes.pts.visible) { const { seed, pos, pts } = this.goldMotes; seed.forEach(([x, y, z, ph], i) => { pos[i * 3] = x + Math.sin(this.t * 0.3 + ph) * 0.6; pos[i * 3 + 1] = y + Math.sin(this.t * 0.21 + ph * 2) * 0.35; pos[i * 3 + 2] = z + Math.cos(this.t * 0.27 + ph) * 0.6; }); pts.geometry.attributes.position.needsUpdate = true; }
+      const K = this.kid;
+      if (K) {
+        const on = beat > K.KB && beat < K.KE + 0.15; K.head.visible = K.tr.visible = on;
+        if (on) {
+          const cb = Math.min(beat + K.lead, K.KE + K.lead), p = this.posAt(cb), y = yAt(P, cb) + 0.25, born = clamp((beat - K.KB) / 0.3, 0, 1), gone = clamp((beat - K.KE) / 0.15, 0, 1);
+          K.head.position.set(p.x, y, p.z); K.head.scale.setScalar(Math.max(0.001, ease.back(born) * (1 - gone)));
+          for (let i = 0; i < K.N; i++) { const bb = cb - i * 0.045, pp = this.posAt(bb), s = 0.44 * (1 - i / K.N) * born * (1 - gone) * (bb > K.KB + K.lead - 0.2 ? 1 : 0);
+            Mx.compose(v.set(pp.x, y, pp.z), q.identity(), sv.set(Math.max(0.0001, s), Math.max(0.0001, s), Math.max(0.0001, s))); K.tr.setMatrixAt(i, Mx); }
+          K.tr.instanceMatrix.needsUpdate = true;
+        }
+        const pk = beat < K.KB + 0.6 ? clamp((beat - K.KB + 0.1) / 0.2, 0, 1) * (1 - clamp((beat - K.KB - 0.1) / 0.5, 0, 1)) : beat < K.KE + 1 ? clamp((beat - K.KE + 0.1) / 0.15, 0, 1) * (1 - clamp((beat - K.KE - 0.05) / 0.7, 0, 1)) : 0;
+        if (pk > 0) { const p = this.posAt(beat < K.KB + 0.6 ? K.KB + K.lead : K.KE + K.lead); K.puff.position.set(p.x, Y + 0.6, p.z); K.puff.scale.setScalar(2 + 5 * pk); }
+        K.puff.material.opacity = 0.9 * pk; K.puff.visible = pk > 0;
+      }
+      if (this.doorLight && this.doorLight.visible) this.doorLight.material.opacity = 0.42 + 0.1 * Math.sin(this.t * 2.1);
+      const SP = this.sakPetals;
+      if (SP && SP.im.visible) { SP.L.forEach((c, i) => { const y = Y + 9 - ((c.y0 + (this.t * c.sp) * 1.3) % 9.2), w = this.t * 1.7 + c.ph;
+        Mx.compose(v.set(c.x + Math.sin(w) * 0.6 + this.t * 0.25 % 1, y, c.z + Math.cos(w * 0.8) * 0.5), q.setFromEuler(e3.set(w, w * 0.7, 0)), sv.setScalar(c.s)); SP.im.setMatrixAt(i, Mx); }); SP.im.instanceMatrix.needsUpdate = true; }
+      // the white: pixels drawn out row by row, a little pulse on the beat; then everything round the island rises
+      const u = rise(beat);
+      for (const F of this.fallUp || []) F.o.position.y = F.y + rise(beat - (F.dl || 0));
+      const broke = beat >= FALL - 0.02 && beat < this.endBeat + 6;          // the floor breaks into its cells
+      if (this.islandMesh) { for (const o of this.islandMesh) o.visible = broke; if (broke && this.realFloor && this.realFloor[16]) for (const o of this.realFloor[16]) o.visible = false; }
+      const FT = this.fallTiles;
+      if (FT) { FT.im.visible = broke;
+        if (broke) { FT.L.forEach((c, i) => { const t = beat - FALL - c.dl, h = t > 0 ? rise(FALL + t) * c.sp : 0, y = Y - 0.4 + h, tm = clamp(t * 1.4, 0, 1), s = y > Y + 9 ? Math.max(0, 1 - (y - Y - 9) / 4) : 1;
+            Mx.compose(v.set(c.x, y, c.z), q.setFromEuler(e3.set(c.ax * tm * 2.2, 0, c.az * tm * 2.2)), sv.set(CELL * s, 0.4 * s + 0.0001, CELL * s)); FT.im.setMatrixAt(i, Mx); });
+          FT.im.instanceMatrix.needsUpdate = true; } }
+      if (broke && this.island) for (const p of this.cutProps.white || []) { if (p.baseY === undefined) continue; const g = p.g; if (!this.island(g.position.x, g.position.z)) g.position.y = p.baseY + rise(beat - 0.1); }
+      const R = this.pixRows;
+      if (R && R.im.visible) {
+        const pulse = Math.exp(-6 * (beat - Math.floor(beat)));
+        R.cubes.forEach((c, i) => { let s = 0; if (beat > c.t0) { const k = (beat - c.t0) / 0.18; s = (k < 1 ? ease.back(k) : 1) * (1 + 0.18 * pulse * (c.ph > 0.5 ? 1 : 0)); }
+          const yy = c.y + u * (0.85 + c.ph * 0.3); if (yy > Y + 34) s = 0;
+          Mx.compose(v.set(c.x, yy, c.z), q.identity(), sv.setScalar(Math.max(0.0001, s * c.S))); R.im.setMatrixAt(i, Mx); });
+        R.im.instanceMatrix.needsUpdate = true;
+      }
+      if (this.crack) { const k = clamp((beat - (FALL - 0.15)) / 0.15, 0, 1) * (0.95 - 0.55 * clamp((beat - FALL - 0.4) / 1.2, 0, 1)); this.crack.visible = k > 0 && beat < this.endBeat + 6; this.crack.material.opacity = k; }
+      if (this.vortex) { const k = clamp((beat - FALL) / 0.8, 0, 1); this.vortex.visible = k > 0 && beat < this.endBeat + 6; this.vortex.material.uniforms.uK.value = k; this.vortex.material.uniforms.uT.value = this.t; }
+      const FP = this.fallPetals;
+      if (FP) { const k = clamp((beat - FALL - 0.1) / 0.5, 0, 1); FP.im.visible = k > 0;
+        if (k > 0) { const sp = beat - FALL < 2.5 ? 16 * (beat - FALL) : 40, st = 1 + sp * 0.05;
+          FP.L.forEach((c, i) => { const y = Y - 62 + ((c.y0 + u * 1.0 + this.t * 4) % 92), w = this.t * c.rs + c.ph;
+            Mx.compose(v.set(c.x + Math.sin(w * 0.3) * 1.2, y, c.z + Math.cos(w * 0.3) * 1.2), q.setFromEuler(e3.set(Math.PI / 2 * 0.0 + Math.sin(w) * 0.5, c.ry + w * 0.2, Math.cos(w) * 0.4)), sv.set(c.s * k, c.s * k * st, c.s * k)); FP.im.setMatrixAt(i, Mx); });
+          FP.im.instanceMatrix.needsUpdate = true; } }
+      const TN = this.tunnel;
+      if (TN) { const k = clamp((beat - (PETAL - 0.6)) / 0.8, 0, 1); TN.im.visible = k > 0;
+        if (k > 0) { TN.L.forEach((c, i) => { const p = this.posAt(c.bb), d = P[segAt(P, c.bb)].dir, th = c.th + c.w * (beat - PETAL) * 1.6, ax = d === 'A' ? 0 : 1, az = d === 'A' ? 1 : 0;
+            const y = yAt(P, c.bb) + 0.4 + Math.sin(th) * c.R, hz = Math.cos(th) * c.R, grow = clamp((beat - (c.bb - 3.2)) / 0.6, 0, 1) * k;
+            Mx.compose(v.set(p.x + ax * hz, y, p.z + az * hz), q.setFromEuler(e3.set(th, c.ry + this.t * 2, 0)), sv.setScalar(Math.max(0.0001, c.s * grow))); TN.im.setMatrixAt(i, Mx); });
+          TN.im.instanceMatrix.needsUpdate = true; } }
+    };
+  }
   realityUpdate(beat, dt, head) {
     const O = this.realObjs; if (!O) return;
-    const zb = beat < BATH ? '' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : 'street';
+    const zq = realOf(beat), zb = zq ? zq[0] : '';
     // each place is there from when the front that brings it starts to when the next one's has passed (sweepUpdate
     // draws each on its own side of the front meanwhile)
-    const vis = { bath: beat >= BATH - SWA && beat < BW + SWB, bw: beat >= BW - SWA && beat < DUSK + SWB, dusk: beat >= DUSK - SWA && beat < SKY + SWB, sky: beat >= SKY - SWA && beat < DRAW + SWB, street: beat >= DRAW - SWA };
-    const vk = (vis.bath ? 1 : 0) + (vis.bw ? 2 : 0) + (vis.dusk ? 4 : 0) + (beat >= BATH + SWB ? 8 : 0) + (beat >= BW + SWB ? 16 : 0) + (beat >= DUSK + SWB ? 32 : 0) + (vis.sky ? 64 : 0) + (vis.street ? 128 : 0) + (beat >= SKY + SWB ? 256 : 0) + (beat >= DRAW + SWB ? 512 : 0);
+    const vis = {}, gone = { cliff: beat >= BATH + SWB };
+    REALZ.forEach(([n, c], i) => { const nx = REALZ[i + 1]; vis[n] = beat >= c - SWA && (!nx || beat < nx[1] + SWB); gone[n] = !!nx && beat >= nx[1] + SWB; });
+    const vk = REALZ.map(([n]) => (vis[n] ? 1 : 0) + (gone[n] ? 2 : 0)).join('') + (gone.cliff ? 1 : 0);
     if (vk !== this._zb) {
       this._zb = vk;
-      for (const zn of ['bath', 'bw', 'dusk', 'sky', 'street']) for (const o of O[zn]) if (!o.userData.grows) o.visible = vis[zn];
-      if (this.realFloor) for (const k in this.realFloor) for (const o of this.realFloor[k]) o.visible = (k === '9' && vis.bath) || (k === '10' && vis.bw) || (k === '11' && vis.dusk) || (k === '12' && vis.sky) || (k === '13' && vis.street);
-      const gone = { cliff: beat >= BATH + SWB, bath: beat >= BW + SWB, bw: beat >= DUSK + SWB, dusk: beat >= SKY + SWB, sky: beat >= DRAW + SWB };
+      for (const [zn] of REALZ) for (const o of O[zn]) if (!o.userData.grows) o.visible = vis[zn];
+      if (this.realFloor) for (const [zn, , z] of REALZ) for (const o of this.realFloor[z] || []) o.visible = vis[zn];
       for (const zn in gone) if (gone[zn]) for (const p of this.cutProps[zn] || []) p.g.visible = false;
       if (vis.bw) this.bwBoxUpdate(beat, true);
     }
@@ -6377,6 +6952,7 @@ export class World {
         im.instanceMatrix.needsUpdate = true; }
     }
     if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);
+    if (this.memoryUpdate) this.memoryUpdate(beat, dt, head);
     if (zb === 'dusk' && this.duskBear && this.duskBear.head) {      // the bear on the bed watches the line go by
       const b = this.duskBear, w = new THREE.Vector3(); b.g.getWorldPosition(w);
       const wx = head.x - w.x, wz = head.z - w.z, d = Math.hypot(wx, wz), yaw = b.g.parent.rotation.y + b.g.rotation.y;

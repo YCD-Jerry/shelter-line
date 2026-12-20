@@ -7,7 +7,7 @@
 // wood, her room at dusk (bars 57-64). Every change of scene is a gradual one that lands where a bar of the music
 // ends (Jerry, 2026-12-16), but for the film's cuts (snow, cave, aurora, and every change in bars 57-64). After a
 // crown, a fall goes back to it: the bar before it runs by itself.
-// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-68>  ?low (lighter, for weak phones)
+// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-72>  ?low (lighter, for weak phones)
 //      ?at=<beat> (self-check: runs by itself from just before that beat, then holds the picture there)
 // Keys: F / Space / tap = turn.  P = pause or go on, at any time; in auto mode Space pauses too.
 import * as THREE from 'three';
@@ -25,10 +25,10 @@ const AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see
 let AUTO = Q.has('auto') || AT !== null;
 const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
-const END = 272;                   // bar 69 beat 1 (round 12): after the glass box in the sky and the street rebuilt from her tablet's drawing (the memories come next)
+const END = 288;                   // bar 73 beat 1 (round 13): the third crown, after her memories (the golden room, the cherry path, the white, the fall into the magenta)
 const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
 const STRAY = 1.6;                 // off the route by more than this (metres) = out
-const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 68) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 68) : 1;
+const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 72) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 72) : 1;
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 const setStatus = t => { $('status').textContent = t; };
@@ -41,7 +41,7 @@ const GEMS = (chart.gems || []).filter(g => g.beat < END);
 const CROWNS = (chart.checkpoints || []).filter(c => c.beat <= END).map(c => ({ beat: +c.beat, respawn: +c.respawn_beat }));
 // revive points between the crowns (Jerry, 2026-12-17: more of them): nothing to pick up, passing one on the way is
 // enough; a fall after it goes back to the bar before it, which runs by itself, like a crown. One at each scene's start.
-const SAVES = [32, 64, 96, 160, 192, 240, 256].filter(b => b < END && !CROWNS.some(c => Math.abs(c.beat - b) < 8)).map(b => ({ beat: b, respawn: b - 4 }));
+const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280].filter(b => b < END && !CROWNS.some(c => Math.abs(c.beat - b) < 8)).map(b => ({ beat: b, respawn: b - 4 }));
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
@@ -218,7 +218,7 @@ function finish() {
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   $('cardBig').textContent = '通过';
   const crowns = CROWNS.filter(c => c.beat >= START).length, got = world.crowns.filter(c => c.taken && c.beat >= START).length;
-  $('cardSub').textContent = `第 ${FROM}–68 小节 · 记忆碎片 ${R.gems} / ${GEMS.filter(g => g.beat >= START).length}` + (crowns ? ` · 皇冠 ${got} / ${crowns}` : '');
+  $('cardSub').textContent = `第 ${FROM}–72 小节 · 记忆碎片 ${R.gems} / ${GEMS.filter(g => g.beat >= START).length}` + (crowns ? ` · 皇冠 ${got} / ${crowns}` : '');
   $('cardHint').textContent = '点一下屏幕，或按 F 从头再来'; $('restart').style.display = 'none';
   setTimeout(() => { if (state === 'end') $('card').classList.remove('hidden'); }, 1300);
 }
