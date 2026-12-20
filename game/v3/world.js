@@ -24,6 +24,7 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
+import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
 const BLEND = await fetch(new URL('./models/street.json', import.meta.url)).then(r => r.json()).catch(() => ({}));
@@ -1857,15 +1858,15 @@ function makeGreenCrystal(r) {
   return { g, w: 1.7, d: 1.7, h: 2.5, kind: 'gcrystal', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.16 + 1.7 * a; halo.material.opacity = 0.75 * a; }); } };
 }
 // the ice of bars 53-56: blue-white, lavender in the shade; the frozen falls glow
-const ICEC = [0xdfe5ff, 0xc9d2fb, 0xb6c0f4, 0xe9ecff];
+const ICEC = CRYC;   // (the hues of the druses: zone_cliff.js)
 function iceVMat() { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5262d0, emissiveIntensity: 0.34, roughness: 0.3, metalness: 0.05, flatShading: true }); }
 function icefallMat(e) { return new THREE.MeshStandardMaterial({ color: 0xdce6ff, emissive: 0x7d96ff, emissiveIntensity: e, roughness: 0.22, metalness: 0.05, flatShading: true }); }
 const iceChunkGeo = () => geo('icechunk2', () => jitterGeo(new THREE.IcosahedronGeometry(1, 0), 0.28, 7230).scale(1, 0.62, 0.9));
 function makeIceCrystal(r) {        // spikes of ice at a corner of the cliff top; on the tap they flare
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xe2e6ff, vertexColors: true, emissive: 0x7a6cff, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
+  const hue = CRYC[Math.floor(r() * CRYC.length)], g = new THREE.Group(), m = crystalNight(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), hue, 1.15); m.emissive.set(hue); m.emissiveIntensity = 0;
   const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.5 + r() * 0.4, 1.35 + r() * 0.5, 1.5 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
-  const halo = glow(0xb8b0ff, 3.6, 0.15); halo.position.y = 1.3; g.add(halo);
-  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.35 + 2.0 * a; halo.material.opacity = 0.15 + 0.7 * a; }); } };
+  const halo = glow(hue, 4.2, 0.12); halo.position.y = 1.0; g.add(halo);
+  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.7, k => { const a = Math.exp(-4.5 * k); m.emissiveIntensity = 1.5 * a; halo.material.opacity = 0.12 + 0.75 * a; halo.scale.setScalar(4.2 + 2.2 * a); }); } };
 }
 function makeIceBlock(r) {          // a block of ice lying on the cliff top; it jumps on the tap
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -1874,26 +1875,7 @@ function makeIceBlock(r) {          // a block of ice lying on the cliff top; it
   return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.42, k => { body.position.y = Math.sin(Math.PI * k) * 0.55; body.rotation.z = Math.sin(Math.PI * k) * 0.12; }); } };
 }
 let ICETOP = null;
-function iceTopTex() {               // the top of the ice cliff: blue-white, soft drifts of frost, long cracks
-  return ICETOP || (ICETOP = canvasTex(512, 512, (g, W) => {
-    const r = rng(7171), wrap = (x, y, R, fn) => { for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) if (x + dx > -R && x + dx < W + R && y + dy > -R && y + dy < W + R) fn(x + dx, y + dy); };
-    g.fillStyle = '#cdd5fb'; g.fillRect(0, 0, W, W);
-    for (let i = 0; i < 60; i++) {
-      const x = r() * W, y = r() * W, R = 30 + r() * 90, c = r() < 0.55 ? '236,240,255' : '170,180,238';
-      wrap(x, y, R, (X, Y) => { const gr = g.createRadialGradient(X, Y, 0, X, Y, R); gr.addColorStop(0, `rgba(${c},.45)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(X - R, Y - R, 2 * R, 2 * R); });
-    }
-    g.lineCap = 'round';
-    for (let i = 0; i < 14; i++) {
-      let x = r() * W, y = r() * W, a = r() * 6.28; const n = 8 + Math.floor(r() * 14);
-      for (let k = 0; k < n; k++) {
-        const x2 = x + Math.cos(a) * (8 + r() * 14), y2 = y + Math.sin(a) * (8 + r() * 14);
-        for (const [c, w] of [['rgba(245,247,255,.5)', 3], ['rgba(122,134,220,.55)', 1.2]]) { g.strokeStyle = c; g.lineWidth = w; wrap(x, y, 30, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + x2 - x, Y + y2 - y); g.stroke(); }); }
-        x = x2; y = y2; a += (r() - 0.5) * 0.9;
-      }
-    }
-    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`; g.fillRect(r() * W, r() * W, 1.5, 1.5); }
-  }));
-}
+function iceTopTex() { return ICETOP || (ICETOP = cliffTopTex(canvasTex, rng)); }   // (dark glassy ice with veins of light: zone_cliff.js)
 // the face of the ice cliff (the sides of the floor there): tall facets in columns, dark toward the foot
 function iceCliffMat() {
   const m = waveMat(new THREE.MeshStandardMaterial({ color: 0xb8c2f6, roughness: 0.35, flatShading: true, emissive: 0x2c1c78, emissiveIntensity: 0.45 })), base = m.onBeforeCompile;
@@ -2988,9 +2970,9 @@ export class World {
       { b: 203.5, sun: [0xfff3da, 2.2, -26, -30], hs: 0xdde8d6, hg: 0x2c3a2c, hi: 1.05, bg: 0xc4d0c0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.02, fog: [16, 78] },
       // bars 53-56: the ice cliff; night comes on over the rest of bar 52 (seen from down among the crystals): violet,
       // then magenta in the sky, then dark (the film, bar 56)
-      { b: 208, sun: [0xdde4ff, 2.0, 30, -12], hs: 0x7a64d8, hg: 0x12061e, hi: 0.62, bg: 0x3a1678, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.9, aces: 0.3, sat: 1.1, fog: [40, 210] },
-      { b: 214, sun: [0xe6dcff, 1.9, 30, -12], hs: 0x8660d0, hg: 0x16061e, hi: 0.6, bg: 0x4a1460, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [40, 210] },
-      { b: 219.5, sun: [0xe6dcff, 1.9, 30, -12], hs: 0x8660d0, hg: 0x16061e, hi: 0.6, bg: 0x4a1460, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [40, 210] },
+      { b: 208, ...CLIFF_PAL.a, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 214, ...CLIFF_PAL.b, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 219.5, ...CLIFF_PAL.b, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
       { b: 223.4, sun: [0x8a7cd0, 0.9, 30, -12], hs: 0x4a3a7a, hg: 0x10061a, hi: 0.6, bg: 0x1c0a26, cloud: [0xffffff, 0], ex: 0.98, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.28, sat: 1.05, fog: [28, 125] },
       // bars 56.4-59.1 (cuts, as in the film): the bath, soft grey daylight from the windows; black and white (post
       // 'gray'), a flat grey light and the boxes glowing; her room at dusk, blue light from the tall window, mauve shade
@@ -3259,13 +3241,13 @@ export class World {
       const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
       const LID = new Set([7, 9, 10, 11]);
       this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], uvS: TS, store: this.iceFloor,
-        inside: (k) => on[k] && LID.has(zone[k]), topMat: waveMat(new THREE.MeshStandardMaterial({ map: it, roughness: 0.3, metalness: 0.05, color: 0xffffff })), sideMat: iceCliffMat() });
+        inside: (k) => on[k] && LID.has(zone[k]), topMat: waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff })), sideMat: iceCliffMat() });
     }
     if (top[7].length) {                  // bars 53-56: (what is left here: the cliff's top where it runs under the bath's floor)
       const g7 = new THREE.BufferGeometry(); g7.setAttribute('position', new THREE.Float32BufferAttribute(top[7], 3)); g7.setAttribute('uv', new THREE.Float32BufferAttribute(uv[7], 2)); g7.computeVertexNormals();
       g7.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[7], 1));
       const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
-      const ig = new THREE.Mesh(g7, waveMat(new THREE.MeshStandardMaterial({ map: it, roughness: 0.3, metalness: 0.05, color: 0xffffff }))); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
+      const ig = new THREE.Mesh(g7, waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff }))); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
       const s7 = new THREE.BufferGeometry(); s7.setAttribute('position', new THREE.Float32BufferAttribute(side[7].length ? side[7] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s7.computeVertexNormals();
       s7.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[7].length ? ws[7] : [0, 0, 0], 1));
       const fc = new THREE.Mesh(s7, iceCliffMat()); fc.frustumCulled = false; fc.receiveShadow = true; this.root.add(fc);
@@ -6516,9 +6498,15 @@ export class World {
       q.setFromAxisAngle(ax.set(ed.nz, 0, -ed.nx), 0.35 + r() * 0.6).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
       spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.35 - r() * 0.4, z), q, sv.set(S, S * (0.8 + r() * 0.5), S)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.6 - r() * 0.4 });
     }
-    const dm = this.druseMatI = growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45);
+    const dm = this.druseMatI = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45));   // (lit from inside: zone_cliff.js)
     for (let k = 0; k < 6; k++) { const part = spikes.concat(spires.filter(o => !o.deep)).filter((_, i) => i % 6 === k); if (part.length) keep(growMesh(druseGeo(k), dm, part)); }
-    for (let k = 0; k < 4; k++) { const part = spires.filter(o => o.deep).filter((_, i) => i % 4 === k); if (part.length) keep(growMesh(druseGeo(20 + k), dm, part)); }
+    const dmDeep = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45), 0x8b7bff, 0.6);   // (the valley's great crystals: dimmer, they stand behind)
+    for (let k = 0; k < 4; k++) { const part = spires.filter(o => o.deep).filter((_, i) => i % 4 === k); if (part.length) keep(growMesh(druseGeo(20 + k), dmDeep, part)); }
+    { // each druse on the ridge throws a pool of its own colour on the ice (zone_cliff.js)
+      const pools = [], pv = new THREE.Vector3(), ps = new THREE.Vector3(), pq = new THREE.Quaternion(), q0 = new THREE.Quaternion();
+      for (const o of spikes.concat(spires.filter(o => !o.deep))) { o.M.decompose(pv, pq, ps); if (pv.y < CLIFFY - 0.6) continue; const S = Math.max(1.8, Math.max(ps.x, ps.y) * 1.7); pools.push({ M: new THREE.Matrix4().compose(pv.set(pv.x, CLIFFY + 0.03, pv.z), q0, ps.set(S, 1, S)), col: o.col, gb: o.gb + 0.15 }); }
+      if (pools.length) { const pm = keep(growMesh(poolGeo(), growMat(poolMat(), 'all', 0.6), pools)); pm.receiveShadow = false; pm.renderOrder = 2; }
+    }
     if (peds.length) keep(growMesh(geo('iceped', () => shadeGeo(jitterGeo(new THREE.CylinderGeometry(0.55, 1.0, 1, 9, 6).translate(0, 0.5, 0), 0.12, 7333), 0.35, 1.0, 0.2)), growMat(new THREE.MeshStandardMaterial({ color: 0x2a1c52, vertexColors: true, roughness: 0.9, flatShading: true }), 'y', 0.4), peds));
     // the frozen falls: off the edge of the cliff top beside the last long run (the floor stops short of the way there,
     // on the camera's side), glowing blue-white, a heap of ice at its foot far below, crystals branching up at its lip
@@ -6554,7 +6542,7 @@ export class World {
     const vm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
     const valleyGeo = (seed) => geo('valley' + seed, () => {
       const g0 = jitterGeo(new THREE.CylinderGeometry(0.8, 1.3, 1, 15, 8).translate(0, 0.5, 0), 0.09, 7100 + seed).toNonIndexed(); g0.computeVertexNormals();
-      const p = g0.attributes.position, n = g0.attributes.normal, c = new Float32Array(p.count * 3), C = new THREE.Color(), lo = new THREE.Color(0x0c0522), mid = new THREE.Color(0x24124e), hi = new THREE.Color(0x6a2a86), lit = new THREE.Color(0xb24a9e);
+      const p = g0.attributes.position, n = g0.attributes.normal, c = new Float32Array(p.count * 3), C = new THREE.Color(), lo = new THREE.Color(0x0c0522), mid = new THREE.Color(0x24124e), hi = new THREE.Color(0x35206c), lit = new THREE.Color(0x66409c);
       for (let i = 0; i < p.count; i += 3) {
         const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, up = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3, side = (n.getX(i) + n.getZ(i)) / 3;
         C.copy(lo).lerp(mid, smooth(y / 0.75)).lerp(hi, smooth((y - 0.72) / 0.3) * 0.8).lerp(lit, Math.max(0, up) * smooth((y - 0.6) / 0.4) * 0.9);
@@ -6574,7 +6562,7 @@ export class World {
       }
     }
     const c1 = this.posAt(Math.min(213, this.endBeat - 2));
-    const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x170a3a, fog: true })));
+    const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = cloudSeaMat()));
     lake.position.set(c1.x, -48, c1.z);
     { const n = 700, pos = new Float32Array(n * 3);                    // the stars in the lake
       for (let i = 0; i < n; i++) { const a = rv() * 6.28, d = 30 + Math.sqrt(rv()) * 260; pos[i * 3] = c1.x + Math.cos(a) * d; pos[i * 3 + 1] = -47.8; pos[i * 3 + 2] = c1.z + Math.sin(a) * d; }
@@ -6593,14 +6581,14 @@ export class World {
     }
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
-      const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.13 + rv() * 0.08);
+      const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.035 + rv() * 0.03);   // (faint: the dark is what lets the crystals shine)
       h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h);
     }
     // shooting stars over the valley (the film, bar 53.1)
     const stT = canvasTex(256, 8, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.85, 'rgba(235,230,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 2, W, 4); });
     this.shoot = [208.4, 214.1, 219.3].map(b0 => { const sp = keep(new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); sp.renderOrder = -5; return { b0, sp, a: 0.35 + rv() * 0.3, y: 0.3 + rv() * 0.15, s: rv() < 0.5 ? 1 : -1 }; });
     // mountains far off all round, dark against the sky, their tops catching a little of it
-    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x3a1c6a, vertexColors: true, fog: false });
+    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x1c0f44, vertexColors: true, fog: false });
     for (let i = 0; i < 34; i++) {      // (round 11: ranges of broad, uneven peaks overlapping, not a ring of single pyramids)
       const a = i / 34 * Math.PI * 2 + r() * 0.25, R = 150 + r() * 120, h = 22 + r() * r() * 70, w = 45 + r() * 60, flat = r() < 0.4;
       const g = geo('mtnB' + (i % 5) + (flat ? 'f' : ''), () => shadeGeo(jitterGeo(new THREE.ConeGeometry(1, 1, 13, 6, false).translate(0, 0.5, 0).scale(1, flat ? 0.55 : 1, 1), 0.2, 9200 + (i % 5)), 0.3, 1.0, 0.0));
@@ -6635,6 +6623,7 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
+    cliffPulse(beat, this.t); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
@@ -6645,7 +6634,7 @@ export class World {
       this.cliffSkyM.visible = k > 0.001 && !!cam && beat < BATH + swb(BATH); if (cam) this.cliffSkyM.position.copy(cam);
       u.uH.value.copy(L.bg); u.uA.value = k * (1 - swk(beat, BATH)); u.uT.value = this.t; u.uK.value = dark;
     }
-    if (this.mtnMat) this.mtnMat.color.setHex(0x3a1c6a).multiplyScalar(1 - 0.65 * dark);
+    if (this.mtnMat) this.mtnMat.color.setHex(0x1c0f44).multiplyScalar(1 - 0.65 * dark);
     if (this.shoot && cam) for (const S of this.shoot) {             // a streak across the sky ahead, a second long
       const t = (beat - S.b0) / 1.6, sp = S.sp; sp.visible = t > 0 && t < 1;
       if (!sp.visible) continue;
