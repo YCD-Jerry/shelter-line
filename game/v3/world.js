@@ -1094,6 +1094,13 @@ function stoneGeo(seed, cuts = 4, bump = 0.2, segs = 30) {
   return g;
 }
 const rockGeo = (k) => geo('rock' + k, () => stoneGeo(100 + k, 3 + (k % 3), 0.2));
+// a stone with moss grown over its top, the moss in its vertex colours (round 14 pass 2: a separate moss cap on the new
+// smooth stones sat inside their cut tops and read as a hollow ring, a grey rim round a green hole)
+const mossyRockGeo = (k) => geo('mrock' + k, () => {
+  const g = stoneGeo(100 + k, 3 + (k % 3), 0.2); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color;
+  for (let i = 0; i < p.count; i++) { const w = n.getY(i) + 0.35 * noise3(p.getX(i) * 2.2, p.getY(i) * 2.2, p.getZ(i) * 2.2, 700 + k) + 0.12 * noise3(p.getX(i) * 7, p.getY(i) * 7, p.getZ(i) * 7, 710 + k);
+    const m = clamp((w - 0.2) / 0.45, 0, 1), sm = m * m * (3 - 2 * m); c.setXYZ(i, c.getX(i) * (1 - 0.2 * sm), c.getY(i) * (1 + 0.14 * sm), c.getZ(i) * (1 - 0.55 * sm)); }
+  return g; });
 export function softMatV(color) {        // smooth shaded, baked shading in the vertices (round 14)
   const key = 'softV' + color; if (MATS.has(key)) return MATS.get(key);
   const m = snowable(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.88 })); MATS.set(key, m); return m;
@@ -1599,8 +1606,7 @@ function makeBloom(r, cols, big = 1) {
 // a grey stone with moss lying on it and daisies at its foot; it hops on the tap
 function makeMossRock(r) {
   const g = new THREE.Group(), rock = new THREE.Group(), s = 0.75 + r() * 0.35; g.add(rock);
-  const m = mesh(rockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
-  const cap = mesh(mossCapGeo(), flatMatV(MOSS[Math.floor(r() * MOSS.length)]), 0, s * 0.86, 0); cap.scale.set(s * 1.05, s, s); cap.rotation.y = r() * 6; rock.add(cap);
+  const m = mesh(mossyRockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
   const m2 = mesh(rockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), s * 0.95, s * 0.2, s * 0.4); m2.scale.setScalar(s * 0.36); g.add(m2);
   const pet = petalsGeo(8, 0.13, 0.045, 0.3), pm = mat(0xffffff, { r: 0.6, side: THREE.DoubleSide }), midM = mat(0xffc02e, { r: 0.6 });
   for (let i = 0; i < 4; i++) {
@@ -4123,7 +4129,7 @@ export class World {
         put1('blade0', x, 0, z, r() * 6.28, 0.38, pick(MGREENS));
       }
       else if (kind === 'wstone') { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) { const sc = 0.18 + r() * 0.22, a = r() * 6.28, d = i ? 0.3 + r() * 0.6 : 0; put1('msr', x + Math.cos(a) * d, sc * 0.5, z + Math.sin(a) * d, r() * 6.28, sc, pick([0xf4f2ec, 0xeceae2, 0xfbfaf6])); } }
-      else if (kind === 'mstone') { const sc = 0.35 + r() * 0.33; put1('msr', x, sc * 0.55, z, r() * 6.28, sc, pick(MSTONE)); put1('mcap', x, sc * 0.86, z, r() * 6.28, sc, pick(MOSS)); if (r() < 0.6) put1('blade1', x + sc, 0, z - sc * 0.5, r() * 6.28, 0.45, pick(MGREENS)); }
+      else if (kind === 'mstone') { const sc = 0.35 + r() * 0.33; put1('msr', x, sc * 0.55, z, r() * 6.28, sc, pick(MSTONE)); void MOSS; if (r() < 0.6) put1('blade1', x + sc, 0, z - sc * 0.5, r() * 6.28, 0.45, pick(MGREENS)); }
       else if (kind === 'puffs') {          // dandelion clocks, the afternoon at the swing
         const n = 2 + Math.floor(r() * 3);
         for (let i = 0; i < n; i++) { const a = r() * 6.28, dd = r() * 0.4, h = 0.3 + r() * 0.3, px = x + Math.cos(a) * dd, pz = z + Math.sin(a) * dd;
@@ -4213,7 +4219,7 @@ export class World {
     meadowMk('mhead', petalsGeo(9, 0.15, 0.05, 0.35), new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }));
     meadowMk('mcup', petalsGeo(5, 0.14, 0.075, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.5, side: THREE.DoubleSide }));
     meadowMk('mmid', fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }));
-    meadowMk('msr', rockGeo(1), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+    meadowMk('msr', mossyRockGeo(1), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
     meadowMk('mcap', mossCapGeo(), new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.95 }));
     meadowMk('mpuff', geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
     canyonMk('tuft', tuftGeo(), flatMat(0x7f9a4e));
