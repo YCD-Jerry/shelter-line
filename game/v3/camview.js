@@ -52,12 +52,12 @@ export const VIEWS = [
   { b: 350.4, turn: -8, tilt: 0, far: 1.02, ease: 4.5 },   // the hangar
   { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },    // the hill: low, the red sky and the planet over the city
   { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },    // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
-  { b: 391.6, turn: 0, tilt: -14, far: 1.22, ease: 3.2 },  // the pillar goes up: lower, looking up along it
+  { b: 391.6, turn: 0, tilt: -14, far: 1.12, ease: 3.2 },  // the pillar goes up: lower, looking up along it
   { b: 398.4, turn: -6, tilt: -6, far: 1.02, ease: 5 },    // the dark of the sim
-  { b: 421, turn: 12, tilt: -10, far: 1.0, ease: 6 },      // (and round, slowly, past the memory going by)
+  { b: 421, turn: 12, tilt: -10, far: 0.95, ease: 6 },      // (and round, slowly, past the memory going by)
   { b: 440.8, turn: 0, tilt: -12, far: 1.1, ease: 4 },     // the island in the sky
   { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },   // the stars
-  { b: 472, turn: 0, tilt: -24, far: 1.3, ease: 8 },       // and up toward the pod, far off among them
+  { b: 467.5, turn: -4, tilt: -6, far: 0.98, ease: 5 },     // inside her pod: close, the screens round her (round 14: was low and far, the line too thin)
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
 // the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }
