@@ -285,6 +285,11 @@ async function resume() {
 }
 const togglePause = () => { if (state === 'play') pause(); else if (state === 'pause') resume(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });   // leaving the tab or the app pauses too
+// (Jerry 2026-12-20 16:09: after he left mid-way the line went on by itself, and later he could revive at a part he had
+// never reached. Leaving the page in any way pauses now: another window or app (blur), the page going away (pagehide), or
+// the page not being drawn for a while (a hidden frame in another page: no visibilitychange comes, see frame())
+addEventListener('blur', () => pause());
+addEventListener('pagehide', () => pause());
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
 for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button')) return; e.preventDefault(); onTap(e.timeStamp); });
 addEventListener('keydown', e => {
@@ -484,6 +489,9 @@ function frame(now) {
   if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
     post.render(scene, cam, look); if (window.__g) window.__g.state = state; return;
   }
+  if (state === 'play' && !MUTE && ms > 700 && now - since > 1500) {   // not drawn for most of a second: nobody was watching; hold where the picture stopped
+    pause(); post.render(scene, cam, look); return;
+  }
   if (state === 'play') {
     b = music.beatAt(now) - music.latency / SPB;
     if (b < holdB) b = holdB; else holdB = -Infinity;  // just after a pause: wait for the music to come back to where we were
@@ -496,10 +504,13 @@ function frame(now) {
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }
     for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; }   // no words on screen (Jerry, 2026-12-16)
+    // a crown or a save point is a place to come back to only when it was played by hand (Jerry 2026-12-20: the auto line,
+    // left running, must not give revive points further on than he has played)
     for (const cr of world.crowns) if (!cr.taken && R.mode === 'path' && b >= cr.beat) {      // a crown: a fall after this goes back to it
-      world.takeCrown(cr); R.crown = { beat: cr.beat, respawn: cr.respawn, gems: R.gems, good: R.good }; R.crownTaken = true;
+      world.takeCrown(cr); R.crownTaken = true;
+      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, gems: R.gems, good: R.good };
     }
-    for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
+    if (!AUTO || MUTE) for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
       R.crown = { beat: sv.beat, respawn: sv.respawn, gems: R.gems, good: R.good, save: true };
     if (R.alive && b >= END) finish();
     R.lastB = b;

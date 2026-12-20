@@ -3662,6 +3662,7 @@ export class World {
           vx: ox * sp, vy: 1.6 + r() * 1.8, vz: oz * sp, sp: (r() - 0.5) * 2, s: 0.75 + r() * 0.2, ux: ox * oL1, uz: oz * oL1 });
       }
     }
+    this.mosaicGust(h, Cm, cols);
     if (!T.length) return;
     const im = new THREE.InstancedMesh(geo('dtile', () => new THREE.BoxGeometry(S * 0.94, S * 0.94, 0.06)),
       new THREE.MeshBasicMaterial({ color: 0xffffff }), T.length);
@@ -3674,6 +3675,37 @@ export class World {
         const tt = Math.max(0, t - p.d), a = clamp(1 - (tt - 0.6) / 0.9, 0, 1);
         v.set(p.x + (p.vx + p.ux * tt * 2) * tt, p.y + p.vy * tt + 0.5 * tt * tt, p.z + (p.vz + p.uz * tt * 2) * tt);
         e.set(p.sp * tt * 0.6, p.ry + p.sp * tt * 0.4, p.sp * tt * 0.3); q.setFromEuler(e);
+        M.compose(v, q, sv.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M);
+      });
+      im.instanceMatrix.needsUpdate = true;
+      if (k >= 1) { this.root.remove(im); im.dispose(); }
+    });
+  }
+  // (Jerry 2026-12-20 16:09: "the tablet lit up, then mosaic blew past like wind": keep it. The walls' own tiles fly off
+  // out of the picture, so on their own they were hardly seen any more.) As the tablet's screen flashes, a gust of
+  // square tiles blows across the whole picture, low over the floor, from the left edge up and away to the right, in
+  // waves, tumbling, and thins out; nothing comes toward the lens
+  mosaicGust(h, Cm, cols) {
+    let fx = h.x - Cm.x, fz = h.z - Cm.z; const fL = Math.hypot(fx, fz) || 1; fx /= fL; fz /= fL;
+    const rx = -fz, rz = fx, r = rng(67), n = this.low ? 120 : 240, T = [];
+    for (let i = 0; i < n; i++) {
+      const along = 2 + r() * 30, side = -(2 + r() * 24) - along * 0.3, wave = Math.floor(r() * 3);
+      const sp = 10 + r() * 7, up = 0.4 + r() * 1.2, drift = 0.8 + r() * 1.6;
+      T.push({ x: h.x + fx * along + rx * side, z: h.z + fz * along + rz * side, y: 0.4 + r() * 4.2 + along * 0.06,
+        vx: rx * sp + fx * drift, vz: rz * sp + fz * drift, vy: up, d: wave * 0.3 + r() * 0.3 + along * 0.008 - side * 0.01,
+        life: 1.5 + r() * 0.8, s: 0.3 + r() * 0.4, sp: (r() - 0.5) * 6, col: cols[Math.floor(r() * cols.length)] });
+    }
+    const im = new THREE.InstancedMesh(geo('gtile', () => new THREE.BoxGeometry(1, 1, 0.08)), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    const col = new THREE.Color(); T.forEach((t, i) => im.setColorAt(i, col.set(t.col)));
+    im.frustumCulled = false; this.root.add(im);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3(), DUR = 3.6;
+    tween(DUR, k => {
+      const t = k * DUR;
+      T.forEach((p, i) => {
+        const tt = clamp(t - p.d, 0, p.life), u = tt / p.life, a = t < p.d ? 0 : Math.min(1, u * 8) * (1 - smooth(clamp((u - 0.6) / 0.4, 0, 1)));
+        const gust = 1 + 0.35 * Math.sin(tt * 5 + i);           // (it comes in puffs)
+        v.set(p.x + p.vx * tt * gust, p.y + p.vy * tt + 0.25 * tt * tt, p.z + p.vz * tt * gust);
+        e.set(p.sp * tt * 0.5, p.sp * tt * 0.8 + i, p.sp * tt * 0.3); q.setFromEuler(e);
         M.compose(v, q, sv.setScalar(Math.max(0.001, p.s * a))); im.setMatrixAt(i, M);
       });
       im.instanceMatrix.needsUpdate = true;
