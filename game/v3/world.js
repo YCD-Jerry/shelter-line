@@ -6536,7 +6536,7 @@ export class World {
             if (true) {               // one tall one and smaller ones leaning out round it, every one its own size
               const a2 = Math.atan2(ux * side, uz * side) + (r() - 0.5) * 1.2, tilt = i === 0 ? r() * 0.12 : 0.2 + r() * 0.45;   // (round 13: leaning out, away from the way, never over it)
               q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-              { const sw = Math.min(Math.max(R * 1.9, h * 0.75, 1.1), h * 1.5); spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.05, z), q, sv.set(sw, h, sw * (0.85 + r() * 0.3))), col: ICEC[Math.floor(r() * ICEC.length)], gb }); }   // (round 14: a druse, as wide as it needs to be for its height)
+              { const sw = Math.min(Math.max(R * 1.9, h * 0.75, 1.1), h * 1.5); spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.08 - h * 0.05, z), q, sv.set(sw, h, sw * (0.85 + r() * 0.3))), col: ICEC[Math.floor(r() * ICEC.length)], gb }); }   // (round 14: a druse, as wide as it needs to be for its height)
             } else blocks.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY + R * 0.25, z), q.setFromEuler(e.set((r() - 0.5) * 0.4, r() * 6.28, (r() - 0.5) * 0.4)), sv.set(R, R * (0.6 + r() * 0.5), R * (0.8 + r() * 0.4))), col: ICEC[Math.floor(r() * ICEC.length)], gb });
           }
           s += span + 1.6 + r() * 3.5;                // (a cluster, then open ice)
@@ -6564,7 +6564,7 @@ export class World {
         if (deep) {             // (round 14) a great druse grown on the top of a dark rock rising out of the valley: its points a little over the ice
           const S = 4.5 + w * 2.2 + r() * 3, top = CLIFFY + (i === 0 ? 1.5 + r() * 4 : r() * 3) + lat * 0.12, yb = top - S * (0.95 + r() * 0.1);
           spires.push({ M: new THREE.Matrix4().compose(v.set(x, yb, z), q, sv.set(S * (0.9 + r() * 0.25), S, S * (0.9 + r() * 0.25))), col: ICEC[Math.floor(r() * ICEC.length)], gb: CLIFF - 3, deep: true });
-          peds.push({ M: new THREE.Matrix4().compose(v.set(x, -52, z), q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6), sv.set(S * 0.32, yb + 52 + S * 0.12, S * 0.32)), gb: CLIFF - 3 });
+          peds.push({ M: new THREE.Matrix4().compose(v.set(x, -52, z), q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6), sv.set(S * 0.95, yb + 52 + S * 0.16, S * 0.95)), gb: CLIFF - 3 });   // (the rock is broader than the druse on it, and the druse's foot is sunk in its top: nothing hangs in the air)
           continue;
         }
         spires.push({ M: new THREE.Matrix4().compose(v.set(x, y0, z), q, sv.set(Math.max(w * 1.6, H * 0.5), H, Math.max(w * 1.6, H * 0.5))), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.4 - r() * 0.3 });
@@ -6576,10 +6576,15 @@ export class World {
       if (r() < 0.45) continue;
       const bn = beatNear(P, ed.x, ed.z); if (bn < CLIFF + 1 || bn > Math.min(this.endBeat - 1, BATH - 1.5)) continue;
       const dp = distToPath(P, ed.x, ed.z, bn - 6, bn + 6); if (dp < 2.6) continue;
-      const S = 0.9 + r() * (dp > 5 ? 2.6 : 1.2), x = ed.x + ed.nx * (0.1 + r() * 0.5) + (ed.nx ? 0 : (r() - 0.5) * CELL), z = ed.z + ed.nz * (0.1 + r() * 0.5) + (ed.nz ? 0 : (r() - 0.5) * CELL);
+      // (Jerry 2026-12-20 16:09: many things here did not grow from the ground, some hung in the air.) Each is rooted in
+      // the ice just inside the rim: step in from the edge until there is ice under it, and sink its foot into that ice
+      const S = 0.9 + r() * (dp > 5 ? 2.6 : 1.2), jx = ed.nx ? 0 : (r() - 0.5) * CELL, jz = ed.nz ? 0 : (r() - 0.5) * CELL;
+      let x = ed.x + jx, z = ed.z + jz, gy = -1e9;
+      for (let inn = 0.2; inn <= 4.2; inn += 0.4) { x = ed.x + jx - ed.nx * inn; z = ed.z + jz - ed.nz * inn; gy = this.groundAt(x, z); if (gy > CLIFFY - 0.5) break; }
+      if (gy <= CLIFFY - 0.5 || distToPath(P, x, z, bn - 6, bn + 6) < 2.4) continue;
       if (S > 1.4 && !this.clearView(x, z, S * 0.35, CLIFFY + S, bn)) continue;
-      q.setFromAxisAngle(ax.set(ed.nz, 0, -ed.nx), 0.35 + r() * 0.6).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-      spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.35 - r() * 0.4, z), q, sv.set(S, S * (0.8 + r() * 0.5), S)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.6 - r() * 0.4 });
+      q.setFromAxisAngle(ax.set(ed.nz, 0, -ed.nx), 0.15 + r() * 0.35).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
+      spikes.push({ M: new THREE.Matrix4().compose(v.set(x, gy - 0.12 - S * 0.06, z), q, sv.set(S, S * (0.8 + r() * 0.5), S)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.6 - r() * 0.4 });
     }
     const dm = this.druseMatI = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45));   // (lit from inside: zone_cliff.js)
     for (let k = 0; k < 6; k++) { const part = spikes.concat(spires.filter(o => !o.deep)).filter((_, i) => i % 6 === k); if (part.length) keep(growMesh(druseGeo(k), dm, part)); }
@@ -6590,7 +6595,7 @@ export class World {
       for (const o of spikes.concat(spires.filter(o => !o.deep))) { o.M.decompose(pv, pq, ps); if (pv.y < CLIFFY - 0.6) continue; const S = Math.max(1.8, Math.max(ps.x, ps.y) * 1.7); pools.push({ M: new THREE.Matrix4().compose(pv.set(pv.x, CLIFFY + 0.03, pv.z), q0, ps.set(S, 1, S)), col: o.col, gb: o.gb + 0.15 }); }
       if (pools.length) { const pm = keep(growMesh(poolGeo(), growMat(poolMat(), 'all', 0.6), pools)); pm.receiveShadow = false; pm.renderOrder = 2; }
     }
-    if (peds.length) keep(growMesh(geo('iceped', () => shadeGeo(jitterGeo(new THREE.CylinderGeometry(0.55, 1.0, 1, 9, 6).translate(0, 0.5, 0), 0.12, 7333), 0.35, 1.0, 0.2)), growMat(new THREE.MeshStandardMaterial({ color: 0x2a1c52, vertexColors: true, roughness: 0.9, flatShading: true }), 'y', 0.4), peds));
+    if (peds.length) keep(growMesh(geo('iceped', () => shadeGeo(jitterGeo(new THREE.CylinderGeometry(0.55, 1.0, 1, 9, 6).translate(0, 0.5, 0), 0.12, 7333), 0.35, 1.0, 0.2)), growMat(new THREE.MeshStandardMaterial({ color: 0x30266a, emissive: 0x150e3a, emissiveIntensity: 0.5, vertexColors: true, roughness: 0.85, flatShading: true }), 'y', 0.4), peds));
     // the frozen falls: off the edge of the cliff top beside the last long run (the floor stops short of the way there,
     // on the camera's side), glowing blue-white, a heap of ice at its foot far below, crystals branching up at its lip
     const run = P.find((p, i) => i < P.length - 1 && p.beat >= CLIFF + 8 && P[i + 1].beat - p.beat >= 3);

@@ -327,7 +327,7 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
 const SHOTS = [
   // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
   // was the most annoying thing; the official levels keep one view while you play)
-  { a: 121.2, ramp: 1.9, pre: [123.6, 0.2], b: 127.92, out: 1.2, pose: skyPose },   // (round 11, Jerry: longer on the aurora; round 13, Jerry 2026-12-20: begin the move earlier: from 121.2 it leans a fifth of the way while the last taps come (123.5), then on up, full by 125.5)
+  { a: 121.2, ramp: 3.0, pre: [122.6, 0.2], b: 128.5, out: 2.6, pose: skyPose },   // (round 11, Jerry: longer on the aurora; round 13, Jerry 2026-12-20: begin the move earlier: from 121.2 it leans a fifth of the way while the last taps come (123.5), then on up, full by 125.5)
     // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
@@ -379,7 +379,7 @@ function skyPose(b, o, portrait) {
   const back = portrait ? 9 : 7.5, off = portrait ? 0.3 : 1.3;        // a tall picture is narrow: keep the line near the middle
   // (as the dawn comes, 126.2 on, the view itself rises and looks down toward the line again, so the way back to the
   // everyday camera never loses the line or looks at empty sky)
-  const dn = state === 'end' ? 0 : smoother(clamp((b - 126.2) / 1.3, 0, 1)), bk = back + 5 * dn, ld = 40 - 33 * dn;
+  const dn = state === 'end' ? 0 : smoother(clamp((b - 125.9) / 2.0, 0, 1)), bk = back + 5 * dn, ld = 40 - 33 * dn;
   o.pos.set(h.x - d[0] * bk + s[0] * off, (portrait ? 2.2 : 1.8) + 8.5 * dn, h.z - d[1] * bk + s[1] * off);
   const up = state === 'end' ? 20 * ease.inOut(clamp((performance.now() - since) / 4500, 0, 1)) : 0;   // after the crown: tip up into the sky
   o.look.set(h.x + d[0] * ld, 9.2 * (1 - dn) + 0.6 * dn + up, h.z + d[1] * ld);
