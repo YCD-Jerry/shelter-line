@@ -10,7 +10,7 @@
 export const VIEWS = [
   { b: 0, turn: 0, tilt: 0, far: 1 },              // her room in the morning, the glass room at night: the high everyday view
   { b: 22.6, turn: -6, tilt: -9, far: 1.1, ease: 4 }, // bar 6.4: her room's walls go and the glass grows up round it: a little lower and back, to see it rise
-  { b: 28, turn: 0, tilt: 0, far: 1, ease: 4 },     // (and back up over the room under the glass)
+  { b: 28, turn: 0, tilt: -6, far: 1.04, ease: 4 },  // (and on under the glass, low enough that the glasshouse's walls and ribs arch up at the sides of the picture; round 13)
   { b: 46, turn: -6, tilt: 2, far: 1, ease: 4 },
   // bars 12.4-16 (Jerry 2026-12-19: the earth blocks just popped up; the film moves the camera there): a slow crane move
   // while the land is built, round to one side and down so the masses rise against the sky, then on round the other way

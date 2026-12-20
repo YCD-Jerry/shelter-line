@@ -21,7 +21,7 @@ import { viewAt } from './camview.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
-const AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
+let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
 let AUTO = Q.has('auto') || AT !== null;
 const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
@@ -90,7 +90,7 @@ function newRun(cp = null) {
   clearTweens();
   if (world) world.dispose();
   const s0 = cp ? Math.max(START, cp.respawn) : START;
-  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search) });
+  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search) }); window.__world = world;
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const p = posAt(P, s0);
   let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
@@ -232,6 +232,7 @@ function burst(x, z, y = 0) {
 }
 function onTap(perf) {
   if (state === 'title') { if ($('hint').style.display !== 'none') startRun(); return; }
+  if (state === 'play' && AUTO) { pause(); return; }   // (Jerry 2026-12-20: in auto mode a tap on the screen pauses too)
   if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) tapAt(bt); return; }   // (the run-up to a crown runs by itself)
   if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
@@ -297,7 +298,7 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
 const SHOTS = [
   // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
   // was the most annoying thing; the official levels keep one view while you play)
-  { a: 123.55, ramp: 2.0, b: 127.92, out: 1.2, pose: skyPose },   // (round 11, Jerry: longer on the aurora: full by 125.6, held to 126.7)
+  { a: 121.2, ramp: 1.9, pre: [123.6, 0.2], b: 127.92, out: 1.2, pose: skyPose },   // (round 11, Jerry: longer on the aurora; round 13, Jerry 2026-12-20: begin the move earlier: from 121.2 it leans a fifth of the way while the last taps come (123.5), then on up, full by 125.5)
     // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
@@ -354,7 +355,10 @@ function skyPose(b, o, portrait) {
 }
 
 function shotWeight(b) {
-  for (const S of SHOTS) if (b > S.a && b < S.b) return { S, w: Math.min(smoothIn(b - S.a, S.ramp), 1 - smoothIn(b - (S.b - (S.out || S.ramp)), S.out || S.ramp)) };
+  for (const S of SHOTS) if (b > S.a && b < S.b) {
+    const win = S.pre ? (b < S.pre[0] ? S.pre[1] * smoother(clamp((b - S.a) / (S.pre[0] - S.a), 0, 1)) : S.pre[1] + (1 - S.pre[1]) * smoother(smoothIn(b - S.pre[0], S.ramp))) : smoothIn(b - S.a, S.ramp);
+    return { S, w: Math.min(win, 1 - smoothIn(b - (S.b - (S.out || S.ramp)), S.out || S.ramp)) };
+  }
   return null;
 }
 const smoother = k => k * k * k * (k * (k * 6 - 15) + 10);
@@ -495,7 +499,8 @@ function frame(now) {
   $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';
   stats.frames++;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }
-  window.__g = { state, beat: +b.toFixed(2), mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
+  window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
+window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
 window.__dbg = { THREE, P, scene, cam, renderer, look, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
 requestAnimationFrame(frame);

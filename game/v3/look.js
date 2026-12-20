@@ -213,7 +213,7 @@ const PETALL = F([1.0, 0.72, 0.95], 0.7, 0.16, [1.0, 0.62, 0.9], 0.7, 0.2, 0.06,
 const KEYS = [
   [-99, ROOM], [19.5, ROOM], [23.5, DOMEL], [44, DOMEL], [48, SOILL], [58, SOILL], [62.6, WHITE], [63.4, SKETCH], [74.3, SKETCH], [76, CANY],
   [102.3, CANY], [104.5, CANYG], [106.3, CANYG], [108, CAVEL], [115.3, CAVEL], [117, AUR], [125, AUR], [127.4, WHITE], [129.5, MEAD], [174, MEAD],
-  [177.5, MNIGHT], [189.6, MNIGHT], [191.5, BAMB], [205, BAMB], [208.5, CLIFFL], [222.75, CLIFFL], [224.45, BATHL], [231.8, BATHL], [233.5, BWL],
+  [177.5, MNIGHT], [189.6, MNIGHT], [191.5, BAMB], [205, BAMB], [208.5, CLIFFL], [221.05, CLIFFL], [226.05, BATHL], [231.8, BATHL], [233.5, BWL],
   [245.85, BWL], [247.55, DUSKL], [255.7, DUSKL], [257.4, SKYL], [257.9, SKYL], [259.6, STREETL], [271.4, STREETL], [272.7, WASHIL], [278.1, WASHIL], [279.4, SAKURAL], [282.1, SAKURAL], [283.4, WHITEL], [284.3, WHITEL], [286.8, PETALL], [999, PETALL],
 ];
 // once a frame: this place's finish, the sky's colour for the air, the clock, and a front if one is running

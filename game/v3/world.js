@@ -788,6 +788,7 @@ const WHITE = 62;                  // bar 16.3: the white world (and the line dr
 const SOILC = [[0x8a8156, 0x978d62, 0x7b7451, 0xa49a6d, 0x6f6a4c], [0xa89e74, 0x958c66, 0xb3a982, 0x8d855f, 0xbdb38c], [0xe4dfd9, 0xd4cdbe, 0xc3ba9f, 0xece7df, 0xdbd4c4]];
 const SLABC = [0x8a8156, 0x978d62, 0x7b7451, 0xa49a6d, 0x6f6a4c, 0xb0a57a, 0x857c55, 0x9a9168];
 const BLEACH = { value: 0 };       // 0: olive, 1: cream (World.update, bar 15)
+function stackMat() { return MATS.get('stackB') || (MATS.set('stackB', new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85 })), MATS.get('stackB')); }
 function slabMat() {
   if (MATS.has('slabB')) return MATS.get('slabB');
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88 });
@@ -809,9 +810,10 @@ function makeBlockStack(r, n, beat) {
   const g = new THREE.Group(), blocks = [];
   let y = 0;
   for (let i = 0; i < n; i++) {
-    const s = 1.25 - i * 0.2 + r() * 0.1, b = mesh(shadedBox(), slabMat(), (r() - 0.5) * 0.12, y, (r() - 0.5) * 0.12);
+    const s = 1.25 - i * 0.2 + r() * 0.1, b = mesh(shadedBox(), beat > 54 ? stackMat() : slabMat(), (r() - 0.5) * 0.12, y, (r() - 0.5) * 0.12);
     b.scale.set(s * (1.2 + r() * 0.4), s * (0.38 + r() * 0.16), s); b.rotation.y = (r() - 0.5) * 0.3;
     const cg = shadedBox().clone(), cc = new THREE.Color(soilColour(r, beat)), ca = cg.attributes.color;
+    if (beat > 54) cc.set([0xa89676, 0xb49f7c, 0x9c8a6c][Math.floor(r() * 3)]);   // (round 13, Jerry 2026-12-20: in the white the corner pieces were lost: they keep a warm earth colour, unbleached)
     for (let k = 0; k < ca.count; k++) ca.setXYZ(k, ca.getX(k) * cc.r, ca.getY(k) * cc.g, ca.getZ(k) * cc.b);
     b.geometry = cg;
     y += b.scale.y; g.add(b); blocks.push(b);
@@ -977,7 +979,7 @@ function waveMat(m0, streak = false) {
         #endif
         float wk = clamp((wb - uFront) / 0.7, 0.0, 1.0);
         #ifdef USE_INSTANCING
-          if (wb > 62.5 && wb < 76.5) wk = max(wk, clamp((fract(sin(dot(org.xz, vec2(0.7123, 0.3311))) * 24634.6345) - uDrawn) / 0.1, 0.0, 1.0));   // (DRAWN)
+          ${streak ? '' : 'if (wb > 62.5 && wb < 76.5) wk = max(wk, clamp((fract(sin(dot(org.xz, vec2(0.7123, 0.3311))) * 24634.6345) - uDrawn) / 0.1, 0.0, 1.0));'}   // (DRAWN; not the white plates of bar 16, round 13: a few of them left standing read as blocks in the way)
         #endif
         mvPosition.y -= 9.0 * wk * wk; vWave = wk; vWp = (modelMatrix * mvPosition).xyz;
         mvPosition = modelViewMatrix * mvPosition;
@@ -1469,7 +1471,9 @@ function makeBloom(r, cols, big = 1) {
   }
   const ph = r() * 6;
   return { g, w: 1.5 * big, d: 1.5 * big, h: 1.2 * big, kind: 'bloom', col, update(t) { sway.rotation.z = Math.sin(t * 1.3 + ph) * 0.035; sway.rotation.x = Math.sin(t * 1.1 + ph * 2) * 0.03; },
-    react() { heads.forEach((h, i) => tween(0.45, k => h.scale.setScalar(1 + 0.5 * Math.sin(Math.PI * Math.min(1, k * 1.3)) * (1 - 0.3 * k)), i * 0.025)); } };
+    bud() { this.closed = true; heads.forEach(h => h.scale.setScalar(0.28)); },
+    react() { if (this.closed) { this.closed = false; heads.forEach((h, i) => tween(0.5, k => h.scale.setScalar(0.28 + 0.72 * ease.back(k)), i * 0.03)); return; }
+      heads.forEach((h, i) => tween(0.45, k => h.scale.setScalar(1 + 0.25 * Math.sin(Math.PI * Math.min(1, k * 1.3)) * (1 - 0.3 * k)), i * 0.025)); } };
 }
 // a grey stone with moss lying on it and daisies at its foot; it hops on the tap
 function makeMossRock(r) {
@@ -1578,13 +1582,17 @@ const FOG0 = [30, 95];       // the fog's usual near and far; a palette key may 
 // the cut's beat, out to the fog; nearer the camera than the front the new place is drawn, beyond it the old one. The
 // light, the fog, the sky and the picture's own effects go over from one to the other while it runs.
 const SWA = 0.7, SWB = 1.0;                                     // beats it starts before the cut and ends after it
-const swk = (beat, c) => smooth((beat - (c - SWA)) / (SWA + SWB));   // 0 before, 1 after
+// (round 13, Jerry 2026-12-20: the change from the ice cliff to the bath, at the second crown, still read as a hard cut:
+// that front goes over slowly, the bath building itself round the line as it passes)
+const SWD = { [BATH]: [2.4, 2.6] };
+const swa = (c) => (SWD[c] || [SWA])[0], swb = (c) => (SWD[c] || [0, SWB])[1];
+const swk = (beat, c) => smooth((beat - (c - swa(c))) / (swa(c) + swb(c)));   // 0 before, 1 after
 // the colour of the cells that light up for a moment where a front has just passed (look.js): the film builds and takes
 // down her worlds in glowing tiles (bars 12-15, 20, 23, 31); in each place's own light, pale in the real world
 const FRONTC = { snow: 0xffe6b0, cave: 0x8ff0ff, aurora: 0x9cffd8, bath: 0xeef4ff, bw: 0xffffff, dusk: 0xb4c8ff, sky: 0xe6f4ff, street: 0xbcd4ff, pixel: 0x5ff6ff, washi: 0xffd890, sakura: 0xffd2e6, white: 0xffffff, petal: 0xff48c8 };
 function stretchCuts(K) {        // a palette cut (two keys a hair apart) becomes a change over the front's run
   for (let i = 1; i < K.length - 1; i++) if (K[i + 1].b - K[i].b < 0.1) {
-    const c = K[i + 1].b; K[i].b = Math.max(K[i - 1].b + 0.05, c - SWA); K[i + 1].b = Math.min((K[i + 2] ? K[i + 2].b : 1e9) - 0.05, c + SWB);
+    const c = K[i + 1].b; K[i].b = Math.max(K[i - 1].b + 0.05, c - swa(c)); K[i + 1].b = Math.min((K[i + 2] ? K[i + 2].b : 1e9) - 0.05, c + swb(c));
   }
   return K;
 }
@@ -2553,34 +2561,37 @@ export class World {
     this.root.add(this.stars);
   }
 
-  // ------------------------------------------------------------ bars 6-12: where the glass rooms stand (planned first: the floor
-  // reaches out round under them). Four round domes in a row along the way, overlapping like soap bubbles, so the glass
-  // is never far from the picture: each covers about six beats of the way with some 12 m to spare on every side.
+  // ------------------------------------------------------------ bars 6-12: where the glass room stands (planned first: the floor
+  // reaches out round under it). (Jerry 2026-12-20: the joins between the four bubbles never looked right; one whole
+  // hemisphere of glass over all of it, and where the line breaks out the glass shatters and the line goes through.)
+  // One dome over the way from bar 5 to bar 12. The way runs long, so the dome is long too: an oval in plan, its walls
+  // standing up steep and full like a glasshouse's (a superellipse in section), near enough at the sides to stand in
+  // the picture and arch up out of it
   domePlan() {
-    const spans = [[DOME - 1.5, DOME + 5], [DOME + 5, DOME + 11], [DOME + 11, DOME + 17], [DOME + 17, SOIL - 1.5]];
-    this.domes = spans.map(([b0, b1], k) => {
-      const pts = []; for (let b = b0; b <= b1 + 1e-6; b += 0.25) pts.push(this.posAt(b));
-      const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cz = pts.reduce((a, p) => a + p.z, 0) / pts.length;
-      const far = Math.max(...pts.map(p => Math.hypot(p.x - cx, p.z - cz)));
-      const R = clamp(far + 12.5, 22, 34);
-      return { k, cx, cz, R, H: R * 0.74, b0, b1 };
-    });
-    // the way in: where the line passes through the first dome's wall (during bar 4)
-    const d0 = this.domes[0]; this.domeDoor = DOME - 1.5;
-    for (let b = DOME - 8; b <= DOME; b += 0.05) { const p = this.posAt(b); if (Math.hypot(p.x - d0.cx, p.z - d0.cz) < d0.R) { this.domeDoor = b; break; } }
-    // the way out: where the line leaves the last one (bar 12.4, into the hills being built)
+    const b0 = DOME - 5, b1 = SOIL - 1.3, A = this.posAt(b0), B = this.posAt(b1);
+    const cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2, L = Math.hypot(B.x - A.x, B.z - A.z), ax = (B.x - A.x) / L, az = (B.z - A.z) / L;
+    let fu = 0, fv = 0;
+    for (let b = b0; b <= b1 + 1e-6; b += 0.25) { const p = this.posAt(b), dx = p.x - cx, dz = p.z - cz; fu = Math.max(fu, Math.abs(dx * ax + dz * az)); fv = Math.max(fv, Math.abs(-dx * az + dz * ax)); }
+    const a = fu + 5, bb = fv + 10.5, H = 23, pw = 2.7, d = { k: 0, cx, cz, ax, az, a, b: bb, H, pw, b0, b1 };
+    d.loc = (x, z) => { const dx = x - cx, dz = z - cz; return [dx * ax + dz * az, -dx * az + dz * ax]; };
+    d.rho = (x, z, pad = 0) => { const [u, v] = d.loc(x, z); return Math.hypot(u / (a - pad), v / (bb - pad)); };
+    d.top = (x, z) => { const r = d.rho(x, z); return r < 1 ? H * (1 - r ** pw) ** (1 / pw) : 0; };
+    d.pt = (t, e) => { const c = Math.max(0, Math.cos(e)) ** (2 / pw), sn = Math.max(0, Math.sin(e)) ** (2 / pw), u = a * Math.cos(t) * c, v = bb * Math.sin(t) * c; return new THREE.Vector3(cx + u * ax - v * az, H * sn, cz + u * az + v * ax); };
+    d.nrm = (x, y, z) => { const [u, v] = d.loc(x, z), r = Math.max(1e-4, Math.hypot(u / a, v / bb)), k = r ** (pw - 2), gu = k * u / (a * a), gv = k * v / (bb * bb), gy = Math.max(0, y) ** (pw - 1) / H ** pw;
+      return new THREE.Vector3(gu * ax - gv * az, gy, gu * az + gv * ax).normalize(); };
+    // the foot measured round by length, so ribs and glass are spaced evenly: arc fraction <-> angle
+    const NT = 2048, cum = [0];
+    for (let i = 1; i <= NT; i++) { const t0 = (i - 1) / NT * Math.PI * 2, t1 = i / NT * Math.PI * 2; cum.push(cum[i - 1] + Math.hypot(a * (Math.cos(t1) - Math.cos(t0)), bb * (Math.sin(t1) - Math.sin(t0)))); }
+    d.per = cum[NT];
+    d.tOf = (f) => { f = ((f % 1) + 1) % 1; const want = f * d.per; let lo = 0, hi = NT; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < want) lo = m; else hi = m; } return (lo + (want - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo])) / NT * Math.PI * 2; };
+    d.fOf = (t) => { t = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); const x = t / (Math.PI * 2) * NT, i = Math.floor(x); return (cum[i] + (cum[Math.min(NT, i + 1)] - cum[i]) * (x - i)) / d.per; };
+    this.domes = [d];
+    this.domeDoor = DOME - 1.6;                              // (the glass grows up round her room as its walls fly off)
+    // the way out: where the line meets the glass (bar 12, into the hills being built), and breaks it
     this.domeExit = SOIL + 1;
-    for (let b = SOIL - 5; b <= SOIL + 8; b += 0.05) { const p = this.posAt(b); if (!this.inDome(p.x, p.z)) { this.domeExit = b; break; } }
+    for (let b = SOIL - 5; b <= SOIL + 8; b += 0.02) { const p = this.posAt(b); if (!this.inDome(p.x, p.z)) { this.domeExit = b; break; } }
   }
-  inDome(x, z, pad = 0) { for (const d of this.domes) if (Math.hypot(x - d.cx, z - d.cz) < d.R - pad) return d; return null; }
-  insideDomes(x, y, z, except, pad = 0) {      // inside the glass of any dome but `except`?
-    for (const d of this.domes) {
-      if (d === except) continue;
-      const u = (Math.hypot(x - d.cx, z - d.cz) / (d.R - pad)) ** 2 + (y / (d.H - pad)) ** 2;
-      if (u < 1) return true;
-    }
-    return false;
-  }
+  inDome(x, z, pad = 0) { for (const d of this.domes) if (d.rho(x, z, pad) < 1) return d; return null; }
   // ------------------------------------------------------------ the floor: one floating slab, edge cut on a pixel grid
   floor() {
     const P = this.P, xs = P.map(p => p.x), zs = P.map(p => p.z);
@@ -2633,7 +2644,7 @@ export class World {
     const lid = (q) => q === 7 || q >= 9;                             // the ice cliff's top and what comes after it (bars 57-64): one slab, one height
     // bars 57-64 change by hard cuts (the film): each place's floor runs on a little way under the next (the floor ahead
     // is there before the cut) and back a little way under the last (the floor just behind is the new one after it)
-    const twin = (zz, bn) => { if (zz === 7) return bn >= BATH - 2 ? 9 : -1;
+    const twin = (zz, bn) => { if (zz === 7) return bn >= BATH - 4 ? 9 : -1;
       const i = REALZ.findIndex(q => q[2] === zz); if (i < 0) return -1;
       if (bn < REALZ[i][1] + 6) return i ? REALZ[i - 1][2] : 7;
       return REALZ[i + 1] && bn >= REALZ[i + 1][1] - 2 ? REALZ[i + 1][2] : -1; };
@@ -3354,6 +3365,7 @@ export class World {
         const ry = din === 'A' ? -Math.PI / 2 : Math.PI;                    // front faces the oncoming line
         if (this.put(p, x, z, ry, { b0: c.beat - 6, b1: c.beat + 10 })) {
           this.cornerProp.set(k, p);
+          if (p.bud) p.bud();                                               // (a flower by the corner waits in bud for the tap)
           if (zone === 'soil') this.rise(p, c.beat - 2.4);                  // comes up out of the new ground with the blocks
           if (zone === 'canyon' || zone === 'snow' || zone === 'cave' || zone === 'aurora' || zone === 'meadow' || zone === 'bamboo') this.growIn(p.g, c.beat);
           if (zone === 'cave') { this.clipTo('cave', [p.g], 'new'); this.clipTo('aurora', [p.g], 'old'); }   // (not seen ahead in the canyon before the change comes over)
@@ -3461,8 +3473,8 @@ export class World {
   cutIn(o, beat, cut, lead = 2.4) {
     // (no cuts: what stands near the change is there as its front sweeps over it, the rest grows in ahead of the line)
     this.clipTo(REALZ.find(q => q[1] === cut)[0], [o], 'new');
-    if (beat - lead > cut - SWA) return this.growIn(o, beat, lead, 0.4);
-    o.visible = false; this.at(cut - SWA, () => { o.visible = true; });
+    if (beat - lead > cut - swa(cut)) return this.growIn(o, beat, lead, 0.4);
+    o.visible = false; this.at(cut - swa(cut), () => { o.visible = true; });
   }
   // things that grow up out of the ground a few beats before the line comes by: the next place builds itself
   // ahead of the line (a wave that keeps running ahead), so a change of scene is never a cut
@@ -3753,11 +3765,12 @@ export class World {
   // on: low bookcases against the glass, corners with a reading chair, a telescope, a plant; white globe lamps over the
   // way. The frame shows itself as the walls fly off (bar 6); the line leaves through a gap in the last one (bar 12).
   domeSet() {
-    const r = rng(505), P = this.P, domes = this.domes, objs = this.domeObjs = [], frame = this.domeFrame = [], doorB = this.domeDoor, doorP = this.posAt(doorB);
-    const exitB = this.domeExit, exitP = this.posAt(exitB);
-    const gap = (x, y, z, b, p) => y < 7.4 && Math.hypot(x - p.x, z - p.z) < 7 && distToPath(P, x, z, b - 2.5, b + 2.5) < 4.0 - Math.max(0, y - 4.6) * 0.75;
-    const inDoor = (x, y, z) => gap(x, y, z, doorB, doorP) || gap(x, y, z, exitB, exitP);
-    // ---- the frame: rings of nodes, fewer toward the top, joined into triangles (a geodesic look)
+    const r = rng(505), P = this.P, domes = this.domes, D0 = domes[0], objs = this.domeObjs = [], frame = this.domeFrame = [], doorB = this.domeDoor;
+    const exitB = this.domeExit, exitP = this.posAt(exitB), nE = D0.nrm(exitP.x, 0, exitP.z), [eu0, ev0] = D0.loc(exitP.x, exitP.z), fE = D0.fOf(Math.atan2(ev0 / D0.b, eu0 / D0.a));
+    const exDir = this.posAt(exitB + 0.01).dir, eux = exDir === 'A' ? 1 : 0, euz = 1 - eux;
+    // where the line meets the glass: the foot of the wall, just ahead of the head
+    const hit = this.domeHit = { b: exitB, x: exitP.x, y: 0.45, z: exitP.z, ux: eux, uz: euz };
+    // ---- the glass: rings of nodes, fewer toward the top, joined into triangles
     const nodes = [], tris = [];
     const zip = (A, B) => {               // triangles between two rings, walking both round by angle
       const out = [], nA = A.length, nB = B.length;
@@ -3773,46 +3786,54 @@ export class World {
       return out;
     };
     for (const d of domes) {
-      const K = 12, N0 = Math.max(36, Math.round(2 * Math.PI * d.R / 3.0)), rings = [];   // (fine: the glass is a smooth bubble)
+      const K = 22, N0 = Math.max(36, Math.round(d.per / 3.0)), rings = [];   // (fine: the glass is a smooth bubble)
       for (let k = 0; k <= K; k++) {
-        const e = (k / K) * Math.PI / 2, n = k === K ? 1 : Math.max(3, Math.round(N0 * Math.cos(e))), off = (k % 2) * 0.5 + d.k * 0.13, ring = [];
+        const e = (k / K) * Math.PI / 2, n = k === K ? 1 : Math.max(3, Math.round(N0 * Math.cos(e) ** (2 / d.pw))), off = (k % 2) * 0.5, ring = [];
         for (let i = 0; i < n; i++) {
-          const t = ((i + off) / n) % 1, a = t * Math.PI * 2;
-          ring.push({ t, id: nodes.push({ x: d.cx + Math.cos(a) * Math.cos(e) * d.R, y: Math.sin(e) * d.H, z: d.cz + Math.sin(a) * Math.cos(e) * d.R, d }) - 1 });
+          const t = ((i + off) / n) % 1, q = d.pt(d.tOf(t), e);
+          ring.push({ t, id: nodes.push({ x: q.x, y: q.y, z: q.z, d }) - 1 });
         }
         ring.sort((p, q) => p.t - q.t); rings.push(ring);
       }
       for (let k = 0; k < K; k++) for (const t of zip(rings[k], rings[k + 1])) tris.push([t[0].id, t[1].id, t[2].id, d]);
     }
-    const keep = [];
-    for (const t of tris) {
-      const [A, B, C] = [nodes[t[0]], nodes[t[1]], nodes[t[2]]], x = (A.x + B.x + C.x) / 3, y = (A.y + B.y + C.y) / 3, z = (A.z + B.z + C.z) / 3;
-      if (this.insideDomes(x, y, z, t[3]) || inDoor(x, y, z)) continue;      // the bubbles open into each other; a way in
-      keep.push(t);
-    }
     // glass: smooth normals from the dome's own shape, so the rim catches the light like a bubble
     const gp = [], gn = [];
-    for (const t of keep) for (const id of t.slice(0, 3)) {
+    for (const t of tris) for (const id of t.slice(0, 3)) {
       const n = nodes[id], d = t[3]; gp.push(n.x, n.y, n.z);
-      const v = new THREE.Vector3((n.x - d.cx) / (d.R * d.R), n.y / (d.H * d.H), (n.z - d.cz) / (d.R * d.R)).normalize(); gn.push(v.x, v.y, v.z);
+      const v = d.nrm(n.x, n.y, n.z); gn.push(v.x, v.y, v.z);
     }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); gg.setAttribute('normal', new THREE.Float32BufferAttribute(gn, 3));
+    // the break: a hole opens where the line hits, and cracks run out through the glass round it, lit for a moment
     const glassM = this.domeGlass = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTint: { value: new THREE.Color(0xdcefff) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: 0 }, uT: { value: 0 }, uRise: { value: 1e4 }, uLift: { value: 0 } },
+      uniforms: { uTint: { value: new THREE.Color(0xdcefff) }, uRim: { value: new THREE.Color(0xffffff) }, uOp: { value: 0 }, uT: { value: 0 }, uRise: { value: 1e4 },
+        uHit: { value: new THREE.Vector3(hit.x, hit.y, hit.z) }, uTan: { value: new THREE.Vector3(-nE.z, 0, nE.x).normalize() }, uHole: { value: 0 }, uCrack: { value: 0 }, uFlash: { value: 0 } },
       vertexShader: `varying vec3 vN, vW; varying float vNear;
         void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
           vec4 mv = viewMatrix * w; vNear = smoothstep(5.0, 14.0, length(mv.xyz)); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform vec3 uTint, uRim; uniform float uOp, uT, uRise; varying vec3 vN, vW; varying float vNear;
+      fragmentShader: `uniform vec3 uTint, uRim, uHit, uTan; uniform float uOp, uT, uRise, uHole, uCrack, uFlash; varying vec3 vN, vW; varying float vNear;
         void main() { if (vW.y > uRise) discard;              // bar 6: the glass grows up from its foot (domeRise)
+          vec3 dv = vW - uHit; float dd = length(dv);
+          vec2 tp = vec2(dot(dv, uTan), dv.y); float ang = atan(tp.y, tp.x);
+          float jag = 0.55 + 0.3 * sin(ang * 7.0 + 1.3) + 0.15 * sin(ang * 17.0);
+          if (dd < uHole * jag) discard;                        // the hole, its edge jagged
           vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - abs(dot(normalize(vN), V)), 2.4);
           float sheen = smoothstep(0.94, 1.0, sin(dot(vW, vec3(0.05, 0.07, 0.035)) - uT * 0.15)) * 0.3;   // a slow glint sliding over the glass
           float edge = uRise < 1e3 ? smoothstep(1.6, 0.0, uRise - vW.y) : 0.0;           // the growing edge glows
-          float a = clamp((0.045 + 0.5 * f + sheen + 0.55 * edge) * uOp * vNear, 0.0, 0.85);
-          gl_FragColor = vec4(mix(uTint, uRim, f) + sheen * 0.6 + edge * vec3(0.6, 0.9, 1.0), a); }` });
+          float crack = 0.0;
+          if (uCrack > 0.0 && dd < uCrack) {
+            float k = ang * 11.0 / 6.2832 + 0.035 * sin(dd * 0.8 + ang * 9.0) + 0.02 * sin(dd * 3.1 + ang * 4.0);
+            float g = abs(fract(k + 0.5) - 0.5), w = 0.05 / max(dd, 0.4) * 13.0 / 6.2832;
+            crack = 1.0 - smoothstep(0.0, w, g);                                      // cracks running out from the hit
+            for (int i = 0; i < 3; i++) { float rr = 1.3 + float(i) * 1.9 + 0.35 * sin(ang * 4.0 + float(i)); crack = max(crack, (1.0 - smoothstep(0.0, 0.06, abs(dd - rr))) * step(0.45, fract(ang * 2.1 + float(i) * 0.37))); }
+            crack *= smoothstep(uCrack, uCrack - 2.0, dd);
+          }
+          float a = clamp((0.07 + 0.5 * f + sheen + 0.55 * edge + crack * (0.55 + 0.4 * uFlash)) * uOp * vNear, 0.0, 0.9);
+          gl_FragColor = vec4(mix(uTint, uRim, f) + sheen * 0.6 + edge * vec3(0.6, 0.9, 1.0) + crack * (0.4 + uFlash), a); }` });
     const glass = new THREE.Mesh(gg, glassM); glass.renderOrder = 4; glass.frustumCulled = false; this.root.add(glass); objs.push(glass); frame.push(glass);
     // the frame (Jerry 2026-12-17: the triangle frame looked cheap): a conservatory's, slender white ribs from the foot
-    // to the crown, three rings round, a crown ring and a little brass finial on top; nothing where a bubble opens into
-    // the next or over the way in. They dissolve near the camera when it passes through the glass
+    // to the crown, rings round, a crown ring and a little brass finial on top. The ribs stand either side of the place
+    // the line will break out, never across it. They dissolve near the camera
     const strutM = fadeNear(new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.3, metalness: 0.15, emissive: 0x20262e, emissiveIntensity: 1 }), 5, 15);
     const hubM = fadeNear(new THREE.MeshStandardMaterial({ color: COL.brass, roughness: 0.3, metalness: 0.7 }), 5, 15);
     const archM = fadeNear(new THREE.MeshStandardMaterial({ color: 0xf7f9fc, roughness: 0.32, metalness: 0.2 }), 5, 15);
@@ -3821,65 +3842,81 @@ export class World {
     this.domeFrameMats = [strutM, hubM, archM, steelM, rimM];
     this.domeRisePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);       // the frame grows up with the glass
     for (const m of this.domeFrameMats) m.clippingPlanes = [this.domeRisePlane];
-    const segs = [], at = (d, a, e) => new THREE.Vector3(d.cx + Math.cos(a) * Math.cos(e) * d.R, Math.sin(e) * d.H, d.cz + Math.sin(a) * Math.cos(e) * d.R);
-    const add = (A, B, d, w) => { const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, z = (A.z + B.z) / 2; if (this.insideDomes(x, y, z, d) || inDoor(x, y, z)) return; segs.push([A, B, w]); };
+    const segs = [], at = (d, f, e) => d.pt(d.tOf(f), e);
+    const segsX = [], add = (A, B, d, w) => (Math.hypot((A.x + B.x) / 2 - hit.x, (A.y + B.y) / 2 - hit.y, (A.z + B.z) / 2 - hit.z) < 6.5 ? segsX : segs).push([A, B, w]);   // (the bars round the hit break with the glass)
     for (const d of domes) {
-      const MER = 16, E1 = Math.PI / 2 * 0.9;
-      for (let i = 0; i < MER; i++) {                                   // ribs, foot to crown ring
-        const a = i / MER * Math.PI * 2 + d.k * 0.2; let prev = at(d, a, 0);
-        for (let k = 1; k <= 14; k++) { const q = at(d, a, k / 14 * E1); add(prev, q, d, 0.085); prev = q; }
+      const MER = Math.round(d.per / 11), E1 = Math.PI / 2 * 0.93;
+      for (let i = 0; i < MER; i++) {                                   // ribs, foot to crown ring, about 11 m apart
+        const a = fE + (i + 0.5) / MER; let prev = at(d, a, 0);
+        for (let k = 1; k <= 24; k++) { const q = at(d, a, k / 24 * E1); add(prev, q, d, 0.15); prev = q; }
       }
-      for (const [e, w] of [[0.22, 0.07], [0.48, 0.07], [0.74, 0.065], [0.9, 0.09]]) {   // rings (fraction of the way up)
-        const E = e * Math.PI / 2, n = Math.max(12, Math.round(2 * Math.PI * d.R * Math.cos(E) / 1.4)); let prev = at(d, 0, E);
-        for (let k = 1; k <= n; k++) { const q = at(d, k / n * Math.PI * 2, E); add(prev, q, d, w); prev = q; }
+      for (let i = 0; i < MER * 3; i++) {                               // glazing bars between the ribs, up the steep lower walls
+        if (i % 3 === 0) continue;
+        const a = fE + (i / 3 + 0.5) / MER; let prev = at(d, a, 0);
+        for (let k = 1; k <= 10; k++) { const q = at(d, a, k / 10 * 0.62); add(prev, q, d, 0.06); prev = q; }
       }
-      const top = at(d, 0, Math.PI / 2);                                // the finial
-      if (!this.insideDomes(top.x, top.y, top.z, d)) {
-        const fin = new THREE.Group(); fin.position.copy(top); this.root.add(fin); objs.push(fin); frame.push(fin);
-        fin.add(mesh(cyl(0.5, 0.75, 0.3, 20), hubM, 0, 0.1, 0, false), mesh(cyl(0.05, 0.12, 1.4, 8), hubM, 0, 0.9, 0, false), sc(mesh(sphere(12), hubM, 0, 1.7, 0, false), 0.22));
+      for (const e of [0.07, 0.14, 0.21]) {                               // and across them, the panes about 2.5 m high
+        const E = e * Math.PI / 2, n = Math.max(12, Math.round(d.per / 2.0)); let prev = at(d, 0, E);
+        for (let k = 1; k <= n; k++) { const q = at(d, k / n, E); add(prev, q, d, 0.06); prev = q; }
       }
+      for (const [e, w] of [[0.3, 0.13], [0.5, 0.13], [0.7, 0.12], [0.86, 0.12], [0.93, 0.2]]) {   // rings (fraction of the way up)
+        const E = e * Math.PI / 2, n = Math.max(12, Math.round(d.per * Math.cos(E) ** (2 / d.pw) / 2.0)); let prev = at(d, 0, E);
+        for (let k = 1; k <= n; k++) { const q = at(d, k / n, E); add(prev, q, d, w); prev = q; }
+      }
+      const top = d.pt(0, Math.PI / 2);                                 // the finial
+      const fin = new THREE.Group(); fin.position.copy(top); this.root.add(fin); objs.push(fin); frame.push(fin);
+      fin.add(mesh(cyl(1.2, 1.8, 0.7, 24), hubM, 0, 0.25, 0, false), mesh(cyl(0.12, 0.3, 3.2, 10), hubM, 0, 2.0, 0, false), sc(mesh(sphere(14), hubM, 0, 3.9, 0, false), 0.5));
     }
     const sg = geo('strut', () => new THREE.CylinderGeometry(1, 1, 1, 7, 1, true));
     const st = new THREE.InstancedMesh(sg, strutM, segs.length);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
     segs.forEach(([A, B, w], n) => { D.subVectors(B, A); const L = D.length() + w; Q.setFromUnitVectors(Y, D.normalize()); M.compose(V.addVectors(A, B).multiplyScalar(0.5), Q, S.set(w, L, w)); st.setMatrixAt(n, M); });
     st.frustumCulled = false; this.root.add(st); objs.push(st); frame.push(st);
-    // where two domes meet: an arch across the way (in the domes' own squashed space the two shells are spheres, so they
-    // meet on a circle: here a half-ellipse standing upright)
-    for (let k = 0; k + 1 < domes.length; k++) {
-      const A = domes[k], B = domes[k + 1], kk = A.H / A.R, dx = B.cx - A.cx, dz = B.cz - A.cz, Dd = Math.hypot(dx, dz);
-      const a = (Dd * Dd + A.R * A.R - B.R * B.R) / (2 * Dd), rho = Math.sqrt(Math.max(1, A.R * A.R - a * a));
-      const cx = A.cx + dx / Dd * a, cz = A.cz + dz / Dd * a, wx = -dz / Dd, wz = dx / Dd, pts = [];
-      for (let i = 0; i <= 48; i++) { const th = i / 48 * Math.PI; pts.push(new THREE.Vector3(cx + wx * rho * Math.cos(th), kk * rho * Math.sin(th), cz + wz * rho * Math.cos(th))); }
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.26, 8), archM); this.root.add(tube); objs.push(tube); frame.push(tube);
-      for (const s2 of [-1, 1]) { const foot = mesh(cyl(0.55, 0.7, 1.3, 16), steelM, cx + wx * rho * s2, 0.65, cz + wz * rho * s2, false); this.root.add(foot); objs.push(foot); frame.push(foot); }
-    }
-    // the white rim and brass rail round the foot of the glass (only the outside of the bubble cluster, and not across the way in)
-    const rim = [], rail = [];
+    const stX = this.domeBarsX = new THREE.InstancedMesh(sg, strutM, Math.max(1, segsX.length)); stX.count = segsX.length;
+    segsX.forEach(([A, B, w], n) => { D.subVectors(B, A); const L = D.length() + w; Q.setFromUnitVectors(Y, D.normalize()); M.compose(V.addVectors(A, B).multiplyScalar(0.5), Q, S.set(w, L, w)); stX.setMatrixAt(n, M); });
+    stX.frustumCulled = false; this.root.add(stX); objs.push(stX); frame.push(stX);
+    // the white rim and brass rail round the foot of the glass, all the way round. The few pieces where the line will
+    // break out are their own, and go with the glass
+    const rim = [], rimX = [];
     for (const d of domes) {
-      const N = Math.ceil(2 * Math.PI * d.R / 1.2);
+      const N = Math.ceil(d.per / 1.2);
       for (let i = 0; i < N; i++) {
-        const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, am = (a0 + a1) / 2;
-        const x = d.cx + Math.cos(am) * (d.R + 0.15), z = d.cz + Math.sin(am) * (d.R + 0.15);
-        if (this.insideDomes(x, 0.5, z, d, 0.1)) continue;
-        if (Math.hypot(x - doorP.x, z - doorP.z) < 7 && distToPath(P, x, z, doorB - 2.5, doorB + 2.5) < 3.4) continue;
-        if (Math.hypot(x - exitP.x, z - exitP.z) < 7 && distToPath(P, x, z, exitB - 2.5, exitB + 2.5) < 3.4) continue;
-        const len = (a1 - a0) * (d.R + 0.15) + 0.06;
-        rim.push({ x, z, ry: -am, len }); rail.push({ x, z, ry: -am, len });
+        const A = d.pt(d.tOf(i / N), 0), B = d.pt(d.tOf((i + 1) / N), 0), x = (A.x + B.x) / 2, z = (A.z + B.z) / 2, nn = d.nrm(x, 0, z);
+        const len = Math.hypot(B.x - A.x, B.z - A.z) + 0.06, X = x + nn.x * 0.15, Z = z + nn.z * 0.15;
+        (Math.hypot(X - hit.x, Z - hit.z) < 2.6 ? rimX : rim).push({ x: X, z: Z, ry: Math.atan2(-(B.z - A.z), B.x - A.x) - Math.PI / 2, len });
       }
     }
-    const rimI = new THREE.InstancedMesh(rbox(1, 1, 1, 0.12), rimM, Math.max(1, rim.length));
-    const railI = new THREE.InstancedMesh(geo('railc', () => new THREE.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2)), steelM, Math.max(1, rail.length));
-    rim.forEach((o, i) => { Q.setFromAxisAngle(Y, o.ry + Math.PI / 2); M.compose(V.set(o.x, 0.45, o.z), Q, S.set(o.len, 0.9, 0.55)); rimI.setMatrixAt(i, M); });
-    rail.forEach((o, i) => { Q.setFromAxisAngle(Y, o.ry + Math.PI / 2); M.compose(V.set(o.x, 1.02, o.z), Q, S.set(o.len, 0.07, 0.07)); railI.setMatrixAt(i, M); });
-    rimI.receiveShadow = true; this.root.add(rimI, railI); objs.push(rimI, railI); frame.push(rimI, railI);
-    // the way in and the way out: a white arch with a steel keystone where the line passes through the glass
-    for (const [B, Pp] of [[doorB, doorP], [exitB, exitP]]) {
-      const dir = this.posAt(B + 0.01).dir, ux = dir === 'A' ? 1 : 0, uz = 1 - ux, pts = [];
-      for (let i = 0; i <= 24; i++) { const th = i / 24 * Math.PI; pts.push(new THREE.Vector3(Pp.x + uz * 3.3 * Math.cos(th), 5.0 * Math.sin(th), Pp.z + ux * 3.3 * Math.cos(th))); }
-      const arch = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.22, 8), archM); this.root.add(arch); objs.push(arch); frame.push(arch);
-      const key = mesh(rbox(0.5, 0.6, 0.5, 0.08), steelM, Pp.x, 5.05, Pp.z); key.rotation.y = Math.PI / 4; this.root.add(key); objs.push(key); frame.push(key);
+    const rimSet = (list) => {
+      const rimI = new THREE.InstancedMesh(rbox(1, 1, 1, 0.12), rimM, Math.max(1, list.length));
+      const railI = new THREE.InstancedMesh(geo('railc', () => new THREE.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2)), steelM, Math.max(1, list.length));
+      list.forEach((o, i) => { Q.setFromAxisAngle(Y, o.ry + Math.PI / 2); M.compose(V.set(o.x, 0.45, o.z), Q, S.set(o.len, 0.9, 0.55)); rimI.setMatrixAt(i, M); M.compose(V.set(o.x, 1.02, o.z), Q, S.set(o.len, 0.07, 0.07)); railI.setMatrixAt(i, M); });
+      if (!list.length) rimI.count = railI.count = 0;
+      rimI.receiveShadow = true; this.root.add(rimI, railI); objs.push(rimI, railI); frame.push(rimI, railI);
+      return [rimI, railI];
+    };
+    rimSet(rim); this.domeRimX = rimSet(rimX);
+    // the shards: thin triangles of glass from round the hit (and a few bits of the white rim), flung out along the way
+    // and falling to the floor ahead, where they lie glinting
+    const nS = 360, triG = new THREE.BufferGeometry();
+    triG.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.55, -0.3, 0, -0.05, 0.6, 0], 3)); triG.computeVertexNormals();
+    const shardM = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.08, metalness: 0.55, emissive: 0x9fc8ff, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const shardI = new THREE.InstancedMesh(triG, shardM, nS); shardI.frustumCulled = false; shardI.visible = false; shardI.renderOrder = 5;
+    const chipI = new THREE.InstancedMesh(rbox(1, 1, 1, 0.08), rimM, 14); chipI.frustumCulled = false; chipI.visible = false;
+    const nx = nE.x, nz = nE.z, tx = -nz, tz = nx, sh = [];
+    for (let i = 0; i < nS + 14; i++) {
+      const chip = i >= nS, rr = Math.sqrt(r()) * (chip ? 2.2 : 4.6), th = r() * Math.PI;   // a half disc round the hit, on the wall
+      const ox = Math.cos(th) * rr, oy = chip ? r() * 0.9 : Math.sin(th) * rr * 1.1;
+      const p0 = new THREE.Vector3(hit.x + tx * ox, Math.max(0.05, oy), hit.z + tz * ox);
+      const near = 1 - rr / 5, sp = (chip ? 4 : 5) + near * 9 + r() * 4;
+      const lat = (r() - 0.5) * 14 + ox * 1.2, v = new THREE.Vector3(eux * sp + nx * (1 + r() * 3) + tx * lat, 1.5 + r() * 5 * near + r() * 1.5, euz * sp + nz * (1 + r() * 3) + tz * lat);
+      sh.push({ p0, v, d: rr / 24, s: chip ? 0.25 + r() * 0.3 : 0.18 + r() * 0.5, e0: new THREE.Euler(r() * 6, r() * 6, r() * 6), w: new THREE.Vector3((r() - 0.5) * 18, (r() - 0.5) * 18, (r() - 0.5) * 18), chip, fy: 0.02 + r() * 0.03, l: r() });
     }
+    this.root.add(shardI, chipI); objs.push(shardI, chipI);
+    this.domeShards = { im: shardI, chip: chipI, sh };
+    // the burst of light at the hit
+    const flashT = canvasTex(64, 64, (g, W) => { const gr = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(220,240,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); });
+    const flash = this.domeFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashT, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    flash.position.set(hit.x, 1.2, hit.z); flash.visible = false; this.root.add(flash); objs.push(flash);
     for (const o of frame) o.visible = false;              // shown as the room's walls fly off (update: domeReveal)
     // white globe lamps on long black cords from the frame, over the way (they brighten with the taps near them)
     this.domePend = [];
@@ -3902,11 +3939,10 @@ export class World {
     const books = [];
     for (const d of domes) {
       let placed = 0;
-      for (let i = 0; i < 14 && placed < 3; i++) {
-        const am = r() * Math.PI * 2, rr = d.R - 2.2, x = d.cx + Math.cos(am) * rr, z = d.cz + Math.sin(am) * rr;
-        if (this.insideDomes(x, 1, z, d, 2.5)) continue;
+      for (let i = 0; i < 60 && placed < 8; i++) {
+        const q = d.pt(d.tOf(r()), 0), nn = d.nrm(q.x, 0, q.z), x = q.x - nn.x * 2.4, z = q.z - nn.z * 2.4;
         const W = 3.4 + r() * 0.8, H = 3.4 + r() * 1.4, Dp = 1.1, g = new THREE.Group();
-        const ry = Math.atan2(d.cx - x, d.cz - z), c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), wx = W * c + Dp * sn, wz = W * sn + Dp * c;
+        const ry = Math.atan2(-nn.x, -nn.z), c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry)), wx = W * c + Dp * sn, wz = W * sn + Dp * c;
         if (!this.fits(x - wx / 2, x + wx / 2, z - wz / 2, z + wz / 2, { gap: 2.2 })) continue;
         buildCase(g, r, W, H, Dp, books); g.position.set(x, 0, z); g.rotation.y = ry; this.root.add(g);
         g.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -3934,7 +3970,7 @@ export class World {
   // a pendant under the dome gets a cord all the way up to the frame
   cordUp(p) {
     const x = p.g.position.x, z = p.g.position.z;
-    let top = 0; for (const d of this.domes) { const q = 1 - (Math.hypot(x - d.cx, z - d.cz) / d.R) ** 2; if (q > 0) top = Math.max(top, d.H * Math.sqrt(q)); }
+    let top = 0; for (const d of this.domes) top = Math.max(top, d.top(x, z));
     const y0 = p.swing.position.y, bot = -9.5, tl = top - y0;              // swing-local heights
     if (tl - bot < 0.5) return;
     p.swing.add(mesh(cyl(0.016, 0.016, tl - bot, 5), mat(0x5c5280), 0, (tl + bot) / 2, 0, false));   // thin and violet-grey: it reads against the evening, not across it
@@ -4575,7 +4611,7 @@ export class World {
     const o = this._fx || (this._fx = { sketch: 0, wipe: 0, wipeA: 0, pix: 0, black: 0, gray: 0 });
     o.gray = swk(beat, BW) * (1 - swk(beat, DUSK));                   // bars 59.1-62.2: black and white but for the pink line and red
     o.black = clamp((beat - (M_DARK + 0.05)) / 0.35, 0, 1) * (1 - clamp((beat - (BAMBOO - 0.45)) / 0.45, 0, 1));   // bar 48.3: black (the film), the line alone
-    o.sketch = beat < 62.9 ? 0 : smooth((beat - 62.9) / 0.7) * (1 - smooth((beat - (COLOUR - SWA)) / (SWA + SWB)));   // the colour comes back over a second
+    o.sketch = beat < 62.5 ? 0 : smooth((beat - 62.5) / 0.7) * (1 - smooth((beat - (COLOUR - SWA)) / (SWA + SWB)));   // the colour comes back over a second
     if (beat > DRAW - 0.5) o.sketch = Math.max(o.sketch, smooth((beat - (DRAW - 0.5)) / 0.8) * (1 - smooth((beat - (PIXEL - 0.2)) / 1.9)));   // bars 65.3-66: the street on her tablet, a line drawing; the cyan pixels rebuild it in colour
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
     o.pix = beat < 126.35 ? 0 : beat < 127.25 ? clamp((beat - 126.35) / 0.9, 0, 1) : 1 - clamp((beat - 127.25) / 0.4, 0, 1);   // (later: the aurora is seen first)
@@ -4683,7 +4719,7 @@ export class World {
     const cells = this.soilCells || [], P = this.P, r = rng(1313), G = this.grid;
     this.soil = null; if (!cells.length) return;
     // the ground: cells grouped into plates (two by two, every other row shifted half a plate), one tone and level each
-    const TONE = [[0xcac0a0, 0xbdb393, 0xc5bb9a], [0xddd6c6, 0xd3cbb8, 0xd8d0bf], [0xe8e3da, 0xe0dacd, 0xe4dfd5]];
+    const TONE = [[0xcac0a0, 0xbdb393, 0xc5bb9a], [0xddd6c6, 0xd3cbb8, 0xd8d0bf], [0xe6e1d8, 0xe3ded4, 0xe5e0d6]];
     const tg = geo('soilTile2', () => shadeGeo(rboxLite(CELL, 0.7, CELL, 0.03).clone().translate(0, -0.35, 0), 0.6, 1.0, 0.4));
     const tiles = new THREE.InstancedMesh(tg, waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), true), cells.length);
     const M = new THREE.Matrix4(), col = new THREE.Color(), c2 = new THREE.Color();
@@ -4692,7 +4728,7 @@ export class World {
       const ci = Math.floor((c.x - G.x0) / CELL), cj = Math.floor((c.z - G.z0) / CELL), pi = Math.floor(ci / 2), pj = Math.floor((cj + (pi & 1)) / 2);
       const h = hash01(pi * 1.7 + 3.1, pj * 2.3 - 1.7), tn = Math.floor(h * 3);
       col.set(TONE[k][tn]).lerp(c2.set(TONE[k + 1][tn]), t).multiplyScalar(0.96 + h * 0.07);
-      M.makeTranslation(c.x, (h - 0.5) * 0.09, c.z); tiles.setMatrixAt(i, M); tiles.setColorAt(i, col);
+      M.makeTranslation(c.x, (h - 0.5) * 0.09 * (1 - 0.8 * clamp(f - 1, 0, 1)), c.z); tiles.setMatrixAt(i, M); tiles.setColorAt(i, col);
     });
     tiles.receiveShadow = true; tiles.frustumCulled = false; this.root.add(tiles);
     // ---- the masses (the film, bars 12.4-15.2). A handful of big shapes, never a field of blocks: each is built of thin
@@ -5186,7 +5222,7 @@ export class World {
     // the canyon's sky); from the snow on, at the end of the aurora run
     // bars 15-16: it stands in the white haze ahead, on the far side of the way (the film, bar 15)
     const w = this.posAt(61.6), w2 = this.posAt(61.7), dx = w2.x - w.x, dz = w2.z - w.z, L = Math.hypot(dx, dz) || 1, fs = (-dz * 0.633 + dx * 0.774) > 0 ? 1 : -1;
-    this.pillarAt = [new THREE.Vector3(w.x - dz / L * fs * 9, 0, w.z + dx / L * fs * 9), new THREE.Vector3(c.x + 160, 0, c.z + 22), new THREE.Vector3(p.x + 7, 0, p.z + 7)];
+    this.pillarAt = [new THREE.Vector3(w.x - dz / L * fs * 9, 0, w.z + dx / L * fs * 9), new THREE.Vector3(c.x + 160, 0, c.z + 22), (() => { const q = this.posAt(MEADOW - 0.3), k = segAt(this.P, MEADOW - 0.3), d = this.P[k].dir === 'A' ? [1, 0] : [0, 1]; return new THREE.Vector3(q.x + d[0] * 150 - d[1] * 26, 0, q.z + d[1] * 150 + d[0] * 26); })()];   // (round 13, Jerry 2026-12-20 asked what the white line by the aurora was: the light pillar, too near, seen slanting; now far out on the snow under the aurora, where the low camera looks)
     const tex = canvasTex(32, 256, (c, W, H) => { const g = c.createLinearGradient(0, H, 0, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
     const m1 = new THREE.MeshBasicMaterial({ map: tex, color: 0xbff6ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const m2 = m1.clone(); m2.opacity = 0.75;
@@ -5210,7 +5246,9 @@ export class World {
   // off the trees, rings on the water, the swing set going by the wind of the line. Everything else stays still.
   react(k) {
     const P = this.P, c = P[k], p = this.cornerProp.get(k);
-    if (p && REACTS.has(p.kind)) p.react();
+    // (Jerry 2026-12-20: every tap moves something, quietly for an ordinary one: the corner's piece answers in its own
+    // way where it has one (a flower opens, the bear wiggles, a stone hops), else it gives a little, like a breath)
+    if (p && p.react && p.kind !== 'lamp') p.react(); else if (p && !p.hang) this.nudge(p);
     if (this.bear && c.beat >= 9.5 && c.beat <= 18) this.bear.react();
     if (Math.abs(c.beat - 20) < 0.01 && this.table) this.table.react();
     if (c.beat >= SNOW - 2 && c.beat < CAVE - 0.05) this.shakeSnow(c);      // the wind of the line shakes snow off the trees it passes
@@ -5221,6 +5259,10 @@ export class World {
       if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
       if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
+  }
+  nudge(p) {
+    const g = p.g, sy = g.scale.y, sx = g.scale.x;
+    tween(0.4, k => { const d = Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k) * 0.07; g.scale.y = sy * (1 - d); g.scale.x = g.scale.z = sx * (1 + d * 0.5); if (k >= 1) { g.scale.y = sy; g.scale.x = g.scale.z = sx; } });
   }
   takeGem(gm) {
     if (gm.taken) return; gm.taken = true;
@@ -5391,10 +5433,10 @@ export class World {
     }
     let seamOn = false; this.front = null;
     for (const k in this.sweeps || {}) {
-      const sw = this.sweeps[k], t = (beat - (sw.c - SWA)) / (SWA + SWB);
+      const sw = this.sweeps[k], A0 = swa(sw.c), B0 = swb(sw.c), t = (beat - (sw.c - A0)) / (A0 + B0);
       if (t > 0 && t < 1) {          // look.js lights a ragged band of cells just behind the front
         if (sw.s0 === null) { const p = this.posAt(sw.c); sw.s0 = 0.633 * p.x + 0.774 * p.z; }
-        this.front = { dx: 0.633, dz: 0.774, s0: sw.s0 - 45, run: 135, k: t, secs: (SWA + SWB) * SPB, col: FRONTC[k] };
+        this.front = { dx: 0.633, dz: 0.774, s0: sw.s0 - 45, run: 135, k: t, secs: (A0 + B0) * SPB, col: FRONTC[k] };
       }
       let f;
       if (t <= 0) f = -1e9; else if (t >= 1) f = 1e9;
@@ -5450,7 +5492,7 @@ export class World {
       G.visible = on;
       if (on) {
         G.position.copy(i === 3 ? this.bwPillar : i === 4 ? this.streetPillar : this.pillarAt[i]);
-        if (i === 2) { G.quaternion.copy(this.pillarTilt); G.scale.set(0.35, 1, 0.35); } else if (i >= 3) { G.quaternion.identity(); G.scale.set(0.3, 1, 0.3); } else { G.quaternion.identity(); G.scale.set(1, 1, 1); }
+        if (i === 2) { G.quaternion.identity(); G.scale.set(1.1, 1.2, 1.1); } else if (i >= 3) { G.quaternion.identity(); G.scale.set(0.3, 1, 0.3); } else { G.quaternion.identity(); G.scale.set(1, 1, 1); }
         const k = clamp((beat - 55.4) / 1.6, 0, 1) * (i === 1 ? 1 - swk(beat, CAVE) : i === 2 ? swk(beat, AURORA) : i === 3 ? 1 - swk(beat, DUSK) : i === 4 ? smooth(clamp((beat - (PIXEL + 0.5)) / 2, 0, 1)) : 1);
         this.pillarMats[0].opacity = 0.35 * k; this.pillarMats[1].opacity = 0.75 * k; this.pillarBase.material.opacity = 0.85 * k * (i >= 2 ? 0.4 : 1);
       }
@@ -5470,7 +5512,7 @@ export class World {
       b.head.rotation.y += (want - b.head.rotation.y) * Math.min(1, dt * 4);
     }
     this.pileUpdate(beat);
-    if (this.domeFrame && beat > DOME - 8 && beat < SOIL + 6) {   // bar 6: the glass and its frame show as the walls fly off
+    if (this.domeFrame && beat > DOME - 8 && beat < this.domeExit + 10) {   // bar 6: the glass and its frame show as the walls fly off
       // (Jerry 2026-12-19: the hand-over from her room to the glass was ugly: a storm of tiles across the picture.) Now
       // the walls peel away outward, and the glass room grows up out of the floor where they stood, from its foot to
       // its crown, the rising edge lit; it is whole a beat and a half after the walls go
@@ -5480,17 +5522,11 @@ export class World {
       this.domeGlass.uniforms.uOp.value = kk; this.domeGlass.uniforms.uT.value = this.t; this.domeGlass.uniforms.uRise.value = h;
       this.domeRisePlane.constant = h;
       for (const m of this.domeFrameMats) m.opacity = kk;
-      // (round 11, Jerry 2026-12-20: where the line left the glass it looked broken: ribs ending in the air round the gap,
-      // half-faded ribs about the camera.) Now the glass room stays whole: as the line comes to its far side the whole
-      // dome, frame, lamps and all, is lifted off like a bell jar and rises slowly away into the sky; the line runs out
-      // under its rim into the new land
-      const ex = this.domeExit, up = clamp((beat - (ex - 2.6)) / 6, 0, 1), lift = 46 * up * up * (3 - 2 * up);
-      if (lift > 0) for (const o of [...this.domeFrame, ...(this.domePend || []).map(p => p.g)]) {
-        if (o.userData.y0 == null) o.userData.y0 = o.position.y;          // (taken once the lamps have settled)
-        o.position.y = o.userData.y0 + lift;
-      }
-      if (this.domeGlass) this.domeGlass.uniforms.uLift.value = lift;
-      if (beat > ex + 3.6) for (const o of [...this.domeFrame, ...(this.domePend || []).map(p => p.g)]) o.visible = false;
+      // (Jerry 2026-12-20: one whole dome, and the line breaks out through it.) The moment the head meets the glass a
+      // hole opens round it, cracks run out through the pane and flash, the shards and the bits of the white rim fly
+      // out ahead along the way and fall, and lie glinting on the ground; the dome stays standing behind, broken
+      this.domeBreak(beat);
+      if (beat > this.domeExit + 6) for (const o of [...this.domeFrame, ...(this.domePend || []).map(p => p.g)]) o.visible = false;
     }
     if (this.dust && this.dust.visible) {
       const p = this.dust.geometry.attributes.position, a = p.array;
@@ -5506,6 +5542,34 @@ export class World {
     this.pixels(beat, dt, head);
     this.lastBeat = beat;
     return L;
+  }
+  domeBreak(beat) {
+    const H = this.domeHit, S = this.domeShards, u = this.domeGlass.uniforms, t = (beat - H.b) * 0.6;   // seconds since the hit
+    const on = t > 0;
+    u.uHole.value = on ? 2.4 + 3.2 * (1 - Math.exp(-t * 9)) : 0;
+    u.uCrack.value = on ? 4 + 6 * (1 - Math.exp(-t * 6)) : 0;
+    u.uFlash.value = on ? Math.exp(-t * 3) : 0;
+    for (const im of [...this.domeRimX, this.domeBarsX]) im.visible = !on && im.count > 0 && this.domeFrame[0].visible;
+    const fl = this.domeFlash; fl.visible = on && t < 1.2;
+    if (fl.visible) { const k = t / 1.2; fl.material.opacity = (1 - k) * (1 - k) * 0.9; fl.scale.setScalar(4 + 10 * Math.sqrt(k)); }
+    S.im.visible = S.chip.visible = on && beat < H.b + 9;
+    if (!S.im.visible) return;
+    const M = this.dbM || (this.dbM = new THREE.Matrix4()), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), G = 22;
+    let ns = 0, nc = 0;
+    for (const s of S.sh) {
+      const tt = t - s.d;
+      if (tt <= 0) { Sc.set(0, 0, 0); M.compose(s.p0, Q.identity(), Sc); if (s.chip) S.chip.setMatrixAt(nc++, M); else S.im.setMatrixAt(ns++, M); continue; }
+      // a fall under gravity to the floor (closed form, so any beat can be shown): it lands, and lies there
+      const disc = s.v.y * s.v.y + 2 * G * (s.p0.y - s.fy), tl = (s.v.y + Math.sqrt(Math.max(0, disc))) / G, tc = Math.min(tt, tl);
+      P.set(s.p0.x + s.v.x * tc, s.p0.y + s.v.y * tc - 0.5 * G * tc * tc, s.p0.z + s.v.z * tc);
+      if (tt < tl) { E.set(s.e0.x + s.w.x * tt, s.e0.y + s.w.y * tt, s.e0.z + s.w.z * tt); Q.setFromEuler(E); }
+      else { E.set(-Math.PI / 2 + (s.l - 0.5) * 0.3, s.e0.y, 0); Q.setFromEuler(E); }       // flat on the ground
+      const fade = clamp((H.b + 9 - beat) / 2.5, 0, 1);
+      if (s.chip) { Sc.set(s.s * 1.6 * fade, s.s * 0.9 * fade, s.s * fade); S.chip.setMatrixAt(nc++, M.compose(P, Q, Sc)); }
+      else { Sc.setScalar(s.s * fade); S.im.setMatrixAt(ns++, M.compose(P, Q, Sc)); }
+    }
+    S.im.instanceMatrix.needsUpdate = S.chip.instanceMatrix.needsUpdate = true;
+    S.im.material.emissiveIntensity = 0.35 + 0.25 * Math.sin(this.t * 3);
   }
   // bars 11-12 (the film, bar 11.3-12.2): over the last glass room, small dark flecks drift up through the air, the
   // first sign that the world is about to be rebuilt
@@ -5899,14 +5963,14 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    const on = beat > CLIFF - 14 && beat < BATH + SWB;                        // (all gone once the bath has come in over it)
+    const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
-    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1.2 && beat < BATH + SWB;    // (not over the bamboo by day)
+    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1.2 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
     const dark = clamp((beat - 220) / 3.4, 0, 1);
     if (this.cliffSkyM) {
       const k = clamp((beat - 206.3) / 2.4, 0, 1), u = this.cliffSkyM.material.uniforms;   // (later: the crystals are seen in the bamboo's light, 2026-12-19)
-      this.cliffSkyM.visible = k > 0.001 && !!cam && beat < BATH + SWB; if (cam) this.cliffSkyM.position.copy(cam);
+      this.cliffSkyM.visible = k > 0.001 && !!cam && beat < BATH + swb(BATH); if (cam) this.cliffSkyM.position.copy(cam);
       u.uH.value.copy(L.bg); u.uA.value = k * (1 - swk(beat, BATH)); u.uT.value = this.t; u.uK.value = dark;
     }
     if (this.mtnMat) this.mtnMat.color.setHex(0x3a1c6a).multiplyScalar(1 - 0.65 * dark);
@@ -6623,7 +6687,7 @@ export class World {
     const nextOf = (zn) => { const i = REALZ.findIndex(q => q[0] === zn); return REALZ[i + 1] ? REALZ[i + 1][1] : 1e9; };
     const cutOf = (zn) => REALZ.find(q => q[0] === zn)[1];
     // (as the street's things: each is drawn in a little ahead of the line, near ones first, and goes with the next front)
-    const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - SWA, b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + SWB;
+    const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - swa(cutOf(zn)), b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + SWB;
       o.userData.sy = o.scale.y; o.userData.pop = grow; o.visible = false; if (!o.parent) this.root.add(o); O[zn].push(o); objs.push(o); return o; };
     // an axis down the middle of a stretch of the way's zigzag: u along it, v across (as the street's)
     const axis = (b0, b1) => {
@@ -6932,8 +6996,8 @@ export class World {
     const zq = realOf(beat), zb = zq ? zq[0] : '';
     // each place is there from when the front that brings it starts to when the next one's has passed (sweepUpdate
     // draws each on its own side of the front meanwhile)
-    const vis = {}, gone = { cliff: beat >= BATH + SWB };
-    REALZ.forEach(([n, c], i) => { const nx = REALZ[i + 1]; vis[n] = beat >= c - SWA && (!nx || beat < nx[1] + SWB); gone[n] = !!nx && beat >= nx[1] + SWB; });
+    const vis = {}, gone = { cliff: beat >= BATH + swb(BATH) };
+    REALZ.forEach(([n, c], i) => { const nx = REALZ[i + 1]; vis[n] = beat >= c - swa(c) && (!nx || beat < nx[1] + swb(nx[1])); gone[n] = !!nx && beat >= nx[1] + swb(nx[1]); });
     const vk = REALZ.map(([n]) => (vis[n] ? 1 : 0) + (gone[n] ? 2 : 0)).join('') + (gone.cliff ? 1 : 0);
     if (vk !== this._zb) {
       this._zb = vk;
