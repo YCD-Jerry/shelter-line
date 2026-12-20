@@ -44,21 +44,38 @@ export const VIEWS = [
   { b: 279.6, turn: 8, tilt: -12, far: 1.0, ease: 4.5 },  // the cherry path: low, looking down it toward the bright door
   { b: 283.8, turn: 0, tilt: -2, far: 1.06, ease: 4 },    // the white: back up and wider, the rows of pixels
   { b: 287.8, turn: -4, tilt: 9, far: 1.14, ease: 4 },    // falling: higher and further back, looking down past the island into the purple whirl
-  // round 14, bars 73-122
-  { b: 291.6, turn: 6, tilt: -5, far: 1.04, ease: 4 },     // bar 73.3: the park in summer: lower, round toward the swings and the trees
-  { b: 307.6, turn: -8, tilt: 2, far: 0.98, ease: 4 },     // her room at night: up a little, the doll's house
-  { b: 316.2, turn: 6, tilt: -2, far: 0.96, ease: 4 },     // his desk of screens
-  { b: 323.6, turn: -6, tilt: 0, far: 0.98, ease: 4 },     // the kitchen, the tree
-  { b: 334.2, turn: 10, tilt: -10, far: 1.04, ease: 4.5 }, // the shrine: low, down the path under the cherries
-  { b: 342.2, turn: 0, tilt: 3, far: 1.0, ease: 4 },       // the red gates (pass 2: a little higher, to see the line through them)
-  { b: 350.4, turn: -8, tilt: 0, far: 1.02, ease: 4.5 },   // the hangar
-  { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },    // the hill: low, the red sky and the planet over the city
-  { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },    // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
-  { b: 391.6, turn: 0, tilt: -14, far: 1.12, ease: 3.2 },  // the pillar goes up: lower, looking up along it
-  { b: 398.4, turn: -6, tilt: -6, far: 1.02, ease: 5 },    // the dark of the sim
-  { b: 421, turn: 12, tilt: -10, far: 0.95, ease: 6 },      // (and round, slowly, past the memory going by)
-  { b: 440.8, turn: 0, tilt: -12, far: 1.1, ease: 4 },     // the island in the sky
-  { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },   // the stars
+  // round 14, bars 73-122; round 15 (Jerry 2026-12-20 16:09: the official levels keep changing the camera's distance,
+  // height and pitch as the picture goes on, often from fairly high, so their sets read in depth; ours stayed at one
+  // height): in every place the view now goes between a high one, looking down onto the set (tilt +9 to +12), and a low,
+  // close one where things stand up into the frame (tilt -8 to -12, far 0.86 to 0.92), about one of each every 12-16
+  // beats, each move eased over 5 to 6 beats, never in a hurry
+  { b: 291.6, turn: 6, tilt: 11, far: 1.0, ease: 4 },      // bar 73.3: the park in summer, first from high: the lawn, the paths, the swings ahead
+  { b: 297.0, turn: -10, tilt: -10, far: 0.88, ease: 5.5 }, // down low and close by the second swing set, its frame standing up into the picture
+  { b: 303.0, turn: 12, tilt: 9, far: 1.0, ease: 5.5 },     // and up again over the sandbox and the trees
+  { b: 308.4, turn: -8, tilt: 12, far: 1.0, ease: 5 },      // her room at night from above: a doll's house
+  { b: 313.6, turn: 4, tilt: -9, far: 0.88, ease: 5 },      // down among her things, close
+  { b: 318.8, turn: 10, tilt: -6, far: 0.92, ease: 5 },     // his desk of screens: low, the screens standing up
+  { b: 322.0, turn: -4, tilt: 10, far: 1.0, ease: 3 },      // up over the desk as the room changes
+  { b: 327.6, turn: 6, tilt: -10, far: 0.88, ease: 5.5 },   // the kitchen: down low toward the tree and its lights
+  { b: 333.8, turn: 10, tilt: -9, far: 0.92, ease: 5.5 },   // the shrine: low, down the path under the cherries
+  { b: 339.2, turn: -6, tilt: 11, far: 1.02, ease: 5 },     // then high over the blossom, the gates ahead
+  { b: 344.4, turn: 12, tilt: 5, far: 0.96, ease: 5 },      // round and a little lower: the gates standing over the two lines (seen through, not into their beams)
+  { b: 350.4, turn: -10, tilt: 12, far: 1.02, ease: 5.5 },  // the hangar from high: the scaffold, the pod being built
+  { b: 356.0, turn: 8, tilt: -10, far: 0.88, ease: 5.5 },   // down beside the scaffold, close
+  { b: 361.6, turn: -12, tilt: 9, far: 1.0, ease: 5.5 },    // up again over the floor of the hangar
+  { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },     // the hill: low, the red sky and the planet over the city
+  { b: 374.0, turn: -8, tilt: 8, far: 1.02, ease: 5.5 },    // up over the hill and the pad ahead
+  { b: 379.6, turn: 12, tilt: -10, far: 0.9, ease: 5 },     // low by the pad as the pink line goes on alone
+  { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },     // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
+  { b: 391.6, turn: 0, tilt: -14, far: 1.12, ease: 3.2 },   // the pillar goes up: lower, looking up along it
+  { b: 399.0, turn: -6, tilt: 10, far: 1.0, ease: 5.5 },    // the dark of the sim from above: the path of dark glass, her tablet's windows round it
+  { b: 405.6, turn: 10, tilt: -10, far: 0.88, ease: 5.5 },  // down among the windows, close
+  { b: 413.0, turn: -12, tilt: 11, far: 1.02, ease: 6 },    // up high again
+  { b: 421.0, turn: 12, tilt: -10, far: 0.95, ease: 6 },    // (and round, slowly, past the memory going by)
+  { b: 429.6, turn: -4, tilt: 9, far: 1.0, ease: 6 },       // up, the dark opening out
+  { b: 440.8, turn: 0, tilt: -12, far: 1.1, ease: 5 },      // the island in the sky: low over the grass, the clouds
+  { b: 447.6, turn: 10, tilt: 11, far: 1.02, ease: 5.5 },   // then from high: the island in the sea of cloud
+  { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },    // the stars
   { b: 467.5, turn: -4, tilt: -6, far: 0.98, ease: 5 },     // inside her pod: close, the screens round her (round 14: was low and far, the line too thin)
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
