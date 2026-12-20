@@ -28,8 +28,8 @@ export const VIEWS = [
   { b: 151, turn: -10, tilt: 3, far: 1.08, ease: 6 }, // up on the high ground: round the other way, out over the hills
   { b: 194, turn: 0, tilt: 4, far: 0.98, ease: 5 }, // the bamboo shallows: higher, down into the water
   { b: 202, turn: -14, tilt: -8, far: 1.06, ease: 6 }, // (round 11) the shallows: slowly lower and round, so the jumps from crystal to crystal are seen from the side
-  { b: 211, turn: 10, tilt: -3, far: 1.02, ease: 7 }, // the ice cliff under the purple night: a long, slow turn the other way, begun before the line is up
-  { b: 218.5, turn: 22, tilt: -6, far: 1.04, ease: 6 }, // and on round, a little back, toward the frozen falls and the valley
+  { b: 211, turn: 10, tilt: -7, far: 1.06, ease: 7 }, // the ice cliff under the purple night: a long, slow turn the other way, begun before the line is up
+  { b: 218.5, turn: 22, tilt: -8, far: 1.08, ease: 6 }, // and on round, a little back, toward the frozen falls and the valley
   { b: 226, turn: 16, tilt: 2, far: 1, ease: 5 },   // the bathroom: a doll's house from above, round toward the window
   { b: 229.4, turn: 4, tilt: -1, far: 1, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
   { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light

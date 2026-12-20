@@ -24,6 +24,25 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
+// (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
+// (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
+const BLEND = await fetch(new URL('./models/street.json', import.meta.url)).then(r => r.json()).catch(() => ({}));
+const BLENDG = {};
+function blendModel(name) {
+  const parts = BLEND[name]; if (!parts) return null;
+  const g = new THREE.Group();
+  parts.forEach((pt, i) => {
+    const key = name + i;
+    if (!BLENDG[key]) {
+      const dec = (b) => { const s = atob(b), u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); return new Float32Array(u.buffer); };
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(dec(pt.p), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(dec(pt.n), 3));
+      const c = pt.mat.c, m = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), roughness: pt.mat.r, metalness: pt.mat.m });
+      BLENDG[key] = { geo, m };
+    }
+    const o = new THREE.Mesh(BLENDG[key].geo, BLENDG[key].m); o.castShadow = true; o.receiveShadow = true; g.add(o);
+  });
+  return g;
+}
 
 // Round 5 (Jerry, 2026-12-17: "all elements must follow the film strictly"), every boundary set from the film's own cuts:
 export const DOME = 22;          // bar 6.3: her room's walls have broken into pixels (bar 6) and it is a glass room in the sky
@@ -1036,6 +1055,10 @@ function tuftGeo() {
 }
 const rockGeo = (k) => geo('rock' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.42, 100 + k).scale(1, 0.72, 1), 0.58, 1.06, 0.22));
 const clumpGeo = (k) => geo('clump' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.3, 200 + k), 0.6, 1.08, 0.28));
+const clumpGeoSoft = (k) => geo('clumpS' + k, () => {     // (round 13, Jerry 2026-12-20: no need to be so faceted) a soft lump: fine, smooth-shaded
+  const g = shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 3), 0.14, 280 + k), 0.58, 1.08, 0.3), p = g.attributes.position, n = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) * 1.25, p.getZ(i)).normalize(); n[i * 3] = v.x; n[i * 3 + 1] = v.y; n[i * 3 + 2] = v.z; }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g; });
 const clumpGeoFine = (k) => geo('clumpF' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 2), 0.2, 260 + k), 0.58, 1.08, 0.3));   // smaller facets, for crowns seen up close
 // a tree trunk: tapering, with a flared foot and a slight lean; 1 tall, ~1 across at the foot
 const trunkGeo = (k) => geo('trunk' + k, () => {
@@ -1095,11 +1118,11 @@ function makeTree(r, big = false, leaves = GREENS, fine = false) {
   }
   const canopy = new THREE.Group(); canopy.position.y = H; g.add(canopy);
   const n = big ? 30 : 11, spread = big ? 6.6 : 2.5, rise = big ? 3.6 : 1.6;
-  const mats = leaves.map(c => setWind(snowable(new THREE.MeshStandardMaterial({ color: c, flatShading: true, vertexColors: true, roughness: 0.85 })), 0.05, 1));   // (the lumps of the crown stir in the wind: look.js)
+  const mats = leaves.map(c => setWind(snowable(new THREE.MeshStandardMaterial({ color: c, flatShading: false, vertexColors: true, roughness: 0.85 })), 0.05, 1));   // (the lumps of the crown stir in the wind: look.js)
   for (let i = 0; i < n; i++) {
     const a = r() * 6.28, d = Math.pow(r(), 0.6) * spread, f = d / spread;
     const y = rise * (1 - f * f) * (0.55 + r() * 0.5) - (big ? 0.8 : 0.35), s = ((big ? 1.9 : 1.0) + r() * (big ? 1.2 : 0.55)) * (1.15 - 0.3 * f);
-    const c = mesh((fine ? clumpGeoFine : clumpGeo)(i % 3), mats[i % mats.length], Math.cos(a) * d, y, Math.sin(a) * d);
+    const c = mesh(clumpGeoSoft(i % 3), mats[i % mats.length], Math.cos(a) * d, y, Math.sin(a) * d);
     c.scale.set(s, s * 0.8, s); c.rotation.y = r() * 6; c.castShadow = true; canopy.add(c);
   }
   return { g, w: R * 2 + 0.6, d: R * 2 + 0.6, h: H + 3, kind: big ? 'bigtree' : 'tree', canopy, H, mats, crown: spread + (big ? 3.5 : 1.8), op: 1, react() {
@@ -1354,9 +1377,19 @@ function grassMat(map) {        // the grass floor: comes up with the front (wav
   m.onBeforeCompile = (sh) => {
     base(sh);
     sh.uniforms.uCOff = CLOUDS.off; sh.uniforms.uCK = CLOUDS.k; sh.uniforms.uCTex = CLOUDS.tex;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz;').replace('vWave = wk;', 'vWave = wk; vWxz = transformed.xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; uniform vec2 uCOff; uniform float uCK; uniform sampler2D uCTex;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= 1.0 - uCK * texture2D(uCTex, (vWxz + uCOff) / 70.0).r;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWxz; varying vec3 vWn; varying float vWy;').replace('vWave = wk;', 'vWave = wk; vWxz = transformed.xz; vWy = transformed.y; vWn = normalize(objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec2 vWxz; varying vec3 vWn; varying float vWy; uniform vec2 uCOff; uniform float uCK; uniform sampler2D uCTex;
+      float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  diffuseColor.rgb *= 1.0 - uCK * texture2D(uCTex, (vWxz + uCOff) / 70.0).r;
+  { // (round 13, Jerry 2026-12-20: the high ground's banks were blocky; one smooth sheet, the earth showing where it is steep)
+    vec2 p = vWxz + vec2(vWy * 0.7, -vWy * 0.4); float n = gn(p * 0.9) * 0.6 + gn(p * 3.1) * 0.4;
+    float sl = 1.0 - smoothstep(0.5 + 0.12 * n, 0.82 + 0.08 * n, vWn.y);
+    vec3 earth = mix(vec3(0.27, 0.19, 0.13), vec3(0.44, 0.32, 0.22), n) * (0.85 + 0.25 * gn(vec2(vWy * 2.2, p.x * 0.3)));
+    earth = mix(earth, vec3(0.62, 0.6, 0.55), smoothstep(0.72, 0.9, gn(p * 0.35 + 7.0)) * 0.7);   // grey rock showing through
+    diffuseColor.rgb = mix(diffuseColor.rgb, earth, sl); }`);
   };
   m.customProgramCacheKey = () => 'buildWaveGrass';
   return m;
@@ -1736,14 +1769,14 @@ function makeGreenCrystal(r) {
 }
 // the ice of bars 53-56: blue-white, lavender in the shade; the frozen falls glow
 const ICEC = [0xdfe5ff, 0xc9d2fb, 0xb6c0f4, 0xe9ecff];
-function iceVMat() { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x4a3aa8, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0.05, flatShading: true }); }
+function iceVMat() { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5262d0, emissiveIntensity: 0.34, roughness: 0.3, metalness: 0.05, flatShading: true }); }
 function icefallMat(e) { return new THREE.MeshStandardMaterial({ color: 0xdce6ff, emissive: 0x7d96ff, emissiveIntensity: e, roughness: 0.22, metalness: 0.05, flatShading: true }); }
 const iceChunkGeo = () => geo('icechunk2', () => jitterGeo(new THREE.IcosahedronGeometry(1, 0), 0.28, 7230).scale(1, 0.62, 0.9));
 function makeIceCrystal(r) {        // spikes of ice at a corner of the cliff top; on the tap they flare
   const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xe2e6ff, emissive: 0x7a6cff, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
-  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.5 + r() * 0.4, 2.0 + r() * 0.9, 1.5 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);
+  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.5 + r() * 0.4, 1.35 + r() * 0.5, 1.5 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
   const halo = glow(0xb8b0ff, 3.6, 0.15); halo.position.y = 1.3; g.add(halo);
-  return { g, w: 1.7, d: 1.7, h: 2.8, kind: 'icecrys', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.35 + 2.0 * a; halo.material.opacity = 0.15 + 0.7 * a; }); } };
+  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.35 + 2.0 * a; halo.material.opacity = 0.15 + 0.7 * a; }); } };
 }
 function makeIceBlock(r) {          // a block of ice lying on the cliff top; it jumps on the tap
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -2008,9 +2041,9 @@ function planetMat() {
 // hills (its bearing uDir: where the window beside the line is from the camera of bar 58), dark cloud under it,
 // a few black trunks across it, and a faint sheen on the glass.
 function bathViewMat(dir) {
-  return new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uDir: { value: new THREE.Vector2(dir.x, dir.z) } },
+  return new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uGrow: { value: 0.46 }, uDir: { value: new THREE.Vector2(dir.x, dir.z) } },
     vertexShader: `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uT; uniform vec2 uDir; varying vec3 vW; varying vec2 vUv;
+    fragmentShader: `uniform float uT, uGrow; uniform vec2 uDir; varying vec3 vW; varying vec2 vUv;
       float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.03 + 1.7) + 0.15 * n1(p * 4.1 - 3.1) + 0.08 * n1(p * 8.3 + 5.3); }
@@ -2019,20 +2052,20 @@ function bathViewMat(dir) {
         vec2 dh = normalize(d.xz); float a = atan(dh.x * uDir.y - dh.y * uDir.x, dot(dh, uDir));   // bearing off the planet's
         float e = (vUv.y - 0.38) * 0.95 + (asin(clamp(d.y, -1.0, 1.0)) + 0.6) * 0.3;               // height in the far view
         // sky: overcast, mauve over a dusty rose glow low down and round the planet
-        float pr = length(vec2(a * 1.3, e - 0.0));
+        float pr = length(vec2(a * 1.3, e + 0.12));
         vec3 c = mix(vec3(0.62, 0.48, 0.50), vec3(0.36, 0.31, 0.38), smoothstep(-0.1, 0.7, e));
-        c += vec3(0.26, 0.04, 0.07) * exp(-pr * 4.0);
+        c += vec3(0.42, 0.05, 0.09) * exp(-pr * 2.2);                                   // the sky round it glows red
         float cl = fb(vec2(a * 3.0 + uT * 0.004, e * 7.0));
         c = mix(c, vec3(0.30, 0.27, 0.32), smoothstep(0.5, 0.8, cl) * smoothstep(0.1, 0.5, e) * 0.5);
         // the planet: a vast disc, banded and swirled, lit along its upper edge, its foot sunk in the land
-        float R = 0.26;
+        float R = uGrow;                    // (round 13, Jerry 2026-12-20: too small to notice, no weight: now it fills the window wall, and grows)
         if (pr < R) {
-          vec2 q = vec2(a * 1.3, e - 0.0) / R; float z = sqrt(max(0.0, 1.0 - dot(q, q)));
+          vec2 q = vec2(a * 1.3, e + 0.12) / R; float z = sqrt(max(0.0, 1.0 - dot(q, q)));
           vec3 n = normalize(vec3(q, z)); mat3 tl = mat3(0.93, 0.35, 0.0, -0.35, 0.93, 0.0, 0.0, 0.0, 1.0); n = tl * n;
           float lat = n.y, lon = atan(n.x, n.z) + uT * 0.004;
           vec2 g = vec2(lon * 2.2, lat * 5.0); float w = fb(g), w2 = fb(g * 2.3 + 4.0);
-          float band = sin(lat * 22.0 + w * 6.0 + sin(lon * 3.0 + w2 * 2.0) * 0.8);
-          vec3 pc = mix(vec3(0.16, 0.005, 0.03), vec3(0.52, 0.04, 0.10), smoothstep(-0.7, 0.8, band));
+          float band = sin(lat * 11.0 + w * 4.0 + sin(lon * 2.0 + w2 * 2.0) * 0.8);
+          vec3 pc = mix(vec3(0.16, 0.005, 0.03), vec3(0.62, 0.06, 0.12), smoothstep(-0.7, 0.8, band));
           pc = mix(pc, vec3(0.80, 0.30, 0.34), smoothstep(0.84, 1.0, band) * 0.4 * w2);
           pc = mix(pc, vec3(0.10, 0.0, 0.03), smoothstep(0.55, 0.85, w2) * 0.4);
           pc *= 0.55 + 0.55 * clamp(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0.0, 1.0);
@@ -2149,7 +2182,9 @@ function makeGardenTree(r) {
 }
 // a concrete utility pole: crossarms, insulators, a transformer drum; the wires hang from its arms (wireAt)
 function makePole(r) {
-  const g = new THREE.Group(), cm = mat(0xaaa69e, { r: 0.85 }), dk = mat(0x4a4a4c, { r: 0.6 }), H = 9.2;
+  const H = 9.2, bm = blendModel('pole');
+  if (bm) { return { g: bm, w: 0.4, d: 0.4, h: H, kind: 'pole', arms: [[-0.85, H - 0.36], [0, H - 0.36], [0.85, H - 0.36], [-0.65, H - 1.11], [0.65, H - 1.11]] }; }
+  const g = new THREE.Group(), cm = mat(0xaaa69e, { r: 0.85 }), dk = mat(0x4a4a4c, { r: 0.6 });
   g.add(mesh(cyl(0.1, 0.15, H, 10), cm, 0, H / 2, 0));
   const B = UNITB();
   for (const [y, L] of [[H - 0.5, 1.9], [H - 1.25, 1.5]]) { const a = mesh(B, dk, 0, y, 0, false); a.scale.set(L, 0.1, 0.1); g.add(a);
@@ -2496,15 +2531,16 @@ export class World {
       { b: 203.5, sun: [0xfff3da, 2.2, -26, -30], hs: 0xdde8d6, hg: 0x2c3a2c, hi: 1.05, bg: 0xc4d0c0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.02, fog: [16, 78] },
       // bars 53-56: the ice cliff; night comes on over the rest of bar 52 (seen from down among the crystals): violet,
       // then magenta in the sky, then dark (the film, bar 56)
-      { b: 208, sun: [0xb8aaff, 1.6, 30, -12], hs: 0x8e74e6, hg: 0x1e0c34, hi: 0.9, bg: 0x4c1c84, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.9, aces: 0.3, sat: 1.1, fog: [28, 125] },
-      { b: 214, sun: [0xd0a8ff, 1.5, 30, -12], hs: 0x9a70dc, hg: 0x24082e, hi: 0.88, bg: 0x5a1868, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [28, 125] },
-      { b: 219.5, sun: [0xd0a8ff, 1.5, 30, -12], hs: 0x9a70dc, hg: 0x24082e, hi: 0.88, bg: 0x5a1868, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [28, 125] },
+      { b: 208, sun: [0xdde4ff, 2.0, 30, -12], hs: 0x7a64d8, hg: 0x12061e, hi: 0.62, bg: 0x3a1678, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.9, aces: 0.3, sat: 1.1, fog: [40, 210] },
+      { b: 214, sun: [0xe6dcff, 1.9, 30, -12], hs: 0x8660d0, hg: 0x16061e, hi: 0.6, bg: 0x4a1460, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [40, 210] },
+      { b: 219.5, sun: [0xe6dcff, 1.9, 30, -12], hs: 0x8660d0, hg: 0x16061e, hi: 0.6, bg: 0x4a1460, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.92, aces: 0.3, sat: 1.12, fog: [40, 210] },
       { b: 223.4, sun: [0x8a7cd0, 0.9, 30, -12], hs: 0x4a3a7a, hg: 0x10061a, hi: 0.6, bg: 0x1c0a26, cloud: [0xffffff, 0], ex: 0.98, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.28, sat: 1.05, fog: [28, 125] },
       // bars 56.4-59.1 (cuts, as in the film): the bath, soft grey daylight from the windows; black and white (post
       // 'gray'), a flat grey light and the boxes glowing; her room at dusk, blue light from the tall window, mauve shade
       { b: 223.44, sun: [0x8a7cd0, 0.9, 30, -12], hs: 0x4a3a7a, hg: 0x10061a, hi: 0.6, bg: 0x1c0a26, cloud: [0xffffff, 0], ex: 0.98, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.28, sat: 1.05, fog: [28, 125] },
       { b: 223.45, sun: [0xfff2e6, 2.2, -22, -20], hs: 0xf4eee8, hg: 0x5c5650, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
-      { b: 232.49, sun: [0xfff2e6, 2.2, -22, -20], hs: 0xf4eee8, hg: 0x5c5650, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
+      { b: 227.2, sun: [0xffe4da, 2.25, -22, -20], hs: 0xf4e6e2, hg: 0x5c5250, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.4, sat: 1.0, fog: [36, 160] },   // (round 13) the planet's red light comes in through the windows, more and more
+      { b: 232.49, sun: [0xff8070, 2.0, -22, -20], hs: 0xc89a9a, hg: 0x3a2228, hi: 0.72, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.86, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 232.5, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.54, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
@@ -2624,7 +2660,12 @@ export class World {
       const jag = (r() - 0.5) * 1.1;                                   // a slightly ragged pixel edge
       const domeZone = d < FLOOR_R + jag && (() => { const bn = nearBeat(q, x, z); return bn > this.domeDoor && bn < this.domeExit; })();
       if ((d < FLOOR_R + jag && !domeZone) || inExtra(x, z) || this.inDome(x, z, 0.7)) on[q] = 1;   // under the domes the floor is round
-      if (on[q] && cut && d < FLOOR_R + 2) {                       // bars 55-56: the cliff top stops just short of the way on the camera's side (the frozen falls go over the edge there)
+      if (on[q] && d > 5.2) {                                       // (round 13, Jerry 2026-12-20: the ice cliff was one flat lilac plain, monotonous.) Bars 53-56
+        const bn = nearBeat(q, x, z), ww = Math.min(clamp((bn - (CLIFF + 1.0)) / 1.6, 0, 1), clamp(((BATH - 4.6) - bn) / 1.6, 0, 1));   // run along a narrow ridge of ice,
+        if (ww > 0) { const half = 6.6 + 2.2 * Math.sin(x * 0.07 + z * 0.05) * Math.sin(z * 0.11 - x * 0.03) + jag * 0.6;          // its faces falling away into the valley on both sides
+          if (d > lerp(FLOOR_R + jag, half, ww)) on[q] = 0; }
+      }
+      if (on[q] && cut && d < FLOOR_R + 2 && false) {            // (round 13: no near falls any more, so no notch in the ridge for them)                       // bars 55-56: the cliff top stops just short of the way on the camera's side (the frozen falls go over the edge there)
         const bn = nearBeat(q, x, z); if (bn > cut.beat - 0.25 && bn < BATH - 0.3 && (cut.dir === 'B' ? x - cut.x : z - cut.z) < -1.25 && (cut.dir === 'B' ? z - cut.z : x - cut.x) > 2.4) on[q] = 0;   // (round 11: not under the way coming in to the run: the line must never cross a gap in the ice)
       }
     }
@@ -2731,7 +2772,7 @@ export class World {
       s5.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[5].length ? ws[5] : [0, 0, 0], 1));
       const es = new THREE.Mesh(s5, waveMat(flatMat(0x7a5a3c))); es.frustumCulled = false; this.root.add(es);
       for (const o of [gr, es]) { o.visible = false; this.meadowObjs.push(o); }
-      if (hiCells.length) this.landform(hiCells, { name: 'hiH', top: HIGH, bot: 0, W: 3.2, flat: [M_HIGH - 0.9, M_DARK - 0.4], topMat: gm, uvS: TS, store: this.meadowObjs, shadow: true });
+      if (hiCells.length) this.landform(hiCells, { name: 'hiH', blend: true, top: HIGH, bot: 0, W: 3.2, flat: [M_HIGH - 0.9, M_DARK - 0.4], topMat: gm, uvS: TS, store: this.meadowObjs, shadow: true });
       this.hiStones = 0;
     }
     this.iceFloor = [];
@@ -3235,7 +3276,9 @@ export class World {
     for (const k of cells) { const i = Math.floor(k / nz), j = k % nz; bx0 = Math.min(bx0, x0 + i * CELL); bx1 = Math.max(bx1, x0 + (i + 1) * CELL); bz0 = Math.min(bz0, z0 + j * CELL); bz1 = Math.max(bz1, z0 + (j + 1) * CELL); }
     const S = 0.5, ni = Math.ceil((bx1 - bx0) / S), nj = Math.ceil((bz1 - bz0) / S), H = new Float32Array((ni + 1) * (nj + 1));
     for (let i = 0; i <= ni; i++) for (let j = 0; j <= nj; j++) H[i * (nj + 1) + j] = hiH(bx0 + i * S, bz0 + j * S);
-    const gp = [], guv = [], gw = [], ep = [], ec = [], ew = [], col = new THREE.Color();
+    const gp = [], guv = [], gw = [], gnrm = [], ep = [], ec = [], ew = [], col = new THREE.Color();
+    const hG = (i, j) => H[Math.min(ni, Math.max(0, i)) * (nj + 1) + Math.min(nj, Math.max(0, j))];
+    const nAt = (i, j) => { const nx = -(hG(i + 1, j) - hG(i - 1, j)) / (2 * S), nz = -(hG(i, j + 1) - hG(i, j - 1)) / (2 * S), L = Math.hypot(nx, 1, nz); return [nx / L, 1 / L, nz / L]; };   // (smooth: the sheet's own slope, not each facet's)
     const EARTH = [0x8a6a4c, 0x7d5f44, 0x947557, 0x6f5640], ROCK = [0xb3a998, 0xa59b8a];
     for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) {
       const xa = bx0 + i * S, za = bz0 + j * S, ci = Math.floor((xa + S / 2 - x0) / CELL), cj = Math.floor((za + S / 2 - z0) / CELL);
@@ -3243,11 +3286,12 @@ export class World {
       const h = (a, b) => H[(i + a) * (nj + 1) + j + b];
       const V = [[xa, h(0, 0), za], [xa, h(0, 1), za + S], [xa + S, h(1, 1), za + S], [xa + S, h(1, 0), za]];
       const gx = (h(1, 0) + h(1, 1) - h(0, 0) - h(0, 1)) / (2 * S), gz = (h(0, 1) + h(1, 1) - h(0, 0) - h(1, 0)) / (2 * S);
-      const steep = Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
+      const steep = !O.blend && Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
+      const NI = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const tri of [[0, 1, 2], [0, 2, 3]]) {
         const [A, B, C] = tri.map(n => V[n]);
         const wb = waveBeat(A[0], A[2]);
-        if (!steep) { for (const Q of [A, B, C]) { gp.push(...Q); guv.push(Q[0] / TS, Q[2] / TS); gw.push(wb); } }
+        if (!steep) { for (const t of tri) { const Q = V[t], [a, b] = NI[t]; gp.push(...Q); guv.push(Q[0] / TS, Q[2] / TS); gw.push(wb); gnrm.push(...nAt(i + a, j + b)); } }
         else {
           const hh = hash01(Math.floor(A[0] * 0.8), Math.floor(A[2] * 0.8)), c = (A[1] + B[1] + C[1]) / 3 > TOP * 0.55 && hh < 0.25 ? ROCK[Math.floor(hh * 8) % 2] : EARTH[Math.floor(hh * 4)];
           col.set(c).multiplyScalar(0.85 + 0.3 * hash01(A[0] * 3.1, A[2] * 1.7));
@@ -3258,10 +3302,10 @@ export class World {
     const mk = (pos, attrs, mat) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       for (const [k, v, n] of attrs) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-      geo.computeVertexNormals();
+      if (!attrs.some(a => a[0] === 'normal')) geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = !!O.shadow; m.frustumCulled = false; m.visible = false; this.root.add(m); store.push(m); return m;
     };
-    if (gp.length) mk(gp, [['uv', guv, 2], ['aWb', gw, 1]], gm);
+    if (gp.length) mk(gp, [['uv', guv, 2], ['aWb', gw, 1], ['normal', gnrm, 3]], gm);
     if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
   }
 
@@ -4385,7 +4429,7 @@ export class World {
   }
   liftBurst(x, y, z) {
     const L = this.lift; if (!L) return;
-    L.glow = 1; const B = L.burst, n = 12;
+    L.glow = 1; const B = L.burst, n = 0;   // (round 13, Jerry 2026-12-20: the ring of code tiles at the jumps looked wrong; the stones only light up)
     for (let i = 0; i < n; i++) {
       if (B.list.length >= B.n) B.list.shift();
       const a = (i + Math.random() * 0.6) / n * Math.PI * 2, rad = 1.05 + Math.random() * 0.25;
@@ -5859,18 +5903,19 @@ export class World {
       for (const side of [1, -1]) {
         let s = -0.4 + r() * 1.4;
         while (s < L + 0.4) {
-          const n = 3 + Math.floor(r() * 4), span = 0.6 + r() * 1.2;     // (round 11: crystals in tight clusters, no rubble of blocks: Jerry 2026-12-20, it looked like a building site)
+          const n = 2 + Math.floor(r() * 3), span = 0.6 + r() * 1.2;     // (round 11: crystals in tight clusters, no rubble of blocks: Jerry 2026-12-20, it looked like a building site)
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < CLIFF + 0.6 || beat > Math.min(this.endBeat - 1, BATH - 0.3)) continue;
             const R = 0.4 + r() * 0.75, near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.8);
             const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
             if (!this.fits(x - R * 0.5, x + R * 0.5, z - R * 0.5, z + R * 0.5, { b0: beat - 4, b1: beat + 4 }) || this.groundAt(x, z) < CLIFFY - 0.05) continue;
-            let h = i === 0 ? 1.8 + r() * 1.7 : 0.45 + r() * r() * 1.7;
+            let h = i === 0 ? 1.8 + r() * 1.7 : 0.8 + r() * r() * 1.5;
+            if (side < 0) h = Math.min(h, 0.55 + r() * 0.35);   // (round 13: on the camera's side of the way they stay low, so the way ahead is never hidden behind them)
             if (h > 0.8 && !this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) { h = 0.5 + r() * 0.3; if (!this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) continue; }   // (never standing in front of the way ahead)
             this.boxes.push({ x0: x - R * 0.4, x1: x + R * 0.4, z0: z - R * 0.4, z1: z + R * 0.4 });
             const gb = beat - LEADC - r() * 0.25;
             if (true) {               // one tall one and smaller ones leaning out round it, every one its own size
-              const a2 = r() * 6.28, tilt = i === 0 ? r() * 0.12 : 0.2 + r() * 0.45;
+              const a2 = Math.atan2(ux * side, uz * side) + (r() - 0.5) * 1.2, tilt = i === 0 ? r() * 0.12 : 0.2 + r() * 0.45;   // (round 13: leaning out, away from the way, never over it)
               q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
               spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.05, z), q, sv.set(R * 0.7, h, R * 0.7)), col: ICEC[Math.floor(r() * ICEC.length)], gb });
             } else blocks.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY + R * 0.25, z), q.setFromEuler(e.set((r() - 0.5) * 0.4, r() * 6.28, (r() - 0.5) * 0.4)), sv.set(R, R * (0.6 + r() * 0.5), R * (0.8 + r() * 0.4))), col: ICEC[Math.floor(r() * ICEC.length)], gb });
@@ -5885,16 +5930,19 @@ export class World {
     for (const m of this.midline()) {
       if (m.beat < CLIFF + 0.5 || m.beat > Math.min(this.endBeat - 1.5, BATH - 1)) continue;
       if ((acc += 1) < 3) continue; acc = r() * 2;
-      const sd = r() < 0.6 ? 1 : -1, lat = 4.5 + r() * 11, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, n = 1 + Math.floor(r() * 3);
+      // (round 13) most of them stand down in the valley beside the ridge, rising out of the dark from far below, their
+      // tips a little over the ice the line runs on: the ridge goes through a forest of ice
+      const deep = r() < 0.75, sd = r() < 0.6 ? 1 : -1, lat = deep ? 10 + r() * 17 : 4.5 + r() * 3, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, n = deep ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2);
       for (let i = 0; i < n; i++) {
-        const x = cx + (r() - 0.5) * 2.2, z = cz + (r() - 0.5) * 2.2, w = 0.6 + r() * 0.6, H = 2.6 + (lat - 4) * 0.35 + r() * 3.5, bn = beatNear(P, x, z);
-        if (bn < CLIFF + 0.6) continue;
-        if (!this.fits(x - w / 2, x + w / 2, z - w / 2, z + w / 2, { b0: bn - 6, b1: bn + 6 })) continue;
-        if (!this.clearView(x, z, w / 2, H, bn)) continue;
-        this.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2 });
-        const a2 = r() * 6.28, tilt = r() * 0.22;
+        const x = cx + (r() - 0.5) * (deep ? 6 : 2.2), z = cz + (r() - 0.5) * (deep ? 6 : 2.2), bn = beatNear(P, x, z), low = this.groundAt(x, z) < CLIFFY - 1;
+        if (bn < CLIFF + 0.6 || deep !== low) continue;
+        const w = deep ? (i === 0 ? 2.2 + r() * 2.0 : 0.9 + r() * 1.4) : 0.6 + r() * 0.6, H = deep ? CLIFFY + 50 - (i === 0 ? r() * 6 : 6 + r() * 14) + lat * 0.25 : 2.6 + r() * 3.5, y0 = deep ? -50 : CLIFFY - 0.2;
+        if (!deep && !this.fits(x - w / 2, x + w / 2, z - w / 2, z + w / 2, { b0: bn - 6, b1: bn + 6 })) continue;
+        if (!this.clearView(x, z, w / 2, y0 + H - 0.5, bn)) continue;
+        if (!deep) this.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2 });
+        const a2 = r() * 6.28, tilt = r() * (deep ? 0.08 : 0.22);
         q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        spires.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.2, z), q, sv.set(w, H, w)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.4 - r() * 0.3 });
+        spires.push({ M: new THREE.Matrix4().compose(v.set(x, y0, z), q, sv.set(w, H, w)), col: ICEC[Math.floor(r() * ICEC.length)], gb: deep ? CLIFF - 3 : bn - LEADC - 0.4 - r() * 0.3 });
       }
     }
     const im = this.iceMatI = growMat(iceVMat(), 'y', 0.45);
@@ -5927,6 +5975,58 @@ export class World {
       for (const [y, s, o] of [[-3, 14, 0.3], [-14, 22, 0.32], [-28, 24, 0.3], [-40, 26, 0.35]]) { const h = glow(0x9fb2ff, s, o); h.position.set(-3, y, 0); fall.add(h); }
       keep(fall); this.icefall = fall;
     }
+    // ---- (round 13, Jerry 2026-12-20: the purple crystal part was the ugliest, monotonous, nothing holding it up; in
+    // the film it is lovely.) Below the ridge, the film's valley at night: dark walls of rock on both sides with the
+    // magenta of the sky on their tops, a still lake far down with the stars in it, and across the valley ahead the
+    // great frozen falls glowing blue-white off its cliff, the picture's light to run toward
+    const vm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
+    const valleyGeo = (seed) => geo('valley' + seed, () => {
+      const g0 = jitterGeo(new THREE.CylinderGeometry(0.8, 1.3, 1, 15, 8).translate(0, 0.5, 0), 0.09, 7100 + seed).toNonIndexed(); g0.computeVertexNormals();
+      const p = g0.attributes.position, n = g0.attributes.normal, c = new Float32Array(p.count * 3), C = new THREE.Color(), lo = new THREE.Color(0x0c0522), mid = new THREE.Color(0x24124e), hi = new THREE.Color(0x6a2a86), lit = new THREE.Color(0xb24a9e);
+      for (let i = 0; i < p.count; i += 3) {
+        const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, up = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3, side = (n.getX(i) + n.getZ(i)) / 3;
+        C.copy(lo).lerp(mid, smooth(y / 0.75)).lerp(hi, smooth((y - 0.72) / 0.3) * 0.8).lerp(lit, Math.max(0, up) * smooth((y - 0.6) / 0.4) * 0.9);
+        C.multiplyScalar(0.8 + 0.35 * Math.max(0, side));
+        for (let k = 0; k < 3; k++) { c[(i + k) * 3] = C.r; c[(i + k) * 3 + 1] = C.g; c[(i + k) * 3 + 2] = C.b; }
+      }
+      g0.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g0;
+    });
+    const rv = rng(5454), mids = this.midline().filter(m => m.beat > CLIFF - 2 && m.beat < Math.min(this.endBeat, BATH + 2));
+    for (let k = 0; k < mids.length; k += 3) {
+      const m = mids[k];
+      for (const sd of [1, -1]) {
+        if (rv() < 0.25) continue;
+        const lat = 70 + rv() * 60, R = 18 + rv() * 22, top = CLIFFY - 16 + rv() * 18 + (lat - 70) * 0.2;
+        const o = keep(new THREE.Mesh(valleyGeo(Math.floor(rv() * 6)), vm)); o.position.set(m.x + PX * sd * lat + (rv() - 0.5) * 8, -60, m.z + PZ * sd * lat + (rv() - 0.5) * 8);
+        o.scale.set(R, top + 60, R * (0.6 + rv() * 0.6)); o.rotation.y = rv() * 6;
+      }
+    }
+    const c1 = this.posAt(Math.min(213, this.endBeat - 2));
+    const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x170a3a, fog: true })));
+    lake.position.set(c1.x, -48, c1.z);
+    { const n = 700, pos = new Float32Array(n * 3);                    // the stars in the lake
+      for (let i = 0; i < n; i++) { const a = rv() * 6.28, d = 30 + Math.sqrt(rv()) * 260; pos[i * 3] = c1.x + Math.cos(a) * d; pos[i * 3 + 1] = -47.8; pos[i * 3 + 2] = c1.z + Math.sin(a) * d; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.lakeStars = keep(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8c0ff, size: 0.9, transparent: true, opacity: 0.7, depthWrite: false }))); }
+    if (this.icefall) {                                               // the great falls across the valley, ahead
+      const big = this.icefall.clone(), F = this.posAt(Math.min(217.5, this.endBeat - 2)), fx = F.x + 0.707 * 62 - 0.707 * 30, fz = F.z + 0.707 * 62 + 0.707 * 30;
+      big.scale.setScalar(1.9); big.position.set(fx, CLIFFY + 26, fz);
+      big.rotation.y = Math.atan2(F.z - fz, -(F.x - fx));             // (its local -x, out over the valley, toward the ridge)
+      keep(big); this.icefallFar = big;
+      // (the near falls at the ridge's edge stood up beside the way like a tower of ice: the far one is the falls now)
+      this.root.remove(this.icefall); objs.splice(objs.indexOf(this.icefall), 1);
+      const back = keep(new THREE.Mesh(valleyGeo(2), vm)), dx = fx - F.x, dz = fz - F.z, L = Math.hypot(dx, dz);
+      back.position.set(fx + dx / L * 16, -60, fz + dz / L * 16); back.scale.set(26, CLIFFY + 26 + 60 + 3, 16); back.rotation.y = Math.atan2(dx, dz);
+      const h = glow(0x9fb2ff, 90, 0.35); h.position.set(fx - dx / L * 6, CLIFFY - 10, fz - dz / L * 6); keep(h);
+    }
+    // mist lying in the valley below the ridge, lit from the sky: magenta and blue
+    for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
+      const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.13 + rv() * 0.08);
+      h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h);
+    }
+    // shooting stars over the valley (the film, bar 53.1)
+    const stT = canvasTex(256, 8, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.85, 'rgba(235,230,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 2, W, 4); });
+    this.shoot = [208.4, 214.1, 219.3].map(b0 => { const sp = keep(new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); sp.renderOrder = -5; return { b0, sp, a: 0.35 + rv() * 0.3, y: 0.3 + rv() * 0.15, s: rv() < 0.5 ? 1 : -1 }; });
     // mountains far off all round, dark against the sky, their tops catching a little of it
     const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x3a1c6a, vertexColors: true, fog: false });
     for (let i = 0; i < 34; i++) {      // (round 11: ranges of broad, uneven peaks overlapping, not a ring of single pyramids)
@@ -5974,6 +6074,13 @@ export class World {
       u.uH.value.copy(L.bg); u.uA.value = k * (1 - swk(beat, BATH)); u.uT.value = this.t; u.uK.value = dark;
     }
     if (this.mtnMat) this.mtnMat.color.setHex(0x3a1c6a).multiplyScalar(1 - 0.65 * dark);
+    if (this.shoot && cam) for (const S of this.shoot) {             // a streak across the sky ahead, a second long
+      const t = (beat - S.b0) / 1.6, sp = S.sp; sp.visible = t > 0 && t < 1;
+      if (!sp.visible) continue;
+      const yaw = Math.PI / 4 + 0.25 + S.s * (0.5 - t) * 0.55, d = 360;
+      sp.position.set(cam.x + Math.cos(yaw) * d * Math.cos(S.y), cam.y + d * Math.sin(S.y + t * 0.06), cam.z + Math.sin(yaw) * d * Math.cos(S.y));
+      sp.scale.set(70, 1.6, 1); sp.material.rotation = S.s > 0 ? -S.a : Math.PI + S.a; sp.material.opacity = Math.sin(Math.PI * t) * 0.9;
+    }
     if (this.fallMats) { const pulse = Math.exp(-(beat - Math.floor(beat)) * 3); this.fallMats[0].emissiveIntensity = 0.7 + 0.25 * pulse; this.fallMats[1].emissiveIntensity = 1.15 + 0.4 * pulse; }
   }
   // ------------------------------------------------------------ bars 57-64: reality breaks in
@@ -6351,7 +6458,14 @@ export class World {
     // So it is vast and low, half sunk behind the dead land, close enough to fill the top of the everyday picture
     // through the window wall, as the film's planet presses down on the hills
     const planet = this.planet = new THREE.Mesh(new THREE.SphereGeometry(270, 64, 40), planetMat());
-    planet.position.set(ph.x + pdir.x * 540, Y - 40, ph.z + pdir.z * 540); planet.rotation.set(0.35, 0.6, -0.42); planet.renderOrder = -5; keep('bath', planet);
+    // (round 13, Jerry 2026-12-20: in the window nobody saw it, and it was ugly; no weight.) Now it is a real one, huge,
+    // straight ahead of the everyday camera of bar 58 as it lowers its gaze over the window wall: it fills the top of
+    // the picture over the wall and the dead land, its sides curving away in the corners, and through the bath it slowly
+    // grows and comes down on the land
+    { const C = this.camGuess(229.6, false), T = this.posAt(230.2), dx = T.x - C.x, dz = T.z - C.z, L = Math.hypot(dx, dz) || 1, D = 520;
+      planet.position.set(C.x + dx / L * D, C.y - D * Math.tan(8 * Math.PI / 180), C.z + dz / L * D); planet.scale.setScalar(260 / 270);
+      this.planetD = { x: dx / L, z: dz / L, C, D }; }
+    planet.rotation.set(0.35, 0.6, -0.42); planet.renderOrder = -5; keep('bath', planet);
     this.planetAt = planet.position;
     // dark clouds banked under it, and a broken tower and black trunks standing up against it
     for (const [col, op, n, y0, dy, d0] of [[0x6e6874, 0.7, 12, 30, 40, 395], [0x3e3842, 0.92, 22, -4, 34, 330]]) {   // a paler bank behind, a dark one in front
@@ -6612,8 +6726,24 @@ export class World {
           if (this.clearView(pc.x, pc.z, 0.3, 9.4, L.b, 0, [], 2)) { pl.g.position.set(pc.x, Y, pc.z); pl.g.rotation.y = ryF(sd); add(pl.g, u + W / 2, L.b, 3.8); poles[sd].push({ g: pl.g, arms: pl.arms, u: u + W / 2, b: L.b }); }
           nextPole = u + W / 2 + 12 + r() * 6;
         }
+        if (BLEND.stop && r() < 0.6) {    // (round 13, Jerry: the street's iconic things) a sign, a corner mirror or a post box at the street's edge
+          const kind = ['stop', 'mirror', 'bluesign', 'postbox', 'mirror', 'stop'][Math.floor(r() * 6)], sg = blendModel(kind), H2 = kind === 'postbox' ? 1.6 : 3.4;
+          const pc = at(u + W * (r() < 0.5 ? 0.12 : 0.88), vW - sd * 0.42);
+          if (this.clearView(pc.x, pc.z, 0.45, H2, L.b, 0, [], 2) && !poles[sd].some(p => Math.hypot(p.g.position.x - pc.x, p.g.position.z - pc.z) < 2)) { (this.streetSigns = (this.streetSigns || 0) + 1); sg.position.set(pc.x, Y, pc.z); sg.rotation.y = ryF(sd) + (r() - 0.5) * 0.5; add(sg, u + W / 2, L.b, 3.6);
+            this.boxes.push({ x0: pc.x - 0.3, x1: pc.x + 0.3, z0: pc.z - 0.3, z1: pc.z + 0.3 }); }
+        }
+        if (placed && BLEND.ac && r() < 0.5) {   // an air-conditioner unit in the yard by the house
+          const ag = blendModel('ac'), acp = at(u + W * (r() < 0.5 ? 0.15 : 0.85), vW + sd * 0.75);
+          ag.position.set(acp.x, Y, acp.z); ag.rotation.y = ryF(sd); add(ag, u + W / 2, L.b, 3.6);
+        }
         u += W + 0.5 + r() * 1.2;
       }
+    }
+    // manhole covers in the road, now and then
+    if (BLEND.manhole) for (let u = 6 + r() * 6; u < AL; u += 11 + r() * 9) {
+      const L = lane(u, u + 1, 1), L2 = lane(u, u + 1, -1); if (Math.abs(L.v) > 1e8 || Math.abs(L2.v) > 1e8) continue;
+      const mc = at(u, (L.v + L2.v) / 2 + (r() - 0.5) * 2);
+      const mh = blendModel('manhole'); mh.position.set(mc.x, Y + 0.004, mc.z); mh.rotation.y = r() * 6; mh.traverse(o => { o.castShadow = false; }); add(mh, u, L.b, 3.8);
     }
     // the wires: along each side from pole to pole, sagging, and now and then one across the street overhead
     const wpts = [], wireM = new THREE.LineBasicMaterial({ color: 0x2a2a2e, fog: true });
@@ -7006,8 +7136,12 @@ export class World {
       for (const zn in gone) if (gone[zn]) for (const p of this.cutProps[zn] || []) p.g.visible = false;
       if (vis.bw) this.bwBoxUpdate(beat, true);
     }
-    if (zb === 'bath' && this.planet) this.planet.material.uniforms.uT.value = this.t;
-    if (zb === 'bath' && this.bathView) this.bathView.uniforms.uT.value = this.t;
+    if (zb === 'bath' && this.planet) {
+      this.planet.material.uniforms.uT.value = this.t;
+      const k = smooth(clamp((beat - (BATH - 1)) / 9.5, 0, 1)), Q = this.planetD;     // it presses down: nearer, larger, lower
+      if (Q) { const D = Q.D - 70 * k; this.planet.position.set(Q.C.x + Q.x * D, Q.C.y - D * Math.tan((8 + 4 * k) * Math.PI / 180), Q.C.z + Q.z * D); this.planet.scale.setScalar(260 / 270 * (0.94 + 0.12 * k)); }
+    }
+    if (zb === 'bath' && this.bathView) { this.bathView.uniforms.uT.value = this.t; this.bathView.uniforms.uGrow.value = 0.46 + 0.16 * smooth(clamp((beat - BATH) / 8.5, 0, 1)); }
     if (beat >= BW - SWA && beat < DUSK + SWB) {
       this.bwBoxUpdate(beat);
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
