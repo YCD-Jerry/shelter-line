@@ -2,7 +2,7 @@
 
 给 AI 用的一份"品味手册 + 自查流程"：让 Claude、Codex 这样的 AI 帮你做"跳舞的线"（Dancing Line）式的饭制节奏关卡时，少走我们走过的弯路。
 
-**代码不是壁垒，审美才是。** 线自己走、点一下拐 90°、卡着音乐，这套玩法几百行代码就能跑。难的是好看、对味儿、手感对。这份 skill 从一个真实项目里提炼出来：一位第一次做游戏的制作人和几个 AI 一起，用 14 轮返工把一首歌的主体做成了122 小节、近 5 分钟的网页 3D 关卡。每一条规矩都曾经做错过、被人指出来、改过、再验证过。
+**代码不是壁垒，审美才是。** 线自己走、点一下拐 90°、卡着音乐，这套玩法几百行代码就能跑。难的是好看、对味儿、手感对。这份 skill 从一个真实项目里提炼出来：一位第一次做游戏的制作人和几个 AI 一起，用 14 轮返工把一首歌的主体做成了 122 小节、近 5 分钟的网页 3D 关卡。每一条规矩都曾经做错过、被人指出来、改过、再验证过。
 
 ## 里面有什么
 
@@ -22,11 +22,12 @@
 
 自查工具要 Node.js + Playwright 和 Python（pillow、numpy），用法见 `scripts/README.md`。
 
-## 版权
+## 许可和版权
 
+- 这份 skill（文字、模板、工具）用 MIT 许可，见 `LICENSE`：随便用、改、转发，保留版权声明就行。
 - 这份 skill 里没有任何歌、歌词、原作画面或官方关卡的截图，只有文字和自己写的工具。
 - 用它做关卡时也一样：歌、原作画面、歌词原文不进仓库、不进游戏、不进可分享的页面；模型自己做；饭制作品不商用，写清楚出处。
 
 ## English summary
 
-A skill for AI agents (Claude Code, Codex, others) that help fans make "Dancing Line" style rhythm levels. Its point: code is not the hard part, taste is. It was distilled from a real fan level (122 bars of web 3D, 14 rounds of review by its maker) and contains: a workflow with gates (source study, hand-tapped chart, concept target, greybox, section-by-section build, self-review before showing the human); twelve aesthetic rules with measurable checks (every tap answered with a reason; the path hinted by piles of things, never walls; a crane-like camera that never cuts; scene changes as a sweep passing through the picture; a line that is always smooth, jumping only in the air; one shared "medium" and air over every material; dense, grouped, finely modelled props; follow the source first, then beauty); a failure museum of 40 symptoms with causes and fixes; templates (project brief, 30-item re-check list, source map, feedback log, concept brief, review report, chart format); and eleven review tools (Playwright + SwiftShader stills with metrics, full auto and no-tap runs, a per-tap answer check, world-motion diff, offline camera simulation, air and palette checks, contact and before/after sheets, frame extraction from a picture-only source video, a chart checker), all tested on the real level. Text is in Chinese.
+A skill for AI agents (Claude Code, Codex, others) that help fans make "Dancing Line" style rhythm levels. Its point: code is not the hard part, taste is. It was distilled from a real fan level (122 bars of web 3D, 14 rounds of review by its maker) and contains: a workflow with gates (source study, hand-tapped chart, concept target, greybox, section-by-section build, self-review before showing the human); twelve aesthetic rules with measurable checks (every tap answered with a reason; the path hinted by piles of things, never walls; a crane-like camera that never cuts; scene changes as a sweep passing through the picture; a line that is always smooth, jumping only in the air; one shared "medium" and air over every material; dense, grouped, finely modelled props; follow the source first, then beauty); a failure museum of 40 symptoms with causes and fixes; templates (project brief, 30-item re-check list, source map, feedback log, concept brief, review report, chart format); and eleven review tools (Playwright + SwiftShader stills with metrics, full auto and no-tap runs, a per-tap answer check, world-motion diff, offline camera simulation, air and palette checks, contact and before/after sheets, frame extraction from a picture-only source video, a chart checker), all tested on the real level. Text is in Chinese. License: MIT (see `LICENSE`).
