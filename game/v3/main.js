@@ -15,7 +15,7 @@ import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
-import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, glow } from './world.js';
+import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
 
@@ -25,10 +25,10 @@ let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see t
 let AUTO = Q.has('auto') || AT !== null;
 const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
-const END = 288;                   // bar 73 beat 1 (round 13): the third crown, after her memories (the golden room, the cherry path, the white, the fall into the magenta)
+const END = 484;                   // bar 122 (round 14, Jerry 2026-12-20: the whole of the music but the epilogue): the stars, the pod; (round 13: bar 73, the third crown)
 const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
 const STRAY = 1.6;                 // off the route by more than this (metres) = out
-const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 72) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 72) : 1;
+const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 const setStatus = t => { $('status').textContent = t; };
@@ -41,7 +41,7 @@ const GEMS = (chart.gems || []).filter(g => g.beat < END);
 const CROWNS = (chart.checkpoints || []).filter(c => c.beat <= END).map(c => ({ beat: +c.beat, respawn: +c.respawn_beat }));
 // revive points between the crowns (Jerry, 2026-12-17: more of them): nothing to pick up, passing one on the way is
 // enough; a fall after it goes back to the bar before it, which runs by itself, like a crown. One at each scene's start.
-const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280].filter(b => b < END && !CROWNS.some(c => Math.abs(c.beat - b) < 8)).map(b => ({ beat: b, respawn: b - 4 }));
+const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280, 304, 320, 336, 352, 368, 392, 412, 440, 460].filter(b => b < END && !CROWNS.some(c => Math.abs(c.beat - b) < 8)).map(b => ({ beat: b, respawn: b - 4 }));
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
@@ -70,6 +70,30 @@ const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
 const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W * 1.04);
 const headGlow = glow(0xff9cc6, 3.2, 0.6);
+// (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
+// steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
+// 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
+const amberMat = new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 });
+const headMatA = new THREE.MeshStandardMaterial({ color: 0xfff0d2, emissive: 0xffb04a, emissiveIntensity: 1.0, roughness: 0.3 });
+const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
+const segMat = (b) => amberAt(b) ? amberMat : lineMat;
+const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: glow(0xff9cc6, 3.0, 0.5), pts: null, left: null };
+scene.add(COMPL.g);
+function compUpdate(b) {             // the pink line beside the amber one (bars 73-88): the route shifted (-COMP, +COMP) runs beside it, corner for corner
+  const C = COMPL, on = R && b >= AMBER0 && R.start < PINKSTOP;
+  C.g.visible = on; if (!on) return;
+  if (!C.pts) { C.pts = [{ b: AMBER0, ...posAt(P, AMBER0) }]; for (let k = 1; k <= LASTC; k++) if (P[k].beat > AMBER0 && P[k].beat < PINKSTOP) C.pts.push({ b: P[k].beat, x: P[k].x, z: P[k].z }); C.pts.push({ b: PINKSTOP, ...posAt(P, PINKSTOP) }); }
+  const b0 = Math.max(AMBER0, R.start), b1 = Math.min(b, PINKSTOP), Y = yAt(P, b1), sx = -COMP, sz = COMP;
+  if (C.from !== b0) { for (const m of C.segs) C.g.remove(m); C.segs.length = 0; C.from = b0; C.g.add(C.head, C.glow); }
+  const pts = [{ b: b0, ...posAt(P, b0) }, ...C.pts.filter(p => p.b > b0 && p.b <= b1)], cur = posAt(P, b1);
+  while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y); C.segs[i].visible = true; }
+  for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
+  C.head.scale.setScalar(LINE_W * 1.04); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
+  C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? 0.5 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.12 : 0.5;
+}
+const AMBERHEAD = new THREE.Mesh(UNIT, headMatA); AMBERHEAD.scale.setScalar(LINE_W * 1.04); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
+const AMBERGLOW = glow(0xffc06a, 3.4, 0.6); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
 // one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
 // bars 37-40 carry it up (ay, by: the height of its underside)
 function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
@@ -94,7 +118,7 @@ function newRun(cp = null) {
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const p = posAt(P, s0);
   let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
-  R = { mode: 'path', next, autoK: next, consumed: new Set(), free: null, corners: [{ x: p.x, z: p.z, y: yAt(P, s0) }],
+  R = { mode: 'path', next, autoK: next, consumed: new Set(), free: null, corners: [{ x: p.x, z: p.z, y: yAt(P, s0), b: s0 }],
     head: { x: p.x, z: p.z, y: yAt(P, s0) }, dir: p.dir, alive: true, good: cp ? cp.good : 0, gems: cp ? cp.gems : 0, lastB: s0, start: s0,
     crown: cp, assist: cp ? cp.beat : -Infinity, bend: BENDS.findIndex(k => k > s0) };
   if (R.bend < 0) R.bend = BENDS.length;
@@ -106,21 +130,21 @@ function newRun(cp = null) {
 }
 function addCorner(x, z, y = 0, gap = false) {
   const c = R.corners[R.corners.length - 1];
-  if (!gap) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m); }   // (gap: it flew over that, path.js HOPS)
-  R.corners.push({ x, z, y });
+  if (!gap) { const m = new THREE.Mesh(UNIT, segMat(c.b ?? -99)); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m); }   // (gap: it flew over that, path.js HOPS)
+  R.corners.push({ x, z, y, b: R.cb ?? -99 });
 }
 // where the head is at beat b; the line follows the route exactly while you keep up
 function stepLine(b) {
   if (R.mode === 'path') {
     while (R.bend < BENDS.length && BENDS[R.bend] <= b && (R.next > LASTC || BENDS[R.bend] < P[R.next].beat)) {   // a bend in a long run (path.js): the line goes on as a new piece
-      const k = BENDS[R.bend++], p = posAt(P, k), land = HOPS.some(h => h[1] === k); addCorner(p.x, p.z, yAt(P, k), land);
+      const k = BENDS[R.bend++], p = posAt(P, k), land = HOPS.some(h => h[1] === k); R.cb = k; addCorner(p.x, p.z, yAt(P, k), land);
       if (land) world.liftBurst(p.x, yAt(P, k), p.z);         // it lands: a ring of code tiles round the points it came down on
     }
     for (;;) {
       const k = R.next;
       if (k > LASTC || b < P[k].beat) { const p = posAt(P, b); R.head.x = p.x; R.head.z = p.z; R.head.y = yAt(P, b); R.dir = p.dir; break; }
       const c = P[k];
-      if (R.consumed.has(k)) { addCorner(c.x, c.z, yAt(P, c.beat)); R.next++; continue; }
+      if (R.consumed.has(k)) { R.cb = c.beat; addCorner(c.x, c.z, yAt(P, c.beat)); R.next++; continue; }
       const din = P[k - 1].dir;
       if (b <= c.beat + WIN) {        // a little late is still fine: keep going straight for now
         const s = (b - c.beat) * MPB; R.head.x = c.x + (din === 'A' ? s : 0); R.head.z = c.z + (din === 'B' ? s : 0); R.head.y = yAt(P, c.beat); R.dir = din; break;
@@ -148,11 +172,11 @@ function tapAt(bt) {
   }
   // a tap with no corner to go with it: the line turns right here, off the route
   stepLine(Math.max(bt, R.lastB));
-  addCorner(R.head.x, R.head.z, R.head.y);
+  R.cb = Math.max(bt, R.lastB); addCorner(R.head.x, R.head.z, R.head.y);
   R.mode = 'free'; R.free = { x: R.head.x, z: R.head.z, y: R.head.y, beat: Math.max(bt, R.lastB), dir: flip(R.dir) };
 }
 function pulseHead() {
-  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
+  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = headMatA.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
 }
 
 // ---------------------------------------------------------------- music and flow
@@ -303,7 +327,7 @@ const SHOTS = [
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
   // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
   // (round 11: the planet's tip-up shot is gone: it is seen through the bath's window from the everyday view, camview.js)
-  { a: 251.75, ramp: 1.6, b: 254.3, out: 1.5, pose: duskPose },           // bar 64: down beside her bed, the bear on it and the blue window behind, the line going by
+  // (round 14, Jerry 2026-12-20 11:03: the bear's second appearance came with a hard cut, left over from before: the shot down beside her bed is gone; the everyday view leans slowly toward the bed instead, camview.js)
 ];
 // the planet (the film, bar 58.1: huge, crimson, banded, over dark clouds and black trunks): from just behind the line,
 // low, looking on along it and up into the sky
@@ -484,7 +508,11 @@ function frame(now) {
     placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
     head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
     headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z);
+    live.material = segMat(c.b ?? -99); const am = amberAt(b); head.material = am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
   }
+  compUpdate(b);
+  { const on = b >= AMBEREND && R.start < AMBEREND; AMBERHEAD.visible = AMBERGLOW.visible = on;          // the amber line has stopped, under the pillar
+    if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
   look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too

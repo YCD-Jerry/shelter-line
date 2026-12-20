@@ -67,7 +67,7 @@ export function liftAt(beat) {
 // the jumps (beats in the air): [a, b] each
 export const HOPS = LIFTS.flatMap(L => L.down ? [...L.hops, L.down] : L.hops);
 export function hopAt(beat) { for (const h of HOPS) if (beat > h[0] && beat < h[1]) return h; return null; }
-export const BENDS = HOPS.flat().sort((a, b) => a - b);
+export const BENDS = [...HOPS.flat(), 380].sort((a, b) => a - b);   // (380: bar 96, where the amber line stops and the pink one goes on: main.js)
 export function yAt(pts, beat) {
   if (hopAt(beat)) return liftAt(beat);
   const i = segAt(pts, beat), p = pts[i], q = pts[i + 1];

@@ -22,8 +22,8 @@ export const VIEWS = [
   { b: 97.6, turn: -14, tilt: -5, far: 1, ease: 4 }, // (and back down once it has its roots in, for the taps of bar 24.4)
   { b: 103, turn: 14, tilt: -5, far: 1, ease: 4.5 }, // late afternoon gold, the snow trees: round the other way, toward the low sun
   { b: 108, turn: -10, tilt: 4, far: 0.98, ease: 4.5 },   // (round 11, Jerry 2026-12-20: from the trees into the cave and out onto the snow the view turns, slowly, one way then the other, never back and forth in a hurry) // the icicle cave: higher, down between the icicles
-  { b: 117, turn: 12, tilt: -6, far: 1, ease: 5 }, // the aurora: lower
-  { b: 121, turn: 0, tilt: -15, far: 0.96, ease: 4.5 }, // and lower still while you play, the sky coming into the top of the picture (then main.js's skyPose looks up)
+  { b: 117.6, turn: 8, tilt: -21, far: 0.98, ease: 4.4 }, // the aurora (round 14, Jerry 2026-12-20: see it very early): from the cave's mouth on, down and level enough that the sky ahead and the aurora in it fill the top of the picture
+  { b: 121.4, turn: 0, tilt: -29, far: 0.94, ease: 3.8 }, // and lower still while you play (then main.js's skyPose looks up into it)
   { b: 131, turn: 6, tilt: 5, far: 1.08, ease: 5 }, // the meadow: higher and wider (Jerry 2026-12-19: like the film, she runs free over it)
   { b: 151, turn: -10, tilt: 3, far: 1.08, ease: 6 }, // up on the high ground: round the other way, out over the hills
   { b: 194, turn: 0, tilt: 4, far: 0.98, ease: 5 }, // the bamboo shallows: higher, down into the water
@@ -34,6 +34,7 @@ export const VIEWS = [
   { b: 229.4, turn: 4, tilt: -1, far: 1, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
   { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
   { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 4 }, // her room at dusk
+  { b: 252.6, turn: 20, tilt: -8, far: 0.94, ease: 4 }, // (round 14) and slowly round and down toward her bed, the bear on it, the blue window behind (no cut)
   { b: 257.6, turn: 4, tilt: -9, far: 1.08, ease: 4 },  // (round 12) bar 65.1: her room a glass box in the sky: lower and back, to see the box afloat over the clouds ahead
   { b: 261.8, turn: 6, tilt: -10, far: 1.0, ease: 4.5 }, // the street on her tablet: lower, round to look down the street between the houses
   { b: 267, turn: 0, tilt: -13, far: 0.98, ease: 4.5 },  // rebuilt, real: lower still, the wires across the sky and the light pillar far down it
@@ -41,6 +42,22 @@ export const VIEWS = [
   { b: 279.6, turn: 8, tilt: -12, far: 1.0, ease: 4.5 },  // the cherry path: low, looking down it toward the bright door
   { b: 283.8, turn: 0, tilt: -2, far: 1.06, ease: 4 },    // the white: back up and wider, the rows of pixels
   { b: 287.8, turn: -4, tilt: 9, far: 1.14, ease: 4 },    // falling: higher and further back, looking down past the island into the purple whirl
+  // round 14, bars 73-122
+  { b: 291.6, turn: 6, tilt: -5, far: 1.04, ease: 4 },     // bar 73.3: the park in summer: lower, round toward the swings and the trees
+  { b: 307.6, turn: -8, tilt: 2, far: 0.98, ease: 4 },     // her room at night: up a little, the doll's house
+  { b: 316.2, turn: 6, tilt: -2, far: 0.96, ease: 4 },     // his desk of screens
+  { b: 323.6, turn: -6, tilt: 0, far: 0.98, ease: 4 },     // the kitchen, the tree
+  { b: 334.2, turn: 10, tilt: -10, far: 1.04, ease: 4.5 }, // the shrine: low, down the path under the cherries
+  { b: 342.2, turn: 0, tilt: -5, far: 1.0, ease: 4 },      // the red gates
+  { b: 350.4, turn: -8, tilt: 0, far: 1.02, ease: 4.5 },   // the hangar
+  { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },    // the hill: low, the red sky and the planet over the city
+  { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },    // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
+  { b: 391.6, turn: 0, tilt: -14, far: 1.22, ease: 3.2 },  // the pillar goes up: lower, looking up along it
+  { b: 398.4, turn: -6, tilt: -6, far: 1.02, ease: 5 },    // the dark of the sim
+  { b: 421, turn: 12, tilt: -10, far: 1.0, ease: 6 },      // (and round, slowly, past the memory going by)
+  { b: 440.8, turn: 0, tilt: -12, far: 1.1, ease: 4 },     // the island in the sky
+  { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },   // the stars
+  { b: 472, turn: 0, tilt: -24, far: 1.3, ease: 8 },       // and up toward the pod, far off among them
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
 // the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }
