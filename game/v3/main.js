@@ -7,7 +7,7 @@
 // wood, her room at dusk (bars 57-64). Every change of scene is a gradual one that lands where a bar of the music
 // ends (Jerry, 2026-12-16), but for the film's cuts (snow, cave, aurora, and every change in bars 57-64). After a
 // crown, a fall goes back to it: the bar before it runs by itself.
-// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-72>  ?low (lighter, for weak phones)
+// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-121>  ?low (lighter, for weak phones)
 //      ?at=<beat> (self-check: runs by itself from just before that beat, then holds the picture there)
 // Keys: F / Space / tap = turn.  P = pause or go on, at any time; in auto mode Space pauses too.
 import * as THREE from 'three';

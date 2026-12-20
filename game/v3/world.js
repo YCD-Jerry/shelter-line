@@ -2832,27 +2832,34 @@ function makeBeacon(r) {
   const gl = glow(0x7ff6ff, 1.8, 0.5); gl.position.y = 0.65; g.add(gl);
   return { g, w: 0.6, d: 0.6, h: 0.8, kind: 'beacon', react() { tween(0.4, k => { gl.material.opacity = 0.5 + 0.5 * Math.exp(-5 * k); gl.scale.setScalar(1.8 * (1 + Math.exp(-5 * k))); }); } };
 }
+// a dark broken rock on the hill under the red sky, a few dry grass stems round it
+function makeHillRock(r) { const g = new THREE.Group(), s = 0.7 + r() * 1.3, rk = new THREE.Group(); g.add(rk);
+  for (let i = 0; i < 2 + Math.floor(r() * 2); i++) { const m = mesh(stoneGeo(Math.floor(r() * 9000), 4 + Math.floor(r() * 3), 0.16, 3), softMatV([0x3a2c34, 0x4a3840, 0x2e2630][i % 3]), (i ? (r() - 0.5) * s * 1.6 : 0), s * (i ? 0.25 : 0.5), (i ? (r() - 0.5) * s * 1.6 : 0)); m.scale.set(s * (i ? 0.55 : 1.25), s * (i ? 0.45 : 0.85), s * (i ? 0.55 : 1)); m.rotation.y = r() * 6; rk.add(m); }
+  for (let i = 0; i < 5; i++) { const st = mesh(stemGeo(), flatMat(0x4a5a3a), (r() - 0.5) * s * 2.4, 0, (r() - 0.5) * s * 2.4, false); st.scale.set(1.2, 0.3 + r() * 0.4, 1.2); g.add(st); }
+  return { g, w: 2.4 * s, d: 2.4 * s, h: 1.4 * s, kind: 'hrock', react() { tween(0.4, k => { rk.position.y = Math.sin(Math.PI * k) * 0.3; }); } }; }
 // the pod's inside (bars 117-121): a console of screens, slanted to her, blue light; cables out of its back
 function makeConsole(r) {
   const g = new THREE.Group(), dk = mat(0x121722, { r: 0.35, m: 0.6 }), edge = new THREE.MeshBasicMaterial({ color: 0x5ab8ff, toneMapped: false }), W = 1.8 + r() * 1.2;
   g.add(mesh(rbox(W, 0.8, 1.0, 0.08), dk, 0, 0.4, 0)); const top = new THREE.Group(); top.position.set(0, 0.85, 0.05); top.rotation.x = -0.75; g.add(top);
   top.add(mesh(rbox(W, 0.08, 1.0, 0.03), dk, 0, 0, 0));
-  const sm = new THREE.MeshBasicMaterial({ map: screenTex(Math.floor(r() * 4)), toneMapped: false, color: 0xa8d8ff }), sc0 = mesh(new THREE.PlaneGeometry(W * 0.9, 0.82), sm, 0, 0.05, 0, false); sc0.rotation.x = -Math.PI / 2; top.add(sc0);
+  const sm = new THREE.MeshBasicMaterial({ map: screenTex(Math.floor(r() * 4)), toneMapped: false, color: new THREE.Color(1.8, 2.4, 3.2) }), sc0 = mesh(new THREE.PlaneGeometry(W * 0.9, 0.82), sm, 0, 0.05, 0, false); sc0.rotation.x = -Math.PI / 2; top.add(sc0);
   for (const s of [-1, 1]) top.add(mesh(rbox(0.03, 0.03, 1.0, 0.01), edge, s * W / 2, 0.05, 0, false));
   const back = mesh(rbox(W * 0.8, 0.9, 0.08, 0.03), dk, 0, 1.4, -0.45); back.rotation.x = 0.2; g.add(back);
-  const s2 = new THREE.MeshBasicMaterial({ map: screenTex(4 + Math.floor(r() * 3)), toneMapped: false, color: 0x9ac8ff }), sc2 = mesh(new THREE.PlaneGeometry(W * 0.74, 0.78), s2, 0, 1.4, -0.4, false); sc2.rotation.x = 0.2; g.add(sc2);
+  const s2 = new THREE.MeshBasicMaterial({ map: screenTex(4 + Math.floor(r() * 3)), toneMapped: false, color: new THREE.Color(1.6, 2.2, 3.0) }), sc2 = mesh(new THREE.PlaneGeometry(W * 0.74, 0.78), s2, 0, 1.4, -0.4, false); sc2.rotation.x = 0.2; g.add(sc2);
   const gl = glow(0x4aa8ff, W * 2.2, 0.35); gl.position.set(0, 1.1, 0.2); g.add(gl);
   for (let i = 0; i < 3; i++) { const c = mesh(cableGeo(Math.floor(r() * 9), 2 + r() * 2), mat([0x101418, 0x6a1a20, 0x1a2a4a][i]), (r() - 0.5) * W, 0, -0.6, false); c.rotation.y = Math.PI + (r() - 0.5); g.add(c); }
-  return { g, w: W + 0.2, d: 1.4, h: 1.9, kind: 'console', react() { tween(0.45, k => { const a = Math.exp(-5 * k); sm.color.setRGB(0.66 + 0.34 * a, 0.85 + 0.15 * a, 1); gl.material.opacity = 0.35 + 0.4 * a; }); } };
+  return { g, w: W + 0.2, d: 1.4, h: 1.9, kind: 'console', react() { tween(0.45, k => { const a = Math.exp(-5 * k); sm.color.setRGB(1.8 + 1.2 * a, 2.4 + 0.8 * a, 3.2); gl.material.opacity = 0.35 + 0.4 * a; }); } };
 }
-// the pod's wall: a tall curved shell, ribs, strips of blue light, a screen set into it
+// the pod's wall: a great curved screen of blue light in a dark frame, standing on its arm, strips of light along it
 function makePodWall(r) {
-  const g = new THREE.Group(), dk = mat(0x161c28, { r: 0.4, m: 0.5, side: THREE.DoubleSide }), H = 4.2 + r() * 1.4, lm = new THREE.MeshBasicMaterial({ color: 0x4ab0ff, toneMapped: false });
-  const sh = mesh(new THREE.CylinderGeometry(3, 3, H, 18, 1, true, -0.55, 1.1), dk, 0, H / 2, -3); g.add(sh);
-  for (const a of [-0.5, 0, 0.5]) { const rb = mesh(rbox(0.14, H, 0.2, 0.04), mat(0x2a3242, { r: 0.4, m: 0.6 }), Math.sin(a) * 2.9, H / 2, Math.cos(a) * 2.9 - 3); rb.rotation.y = a; g.add(rb); }
-  for (const y of [0.6, H * 0.55, H - 0.4]) { const st = mesh(new THREE.CylinderGeometry(2.92, 2.92, 0.04, 18, 1, true, -0.5, 1.0), lm, 0, y, -3, false); g.add(st); }
-  const sm = new THREE.MeshBasicMaterial({ map: screenTex(Math.floor(r() * 7)), toneMapped: false, color: 0x8ac0ff, side: THREE.DoubleSide }), sc0 = mesh(new THREE.PlaneGeometry(1.6, 1.0), sm, 0, H * 0.4 + 0.6, -0.12, false); g.add(sc0);
-  return { g, w: 3.6, d: 1.4, h: H, kind: 'podwall', react() { tween(0.45, k => { sm.color.setRGB(0.54 + 0.46 * Math.exp(-5 * k), 0.75 + 0.25 * Math.exp(-5 * k), 1); }); } };
+  const g = new THREE.Group(), dk = mat(0x141a26, { r: 0.35, m: 0.6, side: THREE.DoubleSide }), W = 3.0 + r() * 1.4, H = 1.8 + r() * 0.6, Y0 = 1.3 + r() * 0.8, lm = new THREE.MeshBasicMaterial({ color: 0x5ac0ff, toneMapped: false });
+  const R0 = 4, th = W / R0, arc = (rad, w, h, m) => mesh(new THREE.CylinderGeometry(rad, rad, h, 16, 1, true, Math.PI - th / 2 * w, th * w), m, 0, Y0 + H / 2, R0, false);
+  g.add(arc(R0 + 0.06, 1.06, H + 0.24, dk));
+  const sm = new THREE.MeshBasicMaterial({ map: screenTex(Math.floor(r() * 7)), toneMapped: false, color: new THREE.Color(1.6, 2.2, 3.0), side: THREE.DoubleSide, transparent: true, opacity: 0.95 }); g.add(arc(R0, 1, H, sm));
+  for (const dy of [-1, 1]) { const st = arc(R0 - 0.02, 1.04, 0.035, lm); st.position.y += dy * (H / 2 + 0.08); g.add(st); }
+  g.add(mesh(rbox(0.22, Y0, 0.3, 0.05), dk, 0, Y0 / 2, -0.1)); g.add(mesh(rbox(1.0, 0.12, 0.7, 0.05), dk, 0, 0.06, -0.1));
+  const gl = glow(0x4aa8ff, W * 1.6, 0.3); gl.position.set(0, Y0 + H / 2, 0.4); g.add(gl);
+  return { g, w: W, d: 1.2, h: Y0 + H + 0.2, kind: 'podwall', react() { tween(0.45, k => { const a = Math.exp(-5 * k); sm.color.setRGB(1.6 + 1.2 * a, 2.2 + 0.8 * a, 3.0); gl.material.opacity = 0.3 + 0.4 * a; }); } };
 }
 // a little star fallen on the path of light (the stars): a glowing five-pointed thing, turning slowly
 function makeStarlet(r) {
@@ -2997,7 +3004,8 @@ export class World {
       { b: 223.44, sun: [0x8a7cd0, 0.9, 30, -12], hs: 0x4a3a7a, hg: 0x10061a, hi: 0.6, bg: 0x1c0a26, cloud: [0xffffff, 0], ex: 0.98, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.28, sat: 1.05, fog: [28, 125] },
       { b: 223.45, sun: [0xfff2e6, 2.2, -22, -20], hs: 0xf4eee8, hg: 0x5c5650, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 227.2, sun: [0xffe4da, 2.25, -22, -20], hs: 0xf4e6e2, hg: 0x5c5250, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.4, sat: 1.0, fog: [36, 160] },   // (round 13) the planet's red light comes in through the windows, more and more
-      { b: 232.49, sun: [0xff8070, 2.0, -22, -20], hs: 0xc89a9a, hg: 0x3a2228, hi: 0.72, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.86, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
+      { b: 229.6, sun: [0xffb4a4, 1.8, -22, -20], hs: 0xd8c2c6, hg: 0x4a3036, hi: 0.86, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.95, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.4, sat: 1.0, fog: [36, 160] },
+      { b: 232.49, sun: [0xd05a54, 1.15, -22, -20], hs: 0x8a7684, hg: 0x241820, hi: 0.58, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.8, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 232.5, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.54, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
@@ -3028,7 +3036,7 @@ export class World {
         [SHRINE, 0xfff6e8, 3.0, -22, -20, 0xf6e4f0, 0x5a6a48, 0.95, 0xbfe0fa, 1.0, 0.55, 0.45, 1.04, [30, 130], 0], // the shrine in spring
         [HANGAR, 0xffcf9a, 1.5, 14, -22, 0x60606a, 0x141416, 0.62, 0x101014, 0.98, 0.9, 0.35, 0.9, [22, 80], 0],      // the hangar: dark, work lamps
         [HILL, 0xff7a64, 1.9, -30, -10, 0x9a5a7a, 0x1a0c14, 0.72, 0x4a1a2e, 1.0, 0.8, 0.35, 1.1, [40, 220], 0.5],      // the hill under the red sky
-        [LAUNCH, 0x9ff6ff, 1.6, -10, -20, 0x406a80, 0x0a1418, 0.7, 0x10202a, 1.0, 1.1, 0.3, 1.05, [30, 160], 0.4],   // the pod on its pad
+        [LAUNCH, 0xbff8ff, 2.4, -10, -20, 0x6a9ab0, 0x142028, 0.85, 0x16303e, 1.0, 1.1, 0.3, 1.05, [30, 160], 0.4],   // the pod on its pad
         [VOID, 0x8ab0ff, 1.25, 10, -20, 0x30407a, 0x05060e, 0.66, 0x070b1c, 1.0, 1.0, 0.3, 1.05, [30, 160], 1],      // the dark of the sim
         [ISLE, 0xd8e4f0, 2.2, -20, -20, 0xd0dcea, 0x7a8a90, 0.95, 0x9aa8b6, 1.0, 0.5, 0.4, 0.95, [16, 90], 0],       // fog first ...
         [STARS, 0xc0c8ff, 1.1, 0, -20, 0x2a3060, 0x04040c, 0.6, 0x03040c, 1.0, 1.0, 0.3, 1.05, [60, 300], 1]]        // the stars
@@ -3292,16 +3300,16 @@ export class World {
     real(16, new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff }), 0xf4eef6);                     // bar 71.7: white, the faintest grid
     // round 14, bars 73-122
     real(17, new THREE.MeshStandardMaterial({ map: parkTex(), roughness: 0.95, color: 0xffffff }), 0x6a5a40);      // the park: lawn, a path of pale sand
-    real(18, new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.7, color: 0xe6c4a8 }), 0x5a4030);       // her room at night: warm planks
+    real(18, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.7, color: 0xf6dede }), 0x5a4030);       // her room at night: warm planks
     real(19, new THREE.MeshStandardMaterial({ map: labTex(), roughness: 0.35, metalness: 0.2, color: 0xffffff, emissive: 0x2a6aa0, emissiveMap: labTex(), emissiveIntensity: 0.5 }), 0x101828);   // his desk of screens: dark tiles, lines of light
-    real(20, new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.6, color: 0xe2d4c8 }), 0x6a4a30);       // the kitchen at Christmas
-    real(21, new THREE.MeshStandardMaterial({ map: shrineTex(), roughness: 0.92, color: 0xffffff }), 0x5c5650);    // the shrine: flagstones, gravel
+    real(20, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.6, color: 0xfff0e0 }), 0x6a4a30);       // the kitchen at Christmas
+    real(21, new THREE.MeshStandardMaterial({ map: shrineTex(), roughness: 0.92, color: 0xc4b8a6 }), 0x5c5650);    // the shrine: flagstones, gravel
     real(22, new THREE.MeshStandardMaterial({ map: hangarTex(), roughness: 0.8, color: 0xffffff }), 0x2a2a2c);     // the hangar: concrete, yellow lines
     real(23, new THREE.MeshStandardMaterial({ map: parkTex(), roughness: 0.95, color: 0x6a5a6a }), 0x2a1c22);      // the hill at night under the red sky
     real(24, new THREE.MeshStandardMaterial({ map: gratingTex(), roughness: 0.5, metalness: 0.4, color: 0xffffff }), 0x1a2228);   // the pod's pad
     real(25, new THREE.MeshStandardMaterial({ map: voidTex(), roughness: 0.25, metalness: 0.2, color: 0xffffff, transparent: true, opacity: 0.92, emissive: 0x3060c0, emissiveMap: voidTex(), emissiveIntensity: 0.8 }), 0x0c1630);   // the dark of the sim: a path of dark glass
     real(26, new THREE.MeshStandardMaterial({ map: parkTex(), roughness: 0.95, color: 0xf0ffe0 }), 0x7a6650);      // the island of grass in the sky
-    real(27, new THREE.MeshStandardMaterial({ map: starPathTex(), roughness: 0.2, metalness: 0.3, color: 0xc0c8ff, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveMap: starPathTex(), emissiveIntensity: 0.9 }), 0x0a0c20);   // the stars: a path of faint light
+    real(27, new THREE.MeshStandardMaterial({ map: starPathTex(), roughness: 0.2, metalness: 0.3, color: 0xc0c8ff, emissive: 0xffffff, emissiveMap: starPathTex(), emissiveIntensity: 0.9 }), 0x0a0c20);   // the stars: a path of faint light
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side[0], 3)); sg.computeVertexNormals();
     const sd = new THREE.Mesh(sg, mat(COL.white, { r: 0.6 })); sd.receiveShadow = true; this.root.add(sd);
     this.edgeCells = edgeCells;
@@ -3893,7 +3901,7 @@ export class World {
       sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'],
       washi: ['zabuton', 'chabudai', 'potbamboo', 'zabuton', 'andon'], sakura: ['mossrock', 'toro', 'mossrock'], white: ['pixstack', 'pixstack'],
       park: ['bloom', 'pball', 'mbush', 'bloom'], nurse: ['plush', 'cushion', 'books', 'plush'], lab: ['crate', 'drum', 'crate'], home: ['gift', 'gift', 'cushion'], shrine: ['toro', 'mossrock', 'toro'],
-      hangar: ['crate', 'drum', 'worklamp'], hill: ['mossrock', 'mossrock'], launch: ['beacon', 'beacon'], void: ['screen', 'screen'], isle: ['bloom', 'mbush', 'bloom'], stars: ['starlet', 'starlet'] };
+      hangar: ['crate', 'drum', 'worklamp'], hill: ['hrock', 'hrock'], launch: ['beacon', 'beacon'], void: ['screen', 'screen'], isle: ['bloom', 'mbush', 'bloom'], stars: ['starlet', 'starlet'] };
     if (zone === 'meadow' && liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) return;   // up on the stones: past the corner there is only the drop (the tap writes code tiles, liftBurst)
     const kinds = KINDS[zone];
     const order = zone === 'room' ? kinds.slice().sort(() => r() - 0.5).sort((a, b) => (a === 'chest' ? -1 : 0) - (b === 'chest' ? -1 : 0))
@@ -3953,7 +3961,8 @@ export class World {
       case 'worklamp': return makeWorkLamp(r);
       case 'beacon': return makeBeacon(r);
       case 'screen': return makeScreen(r);
-      case 'starlet': return makeStarlet(r);
+      case 'hrock': return makeHillRock(r);
+      case 'starlet': return beat >= 465 ? makeConsole(r) : makeStarlet(r);
       case 'gcrystal': return makeGreenCrystal(r);
       case 'icecrys': return makeIceCrystal(r);
       case 'iceblock': return makeIceBlock(r);
@@ -6942,6 +6951,35 @@ export class World {
         // the side walls step down to it in one tall cream post each)
         for (const sv of [sL, sR]) { const pg = mesh(rbox(0.7, H + 0.3, 0.7, 0.05), trim, A0.x + dx * te + nx * sv, Y + (H + 0.3) / 2, A0.z + dz * te + nz * sv, false); pg.rotation.y = ry; keep('bath', pg); this.bathRoom.push(pg); }
         for (const x of [-DW / 2 - 0.15, DW / 2 + 0.15]) { const pg = mesh(rbox(0.36, 1.9, 0.7, 0.04), trim, A0.x + dx * te + nx * (sd + x), Y + 0.95, A0.z + dz * te + nz * (sd + x), false); pg.rotation.y = ry; keep('bath', pg); this.bathRoom.push(pg); } }
+      // round 14 (Jerry 2026-12-20: the bath can still be much better; it has no weight): the planet's red light falls in through
+      // the windows and lies on the floor in long shafts, redder and further in as it comes; the room trembles on the beats,
+      // plaster dust sifts down, cracks run out over the tiles; soap bubbles still drift up from the tub, carelessly
+      { const BF = this.bathFx = { shafts: [], cracks: [], room: this.bathRoom.map(g => ({ g, y: g.position.y, x: g.position.x, z: g.position.z })) };
+        const shT = canvasTex(64, 256, (g, W, H) => { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+          g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,1)'; g.fillRect(W * 0.47, 0, W * 0.06, H); for (let y = 0; y < H; y += H / 4) g.fillRect(0, y, W, 3); });
+        BF.shM = new THREE.MeshBasicMaterial({ map: shT, color: 0xff5a46, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+        const inX = -nx * winSide, inZ = -nz * winSide, sk = 0.35 * winSide;
+        for (const [ta, lo, hi] of segS) { const sw = winSide > 0 ? hi : lo; for (let c = 0; c < 3; c++) {
+          const tc = ta + SEG * (c + 0.5) / 3, L = 9, pl = new THREE.Mesh(new THREE.PlaneGeometry(SEG / 3 * 0.86, L).translate(0, -L / 2, 0), BF.shM); pl.rotation.x = -Math.PI / 2;
+          const g = new THREE.Group(); g.add(pl); g.position.set(A0.x + dx * tc + nx * (sw - winSide * 1.1), Y + 0.03, A0.z + dz * tc + nz * (sw - winSide * 1.1)); g.rotation.y = Math.atan2(inX, inZ) + sk;
+          keep('bath', g); BF.shafts.push(g); } }
+        // cracks: dark branching lines on the tiles near the way, each opening on a beat as the planet nears
+        const crT = canvasTex(256, 256, (g, W) => { const rr = rng(5858); g.strokeStyle = 'rgba(40,28,30,.95)'; g.lineCap = 'round';
+          const br = (x, y, a, len, w) => { if (len < 6 || w < 0.4) return; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); let px = x, py = y; for (let i = 0; i < 5; i++) { a += (rr() - 0.5) * 0.7; px += Math.cos(a) * len / 5; py += Math.sin(a) * len / 5; g.lineTo(px, py); } g.stroke();
+            br(px, py, a + (rr() - 0.5) * 1.2, len * 0.62, w * 0.7); if (rr() < 0.6) br(px, py, a + (rr() < 0.5 ? 1 : -1) * (0.6 + rr() * 0.6), len * 0.5, w * 0.6); };
+          for (let k = 0; k < 5; k++) br(W / 2, W / 2, k / 5 * 6.28 + rr(), 40 + rr() * 30, 3.2); });
+        const crM = new THREE.MeshBasicMaterial({ map: crT, transparent: true, depthWrite: false, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3 });
+        const cm = this.midline().filter(m => m.beat > 226.5 && m.beat < BW - 0.5);
+        for (let i = 0; i < 16 && cm.length; i++) { const m = cm[Math.floor(r() * cm.length)], sd = r() < 0.5 ? 1 : -1, lat = 1.6 + r() * 4.5, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat;
+          const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), crM); c.rotation.set(-Math.PI / 2, 0, r() * 6.28); c.position.set(x, Y + 0.035, z); const S = 2.2 + r() * 2.6; c.userData.S = S; c.scale.setScalar(0.001);
+          keep('bath', c); BF.cracks.push({ c, b: Math.max(226.5, m.beat - 2 - r() * 1.5), S }); }
+        // plaster dust sifting down through the room
+        { const n = this.low ? 220 : 480, pos = new Float32Array(n * 3), seed = []; for (let i = 0; i < n; i++) { const t = t0 + r() * (t1 - t0), sv = sMin - 6 + r() * (sMax - sMin + 12); seed.push([A0.x + dx * t + nx * sv, A0.z + dz * t + nz * sv, r() * 9, 0.4 + r() * 0.6, r() * 6.28]); }
+          const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const pts = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex(), color: 0xfff0e6, size: 0.18, transparent: true, opacity: 0, depthWrite: false })); pts.frustumCulled = false; keep('bath', pts); BF.dust = { pts, pos, seed }; }
+        // soap bubbles from the tub
+        if (this.tub) { const n = 46, im = new THREE.InstancedMesh(geo('bubble', () => new THREE.SphereGeometry(1, 16, 12)), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.32, emissive: 0xffd8f0, emissiveIntensity: 0.12, depthWrite: false }), n);
+          im.frustumCulled = false; const L = []; for (let i = 0; i < n; i++) L.push({ ph: r() * 6, sp: 0.25 + r() * 0.3, a: r() * 6.28, d: r() * 2.2, s: 0.08 + r() * 0.16, life: 5 + r() * 4 }); keep('bath', im); BF.bub = { im, L, T: this.tub.g.position.clone() }; } }
       // the tiled floor is cut to the room: exactly to the foot of each length of wall (no ragged cells sticking out past
       // them), and a clean slab face drops from under the walls into the dark; before the room (the ice) it is left as it was
       const RF = this.realFloor && this.realFloor[9];
@@ -7688,7 +7726,7 @@ export class World {
             Mx.compose(v.set(c.x + Math.sin(w * 0.3) * 1.2, y, c.z + Math.cos(w * 0.3) * 1.2), q.setFromEuler(e3.set(Math.PI / 2 * 0.0 + Math.sin(w) * 0.5, c.ry + w * 0.2, Math.cos(w) * 0.4)), sv.set(c.s * k, c.s * k * st, c.s * k)); FP.im.setMatrixAt(i, Mx); });
           FP.im.instanceMatrix.needsUpdate = true; } }
       const TN = this.tunnel;
-      if (TN) { const k = clamp((beat - (PETAL - 0.6)) / 0.8, 0, 1); TN.im.visible = k > 0;
+      if (TN) { const k = clamp((beat - (PETAL - 0.6)) / 0.8, 0, 1) * (1 - clamp((beat - (PARK - 0.8)) / 1.0, 0, 1)); TN.im.visible = k > 0;
         if (k > 0) { TN.L.forEach((c, i) => { const p = this.posAt(c.bb), d = P[segAt(P, c.bb)].dir, th = c.th + c.w * (beat - PETAL) * 1.6, ax = d === 'A' ? 0 : 1, az = d === 'A' ? 1 : 0;
             const y = yAt(P, c.bb) + 0.4 + Math.sin(th) * c.R, hz = Math.cos(th) * c.R, grow = clamp((beat - (c.bb - 3.2)) / 0.6, 0, 1) * k;
             Mx.compose(v.set(p.x + ax * hz, y, p.z + az * hz), q.setFromEuler(e3.set(th, c.ry + this.t * 2, 0)), sv.setScalar(Math.max(0.0001, c.s * grow))); TN.im.setMatrixAt(i, Mx); });
@@ -7737,6 +7775,12 @@ export class World {
       along(NURSE - 0.5, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.45 ? makePlush(r) : k < 0.6 ? makeToyPile(r) : k < 0.75 ? makeCushion(r) : k < 0.88 ? makeBooks(r) : makeToyTower(r), m, sd, 1.8, 4.5, false); });
       along(NURSE, b1, 8, 11, (m, sd) => { const L = tryPut(zn, () => makeLamp(r, 1.1), m, sd, 3.5, 6, true); if (L && L.react) L.react(); });
       along(NURSE - 0.5, b1, 5, 8, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.4 ? makeTansu(r) : k < 0.7 ? makeChest(r) : k < 0.85 ? makeBigPlant(r) : makeReadingNook(r), m, sd, 4.5, 8, true); });
+      // (the film, bar 77.3: photographs of the days with him drift by in the pink as the park goes) photos afloat by the way
+      F.photos = [];
+      for (const m of mids(NURSE - 2.6, NURSE + 2).filter((_, i) => i % 2 === 0)) { const sd = r() < 0.5 ? 1 : -1, lat = 2.2 + r() * 5, g = new THREE.Group();
+        const ph = mesh(new THREE.PlaneGeometry(1.1, 0.96), new THREE.MeshStandardMaterial({ map: photoTex(Math.floor(r() * 8)), roughness: 0.6, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: photoTex(Math.floor(r() * 8)), emissiveIntensity: 0.25 }), 0, 0, 0, false); g.add(ph);
+        g.position.set(m.x + PX * sd * lat, Y + 1.4 + r() * 2.6, m.z + PZ * sd * lat); g.rotation.set(-0.9 + (r() - 0.5) * 0.6, r() * 6.28, (r() - 0.5) * 0.5);
+        add(zn, g, m.beat, 2.4, false); F.photos.push({ g, y: g.position.y, ph: r() * 6.28, ry: g.rotation.y }); }
       // a mobile of stars and a moon turning slowly over her bed
       if (bed) { const mo = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: 0xffe6a0, toneMapped: false }); mo.position.set(0, 3.6, -0.3);
         for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28, s = mesh(sphere(8), sm, Math.cos(a) * 0.6, -0.4 - (i % 2) * 0.25, Math.sin(a) * 0.6, false); s.scale.setScalar(0.08); mo.add(s); mo.add(mesh(cyl(0.004, 0.004, 0.4 + (i % 2) * 0.25, 3), mat(0xdddddd), Math.cos(a) * 0.6, -0.2 - (i % 2) * 0.12, Math.sin(a) * 0.6, false)); }
@@ -7822,11 +7866,7 @@ export class World {
     if (HILL < this.endBeat) {
       const zn = 'hill', b1 = LAUNCH;
       along(HILL - 0.5, b1, 7, 11, (m, sd) => { const p = tryPut(zn, () => { const t = new THREE.Group(), H = 5 + r() * 3, mesh0 = new THREE.Mesh(bareTree(r, H).geo, mat(0x1a1014, { r: 0.9 })); mesh0.castShadow = true; t.add(mesh0); return { g: t, w: 1.2, d: 1.2, h: H, kind: 'bare' }; }, m, sd, 5, 11, true, 3.4); });
-      const hillRock = () => { const g = new THREE.Group(), s = 0.7 + r() * 1.3, rk = new THREE.Group(); g.add(rk);
-        for (let i = 0; i < 2 + Math.floor(r() * 2); i++) { const m = mesh(stoneGeo(Math.floor(r() * 9000), 4 + Math.floor(r() * 3), 0.16, 3), softMatV([0x3a2c34, 0x4a3840, 0x2e2630][i % 3]), (i ? (r() - 0.5) * s * 1.6 : 0), s * (i ? 0.25 : 0.5), (i ? (r() - 0.5) * s * 1.6 : 0)); m.scale.set(s * (i ? 0.55 : 1.25), s * (i ? 0.45 : 0.85), s * (i ? 0.55 : 1)); m.rotation.y = r() * 6; rk.add(m); }
-        for (let i = 0; i < 5; i++) { const st = mesh(stemGeo(), flatMat(0x4a5a3a), (r() - 0.5) * s * 2.4, 0, (r() - 0.5) * s * 2.4, false); st.scale.set(1.2, 0.3 + r() * 0.4, 1.2); g.add(st); }
-        return { g, w: 2.4 * s, d: 2.4 * s, h: 1.4 * s, kind: 'hrock', react() { tween(0.4, k => { rk.position.y = Math.sin(Math.PI * k) * 0.3; }); } }; };
-      along(HILL, b1, 2.6, 4.5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.65 ? hillRock() : makeMeadowBush(r, [0x4a3a44, 0x5a4652]), m, sd, 2, 5, false); });
+      along(HILL, b1, 2.6, 4.5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.65 ? makeHillRock(r) : makeMeadowBush(r, [0x4a3a44, 0x5a4652]), m, sd, 2, 5, false); });
       along(HILL + 1, b1, 8, 12, (m, sd) => { tryPut(zn, () => makeRail(4 + r() * 3), m, sd, 6.5, 9, false); });
       // the city far below and ahead, its lights; the planet, huge, low over it; rockets going up out of the city
       { const M = mids(HILL, b1), m = M[Math.floor(M.length / 2)] || M[0], n = this.low ? 1400 : 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), C = new THREE.Color();
@@ -7914,8 +7954,8 @@ export class World {
         const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
         const pts = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex(), size: 0.5, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; add(zn, pts, STARS, 3, false); }
       // then her pod's inside: consoles of screens either side, its curved walls beyond, cables, the bear beside her
-      along(POD - 1.5, E + 1, 2.6, 4, (m, sd) => { tryPut(zn, () => makeConsole(r), m, sd, 2.2, 4.2, false, 2.6); });
-      along(POD - 1.5, E + 1, 4, 6, (m, sd) => { tryPut(zn, () => makePodWall(r), m, sd, 6, 8.5, true, 2.6); });
+      along(POD - 1.5, E + 1, 2.6, 4, (m, sd) => { const p = tryPut(zn, () => makeConsole(r), m, sd, 2.9, 4.6, false, 2.6); if (p) p.g.rotation.y = -2.356 + (r() - 0.5) * 0.8; });   // the screens face back down the way, to us
+      along(POD - 1.5, E + 1, 3, 5, (m, sd) => { const p = tryPut(zn, () => makePodWall(r), m, sd, 5, 9, true, 2.6); if (p) p.g.rotation.y = -2.356 + (r() - 0.5) * 0.6; });
       for (const m of mids(POD - 1, E).filter((_, i) => i % 4 === 0)) { const sd = r() < 0.5 ? 1 : -1, x = m.x + PX * sd * (2.4 + r() * 4), z = m.z + PZ * sd * (2.4 + r() * 4);
         if (distToPath(P, x, z, m.beat - 4, m.beat + 4) < 1.6) continue; const c = mesh(cableGeo(Math.floor(r() * 9), 4 + r() * 4), mat([0x101418, 0x6a1a20, 0x1a2a4a][Math.floor(r() * 3)], { r: 0.5 }), x, Y, z, false); c.rotation.y = r() * 6; add(zn, c, m.beat, 2.6, false); }
       { const p = hero(zn, () => { const b = makeBear(); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 472, 2.2, 3.6, false); if (p) F.podBear = p; }
@@ -7935,7 +7975,7 @@ export class World {
             // the Milky Way: a great band across the sky, mottled clouds of stars, dark lanes of dust down its middle, violet and blue at its edges
             vec3 ax = normalize(vec3(0.45, 0.62, -0.64)); float dd = dot(vD, ax), w = fb(vD * 5.0 + 3.0), lane = fb(vD * 11.0);
             float band = exp(-pow(dd * (3.0 + 1.6 * w), 2.0)), core = exp(-pow(dd * 9.0, 2.0));
-            vec3 mw = mix(vec3(0.32, 0.22, 0.62), vec3(0.42, 0.55, 0.95), w) * band * (0.35 + 0.9 * w) + vec3(1.0, 0.86, 0.78) * core * (0.3 + 0.7 * fb(vD * 8.0)) * 0.6;
+            vec3 mw = mix(vec3(0.22, 0.12, 0.42), vec3(0.22, 0.32, 0.62), w) * band * smoothstep(0.3, 0.8, w) * 0.9 + vec3(0.9, 0.8, 0.78) * core * smoothstep(0.35, 0.8, fb(vD * 8.0)) * 0.45;
             mw *= 1.0 - 0.75 * smoothstep(0.45, 0.75, lane) * core;
             float sd = h3(floor(vD * 900.0)); mw += vec3(0.9, 0.92, 1.0) * step(0.985 - 0.03 * band, sd) * band * 0.7;
             c += mw * uMilk * lo;
@@ -7949,6 +7989,7 @@ export class World {
       if (on && o.userData.pop) o.scale.y = o.userData.sy * (k >= 1 ? 1 : Math.max(0.001, ease.back(k)));
     }
     if (F.mobile) F.mobile.rotation.y = this.t * 0.3;
+    if (F.photos) for (const Q of F.photos) if (Q.g.visible) { Q.g.position.y = Q.y + Math.sin(this.t * 0.7 + Q.ph) * 0.25; Q.g.rotation.y = Q.ry + Math.sin(this.t * 0.4 + Q.ph) * 0.5; }
     if (F.homeLights && F.homeLights.visible) F.homeLights.material.opacity = 0.75 + 0.25 * Math.sin(this.t * 3);
     if (F.petals && F.petals.im.visible) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
       F.petals.L.forEach((c, i) => { const y = CLIFFY + 9 - ((c.y0 + this.t * c.sp * 1.3) % 9.2); M.compose(v.set(c.x + Math.sin(this.t * 0.8 + c.ph) * 0.6, y, c.z + Math.cos(this.t * 0.6 + c.ph) * 0.4), q.setFromEuler(e.set(this.t * c.sp + c.ph, this.t * 0.7 + c.ph, 0)), s.setScalar(c.s)); F.petals.im.setMatrixAt(i, M); });
@@ -8006,7 +8047,8 @@ export class World {
       const k = smooth(clamp((beat - (BATH - 1)) / 9.5, 0, 1)), Q = this.planetD;     // it presses down: nearer, larger, lower
       if (Q) { const D = Q.D - 70 * k; this.planet.position.set(Q.C.x + Q.x * D, Q.C.y - D * Math.tan((8 + 4 * k) * Math.PI / 180), Q.C.z + Q.z * D); this.planet.scale.setScalar(260 / 270 * (0.94 + 0.12 * k)); }
     }
-    if (zb === 'bath' && this.bathView) { this.bathView.uniforms.uT.value = this.t; this.bathView.uniforms.uGrow.value = 0.46 + 0.16 * smooth(clamp((beat - BATH) / 8.5, 0, 1)); }
+    if (zb === 'bath' && this.bathView) { this.bathView.uniforms.uT.value = this.t; this.bathView.uniforms.uGrow.value = 0.46 + 0.3 * smooth(clamp((beat - BATH) / 8.5, 0, 1)); }
+    if (this.bathFx && beat > BATH - 1.5 && beat < BW + 1.5) this.bathFxUpdate(beat, dt);
     if (beat >= BW - SWA && beat < DUSK + SWB) {
       this.bwBoxUpdate(beat);
       const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
@@ -8023,6 +8065,18 @@ export class World {
       let rel = Math.atan2(wx, wz) - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
       const want = d < 30 ? clamp(rel, -1.0, 1.0) : 0; b.head.rotation.y += (want - b.head.rotation.y) * Math.min(1, dt * 4);
     }
+  }
+  bathFxUpdate(beat, dt) {
+    const BF = this.bathFx, k = smooth(clamp((beat - BATH) / (BW - BATH - 0.5), 0, 1)), fb = beat - Math.floor(beat), thump = Math.exp(-fb * 9);
+    const quake = clamp((beat - 226.5) / 4, 0, 1);                          // (it begins after the crown's first bars; grows to the end)
+    BF.shM.opacity = (0.12 + 0.62 * k) * (0.92 + 0.08 * Math.sin(this.t * 3)) + 0.12 * quake * thump; BF.shM.color.setRGB(1, 0.42 - 0.22 * k, 0.32 - 0.18 * k);
+    for (const g of BF.shafts) g.scale.set(1, 1, 0.55 + 0.75 * k);
+    const j = 0.035 * quake * thump; for (const R0 of BF.room) { R0.g.position.y = R0.y + j * Math.sin(R0.x * 3.1 + beat * 40); R0.g.position.x = R0.x + j * 0.6 * Math.sin(R0.z * 2.3 + beat * 47); }
+    for (const C of BF.cracks) { const t = clamp((beat - C.b) / 0.25, 0, 1); C.c.scale.setScalar(Math.max(0.001, C.S * (t < 1 ? ease.out(t) : 1))); }
+    if (BF.dust) { const D = BF.dust, on = quake > 0; D.pts.material.opacity = 0.75 * quake; if (on) { D.seed.forEach(([x, z, y0, sp, ph], i) => { const y = 9.5 - ((y0 + this.t * sp * (1 + 2 * thump * quake)) % 9.5); D.pos[i * 3] = x + Math.sin(this.t + ph) * 0.3; D.pos[i * 3 + 1] = CLIFFY + y; D.pos[i * 3 + 2] = z + Math.cos(this.t * 0.8 + ph) * 0.3; }); D.pts.geometry.attributes.position.needsUpdate = true; } }
+    if (BF.bub) { const B = BF.bub, M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+      B.L.forEach((c, i) => { const t = (this.t * c.sp + c.ph) % 1, age = t * c.life, a = c.a + age * 0.3, d = c.d + age * 0.5, y = CLIFFY + 1.4 + age * 0.9, s = c.s * Math.min(1, t * 8) * (t > 0.92 ? (1 - t) / 0.08 : 1);
+        M.compose(v.set(B.T.x + Math.cos(a) * d, y, B.T.z + Math.sin(a) * d), q, sv.setScalar(Math.max(0.0001, s))); B.im.setMatrixAt(i, M); }); B.im.instanceMatrix.needsUpdate = true; }
   }
   hit(x, z, h = HALF) {
     for (const o of this.boxes) {
