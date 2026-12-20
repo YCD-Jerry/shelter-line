@@ -4739,6 +4739,12 @@ export class World {
       const W = 120 + rc() * 110; cs.scale.set(W, W * (0.5 + rc() * 0.2), 1);
       cs.position.copy(sd3(-0.75 + i * 0.3 + (rc() - 0.5) * 0.15, 0.05 + rc() * 0.08, 330 + rc() * 70)); cs.renderOrder = -8; mg.add(cs);
     }
+    // the aurora's light lying on the snow: broad soft pools of green, teal and violet beside the way, slowly swelling and fading
+    { const rp = rng(1212), pg = poolGeo(); this.aurPools = [];
+      for (let b = AURORA + 0.5; b < MEADOW - 0.6; b += 0.9) {
+        const q = this.posAt(b), S = 16 + rp() * 22, a = rp() * 6.28, dd = 3 + rp() * 16, m = poolMat(); m.color.setHex([0x3dff96, 0x3dff96, 0x22d8c0, 0x9a5cff, 0xff5cb0][Math.floor(rp() * 5)]); m.opacity = 0;
+        const o = new THREE.Mesh(pg, m); o.position.set(q.x + Math.cos(a) * dd, 0.06, q.z + Math.sin(a) * dd); o.scale.set(S, 1, S * (0.6 + rp() * 0.5)); o.rotation.y = rp() * 3; o.renderOrder = 1; objs.push(o); this.aurPools.push({ m, ph: rp() * 6.28, k: 0.16 + rp() * 0.12 });
+      } }
     mg.visible = false; this.root.add(mg);
     for (const o of objs) { o.visible = false; this.root.add(o); }
   }
@@ -4753,6 +4759,7 @@ export class World {
     const dk = beat >= MORNING ? 1 : 0;
     for (const m of this.aurMats) { m.uniforms.uT.value = this.t; m.uniforms.uOp.value = (1 - dk) * m.userData.k * swk(beat, AURORA); }
     for (const c of this.aurCurtains) c.visible = !dk;
+    for (const q of this.aurPools || []) q.m.opacity = (1 - dk) * swk(beat, AURORA) * q.k * (0.65 + 0.35 * Math.sin(this.t * 0.5 + q.ph));
     this.skyStars.visible = !dk; this.morning.visible = !!dk;
     if (cam) { this.skyDome.position.copy(cam); this.skyStars.position.copy(cam); this.morning.position.copy(cam); this.aurG.position.set(cam.x, 0, cam.z); this.aurG.rotation.y = this.aurYaw; }
     this.skyMat.uniforms.uH.value.copy(bg);
@@ -6575,7 +6582,7 @@ export class World {
     }
     const c1 = this.posAt(Math.min(213, this.endBeat - 2));
     const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = cloudSeaMat()));
-    lake.position.set(c1.x, -48, c1.z);
+    lake.position.set(c1.x, -48, c1.z);   // (deep: brought nearer it lit the whole valley and the crystals lost their dark)
     { const n = 700, pos = new Float32Array(n * 3);                    // the stars in the lake
       for (let i = 0; i < n; i++) { const a = rv() * 6.28, d = 30 + Math.sqrt(rv()) * 260; pos[i * 3] = c1.x + Math.cos(a) * d; pos[i * 3 + 1] = -47.8; pos[i * 3 + 2] = c1.z + Math.sin(a) * d; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
