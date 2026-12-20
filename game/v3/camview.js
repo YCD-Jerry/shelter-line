@@ -48,7 +48,7 @@ export const VIEWS = [
   { b: 316.2, turn: 6, tilt: -2, far: 0.96, ease: 4 },     // his desk of screens
   { b: 323.6, turn: -6, tilt: 0, far: 0.98, ease: 4 },     // the kitchen, the tree
   { b: 334.2, turn: 10, tilt: -10, far: 1.04, ease: 4.5 }, // the shrine: low, down the path under the cherries
-  { b: 342.2, turn: 0, tilt: -5, far: 1.0, ease: 4 },      // the red gates
+  { b: 342.2, turn: 0, tilt: 3, far: 1.0, ease: 4 },       // the red gates (pass 2: a little higher, to see the line through them)
   { b: 350.4, turn: -8, tilt: 0, far: 1.02, ease: 4.5 },   // the hangar
   { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },    // the hill: low, the red sky and the planet over the city
   { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },    // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it

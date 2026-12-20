@@ -1111,6 +1111,10 @@ const clumpGeoSoft = (k) => geo('clumpS' + k, () => {     // (round 13, Jerry 20
   const g = shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 3), 0.14, 280 + k), 0.58, 1.08, 0.3), p = g.attributes.position, n = new Float32Array(p.count * 3), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) * 1.25, p.getZ(i)).normalize(); n[i * 3] = v.x; n[i * 3 + 1] = v.y; n[i * 3 + 2] = v.z; }
   g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g; });
+const clumpGeoMid = (k) => geo('clumpM' + k, () => {     // (round 14 pass 2) the soft lump with fewer faces, for the many instanced bushes
+  const g = shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 2), 0.16, 280 + k), 0.58, 1.08, 0.3), p = g.attributes.position, n = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) * 1.25, p.getZ(i)).normalize(); n[i * 3] = v.x; n[i * 3 + 1] = v.y; n[i * 3 + 2] = v.z; }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g; });
 const clumpGeoFine = (k) => geo('clumpF' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 2), 0.2, 260 + k), 0.58, 1.08, 0.3));   // smaller facets, for crowns seen up close
 // a tree trunk: tapering, with a flared foot and a slight lean; 1 tall, ~1 across at the foot
 const trunkGeo = (k) => geo('trunk' + k, () => {
@@ -1151,7 +1155,7 @@ function makeShrub(r) {
   const g = new THREE.Group(), clumps = [], n = 3 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) {
     const s = 0.6 + r() * 0.5, a = r() * 6.28, d = i ? 0.5 + r() * 0.4 : 0;
-    const c = mesh(clumpGeo(i % 3), flatMatV(GREENS[i % GREENS.length]), Math.cos(a) * d, s * 0.8 + (i ? 0 : 0.3), Math.sin(a) * d); c.scale.setScalar(s); g.add(c); clumps.push(c);
+    const c = mesh(clumpGeoSoft(i % 3), softMatV(GREENS[i % GREENS.length]), Math.cos(a) * d, s * 0.8 + (i ? 0 : 0.3), Math.sin(a) * d); c.scale.setScalar(s); g.add(c); clumps.push(c);
   }
   return { g, w: 2.2, d: 2.2, h: 1.9, kind: 'shrub', react() {
     clumps.forEach((c, i) => { const s0 = c.scale.x; tween(0.35, k => c.scale.setScalar(s0 * (1 + 0.2 * Math.sin(Math.PI * k))), i * 0.03); });
@@ -1587,7 +1591,7 @@ const bloomPhrase = (beat) => beat < M_STONES ? 'slope' : beat < M_HIGH ? 'stone
 function makeBloom(r, cols, big = 1) {
   const g = new THREE.Group(), sway = new THREE.Group(); g.add(sway);
   const heads = [], n = 6 + Math.floor(r() * 3), col = cols[Math.floor(r() * cols.length)], col2 = cols[Math.floor(r() * cols.length)];
-  for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(), c = mesh(clumpGeo(i % 3), flatMatV(MGREENS[(i * 2 + 1) % MGREENS.length]), Math.cos(a) * 0.28 * big, 0.2 * big, Math.sin(a) * 0.28 * big); c.scale.set(0.42 * big, 0.3 * big, 0.42 * big); sway.add(c); }
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(), c = mesh(clumpGeoSoft(i % 3), softMatV(MGREENS[(i * 2 + 1) % MGREENS.length]), Math.cos(a) * 0.28 * big, 0.2 * big, Math.sin(a) * 0.28 * big); c.scale.set(0.42 * big, 0.3 * big, 0.42 * big); sway.add(c); }
   const pet = petalsGeo(9, 0.2 * big, 0.065 * big, 0.38), stemM = flatMat(0x5f9a3a), midM = mat(0xffc02e, { r: 0.6 });
   for (let i = 0; i < n; i++) {
     const a = i / n * 6.28 + r() * 0.5, lean = 0.12 + r() * 0.3, h = (0.6 + r() * 0.45) * big;
@@ -1626,7 +1630,7 @@ function makeMeadowBush(r, cols) {
   const c0 = cols && cols[Math.floor(r() * cols.length)], n0 = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1);
   for (let i = 0; i < n; i++) {
     const s = 0.55 + r() * 0.45, a = r() * 6.28, d = i ? 0.45 + r() * 0.4 : 0;
-    const c = mesh(clumpGeo(i % 3), flatMatV(MGREENS[(i + 2) % MGREENS.length]), Math.cos(a) * d, s * 0.78 + (i ? 0 : 0.25), Math.sin(a) * d); c.scale.setScalar(s); g.add(c); clumps.push(c);
+    const c = mesh(clumpGeoSoft(i % 3), softMatV(MGREENS[(i + 2) % MGREENS.length]), Math.cos(a) * d, s * 0.78 + (i ? 0 : 0.25), Math.sin(a) * d); c.scale.setScalar(s); g.add(c); clumps.push(c);
     if (!cols) continue;
     for (let j = 0; j < 4; j++) {                         // flowers sit on the lump's skin, facing out
       const th = r() * 6.28, ph = 0.25 + r() * 1.0; n0.set(Math.cos(th) * Math.sin(ph), Math.cos(ph), Math.sin(th) * Math.sin(ph));
@@ -2453,6 +2457,10 @@ function makeToro(r) {
 // a cherry tree (the film, bars 70.7-71.6: an old cherry over the path): a leaning dark trunk that forks, and a wide,
 // low, layered crown of blossom in several pinks
 const SAKURAC = [0xf7c9da, 0xf2b3c9, 0xfbdde8, 0xeea0bd, 0xf9d2e2];
+const blossomGeo = (k) => geo('blossomS' + k, () => {      // a lump of blossom: few faces, but shaded smooth (its normals point out from its middle)
+  const g = jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.1, 880 + k), p = g.attributes.position, n = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); n[i * 3] = v.x; n[i * 3 + 1] = v.y; n[i * 3 + 2] = v.z; }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); return g; });
 function makeCherry(r, s = 1) {
   // an old cherry: a short leaning trunk that forks, crooked limbs reaching out and up, and at their ends clouds of
   // small blossom clusters in several pinks (many small lumps, not a few big ones), a little petal snow under it
@@ -2471,11 +2479,12 @@ function makeCherry(r, s = 1) {
   const lean = new THREE.Vector3((r() - 0.5) * 0.5, 1, (r() - 0.5) * 0.5).normalize();
   grow(new THREE.Vector3(0, 0, 0), lean, 1.7 + r() * 0.5, 0.3, 3);
   const parts = [[], [], []], bl = [0xf7c9da, 0xf0b0c8, 0xfbe0ea];
-  for (const t of tips) for (let k = 0; k < 7; k++) {
-    const rr = 0.38 + r() * 0.42, o = new THREE.Vector3((r() - 0.5) * 1.5, (r() - 0.3) * 0.8, (r() - 0.5) * 1.5).add(t);
-    parts[Math.floor(r() * 3)].push([geo('blossom' + (k % 3), () => jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.18, 880 + k)).clone().scale(rr, rr * 0.8, rr), o.x, o.y, o.z]);
+  // (round 14 pass 2, Jerry: the faceted look reads as low resolution) soft, finely subdivided lumps, darker underneath
+  for (const t of tips) for (let k = 0; k < 8; k++) {
+    const rr = 0.3 + r() * 0.4, o = new THREE.Vector3((r() - 0.5) * 1.6, (r() - 0.3) * 0.85, (r() - 0.5) * 1.6).add(t);
+    parts[Math.floor(r() * 3)].push([blossomGeo(k % 3).clone().scale(rr, rr * 0.8, rr), o.x, o.y, o.z]);
   }
-  parts.forEach((L, k) => { if (!L.length) return; const m = mesh(mergeGeos(L), setWind(new THREE.MeshStandardMaterial({ color: bl[k], roughness: 0.75, flatShading: false }), 0.04, 1), 0, 0, 0); m.castShadow = true; g.add(m); });
+  parts.forEach((L, k) => { if (!L.length) return; const m = mesh(mergeGeos(L), setWind(new THREE.MeshStandardMaterial({ color: bl[k], roughness: 0.8 }), 0.04, 1), 0, 0, 0); m.castShadow = true; g.add(m); });
   g.scale.setScalar(s); g.rotation.y = r() * 6.28;
   let top = 0, spread = 0; for (const t of tips) { top = Math.max(top, t.y); spread = Math.max(spread, Math.hypot(t.x, t.z)); }
   return { g, w: 1, d: 1, h: (top + 0.8) * s, crown: (spread + 1) * s, kind: 'cherry' };
@@ -3492,10 +3501,10 @@ export class World {
     }
     make(fl, petalsGeo(8, 0.15, 0.05, 0.22, 2), new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), flat, p => p.col);
     make(fl, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)), () => 0xffc02e);
-    const rockM = new THREE.MeshStandardMaterial({ color: 0xcdc6b6, vertexColors: true, flatShading: true, roughness: 0.95 });
-    const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 0.05, 0);
+    const rockM = new THREE.MeshStandardMaterial({ color: 0xcdc6b6, vertexColors: true, roughness: 0.95 });
+    const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.05, 0);
     for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), rockGeo(k), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
-    for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), clumpGeo(k), bushM, p => M.compose(v.set(p.x, p.gy + p.s * 0.5, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * 0.8, p.s)), p => p.col);
+    for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), clumpGeoMid(k), bushM, p => M.compose(v.set(p.x, p.gy + p.s * 0.5, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * 0.8, p.s)), p => p.col);
   }
   // ------------------------------------------------------------ depth: the room has walls (learned from the official
   // levels: tall things on both sides of the picture, strings across overhead, one bright place far ahead)
@@ -4205,7 +4214,7 @@ export class World {
     meadowMk('mcap', mossCapGeo(), new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.95 }));
     meadowMk('mpuff', geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
     canyonMk('tuft', tuftGeo(), flatMat(0x7f9a4e));
-    canyonMk('bush', clumpGeo(1), new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.85 }));
+    canyonMk('bush', clumpGeoMid(1), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));   // (pass 2: soft, not faceted)
     const BG = bookGeos(), XG = boxGeos();
     const roomKinds = (mk) => {        // her room's things (also the bath's towels and jars, and her room again at dusk)
     mk('book', BG.cover, new THREE.MeshStandardMaterial({ roughness: 0.75 }));
@@ -4454,7 +4463,8 @@ export class World {
     // and falling to the floor ahead, where they lie glinting
     const nS = 360, triG = new THREE.BufferGeometry();
     triG.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.55, -0.3, 0, -0.05, 0.6, 0], 3)); triG.computeVertexNormals();
-    const shardM = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.08, metalness: 0.55, emissive: 0x9fc8ff, emissiveIntensity: 0.35, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const shardM = new THREE.MeshStandardMaterial({ color: 0xe8f4ff, roughness: 0.08, metalness: 0.0, emissive: 0xbfe0ff, emissiveIntensity: 0.7,   // (pass 2: metal glass with nothing to mirror read as black flecks)
+      transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
     const shardI = new THREE.InstancedMesh(triG, shardM, nS); shardI.frustumCulled = false; shardI.visible = false; shardI.renderOrder = 5;
     const chipI = new THREE.InstancedMesh(rbox(1, 1, 1, 0.08), rimM, 14); chipI.frustumCulled = false; chipI.visible = false;
     const nx = nE.x, nz = nE.z, tx = -nz, tz = nx, sh = [];
@@ -5566,7 +5576,7 @@ export class World {
   }
   // one mesh of all the stones (baked shading x their colour), each rising with the front
   stoneMesh(list, seed, round = false) {
-    const vars = [0, 1, 2, 3].map(i => round ? shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.34, seed + i).scale(1, 0.72, 1), 0.58, 1.06, 0.22).toNonIndexed()
+    const vars = [0, 1, 2, 3].map(i => round ? stoneGeo(seed + i, 3 + (i % 3), 0.22, 16).toNonIndexed()     // (round 14 pass 2: smooth cut stones, not faceted lumps)
       : shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 1, 2), 0.22, seed + i), 0.62, 1.05, 0.25).toNonIndexed());
     const pos = [], nor = [], col = [], wb = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), nm = new THREE.Matrix3();
     list.forEach((s, i) => {
@@ -7760,8 +7770,9 @@ export class World {
       const zn = 'park', b1 = NURSE;
       hero(zn, () => makeSwingSet(r), 294.6, 3.2, 5.5); hero(zn, () => makeSwingSet(r), 296.5, 4, 7);
       hero(zn, () => makeSlide(r), 298.4, 3.5, 6); hero(zn, () => makeSandbox(r), 301.6, 2.6, 5, false); hero(zn, () => makeSandbox(r), 303.5, 3, 6, false);
-      along(PARK - 1, b1, 6, 9, (m, sd) => { tryPut(zn, () => makeTree(rng(Math.floor(m.x * 13 + m.z * 7)), false, PG, true), m, sd, 7, 13, true, 3.4); });
-      along(PARK - 1, b1, 7, 11, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.4 ? makeBench(r) : k < 0.7 ? makeMeadowBush(r, BLOOMC.field) : makeBloom(r, BLOOMC.field), m, sd, 2.4, 5, false); });
+      along(PARK - 1, b1, 4, 6.5, (m, sd) => { tryPut(zn, () => makeTree(rng(Math.floor(m.x * 13 + m.z * 7)), r() < 0.3, PG, true), m, sd, 6, 13, true, 3.4); });
+      along(PARK - 1, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.25 ? makeBench(r) : k < 0.6 ? makeMeadowBush(r, BLOOMC.field) : k < 0.8 ? makeShrub(r) : makeBloom(r, BLOOMC.field), m, sd, 2.2, 6, false); });
+      along(PARK, b1, 4, 7, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.5 ? makeMossRock(r) : makeBloom(r, BLOOMC.swing), m, sd, 1.8, 3.2, false); });
       along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => makeRail(4 + r() * 3), m, sd, 5.5, 8, false); });
       along(PARK + 1, b1, 12, 18, (m, sd) => { tryPut(zn, () => makeParkBall(r), m, sd, 2, 3.5, false); });
     }
@@ -7816,15 +7827,15 @@ export class World {
     if (SHRINE < this.endBeat) {
       const zn = 'shrine', b1 = HANGAR;
       along(SHRINE - 1, b1, 3, 5, (m, sd) => { tryPut(zn, () => makeCherry(rng(Math.floor(m.x * 31 + m.z * 17)), 1.05 + r() * 0.3), m, sd, 4.5, 11, true, 3.4); });
-      along(SHRINE, b1, 2.0, 3.2, (m, sd) => { const k = r(); tryPut(zn, () => { if (k < 0.5) { const t = makeToro(r); t.g.scale.setScalar(1.6); t.w *= 1.6; t.d *= 1.6; t.h *= 1.6; return t; } return k < 0.8 ? makeMossRock(r) : makeGardenTree(r); }, m, sd, 2.0, 3.8, false); });
+      along(SHRINE, b1, 2.0, 3.2, (m, sd) => { const k = r(); tryPut(zn, () => { if (k < 0.5) { const t = makeToro(r); t.g.scale.setScalar(1.6); t.w *= 1.6; t.d *= 1.6; t.h *= 1.6; return t; } return k < 0.8 ? makeMossRock(r) : makeShrub(r); }, m, sd, 2.0, 3.8, false); });
       along(340, b1, 3, 5, (m, sd) => { tryPut(zn, () => makeRedFence(3 + r() * 2), m, sd, 2.6, 3.6, false); });
       // the red gates over the way, one after another (each on a straight, standing across it)
       for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; if (b.beat < 340.5 || a.beat > Math.min(b1 - 0.3, this.endBeat - 1)) continue;
         const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-        for (let s = 2.2; s < L - 2.2; s += 3.4) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 3.4, 4.0);
-          const x = a.x + ux * s, z = a.z + uz * s; if (!clear(x, z, 0.3, 4.4, bt)) continue;
+        for (let s = 2.4; s < L - 2.4; s += 4.2) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 4.8, 3.6);
+          const x = a.x + ux * s, z = a.z + uz * s;      // (pass 2: no sight test: the gates stand over the way, low enough that the camera sees the line through them)
           t.g.position.set(x, Y, z); t.g.rotation.y = a.dir === 'A' ? Math.PI / 2 : 0; add(zn, t.g, bt, 3.2);
-          for (const sd of [-1, 1]) this.boxes.push({ x0: x + uz * sd * 1.7 - 0.3, x1: x + uz * sd * 1.7 + 0.3, z0: z + ux * sd * 1.7 - 0.3, z1: z + ux * sd * 1.7 + 0.3 }); } }
+          for (const sd of [-1, 1]) this.boxes.push({ x0: x + uz * sd * 2.4 - 0.3, x1: x + uz * sd * 2.4 + 0.3, z0: z + ux * sd * 2.4 - 0.3, z1: z + ux * sd * 2.4 + 0.3 }); } }
       { const n = this.low ? 240 : 460, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color(), M = mids(SHRINE - 1, b1);
         for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0]; L.push({ x: m.x + (r() - 0.5) * 26, z: m.z + (r() - 0.5) * 26, y0: r() * 9, sp: 0.6 + r() * 0.6, ph: r() * 6.28, s: 0.14 + r() * 0.1 }); im.setColorAt(i, cc.set(SAKURAC[i % SAKURAC.length])); }
         im.frustumCulled = false; add(zn, im, SHRINE, 3, false); F.petals = { im, L }; }
@@ -8010,7 +8021,7 @@ export class World {
     if (F.isles) for (const I of F.isles) if (I.g.visible) I.g.position.y = I.y + Math.sin(this.t * 0.4 + I.ph) * 0.5;
     if (F.starPod && F.starPod.g.visible) { F.starPod.g.rotation.y += dt * 0.15; F.starPod.g.position.y = F.starPod.y + Math.sin(this.t * 0.5) * 0.6; const k = clamp((beat - (F.starPod.hide - 2)) / 2, 0, 1); F.starPod.g.scale.setScalar(1.2 * (1 - k) + 0.001); F.starPod.g.userData.tw.material.opacity = 0.55 * (1 - k); }
     if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : '', SK = { hill: [0x2a0a1e, 0xa83a4a, 0.25, 0], launch: [0x06121c, 0x1a3a4a, 0.6, 0], void: [0x03050e, 0x0a1430, 0.8, 0.5], stars: [0x020210, 0x0c0c2a, 1.3, 1.25], isle: [0x3a8ae0, 0xcfe8ff, 0, 0] }[zn];
-      D.dome.visible = !!SK && beat > HILL - swa(HILL); if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 1.5)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 1.5));
+      D.dome.visible = !!SK && beat > HILL - swa(HILL); if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
         D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || zn === 'void' ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t;
         if (zn === 'isle' && beat < ISLE + 3.4) { D.sm.uniforms.uTop.value.setHex(0x9aa8b6); D.sm.uniforms.uHor.value.setHex(0x9aa8b6); } } }
   }
