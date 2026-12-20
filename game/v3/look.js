@@ -203,12 +203,14 @@ const CLIFFL = F([0.76, 0.62, 1.26], 0.9, 0.12, [0.92, 0.7, 1.0], 0.75, 0.16, 0.
 const BATHL = F([0.84, 0.88, 1.1], 0.75, 0.1, [0.95, 0.96, 1.0], 0.45, 0.06, 0.07, 0, 0);     // the bath, grey daylight
 const BWL = F([0.94, 0.94, 0.98], 0.6, 0.12, [1, 1, 1], 0.5, 0.14, 0.1, 0, 0);                // black and white
 const DUSKL = F([0.68, 0.68, 1.22], 0.9, 0.1, [0.7, 0.8, 1.0], 0.6, 0.06, 0.07, 0, 0);        // her room at dusk, blue window light
+const SKYL = F([0.82, 0.9, 1.14], 0.75, 0.14, [0.95, 0.98, 1.0], 0.55, 0.12, 0.07, 0.15, 0.2);  // bar 65: the glass box in the pale blue sky
+const STREETL = F([0.72, 0.8, 1.2], 0.9, 0.1, [1.0, 0.9, 0.74], 0.65, 0.14, 0.08, 0.35, 0.8);   // bars 65.3-68: the street on a clear afternoon
 // keys: held from one to the next, blended in between (a cut's two keys sit either side of its front's run)
 const KEYS = [
   [-99, ROOM], [19.5, ROOM], [23.5, DOMEL], [44, DOMEL], [48, SOILL], [58, SOILL], [62.6, WHITE], [63.4, SKETCH], [74.3, SKETCH], [76, CANY],
   [102.3, CANY], [104.5, CANYG], [106.3, CANYG], [108, CAVEL], [115.3, CAVEL], [117, AUR], [125, AUR], [127.4, WHITE], [129.5, MEAD], [174, MEAD],
   [177.5, MNIGHT], [189.6, MNIGHT], [191.5, BAMB], [205, BAMB], [208.5, CLIFFL], [222.75, CLIFFL], [224.45, BATHL], [231.8, BATHL], [233.5, BWL],
-  [245.85, BWL], [247.55, DUSKL], [999, DUSKL],
+  [245.85, BWL], [247.55, DUSKL], [255.7, DUSKL], [257.4, SKYL], [257.9, SKYL], [259.6, STREETL], [999, STREETL],
 ];
 // once a frame: this place's finish, the sky's colour for the air, the clock, and a front if one is running
 export function lookUpdate(beat, t, skyCol, front, sunCol) {

@@ -34,6 +34,9 @@ export const VIEWS = [
   { b: 229.4, turn: 4, tilt: -1, far: 1, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
   { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
   { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 4 }, // her room at dusk
+  { b: 257.6, turn: 4, tilt: -9, far: 1.08, ease: 4 },  // (round 12) bar 65.1: her room a glass box in the sky: lower and back, to see the box afloat over the clouds ahead
+  { b: 261.8, turn: 6, tilt: -10, far: 1.0, ease: 4.5 }, // the street on her tablet: lower, round to look down the street between the houses
+  { b: 267, turn: 0, tilt: -13, far: 0.98, ease: 4.5 },  // rebuilt, real: lower still, the wires across the sky and the light pillar far down it
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
 // the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }

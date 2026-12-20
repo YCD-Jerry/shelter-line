@@ -38,6 +38,7 @@ export const BAMBOO = 192, CLIFF = 208;   // bar 49 the bamboo shallows (crystal
 // bars 57-64, reality breaks in: the film's hard cuts, frame by frame (2026-12-17): bar 56.4+ the bath (out of the dark
 // cliff), bar 59.1+ black and white, bar 62.3+ her room at dusk
 export const BATH = 223.45, BW = 232.5, DUSK = 246.55;
+export const SKY = 256.4, DRAW = 258.6, PIXEL = 264;   // bars 65-68 (round 12): her room a glass box in the pale blue sky; the street on her tablet as a line drawing; rebuilt by cyan pixels
 const REALD = 11;                // the floor of bars 57-64 is a slab this deep (the bath stands up out of the dead land)
 // the meadow's phrases, from the film (bars 33-48): 33-35 running over the grass; 36-38.2 the stones rise and carry the
 // line up onto high ground (path.js LIFTS[0]); 38.3-42 the swing oak, the picture flickers (42); 43-44 a lone tree under
@@ -1573,7 +1574,7 @@ const SWA = 0.7, SWB = 1.0;                                     // beats it star
 const swk = (beat, c) => smooth((beat - (c - SWA)) / (SWA + SWB));   // 0 before, 1 after
 // the colour of the cells that light up for a moment where a front has just passed (look.js): the film builds and takes
 // down her worlds in glowing tiles (bars 12-15, 20, 23, 31); in each place's own light, pale in the real world
-const FRONTC = { snow: 0xffe6b0, cave: 0x8ff0ff, aurora: 0x9cffd8, bath: 0xeef4ff, bw: 0xffffff, dusk: 0xb4c8ff };
+const FRONTC = { snow: 0xffe6b0, cave: 0x8ff0ff, aurora: 0x9cffd8, bath: 0xeef4ff, bw: 0xffffff, dusk: 0xb4c8ff, sky: 0xe6f4ff, street: 0xbcd4ff, pixel: 0x5ff6ff };
 function stretchCuts(K) {        // a palette cut (two keys a hair apart) becomes a change over the front's run
   for (let i = 1; i < K.length - 1; i++) if (K[i + 1].b - K[i].b < 0.1) {
     const c = K[i + 1].b; K[i].b = Math.max(K[i - 1].b + 0.05, c - SWA); K[i + 1].b = Math.min((K[i + 2] ? K[i + 2].b : 1e9) - 0.05, c + SWB);
@@ -1798,6 +1799,30 @@ function roadTex() {
     for (let i = 0; i < 70; i++) { const c = 140 + Math.floor(r() * 80); g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath(); g.ellipse(r() * W, r() * W, 1.5 + r() * 2.5, 1 + r() * 2, r() * 3, 0, 6.28); g.fill(); }
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
 }
+// bar 65 (the film: her room a glass box in a pale blue sky): pale glass tiles, a cool sheen across each, fine seams
+let SKYT = null, STREETT = null;
+function skyTileTex() {
+  return SKYT || (SKYT = (() => { const t = canvasTex(512, 512, (g, W) => {
+    const r = rng(6501), n = 8, s = W / n;
+    g.fillStyle = '#b9cde4'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const c = 236 + Math.floor(r() * 10), x = i * s + 1.5, y = j * s + 1.5, w = s - 3;
+      g.fillStyle = `rgb(${c - 10},${c - 3},${c + 6})`; g.fillRect(x, y, w, w);
+      const gr = g.createLinearGradient(x, y + w, x + w, y); gr.addColorStop(0, 'rgba(160,190,230,.25)'); gr.addColorStop(0.55, 'rgba(255,255,255,0)'); gr.addColorStop(0.62, 'rgba(255,255,255,.35)'); gr.addColorStop(0.7, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x, y, w, w);
+    }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+}
+// the street (the film, bar 67: a quiet residential street): grey asphalt, a little worn, patched here and there
+function streetTex() {
+  return STREETT || (STREETT = (() => { const t = canvasTex(512, 512, (g, W) => {
+    const r = rng(6502); g.fillStyle = '#86868a'; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < 5200; i++) { const c = 100 + Math.floor(r() * 70), s = 1 + r() * 2.2; g.fillStyle = `rgba(${c},${c},${c + 3},${0.3 + r() * 0.4})`; g.fillRect(r() * W, r() * W, s, s); }
+    for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(${90 + r() * 30},${90 + r() * 30},${96 + r() * 30},.35)`; g.fillRect(r() * W, r() * W, 30 + r() * 120, 20 + r() * 60); }
+    g.strokeStyle = 'rgba(60,60,64,.5)'; g.lineWidth = 1.2;
+    for (let k = 0; k < 6; k++) { let x = r() * W, y = r() * W, a = r() * 6.28; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 6; q++) { a += (r() - 0.5) * 1.3; x += Math.cos(a) * 12; y += Math.sin(a) * 12; g.lineTo(x, y); } g.stroke(); }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
+}
 // soft heaped cloud, white (tinted by the sprite): the dark clouds under the planet
 function cloudTex() {
   return CLOUDT || (CLOUDT = canvasTex(256, 128, (g, W, H) => {
@@ -2002,15 +2027,127 @@ function makeTablet() {
   return g;
 }
 
+
+// ------------------------------------------------------------ bars 65-68 (round 12): the street on her tablet
+// a hip roof (the film's street: low tiled roofs, eaves all round): a rectangle at the eaves, a ridge along the long side
+function hipRoofGeo(W, D, h) {
+  const key = `hip${W.toFixed(1)},${D.toFixed(1)},${h.toFixed(1)}`;
+  return geo(key, () => {
+    const a = W / 2, b = D / 2, rr = Math.max(0, a - b) * 0.9, pos = [];
+    const A = [-a, 0, -b], B = [a, 0, -b], C = [a, 0, b], Dd = [-a, 0, b], R0 = [-rr, h, 0], R1 = [rr, h, 0];
+    const tri = (p, q, w) => pos.push(...p, ...q, ...w);
+    tri(Dd, C, R1); tri(Dd, R1, R0); tri(B, A, R0); tri(B, R0, R1); tri(C, B, R1); tri(A, Dd, R0);
+    tri(A, B, C); tri(A, C, Dd);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  });
+}
+const UNITB = () => geo('unitBoxB', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
+const HOUSEC = [      // walls, lower walls / boards, roof, trim (the film's street: cream and grey render, dark wood, slate and brown tiles)
+  [0xe9e1d2, 0x6b5442, 0x4b5462, 0xd9d2c6], [0xd8d6d0, 0xb9b4aa, 0x3e4652, 0xf0ece4], [0xefe6d6, 0x8a6a50, 0x6a4a3c, 0xe0d8ca],
+  [0xcfc9bf, 0x5a4a3e, 0x55606c, 0xe4ded2], [0xf2ede4, 0xa49a8a, 0x4a3e3a, 0xd8d0c2], [0xe2d6c4, 0x6e5a48, 0x5c6672, 0xeee6d8]];
+// a house of the street: one or two storeys, a hip roof, a skirt of roof over the ground floor, windows, a sliding door,
+// a balcony rail upstairs, an air conditioner on the side. Front: local +z.
+function makeHouse(r, W, D, two) {
+  const g = new THREE.Group(), B = UNITB(), [cw, cl, cr, ct] = HOUSEC[Math.floor(r() * HOUSEC.length)];
+  const box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
+  const wallM = mat(cw, { r: 0.88 }), lowM = mat(cl, { r: 0.8 }), roofM = mat(cr, { r: 0.55, side: THREE.DoubleSide }), trimM = mat(ct, { r: 0.6 });
+  const glassM = mat(0x34465a, { r: 0.12, m: 0.4 }), frameM = mat(0xcfccc4, { r: 0.45, m: 0.3 }), H1 = 2.9, H2 = two ? 2.7 : 0;
+  box(W + 0.1, 0.35, D + 0.1, mat(0x9c978e, { r: 0.95 }), 0, 0, 0);
+  box(W, H1, D, r() < 0.45 ? lowM : wallM, 0, 0.35, 0);
+  let top = 0.35 + H1;
+  if (two) {
+    const sk = mesh(hipRoofGeo(W + 1.0, D + 1.0, 0.55), roofM, 0, top - 0.05, 0); g.add(sk);   // the skirt roof over the ground floor
+    box(W - 0.5, H2, D - 0.6, wallM, 0, top, -0.15); top += H2;
+  }
+  const rf = mesh(hipRoofGeo((two ? W - 0.5 : W) + 1.1, (two ? D - 0.6 : D) + 1.1, 1.35 + r() * 0.5), roofM, 0, top - 0.02, two ? -0.15 : 0); g.add(rf);
+  box((two ? W - 0.5 : W) + 1.14, 0.12, (two ? D - 0.6 : D) + 1.14, trimM, 0, top - 0.1, two ? -0.15 : 0, false);   // the fascia under the eaves
+  // the ground floor's front: a sliding glass door and a window; upstairs two windows and a balcony
+  const zf = D / 2 + 0.02, win = (x, y, w, h, z) => { box(w + 0.16, h + 0.16, 0.06, frameM, x, y - 0.08, z, false); box(w, h, 0.08, glassM, x, y, z + 0.01, false); box(0.05, h, 0.1, frameM, x, y, z + 0.02, false); };
+  const dx = (r() - 0.5) * W * 0.3;
+  win(dx - W * 0.18, 0.4, Math.min(1.9, W * 0.32), 2.1, zf);
+  win(dx + W * 0.24, 1.3, Math.min(1.4, W * 0.22), 1.1, zf);
+  box(Math.min(2.3, W * 0.4), 0.08, 0.7, trimM, dx - W * 0.18, 2.62, zf + 0.3, false);   // a little canopy over the door
+  if (two) {
+    const zu = (D - 0.6) / 2 - 0.15 + 0.02, y2 = 0.35 + H1 + 0.55;
+    win(-W * 0.2, y2, 1.25, 1.35, zu); win(W * 0.2, y2, 1.25, 1.35, zu);
+    if (r() < 0.65) {               // the balcony: a slab and a rail of thin bars
+      const bw = W * 0.62, bz = zu + 0.45;
+      box(bw, 0.1, 0.9, trimM, -W * 0.05, y2 - 0.55, bz, false);
+      box(bw, 0.05, 0.05, frameM, -W * 0.05, y2 + 0.4, bz + 0.42, false);
+      for (let k = 0; k <= 10; k++) box(0.035, 0.95, 0.035, frameM, -W * 0.05 - bw / 2 + bw * k / 10, y2 - 0.55, bz + 0.42, false);
+    }
+  }
+  const sd = r() < 0.5 ? 1 : -1;      // an air conditioner and a drainpipe on one side
+  box(0.3, 0.55, 0.8, mat(0xe6e6e2, { r: 0.6 }), sd * (W / 2 + 0.15), 0.6, D * 0.1, false);
+  g.add(mesh(cyl(0.05, 0.05, top, 6), mat(0x8e8a84, { r: 0.6 }), sd * (W / 2 + 0.04), top / 2, D / 2 - 0.25, false));
+  return { g, w: W + 1.1, d: D + 1.1, h: top + 1.6, kind: 'house' };
+}
+// a low block wall along the front of a lot (grey render, a cap), a gap for the gate with two posts
+function makeBlockWall(r, L, gate) {
+  const g = new THREE.Group(), B = UNITB(), m = mat(0xc2bdb2, { r: 0.92 }), cap = mat(0xa9a49a, { r: 0.8 }), H = 1.05 + r() * 0.3;
+  const seg = (x0, x1) => { if (x1 - x0 < 0.3) return; const o = mesh(B, m, (x0 + x1) / 2, 0, 0); o.scale.set(x1 - x0, H, 0.2); g.add(o); const c = mesh(B, cap, (x0 + x1) / 2, H, 0, false); c.scale.set(x1 - x0 + 0.04, 0.07, 0.26); g.add(c); };
+  if (gate) { const gx = (r() - 0.5) * L * 0.4; seg(-L / 2, gx - 0.9); seg(gx + 0.9, L / 2); for (const px of [gx - 0.95, gx + 0.95]) { const o = mesh(B, cap, px, 0, 0); o.scale.set(0.32, H + 0.25, 0.32); g.add(o); } }
+  else seg(-L / 2, L / 2);
+  return { g, w: L, d: 0.3, h: H, kind: 'bwall' };
+}
+// a garden tree or hedge over a wall: rounded clumps of green
+function makeGardenTree(r) {
+  const g = new THREE.Group(), lm = mat([0x5c8a4c, 0x4e7c46, 0x6a9656][Math.floor(r() * 3)], { r: 0.85 }), H = 2.4 + r() * 2.2;
+  g.add(mesh(cyl(0.08, 0.12, H, 7), mat(0x5a4636, { r: 0.9 }), 0, H / 2, 0));
+  for (let k = 0; k < 4; k++) { const a = k * 1.9 + r(), s = 0.8 + r() * 0.7; const o = mesh(sphere(10), lm, Math.cos(a) * 0.55, H - 0.2 + r() * 0.8, Math.sin(a) * 0.55); o.scale.set(s, s * 0.8, s); g.add(o); }
+  return { g, w: 2.2, d: 2.2, h: H + 1.2, kind: 'gtree' };
+}
+// a concrete utility pole: crossarms, insulators, a transformer drum; the wires hang from its arms (wireAt)
+function makePole(r) {
+  const g = new THREE.Group(), cm = mat(0xaaa69e, { r: 0.85 }), dk = mat(0x4a4a4c, { r: 0.6 }), H = 9.2;
+  g.add(mesh(cyl(0.1, 0.15, H, 10), cm, 0, H / 2, 0));
+  const B = UNITB();
+  for (const [y, L] of [[H - 0.5, 1.9], [H - 1.25, 1.5]]) { const a = mesh(B, dk, 0, y, 0, false); a.scale.set(L, 0.1, 0.1); g.add(a);
+    for (const x of [-L / 2 + 0.1, 0, L / 2 - 0.1]) g.add(mesh(cyl(0.04, 0.05, 0.16, 6), mat(0xeeeeea, { r: 0.3 }), x, y + 0.13, 0, false)); }
+  if (r() < 0.5) g.add(mesh(cyl(0.26, 0.26, 0.85, 12), mat(0x8e9294, { r: 0.5, m: 0.3 }), 0.38, H - 2.6, 0));
+  const gd = mesh(cyl(0.165, 0.165, 1.6, 12, true), mat(0xf2d44a, { r: 0.6, side: THREE.DoubleSide }), 0, 1.0, 0, false); g.add(gd);   // the yellow guard sleeve at its foot
+  return { g, w: 0.4, d: 0.4, h: H, kind: 'pole', arms: [[-0.85, H - 0.36], [0, H - 0.36], [0.85, H - 0.36], [-0.65, H - 1.11], [0.65, H - 1.11]] };
+}
+// a vending machine (the film's street corners): white, a lit front of little cans in rows, a red band
+function makeVending(r) {
+  const g = new THREE.Group(), B = UNITB(), col = [0xe8423c, 0x2e6fd0, 0xf2f2ee][Math.floor(r() * 3)];
+  const body = mesh(B, mat(0xf4f4f0, { r: 0.45 }), 0, 0, 0); body.scale.set(1.05, 1.85, 0.8); g.add(body);
+  const band = mesh(B, mat(col, { r: 0.5 }), 0, 1.55, 0.02, false); band.scale.set(1.06, 0.26, 0.8); g.add(band);
+  const panel = mesh(B, mat(0xeaf2ff, { r: 0.3, e: 0xdfeaff, ei: 0.85 }), 0, 0.95, 0.4, false); panel.scale.set(0.86, 0.55, 0.02); g.add(panel);
+  const cm = [0xd84a3a, 0x3a8ad8, 0xf0c040, 0x4ab07a, 0xf4f0ea].map(c => mat(c, { r: 0.4, e: c, ei: 0.25 }));
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) g.add(mesh(cyl(0.045, 0.045, 0.14, 8), cm[(row * 6 + k) % 5], -0.33 + k * 0.132, 1.05 + row * 0.16 - 0.16, 0.43, false));
+  const slot = mesh(B, mat(0x2a2a2c, { r: 0.5 }), 0, 0.25, 0.4, false); slot.scale.set(0.6, 0.18, 0.03); g.add(slot);
+  const halo = glow(0xdfeaff, 2.4, 0.35); halo.position.set(0, 1.0, 0.7); g.add(halo);
+  return { g, w: 1.1, d: 0.85, h: 1.9, kind: 'vending' };
+}
+// a long concrete planter with clipped shrubs and a few flowers (a corner of the street; nothing happens to it)
+function makePlanter(r) {
+  const g = new THREE.Group(), B = UNITB();
+  const b = mesh(B, mat(0xbab4a8, { r: 0.92 }), 0, 0, 0); b.scale.set(1.4, 0.5, 0.55); g.add(b);
+  const soil = mesh(B, mat(0x4a3a2e, { r: 1 }), 0, 0.5, 0, false); soil.scale.set(1.3, 0.02, 0.45); g.add(soil);
+  const lm = mat(0x5e8c4a, { r: 0.85 });
+  for (let k = 0; k < 3; k++) { const o = mesh(sphere(10), lm, -0.45 + k * 0.45, 0.68, 0); o.scale.set(0.32, 0.26, 0.26); g.add(o); }
+  const fm = [mat(0xf2a6c0, { r: 0.6 }), mat(0xfff2f6, { r: 0.6 }), mat(0xf6d660, { r: 0.6 })];
+  for (let k = 0; k < 6; k++) g.add(sc(mesh(sphere(6), fm[k % 3], -0.6 + r() * 1.2, 0.82 + r() * 0.12, (r() - 0.5) * 0.3, false), 0.07));
+  return { g, w: 1.45, d: 0.6, h: 0.95, kind: 'planter' };
+}
+// a traffic cone, red with white bands, on a black square foot
+function makeCone(r) {
+  const g = new THREE.Group(), red = mat(0xe0442e, { r: 0.55 }), wht = mat(0xf6f4ee, { r: 0.5 });
+  const foot = mesh(UNITB(), mat(0x2a2a2c, { r: 0.8 }), 0, 0, 0); foot.scale.set(0.52, 0.06, 0.52); g.add(foot);
+  g.add(mesh(cyl(0.035, 0.22, 0.72, 16), red, 0, 0.42, 0));
+  for (const y of [0.36, 0.56]) g.add(mesh(cyl(0.2 - (y - 0.06) * 0.26, 0.205 - (y - 0.1) * 0.26, 0.09, 16), wht, 0, y, 0, false));
+  return { g, w: 0.56, d: 0.56, h: 0.8, kind: 'cone' };
+}
 export class World {
   constructor(scene, P, { startBeat = -2, endBeat = 64, gems = [], crowns = [], low = false, occ = false } = {}) {
     this.scene = scene; this.P = P; this.endBeat = endBeat; this.low = low; this.occ = occ; LOOKCFG.low = low;
     this.root = new THREE.Group(); scene.add(this.root);
     this.props = []; this.boxes = []; this.events = []; this.ev = 0; this.updaters = [];
     this.cornerProp = new Map(); this.uniqueMats = []; this.trees = [];
-    this.realObjs = { bath: [], bw: [], dusk: [] }; this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
+    this.realObjs = { bath: [], bw: [], dusk: [], sky: [], street: [] }; this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
     this.r = rng(20261216);
-    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK]]) this.sweepSet(n, c);
+    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL]]) this.sweepSet(n, c);
     this.t = 0;
     this.lights();
     this.domePlan();
@@ -2031,10 +2168,13 @@ export class World {
     const RO = this.realObjs, RF = this.realFloor || {}, CP = this.cutProps;
     this.clipTo('bath', RO.bath, 'new'); this.clipTo('bw', RO.bath, 'old');
     this.clipTo('bw', RO.bw, 'new'); this.clipTo('dusk', RO.bw, 'old');
-    this.clipTo('dusk', RO.dusk, 'new');
+    this.clipTo('dusk', RO.dusk, 'new'); this.clipTo('sky', RO.dusk, 'old');
+    this.clipTo('sky', RO.sky, 'new'); this.clipTo('street', RO.sky, 'old'); this.clipTo('street', RO.street, 'new');
     this.clipTo('bath', RF[9] || [], 'new'); this.clipTo('bw', RF[9] || [], 'old');
     this.clipTo('bw', RF[10] || [], 'new'); this.clipTo('dusk', RF[10] || [], 'old');
-    this.clipTo('dusk', RF[11] || [], 'new');
+    this.clipTo('dusk', RF[11] || [], 'new'); this.clipTo('sky', RF[11] || [], 'old');
+    this.clipTo('sky', RF[12] || [], 'new'); this.clipTo('street', RF[12] || [], 'old'); this.clipTo('street', RF[13] || [], 'new');
+    this.clipTo('sky', (CP.dusk || []).map(p => p.g), 'old'); this.clipTo('street', (CP.sky || []).map(p => p.g), 'old');
     this.clipTo('bath', (CP.cliff || []).map(p => p.g), 'old'); this.clipTo('bw', (CP.bath || []).map(p => p.g), 'old'); this.clipTo('dusk', (CP.bw || []).map(p => p.g), 'old');
     this.clipTo('bath', [...(this.cliffObjs || []), ...(this.iceFloor || []), ...(this.mtns || [])], 'old');
     this.clipTo('aurora', this.auroraObjs || [], 'new');
@@ -2046,7 +2186,7 @@ export class World {
     const P = this.P; let i = 0; while (i < P.length - 2 && P[i + 1].beat <= beat) i++;
     const p = P[i], s = (beat - p.beat) * MPB; return p.dir === 'A' ? { x: p.x + s, z: p.z } : { x: p.x, z: p.z + s };
   }
-  zone(beat) { return beat < DOME ? 'room' : beat < SOIL ? 'dome' : beat < CANYON ? 'soil' : beat < SNOW ? 'canyon' : beat < CAVE ? 'snow' : beat < AURORA ? 'cave' : beat < MEADOW ? 'aurora' : beat < BAMBOO ? 'meadow' : beat < CLIFF ? 'bamboo' : beat < BATH ? 'cliff' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : 'dusk'; }
+  zone(beat) { return beat < DOME ? 'room' : beat < SOIL ? 'dome' : beat < CANYON ? 'soil' : beat < SNOW ? 'canyon' : beat < CAVE ? 'snow' : beat < AURORA ? 'cave' : beat < MEADOW ? 'aurora' : beat < BAMBOO ? 'meadow' : beat < CLIFF ? 'bamboo' : beat < BATH ? 'cliff' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : 'street'; }
 
   // ------------------------------------------------------------ light and air
   lights() {
@@ -2131,7 +2271,14 @@ export class World {
       { b: 232.5, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.54, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
       { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
-      { b: 999, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      { b: 256.39, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      // bars 65.1-65.3 (the film): her room a glass box floating in a pale blue sky, soft white light, clouds all round below
+      { b: 256.4, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      { b: 258.59, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      // bars 65.3-68 (the film): the street on her tablet, a line drawing (post 'sketch' in the street's own light), rebuilt
+      // by cyan pixels into a quiet street on a clear afternoon: blue sky, warm sun, the light pillar far down it
+      { b: 258.6, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
+      { b: 999, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
     ]));
     let i = 0; while (i < K.length - 2 && K[i + 1].b <= beat) i++;
     const a = K[i], b = K[i + 1], t = clamp((beat - a.b) / (b.b - a.b), 0, 1), f = t * t * (3 - 2 * t);
@@ -2233,10 +2380,10 @@ export class World {
     this.grid = { x0, z0, nx, nz, on };
     const zone = new Uint8Array(nx * nz);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) { const cx = x0 + (i + 0.5) * CELL, cz = z0 + (j + 0.5) * CELL, bn = nearBeat(i * nz + j, cx, cz);
-      zone[i * nz + j] = bn >= DUSK ? 11 : bn >= BW ? 10 : bn >= BATH ? 9 : bn >= CLIFF + 0.6 ? 7 : bn >= BAMBOO ? 6 : bn >= M_HIGH - 0.25 && bn < M_DARK - 0.1 ? 8 : bn >= MEADOW ? 5 : bn >= CAVE + 0.1 ? 2 : bn >= CANYON ? 1 : bn >= SOIL ? 3 : bn > this.domeDoor - 4 && bn < SOIL + 4 && this.inDome(cx, cz, 0.7) ? 4 : 0;   // (the canyon's sand runs on a little into the snow, and is snowed on: the snow must not be seen coming)
+      zone[i * nz + j] = bn >= DRAW ? 13 : bn >= SKY ? 12 : bn >= DUSK ? 11 : bn >= BW ? 10 : bn >= BATH ? 9 : bn >= CLIFF + 0.6 ? 7 : bn >= BAMBOO ? 6 : bn >= M_HIGH - 0.25 && bn < M_DARK - 0.1 ? 8 : bn >= MEADOW ? 5 : bn >= CAVE + 0.1 ? 2 : bn >= CANYON ? 1 : bn >= SOIL ? 3 : bn > this.domeDoor - 4 && bn < SOIL + 4 && this.inDome(cx, cz, 0.7) ? 4 : 0;   // (the canyon's sand runs on a little into the snow, and is snowed on: the snow must not be seen coming)
       if (bn >= MEADOW && bn < BAMBOO) (this.meadowCells || (this.meadowCells = [])).push({ x: cx, z: cz, bn, y: zone[i * nz + j] === 8 ? HIGH : 0 }); }
     this.grid.zone = zone;
-    const Z6 = () => Array.from({ length: 12 }, () => []);   // (zones 0-11; 6, the bamboo shallows, is one plane of water instead; 8, the high ground, is grass like 5; 9-11 bars 57-64)
+    const Z6 = () => Array.from({ length: 14 }, () => []);   // (zones 0-11; 6, the bamboo shallows, is one plane of water instead; 8, the high ground, is grass like 5; 9-11 bars 57-64)
     const top = Z6(), uv = Z6(), side = Z6(), wt = Z6(), ws = Z6(), edgeCells = [], soil = this.soilCells = [], hiEdges = [], hiCells = [], cliffCells = [], iceEdges = this.iceEdges = [];
     const T = 9.6, TS = 14, D = 1.4;
     const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -2247,7 +2394,7 @@ export class World {
     // bars 57-64 change by hard cuts (the film): each place's floor runs on a little way under the next (the floor ahead
     // is there before the cut) and back a little way under the last (the floor just behind is the new one after it)
     const twin = (zz, bn) => zz === 7 ? (bn >= BATH - 2 ? 9 : -1) : zz === 9 ? (bn < BATH + 6 ? 7 : bn >= BW - 2 ? 10 : -1)
-      : zz === 10 ? (bn < BW + 6 ? 9 : bn >= DUSK - 2 ? 11 : -1) : zz === 11 ? (bn < DUSK + 6 ? 10 : -1) : -1;
+      : zz === 10 ? (bn < BW + 6 ? 9 : bn >= DUSK - 2 ? 11 : -1) : zz === 11 ? (bn < DUSK + 6 ? 10 : bn >= SKY - 2 ? 12 : -1) : zz === 12 ? (bn < SKY + 6 ? 11 : bn >= DRAW - 2 ? 13 : -1) : zz === 13 ? (bn < DRAW + 6 ? 12 : -1) : -1;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       if (!on[i * nz + j]) continue;
       const zz = zone[i * nz + j], ax = x0 + i * CELL, az = z0 + j * CELL, bx = ax + CELL, bz = az + CELL;
@@ -2365,6 +2512,8 @@ export class World {
     real(9, new THREE.MeshStandardMaterial({ map: bathTileTex(), roughness: 0.35, color: 0xffffff }), 0xe2d7c6);
     real(10, new THREE.MeshStandardMaterial({ map: roadTex(), roughness: 0.92, color: 0xffffff }), 0x3a3a3c);
     real(11, new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.7, color: 0xdccfe6 }), 0x5e5070);
+    real(12, new THREE.MeshStandardMaterial({ map: skyTileTex(), roughness: 0.18, metalness: 0.1, color: 0xffffff }), 0xc8dcf0);   // bar 65: a floor of pale glass tiles in the sky
+    real(13, new THREE.MeshStandardMaterial({ map: streetTex(), roughness: 0.9, color: 0xffffff }), 0x6e6a66);                    // the street: grey asphalt, white edge lines
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(side[0], 3)); sg.computeVertexNormals();
     const sd = new THREE.Mesh(sg, mat(COL.white, { r: 0.6 })); sd.receiveShadow = true; this.root.add(sd);
     this.edgeCells = edgeCells;
@@ -2915,6 +3064,7 @@ export class World {
     this.cliffSet();
     // bars 57-64: the bath, the black-and-white wood, her room at dusk
     this.realitySet();
+    this.tabletSet();
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
     this.piles();
     // bigger furniture a little further out, so the room feels full (room part only)
@@ -2942,11 +3092,12 @@ export class World {
       canyon: ['boulder', 'shrub', 'boulder'], snow: ['boulder', 'boulder', 'shrub'], cave: ['caverock', 'caverock'], aurora: ['pine', 'snowrock'],
       meadow: { slope: ['bloom', 'mrock', 'bloom', 'mbush'], stones: ['mrock', 'bloom', 'mrock'], swing: ['bloom', 'mrock', 'bloom', 'mbush'], lone: ['mrock', 'bloom', 'mrock'], night: ['bloom', 'mbush', 'bloom'] }[bloomPhrase(c.beat)],
       bamboo: ['gcrystal', 'gcrystal'], cliff: c.beat > CLIFF + 5 && k % 3 === 0 ? ['iceblock', 'icecrys'] : ['icecrys', 'iceblock'],
-      bath: ['towels', 'bucket', 'bottles', 'bunny'], bw: ['wbox', 'wbox'], dusk: ['cushion', 'books', 'lamp', 'cushion'] };
+      bath: ['towels', 'bucket', 'bottles', 'bunny'], bw: ['wbox', 'wbox'], dusk: ['cushion', 'books', 'lamp', 'cushion'],
+      sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'] };
     if (zone === 'meadow' && liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) return;   // up on the stones: past the corner there is only the drop (the tap writes code tiles, liftBurst)
     const kinds = KINDS[zone];
     const order = zone === 'room' ? kinds.slice().sort(() => r() - 0.5).sort((a, b) => (a === 'chest' ? -1 : 0) - (b === 'chest' ? -1 : 0))
-      : zone === 'dome' || zone === 'bath' || zone === 'dusk' ? kinds.slice().sort(() => r() - 0.5) : kinds;
+      : zone === 'dome' || zone === 'bath' || zone === 'dusk' || zone === 'sky' ? kinds.slice().sort(() => r() - 0.5) : kinds;
     for (const kind of order) {
       const p = this.make(kind, c.beat);
       for (const ahead of [2.0, 2.3, 2.7]) for (const side of [0, -0.5, -1.0, 0.5]) {
@@ -2960,8 +3111,8 @@ export class World {
           if (zone === 'cave') { this.clipTo('cave', [p.g], 'new'); this.clipTo('aurora', [p.g], 'old'); }   // (not seen ahead in the canyon before the change comes over)
           if (zone === 'aurora') this.clipTo('aurora', [p.g], 'new');
           if (zone === 'cliff') this.growIn(p.g, c.beat, 2.0, 0.4);                    // the way shows late here (chart: reveal, lead 2)
-          if (zone === 'bath' || zone === 'bw' || zone === 'dusk') this.cutIn(p.g, c.beat, zone === 'bath' ? BATH : zone === 'bw' ? BW : DUSK);
-          if (zone === 'cliff' || zone === 'bath' || zone === 'bw') (this.cutProps[zone] || (this.cutProps[zone] = [])).push(p);   // gone with the cut after
+          if (zone === 'bath' || zone === 'bw' || zone === 'dusk' || zone === 'sky' || zone === 'street') this.cutIn(p.g, c.beat, { bath: BATH, bw: BW, dusk: DUSK, sky: SKY, street: DRAW }[zone]);
+          if (zone === 'cliff' || zone === 'bath' || zone === 'bw' || zone === 'dusk' || zone === 'sky') (this.cutProps[zone] || (this.cutProps[zone] = [])).push(p);   // gone with the cut after
           return;
         }
       }
@@ -2996,6 +3147,8 @@ export class World {
       case 'iceblock': return makeIceBlock(r);
       case 'towels': return makeTowels(r);
       case 'bucket': return makeBucket(r);
+      case 'planter': return makePlanter(r);
+      case 'cone': return makeCone(r);
       case 'bottles': return makeBottles(r);
       case 'bunny': return makeBunny();
       case 'wbox': return makeWBox(r, r() < 0.18);
@@ -3051,7 +3204,7 @@ export class World {
   // ahead of the line
   cutIn(o, beat, cut, lead = 2.4) {
     // (no cuts: what stands near the change is there as its front sweeps over it, the rest grows in ahead of the line)
-    this.clipTo(cut === BATH ? 'bath' : cut === BW ? 'bw' : 'dusk', [o], 'new');
+    this.clipTo(cut === BATH ? 'bath' : cut === BW ? 'bw' : cut === DUSK ? 'dusk' : cut === SKY ? 'sky' : 'street', [o], 'new');
     if (beat - lead > cut - SWA) return this.growIn(o, beat, lead, 0.4);
     o.visible = false; this.at(cut - SWA, () => { o.visible = true; });
   }
@@ -3165,7 +3318,8 @@ export class World {
       night: [['mgrass', 'daisy', 'mgrass'], ['daisy', 'mgrass', 'mstone'], ['mgrass', 'mgrass', 'daisy']] };
     const REAL = {             // bars 57-64: folded towels in the bath, pale stones on the wood's road, her room's things at dusk (fewer: calm, like the film)
       bath: [['cloth', 'cloth'], ['cloth']],
-      bw: [['brock', 'brock'], ['brock']], dusk: THEMES };
+      bw: [['brock', 'brock'], ['brock']], dusk: THEMES,
+      sky: [['cushion', 'cushion', 'stack'], ['stack', 'cloth'], ['cushion', 'stack']] };
     const DTHEMES = [['stack', 'stack', 'cloth'], ['cushion', 'cushion', 'cloth', 'stack'], ['boxes', 'stack', 'blocks'], ['stack', 'stack', 'cloth', 'cushion'], ['ball', 'blocks', 'stack']];   // the glass rooms: the same room's things, in daylight
     for (let k = 0; k < P.length - 1; k++) {
       const a = P[k], b = P[k + 1], L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
@@ -3183,7 +3337,7 @@ export class World {
           const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : room ? 3 + Math.floor(r() * 4) : 2 + Math.floor(r() * 4);
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span * (room ? 0.55 : 1), beat = a.beat + along / MPB; if (beat < -1.6) continue;
-            if (this.zone(beat) === 'soil' || this.zone(beat) === 'bamboo' || this.zone(beat) === 'cliff') continue;
+            if (this.zone(beat) === 'soil' || this.zone(beat) === 'bamboo' || this.zone(beat) === 'cliff' || this.zone(beat) === 'street') continue;   // (the street is furnished by streetSet)
             const kind = theme[Math.floor(r() * theme.length)], R = RAD[kind], zb = this.zone(beat);
             if ((REAL[zb] || REAL[zn]) && zb !== zn) continue;          // (a heap never runs over a cut)
             I = REAL[zb] ? (instZ[zb] || (instZ[zb] = fresh())) : inst;
@@ -4166,6 +4320,7 @@ export class World {
     o.gray = swk(beat, BW) * (1 - swk(beat, DUSK));                   // bars 59.1-62.2: black and white but for the pink line and red
     o.black = clamp((beat - (M_DARK + 0.05)) / 0.35, 0, 1) * (1 - clamp((beat - (BAMBOO - 0.45)) / 0.45, 0, 1));   // bar 48.3: black (the film), the line alone
     o.sketch = beat < 62.9 ? 0 : smooth((beat - 62.9) / 0.7) * (1 - smooth((beat - (COLOUR - SWA)) / (SWA + SWB)));   // the colour comes back over a second
+    if (beat > DRAW - 0.5) o.sketch = Math.max(o.sketch, smooth((beat - (DRAW - 0.5)) / 0.8) * (1 - smooth((beat - (PIXEL - 0.2)) / 1.9)));   // bars 65.3-66: the street on her tablet, a line drawing; the cyan pixels rebuild it in colour
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
     o.pix = beat < 126.35 ? 0 : beat < 127.25 ? clamp((beat - 126.35) / 0.9, 0, 1) : 1 - clamp((beat - 127.25) / 0.4, 0, 1);   // (later: the aurora is seen first)
     return o;
@@ -5033,13 +5188,13 @@ export class World {
     if (this.pillarG) {     // the light pillar: in the white haze of bar 15, far out in the canyon's sky, gone in the snow and the cave,
                             // a thin slanting beam in the aurora (the film, bar 30), gone with the white of bar 32
                             // and a thin straight one up ahead in the black-and-white wood (the film, bar 59.4)
-      const i = beat < 68 ? 0 : beat < CAVE + SWB ? 1 : beat < BW ? 2 : 3, G = this.pillarG;
-      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && beat >= AURORA - SWA && beat < MORNING) || (i === 3 && beat < DUSK + SWB && !!this.bwPillar));
+      const i = beat < 68 ? 0 : beat < CAVE + SWB ? 1 : beat < BW ? 2 : beat < DRAW - SWA ? 3 : 4, G = this.pillarG;
+      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && beat >= AURORA - SWA && beat < MORNING) || (i === 3 && beat < DUSK + SWB && !!this.bwPillar) || (i === 4 && !!this.streetPillar));
       G.visible = on;
       if (on) {
-        G.position.copy(i === 3 ? this.bwPillar : this.pillarAt[i]);
-        if (i === 2) { G.quaternion.copy(this.pillarTilt); G.scale.set(0.35, 1, 0.35); } else if (i === 3) { G.quaternion.identity(); G.scale.set(0.3, 1, 0.3); } else { G.quaternion.identity(); G.scale.set(1, 1, 1); }
-        const k = clamp((beat - 55.4) / 1.6, 0, 1) * (i === 1 ? 1 - swk(beat, CAVE) : i === 2 ? swk(beat, AURORA) : i === 3 ? 1 - swk(beat, DUSK) : 1);
+        G.position.copy(i === 3 ? this.bwPillar : i === 4 ? this.streetPillar : this.pillarAt[i]);
+        if (i === 2) { G.quaternion.copy(this.pillarTilt); G.scale.set(0.35, 1, 0.35); } else if (i >= 3) { G.quaternion.identity(); G.scale.set(0.3, 1, 0.3); } else { G.quaternion.identity(); G.scale.set(1, 1, 1); }
+        const k = clamp((beat - 55.4) / 1.6, 0, 1) * (i === 1 ? 1 - swk(beat, CAVE) : i === 2 ? swk(beat, AURORA) : i === 3 ? 1 - swk(beat, DUSK) : i === 4 ? smooth(clamp((beat - (PIXEL + 0.5)) / 2, 0, 1)) : 1);
         this.pillarMats[0].opacity = 0.35 * k; this.pillarMats[1].opacity = 0.75 * k; this.pillarBase.material.opacity = 0.85 * k * (i >= 2 ? 0.4 : 1);
       }
     }
@@ -6044,18 +6199,171 @@ export class World {
       if (dirty) im.instanceMatrix.needsUpdate = true;
     }
   }
+
+  // ------------------------------------------------------------ bars 65-68 (round 12; the film, bars 65-68):
+  // 65.1 her room is a glass box afloat in a pale blue sky, white clouds below (and again small and far, on a white
+  // plinth); 65.3 the tablet shows a street drawn in fine blue lines on white, more of it drawn as it goes (post 'sketch',
+  // things drawn in a little ahead of the line, near ones first); 67 the drawing is covered by cyan pixels, near ones
+  // first, which blow away and leave the street real: a quiet residential street on a clear afternoon, low houses with
+  // tiled roofs, block walls, utility poles with their wires across the sky, a vending machine, the light pillar far down it.
+  tabletSet() {
+    if (SKY > this.endBeat - 2) return;
+    const P = this.P, r = rng(6565), Y = CLIFFY, O = this.realObjs;
+    const keep = (zn, o) => { o.visible = false; this.root.add(o); O[zn].push(o); return o; };
+    const runAfter = (b0, b1, min) => { for (let k = 1; k < P.length - 1; k++) if (P[k].beat >= b0 && P[k].beat < b1 && P[k + 1].beat - P[k].beat >= min) return k; return -1; };
+    // ---- the glass box: her room in the sky, beside the first long run after the change, on the side away from the camera
+    const kb = runAfter(SKY, DRAW + 1, 1.5);
+    if (kb > 0) {
+      const a = P[kb], ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux, fx = a.dir === 'A' ? 0 : 1, fz = a.dir === 'A' ? 1 : 0;   // (+x or +z: away from the camera)
+      const S0 = 10.5, Hb0 = 7.4, GBS = 0.58, g = new THREE.Group(), B = UNITB();   // built at room size, shown small: a toy of her room (the film, bar 66.3)
+      const box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
+      box(S0 + 0.8, 0.55, S0 + 0.8, mat(0xf6f8fb, { r: 0.6 }), 0, -0.55, 0);                    // the white plinth it stands on
+      box(S0, 0.12, S0, mat(0xf3c8d6, { r: 0.95, map: cottonTex() }), 0, 0, 0, false);         // a pink rug for a floor
+      const fm = mat(0xffffff, { r: 0.4, e: 0xffffff, ei: 0.5 }), E = 0.16;
+      for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(E, Hb0, E, fm, x * S0 / 2, 0, z * S0 / 2, false);
+      for (const y of [0, Hb0]) { box(S0, E, E, fm, 0, y, -S0 / 2, false); box(S0, E, E, fm, 0, y, S0 / 2, false); box(E, E, S0, fm, -S0 / 2, y, 0, false); box(E, E, S0, fm, S0 / 2, y, 0, false); }
+      const gm = mat(0xe8f4ff, { unique: true, op: 0.13, r: 0.05, m: 0.2, side: THREE.DoubleSide, dw: false });
+      for (const [x, z, ry] of [[0, -S0 / 2, 0], [0, S0 / 2, 0], [-S0 / 2, 0, Math.PI / 2], [S0 / 2, 0, Math.PI / 2]]) { const pn = mesh(geo('gbPane', () => new THREE.PlaneGeometry(S0, Hb0).translate(0, Hb0 / 2, 0)), gm, x, 0, z, false); pn.rotation.y = ry; pn.renderOrder = 3; g.add(pn); }
+      const tp = mesh(geo('gbTop', () => new THREE.PlaneGeometry(S0, S0).rotateX(-Math.PI / 2)), gm, 0, Hb0, 0, false); tp.renderOrder = 3; g.add(tp);
+      const bed = makeBed(), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
+      bed.g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x3b3434) o.material = brass; });
+      bed.g.position.set(-1.0, 0.06, -2.1); bed.g.scale.setScalar(0.62); g.add(bed.g);   // (the bed is built at the opening's scale)
+      { const ch = makeChest(r); ch.g.position.set(-3.4, 0.06, 3.4); ch.g.rotation.y = Math.PI; g.add(ch.g); const bk = makeBooks(r); bk.g.position.set(-0.4, ch.h, 0); ch.g.add(bk.g); }   // her drawers, books on top
+      for (const [x, z, c] of [[2.6, 2.4, 0xf6d2dc], [3.6, 1.6, 0xffffff], [1.4, 3.4, 0xf3c8d6]]) { const cu = mesh(pillowGeo(1.1, 0.8, 0.35, 0.35), mat(c, { r: 0.95 }), x, 0.3, z); cu.rotation.set(-0.3, r() * 3, 0.1); g.add(cu); }   // cushions on the rug
+      const bear = makeBear(); bear.g.position.set(-2.6, 2.05, 0.9); bed.g.add(bear.g);
+      const tab = makeTablet(); tab.position.set(-0.2, 2.62, 2.2); tab.rotation.y = 0.5; bed.g.add(tab);
+      for (const [x, z, L] of [[1.6, 1.4, 1.6], [2.4, -1.2, 2.1]]) {                     // two small amber lamps hanging from the glass roof
+        g.add(mesh(cyl(0.012, 0.012, L, 5), mat(0x2a2422), x, Hb0 - L / 2, z, false));
+        g.add(sc(mesh(sphere(14), mat(0xffe2b0, { e: 0xffb85a, ei: 1.3, r: 0.25 }), x, Hb0 - L - 0.18, z, false), 0.2));
+        const h = glow(0xffc27a, 1.8, 0.5); h.position.set(x, Hb0 - L - 0.18, z); g.add(h);
+      }
+      g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+      const S = S0 * GBS, Hb = Hb0 * GBS;
+      // out to one side of where the way is heading (the way zigzags along a line; the box stands well off that line, ahead)
+      const q0 = this.posAt(SKY - 1), q1 = this.posAt(DRAW + 3); let gx = q1.x - q0.x, gz = q1.z - q0.z; const gl = Math.hypot(gx, gz); gx /= gl; gz /= gl;
+      const h0 = this.posAt(SKY + 0.6);
+      found: for (const [ahead, side] of [[13, 10], [13, -10], [15, 12], [15, -12], [11, 13], [11, -13], [18, 14], [18, -14]]) {
+        const x = h0.x + gx * ahead - gz * side, z = h0.z + gz * ahead + gx * side;
+        if (!this.fits(x - S / 2 - 0.4, x + S / 2 + 0.4, z - S / 2 - 0.4, z + S / 2 + 0.4, { b0: SKY - 4, b1: DRAW + 8 }) || !this.clearView(x, z, S * 0.62, Hb, SKY + 1.5, 0, [], 2.5)) continue;
+        g.position.set(x, Y, z); g.rotation.y = Math.atan2(-gx, -gz) + 0.5; g.scale.setScalar(GBS); keep('sky', g);
+        this.boxes.push({ x0: x - S / 2 - 0.4, x1: x + S / 2 + 0.4, z0: z - S / 2 - 0.4, z1: z + S / 2 + 0.4 });
+        this.glassBox = g; break found;
+      }
+    }
+    // soft white clouds drifting at the floor's edges and below it, all round (the film: the box afloat in a pale sky)
+    { const cm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, fog: true });
+      for (let k = 0; k < 26; k++) { const bt = SKY - 1 + r() * (DRAW - SKY + 3), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 16 + r() * 30;
+        const x = p.x + 0.707 * sd * lat * -1 + (r() - 0.5) * 10, z = p.z + 0.707 * sd * lat + (r() - 0.5) * 10;
+        if (this.floorAt(x, z)) continue;
+        const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); } }
+    // ---- the street: an axis down the middle of the way's zigzag, houses in their lots either side of it
+    const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, 279);
+    const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
+    const nx = -az, nz = ax, uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az, vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
+    const at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
+    const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([uOf(p.x, p.z), vOf(p.x, p.z), b]); }
+    const lane = (u0, u1, sd) => { let m = sd > 0 ? -1e9 : 1e9, bt = null; for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; } return { v: m, b: bt ? bt[1] : b0 }; };
+    const objs = this.streetObjs = [], ryF = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the street from side sd
+    const add = (o, u, b, lead = 3.4) => { o.userData.grows = true; o.userData.show = Math.max(DRAW - 0.4, b - lead - r() * 0.5); o.userData.sy = o.scale.y; o.userData.u = u; o.visible = false; this.root.add(o); O.street.push(o); objs.push(o); return o; };
+    const poles = { 1: [], [-1]: [] };
+    for (const sd of [1, -1]) {
+      let u = -4 + r() * 3, nextPole = 2 + r() * 6;
+      while (u < AL + 6) {
+        const two = r() < 0.75, W = 5.6 + r() * 3.4, D = 6 + r() * 2.4, L = lane(u, u + W, sd), setback = 3.0 + r() * 0.6;
+        const vW = L.v + sd * setback, vC = vW + sd * (1.2 + D / 2 + 0.55), c = at(u + W / 2, vC);
+        let placed = false;
+        for (const tw of two ? [true, false] : [false]) {
+          const Hh = tw ? 7.6 : 4.9;
+          if (!this.clearView(c.x, c.z, Math.max(W, D) * 0.45, Hh, L.b, 0, [], 2)) continue;
+          const h = makeHouse(r, W, D, tw); h.g.position.set(c.x, Y, c.z); h.g.rotation.y = ryF(sd); add(h.g, u + W / 2, L.b); placed = true; break;
+        }
+        const wc = at(u + W / 2, vW);
+        { const lc = at(u + W / 2, vW + sd * (D + 4.5) / 2), lot = mesh(UNITB(), mat(placed ? 0xd2cbbd : 0xaaa395, { r: 0.95 }), lc.x, Y - 0.02, lc.z, false);   // the lot: paved or gravel, a step up from the street
+          lot.scale.set(W + 0.6, 0.14, D + 4.5); lot.rotation.y = ryF(sd); add(lot, u + W / 2, L.b, 3.8); }
+        if (placed) { const bw = makeBlockWall(r, W + 0.6, true); bw.g.position.set(wc.x, Y, wc.z); bw.g.rotation.y = ryF(sd); add(bw.g, u + W / 2, L.b);
+          if (r() < 0.45) { const t = makeGardenTree(r), tc = at(u + W * (0.15 + r() * 0.7), vW + sd * 0.9); if (this.clearView(tc.x, tc.z, 1.0, t.h, L.b, 0, [], 2)) { t.g.position.set(tc.x, Y, tc.z); add(t.g, u + W / 2, L.b); } } }
+        else if (r() < 0.6) {          // an empty lot: a vending machine by the street, a low wall behind it
+          const vm = makeVending(r), vc = at(u + W / 2, vW - sd * 0.1); vm.g.position.set(vc.x, Y, vc.z); vm.g.rotation.y = ryF(sd); add(vm.g, u + W / 2, L.b);
+          this.boxes.push({ x0: vc.x - 0.6, x1: vc.x + 0.6, z0: vc.z - 0.6, z1: vc.z + 0.6 });
+        }
+        if (u + W / 2 > nextPole) {    // a pole at the edge of the street
+          const pc = at(u + W / 2, vW - sd * 0.45), pl = makePole(r);
+          if (this.clearView(pc.x, pc.z, 0.3, 9.4, L.b, 0, [], 2)) { pl.g.position.set(pc.x, Y, pc.z); pl.g.rotation.y = ryF(sd); add(pl.g, u + W / 2, L.b, 3.8); poles[sd].push({ g: pl.g, arms: pl.arms, u: u + W / 2, b: L.b }); }
+          nextPole = u + W / 2 + 12 + r() * 6;
+        }
+        u += W + 0.5 + r() * 1.2;
+      }
+    }
+    // the wires: along each side from pole to pole, sagging, and now and then one across the street overhead
+    const wpts = [], wireM = new THREE.LineBasicMaterial({ color: 0x2a2a2e, fog: true });
+    const armW = (pl, k) => { const [lx, ly] = pl.arms[k]; const v = new THREE.Vector3(lx, ly, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), pl.g.rotation.y); return new THREE.Vector3(pl.g.position.x + v.x, Y + ly, pl.g.position.z + v.z); };
+    const span = (A, Bv, sag) => { const n = 12; let prev = A; for (let i = 1; i <= n; i++) { const t = i / n, q = new THREE.Vector3().lerpVectors(A, Bv, t); q.y -= sag * 4 * t * (1 - t); wpts.push(prev.x, prev.y, prev.z, q.x, q.y, q.z); prev = q; } };
+    const wireGroups = [];
+    for (const sd of [1, -1]) {
+      const L = poles[sd];
+      for (let i = 0; i + 1 < L.length; i++) { const n0 = wpts.length; for (let k = 0; k < 5; k++) span(armW(L[i], k), armW(L[i + 1], k), 0.35 + k * 0.05); wireGroups.push([n0, wpts.length, Math.min(L[i].b, L[i + 1].b)]); }
+      for (let i = 0; i < L.length; i += 2) { const o = poles[-sd].reduce((best, q) => !best || Math.abs(q.u - L[i].u) < Math.abs(best.u - L[i].u) ? q : best, null); if (o && Math.abs(o.u - L[i].u) < 10) { const n0 = wpts.length; span(armW(L[i], 1), armW(o, 3), 0.6); wireGroups.push([n0, wpts.length, Math.min(L[i].b, o.b)]); } }
+    }
+    for (const [n0, n1, b] of wireGroups) {     // each run of wire drawn in with its poles
+      const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpts.slice(n0, n1), 3));
+      const ln = new THREE.LineSegments(wg, wireM); ln.frustumCulled = false; add(ln, 0, b, 3.8); ln.userData.sy = 1; ln.userData.line = true;
+    }
+    this.clipTo('street', objs, 'new');
+    // the light pillar, far down the street
+    { const e = at(AL - 22, (r() - 0.5) * 4); this.streetPillar = new THREE.Vector3(e.x, Y, e.z); }
+    // ---- the cyan pixels that rebuild it: little cubes over the faces of every house, wall and pole, near ones first
+    const nMax = this.low ? 1100 : 2400, cubes = [], bb = new THREE.Box3();
+    const hU = uOf(this.posAt(PIXEL).x, this.posAt(PIXEL).z);
+    for (const o of objs) {
+      if (o.userData.line) continue;
+      o.updateMatrixWorld(true); bb.setFromObject(o);
+      const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z, area = sx * sy + sz * sy + sx * sz;
+      const n = Math.min(70, Math.round(area / 3.2));
+      for (let i = 0; i < n && cubes.length < nMax; i++) {
+        const f = r(), x = bb.min.x + r() * sx, y = bb.min.y + r() * sy, z = bb.min.z + r() * sz;
+        const p = f < 0.33 ? [r() < 0.5 ? bb.min.x : bb.max.x, y, z] : f < 0.66 ? [x, y, r() < 0.5 ? bb.min.z : bb.max.z] : [x, bb.max.y - r() * 0.4, z];
+        const du = clamp((o.userData.u - hU) / 70, 0, 1), t0 = PIXEL - 0.35 + 2.4 * du + r() * 0.35, c = r();
+        cubes.push({ x: p[0], y: p[1], z: p[2], S: 0.32 + r() * 0.55, t0, t1: t0 + 0.6 + r() * 0.7, col: c < 0.62 ? 0x5ff6ff : c < 0.9 ? 0x0e3a48 : 0xffffff, vx: (r() - 0.5) * 1.5, vz: (r() - 0.5) * 1.5, ry: r() * 6 });
+      }
+    }
+    if (cubes.length) {
+      const im = this.pixCubes = new THREE.InstancedMesh(geo('fleck', () => new THREE.BoxGeometry(1, 1, 1)), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), cubes.length);
+      const cc = new THREE.Color(); cubes.forEach((q, i) => im.setColorAt(i, cc.set(q.col))); im.frustumCulled = false; im.visible = false; this.root.add(im); this.pixCubeL = cubes;
+    }
+    // ---- each frame: the drawing drawn in ahead of the line, the pixels over it
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
+    this.streetUpdate = (beat) => {
+      const live = beat >= DRAW - SWA;
+      for (const o of objs) {
+        const k = live ? (beat - o.userData.show) / 0.45 : -1;
+        o.visible = k > 0;
+        if (o.visible && !o.userData.line) o.scale.y = o.userData.sy * (k >= 1 ? 1 : Math.max(0.001, ease.back(k)));
+      }
+      const im = this.pixCubes; if (!im) return;
+      const on = beat > PIXEL - 0.5 && beat < PIXEL + 4.2; im.visible = on; if (!on) return;
+      this.pixCubeL.forEach((c, i) => {
+        let s = 0, y = c.y, x = c.x, z = c.z;
+        if (beat > c.t0) {
+          const k = (beat - c.t0) / 0.14; s = k < 1 ? ease.back(k) : 1;
+          if (beat > c.t1) { const d = (beat - c.t1) / 0.7; s *= Math.max(0, 1 - d); y += d * d * 2.2; x += c.vx * d; z += c.vz * d; }
+        }
+        M.compose(v.set(x, y, z), q.setFromEuler(e3.set(0, c.ry, 0)), sv.setScalar(Math.max(0.0001, s * c.S))); im.setMatrixAt(i, M);
+      });
+      im.instanceMatrix.needsUpdate = true;
+    };
+  }
   realityUpdate(beat, dt, head) {
     const O = this.realObjs; if (!O) return;
-    const zb = beat < BATH ? '' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : 'dusk';
+    const zb = beat < BATH ? '' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : 'street';
     // each place is there from when the front that brings it starts to when the next one's has passed (sweepUpdate
     // draws each on its own side of the front meanwhile)
-    const vis = { bath: beat >= BATH - SWA && beat < BW + SWB, bw: beat >= BW - SWA && beat < DUSK + SWB, dusk: beat >= DUSK - SWA };
-    const vk = (vis.bath ? 1 : 0) + (vis.bw ? 2 : 0) + (vis.dusk ? 4 : 0) + (beat >= BATH + SWB ? 8 : 0) + (beat >= BW + SWB ? 16 : 0) + (beat >= DUSK + SWB ? 32 : 0);
+    const vis = { bath: beat >= BATH - SWA && beat < BW + SWB, bw: beat >= BW - SWA && beat < DUSK + SWB, dusk: beat >= DUSK - SWA && beat < SKY + SWB, sky: beat >= SKY - SWA && beat < DRAW + SWB, street: beat >= DRAW - SWA };
+    const vk = (vis.bath ? 1 : 0) + (vis.bw ? 2 : 0) + (vis.dusk ? 4 : 0) + (beat >= BATH + SWB ? 8 : 0) + (beat >= BW + SWB ? 16 : 0) + (beat >= DUSK + SWB ? 32 : 0) + (vis.sky ? 64 : 0) + (vis.street ? 128 : 0) + (beat >= SKY + SWB ? 256 : 0) + (beat >= DRAW + SWB ? 512 : 0);
     if (vk !== this._zb) {
       this._zb = vk;
-      for (const zn of ['bath', 'bw', 'dusk']) for (const o of O[zn]) o.visible = vis[zn];
-      if (this.realFloor) for (const k in this.realFloor) for (const o of this.realFloor[k]) o.visible = (k === '9' && vis.bath) || (k === '10' && vis.bw) || (k === '11' && vis.dusk);
-      const gone = { cliff: beat >= BATH + SWB, bath: beat >= BW + SWB, bw: beat >= DUSK + SWB };
+      for (const zn of ['bath', 'bw', 'dusk', 'sky', 'street']) for (const o of O[zn]) if (!o.userData.grows) o.visible = vis[zn];
+      if (this.realFloor) for (const k in this.realFloor) for (const o of this.realFloor[k]) o.visible = (k === '9' && vis.bath) || (k === '10' && vis.bw) || (k === '11' && vis.dusk) || (k === '12' && vis.sky) || (k === '13' && vis.street);
+      const gone = { cliff: beat >= BATH + SWB, bath: beat >= BW + SWB, bw: beat >= DUSK + SWB, dusk: beat >= SKY + SWB, sky: beat >= DRAW + SWB };
       for (const zn in gone) if (gone[zn]) for (const p of this.cutProps[zn] || []) p.g.visible = false;
       if (vis.bw) this.bwBoxUpdate(beat, true);
     }
@@ -6068,6 +6376,7 @@ export class World {
         M.compose(v.set(c.x, c.y0 + Math.sin(t * 1.3) * 0.35, c.z), q.setFromEuler(e.set(c.rx + t * 0.6, c.ry + t, 0)), s.setScalar(c.S)); im.setMatrixAt(i, M); });
         im.instanceMatrix.needsUpdate = true; }
     }
+    if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);
     if (zb === 'dusk' && this.duskBear && this.duskBear.head) {      // the bear on the bed watches the line go by
       const b = this.duskBear, w = new THREE.Vector3(); b.g.getWorldPosition(w);
       const wx = head.x - w.x, wz = head.z - w.z, d = Math.hypot(wx, wz), yaw = b.g.parent.rotation.y + b.g.rotation.y;

@@ -82,6 +82,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
   - 自检时可以在控制台设 `__lookOver = { shadeK: 0, ... }` 临时改质感数值对比。
 - **返工检查（Jerry 2026-12-18）：** 以后每次改完都按 `docs/prd.md` 的 14 条逐条查，结果写进汇报，不过的先修。
 
+- **第 12 轮（2026-12-20）：** 做到第 68 小节（拍 272）：玻璃盒子房间、平板线稿街道、青色像素重建（world.js `tabletSet`）。
 - **第 9–11 轮（2026-12-18 到 12-20）：** 每段一个镜头看法（`game/v3/camview.js` 的 VIEWS，换段至少 4 拍慢慢转，main.js 和 world.js 的 camGuess 都读它）；特殊机位只剩极光抬头一个。
   线的高低变化只在"跳"里发生（`path.js` 的 LIFTS/HOPS：线头单独飞弧、轨迹断开、空中点击无效），不走斜坡和台阶。高地、冰崖顶是自然地形（`world.js` 的 `landform`）。
   浴室窗户画着窗外远景和红色星球（`bathViewMat`），不再切镜头去看。PRD 现在 25 条（`docs/prd.md`），第 15–25 条来自 Jerry 2026-12-20 的意见。
