@@ -297,10 +297,11 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
 const SHOTS = [
   // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
   // was the most annoying thing; the official levels keep one view while you play)
-  { a: 123.6, ramp: 2.6, b: 127.9, out: 1.5, pose: skyPose },   // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
-  { a: 203.85, ramp: 2.2, b: 208.6, out: 2.0, pose: crystalPose },   // bars 51-52: down in the water among the bamboo, looking up at the line on the crystals' tips
-  { a: 219.75, ramp: 1.8, b: 223.95, out: 1.9, pose: cliffPose },      // bars 55-56: far out over the valley, the line small on the edge of the ice cliff, the frozen falls below it; swung back in before the bath
-  { a: 229.55, ramp: 0.9, b: 231.4, out: 0.9, pose: planetPose },     // bar 58: the camera tips up from where it is to the red planet over the dead land, and back down
+  { a: 123.55, ramp: 2.0, b: 127.92, out: 1.2, pose: skyPose },   // (round 11, Jerry: longer on the aurora: full by 125.6, held to 126.7)
+    // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
+  // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
+  // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
+  // (round 11: the planet's tip-up shot is gone: it is seen through the bath's window from the everyday view, camview.js)
   { a: 251.75, ramp: 1.6, b: 999, out: 1, pose: duskPose },           // bar 64: down beside her bed, the bear on it and the blue window behind, the line going by
 ];
 // the planet (the film, bar 58.1: huge, crimson, banded, over dark clouds and black trunks): from just behind the line,

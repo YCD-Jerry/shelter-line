@@ -33,45 +33,41 @@ export function buildPath(tapBeats, startBeat, endBeat) {
 // (BENDS) in a long straight run, straight in between: every piece of the line stays one straight block, tilted a
 // little where it climbs.
 export const HIGH = 7.5;
-// Round 10 (Jerry 2026-12-19: our line in the air is inelegant; official levels never leave it on nothing and never
-// slope it over gaps): the stones are a stair. The line runs flat on each stone and goes up a crisp short riser in the
-// middle of a run (half a beat from any tap), as 大教堂's line climbs its stair; up there it runs on the stones' tops.
+// Round 11 (Jerry 2026-12-20: the film has gaps between the stones, keep them; the line may jump a gap from nothing, as
+// official levels do, but it must stay smooth: no kinks, no risers). So the line is never sloped and never bent up or
+// down: it runs flat on a stone, and at the gap to the next, higher stone the head alone jumps an arc over it (the
+// trail breaks in the air and goes on where it lands; a tap in the air does nothing), half a beat from any tap.
+// At the black of bar 48 it runs off the high ground's edge and drops to the grass the same way.
+// The crystals (bars 52-53, a rest with no taps): three such jumps from one cluster's points to the next, higher one.
+// (c: null: never set down; what comes after stands this high)
 export const LIFTS = [
-  { a: 140.3, b: 150.0, c: 189.6, d: 191.2, h: HIGH, steps: [140.5, 141.5, 142.5, 143.5, 144.5, 146.6, 148.5], rise: 0.09 },
-  // the crystals (bars 52-53, a rest with no taps): the line hops from one cluster's points to the next, higher one, as
-  // the official line jumps a gap (战殇, 大教堂): the head alone flies an arc, the trail breaks in the air and goes on
-  // where it lands. (c: null: never set down; what comes after stands this high)
-  { a: 205.9, b: 207.4, c: null, d: null, h: 3.4, hops: [[205.9, 206.28], [206.46, 206.84], [207.02, 207.4]], arc: 0.85 },
+  { a: 140.38, b: 148.62, c: 189.35, d: 189.8, h: HIGH, arc: 0.55,
+    hops: [[140.38, 140.62], [141.38, 141.62], [142.38, 142.62], [143.38, 143.62], [144.38, 144.62], [146.5, 146.74], [148.38, 148.62]], down: [189.35, 189.8] },
+  { a: 205.9, b: 207.4, c: null, d: null, h: 3.4, arc: 0.85, hops: [[205.9, 206.28], [206.46, 206.84], [207.02, 207.4]] },
 ];
 export const LIFT = LIFTS[0];
-const sstep = (x0, x1, x) => { const t = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return t * t * (3 - 2 * t); };
 export function liftAt(beat) {
   let y = 0;
   for (const L of LIFTS) {
-    if (L.hops) {                     // level after each hop; an arc while in the air
-      const n = L.hops.length; let lv = 0;
-      for (let i = 0; i < n; i++) {
-        const [a, b] = L.hops[i]; if (beat <= a) break;
-        if (beat >= b) { lv = (i + 1) / n; continue; }
-        const t = (beat - a) / (b - a); y += L.h * (i + t) / n + L.arc * 4 * t * (1 - t); lv = -1; break;
-      }
-      if (lv >= 0) y += L.h * lv;
-      continue;
+    const n = L.hops.length; let lv = 0, air = false;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = L.hops[i]; if (beat <= a) break;
+      if (beat >= b) { lv = (i + 1) / n; continue; }
+      const t = (beat - a) / (b - a); lv = (i + t) / n; y += L.arc * 4 * t * (1 - t); air = true; break;
     }
-    const up = L.steps ? L.steps.reduce((u, s) => u + Math.min(1, Math.max(0, (beat - s) / L.rise)), 0) / L.steps.length : sstep(L.a, L.b, beat);
-    y += L.h * up * (L.c == null ? 1 : 1 - sstep(L.c, L.d, beat));
+    let ly = L.h * lv;
+    if (L.down && beat > L.down[0]) {           // off the edge: a little hop out, then down onto the grass
+      const t = Math.min(1, (beat - L.down[0]) / (L.down[1] - L.down[0]));
+      ly = L.h * (1 - t * t) + (t < 1 ? 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t) : 0);
+    }
+    y += ly;
   }
   return y;
 }
-// the hops (beats in the air): [a, b] each
-export const HOPS = LIFTS.flatMap(L => L.hops || []);
+// the jumps (beats in the air): [a, b] each
+export const HOPS = LIFTS.flatMap(L => L.down ? [...L.hops, L.down] : L.hops);
 export function hopAt(beat) { for (const h of HOPS) if (beat > h[0] && beat < h[1]) return h; return null; }
-export const BENDS = LIFTS.filter(L => L.bends || L.steps || L.hops).flatMap(L => {
-  if (L.hops) return L.hops.flat();
-  if (L.steps) return L.steps.flatMap(s => [s, s + L.rise]);   // the foot and the top of each riser
-  const o = []; for (let i = 0; i <= L.bends; i++) { o.push(L.a + (L.b - L.a) * i / L.bends); if (L.c != null) o.push(L.c + (L.d - L.c) * i / L.bends); }
-  return o;
-}).sort((a, b) => a - b);
+export const BENDS = HOPS.flat().sort((a, b) => a - b);
 export function yAt(pts, beat) {
   if (hopAt(beat)) return liftAt(beat);
   const i = segAt(pts, beat), p = pts[i], q = pts[i + 1];
