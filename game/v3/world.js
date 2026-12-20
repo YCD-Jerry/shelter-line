@@ -1870,7 +1870,7 @@ function makeIceCrystal(r) {        // spikes of ice at a corner of the cliff to
 }
 function makeIceBlock(r) {          // a block of ice lying on the cliff top; it jumps on the tap
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const m = mesh(iceChunkGeo(), iceVMat(), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.9 + r() * 0.3, 0.85 + r() * 0.3); m.rotation.y = r() * 6; body.add(m);
+  const m = mesh(iceChunkGeo(), new THREE.MeshStandardMaterial({ color: 0x3a3478, emissive: 0x1c1a5a, emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.1, flatShading: true }), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.9 + r() * 0.3, 0.85 + r() * 0.3); m.rotation.y = r() * 6; body.add(m);
   const m2 = mesh(iceChunkGeo(), m.material, 0.75, 0.25, 0.35); m2.scale.setScalar(0.42); m2.rotation.y = r() * 6; g.add(m2);
   return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.42, k => { body.position.y = Math.sin(Math.PI * k) * 0.55; body.rotation.z = Math.sin(Math.PI * k) * 0.12; }); } };
 }
@@ -4668,14 +4668,17 @@ export class World {
         float rays = 0.55 * n1(u * 140.0 + uT * 1.8) + 0.3 * n1(u * 380.0 - uT * 3.0) + 0.15 * n1(u * 900.0 + uT * 4.5);
         rays = 0.22 + 0.78 * smoothstep(0.2, 0.9, rays);                // fine upright streaks
         float hem = smoothstep(0.0, 0.035, v) * exp(-v * 3.2);          // bright low edge, fading upward
-        float body = smoothstep(0.02, 0.35, v) * (1.0 - smoothstep(0.5, 1.0, v)) * 0.45;
-        float I = (hem * 1.7 + body * 1.15) * rays;
+        float body = smoothstep(0.02, 0.3, v) * (1.0 - smoothstep(0.4, 0.8, v)) * 0.4;
+        float crown = smoothstep(0.3, 0.6, v) * (1.0 - smoothstep(0.7, 1.0, v)) * 0.34;   // the violet and rose high in the curtain, a light of its own
+        float I = (hem * 1.25 + body * 0.9 + crown) * rays;
+        float band = 0.6 * n1(u * 7.0 + uT * 0.1 + 3.0) + 0.4 * n1(u * 19.0 - uT * 0.16);
+        I *= 0.1 + 0.9 * smoothstep(0.3, 0.62, band);                    // ribbons with dark sky between them, slowly opening and closing
         I *= smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u);       // the ends fade out
         I *= 0.7 + 0.3 * sin(uT * 0.9 + u * 11.0 + uSeed);              // and the whole curtain breathes
         I *= 0.62 + 0.38 * smoothstep(-0.3, 1.0, sin(u * 23.0 - uT * 2.4 + uSeed));   // waves of brightness running along it
         I *= 1.0 - smoothstep(0.72, 1.0, v);                            // and melts away at the top, no edge
-        vec3 c = mix(uC1, uC2, smoothstep(0.06, 0.4, v));
-        c = mix(c, uC3, smoothstep(0.4, 0.95, v));
+        vec3 c = mix(uC1, uC2, smoothstep(0.05, 0.3, v));
+        c = mix(c, uC3, smoothstep(0.3, 0.62, v));
         gl_FragColor = vec4(c, clamp(I * uOp, 0.0, 1.0));
       }`;
     // [ahead, sideways, span, hem height, height, brightness]: one near the middle, wider ones behind it, one off to the side
@@ -4701,7 +4704,7 @@ export class World {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setAttribute('aN', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere();
       const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-        uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uSeed: { value: ci * 7.31 }, uC1: { value: new THREE.Color(0x8dffb4) }, uC2: { value: new THREE.Color(ci === 3 ? 0x3fd8ff : 0x22f0a8) }, uC3: { value: new THREE.Color(ci % 2 ? 0xb45cff : 0xff4fa8) } } });   // (round 14: lime hem, green-teal body, violet and rose tops)   // tops tinged orange and red (the film, bar 30)
+        uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uSeed: { value: ci * 7.31 }, uC1: { value: new THREE.Color(0x4dff8e) }, uC2: { value: new THREE.Color(ci === 3 ? 0x25b8f0 : 0x10d8a4) }, uC3: { value: new THREE.Color(ci % 2 ? 0x9648ff : 0xff3c9c) } } });   // (round 14: lime hem, green-teal body, violet and rose tops)   // tops tinged orange and red (the film, bar 30)
       m.userData.k = k; this.aurMats.push(m);
       const c = new THREE.Mesh(g, m); c.frustumCulled = false; c.renderOrder = 2; AG.add(c); (this.aurCurtains || (this.aurCurtains = [])).push(c);
     });
