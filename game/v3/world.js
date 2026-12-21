@@ -2702,6 +2702,15 @@ function makeRail(L) {
   for (const y of [0.4, 0.82]) g.add(mesh(rbox(L, 0.06, 0.06, 0.02), m, 0, y, 0));
   return { g, w: L, d: 0.3, h: 0.95, kind: 'rail' };
 }
+// a white picket fence with a low hedge along its foot (the park's edges)
+function makePicket(r, L) {
+  const g = new THREE.Group(), w = mat(0xf6f2ea, { r: 0.6 }), n = Math.max(6, Math.round(L / 0.26));
+  const pk = geo('picket', () => { const q = new THREE.BoxGeometry(0.11, 0.8, 0.05); const p = q.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.3) p.setX(i, p.getX(i) * 0.15); q.computeVertexNormals(); q.translate(0, 0.4, 0); return q; });
+  for (let i = 0; i <= n; i++) { const m = mesh(pk, w, -L / 2 + i * L / n, 0, 0); m.scale.y = 0.92 + 0.12 * Math.sin(i * 0.9); g.add(m); }
+  for (const y of [0.25, 0.58]) g.add(mesh(rbox(L + 0.1, 0.07, 0.04, 0.01), w, 0, y, -0.04, false));
+  for (let i = 0; i < Math.round(L / 0.9); i++) { const b = mesh(sphere(10), mat([0x5f9a3e, 0x6fae48, 0x4f8a36][i % 3], { r: 0.9 }), -L / 2 + 0.4 + i * 0.9 + (r() - 0.5) * 0.3, 0.22, 0.32); b.scale.set(0.5, 0.32, 0.36); g.add(b); }
+  return { g, w: L + 0.2, d: 0.9, h: 0.9, kind: 'picket' };
+}
 // a ball left on the grass (on the tap it bounces)
 function makeParkBall(r) {
   const g = new THREE.Group(), b = mesh(ballGeo(), mat(0xffffff, { r: 0.45 }), 0, 0.3, 0); b.scale.setScalar(0.3 / 0.5); b.rotation.set(r(), r(), r()); g.add(b);
@@ -4250,6 +4259,7 @@ export class World {
     this.tabletSet();
     this.memorySet();
     this.finaleSet();          // bars 73-122 (round 14)
+    this.roomRugs();           // (round 19) rugs and cushions on the bare floors of the dusk room and the tatami room
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
     this.piles();
     // bigger furniture a little further out, so the room feels full (room part only)
@@ -8131,6 +8141,7 @@ export class World {
       const head = mesh(rbox(0.5, 0.5, 0.5, 0.06), red, 0, 0, 0); head.visible = false; this.root.add(head);
       const N = 26, tr = new THREE.InstancedMesh(rbox(1, 1, 1, 0.08), red, N); tr.frustumCulled = false; tr.visible = false; tr.castShadow = true; this.root.add(tr);
       const puff = glow(0xfff0c8, 3, 0); this.root.add(puff);
+      const hg = glow(0xff8a8a, 1.6, 0.55); head.add(hg);           // (round 19) a soft glow on her head, as on ours
       this.kid = { KB, KE, head, tr, N, puff, lead: 1.6 };
     }
     // ---- bar 70.7: the path under the cherries
@@ -8367,7 +8378,7 @@ export class World {
         if (on) {
           const cb = Math.min(beat + K.lead, K.KE + K.lead), p = this.posAt(cb), y = yAt(P, cb) + 0.25, born = clamp((beat - K.KB) / 0.3, 0, 1), gone = clamp((beat - K.KE) / 0.15, 0, 1);
           K.head.position.set(p.x, y, p.z); K.head.scale.setScalar(Math.max(0.001, ease.back(born) * (1 - gone)));
-          for (let i = 0; i < K.N; i++) { const bb = cb - i * 0.045, pp = this.posAt(bb), s = 0.44 * (1 - i / K.N) * born * (1 - gone) * (bb > K.KB + K.lead - 0.2 ? 1 : 0);
+          for (let i = 0; i < K.N; i++) { const bb = cb - i * 0.045, pp = this.posAt(bb), s = 0.44 * Math.min(1, (K.N - i) / 4) * born * (1 - gone) * (bb > K.KB + K.lead - 0.2 ? 1 : 0);
             Mx.compose(v.set(pp.x, y, pp.z), q.identity(), sv.set(Math.max(0.0001, s), Math.max(0.0001, s), Math.max(0.0001, s))); K.tr.setMatrixAt(i, Mx); }
           K.tr.instanceMatrix.needsUpdate = true;
         }
@@ -8383,7 +8394,7 @@ export class World {
       const u = rise(beat);
       for (const F of this.fallUp || []) F.o.position.y = F.y + rise(beat - (F.dl || 0));
       const broke = beat >= FALL - 0.02 && beat < this.endBeat + 6;          // the floor breaks into its cells
-      if (this.islandMesh) { for (const o of this.islandMesh) o.visible = broke && beat < PARK + 1.2; if (broke && this.realFloor && this.realFloor[16]) for (const o of this.realFloor[16]) o.visible = false; }
+      if (this.islandMesh) { for (const o of this.islandMesh) o.visible = broke && beat < PARK + 0.25; if (broke && this.realFloor && this.realFloor[16]) for (const o of this.realFloor[16]) o.visible = false; }
       const FT = this.fallTiles;
       if (FT) { FT.im.visible = broke;
         if (broke) { FT.L.forEach((c, i) => { const t = beat - FALL - c.dl, h = t > 0 ? (c.dn ? -Math.min(60, rise(FALL + t) * 0.6) : rise(FALL + t) * c.sp) : 0,   // (round 15: the cells by the plank drop away below it, so nothing comes up between the line and the camera)
@@ -8414,6 +8425,22 @@ export class World {
     };
   }
   // ------------------------------------------------------------ bars 73-122 (round 14)
+  roomRugs() {
+    // (round 19, Jerry 2026-12-21 07:11: the small things that are not beautiful) the dusk bedroom and the tatami room
+    // had wide bare floors between their pieces: rugs (the dusk room) and floor cushions in twos and threes (the tatami)
+    const r = rng(5151), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, mid = this.midline(), O = this.realObjs;
+    const put = (zn, b0, b1, every, fn) => { let acc = r() * every; for (const m of mid) { if (m.beat < b0 || m.beat >= Math.min(b1, this.endBeat - 1)) continue; if ((acc -= 1) > 0) continue; acc = every * (0.7 + r() * 0.6); fn(m, r() < 0.5 ? 1 : -1); } };
+    const at = (m, sd, lat) => ({ x: m.x + PX * sd * lat, z: m.z + PZ * sd * lat });
+    if (DUSK < this.endBeat) put('dusk', DUSK + 0.3, SKY - 0.4, 6, (m, sd) => {
+      const c = at(m, sd, 1.5 + r() * 3.5); if (distToPath(this.P, c.x, c.z, m.beat - 5, m.beat + 5) < 0.5) return;
+      const o = rug(2.6 + r() * 1.6, 1.8 + r() * 1.2, Math.floor(r() * 3), r() < 0.45); o.position.set(c.x, this.groundAt(c.x, c.z) + 0.03, c.z); o.rotation.y = Math.PI / 4 + (r() - 0.5) * 0.5; o.castShadow = false;
+      o.visible = false; this.root.add(o); O.dusk.push(o); });
+    if (WASHI < this.endBeat) put('washi', WASHI + 0.3, SAKURA - 0.4, 5, (m, sd) => {
+      const c = at(m, sd, 2.4 + r() * 3.5), g = new THREE.Group(), n = 2 + Math.floor(r() * 2);
+      for (let i = 0; i < n; i++) { const z = makeZabuton(r); const a = i / n * 6.28 + r() * 0.4; z.g.position.set(Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1); z.g.rotation.y = a + Math.PI / 2; g.add(z.g); }
+      if (!this.fits(c.x - 1.4, c.x + 1.4, c.z - 1.4, c.z + 1.4, { b0: m.beat - 6, b1: m.beat + 6 })) return;
+      g.position.set(c.x, this.groundAt(c.x, c.z), c.z); g.visible = false; this.root.add(g); O.washi.push(g); this.boxes.push({ x0: c.x - 1.4, x1: c.x + 1.4, z0: c.z - 1.4, z1: c.z + 1.4 }); });
+  }
   finaleSet() {
     if (PARK > this.endBeat - 2) return;
     const P = this.P, r = rng(7373), Y = CLIFFY, O = this.realObjs, objs = this.finObjs = [], PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
@@ -8443,9 +8470,15 @@ export class World {
       hero(zn, () => makeSwingSet(r), 294.6, 3.2, 5.5); hero(zn, () => makeSwingSet(r), 296.5, 4, 7);
       hero(zn, () => makeSlide(r), 298.4, 3.5, 6); hero(zn, () => makeSandbox(r), 301.6, 2.6, 5, false); hero(zn, () => makeSandbox(r), 303.5, 3, 6, false);
       along(PARK - 1, b1, 4, 6.5, (m, sd) => { tryPut(zn, () => makeTree(rng(Math.floor(m.x * 13 + m.z * 7)), r() < 0.3, PG, true), m, sd, 6, 13, true, 3.4); });
-      along(PARK - 1, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.25 ? makeBench(r) : k < 0.6 ? makeMeadowBush(r, BLOOMC.field) : k < 0.8 ? makeShrub(r) : makeBloom(r, BLOOMC.field), m, sd, 2.2, 6, false); });
+      along(PARK - 1, b1, 2, 3.4, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.25 ? makeBench(r) : k < 0.6 ? makeMeadowBush(r, BLOOMC.field) : k < 0.8 ? makeShrub(r) : makeBloom(r, BLOOMC.field), m, sd, 2.2, 6, false); });
       along(PARK, b1, 4, 7, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.5 ? makeMossRock(r) : makeBloom(r, BLOOMC.swing), m, sd, 1.8, 3.2, false); });
-      along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => makeRail(4 + r() * 3), m, sd, 5.5, 8, false); });
+      // (round 19) picnic blankets with a basket, here and there on the grass
+      along(PARK + 0.5, b1, 11, 15, (m, sd) => { const lat = 3.5 + r() * 3, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat; if (distToPath(P, x, z, m.beat - 4, m.beat + 4) < 2.4) return;
+        const g = new THREE.Group(), bl = rug(2.4, 1.9, 1, false); g.add(bl);
+        const bk = new THREE.Group(), wk = mat(0xb88a54, { r: 0.85 }); bk.add(mesh(rbox(0.6, 0.34, 0.42, 0.06), wk, 0, 0.2, 0)); const hd = mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 16, Math.PI), wk, 0, 0.37, 0, false); bk.add(hd); bk.position.set(0.5, 0, -0.3); g.add(bk);
+        g.add(mesh(cyl(0.12, 0.12, 0.05, 14), mat(0xe8e2d6, { r: 0.5 }), -0.4, 0.09, 0.2, false));
+        g.position.set(x, Y, z); g.rotation.y = r() * 6.28; add(zn, g, m.beat, 3.2); });
+      along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => makePicket(r, 3.5 + r() * 2.5), m, sd, 5.5, 8, false); });   // (round 19: the thin green rail read as a lone stick from above)
       along(PARK + 1, b1, 12, 18, (m, sd) => { tryPut(zn, () => makeParkBall(r), m, sd, 2, 3.5, false); });
     }
     // ---- bars 77.3-79.3: her room at night as a little girl (the film: her father by the bed, the toys round her)
