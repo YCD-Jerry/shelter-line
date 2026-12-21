@@ -24,6 +24,7 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
+import { buildPlush, buildToolCart, buildRocketPart } from './models_fable.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
@@ -2720,19 +2721,7 @@ function makeParkBall(r) {
   return { g, w: 0.7, d: 0.7, h: 0.6, kind: 'pball', react() { tween(0.6, k => { b.position.y = 0.3 + Math.abs(Math.sin(k * Math.PI * 2)) * 0.8 * (1 - k); b.rotation.x += 0.08; }); } };
 }
 // plush toys on the floor of her room as a child: a bunny, a penguin, a duck, round and soft
-function makePlush(r) {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const k = Math.floor(r() * 3);
-  const C = [[0xf6eef0, 0xf4b6c6], [0x3a4a6a, 0xf6f2ea], [0xffd86a, 0xff9a3a]][k], fur = mat(C[0], { r: 0.95 }), fur2 = mat(C[1], { r: 0.95 }), eye = mat(0x2a2028, { r: 0.4 });
-  const b = mesh(sphere(18), fur, 0, 0.42, 0); b.scale.set(0.42, 0.44, 0.38); body.add(b);
-  const h = mesh(sphere(18), fur, 0, 0.95, 0.02); h.scale.setScalar(0.32); body.add(h);
-  if (k === 1) { const bel = mesh(sphere(14), fur2, 0, 0.4, 0.14); bel.scale.set(0.3, 0.34, 0.26); body.add(bel); }
-  else { const bel = mesh(sphere(14), fur2, 0, 0.4, 0.2); bel.scale.set(0.24, 0.26, 0.2); body.add(bel); }
-  if (k === 0) for (const s of [-1, 1]) { const e = mesh(sphere(12), fur, s * 0.12, 1.36, -0.02); e.scale.set(0.08, 0.26, 0.06); e.rotation.z = s * 0.15; body.add(e); const ei = mesh(sphere(10), fur2, s * 0.12, 1.36, 0.02); ei.scale.set(0.04, 0.18, 0.03); body.add(ei); }
-  if (k === 2) { const bk = mesh(sphere(10), fur2, 0, 0.9, 0.3); bk.scale.set(0.13, 0.05, 0.12); body.add(bk); }
-  for (const s of [-1, 1]) { body.add(sc(mesh(sphere(8), eye, s * 0.11, 1.0, 0.28, false), 0.035)); const a = mesh(sphere(10), k === 1 ? fur : fur, s * 0.4, 0.5, 0.05); a.scale.set(0.1, 0.2, 0.1); a.rotation.z = s * 0.6; body.add(a); }
-  g.scale.setScalar(0.9 + r() * 0.3);
-  return { g, w: 0.9, d: 0.8, h: 1.3, kind: 'plush', react() { tween(0.5, q => { body.rotation.z = Math.sin(q * Math.PI * 3) * 0.14 * (1 - q); body.position.y = Math.sin(Math.PI * q) * 0.12; }); } };
-}
+function makePlush(r) { return buildPlush(r, { mesh, mat, rbox, tween }); }   // (rebuilt by Fable: models_fable.js)
 // a low toy shelf of cubbies, a toy in each (blocks, a ball, a little car, a book)
 function makeToyShelf(r) {
   const g = new THREE.Group(), W = 2.4, H = 1.2, D = 0.6, wd = mat(0xf4ece2, { r: 0.6 }), inside = mat(0xe8dcd0, { r: 0.7 });
@@ -3075,29 +3064,8 @@ function makeTrainTrack(r) {                   // a toy train on an oval of wood
       cars.forEach((c, i) => { const u = ph - i * 0.36, p = curve(u); c.position.set(p.x, 0.04, p.z); c.rotation.y = -Math.atan2(Math.cos(u) * RZ, -Math.sin(u) * RX); }); },
     react() { sp = 2.2; } };
 }
-function makeRocketPart(r) {                   // a section of the pod's rocket lying on cradles: a ribbed shell, a ring of bolts, a stencilled band
-  const g = new THREE.Group(), L = 4 + r() * 2.5, R = 1.05 + r() * 0.35, sh = mat(0xd8dade, { r: 0.4, m: 0.55 }), dk = mat(0x3a3e44, { r: 0.5, m: 0.6 });
-  const body = new THREE.Group(); body.position.y = R + 0.35; body.rotation.z = Math.PI / 2; g.add(body);
-  body.add(mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8dade, roughness: 0.4, metalness: 0.55, side: THREE.DoubleSide }), 0, 0, 0));
-  for (let i = 0; i <= 4; i++) body.add(mesh(new THREE.TorusGeometry(R + 0.02, 0.05, 6, 32).rotateX(Math.PI / 2), dk, 0, -L / 2 + i * L / 4, 0, false));
-  body.add(mesh(new THREE.CylinderGeometry(R + 0.01, R + 0.01, 0.5, 28, 1, true), mat(0xd8452e, { r: 0.5, side: THREE.DoubleSide }), 0, L * 0.22, 0, false));
-  const capB = new THREE.SphereGeometry(R, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2); capB.scale(1, 0.35, 1);
-  body.add(mesh(capB, sh, 0, L / 2, 0));                                                        // a shallow dome closes one end
-  body.add(mesh(new THREE.CircleGeometry(R, 28).rotateX(Math.PI / 2), mat(0x2a2e34, { r: 0.6, m: 0.5 }), 0, -L / 2, 0, false));   // the other: a dark bulkhead with a nozzle
-  body.add(mesh(cyl(R * 0.35, R * 0.55, 0.7, 20), dk, 0, -L / 2 - 0.35, 0));
-  for (const x of [-L * 0.3, L * 0.3]) { g.add(mesh(rbox(0.5, 0.5, R * 1.8, 0.04), mat(0xf0b030, { r: 0.6 }), x, 0.25, 0)); }
-  return { g, w: L + 0.4, d: R * 2 + 0.3, h: R * 2 + 0.4, kind: 'rocketpart', react() { tween(0.4, k => { body.rotation.x = Math.sin(Math.PI * k) * 0.05; }); } };
-}
-function makeToolCart(r) {                     // a red tool cart: drawers, a vice and a lamp on top
-  const g = new THREE.Group(), red = mat(0xc8352e, { r: 0.4, m: 0.4 }), st = mat(0x9aa0a8, { r: 0.4, m: 0.7 });
-  g.add(mesh(rbox(1.3, 1.0, 0.7, 0.04), red, 0, 0.62, 0));
-  for (let i = 0; i < 4; i++) g.add(mesh(rbox(1.16, 0.03, 0.02, 0.01), st, 0, 0.3 + i * 0.22, 0.36, false));
-  g.add(mesh(rbox(1.4, 0.06, 0.78, 0.02), st, 0, 1.15, 0));
-  for (const sx of [-0.55, 0.55]) for (const sz of [-0.26, 0.26]) g.add(mesh(cyl(0.07, 0.07, 0.06, 10).clone().rotateX(Math.PI / 2), mat(0x222222), sx, 0.07, sz, false));
-  const tb = mesh(rbox(0.5, 0.2, 0.25, 0.03), mat(0x2a5aa8, { r: 0.4 }), -0.3, 1.28, 0); g.add(tb);
-  const wr = mesh(rbox(0.45, 0.04, 0.08, 0.02), st, 0.35, 1.2, 0.1, false); wr.rotation.y = 0.5; g.add(wr);
-  return { g, w: 1.5, d: 0.9, h: 1.4, kind: 'cart', react() { tween(0.3, k => { tb.position.y = 1.28 + Math.sin(Math.PI * k) * 0.12; }); } };
-}
+function makeRocketPart(r) { return buildRocketPart(r, { mesh, mat, rbox, tween }); }   // (rebuilt by Fable: models_fable.js)
+function makeToolCart(r) { return buildToolCart(r, { mesh, mat, rbox, tween }); }   // (rebuilt by Fable: models_fable.js)
 function makeCrate(r) {
   const g = new THREE.Group(), n = 1 + Math.floor(r() * 3), wd = mat([0x8a6a44, 0x7a5e3c, 0x5a6a5a][Math.floor(r() * 3)], { r: 0.8 }), body = new THREE.Group(); g.add(body);
   for (let i = 0; i < n; i++) { const s = 0.8 + r() * 0.3, c = mesh(rbox(s, s * 0.8, s, 0.04), wd, (r() - 0.5) * 0.3 + (i === 1 ? 0.9 : 0), i === 2 ? 0.9 : s * 0.4, (r() - 0.5) * 0.3); c.rotation.y = (r() - 0.5) * 0.4; body.add(c);
@@ -8874,4 +8842,4 @@ export class World {
   }
 }
 // (self-check: single models looked at on their own, proplab.html)
-export const __makers = { makeShrineHall, makeCakeTable, makeXmasTree, makeGift, makeTorii, makeToro, makeCherry, makeTree, makePine, makeBear, makeRedFence };
+export const __makers = { makePlush, makeToolCart, makeRocketPart, makeShrineHall, makeCakeTable, makeXmasTree, makeGift, makeTorii, makeToro, makeCherry, makeTree, makePine, makeBear, makeRedFence };
