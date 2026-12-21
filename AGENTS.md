@@ -196,6 +196,11 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
   - 浴室窗外在 `zone_bathview.js`：淹了水的山谷、废墟和红色星球。窗里是一份，墙头上方和门外（`bathFar`，跟着镜头走的一圈）是同一幅画的另一份，共用时间和星球。
   - 换景前沿只跑到 90 米远。比这更远的东西（湖面、远山）要自己用 `1 - swk(beat, 切点)` 淡出，不然会盖在新场景的天上。
   - 标题加载时的模糊小图（`index.html` 的 `#still`）和场景小图已按新画面重做。
+## 三点七、下载版（2026-12-21）
+
+- **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
+- **下载版带歌（Jerry 2026-12-21 14:58 定："就放着吧，他们说没问题"）：** 两个包里都有短片版的歌，打开就能玩，发在 GitHub Releases。仓库里仍然不放音频文件。
+- **安卓签名：** 正式钥匙在 Claude 的 Shelter project 文件夹 `pack-keys/`（不进仓库）。每一版都用它签，版本号每次往上加，手机才能直接覆盖升级、记录不丢。
 
 ## 四、Jerry 教的做法（最重要）
 
@@ -243,7 +248,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **测试时绝对不能出声音。** 页面要支持 `?mute`；看视频先静音；听音乐用离线分析。
 - 不放歌词原文（文件、网页、代码里都不行），不把原片画面放进仓库或游戏。
-- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
+- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权；例外：GitHub Releases 上的下载版安装包里带着歌，Jerry 2026-12-21 定的）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
 - Jerry 一直开着 VPN。连不上网时，试本地代理 `http://127.0.0.1:10090`；永远不要改他的 VPN 或网络设置。
 - 回复 Jerry 用中文，结果给他能在浏览器里打开的链接。
 
@@ -265,6 +270,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 | `ref/jerry-film-sequence/` | Jerry 扒的原片截图（版权在 A-1，只放本地，不进 GitHub） |
 | `art/keyart/` | 宣传图（横版 4K，带字、无字两版）和重新出图的脚本，见里面的 README |
 | `audio/` | 本地音频（不进 GitHub） |
+| `pack/` | 下载版：Windows 安装包和安卓 APK 的外壳、图标、打包脚本（说明在 `pack/README.md`） |
 
 项目在 `C:\Users\ycd_1\Documents\Shelter\shelter-line`（2026-12-16 从临时文件夹搬来）。旁边的 `Shelter\play`、`film-compare`、`shelter-plan` 是旧的本地工具和对照页，里面有音频和原片画面，不进仓库。
 
