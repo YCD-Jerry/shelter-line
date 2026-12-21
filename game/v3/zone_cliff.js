@@ -11,8 +11,12 @@ import * as THREE from 'three';
 // hues of the druses (the instance colour): weighted toward violet-blue; magenta and cyan are the accents
 export const CRYC = [0x8b7bff, 0x8b7bff, 0x7f93ff, 0x7f93ff, 0xa884ff, 0xa884ff, 0x9a7cf6, 0xff78d2, 0xf08cff, 0x74e2ff];
 
-const PULSE = { value: 0 }, TIME = { value: 0 };
-export function cliffPulse(beat, t) { PULSE.value = Math.exp(-(beat - Math.floor(beat)) * 3.2); TIME.value = t; }
+const PULSE = { value: 0 }, TIME = { value: 0 }, WARM = { value: 0 };
+// the ridge has two moods (Jerry 2026-12-21: the colour and feel change on purpose in its second half, and the change
+// should show): a cool blue-violet night first, then from beat 214 to 217.5 an afterglow comes up, rose and magenta,
+// and the crystals' own light warms with it. cliffWarm(beat): 0 cool .. 1 warm
+export function cliffWarm(beat) { const k = Math.min(1, Math.max(0, (beat - 214) / 3.5)); return k * k * (3 - 2 * k); }
+export function cliffPulse(beat, t) { PULSE.value = Math.exp(-(beat - Math.floor(beat)) * 3.2); TIME.value = t; WARM.value = cliffWarm(beat); }
 
 // m: a MeshStandardMaterial with vertexColors (druseGeo's colour runs ~0.5 at the root to ~1 at the points), maybe
 // already through growMat. Returns it with the crystal's own light added. hue: used when the mesh is not instanced.
@@ -22,7 +26,7 @@ export function crystalNight(m, hue = 0x8b7bff, gain = 1) {
   m.color.set(0xffffff); m.emissive.set(0x000000); m.roughness = 0.16; m.metalness = 0.0; m.flatShading = true;
   m.onBeforeCompile = function (sh, r) {
     if (own) prev.call(this, sh, r);
-    sh.uniforms.uCnP = PULSE; sh.uniforms.uCnT = TIME; sh.uniforms.uCnHue = { value: new THREE.Color(hue) };
+    sh.uniforms.uCnP = PULSE; sh.uniforms.uCnT = TIME; sh.uniforms.uCnW = WARM; sh.uniforms.uCnHue = { value: new THREE.Color(hue) };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       varying float vCnT; varying vec3 vCnHue; varying float vCnSeed; uniform vec3 uCnHue;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -33,9 +37,10 @@ export function crystalNight(m, hue = 0x8b7bff, gain = 1) {
         vCnHue = uCnHue; vCnSeed = 0.3;
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vCnT; varying vec3 vCnHue; varying float vCnSeed; uniform float uCnP, uCnT;`)
+      varying float vCnT; varying vec3 vCnHue; varying float vCnSeed; uniform float uCnP, uCnT, uCnW;
+      vec3 cnHue() { return mix(vCnHue, vCnHue * vec3(1.32, 0.66, 0.9) + vec3(0.14, 0.0, 0.03), uCnW); }`)
       .replace('#include <color_fragment>', `
-      { float t = vCnT; vec3 deep = vCnHue * vec3(0.16, 0.13, 0.34), body = vCnHue * 0.5, pale = mix(vCnHue, vec3(1.0), 0.32) * 0.9;
+      { float t = vCnT; vec3 hue = cnHue(), deep = hue * mix(vec3(0.16, 0.13, 0.34), vec3(0.3, 0.1, 0.24), uCnW), body = hue * 0.5, pale = mix(hue, vec3(1.0), 0.32) * 0.9;
         diffuseColor.rgb = mix(mix(deep, body, smoothstep(0.0, 0.55, t)), pale, smoothstep(0.5, 1.0, t)); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float t = vCnT; vec3 nn = normalize(normal), vv = normalize(vViewPosition);
@@ -43,7 +48,7 @@ export function crystalNight(m, hue = 0x8b7bff, gain = 1) {
         float heart = smoothstep(0.05, 0.42, t) * (1.0 - smoothstep(0.5, 0.95, t));              // the light sits low in the crystal
         float breathe = 0.86 + 0.14 * sin(uCnT * 0.9 + vCnSeed * 6.28);
         float tip = smoothstep(0.86, 1.0, t);
-        vec3 glow = vCnHue * heart * 0.55 + mix(vCnHue, vec3(1.0), 0.35) * (fr * 0.42 + tip * 0.3);
+        vec3 hue = cnHue(); vec3 glow = hue * heart * 0.55 + mix(hue, vec3(1.0), 0.35) * (fr * 0.42 + tip * 0.3);
         totalEmissiveRadiance += glow * breathe * (1.0 + 0.3 * uCnP) * ${gain.toFixed(2)}; }`);
   };
   m.customProgramCacheKey = () => key;
@@ -119,4 +124,5 @@ export function cloudSeaMat() {
 export const CLIFF_PAL = {
   a: { sun: [0xc4ccff, 1.25, 30, -12], hs: 0x6a5ee0, hg: 0x140a34, hi: 0.52, bg: 0x1c0d48, bloom: 1.0, aces: 0.3, sat: 1.12, fog: [60, 260] },
   b: { sun: [0xd2c8ff, 1.2, 30, -12], hs: 0x7458d8, hg: 0x180a34, hi: 0.5, bg: 0x241046, bloom: 1.02, aces: 0.3, sat: 1.14, fog: [60, 260] },
+  c: { sun: [0xffc4dc, 1.35, 30, -12], hs: 0xc0508e, hg: 0x2a0a30, hi: 0.56, bg: 0x4c0f40, bloom: 1.05, aces: 0.3, sat: 1.16, fog: [60, 260] },   // the afterglow: rose light, a wine-dark sky
 };

@@ -24,7 +24,7 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
-import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
+import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
 const BLEND = await fetch(new URL('./models/street.json', import.meta.url)).then(r => r.json()).catch(() => ({}));
@@ -3011,8 +3011,9 @@ export class World {
       // bars 53-56: the ice cliff; night comes on over the rest of bar 52 (seen from down among the crystals): violet,
       // then magenta in the sky, then dark (the film, bar 56)
       { b: 208, ...CLIFF_PAL.a, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
-      { b: 214, ...CLIFF_PAL.b, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
-      { b: 219.5, ...CLIFF_PAL.b, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 214, ...CLIFF_PAL.a, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 217.5, ...CLIFF_PAL.c, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 219.5, ...CLIFF_PAL.c, cloud: [0xffffff, 0], ex: 1.05, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
       { b: 223.4, sun: [0x8a7cd0, 0.9, 30, -12], hs: 0x4a3a7a, hg: 0x10061a, hi: 0.6, bg: 0x1c0a26, cloud: [0xffffff, 0], ex: 0.98, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.28, sat: 1.05, fog: [28, 125] },
       // bars 56.4-59.1 (cuts, as in the film): the bath, soft grey daylight from the windows; black and white (post
       // 'gray'), a flat grey light and the boxes glowing; her room at dusk, blue light from the tall window, mauve shade
@@ -6783,8 +6784,10 @@ export class World {
       const k = clamp((beat - 206.3) / 2.4, 0, 1), u = this.cliffSkyM.material.uniforms;   // (later: the crystals are seen in the bamboo's light, 2026-12-19)
       this.cliffSkyM.visible = k > 0.001 && !!cam && beat < BATH + swb(BATH); if (cam) this.cliffSkyM.position.copy(cam);
       u.uH.value.copy(L.bg); u.uA.value = k * (1 - swk(beat, BATH)); u.uT.value = this.t; u.uK.value = dark;
+      { const w = cliffWarm(beat), T = this._cw || (this._cw = [new THREE.Color(0x12062e), new THREE.Color(0x2c0a34), new THREE.Color(0xb02a86), new THREE.Color(0xf0506e), new THREE.Color(0x2a0a3a), new THREE.Color(0x3a0c2c)]);   // the sky's afterglow: wine overhead, rose and coral in the clouds
+        u.uZ.value.copy(T[0]).lerp(T[1], w); u.uC.value.copy(T[2]).lerp(T[3], w); u.uD.value.copy(T[4]).lerp(T[5], w); }
     }
-    if (this.mtnMat) this.mtnMat.color.setHex(0x1c0f44).multiplyScalar(1 - 0.65 * dark);
+    if (this.mtnMat) this.mtnMat.color.setHex(0x1c0f44).lerp(this._cwM || (this._cwM = new THREE.Color(0x3a1040)), cliffWarm(beat)).multiplyScalar(1 - 0.65 * dark);
     if (this.shoot && cam) for (const S of this.shoot) {             // a streak across the sky ahead, a second long
       const t = (beat - S.b0) / 1.6, sp = S.sp; sp.visible = t > 0 && t < 1;
       if (!sp.visible) continue;
