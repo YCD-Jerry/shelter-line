@@ -375,7 +375,10 @@ function cliffPose(b, o, portrait) {
 }
 const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
 function skyPose(b, o, portrait) {
-  const h = R.head, p = posAt(P, Math.min(b, MEADOW - 0.01)), d = p.dir === 'A' ? [1, 0] : [0, 1], s = [-d[1], d[0]];
+  // (2026-12-21, Jerry: the camera jerked twice here. The pose took its heading from the stretch the line was on, so
+  // it swung 90 degrees at each of the taps at 123 and 123.5, and again at 128, while the view was leaning into the
+  // shot. Its heading is now one: that of the long stretch under the aurora, 123.5 to 128.)
+  const h = R.head, p = posAt(P, 125), d = p.dir === 'A' ? [1, 0] : [0, 1], s = [-d[1], d[0]];
   const back = portrait ? 9 : 7.5, off = portrait ? 0.3 : 1.3;        // a tall picture is narrow: keep the line near the middle
   // (as the dawn comes, 126.2 on, the view itself rises and looks down toward the line again, so the way back to the
   // everyday camera never loses the line or looks at empty sky)
