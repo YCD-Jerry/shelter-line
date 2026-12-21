@@ -590,8 +590,8 @@ function makeToyTower(r) {   // gem 2 "第一座积木塔": the first tower of t
 function makeGem() {
   const g = new THREE.Group();
   const m = mat(0xffe6f0, { unique: true, e: 0xff8fbf, ei: 1.2, r: 0.2, op: 0.92 });
-  const c = mesh(geo('oct', () => new THREE.OctahedronGeometry(0.55, 0)), m, 0, 1.35, 0); c.scale.set(1, 1.5, 1); g.add(c);
-  const h = glow(0xffa6cc, 3.6, 0.7); h.position.y = 1.35; g.add(h);
+  const c = mesh(geo('oct', () => new THREE.OctahedronGeometry(0.55, 0)), m, 0, 1.35, 0); c.scale.set(0.72, 1.08, 0.72); g.add(c);   // (round 16 pass 2, Jerry 2026-12-21: a little smaller)
+  const h = glow(0xffa6cc, 2.7, 0.7); h.position.y = 1.35; g.add(h);
   return { g, c, h, m };
 }
 
@@ -1551,6 +1551,44 @@ function petalsGeo(n, len, wid, cup, K = 6) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  });
+}
+// (round 16 pass 2, Jerry 2026-12-21: the lily pads could have more texture, the lotus more colour.) Pads: veins
+// radiating from the middle, a darker waxy rim, lighter centre, a little mottle; lotus petals: pale at the foot,
+// coloured toward the tip, fine lengthwise veins (the colour itself comes from each flower's instance colour)
+let LILYT = null, LPETT = null;
+function lilyPadTex() {
+  return LILYT || (LILYT = canvasTex(256, 256, (g, W) => {
+    const C = W / 2, gr = g.createRadialGradient(C, C, 0, C, C, C); gr.addColorStop(0, '#9cc46a'); gr.addColorStop(0.55, '#6e9c48'); gr.addColorStop(0.92, '#4f7c36'); gr.addColorStop(1, '#3e6a2c');
+    g.fillStyle = gr; g.fillRect(0, 0, W, W); const r = rng(5151);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,70,30' : '170,200,110'},${0.05 + r() * 0.08})`; g.beginPath(); g.arc(r() * W, r() * W, 4 + r() * 16, 0, 6.29); g.fill(); }
+    g.strokeStyle = 'rgba(200,225,150,0.45)'; g.lineWidth = 1.6;
+    for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283; g.beginPath(); g.moveTo(C, C); g.quadraticCurveTo(C + Math.cos(a + 0.12) * C * 0.5, C + Math.sin(a + 0.12) * C * 0.5, C + Math.cos(a) * C, C + Math.sin(a) * C); g.stroke();
+      for (const t of [0.45, 0.7]) { g.beginPath(); const x = C + Math.cos(a) * C * t, y = C + Math.sin(a) * C * t; g.moveTo(x, y); g.lineTo(x + Math.cos(a + 0.5) * 12, y + Math.sin(a + 0.5) * 12); g.stroke(); } }
+    g.fillStyle = 'rgba(255,255,230,0.5)'; g.beginPath(); g.arc(C, C, 5, 0, 6.29); g.fill();
+  }));
+}
+function lotusPetalTex() {
+  return LPETT || (LPETT = canvasTex(64, 256, (g, W, H) => {
+    H = H || 256; const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#fff8f0'); gr.addColorStop(0.45, '#fbe6ec'); gr.addColorStop(1, '#e8a0bc'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+    g.strokeStyle = 'rgba(200,90,130,0.25)'; g.lineWidth = 1; for (let k = 1; k < 8; k++) { g.beginPath(); g.moveTo(32 + (k - 4) * 3, 0); g.quadraticCurveTo(32 + (k - 4) * 7, 128, 32 + (k - 4) * 5, 256); g.stroke(); }
+  }));
+}
+// [outer petals, inner petals]: white-pink, deep rose, pale gold, lilac, coral, white
+const LOTUSC = [[0xffffff, 0xffe0ea], [0xff7aa8, 0xff5c94], [0xfff0b0, 0xffe080], [0xd8b0ff, 0xc890ff], [0xffa890, 0xff8a78], [0xffd0e0, 0xff9cc0], [0xff9ce0, 0xf070c8]];
+function petalsGeoUV(n, len, wid, cup, K = 6) {    // petalsGeo with uv (u across the petal, v from foot to tip)
+  return geo(`petalsUV${n},${len},${wid},${cup},${K}`, () => {
+    const pos = [], uv = [];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2 + (i % 2) * 0.09, ca = Math.cos(a), sa = Math.sin(a);
+      const P = (t, s) => { const x = len * (0.1 + 0.9 * t), w = wid * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * t)), 0.7) * s, y = cup * len * t * t; return [x * ca - w * sa, y, x * sa + w * ca]; };
+      for (let k = 0; k < K; k++) {
+        const t0 = k / K, t1 = (k + 1) / K;
+        pos.push(...P(t0, -1), ...P(t0, 1), ...P(t1, 1), ...P(t0, -1), ...P(t1, 1), ...P(t1, -1));
+        uv.push(0, t0, 1, t0, 1, t1, 0, t0, 1, t1, 0, t1);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
   });
 }
 const fmidGeo = () => geo('fmid', () => new THREE.SphereGeometry(1, 10, 6).scale(1, 0.55, 1));
@@ -5523,7 +5561,7 @@ export class World {
     if (A && B) this.codeStations = [{ t: A }, { t: B }];        // (B only marks where A goes: codeTreeSet)
     // bars 26.4-27.3 (Jerry 2026-12-19: no need to turn the whole picture to snow; leave a few trees with snow on them,
     // and let their branches shake a little and drop it). The canyon goes on in the late gold light; four dark-leaved
-    // trees by the way carry snow: white on the tops of their leaves and soft caps on the upper lumps.
+    // trees by the way carry snow: white on the tops of their leaf masses.
     const snowT = [place(SNOW + 1.7, [-1, 1], [9.5, 10.5, 11.5, 8.5, 13, 15], () => makeTree(r, true, SNOWLEAF)),
       place(SNOW - 1.4, -1, [8, 9.5, 11], () => makeTree(r, false, SNOWLEAF)),
       place(SNOW + 0.3, 1, [9, 10.5, 12], () => makeTree(r, false, SNOWLEAF)), place(SNOW + 3.4, 1, [8, 9.5, 11], () => makeTree(r, false, SNOWLEAF))].filter(Boolean);
@@ -5533,9 +5571,9 @@ export class World {
       const cl = t.canopy.children, top = Math.max(...cl.map(c => c.position.y));
       t.lumps = [];
       for (const c of cl) if (c.position.y > top - (t.kind === 'bigtree' ? 2.6 : 1.2)) {
-        const cap = mesh(sphere(16), snowSoftMat(), (r() - 0.5) * 0.2, 0.3 + r() * 0.12, (r() - 0.5) * 0.2, false);
-        const sc = [0.62 + r() * 0.12, 0.3 + r() * 0.08, 0.62 + r() * 0.12]; cap.scale.set(...sc); c.add(cap);
-        t.lumps.push({ c, cap, sc, snow: 1, ry: c.rotation.x, rz: c.rotation.z });
+        // (round 16 pass 2, Jerry 2026-12-21 04:09: the separate caps sat on the crown like go stones.) The snow is only
+        // the white on the upper sides of the leaf masses themselves (snowable, t.load); a lump here is where it falls from
+        t.lumps.push({ c, snow: 1, ry: c.rotation.x, rz: c.rotation.z });
       }
       this.growIn(t.g, beatNear(this.P, t.g.position.x, t.g.position.z), 3.6, 0.55);
     }
@@ -5566,11 +5604,9 @@ export class World {
         tween(0.7 + dl, k => {
           const w = Math.sin(k * Math.PI * 4) * 0.09 * push * (1 - k);
           L.c.rotation.x = L.ry + w; L.c.rotation.z = L.rz - w * 0.7;
-          const f = s0 + (s1 - s0) * ease.out(clamp(k * 2.2, 0, 1)), q = Math.max(0.001, f);
-          L.cap.scale.set(L.sc[0] * (0.55 + 0.45 * q), L.sc[1] * q, L.sc[2] * (0.55 + 0.45 * q)); L.cap.visible = f > 0.02;
-        });
+                  });
       }
-      const l0 = t.load.value; tween(0.6, k => { t.load.value = l0 - (l0 - Math.max(0.35, l0 - 0.12 * push)) * k; });
+      const l0 = t.load.value; tween(0.6, k => { t.load.value = l0 - (l0 - Math.max(0.2, l0 - 0.16 * push)) * k; });
       tween(0.8, k => { t.canopy.rotation.z = Math.sin(k * Math.PI * 3) * 0.018 * push * (1 - k); });
     }
   }
@@ -5967,90 +6003,124 @@ export class World {
   // tiles settle and are gone (the coloured canyon is what is left). A lane round the line stays clear. Worked out from
   // the beat alone (closed form), so any beat can be shown
   floodSet(cliffs) {
-    const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, r = rng(4242);
+    // (round 16 pass 2, Jerry 2026-12-21 04:08: "the flood is all wrong, it should be real deep blue water; look at the
+    // film".) The film, bar 21.2-21.4 (beats 81.6-83.5): over the top of the great cliff wall a torrent of deep blue water
+    // with pale blue lights in it comes pouring, and its white spray swallows the rock. Here: from the tallest cliffs a
+    // few bars up the way (one each side if they can be had), sheets of deep blue water pour over the rim and fall to
+    // the canyon floor in white foam; then the flood runs down the canyon toward the line, a deep blue river with a white
+    // crest, cyan glints in it, and drains away behind.
+    const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
     const midAt = (b) => { let lo = 0, hi = mid.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (mid[m].beat < b) lo = m; else hi = m; }
       const a = mid[lo], c = mid[hi], k = clamp((b - a.beat) / ((c.beat - a.beat) || 1), 0, 1); return { x: a.x + (c.x - a.x) * k, z: a.z + (c.z - a.z) * k }; };
-    // the falls: the two tallest cliffs a few bars up the way, one each side if they can be had
-    const T0 = 75.4, T1 = 81.5, VB = 1.55;                              // pouring from T0 to T1; the water runs VB beats of way per beat
+    const TS = 79.2, TE = 86.5, VB = 1.6;                              // the falls pour from TS to TE; the river runs VB beats of way per beat
     const src = [];
-    for (const sd of [1, -1]) { const c = cliffs.filter(c => c.side === sd && c.beat > 80.5 && c.beat < 85.5).sort((u, w) => w.H - u.H)[0]; if (c) src.push(c); }
+    for (const sd of [1, -1]) { const c = cliffs.filter(c => c.side === sd && c.beat > 81 && c.beat < 86).sort((u, w) => w.H - u.H)[0]; if (c) src.push(c); }
     if (!src.length) return;
-    const falls = src.map(c => { const lat = (c.g.position.x - midAt(c.beat).x) * PX + (c.g.position.z - midAt(c.beat).z) * PZ;
-      return { b: c.beat, lat: lat - Math.sign(lat) * 3.2, H: c.H + 0.2, sd: Math.sign(lat) }; });
-    const N = this.low ? 900 : 2600, T = [], g = 26;                     // g: m/s^2
-    for (let i = 0; i < N; i++) {
-      const f = falls[i % falls.length], ts = T0 + Math.pow(r(), 0.8) * (T1 - T0);
-      const tf = Math.sqrt(2 * f.H / g) / SPB * (0.9 + r() * 0.2);        // beats in the air
-      const crest = Math.max(0, 1 - (ts - T0) / 1.6);                     // the first water out is the big crest
-      let lt = (r() - 0.5) * 26; if (Math.abs(lt) < 3.2) lt = Math.sign(lt || 1) * (3.2 + r() * 3);
-      T.push({ f, ts, tf, rim: (r() - 0.5) * 5, out: 2 + r() * 4, lt, life: 2.5 + r() * 3.5 + crest * 2, vb: VB * (0.85 + r() * 0.3) * (1 + crest * 0.15),
-        hop: 0.25 + r() * 0.6 + crest * 1.6, w: 5 + r() * 7, ph: r() * 6.3, s: 0.35 + r() * 0.5, spin: (r() - 0.5) * 9 });
-    }
-    const im = new THREE.InstancedMesh(codeBox(), codeMat(0.5), N), col = new THREE.Color(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
-    T.forEach((t, i) => { im.setMatrixAt(i, Z); const k = r(); im.setColorAt(i, k < 0.07 ? col.set(0x3b2a20) : col.set(k < 0.45 ? 0xe8fbff : k < 0.8 ? 0xbfe7f0 : 0x8fc4cf)); });
-    im.frustumCulled = false; im.renderOrder = 2; im.visible = false; this.root.add(im); this.canyonObjs.push(im);
-    // the water itself: a sheet over the canyon floor, its surface in square cells of glassy cyan that flicker and run
-    // downstream, white foam at the crest; it comes down from the falls with the tiles and drains away behind them
-    { const pos = [], bb = [], lt = [], idx = [], fb = Math.max(...falls.map(f => f.b)) + 1, W = 15;
-      const rows = mid.filter(m => m.beat > T0 - 2 && m.beat < fb);
-      rows.forEach((m, j) => { for (const l of [-W, -W / 2, 0, W / 2, W]) { pos.push(m.x + PX * l, 0.14, m.z + PZ * l); bb.push(m.beat); lt.push(l); }
-        if (j) for (let k = 0; k < 4; k++) { const a = (j - 1) * 5 + k, c = j * 5 + k; idx.push(a, c, a + 1, a + 1, c, c + 1); } });
+    const falls = src.map((c, k) => { const m = midAt(c.beat), lat = (c.g.position.x - m.x) * PX + (c.g.position.z - m.z) * PZ;
+      return { b: c.beat, lat: lat - Math.sign(lat) * 2.6, H: c.H + 0.3, sd: Math.sign(lat), t0: TS + k * 0.5 }; });
+    const WATERV = `varying vec2 vUv; varying vec3 vW;
+      #include <fog_pars_vertex>
+      void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+      }`;
+    const NOISE = `float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.1 + 3.1) + 0.15 * n1(p * 4.3 + 7.7) + 0.08 * n1(p * 8.9); }
+      vec3 water(float s, float g) { vec3 deep = vec3(0.0, 0.05, 0.22), mid = vec3(0.02, 0.17, 0.48), glint = vec3(0.35, 0.72, 1.0);
+        return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.78, 0.95, g)); }`;
+    // the falls: a curtain from the rim, out a little and down to the floor, along ~11 m of the cliff's edge
+    const fallMs = falls.map(f => {
+      const pos = [], uv = [], idx = [], NU = 10, NV = 14, W = 14 / MPB;
+      for (let iv = 0; iv <= NV; iv++) for (let iu = 0; iu <= NU; iu++) {
+        const u = iu / NU, v = iv / NV, b = f.b + (u - 0.5) * W, m = midAt(b);
+        const out = 2.6 * Math.sin(Math.min(1, v * 1.6) * Math.PI / 2) + (v < 0.12 ? -2.2 * (0.12 - v) / 0.12 : 0);   // over the lip, out, then straight down
+        const lat = f.lat - f.sd * out, y = v < 0.12 ? f.H + 0.25 : f.H * (1 - Math.pow((v - 0.12) / 0.88, 1.5)) + 0.1;
+        pos.push(m.x + PX * lat, y, m.z + PZ * lat); uv.push(u, v);
+        if (iu < NU && iv < NV) { const a = iv * (NU + 1) + iu, c = a + NU + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uS: { value: f.t0 }, uE: { value: TE }, uH: { value: f.H } }]),
+        vertexShader: WATERV,
+        fragmentShader: `uniform float uB, uT, uS, uE, uH; varying vec2 vUv; varying vec3 vW;
+          #include <fog_pars_fragment>
+          ${NOISE}
+          void main() {
+            float reach = (uB - uS) / 1.1, drain = (uB - uE) / 1.4;                    // the water front going down; after uE the top runs dry first
+            float front = reach - vUv.y, tail = vUv.y - drain;
+            if (front < 0.0 || tail < 0.0) discard;
+            float sx = vUv.x * 9.0, sy = vUv.y * uH * 0.35 - uT * 3.2;
+            float s = fb(vec2(sx, sy * 0.35)), g = n1(vec2(sx * 2.3, sy * 0.9 + 4.0));
+            vec3 col = water(s, g);
+            float foam = smoothstep(0.93, 1.0, vUv.y) * 0.8 + smoothstep(0.08, 0.0, vUv.y - 0.06) * 0.6 + smoothstep(0.08, 0.0, front);
+            foam = clamp(foam * (0.5 + 0.6 * fb(vec2(sx * 1.5, sy * 0.6 + 9.0))), 0.0, 1.0) * 0.85;
+            col = mix(col, vec3(0.95, 0.98, 1.0), foam);
+            float side = smoothstep(0.0, 0.12 + 0.08 * n1(vec2(vUv.y * 8.0, 1.0)), vUv.x) * smoothstep(1.0, 0.88 - 0.08 * n1(vec2(vUv.y * 8.0, 5.0)), vUv.x);
+            float a = side * (0.92 - 0.25 * smoothstep(0.6, 0.95, s)) * smoothstep(0.0, 0.05, tail);
+            if (a < 0.02) discard;
+            gl_FragColor = vec4(col, a);
+            #include <fog_fragment>
+          }` });
+      const o = new THREE.Mesh(g, sm); o.frustumCulled = false; o.renderOrder = 2; o.visible = false; this.root.add(o); return { o, sm };
+    });
+    // the river: a sheet over the canyon floor from the falls down the way; it comes in with a white crest and later
+    // drains away behind (front and tail in beats of way)
+    const fb0 = Math.max(...falls.map(f => f.b)) + 1.2, TR = TS + 1.3, W = 15;
+    let river = null;
+    { const pos = [], bb = [], lt = [], idx = [];
+      const rows = mid.filter(m => m.beat > TS - 6 && m.beat < fb0);
+      rows.forEach((m, j) => { for (let l = -W; l <= W + 0.01; l += W / 4) { pos.push(m.x + PX * l, 0.12, m.z + PZ * l); bb.push(m.beat); lt.push(l); }
+        if (j) for (let k = 0; k < 8; k++) { const a = (j - 1) * 9 + k, c = j * 9 + k; idx.push(a, c, a + 1, a + 1, c, c + 1); } });
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('bb', new THREE.Float32BufferAttribute(bb, 1));
-      sg.setAttribute('lt', new THREE.Float32BufferAttribute(lt, 1)); sg.setIndex(idx); sg.computeVertexNormals();
-      const tf0 = Math.sqrt(2 * Math.max(...falls.map(f => f.H)) / g) / SPB;
-      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uFb: { value: fb - 1 }, uT0: { value: T0 + tf0 }, uT1: { value: T1 + tf0 }, uV: { value: VB } }]),
+      sg.setAttribute('lt', new THREE.Float32BufferAttribute(lt, 1)); sg.setIndex(idx);
+      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uFb: { value: fb0 }, uT0: { value: TR }, uT1: { value: TE + 1.0 }, uV: { value: VB } }]),
         vertexShader: `attribute float bb, lt; varying float vB, vL; varying vec3 vW;
           #include <fog_pars_vertex>
           void main() { vB = bb; vL = lt; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
           }`,
-        fragmentShader: `uniform float uB, uFb, uT0, uT1, uV; varying float vB, vL; varying vec3 vW;
+        fragmentShader: `uniform float uB, uT, uFb, uT0, uT1, uV; varying float vB, vL; varying vec3 vW;
           #include <fog_pars_fragment>
-          float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          ${NOISE}
           void main() {
-            float front = uFb - uV * max(0.0, uB - uT0), tail = uFb - uV * max(0.0, uB - uT1) * 0.8;
-            if (uB < uT0 || vB < front || vB > tail + 1.5) discard;
-            float edge = smoothstep(0.0, 0.6, vB - front) * (1.0 - smoothstep(tail - 1.0, tail + 1.5, vB));
-            float side = 1.0 - smoothstep(10.0, 15.0, abs(vL) + 2.0 * sin(vB * 1.7));
-            vec2 c = floor(vec2(vW.x + vW.z, vW.z - vW.x) / 0.55 + vec2(uB * 9.0, 0.0));    // cells running down the canyon
-            float n = h1(c), fl = h1(c + floor(uB * 6.0));
-            vec3 col = mix(vec3(0.16, 0.6, 0.78), vec3(0.62, 0.92, 0.98), n * 0.7 + fl * 0.3);
-            float foam = 1.0 - smoothstep(0.0, 1.2, vB - front);
-            col = mix(col, vec3(1.0), max(foam, step(0.93, fl) * 0.8));
-            float a = (0.42 + 0.4 * foam) * edge * side * (0.75 + 0.25 * n);
+            float front = uFb - uV * max(0.0, uB - uT0) + 0.5 * sin(vL * 0.5 + vB), tail = uFb - uV * max(0.0, uB - uT1) * 0.9;
+            if (uB < uT0 || vB < front || vB > tail + 1.0) discard;
+            float edge = smoothstep(0.0, 0.25, vB - front) * (1.0 - smoothstep(tail - 0.8, tail + 1.0, vB));
+            float wid = 9.0 + 4.0 * fb(vec2(vB * 0.7, 2.0)), side = 1.0 - smoothstep(wid - 2.5, wid, abs(vL));
+            vec2 q = vec2(vL * 0.45, vB * 2.2 + uT * 2.6);                                  // streaks running down the canyon
+            float s = fb(q * vec2(1.0, 0.5)), g = n1(q * vec2(2.5, 1.2) + 3.0);
+            vec3 col = water(s, g);
+            float crest = 1.0 - smoothstep(0.0, 0.9, vB - front);
+            float foam = clamp(crest * (0.6 + 0.5 * fb(q * 2.0)) + smoothstep(0.74, 0.9, fb(q * 1.3 + 5.0)) * 0.4 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.85;
+            col = mix(col, vec3(0.94, 0.97, 1.0), foam);
+            float a = edge * side * (0.88 + 0.1 * foam);
             if (a < 0.02) discard;
             gl_FragColor = vec4(col, a);
             #include <fog_fragment>
           }` });
-      const sheet = new THREE.Mesh(sg, sm); sheet.frustumCulled = false; sheet.renderOrder = 1; sheet.visible = false; this.root.add(sheet);
-      this.waves = this.waves || []; this.waves.push({ update: (beat) => { sheet.visible = beat > T0 && beat < T1 + 14; sm.uniforms.uB.value = beat; } }); }
-    // spray where the falls hit the ground
-    const mist = falls.map(f => { const m = midAt(f.b), s = glow(0xf2fcff, 9, 0); s.position.set(m.x + PX * f.lat, 1.5, m.z + PZ * f.lat); this.root.add(s); return s; });
-    const lane = (b) => this.posAt(b), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+      const sheet = new THREE.Mesh(sg, sm); sheet.frustumCulled = false; sheet.renderOrder = 1; sheet.visible = false; this.root.add(sheet); river = { sheet, sm }; }
+    // spray: white puffs where the falls land and riding the river's crest
+    const NS = this.low ? 60 : 140, spray = new THREE.InstancedMesh(sphere(10), new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false }), NS);
+    spray.frustumCulled = false; spray.visible = false; this.root.add(spray);
+    const r = rng(4242), P0 = Array.from({ length: NS }, (_, i) => ({ f: falls[i % falls.length], crest: i % 3 === 0, ph: r(), u: r() - 0.5, l: (r() - 0.5) * 2, s: 0.5 + r() * 1.1 }));
+    const mist = falls.map(f => { const m = midAt(f.b), s = glow(0xe8f4ff, 6, 0); s.position.set(m.x + PX * (f.lat - f.sd * 3.4), 1.4, m.z + PZ * (f.lat - f.sd * 3.4)); this.root.add(s); return s; });
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.waves = this.waves || []; this.waves.push({ update: (beat) => {
-      const on = beat > T0 - 0.2 && beat < T1 + 12; im.visible = on;
-      mist.forEach(s => { s.visible = on; s.material.opacity = 0.55 * clamp((beat - T0 - 0.4) / 0.6, 0, 1) * (1 - clamp((beat - T1) / 2, 0, 1)); });
-      if (!on) return;
-      T.forEach((t, i) => {
-        const tt = beat - t.ts; if (tt <= 0) { im.setMatrixAt(i, Z); return; }
-        const f = t.f; let b, lat, y, a = 1;
-        if (tt < t.tf) {                                                  // falling: out over the rim, down the cliff's face
-          const ts = tt * SPB; b = f.b + t.rim / MPB; lat = f.lat - f.sd * t.out * ts; y = f.H - 0.5 * g * ts * ts;
-        } else {                                                          // running down the canyon, spreading across it, hopping
-          const u = tt - t.tf, k = 1 - Math.exp(-u * 1.4); b = f.b + t.rim / MPB - t.vb * u;
-          lat = (f.lat - f.sd * t.out * t.tf * SPB) * (1 - k) + t.lt * k + Math.sin(u * 2 + t.ph) * 0.8;
-          y = 0.2 + Math.abs(Math.sin(u * t.w + t.ph)) * t.hop * Math.exp(-u * 0.5);
-          a = Math.min(1, u * 6) * (1 - smooth(clamp((u - t.life + 1) / 1, 0, 1)));
-          const p = lane(b), m0 = midAt(b), x = m0.x + PX * lat, z = m0.z + PZ * lat, d = Math.hypot(x - p.x, z - p.z);
-          a *= smooth(clamp((d - 1.6) / 1.6, 0, 1));                      // the lane round the line stays clear
-        }
-        if (a <= 0.01) { im.setMatrixAt(i, Z); return; }
-        const m0 = midAt(b); v.set(m0.x + PX * lat, y, m0.z + PZ * lat);
-        e.set(tt * t.spin * 0.6, tt * t.spin + i, tt * t.spin * 0.3); q.setFromEuler(e);
-        M.compose(v, q, sc.set(t.s * a, t.s * a, t.s * 0.25 * a)); im.setMatrixAt(i, M);
+      const on = beat > TS - 0.3 && beat < TE + 12;
+      for (const F of fallMs) { F.o.visible = on && beat < TE + 3; F.sm.uniforms.uB.value = beat; F.sm.uniforms.uT.value = this.t; }
+      river.sheet.visible = on && beat > TR; river.sm.uniforms.uB.value = beat; river.sm.uniforms.uT.value = this.t;
+      spray.visible = on && beat > TS + 0.6;
+      mist.forEach((s, k) => { s.visible = on; s.material.opacity = 0.35 * clamp((beat - falls[k].t0 - 0.8) / 0.6, 0, 1) * (1 - clamp((beat - TE) / 2, 0, 1)); });
+      if (!spray.visible) return;
+      const front = fb0 - VB * Math.max(0, beat - TR);
+      P0.forEach((p, i) => {
+        const cyc = (this.t * 0.9 + p.ph) % 1, f = p.f; let b, lat, y, s;
+        if (p.crest) { if (beat < TR || front < this.posAt(0) && false) { spray.setMatrixAt(i, Z); return; } b = front + 0.15 + cyc * 0.2; lat = p.l * 10; y = 0.3 + cyc * 1.2; s = p.s * (1 - cyc) * 0.55; if (beat > TE + 1) s *= Math.max(0, 1 - (beat - TE - 1) / 2); }
+        else { if (beat < f.t0 + 1.0 || beat > TE + 1.5) { spray.setMatrixAt(i, Z); return; } b = f.b + p.u * 11 / MPB; lat = f.lat - f.sd * (3.4 + p.l * 1.5); y = 0.3 + cyc * 3.0; s = p.s * 0.8 * (1 - cyc * 0.7); }
+        const m = midAt(b); M.compose(v.set(m.x + PX * lat, y, m.z + PZ * lat), q.identity(), sc.set(s, s * 0.8, s)); spray.setMatrixAt(i, M);
       });
-      im.instanceMatrix.needsUpdate = true;
+      spray.instanceMatrix.needsUpdate = true;
     } });
   }
   tileWave(c, t0, t1, t2, vx, vz) {
@@ -6204,6 +6274,16 @@ export class World {
   // what a tap does. Jerry 2026-12-19: small things jiggling, glowing and hopping on every tap mean nothing and look odd;
   // keep only answers that mean something: the bear, things being built on the beat (the block towers), the snow shaken
   // off the trees, rings on the water, the swing set going by the wind of the line. Everything else stays still.
+  // (round 16 pass 2) a tap in the shallows: the closed lotus buds within reach open, one after another, into flowers
+  bloomLotus(x, z) {
+    const L = this.lotus; if (!L) return;
+    const near = L.buds.filter(b => !b.open && Math.hypot(b.x - x, b.z - z) < 11).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 3);
+    near.forEach((b, k) => {
+      b.open = true; const i = L.buds.indexOf(b), f = b.flower, t0 = GROWB.value + 0.12 + k * 0.18;
+      L.LB.setMatrixAt(i, L.Z); L.LB.instanceMatrix.needsUpdate = true;
+      for (const [im, d] of [[L.LO, 0], [L.LI, 0.08], [L.LH, 0.12]]) { const a = im.geometry.attributes.aGb; a.setX(f, t0 + d); a.needsUpdate = true; }
+    });
+  }
   react(k) {
     const P = this.P, c = P[k], p = this.cornerProp.get(k);
     // (Jerry 2026-12-20: every tap moves something, quietly for an ordinary one: the corner's piece answers in its own
@@ -6217,7 +6297,7 @@ export class World {
       tween(0.55, k => { gl.material.opacity = 0.85 * Math.exp(-3.5 * k); gl.scale.setScalar(2.2 + 3.5 * k); if (k >= 1) { this.root.remove(gl); gl.material.dispose(); } });
     }
     if (c.beat >= PARK - 1) { this.finaleReact(c); return; }      // the wind of the line shakes snow off the trees it passes
-    if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); return; }   // the shallows: rings of light go out over the water
+    if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
     if (c.beat >= CLIFF + 0.5) return;
     if (c.beat >= MEADOW - 0.5) {
@@ -6267,7 +6347,7 @@ export class World {
   takeGem(gm) {
     if (gm.taken) return; gm.taken = true;
     const y = gm.c.position.y;
-    tween(0.6, k => { gm.c.position.y = y + 2.5 * ease.out(k); gm.c.scale.setScalar(Math.max(0.001, (1 - k) * 1.6)); gm.h.material.opacity = 0.7 + 1.5 * Math.sin(Math.PI * k); gm.h.scale.setScalar(3.6 + 6 * k); if (k >= 1) gm.g.visible = false; });
+    tween(0.6, k => { gm.c.position.y = y + 2.5 * ease.out(k); gm.c.scale.set(Math.max(0.001, (1 - k) * 1.15), Math.max(0.001, (1 - k) * 1.7), Math.max(0.001, (1 - k) * 1.15)); gm.h.material.opacity = 0.7 + 1.5 * Math.sin(Math.PI * k); gm.h.scale.setScalar(2.7 + 5 * k); if (k >= 1) gm.g.visible = false; });
   }
   // nothing fades (official 地球 / 青石巷 study, 2026-12-17: their trees never thin out or vanish when the camera meets
   // them; tall things stand where they never come between the camera and the way). Every tree is placed with
@@ -6755,12 +6835,13 @@ export class World {
               lotusDone = true;
               const o = R + 0.15 + r() * 0.3, lx = x + uz * side * o + ux * (r() - 0.5) * 0.6, lz = z + ux * side * o + uz * (r() - 0.5) * 0.6;
               const sc = 1.3 + r() * 0.5, hy = 0.24 + r() * 0.2, rot = r() * 6.28;
-              if (r() < 0.25) { buds.push({ M: new THREE.Matrix4().compose(v.set(lx, hy, lz), q.setFromEuler(e.set(0, rot, 0)), sv.set(0.16 * sc, 0.3 * sc, 0.16 * sc)), gb: gb + 0.3 }); }
-              else {
-                lotusO.push({ M: new THREE.Matrix4().compose(v.set(lx, hy, lz), q.setFromEuler(e.set(0, rot, 0)), sv.setScalar(sc)), gb: gb + 0.3 });
-                lotusI.push({ M: new THREE.Matrix4().compose(v.set(lx, hy + 0.02, lz), q.setFromEuler(e.set(0, rot + 0.4, 0)), sv.setScalar(sc)), gb: gb + 0.35 });
-                hearts.push({ M: new THREE.Matrix4().compose(v.set(lx, hy + 0.06 * sc, lz), q.identity(), sv.set(0.075 * sc, 0.05 * sc, 0.075 * sc)), gb: gb + 0.4 });
-              }
+              // (round 16 pass 2, Jerry 2026-12-21: richer colours, and let them bloom.) Each flower its own colour;
+              // half stand as buds, and a tap opens the buds near it into flowers (bloomLotus)
+              const LC = LOTUSC[Math.floor(r() * LOTUSC.length)], bud = r() < 0.5, G = bud ? 1e9 : gb + 0.3;
+              if (bud) { buds.push({ M: new THREE.Matrix4().compose(v.set(lx, hy, lz), q.setFromEuler(e.set(0, rot, 0)), sv.set(0.16 * sc, 0.3 * sc, 0.16 * sc)), gb: gb + 0.3, col: LC[1], x: lx, z: lz, flower: lotusO.length }); }
+              lotusO.push({ M: new THREE.Matrix4().compose(v.set(lx, hy, lz), q.setFromEuler(e.set(0, rot, 0)), sv.setScalar(sc)), gb: G, col: LC[0] });
+              lotusI.push({ M: new THREE.Matrix4().compose(v.set(lx, hy + 0.02, lz), q.setFromEuler(e.set(0, rot + 0.4, 0)), sv.setScalar(sc * 0.95)), gb: G + 0.08, col: LC[1] });
+              hearts.push({ M: new THREE.Matrix4().compose(v.set(lx, hy + 0.06 * sc, lz), q.identity(), sv.set(0.075 * sc, 0.05 * sc, 0.075 * sc)), gb: G + 0.12 });
               stems.push({ M: new THREE.Matrix4().compose(v.set(lx, 0, lz), q.identity(), sv.set(1.8, hy, 1.8)), gb });
             }
           }
@@ -6770,13 +6851,14 @@ export class World {
     }
     const padGeo = geo('lilypad', () => { const g = new THREE.CircleGeometry(1, 28, 0.22, Math.PI * 2 - 0.44).rotateX(-Math.PI / 2); const p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, 0.04 * d * d * d); } g.computeVertexNormals(); return g; });
-    keep(growMesh(padGeo, growMat(new THREE.MeshStandardMaterial({ vertexColors: false, color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide }), 'all', 0.5), pads));
-    const lotusMat = (c, ec) => growMat(new THREE.MeshStandardMaterial({ color: c, emissive: ec, emissiveIntensity: 0.22, roughness: 0.6, side: THREE.DoubleSide }), 'all', 0.5);
-    keep(growMesh(petalsGeo(9, 0.42, 0.17, 0.75, 6), lotusMat(0xfff4f6, 0xffc4d8), lotusO));
-    keep(growMesh(petalsGeo(7, 0.3, 0.14, 1.7, 6), lotusMat(0xffdbe8, 0xff9cc0), lotusI));
-    keep(growMesh(fmidGeo(), growMat(new THREE.MeshStandardMaterial({ color: 0xf2c84a, emissive: 0xc08a20, emissiveIntensity: 0.3, roughness: 0.7 }), 'all', 0.5), hearts));
+    keep(growMesh(padGeo, growMat(new THREE.MeshStandardMaterial({ map: lilyPadTex(), color: 0xffffff, roughness: 0.38, side: THREE.DoubleSide }), 'all', 0.5), pads));
+    const lotusMat = (ec) => growMat(new THREE.MeshStandardMaterial({ map: lotusPetalTex(), color: 0xffffff, emissive: ec, emissiveIntensity: 0.18, roughness: 0.55, side: THREE.DoubleSide }), 'all', 0.9);
+    const LO = keep(growMesh(petalsGeoUV(10, 0.44, 0.17, 0.7, 6), lotusMat(0x402030), lotusO)), LI = keep(growMesh(petalsGeoUV(8, 0.31, 0.14, 1.6, 6), lotusMat(0x502030), lotusI));
+    const LH = keep(growMesh(fmidGeo(), growMat(new THREE.MeshStandardMaterial({ color: 0xf2c84a, emissive: 0xc08a20, emissiveIntensity: 0.3, roughness: 0.7 }), 'all', 0.5), hearts));
     keep(growMesh(stemGeo(), growMat(new THREE.MeshStandardMaterial({ color: 0x5c8a44, roughness: 0.8 }), 'y', 0.5), stems));
-    keep(growMesh(geo('lotusbud', () => new THREE.SphereGeometry(1, 12, 8).translate(0, 0.6, 0).scale(1, 1, 1)), growMat(new THREE.MeshStandardMaterial({ color: 0xffd0e0, emissive: 0xff9cc0, emissiveIntensity: 0.2, roughness: 0.6 }), 'all', 0.5), buds));
+    const LB = keep(growMesh(geo('lotusbud', () => { const g = new THREE.SphereGeometry(1, 14, 10); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setY(i, y + (y > 0 ? y * y * 0.6 : 0)); } g.translate(0, 0.6, 0); g.computeVertexNormals(); return g; }),
+      growMat(new THREE.MeshStandardMaterial({ map: lotusPetalTex(), color: 0xffffff, emissive: 0x402030, emissiveIntensity: 0.15, roughness: 0.55 }), 'all', 0.5), buds));
+    this.lotus = { buds, LO, LI, LH, LB, Z: new THREE.Matrix4().makeScale(0, 0, 0) };
     // the crystals that carry the line in the rest (path.js LIFTS[1]): the tallest right under it, their points just
     // touching its underside; others leaning out round them, lower. All come up out of the water two beats ahead.
     const L2 = LIFTS[1], cry = [], ax = new THREE.Vector3(), q2 = new THREE.Quaternion();
@@ -8024,7 +8106,7 @@ export class World {
       // (round 15, Jerry 2026-12-20 16:09: the way through the roll should be narrower, nothing on it: the classic dancing-
       // line road, a single plank over the drop.) When the floor breaks, all of it goes; what stays is a plank of white
       // only a little wider than the line, squared at the corners, its sides running down into the purple
-      const PB0 = FALL - 0.6, PB1 = Math.min(this.endBeat + 3, PARK + 0.6), PW = 1.6;
+      const PB0 = FALL - 0.6, PB1 = Math.min(this.endBeat + 3, PARK - 0.1), PW = 1.6;   // (round 16 pass 2, Jerry 2026-12-21: it ran on into the park's grass; it ends at the cut)
       this.island = (x, z) => distToPath(P, x, z, PB0, PB1) < PW / 2 + 0.15;
       const up = this.fallUp = [];
       if (i1 >= 0) {
@@ -8210,7 +8292,7 @@ export class World {
       const u = rise(beat);
       for (const F of this.fallUp || []) F.o.position.y = F.y + rise(beat - (F.dl || 0));
       const broke = beat >= FALL - 0.02 && beat < this.endBeat + 6;          // the floor breaks into its cells
-      if (this.islandMesh) { for (const o of this.islandMesh) o.visible = broke; if (broke && this.realFloor && this.realFloor[16]) for (const o of this.realFloor[16]) o.visible = false; }
+      if (this.islandMesh) { for (const o of this.islandMesh) o.visible = broke && beat < PARK + 1.2; if (broke && this.realFloor && this.realFloor[16]) for (const o of this.realFloor[16]) o.visible = false; }
       const FT = this.fallTiles;
       if (FT) { FT.im.visible = broke;
         if (broke) { FT.L.forEach((c, i) => { const t = beat - FALL - c.dl, h = t > 0 ? (c.dn ? -Math.min(60, rise(FALL + t) * 0.6) : rise(FALL + t) * c.sp) : 0,   // (round 15: the cells by the plank drop away below it, so nothing comes up between the line and the camera)

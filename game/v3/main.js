@@ -204,8 +204,31 @@ $('file').addEventListener('change', async e => {
   catch (err) { setStatus('这个文件解码失败：' + err.message); }
 });
 $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('没有音乐，只看画面'); ready(); });
-$('restart').addEventListener('pointerdown', e => e.stopPropagation());
-$('restart').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'end' || state === 'ready') { newRun(); startRun(); } });
+// the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
+// when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
+for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('retryBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'end' || state === 'ready') { newRun(); startRun(); } });
+$('reviveBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
+const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
+const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
+function showCard(kind, b, pct) {
+  const marks = $('progMarks'); marks.innerHTML = '';
+  for (const cr of CROWNS) {
+    const w = world.crowns.find(c => c.beat === cr.beat), d = document.createElement('div');
+    d.className = 'mk crown' + (w && w.taken ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
+  }
+  const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
+  const gems = GEMS.filter(g => g.beat >= START).length;
+  $('cardBig').textContent = pct + '%';
+  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'fail' ? `　·　第 ${Math.max(1, Math.floor(b / 4) + 1)} 小节` : '　·　完成');
+  const rev = kind === 'fail' && !!R.crown;
+  $('reviveBtn').style.display = rev ? '' : 'none';
+  $('retryBtn').classList.toggle('big', !rev);
+  if (rev) $('reviveTxt').textContent = R.crown.save ? '复活点' : '皇冠复活';
+  $('cardHint').textContent = rev ? (R.crown.save ? '点一下屏幕，或按 F 从复活点接着来' : '点一下屏幕，或按 F 从皇冠接着来') : (kind === 'end' ? '点一下屏幕，或按 F 从头再来' : '点一下屏幕，或按 F 再来一次');
+  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; }); } }, kind === 'fail' ? 700 : 1300);
+}
 
 async function startRun() {
   state = 'starting';
@@ -222,11 +245,7 @@ function fail(b) {
   cs.shake = 0.6;
   tween(0.5, k => { look.fail = ease.out(k); });
   const pct = clamp(Math.floor((b + RUN_IN) / (END + RUN_IN) * 100), 0, 99);
-  $('cardBig').textContent = pct + '%';
-  $('cardSub').textContent = `第 ${Math.max(1, Math.floor(b / 4) + 1)} 小节`;
-  $('cardHint').textContent = R.crown ? (R.crown.save ? '点一下屏幕，或按 F 从上一个复活点接着来' : '点一下屏幕，或按 F 从皇冠接着来') : '点一下屏幕，或按 F 再来一次';
-  $('restart').style.display = R.crown ? '' : 'none';
-  setTimeout(() => { if (state === 'fail') $('card').classList.remove('hidden'); }, 700);
+  showCard('fail', b, pct);
   setTimeout(() => { if (state === 'fail') prepRun(); }, 900);
 }
 // Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
@@ -240,11 +259,7 @@ function finish() {
   state = 'end'; since = performance.now();
   if (!silent) music.stop(2.6);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
-  $('cardBig').textContent = '通过';
-  const crowns = CROWNS.filter(c => c.beat >= START).length, got = world.crowns.filter(c => c.taken && c.beat >= START).length;
-  $('cardSub').textContent = `第 ${FROM}–72 小节 · 记忆碎片 ${R.gems} / ${GEMS.filter(g => g.beat >= START).length}` + (crowns ? ` · 皇冠 ${got} / ${crowns}` : '');
-  $('cardHint').textContent = '点一下屏幕，或按 F 从头再来'; $('restart').style.display = 'none';
-  setTimeout(() => { if (state === 'end') $('card').classList.remove('hidden'); }, 1300);
+  showCard('end', END, 100);
 }
 function burst(x, z, y = 0) {
   for (let i = 0; i < 14; i++) {
