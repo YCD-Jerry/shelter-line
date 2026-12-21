@@ -7,6 +7,7 @@ export class Music {
     this.beat0File = chart.audio.offset_s;
     this.clipStart = chart.audio.clip_start_s ?? this.beat0File - 0.24;
     this.ctx = null; this.buffer = null; this.src = null; this.gain = null;
+    this.rate = 1;                     // playback speed (auto play only: 0.5-2; the beat clock runs at the same speed)
     this.clock = { mode: 'perf', t0: 0, p0: 0, startBeat: 0 };
     this.latency = (Number(localStorage.getItem('shelter-lat')) || 0) / 1000;
     const v = Number(localStorage.getItem('shelter-vol'));
@@ -27,8 +28,8 @@ export class Music {
   }
   beatAt(perfNow) {
     const k = this.clock;
-    if (k.mode === 'ctx') return k.startBeat + (this.heard(perfNow) - k.t0) / this.spb;
-    return k.startBeat + (perfNow - k.p0) / 1000 / this.spb;
+    if (k.mode === 'ctx') return k.startBeat + (this.heard(perfNow) - k.t0) * this.rate / this.spb;
+    return k.startBeat + (perfNow - k.p0) / 1000 * this.rate / this.spb;
   }
   // --- choosing the file
   async idb() { return new Promise((ok, no) => { const r = indexedDB.open('shelter-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
@@ -68,11 +69,12 @@ export class Music {
     const g = this.ctx.createGain();
     src.connect(g).connect(this.ctx.destination);
     const clipBeat = (this.clipStart - this.beat0File) / this.spb;
-    const when = k.t0 + (clipBeat - startBeat) * this.spb, at = Math.max(this.ctx.currentTime, when);
+    const when = k.t0 + (clipBeat - startBeat) * this.spb / this.rate, at = Math.max(this.ctx.currentTime, when);
+    src.playbackRate.value = this.rate;
     // coming in part way through the song (after a pause, from a revive point) the music fades up instead of jumping in
     const mid = startBeat > 0.5, v = this.mute ? 0 : this.vol;
     g.gain.setValueAtTime(mid ? 0 : v, at); if (mid) g.gain.linearRampToValueAtTime(v, at + 0.45);
-    src.start(at, this.clipStart + Math.max(0, this.ctx.currentTime - when));
+    src.start(at, this.clipStart + Math.max(0, this.ctx.currentTime - when) * this.rate);
     this.src = src; this.gain = g;
   }
   stop(fade) {

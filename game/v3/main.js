@@ -20,12 +20,19 @@ import { warmUp } from './warm.js';
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
+import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
 let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
 let AUTO = Q.has('auto') || AT !== null;
-const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
+// the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
+const SET_KEY = 'shelter.settings';
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow' }, s); })();
+const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch {} };
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Math.min(innerWidth, innerHeight) < 500);
+const LOW0 = LOW, SHADOW0 = SET.q !== 'low';                 // (what this page was built with: 'low' changes need a reload)
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
 const END = 484;                   // bar 122 (round 14, Jerry 2026-12-20: the whole of the music but the epilogue): the stars, the pod; (round 13: bar 73, the third crown)
 const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
@@ -33,7 +40,8 @@ const STRAY = 1.6;                 // off the route by more than this (metres) =
 const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
-const setStatus = t => { $('status').textContent = t; };
+let statusKey = 'loading';
+const setStatus = k => { statusKey = k; $('status').textContent = t(k); };
 
 const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-store' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
@@ -48,10 +56,11 @@ const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280, 304, 320, 336, 352, 368
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-const PR0 = Math.min(devicePixelRatio, LOW ? 1.5 : 2);
+const QPR = (q) => ({ high: 2, mid: 1.25, low: 1 })[q] ?? (LOW ? 1.5 : 2);   // the sharpness each quality allows
+let PR0 = Math.min(devicePixelRatio, QPR(SET.q));
 renderer.setPixelRatio(PR0);
 renderer.localClippingEnabled = true;     // (changes of scene: world.js sweepUpdate)
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = SHADOW0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
 const post = new Post(renderer);
 const scene = new THREE.Scene();
@@ -198,7 +207,7 @@ function stepLine(b) {
   if (R.mode === 'path') {
     while (R.bend < BENDS.length && BENDS[R.bend] <= b && (R.next > LASTC || BENDS[R.bend] < P[R.next].beat)) {   // a bend in a long run (path.js): the line goes on as a new piece
       const k = BENDS[R.bend++], p = posAt(P, k), land = HOPS.some(h => h[1] === k); R.cb = k; addCorner(p.x, p.z, yAt(P, k), land);
-      if (land) world.liftBurst(p.x, yAt(P, k), p.z);         // it lands: a ring of code tiles round the points it came down on
+      if (land) { world.liftBurst(p.x, yAt(P, k), p.z); noteBurst(); }         // it lands: a ring of code tiles round the points it came down on
     }
     for (;;) {
       const k = R.next;
@@ -226,16 +235,17 @@ function tapAt(bt) {
   if (R.mode === 'path') {
     for (let j = R.next; j <= LASTC && P[j].beat <= bt + WIN; j++) {
       if (R.consumed.has(j)) continue;
-      if (Math.abs(bt - P[j].beat) <= WIN) { R.consumed.add(j); R.good++; world.react(j); return; }
+      if (Math.abs(bt - P[j].beat) <= WIN) { R.consumed.add(j); R.good++; world.react(j); noteBurst(); return; }
       break;
     }
   }
   // a tap with no corner to go with it: the line turns right here, off the route
   stepLine(Math.max(bt, R.lastB));
   R.cb = Math.max(bt, R.lastB); addCorner(R.head.x, R.head.z, R.head.y);
-  R.mode = 'free'; R.free = { x: R.head.x, z: R.head.z, y: R.head.y, beat: Math.max(bt, R.lastB), dir: flip(R.dir) };
+  R.mode = 'free'; R.free = { x: R.head.x, z: R.head.z, y: R.head.y, beat: Math.max(bt, R.lastB), dir: flip(R.dir) }; noteBurst();
 }
 function pulseHead() {
+  if (SET.skin !== 'glow') return;                     // (the plain and the headphone skins have no glow to pulse)
   tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = headMatA.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
 }
 
@@ -243,25 +253,26 @@ function pulseHead() {
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
+const aoFor = (q) => q === 'high' || (q === 'auto' && !LOW) ? 0.7 : 0;   // (the contact shade costs a pass: off on low and middle, and on phones by default)
+look.ao = aoFor(SET.q);
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
 // Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
 // words for the player (Jerry 2026-12-21 10:59: everything on the screen is said to the player, on a phone or a computer)
-const TOUCH = matchMedia('(pointer: coarse)').matches, TAPS = TOUCH ? '点击屏幕' : '点击屏幕或按 F ';
-$('hint').textContent = TAPS + '开始';
+const TOUCH = matchMedia('(pointer: coarse)').matches, TAPS = () => t(TOUCH ? 'T_touch' : 'T_key');
+const hintT = k => t(k, { T: TAPS() });
+$('hint').textContent = hintT('h_start');
 const CLEAR_KEY = 'shelter.cleared';
-const STAGES = [[1, '卧室'], [7, '玻璃温室'], [13, '大地'], [17, '峡谷'], [27, '雪地'], [28, '冰洞'], [30, '极光'], [33, '草原'], [49, '竹林'], [53, '冰脊'],
-  [57, '浴室'], [59, '黑白树林'], [62, '黄昏卧室'], [66, '线稿街道'], [69, '和室'], [71, '樱花小路'], [72, '紫色漩涡'], [74, '公园'], [78, '儿童房'], [80, '书房'],
-  [82, '圣诞'], [84, '神社'], [88, '机库'], [92, '山坡'], [96, '发射'], [100, '黑暗'], [111, '镜湖'], [115, '星海']];
+const STAGES = [1, 7, 13, 17, 27, 28, 30, 33, 49, 53, 57, 59, 62, 66, 69, 71, 72, 74, 78, 80, 82, 84, 88, 92, 96, 100, 111, 115];   // first bars; names in i18n.js
 function showStages() {
   let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
   const box = $('stages'); if (!ok || !box || box.childElementCount) return;
   const cur = new URLSearchParams(location.search);
-  for (const [bar, name] of STAGES) {
-    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.textContent = name; b.title = `从「${name}」开始`;
+  STAGES.forEach((bar, i) => {
+    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.dataset.i = i; nameStage(b);
     b.addEventListener('pointerdown', e => e.stopPropagation());
     b.addEventListener('click', e => { e.stopPropagation(); const q = new URLSearchParams(cur); if (bar === 1) q.delete('from'); else q.set('from', bar); q.delete('at'); location.search = q.toString(); });
     box.appendChild(b);
-  }
+  });
   box.style.display = '';
 }
 function ready() {
@@ -277,20 +288,20 @@ setLoad(0.45);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
 const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => { setLoad(0.55); return warmUp(renderer, scene, 260, k => setLoad(0.55 + 0.45 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
-const CREDIT = '音乐：Porter Robinson & Madeon - Shelter';   // (Jerry 2026-12-21: only the credit, never the file's name)
-if (MUTE) { setStatus('静音'); ready(); }
+const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
+if (MUTE) { setStatus('mute'); ready(); }
 else {
   const found = await music.find();
   if (found) { setStatus(CREDIT); ready(); }
-  else { setStatus('选一次本机的 Shelter 音乐文件，以后会自动使用。文件只在你的设备上读取。'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
+  else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
 }
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const bytes = await f.arrayBuffer();
   try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus(CREDIT); silent = false; ready(); }
-  catch (err) { setStatus('这个文件无法播放，换一个试试。'); }
+  catch (err) { setStatus('badFile'); }
 });
-$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('无音乐模式'); ready(); });
+$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('noMusic'); ready(); });
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
@@ -338,6 +349,7 @@ const celebrate = (() => {
 })();
 window.__celebrate = (k) => { if (k === 'meteors') celebrate.meteors(); else celebrate.confetti(k === 'perfect' ? 2 : 1); };
 const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
+let cardKey = 'h_retry';
 function showCard(kind, b, pct) {
   const marks = $('progMarks'); marks.innerHTML = '';
   for (const cr of CROWNS) {
@@ -347,38 +359,46 @@ function showCard(kind, b, pct) {
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   const gems = GEMS.filter(g => g.beat >= START).length;
   $('cardBig').textContent = pct + '%';
-  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　通关' : '');
+  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　' + t('clearedRun') : '');
   const rev = kind === 'fail' && !!R.crown;
   $('reviveBtn').style.display = rev ? '' : 'none';
   $('retryBtn').classList.toggle('big', !rev);
-  if (rev) $('reviveTxt').textContent = '复活';
-  $('cardHint').textContent = rev ? TAPS + '从复活点继续' : kind === 'end' ? TAPS + '从头再来' : TAPS + '再来一次';
+  if (rev) $('reviveTxt').textContent = t('revive');
+  cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
   // by hand, count.
   const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
+  const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
   if (rec) setBest(pct);
-  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect ? ' perfect' : rec ? ' rec' : '');
-  badge.textContent = perfect ? '完美通关' : rec ? (best > 0 ? `新纪录 · 之前 ${best}%` : '新纪录') : '';
-  $('cardNote').textContent = perfect ? '三顶皇冠，全部钻石，一次也没有复活' : counts && !rec && best > 0 ? `最佳 ${best}%` : '';
+  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
+  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
+  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && !rec && best > 0 ? t('best', { p: best }) : '';
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
-    if (perfect) celebrate.meteors(); if (perfect || rec) celebrate.confetti(perfect ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
+    if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
 async function startRun() {
-  state = 'starting';
+  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false;
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
   else await music.start(R.start);
-  state = 'play'; since = performance.now();
+  state = 'play'; since = performance.now(); wake(true);
+}
+// small things a game should do: a short buzz on a tap (phones that can), and the screen kept awake while playing
+const buzz = (ms) => { if (SET.vib && COARSE && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+let wakeL = null;
+async function wake(on) {
+  try { if (on && !wakeL && navigator.wakeLock && !document.hidden) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener('release', () => { wakeL = null; }); }
+    else if (!on && wakeL) { const w = wakeL; wakeL = null; await w.release(); } } catch { wakeL = null; }
 }
 function fail(b) {
   R.alive = false; state = 'fail'; since = performance.now();
   if (!silent) music.stop(0.6);
   head.visible = false; headGlow.visible = false;
   burst(R.head.x, R.head.z, R.head.y || 0);
-  cs.shake = 0.6;
+  cs.shake = SET.calm ? 0.2 : 0.6; buzz(70); wake(false);
   tween(0.5, k => { look.fail = ease.out(k); });
   const pct = clamp(Math.floor((b + RUN_IN) / (END + RUN_IN) * 100), 0, 99);
   showCard('fail', b, pct);
@@ -410,7 +430,7 @@ function retry() { if (building) { retryAfter = true; pendingGo = true; return; 
 function finish() {
   state = 'end'; since = performance.now();
   if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
-  if (!silent) music.stop(2.6);
+  if (!silent) music.stop(2.6); wake(false);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);
 }
@@ -425,7 +445,7 @@ function burst(x, z, y = 0) {
 function onTap(perf) {
   if (state === 'title') { if ($('hint').style.display !== 'none') startRun(); return; }
   if (state === 'play' && AUTO) { pause(); return; }   // (Jerry 2026-12-20: in auto mode a tap on the screen pauses too)
-  if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) tapAt(bt); return; }   // (the run-up to a crown runs by itself)
+  if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) { tapAt(bt); buzz(8); } return; }   // (the run-up to a crown runs by itself)
   if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
   if (building) { if (state === 'ready' || performance.now() - since >= 700) pendingGo = true; return; }   // (it starts when it is built)
@@ -439,18 +459,18 @@ function onTap(perf) {
 function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
-  if (!silent) music.stop(0.25);
-  $('pauseSub').textContent = TOUCH ? '点击屏幕继续' : '点击屏幕，或按 P 继续';
-  $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = '继续';
+  if (!silent) music.stop(0.25); wake(false);
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key');
+  $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
 }
 async function resume() {
   if (state !== 'pause') return;
-  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = '暂停';
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
   state = 'starting';
   const from = pausedAt + music.latency / SPB;      // so the beat the line sees picks up exactly where it stopped
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = from; music.clock.p0 = performance.now() + 150; }
   else await music.start(from);
-  holdB = pausedAt; state = 'play'; since = performance.now();
+  holdB = pausedAt; state = 'play'; since = performance.now(); wake(true);
 }
 const togglePause = () => { if (state === 'play') pause(); else if (state === 'pause') resume(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });   // leaving the tab or the app pauses too
@@ -460,9 +480,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('blur', () => pause());
 addEventListener('pagehide', () => pause());
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
-for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button')) return; e.preventDefault(); onTap(e.timeStamp); });
+for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); onTap(e.timeStamp); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
+  if (e.key === 'Escape' && !authOpen) { e.preventDefault(); setOpen ? closeSettings() : openSettings(); return; }
+  if (authOpen) { if (e.key === 'Escape') closeAuthor(); return; }
+  if (setOpen) { if (cal.on && (e.key === 'f' || e.key === 'F' || e.key === ' ')) { e.preventDefault(); calTap(e.timeStamp); } return; }
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
   if (e.key === ' ' && AUTO && (state === 'play' || state === 'pause')) { e.preventDefault(); togglePause(); return; }
   if (state === 'pause') return;                       // F does not go on by itself: P (or a tap on the screen) does
@@ -471,22 +494,179 @@ addEventListener('keydown', e => {
 const pauseBtn = $('pauseBtn');
 pauseBtn.addEventListener('pointerdown', e => e.stopPropagation());
 pauseBtn.addEventListener('click', e => { e.stopPropagation(); togglePause(); pauseBtn.blur(); });
-const vol = $('vol');           // this page's own volume, kept between visits
-vol.value = Math.round(music.vol * 100);
-for (const ev of ['pointerdown', 'click', 'keydown']) vol.addEventListener(ev, e => e.stopPropagation());
-$('volBox').addEventListener('pointerdown', e => e.stopPropagation());
+// ---------------------------------------------------------------- settings (Jerry 2026-12-21 13:11)
+const setL = $('settings');
+let setOpen = false;
+function openSettings() { if (state === 'play') pause(); setOpen = true; setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
+function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
+setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
+$('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
+$('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
+$('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
+const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
+const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
+function showSettings() {
+  seg('qSeg', SET.q); seg('skinSeg', SET.skin);
+  tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
+  vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`;
+  const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
+  $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
+}
+// quality: sharpness and the contact shade change at once; 'low' (fewer things, no shadows) on the next load
+for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
+  SET.q = b.dataset.v; saveSet(); PR0 = Math.min(devicePixelRatio, QPR(SET.q)); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0;
+  renderer.setPixelRatio(PR0); resize(); look.ao = aoFor(SET.q); showSettings(); });
+for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
+const vol = $('vol'), lat = $('lat');
+for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
 vol.addEventListener('input', () => music.setVolume(vol.value / 100));
-vol.addEventListener('change', () => vol.blur());
-const autoBtn = $('autoBtn');
-function showAuto() { autoBtn.textContent = AUTO ? '自动：开' : '自动：关'; autoBtn.classList.toggle('on', AUTO); }
-autoBtn.addEventListener('pointerdown', e => e.stopPropagation());
-autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; showAuto(); autoBtn.blur(); });
-showAuto();
-const guideBtn = $('guideBtn');
-function showGuide() { guideBtn.textContent = guide.on ? '引导：开' : '引导：关'; guideBtn.classList.toggle('on', guide.on); }
-guideBtn.addEventListener('pointerdown', e => e.stopPropagation());
-guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showGuide(); guideBtn.blur(); });
-showGuide();
+lat.addEventListener('input', () => { music.latency = lat.value / 1000; try { localStorage.setItem('shelter-lat', String(lat.value)); } catch {} $('latV').textContent = `${lat.value} ms`; });
+const autoBtn = $('autoBtn'), guideBtn = $('guideBtn');
+autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; if (!AUTO) setRate(1); showSettings(); });
+guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showSettings(); });
+$('calmBtn').addEventListener('click', e => { e.stopPropagation(); SET.calm = !SET.calm; saveSet(); showSettings(); });
+$('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.vib = !SET.vib; saveSet(); buzz(20); showSettings(); });
+$('fpsBtn').addEventListener('click', e => { e.stopPropagation(); SET.fps = !SET.fps; saveSet(); $('fpsTag').style.display = SET.fps ? '' : 'none'; showSettings(); });
+$('fsBtn').addEventListener('click', async e => { e.stopPropagation(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} setTimeout(showSettings, 200); });
+if (!(COARSE && navigator.vibrate)) $('vibRow').style.display = 'none';      // (only where the phone can buzz)
+if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           // (iPhone Safari has no full screen for pages)
+$('fpsTag').style.display = SET.fps ? '' : 'none';
+{ let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
+  if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
+  for (const k of [BEST_KEY, CLEAR_KEY]) try { localStorage.removeItem(k); } catch {}
+  armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
+// the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
+// came (against what the speakers or headphones were playing at that moment) is the delay
+const cal = { on: false, clicks: [], offs: [] };
+function calStart() {
+  const c = music.ensureCtx(); c.resume().catch(() => {});
+  cal.on = true; cal.offs.length = 0; cal.clicks.length = 0;
+  const t0 = c.currentTime + 0.6;
+  for (let i = 0; i < 12; i++) { const t = t0 + i * SPB, o = c.createOscillator(), g = c.createGain(); o.frequency.value = i % 4 ? 880 : 1320; o.connect(g).connect(c.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35 * Math.max(0.2, music.vol), t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); o.start(t); o.stop(t + 0.1); cal.clicks.push(t); }
+  $('calBtn').textContent = t('calLive'); $('calBtn').classList.add('live');
+  cal.end = setTimeout(calDone, (0.6 + 12 * SPB + 0.6) * 1000);
+}
+function calTap(perf) {
+  if (!cal.on) return; const h = music.heard(perf);
+  let best = null; for (let i = 4; i < cal.clicks.length; i++) { const d = h - cal.clicks[i]; if (Math.abs(d) < SPB / 2 && (best === null || Math.abs(d) < Math.abs(best))) best = d; }
+  if (best !== null) cal.offs.push(best); buzz(6);
+}
+function calDone() {
+  cal.on = false; $('calBtn').classList.remove('live');
+  if (cal.offs.length < 5) { $('calBtn').textContent = t('calFew'); return; }
+  const q = cal.offs.slice().sort((a, b) => a - b), med = q[Math.floor(q.length / 2)], ms = clamp(Math.round(med * 1000 / 5) * 5, -100, 300);
+  lat.value = ms; lat.dispatchEvent(new Event('input')); $('calBtn').textContent = t('calDone', { v: ms });
+}
+function calStop() { clearTimeout(cal.end); cal.on = false; $('calBtn').classList.remove('live'); $('calBtn').textContent = t('cal'); }
+$('calBtn').addEventListener('pointerdown', e => { e.stopPropagation(); if (cal.on) { calTap(e.timeStamp); e.preventDefault(); } });
+$('calBtn').addEventListener('click', e => { e.stopPropagation(); if (!cal.on) calStart(); });
+// the pause menu: go on, start over, settings, back to the title
+for (const id of ['pmGo', 'pmRetry', 'pmSet', 'pmHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('pmGo').addEventListener('click', e => { e.stopPropagation(); resume(); });
+$('pmSet').addEventListener('click', e => { e.stopPropagation(); openSettings(); });
+$('pmHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+$('pmRetry').addEventListener('click', e => { e.stopPropagation(); if (state !== 'pause') return;
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); state = 'fail'; build(null, true); });
+// ---------------------------------------------------------------- languages (Jerry 2026-12-21 13:15: Chinese, English, Japanese, on the title and in the settings)
+function nameStage(b) { const n = stageName(+b.dataset.i); b.textContent = n; b.title = t('stageFrom', { n }); }
+function langSegs() {
+  for (const id of ['langSeg', 'langSeg2']) { const box = $(id); if (!box) continue;
+    if (!box.childElementCount) for (const [k, n] of LANGS) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = n;
+      b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); setLang(k); relang(); b.blur(); }); box.appendChild(b); }
+    seg(id, LANG); }
+}
+function relang() {
+  applyDom(); langSegs(); setStatus(statusKey);
+  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t('revive');
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
+  for (const b of $('stages').querySelectorAll('.stage')) nameStage(b);
+  $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');
+  if (setOpen) showSettings();
+}
+// ---------------------------------------------------------------- about the author: a small card with a link to his page on X
+let authOpen = false;
+const authL = $('author');
+function openAuthor() { if (state === 'play') pause(); authOpen = true; authL.classList.remove('hidden'); authL.style.pointerEvents = 'auto'; }
+function closeAuthor() { authOpen = false; authL.classList.add('hidden'); authL.style.pointerEvents = 'none'; }
+authL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === authL) closeAuthor(); });
+for (const id of ['authorLink', 'authorBtn', 'authorBack', 'authorGo']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('authorLink').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
+$('authorBtn').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
+$('authorBack').addEventListener('click', e => { e.stopPropagation(); closeAuthor(); });
+$('authorGo').addEventListener('click', e => e.stopPropagation());   // (a plain link: it opens in a new tab)
+// ---------------------------------------------------------------- auto play: drag the bar to jump anywhere, and a speed (Jerry 13:15)
+// Jumping builds the world again from that beat, as a revive does (the loading bar shows it); the speed runs the music
+// and the beat clock faster or slower together. Playing by hand is always at 1x.
+const abar = $('autoBar'), seek = $('seek');
+let seeking = false, dragging = false, abShown = false;
+const mmss = b => { const s = Math.max(0, Math.round((b + RUN_IN) * SPB)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const seekBeat = () => START + (END - START) * seek.value / 1000;
+$('autoLen').textContent = mmss(END);
+for (const ev of ['pointerdown', 'click', 'keydown', 'touchstart']) abar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+seek.addEventListener('pointerdown', () => { dragging = true; });
+seek.addEventListener('input', () => { dragging = true; $('autoT').textContent = mmss(seekBeat()); });
+seek.addEventListener('change', () => { dragging = false; seekTo(seekBeat()); seek.blur(); });
+function seekTo(b) {
+  if (!AUTO || building || !['play', 'pause', 'starting', 'ready'].includes(state)) return;
+  b = clamp(Math.round(b), START, END - 6);
+  if (!silent) music.stop(0.15);
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
+  seeking = true; state = 'fail';
+  const gems = GEMS.filter(g => g.beat >= START && g.beat < b).length, good = taps.filter(x => x >= START && x < b).length;
+  build(b > START + 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+}
+function setRate(v) {
+  if (!AUTO) v = 1; v = +v;
+  if (music.rate !== v) { if (state === 'play') { pause(); music.rate = v; resume(); } else music.rate = v; }
+  seg('spdSeg', String(music.rate));
+}
+for (const b of $('spdSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); setRate(b.dataset.v); b.blur(); });
+seg('spdSeg', '1');
+function autoBarUpdate(b) {
+  const on = AUTO && AT === null && (seeking || state === 'play' || state === 'pause' || state === 'starting');
+  if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; }
+  if (!on || dragging || seeking) return;
+  seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b);
+}
+langSegs(); relang();
+// ---------------------------------------------------------------- skins (Jerry 2026-12-21 13:12): the glowing head (as it
+// was), a plain one with no effects at all, and a cube wearing headphones (as in the official game: grey headphones on the
+// cube, eighth notes springing up at every turn and every landing)
+const PHONES = (() => {
+  const g = new THREE.Group(), band = new THREE.MeshStandardMaterial({ color: 0xb9bdc4, roughness: 0.55, flatShading: true }), cup = new THREE.MeshStandardMaterial({ color: 0x484c53, roughness: 0.7, flatShading: true });
+  const N = 7, R0 = 0.64, RY = 0.74, H0 = 0.1;                       // the band: seven flat pieces in an arch well over the top, side to side
+  for (let i = 0; i < N; i++) { const a0 = Math.PI * i / N, a1 = Math.PI * (i + 1) / N, x0 = Math.cos(a0) * R0, y0 = Math.sin(a0) * RY, x1 = Math.cos(a1) * R0, y1 = Math.sin(a1) * RY;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.03, 0.1, 0.2), band); m.position.set((x0 + x1) / 2, H0 + (y0 + y1) / 2, -0.04); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(m); }
+  for (const sd of [-1, 1]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.22, 8), cup); c.rotation.z = Math.PI / 2; c.rotation.x = Math.PI / 8; c.position.set(sd * 0.64, -0.02, 0.04); g.add(c);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.9, flatShading: true })); pad.rotation.copy(c.rotation); pad.position.set(sd * 0.53, -0.02, 0.04); g.add(pad);
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.13), band); yoke.position.set(sd * 0.66, 0.24, -0.04); g.add(yoke);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; head.add(g); return g;
+})();
+const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(40,30,50,.55)'; x.lineWidth = 3;
+  const draw = () => { x.beginPath(); x.ellipse(24, 47, 11, 8, -0.45, 0, 6.3); x.moveTo(33, 45); x.lineTo(33, 9); x.lineTo(37, 9); x.quadraticCurveTo(40, 22, 52, 27); x.quadraticCurveTo(43, 24, 37, 20); x.lineTo(37, 45); x.closePath(); };
+  draw(); x.stroke(); draw(); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function noteBurst() {
+  if (SET.skin !== 'phones' || !R) return;
+  tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffe2b0 : 0xffffff }), sp = new THREE.Sprite(m);
+    const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
+    sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
+    tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
+}
+function applySkin() {
+  const sk = SET.skin, glowy = sk === 'glow';
+  lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
+  headMat.color.setHex(glowy ? 0xffe0ec : 0xff9fc2); headMat.emissive.setHex(glowy ? 0xff8fbd : 0xff6fa8); headMat.emissiveIntensity = glowy ? 1.0 : 0.14;
+  headMatA.color.setHex(glowy ? 0xfff0d2 : 0xffc26a); headMatA.emissive.setHex(glowy ? 0xffb04a : 0xff9a2a); headMatA.emissiveIntensity = glowy ? 1.0 : 0.14;
+  PHONES.visible = sk === 'phones';
+  head.scale.setScalar(LINE_W * 1.04);
+}
+applySkin();
 if ((Q.has('auto') || AT !== null) && MUTE) compiled.then(startRun);
 
 // ---------------------------------------------------------------- camera: close, mostly top-down, follows the route's middle
@@ -641,7 +821,7 @@ function breath(b) {
 
 // ---------------------------------------------------------------- the frame rate (round 8, after The Starry Flight): when a
 // device can't keep up, draw fewer pixels (steps of the screen's own resolution); when it has room again, step back up
-const GOV = { on: AT === null && !Q.has('fixed'), i: 0, ts: [], good: 0, skip: 120 }, STEPS = [1, 0.85, 0.7, 0.58];
+const GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, ts: [], good: 0, skip: 120 }, STEPS = [1, 0.85, 0.7, 0.58];
 function govern(ms) {
   if (!GOV.on || state !== 'play') { GOV.ts.length = 0; GOV.skip = 60; return; }
   if (GOV.skip > 0) { GOV.skip--; return; }                   // (not just after a start: shaders, textures)
@@ -699,7 +879,8 @@ function frame(now) {
     const c = R.corners[R.corners.length - 1];
     placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
     head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
-    headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z);
+    headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); headGlow.visible = SET.skin === 'glow';
+    PHONES.rotation.y = R.dir === 'A' ? Math.PI / 2 : 0;
     live.material = segMat(c.b ?? -99); const am = amberAt(b); head.material = am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
   }
   compUpdate(b);
@@ -710,7 +891,8 @@ function frame(now) {
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
   look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too
   look.grade = GRADE.k; look.gradeS = GRADE.shade; look.gradeL = GRADE.light;          // one light over the whole picture (look.js)
-  const fl = world.flicker(b);                                                         // the swing tree (bar 45): the picture flickers
+  const fl = world.flicker(b);
+  if (SET.calm) { fl.ex = 1 + (fl.ex - 1) * 0.25; fl.sat = 1 + (fl.sat - 1) * 0.3; fl.tear *= 0.2; fl.split *= 0.2; fl.desat *= 0.3; }   // (settings: fewer flashes)                                                         // the swing tree (bar 45): the picture flickers
   look.exposure *= fl.ex; look.sat *= fl.sat; look.tear = fl.tear; look.split = fl.split; look.desat = fl.desat; look.seed = fl.seed;
   const fx = world.fx(b); look.sketch = fx.sketch; look.wipe = fx.wipe; look.wipeA = fx.wipeA; look.pix = fx.pix; look.black = fx.black; look.gray = fx.gray;   // the film's line drawing, white sweep, white squares, black, black and white
   look.flash *= Math.exp(-dt * 6);
@@ -718,8 +900,9 @@ function frame(now) {
   updateCam(b, dt);
   post.render(scene, cam, look);
   if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
+  autoBarUpdate(b);
   stats.frames++;
-  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }
+  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')}`; }
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)

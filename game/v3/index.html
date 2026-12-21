@@ -13,6 +13,7 @@
   .layer { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
     text-align: center; pointer-events: none; transition: opacity .9s ease; padding: 0 24px; text-shadow: 0 1px 22px rgba(255,245,240,.95); }
   .hidden { opacity: 0; }
+  .hidden, .hidden * { pointer-events: none !important; }   /* (a faded layer never catches a tap meant for what is under it) */
   .layer > * { pointer-events: auto; }
   .layer .pass { pointer-events: none; }
   #title { background: radial-gradient(ellipse at center, rgba(255,246,240,.55), rgba(255,246,240,0) 70%); }
@@ -55,17 +56,14 @@
   #btns { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 5; display: flex; gap: 8px; }
   .chip { font: 13px/1 inherit; letter-spacing: .08em; color: #4a3442; background: rgba(255,255,255,.4); border: 1px solid rgba(74,52,66,.3);
     border-radius: 999px; padding: 8px 14px; cursor: pointer; backdrop-filter: blur(6px); font-family: inherit; }
-  #volBox { display: flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: default; }
-  #vol { width: 84px; accent-color: #e98bb5; cursor: pointer; }
   #autoBtn.on, #guideBtn.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
   #stages { margin-top: 1.6em; max-width: min(92vw, 720px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  #stages::before { content: '选择从哪里开始'; width: 100%; font-size: 12px; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
+  #stages::before { content: attr(data-label); width: 100%; font-size: 12px; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
   .chip.stage { padding: 6px 11px; font-size: 12px; }
   .chip.stage.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
   #stages { max-height: 34vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 2px; }
   /* phones and small windows: no volume slider (the phone's own buttons do it), smaller chips, a tighter title */
-  @media (pointer: coarse) { #volBox { display: none; } }
-  @media (max-width: 560px) { #btns { right: 8px; gap: 6px; } .chip { padding: 7px 11px; font-size: 12px; } #vol { width: 64px; } .sub { letter-spacing: .1em; margin-bottom: 1.6em; } }
+  @media (max-width: 560px) { #btns { right: 8px; gap: 6px; } .chip { padding: 7px 11px; font-size: 12px; } .sub { letter-spacing: .1em; margin-bottom: 1.6em; } }
   @media (orientation: portrait) { #stages { max-height: 42vh; } }
   @media (max-height: 460px) { .layer { padding-top: 46px; box-sizing: border-box; } h1 { font-size: clamp(26px, 9vh, 40px); margin-bottom: 0; } .sub { margin-bottom: .5em; } .status { margin-top: .3em; }
     #stages { margin-top: .5em; max-height: 30vh; } #stages::before { margin-bottom: 0; } .res-title { display: none; } #cardBig, #pause .big { font-size: clamp(34px, 15vh, 60px); }
@@ -78,6 +76,43 @@
   @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   .card-note { font-size: 13px; letter-spacing: .14em; opacity: .85; margin: -1.4em 0 1.4em; min-height: 1em; }
   .card-note:empty { display: none; }
+  #cardLoad { position: fixed; left: 50%; bottom: max(18px, 7vh); transform: translateX(-50%); z-index: 4; margin: 0; }
+  .pmenu { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: .2em; max-width: 92vw; }
+  .pbtn { font: inherit; font-size: 15px; letter-spacing: .12em; color: #fff; background: rgba(255,255,255,.14); border: 1.5px solid rgba(255,255,255,.7); border-radius: 999px; padding: 10px 22px; cursor: pointer; backdrop-filter: blur(6px); text-shadow: none; }
+  .pbtn.main { background: rgba(255,120,175,.85); border-color: #fff; }
+  #settings { z-index: 7; background: rgba(30,18,40,.35); text-shadow: none; padding: 0; }
+  .panel { pointer-events: auto; width: min(92vw, 440px); max-height: 88vh; max-height: 88dvh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; box-sizing: border-box;
+    background: rgba(44,26,54,.86); color: #fff; border-radius: 18px; padding: 16px 20px 18px; text-align: left; backdrop-filter: blur(12px); box-shadow: 0 10px 40px rgba(20,10,30,.45); font-size: 14px; }
+  .ptitle { font-size: 16px; letter-spacing: .4em; text-align: center; margin: 2px 0 8px; opacity: .9; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .row b { font-weight: 400; opacity: .7; font-size: 12px; margin-left: 4px; }
+  .row input[type=range] { width: 46%; accent-color: #ff7ab8; }
+  .seg { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+  .seg button { font: inherit; font-size: 13px; color: #fff; background: none; border: 0; padding: 6px 12px; cursor: pointer; }
+  .seg button.on { background: #ff7ab8; color: #fff; }
+  .tog { font: inherit; font-size: 13px; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 16px; cursor: pointer; min-width: 52px; }
+  .tog.on { background: #ff7ab8; border-color: #ff9ccb; }
+  .note { font-size: 12px; opacity: .72; padding: 2px 0 8px; line-height: 1.6; }
+  .link2 { font: inherit; font-size: 12px; color: #ffd0e6; background: none; border: 0; text-decoration: underline; padding: 0 0 0 4px; cursor: pointer; }
+  .link2.live { display: block; width: 100%; margin-top: 8px; padding: 18px 0; border-radius: 12px; background: rgba(255,122,184,.85); color: #fff; text-decoration: none; font-size: 15px; }
+  .about { font-size: 12px; opacity: .62; line-height: 1.7; margin: 12px 0 4px; text-align: center; }
+  .done { display: block; margin: 12px auto 0; font: inherit; font-size: 15px; letter-spacing: .2em; color: #fff; background: #ff7ab8; border: 0; border-radius: 999px; padding: 9px 40px; cursor: pointer; }
+  #fpsTag { position: fixed; left: 10px; bottom: 8px; z-index: 6; font: 12px/1 ui-monospace, monospace; color: #fff; background: rgba(30,20,40,.45); padding: 4px 7px; border-radius: 6px; pointer-events: none; }
+  .seg.lang { margin-top: 1.1em; border-color: rgba(74,52,66,.3); background: rgba(255,255,255,.35); backdrop-filter: blur(6px); }
+  .seg.lang button { color: #4a3442; font-size: 12px; padding: 6px 12px; }
+  .seg.lang button.on { background: rgba(255,170,205,.95); color: #3a1830; }
+  #authorLink { margin-top: .7em; }
+  #author { z-index: 8; background: rgba(30,18,40,.35); text-shadow: none; }
+  .acard { text-align: center; width: min(86vw, 340px); padding: 26px 22px 18px; }
+  .aname { font-size: 26px; letter-spacing: .08em; margin-bottom: .3em; }
+  .acard .note { font-size: 14px; }
+  a.done { display: inline-block; text-decoration: none; margin-top: 14px; }
+  .link2.back { display: block; margin: 12px auto 0; font-size: 13px; }
+  #autoBar { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px;
+    width: min(94vw, 620px); box-sizing: border-box; padding: 8px 12px; border-radius: 999px; background: rgba(40,24,50,.55); color: #fff; backdrop-filter: blur(8px); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #autoBar input { flex: 1; min-width: 60px; accent-color: #ff7ab8; }
+  #autoBar .seg button { padding: 4px 8px; font-size: 12px; }
+  @media (max-width: 560px) { #autoBar { flex-wrap: wrap; justify-content: center; border-radius: 16px; gap: 6px 10px; } #autoBar input { flex-basis: 60%; } }
   #pause { color: #fff; text-shadow: 0 1px 24px rgba(40, 20, 60, .6); background: rgba(30, 20, 45, .18); transition: opacity .25s ease; }
 </style>
 <script type="importmap">
@@ -89,13 +124,15 @@
 <div id="bar"></div>
 <div id="title" class="layer">
   <h1 class="pass">SHELTER</h1>
-  <div class="sub pass">跳舞的线 · 跟着节奏点击转弯</div>
+  <div class="sub pass" data-i18n="sub">跳舞的线 · 跟着节奏点击转弯</div>
   <div id="hint" class="hint pass" style="display:none">点击屏幕开始</div>
-  <div id="status" class="status pass">正在加载……</div>
+  <div id="status" class="status pass" data-i18n="loading">正在加载……</div>
   <div id="load" class="pass"><div id="loadFill"></div></div>
-  <label id="pickLabel" class="pick" style="display:none">选择 Shelter 的音乐文件<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
-  <button id="silent" class="link" style="display:none">先不放音乐，直接玩</button>
-  <div id="stages" style="display:none"></div>
+  <label id="pickLabel" class="pick" style="display:none"><span data-i18n="pick">选择 Shelter 的音乐文件</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
+  <button id="silent" class="link" style="display:none" data-i18n="silent">先不放音乐，直接玩</button>
+  <div id="stages" style="display:none" data-i18n-label="stages" data-label="选择从哪里开始"></div>
+  <div id="langSeg" class="seg lang"></div>
+  <button id="authorLink" class="link" data-i18n="author">关于作者</button>
 </div>
 <div id="card" class="layer hidden">
   <div class="res-title pass">SHELTER</div>
@@ -105,25 +142,66 @@
   <div id="cardSub" class="card-sub pass"></div>
   <div id="cardNote" class="card-note pass"></div>
   <div class="res-btns">
-    <button id="retryBtn" class="rbtn" title="重来"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>重来</span></button>
-    <button id="reviveBtn" class="rbtn main" title="复活"><svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg><span id="reviveTxt">复活</span></button>
+    <button id="retryBtn" class="rbtn" data-i18n-title="retry" title="重来"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="retry">重来</span></button>
+    <button id="reviveBtn" class="rbtn main" data-i18n-title="revive" title="复活"><svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg><span id="reviveTxt">复活</span></button>
   </div>
-  <div id="cardLoad" class="loadbar pass" style="display:none"><div></div></div>
   <div id="cardHint" class="hint pass"></div>
 </div>
 <div id="pause" class="layer hidden" style="pointer-events:none">
-  <p class="big pass">暂停</p>
+  <p class="big pass" data-i18n="paused">暂停</p>
   <div id="pauseSub" class="card-sub pass">点击屏幕继续</div>
+  <div class="pmenu">
+    <button id="pmGo" class="pbtn main" data-i18n="resume">继续</button>
+    <button id="pmRetry" class="pbtn" data-i18n="restart">重来</button>
+    <button id="pmSet" class="pbtn" data-i18n="settings">设置</button>
+    <button id="pmHome" class="pbtn" data-i18n="home">回到标题</button>
+  </div>
 </div>
+<div id="cardLoad" class="loadbar pass" style="display:none"><div></div></div>
+<div id="settings" class="layer hidden" style="pointer-events:none">
+  <div class="panel">
+    <div class="ptitle" data-i18n="settings">设置</div>
+    <div class="row"><span data-i18n="lang">语言</span><div class="seg" id="langSeg2"></div></div>
+    <div class="row"><span data-i18n="quality">画质</span><div class="seg" id="qSeg"><button data-v="auto" data-i18n="q_auto">自动</button><button data-v="high" data-i18n="q_high">高</button><button data-v="mid" data-i18n="q_mid">中</button><button data-v="low" data-i18n="q_low">低</button></div></div>
+    <div class="note" id="qNote"></div>
+    <div class="row"><span data-i18n="skin">皮肤</span><div class="seg" id="skinSeg"><button data-v="glow" data-i18n="sk_glow">发光</button><button data-v="plain" data-i18n="sk_plain">朴素</button><button data-v="phones" data-i18n="sk_phones">耳机</button></div></div>
+    <div class="row" id="volBox"><span data-i18n="volume">音量</span><input id="vol" type="range" min="0" max="100" step="1"></div>
+    <div class="row"><span><span data-i18n="latency">声音延迟</span> <b id="latV">0 ms</b></span><input id="lat" type="range" min="-100" max="300" step="5"></div>
+    <div class="note"><span data-i18n="latNote">戴蓝牙耳机、总觉得点了却算晚时，往右调。</span><button id="calBtn" class="link2">跟着节拍点 8 下，自动测</button></div>
+    <div class="row"><span data-i18n="guide">引导线</span><button id="guideBtn" class="tog">关</button></div>
+    <div class="row"><span data-i18n="auto">自动演示</span><button id="autoBtn" class="tog">关</button></div>
+    <div class="row"><span data-i18n="calm">减少闪烁</span><button id="calmBtn" class="tog">关</button></div>
+    <div class="row" id="vibRow"><span data-i18n="vib">点击震动</span><button id="vibBtn" class="tog">开</button></div>
+    <div class="row"><span data-i18n="fps">显示帧率</span><button id="fpsBtn" class="tog">关</button></div>
+    <div class="row" id="fsRow"><span data-i18n="full">全屏</span><button id="fsBtn" class="tog">关</button></div>
+    <div class="row"><span data-i18n="records">游戏记录</span><button id="clearBtn" class="tog wide">清除</button></div>
+    <div class="row"><span data-i18n="author">关于作者</span><button id="authorBtn" class="tog">@ycdjry</button></div>
+    <div class="about"><span data-i18n="credit">音乐：Porter Robinson &amp; Madeon - Shelter</span><br><span data-i18n="inspired">灵感来自短片《Shelter》（A-1 Pictures）</span><br><span data-i18n="fan">粉丝自制，非商业作品</span><br><span data-i18n="flashWarn">部分场景有闪光，对光敏感请打开「减少闪烁」</span></div>
+    <button id="setDone" class="done" data-i18n="done">完成</button>
+  </div>
+</div>
+<div id="author" class="layer hidden" style="pointer-events:none">
+  <div class="panel acard">
+    <div class="aname">@ycdjry</div>
+    <div class="note" data-i18n="authorLine">这一关由 @ycdjry 制作</div>
+    <a id="authorGo" class="done" href="https://x.com/ycdjry" target="_blank" rel="noopener" data-i18n="authorGo">去 X（推特）主页</a>
+    <button id="authorBack" class="link2 back" data-i18n="back">返回</button>
+  </div>
+</div>
+<div id="autoBar" style="display:none">
+  <span id="autoT">0:00</span>
+  <input id="seek" type="range" min="0" max="1000" step="1" value="0">
+  <span id="autoLen">0:00</span>
+  <div class="seg" id="spdSeg"><button data-v="0.5">0.5×</button><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></div>
+</div>
+<div id="fpsTag" style="display:none"></div>
 <canvas id="fxc"></canvas>
 <div id="btns">
-  <label id="volBox" class="chip" title="音量">音量<input id="vol" type="range" min="0" max="100" step="1"></label>
-  <button id="pauseBtn" class="chip" title="暂停">暂停</button>
-  <button id="guideBtn" class="chip" title="在地面上显示前方的路线和转弯点">引导：关</button>
-  <button id="autoBtn" class="chip" title="线会自己转弯，你只管欣赏">自动：关</button>
+  <button id="pauseBtn" class="chip" data-i18n-title="pause" title="暂停">暂停</button>
+  <button id="setBtn" class="chip" data-i18n-title="settings" title="设置"><svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg><span data-i18n="settings">设置</span></button>
 </div>
 <script type="module">
-import('./main.js').catch(e => { console.error(e); document.getElementById('status').textContent = '载入失败：' + e.message; });
+import('./main.js').catch(e => { console.error(e); document.getElementById('status').textContent = '× ' + e.message; });
 </script>
 </body>
 </html>
