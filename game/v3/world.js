@@ -612,6 +612,7 @@ function rugTex(k) {
   return RUGS[k % RUGS.length];
 }
 function rug(w, d, k, round = false) {
+  if (!round && k % 3 === 2) k = 0;   // (round 19 pass 2: the rings are a round rug's; on a square one they read as a printed placemat)
   const m = mat(0xffffff, { map: rugTex(k), r: 0.95 });
   const o = round ? new THREE.Mesh(geo('rugR', () => new THREE.CylinderGeometry(0.5, 0.5, 0.06, 48)), m) : new THREE.Mesh(rbox(w, 0.06, d, 0.03), m);
   if (round) o.scale.set(w, 1, d);
@@ -2708,7 +2709,8 @@ function makePicket(r, L) {
   const pk = geo('picket', () => { const q = new THREE.BoxGeometry(0.11, 0.8, 0.05); const p = q.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.3) p.setX(i, p.getX(i) * 0.15); q.computeVertexNormals(); q.translate(0, 0.4, 0); return q; });
   for (let i = 0; i <= n; i++) { const m = mesh(pk, w, -L / 2 + i * L / n, 0, 0); m.scale.y = 0.92 + 0.12 * Math.sin(i * 0.9); g.add(m); }
   for (const y of [0.25, 0.58]) g.add(mesh(rbox(L + 0.1, 0.07, 0.04, 0.01), w, 0, y, -0.04, false));
-  for (let i = 0; i < Math.round(L / 0.9); i++) { const b = mesh(sphere(10), mat([0x5f9a3e, 0x6fae48, 0x4f8a36][i % 3], { r: 0.9 }), -L / 2 + 0.4 + i * 0.9 + (r() - 0.5) * 0.3, 0.22, 0.32); b.scale.set(0.5, 0.32, 0.36); g.add(b); }
+  const hl = MATS.get('picketHedge') || (MATS.set('picketHedge', setWind(PL.leafMat(PL.leafTex([0x5f9a3e, 0x6fae48, 0x4f8a36, 0x7ab854], 'small', 8)), 0.04, 2, 1.4)), MATS.get('picketHedge'));
+  for (let i = 0; i < Math.round(L / 0.8); i++) { const b = mesh(PL.bushGeo(80 + (i % 3), { W: 0.5, H: 0.5 }).leaves, hl, -L / 2 + 0.4 + i * 0.8 + (r() - 0.5) * 0.25, -0.05, 0.34); b.scale.set(1.05, 0.9 + r() * 0.3, 0.8); b.rotation.y = r() * 6.28; g.add(b); }   // (round 19 pass 2: leaves, not green balls)
   return { g, w: L + 0.2, d: 0.9, h: 0.9, kind: 'picket' };
 }
 // a ball left on the grass (on the tap it bounces)
@@ -7936,7 +7938,14 @@ export class World {
       for (let k = 0; k < 26; k++) { const bt = SKY - 1 + r() * (DRAW - SKY + 3), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 16 + r() * 30;
         const x = p.x + 0.707 * sd * lat * -1 + (r() - 0.5) * 10, z = p.z + 0.707 * sd * lat + (r() - 0.5) * 10;
         if (this.floorAt(x, z)) continue;
-        const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); } }
+        const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); }
+      // (round 19 pass 2) wisps of cloud lying low over the glass floor itself, off the way: the floor read as a tiled hall,
+      // not a floor in the sky
+      const wm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, fog: true });
+      for (let k = 0, t = 0; k < 16 && t < 80; t++) { const bt = SKY - 0.6 + r() * (DRAW - SKY + 2), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 3.2 + r() * 10;
+        const x = p.x - 0.707 * sd * lat, z = p.z + 0.707 * sd * lat;
+        if (distToPath(P, x, z, SKY - 3, DRAW + 4) < 2.8) continue;
+        const c = new THREE.Sprite(wm); c.position.set(x, Y + 0.25 + r() * 0.9, z); const S2 = 5 + r() * 5; c.scale.set(S2, S2 * 0.32, 1); keep('sky', c); k++; } }
     // ---- the street: an axis down the middle of the way's zigzag, houses in their lots either side of it
     const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, WASHI + 1.5);
     const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
@@ -8185,9 +8194,11 @@ export class World {
         const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
         const L = mesh(geo('doorLight', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)), lm, 0, 0.1, 0.05, false); L.scale.set(2 * HW - 0.4, HG - 1.5, 1); L.renderOrder = 5; g.add(L);
         const h = glow(0xffffff, 16, 0.85); h.position.set(0, 1.8, -0.6); g.add(h);
-        const hm = mat(0x3e5a34, { r: 0.9 });
-        for (const s of [-1, 1]) for (let x = HW + 0.9; x < HW + 12; x += 1.1 + r() * 0.5) {          // the hedge either side
-          const cx = s * x, hh = 2.1 + r() * 0.7, o = mesh(sphere(10), hm, cx, hh * 0.5, (r() - 0.5) * 0.5); o.scale.set(0.9 + r() * 0.3, hh * 0.55, 0.85); g.add(o); }
+        // the hedge either side: leafy masses (round 19 pass 2: the row of dark green spheres read as a caterpillar of pills)
+        const hl = MATS.get('hedgeCard') || (MATS.set('hedgeCard', setWind(PL.leafMat(PL.leafTex([0x3e6a36, 0x4a7a3e, 0x35603a, 0x5a8a46], 'small', 7)), 0.03, 2, 1.2)), MATS.get('hedgeCard'));
+        for (const s of [-1, 1]) for (let x = HW + 0.7; x < HW + 12.5; x += 0.95 + r() * 0.35) {
+          const cx = s * x, hh = 2.3 + r() * 0.6, o = mesh(PL.bushGeo(70 + Math.floor(r() * 4), { W: 0.95, H: 1.2 }).leaves, hl, cx, -0.15, (r() - 0.5) * 0.5);
+          o.scale.set(1 + r() * 0.2, hh / 1.2, 0.9 + r() * 0.2); o.rotation.y = r() * 6.28; o.castShadow = true; g.add(o); }
         g.position.set(p.x, Y, p.z); g.rotation.y = d === 'A' ? Math.PI / 2 : 0;
         add('sakura', g, WSPACE, 3.6); this.doorLight = L;
       }
