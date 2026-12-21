@@ -18,6 +18,7 @@ export const VIEWS = [
   { b: 57, turn: -12, tilt: -3, far: 1.02, ease: 5.5 },
   { b: 62.5, turn: -6, tilt: 0, far: 1, ease: 4.5 },    // the slabs of earth fly in: a little higher, a little round
   { b: 75, turn: -14, tilt: -5, far: 1, ease: 5 }, // the canyon in colour: lower, round along the long runs toward +X (bars 19-20, 23)
+  { b: 78.6, turn: -12, tilt: -11, far: 0.96, ease: 3 }, // (round 16) lower, looking up the canyon: the flood comes down from the falls ahead
   { b: 91.3, turn: 8, tilt: -9, far: 1.3, ease: 4 },  // bar 23.4: up and back, round to the right, so the whole of the big tree's move is seen
   { b: 97.6, turn: -14, tilt: -5, far: 1, ease: 4 }, // (and back down once it has its roots in, for the taps of bar 24.4)
   { b: 103, turn: 14, tilt: -5, far: 1, ease: 4.5 }, // late afternoon gold, the snow trees: round the other way, toward the low sun
@@ -33,7 +34,7 @@ export const VIEWS = [
   { b: 214, turn: -8, tilt: 12, far: 1.06, ease: 6 },     // then up high, looking down: the ridge winding through the crystal forest, the valley deep on both sides
   { b: 219.5, turn: 16, tilt: -4, far: 0.9, ease: 6 },   // and round and down again, closer, toward the crown
   { b: 226, turn: 16, tilt: 2, far: 1, ease: 5 },   // the bathroom: a doll's house from above, round toward the window
-  { b: 229.4, turn: 4, tilt: -1, far: 1, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
+  { b: 229.4, turn: -18, tilt: -12, far: 0.95, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
   { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
   { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 4 }, // her room at dusk
   { b: 252.6, turn: 20, tilt: -8, far: 0.94, ease: 4 }, // (round 14) and slowly round and down toward her bed, the bear on it, the blue window behind (no cut)
@@ -43,7 +44,7 @@ export const VIEWS = [
   { b: 273.6, turn: -6, tilt: -6, far: 0.96, ease: 4 },  // (round 13) bar 69: the golden room: a little closer, round toward the sunny screens
   { b: 279.6, turn: 8, tilt: -12, far: 1.0, ease: 4.5 },  // the cherry path: low, looking down it toward the bright door
   { b: 283.8, turn: 0, tilt: -2, far: 1.06, ease: 4 },    // the white: back up and wider, the rows of pixels
-  { b: 287.8, turn: -4, tilt: 9, far: 1.14, ease: 4 },    // falling: higher and further back, looking down past the island into the purple whirl
+  { b: 287.0, turn: -4, tilt: -9, far: 1.0, ease: 4 },    // (round 16) falling, the ten taps: low, down the tunnel of petals toward the white light (the film)
   // round 14, bars 73-122; round 15 (Jerry 2026-12-20 16:09: the official levels keep changing the camera's distance,
   // height and pitch as the picture goes on, often from fairly high, so their sets read in depth; ours stayed at one
   // height): in every place the view now goes between a high one, looking down onto the set (tilt +9 to +12), and a low,

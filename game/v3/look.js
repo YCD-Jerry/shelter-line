@@ -218,9 +218,9 @@ const SHRINEL = F([0.82, 0.8, 1.06], 0.85, 0.12, [1.0, 0.92, 0.94], 0.6, 0.14, 0
 const HANGARL = F([0.6, 0.6, 0.8], 0.9, 0.06, [1.0, 0.75, 0.45], 0.75, 0.1, 0.09, 0, 0);         // the hangar, work lamps
 const HILLL = F([0.7, 0.45, 0.7], 0.95, 0.08, [1.0, 0.5, 0.4], 0.85, 0.16, 0.07, 0, 0.6);        // the hill under the red sky
 const LAUNCHL = F([0.5, 0.8, 1.1], 0.9, 0.08, [0.6, 1.0, 1.0], 0.9, 0.14, 0.05, 0, 0);           // the pod, the pillar
-const VOIDL = F([0.45, 0.55, 1.3], 0.95, 0.06, [0.6, 0.75, 1.0], 0.85, 0.1, 0.04, 0, 0);         // the dark of the sim
+const VOIDL = F([0.78, 0.55, 1.2], 0.9, 0.12, [1.0, 0.72, 0.88], 0.85, 0.1, 0.04, 0, 0);         // the dark of the sim (round 16: violet shade, rose edges)
 const ISLEL = F([0.78, 0.9, 1.14], 0.8, 0.14, [1.0, 0.98, 0.9], 0.55, 0.18, 0.08, 0.35, 1);      // the island in the sky
-const STARL = F([0.5, 0.55, 1.3], 0.95, 0.05, [0.75, 0.8, 1.0], 0.8, 0.05, 0.04, 0, 0);          // the stars
+const STARL = F([0.66, 0.52, 1.25], 0.92, 0.09, [0.95, 0.75, 1.0], 0.8, 0.05, 0.04, 0, 0);          // the stars (round 16: violet, rose rim)
 // keys: held from one to the next, blended in between (a cut's two keys sit either side of its front's run)
 const KEYS = [
   [-99, ROOM], [19.5, ROOM], [23.5, DOMEL], [44, DOMEL], [48, SOILL], [58, SOILL], [62.6, WHITE], [63.4, SKETCH], [74.3, SKETCH], [76, CANY],
