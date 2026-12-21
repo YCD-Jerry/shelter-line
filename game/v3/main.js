@@ -75,39 +75,44 @@ const headGlow = glow(0xff9cc6, 3.2, 0.6);
 // A soft ribbon on the floor along the way ahead (about 8 beats of it), and a ring on the floor at each corner that
 // brightens as you come to it. Off by default; the 引导 button (or ?guide) turns it on, and the choice is kept.
 const guide = (() => {
-  const pos = [], vb = [], kd = [], uv = [], idx = [], HW = 0.17, push = (x, y, z, b, k, u, v) => { pos.push(x, y, z); vb.push(b); kd.push(k); uv.push(u, v); return pos.length / 3 - 1; };
+  // (Jerry 2026-12-21 07:03: on the white floors the pale guide was lost; there it is dark grey.) The stretches whose
+  // floor is light (beats): the glass room and the cream earth, the snow, the bath, the sky room and the drawn street,
+  // the tatami, the white space and the petals, the home and the shrine, the mirror
+  const LIGHT = [[22, 64], [103, 107], [223.45, 232.5], [256.4, 264], [272, 278.75], [282.75, 290.5], [322.6, 348.5], [438.1, 456.5]];
+  const dark = b => LIGHT.some(([a, c]) => b >= a && b < c) ? 1 : 0;
+  const pos = [], vb = [], kd = [], dk = [], uv = [], idx = [], HW = 0.17, push = (x, y, z, b, k, u, v) => { pos.push(x, y, z); vb.push(b); kd.push(k); dk.push(dark(b)); uv.push(u, v); return pos.length / 3 - 1; };
   const b0 = P[0].beat, b1 = END + 6, ST = 0.125;
   for (let i = 0; i < P.length - 1; i++) {     // one strip per straight piece, each run on by half its width so the corners close
     const q = P[i], e0 = Math.max(b0, q.beat), e1 = Math.min(b1, P[i + 1].beat); if (e1 <= e0) continue;
     const dx = q.dir === 'A' ? 1 : 0, dz = 1 - dx, nx = dz, nz = dx, n = Math.max(1, Math.ceil((e1 - e0) / ST));
     let pa = -1, pc = -1;
     for (let j = 0; j <= n; j++) {
-      const b = e0 + (e1 - e0) * j / n, s = (b - q.beat) * MPB + (j === 0 ? -HW : j === n ? HW : 0), x = q.x + dx * s, z = q.z + dz * s, y = yAt(P, Math.min(b, e1 - 1e-4)) + 0.05;
+      const b = e0 + (e1 - e0) * j / n, s = (b - q.beat) * MPB + (j === 0 ? -HW : j === n ? HW : 0), x = q.x + dx * s, z = q.z + dz * s, y = yAt(P, Math.min(b, e1 - 1e-4)) + 0.1;
       const a = push(x - nx * HW, y, z - nz * HW, b, 0, 0, 0), c = push(x + nx * HW, y, z + nz * HW, b, 0, 1, 0);
       if (pa >= 0) idx.push(pa, a, pc, pc, a, c);
       pa = a; pc = c;
     }
   }
   for (let k = 1; k <= LASTC; k++) {           // the rings at the corners
-    const q = P[k], y = yAt(P, q.beat) + 0.06, R0 = 0.95;
+    const q = P[k], y = yAt(P, q.beat) + 0.11, R0 = 0.95;
     const i0 = push(q.x - R0, y, q.z - R0, q.beat, 1, 0, 0), i1 = push(q.x + R0, y, q.z - R0, q.beat, 1, 1, 0), i2 = push(q.x + R0, y, q.z + R0, q.beat, 1, 1, 1), i3 = push(q.x - R0, y, q.z + R0, q.beat, 1, 0, 1);
     idx.push(i0, i2, i1, i0, i3, i2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('vb', new THREE.Float32BufferAttribute(vb, 1));
-  g.setAttribute('kd', new THREE.Float32BufferAttribute(kd, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.setAttribute('kd', new THREE.Float32BufferAttribute(kd, 1)); g.setAttribute('dk', new THREE.Float32BufferAttribute(dk, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { uB: { value: -99 } },
-    vertexShader: `attribute float vb, kd; varying float vB, vK; varying vec2 vUv;
-      void main() { vB = vb; vK = kd; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uB; varying float vB, vK; varying vec2 vUv;
+    vertexShader: `attribute float vb, kd, dk; varying float vB, vK, vD; varying vec2 vUv;
+      void main() { vB = vb; vK = kd; vD = dk; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uB; varying float vB, vK, vD; varying vec2 vUv;
       void main() {
         float ah = vB - uB, w = smoothstep(-0.05, 0.5, ah) * (1.0 - smoothstep(5.5, 8.5, ah));
-        vec3 core = vec3(1.0, 0.93, 0.97), rim = vec3(1.0, 0.45, 0.7);
+        vec3 core = mix(vec3(1.0, 0.93, 0.97), vec3(0.2, 0.19, 0.23), vD), rim = mix(vec3(1.0, 0.45, 0.7), vec3(0.33, 0.29, 0.36), vD);
         float a; vec3 col;
         if (vK < 0.5) {
           float x = abs(vUv.x - 0.5) * 2.0, beam = fract(vB * 0.5 - uB * 0.5);
-          a = (1.0 - smoothstep(0.55, 1.0, x)) * (0.5 + 0.25 * smoothstep(0.8, 1.0, beam));
+          a = (1.0 - smoothstep(0.55, 1.0, x)) * mix(0.5 + 0.25 * smoothstep(0.8, 1.0, beam), 0.8 + 0.2 * smoothstep(0.8, 1.0, beam), vD);
           col = mix(core, rim, smoothstep(0.2, 0.9, x));
         } else {
           float r = length(vUv - 0.5) * 2.0, near = 1.0 - clamp(ah / 2.5, 0.0, 1.0);
@@ -117,7 +122,7 @@ const guide = (() => {
           col = mix(rim, core, 0.35 + 0.6 * near);
         }
         a *= w; if (a < 0.01) discard;
-        gl_FragColor = vec4(col, a * 0.85);
+        gl_FragColor = vec4(col, min(1.0, a * mix(0.85, 1.1, vD)));
       }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.visible = false; scene.add(o);
   return { o, m, on: false };
@@ -237,9 +242,27 @@ function pulseHead() {
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
+// choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
+// Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
+const CLEAR_KEY = 'shelter.cleared';
+const STAGES = [[1, '卧室'], [7, '玻璃温室'], [13, '大地'], [17, '峡谷'], [27, '雪地'], [28, '冰洞'], [30, '极光'], [33, '草原'], [49, '竹林'], [53, '冰脊'],
+  [57, '浴室'], [59, '黑白树林'], [62, '黄昏卧室'], [66, '线稿街道'], [69, '和室'], [71, '樱花小路'], [72, '十连点'], [74, '公园'], [78, '儿童房'], [80, '书房'],
+  [82, '圣诞'], [84, '神社'], [88, '机库'], [92, '山坡'], [96, '发射'], [100, '黑暗'], [111, '镜湖'], [115, '星海']];
+function showStages() {
+  let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
+  const box = $('stages'); if (!ok || !box || box.childElementCount) return;
+  const cur = new URLSearchParams(location.search);
+  for (const [bar, name] of STAGES) {
+    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.textContent = name; b.title = `从第 ${bar} 小节开始`;
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.addEventListener('click', e => { e.stopPropagation(); const q = new URLSearchParams(cur); if (bar === 1) q.delete('from'); else q.set('from', bar); q.delete('at'); location.search = q.toString(); });
+    box.appendChild(b);
+  }
+  box.style.display = '';
+}
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
-  compiled.then(() => { $('hint').style.display = ''; });
+  compiled.then(() => { $('hint').style.display = ''; showStages(); });
 }
 newRun();
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
@@ -311,6 +334,7 @@ function prepRun() {
 }
 function finish() {
   state = 'end'; since = performance.now();
+  if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
   if (!silent) music.stop(2.6);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);

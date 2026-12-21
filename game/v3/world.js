@@ -6361,9 +6361,14 @@ export class World {
     const L = this.lotus; if (!L) return;
     const near = L.buds.filter(b => !b.open && Math.hypot(b.x - x, b.z - z) < 11).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 3);
     near.forEach((b, k) => {
-      b.open = true; const i = L.buds.indexOf(b), f = b.flower, t0 = GROWB.value + 0.12 + k * 0.18;
-      L.LB.setMatrixAt(i, L.Z); L.LB.instanceMatrix.needsUpdate = true;
+      b.open = true; const i = L.buds.indexOf(b), f = b.flower, t0 = GROWB.value + 0.04 + k * 0.18;
       for (const [im, d] of [[L.LO, 0], [L.LI, 0.08], [L.LH, 0.12]]) { const a = im.geometry.attributes.aGb; a.setX(f, t0 + d); a.needsUpdate = true; }
+      // (Jerry 2026-12-21 07:03: the bud went first and then the flower came: wrong.) The bud itself opens: it swells
+      // and spreads out flat while the petals grow up round it, and is gone only once they have opened over it
+      const M0 = b.M.clone(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s0 = new THREE.Vector3(), sc = new THREE.Vector3(), M = new THREE.Matrix4();
+      M0.decompose(pos, q, s0);
+      setTimeout(() => tween(0.75, e => { const w = 1 - smooth(clamp((e - 0.45) / 0.55, 0, 1));
+        sc.set(s0.x * (1 + 0.9 * e) * w, s0.y * (1 - 0.55 * e) * w, s0.z * (1 + 0.9 * e) * w); M.compose(pos, q, sc); L.LB.setMatrixAt(i, w > 0.001 ? M : L.Z); L.LB.instanceMatrix.needsUpdate = true; }), k * 108);
     });
   }
   react(k) {

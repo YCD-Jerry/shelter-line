@@ -50,6 +50,10 @@
   #volBox { display: flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: default; }
   #vol { width: 84px; accent-color: #e98bb5; cursor: pointer; }
   #autoBtn.on, #guideBtn.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
+  #stages { margin-top: 1.6em; max-width: min(92vw, 720px); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  #stages::before { content: '选择从哪里开始'; width: 100%; font-size: 12px; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
+  .chip.stage { padding: 6px 11px; font-size: 12px; }
+  .chip.stage.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
   #pause { color: #fff; text-shadow: 0 1px 24px rgba(40, 20, 60, .6); background: rgba(30, 20, 45, .18); transition: opacity .25s ease; }
 </style>
 <script type="importmap">
@@ -66,6 +70,7 @@
   <div id="status" class="status pass">正在准备……</div>
   <label id="pickLabel" class="pick" style="display:none">选择你的 Shelter 音乐文件<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
   <button id="silent" class="link" style="display:none">先不放音乐，直接玩</button>
+  <div id="stages" style="display:none"></div>
 </div>
 <div id="card" class="layer hidden">
   <div class="res-title pass">SHELTER</div>

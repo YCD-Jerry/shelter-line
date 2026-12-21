@@ -47,7 +47,7 @@ export class Music {
     if (this.localUrl) {
       try {
         const r = await fetch(this.localUrl, { cache: 'no-store' });
-        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer()); return '本机的短片版'; }
+        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer()); return '短片版（自带）'; }
       } catch (e) { /* not on this machine */ }
     }
     return null;
