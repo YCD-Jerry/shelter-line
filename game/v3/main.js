@@ -244,16 +244,19 @@ let state = 'title', since = performance.now(), silent = MUTE;
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
 // Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
+// words for the player (Jerry 2026-12-21 10:59: everything on the screen is said to the player, on a phone or a computer)
+const TOUCH = matchMedia('(pointer: coarse)').matches, TAPS = TOUCH ? '点击屏幕' : '点击屏幕或按 F ';
+$('hint').textContent = TAPS + '开始';
 const CLEAR_KEY = 'shelter.cleared';
 const STAGES = [[1, '卧室'], [7, '玻璃温室'], [13, '大地'], [17, '峡谷'], [27, '雪地'], [28, '冰洞'], [30, '极光'], [33, '草原'], [49, '竹林'], [53, '冰脊'],
-  [57, '浴室'], [59, '黑白树林'], [62, '黄昏卧室'], [66, '线稿街道'], [69, '和室'], [71, '樱花小路'], [72, '十连点'], [74, '公园'], [78, '儿童房'], [80, '书房'],
+  [57, '浴室'], [59, '黑白树林'], [62, '黄昏卧室'], [66, '线稿街道'], [69, '和室'], [71, '樱花小路'], [72, '紫色漩涡'], [74, '公园'], [78, '儿童房'], [80, '书房'],
   [82, '圣诞'], [84, '神社'], [88, '机库'], [92, '山坡'], [96, '发射'], [100, '黑暗'], [111, '镜湖'], [115, '星海']];
 function showStages() {
   let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
   const box = $('stages'); if (!ok || !box || box.childElementCount) return;
   const cur = new URLSearchParams(location.search);
   for (const [bar, name] of STAGES) {
-    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.textContent = name; b.title = `从第 ${bar} 小节开始`;
+    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.textContent = name; b.title = `从「${name}」开始`;
     b.addEventListener('pointerdown', e => e.stopPropagation());
     b.addEventListener('click', e => { e.stopPropagation(); const q = new URLSearchParams(cur); if (bar === 1) q.delete('from'); else q.set('from', bar); q.delete('at'); location.search = q.toString(); });
     box.appendChild(b);
@@ -265,23 +268,28 @@ function ready() {
   compiled.then(() => { $('hint').style.display = ''; showStages(); });
 }
 newRun();
+// the loading bar on the title (index.html #load): the world is built (above); then the shaders, then one draw of everything
+let loadK = 0, loadOwn = false;
+const setLoad = k => { const f = $('loadFill'); if (!f || k <= loadK) return; loadK = k; if (!loadOwn) { loadOwn = true; const m = getComputedStyle(f).transform.match(/matrix\(([-\d.e]+)/); f.style.animation = 'none'; if (m) { f.style.transition = 'none'; f.style.transform = `scaleX(${+m[1]})`; void f.offsetWidth; f.style.transition = ''; } }
+  f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => $('load').classList.add('done'), 500); };
+setLoad(0.45);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => warmUp(renderer, scene));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
+const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => { setLoad(0.55); return warmUp(renderer, scene, 260, k => setLoad(0.55 + 0.45 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
 const CREDIT = '音乐：Porter Robinson & Madeon - Shelter';   // (Jerry 2026-12-21: only the credit, never the file's name)
-if (MUTE) { setStatus('静音测试'); ready(); }
+if (MUTE) { setStatus('静音'); ready(); }
 else {
   const found = await music.find();
   if (found) { setStatus(CREDIT); ready(); }
-  else { setStatus('音乐只在你自己的设备上读取，不会上传。选一次，下次自动用。'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
+  else { setStatus('选一次本机的 Shelter 音乐文件，以后会自动使用。文件只在你的设备上读取。'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
 }
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const bytes = await f.arrayBuffer();
   try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus(CREDIT); silent = false; ready(); }
-  catch (err) { setStatus('这个文件解码失败：' + err.message); }
+  catch (err) { setStatus('这个文件无法播放，换一个试试。'); }
 });
-$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('没有音乐，只看画面'); ready(); });
+$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('无音乐模式'); ready(); });
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
@@ -299,12 +307,12 @@ function showCard(kind, b, pct) {
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   const gems = GEMS.filter(g => g.beat >= START).length;
   $('cardBig').textContent = pct + '%';
-  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'fail' ? `　·　第 ${Math.max(1, Math.floor(b / 4) + 1)} 小节` : '　·　完成');
+  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　通关' : '');
   const rev = kind === 'fail' && !!R.crown;
   $('reviveBtn').style.display = rev ? '' : 'none';
   $('retryBtn').classList.toggle('big', !rev);
-  if (rev) $('reviveTxt').textContent = R.crown.save ? '复活点' : '皇冠复活';
-  $('cardHint').textContent = rev ? (R.crown.save ? '点一下屏幕，或按 F 从复活点接着来' : '点一下屏幕，或按 F 从皇冠接着来') : (kind === 'end' ? '点一下屏幕，或按 F 从头再来' : '点一下屏幕，或按 F 再来一次');
+  if (rev) $('reviveTxt').textContent = '复活';
+  $('cardHint').textContent = rev ? TAPS + '从复活点继续' : kind === 'end' ? TAPS + '从头再来' : TAPS + '再来一次';
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; }); } }, kind === 'fail' ? 700 : 1300);
 }
 
@@ -365,7 +373,7 @@ function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
   if (!silent) music.stop(0.25);
-  $('pauseSub').textContent = AUTO ? '按 P 或空格继续，或点一下屏幕' : '按 P 继续，或点一下屏幕';
+  $('pauseSub').textContent = TOUCH ? '点击屏幕继续' : '点击屏幕，或按 P 继续';
   $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = '继续';
 }
 async function resume() {
@@ -641,7 +649,7 @@ function frame(now) {
   updateTweens(dt);
   updateCam(b, dt);
   post.render(scene, cam, look);
-  $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';
+  if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   stats.frames++;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };

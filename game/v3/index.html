@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#eed9cf">
-<title>Shelter · 第 1–122 小节</title>
+<title>Shelter · 跳舞的线</title>
 <style>
   html, body { margin: 0; height: 100%; background: #eed9cf; overflow: hidden; -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none;
@@ -33,6 +33,12 @@
   .prog { position: relative; width: min(72vw, 420px); height: 6px; border-radius: 3px; background: rgba(255,255,255,.28); margin: 1.1em 0 1.6em; box-shadow: 0 0 14px rgba(40,20,60,.25); }
   #progFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ffd9ea, #fff); box-shadow: 0 0 10px rgba(255,220,240,.9); transition: width 1.1s cubic-bezier(.2,.8,.2,1); }
   #progMarks { position: absolute; inset: 0; }
+  /* loading (Jerry 2026-12-21 10:55): a bar while the level is built. It creeps on by itself (transform runs off the main
+     thread, so it moves even while the world is being built), then follows the real steps */
+  #load { width: min(60vw, 320px); height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); margin: .9em auto 0; overflow: hidden; transition: opacity .5s; }
+  #load.done { opacity: 0; }
+  #loadFill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffd9ea, #fff); transform-origin: 0 50%; transform: scaleX(.02); animation: loadCreep 14s cubic-bezier(.1,.7,.3,1) forwards; transition: transform .5s ease-out; }
+  @keyframes loadCreep { from { transform: scaleX(.02); } to { transform: scaleX(.42); } }
   .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); }
   .mk.crown { width: 26px; height: 26px; margin-top: -19px; color: rgba(255,255,255,.5); filter: drop-shadow(0 1px 6px rgba(40,20,60,.5)); }
   .mk.crown.got { color: #ffd37a; filter: drop-shadow(0 0 8px rgba(255,200,110,.9)); }
@@ -54,6 +60,14 @@
   #stages::before { content: '选择从哪里开始'; width: 100%; font-size: 12px; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
   .chip.stage { padding: 6px 11px; font-size: 12px; }
   .chip.stage.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
+  #stages { max-height: 34vh; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 2px; }
+  /* phones and small windows: no volume slider (the phone's own buttons do it), smaller chips, a tighter title */
+  @media (pointer: coarse) { #volBox { display: none; } }
+  @media (max-width: 560px) { #btns { right: 8px; gap: 6px; } .chip { padding: 7px 11px; font-size: 12px; } #vol { width: 64px; } .sub { letter-spacing: .1em; margin-bottom: 1.6em; } }
+  @media (orientation: portrait) { #stages { max-height: 42vh; } }
+  @media (max-height: 460px) { .layer { padding-top: 46px; box-sizing: border-box; } h1 { font-size: clamp(26px, 9vh, 40px); margin-bottom: 0; } .sub { margin-bottom: .5em; } .status { margin-top: .3em; }
+    #stages { margin-top: .5em; max-height: 30vh; } #stages::before { margin-bottom: 0; } .res-title { display: none; } #cardBig, #pause .big { font-size: clamp(34px, 15vh, 60px); }
+    .prog { margin: .5em 0 .8em; } .card-sub { margin: .1em 0 .6em; } .res-btns { margin: 0 0 .4em; } .rbtn svg { padding: 10px; } .rbtn.big svg, .rbtn.main svg { width: 26px; height: 26px; padding: 13px; } }
   #pause { color: #fff; text-shadow: 0 1px 24px rgba(40, 20, 60, .6); background: rgba(30, 20, 45, .18); transition: opacity .25s ease; }
 </style>
 <script type="importmap">
@@ -65,10 +79,11 @@
 <div id="bar"></div>
 <div id="title" class="layer">
   <h1 class="pass">SHELTER</h1>
-  <div class="sub pass">跳舞的线 · 第 1–122 小节</div>
-  <div id="hint" class="hint pass" style="display:none">点一下屏幕，或按 F 开始</div>
-  <div id="status" class="status pass">正在准备……</div>
-  <label id="pickLabel" class="pick" style="display:none">选择你的 Shelter 音乐文件<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
+  <div class="sub pass">跳舞的线 · 跟着节奏点击转弯</div>
+  <div id="hint" class="hint pass" style="display:none">点击屏幕开始</div>
+  <div id="status" class="status pass">正在加载……</div>
+  <div id="load" class="pass"><div id="loadFill"></div></div>
+  <label id="pickLabel" class="pick" style="display:none">选择 Shelter 的音乐文件<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
   <button id="silent" class="link" style="display:none">先不放音乐，直接玩</button>
   <div id="stages" style="display:none"></div>
 </div>
@@ -78,20 +93,20 @@
   <div class="prog pass"><div id="progFill"></div><div id="progMarks"></div></div>
   <div id="cardSub" class="card-sub pass"></div>
   <div class="res-btns">
-    <button id="retryBtn" class="rbtn" title="从头开始"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>重来</span></button>
-    <button id="reviveBtn" class="rbtn main" title="从复活点接着来"><svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg><span id="reviveTxt">复活</span></button>
+    <button id="retryBtn" class="rbtn" title="重来"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.8 3.6v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>重来</span></button>
+    <button id="reviveBtn" class="rbtn main" title="复活"><svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg><span id="reviveTxt">复活</span></button>
   </div>
-  <div id="cardHint" class="hint pass">点一下屏幕，或按 F 再来一次</div>
+  <div id="cardHint" class="hint pass"></div>
 </div>
 <div id="pause" class="layer hidden" style="pointer-events:none">
   <p class="big pass">暂停</p>
-  <div id="pauseSub" class="card-sub pass">按 P 继续，或点一下屏幕</div>
+  <div id="pauseSub" class="card-sub pass">点击屏幕继续</div>
 </div>
 <div id="btns">
-  <label id="volBox" class="chip" title="音量（只管这个页面）">音量<input id="vol" type="range" min="0" max="100" step="1"></label>
-  <button id="pauseBtn" class="chip" title="暂停（P）">暂停</button>
-  <button id="guideBtn" class="chip" title="地上显示前面的路和拐弯点">引导：关</button>
-  <button id="autoBtn" class="chip" title="打开后线会自己拐弯，你只管看">自动：关</button>
+  <label id="volBox" class="chip" title="音量">音量<input id="vol" type="range" min="0" max="100" step="1"></label>
+  <button id="pauseBtn" class="chip" title="暂停">暂停</button>
+  <button id="guideBtn" class="chip" title="在地面上显示前方的路线和转弯点">引导：关</button>
+  <button id="autoBtn" class="chip" title="线会自己转弯，你只管欣赏">自动：关</button>
 </div>
 <script type="module">
 import('./main.js').catch(e => { console.error(e); document.getElementById('status').textContent = '载入失败：' + e.message; });
