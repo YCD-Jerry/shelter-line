@@ -45,7 +45,22 @@ export class Post {
         for (int i = -14; i <= 14; i++) { float x = float(i); if (abs(x) > r) continue;
           float w = exp(-0.5 * x * x / (sigma * sigma)); acc += texture2D(t, vUv + dir * x).rgb * w; ws += w; }
         gl_FragColor = vec4(acc / ws, 1.0); }`, { t: { value: null }, dir: { value: new THREE.Vector2() }, sigma: { value: 2 } });
+    // contact shade (2026-12-21): where things meet (a prop and the floor, a trunk and the grass, the line and the ground)
+    // the picture darkens a little, so things sit in the world instead of lying on it. From the depth alone, at half size:
+    // pairs of taps either side of the pixel; a flat plane gives nothing, a crease or a foot gives shade.
+    this.aoP = this.pass(`uniform sampler2D tD; uniform vec2 px; uniform float near, far, p11, rad; varying vec2 vUv;
+      float lin(vec2 p){ float d = texture2D(tD, p).x; return near * far / (far - d * (far - near)); }
+      float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ float d0 = texture2D(tD, vUv).x; if (d0 > 0.9999) { gl_FragColor = vec4(0.0); return; }
+        float z = lin(vUv), ru = rad * p11 * 0.5 / z, a0 = hh(vUv / px) * 6.2832, occ = 0.0, wsum = 0.0;
+        vec2 asp = vec2(px.x / px.y, 1.0);
+        for (int i = 0; i < 6; i++) { float fi = float(i), a = a0 + fi * 2.39996, rr = ru * (0.3 + 0.7 * sqrt((fi + 0.5) / 6.0)); vec2 o = vec2(cos(a), sin(a)) * rr * asp;
+          float za = lin(vUv + o), zb = lin(vUv - o), da = z - za, db = z - zb;
+          float w = (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(da))) * (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(db)));
+          occ += clamp((da + db - 0.006 * z) / (rad * 0.8), 0.0, 1.0) * w; wsum += 1.0; }
+        gl_FragColor = vec4(vec3(occ / wsum), 1.0); }`, { tD: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 500 }, p11: { value: 1 }, rad: { value: 0.7 } });
     this.final = this.pass(AGX + `
+      uniform sampler2D tAO; uniform float ao;
       uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, lift, flash, fade, fail;
       uniform float aces, con, desat, split, tear, seed, topHaze, sketch, pix, wipe, wipeA, black, gray; uniform vec2 px; uniform vec3 hazeCol;
       uniform vec3 tint, fadeCol, dipCol, gradeS, gradeL; uniform float dip, grade; varying vec2 vUv;
@@ -64,6 +79,8 @@ export class Post {
         }
         vec3 c = split > 0.0001 ? vec3(texture2D(tS, uv + vec2(split, 0.0)).r, texture2D(tS, uv).g, texture2D(tS, uv - vec2(split, 0.0)).b)
                                 : texture2D(tS, uv).rgb;
+        if (ao > 0.001) { float k = texture2D(tAO, uv).r * ao * (1.0 - smoothstep(0.9, 1.7, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // (not on things that give light)
+          c *= mix(vec3(1.0), mix(vec3(0.34, 0.32, 0.42), gradeS * 0.5, 0.35 * grade), clamp(k, 0.0, 1.0)); }
         vec3 b = texture2D(tB1, uv).rgb * 0.55 + texture2D(tB2, uv).rgb * 0.4 + texture2D(tB3, uv).rgb * 0.35;
         c = (c + b * bloom) * exposure * tint;
         c += flash;
@@ -117,6 +134,7 @@ export class Post {
         d = mix(d, fadeCol, fade);
         gl_FragColor = vec4(clamp(d, 0.0, 1.0), 1.0);
       }`, {
+      tAO: { value: null }, ao: { value: 0 },
       tS: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null },
       exposure: { value: 1 }, bloom: { value: 0.6 }, vig: { value: 0.25 }, sat: { value: 1.05 }, lift: { value: 0 },
       flash: { value: 0 }, fade: { value: 0 }, fail: { value: 0 },
@@ -136,10 +154,11 @@ export class Post {
     for (const r of this.rts) r.dispose();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.W = w; this.H = h;
-    this.scene = mk(w, h, { depthBuffer: true, samples: 4 });
+    this.scene = mk(w, h, { depthBuffer: true, samples: 4 }); this.scene.depthTexture = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h));
+    this.ao = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }); this.aot = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType });
     this.b2 = mk(w >> 1, h >> 1); this.b2t = mk(w >> 1, h >> 1); this.b4 = mk(w >> 2, h >> 2);
     this.b8 = mk(w >> 3, h >> 3); this.b8t = mk(w >> 3, h >> 3); this.b16 = mk(w >> 4, h >> 4); this.b16t = mk(w >> 4, h >> 4);
-    this.rts = [this.scene, this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
+    this.rts = [this.scene, this.scene.depthTexture, this.ao, this.aot, this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
   run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
   blur(src, tmp, sigma) {
@@ -157,6 +176,10 @@ export class Post {
       this.down.u.t.value = a.texture; this.down.u.px.value.set(1 / a.width, 1 / a.height); this.run(this.down, b);
     }
     this.blur(this.b2, this.b2t, 5 * s / 2); this.blur(this.b8, this.b8t, 20 * s / 8); this.blur(this.b16, this.b16t, 56 * s / 16);
+    const aoK = (look.ao ?? 0.7) * (1 - Math.min(1, (look.sketch ?? 0) * 2)) * (camera.isPerspectiveCamera ? 1 : 0);
+    if (aoK > 0.001) { const a = this.aoP.u; a.tD.value = this.scene.depthTexture; a.px.value.set(1 / this.ao.width, 1 / this.ao.height); a.near.value = camera.near; a.far.value = camera.far; a.p11.value = camera.projectionMatrix.elements[5];
+      this.run(this.aoP, this.ao); this.blur(this.ao, this.aot, 1.3); }
+    this.final.u.tAO.value = this.ao.texture; this.final.u.ao.value = aoK;
     const u = this.final.u;
     u.tS.value = this.scene.texture; u.tB1.value = this.b2.texture; u.tB2.value = this.b8.texture; u.tB3.value = this.b16.texture;
     for (const k of ['exposure', 'bloom', 'vig', 'sat', 'lift', 'flash', 'fade', 'fail', 'aces', 'con', 'desat', 'split', 'tear', 'seed'])

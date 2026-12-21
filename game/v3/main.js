@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
+import { lineLook } from './linelook.js';   // (Fable: the line's top lit, its sides deeper)
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { warmUp } from './warm.js';
@@ -64,7 +65,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- the line
-const lineMat = new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 });
+const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
 const headMat = new THREE.MeshStandardMaterial({ color: 0xffe0ec, emissive: 0xff8fbd, emissiveIntensity: 1.0, roughness: 0.3 });
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
@@ -132,7 +133,7 @@ guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KE
 // (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
 // steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
 // 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
-const amberMat = new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 });
+const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }));
 const headMatA = new THREE.MeshStandardMaterial({ color: 0xfff0d2, emissive: 0xffb04a, emissiveIntensity: 1.0, roughness: 0.3 });
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
 const segMat = (b) => amberAt(b) ? amberMat : lineMat;
