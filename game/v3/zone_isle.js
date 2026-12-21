@@ -101,7 +101,7 @@ export function mirrorMat() {
         vec2 nrm = (d > 0.001 ? dh / d : vec2(0.0)) * ring * 0.05;
         nrm += (vec2(n1(vW.xz * 0.35 + uT * 0.12), n1(vW.zx * 0.35 - uT * 0.1)) - 0.5) * 0.012;       // the faintest breath of wind
         vec2 dt2 = vW.xz - uTap.xy; float td = length(dt2), ta = uT - uTap.z;                         // a tap: one bright ring opening from the corner
-        float tr = exp(-pow(td - ta * 6.0, 2.0) * 1.2) * exp(-ta * 1.3) * step(0.0, ta);
+        float tr = exp(-(td - ta * 6.0) * (td - ta * 6.0) * 1.2) * exp(-ta * 1.3) * step(0.0, ta);
         nrm += (td > 0.001 ? dt2 / td : vec2(0.0)) * tr * 0.12;
         vec3 R = reflect(V, normalize(vec3(nrm.x, 1.0, nrm.y)));
         float e = max(R.y, 0.0);
@@ -112,7 +112,7 @@ export function mirrorMat() {
         vec3 cloudC = mix(vec3(1.0, 0.93, 0.95), vec3(1.0), smoothstep(0.55, 0.8, c));               // rose in their shade, white in their tops
         sky = mix(sky, cloudC, cl * 0.9 * uCl);
         float sd = max(dot(R, normalize(uSun)), 0.0);
-        vec3 col = sky + vec3(1.0, 0.95, 0.86) * (pow(sd, 220.0) * 1.6 + pow(sd, 14.0) * 0.22) * uCl;
+        vec3 col = sky + vec3(1.0, 0.95, 0.86) * (pow(max(sd, 0.0), 220.0) * 1.6 + pow(max(sd, 0.0), 14.0) * 0.22) * uCl;
         float down = max(-V.y, 0.0);                                                                // looking straight down, a little of the water's own depth
         col = mix(col, col * vec3(0.8, 0.9, 0.97) + vec3(0.0, 0.02, 0.05), 0.3 * down * down);
         col += vec3(1.0) * (ring * 0.035 + tr * 0.22);

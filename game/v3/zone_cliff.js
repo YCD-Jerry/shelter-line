@@ -44,7 +44,7 @@ export function crystalNight(m, hue = 0x8b7bff, gain = 1) {
         diffuseColor.rgb = mix(mix(deep, body, smoothstep(0.0, 0.55, t)), pale, smoothstep(0.5, 1.0, t)); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float t = vCnT; vec3 nn = normalize(normal), vv = normalize(vViewPosition);
-        float fr = pow(1.0 - abs(dot(nn, vv)), 2.6);
+        float fr = pow(clamp(1.0 - abs(dot(nn, vv)), 0.0, 1.0), 2.6);
         float heart = smoothstep(0.05, 0.42, t) * (1.0 - smoothstep(0.5, 0.95, t));              // the light sits low in the crystal
         float breathe = 0.86 + 0.14 * sin(uCnT * 0.9 + vCnSeed * 6.28);
         float tip = smoothstep(0.86, 1.0, t);

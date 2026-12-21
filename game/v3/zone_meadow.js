@@ -44,7 +44,7 @@ export function firefliesBuild(ctx) {
         p.y += near * (1.2 + aS.z) * (1.0 - exp(-ta * 3.0));
         float blink = smoothstep(0.1, 0.9, sin(uT * (1.1 + sp) + ph * 5.0) * 0.5 + 0.5);
         vA = uK * (0.25 + 0.75 * blink + 1.5 * near);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (0.27 + 0.16 * aS.z + 0.2 * near) / -mv.z; }`,
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * (0.27 + 0.16 * aS.z + 0.2 * near) / -mv.z, uPx * 0.03); }`,
     fragmentShader: `varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; float d = length(c) * 2.0; float a = exp(-d * d * 5.0) + 0.35 * exp(-d * 2.5); if (a < 0.02) discard;
         gl_FragColor = vec4(mix(vec3(0.75, 1.0, 0.35), vec3(1.0, 0.95, 0.6), exp(-d * d * 14.0)) * a * vA, 1.0); }` });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 5; root.add(pts);
@@ -154,7 +154,7 @@ export function meadowLifeBuild(ctx) {
       void main() { vec3 p = position; float ph = aS.x, sp = aS.y, cyc = fract(uT * 0.05 * sp + aS.z);
         p.x += (cyc - 0.5) * 9.0 + sin(uT * 0.7 + ph) * 0.3; p.z += (cyc - 0.5) * 5.0 + cos(uT * 0.6 + ph * 2.0) * 0.3; p.y += sin(cyc * 6.28 + ph) * 0.5 + sin(uT * 1.1 + ph * 3.0) * 0.08;
         vA = uK * sin(cyc * 3.1416) * (0.45 + 0.4 * aS.z) * smoothstep(aS.w - 7.0, aS.w - 5.5, uBeat);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * (0.09 + 0.06 * aS.z) / -mv.z; }`,
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * (0.09 + 0.06 * aS.z) / -mv.z, uPx * 0.012); }`,
     fragmentShader: `varying float vA; void main() { vec2 c = gl_PointCoord - 0.5; float d = length(c) * 2.0, a = smoothstep(1.0, 0.25, d) * vA; if (a < 0.02) discard;
         gl_FragColor = vec4(vec3(1.0, 0.99, 0.93), a); }` });
   const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 4; root.add(pts);
