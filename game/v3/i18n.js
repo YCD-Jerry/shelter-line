@@ -52,7 +52,7 @@ const S = {
   sk_glow:    ['发光', 'Glow', '発光'],
   sk_plain:   ['朴素', 'Plain', 'シンプル'],
   sk_phones:  ['耳机', 'Headphones', 'ヘッドホン'],
-  sk_locked:  ['耳机：完整通关一次后解锁', 'Headphones: clear the whole level once to unlock', 'ヘッドホン：一度クリアすると解放'],
+  sk_locked:  ['耳机：完美通关一次后解锁', 'Headphones: unlock with one perfect clear', 'ヘッドホン：パーフェクトクリアで解放'],
   volume:     ['音量', 'Volume', '音量'],
   latency:    ['声音延迟', 'Audio delay', '音の遅延'],
   latNote:    ['戴蓝牙耳机、总觉得点了却算晚时，往右调。', 'With Bluetooth headphones, or if your taps keep counting as late, move it right.', 'Bluetooth イヤホン使用時や、タップが遅れて判定されるときは右へ。'],

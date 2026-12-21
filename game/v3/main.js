@@ -385,6 +385,7 @@ function showCard(kind, b, pct) {
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
   if (rec) setBest(pct);
+  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones)
   const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && !rec && best > 0 ? t('best', { p: best }) : '';
@@ -518,8 +519,10 @@ $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
 const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
-// the headphones are earned (Jerry 2026-12-21 14:07): locked until the whole level has been cleared once by hand
-const cleared = () => { try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch { return false; } };
+// the headphones are earned (Jerry 2026-12-21 14:07-14:08): locked until one perfect clear by hand (from bar 1, every
+// crown, every diamond, never revived, never auto: the same test as the meteor shower)
+const PERFECT_KEY = 'shelter.perfect';
+const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
 function lockSkins() {
   const ok = cleared(), b = $('skinSeg').querySelector('[data-v="phones"]');
   b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked');
@@ -555,7 +558,7 @@ if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           //
 $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
-  for (const k of [BEST_KEY, CLEAR_KEY]) try { localStorage.removeItem(k); } catch {}
+  for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
   lockSkins(); showSettings();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
