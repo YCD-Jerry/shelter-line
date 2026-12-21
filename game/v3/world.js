@@ -27,7 +27,7 @@ import { viewAt } from './camview.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
-import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
+import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
@@ -5211,6 +5211,7 @@ export class World {
     const mid = this.midline(), P = this.P, r = rng(3333), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, grow = [];
     const last = Math.min(this.endBeat - 2, BAMBOO - 1.5);
     if (M_NIGHT < this.endBeat) firefliesBuild({ root: this.root, mids: mid.filter(m => m.beat > M_NIGHT - 1 && m.beat < Math.min(M_DARK, this.endBeat - 1)), yOf: (b) => yAt(P, b), PX, PZ, r: rng(777), b0: M_NIGHT, b1: M_DARK, low: this.low });   // zone_meadow.js
+    if (M_NIGHT < this.endBeat) { const a = this.posAt(M_NIGHT + 1), b = this.posAt(M_DARK), L = Math.hypot(b.x - a.x, b.z - a.z) || 1; nightSkyBuild({ root: this.root, ax: (b.x - a.x) / L, az: (b.z - a.z) / L, b0: M_NIGHT, b1: M_DARK }); }   // zone_meadow.js: moon, stars
     meadowLifeBuild({ root: this.root, mids: mid.filter(m => m.beat > MEADOW + 2 && m.beat < Math.min(M_NIGHT, this.endBeat - 1)), yOf: (b) => yAt(P, b), PX, PZ, r: rng(778), b0: MEADOW, b1: M_NIGHT - 2, low: this.low });   // zone_meadow.js: butterflies, seed-down
     this.liftStones();
     this.swingTree(r, grow);
@@ -6685,7 +6686,7 @@ export class World {
       const on = beat > CANYON - 1 && beat < CAVE; this.canSky.visible = on;   // (its horizon is the fog's colour, which is already going over)
       if (on && cam) { this.canSky.position.copy(cam); this.canSky.material.uniforms.uH.value.copy(L.bg); }
     }
-    this.meadowUpdate(beat, dt, head);
+    this.meadowUpdate(beat, dt, head); nightSkyUpdate(beat, cam);
     this.bambooUpdate(beat, dt, head, L, cam);
     this.cliffUpdate(beat, dt, cam, L);
     this.realityUpdate(beat, dt, head);

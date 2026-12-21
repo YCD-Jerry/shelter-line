@@ -166,3 +166,42 @@ export function meadowLifeUpdate(beat, t, pxH) {
   const k = Math.min(1, Math.max(0, (beat - LIFE.b0 - 0.8) / 1.5)) * Math.min(1, Math.max(0, (LIFE.b1 + 2 - beat) / 3));
   LIFE.uni.uT.value = t; LIFE.uni.uK.value = k * k * (3 - 2 * k); LIFE.uni.uBeat.value = beat; LIFE.pm.uniforms.uPx.value = pxH;
 }
+
+// The night's sky over the meadow: deep blue overhead, a pale glow along the horizon, stars, and a low moon ahead with
+// its halo (the moonlight on the grass comes from it). A dome that keeps round the camera; it comes in with the night.
+let NS = null;
+// ctx: { root, ax, az (unit heading of the way through the night), b0, b1 }
+export function nightSkyBuild(ctx) {
+  const mdir = new THREE.Vector3(ctx.ax * 0.93 - ctx.az * 0.36, 0.115, ctx.az * 0.93 + ctx.ax * 0.36).normalize();
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+    uniforms: { uK: { value: 0 }, uT: MEADOW_U.t, uMoon: { value: mdir } },
+    vertexShader: `varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uK, uT; uniform vec3 uMoon; varying vec3 vD;
+      float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = h3(vec3(i, 1.0)), b = h3(vec3(i + vec2(1, 0), 1.0)), c = h3(vec3(i + vec2(0, 1), 1.0)), d = h3(vec3(i + vec2(1, 1), 1.0)); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+      void main() { vec3 d = normalize(vD); float h = d.y, md = max(dot(d, uMoon), 0.0), ang = acos(min(md, 1.0));
+        vec3 col = mix(vec3(0.13, 0.22, 0.42), vec3(0.022, 0.035, 0.11), smoothstep(0.0, 0.42, h));           // glow at the horizon, deep above
+        col += vec3(0.1, 0.16, 0.26) * exp(-max(h, 0.0) * 14.0) * (0.35 + 0.65 * pow(md, 6.0));               // brighter under the moon
+        vec3 g = d * 150.0, c = floor(g); float s = h3(c), on = step(0.972, s);                                 // stars, fewer and fainter near the moon and the horizon
+        float sd = length(fract(g) - 0.5), tw = 0.6 + 0.4 * sin(uT * (1.0 + s * 37.0 - 35.0 * 0.972) + s * 90.0);
+        col += vec3(0.85, 0.9, 1.0) * on * exp(-sd * sd * 60.0) * tw * (0.4 + 0.6 * h3(c + 3.0)) * smoothstep(0.02, 0.2, h) * (1.0 - 0.8 * exp(-ang * 5.0));
+        float disc = smoothstep(0.047, 0.043, ang), mare = n2(d.xz * 60.0 + d.y * 40.0) * 0.5 + n2(d.zy * 130.0) * 0.25;
+        col += vec3(0.5, 0.56, 0.75) * (exp(-ang * 9.0) * 0.5 + exp(-ang * 34.0) * 0.6);                       // the halo
+        col = mix(col, vec3(1.0, 0.98, 0.94) * (1.0 - 0.2 * mare), disc);
+        float cl = smoothstep(0.5, 0.85, n2(d.xz / (abs(h) + 0.25) * 2.2 + uT * 0.01)) * exp(-abs(h - 0.1) * 9.0);   // a few thin clouds low down, lit by the moon
+        col += vec3(0.1, 0.13, 0.22) * cl * (0.5 + 1.5 * pow(md, 4.0));
+        if (h < 0.0) {                                                                                         // below the horizon (the camera looks down past the hill's edge): a sea of cloud under the moon
+          vec2 q = d.xz / (0.12 - h) * 3.0; float az = pow(max(dot(normalize(d.xz + 1e-4), normalize(uMoon.xz)), 0.0), 3.0);
+          float f = 0.55 * n2(q + uT * 0.012) + 0.3 * n2(q * 2.3 + 4.0 - uT * 0.02) + 0.15 * n2(q * 5.1 + 9.0);
+          float top = smoothstep(0.38, 0.72, f), dp = smoothstep(0.0, -0.75, h);
+          vec3 sea = mix(vec3(0.01, 0.018, 0.055), vec3(0.055, 0.09, 0.2) + vec3(0.07, 0.075, 0.07) * az, top * (1.0 - 0.55 * dp));
+          sea += vec3(0.03, 0.05, 0.1) * exp(h * 9.0);
+          col = mix(col, sea, smoothstep(0.0, -0.05, h)); }
+        gl_FragColor = vec4(max(col, 0.0), uK); }` });
+  const o = new THREE.Mesh(new THREE.SphereGeometry(430, 40, 20), m); o.renderOrder = -10; o.frustumCulled = false; o.visible = false; ctx.root.add(o);
+  return NS = { o, m, b0: ctx.b0, b1: ctx.b1 };
+}
+export function nightSkyUpdate(beat, cam) {
+  if (!NS) return; const k = Math.min(1, Math.max(0, (beat - NS.b0) / 1.6)) * Math.min(1, Math.max(0, (NS.b1 + 0.2 - beat) / 0.7)), on = k > 0.002;
+  NS.o.visible = on; if (!on) return; NS.m.uniforms.uK.value = k * k * (3 - 2 * k); if (cam) NS.o.position.copy(cam);
+}
