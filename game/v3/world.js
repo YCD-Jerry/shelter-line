@@ -6013,12 +6013,18 @@ export class World {
     const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
     const midAt = (b) => { let lo = 0, hi = mid.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (mid[m].beat < b) lo = m; else hi = m; }
       const a = mid[lo], c = mid[hi], k = clamp((b - a.beat) / ((c.beat - a.beat) || 1), 0, 1); return { x: a.x + (c.x - a.x) * k, z: a.z + (c.z - a.z) * k }; };
-    const TS = 79.2, TE = 86.5, VB = 1.6;                              // the falls pour from TS to TE; the river runs VB beats of way per beat
-    const src = [];
-    for (const sd of [1, -1]) { const c = cliffs.filter(c => c.side === sd && c.beat > 81 && c.beat < 86).sort((u, w) => w.H - u.H)[0]; if (c) src.push(c); }
-    if (!src.length) return;
-    const falls = src.map((c, k) => { const m = midAt(c.beat), lat = (c.g.position.x - m.x) * PX + (c.g.position.z - m.z) * PZ;
-      return { b: c.beat, lat: lat - Math.sign(lat) * 2.6, H: c.H + 0.3, sd: Math.sign(lat), t0: TS + k * 0.5 }; });
+    // (Jerry 2026-12-21 04:49: "the water comes straight off ONE side of the canyon, like a flood release, and flows
+    // across to the far bank; not from both sides".) One wide fall from the tallest cliff of one side; at its foot the
+    // water fans out across the canyon floor (over the way the line runs) and breaks white against the far wall.
+    const TS = 79.6, TE = 87, VL = 7.5;                               // the fall pours from TS to TE; the flood crosses VL m per beat
+    const latOf = (c) => { const m = midAt(c.beat); return (c.g.position.x - m.x) * PX + (c.g.position.z - m.z) * PZ; };
+    const pick = cliffs.filter(c => c.beat > 82.5 && c.beat < 84).sort((u, w) => w.H - u.H)[0];
+    if (!pick) return;
+    const lat0 = latOf(pick), sd0 = Math.sign(lat0) || 1;
+    const falls = [{ b: pick.beat, lat: lat0 - sd0 * 2.6, H: pick.H + 0.3, sd: sd0, t0: TS }];
+    const far = cliffs.filter(c => Math.sign(latOf(c)) === -sd0 && Math.abs(c.beat - pick.beat) < 3).map(c => Math.abs(latOf(c)) - 2.2).sort((u, w) => u - w);
+    const farLat = -sd0 * clamp(far.length ? far[Math.floor(far.length / 2)] : 13, 7, 18);
+    const F0 = falls[0], foot = F0.lat - F0.sd * 3.0, SPAN = Math.abs(foot - farLat), WF = 22;   // WF: the fall's width along the canyon (m)
     const WATERV = `varying vec2 vUv; varying vec3 vW;
       #include <fog_pars_vertex>
       void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
@@ -6031,7 +6037,7 @@ export class World {
         return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.78, 0.95, g)); }`;
     // the falls: a curtain from the rim, out a little and down to the floor, along ~11 m of the cliff's edge
     const fallMs = falls.map(f => {
-      const pos = [], uv = [], idx = [], NU = 10, NV = 14, W = 14 / MPB;
+      const pos = [], uv = [], idx = [], NU = 16, NV = 14, W = WF / MPB;
       for (let iv = 0; iv <= NV; iv++) for (let iu = 0; iu <= NU; iu++) {
         const u = iu / NU, v = iv / NV, b = f.b + (u - 0.5) * W, m = midAt(b);
         const out = 2.6 * Math.sin(Math.min(1, v * 1.6) * Math.PI / 2) + (v < 0.12 ? -2.2 * (0.12 - v) / 0.12 : 0);   // over the lip, out, then straight down
@@ -6064,38 +6070,40 @@ export class World {
           }` });
       const o = new THREE.Mesh(g, sm); o.frustumCulled = false; o.renderOrder = 2; o.visible = false; this.root.add(o); return { o, sm };
     });
-    // the river: a sheet over the canyon floor from the falls down the way; it comes in with a white crest and later
-    // drains away behind (front and tail in beats of way)
-    const fb0 = Math.max(...falls.map(f => f.b)) + 1.2, TR = TS + 1.3, W = 15;
+    // the flood: a sheet over the canyon floor from the fall's foot across to the far wall; it fans out as it goes,
+    // comes in with a white crest, piles up white against the far wall, and later drains back from the fall's side
+    const TR = TS + 1.3, TD = TE + 0.6;
     let river = null;
-    { const pos = [], bb = [], lt = [], idx = [];
-      const rows = mid.filter(m => m.beat > TS - 6 && m.beat < fb0);
-      rows.forEach((m, j) => { for (let l = -W; l <= W + 0.01; l += W / 4) { pos.push(m.x + PX * l, 0.12, m.z + PZ * l); bb.push(m.beat); lt.push(l); }
-        if (j) for (let k = 0; k < 8; k++) { const a = (j - 1) * 9 + k, c = j * 9 + k; idx.push(a, c, a + 1, a + 1, c, c + 1); } });
-      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('bb', new THREE.Float32BufferAttribute(bb, 1));
-      sg.setAttribute('lt', new THREE.Float32BufferAttribute(lt, 1)); sg.setIndex(idx);
+    { const pos = [], dd = [], aa = [], idx = [], NA = 24, ND = 14, HA = WF / 2 + SPAN * 0.45 + 3;
+      for (let i = 0; i <= ND; i++) for (let j = 0; j <= NA; j++) {
+        const d = i / ND * SPAN, al = (j / NA - 0.5) * 2 * HA, m = midAt(F0.b + al / MPB), lat = foot - F0.sd * d;
+        pos.push(m.x + PX * lat, 0.12 + 0.02 * Math.sin(j * 1.7 + i), m.z + PZ * lat); dd.push(d); aa.push(al);
+        if (i < ND && j < NA) { const a = i * (NA + 1) + j, c = a + NA + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+      }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('dd', new THREE.Float32BufferAttribute(dd, 1));
+      sg.setAttribute('aa', new THREE.Float32BufferAttribute(aa, 1)); sg.setIndex(idx);
       const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uFb: { value: fb0 }, uT0: { value: TR }, uT1: { value: TE + 1.0 }, uV: { value: VB } }]),
-        vertexShader: `attribute float bb, lt; varying float vB, vL; varying vec3 vW;
+        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uT0: { value: TR }, uT1: { value: TD }, uV: { value: VL }, uSpan: { value: SPAN }, uWF: { value: WF } }]),
+        vertexShader: `attribute float dd, aa; varying float vD, vA; varying vec3 vW;
           #include <fog_pars_vertex>
-          void main() { vB = bb; vL = lt; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+          void main() { vD = dd; vA = aa; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
           }`,
-        fragmentShader: `uniform float uB, uT, uFb, uT0, uT1, uV; varying float vB, vL; varying vec3 vW;
+        fragmentShader: `uniform float uB, uT, uT0, uT1, uV, uSpan, uWF; varying float vD, vA; varying vec3 vW;
           #include <fog_pars_fragment>
           ${NOISE}
           void main() {
-            float front = uFb - uV * max(0.0, uB - uT0) + 0.5 * sin(vL * 0.5 + vB), tail = uFb - uV * max(0.0, uB - uT1) * 0.9;
-            if (uB < uT0 || vB < front || vB > tail + 1.0) discard;
-            float edge = smoothstep(0.0, 0.25, vB - front) * (1.0 - smoothstep(tail - 0.8, tail + 1.0, vB));
-            float wid = 9.0 + 4.0 * fb(vec2(vB * 0.7, 2.0)), side = 1.0 - smoothstep(wid - 2.5, wid, abs(vL));
-            vec2 q = vec2(vL * 0.45, vB * 2.2 + uT * 2.6);                                  // streaks running down the canyon
-            float s = fb(q * vec2(1.0, 0.5)), g = n1(q * vec2(2.5, 1.2) + 3.0);
+            float front = uV * max(0.0, uB - uT0) + 0.8 * sin(vA * 0.35 + uT), tail = uV * 1.3 * max(0.0, uB - uT1);
+            if (uB < uT0 || vD > front || vD < tail - 1.0) discard;
+            float hw = uWF * 0.5 + vD * 0.45 + 2.5 * fb(vec2(vD * 0.15, 3.0)), side = 1.0 - smoothstep(hw - 3.0, hw, abs(vA));
+            vec2 q = vec2(vA * 0.18 / (1.0 + vD * 0.03), vD * 0.32 - uT * 2.8);                  // streaks running across the canyon
+            float s = fb(q * vec2(1.0, 0.6)), g = n1(q * vec2(2.5, 1.4) + 3.0);
             vec3 col = water(s, g);
-            float crest = 1.0 - smoothstep(0.0, 0.9, vB - front);
-            float foam = clamp(crest * (0.6 + 0.5 * fb(q * 2.0)) + smoothstep(0.74, 0.9, fb(q * 1.3 + 5.0)) * 0.4 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.85;
+            float crest = 1.0 - smoothstep(0.0, 1.3, front - vD), wall = smoothstep(uSpan - 3.5, uSpan, vD) * step(uSpan - 0.5, front);
+            float foot = 1.0 - smoothstep(0.0, 1.8, vD);
+            float foam = clamp(crest * (0.6 + 0.5 * fb(q * 2.0)) + (wall + foot) * (0.55 + 0.45 * fb(q * 1.7 + 2.0)) + smoothstep(0.72, 0.9, fb(q * 1.3 + 5.0)) * 0.4 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.9;
             col = mix(col, vec3(0.94, 0.97, 1.0), foam);
-            float a = edge * side * (0.88 + 0.1 * foam);
+            float a = side * (0.9 + 0.08 * foam) * smoothstep(-1.0, 0.5, vD - tail);
             if (a < 0.02) discard;
             gl_FragColor = vec4(col, a);
             #include <fog_fragment>
@@ -6104,22 +6112,25 @@ export class World {
     // spray: white puffs where the falls land and riding the river's crest
     const NS = this.low ? 60 : 140, spray = new THREE.InstancedMesh(sphere(10), new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false }), NS);
     spray.frustumCulled = false; spray.visible = false; this.root.add(spray);
-    const r = rng(4242), P0 = Array.from({ length: NS }, (_, i) => ({ f: falls[i % falls.length], crest: i % 3 === 0, ph: r(), u: r() - 0.5, l: (r() - 0.5) * 2, s: 0.5 + r() * 1.1 }));
-    const mist = falls.map(f => { const m = midAt(f.b), s = glow(0xe8f4ff, 6, 0); s.position.set(m.x + PX * (f.lat - f.sd * 3.4), 1.4, m.z + PZ * (f.lat - f.sd * 3.4)); this.root.add(s); return s; });
+    const r = rng(4242), P0 = Array.from({ length: NS }, (_, i) => ({ k: i % 3, ph: r(), u: r() - 0.5, l: r() - 0.5, s: 0.5 + r() * 1.1 }));
+    const mist = [foot, farLat].map((lat, k) => { const m = midAt(F0.b), s = glow(0xe8f4ff, k ? 5 : 6, 0); s.position.set(m.x + PX * lat, 1.4, m.z + PZ * lat); this.root.add(s); return s; });
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
     this.waves = this.waves || []; this.waves.push({ update: (beat) => {
-      const on = beat > TS - 0.3 && beat < TE + 12;
+      const on = beat > TS - 0.3 && beat < TE + 8;
       for (const F of fallMs) { F.o.visible = on && beat < TE + 3; F.sm.uniforms.uB.value = beat; F.sm.uniforms.uT.value = this.t; }
       river.sheet.visible = on && beat > TR; river.sm.uniforms.uB.value = beat; river.sm.uniforms.uT.value = this.t;
       spray.visible = on && beat > TS + 0.6;
-      mist.forEach((s, k) => { s.visible = on; s.material.opacity = 0.35 * clamp((beat - falls[k].t0 - 0.8) / 0.6, 0, 1) * (1 - clamp((beat - TE) / 2, 0, 1)); });
+      const front = VL * Math.max(0, beat - TR), hit = front >= SPAN, fade = 1 - clamp((beat - TE) / 2.5, 0, 1);
+      mist[0].visible = mist[1].visible = on;
+      mist[0].material.opacity = 0.4 * clamp((beat - TS - 0.8) / 0.6, 0, 1) * fade;
+      mist[1].material.opacity = hit ? 0.4 * clamp((front - SPAN) / 6, 0, 1) * fade : 0;
       if (!spray.visible) return;
-      const front = fb0 - VB * Math.max(0, beat - TR);
       P0.forEach((p, i) => {
-        const cyc = (this.t * 0.9 + p.ph) % 1, f = p.f; let b, lat, y, s;
-        if (p.crest) { if (beat < TR || front < this.posAt(0) && false) { spray.setMatrixAt(i, Z); return; } b = front + 0.15 + cyc * 0.2; lat = p.l * 10; y = 0.3 + cyc * 1.2; s = p.s * (1 - cyc) * 0.55; if (beat > TE + 1) s *= Math.max(0, 1 - (beat - TE - 1) / 2); }
-        else { if (beat < f.t0 + 1.0 || beat > TE + 1.5) { spray.setMatrixAt(i, Z); return; } b = f.b + p.u * 11 / MPB; lat = f.lat - f.sd * (3.4 + p.l * 1.5); y = 0.3 + cyc * 3.0; s = p.s * 0.8 * (1 - cyc * 0.7); }
-        const m = midAt(b); M.compose(v.set(m.x + PX * lat, y, m.z + PZ * lat), q.identity(), sc.set(s, s * 0.8, s)); spray.setMatrixAt(i, M);
+        const cyc = (this.t * 0.9 + p.ph) % 1; let al, d, y, s;
+        if (p.k === 0) { if (beat < TR || hit) { spray.setMatrixAt(i, Z); return; } d = front - 0.4 - cyc * 0.8; al = p.l * (WF + d * 0.9); y = 0.25 + cyc * 1.0; s = p.s * (1 - cyc) * 0.42; }   // riding the crest
+        else if (p.k === 1) { if (beat < TS + 1.0) { spray.setMatrixAt(i, Z); return; } d = cyc * 1.6; al = p.u * WF; y = 0.3 + cyc * 3.0; s = p.s * 0.6 * (1 - cyc * 0.7) * fade; }   // the foot of the fall
+        else { if (!hit) { spray.setMatrixAt(i, Z); return; } d = SPAN - cyc * 2.0; al = p.u * (WF + SPAN * 0.9); y = 0.4 + cyc * 4.5; s = p.s * (1 - cyc * 0.6) * fade; }   // thrown up on the far wall
+        const m = midAt(F0.b + al / MPB), lat = foot - F0.sd * d; M.compose(v.set(m.x + PX * lat, y, m.z + PZ * lat), q.identity(), sc.set(s, s * 0.8, s)); spray.setMatrixAt(i, M);
       });
       spray.instanceMatrix.needsUpdate = true;
     } });
