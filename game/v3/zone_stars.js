@@ -61,6 +61,66 @@ const glowTex = () => { if (GT) return GT; const cv = document.createElement('ca
 const glowSprite = (col, size, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(size); return s; };
 
 // ctx: { world, r, Y, add, mids, F, STARS, low }
+// The signature (Jerry 2026-12-21 13:15): as the line nears the pyramid, stars come in from all over the sky and
+// settle into the author's handle, a constellation in the open sky beside the pyramid; it holds for six beats, then
+// its stars stream into the pyramid's heart ahead of the line. It hangs at a fixed place in the picture (the sky is
+// far: it does not slide as the line flies), clear of the line and of the pyramid.
+const SIGN = '@ycdjry';
+function signPoints(px) {
+  const arc = (cx, cy, r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, i % 3 === 0 || i === n]); } return o; };
+  const G = {
+    '@': { w: 1.0, s: [arc(0.5, 0.31, 0.19, 0, 360, 12), [[0.69, 0.5], [0.69, 0.2], [0.76, 0.12], [0.86, 0.14]].concat(arc(0.5, 0.31, 0.48, -6, 312, 22))] },
+    y: { w: 0.6, s: [[[0, 0.62], [0.3, 0.02]], [[0.6, 0.62], [0.3, 0.02], [0.2, -0.2], [0.1, -0.3], [-0.02, -0.3]]] },
+    c: { w: 0.56, s: [arc(0.31, 0.31, 0.31, 50, 310, 12)] },
+    d: { w: 0.66, s: [arc(0.31, 0.31, 0.31, 0, 360, 15), [[0.62, 1.0], [0.62, 0]]] },
+    j: { w: 0.36, s: [[[0.22, 0.62], [0.22, -0.12], [0.16, -0.26], [0.04, -0.31], [-0.06, -0.28]], [[0.22, 0.88]]] },
+    r: { w: 0.46, s: [[[0, 0.62], [0, 0]], [[0, 0.42], [0.1, 0.56], [0.24, 0.62], [0.4, 0.58]]] } };
+  let rs = 20261221; const r = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const P = []; let x0 = 0;                                  // [x, y, node]
+  for (const ch of SIGN) { const g = G[ch];
+    for (const st of g.s) {
+      if (st.length === 1) { P.push([x0 + st[0][0], st[0][1], 1]); continue; }
+      for (let i = 0; i < st.length; i++) { const a = st[i]; if (a[2] !== false) P.push([x0 + a[0], a[1], 1]);
+        if (i < st.length - 1) { const b = st[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 0.034));
+          for (let k = 1; k < n + (b[2] === false ? 1 : 0); k++) { const u = k / n; P.push([x0 + a[0] + (b[0] - a[0]) * u + (r() - 0.5) * 0.016, a[1] + (b[1] - a[1]) * u + (r() - 0.5) * 0.016, 0]); } } } }
+    x0 += g.w + 0.17; }
+  const W = x0 - 0.17, n = P.length, pos = new Float32Array(n * 3), st = new Float32Array(n * 3), sd = new Float32Array(n * 4);
+  P.forEach(([x, y, node], i) => { pos[i * 3] = (x - W / 2) / W; pos[i * 3 + 1] = (y - 0.33) / W; pos[i * 3 + 2] = 0;
+    const a = r() * 6.283, d = 0.9 + r() * 1.6; st[i * 3] = Math.cos(a) * d; st[i * 3 + 1] = Math.sin(a) * d * 0.7 + 0.25; st[i * 3 + 2] = (r() - 0.5) * 1.6;
+    sd[i * 4] = node ? 0.017 + r() * 0.005 : 0.0078 + r() * 0.003; sd[i * 4 + 1] = r(); sd[i * 4 + 2] = (x / W) * 0.45 + r() * 0.2; sd[i * 4 + 3] = r(); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.BufferAttribute(st, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sd, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uT: { value: 0 }, uPx: { value: px }, uG: { value: 0 }, uL: { value: 0 }, uSz: { value: 1 }, uSink: { value: new THREE.Vector3() } },
+    vertexShader: `attribute vec3 aFrom; attribute vec4 aS; uniform float uT, uPx, uG, uL, uSz; uniform vec3 uSink; varying float vA; varying vec3 vC; varying float vN;
+      void main() {
+        float g = smoothstep(aS.z, aS.z + 0.35, uG); g = 1.0 - (1.0 - g) * (1.0 - g);          // each star in its turn, left to right, easing in
+        float l = smoothstep(aS.w * 0.55, aS.w * 0.55 + 0.45, uL); l = l * l;                     // and away into the pyramid's heart, in no order
+        vec3 p = mix(aFrom, position, g); p.xy += 0.004 * vec2(sin(uT * 0.7 + aS.y * 40.0), cos(uT * 0.6 + aS.y * 23.0)) * g;
+        p = mix(p, uSink, l);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        float tw = 0.72 + 0.28 * sin(uT * (1.2 + aS.y * 2.6) + aS.y * 60.0);
+        vN = step(0.014, aS.x); gl_PointSize = max(uPx * uSz * aS.x * (1.0 + 1.6 * (1.0 - g)) * (1.0 - 0.6 * l), 1.8);
+        vA = tw * smoothstep(0.0, 0.25, g) * (1.0 - smoothstep(0.75, 1.0, l)) * (0.55 + 0.45 * g);
+        vC = aS.y < 0.3 ? vec3(1.0, 0.88, 0.74) : aS.y < 0.6 ? vec3(0.82, 0.88, 1.0) : aS.y < 0.8 ? vec3(1.0, 0.8, 0.92) : vec3(1.0); }`,
+    fragmentShader: `varying float vA; varying vec3 vC; varying float vN;
+      void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float d = length(q);
+        float a = exp(-d * d * 7.0) + 0.25 * exp(-d * 3.0);
+        a += vN * 0.5 * (exp(-abs(q.x) * 14.0) * exp(-abs(q.y) * 2.6) + exp(-abs(q.y) * 14.0) * exp(-abs(q.x) * 2.6));   // the brighter ones have a small cross of rays
+        if (a * vA < 0.02) discard; gl_FragColor = vec4(max(vC * a * vA, 0.0) * (1.5 + 1.3 * vN), 1.0); }` });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 6; return p;
+}
+function signUpdate(fl, t, beat) {
+  const s = fl.sign; if (!s) return; const G = sm(471.4, 475.6, beat), L = sm(481.6, 484.6, beat);
+  s.visible = G > 0.001 && L < 0.999; if (!s.visible) return;
+  const u = s.material.uniforms; u.uT.value = t; u.uG.value = G; u.uL.value = L;
+  if (!s.userData.hooked) { s.userData.hooked = true;          // placed from the camera that is drawing it (world.js only knows where the camera is, not where it looks)
+    s.onBeforeRender = (rn, sc, cam) => { if (!cam.isPerspectiveCamera) return;
+      const D = 60, hh = D * Math.tan(cam.fov * Math.PI / 360), hw = hh * cam.aspect, wide = cam.aspect > 1, T = s.material.uniforms.uT.value;
+      const w = wide ? hw * 0.8 : hw * 1.5;                     // its width: two fifths of a wide picture, three quarters of a tall one
+      s.position.set(wide ? hw * 0.5 : 0, (wide ? hh * 0.52 : hh * 0.62) + Math.sin(T * 0.4) * 0.25, -D).applyMatrix4(cam.matrixWorld);
+      s.quaternion.setFromRotationMatrix(cam.matrixWorld); s.scale.setScalar(w); s.updateMatrixWorld(true); u.uSz.value = wide ? 1 : 0.7;
+      u.uSink.value.set(fl.end.x, fl.coreY, fl.end.z); s.worldToLocal(u.uSink.value); }; }
+}
 export function flightBuild(ctx) {
   const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = window.innerHeight, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0, b0: STARS };
   if (!M.length) return;
@@ -90,7 +150,8 @@ export function flightBuild(ctx) {
     const veil = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); veil.position.y = 2.2; dg.add(veil);
     dg.position.set(endP.x - dir.x * (hw + 0.3), Y - 0.6, endP.z - dir.z * (hw + 0.3)); dg.rotation.y = Math.atan2(dir.x, dir.z); dg.rotation.order = 'YXZ'; dg.rotation.x = -Math.atan2(B, H);
     add(zn, dg, STARS, 4, false);
-    fl.py = py; fl.core = core; fl.halo = halo; fl.door = { g: dg, veil }; fl.end = endP; }
+    fl.py = py; fl.core = core; fl.halo = halo; fl.door = { g: dg, veil }; fl.end = endP; fl.coreY = Y + 2.2;
+    fl.sign = signPoints(px); fl.sign.visible = false; add(zn, fl.sign, STARS, 4, false); }
   // small crystals adrift beside the way, each the pyramid's shape in little, turning slowly: the far thing's kin, near
   { fl.kin = []; const dx = dir.z, dz = -dir.x;
     for (let i = 0, tries = 0; i < 16 && tries < 200; tries++) { const m = M[Math.floor(r() * M.length)]; if (m.beat < STARS + 1 || m.beat > 479) continue; const sd = r() < 0.5 ? 1 : -1, lat = 4.5 + r() * 11, x = m.x + dx * sd * lat + (r() - 0.5) * 3, z = m.z + dz * sd * lat + (r() - 0.5) * 3;
@@ -123,7 +184,7 @@ export function flightTap(F, x, y, z) {
   g.attributes.position.needsUpdate = g.attributes.aD.needsUpdate = g.attributes.aT.needsUpdate = true;
 }
 export function flightUpdate(F, t, beat) {
-  const fl = F.flight; if (!fl || !fl.far || !fl.far.visible) return;
+  const fl = F.flight; if (!fl || !fl.far || !fl.far.visible) { if (fl && fl.sign) fl.sign.visible = false; return; }
   fl.far.material.uniforms.uT.value = t; fl.dust.material.uniforms.uT.value = t; for (const o of fl.neb) o.material.uniforms.uT.value = t; fl.sparks.pts.material.uniforms.uT.value = t;
   const inK = sm(fl.b0 - 0.2, fl.b0 + 1.6, beat);                    // it all comes up out of the dark as the water goes (nothing of it shows over the mirror)
   fl.far.material.uniforms.uK.value = inK; fl.dust.material.uniforms.uK.value = inK; fl.neb[0].material.uniforms.uG.value = 0.5 * inK; fl.neb[1].material.uniforms.uG.value = 0.4 * inK;
@@ -134,6 +195,7 @@ export function flightUpdate(F, t, beat) {
   fl.halo.material.opacity = (0.07 + 0.05 * arr + 0.1 * inside) * inK;
   for (const k of fl.kin) { k.g.rotation.y += 0.016 * k.sp; k.g.position.y = k.y + Math.sin(t * 0.5 + k.ph) * 0.35; k.fm.uniforms.uT.value = t + k.ph; k.fm.uniforms.uIn.value = inK * 0.85; k.gl.position.y = k.g.position.y; k.gl.material.opacity = 0.11 * inK * (0.8 + 0.2 * Math.sin(t * 1.1 + k.ph)); k.g.visible = inK > 0.02; }
   for (const c of fl.comets) { const u = ((t * c.sp + c.ph) % c.per) / c.per, q = Math.min(1, u * 3.2); c.o.visible = u < 0.32; if (c.o.visible) { c.o.position.set(c.x + c.dx * c.run * (q - 0.5), c.y, c.z + c.dz * c.run * (q - 0.5)); c.cm.uniforms.uK.value = Math.sin(Math.PI * q) * 0.9 * inK; } }
+  signUpdate(fl, t, beat);
   fl.door.veil.material.opacity = 0.14 + 0.3 * arr + 0.1 * Math.sin(t * 2.0);
 }
 
