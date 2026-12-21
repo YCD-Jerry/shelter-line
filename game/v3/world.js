@@ -26,6 +26,7 @@ import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
+import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -1520,8 +1521,9 @@ function grassMat(map) {        // the grass floor: comes up with the front (wav
     vec3 rock = mix(vec3(0.42, 0.44, 0.38), vec3(0.55, 0.56, 0.5), gn(p * 2.3)) * (0.86 + 0.2 * gn(vec2(vWy * 3.0, p.x * 0.5)));
     float rk = smoothstep(0.72, 0.95, gn(p * 0.45 + 7.0) * 0.6 + (1.0 - vWn.y) * 0.45) * 0.8;
     diffuseColor.rgb = mix(diffuseColor.rgb, mix(moss, rock, rk), sl); }`);
+    meadowGrass(sh, 'vWxz');   // zone_meadow.js: drifts of tone, the wind, the night
   };
-  m.customProgramCacheKey = () => 'buildWaveGrass';
+  m.customProgramCacheKey = () => 'buildWaveGrass2';
   return m;
 }
 // a grassy hill: the same grass as the floor, laid on from above (world x, z), so hill and floor are one meadow
@@ -1529,9 +1531,10 @@ function grassHillMat() {
   const t = grassTex().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: 0xf2fff0 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = (modelMatrix * vec4(position, 1.0)).xz / 14.0;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vMdw;').replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMdw = (modelMatrix * vec4(position, 1.0)).xz; vMapUv = vMdw / 14.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMdw;'); meadowGrass(sh, 'vMdw');   // zone_meadow.js
   };
-  m.customProgramCacheKey = () => 'grassHill';
+  m.customProgramCacheKey = () => 'grassHill2';
   return m;
 }
 // a flower head: n petals round the middle, each a strip from base to tip, cupped upward (cup: rise of the tip, in petal lengths)
@@ -3168,8 +3171,8 @@ export class World {
       { b: 168.5, sun: [0xffffff, 3.5, -30, -22], hs: 0x9cc2f8, hg: 0x4d6a38, hi: 0.9, bg: 0x5f92e2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.55, sat: 1.12, fog: [30, 120] },
       { b: 175, sun: [0xffffff, 3.5, -30, -22], hs: 0x9cc2f8, hg: 0x4d6a38, hi: 0.9, bg: 0x5f92e2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.55, sat: 1.12, fog: [30, 120] },
       // bars 45-48: night (the film: her room in the dark, three amber lamps): navy, the grass gone mauve in the lamps' light
-      { b: 177.5, sun: [0xffb066, 1.0, -10, 14], hs: 0x6a5288, hg: 0x160c1c, hi: 0.55, bg: 0x161a36, cloud: [0x3a3050, 0.3], ex: 1.06, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.3, sat: 1.05, fog: [22, 100] },
-      { b: 189.6, sun: [0xffb066, 1.0, -10, 14], hs: 0x6a5288, hg: 0x160c1c, hi: 0.55, bg: 0x161a36, cloud: [0x3a3050, 0.3], ex: 1.06, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.3, sat: 1.05, fog: [22, 100] },
+      { b: 177.5, ...MEADOW_NIGHT, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },   // the meadow's night: moonlight (zone_meadow.js)
+      { b: 189.6, ...MEADOW_NIGHT, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },   // the meadow's night: moonlight (zone_meadow.js)
       { b: 191.5, sun: [0xfff3da, 2.2, -26, -30], hs: 0xdde8d6, hg: 0x2c3a2c, hi: 1.05, bg: 0xc4d0c0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.02, fog: [16, 78] },
       // bars 49-52: the bamboo shallows, a soft green light coming down through the leaves, mist between the culms
       { b: 192, sun: [0xfff3da, 2.2, -26, -30], hs: 0xdde8d6, hg: 0x2c3a2c, hi: 1.05, bg: 0xc4d0c0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.02, fog: [16, 78] },
@@ -5075,6 +5078,7 @@ export class World {
     if (!this.meadowCells || !this.meadowCells.length) return;
     const mid = this.midline(), P = this.P, r = rng(3333), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, grow = [];
     const last = Math.min(this.endBeat - 2, BAMBOO - 1.5);
+    if (M_NIGHT < this.endBeat) firefliesBuild({ root: this.root, mids: mid.filter(m => m.beat > M_NIGHT - 1 && m.beat < Math.min(M_DARK, this.endBeat - 1)), yOf: (b) => yAt(P, b), PX, PZ, r: rng(777), b0: M_NIGHT, b1: M_DARK, low: this.low });   // zone_meadow.js
     this.liftStones();
     this.swingTree(r, grow);
     this.meadowPlane();
@@ -5369,6 +5373,7 @@ export class World {
   meadowUpdate(beat, dt, head) {
     if (beat < MEADOW - 3 || !this.meadowCells) return;
     const ph = bloomPhrase(beat), on = clamp((beat - (MEADOW - 1)) / 3, 0, 1);
+    meadowLook(beat, this.t, M_NIGHT, M_DARK, window.innerHeight);
     CLOUDS.k.value = 0; CLOUDS.off.value.x += dt * 1.6; CLOUDS.off.value.y += dt * 0.7;   // (the clouds' shadows are look.js's now: over everything, not the grass alone)
     if (this.fluff) {
       this.fluff.visible = on > 0.01; this.fluff.material.opacity = 0.8 * on;
@@ -6218,6 +6223,7 @@ export class World {
     if (c.beat >= MEADOW - 0.5) {
       if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
       if (c.beat < BAMBOO - 0.5 && !(c.beat >= M_DARK - 14 && c.beat < M_DARK + 2)) this.sprout(c.x, c.z, yAt(P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC[bloomPhrase(c.beat)] || BLOOMC.field);   // flowers come up round the turn
+      if (c.beat >= M_NIGHT - 0.5 && c.beat < M_DARK + 0.5) firefliesTap(c.x, c.z);
       if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
   }
