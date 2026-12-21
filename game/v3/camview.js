@@ -73,8 +73,9 @@ export const VIEWS = [
   { b: 413.0, turn: -12, tilt: 11, far: 1.02, ease: 6 },    // up high again
   { b: 421.0, turn: 12, tilt: -10, far: 0.95, ease: 6 },    // (and round, slowly, past the memory going by)
   { b: 429.6, turn: -4, tilt: 9, far: 1.0, ease: 6 },       // up, the dark opening out
-  { b: 440.8, turn: 0, tilt: -12, far: 1.1, ease: 5 },      // the island in the sky: low over the grass, the clouds
-  { b: 447.6, turn: 10, tilt: 11, far: 1.02, ease: 5.5 },   // then from high: the island in the sea of cloud
+  { b: 441.2, turn: 0, tilt: -22, far: 0.9, ease: 5 },     // the mirror (zone_isle.js): low over the water as the mist lifts, the horizon and its clouds in view
+  { b: 447.4, turn: 10, tilt: 10, far: 1.0, ease: 5.5 },    // then from high: the sky in the water under the line
+  { b: 452.6, turn: 2, tilt: -12, far: 0.94, ease: 5 },     // and low once more before the stars
   { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },    // the stars
   { b: 467.5, turn: -4, tilt: -6, far: 0.98, ease: 5 },     // inside her pod: close, the screens round her (round 14: was low and far, the line too thin)
 ];
