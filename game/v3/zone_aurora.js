@@ -40,7 +40,7 @@ export function auroraMeteors(group, r) {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide, uniforms: { uK: { value: 0 }, uP: { value: 0 } },
       vertexShader: `varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uK, uP; varying vec2 vU; void main() { float head = uP * 1.25, x = vU.x, tail = smoothstep(head - 0.38, head, x) * step(x, head);
-          float w = exp(-pow((vU.y - 0.5) * 2.0, 2.0) * mix(60.0, 9.0, tail * tail)), a = tail * tail * w * uK * sin(min(1.0, uP) * 3.1416);
+          float w = exp(-(vU.y - 0.5) * (vU.y - 0.5) * 4.0 * mix(60.0, 9.0, tail * tail)), a = tail * tail * w * uK * sin(min(1.0, uP) * 3.1416);
           if (a < 0.004) discard; gl_FragColor = vec4(mix(vec3(0.6, 1.0, 0.85), vec3(1.0), tail * tail) * a, 1.0); }` });
     const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(80 + r() * 30, 3.4, 1); o.lookAt(0, 0, 0); o.rotateZ(dir > 0 ? -0.5 - r() * 0.3 : Math.PI + 0.5 + r() * 0.3);
     o.frustumCulled = false; o.visible = false; o.renderOrder = 3; group.add(o); list.push({ o, m, b }); }

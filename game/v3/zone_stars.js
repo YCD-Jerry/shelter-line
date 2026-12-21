@@ -12,9 +12,10 @@ function starPoints(pos, seed, px) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px }, uK: { value: 1 } },
     vertexShader: `attribute vec3 aS; uniform float uT, uPx; varying float vA; varying vec3 vC;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        float px = min(uPx * aS.x / -mv.z, uPx * 0.02); gl_PointSize = max(px, 1.6);   // (never a great white disc when one drifts past the camera) vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
+        float px = min(uPx * aS.x / -mv.z, uPx * 0.02); gl_PointSize = max(px, 1.6);   // (never a great white disc when one drifts past the camera)
+        vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
         vC = aS.z < 0.25 ? vec3(1.0, 0.86, 0.72) : aS.z < 0.5 ? vec3(0.78, 0.84, 1.0) : aS.z < 0.72 ? vec3(1.0, 0.78, 0.92) : vec3(1.0); }`,
-    fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0); if (a < 0.03) discard; gl_FragColor = vec4(vC * a * vA * uK, 1.0); }` });
+    fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0); if (a < 0.03) discard; gl_FragColor = vec4(max(vC * a * vA * uK, 0.0), 1.0); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
 }
 function nebula(size, seedv, cols, gain) {
@@ -41,12 +42,12 @@ function pyramid(B, H, H2) {
   const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uArr: { value: 0 }, uH: { value: H }, uIn: { value: 1 } },
     vertexShader: `attribute vec3 aB; varying vec3 vL, vN, vV, vB; void main() { vB = aB; vL = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform float uT, uArr, uH, uIn; varying vec3 vL, vN, vV, vB;
-      void main() { float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0), y = vL.y / uH;
-        float band = pow(0.5 + 0.5 * sin(y * 26.0 - uT * 1.4), 6.0) * 0.5 + pow(0.5 + 0.5 * sin(y * 7.0 - uT * 0.5), 3.0) * 0.25;
+      void main() { float fr = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0), y = vL.y / uH;
+        float band = pow(clamp(0.5 + 0.5 * sin(y * 26.0 - uT * 1.4), 0.0, 1.0), 6.0) * 0.5 + pow(clamp(0.5 + 0.5 * sin(y * 7.0 - uT * 0.5), 0.0, 1.0), 3.0) * 0.25;
         vec3 col = mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.9, 0.7), clamp(y * 0.5 + 0.5, 0.0, 1.0));
-        float ed = min(vB.x, min(vB.y, vB.z)), rim = exp(-ed * 16.0) * 0.5 + exp(-ed * 60.0) * 0.6;          // light gathered along the edges
+        float ed = clamp(min(vB.x, min(vB.y, vB.z)), 0.0, 1.0), rim = exp(-ed * 16.0) * 0.5 + exp(-ed * 60.0) * 0.6;          // light gathered along the edges
         float a = 0.012 + 0.1 * fr + band * (0.05 + 0.08 * uArr) + rim * (0.55 + 0.5 * uArr) + uArr * 0.02;
-        gl_FragColor = vec4(col * a * uIn, 1.0); }` });
+        gl_FragColor = vec4(col * clamp(a, 0.0, 1.6) * uIn, 1.0); }` });   // (clamped: on a real GPU one runaway pixel here went through the bloom as great black blocks)
   const faces = new THREE.Mesh(fg, fm); faces.frustumCulled = false; g.add(faces);
   const em = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false, fog: false }), up = new THREE.Vector3(0, 1, 0);
   const edge = (a, b, rad) => { const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), L = d.length(), e = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, L, 6), em);
@@ -102,7 +103,7 @@ export function flightBuild(ctx) {
     for (let i = 0; i < 9; i++) { const m = M[Math.floor(r() * M.length)], a = r() * 6.28, L = 14 + r() * 22;
       const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uK: { value: 0 } },
         vertexShader: `varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `uniform float uK; varying vec2 vU; void main() { float w = 1.0 - abs(vU.y - 0.5) * 2.0, h = pow(vU.x, 3.0); float a = pow(w, 4.0) * h + pow(w, 14.0) * smoothstep(0.9, 1.0, vU.x) * 2.0; gl_FragColor = vec4(mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.95, 0.85), h) * a * uK, 1.0); }` });
+        fragmentShader: `uniform float uK; varying vec2 vU; void main() { float w = 1.0 - abs(vU.y - 0.5) * 2.0, h = pow(clamp(vU.x, 0.0, 1.0), 3.0); w = clamp(w, 0.0, 1.0); float a = pow(w, 4.0) * h + pow(w, 14.0) * smoothstep(0.9, 1.0, vU.x) * 2.0; gl_FragColor = vec4(mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.95, 0.85), h) * a * uK, 1.0); }` });
       const o = new THREE.Mesh(cg, cm); o.scale.set(L, 1, 0.5 + r() * 0.5); o.rotation.y = -a; o.frustumCulled = false; add(zn, o, STARS, 4, false);
       fl.comets.push({ o, cm, x: m.x + (r() - 0.5) * 120, y: Y - 8 - r() * 30, z: m.z + (r() - 0.5) * 120, dx: Math.cos(a), dz: Math.sin(a), run: 130 + r() * 90, per: 5 + r() * 7, ph: r() * 12, sp: 0.55 + r() * 0.5 }); } }
   // sparks for the taps: a ring thrown out from the corner
@@ -111,8 +112,8 @@ export function flightBuild(ctx) {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px } },
       vertexShader: `attribute vec3 aD; attribute float aT; uniform float uT, uPx; varying float vA;
         void main() { float t = uT - aT; vec3 p = position + aD * (1.0 - exp(-t * 2.2)) * 2.6; vA = t < 0.0 || t > 1.6 ? 0.0 : exp(-t * 2.4);
-          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * 0.16 / -mv.z; }`,
-      fragmentShader: `varying float vA; void main() { if (vA < 0.01) discard; float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 5.0); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * a * vA * 1.4, 1.0); }` });
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * 0.16 / -mv.z, uPx * 0.014); vA *= smoothstep(1.2, 4.5, -mv.z); }`,   // (one flying at the lens is a small spark that fades, never a white blot)
+      fragmentShader: `varying float vA; void main() { if (vA < 0.01) discard; float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 5.0); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * max(a * vA, 0.0) * 1.4, 1.0); }` });
     const pts = new THREE.Points(g, m); pts.frustumCulled = false; add(zn, pts, STARS, 4, false); fl.sparks = { pts, NB, NP, r }; }
 }
 export function flightTap(F, x, y, z) {

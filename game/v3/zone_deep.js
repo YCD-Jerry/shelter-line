@@ -37,7 +37,7 @@ export function deepMat() {
         vec2 dh = vW.xz - uHead.xz; float d = length(dh);
         float ring = sin(d * 2.4 - uT * 3.2) * exp(-d * 0.2) * smoothstep(0.3, 1.2, d);
         vec2 dt2 = vW.xz - uTap.xy; float td = length(dt2), ta = uT - uTap.z;
-        float tr = exp(-pow(td - ta * 6.5, 2.0) * 2.4) * exp(-ta * 1.1) * step(0.0, ta);
+        float tr = exp(-(td - ta * 6.5) * (td - ta * 6.5) * 2.4) * exp(-ta * 1.1) * step(0.0, ta);
         vec2 nrm = (d > 0.001 ? dh / d : vec2(0.0)) * ring * 0.05 + (td > 0.001 ? dt2 / td : vec2(0.0)) * tr * 0.14;
         vec2 sl = V.xz / max(-V.y, 0.12) + nrm * 2.5;                       // the ray goes on under the surface, bent a little by the rings
         vec3 col = vec3(0.022, 0.010, 0.05);
@@ -48,7 +48,7 @@ export function deepMat() {
         col += lights(vW.xz + sl * 1.8, 11.0, 0.3, 5.0) * 1.0;
         float nearK = exp(-d * 0.085); col *= 0.5 + 0.7 * nearK;                                   // the line's own light reaches a little way into the water
         col += vec3(1.0, 0.62, 0.8) * exp(-d * d * 0.12) * 0.05;
-        vec3 R = reflect(V, normalize(vec3(nrm.x, 1.0, nrm.y))); float fr = pow(1.0 - max(-V.y, 0.0), 4.0);
+        vec3 R = reflect(V, normalize(vec3(nrm.x, 1.0, nrm.y))); float fr = pow(clamp(1.0 + min(V.y, 0.0), 0.0, 1.0), 4.0);
         col += mix(vec3(0.42, 0.15, 0.32), vec3(0.03, 0.015, 0.11), smoothstep(0.0, 0.6, R.y)) * (0.12 + 0.9 * fr);                        // the night sky lying on the surface
         col += vec3(1.0, 0.7, 0.9) * (ring * 0.012 + tr * 0.16);
         float wd = length(vW.xz - uWarm.xy); col += vec3(1.0, 0.72, 0.42) * exp(-wd * wd / 60.0) * 0.28 * uWarm.w;   // the memory's lamp on the water
