@@ -176,7 +176,7 @@ export function isleUpdate(F, t, head, skyU, beat, ISLE) {
   for (const B of F.birds || []) { const u = (beat - B.b0) / 5.2, on = u > 0 && u < 1 && F.mirror.visible; B.o.visible = on; if (on) { const d = (u - 0.5) * 64, h = 0.9 + 2.2 * u * u;       // across the way from one side to the other, climbing away at the end
       B.o.position.set(B.x + B.ax * d, F.mirror.position.y + h, B.z + B.az * d); B.o.rotation.y = Math.atan2(-B.az, B.ax); B.o.material.uniforms.uT.value = t;
       B.sh.visible = true; B.sh.position.set(B.o.position.x, F.mirror.position.y + 0.02, B.o.position.z); B.sh.rotation.y = B.o.rotation.y; B.sh.material.uniforms.uT.value = t; } else B.sh.visible = false; }
-  const k = Math.min(1, Math.max(0, (beat - ISLE - 1.6) / 2.4)); u.uCl.value = k * k * (3 - 2 * k);     // the mist lifts: the clouds and the sun come into the water
+  const k = Math.min(1, Math.max(0, (beat - ISLE - 0.4) / 2.2)); u.uCl.value = 0.12 + 0.88 * k * k * (3 - 2 * k);     // the mist lifts: the clouds and the sun come into the water
 }
 export function isleTap(F, x, z, t) { if (F.mirror) F.mirror.material.uniforms.uTap.value.set(x, z, t, 0); }
 // the sky over it (top, horizon), the mist it opens in, and the light once the mist has lifted
