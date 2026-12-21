@@ -12,7 +12,7 @@ function starPoints(pos, seed, px) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px }, uK: { value: 1 } },
     vertexShader: `attribute vec3 aS; uniform float uT, uPx; varying float vA; varying vec3 vC;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        float px = uPx * aS.x / -mv.z; gl_PointSize = max(px, 1.6); vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
+        float px = min(uPx * aS.x / -mv.z, uPx * 0.02); gl_PointSize = max(px, 1.6);   // (never a great white disc when one drifts past the camera) vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
         vC = aS.z < 0.25 ? vec3(1.0, 0.86, 0.72) : aS.z < 0.5 ? vec3(0.78, 0.84, 1.0) : aS.z < 0.72 ? vec3(1.0, 0.78, 0.92) : vec3(1.0); }`,
     fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0); if (a < 0.03) discard; gl_FragColor = vec4(vC * a * vA * uK, 1.0); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
@@ -90,6 +90,21 @@ export function flightBuild(ctx) {
     dg.position.set(endP.x - dir.x * (hw + 0.3), Y - 0.6, endP.z - dir.z * (hw + 0.3)); dg.rotation.y = Math.atan2(dir.x, dir.z); dg.rotation.order = 'YXZ'; dg.rotation.x = -Math.atan2(B, H);
     add(zn, dg, STARS, 4, false);
     fl.py = py; fl.core = core; fl.halo = halo; fl.door = { g: dg, veil }; fl.end = endP; }
+  // small crystals adrift beside the way, each the pyramid's shape in little, turning slowly: the far thing's kin, near
+  { fl.kin = []; const dx = dir.z, dz = -dir.x;
+    for (let i = 0, tries = 0; i < 16 && tries < 200; tries++) { const m = M[Math.floor(r() * M.length)]; if (m.beat < STARS + 1 || m.beat > 479) continue; const sd = r() < 0.5 ? 1 : -1, lat = 4.5 + r() * 11, x = m.x + dx * sd * lat + (r() - 0.5) * 3, z = m.z + dz * sd * lat + (r() - 0.5) * 3;
+      if (world.P && ctx.distToPath && ctx.distToPath(world.P, x, z) < 3.6) continue;
+      const S = 0.35 + r() * 0.75, k = pyramid(S, S * 1.6, S * 0.9); k.g.position.set(x, Y - 6.5 + r() * 5.5, z); k.g.rotation.y = r() * 6.28; add(zn, k.g, STARS, 4, false);
+      const gl = glowSprite(0xffd8a0, S * 3.2, 0.12); gl.position.copy(k.g.position).y += S * 0.4; add(zn, gl, STARS, 4, false);
+      fl.kin.push({ g: k.g, fm: k.fm, gl, y: k.g.position.y, ph: r() * 6.28, sp: (r() < 0.5 ? 1 : -1) * (0.15 + r() * 0.3) }); i++; } }
+  // comets: long threads of light crossing far under the line and far out, now and then
+  { fl.comets = []; const cg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(-0.5, 0, 0);
+    for (let i = 0; i < 9; i++) { const m = M[Math.floor(r() * M.length)], a = r() * 6.28, L = 14 + r() * 22;
+      const cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uK: { value: 0 } },
+        vertexShader: `varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uK; varying vec2 vU; void main() { float w = 1.0 - abs(vU.y - 0.5) * 2.0, h = pow(vU.x, 3.0); float a = pow(w, 4.0) * h + pow(w, 14.0) * smoothstep(0.9, 1.0, vU.x) * 2.0; gl_FragColor = vec4(mix(vec3(0.6, 0.75, 1.0), vec3(1.0, 0.95, 0.85), h) * a * uK, 1.0); }` });
+      const o = new THREE.Mesh(cg, cm); o.scale.set(L, 1, 0.5 + r() * 0.5); o.rotation.y = -a; o.frustumCulled = false; add(zn, o, STARS, 4, false);
+      fl.comets.push({ o, cm, x: m.x + (r() - 0.5) * 120, y: Y - 8 - r() * 30, z: m.z + (r() - 0.5) * 120, dx: Math.cos(a), dz: Math.sin(a), run: 130 + r() * 90, per: 5 + r() * 7, ph: r() * 12, sp: 0.55 + r() * 0.5 }); } }
   // sparks for the taps: a ring thrown out from the corner
   { const NB = 10, NP = 28, n = NB * NP, pos = new Float32Array(n * 3), dv = new Float32Array(n * 3), t0 = new Float32Array(n).fill(-99);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dv, 3)); g.setAttribute('aT', new THREE.BufferAttribute(t0, 1));
@@ -116,6 +131,8 @@ export function flightUpdate(F, t, beat) {
   fl.py.fm.uniforms.uT.value = t; fl.py.fm.uniforms.uArr.value = arr + inside * 0.8; fl.py.fm.uniforms.uIn.value = inK;
   fl.core.scale.setScalar(12 + 6 * arr + 16 * inside + Math.sin(t * 1.3) * 0.6); fl.core.material.opacity = (0.28 + 0.14 * arr + 0.3 * inside) * inK;
   fl.halo.material.opacity = (0.07 + 0.05 * arr + 0.1 * inside) * inK;
+  for (const k of fl.kin) { k.g.rotation.y += 0.016 * k.sp; k.g.position.y = k.y + Math.sin(t * 0.5 + k.ph) * 0.35; k.fm.uniforms.uT.value = t + k.ph; k.fm.uniforms.uIn.value = inK * 0.85; k.gl.position.y = k.g.position.y; k.gl.material.opacity = 0.11 * inK * (0.8 + 0.2 * Math.sin(t * 1.1 + k.ph)); k.g.visible = inK > 0.02; }
+  for (const c of fl.comets) { const u = ((t * c.sp + c.ph) % c.per) / c.per, q = Math.min(1, u * 3.2); c.o.visible = u < 0.32; if (c.o.visible) { c.o.position.set(c.x + c.dx * c.run * (q - 0.5), c.y, c.z + c.dz * c.run * (q - 0.5)); c.cm.uniforms.uK.value = Math.sin(Math.PI * q) * 0.9 * inK; } }
   fl.door.veil.material.opacity = 0.14 + 0.3 * arr + 0.1 * Math.sin(t * 2.0);
 }
 

@@ -147,6 +147,21 @@ export function isleBuild(ctx) {
     for (let k = 0; k < 34 && all.length; k++) { const m = all[Math.floor(r() * all.length)], sd = r() < 0.5 ? 1 : -1, lat = 1.6 + r() * 9, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, dir = r() * 3.14, L = 2 + r() * 4;
       for (let i = 0; i < 16 && n < N; i++) { const u = (r() - 0.5) * 2 * L, v = (r() - 0.5) * 1.2; d.position.set(cx + Math.cos(dir) * u - Math.sin(dir) * v, Y + 0.004 + r() * 0.004, cz + Math.sin(dir) * u + Math.cos(dir) * v); d.rotation.y = r() * 6.28; d.scale.setScalar(0.07 + r() * 0.07); d.updateMatrix(); pm.setMatrixAt(n, d.matrix); pm.setColorAt(n++, col.setHex(BLOSSOM[Math.floor(r() * 3)])); } }
     pm.count = n; pm.frustumCulled = false; pm.castShadow = false; add(zn, pm, ISLE, 6, false); }
+  // white birds low over the water: a loose flight of them crosses ahead of the line twice
+  { const NB = 11, pos = [], cen = [], ph = [];
+    for (let i = 0; i < NB; i++) { const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, ox = -row * 1.5 + (r() - 0.5) * 0.6, oz = sd * row * 1.1 + (r() - 0.5) * 0.5, oy = (r() - 0.5) * 0.5, p0 = r() * 6.28, S = 0.8 + r() * 0.3;
+      const tri = [[0.34, 0, 0], [-0.3, 0, 0.05], [-0.3, 0, -0.05]];                       // body and tail
+      for (const w of [1, -1]) tri.push([0.14, 0, 0], [-0.1, 0, 0], [0.0, 0, 0.36 * S * w], [-0.1, 0, 0], [0.0, 0, 0.36 * S * w], [-0.24, 0, 0.74 * S * w]);   // a swept wing each side
+      for (const v of tri) { pos.push(...v); cen.push(ox, oy, oz); ph.push(p0); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(cen, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(ph, 1));
+    const bm = (ref) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, transparent: !!ref, depthWrite: !ref, uniforms: { uT: { value: 0 }, uRef: { value: ref ? 1 : 0 } },
+      vertexShader: `attribute vec3 aC; attribute float aP; uniform float uT, uRef; varying float vS;
+        void main() { vec3 p = position; float f = sin(uT * 7.0 + aP), tip = abs(p.z); p.y += tip * (0.6 * f + 0.1) * (1.0 - uRef); p.z *= 1.0 - 0.2 * abs(f); p += aC * vec3(1.0, 1.0 - uRef, 1.0); p.y += sin(uT * 1.3 + aP) * 0.12 * (1.0 - uRef); vS = clamp(0.72 + 0.28 * f - tip * 0.35, 0.0, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+      fragmentShader: `uniform float uRef; varying float vS; void main() { gl_FragColor = uRef > 0.5 ? vec4(0.16, 0.26, 0.42, 0.28) : vec4(mix(vec3(0.55, 0.62, 0.78), vec3(1.0, 0.99, 0.98), vS), 1.0); }` });
+    F.birds = [];
+    for (const [b0, sd] of [[443.2, 1], [450.6, -1]]) { const m = world.posAt(b0 + 2.2), o = new THREE.Mesh(g, bm(false)), sh = new THREE.Mesh(g, bm(true)); o.frustumCulled = sh.frustumCulled = false; o.scale.setScalar(0.85); sh.scale.setScalar(0.85); add(zn, o, ISLE, 6, false); add(zn, sh, ISLE, 6, false);
+      F.birds.push({ o, sh, b0, x: m.x, z: m.z, ax: PX * sd, az: PZ * sd }); } }
   // clouds standing low along the horizon all round, far off (the water shows its own)
   const ct = cumulusTex();
   for (let i = 0; i < 16; i++) {
@@ -158,6 +173,9 @@ export function isleUpdate(F, t, head, skyU, beat, ISLE) {
   if (!F.mirror || !F.mirror.visible) return;
   const u = F.mirror.material.uniforms; u.uT.value = t; if (head) u.uHead.value.set(head.x, 0, head.z);
   if (skyU) { u.uTop.value.copy(skyU.uTop.value); u.uHor.value.copy(skyU.uHor.value); }
+  for (const B of F.birds || []) { const u = (beat - B.b0) / 5.2, on = u > 0 && u < 1 && F.mirror.visible; B.o.visible = on; if (on) { const d = (u - 0.5) * 64, h = 0.9 + 2.2 * u * u;       // across the way from one side to the other, climbing away at the end
+      B.o.position.set(B.x + B.ax * d, F.mirror.position.y + h, B.z + B.az * d); B.o.rotation.y = Math.atan2(-B.az, B.ax); B.o.material.uniforms.uT.value = t;
+      B.sh.visible = true; B.sh.position.set(B.o.position.x, F.mirror.position.y + 0.02, B.o.position.z); B.sh.rotation.y = B.o.rotation.y; B.sh.material.uniforms.uT.value = t; } else B.sh.visible = false; }
   const k = Math.min(1, Math.max(0, (beat - ISLE - 1.6) / 2.4)); u.uCl.value = k * k * (3 - 2 * k);     // the mist lifts: the clouds and the sun come into the water
 }
 export function isleTap(F, x, z, t) { if (F.mirror) F.mirror.material.uniforms.uTap.value.set(x, z, t, 0); }
