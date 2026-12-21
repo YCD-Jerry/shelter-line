@@ -306,7 +306,16 @@ $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true;
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
-$('reviveBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+$('reviveBtn').addEventListener('click', e => { e.stopPropagation();
+  if (state === 'end' && R.endCp && !building) { build(R.endCp, true); return; }   // after the end: back to the last revive point (the second choice)
+  if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+// the last revive point before the end (Jerry 2026-12-21 14:06: even after a perfect clear you may go back to it and play
+// on, as a second choice): the one this run took by hand, else the last crown or save point it passed (auto takes none)
+function lastCp() {
+  if (R.crown) return R.crown;
+  const all = [...CROWNS, ...SAVES].filter(c => c.beat > R.start + 4 && c.beat < END).sort((a, b) => a.beat - b.beat), c = all[all.length - 1];
+  return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
+}
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
 const BEST_KEY = 'shelter.best';
@@ -361,9 +370,12 @@ function showCard(kind, b, pct) {
   $('cardBig').textContent = pct + '%';
   $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　' + t('clearedRun') : '');
   const rev = kind === 'fail' && !!R.crown;
-  $('reviveBtn').style.display = rev ? '' : 'none';
+  R.endCp = kind === 'end' ? lastCp() : null;
+  $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
+  $('reviveBtn').classList.toggle('main', rev);          // at the end it is the second choice: playing again stays the big one
   $('retryBtn').classList.toggle('big', !rev);
   if (rev) $('reviveTxt').textContent = t('revive');
+  if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
@@ -578,7 +590,7 @@ function langSegs() {
 }
 function relang() {
   applyDom(); langSegs(); setStatus(statusKey);
-  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t('revive');
+  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   for (const b of $('stages').querySelectorAll('.stage')) nameStage(b);
   $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');

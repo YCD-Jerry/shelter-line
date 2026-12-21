@@ -30,6 +30,7 @@ const S = {
   autoDemo:   ['自动演示 · 不计入纪录', 'Auto play · not recorded', 'オートプレイ · 記録には残りません'],
   retry:      ['重来', 'Retry', 'リトライ'],
   revive:     ['复活', 'Revive', '復活'],
+  reviveLast: ['回到复活点', 'Checkpoint', 'チェックポイントへ'],
   paused:     ['暂停', 'Paused', '一時停止'],
   pause:      ['暂停', 'Pause', '一時停止'],
   resume:     ['继续', 'Resume', '再開'],
