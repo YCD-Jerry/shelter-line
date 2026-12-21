@@ -6,7 +6,7 @@
 // draws into, hidden things included; what was hidden is hidden again at once. After it nothing is left to build.
 import * as THREE from 'three';
 
-export function warmUp(renderer, scene, per = 260) {
+export function warmUp(renderer, scene, per = 260, onStep = null) {   // (onStep(k): how far it is, 0-1, for the loading bar)
   return new Promise((done) => {
     const L = 31, all = [], lights = [];
     scene.traverse(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) all.push(o); else if (o.isLight) lights.push(o); });
@@ -23,7 +23,7 @@ export function warmUp(renderer, scene, per = 260) {
         for (const o of part) o.layers.disable(L);
         for (const o of lights) o.layers.disable(L);
       } catch (e) { console.warn('warm-up step failed', e); }
-      i += per;
+      i += per; if (onStep) onStep(Math.min(1, i / Math.max(1, all.length)));
       if (i < all.length) requestAnimationFrame(step); else { rt.dispose(); done(); }
     };
     step();

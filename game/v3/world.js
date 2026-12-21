@@ -6119,7 +6119,7 @@ export class World {
     const pick = cand(83.5, 87, -1) || cand(83.5, 87, 0) || cand(81, 89, 0);
     if (!pick) return;
     const lat0 = latOf(pick), sd = Math.sign(lat0) || 1, top = pick.layers[pick.layers.length - 1], H = pick.H, B = pick.beat;
-    const edge = lat0 - sd * (top.w / 2 + 0.1), WF = top.d + 9, foot = edge - sd * 3.2;      // the near edge of its top; the torrent's width along the way
+    const edge = lat0 - sd * (top.w / 2 + 0.1), WF = top.d + 9, foot = edge - sd * 1.2;   // (round 19 pass 3, Jerry 10:55: the water began 1 m short of where the fall lands, a dry strip of sand between them; it starts under the fall now)      // the near edge of its top; the torrent's width along the way
     const far = cliffs.filter(c => Math.sign(latOf(c)) === -sd && Math.abs(c.beat - B) < 3).map(c => Math.abs(latOf(c)) - 3).sort((u, w) => u - w);
     const farLat = -sd * clamp(far.length ? far[Math.floor(far.length / 2)] : 12, 7, 16), SPAN = Math.abs(foot - farLat);
     const NOISE = `float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -6179,7 +6179,7 @@ export class World {
           void main() {
             float front = uV * max(0.0, uB - uT0) + 0.9 * sin(vA * 0.3 + uT * 1.3), tail = uV * 1.2 * max(0.0, uB - uT1);
             if (uB < uT0 || vD > front || vD < tail - 1.0) discard;
-            float hw = uWF * 0.5 + vD * 0.5 + 2.5 * fb(vec2(vD * 0.15, 3.0)), side = 1.0 - smoothstep(hw - 3.0, hw, abs(vA));
+            float hw = uWF * 0.64 + vD * 0.45 + 2.5 * fb(vec2(vD * 0.15, 3.0)), side = 1.0 - smoothstep(hw - 3.0, hw, abs(vA));
             vec2 q = vec2(vA * 0.18 / (1.0 + vD * 0.03), vD * 0.3 - uT * 2.6);
             float s = fb(q * vec2(1.0, 0.6)), g = n1(q * vec2(2.5, 1.4) + 3.0);
             vec3 col = water(s, g);
