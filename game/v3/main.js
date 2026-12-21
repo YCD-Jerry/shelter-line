@@ -75,7 +75,8 @@ addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- the line
 const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
-const headMat = new THREE.MeshStandardMaterial({ color: 0xffe0ec, emissive: 0xff8fbd, emissiveIntensity: 1.0, roughness: 0.3 });
+// the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); the glow skin lights it from its halo and its pulse
+const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
@@ -143,7 +144,7 @@ guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KE
 // steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
 // 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
 const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }));
-const headMatA = new THREE.MeshStandardMaterial({ color: 0xfff0d2, emissive: 0xffb04a, emissiveIntensity: 1.0, roughness: 0.3 });
+const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
 const segMat = (b) => amberAt(b) ? amberMat : lineMat;
 const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: glow(0xff9cc6, 3.0, 0.5), pts: null, left: null };
@@ -246,7 +247,7 @@ function tapAt(bt) {
 }
 function pulseHead() {
   if (SET.skin !== 'glow') return;                     // (the plain and the headphone skins have no glow to pulse)
-  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = headMatA.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
+  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = lineMat.emissiveIntensity + 2.2 * a; headMatA.emissiveIntensity = amberMat.emissiveIntensity + 2.2 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
 }
 
 // ---------------------------------------------------------------- music and flow
@@ -665,7 +666,7 @@ const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = 
 function noteBurst() {
   if (SET.skin !== 'phones' || !R) return;
   tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
-  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffe2b0 : 0xffffff }), sp = new THREE.Sprite(m);
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
     const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
     sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
     tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
@@ -673,8 +674,7 @@ function noteBurst() {
 function applySkin() {
   const sk = SET.skin, glowy = sk === 'glow';
   lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
-  headMat.color.setHex(glowy ? 0xffe0ec : 0xff9fc2); headMat.emissive.setHex(glowy ? 0xff8fbd : 0xff6fa8); headMat.emissiveIntensity = glowy ? 1.0 : 0.14;
-  headMatA.color.setHex(glowy ? 0xfff0d2 : 0xffc26a); headMatA.emissive.setHex(glowy ? 0xffb04a : 0xff9a2a); headMatA.emissiveIntensity = glowy ? 1.0 : 0.14;
+  headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
   PHONES.visible = sk === 'phones';
   head.scale.setScalar(LINE_W * 1.04);
 }
