@@ -189,7 +189,8 @@ function boxGeos() {
 }
 let LETTERS = null;
 function letterTex(i) {
-  LETTERS = LETTERS || ['A', 'B', 'C', '★'].map(ch => canvasTex(128, 128, (g) => {
+  LETTERS = LETTERS || ['S', 'H', 'E', 'L', 'T', 'R', '★'].map(   // (Jerry 2026-12-21 11:18: the blocks carry the letters of SHELTER, a little secret)
+    ch => canvasTex(128, 128, (g) => {
     g.clearRect(0, 0, 128, 128); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 7; g.beginPath(); g.roundRect(10, 10, 108, 108, 16); g.stroke();
     g.fillStyle = '#fff'; g.font = '700 78px "Arial Rounded MT Bold","Microsoft YaHei",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 64, 70);
   }));
@@ -4450,7 +4451,7 @@ export class World {
   // The road is simply where nothing happens to be. A few tall piles of books slump over just before the line.
   piles() {
     const P = this.P, r = this.r, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3();
-    const inst = { mound: [], sr: [], cap: [], cst0: [], cst1: [], cst2: [], ccap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], ball: [], cloth: [], jar: [], jlid: [], jglow: [], blade0: [], blade1: [], blade2: [], mstem: [], mhead: [], mcup: [], mmid: [], msr: [], mcap: [], mpuff: [] }, cubes = [];
+    const inst = { mound: [], sr: [], cap: [], cst0: [], cst1: [], cst2: [], ccap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], d4: [], d5: [], d6: [], ball: [], cloth: [], jar: [], jlid: [], jglow: [], blade0: [], blade1: [], blade2: [], mstem: [], mhead: [], mcup: [], mmid: [], msr: [], mcap: [], mpuff: [] }, cubes = [];
     const light = (c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex();
     let I = inst;                                       // (bars 57-64 keep their heaps apart: they come and go with the cuts)
     const instZ = {}, fresh = () => Object.fromEntries(Object.keys(inst).map(k => [k, []]));
@@ -4460,7 +4461,7 @@ export class World {
       if (kind === 'book') I.pages.push({ M });
       if (kind === 'cushion') I.button.push({ M });
       if (kind === 'box') { I.lid.push({ M, col: light(col) }); I.label.push({ M }); }
-      if (kind === 'block') I['d' + Math.floor(r() * 4)].push({ M, col: [COL.ink, COL.rose, COL.slate, 0xf7f3ee][Math.floor(r() * 4)] });
+      if (kind === 'block') I['d' + Math.floor(r() * 7)].push({ M, col: [COL.ink, COL.rose, COL.slate, 0xf7f3ee][Math.floor(r() * 4)] });
       if (kind === 'jar') { I.jlid.push({ M }); I.jglow.push({ M }); }
     };
     const CUSH = [COL.blush, COL.roseLight, COL.cream, COL.sage], BOX = [COL.cream, COL.blush, COL.sage, 0xa9b6c4, 0xd9b77e];
@@ -4580,6 +4581,20 @@ export class World {
         }
       }
     }
+    // (Jerry 2026-12-21 11:18) a little secret in her room: seven blocks in a row beside the way spell SHELTER, turned to
+    // be read from where the camera looks (letters upright, left to right across the picture)
+    { I = inst; const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, WORD = [0, 1, 2, 3, 4, 2, 5], SC = 0.82, SP = 0.68;
+      found: for (let bb = 3; bb < 18; bb += 0.25) for (const sd of [1, -1]) {
+        const m = mid.reduce((a, c) => Math.abs(c.beat - bb) < Math.abs(a.beat - bb) ? c : a, mid[0]);
+        if (this.zone(bb) !== 'room') continue;
+        const at = WORD.map((k, i) => { const lat = sd > 0 ? 2.5 + i * SP : -(2.5 + (6 - i) * SP); return { k, x: m.x + PX * lat, z: m.z + PZ * lat }; });
+        if (!at.every(o => this.fits(o.x - 0.36, o.x + 0.36, o.z - 0.36, o.z + 0.36, { b0: bb - 6, b1: bb + 6 }))) continue;
+        const rr = rng(1225);
+        for (const o of at) { const ry = -3 * Math.PI / 4 + (rr() - 0.5) * 0.16, M = new THREE.Matrix4().compose(v.set(o.x + (rr() - 0.5) * 0.06, 0.375 * SC + this.groundAt(o.x, o.z), o.z + (rr() - 0.5) * 0.06), q.setFromEuler(e.set(0, ry, 0)), sv.set(SC, SC, SC));
+          const col = [COL.rose, COL.slate, COL.ochre, COL.sage][(WORD.indexOf(o.k) + at.indexOf(o)) % 4]; I.block.push({ M, col }); I['d' + o.k].push({ M, col: 0xffffff });
+          this.boxes.push({ x0: o.x - 0.36, x1: o.x + 0.36, z0: o.z - 0.36, z1: o.z + 0.36 }); }
+        this.shelterWord = { beat: bb, x: at[3].x, z: at[3].z }; break found;
+      } }
     const mk = (kind, g, m, I0 = inst) => { const list = I0[kind]; if (!list || !list.length) return;
       const im = new THREE.InstancedMesh(g, m, list.length); const col = new THREE.Color();
       list.forEach((o, i) => { im.setMatrixAt(i, o.M); if (o.col !== undefined) im.setColorAt(i, col.set(o.col)); });
@@ -4622,7 +4637,7 @@ export class World {
     mk('lid', XG.lid, new THREE.MeshStandardMaterial({ roughness: 0.8 }));
     mk('label', XG.label, mat(0xf7f3ee));
     mk('block', rboxLite(0.75, 0.75, 0.75, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.55 }));
-    for (let k = 0; k < 4; k++) mk('d' + k, blockDecalGeo(), new THREE.MeshStandardMaterial({ map: letterTex(k), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
+    for (let k = 0; k < 7; k++) mk('d' + k, blockDecalGeo(), new THREE.MeshStandardMaterial({ map: letterTex(k), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
     mk('ball', ballGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
     mk('cloth', pillowGeo(1.3, 0.2, 0.95, 0.15, 0.12), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
     const jb = geo('jarBody', () => new THREE.LatheGeometry([[0.001, 0], [0.38, 0], [0.43, 0.06], [0.44, 0.7], [0.4, 0.86], [0.3, 0.95], [0.3, 1.04]].map(([x, y]) => new THREE.Vector2(x, y)), 26));

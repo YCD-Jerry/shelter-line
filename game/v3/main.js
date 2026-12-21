@@ -180,7 +180,7 @@ function newRun(cp = null) {
   let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
   R = { mode: 'path', next, autoK: next, consumed: new Set(), free: null, corners: [{ x: p.x, z: p.z, y: yAt(P, s0), b: s0 }],
     head: { x: p.x, z: p.z, y: yAt(P, s0) }, dir: p.dir, alive: true, good: cp ? cp.good : 0, gems: cp ? cp.gems : 0, lastB: s0, start: s0,
-    crown: cp, assist: cp ? cp.beat : -Infinity, bend: BENDS.findIndex(k => k > s0) };
+    crown: cp, revived: !!cp, usedAuto: false, assist: cp ? cp.beat : -Infinity, bend: BENDS.findIndex(k => k > s0) };
   if (R.bend < 0) R.bend = BENDS.length;
   for (const gm of world.gems) if (gm.beat < s0) { gm.taken = true; gm.g.visible = false; }
   for (const cr of world.crowns) if (cr.beat < START || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
@@ -294,10 +294,49 @@ $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true;
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
-$('retryBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'end' || state === 'ready') { newRun(); startRun(); } });
+$('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
 $('reviveBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
+const BEST_KEY = 'shelter.best';
+const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
+const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} };
+// confetti and a meteor shower over the result card, on a canvas of their own (index.html #fxc)
+const celebrate = (() => {
+  const cv = $('fxc'), g = cv.getContext('2d'), bits = [], stars = []; let run = false, last = 0, mEnd = 0;
+  const COLS = ['#ffd37a', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  const tick = (t) => {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; const W = innerWidth, H = innerHeight;
+    g.clearRect(0, 0, W, H);
+    if (t < mEnd && Math.random() < dt * 14) spawn();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0 || s.y > H + 60 || s.x < -200) { stars.splice(i, 1); continue; }
+      const k = Math.hypot(s.vx, s.vy), tx = s.x - s.vx / k * s.L, ty = s.y - s.vy / k * s.L, gr = g.createLinearGradient(s.x, s.y, tx, ty), al = Math.min(1, s.life * 1.5);
+      gr.addColorStop(0, `rgba(255,255,255,${al})`); gr.addColorStop(0.25, `rgba(200,225,255,${al * 0.6})`); gr.addColorStop(1, 'rgba(160,190,255,0)');
+      g.strokeStyle = gr; g.lineWidth = s.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = `rgba(255,255,255,${al})`; g.beginPath(); g.arc(s.x, s.y, s.w * 1.4, 0, 6.3); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    for (let i = bits.length - 1; i >= 0; i--) { const p = bits[i]; p.vy += 520 * dt; p.vx *= 1 - dt * 1.2; p.vy *= 1 - dt * 1.6; p.x += (p.vx + Math.sin(t / 300 + p.ph) * 30) * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      if (p.y > H + 30) { bits.splice(i, 1); continue; }
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, Math.cos(t / 160 + p.ph)); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s * 0.3, p.s, p.s * 0.6); g.restore(); }
+    if (bits.length || stars.length || t < mEnd) requestAnimationFrame(tick); else { run = false; g.clearRect(0, 0, W, H); }
+  };
+  const spawn = () => { const W = innerWidth, H = innerHeight, sp = 800 + Math.random() * 700, a = 0.5 + Math.random() * 0.35;
+    stars.push({ x: W * (0.1 + Math.random() * 1.1), y: -20 - Math.random() * H * 0.3, vx: -Math.cos(a) * sp, vy: Math.sin(a) * sp, L: 140 + Math.random() * 200, w: 1.4 + Math.random() * 2, life: 1.6 }); };
+  const go = () => { if (run) return; run = true; size(); last = performance.now(); requestAnimationFrame(tick); };
+  addEventListener('resize', () => { if (run) size(); });
+  return {
+    confetti(n = 1) { const W = innerWidth, H = innerHeight, N = Math.round((TOUCH ? 90 : 150) * n);
+      for (let i = 0; i < N; i++) { const side = i % 2 ? 1 : -1, a = -Math.PI / 2 - side * (0.2 + Math.random() * 0.45), sp = 500 + Math.random() * 650;
+        bits.push({ x: side < 0 ? W * 0.04 : W * 0.96, y: H * 0.95, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (H / 800 + 0.4), r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, s: 6 + Math.random() * 6, c: COLS[i % COLS.length], ph: Math.random() * 6 }); }
+      go(); },
+    meteors(sec = 9) { mEnd = performance.now() + sec * 1000; for (let i = 0; i < 6; i++) spawn(); go(); },
+    clear() { bits.length = 0; stars.length = 0; mEnd = 0; },
+  };
+})();
+window.__celebrate = (k) => { if (k === 'meteors') celebrate.meteors(); else celebrate.confetti(k === 'perfect' ? 2 : 1); };
 const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
 function showCard(kind, b, pct) {
   const marks = $('progMarks'); marks.innerHTML = '';
@@ -314,12 +353,22 @@ function showCard(kind, b, pct) {
   $('retryBtn').classList.toggle('big', !rev);
   if (rev) $('reviveTxt').textContent = '复活';
   $('cardHint').textContent = rev ? TAPS + '从复活点继续' : kind === 'end' ? TAPS + '从头再来' : TAPS + '再来一次';
-  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; }); } }, kind === 'fail' ? 700 : 1300);
+  // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
+  // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
+  // by hand, count.
+  const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
+  const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
+  if (rec) setBest(pct);
+  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect ? ' perfect' : rec ? ' rec' : '');
+  badge.textContent = perfect ? '完美通关' : rec ? (best > 0 ? `新纪录 · 之前 ${best}%` : '新纪录') : '';
+  $('cardNote').textContent = perfect ? '三顶皇冠，全部钻石，一次也没有复活' : counts && !rec && best > 0 ? `最佳 ${best}%` : '';
+  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
+    if (perfect) celebrate.meteors(); if (perfect || rec) celebrate.confetti(perfect ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
 async function startRun() {
   state = 'starting';
-  $('title').classList.add('hidden'); $('card').classList.add('hidden');
+  $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
   else await music.start(R.start);
   state = 'play'; since = performance.now();
@@ -337,11 +386,27 @@ function fail(b) {
 }
 // Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
 // your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
-function prepRun() {
-  if (state !== 'fail') return;
-  newRun(R.crown || null); state = 'ready'; since = performance.now();
-  if (renderer.compileAsync) renderer.compileAsync(scene, cam).catch(() => {}).then(() => warmUp(renderer, scene)); else warmUp(renderer, scene);
+// (Jerry 2026-12-21 11:18) building the world again for a revive or a new try takes a moment: a loading bar on the card
+// shows it, and a tap in the meantime starts the run as soon as it is ready (not half built, which stuttered)
+let building = false, pendingGo = false, retryAfter = false;
+function cardLoad(k) {
+  const box = $('cardLoad'), f = box.firstElementChild;
+  if (k <= 0.05) { box.classList.remove('done'); f.style.transition = 'none'; f.style.transform = `scaleX(${k})`; void f.offsetWidth; f.style.transition = ''; box.style.display = ''; return; }
+  f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => { if (!building) box.classList.add('done'); }, 450);
 }
+function build(cp, go) {
+  building = true; pendingGo = go; cardLoad(0.04);
+  setTimeout(() => {                                          // (a beat for the bar to be drawn before the world is built)
+    newRun(cp); state = 'ready'; since = performance.now(); cardLoad(0.45);
+    (renderer.compileAsync ? renderer.compileAsync(scene, cam).catch(() => {}) : Promise.resolve(renderer.compile(scene, cam)))
+      .then(() => { cardLoad(0.55); return warmUp(renderer, scene, 900, k => cardLoad(0.55 + 0.45 * k)); })   // (bigger steps: the card is up, frames do not matter)
+      .then(() => { building = false; cardLoad(1);
+        if (retryAfter) { retryAfter = false; build(null, true); return; }
+        if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
+  }, 60);
+}
+function prepRun() { if (state !== 'fail' || building) return; build(R.crown || null, false); }
+function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
 function finish() {
   state = 'end'; since = performance.now();
   if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
@@ -363,10 +428,11 @@ function onTap(perf) {
   if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) tapAt(bt); return; }   // (the run-up to a crown runs by itself)
   if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
+  if (building) { if (state === 'ready' || performance.now() - since >= 700) pendingGo = true; return; }   // (it starts when it is built)
   if (state === 'ready') { if (performance.now() - since > 150) startRun(); return; }   // (built while the card was up)
   if (performance.now() - since < 700) return;
-  if (state === 'fail' && performance.now() - since >= 700) { prepRun(); startRun(); return; }
-  if (state === 'fail' || state === 'end') { newRun(); startRun(); }
+  if (state === 'fail') { build(R.crown || null, true); return; }
+  if (state === 'end') build(null, true);
 }
 // ---------------------------------------------------------------- pause (Jerry, 2026-12-16): P at any time, Space too in auto mode
 // The music stops where it is; going on starts it again from that beat, and the line waits for it.
@@ -623,6 +689,7 @@ function frame(now) {
     }
     if (!AUTO || MUTE) for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
       R.crown = { beat: sv.beat, respawn: sv.respawn, gems: R.gems, good: R.good, save: true };
+    if (AUTO) R.usedAuto = true;                                // (a run the auto line helped never counts for a record)
     if (R.alive && b >= END) finish();
     R.lastB = b;
   }
