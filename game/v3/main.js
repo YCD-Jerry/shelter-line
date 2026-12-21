@@ -15,6 +15,7 @@ import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
+import { warmUp } from './warm.js';
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
@@ -190,7 +191,7 @@ function ready() {
 newRun();
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {});
+const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => warmUp(renderer, scene));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
 if (MUTE) { setStatus('静音测试'); ready(); }
 else {
   const found = await music.find();
@@ -253,7 +254,7 @@ function fail(b) {
 function prepRun() {
   if (state !== 'fail') return;
   newRun(R.crown || null); state = 'ready'; since = performance.now();
-  if (renderer.compileAsync) renderer.compileAsync(scene, cam).catch(() => {});
+  if (renderer.compileAsync) renderer.compileAsync(scene, cam).catch(() => {}).then(() => warmUp(renderer, scene)); else warmUp(renderer, scene);
 }
 function finish() {
   state = 'end'; since = performance.now();

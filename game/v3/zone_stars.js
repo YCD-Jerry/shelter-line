@@ -38,15 +38,15 @@ function pyramid(B, H, H2) {
   const tri = []; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; tri.push(...a, ...b, ...top, ...b, ...a, ...bot); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); fg.computeVertexNormals();
   { const n = tri.length / 9, bc = new Float32Array(n * 9); for (let i = 0; i < n; i++) bc.set([1, 0, 0, 0, 1, 0, 0, 0, 1], i * 9); fg.setAttribute('aB', new THREE.BufferAttribute(bc, 3)); }
-  const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uArr: { value: 0 }, uH: { value: H } },
+  const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uArr: { value: 0 }, uH: { value: H }, uIn: { value: 1 } },
     vertexShader: `attribute vec3 aB; varying vec3 vL, vN, vV, vB; void main() { vB = aB; vL = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float uT, uArr, uH; varying vec3 vL, vN, vV, vB;
+    fragmentShader: `uniform float uT, uArr, uH, uIn; varying vec3 vL, vN, vV, vB;
       void main() { float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0), y = vL.y / uH;
         float band = pow(0.5 + 0.5 * sin(y * 26.0 - uT * 1.4), 6.0) * 0.5 + pow(0.5 + 0.5 * sin(y * 7.0 - uT * 0.5), 3.0) * 0.25;
         vec3 col = mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.9, 0.7), clamp(y * 0.5 + 0.5, 0.0, 1.0));
         float ed = min(vB.x, min(vB.y, vB.z)), rim = exp(-ed * 16.0) * 0.5 + exp(-ed * 60.0) * 0.6;          // light gathered along the edges
         float a = 0.012 + 0.1 * fr + band * (0.05 + 0.08 * uArr) + rim * (0.55 + 0.5 * uArr) + uArr * 0.02;
-        gl_FragColor = vec4(col * a, 1.0); }` });
+        gl_FragColor = vec4(col * a * uIn, 1.0); }` });
   const faces = new THREE.Mesh(fg, fm); faces.frustumCulled = false; g.add(faces);
   const em = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false, fog: false }), up = new THREE.Vector3(0, 1, 0);
   const edge = (a, b, rad) => { const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), L = d.length(), e = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, L, 6), em);
@@ -61,7 +61,7 @@ const glowSprite = (col, size, op) => { const s = new THREE.Sprite(new THREE.Spr
 
 // ctx: { world, r, Y, add, mids, F, STARS, low }
 export function flightBuild(ctx) {
-  const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = window.innerHeight, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0 };
+  const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = window.innerHeight, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0, b0: STARS };
   if (!M.length) return;
   const endP = world.posAt(485.5), preP = world.posAt(483.5), dir = new THREE.Vector3(endP.x - preP.x, 0, endP.z - preP.z).normalize();
   // stars at every depth round the whole way (and beyond its end), and a shell of fine dust close by
@@ -109,10 +109,13 @@ export function flightTap(F, x, y, z) {
 export function flightUpdate(F, t, beat) {
   const fl = F.flight; if (!fl || !fl.far || !fl.far.visible) return;
   fl.far.material.uniforms.uT.value = t; fl.dust.material.uniforms.uT.value = t; for (const o of fl.neb) o.material.uniforms.uT.value = t; fl.sparks.pts.material.uniforms.uT.value = t;
+  const inK = sm(fl.b0 - 0.2, fl.b0 + 1.6, beat);                    // it all comes up out of the dark as the water goes (nothing of it shows over the mirror)
+  fl.far.material.uniforms.uK.value = inK; fl.dust.material.uniforms.uK.value = inK; fl.neb[0].material.uniforms.uG.value = 0.5 * inK; fl.neb[1].material.uniforms.uG.value = 0.4 * inK;
+  fl.py.g.visible = fl.core.visible = fl.halo.visible = fl.door.g.visible = inK > 0.02;
   const arr = sm(478, 484.6, beat), inside = sm(483.2, 485.4, beat);
-  fl.py.fm.uniforms.uT.value = t; fl.py.fm.uniforms.uArr.value = arr + inside * 0.8;
-  fl.core.scale.setScalar(12 + 6 * arr + 16 * inside + Math.sin(t * 1.3) * 0.6); fl.core.material.opacity = 0.28 + 0.14 * arr + 0.3 * inside;
-  fl.halo.material.opacity = 0.07 + 0.05 * arr + 0.1 * inside;
+  fl.py.fm.uniforms.uT.value = t; fl.py.fm.uniforms.uArr.value = arr + inside * 0.8; fl.py.fm.uniforms.uIn.value = inK;
+  fl.core.scale.setScalar(12 + 6 * arr + 16 * inside + Math.sin(t * 1.3) * 0.6); fl.core.material.opacity = (0.28 + 0.14 * arr + 0.3 * inside) * inK;
+  fl.halo.material.opacity = (0.07 + 0.05 * arr + 0.1 * inside) * inK;
   fl.door.veil.material.opacity = 0.14 + 0.3 * arr + 0.1 * Math.sin(t * 2.0);
 }
 

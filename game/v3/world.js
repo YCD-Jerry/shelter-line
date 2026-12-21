@@ -3272,6 +3272,8 @@ export class World {
       const at = (b, f) => { const i = K.findIndex(k => k.b > b); const base = { ...K[Math.max(0, i - 1)], b }; f(base); K.splice(i, 0, base); };
       at(PILLARB - 0.6, () => {}); at(PILLARB + 0.15, (k) => { k.sun = [0xe8ffff, 3.4, -10, -20]; k.hs = 0xbff6ff; k.hi = 1.25; k.bg = 0x9ae4f0; k.ex = 1.18; k.bloom = 1.5; });
       at(PILLARB + 3.5, (k) => { k.sun = [0xb8faff, 2.0, -10, -20]; k.bg = DUSK_AFTER; k.bloom = 1.2; });
+      // (2026-12-21: out of the dark onto the pale water the light used to change within one frame, a pop; it turns over a beat and a half, with the front)
+      for (const k of K) { if (Math.abs(k.b - (ISLE - 0.01)) < 1e-6) k.b = ISLE - 0.7; else if (k.b === ISLE) k.b = ISLE + 0.8; }
       at(ISLE + 2.4, () => {}); { const sun = isleSun; at(ISLE + 3.6, sun); for (const k of K) if (k.b > ISLE + 3.6 && k.b < STARS) sun(k); }
     }
     let i = 0; while (i < K.length - 2 && K[i + 1].b <= beat) i++;
@@ -5520,7 +5522,7 @@ export class World {
     if (beat > DRAW - 0.5) o.sketch = Math.max(o.sketch, smooth((beat - (DRAW - 0.5)) / 0.8) * (1 - smooth((beat - (PIXEL - 0.2)) / 1.9)));   // bars 65.3-66: the street on her tablet, a line drawing; the cyan pixels rebuild it in colour
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
     o.pix = 0;   // (no white-out between the aurora and the meadow: the night turns to morning in plain sight, auroraUpdate)
-    if (beat > 270.6 && beat < 271.9) o.pix = Math.max(o.pix || 0, 0.55 * Math.sin(Math.PI * (beat - 270.6) / 1.3));   // bar 68.7: the tablet glitches (the film), and the memory comes
+    if (beat > 270.6 && beat < 271.9) o.pix = Math.max(o.pix || 0, 0.34 * Math.sin(Math.PI * (beat - 270.6) / 1.3));   // bar 68.7: the tablet glitches (the film), and the memory comes
     return o;
   }
   takeCrown(cr) {
@@ -6505,7 +6507,7 @@ export class World {
     const copies = new Map();
     for (const [m, pl] of owner) {
       const k = key(pl), one = (mt) => {
-        if (mt.isShaderMaterial) return mt;
+        if (mt.isShaderMaterial) { if (mt.clipping && users.get(mt).size === 1) mt.clippingPlanes = pl; return mt; }   // (2026-12-21: a shader material that asks for clipping gets the planes too: the water of bars 100-114 used to pop in whole and fight the next water for a beat)
         if (users.get(mt).size === 1) { mt.clippingPlanes = pl; mt.clipShadows = true; return mt; }
         const ck = mt.uuid + '|' + k; let c = copies.get(ck);
         if (!c) { c = mt.clone(); c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; c.clippingPlanes = pl; c.clipShadows = true; copies.set(ck, c); }
@@ -6521,7 +6523,7 @@ export class World {
     if (!this.seam) {
       const tex = canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.12, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
       const m = new THREE.MeshBasicMaterial({ map: tex, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-      this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 26).translate(0, 13, 0), m); this.seam.rotation.y = Math.atan2(0.633, 0.774); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
+      this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 4.5).translate(0, 2.25, 0), m);   // (2026-12-21, Jerry: flashes nobody planned. The curtain stood 26 m tall; as the front went by the camera the whole picture was seen through it and washed pale for a frame or two at every change. Now a low band of light on the ground) this.seam.rotation.y = Math.atan2(0.633, 0.774); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
     }
     let seamOn = false; this.front = null;
     for (const k in this.sweeps || {}) {
@@ -6536,7 +6538,7 @@ export class World {
         if (sw.s0 === null) { const p = this.posAt(sw.c); sw.s0 = 0.633 * p.x + 0.774 * p.z; }
         f = sw.s0 + lerp(-45, 90, smooth(t));
         if (head) { const d = f - (0.633 * head.x + 0.774 * head.z); this.seam.position.set(head.x + 0.633 * d, (head.y || 0) - 0.05, head.z + 0.774 * d);
-          this.seam.material.opacity = 0.3 * Math.sin(Math.PI * t); this.seam.material.color.copy(this._swCol || (this._swCol = new THREE.Color(0xfff6ec))); seamOn = true; }
+          this.seam.material.opacity = 0.22 * Math.sin(Math.PI * t); this.seam.material.color.copy(this._swCol || (this._swCol = new THREE.Color(0xfff6ec))); seamOn = true; }
       }
       sw.pNew.constant = f; sw.pOld.constant = -f;
     }
