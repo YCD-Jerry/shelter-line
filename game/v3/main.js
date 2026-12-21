@@ -1,38 +1,66 @@
-// Shelter up to the first crown (bars 1-32), third try: invisible road, close camera, every tap answered.
-// Bars 1-8 her room in the morning, 9-16 night and the room coming apart into pixels, 17-24 the red rock canyon,
-// 25-26 the golden tree in the snow, 27-30 the icicle cave, 31-32 the aurora.
-// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-32>  ?low (lighter, for weak phones)
+// Shelter, bars 1-64 (past the second crown), third try: invisible road, close camera, every tap answered.
+// Bars 1-4 her room in the morning, 5-8 the same evening under a glass dome, 9-12 night and the room coming apart
+// into pixels, 13-16 the world being built (blocks of earth that grow taller and taller), 17-24 the red rock canyon,
+// 25-26 the golden tree in the snow, 27-30 the icicle cave, 31-32 the aurora; bar 33 the first crown, 33-48 the meadow
+// (grass slope, standing stones, flowers, the swing tree); 49-52 the bamboo shallows, 53-56 the ice cliff under a
+// purple night; bar 57 the second crown, and reality breaks in: the bath (the red planet in a cut), a black-and-white
+// wood, her room at dusk (bars 57-64). Every change of scene is a gradual one that lands where a bar of the music
+// ends (Jerry, 2026-12-16), but for the film's cuts (snow, cave, aurora, and every change in bars 57-64). After a
+// crown, a fall goes back to it: the bar before it runs by itself.
+// URL: ?mute (no audio at all)  ?auto (the line turns by itself)  ?from=<bar 1-121>  ?low (lighter, for weak phones)
+//      ?at=<beat> (self-check: runs by itself from just before that beat, then holds the picture there)
+// Keys: F / Space / tap = turn.  P = pause or go on, at any time; in auto mode Space pauses too.
 import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
+import { lineLook } from './linelook.js';   // (Fable: the line's top lit, its sides deeper)
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
-import { MPB, SPB, LINE_W, buildPath, posAt, distToPath } from './path.js';
-import { World, DROP, CANYON, SNOW, CAVE, AURORA, glow } from './world.js';
+import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
+import { warmUp } from './warm.js';
+import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
+import { GRADE } from './look.js';
+import { viewAt } from './camview.js';
+import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
-let AUTO = Q.has('auto');
-const LOW = Q.has('low') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 500);
+let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
+let AUTO = Q.has('auto') || AT !== null;
+// the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
+const SET_KEY = 'shelter.settings';
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow' }, s); })();
+const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch {} };
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Math.min(innerWidth, innerHeight) < 500);
+const LOW0 = LOW, SHADOW0 = SET.q !== 'low';                 // (what this page was built with: 'low' changes need a reload)
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
-const END = 128;                   // bar 33 beat 1: the first crown
+const END = 484;                   // bar 122 (round 14, Jerry 2026-12-20: the whole of the music but the epilogue): the stars, the pod; (round 13: bar 73, the third crown)
 const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
 const STRAY = 1.6;                 // off the route by more than this (metres) = out
-const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 32) : 1;
+const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
-const setStatus = t => { $('status').textContent = t; };
+let statusKey = 'loading';
+const setStatus = k => { statusKey = k; $('status').textContent = t(k); };
 
 const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-store' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
 const P = buildPath(taps, -RUN_IN, END + 10);
 const LASTC = P.length - 2;                                  // P[1..LASTC] are the corners
 const GEMS = (chart.gems || []).filter(g => g.beat < END);
+const CROWNS = (chart.checkpoints || []).filter(c => c.beat <= END).map(c => ({ beat: +c.beat, respawn: +c.respawn_beat }));
+// revive points between the crowns (Jerry, 2026-12-17: more of them): nothing to pick up, passing one on the way is
+// enough; a fall after it goes back to the bar before it, which runs by itself, like a crown. One at each scene's start.
+const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280, 304, 320, 336, 352, 368, 392, 412, 440, 460].filter(b => b < END && !CROWNS.some(c => Math.abs(c.beat - b) < 8)).map(b => ({ beat: b, respawn: b - 4 }));
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW ? 1.5 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const QPR = (q) => ({ high: 2, mid: 1.25, low: 1 })[q] ?? (LOW ? 1.5 : 2);   // the sharpness each quality allows
+let PR0 = Math.min(devicePixelRatio, QPR(SET.q));
+renderer.setPixelRatio(PR0);
+renderer.localClippingEnabled = true;     // (changes of scene: world.js sweepUpdate)
+renderer.shadowMap.enabled = SHADOW0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
 const post = new Post(renderer);
 const scene = new THREE.Scene();
@@ -41,161 +69,630 @@ const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 500);
 function resize() {
   const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
   renderer.setSize(w, h, false); post.resize(Math.round(w * pr), Math.round(h * pr));
-  cam.aspect = w / h; cam.fov = w >= h ? 44 : 58; cam.updateProjectionMatrix();
+  cam.aspect = w / h; cam.fov = w >= h ? 44 : 64; cam.updateProjectionMatrix();   // (a special shot may change fov for a while)
 }
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- the line
-const lineMat = new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 });
-const headMat = new THREE.MeshStandardMaterial({ color: 0xffe0ec, emissive: 0xff8fbd, emissiveIntensity: 1.0, roughness: 0.3 });
+const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
+// the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); the glow skin lights it from its halo and its pulse
+const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
 const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W * 1.04);
 const headGlow = glow(0xff9cc6, 3.2, 0.6);
-function placeSeg(m, ax, az, bx, bz) {
-  m.scale.set(Math.abs(bx - ax) + LINE_W, LINE_W, Math.abs(bz - az) + LINE_W);
-  m.position.set((ax + bx) / 2, LINE_W / 2, (az + bz) / 2);
+// ---------------------------------------------------------------- the guide (Jerry 2026-12-21: a guide line you can turn on)
+// A soft ribbon on the floor along the way ahead (about 8 beats of it), and a ring on the floor at each corner that
+// brightens as you come to it. Off by default; the 引导 button (or ?guide) turns it on, and the choice is kept.
+const guide = (() => {
+  // (Jerry 2026-12-21 07:03: on the white floors the pale guide was lost; there it is dark grey.) The stretches whose
+  // floor is light (beats): the glass room and the cream earth, the snow, the bath, the sky room and the drawn street,
+  // the tatami, the white space and the petals, the home and the shrine, the mirror
+  const LIGHT = [[22, 64], [103, 107], [223.45, 232.5], [256.4, 264], [272, 278.75], [282.75, 290.5], [322.6, 348.5], [438.1, 456.5]];
+  const dark = b => LIGHT.some(([a, c]) => b >= a && b < c) ? 1 : 0;
+  const pos = [], vb = [], kd = [], dk = [], uv = [], idx = [], HW = 0.17, push = (x, y, z, b, k, u, v) => { pos.push(x, y, z); vb.push(b); kd.push(k); dk.push(dark(b)); uv.push(u, v); return pos.length / 3 - 1; };
+  const b0 = P[0].beat, b1 = END + 6, ST = 0.125;
+  for (let i = 0; i < P.length - 1; i++) {     // one strip per straight piece, each run on by half its width so the corners close
+    const q = P[i], e0 = Math.max(b0, q.beat), e1 = Math.min(b1, P[i + 1].beat); if (e1 <= e0) continue;
+    const dx = q.dir === 'A' ? 1 : 0, dz = 1 - dx, nx = dz, nz = dx, n = Math.max(1, Math.ceil((e1 - e0) / ST));
+    let pa = -1, pc = -1;
+    for (let j = 0; j <= n; j++) {
+      const b = e0 + (e1 - e0) * j / n, s = (b - q.beat) * MPB + (j === 0 ? -HW : j === n ? HW : 0), x = q.x + dx * s, z = q.z + dz * s, y = yAt(P, Math.min(b, e1 - 1e-4)) + 0.1;
+      const a = push(x - nx * HW, y, z - nz * HW, b, 0, 0, 0), c = push(x + nx * HW, y, z + nz * HW, b, 0, 1, 0);
+      if (pa >= 0) idx.push(pa, a, pc, pc, a, c);
+      pa = a; pc = c;
+    }
+  }
+  for (let k = 1; k <= LASTC; k++) {           // the rings at the corners
+    const q = P[k], y = yAt(P, q.beat) + 0.11, R0 = 0.95;
+    const i0 = push(q.x - R0, y, q.z - R0, q.beat, 1, 0, 0), i1 = push(q.x + R0, y, q.z - R0, q.beat, 1, 1, 0), i2 = push(q.x + R0, y, q.z + R0, q.beat, 1, 1, 1), i3 = push(q.x - R0, y, q.z + R0, q.beat, 1, 0, 1);
+    idx.push(i0, i2, i1, i0, i3, i2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('vb', new THREE.Float32BufferAttribute(vb, 1));
+  g.setAttribute('kd', new THREE.Float32BufferAttribute(kd, 1)); g.setAttribute('dk', new THREE.Float32BufferAttribute(dk, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uB: { value: -99 } },
+    vertexShader: `attribute float vb, kd, dk; varying float vB, vK, vD; varying vec2 vUv;
+      void main() { vB = vb; vK = kd; vD = dk; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uB; varying float vB, vK, vD; varying vec2 vUv;
+      void main() {
+        float ah = vB - uB, w = smoothstep(-0.05, 0.5, ah) * (1.0 - smoothstep(5.5, 8.5, ah));
+        vec3 core = mix(vec3(1.0, 0.93, 0.97), vec3(0.2, 0.19, 0.23), vD), rim = mix(vec3(1.0, 0.45, 0.7), vec3(0.33, 0.29, 0.36), vD);
+        float a; vec3 col;
+        if (vK < 0.5) {
+          float x = abs(vUv.x - 0.5) * 2.0, beam = fract(vB * 0.5 - uB * 0.5);
+          a = (1.0 - smoothstep(0.55, 1.0, x)) * mix(0.5 + 0.25 * smoothstep(0.8, 1.0, beam), 0.8 + 0.2 * smoothstep(0.8, 1.0, beam), vD);
+          col = mix(core, rim, smoothstep(0.2, 0.9, x));
+        } else {
+          float r = length(vUv - 0.5) * 2.0, near = 1.0 - clamp(ah / 2.5, 0.0, 1.0);
+          float ring = smoothstep(0.62, 0.72, r) * (1.0 - smoothstep(0.86, 0.98, r)), dot = 1.0 - smoothstep(0.18, 0.3, r);
+          a = ring * (0.45 + 0.5 * near) + dot * 0.6 * near;
+          w *= smoothstep(-0.15, 0.05, ah);
+          col = mix(rim, core, 0.35 + 0.6 * near);
+        }
+        a *= w; if (a < 0.01) discard;
+        gl_FragColor = vec4(col, min(1.0, a * mix(0.85, 1.1, vD)));
+      }` });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.visible = false; scene.add(o);
+  return { o, m, on: false };
+})();
+const GUIDE_KEY = 'shelter.guide';
+guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; } })();
+// (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
+// steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
+// 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
+const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }));
+const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
+const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
+const segMat = (b) => amberAt(b) ? amberMat : lineMat;
+const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: glow(0xff9cc6, 3.0, 0.5), pts: null, left: null };
+scene.add(COMPL.g);
+function compUpdate(b) {             // the pink line beside the amber one (bars 73-88): the route shifted (-COMP, +COMP) runs beside it, corner for corner
+  const C = COMPL, on = R && b >= AMBER0 && R.start < PINKSTOP;
+  C.g.visible = on; if (!on) return;
+  if (!C.pts) { C.pts = [{ b: AMBER0, ...posAt(P, AMBER0) }]; for (let k = 1; k <= LASTC; k++) if (P[k].beat > AMBER0 && P[k].beat < PINKSTOP) C.pts.push({ b: P[k].beat, x: P[k].x, z: P[k].z }); C.pts.push({ b: PINKSTOP, ...posAt(P, PINKSTOP) }); }
+  const b0 = Math.max(AMBER0, R.start), b1 = Math.min(b, PINKSTOP), Y = yAt(P, b1), sx = -COMP, sz = COMP;
+  if (C.from !== b0) { for (const m of C.segs) C.g.remove(m); C.segs.length = 0; C.from = b0; C.g.add(C.head, C.glow); }
+  const pts = [{ b: b0, ...posAt(P, b0) }, ...C.pts.filter(p => p.b > b0 && p.b <= b1)], cur = posAt(P, b1);
+  while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y); C.segs[i].visible = true; }
+  for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
+  C.head.scale.setScalar(LINE_W * 1.04); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
+  C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? 0.5 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.12 : 0.5;
+}
+const AMBERHEAD = new THREE.Mesh(UNIT, headMatA); AMBERHEAD.scale.setScalar(LINE_W * 1.04); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
+const AMBERGLOW = glow(0xffc06a, 3.4, 0.6); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
+// one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
+// bars 37-40 carry it up (ay, by: the height of its underside)
+function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
+  const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), t = Math.atan2(by - ay, L), L3 = Math.hypot(L, by - ay);
+  m.rotation.set(0, 0, 0);
+  if (Math.abs(dx) >= Math.abs(dz)) { m.scale.set(L3 + LINE_W, LINE_W, LINE_W); m.rotation.z = dx >= 0 ? t : -t; }
+  else { m.scale.set(LINE_W, LINE_W, L3 + LINE_W); m.rotation.x = dz >= 0 ? -t : t; }
+  m.position.set((ax + bx) / 2, (ay + by) / 2 + LINE_W / 2, (az + bz) / 2);
 }
 
 // ---------------------------------------------------------------- one run
 let world = null, R = null;
+let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, init: false, shake: 0 };   // camera state
-function newRun() {
+// a run from the start, or (cp) from a crown taken in the last run: it starts on the bar before the crown, which runs
+// by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
+function newRun(cp = null) {
   clearTweens();
   if (world) world.dispose();
-  world = new World(scene, P, { startBeat: START, endBeat: END + 10, gems: GEMS, low: LOW });
+  const s0 = cp ? Math.max(START, cp.respawn) : START;
+  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search) }); window.__world = world;
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
-  const p = posAt(P, START);
-  let next = 1; while (next <= LASTC && P[next].beat <= START) next++;
-  R = { mode: 'path', next, autoK: next, consumed: new Set(), free: null, corners: [{ x: p.x, z: p.z }],
-    head: { x: p.x, z: p.z }, dir: p.dir, alive: true, good: 0, gems: 0, lastB: START };
-  for (const gm of world.gems) if (gm.beat < START) { gm.taken = true; gm.g.visible = false; }
+  const p = posAt(P, s0);
+  let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
+  R = { mode: 'path', next, autoK: next, consumed: new Set(), free: null, corners: [{ x: p.x, z: p.z, y: yAt(P, s0), b: s0 }],
+    head: { x: p.x, z: p.z, y: yAt(P, s0) }, dir: p.dir, alive: true, good: cp ? cp.good : 0, gems: cp ? cp.gems : 0, lastB: s0, start: s0,
+    crown: cp, revived: !!cp, usedAuto: false, assist: cp ? cp.beat : -Infinity, bend: BENDS.findIndex(k => k > s0) };
+  if (R.bend < 0) R.bend = BENDS.length;
+  for (const gm of world.gems) if (gm.beat < s0) { gm.taken = true; gm.g.visible = false; }
+  for (const cr of world.crowns) if (cr.beat < START || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
   head.visible = true; headGlow.visible = true; live.visible = true;
-  placeSeg(live, p.x, p.z, p.x, p.z); head.position.set(p.x, LINE_W / 2, p.z);
-  cs.init = false; look.fail = 0; look.fade = 0; look.flash = 0;
+  placeSeg(live, p.x, p.z, p.x, p.z, R.head.y, R.head.y); head.position.set(p.x, R.head.y + LINE_W / 2, p.z);
+  cs.init = false; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity;
 }
-function addCorner(x, z) {
+function addCorner(x, z, y = 0, gap = false) {
   const c = R.corners[R.corners.length - 1];
-  const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; placeSeg(m, c.x, c.z, x, z); lineGroup.add(m);
-  R.corners.push({ x, z });
+  if (!gap) { const m = new THREE.Mesh(UNIT, segMat(c.b ?? -99)); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m); }   // (gap: it flew over that, path.js HOPS)
+  R.corners.push({ x, z, y, b: R.cb ?? -99 });
 }
 // where the head is at beat b; the line follows the route exactly while you keep up
 function stepLine(b) {
   if (R.mode === 'path') {
+    while (R.bend < BENDS.length && BENDS[R.bend] <= b && (R.next > LASTC || BENDS[R.bend] < P[R.next].beat)) {   // a bend in a long run (path.js): the line goes on as a new piece
+      const k = BENDS[R.bend++], p = posAt(P, k), land = HOPS.some(h => h[1] === k); R.cb = k; addCorner(p.x, p.z, yAt(P, k), land);
+      if (land) { world.liftBurst(p.x, yAt(P, k), p.z); noteBurst(); }         // it lands: a ring of code tiles round the points it came down on
+    }
     for (;;) {
       const k = R.next;
-      if (k > LASTC || b < P[k].beat) { const p = posAt(P, b); R.head.x = p.x; R.head.z = p.z; R.dir = p.dir; break; }
+      if (k > LASTC || b < P[k].beat) { const p = posAt(P, b); R.head.x = p.x; R.head.z = p.z; R.head.y = yAt(P, b); R.dir = p.dir; break; }
       const c = P[k];
-      if (R.consumed.has(k)) { addCorner(c.x, c.z); R.next++; continue; }
+      if (R.consumed.has(k)) { R.cb = c.beat; addCorner(c.x, c.z, yAt(P, c.beat)); R.next++; continue; }
       const din = P[k - 1].dir;
       if (b <= c.beat + WIN) {        // a little late is still fine: keep going straight for now
-        const s = (b - c.beat) * MPB; R.head.x = c.x + (din === 'A' ? s : 0); R.head.z = c.z + (din === 'B' ? s : 0); R.dir = din; break;
+        const s = (b - c.beat) * MPB; R.head.x = c.x + (din === 'A' ? s : 0); R.head.z = c.z + (din === 'B' ? s : 0); R.head.y = yAt(P, c.beat); R.dir = din; break;
       }
-      R.mode = 'free'; R.free = { x: c.x, z: c.z, beat: c.beat, dir: din };   // missed it
+      R.mode = 'free'; R.free = { x: c.x, z: c.z, y: yAt(P, c.beat), beat: c.beat, dir: din };   // missed it
       break;
     }
   }
   if (R.mode === 'free') {
     const f = R.free, s = Math.max(0, b - f.beat) * MPB;
-    R.head.x = f.x + (f.dir === 'A' ? s : 0); R.head.z = f.z + (f.dir === 'B' ? s : 0); R.dir = f.dir;
+    R.head.x = f.x + (f.dir === 'A' ? s : 0); R.head.z = f.z + (f.dir === 'B' ? s : 0); R.head.y = f.y || 0; R.dir = f.dir;
   }
 }
 const flip = d => d === 'A' ? 'B' : 'A';
 function tapAt(bt) {
   if (!R.alive) return;
+  if (R.mode === 'path' && hopAt(bt)) return;        // in the air a tap does nothing (as in the official levels)
   pulseHead();
   if (R.mode === 'path') {
     for (let j = R.next; j <= LASTC && P[j].beat <= bt + WIN; j++) {
       if (R.consumed.has(j)) continue;
-      if (Math.abs(bt - P[j].beat) <= WIN) { R.consumed.add(j); R.good++; world.react(j); return; }
+      if (Math.abs(bt - P[j].beat) <= WIN) { R.consumed.add(j); R.good++; world.react(j); noteBurst(); return; }
       break;
     }
   }
   // a tap with no corner to go with it: the line turns right here, off the route
   stepLine(Math.max(bt, R.lastB));
-  addCorner(R.head.x, R.head.z);
-  R.mode = 'free'; R.free = { x: R.head.x, z: R.head.z, beat: Math.max(bt, R.lastB), dir: flip(R.dir) };
-  world.ripple(R.head.x, R.head.z, bt >= DROP);
+  R.cb = Math.max(bt, R.lastB); addCorner(R.head.x, R.head.z, R.head.y);
+  R.mode = 'free'; R.free = { x: R.head.x, z: R.head.z, y: R.head.y, beat: Math.max(bt, R.lastB), dir: flip(R.dir) }; noteBurst();
 }
 function pulseHead() {
-  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
+  if (SET.skin !== 'glow') return;                     // (the plain and the headphone skins have no glow to pulse)
+  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = lineMat.emissiveIntensity + 2.2 * a; headMatA.emissiveIntensity = amberMat.emissiveIntensity + 2.2 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
 }
 
 // ---------------------------------------------------------------- music and flow
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
+const aoFor = (q) => q === 'high' || (q === 'auto' && !LOW) ? 0.7 : 0;   // (the contact shade costs a pass: off on low and middle, and on phones by default)
+look.ao = aoFor(SET.q);
+// choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
+// Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
+// words for the player (Jerry 2026-12-21 10:59: everything on the screen is said to the player, on a phone or a computer)
+const TOUCH = matchMedia('(pointer: coarse)').matches, TAPS = () => t(TOUCH ? 'T_touch' : 'T_key');
+const hintT = k => t(k, { T: TAPS() });
+$('hint').textContent = hintT('h_start');
+const CLEAR_KEY = 'shelter.cleared';
+const STAGES = [1, 7, 13, 17, 27, 28, 30, 33, 49, 53, 57, 59, 62, 66, 69, 71, 72, 74, 78, 80, 82, 84, 88, 92, 96, 100, 111, 115];   // first bars; names in i18n.js
+function showStages() {
+  let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
+  const box = $('stages'); if (!ok || !box || box.childElementCount) return;
+  const cur = new URLSearchParams(location.search);
+  STAGES.forEach((bar, i) => {
+    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.dataset.i = i; nameStage(b);
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.addEventListener('click', e => { e.stopPropagation(); const q = new URLSearchParams(cur); if (bar === 1) q.delete('from'); else q.set('from', bar); q.delete('at'); location.search = q.toString(); });
+    box.appendChild(b);
+  });
+  box.style.display = '';
+}
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
-  $('hint').style.display = '';
+  compiled.then(() => { $('hint').style.display = ''; showStages(); });
 }
 newRun();
-if (MUTE) { setStatus('静音测试'); ready(); }
+// the loading bar on the title (index.html #load): the world is built (above); then the shaders, then one draw of everything
+let loadK = 0, loadOwn = false;
+const setLoad = k => { const f = $('loadFill'); if (!f || k <= loadK) return; loadK = k; if (!loadOwn) { loadOwn = true; const m = getComputedStyle(f).transform.match(/matrix\(([-\d.e]+)/); f.style.animation = 'none'; if (m) { f.style.transition = 'none'; f.style.transform = `scaleX(${+m[1]})`; void f.offsetWidth; f.style.transition = ''; } }
+  f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => $('load').classList.add('done'), 500); };
+setLoad(0.45);
+// every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
+// comes in for the first time (where the browser can, in the background: the title stays smooth)
+const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => { setLoad(0.55); return warmUp(renderer, scene, 260, k => setLoad(0.55 + 0.45 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
+const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
+if (MUTE) { setStatus('mute'); ready(); }
 else {
   const found = await music.find();
-  if (found) { setStatus('音乐：' + found); ready(); }
-  else { setStatus('音乐只在你自己的设备上读取，不会上传。选一次，下次自动用。'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
+  if (found) { setStatus(CREDIT); ready(); }
+  else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
 }
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const bytes = await f.arrayBuffer();
-  try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus('音乐：' + f.name); silent = false; ready(); }
-  catch (err) { setStatus('这个文件解码失败：' + err.message); }
+  try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus(CREDIT); silent = false; ready(); }
+  catch (err) { setStatus('badFile'); }
 });
-$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('没有音乐，只看画面'); ready(); });
+$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('noMusic'); ready(); });
+// the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
+// when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
+for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
+$('reviveBtn').addEventListener('click', e => { e.stopPropagation();
+  if (state === 'end' && R.endCp && !building) { build(R.endCp, true); return; }   // after the end: back to the last revive point (the second choice)
+  if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+// the last revive point before the end (Jerry 2026-12-21 14:06: even after a perfect clear you may go back to it and play
+// on, as a second choice): the one this run took by hand, else the last crown or save point it passed (auto takes none)
+function lastCp() {
+  if (R.crown) return R.crown;
+  const all = [...CROWNS, ...SAVES].filter(c => c.beat > R.start + 4 && c.beat < END).sort((a, b) => a.beat - b.beat), c = all[all.length - 1];
+  return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
+}
+const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
+const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
+const BEST_KEY = 'shelter.best';
+const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
+const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} };
+// confetti and a meteor shower over the result card, on a canvas of their own (index.html #fxc)
+const celebrate = (() => {
+  const cv = $('fxc'), g = cv.getContext('2d'), bits = [], stars = []; let run = false, last = 0, mEnd = 0;
+  const COLS = ['#ffd37a', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
+  const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  const tick = (t) => {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; const W = innerWidth, H = innerHeight;
+    g.clearRect(0, 0, W, H);
+    if (t < mEnd && Math.random() < dt * 14) spawn();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0 || s.y > H + 60 || s.x < -200) { stars.splice(i, 1); continue; }
+      const k = Math.hypot(s.vx, s.vy), tx = s.x - s.vx / k * s.L, ty = s.y - s.vy / k * s.L, gr = g.createLinearGradient(s.x, s.y, tx, ty), al = Math.min(1, s.life * 1.5);
+      gr.addColorStop(0, `rgba(255,255,255,${al})`); gr.addColorStop(0.25, `rgba(200,225,255,${al * 0.6})`); gr.addColorStop(1, 'rgba(160,190,255,0)');
+      g.strokeStyle = gr; g.lineWidth = s.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = `rgba(255,255,255,${al})`; g.beginPath(); g.arc(s.x, s.y, s.w * 1.4, 0, 6.3); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    for (let i = bits.length - 1; i >= 0; i--) { const p = bits[i]; p.vy += 520 * dt; p.vx *= 1 - dt * 1.2; p.vy *= 1 - dt * 1.6; p.x += (p.vx + Math.sin(t / 300 + p.ph) * 30) * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      if (p.y > H + 30) { bits.splice(i, 1); continue; }
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, Math.cos(t / 160 + p.ph)); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s * 0.3, p.s, p.s * 0.6); g.restore(); }
+    if (bits.length || stars.length || t < mEnd) requestAnimationFrame(tick); else { run = false; g.clearRect(0, 0, W, H); }
+  };
+  const spawn = () => { const W = innerWidth, H = innerHeight, sp = 800 + Math.random() * 700, a = 0.5 + Math.random() * 0.35;
+    stars.push({ x: W * (0.1 + Math.random() * 1.1), y: -20 - Math.random() * H * 0.3, vx: -Math.cos(a) * sp, vy: Math.sin(a) * sp, L: 140 + Math.random() * 200, w: 1.4 + Math.random() * 2, life: 1.6 }); };
+  const go = () => { if (run) return; run = true; size(); last = performance.now(); requestAnimationFrame(tick); };
+  addEventListener('resize', () => { if (run) size(); });
+  return {
+    confetti(n = 1) { const W = innerWidth, H = innerHeight, N = Math.round((TOUCH ? 90 : 150) * n);
+      for (let i = 0; i < N; i++) { const side = i % 2 ? 1 : -1, a = -Math.PI / 2 - side * (0.2 + Math.random() * 0.45), sp = 500 + Math.random() * 650;
+        bits.push({ x: side < 0 ? W * 0.04 : W * 0.96, y: H * 0.95, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * (H / 800 + 0.4), r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, s: 6 + Math.random() * 6, c: COLS[i % COLS.length], ph: Math.random() * 6 }); }
+      go(); },
+    meteors(sec = 9) { mEnd = performance.now() + sec * 1000; for (let i = 0; i < 6; i++) spawn(); go(); },
+    clear() { bits.length = 0; stars.length = 0; mEnd = 0; },
+  };
+})();
+window.__celebrate = (k) => { if (k === 'meteors') celebrate.meteors(); else celebrate.confetti(k === 'perfect' ? 2 : 1); };
+const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
+let cardKey = 'h_retry';
+function showCard(kind, b, pct) {
+  const marks = $('progMarks'); marks.innerHTML = '';
+  for (const cr of CROWNS) {
+    const w = world.crowns.find(c => c.beat === cr.beat), d = document.createElement('div');
+    d.className = 'mk crown' + (w && w.taken ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
+  }
+  const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
+  const gems = GEMS.filter(g => g.beat >= START).length;
+  $('cardBig').textContent = pct + '%';
+  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　' + t('clearedRun') : '');
+  const rev = kind === 'fail' && !!R.crown;
+  R.endCp = kind === 'end' ? lastCp() : null;
+  $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
+  $('reviveBtn').classList.toggle('main', rev);          // at the end it is the second choice: playing again stays the big one
+  $('retryBtn').classList.toggle('big', !rev);
+  if (rev) $('reviveTxt').textContent = t('revive');
+  if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
+  cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
+  // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
+  // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
+  // by hand, count.
+  const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
+  const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
+  const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
+  if (rec) setBest(pct);
+  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones)
+  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
+  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
+  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && !rec && best > 0 ? t('best', { p: best }) : '';
+  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
+    if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
+}
 
 async function startRun() {
-  state = 'starting';
-  $('title').classList.add('hidden'); $('card').classList.add('hidden');
-  if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = START; music.clock.p0 = performance.now() + 150; }
-  else await music.start(START);
-  state = 'play'; since = performance.now();
+  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false;
+  $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
+  if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
+  else await music.start(R.start);
+  state = 'play'; since = performance.now(); wake(true);
+}
+// small things a game should do: a short buzz on a tap (phones that can), and the screen kept awake while playing
+const buzz = (ms) => { if (SET.vib && COARSE && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+let wakeL = null;
+async function wake(on) {
+  try { if (on && !wakeL && navigator.wakeLock && !document.hidden) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener('release', () => { wakeL = null; }); }
+    else if (!on && wakeL) { const w = wakeL; wakeL = null; await w.release(); } } catch { wakeL = null; }
 }
 function fail(b) {
   R.alive = false; state = 'fail'; since = performance.now();
   if (!silent) music.stop(0.6);
   head.visible = false; headGlow.visible = false;
-  burst(R.head.x, R.head.z);
-  cs.shake = 0.6;
+  burst(R.head.x, R.head.z, R.head.y || 0);
+  cs.shake = SET.calm ? 0.2 : 0.6; buzz(70); wake(false);
   tween(0.5, k => { look.fail = ease.out(k); });
   const pct = clamp(Math.floor((b + RUN_IN) / (END + RUN_IN) * 100), 0, 99);
-  $('cardBig').textContent = pct + '%';
-  $('cardSub').textContent = `第 ${Math.max(1, Math.floor(b / 4) + 1)} 小节` + (R.mode === 'free' && b > 0 ? '' : '');
-  setTimeout(() => { if (state === 'fail') $('card').classList.remove('hidden'); }, 700);
+  showCard('fail', b, pct);
+  setTimeout(() => { if (state === 'fail') prepRun(); }, 900);
 }
+// Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
+// your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
+// (Jerry 2026-12-21 11:18) building the world again for a revive or a new try takes a moment: a loading bar on the card
+// shows it, and a tap in the meantime starts the run as soon as it is ready (not half built, which stuttered)
+let building = false, pendingGo = false, retryAfter = false;
+function cardLoad(k) {
+  const box = $('cardLoad'), f = box.firstElementChild;
+  if (k <= 0.05) { box.classList.remove('done'); f.style.transition = 'none'; f.style.transform = `scaleX(${k})`; void f.offsetWidth; f.style.transition = ''; box.style.display = ''; return; }
+  f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => { if (!building) box.classList.add('done'); }, 450);
+}
+function build(cp, go) {
+  building = true; pendingGo = go; cardLoad(0.04);
+  setTimeout(() => {                                          // (a beat for the bar to be drawn before the world is built)
+    newRun(cp); state = 'ready'; since = performance.now(); cardLoad(0.45);
+    (renderer.compileAsync ? renderer.compileAsync(scene, cam).catch(() => {}) : Promise.resolve(renderer.compile(scene, cam)))
+      .then(() => { cardLoad(0.55); return warmUp(renderer, scene, 900, k => cardLoad(0.55 + 0.45 * k)); })   // (bigger steps: the card is up, frames do not matter)
+      .then(() => { building = false; cardLoad(1);
+        if (retryAfter) { retryAfter = false; build(null, true); return; }
+        if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
+  }, 60);
+}
+function prepRun() { if (state !== 'fail' || building) return; build(R.crown || null, false); }
+function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
 function finish() {
   state = 'end'; since = performance.now();
-  if (!silent) music.stop(2.6);
-  tween(1.8, k => { look.fade = ease.inOut(k) * 0.85; });
-  $('cardBig').textContent = '第一顶皇冠';
-  $('cardSub').textContent = `通过 · 记忆碎片 ${R.gems} / ${GEMS.filter(g => g.beat >= START).length}`;
-  setTimeout(() => { if (state === 'end') $('card').classList.remove('hidden'); }, 1300);
+  if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
+  if (!silent) music.stop(2.6); wake(false);
+  tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
+  showCard('end', END, 100);
 }
-function burst(x, z) {
+function burst(x, z, y = 0) {
   for (let i = 0; i < 14; i++) {
     const m = new THREE.Mesh(UNIT, headMat); const s = 0.2 + Math.random() * 0.25; m.scale.setScalar(s);
-    m.position.set(x, LINE_W / 2, z); lineGroup.add(m);
+    m.position.set(x, y + LINE_W / 2, z); lineGroup.add(m);
     const vx = (Math.random() - 0.5) * 9, vz = (Math.random() - 0.5) * 9, vy = 3 + Math.random() * 6;
-    tween(1.1, k => { const t = k * 1.1; m.position.set(x + vx * t, Math.max(s / 2, LINE_W / 2 + vy * t - 9.8 * t * t), z + vz * t); m.rotation.x = t * 6; if (k >= 1) lineGroup.remove(m); });
+    tween(1.1, k => { const t = k * 1.1; m.position.set(x + vx * t, Math.max(s / 2, y + LINE_W / 2 + vy * t - 9.8 * t * t), z + vz * t); m.rotation.x = t * 6; if (k >= 1) lineGroup.remove(m); });
   }
 }
 function onTap(perf) {
   if (state === 'title') { if ($('hint').style.display !== 'none') startRun(); return; }
-  if (state === 'play') { if (!AUTO) tapAt(music.beatAt(perf) - music.latency / SPB); return; }
+  if (state === 'play' && AUTO) { pause(); return; }   // (Jerry 2026-12-20: in auto mode a tap on the screen pauses too)
+  if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB; if (!AUTO && bt >= R.assist - WIN) { tapAt(bt); buzz(8); } return; }   // (the run-up to a crown runs by itself)
+  if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
+  if (building) { if (state === 'ready' || performance.now() - since >= 700) pendingGo = true; return; }   // (it starts when it is built)
+  if (state === 'ready') { if (performance.now() - since > 150) startRun(); return; }   // (built while the card was up)
   if (performance.now() - since < 700) return;
-  if (state === 'fail' || state === 'end') { newRun(); startRun(); }
+  if (state === 'fail') { build(R.crown || null, true); return; }
+  if (state === 'end') build(null, true);
 }
+// ---------------------------------------------------------------- pause (Jerry, 2026-12-16): P at any time, Space too in auto mode
+// The music stops where it is; going on starts it again from that beat, and the line waits for it.
+function pause() {
+  if (state !== 'play' || AT !== null) return;
+  pausedAt = R.lastB; state = 'pause';
+  if (!silent) music.stop(0.25); wake(false);
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key');
+  $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
+}
+async function resume() {
+  if (state !== 'pause') return;
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
+  state = 'starting';
+  const from = pausedAt + music.latency / SPB;      // so the beat the line sees picks up exactly where it stopped
+  if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = from; music.clock.p0 = performance.now() + 150; }
+  else await music.start(from);
+  holdB = pausedAt; state = 'play'; since = performance.now(); wake(true);
+}
+const togglePause = () => { if (state === 'play') pause(); else if (state === 'pause') resume(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });   // leaving the tab or the app pauses too
+// (Jerry 2026-12-20 16:09: after he left mid-way the line went on by itself, and later he could revive at a part he had
+// never reached. Leaving the page in any way pauses now: another window or app (blur), the page going away (pagehide), or
+// the page not being drawn for a while (a hidden frame in another page: no visibilitychange comes, see frame())
+addEventListener('blur', () => pause());
+addEventListener('pagehide', () => pause());
 canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
-for (const id of ['title', 'card']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button')) return; e.preventDefault(); onTap(e.timeStamp); });
-addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F' || e.key === ' ') && !e.repeat) { e.preventDefault(); onTap(e.timeStamp); } });
-const autoBtn = $('autoBtn');
-function showAuto() { autoBtn.textContent = AUTO ? '自动：开' : '自动：关'; autoBtn.classList.toggle('on', AUTO); }
-autoBtn.addEventListener('pointerdown', e => e.stopPropagation());
-autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; showAuto(); autoBtn.blur(); });
-showAuto();
-if (Q.has('auto') && MUTE) startRun();
+for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); onTap(e.timeStamp); });
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.key === 'Escape' && !authOpen) { e.preventDefault(); setOpen ? closeSettings() : openSettings(); return; }
+  if (authOpen) { if (e.key === 'Escape') closeAuthor(); return; }
+  if (setOpen) { if (cal.on && (e.key === 'f' || e.key === 'F' || e.key === ' ')) { e.preventDefault(); calTap(e.timeStamp); } return; }
+  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
+  if (e.key === ' ' && AUTO && (state === 'play' || state === 'pause')) { e.preventDefault(); togglePause(); return; }
+  if (state === 'pause') return;                       // F does not go on by itself: P (or a tap on the screen) does
+  if (e.key === 'f' || e.key === 'F' || e.key === ' ') { e.preventDefault(); onTap(e.timeStamp); }
+});
+const pauseBtn = $('pauseBtn');
+pauseBtn.addEventListener('pointerdown', e => e.stopPropagation());
+pauseBtn.addEventListener('click', e => { e.stopPropagation(); togglePause(); pauseBtn.blur(); });
+// ---------------------------------------------------------------- settings (Jerry 2026-12-21 13:11)
+const setL = $('settings');
+let setOpen = false;
+function openSettings() { if (state === 'play') pause(); setOpen = true; setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
+function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
+setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
+$('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
+$('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
+$('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
+const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
+const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
+// the headphones are earned (Jerry 2026-12-21 14:07-14:08): locked until one perfect clear by hand (from bar 1, every
+// crown, every diamond, never revived, never auto: the same test as the meteor shower)
+const PERFECT_KEY = 'shelter.perfect';
+const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
+function lockSkins() {
+  const ok = cleared(), b = $('skinSeg').querySelector('[data-v="phones"]');
+  b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked');
+  if (!ok && SET.skin === 'phones') { SET.skin = 'glow'; saveSet(); applySkin(); }
+}
+function showSettings() {
+  lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
+  tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
+  vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`;
+  const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
+  $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
+}
+// quality: sharpness and the contact shade change at once; 'low' (fewer things, no shadows) on the next load
+for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
+  SET.q = b.dataset.v; saveSet(); PR0 = Math.min(devicePixelRatio, QPR(SET.q)); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0;
+  renderer.setPixelRatio(PR0); resize(); look.ao = aoFor(SET.q); showSettings(); });
+for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
+  if (b.dataset.v === 'phones' && !cleared()) { $('skinNote').textContent = t('sk_locked'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  $('skinNote').textContent = ''; SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
+const vol = $('vol'), lat = $('lat');
+for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
+vol.addEventListener('input', () => music.setVolume(vol.value / 100));
+lat.addEventListener('input', () => { music.latency = lat.value / 1000; try { localStorage.setItem('shelter-lat', String(lat.value)); } catch {} $('latV').textContent = `${lat.value} ms`; });
+const autoBtn = $('autoBtn'), guideBtn = $('guideBtn');
+autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; if (!AUTO) setRate(1); showSettings(); });
+guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showSettings(); });
+$('calmBtn').addEventListener('click', e => { e.stopPropagation(); SET.calm = !SET.calm; saveSet(); showSettings(); });
+$('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.vib = !SET.vib; saveSet(); buzz(20); showSettings(); });
+$('fpsBtn').addEventListener('click', e => { e.stopPropagation(); SET.fps = !SET.fps; saveSet(); $('fpsTag').style.display = SET.fps ? '' : 'none'; showSettings(); });
+$('fsBtn').addEventListener('click', async e => { e.stopPropagation(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} setTimeout(showSettings, 200); });
+if (!(COARSE && navigator.vibrate)) $('vibRow').style.display = 'none';      // (only where the phone can buzz)
+if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           // (iPhone Safari has no full screen for pages)
+$('fpsTag').style.display = SET.fps ? '' : 'none';
+{ let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
+  if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
+  for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
+  lockSkins(); showSettings();   // (the headphones lock again)
+  armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
+// the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
+// came (against what the speakers or headphones were playing at that moment) is the delay
+const cal = { on: false, clicks: [], offs: [] };
+function calStart() {
+  const c = music.ensureCtx(); c.resume().catch(() => {});
+  cal.on = true; cal.offs.length = 0; cal.clicks.length = 0;
+  const t0 = c.currentTime + 0.6;
+  for (let i = 0; i < 12; i++) { const t = t0 + i * SPB, o = c.createOscillator(), g = c.createGain(); o.frequency.value = i % 4 ? 880 : 1320; o.connect(g).connect(c.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35 * Math.max(0.2, music.vol), t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09); o.start(t); o.stop(t + 0.1); cal.clicks.push(t); }
+  $('calBtn').textContent = t('calLive'); $('calBtn').classList.add('live');
+  cal.end = setTimeout(calDone, (0.6 + 12 * SPB + 0.6) * 1000);
+}
+function calTap(perf) {
+  if (!cal.on) return; const h = music.heard(perf);
+  let best = null; for (let i = 4; i < cal.clicks.length; i++) { const d = h - cal.clicks[i]; if (Math.abs(d) < SPB / 2 && (best === null || Math.abs(d) < Math.abs(best))) best = d; }
+  if (best !== null) cal.offs.push(best); buzz(6);
+}
+function calDone() {
+  cal.on = false; $('calBtn').classList.remove('live');
+  if (cal.offs.length < 5) { $('calBtn').textContent = t('calFew'); return; }
+  const q = cal.offs.slice().sort((a, b) => a - b), med = q[Math.floor(q.length / 2)], ms = clamp(Math.round(med * 1000 / 5) * 5, -100, 300);
+  lat.value = ms; lat.dispatchEvent(new Event('input')); $('calBtn').textContent = t('calDone', { v: ms });
+}
+function calStop() { clearTimeout(cal.end); cal.on = false; $('calBtn').classList.remove('live'); $('calBtn').textContent = t('cal'); }
+$('calBtn').addEventListener('pointerdown', e => { e.stopPropagation(); if (cal.on) { calTap(e.timeStamp); e.preventDefault(); } });
+$('calBtn').addEventListener('click', e => { e.stopPropagation(); if (!cal.on) calStart(); });
+// the pause menu: go on, start over, settings, back to the title
+for (const id of ['pmGo', 'pmRetry', 'pmSet', 'pmHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('pmGo').addEventListener('click', e => { e.stopPropagation(); resume(); });
+$('pmSet').addEventListener('click', e => { e.stopPropagation(); openSettings(); });
+$('pmHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+$('pmRetry').addEventListener('click', e => { e.stopPropagation(); if (state !== 'pause') return;
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); state = 'fail'; build(null, true); });
+// ---------------------------------------------------------------- languages (Jerry 2026-12-21 13:15: Chinese, English, Japanese, on the title and in the settings)
+function nameStage(b) { const n = stageName(+b.dataset.i); b.textContent = n; b.title = t('stageFrom', { n }); }
+function langSegs() {
+  for (const id of ['langSeg', 'langSeg2']) { const box = $(id); if (!box) continue;
+    if (!box.childElementCount) for (const [k, n] of LANGS) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = n;
+      b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('click', e => { e.stopPropagation(); setLang(k); relang(); b.blur(); }); box.appendChild(b); }
+    seg(id, LANG); }
+}
+function relang() {
+  applyDom(); langSegs(); setStatus(statusKey);
+  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
+  for (const b of $('stages').querySelectorAll('.stage')) nameStage(b);
+  $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');
+  if (setOpen) showSettings();
+}
+// ---------------------------------------------------------------- about the author: a small card with a link to his page on X
+let authOpen = false;
+const authL = $('author');
+function openAuthor() { if (state === 'play') pause(); authOpen = true; authL.classList.remove('hidden'); authL.style.pointerEvents = 'auto'; }
+function closeAuthor() { authOpen = false; authL.classList.add('hidden'); authL.style.pointerEvents = 'none'; }
+authL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === authL) closeAuthor(); });
+for (const id of ['authorLink', 'authorBtn', 'authorBack', 'authorGo']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+$('authorLink').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
+$('authorBtn').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
+$('authorBack').addEventListener('click', e => { e.stopPropagation(); closeAuthor(); });
+$('authorGo').addEventListener('click', e => e.stopPropagation());   // (a plain link: it opens in a new tab)
+// ---------------------------------------------------------------- auto play: drag the bar to jump anywhere, and a speed (Jerry 13:15)
+// Jumping builds the world again from that beat, as a revive does (the loading bar shows it); the speed runs the music
+// and the beat clock faster or slower together. Playing by hand is always at 1x.
+const abar = $('autoBar'), seek = $('seek');
+let seeking = false, dragging = false, abShown = false;
+const mmss = b => { const s = Math.max(0, Math.round((b + RUN_IN) * SPB)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const seekBeat = () => START + (END - START) * seek.value / 1000;
+$('autoLen').textContent = mmss(END);
+for (const ev of ['pointerdown', 'click', 'keydown', 'touchstart']) abar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+seek.addEventListener('pointerdown', () => { dragging = true; });
+seek.addEventListener('input', () => { dragging = true; $('autoT').textContent = mmss(seekBeat()); });
+seek.addEventListener('change', () => { dragging = false; seekTo(seekBeat()); seek.blur(); });
+function seekTo(b) {
+  if (!AUTO || building || !['play', 'pause', 'starting', 'ready'].includes(state)) return;
+  b = clamp(Math.round(b), START, END - 6);
+  if (!silent) music.stop(0.15);
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
+  seeking = true; state = 'fail';
+  const gems = GEMS.filter(g => g.beat >= START && g.beat < b).length, good = taps.filter(x => x >= START && x < b).length;
+  build(b > START + 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+}
+function setRate(v) {
+  if (!AUTO) v = 1; v = +v;
+  if (music.rate !== v) { if (state === 'play') { pause(); music.rate = v; resume(); } else music.rate = v; }
+  seg('spdSeg', String(music.rate));
+}
+for (const b of $('spdSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); setRate(b.dataset.v); b.blur(); });
+seg('spdSeg', '1');
+function autoBarUpdate(b) {
+  const on = AUTO && AT === null && (seeking || state === 'play' || state === 'pause' || state === 'starting');
+  if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; }
+  if (!on || dragging || seeking) return;
+  seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b);
+}
+langSegs(); relang();
+// ---------------------------------------------------------------- skins (Jerry 2026-12-21 13:12): the glowing head (as it
+// was), a plain one with no effects at all, and a cube wearing headphones (as in the official game: grey headphones on the
+// cube, eighth notes springing up at every turn and every landing)
+const PHONES = (() => {
+  const g = new THREE.Group(), band = new THREE.MeshStandardMaterial({ color: 0xb9bdc4, roughness: 0.55, flatShading: true }), cup = new THREE.MeshStandardMaterial({ color: 0x484c53, roughness: 0.7, flatShading: true });
+  const N = 7, R0 = 0.64, RY = 0.74, H0 = 0.1;                       // the band: seven flat pieces in an arch well over the top, side to side
+  for (let i = 0; i < N; i++) { const a0 = Math.PI * i / N, a1 = Math.PI * (i + 1) / N, x0 = Math.cos(a0) * R0, y0 = Math.sin(a0) * RY, x1 = Math.cos(a1) * R0, y1 = Math.sin(a1) * RY;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.03, 0.1, 0.2), band); m.position.set((x0 + x1) / 2, H0 + (y0 + y1) / 2, -0.04); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(m); }
+  for (const sd of [-1, 1]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.22, 8), cup); c.rotation.z = Math.PI / 2; c.rotation.x = Math.PI / 8; c.position.set(sd * 0.64, -0.02, 0.04); g.add(c);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.9, flatShading: true })); pad.rotation.copy(c.rotation); pad.position.set(sd * 0.53, -0.02, 0.04); g.add(pad);
+    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.13), band); yoke.position.set(sd * 0.66, 0.24, -0.04); g.add(yoke);
+  }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.visible = false; head.add(g); return g;
+})();
+const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(40,30,50,.55)'; x.lineWidth = 3;
+  const draw = () => { x.beginPath(); x.ellipse(24, 47, 11, 8, -0.45, 0, 6.3); x.moveTo(33, 45); x.lineTo(33, 9); x.lineTo(37, 9); x.quadraticCurveTo(40, 22, 52, 27); x.quadraticCurveTo(43, 24, 37, 20); x.lineTo(37, 45); x.closePath(); };
+  draw(); x.stroke(); draw(); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function noteBurst() {
+  if (SET.skin !== 'phones' || !R) return;
+  tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
+    const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
+    sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
+    tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
+}
+function applySkin() {
+  const sk = SET.skin, glowy = sk === 'glow';
+  lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
+  headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
+  PHONES.visible = sk === 'phones';
+  head.scale.setScalar(LINE_W * 1.04);
+}
+applySkin();
+if ((Q.has('auto') || AT !== null) && MUTE) compiled.then(startRun);
 
 // ---------------------------------------------------------------- camera: close, mostly top-down, follows the route's middle
 const FWD = Math.SQRT1_2;
@@ -204,73 +701,235 @@ function routeMid(b) {     // the average of the route around now: no zigzag, no
   for (let t = -0.9; t <= 0.9001; t += 0.3) { const p = posAt(P, b + t); x += p.x; z += p.z; n++; }
   return { x: x / n, z: z / n };
 }
+// special shots. Jerry (2026-12-16): the high view is the everyday one, but there can be plenty of unusual moments.
+// A shot only takes over in a long rest with no taps, and the high view is back before the next tap comes.
+const SHOTS = [
+  // (bar 20's low shot among the canyon's rocks was taken out 2026-12-18: Jerry, the camera jumping about in the canyon
+  // was the most annoying thing; the official levels keep one view while you play)
+  { a: 121.2, ramp: 3.0, pre: [122.6, 0.2], b: 128.5, out: 2.6, pose: skyPose },   // (round 11, Jerry: longer on the aurora; round 13, Jerry 2026-12-20: begin the move earlier: from 121.2 it leans a fifth of the way while the last taps come (123.5), then on up, full by 125.5)
+    // bar 32: down on the snow, looking up at the aurora while morning comes; back up for the crown's tap
+  // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
+  // (round 11, Jerry 2026-12-20: the crystals and the ice cliff switched the camera far too often; their shots are gone, the view turns slowly instead: camview.js)
+  // (round 11: the planet's tip-up shot is gone: it is seen through the bath's window from the everyday view, camview.js)
+  // (round 14, Jerry 2026-12-20 11:03: the bear's second appearance came with a hard cut, left over from before: the shot down beside her bed is gone; the everyday view leans slowly toward the bed instead, camview.js)
+];
+// the planet (the film, bar 58.1: huge, crimson, banded, over dark clouds and black trunks): from just behind the line,
+// low, looking on along it and up into the sky
+function planetPose(b, o, portrait) {
+  // (no cut: Jerry 2026-12-17, the camera only ever moves like a camera on a crane; here it stays where it is, draws
+  // back a little and tips up until the planet fills the top of the picture)
+  const h = R.head, Pp = world.planetAt || { x: h.x + 400, y: 130, z: h.z }, Y = h.y || 0;
+  const dx = Pp.x - h.x, dz = Pp.z - h.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
+  o.pos.set(camP0.x - ux * 3, camP0.y - 2, camP0.z - uz * 3);
+  o.look.set(h.x + ux * 60, Y + 60 * Math.tan(portrait ? 0.32 : 0.3), h.z + uz * 60);
+  o.fov = portrait ? 70 : 46;
+}
+// her room at dusk (the film, bar 63.4: the bed by the tall window, blue light): from the near side of the way, down at
+// the height of the bed, the line running across in front of it
+function duskPose(b, o, portrait) {
+  const h = R.head, B = world.duskBed; if (!B) { o.pos.set(h.x - 10, (h.y || 0) + 9, h.z - 10); o.look.set(h.x, h.y || 0, h.z); o.fov = 50; return; }
+  const Y = h.y || 0, back = portrait ? 25 : 19, aim = { x: B.x + B.fx * 1.5 + B.ux * 1.5, z: B.z + B.fz * 1.5 + B.uz * 1.5 };
+  const go = ((h.x - aim.x) * B.ux + (h.z - aim.z) * B.uz) * (portrait ? 0.7 : 0.35);      // it turns a little after the line as it goes by (a tall picture: more)
+  o.pos.set(aim.x - B.fx * back + B.ux * (go * 0.5 - (portrait ? 3 : 4)), Y + (portrait ? 5.0 : 4.2), aim.z - B.fz * back + B.uz * (go * 0.5 - (portrait ? 3 : 4)));
+  o.look.set(aim.x + B.ux * go, Y + 3.4, aim.z + B.uz * go);
+  o.fov = portrait ? 66 : 48;
+}
+// the crystals (the film, bar 49: she stands tiny on the top of a crystal, bamboo all round, light high above): from
+// down at the water beside them, the picture tipped up; it pans after the line
+function crystalPose(b, o, portrait) {
+  const h = R.head, c = posAt(P, 206.4);
+  o.pos.set(c.x - (portrait ? 8.5 : 9.5), portrait ? 0.55 : 0.5, c.z - (portrait ? 9 : 7.5));
+  const f = portrait ? 0.9 : 0.5;                    // a tall picture is narrow: follow the line more
+  o.look.set(lerp(c.x, h.x, f), (h.y || 0) + (portrait ? 3.6 : 2.6), lerp(c.z, h.z, portrait ? 0.9 : 0.6) + 1);
+  o.fov = portrait ? 74 : 62;
+}
+// the ice cliff (the film, bar 55: a great face of ice under a magenta sky, her tiny on its top): from out in the air
+// beside the cliff, a little above its edge, the camera going along with the line and slowly drawing back
+function cliffPose(b, o, portrait) {
+  const h = R.head, F = world.icefall ? world.icefall.position : { x: h.x - 1.5, z: h.z + 10 }, k = clamp((b - 219.8) / 4, 0, 1);
+  const back = (portrait ? 44 : 40) + 8 * k, Y = F.y || 0;                    // (Y: the cliff's top, as high as the crystals left the line)
+  o.pos.set(F.x - back * 0.8, Y + 1.6 - 1.2 * k, F.z + (portrait ? 16 : 24) + 4 * k);     // out over the valley, a little ahead: the cliff top runs away from it, the falls in front
+  o.look.set(F.x, Y + (portrait ? -4 : -6), F.z - (portrait ? 2 : 5));
+  o.fov = portrait ? 70 : 52;
+}
+const shot = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 50 };
+function skyPose(b, o, portrait) {
+  // (2026-12-21, Jerry: the camera jerked twice here. The pose took its heading from the stretch the line was on, so
+  // it swung 90 degrees at each of the taps at 123 and 123.5, and again at 128, while the view was leaning into the
+  // shot. Its heading is now one: that of the long stretch under the aurora, 123.5 to 128.)
+  const h = R.head, p = posAt(P, 125), d = p.dir === 'A' ? [1, 0] : [0, 1], s = [-d[1], d[0]];
+  const back = portrait ? 9 : 7.5, off = portrait ? 0.3 : 1.3;        // a tall picture is narrow: keep the line near the middle
+  // (as the dawn comes, 126.2 on, the view itself rises and looks down toward the line again, so the way back to the
+  // everyday camera never loses the line or looks at empty sky)
+  const dn = state === 'end' ? 0 : smoother(clamp((b - 125.9) / 2.0, 0, 1)), bk = back + 5 * dn, ld = 40 - 33 * dn;
+  o.pos.set(h.x - d[0] * bk + s[0] * off, (portrait ? 2.2 : 1.8) + 8.5 * dn, h.z - d[1] * bk + s[1] * off);
+  const up = state === 'end' ? 20 * ease.inOut(clamp((performance.now() - since) / 4500, 0, 1)) : 0;   // after the crown: tip up into the sky
+  o.look.set(h.x + d[0] * ld, 9.2 * (1 - dn) + 0.6 * dn + up, h.z + d[1] * ld);
+  o.fov = portrait ? 64 : 52;
+}
+
+function shotWeight(b) {
+  for (const S of SHOTS) if (b > S.a && b < S.b) {
+    const win = S.pre ? (b < S.pre[0] ? S.pre[1] * smoother(clamp((b - S.a) / (S.pre[0] - S.a), 0, 1)) : S.pre[1] + (1 - S.pre[1]) * smoother(smoothIn(b - S.pre[0], S.ramp))) : smoothIn(b - S.a, S.ramp);
+    return { S, w: Math.min(win, 1 - smoothIn(b - (S.b - (S.out || S.ramp)), S.out || S.ramp)) };
+  }
+  return null;
+}
+const smoother = k => k * k * k * (k * (k * 6 - 15) + 10);
+const camP = new THREE.Vector3(), camT = new THREE.Vector3(), camP0 = new THREE.Vector3();
+function routeAhead(b) {   // the average of the next three beats of the route
+  let x = 0, z = 0, n = 0;
+  for (let t = 0; t <= 3.0001; t += 0.3) { const p = posAt(P, b + t); x += p.x; z += p.z; n++; }
+  return { x: x / n, z: z / n };
+}
 function updateCam(b, dt) {
   const portrait = innerHeight > innerWidth;
   const m = R.alive ? routeMid(b) : { x: R.head.x, z: R.head.z };
-  const lead = portrait ? 8.5 : 5.5;            // the line sits low; most of the picture is the way ahead
+  if (portrait && R.alive) {        // a tall picture is narrow: lean the view toward where the way is going, so a long run doesn't leave the screen
+    const f = routeAhead(b); m.x = lerp(m.x, f.x, 0.45); m.z = lerp(m.z, f.z, 0.45);
+  }
+  const F = R.alive && world.camFocus ? world.camFocus(b) : null;   // the big tree's move (bar 23.4): the aim leans toward it (world.js camGuess does the same)
+  if (F) { m.x = lerp(m.x, F.x, F.w); m.z = lerp(m.z, F.z, F.w); }                                 // (round 8 check: was 0.35 over two beats with a field of view of 64; in a tall picture fewer
+                                    // than 3 beats of the way were in sight 9 % of the time, now 1.4 %, as in a wide one)
+  const lead = portrait ? 3 : 3.5;              // the line sits a little below the middle; most of the picture is the way ahead
+                                                // (self-check 2026-12-16: was 8.5/5.5, the head sat at ~73 % of the height; R2 wants 55-65 %)
   const tx = m.x + FWD * lead, tz = m.z + FWD * lead;
   if (!cs.init) { cs.x = tx; cs.z = tz; cs.init = true; }
   const k = 1 - Math.exp(-dt * (R.alive ? 10 : 2)); cs.x += (tx - cs.x) * k; cs.z += (tz - cs.z) * k;
-  const dropK = b > DROP - 0.5 && b < DROP + 3 ? Math.exp(-Math.max(0, b - DROP) * 1.2) * smoothIn(b - (DROP - 0.5), 0.5) : 0;
-  const D = (portrait ? 29 : 24) * (1 - 0.07 * dropK), pitch = THREE.MathUtils.degToRad(portrait ? 46 : 40);
+  const V = viewAt(b, portrait);               // this section's view (camview.js: round 10, after the official 情人节)
+  const D = (portrait ? 26 : 19.5) * V.far, pitch = THREE.MathUtils.degToRad((portrait ? 46 : 40) + V.tilt);   // self-check 2026-12-16: was 29/24; a little closer so the line is ~5 % of the short side (R1)
   cs.shake *= Math.exp(-dt * 6);
   const sx = (Math.random() - 0.5) * cs.shake, sz = (Math.random() - 0.5) * cs.shake;
-  const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05;     // a little off the diagonal, drifting slowly: never a flat plan view
-  cam.position.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
-  cam.lookAt(cs.x + sx, 0, cs.z + sz);
+  const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;     // a little off the diagonal, drifting slowly: never a flat plan view
+  const hy = cs.y = (cs.y ?? 0) + (((R.alive ? R.head.y : cs.y) || 0) - (cs.y ?? 0)) * Math.min(1, dt * 6);   // up with the line on the stones (bars 37-40)
+  camP.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D + hy, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
+  camT.set(cs.x + sx, hy, cs.z + sz);
+  let fov = portrait ? 70 : 44;          // portrait: wider (was 58, then 64), the picture is narrow
+  camP0.copy(camP);
+  const sw = shotWeight(b);
+  if (sw && sw.w > 0) {
+    sw.S.pose(b, shot, portrait);
+    // into and out of a shot the camera swings round like a camera on a crane (Jerry 2026-12-17: no jumps): the point
+    // it looks at slides over, and round it the direction, the tilt and the distance turn smoothly, never a straight
+    // line through the scene
+    const e = smoother(clamp(sw.w, 0, 1));
+    const sph = (P0, T0) => { const x = P0.x - T0.x, y = P0.y - T0.y, z = P0.z - T0.z, r = Math.hypot(x, y, z) || 1e-3; return { yaw: Math.atan2(z, x), pit: Math.asin(clamp(y / r, -1, 1)), r }; };
+    const A = sph(camP, camT), B2 = sph(shot.pos, shot.look);
+    let dy = B2.yaw - A.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
+    const yaw = A.yaw + dy * e, pit = lerp(A.pit, B2.pit, e), r = Math.exp(lerp(Math.log(A.r), Math.log(B2.r), e));
+    camT.lerp(shot.look, e);
+    camP.set(camT.x + Math.cos(pit) * Math.cos(yaw) * r, camT.y + Math.sin(pit) * r, camT.z + Math.cos(pit) * Math.sin(yaw) * r);
+    fov = lerp(fov, shot.fov, e);
+  }
+  if (state === 'play' || state === 'end') fov += breath(b) * (1 - (sw ? clamp(sw.w, 0, 1) : 0));   // (a special shot has its own motion)
+  const o = window.__camOverride;                         // self-check: look at one thing up close ({ pos, look, fov } arrays)
+  if (o) { camP.fromArray(o.pos); camT.fromArray(o.look); fov = o.fov || fov; }
+  cam.position.copy(camP); cam.lookAt(camT);
+  if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
 }
 const smoothIn = (v, w) => clamp(v / w, 0, 1);
+// the camera breathes with the music (round 8, after The Starry Flight, where the view pulls with each wing beat): on
+// every beat it leans in a hair, a little more on the first of the bar, softly, and drifts in and out over four bars;
+// more where the chart is busy (the taps around now stand in for how loud the music is). Felt more than seen.
+const DENS = (() => {
+  const n = END + 12, d = new Float32Array(n);
+  for (const t of taps) for (let i = Math.max(0, Math.floor(t) - 4); i < Math.min(n, Math.floor(t) + 4); i++) d[i]++;
+  let mx = 0; for (const v of d) mx = Math.max(mx, v); for (let i = 0; i < n; i++) d[i] /= mx || 1; return d;
+})();
+function breath(b) {
+  if (b < 0) return 0;
+  const x = b - Math.floor(b), down = Math.floor(b) % 4 === 0;
+  const c = clamp(x / 0.18, 0, 1), push = c * c * (3 - 2 * c) * Math.exp(-x * 4);   // (a soft push: 0.1 s in, half a beat out)
+  const e = 0.35 + 0.65 * DENS[clamp(Math.floor(b), 0, DENS.length - 1)];
+  return -(down ? 0.7 : 0.4) * push * e + Math.sin(b * Math.PI / 8) * 0.25;     // degrees of the field of view (within 1 in all)
+}
+
+// ---------------------------------------------------------------- the frame rate (round 8, after The Starry Flight): when a
+// device can't keep up, draw fewer pixels (steps of the screen's own resolution); when it has room again, step back up
+const GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, ts: [], good: 0, skip: 120 }, STEPS = [1, 0.85, 0.7, 0.58];
+function govern(ms) {
+  if (!GOV.on || state !== 'play') { GOV.ts.length = 0; GOV.skip = 60; return; }
+  if (GOV.skip > 0) { GOV.skip--; return; }                   // (not just after a start: shaders, textures)
+  GOV.ts.push(ms); if (GOV.ts.length < 90) return;
+  const q = GOV.ts.slice().sort((a, b) => a - b), p75 = q[Math.floor(q.length * 0.75)], p90 = q[Math.floor(q.length * 0.9)];
+  GOV.ts.length = 0;
+  let to = GOV.i;
+  if (p75 > 22 && GOV.i < STEPS.length - 1) { to = GOV.i + 1; GOV.good = 0; }
+  else if (p90 < 14.5 && GOV.i > 0) { if (++GOV.good >= 4) { to = GOV.i - 1; GOV.good = 0; } }
+  else GOV.good = 0;
+  if (to !== GOV.i) { GOV.i = to; renderer.setPixelRatio(PR0 * STEPS[to]); resize(); GOV.skip = 30; }
+}
 
 // ---------------------------------------------------------------- loop
 let last = performance.now(), fpsT = 0, fpsN = 0;
 const stats = { frames: 0, fails: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
+  govern(ms);
   let b = R.lastB;
+  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
+    post.render(scene, cam, look); if (window.__g) window.__g.state = state; return;
+  }
+  if (state === 'play' && !MUTE && ms > 700 && now - since > 1500) {   // not drawn for most of a second: nobody was watching; hold where the picture stopped
+    pause(); post.render(scene, cam, look); return;
+  }
   if (state === 'play') {
     b = music.beatAt(now) - music.latency / SPB;
-    if (AUTO) while (R.autoK <= LASTC && P[R.autoK].beat <= b) { tapAt(P[R.autoK].beat); R.autoK++; }
+    if (b < holdB) b = holdB; else holdB = -Infinity;  // just after a pause: wait for the music to come back to where we were
+    if (b < R.start) b = R.start;                      // the first frame after building a run can carry an older time stamp
+    if (AT !== null && b > AT) b = AT;                 // ?at: hold the picture on that beat
+    while (R.autoK <= LASTC && P[R.autoK].beat <= b && (AUTO || P[R.autoK].beat < R.assist)) { tapAt(P[R.autoK].beat); R.autoK++; }
     stepLine(b);
     if (R.mode === 'free') {
       const d = distToPath(P, R.head.x, R.head.z, b - 6, b + 6);
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }
-    for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; toast(gm.memory); }
-    if (R.lastB < DROP && b >= DROP) look.flash = 0.5;
-    if (R.lastB < CANYON && b >= CANYON) look.flash = 0.8;
-    if (R.lastB < SNOW && b >= SNOW) look.flash = 0.7;
-    if (R.lastB < CAVE && b >= CAVE) look.flash = 0.3;
-    if (R.lastB < AURORA && b >= AURORA) look.flash = 0.5;
+    for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; }   // no words on screen (Jerry, 2026-12-16)
+    // a crown or a save point is a place to come back to only when it was played by hand (Jerry 2026-12-20: the auto line,
+    // left running, must not give revive points further on than he has played)
+    for (const cr of world.crowns) if (!cr.taken && R.mode === 'path' && b >= cr.beat) {      // a crown: a fall after this goes back to it
+      world.takeCrown(cr); R.crownTaken = true;
+      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, gems: R.gems, good: R.good };
+    }
+    if (!AUTO || MUTE) for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
+      R.crown = { beat: sv.beat, respawn: sv.respawn, gems: R.gems, good: R.good, save: true };
+    if (AUTO) R.usedAuto = true;                                // (a run the auto line helped never counts for a record)
     if (R.alive && b >= END) finish();
     R.lastB = b;
   }
-  if (state === 'end') b = R.lastB = music.beatAt(now) - music.latency / SPB;
+  if (state === 'end') b = R.lastB = Math.min(END + 1.5, music.beatAt(now) - music.latency / SPB);   // the line comes to rest beside her bed
   // line meshes
   if (R.alive) {
     const c = R.corners[R.corners.length - 1];
-    placeSeg(live, c.x, c.z, R.head.x, R.head.z);
-    head.position.set(R.head.x, LINE_W / 2, R.head.z);
-    headGlow.position.set(R.head.x, LINE_W + 0.3, R.head.z);
+    placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
+    head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
+    headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); headGlow.visible = SET.skin === 'glow';
+    PHONES.rotation.y = R.dir === 'A' ? Math.PI / 2 : 0;
+    live.material = segMat(c.b ?? -99); const am = amberAt(b); head.material = am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
   }
+  compUpdate(b);
+  { const on = b >= AMBEREND && R.start < AMBEREND; AMBERHEAD.visible = AMBERGLOW.visible = on;          // the amber line has stopped, under the pillar
+    if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
+  guide.o.visible = guide.on && R.alive && state !== 'title'; guide.m.uniforms.uB.value = b;
   const L = world.update(b, dt, R.head, cam.position);
-  scene.fog.color.copy(L.bg); scene.background = scene.fog.color;
-  const dark = L.night || L.cave || L.aurora;
-  look.exposure = L.ex; look.bloom = dark ? 0.95 : L.canyon ? 0.4 : L.snow ? 0.45 : 0.5; look.aces = dark ? 0.2 : L.canyon || L.snow ? 0.5 : 0.35; look.sat = dark ? 1.0 : L.canyon ? 1.05 : L.snow ? 0.95 : 0.9;
+  scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
+  look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too
+  look.grade = GRADE.k; look.gradeS = GRADE.shade; look.gradeL = GRADE.light;          // one light over the whole picture (look.js)
+  const fl = world.flicker(b);
+  if (SET.calm) { fl.ex = 1 + (fl.ex - 1) * 0.25; fl.sat = 1 + (fl.sat - 1) * 0.3; fl.tear *= 0.2; fl.split *= 0.2; fl.desat *= 0.3; }   // (settings: fewer flashes)                                                         // the swing tree (bar 45): the picture flickers
+  look.exposure *= fl.ex; look.sat *= fl.sat; look.tear = fl.tear; look.split = fl.split; look.desat = fl.desat; look.seed = fl.seed;
+  const fx = world.fx(b); look.sketch = fx.sketch; look.wipe = fx.wipe; look.wipeA = fx.wipeA; look.pix = fx.pix; look.black = fx.black; look.gray = fx.gray;   // the film's line drawing, white sweep, white squares, black, black and white
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
   post.render(scene, cam, look);
-  $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';
+  if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
+  autoBarUpdate(b);
   stats.frames++;
-  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; }
-  window.__g = { state, beat: +b.toFixed(2), mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps };
+  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')}`; }
+  window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
-let toastT = null;
-function toast(text) {
-  const el = $('toast'); el.innerHTML = `<small>记忆碎片</small>${text}`; el.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200);
-}
-window.__dbg = { scene, cam, renderer, look, get world() { return world; }, get R() { return R; } };
-renderer.compile(scene, cam);
+window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
+window.__dbg = { THREE, P, scene, cam, renderer, look, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
 requestAnimationFrame(frame);

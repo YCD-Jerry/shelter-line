@@ -24,6 +24,60 @@ export function buildPath(tapBeats, startBeat, endBeat) {
   return pts;
 }
 
+// Where the line is carried up off the ground. Bars 36-38 (the film, bar 36: she stands on a stone that rises, more
+// stones rise; Jerry 2026-12-17: the stones go up and up, and the ground can go up with them, never back down): the
+// stones carry the line up onto high ground (HIGH), and it runs on up there to the black of bar 48, where it is set
+// down unseen. Bars 51-52, in the long rest: the tips of the crystals in the bamboo shallows (the film: she stands on
+// the top of a crystal) carry it up onto the ice cliff (bars 53-56), whose top is that much higher: it is not set
+// down again before the second crown. The height of the route is a smooth rise and fall, taken at the corners and at a few bends
+// (BENDS) in a long straight run, straight in between: every piece of the line stays one straight block, tilted a
+// little where it climbs.
+export const HIGH = 7.5;
+// Round 11 (Jerry 2026-12-20: the film has gaps between the stones, keep them; the line may jump a gap from nothing, as
+// official levels do, but it must stay smooth: no kinks, no risers). So the line is never sloped and never bent up or
+// down: it runs flat on a stone, and at the gap to the next, higher stone the head alone jumps an arc over it (the
+// trail breaks in the air and goes on where it lands; a tap in the air does nothing), half a beat from any tap.
+// At the black of bar 48 it runs off the high ground's edge and drops to the grass the same way.
+// The crystals (bars 52-53, a rest with no taps): three such jumps from one cluster's points to the next, higher one.
+// (c: null: never set down; what comes after stands this high)
+export const LIFTS = [
+  { a: 140.38, b: 148.62, c: 189.35, d: 189.8, h: HIGH, arc: 0.55,
+    hops: [[140.38, 140.62], [141.38, 141.62], [142.38, 142.62], [143.38, 143.62], [144.38, 144.62], [146.5, 146.74], [148.38, 148.62]], down: [189.35, 189.8] },
+  { a: 205.9, b: 207.4, c: null, d: null, h: 3.4, arc: 0.85, hops: [[205.9, 206.28], [206.46, 206.84], [207.02, 207.4]] },
+];
+export const LIFT = LIFTS[0];
+export function liftAt(beat) {
+  let y = 0;
+  for (const L of LIFTS) {
+    const n = L.hops.length; let lv = 0, air = false;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = L.hops[i]; if (beat <= a) break;
+      if (beat >= b) { lv = (i + 1) / n; continue; }
+      const t = (beat - a) / (b - a); lv = (i + t) / n; y += L.arc * 4 * t * (1 - t); air = true; break;
+    }
+    let ly = L.h * lv;
+    if (L.down && beat > L.down[0]) {           // off the edge: a little hop out, then down onto the grass
+      const t = Math.min(1, (beat - L.down[0]) / (L.down[1] - L.down[0]));
+      ly = L.h * (1 - t * t) + (t < 1 ? 0.6 * Math.sin(Math.PI * Math.min(1, t * 1.6)) * (1 - t) : 0);
+    }
+    y += ly;
+  }
+  return y;
+}
+// the jumps (beats in the air): [a, b] each
+export const HOPS = LIFTS.flatMap(L => L.down ? [...L.hops, L.down] : L.hops);
+export function hopAt(beat) { for (const h of HOPS) if (beat > h[0] && beat < h[1]) return h; return null; }
+export const BENDS = [...HOPS.flat(), 380].sort((a, b) => a - b);   // (380: bar 96, where the amber line stops and the pink one goes on: main.js)
+export function yAt(pts, beat) {
+  if (hopAt(beat)) return liftAt(beat);
+  const i = segAt(pts, beat), p = pts[i], q = pts[i + 1];
+  let b0 = p.beat, b1 = q && q.beat > p.beat ? q.beat : Infinity;
+  for (const k of BENDS) { if (k > b0 && k <= beat) b0 = k; if (k > beat && k < b1) b1 = k; }
+  if (!isFinite(b1)) return liftAt(b0);
+  const ya = liftAt(b0), yb = liftAt(b1), t = Math.min(1, Math.max(0, (beat - b0) / (b1 - b0)));
+  return ya + (yb - ya) * t;
+}
+
 // index of the segment that holds `beat` (segment i goes from pts[i] to pts[i+1])
 export function segAt(pts, beat) {
   let lo = 0, hi = pts.length - 2;

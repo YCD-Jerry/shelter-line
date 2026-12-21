@@ -2,6 +2,9 @@
 // Tone map: AgX (Blender's view transform) or ACES, blended by look.aces (0..1) so sections tuned on
 // either keep their look and the switch between them is a smooth crossfade. Also meadow's extras:
 // contrast, desat (to black and white), split (RGB split, in uv), tear (horizontal band displacement).
+// Shelter round 5 (the film's own effects): sketch (the picture as a line drawing, blue ink on white paper, the pink
+// line and anything glowing kept), pix (the picture breaks into white squares), wipe (a white brush sweep, right to left),
+// black (all dark but the line).
 import * as THREE from 'three';
 
 const FS_VS = `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -42,13 +45,30 @@ export class Post {
         for (int i = -14; i <= 14; i++) { float x = float(i); if (abs(x) > r) continue;
           float w = exp(-0.5 * x * x / (sigma * sigma)); acc += texture2D(t, vUv + dir * x).rgb * w; ws += w; }
         gl_FragColor = vec4(acc / ws, 1.0); }`, { t: { value: null }, dir: { value: new THREE.Vector2() }, sigma: { value: 2 } });
+    // contact shade (2026-12-21): where things meet (a prop and the floor, a trunk and the grass, the line and the ground)
+    // the picture darkens a little, so things sit in the world instead of lying on it. From the depth alone, at half size:
+    // pairs of taps either side of the pixel; a flat plane gives nothing, a crease or a foot gives shade.
+    this.aoP = this.pass(`uniform sampler2D tD; uniform vec2 px; uniform float near, far, p11, rad; varying vec2 vUv;
+      float lin(vec2 p){ float d = texture2D(tD, p).x; return near * far / (far - d * (far - near)); }
+      float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ float d0 = texture2D(tD, vUv).x; if (d0 > 0.9999) { gl_FragColor = vec4(0.0); return; }
+        float z = lin(vUv), ru = rad * p11 * 0.5 / z, a0 = hh(vUv / px) * 6.2832, occ = 0.0, wsum = 0.0;
+        vec2 asp = vec2(px.x / px.y, 1.0);
+        for (int i = 0; i < 6; i++) { float fi = float(i), a = a0 + fi * 2.39996, rr = ru * (0.3 + 0.7 * sqrt((fi + 0.5) / 6.0)); vec2 o = vec2(cos(a), sin(a)) * rr * asp;
+          float za = lin(vUv + o), zb = lin(vUv - o), da = z - za, db = z - zb;
+          float w = (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(da))) * (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(db)));
+          occ += clamp((da + db - 0.006 * z) / (rad * 0.8), 0.0, 1.0) * w; wsum += 1.0; }
+        gl_FragColor = vec4(vec3(occ / wsum), 1.0); }`, { tD: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 500 }, p11: { value: 1 }, rad: { value: 0.7 } });
     this.final = this.pass(AGX + `
+      uniform sampler2D tAO; uniform float ao;
       uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, lift, flash, fade, fail;
-      uniform float aces, con, desat, split, tear, seed, topHaze; uniform vec3 hazeCol;
-      uniform vec3 tint, fadeCol; varying vec2 vUv;
+      uniform float aces, con, desat, split, tear, seed, topHaze, sketch, pix, wipe, wipeA, black, gray; uniform vec2 px; uniform vec3 hazeCol;
+      uniform vec3 tint, fadeCol, dipCol, gradeS, gradeL; uniform float dip, grade; varying vec2 vUv;
       float h1(float n){ return fract(sin(n * 127.1 + seed * 13.7) * 43758.5453); }
       vec3 acesT(vec3 x){ vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float lumL(vec2 p){ vec3 c = texture2D(tS, p).rgb; return log2(dot(c, vec3(0.2126, 0.7152, 0.0722)) + 0.02); }
       void main(){
         vec2 uv = vUv;
         if (tear > 0.001) {
@@ -59,27 +79,69 @@ export class Post {
         }
         vec3 c = split > 0.0001 ? vec3(texture2D(tS, uv + vec2(split, 0.0)).r, texture2D(tS, uv).g, texture2D(tS, uv - vec2(split, 0.0)).b)
                                 : texture2D(tS, uv).rgb;
+        if (ao > 0.001) { float k = texture2D(tAO, uv).r * ao * (1.0 - smoothstep(0.9, 1.7, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // (not on things that give light)
+          c *= mix(vec3(1.0), mix(vec3(0.34, 0.32, 0.42), gradeS * 0.5, 0.35 * grade), clamp(k, 0.0, 1.0)); }
         vec3 b = texture2D(tB1, uv).rgb * 0.55 + texture2D(tB2, uv).rgb * 0.4 + texture2D(tB3, uv).rgb * 0.35;
         c = (c + b * bloom) * exposure * tint;
         c += flash;
         vec3 d = aces > 0.999 ? acesT(c) : aces < 0.001 ? agx(c) : mix(agx(c), acesT(c), aces);
         float l = dot(d, vec3(0.2126, 0.7152, 0.0722));
+        if (grade > 0.001) {       // one light over the whole picture: darks toward the place's shade, lights toward its sun
+          vec3 gS = mix(vec3(1.0), gradeS, (1.0 - smoothstep(0.05, 0.6, l)) * grade * 0.55);
+          vec3 gL = mix(vec3(1.0), gradeL, smoothstep(0.45, 1.0, l) * grade * 0.22);
+          d *= gS * gL; l = dot(d, vec3(0.2126, 0.7152, 0.0722));
+          d = l + (d - l) * (1.0 + 0.08 * grade);           // (the shade's sky colour greys a warm place a little: give it back)
+        }
         d = l + (d - l) * sat * (1.0 - 0.65 * fail);
         d = (d - 0.45) * con + 0.45;
         if (desat > 0.001) { float bw = smoothstep(0.38, 0.52, l); d = mix(d, vec3(bw), desat); }
+        vec3 src0 = texture2D(tS, uv).rgb;
+        float keepL = smoothstep(0.12, 0.3, src0.r - src0.g) * smoothstep(0.02, 0.12, src0.b - src0.g);     // the pink line (always kept)
+        if (gray > 0.001) {        // black and white, all but the pink line and what glows red (the film, bars 59-62: red boxes in a grey wood)
+          float keepR = smoothstep(0.4, 0.62, (d.r - max(d.g, d.b)) / max(d.r, 0.02)) * smoothstep(0.06, 0.2, d.r);
+          float g0 = dot(d, vec3(0.2126, 0.7152, 0.0722)); vec3 gy = vec3(clamp((g0 - 0.5) * 1.12 + 0.5, 0.0, 1.0));
+          d = mix(d, gy, gray * (1.0 - max(keepL, keepR)));
+        }
+        if (sketch > 0.001) {      // edges of the light (log luminance, Sobel) drawn in blue ink on white paper
+          vec2 o = px * 1.25;
+          float a = lumL(uv + vec2(-o.x, -o.y)), b2 = lumL(uv + vec2(0.0, -o.y)), c2 = lumL(uv + vec2(o.x, -o.y));
+          float d2 = lumL(uv + vec2(-o.x, 0.0)), f2 = lumL(uv + vec2(o.x, 0.0));
+          float g2 = lumL(uv + vec2(-o.x, o.y)), i2 = lumL(uv + vec2(0.0, o.y)), j2 = lumL(uv + vec2(o.x, o.y));
+          float gx = (c2 + 2.0 * f2 + j2) - (a + 2.0 * d2 + g2), gy = (g2 + 2.0 * i2 + j2) - (a + 2.0 * b2 + c2);
+          float e = smoothstep(0.55, 1.6, length(vec2(gx, gy)));
+          vec3 paper = vec3(0.975, 0.98, 0.99), ink = vec3(0.24, 0.42, 0.78);
+          float keep = max(keepL, smoothstep(1.6, 3.0, max(src0.r, max(src0.g, src0.b))));                 // the line and what glows
+          vec3 sk = mix(paper, ink, e * 0.9);
+          d = mix(d, mix(sk, d, keep), sketch);
+        }
+        if (pix > 0.001) {         // the picture breaks into white squares, big ones and small ones, until it is all white
+          vec2 q1 = floor(vUv * vec2(32.0, 18.0)), q2 = floor(vUv * vec2(96.0, 54.0));
+          float w = max(step(h2(q1), pix * 1.15 - 0.15), step(h2(q2 + 7.1), pix * 1.3));
+          d = mix(d, vec3(1.0), w * (1.0 - keepL));
+        }
+        if (wipeA > 0.001) {       // a white brush sweep from the right, ragged at its edge
+          float edge = 1.0 - wipe * 1.35 + (h2(vec2(floor(vUv.y * 22.0), 3.0)) - 0.5) * 0.18 + sin(vUv.y * 31.0) * 0.02;
+          d = mix(d, vec3(0.985), wipeA * smoothstep(edge - 0.02, edge + 0.02, vUv.x) * (1.0 - keepL));
+        }
+        if (black > 0.001) d = mix(d, vec3(0.0), black * (1.0 - keepL));   // all dark but the line
         // soft fade into the fog colour toward the top of the picture (the corridor ends in haze, not a horizon)
         if (topHaze > 0.001) { vec3 hz = acesT(hazeCol * exposure); d = mix(d, hz, topHaze * smoothstep(0.55, 1.0, vUv.y)); }
         d = d * (1.0 - lift) + lift * vec3(0.93, 0.95, 1.0);
         float r = length((vUv - 0.5) * 2.0) / 1.41421;
         d *= 1.0 - (vig + 0.25 * fail) * pow(clamp(r - 0.25, 0.0, 1.0), 1.6);
+        // a cut: the picture dips into the fog's colour, everything but the line (main.js)
+        if (dip > 0.001) d = mix(d, acesT(dipCol * exposure), dip * (1.0 - keepL));
         d = mix(d, fadeCol, fade);
         gl_FragColor = vec4(clamp(d, 0.0, 1.0), 1.0);
       }`, {
+      tAO: { value: null }, ao: { value: 0 },
       tS: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null },
       exposure: { value: 1 }, bloom: { value: 0.6 }, vig: { value: 0.25 }, sat: { value: 1.05 }, lift: { value: 0 },
       flash: { value: 0 }, fade: { value: 0 }, fail: { value: 0 },
       aces: { value: 0 }, con: { value: 1 }, topHaze: { value: 0 }, hazeCol: { value: new THREE.Color(1, 1, 1) }, desat: { value: 0 }, split: { value: 0 }, tear: { value: 0 }, seed: { value: 0 },
-      tint: { value: new THREE.Vector3(1, 1, 1) }, fadeCol: { value: new THREE.Vector3(1, 1, 1) },
+      sketch: { value: 0 }, pix: { value: 0 }, wipe: { value: 0 }, wipeA: { value: 0 }, black: { value: 0 }, gray: { value: 0 }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+      tint: { value: new THREE.Vector3(1, 1, 1) }, fadeCol: { value: new THREE.Vector3(1, 1, 1) }, dip: { value: 0 }, dipCol: { value: new THREE.Color(1, 1, 1) },
+      grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
     });
     this.rts = [];
   }
@@ -92,10 +154,11 @@ export class Post {
     for (const r of this.rts) r.dispose();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.W = w; this.H = h;
-    this.scene = mk(w, h, { depthBuffer: true, samples: 4 });
+    this.scene = mk(w, h, { depthBuffer: true, samples: 4 }); this.scene.depthTexture = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h));
+    this.ao = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }); this.aot = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType });
     this.b2 = mk(w >> 1, h >> 1); this.b2t = mk(w >> 1, h >> 1); this.b4 = mk(w >> 2, h >> 2);
     this.b8 = mk(w >> 3, h >> 3); this.b8t = mk(w >> 3, h >> 3); this.b16 = mk(w >> 4, h >> 4); this.b16t = mk(w >> 4, h >> 4);
-    this.rts = [this.scene, this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
+    this.rts = [this.scene, this.scene.depthTexture, this.ao, this.aot, this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
   run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
   blur(src, tmp, sigma) {
@@ -113,13 +176,20 @@ export class Post {
       this.down.u.t.value = a.texture; this.down.u.px.value.set(1 / a.width, 1 / a.height); this.run(this.down, b);
     }
     this.blur(this.b2, this.b2t, 5 * s / 2); this.blur(this.b8, this.b8t, 20 * s / 8); this.blur(this.b16, this.b16t, 56 * s / 16);
+    const aoK = (look.ao ?? 0.7) * (1 - Math.min(1, (look.sketch ?? 0) * 2)) * (camera.isPerspectiveCamera ? 1 : 0);
+    if (aoK > 0.001) { const a = this.aoP.u; a.tD.value = this.scene.depthTexture; a.px.value.set(1 / this.ao.width, 1 / this.ao.height); a.near.value = camera.near; a.far.value = camera.far; a.p11.value = camera.projectionMatrix.elements[5];
+      this.run(this.aoP, this.ao); this.blur(this.ao, this.aot, 1.3); }
+    this.final.u.tAO.value = this.ao.texture; this.final.u.ao.value = aoK;
     const u = this.final.u;
     u.tS.value = this.scene.texture; u.tB1.value = this.b2.texture; u.tB2.value = this.b8.texture; u.tB3.value = this.b16.texture;
     for (const k of ['exposure', 'bloom', 'vig', 'sat', 'lift', 'flash', 'fade', 'fail', 'aces', 'con', 'desat', 'split', 'tear', 'seed'])
       if (look[k] !== undefined) u[k].value = look[k];
     u.topHaze.value = look.topHaze ?? 0;
+    u.sketch.value = look.sketch ?? 0; u.pix.value = look.pix ?? 0; u.wipe.value = look.wipe ?? 0; u.wipeA.value = look.wipeA ?? 0; u.black.value = look.black ?? 0; u.gray.value = look.gray ?? 0; u.px.value.set(1 / this.W, 1 / this.H);
     if (look.hazeCol) u.hazeCol.value.copy(look.hazeCol);
     if (look.tint) u.tint.value.set(...look.tint);
+    u.dip.value = look.dip ?? 0; if (look.dipCol) u.dipCol.value.copy(look.dipCol);
+    u.grade.value = look.grade ?? 0; if (look.gradeS) u.gradeS.value.copy(look.gradeS); if (look.gradeL) u.gradeL.value.copy(look.gradeL);
     this.run(this.final, null);
   }
 }
