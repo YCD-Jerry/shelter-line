@@ -518,8 +518,15 @@ $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
 const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
+// the headphones are earned (Jerry 2026-12-21 14:07): locked until the whole level has been cleared once by hand
+const cleared = () => { try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch { return false; } };
+function lockSkins() {
+  const ok = cleared(), b = $('skinSeg').querySelector('[data-v="phones"]');
+  b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked');
+  if (!ok && SET.skin === 'phones') { SET.skin = 'glow'; saveSet(); applySkin(); }
+}
 function showSettings() {
-  seg('qSeg', SET.q); seg('skinSeg', SET.skin);
+  lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`;
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
@@ -529,7 +536,9 @@ function showSettings() {
 for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
   SET.q = b.dataset.v; saveSet(); PR0 = Math.min(devicePixelRatio, QPR(SET.q)); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0;
   renderer.setPixelRatio(PR0); resize(); look.ao = aoFor(SET.q); showSettings(); });
-for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
+for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
+  if (b.dataset.v === 'phones' && !cleared()) { $('skinNote').textContent = t('sk_locked'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  $('skinNote').textContent = ''; SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
 const vol = $('vol'), lat = $('lat');
 for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
 vol.addEventListener('input', () => music.setVolume(vol.value / 100));
@@ -547,6 +556,7 @@ $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
   for (const k of [BEST_KEY, CLEAR_KEY]) try { localStorage.removeItem(k); } catch {}
+  lockSkins(); showSettings();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
 // came (against what the speakers or headphones were playing at that moment) is the delay

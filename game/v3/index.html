@@ -90,6 +90,11 @@
   .seg { display: flex; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; overflow: hidden; flex-shrink: 0; }
   .seg button { font: inherit; font-size: 13px; color: #fff; background: none; border: 0; padding: 6px 12px; cursor: pointer; }
   .seg button.on { background: #ff7ab8; color: #fff; }
+  .seg button.locked { opacity: .45; }
+  .seg button.locked::before { content: '🔒'; margin-right: 4px; font-size: 11px; }
+  .seg button.shake { animation: shake .35s ease; }
+  @keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+  #skinNote { font-size: 12px; opacity: .8; min-height: 0; }
   .tog { font: inherit; font-size: 13px; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 16px; cursor: pointer; min-width: 52px; }
   .tog.on { background: #ff7ab8; border-color: #ff9ccb; }
   .note { font-size: 12px; opacity: .72; padding: 2px 0 8px; line-height: 1.6; }
@@ -165,6 +170,7 @@
     <div class="row"><span data-i18n="quality">画质</span><div class="seg" id="qSeg"><button data-v="auto" data-i18n="q_auto">自动</button><button data-v="high" data-i18n="q_high">高</button><button data-v="mid" data-i18n="q_mid">中</button><button data-v="low" data-i18n="q_low">低</button></div></div>
     <div class="note" id="qNote"></div>
     <div class="row"><span data-i18n="skin">皮肤</span><div class="seg" id="skinSeg"><button data-v="glow" data-i18n="sk_glow">发光</button><button data-v="plain" data-i18n="sk_plain">朴素</button><button data-v="phones" data-i18n="sk_phones">耳机</button></div></div>
+    <div class="note" id="skinNote"></div>
     <div class="row" id="volBox"><span data-i18n="volume">音量</span><input id="vol" type="range" min="0" max="100" step="1"></div>
     <div class="row"><span><span data-i18n="latency">声音延迟</span> <b id="latV">0 ms</b></span><input id="lat" type="range" min="-100" max="300" step="5"></div>
     <div class="note"><span data-i18n="latNote">戴蓝牙耳机、总觉得点了却算晚时，往右调。</span><button id="calBtn" class="link2">跟着节拍点 8 下，自动测</button></div>
