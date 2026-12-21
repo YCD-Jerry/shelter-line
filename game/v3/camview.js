@@ -18,7 +18,9 @@ export const VIEWS = [
   { b: 57, turn: -12, tilt: -3, far: 1.02, ease: 5.5 },
   { b: 62.5, turn: -6, tilt: 0, far: 1, ease: 4.5 },    // the slabs of earth fly in: a little higher, a little round
   { b: 75, turn: -14, tilt: -5, far: 1, ease: 5 }, // the canyon in colour: lower, round along the long runs toward +X (bars 19-20, 23)
-  { b: 78.6, turn: -12, tilt: -11, far: 0.96, ease: 3 }, // (round 16) lower, looking up the canyon: the flood comes down from the falls ahead
+  { b: 79.4, turn: -10, tilt: -16, far: 0.94, ease: 3.4 }, // (round 18, Jerry 2026-12-21 05:08: the film looks up at the mesa the flood bursts from) in bar 20's rest the view sinks and lifts its eyes: the mesa ahead, its foaming top, the torrent
+  { b: 84.6, turn: -10, tilt: -15, far: 0.95, ease: 2 },
+  { b: 87.6, turn: -12, tilt: -14, far: 0.96, ease: 3 },
   { b: 91.3, turn: 8, tilt: -9, far: 1.3, ease: 4 },  // bar 23.4: up and back, round to the right, so the whole of the big tree's move is seen
   { b: 97.6, turn: -14, tilt: -5, far: 1, ease: 4 }, // (and back down once it has its roots in, for the taps of bar 24.4)
   { b: 103, turn: 14, tilt: -5, far: 1, ease: 4.5 }, // late afternoon gold, the snow trees: round the other way, toward the low sun

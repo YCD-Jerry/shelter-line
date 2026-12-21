@@ -3015,6 +3015,76 @@ function makeWorkLamp(r) {
   return { g, w: 0.8, d: 0.8, h: H + 0.3, kind: 'worklamp', react() { tween(0.35, k => { gl.material.opacity = 0.55 + 0.4 * Math.sin(Math.PI * k); }); } };
 }
 // crates and drums stacked by the walls
+// ---- round 18 (Jerry 2026-12-21 04:54: more elements and detail): a few more finished pieces for the rooms of bars 77-92
+function makeSofa(r, col = 0x6f8f6a) {         // a deep three-seat sofa: plinth, three seat cushions, back cushions, rolled arms
+  const g = new THREE.Group(), fab = mat(col, { r: 0.92 }), dark = mat(new THREE.Color(col).multiplyScalar(0.8).getHex(), { r: 0.95 }), leg = mat(0x4a3424, { r: 0.6 });
+  g.add(mesh(rbox(3.0, 0.32, 1.1, 0.1), dark, 0, 0.34, 0));
+  for (let i = 0; i < 3; i++) { g.add(mesh(rbox(0.92, 0.22, 0.9, 0.1), fab, -0.95 + i * 0.95, 0.6, 0.08)); g.add(mesh(rbox(0.9, 0.62, 0.26, 0.12), fab, -0.95 + i * 0.95, 0.96, -0.4)); }
+  for (const sx of [-1, 1]) { const a = mesh(cyl(0.2, 0.2, 1.1, 14), fab, sx * 1.52, 0.72, 0); a.rotation.x = Math.PI / 2; g.add(a); g.add(mesh(rbox(0.36, 0.5, 1.1, 0.08), dark, sx * 1.52, 0.42, 0)); }
+  for (const sx of [-1.35, 1.35]) for (const sz of [-0.42, 0.42]) g.add(mesh(cyl(0.04, 0.03, 0.18, 6), leg, sx, 0.09, sz, false));
+  const pil = mesh(rbox(0.5, 0.42, 0.16, 0.08), mat([0xe8c8b0, 0xd88a8a, 0xf0e0c0][Math.floor(r() * 3)], { r: 0.9 }), 1.0, 0.95, -0.2); pil.rotation.set(-0.3, 0.3, 0.12); g.add(pil);
+  return { g, w: 3.3, d: 1.3, h: 1.3, kind: 'sofa', react() { tween(0.4, k => { pil.position.y = 0.95 + Math.sin(Math.PI * k) * 0.14; }); } };
+}
+function makeFireplace(r) {                    // brick chimney breast, a mantel with stockings and a garland, a fire glowing in it
+  const g = new THREE.Group(), brickT = canvasTex(128, 128, (c, W) => { c.fillStyle = '#8a4a3a'; c.fillRect(0, 0, W, W); const R = rng(5);
+    for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { const v = 0.85 + R() * 0.3; c.fillStyle = `rgb(${Math.round(176 * v)},${Math.round(98 * v)},${Math.round(76 * v)})`; c.fillRect(x * 32 + (y % 2) * 16 + 2, y * 16 + 2, 28, 12); } });
+  brickT.wrapS = brickT.wrapT = THREE.RepeatWrapping; brickT.repeat.set(2, 2.4);
+  const bm = new THREE.MeshStandardMaterial({ map: brickT, roughness: 0.95 }), wood = mat(0x6a4630, { r: 0.6 }), soot = mat(0x1a1210, { r: 1 });
+  g.add(mesh(rbox(2.8, 3.2, 0.8, 0.04), bm, 0, 1.6, -0.1));
+  g.add(mesh(rbox(1.3, 1.1, 0.5, 0.04), soot, 0, 0.62, 0.12, false));
+  g.add(mesh(rbox(3.1, 0.14, 0.62, 0.04), wood, 0, 1.42, 0.12)); g.add(mesh(rbox(2.9, 0.1, 1.0, 0.03), mat(0x8a8078, { r: 0.8 }), 0, 0.05, 0.35));
+  const flames = [], fm = new THREE.MeshBasicMaterial({ color: 0xffa040, toneMapped: false, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 5; i++) { const f = mesh(new THREE.ConeGeometry(0.11, 0.42, 8), fm, -0.36 + i * 0.18, 0.4, 0.2, false); flames.push(f); g.add(f); }
+  for (let i = 0; i < 3; i++) { const l = mesh(cyl(0.07, 0.07, 0.8, 8), mat(0x5a3a24, { r: 0.9 }), 0, 0.18 + (i === 2 ? 0.12 : 0), 0.2 + (i - 1) * 0.06); l.rotation.z = Math.PI / 2 + (i - 1) * 0.3; g.add(l); }
+  const gl = glow(0xff9a40, 2.6, 0.7); gl.position.set(0, 0.5, 0.45); g.add(gl);
+  const SC = [0xc8323a, 0x2e7a4a, 0xf0e6d8];
+  for (let i = 0; i < 3; i++) { const st = new THREE.Group(), c = mat(SC[i], { r: 0.9 }); st.add(mesh(rbox(0.26, 0.42, 0.12, 0.05), c, 0, -0.21, 0)); st.add(mesh(rbox(0.36, 0.14, 0.12, 0.05), c, 0.06, -0.44, 0));
+    st.add(mesh(rbox(0.3, 0.09, 0.14, 0.04), mat(0xf6f2ea, { r: 1 }), 0, -0.02, 0)); st.position.set(-0.8 + i * 0.8, 1.36, 0.45); g.add(st); }
+  for (let i = 0; i < 11; i++) { const b = mesh(sphere(8), mat(0x3a6a40, { r: 0.9 }), -1.4 + i * 0.28, 1.56 + Math.sin(i * 1.3) * 0.03, 0.2); b.scale.set(0.2, 0.14, 0.16); g.add(b);
+    if (i % 2) { const bb = mesh(sphere(8), mat([0xd8323a, 0xf0c040][i % 4 === 1 ? 0 : 1], { r: 0.35, m: 0.3 }), -1.4 + i * 0.28, 1.5, 0.32, false); bb.scale.setScalar(0.06); g.add(bb); } }
+  const clk = mesh(rbox(0.4, 0.5, 0.2, 0.08), mat(0xe8d8b0, { r: 0.5 }), 0.9, 1.74, 0.08); g.add(clk);
+  return { g, w: 3.1, d: 1.1, h: 3.2, kind: 'fireplace', update(t) { flames.forEach((f, i) => { f.scale.set(1, 0.8 + 0.35 * Math.abs(Math.sin(t * 7 + i * 1.7)), 1); }); gl.material.opacity = 0.6 + 0.15 * Math.sin(t * 9); },
+    react() { tween(0.5, k => { gl.scale.setScalar(2.6 * (1 + 0.5 * Math.sin(Math.PI * k))); }); } };
+}
+function makeTrainTrack(r) {                   // a toy train on an oval of wooden track, going round
+  const g = new THREE.Group(), RX = 1.7, RZ = 1.0, tr = mat(0xc8a070, { r: 0.7 });
+  const curve = (u) => new THREE.Vector3(Math.cos(u) * RX, 0, Math.sin(u) * RZ);
+  for (const off of [-0.12, 0.12]) { const pts = []; for (let i = 0; i <= 64; i++) { const u = i / 64 * 6.283, p = curve(u), n = new THREE.Vector3(Math.cos(u) / RX, 0, Math.sin(u) / RZ).normalize(); pts.push(p.addScaledVector(n, off)); }
+    const t = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.05, 5, true), tr, 0, 0.05, 0, false); g.add(t); }
+  for (let i = 0; i < 26; i++) { const u = i / 26 * 6.283, p = curve(u), sl = mesh(rbox(0.1, 0.04, 0.4, 0.01), mat(0x9a7a54, { r: 0.8 }), p.x, 0.02, p.z, false); sl.rotation.y = -Math.atan2(Math.cos(u) * RZ, -Math.sin(u) * RX); g.add(sl); }
+  const cars = [], CC = [0xd84a3a, 0x3a6ad8, 0xf0c040, 0x4a9a5a];
+  for (let i = 0; i < 4; i++) { const c = new THREE.Group(), m = mat(CC[i], { r: 0.45 }); c.add(mesh(rbox(0.36, 0.22, 0.24, 0.05), m, 0, 0.17, 0));
+    if (!i) { c.add(mesh(rbox(0.16, 0.18, 0.24, 0.04), m, -0.1, 0.36, 0)); c.add(mesh(cyl(0.05, 0.06, 0.16, 8), mat(0x2a2a2a, { r: 0.5 }), 0.1, 0.36, 0)); }
+    for (const sx of [-0.11, 0.11]) for (const sz of [-0.13, 0.13]) { const w = mesh(cyl(0.06, 0.06, 0.03, 10), mat(0x2a2a2a, { r: 0.6 }), sx, 0.06, sz, false); w.rotation.x = Math.PI / 2; c.add(w); }
+    g.add(c); cars.push(c); }
+  let sp = 0.4, ph = r() * 6;
+  return { g, w: 3.8, d: 2.4, h: 0.6, kind: 'train', update(t, dt) { ph += (dt || 0.016) * sp; sp += (0.4 - sp) * 0.02;
+      cars.forEach((c, i) => { const u = ph - i * 0.36, p = curve(u); c.position.set(p.x, 0.04, p.z); c.rotation.y = -Math.atan2(Math.cos(u) * RZ, -Math.sin(u) * RX); }); },
+    react() { sp = 2.2; } };
+}
+function makeRocketPart(r) {                   // a section of the pod's rocket lying on cradles: a ribbed shell, a ring of bolts, a stencilled band
+  const g = new THREE.Group(), L = 4 + r() * 2.5, R = 1.05 + r() * 0.35, sh = mat(0xd8dade, { r: 0.4, m: 0.55 }), dk = mat(0x3a3e44, { r: 0.5, m: 0.6 });
+  const body = new THREE.Group(); body.position.y = R + 0.35; body.rotation.z = Math.PI / 2; g.add(body);
+  body.add(mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xd8dade, roughness: 0.4, metalness: 0.55, side: THREE.DoubleSide }), 0, 0, 0));
+  for (let i = 0; i <= 4; i++) body.add(mesh(new THREE.TorusGeometry(R + 0.02, 0.05, 6, 32).rotateX(Math.PI / 2), dk, 0, -L / 2 + i * L / 4, 0, false));
+  body.add(mesh(new THREE.CylinderGeometry(R + 0.01, R + 0.01, 0.5, 28, 1, true), mat(0xd8452e, { r: 0.5, side: THREE.DoubleSide }), 0, L * 0.22, 0, false));
+  const capB = new THREE.SphereGeometry(R, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2); capB.scale(1, 0.35, 1);
+  body.add(mesh(capB, sh, 0, L / 2, 0));                                                        // a shallow dome closes one end
+  body.add(mesh(new THREE.CircleGeometry(R, 28).rotateX(Math.PI / 2), mat(0x2a2e34, { r: 0.6, m: 0.5 }), 0, -L / 2, 0, false));   // the other: a dark bulkhead with a nozzle
+  body.add(mesh(cyl(R * 0.35, R * 0.55, 0.7, 20), dk, 0, -L / 2 - 0.35, 0));
+  for (const x of [-L * 0.3, L * 0.3]) { g.add(mesh(rbox(0.5, 0.5, R * 1.8, 0.04), mat(0xf0b030, { r: 0.6 }), x, 0.25, 0)); }
+  return { g, w: L + 0.4, d: R * 2 + 0.3, h: R * 2 + 0.4, kind: 'rocketpart', react() { tween(0.4, k => { body.rotation.x = Math.sin(Math.PI * k) * 0.05; }); } };
+}
+function makeToolCart(r) {                     // a red tool cart: drawers, a vice and a lamp on top
+  const g = new THREE.Group(), red = mat(0xc8352e, { r: 0.4, m: 0.4 }), st = mat(0x9aa0a8, { r: 0.4, m: 0.7 });
+  g.add(mesh(rbox(1.3, 1.0, 0.7, 0.04), red, 0, 0.62, 0));
+  for (let i = 0; i < 4; i++) g.add(mesh(rbox(1.16, 0.03, 0.02, 0.01), st, 0, 0.3 + i * 0.22, 0.36, false));
+  g.add(mesh(rbox(1.4, 0.06, 0.78, 0.02), st, 0, 1.15, 0));
+  for (const sx of [-0.55, 0.55]) for (const sz of [-0.26, 0.26]) g.add(mesh(cyl(0.07, 0.07, 0.06, 10).clone().rotateX(Math.PI / 2), mat(0x222222), sx, 0.07, sz, false));
+  const tb = mesh(rbox(0.5, 0.2, 0.25, 0.03), mat(0x2a5aa8, { r: 0.4 }), -0.3, 1.28, 0); g.add(tb);
+  const wr = mesh(rbox(0.45, 0.04, 0.08, 0.02), st, 0.35, 1.2, 0.1, false); wr.rotation.y = 0.5; g.add(wr);
+  return { g, w: 1.5, d: 0.9, h: 1.4, kind: 'cart', react() { tween(0.3, k => { tb.position.y = 1.28 + Math.sin(Math.PI * k) * 0.12; }); } };
+}
 function makeCrate(r) {
   const g = new THREE.Group(), n = 1 + Math.floor(r() * 3), wd = mat([0x8a6a44, 0x7a5e3c, 0x5a6a5a][Math.floor(r() * 3)], { r: 0.8 }), body = new THREE.Group(); g.add(body);
   for (let i = 0; i < n; i++) { const s = 0.8 + r() * 0.3, c = mesh(rbox(s, s * 0.8, s, 0.04), wd, (r() - 0.5) * 0.3 + (i === 1 ? 0.9 : 0), i === 2 ? 0.9 : s * 0.4, (r() - 0.5) * 0.3); c.rotation.y = (r() - 0.5) * 0.4; body.add(c);
@@ -6004,135 +6074,123 @@ export class World {
   // tiles settle and are gone (the coloured canyon is what is left). A lane round the line stays clear. Worked out from
   // the beat alone (closed form), so any beat can be shown
   floodSet(cliffs) {
-    // (round 16 pass 2, Jerry 2026-12-21 04:08: "the flood is all wrong, it should be real deep blue water; look at the
-    // film".) The film, bar 21.2-21.4 (beats 81.6-83.5): over the top of the great cliff wall a torrent of deep blue water
-    // with pale blue lights in it comes pouring, and its white spray swallows the rock. Here: from the tallest cliffs a
-    // few bars up the way (one each side if they can be had), sheets of deep blue water pour over the rim and fall to
-    // the canyon floor in white foam; then the flood runs down the canyon toward the line, a deep blue river with a white
-    // crest, cyan glints in it, and drains away behind.
+    // The flood (Jerry 2026-12-21: 04:08 "real deep blue water, look at the film"; 04:49 "from ONE side of the canyon,
+    // like a dam let go, flowing over to the far bank"; 05:08 "still not right, look at how the film does it").
+    // The film, beats 76.4-83.5: on the top of the mesa on the left a crown of white froth wells up and boils (76-78);
+    // then over the cliff's edge comes a torrent, deep blue under heavy white foam, curling over at its lip, and its
+    // white spray swallows the rock face as it goes down (81.3-83). Here the same mesa ahead on the left: the froth on
+    // its top from 76.5, the torrent pouring over its near edge from 79.4 (deep blue body, white streaks and a white
+    // lip), a cloud of white spray where it lands; then the water runs out across the canyon floor, over the way, to
+    // the far wall, where it breaks white; and it drains back after 87.
     const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
     const midAt = (b) => { let lo = 0, hi = mid.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (mid[m].beat < b) lo = m; else hi = m; }
       const a = mid[lo], c = mid[hi], k = clamp((b - a.beat) / ((c.beat - a.beat) || 1), 0, 1); return { x: a.x + (c.x - a.x) * k, z: a.z + (c.z - a.z) * k }; };
-    // (Jerry 2026-12-21 04:49: "the water comes straight off ONE side of the canyon, like a flood release, and flows
-    // across to the far bank; not from both sides".) One wide fall from the tallest cliff of one side; at its foot the
-    // water fans out across the canyon floor (over the way the line runs) and breaks white against the far wall.
-    const TS = 79.6, TE = 87, VL = 7.5;                               // the fall pours from TS to TE; the flood crosses VL m per beat
     const latOf = (c) => { const m = midAt(c.beat); return (c.g.position.x - m.x) * PX + (c.g.position.z - m.z) * PZ; };
-    const pick = cliffs.filter(c => c.beat > 82.5 && c.beat < 84).sort((u, w) => w.H - u.H)[0];
+    const TC = 76.5, TS = 79.6, TR = 80.6, TE = 90, VL = 5.5;     // froth on top from TC; the torrent from TS; the floor from TR; it stops at TE
+    // (round 18: the everyday camera looks down on the way, so a mesa ahead shows only its foot, hidden by the trees;
+    // the cliff it pours over is the near wall on the left that fills the side of the picture through bar 21, its face
+    // toward the way, as in the film's shot looking at the cliff face as the torrent comes over its top)
+    const cand = (lo, hi, side) => cliffs.filter(c => c.beat > lo && c.beat < hi && (!side || Math.sign(latOf(c)) === side)).sort((u, w) => w.H - u.H)[0];
+    const pick = cand(83.5, 87, -1) || cand(83.5, 87, 0) || cand(81, 89, 0);
     if (!pick) return;
-    const lat0 = latOf(pick), sd0 = Math.sign(lat0) || 1;
-    const falls = [{ b: pick.beat, lat: lat0 - sd0 * 2.6, H: pick.H + 0.3, sd: sd0, t0: TS }];
-    const far = cliffs.filter(c => Math.sign(latOf(c)) === -sd0 && Math.abs(c.beat - pick.beat) < 3).map(c => Math.abs(latOf(c)) - 2.2).sort((u, w) => u - w);
-    const farLat = -sd0 * clamp(far.length ? far[Math.floor(far.length / 2)] : 13, 7, 18);
-    const F0 = falls[0], foot = F0.lat - F0.sd * 3.0, SPAN = Math.abs(foot - farLat), WF = 22;   // WF: the fall's width along the canyon (m)
-    const WATERV = `varying vec2 vUv; varying vec3 vW;
-      #include <fog_pars_vertex>
-      void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-      }`;
+    const lat0 = latOf(pick), sd = Math.sign(lat0) || 1, top = pick.layers[pick.layers.length - 1], H = pick.H, B = pick.beat;
+    const edge = lat0 - sd * (top.w / 2 + 0.1), WF = top.d + 9, foot = edge - sd * 3.2;      // the near edge of its top; the torrent's width along the way
+    const far = cliffs.filter(c => Math.sign(latOf(c)) === -sd && Math.abs(c.beat - B) < 3).map(c => Math.abs(latOf(c)) - 3).sort((u, w) => u - w);
+    const farLat = -sd * clamp(far.length ? far[Math.floor(far.length / 2)] : 12, 7, 16), SPAN = Math.abs(foot - farLat);
     const NOISE = `float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.1 + 3.1) + 0.15 * n1(p * 4.3 + 7.7) + 0.08 * n1(p * 8.9); }
-      vec3 water(float s, float g) { vec3 deep = vec3(0.0, 0.05, 0.22), mid = vec3(0.02, 0.17, 0.48), glint = vec3(0.35, 0.72, 1.0);
-        return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.78, 0.95, g)); }`;
-    // the falls: a curtain from the rim, out a little and down to the floor, along ~11 m of the cliff's edge
-    const fallMs = falls.map(f => {
-      const pos = [], uv = [], idx = [], NU = 16, NV = 14, W = WF / MPB;
+      vec3 water(float s, float g) { vec3 deep = vec3(0.0, 0.06, 0.26), mid = vec3(0.03, 0.2, 0.55), glint = vec3(0.4, 0.75, 1.0);
+        return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.8, 0.95, g)); }`;
+    const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+    // the torrent: two curtains (the body, and a white veil in front of it) from over the lip, curling out and down
+    const curtain = (out0, veil) => {
+      const pos = [], uv = [], idx = [], NU = 18, NV = 18;
       for (let iv = 0; iv <= NV; iv++) for (let iu = 0; iu <= NU; iu++) {
-        const u = iu / NU, v = iv / NV, b = f.b + (u - 0.5) * W, m = midAt(b);
-        const out = 2.6 * Math.sin(Math.min(1, v * 1.6) * Math.PI / 2) + (v < 0.12 ? -2.2 * (0.12 - v) / 0.12 : 0);   // over the lip, out, then straight down
-        const lat = f.lat - f.sd * out, y = v < 0.12 ? f.H + 0.25 : f.H * (1 - Math.pow((v - 0.12) / 0.88, 1.5)) + 0.1;
-        pos.push(m.x + PX * lat, y, m.z + PZ * lat); uv.push(u, v);
+        const u = iu / NU, v = iv / NV, al = (u - 0.5) * WF * (1 + v * 0.25), m = midAt(B + al / MPB);
+        const lipV = 0.1, out = v < lipV ? -1.6 * (1 - v / lipV) + 0.5 * Math.sin(v / lipV * Math.PI) : out0 + 2.2 * Math.pow((v - lipV) / (1 - lipV), 0.7);
+        const y = v < lipV ? H + 0.45 * Math.sin(v / lipV * Math.PI) + 0.15 : (H + 0.15) * (1 - Math.pow((v - lipV) / (1 - lipV), 1.35)) + 0.05;
+        const lat = edge - sd * out; pos.push(m.x + PX * lat, y, m.z + PZ * lat); uv.push(u, v);
         if (iu < NU && iv < NV) { const a = iv * (NU + 1) + iu, c = a + NU + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uS: { value: f.t0 }, uE: { value: TE }, uH: { value: f.H } }]),
-        vertexShader: WATERV,
-        fragmentShader: `uniform float uB, uT, uS, uE, uH; varying vec2 vUv; varying vec3 vW;
-          #include <fog_pars_fragment>
+      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uB: { value: 0 }, uT: { value: 0 }, uS: { value: TS }, uE: { value: TE }, uH: { value: H } },
+        vertexShader: VS,
+        fragmentShader: `uniform float uB, uT, uS, uE, uH; varying vec2 vUv;
           ${NOISE}
           void main() {
-            float reach = (uB - uS) / 1.1, drain = (uB - uE) / 1.4;                    // the water front going down; after uE the top runs dry first
+            float reach = (uB - uS) / 1.3, drain = (uB - uE) / 1.6;
             float front = reach - vUv.y, tail = vUv.y - drain;
             if (front < 0.0 || tail < 0.0) discard;
-            float sx = vUv.x * 9.0, sy = vUv.y * uH * 0.35 - uT * 3.2;
-            float s = fb(vec2(sx, sy * 0.35)), g = n1(vec2(sx * 2.3, sy * 0.9 + 4.0));
-            vec3 col = water(s, g);
-            float foam = smoothstep(0.93, 1.0, vUv.y) * 0.8 + smoothstep(0.08, 0.0, vUv.y - 0.06) * 0.6 + smoothstep(0.08, 0.0, front);
-            foam = clamp(foam * (0.5 + 0.6 * fb(vec2(sx * 1.5, sy * 0.6 + 9.0))), 0.0, 1.0) * 0.85;
-            col = mix(col, vec3(0.95, 0.98, 1.0), foam);
-            float side = smoothstep(0.0, 0.12 + 0.08 * n1(vec2(vUv.y * 8.0, 1.0)), vUv.x) * smoothstep(1.0, 0.88 - 0.08 * n1(vec2(vUv.y * 8.0, 5.0)), vUv.x);
-            float a = side * (0.92 - 0.25 * smoothstep(0.6, 0.95, s)) * smoothstep(0.0, 0.05, tail);
+            float sx = vUv.x * 7.0, sy = vUv.y * uH * 0.3 - uT * 3.4;
+            float s = fb(vec2(sx, sy * 0.3)), g = n1(vec2(sx * 2.0, sy * 0.8 + 4.0));
+            float streak = smoothstep(0.5, 0.78, fb(vec2(sx * 1.3 + 2.0, sy * 0.12)));               // long white ropes of foam down the fall
+            float lip = 1.0 - smoothstep(0.06, 0.2, vUv.y), base = smoothstep(0.82, 1.0, vUv.y);
+            ${veil ? 'float foam = clamp(streak * 0.9 + lip + base, 0.0, 1.0); vec3 col = mix(vec3(0.72, 0.84, 1.0), vec3(1.0), foam);' : 'float foam = clamp(streak * 0.75 + lip * 0.9 + base * 0.8 + smoothstep(0.0, 0.12, -front + 0.12) * 0.8, 0.0, 1.0); vec3 col = mix(water(s, g), vec3(0.95, 0.98, 1.0), foam);'}
+            float side = smoothstep(0.0, 0.1 + 0.08 * n1(vec2(vUv.y * 7.0, 1.0)), vUv.x) * smoothstep(1.0, 0.9 - 0.08 * n1(vec2(vUv.y * 7.0, 5.0)), vUv.x);
+            float a = side * ${veil ? 'foam * 0.85' : '0.97'} * smoothstep(0.0, 0.05, tail);
             if (a < 0.02) discard;
             gl_FragColor = vec4(col, a);
-            #include <fog_fragment>
           }` });
-      const o = new THREE.Mesh(g, sm); o.frustumCulled = false; o.renderOrder = 2; o.visible = false; this.root.add(o); return { o, sm };
-    });
-    // the flood: a sheet over the canyon floor from the fall's foot across to the far wall; it fans out as it goes,
-    // comes in with a white crest, piles up white against the far wall, and later drains back from the fall's side
-    const TR = TS + 1.3, TD = TE + 0.6;
-    let river = null;
-    { const pos = [], dd = [], aa = [], idx = [], NA = 24, ND = 14, HA = WF / 2 + SPAN * 0.45 + 3;
+      const o = new THREE.Mesh(g, sm); o.frustumCulled = false; o.renderOrder = veil ? 3 : 2; o.visible = false; this.root.add(o); return { o, sm };
+    };
+    const fallMs = [curtain(0, false), curtain(0.35, true)];
+    // the floor: from the torrent's foot out across the canyon to the far wall, fanning out; a white crest on its front,
+    // white where it lands and where it breaks on the far wall; it drains back from the fall's side
+    const river = (() => {
+      const pos = [], dd = [], aa = [], idx = [], NA = 26, ND = 16, HA = WF / 2 + SPAN * 0.5 + 3;
       for (let i = 0; i <= ND; i++) for (let j = 0; j <= NA; j++) {
-        const d = i / ND * SPAN, al = (j / NA - 0.5) * 2 * HA, m = midAt(F0.b + al / MPB), lat = foot - F0.sd * d;
-        pos.push(m.x + PX * lat, 0.12 + 0.02 * Math.sin(j * 1.7 + i), m.z + PZ * lat); dd.push(d); aa.push(al);
+        const d = i / ND * SPAN, al = (j / NA - 0.5) * 2 * HA, m = midAt(B + al / MPB), lat = foot - sd * d;
+        pos.push(m.x + PX * lat, 0.14, m.z + PZ * lat); dd.push(d); aa.push(al);
         if (i < ND && j < NA) { const a = i * (NA + 1) + j, c = a + NA + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
       }
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('dd', new THREE.Float32BufferAttribute(dd, 1));
       sg.setAttribute('aa', new THREE.Float32BufferAttribute(aa, 1)); sg.setIndex(idx);
-      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
-        uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uB: { value: 0 }, uT: { value: 0 }, uT0: { value: TR }, uT1: { value: TD }, uV: { value: VL }, uSpan: { value: SPAN }, uWF: { value: WF } }]),
-        vertexShader: `attribute float dd, aa; varying float vD, vA; varying vec3 vW;
-          #include <fog_pars_vertex>
-          void main() { vD = dd; vA = aa; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-          #include <fog_vertex>
-          }`,
-        fragmentShader: `uniform float uB, uT, uT0, uT1, uV, uSpan, uWF; varying float vD, vA; varying vec3 vW;
-          #include <fog_pars_fragment>
+      const sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: { uB: { value: 0 }, uT: { value: 0 }, uT0: { value: TR }, uT1: { value: TE + 0.8 }, uV: { value: VL }, uSpan: { value: SPAN }, uWF: { value: WF } },
+        vertexShader: `attribute float dd, aa; varying float vD, vA; void main() { vD = dd; vA = aa; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uB, uT, uT0, uT1, uV, uSpan, uWF; varying float vD, vA;
           ${NOISE}
           void main() {
-            float front = uV * max(0.0, uB - uT0) + 0.8 * sin(vA * 0.35 + uT), tail = uV * 1.3 * max(0.0, uB - uT1);
+            float front = uV * max(0.0, uB - uT0) + 0.9 * sin(vA * 0.3 + uT * 1.3), tail = uV * 1.2 * max(0.0, uB - uT1);
             if (uB < uT0 || vD > front || vD < tail - 1.0) discard;
-            float hw = uWF * 0.5 + vD * 0.45 + 2.5 * fb(vec2(vD * 0.15, 3.0)), side = 1.0 - smoothstep(hw - 3.0, hw, abs(vA));
-            vec2 q = vec2(vA * 0.18 / (1.0 + vD * 0.03), vD * 0.32 - uT * 2.8);                  // streaks running across the canyon
+            float hw = uWF * 0.5 + vD * 0.5 + 2.5 * fb(vec2(vD * 0.15, 3.0)), side = 1.0 - smoothstep(hw - 3.0, hw, abs(vA));
+            vec2 q = vec2(vA * 0.18 / (1.0 + vD * 0.03), vD * 0.3 - uT * 2.6);
             float s = fb(q * vec2(1.0, 0.6)), g = n1(q * vec2(2.5, 1.4) + 3.0);
             vec3 col = water(s, g);
-            float crest = 1.0 - smoothstep(0.0, 1.3, front - vD), wall = smoothstep(uSpan - 3.5, uSpan, vD) * step(uSpan - 0.5, front);
-            float foot = 1.0 - smoothstep(0.0, 1.8, vD);
-            float foam = clamp(crest * (0.6 + 0.5 * fb(q * 2.0)) + (wall + foot) * (0.55 + 0.45 * fb(q * 1.7 + 2.0)) + smoothstep(0.72, 0.9, fb(q * 1.3 + 5.0)) * 0.4 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.9;
+            float crest = 1.0 - smoothstep(0.0, 1.4, front - vD), wall = smoothstep(uSpan - 3.5, uSpan, vD) * step(uSpan - 0.5, front), foot = 1.0 - smoothstep(0.0, 2.4, vD);
+            float foam = clamp(crest * (0.65 + 0.5 * fb(q * 2.0)) + (wall + foot) * (0.6 + 0.4 * fb(q * 1.7 + 2.0)) + smoothstep(0.7, 0.88, fb(q * 1.3 + 5.0)) * 0.45 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.92;
             col = mix(col, vec3(0.94, 0.97, 1.0), foam);
-            float a = side * (0.9 + 0.08 * foam) * smoothstep(-1.0, 0.5, vD - tail);
+            float a = side * (0.92 + 0.07 * foam) * smoothstep(-1.0, 0.5, vD - tail);
             if (a < 0.02) discard;
             gl_FragColor = vec4(col, a);
-            #include <fog_fragment>
           }` });
-      const sheet = new THREE.Mesh(sg, sm); sheet.frustumCulled = false; sheet.renderOrder = 1; sheet.visible = false; this.root.add(sheet); river = { sheet, sm }; }
-    // spray: white puffs where the falls land and riding the river's crest
-    const NS = this.low ? 60 : 140, spray = new THREE.InstancedMesh(sphere(10), new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false }), NS);
-    spray.frustumCulled = false; spray.visible = false; this.root.add(spray);
-    const r = rng(4242), P0 = Array.from({ length: NS }, (_, i) => ({ k: i % 3, ph: r(), u: r() - 0.5, l: r() - 0.5, s: 0.5 + r() * 1.1 }));
-    const mist = [foot, farLat].map((lat, k) => { const m = midAt(F0.b), s = glow(0xe8f4ff, k ? 5 : 6, 0); s.position.set(m.x + PX * lat, 1.4, m.z + PZ * lat); this.root.add(s); return s; });
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0);
+      const o = new THREE.Mesh(sg, sm); o.frustumCulled = false; o.renderOrder = 1; o.visible = false; this.root.add(o); return { o, sm };
+    })();
+    // spray and froth: soft white clouds (the film's spray is drawn as white masses with pale blue shade), as sprites
+    const cloudT = canvasTex(128, 128, (c, W) => { const R = rng(77);
+      for (let i = 0; i < 9; i++) { const x = 64 + (R() - 0.5) * 54, y = 70 + (R() - 0.5) * 40, rr = 18 + R() * 22, gr = c.createRadialGradient(x, y - rr * 0.3, 0, x, y, rr);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.65, 'rgba(236,244,255,.95)'); gr.addColorStop(0.85, 'rgba(196,214,240,.8)'); gr.addColorStop(1, 'rgba(196,214,240,0)');
+        c.fillStyle = gr; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill(); } });
+    const r = rng(4243), puffs = [];
+    const puff = (kind, n) => { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudT, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      s.renderOrder = 4; s.visible = false; this.root.add(s); puffs.push({ s, kind, u: r() - 0.5, l: r(), ph: r(), sz: 0.7 + r() * 0.6 }); } };
+    puff('crown', this.low ? 10 : 18); puff('foot', this.low ? 10 : 18); puff('crest', this.low ? 8 : 14); puff('wall', this.low ? 6 : 10);
+    const at = (al, lat, y, v) => { const m = midAt(B + al / MPB); return v.set(m.x + PX * lat, y, m.z + PZ * lat); };
     this.waves = this.waves || []; this.waves.push({ update: (beat) => {
-      const on = beat > TS - 0.3 && beat < TE + 8;
-      for (const F of fallMs) { F.o.visible = on && beat < TE + 3; F.sm.uniforms.uB.value = beat; F.sm.uniforms.uT.value = this.t; }
-      river.sheet.visible = on && beat > TR; river.sm.uniforms.uB.value = beat; river.sm.uniforms.uT.value = this.t;
-      spray.visible = on && beat > TS + 0.6;
-      const front = VL * Math.max(0, beat - TR), hit = front >= SPAN, fade = 1 - clamp((beat - TE) / 2.5, 0, 1);
-      mist[0].visible = mist[1].visible = on;
-      mist[0].material.opacity = 0.4 * clamp((beat - TS - 0.8) / 0.6, 0, 1) * fade;
-      mist[1].material.opacity = hit ? 0.4 * clamp((front - SPAN) / 6, 0, 1) * fade : 0;
-      if (!spray.visible) return;
-      P0.forEach((p, i) => {
-        const cyc = (this.t * 0.9 + p.ph) % 1; let al, d, y, s;
-        if (p.k === 0) { if (beat < TR || hit) { spray.setMatrixAt(i, Z); return; } d = front - 0.4 - cyc * 0.8; al = p.l * (WF + d * 0.9); y = 0.25 + cyc * 1.0; s = p.s * (1 - cyc) * 0.42; }   // riding the crest
-        else if (p.k === 1) { if (beat < TS + 1.0) { spray.setMatrixAt(i, Z); return; } d = cyc * 1.6; al = p.u * WF; y = 0.3 + cyc * 3.0; s = p.s * 0.6 * (1 - cyc * 0.7) * fade; }   // the foot of the fall
-        else { if (!hit) { spray.setMatrixAt(i, Z); return; } d = SPAN - cyc * 2.0; al = p.u * (WF + SPAN * 0.9); y = 0.4 + cyc * 4.5; s = p.s * (1 - cyc * 0.6) * fade; }   // thrown up on the far wall
-        const m = midAt(F0.b + al / MPB), lat = foot - F0.sd * d; M.compose(v.set(m.x + PX * lat, y, m.z + PZ * lat), q.identity(), sc.set(s, s * 0.8, s)); spray.setMatrixAt(i, M);
-      });
-      spray.instanceMatrix.needsUpdate = true;
+      const on = beat > TC - 0.3 && beat < TE + 7;
+      for (const F of fallMs) { F.o.visible = on && beat > TS && beat < TE + 3; F.sm.uniforms.uB.value = beat; F.sm.uniforms.uT.value = this.t; }
+      river.o.visible = on && beat > TR; river.sm.uniforms.uB.value = beat; river.sm.uniforms.uT.value = this.t;
+      const front = VL * Math.max(0, beat - TR), fade = 1 - clamp((beat - TE) / 2.5, 0, 1);
+      for (const p of puffs) {
+        const cyc = (this.t * (p.kind === 'crown' ? 0.35 : 0.6) + p.ph) % 1; let w = 0, al = 0, lat = 0, y = 0, S = 1;
+        if (p.kind === 'crown') { w = clamp((beat - TC) / 1.2, 0, 1) * (1 - clamp((beat - TE + 1) / 2, 0, 1)); al = p.u * top.d * 1.1; lat = lat0 - sd * (p.l - 0.3) * top.w * 0.8; y = H + 0.6 + cyc * 2.2 + Math.max(0, beat - TS) * 0.15; S = (2.4 + cyc * 2.2) * p.sz; }
+        else if (p.kind === 'foot') { w = clamp((beat - TS - 1.2) / 0.8, 0, 1) * fade; al = p.u * WF * 1.1; lat = edge - sd * (2.6 + p.l * 2.4); y = 1 + cyc * H * 0.55; S = (3.4 + cyc * 4) * p.sz; }
+        else if (p.kind === 'crest') { w = beat > TR && front < SPAN ? 1 : 0; const d = Math.min(front, SPAN) - 0.6; al = p.u * (WF + d * 1.0); lat = foot - sd * d; y = 0.5 + cyc * 1.0; S = (1.4 + cyc * 1.2) * p.sz; }
+        else { w = front >= SPAN ? clamp((front - SPAN) / 5, 0, 1) * fade : 0; al = p.u * (WF + SPAN); lat = farLat + sd * (p.l * 1.5); y = 0.6 + cyc * 4; S = (2.2 + cyc * 3) * p.sz; }
+        const op = w * Math.sin(Math.PI * cyc) * 0.95; p.s.visible = on && op > 0.01; if (!p.s.visible) continue;
+        at(al, lat, y, p.s.position); p.s.scale.set(S, S * 0.8, 1); p.s.material.opacity = op;
+      }
     } });
   }
   tileWave(c, t0, t1, t2, vx, vz) {
@@ -8511,6 +8569,52 @@ export class World {
       const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
       const motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: glowTex(), color: 0xd8ffff, size: 0.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); motes.frustumCulled = false; pg.add(motes);
       F.pillar = { g: pg, pm, base, motes, mp, seeds };
+    }
+    // ---- round 18 (Jerry 2026-12-21 04:54: "more elements and detail in some scenes"): the rooms of bars 77-92 get what
+    // reads from afar (rugs on the floor, walls with windows, things strung across overhead) and more finished pieces
+    {
+      const flat = (zn, o, b, lead = 5) => add(zn, o, b, lead, false);
+      const across = (zn, m, H, cols, lead = 6, bulbC = 0xfff0d0) => {      // a string of flags and little lights across the way
+        const g = new THREE.Group(), n = 22, pts = [], tilt = (r() - 0.5) * 4;
+        for (let k = 0; k <= n; k++) { const u = k / n, lat = lerp(-12, 12, u), sag = 1.8 * Math.sin(Math.PI * u); pts.push(new THREE.Vector3(m.x + PX * lat + tilt * u * 0.3, Y + H - sag, m.z + PZ * lat - tilt * u * 0.3)); }
+        g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x4a3a38 })));
+        const fg = geo('flag', () => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-0.42, 0, 0, 0.42, 0, 0, 0, -0.9, 0], 3)); q.computeVertexNormals(); return q; });
+        for (let k = 1; k < n; k++) { const p = pts[k];
+          if (k % 2) { const f = new THREE.Mesh(fg, mat(cols[Math.floor(r() * cols.length)], { r: 0.9, side: THREE.DoubleSide })); f.position.copy(p); f.rotation.y = Math.atan2(PX, PZ) + Math.PI / 2; g.add(f); }
+          else { const b = mesh(sphere(8), mat(bulbC, { e: bulbC, ei: 2.2 }), p.x, p.y - 0.15, p.z, false); b.scale.setScalar(0.13); g.add(b); } }
+        return flat(zn, g, m.beat, lead); };
+      const rugAt = (zn, m, sd, lat, w, d, k, round) => { const o = rug(w, d, k, round), x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat; o.position.set(x, Y + 0.035, z); o.rotation.y = faceMid(x, z, m) + (r() - 0.5) * 0.3; o.castShadow = false; return flat(zn, o, m.beat, 5); };
+      // her room as a little girl: rugs, the walls with night windows, paper stars strung over, the night-light's stars on the floor, more toys, a train going round
+      if (NURSE < this.endBeat) {
+        const zn = 'nurse', b1 = LAB;
+        along(NURSE - 0.5, b1, 6, 9, (m, sd) => rugAt(zn, m, sd, 1 + r() * 3, 3 + r() * 1.6, 2.2 + r() * 1.2, Math.floor(r() * 3), r() < 0.5));
+        along(NURSE - 0.5, b1, 8, 11, (m, sd) => { tryPut(zn, () => makeWindowWall(4.4, 3.8, { glass: 0x283068, glow: 0x4a5ac8, cols: 3 }), m, sd, 8.5, 10.5, true, 6); });
+        along(NURSE, b1, 13, 17, (m) => across(zn, m, 6.4, [0xffe08a, 0xf6c8d8, 0xbfe0f0, 0xfff4e0], 7, 0xffe6a0));
+        hero(zn, () => makeTrainTrack(r), 311.6, 2.8, 5, false);
+        along(NURSE, b1, 2.4, 3.8, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.3 ? makeBunny() : k < 0.55 ? makeBlueToy() : k < 0.75 ? makeDomino(r) : k < 0.9 ? makePlush(r) : makeToyPile(r), m, sd, 1.7, 3.6, false); });
+        { const n = this.low ? 70 : 140, st = canvasTex(64, 64, (c, W) => { c.translate(32, 32); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - Math.PI / 2, rr = i % 2 ? 11 : 26; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.fill(); });
+          const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st, color: 0xffe9a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), n);
+          const M = mids(NURSE - 0.5, b1), Mx = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), scl = new THREE.Vector3(), L = [];
+          for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0], sd = r() < 0.5 ? 1 : -1, lat = 1.2 + r() * 10, s = 0.25 + r() * 0.45; L.push({ x: m.x + PX * sd * lat, z: m.z + PZ * sd * lat, s, a: r() * 6.28, ph: r() * 6.28 }); }
+          im.frustumCulled = false; im.renderOrder = 3; flat(zn, im, NURSE, 3);
+          this.updaters.push({ update: (t) => { if (!im.visible) return; L.forEach((p, i) => { const k = 0.75 + 0.25 * Math.sin(t * 1.3 + p.ph); q.setFromAxisAngle(v.set(0, 1, 0), p.a + t * 0.05); Mx.compose(v.set(p.x, Y + 0.05, p.z), q, scl.setScalar(p.s * k)); im.setMatrixAt(i, Mx); }); im.instanceMatrix.needsUpdate = true; } }); }
+      }
+      // Christmas at home: rugs, a fireplace with stockings, a sofa, the windows on both sides, strings of lights and red-green flags overhead
+      if (HOME < this.endBeat) {
+        const zn = 'home', b1 = SHRINE;
+        along(HOME - 0.5, b1, 6, 9, (m, sd) => rugAt(zn, m, sd, 1 + r() * 3, 3.2 + r() * 1.6, 2.4 + r() * 1.2, Math.floor(r() * 3), r() < 0.4));
+        hero(zn, () => makeFireplace(r), 325.4, 5, 8); hero(zn, () => makeFireplace(r), 330.6, 5, 8);
+        hero(zn, () => makeSofa(r, [0x6f8f6a, 0xb86a6a, 0x7a86a8][Math.floor(r() * 3)]), 323.8, 3.5, 6, false); hero(zn, () => makeSofa(r, 0xb86a6a), 328.6, 3.5, 6, false);
+        along(HOME, b1, 7, 10, (m, sd) => { tryPut(zn, () => makeWindowWall(4.6, 3.6, { glass: 0x3a3050, glow: 0x6a4a8a, cols: 3 }), m, sd, 8.5, 10.5, true, 6); });
+        along(HOME, b1, 12, 16, (m) => across(zn, m, 6.2, [0xc8323a, 0x2e7a4a, 0xf0c040, 0xf6f2ea], 7, 0xffd080));
+        along(HOME, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.4 ? makeGift(r) : k < 0.6 ? makeLamp(r, 1.0) : k < 0.8 ? makeRoundTable(r) : makePlush(r), m, sd, 2, 4.5, false); });
+      }
+      // the hangar: rocket sections on cradles, tool carts, gas bottles (trusses overhead were tried: from this camera they pass right in front of the lens)
+      if (HANGAR < this.endBeat) {
+        const zn = 'hangar', b1 = HILL;
+        hero(zn, () => makeRocketPart(r), 351.2, 5, 9); hero(zn, () => makeRocketPart(r), 356.6, 5, 9); hero(zn, () => makeRocketPart(r), 362.2, 5, 9);
+        along(HANGAR, b1, 6, 9, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.6 ? makeToolCart(r) : (() => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const b = mesh(cyl(0.16, 0.16, 1.3, 12), mat([0x3a8a5a, 0x3a5ab8, 0xb8b8b8][i % 3], { r: 0.4, m: 0.4 }), (i % 3) * 0.36 - 0.36, 0.65, Math.floor(i / 3) * 0.36, true); g.add(b); g.add(mesh(sphere(8), b.material, b.position.x, 1.32, b.position.z, false)).children; g.children[g.children.length - 1].scale.setScalar(0.16); } return { g, w: 1.2, d: 0.8, h: 1.5, kind: 'bottles' }; })(), m, sd, 2.4, 5.5, false); });
+      }
     }
     // ---- bars 99-110: the dark of the sim (the film: her alone in the dark, the windows of her tablet round her; a memory: on the sofa with him and the bear)
     if (VOID < this.endBeat) {

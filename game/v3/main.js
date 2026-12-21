@@ -70,6 +70,59 @@ const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
 const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W * 1.04);
 const headGlow = glow(0xff9cc6, 3.2, 0.6);
+// ---------------------------------------------------------------- the guide (Jerry 2026-12-21: a guide line you can turn on)
+// A soft ribbon on the floor along the way ahead (about 8 beats of it), and a ring on the floor at each corner that
+// brightens as you come to it. Off by default; the 引导 button (or ?guide) turns it on, and the choice is kept.
+const guide = (() => {
+  const pos = [], vb = [], kd = [], uv = [], idx = [], HW = 0.17, push = (x, y, z, b, k, u, v) => { pos.push(x, y, z); vb.push(b); kd.push(k); uv.push(u, v); return pos.length / 3 - 1; };
+  const b0 = P[0].beat, b1 = END + 6, ST = 0.125;
+  for (let i = 0; i < P.length - 1; i++) {     // one strip per straight piece, each run on by half its width so the corners close
+    const q = P[i], e0 = Math.max(b0, q.beat), e1 = Math.min(b1, P[i + 1].beat); if (e1 <= e0) continue;
+    const dx = q.dir === 'A' ? 1 : 0, dz = 1 - dx, nx = dz, nz = dx, n = Math.max(1, Math.ceil((e1 - e0) / ST));
+    let pa = -1, pc = -1;
+    for (let j = 0; j <= n; j++) {
+      const b = e0 + (e1 - e0) * j / n, s = (b - q.beat) * MPB + (j === 0 ? -HW : j === n ? HW : 0), x = q.x + dx * s, z = q.z + dz * s, y = yAt(P, Math.min(b, e1 - 1e-4)) + 0.05;
+      const a = push(x - nx * HW, y, z - nz * HW, b, 0, 0, 0), c = push(x + nx * HW, y, z + nz * HW, b, 0, 1, 0);
+      if (pa >= 0) idx.push(pa, a, pc, pc, a, c);
+      pa = a; pc = c;
+    }
+  }
+  for (let k = 1; k <= LASTC; k++) {           // the rings at the corners
+    const q = P[k], y = yAt(P, q.beat) + 0.06, R0 = 0.95;
+    const i0 = push(q.x - R0, y, q.z - R0, q.beat, 1, 0, 0), i1 = push(q.x + R0, y, q.z - R0, q.beat, 1, 1, 0), i2 = push(q.x + R0, y, q.z + R0, q.beat, 1, 1, 1), i3 = push(q.x - R0, y, q.z + R0, q.beat, 1, 0, 1);
+    idx.push(i0, i2, i1, i0, i3, i2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('vb', new THREE.Float32BufferAttribute(vb, 1));
+  g.setAttribute('kd', new THREE.Float32BufferAttribute(kd, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    uniforms: { uB: { value: -99 } },
+    vertexShader: `attribute float vb, kd; varying float vB, vK; varying vec2 vUv;
+      void main() { vB = vb; vK = kd; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uB; varying float vB, vK; varying vec2 vUv;
+      void main() {
+        float ah = vB - uB, w = smoothstep(-0.05, 0.5, ah) * (1.0 - smoothstep(5.5, 8.5, ah));
+        vec3 core = vec3(1.0, 0.93, 0.97), rim = vec3(1.0, 0.45, 0.7);
+        float a; vec3 col;
+        if (vK < 0.5) {
+          float x = abs(vUv.x - 0.5) * 2.0, beam = fract(vB * 0.5 - uB * 0.5);
+          a = (1.0 - smoothstep(0.55, 1.0, x)) * (0.5 + 0.25 * smoothstep(0.8, 1.0, beam));
+          col = mix(core, rim, smoothstep(0.2, 0.9, x));
+        } else {
+          float r = length(vUv - 0.5) * 2.0, near = 1.0 - clamp(ah / 2.5, 0.0, 1.0);
+          float ring = smoothstep(0.62, 0.72, r) * (1.0 - smoothstep(0.86, 0.98, r)), dot = 1.0 - smoothstep(0.18, 0.3, r);
+          a = ring * (0.45 + 0.5 * near) + dot * 0.6 * near;
+          w *= smoothstep(-0.15, 0.05, ah);
+          col = mix(rim, core, 0.35 + 0.6 * near);
+        }
+        a *= w; if (a < 0.01) discard;
+        gl_FragColor = vec4(col, a * 0.85);
+      }` });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.visible = false; scene.add(o);
+  return { o, m, on: false };
+})();
+const GUIDE_KEY = 'shelter.guide';
+guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; } })();
 // (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
 // steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
 // 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
@@ -328,6 +381,11 @@ function showAuto() { autoBtn.textContent = AUTO ? '自动：开' : '自动：�
 autoBtn.addEventListener('pointerdown', e => e.stopPropagation());
 autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; showAuto(); autoBtn.blur(); });
 showAuto();
+const guideBtn = $('guideBtn');
+function showGuide() { guideBtn.textContent = guide.on ? '引导：开' : '引导：关'; guideBtn.classList.toggle('on', guide.on); }
+guideBtn.addEventListener('pointerdown', e => e.stopPropagation());
+guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showGuide(); guideBtn.blur(); });
+showGuide();
 if ((Q.has('auto') || AT !== null) && MUTE) compiled.then(startRun);
 
 // ---------------------------------------------------------------- camera: close, mostly top-down, follows the route's middle
@@ -545,6 +603,7 @@ function frame(now) {
   compUpdate(b);
   { const on = b >= AMBEREND && R.start < AMBEREND; AMBERHEAD.visible = AMBERGLOW.visible = on;          // the amber line has stopped, under the pillar
     if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
+  guide.o.visible = guide.on && R.alive && state !== 'title'; guide.m.uniforms.uB.value = b;
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
   look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too

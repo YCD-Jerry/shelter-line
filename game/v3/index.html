@@ -49,7 +49,7 @@
     border-radius: 999px; padding: 8px 14px; cursor: pointer; backdrop-filter: blur(6px); font-family: inherit; }
   #volBox { display: flex; align-items: center; gap: 6px; padding: 4px 12px; cursor: default; }
   #vol { width: 84px; accent-color: #e98bb5; cursor: pointer; }
-  #autoBtn.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
+  #autoBtn.on, #guideBtn.on { background: rgba(255,170,205,.9); border-color: rgba(255,255,255,.8); color: #3a1830; }
   #pause { color: #fff; text-shadow: 0 1px 24px rgba(40, 20, 60, .6); background: rgba(30, 20, 45, .18); transition: opacity .25s ease; }
 </style>
 <script type="importmap">
@@ -85,6 +85,7 @@
 <div id="btns">
   <label id="volBox" class="chip" title="音量（只管这个页面）">音量<input id="vol" type="range" min="0" max="100" step="1"></label>
   <button id="pauseBtn" class="chip" title="暂停（P）">暂停</button>
+  <button id="guideBtn" class="chip" title="地上显示前面的路和拐弯点">引导：关</button>
   <button id="autoBtn" class="chip" title="打开后线会自己拐弯，你只管看">自动：关</button>
 </div>
 <script type="module">
