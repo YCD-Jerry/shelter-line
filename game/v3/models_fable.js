@@ -130,3 +130,34 @@ export function buildRocketPart(r, K) {
   for (const s of [-1, 1]) g.add(mesh(rbox(L * 0.6, 0.08, 0.1, 0.02), yel, 0, 0.26, s * R * 0.62, false));
   return { g, w: L + 0.4, d: R * 2 + 0.3, h: R * 2 + 0.4, kind: 'rocketpart', react() { tween(0.4, k => { body.rotation.x = Math.sin(Math.PI * k) * 0.05; }); } };
 }
+
+// ------------------------------------------------------------------------------------------------ a block of cliff
+// One layer of the canyon's stacked cliffs, a unit block (1 x 1 x 1, centred). It was a jittered box in flat facets,
+// beside smooth boulders and soft trees; now it is weathered sandstone in the same smooth hand: rounded corners,
+// strata that step in and out, a few vertical clefts, a lumpy top; the bands and the hollows are painted in.
+export function strataGeo(seed) {
+  let sd = seed * 7919 + 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const W = 40, H = 22, g = new THREE.SphereGeometry(1, W, H), P = g.attributes.position, C = new Float32Array(P.count * 3);
+  const nb = 5 + Math.floor(r() * 3), bands = []; { let y = -0.5; for (let i = 0; i < nb; i++) { const h = (0.6 + r() * 0.8) / nb; bands.push({ y0: y, inset: r() * 0.07, tone: 0.84 + r() * 0.24 }); y += h; } const k = 1 / (y + 0.5); for (const b of bands) b.y0 = (b.y0 + 0.5) * k - 0.5; }
+  const clefts = []; for (let i = 0, n = 3 + Math.floor(r() * 3); i < n; i++) clefts.push({ a: r() * 6.283, w: 0.08 + r() * 0.12, d: 0.03 + r() * 0.05 });
+  const ph = [r() * 6.28, r() * 6.28, r() * 6.28], n = 5;
+  for (let i = 0; i < P.count; i++) {
+    let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const k = 0.5 / Math.pow(Math.abs(x) ** n + Math.abs(y) ** n + Math.abs(z) ** n, 1 / n); x *= k; y *= k; z *= k;      // a rounded box
+    let b = bands[0]; for (const q of bands) if (y >= q.y0) b = q;
+    const a = Math.atan2(z, x), side = Math.min(1, Math.hypot(x, z) * 2.4);                                              // (side: 0 at the top's middle, 1 on the walls)
+    let cut = 0; for (const c of clefts) { let da = Math.abs(a - c.a); da = Math.min(da, 6.283 - da); cut = Math.max(cut, c.d * Math.max(0, 1 - da / c.w)); }
+    const wob = 0.018 * Math.sin(a * 5 + ph[0] + y * 9) + 0.012 * Math.sin(a * 11 + ph[1]) + 0.01 * Math.sin(y * 31 + a * 3 + ph[2]);
+    const s = 1 - (b.inset + cut - wob) * side;
+    x *= s; z *= s; if (y > 0.3) y += (0.03 * Math.sin(x * 9 + ph[1]) * Math.sin(z * 8 + ph[2])) * (1 - side * 0.5);
+    P.setXYZ(i, x, y, z);
+    const t = b.tone * (1 - cut * 4.5) * (0.82 + 0.18 * (y + 0.5)) * (1 + 0.5 * wob / 0.04 * 0.12);
+    C[i * 3] = t; C[i * 3 + 1] = t * (0.97 + 0.03 * b.tone); C[i * 3 + 2] = t * (0.94 + 0.06 * b.tone);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals();
+  const N = g.attributes.normal;                                                                                          // close the seam, settle the poles
+  for (let j = 0; j <= H; j++) { const i0 = j * (W + 1), i1 = i0 + W, nx = N.getX(i0) + N.getX(i1), ny = N.getY(i0) + N.getY(i1), nz = N.getZ(i0) + N.getZ(i1), l = Math.hypot(nx, ny, nz) || 1;
+    N.setXYZ(i0, nx / l, ny / l, nz / l); N.setXYZ(i1, nx / l, ny / l, nz / l); }
+  for (let i = 0; i <= W; i++) { N.setXYZ(i, 0, 1, 0); N.setXYZ(H * (W + 1) + i, 0, -1, 0); }
+  return g;
+}

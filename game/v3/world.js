@@ -24,7 +24,7 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
-import { buildPlush, buildToolCart, buildRocketPart } from './models_fable.js';
+import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
@@ -3220,13 +3220,13 @@ export class World {
       { b: 19.2, sun: [0xffd6a8, 3.05, -16, -26], hs: 0xf2dccf, hg: 0x6c5272, hi: 0.78, bg: 0xecd3c8, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.5, aces: 0.35, sat: 0.9 },
       // bars 6-12: the walls break into pixels over bar 6, and her room is a glass room high in the sky: pale blue
       // daylight, white clouds below (the film, bars 6-12; Jerry 2026-12-17: the dark night of round 4 was the wrong colour)
-      { b: 23.5, sun: [0xfff4e2, 2.9, -22, -26], hs: 0xdcecff, hg: 0x7d8aa6, hi: 0.92, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
-      { b: 42, sun: [0xfff4e2, 2.9, -22, -26], hs: 0xdcecff, hg: 0x7d8aa6, hi: 0.92, bg: 0xbcdcf2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
+      { b: 23.5, sun: [0xffeccd, 3.7, -22, -26], hs: 0xcfe0ff, hg: 0x6f7896, hi: 0.66, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
+      { b: 42, sun: [0xffeccd, 3.7, -22, -26], hs: 0xcfe0ff, hg: 0x6f7896, hi: 0.66, bg: 0xbcdcf2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
       // bars 12-16: the far hills traced in light, olive slabs flying in and piling up under a pale blue sky with white
       // clouds; then the bleach: everything cream, a haze rising, the light pillar, white (the film, bars 12-16)
-      { b: 46, sun: [0xfff1dc, 2.8, 24, -18], hs: 0xdbe6f0, hg: 0x7d7563, hi: 0.95, bg: 0xc4daeb, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
-      { b: 55.2, sun: [0xfff1dc, 2.8, 24, -18], hs: 0xdbe6f0, hg: 0x7d7563, hi: 0.95, bg: 0xc9dcea, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
-      { b: 58, sun: [0xfff4e6, 2.9, 26, -24], hs: 0xeef0f2, hg: 0x8a8070, hi: 0.98, bg: 0xebe8e2, cloud: [0xffffff, 0.9], ex: 1.03, pool: 0, floor: 0xf0e6e2, df: 0xe8e0f2, stars: 0, win: 0, bloom: 0.55, aces: 0.42, sat: 0.92, fog: [18, 80] },
+      { b: 46, sun: [0xffe8c6, 3.6, 24, -18], hs: 0xcfdcf2, hg: 0x74695a, hi: 0.68, bg: 0xc4daeb, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
+      { b: 55.2, sun: [0xffe8c6, 3.6, 24, -18], hs: 0xcfdcf2, hg: 0x74695a, hi: 0.68, bg: 0xc9dcea, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
+      { b: 58, sun: [0xfff0dc, 3.5, 26, -24], hs: 0xe2e8f2, hg: 0x847a6c, hi: 0.74, bg: 0xebe8e2, cloud: [0xffffff, 0.9], ex: 1.03, pool: 0, floor: 0xf0e6e2, df: 0xe8e0f2, stars: 0, win: 0, bloom: 0.55, aces: 0.42, sat: 0.92, fog: [18, 80] },
       { b: 62.6, sun: [0xffffff, 3.0, 26, -24], hs: 0xffffff, hg: 0xb8b0a4, hi: 1.1, bg: 0xf6f4f0, cloud: [0xffffff, 0.9], ex: 1.12, pool: 0, floor: 0xf0e6e2, df: 0xe8e0f2, stars: 0, win: 0, bloom: 0.8, aces: 0.4, sat: 0.85, fog: [10, 62] },
       // bars 16.4-19.3 (the film: a white world with the light pillar, then her drawing on the tablet): the canyon to come,
       // seen as a line drawing (post 'sketch', World.fx) in the canyon's own light; colour cuts in on bar 19.4
@@ -4819,7 +4819,7 @@ export class World {
     const st = new THREE.InstancedMesh(sg, strutM, segs.length);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
     segs.forEach(([A, B, w], n) => { D.subVectors(B, A); const L = D.length() + w; Q.setFromUnitVectors(Y, D.normalize()); M.compose(V.addVectors(A, B).multiplyScalar(0.5), Q, S.set(w, L, w)); st.setMatrixAt(n, M); });
-    st.frustumCulled = false; this.root.add(st); objs.push(st); frame.push(st);
+    st.frustumCulled = false; this.root.add(st); objs.push(st); frame.push(st);   // (no shadow from the frame: tried 2026-12-21, it draws a web of dark lines over the floor that fights the line)
     const stX = this.domeBarsX = new THREE.InstancedMesh(sg, strutM, Math.max(1, segsX.length)); stX.count = segsX.length;
     segsX.forEach(([A, B, w], n) => { D.subVectors(B, A); const L = D.length() + w; Q.setFromUnitVectors(Y, D.normalize()); M.compose(V.addVectors(A, B).multiplyScalar(0.5), Q, S.set(w, L, w)); stX.setMatrixAt(n, M); });
     stX.frustumCulled = false; this.root.add(stX); objs.push(stX); frame.push(stX);
@@ -5905,7 +5905,7 @@ export class World {
         let y = 0; const n = 3 + Math.floor(r() * 3), W = 6 + r() * 3, Dd = 5 + r() * 2, layers = [];
         for (let i = 0; i < n; i++) {
           const h = 2.4 + r() * 3.4, w = W * (1 - i * 0.07) * (0.9 + r() * 0.2), d = Dd * (1 - i * 0.05), ox = (r() - 0.5) * 0.9, oz = (r() - 0.5) * 0.9;
-          const blk = mesh(geo('cliffb' + (i % 4), () => shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), 0.14, 300 + i), 0.72, 1.06, 0.2)), flatMatV(ROCKC[(i * 2 + Math.floor(r() * 2)) % ROCKC.length]), ox, y + h / 2, oz);
+          const hv = Math.abs(Math.floor(Math.sin(cliffs.length * 12.9898 + i * 78.233 + side * 3.7) * 43758.5453)), sv = hv % 6, blk = mesh(geo('strata' + sv, () => strataGeo(300 + sv)), softMatV(ROCKC[(i * 2 + Math.floor(r() * 2)) % ROCKC.length]), ox, y + h / 2, oz); blk.rotation.y = ((hv >> 3) & 1) * Math.PI;   // (weathered strata in the boulders' smooth hand: models_fable.js; the variant comes from a hash, not from r(), so the layout and the flood's cliff stay as they were)
           blk.scale.set(w, h, d); blk.castShadow = false; g.add(blk); layers.push({ ox, oz, y, h, w, d }); y += h * 0.96;
         }
         // never round the camera or between it and the way (self-check 2026-12-17: at bar 24 the everyday camera was
@@ -5999,7 +5999,7 @@ export class World {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aWb', new THREE.Float32BufferAttribute(wb, 1));
-    const m = new THREE.Mesh(g, waveMat(new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.9 })));
+    const m = new THREE.Mesh(g, waveMat(new THREE.MeshStandardMaterial({ flatShading: !round, vertexColors: true, roughness: 0.9 })));
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m;
   }
   // the road: the route as a strip hw either side of the line, laid tile by tile as the front comes (2.2 m pieces)
