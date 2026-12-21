@@ -126,3 +126,37 @@ export const CLIFF_PAL = {
   b: { sun: [0xd2c8ff, 1.2, 30, -12], hs: 0x7458d8, hg: 0x180a34, hi: 0.5, bg: 0x241046, bloom: 1.02, aces: 0.3, sat: 1.14, fog: [60, 260] },
   c: { sun: [0xffc4dc, 1.35, 30, -12], hs: 0xc0508e, hg: 0x2a0a30, hi: 0.56, bg: 0x4c0f40, bloom: 1.05, aces: 0.3, sat: 1.16, fog: [60, 260] },   // the afterglow: rose light, a wine-dark sky
 };
+
+// Motes of crystal light: they rise slowly out of the valley on either side, past the ridge and on up into the night,
+// in the crystals' own colours (rose in the afterglow). A tap makes those near it flare and leap.
+let MOTE = null;
+// ctx: { root, mids, y, PX, PZ, r, low, b0, b1 }
+export function ridgeMotesBuild(ctx) {
+  const { root, mids, y, PX, PZ, r, low } = ctx; if (!mids.length) return null;
+  const N = low ? 200 : 460, pos = new Float32Array(N * 3), sd = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { const m = mids[Math.floor(r() * mids.length)], s = r() < 0.5 ? 1 : -1, lat = 1.5 + r() * 15;
+    pos[i * 3] = m.x + PX * s * lat + (r() - 0.5) * 5; pos[i * 3 + 1] = y; pos[i * 3 + 2] = m.z + PZ * s * lat + (r() - 0.5) * 5;
+    sd[i * 4] = r() * 6.28; sd[i * 4 + 1] = 0.5 + r(); sd[i * 4 + 2] = r(); sd[i * 4 + 3] = r(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sd, 4));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uT: TIME, uW: WARM, uK: { value: 0 }, uPx: { value: 1 }, uTap: { value: new THREE.Vector4(0, 0, -99, 0) } },
+    vertexShader: `attribute vec4 aS; uniform float uT, uK, uPx, uW; uniform vec4 uTap; varying float vA; varying vec3 vC;
+      void main() { vec3 p = position; float ph = aS.x, sp = aS.y, cyc = fract(uT * 0.035 * sp + aS.w);
+        p.y += -7.0 + cyc * 12.5; p.x += sin(uT * 0.4 * sp + ph) * 0.5 + sin(cyc * 9.0 + ph) * 0.4; p.z += cos(uT * 0.33 * sp + ph * 1.7) * 0.5;
+        float ta = uT - uTap.z, d = length(p.xz - uTap.xy), near = exp(-d * d / 50.0) * exp(-ta * 1.1) * step(0.0, ta);
+        p.y += near * (0.8 + aS.z) * (1.0 - exp(-ta * 4.0));
+        float tw = 0.55 + 0.45 * sin(uT * (1.3 + sp) + ph * 5.0);
+        vA = uK * sin(cyc * 3.1416) * (0.8 * tw + 1.4 * near);
+        vec3 c = aS.z < 0.5 ? vec3(0.6, 0.55, 1.0) : aS.z < 0.8 ? vec3(0.5, 0.8, 1.0) : vec3(1.0, 0.55, 0.85);
+        vC = mix(c, vec3(1.0, 0.6, 0.72), uW * 0.6);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * (0.16 + 0.14 * aS.z + 0.16 * near) / -mv.z, uPx * 0.016); }`,
+    fragmentShader: `varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0, a = (exp(-d * d * 7.0) + 0.3 * exp(-d * 2.6)) * vA; if (a < 0.015) discard;
+        gl_FragColor = vec4(mix(vC, vec3(1.0), exp(-d * d * 20.0) * 0.7) * a, 1.0); }` });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 4; root.add(pts);
+  return MOTE = { pts, m, b0: ctx.b0, b1: ctx.b1 };
+}
+export function ridgeTap(x, z) { if (MOTE && MOTE.pts.visible) MOTE.m.uniforms.uTap.value.set(x, z, TIME.value, 0); }
+export function ridgeMotes(beat, pxH) {
+  if (!MOTE) return; const on = beat > MOTE.b0 + 0.2 && beat < MOTE.b1 - 0.1; MOTE.pts.visible = on; if (!on) return;
+  MOTE.m.uniforms.uK.value = Math.min(1, (beat - MOTE.b0 - 0.2) / 1.2) * Math.min(1, (MOTE.b1 - 0.1 - beat) / 0.9); MOTE.m.uniforms.uPx.value = pxH;
+}

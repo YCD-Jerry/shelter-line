@@ -25,8 +25,9 @@ import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, lift
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
-import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
-import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
+import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
+import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
+import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
@@ -3839,6 +3840,11 @@ export class World {
     const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.05, 0);
     for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), rockGeo(k), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
     { const bm = setWind(paleLeafMat(), 0.04, 2, 1.5); for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), PL.bushGeo(31 + k, { W: 1.1, H: 1.1 }).leaves, bm, p => M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s * 0.95, p.s * 0.95, p.s * 0.95)), p => p.col); }   // (round 16: leaf cards)
+    { // (Fable, zone_meadow.js: drifts of tall flower spires, a colour to each colony)
+      const sp = driftPlan({ cells, gyAt, dist: (x, z, bn) => distToPath(P, x, z, bn - 4, bn + 4), half: HALF, r: rng(4141), low: this.low, b0: MEADOW + 1, b1: M_DARK - 0.5 }), sg = spireGeos();
+      const lean = (p) => { M.compose(v.set(p.x, p.gy - 0.02, p.z), q.setFromEuler(new THREE.Euler(p.lz, p.ry, p.lx)), sv.set(p.s, p.s, p.s)); };
+      make(sp, sg.stalk, setWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), 0.07, 0), lean);
+      make(sp, sg.bloom, setWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6 }), 0.07, 0), lean, p => p.col); }
   }
   // ------------------------------------------------------------ depth: the room has walls (learned from the official
   // levels: tall things on both sides of the picture, strings across overhead, one bright place far ahead)
@@ -5099,6 +5105,8 @@ export class World {
     // local z ahead (the run's way from the cave to the crown), x across
     const SPECS = [[78, -6, 230, 4, 70, 1.0], [120, 34, 300, 8, 96, 0.8], [58, -64, 130, 6, 52, 0.62], [190, -30, 420, 14, 120, 0.6], [100, 70, 160, 9, 64, 0.5]];
     this.aurMats = []; const AG = this.aurG = new THREE.Group(); objs.push(AG);
+    auroraMeteors(AG, rng(909));
+    { const PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, P = this.P; auroraDustBuild({ root: this.root, mids: this.midline().filter(m => m.beat > AURORA + 0.5 && m.beat < MEADOW - 0.3), yOf: (b) => yAt(P, b), PX, PZ, r: rng(910), low: this.low }); }
     { const a = this.posAt(AURORA - 0.5), b = this.posAt(MEADOW - 0.1); this.aurYaw = Math.atan2(b.x - a.x, b.z - a.z); }
     SPECS.forEach(([ahead, side, span, y0, H, k], ci) => {
       const N = 220, pos = [], uv = [], nor = [], idx = [], C = (u) => {
@@ -5166,11 +5174,12 @@ export class World {
     // meadow is under way the sky is left to the fog colour and all this is put away.
     const on = beat >= AURORA - SWA && beat < MEADOW + 2.5;
     if (this._aurOn !== on) { this._aurOn = on; for (const o of this.auroraObjs) o.visible = on; }
-    if (!on) { this.morning.visible = false; return; }
+    if (!on) { this.morning.visible = false; auroraDetail(beat, this.t, 0, 1, AURORA, MEADOW); return; }
     // dawn: from 125.7 to 127.5 the aurora and the stars fade as the sky lightens to blue and the sun and clouds come up in it (no cut, no white)
     const dk = smooth(clamp((beat - 125.7) / 1.8, 0, 1)), sun = smooth(clamp((beat - 126.3) / 1.3, 0, 1));
     for (const m of this.aurMats) { m.uniforms.uT.value = this.t; m.uniforms.uOp.value = (1 - dk) * m.userData.k * swk(beat, AURORA); }
     for (const c of this.aurCurtains) c.visible = dk < 0.999;
+    auroraDetail(beat, this.t, (1 - dk) * swk(beat, AURORA) * clamp((beat - AURORA) / 1.2, 0, 1), window.innerHeight, AURORA, MEADOW);
     for (const q of this.aurPools || []) q.m.opacity = (1 - dk) * swk(beat, AURORA) * q.k * (0.65 + 0.35 * Math.sin(this.t * 0.5 + q.ph));
     this.skyStars.visible = dk < 0.999; this.skyStars.material.opacity = 0.85 * (1 - dk); this.morning.visible = sun > 0.001;
     for (const o of this.morning.children) { if (o.userData.op0 === undefined) o.userData.op0 = o.material.opacity; o.material.opacity = o.userData.op0 * sun; }
@@ -5190,6 +5199,7 @@ export class World {
     const mid = this.midline(), P = this.P, r = rng(3333), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, grow = [];
     const last = Math.min(this.endBeat - 2, BAMBOO - 1.5);
     if (M_NIGHT < this.endBeat) firefliesBuild({ root: this.root, mids: mid.filter(m => m.beat > M_NIGHT - 1 && m.beat < Math.min(M_DARK, this.endBeat - 1)), yOf: (b) => yAt(P, b), PX, PZ, r: rng(777), b0: M_NIGHT, b1: M_DARK, low: this.low });   // zone_meadow.js
+    meadowLifeBuild({ root: this.root, mids: mid.filter(m => m.beat > MEADOW + 2 && m.beat < Math.min(M_NIGHT, this.endBeat - 1)), yOf: (b) => yAt(P, b), PX, PZ, r: rng(778), b0: MEADOW, b1: M_NIGHT - 2, low: this.low });   // zone_meadow.js: butterflies, seed-down
     this.liftStones();
     this.swingTree(r, grow);
     this.meadowPlane();
@@ -5484,7 +5494,7 @@ export class World {
   meadowUpdate(beat, dt, head) {
     if (beat < MEADOW - 3 || !this.meadowCells) return;
     const ph = bloomPhrase(beat), on = clamp((beat - (MEADOW - 1)) / 3, 0, 1);
-    meadowLook(beat, this.t, M_NIGHT, M_DARK, window.innerHeight);
+    meadowLook(beat, this.t, M_NIGHT, M_DARK, window.innerHeight); meadowLifeUpdate(beat, this.t, window.innerHeight);
     CLOUDS.k.value = 0; CLOUDS.off.value.x += dt * 1.6; CLOUDS.off.value.y += dt * 0.7;   // (the clouds' shadows are look.js's now: over everything, not the grass alone)
     if (this.fluff) {
       this.fluff.visible = on > 0.01; this.fluff.material.opacity = 0.8 * on;
@@ -6376,6 +6386,9 @@ export class World {
       if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
       if (c.beat < BAMBOO - 0.5 && !(c.beat >= M_DARK - 14 && c.beat < M_DARK + 2)) this.sprout(c.x, c.z, yAt(P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC[bloomPhrase(c.beat)] || BLOOMC.field);   // flowers come up round the turn
       if (c.beat >= M_NIGHT - 0.5 && c.beat < M_DARK + 0.5) firefliesTap(c.x, c.z);
+      if (c.beat >= MEADOW + 1 && c.beat < M_NIGHT + 0.5) meadowTap(c.x, c.z);
+      if (c.beat >= AURORA && c.beat < MEADOW) auroraDustTap(c.x, c.z);
+      if (c.beat >= CLIFF && c.beat < BATH) ridgeTap(c.x, c.z);
       if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
   }
@@ -7051,6 +7064,7 @@ export class World {
     const P = this.P, r = rng(5353), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, objs = this.cliffObjs = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3(), ax = new THREE.Vector3(), q2 = new THREE.Quaternion();
     const keep = (o) => { o.visible = false; this.root.add(o); objs.push(o); return o; };
     const LEADC = 2.0;                        // things come up this many beats ahead of the line (chart: reveal, lead 2)
+    ridgeMotesBuild({ root: this.root, mids: this.midline().filter(m => m.beat > CLIFF + 0.4 && m.beat < BATH - 0.4), y: CLIFFY, PX, PZ, r: rng(5354), low: this.low, b0: CLIFF, b1: BATH });   // zone_cliff.js
     // ice in heaps close beside the way: blocks lying about, a spike or two standing up among them
     const blocks = [], spikes = [];
     for (let k = 0; k < P.length - 1; k++) {
@@ -7248,7 +7262,7 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
