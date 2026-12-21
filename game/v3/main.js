@@ -75,7 +75,8 @@ addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- the line
 const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
-const headMat = new THREE.MeshStandardMaterial({ color: 0xffe0ec, emissive: 0xff8fbd, emissiveIntensity: 1.0, roughness: 0.3 });
+// the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); the glow skin lights it from its halo and its pulse
+const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
 const UNIT = new THREE.BoxGeometry(1, 1, 1);
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
@@ -143,7 +144,7 @@ guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KE
 // steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
 // 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
 const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }));
-const headMatA = new THREE.MeshStandardMaterial({ color: 0xfff0d2, emissive: 0xffb04a, emissiveIntensity: 1.0, roughness: 0.3 });
+const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
 const segMat = (b) => amberAt(b) ? amberMat : lineMat;
 const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: glow(0xff9cc6, 3.0, 0.5), pts: null, left: null };
@@ -246,7 +247,7 @@ function tapAt(bt) {
 }
 function pulseHead() {
   if (SET.skin !== 'glow') return;                     // (the plain and the headphone skins have no glow to pulse)
-  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = headMatA.emissiveIntensity = 1 + 3 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
+  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = lineMat.emissiveIntensity + 2.2 * a; headMatA.emissiveIntensity = amberMat.emissiveIntensity + 2.2 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
 }
 
 // ---------------------------------------------------------------- music and flow
@@ -306,7 +307,16 @@ $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true;
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
-$('reviveBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+$('reviveBtn').addEventListener('click', e => { e.stopPropagation();
+  if (state === 'end' && R.endCp && !building) { build(R.endCp, true); return; }   // after the end: back to the last revive point (the second choice)
+  if (state === 'fail' || state === 'ready') onTap(performance.now() + 1e4); });
+// the last revive point before the end (Jerry 2026-12-21 14:06: even after a perfect clear you may go back to it and play
+// on, as a second choice): the one this run took by hand, else the last crown or save point it passed (auto takes none)
+function lastCp() {
+  if (R.crown) return R.crown;
+  const all = [...CROWNS, ...SAVES].filter(c => c.beat > R.start + 4 && c.beat < END).sort((a, b) => a.beat - b.beat), c = all[all.length - 1];
+  return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
+}
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
 const BEST_KEY = 'shelter.best';
@@ -361,9 +371,12 @@ function showCard(kind, b, pct) {
   $('cardBig').textContent = pct + '%';
   $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　' + t('clearedRun') : '');
   const rev = kind === 'fail' && !!R.crown;
-  $('reviveBtn').style.display = rev ? '' : 'none';
+  R.endCp = kind === 'end' ? lastCp() : null;
+  $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
+  $('reviveBtn').classList.toggle('main', rev);          // at the end it is the second choice: playing again stays the big one
   $('retryBtn').classList.toggle('big', !rev);
   if (rev) $('reviveTxt').textContent = t('revive');
+  if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
@@ -372,6 +385,7 @@ function showCard(kind, b, pct) {
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
   if (rec) setBest(pct);
+  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones)
   const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && !rec && best > 0 ? t('best', { p: best }) : '';
@@ -505,8 +519,17 @@ $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
 const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
+// the headphones are earned (Jerry 2026-12-21 14:07-14:08): locked until one perfect clear by hand (from bar 1, every
+// crown, every diamond, never revived, never auto: the same test as the meteor shower)
+const PERFECT_KEY = 'shelter.perfect';
+const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
+function lockSkins() {
+  const ok = cleared(), b = $('skinSeg').querySelector('[data-v="phones"]');
+  b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked');
+  if (!ok && SET.skin === 'phones') { SET.skin = 'glow'; saveSet(); applySkin(); }
+}
 function showSettings() {
-  seg('qSeg', SET.q); seg('skinSeg', SET.skin);
+  lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`;
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
@@ -516,7 +539,9 @@ function showSettings() {
 for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
   SET.q = b.dataset.v; saveSet(); PR0 = Math.min(devicePixelRatio, QPR(SET.q)); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0;
   renderer.setPixelRatio(PR0); resize(); look.ao = aoFor(SET.q); showSettings(); });
-for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
+for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
+  if (b.dataset.v === 'phones' && !cleared()) { $('skinNote').textContent = t('sk_locked'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  $('skinNote').textContent = ''; SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
 const vol = $('vol'), lat = $('lat');
 for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
 vol.addEventListener('input', () => music.setVolume(vol.value / 100));
@@ -533,7 +558,8 @@ if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           //
 $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
-  for (const k of [BEST_KEY, CLEAR_KEY]) try { localStorage.removeItem(k); } catch {}
+  for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
+  lockSkins(); showSettings();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
 // came (against what the speakers or headphones were playing at that moment) is the delay
@@ -578,7 +604,7 @@ function langSegs() {
 }
 function relang() {
   applyDom(); langSegs(); setStatus(statusKey);
-  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t('revive');
+  $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   for (const b of $('stages').querySelectorAll('.stage')) nameStage(b);
   $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');
@@ -653,7 +679,7 @@ const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = 
 function noteBurst() {
   if (SET.skin !== 'phones' || !R) return;
   tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
-  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffe2b0 : 0xffffff }), sp = new THREE.Sprite(m);
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
     const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
     sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
     tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
@@ -661,8 +687,7 @@ function noteBurst() {
 function applySkin() {
   const sk = SET.skin, glowy = sk === 'glow';
   lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
-  headMat.color.setHex(glowy ? 0xffe0ec : 0xff9fc2); headMat.emissive.setHex(glowy ? 0xff8fbd : 0xff6fa8); headMat.emissiveIntensity = glowy ? 1.0 : 0.14;
-  headMatA.color.setHex(glowy ? 0xfff0d2 : 0xffc26a); headMatA.emissive.setHex(glowy ? 0xffb04a : 0xff9a2a); headMatA.emissiveIntensity = glowy ? 1.0 : 0.14;
+  headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
   PHONES.visible = sk === 'phones';
   head.scale.setScalar(LINE_W * 1.04);
 }
