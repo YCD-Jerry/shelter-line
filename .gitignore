@@ -21,3 +21,14 @@ Thumbs.db
 # Jerry 扒的原片画面（版权在 A-1 Pictures），只作本地参考，不进仓库
 ref/jerry-film-sequence/
 ref/concepts/*.log
+
+# 下载版的打包（pack/）：成品、缓存、签名钥匙都不进仓库
+pack/out/
+pack/.cache/
+pack/windows/node_modules/
+*.p12
+*.jks
+*.keystore
+*.pass
+*.apk
+*.idsig

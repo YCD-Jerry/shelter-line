@@ -1,0 +1,10 @@
+{
+  "name": "shelter-pack-windows",
+  "private": true,
+  "description": "Build tools for the Windows installer (not part of the game): resedit sets the exe's icon and name.",
+  "type": "module",
+  "devDependencies": {
+    "pe-library": "2.0.3",
+    "resedit": "3.1.1"
+  }
+}
