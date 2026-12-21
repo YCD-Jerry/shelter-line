@@ -77,8 +77,10 @@ export const VIEWS = [
   { b: 441.2, turn: 0, tilt: -22, far: 0.9, ease: 5 },     // the mirror (zone_isle.js): low over the water as the mist lifts, the horizon and its clouds in view
   { b: 447.4, turn: 10, tilt: 10, far: 1.0, ease: 5.5 },    // then from high: the sky in the water under the line
   { b: 452.6, turn: 2, tilt: -12, far: 0.94, ease: 5 },     // and low once more before the stars
-  { b: 458.4, turn: -8, tilt: -16, far: 1.15, ease: 5 },    // the stars
-  { b: 467.5, turn: -4, tilt: -6, far: 0.98, ease: 5 },     // inside her pod: close, the screens round her (round 14: was low and far, the line too thin)
+  { b: 458.4, turn: -6, tilt: -20, far: 1.0, ease: 5 },     // the flight (zone_stars.js): low, looking far out, the pyramid small ahead
+  { b: 466, turn: 8, tilt: 6, far: 1.04, ease: 6 },         // high: the depth under the line, the nebula sliding by
+  { b: 474, turn: -22, tilt: -18, far: 0.94, ease: 6 },      // low again: the pyramid growing
+  { b: 481, turn: -26, tilt: -22, far: 1.02, ease: 5 },        // under it as the door opens
 ];
 const sm = k => k * k * k * (k * (k * 6 - 15) + 10);
 // the view at beat b (portrait: a tall picture): { turn (radians), tilt (degrees, add to the usual), far }

@@ -1,0 +1,120 @@
+// The flight (beats 456.5 to the end): an original ending. No ground to be seen: the line soars through open space
+// on a plane only it knows. Stars at every depth, above and below, so the dark has distance and the flying is felt;
+// near dust going by fast; veils of nebula far beneath, sliding slowly; a burst of sparks at each tap. Far ahead, from
+// the first moment, a pyramid of light hangs in space, a second one inverted under it; it grows as the line comes,
+// its door opens in light, and the line goes in and comes to rest in its heart.
+// world.js calls: flightBuild(ctx) inside finaleSet, flightUpdate(F, ...) every frame, flightTap(F, x, y, z).
+import * as THREE from 'three';
+
+const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+function starPoints(pos, seed, px) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.BufferAttribute(seed, 3));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px }, uK: { value: 1 } },
+    vertexShader: `attribute vec3 aS; uniform float uT, uPx; varying float vA; varying vec3 vC;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        float px = uPx * aS.x / -mv.z; gl_PointSize = max(px, 1.6); vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
+        vC = aS.z < 0.25 ? vec3(1.0, 0.86, 0.72) : aS.z < 0.5 ? vec3(0.78, 0.84, 1.0) : aS.z < 0.72 ? vec3(1.0, 0.78, 0.92) : vec3(1.0); }`,
+    fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0); if (a < 0.03) discard; gl_FragColor = vec4(vC * a * vA * uK, 1.0); }` });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
+}
+function nebula(size, seedv, cols, gain) {
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
+    uniforms: { uT: { value: 0 }, uA: { value: new THREE.Color(cols[0]) }, uB: { value: new THREE.Color(cols[1]) }, uC: { value: new THREE.Color(cols[2]) }, uG: { value: gain }, uSeed: { value: seedv } },
+    vertexShader: `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 uA, uB, uC; uniform float uT, uG, uSeed; varying vec3 vW;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n1(p); p = p * 2.07 + 11.3; a *= 0.5; } return s; }
+      void main() { vec2 p = vW.xz * 0.012 + uSeed; vec2 q = p + 0.9 * vec2(fb(p * 0.7 + uT * 0.004), fb(p * 0.7 + 5.0 - uT * 0.003));
+        float d = fb(q), e = fb(q * 2.3 + 3.0); float cloud = smoothstep(0.4, 0.8, d) * (0.5 + 0.7 * e);
+        vec3 col = mix(mix(uA, uB, smoothstep(0.3, 0.7, fb(p * 0.5 + 9.0))), uC, smoothstep(0.6, 0.9, d) * 0.7);
+        float far = 1.0 - smoothstep(180.0, 420.0, length(vW - cameraPosition));
+        gl_FragColor = vec4(col * cloud * uG * far, 1.0); }` });
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), m); o.frustumCulled = false; o.renderOrder = -5; return o;
+}
+// the pyramid: an upright one over an inverted one, edges of light, faces of faint glass with slow bands of light rising
+function pyramid(B, H, H2) {
+  const g = new THREE.Group(), top = [0, H, 0], bot = [0, -H2, 0], c = [[-B, 0, -B], [B, 0, -B], [B, 0, B], [-B, 0, B]];
+  const tri = []; for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; tri.push(...a, ...b, ...top, ...b, ...a, ...bot); }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3)); fg.computeVertexNormals();
+  { const n = tri.length / 9, bc = new Float32Array(n * 9); for (let i = 0; i < n; i++) bc.set([1, 0, 0, 0, 1, 0, 0, 0, 1], i * 9); fg.setAttribute('aB', new THREE.BufferAttribute(bc, 3)); }
+  const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uArr: { value: 0 }, uH: { value: H } },
+    vertexShader: `attribute vec3 aB; varying vec3 vL, vN, vV, vB; void main() { vB = aB; vL = position; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uT, uArr, uH; varying vec3 vL, vN, vV, vB;
+      void main() { float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.0), y = vL.y / uH;
+        float band = pow(0.5 + 0.5 * sin(y * 26.0 - uT * 1.4), 6.0) * 0.5 + pow(0.5 + 0.5 * sin(y * 7.0 - uT * 0.5), 3.0) * 0.25;
+        vec3 col = mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.9, 0.7), clamp(y * 0.5 + 0.5, 0.0, 1.0));
+        float ed = min(vB.x, min(vB.y, vB.z)), rim = exp(-ed * 16.0) * 0.5 + exp(-ed * 60.0) * 0.6;          // light gathered along the edges
+        float a = 0.012 + 0.1 * fr + band * (0.05 + 0.08 * uArr) + rim * (0.55 + 0.5 * uArr) + uArr * 0.02;
+        gl_FragColor = vec4(col * a, 1.0); }` });
+  const faces = new THREE.Mesh(fg, fm); faces.frustumCulled = false; g.add(faces);
+  const em = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false, fog: false }), up = new THREE.Vector3(0, 1, 0);
+  const edge = (a, b, rad) => { const A = new THREE.Vector3(...a), Bv = new THREE.Vector3(...b), d = Bv.clone().sub(A), L = d.length(), e = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, L, 6), em);
+    e.position.copy(A).addScaledVector(d, 0.5); e.quaternion.setFromUnitVectors(up, d.normalize()); g.add(e); };
+  for (let i = 0; i < 4; i++) { edge(c[i], c[(i + 1) % 4], 0.07); edge(c[i], top, 0.09); edge(c[i], bot, 0.06); }
+  return { g, fm };
+}
+let GT = null;
+const glowTex = () => { if (GT) return GT; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return GT = new THREE.CanvasTexture(cv); };
+const glowSprite = (col, size, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(size); return s; };
+
+// ctx: { world, r, Y, add, mids, F, STARS, low }
+export function flightBuild(ctx) {
+  const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = window.innerHeight, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0 };
+  if (!M.length) return;
+  const endP = world.posAt(485.5), preP = world.posAt(483.5), dir = new THREE.Vector3(endP.x - preP.x, 0, endP.z - preP.z).normalize();
+  // stars at every depth round the whole way (and beyond its end), and a shell of fine dust close by
+  { const n = low ? 1500 : 3600, pos = new Float32Array(n * 3), sd = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)], a = r() * 6.28, d = 7 + Math.pow(r(), 0.7) * 150, up = r() < 0.62;
+      pos[i * 3] = m.x + Math.cos(a) * d + dir.x * r() * 60; pos[i * 3 + 1] = Y + (up ? -(3 + Math.pow(r(), 1.3) * 110) : 4 + r() * 60); pos[i * 3 + 2] = m.z + Math.sin(a) * d + dir.z * r() * 60;
+      sd[i * 3] = 0.16 + Math.pow(r(), 3) * 1.1; sd[i * 3 + 1] = r(); sd[i * 3 + 2] = r(); }
+    fl.far = starPoints(pos, sd, px); add(zn, fl.far, STARS, 4, false); }
+  { const n = low ? 500 : 1300, pos = new Float32Array(n * 3), sd = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)], a = r() * 6.28, d = 1.8 + r() * 16;
+      pos[i * 3] = m.x + Math.cos(a) * d; pos[i * 3 + 1] = Y - 9 + r() * 13; pos[i * 3 + 2] = m.z + Math.sin(a) * d; sd[i * 3] = 0.05 + r() * 0.07; sd[i * 3 + 1] = r(); sd[i * 3 + 2] = r(); }
+    fl.dust = starPoints(pos, sd, px); add(zn, fl.dust, STARS, 4, false); }
+  // veils of nebula far beneath, two sheets at two depths
+  const mid = world.posAt((STARS + 485) / 2);
+  fl.neb = [nebula(1500, 3.1, [0x5a2a9a, 0xc0407a, 0xffb090], 0.5), nebula(1700, 17.7, [0x1a3a8a, 0x2a8a9a, 0xa080ff], 0.4)];
+  fl.neb[0].position.set(mid.x, Y - 46, mid.z); fl.neb[1].position.set(mid.x, Y - 120, mid.z); for (const o of fl.neb) add(zn, o, STARS, 4, false);
+  // the pyramid, hanging where the way ends; the line comes to rest in its heart
+  { const B = 12, H = 19, H2 = 10, base = Y - 5.5, py = pyramid(B, H, H2); py.g.position.set(endP.x, base, endP.z); add(zn, py.g, STARS, 4, false);
+    const core = glowSprite(0xffe2b0, 16, 0.5); core.position.set(endP.x, Y + 2.2, endP.z); add(zn, core, STARS, 4, false);
+    const halo = glowSprite(0xffb070, 70, 0.08); halo.position.set(endP.x, Y + 3, endP.z); add(zn, halo, STARS, 4, false);
+    // its door, where the way meets the near face: a tall frame of light, leaning with the face
+    const hw = B * (1 - 5.5 / H), dg = new THREE.Group(), dm = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.9, fog: false });
+    const bar = (w, h, x, y) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), dm); o.position.set(x, y, 0); dg.add(o); };
+    bar(0.1, 4.4, -1.3, 2.2); bar(0.1, 4.4, 1.3, 2.2); bar(2.7, 0.1, 0, 4.4);
+    const veil = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); veil.position.y = 2.2; dg.add(veil);
+    dg.position.set(endP.x - dir.x * (hw + 0.3), Y - 0.6, endP.z - dir.z * (hw + 0.3)); dg.rotation.y = Math.atan2(dir.x, dir.z); dg.rotation.order = 'YXZ'; dg.rotation.x = -Math.atan2(B, H);
+    add(zn, dg, STARS, 4, false);
+    fl.py = py; fl.core = core; fl.halo = halo; fl.door = { g: dg, veil }; fl.end = endP; }
+  // sparks for the taps: a ring thrown out from the corner
+  { const NB = 10, NP = 28, n = NB * NP, pos = new Float32Array(n * 3), dv = new Float32Array(n * 3), t0 = new Float32Array(n).fill(-99);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dv, 3)); g.setAttribute('aT', new THREE.BufferAttribute(t0, 1));
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px } },
+      vertexShader: `attribute vec3 aD; attribute float aT; uniform float uT, uPx; varying float vA;
+        void main() { float t = uT - aT; vec3 p = position + aD * (1.0 - exp(-t * 2.2)) * 2.6; vA = t < 0.0 || t > 1.6 ? 0.0 : exp(-t * 2.4);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = uPx * 0.16 / -mv.z; }`,
+      fragmentShader: `varying float vA; void main() { if (vA < 0.01) discard; float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 5.0); gl_FragColor = vec4(vec3(1.0, 0.9, 0.7) * a * vA * 1.4, 1.0); }` });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false; add(zn, pts, STARS, 4, false); fl.sparks = { pts, NB, NP, r }; }
+}
+export function flightTap(F, x, y, z) {
+  const fl = F.flight; if (!fl || !fl.sparks) return; const { pts, NB, NP, r } = fl.sparks, g = pts.geometry, b = fl.tapI++ % NB, t = pts.material.uniforms.uT.value;
+  for (let i = 0; i < NP; i++) { const k = b * NP + i, a = i / NP * 6.283 + r() * 0.2, s = 0.6 + r() * 0.8;
+    g.attributes.position.setXYZ(k, x, y + 0.3, z); g.attributes.aD.setXYZ(k, Math.cos(a) * s, (r() - 0.35) * 0.9, Math.sin(a) * s); g.attributes.aT.setX(k, t); }
+  g.attributes.position.needsUpdate = g.attributes.aD.needsUpdate = g.attributes.aT.needsUpdate = true;
+}
+export function flightUpdate(F, t, beat) {
+  const fl = F.flight; if (!fl || !fl.far || !fl.far.visible) return;
+  fl.far.material.uniforms.uT.value = t; fl.dust.material.uniforms.uT.value = t; for (const o of fl.neb) o.material.uniforms.uT.value = t; fl.sparks.pts.material.uniforms.uT.value = t;
+  const arr = sm(478, 484.6, beat), inside = sm(483.2, 485.4, beat);
+  fl.py.fm.uniforms.uT.value = t; fl.py.fm.uniforms.uArr.value = arr + inside * 0.8;
+  fl.core.scale.setScalar(12 + 6 * arr + 16 * inside + Math.sin(t * 1.3) * 0.6); fl.core.material.opacity = 0.28 + 0.14 * arr + 0.3 * inside;
+  fl.halo.material.opacity = 0.07 + 0.05 * arr + 0.1 * inside;
+  fl.door.veil.material.opacity = 0.14 + 0.3 * arr + 0.1 * Math.sin(t * 2.0);
+}
+
+// the sky of the flight: deep space, the Milky Way strong, no planet (the pyramid is where the eye goes)
+export const FLIGHT_SK = [0x060416, 0x24124e, 1.3, 1.3, 0, 0xff90c0, 0, 0xe08aa8];

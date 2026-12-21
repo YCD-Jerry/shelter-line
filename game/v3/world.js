@@ -29,6 +29,7 @@ import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_P
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
+import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
@@ -3497,7 +3498,7 @@ export class World {
     real(24, new THREE.MeshStandardMaterial({ map: gratingTex(), roughness: 0.5, metalness: 0.4, color: 0xffffff }), 0x1a2228);   // the pod's pad
     // (25, bars 100-110: no floor; the line runs over dark water, zone_deep.js; Fable's, round 16)
     // (26, bars 110-114: no floor; the line runs on the water, zone_isle.js)
-    real(27, new THREE.MeshStandardMaterial({ map: starPathTex(), roughness: 0.2, metalness: 0.3, color: 0xd8c8ff, emissive: 0xffffff, emissiveMap: starPathTex(), emissiveIntensity: 0.9 }), 0x1c1236);   // the stars: a path of faint light
+    // (27, bars 115-122: no floor; the line flies through open space, zone_stars.js)
     // (round 15, Jerry 2026-12-20 16:09: the shrine's ground was plainly one picture laid again and again.) The organic
     // grounds (earth paths, lawns, gravel) are sampled three ways at once, turned and scaled differently, and blended by
     // a slow noise, so no square of them repeats; a faint large-scale mottle over it all
@@ -4227,7 +4228,7 @@ export class World {
       case 'beacon': return makeBeacon(r);
       case 'screen': return makeScreen(r);
       case 'hrock': return makeHillRock(r);
-      case 'starlet': return beat >= 465 ? makeConsole(r) : makeStarlet(r);
+      case 'starlet': return makeStarlet(r);
       case 'gcrystal': return makeGreenCrystal(r);
       case 'icecrys': return makeIceCrystal(r);
       case 'iceblock': return makeIceBlock(r);
@@ -8445,26 +8446,8 @@ export class World {
       const zn = 'isle', b1 = STARS;
       isleBuild({ world: this, r, Y, add, mids, PX, PZ, F, cumulusTex, clear, ISLE, STARS, distToPath, P: this.P });   // zone_isle.js: the mirror
     }
-    // ---- bars 115-122: the stars; the pod far off among them, its light
-    if (STARS < this.endBeat) {
-      const zn = 'stars', E = Math.min(this.endBeat - 1, 484);
-      const POD = 466;   // bar 117.2: the film goes inside the pod
-      // first the stars: the pod far off ahead, small, drifting; its light. Star dust in the dark round the path.
-      { const q = this.posAt(POD - 1), k = segAt(P, POD - 1), d = P[k].dir, ux = d === 'A' ? 1 : 0, uz = 1 - ux;
-        const pod = makePod(r); pod.g.scale.setScalar(1.2); pod.g.position.set(q.x + ux * 18 + uz * 26, Y + 9, q.z + uz * 18 + ux * 26); pod.g.rotation.set(0.4, 0.8, 0.2); add(zn, pod.g, STARS, 3, false); F.starPod = { g: pod.g, x: pod.g.position.x, y: pod.g.position.y, z: pod.g.position.z, hide: POD + 1 };
-        const tw = glow(0x9ff6ff, 22, 0.55); tw.position.copy(pod.g.position); pod.g.userData.tw = tw; add(zn, tw, STARS, 3, false); }
-      along(STARS - 0.5, POD, 5, 8, (m, sd) => { tryPut(zn, () => makeStarlet(r), m, sd, 2, 5, false); });
-      { const n = this.low ? 500 : 1100, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), C = new THREE.Color(), M = mids(STARS - 1, E + 1);
-        for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0], a = r() * 6.28, d = 4 + Math.pow(r(), 0.6) * 40; pos[i * 3] = m.x + Math.cos(a) * d; pos[i * 3 + 1] = Y - 30 + r() * 46; pos[i * 3 + 2] = m.z + Math.sin(a) * d; C.set([0xffffff, 0xbfd0ff, 0xd8c0ff, 0xfff0d0][i % 4]); col.set([C.r, C.g, C.b], i * 3); }
-        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        const pts = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowTex(), size: 0.5, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); pts.frustumCulled = false; add(zn, pts, STARS, 3, false); }
-      // then her pod's inside: consoles of screens either side, its curved walls beyond, cables, the bear beside her
-      along(POD - 1.5, E + 1, 2.6, 4, (m, sd) => { const p = tryPut(zn, () => makeConsole(r), m, sd, 2.9, 4.6, false, 2.6); if (p) p.g.rotation.y = -2.356 + (r() - 0.5) * 0.8; });   // the screens face back down the way, to us
-      along(POD - 1.5, E + 1, 3, 5, (m, sd) => { const p = tryPut(zn, () => makePodWall(r), m, sd, 5, 9, true, 2.6); if (p) p.g.rotation.y = -2.356 + (r() - 0.5) * 0.6; });
-      for (const m of mids(POD - 1, E).filter((_, i) => i % 4 === 0)) { const sd = r() < 0.5 ? 1 : -1, x = m.x + PX * sd * (2.4 + r() * 4), z = m.z + PZ * sd * (2.4 + r() * 4);
-        if (distToPath(P, x, z, m.beat - 4, m.beat + 4) < 1.6) continue; const c = mesh(cableGeo(Math.floor(r() * 9), 4 + r() * 4), mat([0x101418, 0x6a1a20, 0x1a2a4a][Math.floor(r() * 3)], { r: 0.5 }), x, Y, z, false); c.rotation.y = r() * 6; add(zn, c, m.beat, 2.6, false); }
-      { const p = hero(zn, () => { const b = makeBear(); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 472, 2.2, 3.6, false); if (p) F.podBear = p; }
-    }
+    // ---- bars 115-122: the flight through the stars, into the pyramid (zone_stars.js)
+    if (STARS < this.endBeat) flightBuild({ world: this, r, Y, add, mids, F, STARS, low: this.low });
     // the sky behind the last places: a dome round the camera, its colours by place; the stars in it
     { const sm = new THREE.ShaderMaterial({ depthWrite: false, side: THREE.BackSide, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uS: { value: 0 }, uT: { value: 0 }, uMilk: { value: 0 }, uLow: { value: 0 }, uDusk: { value: 0 }, uGlow: { value: new THREE.Color(0xffc878) }, uPlan: { value: 0 }, uPlanC: { value: new THREE.Color(0xd890c8) } },
         vertexShader: `varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -8527,9 +8510,10 @@ export class World {
     if (F.memory && F.memory.g.visible) { F.memory.g.position.y = F.memory.y + Math.sin(this.t * 0.6) * 0.3; F.memory.g.rotation.y += dt * 0.05; }
     if (F.voidMotes && F.voidMotes.pts.visible) { const { seed, pos, pts } = F.voidMotes; seed.forEach(([x, y, z, ph], i) => { pos[i * 3] = x + Math.sin(this.t * 0.3 + ph) * 0.8; pos[i * 3 + 1] = y + Math.sin(this.t * 0.5 + ph * 2) * 0.6; pos[i * 3 + 2] = z + Math.cos(this.t * 0.25 + ph) * 0.8; }); pts.geometry.attributes.position.needsUpdate = true; }
     if (F.deep) deepUpdate(F, this.t, this.posAt(beat), F.sky && F.sky.sm.uniforms);
+    if (F.flight) flightUpdate(F, this.t, beat);
     if (F.mirror) isleUpdate(F, this.t, this.posAt(beat), F.sky && F.sky.sm.uniforms, beat, ISLE);
     if (F.starPod && F.starPod.g.visible) { F.starPod.g.rotation.y += dt * 0.15; F.starPod.g.position.y = F.starPod.y + Math.sin(this.t * 0.5) * 0.6; const k = clamp((beat - (F.starPod.hide - 2)) / 2, 0, 1); F.starPod.g.scale.setScalar(1.2 * (1 - k) + 0.001); F.starPod.g.userData.tw.material.opacity = 0.55 * (1 - k); }
-    if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : '', SK = { hill: DUSK_SK.hill, launch: DUSK_SK.launch, void: [0x2a1a5c, 0xb46c9e, 0.55, 0.3, 0.75, 0xff9ab0, 1, 0xc8a0e8], stars: [0x140c3c, 0x6a3c8c, 1.2, 1.1, 0.4, 0xff90c0, 1, 0xe08aa8], isle: [ISLE_SKY[0], ISLE_SKY[1], 0, 0] }[zn];
+    if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : '', SK = { hill: DUSK_SK.hill, launch: DUSK_SK.launch, void: [0x2a1a5c, 0xb46c9e, 0.55, 0.3, 0.75, 0xff9ab0, 1, 0xc8a0e8], stars: FLIGHT_SK, isle: [ISLE_SKY[0], ISLE_SKY[1], 0, 0] }[zn];
       D.dome.visible = !!SK && beat > HILL - swa(HILL); if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
         D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || zn === 'void' ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t; D.sm.uniforms.uDusk.value += ((SK[4] || 0) - D.sm.uniforms.uDusk.value) * Math.min(1, dt * 1.5); if (SK[5]) D.sm.uniforms.uGlow.value.lerp(new THREE.Color(SK[5]), Math.min(1, dt * 3)); D.sm.uniforms.uPlan.value += ((SK[6] || 0) - D.sm.uniforms.uPlan.value) * Math.min(1, dt * 1.5); if (SK[7]) D.sm.uniforms.uPlanC.value.lerp(new THREE.Color(SK[7]), Math.min(1, dt * 3));
         if (zn === 'isle' && beat < ISLE + 3.4) { D.sm.uniforms.uTop.value.setHex(ISLE_MIST); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
@@ -8540,6 +8524,7 @@ export class World {
     const zn = this.zone(c.beat);
     if (zn === 'park') this.sprout(c.x, c.z, yAt(this.P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC.swing);
     if (zn === 'isle') isleTap(F, c.x, c.z, this.t);
+    if (zn === 'stars') flightTap(F, c.x, yAt(this.P, c.beat), c.z);
     if (zn === 'void') deepTap(F, c.x, c.z, this.t);
     if (zn === 'hangar' && F.sparks) { const r = this.r, S = F.sparks, p = this.cornerProp; for (let i = 0; i < 16 && S.L.length < 120; i++) S.L.push({ x: c.x + (r() - 0.5) * 2, y: CLIFFY + 0.4, z: c.z + (r() - 0.5) * 2, vx: (r() - 0.5) * 6, vy: 3 + r() * 5, vz: (r() - 0.5) * 6, t0: this.t + r() * 0.05 }); }
     if (zn === 'hill' && F.rockets) { const R = F.rockets.find(q => this.t - q.t0 > 6); if (R) R.t0 = this.t; }
