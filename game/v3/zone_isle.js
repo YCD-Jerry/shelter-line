@@ -4,6 +4,7 @@
 // ones; rings go out from the line as it runs. Nothing here comes from the meadow.
 // world.js calls: isleBuild(ctx) inside finaleSet, isleUpdate(F, ...) every frame, makeReedTuft(r, ctx) for the corners.
 import * as THREE from 'three';
+import * as PL from './plants.js';
 
 const TURF = [0x7cc46a, 0x8ad07a, 0x6db860], SAND = 0xf3e6cf, REED = [0x5f9f56, 0x76b464, 0x4f8f4c], BLOSSOM = [0xffdbe8, 0xfff1f5, 0xffc7db];
 let G = null;
@@ -55,15 +56,14 @@ function mound(r, S, reeds = 5) {
   }
   return g;
 }
-// a small tree in blossom: a slim leaning trunk, a crown of soft round masses, pale rose and white
+// a small tree in blossom: the game's own cherry (plants.js: a leaning trunk that forks, crooked limbs, clouds of
+// blossom drawn flower by flower), so the trees here are the same kind of thing as the trees everywhere else
+let BLM = null;
 function blossomTree(r, H) {
-  const g = new THREE.Group(), GG = geos(), lean = (r() - 0.5) * 0.3;
-  const t = M(GG.trunk, std(0x6a5048)); t.scale.set(1, H, 1); t.rotation.z = lean; g.add(t);
-  const cx = -Math.sin(lean) * H, cy = Math.cos(lean) * H, n = 11 + Math.floor(r() * 4);
-  for (let i = 0; i < n; i++) {
-    const a = r() * 6.28, d = i ? 0.5 + r() * 0.95 : 0, R = i ? 0.38 + r() * 0.42 : 0.95;
-    const b = M(GG.ball, std(BLOSSOM[Math.floor(r() * BLOSSOM.length)], { roughness: 0.9 }), cx + Math.cos(a) * d, cy + 0.2 + (r() - 0.3) * 0.7, Math.sin(a) * d); b.scale.set(R, R * 0.8, R); g.add(b);
-  }
+  const g = new THREE.Group(), T = PL.broadTreeGeo(Math.floor(r() * 5) + 40, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 }), k = H * 1.3 / 5.6;
+  if (!BLM) BLM = PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1));
+  const w = M(T.wood, PL.barkMat(0x4e3a34)), lv = M(T.leaves, BLM); g.add(w, lv);
+  g.scale.setScalar(k); g.rotation.y = r() * 6.28;
   return g;
 }
 // by a corner: a tuft of reeds on a little mound, one white flower among them that opens on the tap
@@ -148,19 +148,42 @@ export function isleBuild(ctx) {
       for (let i = 0; i < 16 && n < N; i++) { const u = (r() - 0.5) * 2 * L, v = (r() - 0.5) * 1.2; d.position.set(cx + Math.cos(dir) * u - Math.sin(dir) * v, Y + 0.004 + r() * 0.004, cz + Math.sin(dir) * u + Math.cos(dir) * v); d.rotation.y = r() * 6.28; d.scale.setScalar(0.07 + r() * 0.07); d.updateMatrix(); pm.setMatrixAt(n, d.matrix); pm.setColorAt(n++, col.setHex(BLOSSOM[Math.floor(r() * 3)])); } }
     pm.count = n; pm.frustumCulled = false; pm.castShadow = false; add(zn, pm, ISLE, 6, false); }
   // white birds low over the water: a loose flight of them crosses ahead of the line twice
-  { const NB = 11, pos = [], cen = [], ph = [];
-    for (let i = 0; i < NB; i++) { const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, ox = -row * 1.5 + (r() - 0.5) * 0.6, oz = sd * row * 1.1 + (r() - 0.5) * 0.5, oy = (r() - 0.5) * 0.5, p0 = r() * 6.28, S = 0.8 + r() * 0.3;
-      const tri = [[0.34, 0, 0], [-0.3, 0, 0.05], [-0.3, 0, -0.05]];                       // body and tail
-      for (const w of [1, -1]) tri.push([0.14, 0, 0], [-0.1, 0, 0], [0.0, 0, 0.36 * S * w], [-0.1, 0, 0], [0.0, 0, 0.36 * S * w], [-0.24, 0, 0.74 * S * w]);   // a swept wing each side
-      for (const v of tri) { pos.push(...v); cen.push(ox, oy, oz); ph.push(p0); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(cen, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(ph, 1));
+  // (modelled: a white bird with a long neck and bill, a fanned tail, long wings that bend at the wrist and end in dark feathers)
+  { const NB = 11, pos = [], nor = [], cen = [], ph = [], aw = [], ak = [];
+    const put = (ge, c, p0, kind, wf) => { const g2 = ge.index ? ge.toNonIndexed() : ge; g2.computeVertexNormals(); const P = g2.attributes.position, N = g2.attributes.normal;
+      for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); cen.push(...c); ph.push(p0); aw.push(wf ? wf(P.getX(i), P.getY(i), P.getZ(i)) : 0); ak.push(typeof kind === 'function' ? kind(P.getX(i), P.getY(i), P.getZ(i)) : kind); } };
+    const ell = (sx, sy, sz, x, y, z, ws = 8, hs = 6) => new THREE.SphereGeometry(1, ws, hs).scale(sx, sy, sz).translate(x, y, z);
+    const flat = (pts) => { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); return g2; };
+    for (let i = 0; i < NB; i++) { const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, c = [-row * 1.5 + (r() - 0.5) * 0.6, (r() - 0.5) * 0.5, sd * row * 1.1 + (r() - 0.5) * 0.5], p0 = r() * 6.28, S = 0.85 + r() * 0.3;
+      put(ell(0.25, 0.075, 0.08, 0, 0, 0, 10, 6), c, p0, 0);                                            // body
+      put(new THREE.CylinderGeometry(0.022, 0.04, 0.24, 6).rotateZ(-Math.PI / 2 + 0.22).translate(0.31, 0.03, 0), c, p0, 0);   // neck, held out ahead
+      put(ell(0.05, 0.04, 0.04, 0.44, 0.058, 0, 8, 5), c, p0, 0);                                       // head
+      put(new THREE.ConeGeometry(0.016, 0.13, 5).rotateZ(-Math.PI / 2).translate(0.545, 0.05, 0), c, p0, 2);   // bill
+      put(flat([[-0.2, 0.01, 0.05], [-0.2, 0.01, -0.05], [-0.46, 0.0, 0.11], [-0.2, 0.01, -0.05], [-0.46, 0.0, -0.11], [-0.46, 0.0, 0.11], [-0.46, 0, 0.11], [-0.46, 0, -0.11], [-0.5, 0, 0]]), c, p0, 0);   // tail fan
+      for (const w of [1, -1]) {                                                                       // a wing: seven stations out along the span; fore edge swept, hind edge with feather steps
+        const L = 0.86 * S, st = []; for (let k = 0; k <= 7; k++) { const t = k / 7, chord = 0.2 * (1 - 0.75 * t * t) + 0.02, sweep = -0.16 * t * t + 0.05 * Math.sin(t * 3.14); st.push([0.07 + sweep, t * L, chord, t]); }
+        const tris = [], T = [];
+        for (let k = 0; k < 7; k++) { const a = st[k], b = st[k + 1], notch = k % 2 ? 0.02 : 0;
+          const A0 = [a[0], 0.015 * (1 - a[3]), a[1] * w], A1 = [a[0] - a[2], 0, a[1] * w], B0 = [b[0], 0.015 * (1 - b[3]), b[1] * w], B1 = [b[0] - b[2] - notch, 0, b[1] * w];
+          const q = w > 0 ? [A0, B0, A1, B0, B1, A1] : [A0, A1, B0, B0, A1, B1]; tris.push(...q); T.push(a[3], b[3], a[3], b[3], b[3], a[3]); if (w < 0) { T.splice(-6, 6, a[3], a[3], b[3], b[3], a[3], b[3]); } }
+        const wg = flat(tris); wg.computeVertexNormals(); const P = wg.attributes.position, N = wg.attributes.normal;
+        for (let k = 0; k < P.count; k++) { pos.push(P.getX(k), P.getY(k), P.getZ(k)); nor.push(N.getX(k), Math.abs(N.getY(k)), N.getZ(k)); cen.push(...c); ph.push(p0); aw.push(T[k] * w); ak.push(T[k] > 0.8 ? 1 : 0); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(cen, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(ph, 1));
+    g.setAttribute('aW', new THREE.Float32BufferAttribute(aw, 1)); g.setAttribute('aK', new THREE.Float32BufferAttribute(ak, 1));
     const bm = (ref) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, transparent: !!ref, depthWrite: !ref, uniforms: { uT: { value: 0 }, uRef: { value: ref ? 1 : 0 } },
-      vertexShader: `attribute vec3 aC; attribute float aP; uniform float uT, uRef; varying float vS;
-        void main() { vec3 p = position; float f = sin(uT * 7.0 + aP), tip = abs(p.z); p.y += tip * (0.6 * f + 0.1) * (1.0 - uRef); p.z *= 1.0 - 0.2 * abs(f); p += aC * vec3(1.0, 1.0 - uRef, 1.0); p.y += sin(uT * 1.3 + aP) * 0.12 * (1.0 - uRef); vS = clamp(0.72 + 0.28 * f - tip * 0.35, 0.0, 1.0);
+      vertexShader: `attribute vec3 aC; attribute float aP, aW, aK; uniform float uT, uRef; varying float vS, vK;
+        void main() { vec3 p = position; float ph = uT * 5.2 + aP, s = abs(aW), f = sin(ph), f2 = sin(ph - 0.9), wrist = max(s - 0.45, 0.0);
+          float lift = s * (0.42 * f + 0.1) + wrist * (0.55 * f2 - 0.12);                          // the arm beats, the hand follows late
+          p.y += lift * 0.86; p.z *= 1.0 - s * (0.1 + 0.1 * f * f) - wrist * 0.12 * (1.0 - f2);
+          p.y -= (1.0 - step(0.001, s)) * 0.03 * f;                                                 // the body rides against the wings
+          vec3 n = normalize(normal + vec3(0.0, 0.0, -sign(aW) * lift * 1.2)); vS = 0.62 + 0.38 * clamp(dot(n, normalize(vec3(-0.35, 0.8, -0.3))), 0.0, 1.0); vK = aK;
+          p.y *= 1.0 - uRef; p += aC * vec3(1.0, 1.0 - uRef, 1.0); p.y += sin(uT * 1.3 + aP) * 0.12 * (1.0 - uRef);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-      fragmentShader: `uniform float uRef; varying float vS; void main() { gl_FragColor = uRef > 0.5 ? vec4(0.16, 0.26, 0.42, 0.28) : vec4(mix(vec3(0.55, 0.62, 0.78), vec3(1.0, 0.99, 0.98), vS), 1.0); }` });
+      fragmentShader: `uniform float uRef; varying float vS, vK; void main() { vec3 c = mix(vec3(0.6, 0.68, 0.84), vec3(1.0, 0.99, 0.97), vS);
+          c = mix(c, vec3(0.2, 0.2, 0.27) * (0.7 + 0.5 * vS), smoothstep(0.5, 1.0, vK) * (1.0 - step(1.5, vK))); c = mix(c, vec3(0.95, 0.62, 0.25), step(1.5, vK));
+          gl_FragColor = uRef > 0.5 ? vec4(0.16, 0.26, 0.42, 0.28) : vec4(c, 1.0); }` });
     F.birds = [];
-    for (const [b0, sd] of [[443.2, 1], [450.6, -1]]) { const m = world.posAt(b0 + 2.2), o = new THREE.Mesh(g, bm(false)), sh = new THREE.Mesh(g, bm(true)); o.frustumCulled = sh.frustumCulled = false; o.scale.setScalar(0.85); sh.scale.setScalar(0.85); add(zn, o, ISLE, 6, false); add(zn, sh, ISLE, 6, false);
+    for (const [b0, sd] of [[443.2, 1], [450.6, -1]]) { const m = world.posAt(b0 + 2.2), o = new THREE.Mesh(g, bm(false)), sh = new THREE.Mesh(g, bm(true)); o.frustumCulled = sh.frustumCulled = false; o.scale.setScalar(1.15); sh.scale.setScalar(1.15); add(zn, o, ISLE, 6, false); add(zn, sh, ISLE, 6, false);
       F.birds.push({ o, sh, b0, x: m.x, z: m.z, ax: PX * sd, az: PZ * sd }); } }
   // clouds standing low along the horizon all round, far off (the water shows its own)
   const ct = cumulusTex();
