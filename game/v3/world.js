@@ -3345,7 +3345,7 @@ export class World {
       at(PILLARB + 3.5, (k) => { k.sun = [0xb8faff, 2.0, -10, -20]; k.bg = DUSK_AFTER; k.bloom = 1.2; });
       // (2026-12-21: out of the dark onto the pale water the light used to change within one frame, a pop; it turns over a beat and a half, with the front)
       for (const k of K) { if (Math.abs(k.b - (ISLE - 0.01)) < 1e-6) k.b = ISLE - 0.7; else if (k.b === ISLE) k.b = ISLE + 0.8; }
-      at(ISLE + 2.4, () => {}); { const sun = isleSun; at(ISLE + 3.6, sun); for (const k of K) if (k.b > ISLE + 3.6 && k.b < STARS) sun(k); }
+      at(ISLE + 1.0, () => {}); { const sun = isleSun; at(ISLE + 2.4, sun); for (const k of K) if (k.b > ISLE + 2.4 && k.b < STARS) sun(k); }
     }
     let i = 0; while (i < K.length - 2 && K[i + 1].b <= beat) i++;
     const a = K[i], b = K[i + 1], t = clamp((beat - a.b) / (b.b - a.b), 0, 1), f = t * t * (3 - 2 * t);
@@ -8734,7 +8734,7 @@ export class World {
     if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : '', SK = { hill: DUSK_SK.hill, launch: DUSK_SK.launch, void: [0x2a1a5c, 0xb46c9e, 0.55, 0.3, 0.75, 0xff9ab0, 1, 0xc8a0e8], stars: FLIGHT_SK, isle: [ISLE_SKY[0], ISLE_SKY[1], 0, 0] }[zn];
       D.dome.visible = !!SK && beat > HILL - swa(HILL); if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
         D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || zn === 'void' ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t; D.sm.uniforms.uDusk.value += ((SK[4] || 0) - D.sm.uniforms.uDusk.value) * Math.min(1, dt * 1.5); if (SK[5]) D.sm.uniforms.uGlow.value.lerp(new THREE.Color(SK[5]), Math.min(1, dt * 3)); D.sm.uniforms.uPlan.value += ((SK[6] || 0) - D.sm.uniforms.uPlan.value) * Math.min(1, dt * 1.5); if (SK[7]) D.sm.uniforms.uPlanC.value.lerp(new THREE.Color(SK[7]), Math.min(1, dt * 3));
-        if (zn === 'isle' && beat < ISLE + 3.4) { D.sm.uniforms.uTop.value.setHex(ISLE_MIST); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
+        if (zn === 'isle' && beat < ISLE + 0.9) { D.sm.uniforms.uTop.value.setHex(ISLE_MIST); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
   }
   // the answers to taps in bars 73-122 (beside the corner pieces' own)
   finaleReact(c) {
