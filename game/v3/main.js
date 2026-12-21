@@ -268,16 +268,17 @@ newRun();
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
 const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => warmUp(renderer, scene));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
+const CREDIT = '音乐：Porter Robinson & Madeon - Shelter';   // (Jerry 2026-12-21: only the credit, never the file's name)
 if (MUTE) { setStatus('静音测试'); ready(); }
 else {
   const found = await music.find();
-  if (found) { setStatus('音乐：' + found); ready(); }
+  if (found) { setStatus(CREDIT); ready(); }
   else { setStatus('音乐只在你自己的设备上读取，不会上传。选一次，下次自动用。'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
 }
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   const bytes = await f.arrayBuffer();
-  try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus('音乐：' + f.name); silent = false; ready(); }
+  try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus(CREDIT); silent = false; ready(); }
   catch (err) { setStatus('这个文件解码失败：' + err.message); }
 });
 $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('没有音乐，只看画面'); ready(); });
