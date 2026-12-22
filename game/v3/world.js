@@ -7960,8 +7960,10 @@ export class World {
     // along a stretch of the way's middle: every s0-s1 metres, on one side or the other
     const along = (b0, b1, s0, s1, fn) => { let acc = r() * s1; for (const m of mids(b0, b1)) { if ((acc -= 1) > 0) continue; acc = s0 + r() * (s1 - s0); fn(m, r() < 0.5 ? 1 : -1); } };
     const ROOMZ = new Set(['nurse', 'lab', 'home', 'hangar']), STILL = new Set(['chest', 'desk', 'nook', 'plant', 'rack', 'cart', 'rocketpart', 'crate', 'drum', 'plush', 'bed', 'tansu', 'books', 'scaffold']);   // (2026-12-22) furniture that never moves: drawn as one mesh per material
+    const bd = SHRINE < this.endBeat ? this.posAt(338.2) : null, byBoard = (x, z) => bd && (Math.hypot(x - bd.x, z - bd.z - 4.95) < 3.2 || Math.hypot(x - bd.x + 2.2, z - bd.z - 2.75) < 2.6);     // where the 70% board stands (signs.js), and before it
     const tryPut = (zn, mk, m, sd, lat0, lat1, tall = false, lead = 3, opt = {}) => {
       for (let t = 0; t < 5; t++) { const lat = lat0 + r() * (lat1 - lat0), x = m.x + PX * sd * lat + (r() - 0.5) * 1.6, z = m.z + PZ * sd * lat + (r() - 0.5) * 1.6, p = mk();
+        if (zn === 'shrine' && byBoard(x, z)) continue;
         if (tall && !clear(x, z, Math.max(p.w, p.d) * 0.4, p.h, m.beat, p.crown || 0)) continue; const q = placeAt(zn, p, x, z, faceMid(x, z, m), m.beat, lead, opt); if (q) { if (STILL.has(p.kind) && ROOMZ.has(zn) && !p.update) { collapse(p.g); p.react = null; } return q; } }
       return null; };
     // a set piece near beat b: tried at the way's side, a little before and after b
@@ -8047,7 +8049,7 @@ export class World {
       const zn = 'shrine', b1 = HANGAR, SAKC = [0xf9d2e0, 0xf4bace, 0xfde8f0, 0xfff4f8, 0xc89a7a], AZC = [[0xf0559a, 0xff7fb8, 0xff9cc8, 0x6f9e48], [0xffffff, 0xfff0f6, 0xffe2ee, 0x7fae58], [0xff6a5a, 0xff8a74, 0xffa48c, 0x6f9e48]];
       countryBuild({ zn, r: rng(5521), Y, add, mids, b0: SHRINE, b1, low: this.low, spray: MP.spray, leaf: (cols, kind) => PL.leafMat(PL.leafTex(cols, kind, 21)) });
       hero(zn, () => makeShrineHall(r), 335.6, 9, 13); hero(zn, () => makeShrineHall(r), 343.5, 10, 14);     // (round 16, Jerry's reference: the shrine's hall itself, beside the way)
-      along(SHRINE - 1, b1, 3, 5, (m, sd) => { tryPut(zn, () => MP.fringe(makeCherry(rng(Math.floor(m.x * 31 + m.z * 17)), 1.05 + r() * 0.3), 'bloom', SAKC, this.low ? 600 : 1500, 0.46), m, sd, 4.5, 11, true, 3.4); });
+      along(SHRINE - 1, b1, 3, 5, (m, sd) => { const by = m.beat > 335.5 && m.beat < 343 && PX * sd < 0; tryPut(zn, () => MP.fringe(makeCherry(rng(Math.floor(m.x * 31 + m.z * 17)), 1.05 + r() * 0.3), 'bloom', SAKC, this.low ? 600 : 1500, 0.46), m, sd, by ? 10 : 5.2, by ? 14 : 11, true, 3.4); });   // (by: clear of the 70% board, signs.js)
       along(SHRINE, b1, 2.0, 3.2, (m, sd) => { const k = r(); tryPut(zn, () => { if (k < 0.5) { const t = makeToro(r); return MP.big(t, 1.95); } return k < 0.8 ? MP.mossRock(r) : MP.fringe(makeShrub(r), 'leaf', PG, 260, 0.3); }, m, sd, 2.0, 3.8, false); });
       for (const b of [333.8, 338.4, 341.6, 345.6]) hero(zn, () => MP.big(MP.wishes(), 1.15), b, 5.6, 7.6, true); for (const b of [337.2, 344.4]) hero(zn, () => MP.big(MP.basin(), 1.25), b, 6.6, 9, true);
       along(SHRINE - 1, b1, 2.4, 4, (m, sd) => { tryPut(zn, () => MP.big(MP.banner(r), 1.2), m, sd, 4.9, 6.4, true); });

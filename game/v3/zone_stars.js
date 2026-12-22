@@ -274,4 +274,4 @@ export function flightUpdate(F, t, beat) {
 }
 
 // the sky of the flight: deep space, the Milky Way strong, no planet (the pyramid is where the eye goes)
-export const FLIGHT_SK = [0x060416, 0x24124e, 1.3, 1.3, 0, 0xff90c0, 0, 0xe08aa8];
+export const FLIGHT_SK = [0x060416, 0x24124e, 1.3, 0.6, 0, 0xff90c0, 0, 0xe08aa8];
