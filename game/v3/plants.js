@@ -159,9 +159,12 @@ export function barkTex(col = 0x6b4a3a) {
 // arrays that become one BufferGeometry (position, normal, uv, color, index)
 const CMAX = 1.35;      // (the leaves' shades run a little over 1: kept in bytes, scaled back in the shader)
 class Acc {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.f = []; this.parts = []; }      // (f: the open flowers' corners, nine each; parts: how many of i and of f there were after each mass)
   get count() { return this.p.length / 3; }
-  geo(small = false) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+  geo(small = false) { const g = new THREE.BufferGeometry();
+    if (this.f.length) { const m = this.i.length, n = this.f.length / 9; for (const k of [0, 1, 2]) for (let i = 0; i < n; i++) if ((i % 4 === 0 ? 0 : i % 4 === 2 ? 1 : 2) === k) for (let q = 0; q < 9; q++) this.i.push(this.f[i * 9 + q]);
+      g.userData.crown = { mass: m, all: this.i.length, parts: this.parts }; this.f = []; }      // (the masses first, then every fourth flower, the ones half way between, the rest: a crown can be drawn in part)
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (small) { const n = this.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), P = new Uint32Array(this.i); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.max(0, Math.round(this.c[i * 3 + k] * 255 / CMAX))); }
       g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); C.fill(255, 0, 0); for (let i = 0; i < n; i++) C[i * 4 + 3] = 255; g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(P, 1)); g.computeBoundingSphere(); return g; }
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
@@ -240,7 +243,7 @@ function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false, K = '', far =
     A.u.push(0, 0);          // (the skin is laid on by place: leafMat)
   }
   const I = G.index; for (let i = 0; i < I.count; i++) A.i.push(base + I.getX(i));
-  if (bloom || K === 'kite') foliage(A, R, r, skin, crown, aoF, bloom);
+  if (bloom || K === 'kite') foliage(A, R, r, skin, crown, aoF, bloom); if (bloom) A.parts.push([A.i.length, A.f.length]);
 }
 // (2026-12-22, Jerry: some of the modelling is still rough. The masses' outlines were smooth, so a tree read as a heap of
 // balls.) Real leaves stand out all over a mass: each a folded kite growing out of the skin and hanging over a little
@@ -257,7 +260,7 @@ function foliage(A, R, r, skin, crown, aoF, bloom) {
       const tilt = (r() - 0.5) * 1.3, rot = r() * 6.28; _t.addScaledVector(_o, tilt).normalize(); _w.addScaledVector(_o, (r() - 0.5) * 0.9).normalize(); { const q2 = r(), out = q2 * q2 * q2; _v.addScaledVector(_o, S * 0.4 + out * R * 0.75); if (out > 0.2) _v.y -= out * R * 0.25; }      // (some stand well out on their twigs: an airy edge)
       const pk = r(), tg = 1 - 0.13 * pk, tb = 1 - 0.07 * pk, push5 = (P3, c) => { push(P3, c); const L = A.c.length; A.c[L - 2] *= tg; A.c[L - 1] *= tb; };
       for (let k = 0; k < 5; k++) push5(_p2.copy(_v).addScaledVector(_t, Math.cos(rot + k * 1.2566) * S).addScaledVector(_w, Math.sin(rot + k * 1.2566) * S), 1.02 + 0.1 * (k % 2));
-      A.i.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
+      A.f.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
     } else {
       const up = 0.35 + 0.75 * r(), W = S * (0.3 + 0.12 * r()); _t.addScaledVector(_o, up).normalize();
       push(_p2.copy(_v).addScaledVector(_o, -0.03), 0.82);
@@ -372,6 +375,26 @@ export function broadTreeGeo(seed, o = {}) {
       for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
     return { wood: wood.geo(), leaves: leaves.geo(true), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
+}
+
+// a crown's corners in the order it was built, each mass followed by its own flowers (what is strewn over it by a seed
+// falls in the same places as before the flowers were put last)
+export function builtOrder(g) {
+  const I = g.index, c = g.userData.crown; if (!I || !c) return I && I.array; const out = new Uint32Array(I.count), n = (c.all - c.mass) / 9, q = Math.ceil(n / 4), h = Math.floor((n + 1) / 4);
+  const at = (i) => c.mass + 9 * (i % 4 === 0 ? i / 4 : i % 4 === 2 ? q + (i - 2) / 4 : q + h + (i - 1) / 2); let k = 0, a = 0, b = 0;
+  for (const [i1, f1] of c.parts) { for (; a < i1; a++) out[k++] = I.array[a]; for (; b < f1; b += 9) { const s = at(b / 9); for (let j = 0; j < 9; j++) out[k++] = I.array[s + j]; } }
+  for (; a < c.mass; a++) out[k++] = I.array[a]; return out;
+}
+// a crown in blossom drawn in part (a flower is three triangles, and a tree has nine thousand): its shadow is the
+// masses' alone (the flowers lie on them), and share is how much of the flowers this mesh shows (a double in the water
+// needs only some)
+export function thinCrown(mesh, share = 1) {
+  const c = mesh.geometry.userData.crown; if (!c) return mesh;
+  const part = { start: 0, count: c.mass + Math.round((c.all - c.mass) / 9 * share) * 9 }, mass = { start: 0, count: c.mass }; let was = null;
+  const put = (g, q) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };      // (count 0: only being sent to the card)
+  mesh.onBeforeShadow = (r, o, c1, c2, g) => put(g, mass); mesh.onAfterShadow = (r, o, c1, c2, g) => back(g);
+  if (share < 1) { mesh.onBeforeRender = (r, s, c1, g) => put(g, part); mesh.onAfterRender = (r, s, c1, g) => back(g); }
+  return mesh;
 }
 
 // ------------------------------------------------------------------ a conifer: whorls of drooping boughs up a straight stem

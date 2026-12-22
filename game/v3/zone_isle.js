@@ -75,7 +75,7 @@ const dblMat = (col = 0xffffff) => DMS.get(col) || (DMS.set(col, new THREE.Shade
     }` })), DMS.get(col));
 // o stands on the water at its own y = 0
 function double(o) { const g = new THREE.Group(); o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert();
-  o.traverse(q => { if (!q.isMesh || q.isInstancedMesh || !q.geometry.attributes.color || q.userData.nodbl) return; const d = new THREE.Mesh(q.geometry, dblMat(q.userData.dbl)); d.matrixAutoUpdate = false; d.matrix.multiplyMatrices(new THREE.Matrix4().makeScale(1, -1, 1), inv.clone().multiply(q.matrixWorld)); d.renderOrder = 1; d.castShadow = d.receiveShadow = false; g.add(d); });
+  o.traverse(q => { if (!q.isMesh || q.isInstancedMesh || !q.geometry.attributes.color || q.userData.nodbl) return; const d = new THREE.Mesh(q.geometry, dblMat(q.userData.dbl)); d.matrixAutoUpdate = false; d.matrix.multiplyMatrices(new THREE.Matrix4().makeScale(1, -1, 1), inv.clone().multiply(q.matrixWorld)); d.renderOrder = 1; d.castShadow = d.receiveShadow = false; PL.thinCrown(d, 0.5); g.add(d); });
   o.add(g); return o; }
 
 // ------------------------------------------------------------------ the shapes
@@ -120,12 +120,12 @@ export function floatIslet(seed, R, H, ctx, tree = 0) {
   return g;
 }
 // a long leaf, bent by its own weight: n steps along it, folded down the middle
-function leafBlade(B, L, w, a, lean, bend, c0, c1, x = 0, z = 0, y = 0, n = 5) {
+function leafBlade(B, L, w, a, lean, bend, c0, c1, x = 0, z = 0, y = 0, n = 5, flat = false) {      // (flat: a strip without a fold, for grass finer than a pixel)
   const p = [], c = [], ix = [], nn = [], A = C(c0), D = C(c1), q = new THREE.Color(), dx = cos(a), dz = sin(a); let X = 0, Y = 0, t = PI / 2 - lean;
   for (let i = 0; i <= n; i++) { const u = i / n, W = w * (0.55 + 0.9 * sin(PI * min(1, 0.18 + u * 0.72))) * (1 - u * u * u) + 0.0015; q.copy(A).lerp(D, u);
-    for (const s of [-1, 0, 1]) { p.push(x + dx * X - dz * W * s, y + Y + (s ? W * 0.35 : 0), z + dz * X + dx * W * s); c.push(q.r * (s ? 1 : 0.86), q.g * (s ? 1 : 0.86), q.b * (s ? 1 : 0.86)); const nx = -sin(t), ny = cos(t); nn.push(dx * nx * 0.7 - dz * s * -0.35, abs(ny) * 0.7 + 0.45, dz * nx * 0.7 + dx * s * -0.35); }
+    for (const s of flat ? [-1, 1] : [-1, 0, 1]) { p.push(x + dx * X - dz * W * s, y + Y + (s ? W * 0.35 : 0), z + dz * X + dx * W * s); c.push(q.r * (s ? 1 : 0.86), q.g * (s ? 1 : 0.86), q.b * (s ? 1 : 0.86)); const nx = -sin(t), ny = cos(t); nn.push(dx * nx * 0.7 - dz * s * -0.35, abs(ny) * 0.7 + 0.45, dz * nx * 0.7 + dx * s * -0.35); }
     X += cos(t) * L / n; Y += sin(t) * L / n; t -= bend / n; }
-  for (let i = 0; i < n; i++) for (let s = 0; s < 2; s++) { const a0 = i * 3 + s; ix.push(a0, a0 + 1, a0 + 3, a0 + 1, a0 + 4, a0 + 3); }
+  const nx = flat ? 2 : 3; for (let i = 0; i < n; i++) for (let s = 0; s < nx - 1; s++) { const a0 = i * nx + s; ix.push(a0, a0 + 1, a0 + nx, a0 + 1, a0 + nx + 1, a0 + nx); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); B.add(g, 0xffffff); }
 // a clump of tall water plants: blades from one root, a few stems with brown heads (0-1) or blue irises (2-3)
 const reedGeo = (k) => keep('reeds' + k, () => { const r = rnd(k + 71), B = new Bake(), G0 = [0x3f7a48, 0x4a8a50][k % 2], G1 = [0xb4da84, 0x9fd48c][k % 2];
@@ -141,9 +141,9 @@ const petalGeo = keep('petal', () => { const p = [], c = [], ix = [], nz = 6, nx
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; });
 function iris(B, m, S, r) { const c = r() < 0.6 ? 0x7f7be6 : 0xf6f2ff; for (let i = 0; i < 3; i++) { B.add(petalGeo, c, m.clone().multiply(mtx(0, 0, 0, 0.5, i * TAU / 3, 0, S))); B.add(petalGeo, c === 0x7f7be6 ? 0xa8a4f6 : 0xffffff, m.clone().multiply(mtx(0, 0, 0, -1.15, i * TAU / 3 + 1.05, 0, S * 0.8))); } B.add(new THREE.SphereGeometry(S * 0.16, 6, 4), 0xffd24a, m); }
 // turf grass: a tuft of nine blades; and small meadow flowers on stems
-const tuftGeo = (k) => keep('tuft' + k, () => { const r = rnd(k + 11), B = new Bake(); for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() * 0.07; leafBlade(B, 0.12 + r() * 0.17, 0.008, a, 0.1 + r() * 0.5, 0.5 + r() * 0.8, 0x5f9f48, 0xc2e58c, cos(a) * d, sin(a) * d, -0.01, 3); } return B.geo(); });
-const wildGeo = (k) => keep('wild' + k, () => { const r = rnd(k + 23), B = new Bake(), c = [0xffffff, 0xffb8d4, 0xffe27a][k]; for (let i = 0; i < 4; i++) { const a = r() * TAU, d = 0.05 + r() * 0.13, h = 0.1 + r() * 0.12, X = cos(a) * d, Z = sin(a) * d; leafBlade(B, h * 1.05, 0.004, a, 0.05, 0.1, 0x5f9f48, 0x8cc060, X, Z, -0.01, 2);
-    for (let j = 0; j < 5; j++) B.add(new THREE.CircleGeometry(0.021, 5).scale(0.75, 1, 1).translate(0, 0.024, 0).rotateX(-PI / 2 + 0.25), c, mtx(X + cos(a) * 0.01, h, Z + sin(a) * 0.01, 0, j * TAU / 5, 0)); B.add(new THREE.SphereGeometry(0.011, 6, 4), k === 2 ? 0xd8892a : 0xffc93a, mtx(X + cos(a) * 0.01, h + 0.006, Z + sin(a) * 0.01)); } return B.geo(); });
+const tuftGeo = (k) => keep('tuft' + k, () => { const r = rnd(k + 11), B = new Bake(); for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() * 0.07; leafBlade(B, 0.12 + r() * 0.17, 0.008, a, 0.1 + r() * 0.5, 0.5 + r() * 0.8, 0x5f9f48, 0xc2e58c, cos(a) * d, sin(a) * d, -0.01, 3, true); } return B.geo(); });
+const wildGeo = (k) => keep('wild' + k, () => { const r = rnd(k + 23), B = new Bake(), c = [0xffffff, 0xffb8d4, 0xffe27a][k]; for (let i = 0; i < 4; i++) { const a = r() * TAU, d = 0.05 + r() * 0.13, h = 0.1 + r() * 0.12, X = cos(a) * d, Z = sin(a) * d; leafBlade(B, h * 1.05, 0.004, a, 0.05, 0.1, 0x5f9f48, 0x8cc060, X, Z, -0.01, 2, true);
+    for (let j = 0; j < 5; j++) B.add(new THREE.CircleGeometry(0.021, 5).scale(0.75, 1, 1).translate(0, 0.024, 0).rotateX(-PI / 2 + 0.25), c, mtx(X + cos(a) * 0.01, h, Z + sin(a) * 0.01, 0, j * TAU / 5, 0)); B.add(new THREE.OctahedronGeometry(0.012), k === 2 ? 0xd8892a : 0xffc93a, mtx(X + cos(a) * 0.01, h + 0.006, Z + sin(a) * 0.01)); } return B.geo(); });
 // a lily pad: a notched round leaf, its rim turned up, veins paler; and the flower, three rings of petals round gold
 const padGeo = keep('pad', () => { const p = [], c = [], ix = [], na = 26, nr = 4, A = C(0x4f9a5a), D = C(0x9fd070), E = C(0xc98a7a), q = new THREE.Color(); for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const u = j / nr, a = 0.13 + i / na * (TAU - 0.26), w = 1 + 0.03 * sin(a * 5) * u; p.push(cos(a) * u * w, 0.012 * u + (j === nr ? 0.05 : 0) + 0.012 * sin(a * 6) * u, sin(a) * u * w); q.copy(A).lerp(D, (i % 3 === 0 ? 0.75 : 0.25) * (1 - u * 0.5)); if (j === nr) q.lerp(E, 0.55); c.push(q.r, q.g, q.b); }
   for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i; ix.push(a, a + 1, a + na + 1, a + 1, a + na + 2, a + na + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; });
@@ -174,7 +174,7 @@ let BLM = null;
 function blossomTree(k0, H, ctx) {
   const g = new THREE.Group(), T = PL.broadTreeGeo(k0, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 }), k = H * 1.3 / 5.6;
   if (!BLM) BLM = PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1));
-  const wd = M(T.wood, PL.barkMat(0x4e3a34)), lv = M(T.leaves, BLM); wd.userData.dbl = 0x6a4a40; lv.userData.dbl = 0xf6b4cc; g.add(wd, lv);
+  const wd = M(T.wood, PL.barkMat(0x4e3a34)), lv = PL.thinCrown(M(T.leaves, BLM)); wd.userData.dbl = 0x6a4a40; lv.userData.dbl = 0xf6b4cc; g.add(wd, lv);
   if (ctx && ctx.spray) { const s = M(ctx.spray.geo(T.leaves, ctx.low ? 260 : 620, 0.62), ctx.spray.mat('bloom', [0xffffff, 0xffeaf2, 0xffcfe0]), false); s.userData.nodbl = true; g.add(s); }
   g.scale.setScalar(k); return g;
 }

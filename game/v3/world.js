@@ -136,7 +136,7 @@ export function rng(seed) {
 const GEO = new Map();
 // rounded box: flat faces, edges rounded with radius r (soft, toy-like; the whole look depends on it)
 export function rbox(w, h, d, r = 0.12) {
-  r = Math.max(0.01, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005));
+  r = Math.max(0.01, Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005)); if (r <= 0.025) return rboxLite(w, h, d, r);      // (so small an edge: two steps round it look the same as four, for a quarter of the triangles)
   const key = `b${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)},${r.toFixed(3)}`;
   if (GEO.has(key)) return GEO.get(key);
   const g = new THREE.BoxGeometry(1, 1, 1, 8, 8, 8);
@@ -1589,7 +1589,7 @@ function makeMossRock(r) {
 function makeAzalea(r, k) {                  // (2026-12-22) an azalea in full flower: a low clipped cushion, more blossom than leaf
   const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95, bloom: true }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
   if (!MATS.has(key)) MATS.set(key, setWind(PL.leafMat(PL.leafTex([[0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48], [0xffffff, 0xfff0f6, 0xffe2ee, 0xf6d4e2, 0x7fae58], [0xff6a5a, 0xff8a74, 0xf04f50, 0xffa48c, 0x6f9e48]][k], 'blossom', 11 + k)), 0.03, 2, 1.2));
-  g.add(mesh(B.wood, PL.barkMat(), 0, 0, 0)); const lv = mesh(B.leaves, MATS.get(key), 0, 0, 0); lv.castShadow = true; g.add(lv);
+  g.add(mesh(B.wood, PL.barkMat(), 0, 0, 0)); const lv = PL.thinCrown(mesh(B.leaves, MATS.get(key), 0, 0, 0)); lv.castShadow = true; g.add(lv);
   return { g, w: 1.6 * S, d: 1.6 * S, h: 1.2 * S, kind: 'shrub', react() { tween(0.35, q => g.scale.set(S * (1 + 0.06 * Math.sin(Math.PI * q)), S * (1 + 0.1 * Math.sin(Math.PI * q)), S * (1 + 0.06 * Math.sin(Math.PI * q)))); } };
 }
 function makeMeadowBush(r, cols) {          // (round 16) a leafy bush of real twigs and leaf cards, open flowers on its skin facing out
@@ -2209,7 +2209,7 @@ function makeCherry(r, s = 1) {          // (round 16) an old cherry: a leaning 
   const g = new THREE.Group(), T = PL.broadTreeGeo(Math.floor(r() * 5) + 40, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 });
   const w = mesh(T.wood, PL.barkMat(0x4e3a34), 0, 0, 0); w.castShadow = true; g.add(w);
   const lm = MATS.get('cherryCard') || (MATS.set('cherryCard', setWind(PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1), { emissive: 0xf29cc0, ei: 0.16 }), 0.05, 2, 6)), MATS.get('cherryCard'));
-  const lv = mesh(T.leaves, lm, 0, 0, 0); lv.castShadow = true; g.add(lv);
+  const lv = PL.thinCrown(mesh(T.leaves, lm, 0, 0, 0)); lv.castShadow = true; g.add(lv);
   g.scale.setScalar(s); g.rotation.y = r() * 6.28;
   return { g, w: 1, d: 1, h: (T.top + 0.6) * s, crown: (T.spread + 1) * s, kind: 'cherry' };
 }
@@ -2288,7 +2288,7 @@ function voidTex() {          // dark glass with a faint grid of light, brighter
 }
 // ---- round 14: the things of bars 73-122 (a few pieces made with care for each place, repeated in groups)
 const swingK = (o, k, A = 0.55) => { o.rotation.x = Math.sin(k * Math.PI * 3) * A * (1 - k); };
-const MP = parkModels({ mesh, mat, tween, glow, canvasTex, swingK, rug: (...a) => rug(...a), screenTex: (n) => screenTex(n), potBamboo: (r) => makePotBamboo(r), rockFinish, crackGeo, leafMat: PL.leafMat, setWind });   // the things of bars 73-122, baked by kind of surface (models_park.js)
+const MP = parkModels({ mesh, mat, tween, glow, canvasTex, swingK, rug: (...a) => rug(...a), screenTex: (n) => screenTex(n), potBamboo: (r) => makePotBamboo(r), rockFinish, crackGeo, leafMat: PL.leafMat, builtOrder: PL.builtOrder, setWind });   // the things of bars 73-122, baked by kind of surface (models_park.js)
 // the park's swing set (the film, bar 73.4: her father pushes her on a swing): a steel frame painted pale green, two
 // seats on chains; on the tap they swing out and come to rest
 function makeSwingSet(r) { return MP.swingSet(r); }   // (2026-12-22: models_park.js)
@@ -5974,7 +5974,9 @@ export class World {
     S.head.count = S.stem.count = S.mid.count = S.L.length; if (S.head.instanceColor) S.head.instanceColor.needsUpdate = true;
   }
   sproutUpdate() {
-    const S = this.sprouts; if (!S || !S.live.length) return;
+    const S = this.sprouts; if (!S) return;
+    { const near = GROWB.value < BAMBOO + 6; if (S.head.visible !== near) S.head.visible = S.stem.visible = S.mid.visible = near; }      // (left behind with the meadow)
+    if (!S.live.length) return;
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3();
     S.live = S.live.filter(f => {
       const k = clamp((this.t - f.t0) / 0.75, 0, 1), ks = smooth(clamp(k / 0.6, 0, 1)), kh = clamp((k - 0.45) / 0.55, 0, 1), pop = kh <= 0 ? 0.0001 : 1 + 0.35 * Math.sin(Math.PI * kh) * (1 - kh) + 0 * kh;
@@ -7739,7 +7741,7 @@ export class World {
     const P = this.P, r = rng(7373), Y = CLIFFY, O = this.realObjs, objs = this.finObjs = [], PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
     const nextOf = (zn) => { const i = REALZ.findIndex(q => q[0] === zn); return REALZ[i + 1] ? REALZ[i + 1][1] : 1e9; };
     const cutOf = (zn) => REALZ.find(q => q[0] === zn)[1];
-    const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - swa(cutOf(zn)), b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + swb(nextOf(zn));
+    const add = (zn, o, b, lead = 3.0, grow = true, late = r()) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - swa(cutOf(zn)), b - lead - late * 0.4); o.userData.hide = nextOf(zn) + swb(nextOf(zn));
       o.userData.sy = o.scale.y; o.userData.pop = grow; o.visible = false; if (!o.parent) this.root.add(o); O[zn].push(o); objs.push(o); return o; };
     const clear = (x, z, rad, H, b, canopy = 0) => this.clearView(x, z, rad, H, b, canopy, [], 2);
     const mids = (b0, b1) => this.midline().filter(m => m.beat >= b0 && m.beat < Math.min(b1, this.endBeat - 1));
