@@ -57,8 +57,8 @@ const GRACE = 0.035 / SPB;         // and a corner is only given up this much la
 const BOUNCE = 0.05 / SPB;         // a second tap this soon after another, with no corner for it, is a slip of the finger
 const CHATTER = 0.03 / SPB;        // (and this soon it is the key itself shaking)
 const STRAY = 1.6;                 // off the route by more than this (metres) = out
-const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
-const START = (FROM - 1) * 4 - RUN_IN;
+let FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
+let START = (FROM - 1) * 4 - RUN_IN;          // (both change when another place is chosen, or on the way back to the title: goTo)
 const $ = id => document.getElementById(id);
 let statusKey = 'loading';
 const setStatus = k => { statusKey = k; const quiet = k === 'loading' || k === 'credit' || k === 'mute' || k === 'noMusic';   // (nothing the player has to do: it says "loading" until the level is ready, then goes)
@@ -364,7 +364,7 @@ function showStages() {
   let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
   $('placesNote').hidden = ok;
   drawPlaces($('stages'), STAGES.length, { cur: ok ? STAGES.indexOf(FROM) : -1, locked: !ok, name: stageName,
-    go: i => { const q = new URLSearchParams(location.search); if (STAGES[i] === 1) q.delete('from'); else q.set('from', STAGES[i]); q.delete('at'); location.search = q.toString(); } });
+    go: i => { closeSettings(); goTo(STAGES[i], true); } });
 }
 function showBest() {                                  // the title's own line of the record
   const v = getBest(), row = $('bestRow'); row.textContent = ''; if (!v) return;
@@ -542,6 +542,20 @@ function build(cp, go) {
 }
 function prepRun() { if (state !== 'fail' || building) return; build(R.crown || null, false); }
 function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
+// another place, or back to the title, in the page as it is: the level stands already, so nothing is loaded again
+// (Jerry 2026-12-22 15:51: these used to load the page anew)
+const titleSub = () => { $('subT').textContent = START > -RUN_IN ? stageName(placeAt(START + RUN_IN)) : t('sub'); document.body.classList.toggle('atplace', START > -RUN_IN); };
+let going = false;
+async function goTo(from, play) {
+  if (going) return; going = true; pendingGo = retryAfter = false;
+  while (building) await new Promise(r => setTimeout(r, 20));      // (the way back that is made ready behind the card)
+  if (!silent && (state === 'play' || state === 'starting')) music.stop(0.3); wake(false);
+  FROM = from; START = (FROM - 1) * 4 - RUN_IN; titleSub(); celebrate.clear();
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); $('card').classList.add('hidden');
+  if (play) { $('title').classList.add('hidden'); state = 'fail'; build(null, true); }
+  else { building = true; state = 'title'; hero = 1; showBest(); $('title').classList.remove('hidden'); await newRun(null); await stream.flush(() => {}); building = false; }
+  going = false;
+}
 function finish() {
   state = 'end'; since = performance.now();
   if (!AUTO && !dragged && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
@@ -558,7 +572,7 @@ function burst(x, z, y = 0) {
   }
 }
 function onTap(perf) {
-  if (state === 'title') { if ($('hint').style.display !== 'none') startRun(); return; }
+  if (state === 'title') { if ($('hint').style.display !== 'none' && !building) startRun(); return; }
   if (state === 'play' && AUTO) { pause(); return; }   // (Jerry 2026-12-20: in auto mode a tap on the screen pauses too)
   if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB;
     if (judgeLat !== music.latency) { judgeLat = music.latency; judge.lean = 0; }      // (the delay was set anew: what was learnt no longer holds)
@@ -621,9 +635,9 @@ let setOpen = false;
 function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); sheetWords(); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
 function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
 setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
-$('startBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'title' && $('hint').style.display !== 'none') startRun(); });
+$('startBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'title' && $('hint').style.display !== 'none' && !building) startRun(); });
 for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['cardPlaces', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
-$('cardHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+$('cardHome').addEventListener('click', e => { e.stopPropagation(); goTo(1, false); });
 const sheetWords = () => applyDom($('sheet'));      // (the sheet's own title changes with its page)
 $('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
 $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
@@ -711,7 +725,7 @@ $('calBtn').addEventListener('click', e => { e.stopPropagation(); if (!cal.on) c
 for (const id of ['pmGo', 'pmRetry', 'pmSet', 'pmHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('pmGo').addEventListener('click', e => { e.stopPropagation(); resume(); });
 $('pmSet').addEventListener('click', e => { e.stopPropagation(); openSettings(); });
-$('pmHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+$('pmHome').addEventListener('click', e => { e.stopPropagation(); goTo(1, false); });
 $('pmRetry').addEventListener('click', e => { e.stopPropagation(); if (state !== 'pause') return;
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); state = 'fail'; build(null, true); });
 // ---------------------------------------------------------------- languages (Jerry 2026-12-21 13:15: Chinese, English, Japanese, on the title and in the settings)
@@ -722,7 +736,7 @@ function langSegs() {
     seg(id, LANG); }
 }
 function relang() {
-  applyDom(); langSegs(); if (START > -RUN_IN) $('subT').textContent = stageName(placeAt(START + RUN_IN)); setStatus(statusKey);
+  applyDom(); langSegs(); titleSub(); setStatus(statusKey);
   $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = TOUCH ? '' : t('p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   showStages(); showBest(); nameCard(); if (state === 'pause') $('pauseWhere').textContent = whereNow();

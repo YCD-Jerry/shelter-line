@@ -29,7 +29,7 @@
   .layer::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
   .hidden { opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s .7s; }
   .hidden, .hidden * { pointer-events: none !important; }   /* (a faded layer never catches a tap meant for what is under it) */
-  .layer > * { pointer-events: auto; } .layer .pass { pointer-events: none; }
+  .layer > * { pointer-events: auto; } .layer .pass { pointer-events: none; } .layer .pass :is(button, a, label, input) { pointer-events: auto; }   /* (the group lets a tap through, its buttons do not) */
 
   /* the one line of the screens: loading, the best run and the result are the same thin line, in the same pink; the three
      crowns stand on it where they are in the song */
@@ -46,7 +46,7 @@
   .rb.main { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; opacity: 1; padding: 0; }
   .rb.main > i { display: grid; place-items: center; box-sizing: border-box; width: 74px; height: 74px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.82); background: rgba(255,255,255,.1); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .25s, background .25s; } .rb svg { width: 28px; height: 28px; }
   .ico, .ico * { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .ico .f { fill: currentColor; stroke: none; }
-  .rb.main:hover > i { transform: scale(1.05); background: rgba(255,255,255,.2); } .rb.main:active > i { transform: scale(.96); }
+  .rb.main:hover > i { transform: scale(1.05); background: rgba(255,255,255,.2); } .rb.main:active > i { transform: scale(.94); background: rgba(255,255,255,.34); } #retryBtn svg { transition: transform .6s cubic-bezier(.3,.8,.3,1); } #retryBtn.main:hover svg { transform: rotate(180deg); } #card .rb.main > i { width: 80px; height: 80px; } #card .rb.main svg { width: 42px; height: 42px; }
   html[lang=en] .rb { letter-spacing: .06em; } html[lang=en] .rb > span { margin-right: -.06em; }
   .link { min-height: 44px; font-size: 13px; letter-spacing: .06em; opacity: .85; } .link:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
   .hint { font-size: 14px; letter-spacing: .12em; animation: breathe 3s ease-in-out infinite; } @keyframes breathe { 0%, 100% { opacity: .92; } 50% { opacity: .55; } }
@@ -157,7 +157,7 @@
   /* a phone on its side */
   @media (orientation: landscape) and (max-height: 500px) {
     #title { padding-top: calc(var(--st) + 44px); } #word { font-size: 46px; } .sub { margin-top: 14px; font-size: 13px; } #dock { bottom: calc(var(--sb) + 36px); } #loadBox { gap: 16px; } #startBtn { min-height: 44px; } #startBtn .hint { font-size: 15px; } #bestRow { padding-top: 26px; } #bestRow .cr { width: 18px; height: 18px; margin-left: -9px; bottom: 8px; } #bestRow .facts { margin-top: 7px; font-size: 12px; } .side { margin-top: 0; } .foot > div { bottom: calc(var(--sb) + 4px); font-size: 11px; } .foot .link { font-size: 11px; }
-    .rb { min-height: 44px; font-size: 13px; } .rb.main { gap: 5px; } .rb.main > i { width: 56px; height: 56px; } .rb svg { width: 22px; height: 22px; }
+    .rb { min-height: 44px; font-size: 13px; } .rb.main { gap: 5px; } .rb.main > i, #card .rb.main > i { width: 56px; height: 56px; } #card .rb.main svg { width: 30px; height: 30px; } .rb svg { width: 22px; height: 22px; }
     .h, html[lang=en] .h { font-size: 32px; } #pauseWhere { margin: 10px 0 18px; font-size: 14px; } #pauseSub, #cardHint { display: none; } #pause .words { margin-top: 6px; } body.auto:not([data-bars=never]) #pause { padding-bottom: calc(var(--sb) + 64px); }
     .eye { min-height: 20px; font-size: 13px; } .num { font-size: 58px; } #cardProg { margin-top: 32px; } #cardProg .cr { width: 20px; height: 20px; margin-left: -10px; bottom: 9px; } #card .facts { margin-top: 12px; font-size: 14px; } .card-note { margin-top: 2px; font-size: 12px; } .trio { margin-top: 14px; } .trio .rb:not(.main) { margin-top: 0; }
     #sheet, #sheet[data-page=places] { height: 100%; border-radius: 0; padding-top: calc(var(--st) + 2px); } #sheet[data-page=places] { width: 100%; padding-left: calc(var(--sl) + 34px); padding-right: calc(var(--sr) + 34px); } .shead { min-height: 42px; } #setDone { top: -3px; } #tabs { margin-top: 0; }
@@ -258,7 +258,7 @@
   <div class="menu trio pass">
     <button id="cardHome" class="rb"><span data-i18n="home">回到标题</span></button>
     <button id="reviveBtn" class="rb"><i><svg class="ico" viewBox="0 0 24 24"><path d="M6 21V4.5C11 2 13.5 7 19 4.5v8.4C13.5 15.5 11 10.5 6 13"/></svg></i><span id="reviveTxt">复活</span></button>
-    <button id="retryBtn" class="rb"><i><svg class="ico" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.8 3.4v4h-4"/></svg></i><span data-i18n="retry">重来</span></button>
+    <button id="retryBtn" class="rb"><i><svg class="ico" viewBox="0 0 24 24"><path d="M19.4 13.3A7.5 7.5 0 1 1 14 4.8"/><path class="f" d="M17.6 5.7 14.7 2a.4.4 0 0 0-.7.2l-1 4.9a.4.4 0 0 0 .5.5l3.9-1.3a.4.4 0 0 0 .2-.6Z"/></svg></i><span data-i18n="retry">重来</span></button>
     <button id="cardPlaces" class="rb last"><span data-i18n="places">选择场景</span></button>
   </div>
   <div id="cardHint" class="hint pass"></div>
