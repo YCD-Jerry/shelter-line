@@ -1,15 +1,31 @@
 import * as THREE from 'three';
 // What stands where in the key picture, the camera and the light. The camera looks toward +x +z: +z runs to the right
 // in the picture, +x to the left, both away from the eye.
+const turn = (eye, yaw, pitch, L = 80) => { const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180; return [eye[0] + Math.cos(y) * Math.cos(p) * L, eye[1] - Math.sin(p) * L, eye[2] + Math.sin(y) * Math.cos(p) * L]; };      // yaw: 0 along +x, 90 along +z
+const EYE = [-61.6, 34, -58.6];
 const wide = {
-  eye: [-45, 19.5, -36], look: [21, 6.6, 32.6], fov: 34, focus: 70,
-  last: [[34.4, 49.0], [34.4, 70], [70, 70], [70, 155]], brook: 3.6, lens: 0.05,
-  calm: [0.5, 0.88, 0.21, 0.085], skyScale: 2.9, pilW: 0.3, pilH: 3.0, cloud: 0.62, pillar: [70, 0, 157], mid: [16, 25], reach: 46,
-  sun: [-0.74, 0.6, 0.36], sunC: 0xffd6a6, sunI: 3.4, sunSize: 0.045, skyI: 1.9, hemi: 0.35, ex: 1.0, bloom: 0.35, sat: 1.12, vig: 0.16,
+  eye: EYE, look: turn(EYE, 45.4, 9.35), fov: 34.5, focus: 104, lens: 0.05,
+  // the two ways, (x, z), only ever +x or +z, as in the game: hers from the room, her father's over the hill of lilies
+  pink: [[-4.6, -4.4], [-4.6, -0.6], [-1.9, -0.6], [-1.9, 14.2], [1.7, 14.2], [1.7, 29.6], [4.4, 29.6], [4.4, 34.6], [14.2, 34.6], [14.2, 36.6], [32, 36.6], [32, 72], [74, 72], [74, 160]],
+  amber: [[33.6, -9.5], [33.6, 70.4], [75.6, 70.4], [75.6, 160]],
+  pinkC: 0xffa9ca, pinkE: 0xff7db0, pinkI: 0.34, amberC: 0xffbe62, amberE: 0xff9a30, amberI: 0.3,
+  hill: [36, -3], lilies: 430, susuki: 105, culms: 62,
+  pads: [[-3.2, -2.6, 0.95], [-4.6, -1.6, 0.7], [-2.2, 3.4, 0.8], [-5.0, 4.4, 1.0], [-5.6, -5.4, 0.8], [1.9, 1.2, 0.7], [-3.6, 5.6, 0.6], [2.0, -4.6, 0.75], [-2.0, -5.8, 0.6]],
+  lotus: [[-3.9, -3.6, 2.1], [-4.0, 3.2, 2.3], [-2.4, 0.6, 1.7], [1.7, -2.4, 1.8], [-6.0, 1.0, 1.7]], greens: [[-5.4, -2.6, 0.62], [-5.6, 6.0, 0.8], [2.2, 5.4, 0.9]],
+  lanterns: [[12, 6, 1.15], [15.5, 10.5, 1.3], [13, 14.5, 1.1], [19.5, 6.5, 1.2], [20.5, 13.5, 1.15], [16, 19.5, 1.2], [21, 20, 1.1], [17.5, 1, 1.25], [14, -5, 1.2], [20.5, -4.5, 1.1], [18, -11, 1.3], [12.5, -14, 1.15]],
+  band: [-0.30, 0.42], aurora: 1.0, lamps: [[2, 9, 38, 0x3affb4, 22, 30], [40, 9, 60, 0x9a7bff, 26, 32]],
+  extra(P, K, r, W, { arch, floatIslet, pyramid, SEA }) {
+    const I = floatIslet(11, 5.2, 1.3, {}, 0); I.position.set(6, SEA - 0.1, 75); I.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); P.g.add(I);
+    const c = K.makeCherry(r, 1); P.put(c, 7.5, 76.5, 1, 1.35, SEA + 1.2);
+    const a = arch(31, 8.2, { D: 1.0, w: 0.6 }); a.position.set(9.5, SEA, 78.5); a.rotation.y = Math.PI / 4 - 0.25; a.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); P.g.add(a);
+    const y = pyramid(10, 13, 13).g; y.position.set(68, 62, 280); y.rotation.y = 0.5; P.g.add(y);
+  },
+  brook: 3.6, calm: [0.5, 0.9, 0.24, 0.085], skyScale: 4.0, pilW: 0.34, pilH: 2.2, cloud: 0.62, pillar: [75, 0, 162], mid: [22, 22], reach: 58,
+  sun: [-0.42, 0.62, -0.66], sunC: 0xffd2a6, sunI: 3.2, sunSize: 0.045, skyI: 1.8, hemi: 0.35, ex: 1.0, bloom: 0.35, sat: 1.12, vig: 0.16,
   grass: 5200, spires: 230,
   room(P, K, r, { bulb, X, H, A }) {
     P.put(K.makeBed(), 3.3, 4.0, -Math.PI / 2, 0.56); P.put(K.makeReadingNook(r), 0.6, -5.0, 0.5, 0.74); P.put(K.makeBigPlant(r), 6.0, -6.3, 0, 0.5);
-    P.put(K.makeBear(), -5.5, 5.0, 0.8, 0.74);
+    P.put(K.makeBear(), -5.5, 5.0, -2.1, 0.74);
     for (const [x, z, s, a] of [[-0.2, 2.2, 0.66, 2], [3.2, -1.6, 0.7, 1]]) P.put(K.makeBooks(r), x, z, a, s);
     P.put(K.makeCushion(r), -5.2, -3.4, 0.5, 0.75);
     for (let i = 1; i < 15; i++) { const t = i / 15, z = -A + 0.3 + t * (2 * A - 0.6); bulb(P.g, X - 0.3, 6.0 - 0.75 * 4 * t * (1 - t), z, 0.085); }
@@ -33,11 +49,12 @@ const wide = {
     for (const [x, z, s] of [[-6, 5.6, 0.42], [-4.6, 6.4, 0.34], [6.4, -5.8, 0.4], [0.4, -6.2, 0.36]]) P.put(K.makeMeadowBush(r, [0xffffff, 0xffc4d8]), x, z, r() * 3, s);
   },
   shrine(P, K, r, W, { bulb, clear, scatter, std, C }) {
-    for (let x = -7; x < 0.6; x += 1.32) for (let k = -1; k <= 1; k++) P.box(1.22, 0.1, 1.22, [0xe9e0d8, 0xdcd2ca, 0xf2ebe3][r() * 3 | 0], x, 0.0, 3.0 + k * 1.32, { r: 0.04 });
-    P.put(K.makeTorii(r), -5.0, 3.0, Math.PI / 2, 1.18); P.put(K.makeShrineHall(r), 2.0, -2.4, -Math.PI / 2, 0.68);
-    P.put(K.makeCherry(r, 1), 4.6, -5.4, 0, 1.12); P.put(K.makeCherry(r, 1), 6.2, 4.6, 2, 1.2);
-    for (const [x, z] of [[-3.0, 0.2], [-3.0, 5.7]]) P.put(K.makeToro(r), x, z, 0, 0.85);
-    for (const [x, z] of [[-6.3, 6.4], [1.8, 6.4], [-6.4, -0.6]]) P.put(K.makeAzalea(r, 0), x, z, r() * 3, 0.75);
+    const st = (x, z) => P.box(1.22, 0.1, 1.22, [0xe9e0d8, 0xdcd2ca, 0xf2ebe3][r() * 3 | 0], x, 0.0, z, { r: 0.04 });
+    for (let x = -7.4 + 0.7; x < -2.6; x += 1.32) for (let k = -1; k <= 1; k++) st(x, 3.0 + k * 1.32); for (let z = -6.8; z < 7; z += 1.32) for (let k = -1; k <= 1; k++) st(-0.8 + k * 1.32, z);
+    P.put(K.makeTorii(r), -0.8, 5.9, 0, 1.3); P.put(K.makeShrineHall(r), 4.7, 1.0, -Math.PI / 2, 0.7);
+    P.put(K.makeCherry(r, 1), 4.8, -5.0, 0, 1.15); P.put(K.makeCherry(r, 1), 5.6, 6.2, 2, 1.1);
+    for (const [x, z] of [[2.0, -1.8], [-3.6, 0.4], [2.0, 4.4]]) P.put(K.makeToro(r), x, z, 0, 0.85);
+    for (const [x, z] of [[-6.3, 6.4], [-3.4, 6.5], [-6.4, -0.6], [-5.9, -5.8], [-4.4, -6.4]]) P.put(K.makeAzalea(r, 0), x, z, r() * 3, 0.75);
   },
   crystals(P, K, r, W) { for (const [x, z, s] of [[4.4, 3.4, 3.0], [-4.4, 3.8, 1.7], [5.0, -4.0, 2.0], [-5.0, -4.6, 1.3], [5.8, 6.0, 1.6]]) P.put(W.makeIceCrystal(r), x, z, r() * 6, s); },
 };
