@@ -70,7 +70,7 @@ export class Post {
     this.final = this.pass(SAFE + AGX + `
       uniform sampler2D tAO; uniform float ao;
       uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, lift, flash, fade, fail;
-      uniform float aces, con, desat, split, tear, seed, topHaze, sketch, pix, wipe, wipeA, black, gray; uniform vec2 px; uniform vec3 hazeCol;
+      uniform float aces, con, desat, split, tear, seed, topHaze, sketch, pix, wipe, wipeA, black, gray; uniform vec2 px; uniform float ink; uniform vec3 hazeCol;
       uniform vec3 tint, fadeCol, dipCol, gradeS, gradeL; uniform float dip, grade, leak, grain; uniform vec3 leakC; uniform vec3 leakD; varying vec2 vUv;
       float h1(float n){ return fract(sin(n * 127.1 + seed * 13.7) * 43758.5453); }
       vec3 acesT(vec3 x){ vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -119,15 +119,15 @@ export class Post {
           d = mix(d, gy, gray * (1.0 - max(keepL, keepR)));
         }
         if (sketch > 0.001) {      // edges of the light (log luminance, Sobel) drawn in blue ink on white paper
-          vec2 o = px * 1.25;
+          vec2 o = px * ink;
           float a = lumL(uv + vec2(-o.x, -o.y)), b2 = lumL(uv + vec2(0.0, -o.y)), c2 = lumL(uv + vec2(o.x, -o.y));
           float d2 = lumL(uv + vec2(-o.x, 0.0)), f2 = lumL(uv + vec2(o.x, 0.0));
           float g2 = lumL(uv + vec2(-o.x, o.y)), i2 = lumL(uv + vec2(0.0, o.y)), j2 = lumL(uv + vec2(o.x, o.y));
           float gx = (c2 + 2.0 * f2 + j2) - (a + 2.0 * d2 + g2), gy = (g2 + 2.0 * i2 + j2) - (a + 2.0 * b2 + c2);
           float e = smoothstep(0.55, 1.6, length(vec2(gx, gy)));
-          vec3 paper = vec3(0.975, 0.98, 0.99), ink = vec3(0.24, 0.42, 0.78);
+          vec3 paper = vec3(0.975, 0.98, 0.99), inkC = vec3(0.24, 0.42, 0.78);
           float keep = max(keepL, smoothstep(1.6, 3.0, max(src0.r, max(src0.g, src0.b))));                 // the line and what glows
-          vec3 sk = mix(paper, ink, e * 0.9);
+          vec3 sk = mix(paper, inkC, e * 0.9);
           d = mix(d, mix(sk, d, keep), sketch);
         }
         if (pix > 0.001) {         // the picture breaks into white squares, big ones and small ones, until it is all white
@@ -158,11 +158,25 @@ export class Post {
       exposure: { value: 1 }, bloom: { value: 0.6 }, vig: { value: 0.25 }, sat: { value: 1.05 }, lift: { value: 0 },
       flash: { value: 0 }, fade: { value: 0 }, fail: { value: 0 },
       aces: { value: 0 }, con: { value: 1 }, topHaze: { value: 0 }, hazeCol: { value: new THREE.Color(1, 1, 1) }, desat: { value: 0 }, split: { value: 0 }, tear: { value: 0 }, seed: { value: 0 },
-      sketch: { value: 0 }, pix: { value: 0 }, wipe: { value: 0 }, wipeA: { value: 0 }, black: { value: 0 }, gray: { value: 0 }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+      sketch: { value: 0 }, pix: { value: 0 }, wipe: { value: 0 }, wipeA: { value: 0 }, black: { value: 0 }, gray: { value: 0 }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, ink: { value: 1.25 },
       tint: { value: new THREE.Vector3(1, 1, 1) }, fadeCol: { value: new THREE.Vector3(1, 1, 1) }, dip: { value: 0 }, dipCol: { value: new THREE.Color(1, 1, 1) },
       leak: { value: 0 }, grain: { value: 0 }, leakC: { value: new THREE.Color(1, 1, 1) }, leakD: { value: new THREE.Vector3(1, 0, 0) },
       grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
     });
+    // the finished picture put on the screen (2026-12-22, for phones): a phone's screen has three times as many dots each
+    // way as it has room to work out, so the picture is made a little smaller and enlarged here. Smooth enlarging alone
+    // looks soft: this puts back the crispness of its edges, as far as the four neighbours allow (no halos: the result
+    // stays between the darkest and the lightest of them). `k` < 1 lays a kept picture over the one on the screen.
+    this.up = this.pass(`uniform sampler2D t; uniform vec2 px; uniform vec2 fit; uniform float sharp, k; varying vec2 vUv;
+      void main(){ vec2 uv = (vUv - 0.5) * fit + 0.5; vec3 c = texture2D(t, uv).rgb;
+        if (sharp > 0.001) {
+          vec3 n = texture2D(t, uv + vec2(0.0, px.y)).rgb, s = texture2D(t, uv - vec2(0.0, px.y)).rgb, e = texture2D(t, uv + vec2(px.x, 0.0)).rgb, w = texture2D(t, uv - vec2(px.x, 0.0)).rgb;
+          vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+          vec3 a = sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 1e-3), 0.0, 1.0)) * (-0.2 * sharp);
+          c = clamp((c + (n + s + e + w) * a) / (1.0 + 4.0 * a), lo, hi); }
+        gl_FragColor = vec4(c, k); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, fit: { value: new THREE.Vector2(1, 1) }, sharp: { value: 0 }, k: { value: 1 } });
+    Object.assign(this.up.s.children[0].material, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.out = { w: 1, h: 1 }; this.ldr = null; this.kept = null; this.ink = 1.25;
     this.rts = []; this.useAO = true;            // (useAO false, before resize: no contact shade on this device)
   }
   pass(fs, uniforms) {
@@ -170,7 +184,9 @@ export class Post {
     const s = new THREE.Scene(); const mesh = new THREE.Mesh(this.geo, m); mesh.frustumCulled = false; s.add(mesh);
     return { s, u: uniforms };
   }
-  resize(w, h) {
+  // (w, h: the picture that is worked out; ow, oh: the screen's own dots, when it has more)
+  resize(w, h, ow = w, oh = h) {
+    this.out = { w: ow, h: oh }; if (this.scene && this.W === w && this.H === h && !!this.ao === this.useAO && !!this.ldr === (ow > w * 1.02)) return;
     for (const r of this.rts) r.dispose();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.W = w; this.H = h;
@@ -179,7 +195,8 @@ export class Post {
     this.ao = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null; this.aot = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null;
     this.b2 = mk(w >> 1, h >> 1); this.b2t = mk(w >> 1, h >> 1); this.b4 = mk(w >> 2, h >> 2);
     this.b8 = mk(w >> 3, h >> 3); this.b8t = mk(w >> 3, h >> 3); this.b16 = mk(w >> 4, h >> 4); this.b16t = mk(w >> 4, h >> 4);
-    this.rts = [this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
+    this.ldr = ow > w * 1.02 ? mk(w, h, { type: THREE.UnsignedByteType }) : null;
+    this.rts = [...(this.ldr ? [this.ldr] : []), this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
   run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
   blur(src, tmp, sigma) {
@@ -217,6 +234,16 @@ export class Post {
     u.dip.value = look.dip ?? 0; if (look.dipCol) u.dipCol.value.copy(look.dipCol);
     u.grade.value = look.grade ?? 0; if (look.gradeS) u.gradeS.value.copy(look.gradeS); if (look.gradeL) u.gradeL.value.copy(look.gradeL);
     u.leak.value = look.leak ?? 0; u.grain.value = look.grain ?? 0; if (look.leakC) u.leakC.value.copy(look.leakC); if (look.leakD) u.leakD.value.copy(look.leakD);
-    this.run(this.final, null);
+    u.ink.value = this.ink;
+    this.run(this.final, this.ldr); if (this.ldr) this.show(this.ldr);
   }
+  show(rt, k = 1) { const u = this.up.u, a = (this.out.w / this.out.h) / (rt.width / rt.height); u.fit.value.set(Math.min(1, a), Math.min(1, 1 / a));       // (the phone was turned since: the middle of it)
+    u.t.value = rt.texture; u.px.value.set(1 / rt.width, 1 / rt.height); u.sharp.value = Math.min(1, Math.max(0, (this.out.w / rt.width - 1) / 0.35)); u.k.value = k;
+    const c = this.r.autoClear; this.r.autoClear = k >= 1; this.run(this.up, null); this.r.autoClear = c; }
+  // keep the picture that is on the screen: it can be shown again, whatever has become of the world since (after a fall)
+  keep() {
+    if (!this.kept || this.kept.width !== this.W || this.kept.height !== this.H) { if (this.kept) this.kept.dispose(); this.kept = new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false }); }
+    this.run(this.final, this.kept);
+  }
+  drop() { if (this.kept) { this.kept.dispose(); this.kept = null; } }
 }

@@ -8,9 +8,12 @@
 //    light's box is left out of the list three.js walks, for that picture only. Nothing in the world is changed: the
 //    game's own `visible` flags are untouched, and the list is put back right after.
 //  - a big field of still instances is cut into strips along the way, and only the strips in view are drawn.
+//  - things of the same shape and material (the bars of a bed, the drawers of six chests) are drawn with one call for all
+//    of them that are in view: her room took a thousand calls a picture, each of them work for the processor (batch.js).
 // The balls are generous, and a thing that cannot be judged (a sky, points moved by their own shader, a field that is
 // written anew as it goes) is always kept. Self-check: window.__cullOff = true draws everything, as before.
 import * as THREE from 'three';
+import { Batches } from './batch.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
 const DEEP = 10;                 // the ground and what stands on it rises from up to 9 m below (world.js waveMat)
@@ -24,6 +27,7 @@ export class Culler {
     this.scene = scene; this.root = root; this.sun = sun; this.shadowNow = true; this.risen = Infinity; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
     this.stats = { tops: 0, kept: 0 };
     for (const o of root.children) this.record(o);
+    this.batches = new Batches(this);
   }
   record(o) {
     const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), up: upAt(o) };
@@ -112,9 +116,9 @@ export class Culler {
   // look at every ball anew (main.js: the line starts further on, and all that happens before it has just been done at once)
   again() { for (const q of this.rec.values()) if (q.r !== ALWAYS || q.o.isInstancedMesh || q.o.children.length) { this.measure(q); q.moving = 0; } }
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
-  drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : null; }
+  drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : this.batches.drawn(o); }
   // everything that draws, with the strips a field is cut into (pack.js)
-  shapes(f) { this.root.traverse(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
+  shapes(f) { this.root.traverse(f); this.batches.each(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
   dress(q) { const im = q.o; for (const s of q.strips) { s.material = im.material; s.castShadow = im.castShadow; s.receiveShadow = im.receiveShadow; s.renderOrder = im.renderOrder; s.customDepthMaterial = im.customDepthMaterial; s.layers.mask = im.layers.mask; } return q.strips; }
   sees(x, y, z, r) {
     const a = this.view.planes, b = this.shade.planes; let i = 0;
@@ -131,7 +135,7 @@ export class Culler {
   below(up, o, x, y, z, r) { if (up < this.risen + 0.75) return false; if (!o.castShadow || !this.shadeOn) return true; for (const p of this.shade.planes) { const n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return true; } return false; }
   begin(cam) {
     const root = this.root, all = root.children; this.all = all;
-    if (window.__cullOff) return;
+    if (window.__cullOff) { this.batches.show(); return; }
     if (cam.parent === null) cam.updateMatrixWorld();
     this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); if (this.shadowNow) sun.shadow.updateMatrices(sun);   // (a picture that keeps the last one's shadows keeps their matrix too: main.js draw)
@@ -162,8 +166,10 @@ export class Culler {
       this.measure(q); work += q.n;
     }
     this.stats.tops = all.length; this.stats.kept = out.length; root.children = out;
+    // (everything's place is worked out here, not in three.js's own round, because the batches need it)
+    const sc = this.scene; if (this.batches.on) { sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; this.batches.fill(out); }
   }
-  end() { this.root.children = this.all; }
+  end() { this.root.children = this.all; this.scene.matrixWorldAutoUpdate = true; }
 }
 const ID = new THREE.Matrix4();
 // the front (in beats) at which the first of it comes up out of the ground; -Infinity: it is not that kind of thing

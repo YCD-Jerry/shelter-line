@@ -52,7 +52,7 @@ function thornGeo(r) {
 // ------------------------------------------------------------------ the road
 let S = null;
 const LEN = 24;
-export function roadBuild({ keep, posAt, midline, PX, PZ, clearView, fits, boxes, beatNear, Y, BW, DUSK, W, low, distTo }) {
+export function roadBuild({ solids, keep, posAt, midline, PX, PZ, clearView, fits, boxes, beatNear, Y, BW, DUSK, W, low, distTo }) {
   const r = rngOf(5901), a = posAt(BW), b = posAt(DUSK), L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L, sum = new Float32Array(LEN), n = new Float32Array(LEN);
   // the middle of the road: the way's own wander, smoothed, with straight road before and after it
   for (let q = BW; q <= DUSK; q += 0.05) { const p = posAt(q), u = (p.x - a.x) * ux + (p.z - a.z) * uz, i = clamp(Math.round(u / L * (LEN - 1)), 0, LEN - 1); sum[i] += -(p.x - a.x) * uz + (p.z - a.z) * ux; n[i]++; }
@@ -101,7 +101,7 @@ export function roadBuild({ keep, posAt, midline, PX, PZ, clearView, fits, boxes
   const plant = (x, z, H, bn, sd, lean, nb, big) => {
     const R = H * 0.055; if (!fits(x - R, x + R, z - R, z + R, { b0: bn - 6, b1: bn + 6, floor: false }) || !clearView(x, z, R + 0.1, H * 0.42, bn, 0, [], 4)) return false;
     if (!clearView(x, z, R, H * 0.6, bn, H * (big ? 0.2 : 0.26), [], 4)) return false;
-    boxes.push({ x0: x - R, x1: x + R, z0: z - R, z1: z + R }); const vi = Math.floor(r() * TV.length), s = H / 10;
+    boxes.push({ x0: x - R, x1: x + R, z0: z - R, z1: z + R }); solids.round(x, z, R * 0.7, { y: Y, name: 'bare tree', fix: true }); const vi = Math.floor(r() * TV.length), s = H / 10;
     q.setFromAxisAngle(ax.set(PZ * -sd, 0, PX * sd), -lean).multiply(qy.setFromAxisAngle(up, r() * 6.28));
     const M = new THREE.Matrix4().compose(v.set(x, Y, z), q, sv.set(s, s, s)); byV[vi].push(M);
     const tips = TV[vi].tips.map(t => t.clone().applyMatrix4(M)).sort((a, b) => a.y - b.y); for (let i = 0; i < nb; i++) { const tp = tips[Math.floor(Math.pow(r(), 2.2) * tips.length)].clone(), Sz = (0.4 + r() * 0.45) * (big ? 1.35 : 0.9); if (tp.y - Y < 1.4 || distTo(tp.x, tp.z) < 2.6 || lit.some(o => Math.hypot(o.x - tp.x, o.y - tp.y, o.z - tp.z) < 1.7) || !clearView(tp.x, tp.z, Sz * 0.8, tp.y - Y + Sz, bn, 0, [], 4)) continue;
