@@ -139,11 +139,14 @@ export function barkTex(col = 0x6b4a3a) {
 
 // ------------------------------------------------------------------ geometry builders
 // arrays that become one BufferGeometry (position, normal, uv, color, index)
+const CMAX = 1.35;      // (the leaves' shades run a little over 1: kept in bytes, scaled back in the shader)
 class Acc {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   get count() { return this.p.length / 3; }
-  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
+  geo(small = false) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (small) { const n = this.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), P = new Uint32Array(this.i); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.max(0, Math.round(this.c[i * 3 + k] * 255 / CMAX))); }
+      g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); C.fill(255, 0, 0); for (let i = 0; i < n; i++) C[i * 4 + 3] = 255; g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(P, 1)); g.computeBoundingSphere(); return g; }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 // a tapering tube along a smooth curve through pts: rad(t) the radius at t (0 foot, 1 tip); the tip closes to a point
 function tube(A, pts, rad, radial = 7, per = 4, uScale = 1, ao = () => 1) {
@@ -226,7 +229,7 @@ function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false) {
 // (bloom: open five-cornered blossoms facing out instead), lit as part of the crown, every one its own shade
 const _t = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3(), _p2 = new THREE.Vector3();
 function foliage(A, R, r, skin, crown, aoF, bloom) {
-  const len = bloom ? 0.058 + 0.026 * Math.min(1.5, R) : 0.13 + 0.1 * Math.min(2, R), area = 10.5 * R * R, N = Math.round(Math.min(bloom ? 300 : 420, area * (bloom ? 1.15 : 0.95) / (len * len * (bloom ? 5 : 1.6)) ));
+  const len = bloom ? 0.066 + 0.028 * Math.min(1.5, R) : 0.13 + 0.115 * Math.min(2, R), area = 10.5 * R * R, N = Math.round((R > 1.6 ? 0.72 : 1) * Math.min(bloom ? 230 : 420, area * (bloom ? 1.15 : 0.95) / (len * len * (bloom ? 5 : 1.6)) ));
   for (let i = 0; i < N; i++) {
     const y = 1 - 1.62 * (i + r()) / N, th = i * 2.39996 + r() * 0.8, q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(th) * q, z = Math.sin(th) * q;
     skin(x, y, z, _v); const d = crown(_v, x, y, z, 0.6), a = aoF(_v, d) * (0.84 + 0.3 * r() + 0.1 * y), S = len * (0.7 + 0.6 * r()), base = A.count;
@@ -267,11 +270,11 @@ export function leafMat(map, opts = {}) {
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
         vec3 tp = vMP / ${TILE.toFixed(2)};
         vec4 sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
-        diffuseColor *= sampledDiffuseColor;`).replace('#include <normal_fragment_begin>', DS_NORMAL); };
+        diffuseColor *= sampledDiffuseColor;`).replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb *= ${CMAX.toFixed(2)};`); };
     m.customProgramCacheKey = () => 'leafMass'; return m; }
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
   m.onBeforeCompile = (sh) => { sh.uniforms.uSk = LEAFU.sk; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <common>', '#include <common>\nvarying vec3 vMP; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT); };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <color_fragment>', `#include <color_fragment>\n diffuseColor.rgb *= ${CMAX.toFixed(2)};`).replace('#include <common>', '#include <common>\nvarying vec3 vMP; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT); };
   m.customProgramCacheKey = () => 'leafCard';
   return m;
 }
@@ -321,7 +324,7 @@ export function broadTreeGeo(seed, o = {}) {
     // (round 16 pass 2) each clump a soft lumpy mass of leaves (blob), the twigs reaching into them; gaps between
     // the masses let the limbs show, as in the film's painted trees
     for (const C of clumps) blob(leaves, C.c, C.R * 1.08, mid, rad, aoL, r, style === 'weep' ? 0.7 : 0.82, style === 'weep');
-    return { wood: wood.geo(), leaves: leaves.geo(), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
+    return { wood: wood.geo(), leaves: leaves.geo(true), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
 }
 
@@ -350,7 +353,7 @@ export function pineTreeGeo(seed, o = {}) {
       }
     }
     for (let k = 0; k < 3; k++) card(leaves, new THREE.Vector3(0, H * (0.93 + k * 0.03), 0), 0.5 - k * 0.1, r, mid, rad, aoL, new THREE.Vector3(0, 1, 0), 0);   // the leader
-    return { wood: wood.geo(), leaves: leaves.geo(), clumps, H };
+    return { wood: wood.geo(), leaves: leaves.geo(true), clumps, H };
   });
 }
 
@@ -371,7 +374,7 @@ export function bushGeo(seed, o = {}) {
       clumps.push({ x: c.x, y: c.y, z: c.z, R: W * 0.3 });
       if (i % 2 === 0) blob(leaves, c, W * (0.42 + r() * 0.12), mid, rad, aoL, r, 0.8, o.bloom);   // (round 16 pass 2: soft masses, not cards)
     }
-    return { wood: wood.geo(), leaves: leaves.geo(), clumps, H: Hh };
+    return { wood: wood.geo(), leaves: leaves.geo(true), clumps, H: Hh };
   });
 }
 
