@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit, craft, box, tube, lathe, rod, mesh, held, tween, ease, once, canvasTex, tileTex, WOOD, CLOTH, PAPER, METAL, GLAZE, PAINT as FLAT, rbox, puff } from 'models/core.js';
 import { PI, TAU, rng } from './land.js';
 
-const DARKWOOD = 0x6a4a34, OLD = 0x8a6344;
+const DARKWOOD = 0x8a6040, OLD = 0x8a6344;
 // mats: 3.6 by 1.8, laid the old way, the rushes running along each, dark green cloth along their long sides
 export const TATAMI = `{ vec2 g = p / 3.6, i = floor(g), f = fract(g); float o = mod(i.x + i.y, 2.0); vec2 m = o > 0.5 ? vec2(f.x, fract(f.y * 2.0)) : vec2(f.y, fract(f.x * 2.0)); float half_ = o > 0.5 ? floor(f.y * 2.0) : floor(f.x * 2.0), id = gH(i * 2.0 + half_ + o * 7.0); vec2 along = o > 0.5 ? p : p.yx;
     float rush = gN(vec2(along.x * 1.2, along.y * 34.0)) * 0.6 + gN(vec2(along.x * 5.0, along.y * 60.0)) * 0.4, warp = 0.5 + 0.5 * sin(along.x * 38.0);
@@ -53,7 +53,7 @@ export const ROOF = '{ float row = p.y / 0.62, f = abs(fract(row) - 0.5) * 2.0, 
 
 // between two rooms: a sill let into the mats, two posts, a lintel, and over it a carved board. The way runs through it
 export function roomFrame({ width = 11, height = 5.2, seed = 1 } = {}) {
-  const g = new THREE.Group(), k = new Kit(seed), h = width / 2; k.add(box(width, 0.07, 0.5, 0.02), 0x7a5438, WOOD, 0, 0.02, 0); for (const z of [-0.09, 0.09]) k.add(box(width, 0.02, 0.05, 0.004), 0x3f2b20, WOOD, 0, 0.055, z);
+  const g = new THREE.Group(), k = new Kit(seed), h = width / 2; k.add(box(width, 0.07, 0.5, 0.02), 0x7a5438, WOOD, 0, 0.02, 0); for (const z of [-0.09, 0.09]) k.add(box(width, 0.02, 0.05, 0.004), 0x7a5438, WOOD, 0, 0.055, z);
   for (const s of [-1, 1]) k.add(box(0.36, height + 1.3, 0.36, 0.03), DARKWOOD, WOOD, s * h, (height + 1.3) / 2, 0); k.add(box(width + 0.5, 0.26, 0.3, 0.02), DARKWOOD, WOOD, 0, height, 0); k.add(box(width + 0.5, 0.24, 0.3, 0.02), DARKWOOD, WOOD, 0, height + 1.15, 0);
   for (let i = 1; i < width * 3; i++) k.add(box(0.045, 0.92, 0.05, 0.004), 0x9a7350, WOOD, -h + i / 3, height + 0.57, 0); for (let i = 1; i < 4; i++) k.add(box(width, 0.04, 0.06, 0.004), 0x9a7350, WOOD, 0, height + 0.13 + i * 0.22, 0); g.add(craft(k.geo(0.1))); g.name = 'room frame'; return g;
 }

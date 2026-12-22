@@ -46,7 +46,7 @@ export function* room(W) {
   const free = (x, z, h) => !INWALL.some(([a, b, w]) => Math.abs(a - x) < w + h && Math.abs(b - z) < w + h);
   // ---- the house itself: one long hall, high enough to stand the camera in. On the house side paper and painted doors; on
   // the garden side posts and nothing between them; over both a wall of clay and timber, and dark beams from one to the other
-  const TOP = 12.2, WOODD = 0x5b3f2e, CLAY = 0xf3e4c4, PAPER = 0xfff3d6;
+  const TOP = 12.2, WOODD = 0x9c7048, CLAY = 0xf3e4c4, PAPER = 0xfff3d6;
   // what stands over the doors: from the lintel to the roof plate, w wide, its face toward +z. lit: a row of paper windows
   const over = (w, lit) => { const k = new Kit(9), h = TOP - HIGH - 0.5, y0 = HIGH + 0.5, n = Math.max(1, Math.round(w / 2.3)); k.add(box(w, h, 0.22, 0.01), CLAY, FLAT, 0, y0 + h / 2, 0); for (const [y, t] of [[y0, 0.42], [y0 + 2.0, 0.24], [y0 + 4.3, 0.24], [TOP - 0.2, 0.44]]) k.add(box(w + 0.1, t, 0.42, 0.03), WOODD, WOOD, 0, y, 0); for (let i = 0; i <= n; i++) k.add(box(i % 2 ? 0.2 : 0.36, h, i % 2 ? 0.34 : 0.46, 0.03), WOODD, WOOD, -w / 2 + w * i / n, y0 + h / 2, 0);
     const pn = new Kit(2); if (lit) for (let i = 0; i < n; i++) { const W1 = w / n - 0.5, x = -w / 2 + w * (i + 0.5) / n; pn.add(box(W1, 1.9, 0.3, 0.01), PAPER, FLAT, x, y0 + 3.15, 0); for (let j = 1; j < 4; j++) k.add(box(0.05, 1.9, 0.36, 0.01), WOODD, WOOD, x - W1 / 2 + W1 * j / 4, y0 + 3.15, 0); for (const y of [2.7, 3.6]) k.add(box(W1, 0.05, 0.36, 0.01), WOODD, WOOD, x, y0 + y, 0); }
