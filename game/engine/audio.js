@@ -36,7 +36,11 @@ export class Music {
     if (!this.ctx || this.clock.mode !== 'ctx' || this.ctx.state !== 'running') return;
     const raw = this.heard(perfNow) - perfNow / 1000, dt = Math.min(0.1, Math.max(0, (perfNow - (this.synced ?? perfNow)) / 1000)); this.synced = perfNow;
     if (this.off === null || Math.abs(raw - this.off) > 0.1) { this.off = raw; return; }          // (a real break in the sound: go to it at once)
-    this.off += (raw - this.off) * (1 - Math.exp(-dt * (perfNow < this.clock.p0 ? 20 : 2.5)));    // (quickly before the first note, slowly after)
+    // quickly before the first note, slowly after, and never by more than 1 % of the speed: a phone tells its time in
+    // coarse steps and changes its mind about the delay, and the line was seen to go faster and slower with that
+    const e = raw - this.off, since = (perfNow - this.clock.p0) / 1000;
+    if (since < 0) this.off += e * (1 - Math.exp(-dt * 20));
+    else { const m = (since < 1.5 ? 0.03 : 0.01) * dt; this.off += Math.max(-m, Math.min(m, e * (1 - Math.exp(-dt * 0.8)))); }
   }
   beatAt(perfNow) {
     const k = this.clock;

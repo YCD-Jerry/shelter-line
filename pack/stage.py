@@ -9,6 +9,7 @@ itself, and nothing the game does not load (old sections, labs, notes) is copied
 
 The song is never in the repository. With --music, the mp3 is copied to the place the game looks for it first
 (main.js: localUrl, audio/shelter_film_version.mp3), its cover picture taken out (ffmpeg, if there is one).
+Without it the page is marked data-nosong: the game plays without music, on the same beat, and asks for no file.
 Nor is the sound of a clear (main.js: music.cue, audio/clear.mp3): --clear puts it in. If the game
 plays it and it is not given, the build stops: the game itself would only stay silent, and nobody would notice.
 --android also adds app-android.js (pack/android) to the page, before the game's own scripts.
@@ -75,6 +76,8 @@ def collect():
     for body in re.findall(r'<script type="module">(.*?)</script>', html, re.S):
         for spec in STATIC.findall(body) + DYNAMIC.findall(body):
             queue.append(resolve(spec, page_dir, imports))
+    for href in re.findall(r'<link rel="(?:apple-touch-)?icon"[^>]*\bhref="([^"]+)"', html):
+        files.add(resolve(href, page_dir, imports))
     seen = set()
     while queue:
         mod = queue.pop()
@@ -161,7 +164,13 @@ def main():
         strip_cover(a.music, dst)
         print(f'music: {rel(music_at)} ({os.path.getsize(dst) / 1e6:.1f} MB)')
     else:
-        print('no song: the game will ask for the file the first time')
+        dst_page = os.path.join(out, ENTRY)                      # main.js, NOSONG: play without music, ask for nothing
+        html = open(dst_page, encoding='utf-8').read()
+        html, n = re.subn(r'<html\b', '<html data-nosong', html, count=1)
+        if n != 1:
+            raise SystemExit('no <html> tag in the page')
+        open(dst_page, 'w', encoding='utf-8').write(html)
+        print('no song: the game plays without music and does not ask for a file')
     if a.clear:
         dst = os.path.join(out, rel(clear_at))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

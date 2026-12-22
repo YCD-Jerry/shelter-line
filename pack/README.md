@@ -7,7 +7,7 @@
 | `Shelter-<版本>-windows-setup.exe` | 一键安装：装进 `%LOCALAPPDATA%\Programs\Shelter`，开始菜单和桌面有快捷方式，不要管理员权限。游戏跑在 Electron（自带的 Chromium）里，不靠电脑上的浏览器 | Windows 10 / 11，64 位 |
 | `Shelter-<版本>-android.apk` | 全屏 WebView，不要任何权限（连网络都不要；只有"点击震动"用的震动） | 安卓 7.0 以上，系统 WebView 要是近几年的 |
 
-两个都自带短片版的歌和通关音效，打开就能玩，不用再选音乐文件。**这两个音频只在打包时放进去，永远不进仓库。**
+给 Jerry 自己用的带短片版的歌和通关音效；GitHub 上公开的不带歌。都是打开就能玩，不用选音乐文件。**音频只在打包时放进去，永远不进仓库。**
 
 ## 一条命令打两个包
 
@@ -15,7 +15,7 @@
 pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 ```
 
-成品在 `pack/out/`（不进仓库）。歌的位置写 `-` 就打不带歌的版本：玩家第一次打开时选一次自己的音乐文件（6:06 的短片版），以后自动使用。步骤：
+成品在 `pack/out/`（不进仓库）。歌的位置写 `-` 就打不带歌的版本（公开下载用这种）：打开就能玩，没有音乐，不问玩家要文件，节拍由游戏自己的时钟走；通关音效还在。步骤：
 
 1. `stage.py`：从 `game/v3/index.html` 顺着 import、import map、`new URL(..., import.meta.url)`、`fetch('...')` 找出游戏真正加载的文件，复制出来；歌放到游戏第一个去找的位置 `audio/shelter_film_version.mp3`（`main.js` 的 `localUrl`），去掉封面图；通关音效放到 `audio/clear.mp3`（`main.js` 的 `music.cue`），游戏要用却没给时会停下来报错。新加的分段文件会自动带上。安卓版再在页面最前面加一个 `app-android.js`。
 2. `android/build.sh`：不用 Gradle，直接用 Android SDK 的 aapt2、d8、zipalign、apksigner。
@@ -23,10 +23,14 @@ pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 
 ## 需要的工具
 
-- Python 3（图标还要 Pillow）、Node.js、`curl`、`unzip`、`zip`、`ffmpeg`（可选，去掉 mp3 封面图）
+- Python 3（重画图标还要 Pillow 和 numpy）、Node.js、`curl`、`unzip`、`zip`、`ffmpeg`（可选，去掉 mp3 封面图）
 - 安卓：JDK 17 以上；Android SDK 的 `build-tools;35.0.1` 和 `platforms;android-35`（`ANDROID_SDK` 指向它，默认 `~/sdk`）
 - Windows：`makensis`（NSIS 3；Debian / Ubuntu 的 `nsis` 包，或者设 `MAKENSIS`）；`pack/windows` 里 `npm ci` 一次（resedit）
 - Electron 版本：`ELECTRON_VERSION`，默认 45.8.2，下载后放在 `pack/.cache`
+
+## 图标
+
+粉线拐两个弯，走进一扇亮着的门（Shelter：有个能回去的地方）。`python3 pack/icon/make_icon.py` 一次出全部尺寸，约 2 分钟：画面在 `icon/render.mjs`（一个很小的光线追踪，不用装东西），要改颜色、镜头、线的走法就改里面的 `SCENES`。16–24 像素用只拐一个弯的简化版，两个弯在那么小时会糊成一团。安卓自己裁形状，所以给它的是四周多留一圈的整张画。网页的标签页和手机主屏图标在 `game/v3/ui/icon-48.png`、`icon-180.png`，也由它生成。
 
 ## 安卓签名（重要）
 
@@ -54,5 +58,6 @@ export SHELTER_KS_PASS=钥匙密码
 - 刘海和挖孔屏：画面铺满，右上角的按钮和底下的进度条让开摄像头（`--app-st` 等四个边距，`index.html` 的样式会读）。
 - 游戏设置里的"全屏"一行不显示（本来就全屏）。
 - 切到别的应用就暂停（和网页一样）。
+- 向屏幕要最高的刷新率（`fastScreen`），画面节奏由游戏自己保持均匀。清单里**故意不写自己是游戏**：安卓 15 起，游戏默认只给 60 帧，WebView 里的页面又没办法申请更高。
 
 改游戏不用动这里；改完游戏重新跑一遍 `pack/build.sh` 就是新的下载版。发新版时记得把版本号往上加（安卓靠它判断能不能覆盖安装）。

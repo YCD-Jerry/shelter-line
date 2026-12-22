@@ -237,9 +237,9 @@ export function ridgeBuild(ctx) {
       heap(e, big++ % 2 === 0); } }
   for (let b = Math.max(b0 + 9.2, b1 - 6.2), k = 0; b < b1 - 1.6; b += 0.75 + r() * 0.5, k++) { const o = posAt(b), sd = k % 2 ? 1 : -1, lat = 4.5 + r() * 7; heap({ x: o.x + PX * sd * lat, z: o.z + PZ * sd * lat, nx: PX * sd, nz: PZ * sd, b }, k % 3 !== 1); }     // (toward the end the ice is wide)
   const im = iceSkin(grow.mat(new THREE.MeshStandardMaterial({ vertexColors: true }), 'y', 0.45), { top: TOP + 0.6, lump: 1 });
-  blocks.forEach((L, k) => { if (L.length) keep(grow.mesh(geo.crack(720 + k, 16), im, L)); });
+  blocks.forEach((L, k) => { if (L.length) keep(grow.mesh(geo.crack(720 + k, 16), im, L)).userData.hard = { name: 'ice block', y: TOP }; });        // (hard: the line can run into them, solids.js)
   const am = crystalNight(grow.mat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), 'y', 0.45), 0x9a5cf0, 1.05);
-  ame.forEach((L, k) => { if (L.length) keep(grow.mesh(geo.druse(k), am, L)); });
+  ame.forEach((L, k) => { if (L.length) keep(grow.mesh(geo.druse(k), am, L)).userData.hard = { name: 'amethyst', y: TOP }; });
   if (pools.length) { const o = keep(grow.mesh(poolGeo(), grow.mat(poolMat(), 'all', 0.6), pools)); o.receiveShadow = false; o.renderOrder = 2; }
   // the valley: crags standing in the lake on both sides, near ones low, far ones higher; none under the ridge itself
   const cg = [0, 1, 2].map(k => geo.cliff(1.0 * 22, 30, 15, 880 + k, low ? 3.2 : 2.7).clone()), crags = [[], [], []];

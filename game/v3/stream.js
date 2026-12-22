@@ -46,7 +46,7 @@ export class Stream {
       }
       q.o.traverse(o => {
         if (!o.geometry) return;
-        const strips = o === q.o && culler.drawn(o);
+        const strips = o === q.o && q.strips && culler.drawn(o);
         if (strips) { it.geos.push(...strips.map(s => s.geometry)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
         else { it.geos.push(o.geometry); if (o.isInstancedMesh) it.inst.push(o); use(geos, o.geometry, it); }
       });

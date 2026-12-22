@@ -5,7 +5,7 @@
 #   Shelter-<VERSION>-windows-setup.exe   Windows 10/11 installer (Electron)
 #   Shelter-<VERSION>-android.apk         Android 7+ (WebView)
 # Shelter.mp3 is the film version (6:06) of the song, clear.mp3 the sound of a clear: both go inside both builds and never
-# into the repository. "-" instead of Shelter.mp3 builds without the song: the game asks the player for the file once.
+# into the repository. "-" instead of Shelter.mp3 builds without the song: the game then plays without music.
 # See pack/README.md for the tools each step needs and for signing the APK.
 set -euo pipefail
 PACK="$(cd "$(dirname "$0")" && pwd)"

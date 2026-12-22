@@ -8,6 +8,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
                     : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             w.setAttributes(lp);
         }
+        fastScreen();
         setVolumeControlStream(AudioManager.STREAM_MUSIC);  // the volume keys set the game's volume
 
         root = new FrameLayout(this);
@@ -85,6 +87,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final class Api35 {
+        static void fast(View v, float rate) {
+            v.setRequestedFrameRate(rate);
+        }
+    }
+
+    private float rate = 0;                                // the screen's fastest rate, in Hz
+
+    /**
+     * Ask for the screen's fastest rate at the size it is used at (many phones show an app 60 pictures a second unless it
+     * asks). The page itself then keeps an even step: every turn of the screen, or every second one (main.js turn).
+     */
+    @SuppressWarnings("deprecation")
+    private void fastScreen() {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode now = d.getMode(), best = now;
+        for (Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()
+                    && m.getRefreshRate() > best.getRefreshRate() + 0.5f && m.getRefreshRate() < 121f) best = m;
+        }
+        rate = best.getRefreshRate();
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(lp);
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private void makeWeb() {
         web = new WebView(this);
@@ -95,6 +123,7 @@ public class MainActivity extends Activity {
         web.setLongClickable(false);                       // no text-selection menu on a long press
         web.setOnLongClickListener(v -> true);
         web.setHapticFeedbackEnabled(false);
+        if (Build.VERSION.SDK_INT >= 35 && rate > 0) Api35.fast(web, rate);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);

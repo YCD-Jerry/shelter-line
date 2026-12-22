@@ -6,10 +6,15 @@
 //
 // A tap a little early or late therefore leaves the line a little beside the way (0.05 s: 0.6 m). It must not add up
 // over 498 taps, so the next straight piece makes up for it in the one way that cannot be seen: the head runs it a
-// touch faster or slower (EVEN; more only after a tap that was far off) and so comes to its corner on the beat. In between, its speed never changes.
+// touch faster or slower. In between, its speed never changes. (Jerry 2026-12-22 17:41, on a phone: it does not feel smooth.
+// Up to 15 % within a single piece was seen: at one turn in ten the speed changed by a quarter. Now it is 8 % at the
+// most, over as many pieces as it takes; only a line far off the way, more than REST, comes back quicker.)
 import { MPB, posAt, yAt } from './path.js';
 
-export const EVEN = 0.15, REST = 0.4;       // (a share of the speed; metres)
+export const EVEN = 0.08, REST = 0.6, FAST = 0.4;       // (a share of the speed; metres; the share when it is far off)
+// beside another line (bars 73-88, main.js touchesPink) the line keeps closer to its own way: a touch is a fall there, and
+// what one tap was off must not be added to the next. (The pieces are long there: it is hardly to be seen)
+export const CLOSE = { from: 286, to: 348, even: 0.2, rest: 0.2 };
 export const flip = d => d === 'A' ? 'B' : 'A';
 
 export class Steer {
@@ -24,11 +29,11 @@ export class Steer {
   // a new straight piece from (x, z) at beat b, at the speed that brings it level with its corner on the corner's beat
   run(x, z, b, dir) {
     const c = this.P[Math.min(this.next, this.P.length - 1)], left = c.beat - b, way = dir === 'A' ? c.x - x : c.z - z;
-    let v = MPB;
+    const near = b >= CLOSE.from && b < CLOSE.to, EV = near ? CLOSE.even : EVEN, RS = near ? CLOSE.rest : REST; let v = MPB;
     if (left > 0.001) {
-      v = Math.max(MPB * (1 - EVEN), Math.min(MPB * (1 + EVEN), way / left));
-      const over = way - v * left;                // still this far off at the corner: more than REST is not left for the next piece
-      if (Math.abs(over) > REST) v = Math.max(MPB * 0.3, Math.min(MPB * 3, (way - Math.sign(over) * REST) / left));
+      v = Math.max(MPB * (1 - EV), Math.min(MPB * (1 + EV), way / left));
+      const over = way - v * left;                // still this far off at the corner: more than REST is not left for the next pieces
+      if (Math.abs(over) > RS) v = Math.max(MPB * (1 - FAST), Math.min(MPB * (1 + FAST), (way - Math.sign(over) * RS) / left));
     }
     this.leg = { x, z, b, dir, v, end: Math.max(b, c.beat) };
   }
