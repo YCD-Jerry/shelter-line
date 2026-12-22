@@ -38,7 +38,7 @@ import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, 
 import { memoryBuild, memoryUpdate, memoryTap, makeLantern } from './zone_memory.js';   // the memories on the dark water (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
-import { ROAD_PAL, roadBuild, roadUpdate } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
+import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -2070,13 +2070,12 @@ function makeTub(r) {
 }
 // a glowing box (the film, bars 59-62: white boxes, and a few red, appear out of nothing in the bare trees). At a corner
 // one or two stand on the road; the tap lights them up.
-function makeWBox(r, red = false) {
-  const g = new THREE.Group(), s = 0.85 + r() * 0.35;
-  const m = new THREE.MeshStandardMaterial({ color: red ? 0x8c0410 : 0xffffff, emissive: red ? 0xff1428 : 0xffffff, emissiveIntensity: red ? 1.5 : 1.1, roughness: 0.5 });
-  const b = mesh(rbox(s, s, s, 0.07), m, 0, s / 2, 0); b.rotation.y = r() * 1.5; g.add(b);
-  if (r() < 0.45) { const s2 = s * (0.55 + r() * 0.2), t = mesh(rbox(s2, s2, s2, 0.05), m, (r() - 0.5) * 0.2, s + s2 / 2, (r() - 0.5) * 0.2); t.rotation.set(r() * 0.3, r() * 1.5, r() * 0.3); b.add(t); t.position.y -= s / 2; }
-  const e0 = m.emissiveIntensity;
-  return { g, w: s + 0.25, d: s + 0.25, h: s * 1.7, kind: 'wbox', react() { tween(0.55, k => { m.emissiveIntensity = e0 * (1 + 1.8 * Math.exp(-k * 5)); b.position.y = s / 2 + 0.35 * Math.sin(k * Math.PI); }); } };
+function makeWBox(r, red = false) {      // (2026-12-22: a lantern, the same as the boxes in the trees: zone_bw.js boxMat)
+  const g = new THREE.Group(), s = 0.85 + r() * 0.35, ms = [boxMat(red, s)];
+  const b = mesh(rbox(s, s, s, 0.07), ms[0], 0, s / 2, 0); b.rotation.y = r() * 1.5; g.add(b);
+  if (r() < 0.45) { const s2 = s * (0.55 + r() * 0.2); ms.push(boxMat(red, s2)); const t = mesh(rbox(s2, s2, s2, 0.05), ms[1], (r() - 0.5) * 0.2, s + s2 / 2, (r() - 0.5) * 0.2); t.rotation.set(r() * 0.3, r() * 1.5, r() * 0.3); b.add(t); t.position.y -= s / 2; }
+  const h = glow(red ? 0xff1a26 : 0xf4f7ff, s * 4.2, red ? 0.55 : 0.32); h.position.y = s * 0.6; g.add(h);
+  return { g, w: s + 0.25, d: s + 0.25, h: s * 1.7, kind: 'wbox', react() { tween(0.55, k => { for (const m of ms) m.userData.uK.value = 1.2 * Math.exp(-k * 5) * (1 - k); h.scale.setScalar(s * 4.2 * (1 + 0.5 * Math.sin(k * Math.PI))); b.position.y = s / 2 + 0.35 * Math.sin(k * Math.PI); }); } };
 }
 // a bare black tree, all in one geometry: a trunk that forks into limbs, limbs into twigs; where the twigs end, the
 // places for the boxes (tips)
@@ -7687,9 +7686,9 @@ export class World {
     this.bwTrees = wood.trees;
     const boxes = wood.lit; for (const b of boxes) b.when = Math.max(BW + 0.04 + r() * 0.25 + b.lat * 0.012, b.bn - 2.5 + b.lat * 0.05 - r() * 0.4);     // near ones first
     if (!this.low) for (const b of boxes.slice()) boxes.push({ ...b, y: 2 * Y - b.y, tilt: -b.tilt });      // (and again upside down, for the puddles)
-    const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.5 });
-    const rm = new THREE.MeshStandardMaterial({ color: 0x8c0410, emissive: 0xff1428, emissiveIntensity: 1.5, roughness: 0.5 });
+    const wm = boxMat(false), rm = boxMat(true);
     this.bwBoxes = [[boxes.filter(b => !b.red), wm], [boxes.filter(b => b.red), rm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.07), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
+    this.bwHalo = keep('bw', boxHalo(boxes.length)); { let i = 0; for (const [L] of this.bwBoxes) for (const b of L) { b.hi = i; this.bwHalo.geometry.attributes.position.setXYZ(i, b.x, b.y, b.z); this.bwHalo.geometry.attributes.aR.setX(i++, b.red ? 1 : 0); } }
     this.bwBoxUpdate(-1e9, true);
     // ---- her room at dusk: the bed beside the last long run, the bear on it, the blue window behind it
     const kd = runAfter(DUSK, this.endBeat, 3);
@@ -7761,7 +7760,7 @@ export class World {
         const p = (beat - b.when) / POP, st = p <= 0 ? 0 : p >= 1 ? 2 : 1;
         if (!all && st === b.st && st !== 1) return; b.st = st;
         const k = st === 0 ? 0.0001 : st === 2 ? 1 : Math.max(0.0001, ease.back(p));
-        M.compose(v.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.tilt, b.ry, b.tilt * 0.5)), s.setScalar(b.S * k)); im.setMatrixAt(i, M); dirty = true;
+        M.compose(v.set(b.x, b.y, b.z), q.setFromEuler(e.set(b.tilt, b.ry, b.tilt * 0.5)), s.setScalar(b.S * k)); im.setMatrixAt(i, M); dirty = true; if (this.bwHalo) { this.bwHalo.geometry.attributes.aS.setX(b.hi, b.S * k); this.bwHalo.geometry.attributes.aS.needsUpdate = true; }
       });
       if (dirty) im.instanceMatrix.needsUpdate = true;
     }
@@ -8645,6 +8644,7 @@ export class World {
     if (this.bathFx && beat > BATH - 1.5 && beat < BW + 1.5) this.bathFxUpdate(beat, dt);
     if (beat >= BW - SWA && beat < DUSK + SWB) {
       this.bwBoxUpdate(beat);
+      BOXT.value = this.t;
       roadUpdate(beat, head, this._cam);
     }
     if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);

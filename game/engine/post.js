@@ -7,12 +7,11 @@
 // black (all dark but the line).
 import * as THREE from 'three';
 
-const FS_VS = `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-// One bad pixel (a shader dividing by nothing, a root of a negative number) is black by itself, but the bloom spreads it
-// into a big black block (seen on real graphics cards, 2026-12-21 and 22). So no such number gets past this point.
 const SAFE = /* glsl */`
-vec3 safe(vec3 c){ bvec3 bad = bvec3(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b));
-  if (any(bad)) return vec3(0.0); return clamp(c, 0.0, 48.0); }`;
+float safe1(float v){ return (isnan(v) || isinf(v) || !(v > 0.0)) ? 0.0 : min(v, 48.0); }
+vec3 safe(vec3 c){ return vec3(safe1(c.r), safe1(c.g), safe1(c.b)); }
+`;
+const FS_VS = `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const AGX = /* glsl */`
 vec3 agxC(vec3 x){ vec3 x2=x*x; vec3 x4=x2*x2;
   return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
@@ -37,6 +36,9 @@ export class Post {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.geo = g; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    // (2026-12-22, Jerry's black block in the black-and-white wood) one pixel that is not a number, spread by the blur,
+    // blacks out a third of the picture on a real graphics card. Whatever a shader somewhere gets wrong, it stops here:
+    // such a pixel counts as dark, and nothing may be brighter than 48.
     this.bright = this.pass(SAFE + `uniform sampler2D t; uniform vec2 px; uniform float thr; varying vec2 vUv;
       void main(){ vec3 c = 0.25 * (safe(texture2D(t, vUv + px * vec2(-0.5,-0.5)).rgb) + safe(texture2D(t, vUv + px * vec2(0.5,-0.5)).rgb)
         + safe(texture2D(t, vUv + px * vec2(-0.5,0.5)).rgb) + safe(texture2D(t, vUv + px * vec2(0.5,0.5)).rgb));
@@ -85,7 +87,8 @@ export class Post {
         }
         vec3 c = split > 0.0001 ? vec3(texture2D(tS, uv + vec2(split, 0.0)).r, texture2D(tS, uv).g, texture2D(tS, uv - vec2(split, 0.0)).b)
                                 : texture2D(tS, uv).rgb;
-        c = safe(c);
+        if (isnan(c.r + c.g + c.b) || isinf(c.r + c.g + c.b)) c = safe(texture2D(tS, uv + vec2(px.x * 2.0, 0.0)).rgb);   // (a broken pixel takes its neighbour's colour)
+        c = max(c, 0.0);
         if (ao > 0.001) { float k = texture2D(tAO, uv).r * ao * (1.0 - smoothstep(0.9, 1.7, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // (not on things that give light)
           c *= mix(vec3(1.0), mix(vec3(0.34, 0.32, 0.42), gradeS * 0.5, 0.35 * grade), clamp(k, 0.0, 1.0)); }
         vec3 b = texture2D(tB1, uv).rgb * 0.55 + texture2D(tB2, uv).rgb * 0.4 + texture2D(tB3, uv).rgb * 0.35;
@@ -110,7 +113,7 @@ export class Post {
         vec3 src0 = safe(texture2D(tS, uv).rgb);
         float keepL = smoothstep(0.12, 0.3, src0.r - src0.g) * smoothstep(0.02, 0.12, src0.b - src0.g);     // the pink line (always kept)
         if (gray > 0.001) {        // black and white, all but the pink line and what glows red (the film, bars 59-62: red boxes in a grey wood)
-          float keepR = smoothstep(0.4, 0.62, (d.r - max(d.g, d.b)) / max(d.r, 0.02)) * smoothstep(0.06, 0.2, d.r);
+          float keepR = smoothstep(0.24, 0.5, (d.r - max(d.g, d.b)) / max(d.r, 0.02)) * smoothstep(0.04, 0.16, d.r);
           float g0 = dot(d, vec3(0.2126, 0.7152, 0.0722)); vec3 gy = vec3(clamp((g0 - 0.5) * 1.12 + 0.5, 0.0, 1.0));
           d = mix(d, gy, gray * (1.0 - max(keepL, keepR)));
         }

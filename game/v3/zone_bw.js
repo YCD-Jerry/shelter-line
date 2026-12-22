@@ -87,7 +87,7 @@ export function roadBuild({ keep, posAt, midline, PX, PZ, clearView, fits, boxes
         float c = rf(q + rf(q * 1.7 + 4.0) * 0.55), cl = smoothstep(0.34, 0.66, c), rim = smoothstep(0.05, 0.0, abs(c - 0.52));
         float sky = mix(0.16, 0.95, cl) + rim * 0.12;
         // and the light at the end of the road, drawn out down the water toward the eye
-        vec2 tf = uFar - cameraPosition.xz, tp = p - cameraPosition.xz; float side = abs(tf.x * tp.y - tf.y * tp.x) / length(tf) + gr.x * 40.0 + gr.y * 25.0, beam = exp(-side * side * 1.6) + 0.22 * exp(-abs(side) * 0.9);
+        vec2 tf = uFar - cameraPosition.xz, tp = p - cameraPosition.xz; float side = abs(tf.x * tp.y - tf.y * tp.x) / max(length(tf), 0.1) + gr.x * 40.0 + gr.y * 25.0, beam = exp(-side * side * 1.6) + 0.22 * exp(-abs(side) * 0.9);
         sky += beam * 1.7;
         float fr = 0.42 + 0.58 * pow(1.0 - clamp(V.y, 0.0, 1.0), 2.0);
         totalEmissiveRadiance += vec3(sky * fr * rPud + sky * 0.10 * rWet * (1.0 - rPud) + beam * 0.10 * (1.0 - rPud));
@@ -121,7 +121,7 @@ export function roadBuild({ keep, posAt, midline, PX, PZ, clearView, fits, boxes
 
   // the light at the end of the road: always as far off, the road leads to it (the film: a thread of white from the
   // horizon up out of sight), the lights of a town lying along the horizon at its foot
-  const far = new THREE.Group(), bm = (w, o) => { const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uO: { value: o } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uO; varying vec2 vU; void main() { float x = abs(vU.x - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0), uO * pow(1.0 - x, 2.2) * smoothstep(0.0, 0.03, vU.y)); }' }), h = new THREE.Mesh(new THREE.PlaneGeometry(w, 90).translate(0, 44, 0), mt); h.frustumCulled = false; h.renderOrder = 3; far.add(h); return mt; };
+  const far = new THREE.Group(), bm = (w, o) => { const mt = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, uniforms: { uO: { value: o } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uO; varying vec2 vU; void main() { float x = min(abs(vU.x - 0.5) * 2.0, 1.0); gl_FragColor = vec4(vec3(1.0), uO * pow(max(1.0 - x, 0.0), 2.2) * smoothstep(0.0, 0.03, vU.y)); }' }), h = new THREE.Mesh(new THREE.PlaneGeometry(w, 90).translate(0, 44, 0), mt); h.frustumCulled = false; h.renderOrder = 3; far.add(h); return mt; };
   const beams = [bm(1.5, 1.0), bm(11, 0.42)]; keep(far);
   S = { far, beams, U, a, ux, uz, L, Y, BW, DUSK };
   return { lit, trees: nT, thorn: th.length };
@@ -130,4 +130,39 @@ export function roadUpdate(beat, head, cam) {
   if (!S || !S.far.visible) return; const u = (head.x - S.a.x) * S.ux + (head.z - S.a.z) * S.uz, k = clamp((beat - S.BW - 0.2) / 1.2, 0, 1) * clamp((S.DUSK - 0.4 - beat) / 0.6, 0, 1);
   const x = S.a.x + S.ux * (u + 36), z = S.a.z + S.uz * (u + 36); S.far.position.set(x, S.Y, z); S.U.uFar.value.set(x, z);
   if (cam) S.far.rotation.y = Math.atan2(cam.x - x, cam.z - z); S.beams[0].uniforms.uO.value = k; S.beams[1].uniforms.uO.value = 0.42 * k;
+}
+
+// ------------------------------------------------------------------ the boxes of light: lanterns of thin paper, no lamp
+// falls on them from outside (a red face never goes grey), brighter at the heart of each face and along its rounded edge,
+// breathing slowly each in its own time; round every one a soft halo
+export const BOXT = { value: 0 };
+export function boxMat(red, size = 1) {
+  const c = red ? 'vec3(1.0, 0.035, 0.07)' : 'vec3(1.0, 0.985, 0.96)', hot = red ? 'vec3(1.0, 0.075, 0.09)' : 'vec3(1.0)';
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff }); m.userData.uK = { value: 0 }; const uZ = { value: 1 / size };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uT = BOXT; sh.uniforms.uK = m.userData.uK; sh.uniforms.uZ = uZ;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp, vBn; varying float vPh; uniform float uZ;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBp = position * uZ; mat4 bm_ = modelMatrix;
+      #ifdef USE_INSTANCING
+        bm_ = bm_ * instanceMatrix;
+      #endif
+      vPh = fract(bm_[3].x * 0.137 + bm_[3].z * 0.211) * 6.2832; vBn = mat3(bm_) * normal;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBp, vBn; varying float vPh; uniform float uT, uK;').replace('#include <opaque_fragment>', `
+      { vec3 a = abs(vBp) * 2.0, n = normalize(vBn + 1e-5); float hi = max(a.x, max(a.y, a.z)), lo = min(a.x, min(a.y, a.z)), md = a.x + a.y + a.z - hi - lo;      // md: how near an edge of the face
+        float heart = 1.0 - smoothstep(0.0, 1.05, length(vec2(md, lo))), rim = smoothstep(0.80, 0.97, md), br = 0.94 + 0.06 * sin(uT * 1.3 + vPh);
+        float face = 0.90 + 0.10 * n.y + 0.06 * n.x;                                                                                          // (just enough between the faces to read as a cube)
+        outgoingLight = mix(${c}, ${hot}, 0.55 * heart + 0.35 * rim) * (${red ? '1.15' : '0.82'} * face + 0.55 * heart + 0.45 * rim) * br * (1.0 + uK); }
+      #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => 'lightbox' + (red ? 'r' : 'w'); return m;
+}
+export function boxHalo(n) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aR', new THREE.BufferAttribute(new Float32Array(n), 1));
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true, uniforms: { uH: { value: 800 }, uT: BOXT }, vertexShader: `#include <clipping_planes_pars_vertex>
+    attribute float aS, aR; uniform float uH, uT; varying float vR, vK; void main() { vR = aR; vK = 0.92 + 0.08 * sin(uT * 1.3 + fract(position.x * 0.137 + position.z * 0.211) * 6.2832); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); mvPosition.z += aS * 0.9; gl_Position = projectionMatrix * mvPosition;
+    gl_PointSize = aS < 0.02 ? 0.0 : min(projectionMatrix[1][1] * uH * 0.5 * aS * 5.2 / max(1.5, -mvPosition.z), 420.0);
+    #include <clipping_planes_vertex>
+    }`, fragmentShader: `#include <clipping_planes_pars_fragment>
+    varying float vR, vK; void main() {
+    #include <clipping_planes_fragment>
+    float d = clamp(length(gl_PointCoord - 0.5) * 2.0, 0.0, 1.0), a = 1.0 - d; gl_FragColor = vec4(mix(vec3(0.95, 0.97, 1.0) * 0.34, vec3(1.0, 0.03, 0.06) * 0.75, vR) * a * a * a * vK, 1.0); }` });
+  const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = (rn) => { m.uniforms.uH.value = rn.domElement.height; }; return o;
 }
