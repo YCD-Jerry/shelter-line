@@ -97,7 +97,7 @@ export function viewAt(b, portrait) {
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i];
     if (b >= B.b) { A = B; continue; }
-    const e = B.ease || 4, k = (b - (B.b - e)) / e;
+    const e = Math.min(B.ease || 4, B.b - A.b), k = (b - (B.b - e)) / e;     // (never longer than the gap: seven moves began before the one before them had ended, and the view jumped, by up to 0.9 m, at beat 209.5)
     if (k <= 0) break;
     const t = sm(Math.min(1, k));
     return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t, fov: (portrait ? 0.4 : 1) * ((A.fov || 0) + ((B.fov || 0) - (A.fov || 0)) * t) };

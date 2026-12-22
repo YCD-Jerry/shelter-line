@@ -26,10 +26,14 @@ export const LOOK = {
   uLkFront: { value: new THREE.Vector4(0.633, 0.774, 0, 1) },     // the front's direction (x, z), where it starts, how far it runs
   uLkSweep: { value: new THREE.Vector3(-1, 1, 0) },                // how far through its run (0..1), the run in seconds, on (0/1)
   uLkFrontC: { value: new THREE.Color(0x8ff0ff) },
+  uLkSunD: { value: new THREE.Vector2(0.8, 0) }, uLkDap: { value: 0 },          // sun through leaves: how the sun slants (x/y, z/y), how deep the shade
+  uLkHead: { value: new THREE.Vector4(0, 0, 0, 0) }, uLkHeadC: { value: new THREE.Color(0xff8fc0) },     // the line's own light on what it passes (w: how strong)
+  uLkHead2: { value: new THREE.Vector4(0, 0, 0, 0) }, uLkHeadC2: { value: new THREE.Color(0xffb050) },   // and the other line's, where two run
+  uLkPool: { value: 0 },                                                                                // how far the light falls off away from the line
 };
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
 // the colour of its sun, so even what has its own shader (sky, glows, water, the line's surroundings) is in one light
-export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0 };
+export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0, leak: 0, leakC: new THREE.Color(1, 1, 1) };
 export const LOOKCFG = { low: false };     // ?low and small phones: no painted grain (fine detail a small screen can't show anyway)
 
 // ---------------------------------------------------------------- the shader lines
@@ -67,7 +71,10 @@ const WIND_V = /* glsl */`
 }`;
 const COMMON_F = /* glsl */`
 varying vec3 vLkW;
-uniform vec3 uLkShade, uLkRim, uLkAir, uLkFrontC;
+uniform vec3 uLkShade, uLkRim, uLkAir, uLkFrontC, uLkHeadC, uLkHeadC2;
+uniform vec4 uLkHead, uLkHead2;
+uniform vec2 uLkSunD;
+uniform float uLkDap, uLkPool;
 uniform float uLkShadeK, uLkLift, uLkTerm, uLkRimK, uLkAirK, uLkGrain, uLkCloud, uLkT;
 uniform vec2 uLkAirR, uLkWind;
 uniform vec4 uLkFront;
@@ -100,6 +107,18 @@ if (uLkCloud > 0.001) {
   float lkCs = smoothstep(0.57, 0.66, lkC) * uLkCloud;
   reflectedLight.directDiffuse *= 1.0 - lkCs; reflectedLight.directSpecular *= 1.0 - lkCs;
 }
+if (uLkDap > 0.001) {
+  // crowns out of the picture: broad patches of shade with spots of sun in them, laid along the sun's own slant (so
+  // they climb over a stone the way a shadow does), the spots stirring in the wind
+  vec2 lkp = vLkW.xz - uLkSunD * vLkW.y;
+  float lkM = smoothstep(0.47, 0.6, lkNoise(lkp * 0.085 + 3.7) * 0.72 + lkNoise(lkp * 0.31 - 8.1) * 0.28);
+  if (lkM > 0.01) {
+    vec2 lks = uLkWind * (0.10 * sin(uLkT * 1.3 + lkp.x * 0.4) + 0.06 * sin(uLkT * 2.3 + lkp.y * 0.7));
+    float lkN = lkNoise((lkp + lks) * 1.25) * 0.6 + lkNoise((lkp - lks * 1.4) * 2.9 + 4.4) * 0.4;
+    float lkL = 1.0 - lkM * (1.0 - smoothstep(0.5, 0.64, lkN)) * uLkDap;
+    reflectedLight.directDiffuse *= lkL; reflectedLight.directSpecular *= lkL;
+  }
+}
 if (uLkShadeK > 0.001) {
   // how much sun reaches here (0 in shade, 1 full on): the sun's own share of the light, against the surface's colour
   float lkAlb = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.02);
@@ -114,6 +133,23 @@ if (uLkShadeK > 0.001) {
   // and where the light turns into the shade the colour runs richer (the warm edge of a painted shadow)
   float lkTm = smoothstep(0.02, 0.18, lkDir) * (1.0 - smoothstep(0.22, 0.6, lkDir)) * uLkTerm;
   reflectedLight.directDiffuse += diffuseColor.rgb * (diffuseColor.rgb / lkAlb) * lkTm * lkSunL * 0.05;
+}
+// the line is a light: what it goes past takes its colour for a moment, on the side that faces it
+if (uLkHead.w > 0.001) {
+  vec3 lkH = uLkHead.xyz - vLkW; float lkR = dot(lkH, lkH);
+  if (lkR < 100.0) {
+    float lkN = dot(normal, (viewMatrix * vec4(lkH / sqrt(lkR + 1e-4), 0.0)).xyz) * 0.55 + 0.45;
+    float lkA = 1.0 - lkR * 0.01;
+    reflectedLight.directDiffuse += diffuseColor.rgb * uLkHeadC * (uLkHead.w * max(lkN, 0.0) * lkA * lkA / (1.0 + lkR * 0.24));
+  }
+}
+if (uLkHead2.w > 0.001) {
+  vec3 lkH = uLkHead2.xyz - vLkW; float lkR = dot(lkH, lkH);
+  if (lkR < 100.0) {
+    float lkN = dot(normal, (viewMatrix * vec4(lkH / sqrt(lkR + 1e-4), 0.0)).xyz) * 0.55 + 0.45;
+    float lkA = 1.0 - lkR * 0.01;
+    reflectedLight.directDiffuse += diffuseColor.rgb * uLkHeadC2 * (uLkHead2.w * max(lkN, 0.0) * lkA * lkA / (1.0 + lkR * 0.24));
+  }
 }`;
 // the sky on the edges, the air in the distance, and the cells of a passing front
 const FINISH_F = /* glsl */`
@@ -145,6 +181,10 @@ const FINISH_F = /* glsl */`
     vec3 lkE = abs(fract(vLkW / 0.42) - 0.5);
     float lkEdge = smoothstep(0.36, 0.5, max(max(lkE.x, lkE.y), lkE.z));
     outgoingLight = mix(outgoingLight, uLkFrontC * (1.25 + 0.9 * lkEdge), lkOn * 0.7);
+  }
+  if (uLkPool > 0.001) {                         // the light gathers where the line is: away from it things go down toward the shade's colour
+    float lkFar = smoothstep(7.0, 34.0, length(vLkW.xz - uLkHead.xz));
+    outgoingLight *= mix(vec3(1.0), uLkShade * 0.42, lkFar * uLkPool);
   }
   outgoingLight = mix(outgoingLight, uLkAir, uLkAirK * smoothstep(uLkAirR.x, uLkAirR.y, length(vViewPosition)));
 }`;
@@ -224,6 +264,19 @@ const LAUNCHL = F([0.5, 0.8, 1.1], 0.9, 0.08, [0.6, 1.0, 1.0], 0.9, 0.14, 0.05, 
 const VOIDL = F([0.78, 0.55, 1.2], 0.9, 0.12, [1.0, 0.72, 0.88], 0.85, 0.1, 0.04, 0, 0);         // the dark of the sim (round 16: violet shade, rose edges)
 const ISLEL = F([0.78, 0.9, 1.14], 0.8, 0.14, [1.0, 0.98, 0.9], 0.55, 0.18, 0.08, 0.35, 1);      // the island in the sky
 const STARL = F([0.66, 0.52, 1.25], 0.92, 0.09, [0.95, 0.75, 1.0], 0.8, 0.05, 0.04, 0, 0);          // the stars (round 16: violet, rose rim)
+// round 23 (2026-12-22): four more numbers for each place:
+//   pool: how far the light falls off away from the line (0 even, 1 deep), so every picture has a middle;
+//   dap: sun through leaves on the ground (0..1), where trees stand around;
+//   head: how strongly the line itself lights what it passes (more in the dark);
+//   leak: the sun's own haze over the side of the picture it comes from (post.js), and its colour
+const M = (o, pool, dap, head, leak = 0, leakC = 0xffffff) => Object.assign(o, { pool, dap, head, leak, leakC: new THREE.Color(leakC) });
+M(ROOM, 0.5, 0, 0.7, 0.34, 0xffc27a); M(DOMEL, 0.42, 0, 0.6, 0.26, 0xffd9a4); M(SOILL, 0.3, 0, 0.6, 0.2, 0xffe6bc); M(WHITE, 0, 0, 0.3); M(SKETCH, 0, 0, 0);
+M(CANY, 0.3, 0.75, 0.6, 0.2, 0xffd49a); M(CANYG, 0.36, 0.7, 0.7, 0.34, 0xffa860); M(SNOWL, 0.3, 0, 0.8, 0.26, 0xffc070); M(CAVEL, 0.5, 0, 1.7); M(AUR, 0.4, 0, 1.6);
+M(MEAD, 0.22, 0.55, 0.45, 0.2, 0xfff0c0); M(MNIGHT, 0.4, 0, 1.6); M(BAMB, 0.35, 0.5, 0.8, 0.2, 0xe6ffd0); M(CLIFFL, 0.45, 0, 1.6);
+M(BATHL, 0.4, 0, 0.5, 0.14, 0xffe8dc); M(BWL, 0.4, 0, 0); M(DUSKL, 0.62, 0, 1.6); M(SKYL, 0.1, 0, 0.4, 0.12, 0xffffff); M(STREETL, 0.3, 0.45, 0.6, 0.26, 0xffdfa8);
+M(WASHIL, 0.42, 0, 0.6, 0.34, 0xffbf66); M(SAKURAL, 0.34, 0.8, 0.7, 0.26, 0xffd8d0); M(WHITEL, 0, 0, 0.3); M(PETALL, 0.1, 0, 0.6);
+M(PARKL, 0.28, 0.8, 0.55, 0.26, 0xffeab0); M(NURSEL, 0.6, 0, 1.3); M(LABL, 0.5, 0, 1.7); M(HOMEL, 0.6, 0, 1.2); M(SHRINEL, 0.32, 0.85, 0.65, 0.28, 0xffdcc0);
+M(HANGARL, 0.55, 0, 1.5); M(HILLL, 0.3, 0, 1.1, 0.2, 0xff7a70); M(LAUNCHL, 0.25, 0, 1.0); M(VOIDL, 0.3, 0, 1.4); M(ISLEL, 0.12, 0.3, 0.4, 0.2, 0xfff2cc); M(STARL, 0, 0, 1.2);
 // keys: held from one to the next, blended in between (a cut's two keys sit either side of its front's run)
 const KEYS = [
   [-99, ROOM], [19.5, ROOM], [23.5, DOMEL], [44, DOMEL], [48, SOILL], [58, SOILL], [62.6, WHITE], [63.4, SKETCH], [74.3, SKETCH], [76, CANY],
@@ -234,7 +287,7 @@ const KEYS = [
   [437.4, VOIDL], [439.5, ISLEL], [455.8, ISLEL], [457.4, STARL], [999, STARL],
 ];
 // once a frame: this place's finish, the sky's colour for the air, the clock, and a front if one is running
-export function lookUpdate(beat, t, skyCol, front, sunCol) {
+export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) {
   let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= beat) i++;
   const [ba, a] = KEYS[i], [bb, b] = KEYS[i + 1], f = smooth(clamp((beat - ba) / (bb - ba), 0, 1));
   LOOK.uLkShade.value.copy(a.shade).lerp(b.shade, f); LOOK.uLkShadeK.value = lerp(a.shadeK, b.shadeK, f); LOOK.uLkLift.value = lerp(a.lift, b.lift, f);
@@ -242,9 +295,12 @@ export function lookUpdate(beat, t, skyCol, front, sunCol) {
   LOOK.uLkRim.value.copy(a.rim).lerp(b.rim, f); LOOK.uLkRimK.value = lerp(a.rimK, b.rimK, f);
   LOOK.uLkAirK.value = lerp(a.airK, b.airK, f); LOOK.uLkGrain.value = lerp(a.grain, b.grain, f);
   LOOK.uLkCloud.value = lerp(a.cloud, b.cloud, f); LOOK.uLkWindK.value = lerp(a.wind, b.wind, f);
+  LOOK.uLkPool.value = lerp(a.pool, b.pool, f); LOOK.uLkDap.value = lerp(a.dap, b.dap, f); LOOK.uLkSunD.value.set(sunX / 34, sunZ / 34);
+  GRADE.head = lerp(a.head, b.head, f); GRADE.leak = lerp(a.leak, b.leak, f); GRADE.leakC.copy(a.leakC).lerp(b.leakC, f);
   if (LOOKCFG.low) LOOK.uLkGrain.value = 0;
   const o = globalThis.__lookOver;          // self-check: try other numbers on a held picture ({ shadeK: 1, shade: [r, g, b], ... })
   if (o) for (const k in o) { const u = LOOK['uLk' + k[0].toUpperCase() + k.slice(1)]; if (u) Array.isArray(o[k]) ? u.value.setRGB ? u.value.setRGB(...o[k]) : u.value.set(...o[k]) : (u.value = o[k]); }
+  if (o && o.leak !== undefined) GRADE.leak = o.leak; if (o && o.headK !== undefined) GRADE.head = o.headK;
   if (skyCol) LOOK.uLkAir.value.copy(skyCol);
   const sh = LOOK.uLkShade.value, shl = sh.r * 0.299 + sh.g * 0.587 + sh.b * 0.114;
   GRADE.shade.setRGB(sh.r / shl, sh.g / shl, sh.b / shl); GRADE.k = o && o.gradeK !== undefined ? o.gradeK : LOOK.uLkShadeK.value * lerp(a.grade ?? 1, b.grade ?? 1, f);
