@@ -9,31 +9,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
       - name: Download existing audio assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v2.0.2 --pattern '*.mp3' --output /tmp/shelter.mp3
           gh release download v2.0.2 --pattern '*.apk' --output /tmp/shelter.apk
-          unzip -p /tmp/shelter.apk assets/www/audio/clear.mp3 > /tmp/clear.mp3
-          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deB71df00  /tmp/shelter.mp3' | tr 'A-F' 'a-f' | sha256sum -c -
-      - name: Install build tools
+          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deb71df00  /tmp/shelter.mp3' | sha256sum -c -
+          echo 'ae52bbe3a39fd91abb085013104dd90c826e56dd63ab8c29f7d20441e5faf74a  /tmp/shelter.apk' | sha256sum -c -
+      - name: Install Android packaging tools
         run: |
-          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -fsSL --retry 3 -o /tmp/android-cli.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q /tmp/android-cli.zip -d "$ANDROID_HOME/cmdline-tools"
-          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.1'
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y aapt apksigner zipalign ffmpeg
       - name: Build and verify signed APK
         env:
           SHELTER_KEY_B64: ${{ secrets.SHELTER_CODEX_BUILD_KEY }}
@@ -44,13 +31,15 @@ jobs:
           trap 'rm -f "$SHELTER_KEYSTORE"' EXIT
           printf '%s' "$SHELTER_KEY_B64" | base64 -d > "$SHELTER_KEYSTORE"
           unset SHELTER_KEY_B64
-          python3 pack/stage.py /tmp/shelter-www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3 --android
-          bash pack/android/build.sh /tmp/shelter-www "$PWD/Shelter-2.0.3-android.apk" 2.0.3
-          signer="$ANDROID_HOME/build-tools/35.0.1/apksigner"
-          old=$($signer verify --print-certs /tmp/shelter.apk | grep 'certificate SHA-256 digest:')
-          new=$($signer verify --print-certs Shelter-2.0.3-android.apk | grep 'certificate SHA-256 digest:')
+          ffmpeg -v error -y -i /tmp/shelter.mp3 -map 0:a -c copy -id3v2_version 3 /tmp/song.mp3
+          python3 pack/repackage-android-music.py /tmp/shelter.apk /tmp/song.mp3 /tmp/unsigned.apk
+          zipalign -f 4 /tmp/unsigned.apk /tmp/aligned.apk
+          apksigner sign --ks "$SHELTER_KEYSTORE" --ks-key-alias shelter --ks-pass env:SHELTER_KS_PASS --key-pass env:SHELTER_KS_PASS --out Shelter-2.0.3-android.apk /tmp/aligned.apk
+          old=$(apksigner verify --print-certs /tmp/shelter.apk | grep 'certificate SHA-256 digest:')
+          new=$(apksigner verify --print-certs Shelter-2.0.3-android.apk | grep 'certificate SHA-256 digest:')
           test "$old" = "$new"
-          unzip -p Shelter-2.0.3-android.apk assets/www/audio/shelter_film_version.mp3 | cmp - /tmp/shelter-www/audio/shelter_film_version.mp3
+          aapt dump badging Shelter-2.0.3-android.apk | grep "versionCode='20003' versionName='2.0.3'"
+          unzip -p Shelter-2.0.3-android.apk assets/www/audio/shelter_film_version.mp3 | cmp - /tmp/song.mp3
           sha256sum Shelter-2.0.3-android.apk
       - uses: actions/upload-artifact@v4
         with:
