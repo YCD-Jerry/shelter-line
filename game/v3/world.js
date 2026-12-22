@@ -45,7 +45,7 @@ import { groundsFloor, parkGarden, countryBuild } from './zone_grounds.js';   //
 import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, collapse } from './zone_rooms.js';   // walls for the rooms of bars 77-92
 import { memoryBuild, memoryUpdate, memoryTap, makeLantern } from './zone_memory.js';   // the memories on the dark water (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
-import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
+import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap, lotusLeaf } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
 import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
@@ -1381,7 +1381,7 @@ function lilyPadTex() {
     g.fillStyle = gr; g.fillRect(0, 0, W, W); const r = rng(5151);
     for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,70,30' : '170,200,110'},${0.05 + r() * 0.08})`; g.beginPath(); g.arc(r() * W, r() * W, 4 + r() * 16, 0, 6.29); g.fill(); }
     g.strokeStyle = 'rgba(200,225,150,0.45)'; g.lineWidth = 1.6;
-    for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283; g.beginPath(); g.moveTo(C, C); g.quadraticCurveTo(C + Math.cos(a + 0.12) * C * 0.5, C + Math.sin(a + 0.12) * C * 0.5, C + Math.cos(a) * C, C + Math.sin(a) * C); g.stroke();
+    for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283; g.beginPath(); g.moveTo(C, C); g.lineTo(C + Math.cos(a) * C, C + Math.sin(a) * C); g.stroke();
       for (const t of [0.45, 0.7]) { g.beginPath(); const x = C + Math.cos(a) * C * t, y = C + Math.sin(a) * C * t; g.moveTo(x, y); g.lineTo(x + Math.cos(a + 0.5) * 12, y + Math.sin(a + 0.5) * 12); g.stroke(); } }
     g.fillStyle = 'rgba(255,255,230,0.5)'; g.beginPath(); g.arc(C, C, 5, 0, 6.29); g.fill();
   }));
@@ -6409,7 +6409,7 @@ export class World {
     // one to four, each with its notch, and lotus flowers standing up out of the water beside them on their own stems,
     // as big as a hand spread, white going pink at the tips, a gold heart; now and then a closed bud
     const pads = [], lotusO = [], lotusI = [], hearts = [], stems = [], buds = [];
-    const PADC = [0x4d7a3a, 0x5c8a44, 0x6a984c, 0x44703a];
+    const PADC = [0xb4dca4, 0xcdeaa8, 0xe4f4b4, 0xa4d4ac];
     for (let k = 0; k < P.length - 1; k++) {
       const a = P[k], b = P[k + 1]; if (b.beat < BAMBOO - 0.5 || a.beat > end - 0.3) continue;
       const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
@@ -6445,9 +6445,30 @@ export class World {
         }
       }
     }
-    const padGeo = geo('lilypad', () => { const g = new THREE.CircleGeometry(1, 28, 0.22, Math.PI * 2 - 0.44).rotateX(-Math.PI / 2); const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)); p.setY(i, 0.04 * d * d * d); } g.computeVertexNormals(); return g; });
-    keep(growMesh(padGeo, growMat(new THREE.MeshStandardMaterial({ map: lilyPadTex(), color: 0xffffff, roughness: 0.38, side: THREE.DoubleSide }), 'all', 0.5), pads));
+    // (Jerry 2026-12-22 12:37: the leaves can be 3D.) Real leaves (lotusLeaf): those by the way lie on the water; of those
+    // farther out every other one stands on a stalk, dished, with a drop of water in it
+    const leaves = [[], [], []], drops = [], lm = new THREE.Vector3(), lq = new THREE.Quaternion(), ls = new THREE.Vector3(), leafMat = growMat(new THREE.MeshStandardMaterial({ map: lilyPadTex(), color: 0xffffff, vertexColors: true, roughness: 0.42, side: THREE.DoubleSide }), 'all', 0.5);
+    const shade = [], shadeOf = (x, y, z, S, gb) => shade.push({ M: new THREE.Matrix4().compose(v.set(x + y * 0.7 + 0.05, 0.066, z + y * 0.95 + 0.07), q.identity(), sv.set(S * 1.1, 1, S * 1.1)), gb });      // its soft shadow on the water, away from the sun
+    const byFlower = (x, z, S) => lotusO.some(o => Math.hypot(o.M.elements[12] - x, o.M.elements[14] - z) < S + 0.3);      // (no leaf over a flower)
+    const stand = (x, z, S, h, h2, col, gb) => {
+      const y = 0.26 + 0.55 * h2, M = new THREE.Matrix4().compose(lm.set(x, y, z), lq.setFromEuler(e.set((h - 0.5) * 0.45, h2 * 6.28, (h2 - 0.5) * 0.45)), ls.set(S, S, S));
+      leaves[2].push({ M, col, gb }); shadeOf(x, y, z, S, gb);
+      stems.push({ M: new THREE.Matrix4().compose(v.set(x, 0, z), q.identity(), sv.set(1.7, y + 0.01, 1.7)), gb });
+      if (h > 0.35) drops.push({ M: new THREE.Matrix4().compose(v.set(x, y + 0.03 * S, z), q.identity(), sv.set(0.08, 0.05, 0.08)), gb: gb + 0.5 });
+    };
+    for (const o of pads) {
+      o.M.decompose(lm, lq, ls); const { x, z } = lm, R = ls.x, h = hash01(x, z), h2 = hash01(z, x), room = distToPath(P, x, z);
+      if (room - R < 0.75 || h > 0.66 || byFlower(x, z, R * 1.2)) { shadeOf(x, 0.06, z, R, o.gb); lm.set(x, 0.13, z); o.M.compose(lm, lq, ls.set(R, R, R)); leaves[h2 < 0.5 ? 0 : 1].push(o); continue; }
+      const S = Math.min(R * 1.3, room - 0.8); stand(x, z, S, h * 1.5, h2, o.col, o.gb);
+      for (let k = 0; k < 2; k++) {                                            // and one or two smaller ones by it, higher or lower
+        const a = h * 40 + k * 2.3, s1 = S * (0.52 + 0.3 * hash01(x + k, z)), x1 = x + Math.cos(a) * (S + s1 * 0.75), z1 = z + Math.sin(a) * (S + s1 * 0.75);
+        if (distToPath(P, x1, z1) - s1 > 0.8 && !byFlower(x1, z1, s1)) stand(x1, z1, s1, hash01(x1, z1), hash01(z1, x1), PADC[Math.floor(hash01(x1 + 3, z1) * 4)], o.gb + 0.2 + k * 0.15);
+      }
+    }
+    leaves.forEach((L, k) => keep(growMesh(geo('lotusleaf' + k, () => lotusLeaf(k < 2 ? 'float' : 'cup', k + 1)), leafMat, L)));
+    const SHT = canvasTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.72, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
+    keep(growMesh(geo('leafshade', () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), growMat(new THREE.MeshBasicMaterial({ map: SHT, color: 0x04201a, transparent: true, opacity: 0.72, depthWrite: false }), 'all', 0.5), shade)).renderOrder = 2;
+    keep(growMesh(geo('dewdrop', () => new THREE.SphereGeometry(1, 10, 7)), growMat(new THREE.MeshStandardMaterial({ color: 0xeaf8ee, roughness: 0.06, emissive: 0x9fc0a8, emissiveIntensity: 0.35, transparent: true, opacity: 0.85 }), 'all', 0.5), drops));
     const lotusMat = (ec) => growMat(new THREE.MeshStandardMaterial({ map: lotusPetalTex(), color: 0xffffff, emissive: ec, emissiveIntensity: 0.18, roughness: 0.55, side: THREE.DoubleSide }), 'all', 0.9);
     const LO = keep(growMesh(petalsGeoUV(10, 0.44, 0.17, 0.7, 6), lotusMat(0x402030), lotusO)), LI = keep(growMesh(petalsGeoUV(8, 0.31, 0.14, 1.6, 6), lotusMat(0x502030), lotusI));
     const LH = keep(growMesh(fmidGeo(), growMat(new THREE.MeshStandardMaterial({ color: 0xf2c84a, emissive: 0xc08a20, emissiveIntensity: 0.3, roughness: 0.7 }), 'all', 0.5), hearts));

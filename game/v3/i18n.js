@@ -66,6 +66,7 @@ const S = {
   sk_plain:   ['朴素', 'Plain', 'シンプル'],
   sk_flow:    ['流光', 'Flow', '流光'],
   sk_phones:  ['耳机', 'Headphones', 'ヘッドホン'],
+  au_locked:  ['完美通关一次后解锁', 'Unlocks with one perfect clear', 'パーフェクトクリアで解放'],
   sk_locked:  ['流光、耳机：完美通关一次后解锁', 'Flow and Headphones: unlock with one perfect clear', '流光・ヘッドホン：パーフェクトクリアで解放'],
   volume:     ['音量', 'Volume', '音量'],
   latency:    ['声音延迟', 'Audio delay', '音の遅延'],
