@@ -4,15 +4,16 @@ import { Kit, craft, box, tube, mesh, once, held, tween, ease, rbox, METAL, PAIN
 import { groundMat } from '../engine/ground.js';
 import { SKY_GLSL, skyUniforms, withSky } from './sky.js';
 import { PI, TAU, S2 } from './land.js';
+import { MIRROR, MIRROR_GLSL } from './mirror.js';
 
 // a ground after rain: any paint (engine/ground.js), and where water still stands the sky is in it. wet: 0 dry .. 1 a mirror
 export function wetMat(paint, { colour = 0x7c8694, wet = 0.5, name = 'wet', mask = '1.0' } = {}) {
   const m = groundMat(paint, { colour, name: 'wet' + name }), old = m.onBeforeCompile;
-  m.onBeforeCompile = (s) => { old(s); Object.assign(s.uniforms, skyUniforms()); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL).replace('#include <opaque_fragment>', `
+  m.onBeforeCompile = (s) => { old(s); Object.assign(s.uniforms, skyUniforms(), MIRROR); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `
       { vec2 wp = vGp.xz; float n = texture2D(skN, wp * 0.021).r * 0.62 + texture2D(skN, wp * 0.083).r * 0.38, pud = smoothstep(${(0.66 - 0.3 * wet).toFixed(3)}, ${(0.70 - 0.3 * wet).toFixed(3)}, n) * (${mask}); vec3 v = normalize(vGp - cameraPosition);
         vec2 rp = vec2(texture2D(skN, wp * 0.35 + skT * 0.02).b, texture2D(skN, wp.yx * 0.35 - skT * 0.017).b) - 0.5; vec3 N = normalize(vec3(rp.x * 0.05, 1.0, rp.y * 0.05)), r = reflect(v, N); r.y = abs(r.y);
-        float f = 0.10 + 0.9 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 2.4); vec3 sk = skyCol(normalize(r), 0.0); sk += skSunC * skAmt.w * pow(max(dot(r, skSunV), 0.0), 90.0) * 0.8;
-        float lit = clamp(dot(outgoingLight, vec3(0.4)) / max(0.02, dot(diffuseColor.rgb, vec3(0.4))), 0.0, 1.4); outgoingLight = mix(outgoingLight * (1.0 - 0.16 * smoothstep(0.3, 0.6, n)), sk * (0.72 + 0.28 * min(1.0, lit)), pud * clamp(f * 1.5, 0.0, 0.9)); outgoingLight = mix(outgoingLight, sk, 0.22 * f); }
+        float f = 0.16 + 0.84 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 1.8); vec3 sk = skyCol(normalize(r), 0.0); sk += skSunC * skAmt.w * pow(max(dot(r, skSunV), 0.0), 90.0) * 0.8; sk = mirrored(vGp, rp * (0.012 + 0.03 * (1.0 - pud)), sk);
+        float lit = clamp(dot(outgoingLight, vec3(0.4)) / max(0.02, dot(diffuseColor.rgb, vec3(0.4))), 0.0, 1.4); outgoingLight = mix(outgoingLight * (1.0 - 0.16 * smoothstep(0.3, 0.6, n)), sk * (0.72 + 0.28 * min(1.0, lit)), pud * clamp(f * 1.6, 0.0, 0.92)); outgoingLight = mix(outgoingLight, sk, 0.4 * f); }
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => 'wet ' + name + wet; return m;
 }
@@ -36,8 +37,8 @@ const towerMat = () => once('towermat', () => { const m = new THREE.MeshStandard
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw, vTn, vTl, vCol; varying float vSeed, vLit, vKind; uniform float uFar;\n' + SKY_GLSL).replace('#include <opaque_fragment>', FACE); }; m.customProgramCacheKey = () => 'towers'; return m; });
 const TONES = [0xdfe6ee, 0xc4d0de, 0xeae4da, 0xb4c2d2, 0xd8d2cc, 0xa8b8cc];
 // list: [x, z, w, d, h, turn, y0]: all of them in one draw; a stair of smaller boxes on some, tanks and masts on the roofs
-export function towers(W, list, { lit = 0.04, seed = 1, name = 'towers', shadow = true } = {}) {
-  const r = rng(seed * 57), B = [], c = new THREE.Color(); for (const [x, z, w, d, h, t = 0, y0 = 0] of list) { const k = r() < 0.4 ? 1 : 0, col = TONES[Math.floor(r() * 6)], s = r() * 90; B.push([x, y0, z, w, h, d, t, col, s, k]); if (r() < 0.55) B.push([x, y0 + h, z, w * 0.62, h * (0.08 + r() * 0.16), d * 0.62, t, col, s + 1, k]); else B.push([x + w * 0.2, y0 + h, z - d * 0.15, w * 0.3, 2.2, d * 0.35, t, 0x9aa6b4, s, 1]); if (r() < 0.6) B.push([x, y0, z, w * 1.14, 4.6 + r() * 2, d * 1.14, t, TONES[(col + 2) % 6] || col, s + 2, 0]); }
+export function towers(W, list, { lit = 0.04, seed = 1, name = 'towers', shadow = true, list: own = [] } = {}) {
+  const r = rng(seed * 57), B = own, c = new THREE.Color(); for (const [x, z, w, d, h, t = 0, y0 = 0] of list) { const k = r() < 0.4 ? 1 : 0, col = TONES[Math.floor(r() * 6)], s = r() * 90; B.push([x, y0, z, w, h, d, t, col, s, k]); if (r() < 0.55) B.push([x, y0 + h, z, w * 0.62, h * (0.08 + r() * 0.16), d * 0.62, t, col, s + 1, k]); else B.push([x + w * 0.2, y0 + h, z - d * 0.15, w * 0.3, 2.2, d * 0.35, t, 0x9aa6b4, s, 1]); if (r() < 0.6) B.push([x, y0, z, w * 1.14, 4.6 + r() * 2, d * 1.14, t, TONES[(col + 2) % 6] || col, s + 2, 0]); }
   const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), im = new THREE.InstancedMesh(g, towerMat(), B.length), A = new Float32Array(B.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   B.forEach(([x, y, z, w, h, d, t, col, s, k], i) => { im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(up, t), new THREE.Vector3(w, h, d))); im.setColorAt(i, c.set(col)); A.set([s, lit * (0.4 + r() * 1.2), k], i * 3); }); g.setAttribute('aT', new THREE.InstancedBufferAttribute(A, 3)); im.name = name; im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); return im;
 }
