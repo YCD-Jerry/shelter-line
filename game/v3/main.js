@@ -77,11 +77,16 @@ const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280, 304, 320, 336, 352, 368
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });   // (the scene has its own target: post.js)
-const QPR = (q) => ({ high: 2, mid: 1.25, low: 1 })[q] ?? (LOW ? 1.5 : 2);   // the sharpness each quality allows
-// on 'auto' a very large screen starts at 5 million pixels (a sharp picture still: more than 1440p), not the 8 of 4K
-const prFor = () => { const p = Math.min(devicePixelRatio, QPR(SET.q)); return SET.q === 'auto' ? Math.min(p, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight))) : p; };
-let PR0 = prFor();
-renderer.setPixelRatio(PR0);
+const PHONE = COARSE && Math.min(innerWidth, innerHeight) < 500;
+// how sharp the picture is worked out, in dots for each unit of the page. (Jerry 2026-12-22: not sharp on his phone. It
+// was 1.5 on a phone, for a screen that has 3 to 3.5, and fell below 1 when frames came late.) A phone now works out 2.5,
+// 2.4 million dots at most, and what is on the screen is always as fine as the screen itself: post.js enlarges and sharpens
+const QPR = (q) => (PHONE ? { high: 3.5, mid: 1.75, low: 1.25 } : { high: 2, mid: 1.25, low: 1 })[q] ?? (PHONE ? 2.5 : 2);
+// on 'auto' a very large screen starts at 5 million dots (a sharp picture still: more than 1440p), not the 8 of 4K
+const most = (n) => Math.sqrt(n / Math.max(1, innerWidth * innerHeight));
+const prFor = () => { const p = Math.min(devicePixelRatio, QPR(SET.q)); return SET.q === 'auto' ? Math.min(p, most(PHONE ? 2.4e6 : 5e6)) : p; };
+const outFor = () => PHONE ? Math.min(devicePixelRatio, most(4.8e6)) : prFor();          // (the screen's side of it)
+renderer.setPixelRatio(outFor());
 renderer.localClippingEnabled = true;     // (changes of scene: world.js sweepUpdate)
 renderer.shadowMap.enabled = SHADOW0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
@@ -92,11 +97,13 @@ post.useAO = aoFor(SET.q) > 0;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xeed9cf, 30, 95);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 500);
-let GOV = null, still = 0; const STEPS = [1, 1, 0.85, 0.7, 0.58], SHADE = [1, 2, 2, 2, 2];     // (the frame rate's keeper, below; still: how many times the held picture of a pause has been drawn)
+let GOV = null, still = 0; const STEPS = [1, 0.85, 0.72, 0.6, 0.5];     // (the frame rate's keeper, below; still: how many times the held picture of a pause has been drawn)
 function resize() {
-  const w = innerWidth, h = innerHeight, pr = GOV ? (PR0 = prFor()) * STEPS[GOV.i] : renderer.getPixelRatio(); still = 0;
-  if (pr !== renderer.getPixelRatio()) renderer.setPixelRatio(pr);
-  renderer.setSize(w, h, false); post.resize(Math.round(w * pr), Math.round(h * pr));
+  const w = innerWidth, h = innerHeight, op = outFor(), pr = Math.min(op, prFor() * (GOV ? STEPS[GOV.i] : 1)); still = 0;
+  if (op !== renderer.getPixelRatio()) renderer.setPixelRatio(op);
+  if (canvas.width !== Math.floor(w * op) || canvas.height !== Math.floor(h * op)) renderer.setSize(w, h, false);       // (setting it empties the screen: only when it changes)
+  post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height);
+  post.ink = PHONE ? Math.max(0.5, 0.3 * pr) : 1.25;      // the line drawing's pen (bars 65-66), in dots: on a phone it follows the sharpness, about one unit of the page wide (Jerry 2026-12-22: far too thick there)
   cam.aspect = w / h; cam.fov = w >= h ? 44 : 64; cam.updateProjectionMatrix();   // (a special shot may change fov for a while)
 }
 addEventListener('resize', resize); resize();
@@ -255,9 +262,10 @@ function lineLight(b, L) {
   const n = Math.hypot(sunV.x, sunV.y) || 1; look.leakD.set(sunV.x / n, sunV.y / n, (b * 0.6) % 600);
   look.leak = GRADE.leak * (0.45 + 0.55 * clamp(0.6 - sunV.z, 0, 1));
 }
-// a device that is short of time draws the shadows for every other picture only (GOV below): in between, the last ones stay
-let shN = 0; renderer.shadowMap.autoUpdate = false;
-const draw = () => { culler.shadowNow = renderer.shadowMap.needsUpdate = shN++ % (GOV && state === 'play' ? SHADE[GOV.i] : 1) === 0; culler.risen = world.risen; culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
+// (2026-12-22: every picture draws its shadows. Leaving them out of every other one made one light and one heavy frame by
+// turns, and that is what an uneven step looks like)
+renderer.shadowMap.autoUpdate = false;
+const draw = () => { culler.shadowNow = renderer.shadowMap.needsUpdate = true; culler.risen = world.risen; culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, y: null, shake: 0 };   // camera state
 // the title's own view of the bedroom: low, along the room, with the light of the haze where the name stands. When the run
@@ -402,7 +410,7 @@ const setLoad = loadTo;
 await newRun(null, k => setLoad(0.08 + 0.47 * k)); setLoad(0.55);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-const compiled = prepare(k => setLoad(0.55 + 0.45 * k)).then(() => setLoad(1));
+let loaded = false; const compiled = prepare(k => setLoad(0.55 + 0.45 * k)).then(() => { loaded = true; setLoad(1); });
 const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
 if (MUTE) { setStatus('mute'); ready(); }
 else {
@@ -510,7 +518,7 @@ function showCard(kind, b, pct) {
 
 async function startRun() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // (Space must not press the button last clicked)
-  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false; grabOn();
+  state = 'starting'; release(); GOV.fresh(); if (!AUTO) music.rate = 1; seeking = false; grabOn();
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
   else await music.start(R.start);
@@ -534,12 +542,17 @@ function fail(b) {
   showCard('fail', b, pct);
   setTimeout(() => { if (state === 'fail') prepRun(); }, 900);
 }
-// Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
-// your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
+// Jerry 2026-12-19: once the line has fallen, the way back is built at once, whether or not you go on.
 // (Jerry 2026-12-22 06:23: the wait after a fall was far too long, and never the same.) Nothing is built again: the level
 // is put back to how it stood (newRun, rewind.js), and what the first bars show is still on the graphics card, or goes
 // there now (stream.js). A tap in the meantime starts the run as soon as that is done. The bar on the card is only
-// for a device that needs longer than a moment
+// for a device that needs longer than a moment.
+// (Jerry 2026-12-22 17:41) None of it is seen: the picture stays where the line fell until you press a button. The level
+// behind it is another place already, so the last picture is kept (post.js keep) and no other is drawn meanwhile; on the
+// press it gives way to the new place in a third of a second
+let held = false, fresh = false, veil = 0;
+const hold = () => { if (!held && world) { post.keep(); held = true; still = 0; } };
+const release = () => { if (held) { held = false; fresh = true; veil = 1; } };
 let building = false, pendingGo = false, retryAfter = false;
 function cardLoad(k) {
   const box = $('cardLoad'), f = box.firstElementChild;
@@ -547,7 +560,7 @@ function cardLoad(k) {
   f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => { if (!building) box.classList.add('done'); }, 450);
 }
 function build(cp, go) {
-  building = true; pendingGo = go; let shown = false; const t0 = performance.now(), bar = (k) => { if (!shown && performance.now() - t0 > 500) { shown = true; cardLoad(0.04); } if (shown) cardLoad(k); };
+  hold(); building = true; pendingGo = go; let shown = false; const t0 = performance.now(), bar = (k) => { if (!shown && performance.now() - t0 > 500) { shown = true; cardLoad(0.04); } if (shown) cardLoad(k); };
   setTimeout(async () => {
     await newRun(cp, k => bar(0.06 + 0.4 * k)); state = 'ready'; since = performance.now();
     stream.flush(k => bar(0.5 + 0.49 * k))
@@ -563,13 +576,13 @@ function retry() { if (building) { retryAfter = true; pendingGo = true; return; 
 const titleSub = () => { $('subT').textContent = START > -RUN_IN ? stageName(placeAt(START + RUN_IN)) : t('sub'); document.body.classList.toggle('atplace', START > -RUN_IN); };
 let going = false;
 async function goTo(from, play) {
-  if (going) return; going = true; pendingGo = retryAfter = false;
+  if (going) return; going = true; pendingGo = retryAfter = false; const wasHeld = held;
   while (building) await new Promise(r => setTimeout(r, 20));      // (the way back that is made ready behind the card)
   if (!silent && (state === 'play' || state === 'starting')) music.stop(0.3); wake(false);
   FROM = from; START = (FROM - 1) * 4 - RUN_IN; titleSub(); celebrate.clear();
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); $('card').classList.add('hidden');
   if (play) { $('title').classList.add('hidden'); state = 'fail'; build(null, true); }
-  else { building = true; state = 'title'; hero = 1; showBest(); $('title').classList.remove('hidden'); await newRun(null); await stream.flush(() => {}); building = false; }
+  else { building = true; state = 'title'; hero = 1; showBest(); $('title').classList.remove('hidden'); await newRun(null); await stream.flush(() => {}); building = false; if (wasHeld) release(); }
   going = false;
 }
 function finish() {
@@ -681,7 +694,7 @@ function showSettings() {
 }
 // quality: sharpness and the contact shade change at once; 'low' (fewer things, no shadows) on the next load
 for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
-  SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.ts.length = 0; GOV.trial = null;
+  SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.cap = 0; GOV.ts.length = 0; GOV.trial = null;
   look.ao = aoFor(SET.q); post.useAO = look.ao > 0; resize(); showSettings(); });
 // the song's line and auto play's bar (Jerry 2026-12-22 02:31): out of sight until the mouse goes to them (on a phone: in the pause), always there, or never
 showBars(SET.bars);
@@ -1034,46 +1047,61 @@ function breath(b) {
   return -(down ? 0.7 : 0.4) * push * e + Math.sin(b * Math.PI / 8) * 0.25;     // degrees of the field of view (within 1 in all)
 }
 
-// ---------------------------------------------------------------- the frame rate (round 8, after The Starry Flight): when a
-// device can't keep up, draw the shadows half as often, then fewer pixels (steps of the screen's own resolution); when it has room again, step back up
-// (2026-12-22) Told apart now: a device that is short of drawing power (fewer pixels help) and one that is held back by
-// something else (a phone saving its battery shows 30 pictures a second whatever they cost): if a step down brought
-// nothing, it is taken back, and not tried again for a while. Stepping back up works on a 60 Hz screen too, and each
-// time it turns out too much the next try waits longer. The step it settled on is where the next visit starts.
-const GOV_KEY = 'shelter.gov';
-GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, ts: [], good: 0, need: 5, skip: 60, trial: null, hold: 0, wait: 30000 };
-if (GOV.on) { try { GOV.i = clamp(parseInt(localStorage.getItem(GOV_KEY)) || 0, 0, STEPS.length - 1); } catch {} if (GOV.i) resize(); }
-function govStep(to) { GOV.i = to; GOV.good = 0; GOV.skip = 24; resize(); try { localStorage.setItem(GOV_KEY, String(to)); } catch {} }
-function govern(ms, now) {
-  if (!GOV.on || state !== 'play') { GOV.ts.length = 0; GOV.skip = 45; return; }
-  if (GOV.skip > 0) { GOV.skip--; return; }                   // (not just after a start: shaders, textures)
-  GOV.ts.push(ms); if (GOV.ts.length < (ms > 24 ? 50 : 90)) return;
-  const q = GOV.ts.slice().sort((a, b) => a - b), p50 = q[q.length >> 1], p75 = q[Math.floor(q.length * 0.75)], p90 = q[Math.floor(q.length * 0.9)], T = GOV.trial;
-  GOV.ts.length = 0; GOV.trial = null;
-  if (T && T.down && p50 > T.p50 * 0.93 && p75 > 22) {         // fewer pixels, no faster
-    // (a screen shows a picture at its next turn or the one after: a step can be too small to show. Try the last step before giving up)
-    if (GOV.i < STEPS.length - 1) { govStep(STEPS.length - 1); GOV.trial = T; }
-    else { GOV.hold = now + GOV.wait; GOV.wait *= 4; govStep(T.from); }       // it was not the pixels
+// ---------------------------------------------------------------- the frame rate
+// (2026-12-22, Jerry on a 120 Hz phone: "not silky".) An even step looks smoother than a high average: a picture that is
+// shown for one turn of the screen, then two, then one again is felt as a stutter, at 90 a second as much as at 45. So:
+//  - turn(): pictures are drawn at every turn of the screen, or at every second, third ... one, and at no mixture. `cap` is
+//    the longest step wanted, in ms: 0 (every turn), 1000/60, 1000/30.
+//  - govern(): over a second or so it counts the pictures that came late. Too many on a fast screen: down to an even 60,
+//    which costs no sharpness. Too many still: fewer dots (STEPS; the screen itself stays as fine as it is, post.js). If
+//    that did not help it was not the dots: they come back. If more than half are late even so: an even 30.
+//  - it never steps back up while the line runs (making the picture's memory anew is a hitch, and it would go up and down);
+//    it tries one step up at the start of a run, if the last one had time to spare, and once only if that was too much.
+const GOV_KEY = 'shelter.gov2', E60 = 1000 / 60, E30 = 1000 / 30;
+const beatOf = { gaps: [], T: E60, last: 0 };                 // the screen's own turn, from how often the page is called
+GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, cap: 0, ts: [], good: 0, skip: 40, trial: null, shut: false, top: 0,
+  fresh() { GOV.shut = false; if (GOV.on && GOV.good >= 5 && GOV.i > GOV.top) { govStep(GOV.i - 1); GOV.trial = { up: true }; } GOV.good = 0; GOV.ts.length = 0; GOV.skip = 40; } };
+if (GOV.on) { try { GOV.i = clamp((parseInt(localStorage.getItem(GOV_KEY)) || 0) - 1, 0, STEPS.length - 1); } catch {} if (GOV.i) resize(); }        // (each visit starts one step better than the last one ended)
+const turns = () => Math.max(1, Math.round(GOV.cap / beatOf.T - 0.2));             // (144 Hz: every second one, 72; 90 Hz: every one)
+function turn(now) {
+  const g = now - beatOf.last; beatOf.last = now;
+  if (g > 3 && g < 60) { beatOf.gaps.push(g); if (beatOf.gaps.length >= 48) { const q = beatOf.gaps.sort((a, b) => a - b); beatOf.T = clamp(q[10], 4, 34); beatOf.gaps = []; } }
+  return GOV.cap === 0 || now - last >= beatOf.T * (turns() - 0.5);
+}
+function govStep(to) { GOV.i = to; GOV.skip = 24; GOV.ts.length = 0; resize(); try { localStorage.setItem(GOV_KEY, String(to)); } catch {} }
+function govern(ms) {
+  if (!GOV.on || !(state === 'play' || (state === 'title' && !building && loaded))) { GOV.ts.length = 0; GOV.skip = 40; return; }
+  if (GOV.skip > 0) { GOV.skip--; return; }                   // (not just after a start or a change)
+  if (ms < 250) GOV.ts.push(ms); if (GOV.ts.length < (ms > 24 ? 45 : 80)) return;
+  const n = GOV.ts.length, want = clamp(beatOf.T * turns(), 8, GOV.cap === E30 ? 36 : 18), late = GOV.ts.filter(x => x > want * 1.3).length / n, T = GOV.trial;
+  GOV.ts.length = 0; GOV.trial = null; GOV.late = late;
+  if (late < 0.04) GOV.good++; else if (late > 0.12) GOV.good = 0;
+  if (late <= 0.12) return;
+  if (want < 13) { GOV.cap = E60; GOV.skip = 12; return; }                    // a fast screen: an even 60
+  if (T && T.up) GOV.top = GOV.i + 1;                                         // (the step up was too much: not again in this visit)
+  if (T && T.down && late > T.late * 0.7) {                                   // fewer dots, no better: once more with the fewest, then it was not the dots
+    if (GOV.i < STEPS.length - 1) { govStep(STEPS.length - 1); GOV.trial = T; } else { GOV.shut = true; govStep(T.from); }
     return;
   }
-  if (p75 > 22 && GOV.i < STEPS.length - 1 && now >= GOV.hold) {
-    if (T && !T.down) GOV.need *= 3;  // (the step up was too much)
-    const from = GOV.i; govStep(Math.min(STEPS.length - 1, from + (p50 > 33.8 ? 2 : 1))); GOV.trial = { down: true, p50, from };
-  } else if ((p90 < 18.5 || (now < GOV.hold && p90 - p50 < 3)) && GOV.i > 0) { if (++GOV.good >= GOV.need) { govStep(GOV.i - 1); GOV.trial = { down: false }; } }
-  else GOV.good = 0;
+  if (GOV.i < STEPS.length - 1 && !GOV.shut) { const from = GOV.i; govStep(Math.min(STEPS.length - 1, from + (late > 0.6 ? 2 : 1))); GOV.trial = { down: true, late, from }; }
+  else if (late > 0.5 && GOV.cap < E30) { GOV.cap = E30; GOV.skip = 12; }
 }
 
 // ---------------------------------------------------------------- loop
+// the kept picture of the fall gives way to the new place
+function lift(dt) { if (veil <= 0) return; veil = Math.max(0, veil - dt / 0.35); if (veil > 0) post.show(post.kept, ease.inOut(veil)); else post.drop(); }
 let last = performance.now(), fpsT = 0, fpsN = 0;
 const stats = { frames: 0, fails: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!turn(now)) return;
   const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
+  if (held) { if (still < 4 || still % 30 === 0) { post.show(post.kept); } still++; if (window.__g) window.__g.state = state; return; }   // (fallen: the picture stays where it was)
   if (making) return;                                                               // (the world is being put together: the last picture stays)
-  govern(ms, now);
+  govern(ms);
   let b = R.lastB; if (state !== 'pause' && state !== 'starting') still = 0;
-  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > origin)) {   // paused (or about to go on): the picture holds
-    if (still < 4 || still % 30 === 0) draw(); still++;         // (nothing moves: the picture stays on the screen by itself, and the device rests)
+  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > origin && !fresh)) {   // paused (or about to go on): the picture holds
+    if (still < 4 || still % 30 === 0 || veil > 0) { draw(); lift(dt); } still++;         // (nothing moves: the picture stays on the screen by itself, and the device rests)
     if (window.__g) window.__g.state = state; return;
   }
   if (state === 'play' && !MUTE && ms > 700 && now - since > 1500) {   // not drawn for most of a second: nobody was watching; hold where the picture stopped
@@ -1132,13 +1160,13 @@ function frame(now) {
   updateTweens(dt);
   updateCam(b, dt);
   stream.floor = AUTO && !MUTE ? Infinity : R.crown ? R.crown.respawn : R.start;          // (what a fall would bring back stays on the card)
-  draw(); if (!building) stream.tick(b);
+  draw(); lift(dt); fresh = false; if (!building) stream.tick(b);
   if (state === 'play' && R.alive) topBar(b);   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
-  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')}`; }
+  fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')} · ${post.W}×${post.H}`; }
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
+window.__dbg = { GOV, beatOf, THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
 requestAnimationFrame(frame);
