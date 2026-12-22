@@ -3,8 +3,9 @@
 export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 const S = {
   pageTitle:  ['Shelter · 跳舞的线', 'Shelter · Dancing Line', 'Shelter · ダンシングライン'],
-  sub:        ['跳舞的线 · 跟着节奏点击转弯', 'Dancing Line · tap to turn on the beat', 'ダンシングライン · リズムに合わせてタップで曲がる'],
+  sub:        ['跟着节奏点击转弯', 'Tap to turn on the beat', 'リズムに合わせてタップで曲がる'],
   start:      ['开始', 'Start', 'スタート'],
+  placesShort:['场景', 'Places', 'シーン'],
   places:     ['选择场景', 'Choose a place', 'シーンを選ぶ'],
   placesLocked: ['亲手从头打通一次后，就能从任意场景开始。', 'Clear the level once by hand, from the start, and you can begin at any of these.', '最初から自力で一度クリアすると、好きなシーンから始められます。'],
   stoppedAt:  ['停在「{n}」', 'Stopped at {n}', '「{n}」でストップ'],

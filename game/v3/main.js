@@ -26,7 +26,7 @@ import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINK
 import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
-import { countTo, loadTo, paint, openPage, drawPlaces, gemRow, showBars } from './ui.js';      // (the look of the screens)
+import { countTo, loadTo, paint, openPage, drawPlaces, gemRow, gemCount, crownRow, showBars } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -51,7 +51,7 @@ const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 let statusKey = 'loading';
 const setStatus = k => { statusKey = k; const quiet = k === 'loading' || k === 'credit' || k === 'mute' || k === 'noMusic';   // (nothing the player has to do: it says "loading" until the level is ready, then goes)
-  $('status').classList.toggle('quiet', quiet); $('status').textContent = t(quiet ? 'loading' : k); };
+  $('status').textContent = quiet ? '' : t(k); };
 
 const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-cache' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
@@ -229,6 +229,9 @@ let shN = 0; renderer.shadowMap.autoUpdate = false;
 const draw = () => { culler.shadowNow = renderer.shadowMap.needsUpdate = shN++ % (GOV && state === 'play' ? SHADE[GOV.i] : 1) === 0; culler.risen = world.risen; culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, y: null, shake: 0 };   // camera state
+// the title's own view of the bedroom: low, along the room, with the light of the haze where the name stands. When the run
+// starts the camera rises from it to the play camera in one sweep (hero: 1 = the title's view)
+const HERO = { wide: { p: [-11, 7, 1.6], l: [6, 2.4, 3.8], fov: 34 }, tall: { p: [-11, 7.4, 0.6], l: [6, 3.4, 4.4], fov: 56 } }, heroP = new THREE.Vector3(), heroT = new THREE.Vector3(); let hero = START === -RUN_IN && AT === null ? 1 : 0;
 // a run from the start, or (cp) from a crown taken in the last run: it starts on the bar before the crown, which runs
 // by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
 async function newRun(cp = null, onStep = null) {
@@ -329,7 +332,8 @@ function showStages() {
 }
 function showBest() {                                  // the title's own line of the record
   const v = getBest(), row = $('bestRow'); row.textContent = ''; if (!v) return;
-  row.append(t('best', { p: v })); if (cleared()) { const s = document.createElement('span'); s.textContent = t('perfect'); row.append(s); }
+  let g = null; try { g = localStorage.getItem(GEMS_KEY); } catch {}
+  row.title = t('best', { p: v }); row.innerHTML = crownRow(CROWNS.map(c => atPct(c.beat) <= v)) + `<b>${v}%</b>` + (g === null ? '' : `<span>${gemCount(+g, GEMS.length)}</span>`);
 }
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
@@ -361,7 +365,7 @@ $('file').addEventListener('change', async e => {
 $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('noMusic'); ready(); });
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
-for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['retryBtn', 'reviveBtn', 'cardPlaces', 'cardHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
 $('reviveBtn').addEventListener('click', e => { e.stopPropagation();
   if (state === 'end' && R.endCp && !building) { build(R.endCp, true); return; }   // after the end: back to the last revive point (the second choice)
@@ -375,6 +379,7 @@ function lastCp() {
 }
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const BEST_KEY = 'shelter.best';
+const GEMS_KEY = 'shelter.gems';                       // (the most diamonds in one try from the start, for the title)
 const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
 const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} };
 // confetti and a meteor shower over the result card, on a canvas of their own (index.html #fxc)
@@ -417,14 +422,11 @@ const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
 let cardKey = 'h_retry', cardAt = -1;
 const nameCard = () => { $('cardWhere').textContent = cardAt < 0 ? t('clearedRun') : t('stoppedAt', { n: stageName(cardAt) }); };
 function showCard(kind, b, pct) {
-  const marks = $('progMarks'); marks.innerHTML = '';
-  for (const cr of CROWNS) {
-    const w = world.crowns.find(c => c.beat === cr.beat), d = document.createElement('div');
-    d.className = 'mk crown' + (w && gotCrown(w) ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
-  }
+  const marks = $('progMarks'), cs3 = $('crowns').children; marks.innerHTML = '';
+  const got = CROWNS.map(cr => { const w = world.crowns.find(c => c.beat === cr.beat); return !!(w && gotCrown(w)); }); for (const i of cs3) i.className = '';
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   cardAt = kind === 'end' ? -1 : placeAt(b); nameCard();
-  $('cardSub').innerHTML = gemRow(R.gems, GEMS.filter(g => g.beat >= origin).length);
+  { const all = GEMS.filter(g => g.beat >= origin).length; $('cardSub').innerHTML = gemCount(R.gems, all); $('gemLine').innerHTML = gemRow(R.gems, all); }
   const rev = kind === 'fail' && !!R.crown;
   R.endCp = kind === 'end' ? lastCp() : null;
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
@@ -432,6 +434,7 @@ function showCard(kind, b, pct) {
   $('retryBtn').parentNode.insertBefore(rev ? $('reviveBtn') : $('retryBtn'), rev ? $('retryBtn') : $('reviveBtn'));
   if (rev) $('reviveTxt').textContent = t('revive');
   if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
+  $('reviveBtn').classList.toggle('last', !rev); $('retryBtn').classList.toggle('last', rev); $('cardPlaces').hidden = rev || !!R.endCp;      // (three at most: with nothing to go back to, the places take the third seat)
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
@@ -439,14 +442,16 @@ function showCard(kind, b, pct) {
   const counts = !AUTO && !R.usedAuto && !dragged && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
-  if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk best'; m.style.left = best + '%'; m.textContent = `${t('bestMark')} ${best}%`; marks.appendChild(m); }      // how far the best run came, on the same bar
+  if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk'; m.style.left = best + '%'; marks.appendChild(m); $('cardWhere').textContent += ` · ${t('bestMark')} ${best}%`; }      // how far the best run came, on the same bar
   if (rec) setBest(pct);
+  if (counts) try { if (R.gems > (+localStorage.getItem(GEMS_KEY) || 0) || localStorage.getItem(GEMS_KEY) === null) localStorage.setItem(GEMS_KEY, String(R.gems)); } catch {}
   if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
-  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
-  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
+  const badge = $('cardBadge');
+  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : ''; $('cardProg').classList.toggle('chip', !!badge.textContent); $('cardProg').classList.toggle('full', pct >= 100);
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
-  $('cardBig').classList.toggle('gold', kind === 'end'); $('cardWhere').hidden = perfect || demo;
+  $('cardWhere').hidden = perfect || demo;
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); countTo($('cardBig'), pct); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
+    got.forEach((g, i) => { if (g) { cs3[i].style.animationDelay = 0.25 + i * 0.22 + 's'; cs3[i].className = 'got'; } });        // the crowns come down one after the other
     if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
@@ -534,7 +539,7 @@ function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
   if (!silent) music.stop(0.25); wake(false);
-  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow();
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow(); $('pauseFill').style.width = atPct(R.lastB) + '%';
   $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
 }
 async function resume() {
@@ -573,11 +578,11 @@ pauseBtn.addEventListener('click', e => { e.stopPropagation(); togglePause(); pa
 // ---------------------------------------------------------------- settings (Jerry 2026-12-21 13:11)
 const setL = $('settings');
 let setOpen = false;
-function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
+function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); sheetWords(); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
 function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
 setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
 $('startBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'title' && $('hint').style.display !== 'none') startRun(); });
-for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
+for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['cardPlaces', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
 $('cardHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
 const sheetWords = () => applyDom($('sheet'));      // (the sheet's own title changes with its page)
 $('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
@@ -629,7 +634,7 @@ if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           //
 $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
-  for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
+  for (const k of [BEST_KEY, GEMS_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
   lockSkins(); showSettings(); showBest();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
@@ -673,7 +678,7 @@ function langSegs() {
     seg(id, LANG); }
 }
 function relang() {
-  applyDom(); langSegs(); setStatus(statusKey);
+  applyDom(); langSegs(); if (START > -RUN_IN) $('subT').textContent = stageName(placeAt(START + RUN_IN)); setStatus(statusKey);
   $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   showStages(); showBest(); nameCard(); if (state === 'pause') $('pauseWhere').textContent = whereNow();
@@ -922,6 +927,12 @@ function updateCam(b, dt) {
     camT.lerp(shot.look, e);
     camP.set(camT.x + Math.cos(pit) * Math.cos(yaw) * r, camT.y + Math.sin(pit) * r, camT.z + Math.cos(pit) * Math.sin(yaw) * r);
     fov = lerp(fov, shot.fov, e);
+  }
+  if (hero > 0) {
+    if (state !== 'title') hero = clamp(1 - (b + RUN_IN) / 1.7, 0, hero);   // done before the first corner
+    const H = portrait ? HERO.tall : HERO.wide, e = smoother(hero), q = performance.now() / 1000, sw = SET.calm ? 0 : 1, h0 = posAt(P, -RUN_IN);
+    heroP.set(h0.x + H.p[0] + Math.sin(q * 0.23) * 0.22 * sw, H.p[1] + Math.sin(q * 0.17) * 0.12 * sw, h0.z + H.p[2] + Math.cos(q * 0.2) * 0.3 * sw); heroT.set(h0.x + H.l[0], H.l[1], h0.z + H.l[2]);
+    camP.lerp(heroP, e); camT.lerp(heroT, e); fov = lerp(fov, H.fov, e); camP.y += 5 * Math.sin(Math.PI * e);   // (over the bed, not through it)
   }
   if (state === 'play' || state === 'end') fov += breath(b) * (1 - (sw ? clamp(sw.w, 0, 1) : 0));   // (a special shot has its own motion)
   const o = window.__camOverride;                         // self-check: look at one thing up close ({ pos, look, fov } arrays)
