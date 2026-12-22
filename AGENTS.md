@@ -200,7 +200,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 ## 三点七、下载版（2026-12-21）
 
 - **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 通关音效.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
-- **下载版带歌（Jerry 2026-12-21 14:58 定："就放着吧，他们说没问题"）：** 两个包里都有短片版的歌和通关音效，打开就能玩，发在 GitHub Releases。仓库里仍然不放音频文件。
+- **公开的下载版不带歌（2026-12-22）：** 版权方还没有回复，不算同意；MIT 协议只管我们自己写的代码。所以 GitHub Releases 上只放不带歌的包（`pack/build.sh - 通关音效.mp3 版本号`），玩家第一次打开时选一次自己的 6:06 短片版音乐文件。带歌的包只给 Jerry 自己装。版权方书面同意以后再改。仓库里从来不放音频文件。
 - **安卓签名：** 正式钥匙在 Claude 的 Shelter project 文件夹 `pack-keys/`（不进仓库）。每一版都用它签，版本号每次往上加，手机才能直接覆盖升级、记录不丢。
 
 ## 四、Jerry 教的做法（最重要）
@@ -249,7 +249,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **测试时绝对不能出声音。** 页面要支持 `?mute`；看视频先静音；听音乐用离线分析。
 - 不放歌词原文（文件、网页、代码里都不行），不把原片画面放进仓库或游戏。
-- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权；例外：GitHub Releases 上的下载版安装包里带着歌，Jerry 2026-12-21 定的）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
+- GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权；GitHub Releases 上的安装包也不带歌，见三点七）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
 - Jerry 一直开着 VPN。连不上网时，试本地代理 `http://127.0.0.1:10090`；永远不要改他的 VPN 或网络设置。
 - 回复 Jerry 用中文，结果给他能在浏览器里打开的链接。
 
