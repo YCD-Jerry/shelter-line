@@ -31,7 +31,14 @@ import { countTo, loadTo, paint, openPage, drawPlaces, gemCount, standCrowns, sh
 
 const Q = new URLSearchParams(location.search);
 const PERFECT_KEY = 'shelter.perfect';                       // one perfect clear by hand: opens two skins and auto play
-const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
+let openNow = false;                                             // (earned in this visit: holds even where the browser keeps nothing)
+const cleared = () => { try { return openNow || localStorage.getItem(PERFECT_KEY) === '1'; } catch { return openNow; } };
+// once, for whoever played before 2026-12-22 15:00 (Jerry: "I have had many perfect clears, but nothing opened"): the record
+// of a perfect clear is younger than the game. A whole run with every diamond saved from before opens the same things
+function oldClears(allGems) {
+  try { if (localStorage.getItem('shelter.moved')) return; localStorage.setItem('shelter.moved', '1');
+    if (+localStorage.getItem('shelter.best') >= 100 && +localStorage.getItem('shelter.gems') >= allGems) localStorage.setItem(PERFECT_KEY, '1'); } catch {}
+}
 const MUTE = Q.has('mute');
 let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
 let AUTO = (Q.has('auto') && (MUTE || cleared())) || AT !== null;      // (auto play is earned; the silent self-checks always have it)
@@ -60,7 +67,7 @@ const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-cache' 
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
 const P = buildPath(taps, -RUN_IN, END + 10);
 const LASTC = P.length - 2;                                  // P[1..LASTC] are the corners
-const GEMS = (chart.gems || []).filter(g => g.beat < END);
+const GEMS = (chart.gems || []).filter(g => g.beat < END); oldClears(GEMS.length);
 const CROWNS = (chart.checkpoints || []).filter(c => c.beat <= END).map(c => ({ beat: +c.beat, respawn: +c.respawn_beat }));
 // revive points between the crowns (Jerry, 2026-12-17: more of them): nothing to pick up, passing one on the way is
 // enough; a fall after it goes back to the bar before it, which runs by itself, like a crown. One at each scene's start.
@@ -472,10 +479,10 @@ function showCard(kind, b, pct) {
   const mark = counts && !rec && best > pct && best < 100 ? best : 0; if (mark) $('cardWhere').textContent += ` · ${t('bestMark')} ${best}%`;      // how far the best run came, on the same bar
   if (rec) setBest(pct);
   if (counts) try { if (R.gems > (+localStorage.getItem(GEMS_KEY) || 0) || localStorage.getItem(GEMS_KEY) === null) localStorage.setItem(GEMS_KEY, String(R.gems)); } catch {}
-  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
+  if (perfect) { openNow = true; try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
   const badge = $('cardBadge');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
-  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
+  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && kind === 'end' && R.revived ? t('notPerfect') : '';
   $('cardWhere').hidden = perfect || demo;
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); countTo($('cardBig'), pct); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
     standCrowns($('cardProg'), CROWNS.map(c => atPct(c.beat)), got, mark);        // the crowns light up as the line reaches them
@@ -668,7 +675,7 @@ $('fpsTag').style.display = SET.fps ? '' : 'none';
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
   for (const k of [BEST_KEY, GEMS_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
   if (AUTO && !MUTE) { AUTO = false; setRate(1); }
-  lockSkins(); showSettings(); showBest();   // (what a perfect clear opened locks again)
+  openNow = false; lockSkins(); showSettings(); showBest();   // (what a perfect clear opened locks again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
 // came (against what the speakers or headphones were playing at that moment) is the delay

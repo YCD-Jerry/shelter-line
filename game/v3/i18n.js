@@ -40,6 +40,7 @@ const S = {
   newRec:     ['新纪录', 'New best', '新記録'],
   newRecPrev: ['新纪录 · 之前 {p}%', 'New best · was {p}%', '新記録 · 前回 {p}%'],
   best:       ['最佳 {p}%', 'Best {p}%', 'ベスト {p}%'],
+  notPerfect: ['中途复活过，不算完美通关', 'You revived on the way, so this is not a perfect clear', '途中で復活したので、パーフェクトではありません'],
   autoDemo:   ['自动演示 · 不计入纪录', 'Auto play · not recorded', 'オートプレイ · 記録には残りません'],
   retry:      ['重来', 'Retry', 'リトライ'],
   revive:     ['复活', 'Revive', '復活'],
