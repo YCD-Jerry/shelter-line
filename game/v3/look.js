@@ -123,6 +123,9 @@ const FINISH_F = /* glsl */`
   // from above at a slant, would otherwise go milky all over
   float lkUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
   float lkF = smoothstep(0.5, 0.97, 1.0 - clamp(dot(normal, lkV), 0.0, 1.0)) * (1.0 - smoothstep(0.45, 0.8, lkUp));
+  #ifdef LOOK_ROCK
+    lkF *= 0.22;                                   // (split rock: its clefts are all edges, and the sky's light in them read as white wire)
+  #endif
   #if NUM_DIR_LIGHTS > 0
     float lkBack = clamp(dot(-lkV, directionalLights[0].direction), 0.0, 1.0);
     vec3 lkSunC = directionalLights[0].color / max(dot(directionalLights[0].color, vec3(0.299, 0.587, 0.114)), 0.05);
