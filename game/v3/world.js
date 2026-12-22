@@ -40,6 +40,7 @@ import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
+import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -1862,20 +1863,7 @@ function makeIceBlock(r) {          // blocks of the ridge's ice, heaved up; the
 }
 
 // ------------------------------------------------------------ bars 57-64: reality breaks in (models)
-// the bath's floor: big cream tiles, a little glossy, pale grout
-let BATHT = null, ROADT = null, CLOUDT = null;
-function bathTileTex() {
-  return BATHT || (BATHT = (() => { const t = canvasTex(512, 512, (g, W) => {
-    const r = rng(5701), n = 8, s = W / n;
-    g.fillStyle = '#d2c6b2'; g.fillRect(0, 0, W, W);
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-      const c = 230 + Math.floor(r() * 12), x = i * s + 2, y = j * s + 2, w = s - 4;
-      g.fillStyle = `rgb(${c + 6},${c},${c - 13})`; g.fillRect(x, y, w, w);
-      const gr = g.createLinearGradient(x, y, x + w, y + w); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(110,90,70,.07)');
-      g.fillStyle = gr; g.fillRect(x, y, w, w);
-    }
-  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })());
-}
+let ROADT = null, CLOUDT = null;
 // the road through the black-and-white wood: worn, cracked, pale stones in it (the film, bar 59.2)
 function roadTex() {
   return ROADT || (ROADT = (() => { const t = canvasTex(512, 512, (g, W) => {
@@ -1954,76 +1942,14 @@ function cloudTex() {
       gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 6.29); g.fill(); }
   }));
 }
-// folded towels, two or three in a soft stack, each with a woven band (the film: pink towels on the tub's rim)
-function makeTowels(r, n = 2 + Math.floor(r() * 2)) {
-  const g = new THREE.Group(), cols = [0xf2b4c4, 0xf8d4de, 0xfbf4ec, 0xe8a2b6];
-  let y = 0;
-  for (let i = 0; i < n; i++) {
-    const w = 1.5 - i * 0.1, d = 1.0 - i * 0.06, h = 0.32, c = cols[(i + Math.floor(r() * 4)) % cols.length];
-    const t = mesh(pillowGeo(w, h, d, 0.12, 0.35), mat(c, { r: 0.95, map: cottonTex() }), (r() - 0.5) * 0.1, y + h / 2, (r() - 0.5) * 0.1);
-    t.rotation.y = (r() - 0.5) * 0.25; g.add(t);
-    const band = mesh(rbox(w * 0.96, 0.07, 0.12, 0.03), mat(0xffffff, { r: 0.9 }), 0, h * 0.25, d * 0.3, false); t.add(band);
-    y += h * 0.9;
-  }
-  return { g, w: 1.7, d: 1.25, h: y, kind: 'towels', react() { tween(0.45, k => { g.scale.y = 1 + 0.16 * Math.sin(k * Math.PI) * (1 - k * 0.5); }); } };
-}
-// a small white rabbit, sitting (the film: the bath toy on the tub's edge)
-function makeBunny() {
-  const g = new THREE.Group(), fur = mat(0xfbf8f4, { r: 0.85 }), pink = mat(0xf3b4c2, { r: 0.8 }), eye = mat(0x2a1c1e, { r: 0.3 });
-  const body = mesh(sphere(16), fur, 0, 0.42, 0); body.scale.set(0.42, 0.42, 0.38); g.add(body);
-  const head = mesh(sphere(16), fur, 0, 0.98, 0.06); head.scale.set(0.34, 0.31, 0.31); g.add(head);
-  for (const s of [-1, 1]) {
-    const ear = mesh(sphere(12), fur, s * 0.13, 1.42, -0.02); ear.scale.set(0.09, 0.3, 0.06); ear.rotation.z = -s * 0.18; g.add(ear);
-    const inner = mesh(sphere(10), pink, s * 0.135, 1.42, 0.035, false); inner.scale.set(0.05, 0.22, 0.02); inner.rotation.z = -s * 0.18; g.add(inner);
-    const e = mesh(sphere(8), eye, s * 0.12, 1.03, 0.33, false); e.scale.setScalar(0.035); g.add(e);
-    const ft = mesh(sphere(10), fur, s * 0.18, 0.08, 0.22); ft.scale.set(0.12, 0.08, 0.18); g.add(ft);
-  }
-  const nose = mesh(sphere(8), pink, 0, 0.95, 0.36, false); nose.scale.setScalar(0.03); g.add(nose);
-  const tail = mesh(sphere(10), fur, 0, 0.32, -0.38); tail.scale.setScalar(0.12); g.add(tail);
-  const hop = { y0: null };
-  return { g, w: 0.95, d: 0.95, h: 1.6, kind: 'bunny', react() { if (hop.y0 === null) hop.y0 = g.position.y; tween(0.45, k => { g.position.y = hop.y0 + 0.55 * Math.sin(k * Math.PI); }); } };
-}
-// a wooden bath bucket with a stool beside it (the film: the round wooden thing by the tub)
-function makeBucket(r) {
-  const g = new THREE.Group(), wood = mat(0xdcbc8e, { r: 0.7 }), seam = mat(0xb8956a, { r: 0.75 }), hoop = mat(0x7d5e40, { r: 0.45, m: 0.3 });
-  const bk = new THREE.Group(); g.add(bk);
-  bk.add(mesh(cyl(0.62, 0.52, 0.85, 20), wood, 0, 0.43, 0));
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, s = mesh(rbox(0.03, 0.84, 0.04, 0.01), seam, Math.cos(a) * 0.575, 0.43, Math.sin(a) * 0.575, false); s.rotation.y = -a; s.rotation.z = Math.cos(a) * 0.06; s.rotation.x = -Math.sin(a) * 0.06; bk.add(s); }
-  for (const [y, R] of [[0.17, 0.545], [0.68, 0.605]]) { const h = mesh(geo('hoop', () => new THREE.TorusGeometry(1, 0.035, 6, 28).rotateX(Math.PI / 2)), hoop, 0, y, 0, false); h.scale.set(R, 1, R); bk.add(h); }
-  bk.add(mesh(geo('bucketW', () => new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2)), mat(0xbfe6d4, { r: 0.12 }), 0, 0.72, 0, false));
-  const st = new THREE.Group(); st.position.set(1.05, 0, 0.25); st.rotation.y = 0.3; g.add(st);
-  st.add(mesh(rbox(0.95, 0.12, 0.62, 0.05), wood, 0, 0.5, 0));
-  for (const s of [-1, 1]) st.add(mesh(rbox(0.1, 0.45, 0.56, 0.03), wood, s * 0.38, 0.22, 0));
-  return { g, w: 2.3, d: 1.5, h: 0.9, kind: 'bucket', react() { tween(0.5, k => { bk.rotation.z = 0.16 * Math.sin(k * 16) * (1 - k); bk.position.y = 0.12 * Math.sin(k * Math.PI); }); } };
-}
-// pump bottles and a jar, pale colours
-function makeBottles(r) {
-  const g = new THREE.Group(), cols = [0x9fd0e8, 0xf4c2d0, 0xfaf3e4, 0xb4dec6], n = 2 + Math.floor(r() * 2), parts = [];
-  for (let i = 0; i < n; i++) {
-    const h = 0.75 + r() * 0.5, w = 0.38 + r() * 0.16, x = (i - (n - 1) / 2) * 0.5 + (r() - 0.5) * 0.1, z = (r() - 0.5) * 0.35;
-    const b = new THREE.Group(); b.position.set(x, 0, z); g.add(b); parts.push(b);
-    b.add(mesh(rbox(w, h, w * 0.8, w * 0.3), mat(cols[(i + Math.floor(r() * 4)) % cols.length], { r: 0.3 }), 0, h / 2, 0));
-    b.add(mesh(rbox(w * 0.7, 0.04, w * 0.06, 0.01), mat(0xffffff, { r: 0.6 }), 0, h * 0.55, w * 0.41, false));       // a label stripe
-    b.add(mesh(cyl(0.07, 0.08, 0.14, 10), mat(0xf6f2ec, { r: 0.4 }), 0, h + 0.07, 0, false));
-    if (r() < 0.7) { const nz = mesh(rbox(0.07, 0.06, 0.22, 0.02), mat(0xf6f2ec, { r: 0.4 }), 0, h + 0.17, 0.08, false); b.add(nz); }
-  }
-  return { g, w: n * 0.5 + 0.3, d: 0.8, h: 1.4, kind: 'bottles', react() { parts.forEach((b, i) => tween(0.4, k => { const t = k * 1.3 - i * 0.12; b.position.y = t > 0 ? 0.3 * Math.sin(Math.min(1, t) * Math.PI) : 0; })); } };
-}
-// the round tub (the film, bar 57.3): cream, a thick soft rim, mint water with foam, on a cream step; a towel and the
-// rabbit on the rim. Her things are big here as in her room: the line goes by it like a toy's.
-function makeTub(r) {
-  const g = new THREE.Group(), R = 3.4, H = 1.75, cream = mat(0xf2e7d8, { r: 0.32 }), STEP = 0.42, PR = R + 0.85;
-  const plat = mesh(geo('tubStep', () => new THREE.CylinderGeometry(1, 1, 1, 48).translate(0, 0.5, 0)), mat(0xe9dfcf, { r: 0.4 }), 0, 0, 0); plat.scale.set(PR, STEP, PR * 0.74); g.add(plat);
-  const t = new THREE.Group(); t.position.y = STEP; g.add(t);
-  const prof = [[0.01, 0], [R * 0.86, 0], [R * 0.97, 0.18], [R, H * 0.6], [R * 0.99, H - 0.12], [R * 0.95, H], [R * 0.88, H - 0.08], [R * 0.85, H * 0.5], [R * 0.8, 0.28], [0.01, 0.28]];
-  const body = mesh(geo('tubL', () => new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 56)), cream); body.scale.set(1, 1, 0.74); t.add(body);
-  const wm = new THREE.MeshStandardMaterial({ color: 0x9cd8be, roughness: 0.1, metalness: 0.05, transparent: true, opacity: 0.9, emissive: 0x2c5e4a, emissiveIntensity: 0.28 });
-  const water = mesh(geo('tubW', () => new THREE.CircleGeometry(R * 0.85, 56).rotateX(-Math.PI / 2)), wm, 0, H - 0.34, 0, false); water.scale.set(1, 1, 0.74); t.add(water);
-  for (let i = 0; i < 11; i++) { const a = r() * 6.28, d = R * (0.4 + r() * 0.42), f = mesh(sphere(10), mat(0xfbfaf4, { r: 0.6 }), Math.cos(a) * d, H - 0.3, Math.sin(a) * d * 0.74, false); f.scale.set(0.3 + r() * 0.35, 0.1, 0.26 + r() * 0.28); t.add(f); }
-  const tw = makeTowels(r, 2); tw.g.position.set(-R * 0.6, H - 0.05, -R * 0.5); tw.g.rotation.y = 0.5; t.add(tw.g);
-  const bun = makeBunny(); bun.g.position.set(R * 0.58, H - 0.05, -R * 0.5); bun.g.rotation.y = -0.5; bun.g.scale.setScalar(0.8); t.add(bun.g);
-  return { g, w: PR * 2 + 0.2, d: PR * 1.48 + 0.2, h: STEP + H + 1.3, kind: 'tub', react() { tween(0.7, k => { water.position.y = H - 0.34 + 0.07 * Math.sin(k * 16) * (1 - k); }); } };
-}
+// the bath's things: zone_bath.js. (each takes as many numbers from the layout's r as it always did, so that nothing after it moves)
+let BMK = null; const BM = () => BMK || (BMK = bathMakers({ mat, mesh, tween, rbox, sphere, cyl }));
+const burn = (r, n) => { const s = Math.floor(r() * 1e6); for (let i = 1; i < n; i++) r(); return rng(s); };
+function makeTowels(r, n = 2 + Math.floor(r() * 2)) { return BM().towels(burn(r, 4 * n), n); }
+function makeBunny() { return BM().bunny(); }
+function makeBucket() { return BM().bucket(); }
+function makeBottles(r) { const n = 2 + Math.floor(r() * 2); return BM().bottles(burn(r, 6 * n)); }
+function makeTub(r) { return BM().tub(burn(r, 52)); }
 // a glowing box (the film, bars 59-62: white boxes, and a few red, appear out of nothing in the bare trees). At a corner
 // one or two stand on the road; the tap lights them up.
 function makeWBox(r, red = false) {      // (2026-12-22: a lantern, the same as the boxes in the trees: zone_bw.js boxMat)
@@ -3448,7 +3374,7 @@ export class World {
       const fs = new THREE.Mesh(sg2, waveMat(flatMat(sideHex))); fs.frustumCulled = false; fs.receiveShadow = true; this.root.add(fs);
       fl.visible = fs.visible = false; this.realFloor[zm] = [fl, fs];
     };
-    real(9, new THREE.MeshStandardMaterial({ map: bathTileTex(), roughness: 0.35, color: 0xffffff }), 0xe2d7c6);
+    real(9, bathFloorMat(WATER), 0xe2d7c6);     // the bath: wet travertine (zone_bath.js)
     real(10, new THREE.MeshStandardMaterial({ map: roadTex(), roughness: 0.92, color: 0xffffff }), 0x3a3a3c);
     real(11, new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.7, color: 0xdccfe6 }), 0x5e5070);
     real(12, new THREE.MeshStandardMaterial({ map: skyTileTex(), roughness: 0.18, metalness: 0.1, color: 0xffffff }), 0xc8dcf0);   // bar 65: a floor of pale glass tiles in the sky
@@ -4440,7 +4366,7 @@ export class World {
             const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
             if (!this.fits(x - R, x + R, z - R, z + R, { b0: beat - 4, b1: beat + 4 })) continue;
             this.boxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8 });
-            element(kind, x, z, r() * 6.28, beat);
+            { const ry = r() * 6.28; if (zn !== 'bath') element(kind, x, z, ry, beat); }      // (the bath's floor stays clear: it is the wet stone one looks at)
           }
           s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : room ? 1.6 + r() * 4.5 : 0.5 + r() * r() * 4.5);
         }
@@ -6282,6 +6208,7 @@ export class World {
     if (c.beat >= PARK - 1) { this.finaleReact(c); return; }      // the wind of the line shakes snow off the trees it passes
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); koiTap(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
     if (c.beat >= BW - 0.1 && c.beat < DUSK) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.5, 0.2); }   // the wet road: a ring runs out over the puddles
+    if (c.beat >= BATH - 0.05 && c.beat < BW - 0.1) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.2); }   // the wet stone: rings of light run out over it
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
     if (c.beat >= CLIFF - 0.05) { ridgeTap(c.x, c.z); iceTap(c.x, c.z); return; }        // light runs out along the cracks of the ice, the motes leap
     if (c.beat >= MEADOW - 0.5) {
@@ -7074,7 +7001,7 @@ export class World {
       const a = mesh(geo('rugO', () => new THREE.CylinderGeometry(1, 1, 1, 36)), cotton(c), 0, 0.03, 0, false); a.scale.set(w / 2, 0.05, d / 2); a.receiveShadow = true; g.add(a);
       const b = mesh(geo('rugO', () => new THREE.CylinderGeometry(1, 1, 1, 36)), cotton(c2), 0, 0.045, 0, false); b.scale.set(w / 2 - 0.22, 0.05, d / 2 - 0.22); b.receiveShadow = true; g.add(b);
     };
-    const rolled = (g, x, y, z, c, ry = 0) => { const t = mesh(cyl(0.2, 0.2, 0.75, 14), cotton(c), x, y, z); t.rotation.set(0, ry, Math.PI / 2); g.add(t); };
+    const rolled = (g, x, y, z, c, ry = 0) => { const t = BM().roll(c); t.position.set(x, y, z); t.rotation.y = ry; g.add(t); };
     const duck = (g, x, z, ry) => {
       const d = new THREE.Group(); d.position.set(x, 0, z); d.rotation.y = ry; g.add(d); const yel = mat(0xffd84a, { r: 0.35 });
       const b = mesh(sphere(14), yel, 0, 0.2, 0); b.scale.set(0.3, 0.2, 0.22); d.add(b);
@@ -7089,7 +7016,7 @@ export class World {
         for (const s of [-1, 1]) { const sl = new THREE.Group(); sl.position.set(-0.75, 0.07, s * 0.24); sl.rotation.y = 0.15 * s; g.add(sl);
           sl.add(mesh(rbox(0.62, 0.07, 0.26, 0.03), cotton(0xfbf4ec), 0, 0.035, 0)); const st = mesh(pillowGeo(0.24, 0.12, 0.3, 0.1, 0.3), cotton(0xf2b4c4), 0.12, 0.1, 0); sl.add(st); }
         const bk = new THREE.Group(); bk.position.set(0.7, 0.07, 0); g.add(bk);
-        bk.add(mesh(cyl(0.55, 0.46, 0.75, 18), mat(0xc9a77c, { r: 0.9 }), 0, 0.37, 0));
+        bk.add(BM().basket(0.46, 0.56, 0.7));
         for (const [x, z, c] of [[-0.16, -0.14, 0xfbf4ec], [0.14, 0.12, 0xb4dec6], [0.12, -0.2, 0xf8d4de]]) rolled(bk, x, 0.8, z, c, 0.6 + x * 4);
         return { g, w: 3.2, d: 2.1, h: 1.1 };
       },
@@ -7208,8 +7135,8 @@ export class World {
       { const C = this.camGuess(229.8, false), p = this.posAt(230.2), s0 = sOf(p.x, p.z), ws = wallS[winSide];
         const wx = p.x + nx * (ws - s0) + dx * 3, wz = p.z + nz * (ws - s0) + dz * 3, L = Math.hypot(wx - C.x, wz - C.z) || 1;
         this.bathView = bathViewMat({ x: (wx - C.x) / L, z: (wz - C.z) / L }); }
-      const mintT = bathTileTex().clone(); mintT.needsUpdate = true; mintT.repeat.set(SEG / 1.6, 1.6 / 1.6);
-      const mint = new THREE.MeshStandardMaterial({ map: mintT, color: 0xbfe0d2, roughness: 0.35 });
+      const mintT = wallTiles().clone(); mintT.needsUpdate = true; mintT.repeat.set(SEG / 2.4, 1.5 / 2.4);
+      const mint = new THREE.MeshStandardMaterial({ map: mintT, color: 0xffffff, roughness: 0.18 });
       const plaster = mat(0xf3eadf, { r: 0.85 }), trim = mat(0xfbf8f2, { r: 0.6 }), base = mat(0x9fbfb0, { r: 0.6 });
       const wood = mat(0xe6d6c0, { r: 0.7 }), white = mat(0xfaf7f2, { r: 0.25 }), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
       const mirrorM = new THREE.MeshStandardMaterial({ color: 0xd7e6ee, roughness: 0.08, metalness: 0.85 });
@@ -7220,7 +7147,7 @@ export class World {
       const KIT = [
         (g) => {      // basin on a cabinet under a round mirror; a soap pump, a cup, a little plant
           g.add(mesh(rbox(3.0, 2.0, 1.3, 0.08), wood, 0, 1.0, 0.85));
-          for (const x of [-0.72, 0.72]) g.add(mesh(rbox(1.36, 1.6, 0.05, 0.02), mat(0xeee2d0, { r: 0.6 }), x, 1.0, 1.52, false));
+          for (const x of [-0.72, 0.72]) g.add(mesh(rbox(1.36, 1.6, 0.05, 0.02), mat(0xeee2d0, { r: 0.6 }), x, 1.0, 1.52, false), mesh(rbox(1.08, 1.3, 0.03, 0.012), mat(0xe2d3bd, { r: 0.65 }), x, 1.0, 1.55, false), mesh(rbox(0.98, 1.2, 0.03, 0.012), mat(0xf1e6d5, { r: 0.6 }), x, 1.0, 1.557, false), sc(mesh(sphere(12), brass, x * 0.3, 1.15, 1.6, false), 0.055));
           g.add(mesh(rbox(3.2, 0.14, 1.45, 0.05), white, 0, 2.07, 0.85));
           const bowl = mesh(geo('basin', () => new THREE.SphereGeometry(0.62, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2)), white, 0, 2.15, 0.95); bowl.scale.set(1, 0.42, 0.8); bowl.rotation.x = Math.PI; g.add(bowl);
           g.add(mesh(cyl(0.05, 0.06, 0.5, 10), brass, 0, 2.4, 0.38, false)); const sp = mesh(cyl(0.035, 0.035, 0.36, 8), brass, 0, 2.62, 0.55, false); sp.rotation.x = Math.PI / 2; g.add(sp);
@@ -7238,9 +7165,7 @@ export class World {
             const t = towel(1.1 + Math.random() * 0.3, 1.5 + Math.random() * 0.5, towelC[Math.floor(Math.random() * 4)]); t.position.set(x + (Math.random() - 0.5) * 0.4, y + 0.05, 0.32); g.add(t);
           }
           const bk = new THREE.Group(); bk.position.set(0.1, 0, 1.0); g.add(bk);            // a laundry basket with a towel in it
-          bk.add(mesh(cyl(0.62, 0.52, 1.1, 18), mat(0xc9a77c, { r: 0.9 }), 0, 0.55, 0));
-          bk.add(mesh(geo('basketRim', () => new THREE.TorusGeometry(0.62, 0.06, 8, 24)), mat(0xb08d63, { r: 0.9 }), 0, 1.1, 0, false)).rotation.x = Math.PI / 2;
-          const tw = mesh(pillowGeo(1.0, 0.35, 0.9, 0.12, 0.35), mat(0xf8d4de, { r: 0.95, map: cottonTex() }), 0, 1.15, 0); tw.rotation.z = 0.2; bk.add(tw);
+          bk.add(BM().basket(0.5, 0.62, 1.05)); for (const [x, y, z, c, a] of [[-0.2, 1.05, -0.12, 0xf7ccd8, 0.4], [0.2, 1.08, 0.1, 0xb9dccb, 1.3], [0.0, 1.3, 0.0, 0xf8efe4, 0.9]]) { const t = BM().roll(c, 0.8, 0.2); t.position.set(x, y, z); t.rotation.set(0, a, 0.15); bk.add(t); }
         },
         (g) => {      // shelves of bottles and folded towels, a stool below
           for (const y of [2.6, 3.9]) {
@@ -7347,16 +7272,10 @@ export class World {
           const tc = ta + SEG * (c + 0.5) / 3, L = 9, pl = new THREE.Mesh(new THREE.PlaneGeometry(SEG / 3 * 0.86, L).translate(0, -L / 2, 0), BF.shM); pl.rotation.x = -Math.PI / 2;
           const g = new THREE.Group(); g.add(pl); g.position.set(A0.x + dx * tc + nx * (sw - winSide * 1.1), Y + 0.03, A0.z + dz * tc + nz * (sw - winSide * 1.1)); g.rotation.y = Math.atan2(inX, inZ) + sk;
           keep('bath', g); BF.shafts.push(g); } }
-        // cracks: dark branching lines on the tiles near the way, each opening on a beat as the planet nears
-        const crT = canvasTex(256, 256, (g, W) => { const rr = rng(5858); g.strokeStyle = 'rgba(40,28,30,.95)'; g.lineCap = 'round';
-          const br = (x, y, a, len, w) => { if (len < 6 || w < 0.4) return; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); let px = x, py = y; for (let i = 0; i < 5; i++) { a += (rr() - 0.5) * 0.7; px += Math.cos(a) * len / 5; py += Math.sin(a) * len / 5; g.lineTo(px, py); } g.stroke();
-            br(px, py, a + (rr() - 0.5) * 1.2, len * 0.62, w * 0.7); if (rr() < 0.6) br(px, py, a + (rr() < 0.5 ? 1 : -1) * (0.6 + rr() * 0.6), len * 0.5, w * 0.6); };
-          for (let k = 0; k < 5; k++) br(W / 2, W / 2, k / 5 * 6.28 + rr(), 40 + rr() * 30, 3.2); });
-        const crM = new THREE.MeshBasicMaterial({ map: crT, transparent: true, depthWrite: false, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -3 });
+        // cracks: the slabs near the way split, each blow on a beat as the planet nears (drawn by the floor itself, zone_bath.js)
         const cm = this.midline().filter(m => m.beat > 226.5 && m.beat < BW - 0.5);
         for (let i = 0; i < 16 && cm.length; i++) { const m = cm[Math.floor(r() * cm.length)], sd = r() < 0.5 ? 1 : -1, lat = 1.6 + r() * 4.5, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat;
-          const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), crM); c.rotation.set(-Math.PI / 2, 0, r() * 6.28); c.position.set(x, Y + 0.035, z); const S = 2.2 + r() * 2.6; c.userData.S = S; c.scale.setScalar(0.001);
-          keep('bath', c); BF.cracks.push({ c, b: Math.max(226.5, m.beat - 2 - r() * 1.5), S }); }
+          r(); BF.cracks.push({ x, z, S: 1.5 + r() * 2.2, b: Math.max(227, m.beat - 2 - r() * 1.5), on: 0 }); }
         // plaster dust sifting down through the room
         { const n = this.low ? 220 : 480, pos = new Float32Array(n * 3), seed = []; for (let i = 0; i < n; i++) { const t = t0 + r() * (t1 - t0), sv = sMin - 6 + r() * (sMax - sMin + 12); seed.push([A0.x + dx * t + nx * sv, A0.z + dz * t + nz * sv, r() * 9, 0.4 + r() * 0.6, r() * 6.28]); }
           const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -7407,6 +7326,10 @@ export class World {
         const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); g2.setAttribute('aWb', new THREE.Float32BufferAttribute(SW, 1));
         g2.computeVertexNormals(); fs.geometry.dispose(); fs.geometry = g2; fs.material.side = THREE.DoubleSide;
       }
+      // what the wet floor needs to know of the room (it gives back the windows): zone_bath.js
+      BATHU.frame.value.set(A0.x, A0.z, dx, dz); BATHU.seg.value.set(t0, SEG, winSide, 0); { const W = BATHU.wall.value; for (let i = 0; i < W.length; i++) { const q = segS[Math.min(i, nSeg - 1)]; W[i] = q[winSide > 0 ? 2 : 1]; } }
+      if (this.tub) BATHU.tub.value.set(this.tub.g.position.x, this.tub.g.position.z, 0, 1);
+      steamBuild({ keep: (o) => keep('bath', o), Y, tub: this.tub && this.tub.g.position, mid: this.midline().filter(m => m.beat > BATH + 1 && m.beat < BW - 1), low: this.low });
       this.bathWalls = wallS;
       this.bathGroups(r, Y, keep, (x, z) => { const t = tOf(x, z), sv = sOf(x, z); return sv < sAt(t, 1) - 1.6 && sv > sAt(t, -1) + 1.6; });
     }
@@ -7482,16 +7405,7 @@ export class World {
       pole.position.set(x, GY - 0.5, z); pole.scale.set(R, H, R); pole.rotation.set((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12);
       pole.castShadow = false; keep('bath', pole); this.planetPoles++;
     }
-    // the broken buildings: dark, standing low on the right as in the film's cut (not lost in the haze: no fog on them)
-    const towerM = new THREE.MeshStandardMaterial({ color: 0x302b2d, roughness: 1, flatShading: true, fog: false });
-    for (const [off, d, H, W] of [[0.45, 110, 36, 10], [-0.34, 140, 30, 7]]) {
-      const g = new THREE.Group(), side = new THREE.Vector3(-pdir.z, 0, pdir.x);
-      g.position.set(ph.x + pdir.x * d + side.x * off * d, GY - 2, ph.z + pdir.z * d + side.z * off * d);
-      g.add(mesh(rbox(W, H, W, 0.3), towerM, 0, H / 2, 0, false));
-      g.add(mesh(rbox(W * 0.55, H * 0.22, W * 0.7, 0.2), towerM, W * 0.2, H + H * 0.11 - 0.5, -W * 0.1, false));   // a broken upper storey, set off to one side
-      for (let k = 0; k < 4; k++) { const b = mesh(rbox(W * (0.35 + r() * 0.3), 4 + r() * 8, W * (0.35 + r() * 0.3), 0.2), towerM, (r() - 0.5) * W * 0.6, H + 1 + r() * 3, (r() - 0.5) * W * 0.6, false); b.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5); g.add(b); }
-      g.rotation.z = (r() - 0.5) * 0.12; keep('bath', g);
-    }
+    for (let i = 0; i < 74; i++) r();        // (2026-12-22: two broken towers stood here; from above only a black block over the doorway was ever seen of them)
 
     // ---- the black-and-white wood: bare black trees, small ones close by the way, big ones further out; boxes hanging at
     // their twig ends light up near to far just before the line comes (the film: out of nothing)
@@ -8422,7 +8336,8 @@ export class World {
     BF.shM.opacity = (0.12 + 0.62 * k) * (0.92 + 0.08 * Math.sin(this.t * 3)) + 0.12 * quake * thump; BF.shM.color.setRGB(1, 0.42 - 0.22 * k, 0.32 - 0.18 * k);
     for (const g of BF.shafts) g.scale.set(1, 1, 0.55 + 0.75 * k);
     const j = 0.035 * quake * thump; for (const R0 of BF.room) { R0.g.position.y = R0.y + j * Math.sin(R0.x * 3.1 + beat * 40); R0.g.position.x = R0.x + j * 0.6 * Math.sin(R0.z * 2.3 + beat * 47); }
-    for (const C of BF.cracks) { const t = clamp((beat - C.b) / 0.25, 0, 1); C.c.scale.setScalar(Math.max(0.001, C.S * (t < 1 ? ease.out(t) : 1))); }
+    for (const C of BF.cracks) { const t = clamp((beat - C.b) / 0.35, 0, 1); C.on = t < 1 ? ease.out(t) : 1; }
+    bathZoneUpdate(this.t, k, BF.cracks);
     if (BF.dust) { const D = BF.dust, on = quake > 0; D.pts.material.opacity = 0.75 * quake; if (on) { D.seed.forEach(([x, z, y0, sp, ph], i) => { const y = 9.5 - ((y0 + this.t * sp * (1 + 2 * thump * quake)) % 9.5); D.pos[i * 3] = x + Math.sin(this.t + ph) * 0.3; D.pos[i * 3 + 1] = CLIFFY + y; D.pos[i * 3 + 2] = z + Math.cos(this.t * 0.8 + ph) * 0.3; }); D.pts.geometry.attributes.position.needsUpdate = true; } }
     if (BF.bub) { const B = BF.bub, M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3();
       B.L.forEach((c, i) => { const t = (this.t * c.sp + c.ph) % 1, age = t * c.life, a = c.a + age * 0.3, d = c.d + age * 0.5, y = CLIFFY + 1.4 + age * 0.9, s = c.s * Math.min(1, t * 8) * (t > 0.92 ? (1 - t) / 0.08 : 1);
