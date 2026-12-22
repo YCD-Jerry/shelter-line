@@ -14,13 +14,15 @@ import { P, MPB, START } from '../engine/path.js';
 import { midline, corners, ring, rng, wave, sheet, grass, spread, posAt, clamp, smooth, lerp, PI, TAU } from './land.js';
 import { TATAMI, ROOF, doors, wallLeaves, paintedWall, braidStand, futon, dresser } from './house.js';
 import { ribbon } from './cord.js';
-import { water, shafts } from './sky.js';
+import { water, shafts, SKY } from './sky.js';
 import { farTree, farFir } from './far.js';
 import { motes } from './air.js';
 import { cat } from './touches.js';
 
 const B0 = -4, B1 = 16, RIGHT = 7.6, LEFT = 8.6, HIGH = 5.2;      // metres from the way to the garden side and to the house side
 export function* room(W) {
+  // far off in the morning sky already, if one looks: small, and nobody in the house speaks of it
+  W.each((b) => { if (b >= 136) return; SKY.comet.value.set(0.62 * (1 - smooth((b - 5) / 5)), 0, 0, 0.3); SKY.cHead.value.set(0.57, 0.25); SKY.cDir.value.set(-0.88, 0.40); });
   const r = rng(4), L = midline(B0, B1, { w: 4 }), O = posAt(START), u0 = O.x + O.z;
   // the way as corners, a little longer at both ends; every edge of the house is this same staircase moved sideways
   const V = [{ x: O.x - 44, z: O.z }, ...P.filter(p => p.beat > START && p.beat <= 27).map(p => ({ x: p.x, z: p.z, b: p.beat }))], side = (d) => V.map(p => [p.x - d, p.z + d]);
