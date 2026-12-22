@@ -330,56 +330,16 @@ function makeLamp(r, scale = 1.0) { return MR.lamp(roomLib(), r, scale); }
 
 function makeCushion(r) {
   const g = new THREE.Group(), c = r() < 0.5 ? COL.roseLight : COL.blush;
-  const body = mesh(pillowGeo(1.9, 0.7, 1.9), mat(c)); body.position.y = 0.35;
-  body.add(mesh(sphere(10), mat(COL.rose), 0, 0.34, 0, false)); body.children[0].scale.set(0.09, 0.05, 0.09);
+  const body = mesh(MR.cushionGeo(1.9, 0.78), mat(c, { r: 0.95, vc: true })); body.position.y = 0.31;
   g.add(body); g.rotation.y = (r() - 0.5) * 0.4;
   return { g, w: 2.0, d: 2.0, h: 0.62, kind: 'cushion', react() {
     tween(0.45, k => { const s = 1 - 0.35 * Math.exp(-7 * k) * Math.cos(12 * k); body.scale.set(2 - s, s, 2 - s); body.position.y = 0.31 * s; });
   } };
 }
 
-function makeFlower(r) {
-  const g = new THREE.Group();
-  g.add(mesh(cyl(0.42, 0.32, 0.75, 18), mat(COL.white), 0, 0.375, 0));
-  g.add(mesh(cyl(0.38, 0.38, 0.05, 18), mat(0x5a4636), 0, 0.73, 0));
-  const stem = mesh(cyl(0.04, 0.04, 0.9, 6), mat(COL.sage), 0, 1.15, 0, false); g.add(stem);
-  for (const s2 of [-1, 1]) { const lf = mesh(sphere(10), mat(0x8fa07e), s2 * 0.2, 1.05 + (s2 > 0 ? 0.15 : 0), 0, false); lf.scale.set(0.24, 0.05, 0.1); lf.rotation.z = s2 * 0.5; g.add(lf); }
-  const head = new THREE.Group(); head.position.y = 1.62; g.add(head);
-  const pc = r() < 0.5 ? COL.blush : 0xf6e6e0;
-  const petals = [];
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2, p = mesh(sphere(10), mat(pc), Math.cos(a) * 0.26, 0, Math.sin(a) * 0.26);
-    p.scale.set(0.24, 0.1, 0.24); p.visible = false; head.add(p); petals.push(p);
-  }
-  const bud = mesh(sphere(10), mat(COL.rose), 0, 0, 0); bud.scale.setScalar(0.17); head.add(bud);
-  let open = false;
-  return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() {
-    if (!open) { open = true; petals.forEach((p, i) => tween(0.4, k => { p.visible = true; const s = Math.max(0.001, ease.back(k)); p.scale.set(0.24 * s, 0.1 * s, 0.24 * s); }, i * 0.025)); bud.material = mat(COL.ochre); }
-    // (once open it stays open: no twitch on later taps)
-  } };
-}
+function makeFlower(r) { return MR.flower(roomLib(), r); }
 
-function makeChest(r) {
-  const g = new THREE.Group(), W = 3.4, D = 1.9, H = 2.7;
-  g.add(mesh(rbox(W, H, D, 0.1), mat(COL.woodDark), 0, H / 2 + 0.15, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(mesh(rbox(0.22, 0.3, 0.22, 0.05), mat(COL.woodDark), sx * (W / 2 - 0.2), 0.15, sz * (D / 2 - 0.2)));
-  const drawers = [];
-  for (let i = 0; i < 3; i++) {
-    const dr = new THREE.Group(); dr.position.set(0, 0.62 + i * 0.8, D / 2 - 0.02);
-    dr.add(mesh(rbox(W - 0.3, 0.66, 0.16, 0.05), mat(COL.woodMid)));
-    for (const sx of [-0.7, 0.7]) dr.add(sc(mesh(sphere(10), mat(COL.brass, { r: 0.3, m: 0.7 }), sx, 0, 0.12, false), 0.09));
-    g.add(dr); drawers.push(dr);
-  }
-  // something small on top
-  const top = r() < 0.5 ? makeFlower(r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g);
-  let next = 0;
-  return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() {
-    const dr = drawers[next % 3], z0 = D / 2 - 0.02; next++;
-    const out = dr.userData.out = !dr.userData.out;
-    tween(0.3, k => { const e = ease.back(k); dr.position.z = out ? z0 + 0.55 * e : z0 + 0.55 * (1 - e); });
-    top.react();
-  } };
-}
+function makeChest(r) { return MR.chest(roomLib(), r); }
 
 // a book standing on its spine edge beside the route; it falls away from the route ahead of the line
 function makeDomino(r) {
@@ -3464,7 +3424,7 @@ export class World {
     // snow: soft lumps; in the cave, dark stones capped with snow (the film, bar 27.4: no ice on the ground)
     const ss = this._snowScatter || [];
     if (ss.length) {
-      const lump = new THREE.InstancedMesh(geo('lump', () => driftGeo(711, 1).scale(1.0, 0.62, 1.1)), snowFinish(waveMat(driftMat())), ss.length);   // smooth: snow is soft
+      const lump = new THREE.InstancedMesh(geo('lump', () => driftGeo(711, 1).scale(0.85, 0.55, 0.85)), snowFinish(waveMat(driftMat())), ss.length);   // smooth: snow is soft
       const stone = new THREE.InstancedMesh(crackRock(2, 16), waveMat(frostRock()), ss.length);
       let nl = 0, ns = 0;
       ss.forEach((p) => {
@@ -4390,7 +4350,7 @@ export class World {
     for (let k = 0; k < 3; k++) canyonMk('rock' + k, crackRock(k, 16), rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })));
     const snowMk = (kind, g, m, fin = (m) => m) => { const n0 = this.root.children.length; mk(kind, g, fin(waveMat(m))); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.snowObjs.push(o); } };
     const PG = pineGeos();
-    snowMk('mound', geo('mound', () => driftGeo(710, 1).scale(1.9, 1.15, 1.9)), driftMat(), snowFinish);
+    snowMk('mound', geo('mound', () => driftGeo(710, 1).scale(1.7, 1.15, 1.55)), driftMat(), snowFinish);
     snowMk('sr', crackRock(2), frostRock());
     for (let k = 0; k < 3; k++) snowMk('cst' + k, caveStoneGeo(k), frostRock());
     { const F = PL.pineTreeGeo(2, { H: 4.6 });            // (round 16) the snow's firs: boughs of needle fronds, snow on them
@@ -4413,7 +4373,7 @@ export class World {
     const roomKinds = (mk) => {        // her room's things (also the bath's towels and jars, and her room again at dusk)
     mk('book', BG.cover, new THREE.MeshStandardMaterial({ roughness: 0.75 }));
     mk('pages', BG.pages, mat(COL.cream));
-    mk('cushion', pillowGeo(1.6, 0.62, 1.6), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    mk('cushion', MR.cushionGeo(1.6, 0.72), new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }));
     mk('button', geo('btn', () => new THREE.SphereGeometry(0.07, 8, 6).scale(1, 0.55, 1).translate(0, 0.305, 0)), mat(COL.rose));
     for (let k = 0; k < 4; k++) mk('print' + k, softCushion(1.9, 0.82, 1.9), mat(0xffffff, { map: cushionTex(k), r: 0.95 }));
     mk('box', XG.body, new THREE.MeshStandardMaterial({ roughness: 0.85 }));

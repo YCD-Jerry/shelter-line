@@ -23,7 +23,7 @@ export function snowFinish(m) {
       { vec2 p = vWp.xz; vec4 a = texture2D(uSnR, p / 61.0), b = texture2D(uSnR, p.yx / 23.0 + 0.41), n = texture2D(uSnR, p / 7.3);
         if (uSnGone > 0.0 && n.b * 0.5 + a.b * 0.5 < uSnGone * 1.1 - 0.05 && vWp.y < -0.05) discard;       // (the far snow melts away at dawn, under the meadow)
         // wind has carved it: long low ridges bending with the ground, sharper where the snow is hard
-        float w = (p.x * 0.81 + p.y * 0.58) * 2.1 + 9.0 * a.b + 5.0 * b.b, rip = 0.5 + 0.5 * sin(w), hard = smoothstep(0.44, 0.62, b.b); rip = mix(rip, pow(rip, 2.4), 0.7);
+        float w = (p.x * 0.81 + p.y * 0.58) * 2.1 + 9.0 * a.b + 5.0 * b.b, rip = 0.5 + 0.5 * sin(w), hard = smoothstep(0.44, 0.62, b.b); rip = mix(rip, rip * rip * (0.6 + 0.4 * rip), 0.7);
         float w2 = (p.x * 0.70 + p.y * 0.71) * 7.0 + 6.0 * b.b + 3.0 * n.b, fine = 0.5 + 0.5 * sin(w2);
         float hol = smoothstep(0.62, 0.36, a.b * 0.6 + b.b * 0.4);
         vec3 c = diffuseColor.rgb * mix(vec3(1.0), vec3(0.52, 0.66, 0.92), hol * 0.8);
@@ -37,7 +37,7 @@ export function snowFinish(m) {
           vec3 col = mix(vec3(0.10, 0.55, 0.62), vec3(0.16, 0.95, 0.46), smoothstep(0.35, 0.7, I)); col = mix(vec3(0.42, 0.22, 0.85), col, smoothstep(0.02, 0.34, I));
           float edge = clamp(0.62 + slope * 3.2 + 0.25 * rip * hard, 0.2, 1.3);
           snE += col * (0.02 + 0.42 * I * I) * edge * uSnA * diffuseColor.r;
-          float ta = uSnT - uSnTap.z; if (ta >= 0.0 && ta < 3.0) { float d = length(p - uSnTap.xy), r = ta * 9.0; snE += vec3(0.30, 0.95, 0.66) * exp(-pow((d - r) / (1.2 + ta), 2.0)) * exp(-ta * 1.5) * 0.30 * edge * uSnA; } }     // a tap: a ring of its light goes out over the snow
+          float ta = uSnT - uSnTap.z; if (ta >= 0.0 && ta < 3.0) { float d = length(p - uSnTap.xy), r = ta * 9.0, dr = (d - r) / (1.2 + ta); snE += vec3(0.30, 0.95, 0.66) * exp(-dr * dr) * exp(-ta * 1.5) * 0.30 * edge * uSnA; } }     // a tap: a ring of its light goes out over the snow
         // glints: single crystals that flash as the eye moves past
         float dist = length(vWp - cameraPosition), gk = smoothstep(60.0, 18.0, dist);
         if (gk > 0.0) { vec2 gc = floor(p * 5.0), gf = fract(p * 5.0) - 0.5; float h = snH(gc); vec3 V = normalize(cameraPosition - vWp);

@@ -220,3 +220,40 @@ export function telescope(L) {
   const x0 = tb.rotation.x;
   return { g, w: 3.6, d: 3.6, h: 4.2, kind: 'scope', react() { tween(0.6, k => { tb.rotation.x = x0 - 0.12 * Math.sin(Math.PI * k); lens.material.opacity = 0.9 * Math.sin(Math.PI * k); }); } };
 }
+
+// ---------------------------------------------------------------- a flower in a pot: a closed bud that opens when its corner is tapped
+export function flower(L, r) {
+  const { mesh, mat, tween, COL } = L, g = new THREE.Group(), pc = r() < 0.5 ? COL.roseLight : 0xf3d9d2;
+  g.add(mesh(lathe('fpot', [[0, 0.03], [0.27, 0.03], [0.30, 0], [0.32, 0.05], [0.40, 0.55], [0.45, 0.56], [0.465, 0.60], [0.465, 0.72], [0.44, 0.745], [0.40, 0.73], [0.38, 0.64], [0, 0.66]], 28), mat(COL.white, { r: 0.45 })), mesh(geo('fsoil', () => new THREE.SphereGeometry(0.39, 18, 5, 0, TAU, 0, 0.6).scale(1.72, 0.55, 1.72).translate(0, 0.51, 0)), mat(0x4a372b, { r: 1 }), 0, 0, 0, false));
+  const green = mat(0x7d9a62, { r: 0.7, side: THREE.DoubleSide });
+  const leaf = geo('fleaf', () => { const q = new THREE.PlaneGeometry(1, 1, 4, 8), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, x = p.getX(i), w = 0.30 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.95)), 0.7), a = 1.15 - 1.25 * t; p.setXYZ(i, x * w, 0.78 * t * (1 - 0.32 * t * t), 0.62 * t * t + Math.abs(x) * w * 0.4 * Math.cos(a)); } q.computeVertexNormals(); return q; });
+  g.add(mesh(geo('fgreen', () => bake([[tube('fstem', [[0, 0.68, 0], [0.03, 1.0, 0.02], [-0.02, 1.3, 0], [0, 1.56, 0]], 0.032, 12, 6)], [leaf, M4(0, 0.68, 0, 0, 0.5, 0)], [leaf, M4(0, 0.66, 0, 0, 2.5, 0, 0.9)], [leaf, M4(0, 0.70, 0, 0, 4.4, 0, 0.75)], [lathe('sepal', [[0, 0], [0.05, 0.01], [0.10, 0.06], [0.11, 0.09]], 12), M4(0, 1.52, 0)]])), green));
+  const head = new THREE.Group(); head.position.y = 1.58; g.add(head);
+  const petal = geo('petal', () => { const q = new THREE.PlaneGeometry(1, 1, 6, 7), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, x = p.getX(i), w = 0.36 * Math.pow(Math.sin(Math.PI * (0.10 + 0.80 * t)), 0.8); p.setXYZ(i, x * w, 0.44 * t * (1 - 0.06 * (2 * x) ** 2 * t), 0.10 * Math.sin(t * Math.PI) - 0.34 * w * (2 * x) ** 2 * 0.5 + 0.02 * Math.sin(x * 14) * t); } q.computeVertexNormals(); return q; });
+  const pm = mat(pc, { r: 0.7, side: THREE.DoubleSide }), P = []; for (let k = 0; k < 10; k++) { const inner = k > 4, h = new THREE.Group(), p = mesh(petal, pm); h.rotation.order = 'YXZ'; h.rotation.y = k * TAU / 5 + (inner ? 0.63 : 0); p.position.z = 0.03; p.scale.setScalar(inner ? 0.82 : 1); h.add(p); head.add(h); P.push([h, inner ? -0.12 : -0.02, inner ? 0.75 : 1.2]); }
+  const heart = mesh(geo('fheart', () => bake([[new THREE.SphereGeometry(0.085, 12, 8), M4(0, 0.05, 0, 0, 0, 0, 1, 0.7, 1)], ...Array.from({ length: 12 }, (_, i) => [new THREE.SphereGeometry(0.02, 6, 4), M4(Math.cos(i * TAU / 12) * 0.12, 0.12, Math.sin(i * TAU / 12) * 0.12)])])), mat(COL.ochre, { r: 0.8 }), 0, 0, 0, false); head.add(heart);
+  const set = (k) => { for (const [h, a, b] of P) h.rotation.x = a + (b - a) * k; heart.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * k)); }; set(0); let open = false;
+  return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() { if (!open) { open = true; tween(0.55, k => set(1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2)); } } };      // (once open it stays open: no twitch on later taps)
+}
+
+// ---------------------------------------------------------------- her chest of drawers: a moulded top, panelled fronts, cup pulls, bracket feet
+export function chest(L, r) {
+  const { mesh, mat, rbox, rboxLite, tween, COL, makeBooks } = L, g = new THREE.Group(), W = 3.4, D = 1.9, H = 2.7, Z = D / 2 - 0.05, dark = mat(COL.woodDark, { r: 0.6 }), mid = mat(COL.woodMid, { r: 0.6 }), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
+  g.add(mesh(geo('chestBody', () => bake([[rbox(W - 0.12, H - 0.32, D - 0.14, 0.05), M4(0, 0.30 + (H - 0.32) / 2, -0.02)], [rbox(W + 0.02, 0.15, D + 0.02, 0.06), M4(0, 0.32, 0)], [rbox(W + 0.06, 0.09, D + 0.06, 0.04), M4(0, H - 0.02, 0)],
+    ...[-1, 1].flatMap(x => [-1, 1].map(z => [lathe('cfoot', [[0, 0], [0.10, 0], [0.14, 0.03], [0.16, 0.10], [0.12, 0.17], [0.09, 0.20], [0.15, 0.26], [0, 0.26]], 14), M4(x * (W / 2 - 0.22), 0, z * (D / 2 - 0.22))]))])), dark));
+  g.add(mesh(rbox(W + 0.22, 0.13, D + 0.2, 0.06), mid, 0, H + 0.085, 0));
+  const front = geo('chestFront', () => bake([[rbox(W - 0.36, 0.64, 0.12, 0.03)], [rbox(W - 0.62, 0.40, 0.08, 0.035), M4(0, 0, 0.055)]])), pulls = geo('chestPulls', () => bake([-0.85, 0.85].flatMap(x => [[lathe('rose2', [[0, 0], [0.10, 0], [0.10, 0.02], [0, 0.035]], 14), M4(x - 0.17, 0.02, 0.09, Math.PI / 2, 0, 0, 0.62)], [lathe('rose2', []), M4(x + 0.17, 0.02, 0.09, Math.PI / 2, 0, 0, 0.62)], [tube('bail', [[-0.17, 0.02, 0.02], [-0.16, -0.05, 0.05], [-0.08, -0.105, 0.06], [0.08, -0.105, 0.06], [0.16, -0.05, 0.05], [0.17, 0.02, 0.02]], 0.019, 18, 6), M4(x, 0, 0.09)]]).concat([[lathe('rose2', []), M4(0, 0.06, 0.09, Math.PI / 2, 0, 0, 0.5, 1, 0.75)]])));
+  const box = geo('chestTray', () => { const B = rboxLite; return bake([[B(W - 0.6, 0.05, 1.0, 0.01), M4(0, -0.24, -0.55)], [B(0.06, 0.44, 1.0, 0.01), M4(-W / 2 + 0.33, -0.04, -0.55)], [B(0.06, 0.44, 1.0, 0.01), M4(W / 2 - 0.33, -0.04, -0.55)]]); });
+  const dr = []; for (let i = 0; i < 3; i++) { const o = new THREE.Group(); o.position.set(0, 0.76 + i * 0.75, Z); o.add(mesh(front, mid), mesh(pulls, brass, 0, 0, 0, false), mesh(box, mat(0xa98a68, { r: 0.85 }), 0, 0, 0, false)); g.add(o); dr.push(o); }
+  // something small on top
+  const top = r() < 0.5 ? flower(L, r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g); let next = 0;
+  return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() { const o = dr[next % 3]; next++; const out = o.userData.out = !o.userData.out; tween(0.3, k => { const e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; o.position.z = out ? Z + 0.55 * e : Z + 0.55 * (1 - e); }); top.react(); } };
+}
+
+// ---------------------------------------------------------------- a floor cushion: plump, a button drawn into the middle, piping round its seam
+export function cushionGeo(w, h) {
+  return geo(`plump${w},${h}`, () => { const g = softCushion(w, h, w).clone(), p = g.attributes.position, sg = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), pts = [];
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w, z = p.getZ(i) / w, q = Math.hypot(x, z), a = Math.atan2(z, x); p.setY(i, p.getY(i) * (1 - 0.42 * Math.exp(-q * q / 0.010) - 0.05 * Math.exp(-q * q / 0.06) * (1 + Math.cos(a * 8)))); } g.computeVertexNormals();
+    for (let i = 0; i < 48; i++) { const th = i / 48 * TAU, X = sg(Math.cos(th), 0.3), Z = sg(Math.sin(th), 0.3); pts.push(V(X * w / 2 * (1 - 0.05 * (1 - Z * Z)), 0, Z * w / 2 * (1 - 0.05 * (1 - X * X)))); }
+    return bake([[g], [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 72, w * 0.014, 5, true), M4(), [0.80, 0.76, 0.78]], [new THREE.SphereGeometry(w * 0.036, 10, 6), M4(0, h * 0.315, 0, 0, 0, 0, 1, 0.5, 1), [0.72, 0.62, 0.66]]], true); });
+}
