@@ -232,7 +232,7 @@ const sphere = (seg = 18) => geo('s' + seg, () => new THREE.SphereGeometry(1, se
 const cyl = (rt, rb, h, seg = 20, open = false) => geo(`c${rt},${rb},${h},${seg},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open));
 const MATS = new Map();
 export function mat(color, o = {}) {
-  const key = JSON.stringify([color, o]);
+  const key = o.unique ? '' : JSON.stringify([color, o.map ? { ...o, map: o.map.uuid } : o]);     // (a picture by its number: spelling it out packed the whole of it as a PNG each time)
   if (!o.unique && MATS.has(key)) return MATS.get(key);
   const m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.8, metalness: o.m ?? 0,
     emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, transparent: o.op !== undefined, opacity: o.op ?? 1,
