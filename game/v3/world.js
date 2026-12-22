@@ -4072,7 +4072,7 @@ export class World {
     }
     const cubeM = this.pixCubeMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 1.0, roughness: 0.3 });
     const cube = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
-    cube.castShadow = true; cube.receiveShadow = true; this.root.add(cube);
+    cube.castShadow = true; cube.receiveShadow = true; cube.count = cubes.length; cube.visible = cubes.length > 0; this.root.add(cube);      // (with none left, a lone white cube stood where the line starts)
     this.pileSet = { cubes, cube };
   }
   // the big things of the glass room, each beside the way where the camera sees it whole: her bed, the drawers, the low
