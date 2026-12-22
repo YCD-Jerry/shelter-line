@@ -1,14 +1,18 @@
-name: Shelter Windows with music
+name: Shelter Android with music
 on:
   push:
     branches: [codex/restore-music-picker]
 permissions:
   contents: read
 jobs:
-  windows:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Download existing audio assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -16,20 +20,32 @@ jobs:
           gh release download v2.0.2 --pattern '*.mp3' --output /tmp/shelter.mp3
           gh release download v2.0.2 --pattern '*.apk' --output /tmp/shelter.apk
           unzip -p /tmp/shelter.apk assets/www/audio/clear.mp3 > /tmp/clear.mp3
-          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deb71df00  /tmp/shelter.mp3' | sha256sum -c -
-      - name: Build and verify Windows package
+          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deB71df00  /tmp/shelter.mp3' | tr 'A-F' 'a-f' | sha256sum -c -
+      - name: Install build tools
         run: |
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.1'
           sudo apt-get update
-          sudo apt-get install -y nsis ffmpeg p7zip-full
-          python3 pack/stage.py /tmp/shelter-www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3
-          bash pack/windows/build.sh /tmp/shelter-www "$PWD/Shelter-2.0.3-windows-setup.exe" 2.0.3
-          7z x -y -o/tmp/shelter-installer-check Shelter-2.0.3-windows-setup.exe >/dev/null
-          song=$(find /tmp/shelter-installer-check -name shelter_film_version.mp3 -print -quit)
-          test -n "$song"
-          cmp "$song" /tmp/shelter-www/audio/shelter_film_version.mp3
-          sha256sum Shelter-2.0.3-windows-setup.exe
+          sudo apt-get install -y ffmpeg
+      - name: Build and verify signed APK
+        env:
+          SHELTER_KEY_B64: ${{ secrets.SHELTER_CODEX_BUILD_KEY }}
+          SHELTER_KS_PASS: ${{ secrets.SHELTER_CODEX_BUILD_PASS }}
+        run: |
+          umask 077
+          export SHELTER_KEYSTORE="$RUNNER_TEMP/shelter-release.p12"
+          trap 'rm -f "$SHELTER_KEYSTORE"' EXIT
+          printf '%s' "$SHELTER_KEY_B64" | base64 -d > "$SHELTER_KEYSTORE"
+          unset SHELTER_KEY_B64
+          python3 pack/stage.py /tmp/shelter-www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3 --android
+          bash pack/android/build.sh /tmp/shelter-www "$PWD/Shelter-2.0.3-android.apk" 2.0.3
+          signer="$ANDROID_HOME/build-tools/35.0.1/apksigner"
+          old=$($signer verify --print-certs /tmp/shelter.apk | grep 'certificate SHA-256 digest:')
+          new=$($signer verify --print-certs Shelter-2.0.3-android.apk | grep 'certificate SHA-256 digest:')
+          test "$old" = "$new"
+          unzip -p Shelter-2.0.3-android.apk assets/www/audio/shelter_film_version.mp3 | cmp - /tmp/shelter-www/audio/shelter_film_version.mp3
+          sha256sum Shelter-2.0.3-android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Shelter-2.0.3-windows
-          path: Shelter-2.0.3-windows-setup.exe
+          name: Shelter-2.0.3-android
+          path: Shelter-2.0.3-android.apk
           compression-level: 0
