@@ -95,12 +95,12 @@ export function bathFloorMat(W) {
 const GE = new Map(), once = (k, f) => { if (!GE.has(k)) GE.set(k, f()); return GE.get(k); };
 const lathe = (k, pts, n = 40) => once(k, () => { const c = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.LatheGeometry(c.getPoints(pts.length * 5), n); });
 const latheS = (k, pts, n = 40) => once(k, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n));     // (straight between the points)
-const join = (parts) => {      // [geometry, matrix] -> one geometry
+export const join = (parts) => {      // [geometry, matrix] -> one geometry
   const pos = [], nor = [], uv = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
   for (const [g0, M] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv; nm.getNormalMatrix(M);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); t ? uv.push(t.getX(i), t.getY(i)) : uv.push(0, 0); } }
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return o; };
-const TR = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
+export const TR = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
 // a skin over several round bodies run together (seen from c every point of it must be in plain sight): f = signed distance
 function skin(f, c, R, nu = 40, nv = 30) {
   const g = new THREE.SphereGeometry(1, nu, nv), p = g.attributes.position, d = new THREE.Vector3();

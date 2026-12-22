@@ -41,6 +41,7 @@ import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, grov
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
 import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
+import { gardenGate, flowerTrough } from './zone_sakura.js';   // the garden gate under the cherries, the street's troughs of flowers
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -2190,13 +2191,8 @@ function makeVending(r) {
 }
 // a long concrete planter with clipped shrubs and a few flowers (a corner of the street; nothing happens to it)
 function makePlanter(r) {
-  const g = new THREE.Group(), B = UNITB();
-  const b = mesh(B, mat(0xbab4a8, { r: 0.92 }), 0, 0, 0); b.scale.set(1.4, 0.5, 0.55); g.add(b);
-  const soil = mesh(B, mat(0x4a3a2e, { r: 1 }), 0, 0.5, 0, false); soil.scale.set(1.3, 0.02, 0.45); g.add(soil);
-  const lm = mat(0x5e8c4a, { r: 0.85 });
-  for (let k = 0; k < 3; k++) { const o = mesh(sphere(10), lm, -0.45 + k * 0.45, 0.68, 0); o.scale.set(0.32, 0.26, 0.26); g.add(o); }
-  const fm = [mat(0xf2a6c0, { r: 0.6 }), mat(0xfff2f6, { r: 0.6 }), mat(0xf6d660, { r: 0.6 })];
-  for (let k = 0; k < 6; k++) g.add(sc(mesh(sphere(6), fm[k % 3], -0.6 + r() * 1.2, 0.82 + r() * 0.12, (r() - 0.5) * 0.3, false), 0.07));
+  const hl = MATS.get('hedgeCard') || (MATS.set('hedgeCard', setWind(PL.leafMat(PL.leafTex([0x3e6a36, 0x4a7a3e, 0x35603a, 0x5a8a46], 'small', 7)), 0.03, 2, 1.2)), MATS.get('hedgeCard')), q = burn(r, 18);
+  const g = flowerTrough({ mat, mesh, rbox, sphere }, (k) => PL.bushGeo(80 + k, { W: 0.7, H: 0.9 }).leaves, hl, q);
   return { g, w: 1.45, d: 0.6, h: 0.95, kind: 'planter' };
 }
 // a traffic cone, red with white bands, on a black square foot
@@ -2360,7 +2356,7 @@ const blossomGeo = (k) => geo('blossomS' + k, () => {      // a lump of blossom:
 function makeCherry(r, s = 1) {          // (round 16) an old cherry: a leaning trunk that forks, crooked limbs, clouds of blossom clusters drawn flower by flower
   const g = new THREE.Group(), T = PL.broadTreeGeo(Math.floor(r() * 5) + 40, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 });
   const w = mesh(T.wood, PL.barkMat(0x4e3a34), 0, 0, 0); w.castShadow = true; g.add(w);
-  const lm = MATS.get('cherryCard') || (MATS.set('cherryCard', setWind(PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1)), 0.05, 2, 6)), MATS.get('cherryCard'));
+  const lm = MATS.get('cherryCard') || (MATS.set('cherryCard', setWind(PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1), { emissive: 0xf29cc0, ei: 0.16 }), 0.05, 2, 6)), MATS.get('cherryCard'));
   const lv = mesh(T.leaves, lm, 0, 0, 0); lv.castShadow = true; g.add(lv);
   g.scale.setScalar(s); g.rotation.y = r() * 6.28;
   return { g, w: 1, d: 1, h: (T.top + 0.6) * s, crown: (T.spread + 1) * s, kind: 'cherry' };
@@ -5418,6 +5414,7 @@ export class World {
     o.wipe = 0; o.wipeA = 0;   // (bar 21.3's white sweep taken out 2026-12-19: Jerry, a switch from red canyon to red canyon means nothing)
     o.pix = 0;   // (no white-out between the aurora and the meadow: the night turns to morning in plain sight, auroraUpdate)
     if (beat > 270.6 && beat < 271.9) o.pix = Math.max(o.pix || 0, 0.34 * Math.sin(Math.PI * (beat - 270.6) / 1.3));   // bar 68.7: the tablet glitches (the film), and the memory comes
+    PL.LEAFU.sk.value = o.sketch;
     return o;
   }
   takeCrown(cr) {
@@ -7704,20 +7701,16 @@ export class World {
         }
       }
       // falling petals over the path
-      { const n = this.low ? 240 : 480, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color();
+      { const n = this.low ? 240 : 480, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, e: 0xe08aa8, ei: 0.4, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color();
         for (let i = 0; i < n; i++) { const c = A.at(-4 + r() * (A.AL + 10), (r() - 0.5) * 30); L.push({ x: c.x, z: c.z, y0: r() * 9, sp: 0.6 + r() * 0.6, ph: r() * 6.28, s: 0.14 + r() * 0.1 }); im.setColorAt(i, cc.set(SAKURAC[i % SAKURAC.length])); }
         im.frustumCulled = false; add('sakura', im, SAKURA, 3, false); this.sakPetals = { im, L };
       }
       // the doorway at the end: a dark garden gate in a hedge, its opening full of white light; the line runs into it
-      { const k = segAt(P, WSPACE), d = P[k].dir, p = this.posAt(WSPACE), g = new THREE.Group(), wd = mat(0x3a2a22, { r: 0.7 }), roofM = mat(0x40403e, { r: 0.6 }), B = UNITB();
-        const box = (w, h, dd, m, x, y, z) => { const o = mesh(B, m, x, y, z); o.scale.set(w, h, dd); g.add(o); return o; };
-        const HW = 3.9, HG = 4.6;
-        for (const s of [-1, 1]) { box(0.42, HG, 0.42, wd, s * HW, 0, 0); box(0.6, 0.3, 0.6, mat(0x8a857a, { r: 0.9 }), s * HW, 0, 0); }
-        box(2 * HW + 1.4, 0.36, 0.44, wd, 0, HG - 0.5, 0); box(2 * HW + 0.6, 0.22, 0.3, wd, 0, HG - 1.3, 0);
-        const rf = mesh(hipRoofGeo(2 * HW + 2.2, 1.9, 0.75), roofM, 0, HG - 0.14, 0); g.add(rf);
+      { const k = segAt(P, WSPACE), d = P[k].dir, p = this.posAt(WSPACE), g = new THREE.Group();
+        const HW = 3.9, HG = 4.6; g.add(gardenGate({ mat, mesh, rbox, cyl }, HW, HG));      // (zone_sakura.js)
         const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
         const L = mesh(geo('doorLight', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)), lm, 0, 0.1, 0.05, false); L.scale.set(2 * HW - 0.4, HG - 1.5, 1); L.renderOrder = 5; g.add(L);
-        const h = glow(0xffffff, 11, 0.8); h.position.set(0, 3.6, -0.6); g.add(h);
+        { const h = new THREE.Mesh(new THREE.PlaneGeometry(12, 9), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffffff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); h.position.set(0, 2.2, 0.04); h.renderOrder = 5; g.add(h); }      // (its halo lies in the opening's own plane: a sprite cut through the roof and left half of it pale)
         // the hedge either side: leafy masses (round 19 pass 2: the row of dark green spheres read as a caterpillar of pills)
         const hl = MATS.get('hedgeCard') || (MATS.set('hedgeCard', setWind(PL.leafMat(PL.leafTex([0x3e6a36, 0x4a7a3e, 0x35603a, 0x5a8a46], 'small', 7)), 0.03, 2, 1.2)), MATS.get('hedgeCard'));
         for (const s of [-1, 1]) for (let x = HW + 0.7; x < HW + 12.5; x += 0.95 + r() * 0.35) {

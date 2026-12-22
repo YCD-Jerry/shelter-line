@@ -226,15 +226,16 @@ function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false) {
 // (bloom: open five-cornered blossoms facing out instead), lit as part of the crown, every one its own shade
 const _t = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3(), _p2 = new THREE.Vector3();
 function foliage(A, R, r, skin, crown, aoF, bloom) {
-  const len = bloom ? 0.075 + 0.022 * Math.min(1.5, R) : 0.13 + 0.1 * Math.min(2, R), area = 10.5 * R * R, N = Math.round(Math.min(bloom ? 300 : 420, area * (bloom ? 1.15 : 0.95) / (len * len * (bloom ? 5 : 1.6)) ));
+  const len = bloom ? 0.058 + 0.026 * Math.min(1.5, R) : 0.13 + 0.1 * Math.min(2, R), area = 10.5 * R * R, N = Math.round(Math.min(bloom ? 300 : 420, area * (bloom ? 1.15 : 0.95) / (len * len * (bloom ? 5 : 1.6)) ));
   for (let i = 0; i < N; i++) {
     const y = 1 - 1.62 * (i + r()) / N, th = i * 2.39996 + r() * 0.8, q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(th) * q, z = Math.sin(th) * q;
     skin(x, y, z, _v); const d = crown(_v, x, y, z, 0.6), a = aoF(_v, d) * (0.84 + 0.3 * r() + 0.1 * y), S = len * (0.7 + 0.6 * r()), base = A.count;
     _o.set(x, y, z); _t.set(r() - 0.5, r() - 0.7, r() - 0.5); _t.addScaledVector(_o, -_t.dot(_o)).normalize(); _w.crossVectors(_o, _t);      // out of the skin; along it (hanging); across
     const push = (P3, c) => { A.p.push(P3.x, P3.y, P3.z); A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(a * c, a * c, a * c); A.u.push(P3.x / TILE, P3.y / TILE); };
     if (bloom) {
-      const tilt = (r() - 0.5) * 1.3, rot = r() * 6.28; _t.addScaledVector(_o, tilt).normalize(); _w.addScaledVector(_o, (r() - 0.5) * 0.9).normalize(); _v.addScaledVector(_o, S * 0.45);
-      for (let k = 0; k < 5; k++) push(_p2.copy(_v).addScaledVector(_t, Math.cos(rot + k * 1.2566) * S).addScaledVector(_w, Math.sin(rot + k * 1.2566) * S), 1.02 + 0.1 * (k % 2));
+      const tilt = (r() - 0.5) * 1.3, rot = r() * 6.28; _t.addScaledVector(_o, tilt).normalize(); _w.addScaledVector(_o, (r() - 0.5) * 0.9).normalize(); { const q2 = r(), out = q2 * q2 * q2; _v.addScaledVector(_o, S * 0.4 + out * R * 0.75); if (out > 0.2) _v.y -= out * R * 0.25; }      // (some stand well out on their twigs: an airy edge)
+      const pk = r(), tg = 1 - 0.13 * pk, tb = 1 - 0.07 * pk, push5 = (P3, c) => { push(P3, c); const L = A.c.length; A.c[L - 2] *= tg; A.c[L - 1] *= tb; };
+      for (let k = 0; k < 5; k++) push5(_p2.copy(_v).addScaledVector(_t, Math.cos(rot + k * 1.2566) * S).addScaledVector(_w, Math.sin(rot + k * 1.2566) * S), 1.02 + 0.1 * (k % 2));
       A.i.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
     } else {
       const up = 0.35 + 0.75 * r(), W = S * (0.3 + 0.12 * r()); _t.addScaledVector(_o, up).normalize();
@@ -248,20 +249,29 @@ function foliage(A, R, r, skin, crown, aoF, bloom) {
 }
 // ------------------------------------------------------------------ materials
 const DS_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
+// while the picture is a line drawing (post 'sketch' draws the edges of the light) the crowns go flat, in a few big curved
+// patches: their outline and some loose inner strokes are drawn, not every leaf. World.fx sets it.
+export const LEAFU = { sk: { value: 0 } };
+const FLATGL = `
+  float lfh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+  float lfn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lfh(i), lfh(i + vec3(1, 0, 0)), f.x), mix(lfh(i + vec3(0, 1, 0)), lfh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lfh(i + vec3(0, 0, 1)), lfh(i + vec3(1, 0, 1)), f.x), mix(lfh(i + vec3(0, 1, 1)), lfh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+const FLATOUT = `if (uSk > 0.001) { float q = lfn(vMP * 1.5); outgoingLight = mix(outgoingLight, vec3(0.05, 0.07, 0.05) * (1.0 + 1.4 * step(0.44, q) + 2.0 * step(0.6, q)), smoothstep(0.0, 0.5, uSk)); }
+#include <opaque_fragment>`;
 // leaves: drawn clusters, cut out where the drawing is clear; both sides lit as the outside of the crown
 export function leafMat(map, opts = {}) {
   if (map.userData.solid) {     // leaf masses: the leaves laid on in three directions (no seams, no pinch at the poles)
     const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
-    m.onBeforeCompile = (sh) => {
+    m.onBeforeCompile = (sh) => { sh.uniforms.uSk = LEAFU.sk;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <map_fragment>', `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT).replace('#include <map_fragment>', `
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
         vec3 tp = vMP / ${TILE.toFixed(2)};
         vec4 sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
         diffuseColor *= sampledDiffuseColor;`).replace('#include <normal_fragment_begin>', DS_NORMAL); };
     m.customProgramCacheKey = () => 'leafMass'; return m; }
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
-  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL); };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uSk = LEAFU.sk; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <common>', '#include <common>\nvarying vec3 vMP; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT); };
   m.customProgramCacheKey = () => 'leafCard';
   return m;
 }
@@ -300,9 +310,9 @@ export function broadTreeGeo(seed, o = {}) {
       }
     }
     // foliage clumps: at every twig end, then over the shell (more on top than below), a few deeper in
-    const clumps = [], rc = o.clumpR || spread * (style === 'weep' ? 0.25 : 0.34);
+    const clumps = [], rc = o.clumpR || spread * (style === 'weep' ? 0.165 : 0.34);      // (cherries: many small clouds of blossom with air between them)
     for (const t of tips) clumps.push({ c: t, R: rc * (0.85 + r() * 0.3) });
-    const nF = Math.round((o.fill ?? (style === 'weep' ? 0.75 : 1)) * spread * spread * 2.2);
+    const nF = Math.round((o.fill ?? (style === 'weep' ? 1.7 : 1)) * spread * spread * 2.2);
     for (let i = 0; i < nF; i++) {
       const a = r() * 6.283, u = r() * 2 - 1, e = Math.asin(u) * (u < 0 ? 0.65 : 1), k = 0.72 + r() * 0.3;
       clumps.push({ c: new THREE.Vector3(mid.x + Math.cos(a) * Math.cos(e) * spread * k, mid.y + Math.sin(e) * Ry * k, mid.z + Math.sin(a) * Math.cos(e) * spread * k), R: rc * (0.8 + r() * 0.35) });
