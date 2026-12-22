@@ -10,12 +10,13 @@ import * as play from './play.js';
 import * as shrine from './shrine.js';
 import * as japan from './japan.js';
 import * as street from './street.js';
+import * as market from './market.js';
 import * as workshop from './workshop.js';
 import * as xmas from './xmas.js';
 import * as sky from './sky.js';
 
-export const GROUPS = { plants: '植物', rocks: '石头和雪', ruins: '古城遗迹', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
-const FILES = { plants, rocks, ruins, crystals, room, home, play, shrine, japan, street, workshop, xmas, sky };
+export const GROUPS = { plants: '植物', rocks: '石头和雪', ruins: '古城遗迹', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', market: '夜市', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
+const FILES = { plants, rocks, ruins, crystals, room, home, play, shrine, japan, street, market, workshop, xmas, sky };
 // id, Chinese name, size, triangles, its own options (a number or a yes/no: the value it takes when left out; a list: the choices,
 // the first is used or the seed picks one). Every one also takes seed, scale and colors { role: colour }
 const ROWS = {
@@ -137,6 +138,21 @@ const ROWS = {
     ['trafficCone', '路锥', [0.8, 1.3, 0.8], 844],
     ['utilityPole', '电线杆', [1.9, 9.2, 1.8], 3648],
     ['vendingMachine', '自动贩卖机', [1.5, 2.7, 1.1], 8300, { variant: [0, 1, 2] }],
+  ],
+  market: [
+    ['fruitCrates', '水果筐', [3.1, 1.4, 1.8], 2972],
+    ['hangSign', '竖招牌', [0.4, 4, 2], 164, { hue: ['amber', 'teal', 'rose'], light: false }],
+    ['lanternPole', '灯笼杆', [1.4, 3.2, 0.9], 670, { light: false }],
+    ['lanternString', '灯笼串', [12.3, 5.3, 0.9], 3302, { length: 12, height: 5.2, count: 7, poles: true, light: false }],
+    ['marketGate', '牌坊', [15.8, 10.5, 4.2], 9434, { light: false }],
+    ['matStall', '地摊', [5.4, 0.9, 2.5], 4440, { light: false }],
+    ['parasol', '纸伞桌', [3.4, 4.7, 3.6], 1448, { open: false }],
+    ['shopHouse', '沿街铺面', [7.5, 13.2, 5.1], 4591, { floors: [3, 2, 1], lit: 0.55 }],
+    ['shopRow', '一排铺面', [30.2, 13.2, 5.4], 20536, { count: 4, floors: [3, 2, 1], lit: 0.55 }],
+    ['signBoard', '立牌', [1.5, 2.1, 0.8], 310, { hue: ['amber', 'teal', 'rose'], light: false }],
+    ['stall', '小摊', [5.6, 4.7, 3.5], 4760, { kind: ['soup', 'buns', 'fruit', 'skewer', 'tea'], roof: ['awning', 'gable'], cloth: [0, 1, 2, 3, 4], light: false }],
+    ['steamers', '蒸笼', [1.3, 2.1, 1.3], 936],
+    ['stools', '塑料凳', [1.8, 1.3, 1.1], 544],
   ],
   workshop: [
     ['crates', '运输箱', [1.6, 1, 1.3], 1520],

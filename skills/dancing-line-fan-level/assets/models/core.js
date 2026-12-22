@@ -57,6 +57,7 @@ export const once = (k, f) => { k = SIG + k; let v = ONCE.get(k); if (v === unde
 // toward +z, is in metres (the line is 0.8 wide), and carries userData.react where a tap has something to say
 export function model(id, meta, build) {
   const make = (opts = {}) => {
+    if (opts.seed !== undefined) opts = { ...opts, seed: Math.abs(Math.round(opts.seed)) || 0 };      // 0, -3 and 2.7 are seeds too: makers count with them
     const r = rngOf((opts.seed ?? 1) * 7919 + 17), was = [SWAP, SIG]; let p;
     if (opts.colors) { SWAP = swapOf(meta.colors, opts.colors); SIG = [...SWAP].join('/') + '|'; }
     try { p = build(opts, r); } finally { [SWAP, SIG] = was; }

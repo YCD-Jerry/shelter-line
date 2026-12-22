@@ -54,7 +54,7 @@ export const makeLowTable = prop('lowTable', 1.9, { colors: { top: 0x8a5a34, leg
   g.add(mesh(cyl(0.6, 0.6, 0.07, 32, true), edge, 0, H - 0.1, 0, false));
   for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; g.add(mesh(rbox(0.07, H - 0.06, 0.07, 0.02), edge, Math.cos(a) * 0.52, (H - 0.06) / 2, Math.sin(a) * 0.52)); }
   // the teapot: a squat glazed body, lid and knob, a spout and a cane handle over the top
-  const glaze = mat([0x4a6a5a, 0x7a4a3a, 0x3a4a6a][((o.seed ?? 1) - 1) % 3], { r: 0.25 }), tp = new THREE.Group(); tp.position.set(-0.22, H, 0.12); g.add(tp);
+  const glaze = mat([0x4a6a5a, 0x7a4a3a, 0x3a4a6a][((o.seed ?? 1) + 2) % 3], { r: 0.25 }), tp = new THREE.Group(); tp.position.set(-0.22, H, 0.12); g.add(tp);
   const body = mesh(sphere(16), glaze, 0, 0.1, 0); body.scale.set(0.15, 0.11, 0.15); tp.add(body);
   tp.add(mesh(cyl(0.08, 0.09, 0.025, 16), glaze, 0, 0.2, 0, false)); tp.add(sized(mesh(sphere(8), glaze, 0, 0.225, 0, false), 0.025));
   const sp = mesh(cyl(0.014, 0.03, 0.14, 8), glaze, 0.17, 0.13, 0, false); sp.rotation.z = -0.9; tp.add(sp);

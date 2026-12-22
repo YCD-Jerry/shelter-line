@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Kit, PAINT, WOOD, CLOTH, METAL, GLAZE, PAPER, LEAF, craft, box, lathe, ball, TOR, tube, rod, sheet, blade, folded, pull, kitBook,
   mesh, mat, sphere, cyl, rbox, rboxLite, once, canvasTex, tileTex, glow, tween, ease, held, model, place, clamp, lerp, smooth, V3, TAU, rngOf, pick, css } from './core.js';
 
-const nth = (o, n) => (o.variant ?? (o.colors ? 0 : (o.seed ?? 1) - 1)) % n;       // which of its stock colourings (a repainted one starts from the first)
+const nth = (o, n) => (o.variant ?? (o.colors ? 0 : (o.seed ?? 1) + n - 1)) % n;       // which of its stock colourings (a repainted one starts from the first)
 const COL = { cream: 0xf0e4d0, rose: 0x9a6174, roseLight: 0xc78f9b, blush: 0xe6c0c2, sage: 0x99a48c, slate: 0x7f90a6, ochre: 0xc79a52 };
 const BOOKS = [COL.rose, COL.cream, COL.sage, COL.slate, COL.ochre, COL.roseLight, 0x8c6a58];
 
