@@ -1,45 +1,62 @@
-// Between two times: nothing but white, and people who are only their outlines. The red cord goes ahead through the air, and
-// on the ground is the line the other one drew, some other day, crossing this one again and again. Bright: everything.
-// One accent: the red.
+// Between two times: a floor like still water, a sky with nothing in it but colour, and people who are only their outlines,
+// all of them going somewhere. The red cord goes ahead through the air, and on the ground is the line the other one drew,
+// some other day, crossing this one again and again. Twice a tall doorway stands in the way: who goes in red comes out
+// blue. Bright: everything. One accent: the red.
 import * as THREE from 'three';
-import { tween, ease, held, mesh, once, clamp, tileTex } from 'models/core.js';
-import { groundMat } from '../engine/ground.js';
-import { midline, corners, ring, rng, wave, posAt, PI, TAU, smooth, lerp } from './land.js';
-import { water, withSky, SKY } from './sky.js';
+import { tween, ease, held, mesh, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
+import { midline, corners, ring, rng, posAt, clamp, PI, TAU } from './land.js';
+import { water, SKY } from './sky.js';
 import { trail } from './trail.js';
 import { motes } from './air.js';
 import { ribbon } from './cord.js';
+import { body } from './people.js';
+import { reflects } from './mirror.js';
+import { RED, BLUE } from './story.js';
 
 const B0 = 60, B1 = 72;
-// somebody, seen through mist: a head, a coat, a step
-function walker(seed) {
-  const r = rng(seed * 13), g = new THREE.BufferGeometry(), n = 16, prof = [[0.0, 0], [0.34, 0.02], [0.40, 0.7], [0.44, 1.5], [0.52, 2.2], [0.56, 2.62], [0.48, 2.86], [0.20, 3.0], [0.17, 3.12], [0.27, 3.26], [0.31, 3.5], [0.25, 3.74], [0.0, 3.84]], P = [], I = [];
-  const kid = 1 - 0.16 * r(), wide = 0.85 + r() * 0.3, hair = r() < 0.5 ? 1.22 : 1; prof.forEach(([R, y], i) => { for (let j = 0; j < n; j++) { const a = j / n * TAU, h = i > 7 ? hair : wide, q = i < 3 && Math.abs(Math.sin(a)) > 0.8 ? 0.72 : 1; P.push(Math.cos(a) * R * h * q, y * kid, Math.sin(a) * R * h * 0.62 + (i > 7 ? 0.05 : 0)); } if (i) for (let j = 0; j < n; j++) { const a = (i - 1) * n + j, b = (i - 1) * n + (j + 1) % n, c = a + n, d = b + n; I.push(a, c, b, b, c, d); } });
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
-}
-export function* white(W) {
-  const r = rng(60), L = midline(B0, B1, { w: 4 }), c = posAt(66);
-  const floor = water(420, 420, { deep: 0xe0d6f4, clear: 0.5, ripple: 0.006, glint: 0, name: 'white floor' }); W.add(floor, c.x, c.z, { y: 0 });
-  const sh = mesh(new THREE.PlaneGeometry(200, 200).rotateX(-PI / 2), new THREE.ShadowMaterial({ color: 0x8a7ac0, opacity: 0.28 }), 0, 0, 0, false); sh.name = 'shadows'; W.add(sh, c.x, c.z, { y: 0.012 }); yield;
-  trail(W, 'white', { colour: 0xe8402c, overgrown: 0.36, op: 0.92 });
-  // ---- the people: some near, more behind them, fading into the white; each goes its own way, slowly
-  const MAT = (near) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, clipping: true, uniforms: { t: SKY.t, hor: SKY.hor, gone: { value: null } }, vertexShader: `#include <common>
+// an outline: dark at the head, gone into the light at the feet; aG: how far it has come apart
+const OUTLINE = () => new THREE.ShaderMaterial({ transparent: true, clipping: true, uniforms: { t: SKY.t, hor: SKY.hor }, vertexShader: `#include <common>
+    #include <clipping_planes_pars_vertex>
+    attribute vec4 aP; attribute float aG, aK, aS; uniform float t; varying float vY, vD, vG, vN; varying vec3 vC;
+    void main() { vec3 p = position; float w = t * (1.0 + 0.4 * aP.z) * aP.x + aP.y * 20.0, sw = sin(w * 3.0) * min(1.0, aP.x) * aS, h = aS == 0.0 ? 0.0 : (abs(aS) > 0.9 ? 1.75 : 2.75); if (h > 0.0) { float a = sw * 0.42, y = p.y - h; p.z += -y * sin(a); p.y = h + y * cos(a); }
+      p.z += aP.x > 0.0 ? mod(w * 1.3, 18.0) - 9.0 : 0.0; float r = fract(sin(dot(floor(position.xy * 5.0), vec2(12.98, 78.2))) * 437.5); p += aG * aG * vec3((r - 0.5) * 2.0, 1.0 + 3.0 * r, (fract(r * 7.0) - 0.5) * 2.0); vec4 q = instanceMatrix * vec4(p, 1.0);
+      vY = position.y / 3.7; vG = aG; vC = aK > 3.5 ? vec3(0.9, 0.12, 0.10) : vec3(-1.0); vec4 mvPosition = viewMatrix * modelMatrix * q; vD = -mvPosition.z; vN = normalize((viewMatrix * vec4(mat3(instanceMatrix) * normal, 0.0)).xyz).z; gl_Position = projectionMatrix * mvPosition;
+    #include <clipping_planes_vertex>
+    }`, fragmentShader: `#include <common>
+    #include <clipping_planes_pars_fragment>
+    uniform vec3 hor; varying float vY, vD, vG, vN; varying vec3 vC; void main() {
+    #include <clipping_planes_fragment>
+    float far = smoothstep(22.0, 105.0, vD); vec3 c = mix(vec3(0.66, 0.50, 0.95), vec3(0.13, 0.10, 0.42), smoothstep(0.0, 0.9, vY)); c = mix(c, vec3(0.80, 0.74, 1.0), 0.5 * (1.0 - abs(vN))); if (vC.r > 0.0) c = vC; c = mix(c, hor, far * 0.93); float a = smoothstep(0.0, 0.26, vY) * (1.0 - vG); if (a < 0.02) discard; gl_FragColor = vec4(c, a); }` });
+// the doorway: two thin posts and a beam as high as three people, light along their inner edges, a film of colour between them
+function doorway(from, to) {
+  const g = new THREE.Group(), k = new Kit(2), w = 4.6, h = 8.6; for (const s of [-1, 1]) k.add(box(0.34, h, 0.5, 0.04), 0xffffff, FLAT, s * (w / 2 + 0.17), h / 2, 0); k.add(box(w + 0.68, 0.34, 0.5, 0.04), 0xffffff, FLAT, 0, h + 0.17, 0); k.add(box(w + 1.6, 0.1, 1.1, 0.03), 0xf2ecfa, FLAT, 0, 0.05, 0); const o = craft(k.geo(0)); o.name = 'doorway'; g.add(o);
+  const u = held({ value: 0 }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, uniforms: { k: u, t: SKY.t, a: { value: new THREE.Color(from) }, b: { value: new THREE.Color(to) } }, vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
-      attribute vec3 aP; attribute float aG; uniform float t; varying float vY, vD, vG, vN; void main() { vec4 q = instanceMatrix * vec4(position, 1.0); float w = t * (0.5 + aP.z) + aP.x * 20.0; q.xz += aP.xy * 0.0; q.y += 0.05 * abs(sin(w * 2.0)); q.y += aG * aG * 1.2 * position.y; vY = position.y / 3.8; vG = aG; vec4 mvPosition = viewMatrix * modelMatrix * q; vD = -mvPosition.z; vN = normalize((viewMatrix * vec4(mat3(instanceMatrix) * normal, 0.0)).xyz).z; gl_Position = projectionMatrix * mvPosition;
+      varying vec2 v; void main() { v = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <clipping_planes_vertex>
       }`, fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
-      uniform vec3 hor; varying float vY, vD, vG, vN; void main() {
+      uniform float k, t; uniform vec3 a, b; varying vec2 v; void main() {
       #include <clipping_planes_fragment>
-      float far = smoothstep(14.0, 62.0, vD); vec3 c = mix(vec3(0.44, 0.40, 0.72), vec3(0.72, 0.66, 0.92), vY * 0.7 + 0.3 * (1.0 - vN)); c = mix(c, hor, far * 0.92); float a = (0.62 + 0.3 * (1.0 - vN)) * smoothstep(-0.02, 0.16, vY) * (1.0 - vG); if (a < 0.02) discard; gl_FragColor = vec4(c, a); }` }); return m; };
-  const m = MAT(), who = []; for (let i = 0; i < 260; i++) { const b = 56 + r() * 24, s = (r() < 0.5 ? -1 : 1) * (3.5 + Math.pow(r(), 0.8) * 34), q = L.bank(b, s), k = 0.95 + r() * 0.2; if (W.gap(q.x, q.z) < 2.2 || !W.clear(q.x, q.z, { hw: 0.6, H: 4 * k })) continue; who.push([q.x, q.z, r() * TAU, k]); }
-  const kinds = [0, 1, 2, 3].map(walker), sets = kinds.map(() => []); who.forEach((w, i) => sets[i % 4].push(w)); const folk = [];
-  kinds.forEach((g0, i) => { const g = g0.clone(), n = sets[i].length, im = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), A = new Float32Array(n * 3), G = new Float32Array(n); sets[i].forEach(([x, z, a, k], j) => { im.setMatrixAt(j, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, a), new THREE.Vector3(k, k, k))); A.set([r(), r(), r()], j * 3); folk.push({ x, z, j, ga: null, st: held({ g: 0 }) }); }); const ga = new THREE.InstancedBufferAttribute(G, 1); ga.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', new THREE.InstancedBufferAttribute(A, 3)); g.setAttribute('aG', ga); folk.slice(-n).forEach(f => { f.ga = ga; }); im.name = 'people'; im.castShadow = false; im.frustumCulled = false; im.computeBoundingSphere(); W.add(im); }); yield;
-  // ---- the cord: from beside the start of it to the far end, over the way and beside it
-  const pts = []; for (let i = 0; i <= 30; i++) { const b = B0 - 1.5 + i * 0.5, q = L.bank(b, 7.5 * Math.sin(b * 0.95 + 0.6)); pts.push([q.x, 1.6 + 1.5 * Math.sin(b * 1.3) + 0.9 * Math.sin(b * 0.6), q.z]); } W.add(ribbon(pts, { width: 0.34 }), 0, 0);
+      vec2 p = (v - vec2(0.5, 0.06)) * vec2(4.6, 8.6); float d = length(p), w = sin(d * 2.4 - t * 2.0) * 0.5 + 0.5, e = pow(abs(v.x - 0.5) * 2.0, 5.0) + pow(max(0.0, v.y - 0.6) * 2.5, 5.0); float front = smoothstep(k * 11.0 + 0.4, k * 11.0 - 0.4, d) * step(0.001, k), rim = exp(-pow((d - k * 11.0) / 0.5, 2.0)) * step(0.001, k) * (1.0 - k); vec3 c = mix(a, b, front);
+      gl_FragColor = vec4(mix(c, vec3(1.0), 0.25 + rim * 0.6), clamp((0.20 + 0.12 * w + 0.5 * e) * (1.0 - 0.55 * k) + rim * 0.7, 0.0, 0.95)); }` });
+  const f = mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), m, 0, 0, 0, false); f.name = 'doorway'; g.add(f); g.name = 'doorway'; g.go = () => { tween(1.6, t => { u.value = ease.out(t); }); tween(0.7, t => { const e = t * t * (3 - 2 * t); g.scale.y = Math.max(0.001, 1 - e); g.visible = t < 1; }, 0.45); }; return g;
+}
+export function* white(W) {
+  const r = rng(60), L = midline(B0, B1, { w: 4 }), c = posAt(66), seen = [];
+  const floor = water(620, 620, { deep: 0xf6dcf6, clear: 0.55, ripple: 0.012, glint: 0.25, name: 'white floor', mirror: 0.62 }); W.add(floor, c.x, c.z);
+  const sh = mesh(new THREE.PlaneGeometry(200, 200).rotateX(-PI / 2), new THREE.ShadowMaterial({ color: 0x7a68c8, opacity: 0.22 }), 0, 0, 0, false); sh.name = 'shadows'; W.add(sh, c.x, c.z, { y: 0.012 }); yield;
+  trail(W, 'white', { colour: 0xe8402c, overgrown: 0.36, op: 0.92 });
+  // ---- the doorways, where the line changes
+  const gates = [[64, BLUE, RED], [68, RED, BLUE]].map(([b, x, y], i) => { const p = posAt(b), q = posAt(b + 0.05), d = doorway(...(i ? [BLUE, RED] : [RED, BLUE])); W.add(d, p.x, p.z, { ry: Math.abs(q.x - p.x) > Math.abs(q.z - p.z) ? PI / 2 : 0, solid: false }); W.at(b, () => { d.go(); air.burst(p.x, 2.4, p.z, 40); }); seen.push(d); return p; });
+  // ---- the people: near and far, each on its own way
+  const m = OUTLINE(), who = []; for (let i = 0; i < 420; i++) { const b = 54 + r() * 34, s = (r() < 0.5 ? -1 : 1) * (5 + Math.pow(r(), 0.75) * 46), q = L.bank(b, s), k = 0.92 + r() * 0.16, a = Math.floor(r() * 4) * PI / 2 + (r() - 0.5) * 0.3, walks = s * s > 170 ? 0.7 + r() * 0.5 : 0; if (W.gap(q.x, q.z) < 2.4 || gates.some(p => Math.hypot(p.x - q.x, p.z - q.z) < 5) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.8 * k })) continue; who.push([q.x, q.z, a, k, walks]); }
+  const folk = []; for (let v = 0; v < 4; v++) { const S = who.filter((_, i) => i % 4 === v), n = S.length, g = body(v).clone(), im = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), A = new Float32Array(n * 4), G = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); G.setUsage(THREE.DynamicDrawUsage); S.forEach(([x, z, a, k, w], j) => { im.setMatrixAt(j, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, a), new THREE.Vector3(k, k, k))); A.set([w, r(), r(), r()], j * 4); if (!w) folk.push({ x, z, j, ga: G }); }); g.setAttribute('aP', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aG', G); im.name = 'people'; im.castShadow = false; im.computeBoundingSphere(); im.boundingSphere.radius += 12; im.frustumCulled = false; W.add(im); seen.push(im); } yield;
+  // ---- the cord: high along the right of the way, and at the far end over it and up into the light
+  const pts = []; for (let i = 0; i <= 34; i++) { const b = B0 - 3 + i * 0.6, q = L.bank(b, 9.5 + 2.6 * Math.sin(b * 0.8) - 15 * Math.max(0, (b - 71) / 5)); pts.push([q.x, 4.4 + 1.3 * Math.sin(b * 1.1) + 9 * Math.pow(Math.max(0, (b - 70) / 7), 2), q.z]); } const cord = ribbon(pts, { width: 0.26 }); W.add(cord, 0, 0); seen.push(cord); reflects(W, seen, B0, B1);
   // ---- a tap: a ring on the floor, and whoever stands nearest comes apart into light
-  const air = motes(W, { colour: 0xb9a4f0, seed: 6, size: 0.1, add: false, op: 0.7, drift: [0.1, 0.35, 0.1], up: 4 });
-  for (const q of corners(B0 + 0.4, B1)) { const o = ring(W, q.x, q.z, { R: 9, colour: 0xff6a52, power: 0.0, y: 0.03 }), near = folk.map(f => [f, Math.hypot(f.x - q.x - 3, f.z - q.z - 3)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); W.onTap(q.beat, () => { g.go(); near.forEach((f, i) => { tween(1.1, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); }); near.forEach(f => air.burst(f.x, 1.4, f.z, 16)); }); }
+  const air = motes(W, { colour: 0xb9a4f0, seed: 6, size: 0.12, add: false, op: 0.8, drift: [0.1, 0.35, 0.1], up: 5 }), used = new Set();
+  for (const q of corners(B0 + 0.4, B1)) { const near = folk.filter(f => !used.has(f)).map(f => [f, Math.hypot(f.x - q.x - 5, f.z - q.z - 5)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); near.forEach(f => used.add(f)); W.onTap(q.beat, () => { g.go(); near.forEach((f, i) => { tween(1.2, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); air.burst(f.x, 1.8, f.z, 26); }); }); }
 }
 // on white a ring of light cannot be seen: this one is a ring of the shade's colour
-function rippleOnWhite(W, x, z) { const o = ring(W, x, z, { R: 9, colour: 0x9a86dc, power: 0.75, y: 0.03, secs: 1.6 }); o.material.blending = THREE.NormalBlending; return o; }
+function rippleOnWhite(W, x, z) { const o = ring(W, x, z, { R: 9, colour: 0x9a86dc, power: 0.6, y: 0.03, secs: 1.6 }); o.material.blending = THREE.NormalBlending; return o; }

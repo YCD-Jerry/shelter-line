@@ -3,21 +3,21 @@
 export const LEVEL = {
   id: 'dream-lantern', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '忘了在找谁，还在找', en: 'Still looking, and no longer sure for whom' },
   // the title's own view, in metres from where the line starts: low on the mats, over the braiding stand, out of the window
-  hero: { wide: { p: [-8, 2.6, -7], t: [8, 3.6, 10], fov: 46 }, tall: { p: [-8.5, 3.0, -7.5], t: [6, 4.6, 7], fov: 66 } },
+  hero: { wide: { p: [-7, 2.6, -6.6], t: [6, 3.6, 10], fov: 48 }, tall: { p: [-8.5, 3.0, -7.5], t: [6, 4.6, 7], fov: 66 } },
 };
 
 // Where the camera stands (engine/camera.js). High where the way needs reading, low where the sky is the thing to see:
 // the railway, the crater's rim, the end. look: metres the camera looks over the line, so that the sky comes into the picture
 export const VIEWS = [
-  { b: 0, turn: -6, tilt: -8, far: 1.0 },
-  { b: 9, turn: 4, tilt: -10, far: 1.0, ease: 6 },
+  { b: 0, turn: 10, tilt: -15, far: 1.16, look: 3.0, fov: 8 },
+  { b: 9, turn: 6, tilt: -14, far: 1.12, look: 2.4, fov: 6, ease: 6 },
   { b: 19, turn: 8, tilt: -13, far: 1.12, look: 2.4, fov: 4, ease: 5 },
   { b: 28, turn: 2, tilt: -11, far: 1.1, look: 1.6, fov: 3, ease: 6 },
   { b: 35.5, turn: -30, tall: -34, tilt: -21, far: 1.25, look: 4.6, fov: 10, ease: 5 },
   { b: 39, turn: -26, tall: -30, tilt: -21, far: 1.25, look: 4.6, fov: 10, ease: 2 },
   { b: 44, turn: -3, tilt: -15, far: 1.14, look: 3.6, fov: 8, ease: 5 },
   { b: 54, turn: 6, tilt: -17, far: 1.18, look: 4.6, fov: 10, ease: 7 },
-  { b: 64, turn: 0, tilt: 4, far: 1.05, ease: 6 },
+  { b: 63.5, turn: 0, tilt: -15, far: 1.16, look: 3.8, fov: 8, ease: 5 },
   { b: 73, turn: 3, tilt: -17, far: 1.3, look: 4.6, fov: 9, ease: 5 },
   { b: 80, turn: -4, tilt: -9, far: 1.14, look: 1.6, fov: 3, ease: 6 },
   { b: 86.5, turn: -6, tilt: -8, far: 1.05, ease: 5 },

@@ -181,7 +181,7 @@ const FINISH_F = /* glsl */`
     // just behind the front (the side where the new place already is) things still glow a little, and cool down in a few metres
     float lkK = clamp(uLkSweep.x, 0.0, 1.0);
     float lkD = uLkFront.z + uLkFront.w * lkK * lkK * (3.0 - 2.0 * lkK) - dot(vLkW.xz, uLkFront.xy);   // metres behind the front
-    outgoingLight += uLkFrontC * (0.45 * exp(-lkD * 0.9) * step(0.0, lkD)) * (0.35 + diffuseColor.rgb);
+    outgoingLight += uLkFrontC * (0.45 * exp(-max(lkD, 0.0) * 0.9) * step(0.0, lkD)) * (0.35 + diffuseColor.rgb);
   }
   if (uLkPool > 0.001) {                         // the light gathers where the line is: away from it things go down toward the shade's colour
     float lkFar = smoothstep(7.0, 34.0, length(vLkW.xz - uLkHead));
