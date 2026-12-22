@@ -216,3 +216,27 @@ export function groveUpdate(beat, dt, t, head) {
 export function koiTap(x, z) { if (S) for (const k of S.K) if (Math.hypot(k.x - x, k.z - z) < 10) k.boost = 1; }
 // (what changes here while the level plays: put back after a fall, rewind.js)
 known(() => [S]); held([LANE]);
+
+// ------------------------------------------------------------------ the lotus leaves (Jerry 2026-12-22: make them 3D)
+// A leaf one metre across the half, facing up. 22 veins stand up as ridges with the blade sunk between them (the drawn
+// veins of lilyPadTex lie on the same angles); the rim waves and rolls over. 'float': lies on the water, a notch in it,
+// its rim turned up. 'cup': the kind that stands on a stalk, dished to the middle, one side hanging lower
+export function lotusLeaf(kind = 'float', seed = 1) {
+  const cup = kind === 'cup', nv = 22, na = nv * 2, rad = cup ? [0.05, 0.2, 0.45, 0.7, 0.9, 1, 0.985] : [0.05, 0.25, 0.55, 0.82, 0.95, 1, 1.03];
+  const p = [], uv = [], c = [], ix = [], gap = cup ? 0 : 0.13, r = rngOf(seed * 97 + (cup ? 5 : 0)), h0 = r() * 6.28, h1 = r() * 6.28;
+  const step = Math.PI * 2 / na, n0 = cup ? 0 : 1, n1 = cup ? na : na - 1, row = n1 - n0 + 1, nr = rad.length;
+  for (let j = 0; j < nr; j++) for (let i = n0; i <= n1; i++) {
+    let a = i * step; if (gap && i === n0) a = gap; if (gap && i === n1) a = Math.PI * 2 - gap;
+    const d = rad[j], e = Math.min(1, d), vein = i % 2 === 0 ? 1 : 0, wave = Math.sin(a * 5 + h0) * 0.6 + Math.sin(a * 3 + h1) * 0.4;
+    const w = d * (1 + (cup ? 0.05 : 0.025) * wave * e * e), relief = (vein ? 0.012 : -0.016) * Math.sin(Math.PI * Math.min(0.92, e)) * (cup ? 1.5 : 1.15);
+    let y = relief + (cup ? 0.42 * Math.pow(e, 1.5) + 0.075 * wave * e * e * e - 0.07 * Math.sin(a + h1) * e : 0.012 + 0.02 * wave * Math.pow(e, 4) + 0.1 * Math.pow(Math.max(0, (e - 0.72) / 0.28), 2));
+    if (j === nr - 1) y -= cup ? 0.05 : 0.035;                                // the edge rolls over: the leaf has a thickness
+    p.push(Math.cos(a) * w, y, Math.sin(a) * w); uv.push(0.5 + Math.cos(a) * Math.min(1, w) * 0.495, 0.5 - Math.sin(a) * Math.min(1, w) * 0.495);
+    const k = (vein ? 1.14 : 0.86) * (cup ? 0.8 + 0.3 * e : 0.92 + 0.12 * e) * (j === nr - 1 ? 0.7 : j === nr - 2 ? 1.25 : 1); c.push(Math.min(1, k), Math.min(1, k), Math.min(1, k * 0.96));
+  }
+  for (let j = 0; j < nr - 1; j++) for (let i = 0; i < row - 1; i++) { const a = j * row + i, b = a + row; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  const m = p.length / 3; p.push(0, cup ? 0.0 : 0.012, 0); uv.push(0.5, 0.5); c.push(1, 1, 0.9); for (let i = 0; i < row - 1; i++) ix.push(m, i + 1, i);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals();
+  if (cup) { const N = g.attributes.normal; for (let j = 0; j < nr; j++) { const a = j * row, b = a + row - 1, v = [N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)], l = Math.hypot(...v); for (const q of [a, b]) N.setXYZ(q, v[0] / l, v[1] / l, v[2] / l); } }      // (no seam where the round closes)
+  return g;
+}

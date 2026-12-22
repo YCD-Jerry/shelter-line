@@ -130,6 +130,7 @@
   input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
   #skinSeg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 18px; } #skinSeg button { position: relative; padding: 16px 6px 14px; text-align: center; font-size: 14px; letter-spacing: .06em; color: var(--soft); border-radius: 14px; border: 1px solid var(--hair); transition: background .2s, border-color .2s; } #skinSeg button:hover { background: rgba(255,255,255,.05); } #skinSeg button > svg:first-child { display: block; height: 92px; margin: 0 auto 8px; } #skinSeg button.on { color: #fff; border-color: var(--pink); }
   #skinSeg .locked > svg:first-child { opacity: .36; filter: saturate(.4); } #skinSeg .lock { position: absolute; right: 12px; top: 12px; width: 18px; height: 18px; display: none; } #skinSeg .locked .lock { display: block; }
+  .tog.locked { opacity: .35; cursor: default; }
   .shake { animation: shake .35s ease; } @keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
   #skinNote, #placesNote { margin: 0; text-align: center; }
   .about { text-align: center; padding-top: 30px; } .aname { font-weight: 200; font-size: 38px; line-height: 1.3; letter-spacing: .06em; } .about p { margin: 0 0 6px; font-weight: 300; color: var(--soft); font-size: 14px; } .about .ob { margin: 18px 0 30px; }
@@ -274,7 +275,7 @@
         <div class="row"><span data-i18n="guide">引导线</span><button id="guideBtn" class="tog"></button></div>
         <div class="note" data-i18n="guideNote">在地上画出要走的路，拐角有圆圈提示。</div>
         <div class="row"><span data-i18n="auto">自动演示</span><button id="autoBtn" class="tog"></button></div>
-        <div class="note" data-i18n="autoNote">线自己走完全程，不计入纪录。</div>
+        <div class="note" id="autoNote"></div>
         <div class="row" id="vibRow"><span data-i18n="vib">点击震动</span><button id="vibBtn" class="tog"></button></div>
         <div class="row"><span data-i18n="lang">语言</span><div class="seg" id="langSeg2"></div></div>
         <div class="row"><span data-i18n="records">游戏记录</span><button id="clearBtn" class="ob">清除</button></div>

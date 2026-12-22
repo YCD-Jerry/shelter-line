@@ -50,7 +50,7 @@ function wordGeo(text) {
 // run ('z' up to the right, 'x' down to the right: the two directions of the line); up: above the ground; ink: its colour.
 // Each spot was picked by hand: open ground, clear of the way, in the picture on a wide screen and on an upright phone alike
 const PLAN = [
-  { p: 10, f: 4.9, r: -5.8, way: 'x', up: 0.3, ink: 0x4a3218, from: 45.6, to: 62, over: 1.5 },
+  { p: 10, at: 45, f: -0.5, r: -4, way: 'z', up: 0.05, ink: 0x1d4f78, from: 38, to: 46.9 },      // (Jerry 2026-12-22 12:37: not on the heaving stones; on the clean glass floor, the last thing before the line breaks out)
   { p: 20, f: 1, r: 8, way: 'z', up: 0.06, ink: 0xffe2bd, from: 86, to: 102 },
   { p: 30, f: 3.5, r: 6, way: 'z', up: 0.1, ink: 0xffffff, from: 133, to: 160 },
   { p: 40, f: 4, r: -3.3, way: 'z', up: 0.17, ink: 0xf2fff4, from: 191.3, to: 203 },
@@ -83,11 +83,8 @@ export class Signs {
     this.W = W; this.list = [];
     for (const S of PLAN) {
       const b = beatOf(S.p); if (b > W.endBeat - 4) continue;
-      const a = W.posAt(b), [u, v] = WAY[S.way], x = a.x + S2 * (S.f - S.r), z = a.z + S2 * (S.f + S.r), y = (S.y ?? W.groundAt(x, z)) + (S.up || 0);
+      const a = W.posAt(S.at ?? b), [u, v] = WAY[S.way], x = a.x + S2 * (S.f - S.r), z = a.z + S2 * (S.f + S.r), y = (S.y ?? W.groundAt(x, z)) + (S.up || 0);
       const m = new THREE.MeshStandardMaterial({ color: S.ink, emissive: S.ink, emissiveIntensity: S.lit ?? 0.35, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      // (over: metres. The slabs under this one heave and would swallow it: it stays where it is in the picture, but its depth is taken that much nearer)
-      if (S.over) { m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-        gl_Position = projectionMatrix * vec4(mvPosition.xyz * max(0.1, 1.0 - ${S.over.toFixed(2)} / max(0.1, -mvPosition.z)), 1.0);`); }; m.customProgramCacheKey = () => 'signOver' + S.over; }
       const geo = wordGeo(S.p + '%'), N = new Float32Array(geo.attributes.position.count * 3); for (let i = 2; i < N.length; i += 3) N[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
       const g = new THREE.Mesh(geo, m); g.scale.setScalar(SIZE); g.receiveShadow = true; g.renderOrder = 5;          // (after the water and the wet road, which are drawn late too)
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0], 0, u[1]), new THREE.Vector3(v[0], 0, v[1]), new THREE.Vector3(0, 1, 0))); g.position.set(x, y, z); g.visible = false;

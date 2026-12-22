@@ -30,9 +30,11 @@ import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
 import { countTo, loadTo, paint, openPage, drawPlaces, gemCount, standCrowns, showBars } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
+const PERFECT_KEY = 'shelter.perfect';                       // one perfect clear by hand: opens two skins and auto play
+const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
 const MUTE = Q.has('mute');
 let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see the header)
-let AUTO = Q.has('auto') || AT !== null;
+let AUTO = (Q.has('auto') && (MUTE || cleared())) || AT !== null;      // (auto play is earned; the silent self-checks always have it)
 // the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
 const SET_KEY = 'shelter.settings';
 const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow', bars: 'hover' }, s); })();
@@ -615,10 +617,11 @@ const tog = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.set
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
 // the headphones and the flowing line are earned (Jerry 2026-12-21 14:07-14:08, 2026-12-22 02:27): locked until one perfect clear by hand (from bar 1, every
 // crown, every diamond, never revived, never auto: the same test as the meteor shower)
-const PERFECT_KEY = 'shelter.perfect', EARNED = ['flow', 'phones'];
-const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
+const EARNED = ['flow', 'phones'];
 function lockSkins() {
   const ok = cleared();
+  // auto play too (Jerry 2026-12-22 12:38)
+  $('autoBtn').classList.toggle('locked', !ok && !MUTE); $('autoNote').textContent = t(ok || MUTE ? 'autoNote' : 'au_locked');
   for (const k of EARNED) { const b = $('skinSeg').querySelector(`[data-v="${k}"]`); if (!b) continue; b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked'); }
   if (!ok && EARNED.includes(SET.skin)) { SET.skin = 'glow'; saveSet(); applySkin(); }
 }
@@ -646,7 +649,9 @@ for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown'
 vol.addEventListener('input', () => { music.setVolume(vol.value / 100); $('volV').textContent = vol.value + '%'; paint(vol); });
 lat.addEventListener('input', () => { music.latency = lat.value / 1000; try { localStorage.setItem('shelter-lat', String(lat.value)); } catch {} $('latV').textContent = `${lat.value} ms`; paint(lat); });
 const autoBtn = $('autoBtn'), guideBtn = $('guideBtn');
-autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.st.next; if (!AUTO) setRate(1); showSettings(); });
+autoBtn.addEventListener('click', e => { e.stopPropagation();
+  if (!AUTO && !cleared() && !MUTE) { autoBtn.classList.remove('shake'); void autoBtn.offsetWidth; autoBtn.classList.add('shake'); return; }
+  AUTO = !AUTO; if (R) R.autoK = R.st.next; if (!AUTO) setRate(1); showSettings(); });
 guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showSettings(); });
 $('calmBtn').addEventListener('click', e => { e.stopPropagation(); SET.calm = !SET.calm; saveSet(); showSettings(); });
 $('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.vib = !SET.vib; saveSet(); buzz(20); showSettings(); });
@@ -658,7 +663,8 @@ $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
   for (const k of [BEST_KEY, GEMS_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
-  lockSkins(); showSettings(); showBest();   // (the headphones lock again)
+  if (AUTO && !MUTE) { AUTO = false; setRate(1); }
+  lockSkins(); showSettings(); showBest();   // (what a perfect clear opened locks again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
 // came (against what the speakers or headphones were playing at that moment) is the delay
