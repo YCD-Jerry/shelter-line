@@ -13,7 +13,7 @@ import { glow } from 'models/core.js';
 import { P } from '../engine/path.js';
 import { LIVE } from './story.js';
 import { reflects, double } from './mirror.js';
-import { shop, SHOPS } from './shops.js';
+import { gable, shop, SHOPS } from './shops.js';
 import { crowd } from './people.js';
 import { knot, someone, bow } from './touches.js';
 
@@ -25,8 +25,9 @@ function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0
   // the pavement: both sides, a kerb the light catches, a gutter
   for (const s of [-1, 1]) { const P0 = [], I = [], C = [], n = Math.round((B1 - B0 + 26) * 2); for (let i = 0; i <= n; i++) { const b = B0 - 12 + i * 0.5; [[ROAD, 0], [ROAD, 0.2], [ROAD + 0.34, 0.24], [ROAD + 0.35, 0.24], [60, 0.24]].forEach(([q, y], j) => { const p = L.bank(b, s * q); P0.push(p.x, y, p.z); const t = j < 3 ? 1.35 : 1; C.push(t, t, t); }); if (i < n) for (let j = 0; j < 4; j++) { const a = i * 5 + j; s < 0 ? I.push(a, a + 5, a + 1, a + 1, a + 5, a + 6) : I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setIndex(I); q.computeVertexNormals(); const m = wetMat(PAVING, { colour: 0xa9a7a6, wet: 0.4, name: 'pavement' }); const o = mesh(q, m, 0, 0, 0, false); o.name = 'pavement'; W.add(o); } yield;
   // the front row: narrow houses shoulder to shoulder, cut off by the picture's edges
-  const spots = Array.from({ length: SHOPS }, () => []); let k = seed; for (const s of [-1, 1]) for (let b = B0 - 5.5, near = 0; b < B1 + 13;) { const v = (k = (k * 5 + 3) % 97) % SHOPS, [w, h, d] = shop(v).userData.size, step = (w + 0.15) / 7.2 / S2 / 2 / S2 / 1.0 * 0.72, q = L.bank(b + step / 2, s * (FRONT + d / 2)); b += step; if ((keep && !keep(b, s)) || !W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: h, ry: q.ry + PI / 2 })) continue; spots[v].push([q.x, 0.24, q.z, q.ry + (s < 0 ? -PI / 2 : PI / 2)]); }
+  const ends = [], spots = Array.from({ length: SHOPS }, () => []); let k = seed; for (const s of [-1, 1]) for (let b = B0 - 5.5, open = true; b < B1 + 13;) { const v = (k = (k * 5 + 3) % 97) % SHOPS, [w, h, d] = shop(v).userData.size, step = (w + 0.15) / 7.2 / S2 / 2 / S2 / 1.0 * 0.72, q = L.bank(b + step / 2, s * (FRONT + d / 2)); b += step; if ((keep && !keep(b, s)) || !W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: h, ry: q.ry + PI / 2 })) { open = true; continue; } const at = [q.x, 0.24, q.z, q.ry + (s < 0 ? -PI / 2 : PI / 2)]; spots[v].push(at); if (open) ends.push([v, s < 0 ? -1 : 1, at]); open = false; }
   for (let v = 0; v < SHOPS; v++) seen.push(...W.many(shop(v), spots[v])); yield;
+  for (const [v, s, at] of ends) seen.push(...W.many(gable(v, s), [at])); yield;
   // towers: ranks behind, each hazier than the one before
   const T = []; for (const [q0, step, hmin, hmax] of [[30, 3.1, 26, 50], [50, 3.8, 40, 78], [82, 5, 54, 118]]) for (const s of [-1, 1]) for (let b = B0 - 9; b < B1 + 18; b += step * (0.8 + r() * 0.4)) { const w = 10 + r() * 6 + q0 * 0.07, h = lerp(hmin, hmax, Math.pow(r(), 1.5)), q = L.bank(b, s * (q0 + w / 2 + r() * 6)); if ((hill && b > B1 - 3) || !W.clear(q.x, q.z, { hw: w * 0.75, H: h })) continue; T.push([q.x, q.z, w, w * (0.8 + r() * 0.5), h, L.bank(b, 0).ry]); }
   for (let i = 0; i < 34; i++) { const b = B1 + 13 + r() * 26, s = (r() - 0.5) * 230, q = L.bank(b, s); if (Math.abs(s) < 21 || (hill && b < B1 + 20)) continue; T.push([q.x, q.z, 13 + r() * 9, 13 + r() * 9, 36 + r() * 76, q.ry]); }
