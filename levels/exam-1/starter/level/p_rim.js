@@ -44,7 +44,7 @@ export function* rim(W) {
   for (const [b, s, k] of [[105.5, -10, 5], [109, 12, 4], [113.6, -11.5, 5], [117.5, 13, 3], [122.6, -12, 6], [127.2, 12.5, 5], [131.5, -11.5, 4], [135.6, 11.5, 5], [139.5, -11, 4], [143, 12, 4]]) for (let i = 0; i < k; i++) { const q = L.bank(b + (r() - 0.5) * 1.3, s + (r() - 0.5) * 5), Y = y(q.x, q.z), z = i ? 0.5 + r() * 0.6 : 1.3 + r() * 0.7; if (W.gap(q.x, q.z) > 1.6 + z && W.clear(q.x, q.z, { hw: z, H: z * 1.6, y: Y })) W.add(makeBoulder({ size: z, lies: 'moss', seed: 1 + Math.floor(r() * 5) }), q.x, q.z, { y: Y - 0.25 * z, ry: r() * TAU, solid: true }); } yield;
 
   // the ring goes on as a dark wooded edge against the light; the woods hang down into the bowl
-  { const R8 = rng(41), T = [[], [], [], []]; for (let i = 0; i < 9000; i++) { const x = x0 + R8() * S, z = z0 + R8() * S, q = at(x, z), h = H(q), g = wave(x, z, 0.09, 3) * 0.6 + wave(x, z, 0.23, 1) * 0.4; if (Math.abs(q.r) < 26 || h < -30 || R8() > smooth((g - 0.36) * 5)) continue; T[Math.floor(R8() * 4)].push([x, h - 0.4, z, 0, 0.42 + R8() * 0.5]); }
+  { const R8 = rng(41), T = [[], [], [], []]; for (let i = 0; i < 9000; i++) { const x = x0 + R8() * S, z = z0 + R8() * S, q = at(x, z), h = H(q), g = wave(x, z, 0.09, 3) * 0.6 + wave(x, z, 0.23, 1) * 0.4; if (Math.abs(q.r) < 26 || h < (q.r < 0 ? -9 : -30) || R8() > smooth((g - 0.36) * 5)) continue; T[Math.floor(R8() * 4)].push([x, h - 0.4, z, 0, 0.42 + R8() * 0.5]); }
     T.forEach((l, i) => W.many(i < 2 ? paintedTree('broad', i + 1, 9) : paintedTree('cedar', i - 1, 10), l, { shadow: false })); } yield;
 
   // the left edge is where the mountain broke: standing stone, dark against the cloud, in ragged groups
