@@ -4,10 +4,16 @@
 // one to the next. The camera looks along +x +z, so a sun with x + z above 0 stands in front of us: everything here is lit
 // from behind, as the films do it. film: the sky (level/sky.js), which water, glass and cloud read too.
 import { rim } from './p_rim.js';
-import { stub } from './stub.js';
+import { white } from './p_white.js';
+import { crater } from './p_crater.js';
+import { cave } from './p_cave.js';
+import { flight } from './p_flight.js';
+import { tokyo, after } from './p_city.js';
+import { town, night } from './p_town.js';
+import { room } from './p_room.js';
 
 // the shade is blue in all of them, never grey and never black
-const SHADE = { shade: [0.62, 0.82, 1.3], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.1 };
+const SHADE = { shade: [0.76, 0.88, 1.18], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.1 };
 const DAY = { ...SHADE, rim: [1, 0.95, 0.82], rimK: 0.85, cloud: 0.16, wind: 1, pool: 0.18, leak: 0.2, leakC: 0xfff0c8 };
 const DUSK = { ...SHADE, shade: [0.74, 0.7, 1.24], rim: [1, 0.72, 0.42], rimK: 1.15, wind: 1, pool: 0.12, leak: 0.3, leakC: 0xffb060 };
 const DARK = { ...SHADE, shade: [0.6, 0.72, 1.34], lift: 0.16, rim: [0.6, 0.8, 1], rimK: 0.9, pool: 0.4 };
@@ -27,14 +33,14 @@ const NIGHT = { sun: { colour: 0x8fb4ff, k: 2.4, line: 3, x: 22, z: 26, y: 24 },
 const SPRING = { ...RAIN, sun: { colour: 0xffeed0, k: 3.8, x: 26, z: 22, y: 20 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
 
 export const PLACES = [
-  { id: 'room', from: -4, build: stub(0xa89468), keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
-  { id: 'town', from: 16, build: stub(0x7f8c80), frontColour: 0xfff4dc, keys: [[16, MORNING, DAY]] },
-  { id: 'flight', from: 32, build: stub(0x8a94a0), frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
-  { id: 'tokyo', from: 40, build: stub(0x808c9c), frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
-  { id: 'white', from: 60, build: stub(0xe8e2f4), frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
-  { id: 'crater', from: 72, build: stub(0x6fa04c), frontColour: 0xfffbe8, keys: [[72, NOON, DAY]] },
-  { id: 'cave', from: 88, build: stub(0x2c4454), frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK]] },
+  { id: 'room', from: -4, build: room, keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
+  { id: 'town', from: 16, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, DAY]] },
+  { id: 'flight', from: 32, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
+  { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
+  { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
+  { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, DAY]] },
+  { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [134, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [138, NIGHT, DARK]] },
-  { id: 'night', from: 140, build: stub(0x3a4a6c), frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
-  { id: 'after', from: 160, build: stub(0x8a94a4), frontColour: 0xffffff, keys: [[160, SPRING, DAY]] },
+  { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
+  { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, DAY]] },
 ];

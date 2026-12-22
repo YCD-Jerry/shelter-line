@@ -141,13 +141,13 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
 
 // ---------------------------------------------------------------- a sea of cloud, seen from above: heaps that catch the sun
-export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0 } = {}) {
+export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 0, 0, 0] } = {}) {
   const n = Math.round(size / step), g = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2);
-  const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), cH: { value: high } }, vertexShader: `#include <common>
+  const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), cH: { value: high }, cO: { value: new THREE.Vector4(...hole) } }, vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
-      varying vec3 vW; varying float vH; uniform sampler2D skN; uniform float skT, cH;
+      varying vec3 vW; varying float vH; uniform sampler2D skN; uniform float skT, cH; uniform vec4 cO;
       float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16; }
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) w.y -= 60.0 * (1.0 - smoothstep(0.8, 1.0, length((w.xz - cO.xy) / cO.z))); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>
@@ -169,4 +169,11 @@ export function shafts(list, { colour = 0xfff0d0, op = 0.16, lean = [0.5, 0.5] }
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ map: tex, color: colour, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); g.name = 'light shafts';
   for (const [x, z, w, h] of list) { const P = [], T = [0, 0, 1, 0, 1, 1, 0, 1], dx = lean[0] * h, dz = lean[1] * h, rx = -0.7071 * w / 2, rz = 0.7071 * w / 2; P.push(x - rx, 0, z - rz, x + rx, 0, z + rz, x + rx * 0.8 + dx, h, z + rz * 0.8 + dz, x - rx * 0.8 + dx, h, z - rz * 0.8 + dz); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); q.setIndex([0, 1, 2, 0, 2, 3]); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.renderOrder = 7; g.add(o); }
   return g;
+}
+// worn away in patches: what is left of paint or thread on a ground after years
+export function withFade(m, much = 0.5) {
+  m.onBeforeCompile = (s) => { s.uniforms.fN = SKY.noise; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vFw = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFw; uniform sampler2D fN;').replace('#include <color_fragment>', `#include <color_fragment>
+      { float n = texture2D(fN, vFw.xz * 0.11).r * 0.6 + texture2D(fN, vFw.xz * 0.53).b * 0.4; diffuseColor.a *= smoothstep(${(much - 0.09).toFixed(3)}, ${(much + 0.07).toFixed(3)}, n); }`); };
+  m.customProgramCacheKey = () => 'worn' + much; return m;
 }

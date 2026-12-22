@@ -1,0 +1,64 @@
+// From the mountain to the city in one breath: the line runs straight on a railway high over the land, and the land goes by
+// underneath: rice, then roofs, then towers. Bright: sky and cloud. Quiet: the viaduct. The land is not a place to look
+// round in, it is speed.
+import * as THREE from 'three';
+import { Kit, craft, box, mesh, once, METAL, WOOD, PAINT as FLAT, tube, clamp, held } from 'models/core.js';
+import { SKY_GLSL, skyUniforms, cloudSea, SKY } from './sky.js';
+import { corners, ring, rng, posAt, midline, PI, TAU, wave, smooth, lerp } from './land.js';
+import { train, wires } from './city.js';
+import { motes } from './air.js';
+
+const B0 = 32, B1 = 40, DEEP = -27;
+// how far the land has gone by at beat b, in metres: it gathers speed, and is at rest when the city comes
+const gone = (b) => { const t = clamp((b - 31) / 10); return 900 * (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)) ; };
+const LANDF = `varying vec3 vW; uniform float go; 
+  #include <clipping_planes_pars_fragment>
+  ` + SKY_GLSL + `
+  vec3 land(vec2 p, float far) {
+    float kind = p.x / 900.0 + 0.10 * (texture2D(skN, p * 0.0021).r - 0.5) * 2.0; vec2 q = p / vec2(26.0, 17.0); q.x += 0.35 * floor(q.y); vec2 id = floor(q), f = fract(q), e = min(f, 1.0 - f) * vec2(26.0, 17.0); float h = skHash(id), n = texture2D(skN, p * 0.03).r;
+    vec3 rice = mix(vec3(0.16, 0.40, 0.10), vec3(0.42, 0.60, 0.16), h); rice = mix(rice, skMid * 0.85, step(0.8, h) * 0.75); rice *= 0.8 + 0.4 * n; rice = mix(vec3(0.50, 0.52, 0.36), rice, smoothstep(0.7, 1.1, min(e.x, e.y)));
+    float wood = smoothstep(0.52, 0.56, texture2D(skN, p * 0.006).r + 0.06 * n); rice = mix(rice, vec3(0.06, 0.20, 0.10) * (0.7 + 0.9 * texture2D(skN, p * 0.09).g), wood);
+    vec2 u = p / vec2(9.0, 8.0), uf = fract(u), ue = min(uf, 1.0 - uf); float uh = skHash(floor(u) + 9.0); vec3 roof = mix(vec3(0.24, 0.30, 0.42), mix(vec3(0.50, 0.30, 0.26), vec3(0.62, 0.64, 0.68), step(0.6, uh)), step(0.4, uh)); roof *= uf.y > 0.5 ? 1.15 : 0.75; vec3 town = mix(vec3(0.44, 0.47, 0.50), roof, smoothstep(0.10, 0.13, min(ue.x, ue.y))); town = mix(town, vec3(0.16, 0.36, 0.14), step(0.86, uh));
+    vec2 c = p / vec2(34.0, 30.0), cf = fract(c), ce = min(cf, 1.0 - cf); float ch = skHash(floor(c) + 4.0); vec3 city = mix(vec3(0.36, 0.40, 0.46), mix(vec3(0.62, 0.66, 0.72), vec3(0.44, 0.54, 0.66), ch), smoothstep(0.12, 0.13, min(ce.x, ce.y))); city *= 0.85 + 0.3 * skHash(floor(p / 5.0));
+    vec3 col = mix(rice, town, smoothstep(0.30, 0.42, kind + 0.06 * (h - 0.5))); col = mix(col, city, smoothstep(0.62, 0.72, kind));
+    float river = abs(p.x - 330.0 - 40.0 * sin(p.y * 0.012)) - 17.0; col = mix(col, skHor * 0.9, 1.0 - smoothstep(-1.0, 1.0, river)); return col;
+  }
+  void main() {
+  #include <clipping_planes_fragment>
+    float far = length(vW - cameraPosition); vec2 p = vec2(vW.x + go - 144.0, vW.z); vec3 c = land(p, far) * (0.62 + 0.55 * (1.0 - 0.45 * smoothstep(0.55, 0.62, texture2D(skN, p * 0.0036 + 0.2).r)));
+    gl_FragColor = vec4(mix(c, skHor, smoothstep(110.0, 440.0, far) * 0.96), 1.0); }`;
+// what stands up from the land and goes by with it: farm roofs, then blocks, then towers
+function goers(W, go, z0) {
+  const r = rng(8), n = 520, g0 = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), A = new Float32Array(n * 4), S = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const X = r() * 1500, k = X / 1100, far = Math.pow(r(), 0.7) * 210, s = r() < 0.5 ? -1 : 1, city = smooth((k - 0.5) / 0.16); A.set([X, z0 + s * (17 + far), r(), city], i * 4); const w = city > 0.5 ? 9 + r() * 12 : 4 + r() * 4; S.set([w, city > 0.5 ? 9 + Math.pow(r(), 2) * 34 * (far > 30 ? 1.35 : 0.8) : 3 + r() * 3, city > 0.5 ? 9 + r() * 10 : 4 + r() * 3], i * 3); }
+  // (one mesh, not instances: they move in the shader, and what decides what is drawn goes by where a thing was put)
+  const g = new THREE.BufferGeometry(), m0 = g0.attributes.position.count, P = [], N = [], I = [], a4 = [], s3 = []; for (let i = 0; i < n; i++) { for (let j = 0; j < m0; j++) { P.push(g0.attributes.position.getX(j), g0.attributes.position.getY(j), g0.attributes.position.getZ(j)); N.push(g0.attributes.normal.getX(j), g0.attributes.normal.getY(j), g0.attributes.normal.getZ(j)); a4.push(...A.subarray(i * 4, i * 4 + 4)); s3.push(...S.subarray(i * 3, i * 3 + 3)); } for (const q of g0.index.array) I.push(q + i * m0); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(a4, 4)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s3, 3)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(150, 0, z0), 1e5);
+  const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), go }, vertexShader: `#include <common>
+      #include <clipping_planes_pars_vertex>
+      attribute vec4 aA; attribute vec3 aS; uniform float go; varying vec3 vW, vN, vL; varying vec2 vH; void main() { vec3 q = position * aS; q.x += 144.0 + aA.x - go; q.y += ${DEEP.toFixed(1)}; q.z += aA.y; vW = q; vN = normal; vL = position * aS; vH = aA.zw; vec4 mvPosition = viewMatrix * vec4(q, 1.0); gl_Position = projectionMatrix * mvPosition;
+      #include <clipping_planes_vertex>
+      }`, fragmentShader: `#include <clipping_planes_pars_fragment>
+      varying vec3 vW, vN, vL; varying vec2 vH;` + SKY_GLSL + `
+      void main() {
+      #include <clipping_planes_fragment>
+      float far = length(vW - cameraPosition), city = vH.y; vec3 base = mix(mix(vec3(0.30, 0.36, 0.48), vec3(0.58, 0.32, 0.24), step(0.5, vH.x)), mix(vec3(0.70, 0.76, 0.84), vec3(0.46, 0.58, 0.72), vH.x), city); float l = 0.55 + 0.6 * max(0.0, dot(vN, normalize(skSunV * vec3(1.0, 1.6, 1.0)))) + 0.15 * vN.y; vec3 c = base * mix(skSh * 1.3, vec3(1.15), l);
+      if (city > 0.5 && vN.y < 0.5) { float along = abs(vN.x) > 0.5 ? vL.z : vL.x; vec2 f = fract(vec2(along / 3.0, vL.y / 3.2)); float gl = step(0.12, f.x) * step(0.24, f.y); vec3 r = reflect(normalize(vW - cameraPosition), vN); r.y = abs(r.y); c = mix(c, skyCol(normalize(r), 0.0) * 0.9, gl * 0.75); }
+      gl_FragColor = vec4(mix(c, skHor, smoothstep(110.0, 440.0, far) * 0.94), 1.0); }` });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'land going by'; W.add(o); return o;
+}
+export function* flight(W) {
+  const go = { value: 0 }; held(go); W.each((b) => { go.value = gone(b); }); const p0 = posAt(33), p1 = posAt(41), z = p1.z, r = rng(32);
+  const land = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-PI / 2), new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), go }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: '#include <common>\n' + LANDF })); land.name = 'land'; W.add(land, 200, z, { y: DEEP }); goers(W, go, z); yield;
+  // ---- the viaduct: a deck as wide as four tracks, a parapet, posts with the wires over it. It is the only thing that stands still
+  const X0 = p0.x - 60, X1 = p1.x + 130, len = X1 - X0, mx = (X0 + X1) / 2, hw = 9.5, k = new Kit(3); k.add(box(len, 1.5, hw * 2, 0.05), 0xb8bec6, FLAT, 0, -0.76, 0); for (const s of [-1, 1]) { k.add(box(len, 1.3, 0.36, 0.05), 0xd4d9de, FLAT, 0, 0.55, s * hw); k.add(box(len, 0.16, 0.6, 0.04), 0xe4e8ec, FLAT, 0, 1.25, s * hw); }
+  const deck = craft(k.geo(0)); deck.name = 'viaduct'; W.add(deck, mx, z);
+  const bal = mesh(new THREE.PlaneGeometry(len, hw * 2 - 0.5).rotateX(-PI / 2), once('ballast', () => { const m = new THREE.MeshStandardMaterial({ color: 0x8b8a88, roughness: 1 }); m.onBeforeCompile = (s) => { s.uniforms.fN = SKY.noise; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = (modelMatrix * vec4(position, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; uniform sampler2D fN;').replace('#include <color_fragment>', '#include <color_fragment>\n float g = texture2D(fN, vB.xz * 0.9).g; diffuseColor.rgb *= 0.55 + 0.9 * g + 0.25 * (texture2D(fN, vB.xz * 0.05).r - 0.5);'); }; m.customProgramCacheKey = () => 'ballast'; return m; }), 0, 0, 0, false); bal.name = 'ballast'; W.add(bal, mx, z, { y: 0.0 }); yield;
+  const sl = new Kit(4); sl.add(box(0.36, 0.14, 3.6, 0.03), 0x9a948c, WOOD); const S = sl.geo(0), nS = Math.floor(len / 0.95), I = [-4.6, 0, 4.6], im = new THREE.InstancedMesh(S, craft(S).material, nS * 3), M = new THREE.Matrix4(); for (let t = 0; t < 3; t++) for (let i = 0; i < nS; i++) im.setMatrixAt(t * nS + i, M.makeTranslation(X0 + i * 0.95, 0.03, z + I[t])); im.name = 'sleepers'; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im);
+  const rail = new Kit(5); for (const t of I) for (const s of [-1.2, 1.2]) { rail.add(box(len, 0.05, 0.2, 0.01), 0x8a5a44, METAL, 0, 0.11, t + s); rail.add(box(len, 0.07, 0.1, 0.02), 0xdfe8f2, METAL, 0, 0.17, t + s); } const rl = craft(rail.geo(0)); rl.name = 'rails'; rl.castShadow = false; W.add(rl, mx, z); yield;
+  const post = new Kit(6); for (const s of [-1, 1]) { post.add(box(0.34, 9.4, 0.34, 0.04), 0xaab4c0, METAL, 0, 4.4, s * (hw + 0.5)); } post.add(box(0.2, 0.34, hw * 2 + 1, 0.04), 0xaab4c0, METAL, 0, 8.7, 0); post.add(box(0.12, 0.12, hw * 2 + 1, 0.02), 0xaab4c0, METAL, 0, 7.9, 0); for (const t of I) { post.add(box(0.1, 1.5, 0.1, 0.02), 0x5a6472, METAL, 0, 7.8, t); post.add(tube([[0, 7.3, t - 0.5], [0, 7.05, t], [0, 7.3, t + 0.5]], 0.05, 8, 5), 0x5a6472, METAL); }
+  const at = []; for (let x = X0 + 8; x < X1; x += 14.4) at.push(x); const pg = craft(post.geo(0)); pg.name = 'railway posts'; W.many(pg, at.map(x => [x, 0, z])); W.add(wires(I.flatMap(t => [at.map(x => [x, 7.1, z + t]), at.map(x => [x, 8.3, z + t])]), { sag: 0.35, w: 0.03 })); yield;
+  // a train comes the other way, close, and is gone
+  const T = train({ cars: 5 }); T.rotation.y = -PI / 2; W.add(T, 0, z + 4.6, { ry: -PI / 2, y: 0.1 }); W.each((b) => { T.visible = b > 34.4 && b < 39.6; T.position.x = p1.x + 20 - (b - 36) * 62; });
+  const air = motes(W, { colour: 0xffffff, seed: 3, size: 0.09, drift: [-16, 0.2, 0.5], op: 0.6 });
+  for (const q of corners(B0, B1 + 0.5)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.5, y: 0.2 }); W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.6, q.z, 24); }); }
+}
