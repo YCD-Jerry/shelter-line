@@ -96,6 +96,6 @@ export const patch = (col, w, d, op = 0.8) => { const m = once('patch' + col + o
   const o = mesh(geo('patch', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), m, 0, 0.012, 0, false); o.scale.set(w, 1, d); return o; };
 // model() with a size of its own: what follows is drawn at life size and stood in the level `big` times as large (an adult
 // would be about 1.7 * big tall). build(opts, r) returns { g, react, update }
-export const prop = (id, big, meta, build) => model(id, { ...meta, big }, (o, r) => { const p = build(o, r), g = new THREE.Group(); g.add(p.g); g.scale.setScalar(big); return { ...p, g }; });
+export const prop = (id, big, meta, build) => model(id, { ...meta, big }, (o, r) => { const p = build(o, r), g = new THREE.Group(); g.add(p.g); g.scale.setScalar(big); Object.assign(g.userData, p.g.userData); return { ...p, g }; });
 // something that rocks and comes to rest
 export const rock = (o, axis, turns, much, dur = 0.9) => tween(dur, k => { o.rotation[axis] = sin(k * PI * turns) * much * (1 - k); });

@@ -60,7 +60,7 @@ export function model(id, meta, build) {
     const r = rngOf((opts.seed ?? 1) * 7919 + 17), was = [SWAP, SIG]; let p;
     if (opts.colors) { SWAP = swapOf(meta.colors, opts.colors); SIG = [...SWAP].join('/') + '|'; }
     try { p = build(opts, r); } finally { [SWAP, SIG] = was; }
-    const o = new THREE.Group(); o.name = id; o.add(p.isObject3D ? p : p.g); o.userData.id = id; if (opts.scale) o.scale.setScalar(opts.scale);
+    const o = new THREE.Group(); const g = p.isObject3D ? p : p.g; o.name = id; o.add(g); Object.assign(o.userData, g.userData, { id }); if (opts.scale) o.scale.setScalar(opts.scale);
     if (p.react) o.userData.react = (kind = 'tap', strength = 1) => p.react(kind, strength);
     if (p.update) o.userData.update = (dt, t) => p.update(dt, t);
     return o;
