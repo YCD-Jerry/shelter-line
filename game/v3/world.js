@@ -26,7 +26,7 @@ import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
-import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
+import { crystalNight, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap, iceSkin, iceTap, lakeMat, ridgeBuild, ridgeUpdate, AMETHYST } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate, clockGeo, menhirGeo } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
@@ -1844,39 +1844,21 @@ function makeGreenCrystal(r) {
   const halo = glow(0xbaffd8, 3.4, 0); halo.position.y = 1.2; g.add(halo);
   return { g, w: 1.7, d: 1.7, h: 2.5, kind: 'gcrystal', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.16 + 1.7 * a; halo.material.opacity = 0.75 * a; }); } };
 }
-// the ice of bars 53-56: blue-white, lavender in the shade; the frozen falls glow
-const ICEC = CRYC;   // (the hues of the druses: zone_cliff.js)
-function iceVMat() { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5262d0, emissiveIntensity: 0.34, roughness: 0.3, metalness: 0.05, flatShading: true }); }
-function icefallMat(e) { return new THREE.MeshStandardMaterial({ color: 0xdce6ff, emissive: 0x7d96ff, emissiveIntensity: e, roughness: 0.22, metalness: 0.05, flatShading: true }); }
-const iceChunkGeo = () => geo('icechunk2', () => jitterGeo(new THREE.IcosahedronGeometry(1, 0), 0.28, 7230).scale(1, 0.62, 0.9));
-function makeIceCrystal(r) {        // spikes of ice at a corner of the cliff top; on the tap they flare
-  const hue = CRYC[Math.floor(r() * CRYC.length)], g = new THREE.Group(), m = crystalNight(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), hue, 1.15); m.emissive.set(hue); m.emissiveIntensity = 0;
-  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.5 + r() * 0.4, 1.35 + r() * 0.5, 1.5 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
-  const halo = glow(hue, 4.2, 0.12); halo.position.y = 1.0; g.add(halo);
-  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.7, k => { const a = Math.exp(-4.5 * k); m.emissiveIntensity = 1.5 * a; halo.material.opacity = 0.12 + 0.75 * a; halo.scale.setScalar(4.2 + 2.2 * a); }); } };
+// the ice of bars 53-56: iceSkin, zone_cliff.js
+const iceBlockMat = () => MATS.get('iceBlock') || (MATS.set('iceBlock', iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: CLIFFY + 0.6, lump: 1 })), MATS.get('iceBlock'));
+function makeIceCrystal(r) {        // a cluster of amethyst grown out of broken ice at a corner of the ridge; on the tap it lights from inside
+  const hue = AMETHYST[Math.floor(r() * AMETHYST.length)], g = new THREE.Group(), m = crystalNight(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), hue, 1.15); m.emissive.set(hue); m.emissiveIntensity = 0;
+  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.6 + r() * 0.4, 1.45 + r() * 0.5, 1.6 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
+  for (let i = 0; i < 4; i++) { const a = r() * 6.28, S = 0.2 + r() * 0.24, b = mesh(geo('icrk' + i, () => crackGeo(720 + i, 14)), iceBlockMat(), Math.cos(a) * (0.62 + S * 0.4), S * 0.3, Math.sin(a) * (0.62 + S * 0.4)); b.scale.set(S * 1.3, S, S); b.rotation.set(r() - 0.5, r() * 6, r() - 0.5); g.add(b); }
+  const halo = glow(hue, 4.2, 0.1); halo.position.y = 1.0; g.add(halo);
+  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.7, k => { const a = Math.exp(-4.5 * k); m.emissiveIntensity = 1.5 * a; halo.material.opacity = 0.1 + 0.75 * a; halo.scale.setScalar(4.2 + 2.2 * a); }); } };
 }
-function makeIceBlock(r) {          // a block of ice lying on the cliff top; it jumps on the tap
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const m = mesh(iceChunkGeo(), new THREE.MeshStandardMaterial({ color: 0x3a3478, emissive: 0x1c1a5a, emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.1, flatShading: true }), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.9 + r() * 0.3, 0.85 + r() * 0.3); m.rotation.y = r() * 6; body.add(m);
-  const m2 = mesh(iceChunkGeo(), m.material, 0.75, 0.25, 0.35); m2.scale.setScalar(0.42); m2.rotation.y = r() * 6; g.add(m2);
-  return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.42, k => { body.position.y = Math.sin(Math.PI * k) * 0.55; body.rotation.z = Math.sin(Math.PI * k) * 0.12; }); } };
-}
-let ICETOP = null;
-function iceTopTex() { return ICETOP || (ICETOP = cliffTopTex(canvasTex, rng)); }   // (dark glassy ice with veins of light: zone_cliff.js)
-// the face of the ice cliff (the sides of the floor there): tall facets in columns, dark toward the foot
-function iceCliffMat() {
-  const m = waveMat(new THREE.MeshStandardMaterial({ color: 0xb8c2f6, roughness: 0.35, flatShading: true, emissive: 0x2c1c78, emissiveIntensity: 0.45 })), base = m.onBeforeCompile;
-  m.onBeforeCompile = (sh) => {
-    base(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { float u = (vWp.x + vWp.z) * 0.7071, c1 = fract(sin(floor(u * 1.3) * 91.7) * 4375.5), c2 = fract(sin(floor(vWp.y * 0.18 + c1 * 3.0) * 37.3 + c1) * 2375.1);
-        float fl = 0.5 + 0.5 * sin(u * 2.1 + sin(u * 0.31) * 3.0 + c1 * 0.8);          // fluted, like ice that ran down and froze
-        float top = ${CLIFFY.toFixed(2)};
-        diffuseColor.rgb *= (0.62 + 0.22 * c1 + 0.26 * fl + 0.08 * c2) * mix(0.26, 1.0, smoothstep(top - 38.0, top - 0.5, vWp.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), smoothstep(top - 1.1, top - 0.05, vWp.y) * 0.55); }`);   // frost along the lip
-  };
-  m.customProgramCacheKey = () => 'iceCliffFace';
-  return m;
+function makeIceBlock(r) {          // blocks of the ridge's ice, heaved up; the big one lifts on the tap and the light comes up in it
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const k0 = Math.floor(r() * 4), key = (i) => geo('icrk' + i, () => crackGeo(720 + i, 14));
+  const m = mesh(key(k0), iceBlockMat(), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.8 + r() * 0.35, 0.85 + r() * 0.3); m.rotation.set((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5); body.add(m);
+  for (let i = 0; i < 3; i++) { const a = 0.4 + i * 2 + r(), S = 0.2 + r() * 0.26, b = mesh(key((k0 + i + 1) % 4), iceBlockMat(), Math.cos(a) * (0.8 + S * 0.5), S * 0.4, Math.sin(a) * (0.8 + S * 0.5)); b.scale.setScalar(S); b.rotation.set(r(), r() * 6, r()); g.add(b); }
+  const halo = glow(0x9fc0ff, 3.6, 0); halo.position.y = 0.6; g.add(halo);
+  return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.6, k => { body.position.y = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.45; body.rotation.z = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.1; halo.material.opacity = 0.7 * Math.sin(Math.PI * k); }); } };
 }
 
 // ------------------------------------------------------------ bars 57-64: reality breaks in (models)
@@ -3442,19 +3424,17 @@ export class World {
     }
     this.iceFloor = [];
     if (cliffCells.length) {               // round 11 (Jerry 2026-12-20: the ice cliff looked like a building site): one landform, its edge wandering
-      const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
       const LID = new Set([7, 9, 10, 11]);
       this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], uvS: TS, store: this.iceFloor,
-        inside: (k) => on[k] && LID.has(zone[k]), topMat: waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff })), sideMat: iceCliffMat() });
+        inside: (k) => on[k] && LID.has(zone[k]), smooth: true, topMat: iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY }) });
     }
     if (top[7].length) {                  // bars 53-56: (what is left here: the cliff's top where it runs under the bath's floor)
       const g7 = new THREE.BufferGeometry(); g7.setAttribute('position', new THREE.Float32BufferAttribute(top[7], 3)); g7.setAttribute('uv', new THREE.Float32BufferAttribute(uv[7], 2)); g7.computeVertexNormals();
       g7.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[7], 1));
-      const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
-      const ig = new THREE.Mesh(g7, waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff }))); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
+      const ig = new THREE.Mesh(g7, iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY })); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
       const s7 = new THREE.BufferGeometry(); s7.setAttribute('position', new THREE.Float32BufferAttribute(side[7].length ? side[7] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s7.computeVertexNormals();
       s7.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[7].length ? ws[7] : [0, 0, 0], 1));
-      const fc = new THREE.Mesh(s7, iceCliffMat()); fc.frustumCulled = false; fc.receiveShadow = true; this.root.add(fc);
+      const fc = new THREE.Mesh(s7, iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY })); fc.frustumCulled = false; fc.receiveShadow = true; this.root.add(fc);
       for (const o of [ig, fc]) { o.visible = false; this.iceFloor.push(o); }
     }
     this.realFloor = {};                  // bars 57-64: the bath's cream tiles, the wood's worn road, her room's planks at dusk
@@ -4050,7 +4030,7 @@ export class World {
       const h = (a, b) => H[(i + a) * (nj + 1) + j + b];
       const V = [[xa, h(0, 0), za], [xa, h(0, 1), za + S], [xa + S, h(1, 1), za + S], [xa + S, h(1, 0), za]];
       const gx = (h(1, 0) + h(1, 1) - h(0, 0) - h(0, 1)) / (2 * S), gz = (h(0, 1) + h(1, 1) - h(0, 0) - h(1, 0)) / (2 * S);
-      const steep = !O.blend && Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
+      const steep = !O.blend && !O.smooth && Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
       const NI = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const tri of [[0, 1, 2], [0, 2, 3]]) {
         const [A, B, C] = tri.map(n => V[n]);
@@ -6303,14 +6283,13 @@ export class World {
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); koiTap(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
     if (c.beat >= BW - 0.1 && c.beat < DUSK) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.5, 0.2); }   // the wet road: a ring runs out over the puddles
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
-    if (c.beat >= CLIFF + 0.5) return;
+    if (c.beat >= CLIFF - 0.05) { ridgeTap(c.x, c.z); iceTap(c.x, c.z); return; }        // light runs out along the cracks of the ice, the motes leap
     if (c.beat >= MEADOW - 0.5) {
       if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
       if (c.beat < BAMBOO - 0.5 && !(c.beat >= M_DARK - 14 && c.beat < M_DARK + 2)) this.sprout(c.x, c.z, yAt(P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC[bloomPhrase(c.beat)] || BLOOMC.field);   // flowers come up round the turn
       if (c.beat >= M_NIGHT - 0.5 && c.beat < M_DARK + 0.5) firefliesTap(c.x, c.z);
       if (c.beat >= MEADOW + 1 && c.beat < M_NIGHT + 0.5) meadowTap(c.x, c.z);
       if (c.beat >= AURORA && c.beat < MEADOW) auroraDustTap(c.x, c.z);
-      if (c.beat >= CLIFF && c.beat < BATH) ridgeTap(c.x, c.z);
       if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
   }
@@ -6906,7 +6885,7 @@ export class World {
         const top = near ? CLIFFY - 0.14 : CLIFFY - 0.6 + Math.pow(r(), 0.7) * 3.8, w = 0.5 + r() * 0.9;
         if (!near && !this.clearView(x, z, w * 0.5, top + 0.3, bn)) continue;
         q.setFromAxisAngle(ax.set(e.nz, 0, -e.nx), near ? 0.04 : 0.08 + r() * 0.3).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : ICEC[Math.floor(r() * ICEC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
+        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : GCRYC[Math.floor(r() * GCRYC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
       }
     }
     // and a few clumps of them out in the water (the same crystals as at the corners)
@@ -6996,159 +6975,13 @@ export class World {
     const keep = (o) => { o.visible = false; this.root.add(o); objs.push(o); return o; };
     const LEADC = 2.0;                        // things come up this many beats ahead of the line (chart: reveal, lead 2)
     ridgeMotesBuild({ root: this.root, mids: this.midline().filter(m => m.beat > CLIFF + 0.4 && m.beat < BATH - 0.4), y: CLIFFY, PX, PZ, r: rng(5354), low: this.low, b0: CLIFF, b1: BATH });   // zone_cliff.js
-    // ice in heaps close beside the way: blocks lying about, a spike or two standing up among them
-    const blocks = [], spikes = [];
-    for (let k = 0; k < P.length - 1; k++) {
-      const a = P[k], b = P[k + 1]; if (b.beat < CLIFF + 0.5 || a.beat > Math.min(this.endBeat - 1, BATH)) continue;
-      const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-      for (const side of [1, -1]) {
-        let s = -0.4 + r() * 1.4;
-        while (s < L + 0.4) {
-          const n = 2 + Math.floor(r() * 3), span = 0.6 + r() * 1.2;     // (round 11: crystals in tight clusters, no rubble of blocks: Jerry 2026-12-20, it looked like a building site)
-          for (let i = 0; i < n; i++) {
-            const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < CLIFF + 0.6 || beat > Math.min(this.endBeat - 1, BATH - 0.3)) continue;
-            const R = 0.4 + r() * 0.75, near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.8);
-            const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
-            if (!this.fits(x - R * 0.5, x + R * 0.5, z - R * 0.5, z + R * 0.5, { b0: beat - 4, b1: beat + 4 }) || this.groundAt(x, z) < CLIFFY - 0.05) continue;
-            let h = i === 0 ? 1.8 + r() * 1.7 : 0.8 + r() * r() * 1.5;
-            if (side < 0) h = Math.min(h, 0.7 + r() * 0.35);   // (round 13: on the camera's side of the way they stay low, so the way ahead is never hidden behind them)
-            if (h > 0.8 && !this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) { h = 0.5 + r() * 0.3; if (!this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) continue; }   // (never standing in front of the way ahead)
-            this.boxes.push({ x0: x - R * 0.4, x1: x + R * 0.4, z0: z - R * 0.4, z1: z + R * 0.4 });
-            const gb = beat - LEADC - r() * 0.25;
-            if (true) {               // one tall one and smaller ones leaning out round it, every one its own size
-              const a2 = Math.atan2(ux * side, uz * side) + (r() - 0.5) * 1.2, tilt = i === 0 ? r() * 0.12 : 0.2 + r() * 0.45;   // (round 13: leaning out, away from the way, never over it)
-              q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-              { const sw = Math.min(Math.max(R * 1.9, h * 0.75, 1.1), h * 1.5); spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.08 - h * 0.05, z), q, sv.set(sw, h, sw * (0.85 + r() * 0.3))), col: ICEC[Math.floor(r() * ICEC.length)], gb }); }   // (round 14: a druse, as wide as it needs to be for its height)
-            } else blocks.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY + R * 0.25, z), q.setFromEuler(e.set((r() - 0.5) * 0.4, r() * 6.28, (r() - 0.5) * 0.4)), sv.set(R, R * (0.6 + r() * 0.5), R * (0.8 + r() * 0.4))), col: ICEC[Math.floor(r() * ICEC.length)], gb });
-          }
-          s += span + 1.6 + r() * 3.5;                // (a cluster, then open ice)
-        }
-      }
-    }
-    // spires of ice further out, in twos and threes, taller the further they are (never in front of the way ahead)
-    const spires = [], peds = [];
-    let acc = 0;
-    for (const m of this.midline()) {
-      if (m.beat < CLIFF + 0.5 || m.beat > Math.min(this.endBeat - 1.5, BATH - 1)) continue;
-      if ((acc += 1) < 3) continue; acc = r() * 2;
-      // (round 13) most of them stand down in the valley beside the ridge, rising out of the dark from far below, their
-      // tips a little over the ice the line runs on: the ridge goes through a forest of ice
-      const deep = r() < 0.75, sd = r() < 0.6 ? 1 : -1, lat = deep ? 10 + r() * 17 : 4.5 + r() * 3, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, n = deep ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2);
-      for (let i = 0; i < n; i++) {
-        const x = cx + (r() - 0.5) * (deep ? 6 : 2.2), z = cz + (r() - 0.5) * (deep ? 6 : 2.2), bn = beatNear(P, x, z), low = this.groundAt(x, z) < CLIFFY - 1;
-        if (bn < CLIFF + 0.6 || deep !== low) continue;
-        const w = deep ? (i === 0 ? 2.2 + r() * 2.0 : 0.9 + r() * 1.4) : 0.6 + r() * 0.6, H = deep ? CLIFFY + 50 - (i === 0 ? r() * 6 : 6 + r() * 14) + lat * 0.25 : 2.6 + r() * 3.5, y0 = deep ? -50 : CLIFFY - 0.2;
-        if (!deep && !this.fits(x - w / 2, x + w / 2, z - w / 2, z + w / 2, { b0: bn - 6, b1: bn + 6 })) continue;
-        if (!this.clearView(x, z, w / 2, y0 + H - 0.5, bn)) continue;
-        if (!deep) this.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2 });
-        const a2 = r() * 6.28, tilt = r() * (deep ? 0.08 : 0.22);
-        q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        if (deep) {             // (round 14) a great druse grown on the top of a dark rock rising out of the valley: its points a little over the ice
-          const S = 4.5 + w * 2.2 + r() * 3, top = CLIFFY + (i === 0 ? 1.5 + r() * 4 : r() * 3) + lat * 0.12, yb = top - S * (0.95 + r() * 0.1);
-          spires.push({ M: new THREE.Matrix4().compose(v.set(x, yb, z), q, sv.set(S * (0.9 + r() * 0.25), S, S * (0.9 + r() * 0.25))), col: ICEC[Math.floor(r() * ICEC.length)], gb: CLIFF - 3, deep: true });
-          peds.push({ M: new THREE.Matrix4().compose(v.set(x, -52, z), q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6), sv.set(S * 0.95, yb + 52 + S * 0.16, S * 0.95)), gb: CLIFF - 3 });   // (the rock is broader than the druse on it, and the druse's foot is sunk in its top: nothing hangs in the air)
-          continue;
-        }
-        spires.push({ M: new THREE.Matrix4().compose(v.set(x, y0, z), q, sv.set(Math.max(w * 1.6, H * 0.5), H, Math.max(w * 1.6, H * 0.5))), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.4 - r() * 0.3 });
-      }
-    }
-    const im = this.iceMatI = growMat(iceVMat(), 'y', 0.45);
-    keep(growMesh(iceChunkGeo(), im, blocks));
-    for (const ed of this.ridgeEdges || []) {        // (round 14) crystals grown along the ridge's rim, leaning out over the valley, so its edge is never a cut slab
-      if (r() < 0.45) continue;
-      const bn = beatNear(P, ed.x, ed.z); if (bn < CLIFF + 1 || bn > Math.min(this.endBeat - 1, BATH - 1.5)) continue;
-      const dp = distToPath(P, ed.x, ed.z, bn - 6, bn + 6); if (dp < 2.6) continue;
-      // (Jerry 2026-12-20 16:09: many things here did not grow from the ground, some hung in the air.) Each is rooted in
-      // the ice just inside the rim: step in from the edge until there is ice under it, and sink its foot into that ice
-      const S = 0.9 + r() * (dp > 5 ? 2.6 : 1.2), jx = ed.nx ? 0 : (r() - 0.5) * CELL, jz = ed.nz ? 0 : (r() - 0.5) * CELL;
-      let x = ed.x + jx, z = ed.z + jz, gy = -1e9;
-      for (let inn = 0.2; inn <= 4.2; inn += 0.4) { x = ed.x + jx - ed.nx * inn; z = ed.z + jz - ed.nz * inn; gy = this.groundAt(x, z); if (gy > CLIFFY - 0.5) break; }
-      if (gy <= CLIFFY - 0.5 || distToPath(P, x, z, bn - 6, bn + 6) < 2.4) continue;
-      if (S > 1.4 && !this.clearView(x, z, S * 0.35, CLIFFY + S, bn)) continue;
-      q.setFromAxisAngle(ax.set(ed.nz, 0, -ed.nx), 0.15 + r() * 0.35).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-      spikes.push({ M: new THREE.Matrix4().compose(v.set(x, gy - 0.12 - S * 0.06, z), q, sv.set(S, S * (0.8 + r() * 0.5), S)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.6 - r() * 0.4 });
-    }
-    const dm = this.druseMatI = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45));   // (lit from inside: zone_cliff.js)
-    for (let k = 0; k < 6; k++) { const part = spikes.concat(spires.filter(o => !o.deep)).filter((_, i) => i % 6 === k); if (part.length) keep(growMesh(druseGeo(k), dm, part)); }
-    const dmDeep = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45), 0x8b7bff, 0.6);   // (the valley's great crystals: dimmer, they stand behind)
-    for (let k = 0; k < 4; k++) { const part = spires.filter(o => o.deep).filter((_, i) => i % 4 === k); if (part.length) keep(growMesh(druseGeo(20 + k), dmDeep, part)); }
-    { // each druse on the ridge throws a pool of its own colour on the ice (zone_cliff.js)
-      const pools = [], pv = new THREE.Vector3(), ps = new THREE.Vector3(), pq = new THREE.Quaternion(), q0 = new THREE.Quaternion();
-      for (const o of spikes.concat(spires.filter(o => !o.deep))) { o.M.decompose(pv, pq, ps); if (pv.y < CLIFFY - 0.6) continue; const S = Math.max(1.8, Math.max(ps.x, ps.y) * 1.7); pools.push({ M: new THREE.Matrix4().compose(pv.set(pv.x, CLIFFY + 0.03, pv.z), q0, ps.set(S, 1, S)), col: o.col, gb: o.gb + 0.15 }); }
-      if (pools.length) { const pm = keep(growMesh(poolGeo(), growMat(poolMat(), 'all', 0.6), pools)); pm.receiveShadow = false; pm.renderOrder = 2; }
-    }
-    if (peds.length) keep(growMesh(geo('iceped', () => shadeGeo(jitterGeo(new THREE.CylinderGeometry(0.55, 1.0, 1, 9, 6).translate(0, 0.5, 0), 0.12, 7333), 0.35, 1.0, 0.2)), growMat(new THREE.MeshStandardMaterial({ color: 0x30266a, emissive: 0x150e3a, emissiveIntensity: 0.5, vertexColors: true, roughness: 0.85, flatShading: true }), 'y', 0.4), peds));
-    // the frozen falls: off the edge of the cliff top beside the last long run (the floor stops short of the way there,
-    // on the camera's side), glowing blue-white, a heap of ice at its foot far below, crystals branching up at its lip
-    const run = P.find((p, i) => i < P.length - 1 && p.beat >= CLIFF + 8 && P[i + 1].beat - p.beat >= 3);
-    if (run) {
-      const B = run.dir === 'B', zc = this.posAt(Math.min(run.beat + 2.25, this.endBeat - 2)), fall = new THREE.Group();
-      let edge = 0; for (let d = 0.2; d < 5; d += 0.1) { const x = B ? run.x - d : zc.x, z = B ? zc.z : run.z - d; if (!this.floorAt(x, z)) { edge = d; break; } }
-      fall.position.set(B ? run.x - edge : zc.x, CLIFFY, B ? zc.z : run.z - edge); fall.rotation.y = B ? 0 : -Math.PI / 2;   // local -x: out over the valley
-      const m1 = icefallMat(0.75), m2 = icefallMat(1.25), m1v = icefallMat(0.75), m2v = icefallMat(1.25); m1v.vertexColors = m2v.vertexColors = true; this.fallMats = [m1, m2, m1v, m2v];
-      for (let i = 0; i < 60; i++) {
-        const t = r(), zz = (t - 0.5) * 15, mid = 1 - Math.abs(t - 0.5) * 2;
-        const L = 16 + mid * 24 + r() * 6, w = 0.8 + r() * 1.3 + mid * 0.9, out = 0.3 + r() * 2.0 * (0.4 + mid);
-        const c = mesh(icicleGeo(i % 3), r() < 0.3 ? m2 : m1, -out, 0.3 + r() * 0.5, zz, false); c.scale.set(w, L, w * (0.8 + r() * 0.4)); c.rotation.set((r() - 0.5) * 0.05, r() * 6, (r() - 0.5) * 0.05); fall.add(c);
-      }
-      for (let i = 0; i < 18; i++) {                // bulges where it froze in tiers, hanging off the falls
-        const c = mesh(crystalClusterGeo(i % 3), m1v, -1.4 - r() * 2.2, -5 - r() * 30, (r() - 0.5) * 10, false);
-        c.scale.set(2 + r() * 2.5, 2.4 + r() * 3.5, 2 + r() * 2.5); c.rotation.set(Math.PI + (r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5); fall.add(c);
-      }
-      for (let i = 0; i < 16; i++) {                // the heap at the foot
-        const c = mesh(iceChunkGeo(), m1, -3 - r() * 9, -42 + r() * 3, (r() - 0.5) * 16, false); c.scale.setScalar(2.2 + r() * 3.5); c.rotation.set(r(), r() * 6, r()); fall.add(c);
-      }
-      for (let i = 0; i < 10; i++) {                // crystals branching up and out over the valley at the lip
-        const c = mesh(druseGeo(30 + i % 4), m2v, -1.4 - r() * 2.0, -0.6, (r() - 0.5) * 13, false); c.scale.setScalar(1.2 + r() * 1.4);   // (round 11: low, leaning out: the everyday camera looks over them at the way)
-        c.rotation.set((r() - 0.5) * 0.6, r() * 6, 0.7 + r() * 0.6); fall.add(c);
-      }
-      for (const [y, s, o] of [[-3, 14, 0.3], [-14, 22, 0.32], [-28, 24, 0.3], [-40, 26, 0.35]]) { const h = glow(0x9fb2ff, s, o); h.position.set(-3, y, 0); fall.add(h); }
-      keep(fall); this.icefall = fall;
-    }
-    // ---- (round 13, Jerry 2026-12-20: the purple crystal part was the ugliest, monotonous, nothing holding it up; in
-    // the film it is lovely.) Below the ridge, the film's valley at night: dark walls of rock on both sides with the
-    // magenta of the sky on their tops, a still lake far down with the stars in it, and across the valley ahead the
-    // great frozen falls glowing blue-white off its cliff, the picture's light to run toward
-    const vm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
-    const valleyGeo = (seed) => geo('valley' + seed, () => {
-      const g0 = jitterGeo(new THREE.CylinderGeometry(0.8, 1.3, 1, 15, 8).translate(0, 0.5, 0), 0.09, 7100 + seed).toNonIndexed(); g0.computeVertexNormals();
-      const p = g0.attributes.position, n = g0.attributes.normal, c = new Float32Array(p.count * 3), C = new THREE.Color(), lo = new THREE.Color(0x0c0522), mid = new THREE.Color(0x24124e), hi = new THREE.Color(0x35206c), lit = new THREE.Color(0x66409c);
-      for (let i = 0; i < p.count; i += 3) {
-        const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, up = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3, side = (n.getX(i) + n.getZ(i)) / 3;
-        C.copy(lo).lerp(mid, smooth(y / 0.75)).lerp(hi, smooth((y - 0.72) / 0.3) * 0.8).lerp(lit, Math.max(0, up) * smooth((y - 0.6) / 0.4) * 0.9);
-        C.multiplyScalar(0.8 + 0.35 * Math.max(0, side));
-        for (let k = 0; k < 3; k++) { c[(i + k) * 3] = C.r; c[(i + k) * 3 + 1] = C.g; c[(i + k) * 3 + 2] = C.b; }
-      }
-      g0.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g0;
-    });
+    // (2026-12-22, Jerry: this part is a clutter) one shining ridge, a dark valley round it, a few clusters of amethyst: zone_cliff.js
     const rv = rng(5454), mids = this.midline().filter(m => m.beat > CLIFF - 2 && m.beat < Math.min(this.endBeat, BATH + 2));
-    for (let k = 0; k < mids.length; k += 3) {
-      const m = mids[k];
-      for (const sd of [1, -1]) {
-        if (rv() < 0.25) continue;
-        const lat = 70 + rv() * 60, R = 18 + rv() * 22, top = CLIFFY - 16 + rv() * 18 + (lat - 70) * 0.2;
-        const o = keep(new THREE.Mesh(valleyGeo(Math.floor(rv() * 6)), vm)); o.position.set(m.x + PX * sd * lat + (rv() - 0.5) * 8, -60, m.z + PZ * sd * lat + (rv() - 0.5) * 8);
-        o.scale.set(R, top + 60, R * (0.6 + rv() * 0.6)); o.rotation.y = rv() * 6;
-      }
-    }
-    const c1 = this.posAt(Math.min(213, this.endBeat - 2));
-    const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = cloudSeaMat()));
-    lake.position.set(c1.x, -48, c1.z);   // (deep: brought nearer it lit the whole valley and the crystals lost their dark)
-    { const n = 700, pos = new Float32Array(n * 3);                    // the stars in the lake
-      for (let i = 0; i < n; i++) { const a = rv() * 6.28, d = 30 + Math.sqrt(rv()) * 260; pos[i * 3] = c1.x + Math.cos(a) * d; pos[i * 3 + 1] = -47.8; pos[i * 3 + 2] = c1.z + Math.sin(a) * d; }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.lakeStars = keep(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8c0ff, size: 0.9, transparent: true, opacity: 0.7, depthWrite: false }))); }
-    if (this.icefall) {                                               // the great falls across the valley, ahead
-      const big = this.icefall.clone(), F = this.posAt(Math.min(217.5, this.endBeat - 2)), fx = F.x + 0.707 * 62 - 0.707 * 30, fz = F.z + 0.707 * 62 + 0.707 * 30;
-      big.scale.setScalar(1.9); big.position.set(fx, CLIFFY + 26, fz);
-      big.rotation.y = Math.atan2(F.z - fz, -(F.x - fx));             // (its local -x, out over the valley, toward the ridge)
-      keep(big); this.icefallFar = big;
-      // (the near falls at the ridge's edge stood up beside the way like a tower of ice: the far one is the falls now)
-      this.root.remove(this.icefall); objs.splice(objs.indexOf(this.icefall), 1);
-      const back = keep(new THREE.Mesh(valleyGeo(2), vm)), dx = fx - F.x, dz = fz - F.z, L = Math.hypot(dx, dz);
-      back.position.set(fx + dx / L * 16, -60, fz + dz / L * 16); back.scale.set(26, CLIFFY + 26 + 60 + 3, 16); back.rotation.y = Math.atan2(dx, dz);
-      const h = glow(0x9fb2ff, 90, 0.35); h.position.set(fx - dx / L * 6, CLIFFY - 10, fz - dz / L * 6); keep(h);
-    }
+    ridgeBuild({ keep, mids, PX, PZ, TOP: CLIFFY, geo: { cliff: cliffGeo, crack: crackGeo, druse: druseGeo, bare: (rr, H) => PL.bareTreeGeo(rr, H).geo }, grow: { mat: growMat, mesh: growMesh }, rim: this.ridgeEdges || [],
+      groundAt: (x, z) => this.groundAt(x, z), distTo: (x, z, b, w = 6) => distToPath(P, x, z, b - w, b + w), beatNear: (x, z) => beatNear(P, x, z), clearView: (x, z, R, y, b) => this.clearView(x, z, R, y, b),
+      posAt: (b) => this.posAt(Math.min(b, this.endBeat - 2)), b0: CLIFF, b1: Math.min(this.endBeat, BATH), LEAD: LEADC, low: this.low });
+    const c1 = this.posAt(Math.min(213, this.endBeat - 2)), lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = lakeMat()));
+    lake.position.set(c1.x, -48, c1.z);
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
       const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.035 + rv() * 0.03);   // (faint: the dark is what lets the crystals shine)
@@ -7193,7 +7026,7 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
@@ -7214,7 +7047,6 @@ export class World {
       sp.position.set(cam.x + Math.cos(yaw) * d * Math.cos(S.y), cam.y + d * Math.sin(S.y + t * 0.06), cam.z + Math.sin(yaw) * d * Math.cos(S.y));
       sp.scale.set(70, 1.6, 1); sp.material.rotation = S.s > 0 ? -S.a : Math.PI + S.a; sp.material.opacity = Math.sin(Math.PI * t) * 0.9;
     }
-    if (this.fallMats) { const pulse = Math.exp(-(beat - Math.floor(beat)) * 3); this.fallMats[0].emissiveIntensity = 0.7 + 0.25 * pulse; this.fallMats[1].emissiveIntensity = 1.15 + 0.4 * pulse; }
   }
   // ------------------------------------------------------------ bars 57-64: reality breaks in
   // The film (bars 56.4-64), cut after cut: her face in a round tub of mint water; the bathroom wide (a round cream tub
