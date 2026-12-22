@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f6e7de">
-<title>Shelter · 跳舞的线</title>
+<title>Shelter</title>
 <style>
+  html:not([data-words]) :is([data-i18n], #hint, #pauseBtn) { visibility: hidden; }   /* (i18n.js fills them in the player's own language first) */
   /* Simple and light, near the first Dancing Line (Jerry 2026-12-22 02:26; ui.js has the drawing): thin round letters, a lot
      of air, everything on one middle axis; dark ink on a pale wash, or white where the picture is dimmed behind a pause or
      a result. Hairlines and thin rings, no boxes. One soft pink for what is chosen, gold for the crowns. */
@@ -153,7 +154,8 @@
 { "imports": { "three": "../slice/vendor/three.module.min.js" } }
 </script>
 <!-- everything is asked for at once, not file after file as each one names the next -->
-<link rel="modulepreload" href="ui.js">
+<link rel="modulepreload" href="i18n.js" fetchpriority="high">
+<link rel="modulepreload" href="ui.js" fetchpriority="high">
 <link rel="modulepreload" href="main.js">
 <link rel="modulepreload" href="world.js">
 <link rel="modulepreload" href="look.js">
@@ -165,7 +167,6 @@
 <link rel="modulepreload" href="cull.js">
 <link rel="modulepreload" href="stream.js">
 <link rel="modulepreload" href="pack.js">
-<link rel="modulepreload" href="i18n.js">
 <link rel="modulepreload" href="plants.js">
 <link rel="modulepreload" href="models_fable.js">
 <link rel="modulepreload" href="zone_cliff.js">
@@ -315,10 +316,13 @@
 </div>
 <!-- the screens first (small: the name and the loading line are there at once), then the game -->
 <script type="module">
+import { applyDom } from './i18n.js'; applyDom();      // every word in the player's own language, before any is seen
+</script>
+<script type="module">
 import './ui.js';
 </script>
 <script type="module">
-import('./main.js').catch(e => { console.error(e); document.getElementById('status').textContent = '× ' + e.message; });
+import('./main.js').catch(e => { console.error(e); document.documentElement.dataset.words = ''; document.getElementById('status').textContent = '× ' + e.message; });
 </script>
 </body>
 </html>

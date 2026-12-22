@@ -2,6 +2,7 @@
 // Every word is said to the player. index.html marks its words with data-i18n="key"; main.js asks t('key', {..}).
 export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 const S = {
+  pageTitle:  ['Shelter · 跳舞的线', 'Shelter · Dancing Line', 'Shelter · ダンシングライン'],
   sub:        ['跳舞的线 · 跟着节奏点击转弯', 'Dancing Line · tap to turn on the beat', 'ダンシングライン · リズムに合わせてタップで曲がる'],
   start:      ['开始', 'Start', 'スタート'],
   places:     ['选择场景', 'Choose a place', 'シーンを選ぶ'],
@@ -105,14 +106,17 @@ const STAGE = {
   ja: ['寝室', 'ガラスの温室', '大地', '峡谷', '雪の木', '氷の洞窟', 'オーロラ', '草原', '竹林', '氷の尾根', '浴室', 'モノクロの森', '夕暮れの寝室', '線画の街', '和室', '桜の小道', '紫の渦', '公園', '子ども部屋', '書斎', 'クリスマス', '神社', '格納庫', '丘', '打ち上げ', '暗闇', '鏡の湖', '星の海'],
 };
 const KEY = 'shelter.lang', IX = { zh: 0, en: 1, ja: 2 };
+// the first visit speaks the browser's or the phone's own language, English if it is none of the three (Jerry 2026-12-22 04:19);
+// a language the player picks is kept and wins from then on
 export let LANG = (() => { try { const v = localStorage.getItem(KEY); if (IX[v] !== undefined) return v; } catch {}
-  const n = (navigator.language || 'zh').toLowerCase(); return n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en'; })();
+  const n = (navigator.language || 'en').toLowerCase(); return n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en'; })();
 export function t(k, a = {}) { const r = S[k]; let s = r ? r[IX[LANG]] : k; for (const q in a) s = s.split('{' + q + '}').join(a[q]); return s; }
 export const stageName = (i) => STAGE[LANG][i] || STAGE.zh[i];
 const DOC = { zh: 'zh-CN', en: 'en', ja: 'ja' };
 export function applyDom(root = document) {
-  document.documentElement.lang = DOC[LANG];
+  document.documentElement.lang = DOC[LANG]; document.title = t('pageTitle');
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
   for (const el of root.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
+  document.documentElement.dataset.words = LANG;      // (index.html keeps the words out of sight until now: no flash of another language)
 }
 export function setLang(l) { if (IX[l] === undefined) return; LANG = l; try { localStorage.setItem(KEY, l); } catch {} applyDom(); }
