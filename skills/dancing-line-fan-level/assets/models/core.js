@@ -189,9 +189,17 @@ export function bake(parts, col = false) {
   for (const [g, m = new THREE.Matrix4(), c = null] of parts) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, k = g.attributes.color, b = P.length / 3; nm.getNormalMatrix(m);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z); U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0);
       if (col) { const q = c || [1, 1, 1]; C.push(q[0] * (k ? k.getX(i) : 1), q[1] * (k ? k.getY(i) : 1), q[2] * (k ? k.getZ(i) : 1)); } }
-    if (g.index) for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); else for (let i = 0; i < p.count; i++) I.push(b + i); }
+    const n3 = g.index ? g.index.count : p.count, at = (i) => b + (g.index ? g.index.getX(i) : i), f = m.determinant() < 0 ? 1 : 0; for (let i = 0; i < n3; i += 3) I.push(at(i), at(i + 1 + f), at(i + 2 - f)); }      // (a mirrored part: its triangles turned round again)
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+}
+
+// many small meshes as few: whatever shares a material (and stands still) becomes one mesh. Name what must keep moving: it is left alone
+export function fuse(root) {
+  root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), L = new Map(), out = [];
+  const walk = (o) => { if ((o.name && o !== root) || o.isSprite) return; for (const c of [...o.children]) walk(c); if (!o.isMesh || o.isInstancedMesh) return; const k = o.material.uuid + o.castShadow + !!o.geometry.attributes.color; (L.get(k) || L.set(k, []).get(k)).push(o); };
+  walk(root); for (const S of L.values()) if (S.length > 1) { const m = mesh(bake(S.map(o => [o.geometry, inv.clone().multiply(o.matrixWorld)]), !!S[0].geometry.attributes.color), S[0].material, 0, 0, 0, S[0].castShadow); out.push(m); for (const o of S) { if (o.children.length) throw new Error('fuse: a mesh with children'); o.removeFromParent(); } }
+  if (out.length) root.add(...out); return root;
 }
 
 // darker at the foot, lighter where it faces up: light baked into the corners of a plain shape
