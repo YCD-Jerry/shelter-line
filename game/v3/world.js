@@ -32,6 +32,7 @@ import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, dr
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
 import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
+import { snowFinish, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
@@ -991,17 +992,18 @@ const FRONT = { value: -1e9 };
 const DRAWN = { value: 1 };
 // bar 25: it snows all at once (Jerry, 2026-12-17, after the film: a sudden cut). Every surface that faces up goes
 // white in a moment: the canyon's sand and rocks, the tops of the cliffs, the crowns of the trees. 0..1, set per frame.
-const SNOWCOVER = { value: 0 }, SNOWCOL = { value: new THREE.Color(0.97, 0.97, 0.96) };   // (in the cave the snow takes its blue)
+const SNOWCOVER = { value: 0 }, SNOWCOL = { value: new THREE.Color(0.97, 0.97, 0.96) }, SNOWGOLD = { value: new THREE.Color(0, 0, 0) };   // (in the cave the snow takes its blue)
 function snowCover(sh, U = SNOWCOVER) {
   if (sh.fragmentShader.includes('uniform float uSnowC;')) return;     // (round 16: a chained hook may have put it in already)
-  sh.uniforms.uSnowC = U; sh.uniforms.uSnowCol = SNOWCOL;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnowC; uniform vec3 uSnowCol;')
+  sh.uniforms.uSnowC = U; sh.uniforms.uSnowCol = SNOWCOL; sh.uniforms.uSnowGold = SNOWGOLD;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnowC; uniform vec3 uSnowCol, uSnowGold;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uSnowC > 0.0) { float upw = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
         ${sh.fragmentShader.includes('varying vec3 vMP;') && sh.fragmentShader.includes('vec4 sampledDiffuseColor = ') ? `// (2026-12-22: on a leaf mass the snow's edge is broken by the leaves and runs down in tongues, and it lies in hummocks; it was one smooth line round a ball)
         float lq = dot(sampledDiffuseColor.rgb, vec3(0.333)), tongue = sin(vMP.x * 3.1 + 2.0 * sin(vMP.z * 1.9)) * sin(vMP.z * 2.7 + 1.6 * sin(vMP.y * 2.3 + vMP.x)), fine = sin(vMP.x * 9.0 + 2.0 * sin(vMP.y * 7.0)) * sin(vMP.z * 8.3 + 1.5 * sin(vMP.x * 6.1));
-        float sq = upw + 0.26 * tongue + 0.12 * fine + 0.55 * (lq / (lq + 0.07) - 0.5), sn = smoothstep(0.30, 0.42, sq);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * mix(vec3(0.74, 0.78, 0.90), vec3(1.0), smoothstep(0.32, 0.75, sq)), uSnowC * sn);` : `diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw));`} }`);
+        float sq = upw + 0.26 * tongue + 0.12 * fine + (vMapUv.x > 5.0 ? 0.16 : 0.45) * (lq / (lq + 0.07) - 0.5), sn = smoothstep(0.24, 0.34, sq);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * mix(vec3(0.74, 0.78, 0.90), vec3(1.0), smoothstep(0.32, 0.75, sq)), uSnowC * sn);
+        totalEmissiveRadiance += uSnowGold * uSnowC * sn * (0.55 + 0.45 * smoothstep(0.3, 0.8, sq));` : `diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw));`} }`);
 }
 function snowable(m, U) {          // (round 16: keeps a hook the material had before, e.g. the leaf cards' two-sided light)
   if (!m.userData.snowBase) m.userData.snowBase = [m.onBeforeCompile, m.customProgramCacheKey];
@@ -1080,7 +1082,13 @@ const EDGEC = [0x7d3324, 0x8a3a28, 0x74301f];      // the rocks that hug the hid
 const ROCKC = [0xa8492e, 0xbc5e3b, 0x93402a, 0xc9714a, 0xb2553a, 0xd08a5c];
 const GREENS = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c];
 function tuftGeo() {
-  return geo('tuft', () => { const parts = []; for (let i = 0; i < 7; i++) { const c = new THREE.ConeGeometry(0.06, 0.6 + (i % 3) * 0.15, 4); c.rotateZ((i - 3) * 0.12); c.rotateY(i * 0.9); parts.push([c, Math.cos(i) * 0.12, 0.32, Math.sin(i) * 0.12]); } return mergeGeos(parts); });
+  return geo('tuft', () => { const r = rng(515), pos = [], idx = [];           // dry grass: two dozen thin blades from one root, each bent its own way, a few seed stalks standing over them
+    for (let i = 0; i < 26; i++) { const a = r() * 6.283, stalk = i % 9 === 0, L = (stalk ? 0.85 : 0.38 + r() * 0.42), bend = stalk ? 0.12 : 0.25 + r() * 0.75, w = stalk ? 0.014 : 0.026 + r() * 0.016, c = Math.cos(a), q = Math.sin(a), x0 = c * r() * 0.13, z0 = q * r() * 0.13, b0 = pos.length / 3;
+      for (let k = 0; k <= 4; k++) { const t = k / 4, d = bend * L * t * t * 0.7, y = L * t * (1 - 0.35 * bend * t), hw = stalk && k > 2 ? w * 2.2 * (k === 3 ? 1 : 0.4) : w * (1 - t * 0.92);
+        pos.push(x0 + c * d - q * hw, y, z0 + q * d + c * hw, x0 + c * d + q * hw, y, z0 + q * d - c * hw); }
+      for (let k = 0; k < 4; k++) { const o = b0 + k * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2, o, o + 3, o + 1, o, o + 2, o + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const n = []; for (let i = 0; i < pos.length; i += 3) n.push(pos[i] * 0.5, 1, pos[i + 2] * 0.5); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.normalizeNormals(); return g; });
 }
 // (round 14, Jerry 2026-12-20 11:03: the faceted low-poly look made things read blurred; not everything must follow it.)
 // A stone: a round body pushed in and out by soft noise, then cut by a few planes (the flat faces of a real stone),
@@ -1198,7 +1206,7 @@ function makeTree(r, big = false, leaves = GREENS, fine = false) {
 }
 
 // ---- snow, ice and aurora (bars 25-32)
-const SNOWLEAF = [0x4a5430, 0x3f4a2a, 0x58623a, 0x354026];      // the snow's trees: dark olive leaves (the film, bar 26.4)
+const SNOWLEAF = [0x6c6c2e, 0x5a622c, 0x80762f, 0x4c5428];      // the snow's trees: dark olive leaves (the film, bar 26.4)
 const ICE = 0xbfeeff;
 let SNOWT = null;
 function snowTex() {
@@ -3447,7 +3455,7 @@ export class World {
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(top[2], 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv[2], 2)); g2.computeVertexNormals();
       g2.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[2], 1));
       const st = snowTex(); st.wrapS = st.wrapT = THREE.RepeatWrapping;
-      const sm = this.snowMat = waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, color: 0xffffff }));
+      const sm = this.snowMat = snowFinish(waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, color: 0xffffff })));
       const sn = new THREE.Mesh(g2, sm); sn.receiveShadow = true; sn.frustumCulled = false; this.root.add(sn);
       const s2 = new THREE.BufferGeometry(); s2.setAttribute('position', new THREE.Float32BufferAttribute(side[2].length ? side[2] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s2.computeVertexNormals();
       s2.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[2].length ? ws[2] : [0, 0, 0], 1));
@@ -3456,7 +3464,7 @@ export class World {
     }
     if (iceTop.length) {
       const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.Float32BufferAttribute(iceTop, 3)); ig.setAttribute('uv', new THREE.Float32BufferAttribute(iceUv, 2)); ig.computeVertexNormals();
-      const ice = this.iceSheet = new THREE.Mesh(ig, caveMats().floor); ice.receiveShadow = true; ice.frustumCulled = false; ice.visible = false; this.root.add(ice);
+      const ice = this.iceSheet = new THREE.Mesh(ig, iceEdge(caveMats().floor, ig, (x, z) => distToPath(P, x, z, CAVE - 10, AURORA + 5), FLOOR_R, AURORA + 1.4, MPB)); ice.receiveShadow = true; ice.frustumCulled = false; ice.visible = false; this.root.add(ice);
     }
     this.meadowObjs = [];
     if (top[5].length) {                  // bars 33-48: grass, with the shadows of clouds going over it; brown earth at the cut edge
@@ -4989,6 +4997,10 @@ export class World {
       this.at(CAVE - SWA - 0.1, () => { S.visible = true; }); this.at(AURORA + SWB + 0.2, () => { S.visible = false; }); }
     const floorObjs = this.snowObjs.slice(0, 2);         // the snow floor comes in with the front, but it begins beyond the canyon's snowed-on sand
     this.at(SNOW - 14, () => { for (const o of floorObjs) o.visible = true; });
+    if (this.snowMat) { const F = PL.pineTreeGeo(2, { H: 4.6 }), P = this.P;
+      this.snowFar = snowLand({ root: this.root, a: this.posAt(CAVE - 1), b: this.posAt(MEADOW), dist: (x, z) => distToPath(P, x, z, CAVE - 6, MEADOW + 14), mat: this.snowMat, r: rng(4417), low: this.low,
+        pine: { leaves: F.leaves, wood: F.wood, leafMat: snowable(PL.leafMat(PL.leafTex([0x2f5a4a, 0x365f4f, 0x2b5245, 0x3d6a52], 'needle', 1)), PINESNOW), woodMat: PL.barkMat(0x5b4537) } });
+      this.clipTo('cave', this.snowFar.all, 'new'); }
     this.clipTo('cave', this.snowObjs, 'new');           // (the snow is not seen from the canyon: it comes in with the cave's front)
     this.at(CAVE - SWA, () => { for (const o of this.snowObjs) o.visible = true; });
   }
@@ -5011,6 +5023,8 @@ export class World {
     }
     if (this.snowMat) this.snowMat.color.setHex(0xffffff).lerp(SNOWC.cave, swk(beat, CAVE)).lerp(SNOWC.aur, swk(beat, AURORA));
     SNOWCOL.value.setRGB(0.97, 0.97, 0.96).lerp(SNOWC.cave, swk(beat, CAVE) * (1 - swk(beat, AURORA)));
+    snowLandUpdate(beat, this.t, swk(beat, AURORA) * (1 - clamp((beat - 125.5) / 1.5, 0, 1)), CAVE - SWA, 127.2);
+    { const k = 0.9 * clamp((beat - 101) / 2, 0, 1) * (1 - swk(beat, CAVE)); SNOWGOLD.value.setRGB(0.46 * k, 0.345 * k, 0.145 * k); }      // the film, bar 26.4: the snow on the leaves glows cream in the golden light, no blue in it
     const D = this.snowDrops;                      // clumps shaken off the snow's trees: they drop, land, and melt into the snow
     if (D) {
       const M = this._dm || (this._dm = new THREE.Matrix4()); let n = 0;
@@ -6350,6 +6364,7 @@ export class World {
     // way where it has one (a flower opens, the bear wiggles, a stone hops), else it gives a little, like a breath)
     if (p && p.react && p.kind !== 'lamp') p.react(); else if (p && !p.hang) this.nudge(p);
     if (c.beat >= DOME - 1 && c.beat < SOIL) glassTap(c.x, c.z);
+    if (c.beat >= AURORA - 0.5 && c.beat < MEADOW) snowTap(c.x, c.z);
     if (c.beat >= SOIL - 1 && c.beat < CANYON) soilTap(c.x, c.z, c.beat);          // a ring goes out through the stones of the ground
     if (this.bear && c.beat >= 9.5 && c.beat <= 18) this.bear.react();
     if (Math.abs(c.beat - 20) < 0.01 && this.table) this.table.react();

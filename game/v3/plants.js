@@ -123,7 +123,25 @@ function massTex(cols, kind, seed) {
       wrap((dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, shade(base, lit - 0.06), shade(base, lit + 0.06), pass === 2));
     }
   }, true));
-  t.userData.solid = true; return t;
+  t.userData.solid = true; t.userData.sprig = sprigTex(cols, kind, seed); return t;
+}
+// (2026-12-22: the lumpy masses alone read as broccoli.) Over them lie sprigs: four drawn twigs of leaves (or heaps of
+// blossom) on one sheet, cut out where the sheet is clear. The masses give the crown its body, the sprigs its leaves
+// and its broken edge
+function sprigTex(cols, kind, seed) {
+  return keep('sprig' + kind + cols.join(',') + seed, () => tex(512, 512, (g, W) => {
+    const r = rand(seed * 331 + 17), P = cols, h = W / 2, avg = P.reduce((a, c) => a.add(new THREE.Color(c)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / P.length);
+    g.fillStyle = '#' + avg.getHexString(); g.globalAlpha = 0.004; g.fillRect(0, 0, W, W); g.globalAlpha = 1;      // (the clear parts keep the leaves' colour: no dark rims far off)
+    for (let q = 0; q < 4; q++) { const ox = (q % 2) * h, oy = Math.floor(q / 2) * h; g.save(); g.beginPath(); g.rect(ox + 2, oy + 2, h - 4, h - 4); g.clip(); g.translate(ox, oy);
+      if (kind === 'blossom') { for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.6) * h * 0.36, x = h / 2 + Math.cos(a) * d, y = h * 0.52 + Math.sin(a) * d, R = 15 + r() * 9, c0 = P[Math.floor(r() * P.length)], rot = r() * 6.28, lit = (r() - 0.4) * 0.1;
+        for (let k = 0; k < 5; k++) { g.save(); g.translate(x, y); g.rotate(rot + k * 1.2566); const gr = g.createRadialGradient(R * 0.4, 0, 0, R * 0.5, 0, R * 0.8); gr.addColorStop(0, shade(c0, lit + 0.06)); gr.addColorStop(1, shade(c0, lit - 0.04)); g.fillStyle = gr; g.beginPath(); g.ellipse(R * 0.55, 0, R * 0.58, R * 0.42, 0, 0, 6.283); g.fill(); g.restore(); }
+        g.fillStyle = 'rgba(205,84,118,.75)'; g.beginPath(); g.arc(x, y, R * 0.17, 0, 6.283); g.fill(); } }
+      else { const n = kind === 'small' ? 11 : 8, L = h * (kind === 'small' ? 0.27 : 0.36), x0 = h / 2, y0 = h * 0.95, x1 = h / 2 + (r() - 0.5) * h * 0.2, y1 = h * 0.24;
+        g.strokeStyle = 'rgba(84,66,40,1)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (r() - 0.5) * 40, h * 0.6, x1, y1); g.stroke();
+        const L1 = []; for (let i = 0; i < n; i++) { const t = 0.08 + 0.9 * i / n, sd = i % 2 ? 1 : -1; L1.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, -Math.PI / 2 + sd * (0.62 + r() * 0.5) * (1.15 - t * 0.5), L * (0.75 + r() * 0.35) * (1.05 - t * 0.25)]); }
+        L1.push([x1, y1 + 8, -Math.PI / 2 + (r() - 0.5) * 0.4, L * 0.85]); L1.sort(() => r() - 0.5);
+        for (const [x, y, a, len] of L1) { const base = P[Math.floor(r() * P.length)], lit = (r() - 0.45) * 0.1; leaf(g, x, y, len, len * 0.40, a, shade(base, lit - 0.05), shade(base, lit + 0.10)); } }
+      g.restore(); } }));
 }
 // bark: long ridges and cracks running up the stem, a cool shadowy brown with warm and grey streaks
 export function barkTex(col = 0x6b4a3a) {
@@ -208,7 +226,7 @@ function vn3(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.
   const L = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hn3(ix + a, iy + b, iz + c);
   return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w); }
 function blob(A, C, R, mid, rad, aoF, r, sq = 0.82) {
-  const P = ICO.attributes.position, base = A.count, o = r() * 50, nU = Math.max(1, Math.round(2 * Math.PI * R / TILE)), nV = Math.max(1, Math.round(Math.PI * R / TILE));
+  const P = ICO.attributes.position, base = A.count, o = r() * 50;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
     const f = 0.55 * vn3(x * 1.6 + o, y * 1.6, z * 1.6) + 0.3 * vn3(x * 3.4 + o, y * 3.4 + 2, z * 3.4) + 0.15 * vn3(x * 7 + o, y * 7, z * 7 + 3);
@@ -218,30 +236,49 @@ function blob(A, C, R, mid, rad, aoF, r, sq = 0.82) {
     _cn.set(x, y, z).multiplyScalar(0.55).addScaledVector(_n, 0.45).normalize();
     _v.set(px, py, pz); const a = aoF(_v, d) * (0.82 + 0.25 * (y * 0.5 + 0.5));
     A.p.push(px, py, pz); A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(a, a, a);
-    A.u.push((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * nU, Math.acos(Math.max(-1, Math.min(1, y))) / Math.PI * nV);
+    A.u.push(0, 0);          // (the skin is laid on by place: leafMat)
   }
   const I = ICO.index; if (I) for (let i = 0; i < I.count; i++) A.i.push(base + I.getX(i)); else for (let i = 0; i < P.count; i++) A.i.push(base + i);
+}
+// sprigs laid over a mass: spread evenly round it, each leaning out and hanging a little, like shingles; lit as the
+// mass under them is. (uv + 10 tells the material that this is a card)
+function sprigs(A, C, R, mid, rad, aoF, r, sq, n, S) {
+  const o = r() * 6.28, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), N = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) { const y = 1 - 1.72 * (i + 0.5) / n, a = o + i * 2.39996 + (r() - 0.5) * 0.5, c = Math.sqrt(Math.max(0, 1 - y * y));
+    N.set(Math.cos(a) * c, y, Math.sin(a) * c); P.set(C.x + N.x * R * 0.93, C.y + (y < 0 ? y * 0.62 : y) * R * sq * 0.95, C.z + N.z * R * 0.93);
+    _n.set((P.x - mid.x) / rad.x, (P.y - mid.y) / rad.y, (P.z - mid.z) / rad.z); const d = _n.length(); if (d < 0.62) continue; _n.normalize();      // (none deep inside the crown)
+    // along the sprig: out from the mass, turned at random round it, drooping
+    X.crossVectors(up, N); if (X.lengthSq() < 1e-4) X.set(1, 0, 0); X.normalize(); Y.crossVectors(N, X).normalize(); const w = (r() - 0.5) * 3.4;
+    Z.copy(Y).multiplyScalar(-Math.cos(w)).addScaledVector(X, Math.sin(w)).addScaledVector(N, 0.55 + r() * 0.5); Z.y -= 0.15; Z.normalize();
+    X.crossVectors(Z, N).normalize(); const s = S * (0.75 + r() * 0.5), base = A.count, q = Math.floor(r() * 4), u0 = (q % 2) * 0.5, v0 = Math.floor(q / 2) * 0.5, al = aoF(P, d) * (0.98 + 0.2 * Math.max(0, y));
+    _cn.copy(N).multiplyScalar(0.55).addScaledVector(_n, 0.45).normalize();
+    for (const [a1, b1] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { A.p.push(P.x + X.x * a1 * s + Z.x * (b1 - 0.25) * s, P.y + X.y * a1 * s + Z.y * (b1 - 0.25) * s, P.z + X.z * a1 * s + Z.z * (b1 - 0.25) * s);
+      A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(al, al, al); A.u.push(10 + u0 + (a1 + 0.5) * 0.5, 10 + v0 + b1 * 0.5); }
+    A.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
 }
 // ------------------------------------------------------------------ materials
 const DS_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');
 // leaves: drawn clusters, cut out where the drawing is clear; both sides lit as the outside of the crown
 export function leafMat(map, opts = {}) {
   if (map.userData.solid) {     // leaf masses: the leaves laid on in three directions (no seams, no pinch at the poles)
-    const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
+    const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
     m.onBeforeCompile = (sh) => {
+      sh.uniforms.uSprig = { value: map.userData.sprig };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <map_fragment>', `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform sampler2D uSprig;').replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <map_fragment>', `
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
         vec3 tp = vMP / ${TILE.toFixed(2)};
-        vec4 sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
+        vec4 sampledDiffuseColor = vec4(1.0);
+        if (vMapUv.x > 5.0) { sampledDiffuseColor = texture2D(uSprig, vMapUv - 10.0); if (sampledDiffuseColor.a < 0.38) discard; sampledDiffuseColor = vec4(sampledDiffuseColor.rgb * 1.12, 1.0); }
+        else sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
         diffuseColor *= sampledDiffuseColor;`); };
-    m.customProgramCacheKey = () => 'leafMass'; return m; }
+    m.customProgramCacheKey = () => 'leafMass2'; return m; }
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL); };
   m.customProgramCacheKey = () => 'leafCard';
   return m;
 }
-export function barkMat(col = 0x7a5a48) { return keep('barkMat' + col, () => new THREE.MeshStandardMaterial({ map: barkTex(col), vertexColors: true, roughness: 0.95, color: 0xffffff })); }
+export function barkMat(col = 0xa07a62) { return keep('barkMat' + col, () => new THREE.MeshStandardMaterial({ map: barkTex(col), vertexColors: true, roughness: 0.95, color: 0xffffff })); }
 
 // ------------------------------------------------------------------ a broad-leaved tree
 // H: height; spread: crown radius; lean; n limbs; dense: clumps per m^2 of crown; seed picks the shape
@@ -255,8 +292,11 @@ export function broadTreeGeo(seed, o = {}) {
     // the trunk: a flared foot, a lean and a soft S, splitting where the crown begins
     const R0 = o.R || H * 0.045, lean = (o.lean ?? 0.18) * (r() < 0.5 ? 1 : -1), la = r() * 6.28, ht = H * (style === 'weep' ? 0.38 : 0.48);
     const tp = []; for (let k = 0; k <= 4; k++) { const t = k / 4; tp.push(new THREE.Vector3(Math.cos(la) * lean * H * 0.25 * t * t + Math.sin(t * 3 + seed) * 0.08 * H * 0.1, t * ht, Math.sin(la) * lean * H * 0.25 * t * t)); }
-    const aoW = (t, p) => 0.72 + 0.4 * cl(p.y / H * 1.6, 0, 1);
+    const aoW = (t, p) => 0.92 + 0.3 * cl(p.y / H * 1.6, 0, 1);
     tube(wood, tp, (t) => R0 * (1 + 0.7 * Math.exp(-t * 10)) * (1 - 0.3 * t), 9, 4, 2, aoW);
+    if (style !== 'weep') { const r3 = rand(seed * 97 + 5), nr = 5 + Math.floor(r3() * 3);          // roots: thick ribs running down the foot and out into the ground
+      for (let i = 0; i < nr; i++) { const a = i / nr * 6.283 + (r3() - 0.5) * 0.6, L = R0 * (2.6 + r3() * 2.2), c = Math.cos(a), q = Math.sin(a), b = (r3() - 0.5) * L * 0.5;
+        tube(wood, [new THREE.Vector3(c * R0 * 0.45, R0 * (3.2 + r3() * 1.6), q * R0 * 0.45), new THREE.Vector3(c * R0 * 1.15, R0 * 1.0, q * R0 * 1.15), new THREE.Vector3(c * L * 0.75 - q * b * 0.4, R0 * 0.22, q * L * 0.75 + c * b * 0.4), new THREE.Vector3(c * L * 1.25 - q * b, -R0 * 0.35, q * L * 1.25 + c * b)], (t) => R0 * (0.36 + 0.2 * Math.sin(t * 3.1)) * (1 - 0.55 * t), 6, 4, 1, aoW); } }
     const top = tp[4].clone(), tips = [];
     // limbs: out and up to the crown's shell, each with twigs forking off toward the shell near it
     const nL = o.limbs || 4 + Math.floor(r() * 3);
@@ -286,7 +326,8 @@ export function broadTreeGeo(seed, o = {}) {
     const aoL = (v, d) => cl(0.5 + 0.4 * (v.y - mid.y) / Ry + 0.3 * d, 0.36, 1.1);
     // (round 16 pass 2) each clump a soft lumpy mass of leaves (blob), the twigs reaching into them; gaps between
     // the masses let the limbs show, as in the film's painted trees
-    for (const C of clumps) blob(leaves, C.c, C.R * 1.12, mid, rad, aoL, r, style === 'weep' ? 0.7 : 0.82);
+    for (const C of clumps) { const sq = style === 'weep' ? 0.7 : 0.82; blob(leaves, C.c, C.R * 1.0, mid, rad, aoL, r, sq); }
+    { const r2 = rand(seed * 577 + 41); for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, style === 'weep' ? 0.7 : 0.82, Math.round(16 + C.R * C.R * 22), H * 0.055 + C.R * 0.42); }
     return { wood: wood.geo(), leaves: leaves.geo(), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
 }
@@ -334,7 +375,7 @@ export function bushGeo(seed, o = {}) {
     for (let i = 0; i < nc; i++) {
       const a = r() * 6.283, u = r(), k = 0.55 + r() * 0.45, c = new THREE.Vector3(Math.cos(a) * W * k * Math.sqrt(1 - u * u * 0.6), Hh * (0.25 + 0.75 * u) * k + 0.1, Math.sin(a) * W * k * Math.sqrt(1 - u * u * 0.6));
       clumps.push({ x: c.x, y: c.y, z: c.z, R: W * 0.3 });
-      if (i % 2 === 0) blob(leaves, c, W * (0.42 + r() * 0.12), mid, rad, aoL, r, 0.8);   // (round 16 pass 2: soft masses, not cards)
+      if (i % 2 === 0) { const Rb = W * (0.42 + r() * 0.12); blob(leaves, c, Rb * 0.92, mid, rad, aoL, r, 0.8); sprigs(leaves, c, Rb, mid, rad, aoL, rand(seed * 71 + i), 0.8, 20, W * 0.42); }   // (round 16 pass 2: soft masses, not cards)
     }
     return { wood: wood.geo(), leaves: leaves.geo(), clumps, H: Hh };
   });
