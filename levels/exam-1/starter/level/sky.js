@@ -58,8 +58,8 @@ vec3 skyCol(vec3 d, float sharp) {
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
   vec3 coL = vec3(0.0); float open = 0.0;
   if (skCo.x > 0.001) {
-    float az = atan(d.z, d.x); vec2 q = vec2(az, asin(clamp(d.y, -1.0, 1.0))) - skCh, u = normalize(skCd), v = vec2(-u.y, u.x);
-    float s = dot(q, u), w = dot(q, v) - 0.32 * max(s, 0.0) * max(s, 0.0), L = skCo.w; coL = vec3(0.42, 0.74, 1.35) * skCo.x * exp(-abs(w) / (0.10 + 0.22 * clamp(s, 0.0, 1.0))) * smoothstep(-0.20, 0.05, s) * (1.0 - smoothstep(L * 0.5, L * 1.1, s));
+    float az = atan(d.z, d.x); vec2 q = vec2(az, asin(clamp(d.y, -1.0, 1.0))) - skCh, u = normalize(skCd), v = vec2(-u.y, u.x) * sign(u.x);
+    float s = dot(q, u), w = dot(q, v) - 0.11 * max(s, 0.0) * max(s, 0.0), L = skCo.w; coL = vec3(0.42, 0.74, 1.35) * skCo.x * exp(-abs(w) / (0.10 + 0.22 * clamp(s, 0.0, 1.0))) * smoothstep(-0.20, 0.05, s) * (1.0 - smoothstep(L * 0.5, L * 1.1, s));
     open = skCo.x * exp(-abs(w) / (0.035 + 0.16 * clamp(s, 0.0, 1.0))) * smoothstep(-0.14, -0.02, s) * (1.0 - smoothstep(L * 0.6, L, s));      // the clouds are thin where it passes
     if (s > -0.12) { float k = clamp(s / L, 0.0, 1.0), fan = 0.004 + 0.12 * k, on = smoothstep(-0.004, 0.004, s) * pow(1.0 - k, 1.4);
       float st = 0.7 + 0.5 * texture2D(skN, vec2(w / fan * 0.05 + 0.3, s * 0.12)).r;
@@ -67,7 +67,7 @@ vec3 skyCol(vec3 d, float sharp) {
       c += skCo.x * smoothstep(-0.10, 0.22, s) * pow(1.0 - k, 1.4) * (vec3(0.05, 0.16, 0.34) * exp(-abs(w) / (0.05 + 0.3 * k)) + vec3(0.10, 0.04, 0.22) * exp(-abs(w + 0.16 * k) / (0.04 + 0.22 * k))); float w2 = w + 0.13 * k + 0.008; c += skCo.x * on * vec3(0.72, 0.28, 1.0) * exp(-abs(w2) / (0.004 + 0.05 * k) * 1.6) * 0.8 * smoothstep(0.02, 0.3, k) * st; }
     c += skCo.x * vec3(0.9, 1.1, 1.4) * exp(-length(q) * 90.0) * 3.0;
     if (skCo.y > 0.001 || skCo.z > 0.388) for (int i = 0; i < 4; i++) {   // and splinters beside it, thin and blue
-      float n = float(i), t = min(1.0, max(skCo.y, step(0.388, skCo.z)) * 1.6 - n * 0.2); if (t <= 0.0) continue; vec2 h = u * (0.10 + 0.13 * n) + v * (mod(n, 2.0) * 2.0 - 1.0) * (0.06 + 0.055 * n) * t; float a = dot(q - h, u), b = dot(q - h, v) - 0.3 * max(a, 0.0) * max(a, 0.0), T = 0.16 + 0.05 * n;
+      float n = float(i), t = min(1.0, max(skCo.y, step(0.388, skCo.z)) * 1.6 - n * 0.2); if (t <= 0.0) continue; vec2 h = u * (0.10 + 0.17 * n) + v * (mod(n, 2.0) < 0.5 ? -1.0 : 0.7) * (0.045 + 0.02 * n) * t; float a = dot(q - h, u), b = dot(q - h, v) - 0.11 * max(a, 0.0) * max(a, 0.0), T = 0.16 + 0.05 * n;
       c += skCo.x * t * step(0.0, a) * pow(1.0 - clamp(a / T, 0.0, 1.0), 1.7) * vec3(0.55, 0.95, 1.7) * exp(-abs(b) / (0.0018 + 0.012 * max(a, 0.0))) * 1.3 + skCo.x * t * vec3(0.7, 1.0, 1.5) * exp(-length(q - h) * 220.0); }
     if (skCo.y > 0.001) {                               // the piece that broke off: red, and coming down
       vec2 h = vec2(0.09 * skCo.y, -0.03 * skCo.y) + vec2(0.46 * skCo.z, -0.03 * skCo.z - 0.11 * skCo.z * skCo.z), e = q - h, ru = normalize(mix(vec2(-0.7, 0.45), vec2(-0.80, 0.60), skCo.z)); float a = dot(e, ru), b = dot(e, vec2(-ru.y, ru.x)), T = 0.20 + 0.50 * skCo.z;
@@ -161,7 +161,7 @@ export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 
       #include <clipping_planes_pars_vertex>
       varying vec3 vW; varying float vH; uniform sampler2D skN; uniform float skT, cH; uniform vec4 cO;
       float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16; }
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) { float o = length((w.xz - cO.xy) / cO.z) + 0.10 * (vH - 0.5); w.y -= 34.0 * (1.0 - smoothstep(0.52, 1.02, o)); } vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) { float o = length((w.xz - cO.xy) / cO.z) + 0.10 * (vH - 0.5); w.y -= 34.0 * cO.w * (1.0 - smoothstep(0.52, 1.02, o)); } vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>

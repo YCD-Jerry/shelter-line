@@ -20,13 +20,13 @@ const OUTLINE = () => new THREE.ShaderMaterial({ transparent: true, clipping: tr
     attribute vec4 aP; attribute float aG, aK, aS; uniform float t; varying float vY, vD, vG, vN; varying vec3 vC;
     void main() { vec3 p = position; float w = t * (1.0 + 0.4 * aP.z) * aP.x + aP.y * 20.0, sw = sin(w * 3.0) * min(1.0, aP.x) * aS, h = aS == 0.0 ? 0.0 : (abs(aS) > 0.9 ? 1.75 : 2.75); if (h > 0.0) { float a = sw * 0.42, y = p.y - h; p.z += -y * sin(a); p.y = h + y * cos(a); }
       p.z += aP.x > 0.0 ? mod(w * 1.3, 18.0) - 9.0 : 0.0; float r = fract(sin(dot(floor(position.xy * 5.0), vec2(12.98, 78.2))) * 437.5); p += aG * aG * vec3((r - 0.5) * 2.0, 1.0 + 3.0 * r, (fract(r * 7.0) - 0.5) * 2.0); vec4 q = instanceMatrix * vec4(p, 1.0);
-      vY = position.y / 3.7; vG = aG; vC = aK > 3.5 ? vec3(0.9, 0.12, 0.10) : vec3(-1.0); vec4 mvPosition = viewMatrix * modelMatrix * q; vD = -mvPosition.z; vN = normalize((viewMatrix * vec4(mat3(instanceMatrix) * normal, 0.0)).xyz).z; gl_Position = projectionMatrix * mvPosition;
+      vY = position.y / 3.7; vG = aG; vC = aK > 3.5 ? vec3(0.9, 0.12, 0.10) : vec3(-1.0); vec4 mvPosition = viewMatrix * modelMatrix * q; vD = -mvPosition.z; vN = normalize((viewMatrix * vec4(mat3(instanceMatrix) * normal, 0.0)).xyz + 1e-4).z; gl_Position = projectionMatrix * mvPosition;
     #include <clipping_planes_vertex>
     }`, fragmentShader: `#include <common>
     #include <clipping_planes_pars_fragment>
     uniform vec3 hor; varying float vY, vD, vG, vN; varying vec3 vC; void main() {
     #include <clipping_planes_fragment>
-    float far = smoothstep(22.0, 105.0, vD); vec3 c = mix(vec3(0.66, 0.50, 0.95), vec3(0.13, 0.10, 0.42), smoothstep(0.0, 0.9, vY)); c = mix(c, vec3(0.80, 0.74, 1.0), 0.5 * (1.0 - abs(vN))); if (vC.r > 0.0) c = vC; c = mix(c, hor, far * 0.93); float a = smoothstep(0.0, 0.26, vY) * (1.0 - vG); if (a < 0.02) discard; gl_FragColor = vec4(c, a); }` });
+    float far = smoothstep(22.0, 105.0, vD); vec3 c = mix(vec3(0.66, 0.50, 0.95), vec3(0.13, 0.10, 0.42), smoothstep(0.0, 0.9, vY)); c = mix(c, vec3(0.80, 0.74, 1.0), 0.5 * (1.0 - min(1.0, abs(vN)))); if (vC.r > 0.0) c = vC; c = mix(c, hor, far * 0.93); float a = smoothstep(0.0, 0.26, vY) * (1.0 - vG); if (!(a > 0.02) || !(c.r + c.g + c.b > 0.01)) discard; gl_FragColor = vec4(c, min(a, 1.0)); }` });
 // the doorway: two thin posts and a beam as high as three people, light along their inner edges, a film of colour between them
 function doorway(from, to) {
   const g = new THREE.Group(), k = new Kit(2), w = 4.6, h = 8.6; for (const s of [-1, 1]) k.add(box(0.34, h, 0.5, 0.04), 0xffffff, FLAT, s * (w / 2 + 0.17), h / 2, 0); k.add(box(w + 0.68, 0.34, 0.5, 0.04), 0xffffff, FLAT, 0, h + 0.17, 0); k.add(box(w + 1.6, 0.1, 1.1, 0.03), 0xf2ecfa, FLAT, 0, 0.05, 0); const o = craft(k.geo(0)); o.name = 'doorway'; g.add(o);
@@ -56,7 +56,7 @@ export function* white(W) {
   const pts = []; for (let i = 0; i <= 34; i++) { const b = B0 - 3 + i * 0.6, q = L.bank(b, 9.5 + 2.6 * Math.sin(b * 0.8) - 15 * Math.max(0, (b - 71) / 5)); pts.push([q.x, 4.4 + 1.3 * Math.sin(b * 1.1) + 9 * Math.pow(Math.max(0, (b - 70) / 7), 2), q.z]); } const cord = ribbon(pts, { width: 0.26 }); W.add(cord, 0, 0); seen.push(cord); reflects(W, seen, B0, B1);
   // ---- a tap: a ring on the floor, and whoever stands nearest comes apart into light
   const air = motes(W, { colour: 0xb9a4f0, seed: 6, size: 0.12, add: false, op: 0.8, drift: [0.1, 0.35, 0.1], up: 5 }), used = new Set();
-  for (const q of corners(B0 + 0.4, B1)) { const near = folk.filter(f => !used.has(f)).map(f => [f, Math.hypot(f.x - q.x - 5, f.z - q.z - 5)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); near.forEach(f => used.add(f)); W.onTap(q.beat, () => { g.go(); near.forEach((f, i) => { tween(1.2, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); air.burst(f.x, 1.8, f.z, 26); }); }); }
+  for (const q of corners(B0 + 0.4, B1)) { const near = folk.filter(f => !used.has(f)).map(f => [f, Math.hypot(f.x - q.x - 5, f.z - q.z - 5)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); near.forEach(f => used.add(f)); W.onTap(q.beat, () => { g.go(); cord.userData.pluck(q.x + 5, q.z + 5); near.forEach((f, i) => { tween(1.2, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); air.burst(f.x, 1.8, f.z, 26); }); }); }
 }
 // on white a ring of light cannot be seen: this one is a ring of the shade's colour
 function rippleOnWhite(W, x, z) { const o = ring(W, x, z, { R: 9, colour: 0x9a86dc, power: 0.6, y: 0.03, secs: 1.6 }); o.material.blending = THREE.NormalBlending; return o; }
