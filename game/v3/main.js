@@ -26,7 +26,7 @@ import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINK
 import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
-import { countTo, loadTo, paint, openPage, drawPlaces, gemRow, gemCount, crownRow, showBars } from './ui.js';      // (the look of the screens)
+import { countTo, loadTo, paint, openPage, drawPlaces, gemCount, standCrowns, showBars } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -333,7 +333,8 @@ function showStages() {
 function showBest() {                                  // the title's own line of the record
   const v = getBest(), row = $('bestRow'); row.textContent = ''; if (!v) return;
   let g = null; try { g = localStorage.getItem(GEMS_KEY); } catch {}
-  row.title = t('best', { p: v }); row.innerHTML = crownRow(CROWNS.map(c => atPct(c.beat) <= v)) + `<b>${v}%</b>` + (g === null ? '' : `<span>${gemCount(+g, GEMS.length)}</span>`);
+  row.innerHTML = `<div class="run"><div class="fill" style="width:${v}%"></div></div><div class="facts"><span>${t('best', { p: v })}</span>${g === null ? '' : `<span class="gems">${gemCount(+g, GEMS.length)}</span>`}</div>`;
+  { const at = CROWNS.map(c => atPct(c.beat)); standCrowns(row.firstChild, at, at.map(p => p <= v)); }
 }
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
@@ -385,7 +386,7 @@ const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch 
 // confetti and a meteor shower over the result card, on a canvas of their own (index.html #fxc)
 const celebrate = (() => {
   const cv = $('fxc'), g = cv.getContext('2d'), bits = [], stars = []; let run = false, last = 0, mEnd = 0;
-  const COLS = ['#ffd37a', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
+  const COLS = ['#ffd9e8', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
   const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
   const tick = (t) => {
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; const W = innerWidth, H = innerHeight;
@@ -422,11 +423,10 @@ const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
 let cardKey = 'h_retry', cardAt = -1;
 const nameCard = () => { $('cardWhere').textContent = cardAt < 0 ? t('clearedRun') : t('stoppedAt', { n: stageName(cardAt) }); };
 function showCard(kind, b, pct) {
-  const marks = $('progMarks'), cs3 = $('crowns').children; marks.innerHTML = '';
-  const got = CROWNS.map(cr => { const w = world.crowns.find(c => c.beat === cr.beat); return !!(w && gotCrown(w)); }); for (const i of cs3) i.className = '';
+  const got = CROWNS.map(cr => { const w = world.crowns.find(c => c.beat === cr.beat); return !!(w && gotCrown(w)); });
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   cardAt = kind === 'end' ? -1 : placeAt(b); nameCard();
-  { const all = GEMS.filter(g => g.beat >= origin).length; $('cardSub').innerHTML = gemCount(R.gems, all); $('gemLine').innerHTML = gemRow(R.gems, all); }
+  { const all = GEMS.filter(g => g.beat >= origin).length; $('cardSub').innerHTML = gemCount(R.gems, all); }
   const rev = kind === 'fail' && !!R.crown;
   R.endCp = kind === 'end' ? lastCp() : null;
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
@@ -442,16 +442,16 @@ function showCard(kind, b, pct) {
   const counts = !AUTO && !R.usedAuto && !dragged && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
-  if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk'; m.style.left = best + '%'; marks.appendChild(m); $('cardWhere').textContent += ` · ${t('bestMark')} ${best}%`; }      // how far the best run came, on the same bar
+  const mark = counts && !rec && best > pct && best < 100 ? best : 0; if (mark) $('cardWhere').textContent += ` · ${t('bestMark')} ${best}%`;      // how far the best run came, on the same bar
   if (rec) setBest(pct);
   if (counts) try { if (R.gems > (+localStorage.getItem(GEMS_KEY) || 0) || localStorage.getItem(GEMS_KEY) === null) localStorage.setItem(GEMS_KEY, String(R.gems)); } catch {}
   if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
   const badge = $('cardBadge');
-  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : ''; $('cardProg').classList.toggle('chip', !!badge.textContent); $('cardProg').classList.toggle('full', pct >= 100);
+  badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
   $('cardWhere').hidden = perfect || demo;
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); countTo($('cardBig'), pct); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
-    got.forEach((g, i) => { if (g) { cs3[i].style.animationDelay = 0.25 + i * 0.22 + 's'; cs3[i].className = 'got'; } });        // the crowns come down one after the other
+    standCrowns($('cardProg'), CROWNS.map(c => atPct(c.beat)), got, mark);        // the crowns light up as the line reaches them
     if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
@@ -539,7 +539,7 @@ function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
   if (!silent) music.stop(0.25); wake(false);
-  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow(); $('pauseFill').style.width = atPct(R.lastB) + '%';
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow();
   $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
 }
 async function resume() {
