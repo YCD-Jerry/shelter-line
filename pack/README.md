@@ -15,7 +15,7 @@
 pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 ```
 
-成品在 `pack/out/`（不进仓库）。步骤：
+成品在 `pack/out/`（不进仓库）。歌的位置写 `-` 就打不带歌的版本：玩家第一次打开时选一次自己的音乐文件（6:06 的短片版），以后自动使用。步骤：
 
 1. `stage.py`：从 `game/v3/index.html` 顺着 import、import map、`new URL(..., import.meta.url)`、`fetch('...')` 找出游戏真正加载的文件，复制出来；歌放到游戏第一个去找的位置 `audio/shelter_film_version.mp3`（`main.js` 的 `localUrl`），去掉封面图；通关音效放到 `audio/clear.mp3`（`main.js` 的 `music.cue`），游戏要用却没给时会停下来报错。新加的分段文件会自动带上。安卓版再在页面最前面加一个 `app-android.js`。
 2. `android/build.sh`：不用 Gradle，直接用 Android SDK 的 aapt2、d8、zipalign、apksigner。

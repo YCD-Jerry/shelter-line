@@ -9,8 +9,8 @@ itself, and nothing the game does not load (old sections, labs, notes) is copied
 
 The song is never in the repository. With --music, the mp3 is copied to the place the game looks for it first
 (main.js: localUrl, audio/shelter_film_version.mp3), its cover picture taken out (ffmpeg, if there is one).
-Nor is the sound of a clear (main.js: music.cue, audio/clear.mp3): --clear puts it in. If the song is given and this
-is not, the build stops: the game itself would only stay silent, and nobody would notice.
+Nor is the sound of a clear (main.js: music.cue, audio/clear.mp3): --clear puts it in. If the game
+plays it and it is not given, the build stops: the game itself would only stay silent, and nobody would notice.
 --android also adds app-android.js (pack/android) to the page, before the game's own scripts.
 """
 import argparse
@@ -131,7 +131,7 @@ def main():
     if os.path.exists(out):
         shutil.rmtree(out)
     files, music_at, clear_at = collect()
-    if clear_at and a.music and not a.clear:
+    if clear_at and not a.clear:
         raise SystemExit(f'the game also plays {rel(clear_at)}: give it with --clear')
     if a.clear and not clear_at:
         raise SystemExit('the game does not play a sound at a clear (music.cue): leave --clear out')
@@ -160,13 +160,13 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         strip_cover(a.music, dst)
         print(f'music: {rel(music_at)} ({os.path.getsize(dst) / 1e6:.1f} MB)')
-        if a.clear:
-            dst = os.path.join(out, rel(clear_at))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(a.clear, dst)
-            print(f'sound of a clear: {rel(clear_at)}')
     else:
-        print('no music: the game will ask for the file the first time')
+        print('no song: the game will ask for the file the first time')
+    if a.clear:
+        dst = os.path.join(out, rel(clear_at))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(a.clear, dst)
+        print(f'sound of a clear: {rel(clear_at)}')
 
 
 if __name__ == '__main__':
