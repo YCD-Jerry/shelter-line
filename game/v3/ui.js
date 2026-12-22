@@ -106,6 +106,7 @@ export function openPage(name) {
   $('tabs').hidden = !set; $('sheetName').dataset.i18n = set ? 'settings' : 'places'; $('sheetBody').scrollTop = 0;
 }
 for (const b of $('tabs').children) b.addEventListener('click', e => { e.stopPropagation(); openPage(b.dataset.v); });
+openPage('play');
 
 // the places: one picture each, cut from one sheet (ui/places.webp, 4 across; ui/make_places.sh)
 const PICS = new URL('./ui/places.webp', import.meta.url).href;

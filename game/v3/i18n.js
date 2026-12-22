@@ -92,9 +92,9 @@ const S = {
   autoBar:    ['自动演示：拖动进度条跳转', 'Auto play: drag the bar to jump', 'オートプレイ：バーをドラッグで移動'],
 };
 const STAGE = {
-  zh: ['卧室', '玻璃温室', '大地', '峡谷', '雪地', '冰洞', '极光', '草原', '竹林', '冰脊', '浴室', '黑白树林', '黄昏卧室', '线稿街道', '和室', '樱花小路', '紫色漩涡', '公园', '儿童房', '书房', '圣诞', '神社', '机库', '山坡', '发射', '黑暗', '镜湖', '星海'],
-  en: ['Bedroom', 'Glasshouse', 'Earth', 'Canyon', 'Snowfield', 'Ice Cave', 'Aurora', 'Meadow', 'Bamboo', 'Ice Ridge', 'Bath', 'Monochrome Wood', 'Dusk Bedroom', 'Sketched Street', 'Tatami Room', 'Sakura Lane', 'Violet Vortex', 'Park', 'Nursery', 'Study', 'Christmas', 'Shrine', 'Hangar', 'Hillside', 'Launch', 'Darkness', 'Mirror Lake', 'Sea of Stars'],
-  ja: ['寝室', 'ガラスの温室', '大地', '峡谷', '雪原', '氷の洞窟', 'オーロラ', '草原', '竹林', '氷の尾根', '浴室', 'モノクロの森', '夕暮れの寝室', '線画の街', '和室', '桜の小道', '紫の渦', '公園', '子ども部屋', '書斎', 'クリスマス', '神社', '格納庫', '丘', '打ち上げ', '暗闇', '鏡の湖', '星の海'],
+  zh: ['卧室', '玻璃温室', '大地', '峡谷', '雪树', '冰洞', '极光', '草原', '竹林', '冰脊', '浴室', '黑白树林', '黄昏卧室', '线稿街道', '和室', '樱花小路', '紫色漩涡', '公园', '儿童房', '书房', '圣诞', '神社', '机库', '山坡', '发射', '黑暗', '镜湖', '星海'],
+  en: ['Bedroom', 'Glasshouse', 'Earth', 'Canyon', 'Snowy Trees', 'Ice Cave', 'Aurora', 'Meadow', 'Bamboo', 'Ice Ridge', 'Bath', 'Monochrome Wood', 'Dusk Bedroom', 'Sketched Street', 'Tatami Room', 'Sakura Lane', 'Violet Vortex', 'Park', 'Nursery', 'Study', 'Christmas', 'Shrine', 'Hangar', 'Hillside', 'Launch', 'Darkness', 'Mirror Lake', 'Sea of Stars'],
+  ja: ['寝室', 'ガラスの温室', '大地', '峡谷', '雪の木', '氷の洞窟', 'オーロラ', '草原', '竹林', '氷の尾根', '浴室', 'モノクロの森', '夕暮れの寝室', '線画の街', '和室', '桜の小道', '紫の渦', '公園', '子ども部屋', '書斎', 'クリスマス', '神社', '格納庫', '丘', '打ち上げ', '暗闇', '鏡の湖', '星の海'],
 };
 const KEY = 'shelter.lang', IX = { zh: 0, en: 1, ja: 2 };
 export let LANG = (() => { try { const v = localStorage.getItem(KEY); if (IX[v] !== undefined) return v; } catch {}
