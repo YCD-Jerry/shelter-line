@@ -32,6 +32,7 @@ import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, dr
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
+import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
@@ -845,25 +846,6 @@ function slabMat() {
 function soilColour(r, beat) {      // which family: by how far along bars 13-16 the place is (a gradient on the ground, not a cut)
   const f = clamp((beat - SOIL) / (WHITE - SOIL), 0, 1), u = f * 2 + (r() - 0.5) * 0.9, k = clamp(Math.round(u), 0, 2);
   const fam = SOILC[k]; return fam[Math.floor(r() * fam.length)];
-}
-// a little stack of blocks standing at a corner: it hops when the corner is tapped
-function makeBlockStack(r, n, beat) {
-  const g = new THREE.Group(), blocks = [];
-  let y = 0;
-  for (let i = 0; i < n; i++) {
-    const s = 1.25 - i * 0.2 + r() * 0.1, b = mesh(shadedBox(), beat > 54 ? stackMat() : slabMat(), (r() - 0.5) * 0.12, y, (r() - 0.5) * 0.12);
-    b.scale.set(s * (1.2 + r() * 0.4), s * (0.38 + r() * 0.16), s); b.rotation.y = (r() - 0.5) * 0.3;
-    const cg = shadedBox().clone(), cc = new THREE.Color(soilColour(r, beat)), ca = cg.attributes.color;
-    if (beat > 54) cc.set([0xa89676, 0xb49f7c, 0x9c8a6c][Math.floor(r() * 3)]);   // (round 13, Jerry 2026-12-20: in the white the corner pieces were lost: they keep a warm earth colour, unbleached)
-    for (let k = 0; k < ca.count; k++) ca.setXYZ(k, ca.getX(k) * cc.r, ca.getY(k) * cc.g, ca.getZ(k) * cc.b);
-    b.geometry = cg;
-    y += b.scale.y; g.add(b); blocks.push(b);
-  }
-  return { g, w: 1.5, d: 1.5, h: y, kind: 'stack', react() {
-    const t = blocks[blocks.length - 1], y0 = t.userData.y0 ?? (t.userData.y0 = t.position.y), r0 = t.rotation.y;
-    tween(0.42, k => { t.position.y = y0 + Math.sin(Math.PI * k) * 1.3; t.rotation.y = r0 + ease.out(k) * Math.PI / 2; });
-    blocks.forEach((b, i) => { if (b !== t) tween(0.35, k => { const q = 1 - 0.16 * Math.exp(-6 * k) * Math.cos(11 * k); b.scale.y = (b.userData.sy ?? (b.userData.sy = b.scale.y)) * q; }, i * 0.03); });
-  } };
 }
 // a unit block (1 x 1 x 1, bottom at y = 0, softly rounded) with light baked in: darker low down, lighter on top
 function shadedBox() { return geo('sbox', () => shadeGeo(rboxLite(1, 1, 1, 0.07).clone().translate(0, 0.5, 0), 0.7, 1.04, 0.3)); }
@@ -3353,6 +3335,7 @@ export class World {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, fog: true }));
       const S = 30 + r() * 40; s.scale.set(S, S * 0.55, 1); s.position.set(x, -18 - r() * 26, z); this.root.add(s); this.clouds.push(s);
     }
+    this.root.add(this.daySea = daySea());                       // under the glass room and the plateau of stone (zone_soil.js)
     const n = 900, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const t = r(); pos[i * 3] = lerp(-60, last.x + 60, t) + (r() - 0.5) * 220; pos[i * 3 + 1] = -30 - r() * 60; pos[i * 3 + 2] = lerp(-60, last.z + 60, t) + (r() - 0.5) * 220; }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -4295,9 +4278,9 @@ export class World {
     const r = this.r;
     switch (kind) {
       case 'jar': return makeJar(r);
-      case 'stack1': return makeBlockStack(r, 1, beat);
-      case 'stack2': return makeBlockStack(r, 2, beat);
-      case 'stack3': return makeBlockStack(r, 3, beat);
+      case 'stack1': return makeCairn(r, 1, beat, tween, ease);
+      case 'stack2': return makeCairn(r, 2, beat, tween, ease);
+      case 'stack3': return makeCairn(r, 3, beat, tween, ease);
       case 'chest': return makeChest(r);
       case 'lamp': return makeLamp(r);
       case 'books': return makeBooks(r);
@@ -5699,24 +5682,11 @@ export class World {
   soilSet() {
     const cells = this.soilCells || [], P = this.P, r = rng(1313), G = this.grid;
     this.soil = null; if (!cells.length) return;
-    // the ground: cells grouped into plates (two by two, every other row shifted half a plate), one tone and level each
-    const TONE = [[0xcac0a0, 0xbdb393, 0xc5bb9a], [0xddd6c6, 0xd3cbb8, 0xd8d0bf], [0xe6e1d8, 0xe3ded4, 0xe5e0d6]];
-    const tg = geo('soilTile2', () => shadeGeo(rboxLite(CELL, 0.7, CELL, 0.03).clone().translate(0, -0.35, 0), 0.6, 1.0, 0.4));
-    const tiles = new THREE.InstancedMesh(tg, waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), true), cells.length);
-    const M = new THREE.Matrix4(), col = new THREE.Color(), c2 = new THREE.Color();
-    cells.forEach((c, i) => {
-      const bn = beatNear(P, c.x, c.z), f = clamp((bn - SOIL) / (WHITE - SOIL), 0, 1) * 2, k = Math.min(1, Math.floor(f)), t = f - k;
-      const ci = Math.floor((c.x - G.x0) / CELL), cj = Math.floor((c.z - G.z0) / CELL), pi = Math.floor(ci / 2), pj = Math.floor((cj + (pi & 1)) / 2);
-      const h = hash01(pi * 1.7 + 3.1, pj * 2.3 - 1.7), tn = Math.floor(h * 3);
-      col.set(TONE[k][tn]).lerp(c2.set(TONE[k + 1][tn]), t).multiplyScalar(0.96 + h * 0.07);
-      M.makeTranslation(c.x, (h - 0.5) * 0.09 * (1 - 0.8 * clamp(f - 1, 0, 1)), c.z); tiles.setMatrixAt(i, M); tiles.setColorAt(i, col);
-    });
-    tiles.receiveShadow = true; tiles.frustumCulled = false; this.root.add(tiles);
     // ---- the masses (the film, bars 12.4-15.2). A handful of big shapes, never a field of blocks: each is built of thin
     // slabs that fly in from out beyond it in a stream, ease into place one after another (bottom first) and stop dead;
     // a bright outline of the shape shows a beat before the first slab (the film's scan rule); loose flakes circle it
     // while it builds, a puff of steam when it is done. Tall ones stand where they hide nothing (clearView).
-    const SL = this.slab = { slabs: [], masses: [], flocks: [] }, slabs = SL.slabs, masses = SL.masses;
+    const SL = this.slab = { slabs: [], masses: [] }, slabs = SL.slabs, masses = SL.masses;
     const F = { x: 0.633, z: 0.774 }, RT = { x: -0.774, z: 0.633 };     // the everyday camera: forward, and right on the screen
     const dirAt = (b) => { const a = this.posAt(b - 0.05), c = this.posAt(b + 0.05), L = Math.hypot(c.x - a.x, c.z - a.z) || 1; return { x: (c.x - a.x) / L, z: (c.z - a.z) / L }; };
     const PLAN = [[47.9, 'tower', 9.0], [49.7, 'heap', 3.2], [51.2, 'arm', 7.5], [52.8, 'heap', 2.6], [54.3, 'float', 3.0], [55.7, 'tower', 7.0],
@@ -5795,27 +5765,32 @@ export class World {
         this.boxes.push({ x0: wx - hw, x1: wx + hw, z0: wz - hd, z1: wz + hd });
       }
     }
-    // streams of small slabs passing high over the far side, left to right across the picture (the film, bar 13.4)
-    const fr = rng(4646);
-    for (const b0 of [49.4, 52.1, 54.6]) {
-      const pp = this.posAt(b0 + 2.5), dv = dirAt(b0 + 2.5), nx = -dv.z, nz = dv.x, far = (nx * F.x + nz * F.z) > 0 ? 1 : -1;
-      const cx = pp.x + nx * far * 13 + F.x * 6, cz = pp.z + nz * far * 13 + F.z * 6, list = [];
-      for (let k = 0; k < 18; k++) list.push({ ox: (fr() - 0.5) * 9, oy: 3.5 + fr() * 4.5, oz: (fr() - 0.5) * 6, d: fr() * 0.8, w: 0.5 + fr() * 1.1, h: 0.14 + fr() * 0.12, dd: 0.3 + fr() * 0.4, sp: 0.9 + fr() * 0.25, col: SLABC[Math.floor(fr() * SLABC.length)], i: slabs.length + SL.flocks.reduce((s, f) => s + f.list.length, 0) + k });
-      SL.flocks.push({ b0, cx, cz, list });
+    // (2026-12-22: the big slabs are the dark core now; small stones pack over them, course by course: zone_soil.js)
+    for (const m of masses) {
+      const cores = slabs.slice(m.i0, m.i1).map(o => ({ x: o.x, y: o.y, z: o.z, w: o.w, h: o.h, d: o.d, land: o.land, from: [o.fx, o.fy, o.fz] }));
+      m.im = stones(skinOf(cores, rng(Math.floor(m.bA * 131)), { low: this.low })); this.root.add(m.im);
+      const y0 = Math.min(...cores.map(c => c.y)); m.fl = stones(flockOf(m.x, y0, m.z, m.rad, m.H - y0, m.tA - 0.6, m.bA + 2.5, rng(Math.floor(m.bA * 57)), this.low ? 30 : 90), { swarm: true, shadow: false }); this.root.add(m.fl);
     }
-    const nFl = SL.flocks.reduce((s, f) => s + f.list.length, 0);
-    const im = SL.im = new THREE.InstancedMesh(shadedBox(), slabMat(), Math.max(1, slabs.length + nFl)), Z = new THREE.Matrix4().makeScale(0, 0, 0);
-    slabs.forEach((o, i) => { im.setMatrixAt(i, Z); im.setColorAt(i, col.set(o.col)); });
-    for (const f of SL.flocks) for (const o of f.list) { im.setMatrixAt(o.i, Z); im.setColorAt(o.i, col.set(o.col)); }
-    im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; this.root.add(im);
-    // flakes circling a mass while it builds
-    const NS = 6, imS = SL.imS = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.08), slabMat(), Math.max(1, masses.length * NS));
-    masses.forEach((m, k) => { for (let j = 0; j < NS; j++) { imS.setMatrixAt(k * NS + j, Z); imS.setColorAt(k * NS + j, col.set(SLABC[(k + j) % SLABC.length])); } });
-    imS.frustumCulled = false; this.root.add(imS);
-    // outlines, cyan-white, a beat before the first slab
-    const imO = SL.imO = new THREE.InstancedMesh(codeBox(), codeMat(0.05), Math.max(1, masses.length));
-    masses.forEach((m, i) => { imO.setMatrixAt(i, Z); imO.setColorAt(i, col.set(0xc8f2fa)); });
-    imO.frustumCulled = false; imO.renderOrder = 2; this.root.add(imO);
+    // far islands of the same stone, standing up out of the cloud beyond the plateau's edge, tops below the way
+    SL.isles = []; const ir = rng(8080), isleAt = [];
+    for (let b = 43; b < 64; b += 1.1) for (const side of [1, -1]) {
+      const p = this.posAt(b), a = this.posAt(b - 3), c = this.posAt(b + 3), L = Math.hypot(c.x - a.x, c.z - a.z) || 1, ux = (c.x - a.x) / L, uz = (c.z - a.z) / L;
+      const lat = 24 + ir() * 16, x = p.x - uz * side * lat, z = p.z + ux * side * lat, W = 7 + ir() * 6, top = -3.5 - ir() * 8, R = W * 0.9;
+      if (isleAt.some(o => Math.hypot(o.x - x, o.z - z) < o.R + R + 1.5) || distToPath(P, x, z) < 15) continue;
+      let clear = true; for (let q = 0; q < 12 && clear; q++) for (const f of [0.6, 1.15]) if (this.floorAt(x + Math.cos(q * 0.5236) * R * f, z + Math.sin(q * 0.5236) * R * f)) clear = false;
+      if (!clear || this.floorAt(x, z)) continue;
+      isleAt.push({ x, z, R }); const cores = [], land = clamp(b - 7, SOIL - 3, 58);
+      let y = -27, w = W, d = W * (0.65 + ir() * 0.3), ox = 0, oz = 0, k = 0;
+      while (y < top) { const h = 2.6 + ir() * 3.6; cores.push({ x: x + ox, y, z: z + oz, w, h, d, land: land + k * 0.45, from: [0, -16, 0] });
+        if (ir() < 0.7) cores.push({ x: x + ox + (ir() - 0.5) * w * 0.9, y: y + h * 0.3, z: z + oz + (ir() - 0.5) * d * 0.9, w: w * (0.4 + ir() * 0.3), h: h * 0.8, d: d * (0.4 + ir() * 0.3), land: land + k * 0.45 + 0.2, from: [0, -16, 0] });
+        y += h; w *= 0.72 + ir() * 0.2; d *= 0.72 + ir() * 0.2; ox += (ir() - 0.5) * 1.4; oz += (ir() - 0.5) * 1.4; k++; }
+      const im = stones(skinOf(cores, ir, { k: 2.7, low: this.low, breathe: 0.8, dark: 0.4 }), { shadow: false }); im.userData.b = [land - 2.5, b + 11]; this.root.add(im); SL.isles.push(im);
+    }
+    // the ground itself: plates of stone, laid ahead of the line by the same front as before
+    const G0 = P[0].beat - LEAD + 0.35, tooNear = (x, z, rx, rz) => this.boxes.some(o => x + rx > o.x0 - 0.5 && x - rx < o.x1 + 0.5 && z + rz > o.z0 - 0.5 && z - rz < o.z1 + 0.5);
+    SL.ground = stones(groundOf(cells, CELL, r, { way: (x, z) => distToPath(P, x, z), landAt: (x, z) => (x + z) / MPB + G0, busy: tooNear, low: this.low }), { ground: true, shadow: !this.low });
+    this.root.add(SL.ground);
+    for (const v of SOILU.uSTap.value) v.set(0, 0, -99);
     // steam where a mass is done
     const puffT = canvasTex(64, 64, (g, W) => { const gr = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); });
     SL.puffs = [];
@@ -5825,50 +5800,15 @@ export class World {
   // the masses, every frame: a slab waits out of sight, flies in (fast, then slowing, a little tumble that dies away) and
   // lands on its eighth of a beat; flakes, outlines, steam; the passing streams
   soilUpdate(beat, dt, all = false) {
+    SOILU.uSb.value = beat;
     const SL = this.soil; if (!SL || (!all && (beat < SOIL - 6 || beat > WHITE + 8))) return;
-    BLEACH.value = clamp((beat - 55.3) / 2.8, 0, 1);
-    const { slabs, masses, flocks, im, imS, imO, puffs } = SL, M = this.soilM || (this.soilM = new THREE.Matrix4());
-    const q = this.soilQ || (this.soilQ = new THREE.Quaternion()), e = this.soilE || (this.soilE = new THREE.Euler()), v = new THREE.Vector3(), sc = new THREE.Vector3(), FLY = 1.0;
-    let dirty = false;
-    for (let i = 0; i < slabs.length; i++) {
-      const o = slabs[i], u = (beat - (o.land - FLY)) / FLY, st = u <= 0 ? 0 : u >= 1 ? 2 : 1;
-      if (st !== 1 && st === o.st && !all) continue;
-      o.st = st; dirty = true;
-      if (st === 0) { M.makeScale(0, 0, 0); im.setMatrixAt(i, M); continue; }
-      const w = st === 2 ? 1 : 1 - Math.pow(1 - u, 3), a = 1 - w;
-      v.set(o.x + o.fx * a, o.y + o.fy * a * a, o.z + o.fz * a);
-      e.set(o.rot[0] * a * a, o.rot[1] * a * a, o.rot[2] * a * a); q.setFromEuler(e);
-      M.compose(v, q, sc.set(o.w, o.h, o.d)); im.setMatrixAt(i, M);
-    }
-    for (const f of flocks) {                     // the streams: from out of the picture on the left to out on the right
-      const age = beat - f.b0, on = age > -0.2 && age < 4.2;
-      for (const o of f.list) {
-        if (!on && !all && o.st === 0) continue;
-        if (!on) { M.makeScale(0, 0, 0); o.st = 0; }
-        else { const t = age - o.d, k = t * o.sp; o.st = 1;
-          const along = -34 + k * 17, x = f.cx + o.ox + along * -0.774 + o.oz * 0.633, z = f.cz + o.ox * 0 + along * 0.633 + o.oz * 0.774;
-          e.set(0.1 * Math.sin(t * 3 + o.ox), Math.atan2(0.774, 0.633) + 0.15 * Math.sin(t * 2 + o.oz), 0.08 * Math.sin(t * 2.5 + o.oy)); q.setFromEuler(e);
-          M.compose(v.set(x, o.oy + 0.4 * Math.sin(t * 2 + o.ox), z), q, sc.set(t < 0 ? 0 : o.w, o.h, o.dd)); }
-        im.setMatrixAt(o.i, M); dirty = true;
-      }
-    }
-    if (dirty) im.instanceMatrix.needsUpdate = true;
-    // flakes, outlines, steam
+    BLEACH.value = SOILU.uSBleach.value = clamp((beat - 55.3) / 2.8, 0, 1);
+    const { masses, puffs } = SL;
+    for (const m of masses) { m.im.visible = beat > m.tA - 2.5 && beat < m.bA + 9; m.fl.visible = beat > m.tA - 1 && beat < m.bA + 6; }
+    for (const im of SL.isles) im.visible = beat > im.userData.b[0] && beat < Math.min(CANYON + 1, im.userData.b[1]);
+    // steam where a mass is done
     let np = 0;
-    masses.forEach((m, k) => {
-      for (let j = 0; j < 6; j++) {
-        const age = beat - m.tA + 0.8 - j * 0.3, life = m.tB - m.tA + 3;
-        if (age < 0 || age > life) { M.makeScale(0, 0, 0); imS.setMatrixAt(k * 6 + j, M); continue; }
-        const ang = age * (0.8 + j * 0.2) + j * 1.1 + k, rad = m.rad + 0.6 + 0.5 * j + 0.5 * Math.sin(age * 1.4 + j), s = (0.16 + 0.06 * j) * Math.sin(Math.PI * age / life);
-        e.set(age * 2.1 + j, age * 1.7, age * 1.3); q.setFromEuler(e);
-        M.compose(v.set(m.x + Math.cos(ang) * rad, 0.8 + age * 0.55 + j * 0.35 + (m.kind === 'float' ? 3.5 : 0), m.z + Math.sin(ang) * rad), q, sc.set(s * 2.2, s * 0.6, s * 1.3));
-        imS.setMatrixAt(k * 6 + j, M);
-      }
-      const uo = beat - (m.tA - 1.3), onO = uo > 0 && uo < 2.2;
-      if (!onO) M.makeScale(0, 0, 0);
-      else { const kk = Math.min(1, uo / 0.2) * (1 - clamp((uo - 1.2) / 1.0, 0, 1)), y0 = m.kind === 'float' ? 3.4 : 0;
-        M.makeScale(m.rad * 1.5, (m.H - y0) * Math.min(1, uo / 0.35) * Math.max(0.001, kk), m.rad * 1.5).setPosition(m.x, y0, m.z); }
-      imO.setMatrixAt(k, M);
+    masses.forEach((m) => {
       const a = beat - m.tB;
       if (a > 0 && a < 1.6 && np < puffs.length - 1) for (const sx of [-1, 1]) {
         const sp = puffs[np++], kk = a / 1.6;
@@ -5876,7 +5816,6 @@ export class World {
         sp.scale.setScalar(2.4 + 5 * ease.out(kk)); sp.material.opacity = 0.65 * (1 - kk) * Math.min(1, a / 0.12);
       }
     });
-    imS.instanceMatrix.needsUpdate = true; imO.instanceMatrix.needsUpdate = true;
     for (let i = np; i < puffs.length; i++) puffs[i].visible = false;
   }
   // the lowest height at which a line of sight (camera to the next three beats of the way) passes within rad of (x, z),
@@ -6330,7 +6269,9 @@ export class World {
     // the canyon's sky); from the snow on, at the end of the aurora run
     // bars 15-16: it stands in the white haze ahead, on the far side of the way (the film, bar 15)
     const w = this.posAt(61.6), w2 = this.posAt(61.7), dx = w2.x - w.x, dz = w2.z - w.z, L = Math.hypot(dx, dz) || 1, fs = (-dz * 0.633 + dx * 0.774) > 0 ? 1 : -1;
-    this.pillarAt = [new THREE.Vector3(w.x - dz / L * fs * 9, 0, w.z + dx / L * fs * 9), new THREE.Vector3(c.x + 160, 0, c.z + 22), (() => { const q = this.posAt(MEADOW - 0.3), k = segAt(this.P, MEADOW - 0.3), d = this.P[k].dir === 'A' ? [1, 0] : [0, 1]; return new THREE.Vector3(q.x + d[0] * 150 - d[1] * 26, 0, q.z + d[1] * 150 + d[0] * 26); })()];   // (round 13, Jerry 2026-12-20 asked what the white line by the aurora was: the light pillar, too near, seen slanting; now far out on the snow under the aurora, where the low camera looks)
+    // (2026-12-22: it stood 9 m from the way, 6 m across: at bars 16-17 the camera went through it and a white sheet covered
+    // the whole picture. Now it stands far off ahead, coming up out of the cloud, and is gone before the drawing starts)
+    this.pillarAt = [new THREE.Vector3(w.x + 0.633 * 78 - 0.774 * 12, -26, w.z + 0.774 * 78 + 0.633 * 12), new THREE.Vector3(c.x + 160, 0, c.z + 22), (() => { const q = this.posAt(MEADOW - 0.3), k = segAt(this.P, MEADOW - 0.3), d = this.P[k].dir === 'A' ? [1, 0] : [0, 1]; return new THREE.Vector3(q.x + d[0] * 150 - d[1] * 26, 0, q.z + d[1] * 150 + d[0] * 26); })()];   // (round 13, Jerry 2026-12-20 asked what the white line by the aurora was: the light pillar, too near, seen slanting; now far out on the snow under the aurora, where the low camera looks)
     const tex = canvasTex(32, 256, (c, W, H) => { const g = c.createLinearGradient(0, H, 0, 0); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
     const m1 = new THREE.MeshBasicMaterial({ map: tex, color: 0xbff6ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     const m2 = m1.clone(); m2.opacity = 0.75;
@@ -6372,6 +6313,7 @@ export class World {
     // (Jerry 2026-12-20: every tap moves something, quietly for an ordinary one: the corner's piece answers in its own
     // way where it has one (a flower opens, the bear wiggles, a stone hops), else it gives a little, like a breath)
     if (p && p.react && p.kind !== 'lamp') p.react(); else if (p && !p.hang) this.nudge(p);
+    if (c.beat >= SOIL - 1 && c.beat < CANYON) soilTap(c.x, c.z, c.beat);          // a ring goes out through the stones of the ground
     if (this.bear && c.beat >= 9.5 && c.beat <= 18) this.bear.react();
     if (Math.abs(c.beat - 20) < 0.01 && this.table) this.table.react();
     if (c.beat >= SNOW - 2 && c.beat < CAVE - 0.05) this.shakeSnow(c);
@@ -6646,6 +6588,8 @@ export class World {
     this.pool.intensity = L.pool; this.pool.position.set(head.x + 2, 5.5, head.z + 2);
     this.floorMat.color.copy(L.floor); if (this.domeFloorMat) this.domeFloorMat.color.copy(L.df);
     for (const c of this.clouds) { c.material.color.copy(L.cloudC); c.material.opacity = L.cloudO; c.position.x += dt * 0.6; }
+    { const S = this.daySea, U = S.material.uniforms; S.visible = beat > DOME - 3 && beat < CANYON - 0.6;
+      if (S.visible) { S.position.x = head.x; S.position.z = head.z; U.uT.value = this.t; U.uFar.value.copy(L.bg); U.uW.value = Math.max(1 - clamp((beat - (DOME - 2.5)) / 2.5, 0, 1), smooth(clamp((beat - 57) / 4.5, 0, 1))); } }
     this.stars.material.opacity = L.stars;
     if (this.windowLight) this.windowLight.opacity = L.win;
     for (const u of this.updaters) u.update(this.t, dt);
@@ -6661,7 +6605,7 @@ export class World {
       if (on) {
         G.position.copy(i === 3 ? this.bwPillar : i === 4 ? this.streetPillar : this.pillarAt[i]);
         if (i === 2) { G.quaternion.identity(); G.scale.set(1.1, 1.2, 1.1); } else if (i >= 3) { G.quaternion.identity(); G.scale.set(0.3, 1, 0.3); } else { G.quaternion.identity(); G.scale.set(1, 1, 1); }
-        const k = clamp((beat - 55.4) / 1.6, 0, 1) * (i === 1 ? 1 - swk(beat, CAVE) : i === 2 ? swk(beat, AURORA) : i === 3 ? 1 - swk(beat, DUSK) : i === 4 ? smooth(clamp((beat - (PIXEL + 0.5)) / 2, 0, 1)) : 1);
+        const k = clamp((beat - 55.4) / 1.6, 0, 1) * (i === 0 ? 1 - clamp((beat - 63.0) / 1.0, 0, 1) : i === 1 ? 1 - swk(beat, CAVE) : i === 2 ? swk(beat, AURORA) : i === 3 ? 1 - swk(beat, DUSK) : i === 4 ? smooth(clamp((beat - (PIXEL + 0.5)) / 2, 0, 1)) : 1);
         this.pillarMats[0].opacity = 0.35 * k; this.pillarMats[1].opacity = 0.75 * k; this.pillarBase.material.opacity = 0.85 * k * (i >= 2 ? 0.4 : 1);
       }
     }
