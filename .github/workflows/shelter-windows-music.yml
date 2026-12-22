@@ -1,0 +1,35 @@
+name: Shelter Windows with music
+on:
+  push:
+    branches: [codex/restore-music-picker]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download existing audio assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.0.2 --pattern '*.mp3' --output /tmp/shelter.mp3
+          gh release download v2.0.2 --pattern '*.apk' --output /tmp/shelter.apk
+          unzip -p /tmp/shelter.apk assets/www/audio/clear.mp3 > /tmp/clear.mp3
+          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deb71df00  /tmp/shelter.mp3' | sha256sum -c -
+      - name: Build and verify Windows package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis ffmpeg p7zip-full
+          python3 pack/stage.py /tmp/shelter-www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3
+          bash pack/windows/build.sh /tmp/shelter-www "$PWD/Shelter-2.0.3-windows-setup.exe" 2.0.3
+          7z x -y -o/tmp/shelter-installer-check Shelter-2.0.3-windows-setup.exe >/dev/null
+          song=$(find /tmp/shelter-installer-check -name shelter_film_version.mp3 -print -quit)
+          test -n "$song"
+          cmp "$song" /tmp/shelter-www/audio/shelter_film_version.mp3
+          sha256sum Shelter-2.0.3-windows-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shelter-2.0.3-windows
+          path: Shelter-2.0.3-windows-setup.exe
+          compression-level: 0
