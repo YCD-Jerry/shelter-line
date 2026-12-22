@@ -15,7 +15,7 @@ import { room } from './p_room.js';
 // the shade is blue in all of them, never grey and never black
 const SHADE = { shade: [0.76, 0.88, 1.18], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.1 };
 const DAY = { ...SHADE, rim: [1, 0.95, 0.82], rimK: 0.85, cloud: 0.8, wind: 1, pool: 0.18, leak: 0.2, leakC: 0xfff0c8 };
-const DUSK = { ...SHADE, shade: [0.74, 0.7, 1.24], rim: [1, 0.72, 0.42], rimK: 1.15, wind: 1, pool: 0.12, leak: 0.3, leakC: 0xffb060 };
+const DUSK = { ...SHADE, shade: [0.74, 0.7, 1.24], rim: [1, 0.72, 0.42], rimK: 1.15, cloud: 0.6, wind: 1, pool: 0.12, leak: 0.3, leakC: 0xffb060 };
 const DARK = { ...SHADE, shade: [0.78, 0.86, 1.2], lift: 0.16, rim: [0.6, 0.8, 1], rimK: 0.9, pool: 0.4 };
 
 const ROOM = { con: 1.28, sun: { colour: 0xffdcb0, k: 4.8, x: 12, z: 34, y: 19 }, sky: 0xa9c4f2, ground: 0x9a8066, hemi: 0.8, air: 0xc6d8ec, top: 0x8fb6e4, exposure: 1.1, bloom: 0.42, aces: 0.35, sat: 1.12, fog: [130, 700], film: { zen: 0x2468c6, mid: 0x5ea6ea, hor: 0xc4def4, lit: 0xfff6e6, litK: 1.25, sh: 0x93acd8, sunC: 0xffdcaa, sunE: 0.30, cum: 0.9, high: 0.3, flare: 0.6 } };
@@ -40,11 +40,11 @@ const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -8, z: 30, y: 30 }
 
 export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
-  { id: 'town', from: 16, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, { ...DAY, cloudAt: [3.1, 2.2] }]] },
-  { id: 'flight', from: 32, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
+  { id: 'town', from: 16, early: true, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, { ...DAY, cloudAt: [3.1, 2.2] }]] },
+  { id: 'flight', from: 32, early: true, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
   { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }]] },
   { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
-  { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.8 }]] },
+  { id: 'crater', from: 72, early: true, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.8 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
   { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
