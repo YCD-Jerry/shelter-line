@@ -12,15 +12,15 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 
 不用安装，不用打包。Three.js（r170，2026-12）放在 `vendor/` 里。直接双击 `index.html` 打不开：浏览器不让本地文件互相读取。
 
-空格、F、鼠标左键、点屏幕都是转弯；P 或 Esc 暂停。
+空格、F、鼠标左键、点屏幕都是转弯；P 或 Esc 暂停。暂停、失败、结算以后要按按钮（或 P、F）才继续，点别处没反应。
 
 ## 换成你的关卡
 
 按这个顺序，每一步都能马上看见结果：
 
-1. **谱面** `level/chart.json`。现在的点是占位的（`draft: true`），配着自带的小曲。用 `scripts/tap.html` 自己听着歌打一遍，把 `taps` 和 `audio` 换掉，再改 `end_beat`。想让线停在门口、崖边，加一个 `stop_beat`。钻石、皇冠、复活点、跳、百分号也在这个文件里，写拍号就行。
+1. **谱面** `level/chart.json`。现在的点是占位的（`draft: true`），配着自带的小曲。用 `scripts/tap.html` 自己听着歌打一遍，把 `taps` 和 `audio` 换掉，再改 `end_beat`。想让线停在门口、崖边，加一个 `stop_beat`。钻石、皇冠、复活点、跳、百分号也在这个文件里，写拍号就行。皇冠的 `mark` 是路边那个轮廓的位置（从皇冠起往前、往右几米），要落在一块平的、亮的、横竖屏都看得见的地方，`up` 是那块地面有多高。
 2. **曲子**。把歌放在 `index.html` 旁边，文件名写进 `chart.json` 的 `audio.file`，`offset_s` 是第 0 拍在文件里的秒数。没有歌时用 `level/music.js` 现场合成。不是你的歌，不要放进公开仓库。
-3. **地方** `level/places.js`：一行一个地方，写从第几拍开始、用哪个建造函数、光和画法的数值。新地方照着 `level/garden.js` 写：先光，再地面，再收边和尽头，最后才是花草。太阳写 `x`、`z`（从哪边来）和 `y`（多高，不写是 34）；贴着地平线的长影子写 8–14。
+3. **地方** `level/places.js`：一行一个地方，写从第几拍开始、用哪个建造函数、光和画法的数值。新地方照着 `level/garden.js` 写：先光，再地面，再收边和尽头，最后才是花草。太阳写 `x`、`z`（从哪边来）和 `y`（多高，不写是 34）；贴着地平线的长影子写 8–14；太阳开得很强时，用 `line` 单独把照在线上的那份压低，线的颜色才不变。
 4. **镜头** `level/level.js`：每十到十六拍换一个看法，慢慢转过去。标题画面的镜头和名字也在这里。竖屏只转一半；一段如果靠转镜头才看得见，给它写 `tall`，那是竖屏自己的转角。
 
 ## 文件
@@ -32,6 +32,7 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 | `engine/path.js` `steer.js` | 路线；点下去怎么转、误差怎么抹平 |
 | `engine/world.js` | 摆东西的工具：`group` 摆一套，`many` 摆很多份，`clear` 问会不会挡线，`onTap` 接点击 |
 | `engine/lamps.js` | 灯照亮周围：`W.lamp(x, z, { colour, reach })`，再多盏每个像素也只查一次贴图；没有灯的关卡不花钱 |
+| `engine/windows.js` | 窗光：`W.window(x, z, 朝向, { width, height, sill, cols, rows })`，阳光只从摆了窗的地方进来，窗格的影子落在每样东西上 |
 | `engine/ground.js` | 地面：草、木板、石板、沙四种样板，按世界坐标画，不平铺 |
 | `engine/look.js` `post.js` `linelook.js` | 画法、后期、线 |
 | `engine/camera.js` | 镜头 |

@@ -82,7 +82,9 @@ export function* garden(W) {
   // ---- the doorstep: where the floor of the room ended, stones; the sign is cut into the largest
   const D = posAt(33.3), S0 = W.side(32, 8.5, 1.6), sx = S0.x - D.x, sz = S0.z - D.z, slab = [[-1.5, -3], [0.9, -3.2], [1.7, -1.4], [1.6, 2.2], [0.4, 3.3], [-1.3, 2.9], [-1.9, 0.6]].map(([x, z]) => [sx + x * 1.12, sz + z * 1.34]);
   for (const o of flags(r, (x, z) => Math.hypot(x * 0.8, z * 0.62) < 5.6 + 2.4 * wave(x, z, 0.9, 1) && !(Math.abs(x - sx) < 3.1 && Math.abs(z - sz) < 5.4), slab)) { o.name = 'flagstone'; W.add(o, D.x, D.z, { y: 0.02 }); } yield;
-  const mark = W.side(36, 7.5, -0.8), stony = (x, z) => Math.hypot((x - D.x) * 0.8, (z - D.z) * 0.62) < 8.2;
+  const mark = W.side(36, 9.5, -2.7), stony = (x, z) => Math.hypot((x - D.x) * 0.8, (z - D.z) * 0.62) < 8.2;
+  // one more of these stones by itself in the grass: the crown's outline is drawn on it (chart.json crowns[].mark, up)
+  for (const o of flags(rng(5), () => false, [[-1.5, -1.3], [0.2, -1.9], [1.7, -1.1], [1.9, 0.5], [0.8, 1.8], [-1.0, 1.6], [-1.9, 0.3]])) { o.name = 'flagstone'; W.add(o, mark.x, mark.z, { y: 0.04 }); }
 
   // ---- the lawn: patches of real blades set out again and again. Long at the sides, short and thin on the mown way, none
   // in the wood, where the crowns hide it

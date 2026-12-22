@@ -14,6 +14,7 @@ const W = {
   paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
   done:    ['走完了', 'You made it'], perfect: ['一次走完，什么都没落下', 'In one go, nothing missed'],
+  nearly:  ['走完了，中途复活过，不算完美', 'You made it. Coming back on the way keeps it from being perfect'],
   settings: ['设置', 'Settings'], back: ['返回', 'Back'], lang: ['语言', 'Language'],
   volume:  ['音量', 'Volume'], delay: ['声音延迟', 'Sound delay'],
   delayNote: ['用蓝牙耳机，或者总觉得点了却算晚，就往右调。', 'With wireless headphones, or if your taps keep counting as late, move it right.'],

@@ -1,6 +1,6 @@
 ---
 name: dancing-line-fan-level
-description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、准备谱面、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
+description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
 ---
 
 # 跳舞的线饭制关卡：审美优先
@@ -29,7 +29,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | 5 一个地方一个地方做 | **光 → 地方的边和远处 → 主角 → 成堆的东西 → 点击回应 → 进出 → 细节**，配方见 `scenes.md` | 下面的底线 |
 | 6 查 | 截图、量、和参照并排、对清单（`process.md`） | 没过的写明 |
 | 7 给人看 | 能直接打开玩的链接；原话记下，修一处找同类 | 人点头 |
-| 8 收尾 | 界面、结算、解锁、结尾、性能（`screens.md`、`tech.md`） | 真手机上打过一遍 |
+| 8 收尾 | 界面、结算、解锁、结尾、性能（`screens.md`、`tech.md`）；人从头玩，一处一处抠（`details.md`、`case-study.md`） | 真手机上打过一遍 |
 
 先把**一个地方做到最好**，当作全关的参照，再铺开。骨架和画法立住以后，可以按地方分给几个 AI 同时做（`process.md` 第二节）。
 
@@ -37,7 +37,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 
 **画面**
 1. 第一眼落在线上：全画面最清楚的是线，其次是拐角前那件东西。
-2. 光有来源、有方向；影子有颜色，不是灰黑；东西挨着地的地方暗一圈。
+2. 光有来源、有方向，算出来的，不是贴上去的；影子有颜色，不是灰黑；东西挨着地的地方暗一圈。
 3. 是一个地方，不是一块地板：有边，边外还有世界，有一个去处。
 4. 成团，大中小不均匀，疏处就是路。不砌墙，不排两排，不等距。
 5. 每样东西说得出怎么来的：长的、造的、磨的、落的、放的。不悬空、不空心、不穿模。
@@ -55,7 +55,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 
 12. 线是最普通的方线：点在哪拐在哪，画好的不再动，没有任何特效。
 13. 前后 0.13 秒算中；手滑不致死；过了点就拿到。
-14. 摔了，点一下就回来，不等。
+14. 摔了，按一下按钮就回来，不等。暂停、失败、结算以后只认按钮，乱点没反应。
 15. 离开页面就暂停；声音延迟能校准。
 
 **界面和发布**
@@ -87,10 +87,10 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | `references/research.md` | 看官方关卡和原作 |
 | `references/process.md` | 和人、和别的 AI 干活；自查；版权 |
 | `references/tech.md` | 性能、着色器、复活、随机数、云端 |
-| `references/case-study.md` | 二十二轮各学到了什么 |
+| `references/case-study.md` | 二十二轮各学到了什么，最后 5% 怎么收 |
 | `assets/starter/` | 能跑的起步关卡 |
 | `assets/models/` | 模型库和目录图 |
-| `templates/` | 总说明、清单、原作对照表、反馈记录、出图说明、自查报告、谱面格式 |
+| `templates/` | 总说明、清单、原作对照表、反馈记录、出图说明、谱面格式 |
 | `scripts/` | 打点页面和自查工具 |
 
 ## 过几年再用

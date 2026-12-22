@@ -2,6 +2,8 @@
 // next. It knows nothing about any one level: level/places.js lists the places, and each place is a builder that calls
 // add(), onTap(), at(), each(). The game (main.js) calls build(), tap(), update(), hits().
 import { Lamps } from './lamps.js';
+import { LINESUN } from './linelook.js';
+import { Windows } from './windows.js';
 import * as THREE from 'three';
 import { held, known, tick, stopTweens, clamp, lerp, smooth, canvasTex } from 'models/core.js';
 import { P, MPB, SPB, START, END, LINE_W, posAt, lineAt, yAt, distToPath, beatNear } from './path.js';
@@ -72,6 +74,8 @@ export class World {
   at(b, fn) { this.events.push({ beat: b, fn }); }
   // a lamp that lights what stands round it (lamps.js): { light(seconds) }
   lamp(x, z, o) { if (!this.lamps) { this.lamps = new Lamps(this); this.before((r) => this.lamps.draw(r, this.seat, this.st.beat)); } return this.lamps.add(x, z, o); }
+  // a window the sun comes in by, looking into the room along ry (windows.js). From the first one on, the sun of this place comes in by its windows only
+  window(x, z, ry, o) { if (!this.windows) { this.windows = new Windows(this); this.before((r) => this.windows.draw(r, this.seat, this.st.beat)); } this.windows.add(x, z, ry, o); }
   // a picture the place needs before the real one is drawn (a mirror for wet ground, say): fn(renderer, camera, scene). Draw it
   // into a target of your own, at half size, put the renderer back as it was, and draw nothing that is not near
   before(fn) { this.pre.push(fn); }
@@ -161,7 +165,7 @@ export class World {
   light(beat, dt, head, front) {
     const K = this.K; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= beat) i++;
     const a = K[i][1], b = K[i + 1][1], f = smooth((beat - K[i][0]) / (K[i + 1][0] - K[i][0])), { sun, hemi, scene, look } = this, mix = (k) => lerp(a[k], b[k], f);
-    sun.color.copy(a.sun.c).lerp(b.sun.c, f); sun.intensity = lerp(a.sun.k, b.sun.k, f); const sx = lerp(a.sun.x, b.sun.x, f), sz = lerp(a.sun.z, b.sun.z, f);
+    sun.color.copy(a.sun.c).lerp(b.sun.c, f); sun.intensity = lerp(a.sun.k, b.sun.k, f); LINESUN.value = lerp(a.sun.line ?? a.sun.k, b.sun.line ?? b.sun.k, f) / Math.max(0.01, sun.intensity); const sx = lerp(a.sun.x, b.sun.x, f), sz = lerp(a.sun.z, b.sun.z, f);
     const q = 60 / sun.shadow.mapSize.x * 4, hx = Math.round((head.x + 4) / q) * q, hz = Math.round((head.z + 4) / q) * q;        // (in whole steps of the shadow's grid, or its edges crawl)
     const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, 52 / Math.hypot(sx, sy, sz));                                  // (a low sun stands further off, or tall things would be behind it)
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);

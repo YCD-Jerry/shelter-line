@@ -87,7 +87,7 @@ function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R;
   busy = new Promise(done => setTimeout(() => { if (R !== run) return done(); result(pct, false); setTimeout(() => { if (R === run && state === 'card') reset(run.last || fresh()); done(); }, 350); }, 700));
 }
-function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && R.gems === all, revive: !!(R.last && !end), auto: AUTO }); }
+function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: AUTO }); }
 async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) reset(cp); play(); }
 const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
 function home() { music.stop(0.3); reset(fresh()); set('title'); ui.show('title'); }
@@ -151,14 +151,16 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- hands
-function press(e) {
+// A tap anywhere starts the level and turns the line. After a pause, a fall or the end only the buttons (or their keys) go on:
+// a hand that is still tapping must not decide that.
+function press(e, key = false) {
   if (state === 'play') { if (AUTO) pause(); else tapAt(music.beatAt(e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now()) - music.latency / SPB); return; }
-  if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (state === 'pause') resume(); else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && performance.now() - since > 1200) again();
+  if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (!key) return; else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && performance.now() - since > 1200) again();
 }
 addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button, input, #sheet')) return; if (e.pointerType === 'mouse' && e.button) return; press(e); });
 addEventListener('keydown', (e) => {
   if (e.repeat) return; const k = e.code; if (k === 'Escape' || k === 'KeyP') { if (ui.at() === 'settings') document.getElementById('sBack').click(); else if (state === 'play') pause(); else if (state === 'pause') resume(); return; }
-  if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e); }
+  if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
 addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!AUTO) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 

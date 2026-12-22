@@ -15,7 +15,7 @@
            36, 38, 39, 40, 42, 44, 46, 48, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62],
   "hops": [{ "from": 49.6, "to": 50.2, "rise": 0, "arc": 1.0 }],
   "gems": [{ "beat": 21 }],
-  "crowns": [{ "beat": 36, "respawn_beat": 32, "mark": [7.5, -0.8] }],
+  "crowns": [{ "beat": 36, "respawn_beat": 32, "mark": [9.5, -2.7], "up": 0.075 }],
   "saves": [{ "beat": 16, "respawn_beat": 12 }, { "beat": 52, "respawn_beat": 48 }],
   "signs": [{ "percent": 50, "at": 32, "forward": 8.5, "right": 1.6, "way": "z", "up": 0.09, "ink": "#6d6250", "from": 32.4, "to": 38 }]
 }
