@@ -98,7 +98,7 @@
   /* paused, fallen, finished: a small group in the middle, the picture a little darker round it */
   #pause, #card { text-shadow: 0 1px 18px rgba(var(--night),.75); } #card { z-index: 5; } #pause { transition-duration: .3s; } #pause::before, #card::before { background: radial-gradient(ellipse at 50% 48%, rgba(var(--night),.66), rgba(var(--night),.4) 80%); }
   .h { margin: 0; font-weight: 300; font-size: 44px; line-height: 1.1; letter-spacing: .3em; margin-right: -.3em; } html[lang=en] .h { font-weight: 200; font-size: 50px; letter-spacing: .1em; margin-right: -.1em; }
-  #pauseWhere { margin: 20px 0 38px; font-weight: 300; font-size: 15px; letter-spacing: .1em; } #pause .words, #card .words { margin-top: 18px; } #pauseSub, #cardHint { margin-top: 20px; font-weight: 300; }
+  #pauseWhere { margin: 20px 0 38px; font-weight: 300; font-size: 15px; letter-spacing: .1em; } #pause .words, #card .words { margin-top: 18px; } #pauseSub, #cardHint { margin-top: 20px; font-weight: 300; } #pauseSub:empty, #cardHint:empty { display: none; }
   .eye { min-height: 24px; font-size: 14px; } #cardName { letter-spacing: .5em; margin-right: -.5em; opacity: .85; } #cardBadge { letter-spacing: .24em; margin-right: -.24em; animation: fade 1s .9s ease backwards; } html[lang=en] #cardBadge { letter-spacing: .14em; } #cardBadge:empty, #cardBadge:not(:empty) + #cardName { display: none; }
   .num { font-weight: 200; font-size: 88px; line-height: 1.1; letter-spacing: .02em; display: flex; align-items: baseline; justify-content: center; font-variant-numeric: tabular-nums; } .num small { font-size: 1em; font-weight: 200; margin-left: .06em; }
   #cardProg { margin-top: 48px; } #progFill { width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
@@ -268,7 +268,7 @@
   <p id="pauseWhere" class="pass"></p>
   <div class="menu pass"><button id="pmGo" class="rb main"><i><svg class="ico" viewBox="0 0 24 24"><path class="f" d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11-7.2a.8.8 0 0 0 0-1.4l-11-7.2a.8.8 0 0 0-1.2.7Z"/></svg></i><span data-i18n="resume">继续</span></button>
     <div class="words pass"><button id="pmRetry" class="rb"><span data-i18n="restart">重来</span></button><button id="pmSet" class="rb"><span data-i18n="settings">设置</span></button><button id="pmHome" class="rb"><span data-i18n="home">回到标题</span></button></div></div>
-  <div id="pauseSub" class="hint pass">点击屏幕继续</div>
+  <div id="pauseSub" class="hint pass"></div>
 </div>
 <div id="cardLoad" class="loadbar pass" style="display:none"><div></div></div>
 <div id="settings" class="layer hidden" style="pointer-events:none">

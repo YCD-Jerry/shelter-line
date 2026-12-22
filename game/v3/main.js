@@ -355,7 +355,7 @@ look.ao = aoFor(SET.q);
 // Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
 // words for the player (Jerry 2026-12-21 10:59: everything on the screen is said to the player, on a phone or a computer)
 const TOUCH = matchMedia('(pointer: coarse)').matches, TAPS = () => t(TOUCH ? 'T_touch' : 'T_key');
-const hintT = k => t(k, { T: TAPS() });
+const hintT = k => k === 'h_start' ? t(k, { T: TAPS() }) : TOUCH ? '' : t(k, { T: t('T_card') });      // (on the cards the buttons do it, or a key; never a tap anywhere)
 $('hint').textContent = hintT('h_start');
 const CLEAR_KEY = 'shelter.cleared';
 const STAGES = [1, 7, 13, 17, 27, 28, 30, 33, 49, 53, 57, 59, 62, 66, 69, 71, 72, 74, 78, 80, 82, 84, 88, 92, 96, 100, 111, 115];   // first bars; names in i18n.js
@@ -563,7 +563,6 @@ function onTap(perf) {
   if (state === 'play') { const bt = music.beatAt(perf) - music.latency / SPB;
     if (judgeLat !== music.latency) { judgeLat = music.latency; judge.lean = 0; }      // (the delay was set anew: what was learnt no longer holds)
     if (!AUTO && bt >= R.assist - WIN + judge.lean && tapAt(bt, true)) buzz(8); return; }   // (the run-up to a crown runs by itself)
-  if (state === 'pause') { resume(); return; }        // a tap on the screen goes on (phones have no P key)
   if (state === 'starting') return;
   if (building) { if (state === 'ready' || performance.now() - since >= 700) pendingGo = true; return; }   // (it starts when it is built)
   if (state === 'ready') { if (performance.now() - since > 150) startRun(); return; }   // (built while the card was up)
@@ -578,7 +577,7 @@ function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
   if (!silent) music.stop(0.25); wake(false);
-  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow();
+  $('pauseSub').textContent = TOUCH ? '' : t('p_key'); $('pauseWhere').textContent = whereNow();
   $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
 }
 async function resume() {
@@ -600,15 +599,17 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('blur', () => pause());
 addEventListener('pagehide', () => pause());
 for (const el of [canvas, $('title'), $('card'), $('pause')]) el.addEventListener('contextmenu', e => e.preventDefault());   // (a long press or a right click must not open a menu in the middle of play)
-canvas.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button) return; onTap(e.timeStamp); });      // (only the left button counts, Jerry 2026-12-22)
-for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); if (e.button) return; onTap(e.timeStamp); });
+// (Jerry 2026-12-22 15:44: after a pause, a fall or the end only the buttons go on, not a tap just anywhere)
+const onScreen = at => { if (state === 'title' || state === 'play') onTap(at); };
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button) return; onScreen(e.timeStamp); });      // (only the left button counts, Jerry 2026-12-22)
+for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); if (e.button) return; onScreen(e.timeStamp); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.key === 'Escape') { e.preventDefault(); if (setOpen) closeSettings(); else if (state === 'play' || state === 'pause') togglePause(); else openSettings(); return; }
   if (setOpen) { if (cal.on && (e.key === 'f' || e.key === 'F' || e.key === ' ')) { e.preventDefault(); calTap(e.timeStamp); } return; }
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
   if (e.key === ' ' && AUTO && (state === 'play' || state === 'pause')) { e.preventDefault(); togglePause(); return; }
-  if (state === 'pause') return;                       // F does not go on by itself: P (or a tap on the screen) does
+  if (state === 'pause') return;                       // F does not go on by itself: P or the button does
   if (e.code === 'KeyF' || e.key === 'f' || e.key === 'F' || e.key === ' ') { e.preventDefault(); onTap(e.timeStamp); }   // (code: with a Chinese or Japanese input method on, key says 'Process')
 });
 const pauseBtn = $('pauseBtn');
@@ -723,7 +724,7 @@ function langSegs() {
 function relang() {
   applyDom(); langSegs(); if (START > -RUN_IN) $('subT').textContent = stageName(placeAt(START + RUN_IN)); setStatus(statusKey);
   $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
-  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
+  $('pauseSub').textContent = TOUCH ? '' : t('p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   showStages(); showBest(); nameCard(); if (state === 'pause') $('pauseWhere').textContent = whereNow();
   $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');
   if (setOpen) showSettings();
