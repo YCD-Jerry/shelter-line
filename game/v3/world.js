@@ -31,6 +31,7 @@ import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './z
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
+import * as MR from './models_room.js';   // the desk, the reading chair, the plant, the telescope, the toys, the lamp
 import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
 import { snowFinish, thaw, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
@@ -238,7 +239,7 @@ export function mat(color, o = {}) {
   if (!o.unique && MATS.has(key)) return MATS.get(key);
   const m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.8, metalness: o.m ?? 0,
     emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, transparent: o.op !== undefined, opacity: o.op ?? 1,
-    side: o.side ?? THREE.FrontSide, depthWrite: o.dw ?? true, map: o.map ?? null });
+    side: o.side ?? THREE.FrontSide, depthWrite: o.dw ?? true, map: o.map ?? null, vertexColors: !!o.vc });
   if (!o.unique) MATS.set(key, m);
   return m;
 }
@@ -323,25 +324,9 @@ function makeBooks(r) {
   } };
 }
 
-function makeLamp(r, scale = 1.0) {
-  const g = new THREE.Group();
-  const shadeM = mat(COL.cream, { unique: true, e: 0xffc58a, ei: 0, side: THREE.DoubleSide });
-  const bulbM = mat(0xfff1d8, { unique: true, e: 0xffd9a0, ei: 0 });
-  g.add(mesh(cyl(0.34, 0.42, 0.14), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.07, 0));
-  g.add(mesh(cyl(0.05, 0.05, 1.15, 8), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.7, 0));
-  g.add(sc(mesh(sphere(12), bulbM, 0, 1.3, 0, false), 0.17));
-  g.add(mesh(cyl(0.36, 0.62, 0.7, 24, true), shadeM, 0, 1.52, 0));
-  const halo = glow(0xffc98e, 4.2, 0); halo.position.y = 1.4; g.add(halo);
-  g.scale.setScalar(scale);
-  let on = false;
-  return { g, w: 1.4 * scale, d: 1.4 * scale, h: 1.9 * scale, kind: 'lamp', react() {
-    const first = !on; on = true;
-    tween(first ? 0.5 : 0.35, k => {
-      const a = first ? ease.out(k) : 1 + 0.6 * Math.sin(Math.PI * k);
-      shadeM.emissiveIntensity = 0.22 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.6 * a;
-    });
-  } };
-}
+// (2026-12-22: the room's larger things are built in models_room.js)
+const roomLib = () => ({ mesh, mat, rbox, rboxLite, glow, tween, COL, rug, flare, makeBooks, checkTex, letterTex, blockDecalGeo, ballGeo });
+function makeLamp(r, scale = 1.0) { return MR.lamp(roomLib(), r, scale); }
 
 function makeCushion(r) {
   const g = new THREE.Group(), c = r() < 0.5 ? COL.roseLight : COL.blush;
@@ -633,80 +618,14 @@ function rug(w, d, k, round = false) {
   if (round) o.scale.set(w, 1, d);
   o.position.y = 0.03; o.receiveShadow = true; return o;
 }
-function lampHead(color = COL.cream) {   // a cone shade with a warm inside and a glow
-  const g = new THREE.Group();
-  const shadeM = mat(color, { unique: true, e: 0xffc58a, ei: 0.12, side: THREE.DoubleSide });
-  g.add(mesh(cyl(0.3, 0.62, 0.62, 22, true), shadeM, 0, 0, 0));
-  const bulb = mesh(sphere(10), mat(0xfff1d8, { e: 0xffd9a0, ei: 2.0 }), 0, -0.12, 0, false); bulb.scale.setScalar(0.14); g.add(bulb);
-  const halo = glow(0xffc98e, 3.2, 0.45); halo.position.y = -0.2; g.add(halo);
-  g.userData = { shadeM, halo };
-  return g;
-}
+function lampHead(color = COL.cream) { return MR.lampHead(roomLib(), color); }   // a shade with a warm inside and a glow
 function flare(head) {
   const { shadeM, halo } = head.userData;
   tween(0.5, k => { const a = Math.exp(-5 * k); shadeM.emissiveIntensity = 0.12 + 0.6 * a; halo.material.opacity = 0.45 + 0.5 * a; });
 }
-function makeChair(cushion = COL.rose) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid);
-  for (const sx of [-0.7, 0.7]) for (const sz of [-0.7, 0.7]) g.add(mesh(rbox(0.18, 1.5, 0.18, 0.05), wood, sx, 0.75, sz));
-  g.add(mesh(rbox(1.8, 0.2, 1.8, 0.06), wood, 0, 1.55, 0));
-  g.add(mesh(rbox(1.6, 0.24, 1.6, 0.1), mat(cushion), 0, 1.75, 0));
-  g.add(mesh(rbox(1.8, 1.9, 0.18, 0.06), wood, 0, 2.55, 0.81));
-  for (const sx of [-0.7, 0.7]) g.add(mesh(rbox(0.18, 1.9, 0.18, 0.05), wood, sx, 2.5, 0.81));
-  return g;
-}
-function makeDeskCorner(r) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid), dark = mat(COL.woodDark);
-  g.add(rug(6.4, 5.4, 1));
-  const desk = new THREE.Group(); desk.position.z = -1.0; g.add(desk);
-  desk.add(mesh(rbox(4.6, 0.24, 2.2, 0.06), wood, 0, 2.5, 0));
-  for (const sx of [-2.05, 2.05]) for (const sz of [-0.9, 0.9]) desk.add(mesh(rbox(0.2, 2.4, 0.2, 0.05), dark, sx, 1.2, sz));
-  desk.add(mesh(rbox(1.4, 1.5, 2.0, 0.06), wood, 1.45, 1.6, 0));
-  for (const y of [1.2, 1.9]) { desk.add(mesh(rbox(1.2, 0.55, 0.1, 0.03), mat(COL.cream), 1.45, y, 1.02, false)); desk.add(sc(mesh(sphere(8), mat(COL.brass, { r: 0.3, m: 0.7 }), 1.45, y, 1.1, false), 0.07)); }
-  // laptop, open, its screen softly lit
-  const lap = new THREE.Group(); lap.position.set(-0.6, 2.62, 0.15); lap.rotation.y = 0.15; desk.add(lap);
-  lap.add(mesh(rbox(1.5, 0.08, 1.05, 0.03), mat(0xd9d4cf, { r: 0.4, m: 0.3 })));
-  const scr = mesh(rbox(1.5, 0.95, 0.06, 0.03), mat(0xd9d4cf, { r: 0.4, m: 0.3 }), 0, 0.47, -0.5); scr.rotation.x = -0.25; lap.add(scr);
-  scr.add(mesh(rbox(1.35, 0.8, 0.02, 0.01), mat(0x2a3140, { unique: true, e: 0x9fd8ff, ei: 0.25 }), 0, 0, 0.035, false));
-  // desk lamp on an arm
-  const arm = new THREE.Group(); arm.position.set(1.7, 2.62, -0.5); desk.add(arm);
-  arm.add(mesh(cyl(0.3, 0.36, 0.12, 18), dark, 0, 0.06, 0));
-  const a1 = mesh(cyl(0.05, 0.05, 1.3, 8), mat(COL.brass, { r: 0.3, m: 0.7 }), -0.2, 0.7, 0, false); a1.rotation.z = 0.35; arm.add(a1);
-  const a2 = mesh(cyl(0.05, 0.05, 1.0, 8), mat(COL.brass, { r: 0.3, m: 0.7 }), -0.55, 1.4, 0, false); a2.rotation.z = -1.0; arm.add(a2);
-  const head = lampHead(COL.sage); head.position.set(-0.95, 1.5, 0); head.rotation.z = 0.5; head.scale.setScalar(0.75); arm.add(head);
-  const bk = makeBooks(r); bk.g.scale.setScalar(0.62); bk.g.position.set(0.95, 2.62, 0.3); desk.add(bk.g);
-  desk.add(mesh(cyl(0.18, 0.16, 0.36, 14), mat(COL.roseLight), 0.4, 2.8, 0.55));
-  const chair = makeChair(r() < 0.5 ? COL.rose : COL.sage); chair.position.set(-0.4, 0, 1.15); chair.rotation.y = 0.25; g.add(chair);
-  return { g, w: 5.2, d: 4.8, h: 3.4, kind: 'desk', react() { flare(head); bk.react(); } };
-}
-function makeReadingNook(r) {
-  const g = new THREE.Group(), c = r() < 0.6 ? COL.rose : COL.sage, cm = mat(c), dark = mat(COL.woodDark);
-  g.add(rug(6.6, 4.6, 2, true));
-  const chair = new THREE.Group(); g.add(chair);
-  for (const sx of [-1.1, 1.1]) for (const sz of [-1.0, 1.0]) chair.add(mesh(rbox(0.22, 0.4, 0.22, 0.06), dark, sx, 0.2, sz));
-  chair.add(mesh(rbox(2.9, 0.9, 2.6, 0.35), cm, 0, 0.8, 0));
-  const seat = mesh(rbox(2.0, 0.42, 1.9, 0.2), mat(COL.blush), 0, 1.42, 0.25); chair.add(seat);
-  chair.add(mesh(rbox(2.9, 2.3, 0.7, 0.33), cm, 0, 2.0, -0.95));
-  for (const sx of [-1.15, 1.15]) chair.add(mesh(rbox(0.62, 1.55, 2.6, 0.28), cm, sx, 1.45, 0));
-  const pil = mesh(rbox(1.0, 0.85, 0.3, 0.15), mat(0xffffff, { map: checkTex() }), 0.45, 2.0, -0.45); pil.rotation.z = 0.3; chair.add(pil);
-  chair.rotation.y = 0.12;
-  // tall floor lamp
-  const fl = new THREE.Group(); fl.position.set(-2.4, 0, -0.9); g.add(fl);
-  fl.add(mesh(cyl(0.42, 0.5, 0.12, 20), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.06, 0));
-  fl.add(mesh(cyl(0.05, 0.05, 4.4, 8), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 2.3, 0));
-  const head = lampHead(COL.cream); head.position.y = 4.6; head.scale.setScalar(1.35); fl.add(head);
-  // round side table with a cup and an open book
-  const st = new THREE.Group(); st.position.set(2.3, 0, -0.5); g.add(st);
-  st.add(mesh(cyl(0.75, 0.75, 0.1, 28), mat(COL.white), 0, 1.7, 0));
-  st.add(mesh(cyl(0.08, 0.1, 1.65, 10), mat(COL.white), 0, 0.85, 0));
-  st.add(mesh(cyl(0.45, 0.5, 0.08, 20), mat(COL.white), 0, 0.04, 0));
-  st.add(mesh(cyl(0.17, 0.14, 0.26, 14), mat(COL.cream), 0.25, 1.88, 0.1));
-  const ob = mesh(rbox(0.9, 0.06, 0.6, 0.02), mat(COL.cream), -0.15, 1.79, -0.15); ob.rotation.y = 0.5; st.add(ob);
-  return { g, w: 6.4, d: 3.8, h: 5.2, kind: 'nook', react() {
-    flare(head);
-    tween(0.4, k => { const sq = 1 - 0.25 * Math.exp(-7 * k) * Math.cos(12 * k); seat.scale.set(2 - sq, sq, 1); });
-  } };
-}
+function makeChair(cushion = COL.rose) { return MR.chair(roomLib(), cushion); }
+function makeDeskCorner(r) { return MR.deskCorner(roomLib(), r); }
+function makeReadingNook(r) { return MR.readingNook(roomLib(), r); }
 // a leaf: a pointed blade with a fold down its middle, curving out and drooping at the tip (one shape, bent in code)
 function leafGeo(len, wid, droop = 0.4, fold = 0.3) {
   return geo(`leaf${len},${wid},${droop},${fold}`, () => {
@@ -721,48 +640,8 @@ function leafGeo(len, wid, droop = 0.4, fold = 0.3) {
 }
 // a big potted plant (fiddle-leaf / rubber-plant kind): a few stems from the pot, broad leaves up them, the lower ones
 // spreading and drooping, the top ones held up; leaves of a few greens
-function makeBigPlant(r) {
-  const g = new THREE.Group();
-  g.add(mesh(cyl(0.8, 0.62, 1.4, 22), mat(COL.cream), 0, 0.7, 0));
-  g.add(mesh(cyl(0.82, 0.82, 0.22, 22), mat(COL.roseLight), 0, 1.05, 0));
-  g.add(mesh(cyl(0.72, 0.72, 0.06, 22), mat(0x5a4636), 0, 1.38, 0));
-  const leaves = new THREE.Group(); leaves.position.y = 1.4; g.add(leaves);
-  const greens = [0x5e9a55, 0x4f8a4b, 0x6aa95e, 0x58924f].map(c => mat(c, { side: THREE.DoubleSide, r: 0.55 }));
-  const stemM = mat(0x5d7a45), stems = 3 + Math.floor(r() * 2);
-  for (let s2 = 0; s2 < stems; s2++) {
-    const H = 2.2 + r() * 1.6, lean = 0.1 + r() * 0.22, a0 = s2 / stems * 6.28 + r() * 0.8;
-    const stem = new THREE.Group(); stem.rotation.set(Math.cos(a0) * lean, 0, Math.sin(a0) * lean); leaves.add(stem);
-    stem.add(mesh(cyl(0.04, 0.06, H, 6), stemM, 0, H / 2, 0, false));
-    const n = 4 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++) {
-      const t = 0.35 + 0.65 * (i / (n - 1)), lf = new THREE.Group(); lf.position.y = H * t; lf.rotation.y = i * 2.4 + a0; stem.add(lf);
-      const len = 0.75 + 0.35 * r() + (1 - t) * 0.25, out = 1.25 - t * 0.85;      // low leaves spread out, top ones stand up
-      const blade = mesh(leafGeo(1, 0.55, 0.35 + (1 - t) * 0.3, 0.28), greens[(i + s2) % 4], 0, 0, 0, true);
-      blade.scale.setScalar(len); blade.rotation.x = out; lf.add(blade);
-    }
-  }
-  g.scale.setScalar(1.15);
-  return { g, w: 3.0, d: 3.0, h: 5, kind: 'plant', react() {
-    tween(0.6, k => { leaves.rotation.y = Math.sin(k * Math.PI * 3) * 0.12 * (1 - k); leaves.scale.setScalar(1 + 0.08 * Math.sin(Math.PI * k)); });
-  } };
-}
-function makeToyPile(r) {
-  const g = new THREE.Group(), cols = [COL.roseLight, COL.cream, COL.slate, COL.ochre, COL.sage, COL.blush];
-  g.add(rug(4.2, 4.2, 0, false));
-  const blocks = [];
-  for (let i = 0; i < 7; i++) {
-    const s = 0.75 + r() * 0.3, b = mesh(rbox(s, s, s, 0.08), mat(cols[i % cols.length]), (r() - 0.5) * 2.4, 0, (r() - 0.5) * 2.4);
-    b.position.y = s / 2; b.rotation.y = r() * 1.5; g.add(b); blocks.push(b);
-  }
-  // a little tower of three
-  for (let k = 0; k < 3; k++) { const b = mesh(rbox(0.85, 0.85, 0.85, 0.08), mat(cols[(k + 2) % cols.length]), -1.2, 0.43 + k * 0.85, -1.0); b.rotation.y = k * 0.3; g.add(b); }
-  const ball = new THREE.Group(); ball.position.set(1.1, 0.65, 0.9); g.add(ball);
-  ball.add(mesh(geo('hemiT', () => new THREE.SphereGeometry(0.65, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(COL.rose)));
-  ball.add(mesh(geo('hemiB', () => new THREE.SphereGeometry(0.65, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), mat(COL.cream)));
-  return { g, w: 3.6, d: 3.6, h: 2.6, kind: 'toys', react() {
-    tween(0.45, k => { ball.position.y = 0.65 + Math.sin(Math.PI * k) * 1.2; ball.rotation.x = k * 3; });
-  } };
-}
+function makeBigPlant(r) { return MR.bigPlant(roomLib(), r); }
+function makeToyPile(r) { return MR.toyPile(roomLib(), r); }
 
 // ---- bars 5-8, the dome at dusk
 // a glass jar with a string of warm lights inside (a lantern): it brightens when its corner is tapped
@@ -782,29 +661,7 @@ function makeJar(r) {
   } };
 }
 // a brass telescope on a wooden tripod, pointed up through the glass at the first stars
-function makeTelescope(r) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid), brass = mat(COL.brass, { r: 0.28, m: 0.75 }), navy = mat(0x34406a, { r: 0.4, m: 0.2 });
-  g.add(rug(4.4, 4.4, 2, true));
-  const hub = new THREE.Group(); hub.position.y = 2.9; g.add(hub);
-  for (let i = 0; i < 3; i++) {                 // three splayed legs
-    const a = i / 3 * Math.PI * 2 + 0.3, leg = new THREE.Group(); leg.rotation.y = a; hub.add(leg);
-    const l = mesh(cyl(0.06, 0.08, 3.2, 8), wood, 0, -1.5, 0.55); l.rotation.x = -0.36; leg.add(l);   // feet out, tops in under the hub
-    leg.add(sc(mesh(sphere(8), brass, 0, -2.98, 1.1, false), 0.09));
-  }
-  hub.add(mesh(cyl(0.22, 0.22, 0.3, 14), brass, 0, 0, 0));
-  const tube = new THREE.Group(); tube.position.y = 0.25; tube.rotation.set(-0.62, 0.5, 0); hub.add(tube);
-  const body = mesh(cyl(0.2, 0.26, 2.8, 20), navy, 0, 0, 0); body.rotation.x = Math.PI / 2; tube.add(body);
-  for (const [z, rr] of [[-1.4, 0.29], [1.4, 0.23], [0.3, 0.27]]) { const ring = mesh(cyl(rr, rr, 0.12, 20), brass, 0, 0, z, false); ring.rotation.x = Math.PI / 2; tube.add(ring); }
-  const ep = mesh(cyl(0.07, 0.09, 0.45, 10), brass, 0, 0, 1.6, false); ep.rotation.x = Math.PI / 2; tube.add(ep);
-  const lens = glow(0xcfe6ff, 1.4, 0.0); lens.position.z = -1.5; tube.add(lens);
-  const stool = new THREE.Group(); stool.position.set(1.4, 0, 1.0); g.add(stool);
-  stool.add(mesh(cyl(0.55, 0.5, 0.16, 18), mat(COL.rose), 0, 1.3, 0));
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, l = mesh(cyl(0.05, 0.06, 1.25, 6), wood, Math.cos(a) * 0.32, 0.62, Math.sin(a) * 0.32); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); stool.add(l); }
-  return { g, w: 3.6, d: 3.6, h: 4.2, kind: 'scope', react() {
-    const x0 = tube.rotation.x;
-    tween(0.6, k => { tube.rotation.x = x0 - 0.12 * Math.sin(Math.PI * k); lens.material.opacity = 0.9 * Math.sin(Math.PI * k); });
-  } };
-}
+function makeTelescope(r) { return MR.telescope(roomLib()); }
 // an open bookcase (back, sides, top, shelves); its books are collected for one instanced mesh
 function buildCase(g, r, W, H, D, books) {
   const dark = mat(COL.woodDark), mid2 = mat(COL.woodMid);
