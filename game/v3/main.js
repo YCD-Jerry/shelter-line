@@ -19,6 +19,7 @@ import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt
 import { Steer, Judge } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
 import { Feel } from './feel.js';                 // (the head's own answers: flash, squash, rings)
 import { warmUp, compileAll } from './warm.js';
+import { pack, strip } from './pack.js';            // the finished shapes, made lighter
 import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
 import { Stream } from './stream.js';              // (what lies ahead goes to the graphics card a little at a time)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
@@ -227,7 +228,7 @@ async function newRun(cp = null, onStep = null) {
   world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
   // in steps, a breath between them, so that the page can move its loading bar and take a tap (it froze for seconds on a
   // phone). While this goes on nothing is drawn: the last picture stays on the screen (frame, below)
-  { let t = performance.now(), k = 0; for (const s of world.steps) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
+  { let t = performance.now(), k = 0; for (const L of [world.steps, pack(world.root)]) for (const s of L) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
   window.__world = world;
   culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, s0, END + 8);
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
@@ -246,7 +247,7 @@ async function newRun(cp = null, onStep = null) {
   cs.y = null; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
 }
 // the shaders, one draw of each kind of thing, then what the first bars show; the rest follows as the line runs (stream.js)
-const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => { stream.learn(); return warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); }); }).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
+const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => { strip(renderer, f => culler.shapes(f)); stream.learn(); return warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); }); }).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
 // the drawn line: one straight piece between each two points of R.st (steer.js), the last one (`live`) out to the head.
 // The newest pieces may still be sliding over onto the way
 const pa = {}, pb = {};

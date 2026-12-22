@@ -6,7 +6,6 @@
 // world.js calls the make...Geo builders below from its own makers (makeChest, makeLamp, ...), which keep the footprints,
 // the taps' answers and the random numbers they always had.
 import * as THREE from 'three';
-import { packGeometry } from './pack.js';
 
 export const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, TAU = Math.PI * 2;
@@ -67,7 +66,7 @@ export class Kit {
   geo(ao = 0.3, h = 0.7) {
     if (ao) for (let i = 0; i < this.P.length; i += 3) { const k = 1 - ao * (1 - sm(this.P[i + 1] / h)); this.C[i] *= k; this.C[i + 1] *= k; this.C[i + 2] *= k; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(this.G, 4)); g.setIndex(this.I); g.computeBoundingSphere(); packGeometry(g); return g;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(this.G, 4)); g.setIndex(this.I); g.computeBoundingSphere(); return g;
   }
 }
 export const craft = (g, o) => { const m = new THREE.Mesh(g, craftMat(o)); m.castShadow = m.receiveShadow = true; return m; };

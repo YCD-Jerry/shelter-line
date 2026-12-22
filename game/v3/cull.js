@@ -105,6 +105,8 @@ export class Culler {
   }
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
   drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : null; }
+  // everything that draws, with the strips a field is cut into (pack.js)
+  shapes(f) { this.root.traverse(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
   dress(q) { const im = q.o; for (const s of q.strips) { s.material = im.material; s.castShadow = im.castShadow; s.receiveShadow = im.receiveShadow; s.renderOrder = im.renderOrder; s.customDepthMaterial = im.customDepthMaterial; s.layers.mask = im.layers.mask; } return q.strips; }
   sees(x, y, z, r) {
     const a = this.view.planes, b = this.shade.planes; let i = 0;

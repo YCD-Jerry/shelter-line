@@ -67,6 +67,7 @@ export function iceEdge(m, g, dist, reach, b1, mpb) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = Math.round(x * 20) + ',' + Math.round(z * 20); let v = memo.get(k);
     if (v === undefined) { v = Math.min((reach - 0.8 - dist(x, z)) / 6, (b1 - (x + z) / mpb) / 1.3); memo.set(k, v); } e[i] = clamp(v, -1, 2); }
   g.setAttribute('aShore', new THREE.BufferAttribute(e, 1)); m.transparent = true;
+  if (m.userData.shore) return m; m.userData.shore = true;       // (the material is kept: a second world must not add this to it again, or its program fails and the ice is gone)
   return chain(m, 'shore', (sh) => { sh.uniforms.uShR = { value: rockTex() };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aShore; varying float vShore; varying vec2 vShW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShore = aShore; vShW = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vShore; varying vec2 vShW; uniform sampler2D uShR;')
