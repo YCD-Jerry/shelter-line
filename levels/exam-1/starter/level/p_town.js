@@ -9,7 +9,8 @@ import * as M from 'models/plants.js';
 import { makeHouse, makeUtilityPole, makeCornerMirror, makeVendingMachine, makeStreetLamp, makeGardenWall } from 'models/street.js';
 import { makeTorii, makeRiverLantern } from 'models/japan.js';
 import { makeStoneLantern, makeBanner } from 'models/shrine.js';
-import { makeLanternString, makeStall, makeLanternPole } from 'models/market.js';
+import { makeLanternString, makeStall, makeLanternPole, makeParasol } from 'models/market.js';
+import { makeBench } from 'models/play.js';
 import { makeBoulder } from 'models/rocks.js';
 import { midline, corners, sheet, grass, ring, rng, wave, clamp, smooth, lerp, posAt, PI, TAU } from './land.js';
 import { water, SKY, SKY_GLSL, skyUniforms } from './sky.js';
@@ -57,6 +58,8 @@ function* lakeside(W, B0, B1, { night, lakeAt, seed }) {
   // poles stand on the wall, never near where the camera flies; their wires are dark against the sky
   const pts = [], cams = []; for (let b = B0 - 2; b < B1 + 2; b += 0.5) { const f = poseAt(focusAt(b, false), 0, b, false); cams.push([f.p[0], f.p[2]]); } for (let b = B0 - 6; b < B1 + 12; b += 3.1) { const e = L.bank(b, -11.6); if (cams.some(([x, z]) => Math.hypot(x - e.x, z - e.z) < 9)) { if (pts.at(-1)) pts.push(null); continue; } W.add(makeUtilityPole({ seed: 1 }), e.x, e.z, { y: 2.3, ry: e.ry }); pts.push([e.x, 10.4, e.z]); }
   const runs = [[]]; for (const p of pts) p ? runs.at(-1).push(p) : runs.push([]); W.add(wires(runs.flatMap(R => [R, R.map(p => [p[0], p[1] - 0.6, p[2]]), R.map(p => [p[0], p[1] - 1.1, p[2]])]), { sag: 0.8, w: 0.022, colour: night ? 0x10183a : 0x2a3448 }));
+  // (the only cafe in the village: a vending machine, a bench, a paper parasol)
+  if (!night) W.group([[makeVendingMachine({ variant: 0 }), -2.3, 0.2, 0], [makeBench({}), 1.3, 0.5, 0], [makeParasol({}), 4.0, 0.7, 0.3]], 0, 0, 0, { spot: L.bank(28.6, 7.0), ry: L.bank(28.6, 7.0).ry + PI / 2, room: 0.6, reach: 3, maybe: true });
   for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, night ? makeCornerMirror({}) : mirrorShows(makeCornerMirror({}))]]) W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); yield;
   return { r, L, H, verge, tone, K, lake, lamps, RL };
 }
