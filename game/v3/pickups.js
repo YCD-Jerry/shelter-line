@@ -72,7 +72,7 @@ export class Pickups {
       const gold = new THREE.Mesh(T.gold, gm); gold.scale.setScalar(K); gold.position.set(0, 0.092, 0); const fm = { uniforms: u };
       h.rotation.y = -Math.PI * 0.75; h.add(slot, edge, gold); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, l = new THREE.Mesh(T.loz, metal); l.scale.setScalar(R); l.position.set(Math.sin(a) * R * 0.892, 0.15, Math.cos(a) * R * 0.892); l.rotation.y = a + Math.PI / 2; h.add(l); }
       g.add(plate, ring, h);
-      g.position.set(c.x, y + (cr.beat === 128 ? 0.18 : 0), c.z);          // (in the meadow it stands clear of the grass) g.visible = false; root.add(g); return { cr, g, fm, plate, R };
+      g.position.set(c.x, y + (cr.beat === 128 ? 0.18 : 0), c.z); /* in the meadow it stands clear of the grass */ g.visible = false; root.add(g); return { cr, g, fm, plate, R };
     });
   }
   gem(gm) { const p = gm.g.position; this.run.push({ kind: 'gem', t: 0, x: p.x, y: p.y + 1.1, z: p.z, floor: p.y, a: Math.random() * 6 });
