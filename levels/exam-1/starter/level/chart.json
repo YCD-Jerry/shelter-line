@@ -455,8 +455,8 @@
    "beat": 40,
    "respawn_beat": 36,
    "mark": [
-    9,
-    -3
+    6,
+    4.4
    ],
    "up": 0.06
   },
@@ -464,8 +464,8 @@
    "beat": 104,
    "respawn_beat": 100,
    "mark": [
-    9,
-    -3
+    6,
+    4.4
    ],
    "up": 0.06
   },
@@ -473,8 +473,8 @@
    "beat": 140,
    "respawn_beat": 136,
    "mark": [
-    9,
-    -3
+    6,
+    4.4
    ],
    "up": 0.06
   }
@@ -505,5 +505,78 @@
    "respawn_beat": 156
   }
  ],
- "signs": []
+ "signs": [
+  {
+   "percent": 10,
+   "forward": 9.5,
+   "right": -4.8,
+   "way": "z",
+   "ink": "#5a3c28",
+   "up": 0.05
+  },
+  {
+   "percent": 20,
+   "forward": 6,
+   "right": -4.4,
+   "way": "z",
+   "ink": "#ffffff",
+   "up": 0.06
+  },
+  {
+   "percent": 30,
+   "forward": 6,
+   "right": -4.4,
+   "way": "x",
+   "ink": "#ffffff",
+   "up": 0.05
+  },
+  {
+   "percent": 40,
+   "forward": 6,
+   "right": -4.4,
+   "way": "z",
+   "ink": "#5b48a8",
+   "up": 0.06
+  },
+  {
+   "percent": 50,
+   "forward": 6,
+   "right": 4.4,
+   "way": "x",
+   "ink": "#c8d6ea",
+   "up": 0.42
+  },
+  {
+   "percent": 60,
+   "forward": 6,
+   "right": 4.4,
+   "way": "x",
+   "ink": "#fff4e0",
+   "up": 0.2
+  },
+  {
+   "percent": 70,
+   "forward": 6,
+   "right": -4.4,
+   "way": "z",
+   "ink": "#fff4e0",
+   "up": 0.2
+  },
+  {
+   "percent": 80,
+   "forward": 6.5,
+   "right": 4.8,
+   "way": "z",
+   "ink": "#ffe6c0",
+   "up": 0.06
+  },
+  {
+   "percent": 90,
+   "forward": 6,
+   "right": 4.4,
+   "way": "x",
+   "ink": "#ffffff",
+   "up": 0.05
+  }
+ ]
 }

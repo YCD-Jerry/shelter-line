@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { posAt, beatOf } from './path.js';
 import { CHART } from './chart.js';
 
-const S2 = Math.SQRT1_2, SIZE = 2.2, WEIGHT = 0.074, SMALL = 0.6, GAP = 0.17;          // metres high; the stroke, the % and the space between, in parts of that
+const S2 = Math.SQRT1_2, SIZE = 2.4, WEIGHT = 0.095, SMALL = 0.6, GAP = 0.17;          // metres high; the stroke, the % and the space between, in parts of that
 
 // ---- the numerals, one high, as the middle lines of their strokes: [width, strokes]; a stroke is points, closed if it is a ring
 const ring = (x, y, r, n = 56) => Object.assign(Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 2 * Math.PI) * r, y + Math.sin(i / n * 2 * Math.PI) * r]), { shut: true });
