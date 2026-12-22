@@ -2,10 +2,10 @@
 // in the rim, jumps a brook, and goes to the rock with the tree. Bright: the sky and the water that holds it. Quiet: the
 // walls of the bowl. One accent: the worn red line that somebody drew here before.
 import * as THREE from 'three';
+import { swardMat } from './sward.js';
 import { mesh, tween } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeBoulder } from 'models/rocks.js';
-import { PAINT } from '../engine/ground.js';
 import { CRAG, midline, corners, sheet, grass, ring, wave, rng, clamp, smooth, lerp, posAt, PI, TAU } from './land.js';
 import { paintedTree } from './woods.js';
 import { farTree, farFir } from './far.js';
@@ -24,7 +24,7 @@ export function* crater(W) {
     const p = pool(x, z), roll = q.d > 7 ? 1.3 * (wave(x, z, 0.13, 7) - 0.4) * smooth((q.d - 7) / 12) : 0; return wall + back + rough + roll * clamp(p / 5) - 0.9 * (1 - smooth((p + 0.9) / 1.8)); };
   const GREEN = new THREE.Color(0x6faa3c), SUN = new THREE.Color(0xa6c24e), BLUE = new THREE.Color(0x3f8a5c), ROCK = new THREE.Color(0x8d8f8c), MUD = new THREE.Color(0x7c7a50), PATH = new THREE.Color(0xb6cc62);
   const tone = (x, z, c) => { const q = L.off(x, z), h = Hq(x, z), sl = Math.abs(Hq(x + 3, z) - h) + Math.abs(Hq(x, z + 3) - h), p = pool(x, z); c.copy(GREEN).lerp(BLUE, smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(SUN, smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(PATH, 0.7 * smooth((4.4 - q + 2 * (wave(x, z, 0.5, 2) - 0.5)) / 2)); return c.lerp(ROCK, 0.75 * smooth((sl - 4.6 + 2.6 * (wave(x, z, 0.17, 8) - 0.5)) / 1.8)).lerp(MUD, 0.8 * (1 - smooth((p + 0.2) / 1.1))); };
-  const S = 330, x0 = C.x - 185, z0 = C.z - 185; sheet(W, { x0, z0, w: S, d: S, step: 2.4, h: Hq, tone, paint: PAINT.grass + CRAG, name: 'crater floor' }); yield;
+  const S = 330, x0 = C.x - 185, z0 = C.z - 185; sheet(W, { x0, z0, w: S, d: S, step: 2.4, h: Hq, tone, mat: swardMat(CRAG), name: 'crater floor' }); yield;
   const wat = water(210, 210, { deep: 0x2a6a80, clear: 0.35, ripple: 0.03, name: 'brook' }); W.add(wat, C.x - 30, C.z - 30, { y: -0.34 });
   const cs = cloudSea(760, { step: 7, high: 12 }); W.add(cs, C.x, C.z, { y: -21 }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 

@@ -29,7 +29,7 @@ export const corners = (b0, b1) => P.slice(1, -1).map((q, i) => { const A = P[i]
 export const CRAG = `{ vec3 gn = normalize(cross(dFdx(vGp), dFdy(vGp))); float steep = smoothstep(0.80, 0.52, abs(gn.y));
     if (steep > 0.01) { vec2 al = normalize(vec2(-gn.z, gn.x) + 1e-4); float u = dot(vGp.xz, abs(al.x) > abs(al.y) ? vec2(1.0, 0.35) : vec2(0.35, 1.0)), y = vGp.y + 2.4 * gN(p * 0.09) + 0.8 * gN(p * 0.31), bed = floor(y * 0.42), in1 = fract(y * 0.42), k = gH(vec2(bed, 7.0)), blk = gH(vec2(floor(u * (0.16 + 0.12 * k) + k * 9.0), bed));
       float joint = smoothstep(0.0, 0.10, in1) * smoothstep(1.0, 0.80, in1), grain = gN(vec2(u * 0.9, vGp.y * 2.6)) * 0.6 + gN(vec2(u * 2.7, vGp.y * 5.0)) * 0.4;
-      vec3 rock = mix(vec3(0.150, 0.155, 0.165), vec3(0.30, 0.285, 0.265), blk * 0.6 + k * 0.4) * (0.55 + 0.75 * grain) * (0.55 + 0.45 * joint); rock = mix(rock, c * 0.85, smoothstep(0.70, 0.95, in1) * smoothstep(0.35, 0.6, gN(vec2(u * 0.3, bed))));
+      vec3 rock = mix(vec3(0.150, 0.155, 0.165), vec3(0.30, 0.285, 0.265), blk * 0.6 + k * 0.4) * (0.55 + 0.75 * grain) * (1.0 - 0.45 * (1.0 - joint) * smoothstep(0.35, 0.6, gN(vec2(u * 0.22, bed * 3.1)))); rock = mix(rock, c * 0.85, smoothstep(0.70, 0.95, in1) * smoothstep(0.35, 0.6, gN(vec2(u * 0.3, bed))));
       c = mix(c, rock, steep); } }`;
 export function sheet(W, { x0, z0, w, d, step = 2, h = () => 0, tone, paint, mat, name = 'ground', shadow = false, hole = null }) {
   const nx = Math.round(w / step), nz = Math.round(d / step), G = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = tone && new Float32Array(p.count * 3), c = new THREE.Color();

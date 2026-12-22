@@ -3,6 +3,7 @@
 // lake, and over it the comet (night). Who has seen the first must know the second at once: the same gate, the same
 // mirror on the bend, the same poles, the same round water.
 import * as THREE from 'three';
+import { swardMat } from './sward.js';
 import { tween, ease, held, mesh, Kit, craft, box, tube, once, glowTex, glow, METAL, WOOD, PAINT as FLAT, canvasTex } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeHouse, makeUtilityPole, makeCornerMirror, makeVendingMachine, makeStreetLamp, makeGardenWall } from 'models/street.js';
@@ -10,7 +11,6 @@ import { makeTorii, makeRiverLantern } from 'models/japan.js';
 import { makeStoneLantern, makeBanner } from 'models/shrine.js';
 import { makeLanternString, makeStall, makeLanternPole } from 'models/market.js';
 import { makeBoulder } from 'models/rocks.js';
-import { PAINT } from '../engine/ground.js';
 import { midline, corners, sheet, grass, ring, rng, wave, clamp, smooth, lerp, posAt, PI, TAU } from './land.js';
 import { water, SKY, SKY_GLSL, skyUniforms } from './sky.js';
 import { wires, stripes, ASPHALT } from './city.js';
@@ -35,7 +35,7 @@ function* lakeside(W, B0, B1, { night, lakeAt, seed }) {
   const c0 = L.mid((B0 + B1) / 2), S = 420, x0 = c0.x - 150, z0 = c0.z - 130;
   // near the way a fine sheet, further out a coarse one
   sheet(W, { x0: c0.x - 78, z0: c0.z - 74, w: 156, d: 156, step: 1.15, h: H, tone, paint: `{ vec2 q = p; float n = gN(p * 2.7) * 0.4 + gN(p * 9.0) * 0.6 * fine + 0.3 * (1.0 - fine); float road = 1.0 - smoothstep(0.03, 0.09, abs(c.r - c.g) + abs(c.g - c.b) * 0.5); c *= mix(0.74 + 0.44 * gN(vec2(dot(p, vec2(0.8, 0.6)) * 7.0, dot(p, vec2(-0.6, 0.8)) * 2.0)), 0.88 + 0.22 * n, road); rough = 0.95; }`, name: 'hillside' });
-  sheet(W, { x0, z0, w: S, d: S, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - c0.x) < 72 && Math.abs(z - c0.z + -4) < 68 ? 1.2 : 0.05), tone, paint: PAINT.grass, name: 'hills' }); yield;
+  sheet(W, { x0, z0, w: S, d: S, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - c0.x) < 72 && Math.abs(z - c0.z + -4) < 68 ? 1.2 : 0.05), tone, mat: swardMat(), name: 'hills' }); yield;
   const wat = water(300, 300, { deep: night ? 0x0a1a44 : 0x1d5a86, clear: night ? 0.12 : 0.3, ripple: 0.028, name: 'round lake' }); W.add(wat, K.x, K.z, { y: -10.6 }); yield;
   // ---- woods on the hill and round the lake
   const far = [1, 2].map(k => farTree(k)), fir = [1, 2].map(k => farFir(k)), off = [1, 2].map(k => paintedTree('broad', k, 10)).concat([1, 2].map(k => paintedTree('cedar', k, 11))), T = [[], [], [], []];

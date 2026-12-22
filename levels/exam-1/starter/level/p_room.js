@@ -3,6 +3,7 @@
 // and far below the round lake. Every tap slides a pair of doors apart: the ones toward the garden let the morning in,
 // the ones toward the house show the next room. Bright: the mats in the sun, the lake. Quiet: dark posts. One accent: the cord.
 import * as THREE from 'three';
+import { swardMat } from './sward.js';
 import { tween, ease, held, mesh, canvasTex, once, Kit, craft, box, WOOD } from 'models/core.js';
 import { makeLowTable, makeFloorCushion, makePaperLamp } from 'models/japan.js';
 import { makeChest, makeBooks, makeBlanket, makeBox, makePotFlower } from 'models/room.js';
@@ -54,7 +55,7 @@ export function* room(W) {
   // ---- the land under it: moss and stones, a slope, the round lake, the woods beyond; behind the house the hill
   const c = L.mid(6), H = (x, z) => { const d = off(x, z), n = wave(x, z, 0.09, 3), m = wave(x, z, 0.028, 6); if (d < 0) return -1.4 + 15 * smooth((-d - 40) / 60) * (0.7 + 0.6 * m); const roll = 0.9 * (n - 0.45) * smooth((d - 13) / 6); return -0.75 + roll - 11.5 * smooth((d - 28) / 20) - 6 * smooth((d - 50) / 14) + 58 * (0.3 + m) * smooth((d - 168) / 84); }, stones = (x, z) => Math.abs(off(x, z) - 15.5 - 2.2 * Math.sin((x + z) * 0.12)) < 1.6;
   const M1 = new THREE.Color(0x7fa24c), M2 = new THREE.Color(0x4f7d42), M3 = new THREE.Color(0xb3b55c), SAND = new THREE.Color(0xd8cfb8), FOR = new THREE.Color(0x4a7448), tone = (x, z, k) => { const d = off(x, z), n = wave(x, z, 0.21, 4); k.copy(M1).lerp(M2, smooth(n * 1.6 - 0.5)).lerp(M3, smooth(wave(x, z, 0.1, 9) * 2 - 1.1) * 0.7); if (stones(x, z)) k.copy(SAND); if (d > 34 || d < -38) k.lerp(FOR, 0.7); return k; };
-  sheet(W, { x0: c.x - 62, z0: c.z - 40, w: 110, d: 100, step: 1.1, h: H, tone, paint: PAINT.grass, name: 'garden' }); sheet(W, { x0: c.x - 260, z0: c.z - 170, w: 520, d: 440, step: 6.5, h: (x, z) => H(x, z) - (Math.abs(x - c.x + 7) < 52 && Math.abs(z - c.z - 10) < 47 ? 1.4 : 0.05), tone, paint: PAINT.grass, name: 'hills' }); yield;
+  sheet(W, { x0: c.x - 62, z0: c.z - 40, w: 110, d: 100, step: 1.1, h: H, tone, mat: swardMat(), name: 'garden' }); sheet(W, { x0: c.x - 260, z0: c.z - 170, w: 520, d: 440, step: 6.5, h: (x, z) => H(x, z) - (Math.abs(x - c.x + 7) < 52 && Math.abs(z - c.z - 10) < 47 ? 1.4 : 0.05), tone, mat: swardMat(), name: 'hills' }); yield;
   const lk = water(520, 520, { deep: 0x2470a8, clear: 0.42, ripple: 0.022, name: 'lake below' }); W.add(lk, c.x - 90, c.z + 90, { y: -15.4 });
   // stepping stones, boulders, a lantern, clipped azaleas, pines that lean over; then the wood
   const G = (b, d) => { const p = posAt(b); return [p.x - d, p.z + d]; }, put = (o, b, d, s = 1, ry = 0, y = 0) => { const [x, z] = G(b, d); if (!W.clear(x, z, { hw: 1.4 * s, H: 3 * s, y: -0.8 })) return null; W.add(o, x, z, { y: H(x, z) + y, ry }); o.scale.multiplyScalar(s); return o; };
