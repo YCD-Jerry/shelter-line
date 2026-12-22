@@ -62,7 +62,7 @@ function* lakeside(W, B0, B1, { night, lakeAt, seed }) {
   // (the only cafe in the village: a vending machine, a bench, a paper parasol)
   if (!night) W.group([[makeVendingMachine({ variant: 0 }), -2.3, 0.2, 0], [makeBench({}), 1.3, 0.5, 0], [makeParasol({}), 4.0, 0.7, 0.3]], 0, 0, 0, { spot: L.bank(28.6, 7.0), ry: L.bank(28.6, 7.0).ry + PI / 2, room: 0.6, reach: 3, maybe: true });
   for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, night ? makeCornerMirror({}) : mirrorShows(makeCornerMirror({}))]]) W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); yield;
-  return { r, L, H, verge, tone, K, lake, lamps, RL };
+  return { r, L, H, verge, tone, K, lake, wat, lamps, RL };
 }
 export function* town(W) {
   const { r, L, H, verge, tone, lake } = yield* lakeside(W, 16, 32, { night: false, lakeAt: [31, 104], seed: 16 });
@@ -80,7 +80,7 @@ export function* town(W) {
 }
 const placeOf = (o) => { while (o && o.userData.place === undefined) o = o.parent; return o ? o.userData.place : -1; };
 export function* night(W) {
-  const { r, L, H, K, lake, RL } = yield* lakeside(W, 140, 160, { night: true, lakeAt: [159, 98], seed: 16 });
+  const { r, L, H, K, wat: lake, RL } = yield* lakeside(W, 140, 160, { night: true, lakeAt: [159, 98], seed: 16 });
   // ---- the festival: strings of lanterns over the way, stalls along the wall, poles with lanterns by the rail
   const LAMP = { colour: 0xff9a4c, k: 1 }, OUT = []; for (let b = 138; b < 160; b += 2.4) for (const s of [-8.9, 8.6]) { const q = L.bank(b, s), o = makeLanternString({ length: 12, height: 5.2, count: 7, poles: true, light: true, seed: 1 + Math.floor(b) % 4 }); if (!W.clear(q.x, q.z, { hw: 6, hd: 0.5, H: 5.4, ry: q.ry + PI / 2, low: 3.4 })) continue; o.userData.hangs = 'between its poles'; OUT.push([b, ...o.userData.lit]); W.add(o, q.x, q.z, { ry: q.ry + PI / 2, y: s > 0 ? -0.9 : 0 }); for (const d of [-0.7, 0.4]) { const p = L.bank(b + d, s * 0.8); OUT.push([b + d, W.lamp(p.x, p.z, { ...LAMP, reach: 7, k: 0.8, on: true })]); } } yield;
   [[141.6, 'fruit'], [144.6, 'skewer'], [150.6, 'tea'], [153.4, 'buns'], [156.6, 'soup']].forEach(([b, kind], i) => { const at = W.group([[makeStall({ kind, light: true, cloth: i % 5, seed: i + 1 }), 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, -6.8), ry: L.bank(b, 0).ry - PI / 2, room: 0.8, reach: 2.5, maybe: true }); if (at) OUT.push([b, W.lamp(at.x, at.z, { ...LAMP, reach: 6, on: true })]); }); for (let b = 139.6; b < 159; b += 1.7) { const q = L.bank(b, 5.9); if (W.gap(q.x, q.z) < 1) continue; const l = makeLanternPole({ light: true, seed: 1 }), at = W.group([[l, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.7, reach: 1, maybe: true }); if (at) OUT.push([b, ...l.userData.lit], [b, W.lamp(at.x, at.z, { ...LAMP, reach: 5, on: true })]); } yield;
@@ -107,6 +107,8 @@ export function* night(W) {
     for (const [at, o, n] of OUT) { const k = 1 - clamp((b - 156.9 - 1.9 * clamp((160 - at) / 20)) / 0.5); if (n) o.value = Math.min(o.value, n * k); else if (o.st) o.st.k = Math.min(o.st.k, k); else o.opacity = Math.min(o.opacity, 0.75 * k); }
     const k = 1 - smooth((b - 158.7) / 0.25); for (const m of HOMES) m.emissiveIntensity = 1.5 * k; });
   // the water comes over the shore and takes everything that stood there. What the morning finds is a slope and a lake
+  // and does not stop at the shore: the land goes under it, road and slopes and woods, until there is only water, and the sky in it
+  { let all = null; const st = held({ down: 0 }); W.each((b) => { const e = b > 158.6 && b < 163 ? smooth((b - 158.7) / 1.5) : 0; if (e === st.down) return; st.down = e; if (!all) { const i = lake.userData.place; all = W.root.children.filter(o => o.userData.place === i && o !== lake && !/comet|sky|fall/.test(o.name)).map(o => [o, o.position.y]); } for (const [o, y] of all) o.position.y = y - 24 * e * e; lake.position.y = -10.6 + 10.55 * Math.min(1, e * 1.5); }); }
   { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, sw = LOOK.uLkSweep.value, on = b > 157.4 && b < 163 && !(b > 160.2 && (sw.z < 0.5 || sw.x > 0.9));        // (only until the front has gone by: what comes after it stands)
       if (!on) { if (w.z) w.z = 0; } else { const u = clamp((b - 157.4) / 2.1); w.set(K.x, K.z, RL * 0.9 + (RL * 0.4 + 118) * u ** 1.8); }
       const cast = !(b > 158.9 && b < 170); if (!mine.length) { const i = W.root.children.find(o => o.name === 'the piece that falls').userData.place; W.root.traverse(o => { if (o.castShadow && placeOf(o) === i) mine.push(o); }); } if (mine.length && mine[0].castShadow !== cast) for (const o of mine) o.castShadow = cast; });
