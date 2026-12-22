@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { plain3 } from './pack.js';
 import { collapse } from './zone_rooms.js';
+import { rockFinish, crackGeo } from './zone_canyon.js';
 
 const G = new Map(), geo = (k, f) => { let g = G.get(k); if (!g) G.set(k, g = f()); return g; };
 const LIT = new THREE.Color(1.25, 0.96, 0.66), DIM = new THREE.Color(0.24, 0.25, 0.46);
@@ -49,14 +50,55 @@ const plinthGeo = () => geo('plinth', () => new THREE.LatheGeometry([[0.001, 0],
 const topGeo = () => geo('top', () => new THREE.CircleGeometry(4.28, 64).rotateX(-Math.PI / 2));
 function groundTex(K, key, base, specks, stroke) { return geo('gt' + key, () => K.canvasTex(256, 256, (g, W) => { const r = K.rng(key.length * 77 + 5); g.fillStyle = base; g.fillRect(0, 0, W, W); for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * W, R = 14 + r() * 46, gr = g.createRadialGradient(x, y, 0, x, y, R); const c = specks[Math.floor(r() * specks.length)]; gr.addColorStop(0, c + '55'); gr.addColorStop(1, c + '00'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); } if (stroke) stroke(g, W, r); })); }
 const ripples = (g, W) => { g.strokeStyle = 'rgba(150,80,50,.22)'; g.lineWidth = 2; for (let y = 8; y < W; y += 16) { g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, y + 4 * Math.sin(x / W * 12.566 + y * 0.05)); g.stroke(); } };
+const frost = (g, W, r) => { g.lineCap = 'round'; for (let i = 0; i < 13; i++) { let x = r() * W, y = r() * W, a = r() * 6.28; g.strokeStyle = i % 3 ? 'rgba(255,255,255,.5)' : 'rgba(70,96,190,.4)'; g.lineWidth = 0.8 + r() * 1.4; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * 15; y += Math.sin(a) * 15; g.lineTo(x, y); } g.stroke(); } };
 const planks = (g, W) => { g.strokeStyle = 'rgba(70,40,30,.35)'; g.lineWidth = 2; for (let y = 0; y < W; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (y * 7) % 90; x < W; x += 90) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 22); g.stroke(); } } };
 const blades = (g, W, r) => { for (let i = 0; i < 2600; i++) { const x = r() * W, y = r() * W; g.strokeStyle = r() < 0.5 ? 'rgba(150,200,90,.5)' : 'rgba(50,110,50,.45)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 4); g.stroke(); } };
 const slabs = (g, W) => { g.strokeStyle = 'rgba(70,66,60,.5)'; g.lineWidth = 2; for (let y = 0; y < W; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = ((y / 32) % 2) * 24; x < W; x += 48) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } } };
+// ---------------------------------------------------------------- the crystals of the cave
+// (2026-12-22, Jerry: "this crystal could be mended". They had been flat blue blocks side by side.) One druse, grown out
+// of one place in the rock: a tall one, great ones leaning away round it, ever smaller and lower toward the foot. Each is
+// a six-sided prism of uneven faces, drawn in a little toward a long point; every face knows how far its edges are.
+// colour: r how far along the crystal (0 root, 1 point), g how far from the face's edge (0-1), b which hue (0-3) and that face's shade
+function crystalInto(A, root, dir, L, R, r) {
+  const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion().setFromUnitVectors(up, dir), n = 6, a0 = r() * 6.28, hue = Math.floor(r() * 4), v = new THREE.Vector3(), tp = Math.min(0.45, R * (1.9 + r() * 1.1) / L), an = [], rd = [];
+  for (let i = 0; i < n; i++) { an.push(a0 + (i + (r() - 0.5) * 0.42) / n * 6.2832); rd.push(R * (0.86 + r() * 0.26)); }
+  const at = (x, y, z) => { v.set(x, y, z).applyQuaternion(q).add(root); return [v.x, v.y, v.z]; }, yt = an.map(() => L * (1 - tp) * (0.94 + r() * 0.1)), apex = [(r() - 0.5) * R * 0.5, L, (r() - 0.5) * R * 0.5];
+  let sh = 0; const put = (p, e) => { A.p.push(...at(...p)); A.c.push(Math.min(1, Math.max(0, p[1] / L)), e, (hue + 0.08 + 0.84 * sh) / 4); }, tri = (a, b, c) => { put(...a); put(...b); put(...c); }, mix = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, P = (k, y, s) => [Math.cos(an[k]) * rd[k] * s, y, Math.sin(an[k]) * rd[k] * s], a = P(j, 0, 1), b = P(i, 0, 1), c = P(i, yt[i], 0.84), d = P(j, yt[j], 0.84);
+    sh = r(); const w = Math.hypot(a[0] - b[0], a[2] - b[2]), k = Math.min(0.45, w * 0.5 / L), lo = mix(mix(a, b, 0.5), mix(c, d, 0.5), k), hi = mix(mix(c, d, 0.5), mix(a, b, 0.5), k);
+    tri([a, 0], [b, 0], [lo, 1]); tri([b, 0], [c, 0], [hi, 1]); tri([b, 0], [hi, 1], [lo, 1]); tri([c, 0], [d, 0], [hi, 1]); tri([d, 0], [a, 0], [lo, 1]); tri([d, 0], [lo, 1], [hi, 1]); sh = r();
+    const m = c.map((x, t) => (x + d[t] + apex[t]) / 3); tri([d, 0], [c, 0], [m, 1]); tri([c, 0], [apex, 0], [m, 1]); tri([apex, 0], [d, 0], [m, 1]); }
+}
+const crystalsGeo = (K, key, rows, H) => geo('crystals' + key, () => { const r = K.rng(key * 131 + 17), A = { p: [], c: [] }, d = new THREE.Vector3(), o = new THREE.Vector3();
+  for (const [n, L0, L1, R0, lean, out] of rows) { const a0 = r() * 6.28; for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832, t = lean * (0.8 + r() * 0.4), L = (L0 + (L1 - L0) * r()) * H; d.set(Math.cos(a) * Math.sin(t), Math.cos(t), Math.sin(a) * Math.sin(t)); o.set(Math.cos(a) * out * H, -0.04 * H, Math.sin(a) * out * H); crystalInto(A, o, d, L, R0 * H * (0.85 + r() * 0.35), r); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.computeVertexNormals(); return g; });
+// deep violet where it leaves the rock, clear blue in the middle, nearly white at the point; light held in the root and
+// along every edge; a little of what lies behind seen through it
+const crystalMat = () => geo('crystalM', () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.14, metalness: 0 });
+  m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCr, vCw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCr = color.rgb; vCw = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vCr, vCw; vec3 crHue() { float q = floor(vCr.b * 4.0) / 3.0; return mix(vec3(0.52, 0.26, 1.0), vec3(0.12, 0.52, 1.0), smoothstep(0.0, 0.7, q)); } float crFace() { return clamp((fract(vCr.b * 4.0) - 0.08) / 0.84, 0.0, 1.0); }`)
+      .replace('#include <color_fragment>', `{ float t = clamp(vCr.r, 0.0, 1.0); vec3 h = crHue(); diffuseColor.rgb = mix(mix(vec3(0.13, 0.07, 0.42), h * 0.55, smoothstep(0.0, 0.5, t)), mix(h, vec3(1.0), 0.55), smoothstep(0.45, 1.0, t)) * mix(0.28, 0.8, crFace()); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { float t = clamp(vCr.r, 0.0, 1.0), e = max(vCr.g, 0.0), fr = pow(clamp(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2), pw = max(fwidth(e), 0.001);
+        float line = 1.0 - smoothstep(0.0, 0.02 + pw * 1.3, e), soft = exp(-e * 3.4), heart = exp(-(t - 0.26) * (t - 0.26) * 14.0) * smoothstep(0.0, 0.2, t), fc = mix(0.45, 1.3, crFace());
+        float veil = smoothstep(0.35, 0.9, sin(vCw.x * 5.1 + vCw.y * 1.7 + vCr.b * 40.0) * sin(vCw.z * 4.3 - vCw.y * 2.3)) * (1.0 - t);      // clouds caught inside
+        vec3 h = crHue(); totalEmissiveRadiance += mix(h, vec3(0.75, 0.35, 1.0), 0.45) * heart * 0.8 * fc + h * (0.2 * fc + 0.2 * soft + 0.4 * fr + 0.3 * veil) + mix(h, vec3(1.0), 0.5) * (line * 0.26 + 0.5 * fc * smoothstep(0.55, 1.0, t)); }`); };
+  m.customProgramCacheKey = () => 'memCrystal'; return m; });
+const iceRock = () => geo('iceRock', () => rockFinish(new THREE.MeshStandardMaterial({ color: 0x6a6fc0, vertexColors: true, roughness: 0.85, emissive: 0x3350c8, emissiveIntensity: 0.3 }), { frost: 0.75, dust: 0xb8c4f0, dustK: 0.3, crack: 0x2a2450, size: 2.4 }));
+function crystalIsle(K, put) {
+  const c = (key, rows, H, x, z, ry) => put(K.mesh(crystalsGeo(K, key, rows, H), crystalMat(), 0, 0, 0), 1, x, z, 0.12, ry);
+  c(1, [[1, 1, 1, 0.115, 0.05, 0], [4, 0.6, 0.8, 0.09, 0.3, 0.07], [7, 0.36, 0.54, 0.066, 0.62, 0.12], [9, 0.18, 0.3, 0.046, 0.9, 0.17], [12, 0.07, 0.15, 0.026, 0.7, 0.29]], 5.3, 0, -0.5, 0.4);
+  c(2, [[1, 1, 1, 0.12, 0.2, 0], [4, 0.5, 0.75, 0.09, 0.5, 0.08], [6, 0.2, 0.4, 0.06, 0.9, 0.16]], 1.5, 2.55, 1.35, 1.2);
+  c(3, [[1, 1, 1, 0.13, 0.16, 0], [3, 0.5, 0.75, 0.1, 0.5, 0.09], [5, 0.2, 0.4, 0.06, 0.95, 0.16]], 1.05, -2.5, 1.55, 0.3);
+  // the split rock they grew out of, close round the foot, with snow on it; a few stones farther off
+  for (const [k, s, h, x, z, a] of [[41, 1.3, 0.62, -1.35, -1.35, 0.3], [43, 1.15, 0.55, 1.35, -1.3, 1.9], [44, 1.05, 0.46, -1.45, 0.5, 4.0], [46, 1.15, 0.42, 1.15, 0.75, 2.7], [48, 0.85, 0.34, -0.1, 1.15, 0.4], [47, 0.5, 0.3, 3.0, 0.95, 0.9], [42, 0.42, 0.26, -2.9, 1.15, 5.1], [49, 0.34, 0.22, 2.5, -1.9, 1.3]]) put(K.mesh(crackGeo(k, 14), iceRock(), 0, 0, 0), [s, h * 1.25, s * 0.9], x, z, h * 0.3, a);
+}
 // what stands on each (M: the world's own makers; every thing is the very model the line has met before, small)
 const KINDS = {
   room: { b: 401.6, glow: 0xffb45e, top: ['room', '#c89a78', ['#e0b890', '#a87858'], planks], make(M, r, put) { put(M.rug(4.6, 3.6, 1), 1, 0.2, 0.7, 0.03); put(M.bed(), 0.3, -0.5, -1.0, 0, 0); put(M.bear(), 0.62, 1.9, 1.1, 0, -0.35); put(M.lamp(r), 1.0, -2.6, 0.4); put(M.books(r), 0.6, 2.7, -0.9, 0, 0.5); put(M.cushion(r), 0.7, 0.3, 2.3, 0, 0.4); put(M.dome(4.1), 1, 0, 0); } },
   canyon: { b: 406.9, glow: 0xffb48a, top: ['sand', '#d89a74', ['#f0bc94', '#b87050'], ripples], make(M, r, put) { for (const [k, w, h, d, x, z, a] of [[11, 2.3, 3.4, 1.9, -2.2, -1.7, 0.2], [5, 1.7, 2.3, 1.6, -0.6, -2.7, 0.7], [8, 1.5, 1.5, 1.4, -3.1, 0.1, 0.4], [3, 1.9, 2.7, 1.7, 2.5, -1.9, -0.3], [14, 1.0, 0.9, 0.9, 3.2, -0.3, 0.5], [17, 0.8, 0.55, 0.7, 2.6, 1.5, 0.9]]) put(M.strata(k), [w, h, d], x, z, h * 0.5 - 0.06, a); put(M.tree(r), 0.3, 0.5, 0.2); for (const [s, x, z] of [[0.6, -2.0, 1.5], [0.45, -1.2, 2.3], [0.5, 1.7, 2.4]]) put(M.shrub(r), s, x, z); } },
-  ice: { b: 411.9, glow: 0x9a8cff, top: ['ice', '#a8c8f0', ['#e0f0ff', '#8090d8'], null], make(M, r, put) { for (const [s, x, z, k] of [[4.3, -0.3, -0.9, 3], [2.8, 1.8, -1.2, 5], [2.4, -2.2, -0.3, 6], [1.5, 0.9, 1.2, 2], [1.2, -1.2, 1.7, 7], [1.0, 2.6, 0.7, 4]]) put(M.druse(k, k % 2 ? 0x8fb8ff : 0xc79aff), s, x, z); } },
+  ice: { b: 411.9, glow: 0x8fa4ff, top: ['ice', '#b4d2ff', ['#ffffff', '#7f9cf0'], frost], make(M, r, put, K) { crystalIsle(K, put); } },
   oak: { b: 417.0, glow: 0xffd890, top: ['grass', '#78b45a', ['#8cc85c', '#4f8a40'], blades], make(M, r, put) { put(M.tree(r, true), 0.3, -1.1, -1.2); put(M.swing(r), 0.62, 1.7, 0.4, 0, 0.5); for (const [x, z, s] of [[-2.9, 1.1, 0.9], [-2.0, 2.2, 0.7], [3.2, -1.2, 0.8]]) put(M.stand(Math.floor(r() * 4)), [0.5 * s, 1.5 * s, 0.4 * s], x, z); for (const [x, z] of [[0.6, 2.6], [2.8, 1.9], [-0.7, 1.6]]) put(M.bloom(r), 0.8, x, z); } },
   sofa: { b: 421.9, glow: 0xffb060, top: ['room', '#c89a78', ['#e0b890', '#a87858'], planks], make(M, r, put) { put(M.rug(4.8, 3.4, 2, true), 1, 0, 0.8, 0.03); put(M.sofa(r), 1.0, 0, -0.9); put(M.bear(), 0.52, -0.45, -0.72, 0.72, 0.15); put(M.lamp(r), 1.15, 2.6, -1.2); put(M.table(r), 0.62, 1.7, 1.5); put(M.plant(r), 0.62, -2.9, -0.9); put(M.gift(r), 1.3, -1.7, 1.7); put(M.gift(r), 1.0, -0.8, 2.3); } },
   street: { b: 426.9, glow: 0x9fd0ff, top: ['road', '#77777c', ['#8c8c90', '#5c5c64'], null], make(M, r, put) { put(M.house(r), 0.52, -0.9, -1.1); put(M.pole(), 0.55, 2.0, -0.9); put(M.vending(r), 0.75, 1.7, 0.9, 0, -0.2); put(M.gtree(r), 0.55, -3.1, 0.9); put(M.cone(r), 0.7, 0.5, 2.3); put(M.planter(r), 0.7, -1.2, 2.0); } },
@@ -78,7 +120,7 @@ export function memoryBuild(ctx) {
     const { x, z, m } = at, g = new THREE.Group(), y = Y + 0.62, solid = new THREE.Group(); g.position.set(x, y, z);
     g.rotation.y = Math.atan2((m.x - x) * 0.08 - 0.75, (m.z - z) * 0.08 - 0.75);                             // its front to the camera, a little toward the way
     const [tk, base, specks, stroke] = D.top; solid.add(K.mesh(plinthGeo(), K.mat(0xd9cfe0, { r: 0.45 }), 0, 0, 0)); solid.add(K.mesh(topGeo(), geo('gm' + tk, () => new THREE.MeshStandardMaterial({ map: groundTex(K, tk, base, specks, stroke), roughness: 0.9 })), 0, 0.012, 0));
-    D.make(M, r, (p, s, px, pz, py = 0, ry = 0) => { const o = p.g || p; if (Array.isArray(s)) o.scale.set(s[0], s[1], s[2]); else o.scale.multiplyScalar(s); o.position.set(px, py + (o.userData.lift || 0), pz); o.rotation.y += ry; solid.add(o); if (p.react && p.kind === 'lamp') p.react(); });
+    D.make(M, r, (p, s, px, pz, py = 0, ry = 0) => { const o = p.g || p; if (Array.isArray(s)) o.scale.set(s[0], s[1], s[2]); else o.scale.multiplyScalar(s); o.position.set(px, py + (o.userData.lift || 0), pz); o.rotation.y += ry; solid.add(o); if (p.react && p.kind === 'lamp') p.react(); }, K);
     collapse(solid); g.add(solid); g.updateMatrixWorld(true);      // (nothing on it moves: one mesh per material)
     // the drawing: the edges of everything on it (what is too fine to outline, leaves, is dotted instead)
     const seg = [], dots = [], inv = g.matrixWorld.clone().invert(), v = new THREE.Vector3(), M4 = new THREE.Matrix4();

@@ -199,19 +199,20 @@ export function makeReedTuft(r) {
 // clouds drifting in it, the sun's glitter; rings round the line's head; far off it meets the sky without a seam.
 export function mirrorMat() {
   return new THREE.ShaderMaterial({ fog: false, clipping: true, depthWrite: false,   // (no depth: what lies under the surface is the doubles)
-    uniforms: { uTop: { value: new THREE.Color(0x4a8ce6) }, uHor: { value: new THREE.Color(0xffe2ea) }, uSun: { value: new THREE.Vector3(-0.45, 0.5, -0.74).normalize() }, uT: { value: 0 }, uHead: { value: new THREE.Vector3() }, uK: { value: 1 }, uCl: { value: 1 }, uTap: { value: new THREE.Vector4(0, 0, -99, 0) } },
+    uniforms: { uTop: { value: new THREE.Color(0x4a8ce6) }, uHor: { value: new THREE.Color(0xffe2ea) }, uSun: { value: new THREE.Vector3(-0.45, 0.5, -0.74).normalize() }, uT: { value: 0 }, uHead: { value: new THREE.Vector3() }, uK: { value: 1 }, uCl: { value: 1 }, uGone: { value: 0 }, uTap: { value: new THREE.Vector4(0, 0, -99, 0) } },
     vertexShader: `#include <clipping_planes_pars_vertex>
       varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <clipping_planes_pars_fragment>
-      uniform vec3 uTop, uHor, uSun, uHead; uniform vec4 uTap; uniform float uT, uK, uCl; varying vec3 vW;
+      uniform vec3 uTop, uHor, uSun, uHead; uniform vec4 uTap; uniform float uT, uK, uCl, uGone; varying vec3 vW;
       float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n1(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
       void main() {
         #include <clipping_planes_fragment>
+        if (uGone > 0.0 && h1(gl_FragCoord.xy) < uGone) discard;      // the water beyond the front thins out into the sky of stars (2026-12-22: it stood there as a dark band)
         vec3 V = normalize(vW - cameraPosition); float dist = length(vW - cameraPosition);
         vec2 dh = vW.xz - uHead.xz; float d = length(dh);
         float ring = sin(d * 2.4 - uT * 3.2) * exp(-d * 0.22) * smoothstep(0.3, 1.2, d);            // rings going out from the line
@@ -360,7 +361,7 @@ export function isleUpdate(F, t, head, skyU, beat, ISLE) {
   for (const B of F.birds || []) { const u = (beat - B.b0) / 5.2, on = u > 0 && u < 1 && F.mirror.visible; B.o.visible = on; if (on) { const d = (u - 0.5) * 64, h = 0.9 + 2.2 * u * u;       // across the way from one side to the other, climbing away at the end
       B.o.position.set(B.x + B.ax * d, F.mirror.position.y + h, B.z + B.az * d); B.o.rotation.y = Math.atan2(-B.az, B.ax); B.o.material.uniforms.uT.value = t;
       B.sh.visible = true; B.sh.position.set(B.o.position.x, F.mirror.position.y + 0.02, B.o.position.z); B.sh.rotation.y = B.o.rotation.y; B.sh.material.uniforms.uT.value = t; } else B.sh.visible = false; }
-  const k = Math.min(1, Math.max(0, (beat - ISLE - 0.4) / 2.2)); const go = 1 - sst(456.1, 456.5, beat); u.uCl.value = (0.12 + 0.88 * k * k * (3 - 2 * k)) * go; for (const c of F.isleClouds || []) c.material.opacity = 0.9 * go;     // (the night comes over all that is still beyond the front)
+  const k = Math.min(1, Math.max(0, (beat - ISLE - 0.4) / 2.2)); const go = 1 - sst(456.1, 456.5, beat); u.uCl.value = (0.12 + 0.88 * k * k * (3 - 2 * k)) * go; u.uGone.value = sst(456.3, 456.85, beat); for (const c of F.isleClouds || []) c.material.opacity = 0.9 * go;     // (the night comes over all that is still beyond the front)
   //      // the mist lifts: the clouds and the sun come into the water
 }
 export function isleTap(F, x, z, t) { if (F.mirror) F.mirror.material.uniforms.uTap.value.set(x, z, t, 0); }
