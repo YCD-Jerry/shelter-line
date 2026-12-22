@@ -22,6 +22,9 @@ protocol.registerSchemesAsPrivileged([
 ]);
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');   // a computer whose graphics card cannot draw WebGL still gets the game (slowly), drawn by the CPU
+// Making the level's shaders is one long piece of work for the graphics process. On a slow card Chromium's watchdog takes
+// that for a hang and stops the process, and the picture stays empty; Windows itself still resets a card that truly hangs.
+app.commandLine.appendSwitch('disable-gpu-watchdog');
 
 async function serve(req) {
   const url = new URL(req.url);
@@ -44,6 +47,15 @@ function windowSize() {
 }
 
 let win = null;
+
+// The graphics process stopped all the same (a driver update, a card that failed): the page has lost its picture for good,
+// so it is loaded again. Not over and over: a second time within a minute it is left as it is.
+let reloadedAt = -Infinity;
+app.on('child-process-gone', (e, d) => {
+  if (d.type !== 'GPU' || d.reason === 'clean-exit' || !win || Date.now() - reloadedAt < 60000) return;
+  reloadedAt = Date.now();
+  setTimeout(() => { if (win) win.webContents.reload(); }, 500);      // (once the new graphics process is up)
+});
 
 function open() {
   win = new BrowserWindow({

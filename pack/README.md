@@ -45,7 +45,7 @@ export SHELTER_KS_PASS=钥匙密码
 **Windows（`windows/app/main.js`）**
 - 游戏从 `app://shelter/` 这个固定地址读出来，不上网；记录和设置（localStorage）存在 `%APPDATA%\Shelter`，升级、重装都还在。
 - F11 或 Alt+Enter 切全屏（和游戏设置里的全屏是同一个开关）；"关于作者"的链接用电脑的浏览器打开。
-- 只能开一个窗口；显卡画不了 WebGL 的电脑会退回用 CPU 画（慢，但能玩）。
+- 只能开一个窗口；显卡画不了 WebGL 的电脑会退回用 CPU 画（慢，但能玩）；慢显卡编译着色器太久时不会被当成死机中断，画图的进程万一停了，页面会自己重新载入一次。
 
 **安卓（`android/`）**
 - 游戏文件在 APK 的 `assets/www` 里，从 `https://appassets.androidplatform.net/` 读出来（专门留给应用的地址，不会上网）。
