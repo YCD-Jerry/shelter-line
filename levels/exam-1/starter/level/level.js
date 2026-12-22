@@ -31,7 +31,7 @@ export const VIEWS = [
   { b: 137, turn: 0, tall: -3, tilt: -18, far: 1.2, look: 5.4, fov: 11, ease: 4 },
   { b: 143, turn: 4, tilt: -19, far: 1.25, look: 6.6, fov: 14, ease: 5 },
   { b: 150, turn: 12, tall: 11, tilt: -17, far: 1.3, look: 6.4, fov: 15, ease: 6 },
-  { b: 156, turn: 15, tall: 27, tallFar: 1.5, tilt: -19, far: 1.34, look: 6.8, fov: 14, ease: 4 },
+  { b: 156, turn: 15, tall: 25, tallFar: 1.6, tallSide: 8, tilt: -19, far: 1.34, look: 6.8, fov: 14, ease: 4 },
   { b: 163, tallFar: 1.36, turn: -4, tilt: -14, far: 1.14, look: 3.4, fov: 8, ease: 4 },
   { b: 171, tallFar: 1.36, turn: 4, tilt: -16, far: 1.16, look: 4.0, fov: 9, ease: 6 },
   { b: 178, tallFar: 1.36, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },

@@ -20,7 +20,8 @@ export function viewAt(b, portrait) {
   const own = (V) => portrait && V.tall !== undefined ? V.tall : q * (V.turn || 0);
   const high = (V) => (portrait ? V.tallTilt : undefined) ?? V.tilt ?? 0;        // (tallTilt: its own height too, where there is a roof over the way)
   const dist = (V) => (portrait ? V.tallFar : undefined) ?? V.far ?? 1;          // (tallFar: further off in a tall picture, where two lines run side by side)
-  const out = (A, B, t) => ({ turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(A.look || 0, B.look || 0, t) });
+  const side = (V) => (portrait && V.tallSide) || 0;       // (tallSide: metres the whole camera steps to the right in a tall picture: near things go left, far ones hardly)
+  const out = (A, B, t) => ({ side: lerp(side(A), side(B), t), turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(A.look || 0, B.look || 0, t) });
   let A = VIEWS[0];
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i]; if (b >= B.b) { A = B; continue; }
@@ -49,7 +50,7 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
   const V = viewAt(b, portrait), D = (portrait ? 26 : 19.5) * V.far, pitch = ((portrait ? 46 : 40) + V.tilt) * RAD;
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;      // a little off the diagonal, drifting slowly: never a flat plan view
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
-  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; o.fov = (portrait ? 70 : 44) + V.fov; return o;
+  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov; return o;
 }
 // The title has a view of its own (level.js hero): low, among the things of the first place. It rises from there as the
 // line sets off: how much of it is left at beat b, and the pose with that much of it mixed in
