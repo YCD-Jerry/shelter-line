@@ -19,6 +19,7 @@ import { crowd } from './people.js';
 import { mirrorShows } from './touches.js';
 import { focusAt, poseAt } from '../engine/camera.js';
 import { farTree, farFir } from './far.js';
+import { paintedTree } from './woods.js';
 
 // a house with somebody at home: warm light in its windows and in the glass of its lamp
 const HOMES = new Set(), lit = (o) => o.traverse(m => { if (m.isMesh && m.material.emissiveMap) m.material = once('litglass' + m.material.uuid, () => { const q = m.material.clone(); q.emissive = new THREE.Color(0xffb866); q.emissiveIntensity = 1.5; HOMES.add(q); return q; }); });
@@ -37,9 +38,9 @@ function* lakeside(W, B0, B1, { night, lakeAt, seed }) {
   sheet(W, { x0, z0, w: S, d: S, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - c0.x) < 72 && Math.abs(z - c0.z + -4) < 68 ? 1.2 : 0.05), tone, paint: PAINT.grass, name: 'hills' }); yield;
   const wat = water(300, 300, { deep: night ? 0x0a1a44 : 0x1d5a86, clear: night ? 0.12 : 0.3, ripple: 0.028, name: 'round lake' }); W.add(wat, K.x, K.z, { y: -10.6 }); yield;
   // ---- woods on the hill and round the lake
-  const far = [1, 2].map(k => farTree(k)), fir = [1, 2].map(k => farFir(k)), off = [1, 2].map(k => farTree(k, { tiny: true })).concat([1, 2].map(k => farFir(k, { tiny: true }))), T = [[], [], [], []];
-  for (let i = 0; i < 1500; i++) { const x = x0 + r() * S, z = z0 + r() * S, q = L.loc(x, z), d = lake(x, z), y = H(x, z); if (d < 8 || q.r > -24 && q.r < 40 && q.b > B0 - 12 && q.b < B1 + 12) continue; if (q.r > 0 && y < -8 && r() < 0.75) continue; const k = 0.95 + r() * 0.6; if (q.d < 70 && !W.clear(x, z, { hw: 3, H: 9 * k, y })) continue; T[r() < 0.6 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 2)].push([x, y - 0.3, z, r() * TAU, k]); if (i % 300 === 299) yield; }
-  const close = (t) => L.off(t[0], t[2]) < 52; W.many(M.makeTree({ seed: 2, height: 7.6, style: 'round', far: true }), [...T[0], ...T[1]].filter(close).slice(0, 40)); const beyond = (t) => L.off(t[0], t[2]) > 88; far.concat(fir).forEach((o, i) => { W.many(o, T[i].filter(t => !beyond(t) && (i > 1 || !close(t))), { shadow: false }); W.many(off[i], T[i].filter(beyond), { shadow: false }); }); yield;
+  const far = [1, 2].map(k => farTree(k)), fir = [1, 2].map(k => farFir(k)), off = [1, 2].map(k => paintedTree('broad', k, 10)).concat([1, 2].map(k => paintedTree('cedar', k, 11))), T = [[], [], [], []];
+  for (let i = 0; i < 6200; i++) { const x = x0 + r() * S, z = z0 + r() * S, q = L.loc(x, z), d = lake(x, z), y = H(x, z); if (i > 1500 && L.off(x, z) < 60 || wave(x, z, 0.035, 5) < 0.36 || d < 8 || q.r > -24 && q.r < 40 && q.b > B0 - 12 && q.b < B1 + 12) continue; if (q.r > 0 && y < -8 && r() < 0.75) continue; const k = 0.95 + r() * 0.6; if (q.d < 70 && !W.clear(x, z, { hw: 3, H: 9 * k, y })) continue; T[r() < 0.6 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 2)].push([x, y - 0.3, z, r() * TAU, k]); if (i % 300 === 299) yield; }
+  const close = (t) => L.off(t[0], t[2]) < 52; W.many(M.makeTree({ seed: 2, height: 7.6, style: 'round', far: true }), [...T[0], ...T[1]].filter(close).slice(0, 40)); const beyond = (t) => L.off(t[0], t[2]) > 56; far.concat(fir).forEach((o, i) => { W.many(o, T[i].filter(t => !beyond(t) && (i > 1 || !close(t))), { shadow: false }); W.many(off[i], T[i].filter(beyond), { shadow: false }); }); yield;
   // ---- the wall on the left: courses of stone; the rail on the right
   const wallK = [], rail = new Kit(4), rp = []; for (let b = B0 - 5; b < B1 + 5; b += 0.34) { const q = L.bank(b, 7.1), u = L.bank(b + 0.34, 7.1); rp.push([q.x, 0, q.z, q.ry, 1]); for (const y of [0.62, 1.0]) { const l = Math.hypot(u.x - q.x, u.z - q.z); rail.add(box(0.09, 0.2, l + 0.05, 0.02), 0xf2f4f6, METAL, (q.x + u.x) / 2 - c0.x, y, (q.z + u.z) / 2 - c0.z, { ry: Math.atan2(u.x - q.x, u.z - q.z) }); } }
   const rg = craft(rail.geo(0)); rg.name = 'road rail'; W.add(rg, c0.x, c0.z); const pk = new Kit(5); pk.add(box(0.14, 1.2, 0.14, 0.02), 0xe4e8ec, METAL, 0, 0.6, 0); const po = craft(pk.geo(0.2)); po.name = 'road rail'; W.many(po, rp);

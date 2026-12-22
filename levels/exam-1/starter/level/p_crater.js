@@ -7,6 +7,7 @@ import * as M from 'models/plants.js';
 import { makeBoulder } from 'models/rocks.js';
 import { PAINT } from '../engine/ground.js';
 import { CRAG, midline, corners, sheet, grass, ring, wave, rng, clamp, smooth, lerp, posAt, PI, TAU } from './land.js';
+import { paintedTree } from './woods.js';
 import { farTree, farFir } from './far.js';
 import { water, cloudSea, shafts } from './sky.js';
 import { shintai } from './shintai.js';
@@ -28,8 +29,8 @@ export function* crater(W) {
   const cs = cloudSea(760, { step: 7, high: 12 }); W.add(cs, C.x, C.z, { y: -21 }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
   // the walls of the bowl: crags where they are steep, thickets in the folds between, single trees along the edge
-  { const K = [[], [], []], T = [[], [], []]; for (let i = 0; i < 1500; i++) { const a = r() * TAU, d = 67 + r() * 46, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, q = L.loc(x, z); if (q.d < 30 || x + z < HOP.x + HOP.z + 10) continue; const y = Hq(x, z), sl = Math.hypot(Hq(x + 2, z) - y, Hq(x, z + 2) - y) / 2; if (sl > 0.62 && wave(x, z, 0.09, 3) > 0.56 && r() < 0.6) K[i % 3].push([x, y - 1.2, z, r() * TAU, 0.6 + 2.0 * r() ** 2]); else if (wave(x, z, 0.07, 9) > 0.44) T[i % 3].push([x, y - 0.5, z, r() * TAU, 0.36 + r() * 0.4]); }
-    K.forEach((l, i) => W.many(makeBoulder({ size: 3.4, lies: 'moss', seed: 2 + i }), l, { shadow: false })); T.forEach((l, i) => W.many(i < 2 ? farTree(i + 1, { tiny: true }) : farFir(1, { tiny: true }), l, { shadow: false })); } yield;
+  { const K = [[], [], []], T = [[], [], []]; for (let i = 0; i < 4200; i++) { const a = r() * TAU, d = 67 + r() * 46, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, q = L.loc(x, z); if (q.d < 30 || x + z < HOP.x + HOP.z + 10) continue; const y = Hq(x, z), sl = Math.hypot(Hq(x + 2, z) - y, Hq(x, z + 2) - y) / 2; if (sl > 0.62 && wave(x, z, 0.09, 3) > 0.56 && r() < 0.6) i < 1500 && K[i % 3].push([x, y - 1.2, z, r() * TAU, 0.6 + 2.0 * r() ** 2]); else if (wave(x, z, 0.07, 9) > 0.44) T[i % 3].push([x, y - 0.5, z, r() * TAU, 0.36 + r() * 0.4]); }
+    K.forEach((l, i) => W.many(makeBoulder({ size: 3.4, lies: 'moss', seed: 2 + i }), l, { shadow: false })); T.forEach((l, i) => W.many(i < 2 ? paintedTree('broad', i + 1, 9) : paintedTree('cedar', 1, 10), l, { shadow: false })); } yield;
   const rock = shintai({ seed: 1 }); W.add(rock, C.x, C.z, { y: 0 }); yield;
   const trailDist = trail(W, 'crater', { colour: 0xe0543e, overgrown: 0.42, op: 0.9 });
 
