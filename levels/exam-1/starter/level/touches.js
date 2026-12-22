@@ -1,6 +1,6 @@
 // The cord that ties the two of them, and a few small things nobody is told about.
 import * as THREE from 'three';
-import { Kit, craft, mesh, glow, held, tween, ease, puff, tube, box, CLOTH, PAINT as FLAT, clamp, smooth } from 'models/core.js';
+import { Kit, craft, mesh, glow, held, tween, ease, puff, tube, box, rbox, CLOTH, METAL, PAINT as FLAT, clamp, smooth } from 'models/core.js';
 import { ribbon } from './cord.js';
 import { crowd } from './people.js';
 import { RED, BLUE } from './story.js';
@@ -43,4 +43,29 @@ export function bow(s = 1) { const k = new Kit(5); for (const e of [-1, 1]) { k.
 export function mirrorShows(m) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), G = g.createLinearGradient(0, 0, 0, 128); G.addColorStop(0, '#8fc4f2'); G.addColorStop(0.45, '#e4f2fb'); G.addColorStop(0.46, '#7fa05a'); G.addColorStop(1, '#b9b3a8'); g.fillStyle = G; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#' + new THREE.Color(BLUE).getHexString(); g.lineWidth = 11; g.beginPath(); g.moveTo(30, 126); g.lineTo(58, 100); g.lineTo(44, 86); g.lineTo(74, 66); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const mt = new THREE.MeshBasicMaterial({ map: t }); for (const s of [-1, 1]) { const a = s * 0.55, o = mesh(new THREE.CircleGeometry(0.26 * 1.5, 28), mt, (s * 0.3 + Math.sin(a) * 0.175) * 1.5, 2.43 * 1.5, (0.08 + Math.cos(a) * 0.175) * 1.5, false); o.rotation.set(0.12, a, 0, 'YXZ'); m.add(o); } return m;
+}
+// the diary they kept for each other, as tall as a doorway: with every tap one more day of it is gone
+export function diary(rows = 7) {
+  const g = new THREE.Group(), k = new Kit(9), w = 4.2, h = 8.2, u = held({ value: 0 }); k.add(rbox(w, h, 0.34, 0.3), 0x2b2f3c, METAL, 0, h / 2, 0); g.add(craft(k.geo(0)));
+  const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { n: u }, vertexShader: `#include <common>
+    #include <clipping_planes_pars_vertex>
+    varying vec2 v; void main() { v = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+    #include <clipping_planes_vertex>
+    }`, fragmentShader: `#include <common>
+    #include <clipping_planes_pars_fragment>
+    uniform float n; varying vec2 v; float H(vec2 p) { return fract(sin(dot(p, vec2(12.98, 78.2))) * 437.5); }
+    void main() {
+    #include <clipping_planes_fragment>
+    vec2 p = vec2(v.x, 1.0 - v.y); vec3 c = vec3(0.985, 0.975, 0.96); float R = ${rows.toFixed(1)};
+    if (p.y < 0.11) c = mix(vec3(0.93, 0.36, 0.30), vec3(1.0), step(abs(p.y - 0.065), 0.012) * step(0.34, p.x) * step(p.x, 0.66));
+    else { float y = (p.y - 0.13) / 0.85 * R, i = floor(y), f = fract(y), gone = clamp(n - (R - 1.0 - i), 0.0, 1.0), keep = step(H(floor(vec2(p.x * 26.0, f * 11.0)) + i), 1.0 - smoothstep(0.0, 1.0, gone * 2.0 - (1.0 - p.x)));
+      float day = step(0.07, p.x) * step(p.x, 0.21) * step(0.22, f) * step(f, 0.74), a = step(0.28, p.x) * step(p.x, 0.62 + 0.28 * H(vec2(i, 1.0))) * step(abs(f - 0.36), 0.075), b = step(0.28, p.x) * step(p.x, 0.50 + 0.38 * H(vec2(i, 2.0))) * step(abs(f - 0.63), 0.05);
+      vec3 ink = mod(i, 2.0) < 0.5 ? vec3(0.87, 0.20, 0.16) : vec3(0.15, 0.36, 0.86); c = mix(c, ink, day * keep); c = mix(c, vec3(0.20, 0.20, 0.30), a * keep * 0.9); c = mix(c, vec3(0.52, 0.52, 0.62), b * keep * 0.8); c = mix(c, vec3(0.86, 0.86, 0.90), step(0.96, f)); }
+    gl_FragColor = vec4(c, 1.0); }` });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.34, h - 0.5).translate(0, h / 2, 0.18), m); g.add(s); g.name = 'diary'; g.userData.lose = () => { const a = u.value, b = Math.min(rows, Math.floor(a + 0.999) + 1); tween(0.8, t => { u.value = Math.max(u.value, a + (b - a) * t); }); }; return g;
+}
+// a felt pen that somebody was holding a moment ago. y: the ground's height where it falls
+export function pen(y) {
+  const g = new THREE.Group(), k = new Kit(3), q = (r, h, c, x) => k.add(new THREE.CylinderGeometry(r, r, h, 18).rotateZ(Math.PI / 2), c, METAL, x, 0, 0); q(0.24, 1.35, 0xf7f3ea, 0.0); q(0.245, 0.16, 0xd8301e, 0.55); q(0.26, 0.62, 0x20242e, 0.92); q(0.2, 0.3, 0xe8e2d6, -0.8); q(0.09, 0.26, 0x3a3f4c, -1.12); g.add(craft(k.geo(0))); g.name = 'felt pen'; g.visible = false;
+  g.userData.fall = () => { g.visible = true; tween(1.5, t => { const a = Math.min(1, t / 0.55), b = Math.max(0, (t - 0.55) / 0.45); g.position.y = y + 0.26 + 4.4 * (1 - a * a) + 0.7 * Math.sin(Math.PI * Math.min(1, b * 1.4)) * (1 - b); g.rotation.set(0, 0.5 + 1.1 * t, (1 - Math.min(1, t * 1.25)) * 5.2); }); }; return g;
 }

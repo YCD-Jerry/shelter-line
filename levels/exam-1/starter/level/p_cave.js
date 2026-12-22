@@ -13,12 +13,13 @@ import { memory, MEMORIES } from './pastel.js';
 const B0 = 88, B1 = 104, SAKE = 92, EDGE = 96.6;
 export function sake(seed = 1) {
   const k = new Kit(seed), g = new THREE.Group();
-  k.add(lathe([[0, 0], [0.50, 0], [0.56, 0.08], [0.72, 0.50], [0.78, 0.92], [0.70, 1.24], [0.46, 1.50], [0.27, 1.70], [0.23, 1.92], [0.27, 2.02], [0.40, 2.08], [0.33, 2.10], [0.2, 2.0]], 30), 0xf2ece0, GLAZE);
-  const cap = new Kit(seed + 1); cap.add(lathe([[0, 0.12], [0.36, 0.11], [0.43, 0.04], [0.47, -0.10], [0.58, -0.26], [0.53, -0.27], [0.40, -0.10], [0.2, 0.0]], 13), 0xf7f2e8, PAPER);
-  for (const y of [1.70, 1.78, 1.86]) k.add(new THREE.TorusGeometry(0.27, 0.05, 7, 22).rotateX(PI / 2), 0xd8301e, CLOTH, 0, y, 0);
-  k.add(tube([[0.3, 1.66, 0.22], [0.55, 1.5, 0.45], [0.62, 1.0, 0.72], [0.5, 0.5, 0.95], [0.75, 0.12, 1.25]], 0.05, 18, 6), 0xd8301e, CLOTH); k.add(tube([[0.2, 1.66, 0.3], [0.2, 1.4, 0.62], [0.05, 0.8, 0.86], [-0.2, 0.2, 1.1], [-0.55, 0.1, 1.3]], 0.05, 18, 6), 0xd8301e, CLOTH);
-  g.add(craft(k.geo(0.2, 0.5))); const c = craft(cap.geo(0)); c.position.y = 2.1; g.add(c); g.name = 'sake bottle'; g.userData.cap = c; const st = held({ open: false });
-  g.userData.react = () => { if (st.open) return; st.open = true; tween(0.9, t => { const q = ease.out(t); c.position.set(0.9 * q, 2.1 + 1.3 * Math.sin(PI * Math.min(1, t * 1.05)) - 1.9 * q * q, 0.8 * q); c.rotation.set(q * 2.6, 0, -q * 1.4); }); };
+  // (the flask a shrine offers: a narrow foot, high shoulders, a thin neck; a paper lid no wider than the neck needs)
+  k.add(lathe([[0, 0], [0.42, 0], [0.45, 0.06], [0.37, 0.20], [0.46, 0.55], [0.64, 1.02], [0.76, 1.45], [0.74, 1.72], [0.56, 1.95], [0.30, 2.10], [0.19, 2.26], [0.17, 2.56], [0.25, 2.68], [0.2, 2.68], [0.12, 2.55]], 30), 0xf4efe6, GLAZE);
+  const cap = new Kit(seed + 1); cap.add(lathe([[0, 0.09], [0.24, 0.08], [0.30, 0.02], [0.31, -0.14], [0.40, -0.34], [0.36, -0.34], [0.27, -0.14], [0.15, 0.0]], 11), 0xfbf7ee, PAPER);
+  for (const y of [2.32, 2.40]) k.add(new THREE.TorusGeometry(0.215, 0.055, 7, 22).rotateX(PI / 2), 0xd8301e, CLOTH, 0, y, 0);
+  k.add(tube([[0.16, 2.34, 0.14], [0.45, 2.12, 0.42], [0.72, 1.6, 0.6], [0.62, 0.8, 0.8], [0.8, 0.12, 1.2]], 0.045, 18, 6), 0xd8301e, CLOTH); k.add(tube([[0.12, 2.34, 0.18], [0.1, 2.1, 0.55], [-0.05, 1.5, 0.86], [-0.2, 0.5, 0.95], [-0.55, 0.1, 1.3]], 0.045, 18, 6), 0xd8301e, CLOTH);
+  g.add(craft(k.geo(0.12, 0.5))); const c = craft(cap.geo(0)); c.position.y = 2.68; g.add(c); g.name = 'sake bottle'; g.userData.cap = c; const st = held({ open: false });
+  g.userData.react = () => { if (st.open) return; st.open = true; tween(0.9, t => { const q = ease.out(t); c.position.set(0.9 * q, 2.68 + 1.3 * Math.sin(PI * Math.min(1, t * 1.05)) - 2.48 * q * q, 0.8 * q); c.rotation.set(q * 2.6, 0, -q * 1.4); }); };
   return g;
 }
 const CHALK_F = SKY_GLSL + `varying vec3 vW; uniform vec2 k; uniform float hu;

@@ -12,6 +12,7 @@ import { ribbon } from './cord.js';
 import { body } from './people.js';
 import { reflects } from './mirror.js';
 import { RED, BLUE } from './story.js';
+import { diary } from './touches.js';
 
 const B0 = 60, B1 = 72;
 // an outline: dark at the head, gone into the light at the feet; aG: how far it has come apart
@@ -54,9 +55,11 @@ export function* white(W) {
   const folk = []; for (let v = 0; v < 4; v++) { const S = who.filter((_, i) => i % 4 === v), n = S.length, g = body(v).clone(), im = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), A = new Float32Array(n * 4), G = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); G.setUsage(THREE.DynamicDrawUsage); S.forEach(([x, z, a, k, w], j) => { im.setMatrixAt(j, M.compose(new THREE.Vector3(x, 0, z), Q.setFromAxisAngle(up, a), new THREE.Vector3(k, k, k))); A.set([w, r(), r(), r()], j * 4); if (!w) folk.push({ x, z, j, ga: G }); }); g.setAttribute('aP', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aG', G); im.name = 'people'; im.castShadow = false; im.computeBoundingSphere(); im.boundingSphere.radius += 12; im.frustumCulled = false; W.add(im); seen.push(im); } yield;
   // ---- the cord: high along the right of the way, and at the far end over it and up into the light
   const pts = []; for (let i = 0; i <= 34; i++) { const b = B0 - 3 + i * 0.6, q = L.bank(b, 9.5 + 2.6 * Math.sin(b * 0.8) - 15 * Math.max(0, (b - 71) / 5)); pts.push([q.x, 4.4 + 1.3 * Math.sin(b * 1.1) + 9 * Math.pow(Math.max(0, (b - 70) / 7), 2), q.z]); } const cord = ribbon(pts, { width: 0.26 }); W.add(cord, 0, 0); seen.push(cord); reflects(W, seen, B0, B1);
+  // ---- the diary: the days in it go one after another
+  const dq = L.bank(67.4, -8.2), days = diary(8); W.add(days, dq.x, dq.z, { ry: -PI * 0.75 + 0.3, y: 0, solid: true }); seen.push(days);
   // ---- a tap: a ring on the floor, and whoever stands nearest comes apart into light
   const air = motes(W, { colour: 0xb9a4f0, seed: 6, size: 0.12, add: false, op: 0.8, drift: [0.1, 0.35, 0.1], up: 5 }), used = new Set();
-  for (const q of corners(B0 + 0.4, B1)) { const near = folk.filter(f => !used.has(f)).map(f => [f, Math.hypot(f.x - q.x - 5, f.z - q.z - 5)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); near.forEach(f => used.add(f)); W.onTap(q.beat, () => { g.go(); cord.userData.pluck(q.x + 5, q.z + 5); near.forEach((f, i) => { tween(1.2, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); air.burst(f.x, 1.8, f.z, 26); }); }); }
+  for (const q of corners(B0 + 0.4, B1)) { const lose = q.beat > 62.5; const near = folk.filter(f => !used.has(f)).map(f => [f, Math.hypot(f.x - q.x - 5, f.z - q.z - 5)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(a => a[0]), g = rippleOnWhite(W, q.x, q.z); near.forEach(f => used.add(f)); W.onTap(q.beat, () => { g.go(); if (lose) { days.userData.lose(); air.burst(dq.x, 4.5, dq.z, 16); } cord.userData.pluck(q.x + 5, q.z + 5); near.forEach((f, i) => { tween(1.2, t => { f.ga.array[f.j] = ease.out(t); f.ga.needsUpdate = true; }, i * 0.12); air.burst(f.x, 1.8, f.z, 26); }); }); }
 }
 // on white a ring of light cannot be seen: this one is a ring of the shade's colour
 function rippleOnWhite(W, x, z) { const o = ring(W, x, z, { R: 9, colour: 0x9a86dc, power: 0.6, y: 0.03, secs: 1.6 }); o.material.blending = THREE.NormalBlending; return o; }
