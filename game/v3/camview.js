@@ -66,11 +66,12 @@ export const VIEWS = [
   { b: 350.4, turn: -10, tilt: 12, far: 1.02, ease: 5.5 },  // the hangar from high: the scaffold, the pod being built
   { b: 356.0, turn: 8, tilt: -10, far: 0.88, ease: 5.5 },   // down beside the scaffold, close
   { b: 361.6, turn: -12, tilt: 9, far: 1.0, ease: 5.5 },    // up again over the floor of the hangar
-  { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },     // the hill: low, the red sky and the planet over the city
-  { b: 374.0, turn: -8, tilt: 8, far: 1.02, ease: 5.5 },    // up over the hill and the pad ahead
-  { b: 379.6, turn: 12, tilt: -10, far: 0.9, ease: 5 },     // low by the pad as the pink line goes on alone
-  { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },     // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
-  { b: 391.6, turn: 0, tilt: -14, far: 1.12, ease: 3.2 },   // the pillar goes up: lower, looking up along it
+  // the ridge, the bridge, the pillar (zone_launch.js; fov: a wider picture, so the far shore and the planet's foot come in at the top)
+  { b: 368.6, turn: 4, tilt: -23, far: 0.98, ease: 6, fov: 13 },    // low along the ridge, the city below on the left, the planet over the bay
+  { b: 374.0, turn: -8, tilt: 9, far: 1.08, ease: 5, fov: 4 },      // up: the streets under the ridge, going dark
+  { b: 379.6, turn: 10, tilt: -13, far: 0.97, ease: 5, fov: 8 },    // down again on the cape, as the amber line stops there
+  { b: 386.4, turn: -6, tilt: -24, far: 1.25, ease: 6, fov: 16 },   // the long rest: slowly back and low, the bridge running out toward the tower
+  { b: 391.8, turn: 0, tilt: -21, far: 1.08, ease: 4.6, fov: 15 },  // the pillar
   { b: 399.0, turn: -6, tilt: 10, far: 1.0, ease: 5.5 },    // the dark of the sim from above: the path of dark glass, her tablet's windows round it
   { b: 405.6, turn: 10, tilt: -10, far: 0.88, ease: 5.5 },  // down among the windows, close
   { b: 413.0, turn: -12, tilt: 11, far: 1.02, ease: 6 },    // up high again
@@ -95,7 +96,7 @@ export function viewAt(b, portrait) {
     const e = B.ease || 4, k = (b - (B.b - e)) / e;
     if (k <= 0) break;
     const t = sm(Math.min(1, k));
-    return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t };
+    return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t, fov: (portrait ? 0.4 : 1) * ((A.fov || 0) + ((B.fov || 0) - (A.fov || 0)) * t) };
   }
-  return { turn: q * A.turn * Math.PI / 180, tilt: A.tilt, far: A.far };
+  return { turn: q * A.turn * Math.PI / 180, tilt: A.tilt, far: A.far, fov: (portrait ? 0.4 : 1) * (A.fov || 0) };
 }

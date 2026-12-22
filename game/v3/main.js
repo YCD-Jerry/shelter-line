@@ -804,7 +804,7 @@ function updateCam(b, dt) {
   const hy = cs.y = (cs.y ?? 0) + (((R.alive ? R.head.y : cs.y) || 0) - (cs.y ?? 0)) * Math.min(1, dt * 6);   // up with the line on the stones (bars 37-40)
   camP.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D + hy, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
   camT.set(cs.x + sx, hy, cs.z + sz);
-  let fov = portrait ? 70 : 44;          // portrait: wider (was 58, then 64), the picture is narrow
+  let fov = (portrait ? 70 : 44) + (V.fov || 0);          // portrait: wider (was 58, then 64), the picture is narrow
   camP0.copy(camP);
   const sw = shotWeight(b);
   if (sw && sw.w > 0) {

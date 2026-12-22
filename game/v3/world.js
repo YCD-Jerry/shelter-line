@@ -29,7 +29,8 @@ import * as PL from './plants.js';   // (round 16) plants modelled as plants: br
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
-import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
+import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
+import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -3162,7 +3163,7 @@ export class World {
     this.cornerProp = new Map(); this.uniqueMats = []; this.trees = [];
     this.realObjs = Object.fromEntries(REALZ.map(q => [q[0], []])); this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
     this.r = rng(20261216);
-    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL], ['washi', WASHI], ['sakura', SAKURA], ['white', WSPACE], ['petal', PETAL], ['park', PARK], ['nurse', NURSE], ['lab', LAB], ['home', HOME], ['shrine', SHRINE], ['hangar', HANGAR], ['hill', HILL], ['launch', LAUNCH], ['void', VOID], ['isle', ISLE], ['stars', STARS]]) this.sweepSet(n, c);
+    for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL], ['washi', WASHI], ['sakura', SAKURA], ['white', WSPACE], ['petal', PETAL], ['park', PARK], ['nurse', NURSE], ['lab', LAB], ['home', HOME], ['shrine', SHRINE], ['hangar', HANGAR], ['hill', HILL], ['void', VOID], ['isle', ISLE], ['stars', STARS]]) this.sweepSet(n, c);
     this.t = 0;
     this.lights();
     this.domePlan();
@@ -3310,8 +3311,8 @@ export class World {
         [HOME, 0xffe0c0, 2.4, -20, -14, 0xffe0c0, 0x6a4a3a, 0.9, 0x4a3040, 1.0, 0.8, 0.4, 1.06, [26, 100], 0],       // the kitchen and the tree, warm
         [SHRINE, 0xfff6e8, 3.0, -22, -20, 0xf6e4f0, 0x5a6a48, 0.95, 0xbfe0fa, 1.0, 0.55, 0.45, 1.04, [30, 130], 0], // the shrine in spring
         [HANGAR, 0xffcf9a, 1.5, 14, -22, 0x60606a, 0x141416, 0.62, 0x101014, 0.98, 0.9, 0.35, 0.9, [22, 80], 0],      // the hangar: dark, work lamps
-        [HILL, ...DUSK_PAL.hill],        // the hill at dusk (zone_dusk.js)
-        [LAUNCH, ...DUSK_PAL.launch],    // the pod on its pad, the blue hour (zone_dusk.js)
+        [HILL, ...HILL_PAL],        // the ridge over the bay (zone_launch.js)
+        [LAUNCH, ...LAUNCH_PAL],    // the bridge, the blue hour (zone_launch.js)
         [VOID, 0xffc4dc, 1.7, 10, -20, 0x9a7ac8, 0x2a1838, 0.92, 0x4a2c6a, 1.0, 0.95, 0.32, 1.1, [40, 220], 1],      // the dark of the sim (round 16: a violet and rose twilight, no longer black)
         [ISLE, 0xf0e8f0, 2.2, -20, -20, 0xe6dfee, 0xa8a0b4, 0.98, ISLE_MIST, 1.0, 0.5, 0.4, 0.98, [16, 90], 0],       // a pale mist first ... (zone_isle.js)
         [STARS, 0xe4ccff, 1.5, 0, -20, 0x6e5cac, 0x160e2c, 0.82, 0x22163e, 1.0, 1.0, 0.3, 1.08, [70, 320], 1]]        // the stars (round 16: violet night, rose nebulae)
@@ -3321,8 +3322,10 @@ export class World {
     ]).concat([]).sort((a, b) => a.b - b.b));
     if (!this._pal2) { this._pal2 = true;
       const at = (b, f) => { const i = K.findIndex(k => k.b > b); const base = { ...K[Math.max(0, i - 1)], b }; f(base); K.splice(i, 0, base); };
-      at(PILLARB - 0.6, () => {}); at(PILLARB + 0.15, (k) => { k.sun = [0xe8ffff, 3.4, -10, -20]; k.hs = 0xbff6ff; k.hi = 1.25; k.bg = 0x9ae4f0; k.ex = 1.18; k.bloom = 1.5; });
-      at(PILLARB + 3.5, (k) => { k.sun = [0xb8faff, 2.0, -10, -20]; k.bg = DUSK_AFTER; k.bloom = 1.2; });
+      // the hill's dusk turns to the blue hour slowly, over the cape (one place, no front between them); then the pillar is the light
+      for (const k of K) { if (k.b > LAUNCH - 1 && k.b < LAUNCH) k.b = LAUNCH - 3.5; else if (k.b >= LAUNCH && k.b < LAUNCH + 2) k.b = LAUNCH + 6; }
+      at(PILLARB - 0.3, () => {}); for (const [d, sc, si, hs, hi, ex, bloom, bg] of PILLAR_KEYS) at(PILLARB + d, (k) => { k.sun = [sc, si, 26, 30]; k.hs = hs; k.hi = hi; k.ex = ex; k.bloom = bloom; k.bg = bg; });
+      { const E = K.find(k => k.b > VOID - 1 && k.b < VOID), L = K[K.indexOf(E) - 1]; Object.assign(E, L, { b: E.b }); }      // (held to the change)
       // (2026-12-21: out of the dark onto the pale water the light used to change within one frame, a pop; it turns over a beat and a half, with the front)
       for (const k of K) { if (Math.abs(k.b - (ISLE - 0.01)) < 1e-6) k.b = ISLE - 0.7; else if (k.b === ISLE) k.b = ISLE + 0.8; }
       at(ISLE + 1.0, () => {}); { const sun = isleSun; at(ISLE + 2.4, sun); for (const k of K) if (k.b > ISLE + 2.4 && k.b < STARS) sun(k); }
@@ -3585,15 +3588,14 @@ export class World {
     real(20, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.6, color: 0xfff0e0 }), 0x6a4a30);       // the kitchen at Christmas
     real(21, new THREE.MeshStandardMaterial({ map: shrineTex(), roughness: 0.92, color: 0xc4b8a6 }), 0x5c5650);    // the shrine: flagstones, gravel
     real(22, new THREE.MeshStandardMaterial({ map: hangarTex(), roughness: 0.8, color: 0xffffff }), 0x2a2a2c);     // the hangar: concrete, yellow lines
-    real(23, new THREE.MeshStandardMaterial({ map: parkTex(), roughness: 0.95, color: 0x9a84b0 }), 0x3a2a3e);      // the hill under the dusk (round 16: lighter, violet, as Fable's sky asks)
-    real(24, new THREE.MeshStandardMaterial({ map: gratingTex(), roughness: 0.5, metalness: 0.4, color: 0xffffff }), 0x1a2228);   // the pod's pad
+    // (23, 24, bars 92-99: no floor here; the ridge and the bridge are their own ground, zone_launch.js)
     // (25, bars 100-110: no floor; the line runs over dark water, zone_deep.js; Fable's, round 16)
     // (26, bars 110-114: no floor; the line runs on the water, zone_isle.js)
     // (27, bars 115-122: no floor; the line flies through open space, zone_stars.js)
     // (round 15, Jerry 2026-12-20 16:09: the shrine's ground was plainly one picture laid again and again.) The organic
     // grounds (earth paths, lawns, gravel) are sampled three ways at once, turned and scaled differently, and blended by
     // a slow noise, so no square of them repeats; a faint large-scale mottle over it all
-    for (const zm of [15, 17, 21, 23, 26]) { const F = this.realFloor[zm]; if (!F) continue; const m = F[0].material, base = m.onBeforeCompile;
+    for (const zm of [15, 17, 21, 26]) { const F = this.realFloor[zm]; if (!F) continue; const m = F[0].material, base = m.onBeforeCompile;
       m.onBeforeCompile = (sh) => { base(sh);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
           float atH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -4262,7 +4264,7 @@ export class World {
       sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'],
       washi: ['zabuton', 'chabudai', 'potbamboo', 'zabuton', 'andon'], sakura: ['mossrock', 'toro', 'mossrock'], white: ['pixstack', 'pixstack'],
       park: ['bloom', 'pball', 'mbush', 'bloom'], nurse: ['plush', 'cushion', 'books', 'plush'], lab: ['crate', 'drum', 'crate'], home: ['gift', 'gift', 'cushion'], shrine: ['toro', 'mossrock', 'toro'],
-      hangar: ['crate', 'drum', 'worklamp'], hill: ['hrock', 'hrock'], launch: ['beacon', 'beacon'], void: ['screen', 'screen'], isle: ['reed', 'reed'], stars: ['starlet', 'starlet'] };
+      hangar: ['crate', 'drum', 'worklamp'], hill: ['lily', 'lily'], launch: ['decklamp', 'decklamp'], void: ['screen', 'screen'], isle: ['reed', 'reed'], stars: ['starlet', 'starlet'] };
     if (zone === 'meadow' && liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) return;
     if (zone === 'white') return;        // (round 15, Jerry 2026-12-20 16:09: nothing on the plank of the roll; the tap lights the plank instead: react)   // up on the stones: past the corner there is only the drop (the tap writes code tiles, liftBurst)
     const kinds = KINDS[zone];
@@ -4322,9 +4324,9 @@ export class World {
       case 'drum': return makeDrum(r);
       case 'gift': return makeGift(r);
       case 'worklamp': return makeWorkLamp(r);
-      case 'beacon': return makeBeacon(r);
+      case 'decklamp': return makeDeckLamp();
       case 'screen': return makeScreen(r);
-      case 'hrock': return makeHillRock(r);
+      case 'lily': makeHillRock(r); return makeLily(stoneGeo);   // (makeHillRock: only so that the corners after it keep their own numbers)
       case 'starlet': return makeStarlet(r);
       case 'gcrystal': return makeGreenCrystal(r);
       case 'icecrys': return makeIceCrystal(r);
@@ -8577,47 +8579,11 @@ export class World {
       // sparks where he works (on the taps: World.react)
       { const n = 120, im = new THREE.InstancedMesh(geo('spark', () => new THREE.BoxGeometry(0.05, 0.05, 0.22)), new THREE.MeshBasicMaterial({ color: 0xffd070, toneMapped: false }), n); im.count = 0; im.frustumCulled = false; this.root.add(im); F.sparks = { im, L: [] }; }
     }
-    // ---- bars 92.3-95.4: the hill over the city under the red sky (the film: the two of them watching; rockets going up)
+    // ---- bars 92.3-99: the ridge over the bay, the bridge, the tower, the pillar of light (zone_launch.js)
     if (HILL < this.endBeat) {
-      const zn = 'hill', b1 = LAUNCH;
-      along(HILL - 0.5, b1, 7, 11, (m, sd) => { const p = tryPut(zn, () => { const t = new THREE.Group(), H = 5 + r() * 3, mesh0 = new THREE.Mesh(bareTree(r, H).geo, mat(0x1a1014, { r: 0.9 })); mesh0.castShadow = true; t.add(mesh0); return { g: t, w: 1.2, d: 1.2, h: H, kind: 'bare' }; }, m, sd, 5, 11, true, 3.4); });
-      along(HILL, b1, 2.6, 4.5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.65 ? makeHillRock(r) : makeMeadowBush(r, [0x4a3a44, 0x5a4652]), m, sd, 2, 5, false); });
-      along(HILL + 1, b1, 8, 12, (m, sd) => { tryPut(zn, () => makeRail(4 + r() * 3), m, sd, 6.5, 9, false); });
-      // the city far below and ahead, its lights; the planet, huge, low over it; rockets going up out of the city
-      { const M = mids(HILL, b1), m = M[Math.floor(M.length / 2)] || M[0], n = this.low ? 1400 : 3000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), C = new THREE.Color();
-        for (let i = 0; i < n; i++) { const a = (r() - 0.5) * 2.2, d = 90 + Math.pow(r(), 0.7) * 320; pos[i * 3] = m.x + (Math.cos(a) * 0.7071 - Math.sin(a) * 0.7071) * d; pos[i * 3 + 1] = Y - 55 + r() * 4; pos[i * 3 + 2] = m.z + (Math.sin(a) * 0.7071 + Math.cos(a) * 0.7071) * d;
-          C.set(r() < 0.75 ? 0xffd8a0 : r() < 0.5 ? 0xffffff : 0xff8a6a); col.set([C.r, C.g, C.b], i * 3); }
-        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); gg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        const city = new THREE.Points(gg, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); city.frustumCulled = false; add(zn, city, HILL, 3, false);
-        const pl = new THREE.Mesh(new THREE.SphereGeometry(230, 64, 40), planetMat()); pl.position.set(m.x + 0.7071 * 520, Y + 120, m.z + 0.7071 * 520); pl.frustumCulled = false; add(zn, pl, HILL, 3, false); F.hillPlanet = pl;
-        F.rockets = []; for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xfff0e0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(4);
-          const trail = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff0f0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
-          const a = (r() - 0.5) * 1.6, d = 160 + r() * 160; const base = new THREE.Vector3(m.x + (Math.cos(a) * 0.7071 - Math.sin(a) * 0.7071) * d, Y - 50, m.z + (Math.sin(a) * 0.7071 + Math.cos(a) * 0.7071) * d);
-          this.root.add(s, trail); s.visible = trail.visible = false; F.rockets.push({ s, trail, base, t0: -99 }); } }
-    }
-    // ---- bars 96-99: the pod on its pad; the amber line stops by it; bar 98.3 the pillar of light it goes up in
-    if (LAUNCH < this.endBeat) {
-      const zn = 'launch', b1 = VOID, PB = PILLARB + 4.6, k = segAt(P, PB), d = P[k].dir, q = this.posAt(PB), ux = d === 'A' ? 1 : 0, uz = 1 - ux;
-      // the pad stands ahead, off the way on its far side (the side up the picture), so that the pillar goes up in front of us
-      const px = q.x + uz * 15, pz = q.z + ux * 15;
-      const pod = makePod(r); pod.g.scale.setScalar(1.5); pod.g.position.set(px, Y, pz); add(zn, pod.g, LAUNCH, 4.5);
-      for (const [dx, dz] of [[3.4, 0], [-3.4, 0], [0, 3.4]]) { const sc0 = makeScaffold(r, 1.6, 1.6, 7); sc0.g.position.set(px + dx, Y, pz + dz); add(zn, sc0.g, LAUNCH, 4.5); F.gantry = (F.gantry || []).concat(sc0.g); } this.boxes.push({ x0: px - 1.6, x1: px + 1.6, z0: pz - 1.6, z1: pz + 1.6, prop: pod }); F.pod = pod;
-      const pad = mesh(new THREE.CylinderGeometry(6.6, 6.8, 0.18, 48), mat(0x2a3640, { r: 0.4, m: 0.5 }), px, Y + 0.09, pz); pad.receiveShadow = true; add(zn, pad, LAUNCH, 4.5, false);
-      const ring = mesh(new THREE.TorusGeometry(6.5, 0.1, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7ff6ff, toneMapped: false }), px, Y + 0.2, pz, false); ring.rotation.x = Math.PI / 2; add(zn, ring, LAUNCH, 4.5, false);
-      along(LAUNCH - 1, b1, 2.6, 4, (m, sd2) => { tryPut(zn, () => makeBeacon(r), m, sd2, 1.8, 3.4, false); });
-      along(LAUNCH - 1, b1, 4, 6, (m, sd2) => { const k2 = r(); tryPut(zn, () => k2 < 0.4 ? makeCrate(r) : k2 < 0.7 ? makeDrum(r) : makeWorkLamp(r), m, sd2, 3, 7, false); });
-      along(LAUNCH - 1, b1, 9, 13, (m, sd2) => { tryPut(zn, () => makeScaffold(r, 2 + r(), 1.6, 5 + r() * 3), m, sd2, 6, 10, true); });
-      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, b = makeBeacon(r); b.g.position.set(px + Math.cos(a) * 7.4, Y, pz + Math.sin(a) * 7.4); add(zn, b.g, LAUNCH, 4.5); }
-      // the pillar: a column of cyan-white light from the pad up into the sky, a glow at its foot, motes streaming up
-      const tex = canvasTex(32, 256, (c, W, H) => { const gr = c.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); });
-      const pg = new THREE.Group(); pg.position.set(px, Y, pz); this.root.add(pg); pg.visible = false;
-      const pm = [0.3, 0.6, 0.95].map(o => new THREE.MeshBasicMaterial({ map: tex, color: 0xc8fcff, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-      for (const [R, m] of [[7, pm[0]], [3.4, pm[1]], [1.4, pm[2]]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 400, 32, 1, true).translate(0, 200, 0), m); c.frustumCulled = false; pg.add(c); }
-      const base = glow(0xc8fcff, 34, 0.9); base.position.y = 2; base.material.fog = false; pg.add(base);
-      const n = 260, mp = new Float32Array(n * 3), seeds = []; for (let i = 0; i < n; i++) seeds.push([(r() - 0.5) * 10, r() * 120, (r() - 0.5) * 10, 4 + r() * 10]);
-      const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
-      const motes = new THREE.Points(mg, new THREE.PointsMaterial({ map: glowTex(), color: 0xd8ffff, size: 0.9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); motes.frustumCulled = false; pg.add(motes);
-      F.pillar = { g: pg, pm, base, motes, mp, seeds };
+      const E = launchBuild({ world: this, r: rng(9929), Y, F, P, low: this.low, HILL, VOID, PILLARB, makePod, makeBear, glowTex, stoneGeo });
+      this.clipTo('hill', E.objs.filter(o => o !== E.bay), 'new'); this.clipTo('void', E.objs, 'old');
+      for (let i = this.low ? 11122 : 19091; i > 0; i--) r();     // (the old hill drew this many numbers; the places after it keep their own arrangement)
     }
     // ---- round 18 (Jerry 2026-12-21 04:54: "more elements and detail in some scenes"): the rooms of bars 77-92 get what
     // reads from afar (rugs on the floor, walls with windows, things strung across overhead) and more finished pieces
@@ -8744,14 +8710,7 @@ export class World {
     if (F.sparks) { const S = F.sparks, M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1); let n = 0;
       S.L = S.L.filter(c => this.t - c.t0 < 0.7); for (const c of S.L) { const t = this.t - c.t0; v.set(c.x + c.vx * t, c.y + c.vy * t - 9 * t * t, c.z + c.vz * t); q.setFromUnitVectors(up, new THREE.Vector3(c.vx, c.vy - 18 * t, c.vz).normalize()); M.compose(v, q, s.setScalar(1 - t / 0.7)); S.im.setMatrixAt(n++, M); }
       S.im.count = n; S.im.instanceMatrix.needsUpdate = true; S.im.visible = n > 0; }
-    if (F.hillPlanet && F.hillPlanet.visible) { F.hillPlanet.material.uniforms.uT.value = this.t; const kk = clamp((beat - HILL) / (LAUNCH - HILL), 0, 1); F.hillPlanet.scale.setScalar(1 + 0.18 * kk); F.hillPlanet.position.y = CLIFFY + 120 - 30 * kk; }
-    if (F.rockets) for (const R of F.rockets) { const t = this.t - R.t0, on = t >= 0 && t < 6 && beat >= HILL - 1 && beat < LAUNCH + 2; R.s.visible = R.trail.visible = on; if (!on) continue;
-      const h = 12 * t + 6 * t * t; R.s.position.set(R.base.x, R.base.y + h, R.base.z); R.s.material.opacity = 0.9 * (1 - t / 6); R.trail.position.copy(R.s.position); R.trail.scale.set(1.4, Math.max(0.01, h), 1); R.trail.material.opacity = 0.35 * (1 - t / 6);
-      if (cam) R.trail.rotation.y = Math.atan2(cam.x - R.s.position.x, cam.z - R.s.position.z); }
-    if (F.pillar) { const Pl = F.pillar, k = clamp((beat - PILLARB) / 0.5, 0, 1), fade = 1 - clamp((beat - (VOID - 1.5)) / 2.5, 0, 1), on = k > 0 && fade > 0 && beat < VOID + 2;
-      Pl.g.visible = on; if (on) { Pl.g.scale.set(1 + 1.2 * Math.exp(-(beat - PILLARB) * 2), Math.max(0.01, k), 1 + 1.2 * Math.exp(-(beat - PILLARB) * 2)); Pl.pm.forEach((m, i) => m.opacity = [0.3, 0.6, 0.95][i] * fade * (0.85 + 0.15 * Math.sin(this.t * 7 + i)));
-        Pl.base.material.opacity = 0.9 * fade; Pl.seeds.forEach((s, i) => { const y = (s[1] + this.t * s[3] * 6) % 160; Pl.mp[i * 3] = s[0] * (1 - y / 300); Pl.mp[i * 3 + 1] = y; Pl.mp[i * 3 + 2] = s[2] * (1 - y / 300); }); Pl.motes.geometry.attributes.position.needsUpdate = true; } }
-    if (F.pod) { const t = beat - PILLARB, g = F.pod.g; if (t > 0) { g.position.y = CLIFFY + 30 * t * t * 0.08 + 2.5 * t; g.rotation.y = t * 0.6; } else g.position.y = CLIFFY + (beat > PILLARB - 1.2 ? Math.sin(this.t * 40) * 0.03 : 0); F.pod.gl.material.opacity = beat > AMBEREND - 0.5 ? 0.6 + 0.3 * Math.sin(this.t * 4) : 0.35; }
+    if (F.climax) launchUpdate(F, beat, this.t, cam, window.innerHeight);
     if (F.screens) for (const s of F.screens) if (s.g.visible) { s.body.position.y += Math.sin(this.t * 0.9 + s.ph) * 0.004; s.body.rotation.z = Math.sin(this.t * 0.5 + s.ph) * 0.06; }
     if (F.memory && F.memory.g.visible) { F.memory.g.position.y = F.memory.y + Math.sin(this.t * 0.6) * 0.3; F.memory.g.rotation.y += dt * 0.05; }
     if (F.voidMotes && F.voidMotes.pts.visible) { const { seed, pos, pts } = F.voidMotes; seed.forEach(([x, y, z, ph], i) => { pos[i * 3] = x + Math.sin(this.t * 0.3 + ph) * 0.8; pos[i * 3 + 1] = y + Math.sin(this.t * 0.5 + ph * 2) * 0.6; pos[i * 3 + 2] = z + Math.cos(this.t * 0.25 + ph) * 0.8; }); pts.geometry.attributes.position.needsUpdate = true; }
@@ -8759,9 +8718,11 @@ export class World {
     if (F.flight) flightUpdate(F, this.t, beat);
     if (F.mirror) isleUpdate(F, this.t, this.posAt(beat), F.sky && F.sky.sm.uniforms, beat, ISLE);
     if (F.starPod && F.starPod.g.visible) { F.starPod.g.rotation.y += dt * 0.15; F.starPod.g.position.y = F.starPod.y + Math.sin(this.t * 0.5) * 0.6; const k = clamp((beat - (F.starPod.hide - 2)) / 2, 0, 1); F.starPod.g.scale.setScalar(1.2 * (1 - k) + 0.001); F.starPod.g.userData.tw.material.opacity = 0.55 * (1 - k); }
-    if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : '', SK = { hill: DUSK_SK.hill, launch: DUSK_SK.launch, void: [0x2a1a5c, 0xb46c9e, 0.55, 0.3, 0.75, 0xff9ab0, 1, 0xc8a0e8], stars: FLIGHT_SK, isle: [ISLE_SKY[0], ISLE_SKY[1], 0, 0] }[zn];
-      D.dome.visible = !!SK && beat > HILL - swa(HILL); if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
-        D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || zn === 'void' ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t; D.sm.uniforms.uDusk.value += ((SK[4] || 0) - D.sm.uniforms.uDusk.value) * Math.min(1, dt * 1.5); if (SK[5]) D.sm.uniforms.uGlow.value.lerp(new THREE.Color(SK[5]), Math.min(1, dt * 3)); D.sm.uniforms.uPlan.value += ((SK[6] || 0) - D.sm.uniforms.uPlan.value) * Math.min(1, dt * 1.5); if (SK[7]) D.sm.uniforms.uPlanC.value.lerp(new THREE.Color(SK[7]), Math.min(1, dt * 3));
+    if (F.sky) { const D = F.sky, z = realOf(beat), zn = z ? z[0] : ''; const SKA = { void: [0x2a1a5c, 0xb46c9e, 0.55, 0.3, 0.75, 0xff9ab0, 1, 0xc8a0e8], stars: FLIGHT_SK, isle: [ISLE_SKY[0], ISLE_SKY[1], 0, 0] }, SKV = SKA.void; let SK = SKA[zn];
+      D.dome.visible = !!SK || (beat > VOID - 0.8 && beat < VOID);   // (it stands behind the bay's own sky while that fades away)
+      if (beat > HILL && beat < VOID) { SK = SKV; dt = 1; }       // ready, in its first colours
+      if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
+        D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || SK === SKV ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t; D.sm.uniforms.uDusk.value += ((SK[4] || 0) - D.sm.uniforms.uDusk.value) * Math.min(1, dt * 1.5); if (SK[5]) D.sm.uniforms.uGlow.value.lerp(new THREE.Color(SK[5]), Math.min(1, dt * 3)); D.sm.uniforms.uPlan.value += ((SK[6] || 0) - D.sm.uniforms.uPlan.value) * Math.min(1, dt * 1.5); if (SK[7]) D.sm.uniforms.uPlanC.value.lerp(new THREE.Color(SK[7]), Math.min(1, dt * 3));
         if (zn === 'isle' && beat < ISLE + 0.9) { D.sm.uniforms.uTop.value.setHex(ISLE_MIST); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
   }
   // the answers to taps in bars 73-122 (beside the corner pieces' own)
@@ -8773,7 +8734,7 @@ export class World {
     if (zn === 'stars') flightTap(F, c.x, yAt(this.P, c.beat), c.z);
     if (zn === 'void') deepTap(F, c.x, c.z, this.t);
     if (zn === 'hangar' && F.sparks) { const r = this.r, S = F.sparks, p = this.cornerProp; for (let i = 0; i < 16 && S.L.length < 120; i++) S.L.push({ x: c.x + (r() - 0.5) * 2, y: CLIFFY + 0.4, z: c.z + (r() - 0.5) * 2, vx: (r() - 0.5) * 6, vy: 3 + r() * 5, vz: (r() - 0.5) * 6, t0: this.t + r() * 0.05 }); }
-    if (zn === 'hill' && F.rockets) { const R = F.rockets.find(q => this.t - q.t0 > 6); if (R) R.t0 = this.t; }
+    if (zn === 'hill' || zn === 'launch') launchTap(F, c.x, c.z, this.t);
     if (zn === 'void' && F.screens) { let best = null, bd = 1e9; for (const s of F.screens) { const d = Math.hypot(s.g.position.x - c.x, s.g.position.z - c.z); if (d < bd && s.g.visible) { bd = d; best = s; } } if (best && bd < 14) best.react(); }
     if (zn === 'home' && this.xmasTree && Math.hypot(this.xmasTree.g.position.x - c.x, this.xmasTree.g.position.z - c.z) < 16) this.xmasTree.react();
     if (zn === 'park') for (const p of this.props) if (p.kind === 'swingset' && Math.hypot(p.g.position.x - c.x, p.g.position.z - c.z) < 9) p.react();
@@ -8785,6 +8746,7 @@ export class World {
     // draws each on its own side of the front meanwhile)
     const vis = {}, gone = { cliff: beat >= BATH + swb(BATH) };
     REALZ.forEach(([n, c], i) => { const nx = REALZ[i + 1]; vis[n] = beat >= c - swa(c) && (!nx || beat < nx[1] + swb(nx[1])); gone[n] = !!nx && beat >= nx[1] + swb(nx[1]); });
+    vis.hill = vis.hill || vis.launch; vis.launch = vis.hill; gone.hill = gone.launch;       // (one place: the hill's flowers stay by the cape when the bridge begins)
     const vk = REALZ.map(([n]) => (vis[n] ? 1 : 0) + (gone[n] ? 2 : 0)).join('') + (gone.cliff ? 1 : 0);
     if (vk !== this._zb) {
       this._zb = vk;
