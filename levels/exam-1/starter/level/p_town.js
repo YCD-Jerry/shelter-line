@@ -107,7 +107,8 @@ export function* night(W) {
     for (const [at, o, n] of OUT) { const k = 1 - clamp((b - 156.9 - 1.9 * clamp((160 - at) / 20)) / 0.5); if (n) o.value = Math.min(o.value, n * k); else if (o.st) o.st.k = Math.min(o.st.k, k); else o.opacity = Math.min(o.opacity, 0.75 * k); }
     const k = 1 - smooth((b - 158.7) / 0.25); for (const m of HOMES) m.emissiveIntensity = 1.5 * k; });
   // the water comes over the shore and takes everything that stood there. What the morning finds is a slope and a lake
-  { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, on = b > 157.4 && b < 163; if (!on) { if (w.z) w.z = 0; } else { const u = clamp((b - 157.4) / 2.1); w.set(K.x, K.z, RL * 0.9 + (RL * 0.4 + 118) * u ** 1.8); }
+  { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, sw = LOOK.uLkSweep.value, on = b > 157.4 && b < 163 && !(b > 160.2 && (sw.z < 0.5 || sw.x > 0.9));        // (only until the front has gone by: what comes after it stands)
+      if (!on) { if (w.z) w.z = 0; } else { const u = clamp((b - 157.4) / 2.1); w.set(K.x, K.z, RL * 0.9 + (RL * 0.4 + 118) * u ** 1.8); }
       const cast = !(b > 158.9 && b < 170); if (!mine.length) { const i = W.root.children.find(o => o.name === 'the piece that falls').userData.place; W.root.traverse(o => { if (o.castShadow && placeOf(o) === i) mine.push(o); }); } if (mine.length && mine[0].castShadow !== cast) for (const o of mine) o.castShadow = cast; });
     const dust = motes(W, { colour: 0xa8d4ff, seed: 9, size: 0.13, n: 260, drift: [0.3, 0.9, 0.2] }); for (const [b, s, at] of [[159.6, 7, 157.9], [157.4, 7, 158.1], [160.2, 3, 158.4], [158.6, -7, 158.8], [160.8, -7, 159.0], [156.6, -8, 159.2]]) { const q = L.bank(b, s); W.at(at, () => dust.burst(q.x, 2.4, q.z, 40)); } }
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
