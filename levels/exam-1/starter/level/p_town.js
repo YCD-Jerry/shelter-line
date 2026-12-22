@@ -18,6 +18,7 @@ import { wires, stripes, ASPHALT } from './city.js';
 import { motes } from './air.js';
 import { crowd } from './people.js';
 import { mirrorShows } from './touches.js';
+import { LOOK } from '../engine/look.js';
 import { focusAt, poseAt } from '../engine/camera.js';
 import { farTree, farFir } from './far.js';
 import { paintedTree } from './woods.js';
@@ -77,6 +78,7 @@ export function* town(W) {
   const air = motes(W, { colour: 0xfff6d0, seed: 3, size: 0.09 });
   corners(16.5, 32.5).forEach((q, i) => { const bed = []; for (let j = 0; j < 6; j++) { const a = j * 2.4, R = 0.55 * Math.sqrt(j), p = q.ahead(2.4 + Math.sin(a) * R, Math.cos(a) * R * 1.3); if (W.gap(p.x, p.z) < 1.0) continue; const o = M.makeFlowers({ kind: ['cosmos', 'bell', 'daisy'][i % 3], seed: 1 + j, count: 5, scale: 1.3 }); o.traverse(m => { m.castShadow = false; }); W.add(o, p.x, p.z, { y: H(p.x, p.z), ry: a }); bed.push([o, R]); } const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xfff2c8, power: 0.45 }), p = q.ahead(2.4); W.onTap(q.beat, () => { o.go(); for (const [f, R] of bed) tween(0.01, () => f.userData.react('tap', 1), R * 0.12); air.burst(p.x, 0.5, p.z, 12); }); });
 }
+const placeOf = (o) => { while (o && o.userData.place === undefined) o = o.parent; return o ? o.userData.place : -1; };
 export function* night(W) {
   const { r, L, H, K, lake, RL } = yield* lakeside(W, 140, 160, { night: true, lakeAt: [159, 98], seed: 16 });
   // ---- the festival: strings of lanterns over the way, stalls along the wall, poles with lanterns by the rail
@@ -84,7 +86,7 @@ export function* night(W) {
   [[141.6, 'fruit'], [144.6, 'skewer'], [150.6, 'tea'], [153.4, 'buns'], [156.6, 'soup']].forEach(([b, kind], i) => { const at = W.group([[makeStall({ kind, light: true, cloth: i % 5, seed: i + 1 }), 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, -6.8), ry: L.bank(b, 0).ry - PI / 2, room: 0.8, reach: 2.5, maybe: true }); if (at) OUT.push([b, W.lamp(at.x, at.z, { ...LAMP, reach: 6, on: true })]); }); for (let b = 139.6; b < 159; b += 1.7) { const q = L.bank(b, 5.9); if (W.gap(q.x, q.z) < 1) continue; const l = makeLanternPole({ light: true, seed: 1 }), at = W.group([[l, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.7, reach: 1, maybe: true }); if (at) OUT.push([b, ...l.userData.lit], [b, W.lamp(at.x, at.z, { ...LAMP, reach: 5, on: true })]); } yield;
   // ---- the comet (sky.js): it crosses the whole sky, splits, and a piece of it comes down into the lake
   // (from the left, its tail right across the picture behind it; it comes apart once we are through the gate)
-  W.each((b) => { const c = SKY.comet.value; if (b < 136 || b > 162) { if (b > 162) c.set(0, 0, 0, 1); return; } const S = smooth((b - 147) / 3), F = clamp((b - 150.5) / 5.5), go = smooth((b - 138) / 12.5); c.set(smooth((b - 139.7) / 1.5) * (1 - smooth((b - 159.4) / 1)), S * (1 - smooth((b - 154.94) / 0.04)), 0.6 * F * F, 1.5 + 0.5 * smooth((b - 141) / 10)); SKY.cHead.value.set(lerp(0.66, 1.06, go), lerp(0.235, 0.19, go)); SKY.cDir.value.set(-0.99, 0.12); });
+  W.each((b) => { const c = SKY.comet.value; if (b < 136 || b > 162) { if (b > 162) c.set(0, 0, 0, 1); return; } const S = smooth((b - 147) / 3), F = clamp((b - 150.5) / 5.5), go = smooth((b - 138) / 12.5); c.set(smooth((b - 139.7) / 1.5) * (1 - smooth((b - 158.3) / 1.2)), S * (1 - smooth((b - 154.94) / 0.04)), 0.6 * F * F, 1.5 + 0.5 * smooth((b - 141) / 10)); SKY.cHead.value.set(lerp(0.66, 1.06, go), lerp(0.235, 0.19, go)); SKY.cDir.value.set(-0.99, 0.12); });
   // its last stretch is not in the sky any more: a streak that comes down over the hills into the water
   const c1 = L.bank(154, -4), top = new THREE.Vector3(c1.x + Math.cos(1.195) * 230, 14 + 230 * Math.tan(0.08), c1.z + Math.sin(1.195) * 230)       // (where the sky let go of it: sky.js, at 154.94)
     , low = new THREE.Vector3(K.x, -10, K.z), D = low.clone().sub(top), sg = new THREE.CylinderGeometry(4.2, 0.6, 1, 14, 1, true).translate(0, 0.5, 0), streak = mesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float h; void main() { h = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float h; void main() { float k = pow(1.0 - h, 1.8); gl_FragColor = vec4(mix(vec3(2.4, 0.42, 0.16), vec3(3.2, 2.1, 1.3), k * k) * k, k); }' }), 0, 0, 0, false); streak.name = 'the piece that falls'; streak.frustumCulled = false; streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().negate().normalize()); W.add(streak, 0, 0); streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().negate().normalize());
@@ -104,6 +106,10 @@ export function* night(W) {
   W.each((b) => { if (b < 156.4 || b > 163) { if (b > 139 && b < 163) for (const m of HOMES) m.emissiveIntensity = 1.5; return; }
     for (const [at, o, n] of OUT) { const k = 1 - clamp((b - 156.9 - 1.9 * clamp((160 - at) / 20)) / 0.5); if (n) o.value = Math.min(o.value, n * k); else if (o.st) o.st.k = Math.min(o.st.k, k); else o.opacity = Math.min(o.opacity, 0.75 * k); }
     const k = 1 - smooth((b - 158.7) / 0.25); for (const m of HOMES) m.emissiveIntensity = 1.5 * k; });
+  // the water comes over the shore and takes everything that stood there. What the morning finds is a slope and a lake
+  { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, on = b > 157.4 && b < 163; if (!on) { if (w.z) w.z = 0; } else { const u = clamp((b - 157.4) / 2.1); w.set(K.x, K.z, RL * 0.9 + (RL * 0.4 + 118) * u ** 1.8); }
+      const cast = !(b > 158.9 && b < 170); if (!mine.length) { const i = W.root.children.find(o => o.name === 'the piece that falls').userData.place; W.root.traverse(o => { if (o.castShadow && placeOf(o) === i) mine.push(o); }); } if (mine.length && mine[0].castShadow !== cast) for (const o of mine) o.castShadow = cast; });
+    const dust = motes(W, { colour: 0xa8d4ff, seed: 9, size: 0.13, n: 260, drift: [0.3, 0.9, 0.2] }); for (const [b, s, at] of [[159.6, 7, 157.9], [157.4, 7, 158.1], [160.2, 3, 158.4], [158.6, -7, 158.8], [160.8, -7, 159.0], [156.6, -8, 159.2]]) { const q = L.bank(b, s); W.at(at, () => dust.burst(q.x, 2.4, q.z, 40)); } }
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
   // ---- the answers: a lantern by the corner lights up, sparks go up from it
   { const l = makeLanternPole({ seed: 1, light: true, colors: { paper: 0x4c9cff } }), at = W.group([[l, 0, 0, 0]], 0, 0, 0, { spot: L.bank(150.4, 6.2), ry: L.bank(150.4, 0).ry + PI / 2, room: 0.7, reach: 2, maybe: true }); if (at) W.lamp(at.x, at.z, { colour: 0x6ab0ff, reach: 6, k: 1.1, on: true }); }

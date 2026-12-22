@@ -23,6 +23,7 @@ export const LOOK = {
   uLkSweep: { value: new THREE.Vector3(-1, 1, 0) },                // how far through its run (0..1), the run in seconds, on (0/1)
   uLkFrontC: { value: new THREE.Color(0x8ff0ff) },
   uLkSunD: { value: new THREE.Vector2(0.8, 0) }, uLkDap: { value: 0 },          // sun through leaves: how the sun slants (x/y, z/y), how deep the shade
+  uLkWipe: { value: held(new THREE.Vector3(0, 0, 0)) },           // everything that stands within this many metres (z) of a point (x, z) is gone, except the ground (0: nothing is)
   uLkHead: { value: new THREE.Vector2(0, 0) }, uLkPool: { value: 0 },                              // where the line is; how far the light falls off away from it
 };
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
@@ -75,7 +76,8 @@ uniform float uLkDap, uLkPool;
 uniform float uLkShadeK, uLkLift, uLkTerm, uLkRimK, uLkAirK, uLkGrain, uLkCloud, uLkT;
 uniform vec2 uLkAirR, uLkWind;
 uniform vec4 uLkFront;
-uniform vec3 uLkSweep;
+uniform vec3 uLkSweep, uLkWipe;
+float lkWiped = 1e3;
 #ifdef LK_LAMPS
 uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
 #endif
@@ -89,6 +91,12 @@ float lkNoise(vec2 p) {
 }`;
 // painted, not plastic: brush marks long one way and short the other, at two sizes, and a slow drift of warm and cool
 const GRAIN_F = /* glsl */`
+#ifndef LOOK_GROUND
+if (uLkWipe.z > 0.0) {                           // (not the place behind a front that is already coming in)
+  float lkK0 = clamp(uLkSweep.x, 0.0, 1.0), lkNew = uLkSweep.z > 0.5 ? uLkFront.z + uLkFront.w * lkK0 * lkK0 * (3.0 - 2.0 * lkK0) - dot(vLkW.xz, uLkFront.xy) : -1.0;
+  if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.5; if (lkWiped < 0.0) discard; }
+}
+#endif
 if (uLkGrain > 0.0) {
   vec3 lkq = vLkW;
   vec2 lkb = vec2(lkq.x * 0.8 + lkq.z * 0.45, lkq.z * 0.8 - lkq.x * 0.45) + lkq.y * vec2(0.9, 1.7);
@@ -190,6 +198,7 @@ const FINISH_F = /* glsl */`
     float lkFar = smoothstep(7.0, 34.0, length(vLkW.xz - uLkHead));
     outgoingLight *= mix(vec3(1.0), uLkShade * 0.42, lkFar * uLkPool);
   }
+  if (lkWiped < 40.0) outgoingLight += vec3(0.7, 1.25, 2.2) * exp(-lkWiped * 0.55);
   outgoingLight = mix(outgoingLight, uLkAir, uLkAirK * smoothstep(uLkAirR.x, uLkAirR.y, length(vViewPosition)));
 }`;
 
