@@ -572,8 +572,8 @@
   },
   {
    "percent": 90,
-   "forward": 6,
-   "right": 4.4,
+   "forward": 5,
+   "right": -4.8,
    "way": "x",
    "ink": "#ffffff",
    "up": 0.05
