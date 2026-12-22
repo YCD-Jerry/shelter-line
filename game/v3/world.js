@@ -29,7 +29,7 @@ import * as PL from './plants.js';   // (round 16) plants modelled as plants: br
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
-import { rockFinish, groundFinish, cliffGeo, crackGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
+import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
@@ -1306,15 +1306,11 @@ const icicleGeo = (k) => geo('icl' + k, () => {
 // the cave (Jerry 2026-12-19: it was meant to be beautiful but felt mechanical, with none of the airy, natural beauty).
 // Stones worn round by the ice instead of cut facets; icicles in curtains of thin beaded strands whose light runs slowly
 // down them, never on the beat; a floor of dark clear ice with frozen cracks and cloudy depths that holds their glow.
-const caveStoneGeo = (k) => geo('cstone' + k, () => {
-  const g = new THREE.SphereGeometry(1, 22, 14), p = g.attributes.position, r = rng(830 + k), w = [r() * 6, r() * 6, r() * 6];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const f = 1 + 0.16 * Math.sin(x * 2.1 + w[0]) * Math.cos(z * 1.7 + w[1]) + 0.08 * Math.sin(y * 3.3 + w[2] + x * 1.3);
-    p.setXYZ(i, x * f, (y < 0 ? y * 0.35 : y * (0.78 + 0.1 * k)) * f, z * f * (0.88 + 0.06 * k));   // flat below, rounded above
-  }
-  g.computeVertexNormals(); return shadeGeo(g, 0.78, 1.12, 0.3);
-});
+// (2026-12-22: broken rock, half sunk, y 0 up to 0.78 + 0.1 k; the snow on it is in its material now, lying where the rock
+// lets it lie, with a torn edge. They were smooth dark balls with a white disc on top.)
+const caveStoneGeo = (k) => geo('cstone' + k, () => { const g = crackGeo(640 + k * 3, 26); g.computeBoundingBox(); const t = g.boundingBox.max.y; g.translate(0, 0.2, 0).scale(1, (0.78 + 0.1 * k) / (t + 0.2), 0.92); return g; });
+const driftMat = () => new THREE.MeshStandardMaterial({ color: 0xeef4ff, map: snowTex(), vertexColors: true, roughness: 0.6, transparent: true, depthWrite: false });   // (its rim fades into the snow it lies on)
+const frostRock = (o = {}) => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o }), { frost: 1, dust: 0x35557f, dustK: 0.3, crack: 0x070d1c, size: 4.5, bump: 1.7, gain: 1.25 });
 const caveCapGeo = () => geo('ccap', () => {           // snow lying over the top of a stone and sliding a little way down
   const g = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), p = g.attributes.position, r = rng(861);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * 1.02, (y - 0.78) * 1.6 + 0.04 * Math.sin(x * 5 + z * 3), z * 1.02); }
@@ -1424,20 +1420,17 @@ const snowCapGeo = () => geo('snowcap2', () => { const g = new THREE.SphereGeome
   return smoothSeams(g); });
 function makeSnowRock(r) {
   const g = new THREE.Group(), s = 1.0 + r() * 0.6, body = new THREE.Group(); g.add(body);
-  const rock = mesh(rockGeo(Math.floor(r() * 3)), softMatV([0x7d8796, 0x6d7685, 0x8a93a1][Math.floor(r() * 3)]), 0, s * 0.6, 0); rock.scale.setScalar(s); body.add(rock);
-  const cap = mesh(snowCapGeo(), mat(0xf4f8ff, { r: 0.8 }), 0, s * 0.95, 0);
-  cap.scale.set(s * 0.85, s * 0.35, s * 0.85); body.add(cap);
+  const rock = mesh(crackRock(Math.floor(r() * 3)), frostRock({ color: [0x7d8796, 0x6d7685, 0x8a93a1][Math.floor(r() * 3)] }), 0, s * 0.5, 0); rock.scale.setScalar(s); body.add(rock);
   return { g, w: 2.2 * s, d: 2.2 * s, h: 1.5 * s, kind: 'snowrock', react() {
-    tween(0.4, k => { body.position.y = Math.sin(Math.PI * k) * 0.5; cap.scale.y = s * 0.35 * (1 + 0.3 * Math.sin(Math.PI * k)); });
+    tween(0.4, k => { body.position.y = Math.sin(Math.PI * k) * 0.5; });
   } };
 }
 // the cave's stones (the film, bar 27.4): dark blue, rounded, a cap of snow; on the tap it hops and catches the icicles' light
 const CAVEROCK = [0x2b3d5e, 0x24344f, 0x33476b, 0x2d4266];
 function makeCaveRock(r) {          // (by a corner: a round stone, half sunk in the ice, a smaller one beside it, snow lying on both)
   const g = new THREE.Group(), s = 0.9 + r() * 0.6, body = new THREE.Group(); g.add(body);
-  const m = new THREE.MeshStandardMaterial({ color: CAVEROCK[Math.floor(r() * CAVEROCK.length)], vertexColors: true, roughness: 0.55 });
+  const m = frostRock({ color: CAVEROCK[Math.floor(r() * CAVEROCK.length)] });
   const k = Math.floor(r() * 3), rock = mesh(caveStoneGeo(k), m, 0, 0, 0); rock.scale.set(s, s * 1.1, s * (0.85 + r() * 0.25)); body.add(rock);
-  const cap = mesh(caveCapGeo(), snowSoftMat(), 0, s * 1.1 * (0.78 + 0.1 * k) * 0.97, 0); cap.scale.set(s * 0.74, s * 0.42, s * 0.74 * rock.scale.z / s); body.add(cap);
   const s2 = s * (0.35 + r() * 0.2), a = r() * 6.28, sm = mesh(caveStoneGeo((k + 1) % 3), m, Math.cos(a) * s * 0.95, 0, Math.sin(a) * s * 0.95); sm.scale.setScalar(s2); body.add(sm);
   return { g, w: 2.1 * s, d: 2.1 * s, h: 1.5 * s, kind: 'caverock', react() {} };
 }
@@ -3150,7 +3143,10 @@ export class World {
     this.props = []; this.boxes = []; this.events = []; this.ev = 0; this.updaters = [];
     this.cornerProp = new Map(); this.uniqueMats = []; this.trees = [];
     this.realObjs = Object.fromEntries(REALZ.map(q => [q[0], []])); this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
-    this.r = rng(20261216);
+    { let f = rng(20261216); this.r = () => f();
+      // (2026-12-22) one run of numbers lays out the whole level, so a change early on used to move every later scene's
+      // things about. From the cave on it goes on from fixed places in the run, whatever was drawn before.
+      this.seek = (n) => { f = rng(20261216 + Math.imul(n, 0x6D2B79F5) | 0); }; }
     for (const [n, c] of [['cave', CAVE], ['aurora', AURORA], ['bath', BATH], ['bw', BW], ['dusk', DUSK], ['sky', SKY], ['street', DRAW], ['pixel', PIXEL], ['washi', WASHI], ['sakura', SAKURA], ['white', WSPACE], ['petal', PETAL], ['park', PARK], ['nurse', NURSE], ['lab', LAB], ['home', HOME], ['shrine', SHRINE], ['hangar', HANGAR], ['hill', HILL], ['launch', LAUNCH], ['void', VOID], ['isle', ISLE], ['stars', STARS]]) this.sweepSet(n, c);
     this.t = 0;
     this.lights();
@@ -3473,7 +3469,7 @@ export class World {
       if (zz === 8) { hiCells.push(i * nz + j); continue; }        // the high ground is one landform of its own (plateau, below)
       lay(zz, true);
       if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < CAVE + 7) lay(1, false);      // the canyon's ground runs on under the cave's first bars, so its end is never in sight before the cave comes (it lies under the ice)
-      if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < AURORA + 2) {      // the cave's floor of clear ice, over the snow (caveMats)
+      if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < AURORA + 2 || zz === 1 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) > CAVE - 5) {      // the cave's floor of clear ice, over the snow (caveMats)
         quad(iceTop, [ax, 0.015, az], [ax, 0.015, bz], [bx, 0.015, bz], [bx, 0.015, az]);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) iceUv.push(x / 14, z / 14);
       }
@@ -3656,8 +3652,8 @@ export class World {
     // snow: soft lumps; in the cave, dark stones capped with snow (the film, bar 27.4: no ice on the ground)
     const ss = this._snowScatter || [];
     if (ss.length) {
-      const lump = new THREE.InstancedMesh(geo('lump', () => new THREE.SphereGeometry(0.5, 16, 8).scale(1, 0.35, 1)), waveMat(snowSoftMat()), ss.length);   // smooth: snow is soft
-      const stone = new THREE.InstancedMesh(rockGeo(2), waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })), ss.length);
+      const lump = new THREE.InstancedMesh(geo('lump', () => driftGeo(711).scale(0.85, 0.5, 0.8)), waveMat(driftMat()), ss.length);   // smooth: snow is soft
+      const stone = new THREE.InstancedMesh(crackRock(2, 16), waveMat(frostRock()), ss.length);
       let nl = 0, ns = 0;
       ss.forEach((p) => {
         q.setFromAxisAngle(v.set(0, 1, 0), p.ry);
@@ -4210,7 +4206,7 @@ export class World {
     this.placeBigTree();
     // the corner pieces: one thing straight ahead of every turn. If you do not turn, you run into it;
     // when you do turn, it answers the tap.
-    for (let k = 1; k < P.length - 1; k++) this.cornerPiece(k);
+    { let far = false; for (let k = 1; k < P.length - 1; k++) { if (!far && P[k].beat >= CAVE) { far = true; this.seek(1504); } this.cornerPiece(k); } }
     // bars 33-48: the standing stones, the swing tree, trees and flowers further out (before the heaps, which keep clear of them)
     this.meadowSet();
     // bars 49-52 the bamboo shallows, bars 53-56 the ice cliff
@@ -4491,7 +4487,7 @@ export class World {
           cubes.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: up ? 0.9 : 0, S, ry: r() * 1.5, when: beat - 1.4 - r() * 0.5 }); }
       }
     };
-    this.topples = 0;
+    this.topples = 0; let far = false;
     // heaps: a few things of one sort pushed together (books with books, toys with toys), heap after heap,
     // the first piece of each heap close to the way, the rest spilling outward; between heaps, a gap of any size
     const STHEMES = [['mound', 'srock', 'spine'], ['srock', 'srock', 'mound'], ['spine', 'mound', 'mound'], ['srock', 'mound', 'mound']];
@@ -4512,6 +4508,7 @@ export class World {
     const DTHEMES = [['stack', 'stack', 'cloth'], ['cushion', 'cushion', 'cloth', 'stack'], ['boxes', 'stack', 'blocks'], ['stack', 'stack', 'cloth', 'cushion'], ['ball', 'blocks', 'stack']];   // the glass rooms: the same room's things, in daylight
     for (let k = 0; k < P.length - 1; k++) {
       const a = P[k], b = P[k + 1], L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      if (!far && a.beat >= CAVE) { far = true; this.seek(23469); }
       if (a.beat < SOIL - 2 && L >= 4 && r() < 0.6) this.topple(a, L, ux, uz, r() < 0.5 ? 1 : -1);
       for (const side of [1, -1]) {
         let s = -0.6 + r() * 1.6;
@@ -4565,11 +4562,9 @@ export class World {
     for (let k = 0; k < 3; k++) canyonMk('rock' + k, crackRock(k, 16), rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })));
     const snowMk = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, waveMat(m)); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.snowObjs.push(o); } };
     const PG = pineGeos();
-    snowMk('mound', geo('mound', () => jitterGeo(new THREE.SphereGeometry(1, 20, 9, 0, Math.PI * 2, 0, Math.PI / 2), 0.05, 710).scale(1.2, 0.55, 1.0)), snowSoftMat());
-    snowMk('sr', rockGeo(2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-    for (let k = 0; k < 3; k++) snowMk('cst' + k, caveStoneGeo(k), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }));
-    snowMk('ccap', geo('ccap2', () => caveCapGeo().clone().scale(1, 0.55, 1)), snowSoftMat());
-    snowMk('cap', snowCapGeo().clone().scale(0.85, 0.35, 0.85), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.8 }));
+    snowMk('mound', geo('mound', () => driftGeo(710).scale(1.7, 1.05, 1.5)), driftMat());
+    snowMk('sr', crackRock(2), frostRock());
+    for (let k = 0; k < 3; k++) snowMk('cst' + k, caveStoneGeo(k), frostRock());
     { const F = PL.pineTreeGeo(2, { H: 4.6 });            // (round 16) the snow's firs: boughs of needle fronds, snow on them
       snowMk('pt', F.leaves, snowable(PL.leafMat(PL.leafTex([0x2f5a4a, 0x365f4f, 0x2b5245, 0x3d6a52], 'needle', 1)), PINESNOW));
       snowMk('pk', F.wood, PL.barkMat(0x5b4537)); }
@@ -4950,12 +4945,10 @@ export class World {
         } else {
           // the cave (the film, bar 27.4): big rounded rocks, dark blue, capped with snow, on both sides and cropped by
           // the picture; each has its own materials so it can thin out while it stands between the camera and the way
-          const H = 2.4 + r() * r() * 5.2, S = 3.5 + r() * 6, rm = new THREE.MeshStandardMaterial({ color: CAVEROCK[Math.floor(r() * CAVEROCK.length)], vertexColors: true, roughness: 0.55, transparent: true, opacity: 1 });
+          const H = 2.4 + r() * r() * 5.2, S = 3.5 + r() * 6, rm = frostRock({ color: CAVEROCK[Math.floor(r() * CAVEROCK.length)], transparent: true, opacity: 1 });
           const cm = new THREE.MeshStandardMaterial({ color: 0xe4eef8, roughness: 0.8, transparent: true, opacity: 1 });
           const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r() * 6.28;
           const k = Math.floor(r() * 3), rock = mesh(caveStoneGeo(k), rm, 0, 0, 0); rock.scale.set(S / 2, H / (0.78 + 0.1 * k), S / 2 * (0.8 + r() * 0.35)); rock.castShadow = false; g.add(rock);
-          const cap = mesh(caveCapGeo(), cm, 0, H * 0.97, 0, false);
-          cap.scale.set(S * 0.36, H * 0.32, S * 0.36 * rock.scale.z / (S / 2)); g.add(cap);
           if (r() < 0.6) { const k2 = (k + 1) % 3, s2 = 0.3 + r() * 0.3, rk = mesh(caveStoneGeo(k2), rm, (r() - 0.5) * S * 0.9, 0, (r() < 0.5 ? -1 : 1) * S * 0.5, false);
             rk.scale.set(S / 2 * s2, H * s2 * 0.8, S / 2 * s2); g.add(rk); }       // a smaller stone leaning on it
           this.root.add(g); show.push(g);
@@ -6022,7 +6015,7 @@ export class World {
     }
     rim.forEach((L, k) => { if (!L.length) return; const im = new THREE.InstancedMesh(crackRock(k, 16), waveMat(rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }))), L.length);
       L.forEach((o, i) => { im.setMatrixAt(i, M.compose(v.set(o.x, o.S * 0.2, o.z), q.setFromEuler(e.set((r() - 0.5) * 0.4, o.ry, (r() - 0.5) * 0.4)), sc.set(o.S * 1.3, o.S * o.h, o.S))); im.setColorAt(i, col.set(o.c)); });
-      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.visible = false; this.root.add(im); this.canyonObjs.push(im); });
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.visible = false; this.root.add(im); this.clipTo('cave', [im], 'old'); this.at(CANYON - 14, () => { im.visible = true; }); this.at(CAVE + SWB, () => { im.visible = false; }); });
     // loose rocks and scrub on the stretch of ground that runs on under the cave: seen only from before the cave comes
     { const L = []; for (let b = CAVE - 0.4; b < CAVE + 6; b += 0.35) { const p = this.posAt(b); for (const side of [1, -1]) { if (r() < 0.25) continue; const lat = 3 + r() * 13, al = (r() - 0.5) * 4, S = 0.35 + r() * r() * 1.5, x = p.x + (-side * lat + al) * Math.SQRT1_2, z = p.z + (side * lat + al) * Math.SQRT1_2;
         if (distToPath(P, x, z) < 1.6 + S) continue; L.push({ x, z, S }); for (let j = 0; j < 2; j++) { const a = r() * 6.28; if (distToPath(P, x + Math.cos(a) * S * 1.5, z + Math.sin(a) * S * 1.5) > 1.6) L.push({ x: x + Math.cos(a) * S * 1.4, z: z + Math.sin(a) * S * 1.4, S: S * (0.25 + r() * 0.35) }); } } }
