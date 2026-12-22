@@ -6,11 +6,13 @@ export class Music {
     this.spb = 60 / chart.audio.bpm;
     this.beat0File = chart.audio.offset_s;
     this.clipStart = chart.audio.clip_start_s ?? this.beat0File - 0.24;
+    this.off = null; this.synced = null;          // (see sync)
     this.ctx = null; this.buffer = null; this.src = null; this.gain = null;
     this.rate = 1;                     // playback speed (auto play only: 0.5-2; the beat clock runs at the same speed)
     this.clock = { mode: 'perf', t0: 0, p0: 0, startBeat: 0 };
     this.latency = (Number(localStorage.getItem('shelter-lat')) || 0) / 1000;
     const v = Number(localStorage.getItem('shelter-vol'));
+    this.busy = new Promise(r => { this.begun = r; });          // (settled when a file is being fetched or unpacked)
     this.vol = Number.isFinite(v) && localStorage.getItem('shelter-vol') !== null ? Math.min(1, Math.max(0, v)) : 0.9;   // this page's own volume (the slider), kept between visits
   }
   setVolume(v) {
@@ -19,39 +21,58 @@ export class Music {
   }
   ensureCtx() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
   heard(perfNow) {
-    const c = this.ctx;
+    const c = this.ctx, plain = c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - perfNow) / 1000;
     if (c.getOutputTimestamp) {
       const ts = c.getOutputTimestamp();
-      if (ts.contextTime > 0 && ts.performanceTime > 0) return ts.contextTime + (perfNow - ts.performanceTime) / 1000;
+      const h = ts.contextTime + (perfNow - ts.performanceTime) / 1000;
+      if (ts.contextTime > 0 && ts.performanceTime > 0 && Math.abs(h - plain) < 0.6) return h;      // (some browsers give a stale or a wrong pair)
     }
-    return c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - perfNow) / 1000;
+    return plain;
+  }
+  // The sound card reports its time in steps, a few milliseconds early or late each time; followed as it is, the line
+  // trembles by that much. So the page's own even clock is what the beat runs on, and it is drawn gently toward the sound
+  // card's: call sync() once a frame. (off: sound card time minus page time, in seconds.)
+  sync(perfNow) {
+    if (!this.ctx || this.clock.mode !== 'ctx' || this.ctx.state !== 'running') return;
+    const raw = this.heard(perfNow) - perfNow / 1000, dt = Math.min(0.1, Math.max(0, (perfNow - (this.synced ?? perfNow)) / 1000)); this.synced = perfNow;
+    if (this.off === null || Math.abs(raw - this.off) > 0.1) { this.off = raw; return; }          // (a real break in the sound: go to it at once)
+    this.off += (raw - this.off) * (1 - Math.exp(-dt * (perfNow < this.clock.p0 ? 20 : 2.5)));    // (quickly before the first note, slowly after)
   }
   beatAt(perfNow) {
     const k = this.clock;
-    if (k.mode === 'ctx') return k.startBeat + (this.heard(perfNow) - k.t0) * this.rate / this.spb;
+    if (k.mode === 'ctx') return k.startBeat + ((this.off === null ? this.heard(perfNow) : perfNow / 1000 + this.off) - k.t0) * this.rate / this.spb;
     return k.startBeat + (perfNow - k.p0) / 1000 * this.rate / this.spb;
   }
   // --- choosing the file
   async idb() { return new Promise((ok, no) => { const r = indexedDB.open('shelter-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
   async save(name, bytes) { try { const d = await this.idb(); d.transaction('f', 'readwrite').objectStore('f').put({ name, bytes }, 'audio'); } catch (e) { /* private mode */ } }
   async loadSaved() { try { const d = await this.idb(); return await new Promise(ok => { const q = d.transaction('f').objectStore('f').get('audio'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
-  async useBytes(bytes) {
+  async useBytes(bytes, mine = false) {       // (mine: nobody else needs these bytes, no copy of the whole file)
     this.ensureCtx();
-    this.buffer = await this.ctx.decodeAudioData(bytes.slice(0));
+    const unpack = this.ctx.decodeAudioData(mine ? bytes : bytes.slice(0)); this.begun(); this.buffer = await unpack;
     if (this.buffer.duration > 300) { this.beat0File = this.chart.audio.offset_s; this.clipStart = this.chart.audio.clip_start_s ?? this.beat0File - 0.24; }
     else { this.beat0File = 0.32; this.clipStart = Math.max(0, this.beat0File - 0.24); }   // standard version, same bars 1-80
   }
   // Returns a label of what was found, or null (then the page shows the file picker).
   async find() {
     const s = await this.loadSaved();
-    if (s && s.bytes) { try { await this.useBytes(s.bytes); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
+    if (s && s.bytes) { try { await this.useBytes(s.bytes, true); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
     if (this.localUrl) {
       try {
-        const r = await fetch(this.localUrl, { cache: 'no-store' });
-        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer()); return '短片版（自带）'; }
+        const get = fetch(this.localUrl); this.begun(); const r = await get;
+        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer(), true); return '短片版（自带）'; }
       } catch (e) { /* not on this machine */ }
     }
     return null;
+  }
+  // --- the sound of a clear: a file beside the page (not in the repository, like the song); without it nothing sounds
+  async cue(url) {
+    if (this.mute) return;
+    try { const r = await fetch(url); if (r.ok) this.cueBuf = await this.ensureCtx().decodeAudioData(await r.arrayBuffer()); } catch (e) { /* no such file: silent */ }
+  }
+  ring(delay = 0) {
+    if (this.mute || !this.cueBuf || !this.ctx || this.ctx.state !== 'running') return;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.cueBuf; g.gain.value = this.vol; src.connect(g).connect(this.ctx.destination); src.start(this.ctx.currentTime + delay);
   }
   // --- playing: call start() inside the tap handler (iOS needs the gesture)
   async start(startBeat) {
@@ -59,7 +80,7 @@ export class Music {
     const resumed = this.ctx.resume().catch(() => {});
     await Promise.race([resumed, new Promise(r => setTimeout(r, 250))]);
     const lead = 0.15, k = this.clock;
-    k.startBeat = startBeat;
+    k.startBeat = startBeat; this.off = null; this.synced = null;
     if (this.ctx.state === 'running') { k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0); }
     else k.mode = 'perf';
     k.p0 = performance.now() + lead * 1000;
@@ -77,12 +98,13 @@ export class Music {
     src.start(at, this.clipStart + Math.max(0, this.ctx.currentTime - when) * this.rate);
     this.src = src; this.gain = g;
   }
-  stop(fade) {
+  stop(fade, tape = false) {               // (tape: it also slows down as it goes, like a tape running out)
     if (!this.src) return;
     const src = this.src, g = this.gain; this.src = null;
     const t = this.ctx.currentTime;
     g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
     g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
+    if (tape) { const r = src.playbackRate; r.setValueAtTime(r.value, t); r.linearRampToValueAtTime(r.value * 0.35, t + fade); }
     try { src.stop(t + Math.max(0.03, fade) + 0.05); } catch (e) { /* already stopped */ }
   }
 }

@@ -2,8 +2,23 @@
 // Every word is said to the player. index.html marks its words with data-i18n="key"; main.js asks t('key', {..}).
 export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 const S = {
-  sub:        ['跳舞的线 · 跟着节奏点击转弯', 'Dancing Line · tap to turn on the beat', 'ダンシングライン · リズムに合わせてタップで曲がる'],
-  loading:    ['正在加载……', 'Loading…', '読み込み中…'],
+  pageTitle:  ['Shelter · 跳舞的线', 'Shelter · Dancing Line', 'Shelter · ダンシングライン'],
+  sub:        ['跟着节奏点击转弯', 'Tap to turn on the beat', 'リズムに合わせてタップで曲がる'],
+  start:      ['开始', 'Start', 'スタート'],
+  placesShort:['场景', 'Places', 'シーン'],
+  places:     ['选择场景', 'Choose a place', 'シーンを選ぶ'],
+  placesLocked: ['亲手从头打通一次后，就能从任意场景开始。', 'Clear the level once by hand, from the start, and you can begin at any of these.', '最初から自力で一度クリアすると、好きなシーンから始められます。'],
+  stoppedAt:  ['停在「{n}」', 'Stopped at {n}', '「{n}」でストップ'],
+  nowAt:      ['「{n}」 · {p}%', '{n} · {p}%', '「{n}」 · {p}%'],
+  bestMark:   ['最佳', 'Best', 'ベスト'],
+  tab_play:   ['操作', 'Play', 'プレイ'],
+  tab_sound:  ['声音', 'Sound', 'サウンド'],
+  tab_pic:    ['画面', 'Picture', '画面'],
+  tab_about:  ['关于', 'About', '情報'],
+  guideNote:  ['在地上画出要走的路，拐角有圆圈提示。', 'Draws the way on the floor, with a ring at every corner.', '進む道を地面に描き、曲がり角を輪で知らせます。'],
+  autoNote:   ['线自己走完全程，不计入纪录。', 'The line plays by itself; nothing is recorded.', '線が自動で進みます。記録には残りません。'],
+  calmNote:   ['部分场景有闪光，对光敏感请打开。', 'Some scenes flash. Turn this on if you are sensitive to light.', '一部に点滅する場面があります。光に敏感な方はオンにしてください。'],
+  loading:    ['戴上耳机，效果更好', 'Best with headphones on', 'ヘッドホン推奨'],
   mute:       ['静音', 'Muted', 'ミュート'],
   pick:       ['选择 Shelter 的音乐文件', 'Choose your Shelter music file', 'Shelter の音楽ファイルを選ぶ'],
   silent:     ['先不放音乐，直接玩', 'Play without music', '音楽なしで遊ぶ'],
@@ -13,20 +28,19 @@ const S = {
   credit:     ['音乐：Porter Robinson & Madeon - Shelter', 'Music: Porter Robinson & Madeon - Shelter', '音楽：Porter Robinson & Madeon - Shelter'],
   T_touch:    ['点击屏幕', 'Tap', 'タップして'],
   T_key:      ['点击屏幕或按 F ', 'Click or press F', 'クリックか F キーで'],
+  T_card:     ['按 F ', 'Press F', 'F キーで'],
   h_start:    ['{T}开始', '{T} to start', '{T}スタート'],
   h_revive:   ['{T}从复活点继续', '{T} to go on from the checkpoint', '{T}チェックポイントから再開'],
   h_again:    ['{T}从头再来', '{T} to play again', '{T}もう一度'],
   h_retry:    ['{T}再来一次', '{T} to try again', '{T}もう一度'],
-  p_touch:    ['点击屏幕继续', 'Tap to resume', 'タップで再開'],
-  p_key:      ['点击屏幕，或按 P 继续', 'Click or press P to resume', 'クリックか P キーで再開'],
-  stages:     ['选择从哪里开始', 'Choose where to start', 'スタート地点を選ぶ'],
-  stageFrom:  ['从「{n}」开始', 'Start from {n}', '「{n}」から始める'],
+  p_key:      ['按 P 继续', 'Press P to resume', 'P キーで再開'],
   clearedRun: ['通关', 'Cleared', 'クリア'],
   perfect:    ['完美通关', 'PERFECT', 'パーフェクト'],
   perfectNote:['三顶皇冠，全部钻石，一次也没有复活', 'All three crowns, every diamond, no revives', '王冠3つ、ダイヤ全部、復活なし'],
   newRec:     ['新纪录', 'New best', '新記録'],
   newRecPrev: ['新纪录 · 之前 {p}%', 'New best · was {p}%', '新記録 · 前回 {p}%'],
   best:       ['最佳 {p}%', 'Best {p}%', 'ベスト {p}%'],
+  notPerfect: ['中途复活过，不算完美通关', 'You revived on the way, so this is not a perfect clear', '途中で復活したので、パーフェクトではありません'],
   autoDemo:   ['自动演示 · 不计入纪录', 'Auto play · not recorded', 'オートプレイ · 記録には残りません'],
   retry:      ['重来', 'Retry', 'リトライ'],
   revive:     ['复活', 'Revive', '復活'],
@@ -36,7 +50,7 @@ const S = {
   resume:     ['继续', 'Resume', '再開'],
   restart:    ['重来', 'Restart', 'やり直す'],
   settings:   ['设置', 'Settings', '設定'],
-  home:       ['回到标题', 'Title', 'タイトルへ'],
+  home:       ['回到标题', 'Back to title', 'タイトルへ'],
   lang:       ['语言', 'Language', '言語'],
   quality:    ['画质', 'Quality', '画質'],
   q_auto:     ['自动', 'Auto', '自動'],
@@ -51,8 +65,10 @@ const S = {
   skin:       ['皮肤', 'Skin', 'スキン'],
   sk_glow:    ['发光', 'Glow', '発光'],
   sk_plain:   ['朴素', 'Plain', 'シンプル'],
+  sk_flow:    ['流光', 'Flow', '流光'],
   sk_phones:  ['耳机', 'Headphones', 'ヘッドホン'],
-  sk_locked:  ['耳机：完美通关一次后解锁', 'Headphones: unlock with one perfect clear', 'ヘッドホン：パーフェクトクリアで解放'],
+  au_locked:  ['完美通关一次后解锁', 'Unlocks with one perfect clear', 'パーフェクトクリアで解放'],
+  sk_locked:  ['流光、耳机：完美通关一次后解锁', 'Flow and Headphones: unlock with one perfect clear', '流光・ヘッドホン：パーフェクトクリアで解放'],
   volume:     ['音量', 'Volume', '音量'],
   latency:    ['声音延迟', 'Audio delay', '音の遅延'],
   latNote:    ['戴蓝牙耳机、总觉得点了却算晚时，往右调。', 'With Bluetooth headphones, or if your taps keep counting as late, move it right.', 'Bluetooth イヤホン使用時や、タップが遅れて判定されるときは右へ。'],
@@ -70,35 +86,41 @@ const S = {
   clear:      ['清除', 'Clear', '消去'],
   clearSure:  ['再点一次确认', 'Tap again to confirm', 'もう一度押して確定'],
   clearDone:  ['已清除', 'Cleared', '消去しました'],
-  on:         ['开', 'On', 'オン'],
-  off:        ['关', 'Off', 'オフ'],
-  done:       ['完成', 'Done', '完了'],
   inspired:   ['灵感来自短片《Shelter》（A-1 Pictures）', 'Inspired by the short film Shelter (A-1 Pictures)', '短編アニメ『Shelter』（A-1 Pictures）から着想'],
   fan:        ['粉丝自制，非商业作品', 'A fan-made, non-commercial work', 'ファンメイドの非商用作品'],
-  flashWarn:  ['部分场景有闪光，对光敏感请打开「减少闪烁」', 'Some scenes flash. If you are sensitive to light, turn on “Fewer flashes”.', '一部に点滅する場面があります。光に敏感な方は「フラッシュを減らす」をオンにしてください。'],
   author:     ['关于作者', 'About the author', '作者について'],
   authorLine: ['这一关由 @ycdjry 制作', 'This level was made by @ycdjry', 'このステージは @ycdjry が作りました'],
   authorGo:   ['去 X（推特）主页', 'Visit on X (Twitter)', 'X（Twitter）を見る'],
   back:       ['返回', 'Back', '戻る'],
   fpsUnit:    ['帧', 'fps', 'fps'],
+  bars:       ['进度条', 'Progress bars', '進行バー'],
+  b_hover:    ['自动隐藏', 'Auto-hide', '自動で隠す'],
+  b_always:   ['一直显示', 'Always', '常に表示'],
+  b_never:    ['不显示', 'Never', '表示しない'],
+  bn_mouse:   ['鼠标移到画面顶端或底端时出现。', 'They appear when the mouse is at the top or the bottom of the picture.', 'マウスを画面の上端か下端に動かすと出ます。'],
+  bn_touch:   ['暂停时出现。', 'They appear while the game is paused.', '一時停止中に出ます。'],
+  bn_never:   ['自动演示的跳转和倍速也会一起隐藏。', 'This also hides jumping and speed in auto play.', 'オートプレイの移動と速度も隠れます。'],
+  bn_drag:    ['通关以后，最上面的进度条能拖动，拖到哪儿就从哪儿继续。', ' Once you have cleared the level, drag the line along the top to go on from anywhere.', 'クリア後は、上のバーをドラッグした所から再開できます。'],
   speed:      ['倍速', 'Speed', '速度'],
   autoBar:    ['自动演示：拖动进度条跳转', 'Auto play: drag the bar to jump', 'オートプレイ：バーをドラッグで移動'],
 };
 const STAGE = {
-  zh: ['卧室', '玻璃温室', '大地', '峡谷', '雪地', '冰洞', '极光', '草原', '竹林', '冰脊', '浴室', '黑白树林', '黄昏卧室', '线稿街道', '和室', '樱花小路', '紫色漩涡', '公园', '儿童房', '书房', '圣诞', '神社', '机库', '山坡', '发射', '黑暗', '镜湖', '星海'],
-  en: ['Bedroom', 'Glasshouse', 'Earth', 'Canyon', 'Snowfield', 'Ice Cave', 'Aurora', 'Meadow', 'Bamboo', 'Ice Ridge', 'Bath', 'Monochrome Wood', 'Dusk Bedroom', 'Sketched Street', 'Tatami Room', 'Sakura Lane', 'Violet Vortex', 'Park', 'Nursery', 'Study', 'Christmas', 'Shrine', 'Hangar', 'Hillside', 'Launch', 'Darkness', 'Mirror Lake', 'Sea of Stars'],
-  ja: ['寝室', 'ガラスの温室', '大地', '峡谷', '雪原', '氷の洞窟', 'オーロラ', '草原', '竹林', '氷の尾根', '浴室', 'モノクロの森', '夕暮れの寝室', '線画の街', '和室', '桜の小道', '紫の渦', '公園', '子ども部屋', '書斎', 'クリスマス', '神社', '格納庫', '丘', '打ち上げ', '暗闇', '鏡の湖', '星の海'],
+  zh: ['卧室', '玻璃温室', '大地', '峡谷', '雪树', '冰洞', '极光', '草原', '竹林', '冰脊', '浴室', '黑白树林', '黄昏卧室', '线稿街道', '和室', '樱花小路', '紫色漩涡', '公园', '儿童房', '书房', '圣诞', '神社', '机库', '山坡', '发射', '黑暗', '镜湖', '星海'],
+  en: ['Bedroom', 'Glasshouse', 'Earth', 'Canyon', 'Snowy Trees', 'Ice Cave', 'Aurora', 'Meadow', 'Bamboo', 'Ice Ridge', 'Bath', 'Monochrome Wood', 'Dusk Bedroom', 'Sketched Street', 'Tatami Room', 'Sakura Lane', 'Violet Vortex', 'Park', 'Nursery', 'Study', 'Christmas', 'Shrine', 'Hangar', 'Hillside', 'Launch', 'Darkness', 'Mirror Lake', 'Sea of Stars'],
+  ja: ['寝室', 'ガラスの温室', '大地', '峡谷', '雪の木', '氷の洞窟', 'オーロラ', '草原', '竹林', '氷の尾根', '浴室', 'モノクロの森', '夕暮れの寝室', '線画の街', '和室', '桜の小道', '紫の渦', '公園', '子ども部屋', '書斎', 'クリスマス', '神社', '格納庫', '丘', '打ち上げ', '暗闇', '鏡の湖', '星の海'],
 };
 const KEY = 'shelter.lang', IX = { zh: 0, en: 1, ja: 2 };
+// the first visit speaks the browser's or the phone's own language, English if it is none of the three (Jerry 2026-12-22 04:19);
+// a language the player picks is kept and wins from then on
 export let LANG = (() => { try { const v = localStorage.getItem(KEY); if (IX[v] !== undefined) return v; } catch {}
-  const n = (navigator.language || 'zh').toLowerCase(); return n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en'; })();
+  const n = (navigator.language || 'en').toLowerCase(); return n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en'; })();
 export function t(k, a = {}) { const r = S[k]; let s = r ? r[IX[LANG]] : k; for (const q in a) s = s.split('{' + q + '}').join(a[q]); return s; }
 export const stageName = (i) => STAGE[LANG][i] || STAGE.zh[i];
 const DOC = { zh: 'zh-CN', en: 'en', ja: 'ja' };
 export function applyDom(root = document) {
-  document.documentElement.lang = DOC[LANG];
+  document.documentElement.lang = DOC[LANG]; document.title = t('pageTitle');
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
-  for (const el of root.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
-  for (const el of root.querySelectorAll('[data-i18n-label]')) el.dataset.label = t(el.dataset.i18nLabel);
+  for (const el of root.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
+  document.documentElement.dataset.words = LANG;      // (index.html keeps the words out of sight until now: no flash of another language)
 }
 export function setLang(l) { if (IX[l] === undefined) return; LANG = l; try { localStorage.setItem(KEY, l); } catch {} applyDom(); }

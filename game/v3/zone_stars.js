@@ -3,20 +3,22 @@
 // near dust going by fast; veils of nebula far beneath, sliding slowly; a burst of sparks at each tap. Far ahead, from
 // the first moment, a pyramid of light hangs in space, a second one inverted under it; it grows as the line comes,
 // its door opens in light, and the line goes in and comes to rest in its heart.
+// (2026-12-22, Jerry: the last part had become too crowded, the pyramid is to be as it first was, and the name a
+// constellation of the sky's own stars.) So: the pyramid of light, the stars, the veils, a few small crystals; no more.
 // world.js calls: flightBuild(ctx) inside finaleSet, flightUpdate(F, ...) every frame, flightTap(F, x, y, z).
 import * as THREE from 'three';
 
 const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 function starPoints(pos, seed, px) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aS', new THREE.BufferAttribute(seed, 3));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px }, uK: { value: 1 } },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: px, uK: { value: 1 } },
     vertexShader: `attribute vec3 aS; uniform float uT, uPx; varying float vA; varying vec3 vC;
       void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        float px = min(uPx * aS.x / -mv.z, uPx * 0.02); gl_PointSize = max(px, 1.6);   // (never a great white disc when one drifts past the camera)
-        vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px / 1.6 + 0.35);
+        float px = min(uPx * aS.x / max(-mv.z, 0.1), uPx * 0.02); gl_PointSize = max(px, 3.0);   // (never a great white disc when one drifts past the camera)
+        vA = (0.55 + 0.45 * sin(uT * (0.8 + aS.y * 2.0) + aS.y * 60.0)) * min(1.0, px * px / 9.0 + 0.16);     // (never under three pixels: a point of one or two is a square; a far star is dimmer instead)
         vC = aS.z < 0.25 ? vec3(1.0, 0.86, 0.72) : aS.z < 0.5 ? vec3(0.78, 0.84, 1.0) : aS.z < 0.72 ? vec3(1.0, 0.78, 0.92) : vec3(1.0); }`,
-    fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0); if (a < 0.03) discard; gl_FragColor = vec4(max(vC * a * vA * uK, 0.0), 1.0); }` });
-  const p = new THREE.Points(g, m); p.frustumCulled = false; return p;
+    fragmentShader: `uniform float uK; varying float vA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = (exp(-d * d * 6.0) + 0.3 * exp(-d * 3.0)) * (1.0 - smoothstep(0.65, 1.0, d)); if (a < 0.004) discard; gl_FragColor = vec4(max(vC * a * vA * uK, 0.0), 1.0); }` });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.onBeforeRender = (rn) => { const t = rn.getRenderTarget(); px.value = t ? t.height : rn.domElement.height; }; return p;
 }
 function nebula(size, seedv, cols, gain) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide,
@@ -60,69 +62,69 @@ const glowTex = () => { if (GT) return GT; const cv = document.createElement('ca
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return GT = new THREE.CanvasTexture(cv); };
 const glowSprite = (col, size, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.scale.setScalar(size); return s; };
 
+// The signature (Jerry 2026-12-22: "a constellation made of a few of the background's own stars, twinkling", not
+// something laid over the picture). Thirty stars of the sky at the right of the pyramid: they are there from the first
+// moment of the flight, among all the others and no different from them. As the pyramid comes near they brighten one
+// after another, each with a twinkle, and the thinnest of lines goes from star to star, as on a chart of the sky:
+// Y C D J R Y. Then the lines fade and they are stars again. They stand still in the sky (it is infinitely far).
+// Each letter: its stars [x, y] in a box 1 high, and the lines between them.
+const CHART = {
+  Y: [0.86, [[0, 1], [0.42, 0.52], [0.86, 0.96], [0.4, 0]], [[0, 1], [2, 1], [1, 3]]],
+  C: [0.78, [[0.78, 0.86], [0.42, 1], [0.05, 0.7], [0, 0.32], [0.36, 0], [0.76, 0.12]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]],
+  D: [0.78, [[0.02, 1], [0.52, 0.86], [0.78, 0.46], [0.5, 0.08], [0, 0]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]],
+  J: [0.6, [[0.6, 1], [0.58, 0.34], [0.3, 0], [0, 0.22]], [[0, 1], [1, 2], [2, 3]]],
+  R: [0.76, [[0.02, 1], [0.56, 0.94], [0.68, 0.68], [0.02, 0.48], [0, 0], [0.76, 0.02]], [[0, 1], [1, 2], [2, 3], [0, 3], [3, 4], [3, 5]]] };
+const NAME = 'YCDJRY';
+// where it stands: the way the camera looks at beat 478 (yaw, pitch) and how far from there, in degrees; and its width
+// (Jerry 2026-12-22: on a phone, and in a window that is not full screen, a part of it was cut off.) x: its middle, h: half its
+// width, both as parts of the distance ahead; el, er: how far the drifting camera carries it to the left and to the right while
+// it is read; edge: half a picture's height at that camera. skyPlace makes it smaller, and moves it, until all of it stays inside
+const PLACE = { wide: { yaw: 63.7, pitch: -20.7, y: 12, x: 0.315, h: 0.287, el: 0.08, er: 0.085, edge: 0.404 * 0.93 }, tall: { yaw: 52, pitch: -26.7, y: 25, x: 0.02, h: 0.27, el: 0.085, er: 0.045, edge: 0.7 * 0.94 } };
+function constellation(px) {
+  let rs = 20261222; const r = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296, S = [], L = [];      // stars [x, y, size, seed, when], lines [a, b, when]
+  let x0 = 0, k = 0; const n = [...NAME].reduce((s, ch) => s + CHART[ch][1].length, 0);
+  for (const ch of NAME) { const [w, P, E] = CHART[ch], at = S.length; for (const [x, y] of P) S.push([x0 + x + (r() - 0.5) * 0.09, y + (r() - 0.5) * 0.11, r() < 0.36 ? 1.35 + r() * 0.35 : 0.8 + r() * 0.3, r(), k++ / n]); for (const [a, b] of E) L.push([at + a, at + b]); x0 += w + 0.42; }
+  const W = x0 - 0.42, X = (s) => (s[0] - W / 2) / W, Yy = (s) => (s[1] - 0.5) / W;
+  const u = { uT: { value: 0 }, uK: { value: 0 }, uG: { value: 0 }, uF: { value: 1 }, uPx: px, uR: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uSz: { value: 1 } };
+  const far = `uniform vec3 uR, uU, uD; vec4 sky(vec2 q) { vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * (uD + uR * q.x + uU * q.y), 1.0); p.z = p.w * 0.99999; return p; }`;      // (a direction, not a place)
+  const g = new THREE.Group(), pos = [], sd = []; for (const s of S) { pos.push(X(s), Yy(s), 0); sd.push(s[2], s[3], s[4]); }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('aS', new THREE.Float32BufferAttribute(sd, 3));
+  const stars = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: u,
+    vertexShader: `attribute vec3 aS; uniform float uT, uG, uPx, uSz; varying float vA, vB; varying vec3 vC; ${far}
+      void main() { gl_Position = sky(position.xy);
+        float t = uG * 1.35 - aS.z, on = smoothstep(0.0, 0.16, t), wake = on * exp(-max(t, 0.0) * 7.0);      // each in its turn, with one bright twinkle as it wakes
+        float tw = 0.5 + 0.5 * sin(uT * (1.5 + aS.y * 2.4) + aS.y * 60.0), deep = mix(0.45, 0.42, on);
+        vA = (mix(0.5, 0.95, on) + 0.9 * wake) * (1.0 - deep * (1.0 - tw)); vB = on * (0.35 + 0.65 * tw) + wake;
+        gl_PointSize = max(uPx * uSz * aS.x * mix(0.0105, 0.034, on) * (1.0 + 0.5 * wake), 3.0);
+        vC = aS.y < 0.3 ? vec3(1.0, 0.88, 0.74) : aS.y < 0.6 ? vec3(0.8, 0.87, 1.0) : aS.y < 0.8 ? vec3(1.0, 0.82, 0.92) : vec3(1.0); }`,
+    fragmentShader: `uniform float uK; varying float vA, vB; varying vec3 vC;
+      void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float d = length(q), on = clamp(vB, 0.0, 1.5), w = mix(6.0, 40.0, clamp(vB * 3.0, 0.0, 1.0));      // small and round among the others; awake, a clear point in a soft light, with four fine rays
+        float a = exp(-d * d * w) + mix(0.3, 0.16, clamp(vB * 3.0, 0.0, 1.0)) * exp(-d * 4.0) + on * 0.4 * (exp(-abs(q.x) * 34.0) * exp(-abs(q.y) * 4.2) + exp(-abs(q.y) * 34.0) * exp(-abs(q.x) * 4.2));
+        a *= 1.0 - smoothstep(0.65, 1.0, d); if (a * vA < 0.004) discard; gl_FragColor = vec4(clamp(vC * a * vA * uK * 1.5, 0.0, 3.0), 1.0); }` }));
+  // the lines, each a hair of light that stops short of its stars
+  const lp = [], ld = [], li = []; for (const [a, b] of L) { const A = S[a], B = S[b], ax = X(A), ay = Yy(A), bx = X(B), by = Yy(B), l = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / l, ny = (bx - ax) / l, i = lp.length / 3, t0 = Math.max(A[4], B[4]);
+    for (const [e, sd2] of [[0, -1], [0, 1], [1, 1], [1, -1]]) { const q = e ? 1 - 0.011 / l : 0.011 / l; lp.push(ax + (bx - ax) * q, ay + (by - ay) * q, sd2); ld.push(nx * sd2, ny * sd2, e, t0); } li.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('aL', new THREE.Float32BufferAttribute(ld, 4)); lg.setIndex(li);
+  const lines = new THREE.Mesh(lg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: u,
+    vertexShader: `attribute vec4 aL; uniform float uG; varying float vS, vE, vK; ${far} void main() { gl_Position = sky(position.xy + aL.xy * 0.0016); vS = position.z; vE = aL.z; vK = clamp((uG * 1.35 - aL.w - 0.04) / 0.16, 0.0, 1.0); }`,
+    fragmentShader: `uniform float uK, uF; varying float vS, vE, vK; void main() { float a = max(1.0 - vS * vS, 0.0) * step(vE, vK) * step(0.001, vK); gl_FragColor = vec4(vec3(0.72, 0.8, 1.0) * a * 0.5 * uF * uK, 1.0); }` }));
+  for (const o of [lines, stars]) { o.frustumCulled = false; o.renderOrder = -3; g.add(o); }
+  g.userData.u = u; return g;
+}
+function skyPlace(u, asp) {
+  const wide = asp > 1, P = wide ? PLACE.wide : PLACE.tall, m = P.edge * asp, h = Math.min(P.h, wide ? P.h * Math.max(0.5, m / 0.687) : m - (P.el + P.er) / 2), x = Math.max(Math.min(P.x, m - P.er - h), P.el + h - m), d = Math.PI / 180, ya = P.yaw * d, pi = P.pitch * d, F = new THREE.Vector3(Math.sin(ya) * Math.cos(pi), Math.sin(pi), Math.cos(ya) * Math.cos(pi)), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
+  const D = F.clone().addScaledVector(R, x).addScaledVector(U, Math.tan(P.y * d)), k = 2 * h / D.length(); D.normalize();
+  const c = Math.cos(0.07), q = Math.sin(0.07), R2 = R.clone().multiplyScalar(c).addScaledVector(U, q); U.multiplyScalar(c).addScaledVector(R, -q); R.copy(R2);      // (a little aslant: nobody wrote it there)
+  u.uD.value.copy(D); u.uR.value.copy(R).multiplyScalar(k); u.uU.value.copy(U).multiplyScalar(k); u.uSz.value = wide ? Math.sqrt(h / P.h) : 0.62;
+}
+function signUpdate(fl, t, beat, inK) {
+  const s = fl.sign; if (!s) return; s.visible = inK > 0.02; if (!s.visible) return;
+  const u = s.userData.u, asp = window.innerWidth / window.innerHeight; if (s.userData.asp !== asp) skyPlace(u, s.userData.asp = asp);
+  u.uT.value = t; u.uK.value = inK; u.uG.value = Math.min(1, Math.max(0, (beat - 472.4) / 4.4)); u.uF.value = 1 - sm(481.4, 483.6, beat);
+}
 // ctx: { world, r, Y, add, mids, F, STARS, low }
-// The signature (Jerry 2026-12-21 13:15): as the line nears the pyramid, stars come in from all over the sky and
-// settle into the author's handle, a constellation in the open sky beside the pyramid; it holds for six beats, then
-// its stars stream into the pyramid's heart ahead of the line. It hangs at a fixed place in the picture (the sky is
-// far: it does not slide as the line flies), clear of the line and of the pyramid.
-const SIGN = '@ycdjry';
-function signPoints(px) {
-  const arc = (cx, cy, r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; o.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, i % 3 === 0 || i === n]); } return o; };
-  const G = {
-    '@': { w: 1.0, s: [arc(0.5, 0.31, 0.19, 0, 360, 12), [[0.69, 0.5], [0.69, 0.2], [0.76, 0.12], [0.86, 0.14]].concat(arc(0.5, 0.31, 0.48, -6, 312, 22))] },
-    y: { w: 0.6, s: [[[0, 0.62], [0.3, 0.02]], [[0.6, 0.62], [0.3, 0.02], [0.2, -0.2], [0.1, -0.3], [-0.02, -0.3]]] },
-    c: { w: 0.56, s: [arc(0.31, 0.31, 0.31, 50, 310, 12)] },
-    d: { w: 0.66, s: [arc(0.31, 0.31, 0.31, 0, 360, 15), [[0.62, 1.0], [0.62, 0]]] },
-    j: { w: 0.36, s: [[[0.22, 0.62], [0.22, -0.12], [0.16, -0.26], [0.04, -0.31], [-0.06, -0.28]], [[0.22, 0.88]]] },
-    r: { w: 0.46, s: [[[0, 0.62], [0, 0]], [[0, 0.42], [0.1, 0.56], [0.24, 0.62], [0.4, 0.58]]] } };
-  let rs = 20261221; const r = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const P = []; let x0 = 0;                                  // [x, y, node]
-  for (const ch of SIGN) { const g = G[ch];
-    for (const st of g.s) {
-      if (st.length === 1) { P.push([x0 + st[0][0], st[0][1], 1]); continue; }
-      for (let i = 0; i < st.length; i++) { const a = st[i]; if (a[2] !== false) P.push([x0 + a[0], a[1], 1]);
-        if (i < st.length - 1) { const b = st[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 0.034));
-          for (let k = 1; k < n + (b[2] === false ? 1 : 0); k++) { const u = k / n; P.push([x0 + a[0] + (b[0] - a[0]) * u + (r() - 0.5) * 0.016, a[1] + (b[1] - a[1]) * u + (r() - 0.5) * 0.016, 0]); } } } }
-    x0 += g.w + 0.17; }
-  const W = x0 - 0.17, n = P.length, pos = new Float32Array(n * 3), st = new Float32Array(n * 3), sd = new Float32Array(n * 4);
-  P.forEach(([x, y, node], i) => { pos[i * 3] = (x - W / 2) / W; pos[i * 3 + 1] = (y - 0.33) / W; pos[i * 3 + 2] = 0;
-    const a = r() * 6.283, d = 0.9 + r() * 1.6; st[i * 3] = Math.cos(a) * d; st[i * 3 + 1] = Math.sin(a) * d * 0.7 + 0.25; st[i * 3 + 2] = (r() - 0.5) * 1.6;
-    sd[i * 4] = node ? 0.017 + r() * 0.005 : 0.0078 + r() * 0.003; sd[i * 4 + 1] = r(); sd[i * 4 + 2] = (x / W) * 0.45 + r() * 0.2; sd[i * 4 + 3] = r(); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aFrom', new THREE.BufferAttribute(st, 3)); g.setAttribute('aS', new THREE.BufferAttribute(sd, 4));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false,
-    uniforms: { uT: { value: 0 }, uPx: { value: px }, uG: { value: 0 }, uL: { value: 0 }, uSz: { value: 1 }, uSink: { value: new THREE.Vector3() } },
-    vertexShader: `attribute vec3 aFrom; attribute vec4 aS; uniform float uT, uPx, uG, uL, uSz; uniform vec3 uSink; varying float vA; varying vec3 vC; varying float vN;
-      void main() {
-        float g = smoothstep(aS.z, aS.z + 0.35, uG); g = 1.0 - (1.0 - g) * (1.0 - g);          // each star in its turn, left to right, easing in
-        float l = smoothstep(aS.w * 0.55, aS.w * 0.55 + 0.45, uL); l = l * l;                     // and away into the pyramid's heart, in no order
-        vec3 p = mix(aFrom, position, g); p.xy += 0.004 * vec2(sin(uT * 0.7 + aS.y * 40.0), cos(uT * 0.6 + aS.y * 23.0)) * g;
-        p = mix(p, uSink, l);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-        float tw = 0.72 + 0.28 * sin(uT * (1.2 + aS.y * 2.6) + aS.y * 60.0);
-        vN = step(0.014, aS.x); gl_PointSize = max(uPx * uSz * aS.x * (1.0 + 1.6 * (1.0 - g)) * (1.0 - 0.6 * l), 1.8);
-        vA = tw * smoothstep(0.0, 0.25, g) * (1.0 - smoothstep(0.75, 1.0, l)) * (0.55 + 0.45 * g);
-        vC = aS.y < 0.3 ? vec3(1.0, 0.88, 0.74) : aS.y < 0.6 ? vec3(0.82, 0.88, 1.0) : aS.y < 0.8 ? vec3(1.0, 0.8, 0.92) : vec3(1.0); }`,
-    fragmentShader: `varying float vA; varying vec3 vC; varying float vN;
-      void main() { vec2 q = (gl_PointCoord - 0.5) * 2.0; float d = length(q);
-        float a = exp(-d * d * 7.0) + 0.25 * exp(-d * 3.0);
-        a += vN * 0.5 * (exp(-abs(q.x) * 14.0) * exp(-abs(q.y) * 2.6) + exp(-abs(q.y) * 14.0) * exp(-abs(q.x) * 2.6));   // the brighter ones have a small cross of rays
-        if (a * vA < 0.02) discard; gl_FragColor = vec4(max(vC * a * vA, 0.0) * (1.5 + 1.3 * vN), 1.0); }` });
-  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 6; return p;
-}
-function signUpdate(fl, t, beat) {
-  const s = fl.sign; if (!s) return; const G = sm(471.4, 475.6, beat), L = sm(481.6, 484.6, beat);
-  s.visible = G > 0.001 && L < 0.999; if (!s.visible) return;
-  const u = s.material.uniforms; u.uT.value = t; u.uG.value = G; u.uL.value = L;
-  if (!s.userData.hooked) { s.userData.hooked = true;          // placed from the camera that is drawing it (world.js only knows where the camera is, not where it looks)
-    s.onBeforeRender = (rn, sc, cam) => { if (!cam.isPerspectiveCamera) return;
-      const D = 60, hh = D * Math.tan(cam.fov * Math.PI / 360), hw = hh * cam.aspect, wide = cam.aspect > 1, T = s.material.uniforms.uT.value;
-      const w = wide ? hw * 0.8 : hw * 1.5;                     // its width: two fifths of a wide picture, three quarters of a tall one
-      s.position.set(wide ? hw * 0.5 : 0, (wide ? hh * 0.52 : hh * 0.62) + Math.sin(T * 0.4) * 0.25, -D).applyMatrix4(cam.matrixWorld);
-      s.quaternion.setFromRotationMatrix(cam.matrixWorld); s.scale.setScalar(w); s.updateMatrixWorld(true); u.uSz.value = wide ? 1 : 0.7;
-      u.uSink.value.set(fl.end.x, fl.coreY, fl.end.z); s.worldToLocal(u.uSink.value); }; }
-}
 export function flightBuild(ctx) {
-  const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = window.innerHeight, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0, b0: STARS };
+  const { world, r, Y, add, mids, F, STARS, low } = ctx, zn = 'stars', px = { value: window.innerHeight }, M = mids(STARS - 2, 9999), fl = F.flight = { tapI: 0, b0: STARS };
   if (!M.length) return;
   const endP = world.posAt(485.5), preP = world.posAt(483.5), dir = new THREE.Vector3(endP.x - preP.x, 0, endP.z - preP.z).normalize();
   // stars at every depth round the whole way (and beyond its end), and a shell of fine dust close by
@@ -151,10 +153,10 @@ export function flightBuild(ctx) {
     dg.position.set(endP.x - dir.x * (hw + 0.3), Y - 0.6, endP.z - dir.z * (hw + 0.3)); dg.rotation.y = Math.atan2(dir.x, dir.z); dg.rotation.order = 'YXZ'; dg.rotation.x = -Math.atan2(B, H);
     add(zn, dg, STARS, 4, false);
     fl.py = py; fl.core = core; fl.halo = halo; fl.door = { g: dg, veil }; fl.end = endP; fl.coreY = Y + 2.2;
-    fl.sign = signPoints(px); fl.sign.visible = false; add(zn, fl.sign, STARS, 4, false); }
+    fl.sign = constellation(px); fl.sign.visible = false; add(zn, fl.sign, STARS, 4, false); }
   // small crystals adrift beside the way, each the pyramid's shape in little, turning slowly: the far thing's kin, near
   { fl.kin = []; const dx = dir.z, dz = -dir.x;
-    for (let i = 0, tries = 0; i < 16 && tries < 200; tries++) { const m = M[Math.floor(r() * M.length)]; if (m.beat < STARS + 1 || m.beat > 479) continue; const sd = r() < 0.5 ? 1 : -1, lat = 4.5 + r() * 11, x = m.x + dx * sd * lat + (r() - 0.5) * 3, z = m.z + dz * sd * lat + (r() - 0.5) * 3;
+    for (let i = 0, tries = 0; i < 7 && tries < 200; tries++) { const m = M[Math.floor(r() * M.length)]; if (m.beat < STARS + 1 || m.beat > 479) continue; const sd = r() < 0.5 ? 1 : -1, lat = 9 + r() * 12, x = m.x + dx * sd * lat + (r() - 0.5) * 3, z = m.z + dz * sd * lat + (r() - 0.5) * 3;
       if (world.P && ctx.distToPath && ctx.distToPath(world.P, x, z) < 3.6) continue;
       const S = 0.35 + r() * 0.75, k = pyramid(S, S * 1.6, S * 0.9); k.g.position.set(x, Y - 6.5 + r() * 5.5, z); k.g.rotation.y = r() * 6.28; add(zn, k.g, STARS, 4, false);
       const gl = glowSprite(0xffd8a0, S * 3.2, 0.12); gl.position.copy(k.g.position).y += S * 0.4; add(zn, gl, STARS, 4, false);
@@ -170,7 +172,7 @@ export function flightBuild(ctx) {
   // sparks for the taps: a ring thrown out from the corner
   { const NB = 10, NP = 28, n = NB * NP, pos = new Float32Array(n * 3), dv = new Float32Array(n * 3), t0 = new Float32Array(n).fill(-99);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dv, 3)); g.setAttribute('aT', new THREE.BufferAttribute(t0, 1));
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: { value: px } },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uPx: px },
       vertexShader: `attribute vec3 aD; attribute float aT; uniform float uT, uPx; varying float vA;
         void main() { float t = uT - aT; vec3 p = position + aD * (1.0 - exp(-t * 2.2)) * 2.6; vA = t < 0.0 || t > 1.6 ? 0.0 : exp(-t * 2.4);
           vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(uPx * 0.16 / -mv.z, uPx * 0.014); vA *= smoothstep(1.2, 4.5, -mv.z); }`,   // (one flying at the lens is a small spark that fades, never a white blot)
@@ -195,7 +197,7 @@ export function flightUpdate(F, t, beat) {
   fl.halo.material.opacity = (0.07 + 0.05 * arr + 0.1 * inside) * inK;
   for (const k of fl.kin) { k.g.rotation.y += 0.016 * k.sp; k.g.position.y = k.y + Math.sin(t * 0.5 + k.ph) * 0.35; k.fm.uniforms.uT.value = t + k.ph; k.fm.uniforms.uIn.value = inK * 0.85; k.gl.position.y = k.g.position.y; k.gl.material.opacity = 0.11 * inK * (0.8 + 0.2 * Math.sin(t * 1.1 + k.ph)); k.g.visible = inK > 0.02; }
   for (const c of fl.comets) { const u = ((t * c.sp + c.ph) % c.per) / c.per, q = Math.min(1, u * 3.2); c.o.visible = u < 0.32; if (c.o.visible) { c.o.position.set(c.x + c.dx * c.run * (q - 0.5), c.y, c.z + c.dz * c.run * (q - 0.5)); c.cm.uniforms.uK.value = Math.sin(Math.PI * q) * 0.9 * inK; } }
-  signUpdate(fl, t, beat);
+  signUpdate(fl, t, beat, inK);
   fl.door.veil.material.opacity = 0.14 + 0.3 * arr + 0.1 * Math.sin(t * 2.0);
 }
 

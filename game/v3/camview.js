@@ -8,7 +8,11 @@
 // times the usual). Between two keys the view eases over `ease` beats, ending on the second key's beat.
 // main.js (updateCam) and world.js (camGuess, which places trees and lamps out of the sight lines) both read it.
 export const VIEWS = [
-  { b: 0, turn: 0, tilt: 0, far: 1 },              // her room in the morning, the glass room at night: the high everyday view
+  // her room in the morning: it opens low and close among her things, the tall windows and shelves standing up round them,
+  // comes round past the bear, and rises to the high everyday view before the walls go
+  { b: 0, turn: 9, tilt: -13, far: 0.9, fov: 5 },
+  { b: 8.4, turn: -8, tilt: -11, far: 0.94, ease: 6, fov: 6 },
+  { b: 14.6, turn: 5, tilt: 3, far: 1.02, ease: 5 },
   { b: 22.6, turn: -6, tilt: -9, far: 1.1, ease: 4 }, // bar 6.4: her room's walls go and the glass grows up round it: a little lower and back, to see it rise
   { b: 28, turn: 0, tilt: -6, far: 1.04, ease: 4 },  // (and on under the glass, low enough that the glasshouse's walls and ribs arch up at the sides of the picture; round 13)
   { b: 46, turn: -6, tilt: 2, far: 1, ease: 4 },
@@ -37,7 +41,7 @@ export const VIEWS = [
   { b: 219.5, turn: 16, tilt: -4, far: 0.9, ease: 6 },   // and round and down again, closer, toward the crown
   { b: 226, turn: 16, tilt: 2, far: 1, ease: 5 },   // the bathroom: a doll's house from above, round toward the window
   { b: 229.4, turn: -18, tilt: -12, far: 0.95, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
-  { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
+  { b: 234.5, turn: 0, tilt: -10, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
   { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 4 }, // her room at dusk
   { b: 252.6, turn: 20, tilt: -8, far: 0.94, ease: 4 }, // (round 14) and slowly round and down toward her bed, the bear on it, the blue window behind (no cut)
   { b: 257.6, turn: 4, tilt: -9, far: 1.08, ease: 4 },  // (round 12) bar 65.1: her room a glass box in the sky: lower and back, to see the box afloat over the clouds ahead
@@ -66,11 +70,12 @@ export const VIEWS = [
   { b: 350.4, turn: -10, tilt: 12, far: 1.02, ease: 5.5 },  // the hangar from high: the scaffold, the pod being built
   { b: 356.0, turn: 8, tilt: -10, far: 0.88, ease: 5.5 },   // down beside the scaffold, close
   { b: 361.6, turn: -12, tilt: 9, far: 1.0, ease: 5.5 },    // up again over the floor of the hangar
-  { b: 367.6, turn: 8, tilt: -17, far: 1.06, ease: 5 },     // the hill: low, the red sky and the planet over the city
-  { b: 374.0, turn: -8, tilt: 8, far: 1.02, ease: 5.5 },    // up over the hill and the pad ahead
-  { b: 379.6, turn: 12, tilt: -10, far: 0.9, ease: 5 },     // low by the pad as the pink line goes on alone
-  { b: 385.8, turn: 22, tilt: 8, far: 1.5, ease: 5.4 },     // bar 96 (the long rest): slowly up and back, the pod on its pad, the amber line stopped by it
-  { b: 391.6, turn: 0, tilt: -14, far: 1.12, ease: 3.2 },   // the pillar goes up: lower, looking up along it
+  // the ridge, the bridge, the pillar (zone_launch.js; fov: a wider picture, so the far shore and the planet's foot come in at the top)
+  { b: 368.6, turn: 4, tilt: -23, far: 0.98, ease: 6, fov: 13 },    // low along the ridge, the city below on the left, the planet over the bay
+  { b: 374.0, turn: -8, tilt: 9, far: 1.08, ease: 5, fov: 4 },      // up: the streets under the ridge, going dark
+  { b: 379.6, turn: 10, tilt: -13, far: 0.97, ease: 5, fov: 8 },    // down again on the cape, as the amber line stops there
+  { b: 386.4, turn: -6, tilt: -24, far: 1.25, ease: 6, fov: 16 },   // the long rest: slowly back and low, the bridge running out toward the tower
+  { b: 391.8, turn: 0, tilt: -21, far: 1.08, ease: 4.6, fov: 15 },  // the pillar
   { b: 399.0, turn: -6, tilt: 10, far: 1.0, ease: 5.5 },    // the dark of the sim from above: the path of dark glass, her tablet's windows round it
   { b: 405.6, turn: 10, tilt: -10, far: 0.88, ease: 5.5 },  // down among the windows, close
   { b: 413.0, turn: -12, tilt: 11, far: 1.02, ease: 6 },    // up high again
@@ -92,10 +97,10 @@ export function viewAt(b, portrait) {
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i];
     if (b >= B.b) { A = B; continue; }
-    const e = B.ease || 4, k = (b - (B.b - e)) / e;
+    const e = Math.min(B.ease || 4, B.b - A.b), k = (b - (B.b - e)) / e;     // (never longer than the gap: seven moves began before the one before them had ended, and the view jumped, by up to 0.9 m, at beat 209.5)
     if (k <= 0) break;
     const t = sm(Math.min(1, k));
-    return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t };
+    return { turn: q * (A.turn + (B.turn - A.turn) * t) * Math.PI / 180, tilt: A.tilt + (B.tilt - A.tilt) * t, far: A.far + (B.far - A.far) * t, fov: (portrait ? 0.4 : 1) * ((A.fov || 0) + ((B.fov || 0) - (A.fov || 0)) * t) };
   }
-  return { turn: q * A.turn * Math.PI / 180, tilt: A.tilt, far: A.far };
+  return { turn: q * A.turn * Math.PI / 180, tilt: A.tilt, far: A.far, fov: (portrait ? 0.4 : 1) * (A.fov || 0) };
 }

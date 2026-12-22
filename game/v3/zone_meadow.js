@@ -5,6 +5,7 @@
 // world.js calls: meadowGrass(sh, 'vWxz') inside the grass materials, meadowLook(beat, t) every frame,
 // firefliesBuild(ctx) in meadowSet, firefliesTap(x, z).
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 export const MEADOW_U = { t: { value: 0 }, n: { value: 0 } };
 // night palette (replaces the orange dusk keys at 177.5 and 189.6)
@@ -85,21 +86,50 @@ export function driftPlan(ctx) {
   while (out.length > MAX) out.splice(Math.floor(r() * out.length), 1);
   return out;
 }
-// one spire, 1 m tall: the stalk with a few narrow leaves (vertex colours, greens), and the blossoms apart (white, tinted per plant)
+// one spire, 1 m tall: a stalk with long narrow leaves in a rosette and up the stem (vertex colours, greens), and the
+// blossoms apart (white, tinted per plant): open five-lipped bells below, hanging a little, buds above, a green-white tip
 export function spireGeos() {
   const stalk = [], sc = [], bl = [], bc = [], G = new THREE.Color();
-  const tri = (P, C, a, b, c, col) => { P.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); for (let i = 0; i < 3; i++) C.push(col.r, col.g, col.b); };
-  for (let k = 0; k < 3; k++) { const a0 = k * 2.094, a1 = a0 + 2.094, w = 0.022;                 // stalk
-    const p0 = [Math.cos(a0) * w, 0, Math.sin(a0) * w], p1 = [Math.cos(a1) * w, 0, Math.sin(a1) * w];
-    tri(stalk, sc, p0, p1, [0, 1, 0], G.set(k ? 0x5f9440 : 0x79b24e)); }
-  for (let k = 0; k < 4; k++) { const a = k * 1.7 + 0.4, y = 0.06 + k * 0.07, L = 0.2 - k * 0.025, c = Math.cos(a), s = Math.sin(a);   // leaves
-    tri(stalk, sc, [0, y, 0], [c * L - s * 0.03, y + 0.1, s * L + c * 0.03], [c * L + s * 0.03, y + 0.07, s * L - c * 0.03], G.set(k % 2 ? 0x6aa544 : 0x86bf58)); }
-  for (let i = 0; i < 13; i++) { const t = i / 12, y = 0.36 + t * 0.62, a = i * 2.4, rad = 0.075 * (1 - t * 0.75) + 0.015, sz = 0.085 * (1 - t * 0.6) + 0.02;   // bells up the spire, smaller to the tip
-    const c = Math.cos(a), s = Math.sin(a), o = [c * rad, y, s * rad], tip = [c * (rad + sz * 1.5), y - sz * 0.55, s * (rad + sz * 1.5)];
-    const u = [o[0], y + sz * 0.8, o[2]], l = [o[0] - s * sz, y, o[2] + c * sz], rr = [o[0] + s * sz, y, o[2] - c * sz], sh = 0.8 + 0.2 * t;
-    tri(bl, bc, u, l, tip, G.setScalar(sh)); tri(bl, bc, rr, u, tip, G.setScalar(sh * 0.9)); tri(bl, bc, l, rr, tip, G.setScalar(sh * 0.78)); }
+  const tri = (P, C, a, b, c, ka, kb, kc) => { P.push(...a, ...b, ...c); for (const k of [ka, kb, kc]) k.isColor ? C.push(k.r, k.g, k.b) : C.push(k, k, k); };
+  const g0 = new THREE.Color(0x4d7f36), g1 = new THREE.Color(0x86bb55), g2 = new THREE.Color(0xa6d070);
+  for (let k = 0; k < 3; k++) { const a0 = k * 2.094, a1 = a0 + 2.094, w = 0.018; tri(stalk, sc, [Math.cos(a0) * w, 0, Math.sin(a0) * w], [Math.cos(a1) * w, 0, Math.sin(a1) * w], [0, 1, 0], g0, g0, g1); }
+  for (let k = 0; k < 9; k++) { const low = k < 5, a = k * 2.4 + 0.3, y = low ? 0.01 : 0.1 + (k - 5) * 0.07, L = low ? 0.3 : 0.2 - (k - 5) * 0.025, W = low ? 0.034 : 0.024, c = Math.cos(a), s = Math.sin(a);     // leaves arch up and over
+    const at = (t, sd) => [c * L * t - s * W * sd, y + (low ? 0.2 : 0.13) * Math.sin(t * 2.3), s * L * t + c * W * sd], m0 = at(0.45, -1), m1 = at(0.45, 1), tip = at(1, 0);
+    tri(stalk, sc, at(0, 0), m0, m1, g0, g1, g1); tri(stalk, sc, m1, m0, tip, g1, g1, g2); }
+  for (let i = 0; i < 17; i++) { const t = i / 16, y = 0.34 + Math.pow(t, 0.92) * 0.62, a = i * 2.4, out = 0.028 * (1 - t * 0.7), D = 0.105 * (1 - t * 0.62), R = 0.052 * (1 - t * 0.6), c = Math.cos(a), s = Math.sin(a), sh = 0.78 + 0.24 * t;
+    const o = [c * out, y + D * 0.22, s * out], dir = [c * 0.86, -0.5 + t * 0.9, s * 0.86], up = [-dir[1] * c, 0.86, -dir[1] * s], sd = [-s, 0, c];
+    const n = t > 0.62 ? 3 : 5, open = t > 0.62 ? 0.55 : 1, lip = []; for (let k = 0; k < n; k++) { const b = k / n * 6.283 + a, e = R * open; lip.push([0, 1, 2].map(q => o[q] + dir[q] * D + (up[q] * Math.cos(b) + sd[q] * Math.sin(b)) * e)); }
+    for (let k = 0; k < n; k++) { const l = 1.0 + 0.12 * Math.cos(k / n * 6.283 + a); tri(bl, bc, o, lip[k], lip[(k + 1) % n], sh * 0.66, sh * l, sh * l); }
+    if (n === 5) { const th = [0, 1, 2].map(q => o[q] + dir[q] * D * 0.6); for (let k = 0; k < 5; k += 2) tri(bl, bc, th, lip[(k + 1) % 5], lip[k], sh * 0.5, sh * 0.95, sh * 0.95); } }      // the darker throat
   const mk = (P, C) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g; };
   return { stalk: mk(stalk, sc), bloom: mk(bl, bc) };
+}
+// a dandelion clock, radius about 0.1: a seed head of fine stars standing off a small brown heart (was a white ball)
+export function clockGeo() {
+  const P = [], C = [], N = [], put = (v, k, n) => { P.push(...v); C.push(k[0], k[1], k[2]); N.push(...n); }, W = [1, 1, 1], B = [0.5, 0.42, 0.3], up = new THREE.Vector3(), d = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const n = 46; for (let i = 0; i < n; i++) { const y = 1 - 1.86 * (i + 0.5) / n, q = Math.sqrt(1 - y * y), th = i * 2.39996; d.set(Math.cos(th) * q, y, Math.sin(th) * q); up.set(0.3, 1, 0.2).normalize(); a.crossVectors(d, up).normalize(); b.crossVectors(d, a);
+    const R = 0.1 * (0.94 + 0.12 * ((i * 0.618) % 1)), S = 0.026, nn = [d.x * 0.6, 0.8 * 0.6 + d.y * 0.4, d.z * 0.6], at = (u, v, r) => [d.x * r + a.x * u + b.x * v, d.y * r + a.y * u + b.y * v, d.z * r + a.z * u + b.z * v];
+    for (let k = 0; k < 3; k++) { const e = k * 2.094 + i, w = 0.42; put(at(0, 0, R * 0.9), W, nn); put(at(Math.cos(e - w) * S, Math.sin(e - w) * S, R), W, nn); put(at(Math.cos(e + w) * S, Math.sin(e + w) * S, R), W, nn); }      // the parachute, three rays
+    put([0, 0, 0], B, nn); put(at(0.0022, 0, R * 0.9), W, nn); put(at(-0.0022, 0, R * 0.9), W, nn); }                                                                // its thread
+  const h = new THREE.IcosahedronGeometry(0.026, 0), hp = h.attributes.position, hn = h.attributes.normal; for (let i = 0; i < hp.count; i++) put([hp.getX(i), hp.getY(i), hp.getZ(i)], B, [hn.getX(i), hn.getY(i), hn.getZ(i)]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+}
+// a standing stone, 1 by 1 by 1, its foot at y 0: a slab split from the rock, its faces a little hollowed, its long edges
+// worn round, ledges where the beds of the stone part; flat: a level top for the line to run on, else a broken, slanting one
+export function menhirGeo(seed, flat = false) {
+  const NA = 40, NR = 16, pos = [], col = [], idx = [], h = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233 + seed * 3.7) * 43758.5453; return q - Math.floor(q); }, pw = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+  const beds = [0, 1, 2, 3].map(i => ({ y: 0.16 + i * 0.22 + 0.1 * h(i, 1), d: (h(i, 2) - 0.5) * 0.09, x: (h(i, 3) - 0.5) * 0.05 })), slant = flat ? 0 : (h(5, 5) - 0.5) * 0.36, topAt = (x, z) => 1 + slant * x + (flat ? 0 : 0.05 * Math.sin(x * 9 + seed) * Math.cos(z * 7));
+  const cut = [0, 1].map(i => ({ a: h(i, 7) * 6.283, d: 0.5 + 0.1 * h(i, 8), y: 0.45 + 0.4 * h(i, 9) }));        // a corner or two broken off high up
+  for (let j = 0; j <= NR; j++) { const v = j / NR; for (let i = 0; i < NA; i++) { const a = i / NA * 6.28319, c = Math.cos(a), s = Math.sin(a); let x = pw(c, 0.42) * 0.5, z = pw(s, 0.42) * 0.5;
+      let f = (flat ? 1.05 - 0.09 * v : 1.02 - 0.2 * v * v - 0.03 * v) + 0.035 * Math.sin(a * 3 + seed + v * 4) + 0.03 * Math.sin(a * 5 + v * 9 + seed * 2) + 0.025 * (h(i, j) - 0.5) + 0.1 * Math.pow(1 - v, 6), ox = 0;
+      for (const b of beds) if (v > b.y) { f += b.d * (flat ? 0.5 : 1); ox += b.x * (flat ? 0.4 : 1); }
+      x = x * f + ox; z *= f; if (!flat) for (const q of cut) { const k = Math.cos(q.a) * x + Math.sin(q.a) * z - (q.d - 0.35 * Math.max(0, v - q.y)); if (k > 0) { x -= Math.cos(q.a) * k; z -= Math.sin(q.a) * k; } }
+      let y = v * (j === NR ? 0.985 : 1) * topAt(x, z); pos.push(x, y, z); const seam = Math.min(...beds.map(b => Math.abs(v - b.y))) < 0.03 ? 0.84 : 1, k = (0.6 + 0.42 * Math.min(1, v * 2.2)) * seam * (0.94 + 0.12 * h(i >> 2, j >> 1)); col.push(k, k * 0.985, k * 0.95); } }
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const n = (i + 1) % NA, a = j * NA + i, b = j * NA + n; idx.push(a, a + NA, b, b, a + NA, b + NA); }
+  let base = NR * NA; for (const [f, dy] of [[0.94, 0.012], [0.5, 0.015]]) { const o = pos.length / 3; for (let i = 0; i < NA; i++) { const x = pos[(NR * NA + i) * 3] * f, z = pos[(NR * NA + i) * 3 + 2] * f; pos.push(x, (0.985 + dy) * topAt(x, z), z); col.push(1.04, 1.03, 0.99); }
+    for (let i = 0; i < NA; i++) { const n = (i + 1) % NA; idx.push(base + i, o + i, base + n, base + n, o + i, o + n); } base = o; }
+  const o = pos.length / 3; pos.push(0, topAt(0, 0), 0); col.push(1.04, 1.03, 0.99); for (let i = 0; i < NA; i++) idx.push(base + i, o, base + (i + 1) % NA);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
 // Butterflies over the day meadow (they settle as the night comes), and seed-down drifting on the wind in the sun.
@@ -205,3 +235,5 @@ export function nightSkyUpdate(beat, cam) {
   if (!NS) return; const k = Math.min(1, Math.max(0, (beat - NS.b0) / 1.6)) * Math.min(1, Math.max(0, (NS.b1 + 0.2 - beat) / 0.7)), on = k > 0.002;
   NS.o.visible = on; if (!on) return; NS.m.uniforms.uK.value = k * k * (3 - 2 * k); if (cam) NS.o.position.copy(cam);
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [FF, LIFE, NS]); held([MEADOW_U]);
