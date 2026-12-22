@@ -2,6 +2,7 @@
 // after adding or changing a model, open gallery.html?measure and paste what it prints over the rows below.
 import * as plants from './plants.js';
 import * as rocks from './rocks.js';
+import * as ruins from './ruins.js';
 import * as crystals from './crystals.js';
 import * as room from './room.js';
 import * as home from './home.js';
@@ -13,8 +14,8 @@ import * as workshop from './workshop.js';
 import * as xmas from './xmas.js';
 import * as sky from './sky.js';
 
-export const GROUPS = { plants: '植物', rocks: '石头和雪', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
-const FILES = { plants, rocks, crystals, room, home, play, shrine, japan, street, workshop, xmas, sky };
+export const GROUPS = { plants: '植物', rocks: '石头和雪', ruins: '古城遗迹', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
+const FILES = { plants, rocks, ruins, crystals, room, home, play, shrine, japan, street, workshop, xmas, sky };
 // id, Chinese name, size, triangles, its own options (a number or a yes/no: the value it takes when left out; a list: the choices,
 // the first is used or the seed picks one). Every one also takes seed, scale and colors { role: colour }
 const ROWS = {
@@ -43,6 +44,20 @@ const ROWS = {
     ['rubble', '碎石堆', [3.3, 1, 2.5], 6048, { count: 9, width: 3, lies: ['bare', 'moss', 'sand', 'snow'] }],
     ['snowDrift', '雪堆', [5.7, 1.5, 3.6], 684, { size: 2, crest: false }],
     ['standingStone', '立石', [2.4, 5.5, 1.8], 2160, { width: 2.2, height: 5.5, depth: 1.4, lies: ['moss', 'bare', 'snow'] }],
+  ],
+  ruins: [
+    ['blocks', '落石块', [3.5, 1.1, 2], 220, { count: 5, width: 3, glaze: true }],
+    ['cityGate', '琉璃城门', [23.7, 16.5, 8.2], 6804],
+    ['colonnade', '柱廊', [17.1, 10.5, 3.2], 14900, { height: 7, gap: 4.4, radius: 0.85 }],
+    ['column', '石柱', [2.3, 7.3, 2.3], 3316, { height: 7, radius: 0.85, whole: false }],
+    ['datePalm', '椰枣树', [6.3, 8.6, 5.7], 7410, { height: 7.5 }],
+    ['dryTuft', '枯草', [1.3, 1.1, 1.3], 184],
+    ['fallenColumn', '倒下的柱子', [7.6, 1.9, 2.1], 2880, { count: 4, radius: 0.85 }],
+    ['jar', '陶瓮', [1.7, 2.1, 1.5], 1740],
+    ['ruinWall', '残墙', [9.6, 5.8, 1.3], 1364, { width: 9, height: 5.5, depth: 1.1, door: [0, 1] }],
+    ['stump', '断柱', [2.6, 2.4, 2.7], 2152, { height: 1.9, radius: 0.8 }],
+    ['sunDisc', '铜日盘', [2.8, 2.5, 1.7], 2772],
+    ['ziggurat', '塔庙', [44.1, 30.4, 55.6], 7340, { width: 44, height: 30 }],
   ],
   crystals: [
     ['crystals', '水晶簇', [3.9, 4.2, 4.1], 5814, { height: 4, kind: ['amethyst', 'ice', 'green', 'rose'], rock: true }],
