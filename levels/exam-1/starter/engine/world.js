@@ -175,7 +175,7 @@ export class World {
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
-    this.film.set(a.film, b.film, f, sx, sz, this.st.t, head);
+    this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4, head);
     for (const k of ['exposure', 'bloom', 'aces', 'sat']) look[k] = mix(k);
     this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
     lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);
