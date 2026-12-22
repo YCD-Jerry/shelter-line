@@ -17,7 +17,7 @@ export const PAINT = 0, WOOD = 1, CLOTH = 2, METAL = 3, GLAZE = 4, PAPER = 5, LE
 const CRAFT = new Map();
 export function craftMat(o = {}) {
   const key = JSON.stringify(o); if (CRAFT.has(key)) return CRAFT.get(key);
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: o.flat ? THREE.FrontSide : THREE.DoubleSide, color: o.color ?? 0xffffff });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: o.flat ? THREE.FrontSide : THREE.DoubleSide, color: o.color ?? 0xffffff }); m.defines = { ...m.defines, LOOK_FINE: 1 };
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vG = aG;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>

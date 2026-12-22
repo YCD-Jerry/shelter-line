@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
-import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
+import { lookScene, lookUpdate, setWind, LOOKCFG, ROOMC } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import { plain3 } from './pack.js';
@@ -39,6 +39,7 @@ import * as MR from './models_room.js';   // her telescope
 import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
 import { snowFinish, thaw, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
+import * as ZR from './zone_room.js';   // the hall of her room in the morning: window wall, fireplace, doors, pictures, and the sun that comes in through the windows (bars 1-5)
 import * as MO from './zone_morning.js';   // her room's furniture and small things, modelled part by part (bars 1-5; the makers below use them wherever such a thing stands)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden, countryBuild } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
@@ -48,6 +49,7 @@ import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap, lotusLeaf } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
+import { bathViewMat } from './zone_bathview.js';   // what its windows look out on
 import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
 import { gardenGate, flowerTrough } from './zone_sakura.js';   // the garden gate under the cherries, the street's troughs of flowers
 import { houseBuild, blockWallBuild } from './zone_street.js';   // the houses of the street (bars 65.3-68)
@@ -661,7 +663,7 @@ function bookInstances(books) {     // all the books on a set of shelves: one in
   const bm = new THREE.InstancedMesh(MO.spineGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), Math.max(1, books.length));
   const M = new THREE.Matrix4(), L = new THREE.Matrix4(), col = new THREE.Color();
   books.forEach((b, k) => {
-    b.g.updateMatrixWorld(true);
+    b.g.updateWorldMatrix(true, false);
     L.makeTranslation(b.x, b.y, b.z).multiply(new THREE.Matrix4().makeRotationZ(b.lean)).multiply(new THREE.Matrix4().makeScale(b.w, b.h, 0.8));
     M.multiplyMatrices(b.g.matrixWorld, L); bm.setMatrixAt(k, M); bm.setColorAt(k, col.set(b.c));
   });
@@ -1807,125 +1809,6 @@ function makeWBox(r, red = false) {      // (2026-12-22: a lantern, the same as 
 // a bare black tree, all in one geometry: a trunk that forks into limbs, limbs into twigs; where the twigs end, the
 // places for the boxes (tips)
 function bareTree(r, H) { return PL.bareTreeGeo(r, H); }   // (round 16: real tapering limbs that fork into fine twigs, plants.js)
-// the red planet (the film, bar 58.1): crimson, banded and swirled, its edge lit; only ever seen from the bath
-function planetMat() {
-  return new THREE.ShaderMaterial({ fog: false, clipping: true, uniforms: { uT: { value: 0 } },
-    vertexShader: `#include <clipping_planes_pars_vertex>
-      varying vec3 vN, vW; void main() { vN = normalize(normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-      #include <clipping_planes_vertex>
-      }`,
-    fragmentShader: `#include <clipping_planes_pars_fragment>
-      uniform float uT; varying vec3 vN, vW;
-      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-      float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.03 + 1.7) + 0.15 * n1(p * 4.1 - 3.1) + 0.08 * n1(p * 8.3 + 5.3); }
-      void main() {
-        #include <clipping_planes_fragment>
-        vec3 n = normalize(vN); float lat = n.y, lon = atan(n.z, n.x);
-        vec2 q = vec2(lon * 2.2, lat * 5.0); float w = fb(q + vec2(uT * 0.01, 0.0)), w2 = fb(q * 2.3 + 4.0);
-        float band = sin(lat * 24.0 + w * 6.0 + sin(lon * 3.0 + w2 * 2.0) * 0.8);
-        vec3 c = mix(vec3(0.17, 0.005, 0.03), vec3(0.58, 0.07, 0.15), smoothstep(-0.7, 0.8, band));
-        c = mix(c, vec3(0.86, 0.36, 0.44), smoothstep(0.84, 1.0, band) * 0.4 * w2);
-        c = mix(c, vec3(0.09, 0.0, 0.02), smoothstep(0.55, 0.85, w2) * 0.45);
-        float rim = pow(max(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 0.0), 2.4);
-        c += vec3(0.9, 0.25, 0.35) * rim * 0.4;
-        gl_FragColor = vec4(c, 1.0); }` });
-}
-// the bath's windows (round 11, Jerry 2026-12-20: no cut away to the sky for the planet; turn a little and see it
-// through a window in the wall). The everyday camera looks down at 40 degrees, so a real ray through the glass only
-// ever meets the dead ground below; the panes are painted instead, like a far backdrop: across, the picture follows
-// the true bearing of the ray (it slides as you pass, as a far view does), up and down it follows the height on the
-// pane, a little moved by the ray's own pitch. Overcast mauve sky, the vast crimson banded planet low over broken
-// hills (its bearing uDir: where the window beside the line is from the camera of bar 58), dark cloud under it,
-// a few black trunks across it, and a faint sheen on the glass.
-function bathViewMat(dir) {
-  // (clipping: the front of a change cuts it with everything else; without it the view hung in the wood for a moment after the bath had gone, Jerry 2026-12-22)
-  return new THREE.ShaderMaterial({ fog: false, clipping: true, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uGrow: { value: 0.46 }, uDir: { value: new THREE.Vector2(dir.x, dir.z) } },
-    vertexShader: `#include <clipping_planes_pars_vertex>
-      varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-      #include <clipping_planes_vertex>
-      }`,
-    fragmentShader: `#include <clipping_planes_pars_fragment>
-      uniform float uT, uGrow; uniform vec2 uDir; varying vec3 vW; varying vec2 vUv;
-      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-      float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.03 + 1.7) + 0.15 * n1(p * 4.1 - 3.1) + 0.08 * n1(p * 8.3 + 5.3); }
-      void main() {
-        #include <clipping_planes_fragment>
-        vec3 d = normalize(vW - cameraPosition);
-        vec2 dh = normalize(d.xz); float a = atan(dh.x * uDir.y - dh.y * uDir.x, dot(dh, uDir));   // bearing off the planet's
-        float e = (vUv.y - 0.38) * 0.95 + (asin(clamp(d.y, -1.0, 1.0)) + 0.6) * 0.3;               // height in the far view
-        // (round 16, Jerry 2026-12-21, after the film's bath: a grey, misty, dead land; burnt black trunks; broken grey
-        // mountains in the mist; red cloud at the top right.) Sky: pale grey mist, a little cooler up high
-        float pr = length(vec2(a * 1.3, e + 0.12));
-        vec3 c = mix(vec3(0.66, 0.67, 0.70), vec3(0.42, 0.44, 0.49), smoothstep(0.0, 0.6, e));
-        // a heavy grey storm sky: billows, dark bellies, pale lit tops
-        float cl = fb(vec2(a * 2.2 + uT * 0.004, e * 4.0)), cl2 = fb(vec2(a * 5.0 - uT * 0.003, e * 9.0) + 3.0);
-        float bil = smoothstep(0.38, 0.72, cl + 0.25 * cl2) * smoothstep(-0.02, 0.2, e);
-        c = mix(c, mix(vec3(0.36, 0.37, 0.41), vec3(0.80, 0.80, 0.82), smoothstep(0.45, 0.75, cl2)), bil * 0.75);
-        // the red cloud, banked up in the top right only: deep crimson billows with rose lit rims
-        float rc = fb(vec2(a * 3.0 - uT * 0.003, e * 4.0) + 2.0) + 0.9 * smoothstep(0.15, 0.85, a) + 0.7 * smoothstep(0.12, 0.5, e) - 1.35;
-        vec3 red = mix(vec3(0.42, 0.10, 0.17), vec3(0.84, 0.40, 0.46), smoothstep(0.0, 0.3, rc - 0.08) * fb(vec2(a * 9.0, e * 14.0) + 1.0));
-        c = mix(c, red, smoothstep(0.0, 0.1, rc));
-        c += vec3(0.30, 0.04, 0.08) * exp(-pr * 2.6) * 0.5;
-        // the planet: a vast disc, banded and swirled, lit along its upper edge, its foot sunk in the land
-        float R = uGrow;                    // (round 13, Jerry 2026-12-20: too small to notice, no weight: now it fills the window wall, and grows)
-        if (pr < R) {
-          vec2 q = vec2(a * 1.3, e + 0.12) / R; float z = sqrt(max(0.0, 1.0 - dot(q, q)));
-          vec3 n = normalize(vec3(q, z)); mat3 tl = mat3(0.93, 0.35, 0.0, -0.35, 0.93, 0.0, 0.0, 0.0, 1.0); n = tl * n;
-          float lat = n.y, lon = atan(n.x, n.z) + uT * 0.004;
-          vec2 g = vec2(lon * 2.2, lat * 5.0); float w = fb(g), w2 = fb(g * 2.3 + 4.0);
-          float band = sin(lat * 11.0 + w * 4.0 + sin(lon * 2.0 + w2 * 2.0) * 0.8);
-          vec3 pc = mix(vec3(0.16, 0.005, 0.03), vec3(0.62, 0.06, 0.12), smoothstep(-0.7, 0.8, band));
-          pc = mix(pc, vec3(0.80, 0.30, 0.34), smoothstep(0.84, 1.0, band) * 0.4 * w2);
-          pc = mix(pc, vec3(0.10, 0.0, 0.03), smoothstep(0.55, 0.85, w2) * 0.4);
-          pc *= 0.55 + 0.55 * clamp(dot(n, normalize(vec3(-0.4, 0.7, 0.6))), 0.0, 1.0);
-          pc += vec3(0.95, 0.30, 0.36) * pow(1.0 - z, 3.0) * 0.45;
-          c = mix(c, pc, smoothstep(R, R - 0.006, pr));
-        }
-        // the broken mountains: three ranges of sharp grey crags, the far ones pale in the mist, mist lying between them;
-        // a few near ruined spires stand up much higher, dark and jagged (the film: broken grey rock in the mist)
-        for (int k = 0; k < 3; k++) {
-          float fk = float(k), sc = 2.4 + fk * 1.8, base = 0.0 - fk * 0.08;
-          float rid = 1.0 - abs(2.0 * n1(vec2(a * sc + fk * 9.1, fk * 3.7)) - 1.0);
-          float sp = pow(rid, 2.0) * (0.24 + fk * 0.05) + 0.035 * fb(vec2(a * sc * 5.0, fk)) + 0.015 * n1(vec2(a * sc * 22.0, fk + 2.0));
-          float top = base + sp;
-          float m = smoothstep(top + 0.003, top - 0.003, e);
-          float face = fb(vec2(a * 26.0 + fk, e * 30.0)), lit = smoothstep(0.0, 0.03, top - e) * step(0.5, fract(a * sc * 3.0 + face * 0.6));
-          vec3 mc = mix(vec3(0.58, 0.59, 0.62), vec3(0.24, 0.24, 0.27), fk / 2.0) * (0.75 + 0.4 * face);
-          mc = mix(mc, mc * 1.18, lit * 0.6);
-          mc = mix(mc, vec3(0.72, 0.73, 0.75), smoothstep(base + 0.05, base - 0.07, e) * 0.7);    // mist at their feet
-          c = mix(c, mc, m);
-        }
-        for (int k = 0; k < 4; k++) {        // the near ruined spires
-          float fk = float(k), ax = -0.75 + fk * 0.52 + 0.1 * sin(fk * 5.1), w0 = 0.05 + 0.03 * fract(fk * 0.61);
-          float x = (a - ax) / w0, top = 0.05 + 0.2 * fract(fk * 0.37 + 0.2) - 0.25 * abs(x) - 0.06 * fb(vec2(a * 40.0, fk));
-          float m = smoothstep(top + 0.004, top - 0.004, e) * step(abs(x), 1.0);
-          vec3 mc = vec3(0.22, 0.22, 0.24) * (0.75 + 0.5 * fb(vec2(a * 50.0, e * 35.0))) + vec3(0.12) * step(0.0, x) * 0.6;
-          c = mix(c, mc, m * smoothstep(-0.28, -0.12, e) + m * 0.4);
-        }
-        float hl = -0.25 + 0.03 * fb(vec2(a * 4.0, 7.1));
-        float land = smoothstep(hl + 0.004, hl - 0.004, e);
-        c = mix(c, mix(vec3(0.26, 0.25, 0.25), vec3(0.55, 0.55, 0.56), smoothstep(hl - 0.3, hl, e)), land);
-        // burnt trunks: many black poles standing up out of the mist, broken off at different heights, crooked, with a few
-        // stumps of branches; the nearer ones taller and thicker, the far ones grey in the mist
-        for (int k = 0; k < 30; k++) {
-          float fk = float(k), ax = -1.5 + fk * 0.1 + 0.045 * sin(fk * 7.3), near = fract(fk * 0.618 + 0.13);
-          float wk = 0.004 + 0.012 * near, top = -0.1 + 0.25 * fract(fk * 0.37 + 0.4) + 0.55 * near * near;
-          float ky = hl + 0.15 + 0.2 * fract(fk * 0.43), x = a - ax + (e - hl) * 0.04 * sin(fk * 3.1) + 0.12 * near * sin(fk * 1.7) * max(0.0, e - ky);
-          float wt = wk * (1.0 - 0.45 * smoothstep(hl, top, e));                      // tapering up
-          float t = smoothstep(wt, wt * 0.45, abs(x)) * step(e, top) * step(hl - 0.2, e);
-          float by = top - 0.05 - 0.08 * fract(fk * 0.71), sd = sign(sin(fk * 2.3));
-          float br = smoothstep(wk * 0.5, 0.0, abs(e - by - x * sd * 0.7)) * step(0.0, x * sd) * step(abs(x), 0.02 + 0.03 * near);
-          float fog = smoothstep(0.4, 0.0, near) * 0.45;
-          c = mix(c, mix(vec3(0.05, 0.045, 0.05), vec3(0.42, 0.42, 0.44), fog), clamp(t + br * 0.9, 0.0, 1.0));
-        }
-        c = mix(c, vec3(0.78, 0.79, 0.80), smoothstep(hl + 0.06, hl - 0.06, e) * 0.3);           // a bank of mist on the ground
-        // the glass: a faint cool sheen, brighter in a long diagonal streak
-        float st = smoothstep(0.08, 0.0, abs(fract((vUv.x * 0.6 + vUv.y) * 0.9 + 0.3) - 0.5) - 0.18);
-        c = mix(c, vec3(0.86, 0.90, 0.94), 0.03 + 0.05 * st);
-        gl_FragColor = vec4(c, 1.0); }` });
-}
 // a wall of tall windows (the film: floor to ceiling, cream frames): sill, head, mullions, transoms, and glass that
 // shows only as a faint sheen by day, or glows with the evening's blue (glow), or a painted far view (view). Its face is local +z.
 function makeWindowWall(W, H, { frame = 0xf4efe6, glass = 0xc8d2dc, glow = 0, view = null, cols = Math.max(2, Math.round(W / 2.2)), rows = 3 } = {}) {
@@ -2635,9 +2518,9 @@ export class World {
   palette(beat) {
     const K = this._pal || (this._pal = stretchCuts([
       // bars 1-4: morning in her room (2026-12-22: a low sun through the tall windows on the right, long violet shadows across warm boards)
-      { b: -99, sun: [0xffc88e, 4.3, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xfff3ea, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.22, bloom: 0.65, aces: 0.42, sat: 1.05 },
-      { b: 12, sun: [0xffc488, 4.2, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffeee4, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.2, bloom: 0.65, aces: 0.42, sat: 1.05 },
-      { b: 19.2, sun: [0xffcc98, 4.1, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.65, aces: 0.42, sat: 1.05 },
+      { b: -99, sun: [0xffc486, 5.2, 62, -34], hs: 0xcdbcd6, hg: 0x7a5650, hi: 0.72, bg: 0xf4d8c0, cloud: [0xfff3ea, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.22, bloom: 0.65, aces: 0.42, sat: 1.05 },
+      { b: 12, sun: [0xffc486, 5.2, 62, -34], hs: 0xcdbcd6, hg: 0x7a5650, hi: 0.72, bg: 0xf4d8c0, cloud: [0xffeee4, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.2, bloom: 0.65, aces: 0.42, sat: 1.05 },
+      { b: 19.2, sun: [0xffca94, 4.9, 62, -34], hs: 0xcdbcd6, hg: 0x7a5650, hi: 0.72, bg: 0xf4d8c0, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.65, aces: 0.42, sat: 1.05 },
       // bars 6-12: the walls break into pixels over bar 6, and her room is a glass room high in the sky: pale blue
       // daylight, white clouds below (the film, bars 6-12; Jerry 2026-12-17: the dark night of round 4 was the wrong colour)
       { b: 23.5, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4d4f6, hg: 0x6f8494, hi: 0.68, bg: 0xaadde6, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
@@ -2921,13 +2804,13 @@ export class World {
     }
     yield;
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(top[0], 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv[0], 2)); tg.computeVertexNormals();
-    const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
-    const fm = this.floorMat = glassFloor(new THREE.MeshStandardMaterial({ map: wood, roughness: 0.72, color: 0xf8efea })); glassReset();
+    this.hall = ZR.roomPlan((b) => this.posAt(b), DOME - 0.5);
+    const wood = ZR.roomTex(); wood.repeat.set(2, 2);                  // (oak laid in points; the uvs run 9.6 m to a tile)
+    const fm = this.floorMat = glassFloor(ZR.roomFloor(new THREE.MeshStandardMaterial({ map: wood, roughness: 0.5, color: 0xf8efea }))); glassReset();
     const fl = new THREE.Mesh(tg, fm); fl.receiveShadow = true; this.root.add(fl);
     if (top[4].length) {                  // under the glass: lilac planks
       const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(top[4], 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(uv[4], 2)); dg.computeVertexNormals();
-      const dw = woodTex('dome'); dw.wrapS = dw.wrapT = THREE.RepeatWrapping;
-      this.domeFloorMat = glassFloor(new THREE.MeshStandardMaterial({ map: dw, roughness: 0.55, color: 0xf6f0ff }));
+      this.domeFloorMat = glassFloor(ZR.roomFloor(new THREE.MeshStandardMaterial({ map: wood, roughness: 0.5, color: 0xf8efea })));       // (the same boards as her room's, until the glass runs over them: no seam ahead)
       const df = new THREE.Mesh(dg, this.domeFloorMat); df.receiveShadow = true; this.root.add(df);
       // and one round sheet of the same glass just under it, right up to the rim: no gaps between the square cells and the round foot of the dome
       for (const d of this.domes) { const n = 96, pp = [], uu = [], V = (t) => { const q = d.pt(d.tOf(t), 0); return [q.x, q.z]; };
@@ -3139,20 +3022,6 @@ export class World {
       for (const o of [peb, tuft]) { o.receiveShadow = true; o.frustumCulled = false; o.visible = false; this.root.add(o); this.canyonObjs.push(o); }
     }
     this.meadowScatter();
-    // window light lying on the floor (the film's bedroom is full of it)
-    const wtex = canvasTex(256, 192, (c, W, H) => {
-      const gr = c.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.15, 'rgba(255,255,255,1)'); gr.addColorStop(0.85, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = gr; c.fillRect(0, 10, W, H - 20); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
-      c.fillRect(W / 2 - 5, 0, 10, H); c.fillRect(0, H / 2 - 4, W, 8);
-    });
-    const wm = new THREE.MeshBasicMaterial({ map: wtex, color: 0xffd9a8, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.windowLight = wm;
-    for (let i = 0; i < P.length - 1; i++) {
-      const a = P[i]; if (a.beat >= DOME - 1 || r() < 0.35) continue;
-      const side = r() < 0.5 ? 1 : -1, lat = side * (2 + r() * 6), ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-      const o = new THREE.Mesh(geo('wl', () => new THREE.PlaneGeometry(7, 5).rotateX(-Math.PI / 2)), wm);
-      o.position.set(a.x + ux * 3 + uz * lat, 0.04, a.z + uz * 3 + ux * lat); o.rotation.y = 0.5; this.root.add(o);
-    }
   }
   // the meadow's grass is never bare: little flowers lying open in it and tufts of grass, thickest in the flower field
   // (bars 41-44, every colour), dandelion clocks in the afternoon. Kept off the way; they come up with the front.
@@ -3297,43 +3166,32 @@ export class World {
   }
   walls() {
     const r = rng(404), mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;     // p: across the room (screen right)
-    const units = this.wallUnits = [], books = [];
-    const paneM = new THREE.MeshStandardMaterial({ color: 0x4a4640, map: MO.outside(), emissive: 0xffffff, emissiveMap: MO.outside(), emissiveIntensity: 1.25, roughness: 0.2 });
-    const curtM = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffc9a0, emissiveIntensity: 0.16 });      // (the morning comes through the cloth)
-    const paperM = new THREE.MeshStandardMaterial({ map: MO.wallpaper(), roughness: 0.95 }), WW = 7.0, WH = 10.6, paperG = geo('paper' + WW, () => { const q = new THREE.PlaneGeometry(WW, WH - 3.6), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * WW / 2.4, u.getY(i) * (WH - 3.6) / 2.4); return q; });
-    const pattern = ['case', 'case', 'window', 'ward', 'case', 'window', 'case', 'ward', 'window', 'case'];
-    for (const side of [1, -1]) {
-      let i = side > 0 ? 0 : 4, acc = side > 0 ? 0 : 2;
-      for (let j = 1; j < mid.length; j++) {
-        const m = mid[j]; if (m.beat > DOME - 0.5) break;        // the walls stand until bar 6, when they break into pixels
-        acc += 1; if (acc < 4.4) continue; acc = 0;
-        const kind = pattern[i++ % pattern.length]; r(); const back = kind === 'window' ? 0.16 : kind === 'case' ? 0.77 : 0.92, lat = 15.1 - back;     // (the wall runs in one plane, 15.1 m out)
-        const x = m.x + PX * side * lat, z = m.z + PZ * side * lat;
-        if (distToPath(this.P, x, z) < 7.5) continue;
-        const g = new THREE.Group(), H = 6.5 + r() * 2.5;
-        if (kind === 'case') buildCase(g, r, 4.2, H, 1.3, books);      // an open case, books on the shelves
-        else if (kind === 'ward') g.add(MO.craft(MO.wardrobeGeo(1 + units.length % 3, H)));
-        else {
-          // a tall window to the floor: moulded casing, two leaves of panes, the garden's morning behind them, curtains drawn aside
-          const W = 4.6, Hh = H + 1;
-          g.add(MO.craft(MO.windowGeo(W, Hh)), mesh(geo('pane' + Hh.toFixed(1), () => new THREE.PlaneGeometry(W - 0.1, Hh - 0.3)), paneM, 0, Hh / 2 + 0.05, -0.03, false));
-          for (const s2 of [-1, 1]) {
-            const c = new THREE.Mesh(MO.curtainGeo(Hh, s2), curtM); c.position.set(s2 * (W / 2 - 0.42), 0, 0.62); c.receiveShadow = true; g.add(c);
-            this.updaters.push({ update: (t) => { c.rotation.z = Math.sin(t * 0.7 + z * 0.1 + s2) * 0.006; c.scale.z = 1 + Math.sin(t * 0.9 + x * 0.1 + s2) * 0.12; } });
-          }
-          // a shaft of morning light falling into the room
-          const beam = new THREE.Mesh(geo('beam', () => new THREE.PlaneGeometry(3.6, 15).translate(0, -7.5, 0)), this.beamMat());
-          beam.position.set(0, Hh * 0.75, 0.4); beam.rotation.x = 0.95; g.add(beam);
-          g.userData.beam = beam;
+    const units = this.wallUnits = [], books = [], R = this.hall, { PIT, HW, SPR, RISE, ROOF } = ROOMC; void mid; void PX; void PZ;
+    const paneM = new THREE.MeshStandardMaterial({ color: 0x4a4640, map: MO.outside(), emissive: 0xffffff, emissiveMap: MO.outside(), emissiveIntensity: 1.5, roughness: 0.2 });
+    const curtM = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffb98c, emissiveIntensity: 0.42 });      // (the morning comes through the cloth)
+    const paperM = new THREE.MeshStandardMaterial({ map: MO.wallpaper(), roughness: 0.95 });
+    // the sunny side: shelves, the fireplace, a door, pictures; between the windows of the other side, a wardrobe or shelves (2026-12-22 evening: zone_room.js)
+    const RIGHT = ['case', 'gallery', 'hearth', 'case', 'door', 'ward', 'gallery', 'case', 'hearth', 'case', 'door'];
+    let nWin = 0;
+    for (const side of [-1, 1]) for (let k = 0; k < R.N; k++) {
+      const kind = side < 0 ? (ZR.isWindow(k) ? 'window' : k % 2 ? 'case' : 'ward') : RIGHT[k % RIGHT.length], u = R.U0 + (k + 0.5) * PIT, p = R.at(u, side * ZR.WALL);
+      const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = side < 0 ? R.ryL : R.ryR;
+      const paper = mesh(kind === 'window' ? ZR.archPaper() : ZR.flatPaper(), paperM, 0, 0, 0, false); g.add(paper);
+      if (kind === 'window') {
+        const seat = nWin++ % 2; g.add(MO.craft(ZR.windowBay(seat)), mesh(ZR.archGlass(), paneM, 0, 0, -0.12, false));
+        const Hh = SPR + 0.1; for (const s2 of [-1, 1]) {
+          const c = new THREE.Mesh(MO.curtainGeo(Hh - (seat ? 1.4 : 0), s2), curtM); c.position.set(s2 * (HW + 0.12), seat ? 1.4 : 0, 0.74); c.receiveShadow = true; g.add(c);
+          this.updaters.push({ update: (t) => { c.rotation.z = Math.sin(t * 0.7 + p.z * 0.1 + s2) * 0.006; c.scale.z = 1 + Math.sin(t * 0.9 + p.x * 0.1 + s2) * 0.12; } });
         }
-        // the wall behind it: paper over a white dado. (the furniture stands against it)
-        { const wz = -back, wl = MO.craft(MO.panelGeo(WW, WH)); wl.position.z = wz; g.add(wl); g.add(mesh(paperG, paperM, 0, 2.7 + (WH - 3.6) / 2, wz + 0.02, false)); }
-        g.position.set(x, 0, z);
-        g.rotation.y = side > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
-        g.traverse(o => { if (o.isMesh) o.castShadow = false; });
-        this.root.add(g); units.push({ g, beat: m.beat, H, x, z });
-      }
+        const sh = new THREE.Mesh(ZR.shaftGeo(), ZR.shaftMat()); sh.renderOrder = 3; g.add(sh);
+      } else if (kind === 'gallery') g.add(MO.craft(ZR.plainBay()), MO.craft(ZR.galleryBay()));
+      else if (kind === 'hearth') g.add(MO.craft(ZR.plainBay()), MO.craft(ZR.hearthBay()));
+      else if (kind === 'door') g.add(MO.craft(ZR.plainBay()), MO.craft(ZR.doorBay()));
+      else { const f = new THREE.Group(); f.position.z = kind === 'case' ? 0.75 : 0.95; g.add(MO.craft(ZR.plainBay()), f); if (kind === 'case') buildCase(f, r, 5.0, 8.1, 1.3, books); else f.add(MO.craft(MO.wardrobeGeo(1 + k % 3, 7.2))); }
+      g.traverse(o => { if (o.isMesh) o.castShadow = false; });
+      this.root.add(g); units.push({ g, beat: beatNear(this.P, p.x, p.z), H: ROOF, x: p.x, z: p.z });
     }
+    void RISE;
     // all the books on all the shelves: one instanced mesh
     const bm = bookInstances(books); this.root.add(bm); this.shelfBooks = bm;
     this.garlands();
@@ -3410,7 +3268,7 @@ export class World {
     const cols = [0xffffff, 0xffffff, 0xf2f8fb, 0xc8f4ff, 0x9fe8f8, 0xffffff, 0xe2f1f7, 0x9aaabb, 0x3c4656];
     for (const u of units) {
       const dist = Math.hypot(u.x - h.x, u.z - h.z); if (dist > 75) continue;
-      const g = u.g, ry = g.rotation.y, c = Math.cos(ry), sn = Math.sin(ry), W = 4.6, D = 0.9, H = Math.min(u.H + 0.6, 9.5);
+      const g = u.g, ry = g.rotation.y, c = Math.cos(ry), sn = Math.sin(ry), W = ROOMC.PIT, D = 0.9, H = Math.min(u.H + 0.6, 9.5);
       const start = clamp((dist - 8) / 55, 0, 1) * 0.9;                 // nearest walls first
       for (let ly = S / 2; ly < H; ly += S) for (let lx = -W / 2 + S / 2; lx < W / 2; lx += S) {
         if (ly > H - S && r() < 0.5) continue;                               // a stair-stepped top edge
@@ -6154,12 +6012,11 @@ export class World {
     const hy = head.y || 0;
     this.sun.position.set(head.x + L.sunX, 34 + hy, head.z + L.sunZ); this.sun.target.position.set(head.x, hy, head.z);   // the sun moves with the light (and up onto the high ground)
     this.pool.intensity = L.pool; this.pool.position.set(head.x + 2, 5.5, head.z + 2);
-    this.floorMat.color.copy(L.floor); if (this.domeFloorMat) this.domeFloorMat.color.copy(L.df);
+    this.floorMat.color.copy(L.floor); if (this.domeFloorMat) this.domeFloorMat.color.copy(L.floor);
     for (const c of this.clouds) { c.material.color.copy(L.cloudC); c.material.opacity = L.cloudO; c.position.x += dt * 0.6; }
     { const S = this.daySea, U = S.material.uniforms; S.visible = beat > DOME - 3 && beat < CANYON - 0.6;
       if (S.visible) { S.position.x = head.x; S.position.z = head.z; U.uT.value = this.t; U.uFar.value.copy(L.bg); U.uW.value = Math.max(1 - clamp((beat - (DOME - 2.5)) / 2.5, 0, 1), smooth(clamp((beat - 57) / 4.5, 0, 1))); } }
     this.stars.material.opacity = L.stars;
-    if (this.windowLight) this.windowLight.opacity = L.win;
     for (const u of this.updaters) u.update(this.t, dt);
     // a gem is not shown from far off (a cut-away shot would catch one hanging in the sky)
     for (const gm of this.gems) if (!gm.taken) { gm.g.visible = gm.beat - beat < 14; gm.c.rotation.y += dt * 1.6; gm.c.position.y = 1.35 + Math.sin(this.t * 2.2) * 0.15; }
@@ -6624,7 +6481,7 @@ export class World {
     ridgeBuild({ keep, mids, PX, PZ, TOP: CLIFFY, geo: { cliff: cliffGeo, crack: crackGeo, druse: druseGeo, bare: (rr, H) => PL.bareTreeGeo(rr, H).geo }, grow: { mat: growMat, mesh: growMesh }, rim: this.ridgeEdges || [],
       groundAt: (x, z) => this.groundAt(x, z), distTo: (x, z, b, w = 6) => distToPath(P, x, z, b - w, b + w), beatNear: (x, z) => beatNear(P, x, z), clearView: (x, z, R, y, b) => this.clearView(x, z, R, y, b),
       posAt: (b) => this.posAt(Math.min(b, this.endBeat - 2)), b0: CLIFF, b1: Math.min(this.endBeat, BATH), LEAD: LEADC, low: this.low });
-    const c1 = this.posAt(Math.min(213, this.endBeat - 2)), lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = lakeMat()));
+    const c1 = this.posAt(Math.min(213, this.endBeat - 2)), lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = lakeMat())); lake.renderOrder = -9;
     lake.position.set(c1.x, -48, c1.z);
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
@@ -6670,12 +6527,12 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uN.value = clamp((beat - 206.1) / 1.6, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uN.value = clamp((beat - 206.1) / 1.6, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); this.seaMat.uniforms.uA.value = 1 - swk(beat, BATH); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
     for (const o of this.mtns || []) o.visible = beat > CLIFF - 1 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
-    if (this.mtnMat) this.mtnMat.opacity = clamp((beat - (CLIFF - 1)) / 1.8, 0, 1);                 // (they come out of the night; all at once they turned the sky violet from one picture to the next)
+    if (this.mtnMat) this.mtnMat.opacity = clamp((beat - (CLIFF - 1)) / 1.8, 0, 1) * (1 - swk(beat, BATH));                 // (they come out of the night; all at once they turned the sky violet from one picture to the next)
     const dark = clamp((beat - 220) / 3.4, 0, 1);
     if (this.cliffSkyM) {
       const k = clamp((beat - 206.3) / 2.4, 0, 1), u = this.cliffSkyM.material.uniforms;   // (later: the crystals are seen in the bamboo's light, 2026-12-19)
@@ -7053,79 +6910,11 @@ export class World {
       this.bathGroups(r, Y, keep, (x, z) => { const t = tOf(x, z), sv = sOf(x, z); return sv < sAt(t, 1) - 1.6 && sv > sAt(t, -1) + 1.6; });
     }
     yield;
-    // the dead land the bath stands in: dark ground far below, black burnt trunks, broken hills, a broken tower
-    const c0 = this.posAt(BATH - 1), c1 = this.posAt(BW + 1), cx = (c0.x + c1.x) / 2, cz = (c0.z + c1.z) / 2, GY = Y - 14;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(560, 560).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x45403c, roughness: 1 }));
-    ground.position.set(cx, GY, cz); ground.receiveShadow = true; keep('bath', ground);
-    const trunkG = geo('deadTrunk', () => shadeGeo(jitterGeo(new THREE.LatheGeometry([[1, 0], [0.92, 0.35], [0.8, 0.75], [0.62, 0.93], [0.34, 0.985], [0.12, 1.0], [0.01, 1.03]].map(([x, y]) => new THREE.Vector2(x, y)), 7), 0.1, 5801), 0.5, 1.0, 0.1));
-    const stubG = geo('deadStub', () => new THREE.CylinderGeometry(0.14, 0.34, 1, 5).translate(0, 0.5, 0));
-    const trunks = [], stubs = [], deadC = [0x141113, 0x1d1816, 0x262020, 0x110f10];
-    for (const m of this.midline()) {
-      if (m.beat < BATH - 1.5 || m.beat > BW + 2) continue;
-      for (let t = 0; t < 3; t++) {
-        if (r() > 0.55) continue;
-        const sd = r() < 0.5 ? 1 : -1, lat = 18 + r() * r() * 44, x = m.x + PX * sd * lat + (r() - 0.5) * 5, z = m.z + PZ * sd * lat + (r() - 0.5) * 5;
-        if (this.floorAt(x, z) || distToPath(P, x, z) < 18) continue;
-        const R = 0.35 + r() * 0.45, H = 7 + r() * 14 + (lat - 18) * 0.18, lean = r() * 0.18, la = r() * 6.28;
-        q.setFromEuler(e.set(Math.cos(la) * lean, r() * 6.28, Math.sin(la) * lean));
-        trunks.push({ M: new THREE.Matrix4().compose(v.set(x, GY - 0.5, z), q, sv.set(R, H, R)), c: deadC[Math.floor(r() * 4)] });
-        for (let k = 0, n = Math.floor(r() * 3.2); k < n; k++) {   // a few snapped limbs
-          const at = 0.45 + r() * 0.45, len = 1.2 + r() * 3.2, ra = r() * 6.28, tilt = 0.6 + r() * 0.6;
-          const base = new THREE.Vector3(0, at * H, 0).applyQuaternion(q).add(v.set(x, GY - 0.5, z));
-          const qq = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.cos(ra) * tilt, 0, Math.sin(ra) * tilt)));
-          stubs.push({ M: new THREE.Matrix4().compose(base, qq, sv.set(R * 0.9, len, R * 0.9)), c: deadC[Math.floor(r() * 4)] });
-        }
-      }
-    }
-    const inst = (g, m, list) => { const im = new THREE.InstancedMesh(g, m, Math.max(1, list.length)), c = new THREE.Color(); list.forEach((o, i) => { im.setMatrixAt(i, o.M); if (o.c !== undefined) im.setColorAt(i, c.set(o.c)); }); im.count = list.length; im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; return im; };
-    keep('bath', inst(trunkG, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 0.95 }), trunks));
-    keep('bath', inst(stubG, new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, roughness: 0.95 }), stubs));
-    this.deadTrunks = trunks.length;
-    const hillM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, flatShading: true, roughness: 1 }), hills = [];
-    for (let i = 0; i < 18; i++) {
-      const a = i / 18 * 6.28 + r() * 0.3, R = 70 + r() * 110, w = 16 + r() * 30, h = 10 + r() * 30;
-      q.setFromEuler(e.set((r() - 0.5) * 0.3, r() * 6, (r() - 0.5) * 0.3));
-      hills.push({ M: new THREE.Matrix4().compose(v.set(cx + Math.cos(a) * R, GY - h * 0.35, cz + Math.sin(a) * R), q, sv.set(w, h, w * (0.6 + r() * 0.5))), c: [0x2c2826, 0x34302c, 0x262321][i % 3] });
-    }
-    keep('bath', inst(geo('brokenHill', () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.38, 5802).scale(1, 0.8, 1), 0.45, 1.0, 0.1)), hillM, hills));
+    // the land outside: over the wall and past the doorway, the same drowned valley and red planet as in the panes, all in
+    // one far picture that goes along with the camera (2026-12-22; there were grey mounds, poles and a red ball out there)
+    const far = this.bathFar = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), bathViewMat(null, this.bathView)); far.frustumCulled = false; far.renderOrder = -6; keep('bath', far);
+    for (let i = this.low ? 1621 : 1825; i > 0; i--) r();      // (what the old land took from the layout's numbers, so that nothing after it moves)
     yield;
-    // the planet: straight on from the bath's last long run, high over the dead land (seen in the cut of bar 58)
-    const kp = runAfter(229, BW, 1.5), pa = kp > 0 ? P[kp] : P[kt > 0 ? kt : 1], ph = this.posAt(pa.beat + 0.7), pu = faceOf(pa);
-    const pdir = new THREE.Vector3(pu.ux + pu.fx * 0.18, 0, pu.uz + pu.fz * 0.18).normalize();
-    // (round 11, Jerry 2026-12-20: no cutting away to the sky to show it; turn a little and see it through the window.)
-    // So it is vast and low, half sunk behind the dead land, close enough to fill the top of the everyday picture
-    // through the window wall, as the film's planet presses down on the hills
-    const planet = this.planet = new THREE.Mesh(new THREE.SphereGeometry(270, 64, 40), planetMat());
-    // (round 13, Jerry 2026-12-20: in the window nobody saw it, and it was ugly; no weight.) Now it is a real one, huge,
-    // straight ahead of the everyday camera of bar 58 as it lowers its gaze over the window wall: it fills the top of
-    // the picture over the wall and the dead land, its sides curving away in the corners, and through the bath it slowly
-    // grows and comes down on the land
-    { const C = this.camGuess(229.6, false), T = this.posAt(230.2), dx = T.x - C.x, dz = T.z - C.z, L = Math.hypot(dx, dz) || 1, D = 520;
-      planet.position.set(C.x + dx / L * D, C.y - D * Math.tan(8 * Math.PI / 180), C.z + dz / L * D); planet.scale.setScalar(260 / 270);
-      this.planetD = { x: dx / L, z: dz / L, C, D }; }
-    planet.rotation.set(0.35, 0.6, -0.42); planet.renderOrder = -5; keep('bath', planet);
-    this.planetAt = planet.position;
-    // dark clouds banked under it, and a broken tower and black trunks standing up against it
-    for (const [col, op, n, y0, dy, d0] of [[0x6e6874, 0.7, 12, 30, 40, 395], [0x3e3842, 0.92, 22, -4, 34, 330]]) {   // a paler bank behind, a dark one in front
-      const cm = new THREE.SpriteMaterial({ map: cloudTex(), color: col, transparent: true, opacity: op, depthWrite: false, fog: false });
-      for (let i = 0; i < n; i++) {
-        const s = new THREE.Sprite(cm), off = (r() - 0.5) * 2.4, d = d0 + r() * 50, side = new THREE.Vector3(-pdir.z, 0, pdir.x);
-        s.position.set(ph.x + pdir.x * d + side.x * off * 180, Y + y0 + r() * dy, ph.z + pdir.z * d + side.z * off * 180);
-        s.scale.set(150 + r() * 150, 55 + r() * 50, 1); s.renderOrder = -4; keep('bath', s);
-      }
-    }
-    // a few very tall thin burnt trunks between the line and the planet, standing up across it (the film's cut: long
-    // black poles crossing the planet's face); placed from where the planet shot's camera stands, by angle and height
-    const poleM = new THREE.MeshStandardMaterial({ color: 0x171415, vertexColors: true, flatShading: true, roughness: 0.95, fog: false });   // black against the sky, however far
-    const cam0 = { x: ph.x - pdir.x * 7, z: ph.z - pdir.z * 7 }, sideP = new THREE.Vector3(-pdir.z, 0, pdir.x);
-    this.planetPoles = 0;
-    for (const [deg, d, el, R] of [[-25, 50, 30, 0.55], [-13, 78, 22, 0.5], [-3, 105, 12, 0.6], [6, 95, 33, 1.35], [16, 120, 26, 0.8]]) {
-      const a = deg * Math.PI / 180, x = cam0.x + (pdir.x * Math.cos(a) + sideP.x * Math.sin(a)) * d, z = cam0.z + (pdir.z * Math.cos(a) + sideP.z * Math.sin(a)) * d;
-      if (this.floorAt(x, z) || distToPath(P, x, z) < 12) continue;
-      const H = 2.6 + d * Math.tan(el * Math.PI / 180) + 14.5, pole = new THREE.Mesh(trunkG, poleM);
-      pole.position.set(x, GY - 0.5, z); pole.scale.set(R, H, R); pole.rotation.set((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12);
-      pole.castShadow = false; keep('bath', pole); this.planetPoles++;
-    }
     for (let i = 0; i < 74; i++) r();        // (2026-12-22: two broken towers stood here; from above only a black block over the doorway was ever seen of them)
 
     yield;
@@ -8048,12 +7837,8 @@ export class World {
       for (const zn in gone) if (gone[zn]) for (const p of this.cutProps[zn] || []) p.g.visible = false;
       if (vis.bw) this.bwBoxUpdate(beat, true);
     }
-    if (zb === 'bath' && this.planet) {
-      this.planet.material.uniforms.uT.value = this.t;
-      const k = smooth(clamp((beat - (BATH - 1)) / 9.5, 0, 1)), Q = this.planetD;     // it presses down: nearer, larger, lower
-      if (Q) { const D = Q.D - 70 * k; this.planet.position.set(Q.C.x + Q.x * D, Q.C.y - D * Math.tan((8 + 4 * k) * Math.PI / 180), Q.C.z + Q.z * D); this.planet.scale.setScalar(260 / 270 * (0.94 + 0.12 * k)); }
-    }
-    if (zb === 'bath' && this.bathView) { this.bathView.uniforms.uT.value = this.t; this.bathView.uniforms.uGrow.value = 0.46 + 0.3 * smooth(clamp((beat - BATH) / 8.5, 0, 1)); }
+    if (this.bathFar && this.bathFar.visible) this.bathFar.position.copy(this._cam || head);
+    if (zb === 'bath' && this.bathView) { this.bathView.uniforms.uT.value = this.t; this.bathView.uniforms.uGrow.value = 0.46 + 0.3 * smooth(clamp((beat - BATH) / 8.5, 0, 1)); this.bathView.uniforms.uAt.value = lerp(-0.56, -0.08, smooth(clamp((beat - 226.6) / 3.2, 0, 1))); }      // (the planet keeps to the windows in the picture while the view comes round)
     if (this.bathFx && beat > BATH - 1.5 && beat < BW + 1.5) this.bathFxUpdate(beat, dt);
     if (beat >= BW - SWA && beat < DUSK + SWB) {
       this.bwBoxUpdate(beat);

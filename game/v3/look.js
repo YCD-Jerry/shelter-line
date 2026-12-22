@@ -30,11 +30,16 @@ export const LOOK = {
   uLkSunD: { value: new THREE.Vector2(0.8, 0) }, uLkDap: { value: 0 },          // sun through leaves: how the sun slants (x/y, z/y), how deep the shade
   uLkHead: { value: new THREE.Vector4(0, 0, 0, 0) }, uLkHeadC: { value: new THREE.Color(0xff8fc0) },     // the line's own light on what it passes (w: how strong)
   uLkHead2: { value: new THREE.Vector4(0, 0, 0, 0) }, uLkHeadC2: { value: new THREE.Color(0xffb050) },   // and the other line's, where two run
+  // her room in the morning (zone_room.js): where the hall lies (x, z, its axis), its first bay, the window wall, how much, its end; and the sun's slant in it
+  uLkRmA: { value: new THREE.Vector4(0, 0, 1, 0) }, uLkRmB: { value: new THREE.Vector4(0, -14, 0, 0) }, uLkRmS: { value: new THREE.Vector2(0, -1) },
   uLkPool: { value: 0 },                                                                                // how far the light falls off away from the line
 };
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
 // the colour of its sun, so even what has its own shader (sky, glows, water, the line's surroundings) is in one light
 export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0, leak: 0, leakC: new THREE.Color(1, 1, 1) };
+// the windows of that room: a bay's length, half a window's width, where its arch springs, the arch's rise, the sill, the top of the walls (metres)
+export const ROOMC = { PIT: 6.4, HW: 2.2, SPR: 6.5, RISE: 1.7, SILL: 0.7, ROOF: 10.4 };
+const F1 = (v) => v.toFixed(3);
 export const LOOKCFG = { low: false };     // ?low and small phones: no painted grain (fine detail a small screen can't show anyway)
 
 // ---------------------------------------------------------------- the shader lines
@@ -84,6 +89,27 @@ float lkHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 3
 float lkNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lkHash(i), lkHash(i + vec2(1.0, 0.0)), f.x), mix(lkHash(i + vec2(0.0, 1.0)), lkHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+uniform vec4 uLkRmA, uLkRmB; uniform vec2 uLkRmS;
+// the glass of the window wall at (along it, up it), its edges and bars blurred by s
+float rmWin(float a, float h, float s) {
+  float q = (a - uLkRmB.x) / ${F1(ROOMC.PIT)}, k = floor(q); if (mod(k, 3.0) > 1.5 || a > uLkRmB.w || k < 0.0) return 0.0;
+  float f = (fract(q) - 0.5) * ${F1(ROOMC.PIT)}, x = abs(f), e = f / ${F1(ROOMC.HW)}, top = ${F1(ROOMC.SPR)} + ${F1(ROOMC.RISE)} * sqrt(max(0.0, 1.0 - e * e));
+  float o = (1.0 - smoothstep(${F1(ROOMC.HW - 0.1)} - s, ${F1(ROOMC.HW - 0.1)} + s, x)) * smoothstep(${F1(ROOMC.SILL)} - s, ${F1(ROOMC.SILL)} + s, h) * (1.0 - smoothstep(top - s, top + s, h));
+  if (o <= 0.001) return 0.0;
+  float up = step(${F1(ROOMC.SPR)}, h), d = min(min(x - 0.05, abs(x - ${F1(ROOMC.HW / 2)})), min(abs(fract((h - ${F1(ROOMC.SILL)}) / 1.45 + 0.5) - 0.5) * 1.45 + up * 9.0, abs(h - ${F1(ROOMC.SPR)}) - 0.04));
+  o *= mix(1.0, smoothstep(0.03 - s, 0.05 + s, d), 1.0 / (1.0 + s * 3.0));
+  return o * (1.0 - 0.6 * smoothstep(${F1(ROOMC.HW - 0.75)}, ${F1(ROOMC.HW - 0.5)}, x) * (1.0 - up));          // (the curtains, drawn aside)
+}
+// how much sun reaches a point of the room: back along its ray to the window wall, through the leaves outside
+float rmLit(vec3 p) {
+  vec2 d = p.xz - uLkRmA.xy; float a = dot(d, uLkRmA.zw), c = dot(d, vec2(-uLkRmA.w, uLkRmA.z)), t = (uLkRmB.y - c) / uLkRmS.y;
+  if (t <= 0.0) return 0.0;
+  float a0 = a + uLkRmS.x * t, h = p.y + t, over = max(smoothstep(${F1(ROOMC.ROOF - 0.3)}, ${F1(ROOMC.ROOF + 0.9)}, h), smoothstep(uLkRmB.w - 0.3, uLkRmB.w + 0.6, a0));
+  float L = rmWin(a0, h, 0.02 + 0.010 * t); if (L < 0.001 && over < 0.001) return 0.0;
+  vec2 lf = vec2(a0 + 0.12 * sin(uLkT * 0.7 + h), h + 0.06 * sin(uLkT * 1.1 + a0));                      // a tree's leaves stirring before the glass
+  float lv = lkNoise(lf * 0.55 + 2.7) * 0.5 + lkNoise(lf * 2.6) * 0.5; L *= 1.0 - 0.55 * smoothstep(0.58, 0.68, lv);
+  return max(L, over * 0.85);
 }`;
 // painted, not plastic: brush marks long one way and short the other, at two sizes, and a slow drift of warm and cool
 const GRAIN_F = /* glsl */`
@@ -119,6 +145,11 @@ if (uLkDap > 0.001) {
     float lkL = 1.0 - lkM * (1.0 - smoothstep(0.5, 0.64, lkN)) * uLkDap;
     reflectedLight.directDiffuse *= lkL; reflectedLight.directSpecular *= lkL;
   }
+}
+if (uLkRmB.z > 0.001) {
+  // the sun comes into her room by its windows only; what they light throws a little of its warmth back
+  float lkW = mix(1.0, 0.12 + 1.95 * rmLit(vLkW), uLkRmB.z);
+  reflectedLight.directDiffuse *= lkW; reflectedLight.directSpecular *= lkW;
 }
 if (uLkShadeK > 0.001) {
   // how much sun reaches here (0 in shade, 1 full on): the sun's own share of the light, against the surface's colour
@@ -162,6 +193,9 @@ const FINISH_F = /* glsl */`
   float lkF = smoothstep(0.5, 0.97, 1.0 - clamp(dot(normal, lkV), 0.0, 1.0)) * (1.0 - smoothstep(0.45, 0.8, lkUp));
   #ifdef LOOK_ROCK
     lkF *= 0.22;                                   // (split rock: its clefts are all edges, and the sky's light in them read as white wire)
+  #endif
+  #ifdef LOOK_FINE
+    lkF *= 0.3 * (1.0 - smoothstep(0.05, 0.3, length(fwidth(normal))));      // (joinery: at every softened edge the light broke up into a row of stitches)
   #endif
   #ifdef LOOK_GROUND
     lkF = 0.0;
@@ -233,7 +267,7 @@ export function setWind(m, a, mode = 0, href = 1) {
 // shade: multiplies the light in shadow; lift: how far shadow is raised toward that colour; rim: edge colour; air: how
 // far the distance goes to the sky (the colour is the scene's own sky, L.bg); grain; cloud: cloud-shadow depth; wind
 const F = (shade, shadeK, lift, rim, rimK, airK, grain, cloud, wind, term = 0.6) => ({ shade: new THREE.Color(...shade), shadeK, lift, rim: new THREE.Color(...rim), rimK, airK, grain, cloud, wind, term });
-const ROOM = F([0.8, 0.72, 1.18], 0.85, 0.1, [1.0, 0.9, 0.84], 0.55, 0.06, 0.09, 0, 0);       // her room, morning: lavender shade, warm edges
+const ROOM = F([0.97, 0.79, 0.88], 0.82, 0.1, [1.0, 0.9, 0.84], 0.5, 0.08, 0.09, 0, 0);       // her room, morning: a dusky rose shade (lavender alone made everything violet), warm edges
 const DOMEL = F([0.76, 0.84, 1.2], 0.85, 0.08, [0.85, 0.93, 1.0], 0.6, 0.12, 0.08, 0.22, 0);   // the glass room in the sky
 const SOILL = F([0.8, 0.84, 1.16], 0.8, 0.08, [0.95, 0.97, 1.0], 0.5, 0.16, 0.1, 0.28, 0.3);  // olive slabs under a pale blue sky
 const WHITE = F([0.94, 0.94, 1.04], 0.5, 0.12, [1, 1, 1], 0.4, 0.2, 0.05, 0, 0);              // the white world (bars 16, 32)
@@ -301,6 +335,7 @@ export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) 
   LOOK.uLkCloud.value = lerp(a.cloud, b.cloud, f); LOOK.uLkWindK.value = lerp(a.wind, b.wind, f);
   LOOK.uLkPool.value = lerp(a.pool, b.pool, f); LOOK.uLkDap.value = lerp(a.dap, b.dap, f); LOOK.uLkSunD.value.set(sunX / 34, sunZ / 34);
   GRADE.head = lerp(a.head, b.head, f); GRADE.leak = lerp(a.leak, b.leak, f); GRADE.leakC.copy(a.leakC).lerp(b.leakC, f);
+  { const A = LOOK.uLkRmA.value, sx = sunX / 34, sz = sunZ / 34; LOOK.uLkRmS.value.set(sx * A.z + sz * A.w, Math.min(-0.2, -sx * A.w + sz * A.z)); LOOK.uLkRmB.value.z = 1 - smooth(clamp((beat - 19.8) / 1.6, 0, 1)); }   // (open to the sky once the walls go: bar 6)
   if (LOOKCFG.low) LOOK.uLkGrain.value = 0;
   const o = globalThis.__lookOver;          // self-check: try other numbers on a held picture ({ shadeK: 1, shade: [r, g, b], ... })
   if (o) for (const k in o) { const u = LOOK['uLk' + k[0].toUpperCase() + k.slice(1)]; if (u) Array.isArray(o[k]) ? u.value.setRGB ? u.value.setRGB(...o[k]) : u.value.set(...o[k]) : (u.value = o[k]); }
