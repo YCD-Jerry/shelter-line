@@ -3,6 +3,7 @@
 // of light, upside down (the mirrored copies really hang under the road, seen where the water lies).
 // world.js calls: roadBuild(ctx) in realitySet, roadUpdate(beat, head) every frame.
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -166,3 +167,5 @@ export function boxHalo(n) {
     float d = clamp(length(gl_PointCoord - 0.5) * 2.0, 0.0, 1.0), a = 1.0 - d; gl_FragColor = vec4(mix(vec3(0.95, 0.97, 1.0) * 0.34, vec3(1.0, 0.03, 0.06) * 0.75, vR) * a * a * a * vK, 1.0); }` });
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 4; o.onBeforeRender = (rn) => { m.uniforms.uH.value = rn.domElement.height; }; return o;
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [S]); held([BOXT]);

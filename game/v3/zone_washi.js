@@ -6,6 +6,7 @@
 // Everything is laid out in the room's own frame: +x (u) along the room, +z (v) to its dark side.
 import * as THREE from 'three';
 import * as PL from './plants.js';
+import { known } from './rewind.js';
 
 const VL = -11.4, VR = 9.2, BAY = 2.9, HD = 3.1, HR = 3.32, HT = 4.1, HB = 4.46, SL = -0.42, TANE = 0.27, OPEN = 0.68;   // walls, bay, heights (door, rail, transom, beam), the light's slant along the room, its fall
 export const WASHI_PAL = { sun: [0xffcf8c, 2.5, 29, -7], hs: 0xffe6c2, hg: 0x5a3a28, hi: 0.56, bg: 0xf3dcae };
@@ -256,3 +257,5 @@ export function palmGeo() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const y = Math.abs(n.getY(i)); n.setXYZ(i, n.getX(i) * 0.4, y * 0.6 + 0.5, n.getZ(i) * 0.4); }
   return PALMG = { leaves: g, canes: merge(cane) };
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [ST]);

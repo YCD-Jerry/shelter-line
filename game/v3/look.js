@@ -16,6 +16,7 @@
 // The line itself is not touched (main.js), nor glows, sprites and our own shader materials.
 import * as THREE from 'three';
 import { smooth, lerp, clamp } from '../engine/tween.js';
+import { held } from './rewind.js';
 
 export const LOOK = {
   uLkShade: { value: new THREE.Color(1, 1, 1) }, uLkShadeK: { value: 0 }, uLkLift: { value: 0 }, uLkTerm: { value: 0 },
@@ -312,3 +313,5 @@ export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) 
   if (front) { LOOK.uLkFront.value.set(front.dx, front.dz, front.s0, front.run); LOOK.uLkSweep.value.set(front.k, front.secs, 1); if (front.col !== undefined) LOOK.uLkFrontC.value.set(front.col); }
   else LOOK.uLkSweep.value.z = 0;
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([LOOK, GRADE]);

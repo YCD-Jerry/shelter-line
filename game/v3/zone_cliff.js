@@ -8,8 +8,9 @@
 // world.js calls: crystalNight(mat), CRYC, cliffTopTex(canvasTex, rng), cloudSeaMat(), poolMat(), CLIFF_PAL, cliffPulse().
 import * as THREE from 'three';
 import { rockFinish } from './zone_canyon.js';
+import { held, known } from './rewind.js';
 
-const PULSE = { value: 0 }, TIME = { value: 0 }, WARM = { value: 0 };
+const PULSE = held({ value: 0 }), TIME = held({ value: 0 }), WARM = held({ value: 0 });
 // the ridge has two moods (Jerry 2026-12-21: the colour and feel change on purpose in its second half, and the change
 // should show): a cool blue-violet night first, then from beat 214 to 217.5 an afterglow comes up, rose and magenta,
 // and the crystals' own light warms with it. cliffWarm(beat): 0 cool .. 1 warm
@@ -73,7 +74,7 @@ export const CLIFF_PAL = {
 
 // Motes of crystal light: they rise slowly out of the valley on either side, past the ridge and on up into the night,
 // in the crystals' own colours (rose in the afterglow). A tap makes those near it flare and leap.
-let MOTE = null;
+let MOTE = null; known(() => MOTE);
 // ctx: { root, mids, y, PX, PZ, r, low, b0, b1 }
 export function ridgeMotesBuild(ctx) {
   const { root, mids, y, PX, PZ, r, low } = ctx; if (!mids.length) return null;
@@ -112,7 +113,7 @@ export function ridgeMotes(beat, pxH) {
 //   2. round it, dark: a valley of indigo crags over a still lake that holds the magenta of the sky, and one great
 //      frozen fall across it at a time, shining like the ridge;
 //   3. amethyst, one colour, in a few big clusters at the rim, and at each turn, where the tap lights it.
-const DRAIN = { value: 0 }, ITAP = { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, -99)) }; let tapN = 0;
+const DRAIN = held({ value: 0 }), ITAP = held({ value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, -99)), n: 0 });
 export const AMETHYST = [0x9a5cf0, 0x8a4ee6, 0xb070ff, 0x7c4be0];
 const rnd = (seed) => { let s = (seed * 7919 + 17) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 // the broken ice, 20 m across, repeating. RG: how each block leans; B: its own tone; A: distance to the crack round it
@@ -176,7 +177,7 @@ export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 
   };
   m.customProgramCacheKey = () => base + '|ice' + [top, depth, glow, block, lump]; return m;
 }
-export function iceTap(x, z) { ITAP.value[tapN++ % 3].set(x, z, TIME.value); }
+export function iceTap(x, z) { ITAP.value[ITAP.n++ % 3].set(x, z, TIME.value); }
 
 // the lake far down in the valley: dark, still, holding the sky's magenta in long level streaks, a few stars
 export function lakeMat() {

@@ -9,6 +9,7 @@
 //   farLand, mesas  the land beyond and below the edge of the floor
 //   TORRENT_F ...   the water's foam
 import * as THREE from 'three';
+import { held } from './rewind.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (seed) => { let s = (seed * 7919 + 17) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
@@ -234,3 +235,5 @@ export const FOAM_GLSL = `
       vec2 r = g + 0.5 + 0.42 * sin(uT * 1.7 + 6.283 * o) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
     return vec2(sqrt(d1), sqrt(d2)); }
   float lace(vec2 p, float w) { vec2 q = p + 0.9 * vec2(fb(p * 0.7 + 3.0), fb(p * 0.7 - 5.0)); vec2 c = fcell(q); return 1.0 - smoothstep(0.0, w, c.y - c.x); }`;
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([ROCKU]);

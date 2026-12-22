@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { plain3 } from './pack.js';
 import { collapse } from './zone_rooms.js';
 import { rockFinish, crackGeo } from './zone_canyon.js';
+import { held } from './rewind.js';
 
 const G = new Map(), geo = (k, f) => { let g = G.get(k); if (!g) G.set(k, g = f()); return g; };
 const LIT = new THREE.Color(1.25, 0.96, 0.66), DIM = new THREE.Color(0.24, 0.25, 0.46);
@@ -41,8 +42,8 @@ export function makeLantern(r, K) {
   const g = new THREE.Group(), b = new THREE.Group(), pm = paperMat(K), wood = K.mat(0x6a4634, { r: 0.8 }); g.add(b); b.rotation.y = (r() - 0.5) * 0.7;
   b.add(K.mesh(paperGeo(), pm, 0, 0, 0, false), K.mesh(frameGeo(), wood, 0, 0, 0, false));
   const pool = K.mesh(poolGeo(), poolMat(K, 0), 0, 0.03, 0, false); pool.scale.setScalar(6.5); pool.renderOrder = 3; g.add(pool); const gl = K.glow(0xffa858, 3.4, 0); gl.position.y = 0.7; g.add(gl);
-  let lit = 0; const set = (k, f = 0) => { pm.color.copy(DIM).lerp(LIT, k).multiplyScalar(1 + 0.5 * f); pool.material.opacity = 0.42 * k + 0.35 * f; gl.material.opacity = 0.5 * k + 0.4 * f; };
-  return { g, w: 0.95, d: 0.95, h: 1.15, kind: 'lantern', react() { const from = lit; lit = 1; K.tween(0.7, k => { set(Math.max(from, Math.min(1, k * 4)), Math.exp(-5 * k)); b.position.y = -0.12 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k); b.rotation.z = 0.12 * Math.sin(k * 12) * (1 - k); }); } };
+  const st = held({ lit: 0 }); const set = (k, f = 0) => { pm.color.copy(DIM).lerp(LIT, k).multiplyScalar(1 + 0.5 * f); pool.material.opacity = 0.42 * k + 0.35 * f; gl.material.opacity = 0.5 * k + 0.4 * f; };
+  return { g, w: 0.95, d: 0.95, h: 1.15, kind: 'lantern', react() { const from = st.lit; st.lit = 1; K.tween(0.7, k => { set(Math.max(from, Math.min(1, k * 4)), Math.exp(-5 * k)); b.position.y = -0.12 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k); b.rotation.z = 0.12 * Math.sin(k * 12) * (1 - k); }); } };
 }
 
 // ---------------------------------------------------------------- the islands

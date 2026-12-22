@@ -11,16 +11,17 @@
 // All the movement is in the vertex shader (each stone knows when it lands and where it comes from), so a few thousand
 // of them cost nothing per frame in script.
 import * as THREE from 'three';
+import { held } from './rewind.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const SOILU = {
   uSb: { value: -99 },                       // the beat
   uSBleach: { value: 0 },                    // 0 khaki, 1 cream (bar 15)
-  uSTap: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, -99)) },   // the last three taps: x, z, beat
+  uSTap: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, -99)), n: 0 },   // the last three taps: x, z, beat
   uStone: { value: null },
 };
-let tapN = 0;
-export function soilTap(x, z, beat) { SOILU.uSTap.value[tapN++ % 3].set(x, z, beat); }
+held(SOILU);
+export function soilTap(x, z, beat) { SOILU.uSTap.value[SOILU.uSTap.n++ % 3].set(x, z, beat); }
 
 // ---------------------------------------------------------------- weathered stone, one tile of 3.2 m: fine level strata,
 // stains running down, pits and lichen; it wraps round at its edges

@@ -5,6 +5,7 @@
 // world.js calls: meadowGrass(sh, 'vWxz') inside the grass materials, meadowLook(beat, t) every frame,
 // firefliesBuild(ctx) in meadowSet, firefliesTap(x, z).
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 export const MEADOW_U = { t: { value: 0 }, n: { value: 0 } };
 // night palette (replaces the orange dusk keys at 177.5 and 189.6)
@@ -234,3 +235,5 @@ export function nightSkyUpdate(beat, cam) {
   if (!NS) return; const k = Math.min(1, Math.max(0, (beat - NS.b0) / 1.6)) * Math.min(1, Math.max(0, (NS.b1 + 0.2 - beat) / 0.7)), on = k > 0.002;
   NS.o.visible = on; if (!on) return; NS.m.uniforms.uK.value = k * k * (3 - 2 * k); if (cam) NS.o.position.copy(cam);
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [FF, LIFE, NS]); held([MEADOW_U]);
