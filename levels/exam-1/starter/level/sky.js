@@ -81,7 +81,7 @@ vec3 skyCol(vec3 d, float sharp) {
       float n = float(i), t = min(1.0, max(skCo.y, step(0.388, skCo.z)) * 1.6 - n * 0.2); if (t <= 0.0) continue; vec2 h = u * (0.10 + 0.17 * n) + v * (mod(n, 2.0) < 0.5 ? -1.0 : 0.7) * (0.045 + 0.02 * n) * t; float a = dot(q - h, u), b = dot(q - h, v) - 0.11 * max(a, 0.0) * max(a, 0.0), T = 0.16 + 0.05 * n;
       c += skCo.x * t * step(0.0, a) * pow(1.0 - clamp(a / T, 0.0, 1.0), 1.7) * vec3(0.55, 0.95, 1.7) * exp(-abs(b) / (0.0018 + 0.012 * max(a, 0.0))) * 1.3 + skCo.x * t * vec3(0.7, 1.0, 1.5) * exp(-length(q - h) * 220.0); }
     if (skCo.y > 0.001) {                               // the piece that broke off: red, and coming down
-      vec2 h = vec2(0.09 * skCo.y, -0.03 * skCo.y) + vec2(0.46 * skCo.z, -0.03 * skCo.z - 0.11 * skCo.z * skCo.z), e = q - h, ru = normalize(mix(vec2(-0.7, 0.45), vec2(-0.80, 0.60), skCo.z)); float a = dot(e, ru), b = dot(e, vec2(-ru.y, ru.x)), T = 0.20 + 0.50 * skCo.z;
+      vec2 h = vec2(0.09 * skCo.y, -0.03 * skCo.y) + vec2(0.135 * skCo.z, -0.03 * skCo.z - 0.11 * skCo.z * skCo.z), e = q - h, ru = normalize(mix(vec2(-0.7, 0.45), vec2(-0.80, 0.60), skCo.z)); float a = dot(e, ru), b = dot(e, vec2(-ru.y, ru.x)), T = 0.20 + 0.50 * skCo.z;
       if (a > -0.03) c += min(1.0, skCo.y * 3.0) * skCo.x * step(-0.002, a) * pow(1.0 - clamp(a / T, 0.0, 1.0), 1.6) * (vec3(1.9, 0.34, 0.16) * exp(-abs(b) / (0.007 + 0.045 * a)) + vec3(1.8, 1.1, 0.6) * exp(-abs(b) / (0.0028 + 0.007 * a))) * 2.0;
       open = max(open, skCo.x * exp(-dot(e, e) * 160.0)); c += min(1.0, skCo.y * 3.0) * skCo.x * vec3(1.9, 0.7, 0.35) * exp(-length(e) * (46.0 - 22.0 * skCo.z)) * 3.4; }
   }

@@ -153,8 +153,9 @@ const _leak = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame); const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)); fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (state === 'play' && gap > 700 && !AUTO) { pause(); return; }                // (the page was away: nobody can have played that)
-  music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; result(100, true); set('end'); } }
-  else if (state === 'end') { b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
+  music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); } }
+  else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3.4) { R.told = true; result(100, true); set('end'); }        // (the last picture is theirs for a moment, then come the numbers)
+    b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); world.update(b, dt, R.head); tick(dt); }
   guide.visible = SET.guide && state === 'play'; if (guide.visible) guide.children.forEach((m, i) => { m.visible = P[i + 1].beat > b && P[i].beat < b + 10; });
   drawLine(); drawOther(b); aim(b, dt); draw(b, dt); stream.tick(b); govern(gap);
@@ -165,7 +166,7 @@ function frame(now) {
 // a hand that is still tapping must not decide that.
 function press(e, key = false) {
   if (state === 'play') { if (AUTO) pause(); else tapAt(music.beatAt(e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now()) - music.latency / SPB); return; }
-  if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (!key) return; else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && performance.now() - since > 1200) again();
+  if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (!key) return; else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && R.told && performance.now() - since > 1200) again();
 }
 addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button, input, #sheet')) return; if (e.pointerType === 'mouse' && e.button) return; press(e); });
 addEventListener('keydown', (e) => {
