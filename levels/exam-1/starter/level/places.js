@@ -31,6 +31,8 @@ const TWILIGHT = { ...GOLD, sun: { colour: 0xff9a5a, k: 4.0, x: 24, z: 24, y: 10
 const AFTERGLOW = { ...TWILIGHT, sun: { colour: 0xd07ab0, k: 2.6, line: 3.4, x: 24, z: 24, y: 12 }, sky: 0x7a7ad8, air: 0xc87a94, film: { zen: 0x141c5c, mid: 0x5a4698, hor: 0xe87a78, lit: 0xd87a94, sh: 0x4a4488, sunC: 0xff6a50, squeeze: 2.1, sunE: 0.015, cum: 0.5, high: 0.8, star: 0.6, disc: 0.5, flare: 0.2 } };
 const NIGHT = { sun: { colour: 0xa8c0f0, k: 2.3, line: 3, x: 22, z: 26, y: 24 }, sky: 0x8c9cd0, ground: 0x48506e, hemi: 0.5, air: 0x2c3a62, top: 0x141c3c, exposure: 1.05, bloom: 0.75, aces: 0.4, sat: 1.04, fog: [40, 300], film: { zen: 0x060a22, mid: 0x14225a, hor: 0x44629a, lit: 0x6a84b8, sh: 0x1a2648, sunC: 0x6fa0ff, sunE: 0.3, cum: 0.45, high: 0.5, star: 1, disc: 0 } };
 const SPRING = { ...RAIN, sun: { colour: 0xffecca, k: 5.6, x: -2, z: 34, y: 44 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
+// the last light: the same afternoon, later; warmer the nearer the stairs
+const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -8, z: 30, y: 30 }, sky: 0xc9cfe6, air: 0xfbeee6, exposure: 1.2, film: { ...SPRING.film, zen: 0x3f86d6, mid: 0x93c2ee, hor: 0xffeedd, sunC: 0xffe2b0, sunE: 0.34, cum: 0.95, high: 0.4 } };
 
 export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
@@ -42,5 +44,5 @@ export const PLACES = [
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [134, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [138, NIGHT, DARK]] },
   { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
-  { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, DAY]] },
+  { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, DAY], [173, SPRING, DAY], [178, HOME, DAY]] },
 ];

@@ -5,7 +5,7 @@
 // on the ground, seen from above, is a braided cord.
 import { P, MPB, START, posAt } from '../engine/path.js';
 
-export const RED = 0xf2412f, BLUE = 0x2f8fff;
+export const RED = 0xe62a2a, BLUE = 0x2f8fff;
 export const LINE = { red: RED, blue: BLUE, first: 'red', swaps: [24, 40, 52, 60, 64, 68, 72, 98, 158] };      // at each of these beats it turns into the other
 export const isRed = (b) => LINE.swaps.filter(s => s <= b).length % 2 === (LINE.first === 'red' ? 0 : 1);
 
@@ -17,12 +17,12 @@ const beside = (s, a, b) => way(a, b).map(p => ({ beat: p.beat, x: p.x + s, z: p
 const S = 2 * MPB;
 
 // the two times it is really there. ghost: until this beat it is only half there
-const end = posAt(180), last = posAt(174);
+const end = posAt(180), last = posAt(174), N = 4.2;                    // N: how far beside this one it goes there
 export const LIVE = [
   // the crater's rim: beside him, out of reach, three years off; at 118 they meet, cross eight times, and it is gone before the ninth
   { from: 105, to: 135.35, ghost: [115, 118], gone: 136.6, pts: [...beside(S, 105, 116), ...mirrored(118, 116, 135.35).slice(1)] },
-  // the city, years later: another train on the next track. At 178 it is the other one that turns
-  { from: 161, to: 180, ghost: [160, 161.5], gone: 999, stop: 1.75, pts: [...beside(-S, 161, 174), { beat: 178, x: last.x - S, z: last.z + S + 4 * MPB }, { beat: 180, x: end.x, z: end.z }] },
+  // the city, years later: a step apart the whole way, like trains on two tracks. Just before the end it is the other one that turns
+  { from: 161, to: 180, ghost: [160, 161.5], gone: 999, stop: 1.75, pts: [...beside(-N, 161, 174), { beat: 180 - N / MPB, x: last.x - N, z: end.z }, { beat: 180, x: end.x, z: end.z }] },
 ];
 // and the two times there is only what it left: the same place, another time
 export const TRAILS = { white: mirrored(61, 57.5, 74), crater: mirrored(75, 73.2, 87) };
