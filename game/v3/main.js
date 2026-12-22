@@ -246,7 +246,7 @@ async function newRun(cp = null, onStep = null) {
   cs.y = null; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
 }
 // the shaders, one draw of each kind of thing, then what the first bars show; the rest follows as the line runs (stream.js)
-const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); })).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
+const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => { stream.learn(); return warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); }); }).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
 // the drawn line: one straight piece between each two points of R.st (steer.js), the last one (`live`) out to the head.
 // The newest pieces may still be sliding over onto the way
 const pa = {}, pb = {};

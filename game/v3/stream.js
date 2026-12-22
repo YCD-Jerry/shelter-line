@@ -17,10 +17,12 @@ const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and w
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
 const texBytes = (t) => { const i = t.image; return i && i.width ? i.width * i.height * 4 : 0; };
-function pictures(o, out) {
+function pictures(o, out, prop) {
   for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) {
     for (const k in m) if (m[k] && m[k].isTexture) out.add(m[k]);
-    if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) out.add(v); }
+    // (once its program is there, the uniforms a material was given by its own hook are known too)
+    const p = prop.has(m) ? prop.get(m).uniforms : null;
+    for (const U of [m.uniforms, p]) if (U) for (const k in U) { const v = U[k] && U[k].value; if (v && v.isTexture && !v.isRenderTargetTexture && !v.isDepthTexture) out.add(v); }
   }
 }
 
@@ -31,30 +33,33 @@ export class Stream {
   constructor(renderer, culler, P, start, end) {
     this.renderer = renderer; this.culler = culler; this.P = P; this.at = 0; this.look = 0; this.hot = []; this.queue = []; this.sent = 0; this.back = 0;
     const way = []; for (let b = start; b <= end; b += 1) { const p = posAt(P, b); way.push([b, p.x, p.z]); }
-    const items = this.items = [], geos = new Map(), texs = new Map();        // (geos, texs: the last beat each is needed at, and by whom)
-    const use = (map, k, it) => { let u = map.get(k); if (!u) map.set(k, u = { b: -1e9, its: [] }); if (it.b1 > u.b) u.b = it.b1; u.its.push(it); };
+    const items = this.items = [], geos = new Map();        // (geos: the last beat each is needed at, and by whom)
+    const use = this.use = (map, k, it) => { let u = map.get(k); if (!u) map.set(k, u = { b: -1e9, its: [] }); if (it.b1 > u.b) u.b = it.b1; u.its.push(it); };
     for (const q of culler.rec.values()) {
-      const it = { q, b0: start, b1: Infinity, done: false, geos: [], inst: [], texs: null };
+      const it = { q, b0: start, b1: Infinity, done: false, geos: [], inst: [], texs: [] };
       if (q.r !== Infinity) {
         const R = (q.r + REACH) ** 2; let a = -1, z = -1;
         for (const [b, x, y] of way) if ((x - q.x) ** 2 + (y - q.z) ** 2 < R) { if (a < 0) a = b; z = b; }
         it.b0 = a < 0 ? Infinity : a; it.b1 = a < 0 ? -Infinity : z;     // (never near the line, in this run: only if the camera comes to look its way)
       }
-      const T = new Set();
       q.o.traverse(o => {
-        if (!o.geometry) return; pictures(o, T);
+        if (!o.geometry) return;
         const strips = o === q.o && culler.drawn(o);
         if (strips) { it.geos.push(...strips.map(s => s.geometry)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
         else { it.geos.push(o.geometry); if (o.isInstancedMesh) it.inst.push(o); use(geos, o.geometry, it); }
       });
-      it.texs = [...T]; for (const t of T) use(texs, t, it);
       q.item = it; items.push(it);
     }
     items.sort((a, b) => a.b0 - b.b0);
     // what can be given back, in the order it will be
     this.done = [];
     for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, strips: this.cuts && this.cuts.get(g) });
-    this.pics = texs; this.big = [...texs.keys()].filter(t => texBytes(t) > BIG * 4);
+  }
+  // the pictures of everything, once the programs are built
+  learn() {
+    const texs = this.pics = new Map(), prop = this.renderer.properties;
+    for (const it of this.items) { const T = new Set(); it.q.o.traverse(o => { if (o.material) pictures(o, T, prop); }); it.texs = [...T]; for (const t of T) this.use(texs, t, it); }
+    this.big = [...texs.keys()].filter(t => texBytes(t) > BIG * 4);
     for (const [t, u] of texs) if (u.b < 1e8 && texBytes(t) <= BIG * 4) this.done.push({ b: u.b, its: u.its, t });
     this.done = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b);
   }
@@ -98,6 +103,7 @@ export class Stream {
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) this.want(this.items[this.at++], false); }
   // once a frame, just after a picture is drawn (the culler's view is this picture's)
   tick(b) {
+    if (!this.pics) return;          // (its programs are still being built)
     this.advance(b, AHEAD);
     // the camera may look further than that (the sky shots, the high views): whatever is nearly in the picture is wanted at once
     const I = this.items, C = this.culler, on = C.shadeOn; C.shadeOn = false;
