@@ -3136,8 +3136,8 @@ export class World {
       { b: 19.2, sun: [0xffcc98, 4.1, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.65, aces: 0.42, sat: 1.05 },
       // bars 6-12: the walls break into pixels over bar 6, and her room is a glass room high in the sky: pale blue
       // daylight, white clouds below (the film, bars 6-12; Jerry 2026-12-17: the dark night of round 4 was the wrong colour)
-      { b: 23.5, sun: [0xffeccd, 3.7, -22, -26], hs: 0xcfe0ff, hg: 0x6f7896, hi: 0.66, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
-      { b: 42, sun: [0xffeccd, 3.7, -22, -26], hs: 0xcfe0ff, hg: 0x6f7896, hi: 0.66, bg: 0xbcdcf2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },
+      { b: 23.5, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4ccff, hg: 0x7a7898, hi: 0.68, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
+      { b: 42, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4ccff, hg: 0x7a7898, hi: 0.68, bg: 0xbcdcf2, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
       // bars 12-16: the far hills traced in light, olive slabs flying in and piling up under a pale blue sky with white
       // clouds; then the bleach: everything cream, a haze rising, the light pillar, white (the film, bars 12-16)
       { b: 46, sun: [0xffe8c6, 3.6, 24, -18], hs: 0xcfdcf2, hg: 0x74695a, hi: 0.68, bg: 0xc4daeb, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
