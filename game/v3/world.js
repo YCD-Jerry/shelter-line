@@ -34,6 +34,7 @@ import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './z
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate, clockGeo, menhirGeo } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
+import * as MR from './models_room.js';   // her telescope
 import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
 import { snowFinish, thaw, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
@@ -343,9 +344,11 @@ function makeCushion(r) {
   const g = new THREE.Group(), c = r() < 0.5 ? 0 : 1;
   const body = mesh(softCushion(1.9, 0.72, 1.9), mat(c ? 0xffffff : COL.blush, { map: cushionTex(c ? 1 : 3), r: 0.95 })); body.position.y = 0.35;
   body.add(mesh(MO.pipingGeo(1.9, 0.72, 1.9), coverMat(COL.rose)));
+// (the telescope is built in models_room.js)
+const roomLib = () => ({ mesh, mat, rbox, rboxLite, glow, tween, COL, rug, flare, makeBooks, checkTex, letterTex, blockDecalGeo, ballGeo });
   g.add(body); g.rotation.y = (r() - 0.5) * 0.4;
   return { g, w: 2.0, d: 2.0, h: 0.62, kind: 'cushion', react() {
-    tween(0.45, k => { const s = 1 - 0.35 * Math.exp(-7 * k) * Math.cos(12 * k); body.scale.set(2 - s, s, 2 - s); body.position.y = 0.31 * s; });
+    tween(0.45, k => { const s = 1 - 0.35 * Math.exp(-7 * k) * Math.cos(12 * k); body.scale.set(2 - s, s, 2 - s); body.position.y = 0.35 * s; });
   } };
 }
 
@@ -705,29 +708,7 @@ function makeJar(r) {
   } };
 }
 // a brass telescope on a wooden tripod, pointed up through the glass at the first stars
-function makeTelescope(r) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid), brass = mat(COL.brass, { r: 0.28, m: 0.75 }), navy = mat(0x34406a, { r: 0.4, m: 0.2 });
-  g.add(rug(4.4, 4.4, 2, true));
-  const hub = new THREE.Group(); hub.position.y = 2.9; g.add(hub);
-  for (let i = 0; i < 3; i++) {                 // three splayed legs
-    const a = i / 3 * Math.PI * 2 + 0.3, leg = new THREE.Group(); leg.rotation.y = a; hub.add(leg);
-    const l = mesh(cyl(0.06, 0.08, 3.2, 8), wood, 0, -1.5, 0.55); l.rotation.x = -0.36; leg.add(l);   // feet out, tops in under the hub
-    leg.add(sc(mesh(sphere(8), brass, 0, -2.98, 1.1, false), 0.09));
-  }
-  hub.add(mesh(cyl(0.22, 0.22, 0.3, 14), brass, 0, 0, 0));
-  const tube = new THREE.Group(); tube.position.y = 0.25; tube.rotation.set(-0.62, 0.5, 0); hub.add(tube);
-  const body = mesh(cyl(0.2, 0.26, 2.8, 20), navy, 0, 0, 0); body.rotation.x = Math.PI / 2; tube.add(body);
-  for (const [z, rr] of [[-1.4, 0.29], [1.4, 0.23], [0.3, 0.27]]) { const ring = mesh(cyl(rr, rr, 0.12, 20), brass, 0, 0, z, false); ring.rotation.x = Math.PI / 2; tube.add(ring); }
-  const ep = mesh(cyl(0.07, 0.09, 0.45, 10), brass, 0, 0, 1.6, false); ep.rotation.x = Math.PI / 2; tube.add(ep);
-  const lens = glow(0xcfe6ff, 1.4, 0.0); lens.position.z = -1.5; tube.add(lens);
-  const stool = new THREE.Group(); stool.position.set(1.4, 0, 1.0); g.add(stool);
-  stool.add(mesh(cyl(0.55, 0.5, 0.16, 18), mat(COL.rose), 0, 1.3, 0));
-  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, l = mesh(cyl(0.05, 0.06, 1.25, 6), wood, Math.cos(a) * 0.32, 0.62, Math.sin(a) * 0.32); l.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12); stool.add(l); }
-  return { g, w: 3.6, d: 3.6, h: 4.2, kind: 'scope', react() {
-    const x0 = tube.rotation.x;
-    tween(0.6, k => { tube.rotation.x = x0 - 0.12 * Math.sin(Math.PI * k); lens.material.opacity = 0.9 * Math.sin(Math.PI * k); });
-  } };
-}
+function makeTelescope(r) { return MR.telescope(roomLib()); }
 // an open bookcase (back, sides, top, shelves); its books are collected for one instanced mesh
 function buildCase(g, r, W, H, D, books) {
   const rows = Math.floor((H - 0.6) / 1.35), slots = [], first = books.length, q = Math.floor(H * 977) % 97;
@@ -3185,7 +3166,7 @@ export class World {
     // snow: soft lumps; in the cave, dark stones capped with snow (the film, bar 27.4: no ice on the ground)
     const ss = this._snowScatter || [];
     if (ss.length) {
-      const lump = new THREE.InstancedMesh(geo('lump', () => driftGeo(711, 1).scale(1.0, 0.62, 1.1)), snowFinish(waveMat(driftMat())), ss.length);   // smooth: snow is soft
+      const lump = new THREE.InstancedMesh(geo('lump', () => driftGeo(711, 1).scale(0.85, 0.55, 0.85)), snowFinish(waveMat(driftMat())), ss.length);   // smooth: snow is soft
       const stone = new THREE.InstancedMesh(crackRock(2, 16), waveMat(frostRock()), ss.length);
       let nl = 0, ns = 0;
       ss.forEach((p) => {
@@ -4108,7 +4089,7 @@ export class World {
     for (let k = 0; k < 3; k++) canyonMk('rock' + k, crackRock(k, 16), rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })));
     const snowMk = (kind, g, m, fin = (m) => m) => { const n0 = this.root.children.length; mk(kind, g, fin(waveMat(m))); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.snowObjs.push(o); } };
     const PG = pineGeos();
-    snowMk('mound', geo('mound', () => driftGeo(710, 1).scale(1.9, 1.15, 1.9)), driftMat(), snowFinish);
+    snowMk('mound', geo('mound', () => driftGeo(710, 1).scale(1.7, 1.15, 1.55)), driftMat(), snowFinish);
     snowMk('sr', crackRock(2), frostRock());
     for (let k = 0; k < 3; k++) snowMk('cst' + k, caveStoneGeo(k), frostRock());
     { const F = PL.pineTreeGeo(2, { H: 4.6 });            // (round 16) the snow's firs: boughs of needle fronds, snow on them

@@ -103,7 +103,7 @@ function weave(g, W, H) { const r = rngOf(8); for (let i = 0; i < W; i += 2) { g
 // a soft cushion with a piped seam, tucked at the corners; the cloth's print lies flat on it
 export function softCushion(w, h, d) {
   return geo(`cu${w},${h},${d}`, () => { const NU = 30, NV = 18, pos = [], uv = [], idx = [], sg = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const th = i / NU * 6.28318, ph = (j / NV - 0.5) * Math.PI, cp = Math.pow(Math.max(0, Math.cos(ph)), 0.5), X = cp * sg(Math.cos(th), 0.3), Z = cp * sg(Math.sin(th), 0.3);
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const th = (i % NU) / NU * 6.283185307, ph = (j / NV - 0.5) * Math.PI, cp = Math.pow(Math.max(0, Math.cos(ph)), 0.5), X = cp * sg(Math.cos(th), 0.3), Z = cp * sg(Math.sin(th), 0.3);
       const q = (1 - 0.62 * Math.pow(Math.abs(X), 2.6)) * (1 - 0.62 * Math.pow(Math.abs(Z), 2.6)), cr = 0.03 * Math.sin(X * 9 + Z * 4) * Math.abs(X * Z);
       pos.push(X * w / 2 * (1 - 0.05 * (1 - Z * Z)), (Math.sin(ph) * q + cr) * h / 2, Z * d / 2 * (1 - 0.05 * (1 - X * X))); uv.push(X * 0.5 + 0.5, (Z * 0.5 + 0.5)); }
     for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
