@@ -328,8 +328,8 @@ export const makeWall = model('wall', { colors: { panel: [0xf7efe4, 0xe8dccb] },
 
 // ---- lamps. They stay as dark as you leave them: light: true starts them lit; a tap lights them, the next ones make them flare
 function lampOf(shade, rt, rb, h, on) {       // a pleated shade with a bulb and a halo in it
-  const shadeM = mat(shade, { unique: true, e: 0xffc58a, ei: 0, side: THREE.DoubleSide }), bulbM = mat(0xfff1d8, { unique: true, e: 0xffd9a0, ei: 0 }), bulb = mesh(sphere(12), bulbM, 0, -0.08, 0, false), halo = glow(0xffc98e, h * 5.5, 0), st = held({ on: !!on });
-  bulb.scale.setScalar(h * 0.21); halo.position.y = -0.12; const set = (a) => { shadeM.emissiveIntensity = 0.24 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.5 * a; }; set(on ? 1 : 0);
+  const shadeM = mat(shade, { unique: true, e: 0xff9c48, ei: 0, side: THREE.DoubleSide }), bulbM = mat(0xfff1d8, { unique: true, e: 0xffd9a0, ei: 0 }), bulb = mesh(sphere(12), bulbM, 0, -0.08, 0, false), halo = glow(0xffc98e, h * 5.5, 0), st = held({ on: !!on });
+  bulb.scale.setScalar(h * 0.21); halo.position.y = -0.12; const c0 = shadeM.color.clone(), c1 = new THREE.Color(0xb8602c), set = (a) => { shadeM.color.copy(c0).lerp(c1, 0.75 * Math.min(1, a)); shadeM.emissiveIntensity = 0.62 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.5 * a; }; set(on ? 1 : 0);
   return { g: holder(mesh(pleats(rt, rb, h), shadeM), bulb, halo), react() { const was = st.on; st.on = true; tween(was ? 0.4 : 0.5, k => set(was ? 1 + 0.7 * Math.sin(Math.PI * k) : ease.out(k))); } };
 }
 export const makeLamp = model('lamp', { colors: { base: [0x9fb9bb], shade: 0xf0e4d0 }, variants: 4, tags: ['room', 'small', 'light'] }, (o) => { const l = lampOf(COL.cream, 0.36, 0.62, 0.7, o.light); l.g.position.y = 1.52; return { g: holder(craft(lampBaseGeo(nth(o, 4))), l.g), react: l.react }; });
