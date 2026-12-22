@@ -8346,10 +8346,10 @@ export class World {
     // ---- bars 110.3-115: out of the grey fog onto an island of grass in the sky (the film: she is not alone)
     if (ISLE < this.endBeat) {
       const zn = 'isle', b1 = STARS;
-      isleBuild({ world: this, r, Y, add, mids, PX, PZ, F, cumulusTex, clear, ISLE, STARS, distToPath, P: this.P });   // zone_isle.js: the mirror
+      isleBuild({ world: this, r, Y, add, mids, PX, PZ, F, cumulusTex, clear, ISLE, STARS, distToPath, P: this.P, low: this.low, spray: MP.spray, leaf: (cols, kind) => PL.leafMat(PL.leafTex(cols, kind, 1)) });   // zone_isle.js: the mirror
     }
     // ---- bars 115-122: the flight through the stars, into the pyramid (zone_stars.js)
-    if (STARS < this.endBeat) flightBuild({ world: this, r, Y, add, mids, F, STARS, low: this.low, distToPath });
+    if (STARS < this.endBeat) flightBuild({ world: this, r, Y, add, mids, F, STARS, low: this.low, distToPath, spray: MP.spray, leaf: (cols, kind) => PL.leafMat(PL.leafTex(cols, kind, 1)) });
     // the sky behind the last places: a dome round the camera, its colours by place; the stars in it
     { const sm = new THREE.ShaderMaterial({ depthWrite: false, side: THREE.BackSide, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uS: { value: 0 }, uT: { value: 0 }, uMilk: { value: 0 }, uLow: { value: 0 }, uDusk: { value: 0 }, uGlow: { value: new THREE.Color(0xffc878) }, uPlan: { value: 0 }, uPlanC: { value: new THREE.Color(0xd890c8) } },
         vertexShader: `varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -8415,7 +8415,7 @@ export class World {
       if (beat > HILL && beat < VOID) { SK = SKV; dt = 1; }       // ready, in its first colours
       if (SK && cam) { D.dome.position.copy(cam); D.sm.uniforms.uTop.value.lerp(new THREE.Color(SK[0]), Math.min(1, dt * 3)); D.sm.uniforms.uHor.value.lerp(new THREE.Color(SK[1]), Math.min(1, dt * 3));
         D.sm.uniforms.uS.value += (SK[2] - D.sm.uniforms.uS.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uMilk.value += (SK[3] - D.sm.uniforms.uMilk.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uLow.value += ((zn === 'stars' || SK === SKV ? 1 : 0) - D.sm.uniforms.uLow.value) * Math.min(1, dt * 1.5); D.sm.uniforms.uT.value = this.t; D.sm.uniforms.uDusk.value += ((SK[4] || 0) - D.sm.uniforms.uDusk.value) * Math.min(1, dt * 1.5); if (SK[5]) D.sm.uniforms.uGlow.value.lerp(new THREE.Color(SK[5]), Math.min(1, dt * 3)); D.sm.uniforms.uPlan.value += ((SK[6] || 0) - D.sm.uniforms.uPlan.value) * Math.min(1, dt * 1.5); if (SK[7]) D.sm.uniforms.uPlanC.value.lerp(new THREE.Color(SK[7]), Math.min(1, dt * 3));
-        if (zn === 'isle' && beat < ISLE + 0.9) { D.sm.uniforms.uTop.value.setHex(ISLE_MIST); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
+        if (zn === 'isle' && beat < ISLE + 0.9) { D.sm.uniforms.uTop.value.setHex(0xc2cdf0); D.sm.uniforms.uHor.value.setHex(ISLE_MIST); } } }
   }
   // the answers to taps in bars 73-122 (beside the corner pieces' own)
   finaleReact(c) {
