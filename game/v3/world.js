@@ -42,6 +42,7 @@ import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_b
 import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
 import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
 import { gardenGate, flowerTrough } from './zone_sakura.js';   // the garden gate under the cherries, the street's troughs of flowers
+import { houseBuild, blockWallBuild } from './zone_street.js';   // the houses of the street (bars 65.3-68)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -1809,9 +1810,9 @@ function sprayGeo(k) {
     const r = rng(6200 + k), pos = [], col = [];
     const tri = (a, b, c, ca, cb, cc) => { pos.push(...a, ...b, ...c); col.push(ca, ca, ca, cb, cb, cb, cc, cc, cc); };
     tri([0, 0.02, 0], [1.0, 0.06, 0], [1.0, 0.03, 0.02], 0.5, 0.55, 0.55); tri([0, -0.02, 0], [1.0, 0.03, -0.02], [1.0, 0.06, 0], 0.5, 0.55, 0.55);
-    const n = 9 + Math.floor(r() * 4);
+    const n = 15 + Math.floor(r() * 5);      // (2026-12-22: more leaves, long and narrow, in fans at the twig's joints; they were few and broad as a rubber tree's)
     for (let i = 0; i < n; i++) {
-      const bx = 0.3 + r() * 0.72, by = 0.04 + (r() - 0.5) * 0.08, yaw = (r() - 0.5) * 2.6, droop = 0.3 + r() * 0.75, L = 0.55 + r() * 0.35, wd = 0.07 + r() * 0.03, tone = 0.85 + r() * 0.25;
+      const bx = 0.34 + (i % 4) * 0.21 + r() * 0.05, by = 0.04 + (r() - 0.5) * 0.08, yaw = (r() - 0.5) * 2.6, droop = 0.3 + r() * 0.75, L = 0.5 + r() * 0.42, wd = 0.032 + r() * 0.016, tone = 0.85 + r() * 0.25;
       const S = 4, ctr = [], side = [];
       let x = bx, y = by, z = 0;
       for (let q = 0; q <= S; q++) {
@@ -1833,7 +1834,7 @@ function sprayGeo(k) {
   });
 }
 const BAMBOOC = [0x7c9a62, 0x6e875a, 0x8aa86c, 0x5e7a4c, 0x9db47a, 0x738f58];
-const LEAFC = [0x4b603e, 0x5a7448, 0x6e875a, 0x86a06a, 0x415a36];
+const LEAFC = [0x55803a, 0x6a9a44, 0x86b050, 0xa2c45e, 0x4a7436];
 const BANKC = [0x4c604a, 0x5a7a4a, 0x6e875a, 0x46583e];
 const GCRYC = [0xe5f2e7, 0xd3e8d7, 0xbcd6c2, 0xa7c2ad, 0x9cc4a8, 0xc8e6d0];
 // a bank of moss in the shallows, flattened, uneven; y 0..1, 1 across
@@ -2107,54 +2108,9 @@ function hipRoofGeo(W, D, h) {
   });
 }
 const UNITB = () => geo('unitBoxB', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
-const HOUSEC = [      // walls, lower walls / boards, roof, trim (the film's street: cream and grey render, dark wood, slate and brown tiles)
-  [0xe9e1d2, 0x6b5442, 0x4b5462, 0xd9d2c6], [0xd8d6d0, 0xb9b4aa, 0x3e4652, 0xf0ece4], [0xefe6d6, 0x8a6a50, 0x6a4a3c, 0xe0d8ca],
-  [0xcfc9bf, 0x5a4a3e, 0x55606c, 0xe4ded2], [0xf2ede4, 0xa49a8a, 0x4a3e3a, 0xd8d0c2], [0xe2d6c4, 0x6e5a48, 0x5c6672, 0xeee6d8]];
-// a house of the street: one or two storeys, a hip roof, a skirt of roof over the ground floor, windows, a sliding door,
-// a balcony rail upstairs, an air conditioner on the side. Front: local +z.
-function makeHouse(r, W, D, two) {
-  const g = new THREE.Group(), B = UNITB(), [cw, cl, cr, ct] = HOUSEC[Math.floor(r() * HOUSEC.length)];
-  const box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
-  const wallM = mat(cw, { r: 0.88 }), lowM = mat(cl, { r: 0.8 }), roofM = mat(cr, { r: 0.55, side: THREE.DoubleSide }), trimM = mat(ct, { r: 0.6 });
-  const glassM = mat(0x34465a, { r: 0.12, m: 0.4 }), frameM = mat(0xcfccc4, { r: 0.45, m: 0.3 }), H1 = 2.9, H2 = two ? 2.7 : 0;
-  box(W + 0.1, 0.35, D + 0.1, mat(0x9c978e, { r: 0.95 }), 0, 0, 0);
-  box(W, H1, D, r() < 0.45 ? lowM : wallM, 0, 0.35, 0);
-  let top = 0.35 + H1;
-  if (two) {
-    const sk = mesh(hipRoofGeo(W + 1.0, D + 1.0, 0.55), roofM, 0, top - 0.05, 0); g.add(sk);   // the skirt roof over the ground floor
-    box(W - 0.5, H2, D - 0.6, wallM, 0, top, -0.15); top += H2;
-  }
-  const rf = mesh(hipRoofGeo((two ? W - 0.5 : W) + 1.1, (two ? D - 0.6 : D) + 1.1, 1.35 + r() * 0.5), roofM, 0, top - 0.02, two ? -0.15 : 0); g.add(rf);
-  box((two ? W - 0.5 : W) + 1.14, 0.12, (two ? D - 0.6 : D) + 1.14, trimM, 0, top - 0.1, two ? -0.15 : 0, false);   // the fascia under the eaves
-  // the ground floor's front: a sliding glass door and a window; upstairs two windows and a balcony
-  const zf = D / 2 + 0.02, win = (x, y, w, h, z) => { box(w + 0.16, h + 0.16, 0.06, frameM, x, y - 0.08, z, false); box(w, h, 0.08, glassM, x, y, z + 0.01, false); box(0.05, h, 0.1, frameM, x, y, z + 0.02, false); };
-  const dx = (r() - 0.5) * W * 0.3;
-  win(dx - W * 0.18, 0.4, Math.min(1.9, W * 0.32), 2.1, zf);
-  win(dx + W * 0.24, 1.3, Math.min(1.4, W * 0.22), 1.1, zf);
-  box(Math.min(2.3, W * 0.4), 0.08, 0.7, trimM, dx - W * 0.18, 2.62, zf + 0.3, false);   // a little canopy over the door
-  if (two) {
-    const zu = (D - 0.6) / 2 - 0.15 + 0.02, y2 = 0.35 + H1 + 0.55;
-    win(-W * 0.2, y2, 1.25, 1.35, zu); win(W * 0.2, y2, 1.25, 1.35, zu);
-    if (r() < 0.65) {               // the balcony: a slab and a rail of thin bars
-      const bw = W * 0.62, bz = zu + 0.45;
-      box(bw, 0.1, 0.9, trimM, -W * 0.05, y2 - 0.55, bz, false);
-      box(bw, 0.05, 0.05, frameM, -W * 0.05, y2 + 0.4, bz + 0.42, false);
-      for (let k = 0; k <= 10; k++) box(0.035, 0.95, 0.035, frameM, -W * 0.05 - bw / 2 + bw * k / 10, y2 - 0.55, bz + 0.42, false);
-    }
-  }
-  const sd = r() < 0.5 ? 1 : -1;      // an air conditioner and a drainpipe on one side
-  box(0.3, 0.55, 0.8, mat(0xe6e6e2, { r: 0.6 }), sd * (W / 2 + 0.15), 0.6, D * 0.1, false);
-  g.add(mesh(cyl(0.05, 0.05, top, 6), mat(0x8e8a84, { r: 0.6 }), sd * (W / 2 + 0.04), top / 2, D / 2 - 0.25, false));
-  return { g, w: W + 1.1, d: D + 1.1, h: top + 1.6, kind: 'house' };
-}
-// a low block wall along the front of a lot (grey render, a cap), a gap for the gate with two posts
-function makeBlockWall(r, L, gate) {
-  const g = new THREE.Group(), B = UNITB(), m = mat(0xc2bdb2, { r: 0.92 }), cap = mat(0xa9a49a, { r: 0.8 }), H = 1.05 + r() * 0.3;
-  const seg = (x0, x1) => { if (x1 - x0 < 0.3) return; const o = mesh(B, m, (x0 + x1) / 2, 0, 0); o.scale.set(x1 - x0, H, 0.2); g.add(o); const c = mesh(B, cap, (x0 + x1) / 2, H, 0, false); c.scale.set(x1 - x0 + 0.04, 0.07, 0.26); g.add(c); };
-  if (gate) { const gx = (r() - 0.5) * L * 0.4; seg(-L / 2, gx - 0.9); seg(gx + 0.9, L / 2); for (const px of [gx - 0.95, gx + 0.95]) { const o = mesh(B, cap, px, 0, 0); o.scale.set(0.32, H + 0.25, 0.32); g.add(o); } }
-  else seg(-L / 2, L / 2);
-  return { g, w: L, d: 0.3, h: H, kind: 'bwall' };
-}
+// the houses and the block walls along the street: zone_street.js
+function makeHouse(r, W, D, two) { return houseBuild({ mat, mesh, glow }, burn(r, two ? 6 : 5), W, D, two); }
+function makeBlockWall(r, L, gate) { const H = 1.05 + r() * 0.3; return blockWallBuild({ mat, mesh }, L, H, gate ? (r() - 0.5) * L * 0.4 : null); }
 // a garden tree or hedge over a wall: rounded clumps of green
 function makeGardenTree(r) {          // (round 16) a small garden tree over a wall: real wood, a leafy crown
   const g = new THREE.Group(), H = 3.4 + r() * 1.6, T = PL.broadTreeGeo(Math.floor(r() * 4) + 60, { H: 4.6, spread: 1.7, style: 'tall' }), k = H / 4.6;
