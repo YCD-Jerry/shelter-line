@@ -218,27 +218,51 @@ function card(A, c, S, r, mid, rad, aoF, out = null, flat = 0) {
 // one soft lumpy mass of leaves round c, radius R: a sphere pushed in and out by a few octaves of noise (a cauliflower
 // edge, never a ball's), its bottom flattened; normals half its own, half the whole crown's, so the crown shades as one
 // soft form with light on top; ao darker inside and underneath; uv by bearing and height so the leaves stay one size
-const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, map = new Map(), pos = [], idx = [];   // shared corners welded
+const icoOf = (det) => { const g = new THREE.IcosahedronGeometry(1, det), P = g.attributes.position, map = new Map(), pos = [], idx = [];   // shared corners welded
   for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); let j = map.get(k); if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(j); }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; })(), TILE = 1.9;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; }, ICO2 = icoOf(2), ICO3 = icoOf(3), TILE = 1.9;
 function hn3(x, y, z) { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }
 function vn3(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
   const L = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hn3(ix + a, iy + b, iz + c);
   return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w); }
-function blob(A, C, R, mid, rad, aoF, r, sq = 0.82) {
-  const P = ICO.attributes.position, base = A.count, o = r() * 50;
+function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false, K = '') {
+  const G = R > 1.25 ? ICO3 : ICO2, P = G.attributes.position, base = A.count, o = r() * 50;
+  const skin = (x, y, z, out) => { const f = 0.55 * vn3(x * 1.6 + o, y * 1.6, z * 1.6) + 0.3 * vn3(x * 3.4 + o, y * 3.4 + 2, z * 3.4) + 0.15 * vn3(x * 7 + o, y * 7, z * 7 + 3), k = 0.78 + 0.42 * f, yy = y < 0 ? y * 0.62 : y;
+    return out.set(C.x + x * R * k, C.y + yy * R * k * sq, C.z + z * R * k); };
+  const crown = (v, x, y, z, k) => { _n.set((v.x - mid.x) / rad.x, (v.y - mid.y) / rad.y, (v.z - mid.z) / rad.z); const d = _n.length(); _n.normalize(); _cn.set(x, y, z).multiplyScalar(k).addScaledVector(_n, 1 - k).normalize(); return d; };
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-    const f = 0.55 * vn3(x * 1.6 + o, y * 1.6, z * 1.6) + 0.3 * vn3(x * 3.4 + o, y * 3.4 + 2, z * 3.4) + 0.15 * vn3(x * 7 + o, y * 7, z * 7 + 3);
-    const k = 0.78 + 0.42 * f, yy = y < 0 ? y * 0.62 : y;
-    const px = C.x + x * R * k, py = C.y + yy * R * k * sq, pz = C.z + z * R * k;
-    _n.set((px - mid.x) / rad.x, (py - mid.y) / rad.y, (pz - mid.z) / rad.z); const d = _n.length(); _n.normalize();
-    _cn.set(x, y, z).multiplyScalar(0.55).addScaledVector(_n, 0.45).normalize();
-    _v.set(px, py, pz); const a = aoF(_v, d) * (0.82 + 0.25 * (y * 0.5 + 0.5));
-    A.p.push(px, py, pz); A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(a, a, a);
+    skin(x, y, z, _v); const d = crown(_v, x, y, z, 0.55), a = aoF(_v, d) * (0.74 + 0.25 * (y * 0.5 + 0.5));     // (a little darker than the leaves lying on it: depth between them)
+    A.p.push(_v.x, _v.y, _v.z); A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(a, a, a);
     A.u.push(0, 0);          // (the skin is laid on by place: leafMat)
   }
-  const I = ICO.index; if (I) for (let i = 0; i < I.count; i++) A.i.push(base + I.getX(i)); else for (let i = 0; i < P.count; i++) A.i.push(base + i);
+  const I = G.index; for (let i = 0; i < I.count; i++) A.i.push(base + I.getX(i));
+  if (bloom || K === 'kite') foliage(A, R, r, skin, crown, aoF, bloom);
+}
+// (2026-12-22, Jerry: some of the modelling is still rough. The masses' outlines were smooth, so a tree read as a heap of
+// balls.) Real leaves stand out all over a mass: each a folded kite growing out of the skin and hanging over a little
+// (bloom: open five-cornered blossoms facing out instead), lit as part of the crown, every one its own shade
+const _t = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3(), _p2 = new THREE.Vector3();
+function foliage(A, R, r, skin, crown, aoF, bloom) {
+  const len = bloom ? 0.075 + 0.022 * Math.min(1.5, R) : 0.13 + 0.1 * Math.min(2, R), area = 10.5 * R * R, N = Math.round(Math.min(bloom ? 300 : 420, area * (bloom ? 1.15 : 0.95) / (len * len * (bloom ? 5 : 1.6)) ));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - 1.62 * (i + r()) / N, th = i * 2.39996 + r() * 0.8, q = Math.sqrt(Math.max(0, 1 - y * y)), x = Math.cos(th) * q, z = Math.sin(th) * q;
+    skin(x, y, z, _v); const d = crown(_v, x, y, z, 0.6), a = aoF(_v, d) * (0.84 + 0.3 * r() + 0.1 * y), S = len * (0.7 + 0.6 * r()), base = A.count;
+    _o.set(x, y, z); _t.set(r() - 0.5, r() - 0.7, r() - 0.5); _t.addScaledVector(_o, -_t.dot(_o)).normalize(); _w.crossVectors(_o, _t);      // out of the skin; along it (hanging); across
+    const push = (P3, c) => { A.p.push(P3.x, P3.y, P3.z); A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(a * c, a * c, a * c); A.u.push(0, 0); };
+    if (bloom) {
+      const tilt = (r() - 0.5) * 1.3, rot = r() * 6.28; _t.addScaledVector(_o, tilt).normalize(); _w.addScaledVector(_o, (r() - 0.5) * 0.9).normalize(); _v.addScaledVector(_o, S * 0.45);
+      for (let k = 0; k < 5; k++) push(_p2.copy(_v).addScaledVector(_t, Math.cos(rot + k * 1.2566) * S).addScaledVector(_w, Math.sin(rot + k * 1.2566) * S), 1.02 + 0.1 * (k % 2));
+      A.i.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
+    } else {
+      const up = 0.35 + 0.75 * r(), W = S * (0.3 + 0.12 * r()); _t.addScaledVector(_o, up).normalize();
+      push(_p2.copy(_v).addScaledVector(_o, -0.03), 0.82);
+      push(_p2.copy(_v).addScaledVector(_t, S * 0.42).addScaledVector(_w, W).addScaledVector(_o, 0.03), 1.0);
+      push(_p2.copy(_v).addScaledVector(_t, S), 1.16);
+      push(_p2.copy(_v).addScaledVector(_t, S * 0.42).addScaledVector(_w, -W).addScaledVector(_o, 0.03), 0.94);
+      A.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
 }
 // sprigs laid over a mass: spread evenly round it, each leaning out and hanging a little, like shingles; lit as the
 // mass under them is. (uv + 10 tells the material that this is a card)
@@ -328,9 +352,11 @@ export function broadTreeGeo(seed, o = {}) {
     const aoL = (v, d) => cl(0.5 + 0.4 * (v.y - mid.y) / Ry + 0.3 * d, 0.36, 1.1);
     // (round 16 pass 2) each clump a soft lumpy mass of leaves (blob), the twigs reaching into them; gaps between
     // the masses let the limbs show, as in the film's painted trees
-    for (const C of clumps) { const sq = style === 'weep' ? 0.7 : 0.82; blob(leaves, C.c, C.R * 1.0, mid, rad, aoL, r, sq); }
-    { const r2 = rand(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
-      for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, style === 'weep' ? 0.7 : 0.82, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
+    // blossom is modelled (open flowers standing out of the mass); green leaves are the drawn sprigs, far lighter to draw
+    const weep = style === 'weep', sq = weep ? 0.7 : 0.82, K = globalThis.__leaf || '';
+    for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep, K);
+    if (!weep && K !== 'kite') { const r2 = rand(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
+      for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
     return { wood: wood.geo(), leaves: leaves.geo(), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
 }
@@ -373,7 +399,7 @@ export function pineTreeGeo(seed, o = {}) {
 
 // ------------------------------------------------------------------ a bush: many twigs from one root, leaf cards round a low dome
 export function bushGeo(seed, o = {}) {
-  const W = o.W || 1.1, Hh = o.H || 0.9, key = 'bush' + seed + ':' + W + ':' + Hh;
+  const W = o.W || 1.1, Hh = o.H || 0.9, key = 'bush' + seed + ':' + W + ':' + Hh + (o.bloom ? 'b' : '');
   return keep(key, () => {
     const r = rand(seed * 3301 + 5), wood = new Acc(), leaves = new Acc(), mid = new THREE.Vector3(0, Hh * 0.5, 0), rad = new THREE.Vector3(W, Hh * 0.6, W);
     const n = 6 + Math.floor(r() * 4), clumps = [];
@@ -382,10 +408,11 @@ export function bushGeo(seed, o = {}) {
       tube(wood, [new THREE.Vector3(0, 0, 0), new THREE.Vector3(end.x * 0.4, end.y * 0.5, end.z * 0.4), end], (t) => 0.035 * (1 - 0.8 * t), 4, 2, 1, () => 0.55);
     }
     const aoL = (v, d) => cl(0.45 + 0.5 * v.y / Hh + 0.25 * d, 0.34, 1.08), nc = Math.round(10 + W * W * 10);
+    blob(leaves, new THREE.Vector3(0, Hh * 0.52, 0), W * 0.62, mid, rad, aoL, r, 0.8, o.bloom);     // the heart of it: no hole seen from above
     for (let i = 0; i < nc; i++) {
       const a = r() * 6.283, u = r(), k = 0.55 + r() * 0.45, c = new THREE.Vector3(Math.cos(a) * W * k * Math.sqrt(1 - u * u * 0.6), Hh * (0.25 + 0.75 * u) * k + 0.1, Math.sin(a) * W * k * Math.sqrt(1 - u * u * 0.6));
       clumps.push({ x: c.x, y: c.y, z: c.z, R: W * 0.3 });
-      if (i % 2 === 0) { const Rb = W * (0.42 + r() * 0.12); blob(leaves, c, Rb * 0.92, mid, rad, aoL, r, 0.8); sprigs(leaves, c, Rb, mid, rad, aoL, rand(seed * 71 + i), 0.8, 20, W * 0.42); }   // (round 16 pass 2: soft masses, not cards)
+      if (i % 2 === 0) { const Rb = W * (0.42 + r() * 0.12), K = globalThis.__leaf || ''; blob(leaves, c, Rb * (o.bloom ? 1 : 0.92), mid, rad, aoL, r, 0.8, o.bloom, K); if (!o.bloom && K !== 'kite') sprigs(leaves, c, Rb, mid, rad, aoL, rand(seed * 71 + i), 0.8, 20, W * 0.42); }   // (round 16 pass 2: soft masses, not cards)
     }
     return { wood: wood.geo(), leaves: leaves.geo(), clumps, H: Hh };
   });
