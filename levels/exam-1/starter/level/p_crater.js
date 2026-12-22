@@ -7,6 +7,7 @@ import * as M from 'models/plants.js';
 import { makeBoulder } from 'models/rocks.js';
 import { PAINT } from '../engine/ground.js';
 import { midline, corners, sheet, grass, ring, wave, rng, clamp, smooth, lerp, posAt, PI, TAU } from './land.js';
+import { farTree, farFir } from './far.js';
 import { water, cloudSea, shafts } from './sky.js';
 import { shintai } from './shintai.js';
 import { trail } from './trail.js';
@@ -18,14 +19,17 @@ export function* crater(W) {
   // the brook runs across under the jump and widens into still water on both sides; round the rock lies more of it
   const brook = (x, z) => { const u = (x - HOP.x) * Math.SQRT1_2 - (z - HOP.z) * Math.SQRT1_2, v = (x - HOP.x + z - HOP.z) * Math.SQRT1_2 + 2.2 * Math.sin(u * 0.09) + 1.1 * Math.sin(u * 0.23 + 1), w = 1.6 + 7 * smooth((Math.abs(u) - 10) / 22) * (0.7 + 0.3 * Math.sin(u * 0.13)); return Math.abs(v) - w; };
   const pool = (x, z) => Math.min(brook(x, z), Math.abs(Math.hypot(x - C.x, z - C.z) - 21) - 3.5 * wave(x, z, 0.1, 2) + (L.off(x, z) < 9 ? 20 : 0));
-  const Hq = (x, z) => { const q = L.loc(x, z), d = Math.hypot(x - C.x, z - C.z) + 9 * (wave(x, z, 0.045, 3) - 0.5), gap = q.b < 81 ? smooth((q.d - 11 - 5 * wave(x, z, 0.2, 1)) / 26) : 1, wall = smooth((d - 74) / 42) * 30 * gap * (0.8 + 0.4 * wave(x, z, 0.06, 1)), back = -34 * smooth((d - 128) / 60) * gap;
-    const p = pool(x, z), roll = q.d > 7 ? 1.3 * (wave(x, z, 0.13, 7) - 0.4) * smooth((q.d - 7) / 12) : 0; return wall + back + roll * clamp(p / 5) - 0.9 * (1 - smooth((p + 0.9) / 1.8)); };
+  const Hq = (x, z) => { const q = L.loc(x, z), d = Math.hypot(x - C.x, z - C.z) + 9 * (wave(x, z, 0.045, 3) - 0.5), gap = q.b < 81 ? smooth((q.d - 11 - 5 * wave(x, z, 0.2, 1)) / 26) : 1, wall = smooth((d - 74) / 42) * 30 * gap * (0.8 + 0.4 * wave(x, z, 0.06, 1)), back = -34 * smooth((d - 128) / 60) * gap, rough = smooth((d - 82) / 16) * (1 - smooth((d - 134) / 20)) * gap * (5.2 * (Math.abs(wave(x, z, 0.115, 5) - 0.5) * 2 - 0.35) + 2.2 * (wave(x, z, 0.33, 2) - 0.5));
+    const p = pool(x, z), roll = q.d > 7 ? 1.3 * (wave(x, z, 0.13, 7) - 0.4) * smooth((q.d - 7) / 12) : 0; return wall + back + rough + roll * clamp(p / 5) - 0.9 * (1 - smooth((p + 0.9) / 1.8)); };
   const GREEN = new THREE.Color(0x6faa3c), SUN = new THREE.Color(0xa6c24e), BLUE = new THREE.Color(0x3f8a5c), ROCK = new THREE.Color(0x8d8f8c), MUD = new THREE.Color(0x7c7a50), PATH = new THREE.Color(0xb6cc62);
-  const tone = (x, z, c) => { const q = L.off(x, z), h = Hq(x, z), sl = Math.abs(Hq(x + 3, z) - h) + Math.abs(Hq(x, z + 3) - h), p = pool(x, z); c.copy(GREEN).lerp(BLUE, smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(SUN, smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(PATH, 0.7 * smooth((4.4 - q + 2 * (wave(x, z, 0.5, 2) - 0.5)) / 2)); return c.lerp(ROCK, smooth((sl - 3.4) / 2)).lerp(MUD, 0.8 * (1 - smooth((p + 0.2) / 1.1))); };
+  const tone = (x, z, c) => { const q = L.off(x, z), h = Hq(x, z), sl = Math.abs(Hq(x + 3, z) - h) + Math.abs(Hq(x, z + 3) - h), p = pool(x, z); c.copy(GREEN).lerp(BLUE, smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(SUN, smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(PATH, 0.7 * smooth((4.4 - q + 2 * (wave(x, z, 0.5, 2) - 0.5)) / 2)); return c.lerp(ROCK, 0.85 * smooth((sl - 3.0) / 2.2)).lerp(MUD, 0.8 * (1 - smooth((p + 0.2) / 1.1))); };
   const S = 330, x0 = C.x - 185, z0 = C.z - 185; sheet(W, { x0, z0, w: S, d: S, step: 2.4, h: Hq, tone, paint: PAINT.grass, name: 'crater floor' }); yield;
   const wat = water(210, 210, { deep: 0x2a6a80, clear: 0.35, ripple: 0.03, name: 'brook' }); W.add(wat, C.x - 30, C.z - 30, { y: -0.34 });
   const cs = cloudSea(760, { step: 7, high: 12 }); W.add(cs, C.x, C.z, { y: -21 }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
+  // the walls of the bowl: crags where they are steep, thickets in the folds between, single trees along the edge
+  { const K = [[], [], []], T = [[], [], []]; for (let i = 0; i < 1500; i++) { const a = r() * TAU, d = 80 + r() * 52, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, q = L.loc(x, z); if (q.d < 30 || x + z < HOP.x + HOP.z + 10) continue; const y = Hq(x, z), sl = Math.hypot(Hq(x + 2, z) - y, Hq(x, z + 2) - y) / 2; if (sl > 0.62 && wave(x, z, 0.09, 3) > 0.56 && r() < 0.6) K[i % 3].push([x, y - 1.2, z, r() * TAU, 0.6 + 2.0 * r() ** 2]); else if (wave(x, z, 0.07, 9) > 0.44) T[i % 3].push([x, y - 0.5, z, r() * TAU, 0.36 + r() * 0.4]); }
+    K.forEach((l, i) => W.many(makeBoulder({ size: 3.4, lies: 'moss', seed: 2 + i }), l, { shadow: false })); T.forEach((l, i) => W.many(i < 2 ? farTree(i + 1, { tiny: true }) : farFir(1, { tiny: true }), l, { shadow: false })); } yield;
   const rock = shintai({ seed: 1 }); W.add(rock, C.x, C.z, { y: 0 }); yield;
   const trailDist = trail(W, 'crater', { colour: 0xe0543e, overgrown: 0.42, op: 0.9 });
 

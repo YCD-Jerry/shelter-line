@@ -42,7 +42,7 @@ export const PLACES = [
   { id: 'flight', from: 32, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
   { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
   { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
-  { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, DAY]] },
+  { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.42 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [134, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [137.2, HUSH, DARK]] },
   { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
