@@ -1,8 +1,9 @@
 // Gems and crowns, and what picking one up looks like.
 //   gem     a burst of white light with rays, small splinters that fall and roll, and one ball of light that catches the line
 //           up, runs round its head once and leaves in an arc to the side;
-//   crown   its outline waits on a round stone beside the way. Taken, the crown is a ball of light that stays with the head a
-//           moment, then flies to the outline and fills it, for good: the level remembers.
+//   crown   one plain piece of gold that turns. Its outline waits beside the way from the start: a thin line drawn on what
+//           is there, no plate, no ring, no gems. Taken, the crown is a ball of light that stays with the head a moment, then
+//           flies to the outline and fills it with flat gold, for good: the level remembers.
 // Both leave the line itself alone, and neither covers the next turn.
 import * as THREE from 'three';
 import { held, mat, mesh, glow, sphere, clamp, smooth } from 'models/core.js';
@@ -10,26 +11,25 @@ import { posAt, yAt } from './path.js';
 import { CHART } from './chart.js';
 
 const NB = 72, NS = 48, sm = smooth, out = k => 1 - (1 - k) ** 3;
-const S2 = Math.SQRT1_2, WHITE = new THREE.Color(0xfffaf6);
-// the crown's drawing, the same as on the screens (ui.js), 1.5 m wide. edge(d): the drawing made larger or smaller by d all
-// round, its corners rounded, so that a line between two of them is equally thick everywhere
-const CR = [[4.5, 18], [3, 7.5], [8, 11.5], [12, 5], [16, 11.5], [21, 7.5], [19.5, 18]].map(([x, y]) => [(x - 12) / 12, (11.9 - y) / 12]);
-function edge(d, round = 0.075) {
-  const n = CR.length, V = CR.map((p, i) => { const a = CR[(i + n - 1) % n], b = CR[(i + 1) % n], u = Math.hypot(p[0] - a[0], p[1] - a[1]), v = Math.hypot(b[0] - p[0], b[1] - p[1]), n1 = [-(p[1] - a[1]) / u, (p[0] - a[0]) / u], n2 = [-(b[1] - p[1]) / v, (b[0] - p[0]) / v], k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]); return new THREE.Vector2(p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k); });
-  const s = new THREE.Shape(); V.forEach((p, i) => { const to = q => p.clone().lerp(q, Math.min(0.45, round / p.distanceTo(q))), a = to(V[(i + n - 1) % n]), b = to(V[(i + 1) % n]); i ? s.lineTo(a.x, a.y) : s.moveTo(a.x, a.y); s.quadraticCurveTo(p.x, p.y, b.x, b.y); }); s.closePath(); return s;
-}
-const slab = (shape, depth, bevel) => new THREE.ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 6 }).rotateX(-Math.PI / 2);
+const S2 = Math.SQRT1_2;
+// the mark: a crown of straight edges, 1.9 m wide, as one thin line, and the flat shape that fills it
+const HALF = [[0.6, -0.74], [0.6, -0.52], [0.52, -0.52], [0.93, 0.46], [0.6, 0.24], [0.56, 0.02], [0.36, -0.08], [0.13, 0.13], [0.21, 0.42]], RIM = [...HALF, [0, 0.66], ...HALF.map(([x, y]) => [-x, y]).reverse()];
 let MARK = null;
-function markParts() {          // a thick round stone with a raised border, the crown's outline standing on it, and what fills it
-  if (MARK) return MARK; const P = [[0, 0.1], [0.98, 0.1], [1.02, 0.115], [1.045, 0.16], [1.07, 0.18], [1.2, 0.18], [1.245, 0.165], [1.27, 0.12], [1.3, -0.08]].map(p => new THREE.Vector2(...p)).reverse(), line = edge(0.05); line.holes.push(new THREE.Path(edge(-0.05).getPoints(6)));
-  return MARK = { stone: new THREE.LatheGeometry(P, 56), line: slab(line, 0.07, 0.016), full: slab(edge(-0.06), 0.05, 0.014) };
+function markParts(w = 0.02) {
+  if (MARK) return MARK; const L = [], n = RIM.length;
+  for (let i = 0; i < n; i++) { const [ax, ay] = RIM[i], [bx, by] = RIM[(i + 1) % n], d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d * w, uy = (by - ay) / d * w, x0 = ax - ux, y0 = ay - uy, x1 = bx + ux, y1 = by + uy;
+    L.push(x0 + uy, y0 - ux, 0, x1 + uy, y1 - ux, 0, x1 - uy, y1 + ux, 0, x0 + uy, y0 - ux, 0, x1 - uy, y1 + ux, 0, x0 - uy, y0 + ux, 0); }
+  const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); line.computeVertexNormals();
+  return MARK = { line, full: new THREE.ShapeGeometry(new THREE.Shape(RIM.map(p => new THREE.Vector2(...p)))) };
 }
+// drawn on the ground, not standing on it: pulled a little toward the camera, or it would flicker with what it lies on
+const flat = (o, k) => new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 - 2 * k, polygonOffsetUnits: -4 - 2 * k, ...o });
 
 const GEMS = CHART.gems || [], CROWNS = CHART.crowns || [];
 // A gem and a crown count when the line, alive, passes their beat: nothing has to be touched. A player who does well must
 // not lose one to a few centimetres
 class Row {
-  constructor(W, list, make, ahead) { this.ahead = ahead; this.list = list.map(d => { const p = posAt(d.beat), o = make(); o.g.position.set(p.x, yAt(d.beat), p.z); o.g.visible = false; W.root.add(o.g); return held({ ...d, ...o, taken: false }); }); }
+  constructor(W, list, make, ahead) { this.ahead = ahead; this.list = list.map(d => { const p = posAt(d.beat), o = make(); o.g.position.set(p.x, yAt(d.beat), p.z); o.g.visible = false; W.root.add(o.g); W.cur = W.placeAt(d.beat); W.own(o.g); W.cur = null; return held({ ...d, ...o, taken: false }); }); }
   update(beat, t) { for (const o of this.list) { const on = !o.taken && beat > o.beat - this.ahead && beat < o.beat + 2; if (o.g.visible !== on) o.g.visible = on; if (!on) continue; o.c.rotation.y = t * 1.3; o.c.position.y = o.y + Math.sin(t * 2.2) * 0.1; } }
   // the ones the line has just passed
   pass(beat) { const out = []; for (const o of this.list) if (!o.taken && beat >= o.beat) { o.taken = true; o.g.visible = false; out.push(o); } return out; }
@@ -41,12 +41,16 @@ export class Gems extends Row {
 export class Crowns extends Row {
   constructor(W) { super(W, CROWNS, makeCrown, 14); }
 }
-function makeCrown() {          // a plain band with five points, pearl white
-  const g = new THREE.Group(), m = mat(0xfff4f2, { unique: true, r: 0.3, m: 0.1, e: 0xffd9e4, ei: 0.45, side: THREE.DoubleSide }), pts = [], N = 60, I = [];
-  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, k = Math.abs((i / N * 5) % 1 - 0.5) * 2, R = 0.72 + 0.1 * k; pts.push(Math.cos(a) * 0.66, -0.34, Math.sin(a) * 0.66, Math.cos(a) * R, 0.02 + 0.5 * k ** 1.5, Math.sin(a) * R); if (i < N) { const q = i * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } }
-  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); b.setIndex(I); b.computeVertexNormals(); const c = new THREE.Group(); c.add(mesh(b, m));
-  const rim = mesh(new THREE.TorusGeometry(0.665, 0.05, 8, 40).rotateX(Math.PI / 2), m, 0, -0.32, 0); c.add(rim); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; const p = mesh(sphere(12), m, Math.cos(a) * 0.82, 0.58, Math.sin(a) * 0.82); p.scale.setScalar(0.09); c.add(p); }
-  const h = glow(0xffe3ec, 4.2, 0.5); h.position.y = 1.5; g.add(c, h); return { g, c, y: 1.5 };
+// a cup that opens out into five points, a small ball on each. No stones, no pearls, no halo
+function makeCrown() {
+  const g = new THREE.Group(), c = new THREE.Group(), gold = mat(0xffc928, { unique: true, m: 0.3, r: 0.34, e: 0xd88a08, ei: 0.42, side: THREE.DoubleSide }), N = 120, V = 10, T = 0.045, B = -0.62, pos = [], idx = [];
+  const top = (a) => 0.5 + 0.66 * Math.abs(Math.cos(a * 2.5)) ** 2.6, rad = (y) => 0.44 + 0.05 * y + 0.24 * y * y, W = V * 2 + 2;
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, H = top(a); for (let j = 0; j < W; j++) { const inn = j > V, y = H * (inn ? W - 1 - j : j) / V, r = rad(y) - (inn ? T : 0); pos.push(Math.cos(a) * r, y, Math.sin(a) * r); } }      // up the outside, over the edge, down the inside
+  for (let i = 0; i < N; i++) for (let j = 0; j < W - 1; j++) { const p = i * W + j, q = p + W; idx.push(p, p + 1, q, q, p + 1, q + 1); }
+  const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx); b.computeVertexNormals(); c.add(mesh(b, gold, 0, B, 0));
+  for (const [y, r, t] of [[0.03, 0.455, 0.05], [0.24, 0.468, 0.028]]) c.add(mesh(new THREE.TorusGeometry(r, t, 8, 44).rotateX(Math.PI / 2), gold, 0, B + y, 0));
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, H = top(a), r = rad(H) - T / 2, p = mesh(sphere(14), gold, Math.cos(a) * r, B + H + 0.05, Math.sin(a) * r); p.scale.setScalar(0.085); c.add(p); }
+  c.scale.setScalar(1.1); g.add(c); return { g, c, y: 1.5 };
 }
 
 export class Pickups {
@@ -69,12 +73,16 @@ export class Pickups {
     this.lights = new THREE.Mesh(g, m); this.lights.frustumCulled = false; this.lights.renderOrder = 8; root.add(this.lights);
     this.sh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.2, emissive: 0x6fbdf0, emissiveIntensity: 0.55, flatShading: true }), NS); this.sh.count = 0; this.sh.frustumCulled = false; root.add(this.sh);
     this.n = 0; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
-    // the crowns' marks: a round stone let into the ground beside the way
-    // (chart.json crowns[].mark: [metres ahead, metres to the right] of the crown: a clear, level spot, in the picture on both kinds of screen)
+    // the crowns' marks. chart.json crowns[].mark: [metres ahead, metres to the right] of the crown: a clear, level spot that is in
+    // the picture on both kinds of screen 1.5 beats after the crown, when it turns gold. lines: the outline, dark on that ground.
+    // Where grass would hide it, lay it on something that is there anyway (up: how high its top is)
     this.marks = W.crowns.list.map(cr => {
-      const [f, r] = cr.mark || [4.5, 3.2], c = W.side(cr.beat, f, r), P = markParts(), g = new THREE.Group(), h = new THREE.Group(), lm = mat(cr.lines || 0x8d8096, { unique: true, r: 0.55 }), fm = mat(0xff8fb4, { unique: true, r: 0.35, e: 0xff5f95, ei: 0 });
-      const full = mesh(P.full, fm, 0, 0, 0, false); h.rotation.y = -Math.PI * 0.75; h.add(mesh(P.line, lm, 0, 0.1, 0), full); g.add(mesh(P.stone, mat(cr.plate || 0xf3efe6, { unique: true, r: 0.8 })), h);
-      g.position.set(c.x, yAt(cr.beat), c.z); g.visible = false; root.add(g); return held({ cr, g, fm, lm, full, from: lm.color.clone(), R: 1.3, fill: 0, flash: 0 });
+      const [f, r] = cr.mark || [4.5, 3.2], c = W.side(cr.beat, f, r), P = markParts(), g = new THREE.Group(), h = new THREE.Group(), u = { uF: { value: 0 }, uG: { value: 0 } }, gm = flat({ color: 0xffc21e, roughness: 0.6, emissive: 0xffa410, emissiveIntensity: 0.4 }, 0);
+      gm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCr;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vCr = position.xy;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCr; uniform float uF, uG;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (length(vCr) > uF * 1.3) discard; totalEmissiveRadiance *= 1.0 + 3.0 * uG;'); };
+      gm.customProgramCacheKey = () => 'crownGold'; const full = new THREE.Mesh(P.full, gm), line = new THREE.Mesh(P.line, flat({ color: cr.lines || 0x3a352b }, 1)); full.position.z = 0.01; line.position.z = 0.014; full.renderOrder = 5; line.renderOrder = 6; full.receiveShadow = line.receiveShadow = true;
+      h.rotation.x = -Math.PI / 2; h.scale.set(1.2, 1.2, 1); h.add(full, line); const turn = new THREE.Group(); turn.rotation.y = -Math.PI * 0.75; turn.add(h); g.add(turn);
+      g.position.set(c.x, yAt(cr.beat) + (cr.up ?? 0.02), c.z); g.visible = false; root.add(g); W.cur = W.placeAt(cr.beat); W.own(g); W.cur = null; return held({ cr, g, u, R: 1.1, fill: 0, flash: 0 });
     });
   }
   gem(gm) { const p = gm.g.position; this.S.run.push({ kind: 'gem', t: 0, x: p.x, y: p.y + 1.1, z: p.z, floor: p.y, a: Math.random() * 6 });
@@ -97,10 +105,9 @@ export class Pickups {
         const T0 = 0.42, T1 = 0.5, m = o.mark, u = clamp((t - T0) / T1, 0, 1), c = u * u * (3 - 2 * u), px = m.g.position.x, py = m.g.position.y + 0.3, pz = m.g.position.z;
         if (t < T0) { const f = sm(t / 0.3); o.hx = o.x + (head.x - o.x) * f; o.hy = o.y + ((head.y || 0) + 1.25 - o.y) * f; o.hz = o.z + (head.z - o.z) * f; }
         const x = o.hx + (px - o.hx) * c, y = o.hy + (py - o.hy) * c + 1.7 * Math.sin(Math.PI * u) * (1 - 0.3 * u), z = o.hz + (pz - o.hz) * c, gone = 1 - sm((t - T0 - T1) / 0.35);
-        if (gone > 0) { this.put(x, y, z, 1.9 * out(Math.min(1, t / 0.12)) * (1 - 0.35 * c), 1, 0.72, 0.84, gone); this.put(x, y, z, 2.9 * out(Math.min(1, t / 0.14)), 1, 0.9, 0.95, (1 - sm(t / 0.5)) * 0.9, 1, t); }
-        (o.tr || (o.tr = [])); if (u > 0 && u < 1) o.tr.push([x, y, z, 0]); for (const p of o.tr) p[3] += dt; o.tr = o.tr.filter(p => p[3] < 0.4); o.tr.forEach((p, i) => { if (i % 2 === 0) this.put(p[0], p[1], p[2], 0.75 * (1 - p[3] / 0.4), 1, 0.75, 0.86, 0.6 * (1 - p[3] / 0.4)); });
+        if (gone > 0) { this.put(x, y, z, 2.1 * out(Math.min(1, t / 0.12)) * (1 - 0.35 * c), 1, 0.6, 0.06, gone); }
+        (o.tr || (o.tr = [])); if (u > 0 && u < 1) o.tr.push([x, y, z, 0]); for (const p of o.tr) p[3] += dt; o.tr = o.tr.filter(p => p[3] < 0.4); o.tr.forEach((p, i) => { if (i % 2 === 0) this.put(p[0], p[1], p[2], 0.75 * (1 - p[3] / 0.4), 1, 0.62, 0.08, 0.6 * (1 - p[3] / 0.4)); });
         const l = t - T0 - T1; m.fill = clamp((l + 0.06) / 0.4, 0, 1); m.flash = l > 0 ? Math.exp(-l * 3.2) : 0;
-        if (l > 0 && l < 0.7) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.2, d = m.R * (0.7 + 1.1 * out(l / 0.7)); this.put(px + Math.cos(a) * d, py + 0.9 * Math.sin(Math.PI * l / 0.7), pz + Math.sin(a) * d, 0.2, 1, 0.88, 0.94, 1 - l / 0.7); }
         if (t > 2.5) o.done = true;
       } }
     if (this.S.run.some(o => o.done)) this.S.run = this.S.run.filter(o => !o.done);
@@ -108,8 +115,8 @@ export class Pickups {
     this.S.bits = this.S.bits.filter(p => (p.t += dt) < p.L); this.S.bits.forEach((p, i) => { p.vy -= 15 * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; if (p.y < p.f) { p.y = p.f; p.vy *= -0.36; p.vx *= 0.6; p.vz *= 0.6; p.w *= 0.6; } p.r += p.w * dt;
       this.sh.setMatrixAt(i, M.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(p.r, p.r * 0.7, 0)), s.setScalar(p.s * clamp((p.L - p.t) / 0.3, 0, 1) + 1e-4))); });
     this.sh.count = this.S.bits.length; this.sh.visible = this.S.bits.length > 0; if (this.S.bits.length) this.sh.instanceMatrix.needsUpdate = true;
-    for (const m of this.marks) { const b = m.cr.beat, on = beat > b - 3.2 && beat < b + 9; m.g.visible = on; if (!on) continue;
+    for (const m of this.marks) { const b = m.cr.beat, on = beat > b - 5 && beat < b + 9; m.g.visible = on; if (!on) continue;
       if (m.cr.taken && !this.S.run.some(o => o.mark === m)) { m.fill = 1; m.flash = 0; }          // (come back to after a fall: it is still filled)
-      const k = sm((beat - (b - 5)) / 1.2); m.g.scale.setScalar(Math.max(0.001, k)); const f = sm(m.fill || 0); m.full.visible = f > 0; m.full.position.y = -0.02 + 0.135 * f; m.fm.emissiveIntensity = 0.12 + 1.4 * (m.flash || 0); m.lm.color.copy(m.from).lerp(WHITE, f); }
+      const k = sm((beat - (b - 5)) / 1.2); m.g.scale.setScalar(Math.max(0.001, k)); m.u.uF.value = m.fill || 0; m.u.uG.value = m.flash || 0; }
   }
 }

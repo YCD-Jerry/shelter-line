@@ -30,6 +30,8 @@ export const LOOK = {
 export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0, leak: 0, leakC: new THREE.Color(1, 1, 1) };
 // the light of many lamps (lamps.js): a picture from above. O: its middle (x, z), how many metres wide, is there any
 export const LAMPLIGHT = { on: false, uLkLampT: { value: null }, uLkLampO: { value: new THREE.Vector4(0, 0, 1, 0) } };
+// sun or moon that comes in by windows only (windows.js): the same kind of picture. O: middle and width; G: how much it holds in the place being left, and in the one behind a front
+export const WINLIGHT = { on: false, uLkWinT: { value: null }, uLkWinO: { value: new THREE.Vector3(0, 0, 1) }, uLkWinG: { value: new THREE.Vector2(0, 0) } };
 export const LOOKCFG = { low: false };     // low quality: no painted grain (fine detail a small screen can't show anyway)
 
 // ---------------------------------------------------------------- the shader lines
@@ -77,6 +79,9 @@ uniform vec3 uLkSweep;
 #ifdef LK_LAMPS
 uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
 #endif
+#ifdef LK_WINDOWS
+uniform sampler2D uLkWinT; uniform vec3 uLkWinO; uniform vec2 uLkWinG;
+#endif
 float lkHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float lkNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -98,6 +103,16 @@ const SHADE_F = /* glsl */`
   float lkSunL = max(dot(directionalLights[0].color, vec3(0.299, 0.587, 0.114)), 0.05);
 #else
   float lkSunL = 1.0;
+#endif
+#ifdef LK_WINDOWS
+{
+  float lkWk = uLkSweep.x, lkWd = uLkFront.z + uLkFront.w * lkWk * lkWk * (3.0 - 2.0 * lkWk) - dot(vLkW.xz, uLkFront.xy), lkWg = uLkSweep.z > 0.5 && lkWd > 0.0 ? uLkWinG.y : uLkWinG.x;
+  if (lkWg > 0.0) {                              // back along the sun's ray to the floor's height: is there glass on it?
+    vec2 lkWu = (vLkW.xz - uLkSunD * vLkW.y - uLkWinO.xy) / uLkWinO.z + 0.5;
+    float lkWl = mix(1.0, 0.1 + 1.9 * texture2D(uLkWinT, lkWu).r, lkWg);
+    reflectedLight.directDiffuse *= lkWl; reflectedLight.directSpecular *= lkWl;
+  }
+}
 #endif
 if (uLkCloud > 0.001) {
   vec2 lkc = vLkW.xz * 0.021 + uLkWind * uLkT * 0.045;           // a few big clouds' shadows, drifting with the wind
@@ -181,10 +196,11 @@ function patch(sh, m) {
   if (sh.vertexShader.includes('vLkW')) return;        // (a copy that took over the hook of one already done)
   for (const k in LOOK) sh.uniforms[k] = LOOK[k];
   if (LAMPLIGHT.on) { sh.uniforms.uLkLampT = LAMPLIGHT.uLkLampT; sh.uniforms.uLkLampO = LAMPLIGHT.uLkLampO; }
+  if (WINLIGHT.on) for (const k of ['uLkWinT', 'uLkWinO', 'uLkWinG']) sh.uniforms[k] = WINLIGHT[k];
   sh.uniforms.uLkWindP = windU(m);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + COMMON_V)
     .replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>' + WIND_V);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + COMMON_F)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + (WINLIGHT.on ? '\n#define LK_WINDOWS' : '') + COMMON_F)
     .replace('#include <color_fragment>', '#include <color_fragment>' + GRAIN_F)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>' + SHADE_F)
     .replace('#include <opaque_fragment>', FINISH_F + '\n#include <opaque_fragment>');
@@ -198,7 +214,7 @@ export function lookify(m) {
   const pk = m.customProgramCacheKey, base = pk === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : null;   // (the default key is the hook's own source: take it before the hook changes)
   if (own && String(pk.call(m)).startsWith('rock')) (m.defines ||= {}).LOOK_ROCK = '';   // (models/rocks.js rockFinish)
   m.onBeforeCompile = function (sh, r) { if (own) prev.call(this, sh, r); patch(sh, this); };
-  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : ''); };
+  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : '') + (WINLIGHT.on ? 'w' : ''); };
   m.needsUpdate = true;
 }
 // everything under root (run again now and then: a few things are made later, as they come in)

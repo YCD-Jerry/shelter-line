@@ -4,6 +4,9 @@
 import * as THREE from 'three';
 import { LINE_W } from './path.js';
 
+// how much of the sun the line takes: 1, or less in a place whose sun is very strong because it only comes in by windows (places.js, sun.line)
+export const LINESUN = { value: 1 };
+
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 // the same bar without the face at its start, for a piece that goes on from another. A hidden end face inside the piece
 // before it shows through as a thin dark seam at every corner; pieces that meet edge to edge have none.
@@ -15,8 +18,10 @@ export function lineMat(colour, side = 0.32) {
   m.userData.own = true;                                  // (look.js leaves it alone: the line keeps its colour in every place)
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'varying float vLnY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLnY = normalize(mat3(modelMatrix) * objectNormal).y;');
-    sh.fragmentShader = 'varying float vLnY;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float tl = smoothstep(0.3, 0.8, vLnY); totalEmissiveRadiance *= mix(${side.toFixed(2)}, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl);`);
+    sh.uniforms.uLnSun = LINESUN;
+    sh.fragmentShader = 'varying float vLnY; uniform float uLnSun;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float tl = smoothstep(0.3, 0.8, vLnY); totalEmissiveRadiance *= mix(${side.toFixed(2)}, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl);`)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.directDiffuse *= uLnSun; reflectedLight.directSpecular *= uLnSun;');
   };
   m.customProgramCacheKey = () => 'line' + side; return m;
 }

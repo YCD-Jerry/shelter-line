@@ -42,9 +42,9 @@ export function show(name) {
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') title();
 }
 export const at = () => now;
-// r: { pct, crowns, gems, allGems, end, perfect, revive }
+// r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
 export function card(r) {
-  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.end ? t(r.perfect ? 'perfect' : 'done') : '';
+  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
   const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
 }

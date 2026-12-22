@@ -33,7 +33,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `stills.cjs` | 任意拍的截图，带数字 | `node stills.cjs --url URL --beats 12,40.5,0-32:4 --out shots/a_ [--portrait]` |
 | `motion.cjs` | 一小段连成一排小图（`--cols` 一行几张，`--keep` 留下单张）；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
 | `lab.cjs` | 单个模型：正面、镜头的高度、近看，加尺寸和三角形数 | `node lab.cjs --url http://localhost:8765/ --ids armchair --out shots/lab` |
-| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、标题的字压在线头上 | `node screens.cjs --url URL --out shots/ui_` |
+| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续 | `node screens.cjs --url URL --out shots/ui_` |
 | `sheet.py` | 多张图拼成一张 | `python3 sheet.py out.jpg *.jpg --cols 4` |
 | `beforeafter.py` | 改前改后并排 | `python3 beforeafter.py out.jpg old/a_ new/a_ "12:卧室,80:峡谷"` |
 | `aircheck.py` | 远处是不是比近处柔和 | `python3 aircheck.py --before old/a_ --after new/a_ --beats 12,80` |
