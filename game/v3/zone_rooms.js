@@ -26,12 +26,13 @@ export function roomSide(ends, bn, x, z) { for (const e of ends) if (Math.abs(bn
 class Bake {
   constructor() { this.by = new Map(); }
   add(g0, m, M) {
-    const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; let B = this.by.get(m); if (!B) this.by.set(m, B = { p: [], n: [], u: [] });
+    const g = g0, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; let B = this.by.get(m); if (!B) this.by.set(m, B = { p: [], n: [], u: [], i: [] });          // (corners shared through an index: a rounded box is 5 times smaller so)
+    const at = B.p.length / 3; if (g.index) for (let i = 0; i < g.index.count; i++) B.i.push(at + g.index.getX(i)); else for (let i = 0; i < p.count; i++) B.i.push(at + i);
     const v = new THREE.Vector3(), N = new THREE.Matrix3().getNormalMatrix(M);
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); B.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); B.n.push(v.x, v.y, v.z); B.u.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0); }
   }
   meshes(noShadow = new Set()) {
-    const out = []; for (const [m, B] of this.by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.computeBoundingSphere();
+    const out = []; for (const [m, B] of this.by) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); if (!m.isMeshStandardMaterial || m.map || m.emissiveMap || m.alphaMap || m.roughnessMap || m.normalMap || m.bumpMap) g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); g.setIndex(B.i); g.computeBoundingSphere();
       const o = new THREE.Mesh(g, m); o.castShadow = !m.transparent && !m.isMeshBasicMaterial && !noShadow.has(m); o.receiveShadow = !m.isMeshBasicMaterial; if (m.userData.order) o.renderOrder = m.userData.order; out.push(o); } return out; }
 }
 
@@ -43,10 +44,11 @@ export function collapse(g) {
       const names = Object.keys(o.geometry.attributes).sort(); if (names.every(a => a === 'position' || a === 'normal' || a === 'uv' || a === 'color') && names.includes('normal')) { const k = o.material.uuid + names + o.castShadow + o.receiveShadow + o.renderOrder; if (!by.has(k)) by.set(k, []); by.get(k).push(o); return; } }
     for (const c of o.children) walk(c); };
   for (const c of g.children) walk(c);
-  for (const L of by.values()) { if (L.length < 2) continue; const names = Object.keys(L[0].geometry.attributes), out = {}, item = {}; for (const a of names) { out[a] = []; item[a] = L[0].geometry.attributes[a].itemSize; } if (L.some(o => names.some(a => o.geometry.attributes[a].itemSize !== item[a]))) continue;
-    for (const o of L) { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(M);
+  for (const L of by.values()) { if (L.length < 2) continue; const names = Object.keys(L[0].geometry.attributes), out = {}, item = {}, ix = []; for (const a of names) { out[a] = []; item[a] = L[0].geometry.attributes[a].itemSize; } if (L.some(o => names.some(a => o.geometry.attributes[a].itemSize !== item[a]))) continue;
+    for (const o of L) { const q = o.geometry, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(M);
+      const at = out.position.length / 3; if (q.index) for (let i = 0; i < q.index.count; i++) ix.push(at + q.index.getX(i)); else for (let i = 0; i < q.attributes.position.count; i++) ix.push(at + i);
       for (const a of names) { const A = q.attributes[a]; for (let i = 0; i < A.count; i++) { if (a === 'position') { v.fromBufferAttribute(A, i).applyMatrix4(M); out[a].push(v.x, v.y, v.z); } else if (a === 'normal') { v.fromBufferAttribute(A, i).applyMatrix3(n3).normalize(); out[a].push(v.x, v.y, v.z); } else for (let c = 0; c < item[a]; c++) out[a].push(A.getComponent(i, c)); } } gone.push(o); }
-    const G = new THREE.BufferGeometry(); for (const a of names) G.setAttribute(a, new THREE.Float32BufferAttribute(out[a], item[a])); const m = new THREE.Mesh(G, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; g.add(m); }
+    const G = new THREE.BufferGeometry(); for (const a of names) G.setAttribute(a, new THREE.Float32BufferAttribute(out[a], item[a])); G.setIndex(ix); const m = new THREE.Mesh(G, L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; g.add(m); }
   for (const o of gone) o.parent.remove(o);
 }
 

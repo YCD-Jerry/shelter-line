@@ -2769,7 +2769,7 @@ function makeRack(r) {
   const g = new THREE.Group(), m = mat(0x1c222c, { r: 0.45, m: 0.5 }), H = 2.2 + r() * 0.6;
   g.add(mesh(rbox(0.9, H, 0.8, 0.03), m, 0, H / 2, 0));
   const led = new THREE.MeshBasicMaterial({ color: 0x7fe6ff, toneMapped: false }), led2 = new THREE.MeshBasicMaterial({ color: 0x7fffa0, toneMapped: false }), L = [];
-  for (let y = 0.2; y < H - 0.15; y += 0.16) { g.add(mesh(rbox(0.8, 0.12, 0.02, 0.01), mat(0x2a323e, { r: 0.4 }), 0, y, 0.41, false)); for (let k = 0; k < 3; k++) { const l = mesh(rbox(0.03, 0.03, 0.01, 0.005), r() < 0.7 ? led : led2, -0.3 + k * 0.06, y, 0.425, false); g.add(l); L.push(l); } }
+  for (let y = 0.2; y < H - 0.15; y += 0.16) { g.add(mesh(rboxLite(0.8, 0.12, 0.02, 0.01), mat(0x2a323e, { r: 0.4 }), 0, y, 0.41, false)); for (let k = 0; k < 3; k++) { const l = mesh(geo('rackLed', () => new THREE.BoxGeometry(0.03, 0.03, 0.01)), r() < 0.7 ? led : led2, -0.3 + k * 0.06, y, 0.425, false); g.add(l); L.push(l); } }
   return { g, w: 1.0, d: 0.9, h: H, kind: 'rack', react() { tween(0.5, k => { for (const l of L) l.visible = Math.random() > 0.4 * (1 - k); }); } };
 }
 // a cable lying across the floor, in soft loops
