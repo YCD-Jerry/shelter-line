@@ -123,7 +123,7 @@ function massTex(cols, kind, seed) {
       wrap((dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, shade(base, lit - 0.06), shade(base, lit + 0.06), pass === 2));
     }
   }, true));
-  t.userData.solid = true; t.userData.sprig = sprigTex(cols, kind, seed); return t;
+  t.userData.solid = true; t.userData.thin = kind === 'blossom' ? 0.20 : 0.0; t.userData.sprig = sprigTex(cols, kind, seed); return t;
 }
 // (2026-12-22: the lumpy masses alone read as broccoli.) Over them lie sprigs: four drawn twigs of leaves (or heaps of
 // blossom) on one sheet, cut out where the sheet is clear. The masses give the crown its body, the sprigs its leaves
@@ -302,7 +302,8 @@ export function leafMat(map, opts = {}) {
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
         vec3 tp = vMP / ${TILE.toFixed(2)};
         vec4 sampledDiffuseColor = vec4(1.0);
-        if (vMapUv.x > 5.0) { sampledDiffuseColor = texture2D(uSprig, vMapUv - 10.0); if (sampledDiffuseColor.a < 0.38) discard; sampledDiffuseColor = vec4(sampledDiffuseColor.rgb * 1.12, 1.0); }
+        if (vMapUv.x > 5.0) { sampledDiffuseColor = texture2D(uSprig, vMapUv - 10.0); if (sampledDiffuseColor.a < 0.38 + 0.7 * smoothstep(12.5, 8.0, vViewPosition.z)) discard;      // (a crown close before the lens: its sprigs draw in, so they never lie over the line)
+          sampledDiffuseColor = vec4(sampledDiffuseColor.rgb * 1.12, 1.0); }
         else sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
         diffuseColor *= sampledDiffuseColor;`); };
     m.customProgramCacheKey = () => 'leafMass3'; return m; }
@@ -363,7 +364,8 @@ export function broadTreeGeo(seed, o = {}) {
     // blossom is modelled (open flowers standing out of the mass); green leaves are the drawn sprigs, far lighter to draw
     const weep = style === 'weep', sq = weep ? 0.7 : 0.82, K = globalThis.__leaf || '';
     for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep, K);
-    if (!weep && K !== 'kite') { const r2 = rand(seed * 577 + 41); for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(16 + C.R * C.R * 22), H * 0.055 + C.R * 0.42); }
+    if (!weep && K !== 'kite') { const r2 = rand(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
+      for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
     return { wood: wood.geo(), leaves: leaves.geo(), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
 }
