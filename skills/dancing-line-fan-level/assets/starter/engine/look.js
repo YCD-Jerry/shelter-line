@@ -229,3 +229,17 @@ export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) 
 }
 // (what changes here while the level plays is put back after a fall: rewind.js)
 held([LOOK, GRADE]);
+
+// A crown's shadow with the sun coming through it. The shadow map knows no leaves, only a solid ball: so holes are cut in
+// what the crown gives to the map, all along the sun's own slant, or the far side of the crown would close them again.
+// dapple(tree): for the trees whose shadow falls on open ground
+let LEAFY = null;
+export function dapple(o) {
+  if (!LEAFY) { LEAFY = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); LEAFY.onBeforeCompile = (sh) => { sh.uniforms.uLkSunD = LOOK.uLkSunD;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLf;').replace('#include <project_vertex>', '#include <project_vertex>\nvLf = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vLf; uniform vec2 uLkSunD; float lfH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float lfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfH(i), lfH(i + vec2(1, 0)), f.x), mix(lfH(i + vec2(0, 1)), lfH(i + vec2(1, 1)), f.x), f.y); }`)
+      .replace('void main() {', 'void main() { vec2 q = vLf.xz - uLkSunD * vLf.y; if (lfN(q * 1.15) * 0.55 + lfN(q * 2.7 + 7.0) * 0.45 > 0.545) discard;'); }; }
+  o.traverse(m => { if (m.isMesh && (m.name === 'crown' || m.geometry.userData.crown || m.material.userData.wind)) m.customDepthMaterial = LEAFY; }); return o;
+}

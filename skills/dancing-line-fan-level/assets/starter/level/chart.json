@@ -17,5 +17,5 @@
   "gems": [{ "beat": 21 }],
   "crowns": [{ "beat": 36, "respawn_beat": 32, "mark": [7.5, -0.8] }],
   "saves": [{ "beat": 16, "respawn_beat": 12 }, { "beat": 52, "respawn_beat": 48 }],
-  "signs": [{ "percent": 50, "at": 32, "forward": 8.5, "right": 1.6, "way": "z", "up": 0.12, "ink": "#ffffff", "from": 32.4, "to": 38 }]
+  "signs": [{ "percent": 50, "at": 32, "forward": 8.5, "right": 1.6, "way": "z", "up": 0.09, "ink": "#6d6250", "from": 32.4, "to": 38 }]
 }

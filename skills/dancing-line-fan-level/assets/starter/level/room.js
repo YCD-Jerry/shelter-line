@@ -14,11 +14,13 @@ const PI = Math.PI;
 // planks, eight metres to the tile
 const planks = () => tileTex(1024, 1024, (g, w, h) => { const r = rng(4), n = 9, H = h / n; for (let i = 0; i < n; i++) { let x = -r() * 400; while (x < w) { const L = 330 + r() * 330, k = r(); for (const X of [x, x + w]) { g.fillStyle = `hsl(${20 + k * 8}, ${30 + k * 8}%, ${40 + k * 9}%)`; g.fillRect(X, i * H, L, H); g.fillStyle = 'rgba(40,18,22,.5)'; g.fillRect(X, i * H, 2.5, H); }
   for (let q = 0; q < 26; q++) { const y = i * H + r() * H, a = 0.03 + r() * 0.07; g.fillStyle = r() < 0.6 ? `rgba(50,22,18,${a})` : `rgba(255,220,180,${a * 0.7})`; g.fillRect(x + r() * L * 0.6, y, 60 + r() * L * 0.5, 1 + r() * 2.5); } x += L; } g.fillStyle = 'rgba(40,18,22,.55)'; g.fillRect(0, i * H, w, 3); } });
+// light drawn on the floor goes out with the distance sooner than the floor itself: else it is left hanging in the dark
+const onFloor = (o) => { const m = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...o }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(fogNear, mix(fogNear, fogFar, 0.62), vFogDepth);'); }; m.customProgramCacheKey = () => 'on floor'; return m; };
 // the light a lamp throws on the floor: drawn, not a light of its own (thirty real ones would cost more than the room)
 let POOL = null;
 function pool(W, x, z, R, k0 = 0) {
   POOL = POOL || canvasTex(128, 128, (g) => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.4, 'rgba(255,255,255,.42)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
-  const m = new THREE.MeshBasicMaterial({ map: POOL, color: 0xffa65c, transparent: true, opacity: 0.62 * k0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), o = mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m, 0, 0, 0, false); o.name = 'lamp light'; o.scale.set(R * 2, 1, R * 2); W.add(o, x, z, { y: 0.09 }); o.renderOrder = 2;
+  const m = onFloor({ map: POOL, color: 0xffa65c, opacity: 0.62 * k0 }), o = mesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m, 0, 0, 0, false); o.name = 'lamp light'; o.scale.set(R * 2, 1, R * 2); W.add(o, x, z, { y: 0.09 }); o.renderOrder = 2;
   return (d = 0.6) => tween(d, k => { m.opacity = 0.62 * Math.max(k0, ease.out(k)); });
 }
 
@@ -56,7 +58,7 @@ export function* room(W) {
   // next place is told before it comes
   const panes = [], dark = new THREE.Color(0x4a58c8), dawn = new THREE.Color(0xffcfb4), night = (o) => { o.traverse(m => { if (m.material && m.material.emissiveMap) panes.push(m.material); }); return o; };
   // and each window lays its panes on the floor
-  const beam = new THREE.MeshBasicMaterial({ map: canvasTex(128, 256, (g) => { g.filter = 'blur(5px)'; g.fillStyle = '#fff'; for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { g.globalAlpha = 0.95 - j * 0.2; g.fillRect(16 + i * 50, 14 + j * 58, 44, 50); } }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), rug = new THREE.PlaneGeometry(4.6, 9).rotateX(-PI / 2).rotateY(PI);
+  const beam = onFloor({ map: canvasTex(128, 256, (g) => { g.filter = 'blur(5px)'; g.fillStyle = '#fff'; for (let i = 0; i < 2; i++) for (let j = 0; j < 4; j++) { g.globalAlpha = 0.95 - j * 0.2; g.fillRect(16 + i * 50, 14 + j * 58, 44, 50); } }) }), rug = new THREE.PlaneGeometry(4.6, 9).rotateX(-PI / 2).rotateY(PI);
   const moon = new THREE.Color(0x6f8cff), sun = new THREE.Color(0xffa878), shine = (p, ry) => { const o = mesh(rug, beam, 0, 0, 0, false); o.name = 'window light'; o.renderOrder = 2; W.add(o, p.x + Math.sin(ry) * 5.4, p.z + Math.cos(ry) * 5.4, { y: 0.08, ry: ry }); };
   W.each((b) => { const k = Math.min(1, Math.max(0, (b - 14) / 17)); for (const m of panes) { m.emissive.copy(dark).lerp(dawn, k); m.emissiveIntensity = 0.5 + 0.6 * k; } beam.color.copy(moon).lerp(sun, k); beam.opacity = 0.42 + 0.1 * k; });
   let n = 0; for (let b = -5; b < 35; b += 0.95) for (const s of [-1, 1]) {

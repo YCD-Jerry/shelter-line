@@ -1,7 +1,7 @@
 // Gems and crowns, and what picking one up looks like.
 //   gem     a burst of white light with rays, small splinters that fall and roll, and one ball of light that catches the line
 //           up, runs round its head once and leaves in an arc to the side;
-//   crown   its outline waits on a plate beside the way. Taken, the crown is a ball of light that stays with the head a
+//   crown   its outline waits on a round stone beside the way. Taken, the crown is a ball of light that stays with the head a
 //           moment, then flies to the outline and fills it, for good: the level remembers.
 // Both leave the line itself alone, and neither covers the next turn.
 import * as THREE from 'three';
@@ -10,15 +10,19 @@ import { posAt, yAt } from './path.js';
 import { CHART } from './chart.js';
 
 const NB = 72, NS = 48, sm = smooth, out = k => 1 - (1 - k) ** 3;
-const S2 = Math.SQRT1_2;
-// the crown as a flat drawing, in a box about 2 wide
-const CR = [[-0.82, -0.62], [-1, 0.5], [-0.46, 0.06], [0, 0.82], [0.46, 0.06], [1, 0.5], [0.82, -0.62]];
+const S2 = Math.SQRT1_2, WHITE = new THREE.Color(0xfffaf6);
+// the crown's drawing, the same as on the screens (ui.js), 1.5 m wide. edge(d): the drawing made larger or smaller by d all
+// round, its corners rounded, so that a line between two of them is equally thick everywhere
+const CR = [[4.5, 18], [3, 7.5], [8, 11.5], [12, 5], [16, 11.5], [21, 7.5], [19.5, 18]].map(([x, y]) => [(x - 12) / 12, (11.9 - y) / 12]);
+function edge(d, round = 0.075) {
+  const n = CR.length, V = CR.map((p, i) => { const a = CR[(i + n - 1) % n], b = CR[(i + 1) % n], u = Math.hypot(p[0] - a[0], p[1] - a[1]), v = Math.hypot(b[0] - p[0], b[1] - p[1]), n1 = [-(p[1] - a[1]) / u, (p[0] - a[0]) / u], n2 = [-(b[1] - p[1]) / v, (b[0] - p[0]) / v], k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]); return new THREE.Vector2(p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k); });
+  const s = new THREE.Shape(); V.forEach((p, i) => { const to = q => p.clone().lerp(q, Math.min(0.45, round / p.distanceTo(q))), a = to(V[(i + n - 1) % n]), b = to(V[(i + 1) % n]); i ? s.lineTo(a.x, a.y) : s.moveTo(a.x, a.y); s.quadraticCurveTo(p.x, p.y, b.x, b.y); }); s.closePath(); return s;
+}
+const slab = (shape, depth, bevel) => new THREE.ExtrudeGeometry(shape, { depth, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 6 }).rotateX(-Math.PI / 2);
 let MARK = null;
-function markTex() {            // red: the outline; green: the inside; blue: the cut's shadow
-  if (MARK) return MARK; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
-  const path = (dx, dy) => { g.beginPath(); CR.forEach(([x, y], i) => { const X = 128 + x * 92 + dx, Y = 134 - y * 92 + dy; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); };
-  path(0, 0); g.fillStyle = '#0f0'; g.fill(); path(0, 0); g.strokeStyle = '#f00'; g.lineWidth = 9; g.stroke(); path(3, 5); g.strokeStyle = '#00f'; g.lineWidth = 9; g.stroke();
-  MARK = new THREE.CanvasTexture(c); MARK.anisotropy = 8; return MARK;
+function markParts() {          // a thick round stone with a raised border, the crown's outline standing on it, and what fills it
+  if (MARK) return MARK; const P = [[0, 0.1], [0.98, 0.1], [1.02, 0.115], [1.045, 0.16], [1.07, 0.18], [1.2, 0.18], [1.245, 0.165], [1.27, 0.12], [1.3, -0.08]].map(p => new THREE.Vector2(...p)).reverse(), line = edge(0.05); line.holes.push(new THREE.Path(edge(-0.05).getPoints(6)));
+  return MARK = { stone: new THREE.LatheGeometry(P, 56), line: slab(line, 0.07, 0.016), full: slab(edge(-0.06), 0.05, 0.014) };
 }
 
 const GEMS = CHART.gems || [], CROWNS = CHART.crowns || [];
@@ -65,19 +69,12 @@ export class Pickups {
     this.lights = new THREE.Mesh(g, m); this.lights.frustumCulled = false; this.lights.renderOrder = 8; root.add(this.lights);
     this.sh = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.2, emissive: 0x6fbdf0, emissiveIntensity: 0.55, flatShading: true }), NS); this.sh.count = 0; this.sh.frustumCulled = false; root.add(this.sh);
     this.n = 0; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3();
-    // the crowns' marks: a flat round plate let into the ground beside the way
+    // the crowns' marks: a round stone let into the ground beside the way
     // (chart.json crowns[].mark: [metres ahead, metres to the right] of the crown: a clear, level spot, in the picture on both kinds of screen)
     this.marks = W.crowns.list.map(cr => {
-      const [f, r] = cr.mark || [4.5, 3.2], c = W.side(cr.beat, f, r), y = yAt(cr.beat), R = 1.25, st = cr.plate || '#f3efe6', ln = cr.lines || '#8a7f92', g = new THREE.Group(), plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, 0.16, 44), new THREE.MeshStandardMaterial({ color: st, roughness: 0.8 })), rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, 0.035, 6, 56).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: ln, roughness: 0.6 }));
-      plate.position.y = 0.04; rim.position.y = 0.12; plate.receiveShadow = plate.castShadow = true;
-      const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { map: { value: markTex() }, uF: { value: 0 }, uG: { value: 0 }, uL: { value: new THREE.Color(ln).multiplyScalar(0.55) } },
-        vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform sampler2D map; uniform float uF, uG; uniform vec3 uL; varying vec2 vU;
-          void main() { vec3 t = texture2D(map, vU).rgb; float r = length(vU - vec2(0.5, 0.48)), f = t.g * smoothstep(0.0, 0.12, uF * 0.75 - r);
-            vec3 full = mix(vec3(1.0, 0.44, 0.62), vec3(1.0, 0.66, 0.78), vU.y) * (1.0 + 0.9 * uG); vec3 c = mix(uL, full, f * (1.0 - t.r)); c = mix(c, vec3(1.0), t.r * uF);
-            float a = max(t.r, f); if (a < 0.01) discard; gl_FragColor = vec4(c, a); }` });
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(R * 1.5, R * 1.5), fm); face.rotation.set(-Math.PI / 2, 0, 0); const h = new THREE.Group(); h.rotation.y = -Math.PI * 0.75; h.add(face); h.position.y = 0.126; g.add(plate, rim, h);
-      g.position.set(c.x, y, c.z); g.visible = false; root.add(g); return held({ cr, g, fm, R, fill: 0, flash: 0 });
+      const [f, r] = cr.mark || [4.5, 3.2], c = W.side(cr.beat, f, r), P = markParts(), g = new THREE.Group(), h = new THREE.Group(), lm = mat(cr.lines || 0x8d8096, { unique: true, r: 0.55 }), fm = mat(0xff8fb4, { unique: true, r: 0.35, e: 0xff5f95, ei: 0 });
+      const full = mesh(P.full, fm, 0, 0, 0, false); h.rotation.y = -Math.PI * 0.75; h.add(mesh(P.line, lm, 0, 0.1, 0), full); g.add(mesh(P.stone, mat(cr.plate || 0xf3efe6, { unique: true, r: 0.8 })), h);
+      g.position.set(c.x, yAt(cr.beat), c.z); g.visible = false; root.add(g); return held({ cr, g, fm, lm, full, from: lm.color.clone(), R: 1.3, fill: 0, flash: 0 });
     });
   }
   gem(gm) { const p = gm.g.position; this.S.run.push({ kind: 'gem', t: 0, x: p.x, y: p.y + 1.1, z: p.z, floor: p.y, a: Math.random() * 6 });
@@ -113,6 +110,6 @@ export class Pickups {
     this.sh.count = this.S.bits.length; this.sh.visible = this.S.bits.length > 0; if (this.S.bits.length) this.sh.instanceMatrix.needsUpdate = true;
     for (const m of this.marks) { const b = m.cr.beat, on = beat > b - 3.2 && beat < b + 9; m.g.visible = on; if (!on) continue;
       if (m.cr.taken && !this.S.run.some(o => o.mark === m)) { m.fill = 1; m.flash = 0; }          // (come back to after a fall: it is still filled)
-      const k = sm((beat - (b - 5)) / 1.2); m.g.scale.setScalar(Math.max(0.001, k)); m.fm.uniforms.uF.value = m.fill || 0; m.fm.uniforms.uG.value = m.flash || 0; }
+      const k = sm((beat - (b - 5)) / 1.2); m.g.scale.setScalar(Math.max(0.001, k)); const f = sm(m.fill || 0); m.full.visible = f > 0; m.full.position.y = -0.02 + 0.135 * f; m.fm.emissiveIntensity = 0.12 + 1.4 * (m.flash || 0); m.lm.color.copy(m.from).lerp(WHITE, f); }
   }
 }

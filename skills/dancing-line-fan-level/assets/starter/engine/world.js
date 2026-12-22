@@ -57,8 +57,8 @@ export class World {
   // instead of one per thing. places: [[x, y, z, turn, scale], ...]
   many(o, places, { shadow = true } = {}) {
     o.updateMatrixWorld(true); const M = new THREE.Matrix4(), T = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), K = new THREE.Vector3(), out = [];
-    if (places.length) o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const im = new THREE.InstancedMesh(m.geometry, m.material, places.length);
-      places.forEach(([x, y, z, ry = 0, k = 1], i) => im.setMatrixAt(i, M.compose(T.set(x, y, z), Q.setFromAxisAngle(up, ry), K.setScalar(k)).multiply(m.matrixWorld)));
+    if (places.length) o.traverse(m => { if (!m.isMesh) return; const k = m.isInstancedMesh ? m.count : 1, im = new THREE.InstancedMesh(m.geometry, m.material, places.length * k), I = new THREE.Matrix4(), c = new THREE.Color();
+      places.forEach(([x, y, z, ry = 0, s = 1], i) => { M.compose(T.set(x, y, z), Q.setFromAxisAngle(up, ry), K.setScalar(s)).multiply(m.matrixWorld); for (let j = 0; j < k; j++) { if (k > 1) m.getMatrixAt(j, I); im.setMatrixAt(i * k + j, k > 1 ? I.premultiply(M) : M); if (m.instanceColor) { m.getColorAt(j, c); im.setColorAt(i * k + j, c); } } });
       im.name = o.name; im.castShadow = shadow && m.castShadow; im.receiveShadow = m.receiveShadow; im.computeBoundingSphere(); out.push(this.add(im)); });
     return out;
   }
@@ -144,7 +144,7 @@ export class World {
   keys() {
     const K = this.K = [], col = (c) => new THREE.Color(c);
     this.places.forEach((q, i) => q.keys.forEach(([b, L, f], j) => {
-      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air), top: col(L.top ?? L.air), fog: L.fog || [30, 95] }, F = finish(f);
+      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95] }, F = finish(f);
       if (i && !j) { const w = K[K.length - 1]; K.push([at - BEFORE, w[1], w[2]], [at + AFTER, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
     }));
     const e = K[K.length - 1]; K.push([1e9, e[1], e[2]]); setFinishes(K.map(k => [k[0], k[2]]));
