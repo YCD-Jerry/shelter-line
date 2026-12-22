@@ -159,10 +159,10 @@ export function barkTex(col = 0x6b4a3a) {
 // arrays that become one BufferGeometry (position, normal, uv, color, index)
 const CMAX = 1.35;      // (the leaves' shades run a little over 1: kept in bytes, scaled back in the shader)
 class Acc {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.fine = []; }      // fine: triangles too small to matter in a shadow
   get count() { return this.p.length / 3; }
   geo(small = false) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (small) { const n = this.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), P = new Uint32Array(this.i); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.max(0, Math.round(this.c[i * 3 + k] * 255 / CMAX))); }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (small) { const n = this.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), P = new Uint32Array(this.i.concat(this.fine)); if (this.fine.length) g.userData.shade = this.i.length; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.max(0, Math.round(this.c[i * 3 + k] * 255 / CMAX))); }
       g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); C.fill(255, 0, 0); for (let i = 0; i < n; i++) C[i * 4 + 3] = 255; g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(P, 1)); g.computeBoundingSphere(); return g; }
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
@@ -257,7 +257,7 @@ function foliage(A, R, r, skin, crown, aoF, bloom) {
       const tilt = (r() - 0.5) * 1.3, rot = r() * 6.28; _t.addScaledVector(_o, tilt).normalize(); _w.addScaledVector(_o, (r() - 0.5) * 0.9).normalize(); { const q2 = r(), out = q2 * q2 * q2; _v.addScaledVector(_o, S * 0.4 + out * R * 0.75); if (out > 0.2) _v.y -= out * R * 0.25; }      // (some stand well out on their twigs: an airy edge)
       const pk = r(), tg = 1 - 0.13 * pk, tb = 1 - 0.07 * pk, push5 = (P3, c) => { push(P3, c); const L = A.c.length; A.c[L - 2] *= tg; A.c[L - 1] *= tb; };
       for (let k = 0; k < 5; k++) push5(_p2.copy(_v).addScaledVector(_t, Math.cos(rot + k * 1.2566) * S).addScaledVector(_w, Math.sin(rot + k * 1.2566) * S), 1.02 + 0.1 * (k % 2));
-      A.i.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
+      (i % 4 ? A.fine : A.i).push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 3, base + 4);
     } else {
       const up = 0.35 + 0.75 * r(), W = S * (0.3 + 0.12 * r()); _t.addScaledVector(_o, up).normalize();
       push(_p2.copy(_v).addScaledVector(_o, -0.03), 0.82);
@@ -283,6 +283,12 @@ function sprigs(A, C, R, mid, rad, aoF, r, sq, n, S) {
     for (const [a1, b1] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { A.p.push(P.x + X.x * a1 * s + Z.x * (b1 - 0.25) * s, P.y + X.y * a1 * s + Z.y * (b1 - 0.25) * s, P.z + X.z * a1 * s + Z.z * (b1 - 0.25) * s);
       A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(al, al, al); A.u.push(10 + u0 + (a1 + 0.5) * 0.5, 10 + v0 + b1 * 0.5); }
     A.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
+}
+// a crown of blossoms casts its shadow with the masses and one flower in four (they come first in its list of triangles)
+export function lightShade(m) {
+  m.onBeforeShadow = (R, o, c, sc, g) => { if (g.userData.shade) g.setDrawRange(0, g.userData.shade); };
+  m.onAfterShadow = (R, o, c, sc, g) => { if (g.userData.shade) g.setDrawRange(0, Infinity); };
+  return m;
 }
 // ------------------------------------------------------------------ materials
 const DS_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');

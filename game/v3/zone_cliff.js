@@ -233,7 +233,7 @@ export function ridgeBuild(ctx) {
   ame.forEach((L, k) => { if (L.length) keep(grow.mesh(geo.druse(k), am, L)); });
   if (pools.length) { const o = keep(grow.mesh(poolGeo(), grow.mat(poolMat(), 'all', 0.6), pools)); o.receiveShadow = false; o.renderOrder = 2; }
   // the valley: crags standing in the lake on both sides, near ones low, far ones higher; none under the ridge itself
-  const cg = [0, 1, 2].map(k => geo.cliff(1.0 * 22, 30, 15, 880 + k, low ? 2.4 : 1.7).clone()), crags = [[], [], []];
+  const cg = [0, 1, 2].map(k => geo.cliff(1.0 * 22, 30, 15, 880 + k, low ? 3.2 : 2.7).clone()), crags = [[], [], []];
   for (const g of cg) { const C = g.attributes.color, N = g.attributes.normal; for (let i = 0; i < C.count; i += 3) if ((C.getX(i) > 0.99) + (C.getX(i + 1) > 0.99) + (C.getX(i + 2) > 0.99) > 1) for (let k = 0; k < 3; k++) N.setXYZ(i + k, 0, 1, 0); }   // (level tops: no fan of facets)
   for (let i = 0; i < mids.length; i += 5) for (const sd of [1, -1]) { if (r() < 0.2) continue; const m = mids[i], lat = 26 + r() * 46, S = 0.6 + r() * 0.8, top = -31 + (lat - 26) * 0.42 + r() * 7, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat; if (distTo(x, z, m.beat, 40) < 20) continue;
     crags[i % 3].push({ M: at(x, -50, z, new THREE.Quaternion().setFromAxisAngle(UP, r() * 6.28), S, (top + 50) / 30, S * (0.7 + r() * 0.5)), gb: -1e6 }); }

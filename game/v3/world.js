@@ -1707,9 +1707,10 @@ function bambooTex() {
 // a culm (Jerry 2026-12-19: no texture, the tops looked domed): tapering to a fine point, a little swell at each node
 // (twelve, as in the texture), y 0..1, 1 across at the foot
 const culmGeo = () => geo('culm2', () => {
-  const pts = [];
-  for (let i = 0; i <= 120; i++) {
-    const y = i / 120, k = y * 12.6, f = k - Math.floor(k), node = Math.exp(-Math.pow((f - 0.98) / 0.05, 2)) + Math.exp(-Math.pow(f / 0.05, 2));
+  const pts = [], ys = [0, 0.975, 1];      // (rings only where the outline bends, at the nodes: a third of the triangles)
+  for (let n = 1; n <= 12; n++) ys.push((n - 0.075) / 12.6, (n - 0.01) / 12.6, (n + 0.065) / 12.6);
+  for (const y of ys.sort((a, b) => a - b)) {
+    const k = y * 12.6, f = k - Math.floor(k), node = Math.exp(-Math.pow((f - 0.98) / 0.05, 2)) + Math.exp(-Math.pow(f / 0.05, 2));
     const rr = (1.04 - 0.5 * Math.pow(y, 1.6)) * (1 + 0.07 * node) * (y > 0.97 ? Math.max(0.02, (1 - y) / 0.03) : 1);
     pts.push(new THREE.Vector2(rr, y));
   }
@@ -2209,7 +2210,7 @@ function makeCherry(r, s = 1) {          // (round 16) an old cherry: a leaning 
   const g = new THREE.Group(), T = PL.broadTreeGeo(Math.floor(r() * 5) + 40, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 });
   const w = mesh(T.wood, PL.barkMat(0x4e3a34), 0, 0, 0); w.castShadow = true; g.add(w);
   const lm = MATS.get('cherryCard') || (MATS.set('cherryCard', setWind(PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1), { emissive: 0xf29cc0, ei: 0.16 }), 0.05, 2, 6)), MATS.get('cherryCard'));
-  const lv = mesh(T.leaves, lm, 0, 0, 0); lv.castShadow = true; g.add(lv);
+  const lv = PL.lightShade(mesh(T.leaves, lm, 0, 0, 0)); lv.castShadow = true; g.add(lv);
   g.scale.setScalar(s); g.rotation.y = r() * 6.28;
   return { g, w: 1, d: 1, h: (T.top + 0.6) * s, crown: (T.spread + 1) * s, kind: 'cherry' };
 }
@@ -4746,6 +4747,7 @@ export class World {
     this.liftStones(); yield;
     this.swingTree(r, grow); yield;
     this.meadowPlane(); yield;
+    this.at(M_HIGH + 6, () => { for (const o of this.meadowObjs) if (!o.isInstancedMesh) o.castShadow = false; });      // (the stones' hollow is behind: from here on the hill has nothing below it to shade)
     // the picnic cloth under the fifth memory, with a basket beside it
     const gm = 186.25;
     if (gm < last) {
@@ -4835,7 +4837,7 @@ export class World {
     // places far behind are put away (instanced over the whole level, they would be drawn every frame)
     this.at(CAVE + SWB, () => { for (const o of this.canyonObjs) o.visible = false; });     // (2026-12-22: the canyon goes with the cave's front; its red stones used to lie about on the cave's ice, half snowed over)
 
-    this.at(MEADOW + 12, () => { for (const o of this.snowObjs) o.visible = false; });
+    this.at(MEADOW + 5, () => { for (const o of this.snowObjs) o.visible = false; });
     // seeds of dandelions drifting on the wind (petals in the flower field, motes of gold in the afternoon)
     const n = this.low ? 160 : 320, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = (r() - 0.5) * 40; pos[i * 3 + 1] = 0.4 + r() * 6.5; pos[i * 3 + 2] = (r() - 0.5) * 40; }
@@ -7418,7 +7420,7 @@ export class World {
     // ---- bar 70: herself as a child, a little red line running the way ahead of the line, into the light at the door
     { const KB = 276.1, KE = Math.min(WSPACE - 1.6, this.endBeat - 3), red = mat(0xe8323e, { r: 0.35, e: 0xa01020, ei: 0.35 });
       const head = mesh(rbox(0.5, 0.5, 0.5, 0.06), red, 0, 0, 0); head.visible = false; this.root.add(head);
-      const N = 26, tr = new THREE.InstancedMesh(rbox(1, 1, 1, 0.08), red, N); tr.frustumCulled = false; tr.visible = false; tr.castShadow = true; this.root.add(tr);
+      const N = 26, tr = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.08), red, N); tr.frustumCulled = false; tr.visible = false; tr.castShadow = true; this.root.add(tr);
       const puff = glow(0xfff0c8, 3, 0); this.root.add(puff);
       const hg = glow(0xff8a8a, 1.6, 0.55); head.add(hg);           // (round 19) a soft glow on her head, as on ours
       this.kid = { KB, KE, head, tr, N, puff, lead: 1.6 };

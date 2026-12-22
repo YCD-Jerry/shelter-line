@@ -151,7 +151,7 @@ export function groveBuild({ keep, posAt, midline, PX, PZ, clearView, culmTex, g
   const cm = wd(growMat(new THREE.MeshStandardMaterial({ map: culmTex, roughness: 0.5 }), 'y', 0.9)), sh0 = cm.onBeforeCompile;
   cm.onBeforeCompile = (sh) => { sh0(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHy = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHy;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.30, 0.42, 0.40), vec3(1.0), smoothstep(0.0, 0.42, vHy));'); };
   cm.customProgramCacheKey = () => 'groveCulm';
-  const culmG = new THREE.CylinderGeometry(0.62, 1, 1, 6, 5, true).translate(0, 0.5, 0);
+  const culmG = new THREE.CylinderGeometry(0.62, 1, 1, 6, 3, true).translate(0, 0.5, 0);
   keep(growMesh(culmG, cm, culms));
   const lm = wd(growMat(new THREE.MeshStandardMaterial({ map: leafCardTex(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, emissive: 0x9cc860, emissiveIntensity: 0.14 }), 'all', 0.7)); lm.emissiveMap = lm.map;
   // a card is a bent sheet, its normals pointing up and out, so a bough takes the light as one soft mass
