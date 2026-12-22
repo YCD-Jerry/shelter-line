@@ -350,7 +350,7 @@ const swell = (o, a = 0.1) => tween(0.4, k => { const s = sin(PI * k) * (1 - 0.4
 function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)), l = lightShade(mesh(T.leaves, leaves)), g = holder(w, l); l.name = 'crown'; g.scale.setScalar(k); return { g, l }; }
 
 // a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance.
-// The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, the wood shares it)
+// The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, other trees share it)
 export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o, r) => {
   const H = o.height ?? 7, big = H > 9, h0 = big ? 12.6 : 8.4, style = o.style ?? (!big && r() < 0.4 ? 'tall' : 'round'), T = broadTreeGeo((o.seed ?? 1) + (big ? 20 : 0), { H: h0, spread: big ? 5.4 : 3.2, style, far: o.far });
   const { g, l } = standing(T, 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
