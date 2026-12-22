@@ -39,6 +39,7 @@ import { memoryBuild, memoryUpdate, memoryTap, makeLantern } from './zone_memory
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
+import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -3198,11 +3199,11 @@ export class World {
       { b: 232.49, sun: [0xd05a54, 1.15, -22, -20], hs: 0x8a7684, hg: 0x241820, hi: 0.58, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.8, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 232.5, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
       { b: 246.54, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
-      { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
-      { b: 256.39, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      { b: 246.55, ...DUSK_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      { b: 256.39, ...DUSK_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
       // bars 65.1-65.3 (the film): her room a glass box floating in a pale blue sky, soft white light, clouds all round below
-      { b: 256.4, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
-      { b: 258.59, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      { b: 256.4, ...SKY_PAL, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      { b: 258.59, ...SKY_PAL, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
       // bars 65.3-68 (the film): the street on her tablet, a line drawing (post 'sketch' in the street's own light), rebuilt
       // by cyan pixels into a quiet street on a clear afternoon: blue sky, warm sun, the light pillar far down it
       { b: 258.6, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
@@ -4471,7 +4472,7 @@ export class World {
           const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : room ? 3 + Math.floor(r() * 4) : 2 + Math.floor(r() * 4);
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span * (room ? 0.55 : 1), beat = a.beat + along / MPB; if (beat < -1.6) continue;
-            if (/^(soil|bamboo|cliff|street|washi|sakura|white|park|nurse|lab|home|shrine|hangar|hill|launch|void|isle|stars)$/.test(this.zone(beat))) continue;   // (the street and the memories are furnished by tabletSet, memorySet)
+            if (/^(soil|bamboo|cliff|dusk|sky|street|washi|sakura|white|park|nurse|lab|home|shrine|hangar|hill|launch|void|isle|stars)$/.test(this.zone(beat))) continue;   // (the street and the memories are furnished by tabletSet, memorySet)
             const kind = theme[Math.floor(r() * theme.length)], R = RAD[kind], zb = this.zone(beat);
             if ((REAL[zb] || REAL[zn]) && zb !== zn) continue;          // (a heap never runs over a cut)
             I = REAL[zb] ? (instZ[zb] || (instZ[zb] = fresh())) : inst;
@@ -6315,6 +6316,8 @@ export class World {
       const gl = glow(0xd890ff, 2.2, 0); gl.position.set(c.x, CLIFFY + 0.12, c.z); this.root.add(gl);
       tween(0.55, k => { gl.material.opacity = 0.85 * Math.exp(-3.5 * k); gl.scale.setScalar(2.2 + 3.5 * k); if (k >= 1) { this.root.remove(gl); gl.material.dispose(); } });
     }
+    if (c.beat >= DUSK - 0.5 && c.beat < SKY) duskTap(c.beat, c.x, c.z);           // the next string of lamps comes on
+    if (c.beat >= SKY - 0.5 && c.beat < DRAW) skyTap(c.beat, c.x, c.z);            // a ring of light goes out through the glass
     if (c.beat >= WASHI - 0.5 && c.beat < SAKURA) washiTap(c.beat, c.x, c.z);      // the doors ahead slide open (zone_washi.js)
     if (c.beat >= PARK - 1) { this.finaleReact(c); return; }      // the wind of the line shakes snow off the trees it passes
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); koiTap(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
@@ -7690,65 +7693,13 @@ export class World {
     this.bwBoxes = [[boxes.filter(b => !b.red), wm], [boxes.filter(b => b.red), rm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.07), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
     this.bwHalo = keep('bw', boxHalo(boxes.length)); { let i = 0; for (const [L] of this.bwBoxes) for (const b of L) { b.hi = i; this.bwHalo.geometry.attributes.position.setXYZ(i, b.x, b.y, b.z); this.bwHalo.geometry.attributes.aR.setX(i++, b.red ? 1 : 0); } }
     this.bwBoxUpdate(-1e9, true);
-    // ---- her room at dusk: the bed beside the last long run, the bear on it, the blue window behind it
-    const kd = runAfter(DUSK, this.endBeat, 3);
-    if (kd > 0) {
-      const a = P[kd], f = faceOf(a), bed = makeBed(), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
-      bed.g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x3b3434) o.material = brass; });   // brass rails (the film)
-      const lat = HALF + GAP + 0.8 + bed.d / 2;
-      for (const al of [1.7, 2.1, 2.6, 1.3]) {
-        const x = a.x + f.ux * al * MPB + f.fx * lat, z = a.z + f.uz * al * MPB + f.fz * lat;
-        if (this.put(bed, x, z, f.ry, { gap: 0.8 })) break;
-      }
-      if (bed.box) {
-        keep('dusk', bed.g); this.duskBed = { x: bed.g.position.x, z: bed.g.position.z, fx: f.fx, fz: f.fz, ux: f.ux, uz: f.uz };
-        const bear = makeBear(); bear.g.position.set(-2.6, 2.05, 0.9); bed.g.add(bear.g); this.duskBear = bear;     // on the bed, facing the way
-        const tab = makeTablet(); tab.position.set(-0.2, 2.62, 2.2); tab.rotation.y = 0.5; bed.g.add(tab);
-        const T = bed.g.position;
-        for (const extra of [bed.d / 2 + 1.6, bed.d / 2 + 2.6]) {   // the tall window behind it, full of blue light, a pink cushioned seat under it
-          const ww = makeWindowWall(11, 10, { frame: 0xe9e2ee, glass: 0xc4d4ff, glow: 0x8fb0ff, cols: 5, rows: 5 }), x = T.x + f.fx * extra, z = T.z + f.fz * extra;
-          if (!this.put(ww, x, z, f.ry, { gap: 0.8, floor: false })) continue;
-          keep('dusk', ww.g); this.duskWin = ww;
-          const seat = mesh(pillowGeo(10.6, 0.7, 1.6, 0.2, 0.3), mat(0xf3c8d6, { r: 0.95, map: cottonTex() }), 0, 0.85, 1.05); ww.g.add(seat);
-          for (const sx of [-3.2, 2.8]) { const c = mesh(pillowGeo(1.7, 1.2, 0.5, 0.45), mat(sx < 0 ? 0xffffff : 0xf6d2dc, { r: 0.95 }), sx, 1.6, 1.05); c.rotation.set(-0.25, 0, 0.12); ww.g.add(c); }
-          const curtM = mat(0xd88fa8, { op: 0.9, side: THREE.DoubleSide, r: 0.95 });
-          for (const sx of [-1, 1]) { const c = new THREE.Mesh(geo('duskCurtain', () => { const q2 = new THREE.PlaneGeometry(1.8, 10.2, 10, 1), p = q2.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 6) * 0.18); q2.translate(0, 5.1, 0); q2.computeVertexNormals(); return q2; }), curtM); c.position.set(sx * 6.2, 0, 0.6); ww.g.add(c); }
-          const lightM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0x6f90ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
-          for (const [px, pz, sx, sz] of [[-2.5, 7, 7, 5], [2.8, 9.5, 6, 4.5]]) { const l = new THREE.Mesh(geo('lightPatch', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), lightM); l.position.set(px, 0.04, pz); l.scale.set(sx, 1, sz); ww.g.add(l); }   // the window's light on the floor
-          break;
-        }
-        // drawers with books stacked on top and a brass lamp, past the foot of the bed
-        for (const al of [4.4, 5.0, 3.8]) {
-          const ch = makeChest(r), x = a.x + f.ux * al * MPB + f.fx * (HALF + GAP + 2.2), z = a.z + f.uz * al * MPB + f.fz * (HALF + GAP + 2.2);
-          if (!this.put(ch, x, z, f.ry, { gap: 0.8 })) continue;
-          keep('dusk', ch.g);
-          const bk = makeBooks(r); bk.g.position.set(-0.4, ch.h, 0); ch.g.add(bk.g);
-          const lp = makeLamp(r, 0.8); lp.g.position.set(0.9, ch.h, 0); ch.g.add(lp.g); lp.react(); break;
-        }
-      }
+    // ---- her room at dusk: zone_room65.js (the floor cells of this stretch are only its footprint)
+    if (DUSK < this.endBeat - 1) {
+      const A = this.axisOf(DUSK - 0.6, Math.min(SKY + 0.6, this.endBeat));
+      const dr = duskBuild({ keep: (o) => keep('dusk', o), A, Y, fits: (a, b, c, d) => this.fits(a, b, c, d, { floor: false }), distTo: (x, z) => distToPath(P, x, z), glow, collapse, pillowGeo, buildCase, bookInstances, makeChest, makeBooks, makeBed, makeBear, makeTablet, low: this.low });
+      this.duskBear = dr.bear; for (const o of this.realFloor[11] || []) o.scale.setScalar(0);
+      const T = A.at(45.5, -6.4); this.duskBed = { x: T.x, z: T.z, fx: -A.nx, fz: -A.nz, ux: A.ax, uz: A.az };
     }
-    // the room's walls round the rest of it: tall windows of blue light and bookcases, out at the edges (not behind
-    // the camera's last shot)
-    const books = [], shotLine = [];
-    if (this.duskBed) { const B = this.duskBed, ax = B.x + B.fx * 1.5 + B.ux * 1.5, az = B.z + B.fz * 1.5 + B.uz * 1.5;   // (main.js duskPose)
-      for (const [bk, al, go] of [[19, -4, 0], [25, -3, 0], [19, -4, 10], [25, -3, 20]]) shotLine.push([ax - B.fx * bk + B.ux * (al + go / 2), az - B.fz * bk + B.uz * (al + go / 2), ax + B.ux * go, az + B.uz * go]); }
-    const inShot = (x, z) => shotLine.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz), -0.4, 1); return Math.hypot(x0 + dx * t - x, z0 + dz * t - z) < 9; });
-    let acc3 = 0, n3 = 0;
-    for (const m of this.midline()) {
-      if (m.beat < DUSK + 0.2 || m.beat > DUSK + 6.5) continue;
-      if ((acc3 += 1) < 5) continue; acc3 = 0;
-      for (const sd of [1, -1]) {
-        const lat = 13.4 + r() * 1.2, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat;
-        if (distToPath(P, x, z) < 8 || inShot(x, z)) continue;
-        const g = new THREE.Group(), H = 7 + r() * 2;
-        if ((n3++ + (sd > 0 ? 1 : 0)) % 2) { buildCase(g, r, 4.2, H, 1.3, books); const cream = mat(0xe6dccf, { r: 0.7 }), cream2 = mat(0xd6cabb, { r: 0.7 }); g.traverse(o => { if (o.isMesh) o.material = o.material === mat(COL.woodDark) ? cream2 : cream; }); }
-        else { const ww = makeWindowWall(4.4, H + 1, { frame: 0xe9e2ee, glass: 0xc4d4ff, glow: 0x8fb0ff, cols: 2, rows: 4 }); g.add(ww.g); }
-        g.position.set(x, Y, z); g.rotation.y = sd > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
-        g.traverse(o => { if (o.isMesh) o.castShadow = false; });
-        keep('dusk', g);
-      }
-    }
-    if (books.length) keep('dusk', bookInstances(books));
   }
   // bars 59-62: the boxes in the trees light up (scale up out of nothing with a little overshoot), near ones first
   bwBoxUpdate(beat, all = false) {
@@ -7781,11 +7732,11 @@ export class World {
     const kb = runAfter(SKY, DRAW + 1, 1.5);
     if (kb > 0) {
       const a = P[kb], ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux, fx = a.dir === 'A' ? 0 : 1, fz = a.dir === 'A' ? 1 : 0;   // (+x or +z: away from the camera)
-      const S0 = 10.5, Hb0 = 7.4, GBS = 0.58, g = new THREE.Group(), B = UNITB();   // built at room size, shown small: a toy of her room (the film, bar 66.3)
+      const S0 = 10.5, Hb0 = 7.4, GBS = 0.8, g = new THREE.Group(), B = UNITB();   // built at room size, shown small: a toy of her room (the film, bar 66.3)
       const box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
       box(S0 + 0.8, 0.55, S0 + 0.8, mat(0xf6f8fb, { r: 0.6 }), 0, -0.55, 0);                    // the white plinth it stands on
       box(S0, 0.12, S0, mat(0xf3c8d6, { r: 0.95, map: cottonTex() }), 0, 0, 0, false);         // a pink rug for a floor
-      const fm = mat(0xffffff, { r: 0.4, e: 0xffffff, ei: 0.5 }), E = 0.16;
+      const fm = mat(0x2b3c4a, { r: 0.35, m: 0.5 }), E = 0.16;
       for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(E, Hb0, E, fm, x * S0 / 2, 0, z * S0 / 2, false);
       for (const y of [0, Hb0]) { box(S0, E, E, fm, 0, y, -S0 / 2, false); box(S0, E, E, fm, 0, y, S0 / 2, false); box(E, E, S0, fm, -S0 / 2, y, 0, false); box(E, E, S0, fm, S0 / 2, y, 0, false); }
       const gm = mat(0xe8f4ff, { unique: true, op: 0.13, r: 0.05, m: 0.2, side: THREE.DoubleSide, dw: false });
@@ -7808,7 +7759,7 @@ export class World {
       // out to one side of where the way is heading (the way zigzags along a line; the box stands well off that line, ahead)
       const q0 = this.posAt(SKY - 1), q1 = this.posAt(DRAW + 3); let gx = q1.x - q0.x, gz = q1.z - q0.z; const gl = Math.hypot(gx, gz); gx /= gl; gz /= gl;
       const h0 = this.posAt(SKY + 0.6);
-      found: for (const [ahead, side] of [[13, 10], [13, -10], [15, 12], [15, -12], [11, 13], [11, -13], [18, 14], [18, -14]]) {
+      found: for (const [ahead, side] of [[14, 11], [14, -11], [16, 13], [16, -13], [13, 14], [13, -14], [19, 15], [19, -15]]) {
         const x = h0.x + gx * ahead - gz * side, z = h0.z + gz * ahead + gx * side;
         if (!this.fits(x - S / 2 - 0.4, x + S / 2 + 0.4, z - S / 2 - 0.4, z + S / 2 + 0.4, { b0: SKY - 4, b1: DRAW + 8 }) || !this.clearView(x, z, S * 0.62, Hb, SKY + 1.5, 0, [], 2.5)) continue;
         g.position.set(x, Y, z); g.rotation.y = Math.atan2(-gx, -gz) + 0.5; g.scale.setScalar(GBS); keep('sky', g);
@@ -7816,19 +7767,15 @@ export class World {
         this.glassBox = g; break found;
       }
     }
+    // the glass floor and the steel frame round it: zone_room65.js
+    { const A = this.axisOf(SKY - 0.5, DRAW + 0.6); skyBuild({ keep: (o) => keep('sky', o), A, Y }); for (const o of this.realFloor[12] || []) o.scale.setScalar(0); }
     // soft white clouds drifting at the floor's edges and below it, all round (the film: the box afloat in a pale sky)
     { const cm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, fog: true });
       for (let k = 0; k < 26; k++) { const bt = SKY - 1 + r() * (DRAW - SKY + 3), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 16 + r() * 30;
         const x = p.x + 0.707 * sd * lat * -1 + (r() - 0.5) * 10, z = p.z + 0.707 * sd * lat + (r() - 0.5) * 10;
         if (this.floorAt(x, z)) continue;
         const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); }
-      // (round 19 pass 2) wisps of cloud lying low over the glass floor itself, off the way: the floor read as a tiled hall,
-      // not a floor in the sky
-      const wm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, fog: true });
-      for (let k = 0, t = 0; k < 16 && t < 80; t++) { const bt = SKY - 0.6 + r() * (DRAW - SKY + 2), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 3.2 + r() * 10;
-        const x = p.x - 0.707 * sd * lat, z = p.z + 0.707 * sd * lat;
-        if (distToPath(P, x, z, SKY - 3, DRAW + 4) < 2.8) continue;
-        const c = new THREE.Sprite(wm); c.position.set(x, Y + 0.25 + r() * 0.9, z); const S2 = 5 + r() * 5; c.scale.set(S2, S2 * 0.32, 1); keep('sky', c); k++; } }
+    }
     // ---- the street: an axis down the middle of the way's zigzag, houses in their lots either side of it
     const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, WASHI + 1.5);
     const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
@@ -7958,18 +7905,7 @@ export class World {
     const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - swa(cutOf(zn)), b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + SWB;
       o.userData.sy = o.scale.y; o.userData.pop = grow; o.visible = false; if (!o.parent) this.root.add(o); O[zn].push(o); objs.push(o); return o; };
     // an axis down the middle of a stretch of the way's zigzag: u along it, v across (as the street's)
-    const axis = (b0, b1) => {
-      const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
-      const nx = -az, nz = ax, A = { pa, ax, az, nx, nz, AL, b0, b1 };
-      A.uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az; A.vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
-      A.at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
-      const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([A.uOf(p.x, p.z), A.vOf(p.x, p.z), b]); }
-      A.lane = (u0, u1, sd) => { let m = null, bt = null;
-        for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = m === null ? v : sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; }
-        return { v: m === null ? 0 : m, b: bt ? bt[1] : b0 + (b1 - b0) * clamp((u0 + u1) / 2 / AL, 0, 1) }; };
-      A.ry = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the axis from side sd
-      return A;
-    };
+    const axis = (b0, b1) => this.axisOf(b0, b1);
     const place = (zn, p, x, z, ry, b, lead) => { if (!this.put(p, x, z, ry, { b0: b - 5, b1: b + 5 })) return null; add(zn, p.g, b, lead); return p; };
     const clear = (x, z, rad, H, b, canopy = 0) => this.clearView(x, z, rad, H, b, canopy, [], 2);
 
@@ -8300,16 +8236,25 @@ export class World {
     };
   }
   // ------------------------------------------------------------ bars 73-122 (round 14)
+  // an axis down the middle of a stretch of the way: u along it, v across, the way's own edge at u (lane)
+  axisOf(b0, b1) {
+    const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
+    const nx = -az, nz = ax, A = { pa, ax, az, nx, nz, AL, b0, b1 };
+    A.uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az; A.vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
+    A.at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
+    const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([A.uOf(p.x, p.z), A.vOf(p.x, p.z), b]); }
+    A.lane = (u0, u1, sd) => { let m = null, bt = null;
+      for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = m === null ? v : sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; }
+      return { v: m === null ? 0 : m, b: bt ? bt[1] : b0 + (b1 - b0) * clamp((u0 + u1) / 2 / AL, 0, 1) }; };
+    A.ry = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the axis from side sd
+    return A;
+  }
   roomRugs() {
     // (round 19, Jerry 2026-12-21 07:11: the small things that are not beautiful) the dusk bedroom and the tatami room
     // had wide bare floors between their pieces: rugs (the dusk room) and floor cushions in twos and threes (the tatami)
     const r = rng(5151), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, mid = this.midline(), O = this.realObjs;
     const put = (zn, b0, b1, every, fn) => { let acc = r() * every; for (const m of mid) { if (m.beat < b0 || m.beat >= Math.min(b1, this.endBeat - 1)) continue; if ((acc -= 1) > 0) continue; acc = every * (0.7 + r() * 0.6); fn(m, r() < 0.5 ? 1 : -1); } };
     const at = (m, sd, lat) => ({ x: m.x + PX * sd * lat, z: m.z + PZ * sd * lat });
-    if (DUSK < this.endBeat) put('dusk', DUSK + 0.3, SKY - 0.4, 6, (m, sd) => {
-      const c = at(m, sd, 1.5 + r() * 3.5); if (distToPath(this.P, c.x, c.z, m.beat - 5, m.beat + 5) < 0.5) return;
-      const o = rug(2.6 + r() * 1.6, 1.8 + r() * 1.2, Math.floor(r() * 3), r() < 0.45); o.position.set(c.x, this.groundAt(c.x, c.z) + 0.03, c.z); o.rotation.y = Math.PI / 4 + (r() - 0.5) * 0.5; o.castShadow = false;
-      o.visible = false; this.root.add(o); O.dusk.push(o); });
     if (WASHI < this.endBeat) put('washi', WASHI + 0.3, SAKURA - 0.4, 5, (m, sd) => {
       const c = at(m, sd, 2.4 + r() * 3.5), g = new THREE.Group(), n = 2 + Math.floor(r() * 2);
       for (let i = 0; i < n; i++) { const z = makeZabuton(r); const a = i / n * 6.28 + r() * 0.4; z.g.position.set(Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1); z.g.rotation.y = a + Math.PI / 2; g.add(z.g); }
@@ -8647,6 +8592,8 @@ export class World {
       BOXT.value = this.t;
       roadUpdate(beat, head, this._cam);
     }
+    if (beat >= DUSK - SWA && beat < SKY + SWB) duskUpdate(beat, this.t);
+    if (beat >= SKY - SWA && beat < DRAW + SWB) skyUpdate(beat, this.t);
     if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);
     if (this.memoryUpdate) this.memoryUpdate(beat, dt, head);
     this.finaleUpdate(beat, dt, head, this._cam);
