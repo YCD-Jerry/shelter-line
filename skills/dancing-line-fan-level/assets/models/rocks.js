@@ -45,10 +45,13 @@ function rockTex() {
   ROCKN = mk(n); return ROCKT = mk(d);
 }
 
+// the mark a level's shared look reads: it then keeps the sky's light off the clefts, which are all edges and would read as white
+// wire. Give it to every stone material of your own
+export const asRock = (m) => { m.defines = { ...m.defines, LOOK_ROCK: '' }; return m; };
 // low: how squat the slabs in the texture are (1 tall ones; too tall and stone reads as bark)
 // frost: 0 none; 1 snow lying on everything that faces up, its edge broken by the rock's own relief
 export function rockFinish(m, { dust = 0xd08a5e, dustK = 0.55, frost = 0, bump = 1.5, size = 4, crack = 0x3a1a1c, gain = 1, low = 1.6 } = {}) {
-  const C = new THREE.Color(paint(dust)), D = new THREE.Color(paint(crack)); 
+  const C = new THREE.Color(paint(dust)), D = new THREE.Color(paint(crack)); asRock(m);
   m.customProgramCacheKey = () => 'rock' + [C.getHex(), dustK, frost, bump, size, D.getHex(), gain, low].join(); m.onBeforeCompile = (sh) => {
     sh.uniforms.uRockT = { value: rockTex() }; sh.uniforms.uRockN = { value: ROCKN };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp, vRn; varying mat3 vRm;')
@@ -97,15 +100,58 @@ export function crease(g, deg) {
     const l = Math.hypot(x, y, z) || 1; N[q] = x / l; N[q + 1] = y / l; N[q + 2] = z / l; }
   g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
 }
+const lengths = (C) => { const S = [0]; for (let i = 1; i < C.length; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1])); return S; };
+// the plan of a cliff that stands alone: a rounded oblong with bays and buttresses, closed (the first point comes again at the end)
+const outline = (W, D, r) => { const M = 240, C = [], pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), p1 = r() * 6, p2 = r() * 6, amp = Math.min(W, D) * 0.09;
+  for (let i = 0; i <= M; i++) { const a = i / M * Math.PI * 2, k = 1 + (amp * (Math.sin(a * 3 + p1) + 0.6 * Math.sin(a * 5 + p2))) / (Math.min(W, D) / 2) * 0.7; C.push([pow(Math.cos(a), 0.62) * W / 2 * k, pow(Math.sin(a), 0.62) * D / 2 * k]); } return C; };
+// A wall of upright slabs along the line C ([x, z] ..., the outside on the left as you walk it seen from above with z down, that is
+// x cos, z sin round a centre), hanging H down from topAt(x, z). Lava that cools shrinks and splits from top to foot: every slab has a
+// face of its own, a little further out or in than its neighbour's, is broken off at heights of its own, and stands out more the
+// lower it goes. w: how wide a slab is, about. Returns { pos, col, lip }: lip is the upper edge, for a top to be sewn to;
+// its .back lies 0.7 m inside the line, a little under the ground
+const c0 = (v, i) => v[i] * 0.9;
+function slabs(C, H, topAt, seed, w = 1.5) {
+  const r = rnd(seed), S = lengths(C), L = S[S.length - 1], pos = [], col = [], lip = []; let lo = 0;
+  const at = (s) => { s = clamp(s, 0, L); while (lo < C.length - 2 && S[lo + 1] < s) lo++; while (lo > 0 && S[lo] > s) lo--; const k = (s - S[lo]) / (S[lo + 1] - S[lo] || 1); return [lerp(C[lo][0], C[lo + 1][0], k), lerp(C[lo][1], C[lo + 1][1], k)]; };
+  const cols = [], R = 11; let s = 0, last = 0; while (s < L - 0.01) { let q = w * (0.55 + r() * r() * 1.5); if (s + q > L - w * 0.5) q = L - s;
+    const out = clamp(last * 0.35 + (r() - 0.5) * w * 0.85, -w * 0.5, w * 0.55), a = H * (0.1 + 0.32 * r()), b = H * (0.5 + 0.28 * r()), o2 = out + w * (0.08 + 0.42 * r() * r()), o3 = o2 + w * (0.1 + 0.4 * r()), t = 0.84 + 0.2 * r(), warm = r(), gone = r() < 0.13 ? w * (0.5 + 0.5 * r()) : 0, bulge = w * (0.05 + 0.13 * r()), skew = 0.25 + 0.5 * r(); last = out;
+    // rows: how far down, how far out, how light
+    const rows = [[0, out - gone - 0.2, 1], [0.16, out - gone, 1], [a * 0.55, out - gone + 0.04, 0.98], [a - 0.1, out - gone + 0.06, 0.9], [a + 0.06, o2, 1.06], [(a + b) / 2, o2 + 0.05, 0.92], [b - 0.1, o2 + 0.08, 0.8], [b + 0.08, o3, 0.95], [H * 0.9, o3 + 0.1, 0.72], [H, o3 + 0.16, 0.6], [H + 1.2, o3 + 0.2, 0.5]];
+    for (const [u, e, k] of [[0, -0.34 * w, 0.5], [0.07, 0, 0.92], [skew, bulge, 1.05], [0.93, 0, 0.92], [1, -0.34 * w, 0.5]]) {
+      const [x, z] = at(s + q * u), p = at(s + q * u - 1.2), n = at(s + q * u + 1.2); let tx = n[0] - p[0], tz = n[1] - p[1]; const l = Math.hypot(tx, tz) || 1, nx = tz / l, nz = -tx / l, top = topAt(x, z), V = [];
+      rows.forEach(([d, o, li], j) => { const f = o + (j ? e : e * 0.3) + (r() - 0.5) * 0.05 * w, c = t * li * k * (j ? 1 : 1.05); V.push([x + nx * f, top - d, z + nz * f, c * (0.98 + 0.05 * warm), c * 0.98, c * (1.03 - 0.07 * warm)]); }); cols.push(V); lip.push(V[0]); const X = x - nx * 0.7, Z = z - nz * 0.7; V[0].back = [X, topAt(X, Z) - 0.12, Z, c0(V[0], 3), c0(V[0], 4), c0(V[0], 5)]; }
+    s += q; }
+  for (let i = 0; i < cols.length; i++) { const A = cols[i], B = cols[(i + 1) % cols.length]; if (i === cols.length - 1 && Math.hypot(C[0][0] - C[C.length - 1][0], C[0][1] - C[C.length - 1][1]) > 0.5) break; for (let j = 0; j < R - 1; j++) for (const q of [A[j], B[j], A[j + 1], B[j], B[j + 1], A[j + 1]]) { pos.push(q[0], q[1], q[2]); col.push(q[3], q[4], q[5]); } }
+  return { pos, col, lip };
+}
+const soup = (pos, col, deg = 34) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return pack(crease(g, deg)); };
+// steps: how thickly lower columns stand in front of it, 0-1
+export const slabWallGeo = (C, H, topAt, seed, w = 1.5, steps = 0.6) => { const { pos, col, lip } = slabs(C, H, topAt, seed, w), r = rnd(seed + 3);
+  for (let i = 0; i < lip.length; i++) { const A = lip[i], B = lip[(i + 1) % lip.length]; if (i === lip.length - 1 && Math.hypot(A[0] - B[0], A[2] - B[2]) > 4) break; for (const q of [A.back, B.back, A, B.back, B, A]) { pos.push(q[0], q[1], q[2]); col.push(q[3], q[4], q[5]); } }      // the ledge between the grass and the broken edge
+  for (let i = 2, run = 0, h = 0; i < lip.length - 5; i += 5) { if (run-- <= 0) { run = 2 + Math.floor(r() * 5); h = r() < steps ? 0.2 + 0.55 * r() : 0; } if (!h) continue; const p = lip[i], a = lip[i - 2], b = lip[i + 2], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = (b[2] - a[2]) / l, nz = -(b[0] - a[0]) / l; for (let k = 0; k < 2; k++) { const R = w * (0.5 + 0.16 * r()), d = w * (0.55 + 0.95 * k) + r() * 0.3, top = p[1] - H * (1 - h * (k ? 0.62 : 1) * (0.85 + 0.3 * r())); pillar(pos, col, r, p[0] + nx * d + (r() - 0.5) * 0.5, p[2] + nz * d + (r() - 0.5) * 0.5, R, top, p[1] - H - 1.2); } }
+  return soup(pos, col); };
+// One column of cooled lava: six uneven sides, a top worn flat with a soft rim, a joint across it every two metres or so.
+// (x, z) its middle, R its radius, from top down to foot
+function pillar(pos, col, r, x, z, R, top, foot) {
+  const n = r() < 0.2 ? 5 : 6, a0 = r() * 6, t = 0.82 + 0.24 * r(), w = r() * 0.05, tx = (r() - 0.5) * 0.16, tz = (r() - 0.5) * 0.16, A = Array.from({ length: n }, (_, i) => { const a = a0 + (i + (r() - 0.5) * 0.35) / n * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R]; }), rows = [[0, 0.88, 1.14], [0.09, 1, 1.08]];
+  for (let d = 1.0 + r() * 1.6; d < top - foot - 0.8; d += 1.5 + r() * 1.8) { const k = 0.97 + r() * 0.07; rows.push([d - 0.06, k, 0.94], [d, k * 0.94, 0.55], [d + 0.06, 0.97 + r() * 0.07, 1.02]); } rows.push([top - foot, 1.03, 0.7]);
+  const V = rows.map(([d, k, c]) => A.map(([u, v]) => [x + u * k, top - d + (d < 0.2 ? u * tx + v * tz : 0), z + v * k, c * t * (1 + w), c * t, c * t * (1.04 - w)])), put = (...q) => { for (const p of q) { pos.push(p[0], p[1], p[2]); col.push(p[3], p[4], p[5]); } }, m = [x, top + 0.02, z, 1.14 * t, 1.14 * t, 1.14 * t];
+  for (let i = 0; i < n; i++) { const k = (i + 1) % n; put(m, V[0][k], V[0][i]); for (let j = 0; j + 1 < V.length; j++) put(V[j][i], V[j][k], V[j + 1][i], V[j][k], V[j + 1][k], V[j + 1][i]); }
+}
+// a stand of them, W by D at the foot, H at its tallest: it steps down toward its edges and to one side, like a stair for giants
+export function columnsGeo(W, H, D, seed, step = 1) {
+  const r = rnd(seed), pos = [], col = [], R = 0.82 * step, dx = R * 1.76, dz = R * 1.54, side = r() * 6, p = r() * 6;
+  for (let j = Math.ceil(-D / 2 / dz); j * dz <= D / 2; j++) for (let i = Math.ceil(-W / 2 / dx) - 1; i * dx <= W / 2; i++) { const x = (i + (j & 1) * 0.5) * dx, z = j * dz, q = Math.pow(Math.pow(Math.abs(x) / (W / 2), 2.6) + Math.pow(Math.abs(z) / (D / 2), 2.6), 1 / 2.6) * (1 + 0.12 * Math.sin(Math.atan2(z, x) * 3 + p)); if (q > 1) continue;
+    const slope = 0.5 + 0.5 * (x / W * Math.cos(side) + z / D * Math.sin(side)) * 2, h = H * clamp(1 - 0.34 * Math.pow(q, 3) - 0.3 * clamp(slope - 0.45, 0, 1) - 0.14 * r() - (q > 0.72 ? 0.34 * r() * r() + 0.06 : 0), 0.12, 1); pillar(pos, col, r, x + (r() - 0.5) * 0.12 * R, z + (r() - 0.5) * 0.12 * R, R * 1.04, h, q > 0.55 ? -0.6 : h * 0.4); }
+  return soup(pos, col);
+}
 // A cliff, W by D at the foot and H tall, its foot at y 0. Rock is laid down level and splits upright, so it is built that way:
 // beds one on another, thick hard ones that stand out and thin soft ones worn back under them; the same upright joints run
 // through all of them and cut every hard bed into blocks, each a little further out or in than the next, here and there one
 // gone; it draws in as it rises and stands on a skirt of its own rubble. step: 1 up close, 2 far off
 export function cliffGeo(W, H, D, seed, step = 1) {
-  const r = rnd(seed), M = 240, C = [], pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), p1 = r() * 6, p2 = r() * 6, amp = Math.min(W, D) * 0.09;
-  for (let i = 0; i <= M; i++) { const a = i / M * Math.PI * 2, k = 1 + (amp * (Math.sin(a * 3 + p1) + 0.6 * Math.sin(a * 5 + p2))) / (Math.min(W, D) / 2) * 0.7; C.push([pow(Math.cos(a), 0.62) * W / 2 * k, pow(Math.sin(a), 0.62) * D / 2 * k]); }      // bays and buttresses
-  const S = [0]; for (let i = 1; i <= M; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
-  const L = S[M], at = (s) => { s = ((s % L) + L) % L; let lo = 0, hi = M; while (hi - lo > 1) { const m = lo + hi >> 1; if (S[m] <= s) lo = m; else hi = m; }
+  const r = rnd(seed), C = outline(W, D, r), M = C.length - 1;
+  const S = lengths(C), L = S[M], at = (s) => { s = ((s % L) + L) % L; let lo = 0, hi = M; while (hi - lo > 1) { const m = lo + hi >> 1; if (S[m] <= s) lo = m; else hi = m; }
     const k = (s - S[lo]) / (S[hi] - S[lo] || 1), x = C[lo][0] + (C[hi][0] - C[lo][0]) * k, z = C[lo][1] + (C[hi][1] - C[lo][1]) * k, tx = C[hi][0] - C[lo][0], tz = C[hi][1] - C[lo][1], l = Math.hypot(tx, tz) || 1; return [x, z, tz / l, -tx / l]; };
   const blocks = []; for (let s = 0; s < L - 0.9;) { let w = (0.8 + r() * r() * 2.6) * step; if (s + w > L - 0.9) w = L - s; blocks.push({ s, w, out: (r() - 0.5) * 0.7 }); s += w; }
   const h3 = (a, b, c) => { const q = Math.sin(a * 12.9898 + b * 78.233 + c * 37.7 + seed) * 43758.5453; return q - Math.floor(q); };
@@ -159,11 +205,11 @@ export function driftGeo(seed, crest = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // a standing stone, about 1 by 1 by 1, its foot at y 0: a few long faces leaning in a little, a top broken aslant
-export function menhirGeo(seed) {
+export function menhirGeo(seed, segs = 30) {
   const r = rnd(seed), pl = [], n = 5 + Math.floor(r() * 2), a0 = r() * 6, tilt = r() * 6;
   for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832; pl.push([Math.cos(a), 0.05 + r() * 0.16, Math.sin(a), 0.4 + r() * 0.12]); }
   pl.push([Math.cos(tilt) * 0.5, 0.8, Math.sin(tilt) * 0.5, 0.8], [-Math.cos(tilt) * 0.85, 0.7, -Math.sin(tilt) * 0.85, 0.86], [0, -1, 0, 0.1]);
-  const g = planesGeo(pl, 30, 34, 18); g.computeBoundingBox(); const b = g.boundingBox; return g.translate(0, -b.min.y, 0).scale(1, 1 / (b.max.y - b.min.y), 1);
+  const g = planesGeo(pl, segs, Math.round(segs * 1.13), 18); g.computeBoundingBox(); const b = g.boundingBox; return g.translate(0, -b.min.y, 0).scale(1, 1 / (b.max.y - b.min.y), 1);
 }
 
 // ---------------------------------------------------------------- the makers
@@ -193,11 +239,16 @@ export const makeCairn = model('cairn', { colors: STONEC, tags: ['stone', 'outdo
   return { g, react(kind, s = 1) { up.forEach((m, i) => { const r0 = m.rotation.y; tween(0.34 + 0.04 * i, k => { m.position.y = m.userData.y0 + Math.sin(Math.PI * k) * (0.2 + 0.7 * (i + 1) / up.length) * s; m.rotation.y = r0 + (i % 2 ? 1 : -1) * ease.inOut(k) * Math.PI; }); }); } }; });
 export const makeStandingStone = model('standingStone', { colors: STONEC, tags: ['stone', 'outdoor', 'tall'] }, (o) => { const k = o.seed ?? 1, g = new THREE.Group(), m = mesh(once('menhir' + k, () => menhirGeo(760 + k)), stoneMat(k, o.lies ?? 'moss', 5.5));
   m.scale.set(o.width ?? 2.2, o.height ?? 5.5, o.depth ?? 1.4); m.rotation.z = Math.sin(k * 3.1) * 0.05; m.position.y = -0.1; g.add(m, footGrass(k + 80, 1.0)); return g; });
+// kind: 'layered', red rock in level beds, for canyons and deserts; 'columns', dark stone split into upright columns, for the sea, for lava, for
+// cold high places (level beds standing in water look like a tower of bricks).
 // blocks fallen from it lie at its foot: a cliff that meets the ground in a clean line looks like a box
-export const makeCliff = model('cliff', { colors: { stone: 0xc07a56, sand: 0xd08a5e, crack: 0x3a1a1c }, tags: ['stone', 'outdoor', 'large'] }, (o, r) => { const W = o.width ?? 9, H = o.height ?? 10, D = o.depth ?? 6, k = o.seed ?? 1, snow = o.lies === 'snow';
-  const m = once('cliffM' + snow, () => rockFinish(new THREE.MeshStandardMaterial({ color: paint(snow ? 0x7c8cb0 : 0xc07a56), vertexColors: true, roughness: 0.95 }), snow ? { frost: 1, dust: 0x35557f, dustK: 0.3, crack: 0x0c1630 } : { size: 5 })), g = new THREE.Group();
-  g.add(mesh(once(['cliff', W, H, D, k], () => cliffGeo(W, H, D, 300 + k, o.step ?? 1)), m));
+const SLAB = 0x8a828e;
+const slabMat = (lies) => once('slabM' + lies, () => rockFinish(new THREE.MeshStandardMaterial({ color: paint(SLAB), vertexColors: true, roughness: 0.86 }), { dust: lies === 'snow' ? 0x35557f : lies === 'moss' ? 0x5f7c3a : 0xb8b0a0, dustK: lies === 'bare' ? 0.2 : 0.75, frost: lies === 'snow' ? 1 : 0, crack: 0x4a4456, size: 5, low: 2.6, bump: 0.7, gain: 1.12 }));
+export const makeCliff = model('cliff', { colors: { stone: 0xc07a56, sand: 0xd08a5e, crack: 0x3a1a1c, slab: SLAB, moss: 0x5f7c3a }, tags: ['stone', 'outdoor', 'large'] }, (o, r) => { const W = o.width ?? 9, H = o.height ?? 10, D = o.depth ?? 6, k = o.seed ?? 1, snow = o.lies === 'snow', up = o.kind === 'columns';
+  const m = up ? slabMat(o.lies === 'sand' || !o.lies ? 'moss' : o.lies) : once('cliffM' + snow, () => rockFinish(new THREE.MeshStandardMaterial({ color: paint(snow ? 0x7c8cb0 : 0xc07a56), vertexColors: true, roughness: 0.95 }), snow ? { frost: 1, dust: 0x35557f, dustK: 0.3, crack: 0x0c1630 } : { size: 5 })), g = new THREE.Group();
+  g.add(mesh(once(['cliff', up, W, H, D, k, o.step], () => (up ? columnsGeo : cliffGeo)(W, H, D, 300 + k, o.step ?? 1)), m));
   for (let i = 0; i < 9; i++) { const a = r() * 6.28, s = 0.3 + r() * r() * 1.1, q = Math.pow(Math.abs(Math.cos(a)), 0.55) * Math.sign(Math.cos(a)), u = Math.pow(Math.abs(Math.sin(a)), 0.55) * Math.sign(Math.sin(a)), b = mesh(once('boulder' + i % 6, () => crackGeo(71 + (i % 6) * 5)), m, q * (W / 2 + 1 + s * 0.6), s * 0.3, u * (D / 2 + 1 + s * 0.6)); b.scale.setScalar(s); b.rotation.set(r() * 0.5, r() * 6, r() * 0.5); g.add(b); }
   return g; });
 // a drift has no edge: its rim fades into the snow it lies on (alpha in the corners), so lay it on ground of its own colour
 export const makeSnowDrift = model('snowDrift', { colors: { snow: 0xeef4ff }, tags: ['snow', 'outdoor', 'winter'] }, (o) => { const s = o.size ?? 2, k = o.seed ?? 1, m = mesh(once('drift' + k % 5 + !!o.crest, () => driftGeo(k % 5 + 3, o.crest ? 1 : 0)), once('driftM', () => new THREE.MeshStandardMaterial({ color: paint(0xeef4ff), vertexColors: true, roughness: 0.6, transparent: true, depthWrite: false })), 0, 0, 0, false); m.scale.setScalar(s); return m; });
+export { slabMat };
