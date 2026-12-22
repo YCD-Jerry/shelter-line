@@ -298,8 +298,8 @@ export function leafMat(map, opts = {}) {
         diffuseColor *= sampledDiffuseColor;`); };
     m.customProgramCacheKey = () => 'leafMass2'; return m; }
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
-  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL); };
-  m.customProgramCacheKey = () => 'leafCard';
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define LEAFCARD').replace('#include <normal_fragment_begin>', DS_NORMAL); };
+  m.customProgramCacheKey = () => 'leafCard2';
   return m;
 }
 export function barkMat(col = 0xa07a62) { return keep('barkMat' + col, () => new THREE.MeshStandardMaterial({ map: barkTex(col), vertexColors: true, roughness: 0.95, color: 0xffffff })); }
@@ -359,30 +359,37 @@ export function broadTreeGeo(seed, o = {}) {
 }
 
 // ------------------------------------------------------------------ a conifer: whorls of drooping boughs up a straight stem
+// (2026-12-22: remade. The old boughs were flat cards on bare sticks: black spider legs under the snow.) Every bough is
+// now an arched frond, like a bird's wing: it leaves the stem level, bends down under its load and lifts a little at the
+// tip, its sides hanging; over it lies a second, narrower one, which is where the snow lies. Whorls close enough that no
+// stick shows. far: a plain one for the horizon
+function frond(A, p0, dir, L, W, o, r, aoF) {
+  const { na = 4, nc = 4, lift = 0, sag = 0.35, arch = 0.34, roll = 0 } = o, sx = -dir.z, sz = dir.x, base = A.count, P = [];
+  for (let i = 0; i <= na; i++) { const t = i / na, x = L * (t * 1.02 - 0.02), y = lift * (1 - t * t * 0.6) + L * (0.10 * Math.sin(t * 2.2) - sag * t * t + 0.10 * sag * t * t * t * t), w = W * (0.62 + 0.38 * Math.sin(Math.min(1, t * 2.2) * 1.5708)) * (1 - 0.42 * t * t);
+    for (let k = 0; k <= nc; k++) { const c = k / nc * 2 - 1, q = c * w * 0.5; P.push(new THREE.Vector3(p0.x + dir.x * x + sx * q, p0.y + y - Math.abs(c) ** 1.6 * w * arch * (0.8 + 0.4 * t) + c * roll * w, p0.z + dir.z * x + sz * q)); } }
+  const at = (i, k) => P[Math.min(na, Math.max(0, i)) * (nc + 1) + Math.min(nc, Math.max(0, k))], u = new THREE.Vector3(), v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i <= na; i++) for (let k = 0; k <= nc; k++) { const p = at(i, k); u.subVectors(at(i + 1, k), at(i - 1, k)); v.subVectors(at(i, k + 1), at(i, k - 1)); n.crossVectors(v, u).normalize(); if (n.y < 0) n.negate();
+    const ao = aoF(p, i / na, Math.abs(k / nc * 2 - 1)); A.p.push(p.x, p.y, p.z); A.n.push(n.x, n.y, n.z); A.u.push(0.04 + 0.92 * k / nc, i / na); A.c.push(ao, ao, ao); }
+  for (let i = 0; i < na; i++) for (let k = 0; k < nc; k++) { const q = base + i * (nc + 1) + k; A.i.push(q, q + 1, q + nc + 1, q + 1, q + nc + 2, q + nc + 1); }
+}
 export function pineTreeGeo(seed, o = {}) {
-  const H = o.H || 4.6, key = 'pine' + seed + ':' + H;
+  const H = o.H || 4.6, far = !!o.far, key = 'pine' + seed + ':' + H + (far ? 'f' : '');
   return keep(key, () => {
     const r = rand(seed * 4211 + 9), wood = new Acc(), leaves = new Acc(), R0 = H * 0.035, Rb = o.R || H * 0.3;
-    const mid = new THREE.Vector3(0, H * 0.48, 0), rad = new THREE.Vector3(Rb, H * 0.55, Rb);
-    const stem = []; for (let k = 0; k <= 5; k++) stem.push(new THREE.Vector3((r() - 0.5) * 0.06, k / 5 * H, (r() - 0.5) * 0.06));
-    tube(wood, stem, (t) => R0 * (1 + 0.5 * Math.exp(-t * 12)) * (1 - 0.92 * t) + 0.01, 8, 3, 2, (t) => 0.6 + 0.4 * t);
-    const aoL = (v, d) => cl(0.35 + 0.5 * (v.y / H) * 0.6 + 0.4 * d * 0.7, 0.28, 1.05);
-    const clumps = [];
-    for (let y = H * 0.16; y < H * 0.97; y += H * (0.085 + r() * 0.03)) {
-      const f = (y - H * 0.12) / (H * 0.88), len = Rb * (1 - f) * (0.85 + r() * 0.3) + 0.18, n = 5 + Math.floor(r() * 3), rot = r() * 6.28;
-      for (let i = 0; i < n; i++) {
-        const a = rot + i / n * 6.283 + (r() - 0.5) * 0.4, dx = Math.cos(a), dz = Math.sin(a), droop = 0.35 + f * 0.1;
-        const p0 = new THREE.Vector3(0, y, 0), p1 = new THREE.Vector3(dx * len * 0.5, y + len * 0.05, dz * len * 0.5), p2 = new THREE.Vector3(dx * len, y - len * droop, dz * len);
-        tube(wood, [p0, p1, p2], (t) => R0 * 0.35 * (1 - f * 0.6) * (1 - 0.8 * t) + 0.006, 4, 2, 1, () => 0.6);
-        // needle sprays: cards laid along the bough from near the stem to past its tip, one flat and one tipped up a
-        // little, each drawn spray pointing outward; the upper ones lighter (lit), the lower darker
-        boughCard(leaves, p0, p2, len * 0.7 + 0.45, -0.05, mid, rad, aoL, r);
-        boughCard(leaves, p0, p2, len * 0.6 + 0.4, 0.6, mid, rad, aoL, r);
-        if (len > 0.9) { const q0 = new THREE.Vector3().lerpVectors(p0, p2, 0.35); const off = new THREE.Vector3(-dz, 0, dx).multiplyScalar(len * 0.25 * (r() < 0.5 ? 1 : -1)); boughCard(leaves, q0, p2.clone().add(off), len * 0.6 + 0.3, 0.3, mid, rad, aoL, r); }
-        clumps.push({ x: p2.x * 0.7, y: p2.y, z: p2.z * 0.7, R: len * 0.4 });
-      }
+    const lean = (r() - 0.5) * 0.12, stem = []; for (let k = 0; k <= 5; k++) stem.push(new THREE.Vector3(lean * Math.sin(k * 0.6), k / 5 * H * 0.98, (r() - 0.5) * 0.06));
+    tube(wood, stem, (t) => R0 * (1 + 0.9 * Math.exp(-t * 14)) * (1 - 0.92 * t) + 0.01, far ? 5 : 8, far ? 2 : 3, 2, (t) => 0.8 + 0.3 * t);
+    const clumps = [], dir = new THREE.Vector3(), p0 = new THREE.Vector3(), step = far ? 0.12 : 0.078;
+    for (let y = H * 0.13, w = 0; y < H * 0.95; y += H * step * (0.9 + r() * 0.25) * (1 - 0.35 * y / H), w++) {
+      const f = (y - H * 0.13) / (H * 0.87), len = Rb * Math.pow(1 - f, 0.82) * (0.9 + r() * 0.2) + 0.16, n = far ? 5 : 7 - Math.round(f * 2), rot = w * 2.4 + r() * 0.5;
+      const sag = 0.42 - 0.35 * f;                              // the old low boughs hang, the young ones at the top still point up
+      for (let i = 0; i < n; i++) { const a = rot + i / n * 6.283 + (r() - 0.5) * 0.35, l = len * (0.78 + r() * 0.34), wd = Math.min(l * 1.05, 6.283 * l * 0.62 / n * 1.5) + 0.12, roll = (r() - 0.5) * 0.16;
+        dir.set(Math.cos(a), 0, Math.sin(a)); p0.set(lean * Math.sin(y / H * 3), y + (r() - 0.5) * H * 0.02, 0);
+        const g = 0.86 + 0.24 * f, ao = (k) => (v, t, c) => cl(g * k * (0.46 + 0.5 * Math.pow(t, 0.7) + 0.12 * (1 - c)), 0.3, 1.15);
+        frond(leaves, p0, dir, l, wd, { na: far ? 3 : 4, nc: far ? 2 : 4, sag, roll }, r, ao(0.92));
+        if (!far) frond(leaves, p0, dir, l * (0.8 + r() * 0.12), wd * 0.66, { na: 4, nc: 2, sag: sag * 0.92, lift: 0.05 + l * 0.05, arch: 0.42, roll }, r, ao(1.1));
+        clumps.push({ x: dir.x * l * 0.7, y: y - l * sag, z: dir.z * l * 0.7, R: l * 0.4 }); }
     }
-    for (let k = 0; k < 3; k++) card(leaves, new THREE.Vector3(0, H * (0.93 + k * 0.03), 0), 0.5 - k * 0.1, r, mid, rad, aoL, new THREE.Vector3(0, 1, 0), 0);   // the leader
+    for (let k = 0; k < (far ? 2 : 4); k++) { const a = k * 1.571 + 0.4; dir.set(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); frond(leaves, p0.set(lean * 0.14, H * 0.93, 0), dir, 0.34, 0.3, { na: 2, nc: 2, sag: -1.1, arch: 0.3 }, r, () => 1.05); }   // the leader
     return { wood: wood.geo(), leaves: leaves.geo(), clumps, H };
   });
 }

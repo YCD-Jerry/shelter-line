@@ -26,8 +26,8 @@ export function snowFinish(m) {
         float w = (p.x * 0.81 + p.y * 0.58) * 2.1 + 9.0 * a.b + 5.0 * b.b, rip = 0.5 + 0.5 * sin(w), hard = smoothstep(0.44, 0.62, b.b); rip = mix(rip, pow(rip, 2.4), 0.7);
         float w2 = (p.x * 0.70 + p.y * 0.71) * 7.0 + 6.0 * b.b + 3.0 * n.b, fine = 0.5 + 0.5 * sin(w2);
         float hol = smoothstep(0.62, 0.36, a.b * 0.6 + b.b * 0.4);
-        vec3 c = diffuseColor.rgb * mix(vec3(1.0), vec3(0.66, 0.76, 0.94), hol * 0.62);
-        c *= 0.90 + 0.13 * rip * hard + 0.10 * (n.b - 0.5);
+        vec3 c = diffuseColor.rgb * mix(vec3(1.0), vec3(0.52, 0.66, 0.92), hol * 0.8);
+        c *= (0.88 + 0.17 * rip * hard + 0.10 * (n.b - 0.5)) * (1.0 - 0.24 * uSnA);
         diffuseColor.rgb = c;
         float slope = cos(w) * (0.30 + 0.9 * hard) * 0.17 + cos(w2) * 0.035 * hard;
         snD = (viewMatrix * vec4(-vec3(0.81, 0.0, 0.58) * slope, 0.0)).xyz;
@@ -36,7 +36,7 @@ export function snowFinish(m) {
           float v = texture2D(uSnR, vec2(q * 1.1 + uSnT * 0.012, s * 0.42 - uSnT * 0.007)).b, v2 = texture2D(uSnR, vec2(q * 2.3 - uSnT * 0.017, s * 0.7 + 0.37)).b, I = smoothstep(0.40, 0.72, v * 0.65 + v2 * 0.35);
           vec3 col = mix(vec3(0.10, 0.55, 0.62), vec3(0.16, 0.95, 0.46), smoothstep(0.35, 0.7, I)); col = mix(vec3(0.42, 0.22, 0.85), col, smoothstep(0.02, 0.34, I));
           float edge = clamp(0.62 + slope * 3.2 + 0.25 * rip * hard, 0.2, 1.3);
-          snE += col * (0.035 + 0.30 * I) * edge * uSnA * diffuseColor.r;
+          snE += col * (0.02 + 0.42 * I * I) * edge * uSnA * diffuseColor.r;
           float ta = uSnT - uSnTap.z; if (ta >= 0.0 && ta < 3.0) { float d = length(p - uSnTap.xy), r = ta * 9.0; snE += vec3(0.30, 0.95, 0.66) * exp(-pow((d - r) / (1.2 + ta), 2.0)) * exp(-ta * 1.5) * 0.30 * edge * uSnA; } }     // a tap: a ring of its light goes out over the snow
         // glints: single crystals that flash as the eye moves past
         float dist = length(vWp - cameraPosition), gk = smoothstep(60.0, 18.0, dist);
@@ -44,8 +44,21 @@ export function snowFinish(m) {
           float tw = max(0.0, sin(h * 91.0 + dot(V, vec3(37.0, 21.0, 29.0)) * (2.0 + h) + uSnT * 0.7)); float sp = step(0.93, h) * tw * tw * tw * tw * smoothstep(0.22, 0.05, length(gf + (h - 0.965) * 6.0)); snE += vec3(0.75, 0.95, 1.0) * sp * gk * 0.8; }
       }`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + snD);')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += clamp(snE, 0.0, 1.5);');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += clamp(snE, 0.0, 1.5);')
+    // under the aurora the far hills keep some of their own light: pale snow against the night, not only haze
+    .replace('#include <fog_fragment>', `vec3 snC = gl_FragColor.rgb;
+      #include <fog_fragment>
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, snC, 0.5 * uSnA * smoothstep(0.0, 9.0, vWp.y));`);
   });
+}
+// what grows beyond the snow's end (the meadow) stands under snow through the aurora's night, and the dawn melts it out patch by patch
+const THAW = { value: 1 };
+export function thaw(m) {
+  if (!m || m.userData.thaw || !m.isMeshStandardMaterial) return; m.userData.thaw = true;
+  chain(m, 'thaw', (sh) => { if (!sh.fragmentShader.includes('varying vec3 vWp;') || sh.fragmentShader.includes('uThaw')) return; sh.uniforms.uThaw = THAW; sh.uniforms.uThR = { value: rockTex() };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uThaw; uniform sampler2D uThR;')
+      .replace('#include <roughnessmap_fragment>', `if (uThaw < 1.0) { float q = texture2D(uThR, vWp.xz / 19.0).b * 0.7 + texture2D(uThR, vWp.xz / 5.3).b * 0.3; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.98) * (0.86 + 0.2 * q), 1.0 - smoothstep(q - 0.06, q + 0.06, 0.16 + uThaw * 0.75)); }
+      #include <roughnessmap_fragment>`); });
 }
 // the cave's ice thins out into the snow in a ragged shore, instead of ending in the square edge of its cells.
 // dist(x, z): metres from the way; reach: where the cells end; b1: the beat it ends on along the way
@@ -86,7 +99,7 @@ export function snowLand(ctx) {
 }
 // aur: how much of the aurora's night is there; from b0 to b1 the far land stands; it melts over the last beat and a half
 export function snowLandUpdate(beat, t, aur, b0, b1) {
-  U.uSnT.value = t % 3600; U.uSnA.value = aur; U.uSnGone.value = sm((beat - (b1 - 1.4)) / 1.4);
+  U.uSnT.value = t % 3600; U.uSnA.value = aur; THAW.value = beat < b0 ? 1 : clamp((beat - (b1 - 2.0)) / 2.6, 0, 1); U.uSnGone.value = sm((beat - (b1 - 1.4)) / 1.4);
   if (N) { const on = beat > b0 && beat < b1; N.land.visible = on; for (const f of N.firs) f.visible = beat > b0 && beat < b1 - 1.0; }
 }
 export function snowTap(x, z) { U.uSnTap.value.set(x, z, U.uSnT.value, 0); }
