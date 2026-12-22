@@ -1,4 +1,4 @@
-// Plants, made the way painted and filmed ones are: a real branching skeleton (a trunk that flares at the foot and leans,
+// Plants, made the way a painter would: a real branching skeleton (a trunk that flares at the foot and leans,
 // limbs that fork into twigs, bark on them) and a crown of soft lumpy masses with drawn sprigs of leaves lying over them.
 // The masses give the crown its body, the sprigs its leaves and its broken edge; every normal leans out from the middle of
 // the crown, so the whole of it shades as one soft form, light on top, dark inside and underneath. Nothing is a ball, and
@@ -347,10 +347,10 @@ const GREEN = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c], BUSH = [0x6cad
 // a crown shivers on the tap: one short shake that dies away. Leaves stir in the wind, trunks do not
 const shiver = (o, a = 0.03) => tween(0.6, k => { o.rotation.z = sin(k * PI * 3) * a * (1 - k); });
 const swell = (o, a = 0.1) => tween(0.4, k => { const s = sin(PI * k) * (1 - 0.4 * k); o.scale.set(1 + a * 0.6 * s, 1 + a * s, 1 + a * 0.6 * s); });
-function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)), l = lightShade(mesh(T.leaves, leaves)), g = holder(w, l); g.scale.setScalar(k); return { g, l }; }
+function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)), l = lightShade(mesh(T.leaves, leaves)), g = holder(w, l); l.name = 'crown'; g.scale.setScalar(k); return { g, l }; }
 
 // a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance.
-// Its crown moves as one on userData.crown (fade that when it stands before the lens)
+// The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, the wood shares it)
 export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o, r) => {
   const H = o.height ?? 7, big = H > 9, h0 = big ? 12.6 : 8.4, style = o.style ?? (!big && r() < 0.4 ? 'tall' : 'round'), T = broadTreeGeo((o.seed ?? 1) + (big ? 20 : 0), { H: h0, spread: big ? 5.4 : 3.2, style, far: o.far });
   const { g, l } = standing(T, 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
