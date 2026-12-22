@@ -45,7 +45,7 @@ let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see t
 let AUTO = (Q.has('auto') && (MUTE || cleared())) || AT !== null;      // (auto play is earned; the silent self-checks always have it)
 // the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
 const SET_KEY = 'shelter.settings';
-const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow', bars: 'hover' }, s); })();
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, buzz: false, fps: false, skin: 'glow', bars: 'hover' }, s); })();   // (buzz: Jerry 2026-12-22, off until it is turned on. It has a new name: the old one, vib, was on by itself and was kept along with every other setting, so it says nothing about what the player wants)
 const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch {} };
 const COARSE = matchMedia('(pointer: coarse)').matches;
 const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Math.min(innerWidth, innerHeight) < 500);
@@ -501,7 +501,7 @@ async function startRun() {
   state = 'play'; since = performance.now(); wake(true);
 }
 // small things a game should do: a short buzz on a tap (phones that can), and the screen kept awake while playing
-const buzz = (ms) => { if (SET.vib && COARSE && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
+const buzz = (ms) => { if (SET.buzz && COARSE && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
 let wakeL = null;
 async function wake(on) {
   try { if (on && !wakeL && navigator.wakeLock && !document.hidden) { wakeL = await navigator.wakeLock.request('screen'); wakeL.addEventListener('release', () => { wakeL = null; }); }
@@ -656,7 +656,7 @@ function lockSkins() {
 }
 function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
-  tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
+  tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.buzz); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`; $('volV').textContent = vol.value + '%'; paint(vol); paint(lat);
   seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : ''; if (SET.bars !== 'never') $('barNote').textContent += t('bn_drag'); grabOn();
   $('skinNote').textContent = cleared() ? '' : t('sk_locked');
@@ -683,7 +683,7 @@ autoBtn.addEventListener('click', e => { e.stopPropagation();
   AUTO = !AUTO; if (R) R.autoK = R.st.next; if (!AUTO) setRate(1); showSettings(); });
 guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showSettings(); });
 $('calmBtn').addEventListener('click', e => { e.stopPropagation(); SET.calm = !SET.calm; saveSet(); showSettings(); });
-$('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.vib = !SET.vib; saveSet(); buzz(20); showSettings(); });
+$('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.buzz = !SET.buzz; saveSet(); buzz(20); showSettings(); });
 $('fpsBtn').addEventListener('click', e => { e.stopPropagation(); SET.fps = !SET.fps; saveSet(); $('fpsTag').style.display = SET.fps ? '' : 'none'; showSettings(); });
 $('fsBtn').addEventListener('click', async e => { e.stopPropagation(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} setTimeout(showSettings, 200); });
 if (!(COARSE && navigator.vibrate)) $('vibRow').style.display = 'none';      // (only where the phone can buzz)
@@ -967,8 +967,9 @@ function updateCam(b, dt) {
   cs.shake *= Math.exp(-dt * 6);
   const sx = (Math.random() - 0.5) * cs.shake, sz = (Math.random() - 0.5) * cs.shake;
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;     // a little off the diagonal, drifting slowly: never a flat plan view
-  if (cs.y === null) cs.y = R.head.y || 0;               // (a new run starts at its own height, not sinking down from where the last one ended)
-  const hy = cs.y = (cs.y ?? 0) + (((R.alive ? R.head.y : cs.y) || 0) - (cs.y ?? 0)) * (1 - Math.exp(-dt * 6));   // up with the line on the stones (bars 37-40)
+  const ly = (R.alive ? R.head.y : cs.y) || 0; if (cs.y === null) { cs.y = R.head.y || 0; cs.ly = ly; }               // (a new run starts at its own height, not sinking down from where the last one ended)
+  // (worked out as if the line had risen evenly since the last picture: the same height whether the pictures come evenly or not)
+  const up = dt > 1e-4 ? (ly - cs.ly) / dt / 6 : 0, hy = cs.y = ly - up + (cs.y - cs.ly + up) * Math.exp(-dt * 6); cs.ly = ly;   // up with the line on the stones (bars 37-40)
   camP.set(cs.x - Math.cos(pitch) * D * Math.cos(yaw) + sx, Math.sin(pitch) * D + hy, cs.z - Math.cos(pitch) * D * Math.sin(yaw) + sz);
   camT.set(cs.x + sx, hy, cs.z + sz);
   let fov = (portrait ? 70 : 44) + (V.fov || 0);          // portrait: wider (was 58, then 64), the picture is narrow

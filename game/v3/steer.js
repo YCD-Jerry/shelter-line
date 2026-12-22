@@ -6,10 +6,12 @@
 //
 // A tap a little early or late therefore leaves the line a little beside the way (0.05 s: 0.6 m). It must not add up
 // over 498 taps, so the next straight piece makes up for it in the one way that cannot be seen: the head runs it a
-// touch faster or slower (EVEN; more only after a tap that was far off) and so comes to its corner on the beat. In between, its speed never changes.
+// touch faster or slower. In between, its speed never changes. (Jerry 2026-12-22 17:41, on a phone: it does not feel smooth.
+// Up to 15 % within a single piece was seen: at one turn in ten the speed changed by a quarter. Now it is 8 % at the
+// most, over as many pieces as it takes; only a line far off the way, more than REST, comes back quicker.)
 import { MPB, posAt, yAt } from './path.js';
 
-export const EVEN = 0.15, REST = 0.4;       // (a share of the speed; metres)
+export const EVEN = 0.08, REST = 0.6, FAST = 0.4;       // (a share of the speed; metres; the share when it is far off)
 export const flip = d => d === 'A' ? 'B' : 'A';
 
 export class Steer {
@@ -27,8 +29,8 @@ export class Steer {
     let v = MPB;
     if (left > 0.001) {
       v = Math.max(MPB * (1 - EVEN), Math.min(MPB * (1 + EVEN), way / left));
-      const over = way - v * left;                // still this far off at the corner: more than REST is not left for the next piece
-      if (Math.abs(over) > REST) v = Math.max(MPB * 0.3, Math.min(MPB * 3, (way - Math.sign(over) * REST) / left));
+      const over = way - v * left;                // still this far off at the corner: more than REST is not left for the next pieces
+      if (Math.abs(over) > REST) v = Math.max(MPB * (1 - FAST), Math.min(MPB * (1 + FAST), (way - Math.sign(over) * REST) / left));
     }
     this.leg = { x, z, b, dir, v, end: Math.max(b, c.beat) };
   }
