@@ -3198,7 +3198,7 @@ export class World {
     lookScene(this.root);          // the film's finish over everything (look.js); again now and then for what comes later
   }
   posAt(beat) {
-    const P = this.P; let i = 0; while (i < P.length - 2 && P[i + 1].beat <= beat) i++;
+    const P = this.P, i = segAt(P, beat);          // (2026-12-22: found by halves, it used to walk the route from its start)
     const p = P[i], s = (beat - p.beat) * MPB; return p.dir === 'A' ? { x: p.x + s, z: p.z } : { x: p.x, z: p.z + s };
   }
   zone(beat) { return beat < DOME ? 'room' : beat < SOIL ? 'dome' : beat < CANYON ? 'soil' : beat < SNOW ? 'canyon' : beat < CAVE ? 'snow' : beat < AURORA ? 'cave' : beat < MEADOW ? 'aurora' : beat < BAMBOO ? 'meadow' : beat < CLIFF ? 'bamboo' : beat < BATH ? 'cliff' : beat < BW ? 'bath' : beat < DUSK ? 'bw' : beat < SKY ? 'dusk' : beat < DRAW ? 'sky' : beat < WASHI ? 'street' : beat < SAKURA ? 'washi' : beat < WSPACE ? 'sakura' : beat < PARK ? 'white' : realOf(beat)[0]; }
@@ -6648,7 +6648,7 @@ export class World {
     while (this.ev < this.events.length && this.events[this.ev].beat <= beat) this.events[this.ev++].fn(false);
     const L = this.palette(beat);
     lookUpdate(beat, this.t, L.bg, this.front, L.sunC);
-    if ((this.lookN = (this.lookN || 0) + 1) % 45 === 0) lookScene(this.root);
+    { const K = this.root.children; for (let n = Math.ceil(K.length / 45); n > 0 && K.length; n--) lookScene(K[this.lookN = ((this.lookN || 0) + 1) % K.length]); }   // (a few things each frame, round and round, not all of them in one)
     this._cam = cam;
     this.auroraUpdate(beat, cam, L.bg);
     this.sproutUpdate();

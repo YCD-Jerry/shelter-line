@@ -40,11 +40,12 @@ export class Post {
     this.down = this.pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
       void main(){ gl_FragColor = 0.25 * (texture2D(t, vUv + px * vec2(-1.0,-1.0)) + texture2D(t, vUv + px * vec2(1.0,-1.0))
         + texture2D(t, vUv + px * vec2(-1.0,1.0)) + texture2D(t, vUv + px * vec2(1.0,1.0))); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
-    this.blurP = this.pass(`uniform sampler2D t; uniform vec2 dir; uniform float sigma; varying vec2 vUv;
-      void main(){ vec3 acc = vec3(0.0); float ws = 0.0; float r = ceil(sigma * 2.5);
-        for (int i = -14; i <= 14; i++) { float x = float(i); if (abs(x) > r) continue;
-          float w = exp(-0.5 * x * x / (sigma * sigma)); acc += texture2D(t, vUv + dir * x).rgb * w; ws += w; }
-        gl_FragColor = vec4(acc / ws, 1.0); }`, { t: { value: null }, dir: { value: new THREE.Vector2() }, sigma: { value: 2 } });
+    // (2026-12-22: the weights are worked out once here, not for every pixel, and one look between two pixels brings both
+    // back at once: the same blur for about a quarter of the work, six times a frame)
+    this.blurP = this.pass(`uniform sampler2D t; uniform vec2 dir; uniform vec2 kw[8]; uniform int n; varying vec2 vUv;
+      void main(){ vec3 acc = texture2D(t, vUv).rgb * kw[0].y;
+        for (int i = 1; i < 8; i++) { if (i >= n) break; vec2 o = dir * kw[i].x; acc += (texture2D(t, vUv + o).rgb + texture2D(t, vUv - o).rgb) * kw[i].y; }
+        gl_FragColor = vec4(acc, 1.0); }`, { t: { value: null }, dir: { value: new THREE.Vector2() }, n: { value: 1 }, kw: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) } });
     // contact shade (2026-12-21): where things meet (a prop and the floor, a trunk and the grass, the line and the ground)
     // the picture darkens a little, so things sit in the world instead of lying on it. From the depth alone, at half size:
     // pairs of taps either side of the pixel; a flat plane gives nothing, a crease or a foot gives shade.
@@ -143,7 +144,7 @@ export class Post {
       tint: { value: new THREE.Vector3(1, 1, 1) }, fadeCol: { value: new THREE.Vector3(1, 1, 1) }, dip: { value: 0 }, dipCol: { value: new THREE.Color(1, 1, 1) },
       grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
     });
-    this.rts = [];
+    this.rts = []; this.useAO = true;            // (useAO false, before resize: no contact shade on this device)
   }
   pass(fs, uniforms) {
     const m = new THREE.ShaderMaterial({ vertexShader: FS_VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
@@ -154,15 +155,21 @@ export class Post {
     for (const r of this.rts) r.dispose();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.W = w; this.H = h;
-    this.scene = mk(w, h, { depthBuffer: true, samples: 4 }); this.scene.depthTexture = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h));
-    this.ao = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }); this.aot = mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType });
+    // (the depth is only read by the contact shade: without it, it need not leave the graphics card's working memory at all)
+    const ao = this.useAO; this.scene = mk(w, h, { depthBuffer: true, samples: 4, resolveDepthBuffer: ao }); if (ao) this.scene.depthTexture = new THREE.DepthTexture(Math.max(1, w), Math.max(1, h));
+    this.ao = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null; this.aot = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null;
     this.b2 = mk(w >> 1, h >> 1); this.b2t = mk(w >> 1, h >> 1); this.b4 = mk(w >> 2, h >> 2);
     this.b8 = mk(w >> 3, h >> 3); this.b8t = mk(w >> 3, h >> 3); this.b16 = mk(w >> 4, h >> 4); this.b16t = mk(w >> 4, h >> 4);
-    this.rts = [this.scene, this.scene.depthTexture, this.ao, this.aot, this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
+    this.rts = [this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
   run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
   blur(src, tmp, sigma) {
-    const u = this.blurP.u; u.sigma.value = Math.max(0.6, Math.min(sigma, 5.5));
+    const u = this.blurP.u; sigma = Math.max(0.6, Math.min(sigma, 5.5));
+    if (this.sig !== sigma) {
+      this.sig = sigma; const R = Math.min(14, Math.ceil(sigma * 2.5)), w = (x) => x > R ? 0 : Math.exp(-0.5 * x * x / (sigma * sigma)), K = u.kw.value; let sum = 1;
+      for (let x = 1; x <= R; x++) sum += 2 * w(x);
+      K[0].set(0, 1 / sum); let n = 1; for (let x = 1; x <= R; x += 2) { const a = w(x), b = w(x + 1); K[n++].set(x + b / (a + b), (a + b) / sum); } u.n.value = n;
+    }
     u.t.value = src.texture; u.dir.value.set(1 / src.width, 0); this.run(this.blurP, tmp);
     u.t.value = tmp.texture; u.dir.value.set(0, 1 / src.height); this.run(this.blurP, src);
   }
@@ -176,10 +183,10 @@ export class Post {
       this.down.u.t.value = a.texture; this.down.u.px.value.set(1 / a.width, 1 / a.height); this.run(this.down, b);
     }
     this.blur(this.b2, this.b2t, 5 * s / 2); this.blur(this.b8, this.b8t, 20 * s / 8); this.blur(this.b16, this.b16t, 56 * s / 16);
-    const aoK = (look.ao ?? 0.7) * (1 - Math.min(1, (look.sketch ?? 0) * 2)) * (camera.isPerspectiveCamera ? 1 : 0);
+    const aoK = !this.useAO ? 0 : (look.ao ?? 0.7) * (1 - Math.min(1, (look.sketch ?? 0) * 2)) * (camera.isPerspectiveCamera ? 1 : 0);
     if (aoK > 0.001) { const a = this.aoP.u; a.tD.value = this.scene.depthTexture; a.px.value.set(1 / this.ao.width, 1 / this.ao.height); a.near.value = camera.near; a.far.value = camera.far; a.p11.value = camera.projectionMatrix.elements[5];
       this.run(this.aoP, this.ao); this.blur(this.ao, this.aot, 1.3); }
-    this.final.u.tAO.value = this.ao.texture; this.final.u.ao.value = aoK;
+    this.final.u.tAO.value = this.ao ? this.ao.texture : null; this.final.u.ao.value = aoK;
     const u = this.final.u;
     u.tS.value = this.scene.texture; u.tB1.value = this.b2.texture; u.tB2.value = this.b8.texture; u.tB3.value = this.b16.texture;
     for (const k of ['exposure', 'bloom', 'vig', 'sat', 'lift', 'flash', 'fade', 'fail', 'aces', 'con', 'desat', 'split', 'tear', 'seed'])
