@@ -21,7 +21,7 @@ function markTex() {            // red: the outline; green: the inside; blue: th
 }
 const LOOKS = { 128: [0xb9b5a8, 0x5c574c], 224: [0xf3efe6, 0x7fa596], 288: [0xeee6fa, 0x9a7cc6] };      // the plate's stone, and its rim and lines
 
-const SPOTS = { 128: [5, 3.5], 224: [4, 0.5] };      // metres ahead and to the right of the crown, clear and in the picture on a wide screen and an upright phone alike
+const SPOTS = { 128: [5, 3.5], 224: [5, 0.9] };      // metres ahead and to the right of the crown, clear and in the picture on a wide screen and an upright phone alike
 export class Pickups {
   constructor(W) {
     this.W = W; this.run = []; const root = W.root;
@@ -45,7 +45,7 @@ export class Pickups {
     // the crowns' marks: a flat round plate let into the ground beside the way
     this.marks = W.crowns.map(cr => {
       const p = W.posAt(cr.beat), y = yAt(W.P, cr.beat), R = 1.25;
-      const at = SPOTS[cr.beat], c = at ? { x: p.x + S2 * (at[0] - at[1]), z: p.z + S2 * (at[0] + at[1]) } : clearSpot(W, p.x + S2 * 5.1, p.z - S2 * 2.1, [S2, S2], [-S2, S2], R * 0.8, R * 0.8, cr.beat, { side: { ...p, s: -1 }, reach: 4.5, lane: 0.95 }) || { x: p.x + S2 * 4.4, z: p.z - S2 * 2.4 };
+      const at = SPOTS[cr.beat], at0 = at && { x: p.x + S2 * (at[0] - at[1]), z: p.z + S2 * (at[0] + at[1]) }, c = at ? clearSpot(W, at0.x, at0.z, [S2, S2], [-S2, S2], R * 0.85, R * 0.85, cr.beat, { reach: 3.5, lane: 0.6 }) || at0 : clearSpot(W, p.x + S2 * 5.1, p.z - S2 * 2.1, [S2, S2], [-S2, S2], R * 0.8, R * 0.8, cr.beat, { side: { ...p, s: -1 }, reach: 4.5, lane: 0.95 }) || { x: p.x + S2 * 4.4, z: p.z - S2 * 2.4 };
       const [st, ln] = LOOKS[cr.beat] || LOOKS[128], g = new THREE.Group(), plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, 0.16, 44), new THREE.MeshStandardMaterial({ color: st, roughness: 0.8 })), rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, 0.035, 6, 56).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: ln, roughness: 0.6 }));
       plate.position.y = 0.04; rim.position.y = 0.12; plate.receiveShadow = plate.castShadow = true;
       const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { map: { value: markTex() }, uF: { value: 0 }, uG: { value: 0 }, uL: { value: new THREE.Color(ln).multiplyScalar(0.55) }, uD: { value: 1 } },
