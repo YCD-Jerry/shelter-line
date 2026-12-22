@@ -93,16 +93,19 @@ export function posAt(pts, beat) {
 }
 
 // distance from (x, z) to the route between beats b0 and b1 (whole route if omitted)
+// (2026-12-22: asked tens of thousands of times while the world is built, each time over the whole route. The way only
+// ever goes toward +x and +z, so from the piece nearest along x + z the search can stop, each way, as soon as the pieces
+// are further off than the best so far. The answer is the same.)
 export function distToPath(pts, x, z, b0 = -1e9, b1 = 1e9) {
-  let best = 1e9;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1];
-    if (b.beat < b0 || a.beat > b1) continue;
-    const dx = Math.max(Math.min(a.x, b.x) - x, 0, x - Math.max(a.x, b.x));
-    const dz = Math.max(Math.min(a.z, b.z) - z, 0, z - Math.max(a.z, b.z));
-    const d = Math.hypot(dx, dz);
-    if (d < best) best = d;
-  }
+  const n = pts.length - 1; let best = 1e9, best2 = 1e18, lo = 0, hi = n - 1; const u = x + z;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (pts[m].x + pts[m].z <= u) lo = m; else hi = m - 1; }
+  const look = (i) => {
+    const a = pts[i], b = pts[i + 1]; if (b.beat < b0 || a.beat > b1) return;
+    const dx = Math.max(a.x - x, 0, x - b.x), dz = Math.max(a.z - z, 0, z - b.z), d2 = dx * dx + dz * dz;
+    if (d2 < best2 * 1.000001) { const d = Math.hypot(dx, dz); if (d < best) { best = d; best2 = d * d; } }
+  };
+  for (let i = lo; i < n; i++) { const a = pts[i]; if (a.beat > b1 || a.x - x > best || a.z - z > best) break; look(i); }
+  for (let i = lo - 1; i >= 0; i--) { const b = pts[i + 1]; if (b.beat < b0 || x - b.x > best || z - b.z > best) break; look(i); }
   return best;
 }
 

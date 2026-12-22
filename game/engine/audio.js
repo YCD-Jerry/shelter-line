@@ -11,6 +11,7 @@ export class Music {
     this.clock = { mode: 'perf', t0: 0, p0: 0, startBeat: 0 };
     this.latency = (Number(localStorage.getItem('shelter-lat')) || 0) / 1000;
     const v = Number(localStorage.getItem('shelter-vol'));
+    this.busy = new Promise(r => { this.begun = r; });          // (settled when a file is being fetched or unpacked)
     this.vol = Number.isFinite(v) && localStorage.getItem('shelter-vol') !== null ? Math.min(1, Math.max(0, v)) : 0.9;   // this page's own volume (the slider), kept between visits
   }
   setVolume(v) {
@@ -35,20 +36,20 @@ export class Music {
   async idb() { return new Promise((ok, no) => { const r = indexedDB.open('shelter-demo', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
   async save(name, bytes) { try { const d = await this.idb(); d.transaction('f', 'readwrite').objectStore('f').put({ name, bytes }, 'audio'); } catch (e) { /* private mode */ } }
   async loadSaved() { try { const d = await this.idb(); return await new Promise(ok => { const q = d.transaction('f').objectStore('f').get('audio'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
-  async useBytes(bytes) {
+  async useBytes(bytes, mine = false) {       // (mine: nobody else needs these bytes, no copy of the whole file)
     this.ensureCtx();
-    this.buffer = await this.ctx.decodeAudioData(bytes.slice(0));
+    const unpack = this.ctx.decodeAudioData(mine ? bytes : bytes.slice(0)); this.begun(); this.buffer = await unpack;
     if (this.buffer.duration > 300) { this.beat0File = this.chart.audio.offset_s; this.clipStart = this.chart.audio.clip_start_s ?? this.beat0File - 0.24; }
     else { this.beat0File = 0.32; this.clipStart = Math.max(0, this.beat0File - 0.24); }   // standard version, same bars 1-80
   }
   // Returns a label of what was found, or null (then the page shows the file picker).
   async find() {
     const s = await this.loadSaved();
-    if (s && s.bytes) { try { await this.useBytes(s.bytes); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
+    if (s && s.bytes) { try { await this.useBytes(s.bytes, true); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
     if (this.localUrl) {
       try {
-        const r = await fetch(this.localUrl, { cache: 'no-store' });
-        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer()); return '短片版（自带）'; }
+        const get = fetch(this.localUrl); this.begun(); const r = await get;
+        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer(), true); return '短片版（自带）'; }
       } catch (e) { /* not on this machine */ }
     }
     return null;

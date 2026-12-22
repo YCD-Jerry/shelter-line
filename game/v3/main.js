@@ -16,7 +16,8 @@ import { Post } from '../engine/post.js';
 import { lineLook } from './linelook.js';   // (Fable: the line's top lit, its sides deeper)
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
-import { warmUp } from './warm.js';
+import { warmUp, compileAll } from './warm.js';
+import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
@@ -43,7 +44,7 @@ const $ = id => document.getElementById(id);
 let statusKey = 'loading';
 const setStatus = k => { statusKey = k; $('status').textContent = t(k); };
 
-const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-store' }).then(r => r.json());
+const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-cache' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
 const P = buildPath(taps, -RUN_IN, END + 10);
 const LASTC = P.length - 2;                                  // P[1..LASTC] are the corners
@@ -55,19 +56,26 @@ const SAVES = [32, 64, 96, 160, 192, 240, 256, 272, 280, 304, 320, 336, 352, 368
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('cv');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });   // (the scene has its own target: post.js)
 const QPR = (q) => ({ high: 2, mid: 1.25, low: 1 })[q] ?? (LOW ? 1.5 : 2);   // the sharpness each quality allows
-let PR0 = Math.min(devicePixelRatio, QPR(SET.q));
+// on 'auto' a very large screen starts at 5 million pixels (a sharp picture still: more than 1440p), not the 8 of 4K
+const prFor = () => { const p = Math.min(devicePixelRatio, QPR(SET.q)); return SET.q === 'auto' ? Math.min(p, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight))) : p; };
+let PR0 = prFor();
 renderer.setPixelRatio(PR0);
 renderer.localClippingEnabled = true;     // (changes of scene: world.js sweepUpdate)
 renderer.shadowMap.enabled = SHADOW0; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+if (!Q.has('debug')) renderer.debug.checkShaderErrors = false;      // (asking about each program makes the browser wait for it: only while working on shaders)
 const post = new Post(renderer);
+const aoFor = (q) => q === 'high' || (q === 'auto' && !LOW) ? 0.7 : 0;   // (the contact shade costs a pass: off on low and middle, and on phones by default)
+post.useAO = aoFor(SET.q) > 0;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xeed9cf, 30, 95);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 500);
+let GOV = null, still = 0; const STEPS = [1, 0.85, 0.7, 0.58];     // (the frame rate's keeper, below; still: how many times the held picture of a pause has been drawn)
 function resize() {
-  const w = innerWidth, h = innerHeight, pr = renderer.getPixelRatio();
+  const w = innerWidth, h = innerHeight, pr = GOV ? (PR0 = prFor()) * STEPS[GOV.i] : renderer.getPixelRatio(); still = 0;
+  if (pr !== renderer.getPixelRatio()) renderer.setPixelRatio(pr);
   renderer.setSize(w, h, false); post.resize(Math.round(w * pr), Math.round(h * pr));
   cam.aspect = w / h; cam.fov = w >= h ? 44 : 64; cam.updateProjectionMatrix();   // (a special shot may change fov for a while)
 }
@@ -175,16 +183,19 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
 }
 
 // ---------------------------------------------------------------- one run
-let world = null, R = null;
+let world = null, R = null, culler = null;
+const spent = [];
+const draw = () => { culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, init: false, shake: 0 };   // camera state
 // a run from the start, or (cp) from a crown taken in the last run: it starts on the bar before the crown, which runs
 // by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
 function newRun(cp = null) {
   clearTweens();
-  if (world) world.dispose();
+  if (world) { world.dispose(); spent.push(release(culler)); }        // (the old world gives back what it held on the graphics card)
   const s0 = cp ? Math.max(START, cp.respawn) : START;
   world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search) }); window.__world = world;
+  culler = new Culler(scene, world.root, world.sun);
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const p = posAt(P, s0);
   let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
@@ -254,7 +265,6 @@ function pulseHead() {
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
-const aoFor = (q) => q === 'high' || (q === 'auto' && !LOW) ? 0.7 : 0;   // (the contact shade costs a pass: off on low and middle, and on phones by default)
 look.ao = aoFor(SET.q);
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
 // Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
@@ -280,6 +290,9 @@ function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
   compiled.then(() => { $('hint').style.display = ''; showStages(); });
 }
+// the music is fetched and unpacked while the world is being built (it is done off the page's own thread)
+const finding = MUTE ? null : music.find().catch(() => null);
+if (finding) await Promise.race([music.busy, finding, new Promise(r => setTimeout(r, 400))]);     // (until it is under way: building the world holds the page up)
 newRun();
 // the loading bar on the title (index.html #load): the world is built (above); then the shaders, then one draw of everything
 let loadK = 0, loadOwn = false;
@@ -288,11 +301,11 @@ const setLoad = k => { const f = $('loadFill'); if (!f || k <= loadK) return; lo
 setLoad(0.45);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-const compiled = (renderer.compileAsync ? renderer.compileAsync(scene, cam) : Promise.resolve(renderer.compile(scene, cam))).catch(() => {}).then(() => { setLoad(0.55); return warmUp(renderer, scene, 260, k => setLoad(0.55 + 0.45 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
+const compiled = compileAll(renderer, scene, cam, culler, k => setLoad(0.45 + 0.25 * k)).catch(() => {}).then(() => { setLoad(0.7); return warmUp(renderer, scene, culler, 260, k => setLoad(0.7 + 0.3 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
 const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
 if (MUTE) { setStatus('mute'); ready(); }
 else {
-  const found = await music.find();
+  const found = await finding;
   if (found) { setStatus(CREDIT); ready(); }
   else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
 }
@@ -432,9 +445,9 @@ function build(cp, go) {
   building = true; pendingGo = go; cardLoad(0.04);
   setTimeout(() => {                                          // (a beat for the bar to be drawn before the world is built)
     newRun(cp); state = 'ready'; since = performance.now(); cardLoad(0.45);
-    (renderer.compileAsync ? renderer.compileAsync(scene, cam).catch(() => {}) : Promise.resolve(renderer.compile(scene, cam)))
-      .then(() => { cardLoad(0.55); return warmUp(renderer, scene, 900, k => cardLoad(0.55 + 0.45 * k)); })   // (bigger steps: the card is up, frames do not matter)
-      .then(() => { building = false; cardLoad(1);
+    compileAll(renderer, scene, cam, culler).catch(() => {})
+      .then(() => { cardLoad(0.55); return warmUp(renderer, scene, culler, 900, k => cardLoad(0.55 + 0.45 * k)); })   // (bigger steps: the card is up, frames do not matter)
+      .then(() => { for (const f of spent.splice(0)) f(scene); building = false; cardLoad(1);
         if (retryAfter) { retryAfter = false; build(null, true); return; }
         if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
   }, 60);
@@ -537,8 +550,8 @@ function showSettings() {
 }
 // quality: sharpness and the contact shade change at once; 'low' (fewer things, no shadows) on the next load
 for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
-  SET.q = b.dataset.v; saveSet(); PR0 = Math.min(devicePixelRatio, QPR(SET.q)); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0;
-  renderer.setPixelRatio(PR0); resize(); look.ao = aoFor(SET.q); showSettings(); });
+  SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.ts.length = 0; GOV.trial = null;
+  look.ao = aoFor(SET.q); post.useAO = look.ao > 0; resize(); showSettings(); });
 for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
   if (b.dataset.v === 'phones' && !cleared()) { $('skinNote').textContent = t('sk_locked'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
   $('skinNote').textContent = ''; SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
@@ -846,18 +859,31 @@ function breath(b) {
 
 // ---------------------------------------------------------------- the frame rate (round 8, after The Starry Flight): when a
 // device can't keep up, draw fewer pixels (steps of the screen's own resolution); when it has room again, step back up
-const GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, ts: [], good: 0, skip: 120 }, STEPS = [1, 0.85, 0.7, 0.58];
-function govern(ms) {
-  if (!GOV.on || state !== 'play') { GOV.ts.length = 0; GOV.skip = 60; return; }
+// (2026-12-22) Told apart now: a device that is short of drawing power (fewer pixels help) and one that is held back by
+// something else (a phone saving its battery shows 30 pictures a second whatever they cost): if a step down brought
+// nothing, it is taken back, and not tried again for a while. Stepping back up works on a 60 Hz screen too, and each
+// time it turns out too much the next try waits longer. The step it settled on is where the next visit starts.
+const GOV_KEY = 'shelter.gov';
+GOV = { on: AT === null && !Q.has('fixed') && SET.q === 'auto', i: 0, ts: [], good: 0, need: 5, skip: 60, trial: null, hold: 0, wait: 30000 };
+if (GOV.on) { try { GOV.i = clamp(parseInt(localStorage.getItem(GOV_KEY)) || 0, 0, STEPS.length - 1); } catch {} if (GOV.i) resize(); }
+function govStep(to) { GOV.i = to; GOV.good = 0; GOV.skip = 24; resize(); try { localStorage.setItem(GOV_KEY, String(to)); } catch {} }
+function govern(ms, now) {
+  if (!GOV.on || state !== 'play') { GOV.ts.length = 0; GOV.skip = 45; return; }
   if (GOV.skip > 0) { GOV.skip--; return; }                   // (not just after a start: shaders, textures)
-  GOV.ts.push(ms); if (GOV.ts.length < 90) return;
-  const q = GOV.ts.slice().sort((a, b) => a - b), p75 = q[Math.floor(q.length * 0.75)], p90 = q[Math.floor(q.length * 0.9)];
-  GOV.ts.length = 0;
-  let to = GOV.i;
-  if (p75 > 22 && GOV.i < STEPS.length - 1) { to = GOV.i + 1; GOV.good = 0; }
-  else if (p90 < 14.5 && GOV.i > 0) { if (++GOV.good >= 4) { to = GOV.i - 1; GOV.good = 0; } }
+  GOV.ts.push(ms); if (GOV.ts.length < (ms > 24 ? 50 : 90)) return;
+  const q = GOV.ts.slice().sort((a, b) => a - b), p50 = q[q.length >> 1], p75 = q[Math.floor(q.length * 0.75)], p90 = q[Math.floor(q.length * 0.9)], T = GOV.trial;
+  GOV.ts.length = 0; GOV.trial = null;
+  if (T && T.down && p50 > T.p50 * 0.93 && p75 > 22) {         // fewer pixels, no faster
+    // (a screen shows a picture at its next turn or the one after: a step can be too small to show. Try the last step before giving up)
+    if (GOV.i < STEPS.length - 1) { govStep(STEPS.length - 1); GOV.trial = T; }
+    else { GOV.hold = now + GOV.wait; GOV.wait *= 4; govStep(T.from); }       // it was not the pixels
+    return;
+  }
+  if (p75 > 22 && GOV.i < STEPS.length - 1 && now >= GOV.hold) {
+    if (T && !T.down) GOV.need *= 3;  // (the step up was too much)
+    const from = GOV.i; govStep(Math.min(STEPS.length - 1, from + (p50 > 33.8 ? 2 : 1))); GOV.trial = { down: true, p50, from };
+  } else if ((p90 < 18.5 || (now < GOV.hold && p90 - p50 < 3)) && GOV.i > 0) { if (++GOV.good >= GOV.need) { govStep(GOV.i - 1); GOV.trial = { down: false }; } }
   else GOV.good = 0;
-  if (to !== GOV.i) { GOV.i = to; renderer.setPixelRatio(PR0 * STEPS[to]); resize(); GOV.skip = 30; }
 }
 
 // ---------------------------------------------------------------- loop
@@ -866,13 +892,14 @@ const stats = { frames: 0, fails: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
-  govern(ms);
-  let b = R.lastB;
+  govern(ms, now);
+  let b = R.lastB; if (state !== 'pause' && state !== 'starting') still = 0;
   if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
-    post.render(scene, cam, look); if (window.__g) window.__g.state = state; return;
+    if (still < 4 || still % 30 === 0) draw(); still++;         // (nothing moves: the picture stays on the screen by itself, and the device rests)
+    if (window.__g) window.__g.state = state; return;
   }
   if (state === 'play' && !MUTE && ms > 700 && now - since > 1500) {   // not drawn for most of a second: nobody was watching; hold where the picture stopped
-    pause(); post.render(scene, cam, look); return;
+    pause(); draw(); return;
   }
   if (state === 'play') {
     b = music.beatAt(now) - music.latency / SPB;
@@ -923,7 +950,7 @@ function frame(now) {
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
-  post.render(scene, cam, look);
+  draw();
   if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
@@ -931,5 +958,5 @@ function frame(now) {
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { THREE, P, scene, cam, renderer, look, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
+window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
 requestAnimationFrame(frame);

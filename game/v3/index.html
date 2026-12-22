@@ -123,6 +123,30 @@
 <script type="importmap">
 { "imports": { "three": "../slice/vendor/three.module.min.js" } }
 </script>
+<!-- everything is asked for at once, not file after file as each one names the next -->
+<link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="world.js">
+<link rel="modulepreload" href="look.js">
+<link rel="modulepreload" href="linelook.js">
+<link rel="modulepreload" href="path.js">
+<link rel="modulepreload" href="camview.js">
+<link rel="modulepreload" href="warm.js">
+<link rel="modulepreload" href="cull.js">
+<link rel="modulepreload" href="i18n.js">
+<link rel="modulepreload" href="plants.js">
+<link rel="modulepreload" href="models_fable.js">
+<link rel="modulepreload" href="zone_cliff.js">
+<link rel="modulepreload" href="zone_aurora.js">
+<link rel="modulepreload" href="zone_meadow.js">
+<link rel="modulepreload" href="zone_dusk.js">
+<link rel="modulepreload" href="zone_deep.js">
+<link rel="modulepreload" href="zone_stars.js">
+<link rel="modulepreload" href="zone_isle.js">
+<link rel="modulepreload" href="../engine/audio.js">
+<link rel="modulepreload" href="../engine/post.js">
+<link rel="modulepreload" href="../engine/tween.js">
+<link rel="modulepreload" href="../slice/vendor/three.module.min.js">
+<link rel="preload" href="models/street.json" as="fetch" crossorigin>
 </head>
 <body>
 <canvas id="cv"></canvas>
