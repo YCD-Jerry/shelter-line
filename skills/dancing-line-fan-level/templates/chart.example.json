@@ -9,6 +9,7 @@
   },
   "line": { "speed_mps": 12, "start_dir": "A" },
   "end_beat": 288,
+  "stop_beat": 292,
   "sections": [
     { "id": "intro", "bars": [1, 8], "difficulty": 1 },
     { "id": "drop1", "bars": [9, 16], "difficulty": 2 }
