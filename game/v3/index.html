@@ -128,8 +128,10 @@
   input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 42px; margin: 0; background: linear-gradient(var(--pink) 0 0) 0 50% / calc(var(--p, 0) * 100%) 3px no-repeat, linear-gradient(rgba(255,255,255,.24) 0 0) 0 50% / 100% 3px no-repeat; cursor: pointer; touch-action: none; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(20,4,32,.4); }
   input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; }
-  #skinSeg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 18px; } #skinSeg button { position: relative; padding: 16px 6px 14px; text-align: center; font-size: 14px; letter-spacing: .06em; color: var(--soft); border-radius: 14px; border: 1px solid var(--hair); transition: background .2s, border-color .2s; } #skinSeg button:hover { background: rgba(255,255,255,.05); } #skinSeg button > svg:first-child { display: block; height: 92px; margin: 0 auto 8px; } #skinSeg button.on { color: #fff; border-color: var(--pink); }
-  #skinSeg .locked > svg:first-child { opacity: .36; filter: saturate(.4); } #skinSeg .lock { position: absolute; right: 12px; top: 12px; width: 18px; height: 18px; display: none; } #skinSeg .locked .lock { display: block; }
+  #skinSeg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; margin: 10px 0 20px; } #skinSeg button { position: relative; padding: 0; text-align: left; font-weight: 300; font-size: 15px; letter-spacing: .06em; color: var(--soft); transition: color .2s; }
+  #skinSeg i { display: block; aspect-ratio: 16 / 10; margin-bottom: 9px; border-radius: 10px; background-size: 400% 100%; opacity: .86; transition: opacity .2s, box-shadow .2s; } #skinSeg button:hover { color: #fff; } #skinSeg button:hover i { opacity: 1; }
+  #skinSeg button.on { color: #fff; font-weight: 400; } #skinSeg button.on i { opacity: 1; box-shadow: 0 0 0 1.5px var(--pink); }
+  #skinSeg .lock { position: absolute; right: 2px; bottom: 3px; width: 16px; height: 16px; display: none; } #skinSeg .locked .lock { display: block; } #skinSeg .locked i, #skinSeg .locked:hover i { opacity: .4; filter: saturate(.5); } #skinSeg .locked:hover { color: var(--soft); }
   .tog.locked { opacity: .35; cursor: default; }
   .shake { animation: shake .35s ease; } @keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
   #skinNote, #placesNote { margin: 0; text-align: center; }
@@ -202,6 +204,7 @@
 <link rel="modulepreload" href="models_park.js">
 <link rel="modulepreload" href="signs.js">
 <link rel="modulepreload" href="pickups.js">
+<link rel="modulepreload" href="models_phones.js">
 <link rel="modulepreload" href="models_room.js">
 <link rel="modulepreload" href="zone_glass.js">
 <link rel="modulepreload" href="zone_snowland.js">

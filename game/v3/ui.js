@@ -81,19 +81,10 @@ export function drawPlaces(box, n, { cur, locked, name, go }) {
   }
 }
 
-// ---------------------------------------------------------------- the skins' pictures: a turn of the line seen from above, its lit top and its side
+// ---------------------------------------------------------------- the skins' pictures: one sheet of the real line and headphones (ui/skins.webp, 4 side by side; ui/make_skins.cjs)
 const LOCK = '<svg class="lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.7a4 4 0 0 1 8 0V9M4 9h12v8.5H4Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
-export function skinPic(kind) {
-  const round = kind === 'flow', way = 'M22 70 60 48 32 32 66 12', j = round ? 'round' : 'miter';
-  const pen = (c, w, dy = 0, more = '') => `<path d="${way}" transform="translate(0 ${dy})" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="${j}" stroke-linecap="${round ? 'round' : 'butt'}" ${more}/>`;
-  let s = '<svg viewBox="0 0 96 88" aria-hidden="true">';
-  if (round) s += pen('#ff9cc6', 26, 2, 'opacity=".22"') + pen('#ff9cc6', 19, 2, 'opacity=".3"');
-  if (kind === 'glow') s += '<defs><radialGradient id="skg"><stop offset="0" stop-color="#ff8fc0" stop-opacity=".75"/><stop offset="1" stop-color="#ff8fc0" stop-opacity="0"/></radialGradient></defs><circle cx="64" cy="14" r="22" fill="url(#skg)"/>';
-  s += round ? pen('#f58ab6', 12, 2) + pen('#ffc0da', 7, 0) : pen('#d26c9c', 11, 6) + pen('#d26c9c', 11, 3) + pen(kind === 'plain' ? '#f3a3c2' : '#ff9cc4', 11, 0);
-  if (kind === 'phones') s += '<g fill="none" stroke="#efe6f2" stroke-linecap="round"><path d="M55 20C53 4 71-2 76 11" stroke-width="2"/><path d="M55 19v5M76.5 10v5" stroke-width="5.5"/></g><path d="M84 32V20.5l6 2" fill="none" stroke="#e8739f" stroke-width="1.3"/><circle cx="82.3" cy="32" r="2" fill="#e8739f"/>';
-  return s + '</svg>';
-}
-for (const b of $('skinSeg').children) b.insertAdjacentHTML('afterbegin', skinPic(b.dataset.v) + LOCK);
+const SKINS = new URL('./ui/skins.webp', import.meta.url).href;
+[...$('skinSeg').children].forEach((b, i) => b.insertAdjacentHTML('afterbegin', `<i style="background-image:url(${SKINS});background-position:${i / 3 * 100}% 0"></i>${LOCK}`));
 
 // ---------------------------------------------------------------- the diamonds of a run, and the line's three crowns
 export const gemCount = (got, all) => `<svg class="gem" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 1.5 9 7.5-9 13.5L3 9z" fill="#fff" opacity=".72"/><path d="m12 1.5 4 7.5-4 13.5L8 9z" fill="#fff"/></svg>${got}<small> / ${all}</small>`;

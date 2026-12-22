@@ -110,8 +110,9 @@ export class Post {
         d = l + (d - l) * sat * (1.0 - 0.65 * fail);
         d = (d - 0.45) * con + 0.45;
         if (desat > 0.001) { float bw = smoothstep(0.38, 0.52, l); d = mix(d, vec3(bw), desat); }
-        vec3 src0 = safe(texture2D(tS, uv).rgb);
+        vec4 src4 = texture2D(tS, uv); vec3 src0 = safe(src4.rgb);
         float keepL = smoothstep(0.12, 0.3, src0.r - src0.g) * smoothstep(0.02, 0.12, src0.b - src0.g);     // the pink line (always kept)
+        keepL = max(keepL, clamp((1.0 - src4.a) / 5.0 - 0.21, 0.0, 0.79) / 0.79);     // and what writes a negative alpha: its headphones (models_phones.js)
         if (gray > 0.001) {        // black and white, all but the pink line and what glows red (the film, bars 59-62: red boxes in a grey wood)
           float keepR = smoothstep(0.24, 0.5, (d.r - max(d.g, d.b)) / max(d.r, 0.02)) * smoothstep(0.04, 0.16, d.r);
           float g0 = dot(d, vec3(0.2126, 0.7152, 0.0722)); vec3 gy = vec3(clamp((g0 - 0.5) * 1.12 + 0.5, 0.0, 1.0));

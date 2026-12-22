@@ -18,6 +18,7 @@ import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/t
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { Steer, Judge, flip } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
+import { makePhones, noteTex, NOTES, NOTE_BLEND } from './models_phones.js';   // the headphones skin
 import { warmUp, compileAll } from './warm.js';
 import { pack, strip } from './pack.js';            // the finished shapes, made lighter
 import { Culler } from './cull.js';       // (only what can be seen is worked on)
@@ -798,28 +799,19 @@ function autoBarUpdate(b) {
 langSegs(); relang();
 // ---------------------------------------------------------------- skins (Jerry 2026-12-21 13:12): the glowing head (as it
 // was), a plain one with no effects at all, and a cube wearing headphones (as in the official game: grey headphones on the
-// cube, eighth notes springing up at every turn and every landing)
-const PHONES = (() => {
-  const g = new THREE.Group(), band = new THREE.MeshStandardMaterial({ color: 0xb9bdc4, roughness: 0.55, flatShading: true }), cup = new THREE.MeshStandardMaterial({ color: 0x484c53, roughness: 0.7, flatShading: true });
-  const N = 7, R0 = 0.64, RY = 0.74, H0 = 0.1;                       // the band: seven flat pieces in an arch well over the top, side to side
-  for (let i = 0; i < N; i++) { const a0 = Math.PI * i / N, a1 = Math.PI * (i + 1) / N, x0 = Math.cos(a0) * R0, y0 = Math.sin(a0) * RY, x1 = Math.cos(a1) * R0, y1 = Math.sin(a1) * RY;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.03, 0.1, 0.2), band); m.position.set((x0 + x1) / 2, H0 + (y0 + y1) / 2, -0.04); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); g.add(m); }
-  for (const sd of [-1, 1]) {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.22, 8), cup); c.rotation.z = Math.PI / 2; c.rotation.x = Math.PI / 8; c.position.set(sd * 0.64, -0.02, 0.04); g.add(c);
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.06, 8), new THREE.MeshStandardMaterial({ color: 0x33363b, roughness: 0.9, flatShading: true })); pad.rotation.copy(c.rotation); pad.position.set(sd * 0.53, -0.02, 0.04); g.add(pad);
-    const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.26, 0.13), band); yoke.position.set(sd * 0.66, 0.24, -0.04); g.add(yoke);
-  }
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  g.visible = false; head.add(g); return g;
-})();
-const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = '#ffffff'; x.strokeStyle = 'rgba(40,30,50,.55)'; x.lineWidth = 3;
-  const draw = () => { x.beginPath(); x.ellipse(24, 47, 11, 8, -0.45, 0, 6.3); x.moveTo(33, 45); x.lineTo(33, 9); x.lineTo(37, 9); x.quadraticCurveTo(40, 22, 52, 27); x.quadraticCurveTo(43, 24, 37, 20); x.lineTo(37, 45); x.closePath(); };
-  draw(); x.stroke(); draw(); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+// cube, notes of six kinds springing up at every turn and every landing)
+const PHONES = makePhones(); PHONES.visible = false; head.add(PHONES);
+const NOTE_TEX = Array.from({ length: NOTES }, (_, i) => noteTex(i)); let noteN = 0;
+// In the line drawing the line and its headphones throw no shadow: its edge would be drawn on the paper as one more line
+// (Jerry 2026-12-22 15:06)
+function lineShade(on) {
+  const set = o => { if (o.isMesh) o.castShadow = on; };
+  live.castShadow = on; head.traverse(set); for (const o of lineGroup.children) set(o); for (const o of COMPL.segs) set(o);
+}
 function noteBurst() {
   if (SET.skin !== 'phones' || !R) return;
   tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
-  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: amberAt(R.lastB) ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX[noteN = (noteN + 1 + Math.floor(Math.random() * (NOTES - 1))) % NOTES], transparent: true, depthWrite: false, color: amberAt(R.lastB) ? 0xffc26a : 0xff9fc2, ...NOTE_BLEND }), sp = new THREE.Sprite(m);
     const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
     sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
     tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
@@ -1089,7 +1081,7 @@ function frame(now) {
   const fl = world.flicker(b);
   if (SET.calm) { fl.ex = 1 + (fl.ex - 1) * 0.25; fl.sat = 1 + (fl.sat - 1) * 0.3; fl.tear *= 0.2; fl.split *= 0.2; fl.desat *= 0.3; }   // (settings: fewer flashes)                                                         // the swing tree (bar 45): the picture flickers
   look.exposure *= fl.ex; look.sat *= fl.sat; look.tear = fl.tear; look.split = fl.split; look.desat = fl.desat; look.seed = fl.seed;
-  const fx = world.fx(b); look.sketch = fx.sketch; look.wipe = fx.wipe; look.wipeA = fx.wipeA; look.pix = fx.pix; look.black = fx.black; look.gray = fx.gray;   // the film's line drawing, white sweep, white squares, black, black and white
+  const fx = world.fx(b); look.sketch = fx.sketch; look.wipe = fx.wipe; look.wipeA = fx.wipeA; look.pix = fx.pix; look.black = fx.black; look.gray = fx.gray; lineShade(fx.sketch < 0.35);   // the film's line drawing, white sweep, white squares, black, black and white
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);

@@ -54,7 +54,8 @@ export function lineLook(m, key = 'a', turns = false) {        // turns: it take
         vec3 lv = normalize(vViewPosition); float ed = 1.0 - clamp(dot(normalize(normal), lv), 0.0, 1.0);
         totalEmissiveRadiance *= mix(0.34, 1.0, tl) * (1.0 + uLnG * (1.45 * gl + 1.3 * pu));
         totalEmissiveRadiance += (lnE * 0.4 + vec3(0.5)) * lnE * uLnG * (0.24 * gl + 0.24 * pu) + lnE * ed * ed * (0.10 + 0.16 * uLnG * gl);
-        diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`);
+        diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`)
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = -4.0;');      // the picture's own effects leave it alone (models_phones.js, marked)
   };
-  m.customProgramCacheKey = () => 'lineLook5' + key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => 'lineLook6' + key; m.needsUpdate = true; return m;
 }
