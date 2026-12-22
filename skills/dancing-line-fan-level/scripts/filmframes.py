@@ -3,8 +3,8 @@
 Picture only: the frames are taken with -an, nothing is ever played. Keep the output in a private study
 folder (in .gitignore): source frames never go into the repo, the game or a page you share.
 
-    python3 filmframes.py picture_only.mp4 --offset 49.638 --bpm 100 --bars 1-72 --out study/film/
-    python3 filmframes.py picture_only.mp4 --offset 49.638 --bpm 100 --beats 30,31.5,32 --out study/cut9/
+    python3 filmframes.py picture_only.mp4 --offset 12.5 --bpm 100 --bars 1-32 --out study/film/
+    python3 filmframes.py picture_only.mp4 --offset 12.5 --bpm 100 --beats 30,31.5,32 --out study/cut9/
     options: --bpb 4  --beat-in-bar 0 (which beat of each bar)  --cols 6  --width 320  --no-sheet
 
 Seconds = offset + beat * 60 / bpm; bar n starts at beat (n - 1) * bpb.
