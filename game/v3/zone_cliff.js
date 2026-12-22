@@ -130,7 +130,7 @@ function iceTex() {
   const t = new THREE.DataTexture(d, W, W, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return ICET = t;
 }
 // m: any standard material (already through waveMat or growMat if it needs to be); top: the height of the ridge's top
-export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 0 } = {}) {
+export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 0, tall = 1 } = {}) {
   const prev = m.onBeforeCompile, own = prev !== THREE.Material.prototype.onBeforeCompile, pk = m.customProgramCacheKey, base = own ? pk.call(m) : '';
   m.color.set(0xffffff); m.roughness = 0.34; m.metalness = 0; m.defines = { ...m.defines, LOOK_GROUND: 1 };
   m.onBeforeCompile = function (sh, rr) {
@@ -150,8 +150,10 @@ export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 
         { vec3 n = normalize(vIn), w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vIp;
           vec2 wp = p.xz + 1.1 * vec2(sin(p.z * 0.31) + 0.5 * sin(p.x * 0.83), sin(p.x * 0.27 + 2.0) + 0.5 * sin(p.z * 0.71));
           vec4 big = texture2D(uIcT, p.zx / 118.0 + 0.13), a = texture2D(uIcT, wp / 47.0), b = texture2D(uIcT, vec2(wp.y, -wp.x) / 13.0 + 0.31), e = texture2D(uIcT, vec2(p.x + p.z, p.z - p.x) / 31.0 + 0.6);
-          vec4 sx = texture2D(uIcT, vec2(p.z / 14.0, p.y / 170.0)), sz = texture2D(uIcT, vec2(p.x / 14.0 + 0.4, p.y / 170.0)), s = sx * w.x + sz * w.z;
-          vec4 fx = texture2D(uIcT, vec2(p.z / 4.6, p.y / 60.0)), fz = texture2D(uIcT, vec2(p.x / 4.6 + 0.2, p.y / 60.0)), f = fx * w.x + fz * w.z;
+          // (Jerry 2026-12-22 15:18: the pattern was drawn out too long down the walls. Blocks there are now about one and a
+          // half times as high as wide, broken small like the top's; which way a wall faces picks its picture, never a mix of two)
+          float sd = step(w.x, w.z), wy = p.y + 0.9 * sin((p.x + p.z) * 0.37) + 0.5 * sin((p.x - p.z) * 0.9); vec2 wq = vec2(mix(p.z, p.x + 17.0, sd) + 0.8 * sin(p.y * 0.42) + 0.35 * sin(p.y * 1.1 + 2.0), wy);
+          vec4 s = texture2D(uIcT, wq / vec2(36.0, ${(54 * tall).toFixed(1)})), f = texture2D(uIcT, wq / vec2(13.0, ${(18 * tall).toFixed(1)}) + 0.37); vec3 wa = vec3(sd, 0.0, 1.0 - sd);
           // the top: a few long fractures with blue light down in them; between them ice broken small in some places, in
           // others blown over smooth with frost
           float rough = smoothstep(0.38, 0.66, 0.6 * big.b + 0.4 * e.b), drift = smoothstep(0.45, 0.8, 0.5 * e.b + 0.5 * big.r) * (1.0 - 0.7 * rough);
@@ -159,14 +161,14 @@ export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 
           float tone = 0.30 + 0.30 * a.b + 0.34 * (b.b - 0.45) * (0.35 + 0.65 * rough) + 0.2 * smoothstep(0.1, 0.9, a.a) + 0.3 * (b.r - 0.5);
           vec3 deep = vec3(0.03, 0.045, 0.42), body = vec3(0.10, 0.20, 0.82), pale = vec3(0.56, 0.72, 1.0);
           vec3 ct = mix(body, pale, clamp(tone * 1.2 - 0.2, 0.0, 1.0)); ct = mix(ct, vec3(0.70, 0.82, 1.0), drift * 0.65); ct = mix(deep, ct, (0.10 + 0.90 * cr) * (0.55 + 0.45 * cr2)); ct = mix(ct, vec3(0.10, 0.22, 0.95), (1.0 - smoothstep(0.0, 0.5, a.a)) * 0.45 * (1.0 - drift));
-          // the walls: frozen flutes, pale at the lip, sinking into deep blue
-          float fl = 0.5 + 0.45 * (s.b - 0.5) + 0.35 * (f.b - 0.5) + 0.3 * smoothstep(0.0, 0.5, s.a) - 0.1, dn = clamp((${top.toFixed(2)} - p.y) / ${depth.toFixed(1)}, 0.0, 1.0);
-          vec3 cs = mix(mix(body, pale, clamp(fl * 1.5 - 0.35, 0.0, 1.0)), deep, (1.0 - smoothstep(0.0, 0.5, s.a)) * 0.6 + (1.0 - smoothstep(0.0, 0.35, f.a)) * 0.22);
+          // the walls: broken ice, pale at the lip, sinking into deep blue
+          float fl = 0.5 + 0.38 * (s.b - 0.5) + 0.34 * (f.b - 0.5) + 0.2 * smoothstep(0.0, 0.5, s.a) - 0.05, dn = clamp((${top.toFixed(2)} - p.y) / ${depth.toFixed(1)}, 0.0, 1.0);
+          vec3 cs = mix(mix(body, pale, clamp(fl * 1.5 - 0.35, 0.0, 1.0)), deep, (1.0 - smoothstep(0.0, 0.2, s.a)) * 0.62 + (1.0 - smoothstep(0.0, 0.24, f.a)) * 0.26 * smoothstep(0.25, 0.6, s.r + 0.3 * f.b));
           cs = mix(cs, pale, exp(-dn * 16.0) * 0.45); cs *= mix(1.0, 0.16, smoothstep(0.05, 1.0, dn));
           float up = ${block ? 'smoothstep(0.45, 0.8, n.y)' : '0.0'}; vec3 c = mix(cs, ct, up);${lump ? ' c = mix(vec3(0.05, 0.09, 0.62), mix(c, vec3(0.74, 0.85, 1.0), 0.35), smoothstep(-0.25, 0.85, n.y) * 0.85 + 0.15 * a.b);' : ''}
           c = mix(c, c * vec3(1.02, 0.90, 1.0) + vec3(0.02, 0.0, 0.02), uIcW * (1.0 - uIcD) * 0.15);                          // the afterglow lies on it
           c = mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 1.12, 1.08), uIcD * 0.75);                            // then the colour drains to a cold sea green (the film)
-          icD = (vec3(a.r - 0.5, 0.0, a.g - 0.5) * 0.7 + vec3(b.r - 0.5, 0.0, b.g - 0.5) * (0.35 + 0.75 * rough)) * (1.0 - 0.75 * drift) * up + (vec3(0.0, 0.0, sx.r - 0.5) * w.x + vec3(sz.r - 0.5, 0.0, 0.0) * w.z) * 1.3 * (1.0 - up) + (vec3(0.0, 0.0, fx.r - 0.5) * w.x + vec3(fz.r - 0.5, 0.0, 0.0) * w.z) * 0.7 * (1.0 - up);
+          icD = (vec3(a.r - 0.5, 0.0, a.g - 0.5) * 0.7 + vec3(b.r - 0.5, 0.0, b.g - 0.5) * (0.35 + 0.75 * rough)) * (1.0 - 0.75 * drift) * up + (wa * ((s.r - 0.5) * 1.0 + (f.r - 0.5) * 0.6) + vec3(0.0, (s.g - 0.5) * 0.5 + (f.g - 0.5) * 0.4, 0.0)) * (1.0 - up);
           // light held in the ice; a tap sends a ring of it out along the cracks
           float cracks = 1.0 - smoothstep(0.0, 0.16, min(a.a, b.a * 1.2)), ring = 0.0;
           for (int i = 0; i < 3; i++) { float t = uIcTm - uIcTap[i].z; if (t > 0.0 && t < 1.6) { float d = distance(p.xz, uIcTap[i].xy) - 1.0 - t * 9.0; ring += exp(-d * d * 0.55) * (1.0 - t / 1.6); } }
@@ -175,7 +177,7 @@ export function iceSkin(m, { top = 3.4, depth = 34, glow = 1, block = 1, lump = 
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + (viewMatrix * vec4(icD, 0.0)).xyz);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += icE;');
   };
-  m.customProgramCacheKey = () => base + '|ice' + [top, depth, glow, block, lump]; return m;
+  m.customProgramCacheKey = () => base + '|ice2' + [top, depth, glow, block, lump, tall]; return m;
 }
 export function iceTap(x, z) { ITAP.value[ITAP.n++ % 3].set(x, z, TIME.value); }
 
@@ -247,7 +249,7 @@ export function ridgeBuild(ctx) {
   const cm = cragMat(); crags.forEach((L, k) => { if (!L.length) return; const o = new THREE.InstancedMesh(cg[k], cm, L.length); L.forEach((c, i) => o.setMatrixAt(i, c.M)); o.castShadow = o.receiveShadow = false; keep(o); });
   // the great frozen falls: a wedge of the same ice standing over the lake, frost branching up from its crown, its light in the water
   const fg = geo.cliff(26, 34, 11, 903, low ? 1.8 : 1.15).clone(), P = fg.attributes.position; for (let i = 0; i < P.count; i++) { const t = P.getY(i) / 34, k = 0.22 + 0.78 * Math.pow(Math.max(0, t), 0.55); P.setX(i, P.getX(i) * k + (1 - t) * 3); P.setZ(i, P.getZ(i) * k); }
-  const fm = iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: -11, depth: 46, glow: 1.5 }), bm = iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: 3, depth: 60, glow: 1.5, block: 0 });
+  const fm = iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: -11, depth: 46, glow: 1.5, tall: 3 }), bm = iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: 3, depth: 60, glow: 1.5, block: 0 });
   for (const [b, lat, ahead, ry] of [[211.6, 25, 36, 0.5], [218.2, -27, 33, -0.7]]) { const o = posAt(b), D = Math.SQRT1_2, x = o.x + D * ahead + PX * lat, z = o.z + D * ahead + PZ * lat, G = new THREE.Group(); G.position.set(x, -46, z); G.rotation.y = Math.PI * 0.25 + ry;
     const f = new THREE.Mesh(fg, fm); G.add(f); for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(geo.bare(rnd(50 + i), 7 + r() * 4), bm); t.position.set(-9 + i * 4.4 + r() * 2, 33.2, (r() - 0.5) * 5); t.rotation.set((r() - 0.5) * 0.5, r() * 6, -0.25 - r() * 0.5); G.add(t); }
     G.traverse(q => { q.castShadow = q.receiveShadow = false; }); keep(G);

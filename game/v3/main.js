@@ -18,7 +18,7 @@ import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/t
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { Steer, Judge, flip } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
-import { makePhones, noteTex, NOTES, NOTE_BLEND } from './models_phones.js';   // the headphones skin
+import { makePhones, noteGeo, noteMat, NOTES } from './models_phones.js';   // the headphones skin
 import { warmUp, compileAll } from './warm.js';
 import { pack, strip } from './pack.js';            // the finished shapes, made lighter
 import { Culler } from './cull.js';       // (only what can be seen is worked on)
@@ -201,6 +201,7 @@ function compUpdate(b) {             // the pink line beside the amber one (bars
   for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y, i > 0); C.segs[i].visible = true; }
   for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
   C.head.scale.setScalar(LINE_W); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
+  PHONES2.rotation.y = cur.dir === 'A' ? Math.PI / 2 : 0;
   C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? HALOP * (0.8 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.2) : HALOP;
 }
 const AMBERHEAD = new THREE.Mesh(UNIT, UNSEEN); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
@@ -378,6 +379,7 @@ function ready() {
 }
 // the music is fetched and unpacked while the world is being built (it is done off the page's own thread)
 const finding = MUTE ? null : music.find().catch(() => null);
+if (finding) finding.then(() => music.cue('../../audio/clear.mp3'));       // (Jerry 2026-12-22 15:15: every clear has its sound; a real harp in the song's own key, public domain)
 if (finding) await Promise.race([music.busy, finding, new Promise(r => setTimeout(r, 400))]);     // (until it is under way: building the world holds the page up)
 // the loading line on the title (ui.js loadTo): the world is built, in steps; then the shaders, then one draw of everything
 const setLoad = loadTo;
@@ -543,7 +545,7 @@ function retry() { if (building) { retryAfter = true; pendingGo = true; return; 
 function finish() {
   state = 'end'; since = performance.now();
   if (!AUTO && !dragged && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
-  if (!silent) music.stop(2.6); wake(false);
+  if (!silent) { music.stop(2.6); music.ring(1.0); } wake(false);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);
 }
@@ -800,21 +802,32 @@ langSegs(); relang();
 // ---------------------------------------------------------------- skins (Jerry 2026-12-21 13:12): the glowing head (as it
 // was), a plain one with no effects at all, and a cube wearing headphones (as in the official game: grey headphones on the
 // cube, notes of six kinds springing up at every turn and every landing)
-const PHONES = makePhones(); PHONES.visible = false; head.add(PHONES);
-const NOTE_TEX = Array.from({ length: NOTES }, (_, i) => noteTex(i)); let noteN = 0;
+const PHONES = makePhones(), PHONES2 = makePhones(), PHONES3 = makePhones(), EARS = [PHONES, PHONES2, PHONES3];     // (Jerry 15:15: the other line wears the same skin; the third pair is for the amber line at rest)
+for (const [o, h] of [[PHONES, head], [PHONES2, COMPL.head], [PHONES3, AMBERHEAD]]) { o.visible = false; h.add(o); }
+const NOTEG = Array.from({ length: NOTES }, (_, i) => noteGeo(i)), NOTEM = [noteMat(0xff9fc2, 0xff6fa8), noteMat(0xffc26a, 0xff9a2a)]; let noteN = 0;
 // In the line drawing the line and its headphones throw no shadow: its edge would be drawn on the paper as one more line
 // (Jerry 2026-12-22 15:06)
 function lineShade(on) {
-  const set = o => { if (o.isMesh) o.castShadow = on; };
+  const set = o => { if (o.isMesh && !o.userData.note) o.castShadow = on; };
   live.castShadow = on; head.traverse(set); for (const o of lineGroup.children) set(o); for (const o of COMPL.segs) set(o);
 }
+const noteQ = new THREE.Quaternion(), noteY = new THREE.Vector3(0, 1, 0);
 function noteBurst() {
   if (SET.skin !== 'phones' || !R) return;
-  tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
-  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX[noteN = (noteN + 1 + Math.floor(Math.random() * (NOTES - 1))) % NOTES], transparent: true, depthWrite: false, color: amberAt(R.lastB) ? 0xffc26a : 0xff9fc2, ...NOTE_BLEND }), sp = new THREE.Sprite(m);
-    const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
-    sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
-    tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
+  tween(0.28, k => { for (const o of EARS) o.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
+  notesAt(R.head.x, R.head.y, R.head.z, amberAt(R.lastB) ? 1 : 0, 2);
+  if (COMPL.g.visible && R.lastB < PINKSTOP) { const q = COMPL.head.position; notesAt(q.x, q.y - LINE_W / 2, q.z, 0, 1); }
+}
+// notes spring up out of a head, turn a little as they rise, and shrink away
+function notesAt(x, y0, z, col, n) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(NOTEG[noteN = (noteN + 1 + Math.floor(Math.random() * (NOTES - 1))) % NOTES], NOTEM[col]); m.userData.note = true; lineGroup.add(m);
+    const y = y0 + LINE_W + 0.1, side = i ? -1 : 1, vx = side * (0.5 + Math.random() * 0.5), vz = -vx + (Math.random() - 0.5) * 0.5, s = 0.72 + Math.random() * 0.2, w = (0.5 + Math.random() * 0.4) * side, lean = (Math.random() - 0.5) * 0.4;
+    m.scale.setScalar(0.001); m.position.set(x, y, z);
+    tween(1.0 + i * 0.15, k => { const r = Math.min(1, k / 0.22), pop = r * (1 + 0.35 * Math.sin(Math.PI * r)); m.scale.setScalar(Math.max(0.001, s * pop * (1 - ease.inOut(clamp((k - 0.62) / 0.38, 0, 1)))));
+      m.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.quaternion.copy(cam.quaternion).multiply(noteQ.setFromAxisAngle(noteY, w * (1.4 - 2.4 * k))); m.rotateZ(lean + Math.sin(k * 6 + i) * 0.12);
+      if (k >= 1) lineGroup.remove(m); });
+  }
 }
 function applySkin() {
   const sk = SET.skin, flow = sk === 'flow', glowy = flow || sk === 'glow';       // (flow: the round line with the light running back along it, linelook.js)
@@ -823,7 +836,7 @@ function applySkin() {
   headMat.emissiveIntensity = lineMat.emissiveIntensity;   // the head always matches the body
   for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.material.visible = flow;
   for (const m of lineGroup.children) if (m.userData.lay) placeSeg(m, ...m.userData.lay);             // (the pieces already there, in the new skin's way)
-  feel.on = flow; feel.reset(); PHONES.visible = sk === 'phones';
+  feel.on = flow; feel.reset(); for (const o of EARS) o.visible = sk === 'phones';
 }
 applySkin();
 if ((Q.has('auto') || AT !== null) && MUTE) compiled.then(startRun);
@@ -1071,7 +1084,7 @@ function frame(now) {
   feel.update(dt);
   compUpdate(b);
   { const on = b >= AMBEREND && R.start < AMBEREND; AMBERHEAD.visible = AMBERGLOW.visible = on;          // the amber line has stopped, under the pillar
-    if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
+    if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); PHONES3.rotation.y = q.dir === 'A' ? Math.PI / 2 : 0; AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
   guide.o.visible = guide.on && R.alive && state !== 'title'; guide.m.uniforms.uB.value = b;
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;

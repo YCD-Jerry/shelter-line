@@ -65,6 +65,15 @@ export class Music {
     }
     return null;
   }
+  // --- the sound of a clear: a file beside the page (not in the repository, like the song); without it nothing sounds
+  async cue(url) {
+    if (this.mute) return;
+    try { const r = await fetch(url); if (r.ok) this.cueBuf = await this.ensureCtx().decodeAudioData(await r.arrayBuffer()); } catch (e) { /* no such file: silent */ }
+  }
+  ring(delay = 0) {
+    if (this.mute || !this.cueBuf || !this.ctx || this.ctx.state !== 'running') return;
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.cueBuf; g.gain.value = this.vol; src.connect(g).connect(this.ctx.destination); src.start(this.ctx.currentTime + delay);
+  }
   // --- playing: call start() inside the tap handler (iOS needs the gesture)
   async start(startBeat) {
     this.ensureCtx();

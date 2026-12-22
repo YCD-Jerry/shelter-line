@@ -33,28 +33,37 @@ function marked(m) {
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = -4.0;'); };
   m.customProgramCacheKey = () => 'phones'; return m;
 }
-// (the notes say it too, as far as they cover: they take five times their own alpha away from what is there)
-export const NOTE_BLEND = { blending: THREE.CustomBlending, blendEquationAlpha: THREE.ReverseSubtractEquation, blendSrcAlpha: THREE.ConstantAlphaFactor, blendDstAlpha: THREE.OneFactor, blendAlpha: 5 };
-// The notes, white (each sprite gives its colour), with a soft dark edge so that they read on pale floors too: an eighth,
-// a pair of eighths, a sixteenth, a pair of sixteenths, a quarter, a treble clef
+// The notes, modelled (Jerry 2026-12-22 15:15: more substance to them): thick, with rounded edges and a gloss, one mould
+// each, about 1 high and standing on 0. An eighth, a pair of eighths, a sixteenth, a pair of sixteenths, a quarter, a clef
 export const NOTES = 6;
-export function noteTex(kind = 0) {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  const headAt = (a, b) => { x.moveTo(a + 17, b - 7); x.ellipse(a, b, 18, 13, -0.42, 0, 6.3); }, stem = (a, b, top) => x.rect(a + 9.5, top, 7, b - top - 3);
-  const flag = (a, b) => { x.moveTo(a, b); x.bezierCurveTo(a + 3, b + 20, a + 31, b + 24, a + 24, b + 54); x.bezierCurveTo(a + 23, b + 38, a + 13, b + 31, a, b + 28); x.closePath(); };
-  const beam = (a, b, y0, y1, t = 12) => { x.moveTo(a, y0); x.lineTo(b, y1); x.lineTo(b, y1 + t); x.lineTo(a, y0 + t); x.closePath(); };
-  const shape = [
-    () => { headAt(48, 98); stem(48, 98, 18); flag(64, 18); },
-    () => { headAt(32, 100); stem(32, 100, 32); headAt(86, 90); stem(86, 90, 22); beam(41.5, 102.5, 30, 20); },
-    () => { headAt(48, 100); stem(48, 100, 12); flag(64, 12); flag(64, 34); },
-    () => { headAt(32, 102); stem(32, 102, 28); headAt(86, 92); stem(86, 92, 18); beam(41.5, 102.5, 26, 16, 10); beam(41.5, 102.5, 43, 33, 10); },
-    () => { headAt(56, 98); stem(56, 98, 18); },
-  ][kind];
-  x.lineJoin = x.lineCap = 'round'; const dark = 'rgba(60,30,60,.4)';
-  if (shape) { x.beginPath(); shape(); x.strokeStyle = dark; x.lineWidth = 5; x.stroke(); x.fillStyle = '#fff'; x.fill(); }
-  else {
-    const clef = new Path2D('M60 78C52 76 50 65 59 62C70 58 80 67 77 78C74 91 54 93 46 82C36 67 50 53 60 43C72 31 73 10 65 10C56 10 54 28 57 44L67 104C69 118 50 120 50 108'), dot = new Path2D('M50 101a6 6 0 1 0 .1 0Z');
-    x.strokeStyle = dark; x.lineWidth = 12; x.stroke(clef); x.lineWidth = 5; x.stroke(dot); x.strokeStyle = x.fillStyle = '#fff'; x.lineWidth = 7; x.stroke(clef); x.fill(dot);
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+const T = 0.17, solid = (sh, z = 0, t = T, b = 0.045) => new THREE.ExtrudeGeometry(sh, { depth: t - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 10 }).translate(0, 0, z - t / 2 + b);
+const poly = (...q) => new THREE.Shape(q.map(p => new THREE.Vector2(...p)));
+const headAt = (x, y) => { const g = new THREE.SphereGeometry(1, 20, 14); g.scale(0.185, 0.135, 0.125).rotateZ(0.42).translate(x, y, 0); return g.toNonIndexed(); };
+const stem = (x, y, top) => { const g = new THREE.CapsuleGeometry(0.036, top - y - 0.072, 4, 10); g.translate(x + 0.145, (y + top) / 2, 0); return g.toNonIndexed(); };
+const flag = (x, y) => { const s = new THREE.Shape(); s.moveTo(x, y); s.bezierCurveTo(x + 0.04, y - 0.17, x + 0.32, y - 0.2, x + 0.24, y - 0.5); s.bezierCurveTo(x + 0.22, y - 0.35, x + 0.12, y - 0.3, x, y - 0.29); s.closePath(); return solid(s, 0, 0.1, 0.03); };
+const beam = (x0, x1, y0, y1, h) => solid(poly([x0, y0 - h], [x1, y1 - h], [x1, y1], [x0, y0]), 0, 0.15, 0.035);
+export function noteGeo(kind) {
+  const L = [
+    () => [headAt(-0.1, 0.14), stem(-0.1, 0.16, 1), flag(0.045, 1)],
+    () => [headAt(-0.24, 0.13), stem(-0.24, 0.15, 0.9), headAt(0.26, 0.22), stem(0.26, 0.24, 1), beam(-0.131, 0.441, 0.9, 1, 0.17)],
+    () => [headAt(-0.1, 0.14), stem(-0.1, 0.16, 1.05), flag(0.045, 1.05), flag(0.045, 0.83)],
+    () => [headAt(-0.24, 0.13), stem(-0.24, 0.15, 0.94), headAt(0.26, 0.22), stem(0.26, 0.24, 1.04), beam(-0.131, 0.441, 0.94, 1.04, 0.125), beam(-0.131, 0.441, 0.74, 0.84, 0.115)],
+    () => [headAt(-0.07, 0.14), stem(-0.07, 0.16, 1)],
+    () => { const S = new THREE.Path(), at = (x, y) => [(x - 62) / 95, (122 - y) / 95], go = (...q) => { const v = []; for (let i = 0; i < 6; i += 2) v.push(...at(q[i], q[i + 1])); S.bezierCurveTo(...v); };
+      S.moveTo(...at(60, 78)); go(52, 76, 50, 65, 59, 62); go(70, 58, 80, 67, 77, 78); go(74, 91, 54, 93, 46, 82); go(36, 67, 50, 53, 60, 43); go(72, 31, 73, 10, 65, 10); go(56, 10, 54, 28, 57, 44); S.lineTo(...at(67, 104)); go(69, 118, 50, 120, 50, 108);
+      const c = new THREE.CatmullRomCurve3(S.getSpacedPoints(60).map((q, i) => new THREE.Vector3(q.x, q.y, 0.05 * Math.sin(i * 0.21)))), end = (q, r) => new THREE.SphereGeometry(r, 14, 10).translate(...at(...q), 0).toNonIndexed();
+      return [new THREE.TubeGeometry(c, 90, 0.042, 8).toNonIndexed(), end([52, 107], 0.075), end([60, 78], 0.045)]; },
+  ][kind]().map(g => g.index ? g.toNonIndexed() : g);
+  const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3]]) { const all = L.map(q => q.attributes[k].array), out = new Float32Array(all.reduce((a, q) => a + q.length, 0)); let o = 0; for (const q of all) { out.set(q, o); o += q.length; } g.setAttribute(k, new THREE.BufferAttribute(out, n)); }
+  return g;
+}
+// lacquer in the line's colour: a light of its own at the edges, and the small bright window every glossy thing carries
+export function noteMat(color, light) {
+  const m = new THREE.MeshStandardMaterial({ color, emissive: light, emissiveIntensity: 0.22, roughness: 0.28 });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      { vec3 nn = normalize(normal), vv = normalize(vViewPosition); float ed = 1.0 - clamp(dot(nn, vv), 0.0, 1.0), up = smoothstep(-0.6, 0.9, nn.y);
+        diffuseColor.rgb *= mix(vec3(0.62, 0.46, 0.62), vec3(1.0), up); totalEmissiveRadiance *= mix(0.5, 1.3, up);
+        totalEmissiveRadiance += vec3(0.95, 0.85, 0.9) * (0.75 * smoothstep(0.9, 0.97, dot(nn, normalize(vec3(-0.35, 0.55, 0.76)))) + 0.35 * ed * ed * ed * up); }`)
+    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = -4.0;'); };
+  m.customProgramCacheKey = () => 'note'; return m;
 }
