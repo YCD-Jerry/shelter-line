@@ -206,6 +206,9 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0, on = false) {
 }
 
 // ---------------------------------------------------------------- one run
+// origin: the first beat of this try (the chosen place, or further back once the top bar was dragged there); dragged: the
+// top bar was used in it, so it sets no record; skipped: crowns dragged past, not taken
+let origin = START, dragged = false; const skipped = new Set(), gotCrown = c => c.taken && !skipped.has(c.beat);
 let world = null, R = null, culler = null, stream = null, making = false;    // (making: the world is being put together)
 const spent = [];
 // the flow skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
@@ -231,7 +234,8 @@ const cs = { x: 0, z: 0, y: null, shake: 0 };   // camera state
 async function newRun(cp = null, onStep = null) {
   clearTweens(); making = true;
   if (world) { world.dispose(); spent.push(release(culler)); }        // (the old world gives back what it held on the graphics card)
-  const s0 = cp ? Math.max(START, cp.respawn) : START;
+  if (!cp) { origin = START; dragged = false; skipped.clear(); } else if (cp.seek) { origin = Math.min(origin, cp.respawn); dragged = true; }
+  const s0 = cp ? Math.max(origin, cp.respawn) : START;
   world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
   // in steps, a breath between them, so that the page can move its loading bar and take a tap (it froze for seconds on a
   // phone). While this goes on nothing is drawn: the last picture stays on the screen (frame, below)
@@ -248,7 +252,7 @@ async function newRun(cp = null, onStep = null) {
   if (R.bend < 0) R.bend = BENDS.length;
   feel.reset();
   for (const gm of world.gems) if (gm.beat < s0) { gm.taken = true; gm.g.visible = false; }
-  for (const cr of world.crowns) if (cr.beat < START || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
+  for (const cr of world.crowns) if (cr.beat < origin || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
   head.visible = true; headGlow.visible = true; live.visible = true;
   placeSeg(live, h.x, h.z, h.x, h.z, h.y, h.y); head.position.set(h.x, h.y + LINE_W / 2, h.z);
   cs.y = null; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
@@ -416,11 +420,11 @@ function showCard(kind, b, pct) {
   const marks = $('progMarks'); marks.innerHTML = '';
   for (const cr of CROWNS) {
     const w = world.crowns.find(c => c.beat === cr.beat), d = document.createElement('div');
-    d.className = 'mk crown' + (w && w.taken ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
+    d.className = 'mk crown' + (w && gotCrown(w) ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
   }
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   cardAt = kind === 'end' ? -1 : placeAt(b); nameCard();
-  $('cardSub').innerHTML = gemRow(R.gems, GEMS.filter(g => g.beat >= START).length);
+  $('cardSub').innerHTML = gemRow(R.gems, GEMS.filter(g => g.beat >= origin).length);
   const rev = kind === 'fail' && !!R.crown;
   R.endCp = kind === 'end' ? lastCp() : null;
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
@@ -432,7 +436,7 @@ function showCard(kind, b, pct) {
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
   // by hand, count.
-  const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
+  const counts = !AUTO && !R.usedAuto && !dragged && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
   if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk best'; m.style.left = best + '%'; m.textContent = `${t('bestMark')} ${best}%`; marks.appendChild(m); }      // how far the best run came, on the same bar
@@ -448,7 +452,7 @@ function showCard(kind, b, pct) {
 
 async function startRun() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // (Space must not press the button last clicked)
-  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false;
+  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false; grabOn();
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
   else await music.start(R.start);
@@ -496,7 +500,7 @@ function prepRun() { if (state !== 'fail' || building) return; build(R.crown || 
 function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
 function finish() {
   state = 'end'; since = performance.now();
-  if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
+  if (!AUTO && !dragged && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
   if (!silent) music.stop(2.6); wake(false);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);
@@ -594,7 +598,7 @@ function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`; $('volV').textContent = vol.value + '%'; paint(vol); paint(lat);
-  seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : '';
+  seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : ''; if (SET.bars !== 'never') $('barNote').textContent += t('bn_drag'); grabOn();
   $('skinNote').textContent = cleared() ? '' : t('sk_locked');
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
   $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
@@ -690,12 +694,45 @@ seek.addEventListener('input', () => { dragging = true; $('autoT').textContent =
 seek.addEventListener('change', () => { dragging = false; seekTo(seekBeat()); seek.blur(); });
 function seekTo(b) {
   if (!AUTO || building || !['play', 'pause', 'starting', 'ready'].includes(state)) return;
-  b = clamp(Math.round(b), START, END - 6);
+  b = clamp(Math.round(b), clearedOnce() ? -RUN_IN : START, END - 6);
   if (!silent) music.stop(0.15);
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
   seeking = true; state = 'fail';
   const gems = GEMS.filter(g => g.beat >= START && g.beat < b).length, good = taps.filter(x => x >= START && x < b).length;
-  build(b > START + 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+  build(Math.abs(b - START) > 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+}
+// the line along the top (Jerry 2026-12-22 04:20): once the level has been cleared by hand it can be dragged, and the game
+// goes on from there. By hand it comes in a bar before, as after a fall, and you take over where you let go. With a mouse
+// at any time (it pauses while you hold it); by touch in the pause, since in play a finger up there is a tap like any other
+const track = $('track'), grab = $('grab'), knob = $('knob');
+const clearedOnce = () => { if (Q.has('stages')) return true; try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch { return false; } };
+const grabOn = () => document.body.classList.toggle('candrag', AT === null && clearedOnce());
+const topBar = b => { $('bar').style.width = atPct(b) + '%'; knob.style.left = atPct(b) + '%'; };
+let grabbed = null;                                            // the beat under the pointer while the bar is held
+function grabTo(e) {
+  const r = track.getBoundingClientRect(); grabbed = clamp((e.clientX - r.left) / r.width * (END + RUN_IN) - RUN_IN, -RUN_IN, END - 6); topBar(grabbed);
+  const tip = $('grabTip'), w = (tip.textContent = t('nowAt', { n: stageName(placeAt(grabbed)), p: Math.floor(atPct(grabbed)) }), tip.offsetWidth / 2 + 10);
+  tip.style.left = clamp(e.clientX, w, innerWidth - w) + 'px';
+}
+grab.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); if (e.button) return;
+  if (state === 'play' && !AUTO && e.pointerType !== 'mouse') { onTap(e.timeStamp); return; }
+  if (state === 'play') pause(); if (state !== 'pause' || building) return;
+  dragging = true; track.classList.add('held'); grab.setPointerCapture(e.pointerId); grabTo(e);
+});
+grab.addEventListener('pointermove', e => { if (grabbed !== null) grabTo(e); });
+for (const ev of ['pointerup', 'pointercancel']) grab.addEventListener(ev, e => { if (grabbed === null) return;
+  const b = grabbed; grabbed = null; dragging = false; track.classList.remove('held');
+  if (ev === 'pointerup' && state === 'pause') dragTo(b); else topBar(R.lastB); });
+function dragTo(b) {
+  if (AUTO) { seekTo(b); return; }
+  b = Math.round(b); let from = Math.max(-RUN_IN, b - 4); for (const h of HOPS) if (from >= h[0] && from <= h[1]) from = h[0] - 0.5;      // (never in the middle of a jump)
+  for (const c of world.crowns) if (c.beat > b) skipped.delete(c.beat); else if (!c.taken) skipped.add(c.beat);
+  if (!silent) music.stop(0.15);
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
+  seeking = true; state = 'fail';
+  const was = (list, n) => Math.min(n, list.filter(x => x < from).length);       // what this run has really gathered before that point
+  build(from <= START + 0.5 && START === -RUN_IN ? null : { beat: b, respawn: from, gems: was(GEMS.map(g => g.beat), R.gems), good: was(taps, R.good), seek: true }, true);
 }
 function setRate(v) {
   if (!AUTO) v = 1; v = +v;
@@ -709,7 +746,7 @@ const crownMarks = CROWNS.map(c => { $('track').insertAdjacentHTML('beforeend', 
 function autoBarUpdate(b) {
   const on = AUTO && AT === null && (seeking || state === 'play' || state === 'pause' || state === 'starting');
   if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; document.body.classList.toggle('auto', on); }
-  for (const c of crownMarks) { const got = world.crowns.some(w => w.beat === c.beat && w.taken); if (got !== c.got) { c.got = got; c.el.classList.toggle('got', got); } }
+  for (const c of crownMarks) { const got = world.crowns.some(w => w.beat === c.beat && gotCrown(w)); if (got !== c.got) { c.got = got; c.el.classList.toggle('got', got); } }
   if (!on || dragging || seeking) return;
   seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b); paint(seek);
 }
@@ -947,7 +984,7 @@ function frame(now) {
   if (making) return;                                                               // (the world is being put together: the last picture stays)
   govern(ms, now);
   let b = R.lastB; if (state !== 'pause' && state !== 'starting') still = 0;
-  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
+  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > origin)) {   // paused (or about to go on): the picture holds
     if (still < 4 || still % 30 === 0) draw(); still++;         // (nothing moves: the picture stays on the screen by itself, and the device rests)
     if (window.__g) window.__g.state = state; return;
   }
@@ -1005,7 +1042,7 @@ function frame(now) {
   updateTweens(dt);
   updateCam(b, dt);
   draw(); if (!building) stream.tick(b);
-  if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
+  if (state === 'play' && R.alive) topBar(b);   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')}`; }

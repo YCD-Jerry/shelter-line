@@ -97,6 +97,7 @@ const S = {
   bn_mouse:   ['鼠标移到画面顶端或底端时出现。', 'They appear when the mouse is at the top or the bottom of the picture.', 'マウスを画面の上端か下端に動かすと出ます。'],
   bn_touch:   ['暂停时出现。', 'They appear while the game is paused.', '一時停止中に出ます。'],
   bn_never:   ['自动演示的跳转和倍速也会一起隐藏。', 'This also hides jumping and speed in auto play.', 'オートプレイの移動と速度も隠れます。'],
+  bn_drag:    ['通关以后，最上面的进度条能拖动，拖到哪儿就从哪儿继续。', ' Once you have cleared the level, drag the line along the top to go on from anywhere.', 'クリア後は、上のバーをドラッグした所から再開できます。'],
   speed:      ['倍速', 'Speed', '速度'],
   autoBar:    ['自动演示：拖动进度条跳转', 'Auto play: drag the bar to jump', 'オートプレイ：バーをドラッグで移動'],
 };

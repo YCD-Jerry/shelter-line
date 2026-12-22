@@ -68,6 +68,13 @@
   #bar { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: var(--pink); }
   #track svg { position: absolute; top: 7px; width: 15px; height: 15px; margin-left: -7.5px; color: #fff; opacity: .85; filter: drop-shadow(0 0 2px rgba(60,35,55,.6)); } #track svg.got { color: var(--gold); opacity: 1; }
   body[data-ui=title] #track, body[data-ui=card] #track, body[data-bars=never] #track, body[data-bars=hover][data-ui=play]:not(.peek-top) #track { opacity: 0; }
+  /* cleared once: it can be dragged (main.js, dragTo). The part that takes the pointer is taller than the line that is seen */
+  #grab { position: absolute; left: 0; right: 0; top: calc(-1 * var(--st)); height: calc(var(--st) + 22px); pointer-events: none; touch-action: none; cursor: grab; } .held #grab { cursor: grabbing; }
+  @media (pointer: coarse) { #grab { height: calc(var(--st) + 40px); } }
+  body.candrag:not([data-bars=never])[data-ui=pause] #grab, body.candrag[data-bars=always][data-ui=play] #grab, body.candrag[data-bars=hover][data-ui=play].peek-top #grab { pointer-events: auto; }
+  #knob { display: none; position: absolute; top: 1px; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(60,35,55,.5); transition: transform .15s; } .candrag #knob { display: block; }
+  .candrag #track:hover #knob { transform: scale(1.25); } .candrag #track.held #knob { transform: scale(1.45); background: var(--pink); }
+  #grabTip { position: absolute; top: 28px; transform: translateX(-50%); padding: 5px 13px; border-radius: 15px; background: rgba(253,247,242,.94); color: var(--ink); font: 400 14px/1.4 var(--text); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; } .held #grabTip { opacity: 1; }
   body[data-bars=never] #autoBar, body[data-bars=hover][data-ui=play]:not(.peek-low) #autoBar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s, visibility 0s .35s; }
   #btns { position: fixed; top: calc(var(--st) + 12px); right: calc(var(--sr) + 10px); z-index: 5; display: flex; }
   .ib { position: relative; width: 48px; height: 48px; font-size: 0; color: #fff; display: grid; place-items: center; opacity: .9; filter: drop-shadow(0 0 3px rgba(60,35,55,.55)); } .ib:hover { opacity: 1; } .ib svg { width: 24px; height: 24px; } .ib svg * { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
@@ -207,7 +214,7 @@
 </head>
 <body data-bars="hover">
 <canvas id="cv"></canvas>
-<div id="track"><div id="bar"></div></div>
+<div id="track"><div id="bar"></div><i id="knob"></i><div id="grab"></div><div id="grabTip"></div></div>
 <div id="title" class="layer">
   <h1 id="word" class="pass">SHELTER</h1>
   <div id="load" class="pass"><div id="loadFill"></div></div>
