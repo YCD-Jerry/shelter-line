@@ -4,6 +4,7 @@
 // world.js calls: poolWaterMat(WATER) for the water, groveBuild(ctx) in bambooSet, groveUpdate(...) every frame,
 // koiTap(x, z) on a tap, crystalGlass / edged for every green crystal there.
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 export const POOL_PAL = { sun: [0xfff1c4, 2.7, -22, -30], hs: 0xd4ecc0, hg: 0x1f3a2a, hi: 0.86, bg: 0xb2cf9e, bloom: 0.62, aces: 0.45, sat: 1.1, fog: [20, 74] };
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -35,7 +36,7 @@ export function poolWaterMat(W) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 p = vWw.xz; float n = wf(p * 0.07);
         diffuseColor.rgb = mix(vec3(0.010, 0.040, 0.036), vec3(0.030, 0.115, 0.082), smoothstep(0.3, 0.7, n));
-        float u = (p.x + p.y) * 0.70710678;
+        float u = (p.x + p.y) * 0.70710678 + 7.0 * smoothstep(13.0, 24.0, laneD(p));      // (it reaches in under the foot of the ice; off to the sides it ends sooner, over the valley)
         diffuseColor.a = smoothstep(uU.x, uU.y, u) * (1.0 - smoothstep(uU.z, uU.w, u)); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec2 p = vWw.xz;
@@ -84,7 +85,8 @@ export function edged(g0) {
   g.setAttribute('aEd', new THREE.BufferAttribute(ed, 3)); return g0.userData.edged = g;
 }
 // dark and smoky inside, veined, pale toward the points; the edges catch the light; facets turned to the sky are bright
-export function crystalGlass(m) {
+// ice: the same glass in the ice's blue, for the ones at the foot of the cliff
+export function crystalGlass(m, ice = false) {
   const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, base = pk === THREE.Material.prototype.customProgramCacheKey ? 'plain' : pk.call(m);
   m.transparent = false; m.opacity = 1; m.roughness = 0.16; m.metalness = 0;
   m.onBeforeCompile = function (sh, r) { prev.call(this, sh, r);
@@ -103,12 +105,12 @@ export function crystalGlass(m) {
         vec3 pp = vCw - V * 0.35; float hz = clamp(vCw.y / 3.2, 0.0, 1.0);
         float vein = 1.0 - smoothstep(0.0, 0.07, abs(cn(pp * vec3(2.6, 1.1, 2.6)) - 0.5)), cloud = cn(vCw * 1.7 + 9.0), facet = ch(floor(Nw * 9.0 + 0.5) + 11.0);
         float up = clamp(Nw.y, 0.0, 1.0), fr = pow(1.0 - clamp(dot(Nw, V), 0.0, 1.0), 2.5);
-        vec3 deep = mix(vec3(0.006, 0.040, 0.026), vec3(0.055, 0.21, 0.135), facet * 0.55 + cloud * 0.25 + hz * 0.2), pale = vec3(0.74, 0.96, 0.82);
+        vec3 deep = mix(${ice ? 'vec3(0.03, 0.08, 0.34), vec3(0.16, 0.34, 0.88)' : 'vec3(0.006, 0.040, 0.026), vec3(0.055, 0.21, 0.135)'}, facet * 0.55 + cloud * 0.25 + hz * 0.2), pale = ${ice ? 'vec3(0.72, 0.88, 1.0)' : 'vec3(0.74, 0.96, 0.82)'};
         vec3 body = mix(deep, pale, clamp(hz * hz * 0.30 + up * 0.35 + step(0.82, facet) * 0.45, 0.0, 1.0));
         vec3 ew = vEd / max(fwidth(vEd), vec3(1e-4)); float ed = 1.0 - smoothstep(0.3, 1.6, min(ew.x, min(ew.y, ew.z))); ed *= 1.0 - 0.75 * smoothstep(0.012, 0.05, max(fwidth(vEd.x), max(fwidth(vEd.y), fwidth(vEd.z))));
         diffuseColor.rgb = body * mix(vec3(1.0), diffuseColor.rgb, 0.25) * 0.42;
         totalEmissiveRadiance = totalEmissiveRadiance * (0.25 + pale * 0.8) + body * 0.10 + pale * (vein * 0.10 + ed * (0.10 + 0.55 * facet) + fr * 0.22) * (0.35 + 0.65 * hz + 0.3 * facet); }`); };
-  m.customProgramCacheKey = () => base + '|glass1';
+  m.customProgramCacheKey = () => base + (ice ? '|glassI' : '|glass1');
   m.needsUpdate = true; return m;
 }
 
@@ -212,3 +214,5 @@ export function groveUpdate(beat, dt, t, head) {
       M.compose(v.set(wrap(c.x + Math.sin(w * 0.7) * 0.8, head.x + 5), y, wrap(c.z + Math.cos(w * 0.6) * 0.8, head.z + 5)), q.setFromEuler(e.set(Math.sin(w) * 0.9, w * 0.5, Math.cos(w * 1.1) * 0.7)), sv.setScalar(c.s * k + 1e-4)); S.fall.setMatrixAt(i, M); }); S.fall.instanceMatrix.needsUpdate = true; }
 }
 export function koiTap(x, z) { if (S) for (const k of S.K) if (Math.hypot(k.x - x, k.z - z) < 10) k.boost = 1; }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [S]); held([LANE]);

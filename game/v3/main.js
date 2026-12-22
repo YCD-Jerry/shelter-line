@@ -16,17 +16,18 @@ import { Post } from '../engine/post.js';
 import { lineLook, barGeo, openBar, LINEU } from './linelook.js';   // the line's body and finish
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
-import { Steer, Judge } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
+import { Steer, Judge, flip } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
 import { warmUp, compileAll } from './warm.js';
 import { pack, strip } from './pack.js';            // the finished shapes, made lighter
-import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
+import { Culler } from './cull.js';       // (only what can be seen is worked on)
+import { Rewind } from './rewind.js';
 import { Stream } from './stream.js';              // (what lies ahead goes to the graphics card a little at a time)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
-import { countTo, loadTo, paint, openPage, drawPlaces, gemRow, showBars } from './ui.js';      // (the look of the screens)
+import { countTo, loadTo, paint, openPage, drawPlaces, gemCount, standCrowns, showBars } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -51,7 +52,7 @@ const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 let statusKey = 'loading';
 const setStatus = k => { statusKey = k; const quiet = k === 'loading' || k === 'credit' || k === 'mute' || k === 'noMusic';   // (nothing the player has to do: it says "loading" until the level is ready, then goes)
-  $('status').classList.toggle('quiet', quiet); $('status').textContent = t(quiet ? 'loading' : k); };
+  $('status').textContent = quiet ? '' : t(k); };
 
 const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-cache' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
@@ -206,8 +207,10 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0, on = false) {
 }
 
 // ---------------------------------------------------------------- one run
-let world = null, R = null, culler = null, stream = null, making = false;    // (making: the world is being put together)
-const spent = [];
+// origin: the first beat of this try (the chosen place, or further back once the top bar was dragged there); dragged: the
+// top bar was used in it, so it sets no record; skipped: crowns dragged past, not taken
+let origin = START, dragged = false; const skipped = new Set(), gotCrown = c => c.taken && !skipped.has(c.beat);
+let world = null, R = null, culler = null, stream = null, asBuilt = null, making = false;    // (making: the world is being put together, or put back)
 // the flow skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
 const sunV = new THREE.Vector3();
 function lineLight(b, L) {
@@ -226,31 +229,45 @@ let shN = 0; renderer.shadowMap.autoUpdate = false;
 const draw = () => { culler.shadowNow = renderer.shadowMap.needsUpdate = shN++ % (GOV && state === 'play' ? SHADE[GOV.i] : 1) === 0; culler.risen = world.risen; culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, y: null, shake: 0 };   // camera state
+// the title's own view of the bedroom: low, along the room, with the light of the haze where the name stands. When the run
+// starts the camera rises from it to the play camera in one sweep (hero: 1 = the title's view)
+const HERO = { wide: { p: [-11, 7, 1.6], l: [6, 2.4, 3.8], fov: 34 }, tall: { p: [-11, 7.4, 0.6], l: [6, 3.4, 4.4], fov: 56 } }, heroP = new THREE.Vector3(), heroT = new THREE.Vector3(); let hero = START === -RUN_IN && AT === null ? 1 : 0;
 // a run from the start, or (cp) from a crown taken in the last run: it starts on the bar before the crown, which runs
 // by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
 async function newRun(cp = null, onStep = null) {
   clearTweens(); making = true;
-  if (world) { world.dispose(); spent.push(release(culler)); }        // (the old world gives back what it held on the graphics card)
-  const s0 = cp ? Math.max(START, cp.respawn) : START;
-  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
+  if (!cp) { origin = START; dragged = false; skipped.clear(); } else if (cp.seek) { origin = Math.min(origin, cp.respawn); dragged = true; }
+  const s0 = cp ? Math.max(origin, cp.respawn) : START;
   // in steps, a breath between them, so that the page can move its loading bar and take a tap (it froze for seconds on a
   // phone). While this goes on nothing is drawn: the last picture stays on the screen (frame, below)
-  { let t = performance.now(), k = 0; for (const L of [world.steps, pack(world.root)]) for (const s of L) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
-  window.__world = world;
-  culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, s0, END + 8);
+  const inSteps = async (...jobs) => { let t = performance.now(), k = 0; for (const L of jobs) for (const s of L) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } };
+  // the level is built once. Every other run is in the same one, put back to how it stood at first (rewind.js)
+  const opening = !world;
+  if (opening) {
+    world = window.__world = new World(scene, P, { startBeat: null, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
+    await inSteps(world.steps, pack(world.root));
+    culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, -RUN_IN, END + 8); stream.start = s0;
+    updateTweens(1e3);                                          // (what the building itself set going, her bedside lamp coming on, is done)
+    asBuilt = new Rewind([world], [scene, P, culler, stream]); await inSteps(asBuilt.take()); culler.mark();
+  } else { await inSteps(asBuilt.back()); culler.back(); stream.back(s0); }
+  world.skipTo(s0); culler.again(); stream.floor = s0;
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const st = new Steer(P, s0), h = st.head(s0), turnOver = cp ? cp.beat : s0;       // (turnOver: from here on the taps are the player's)
   let mine = st.next; while (mine <= LASTC && P[mine].beat < turnOver - 0.001) mine++;
   const first = mine <= LASTC ? P[mine].beat : turnOver;
+  const got = cp ? cp.got.filter(g => g < s0) : [];                                   // (the gems this try has: the ones on the run-up are there to be taken again)
   R = { mode: 'path', st, autoK: st.next, buf: null, tapB: -Infinity,
-    head: { x: h.x, z: h.z, y: h.y }, dir: h.dir, alive: true, good: cp ? cp.good : 0, gems: cp ? cp.gems : 0, lastB: s0, start: s0,
+    head: { x: h.x, z: h.z, y: h.y }, dir: h.dir, alive: true, good: cp ? cp.good : 0, got, gems: got.length, lastB: s0, start: s0,
     crown: cp, revived: !!cp, usedAuto: false, assist: first, bend: BENDS.findIndex(k => k > s0) };      // (assist: before the first corner that is the player's, taps do nothing: a second press of the start button used to end the run)
   if (R.bend < 0) R.bend = BENDS.length;
   feel.reset();
   for (const gm of world.gems) if (gm.beat < s0) { gm.taken = true; gm.g.visible = false; }
-  for (const cr of world.crowns) if (cr.beat < START || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
+  for (const cr of world.crowns) if (cr.beat < origin || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
   head.visible = true; headGlow.visible = true; live.visible = true;
   placeSeg(live, h.x, h.z, h.x, h.z, h.y, h.y); head.position.set(h.x, h.y + LINE_W / 2, h.z);
+  // what eases into its colour or place over a second or so (the last places' sky came up out of black) is there already
+  // (the first time the title is up meanwhile)
+  if (!opening && s0 > -RUN_IN) { updateCam(s0, 1); for (let i = 0; i < 2; i++) world.update(s0, 1, R.head, cam.position); }
   cs.y = null; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
 }
 // the shaders, one draw of each kind of thing, then what the first bars show; the rest follows as the line runs (stream.js)
@@ -279,6 +296,14 @@ function stepLine(b) {
   const h = st.head(b); R.head.x = h.x; R.head.z = h.z; R.head.y = h.y || 0; R.dir = h.dir;
 }
 const judge = new Judge(WIN, SPB); let judgeLat = null;
+// a line that ran off after a wrong tap (a finger that bounced, two hasty taps) and is turned the right way again while it
+// is still beside the way: the corner that comes next, or 0. It is on the route again from there: its taps, jumps and
+// answers count (2026-12-22: it used to run on beside the way to the end, and picked up nothing any more)
+function wayBack(b) {
+  const h = R.st.head(b), dir = flip(h.dir); let j = 0; while (j < LASTC && P[j + 1].beat <= b) j++;
+  if (P[j].dir !== dir) { if (j >= LASTC || P[j + 1].beat - b > WIN) return 0; j++; }          // (turned a little before the corner)
+  return !hopAt(b) && Math.abs((h.y || 0) - yAt(P, b)) < 0.3 && distToPath(P, h.x, h.z, b - 6, b + 6) <= STRAY ? j + 1 : 0;
+}
 function turnAt(b, strong) {
   const h = R.st.head(b), k = R.st.turn(b); newPiece();
   R.good++; world.react(k); noteBurst(); feel.tap(h.x, h.y, h.z, strong, isAmber(P[k].beat));
@@ -300,7 +325,10 @@ function tapAt(bt, hand = false) {
   }
   // a tap with no corner to go with it: the line turns right here, off the route
   R.tapB = bt; stepLine(now);
-  st.leave(now, true); newPiece(); R.mode = 'free'; noteBurst(); return true;
+  const back = R.mode === 'free' ? wayBack(now) : 0;
+  if (back) { st.join(now, back); newPiece(); R.mode = 'path'; while (R.bend < BENDS.length && BENDS[R.bend] <= now) R.bend++; }
+  else { st.leave(now, true); newPiece(); R.mode = 'free'; }
+  noteBurst(); return true;
 }
 
 // ---------------------------------------------------------------- music and flow
@@ -325,7 +353,9 @@ function showStages() {
 }
 function showBest() {                                  // the title's own line of the record
   const v = getBest(), row = $('bestRow'); row.textContent = ''; if (!v) return;
-  row.append(t('best', { p: v })); if (cleared()) { const s = document.createElement('span'); s.textContent = t('perfect'); row.append(s); }
+  let g = null; try { g = localStorage.getItem(GEMS_KEY); } catch {}
+  row.innerHTML = `<div class="run"><div class="fill" style="width:${v}%"></div></div><div class="facts"><span>${t('best', { p: v })}</span>${g === null ? '' : `<span class="gems">${gemCount(+g, GEMS.length)}</span>`}</div>`;
+  { const at = CROWNS.map(c => atPct(c.beat)); standCrowns(row.firstChild, at, at.map(p => p <= v)); }
 }
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
@@ -357,7 +387,7 @@ $('file').addEventListener('change', async e => {
 $('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('noMusic'); ready(); });
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
-for (const id of ['retryBtn', 'reviveBtn']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['retryBtn', 'reviveBtn', 'cardPlaces', 'cardHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
 $('retryBtn').addEventListener('click', e => { e.stopPropagation(); retry(); });
 $('reviveBtn').addEventListener('click', e => { e.stopPropagation();
   if (state === 'end' && R.endCp && !building) { build(R.endCp, true); return; }   // after the end: back to the last revive point (the second choice)
@@ -367,16 +397,17 @@ $('reviveBtn').addEventListener('click', e => { e.stopPropagation();
 function lastCp() {
   if (R.crown) return R.crown;
   const all = [...CROWNS, ...SAVES].filter(c => c.beat > R.start + 4 && c.beat < END).sort((a, b) => a.beat - b.beat), c = all[all.length - 1];
-  return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
+  return c ? { beat: c.beat, respawn: c.respawn, got: GEMS.map(g => g.beat).filter(g => g >= START && g < c.beat), good: 0, save: SAVES.includes(c) } : null;
 }
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const BEST_KEY = 'shelter.best';
+const GEMS_KEY = 'shelter.gems';                       // (the most diamonds in one try from the start, for the title)
 const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
 const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} };
 // confetti and a meteor shower over the result card, on a canvas of their own (index.html #fxc)
 const celebrate = (() => {
   const cv = $('fxc'), g = cv.getContext('2d'), bits = [], stars = []; let run = false, last = 0, mEnd = 0;
-  const COLS = ['#ffd37a', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
+  const COLS = ['#ffd9e8', '#ff9ec4', '#ffffff', '#9fd8ff', '#c7a8ff', '#ffb48a'];
   const size = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
   const tick = (t) => {
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; const W = innerWidth, H = innerHeight;
@@ -413,14 +444,10 @@ const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
 let cardKey = 'h_retry', cardAt = -1;
 const nameCard = () => { $('cardWhere').textContent = cardAt < 0 ? t('clearedRun') : t('stoppedAt', { n: stageName(cardAt) }); };
 function showCard(kind, b, pct) {
-  const marks = $('progMarks'); marks.innerHTML = '';
-  for (const cr of CROWNS) {
-    const w = world.crowns.find(c => c.beat === cr.beat), d = document.createElement('div');
-    d.className = 'mk crown' + (w && w.taken ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
-  }
+  const got = CROWNS.map(cr => { const w = world.crowns.find(c => c.beat === cr.beat); return !!(w && gotCrown(w)); });
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
   cardAt = kind === 'end' ? -1 : placeAt(b); nameCard();
-  $('cardSub').innerHTML = gemRow(R.gems, GEMS.filter(g => g.beat >= START).length);
+  { const all = GEMS.filter(g => g.beat >= origin).length; $('cardSub').innerHTML = gemCount(R.gems, all); }
   const rev = kind === 'fail' && !!R.crown;
   R.endCp = kind === 'end' ? lastCp() : null;
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
@@ -428,27 +455,30 @@ function showCard(kind, b, pct) {
   $('retryBtn').parentNode.insertBefore(rev ? $('reviveBtn') : $('retryBtn'), rev ? $('retryBtn') : $('reviveBtn'));
   if (rev) $('reviveTxt').textContent = t('revive');
   if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
+  $('reviveBtn').classList.toggle('last', !rev); $('retryBtn').classList.toggle('last', rev); $('cardPlaces').hidden = rev || !!R.endCp;      // (three at most: with nothing to go back to, the places take the third seat)
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
   // (Jerry 2026-12-21 11:11) a new best: confetti and a word; a perfect clear (all three crowns, every diamond, from the
   // first bar by hand and never revived: a revive rules it out) brings a meteor shower. Only runs from the start, played
   // by hand, count.
-  const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
+  const counts = !AUTO && !R.usedAuto && !dragged && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
-  if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk best'; m.style.left = best + '%'; m.textContent = `${t('bestMark')} ${best}%`; marks.appendChild(m); }      // how far the best run came, on the same bar
+  const mark = counts && !rec && best > pct && best < 100 ? best : 0; if (mark) $('cardWhere').textContent += ` · ${t('bestMark')} ${best}%`;      // how far the best run came, on the same bar
   if (rec) setBest(pct);
+  if (counts) try { if (R.gems > (+localStorage.getItem(GEMS_KEY) || 0) || localStorage.getItem(GEMS_KEY) === null) localStorage.setItem(GEMS_KEY, String(R.gems)); } catch {}
   if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
-  const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
+  const badge = $('cardBadge');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
-  $('cardBig').classList.toggle('gold', kind === 'end'); $('cardWhere').hidden = perfect || demo;
+  $('cardWhere').hidden = perfect || demo;
   setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); countTo($('cardBig'), pct); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
+    standCrowns($('cardProg'), CROWNS.map(c => atPct(c.beat)), got, mark);        // the crowns light up as the line reaches them
     if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
 async function startRun() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // (Space must not press the button last clicked)
-  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false;
+  state = 'starting'; if (!AUTO) music.rate = 1; seeking = false; grabOn();
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
   if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
   else await music.start(R.start);
@@ -474,8 +504,10 @@ function fail(b) {
 }
 // Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
 // your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
-// (Jerry 2026-12-21 11:18) building the world again for a revive or a new try takes a moment: a loading bar on the card
-// shows it, and a tap in the meantime starts the run as soon as it is ready (not half built, which stuttered)
+// (Jerry 2026-12-22 06:23: the wait after a fall was far too long, and never the same.) Nothing is built again: the level
+// is put back to how it stood (newRun, rewind.js), and what the first bars show is still on the graphics card, or goes
+// there now (stream.js). A tap in the meantime starts the run as soon as that is done. The bar on the card is only
+// for a device that needs longer than a moment
 let building = false, pendingGo = false, retryAfter = false;
 function cardLoad(k) {
   const box = $('cardLoad'), f = box.firstElementChild;
@@ -483,20 +515,20 @@ function cardLoad(k) {
   f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => { if (!building) box.classList.add('done'); }, 450);
 }
 function build(cp, go) {
-  building = true; pendingGo = go; cardLoad(0.04);
-  setTimeout(async () => {                                    // (a beat for the bar to be drawn before the world is built)
-    await newRun(cp, k => cardLoad(0.06 + 0.64 * k)); state = 'ready'; since = performance.now(); cardLoad(0.72);
-    prepare(k => cardLoad(0.72 + 0.27 * k))
-      .then(() => { for (const f of spent.splice(0)) f(scene); building = false; cardLoad(1);
+  building = true; pendingGo = go; let shown = false; const t0 = performance.now(), bar = (k) => { if (!shown && performance.now() - t0 > 500) { shown = true; cardLoad(0.04); } if (shown) cardLoad(k); };
+  setTimeout(async () => {
+    await newRun(cp, k => bar(0.06 + 0.4 * k)); state = 'ready'; since = performance.now();
+    stream.flush(k => bar(0.5 + 0.49 * k))
+      .then(() => { building = false; if (shown) cardLoad(1);
         if (retryAfter) { retryAfter = false; build(null, true); return; }
         if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
-  }, 60);
+  }, 0);
 }
 function prepRun() { if (state !== 'fail' || building) return; build(R.crown || null, false); }
 function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
 function finish() {
   state = 'end'; since = performance.now();
-  if (!AUTO && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
+  if (!AUTO && !dragged && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
   if (!silent) music.stop(2.6); wake(false);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);
@@ -569,11 +601,11 @@ pauseBtn.addEventListener('click', e => { e.stopPropagation(); togglePause(); pa
 // ---------------------------------------------------------------- settings (Jerry 2026-12-21 13:11)
 const setL = $('settings');
 let setOpen = false;
-function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
+function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); sheetWords(); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
 function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
 setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
 $('startBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'title' && $('hint').style.display !== 'none') startRun(); });
-for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
+for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['cardPlaces', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
 $('cardHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
 const sheetWords = () => applyDom($('sheet'));      // (the sheet's own title changes with its page)
 $('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
@@ -594,7 +626,7 @@ function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`; $('volV').textContent = vol.value + '%'; paint(vol); paint(lat);
-  seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : '';
+  seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : ''; if (SET.bars !== 'never') $('barNote').textContent += t('bn_drag'); grabOn();
   $('skinNote').textContent = cleared() ? '' : t('sk_locked');
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
   $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
@@ -625,7 +657,7 @@ if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           //
 $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
-  for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
+  for (const k of [BEST_KEY, GEMS_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
   lockSkins(); showSettings(); showBest();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
@@ -669,7 +701,7 @@ function langSegs() {
     seg(id, LANG); }
 }
 function relang() {
-  applyDom(); langSegs(); setStatus(statusKey);
+  applyDom(); langSegs(); if (START > -RUN_IN) $('subT').textContent = stageName(placeAt(START + RUN_IN)); setStatus(statusKey);
   $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
   showStages(); showBest(); nameCard(); if (state === 'pause') $('pauseWhere').textContent = whereNow();
@@ -690,12 +722,45 @@ seek.addEventListener('input', () => { dragging = true; $('autoT').textContent =
 seek.addEventListener('change', () => { dragging = false; seekTo(seekBeat()); seek.blur(); });
 function seekTo(b) {
   if (!AUTO || building || !['play', 'pause', 'starting', 'ready'].includes(state)) return;
-  b = clamp(Math.round(b), START, END - 6);
+  b = clamp(Math.round(b), clearedOnce() ? -RUN_IN : START, END - 6);
   if (!silent) music.stop(0.15);
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
   seeking = true; state = 'fail';
-  const gems = GEMS.filter(g => g.beat >= START && g.beat < b).length, good = taps.filter(x => x >= START && x < b).length;
-  build(b > START + 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+  const got = GEMS.map(g => g.beat).filter(g => g >= START && g < b), good = taps.filter(x => x >= START && x < b).length;
+  build(Math.abs(b - START) > 0.5 ? { beat: b, respawn: b, got, good, seek: true } : null, true);
+}
+// the line along the top (Jerry 2026-12-22 04:20): once the level has been cleared by hand it can be dragged, and the game
+// goes on from there. By hand it comes in a bar before, as after a fall, and you take over where you let go. With a mouse
+// at any time (it pauses while you hold it); by touch in the pause, since in play a finger up there is a tap like any other
+const track = $('track'), grab = $('grab'), knob = $('knob');
+const clearedOnce = () => { if (Q.has('stages')) return true; try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch { return false; } };
+const grabOn = () => document.body.classList.toggle('candrag', AT === null && clearedOnce());
+const topBar = b => { $('bar').style.width = atPct(b) + '%'; knob.style.left = atPct(b) + '%'; };
+let grabbed = null;                                            // the beat under the pointer while the bar is held
+function grabTo(e) {
+  const r = track.getBoundingClientRect(); grabbed = clamp((e.clientX - r.left) / r.width * (END + RUN_IN) - RUN_IN, -RUN_IN, END - 6); topBar(grabbed);
+  const tip = $('grabTip'), w = (tip.textContent = t('nowAt', { n: stageName(placeAt(grabbed)), p: Math.floor(atPct(grabbed)) }), tip.offsetWidth / 2 + 10);
+  tip.style.left = clamp(e.clientX, w, innerWidth - w) + 'px';
+}
+grab.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation(); if (e.button) return;
+  if (state === 'play' && !AUTO && e.pointerType !== 'mouse') { onTap(e.timeStamp); return; }
+  if (state === 'play') pause(); if (state !== 'pause' || building) return;
+  dragging = true; track.classList.add('held'); grab.setPointerCapture(e.pointerId); grabTo(e);
+});
+grab.addEventListener('pointermove', e => { if (grabbed !== null) grabTo(e); });
+for (const ev of ['pointerup', 'pointercancel']) grab.addEventListener(ev, e => { if (grabbed === null) return;
+  const b = grabbed; grabbed = null; dragging = false; track.classList.remove('held');
+  if (ev === 'pointerup' && state === 'pause') dragTo(b); else topBar(R.lastB); });
+function dragTo(b) {
+  if (AUTO) { seekTo(b); return; }
+  b = Math.round(b); let from = Math.max(-RUN_IN, b - 4); for (const h of HOPS) if (from >= h[0] && from <= h[1]) from = h[0] - 0.5;      // (never in the middle of a jump)
+  for (const c of world.crowns) if (c.beat > b) skipped.delete(c.beat); else if (!c.taken) skipped.add(c.beat);
+  if (!silent) music.stop(0.15);
+  $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
+  seeking = true; state = 'fail';
+  const was = (list, n) => Math.min(n, list.filter(x => x < from).length);       // what this run has really gathered before that point
+  build(from <= START + 0.5 && START === -RUN_IN ? null : { beat: b, respawn: from, got: R.got, good: was(taps, R.good), seek: true }, true);
 }
 function setRate(v) {
   if (!AUTO) v = 1; v = +v;
@@ -709,7 +774,7 @@ const crownMarks = CROWNS.map(c => { $('track').insertAdjacentHTML('beforeend', 
 function autoBarUpdate(b) {
   const on = AUTO && AT === null && (seeking || state === 'play' || state === 'pause' || state === 'starting');
   if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; document.body.classList.toggle('auto', on); }
-  for (const c of crownMarks) { const got = world.crowns.some(w => w.beat === c.beat && w.taken); if (got !== c.got) { c.got = got; c.el.classList.toggle('got', got); } }
+  for (const c of crownMarks) { const got = world.crowns.some(w => w.beat === c.beat && gotCrown(w)); if (got !== c.got) { c.got = got; c.el.classList.toggle('got', got); } }
   if (!on || dragging || seeking) return;
   seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b); paint(seek);
 }
@@ -886,6 +951,12 @@ function updateCam(b, dt) {
     camP.set(camT.x + Math.cos(pit) * Math.cos(yaw) * r, camT.y + Math.sin(pit) * r, camT.z + Math.cos(pit) * Math.sin(yaw) * r);
     fov = lerp(fov, shot.fov, e);
   }
+  if (hero > 0) {
+    if (state !== 'title') hero = clamp(1 - (b + RUN_IN) / 1.7, 0, hero);   // done before the first corner
+    const H = portrait ? HERO.tall : HERO.wide, e = smoother(hero), q = performance.now() / 1000, sw = SET.calm ? 0 : 1, h0 = posAt(P, -RUN_IN);
+    heroP.set(h0.x + H.p[0] + Math.sin(q * 0.23) * 0.22 * sw, H.p[1] + Math.sin(q * 0.17) * 0.12 * sw, h0.z + H.p[2] + Math.cos(q * 0.2) * 0.3 * sw); heroT.set(h0.x + H.l[0], H.l[1], h0.z + H.l[2]);
+    camP.lerp(heroP, e); camT.lerp(heroT, e); fov = lerp(fov, H.fov, e); camP.y += 5 * Math.sin(Math.PI * e);   // (over the bed, not through it)
+  }
   if (state === 'play' || state === 'end') fov += breath(b) * (1 - (sw ? clamp(sw.w, 0, 1) : 0));   // (a special shot has its own motion)
   const o = window.__camOverride;                         // self-check: look at one thing up close ({ pos, look, fov } arrays)
   if (o) { camP.fromArray(o.pos); camT.fromArray(o.look); fov = o.fov || fov; }
@@ -947,7 +1018,7 @@ function frame(now) {
   if (making) return;                                                               // (the world is being put together: the last picture stays)
   govern(ms, now);
   let b = R.lastB; if (state !== 'pause' && state !== 'starting') still = 0;
-  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
+  if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > origin)) {   // paused (or about to go on): the picture holds
     if (still < 4 || still % 30 === 0) draw(); still++;         // (nothing moves: the picture stays on the screen by itself, and the device rests)
     if (window.__g) window.__g.state = state; return;
   }
@@ -966,15 +1037,16 @@ function frame(now) {
       const d = distToPath(P, R.head.x, R.head.z, b - 6, b + 6);
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }
-    for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; }   // no words on screen (Jerry, 2026-12-16)
+    for (const gm of world.gems) if (!gm.taken && R.alive && b >= gm.beat) { world.takeGem(gm); R.got.push(gm.beat); R.gems = R.got.length; }   // no words on screen (Jerry, 2026-12-16)
+    // passing the point is enough for all three, wherever the line is beside the way (Jerry 2026-12-22: a crown need not be touched)
     // a crown or a save point is a place to come back to only when it was played by hand (Jerry 2026-12-20: the auto line,
     // left running, must not give revive points further on than he has played)
-    for (const cr of world.crowns) if (!cr.taken && R.mode === 'path' && b >= cr.beat) {      // a crown: a fall after this goes back to it
+    for (const cr of world.crowns) if (!cr.taken && R.alive && b >= cr.beat) {      // a crown: a fall after this goes back to it
       world.takeCrown(cr); R.crownTaken = true;
-      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, gems: R.gems, good: R.good };
+      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, got: [...R.got], good: R.good };
     }
-    if (!AUTO || MUTE) for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
-      R.crown = { beat: sv.beat, respawn: sv.respawn, gems: R.gems, good: R.good, save: true };
+    if (!AUTO || MUTE) for (const sv of SAVES) if (R.alive && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
+      R.crown = { beat: sv.beat, respawn: sv.respawn, got: [...R.got], good: R.good, save: true };
     if (AUTO) R.usedAuto = true;                                // (a run the auto line helped never counts for a record)
     if (R.alive && b >= END) finish();
     R.lastB = b;
@@ -1004,13 +1076,14 @@ function frame(now) {
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
+  stream.floor = AUTO && !MUTE ? Infinity : R.crown ? R.crown.respawn : R.start;          // (what a fall would bring back stays on the card)
   draw(); if (!building) stream.tick(b);
-  if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
+  if (state === 'play' && R.alive) topBar(b);   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')}`; }
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel };
+window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
 requestAnimationFrame(frame);

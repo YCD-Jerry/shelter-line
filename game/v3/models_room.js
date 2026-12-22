@@ -6,6 +6,7 @@
 // same { g, w, d, h, kind, react } as before, drawing as many numbers from r as the old one did (the layout hangs on that).
 import * as THREE from 'three';
 import { softCushion } from './zone_glass.js';
+import { held } from './rewind.js';
 
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const cl = (v, a, b) => Math.min(b, Math.max(a, v)), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
@@ -47,8 +48,8 @@ export function lamp(L, r, scale) {
   const b = mesh(geo('bulb', () => new THREE.SphereGeometry(1, 14, 10)), bulbM, 0, 1.42, 0, false); b.scale.setScalar(0.16); g.add(b);
   g.add(mesh(shadeGeo(0.36, 0.62, 0.7), shadeM, 0, 1.52, 0));
   const halo = glow(0xffc98e, 4.2, 0); halo.position.y = 1.4; g.add(halo); g.scale.setScalar(scale);
-  let on = false;
-  return { g, w: 1.4 * scale, d: 1.4 * scale, h: 1.9 * scale, kind: 'lamp', react() { const first = !on; on = true;
+  const st = held({ on: false });
+  return { g, w: 1.4 * scale, d: 1.4 * scale, h: 1.9 * scale, kind: 'lamp', react() { const first = !st.on; st.on = true;
     tween(first ? 0.5 : 0.35, k => { const a = first ? 1 - (1 - k) ** 3 : 1 + 0.6 * Math.sin(Math.PI * k); shadeM.emissiveIntensity = 0.22 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.6 * a; }); } };
 }
 export function lampHead(L, color) {      // a shade with a warm inside and a glow (the standing lamp, the desk lamp)
@@ -232,8 +233,8 @@ export function flower(L, r) {
   const petal = geo('petal', () => { const q = new THREE.PlaneGeometry(1, 1, 6, 7), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + 0.5, x = p.getX(i), w = 0.36 * Math.pow(Math.sin(Math.PI * (0.10 + 0.80 * t)), 0.8); p.setXYZ(i, x * w, 0.44 * t * (1 - 0.06 * (2 * x) ** 2 * t), 0.10 * Math.sin(t * Math.PI) - 0.34 * w * (2 * x) ** 2 * 0.5 + 0.02 * Math.sin(x * 14) * t); } q.computeVertexNormals(); return q; });
   const pm = mat(pc, { r: 0.7, side: THREE.DoubleSide }), P = []; for (let k = 0; k < 10; k++) { const inner = k > 4, h = new THREE.Group(), p = mesh(petal, pm); h.rotation.order = 'YXZ'; h.rotation.y = k * TAU / 5 + (inner ? 0.63 : 0); p.position.z = 0.03; p.scale.setScalar(inner ? 0.82 : 1); h.add(p); head.add(h); P.push([h, inner ? -0.12 : -0.02, inner ? 0.75 : 1.2]); }
   const heart = mesh(geo('fheart', () => bake([[new THREE.SphereGeometry(0.085, 12, 8), M4(0, 0.05, 0, 0, 0, 0, 1, 0.7, 1)], ...Array.from({ length: 12 }, (_, i) => [new THREE.SphereGeometry(0.02, 6, 4), M4(Math.cos(i * TAU / 12) * 0.12, 0.12, Math.sin(i * TAU / 12) * 0.12)])])), mat(COL.ochre, { r: 0.8 }), 0, 0, 0, false); head.add(heart);
-  const set = (k) => { for (const [h, a, b] of P) h.rotation.x = a + (b - a) * k; heart.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * k)); }; set(0); let open = false;
-  return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() { if (!open) { open = true; tween(0.55, k => set(1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2)); } } };      // (once open it stays open: no twitch on later taps)
+  const set = (k) => { for (const [h, a, b] of P) h.rotation.x = a + (b - a) * k; heart.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * k)); }; set(0); const st = held({ open: false });
+  return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() { if (!st.open) { st.open = true; tween(0.55, k => set(1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2)); } } };      // (once open it stays open: no twitch on later taps)
 }
 
 // ---------------------------------------------------------------- her chest of drawers: a moulded top, panelled fronts, cup pulls, bracket feet
@@ -246,8 +247,8 @@ export function chest(L, r) {
   const box = geo('chestTray', () => { const B = rboxLite; return bake([[B(W - 0.6, 0.05, 1.0, 0.01), M4(0, -0.24, -0.55)], [B(0.06, 0.44, 1.0, 0.01), M4(-W / 2 + 0.33, -0.04, -0.55)], [B(0.06, 0.44, 1.0, 0.01), M4(W / 2 - 0.33, -0.04, -0.55)]]); });
   const dr = []; for (let i = 0; i < 3; i++) { const o = new THREE.Group(); o.position.set(0, 0.76 + i * 0.75, Z); o.add(mesh(front, mid), mesh(pulls, brass, 0, 0, 0, false), mesh(box, mat(0xa98a68, { r: 0.85 }), 0, 0, 0, false)); g.add(o); dr.push(o); }
   // something small on top
-  const top = r() < 0.5 ? flower(L, r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g); let next = 0;
-  return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() { const o = dr[next % 3]; next++; const out = o.userData.out = !o.userData.out; tween(0.3, k => { const e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; o.position.z = out ? Z + 0.55 * e : Z + 0.55 * (1 - e); }); top.react(); } };
+  const top = r() < 0.5 ? flower(L, r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g); const st = held({ next: 0 });
+  return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() { const o = dr[st.next++ % 3]; const out = o.userData.out = !o.userData.out; tween(0.3, k => { const e = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; o.position.z = out ? Z + 0.55 * e : Z + 0.55 * (1 - e); }); top.react(); } };
 }
 
 // ---------------------------------------------------------------- a floor cushion: plump, a button drawn into the middle, piping round its seam

@@ -18,6 +18,7 @@ import { distToPath, beatNear, posAt } from './path.js';
 import { tween } from '../engine/tween.js';
 import { crackGeo, rockFinish, rockTex, rockNormals } from './zone_canyon.js';
 import { townBuild, wheelBuild, townUpdate } from './zone_city.js';   // the city below
+import { held, known } from './rewind.js';
 
 const Q = Math.SQRT1_2, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 export const BAY = 17;                 // the water lies this far under the line
@@ -293,7 +294,7 @@ export function launchBuild(ctx) {
   { let best = null; for (let b = 372.4; b < 377; b += 0.1) { const p = posAt(P, b); for (let d = 2.8; d < 6; d += 0.3) { const x = p.x + d * Q, z = p.z - d * Q; let lo = 9, hi = -9; for (const [a1, a2] of [[1, 1], [-1, -1], [0.5, -0.5], [-0.5, 0.5], [1.3, 0.5], [-0.5, -1.3]]) { const y = E.gy(x + a1, z + a2); lo = Math.min(lo, y); hi = Math.max(hi, y); } if (hi - lo > 0.4 || lo < -0.5) continue; const dr = ridgeD(x, z); if (dr > 2.7 && world.fits(x - 1.6, x + 1.6, z - 1.6, z + 1.6, { b0: 365, b1: 379 }) && (!best || dr > best.dr)) best = { x, z, dr, lo }; } }
     if (best) { const g = new THREE.Group(), wd = new THREE.MeshStandardMaterial({ color: 0x8a5f48, roughness: 0.8 }), ir = new THREE.MeshStandardMaterial({ color: 0x3a3440, roughness: 0.5, metalness: 0.5 }), bx = (w, h, d, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
       for (let i = 0; i < 3; i++) bx(2.6, 0.06, 0.17, wd, 0, 0.5, -0.2 + i * 0.2); for (let i = 0; i < 2; i++) bx(2.6, 0.17, 0.05, wd, 0, 0.76 + i * 0.22, -0.37 - i * 0.05, -0.2); for (const x of [-1.05, 1.05]) { bx(0.07, 0.5, 0.5, ir, x, 0.25, 0); bx(0.07, 0.62, 0.07, ir, x, 0.78, -0.4, -0.2); }
-      const bear = makeBear({ nap: false }); bear.g.scale.setScalar(0.3); bear.g.position.set(-0.45, 0.53, 0); g.add(bear.g);
+      const bear = makeBear(); bear.g.scale.setScalar(0.3); bear.g.position.set(-0.45, 0.53, 0); g.add(bear.g);
       const red = new THREE.MeshStandardMaterial({ color: 0xc8202c, roughness: 0.45 }), bag = new THREE.Group(), bb = (ge, x, y, z) => { const o = new THREE.Mesh(ge, red); o.position.set(x, y, z); o.castShadow = true; bag.add(o); return o; }; bb(new THREE.BoxGeometry(0.52, 0.42, 0.26), 0, 0.21, 0); const lid = bb(new THREE.CylinderGeometry(0.13, 0.13, 0.52, 14, 1, false, 0, Math.PI), 0, 0.42, 0); lid.rotation.z = Math.PI / 2; bb(new THREE.BoxGeometry(0.5, 0.34, 0.03), 0, 0.25, 0.145); bag.position.set(0.55, 0.53, -0.02); bag.rotation.y = 0.25; g.add(bag);
       g.position.set(best.x, Y + best.lo, best.z); g.rotation.y = Math.PI / 4; g.scale.setScalar(1.25); keep(g); world.boxes.push({ x0: best.x - 1.4, x1: best.x + 1.4, z0: best.z - 1.4, z1: best.z + 1.4 }); E.bench = g; } }
 
@@ -407,3 +408,5 @@ export const HILL_PAL = [0xffa08c, 2.7, 30, 26, 0xa79ae6, 0x4c3a5a, 0.98, 0x7a78
 export const LAUNCH_PAL = [0xa9b4ff, 1.9, 26, 30, 0x7f90dc, 0x2a2c4c, 0.86, 0x2c3a70, 1.0, 0.9, 0.3, 1.06, [60, 320], 0];
 export const PILLAR_KEYS = [     // [beats after it, sun colour, strength, sky light, strength, exposure, bloom, background]: the sun is the pillar itself, so every shadow points away from it
   [0.15, 0xc8fff0, 5.2, 0xa0ffe6, 1.35, 1.14, 1.35, 0x5ab8b0], [1.6, 0xa0ffe4, 3.4, 0x74d8d0, 1.05, 1.04, 1.1, 0x347890], [4.6, 0x8af0dc, 2.0, 0x5a9cc0, 0.85, 1.0, 1.0, 0x2a4a78]];
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [PTS, GEOS, STM]); held([U]);

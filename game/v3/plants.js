@@ -9,6 +9,7 @@
 //
 // Everything here is worked out from a seed, built once per variant and kept (the level reuses a few of each).
 import * as THREE from 'three';
+import { held } from './rewind.js';
 
 const CACHE = new Map();
 const keep = (k, f) => { if (!CACHE.has(k)) CACHE.set(k, f()); return CACHE.get(k); };
@@ -473,3 +474,5 @@ export function bareTreeGeo(r, H) {
   grow(new THREE.Vector3(), new THREE.Vector3((r() - 0.5) * 0.12, 1, (r() - 0.5) * 0.12).normalize(), H * 0.42, 0.12 + H * 0.02, 3);
   return { geo: wood.geo(), tips };
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([LEAFU]);

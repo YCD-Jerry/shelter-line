@@ -24,7 +24,6 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
-import { buildBear } from './models_bear.js';                // her bear, after the film
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import { plain3 } from './pack.js';
 import { parkModels } from './models_park.js';   // the playground, the shrine's stones, the toys, Christmas, his desk, the hangar
@@ -52,9 +51,11 @@ import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate,
 import { BATHU, bathFloorMat, bathMakers, steamBuild, bathZoneUpdate, wallTiles } from './zone_bath.js';   // the bath (bars 56.9-59.1)
 import { gardenGate, flowerTrough } from './zone_sakura.js';   // the garden gate under the cherries, the street's troughs of flowers
 import { houseBuild, blockWallBuild } from './zone_street.js';   // the houses of the street (bars 65.3-68)
+import { buildBear } from './models_bear.js';
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
+import { held } from './rewind.js';
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
 const BLEND = await fetch(new URL('./models/street.json', import.meta.url)).then(r => r.json()).catch(() => ({}));
@@ -315,10 +316,8 @@ function makeBooks(r) {
     b.add(cv, pg);
     b.position.y = y + h / 2; b.rotation.y = (r() - 0.5) * 0.35; y += h; g.add(b); books.push(b);
   }
-  let hop = 0;
   return { g, w: 1.8, d: 1.4, h: y, kind: 'books', react() {
     const b = books[books.length - 1], y0 = b.userData.y0 ?? (b.userData.y0 = b.position.y), r0 = b.rotation.y;
-    hop++;
     tween(0.42, k => { b.position.y = y0 + Math.sin(Math.PI * k) * 1.1; b.rotation.y = r0 + ease.out(k) * Math.PI * 0.5; b.rotation.z = Math.sin(Math.PI * k) * 0.25; });
   } };
 }
@@ -332,9 +331,9 @@ function makeLamp(r, scale = 1.0) {
   g.add(sc(mesh(sphere(12), bulbM, 0, 1.45, 0, false), 0.15));
   const halo = glow(0xffc98e, 4.2, 0); halo.position.y = 1.4; g.add(halo);
   g.scale.setScalar(scale);
-  let on = false;
+  const st = held({ on: false });
   return { g, w: 1.4 * scale, d: 1.4 * scale, h: 1.9 * scale, kind: 'lamp', react() {
-    const first = !on; on = true;
+    const first = !st.on; st.on = true;
     tween(first ? 0.5 : 0.35, k => {
       const a = first ? ease.out(k) : 1 + 0.6 * Math.sin(Math.PI * k);
       shadeM.emissiveIntensity = 0.22 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.6 * a;
@@ -362,9 +361,9 @@ function makeFlower(r) {
   // the flower waits in bud (its petals drawn up round the eye) and opens on the tap
   const head = new THREE.Group(); head.position.y = 1.6; g.add(head);
   const pet = MO.craft(MO.bloomGeo(v)), eye = MO.craft(MO.eyeGeo()); pet.scale.set(0.26, 2.6, 0.26); eye.position.y = 0.02; eye.scale.setScalar(0.6); head.add(pet, eye); head.rotation.x = 0.12;
-  let open = false;
+  const st = held({ open: false });
   return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() {
-    if (!open) { open = true; tween(0.55, k => { const e = ease.back(k), s = lerp(0.26, 1, e); pet.scale.set(s, lerp(2.6, 1, k), s); pet.rotation.y = 0.5 * e; eye.scale.setScalar(lerp(0.6, 1, k)); }); }
+    if (!st.open) { st.open = true; tween(0.55, k => { const e = ease.back(k), s = lerp(0.26, 1, e); pet.scale.set(s, lerp(2.6, 1, k), s); pet.rotation.y = 0.5 * e; eye.scale.setScalar(lerp(0.6, 1, k)); }); }
     // (once open it stays open: no twitch on later taps)
   } };
 }
@@ -377,9 +376,9 @@ function makeChest(r) {
   for (let i = 0; i < 3; i++) { const dr = MO.craft(MO.drawerGeo(v)); dr.position.set(0, 0.83 + i * 0.755, D / 2 - 0.02); g.add(dr); drawers.push(dr); }
   // something small on top
   const top = r() < 0.5 ? makeFlower(r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g);
-  let next = 0;
+  const st = held({ next: 0 });
   return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() {
-    const dr = drawers[next % 3], z0 = D / 2 - 0.02; next++;
+    const dr = drawers[st.next++ % 3], z0 = D / 2 - 0.02;
     const out = dr.userData.out = !dr.userData.out;
     tween(0.3, k => { const e = ease.back(k); dr.position.z = out ? z0 + 0.55 * e : z0 + 0.55 * (1 - e); });
     top.react();
@@ -470,7 +469,8 @@ function cottonTex() {      // a soft cotton weave: faint threads both ways, a l
     for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.1 + r() * 0.1})` : `rgba(40,50,70,${0.03 + r() * 0.04})`; g.fillRect(r() * W, r() * W, 2 + r() * 5, 1 + r() * 2); }
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })());
 }
-function makeBear(o) { return buildBear({ canvasTex, cottonTex, tween }, o); }       // (models_bear.js)
+// her bear: models_bear.js (modelled in Blender, art/blender/bear.py)
+const makeBear = () => buildBear({ canvasTex, tween }, { low: LOOKCFG.low });
 
 function makeRoundTable(r) {
   const g = new THREE.Group();
@@ -496,9 +496,9 @@ function makeToyTower(r) {   // gem 2 "第一座积木塔": the first tower of t
     p.scale.set(w, h, dd); p.rotation.y = top ? Math.PI / 4 : (i % 4 === 2 ? Math.PI / 2 : 0) + (r() - 0.5) * 0.12;
     y += h; p.visible = false; g.add(p); parts.push(p);
   }
-  let built = 0;
+  const st = held({ built: 0 });
   return { g, w: 2.0, d: 2.0, h: y, kind: 'toy', parts, add() {
-    if (built >= parts.length) return; const p = parts[built++], y0 = p.userData.y0 ?? (p.userData.y0 = p.position.y);
+    if (st.built >= parts.length) return; const p = parts[st.built++], y0 = p.userData.y0 ?? (p.userData.y0 = p.position.y);
     tween(0.3, k => { p.visible = true; p.position.y = y0 + 6 * (1 - ease.bounce(k)); });
   }, react() { this.add(); } };
 }
@@ -1678,6 +1678,7 @@ function sprayGeo(k) {
 const BAMBOOC = [0x7c9a62, 0x6e875a, 0x8aa86c, 0x5e7a4c, 0x9db47a, 0x738f58];
 const LEAFC = [0x55803a, 0x6a9a44, 0x86b050, 0xa2c45e, 0x4a7436];
 const BANKC = [0x4c604a, 0x5a7a4a, 0x6e875a, 0x46583e];
+const ICRYC = [0xeaf4ff, 0xd6e8ff, 0xcfe0ff, 0xe2e0ff, 0xd8f4f4];     // the ones at the foot of the ice (bar 53)
 const GCRYC = [0xe5f2e7, 0xd3e8d7, 0xbcd6c2, 0xa7c2ad, 0x9cc4a8, 0xc8e6d0];
 // a bank of moss in the shallows, flattened, uneven; y 0..1, 1 across
 const bankGeo = () => geo('bank', () => shadeGeo(jitterGeo(new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0.09, 4960), 0.55, 1.1, 0.3));
@@ -2597,8 +2598,8 @@ export class World {
     this.clipTo('aurora', this.auroraObjs || [], 'new');
     yield 0.94;
     this.applyClips(); yield 0.97;
-    this.skipTo(startBeat);
     lookScene(this.root);          // the film's finish over everything (look.js); again now and then for what comes later
+    if (startBeat !== null) this.skipTo(startBeat);        // (null: main.js does it, and again after every fall: rewind.js)
   }
   posAt(beat) {
     const P = this.P, i = segAt(P, beat);          // (2026-12-22: found by halves, it used to walk the route from its start)
@@ -2974,8 +2975,10 @@ export class World {
     yield;
     this.iceFloor = [];
     if (cliffCells.length) {               // round 11 (Jerry 2026-12-20: the ice cliff looked like a building site): one landform, its edge wandering
+      // (2026-12-22, Jerry's picture: a hole in the ice wall. The top was held flat right out to where the sheet ends, so
+      // under it one saw through to the sky. O.front: the lip rounds over there too; crystals carry the line over it.)
       const LID = new Set([7, 9, 10, 11]);
-      this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], uvS: TS, store: this.iceFloor,
+      this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], front: true, uvS: TS, store: this.iceFloor,
         inside: (k) => on[k] && LID.has(zone[k]), smooth: true, topMat: iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY }) });
     }
     if (top[7].length) {                  // bars 53-56: (what is left here: the cliff's top where it runs under the bath's floor)
@@ -3556,7 +3559,7 @@ export class World {
     const hiH = this[O.name] = (x, z) => {
       const d0 = dAt(x, z), nw = O.blend ? clamp(d0 / 3, 0, 1) : 1, d = d0 + ((vn(x / 5.5, z / 5.5) - 0.5) * 2.2 + (vn(x / 2.6 + 9, z / 2.6) - 0.5) * 0.35) * nw;      // (at the foot of the hill no wander: its sheet ends there, and must lie on the ground)
       let t = Math.min(1, Math.max(0, (d - 0.2) / (O.Wat ? O.Wat(x, z) : W)));
-      if (t < 1) { const c = Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)); t = O.blend ? 1 - (1 - t) * (1 - c * c * (3 - 2 * c)) : Math.max(t, c); }   // flat where the line runs
+      if (t < 1) { const c = Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)) * (O.front ? clamp((d0 - 0.4) / 2, 0, 1) : 1); t = O.blend ? 1 - (1 - t) * (1 - c * c * (3 - 2 * c)) : Math.max(t, c); }   // flat where the line runs
       const r = 1 - Math.pow(1 - t, O.lip || 2.4);                                          // a rounded lip, a steep fall, a little foot
       return BOT + (TOP - BOT) * (r * 0.9 + t * t * (3 - 2 * t) * 0.1);
     };
@@ -4072,7 +4075,7 @@ export class World {
     }
     const cubeM = this.pixCubeMat = new THREE.MeshStandardMaterial({ color: 0xdff8ff, emissive: COL.pixel, emissiveIntensity: 1.0, roughness: 0.3 });
     const cube = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
-    cube.castShadow = true; cube.receiveShadow = true; this.root.add(cube);
+    cube.castShadow = true; cube.receiveShadow = true; cube.count = cubes.length; cube.visible = cubes.length > 0; this.root.add(cube);      // (with none left, a lone white cube stood where the line starts)
     this.pileSet = { cubes, cube };
   }
   // the big things of the glass room, each beside the way where the camera sees it whole: her bed, the drawers, the low
@@ -4958,7 +4961,7 @@ export class World {
       const L = limbY - 0.2 - 0.9, rope = mat(0xe8dcc0, { r: 0.9 });
       for (const o of [-0.42, 0.42]) { const rp = mesh(cyl(0.022, 0.022, L, 5), rope, o, -L / 2, 0); piv.add(rp); }
       const seat = mesh(rbox(1.25, 0.1, 0.46, 0.035), mat(0xc9473d, { r: 0.6 }), 0, -L, 0); piv.add(seat);
-      const bear = makeBear({ nap: false }); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
+      const bear = makeBear(); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
       // the tree is turned so its limb points at the way
       const ry = Math.atan2(uz, -ux);           // local +x -> (-ux, -uz)
       if (!this.put(t, x, z, ry, { gap: 1.8 })) { t.g.remove(limb, piv); continue; }
@@ -5848,8 +5851,8 @@ export class World {
       // and spreads out flat while the petals grow up round it, and is gone only once they have opened over it
       const M0 = b.M.clone(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s0 = new THREE.Vector3(), sc = new THREE.Vector3(), M = new THREE.Matrix4();
       M0.decompose(pos, q, s0);
-      setTimeout(() => tween(0.75, e => { const w = 1 - smooth(clamp((e - 0.45) / 0.55, 0, 1));
-        sc.set(s0.x * (1 + 0.9 * e) * w, s0.y * (1 - 0.55 * e) * w, s0.z * (1 + 0.9 * e) * w); M.compose(pos, q, sc); L.LB.setMatrixAt(i, w > 0.001 ? M : L.Z); L.LB.instanceMatrix.needsUpdate = true; }), k * 108);
+      tween(0.75, e => { const w = 1 - smooth(clamp((e - 0.45) / 0.55, 0, 1));
+        sc.set(s0.x * (1 + 0.9 * e) * w, s0.y * (1 - 0.55 * e) * w, s0.z * (1 + 0.9 * e) * w); M.compose(pos, q, sc); L.LB.setMatrixAt(i, w > 0.001 ? M : L.Z); L.LB.instanceMatrix.needsUpdate = true; }, k * 0.108);
     });
   }
   react(k) {
@@ -6351,7 +6354,7 @@ export class World {
     // the water: one wide plane from a little before bar 49 to the ice (it comes in over the grass and fades out at both ends)
     {
       const S = Math.SQRT1_2, a = this.posAt(BAMBOO - 1.2), b = this.posAt(Math.min(end + 0.35, this.endBeat - 0.5));
-      const u0 = (a.x + a.z) * S - 6, u1 = (b.x + b.z) * S + 3, vc = ((a.z - a.x) + (b.z - b.x)) * S / 2, V = 240;
+      const u0 = (a.x + a.z) * S - 6, u1 = (b.x + b.z) * S + 10, vc = ((a.z - a.x) + (b.z - b.x)) * S / 2, V = 240;
       const pt = (u, w) => [(u - w) * S, 0.05, (u + w) * S], Q = [pt(u0, vc - V), pt(u0, vc + V), pt(u1, vc + V), pt(u1, vc - V)], pos = [];
       const up = (Q[1][2] - Q[0][2]) * (Q[2][0] - Q[0][0]) - (Q[1][0] - Q[0][0]) * (Q[2][2] - Q[0][2]) > 0;
       for (const i of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) pos.push(...Q[i]);
@@ -6477,6 +6480,9 @@ export class World {
     }
     // where the ice cliff stands up out of the water (bar 52.4 on), the crystals carry on: a fringe of them along its foot,
     // leaning out over the water, hiding the face; the ones by the way just under the line, the rest standing proud
+    // (2026-12-22, Jerry's picture: a dark green fence of them stood before the ice.) The ice face shows itself now; a few
+    // low clumps at its foot, with open water between, and they turn from the pool's green to the ice's own blue
+    const foot = [], clump = (x, z) => { const u = (z - x) * Math.SQRT1_2 / 8.5 + 0.2; return Math.abs(u - Math.floor(u) - 0.5) < 0.17; };
     for (const e of this.iceEdges || []) {
       const near = distToPath(P, e.x, e.z) < 3.2, bn = beatNear(P, e.x, e.z);
       for (let i = 0, n = near ? 1 : 1 + Math.floor(r() * 4); i < n; i++) {         // (in clumps and gaps, low and tall: not a fence; enough to hide the face seen from the water)
@@ -6485,9 +6491,13 @@ export class World {
         const top = near ? CLIFFY - 0.14 : CLIFFY - 0.6 + Math.pow(r(), 0.7) * 3.8, w = 0.5 + r() * 0.9;
         if (!near && !this.clearView(x, z, w * 0.5, top + 0.3, bn)) continue;
         q.setFromAxisAngle(ax.set(e.nz, 0, -e.nx), near ? 0.04 : 0.08 + r() * 0.3).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : GCRYC[Math.floor(r() * GCRYC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
+        { const H = near ? 0.5 + 1.3 * hash01(x, z) : 0.7 + (top - CLIFFY + 0.6) * 0.55, sw = Math.max(w * 0.8, H * 0.62), flat = 0.8 + r() * 0.4; r(); const col = ICRYC[Math.floor(r() * ICRYC.length)], gb = bn - 2.3 - r() * 0.3, k = near ? 6 + Math.floor(hash01(z, x) * 4) : 6 + Math.floor(r() * 4);
+          if (clump(e.x, e.z) && (!near || hash01(e.x, e.z) < 0.5)) foot.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, H + 0.3, sw * flat)), col, gb, k }); }
       }
     }
+    // over the round lip of the ice the line still rides on points, up to where the top is flat
+    for (let b = CLIFF + 0.8, i = 0; b < CLIFF + 2.5 && b < this.endBeat && this.cliffH; b += 0.13, i++) { const p = this.posAt(b), w = 0.6 + 0.6 * hash01(b, 3); if (this.cliffH(p.x, p.z) > CLIFFY - 0.15) continue;
+      foot.push({ M: new THREE.Matrix4().compose(v.set(p.x, CLIFFY - 4, p.z), q.setFromEuler(e.set(0, i * 1.7, 0)), sv.set(w, 3.98, w)), col: ICRYC[i % ICRYC.length], gb: b - 2.3, k: i % 6 }); }
     // and a few clumps of them out in the water (the same crystals as at the corners)
     const ccl = [];
     let acc2 = 3;
@@ -6502,6 +6512,8 @@ export class World {
     }
     const gm = this.gcryMat = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x5aa87e, emissiveIntensity: 0.16, flatShading: true }), 'y', 0.55));
     const gmV = this.gcryMatV = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x5aa87e, emissiveIntensity: 0.16, flatShading: true }), 'y', 0.55));
+    const im = this.gcryMatI = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x6f9ef0, emissiveIntensity: 0.3, flatShading: true }), 'y', 0.55), true);
+    for (let k = 0; k < 10; k++) { const part = foot.filter(c => c.k === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), im, part)); }
     for (let k = 0; k < 10; k++) { const part = cry.filter(c => (c.k ?? 0) === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), gmV, part)); }
     for (let k = 0; k < 3; k++) { const part = ccl.filter((_, i) => i % 3 === k); if (part.length) keep(growMesh(edged(crystalClusterGeo(k)), gm, part)); }
     this.grove = groveBuild({ keep, posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (x, z, rad, H, b, c = 0) => this.clearView(x, z, rad, H, b, c), distTo: (x, z) => distToPath(P, x, z), culmTex: ct, growMat, growMesh, setWind, prism: gemPrismGeo, BAMBOO, end, low: this.low, cam: (b, pt) => this.camGuess(b, pt) });   // zone_bamboo.js: the grove round the pool, the great crystals, the koi
@@ -6585,17 +6597,17 @@ export class World {
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
       const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.035 + rv() * 0.03);   // (faint: the dark is what lets the crystals shine)
-      h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h);
+      h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h); h.renderOrder = 0;       // (before the pool's water, which writes depth: drawn after it they stopped at its far edge in a hard line)
     }
     // shooting stars over the valley (the film, bar 53.1)
     const stT = canvasTex(256, 8, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.85, 'rgba(235,230,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 2, W, 4); });
     this.shoot = [208.4, 214.1, 219.3].map(b0 => { const sp = keep(new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); sp.renderOrder = -5; return { b0, sp, a: 0.35 + rv() * 0.3, y: 0.3 + rv() * 0.15, s: rv() < 0.5 ? 1 : -1 }; });
     // mountains far off all round, dark against the sky, their tops catching a little of it
-    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x1c0f44, vertexColors: true, fog: false });
+    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x1c0f44, vertexColors: true, fog: false, transparent: true });
     for (let i = 0; i < 34; i++) {      // (round 11: ranges of broad, uneven peaks overlapping, not a ring of single pyramids)
       const a = i / 34 * Math.PI * 2 + r() * 0.25, R = 150 + r() * 120, h = 22 + r() * r() * 70, w = 45 + r() * 60, flat = r() < 0.4;
       const g = geo('mtnB' + (i % 5) + (flat ? 'f' : ''), () => shadeGeo(jitterGeo(new THREE.ConeGeometry(1, 1, 13, 6, false).translate(0, 0.5, 0).scale(1, flat ? 0.55 : 1, 1), 0.2, 9200 + (i % 5)), 0.3, 1.0, 0.0));
-      const o = keep(new THREE.Mesh(g, mm)); (this.mtns || (this.mtns = [])).push(o); o.position.set(c0.x + Math.cos(a) * R, -70, c0.z + Math.sin(a) * R); o.scale.set(w, h + 70, w * (0.7 + r() * 0.6)); o.rotation.y = r() * 6;
+      const o = keep(new THREE.Mesh(g, mm)); (this.mtns || (this.mtns = [])).push(o); o.renderOrder = -6; o.position.set(c0.x + Math.cos(a) * R, -70, c0.z + Math.sin(a) * R); o.scale.set(w, h + 70, w * (0.7 + r() * 0.6)); o.rotation.y = r() * 6;
     }
     this.cliffSky();
   }
@@ -6626,11 +6638,12 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uN.value = clamp((beat - 206.1) / 1.6, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
-    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1.2 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
+    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
+    if (this.mtnMat) this.mtnMat.opacity = clamp((beat - (CLIFF - 1)) / 1.8, 0, 1);                 // (they come out of the night; all at once they turned the sky violet from one picture to the next)
     const dark = clamp((beat - 220) / 3.4, 0, 1);
     if (this.cliffSkyM) {
       const k = clamp((beat - 206.3) / 2.4, 0, 1), u = this.cliffSkyM.material.uniforms;   // (later: the crystals are seen in the bamboo's light, 2026-12-19)
@@ -7756,7 +7769,7 @@ export class World {
       const zn = 'home', b1 = SHRINE;
       const tree = hero(zn, () => { const t = makeXmasTree(r); t.g.scale.setScalar(1.4); t.w *= 1.4; t.d *= 1.4; t.h *= 1.4; return t; }, 326.5, 3.6, 7); this.xmasTree = tree;
       hero(zn, () => makeCakeTable(r), 324.6, 3, 5.5, false); hero(zn, () => makeCakeTable(r), 329.4, 3, 6, false);
-      { const p = hero(zn, () => { const b = makeBear({ nap: false }); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 327.6, 2.4, 4, false); if (p) { const rb = mat(0xd8323a, { r: 0.55 }), bow = new THREE.Group(); for (const q of [-1, 1]) { const w = mesh(sphere(10), rb, q * 0.24, 0, 0); w.scale.set(0.26, 0.17, 0.1); w.rotation.z = q * 0.3; bow.add(w); const e = mesh(sphere(8), rb, q * 0.13, -0.24, 0); e.scale.set(0.07, 0.2, 0.05); e.rotation.z = q * 0.45; bow.add(e); } const kn = mesh(sphere(8), rb, 0, 0, 0.04); kn.scale.set(0.1, 0.1, 0.09); bow.add(kn); bow.position.set(0, 1.9, 0.62); bow.rotation.x = -0.25; p.g.add(bow); } }
+      { const p = hero(zn, () => { const b = makeBear(); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 327.6, 2.4, 4, false); if (p) { const rb = mat(0xd8323a, { r: 0.55 }), bow = new THREE.Group(); for (const q of [-1, 1]) { const w = mesh(sphere(10), rb, q * 0.24, 0, 0); w.scale.set(0.26, 0.17, 0.1); w.rotation.z = q * 0.3; bow.add(w); const e = mesh(sphere(8), rb, q * 0.13, -0.24, 0); e.scale.set(0.07, 0.2, 0.05); e.rotation.z = q * 0.45; bow.add(e); } const kn = mesh(sphere(8), rb, 0, 0, 0.04); kn.scale.set(0.1, 0.1, 0.09); bow.add(kn); bow.position.set(0, 1.67, 0.86); bow.rotation.x = -0.25; bow.scale.setScalar(0.72); p.g.add(bow); } }
       // (round 16: the room was a bare floor with things dotted on it.) Presents lie in heaps; corners of a lived-in room
       // (a reading chair with its lamp and rug, a desk, a chest of drawers, a big plant) fill the sides
       const giftHeap = () => { const g = new THREE.Group(), n = 3 + Math.floor(r() * 3), parts = []; for (let i = 0; i < n; i++) { const p = makeGift(r), a = r() * 6.28, d = i ? 0.35 + r() * 0.3 : 0; p.g.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); p.g.rotation.y = r() * 6; g.add(p.g); parts.push(p); }
@@ -7882,7 +7895,7 @@ export class World {
       F.screens = [];
       // (2026-12-22: the same white cards over and over for 25 seconds) the places the line has come through, small, on islands that are drawn in light and then fill; paper lanterns the taps light (zone_memory.js)
       memoryBuild({ world: this, r: rng(3961), Y, add, mids, PX, PZ, F, VOID, ISLE, distToPath, P, low: this.low, K: { mat, mesh, canvasTex, glowTex, glow, tween, rng },
-        M: { rug: (w, d, k, o) => rug(w, d, k, o), bed: () => { const b = makeBed(); b.g.scale.setScalar(1); return b; }, bear: () => makeBear({ nap: false }), lamp: () => MP.lamp(1), books: makeBooks, cushion: MP.cushion, tree: (q, big) => makeTree(q, !!big, GREENS, true), boulder: makeBoulder, shrub: makeShrub,
+        M: { rug: (w, d, k, o) => rug(w, d, k, o), bed: () => { const b = makeBed(); b.g.scale.setScalar(1); return b; }, bear: () => makeBear(), lamp: () => MP.lamp(1), books: makeBooks, cushion: MP.cushion, tree: (q, big) => makeTree(q, !!big, GREENS, true), boulder: makeBoulder, shrub: makeShrub,
           strata: (k) => mesh(strataGeo(k), softMatV(0xe89a70)), druse: (k, c) => { const o = mesh(druseGeo(k, true), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.05 })); return o; },
           swing: makeSwingSet, stand: (k) => mesh(standGeo(k % 3), softMatV(0xb8b4aa)), bloom: (q) => makeBloom(q, BLOOMC.swing), sofa: (q) => makeSofa(q, 0x7fae90), table: MP.roundTable, plant: makeBigPlant, gift: makeGift, house: (q) => makeHouse(q, 7, 6, true), pole: () => blendModel('pole') || makePole(r), vending: makeVending, gtree: makeGardenTree, cone: makeCone, planter: makePlanter,
           torii: (q) => makeTorii(q, 4.8, 4.2), cherry: (q) => makeCherry(q, 1), toro: makeToro, rock: makeMossRock, pod: makePod, scaffold: (q) => makeScaffold(q, 1.6, 1.6, 4.6), beacon: makeBeacon, crate: makeCrate,
@@ -8046,12 +8059,10 @@ export class World {
     }
     return null;
   }
-  dispose() {
-    this.scene.remove(this.root);
-    this.root.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material.userData.keep !== true) { /* shared materials stay cached */ } });
-  }
 }
 // (self-check: single models looked at on their own, proplab.html)
 export const __park = MP;
 export const __makers = { makePlush, makeToolCart, makeRocketPart, makeShrineHall, makeCakeTable, makeXmasTree, makeGift, makeTorii, makeToro, makeCherry, makeTree, makePine, makeBear, makeRedFence,
   makeToyShelf, makeChest, makeDeskCorner, makeBigPlant, makeTansu, makeReadingNook, makeBed, makeCounter, makeFireplace, makeSofa, makeRack, makeDesk, makeCrate, makeDrum, makeSwingSet, makeSlide, makeSandbox, makeBench, makeMeadowBush, makeShrub, makeBloom, makeMossRock, makePicket, makeParkBall, makeToyPile, makeCushion, makeBooks, makeToyTower, makeLamp, makeChair, makeAzalea, makePod, makeScaffold, makeWorkLamp, makeTrainTrack, makeBunny, makeBlueToy, makeDomino, makeRoundTable, makeHouse, makePole };
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([BLEACH, MOS, FRONT, DRAWN, SNOWCOVER, SNOWCOL, SNOWGOLD, ICET, CLOUDS, GROWB, WATER]);

@@ -50,6 +50,11 @@ export class Steer {
     if (turned) this.pts.push({ x: h.x, z: h.z, y: h.y, b, gap: false });
     this.free = { x: h.x, z: h.z, y: h.y, b, dir: turned ? flip(h.dir) : h.dir };
   }
+  // and on it again: a tap at beat b turns it the way the route goes, with corner n the next one
+  join(b, n) {
+    const h = this.head(b); this.pts.push({ x: h.x, z: h.z, y: h.y, b, gap: false });
+    this.free = null; this.next = n; this.run(h.x, h.z, b, flip(h.dir));
+  }
 }
 
 // Is a tap at beat bt for the corner at beat cb? (all in beats) win: how far off it may be. Everybody taps a little to

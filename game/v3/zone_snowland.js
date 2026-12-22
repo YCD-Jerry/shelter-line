@@ -6,6 +6,7 @@
 // iceEdge(material, geometry, dist, b0, b1) on the cave's ice, snowLand(ctx) once, snowLandUpdate(beat, t, aur) every frame.
 import * as THREE from 'three';
 import { rockTex } from './zone_canyon.js';
+import { held, known } from './rewind.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 const U = { uSnT: { value: 0 }, uSnA: { value: 0 }, uSnGone: { value: 0 }, uSnTap: { value: new THREE.Vector4(0, 0, -99, 0) } };
@@ -104,3 +105,5 @@ export function snowLandUpdate(beat, t, aur, b0, b1) {
   if (N) { const on = beat > b0 && beat < b1; N.land.visible = on; for (const f of N.firs) f.visible = beat > b0 && beat < b1 - 1.0; }
 }
 export function snowTap(x, z) { U.uSnTap.value.set(x, z, U.uSnT.value, 0); }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [N]); held([U, THAW]);

@@ -103,6 +103,14 @@ export class Culler {
       q.strips.push(s);
     }
   }
+  // the level goes back to how it stood (rewind.js): so does what is known of it
+  mark() { this.was = [...this.rec.values()].map(q => ({ ...q })); }
+  back() {
+    const now = this.rec; this.rec = new Map(); this.at = 0; this.risen = Infinity;
+    for (const w of this.was) { const q = now.get(w.o) || w; Object.assign(q, w, { item: q.item }); if (q.strips && w.o.instanceMatrix.version !== q.ver) q.strips = null; this.rec.set(w.o, q); }
+  }
+  // look at every ball anew (main.js: the line starts further on, and all that happens before it has just been done at once)
+  again() { for (const q of this.rec.values()) if (q.r !== ALWAYS || q.o.isInstancedMesh || q.o.children.length) { this.measure(q); q.moving = 0; } }
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
   drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : null; }
   // everything that draws, with the strips a field is cut into (pack.js)
@@ -171,19 +179,4 @@ function clipOf(top) {
   const c = top.userData.clip; if (!c || !c.length) return null; let all = true;
   top.traverse(o => { if (o.isLight) all = false; if (o.material) for (const m of [].concat(o.material)) if (!m.clippingPlanes || !c.every(p => m.clippingPlanes.includes(p)) || (m.isShaderMaterial && !m.clipping)) all = false; });
   return all ? c : null;
-}
-
-// The level is built anew after a fall. What the old one held on the graphics card was never given back (three.js keeps
-// it until told), so every try left some 70 MB more behind, until a phone gave up. The old world's shapes go at once;
-// its materials and pictures only once the new world is up, and only those it does not share with it (so no program has
-// to be built again). Something kept for later use is simply sent to the card again when it is next drawn.
-const mats = (root, extra = []) => { const M = new Set(), T = new Set(), see = (m) => { if (!m || M.has(m)) return; M.add(m); for (const k in m) if (m[k] && m[k].isTexture) T.add(m[k]); if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) T.add(v); } };
-  root.traverse(o => { if (o.material) [].concat(o.material).forEach(see); see(o.customDepthMaterial); }); extra.forEach(see); return { M, T }; };
-export function release(culler) {
-  const old = mats(culler.root), G = new Set();
-  culler.root.traverse(o => { if (o.geometry) G.add(o.geometry); if (o.isInstancedMesh) o.dispose(); });
-  for (const q of culler.rec.values()) if (q.strips) for (const s of q.strips) { G.add(s.geometry); s.dispose(); }
-  for (const g of G) g.dispose();
-  culler.rec.clear(); culler.list.length = 0;
-  return (scene) => { const now = mats(scene); for (const m of old.M) if (!now.M.has(m)) m.dispose(); for (const t of old.T) if (!now.T.has(t)) t.dispose(); };
 }

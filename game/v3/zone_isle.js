@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as PL from './plants.js';
 import { rockFinish, crackGeo } from './zone_canyon.js';
 import { setWind } from './look.js';
+import { held } from './rewind.js';
 
 const BLOSSOM = [0xffdbe8, 0xfff1f5, 0xffc7db], TAU = Math.PI * 2, { cos, sin, PI, floor, max, min, sqrt, abs } = Math;
 const rnd = (s) => { let a = (s * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -189,10 +190,10 @@ export function makeReedTuft(r) {
   for (const [n, o, s, c] of [[8, 1.35, 0.2, 0], [6, 1.0, 0.165, 0.3]]) for (let i = 0; i < n; i++) { const e = new THREE.Group(), p = M(petalGeo, pm, false); p.scale.setScalar(s); e.rotation.y = i / n * TAU + c; p.rotation.x = -1.42; p.userData.o = o; e.add(p); fl.add(e); petals.push(p); }
   const eye = M(new THREE.SphereGeometry(0.034, 8, 6), keep('eye', () => new THREE.MeshStandardMaterial({ color: 0xffc94a, roughness: 0.6 })), false); eye.position.y = 0.03; fl.add(eye);
   fl.position.set(S * 0.72, 0.035, S * 0.36); g.add(fl);
-  let open = 0, t0 = -1;
+  const st = held({ open: 0, t0: -1 });
   return { g, w: S * 2.3, d: S * 2.2, h: 1.2, kind: 'reed',
-    react() { t0 = 0; },
-    update(dt) { if (t0 < 0 || open >= 1) return; t0 += dt; open = min(1, t0 / 0.6); const k = 1 - Math.pow(1 - open, 3); for (const p of petals) p.rotation.x = -1.42 + p.userData.o * k * 0.92; fl.scale.setScalar(1 + 0.25 * k); } };
+    react() { st.t0 = 0; },
+    update(dt) { if (st.t0 < 0 || st.open >= 1) return; st.t0 += dt; st.open = min(1, st.t0 / 0.6); const k = 1 - Math.pow(1 - st.open, 3); for (const p of petals) p.rotation.x = -1.42 + p.userData.o * k * 0.92; fl.scale.setScalar(1 + 0.25 * k); } };
 }
 
 // the water: it shows the sky. Reflection of the view ray in a nearly flat surface: horizon colour low, zenith high,
@@ -368,3 +369,5 @@ export function isleTap(F, x, z, t) { if (F.mirror) F.mirror.material.uniforms.u
 // the sky over it (top, horizon), the mist it opens in, and the light once the mist has lifted
 export const ISLE_SKY = [0x4a8ce6, 0xffd2de], ISLE_MIST = 0xe9e2ee;
 export const isleSun = (k) => { k.sun = [0xfff3e2, 3.0, -20, -20]; k.hs = 0xe2ecff; k.hg = 0xc8b4d0; k.hi = 1.0; k.bg = 0xe6dcf0; k.cloud = [0xffffff, 0]; k.bloom = 0.6; k.sat = 1.06; k.fog = [70, 300]; };
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([DBL]);

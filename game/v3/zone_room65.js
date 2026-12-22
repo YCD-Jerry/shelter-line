@@ -4,6 +4,7 @@
 // light lies over everything in long patches crossed by the bars; on every tap the next string of small amber lamps
 // comes on overhead and its warmth spreads on the boards. After it, the floor is clear glass with the clouds far below.
 import * as THREE from 'three';
+import { known } from './rewind.js';
 
 const VL = -12, VR = 11, BAY = 5.6, HL = 7.4, HR = 5.2, WY0 = 1.5, WY1 = 6.5, WH = 2.2, SL = 0.3, FALL = 0.44, NS = 16;   // walls, bay, heights, window foot and head, half its width; the light's slant and fall; strings
 export const DUSK_PAL = { sun: [0xa9bcff, 1.35, 26, -9], hs: 0xa2a8ea, hg: 0x4a2f52, hi: 0.7, bg: 0x3a3a6c };
@@ -259,3 +260,5 @@ export function skyBuild(K) {
 }
 export function skyUpdate(beat, t) { const S = SK; if (!S || !S.G.visible) return; S.uT.value = t; S.hits.forEach((h, i) => { S.uP.value[i].set(h.x, h.z, (beat - h.b) * 0.6, 0); }); }
 export function skyTap(beat, x, z) { const S = SK; if (!S) return; S.hits[S.n++ % 6] = { x, z, b: beat }; }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [ST, SK]);

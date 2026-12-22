@@ -3,8 +3,9 @@
 export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 const S = {
   pageTitle:  ['Shelter · 跳舞的线', 'Shelter · Dancing Line', 'Shelter · ダンシングライン'],
-  sub:        ['跳舞的线 · 跟着节奏点击转弯', 'Dancing Line · tap to turn on the beat', 'ダンシングライン · リズムに合わせてタップで曲がる'],
+  sub:        ['跟着节奏点击转弯', 'Tap to turn on the beat', 'リズムに合わせてタップで曲がる'],
   start:      ['开始', 'Start', 'スタート'],
+  placesShort:['场景', 'Places', 'シーン'],
   places:     ['选择场景', 'Choose a place', 'シーンを選ぶ'],
   placesLocked: ['亲手从头打通一次后，就能从任意场景开始。', 'Clear the level once by hand, from the start, and you can begin at any of these.', '最初から自力で一度クリアすると、好きなシーンから始められます。'],
   stoppedAt:  ['停在「{n}」', 'Stopped at {n}', '「{n}」でストップ'],
@@ -97,6 +98,7 @@ const S = {
   bn_mouse:   ['鼠标移到画面顶端或底端时出现。', 'They appear when the mouse is at the top or the bottom of the picture.', 'マウスを画面の上端か下端に動かすと出ます。'],
   bn_touch:   ['暂停时出现。', 'They appear while the game is paused.', '一時停止中に出ます。'],
   bn_never:   ['自动演示的跳转和倍速也会一起隐藏。', 'This also hides jumping and speed in auto play.', 'オートプレイの移動と速度も隠れます。'],
+  bn_drag:    ['通关以后，最上面的进度条能拖动，拖到哪儿就从哪儿继续。', ' Once you have cleared the level, drag the line along the top to go on from anywhere.', 'クリア後は、上のバーをドラッグした所から再開できます。'],
   speed:      ['倍速', 'Speed', '速度'],
   autoBar:    ['自动演示：拖动进度条跳转', 'Auto play: drag the bar to jump', 'オートプレイ：バーをドラッグで移動'],
 };
