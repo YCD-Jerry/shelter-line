@@ -7,7 +7,7 @@
 // So a tap a little early or late leaves the line a little beside the way (0.05 s: 0.6 m). It must not add up over the
 // level: the next straight piece makes up for it in the one way that cannot be seen, by running a touch faster or
 // slower (EVEN) and so reaching its corner on the beat. Within a piece the speed never changes.
-import { MPB, P, LASTC, posAt, yAt } from './path.js';
+import { MPB, P, LASTC, posAt, yAt, rest } from './path.js';
 
 export const EVEN = 0.15, REST = 0.4;       // a share of the speed; metres left over at most (after a tap that was far off it may use more)
 export const flip = d => d === 'A' ? 'B' : 'A';
@@ -30,6 +30,7 @@ export class Steer {
     this.leg = { x, z, b, dir, v, end: Math.max(b, c.beat) };
   }
   head(b, o = {}) {
+    if (!this.free) b = rest(b);
     const g = this.free || this.leg, t = Math.max(0, b - g.b), s = this.free ? t * MPB : Math.min(t, g.end - g.b) * g.v + Math.max(0, b - g.end) * MPB;
     o.x = g.x + (g.dir === 'A' ? s : 0); o.z = g.z + (g.dir === 'B' ? s : 0); o.y = this.free ? g.y : yAt(b); o.dir = g.dir; return o;
   }

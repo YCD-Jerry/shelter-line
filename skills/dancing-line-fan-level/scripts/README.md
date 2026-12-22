@@ -31,9 +31,9 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 工具 | 做什么 | 用法 |
 |---|---|---|
 | `stills.cjs` | 任意拍的截图，带数字 | `node stills.cjs --url URL --beats 12,40.5,0-32:4 --out shots/a_ [--portrait]` |
-| `motion.cjs` | 一小段连成一排小图；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
+| `motion.cjs` | 一小段连成一排小图（`--cols` 一行几张，`--keep` 留下单张）；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
 | `lab.cjs` | 单个模型：正面、镜头的高度、近看，加尺寸和三角形数 | `node lab.cjs --url http://localhost:8765/ --ids armchair --out shots/lab` |
-| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小 | `node screens.cjs --url URL --out shots/ui_` |
+| `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、标题的字压在线头上 | `node screens.cjs --url URL --out shots/ui_` |
 | `sheet.py` | 多张图拼成一张 | `python3 sheet.py out.jpg *.jpg --cols 4` |
 | `beforeafter.py` | 改前改后并排 | `python3 beforeafter.py out.jpg old/a_ new/a_ "12:卧室,80:峡谷"` |
 | `aircheck.py` | 远处是不是比近处柔和 | `python3 aircheck.py --before old/a_ --after new/a_ --beats 12,80` |
@@ -47,18 +47,18 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `playthrough.cjs` | 自动跑到底：0 失误、0 报错、全收集；一下不点必须马上失败 | `node playthrough.cjs --url URL` |
 | `hand.cjs` | 像人一样带误差地打，中途摔、误触，再复活：线画过的地方不许动，不许横滑、倒退，镜头不许抖 | `node hand.cjs --url URL --fall 20,45 --double 25` |
 | `same.cjs` | 复活回来的关卡和原来一不一样，差的列出来 | `node same.cjs --url URL --at 12 --play 30` |
-| `tapcheck.cjs` | 每一下点击，附近有没有东西动 | `node tapcheck.cjs --url URL` |
-| `layout.cjs` | 有没有东西压在路上；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
+| `tapcheck.cjs` | 每一下点击，附近有没有东西动、变色、亮起来 | `node tapcheck.cjs --url URL` |
+| `layout.cjs` | 有没有东西压在路上；皇冠标识和百分号有没有浮空、半埋、被线压住；东西有没有悬在边缘外；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
 | `weigh.cjs` | 三角形、绘制次数、显存，最重的那一拍重在哪 | `node weigh.cjs --url URL` |
 | `camsim.mjs` | 不开浏览器，一秒扫完全关的镜头 | `node camsim.mjs camera.example.mjs --runs` |
-| `chartcheck.py` | 谱面：间隔、连点、跳的时候有没有点、复活助跑、每段密度 | `python3 chartcheck.py chart.json` |
+| `chartcheck.py` | 谱面：间隔、连点、跳的时候有没有点、复活助跑、`stop_beat` 停得对不对、每段密度 | `python3 chartcheck.py chart.json` |
 
 `metrics.js`、`motiondiff.py`、`common.cjs` 是给它们用的。
 
 ## 数字怎么读
 
 - **`lwPct`** 线头处线宽占画面短边的百分比，4–9。**`head`** 线头的位置，竖向 0.45–0.65。
-- **`aheadS`** 前方连续看得见的路有几秒，至少 2；`why` 说明被什么挡住或出了画面。给东西起名字（`name`），这里才认得出。
+- **`aheadS`** 前方连续看得见的路有几秒，至少 2；`why` 说明被什么挡住或出了画面；`the line rests` 是线已经停在终点，不算毛病。给东西起名字（`name`），这里才认得出。
 - **`headHiddenBy`** 必须是 `null`，**`hidden2`**（接下来 2 拍被挡的比例）应该是 0。
 - **`things` / `groups`** 很粗略，只和自己的上一版比。
 - **tapcheck** 只知道动没动，不知道好不好看；连点时上一下的回应会盖住下一下，用眼睛看。
@@ -78,7 +78,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `renderer` `start` `end` | weigh、stills 的三角形数 |
 | `line` 装着线的那个组 | hand |
 | `reset(beat)` 放回去，站在那一拍 | same |
-| `world` | layout |
+| `world`（`blocked()` `flats()` `taken` `places` `root`） | layout |
 | `bpm` `gems()` `crowns()` `fails()` `fps()` `ready()` `ignore` `camOverride(v)` | 有更好 |
 
 工具在页面里装了一个假时钟（`window.__clock`）：一步一步推着走，只在要看的那一刻画，所以快，而且每次一样。游戏里的时间只能来自 `performance.now()` 和 `requestAnimationFrame`，用 `setTimeout` 编排的动画会对不上。

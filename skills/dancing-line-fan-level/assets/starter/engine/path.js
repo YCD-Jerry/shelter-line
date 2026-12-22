@@ -16,7 +16,11 @@ export function buildPath(taps, b0, b1) {
   for (const b of taps) { go(b); d = d === 'A' ? 'B' : 'A'; pts.push({ beat: b, x, z, dir: d }); }
   go(b1); pts.push({ beat: b1, x, z, dir: d, end: true }); return pts;
 }
-export const P = buildPath(TAPS, START, END + 10);                    // (ten beats more: the line runs on under the result card)
+// chart.stop_beat: the line comes to rest there (at a door, at the edge of something) and stays while the beats go on,
+// slowing down over its last 0.8 beats. Without it the line runs on for ten beats under the result card
+export const STOP = CHART.stop_beat ?? null;
+export const rest = (b) => STOP === null || b < STOP - 0.8 ? b : STOP - 0.8 * Math.exp(-(b - STOP + 0.8) / 0.8);
+export const P = buildPath(TAPS, START, STOP ?? END + 10);
 export const LASTC = P.length - 2;                                    // P[1..LASTC] are the corners
 
 // Up and down happens only in a hop: the head alone flies an arc over a gap, half a beat or more from any tap, and lands
@@ -32,10 +36,12 @@ export function yAt(beat) {                                           // the hei
 
 // the piece that holds `beat` (piece i goes from P[i] to P[i + 1])
 export function segAt(beat) { let lo = 0, hi = P.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].beat <= beat) lo = m; else hi = m - 1; } return lo; }
+// where the route is at a beat; past stop_beat it runs straight on, so that scenery can be placed behind the door
 export function posAt(beat) {
   const p = P[segAt(beat)], s = Math.max(0, beat - p.beat) * MPB;
   return p.dir === 'A' ? { x: p.x + s, z: p.z, dir: 'A' } : { x: p.x, z: p.z + s, dir: 'B' };
 }
+export const lineAt = (b) => posAt(rest(b));                          // where the line itself is
 
 // how far (x, z) is from the route between two beats. (It only ever goes toward +x and +z: from the piece nearest along
 // x + z the search stops, each way, once the pieces are further off than the best so far. Building a level asks often.)

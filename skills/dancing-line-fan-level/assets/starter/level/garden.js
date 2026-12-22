@@ -80,8 +80,8 @@ export function* garden(W) {
   W.many(M.makeReeds({ seed: 2 }), [-21, -20, -18.4, -9, -8.2, 9, 9.8, 10.8, 18, 19, 20.5].map((q, i) => { const X = HOP.x + q, z = bed(X) + (i % 3 ? -2.1 : 2.1); return [X, land(X, z), z, q, 1 + r() * 0.35]; })); for (const [q, k] of [[-14, 1], [9, 2], [17, 3]]) W.add(M.makeLotus({ seed: k, scale: 0.8 }), HOP.x + q, bed(HOP.x + q), { y: -0.4 }); yield;
 
   // ---- the doorstep: where the floor of the room ended, stones; the sign is cut into the largest
-  const D = posAt(33.3), S0 = W.side(32, 8.5, 1.6), sx = S0.x - D.x, sz = S0.z - D.z, slab = [[-1.5, -3], [0.9, -3.2], [1.7, -1.4], [1.6, 2.2], [0.4, 3.3], [-1.3, 2.9], [-1.9, 0.6]].map(([x, z]) => [sx + x, sz + z]);
-  for (const o of flags(r, (x, z) => Math.hypot(x * 0.8, z * 0.62) < 5.6 + 2.4 * wave(x, z, 0.9, 1) && !(Math.abs(x - sx) < 2.9 && Math.abs(z - sz) < 4.2), slab)) { o.name = 'flagstone'; W.add(o, D.x, D.z, { y: 0.02 }); } yield;
+  const D = posAt(33.3), S0 = W.side(32, 8.5, 1.6), sx = S0.x - D.x, sz = S0.z - D.z, slab = [[-1.5, -3], [0.9, -3.2], [1.7, -1.4], [1.6, 2.2], [0.4, 3.3], [-1.3, 2.9], [-1.9, 0.6]].map(([x, z]) => [sx + x * 1.12, sz + z * 1.34]);
+  for (const o of flags(r, (x, z) => Math.hypot(x * 0.8, z * 0.62) < 5.6 + 2.4 * wave(x, z, 0.9, 1) && !(Math.abs(x - sx) < 3.1 && Math.abs(z - sz) < 5.4), slab)) { o.name = 'flagstone'; W.add(o, D.x, D.z, { y: 0.02 }); } yield;
   const mark = W.side(36, 7.5, -0.8), stony = (x, z) => Math.hypot((x - D.x) * 0.8, (z - D.z) * 0.62) < 8.2;
 
   // ---- the lawn: patches of real blades set out again and again. Long at the sides, short and thin on the mown way, none
@@ -90,14 +90,14 @@ export function* garden(W) {
   for (let x = x0 + 8; x < x0 + w; x += S) for (let z = z0 + 8; z < z0 + d; z += S) { const q = off(x, z), b = beatNear(x, z); if (q > 21 || wet(x, z) < 3.4 || b < 30 || stony(x, z) || Math.hypot(x - mark.x, z - mark.z) < 3 || z > GATE.z + 22) continue; at[mown(x, z) > 0.5 ? 2 : Math.floor(r() * 2)].push([x, z]); }
   KIND.forEach(([seed, thick, tall], i) => {
     const src = M.makeLawn({ seed, width: 2.5, depth: 2.5, density: W.low ? thick * 0.5 : thick }).children[0], im = new THREE.InstancedMesh(src.geometry, src.material, at[i].length), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3(1.5, tall, 1.5);
-    at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, land(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k)); im.setColorAt(j, tone(x, z, c).multiplyScalar(i === 2 ? 3.4 : 2.6)); }); im.name = 'lawn'; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im);
+    at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, land(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k)); im.setColorAt(j, tone(x, z, c).multiplyScalar(i === 2 ? 3.4 : 2.6)); }); im.name = 'lawn'; im.userData.reach = 40; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im);
   }); yield;
 
   // ---- what answers each tap: one bed of one colour just past the corner; all of it opens, the nearest first
   const corners = P.slice(1, -1).map((q, i) => [q, P[i].dir]).filter(([q]) => q.beat > 32);
   corners.forEach(([q, dir], i) => {
     const kind = q.beat < 49 ? ['bell', 'daisy'][i % 2] : ['cosmos', 'daisy', 'bell'][i % 3], L = [], ax = dir === 'A';
-    for (let j = 0; j < 8; j++) { const a = j * 2.4, R = 0.54 * Math.sqrt(j), f = 2.9 + Math.sin(a) * R, s = Math.cos(a) * R * 1.5, x = q.x + (ax ? f : s), z = q.z + (ax ? s : f); if (W.gap(x, z) < 1.15 || Math.hypot(x - mark.x, z - mark.z) < 2.3) continue; const o = M.makeFlowers({ kind, seed: 1 + j % 9, count: kind === 'bell' ? 4 : 5, scale: (kind === 'bell' ? 1.15 : 1.35) + (f - 1.6) * 0.14 }); W.add(o, x, z, { y: land(x, z), ry: a }); if (j % 2) o.traverse(m => { m.castShadow = false; }); L.push([o, f]); }
+    for (let j = 0; j < 8; j++) { const a = j * 2.4, R = 0.54 * Math.sqrt(j), f = 2.9 + Math.sin(a) * R, s = Math.cos(a) * R * 1.5, x = q.x + (ax ? f : s), z = q.z + (ax ? s : f); if (W.gap(x, z) < 1.15 || Math.hypot(x - mark.x, z - mark.z) < 2.3) continue; const o = M.makeFlowers({ kind, seed: 1 + j % 9, count: kind === 'bell' ? 4 : 5, scale: (kind === 'bell' ? 1.15 : 1.35) + (f - 1.6) * 0.14 }); W.add(o, x, z, { y: land(x, z), ry: a }); if (j % 4) o.traverse(m => { m.castShadow = false; }); L.push([o, f]); }
     W.onTap(q.beat, () => { for (const [o, f] of L) tween(0.01, () => o.userData.react('tap', 1), Math.max(0, f - 1.6) * 0.09); });
   }); yield;
 
@@ -129,6 +129,6 @@ export function* garden(W) {
   // ---- the wood: plainer the farther off, crown against crown, up the hills and round the end; bushes along its foot
   const wood = [1, 2].map(k => [M.makeTree({ seed: k, height: 8.4, style: 'round', far: true }), []]).concat([1, 2, 3, 4].map(k => [farTree(k, k < 3 ? 2 : 1), []])), foot = [];
   for (let x = x0 + 4; x < x0 + w; x += 6.4) for (let z = z0 + 6; z < z0 + d; z += 6.4) { const X = x + (r() - 0.5) * 5, Z = z + (r() - 0.5) * 5, q = off(X, Z), h = land(X, Z), k = 1.1 + r() * 0.45; if (q < 19 || q > 40 || wet(X, Z) < 4.5 || (Math.abs(X - GATE.x) < 15 && Z > GATE.z && Z < GATE.z + 26) || !W.clear(X, Z, { hw: 2.6, H: 8.4 * k, y: h })) continue; wood[(q < 21.5 || Math.hypot(X - GATE.x, Z - GATE.z) < 27 ? 0 : q < 30 ? 2 : 4) + Math.floor(r() * 2)][1].push([X, h - 0.1, Z, r() * 6.3, k]); }
-  for (let b = 33; b < 70; b += 0.62) for (const s of [-1, 1]) { const q = bank(b, s * (s < 0 ? 13 + r() * 5 : 14.2 + r() * 4)); if (r() < 0.24 && free(q.x, q.z, 5)) foot.push([q.x, land(q.x, q.z), q.z, r() * 6.3, 0.9 + r() * 0.7]); }
+  for (let b = 33; b < 70; b += 0.62) for (const s of [-1, 1]) { const q = bank(b, s * (s < 0 ? 13 + r() * 5 : 14.2 + r() * 4)); if (r() < 0.17 && free(q.x, q.z, 5)) foot.push([q.x, land(q.x, q.z), q.z, r() * 6.3, 0.9 + r() * 0.7]); }
   for (const [o, list] of wood) W.many(o, list, { shadow: false }); W.many(M.makeBush({ seed: 1 }), foot, { shadow: false });
 }

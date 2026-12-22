@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Does every tap get an answer? For each corner the beat is held just before it, and everything near the corner (place,
-// turn, size, visibility, opacity, glow) is noted twice, a moment apart: that is what moves anyway (wind, breathing
+// turn, size, visibility, opacity, colour, glow; each copy of an instanced mesh by itself) is noted twice, a moment apart: that is what moves anyway (wind, breathing
 // lights). Then the hold moves to just after the corner, the tap happens, and it is noted twice again: what moves now and
 // did not before is the answer. (Something the beat itself sets going can pass for one: the check finds taps with no
 // answer, it does not prove a good one. Answers drawn by a shader alone are not seen: look at those by eye.)
@@ -13,11 +13,11 @@ const { flags, launch, openGame, advance, wait, state, fromBar } = require('./co
   const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: fromBar(at + 2.5, +f.bpb), at, fixed: true }, { viewport: { width: 320, height: 180 }, adapter: f.adapter, clock: true });
   const taps = (await page.evaluate(() => window.__review.taps.slice())).filter(b => b >= lo && b < hi), rows = []; await advance(page, at);
   const near = (bt) => page.evaluate(({ bt, R }) => {
-    const V = window.__review, { THREE, scene } = V, c = V.pathAt(bt), out = {}, m4 = new THREE.Matrix4(), p = new THREE.Vector3(), skip = new Set(), r3 = (a) => Array.from(a, x => Math.round(x * 200) / 200).join(); for (const o of V.ignore || []) if (o) o.traverse(x => skip.add(x)); scene.updateMatrixWorld();
+    const V = window.__review, { THREE, scene } = V, c = V.pathAt(bt), out = {}, m4 = new THREE.Matrix4(), ic = new THREE.Color(), p = new THREE.Vector3(), skip = new Set(), r3 = (a) => Array.from(a, x => Math.round(x * 200) / 200).join(); for (const o of V.ignore || []) if (o) o.traverse(x => skip.add(x)); scene.updateMatrixWorld();
     scene.traverse(o => { if (skip.has(o) || !(o.isMesh || o.isPoints || o.isSprite)) return; let q = o, name = ''; while (q && !name) { name = q.name || (q.userData && q.userData.id) || ''; q = q.parent; } const id = (name || o.type) + '#' + o.id;
       const look = [].concat(o.material || []).map(m => [m.opacity, m.emissiveIntensity, m.color && m.color.getHex(), m.emissive && m.emissive.getHex()].join('/')).join(';');
-      if (o.isInstancedMesh && o.count <= 4000) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); p.setFromMatrixPosition(m4); if (Math.hypot(p.x - c.x, p.z - c.z) < R) out[id + ':' + i] = r3(m4.elements) + o.visible + look; } return; }
-      o.getWorldPosition(p); if (Math.hypot(p.x - c.x, p.z - c.z) < R) out[id] = r3(o.matrixWorld.elements) + o.visible + look; }); return out; }, { bt, R: +f.radius });
+      if (o.isInstancedMesh && o.count <= 4000) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); p.setFromMatrixPosition(m4); if (Math.hypot(p.x - c.x, p.z - c.z) < R) out[id + ':' + i] = r3(m4.elements) + o.visible + look + (o.instanceColor ? (o.getColorAt(i, ic), r3(ic.toArray())) : ''); } return; }
+      o.getWorldPosition(p); if (Math.hypot(p.x - c.x, p.z - c.z) < R) out[id] = r3(o.matrixWorld.elements) + o.visible + look; }); for (const [i, l] of ((V.world && V.world.lamps && V.world.lamps.L) || []).entries()) if (Math.hypot(l.x - c.x, l.z - c.z) < R) out['lamp light#' + i] = r3([l.st.k]); return out; }, { bt, R: +f.radius });
   const diff = (a, b) => Object.keys({ ...a, ...b }).filter(k => a[k] !== b[k]), hold = async (b) => { await page.evaluate(b => window.__review.hold(b), b); await advance(page, b); };
   for (const c of taps) {
     await hold(c - 0.04); await wait(page, 200); const a0 = await near(c); await wait(page, 200); const a1 = await near(c); await hold(c + 0.12); const e0 = await near(c); await wait(page, 200); const e1 = await near(c);

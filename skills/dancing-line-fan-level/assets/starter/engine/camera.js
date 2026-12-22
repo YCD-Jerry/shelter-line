@@ -5,7 +5,7 @@
 // It follows the averaged route, never the head: the head zigzags, and a camera tied to it shakes. Each place has a view
 // of its own (level.js VIEWS), and between two views it turns slowly over, while you keep playing. Never a cut, never a
 // run-off to show something and back.
-import { posAt, START } from './path.js';
+import { lineAt, posAt, START } from './path.js';
 import { LEVEL, VIEWS } from '../level/level.js';
 
 const RAD = Math.PI / 180, S2 = Math.SQRT1_2, lerp = (a, b, t) => a + (b - a) * t;
@@ -30,7 +30,7 @@ export function viewAt(b, portrait) {
 // the route's middle over b0..b1, the ends counting less
 function mean(b0, b1, o) {
   let x = 0, z = 0, s = 0; const n = 20;
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, w = Math.sin(Math.PI * t), p = posAt(b0 + (b1 - b0) * t); x += p.x * w; z += p.z * w; s += w; }
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, w = Math.sin(Math.PI * t), p = lineAt(b0 + (b1 - b0) * t); x += p.x * w; z += p.z * w; s += w; }
   o.x = x / s; o.z = z / s; return o;
 }
 const _m = {}, _f = {};

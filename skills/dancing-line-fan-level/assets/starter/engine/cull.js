@@ -5,6 +5,8 @@
 //  - each top-level thing has a ball round it (kept up to date); one that touches neither the camera's view nor the
 //    light's box is left out of the list three.js walks, for that picture only: `visible` flags are untouched, and the
 //    list is put back right after;
+//  - what is wholly beyond the fog is left out too, and so is what is further off than its own userData.reach (metres:
+//    for blades of grass and the like, which are smaller than a dot out there);
 //  - a big field of still instances is cut into strips along the way, and only the strips in view are drawn.
 // The balls are generous, and a thing that cannot be judged (a sky, points moved by their own shader, a field that is
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
@@ -22,7 +24,7 @@ export class Culler {
     for (const o of root.children) this.record(o);
   }
   record(o) {
-    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o) };
+    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), foggy: foggy(o), reach: o.userData.reach || Infinity };
     this.rec.set(o, q); this.measure(q);
     if (o.isInstancedMesh) this.cut(q);
     return q;
@@ -128,7 +130,7 @@ export class Culler {
     this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); if (this.shadowNow) sun.shadow.updateMatrices(sun);   // (a picture that keeps the last one's shadows keeps their matrix too: main.js draw)
     this.shade = sun.shadow.getFrustum(); this.shadeOn = sun.castShadow && this.shadowNow;
-    const out = this.list; out.length = 0;
+    const out = this.list, eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0;
     for (let i = 0; i < all.length; i++) {
       const o = all[i]; if (o.visible === false) continue;
       const q = this.rec.get(o) || this.record(o);
@@ -139,10 +141,10 @@ export class Culler {
         else if (p.x !== q.px || p.y !== q.py || p.z !== q.pz) { q.x += p.x - q.px; q.y += p.y - q.py; q.z += p.z - q.pz; q.px = p.x; q.py = p.y; q.pz = p.z; }
         if (q.strips) {
           if (o.count !== q.count || o.instanceMatrix.version !== q.ver || p.x || p.y || p.z || s.x !== 1 || s.y !== 1 || s.z !== 1 || k.w !== 1) { q.strips = null; if (window.__cullLog) window.__cullLog('strips dropped', o); }
-          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (!(q.clip && this.gone(q.clip, c.x, c.y, c.z, b.radius)) && this.sees(c.x, c.y, c.z, b.radius)) out.push(t); } continue; }
+          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (!(q.clip && this.gone(q.clip, c.x, c.y, c.z, b.radius)) && !far(q, c.x, c.y, c.z, b.radius) && this.sees(c.x, c.y, c.z, b.radius)) out.push(t); } continue; }
         }
         if (q.clip && this.gone(q.clip, q.x, q.y, q.z, q.r)) continue;
-        if (!this.sees(q.x, q.y, q.z, q.r)) continue;
+        if (far(q, q.x, q.y, q.z, q.r) || !this.sees(q.x, q.y, q.z, q.r)) continue;
       }
       out.push(o);
     }
@@ -157,6 +159,8 @@ export class Culler {
   end() { this.root.children = this.all; }
 }
 const ID = new THREE.Matrix4();
+// does the fog hide all of it?
+function foggy(top) { let all = true; top.traverse(o => { if (o.isLight) all = false; if (o.material) for (const m of [].concat(o.material)) if (m.fog === false || m.isShaderMaterial) all = false; }); return all; }
 // the planes that cut a thing, if they cut all of it (a part whose material takes no planes is drawn whole)
 function clipOf(top) {
   const c = top.userData.clip; if (!c || !c.length) return null; let all = true;

@@ -19,7 +19,7 @@ const { flags, beatList, size, launch, openGame, advance, shoot, fromBar, missed
   const beats = beatList(f.beats).sort((a, b) => a - b), vp = f.portrait ? size('390x844') : size(f.size), tag = f.portrait ? '_p' : ''; ensureDir(f.out);
   const browser = await launch(), all = [];
   const groups = f.each ? beats.map(b => [b]) : [beats]; for (const group of groups) {
-    const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: fromBar(group[0], +f.bpb), at: group[0], fixed: true }, { viewport: vp, scale: +f.scale || 1, adapter: f.adapter, clock: true });
+    const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, debug: true, from: fromBar(group[0], +f.bpb), at: group[0], fixed: true }, { viewport: vp, scale: +f.scale || 1, adapter: f.adapter, clock: true });
     await page.addScriptTag({ path: path.join(__dirname, 'metrics.js') });
     if (f.cam) await page.evaluate((c) => window.__review.camOverride({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] }), f.cam.split(',').map(Number));
     for (const bt of group) {
@@ -32,6 +32,7 @@ const { flags, beatList, size, launch, openGame, advance, shoot, fromBar, missed
   }
   await browser.close();
   fs.writeFileSync(`${f.out}metrics${tag}.json`, JSON.stringify(all, null, 1));
+  const broke = [...new Set(all.flatMap(r => r.errors))]; if (broke.length) console.log(`\npage and shader errors:\n${broke.join('\n')}`);
   const bad = all.filter(r => !r.error && (r.lwPct < 4 || r.lwPct > 9 || r.head[1] < 0.45 || r.head[1] > 0.65 || (r.aheadS !== null ? r.aheadS < 2 : r.ahead < 3) || r.headHiddenBy || r.hidden2 > 0));      // (what the numbers should be: README.md)
   console.log(`\n${all.length} stills, ${bad.length} outside the line/head/ahead thresholds` + (bad.length ? ': ' + bad.map(r => r.at).join(', ') : ''));
 })().catch(e => { console.error(e); process.exit(1); });

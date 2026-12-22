@@ -6,7 +6,7 @@ Errors make the exit code 1; design rulers only warn (the maker may overrule the
 
 Chart (templates/chart.example.json): audio.bpm, audio.beats_per_bar, taps ([beat] or [{beat, burst}]),
 optional: sections [{id, bars: [a, b], difficulty}], checkpoints [{beat, respawn_beat}], hops [[a, b]],
-end_beat, start_beat (where the run starts; default 0).
+end_beat, start_beat (where the run starts; default 0), stop_beat (where the line comes to rest).
 """
 import argparse
 import json
@@ -72,6 +72,19 @@ if B and (B[0] - start) * spb < 4:
     warns.append(f'the first tap comes {(B[0] - start) * spb:.1f} s after the run starts (a ruler says 4 s, to read the hint)')
 if B and end - B[-1] < 4:
     errors.append(f'only {end - B[-1]:g} beats of straight after the last tap (at least 4)')
+stop = C.get('stop_beat')
+if stop is not None:
+    stop = float(stop)
+    late = [b for b in B if b > stop - 1.8]
+    if late:
+        errors.append(f'stop_beat {stop:g}: the line slows down from {stop - 0.8:g} on, but there is a tap at {late[-1]:g} (leave a beat of straight before that)')
+    for k in ('gems', 'crowns', 'saves', 'hops'):
+        for q in C.get(k, []):
+            b = float(q.get('to', q.get('beat', 0)) if isinstance(q, dict) else q[1])
+            if b > stop - 0.8:
+                errors.append(f'stop_beat {stop:g}: {k} at {b:g} come where the line is already at rest')
+    if stop > end + 10:
+        warns.append(f'stop_beat {stop:g} is long after end_beat {end:g}: the result card covers it')
 
 # sections
 RATE = [(0.0, 1), (0.8, 2), (1.5, 3), (2.1, 4), (2.8, 5)]

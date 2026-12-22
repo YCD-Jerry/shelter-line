@@ -5,7 +5,7 @@
 // beat and holds, ?fixed never lowers the sharpness, ?debug reports shader errors. window.__review is what the scripts read.
 import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
-import { P, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt } from './engine/path.js';
+import { P, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge } from './engine/steer.js';
 import { lineMat, piece, place } from './engine/linelook.js';
@@ -137,7 +137,7 @@ const beatNow = (now) => { let b = music.beatAt(now) - music.latency / SPB; if (
 function draw(b, dt) {
   const L = world.look; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
   cam.updateMatrixWorld(); sunV.set(world.sunX, 34, world.sunZ).transformDirection(cam.matrixWorldInverse); const l = Math.hypot(sunV.x, sunV.y) || 1; L.leakD = _leak.set(sunV.x / l, sunV.y / l, world.st.t);      // (which side of the picture the sun is on)
-  renderer.shadowMap.needsUpdate = culler.shadowNow = GOV.i < 1 || shN++ % 2 === 0; culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
+  renderer.shadowMap.needsUpdate = culler.shadowNow = GOV.i < 1 || shN++ % 2 === 0; for (const f of world.pre) f(renderer, cam, scene); culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
 const _leak = new THREE.Vector3();
 function frame(now) {
@@ -177,7 +177,7 @@ async function load() {
 
 window.__review = {
   THREE, scene, camera: cam, renderer, world, music, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide, world.sky],
-  beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = posAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
+  beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = lineAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
   run: () => R, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, missed: () => world.missed,
 };

@@ -28,6 +28,8 @@ export const LOOK = {
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
 // the colour of its sun, so even what has its own shader (sky, glows, water, the line's surroundings) is in one light
 export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0, leak: 0, leakC: new THREE.Color(1, 1, 1) };
+// the light of many lamps (lamps.js): a picture from above. O: its middle (x, z), how many metres wide, is there any
+export const LAMPLIGHT = { on: false, uLkLampT: { value: null }, uLkLampO: { value: new THREE.Vector4(0, 0, 1, 0) } };
 export const LOOKCFG = { low: false };     // low quality: no painted grain (fine detail a small screen can't show anyway)
 
 // ---------------------------------------------------------------- the shader lines
@@ -72,6 +74,9 @@ uniform float uLkShadeK, uLkLift, uLkTerm, uLkRimK, uLkAirK, uLkGrain, uLkCloud,
 uniform vec2 uLkAirR, uLkWind;
 uniform vec4 uLkFront;
 uniform vec3 uLkSweep;
+#ifdef LK_LAMPS
+uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
+#endif
 float lkHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float lkNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -127,6 +132,13 @@ if (uLkShadeK > 0.001) {
   float lkTm = smoothstep(0.02, 0.18, lkDir) * (1.0 - smoothstep(0.22, 0.6, lkDir)) * uLkTerm;
   reflectedLight.directDiffuse += diffuseColor.rgb * (diffuseColor.rgb / lkAlb) * lkTm * lkSunL * 0.05;
 }
+#ifdef LK_LAMPS
+if (uLkLampO.w > 0.0) {
+  vec2 lkLu = (vLkW.xz - uLkLampO.xy) / uLkLampO.z + 0.5, lkLe = smoothstep(0.0, 0.04, lkLu) * smoothstep(0.0, 0.04, 1.0 - lkLu);
+  float lkLy = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);       // (what faces up gets most, what stands upright still a good part, the higher the less)
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * texture2D(uLkLampT, lkLu).rgb * (lkLe.x * lkLe.y * (0.62 + 0.38 * lkLy) * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y)));
+}
+#endif
 `;
 // the sky on the edges, the air in the distance, and the glow of a passing front
 const FINISH_F = /* glsl */`
@@ -168,10 +180,11 @@ const windU = (m) => { let u = WINDU.get(m); if (!u) { const w = m.userData.wind
 function patch(sh, m) {
   if (sh.vertexShader.includes('vLkW')) return;        // (a copy that took over the hook of one already done)
   for (const k in LOOK) sh.uniforms[k] = LOOK[k];
+  if (LAMPLIGHT.on) { sh.uniforms.uLkLampT = LAMPLIGHT.uLkLampT; sh.uniforms.uLkLampO = LAMPLIGHT.uLkLampO; }
   sh.uniforms.uLkWindP = windU(m);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + COMMON_V)
     .replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>' + WIND_V);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + COMMON_F)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + COMMON_F)
     .replace('#include <color_fragment>', '#include <color_fragment>' + GRAIN_F)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>' + SHADE_F)
     .replace('#include <opaque_fragment>', FINISH_F + '\n#include <opaque_fragment>');
@@ -183,8 +196,9 @@ export function lookify(m) {
   DONE.add(m);
   const prev = m.onBeforeCompile, own = prev !== THREE.Material.prototype.onBeforeCompile;
   const pk = m.customProgramCacheKey, base = pk === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : null;   // (the default key is the hook's own source: take it before the hook changes)
+  if (own && String(pk.call(m)).startsWith('rock')) (m.defines ||= {}).LOOK_ROCK = '';   // (models/rocks.js rockFinish)
   m.onBeforeCompile = function (sh, r) { if (own) prev.call(this, sh, r); patch(sh, this); };
-  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1'; };
+  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : ''); };
   m.needsUpdate = true;
 }
 // everything under root (run again now and then: a few things are made later, as they come in)

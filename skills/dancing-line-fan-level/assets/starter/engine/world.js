@@ -1,9 +1,10 @@
 // The world the line runs through: places, what stands in them, what answers a tap, and the change from one place to the
 // next. It knows nothing about any one level: level/places.js lists the places, and each place is a builder that calls
 // add(), onTap(), at(), each(). The game (main.js) calls build(), tap(), update(), hits().
+import { Lamps } from './lamps.js';
 import * as THREE from 'three';
 import { held, known, tick, stopTweens, clamp, lerp, smooth, canvasTex } from 'models/core.js';
-import { P, MPB, SPB, START, END, LINE_W, posAt, yAt, distToPath, beatNear } from './path.js';
+import { P, MPB, SPB, START, END, LINE_W, posAt, lineAt, yAt, distToPath, beatNear } from './path.js';
 import { focusAt, heroPose, poseAt } from './camera.js';
 import { lookScene, lookUpdate, setFinishes, finish } from './look.js';
 import { Gems, Crowns, Pickups } from './pickups.js';
@@ -18,7 +19,7 @@ export class World {
   // places: places.js PLACES. low: a weak device
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
-    this.props = []; this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = [];
+    this.props = []; this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
     this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0];
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
@@ -63,12 +64,17 @@ export class World {
     return out;
   }
   // a thing belongs to the place being built: it comes in with that place's front and goes with the next one's
-  own(o) { const i = this.places.indexOf(this.cur), c = []; if (i > 0) c.push(this.fronts[i - 1].pNew); if (i < this.fronts.length) c.push(this.fronts[i].pOld); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
+  own(o) { const i = this.places.indexOf(this.cur), c = []; o.userData.place = i; if (i > 0) c.push(this.fronts[i - 1].pNew); if (i < this.fronts.length) c.push(this.fronts[i].pOld); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
   block(o, f) { if (f) this.props.push({ o, f, place: this.cur, b: beatNear(o.position.x, o.position.z), r: Math.hypot(Math.max(-f[0], f[2]), Math.max(-f[1], f[3])) + 1 }); }
   // the answer to the tap at beat b (the chart's beat, or the nearest corner's): fn(beat). A thing with userData.react can be passed as it is
   onTap(b, fn) { let k = 1; for (let i = 1; i < P.length - 1; i++) if (Math.abs(P[i].beat - b) < Math.abs(P[k].beat - b)) k = i; const L = this.answers.get(k) || []; L.push(fn.isObject3D ? () => fn.userData.react('tap', 1) : fn); this.answers.set(k, L); }
   // something that happens when the line passes beat b, tapped or not
   at(b, fn) { this.events.push({ beat: b, fn }); }
+  // a lamp that lights what stands round it (lamps.js): { light(seconds) }
+  lamp(x, z, o) { if (!this.lamps) { this.lamps = new Lamps(this); this.before((r) => this.lamps.draw(r, this.seat, this.st.beat)); } return this.lamps.add(x, z, o); }
+  // a picture the place needs before the real one is drawn (a mirror for wet ground, say): fn(renderer, camera, scene). Draw it
+  // into a target of your own, at half size, put the renderer back as it was, and draw nothing that is not near
+  before(fn) { this.pre.push(fn); }
   // something that moves all the time: fn(beat, dt, seconds, head)
   each(fn) { this.updaters.push(fn); }
 
@@ -79,8 +85,9 @@ export class World {
   gap(x, z) { return distToPath(x, z, START, END) - LINE_W / 2; }
   // May a thing of half width hw, half depth hd and height H, turned by ry, stand at (x, z)? It must not come between the
   // camera and the line, nor hide the next three beats of the way, nor stand big and close in front of the camera: on a
-  // wide screen and on an upright phone. Ask it for everything taller than the line
-  clear(x, z, { hw, hd = hw, H, ry = 0, y = 0 }) {
+  // wide screen and on an upright phone. Ask it for everything taller than about 1.1 m; what is lower hides nothing.
+  // low: how high above the ground its lowest point hangs, for a string of lamps or of flags: one may look under it
+  clear(x, z, { hw, hd = hw, H, ry = 0, y = 0, low = 0 }) {
     const C = this.cams || (this.cams = new Map()), bn = beatNear(x, z), co = Math.cos(ry), si = Math.sin(ry), top = y + H;
     const to = (px, pz) => { const dx = px - x, dz = pz - z; return [co * dx - si * dz, si * dx + co * dz]; };                       // into the thing's own axes
     for (const tall of [false, true]) for (let b = Math.max(START, Math.floor(bn) - 14); b <= bn + 6; b += 0.5) {
@@ -88,7 +95,7 @@ export class World {
       const [cx, cz] = to(c.p[0], c.p[2]), away = Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cz) - hd)), front = (x - c.p[0]) * (c.t[0] - c.p[0]) + (z - c.p[2]) * (c.t[2] - c.p[2]) > 0;
       if (away < 1.5 && c.p[1] < top + 1 || front && H > 3 && away < 7 && c.p[1] < top + 7) return false;
       for (const a of [0, 1, 2, 3]) {                                                       // the part of the sight line that is lower than its top: does it go through?
-        const s = posAt(b + a), sy = yAt(b + a) + 0.4, [lx, lz] = to(s.x, s.z); let t0 = c.p[1] > top ? (c.p[1] - top) / Math.max(1e-6, c.p[1] - sy) : 0, t1 = 0.985;
+        const s = lineAt(b + a), sy = yAt(b + a) + 0.4, [lx, lz] = to(s.x, s.z); let t0 = c.p[1] > top ? (c.p[1] - top) / Math.max(1e-6, c.p[1] - sy) : 0, t1 = low > 0 ? Math.min(0.985, (c.p[1] - y - low) / Math.max(1e-6, c.p[1] - sy)) : 0.985;
         for (const [p, q, h] of [[cx, lx, hw + 0.4], [cz, lz, hd + 0.4]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (Math.abs(p) > h) t1 = -1; continue; } const u = (-h - p) / d, v = (h - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
         if (t0 < t1) return false;
       }
@@ -107,12 +114,12 @@ export class World {
     const T = this.taken || (this.taken = []); let best = null, bd = 1e9;
     for (let i = -reach; i <= reach; i += 0.5) for (let j = -reach; j <= reach; j += 0.5) { const d = i * i * 0.6 + j * j; if (d >= bd || d > reach * reach) continue; const X = at.x + S2 * (i - j), Z = at.z + S2 * (i + j); if (L.every(q => this.fits(q, X + q.dx, Z + q.dz, room, T))) { best = { x: X, z: Z }; bd = d; } }
     if (!best && maybe) return null; if (!best) { const m = { what: L.map(q => q.o.name || '?').join(' + '), beat: +(spot ? beatNear(spot.x, spot.z) : b).toFixed(1), side: +this.gap(at.x, at.z).toFixed(1), place: this.cur.id }; this.missed.push(m); console.info(`no room for ${m.what} at beat ${m.beat}`); return null; }
-    for (const q of L) { const x = best.x + q.dx, z = best.z + q.dz; this.add(q.o, x, z, { ry: q.ry, solid: q.solid, y: y ? y(x, z) : 0 }); T.push({ x, z, c: Math.cos(q.ry), s: Math.sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, place: this.cur }); }
+    for (const q of L) { const x = best.x + q.dx, z = best.z + q.dz; this.add(q.o, x, z, { ry: q.ry, solid: q.solid, y: y ? y(x, z) : 0 }); T.push({ x, z, c: Math.cos(q.ry), s: Math.sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, low: q.low, place: this.cur, o: q.o }); }
     return best;
   }
   fits(q, x, z, room, T) {
-    const c = Math.cos(q.ry), s = Math.sin(q.ry), flat = q.H < 0.15; if (!flat) for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const px = x + c * u * q.hw + s * v * q.hd, pz = z - s * u * q.hw + c * v * q.hd; if (this.gap(px, pz) < room) return false;
-      for (const t of T) { if (t.place !== this.cur || t.H < 0.15) continue; const dx = px - t.x, dz = pz - t.z; if (Math.abs(t.c * dx - t.s * dz) < t.hw + 0.3 && Math.abs(t.s * dx + t.c * dz) < t.hd + 0.3) return false; } }
+    const c = Math.cos(q.ry), s = Math.sin(q.ry), flat = q.H < 0.15; if (!flat) for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) { const px = x + c * u * q.hw + s * v * q.hd, pz = z - s * u * q.hw + c * v * q.hd; if (q.low < 1.7 && this.gap(px, pz) < room) return false;
+      for (const t of T) { if (t.place !== this.cur || t.H < 0.15 || t.low > q.H || q.low > t.H) continue; const dx = px - t.x, dz = pz - t.z; if (Math.abs(t.c * dx - t.s * dz) < t.hw + 0.3 && Math.abs(t.s * dx + t.c * dz) < t.hd + 0.3) return false; } }
     return q.H < 1.1 || this.clear(x, z, q);
   }
 
@@ -156,13 +163,14 @@ export class World {
     const a = K[i][1], b = K[i + 1][1], f = smooth((beat - K[i][0]) / (K[i + 1][0] - K[i][0])), { sun, hemi, scene, look } = this, mix = (k) => lerp(a[k], b[k], f);
     sun.color.copy(a.sun.c).lerp(b.sun.c, f); sun.intensity = lerp(a.sun.k, b.sun.k, f); const sx = lerp(a.sun.x, b.sun.x, f), sz = lerp(a.sun.z, b.sun.z, f);
     const q = 60 / sun.shadow.mapSize.x * 4, hx = Math.round((head.x + 4) / q) * q, hz = Math.round((head.z + 4) / q) * q;        // (in whole steps of the shadow's grid, or its edges crawl)
-    sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx, 34, hz + sz);
+    const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, 52 / Math.hypot(sx, sy, sz));                                  // (a low sun stands further off, or tall things would be behind it)
+    sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
     this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z);
     for (const k of ['exposure', 'bloom', 'aces', 'sat']) look[k] = mix(k);
-    this.sunX = sx; this.sunZ = sz;
-    lookUpdate(beat, this.st.t, scene.background, front, sun.color, sx, sz);
+    this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
+    lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);
   }
 
   // ---------------------------------------------------------------- playing
@@ -170,7 +178,7 @@ export class World {
   update(beat, dt, head) {
     const S = this.st; S.t += dt;
     while (S.ev < this.events.length && this.events[S.ev].beat <= beat) this.events[S.ev++].fn(beat);
-    S.beat = beat; for (const m of this.movers) if (Math.abs(m.b - beat) < 14) m.o.userData.update(dt, S.t);
+    S.beat = beat; this.seat = head; for (const m of this.movers) if (Math.abs(m.b - beat) < 14) m.o.userData.update(dt, S.t);
     for (const f of this.updaters) f(beat, dt, S.t, head);
     this.gems.update(beat, S.t); this.crowns.update(beat, S.t); this.pickups.update(beat, dt, head); this.signs.update(beat);
     this.light(beat, dt, head, this.sweep(beat, head));
@@ -191,13 +199,19 @@ export class World {
   }
   placeAt(beat) { let q = this.places[0]; for (const o of this.places) if (o.from <= beat) q = o; return q; }
   // things that stand in the way on the beat: must be empty (scripts/tapcheck.cjs asks)
-  blocked() { const out = []; for (let b = START; b < END; b += 0.05) { if (yAt(b) > 0.5) continue; const p = posAt(b), h = this.hits(p.x, p.z, b); if (h) out.push([+b.toFixed(2), h.o.name || h.o.userData.id]); } return out; }
+  // for layout.cjs: what lies flat on the ground (the crowns' marks, the percent signs) with a few points of each, [x, z]
+  flats() {
+    const L = this.pickups.marks.map(m => ({ what: 'crown mark', beat: m.cr.beat, y: m.g.position.y, pts: Array.from({ length: 13 }, (_, i) => i ? [m.g.position.x + m.R * Math.cos(i) , m.g.position.z + m.R * Math.sin(i)] : [m.g.position.x, m.g.position.z]) })), v = new THREE.Vector3();
+    for (const s of this.signs.list) { s.g.updateMatrixWorld(); const p = s.g.geometry.attributes.position, pts = []; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(s.g.matrixWorld); pts.push([v.x, v.z]); } L.push({ what: s.word + ' sign', beat: (s.from + s.to) / 2, y: s.g.position.y, pts }); }
+    return L;
+  }
+  blocked() { const out = []; for (let b = START; b < END; b += 0.05) { if (yAt(b) > 0.5) continue; const p = lineAt(b), h = this.hits(p.x, p.z, b); if (h) out.push([+b.toFixed(2), h.o.name || h.o.userData.id]); } return out; }
 }
 // half its width and depth, and its height
 const air = (m) => [].concat(m.material).every(t => t && (!t.depthWrite || t.blending === THREE.AdditiveBlending));       // (light drawn as a sheet takes no room)
 function size(o) {
-  o.updateMatrixWorld(true); const b = new THREE.Box3(), q = new THREE.Box3(); o.traverse(m => { if (!m.isMesh || air(m)) return; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }); if (b.isEmpty()) return { hw: 0, hd: 0, H: 0 };
-  return { hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, H: b.max.y }; }
+  o.updateMatrixWorld(true); const b = new THREE.Box3(), q = new THREE.Box3(); o.traverse(m => { if (!m.isMesh || air(m)) return; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }); if (b.isEmpty()) return { hw: 0, hd: 0, H: 0, low: 0 };
+  return { hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, H: b.max.y, low: Math.max(0, b.min.y) }; }
 // what of a thing stands lower than the line is tall, seen from above: [x0, z0, x1, z1] before it is turned
 function foot(o) {
   const v = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), f = [1e9, 1e9, -1e9, -1e9]; const ry = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); M.copy(o.matrixWorld).setPosition(0, 0, 0);

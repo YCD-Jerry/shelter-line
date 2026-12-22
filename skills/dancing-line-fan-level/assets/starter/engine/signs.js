@@ -53,7 +53,7 @@ export class Signs {
       const geo = wordGeo(s.percent + '%'), N = new Float32Array(geo.attributes.position.count * 3); for (let i = 2; i < N.length; i += 3) N[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
       const g = new THREE.Mesh(geo, m); g.name = 'sign'; g.scale.setScalar(SIZE); g.receiveShadow = true; g.renderOrder = 5; g.visible = false;
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0], 0, u[1]), new THREE.Vector3(v[0], 0, v[1]), new THREE.Vector3(0, 1, 0))); g.position.set(a.x + S2 * (f - r), s.up ?? 0.05, a.z + S2 * (f + r));
-      W.root.add(g); return { g, m, from: s.from ?? b - 9, to: s.to ?? b + 6 };
+      W.root.add(g); return { g, m, word: s.percent + '%', from: s.from ?? b - 9, to: s.to ?? b + 6 };
     });
   }
   update(beat) { for (const o of this.list) { const on = beat > o.from && beat < o.to; if (o.g.visible !== on) o.g.visible = on; if (on) o.m.opacity = Math.min(1, (beat - o.from) / 0.8, (o.to - beat) / 0.8); } }
