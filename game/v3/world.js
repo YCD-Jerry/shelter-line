@@ -29,6 +29,7 @@ import * as PL from './plants.js';   // (round 16) plants modelled as plants: br
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
+import { rockFinish, groundFinish, cliffGeo, crackGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // the dusk over the hill and the pad (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
@@ -1007,7 +1008,10 @@ function snowCover(sh, U = SNOWCOVER) {
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnowC; uniform vec3 uSnowCol;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uSnowC > 0.0) { float upw = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw)); }`);
+        ${sh.fragmentShader.includes('varying vec3 vMP;') && sh.fragmentShader.includes('vec4 sampledDiffuseColor = ') ? `// (2026-12-22: on a leaf mass the snow's edge is broken by the leaves and runs down in tongues, and it lies in hummocks; it was one smooth line round a ball)
+        float lq = dot(sampledDiffuseColor.rgb, vec3(0.333)), tongue = sin(vMP.x * 3.1 + 2.0 * sin(vMP.z * 1.9)) * sin(vMP.z * 2.7 + 1.6 * sin(vMP.y * 2.3 + vMP.x)), fine = sin(vMP.x * 9.0 + 2.0 * sin(vMP.y * 7.0)) * sin(vMP.z * 8.3 + 1.5 * sin(vMP.x * 6.1));
+        float sq = upw + 0.26 * tongue + 0.12 * fine + 0.55 * (lq / (lq + 0.07) - 0.5), sn = smoothstep(0.30, 0.42, sq);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * mix(vec3(0.74, 0.78, 0.90), vec3(1.0), smoothstep(0.32, 0.75, sq)), uSnowC * sn);` : `diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw));`} }`);
 }
 function snowable(m, U) {          // (round 16: keeps a hook the material had before, e.g. the leaf cards' two-sided light)
   if (!m.userData.snowBase) m.userData.snowBase = [m.onBeforeCompile, m.customProgramCacheKey];
@@ -1129,6 +1133,9 @@ export function softMatV(color) {        // smooth shaded, baked shading in the 
   const key = 'softV' + color; if (MATS.has(key)) return MATS.get(key);
   const m = snowable(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.88 })); MATS.set(key, m); return m;
 }
+// the canyon's rock: split, bedded, dusty (zone_canyon.js); carries snow in the cave like the rest
+const canyonRock = (color) => { const key = 'crock' + color; if (!MATS.has(key)) MATS.set(key, snowable(rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92 })))); return MATS.get(key); };
+const crackRock = (k, segs = 20) => geo('crack' + k + ':' + segs, () => crackGeo(400 + k, segs));
 const clumpGeo = (k) => geo('clump' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.3, 200 + k), 0.6, 1.08, 0.28));
 const clumpGeoSoft = (k) => geo('clumpS' + k, () => {     // (round 13, Jerry 2026-12-20: no need to be so faceted) a soft lump: fine, smooth-shaded
   const g = shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 3), 0.14, 280 + k), 0.58, 1.08, 0.3), p = g.attributes.position, n = new Float32Array(p.count * 3), v = new THREE.Vector3();
@@ -1168,8 +1175,8 @@ function dirtTex() {          // the canyon's road: packed pale dirt, lighter an
 let DIRT = null;
 function makeBoulder(r) {
   const g = new THREE.Group(), s = 1.1 + r() * 0.7;
-  const m = mesh(rockGeo(Math.floor(r() * 3)), softMatV(ROCKC[Math.floor(r() * ROCKC.length)]), 0, s * 0.62, 0); m.scale.setScalar(s); m.rotation.y = r() * 6; g.add(m);
-  const m2 = mesh(rockGeo(Math.floor(r() * 3)), softMatV(ROCKC[Math.floor(r() * ROCKC.length)]), s * 0.8, s * 0.3, s * 0.4); m2.scale.setScalar(s * 0.45); g.add(m2);
+  const m = mesh(crackRock(Math.floor(r() * 3)), canyonRock(ROCKC[Math.floor(r() * ROCKC.length)]), 0, s * 0.62, 0); m.scale.setScalar(s); m.rotation.y = r() * 6; g.add(m);
+  const m2 = mesh(crackRock(Math.floor(r() * 3)), canyonRock(ROCKC[Math.floor(r() * ROCKC.length)]), s * 0.8, s * 0.3, s * 0.4); m2.scale.setScalar(s * 0.45); g.add(m2);
   return { g, w: 2.3 * s, d: 2.3 * s, h: 1.5 * s, kind: 'boulder', react() {
     tween(0.42, k => { m.position.y = s * 0.62 + Math.sin(Math.PI * k) * 0.7; m.rotation.z = Math.sin(Math.PI * k) * 0.12; });
   } };
@@ -3218,8 +3225,8 @@ export class World {
       { b: 75, sun: [0xfff2e0, 3.4, -20, -6], hs: 0xa9c8ff, hg: 0x7a4030, hi: 0.95, bg: 0x86aee8, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.5, sat: 1.05 },
       { b: 100, sun: [0xfff0dc, 3.4, -20, -6], hs: 0xa9c8ff, hg: 0x7a4030, hi: 0.95, bg: 0x8ab2ea, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.4, aces: 0.5, sat: 1.05 },
       // bars 26.4-27.3: still the canyon, the light turning to late afternoon gold; only a few trees carry snow (Jerry 2026-12-19)
-      { b: 104.5, sun: [0xffc890, 3.2, -20, -6], hs: 0xc4c8f4, hg: 0x7a4030, hi: 0.95, bg: 0xb4b6dc, cloud: [0xfff4e4, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.48, sat: 1.08 },
-      { b: 106.97, sun: [0xffc890, 3.2, -20, -6], hs: 0xc4c8f4, hg: 0x7a4030, hi: 0.95, bg: 0xb4b6dc, cloud: [0xfff4e4, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.48, sat: 1.08 },
+      { b: 104, sun: [0xffbe78, 3.5, -22, -4], hs: 0xd6c6e6, hg: 0x8a4a2c, hi: 0.92, bg: 0xf2bd62, cloud: [0xfff4e4, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.48, sat: 1.08 },
+      { b: 106.97, sun: [0xffbe78, 3.5, -22, -4], hs: 0xd6c6e6, hg: 0x8a4a2c, hi: 0.92, bg: 0xf2bd62, cloud: [0xfff4e4, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.48, sat: 1.08 },
       // bars 27.4-29: the icicle cave (a cut): dark navy, the icicles glowing cyan
       { b: 107, sun: [0x8fd8ff, 0.8, -4, -4], hs: 0x3c6f9a, hg: 0x0a1a2c, hi: 0.62, bg: 0x0a1830, cloud: [0x1f4a66, 0.4], ex: 1.08, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.2, sat: 1.0 },
       { b: 115.97, sun: [0x8fd8ff, 0.8, -4, -4], hs: 0x3c6f9a, hg: 0x0a1a2c, hi: 0.62, bg: 0x0a1830, cloud: [0x1f4a66, 0.4], ex: 1.08, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.95, aces: 0.2, sat: 1.0 },
@@ -3456,7 +3463,7 @@ export class World {
         quad(ghost ? J : top[zt], [ax, Y, az], [ax, Y, bz], [bx, Y, bz], [bx, Y, az]); six(ghost ? J : wt[zt], wb);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) (ghost ? J : uv[zt]).push(x / tt, z / tt);
         let edge = false; const sd = ghost ? J : side[zm === 4 ? 0 : zm], E = first ? hiE : () => {};
-        const DD = zm === 7 ? 44 : zm >= 9 ? REALD : D;                // the ice cliff (bars 53-56): its sides drop far into the dark
+        const DD = zm === 7 ? 44 : zm >= 9 ? REALD : zm === 1 ? -FAR_Y : D;                // the ice cliff (bars 53-56): its sides drop far into the dark
         if (!nb(i - 1, j)) { quad(sd, [ax, Y, bz], [ax, Y, az], [ax, -DD, az], [ax, -DD, bz]); six(ghost ? J : ws[zm], wb); edge = true; E(ax, az + CELL / 2, -1, 0); }
         if (!nb(i + 1, j)) { quad(sd, [bx, Y, az], [bx, Y, bz], [bx, -DD, bz], [bx, -DD, az]); six(ghost ? J : ws[zm], wb); edge = true; E(bx, az + CELL / 2, 1, 0); }
         if (!nb(i, j - 1)) { quad(sd, [ax, Y, az], [bx, Y, az], [bx, -DD, az], [ax, -DD, az]); six(ghost ? J : ws[zm], wb); edge = true; E(ax + CELL / 2, az, 0, -1); }
@@ -3465,6 +3472,7 @@ export class World {
       };
       if (zz === 8) { hiCells.push(i * nz + j); continue; }        // the high ground is one landform of its own (plateau, below)
       lay(zz, true);
+      if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < CAVE + 7) lay(1, false);      // the canyon's ground runs on under the cave's first bars, so its end is never in sight before the cave comes (it lies under the ice)
       if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < AURORA + 2) {      // the cave's floor of clear ice, over the snow (caveMats)
         quad(iceTop, [ax, 0.015, az], [ax, 0.015, bz], [bx, 0.015, bz], [bx, 0.015, az]);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) iceUv.push(x / 14, z / 14);
@@ -3486,10 +3494,10 @@ export class World {
       const sgS = new THREE.BufferGeometry(); sgS.setAttribute('position', new THREE.Float32BufferAttribute(top[1], 3)); sgS.setAttribute('uv', new THREE.Float32BufferAttribute(uv[1], 2)); sgS.computeVertexNormals();
       sgS.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[1], 1));
       const st = sandTex(); st.wrapS = st.wrapT = THREE.RepeatWrapping;
-      const sand = new THREE.Mesh(sgS, waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.95 }))); sand.receiveShadow = true; sand.frustumCulled = false; this.root.add(sand);
+      const sand = new THREE.Mesh(sgS, groundFinish(waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.95 })))); sand.receiveShadow = true; sand.frustumCulled = false; this.root.add(sand);
       const ss = new THREE.BufferGeometry(); ss.setAttribute('position', new THREE.Float32BufferAttribute(side[1].length ? side[1] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); ss.computeVertexNormals();
       ss.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[1].length ? ws[1] : [0, 0, 0], 1));
-      const sandSide = new THREE.Mesh(ss, waveMat(flatMat(0x9a4a30))); sandSide.frustumCulled = false; this.root.add(sandSide);
+      const sandSide = new THREE.Mesh(ss, waveMat(rockFinish(new THREE.MeshStandardMaterial({ color: 0xa8492e, roughness: 0.95 })))); sandSide.frustumCulled = false; this.root.add(sandSide);
       for (const o of [sand, sandSide]) { o.visible = false; this.canyonObjs.push(o); }
     }
     this.snowObjs = [];
@@ -3663,7 +3671,7 @@ export class World {
     // canyon: pebbles and little tufts of grass
     const cs = this._canyonScatter || [];
     if (cs.length) {
-      const peb = new THREE.InstancedMesh(rockGeo(1), waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })), cs.length);
+      const peb = new THREE.InstancedMesh(crackRock(1, 8), waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })), cs.length);
       const tuft = new THREE.InstancedMesh(tuftGeo(), waveMat(flatMat(0x7f9a4e)), cs.length);
       let np = 0, nt = 0;
       cs.forEach((p) => {
@@ -4554,7 +4562,7 @@ export class World {
     const WINDK = { blade0: [0.09, 0], blade1: [0.09, 0], blade2: [0.09, 0], mstem: [0.07, 0], mhead: [0.07, 1], mcup: [0.07, 1], mmid: [0.07, 1], mpuff: [0.07, 1], tuft: [0.08, 0], bush: [0.025, 1] };
     const windy = (kind, m) => WINDK[kind] ? setWind(m, ...WINDK[kind]) : m;
     const canyonMk = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, windy(kind, waveMat(m))); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.canyonObjs.push(o); } };
-    for (let k = 0; k < 3; k++) canyonMk('rock' + k, rockGeo(k), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
+    for (let k = 0; k < 3; k++) canyonMk('rock' + k, crackRock(k, 16), rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })));
     const snowMk = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, waveMat(m)); for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.snowObjs.push(o); } };
     const PG = pineGeos();
     snowMk('mound', geo('mound', () => jitterGeo(new THREE.SphereGeometry(1, 20, 9, 0, Math.PI * 2, 0, Math.PI / 2), 0.05, 710).scale(1.2, 0.55, 1.0)), snowSoftMat());
@@ -5268,6 +5276,7 @@ export class World {
     // places far behind are put away (instanced over the whole level, they would be drawn every frame)
     this.at(AURORA + SWB, () => { for (const o of this.canyonObjs) o.visible = false; });
     this.clipTo('aurora', this.canyonObjs, 'old');
+    if (this.farLand) this.clipTo('cave', [this.farLand, this.farMesas, this.farRocks], 'old');
     this.at(MEADOW + 12, () => { for (const o of this.snowObjs) o.visible = false; });
     // seeds of dandelions drifting on the wind (petals in the flower field, motes of gold in the afternoon)
     const n = this.low ? 160 : 320, pos = new Float32Array(n * 3);
@@ -5624,9 +5633,10 @@ export class World {
     // bars 26.4-27.3 (Jerry 2026-12-19: no need to turn the whole picture to snow; leave a few trees with snow on them,
     // and let their branches shake a little and drop it). The canyon goes on in the late gold light; four dark-leaved
     // trees by the way carry snow: white on the tops of their leaf masses.
-    const snowT = [place(SNOW + 1.7, [-1, 1], [9.5, 10.5, 11.5, 8.5, 13, 15], () => makeTree(r, true, SNOWLEAF)),
-      place(SNOW - 1.4, -1, [8, 9.5, 11], () => makeTree(r, false, SNOWLEAF)),
-      place(SNOW + 0.3, 1, [9, 10.5, 12], () => makeTree(r, false, SNOWLEAF)), place(SNOW + 3.4, 1, [8, 9.5, 11], () => makeTree(r, false, SNOWLEAF))].filter(Boolean);
+    // (2026-12-22: only where every sight line to the way stays free; one of them had covered the line at beat 102)
+    const sLat = [9.5, 11, 12.5, 14, 16], some = (bs, sides, mk, lat = sLat) => { for (const b of bs) { const t = place(b, sides, lat, mk, true); if (t) return t; } return null; };
+    const snowT = [some([SNOW + 1.7, SNOW + 2.6, SNOW + 0.8], [-1, 1], () => { const t = makeTree(r, true, SNOWLEAF), k = 0.8; t.g.scale.setScalar(k); t.H *= k; t.crown *= k; t.h *= k; return t; }, [13, 14.5, 16, 18]), some([SNOW - 1.4, SNOW - 2, SNOW - 0.6], [-1, 1], () => makeTree(r, false, SNOWLEAF)),
+      some([SNOW + 0.3, SNOW + 1, SNOW - 0.4], [1, -1], () => makeTree(r, false, SNOWLEAF)), some([SNOW + 3.4, SNOW + 2.8, SNOW + 4], [1, -1], () => makeTree(r, false, SNOWLEAF)), some([SNOW + 5, SNOW + 5.8], [-1, 1], () => makeTree(r, false, SNOWLEAF))].filter(Boolean);
     for (const t of snowT) {
       t.load = { value: 1 };                                    // how much snow is still on the leaves (drops as it is shaken off)
       for (const m of t.mats) snowable(m, t.load);
@@ -5852,8 +5862,12 @@ export class World {
         const nb = beatNear(this.P, x, z), clear = () => this.clearView(x, z, Math.max(W, Dd) * 0.62, y, nb, 0, [], 4);   // (the camera trails the line by two beats)
         while (layers.length > 1 && !clear()) { const L = layers.pop(); g.remove(g.children[g.children.length - 1]); y = L.y; }
         if (!clear()) continue;
+        // (2026-12-22, after the film's rock: one wall split into tall slabs, zone_canyon.js; the layers stay as its measure,
+        // for the water and the tiles)
+        while (g.children.length) g.remove(g.children[0]);
+        { const w0 = layers[0], body = mesh(cliffGeo(w0.w * 0.97, y, w0.d * 0.97, 900 + cliffs.length * 7), canyonRock(ROCKC[[0, 4, 1][cliffs.length % 3]])); g.add(body); }
         const top = layers[layers.length - 1], c = { g, side, beat: m.beat, layers, H: y, cap: null };
-        if (r() < 0.45) { c.cap = pixelCap(r, top.w * 0.98, top.d * 0.98, y - 0.15); if (c.cap) { c.cap.position.set(top.ox, 0, top.oz); g.add(c.cap); } }
+        if (r() < 0.45) { c.cap = pixelCap(r, top.w * 0.98, top.d * 0.98, y - 0.15); if (c.cap) { c.cap.position.set(0, 0, 0); c.cap.scale.set(0.74, 1, 0.74); g.add(c.cap); } }
         this.root.add(g); grow.push(g); cliffs.push(c);
       }
     }
@@ -5866,7 +5880,7 @@ export class World {
     const bearing = (c) => { const x = c.g.position.x - cx, z = c.g.position.z - cz; return { a: (Math.atan2(x * s2[0] + z * s2[1], x * d2[0] + z * d2[1]) - la) * 180 / Math.PI, d: Math.hypot(x, z) }; };
     const pick = (lo, hi, want) => cliffs.map(c => ({ c, ...bearing(c) })).filter(o => o.a > lo && o.a < hi && o.d > 14 && o.d < 62).sort((u, w) => Math.abs(u.a - want) - Math.abs(w.a - want))[0];
     const cl = pick(-34, -8, -18);
-    if (cl && !cl.c.cap) { const c = cl.c, top = c.layers[c.layers.length - 1]; c.cap = pixelCap(r, top.w * 0.98, top.d * 0.98, c.H - 0.15); if (c.cap) { c.cap.position.set(top.ox, 0, top.oz); c.g.add(c.cap); } }
+    if (cl && !cl.c.cap) { const c = cl.c, top = c.layers[c.layers.length - 1]; c.cap = pixelCap(r, top.w * 0.98, top.d * 0.98, c.H - 0.15); if (c.cap) { c.cap.position.set(0, 0, 0); c.cap.scale.set(0.74, 1, 0.74); c.g.add(c.cap); } }
     const cw = pick(10, 42, 30); if (cw) this.tileWave(cw.c, 76.6, 78.9, 81.2, cx, cz);
     this.shotCliffs = { cl, cw };
     this.floodSet(cliffs);
@@ -5889,6 +5903,7 @@ export class World {
     // the big tree, drawn and undrawn by code blocks, jumping ahead of the line (see placeBigTree)
     this.codeTreeSet();
     this.canyonSky();
+    this.canyonBeyond();
   }
   // ------------------------------------------------------------ the way, built (2026-12-18)
   // Jerry, after round 8: "only the colours changed"; what was wrong all along is how the models are made and laid out.
@@ -5926,7 +5941,7 @@ export class World {
   }
   // one mesh of all the stones (baked shading x their colour), each rising with the front
   stoneMesh(list, seed, round = false) {
-    const vars = [0, 1, 2, 3].map(i => round ? stoneGeo(seed + i, 3 + (i % 3), 0.22, 16).toNonIndexed()     // (round 14 pass 2: smooth cut stones, not faceted lumps)
+    const vars = [0, 1, 2, 3].map(i => round ? crackGeo(seed + i, 16)     // (2026-12-22: split rock with worn edges, zone_canyon.js; it was smooth round lumps)
       : shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 2, 1, 2), 0.22, seed + i), 0.62, 1.05, 0.25).toNonIndexed());
     const pos = [], nor = [], col = [], wb = [], M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), nm = new THREE.Matrix3();
     list.forEach((s, i) => {
@@ -5938,7 +5953,7 @@ export class World {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aWb', new THREE.Float32BufferAttribute(wb, 1));
-    const m = new THREE.Mesh(g, waveMat(new THREE.MeshStandardMaterial({ flatShading: !round, vertexColors: true, roughness: 0.9 })));
+    const m = new THREE.Mesh(g, waveMat(round ? rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })) : new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.9 })));
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m;
   }
   // the road: the route as a strip hw either side of the line, laid tile by tile as the front comes (2.2 m pieces)
@@ -5990,6 +6005,37 @@ export class World {
       }
     }
     const m = this.stoneMesh(rocks, 640, true); m.visible = false; this.root.add(m); this.canyonObjs.push(m);
+  }
+  // (2026-12-22) past the edge of the floor there was only pale blue nothing. The land goes on there, far below: a
+  // desert with a river in it and mesas standing up out of it, going into the haze; and the floor's own edge is broken
+  // rock, not a saw of square cells
+  canyonBeyond() {
+    const r = rng(5150), g = this.grid, P = this.P, B0 = CANYON + 1, B1 = CAVE + 6;
+    this.root.add(this.farLand = farLand());
+    const cell = (i, j) => i >= 0 && j >= 0 && i < g.nx && j < g.nz && g.on[i * g.nz + j] === 1, M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+    const rim = [[], [], []];
+    for (let i = 0; i < g.nx; i++) for (let j = 0; j < g.nz; j++) {
+      if (!cell(i, j) || (cell(i - 1, j) && cell(i + 1, j) && cell(i, j - 1) && cell(i, j + 1))) continue;
+      const x = g.x0 + (i + 0.5) * CELL, z = g.z0 + (j + 0.5) * CELL, b = beatNear(P, x, z); if (b < B0 || b > B1 || r() < 0.18) continue;
+      const S = 0.7 + r() * r() * 1.7; if (distToPath(P, x, z) < 6 + S) continue;
+      rim[Math.floor(r() * 3)].push({ x: x + (r() - 0.5) * 1.2, z: z + (r() - 0.5) * 1.2, S, ry: r() * 6.28, h: 0.6 + r() * 0.6, c: ROCKC[Math.floor(r() * 6)] });
+    }
+    rim.forEach((L, k) => { if (!L.length) return; const im = new THREE.InstancedMesh(crackRock(k, 16), waveMat(rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }))), L.length);
+      L.forEach((o, i) => { im.setMatrixAt(i, M.compose(v.set(o.x, o.S * 0.2, o.z), q.setFromEuler(e.set((r() - 0.5) * 0.4, o.ry, (r() - 0.5) * 0.4)), sc.set(o.S * 1.3, o.S * o.h, o.S))); im.setColorAt(i, col.set(o.c)); });
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.visible = false; this.root.add(im); this.canyonObjs.push(im); });
+    // loose rocks and scrub on the stretch of ground that runs on under the cave: seen only from before the cave comes
+    { const L = []; for (let b = CAVE - 0.4; b < CAVE + 6; b += 0.35) { const p = this.posAt(b); for (const side of [1, -1]) { if (r() < 0.25) continue; const lat = 3 + r() * 13, al = (r() - 0.5) * 4, S = 0.35 + r() * r() * 1.5, x = p.x + (-side * lat + al) * Math.SQRT1_2, z = p.z + (side * lat + al) * Math.SQRT1_2;
+        if (distToPath(P, x, z) < 1.6 + S) continue; L.push({ x, z, S }); for (let j = 0; j < 2; j++) { const a = r() * 6.28; if (distToPath(P, x + Math.cos(a) * S * 1.5, z + Math.sin(a) * S * 1.5) > 1.6) L.push({ x: x + Math.cos(a) * S * 1.4, z: z + Math.sin(a) * S * 1.4, S: S * (0.25 + r() * 0.35) }); } } }
+      const im = new THREE.InstancedMesh(crackRock(2, 16), waveMat(rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }))), L.length);
+      L.forEach((o, i) => { im.setMatrixAt(i, M.compose(v.set(o.x, o.S * 0.35, o.z), q.setFromEuler(e.set(0, r() * 6.28, 0)), sc.set(o.S * 1.15, o.S * (0.7 + r() * 0.4), o.S))); im.setColorAt(i, col.set(ROCKC[Math.floor(r() * 6)])); });
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.visible = false; this.root.add(im); this.farRocks = im; this.at(CANYON - 14, () => { im.visible = true; }); this.at(CAVE + SWB, () => { im.visible = false; }); }
+    const mesas = this.farMesas = new THREE.Group(); mesas.visible = false; this.root.add(mesas); const mid = this.midline(), put = [];
+    for (const m of mid) { if (m.beat < COLOUR - 2 || m.beat > CAVE + 9) continue;
+      for (const side of [1, -1]) { if (r() < 0.55) continue;
+        const lat = 34 + r() * 44, x = m.x - Math.SQRT1_2 * side * lat, z = m.z + Math.SQRT1_2 * side * lat, W = 9 + r() * 13, D = 8 + r() * 9, H = 6 + r() * 11;
+        if (distToPath(P, x, z) < W * 0.6 + 24 || put.some(o => Math.hypot(o.x - x, o.z - z) < (o.W + W) * 0.62) || this.floorAt(x, z)) continue;
+        if (put.length >= 22) continue; put.push({ x, z, W });
+        const o = mesh(cliffGeo(W, H, D, 1700 + put.length * 5), canyonRock(ROCKC[put.length % 3]), x, FAR_Y - 0.3, z, false); o.rotation.y = r() * 6.28; o.receiveShadow = false; mesas.add(o); } }
   }
   // the canyon's sky (seen when the camera goes down among the rocks in bar 20): deep cobalt overhead, lighter on the
   // sun's side, wisps of cloud; at the horizon it is the fog's colour, so the far ground runs into it
@@ -6047,8 +6093,8 @@ export class World {
     const NOISE = `float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.1 + 3.1) + 0.15 * n1(p * 4.3 + 7.7) + 0.08 * n1(p * 8.9); }
-      vec3 water(float s, float g) { vec3 deep = vec3(0.0, 0.06, 0.26), mid = vec3(0.03, 0.2, 0.55), glint = vec3(0.4, 0.75, 1.0);
-        return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.8, 0.95, g)); }`;
+      vec3 water(float s, float g) { vec3 deep = vec3(0.0, 0.05, 0.22), mid = vec3(0.02, 0.19, 0.50), glint = vec3(0.35, 0.72, 0.95);
+        return mix(mix(deep, mid, smoothstep(0.3, 0.75, s)), glint, smoothstep(0.8, 0.95, g)); }${FOAM_GLSL}`;
     const VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
     // the torrent: two curtains (the body, and a white veil in front of it) from over the lip, curling out and down
     const curtain = (out0, veil) => {
@@ -6071,7 +6117,7 @@ export class World {
             if (front < 0.0 || tail < 0.0) discard;
             float sx = vUv.x * 7.0, sy = vUv.y * uH * 0.3 - uT * 3.4;
             float s = fb(vec2(sx, sy * 0.3)), g = n1(vec2(sx * 2.0, sy * 0.8 + 4.0));
-            float streak = smoothstep(0.5, 0.78, fb(vec2(sx * 1.3 + 2.0, sy * 0.12)));               // long white ropes of foam down the fall
+            float streak = clamp(smoothstep(0.52, 0.74, fb(vec2(sx * 1.9 + 2.0, sy * 0.10))) * (0.55 + 0.6 * fb(vec2(sx * 5.0, sy * 0.9))) + 0.6 * lace(vec2(sx * 1.6, sy * 0.35), 0.16) * smoothstep(0.35, 0.65, fb(vec2(sx, sy * 0.2 + 9.0))), 0.0, 1.0);               // long white ropes of foam down the fall
             float lip = 1.0 - smoothstep(0.06, 0.2, vUv.y), base = smoothstep(0.82, 1.0, vUv.y);
             ${veil ? 'float foam = clamp(streak * 0.9 + lip + base, 0.0, 1.0); vec3 col = mix(vec3(0.72, 0.84, 1.0), vec3(1.0), foam);' : 'float foam = clamp(streak * 0.75 + lip * 0.9 + base * 0.8 + smoothstep(0.0, 0.12, -front + 0.12) * 0.8, 0.0, 1.0); vec3 col = mix(water(s, g), vec3(0.95, 0.98, 1.0), foam);'}
             float side = smoothstep(0.0, 0.1 + 0.08 * n1(vec2(vUv.y * 7.0, 1.0)), vUv.x) * smoothstep(1.0, 0.9 - 0.08 * n1(vec2(vUv.y * 7.0, 5.0)), vUv.x);
@@ -6105,10 +6151,16 @@ export class World {
             vec2 q = vec2(vA * 0.18 / (1.0 + vD * 0.03), vD * 0.3 - uT * 2.6);
             float s = fb(q * vec2(1.0, 0.6)), g = n1(q * vec2(2.5, 1.4) + 3.0);
             vec3 col = water(s, g);
-            float crest = 1.0 - smoothstep(0.0, 1.4, front - vD), wall = smoothstep(uSpan - 3.5, uSpan, vD) * step(uSpan - 0.5, front), foot = 1.0 - smoothstep(0.0, 2.4, vD);
-            float foam = clamp(crest * (0.65 + 0.5 * fb(q * 2.0)) + (wall + foot) * (0.6 + 0.4 * fb(q * 1.7 + 2.0)) + smoothstep(0.7, 0.88, fb(q * 1.3 + 5.0)) * 0.45 + (1.0 - side) * 0.35, 0.0, 1.0) * 0.92;
+            float crest = 1.0 - smoothstep(0.0, 1.8 + 1.4 * fb(vec2(vA * 0.7, uT * 0.8)), front - vD), wall = smoothstep(uSpan - 3.5, uSpan, vD) * step(uSpan - 0.5, front), foot = 1.0 - smoothstep(0.0, 2.4, vD);
+            // (2026-12-22) small waves with lit backs, and foam as a torn lace drawn out along the current, thick at the crest,
+            // the fall's foot, the far wall and the banks, thin and open in the middle (it was soft white blotches)
+            vec2 fq = vec2(vA * 0.62, vD * 0.42 - uT * 1.5); float ww = fb(vec2(vA * 1.1 + 2.0 * s, vD * 0.7 - uT * 2.9)), ridge = 1.0 - abs(2.0 * n1(vec2(vA * 0.9 + 1.5 * s, vD * 1.5 - uT * 3.2)) - 1.0);
+            col = mix(col, vec3(0.06, 0.36, 0.72), smoothstep(0.5, 0.75, ww) * 0.7); col += vec3(0.30, 0.52, 0.62) * smoothstep(0.93, 1.0, ridge) * smoothstep(0.42, 0.7, ww) * 0.8;
+            float thick = clamp(crest * 1.1 + (wall + foot) * 0.95 + (1.0 - side) * 0.9 + 0.75 * smoothstep(0.52, 0.72, fb(q * 0.9 + 5.0)), 0.0, 1.2);
+            float net = max(lace(fq * 1.5, 0.06 + 0.30 * thick), 0.7 * lace(fq * 3.4 + 7.0, 0.05 + 0.25 * thick));
+            float foam = clamp(net * smoothstep(0.05, 0.55, thick) + smoothstep(0.72, 1.05, thick) * (0.55 + 0.6 * fb(fq * 3.0)), 0.0, 1.0) * 0.95;
             col = mix(col, vec3(0.94, 0.97, 1.0), foam);
-            float a = side * (0.92 + 0.07 * foam) * smoothstep(-1.0, 0.5, vD - tail);
+            float bank = smoothstep(0.0, 0.35, side + 0.35 * (fb(vec2(vA, vD) * 1.3) - 0.5)); float a = bank * (0.94 + 0.06 * foam) * smoothstep(-1.0, 0.5, vD - tail);
             if (a < 0.02) discard;
             gl_FragColor = vec4(col, a);
           }` });
@@ -6181,7 +6233,7 @@ export class World {
     B.g.visible = false; B.g.position.y = -100;                 // (B was only placed to find a clear spot; camFocus reads its x, z)
     const from = A.home || (A.home = A.g.position.clone()), to = B.g.position.clone();
     // roots: under the ground while it stands (the floor hides them), out in the air while it moves
-    const rootM = flatMatV(0x5a3c2e);
+    const rootM = flatMat(0x8a5c3c);
     for (let i = 0; i < 9; i++) {
       const a = i / 9 * 6.28 + r() * 0.5, len = (1.8 + r() * 1.6) * 1.4, root = new THREE.Group(); root.position.set(0, 0.15, 0); root.rotation.y = a;
       const tilt = new THREE.Group(); tilt.rotation.z = -(1.95 + r() * 0.5); root.add(tilt);
@@ -6189,7 +6241,7 @@ export class World {
       if (r() < 0.7) { const sub = new THREE.Group(); sub.position.y = len * (0.45 + r() * 0.3); sub.rotation.z = (r() - 0.5) * 1.4; tilt.add(sub); sub.add(mesh(cyl(0.02, 0.12, len * 0.5, 5), rootM, 0, len * 0.25, 0)); }
       A.g.add(root);
     }
-    A.g.add(mesh(geo('rootball', () => jitterGeo(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.12, 870)), flatMat(0x7a4430), 0, 0.2, 0, false));   // earth still holding to them
+    A.g.add(mesh(geo('rootball', () => jitterGeo(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0.22, 870)), rockFinish(new THREE.MeshStandardMaterial({ color: 0x9a5636, roughness: 1 }), { size: 2.2, dustK: 0.2 }), 0, 0.2, 0, false));   // earth still holding to them
     A.g.children[A.g.children.length - 1].scale.set(1.5, 1.1, 1.5);
     // the digital skin: blocks on the tree's surface (local to it), and a scanning band
     A.g.updateMatrixWorld(true);
@@ -6609,6 +6661,9 @@ export class World {
         this.pillarMats[0].opacity = 0.35 * k; this.pillarMats[1].opacity = 0.75 * k; this.pillarBase.material.opacity = 0.85 * k * (i >= 2 ? 0.4 : 1);
       }
     }
+    ROCKU.k.value = beat < COLOUR - 0.03 && beat > SOIL ? 0 : 1;      // (plain faces while the canyon is a line drawing)
+    if (this.farLand) { const F = this.farLand, on = beat > COLOUR - 0.05 && beat < CAVE + SWB; F.visible = on; this.farMesas.visible = on;
+      if (on) { F.position.x = head.x; F.position.z = head.z; const U = F.material.uniforms; U.uT.value = this.t; U.uFar.value.copy(L.bg); U.uN.value = L.fogN; U.uF.value = L.fogF; U.uSun.value.copy(L.sunC).lerp(L.hs, 0.25).multiplyScalar(1.05); } }
     if (this.canSky) {                                // the canyon's sky follows the camera; at the horizon it is the fog
       const on = beat > CANYON - 1 && beat < CAVE; this.canSky.visible = on;   // (its horizon is the fog's colour, which is already going over)
       if (on && cam) { this.canSky.position.copy(cam); this.canSky.material.uniforms.uH.value.copy(L.bg); }
