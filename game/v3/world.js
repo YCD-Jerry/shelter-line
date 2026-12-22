@@ -1858,7 +1858,7 @@ const culmGeo = () => geo('culm2', () => {
     const rr = (1.04 - 0.5 * Math.pow(y, 1.6)) * (1 + 0.07 * node) * (y > 0.97 ? Math.max(0.02, (1 - y) / 0.03) : 1);
     pts.push(new THREE.Vector2(rr, y));
   }
-  return new THREE.LatheGeometry(pts, 10);
+  return new THREE.LatheGeometry(pts, 7);
 });
 // a spray of bamboo leaves at the end of a twig: narrow leaves fanned out and hanging down; the twig runs from the
 // origin out along +x about 1 (the leaves get their green per instance; paler at the tips)
@@ -6979,7 +6979,7 @@ export class World {
       s.position.set(p.x + PX * lat + 6, 0, p.z + PZ * lat + 6); s.scale.set(w, 36, 1); s.rotation.order = 'YXZ'; s.rotation.set(0, -Math.PI * 0.75, 0.42);
       s.userData.op = 0.24; this.shafts.push(s);
     }
-    this.at(BAMBOO + 14, () => { for (const o of this.meadowObjs || []) o.visible = false; if (this.meadowPlaneM) this.meadowPlaneM.visible = false; });
+    this.at(BAMBOO + 6, () => { for (const o of this.meadowObjs || []) o.visible = false; if (this.meadowPlaneM) this.meadowPlaneM.visible = false; });
     // the sky over the shallows (Jerry 2026-12-19: looking up from the water it was a dull grey). The film, bar 49.3: a
     // bright misty light straight above, ringed by the dark green of the leaves; it goes violet as the night comes
     const m = new THREE.ShaderMaterial({ depthWrite: false, side: THREE.BackSide, fog: false,
