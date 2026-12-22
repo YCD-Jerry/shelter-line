@@ -26,7 +26,7 @@ import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINK
 import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
-import { countTo, loadTo, paint, openPage, drawPlaces, gemRow } from './ui.js';      // (the look of the screens)
+import { countTo, loadTo, paint, openPage, drawPlaces, gemRow, showBars } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -34,7 +34,7 @@ let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see t
 let AUTO = Q.has('auto') || AT !== null;
 // the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
 const SET_KEY = 'shelter.settings';
-const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow' }, s); })();
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, vib: true, fps: false, skin: 'glow', bars: 'hover' }, s); })();
 const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch {} };
 const COARSE = matchMedia('(pointer: coarse)').matches;
 const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Math.min(innerWidth, innerHeight) < 500);
@@ -424,7 +424,6 @@ function showCard(kind, b, pct) {
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
   $('reviveBtn').classList.toggle('main', rev); $('retryBtn').classList.toggle('main', !rev);       // at the end it is the second choice: playing again stays the big one, and comes first
   $('retryBtn').parentNode.insertBefore(rev ? $('reviveBtn') : $('retryBtn'), rev ? $('retryBtn') : $('reviveBtn'));
-  for (const id of ['reviveBtn', 'retryBtn']) $(id).querySelector('kbd').hidden = !$(id).classList.contains('main');
   if (rev) $('reviveTxt').textContent = t('revive');
   if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
@@ -594,6 +593,7 @@ function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
   vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`; $('volV').textContent = vol.value + '%'; paint(vol); paint(lat);
+  seg('barSeg', SET.bars); showBars(SET.bars); $('barNote').textContent = SET.bars === 'hover' ? t(TOUCH ? 'bn_touch' : 'bn_mouse') : SET.bars === 'never' ? t('bn_never') : '';
   $('skinNote').textContent = cleared() ? '' : t('sk_locked');
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
   $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
@@ -602,6 +602,9 @@ function showSettings() {
 for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
   SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.ts.length = 0; GOV.trial = null;
   look.ao = aoFor(SET.q); post.useAO = look.ao > 0; resize(); showSettings(); });
+// the song's line and auto play's bar (Jerry 2026-12-22 02:31): out of sight until the mouse goes to them (on a phone: in the pause), always there, or never
+showBars(SET.bars);
+for (const b of $('barSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); SET.bars = b.dataset.v; saveSet(); showSettings(); });
 for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
   if (EARNED.includes(b.dataset.v) && !cleared()) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
   SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });

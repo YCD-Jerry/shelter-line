@@ -1,4 +1,5 @@
-Sora (c) The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Poiret One (c) 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+Jost (c) 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 Noto Sans SC, Noto Sans JP (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
 The files in this folder are cut down to the characters the game shows (make_fonts.py).
 

@@ -3,171 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#2a1436">
+<meta name="theme-color" content="#f6e7de">
 <title>Shelter · 跳舞的线</title>
 <style>
-  /* The screens are made of the line you play with (2026-12-22; ui.js draws it): right angles, no pills, no glass. White
-     words on a plum shade over the picture; pink is the line, and only the line and what is chosen; gold is the crowns. */
-  :root { --ink: #2a1436; --ink2: #3c2149; --paper: #fff4f6; --dim: rgba(255,244,246,.74); --hair: rgba(255,244,246,.16);
-    --line: #ff7db1; --hi: #ffb4d2; --lo: #c43f80; --gold: #ffc861; --goldlo: #c07a22;
+  /* Simple and light, near the first Dancing Line (Jerry 2026-12-22 02:26; ui.js has the drawing): thin round letters, a lot
+     of air, everything on one middle axis; dark ink on a pale wash, or white where the picture is dimmed behind a pause or
+     a result. Hairlines and thin rings, no boxes. One soft pink for what is chosen, gold for the crowns. */
+  :root { --ink: #4a3442; --soft: rgba(74,52,66,.72); --hair: rgba(74,52,66,.14); --ring: rgba(74,52,66,.45); --cream: 251,241,234; --pink: #ec7fa9; --deep: #c94f82; --gold: #ffd37a;
     --st: max(env(safe-area-inset-top, 0px), var(--app-st, 0px)); --sr: max(env(safe-area-inset-right, 0px), var(--app-sr, 0px));
     --sb: max(env(safe-area-inset-bottom, 0px), var(--app-sb, 0px)); --sl: max(env(safe-area-inset-left, 0px), var(--app-sl, 0px));
-    --side: clamp(22px, 6vw, 88px); --row: 50px; --word: clamp(58px, 7.6vw, 104px); }
-  html, body { margin: 0; height: 100%; background: #eed9cf; overflow: hidden; -webkit-user-select: none; user-select: none;
-    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; color: var(--paper);
-    font: 500 15px/1.5 Sora, "Shelter SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
-  html[lang=ja] body { font-family: Sora, "Shelter JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
-  button, input { font: inherit; color: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; border-radius: 0; }
+    --thin: "Poiret One", Jost, "Shelter SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; --text: Jost, "Shelter SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  html[lang=ja] { --thin: "Poiret One", Jost, "Shelter JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; --text: Jost, "Shelter JP", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: #f3e2d8; overflow: hidden; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; color: var(--ink); font: 400 15px/1.55 var(--text); }
+  button, input { font: inherit; color: inherit; letter-spacing: inherit; } button { background: none; border: 0; padding: 0; cursor: pointer; }
   [hidden] { display: none !important; }
-  :focus { outline: none; } :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  :focus { outline: none; } :focus-visible { outline: 1px solid currentColor; outline-offset: 5px; border-radius: 6px; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   input[type=file] { display: none; }
 
-  /* a screen: a column at the left, the picture stays free at the right */
-  .layer { position: fixed; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-    pointer-events: none; transition: opacity .35s ease; padding: calc(var(--st) + 20px) calc(var(--sr) + var(--side)) calc(var(--sb) + 20px) calc(var(--sl) + var(--side)); }
-  .layer::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(90deg, rgba(42,20,54,.9) 0, rgba(42,20,54,.8) 24%, rgba(42,20,54,.42) 46%, rgba(42,20,54,0) 68%), linear-gradient(0deg, rgba(42,20,54,.7) 0, rgba(42,20,54,0) 24%); }
-  #pause::before, #card::before { background: linear-gradient(90deg, rgba(42,20,54,.93) 0, rgba(42,20,54,.84) 28%, rgba(42,20,54,.5) 52%, rgba(42,20,54,.26) 100%); }
-  .hidden { opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
+  .layer { position: fixed; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    pointer-events: none; transition: opacity .6s ease; padding: calc(var(--st) + 24px) calc(var(--sr) + 24px) calc(var(--sb) + 20px) calc(var(--sl) + 24px); }
+  .layer::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .hidden { opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
   .hidden, .hidden * { pointer-events: none !important; }   /* (a faded layer never catches a tap meant for what is under it) */
-  .layer > * { pointer-events: auto; }
-  .layer .pass { pointer-events: none; }
+  .layer > * { pointer-events: auto; } .layer .pass { pointer-events: none; }
 
-  /* what the line writes */
-  .lt { display: block; height: 100%; } .lt .face { stroke: var(--hi); } .lt .side { stroke: var(--lo); } .lt .thin { stroke-width: 8; }
-  .gold .lt .face { stroke: #ffdc8f; } .gold .lt .side { stroke: var(--goldlo); }
-  #word { position: relative; margin: 0; height: var(--word); width: max-content; }
-  #word > .lt { opacity: .2; } #word > .lt .face, #word > .lt .side { stroke: var(--paper); }
-  #word .fill, #word .fill > span { position: absolute; inset: 0; } #word .fill { overflow: hidden; right: -4px; }
-  /* loading: the name fills from the left and the line runs along under it. Both move by transforms alone, which go on
-     while the world is being built and the page itself stands still; from the first real step on they follow the steps (--k) */
-  #word .fill { transform: translateX(-100%); animation: fillA 14s cubic-bezier(.1,.7,.3,1) forwards; }
-  #word .fill > span { transform: translateX(100%); animation: fillB 14s cubic-bezier(.1,.7,.3,1) forwards; }
-  @keyframes fillA { from { transform: translateX(-98%); } to { transform: translateX(-58%); } }
-  @keyframes fillB { from { transform: translateX(98%); } to { transform: translateX(58%); } }
-  #load { position: relative; height: 6px; margin-top: 16px; overflow: visible; }
-  #loadBox { position: absolute; inset: 0; background: rgba(255,244,246,.2); overflow: hidden; }
-  #loadFill { width: 100%; height: 100%; background: var(--line); transform-origin: 0 50%; transform: scaleX(.02); animation: loadCreep 14s cubic-bezier(.1,.7,.3,1) forwards; }
+  /* a round button: a thin ring, a thin picture, a word under it */
+  .rb { display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 76px; font-size: 13px; letter-spacing: .1em; }
+  .rb svg { box-sizing: border-box; width: 52px; height: 52px; padding: 14px; border: 1px solid currentColor; border-radius: 50%; transition: background .2s, transform .2s; }
+  .rb:hover svg { background: rgba(255,255,255,.28); } .rb:active svg { transform: scale(.95); }
+  .rb svg * { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .rb.main svg { width: 84px; height: 84px; padding: 25px; }
+  .rbs { display: flex; justify-content: center; align-items: flex-start; gap: 14px 26px; flex-wrap: wrap; }
+
+  /* the title: the name at the top, how to begin and three rings at the bottom, the picture free between them */
+  #title { justify-content: flex-start; padding-top: calc(var(--st) + 10.5vh); }
+  #title::before { background: linear-gradient(180deg, rgba(var(--cream),.94) 0, rgba(var(--cream),.86) 22%, rgba(var(--cream),.58) 36%, rgba(var(--cream),.2) 46%, rgba(var(--cream),.38) 54%, rgba(var(--cream),.8) 64%, rgba(var(--cream),.93) 80%, rgba(var(--cream),.97) 100%); }
+  #title:has(#pickMenu.live)::before { background: rgba(var(--cream),.84); }      /* (words down to the middle: an even wash) */
+  #word { margin: 0; font: 400 clamp(46px, 7vw, 84px)/1.1 var(--thin); letter-spacing: .3em; margin-right: -.3em; }
+  #load { width: 190px; height: 1px; margin: 18px 0 0; background: var(--hair); overflow: visible; transition: opacity .8s; } .loaded #load { opacity: 0; }
+  #loadFill { width: 100%; height: 2px; background: var(--pink); transform-origin: 0 50%; transform: scaleX(.02); animation: loadCreep 14s cubic-bezier(.1,.7,.3,1) forwards; transition: transform .5s ease-out; }
   @keyframes loadCreep { from { transform: scaleX(.02); } to { transform: scaleX(.42); } }
-  .own #word .fill { animation: none; transform: translateX(calc((var(--k) - 1) * 100%)); transition: transform .5s ease-out; }
-  .own #word .fill > span { animation: none; transform: translateX(calc((1 - var(--k)) * 100%)); transition: transform .5s ease-out; }
-  .own #loadFill { animation: none; transform: scaleX(var(--k)); transition: transform .5s ease-out; }
-  #brand { width: max-content; max-width: 100%; }
-  .sub, .note, .status { word-break: auto-phrase; } .sub { margin: 14px 0 0; font-size: 16px; color: var(--paper); }
-  .status { margin: 10px 0 0; max-width: 30em; font-size: 14px; color: var(--dim); } .loaded .status.quiet { display: none; }
-  .bestrow { display: flex; gap: 14px; margin-top: 10px; font-size: 14px; font-weight: 700; color: var(--gold); } .bestrow:empty { display: none; }
+  .sub, .status, .note { word-break: auto-phrase; text-wrap: balance; }
+  .sub { margin: 14px 0 0; font-weight: 300; font-size: 16px; letter-spacing: .14em; }
+  .status { margin: 12px 0 0; font-size: 14px; max-width: 32em; color: var(--soft); } .status.quiet { letter-spacing: .08em; transition: opacity .6s; } .loaded .status.quiet { opacity: 0; }
+  .status svg { display: none; }
+  .bestrow { display: flex; gap: 18px; margin-top: 10px; font-size: 15px; letter-spacing: .08em; color: var(--deep); } .bestrow:empty { display: none; }
+  #pickMenu { margin-top: 26px; display: flex; flex-direction: column; align-items: center; gap: 8px; } #pickMenu:not(.live) { display: none; }
+  .ob { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 26px; border: 1px solid var(--ring); border-radius: 22px; cursor: pointer; letter-spacing: .06em; color: inherit; text-decoration: none; transition: background .2s; } .ob:hover { background: rgba(255,255,255,.5); }
+  .link { min-height: 44px; font-size: 14px; color: var(--soft); letter-spacing: .06em; } .link:hover { color: var(--ink); }
+  #mainMenu:not(.live) { display: none; } #mainMenu:not(.live) + .foot { margin-top: auto; } #mainMenu { margin-top: auto; display: flex; flex-direction: column; align-items: center; opacity: 0; visibility: hidden; } #title.loaded #mainMenu.live { opacity: 1; visibility: visible; animation: fade .9s ease; } @keyframes fade { from { opacity: 0; } }
+  #mainMenu::before { content: ''; position: absolute; z-index: -1; left: 50%; width: min(560px, 110vw); height: 190px; margin: -40px 0 0 max(-280px, -55vw); pointer-events: none; background: radial-gradient(closest-side, rgba(var(--cream),.82), rgba(var(--cream),.6) 45%, rgba(var(--cream),0)); }      /* (how to begin stays easy to read over dark furniture) */
+  #startBtn { padding: 10px 30px 0; margin-bottom: 4.4vh; font-weight: 300; font-size: 19px; letter-spacing: .16em; animation: breathe 3s ease-in-out infinite; } #startBtn svg { display: block; width: 38px; height: 44px; margin: 0 auto 8px; } #startBtn svg * { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes breathe { 50% { opacity: .62; } }
+  .foot { display: flex; flex-direction: column; align-items: center; margin-top: 2.4vh; font-size: 13px; color: var(--soft); } .foot > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 20px; }
+  .lang button { min-height: 40px; color: var(--soft); } .lang button.on { color: var(--ink); text-decoration: underline; text-decoration-color: var(--pink); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+  .foot .link { font-size: 13px; min-height: 32px; }
 
-  /* a menu: the line comes down the side and turns into the row you are on */
-  .menu { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding-left: 46px; margin-top: 30px; }
-  .rail { position: absolute; left: 0; top: calc(-1 * var(--up, 0px)); width: 6px; height: calc(var(--up, 0px) + var(--y, 25px) + 3px); pointer-events: none; background: var(--line); transition: height .16s cubic-bezier(.3,0,.2,1); box-shadow: 2px 2px 0 var(--lo); }
-  .rail::before { content: ''; position: absolute; left: 0; bottom: 0; width: 26px; height: 6px; background: var(--line); box-shadow: 0 2px 0 var(--lo); }
-  .rail::after { content: ''; position: absolute; left: 20px; bottom: -4px; width: 14px; height: 14px; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo), 3px 3px 0 var(--lo); }
-  .mi { display: flex; align-items: center; gap: 14px; min-height: var(--row); font-size: 19px; font-weight: 700; color: var(--dim); line-height: 1.3; transition: color .12s, transform .16s cubic-bezier(.3,0,.2,1); cursor: pointer; padding-right: 14px; }
-  .mi.main { font-size: 28px; min-height: calc(var(--row) + 10px); }
-  .mi.at { color: #fff; transform: translateX(6px); }
-  .mi.small { color: var(--dim); } .mi svg { width: 24px; height: 24px; flex: none; } .mi.crowned { color: var(--gold); }
-  kbd { font: 700 13px/1 Sora, sans-serif; color: var(--ink); background: var(--paper); padding: 6px 8px 7px; box-shadow: 0 3px 0 #b99fb4; } @media (pointer: coarse) { kbd { display: none; } }
-  .hint { margin: 16px 0 0; font-size: 14px; color: var(--dim); } @media (pointer: fine) { .hint { display: none !important; } }   /* (with a keyboard the key is on the row) */
-  .gold ~ .menu .rail, .gold ~ .menu .rail::before { background: var(--gold); box-shadow: 2px 2px 0 var(--goldlo); } .gold ~ .menu .rail::after { background: #ffdc8f; box-shadow: 1px 1px 0 var(--goldlo), 2px 2px 0 var(--goldlo), 3px 3px 0 var(--goldlo); }
-  .in { margin-left: 46px !important; }          /* (beside the line, in one column with the rows) */
-
-  #title { justify-content: space-between; } #title > .mid { margin: auto 0; max-width: 100%; } #pickLabel { font-size: 22px; }
-  #title .menu { opacity: 0; visibility: hidden; transition: opacity .3s; } #title.loaded .menu.live, #title .menu.live.now { opacity: 1; visibility: visible; } #title .menu:not(.live) { display: none; }
-  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-size: 13px; color: var(--dim); }
-  .foot button { min-height: 44px; } .foot .link:hover { color: #fff; } .credit { flex-basis: 100%; }
-  .lang { display: flex; gap: 18px; } .lang button { min-height: 44px; border-bottom: 3px solid transparent; box-sizing: border-box; padding-top: 3px; } .lang button.on { color: #fff; border-color: var(--line); }
-
-  /* play: a thin line along the top with the three crowns on it, and one button */
-  #track { position: fixed; left: 0; right: 0; top: var(--st); height: 5px; background: rgba(42,20,54,.3); pointer-events: none; z-index: 5; }
-  #bar { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: var(--line); }
-  #bar::after { content: ''; position: absolute; right: -6px; top: -3px; width: 11px; height: 11px; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo); }
-  #track svg { position: absolute; top: 9px; width: 17px; height: 17px; margin-left: -8.5px; color: #fff; opacity: .8; filter: drop-shadow(0 0 1.5px var(--ink)) drop-shadow(0 1px 1px var(--ink)); }
-  #track svg.got { color: var(--gold); opacity: 1; }
-  body:not([data-ui=play]) #track { display: none; }
-  #btns { position: fixed; top: calc(var(--st) + 14px); right: calc(var(--sr) + 12px); z-index: 5; display: flex; gap: 8px; }
-  .ib { position: relative; width: 44px; height: 44px; font-size: 0; color: transparent; background: rgba(42,20,54,.42); display: grid; place-items: center; }
-  .ib:hover { background: rgba(42,20,54,.75); } .ib svg { width: 22px; height: 22px; color: #fff; }
-  #pauseBtn::before, #pauseBtn::after { content: ''; position: absolute; top: 14px; width: 5px; height: 16px; background: #fff; } #pauseBtn::before { left: 14px; } #pauseBtn::after { right: 14px; }
+  /* play: nothing on the picture but the pause sign. The song's line along the top, and auto play's bar at the bottom, come
+     out when the mouse goes to them, and on a phone in the pause (Jerry 02:31); the settings can keep them, or leave them out */
+  #track { position: fixed; left: 0; right: 0; top: var(--st); height: 2px; background: rgba(255,255,255,.42); box-shadow: 0 0 6px rgba(60,35,55,.35); pointer-events: none; z-index: 5; transition: opacity .35s; }
+  #bar { position: absolute; left: 0; top: 0; height: 100%; width: 0; background: var(--pink); }
+  #track svg { position: absolute; top: 7px; width: 15px; height: 15px; margin-left: -7.5px; color: #fff; opacity: .85; filter: drop-shadow(0 0 2px rgba(60,35,55,.6)); } #track svg.got { color: var(--gold); opacity: 1; }
+  body[data-ui=title] #track, body[data-ui=card] #track, body[data-bars=never] #track, body[data-bars=hover][data-ui=play]:not(.peek-top) #track { opacity: 0; }
+  body[data-bars=never] #autoBar, body[data-bars=hover][data-ui=play]:not(.peek-low) #autoBar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s, visibility 0s .35s; }
+  #btns { position: fixed; top: calc(var(--st) + 12px); right: calc(var(--sr) + 10px); z-index: 5; display: flex; }
+  .ib { position: relative; width: 48px; height: 48px; font-size: 0; color: #fff; display: grid; place-items: center; opacity: .9; filter: drop-shadow(0 0 3px rgba(60,35,55,.55)); } .ib:hover { opacity: 1; } .ib svg { width: 24px; height: 24px; } .ib svg * { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+  #pauseBtn::before, #pauseBtn::after { content: ''; position: absolute; top: 15px; width: 2px; height: 18px; border-radius: 1px; background: #fff; } #pauseBtn::before { left: 19px; } #pauseBtn::after { right: 19px; }
   body:not([data-ui=play]) #pauseBtn, body:not([data-ui=card]) #setBtn { display: none; }
-  #fpsTag { position: fixed; left: calc(var(--sl) + 10px); bottom: calc(var(--sb) + 8px); z-index: 6; font: 500 12px/1 Sora, monospace; color: #fff; background: rgba(42,20,54,.6); padding: 5px 8px; pointer-events: none; }
+  #fpsTag { position: fixed; left: calc(var(--sl) + 12px); bottom: calc(var(--sb) + 10px); z-index: 6; font: 400 12px/1 var(--text); color: #fff; text-shadow: 0 0 4px rgba(50,30,50,.9); pointer-events: none; }
 
-  /* paused, fallen, finished */
-  .where { margin: 0; font-size: 16px; font-weight: 700; } .h { margin: 0; font-size: clamp(34px, 5vw, 54px); line-height: 1.15; font-weight: 700; }
-  .num { height: clamp(76px, 11vw, 138px); margin-top: 12px; }
-  .badge { font-size: 17px; font-weight: 700; color: var(--gold); margin: 0 0 4px; } .badge:empty, .card-note:empty { display: none; }
-  .badge.perfect { font-size: 26px; line-height: 1.3; } .badge.rec, .badge.perfect { animation: pop .45s cubic-bezier(.2,1.5,.4,1) both .9s; }
-  @keyframes pop { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
-  .prog { position: relative; width: min(100%, 460px); height: 8px; background: rgba(255,244,246,.24); margin: 48px 0 0; flex: none; }
-  #progFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--line); box-shadow: 0 2px 0 var(--lo); transition: width 1s cubic-bezier(.2,.8,.2,1); }
-  #progFill::after { content: ''; position: absolute; right: -8px; top: -4px; width: 16px; height: 16px; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo), 3px 3px 0 var(--lo); }
-  .gold ~ .prog #progFill { background: var(--gold); box-shadow: 0 2px 0 var(--goldlo); } .gold ~ .prog #progFill::after { background: #ffdc8f; box-shadow: 1px 1px 0 var(--goldlo), 2px 2px 0 var(--goldlo), 3px 3px 0 var(--goldlo); }
-  .mk { position: absolute; bottom: 14px; width: 28px; height: 28px; margin-left: -14px; color: rgba(255,244,246,.38); } .mk.got { color: var(--gold); }
-  .mk svg { display: block; width: 100%; height: 100%; } .mk::after { content: ''; position: absolute; left: 12.5px; top: 28px; width: 3px; height: 14px; background: currentColor; }
-  .mk.best { width: auto; margin: 0; bottom: auto; top: 14px; color: var(--dim); font-size: 12px; white-space: nowrap; transform: translateX(-50%); } .mk.best::after { left: 50%; top: -14px; height: 12px; width: 2px; }
-  .gems { display: flex; align-items: center; gap: 7px; margin-top: 34px; font-size: 15px; } .gems i { width: 11px; height: 11px; transform: rotate(45deg); box-sizing: border-box; border: 1.5px solid rgba(255,244,246,.5); margin: 0 1px; }
-  .gems i.got { background: #a8e4ff; border-color: #a8e4ff; } .gems b { margin-left: 8px; font-weight: 700; }
-  .card-note { margin-top: 12px; font-size: 14px; color: var(--dim); }
-  .loadbar { width: min(60vw, 320px); height: 6px; background: rgba(42,20,54,.55); transition: opacity .4s; } .loadbar.done { opacity: 0; }
-  .loadbar > div { width: 100%; height: 100%; background: var(--line); transform-origin: 0 50%; transform: scaleX(0); transition: transform .35s ease-out; }
-  #cardLoad { position: fixed; left: calc(var(--sl) + var(--side)); bottom: calc(var(--sb) + 14px); z-index: 4; pointer-events: none; }
+  /* paused, fallen, finished: white on the picture, dimmed a little */
+  #pause, #card { color: #fff; text-shadow: 0 0 18px rgba(45,28,52,.5); } #pause::before, #card::before { background: radial-gradient(ellipse at center, rgba(48,34,56,.62), rgba(48,34,56,.42) 75%); }
+  .rb svg { filter: none; } #pause .rb:hover svg, #card .rb:hover svg { background: rgba(255,255,255,.16); }
+  .h { margin: 0; font: 300 clamp(34px, 5vw, 50px)/1.2 var(--thin); letter-spacing: .24em; margin-right: -.24em; } #pause .sub { margin-top: 10px; } #pause .rbs { margin-top: 34px; }
+  .rbs > .main { margin-bottom: 10px; flex-basis: 100%; }
+  .where { margin: 0; font-weight: 300; font-size: 17px; letter-spacing: .14em; }
+  .num { margin: 4px 0 0; font: 400 clamp(76px, 11vw, 124px)/1.15 var(--thin); letter-spacing: .02em; }
+  .badge { font-weight: 300; font-size: 17px; letter-spacing: .2em; color: var(--gold); margin: 0 0 6px; } .badge:empty, .card-note:empty { display: none; }
+  .badge.perfect { font-size: 27px; letter-spacing: .34em; margin-right: -.34em; } .badge.rec, .badge.perfect { animation: come .8s ease both .9s; } @keyframes come { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .prog { position: relative; width: min(74vw, 400px); height: 2px; border-radius: 1px; background: rgba(255,255,255,.34); margin: 40px 0 0; flex: none; }
+  #progFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 1px; background: #ff9dc2; transition: width 1.1s cubic-bezier(.2,.8,.2,1); } #progFill::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .gold ~ .prog #progFill { background: var(--gold); }
+  .mk { position: absolute; bottom: 9px; width: 25px; height: 25px; margin-left: -12.5px; color: rgba(255,255,255,.5); } .mk.got { color: var(--gold); } .mk svg { display: block; width: 100%; height: 100%; }
+  .mk.best { width: auto; height: auto; margin: 0; bottom: auto; top: 11px; color: rgba(255,255,255,.85); font-size: 12px; white-space: nowrap; transform: translateX(-50%); }
+  .gems { display: flex; align-items: center; gap: 9px; margin-top: 40px; font: 400 20px/1 var(--thin); letter-spacing: .06em; } .gems svg { width: 21px; height: 19px; } .gems b { font-weight: 400; }
+  .card-note { margin-top: 14px; font-size: 14px; letter-spacing: .06em; }
+  #card .rbs { margin-top: 30px; align-items: center; } #reviveBtn.main { color: var(--gold); }
+  .hint { font-weight: 300; font-size: 15px; letter-spacing: .1em; } #cardHint, #pauseSub { margin-top: 26px; animation: breathe2 3s ease-in-out infinite; } @keyframes breathe2 { 50% { opacity: .72; } }
+  .loadbar { width: 190px; height: 2px; border-radius: 1px; background: rgba(255,255,255,.34); transition: opacity .5s; } .loadbar.done { opacity: 0; }
+  .loadbar > div { width: 100%; height: 100%; background: #ff9dc2; transform-origin: 0 50%; transform: scaleX(0); transition: transform .35s ease-out; }
+  #cardLoad { position: fixed; left: calc(50% - 95px); bottom: calc(var(--sb) + 18px); z-index: 4; pointer-events: none; }
   #fxc { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
 
-  /* the sheet: settings and places, at the right, full height */
-  #settings { z-index: 7; padding: 0; display: block; } #settings::before { background: rgba(42,20,54,.45); }
-  #sheet { position: absolute; right: 0; top: 0; bottom: 0; width: min(520px, 100%); box-sizing: border-box; background: var(--ink); display: flex; flex-direction: column; padding: calc(var(--st) + 14px) calc(var(--sr) + 26px) 0 26px; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
-  #sheet[data-page=places] { width: min(900px, 100%); } .hidden #sheet { transform: translateX(40px); }
-  .shead { display: flex; align-items: center; justify-content: space-between; } #sheetName { font-size: 24px; font-weight: 700; }
-  #setDone { width: 48px; height: 48px; margin-right: -14px; display: grid; place-items: center; } #setDone svg { width: 22px; height: 22px; }
-  #tabs { clip-path: inset(0 -8px -12px 0); display: flex; justify-content: space-between; margin-top: 6px; border-bottom: 2px solid var(--hair); } #tabs button { position: relative; min-height: 46px; color: var(--dim); font-weight: 700; white-space: nowrap; }
-  #tabs button.on { color: #fff; } #tabs button.on::before { content: ''; position: absolute; left: -600px; right: 0; bottom: -4px; height: 6px; background: var(--line); } #tabs button.on::after { content: ''; position: absolute; right: -5px; bottom: -7px; width: 12px; height: 12px; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo); }
-  #sheetBody { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; margin: 0 -26px; padding: 14px 26px calc(var(--sb) + 26px); scrollbar-width: thin; scrollbar-color: var(--lo) transparent; }
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 58px; } .row + .row, .note + .row, .row + .srow, .note + .srow { border-top: 1px solid var(--hair); }
-  .srow { padding: 14px 0 6px; } .srow > div { display: flex; justify-content: space-between; } .row b, .srow b { font-weight: 700; }
-  .note { font-size: 13px; color: var(--dim); padding: 0 0 14px; line-height: 1.6; } .note:empty { display: none; }
-  .seg { display: flex; background: var(--ink2); flex: none; } .seg button { min-height: 40px; min-width: 44px; padding: 0 13px; text-align: center; font-size: 14px; } .seg button.on { background: var(--line); color: var(--ink); font-weight: 700; }
-  .tog { position: relative; width: 56px; height: 44px; flex: none; } .tog::before { content: ''; position: absolute; left: 4px; right: 4px; top: 19px; height: 6px; background: rgba(255,244,246,.26); } .tog::after { content: ''; position: absolute; left: 0; top: 12px; width: 20px; height: 20px; background: #a98fb0; box-shadow: 1px 1px 0 #5e4668, 2px 2px 0 #5e4668, 3px 3px 0 #5e4668; transition: transform .16s cubic-bezier(.3,0,.2,1); }
-  .tog.on::before { background: var(--line); } .tog.on::after { transform: translateX(33px); background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo), 3px 3px 0 var(--lo); }
-  .btn { min-height: 42px; padding: 0 16px; background: var(--ink2); font-size: 14px; font-weight: 700; } .btn:hover { background: #503060; } .btn.wide { width: 100%; text-align: center; margin: 4px 0 14px; } .btn.live { min-height: 92px; background: var(--line); color: var(--ink); font-size: 17px; }
-  a.btn { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
-  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: linear-gradient(90deg, var(--line) calc(var(--p, 0) * 100%), rgba(255,244,246,.26) 0) 0 50% / 100% 6px no-repeat; cursor: pointer; touch-action: none; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border: 0; border-radius: 0; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo), 3px 3px 0 var(--lo); }
-  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 0; background: var(--hi); box-shadow: 1px 1px 0 var(--lo), 2px 2px 0 var(--lo), 3px 3px 0 var(--lo); }
-  #skinSeg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 8px 0 14px; } #skinSeg button { position: relative; background: var(--ink2); padding: 12px 6px 12px; text-align: center; font-weight: 700; border: 3px solid transparent; } #skinSeg button > svg { display: block; width: 100%; } #skinSeg button.on { border-color: var(--line); }
-  #skinSeg button.locked > svg { filter: grayscale(1) brightness(.55); } #skinSeg button.locked { color: var(--dim); } #skinSeg .lock { position: absolute; right: 8px; top: 8px; width: 20px; height: 20px; display: none; color: var(--gold); } #skinSeg .locked .lock { display: block; }
-  .shake { animation: shake .35s ease; } @keyframes shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
-  .about { padding: 8px 0 4px; } .aname { font-size: 28px; font-weight: 700; line-height: 1.3; } .about p { margin: 0 0 6px; color: var(--dim); font-size: 14px; } .about .btn { margin: 10px 0 22px; }
-  #stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 14px 12px; } .place i { display: block; aspect-ratio: 16 / 10; background-color: var(--ink2); outline: 3px solid transparent; outline-offset: -3px; } .place span { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; }
-  .place:hover i { outline-color: var(--hi); } .place.on i { outline-color: var(--line); } .place.on span { color: var(--hi); } .locked .place { cursor: default; } .locked .place i { filter: brightness(.42) saturate(.7); outline: 0; } .locked .place span { color: var(--dim); }
+  /* the sheet: settings and places, a pale page over the picture */
+  #settings { z-index: 7; padding: 0; transition-duration: .3s; } #settings::before { background: rgba(var(--cream),.6); }
+  #sheet { box-sizing: border-box; width: min(520px, 100%); height: min(640px, 92%); display: flex; flex-direction: column; text-align: left; background: rgb(253,247,242); border-radius: 14px; box-shadow: 0 12px 60px rgba(74,52,66,.18); padding: 18px 34px 0; }
+  #sheet[data-page=places] { width: min(880px, 100%); height: min(780px, 92%); }
+  .shead { position: relative; min-height: 48px; display: grid; place-items: center; } #sheetName { font-weight: 300; font-size: 19px; letter-spacing: .22em; margin-right: -.22em; }
+  #setDone { position: absolute; left: -16px; top: 0; width: 48px; height: 48px; display: grid; place-items: center; } #setDone svg { width: 22px; height: 22px; }
+  #tabs { display: flex; justify-content: space-between; margin-top: 4px; border-bottom: 1px solid var(--hair); } #tabs button { position: relative; min-height: 44px; min-width: 44px; padding: 0 4px; color: var(--soft); letter-spacing: .06em; white-space: nowrap; }
+  #tabs button.on { color: var(--ink); } #tabs button.on::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: -1px; height: 2px; background: var(--pink); }
+  #sheetBody { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; margin: 0 -34px; padding: 10px 34px calc(var(--sb) + 26px); scrollbar-width: thin; scrollbar-color: var(--ring) transparent; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; } .row + .row, .note + .row, .row + .srow, .note + .srow { border-top: 1px solid var(--hair); }
+  .srow { padding: 16px 0 6px; } .srow > div { display: flex; justify-content: space-between; } .srow b { font-weight: 400; color: var(--soft); }
+  .note { font-size: 13px; color: var(--soft); padding: 0 0 14px; margin-top: -8px; line-height: 1.6; text-wrap: wrap; } .srow + .note { margin-top: 0; } .note:empty { display: none; }
+  .seg { display: flex; flex: none; } .seg button { min-height: 44px; min-width: 40px; padding: 0 11px; color: var(--soft); } .seg button:last-child { padding-right: 0; } .seg button.on { color: var(--deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+  .tog { position: relative; width: 48px; height: 44px; flex: none; } .tog::before { content: ''; position: absolute; inset: 9px 0; border: 1px solid var(--ring); border-radius: 13px; transition: background .2s, border-color .2s; } .tog::after { content: ''; position: absolute; left: 4px; top: 13px; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--ring); transition: transform .2s ease, background .2s; }
+  .tog.on::before { background: var(--pink); border-color: var(--pink); } .tog.on::after { transform: translateX(22px); background: #fff; border-color: #fff; }
+  .ob.wide { width: 100%; margin: 4px 0 14px; } .ob.live { min-height: 92px; background: var(--pink); border-color: var(--pink); color: #3a1f30; font-size: 17px; } .row .ob { min-height: 38px; padding: 5px 20px; border-radius: 19px; font-size: 14px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: linear-gradient(90deg, var(--pink) calc(var(--p, 0) * 100%), var(--ring) 0) 0 50% / 100% 1.5px no-repeat; cursor: pointer; touch-action: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; border: 1px solid var(--pink); border-radius: 50%; background: #fff; }
+  input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border: 1px solid var(--pink); border-radius: 50%; background: #fff; }
+  #skinSeg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0 18px; } #skinSeg button { position: relative; padding: 16px 6px 14px; text-align: center; color: var(--soft); border: 1px solid var(--hair); border-radius: 12px; transition: border-color .2s; } #skinSeg button > svg:first-child { display: block; height: 88px; margin: 0 auto 8px; } #skinSeg button.on { border-color: var(--pink); color: var(--ink); }
+  #skinSeg .locked > svg:first-child { opacity: .38; filter: saturate(.5); } #skinSeg .lock { position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; display: none; } #skinSeg .locked .lock { display: block; }
+  .shake { animation: shake .35s ease; } @keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+  #skinNote { margin: 0; text-align: center; }
+  .about { text-align: center; padding-top: 26px; } .aname { font: 400 36px/1.3 var(--thin); letter-spacing: .06em; } .about p { margin: 0 0 6px; color: var(--soft); font-size: 14px; } .about .ob { margin: 18px 0 30px; }
+  #placesNote { margin: 0; text-align: center; }
+  #stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 16px; padding-top: 8px; } .place { text-align: center; color: var(--soft); } .place i { display: block; aspect-ratio: 16 / 10; border-radius: 8px; box-shadow: 0 0 0 0 var(--pink); transition: box-shadow .2s, opacity .2s; } .place span { display: block; margin-top: 7px; font-size: 14px; letter-spacing: .04em; }
+  .place:hover i { opacity: .86; } .place.on i { box-shadow: 0 0 0 3px rgb(253,247,242), 0 0 0 4.5px var(--pink); } .place.on span { color: var(--deep); } .locked .place { cursor: default; } .locked .place i { opacity: .42; filter: saturate(.45); }
 
   /* auto play: the song's bar */
-  #autoBar { position: fixed; left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); bottom: calc(var(--sb) + 12px); margin: auto; max-width: 720px; z-index: 5; display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 4px 6px 4px 16px; background: rgba(42,20,54,.86); font-size: 13px; font-variant-numeric: tabular-nums; }
-  #autoBar input { flex: 1; min-width: 60px; } #autoBar .seg { background: none; } #autoBar .seg button { padding: 0 8px; font-size: 13px; min-width: 42px; }
-  body.auto #pause { padding-bottom: calc(var(--sb) + 84px); }
+  #autoBar { position: fixed; left: calc(var(--sl) + 14px); right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px); margin: auto; max-width: 660px; z-index: 5; display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 1px 20px; border-radius: 24px; background: rgba(253,247,242,.9); font-size: 14px; font-variant-numeric: tabular-nums; transition: opacity .35s; }
+  #autoBar input { flex: 1; min-width: 60px; } #autoBar .seg button { padding: 0 6px; min-width: 38px; }
+  body.auto:not([data-bars=never]) #pause { padding-bottom: calc(var(--sb) + 80px); }
 
-  /* a tall phone: the name at the top, what you press at the bottom under the thumb, the picture between */
   @media (orientation: portrait) {
-    :root { --side: 26px; --word: min(60px, 13.4vw); --row: 54px; }
-    .layer::before { background: linear-gradient(180deg, rgba(42,20,54,.86) 0, rgba(42,20,54,.62) 20%, rgba(42,20,54,.04) 42%, rgba(42,20,54,.12) 50%, rgba(42,20,54,.86) 76%, rgba(42,20,54,.94) 100%); }
-    #pause::before, #card::before { background: linear-gradient(180deg, rgba(42,20,54,.9) 0, rgba(42,20,54,.72) 42%, rgba(42,20,54,.5) 56%, rgba(42,20,54,.92) 84%); }
-    .layer { padding-top: calc(var(--st) + max(48px, 8vh)); } #title > .mid { margin: 0; flex: 1; display: flex; flex-direction: column; } #pause, #card { justify-content: flex-start; }
-    .menu { margin-top: auto; } .num { height: 108px; } #title .foot { margin-top: 16px; } #cardHint { margin-bottom: 26px; }
-    #autoBar { flex-wrap: wrap; padding: 6px 14px; gap: 0 12px; } #autoBar input { flex-basis: 60%; } #autoBar .seg { width: 100%; justify-content: space-between; } body.auto #pause { padding-bottom: calc(var(--sb) + 124px); }
-    #stages { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    #word { font-size: min(52px, 12.5vw); letter-spacing: .24em; margin-right: -.24em; } .sub { font-size: 15px; letter-spacing: .08em; }
+    #title { padding-top: calc(var(--st) + 11vh); } .rbs { gap: 14px 18px; } .num { font-size: 96px; }
+    #autoBar { flex-wrap: wrap; padding: 6px 20px; gap: 0 12px; } #autoBar input { flex-basis: 60%; } #autoBar .seg { width: 100%; justify-content: space-between; } body.auto:not([data-bars=never]) #pause { padding-bottom: calc(var(--sb) + 120px); }
   }
-  @media (orientation: portrait) and (max-height: 720px) { #title::before { background: linear-gradient(180deg, rgba(42,20,54,.88) 0, rgba(42,20,54,.7) 30%, rgba(42,20,54,.52) 48%, rgba(42,20,54,.86) 78%, rgba(42,20,54,.94) 100%); } }
+  @media (max-width: 560px) { #sheet, #sheet[data-page=places] { height: 100%; border-radius: 0; box-shadow: none; padding: calc(var(--st) + 8px) 24px 0; } #sheetBody { margin: 0 -24px; padding-left: 24px; padding-right: 24px; } #stages { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); } }
   /* a phone on its side */
   @media (orientation: landscape) and (max-height: 500px) {
-    :root { --side: 34px; --word: 54px; --row: 38px; } .layer { padding-top: calc(var(--st) + 10px); padding-bottom: calc(var(--sb) + 6px); }
-    #load { margin-top: 10px; } .sub { margin-top: 9px; font-size: 14px; } .status, .bestrow { margin-top: 4px; } .menu { margin-top: 14px; } .mi { font-size: 17px; } .mi.main { font-size: 23px; min-height: 44px; }
-    .hint { margin-top: 6px; font-size: 13px; } .foot .credit { flex-basis: auto; } .num { height: 66px; margin-top: 6px; } .where { font-size: 14px; } .badge.perfect { font-size: 20px; } .prog { margin-top: 36px; width: 300px; } .mk { width: 24px; height: 24px; margin-left: -12px; } .mk::after { left: 10.5px; top: 24px; }
-    .gems { margin-top: 18px; } #cardSub, #cardNote { margin-left: 0 !important; } .card-note { margin-top: 5px; font-size: 13px; } #sheet { padding-top: calc(var(--st) + 4px); }
-    /* the card in two columns: the result, and what to press */
-    #card { display: grid; grid-template-columns: 300px auto; column-gap: 64px; align-content: center; justify-content: start; grid-auto-flow: row; } #card > * { grid-column: 1; } #card > .menu { grid-column: 2; grid-row: 1 / span 7; align-self: center; margin: 0; } #cardHint { display: none; }
-    #pause .menu { margin-top: 10px; }
+    #title::before { background: linear-gradient(180deg, rgba(var(--cream),.92) 0, rgba(var(--cream),.8) 32%, rgba(var(--cream),.4) 46%, rgba(var(--cream),.72) 62%, rgba(var(--cream),.95) 86%); }
+    #title { padding-top: calc(var(--st) + 22px); padding-bottom: calc(var(--sb) + 8px); } #word { font-size: 46px; } .sub { margin-top: 8px; font-size: 14px; } .status { margin-top: 6px; } #load { margin-top: 10px; } .bestrow { margin-top: 5px; font-size: 14px; } #pickMenu { margin-top: 10px; }
+    #startBtn { margin-bottom: 14px; font-size: 17px; padding-top: 0; } #startBtn svg { width: 28px; height: 32px; margin-bottom: 4px; } .foot { flex-direction: row; gap: 26px; margin-top: 4px; font-size: 12px; } .foot .link { font-size: 12px; }
+    .rb svg { width: 42px; height: 42px; padding: 11px; } .rb.main svg { width: 66px; height: 66px; padding: 20px; } .rb { gap: 5px; font-size: 12px; } #title .rbs { gap: 20px; } #title .rb { flex-direction: row; gap: 9px; min-width: 0; font-size: 13px; } #title .rb svg { width: 38px; height: 38px; padding: 10px; }
+    #pause .rbs { margin-top: 14px; } .rbs > .main { margin-bottom: 0; flex-basis: auto; } #pause .rbs { align-items: center; } .h { font-size: 32px; } #pauseSub { margin-top: 12px; } body.auto:not([data-bars=never]) #pause { padding-bottom: calc(var(--sb) + 60px); } #pause .sub { margin-top: 4px; }
+    .where { font-size: 14px; } .badge.perfect { font-size: 20px; } .badge { margin-bottom: 0; } .num { font-size: 66px; margin: 0; line-height: 1.1; } .prog { margin-top: 28px; width: 320px; } .mk { width: 22px; height: 22px; margin-left: -11px; } .gems { margin-top: 32px; font-size: 18px; } .prog { margin-top: 26px; } .card-note { margin-top: 6px; font-size: 13px; } #card .rbs { margin-top: 14px; } #cardHint { display: none; }
+    #sheet, #sheet[data-page=places] { height: 100%; border-radius: 0; padding-top: calc(var(--st) + 2px); } #sheet[data-page=places] { width: 100%; padding-left: calc(var(--sl) + 34px); padding-right: calc(var(--sr) + 34px); } .shead { min-height: 40px; } #setDone { height: 40px; } #tabs { margin-top: 0; }
   }
-  @media (max-width: 360px) { .mi.main { font-size: 24px; } #tabs button { font-size: 13px; } .seg button { padding: 0 9px; min-width: 38px; } }
-  @media (prefers-reduced-motion: reduce) { .rail, .mi, #sheet, .badge.rec, .badge.perfect { transition: none; animation: none; } }
+  @media (max-width: 370px) { .seg button { padding: 0 8px; min-width: 34px; font-size: 14px; } #tabs button { font-size: 14px; } .rb { min-width: 66px; } }
+  @media (prefers-reduced-motion: reduce) { #startBtn, #cardHint, #pauseSub, .badge.rec, .badge.perfect { animation: none; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "../slice/vendor/three.module.min.js" } }
@@ -223,34 +203,26 @@
 <link rel="modulepreload" href="../slice/vendor/three.module.min.js">
 <link rel="preload" href="models/street.json" as="fetch" crossorigin>
 </head>
-<body>
+<body data-bars="hover">
 <canvas id="cv"></canvas>
 <div id="track"><div id="bar"></div></div>
 <div id="title" class="layer">
-  <div class="mid pass">
-    <div id="brand">
-      <h1 id="word" aria-label="SHELTER"></h1>
-      <div id="load"><div id="loadBox"><div id="loadFill"></div></div></div>
-    </div>
-    <p class="sub in" data-i18n="sub">跳舞的线 · 跟着节奏点击转弯</p>
-    <div id="bestRow" class="bestrow in"></div>
-    <div id="status" class="status quiet in" data-i18n="loading">正在加载……</div>
-    <div id="pickMenu" class="menu" data-from="load">
-      <label id="pickLabel" class="mi main" style="display:none"><span data-i18n="pick">选择 Shelter 的音乐文件</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
-      <button id="silent" class="mi" style="display:none" data-i18n="silent">先不放音乐，直接玩</button>
-    </div>
-    <div id="mainMenu" class="menu" data-from="load">
-      <button id="startBtn" class="mi main"><span data-i18n="start">开始</span><kbd>F</kbd></button>
-      <button id="placesBtn" class="mi" data-i18n="places">选择场景</button>
-      <button id="skinsBtn" class="mi" data-i18n="skin">皮肤</button>
-      <button id="titleSet" class="mi" data-i18n="settings">设置</button>
-    </div>
-    <div id="hint" class="hint in" style="display:none">点击屏幕开始</div>
+  <h1 id="word" class="pass">SHELTER</h1>
+  <div id="load" class="pass"><div id="loadFill"></div></div>
+  <p class="sub pass" data-i18n="sub">跳舞的线 · 跟着节奏点击转弯</p>
+  <div id="bestRow" class="bestrow pass"></div>
+  <div id="status" class="status quiet pass" data-i18n="loading">正在加载……</div>
+  <div id="pickMenu">
+    <label id="pickLabel" class="ob" style="display:none"><span data-i18n="pick">选择 Shelter 的音乐文件</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
+    <button id="silent" class="link" style="display:none" data-i18n="silent">先不放音乐，直接玩</button>
   </div>
-  <div class="foot">
+  <div id="mainMenu" class="menu pass">
+    <button id="startBtn"><svg viewBox="0 0 38 44"><path d="M15 26V11.5a2.5 2.5 0 0 1 5 0V21l8.5 2.2c2 .6 3 2 2.7 4L30 35.5c-.4 2.4-2 4-4.4 4h-6c-1.7 0-3-.7-4-2l-6.8-8.3c-1.8-2.3 1-4.7 3-3Z"/><path d="M9.5 12a8 8 0 1 1 16 0" opacity=".7"/></svg><span id="hint" style="display:none">点击屏幕开始</span></button>
+    <div class="rbs"><button id="placesBtn" class="rb"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="m2.5 17 6-6 4.5 4.5 3-3 5.5 5"/><circle cx="16.5" cy="8.5" r="1.5"/></svg><span data-i18n="places">选择场景</span></button><button id="skinsBtn" class="rb"><svg viewBox="0 0 24 24"><path d="m4 20 8.5-5L6 10.5 16.5 4"/><path d="m16.5 4 3.5 2.3-7 4.4 6.5 4.3L8 22l-4-2"/></svg><span data-i18n="skin">皮肤</span></button><button id="titleSet" class="rb"><svg viewBox="0 0 24 24"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.3"/></svg><span data-i18n="settings">设置</span></button></div>
+  </div>
+  <div class="foot pass">
     <div id="langSeg" class="lang"></div>
-    <button id="authorLink" class="link" data-i18n="author">关于作者</button>
-    <span class="credit pass" data-i18n="credit">音乐：Porter Robinson &amp; Madeon - Shelter</span>
+    <div><span class="credit pass" data-i18n="credit">音乐：Porter Robinson &amp; Madeon - Shelter</span><button id="authorLink" class="link" data-i18n="author">关于作者</button></div>
   </div>
 </div>
 <div id="card" class="layer hidden">
@@ -258,30 +230,30 @@
   <p id="cardWhere" class="where pass"></p>
   <div id="cardBig" class="num pass" role="img"></div>
   <div id="cardProg" class="prog pass"><div id="progFill"></div><div id="progMarks"></div></div>
-  <div id="cardSub" class="gems pass in"></div>
-  <div id="cardNote" class="card-note pass in"></div>
-  <div class="menu" data-from="cardProg">
-    <button id="reviveBtn" class="mi crowned"><svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg><span id="reviveTxt">复活</span><kbd>F</kbd></button>
-    <button id="retryBtn" class="mi"><span data-i18n="retry">重来</span><kbd>F</kbd></button>
-    <button id="cardHome" class="mi" data-i18n="home">回到标题</button>
+  <div id="cardSub" class="gems pass"></div>
+  <div id="cardNote" class="card-note pass"></div>
+  <div class="menu rbs pass">
+    <button id="reviveBtn" class="rb"><svg viewBox="0 0 24 24"><path d="M3.5 19 2.5 7.5l5.8 4.5L12 4.5l3.7 7.5 5.8-4.5-1 11.5Z"/></svg><span id="reviveTxt">复活</span></button>
+    <button id="retryBtn" class="rb"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 2.8v4.7h-4.7"/></svg><span data-i18n="retry">重来</span></button>
+    <button id="cardHome" class="rb"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3.5l9 8M5.5 9.5v11h13v-11"/></svg><span data-i18n="home">回到标题</span></button>
   </div>
-  <div id="cardHint" class="hint pass in"></div>
+  <div id="cardHint" class="hint pass"></div>
 </div>
 <div id="pause" class="layer hidden" style="pointer-events:none">
-  <p id="pauseH" class="h pass in" data-i18n="paused">暂停</p>
-  <div id="pauseWhere" class="sub pass in"></div>
-  <div class="menu" data-from="pauseH">
-    <button id="pmGo" class="mi main"><span data-i18n="resume">继续</span><kbd>P</kbd></button>
-    <button id="pmRetry" class="mi" data-i18n="restart">重来</button>
-    <button id="pmSet" class="mi" data-i18n="settings">设置</button>
-    <button id="pmHome" class="mi" data-i18n="home">回到标题</button>
+  <p class="h pass" data-i18n="paused">暂停</p>
+  <div id="pauseWhere" class="sub pass"></div>
+  <div class="menu rbs pass">
+    <button id="pmGo" class="rb main"><svg viewBox="0 0 24 24"><path d="M7 3.5v17L20.5 12Z"/></svg><span data-i18n="resume">继续</span></button>
+    <button id="pmRetry" class="rb"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 2.8v4.7h-4.7"/></svg><span data-i18n="restart">重来</span></button>
+    <button id="pmSet" class="rb"><svg viewBox="0 0 24 24"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.3"/></svg><span data-i18n="settings">设置</span></button>
+    <button id="pmHome" class="rb"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3.5l9 8M5.5 9.5v11h13v-11"/></svg><span data-i18n="home">回到标题</span></button>
   </div>
-  <div id="pauseSub" class="hint pass in">点击屏幕继续</div>
+  <div id="pauseSub" class="hint pass">点击屏幕继续</div>
 </div>
 <div id="cardLoad" class="loadbar pass" style="display:none"><div></div></div>
 <div id="settings" class="layer hidden" style="pointer-events:none">
   <div id="sheet" data-page="play">
-    <div class="shead"><span id="sheetName" data-i18n="settings">设置</span><button id="setDone" data-i18n-title="back" title="返回"><svg viewBox="0 0 22 22"><path d="M3 3 19 19M19 3 3 19" stroke="currentColor" stroke-width="3.5"/></svg></button></div>
+    <div class="shead"><button id="setDone" data-i18n-title="back" title="返回"><svg viewBox="0 0 22 22"><path d="M14 3 6 11l8 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="sheetName" data-i18n="settings">设置</span></div>
     <div id="tabs" role="tablist"><button role="tab" data-v="play" data-i18n="tab_play">操作</button><button role="tab" data-v="sound" data-i18n="tab_sound">声音</button><button role="tab" data-v="skins" data-i18n="skin">皮肤</button><button role="tab" data-v="picture" data-i18n="tab_pic">画面</button><button role="tab" data-v="about" data-i18n="tab_about">关于</button></div>
     <div id="sheetBody">
       <div data-pane="play">
@@ -291,21 +263,23 @@
         <div class="note" data-i18n="autoNote">线自己走完全程，不计入纪录。</div>
         <div class="row" id="vibRow"><span data-i18n="vib">点击震动</span><button id="vibBtn" class="tog"></button></div>
         <div class="row"><span data-i18n="lang">语言</span><div class="seg" id="langSeg2"></div></div>
-        <div class="row"><span data-i18n="records">游戏记录</span><button id="clearBtn" class="btn">清除</button></div>
+        <div class="row"><span data-i18n="records">游戏记录</span><button id="clearBtn" class="ob">清除</button></div>
       </div>
       <div data-pane="sound" hidden>
         <div class="srow" id="volBox"><div><label for="vol" data-i18n="volume">音量</label><b id="volV"></b></div><input id="vol" type="range" min="0" max="100" step="1"></div>
         <div class="srow"><div><label for="lat" data-i18n="latency">声音延迟</label><b id="latV">0 ms</b></div><input id="lat" type="range" min="-100" max="300" step="5"></div>
         <div class="note" data-i18n="latNote">戴蓝牙耳机、总觉得点了却算晚时，往右调。</div>
-        <button id="calBtn" class="btn wide">跟着节拍点 8 下，自动测</button>
+        <button id="calBtn" class="ob wide">跟着节拍点 8 下，自动测</button>
       </div>
       <div data-pane="skins" hidden>
-        <div id="skinSeg"><button data-v="glow"><span data-i18n="sk_glow">发光</span></button><button data-v="plain"><span data-i18n="sk_plain">朴素</span></button><button data-v="flow"><span data-i18n="sk_flow">流光</span><svg class="lock" viewBox="0 0 20 20"><path d="M5 9V6.5a5 5 0 0 1 10 0V9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M3 9h14v9H3Z" fill="currentColor"/></svg></button><button data-v="phones"><span data-i18n="sk_phones">耳机</span><svg class="lock" viewBox="0 0 20 20"><path d="M5 9V6.5a5 5 0 0 1 10 0V9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M3 9h14v9H3Z" fill="currentColor"/></svg></button></div>
+        <div id="skinSeg"><button data-v="glow"><span data-i18n="sk_glow">发光</span></button><button data-v="plain"><span data-i18n="sk_plain">朴素</span></button><button data-v="flow"><span data-i18n="sk_flow">流光</span></button><button data-v="phones"><span data-i18n="sk_phones">耳机</span></button></div>
         <div class="note" id="skinNote"></div>
       </div>
       <div data-pane="picture" hidden>
         <div class="row"><span data-i18n="quality">画质</span><div class="seg" id="qSeg"><button data-v="auto" data-i18n="q_auto">自动</button><button data-v="high" data-i18n="q_high">高</button><button data-v="mid" data-i18n="q_mid">中</button><button data-v="low" data-i18n="q_low">低</button></div></div>
         <div class="note" id="qNote"></div>
+        <div class="row"><span data-i18n="bars">进度条</span><div class="seg" id="barSeg"><button data-v="hover" data-i18n="b_hover">自动隐藏</button><button data-v="always" data-i18n="b_always">一直显示</button><button data-v="never" data-i18n="b_never">不显示</button></div></div>
+        <div class="note" id="barNote"></div>
         <div class="row"><span data-i18n="calm">减少闪烁</span><button id="calmBtn" class="tog"></button></div>
         <div class="note" data-i18n="calmNote">部分场景有闪光，对光敏感请打开。</div>
         <div class="row" id="fsRow"><span data-i18n="full">全屏</span><button id="fsBtn" class="tog"></button></div>
@@ -314,7 +288,7 @@
       <div data-pane="about" class="about" hidden>
         <div class="aname">@ycdjry</div>
         <p data-i18n="authorLine">这一关由 @ycdjry 制作</p>
-        <a id="authorGo" class="btn" href="https://x.com/ycdjry" target="_blank" rel="noopener" data-i18n="authorGo">去 X（推特）主页</a>
+        <a id="authorGo" class="ob" href="https://x.com/ycdjry" target="_blank" rel="noopener" data-i18n="authorGo">去 X（推特）主页</a>
         <p data-i18n="credit">音乐：Porter Robinson &amp; Madeon - Shelter</p>
         <p data-i18n="inspired">灵感来自短片《Shelter》（A-1 Pictures）</p>
         <p data-i18n="fan">粉丝自制，非商业作品</p>
@@ -336,7 +310,7 @@
 <canvas id="fxc"></canvas>
 <div id="btns">
   <button id="pauseBtn" class="ib" data-i18n-title="pause" title="暂停">暂停</button>
-  <button id="setBtn" class="ib" data-i18n-title="settings" title="设置"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></button>
+  <button id="setBtn" class="ib" data-i18n-title="settings" title="设置"><svg viewBox="0 0 24 24"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.3"/></svg></button>
 </div>
 <!-- the screens first (small: the name and the loading line are there at once), then the game -->
 <script type="module">
