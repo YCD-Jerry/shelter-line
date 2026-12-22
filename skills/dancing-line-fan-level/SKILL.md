@@ -13,7 +13,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 
 1. 读完这一页和 `references/art.md`，看一遍 `references/pictures/`。这两样决定成品的高度，别跳过。
 2. 把整个 `assets/` 复制成你的项目，照 `starter/README.md` 跑起来看一眼（42 秒，两个地方）：线、镜头、画法、转场、拾取、复活、界面都已经是做好的样子。**从这里往上做，不要从零写。**
-3. 从 `assets/models/` 拿模型，换颜色、大小、种子。缺的照它的 README 做到同样的精细度。
+3. 从 `assets/models/` 拿模型（137 件，先看 `catalog/` 里的目录图），换颜色、大小、种子。缺的照它的 README 做到同样的精细度。
 4. 复制 `templates/AGENTS.md` 和 `templates/prd-checklist.md` 进项目，填上歌、范围、原作。
 
 已有的项目也一样：先截整关的缩略图，对着 `art.md` 第十一节找最弱的那一段，从那里改起。
@@ -98,5 +98,6 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 - **不会过时**：`art.md`、`scenes.md`、`layout.md`、`camera.md`、`motion.md`、`feel.md` 的规矩。它们讲的是人的眼睛和耳朵。
 - **会过时**：`tech.md` 和起步工程里跟浏览器、Three.js 有关的部分（2026-12 时如此）。库的版本锁在工程里，不升级也一直能跑；要升级，先截一套图，升完并排比。
 - **换引擎**：照抄 `path.js`、`steer.js`（纯数学）、谱面、镜头表和场景配方的数值，别的重写。
+- **换了新的 AI**：先让它只凭这份 skill 做一个地方，比如"暴风雨刚过的海边灯塔"，和 `pictures/lighthouse.jpg` 并排。它写下的抱怨就是这里该补的。
 - **工具变强了**：先看它单独做出来的一个地方，和 `pictures/` 里最好的并排。更好就用它的，把新的做法写回这里。
 - 每做完一关，删掉三条没用上的，写进一条新学到的。这份 skill 应该越用越薄。
