@@ -204,6 +204,22 @@ function compUpdate(b) {             // the pink line beside the amber one (bars
   PHONES2.rotation.y = cur.dir === 'A' ? Math.PI / 2 : 0;
   C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? HALOP * (0.8 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.2) : HALOP;
 }
+// does the line touch the pink one at its side? Then it is a fall, as with anything it runs into (Jerry 2026-12-22 17:53:
+// on his phone it ran half over it, and nothing happened). Looked at by whole pieces, not only where the head is just now:
+// what has been drawn stays, so a touch is found however few pictures there are, and whichever of the two ran into the other
+const TOUCH_BY = LINE_W - 0.03;
+function touchesPink(b) {
+  const C = COMPL; if (!C.pts || b < AMBER0 || R.start >= PINKSTOP || b > PINKSTOP + 4) return false;
+  const b0 = Math.max(AMBER0, R.start), b1 = Math.min(b, PINKSTOP), L = R.st.pts;
+  const near = (p, q, u, v) => Math.min(p.x, q.x) - TOUCH_BY < Math.max(u.x, v.x) - COMP && Math.max(p.x, q.x) + TOUCH_BY > Math.min(u.x, v.x) - COMP
+    && Math.min(p.z, q.z) - TOUCH_BY < Math.max(u.z, v.z) + COMP && Math.max(p.z, q.z) + TOUCH_BY > Math.min(u.z, v.z) + COMP;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const p = L[i], q = L[i + 1] || R.head; if (p.b < AMBER0 - 0.3 || (L[i + 1] && L[i + 1].b < b - 4)) break;     // (not the piece it came on: the pink line starts beside it)
+    let u = { b: b0, ...posAt(P, b0) };
+    for (const c of C.pts) { if (c.b <= b0) continue; const v = c.b < b1 ? c : posAt(P, b1); if (near(p, q, u, v)) return true; if (c.b >= b1) break; u = c; }
+  }
+  return false;
+}
 const AMBERHEAD = new THREE.Mesh(UNIT, UNSEEN); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
 const AMBERGLOW = halo(0xffc06a, 5.2, HALOP); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
 // one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
@@ -1071,7 +1087,8 @@ function frame(now) {
     if (AT !== null && b > AT) b = AT;                 // ?at: hold the picture on that beat
     while (R.autoK <= LASTC && P[R.autoK].beat <= b && (AUTO || P[R.autoK].beat < R.assist)) { tapAt(P[R.autoK].beat); R.autoK = Math.max(R.autoK + 1, R.st.next); }
     stepLine(b);
-    if (R.mode === 'free') {
+    if (!AUTO && touchesPink(b)) { stats.fails++; fail(b); }
+    if (R.alive && R.mode === 'free') {
       const d = distToPath(P, R.head.x, R.head.z, b - 6, b + 6);
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }

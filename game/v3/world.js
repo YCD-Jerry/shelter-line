@@ -104,7 +104,8 @@ export const WASHI = 272, SAKURA = 278.75, WSPACE = 282.75, PETAL = 286.5;
 // father) runs beside the pink one, and it is the amber one you steer (AGENTS.md 6); at bar 88 the pink one stops; at
 // bar 96 the amber one stops under the pillar and the pink one goes on from there.
 export const PARK = 290.5, NURSE = 306.6, LAB = 315, HOME = 322.6, SHRINE = 332.6, HANGAR = 348.5, HILL = 366, LAUNCH = 380, VOID = 396.2, ISLE = 438.1, STARS = 456.5;
-export const AMBER0 = 288, PINKSTOP = 348, AMBEREND = 380, COMP = 1.6;   // (COMP: the pink line runs this far off the way, at (-COMP, +COMP): main.js)
+export const AMBER0 = 288, PINKSTOP = 348, AMBEREND = 380, COMP = 2.2;   // (COMP: the pink line runs this far off the way, at (-COMP, +COMP): main.js. 2026-12-22: it was 1.6. To touch it is a fall now, so there must be room for a tap that is a little off)
+const COMP_LAID = 1.6;       // (what the things beside the way were laid out round; kept, or every place after bar 73 would be laid out anew)
 const PILLARB = 390.3;          // bar 98.3: the pillar of light
 // the places from bar 57 on, in order: name, the beat its front comes over, its floor's zone in the grid
 const REALZ = [['bath', BATH, 9], ['bw', BW, 10], ['dusk', DUSK, 11], ['sky', SKY, 12], ['street', DRAW, 13], ['washi', WASHI, 14], ['sakura', SAKURA, 15], ['white', WSPACE, 16],
@@ -3488,7 +3489,7 @@ export class World {
       if (b.beat < b0 || a.beat > b1) continue;
       if (x1 > Math.min(a.x, b.x) - m && x0 < Math.max(a.x, b.x) + m && z1 > Math.min(a.z, b.z) - m && z0 < Math.max(a.z, b.z) + m) return false;
       if (b.beat > AMBER0 && a.beat < PINKSTOP) {           // (round 14) and of the pink line beside the amber one, bars 73-88
-        const ax = a.x - COMP, bx = b.x - COMP, az = a.z + COMP, bz = b.z + COMP;
+        const ax = a.x - COMP_LAID, bx = b.x - COMP_LAID, az = a.z + COMP_LAID, bz = b.z + COMP_LAID;
         if (x1 > Math.min(ax, bx) - m && x0 < Math.max(ax, bx) + m && z1 > Math.min(az, bz) - m && z0 < Math.max(az, bz) + m) return false;
       }
     }
@@ -7619,10 +7620,10 @@ export class World {
       // the red gates over the way, one after another (each on a straight, standing across it)
       for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; if (b.beat < 340.5 || a.beat > Math.min(b1 - 0.3, this.endBeat - 1)) continue;
         const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-        for (let s = 2.4; s < L - 2.4; s += 4.2) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 4.8, 3.6);
+        for (let s = 2.4; s < L - 2.4; s += 4.2) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 5.4, 3.8);
           const md = bt < PINKSTOP + 0.5 ? COMP / 2 : 0, x = a.x + ux * s - md, z = a.z + uz * s + md;      // (pass 2: no sight test: the gates stand over the way, low enough that the camera sees the line through them; round 15, Jerry 2026-12-20 16:09: centred between the two lines, amber and pink, not on the one you steer)
           t.g.position.set(x, Y, z); t.g.rotation.y = a.dir === 'A' ? Math.PI / 2 : 0; add(zn, t.g, bt, 3.2);
-          for (const sd of [-1, 1]) this.boxes.push({ x0: x + uz * sd * 2.4 - 0.3, x1: x + uz * sd * 2.4 + 0.3, z0: z + ux * sd * 2.4 - 0.3, z1: z + ux * sd * 2.4 + 0.3 }); } }
+          for (const sd of [-1, 1]) this.boxes.push({ x0: x + uz * sd * 2.7 - 0.3, x1: x + uz * sd * 2.7 + 0.3, z0: z + ux * sd * 2.7 - 0.3, z1: z + ux * sd * 2.7 + 0.3 }); } }
       { const n = this.low ? 240 : 460, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color(), M = mids(SHRINE - 1, b1);
         for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0]; L.push({ x: m.x + (r() - 0.5) * 26, z: m.z + (r() - 0.5) * 26, y0: r() * 9, sp: 0.6 + r() * 0.6, ph: r() * 6.28, s: 0.14 + r() * 0.1 }); im.setColorAt(i, cc.set(SAKURAC[i % SAKURAC.length])); }
         im.frustumCulled = false; add(zn, im, SHRINE, 3, false); F.petals = { im, L }; }
