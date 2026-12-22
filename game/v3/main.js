@@ -18,6 +18,7 @@ import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/t
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { warmUp, compileAll } from './warm.js';
 import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
+import { Stream } from './stream.js';              // (what lies ahead goes to the graphics card a little at a time)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
@@ -72,7 +73,7 @@ post.useAO = aoFor(SET.q) > 0;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xeed9cf, 30, 95);
 const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 500);
-let GOV = null, still = 0; const STEPS = [1, 0.85, 0.7, 0.58];     // (the frame rate's keeper, below; still: how many times the held picture of a pause has been drawn)
+let GOV = null, still = 0; const STEPS = [1, 1, 0.85, 0.7, 0.58], SHADE = [1, 2, 2, 2, 2];     // (the frame rate's keeper, below; still: how many times the held picture of a pause has been drawn)
 function resize() {
   const w = innerWidth, h = innerHeight, pr = GOV ? (PR0 = prFor()) * STEPS[GOV.i] : renderer.getPixelRatio(); still = 0;
   if (pr !== renderer.getPixelRatio()) renderer.setPixelRatio(pr);
@@ -183,19 +184,25 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
 }
 
 // ---------------------------------------------------------------- one run
-let world = null, R = null, culler = null;
+let world = null, R = null, culler = null, stream = null, making = false;    // (making: the world is being put together)
 const spent = [];
-const draw = () => { culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
+// a device that is short of time draws the shadows for every other picture only (GOV below): in between, the last ones stay
+let shN = 0; renderer.shadowMap.autoUpdate = false;
+const draw = () => { culler.shadowNow = renderer.shadowMap.needsUpdate = shN++ % (GOV && state === 'play' ? SHADE[GOV.i] : 1) === 0; culler.risen = world.risen; culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, init: false, shake: 0 };   // camera state
 // a run from the start, or (cp) from a crown taken in the last run: it starts on the bar before the crown, which runs
 // by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
-function newRun(cp = null) {
-  clearTweens();
+async function newRun(cp = null, onStep = null) {
+  clearTweens(); making = true;
   if (world) { world.dispose(); spent.push(release(culler)); }        // (the old world gives back what it held on the graphics card)
   const s0 = cp ? Math.max(START, cp.respawn) : START;
-  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search) }); window.__world = world;
-  culler = new Culler(scene, world.root, world.sun);
+  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
+  // in steps, a breath between them, so that the page can move its loading bar and take a tap (it froze for seconds on a
+  // phone). While this goes on nothing is drawn: the last picture stays on the screen (frame, below)
+  { let t = performance.now(), k = 0; for (const s of world.steps) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
+  window.__world = world;
+  culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, s0, END + 8);
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const p = posAt(P, s0);
   let next = 1; while (next <= LASTC && P[next].beat <= s0) next++;
@@ -207,8 +214,10 @@ function newRun(cp = null) {
   for (const cr of world.crowns) if (cr.beat < START || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
   head.visible = true; headGlow.visible = true; live.visible = true;
   placeSeg(live, p.x, p.z, p.x, p.z, R.head.y, R.head.y); head.position.set(p.x, R.head.y + LINE_W / 2, p.z);
-  cs.init = false; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity;
+  cs.init = false; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
 }
+// the shaders, one draw of each kind of thing, then what the first bars show; the rest follows as the line runs (stream.js)
+const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); })).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
 function addCorner(x, z, y = 0, gap = false) {
   const c = R.corners[R.corners.length - 1];
   if (!gap) { const m = new THREE.Mesh(UNIT, segMat(c.b ?? -99)); m.castShadow = true; placeSeg(m, c.x, c.z, x, z, c.y, y); lineGroup.add(m); }   // (gap: it flew over that, path.js HOPS)
@@ -293,15 +302,14 @@ function ready() {
 // the music is fetched and unpacked while the world is being built (it is done off the page's own thread)
 const finding = MUTE ? null : music.find().catch(() => null);
 if (finding) await Promise.race([music.busy, finding, new Promise(r => setTimeout(r, 400))]);     // (until it is under way: building the world holds the page up)
-newRun();
 // the loading bar on the title (index.html #load): the world is built (above); then the shaders, then one draw of everything
 let loadK = 0, loadOwn = false;
 const setLoad = k => { const f = $('loadFill'); if (!f || k <= loadK) return; loadK = k; if (!loadOwn) { loadOwn = true; const m = getComputedStyle(f).transform.match(/matrix\(([-\d.e]+)/); f.style.animation = 'none'; if (m) { f.style.transition = 'none'; f.style.transform = `scaleX(${+m[1]})`; void f.offsetWidth; f.style.transition = ''; } }
   f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => $('load').classList.add('done'), 500); };
-setLoad(0.45);
+await newRun(null, k => setLoad(0.08 + 0.47 * k)); setLoad(0.55);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-const compiled = compileAll(renderer, scene, cam, culler, k => setLoad(0.45 + 0.25 * k)).catch(() => {}).then(() => { setLoad(0.7); return warmUp(renderer, scene, culler, 260, k => setLoad(0.7 + 0.3 * k)); }).then(() => setLoad(1));   // (warm.js: then everything is really drawn once, so nothing is built or sent to the GPU in the middle of play)
+const compiled = prepare(k => setLoad(0.55 + 0.45 * k)).then(() => setLoad(1));
 const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
 if (MUTE) { setStatus('mute'); ready(); }
 else {
@@ -443,10 +451,9 @@ function cardLoad(k) {
 }
 function build(cp, go) {
   building = true; pendingGo = go; cardLoad(0.04);
-  setTimeout(() => {                                          // (a beat for the bar to be drawn before the world is built)
-    newRun(cp); state = 'ready'; since = performance.now(); cardLoad(0.45);
-    compileAll(renderer, scene, cam, culler).catch(() => {})
-      .then(() => { cardLoad(0.55); return warmUp(renderer, scene, culler, 900, k => cardLoad(0.55 + 0.45 * k)); })   // (bigger steps: the card is up, frames do not matter)
+  setTimeout(async () => {                                    // (a beat for the bar to be drawn before the world is built)
+    await newRun(cp, k => cardLoad(0.06 + 0.64 * k)); state = 'ready'; since = performance.now(); cardLoad(0.72);
+    prepare(k => cardLoad(0.72 + 0.27 * k))
       .then(() => { for (const f of spent.splice(0)) f(scene); building = false; cardLoad(1);
         if (retryAfter) { retryAfter = false; build(null, true); return; }
         if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
@@ -858,7 +865,7 @@ function breath(b) {
 }
 
 // ---------------------------------------------------------------- the frame rate (round 8, after The Starry Flight): when a
-// device can't keep up, draw fewer pixels (steps of the screen's own resolution); when it has room again, step back up
+// device can't keep up, draw the shadows half as often, then fewer pixels (steps of the screen's own resolution); when it has room again, step back up
 // (2026-12-22) Told apart now: a device that is short of drawing power (fewer pixels help) and one that is held back by
 // something else (a phone saving its battery shows 30 pictures a second whatever they cost): if a step down brought
 // nothing, it is taken back, and not tried again for a while. Stepping back up works on a 60 Hz screen too, and each
@@ -892,6 +899,7 @@ const stats = { frames: 0, fails: 0 };
 function frame(now) {
   requestAnimationFrame(frame);
   const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
+  if (making) return;                                                               // (the world is being put together: the last picture stays)
   govern(ms, now);
   let b = R.lastB; if (state !== 'pause' && state !== 'starting') still = 0;
   if (state === 'pause' || (state === 'starting' && R.alive && R.lastB > START)) {   // paused (or about to go on): the picture holds
@@ -950,7 +958,7 @@ function frame(now) {
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
-  draw();
+  draw(); if (!building) stream.tick(b);
   if (state === 'play' && R.alive) $('bar').style.width = (clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100) + '%';   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
@@ -958,5 +966,5 @@ function frame(now) {
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
+window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; } };
 requestAnimationFrame(frame);
