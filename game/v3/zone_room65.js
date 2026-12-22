@@ -144,7 +144,7 @@ export function duskBuild(K) {
   for (const v of [-6, 0.5, 5]) for (let i = 0; i < 2; i++) pillow(U1 - 1.2 - r() * 0.3, 0.55, v + i * 1.5, 0, Math.PI / 2 + (r() - 0.5), 1.1, 1);
 
   // the bed along the windows, brass rails, the patchwork over it; the bear and the tablet on it
-  const quilt = quiltTex(), BU = 45.5, BS = 0.86; let bear = null;
+  const quilt = quiltTex(), BU = 45.5, BS = 0.86; let bear = null, bed65 = null;
   { const bed = K.makeBed(), brass = lit(std(0xc79a4a, { roughness: 0.3, metalness: 0.6 }), 0.8), sheet = lit(std(0xe8e0ee)), Lb = 12.5, Wb = 8.6; const dead = [];
     bed.g.traverse(o => { if (!o.isMesh) return; const h = o.material.color.getHex(); if (h === 0x3b3434 || o.geometry.type === 'SphereGeometry') o.material = brass; else if (Math.abs(o.position.x - Lb * 0.19) < 0.01 && o.position.y > 2) dead.push(o); else if (o.position.y > 1.5) o.material = sheet; else o.material = wood; });
     for (const o of dead) bed.g.remove(o);
@@ -153,7 +153,7 @@ export function duskBuild(K) {
       p.setXYZ(i, x, over > 0 ? 2.12 - over + 0.03 * f : 2.3 + 0.09 * f + 0.1 * Math.sin(b * 7 + a * 4) - Math.pow(s / half, 6) * 0.16, Math.sign(b) * (Math.min(s, half) + (over > 0 ? 0.08 + 0.09 * (1 + Math.sin(a * 34)) * Math.min(1, over * 1.4) : 0))); }
     g.computeVertexNormals(); { const n = g.attributes.normal; let up = 0; for (let i = 0; i < n.count; i++) up += n.getY(i); if (up < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); } }
     const qm = lit(std(0xffffff, { map: quilt, side: THREE.DoubleSide, roughness: 0.95 })), q = new THREE.Mesh(g, qm); q.castShadow = q.receiveShadow = true; bed.g.add(q);
-    K.collapse(bed.g); bed.g.scale.setScalar(BS); bed.g.position.set(BU, 0, VL + 1.7 + Wb * BS / 2 + 0.2); G.add(bed.g);
+    K.collapse(bed.g); bed.g.scale.setScalar(BS); bed.g.position.set(BU, 0, VL + 1.7 + Wb * BS / 2 + 0.2); G.add(bed.g); bed65 = bed.g;
     bear = K.makeBear(); bear.g.position.set(-2.7, 2.8, 0.9); bed.g.add(bear.g); const tab = K.makeTablet(); tab.position.set(0.1, 2.5, 2.3); tab.rotation.y = 0.5; bed.g.add(tab);
     laid.push([BU - 2.6, VL + 5.4, 4.6], [BU + 2.6, VL + 5.4, 4.6]);
     // quilts spread on the boards: one the way runs over, others half folded by the walls
@@ -180,10 +180,12 @@ export function duskBuild(K) {
         const cl = (x, w0, w1, H, c, sl) => { const g = new THREE.PlaneGeometry(1, 1, 18, 14), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const a = p.getX(q) * 2, t = 0.5 - p.getY(q), w = w0 + (w1 - w0) * Math.pow(t, 0.8) + (sl ? 0.35 * Math.exp(-Math.pow((t - 0.12) / 0.09, 2)) : 0); p.setXYZ(q, x + a * w * 0.5, 3.25 - t * H - (Math.abs(a) * 0.12), VR - 0.24 - 0.09 * (1 + Math.sin(a * 8)) * (0.3 + t)); } g.computeVertexNormals(); M(g, lit(std(c, { side: THREE.DoubleSide, roughness: 1 })), true); };
         cl(u + 1.9, 0.45, 1.35, 2.3, 0xcbbce6, true); cl(u + 3.3, 0.3, 0.42, 1.7, 0x7a86c8, false); u += 4.8; } }
     // small heaps out on the boards, a few and full, nothing strewn singly
-    for (let t = 0, n = 0; t < 400 && n < 9; t++) { const uu = 2 + r() * (A.AL + 2), v = VL + 4 + r() * (VR - VL - 7), k = n % 3; if (!free(uu, v, 1.6, 0.9)) continue; if (laid.some(([a, b]) => Math.hypot(a - uu, b - v) < 5)) continue; laid.push([uu, v, 1.7]); n++;
+    for (let t = 0, n = 0; t < 400 && n < 9; t++) { let uu = 2 + r() * (A.AL + 2), v = VL + 4 + r() * (VR - VL - 7), k = n % 3; if (!free(uu, v, 1.6, 0.9)) continue; if (laid.some(([a, b]) => Math.hypot(a - uu, b - v) < 5)) continue; laid.push([uu, v, 1.7]); n++;
+      { const o = W3(0, 0), p = W3(uu, v), q = K.solids.round(p.x, p.z, k === 1 ? 2.1 : k ? 2.3 : 1.95, { note: false }); uu = (q.x - o.x) * A.ax + (q.z - o.z) * A.az; v = (q.x - o.x) * A.nx + (q.z - o.z) * A.nz; }        // (clear of the way by the whole heap's width: solids.js)
       if (k === 0) nest(uu, v, 4 + Math.floor(r() * 2)); else if (k === 1) { stack(uu, v, 0, 2); stack(uu + 1.5, v + 0.5, 0, 1); pillow(uu - 1.3, 0.3, v + 0.7, 0.1, r() * 6, 0); } else { nest(uu, v, 3); stack(uu + 1.9, v - 0.6, 0, 1); } } }
   { const g = K.pillowGeo(1.55, 0.62, 1.55); PC.forEach(([k, a, b], i) => { if (!pil[i].length) return; const I = new THREE.InstancedMesh(g, lit(std(0xffffff, { map: pillowTex(k, a, b), roughness: 0.95 })), pil[i].length); pil[i].forEach((m, j) => I.setMatrixAt(j, m)); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; G.add(I); }); }
-  G.updateMatrixWorld(true); const bi = K.bookInstances(books); K.collapse(things);
+  for (const L of pil) for (const m of L) { const e = m.elements; if (e[13] < 0.9) { const p = V.set(e[12], e[13], e[14]).applyMatrix4(G.matrixWorld); K.solids.round(p.x, p.z, 0.66, { y: Y, name: 'pillow', fix: true, during: K.during }); } }
+  G.updateMatrixWorld(true); const bi = K.bookInstances(books); K.collapse(things); K.solids.add(things, { name: 'dusk things', y: Y, fix: true, during: K.during }); K.solids.add(bed65, { name: 'dusk bed', y: Y, fix: true, during: K.during });
 
   // the strings of lamps from wall to wall
   const bulbs = [], wires = [], us = []; { const dA = 6.2; for (let k = 0; k < NS; k++) { const u = 1.5 + k * dA; uS.value[k] = u; if (u > U1 - 1) { uS.value[k] = 1e4; continue; } us.push(u); const a = new THREE.Vector3(u - 2.6 + r() * 1.2, HL + 0.1, VL + 0.1), b = new THREE.Vector3(u + 1.6 + r() * 1.6, HR + 0.1, VR), sag = 1.5 + r() * 0.5, pt = (t) => a.clone().lerp(b, t).add(new THREE.Vector3(0, -4 * sag * t * (1 - t), 0)); const pts = []; for (let i = 0; i <= 30; i++) pts.push(pt(i / 30));

@@ -19,6 +19,7 @@
 // - the road is invisible: things frame it, and a missed turn runs into something;
 // - every tap gets an answer: the thing standing at that corner reacts (no rings on the floor);
 // - close camera, few models, film colours.
+import { Solids, SOFT } from './solids.js';
 import * as THREE from 'three';
 import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
@@ -105,6 +106,7 @@ export const WASHI = 272, SAKURA = 278.75, WSPACE = 282.75, PETAL = 286.5;
 // bar 96 the amber one stops under the pillar and the pink one goes on from there.
 export const PARK = 290.5, NURSE = 306.6, LAB = 315, HOME = 322.6, SHRINE = 332.6, HANGAR = 348.5, HILL = 366, LAUNCH = 380, VOID = 396.2, ISLE = 438.1, STARS = 456.5;
 export const AMBER0 = 288, PINKSTOP = 348, AMBEREND = 380, COMP = 2.2;   // (COMP: the pink line runs this far off the way, at (-COMP, +COMP): main.js. 2026-12-22: it was 1.6. To touch it is a fall now, so there must be room for a tap that is a little off)
+const besidePink = (P) => (x, z) => distToPath(P, x + COMP, z - COMP, AMBER0, PINKSTOP) - 0.62;       // (room for the pink line itself: solids.js)
 const COMP_LAID = 1.6;       // (what the things beside the way were laid out round; kept, or every place after bar 73 would be laid out anew)
 const PILLARB = 390.3;          // bar 98.3: the pillar of light
 // the places from bar 57 on, in order: name, the beat its front comes over, its floor's zone in the grid
@@ -2449,7 +2451,7 @@ export class World {
   constructor(scene, P, { startBeat = -2, endBeat = 64, gems = [], crowns = [], low = false, occ = false, slow = false } = {}) {
     this.scene = scene; this.P = P; this.endBeat = endBeat; this.low = low; this.occ = occ; LOOKCFG.low = low;
     this.root = new THREE.Group(); scene.add(this.root);
-    this.props = []; this.boxes = []; this.events = []; this.ev = 0; this.updaters = [];
+    this.props = []; this.boxes = []; Object.defineProperty(this, 'solids', { value: new Solids(P, { also: besidePink(P) }) }); /* (hidden from rewind.js: it never changes in play) */ this.events = []; this.ev = 0; this.updaters = [];
     this.cornerProp = new Map(); this.uniqueMats = []; this.trees = [];
     this.realObjs = Object.fromEntries(REALZ.map(q => [q[0], []])); this.cutProps = {};     // bars 57-64: what each cut shows, and what it takes away
     { let f = rng(20261216); this.r = () => f();
@@ -2491,7 +2493,9 @@ export class World {
     this.clipTo('bath', [...(this.cliffObjs || []), ...(this.iceFloor || []), ...(this.mtns || [])], 'old');
     this.clipTo('aurora', this.auroraObjs || [], 'new');
     yield 0.94;
-    this.applyClips(); yield 0.97;
+    this.applyClips(); yield 0.95;
+    this.root.traverse(o => { if (o.userData.hard) this.solids.add(o, { ...o.userData.hard, fix: true }); });
+    yield* this.solids.settle(); this.solids.close(); yield 0.97;
     lookScene(this.root);          // the film's finish over everything (look.js); again now and then for what comes later
     if (startBeat !== null) this.skipTo(startBeat);        // (null: main.js does it, and again after every fall: rewind.js)
   }
@@ -3118,7 +3122,7 @@ export class World {
       this.boxes.push({ x0: cx - big, x1: cx + big, z0: cz - big, z1: cz + big });
       const kind = r();
       if (kind < 0.65) {                                                    // boulders: one big, one to three small round it
-        rocks.push({ x: cx, z: cz, gy, s: big, h: 0.55 + r() * 0.25, ry: r() * 6.28, k: Math.floor(r() * 4) });
+        rocks.push({ ...this.solids.round(cx, cz, big * 0.95, { y: gy, name: 'meadow rock' }), gy, s: big, h: 0.55 + r() * 0.25, ry: r() * 6.28, k: Math.floor(r() * 4) });
         for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) {
           const a = r() * 6.28, d = big + 0.2 + r() * 0.5, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
           if (distToPath(P, x, z, bt - 4, bt + 4) < HALF + 0.35) continue;
@@ -3128,7 +3132,7 @@ export class World {
       for (let i = 0, n = kind < 0.65 ? Math.floor(r() * 2) : 1 + Math.floor(r() * 2); i < n; i++) {   // round bushes
         const a = r() * 6.28, d = kind < 0.65 ? big + 0.3 + r() * 0.5 : r() * 0.6, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d, sb = 0.38 + r() * 0.3;
         if (distToPath(P, x, z, bt - 4, bt + 4) < HALF + 0.35 + sb) continue;
-        bushes.push({ x, z, gy, s: sb, ry: r() * 6.28, k: Math.floor(r() * 3), col: MGREENS[Math.floor(r() * MGREENS.length)] });
+        bushes.push({ ...this.solids.round(x, z, sb * 0.62, { y: gy, name: 'meadow bush' }), gy, s: sb, ry: r() * 6.28, k: Math.floor(r() * 3), col: MGREENS[Math.floor(r() * MGREENS.length)] });
       }
       const cols = BLOOMC[bloomPhrase(bt)] || BLOOMC.slope;                // and flowers at their feet
       for (let i = 0, n = 3 + Math.floor(r() * 4); i < n; i++) {
@@ -3506,6 +3510,7 @@ export class World {
     p.g.position.set(x, this.groundAt(x, z), z); p.g.rotation.y = ry; this.root.add(p.g); p.baseY = p.g.position.y;
     if (!p.hang) { box.prop = p; this.boxes.push(box); }
     this.props.push(p); if (p.update) this.updaters.push(p);
+    if (!p.hang && !SOFT.has(p.kind)) this.solids.add(p.g, { name: p.kind });
     p.box = box; return p;
   }
   at(beat, fn) { this.events.push({ beat, fn }); }
@@ -3546,6 +3551,8 @@ export class World {
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
     this.glassSets(); yield;
     this.piles(); yield;
+    yield* this.solids.settle();       // (before the glass floor's pictures of them are made)
+    if (this.bathFx) for (const o of this.bathFx.room) o.x = o.g.position.x;
     // bigger furniture a little further out, so the room feels full (room part only)
     this.furnish();
     // walls, garlands, light shafts and dust (the room part)
@@ -3738,10 +3745,11 @@ export class World {
     const inst = { mound: [], sr: [], cap: [], cst0: [], cst1: [], cst2: [], ccap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], d4: [], d5: [], d6: [], ball: [], cloth: [], print0: [], print1: [], print2: [], print3: [], jar: [], jlid: [], jglow: [], blade0: [], blade1: [], blade2: [], mstem: [], mhead: [], mcup: [], mmid: [], msr: [], mcap: [], mpuff: [] }, cubes = [];
     const light = (c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex();
     let I = inst;                                       // (bars 57-64 keep their heaps apart: they come and go with the cuts)
+    let heap = null; const heaps = [], drawn = [];        // (heap: what lies in one place together; drawn: the meshes made of them, for solidHeaps)
     const instZ = {}, fresh = () => Object.fromEntries(Object.keys(inst).map(k => [k, []]));
     const put1 = (kind, x, y, z, ry, sc, col, tilt = 0) => {
       const M = new THREE.Matrix4().compose(v.set(x, y + this.groundAt(x, z), z), q.setFromEuler(e.set(tilt, ry, tilt * 0.6)), sv.set(sc, sc, sc));
-      I[kind].push({ M, col });
+      I[kind].push({ M, col, heap }); if (heap) heap.add(M);
       if (kind === 'book') I.pages.push({ M });
       if (kind === 'cushion') I.button.push({ M });
       if (kind === 'box') { I.lid.push({ M, col: light(col) }); I.label.push({ M }); }
@@ -3862,7 +3870,7 @@ export class World {
             const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
             if (!this.fits(x - R, x + R, z - R, z + R, { b0: beat - 4, b1: beat + 4 })) continue;
             this.boxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8 });
-            { const ry = r() * 6.28; if (zn !== 'bath') element(kind, x, z, ry, beat); }      // (the bath's floor stays clear: it is the wet stone one looks at)
+            { const ry = r() * 6.28; if (zn !== 'bath') { heaps.push(heap = new Set()); element(kind, x, z, ry, beat); heap = null; } }      // (the bath's floor stays clear: it is the wet stone one looks at)
           }
           s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : zn === 'dome' ? 3.2 + r() * 5 : room ? 1.6 + r() * 4.5 : 0.5 + r() * r() * 4.5);
         }
@@ -3878,14 +3886,14 @@ export class World {
         if (!at.every(o => this.fits(o.x - 0.36, o.x + 0.36, o.z - 0.36, o.z + 0.36, { b0: bb - 6, b1: bb + 6 }))) continue;
         const rr = rng(1225);
         for (const o of at) { const ry = -3 * Math.PI / 4 + (rr() - 0.5) * 0.16, M = new THREE.Matrix4().compose(v.set(o.x + (rr() - 0.5) * 0.06, 0.375 * SC + this.groundAt(o.x, o.z), o.z + (rr() - 0.5) * 0.06), q.setFromEuler(e.set(0, ry, 0)), sv.set(SC, SC, SC));
-          const col = [COL.rose, COL.slate, COL.ochre, COL.sage][(WORD.indexOf(o.k) + at.indexOf(o)) % 4]; I.block.push({ M, col }); I['d' + o.k].push({ M, col: 0xffffff });
+          const col = [COL.rose, COL.slate, COL.ochre, COL.sage][(WORD.indexOf(o.k) + at.indexOf(o)) % 4], one = this.wordHeap || heaps[heaps.push(this.wordHeap = new Set()) - 1]; one.add(M); I.block.push({ M, col, heap: one }); I['d' + o.k].push({ M, col: 0xffffff });
           this.boxes.push({ x0: o.x - 0.36, x1: o.x + 0.36, z0: o.z - 0.36, z1: o.z + 0.36 }); }
         this.shelterWord = { beat: bb, x: at[3].x, z: at[3].z }; break found;
       } }
     const mk = (kind, g, m, I0 = inst) => { const list = I0[kind]; if (!list || !list.length) return;
       const im = new THREE.InstancedMesh(g, m, list.length); const col = new THREE.Color();
       list.forEach((o, i) => { im.setMatrixAt(i, o.M); if (o.col !== undefined) im.setColorAt(i, col.set(o.col)); });
-      im.castShadow = true; im.receiveShadow = true; this.root.add(im); };
+      im.castShadow = true; im.receiveShadow = true; this.root.add(im); drawn.push({ im, list, kind }); };
     // one wind over the land (look.js): grass and stems bend from the foot, flower heads ride on their stems' tips
     const WINDK = { blade0: [0.09, 0], blade1: [0.09, 0], blade2: [0.09, 0], mstem: [0.07, 0], mhead: [0.07, 1], mcup: [0.07, 1], mmid: [0.07, 1], mpuff: [0.07, 1], tuft: [0.08, 0], bush: [0.025, 1] };
     const windy = (kind, m) => WINDK[kind] ? setWind(m, ...WINDK[kind]) : m;
@@ -3946,6 +3954,25 @@ export class World {
     const cube = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
     cube.castShadow = true; cube.receiveShadow = true; cube.count = cubes.length; cube.visible = cubes.length > 0; this.root.add(cube);      // (with none left, a lone white cube stood where the line starts)
     this.pileSet = { cubes, cube };
+    this.solidHeaps(heaps, drawn);
+  }
+  // (a snow drift is soft: the line runs through its edge)
+  // the heaps as solid things (solids.js): each heap's outline from the boxes round its pieces, the whole heap moved
+  // aside where it lies too close, and the meshes told where their pieces are now
+  solidHeaps(heaps, drawn) {
+    const S = this.solids, by = new Map(heaps.map(h => [h, { pts: [], g: null }])), p = new THREE.Vector3(), SOLID = /^(book|cushion|print|box|block|ball|cloth|rock|sr$|cst|ice|shard|msr|pt|bush)/, ROUND = /^(cushion|print|ball|rock|sr$|cst|ice|msr|pt|bush)/;
+    const y0 = (h) => { const e = [...h][0].elements; return yAt(this.P, beatNear(this.P, e[12], e[14])); };
+    for (const { im, list, kind } of drawn) { if (!SOLID.test(kind)) continue;
+      const g = im.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, k = kind === 'pt' ? 0.45 : kind === 'bush' ? 0.42 : ROUND.test(kind) ? 0.46 : 0.5, hx = (b.max.x - b.min.x) * k, hz = (b.max.z - b.min.z) * k;
+      for (const o of list) { const h = by.get(o.heap); if (!h) continue; const e = o.M.elements, base = h.y ?? (h.y = y0(o.heap)); h.g = h.g || im;
+        let top = -1e9, bot = 1e9; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { p.set(x, y, z).applyMatrix4(o.M); top = Math.max(top, p.y); bot = Math.min(bot, p.y); }
+        if (top < base + 0.24 || bot > base + 0.75 || e[5] === 0) continue;
+        for (let i = 0; i < 40; i++) { let x, z; if (ROUND.test(kind)) { x = cx + Math.cos(i * 0.15708) * hx; z = cz + Math.sin(i * 0.15708) * hz; } else { const t = i % 10 / 10 * 2 - 1, q = Math.floor(i / 10); x = cx + (q === 0 ? t : q === 1 ? 1 : q === 2 ? -t : -1) * hx; z = cz + (q === 0 ? -1 : q === 1 ? t : q === 2 ? 1 : -t) * hz; }
+          p.set(x, (b.min.y + b.max.y) / 2, z).applyMatrix4(o.M); h.pts.push(p.x, p.z); } } }
+    for (const [h, { pts, y, g }] of by) { if (!pts.length) continue; const m = S.aside(pts, 2.2);
+      if (m) { for (const M of h) { M.elements[12] += m.dx; M.elements[14] += m.dz; } for (let i = 0; i < pts.length; i += 2) { pts[i] += m.dx; pts[i + 1] += m.dz; } }
+      S.bodies.push({ pts, y, g, name: 'heap', step: m ? Math.hypot(m.dx, m.dz) : 0 }); }
+    for (const { im, list } of drawn) { list.forEach((o, i) => im.setMatrixAt(i, o.M)); im.instanceMatrix.needsUpdate = true; }
   }
   // the big things of the glass room, each beside the way where the camera sees it whole: her bed, the drawers, the low
   // table with the bear on it, nests of cushions (zone_glass.js). They are set before the heaps, which keep clear of them
@@ -3988,6 +4015,7 @@ export class World {
     const ax = new THREE.Vector3(ux, 0, uz), sign = Math.sign((uz * 0 - 0 * 1) * ox + (ux * 1 - uz * 0) * oz - (uz * 1) * ox) || 1;
     const cross = new THREE.Vector3().crossVectors(ax, new THREE.Vector3(0, 1, 0));
     const dir = Math.sign(cross.x * ox + cross.z * oz) || sign;
+    this.solids.add(pivot, { name: 'fallen books', pose: () => pivot.quaternion.setFromAxisAngle(ax, 1.32 * dir), unpose: () => pivot.quaternion.identity() });
     this.at(beat - 0.8, (instant) => {
       const end = 1.32 * dir;
       if (instant) { pivot.quaternion.setFromAxisAngle(ax, end); return; }
@@ -4251,7 +4279,7 @@ export class World {
         if (!this.fits(x - wx / 2, x + wx / 2, z - wz / 2, z + wz / 2, { gap: 2.2 })) continue;
         buildCase(g, r, W, H, Dp, books); g.position.set(x, 0, z); g.rotation.y = ry; this.root.add(g);
         g.traverse(o => { if (o.isMesh) o.castShadow = false; });
-        this.boxes.push({ x0: x - wx / 2, x1: x + wx / 2, z0: z - wz / 2, z1: z + wz / 2 }); objs.push(g); placed++;
+        this.boxes.push({ x0: x - wx / 2, x1: x + wx / 2, z0: z - wz / 2, z1: z + wz / 2 }); this.solids.add(g, { name: 'bookcase', fix: true }); objs.push(g); placed++;
       }
     }
     if (books.length) { const bm = bookInstances(books); this.root.add(bm); objs.push(bm); }
@@ -5116,8 +5144,11 @@ export class World {
         if (done) break;
       }
       if (!done) continue;
+      { const pts = [], G = 0.3;              // (its small stones bulge out of the big ones by a hand or two; the whole mass moves aside where they would come near the way: solids.js)
+        done.low = done.sl.filter(o => o.ly < 1.2 && done.kind !== 'float').map(o => { const wx = done.cx + dv.x * o.lx + nx * done.side * o.lz, wz = done.cz + dv.z * o.lx + nz * done.side * o.lz, hw = (Math.abs(dv.x) > 0.5 ? o.sx : o.sz) / 2 + G, hd = (Math.abs(dv.x) > 0.5 ? o.sz : o.sx) / 2 + G; for (let i = -1; i <= 1; i += 0.25) pts.push(wx + i * hw, wz - hd, wx + i * hw, wz + hd, wx - hw, wz + i * hd, wx + hw, wz + i * hd); return [wx - hw, wx + hw, wz - hd, wz + hd]; });
+        const m = pts.length ? this.solids.aside(pts, 2) : null, X = m ? m.dx : 0, Z = m ? m.dz : 0; done.mx = X; done.mz = Z; for (const q of done.low) this.solids.rect(q[0] + X + 0.16, q[1] + X - 0.16, q[2] + Z + 0.16, q[3] + Z - 0.16, { name: 'mass' }); }
       // turn the local slabs into the world: x along the way, z out from it
-      const ox = nx * done.side, oz = nz * done.side, tA = bA - 3.9, tB = bA - 0.7, m = { x: done.cx, z: done.cz, rad: done.rad, H: done.top, bA, tA, tB, kind: done.kind, i0: slabs.length };
+      const ox = nx * done.side, oz = nz * done.side, tA = bA - 3.9, tB = bA - 0.7, m = { x: done.cx + done.mx, z: done.cz + done.mz, rad: done.rad, H: done.top, bA, tA, tB, kind: done.kind, i0: slabs.length };
       const ordered = done.sl.slice().sort((a, b) => (a.tag === 'arm') - (b.tag === 'arm') || (a.tag === 'under') - (b.tag === 'under') || a.ly - b.ly);
       // the stream: from out beyond the mass and a little ahead, never from behind the camera
       const sx = ox * 0.85 + F.x * 0.5, sz = oz * 0.85 + F.z * 0.5, sL = Math.hypot(sx, sz), sdx = sx / sL, sdz = sz / sL;
@@ -5127,7 +5158,7 @@ export class World {
         const fd = 15 + rr() * 9, arm = o.tag === 'arm';
         const fx = arm ? Math.sign(o.lx) * dv.x * fd : sdx * fd + (rr() - 0.5) * 4, fz = arm ? Math.sign(o.lx) * dv.z * fd : sdz * fd + (rr() - 0.5) * 4;
         const c = new THREE.Color(SLABC[Math.floor(rr() * SLABC.length)]).multiplyScalar(0.92 + rr() * 0.14 + Math.min(0.12, o.ly * 0.012));
-        slabs.push({ x: wx, y: o.ly, z: wz, w: Math.abs(dv.x) > 0.5 ? o.sx : o.sz, d: Math.abs(dv.x) > 0.5 ? o.sz : o.sx, h: o.sy, land, fx, fy: 0.8 + rr() * 2.6, fz,
+        slabs.push({ x: wx + done.mx, y: o.ly, z: wz + done.mz, w: Math.abs(dv.x) > 0.5 ? o.sx : o.sz, d: Math.abs(dv.x) > 0.5 ? o.sz : o.sx, h: o.sy, land, fx, fy: 0.8 + rr() * 2.6, fz,
           rot: [(rr() - 0.5) * 0.8, (rr() - 0.5) * 1.2, (rr() - 0.5) * 0.8], col: c.getHex(), st: -1 });
       });
       m.i1 = slabs.length; masses.push(m);
@@ -5359,11 +5390,11 @@ export class World {
           const sz = 0.55 + r() * r() * 1.3, off = 1.05 + sz * 0.95 + r() * 1.4;
           const x = a.x + ux * t + nx * side * off, z = a.z + uz * t + nz * side * off;
           if (distToPath(P, x, z, A - 3, C + 3) < 0.75 + sz * 0.9) continue;   // (the way that comes back past here)
-          rocks.push({ x, z, y: sz * 0.4, ry: r() * 6.28, sx: sz * (1 + r() * 0.35), sy: sz * (0.75 + r() * 0.5), sz: sz * (0.85 + r() * 0.3), col: (r() < 0.6 ? ROCKC : EDGEC)[Math.floor(r() * 3)] });
+          rocks.push({ ...this.solids.round(x, z, sz * 0.62, { name: 'canyon rock' }), y: sz * 0.4, ry: r() * 6.28, sx: sz * (1 + r() * 0.35), sy: sz * (0.75 + r() * 0.5), sz: sz * (0.85 + r() * 0.3), col: (r() < 0.6 ? ROCKC : EDGEC)[Math.floor(r() * 3)] });
           for (let j = 0, n = Math.floor(r() * 3); j < n; j++) {        // a pebble or two beside it
             const a2 = r() * 6.28, d2 = sz * (1.1 + r() * 0.6), ps = 0.18 + r() * 0.25, px = x + Math.cos(a2) * d2, pz = z + Math.sin(a2) * d2;
             if (distToPath(P, px, pz, A - 3, C + 3) < 0.7) continue;
-            rocks.push({ x: px, z: pz, y: ps * 0.3, ry: r() * 6.28, sx: ps * 1.2, sy: ps * 0.8, sz: ps, col: ROCKC[Math.floor(r() * 3)] });
+            rocks.push({ ...this.solids.round(px, pz, ps * 0.62, { name: 'pebble', note: ps > 0.3 }), y: ps * 0.3, ry: r() * 6.28, sx: ps * 1.2, sy: ps * 0.8, sz: ps, col: ROCKC[Math.floor(r() * 3)] });
           }
         }
       }
@@ -6404,7 +6435,7 @@ export class World {
     const im = this.gcryMatI = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x6f9ef0, emissiveIntensity: 0.3, flatShading: true }), 'y', 0.55), true);
     for (let k = 0; k < 10; k++) { const part = foot.filter(c => c.k === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), im, part)); }
     for (let k = 0; k < 10; k++) { const part = cry.filter(c => (c.k ?? 0) === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), gmV, part)); }
-    for (let k = 0; k < 3; k++) { const part = ccl.filter((_, i) => i % 3 === k); if (part.length) keep(growMesh(edged(crystalClusterGeo(k)), gm, part)); }
+    for (let k = 0; k < 3; k++) { const part = ccl.filter((_, i) => i % 3 === k); if (part.length) keep(growMesh(edged(crystalClusterGeo(k)), gm, part)).userData.hard = { name: 'crystal', y: 0 }; }
     this.grove = groveBuild({ keep, posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (x, z, rad, H, b, c = 0) => this.clearView(x, z, rad, H, b, c), distTo: (x, z) => distToPath(P, x, z), culmTex: ct, growMat, growMesh, setWind, prism: gemPrismGeo, BAMBOO, end, low: this.low, cam: (b, pt) => this.camGuess(b, pt) });   // zone_bamboo.js: the grove round the pool, the great crystals, the koi
     // shafts of sun slanting down through the leaves onto the water (far ones only; they go with the light at bar 51)
     const st = canvasTex(64, 256, (g, W, H) => {
@@ -6921,7 +6952,7 @@ export class World {
     // ---- the black-and-white wood: bare black trees, small ones close by the way, big ones further out; boxes hanging at
     // their twig ends light up near to far just before the line comes (the film: out of nothing)
     // (the road, the trees and the far light: zone_bw.js; the floor cells of this stretch are only its footprint)
-    const wood = roadBuild({ keep: (o) => keep('bw', o), posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (...a) => this.clearView(...a), fits: (...a) => this.fits(...a), boxes: this.boxes, beatNear: (x, z) => beatNear(P, x, z), distTo: (x, z) => distToPath(P, x, z), Y, BW, DUSK, W: WATER, low: this.low });
+    const wood = roadBuild({ keep: (o) => keep('bw', o), posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (...a) => this.clearView(...a), fits: (...a) => this.fits(...a), boxes: this.boxes, solids: this.solids, beatNear: (x, z) => beatNear(P, x, z), distTo: (x, z) => distToPath(P, x, z), Y, BW, DUSK, W: WATER, low: this.low });
     for (const o of this.realFloor[10] || []) o.scale.setScalar(0);
     this.bwTrees = wood.trees;
     const boxes = wood.lit; for (const b of boxes) b.when = Math.max(BW + 0.04 + r() * 0.25 + b.lat * 0.012, b.bn - 2.5 + b.lat * 0.05 - r() * 0.4);     // near ones first
@@ -6936,7 +6967,7 @@ export class World {
     // ---- her room at dusk: zone_room65.js (the floor cells of this stretch are only its footprint)
     if (DUSK < this.endBeat - 1) {
       const A = this.axisOf(DUSK - 0.6, Math.min(SKY + 0.6, this.endBeat));
-      const dr = duskBuild({ keep: (o) => keep('dusk', o), A, Y, fits: (a, b, c, d) => this.fits(a, b, c, d, { floor: false }), distTo: (x, z) => distToPath(P, x, z), glow, collapse, pillowGeo, buildCase, bookInstances, makeChest, makeBooks, makeBed, makeBear, makeTablet, low: this.low });
+      const dr = duskBuild({ solids: this.solids, during: [DUSK, SKY], keep: (o) => keep('dusk', o), A, Y, fits: (a, b, c, d) => this.fits(a, b, c, d, { floor: false }), distTo: (x, z) => distToPath(P, x, z), glow, collapse, pillowGeo, buildCase, bookInstances, makeChest, makeBooks, makeBed, makeBear, makeTablet, low: this.low });
       this.duskBear = dr.bear; for (const o of this.realFloor[11] || []) o.scale.setScalar(0);
       const T = A.at(45.5, -6.4); this.duskBed = { x: T.x, z: T.z, fx: -A.nx, fz: -A.nz, ux: A.ax, uz: A.az };
     }
@@ -7003,7 +7034,7 @@ export class World {
         const x = h0.x + gx * ahead - gz * side, z = h0.z + gz * ahead + gx * side;
         if (!this.fits(x - S / 2 - 0.4, x + S / 2 + 0.4, z - S / 2 - 0.4, z + S / 2 + 0.4, { b0: SKY - 4, b1: DRAW + 8 }) || !this.clearView(x, z, S * 0.62, Hb, SKY + 1.5, 0, [], 2.5)) continue;
         g.position.set(x, Y, z); g.rotation.y = Math.atan2(-gx, -gz) + 0.5; g.scale.setScalar(GBS); keep('sky', g);
-        this.boxes.push({ x0: x - S / 2 - 0.4, x1: x + S / 2 + 0.4, z0: z - S / 2 - 0.4, z1: z + S / 2 + 0.4 });
+        this.boxes.push({ x0: x - S / 2 - 0.4, x1: x + S / 2 + 0.4, z0: z - S / 2 - 0.4, z1: z + S / 2 + 0.4 }); this.solids.add(g, { name: 'glass box' });
         this.glassBox = g; break found;
       }
     }
@@ -7040,22 +7071,22 @@ export class World {
         const wc = at(u + W / 2, vW);
         { const lc = at(u + W / 2, vW + sd * (D + 4.5) / 2), lot = mesh(UNITB(), mat(placed ? 0xd2cbbd : 0xaaa395, { r: 0.95 }), lc.x, Y - 0.02, lc.z, false);   // the lot: paved or gravel, a step up from the street
           lot.scale.set(W + 0.6, 0.14, D + 4.5); lot.rotation.y = ryF(sd); add(lot, u + W / 2, L.b, 3.8); }
-        if (placed) { const bw = makeBlockWall(r, W + 0.6, true); bw.g.position.set(wc.x, Y, wc.z); bw.g.rotation.y = ryF(sd); add(bw.g, u + W / 2, L.b);
+        if (placed) { const bw = makeBlockWall(r, W + 0.6, true); bw.g.position.set(wc.x, Y, wc.z); bw.g.rotation.y = ryF(sd); add(bw.g, u + W / 2, L.b); this.solids.add(bw.g, { name: 'garden wall', fix: true });
           if (r() < 0.45) { const t = makeGardenTree(r), tc = at(u + W * (0.15 + r() * 0.7), vW + sd * 0.9); if (this.clearView(tc.x, tc.z, 1.0, t.h, L.b, 0, [], 2)) { t.g.position.set(tc.x, Y, tc.z); add(t.g, u + W / 2, L.b); } } }
         else if (r() < 0.6) {          // an empty lot: a vending machine by the street, a low wall behind it
           const vm = makeVending(r), vc = at(u + W / 2, vW - sd * 0.1); vm.g.position.set(vc.x, Y, vc.z); vm.g.rotation.y = ryF(sd); add(vm.g, u + W / 2, L.b);
-          this.boxes.push({ x0: vc.x - 0.6, x1: vc.x + 0.6, z0: vc.z - 0.6, z1: vc.z + 0.6 });
+          this.boxes.push({ x0: vc.x - 0.6, x1: vc.x + 0.6, z0: vc.z - 0.6, z1: vc.z + 0.6 }); this.solids.add(vm.g, { name: 'vending' });
         }
         if (u + W / 2 > nextPole) {    // a pole at the edge of the street
           const pc = at(u + W / 2, vW - sd * 0.45), pl = makePole(r);
-          if (this.clearView(pc.x, pc.z, 0.3, 9.4, L.b, 0, [], 2)) { pl.g.position.set(pc.x, Y, pc.z); pl.g.rotation.y = ryF(sd); add(pl.g, u + W / 2, L.b, 3.8); poles[sd].push({ g: pl.g, arms: pl.arms, u: u + W / 2, b: L.b }); }
+          if (this.clearView(pc.x, pc.z, 0.3, 9.4, L.b, 0, [], 2)) { pl.g.position.set(pc.x, Y, pc.z); pl.g.rotation.y = ryF(sd); add(pl.g, u + W / 2, L.b, 3.8); this.solids.add(pl.g, { name: 'pole', fix: true }); poles[sd].push({ g: pl.g, arms: pl.arms, u: u + W / 2, b: L.b }); }
           nextPole = u + W / 2 + 12 + r() * 6;
         }
         if (BLEND.stop && r() < 0.6) {    // (round 13, Jerry: the street's iconic things) a sign, a corner mirror or a post box at the street's edge
           const kind = ['stop', 'mirror', 'bluesign', 'postbox', 'mirror', 'stop'][Math.floor(r() * 6)], sg = blendModel(kind), H2 = kind === 'postbox' ? 1.6 : 3.4;
           const pc = at(u + W * (r() < 0.5 ? 0.12 : 0.88), vW - sd * 0.42);
           if (this.clearView(pc.x, pc.z, 0.45, H2, L.b, 0, [], 2) && !poles[sd].some(p => Math.hypot(p.g.position.x - pc.x, p.g.position.z - pc.z) < 2)) { (this.streetSigns = (this.streetSigns || 0) + 1); sg.position.set(pc.x, Y, pc.z); sg.rotation.y = ryF(sd) + (r() - 0.5) * 0.5; add(sg, u + W / 2, L.b, 3.6);
-            this.boxes.push({ x0: pc.x - 0.3, x1: pc.x + 0.3, z0: pc.z - 0.3, z1: pc.z + 0.3 }); }
+            this.boxes.push({ x0: pc.x - 0.3, x1: pc.x + 0.3, z0: pc.z - 0.3, z1: pc.z + 0.3 }); this.solids.add(sg, { name: 'street sign' }); }
         }
         if (placed && BLEND.ac && r() < 0.5) {   // an air-conditioner unit in the yard by the house
           const ag = blendModel('ac'), acp = at(u + W * (r() < 0.5 ? 0.15 : 0.85), vW + sd * 0.75);
@@ -7203,7 +7234,7 @@ export class World {
             if (!this.fits(c.x - 0.8, c.x + 0.8, c.z - 0.8, c.z + 0.8, { b0: Ln.b - 5, b1: Ln.b + 5 })) continue;
             const t = makeCherry(rng(Math.floor(c.x * 31 + c.z * 17)), s);
             if (!clear(c.x, c.z, 0.6, t.h, Ln.b, t.crown)) continue;
-            t.g.position.set(c.x, Y, c.z); add('sakura', t.g, Ln.b, 3.4); this.boxes.push({ x0: c.x - 0.6, x1: c.x + 0.6, z0: c.z - 0.6, z1: c.z + 0.6 }); break;
+            t.g.position.set(c.x, Y, c.z); add('sakura', t.g, Ln.b, 3.4); this.boxes.push({ x0: c.x - 0.6, x1: c.x + 0.6, z0: c.z - 0.6, z1: c.z + 0.6 }); this.solids.add(t.g, { name: 'cherry' }); break;
           }
           u += 5 + r() * 3;
         }
@@ -7550,7 +7581,7 @@ export class World {
       along(PARK + 0.5, b1, 11, 15, (m, sd) => { const lat = 3.5 + r() * 3, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat; if (distToPath(P, x, z, m.beat - 4, m.beat + 4) < 2.4) return;
         const g = new THREE.Group(), bl = rug(2.4, 1.9, 1, false); g.add(bl);
         g.add(MP.picnic());
-        g.position.set(x, Y, z); g.rotation.y = r() * 6.28; add(zn, g, m.beat, 3.2); this.boxes.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 1.2, z1: z + 1.2 }); });
+        g.position.set(x, Y, z); g.rotation.y = r() * 6.28; add(zn, g, m.beat, 3.2); this.boxes.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 1.2, z1: z + 1.2 }); this.solids.add(g, { name: 'picnic' }); });
       along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => MP.fringe(makePicket(r, 3.5 + r() * 2.5), 'leaf', PG, 90, 0.2), m, -1, 5.5, 8, false); });   // (round 19: the thin green rail read as a lone stick from above)
       along(PARK + 1, b1, 12, 18, (m, sd) => { tryPut(zn, () => makeParkBall(r), m, sd, 2, 3.5, false); });
       parkGarden({ world: this, r: rng(1722), Y, add, mids, PX, PZ, distToPath, P, setWind, b0: PARK, b1, low: this.low });
@@ -7620,9 +7651,9 @@ export class World {
       // the red gates over the way, one after another (each on a straight, standing across it)
       for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; if (b.beat < 340.5 || a.beat > Math.min(b1 - 0.3, this.endBeat - 1)) continue;
         const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-        for (let s = 2.4; s < L - 2.4; s += 4.2) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 5.4, 3.8);
+        for (let s = 2.4; s < L - 2.4; s += 4.2) { const bt = a.beat + s / MPB; if (bt < 340.5 || bt > b1 - 0.3) continue; const t = makeTorii(r, 6.8, 3.8);
           const md = bt < PINKSTOP + 0.5 ? COMP / 2 : 0, x = a.x + ux * s - md, z = a.z + uz * s + md;      // (pass 2: no sight test: the gates stand over the way, low enough that the camera sees the line through them; round 15, Jerry 2026-12-20 16:09: centred between the two lines, amber and pink, not on the one you steer)
-          t.g.position.set(x, Y, z); t.g.rotation.y = a.dir === 'A' ? Math.PI / 2 : 0; add(zn, t.g, bt, 3.2);
+          t.g.position.set(x, Y, z); t.g.rotation.y = a.dir === 'A' ? Math.PI / 2 : 0; add(zn, t.g, bt, 3.2); this.solids.add(t.g, { name: 'gate', along: [ux, uz], most: 2.2 });
           for (const sd of [-1, 1]) this.boxes.push({ x0: x + uz * sd * 2.7 - 0.3, x1: x + uz * sd * 2.7 + 0.3, z0: z + ux * sd * 2.7 - 0.3, z1: z + ux * sd * 2.7 + 0.3 }); } }
       { const n = this.low ? 240 : 460, im = new THREE.InstancedMesh(petalGeo(), mat(0xffffff, { r: 0.7, side: THREE.DoubleSide, unique: true }), n), L = [], cc = new THREE.Color(), M = mids(SHRINE - 1, b1);
         for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0]; L.push({ x: m.x + (r() - 0.5) * 26, z: m.z + (r() - 0.5) * 26, y0: r() * 9, sp: 0.6 + r() * 0.6, ph: r() * 6.28, s: 0.14 + r() * 0.1 }); im.setColorAt(i, cc.set(SAKURAC[i % SAKURAC.length])); }
@@ -7870,13 +7901,8 @@ export class World {
       B.L.forEach((c, i) => { const t = (this.t * c.sp + c.ph) % 1, age = t * c.life, a = c.a + age * 0.3, d = c.d + age * 0.5, y = CLIFFY + 1.4 + age * 0.9, s = c.s * Math.min(1, t * 8) * (t > 0.92 ? (1 - t) / 0.08 : 1);
         M.compose(v.set(B.T.x + Math.cos(a) * d, y, B.T.z + Math.sin(a) * d), q, sv.setScalar(Math.max(0.0001, s))); B.im.setMatrixAt(i, M); }); B.im.instanceMatrix.needsUpdate = true; }
   }
-  hit(x, z, h = HALF) {
-    for (const o of this.boxes) {
-      if (o.prop && o.prop.g && !o.prop.g.visible) continue;
-      if (x + h > o.x0 && x - h < o.x1 && z + h > o.z0 && z - h < o.z1) return o.prop || o;
-    }
-    return null;
-  }
+  // does the line, going on from (x0, z0) to (x1, z1) at height y, touch anything that is drawn? (solids.js)
+  hit(x0, z0, x1, z1, y, h = HALF) { return this.solids.hit(x0, z0, x1, z1, y, h); }
 }
 // (self-check: single models looked at on their own, proplab.html)
 export const __park = MP;

@@ -170,7 +170,7 @@ export function groveBuild({ keep, posAt, midline, PX, PZ, clearView, culmTex, g
           q.setFromAxisAngle(sv.set(Math.sin(a), 0, -Math.cos(a)), tl).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6)); big.push({ M: new THREE.Matrix4().compose(v.set(x + Math.cos(a) * d, -0.2, z + Math.sin(a) * d), q, new THREE.Vector3(w, h, w)), gb: m.beat - 4.2 - r() * 0.3, k: Math.floor(r() * 4) }); }
         ok = true; last = m.beat; break; }
       if (ok) break; } }
-  for (let k = 0; k < 4; k++) { const L = big.filter(o => o.k === k); if (L.length) keep(growMesh(edged(prism(k)), gm, L)); }
+  for (let k = 0; k < 4; k++) { const L = big.filter(o => o.k === k); if (L.length) keep(growMesh(edged(prism(k)), gm, L)).userData.hard = { name: 'crystal', y: 0 }; }
 
   // leaves lying on the water in drifts, and coming down through the light
   const lg = (() => { const s = new THREE.Shape(); s.moveTo(-0.5, 0); s.quadraticCurveTo(-0.1, 0.1, 0.5, 0); s.quadraticCurveTo(-0.1, -0.1, -0.5, 0); return new THREE.ShapeGeometry(s, 5).rotateX(-Math.PI / 2); })();

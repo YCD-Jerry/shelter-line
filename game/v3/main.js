@@ -52,11 +52,15 @@ const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Ma
 const LOW0 = LOW, SHADOW0 = SET.q !== 'low';                 // (what this page was built with: 'low' changes need a reload)
 const RUN_IN = 2;                  // the line runs 2 beats before bar 1
 const END = 484;                   // bar 122 (round 14, Jerry 2026-12-20: the whole of the music but the epilogue): the stars, the pod; (round 13: bar 73, the third crown)
-const WIN = 0.13 / SPB;            // a tap counts if it is within 0.13 s of the corner
+const WIN = 0.16 / SPB;            // a tap counts if it is within 0.16 s of the corner (0.13 until Jerry 2026-12-22 17:56: a little looser)
 const GRACE = 0.035 / SPB;         // and a corner is only given up this much later: the tap may still be on its way to us
 const BOUNCE = 0.05 / SPB;         // a second tap this soon after another, with no corner for it, is a slip of the finger
 const CHATTER = 0.03 / SPB;        // (and this soon it is the key itself shaking)
-const STRAY = 1.6;                 // off the route by more than this (metres) = out
+// What ends a run is what is seen: the line touches something that is drawn (solids.js). Being off the way is not a fall by
+// itself (Jerry 2026-12-22 17:56: "an invisible wall": it used to be one at 1.6 m, which is a tap 0.13 s off). Only a line
+// that has clearly left, with nothing there to stop it, is out at STRAY; and up to BACK a right turn puts it on the way again
+const STRAY = 5, BACK = 2.4;       // (metres)
+const BODY = LINE_W / 2 - 0.14;    // (a graze of a hand's width does not count)
 let FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !== null ? clamp(Math.floor(Math.max(0, AT - 2) / 4) + 1, 1, 121) : 1;
 let START = (FROM - 1) * 4 - RUN_IN;          // (both change when another place is chosen, or on the way back to the title: goTo)
 const $ = id => document.getElementById(id);
@@ -227,6 +231,14 @@ function touchesPink(b) {
   }
   return false;
 }
+// the head came here from (x, z) since the last picture: did it run into anything on its way, round its last corner? Or is it lost?
+function strikes(x, z, b) {
+  const h = R.head, L = R.st.pts, c = L[L.length - 1]; if (hopAt(b) && R.mode === 'path') return false;       // (in the air)
+  const hit = c.b > R.lastB && c.b < b ? world.hit(x, z, c.x, c.z, h.y, BODY) || world.hit(c.x, c.z, h.x, h.z, h.y, BODY) : world.hit(x, z, h.x, h.z, h.y, BODY);
+  if (hit) { stats.struck = hit.name; return true; }
+  if (R.mode === 'free' && distToPath(P, h.x, h.z, b - 8, b + 8) > STRAY) { stats.struck = 'lost'; return true; }
+  return false;
+}
 const AMBERHEAD = new THREE.Mesh(UNIT, UNSEEN); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
 const AMBERGLOW = halo(0xffc06a, 5.2, HALOP); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
 // one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
@@ -341,7 +353,7 @@ const judge = new Judge(WIN, SPB); let judgeLat = null;
 function wayBack(b) {
   const h = R.st.head(b), dir = flip(h.dir); let j = 0; while (j < LASTC && P[j + 1].beat <= b) j++;
   if (P[j].dir !== dir) { if (j >= LASTC || P[j + 1].beat - b > WIN) return 0; j++; }          // (turned a little before the corner)
-  return !hopAt(b) && Math.abs((h.y || 0) - yAt(P, b)) < 0.3 && distToPath(P, h.x, h.z, b - 6, b + 6) <= STRAY ? j + 1 : 0;
+  return !hopAt(b) && Math.abs((h.y || 0) - yAt(P, b)) < 0.3 && distToPath(P, h.x, h.z, b - 6, b + 6) <= BACK ? j + 1 : 0;
 }
 function turnAt(b, strong) {
   const h = R.st.head(b), k = R.st.turn(b); newPiece();
@@ -1114,12 +1126,8 @@ function frame(now) {
     if (b < R.lastB) b = R.lastB;                      // it never runs back (the first frame after building a run can carry an older time stamp)
     if (AT !== null && b > AT) b = AT;                 // ?at: hold the picture on that beat
     while (R.autoK <= LASTC && P[R.autoK].beat <= b && (AUTO || P[R.autoK].beat < R.assist)) { tapAt(P[R.autoK].beat); R.autoK = Math.max(R.autoK + 1, R.st.next); }
-    stepLine(b);
-    if (!AUTO && touchesPink(b)) { stats.fails++; fail(b); }
-    if (R.alive && R.mode === 'free') {
-      const d = distToPath(P, R.head.x, R.head.z, b - 6, b + 6);
-      if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
-    }
+    const hx = R.head.x, hz = R.head.z; stepLine(b);
+    if (!AUTO && (touchesPink(b) || strikes(hx, hz, b))) { stats.fails++; fail(b); }
     for (const gm of world.gems) if (!gm.taken && R.alive && b >= gm.beat) { world.takeGem(gm); R.got.push(gm.beat); R.gems = R.got.length; }   // no words on screen (Jerry, 2026-12-16)
     // passing the point is enough for all three, wherever the line is beside the way (Jerry 2026-12-22: a crown need not be touched)
     // a crown or a save point is a place to come back to only when it was played by hand (Jerry 2026-12-20: the auto line,
@@ -1165,7 +1173,7 @@ function frame(now) {
   autoBarUpdate(b);
   stats.frames++;
   fpsN++; fpsT += dt; if (fpsT > 1) { window.__fps = Math.round(fpsN / fpsT); fpsT = 0; fpsN = 0; if (SET.fps) $('fpsTag').textContent = `${window.__fps} ${t('fpsUnit')} · ${post.W}×${post.H}`; }
-  window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
+  window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, struck: stats.struck, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
 window.__dbg = { GOV, beatOf, THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
