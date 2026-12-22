@@ -3505,6 +3505,12 @@ export class World {
           #endif`); };
       m.customProgramCacheKey = () => 'waveAntiTile' + zm; m.needsUpdate = true; }
     for (const zm of [17, 21]) if (this.realFloor[zm]) groundsFloor(this.realFloor[zm][0].material, zm, this.midline());     // (2026-12-22) sand walks and flower beds in the park, flagstones and moss at the shrine (zone_grounds.js)
+    // (2026-12-22) the park's lawn runs on past its cells into low rises: its ragged edge showed the empty sky between the trees
+    if (this.realFloor[17]) { const mp = this.midline().filter(p => p.beat > PARK - 2 && p.beat < NURSE + 1), N = 72, S = 190, cx = mp.reduce((q, p) => q + p.x, 0) / mp.length, cz = mp.reduce((q, p) => q + p.z, 0) / mp.length;
+      const g = new THREE.PlaneGeometry(S, S, N, N).rotateX(-Math.PI / 2).translate(cx, 0, cz), P = g.attributes.position, U = g.attributes.uv, W = new Float32Array(P.count).fill(PARK);
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); let d = 1e9; for (let k = 0; k < mp.length; k += 3) d = Math.min(d, Math.hypot(x - mp[k].x, z - mp[k].z)); const q = clamp((d - 19) / 45, 0, 1);
+        P.setY(i, -0.07 + q * q * (3 - 2 * q) * (2.6 + 1.7 * Math.sin(x * 0.071 + 1.3) + 1.5 * Math.sin(z * 0.083 + x * 0.03))); U.setXY(i, x / TS, z / TS); }
+      g.setAttribute('aWb', new THREE.BufferAttribute(W, 1)); g.computeVertexNormals(); const o = new THREE.Mesh(g, this.realFloor[17][0].material); o.receiveShadow = true; o.frustumCulled = false; o.visible = false; this.root.add(o); this.realFloor[17].push(o); }
     // (round 16, Jerry 2026-12-21: the end too dark, not beautiful enough.) The glass of the sim and the stars' path carry
     // a slow wash of twilight colour in them, rose, violet and a little peach, laid in world space so it never repeats
     for (const [zm, A, B, C, k] of [[25, '0.20, 0.10, 0.34', '0.62, 0.26, 0.50', '0.96, 0.58, 0.48', 0.5], [27, '0.08, 0.05, 0.22', '0.36, 0.16, 0.52', '0.80, 0.34, 0.60', 0.42]]) {

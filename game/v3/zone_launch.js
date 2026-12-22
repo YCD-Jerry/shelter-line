@@ -16,7 +16,7 @@ import * as PL from './plants.js';
 import { setWind } from './look.js';
 import { distToPath, beatNear, posAt } from './path.js';
 import { tween } from '../engine/tween.js';
-import { crackGeo, rockFinish } from './zone_canyon.js';
+import { crackGeo, rockFinish, rockTex, rockNormals } from './zone_canyon.js';
 import { townBuild, wheelBuild, townUpdate } from './zone_city.js';   // the city below
 
 const Q = Math.SQRT1_2, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -171,24 +171,20 @@ function domeMat() {
 
 // the ridge's ground: turf in patches of moss, straw and bare earth, small leaves and stones in it; on the steep, beds of rock with dark joints
 function ridgeMat() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
-  m.onBeforeCompile = (sh) => { sh.uniforms.uPil = U.uPil;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); m.defines = { ...m.defines, LOOK_ROCK: 1 };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uPil = U.uPil; sh.uniforms.uRockT = { value: rockTex() }; sh.uniforms.uRockN = { value: rockNormals() };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp, vRn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRp = position; vRn = normal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRp, vRn;\n${NOISE}
-      float rkH(vec3 p) { float a = (p.x - p.z) * 0.7071, b = (p.x + p.z) * 0.7071, w = n1(vec2(a * 0.35, p.y * 0.5)) * 1.3 + n1(vec2(b * 0.5, p.y * 0.8)) * 0.7, y = p.y * 0.85 + w, bed = fract(y), id = floor(y);
-        float led = smoothstep(0.0, 0.16, bed) * (1.0 - 0.4 * bed) * (1.0 - smoothstep(0.88, 1.0, bed)), jx = (a + b * 0.6) * (0.55 + 0.4 * h1(vec2(id, 2.0))) + h1(vec2(id, 7.0)) * 9.0 + w * 0.6, j = abs(fract(jx) - 0.5) * 2.0, blk = h1(vec2(floor(jx), id));
-        return led * (0.55 + 0.45 * blk) * (1.0 - smoothstep(0.80, 0.99, j)) + 0.22 * fb2(vec2(a * 2.6 + b, p.y * 3.1)) + 0.10 * n1(vec2(a * 9.0 + b * 7.0, p.y * 11.0)); }`).replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vRp, vRn; uniform sampler2D uRockT, uRockN;\n${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
       { float st = smoothstep(0.86, 0.66, normalize(vRn).y), a = fb3(vRp.xz * 0.42), b = fb3(vRp.xz * 1.7 + 9.0), f = n1(vRp.xz * 9.0) * n1(vRp.xz * 17.0 + 3.0);
         vec3 moss = vec3(0.075, 0.125, 0.105), straw = vec3(0.27, 0.22, 0.17), earth = vec3(0.115, 0.085, 0.11), g = mix(moss, straw, smoothstep(0.42, 0.66, a)); g = mix(g, earth, smoothstep(0.56, 0.7, b) * 0.75);
         g *= 0.72 + 0.6 * b; g += vec3(0.24, 0.18, 0.14) * smoothstep(0.42, 0.62, f) * 0.5; g *= 1.0 - 0.5 * smoothstep(0.12, 0.03, f);
         float ly = vRp.y * 0.62 + 2.2 * fb2(vRp.xz * 0.13) + 0.55 * n1(vRp.xz * 0.7), bed = fract(ly), jo = smoothstep(0.0, 0.10, bed) * smoothstep(1.0, 0.93, bed), id = h1(vec2(floor(ly), 3.0));
                 vec3 rk = mix(vec3(0.16, 0.115, 0.16), vec3(0.36, 0.235, 0.24), id) * (0.65 + 0.6 * fb3(vec2((vRp.x - vRp.z) * 1.1, vRp.y * 3.0))) * (0.72 + 0.28 * jo) * (0.75 + 0.5 * n1(vec2((vRp.x - vRp.z) * 2.6 + id * 9.0, vRp.y * 0.7)));
-        rk *= 0.62 + 0.62 * smoothstep(0.15, 0.75, rkH(vRp)); diffuseColor.rgb = mix(g, rk, st); }`)
+        { vec3 rw = pow(abs(normalize(vRn)), vec3(6.0)); rw /= rw.x + rw.y + rw.z; vec4 kx = texture2D(uRockT, vRp.zy / 6.5), kz = texture2D(uRockT, vRp.xy / 6.5 + 0.37); float kr = kx.r * rw.x + kz.r * rw.z + 0.5 * rw.y, kh = kx.g * rw.x + kz.g * rw.z + 0.6 * rw.y; rk *= (0.35 + 1.25 * kr) * (0.45 + 0.55 * smoothstep(0.2, 0.55, kh)); } diffuseColor.rgb = mix(g, rk, st); }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { float st2 = smoothstep(0.90, 0.62, normalize(vRn).y), dk = 1.0 - smoothstep(0.05, 0.20, length(fwidth(vRp))), h0 = rkH(vRp) * mix(0.0, 0.42, st2) * dk;      // beds, joints and broken edges in the rock, from the light on them
-        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
-        vec3 gr = sign(dt) * (dFdx(h0) * r1 + dFdy(h0) * r2); float gm = length(gr) / max(abs(dt), 1e-7); gr *= min(1.0, 1.1 / max(gm, 1e-4)); normal = normalize(abs(dt) * normal - gr + normal * 1e-6); }`); };
-  m.customProgramCacheKey = () => 'ridge3'; return m;
+      { vec3 rw = pow(abs(normalize(vRn)), vec3(6.0)); rw /= rw.x + rw.y + rw.z; vec3 rp = vRp / 6.5; vec2 nx = texture2D(uRockN, rp.zy).rg - 0.5, nz = texture2D(uRockN, rp.xy + 0.37).rg - 0.5;      // the canyon's split face, laid on the steep
+        normal = normalize(normal - mat3(viewMatrix) * (vec3(0.0, nx.g, nx.r) * rw.x + vec3(nz.r, nz.g, 0.0) * rw.z) * 1.3 * smoothstep(0.90, 0.62, normalize(vRn).y)); }`); };
+  m.customProgramCacheKey = () => 'ridge4'; return m;
 }
 
 // ---------------------------------------------------------------- small geometry: strips of leaf and petal

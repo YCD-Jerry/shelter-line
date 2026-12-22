@@ -54,6 +54,8 @@ export function rockTex() {
 // (0 while the canyon is a line drawing: the clefts would crowd the page with ink)
 export const ROCKU = { k: { value: 1 } };
 
+export const rockNormals = () => (rockTex(), ROCKN);
+
 const BUMP = '\n  normal = normalize(normal + rkD * rkB);';
 const chain = (m, key, add) => {
   const pre = m.onBeforeCompile, own = pre !== THREE.Material.prototype.onBeforeCompile, pk = m.customProgramCacheKey;
