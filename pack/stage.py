@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the playable game into one folder, ready to go inside the Windows or Android app.
 
-    python3 pack/stage.py OUT_DIR [--music SONG.mp3] [--android]
+    python3 pack/stage.py OUT_DIR [--music SONG.mp3] [--clear CLEAR.mp3] [--android]
 
 What goes in is found by following the game from game/v3/index.html: its import map, every static and dynamic
 import, new URL('...', import.meta.url) and fetch('...') with a fixed path. A new zone file or model is picked up by
@@ -9,6 +9,8 @@ itself, and nothing the game does not load (old sections, labs, notes) is copied
 
 The song is never in the repository. With --music, the mp3 is copied to the place the game looks for it first
 (main.js: localUrl, audio/shelter_film_version.mp3), its cover picture taken out (ffmpeg, if there is one).
+Nor is the sound of a clear (main.js: music.cue, audio/clear.mp3): --clear puts it in. If the song is given and this
+is not, the build stops: the game itself would only stay silent, and nobody would notice.
 --android also adds app-android.js (pack/android) to the page, before the game's own scripts.
 """
 import argparse
@@ -26,6 +28,7 @@ STATIC = re.compile(r'''(?:^|[;\n}])\s*(?:import|export)\s+(?:[\w*{}\s,$]+?\s+fr
 DYNAMIC = re.compile(r'''\bimport\(\s*['"]([^'"]+)['"]\s*\)''')
 MODURL = re.compile(r'''new\s+URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url\s*\)''')
 FETCH = re.compile(r'''\bfetch\(\s*['"]([^'"]+)['"]''')
+CUE = re.compile(r'''\bmusic\.cue\(\s*['"]([^'"]+)['"]''')
 LOCALURL = re.compile(r'''localUrl:\s*['"]([^'"]+)['"]''')
 
 
@@ -60,7 +63,7 @@ def collect():
     html = open(page, encoding='utf-8').read()
     m = re.search(r'<script type="importmap">(.*?)</script>', html, re.S)
     imports = json.loads(m.group(1))['imports'] if m else {}
-    files, queue, music_at = {page}, [], None
+    files, queue, music_at, clear_at = {page}, [], None, None
     for spec in imports.values():
         p = resolve(spec, page_dir, {})
         if p:
@@ -99,7 +102,13 @@ def collect():
                 queue.append(p)
         for spec in LOCALURL.findall(text):            # where the game looks for the song
             music_at = resolve(spec, page_dir, imports)
-    return sorted(files), music_at
+        for spec in CUE.findall(text):                 # and for the sound of a clear
+            clear_at = resolve(spec, page_dir, imports)
+    for font in [f for f in files if f.endswith('.woff2')]:      # a font's licence travels with it
+        licence = os.path.join(os.path.dirname(font), 'OFL.txt')
+        if os.path.isfile(licence):
+            files.add(licence)
+    return sorted(files), music_at, clear_at
 
 
 def strip_cover(src, dst):
@@ -115,12 +124,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('out')
     ap.add_argument('--music', help='the Shelter mp3 (film version, 6:06); never committed')
+    ap.add_argument('--clear', help='the sound of a clear (clear.mp3); never committed')
     ap.add_argument('--android', action='store_true', help='add the Android app shim to the page')
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     if os.path.exists(out):
         shutil.rmtree(out)
-    files, music_at = collect()
+    files, music_at, clear_at = collect()
+    if clear_at and a.music and not a.clear:
+        raise SystemExit(f'the game also plays {rel(clear_at)}: give it with --clear')
+    if a.clear and not clear_at:
+        raise SystemExit('the game does not play a sound at a clear (music.cue): leave --clear out')
     total = 0
     for f in files:
         dst = os.path.join(out, rel(f))
@@ -146,6 +160,11 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         strip_cover(a.music, dst)
         print(f'music: {rel(music_at)} ({os.path.getsize(dst) / 1e6:.1f} MB)')
+        if a.clear:
+            dst = os.path.join(out, rel(clear_at))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(a.clear, dst)
+            print(f'sound of a clear: {rel(clear_at)}')
     else:
         print('no music: the game will ask for the file the first time')
 
