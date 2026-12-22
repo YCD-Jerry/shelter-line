@@ -1,0 +1,114 @@
+// The level is sent to the graphics card a little at a time (2026-12-22, Jerry: where a phone cannot keep up, spread the
+// work over time). All of it used to be sent before the start: 150 MB of models and 140 MB of pictures for a level that
+// shows 10 to 30 MB at once. That was a good part of the wait on the title page and of every wait after a fall, and
+// a phone that runs out of memory closes the page. Now:
+//  - before the start only what the first bars show is sent (prime);
+//  - as the line runs, what lies ahead goes over in small helpings, a few hundred KB a frame at most, about 40 beats
+//    before the line gets there (tick);
+//  - what is well behind the line, out of the picture, and not used again further on gives its memory back.
+// It works from the balls cull.js keeps round each top-level thing, so a scene needs to do nothing for it. If a thing
+// is shown that was not foreseen, three.js sends it when it is drawn, as it always did: at worst a hitch, never a hole.
+import * as THREE from 'three';
+import { posAt } from './path.js';
+
+const REACH = 60, AHEAD = 40, BEHIND = 10;      // metres round the line; beats ahead that are sent; beats behind before a thing is given back
+const BIG = 6e5;                                 // a picture of more dots than this could be felt as it goes over: sent before the start, and kept
+const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and when something is needed soon
+
+const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
+const texBytes = (t) => { const i = t.image; return i && i.width ? i.width * i.height * 4 : 0; };
+function pictures(o, out) {
+  for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) {
+    for (const k in m) if (m[k] && m[k].isTexture) out.add(m[k]);
+    if (m.uniforms) for (const k in m.uniforms) { const v = m.uniforms[k] && m.uniforms[k].value; if (v && v.isTexture) out.add(v); }
+  }
+}
+
+// a small scene of stand-ins: drawing it, none of their triangles, sends their buffers to the card
+const STAND = new THREE.Scene(), EYE = new THREE.PerspectiveCamera(), NONE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false }), DOT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), NOTHING = { start: 0, count: 0 };
+
+export class Stream {
+  constructor(renderer, culler, P, start, end) {
+    this.renderer = renderer; this.culler = culler; this.P = P; this.at = 0; this.look = 0; this.hot = []; this.queue = []; this.sent = 0; this.back = 0;
+    const way = []; for (let b = start; b <= end; b += 1) { const p = posAt(P, b); way.push([b, p.x, p.z]); }
+    const items = this.items = [], geos = new Map(), texs = new Map();        // (geos, texs: the last beat each is needed at, and by whom)
+    const use = (map, k, it) => { let u = map.get(k); if (!u) map.set(k, u = { b: -1e9, its: [] }); if (it.b1 > u.b) u.b = it.b1; u.its.push(it); };
+    for (const q of culler.rec.values()) {
+      const it = { q, b0: start, b1: Infinity, done: false, geos: [], inst: [], texs: null };
+      if (q.r !== Infinity) {
+        const R = (q.r + REACH) ** 2; let a = -1, z = -1;
+        for (const [b, x, y] of way) if ((x - q.x) ** 2 + (y - q.z) ** 2 < R) { if (a < 0) a = b; z = b; }
+        it.b0 = a < 0 ? Infinity : a; it.b1 = a < 0 ? -Infinity : z;     // (never near the line, in this run: only if the camera comes to look its way)
+      }
+      const T = new Set();
+      q.o.traverse(o => {
+        if (!o.geometry) return; pictures(o, T);
+        const strips = o === q.o && culler.drawn(o);
+        if (strips) { it.geos.push(...strips.map(s => s.geometry)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
+        else { it.geos.push(o.geometry); if (o.isInstancedMesh) it.inst.push(o); use(geos, o.geometry, it); }
+      });
+      it.texs = [...T]; for (const t of T) use(texs, t, it);
+      q.item = it; items.push(it);
+    }
+    items.sort((a, b) => a.b0 - b.b0);
+    // what can be given back, in the order it will be
+    this.done = [];
+    for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, strips: this.cuts && this.cuts.get(g) });
+    this.pics = texs; this.big = [...texs.keys()].filter(t => texBytes(t) > BIG * 4);
+    for (const [t, u] of texs) if (u.b < 1e8 && texBytes(t) <= BIG * 4) this.done.push({ b: u.b, its: u.its, t });
+    this.done = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b);
+  }
+  want(it, soon) { if (it.done) return; it.done = true; const add = (e) => { (soon ? this.hot : this.queue).push(e); };        // (first asked, first sent)
+    const by = new Map(); for (const s of it.inst) by.set(s.geometry, [...(by.get(s.geometry) || []), s]);
+    for (const g of new Set(it.geos)) add({ g, inst: by.get(g) || null });
+    for (const t of it.texs) add({ t }); }
+  // send up to so many bytes; true while there is more
+  send(max) {
+    let n = 0, pics = 0; const kids = [];
+    while (this.hot.length || this.queue.length) {
+      const L = this.hot.length ? this.hot : this.queue, e = L[0];
+      if (e.t) {
+        if (!this.renderer.properties.has(e.t) && e.t.version > 0 && !e.t.isRenderTargetTexture) {
+          const by = texBytes(e.t); if (n && n + by > max * 4) break;
+          this.renderer.initTexture(e.t); n += by; pics++; }
+        L.shift(); if (pics) break; continue;                    // (a picture costs more than its bytes: one a frame)
+      }
+      const by = geoBytes(e.g) + (e.inst ? e.inst.reduce((a, s) => a + s.instanceMatrix.array.byteLength, 0) : 0);
+      if (n && n + by > max) break;
+      if (e.inst) for (const s of e.inst) { const d = new THREE.InstancedMesh(e.g, NONE, 0); d.instanceMatrix = s.instanceMatrix; d.instanceColor = s.instanceColor; d.count = 1; kids.push(d); }
+      else kids.push(new THREE.Mesh(e.g, NONE));
+      n += by; L.shift(); if (n >= max || kids.length > 60) break;
+    }
+    if (kids.length) {
+      const r = this.renderer, prev = r.getRenderTarget(), auto = r.shadowMap.autoUpdate, need = r.shadowMap.needsUpdate, S = STAND;
+      const was = kids.map(k => k.geometry.drawRange); for (const k of kids) { k.frustumCulled = false; k.matrixAutoUpdate = false; k.geometry.drawRange = NOTHING; }
+      S.children = kids; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(DOT); r.render(S, EYE); r.setRenderTarget(prev); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; S.children = [];
+      for (let i = kids.length - 1; i >= 0; i--) kids[i].geometry.drawRange = was[i];
+    }
+    this.sent += n; return this.hot.length + this.queue.length > 0;
+  }
+  // the drawing of samples (warm.js) sends their pictures too, from all over the level: those not needed yet go back
+  trim(b) { for (const [t, u] of this.pics) if (texBytes(t) <= BIG * 4 && !u.its.some(it => it.done || it.b0 <= b + 14)) t.dispose(); }
+  // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
+  prime(b, onStep = null) {
+    this.trim(b); this.advance(b, 14); for (const t of this.big) this.queue.push({ t }); const all = Math.max(1, this.queue.length + this.hot.length);
+    return new Promise(done => { const step = () => { const t = performance.now(); let more = true; while (more && performance.now() - t < 14) more = this.send(4e6);
+      if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) setTimeout(step, 0); else done(); }; step(); });
+  }
+  advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) this.want(this.items[this.at++], false); }
+  // once a frame, just after a picture is drawn (the culler's view is this picture's)
+  tick(b) {
+    this.advance(b, AHEAD);
+    // the camera may look further than that (the sky shots, the high views): whatever is nearly in the picture is wanted at once
+    const I = this.items, C = this.culler, on = C.shadeOn; C.shadeOn = false;
+    for (let n = Math.min(I.length, 1 + (I.length >> 4)); n > 0; n--) { const it = I[this.look = (this.look + 1) % I.length], q = it.q; if (!it.done && q.o.visible && C.sees(q.x, q.y, q.z, q.r + 40)) this.want(it, !(q.clip && C.gone(q.clip, q.x, q.y, q.z, q.r))); }
+    if (this.hot.length || this.queue.length) this.send(this.hot.length ? MUCH : HELP);
+    else for (let n = 0; n < 6 && this.done.length && this.done[0].b + BEHIND < b; n++) {
+      const d = this.done.shift();
+      if (d.its.some(it => C.sees(it.q.x, it.q.y, it.q.z, it.q.r + 20))) { d.b = b - BEHIND + 4; const i = this.done.findIndex(e => e.b > d.b); this.done.splice(i < 0 ? this.done.length : i, 0, d); continue; }   // (still in the picture: asked again in a while)
+      if (d.t) d.t.dispose();
+      else { this.back += geoBytes(d.g); if (d.strips) for (const s of d.strips) { s.geometry.dispose(); s.dispose(); } d.g.dispose(); for (const it of d.its) for (const s of it.inst) if (s.geometry === d.g) s.dispose(); }
+    }
+    C.shadeOn = on;
+  }
+}

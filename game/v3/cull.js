@@ -21,12 +21,12 @@ const still = (im) => im.instanceMatrix.usage === THREE.StaticDrawUsage && !im.m
 
 export class Culler {
   constructor(scene, root, sun) {
-    this.scene = scene; this.root = root; this.sun = sun; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
+    this.scene = scene; this.root = root; this.sun = sun; this.shadowNow = true; this.risen = Infinity; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
     this.stats = { tops: 0, kept: 0 };
     for (const o of root.children) this.record(o);
   }
   record(o) {
-    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1 };
+    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), up: upAt(o) };
     this.rec.set(o, q); this.measure(q);
     if (o.isInstancedMesh) this.cut(q);
     return q;
@@ -99,7 +99,7 @@ export class Culler {
       if (g.boundingSphere === null) g.computeBoundingSphere(); h.boundingSphere = g.boundingSphere;
       const s = new THREE.InstancedMesh(h, im.material, 0);
       s.instanceMatrix = take(im.instanceMatrix, i0, i1); if (im.instanceColor) s.instanceColor = take(im.instanceColor, i0, i1);
-      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += up; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name;
+      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += up; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name; s.userData.up = rises(im) ? risesAt(s) : -Infinity;
       q.strips.push(s);
     }
   }
@@ -113,12 +113,19 @@ export class Culler {
     for (i = 0; i < 6; i++) { const p = b[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; }
     return true;
   }
+  // a change of scene cuts things off at its front (world.js clipTo): what lies wholly on the cut side costs its
+  // full work and shows nothing (the whole meadow's grass, all through the aurora)
+  gone(clip, x, y, z, r) { for (const p of clip) { const n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return true; } return false; }
+  // the ground of the next places and all that lies on it is under ground until the front has passed (world.js waveMat:
+  // a thing's own shader throws all of it away): only its shadow, if it has one, is drawn before
+  below(up, o, x, y, z, r) { if (up < this.risen + 0.75) return false; if (!o.castShadow || !this.shadeOn) return true; for (const p of this.shade.planes) { const n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return true; } return false; }
   begin(cam) {
     const root = this.root, all = root.children; this.all = all;
     if (window.__cullOff) return;
     if (cam.parent === null) cam.updateMatrixWorld();
     this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sun.shadow.updateMatrices(sun); this.shade = sun.shadow.getFrustum(); this.shadeOn = sun.castShadow;
+    const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); if (this.shadowNow) sun.shadow.updateMatrices(sun);   // (a picture that keeps the last one's shadows keeps their matrix too: main.js draw)
+    this.shade = sun.shadow.getFrustum(); this.shadeOn = sun.castShadow && this.shadowNow;
     const out = this.list; out.length = 0;
     for (let i = 0; i < all.length; i++) {
       const o = all[i]; if (o.visible === false) continue;
@@ -130,8 +137,10 @@ export class Culler {
         else if (p.x !== q.px || p.y !== q.py || p.z !== q.pz) { q.x += p.x - q.px; q.y += p.y - q.py; q.z += p.z - q.pz; q.px = p.x; q.py = p.y; q.pz = p.z; }
         if (q.strips) {
           if (o.count !== q.count || o.instanceMatrix.version !== q.ver || p.x || p.y || p.z || s.x !== 1 || s.y !== 1 || s.z !== 1 || k.w !== 1) { q.strips = null; if (window.__cullLog) window.__cullLog('strips dropped', o); }
-          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (this.sees(c.x, c.y, c.z, b.radius)) out.push(t); } continue; }
+          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (!(q.clip && this.gone(q.clip, c.x, c.y, c.z, b.radius)) && !this.below(t.userData.up, o, c.x, c.y, c.z, b.radius) && this.sees(c.x, c.y, c.z, b.radius)) out.push(t); } continue; }
         }
+        if (q.clip && this.gone(q.clip, q.x, q.y, q.z, q.r)) continue;
+        if (q.up > 0 && this.below(q.up, o, q.x, q.y, q.z, q.r)) continue;
         if (!this.sees(q.x, q.y, q.z, q.r)) continue;
       }
       out.push(o);
@@ -147,6 +156,20 @@ export class Culler {
   end() { this.root.children = this.all; }
 }
 const ID = new THREE.Matrix4();
+// the front (in beats) at which the first of it comes up out of the ground; -Infinity: it is not that kind of thing
+const WAVE = 7.2;       // (metres a beat: path.js MPB)
+function risesAt(im) { let b = Infinity; const A = im.instanceMatrix.array; for (let i = 0; i < im.count; i++) b = Math.min(b, (A[i * 16 + 12] + A[i * 16 + 14]) / WAVE); return b; }
+function upAt(o) {
+  if (!o.isMesh || o.children.length || !rises(o)) return -Infinity;
+  if (o.isInstancedMesh) return still(o) && o.count ? risesAt(o) : -Infinity;
+  const a = o.geometry.attributes.aWb; if (!a) return -Infinity; let b = Infinity; for (let i = 0; i < a.count; i++) b = Math.min(b, a.getX(i)); return b;
+}
+// the planes that cut a thing, if they cut all of it (a part whose material takes no planes is drawn whole)
+function clipOf(top) {
+  const c = top.userData.clip; if (!c || !c.length) return null; let all = true;
+  top.traverse(o => { if (o.isLight) all = false; if (o.material) for (const m of [].concat(o.material)) if (!m.clippingPlanes || !c.every(p => m.clippingPlanes.includes(p)) || (m.isShaderMaterial && !m.clipping)) all = false; });
+  return all ? c : null;
+}
 
 // The level is built anew after a fall. What the old one held on the graphics card was never given back (three.js keeps
 // it until told), so every try left some 70 MB more behind, until a phone gave up. The old world's shapes go at once;
