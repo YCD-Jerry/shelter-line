@@ -33,6 +33,7 @@ import { DUSK_PAL, DUSK_SK, DUSK_AFTER, DUSK_GLSL } from './zone_dusk.js';   // 
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
+import { ROAD_PAL, roadBuild, roadUpdate } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
@@ -2105,7 +2106,7 @@ function makeTub(r) {
 // one or two stand on the road; the tap lights them up.
 function makeWBox(r, red = false) {
   const g = new THREE.Group(), s = 0.85 + r() * 0.35;
-  const m = new THREE.MeshStandardMaterial({ color: red ? 0xff3344 : 0xffffff, emissive: red ? 0xff1a2e : 0xffffff, emissiveIntensity: red ? 1.5 : 1.1, roughness: 0.5 });
+  const m = new THREE.MeshStandardMaterial({ color: red ? 0x8c0410 : 0xffffff, emissive: red ? 0xff1428 : 0xffffff, emissiveIntensity: red ? 1.5 : 1.1, roughness: 0.5 });
   const b = mesh(rbox(s, s, s, 0.07), m, 0, s / 2, 0); b.rotation.y = r() * 1.5; g.add(b);
   if (r() < 0.45) { const s2 = s * (0.55 + r() * 0.2), t = mesh(rbox(s2, s2, s2, 0.05), m, (r() - 0.5) * 0.2, s + s2 / 2, (r() - 0.5) * 0.2); t.rotation.set(r() * 0.3, r() * 1.5, r() * 0.3); b.add(t); t.position.y -= s / 2; }
   const e0 = m.emissiveIntensity;
@@ -3234,8 +3235,8 @@ export class World {
       { b: 227.2, sun: [0xffe4da, 2.25, -22, -20], hs: 0xf4e6e2, hg: 0x5c5250, hi: 0.98, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.4, sat: 1.0, fog: [36, 160] },   // (round 13) the planet's red light comes in through the windows, more and more
       { b: 229.6, sun: [0xffb4a4, 1.8, -22, -20], hs: 0xd8c2c6, hg: 0x4a3036, hi: 0.86, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.95, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.55, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 232.49, sun: [0xd05a54, 1.15, -22, -20], hs: 0x8a7684, hg: 0x241820, hi: 0.58, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.8, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
-      { b: 232.5, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
-      { b: 246.54, sun: [0xffffff, 2.5, 20, -24], hs: 0xe8e8e8, hg: 0x3a3a3a, hi: 0.9, bg: 0xb2b2b0, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.8, aces: 0.35, sat: 1.0, fog: [28, 115] },
+      { b: 232.5, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
+      { b: 246.54, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
       { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
       { b: 256.39, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
       // bars 65.1-65.3 (the film): her room a glass box floating in a pale blue sky, soft white light, clouds all round below
@@ -6335,6 +6336,7 @@ export class World {
     if (c.beat >= WASHI - 0.5 && c.beat < SAKURA) washiTap(c.beat, c.x, c.z);      // the doors ahead slide open (zone_washi.js)
     if (c.beat >= PARK - 1) { this.finaleReact(c); return; }      // the wind of the line shakes snow off the trees it passes
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); koiTap(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
+    if (c.beat >= BW - 0.1 && c.beat < DUSK) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.5, 0.2); }   // the wet road: a ring runs out over the puddles
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
     if (c.beat >= CLIFF + 0.5) return;
     if (c.beat >= MEADOW - 0.5) {
@@ -6610,7 +6612,7 @@ export class World {
                             // a thin slanting beam in the aurora (the film, bar 30), gone with the white of bar 32
                             // and a thin straight one up ahead in the black-and-white wood (the film, bar 59.4)
       const i = beat < 68 ? 0 : beat < CAVE + SWB ? 1 : beat < BW ? 2 : beat < DRAW - SWA ? 3 : 4, G = this.pillarG;
-      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && false) || (i === 3 && beat < DUSK + SWB && !!this.bwPillar));   // (round 15, Jerry 2026-12-20 16:09: pillars the film does not have go: the one down the tablet's street was ours. Kept: the white haze of bar 15, the canyon's beside the big tree, the black-and-white road's (all in the film: the launch light, seen from inside the dream), and the launch itself)
+      const on = beat >= SOIL + 9.5 && (i < 2 || (i === 2 && false) || (i === 3 && false));   // (round 15, Jerry 2026-12-20 16:09: pillars the film does not have go: the one down the tablet's street was ours. Kept: the white haze of bar 15, the canyon's beside the big tree, the black-and-white road's (all in the film: the launch light, seen from inside the dream), and the launch itself)
       G.visible = on;
       if (on) {
         G.position.copy(i === 3 ? this.bwPillar : i === 4 ? this.streetPillar : this.pillarAt[i]);
@@ -7690,64 +7692,16 @@ export class World {
 
     // ---- the black-and-white wood: bare black trees, small ones close by the way, big ones further out; boxes hanging at
     // their twig ends light up near to far just before the line comes (the film: out of nothing)
-    const TV = []; for (let k = 0; k < 8; k++) TV.push(bareTree(rng(6100 + k), 10));
-    const byV = TV.map(() => []), boxes = [];
-    let acc = 0;
-    for (const m of this.midline()) {
-      if (m.beat < BW - 0.3 || m.beat > DUSK - 0.2) continue;
-      if ((acc += 1) < 1.8) continue; acc = r() * 1.2;
-      for (let t = 0; t < 2; t++) {
-        const sd = r() < 0.5 ? 1 : -1, near = t === 0 && r() < 0.55, lat = near ? 3.0 + r() * 3.5 : 6.5 + r() * 17;
-        const x = m.x + PX * sd * lat + (r() - 0.5) * 1.5, z = m.z + PZ * sd * lat + (r() - 0.5) * 1.5, bn = beatNear(P, x, z);
-        const H = near ? 3.0 + r() * 2.4 : 5 + (lat - 6.5) * 0.5 + r() * 3, R = 0.2 + H * 0.024;
-        if (bn < BW - 0.3 || bn > DUSK + 0.5) continue;
-        if (!this.fits(x - R, x + R, z - R, z + R, { b0: bn - 6, b1: bn + 6, floor: false })) continue;
-        if (!this.clearView(x, z, R, H * 0.5, bn, H * 0.3)) continue;
-        this.boxes.push({ x0: x - R, x1: x + R, z0: z - R, z1: z + R });
-        const vi = Math.floor(r() * TV.length), s = H / 10;
-        const M = new THREE.Matrix4().compose(v.set(x, Y - 0.05, z), q.setFromEuler(e.set((r() - 0.5) * 0.08, r() * 6.28, (r() - 0.5) * 0.08)), sv.set(s, s, s));
-        byV[vi].push({ M });
-        const tips = TV[vi].tips, nb = near ? (r() < 0.55 ? 1 : 0) : 1 + Math.floor(r() * 2.6);
-        for (let i = 0; i < nb; i++) {
-          const tp = tips[Math.floor(r() * tips.length)].clone().applyMatrix4(M), S = (0.3 + r() * 0.28) * (0.75 + s * 0.5);
-          boxes.push({ x: tp.x, y: tp.y - S * 0.5, z: tp.z, S, red: r() < 0.13, ry: r() * 1.6, tilt: (r() - 0.5) * 0.5,
-            when: Math.max(BW + 0.04 + r() * 0.25 + lat * 0.012, bn - 2.5 + lat * 0.05 - r() * 0.4) });     // near ones first
-        }
-      }
-    }
-    TV.forEach((t, vi) => { if (byV[vi].length) keep('bw', inst(t.geo, black, byV[vi])); });
-    this.bwTrees = byV.reduce((s, l) => s + l.length, 0);
+    // (the road, the trees and the far light: zone_bw.js; the floor cells of this stretch are only its footprint)
+    const wood = roadBuild({ keep: (o) => keep('bw', o), posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (...a) => this.clearView(...a), fits: (...a) => this.fits(...a), boxes: this.boxes, beatNear: (x, z) => beatNear(P, x, z), distTo: (x, z) => distToPath(P, x, z), Y, BW, DUSK, W: WATER, low: this.low });
+    for (const o of this.realFloor[10] || []) o.scale.setScalar(0);
+    this.bwTrees = wood.trees;
+    const boxes = wood.lit; for (const b of boxes) b.when = Math.max(BW + 0.04 + r() * 0.25 + b.lat * 0.012, b.bn - 2.5 + b.lat * 0.05 - r() * 0.4);     // near ones first
+    if (!this.low) for (const b of boxes.slice()) boxes.push({ ...b, y: 2 * Y - b.y, tilt: -b.tilt });      // (and again upside down, for the puddles)
     const wm = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.5 });
-    const rm = new THREE.MeshStandardMaterial({ color: 0xff2a3a, emissive: 0xff1428, emissiveIntensity: 1.5, roughness: 0.5 });
+    const rm = new THREE.MeshStandardMaterial({ color: 0x8c0410, emissive: 0xff1428, emissiveIntensity: 1.5, roughness: 0.5 });
     this.bwBoxes = [[boxes.filter(b => !b.red), wm], [boxes.filter(b => b.red), rm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.07), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
     this.bwBoxUpdate(-1e9, true);
-    // dark grey cubes floating among the trunks, turning slowly; one big red one (the film, bar 61.2)
-    const cubes = this.bwCubes = [];
-    let acc2 = 0;
-    for (const m of this.midline()) {
-      if (m.beat < BW + 0.8 || m.beat > DUSK - 1) continue;
-      if ((acc2 += 1) < 6) continue; acc2 = r() * 3;
-      const sd = r() < 0.5 ? 1 : -1, lat = 4.5 + r() * 10, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat, S = 1.1 + r() * 1.6, y0 = 3.2 + r() * 4, bn = beatNear(P, x, z);
-      if (!this.clearView(x, z, S * 0.8, y0 + S, bn)) continue;
-      cubes.push({ x, y0: Y + y0, z, S, ry: r() * 6, rx: r() * 6, sp: 0.12 + r() * 0.2, ph: r() * 6, red: false });
-    }
-    for (const b of [242.5, 241.5, 243.5]) {           // the big red cube, beside the way on its far side
-      const p = this.posAt(b), lat = 8.5, x = p.x + 0.633 * lat - 0.774 * 3, z = p.z + 0.774 * lat + 0.633 * 3;
-      if (distToPath(P, x, z) < 6 || !this.clearView(x, z, 2.4, 9, b)) continue;
-      cubes.push({ x, y0: Y + 5.5, z, S: 3.4, ry: 0.4, rx: 0.3, sp: 0.08, ph: 0, red: true }); break;
-    }
-    const gcm = new THREE.MeshStandardMaterial({ color: 0x6a6a6c, roughness: 0.7 }), rcm = new THREE.MeshStandardMaterial({ color: 0xff2030, emissive: 0xc0101c, emissiveIntensity: 0.9, roughness: 0.5 });
-    this.bwCubeMs = [[cubes.filter(c => !c.red), gcm], [cubes.filter(c => c.red), rcm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
-    // pale ground all round the road (no edge to the world here), and the pillar of light, up ahead on the far side
-    const bp = new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa2a29e, roughness: 1 }));
-    const bc = this.posAt((BW + DUSK) / 2); bp.position.set(bc.x, Y - 0.07, bc.z); bp.receiveShadow = true; keep('bw', bp);
-    // (the high camera sees a standing thing whole only near the way: it stands close enough to rise out of the picture)
-    found: for (const b of [240, 241, 239, 242, 238]) for (const [fw, rt] of [[10, 9], [10, -9], [12, 11], [12, -11], [8, 12], [8, -12]]) {
-      const p = this.posAt(b), x = p.x + 0.633 * fw - 0.774 * rt, z = p.z + 0.774 * fw + 0.633 * rt;
-      if (distToPath(P, x, z) < 8) continue;
-      this.bwPillar = new THREE.Vector3(x, Y, z); break found;
-    }
-
     // ---- her room at dusk: the bed beside the last long run, the bear on it, the blue window behind it
     const kd = runAfter(DUSK, this.endBeat, 3);
     if (kd > 0) {
@@ -8739,10 +8693,7 @@ export class World {
     if (this.bathFx && beat > BATH - 1.5 && beat < BW + 1.5) this.bathFxUpdate(beat, dt);
     if (beat >= BW - SWA && beat < DUSK + SWB) {
       this.bwBoxUpdate(beat);
-      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
-      for (const [L, im] of this.bwCubeMs) { L.forEach((c, i) => { const t = this.t * c.sp + c.ph;
-        M.compose(v.set(c.x, c.y0 + Math.sin(t * 1.3) * 0.35, c.z), q.setFromEuler(e.set(c.rx + t * 0.6, c.ry + t, 0)), s.setScalar(c.S)); im.setMatrixAt(i, M); });
-        im.instanceMatrix.needsUpdate = true; }
+      roadUpdate(beat, head, this._cam);
     }
     if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);
     if (this.memoryUpdate) this.memoryUpdate(beat, dt, head);

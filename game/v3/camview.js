@@ -37,7 +37,7 @@ export const VIEWS = [
   { b: 219.5, turn: 16, tilt: -4, far: 0.9, ease: 6 },   // and round and down again, closer, toward the crown
   { b: 226, turn: 16, tilt: 2, far: 1, ease: 5 },   // the bathroom: a doll's house from above, round toward the window
   { b: 229.4, turn: -18, tilt: -12, far: 0.95, ease: 4 }, // (round 11, Jerry 2026-12-20) bar 58: slowly a little lower and round back, so the window wall comes up the picture and the planet is seen through it, with no cut
-  { b: 234.5, turn: 0, tilt: -5, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
+  { b: 234.5, turn: 0, tilt: -10, far: 1, ease: 4 }, // the black and white wood: low, down the road toward the far light
   { b: 248.5, turn: 10, tilt: 2, far: 1, ease: 4 }, // her room at dusk
   { b: 252.6, turn: 20, tilt: -8, far: 0.94, ease: 4 }, // (round 14) and slowly round and down toward her bed, the bear on it, the blue window behind (no cut)
   { b: 257.6, turn: 4, tilt: -9, far: 1.08, ease: 4 },  // (round 12) bar 65.1: her room a glass box in the sky: lower and back, to see the box afloat over the clouds ahead
