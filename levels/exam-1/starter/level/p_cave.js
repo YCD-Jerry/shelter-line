@@ -13,15 +13,15 @@ import { memory, MEMORIES } from './pastel.js';
 const B0 = 88, B1 = 104, SAKE = 92, EDGE = 96.6;
 export function sake(seed = 1) {
   const k = new Kit(seed), g = new THREE.Group();
-  k.add(lathe([[0, 0], [0.62, 0], [0.7, 0.1], [0.84, 0.55], [0.8, 1.0], [0.56, 1.42], [0.34, 1.66], [0.3, 1.95], [0.38, 2.06], [0.3, 2.08], [0.24, 1.98]], 26), 0xf2ece0, GLAZE);
-  const cap = new Kit(seed + 1); cap.add(lathe([[0, 0.3], [0.3, 0.26], [0.5, 0.1], [0.56, -0.08], [0.5, -0.1], [0.2, 0.0]], 22), 0xf7f2e8, PAPER);
-  for (const y of [1.6, 1.68, 1.76]) k.add(new THREE.TorusGeometry(0.37, 0.05, 7, 22).rotateX(PI / 2), 0xd8301e, CLOTH, 0, y, 0);
+  k.add(lathe([[0, 0], [0.50, 0], [0.56, 0.08], [0.72, 0.50], [0.78, 0.92], [0.70, 1.24], [0.46, 1.50], [0.27, 1.70], [0.23, 1.92], [0.27, 2.02], [0.40, 2.08], [0.33, 2.10], [0.2, 2.0]], 30), 0xf2ece0, GLAZE);
+  const cap = new Kit(seed + 1); cap.add(lathe([[0, 0.12], [0.36, 0.11], [0.43, 0.04], [0.47, -0.10], [0.58, -0.26], [0.53, -0.27], [0.40, -0.10], [0.2, 0.0]], 13), 0xf7f2e8, PAPER);
+  for (const y of [1.70, 1.78, 1.86]) k.add(new THREE.TorusGeometry(0.27, 0.05, 7, 22).rotateX(PI / 2), 0xd8301e, CLOTH, 0, y, 0);
   k.add(tube([[0.3, 1.66, 0.22], [0.55, 1.5, 0.45], [0.62, 1.0, 0.72], [0.5, 0.5, 0.95], [0.75, 0.12, 1.25]], 0.05, 18, 6), 0xd8301e, CLOTH); k.add(tube([[0.2, 1.66, 0.3], [0.2, 1.4, 0.62], [0.05, 0.8, 0.86], [-0.2, 0.2, 1.1], [-0.55, 0.1, 1.3]], 0.05, 18, 6), 0xd8301e, CLOTH);
   g.add(craft(k.geo(0.2, 0.5))); const c = craft(cap.geo(0)); c.position.y = 2.1; g.add(c); g.name = 'sake bottle'; g.userData.cap = c; const st = held({ open: false });
   g.userData.react = () => { if (st.open) return; st.open = true; tween(0.9, t => { const q = ease.out(t); c.position.set(0.9 * q, 2.1 + 1.3 * Math.sin(PI * Math.min(1, t * 1.05)) - 1.9 * q * q, 0.8 * q); c.rotation.set(q * 2.6, 0, -q * 1.4); }); };
   return g;
 }
-const CHALK_F = SKY_GLSL + `varying vec3 vW; uniform vec2 k;
+const CHALK_F = SKY_GLSL + `varying vec3 vW; uniform vec2 k; uniform float hu;
   void main() {
     vec3 d = normalize(vW - cameraPosition), F = normalize(vec3(1.0, -0.16, 1.0)), R = normalize(cross(F, vec3(0.0, 1.0, 0.0))), U = cross(R, F); float c = clamp(dot(d, F), -1.0, 1.0), ang = atan(dot(d, U), dot(d, R)) / 6.2832, z = log(tan(acos(c) * 0.5) + 0.03);
     float n1 = texture2D(skN, vec2(ang * 2.0 + 0.08 * z, z * 0.16 - skT * 0.05)).r, n2 = texture2D(skN, vec2(ang * 5.0, z * 0.22 - skT * 0.09 + 0.4)).g, n3 = texture2D(skN, vec2(ang * 17.0, z * 0.34 - skT * 0.16)).r, n4 = texture2D(skN, vec2(ang * 41.0, z * 0.6 - skT * 0.24)).b;
@@ -30,19 +30,20 @@ const CHALK_F = SKY_GLSL + `varying vec3 vW; uniform vec2 k;
     a += vec3(0.50, 0.62, 0.95) * smoothstep(0.56, 0.74, n3) * 0.34 * tooth + vec3(0.95, 0.80, 0.86) * smoothstep(0.62, 0.80, n4) * 0.20 * tooth;
     float in1 = smoothstep(0.6, -1.4, z), in2 = smoothstep(-0.9, -3.0, z); vec3 w = mix(vec3(0.10, 0.06, 0.30), vec3(0.50, 0.13, 0.26), in1); w = mix(w, vec3(0.95, 0.38, 0.20), in2); w += (n1 - 0.5) * vec3(0.30, 0.14, 0.24) + max(0.0, n3 - 0.50) * vec3(1.3, 0.75, 0.70) * tooth;
     a *= 0.62; a = mix(a, w, clamp(k.y * (0.35 + 0.9 * near) + k.y * k.y * 0.4, 0.0, 1.0)); a += vec3(0.3, 0.4, 0.9) * near * near * 0.3 * (1.0 - k.y);
+    a = mix(a, mix(vec3(0.050, 0.030, 0.150), vec3(0.95, 0.42, 0.36), smoothstep(-0.7, -3.4, z)) + (n1 - 0.5) * vec3(0.10, 0.05, 0.16) + smoothstep(0.62, 0.8, n3) * 0.05 * tooth, hu * 0.92);        // (and then it is quiet: one red thread, a small light far down)
     gl_FragColor = vec4(a, k.x); }`;
 const RIVER_F = `#include <common>
   #include <clipping_planes_pars_fragment>
-  varying vec2 vU; varying vec3 vW; uniform vec2 on;` + SKY_GLSL + `
+  varying vec2 vU; varying vec3 vW; uniform vec2 on; uniform float hu;` + SKY_GLSL + `
   void main() {
   #include <clipping_planes_fragment>
     float e = abs(vU.x), lit = smoothstep(on.x + 0.6, on.x - 0.8, abs(vU.y - 92.0)) * on.y; if (lit < 0.01) discard;
-    float s = vU.y * 1.05, q = 0.0; vec3 c = mix(vec3(0.012, 0.07, 0.13), vec3(0.02, 0.17, 0.26), texture2D(skN, vec2(vU.x * 0.22, s * 0.05 - skT * 0.05)).r), warm = mix(vec3(0.25, 0.95, 0.90), vec3(0.62, 0.55, 1.0), smoothstep(97.0, 102.0, vU.y)); c = mix(c, vec3(0.05, 0.03, 0.16), smoothstep(97.0, 102.0, vU.y));
+    float s = vU.y * 1.05, q = 0.0; float red = 0.0; vec3 c = mix(vec3(0.012, 0.07, 0.13), vec3(0.02, 0.17, 0.26), texture2D(skN, vec2(vU.x * 0.22, s * 0.05 - skT * 0.05)).r), warm = mix(vec3(0.25, 0.95, 0.90), vec3(0.62, 0.55, 1.0), smoothstep(97.0, 102.0, vU.y)); c = mix(c, vec3(0.05, 0.03, 0.16), smoothstep(97.0, 102.0, vU.y));
     // strands of light, over and under each other as in a braid: they run with the water
-    for (int i = 0; i < 9; i++) { float f = float(i), ph = f * 2.399, x = 0.78 * sin(s * (0.62 + 0.05 * mod(f, 3.0)) + ph) * (0.55 + 0.45 * sin(s * 0.21 + f)), w = 0.010 + 0.010 * fract(f * 0.37), d = abs(vU.x - x), run = 0.55 + 0.45 * sin(s * 2.2 - skT * (2.0 + 0.5 * mod(f, 4.0)) + ph * 3.0), core = smoothstep(w * 1.6, w * 0.4, d), halo = exp(-d / (w * 6.0));
-      vec3 h = i == 4 ? vec3(1.0, 0.16, 0.10) : i == 7 ? vec3(1.0, 0.86, 0.62) : warm; c += h * (core * (0.16 + 0.5 * run) + halo * 0.13 * (0.3 + run)); }
-    float sp = texture2D(skN, vec2(vU.x * 2.2, s * 0.35 - skT * 0.22)).b; c += warm * smoothstep(0.74, 0.86, sp) * 0.5;
-    float edge = 1.0 - smoothstep(0.70, 1.0, e + 0.10 * sin(s * 3.0) * sin(s * 1.3)); gl_FragColor = vec4(c, edge * lit); }`;
+    for (int i = 0; i < 9; i++) { float f = float(i), ph = f * 2.399, x = 0.78 * sin(s * (0.62 + 0.05 * mod(f, 3.0)) + ph) * (0.55 + 0.45 * sin(s * 0.21 + f)), w = 0.010 + 0.010 * fract(f * 0.37), d = abs(vU.x - x), run = 0.55 + 0.45 * sin(s * 2.2 - skT * (2.0 + 0.5 * mod(f, 4.0)) + ph * 3.0), core = smoothstep(w * 1.6, w * 0.4, d), halo = exp(-d / (w * 6.0)); if (i == 4) red = clamp(core + halo * 0.6, 0.0, 1.0);
+      vec3 h = i == 4 ? vec3(1.0, 0.16, 0.10) : i == 7 ? vec3(1.0, 0.86, 0.62) : warm; c += h * (core * (0.16 + 0.5 * run) + halo * 0.13 * (0.3 + run)) * (i == 4 ? 1.0 + 0.7 * hu : 1.0 - 0.93 * hu); }
+    float sp = texture2D(skN, vec2(vU.x * 2.2, s * 0.35 - skT * 0.22)).b; c += warm * smoothstep(0.74, 0.86, sp) * 0.5 * (1.0 - hu); c = mix(c, c * vec3(0.8, 0.5, 0.75), hu);
+    float edge = 1.0 - smoothstep(0.70, 1.0, e + 0.10 * sin(s * 3.0) * sin(s * 1.3)); gl_FragColor = vec4(c, edge * lit * mix(1.0, red, 0.92 * hu)); }`;
 export function* cave(W) {
   const r = rng(88), L = midline(B0, B1, { w: 4 });
   // ---- the floor: wet rock, which breaks off where the river goes over the edge
@@ -59,7 +60,7 @@ export function* cave(W) {
   // ---- the river, asleep until the bottles are opened
   const P = [], U = [], I = [], n = 150; for (let i = 0; i <= n; i++) { const b = 86.5 + (B1 + 7 - 86.5) * i / n, w = 6.2 + 1.2 * Math.sin(b * 1.3) + 2.2 * smooth((b - 95) / 4); for (let j = 0; j <= 4; j++) { const u = j / 2 - 1, q = L.bank(b, u * w); P.push(q.x, 0, q.z); U.push(u, b); if (i < n && j < 4) { const k = i * 5 + j; I.push(k, k + 1, k + 5, k + 1, k + 6, k + 5); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const on = held(new THREE.Vector2(0, 0));
-  const river = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, uniforms: { ...skyUniforms(), on: { value: on } }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying vec3 vW; void main() { vU = uv; vW = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: RIVER_F })); river.name = 'river of light'; river.frustumCulled = false; river.renderOrder = 1; W.add(river, 0, 0, { y: 0.05 });
+  const hush = held({ value: 0 }); W.each((beat) => { hush.value = smooth((beat - 99.4) / 1.7); }); const river = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, uniforms: { ...skyUniforms(), on: { value: on }, hu: hush }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying vec3 vW; void main() { vU = uv; vW = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: RIVER_F })); river.name = 'river of light'; river.frustumCulled = false; river.renderOrder = 1; W.add(river, 0, 0, { y: 0.05 });
   // on the wall behind them, almost gone: somebody painted a star with a tail here, long ago. The water's light finds it
   { const q = L.bank(SAKE + 1.2, -9.4), m = new THREE.MeshBasicMaterial({ map: memory('comet'), transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }), o = mesh(new THREE.PlaneGeometry(8, 6), m, 0, 0, 0, false); o.name = 'old painting'; o.renderOrder = 1; o.rotation.set(-0.5, -PI * 0.62, 0, 'YXZ'); W.add(o, q.x, q.z, { y: 4.2 }); o.rotation.set(-0.5, -PI * 0.62, 0, 'YXZ'); W.at(SAKE + 0.3, () => tween(1.8, t => { m.opacity = 0.06 + 0.6 * ease.inOut(t); })); }
   // the bottles, one on each side: the line passes between them
@@ -71,13 +72,13 @@ export function* cave(W) {
 
   // ---- where one falls: no cave and no sky, a whole round of chalk, drawn outward from the point we fall to. Dark blue
   // at first, then the rose of a morning comes through it from the middle
-  { const u = { ...skyUniforms(), k: { value: held(new THREE.Vector2(0, 0)) } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: CHALK_F }), o = mesh(new THREE.SphereGeometry(90, 40, 24), m, 0, 0, 0, false);
+  { const u = { ...skyUniforms(), hu: hush, k: { value: held(new THREE.Vector2(0, 0)) } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: CHALK_F }), o = mesh(new THREE.SphereGeometry(90, 40, 24), m, 0, 0, 0, false);
     o.name = 'chalk'; o.userData.sky = true; o.frustumCulled = false; o.renderOrder = -5; W.add(o); W.each((b, dt, t, head) => { u.k.value.set(smooth((b - 95.2) / 2) * (1 - smooth((b - 102.6) / 1.3)), smooth((b - 99.5) / 3.5)); o.visible = u.k.value.x > 0.003; if (head) o.position.set(head.x, 0, head.z); }); }
   // ---- the fall: pictures out of a life go up past the line, drawn in chalk; a tap lights one
   const pics = [], PL = new THREE.PlaneGeometry(1, 1);
   const C = corners(93.5, B1), all = []; for (let i = 0; i < 12; i++) { const b = 96.6 + i * 0.92, s = i % 2 ? 1 : -1, q = L.bank(b, s * (11.5 + (i * 7 % 3) * 1.5)), k = 8.0 + (i * 3 % 3) * 0.8; const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, side: THREE.DoubleSide, uniforms: { map: { value: memory(MEMORIES[i % MEMORIES.length]) }, k: { value: 0.32 }, a: { value: 1 } }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec2 vU; uniform sampler2D map; uniform float k, a; void main() {\n#include <clipping_planes_fragment>\nvec4 c = texture2D(map, vU); gl_FragColor = vec4(c.rgb * (0.40 + 0.95 * k), c.a * a * (0.55 + 0.45 * k)); }' });
     const o = new THREE.Mesh(PL, m); o.scale.set(k * 1.35, k, 1); o.name = 'memory'; o.renderOrder = 2; W.add(o, q.x, q.z, { y: 0.4 }); o.rotation.set(-0.30, -PI * 0.75 - s * 0.34, 0, 'YXZ'); const st = held({ k: 0.32 }); held(m.uniforms.k); all.push({ o, b, st, u: m.uniforms.k, a: m.uniforms.a, y: 2.6 + (i % 3) * 1.1 }); }
-  W.each((beat, dt, t) => { for (const p of all) { p.o.visible = beat > 92.5; p.o.position.y = p.y + (beat - p.b) * 0.55 + 0.2 * Math.sin(t * 0.8 + p.b); p.u.value = p.st.k; p.a.value = 1 - smooth((beat - 102.2 - 0.8 * clamp((p.b - 100) / 8)) / 1.0); } }); yield;
+  W.each((beat, dt, t) => { for (const p of all) { p.o.visible = beat > 92.5; p.o.position.y = p.y + (beat - p.b) * 0.55 + 0.2 * Math.sin(t * 0.8 + p.b); p.u.value = p.st.k; p.a.value = 1 - smooth((beat - 99.3 - 1.3 * clamp((p.b - 97) / 9)) / 0.9); } }); yield;
   const air = motes(W, { colour: 0x9ff0f0, seed: 9, size: 0.13, n: 220, drift: [0.1, 2.6, 0.1], op: 0.9, up: 5 });
   for (const q of corners(B0 + 0.4, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: q.beat < 92 ? 0x7fc8d8 : 0xb0fff4, power: q.beat < 92 ? 0.35 : 0.8, y: 0.08 }), p = all.reduce((a, c) => Math.abs(c.b - q.beat - 1) < Math.abs(a.b - q.beat - 1) ? c : a); W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.4, q.z, q.beat < 92 ? 10 : 24); if (q.beat > 93) tween(0.9, t => { p.st.k = Math.max(p.st.k, 0.32 + 0.68 * ease.out(t)); }); }); }
 }

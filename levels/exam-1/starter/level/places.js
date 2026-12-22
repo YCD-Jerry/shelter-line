@@ -27,7 +27,7 @@ const NOON = { ...MORNING, con: 1.42, exposure: 1.02, sat: 1.06, sun: { colour: 
 const CAVE = { con: 1.12, sun: { colour: 0x9cc4e0, k: 1.9, line: 3, x: 16, z: 30, y: 30 }, sky: 0x5a7296, ground: 0x4a4038, hemi: 0.55, air: 0x10151f, top: 0x0a1020, exposure: 1.1, bloom: 0.75, aces: 0.4, sat: 1.08, fog: [22, 80], film: { zen: 0x05070e, mid: 0x0a0e1a, hor: 0x121a2a, lit: 0x2a5a80, sh: 0x0c1830, sunC: 0x000000, cum: 0, high: 0, star: 0, disc: 0 } };
 const FALL = { ...CAVE, air: 0x120f2c, sky: 0x6a70b8, hemi: 0.7, fog: [40, 160], film: { ...CAVE.film, zen: 0x070616, mid: 0x120f34, hor: 0x33245e, star: 1 } };
 // falling out of it: the dark goes violet, then rose, before there is a hill again
-const WAKING = { ...FALL, air: 0x9a62a8, sky: 0xa890d8, hemi: 0.75, fog: [60, 260], film: { ...FALL.film, zen: 0x2c2f88, mid: 0x9a5cb4, hor: 0xff9c8c, squeeze: 2.0, star: 0.6 } };
+const WAKING = { ...FALL, sun: { colour: 0xffb08a, k: 3.6, x: 24, z: 24, y: 14 }, air: 0xc07aa0, sky: 0xb8a0e0, ground: 0x8a6a5a, hemi: 0.9, fog: [60, 260], film: { ...FALL.film, zen: 0x2c2f88, mid: 0x9a5cb4, hor: 0xff9c8c, lit: 0xffcdb4, sh: 0x9468b4, squeeze: 2.0, star: 0.6 } };
 const GOLD = { con: 1.24, sun: { colour: 0xffc27a, k: 4.4, x: 24, z: 24, y: 14 }, sky: 0xa9a8e0, ground: 0x8a6a5a, hemi: 0.62, air: 0xf4d4b8, top: 0x6f8fd0, exposure: 1.06, bloom: 0.5, aces: 0.4, sat: 1.16, fog: [90, 480], film: { zen: 0x2f62c0, mid: 0x86a4e4, hor: 0xffcf90, lit: 0xfff0cc, litK: 1.3, sh: 0x8e8ccc, sunC: 0xffc070, sunE: 0.22, cum: 0.95, high: 0.5, deck: 0.35, flare: 0.8 } };
 const TWILIGHT = { ...GOLD, sun: { colour: 0xff9a5a, k: 4.0, x: 24, z: 24, y: 10 }, sky: 0x9a8ae0, ground: 0x7a4f6a, hemi: 0.66, air: 0xffa468, top: 0x5a5ab0, bloom: 0.6, film: { zen: 0x2a4796, mid: 0xc070b0, hor: 0xffa050, lit: 0xffb27a, litK: 1.35, sh: 0x6a5aa8, sunC: 0xff8a3c, squeeze: 2.1, sunE: 0.09, cum: 0.55, high: 0.7, deck: 0.35, star: 0.15, flare: 1 } };
 const AFTERGLOW = { ...TWILIGHT, sun: { colour: 0xd07ab0, k: 2.6, line: 3.4, x: 24, z: 24, y: 12 }, sky: 0x7a7ad8, air: 0xc87a94, film: { zen: 0x141c5c, mid: 0x5a4698, hor: 0xe87a78, lit: 0xd87a94, sh: 0x4a4488, sunC: 0xff6a50, squeeze: 2.1, sunE: 0.015, cum: 0.5, high: 0.7, deck: 0.45, star: 0.6, disc: 0.5, flare: 0.2 } };
@@ -45,7 +45,7 @@ export const PLACES = [
   { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
   { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
   { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.42 }]] },
-  { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [101, FALL, DARK], [103.2, WAKING, DARK]] },
+  { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
   { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
   { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, DAY], [173, SPRING, DAY], [178, HOME, DAY]] },
