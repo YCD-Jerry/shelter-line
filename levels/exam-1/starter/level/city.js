@@ -54,7 +54,7 @@ export const glassMat = (tint = 0x2c4a6c, k = 0.7) => once('skyglass' + tint + k
 // wires hanging between points, dark against the sky: runs: [[ [x, y, z], ... ], ...]
 export function wires(runs, { w = 0.035, sag = 0.5, colour = 0x2a3448 } = {}) {
   const S = new Strips(); for (const run of runs) for (let i = 1; i < run.length; i++) { const a = run[i - 1], b = run[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, pts = []; for (let j = 0; j <= 8; j++) { const t = j / 8; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } S.strip(pts, w, [0, 1, 0], colour, colour, 0); S.strip(pts, w, [-(b[2] - a[2]) / L, 0, (b[0] - a[0]) / L], colour, colour, 0); }
-  const o = mesh(S.geo(), once('wiremat' + colour, () => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, side: THREE.DoubleSide })), 0, 0, 0, false); o.name = 'wires'; o.userData.hangs = 'between poles'; return o;
+  const o = mesh(S.geo(), once('wiremat' + colour, () => new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide })), 0, 0, 0, false); o.name = 'wires'; o.userData.hangs = 'between poles'; return o;
 }
 // paint on the road: bars, all in one mesh. list: [x, z, w, d, turn]
 export function stripes(list, { colour = 0xf4f6f8, y = 0.02, op = 0.92, name = 'road paint' } = {}) {
