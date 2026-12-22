@@ -75,7 +75,7 @@ const dblMat = (col = 0xffffff) => DMS.get(col) || (DMS.set(col, new THREE.Shade
     }` })), DMS.get(col));
 // o stands on the water at its own y = 0
 function double(o) { const g = new THREE.Group(); o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert();
-  o.traverse(q => { if (!q.isMesh || q.isInstancedMesh || !q.geometry.attributes.color || q.userData.nodbl) return; const d = new THREE.Mesh(q.geometry, dblMat(q.userData.dbl)); d.matrixAutoUpdate = false; d.matrix.multiplyMatrices(new THREE.Matrix4().makeScale(1, -1, 1), inv.clone().multiply(q.matrixWorld)); d.renderOrder = 1; d.castShadow = d.receiveShadow = false; PL.thinCrown(d, 0.5); g.add(d); });
+  o.traverse(q => { if (!q.isMesh || q.isInstancedMesh || !q.geometry.attributes.color || q.userData.nodbl) return; const d = new THREE.Mesh(q.geometry, dblMat(q.userData.dbl)); d.matrixAutoUpdate = false; d.matrix.multiplyMatrices(new THREE.Matrix4().makeScale(1, -1, 1), inv.clone().multiply(q.matrixWorld)); d.renderOrder = 1; d.castShadow = d.receiveShadow = false; PL.lightShade(d, 0.5); g.add(d); });
   o.add(g); return o; }
 
 // ------------------------------------------------------------------ the shapes
@@ -174,7 +174,7 @@ let BLM = null;
 function blossomTree(k0, H, ctx) {
   const g = new THREE.Group(), T = PL.broadTreeGeo(k0, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3 }), k = H * 1.3 / 5.6;
   if (!BLM) BLM = PL.leafMat(PL.leafTex([0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0], 'blossom', 1));
-  const wd = M(T.wood, PL.barkMat(0x4e3a34)), lv = PL.thinCrown(M(T.leaves, BLM)); wd.userData.dbl = 0x6a4a40; lv.userData.dbl = 0xf6b4cc; g.add(wd, lv);
+  const wd = M(T.wood, PL.barkMat(0x4e3a34)), lv = PL.lightShade(M(T.leaves, BLM)); wd.userData.dbl = 0x6a4a40; lv.userData.dbl = 0xf6b4cc; g.add(wd, lv);
   if (ctx && ctx.spray) { const s = M(ctx.spray.geo(T.leaves, ctx.low ? 260 : 620, 0.62), ctx.spray.mat('bloom', [0xffffff, 0xffeaf2, 0xffcfe0]), false); s.userData.nodbl = true; g.add(s); }
   g.scale.setScalar(k); return g;
 }

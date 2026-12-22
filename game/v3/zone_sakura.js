@@ -34,7 +34,8 @@ export function gardenGate(H, HW, HG) {      // H: { mat, mesh, rbox, cyl }; HW 
     for (let i = 0; i < Math.round(W / 0.36); i++) tile.push([new THREE.CylinderGeometry(0.095, 0.095, 0.05, 12), TR(s * (-W / 2 + 0.09 + i * 0.36 * W / (Math.round(W / 0.36) * 0.36)), y0 + 0.31 - Math.sin(P) * (L + 0.12), s * (Math.cos(P) * (L + 0.12)), Math.PI / 2)]); }      // round end tiles along the eave
   for (const [h, d, y] of [[0.1, 0.42, 0.1], [0.09, 0.36, 0.2], [0.09, 0.3, 0.3]]) tile.push([rbox(W + 0.06, h, d, 0.02), TR(0, y0 + y, 0)]); tile.push([new THREE.CylinderGeometry(0.13, 0.13, W + 0.16, 14), TR(0, y0 + 0.4, 0, 0, 0, Math.PI / 2)]);
   for (const s of [-1, 1]) { tile.push([new THREE.CylinderGeometry(0.34, 0.4, 0.12, 6), TR(s * (W / 2 + 0.08), y0 + 0.3, 0, 0, 0, Math.PI / 2)]); tile.push([new THREE.CylinderGeometry(0.15, 0.15, 0.16, 16), TR(s * (W / 2 + 0.12), y0 + 0.32, 0, 0, 0, Math.PI / 2)]); tile.push([new THREE.ConeGeometry(0.1, 0.34, 8), TR(s * (W / 2 + 0.05), y0 + 0.66, 0)]); }
-  tl.side = THREE.DoubleSide; g.add(mesh(join(wood), wd), mesh(join(dark), dk), mesh(join(tile), tl), mesh(join(stone), st));
+  tl.side = THREE.DoubleSide; const roof = mesh(join(tile), tl); roof.castShadow = false;      // (the boards under the tiles cast the roof's shadow)
+  g.add(mesh(join(wood), wd), mesh(join(dark), dk), roof, mesh(join(stone), st));
   return g;
 }
 // a street planter: a cast trough with a lip and feet, a heap of small box leaves, flowers on stems standing out of it

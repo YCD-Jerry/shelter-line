@@ -6,7 +6,7 @@
 // its head and lets the light go gently toward its tail, and a tap sends a soft pulse of it back along the line.
 // Later that day Jerry asked for the first line back (square edges, one clean colour) and for this one to stay as a skin
 // to be earned ('flow', main.js): uLnS says which of the two is drawn. The first line keeps the one repair: its head is
-// the same size and colour as its body, so it is one piece; on a tap it only brightens a little round the head.
+// the same size and colour as its body, so it is one piece. Nothing on it ever changes (Jerry 02:47: the plainest line).
 import * as THREE from 'three';
 
 const R = 0.13, N = 2;                    // the rounding of the edges in metres, and its steps
@@ -23,6 +23,12 @@ export function barGeo() {
   }
   g.setAttribute('aOff', new THREE.BufferAttribute(off, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
+// the same bar with square edges and no face at its start ('x' or 'z': the way it runs), for a piece that goes on from another
+export function openBar(way) {
+  const g = new THREE.BoxGeometry(1, 1, 1), ix = [...g.index.array]; ix.splice(way === 'x' ? 6 : 30, 6);   // (its faces come as +x -x +y -y +z -z)
+  g.setIndex(ix); g.clearGroups(); g.setAttribute('aOff', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+  g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
 // where the light is: the head (and the other line's head where two run), how much the skin glows (0: the plain skins),
 // and the pulse a tap sends back along the line (seconds since the tap, how strong)
 export const LINEU = { uLnH: { value: new THREE.Vector3() }, uLnH2: { value: new THREE.Vector3(0, -999, 0) }, uLnG: { value: 1 }, uLnP: { value: new THREE.Vector2(9, 0) }, uLnS: { value: 0 } };
@@ -36,8 +42,8 @@ export function lineLook(m, key = 'a') {
       .replace('#include <begin_vertex>', `float lnR = min(${R.toFixed(3)}, 0.3 * min(lnS.x, min(lnS.y, lnS.z))) * uLnS;
         vec3 transformed = position + aOff * lnR / lnS; vLnW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     sh.fragmentShader = 'varying vec3 vLnN, vLnW; uniform vec3 uLnH, uLnH2; uniform float uLnG, uLnS; uniform vec2 uLnP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      if (uLnS < 0.5) { float tl = smoothstep(0.3, 0.8, normalize(vLnN).y), dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
-        totalEmissiveRadiance *= mix(0.32, 1.0, tl) * (1.0 + uLnG * 1.4 * uLnP.y * exp(-uLnP.x * 9.0 - dh * dh * 0.12)); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }
+      if (uLnS < 0.5) { float tl = smoothstep(0.3, 0.8, normalize(vLnN).y);
+        totalEmissiveRadiance *= mix(0.32, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }
       else { float tl = smoothstep(-0.1, 0.85, normalize(vLnN).y);
         float dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
         float gl = exp(-dh * 0.42), pw = (dh - uLnP.x * 26.0) / (1.0 + uLnP.x * 4.0), pu = exp(-pw * pw) * exp(-uLnP.x * 3.2) * uLnP.y;
@@ -46,5 +52,5 @@ export function lineLook(m, key = 'a') {
         totalEmissiveRadiance += (emissive * 0.4 + vec3(0.5)) * emissive * uLnG * (0.24 * gl + 0.24 * pu) + emissive * ed * ed * (0.10 + 0.16 * uLnG * gl);
         diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`);
   };
-  m.customProgramCacheKey = () => 'lineLook3' + key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => 'lineLook4' + key; m.needsUpdate = true; return m;
 }

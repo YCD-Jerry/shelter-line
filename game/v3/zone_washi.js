@@ -194,7 +194,10 @@ export function washiBuild({ add, A, Y, WASHI, SAKURA, P, r, low, root, makeGard
   { const T = 0.36, C = 0.42, cu = 5, nu = Math.round(LEN / T) * cu, nv = 8, mk = (v0, sd) => { const pos = [], idx = [], W = nu + 1; for (let j = 0; j <= nv * 2; j++) { const c = Math.ceil(j / 2), lip = j % 2 ? 0 : 0.05, d = c * C; for (let i = 0; i <= nu; i++) { const u = U0 + i / nu * LEN, w = Math.pow(Math.abs(Math.sin(Math.PI * i / cu)), 0.7) * 0.11; pos.push(u, HB + 0.1 - d * 0.36 + w + (j ? lip : 0), v0 + sd * (0.12 + d)); } }
         for (let j = 0; j < nv * 2; j++) for (let i = 0; i < nu; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; sd > 0 ? idx.push(a, c, b, b, c, d) : idx.push(a, b, c, b, d, c); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
-    const tile = std(0x5b6270, { roughness: 0.5 }); M(mk(VL, -1), tile); M(mk(VR + 1.55, 1), tile); const cap = []; cap.push(box(LEN + 0.6, 0.16, 1.7, UM, HB + 0.04, VR + 0.85)); M(merge(cap), dark); }
+    const tile = std(0x5b6270, { roughness: 0.5 }); M(mk(VL, -1), tile, false); M(mk(VR + 1.55, 1), tile, false); const cap = [];
+    // (boards under the tiles: they cast the eaves' shadow, two dozen triangles for fifty thousand)
+    for (const [v0, sd] of [[VL, -1], [VR + 1.55, 1]]) M(new THREE.BoxGeometry(LEN, 0.03, 3.5).rotateX(sd * Math.atan(0.36)).translate(UM, HB - 0.02 - 1.68 * 0.36, v0 + sd * 1.8), dark);
+    cap.push(box(LEN + 0.6, 0.16, 1.7, UM, HB + 0.04, VR + 0.85)); M(merge(cap), dark); }
 
   // the garden round the house: trees and clipped bushes in the haze, a lantern or two, the fence of bamboo at the back
   { const lm = setWind(PL.leafMat(PL.leafTex([0x7c9a48, 0x8cae54, 0x6a8a40, 0xa4bc62], 'small', 9)), 0.03, 2, 1.2);
@@ -203,6 +206,7 @@ export function washiBuild({ add, A, Y, WASHI, SAKURA, P, r, low, root, makeGard
         if (k < 0.34) { const t = makeGardenTree(r); t.g.position.set(u, -0.05, v0 + sd * (2.5 + r() * 6)); t.g.rotation.y = r() * 6; t.g.scale.multiplyScalar(1.15 + r() * 0.5); G.add(t.g); }
         else if (k < 0.46) { const t = makeToro(r); t.g.position.set(u, -0.05, v); t.g.scale.multiplyScalar(1.3); G.add(t.g); }
         else { const o = M(PL.bushGeo(80 + Math.floor(r() * 4), { W: 0.95, H: 1.0 }).leaves, lm); const s = 1 + r() * 1.1; o.scale.set(s * 1.2, s, s * 1.1); o.position.set(u, -0.15, v); o.rotation.y = r() * 6.28; }
+        if (sd > 0) G.children[G.children.length - 1].traverse(o => { o.castShadow = false; });      // (the side away from the sun: their shadows fall outside)
         u += 1.6 + r() * 2.4; } }
   }
   // the shafts: thin sheets of lit dust from each gap down to the mats, as strong as the gap is wide

@@ -386,13 +386,13 @@ export function builtOrder(g) {
   for (; a < c.mass; a++) out[k++] = I.array[a]; return out;
 }
 // a crown in blossom drawn in part (a flower is three triangles, and a tree has nine thousand): its shadow is the
-// masses' alone (the flowers lie on them), and share is how much of the flowers this mesh shows (a double in the water
-// needs only some)
-export function thinCrown(mesh, share = 1) {
+// masses' and one flower in four, and share is how much of the flowers this mesh shows (a double in the water needs
+// only some)
+export function lightShade(mesh, share = 1) {
   const c = mesh.geometry.userData.crown; if (!c) return mesh;
-  const part = { start: 0, count: c.mass + Math.round((c.all - c.mass) / 9 * share) * 9 }, mass = { start: 0, count: c.mass }; let was = null;
+  const upTo = (k) => ({ start: 0, count: c.mass + Math.ceil((c.all - c.mass) / 9 * k) * 9 }), part = upTo(share), shade = upTo(0.25); let was = null;
   const put = (g, q) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };      // (count 0: only being sent to the card)
-  mesh.onBeforeShadow = (r, o, c1, c2, g) => put(g, mass); mesh.onAfterShadow = (r, o, c1, c2, g) => back(g);
+  mesh.onBeforeShadow = (r, o, c1, c2, g) => put(g, shade); mesh.onAfterShadow = (r, o, c1, c2, g) => back(g);
   if (share < 1) { mesh.onBeforeRender = (r, s, c1, g) => put(g, part); mesh.onAfterRender = (r, s, c1, g) => back(g); }
   return mesh;
 }
