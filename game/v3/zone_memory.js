@@ -100,7 +100,7 @@ export function memoryBuild(ctx) {
   const n = low ? 70 : 150, Q = [], ms = mids(VOID - 0.5, Math.min(end, ISLE + 0.4)); if (!ms.length) return;
   for (let t = 0; t < n * 12 && Q.length < n; t++) { const m = ms[Math.floor(r() * ms.length)], sd = r() < 0.5 ? -1 : 1, lat = 2.6 + Math.pow(r(), 0.8) * 19, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, k = 1 + Math.floor(r() * 4);
     for (let i = 0; i < k && Q.length < n; i++) { const x = cx + (r() - 0.5) * 4.4, z = cz + (r() - 0.5) * 4.4; if (distToPath(P, x, z) < 1.9 || Q.some(q => Math.hypot(q.x - x, q.z - z) < 1.7) || S.isl.some(q => Math.hypot(q.x - x, q.z - z) < 5.8) || world.boxes.some(b => x > b.x0 - 0.8 && x < b.x1 + 0.8 && z > b.z0 - 0.8 && z < b.z1 + 0.8)) continue;
-      Q.push({ x, z, ph: r() * 6.28, a: r() * 6.28, s: 0.78 + r() * 0.36, b: m.beat - 1.2 - 6 * Math.pow((m.beat - VOID) / (ISLE - VOID), 1.5) + r() * 2.6 + lat * 0.05, lit: 0, sp: 0.4 + r() * 0.5 }); } }
+      Q.push({ x, z, ph: r() * 6.28, a: r() * 6.28, s: 0.78 + r() * 0.36, b: m.beat - 1.2 - 6 * Math.pow(Math.max(0, m.beat - VOID) / (ISLE - VOID), 1.5) + r() * 2.6 + lat * 0.05, lit: 0, sp: 0.4 + r() * 0.5 }); } }
   const pm = paperMat(K); pm.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(paperGeo(), pm, Q.length), fm = new THREE.InstancedMesh(frameGeo(), K.mat(0x6a4634, { r: 0.8 }), Q.length), pl = new THREE.InstancedMesh(poolGeo(), poolMat(K, 0.42), Q.length);
   pl.renderOrder = 3; for (const o of [im, fm, pl]) { o.frustumCulled = false; o.castShadow = false; for (let i = 0; i < Q.length; i++) o.setColorAt(i, DIM); add('void', o, VOID, 6, false); } for (let i = 0; i < Q.length; i++) fm.setColorAt(i, new THREE.Color(1, 1, 1));
   S.lan = { Q, im, fm, pl, y: Y };
