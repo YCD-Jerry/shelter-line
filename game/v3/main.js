@@ -22,6 +22,7 @@ import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINK
 import { GRADE } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
+import { countTo, loadTo, paint, openPage, drawPlaces, gemRow } from './ui.js';      // (the look of the screens)
 
 const Q = new URLSearchParams(location.search);
 const MUTE = Q.has('mute');
@@ -42,7 +43,8 @@ const FROM = Q.has('from') ? clamp(parseInt(Q.get('from')) || 1, 1, 121) : AT !=
 const START = (FROM - 1) * 4 - RUN_IN;
 const $ = id => document.getElementById(id);
 let statusKey = 'loading';
-const setStatus = k => { statusKey = k; $('status').textContent = t(k); };
+const setStatus = k => { statusKey = k; const quiet = k === 'loading' || k === 'credit' || k === 'mute' || k === 'noMusic';   // (nothing the player has to do: it says "loading" until the level is ready, then goes)
+  $('status').classList.toggle('quiet', quiet); $('status').textContent = t(quiet ? 'loading' : k); };
 
 const chart = await fetch('../../chart/shelter.chart.json', { cache: 'no-cache' }).then(r => r.json());
 const taps = chart.taps.map(t => +t.beat).filter(b => b >= 0 && b < END);
@@ -274,30 +276,28 @@ const hintT = k => t(k, { T: TAPS() });
 $('hint').textContent = hintT('h_start');
 const CLEAR_KEY = 'shelter.cleared';
 const STAGES = [1, 7, 13, 17, 27, 28, 30, 33, 49, 53, 57, 59, 62, 66, 69, 71, 72, 74, 78, 80, 82, 84, 88, 92, 96, 100, 111, 115];   // first bars; names in i18n.js
+const placeAt = b => { let i = 0; while (i + 1 < STAGES.length && (STAGES[i + 1] - 1) * 4 <= b) i++; return i; };      // the place a beat belongs to
 function showStages() {
   let ok = Q.has('stages'); try { ok = ok || localStorage.getItem(CLEAR_KEY) === '1'; } catch {}
-  const box = $('stages'); if (!ok || !box || box.childElementCount) return;
-  const cur = new URLSearchParams(location.search);
-  STAGES.forEach((bar, i) => {
-    const b = document.createElement('button'); b.className = 'chip stage' + (bar === FROM ? ' on' : ''); b.dataset.i = i; nameStage(b);
-    b.addEventListener('pointerdown', e => e.stopPropagation());
-    b.addEventListener('click', e => { e.stopPropagation(); const q = new URLSearchParams(cur); if (bar === 1) q.delete('from'); else q.set('from', bar); q.delete('at'); location.search = q.toString(); });
-    box.appendChild(b);
-  });
-  box.style.display = '';
+  $('placesNote').hidden = ok;
+  drawPlaces($('stages'), STAGES.length, { cur: ok ? STAGES.indexOf(FROM) : -1, locked: !ok, name: stageName,
+    go: i => { const q = new URLSearchParams(location.search); if (STAGES[i] === 1) q.delete('from'); else q.set('from', STAGES[i]); q.delete('at'); location.search = q.toString(); } });
+}
+function showBest() {                                  // the title's own line of the record
+  const v = getBest(), row = $('bestRow'); row.textContent = ''; if (!v) return;
+  row.append(t('best', { p: v })); if (cleared()) { const s = document.createElement('span'); s.textContent = t('perfect'); row.append(s); }
 }
 function ready() {
   for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
-  compiled.then(() => { $('hint').style.display = ''; showStages(); });
+  $('pickMenu').classList.remove('live');
+  compiled.then(() => { $('hint').style.display = ''; $('mainMenu').classList.add('live'); showBest(); });
 }
 // the music is fetched and unpacked while the world is being built (it is done off the page's own thread)
 const finding = MUTE ? null : music.find().catch(() => null);
 if (finding) await Promise.race([music.busy, finding, new Promise(r => setTimeout(r, 400))]);     // (until it is under way: building the world holds the page up)
 newRun();
-// the loading bar on the title (index.html #load): the world is built (above); then the shaders, then one draw of everything
-let loadK = 0, loadOwn = false;
-const setLoad = k => { const f = $('loadFill'); if (!f || k <= loadK) return; loadK = k; if (!loadOwn) { loadOwn = true; const m = getComputedStyle(f).transform.match(/matrix\(([-\d.e]+)/); f.style.animation = 'none'; if (m) { f.style.transition = 'none'; f.style.transform = `scaleX(${+m[1]})`; void f.offsetWidth; f.style.transition = ''; } }
-  f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => $('load').classList.add('done'), 500); };
+// the loading line on the title (ui.js loadTo): the world is built (above); then the shaders, then one draw of everything
+const setLoad = loadTo;
 setLoad(0.45);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
@@ -307,7 +307,7 @@ if (MUTE) { setStatus('mute'); ready(); }
 else {
   const found = await finding;
   if (found) { setStatus(CREDIT); ready(); }
-  else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; }
+  else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; $('pickMenu').classList.add('live', 'now'); }
 }
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -331,7 +331,6 @@ function lastCp() {
   return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
 }
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
-const GEM_SVG = '<svg class="gem" viewBox="0 0 12 15"><path d="M6 0 12 6 6 15 0 6Z" fill="#bfe9ff"/><path d="M6 0 12 6H0Z" fill="#fff" opacity=".7"/></svg>';
 const BEST_KEY = 'shelter.best';
 const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch { return 0; } };
 const setBest = v => { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} };
@@ -372,7 +371,8 @@ const celebrate = (() => {
 })();
 window.__celebrate = (k) => { if (k === 'meteors') celebrate.meteors(); else celebrate.confetti(k === 'perfect' ? 2 : 1); };
 const atPct = b => clamp((b + RUN_IN) / (END + RUN_IN), 0, 1) * 100;
-let cardKey = 'h_retry';
+let cardKey = 'h_retry', cardAt = -1;
+const nameCard = () => { $('cardWhere').textContent = cardAt < 0 ? t('clearedRun') : t('stoppedAt', { n: stageName(cardAt) }); };
 function showCard(kind, b, pct) {
   const marks = $('progMarks'); marks.innerHTML = '';
   for (const cr of CROWNS) {
@@ -380,14 +380,14 @@ function showCard(kind, b, pct) {
     d.className = 'mk crown' + (w && w.taken ? ' got' : ''); d.style.left = atPct(cr.beat) + '%'; d.innerHTML = CROWN_SVG; marks.appendChild(d);
   }
   const fill = $('progFill'); fill.style.transition = 'none'; fill.style.width = '0%';
-  const gems = GEMS.filter(g => g.beat >= START).length;
-  $('cardBig').textContent = pct + '%';
-  $('cardSub').innerHTML = GEM_SVG + `${R.gems} / ${gems}` + (kind === 'end' ? '　·　' + t('clearedRun') : '');
+  cardAt = kind === 'end' ? -1 : placeAt(b); nameCard();
+  $('cardSub').innerHTML = gemRow(R.gems, GEMS.filter(g => g.beat >= START).length);
   const rev = kind === 'fail' && !!R.crown;
   R.endCp = kind === 'end' ? lastCp() : null;
   $('reviveBtn').style.display = rev || R.endCp ? '' : 'none';
-  $('reviveBtn').classList.toggle('main', rev);          // at the end it is the second choice: playing again stays the big one
-  $('retryBtn').classList.toggle('big', !rev);
+  $('reviveBtn').classList.toggle('main', rev); $('retryBtn').classList.toggle('main', !rev);       // at the end it is the second choice: playing again stays the big one, and comes first
+  $('retryBtn').parentNode.insertBefore(rev ? $('reviveBtn') : $('retryBtn'), rev ? $('retryBtn') : $('reviveBtn'));
+  for (const id of ['reviveBtn', 'retryBtn']) $(id).querySelector('kbd').hidden = !$(id).classList.contains('main');
   if (rev) $('reviveTxt').textContent = t('revive');
   if (R.endCp) $('reviveTxt').textContent = t('reviveLast');
   cardKey = rev ? 'h_revive' : kind === 'end' ? 'h_again' : 'h_retry'; $('cardHint').textContent = hintT(cardKey);
@@ -397,12 +397,14 @@ function showCard(kind, b, pct) {
   const counts = !AUTO && !R.usedAuto && FROM === 1, best = getBest(), rec = counts && pct > best && pct >= 1;
   const perfect = counts && kind === 'end' && !R.revived && R.gems >= GEMS.length && world.crowns.every(c => c.taken);
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
+  if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk best'; m.style.left = best + '%'; m.textContent = `${t('bestMark')} ${best}%`; marks.appendChild(m); }      // how far the best run came, on the same bar
   if (rec) setBest(pct);
   if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones)
   const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
-  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : counts && !rec && best > 0 ? t('best', { p: best }) : '';
-  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
+  $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
+  $('cardBig').classList.toggle('gold', kind === 'end'); $('cardWhere').hidden = perfect || demo;
+  setTimeout(() => { if (state === kind || state === 'ready') { $('card').classList.remove('hidden'); countTo($('cardBig'), pct); requestAnimationFrame(() => { fill.style.transition = ''; fill.style.width = pct + '%'; });
     if (perfect || demo) celebrate.meteors(); if (perfect || demo || rec) celebrate.confetti(perfect || demo ? 2 : 1); } }, kind === 'fail' ? 700 : 1300);
 }
 
@@ -483,11 +485,12 @@ function onTap(perf) {
 }
 // ---------------------------------------------------------------- pause (Jerry, 2026-12-16): P at any time, Space too in auto mode
 // The music stops where it is; going on starts it again from that beat, and the line waits for it.
+const whereNow = () => t('nowAt', { n: stageName(placeAt(R.lastB)), p: Math.floor(atPct(R.lastB)) });
 function pause() {
   if (state !== 'play' || AT !== null) return;
   pausedAt = R.lastB; state = 'pause';
   if (!silent) music.stop(0.25); wake(false);
-  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key');
+  $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseWhere').textContent = whereNow();
   $('pause').classList.remove('hidden'); $('pause').style.pointerEvents = 'auto'; $('pauseBtn').textContent = t('resume');
 }
 async function resume() {
@@ -510,8 +513,7 @@ canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeSt
 for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); onTap(e.timeStamp); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  if (e.key === 'Escape' && !authOpen) { e.preventDefault(); setOpen ? closeSettings() : openSettings(); return; }
-  if (authOpen) { if (e.key === 'Escape') closeAuthor(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); if (setOpen) closeSettings(); else if (state === 'play' || state === 'pause') togglePause(); else openSettings(); return; }
   if (setOpen) { if (cal.on && (e.key === 'f' || e.key === 'F' || e.key === ' ')) { e.preventDefault(); calTap(e.timeStamp); } return; }
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); togglePause(); return; }
   if (e.key === ' ' && AUTO && (state === 'play' || state === 'pause')) { e.preventDefault(); togglePause(); return; }
@@ -524,13 +526,17 @@ pauseBtn.addEventListener('click', e => { e.stopPropagation(); togglePause(); pa
 // ---------------------------------------------------------------- settings (Jerry 2026-12-21 13:11)
 const setL = $('settings');
 let setOpen = false;
-function openSettings() { if (state === 'play') pause(); setOpen = true; setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
+function openSettings(page) { if (state === 'play') pause(); setOpen = true; if (page || $('sheet').dataset.page === 'places') openPage(page || 'play'); setL.classList.remove('hidden'); setL.style.pointerEvents = 'auto'; showSettings(); }
 function closeSettings() { if (cal.on) calStop(); setOpen = false; setL.classList.add('hidden'); setL.style.pointerEvents = 'none'; }
 setL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === setL) closeSettings(); });
+$('startBtn').addEventListener('click', e => { e.stopPropagation(); if (state === 'title' && $('hint').style.display !== 'none') startRun(); });
+for (const [id, page] of [['titleSet', 'play'], ['skinsBtn', 'skins'], ['placesBtn', 'places'], ['authorLink', 'about']]) $(id).addEventListener('click', e => { e.stopPropagation(); if (page === 'places') showStages(); openSettings(page); sheetWords(); });
+$('cardHome').addEventListener('click', e => { e.stopPropagation(); location.reload(); });
+const sheetWords = () => applyDom($('sheet'));      // (the sheet's own title changes with its page)
 $('setDone').addEventListener('click', e => { e.stopPropagation(); closeSettings(); });
 $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
-const tog = (id, on) => { const b = $(id); b.textContent = t(on ? 'on' : 'off'); b.classList.toggle('on', !!on); };
+const tog = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!on); b.setAttribute('aria-label', b.previousElementSibling.textContent); };
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
 // the headphones are earned (Jerry 2026-12-21 14:07-14:08): locked until one perfect clear by hand (from bar 1, every
 // crown, every diamond, never revived, never auto: the same test as the meteor shower)
@@ -544,7 +550,8 @@ function lockSkins() {
 function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
   tog('guideBtn', guide.on); tog('autoBtn', AUTO); tog('calmBtn', SET.calm); tog('vibBtn', SET.vib); tog('fpsBtn', SET.fps); tog('fsBtn', !!document.fullscreenElement);
-  vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`;
+  vol.value = Math.round(music.vol * 100); lat.value = Math.round(music.latency * 1000); $('latV').textContent = `${lat.value} ms`; $('volV').textContent = vol.value + '%'; paint(vol); paint(lat);
+  $('skinNote').textContent = cleared() ? '' : t('sk_locked');
   const needLoad = (SET.q === 'low') !== (LOW0 && !(SET.q === 'auto' && COARSE)) && ((SET.q === 'low') !== !SHADOW0);
   $('qNote').textContent = t('qn_' + SET.q) + (needLoad ? t('qn_reload') : '');
 }
@@ -553,12 +560,12 @@ for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click'
   SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.ts.length = 0; GOV.trial = null;
   look.ao = aoFor(SET.q); post.useAO = look.ao > 0; resize(); showSettings(); });
 for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
-  if (b.dataset.v === 'phones' && !cleared()) { $('skinNote').textContent = t('sk_locked'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-  $('skinNote').textContent = ''; SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
+  if (b.dataset.v === 'phones' && !cleared()) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
 const vol = $('vol'), lat = $('lat');
 for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
-vol.addEventListener('input', () => music.setVolume(vol.value / 100));
-lat.addEventListener('input', () => { music.latency = lat.value / 1000; try { localStorage.setItem('shelter-lat', String(lat.value)); } catch {} $('latV').textContent = `${lat.value} ms`; });
+vol.addEventListener('input', () => { music.setVolume(vol.value / 100); $('volV').textContent = vol.value + '%'; paint(vol); });
+lat.addEventListener('input', () => { music.latency = lat.value / 1000; try { localStorage.setItem('shelter-lat', String(lat.value)); } catch {} $('latV').textContent = `${lat.value} ms`; paint(lat); });
 const autoBtn = $('autoBtn'), guideBtn = $('guideBtn');
 autoBtn.addEventListener('click', e => { e.stopPropagation(); AUTO = !AUTO; if (R) R.autoK = R.next; if (!AUTO) setRate(1); showSettings(); });
 guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide.on; try { localStorage.setItem(GUIDE_KEY, guide.on ? '1' : '0'); } catch {} showSettings(); });
@@ -572,7 +579,7 @@ $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }
   for (const k of [BEST_KEY, CLEAR_KEY, PERFECT_KEY]) try { localStorage.removeItem(k); } catch {}
-  lockSkins(); showSettings();   // (the headphones lock again)
+  lockSkins(); showSettings(); showBest();   // (the headphones lock again)
   armed = 0; b.textContent = t('clearDone'); setTimeout(() => { b.textContent = t('clear'); }, 1800); }); }
 // the sound's delay, measured: 12 soft clicks on the beat, tap along with the last 8; the median of how late the taps
 // came (against what the speakers or headphones were playing at that moment) is the delay
@@ -608,7 +615,6 @@ $('pmHome').addEventListener('click', e => { e.stopPropagation(); location.reloa
 $('pmRetry').addEventListener('click', e => { e.stopPropagation(); if (state !== 'pause') return;
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause'); state = 'fail'; build(null, true); });
 // ---------------------------------------------------------------- languages (Jerry 2026-12-21 13:15: Chinese, English, Japanese, on the title and in the settings)
-function nameStage(b) { const n = stageName(+b.dataset.i); b.textContent = n; b.title = t('stageFrom', { n }); }
 function langSegs() {
   for (const id of ['langSeg', 'langSeg2']) { const box = $(id); if (!box) continue;
     if (!box.childElementCount) for (const [k, n] of LANGS) { const b = document.createElement('button'); b.dataset.v = k; b.textContent = n;
@@ -619,21 +625,10 @@ function relang() {
   applyDom(); langSegs(); setStatus(statusKey);
   $('hint').textContent = hintT('h_start'); $('cardHint').textContent = hintT(cardKey); $('reviveTxt').textContent = t(R && R.endCp ? 'reviveLast' : 'revive');
   $('pauseSub').textContent = t(TOUCH ? 'p_touch' : 'p_key'); $('pauseBtn').textContent = t(state === 'pause' ? 'resume' : 'pause');
-  for (const b of $('stages').querySelectorAll('.stage')) nameStage(b);
+  showStages(); showBest(); nameCard(); if (state === 'pause') $('pauseWhere').textContent = whereNow();
   $('clearBtn').textContent = t('clear'); if (!cal.on) $('calBtn').textContent = t('cal');
   if (setOpen) showSettings();
 }
-// ---------------------------------------------------------------- about the author: a small card with a link to his page on X
-let authOpen = false;
-const authL = $('author');
-function openAuthor() { if (state === 'play') pause(); authOpen = true; authL.classList.remove('hidden'); authL.style.pointerEvents = 'auto'; }
-function closeAuthor() { authOpen = false; authL.classList.add('hidden'); authL.style.pointerEvents = 'none'; }
-authL.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === authL) closeAuthor(); });
-for (const id of ['authorLink', 'authorBtn', 'authorBack', 'authorGo']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
-$('authorLink').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
-$('authorBtn').addEventListener('click', e => { e.stopPropagation(); openAuthor(); });
-$('authorBack').addEventListener('click', e => { e.stopPropagation(); closeAuthor(); });
-$('authorGo').addEventListener('click', e => e.stopPropagation());   // (a plain link: it opens in a new tab)
 // ---------------------------------------------------------------- auto play: drag the bar to jump anywhere, and a speed (Jerry 13:15)
 // Jumping builds the world again from that beat, as a revive does (the loading bar shows it); the speed runs the music
 // and the beat clock faster or slower together. Playing by hand is always at 1x.
@@ -644,7 +639,7 @@ const seekBeat = () => START + (END - START) * seek.value / 1000;
 $('autoLen').textContent = mmss(END);
 for (const ev of ['pointerdown', 'click', 'keydown', 'touchstart']) abar.addEventListener(ev, e => e.stopPropagation(), { passive: true });
 seek.addEventListener('pointerdown', () => { dragging = true; });
-seek.addEventListener('input', () => { dragging = true; $('autoT').textContent = mmss(seekBeat()); });
+seek.addEventListener('input', () => { dragging = true; $('autoT').textContent = mmss(seekBeat()); paint(seek); });
 seek.addEventListener('change', () => { dragging = false; seekTo(seekBeat()); seek.blur(); });
 function seekTo(b) {
   if (!AUTO || building || !['play', 'pause', 'starting', 'ready'].includes(state)) return;
@@ -662,11 +657,14 @@ function setRate(v) {
 }
 for (const b of $('spdSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation(); setRate(b.dataset.v); b.blur(); });
 seg('spdSeg', '1');
+// the three crowns stand on the line along the top, and light up when they are taken
+const crownMarks = CROWNS.map(c => { $('track').insertAdjacentHTML('beforeend', CROWN_SVG); const el = $('track').lastElementChild; el.style.left = atPct(c.beat) + '%'; return { beat: c.beat, el, got: false }; });
 function autoBarUpdate(b) {
   const on = AUTO && AT === null && (seeking || state === 'play' || state === 'pause' || state === 'starting');
-  if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; }
+  if (on !== abShown) { abShown = on; abar.style.display = on ? '' : 'none'; document.body.classList.toggle('auto', on); }
+  for (const c of crownMarks) { const got = world.crowns.some(w => w.beat === c.beat && w.taken); if (got !== c.got) { c.got = got; c.el.classList.toggle('got', got); } }
   if (!on || dragging || seeking) return;
-  seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b);
+  seek.value = String(Math.round(clamp((b - START) / (END - START), 0, 1) * 1000)); $('autoT').textContent = mmss(b); paint(seek);
 }
 langSegs(); relang();
 // ---------------------------------------------------------------- skins (Jerry 2026-12-21 13:12): the glowing head (as it

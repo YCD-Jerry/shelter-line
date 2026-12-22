@@ -3,6 +3,19 @@
 export const LANGS = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 const S = {
   sub:        ['跳舞的线 · 跟着节奏点击转弯', 'Dancing Line · tap to turn on the beat', 'ダンシングライン · リズムに合わせてタップで曲がる'],
+  start:      ['开始', 'Start', 'スタート'],
+  places:     ['选择场景', 'Choose a place', 'シーンを選ぶ'],
+  placesLocked: ['亲手从头打通一次后，就能从任意场景开始。', 'Clear the level once by hand, from the start, and you can begin at any of these.', '最初から自力で一度クリアすると、好きなシーンから始められます。'],
+  stoppedAt:  ['停在「{n}」', 'Stopped at {n}', '「{n}」でストップ'],
+  nowAt:      ['「{n}」 · {p}%', '{n} · {p}%', '「{n}」 · {p}%'],
+  bestMark:   ['最佳', 'Best', 'ベスト'],
+  tab_play:   ['操作', 'Play', 'プレイ'],
+  tab_sound:  ['声音', 'Sound', 'サウンド'],
+  tab_pic:    ['画面', 'Picture', '画面'],
+  tab_about:  ['关于', 'About', '情報'],
+  guideNote:  ['在地上画出要走的路，拐角有圆圈提示。', 'Draws the way on the floor, with a ring at every corner.', '進む道を地面に描き、曲がり角を輪で知らせます。'],
+  autoNote:   ['线自己走完全程，不计入纪录。', 'The line plays by itself; nothing is recorded.', '線が自動で進みます。記録には残りません。'],
+  calmNote:   ['部分场景有闪光，对光敏感请打开。', 'Some scenes flash. Turn this on if you are sensitive to light.', '一部に点滅する場面があります。光に敏感な方はオンにしてください。'],
   loading:    ['正在加载……', 'Loading…', '読み込み中…'],
   mute:       ['静音', 'Muted', 'ミュート'],
   pick:       ['选择 Shelter 的音乐文件', 'Choose your Shelter music file', 'Shelter の音楽ファイルを選ぶ'],
@@ -19,8 +32,6 @@ const S = {
   h_retry:    ['{T}再来一次', '{T} to try again', '{T}もう一度'],
   p_touch:    ['点击屏幕继续', 'Tap to resume', 'タップで再開'],
   p_key:      ['点击屏幕，或按 P 继续', 'Click or press P to resume', 'クリックか P キーで再開'],
-  stages:     ['选择从哪里开始', 'Choose where to start', 'スタート地点を選ぶ'],
-  stageFrom:  ['从「{n}」开始', 'Start from {n}', '「{n}」から始める'],
   clearedRun: ['通关', 'Cleared', 'クリア'],
   perfect:    ['完美通关', 'PERFECT', 'パーフェクト'],
   perfectNote:['三顶皇冠，全部钻石，一次也没有复活', 'All three crowns, every diamond, no revives', '王冠3つ、ダイヤ全部、復活なし'],
@@ -36,7 +47,7 @@ const S = {
   resume:     ['继续', 'Resume', '再開'],
   restart:    ['重来', 'Restart', 'やり直す'],
   settings:   ['设置', 'Settings', '設定'],
-  home:       ['回到标题', 'Title', 'タイトルへ'],
+  home:       ['回到标题', 'Back to title', 'タイトルへ'],
   lang:       ['语言', 'Language', '言語'],
   quality:    ['画质', 'Quality', '画質'],
   q_auto:     ['自动', 'Auto', '自動'],
@@ -70,12 +81,8 @@ const S = {
   clear:      ['清除', 'Clear', '消去'],
   clearSure:  ['再点一次确认', 'Tap again to confirm', 'もう一度押して確定'],
   clearDone:  ['已清除', 'Cleared', '消去しました'],
-  on:         ['开', 'On', 'オン'],
-  off:        ['关', 'Off', 'オフ'],
-  done:       ['完成', 'Done', '完了'],
   inspired:   ['灵感来自短片《Shelter》（A-1 Pictures）', 'Inspired by the short film Shelter (A-1 Pictures)', '短編アニメ『Shelter』（A-1 Pictures）から着想'],
   fan:        ['粉丝自制，非商业作品', 'A fan-made, non-commercial work', 'ファンメイドの非商用作品'],
-  flashWarn:  ['部分场景有闪光，对光敏感请打开「减少闪烁」', 'Some scenes flash. If you are sensitive to light, turn on “Fewer flashes”.', '一部に点滅する場面があります。光に敏感な方は「フラッシュを減らす」をオンにしてください。'],
   author:     ['关于作者', 'About the author', '作者について'],
   authorLine: ['这一关由 @ycdjry 制作', 'This level was made by @ycdjry', 'このステージは @ycdjry が作りました'],
   authorGo:   ['去 X（推特）主页', 'Visit on X (Twitter)', 'X（Twitter）を見る'],
@@ -98,7 +105,6 @@ const DOC = { zh: 'zh-CN', en: 'en', ja: 'ja' };
 export function applyDom(root = document) {
   document.documentElement.lang = DOC[LANG];
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
-  for (const el of root.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
-  for (const el of root.querySelectorAll('[data-i18n-label]')) el.dataset.label = t(el.dataset.i18nLabel);
+  for (const el of root.querySelectorAll('[data-i18n-title]')) { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', el.title); }
 }
 export function setLang(l) { if (IX[l] === undefined) return; LANG = l; try { localStorage.setItem(KEY, l); } catch {} applyDom(); }
