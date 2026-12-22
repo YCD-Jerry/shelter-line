@@ -1,0 +1,40 @@
+// The places, in the order the line runs through them (docs/story.md says what each is for).
+//
+// from: the beat its front reaches the line. keys: [beat, light, finish]; a place may have several, the light goes over from
+// one to the next. The camera looks along +x +z, so a sun with x + z above 0 stands in front of us: everything here is lit
+// from behind, as the films do it. film: the sky (level/sky.js), which water, glass and cloud read too.
+import { rim } from './p_rim.js';
+import { stub } from './stub.js';
+
+// the shade is blue in all of them, never grey and never black
+const SHADE = { shade: [0.62, 0.82, 1.3], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.1 };
+const DAY = { ...SHADE, rim: [1, 0.95, 0.82], rimK: 0.85, cloud: 0.16, wind: 1, pool: 0.18, leak: 0.2, leakC: 0xfff0c8 };
+const DUSK = { ...SHADE, shade: [0.74, 0.7, 1.24], rim: [1, 0.72, 0.42], rimK: 1.15, wind: 1, pool: 0.12, leak: 0.3, leakC: 0xffb060 };
+const DARK = { ...SHADE, shade: [0.6, 0.72, 1.34], lift: 0.16, rim: [0.6, 0.8, 1], rimK: 0.9, pool: 0.4 };
+
+const ROOM = { sun: { colour: 0xffe0b0, k: 3.6, x: 26, z: 20, y: 24 }, sky: 0xb8c8ea, ground: 0x8a6a48, hemi: 0.7, air: 0xffe6c8, top: 0x8fb6e4, exposure: 1.05, bloom: 0.4, aces: 0.35, sat: 1.06, fog: [40, 160], film: { zen: 0x5f8fd0, mid: 0xa8c8ec, hor: 0xffe2c0, lit: 0xfff2dc, sh: 0x8fa8d0, sunC: 0xffd9a0, sunE: 0.35, cum: 0.6, high: 0.5 } };
+const MORNING = { sun: { colour: 0xfff0d0, k: 3.9, x: 30, z: 18, y: 26 }, sky: 0xa8ccf8, ground: 0x5f7a4c, hemi: 0.8, air: 0xd8ecfa, top: 0x4f94dc, exposure: 1.08, bloom: 0.4, aces: 0.35, sat: 1.1, fog: [60, 330], film: { zen: 0x2468c0, mid: 0x5fa4e6, hor: 0xd6ecfa, lit: 0xffffff, litK: 1.25, sh: 0x8fb0da, sunC: 0xfff0c8, sunE: 0.42, cum: 0.75, high: 0.45, flare: 0.5 } };
+const FLIGHT = { ...MORNING, sun: { ...MORNING.sun, x: 34, z: 6, y: 20 }, film: { ...MORNING.film, sunE: 0.3, flare: 0.9, cum: 0.95 } };
+const RAIN = { sun: { colour: 0xfff4de, k: 3.7, x: 26, z: 24, y: 22 }, sky: 0xa6c8f4, ground: 0x6c7c94, hemi: 0.85, air: 0xe4f0fb, top: 0x5c9ae0, exposure: 1.08, bloom: 0.45, aces: 0.35, sat: 1.08, fog: [45, 260], film: { zen: 0x2f74cc, mid: 0x74b0ea, hor: 0xe6f2fb, lit: 0xffffff, litK: 1.3, sh: 0x94b2d8, sunC: 0xfff2d0, sunE: 0.36, cum: 0.7, high: 0.55, flare: 0.6 } };
+const VOID = { sun: { colour: 0xfff0fa, k: 2.6, x: 24, z: 24, y: 30 }, sky: 0xe6e0ff, ground: 0xcfc4ea, hemi: 1.1, air: 0xf4eefc, airK: 1.1, top: 0xcfc6f4, exposure: 1.04, bloom: 0.4, aces: 0.3, sat: 1.0, fog: [24, 110], film: { zen: 0xb4a8e6, mid: 0xdcd2f6, hor: 0xf8f2fc, lit: 0xffffff, sh: 0xd2c8f0, sunC: 0xffffff, sunE: 0.3, cum: 0.0, high: 0.35, disc: 0.4 } };
+const NOON = { ...MORNING, sun: { colour: 0xfff6e0, k: 4.2, x: 20, z: 24, y: 26 }, ground: 0x6f9a50, air: 0xdcf0fb, film: { ...MORNING.film, zen: 0x1f62c4, mid: 0x58a2ea, cum: 1.0, high: 0.35, sunE: 0.45, flare: 0.5 } };
+const CAVE = { sun: { colour: 0x86c8e8, k: 2.2, line: 3, x: 20, z: 26, y: 26 }, sky: 0x5f8fc0, ground: 0x2c4a5c, hemi: 0.6, air: 0x0e1e34, top: 0x0a1428, exposure: 1.05, bloom: 0.9, aces: 0.4, sat: 1.1, fog: [18, 90], film: { zen: 0x060c1e, mid: 0x0c1c38, hor: 0x143050, lit: 0x2a5a80, sh: 0x0c1830, sunC: 0x000000, cum: 0, high: 0, star: 0, disc: 0 } };
+const FALL = { ...CAVE, air: 0x101a40, film: { ...CAVE.film, zen: 0x0a0e2e, mid: 0x182052, hor: 0x2c3c80, star: 1 } };
+const GOLD = { sun: { colour: 0xffc27a, k: 4.4, x: 24, z: 24, y: 14 }, sky: 0xa9a8e0, ground: 0x8a6a5a, hemi: 0.62, air: 0xffd6a0, top: 0x6f8fd0, exposure: 1.02, bloom: 0.5, aces: 0.4, sat: 1.1, fog: [60, 360], film: { zen: 0x3c64b0, mid: 0x9aa4d8, hor: 0xffd49a, lit: 0xffe0b0, litK: 1.2, sh: 0x8a84c0, sunC: 0xffb860, sunE: 0.2, cum: 0.6, high: 0.6, flare: 0.8 } };
+const TWILIGHT = { ...GOLD, sun: { colour: 0xff9a5a, k: 4.0, x: 24, z: 24, y: 10 }, sky: 0x9a8ae0, ground: 0x7a4f6a, hemi: 0.66, air: 0xffa468, top: 0x5a5ab0, bloom: 0.6, film: { zen: 0x243a86, mid: 0xb06ab4, hor: 0xff9c54, lit: 0xffb27a, litK: 1.35, sh: 0x6a5aa8, sunC: 0xff8a3c, sunE: 0.09, cum: 0.55, high: 0.85, star: 0.15, flare: 1 } };
+const AFTERGLOW = { ...TWILIGHT, sun: { colour: 0xd07ab0, k: 2.6, line: 3.4, x: 24, z: 24, y: 12 }, sky: 0x7a7ad8, air: 0xc87a94, film: { zen: 0x141c5c, mid: 0x5a4698, hor: 0xe87a78, lit: 0xd87a94, sh: 0x4a4488, sunC: 0xff6a50, sunE: 0.015, cum: 0.5, high: 0.8, star: 0.6, disc: 0.5, flare: 0.2 } };
+const NIGHT = { sun: { colour: 0x8fb4ff, k: 2.4, line: 3, x: 22, z: 26, y: 24 }, sky: 0x6f8ce0, ground: 0x34406e, hemi: 0.62, air: 0x22346e, top: 0x101a48, exposure: 1.05, bloom: 0.75, aces: 0.4, sat: 1.1, fog: [40, 300], film: { zen: 0x070d30, mid: 0x14235c, hor: 0x35549a, lit: 0x5a7cc0, sh: 0x1a2a5c, sunC: 0x6fa0ff, sunE: 0.3, cum: 0.45, high: 0.5, star: 1, disc: 0 } };
+const SPRING = { ...RAIN, sun: { colour: 0xffeed0, k: 3.8, x: 26, z: 22, y: 20 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
+
+export const PLACES = [
+  { id: 'room', from: -4, build: stub(0xa89468), keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
+  { id: 'town', from: 16, build: stub(0x7f8c80), frontColour: 0xfff4dc, keys: [[16, MORNING, DAY]] },
+  { id: 'flight', from: 32, build: stub(0x8a94a0), frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
+  { id: 'tokyo', from: 40, build: stub(0x808c9c), frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
+  { id: 'white', from: 60, build: stub(0xe8e2f4), frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
+  { id: 'crater', from: 72, build: stub(0x6fa04c), frontColour: 0xfffbe8, keys: [[72, NOON, DAY]] },
+  { id: 'cave', from: 88, build: stub(0x2c4454), frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK]] },
+  { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [134, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [138, NIGHT, DARK]] },
+  { id: 'night', from: 140, build: stub(0x3a4a6c), frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
+  { id: 'after', from: 160, build: stub(0x8a94a4), frontColour: 0xffffff, keys: [[160, SPRING, DAY]] },
+];

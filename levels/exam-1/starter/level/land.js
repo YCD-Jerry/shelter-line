@@ -1,0 +1,54 @@
+// What every place here is laid out with: the middle of the way through it, ground bent to a height, things set out along
+// the way, and the ring that a tap sends over water, wet stone and light.
+import * as THREE from 'three';
+import { rng, tween, clamp, smooth, lerp, ease, held, once, mesh } from 'models/core.js';
+import { P, START, posAt, beatNear } from '../engine/path.js';
+import { groundMat } from '../engine/ground.js';
+
+export const PI = Math.PI, TAU = PI * 2, S2 = Math.SQRT1_2;
+export const wave = (x, z, k, s = 0) => 0.5 + 0.25 * Math.sin(x * k + s + Math.sin(z * k * 0.7 + s) * 1.7) + 0.25 * Math.sin(z * k * 1.23 - s * 2 + Math.sin(x * k * 0.6) * 1.9);
+// where the way is at any beat, also before the start
+const at = (b) => { if (b >= START) return posAt(b); const p = posAt(START), d = (b - START) * 5; return { x: p.x + d, z: p.z + d }; };
+// The way without its corners, from beat b0 to b1 and a little further: ground, walls and rows follow this, never the corners.
+//   mid(b)      a point on it and its direction          bank(b, r)  r metres to its right, ry looking along the way
+//   loc(x, z)   { b, r, d }: the beat it is beside, how far to the right (left: negative), how far away
+export function midline(b0, b1, { w = 4, more = 14 } = {}) {
+  const L = [], A = b0 - more, B = b1 + more, H = 0.5;
+  for (let b = A; b <= B; b += H) { let x = 0, z = 0; const n = w * 4; for (let i = -n; i <= n; i++) { const p = at(b + i / 4); x += p.x; z += p.z; } L.push([x / (2 * n + 1), z / (2 * n + 1)]); }
+  const mid = (b) => { const t = clamp((b - A) / H, 0, L.length - 1.001), i = Math.floor(t), k = t - i, p = L[i], q = L[i + 1], u = L[Math.max(0, i - 3)], v = L[Math.min(L.length - 1, i + 4)], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return { x: lerp(p[0], q[0], k), z: lerp(p[1], q[1], k), dx: (v[0] - u[0]) / l, dz: (v[1] - u[1]) / l }; };
+  const bank = (b, r) => { const m = mid(b); return { x: m.x - m.dz * r, z: m.z + m.dx * r, ry: Math.atan2(m.dx, m.dz) }; };
+  const loc = (x, z) => { let d = 1e9, k = 0; for (let i = 0; i < L.length; i++) { const q = (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2; if (q < d) { d = q; k = i; } } const m = mid(A + k * H), s = -(x - m.x) * m.dz + (z - m.z) * m.dx; return { b: A + k * H, r: Math.sign(s) * Math.sqrt(d), d: Math.sqrt(d) }; };
+  return { mid, bank, loc, off: (x, z) => loc(x, z).d, L, A, B };
+}
+// the corners between two beats: { beat, x, z, dir: where the line was going, ahead(f, s): f metres straight on, s to the side it turns to }
+export const corners = (b0, b1) => P.slice(1, -1).map((q, i) => { const A = P[i].dir === 'A'; return { beat: q.beat, x: q.x, z: q.z, dir: P[i].dir, ry: A ? -PI / 2 : PI, ahead: (f, s = 0) => A ? { x: q.x + f, z: q.z + s } : { x: q.x + s, z: q.z + f } }; }).filter(q => q.beat >= b0 && q.beat < b1);
+
+// ground: one sheet from (x0, z0), w wide and d deep, bent to h(x, z), coloured by tone(x, z, colour, y)
+export function sheet(W, { x0, z0, w, d, step = 2, h = () => 0, tone, paint, mat, name = 'ground', shadow = false, hole = null }) {
+  const nx = Math.round(w / step), nz = Math.round(d / step), G = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = tone && new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = h(x, z); p.setY(i, y); if (tone) (tone(x, z, c, y) || c).toArray(C, i * 3); }
+  if (tone) G.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  if (hole) { const I = G.index.array, K = []; for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], e = I[i + 2]; if (!hole((p.getX(a) + p.getX(b) + p.getX(e)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(e)) / 3)) K.push(a, b, e); } G.setIndex(K); }
+  G.computeVertexNormals(); const o = mesh(G, mat || groundMat(paint), 0, 0, 0, shadow); o.receiveShadow = true; o.name = name; W.add(o); return o;
+}
+// blades: a patch of lawn set out again and again where keep(x, z) says so (0: none, 1..: which kind), in the ground's own colour
+export function grass(W, src, { x0, z0, w, d, S = 3.5, keep, tone, h = () => 0, kinds = [[1.5, 1.6]], bright = 2.6, reach = 40, seed = 5, name = 'lawn' }) {
+  const r = rng(seed), at = kinds.map(() => []), c = new THREE.Color(), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3();
+  for (let x = x0; x < x0 + w; x += S) for (let z = z0; z < z0 + d; z += S) { const n = keep(x, z); if (n) at[Math.min(kinds.length, n) - 1].push([x + (r() - 0.5) * S * 0.3, z + (r() - 0.5) * S * 0.3]); }
+  kinds.forEach(([wide, tall], i) => { if (!at[i].length) return; const s = src[i % src.length], im = new THREE.InstancedMesh(s.geometry, s.material, at[i].length); at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, h(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k.set(wide, tall * (0.8 + r() * 0.4), wide))); tone(x, z, c, h(x, z)); im.setColorAt(j, c.multiplyScalar(bright)); }); im.name = name; im.userData.reach = reach; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); });
+}
+// a ring that runs outward over the ground from (x, z): ring.go()
+const RING_F = `varying vec2 vU; uniform vec3 col; uniform vec2 k;
+  #include <clipping_planes_pars_fragment>
+  void main() {
+  #include <clipping_planes_fragment>
+  float d = length(vU) , w = 0.05 + 0.05 * k.x, a = exp(-pow(abs(d - k.x) / w, 2.0)) + 0.5 * exp(-pow(abs(d - k.x * 0.62) / w, 2.0)); gl_FragColor = vec4(col * a * k.y, a * k.y); }`;
+export function ring(W, x, z, { y = 0.05, R = 6, colour = 0xffffff, power = 0.9, secs = 1.3, name = 'ring' } = {}) {
+  const u = held({ k: new THREE.Vector2(0, 0) }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color(colour) }, k: { value: u.k } }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: RING_F });
+  const o = new THREE.Mesh(once('ringplane', () => new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2)), m); o.scale.setScalar(R); o.renderOrder = 4; o.name = name; o.visible = false; const st = held({ o }); W.add(o, x, z, { y });
+  o.go = () => { o.visible = true; tween(secs, (t) => { u.k.set(0.08 + 0.84 * ease.out(t), power * (1 - t) * (1 - t)); if (t >= 1) o.visible = false; }); }; o.st = st; return o;
+}
+export const rings = (W, b0, b1, o) => corners(b0, b1).forEach(q => { const a = ring(W, q.x, q.z, o); W.onTap(q.beat, () => a.go()); });
+// many things of the same kind along both sides of the way: fn(i, r) gives [beat, right, seed...]
+export const spread = (n, seed, fn) => { const r = rng(seed), L = []; for (let i = 0; i < n; i++) { const q = fn(i, r); if (q) L.push(q); } return L; };
+export { rng, clamp, smooth, lerp, beatNear, posAt };
