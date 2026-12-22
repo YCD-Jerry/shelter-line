@@ -1678,6 +1678,7 @@ function sprayGeo(k) {
 const BAMBOOC = [0x7c9a62, 0x6e875a, 0x8aa86c, 0x5e7a4c, 0x9db47a, 0x738f58];
 const LEAFC = [0x55803a, 0x6a9a44, 0x86b050, 0xa2c45e, 0x4a7436];
 const BANKC = [0x4c604a, 0x5a7a4a, 0x6e875a, 0x46583e];
+const ICRYC = [0xeaf4ff, 0xd6e8ff, 0xcfe0ff, 0xe2e0ff, 0xd8f4f4];     // the ones at the foot of the ice (bar 53)
 const GCRYC = [0xe5f2e7, 0xd3e8d7, 0xbcd6c2, 0xa7c2ad, 0x9cc4a8, 0xc8e6d0];
 // a bank of moss in the shallows, flattened, uneven; y 0..1, 1 across
 const bankGeo = () => geo('bank', () => shadeGeo(jitterGeo(new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2), 0.09, 4960), 0.55, 1.1, 0.3));
@@ -2974,8 +2975,10 @@ export class World {
     yield;
     this.iceFloor = [];
     if (cliffCells.length) {               // round 11 (Jerry 2026-12-20: the ice cliff looked like a building site): one landform, its edge wandering
+      // (2026-12-22, Jerry's picture: a hole in the ice wall. The top was held flat right out to where the sheet ends, so
+      // under it one saw through to the sky. O.front: the lip rounds over there too; crystals carry the line over it.)
       const LID = new Set([7, 9, 10, 11]);
-      this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], uvS: TS, store: this.iceFloor,
+      this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], front: true, uvS: TS, store: this.iceFloor,
         inside: (k) => on[k] && LID.has(zone[k]), smooth: true, topMat: iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY }) });
     }
     if (top[7].length) {                  // bars 53-56: (what is left here: the cliff's top where it runs under the bath's floor)
@@ -3556,7 +3559,7 @@ export class World {
     const hiH = this[O.name] = (x, z) => {
       const d0 = dAt(x, z), nw = O.blend ? clamp(d0 / 3, 0, 1) : 1, d = d0 + ((vn(x / 5.5, z / 5.5) - 0.5) * 2.2 + (vn(x / 2.6 + 9, z / 2.6) - 0.5) * 0.35) * nw;      // (at the foot of the hill no wander: its sheet ends there, and must lie on the ground)
       let t = Math.min(1, Math.max(0, (d - 0.2) / (O.Wat ? O.Wat(x, z) : W)));
-      if (t < 1) { const c = Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)); t = O.blend ? 1 - (1 - t) * (1 - c * c * (3 - 2 * c)) : Math.max(t, c); }   // flat where the line runs
+      if (t < 1) { const c = Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)) * (O.front ? clamp((d0 - 0.4) / 2, 0, 1) : 1); t = O.blend ? 1 - (1 - t) * (1 - c * c * (3 - 2 * c)) : Math.max(t, c); }   // flat where the line runs
       const r = 1 - Math.pow(1 - t, O.lip || 2.4);                                          // a rounded lip, a steep fall, a little foot
       return BOT + (TOP - BOT) * (r * 0.9 + t * t * (3 - 2 * t) * 0.1);
     };
@@ -6351,7 +6354,7 @@ export class World {
     // the water: one wide plane from a little before bar 49 to the ice (it comes in over the grass and fades out at both ends)
     {
       const S = Math.SQRT1_2, a = this.posAt(BAMBOO - 1.2), b = this.posAt(Math.min(end + 0.35, this.endBeat - 0.5));
-      const u0 = (a.x + a.z) * S - 6, u1 = (b.x + b.z) * S + 3, vc = ((a.z - a.x) + (b.z - b.x)) * S / 2, V = 240;
+      const u0 = (a.x + a.z) * S - 6, u1 = (b.x + b.z) * S + 10, vc = ((a.z - a.x) + (b.z - b.x)) * S / 2, V = 240;
       const pt = (u, w) => [(u - w) * S, 0.05, (u + w) * S], Q = [pt(u0, vc - V), pt(u0, vc + V), pt(u1, vc + V), pt(u1, vc - V)], pos = [];
       const up = (Q[1][2] - Q[0][2]) * (Q[2][0] - Q[0][0]) - (Q[1][0] - Q[0][0]) * (Q[2][2] - Q[0][2]) > 0;
       for (const i of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) pos.push(...Q[i]);
@@ -6477,6 +6480,9 @@ export class World {
     }
     // where the ice cliff stands up out of the water (bar 52.4 on), the crystals carry on: a fringe of them along its foot,
     // leaning out over the water, hiding the face; the ones by the way just under the line, the rest standing proud
+    // (2026-12-22, Jerry's picture: a dark green fence of them stood before the ice.) The ice face shows itself now; a few
+    // low clumps at its foot, with open water between, and they turn from the pool's green to the ice's own blue
+    const foot = [], clump = (x, z) => { const u = (z - x) * Math.SQRT1_2 / 8.5 + 0.2; return Math.abs(u - Math.floor(u) - 0.5) < 0.17; };
     for (const e of this.iceEdges || []) {
       const near = distToPath(P, e.x, e.z) < 3.2, bn = beatNear(P, e.x, e.z);
       for (let i = 0, n = near ? 1 : 1 + Math.floor(r() * 4); i < n; i++) {         // (in clumps and gaps, low and tall: not a fence; enough to hide the face seen from the water)
@@ -6485,9 +6491,13 @@ export class World {
         const top = near ? CLIFFY - 0.14 : CLIFFY - 0.6 + Math.pow(r(), 0.7) * 3.8, w = 0.5 + r() * 0.9;
         if (!near && !this.clearView(x, z, w * 0.5, top + 0.3, bn)) continue;
         q.setFromAxisAngle(ax.set(e.nz, 0, -e.nx), near ? 0.04 : 0.08 + r() * 0.3).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : GCRYC[Math.floor(r() * GCRYC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
+        { const H = near ? 0.5 + 1.3 * hash01(x, z) : 0.7 + (top - CLIFFY + 0.6) * 0.55, sw = Math.max(w * 0.8, H * 0.62), flat = 0.8 + r() * 0.4; r(); const col = ICRYC[Math.floor(r() * ICRYC.length)], gb = bn - 2.3 - r() * 0.3, k = near ? 6 + Math.floor(hash01(z, x) * 4) : 6 + Math.floor(r() * 4);
+          if (clump(e.x, e.z) && (!near || hash01(e.x, e.z) < 0.5)) foot.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, H + 0.3, sw * flat)), col, gb, k }); }
       }
     }
+    // over the round lip of the ice the line still rides on points, up to where the top is flat
+    for (let b = CLIFF + 0.8, i = 0; b < CLIFF + 2.5 && b < this.endBeat && this.cliffH; b += 0.13, i++) { const p = this.posAt(b), w = 0.6 + 0.6 * hash01(b, 3); if (this.cliffH(p.x, p.z) > CLIFFY - 0.15) continue;
+      foot.push({ M: new THREE.Matrix4().compose(v.set(p.x, CLIFFY - 4, p.z), q.setFromEuler(e.set(0, i * 1.7, 0)), sv.set(w, 3.98, w)), col: ICRYC[i % ICRYC.length], gb: b - 2.3, k: i % 6 }); }
     // and a few clumps of them out in the water (the same crystals as at the corners)
     const ccl = [];
     let acc2 = 3;
@@ -6502,6 +6512,8 @@ export class World {
     }
     const gm = this.gcryMat = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x5aa87e, emissiveIntensity: 0.16, flatShading: true }), 'y', 0.55));
     const gmV = this.gcryMatV = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x5aa87e, emissiveIntensity: 0.16, flatShading: true }), 'y', 0.55));
+    const im = this.gcryMatI = crystalGlass(growMat(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: 0x6f9ef0, emissiveIntensity: 0.3, flatShading: true }), 'y', 0.55), true);
+    for (let k = 0; k < 10; k++) { const part = foot.filter(c => c.k === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), im, part)); }
     for (let k = 0; k < 10; k++) { const part = cry.filter(c => (c.k ?? 0) === k); if (part.length) keep(growMesh(edged(k < 6 ? gemPrismGeo(k) : druseGeo(50 + k)), gmV, part)); }
     for (let k = 0; k < 3; k++) { const part = ccl.filter((_, i) => i % 3 === k); if (part.length) keep(growMesh(edged(crystalClusterGeo(k)), gm, part)); }
     this.grove = groveBuild({ keep, posAt: (b) => this.posAt(b), midline: this.midline(), PX, PZ, clearView: (x, z, rad, H, b, c = 0) => this.clearView(x, z, rad, H, b, c), distTo: (x, z) => distToPath(P, x, z), culmTex: ct, growMat, growMesh, setWind, prism: gemPrismGeo, BAMBOO, end, low: this.low, cam: (b, pt) => this.camGuess(b, pt) });   // zone_bamboo.js: the grove round the pool, the great crystals, the koi
@@ -6585,17 +6597,17 @@ export class World {
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
       const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.035 + rv() * 0.03);   // (faint: the dark is what lets the crystals shine)
-      h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h);
+      h.position.set(m.x + PX * sd * lat, -18 - rv() * 14, m.z + PZ * sd * lat); keep(h); h.renderOrder = 0;       // (before the pool's water, which writes depth: drawn after it they stopped at its far edge in a hard line)
     }
     // shooting stars over the valley (the film, bar 53.1)
     const stT = canvasTex(256, 8, (g, W, Hh) => { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.85, 'rgba(235,230,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 2, W, 4); });
     this.shoot = [208.4, 214.1, 219.3].map(b0 => { const sp = keep(new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }))); sp.renderOrder = -5; return { b0, sp, a: 0.35 + rv() * 0.3, y: 0.3 + rv() * 0.15, s: rv() < 0.5 ? 1 : -1 }; });
     // mountains far off all round, dark against the sky, their tops catching a little of it
-    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x1c0f44, vertexColors: true, fog: false });
+    const c0 = this.posAt(Math.min(216, this.endBeat - 2)), mm = this.mtnMat = new THREE.MeshBasicMaterial({ color: 0x1c0f44, vertexColors: true, fog: false, transparent: true });
     for (let i = 0; i < 34; i++) {      // (round 11: ranges of broad, uneven peaks overlapping, not a ring of single pyramids)
       const a = i / 34 * Math.PI * 2 + r() * 0.25, R = 150 + r() * 120, h = 22 + r() * r() * 70, w = 45 + r() * 60, flat = r() < 0.4;
       const g = geo('mtnB' + (i % 5) + (flat ? 'f' : ''), () => shadeGeo(jitterGeo(new THREE.ConeGeometry(1, 1, 13, 6, false).translate(0, 0.5, 0).scale(1, flat ? 0.55 : 1, 1), 0.2, 9200 + (i % 5)), 0.3, 1.0, 0.0));
-      const o = keep(new THREE.Mesh(g, mm)); (this.mtns || (this.mtns = [])).push(o); o.position.set(c0.x + Math.cos(a) * R, -70, c0.z + Math.sin(a) * R); o.scale.set(w, h + 70, w * (0.7 + r() * 0.6)); o.rotation.y = r() * 6;
+      const o = keep(new THREE.Mesh(g, mm)); (this.mtns || (this.mtns = [])).push(o); o.renderOrder = -6; o.position.set(c0.x + Math.cos(a) * R, -70, c0.z + Math.sin(a) * R); o.scale.set(w, h + 70, w * (0.7 + r() * 0.6)); o.rotation.y = r() * 6;
     }
     this.cliffSky();
   }
@@ -6626,11 +6638,12 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uN.value = clamp((beat - 206.1) / 1.6, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
-    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1.2 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
+    for (const o of this.mtns || []) o.visible = beat > CLIFF - 1 && beat < BATH + swb(BATH);    // (not over the bamboo by day)
+    if (this.mtnMat) this.mtnMat.opacity = clamp((beat - (CLIFF - 1)) / 1.8, 0, 1);                 // (they come out of the night; all at once they turned the sky violet from one picture to the next)
     const dark = clamp((beat - 220) / 3.4, 0, 1);
     if (this.cliffSkyM) {
       const k = clamp((beat - 206.3) / 2.4, 0, 1), u = this.cliffSkyM.material.uniforms;   // (later: the crystals are seen in the bamboo's light, 2026-12-19)

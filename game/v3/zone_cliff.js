@@ -181,9 +181,9 @@ export function iceTap(x, z) { ITAP.value[ITAP.n++ % 3].set(x, z, TIME.value); }
 
 // the lake far down in the valley: dark, still, holding the sky's magenta in long level streaks, a few stars
 export function lakeMat() {
-  return new THREE.ShaderMaterial({ fog: false, uniforms: { uT: TIME, uK: { value: 0 }, uFar: { value: new THREE.Color(0x1c0d48) }, uW: WARM },
+  return new THREE.ShaderMaterial({ fog: false, uniforms: { uT: TIME, uK: { value: 0 }, uN: { value: 1 }, uFar: { value: new THREE.Color(0x1c0d48) }, uW: WARM },
     vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float uT, uK, uW; uniform vec3 uFar; varying vec3 vW;
+    fragmentShader: `uniform float uT, uK, uN, uW; uniform vec3 uFar; varying vec3 vW;
       float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * n1(p); p = p * 2.03 + 11.3; a *= 0.5; } return s; }
@@ -193,7 +193,7 @@ export function lakeMat() {
         vec3 deep = mix(vec3(0.018, 0.010, 0.085), vec3(0.05, 0.008, 0.05), uW), mag = mix(vec3(0.24, 0.035, 0.36), vec3(0.42, 0.03, 0.17), uW), lit = mix(vec3(0.75, 0.13, 0.62), vec3(0.95, 0.20, 0.30), uW);
         vec3 c = mix(deep, mag, cl * 0.75); c = mix(c, lit, hot * 0.4);
         float st = step(0.9975, h1(floor(vW.xz * 0.8))) * (1.0 - cl); c += vec3(0.6, 0.65, 1.0) * st * 0.7;
-        c = mix(c, uFar * 0.7, smoothstep(140.0, 520.0, length(vW.xz - cameraPosition.xz))); c *= 1.0 - 0.6 * uK;
+        c = mix(c, uFar * 0.7, smoothstep(140.0, 520.0, length(vW.xz - cameraPosition.xz))); c *= 1.0 - 0.6 * uK; c = mix(uFar, c, uN);                                        // (uN: while it is still day over the bamboo, only mist down there)
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }` });
