@@ -25,6 +25,7 @@ import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, lift
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
+import { packUnder } from './pack.js';           // smaller normals and colours for what has been built
 import { parkModels } from './models_park.js';   // the playground, the shrine's stones, the toys, Christmas, his desk, the hangar
 import { Signs } from './signs.js';              // the nine percent signs along the way
 import { Pickups } from './pickups.js';          // gems and crowns picked up, and the crowns' marks
@@ -3738,7 +3739,7 @@ export class World {
     yield* this.realitySet(); yield;
     this.tabletSet(); yield;
     this.memorySet(); yield;
-    yield* this.finaleSet();          // bars 73-122 (round 14)
+    { const n = this.root.children.length; yield* this.finaleSet(); packUnder(this.root.children.slice(n)); }          // bars 73-122 (round 14)
     this.roomRugs();           // (round 19) rugs and cushions on the bare floors of the dusk room and the tatami room
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
     this.glassSets(); yield;

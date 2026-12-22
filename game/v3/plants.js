@@ -296,17 +296,18 @@ export function leafMat(map, opts = {}) {
   if (map.userData.solid) {     // leaf masses: the leaves laid on in three directions (no seams, no pinch at the poles)
     const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
     m.onBeforeCompile = (sh) => { sh.uniforms.uSk = LEAFU.sk;
-      sh.uniforms.uSprig = { value: map.userData.sprig };
+      sh.uniforms.uSprig = { value: map.userData.sprig }; sh.uniforms.uThin = { value: map.userData.thin || 0 };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform sampler2D uSprig; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT).replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <map_fragment>', `
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform sampler2D uSprig; uniform float uSk, uThin;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT).replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <map_fragment>', `
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z);
         vec3 tp = vMP / ${TILE.toFixed(2)};
         vec4 sampledDiffuseColor = vec4(1.0);
         if (vMapUv.x > 5.0) { sampledDiffuseColor = texture2D(uSprig, vMapUv - 10.0); if (sampledDiffuseColor.a < 0.38 + 0.7 * smoothstep(12.5, 8.0, vViewPosition.z)) discard;      // (a crown close before the lens: its sprigs draw in, so they never lie over the line)
           sampledDiffuseColor = vec4(sampledDiffuseColor.rgb * 1.12, 1.0); }
         else sampledDiffuseColor = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
-        diffuseColor *= sampledDiffuseColor;`); };
-    m.customProgramCacheKey = () => 'leafMass3'; return m; }
+        diffuseColor *= sampledDiffuseColor;`)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n        totalEmissiveRadiance += diffuseColor.rgb * uThin;'); };      // (light comes through petals: their shaded side is never dull)
+    m.customProgramCacheKey = () => 'leafMass5'; return m; }
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0, color: opts.color || 0xffffff, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.ei || 0 });
   m.onBeforeCompile = (sh) => { sh.uniforms.uSk = LEAFU.sk; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <common>', '#include <common>\n#define LEAFCARD\nvarying vec3 vMP; uniform float uSk;' + FLATGL).replace('#include <opaque_fragment>', FLATOUT); };
