@@ -138,7 +138,8 @@ function crease(g, deg) {
 // A cliff, W by D at the foot and H tall, its foot at y 0: tall slabs side by side round a rounded block, each standing
 // a little further out or in than its neighbours, split across at its own heights, ending at its own height; a dark
 // cleft between them; the whole steps back once or twice on the way up; rubble gathers at the foot.
-export function cliffGeo(W, H, D, seed) {
+// (step: how fine, 1 up close, 2 for the far mesas; light and colour are kept in bytes: a phone's memory)
+export function cliffGeo(W, H, D, seed, step = 1) {
   const r = rnd(seed), M = 240, C = [], pow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   for (let i = 0; i <= M; i++) { const a = i / M * Math.PI * 2; C.push([pow(Math.cos(a), 0.55) * W / 2, pow(Math.sin(a), 0.55) * D / 2]); }
   const S = [0]; for (let i = 1; i <= M; i++) S.push(S[i - 1] + Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]));
@@ -149,8 +150,8 @@ export function cliffGeo(W, H, D, seed) {
   let run = r() - 0.5;
   for (const c of cols) { run = run * 0.45 + (r() - 0.5) * 0.9; c.out = run; c.top = H * (1 - 0.2 * r() * r()) - (r() < 0.2 ? H * 0.12 : 0); c.tone = 0.8 + r() * 0.36; c.lean = (r() - 0.5) * 0.25; c.sy = steps.map(q => q.y + (r() - 0.5) * 1.6);
     c.cut = []; for (let y = 0.8 + r() * 2; y < c.top - 0.5; y += 1 + r() * 3.4) c.cut.push({ y, d: (r() - 0.5) * 0.34, t: (r() - 0.5) * 0.2 }); }
-  const NV = Math.max(8, Math.round(H / 0.62)), ring = [];                                     // points round the cliff: the cleft, then the slab's face
-  for (const c of cols) { const n = Math.max(1, Math.round((c.w - 0.3) / 0.55)); ring.push({ c, s: c.s, cleft: 1 }); for (let i = 0; i <= n; i++) ring.push({ c, s: c.s + 0.13 + (c.w - 0.26) * i / n, cleft: 0, bow: Math.sin(Math.PI * i / n) }); }
+  const NV = Math.max(8, Math.round(H / (0.62 * step))), ring = [];                                     // points round the cliff: the cleft, then the slab's face
+  for (const c of cols) { const n = Math.max(1, Math.round((c.w - 0.3) / (0.55 * step))); ring.push({ c, s: c.s, cleft: 1 }); for (let i = 0; i <= n; i++) ring.push({ c, s: c.s + 0.13 + (c.w - 0.26) * i / n, cleft: 0, bow: Math.sin(Math.PI * i / n) }); }
   const V = [], K = [], h3 = (a, b) => { const q = Math.sin(a * 12.9898 + b * 78.233 + seed) * 43758.5453; return q - Math.floor(q); };
   const rows = NV + 3;
   ring.forEach((p, i) => { const { c } = p, [x, z, nx, nz] = at(p.s), prev = cols[(cols.indexOf(c) + cols.length - 1) % cols.length], top = p.cleft ? Math.min(c.top, prev.top) - 0.5 : c.top + 0.12 * h3(i, 7);
@@ -163,7 +164,13 @@ export function cliffGeo(W, H, D, seed) {
   V.push([0, H + 0.4, 0]); K.push([1.06, 1.02, 0.96]);
   const pos = [], col = [], n = ring.length, tri = (a, b, c) => { for (const q of [a, b, c]) { pos.push(...V[q]); col.push(...K[q]); } };
   for (let i = 0; i < n; i++) { const a = i * rows, b = (i + 1) % n * rows; for (let j = 0; j < rows - 1; j++) { tri(a + j, a + j + 1, b + j); tri(b + j, a + j + 1, b + j + 1); } tri(a + rows - 1, V.length - 1, b + rows - 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return crease(g, 38);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return pack(crease(g, 38));
+}
+function pack(g) {
+  const N = g.attributes.normal, C = g.attributes.color, n = N.count, a = new Int8Array(n * 4), c = new Uint8Array(n * 4);
+  for (let i = 0; i < n; i++) { a[i * 4] = Math.round(N.getX(i) * 127); a[i * 4 + 1] = Math.round(N.getY(i) * 127); a[i * 4 + 2] = Math.round(N.getZ(i) * 127);
+    c[i * 4] = clamp(C.getX(i), 0, 1) * 255; c[i * 4 + 1] = clamp(C.getY(i), 0, 1) * 255; c[i * 4 + 2] = clamp(C.getZ(i), 0, 1) * 255; c[i * 4 + 3] = 255; }
+  g.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(c, 4, true)); return g;
 }
 // a boulder broken along its joints and worn: flat faces meeting in soft edges; about 2 across, y -0.7..0.8
 export function crackGeo(seed, segs = 20) {

@@ -6002,7 +6002,7 @@ export class World {
         const lat = 34 + r() * 44, x = m.x - Math.SQRT1_2 * side * lat, z = m.z + Math.SQRT1_2 * side * lat, W = 9 + r() * 13, D = 8 + r() * 9, H = 6 + r() * 11;
         if (distToPath(P, x, z) < W * 0.6 + 24 || put.some(o => Math.hypot(o.x - x, o.z - z) < (o.W + W) * 0.62) || this.floorAt(x, z)) continue;
         if (put.length >= 22) continue; put.push({ x, z, W });
-        const o = mesh(cliffGeo(W, H, D, 1700 + put.length * 5), canyonRock(ROCKC[put.length % 3]), x, FAR_Y - 0.3, z, false); o.rotation.y = r() * 6.28; o.receiveShadow = false; mesas.add(o); } }
+        const o = mesh(cliffGeo(W, H, D, 1700 + put.length * 5, 2), canyonRock(ROCKC[put.length % 3]), x, FAR_Y - 0.3, z, false); o.rotation.y = r() * 6.28; o.receiveShadow = false; mesas.add(o); } }
   }
   // the canyon's sky (seen when the camera goes down among the rocks in bar 20): deep cobalt overhead, lighter on the
   // sun's side, wisps of cloud; at the horizon it is the fog's colour, so the far ground runs into it
