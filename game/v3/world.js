@@ -7752,7 +7752,7 @@ export class World {
     // along a stretch of the way's middle: every s0-s1 metres, on one side or the other
     const along = (b0, b1, s0, s1, fn) => { let acc = r() * s1; for (const m of mids(b0, b1)) { if ((acc -= 1) > 0) continue; acc = s0 + r() * (s1 - s0); fn(m, r() < 0.5 ? 1 : -1); } };
     const ROOMZ = new Set(['nurse', 'lab', 'home', 'hangar']), STILL = new Set(['chest', 'desk', 'nook', 'plant', 'rack', 'cart', 'rocketpart', 'crate', 'drum', 'plush', 'bed', 'tansu', 'books', 'scaffold']);   // (2026-12-22) furniture that never moves: drawn as one mesh per material
-    const bd = SHRINE < this.endBeat ? this.posAt(338.2) : null, byBoard = (x, z) => bd && (Math.hypot(x - bd.x, z - bd.z - 4.95) < 3.2 || Math.hypot(x - bd.x + 2.2, z - bd.z - 2.75) < 2.6);     // where the 70% board stands (signs.js), and before it
+    const bd = SHRINE < this.endBeat ? this.posAt(338.2) : null, byBoard = (x, z) => bd && (Math.hypot(x - bd.x, z - bd.z - 4.95) < 3.2 || Math.hypot(x - bd.x + 2.2, z - bd.z - 2.75) < 2.6);     // open ground by the 70% on the flagstones (signs.js), and before it
     const tryPut = (zn, mk, m, sd, lat0, lat1, tall = false, lead = 3, opt = {}) => {
       for (let t = 0; t < 5; t++) { const lat = lat0 + r() * (lat1 - lat0), x = m.x + PX * sd * lat + (r() - 0.5) * 1.6, z = m.z + PZ * sd * lat + (r() - 0.5) * 1.6, p = mk();
         if (zn === 'shrine' && byBoard(x, z)) continue;
