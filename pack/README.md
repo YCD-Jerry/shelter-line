@@ -23,10 +23,14 @@ pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 
 ## 需要的工具
 
-- Python 3（图标还要 Pillow）、Node.js、`curl`、`unzip`、`zip`、`ffmpeg`（可选，去掉 mp3 封面图）
+- Python 3（重画图标还要 Pillow 和 numpy）、Node.js、`curl`、`unzip`、`zip`、`ffmpeg`（可选，去掉 mp3 封面图）
 - 安卓：JDK 17 以上；Android SDK 的 `build-tools;35.0.1` 和 `platforms;android-35`（`ANDROID_SDK` 指向它，默认 `~/sdk`）
 - Windows：`makensis`（NSIS 3；Debian / Ubuntu 的 `nsis` 包，或者设 `MAKENSIS`）；`pack/windows` 里 `npm ci` 一次（resedit）
 - Electron 版本：`ELECTRON_VERSION`，默认 45.8.2，下载后放在 `pack/.cache`
+
+## 图标
+
+粉线拐两个弯，走进一扇亮着的门（Shelter：有个能回去的地方）。`python3 pack/icon/make_icon.py` 一次出全部尺寸，约 2 分钟：画面在 `icon/render.mjs`（一个很小的光线追踪，不用装东西），要改颜色、镜头、线的走法就改里面的 `SCENES`。16–24 像素用只拐一个弯的简化版，两个弯在那么小时会糊成一团。安卓自己裁形状，所以给它的是四周多留一圈的整张画。网页的标签页和手机主屏图标在 `game/v3/ui/icon-48.png`、`icon-180.png`，也由它生成。
 
 ## 安卓签名（重要）
 
