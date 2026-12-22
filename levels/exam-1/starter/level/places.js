@@ -21,7 +21,7 @@ const DARK = { ...SHADE, shade: [0.78, 0.86, 1.2], lift: 0.16, rim: [0.6, 0.8, 1
 const ROOM = { con: 1.28, sun: { colour: 0xffdcb0, k: 4.8, x: 12, z: 34, y: 19 }, sky: 0xa9c4f2, ground: 0x9a8066, hemi: 0.8, air: 0xc6d8ec, top: 0x8fb6e4, exposure: 1.1, bloom: 0.42, aces: 0.35, sat: 1.12, fog: [130, 700], film: { zen: 0x2468c6, mid: 0x5ea6ea, hor: 0xc4def4, lit: 0xfff6e6, litK: 1.25, sh: 0x93acd8, sunC: 0xffdcaa, sunE: 0.30, cum: 0.9, high: 0.3, flare: 0.6 } };
 const MORNING = { con: 1.3, sun: { colour: 0xfff0cc, k: 4.7, x: 30, z: 20, y: 25 }, sky: 0x9cc4fa, ground: 0x6f8a54, hemi: 0.78, air: 0xb9d8f2, top: 0x4f94dc, exposure: 1.14, bloom: 0.4, aces: 0.35, sat: 1.2, fog: [110, 560], film: { zen: 0x1c5fc0, mid: 0x4f9ae4, hor: 0xb4d8f4, lit: 0xffffff, litK: 1.3, sh: 0x8fb0da, sunC: 0xfff0c8, sunE: 0.42, cum: 1.0, high: 0.34, deck: 0.0, flare: 0.5 } };
 const FLIGHT = { ...MORNING, sun: { ...MORNING.sun, x: 34, z: 6, y: 20 }, exposure: 1.12, sat: 1.2, fog: [160, 900], film: { ...MORNING.film, zen: 0x1c5fc0, mid: 0x4f9ae4, hor: 0xb9dcf6, sunE: 0.3, flare: 0.7, cum: 1.0 } };
-const RAIN = { con: 1.32, sun: { colour: 0xfff0d2, k: 5.6, x: -2, z: 34, y: 44 }, sky: 0xb8cdea, ground: 0x8a909c, hemi: 0.9, air: 0xe4f0fb, top: 0x5c9ae0, exposure: 1.16, bloom: 0.4, aces: 0.35, sat: 1.16, fog: [80, 430], film: { zen: 0x2f74cc, mid: 0x74b0ea, hor: 0xe6f2fb, lit: 0xffffff, litK: 1.3, sh: 0x94b2d8, sunC: 0xfff2d0, sunE: 0.36, cum: 0.7, high: 0.55, flare: 0.6 } };
+const RAIN = { con: 1.32, sun: { colour: 0xfff0d2, k: 6.4, x: -6, z: 34, y: 40 }, sky: 0xb8cdea, ground: 0x8a909c, hemi: 0.58, air: 0xe4f0fb, top: 0x5c9ae0, exposure: 1.16, bloom: 0.4, aces: 0.35, sat: 1.16, fog: [80, 430], film: { zen: 0x2f74cc, mid: 0x74b0ea, hor: 0xe6f2fb, lit: 0xffffff, litK: 1.3, sh: 0x94b2d8, sunC: 0xfff2d0, sunE: 0.36, cum: 0.7, high: 0.55, flare: 0.6 } };
 const VOID = { con: 1.12, sun: { colour: 0xfff0fa, k: 2.8, x: 24, z: 24, y: 26 }, sky: 0xd8d8ff, ground: 0xf0d0ee, hemi: 1.2, air: 0xfbeaf8, airK: 1.0, top: 0xbfc4f6, exposure: 1.2, bloom: 0.45, aces: 0.2, sat: 1.22, fog: [40, 230], film: { zen: 0x5f8df0, mid: 0xd79cf0, hor: 0xfff0f6, squeeze: 2.0, lit: 0xffffff, sh: 0xc9b4ea, sunC: 0xffffff, sunE: 0.24, cum: 0.0, high: 0.5, disc: 0.5 } };
 const NOON = { ...MORNING, con: 1.42, exposure: 1.02, sat: 1.06, sun: { colour: 0xfff6e0, k: 4.2, x: 20, z: 24, y: 26 }, ground: 0x6f9a50, air: 0xdcf0fb, film: { ...MORNING.film, zen: 0x1f62c4, mid: 0x58a2ea, cum: 1.0, high: 0.35, sunE: 0.45, flare: 0.5 } };
 const CAVE = { con: 1.12, sun: { colour: 0x9cc4e0, k: 1.9, line: 3, x: 16, z: 30, y: 30 }, sky: 0x5a7296, ground: 0x4a4038, hemi: 0.55, air: 0x10151f, top: 0x0a1020, exposure: 1.1, bloom: 0.75, aces: 0.4, sat: 1.08, fog: [22, 80], film: { zen: 0x05070e, mid: 0x0a0e1a, hor: 0x121a2a, lit: 0x2a5a80, sh: 0x0c1830, sunC: 0x000000, cum: 0, high: 0, star: 0, disc: 0 } };
@@ -34,7 +34,7 @@ const AFTERGLOW = { ...TWILIGHT, sun: { colour: 0xd07ab0, k: 2.6, line: 3.4, x: 
 const NIGHT = { con: 1.16, sun: { colour: 0xa8c0f0, k: 2.3, line: 3, x: 22, z: 26, y: 24 }, sky: 0x8c9cd0, ground: 0x48506e, hemi: 0.5, air: 0x2c3a62, top: 0x141c3c, exposure: 1.05, bloom: 0.75, aces: 0.4, sat: 1.04, fog: [40, 300], film: { zen: 0x060a22, mid: 0x14225a, hor: 0x44629a, lit: 0x6a84b8, sh: 0x1a2648, sunC: 0x6fa0ff, sunE: 0.3, cum: 0.42, high: 0.4, deck: 0.55, star: 1, disc: 0 } };
 // the minute after: colder and stiller than the festival
 const HUSH = { ...NIGHT, sun: { ...NIGHT.sun, colour: 0x86a4ff, k: 1.7 }, ground: 0x2e3a5c, hemi: 0.42, exposure: 1.0, sat: 0.8, film: { ...NIGHT.film, mid: 0x182a68, hor: 0x5f86d0, lit: 0xa8c8ff, sh: 0x1c2c62, cum: 0.6, high: 0.5, deck: 0.5 } };
-const SPRING = { ...RAIN, sat: 1.24, air: 0xeaf0fb, sun: { colour: 0xffecca, k: 5.6, x: -2, z: 34, y: 44 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
+const SPRING = { ...RAIN, hemi: 0.74, sat: 1.24, air: 0xeaf0fb, sun: { colour: 0xffecca, k: 5.6, x: -2, z: 34, y: 44 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
 // the last light: the same afternoon, later; warmer the nearer the stairs
 const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -8, z: 30, y: 30 }, sky: 0xbcc8ec, air: 0xf4eaf0, sat: 1.28, fog: [110, 560], exposure: 1.14, film: { ...SPRING.film, zen: 0x3f86d6, mid: 0x93c2ee, hor: 0xffeedd, sunC: 0xffe2b0, sunE: 0.34, cum: 0.95, high: 0.4 } };
 
@@ -42,11 +42,11 @@ export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
   { id: 'town', from: 16, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, DAY]] },
   { id: 'flight', from: 32, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
-  { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, DAY]] },
+  { id: 'tokyo', from: 40, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, { ...DAY, pool: 0.55, shade: [0.76, 0.84, 1.08] }]] },
   { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
   { id: 'crater', from: 72, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.42 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
   { id: 'night', from: 140, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
-  { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, DAY], [173, SPRING, DAY], [178, HOME, DAY]] },
+  { id: 'after', from: 160, build: after, frontColour: 0xffffff, keys: [[160, SPRING, { ...DAY, pool: 0.4 }], [173, SPRING, { ...DAY, pool: 0.35 }], [178, HOME, DAY]] },
 ];

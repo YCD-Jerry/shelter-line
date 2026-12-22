@@ -166,6 +166,9 @@ const FINISH_F = /* glsl */`
   #ifdef LOOK_ROCK
     lkF *= 0.22;                                   // (split rock: its clefts are all edges, and the sky's light in them read as white wire)
   #endif
+  #ifdef USE_ALPHATEST
+    lkF *= 0.4;                                    // (cut-out leaves: each is an edge, and a crown came out hemmed in white)
+  #endif
   #ifdef LOOK_GROUND
     lkF = 0.0;
   #endif
