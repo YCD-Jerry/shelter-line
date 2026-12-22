@@ -1,17 +1,19 @@
 # 跳舞的线饭制关卡 skill（dancing-line-fan-level）
 
-给 AI 用的一份"品味手册 + 自查流程"：让 Claude、Codex 这样的 AI 帮你做"跳舞的线"（Dancing Line）式的饭制节奏关卡时，少走我们走过的弯路。
+给 AI 用的美术指导、起步工程和模型库：你出歌、出想法、亲手打点、说哪里不对，Claude、Codex 这样的 AI 照着它帮你做"跳舞的线"（Dancing Line）式的 3D 节奏关卡。
 
-**代码不是壁垒，审美才是。** 线自己走、点一下拐 90°、卡着音乐，这套玩法几百行代码就能跑。难的是好看、对味儿、手感对。这份 skill 从一个真实项目里提炼出来：一位第一次做游戏的制作人和几个 AI 一起，用六天、21 轮返工把一首歌的主体做成了 122 小节、近 5 分钟的网页 3D 关卡，并打磨成可以发出去的游戏。每一条规矩都曾经做错过、被人指出来、改过、再验证过。
-
-## 里面有什么
+**代码不是壁垒，审美才是。** 它来自一个真的关卡：一位第一次做游戏的制作人和几个 AI，十天、二十二轮返工，122 小节。每一条都做错过、被指出来、改过。
 
 | | |
 |---|---|
-| `SKILL.md` | 入口：第一次用先读什么、分工、工作流程、16 条审美底线、手感底线、自查、版权 |
-| `references/` | 17 篇细节：官方关卡的规律、拉片、排路、画面、镜头、转场、点击回应、线在空中、谱面和手感、自查、和 AI 团队配合、失败博物馆（62 条"人说怪的时候"）、清单全过以后怎么再提一层质感、成品打磨、几个 AI 分区并行、完整的 21 轮例子、技术备忘 |
-| `templates/` | 项目总说明、每次改完对照的 40 条清单、原作对照表、人的原话记录、给出图 AI 的说明、自查报告、谱面格式 |
-| `scripts/` | 11 个自查工具：截图带数字、自动跑完全程、每个拐角有没有回应、世界在不在动、离线镜头模拟、空气、调色板、拼图、改前改后、按小节从原作取帧、谱面检查 |
+| `SKILL.md` | 入口：怎么开始、做一关的顺序、底线 |
+| `references/` | 眼光和细节。先看 `art.md`（为什么好看）、`scenes.md` 和 `pictures/`（一个地方一个地方怎么做，带图） |
+| `assets/starter/` | 能跑的小关卡，复制一份就能开工 |
+| `assets/models/` | 自己建的模型库，换颜色、大小、种子 |
+| `templates/` | 项目总说明、每轮对照的清单、反馈记录等 |
+| `scripts/` | 打点页面 `tap.html` 和自查工具 |
+
+有两件事 AI 替不了你：**点要你自己打，好不好看要你说。** 其余的交给它。
 
 ## 怎么装
 
@@ -25,9 +27,9 @@
 ## 许可和版权
 
 - 这份 skill（文字、模板、工具）用 MIT 许可，见 `LICENSE`：随便用、改、转发，保留版权声明就行。
-- 这份 skill 里没有任何歌、歌词、原作画面或官方关卡的截图，只有文字和自己写的工具。
+- 这份 skill 里没有任何歌、歌词、原作画面或官方关卡的截图；文字、模型、工具和图例都是自己做的。
 - 用它做关卡时也一样：歌、原作画面、歌词原文不进仓库、不进游戏、不进可分享的页面；模型自己做；饭制作品不商用，写清楚出处。
 
 ## English summary
 
-A skill for AI agents (Claude Code, Codex, others) that help fans make "Dancing Line" style rhythm levels. Its point: code is not the hard part, taste is. It was distilled from a real fan level (122 bars of web 3D, 21 rounds of review by its maker over six days) and contains: a workflow with gates (source study, hand-tapped chart, concept target, greybox, section-by-section build, self-review before showing the human); sixteen aesthetic rules with measurable checks (every tap answered with a reason; the path hinted by piles of things, never walls; a crane-like camera that never cuts; scene changes as a sweep passing through the picture; a line that is always smooth, jumping only in the air; one shared "medium" and air over every material; dense, grouped, finely modelled props; follow the source first, then beauty); a failure museum of 62 symptoms with causes and fixes; a method for the late stage when the maker says "something is still off" (contact shade, directional light, one hand per scene, detail sized for the camera); a release-polish guide (words for the player, loading and revive, result card, settings and audio-delay calibration, optional guide line, stage select, languages, credits); rules for several agents working in parallel by zone; templates (project brief, 40-item re-check list, source map, feedback log, concept brief, review report, chart format); and eleven review tools (Playwright + SwiftShader stills with metrics, full auto and no-tap runs, a per-tap answer check, world-motion diff, offline camera simulation, air and palette checks, contact and before/after sheets, frame extraction from a picture-only source video, a chart checker), all tested on the real level. Text is in Chinese. License: MIT (see `LICENSE`).
+A skill that lets one person and an AI agent (Claude Code, Codex, others) build a good-looking "Dancing Line" style rhythm level. Code is not the hard part; taste is. Distilled from a real 122-bar web level that went through 22 rounds of review by its maker. It contains art direction with the reasons behind it, scene-by-scene recipes with before and after pictures, a starter level that already runs, a library of self-made models, a page for tapping a chart by hand, project templates and review tools. Two things stay with the human: tapping the chart, and saying what looks wrong. Text is in Chinese. License: MIT.

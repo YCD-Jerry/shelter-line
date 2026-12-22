@@ -56,7 +56,8 @@ window.__reviewMetrics = function (opts = {}) {
   // the way ahead: how many beats of it are in the picture and not hidden, and what stops the count
   let ahead = 0, why = 'all 8 beats', hidden2 = 0;
   for (let t = 0.25; t <= 8.0001; t += 0.25) {
-    const p = R.pathAt(b + t), y = p.y || 0, s = proj(p.x, y + 0.1, p.z);
+    const p = R.pathAt(b + t), y = p.y || 0, q = R.pathAt(b + t - 0.25); if (Math.hypot(p.x - q.x, p.z - q.z) < 0.02 * LW) { if (why === 'all 8 beats') { why = 'the line rests'; ahead = 8; } break; }        // (nothing more to see)
+    const s = proj(p.x, y + 0.1, p.z);
     const oc = s.inn ? hides(p.x, y + 0.25 + (y > 0.1 ? 0.2 : 0), p.z) : 'off screen';
     if (t <= 2) hidden2 += oc ? 1 : 0;
     if (why === 'all 8 beats') { if (!s.inn) why = 'off screen'; else if (oc) why = 'hidden by ' + oc; else ahead = t; }

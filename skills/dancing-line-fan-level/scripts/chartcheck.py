@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Checks a chart against the rulers in references/chart-and-feel.md and prints each section's numbers.
+"""Checks a chart against the rulers in references/feel.md and prints each section's numbers.
 Errors make the exit code 1; design rulers only warn (the maker may overrule them).
 
     python3 chartcheck.py chart.json [--start -2] [--end 288] [--hops "140.38-140.62,146.5-146.74"]
 
 Chart (templates/chart.example.json): audio.bpm, audio.beats_per_bar, taps ([beat] or [{beat, burst}]),
 optional: sections [{id, bars: [a, b], difficulty}], checkpoints [{beat, respawn_beat}], hops [[a, b]],
-end_beat, start_beat (where the run starts; default 0).
+end_beat, start_beat (where the run starts; default 0), stop_beat (where the line comes to rest).
 """
 import argparse
 import json
@@ -27,7 +27,7 @@ raw = [t if isinstance(t, dict) else {'beat': t} for t in C['taps']]
 start = a.start if a.start is not None else float(C.get('start_beat', 0))
 end = a.end if a.end is not None else float(C.get('end_beat', max(float(t['beat']) for t in raw) + 8))
 taps = [dict(t, beat=float(t['beat'])) for t in raw if start <= float(t['beat']) < end]
-hops = C.get('hops', [])
+hops = [(h['from'], h['to']) if isinstance(h, dict) else h for h in C.get('hops', [])]
 if a.hops:
     hops = [[float(x) for x in h.split('-')] for h in a.hops.split(',')]
 errors, warns = [], []
@@ -61,17 +61,30 @@ for h0, h1 in hops:
     for b in B:
         if h0 < b < h1:
             errors.append(f'beat {b:g}: a tap while the line is in the air ({h0:g}-{h1:g})')
-for cp in C.get('checkpoints', []):
+for cp in C.get('checkpoints', []) + C.get('crowns', []) + C.get('saves', []):
     cb, rb = float(cp['beat']), float(cp.get('respawn_beat', float(cp['beat']) - bpb))
     if cb - rb < bpb - 1e-6:
         warns.append(f'checkpoint {cb}: the run-up is {cb - rb:g} beats (one bar = {bpb})')
     inrun = [b for b in B if rb < b < cb]
     if inrun:
-        warns.append(f'checkpoint {cb:g}: {len(inrun)} taps in its run-up ({rb:g}-{cb:g}); after a revive that bar must play itself')
+        warns.append(f'checkpoint {cb:g}: {len(inrun)} taps in its run-up ({rb:g}-{cb:g}); after a revive the game must play that bar itself (the starter does)')
 if B and (B[0] - start) * spb < 4:
     warns.append(f'the first tap comes {(B[0] - start) * spb:.1f} s after the run starts (a ruler says 4 s, to read the hint)')
 if B and end - B[-1] < 4:
     errors.append(f'only {end - B[-1]:g} beats of straight after the last tap (at least 4)')
+stop = C.get('stop_beat')
+if stop is not None:
+    stop = float(stop)
+    late = [b for b in B if b > stop - 1.8]
+    if late:
+        errors.append(f'stop_beat {stop:g}: the line slows down from {stop - 0.8:g} on, but there is a tap at {late[-1]:g} (leave a beat of straight before that)')
+    for k in ('gems', 'crowns', 'saves', 'hops'):
+        for q in C.get(k, []):
+            b = float(q.get('to', q.get('beat', 0)) if isinstance(q, dict) else q[1])
+            if b > stop - 0.8:
+                errors.append(f'stop_beat {stop:g}: {k} at {b:g} come where the line is already at rest')
+    if stop > end + 10:
+        warns.append(f'stop_beat {stop:g} is long after end_beat {end:g}: the result card covers it')
 
 # sections
 RATE = [(0.0, 1), (0.8, 2), (1.5, 3), (2.1, 4), (2.8, 5)]
