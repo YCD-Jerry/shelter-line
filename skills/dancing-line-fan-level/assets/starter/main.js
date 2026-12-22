@@ -179,6 +179,6 @@ window.__review = {
   THREE, scene, camera: cam, renderer, world, music, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide, world.sky],
   beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = posAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
-  run: () => R, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind,
+  run: () => R, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, missed: () => world.missed,
 };
 load();

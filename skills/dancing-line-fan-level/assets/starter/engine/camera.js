@@ -11,11 +11,13 @@ import { LEVEL, VIEWS } from '../level/level.js';
 const RAD = Math.PI / 180, S2 = Math.SQRT1_2, lerp = (a, b, t) => a + (b - a) * t;
 const quint = (k) => k * k * k * (k * (k * 6 - 15) + 10);          // (no jump in speed at either end of a move)
 
-// VIEWS: [{ b, turn, tilt, far, fov, ease }]: turn in degrees off the diagonal (+ looks more along +Z, - more along +X);
-// tilt in degrees up from the usual height; far times the usual distance; the move into it takes `ease` beats and ends at b
+// VIEWS: [{ b, turn, tall, tilt, far, fov, ease }]: turn in degrees off the diagonal (+ looks more along +Z, - more along +X);
+// tilt in degrees up from the usual height; far times the usual distance; the move into it takes `ease` beats and ends at b. An upright phone
+// turns half as far; `tall` gives it a turn of its own, for a view that would else lose what it is there to show
 export function viewAt(b, portrait) {
   const q = portrait ? 0.5 : 1, w = portrait ? 0.4 : 1;             // a tall picture is narrow: turn half as far, or the way runs off its side
-  const out = (A, B, t) => ({ turn: q * lerp(A.turn || 0, B.turn || 0, t) * RAD, tilt: lerp(A.tilt || 0, B.tilt || 0, t), far: lerp(A.far ?? 1, B.far ?? 1, t), fov: w * lerp(A.fov || 0, B.fov || 0, t) });
+  const own = (V) => portrait && V.tall !== undefined ? V.tall : q * (V.turn || 0);
+  const out = (A, B, t) => ({ turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(A.tilt || 0, B.tilt || 0, t), far: lerp(A.far ?? 1, B.far ?? 1, t), fov: w * lerp(A.fov || 0, B.fov || 0, t) });
   let A = VIEWS[0];
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i]; if (b >= B.b) { A = B; continue; }

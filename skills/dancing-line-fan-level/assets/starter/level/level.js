@@ -10,11 +10,11 @@ export const LEVEL = {
 // Where the camera stands (engine/camera.js). About every ten to sixteen beats it goes from a high view that shows the
 // plan to a low one where things stand up into the frame, and back: slowly, while you play
 export const VIEWS = [
-  { b: 0, turn: -9, tilt: -9, far: 0.96 },
-  { b: 7, turn: 2, tilt: -7, far: 0.96, ease: 5 },
-  { b: 15, turn: -5, tilt: 3, far: 1.02, ease: 6 },
-  { b: 25, turn: 6, tilt: -8, far: 0.98, ease: 6 },
+  { b: 0, turn: -9, tilt: -9, far: 1.04 },
+  { b: 7, turn: 2, tilt: -7, far: 1.04, ease: 5 },
+  { b: 15, turn: -5, tilt: 3, far: 1.06, ease: 6 },
+  { b: 25, turn: 6, tilt: -8, far: 1.04, ease: 6 },
   { b: 36, turn: -5, tilt: 2, far: 1.06, ease: 6 },
-  { b: 48, turn: 8, tilt: -8, far: 1.0, ease: 6 },
-  { b: 61, turn: 10, tilt: -14, far: 1.04, ease: 8 },
+  { b: 48, turn: 8, tilt: -8, far: 1.06, ease: 6 },
+  { b: 61, turn: 10, tilt: -14, far: 1.07, ease: 8 },
 ];

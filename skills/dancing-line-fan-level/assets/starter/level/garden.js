@@ -10,6 +10,7 @@ import { makeSwing, makeBench } from 'models/play.js';
 import { makePicketFence } from 'models/shrine.js';
 import { P, posAt, beatNear } from '../engine/path.js';
 import { dapple } from '../engine/look.js';
+import { groundMat, PAINT } from '../engine/ground.js';
 
 const PI = Math.PI, TAU = PI * 2, HOP = posAt(49.9), GATE = posAt(67.7), B0 = 24, B1 = 86;
 // The way's middle: the route without its corners. Beds, fence and trees follow it, never the corners. mid(b): a point on it
@@ -67,10 +68,10 @@ function flags(r, keep, big) {
 
 export function* garden(W) {
   const r = rng(23), x0 = 100, z0 = 72, w = 230, d = 270, free = (x, z, q) => W.gap(x, z) > q && wet(x, z) > 2.4, c = new THREE.Color();
-  // ---- the ground: one sheet, bent to the land
+  // ---- the ground: one sheet, bent to the land. Its broad colours are worked out here (tone), the fine ones in its shader
   const G = new THREE.PlaneGeometry(w, d, 115, 135).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, land(x, z) - 0.02); tone(x, z, c).lerp(MUD, 0.85 * (1 - smooth((wet(x, z) - 0.9) / 1.6))).toArray(C, i * 3); }
-  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const gm = mat(0xffffff, { vc: 1, r: 1, unique: true }); gm.defines = { ...gm.defines, LOOK_GROUND: '' }; const ground = mesh(G, gm, 0, 0, 0, false); ground.name = 'ground'; W.add(ground); yield;
+  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const ground = mesh(G, groundMat(PAINT.grass), 0, 0, 0, false); ground.name = 'ground'; W.add(ground); yield;
   // the brook: a ribbon of water with light running down it, dark under its banks
   const wv = tileTex(256, 256, (g) => { const l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, '#2f6f78'); l.addColorStop(0.3, '#6fb7bd'); l.addColorStop(0.55, '#a5d8d2'); l.addColorStop(1, '#2f6f78'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); const q = rng(3); for (let i = 0; i < 70; i++) { const y = q() * 256, L = 24 + q() * 80, x = q() * 256; g.strokeStyle = q() < 0.55 ? 'rgba(255,250,228,.5)' : 'rgba(28,84,98,.28)'; g.lineWidth = 0.8 + q() * 2; for (const X of [x, x - 256]) { g.beginPath(); g.moveTo(X, y); g.quadraticCurveTo(X + L / 2, y + (q() - 0.5) * 9, X + L, y); g.stroke(); } } });
   const N = 150, V = [], U = [], I = []; for (let i = 0; i <= N; i++) { const x = HOP.x - 75 + i * 150 / N; for (const s of [-1, 1]) { V.push(x, -0.42, bed(x) + s * 2.3); U.push(x / 7, 0.5 + s * 0.48); } if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
@@ -85,7 +86,7 @@ export function* garden(W) {
 
   // ---- the lawn: patches of real blades set out again and again. Long at the sides, short and thin on the mown way, none
   // in the wood, where the crowns hide it
-  const S = 3.5, KIND = [[1, 22, 1.7], [2, 22, 1.7], [3, 15, 0.75]], at = KIND.map(() => []);
+  const S = 3.5, KIND = [[1, 19, 1.75], [2, 19, 1.75], [3, 15, 0.75]], at = KIND.map(() => []);
   for (let x = x0 + 8; x < x0 + w; x += S) for (let z = z0 + 8; z < z0 + d; z += S) { const q = off(x, z), b = beatNear(x, z); if (q > 21 || wet(x, z) < 3.4 || b < 30 || stony(x, z) || Math.hypot(x - mark.x, z - mark.z) < 3 || z > GATE.z + 22) continue; at[mown(x, z) > 0.5 ? 2 : Math.floor(r() * 2)].push([x, z]); }
   KIND.forEach(([seed, thick, tall], i) => {
     const src = M.makeLawn({ seed, width: 2.5, depth: 2.5, density: W.low ? thick * 0.5 : thick }).children[0], im = new THREE.InstancedMesh(src.geometry, src.material, at[i].length), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3(1.5, tall, 1.5);
@@ -102,7 +103,7 @@ export function* garden(W) {
 
   // ---- drifts: few, large, each of one colour, low by the way and higher behind. [kind, beat, right, how long, how wide]
   const DRIFT = [['bell', 35.5, -8.6, 9, 2.6], ['daisy', 38.5, 9, 9, 2.4], ['bell', 43, 9.4, 8, 2.2], ['daisy', 44.5, -9, 10, 2.8], ['cosmos', 52.6, 8.8, 9, 2.6], ['daisy', 55, -8.6, 8, 2.4], ['bell', 58.5, 9, 10, 2.8], ['cosmos', 62, -8.8, 10, 2.8], ['daisy', 66, 8.6, 11, 2.4], ['bell', 67.5, -8.4, 9, 2.4]];
-  const beds = {}; for (const [kind, b, s, len, wide] of DRIFT) { const n = Math.round(len * wide * 1.85), m = bank(b, s), ax = Math.sin(m.ry), az = Math.cos(m.ry);
+  const beds = {}; for (const [kind, b, s, len, wide] of DRIFT) { const n = Math.round(len * wide * 1.65), m = bank(b, s), ax = Math.sin(m.ry), az = Math.cos(m.ry);
     for (let i = 0; i < n; i++) { const a = i * 2.39996, R = Math.sqrt((i + 0.5) / n), u = Math.cos(a) * R * len / 2 + (r() - 0.5) * 0.5, v = Math.sin(a) * R * wide / 2 + (r() - 0.5) * 0.4 + 0.7 * Math.sin(u * 0.7), x = m.x + ax * u + az * v, z = m.z + az * u - ax * v; if (free(x, z, 1.7) && Math.hypot(x - mark.x, z - mark.z) > 2.6) (beds[kind + i % 3] || (beds[kind + i % 3] = [])).push([x, land(x, z), z, r() * 6.3, (kind === 'bell' ? 1 : 1.15) + 0.07 * Math.min(8, W.gap(x, z)) + r() * 0.2]); } }
   for (const k in beds) W.many(sprig(k.slice(0, -1), 1 + +k.slice(-1)), beds[k]); yield;
 
@@ -112,10 +113,10 @@ export function* garden(W) {
   // tall trees near by, cut off by the picture's edge, their shadows across the way. [beat, right, seed, height]
   const big = [[33.5, -14, 1, 8.8], [37, 15.6, 2, 8.6], [39.4, -13.6, 3, 9], [43.4, -15.5, 4, 8.4], [45.6, 16, 5, 9], [52.4, -14.6, 1, 9], [55.4, 15.6, 2, 8.6], [58.4, -14.2, 3, 9], [61.6, 16.4, 4, 8.8], [64, -13.8, 5, 9]];
   for (const [b, s, seed, H] of big) W.group([[dapple(M.makeTree({ seed, height: H, style: 'round' })), 0, 0, 0, [1.3, 1.3]]], 0, 0, 0, { spot: bank(b, s), room: 3, reach: 4, y: land }); yield;
-  const near = (list, b, s, ry) => W.group(list, 0, 0, 0, { spot: bank(b, s), ry: bank(b, s).ry + ry, room: 1.2, reach: 3, y: land });
-  near([[makeBench({ seed: 1 }), 0, 0]], 40.8, 10.4, -PI / 2); near([[makeSwing({ seed: 2, scale: 1.15 }), 0, 0]], 45.4, -8.4, PI / 2);
+  const near = (list, b, s, ry) => W.group(list, 0, 0, 0, { spot: bank(b, s), ry: bank(b, s).ry + ry, room: 1.2, reach: 5, y: land });
+  near([[makeBench({ seed: 1 }), 0, 0]], 40.8, 10.4, -PI / 2); near([[makeSwing({ seed: 2, scale: 1.15 }), 0, 0]], 42.6, -12, PI / 2);
   const swing = W.root.children.filter(o => o.name === 'swing').pop(); if (swing) W.at(beatNear(swing.position.x, swing.position.z), () => swing.userData.react('tap', 1));
-  near([[dapple(M.makeCherry({ seed: 1, height: 7.6 })), 0, 0, 0, [1, 1]]], 54.2, -7.8, 0); near([[M.makeAzalea({ seed: 2 }), 0, 0]], 48, 9.6, 0); near([[M.makeAzalea({ seed: 1 }), 0, 0], [M.makeAzalea({ seed: 3, scale: 0.7 }), 2.8, 0.8]], 41.4, -8.8, 0); near([[M.makeAzalea({ seed: 3 }), 0, 0]], 60, -8, 1); yield;
+  near([[M.makeAzalea({ seed: 2 }), 0, 0]], 48, 9.6, 0); near([[M.makeAzalea({ seed: 1 }), 0, 0], [M.makeAzalea({ seed: 3, scale: 0.7 }), 2.8, 0.8]], 41.4, -8.8, 0); near([[M.makeAzalea({ seed: 3 }), 0, 0]], 60, -8, 1); yield;
 
   // ---- the gate at the end, light behind it, hedges closing the garden on both sides
   const go = gate(); W.add(go, GATE.x, GATE.z, { y: 0 }); const bl = [[], []];
@@ -128,6 +129,6 @@ export function* garden(W) {
   // ---- the wood: plainer the farther off, crown against crown, up the hills and round the end; bushes along its foot
   const wood = [1, 2].map(k => [M.makeTree({ seed: k, height: 8.4, style: 'round', far: true }), []]).concat([1, 2, 3, 4].map(k => [farTree(k, k < 3 ? 2 : 1), []])), foot = [];
   for (let x = x0 + 4; x < x0 + w; x += 6.4) for (let z = z0 + 6; z < z0 + d; z += 6.4) { const X = x + (r() - 0.5) * 5, Z = z + (r() - 0.5) * 5, q = off(X, Z), h = land(X, Z), k = 1.1 + r() * 0.45; if (q < 19 || q > 40 || wet(X, Z) < 4.5 || (Math.abs(X - GATE.x) < 15 && Z > GATE.z && Z < GATE.z + 26) || !W.clear(X, Z, { hw: 2.6, H: 8.4 * k, y: h })) continue; wood[(q < 21.5 || Math.hypot(X - GATE.x, Z - GATE.z) < 27 ? 0 : q < 30 ? 2 : 4) + Math.floor(r() * 2)][1].push([X, h - 0.1, Z, r() * 6.3, k]); }
-  for (let b = 33; b < 70; b += 0.62) for (const s of [-1, 1]) { const q = bank(b, s * (s < 0 ? 13 + r() * 5 : 14.2 + r() * 4)); if (r() < 0.33 && free(q.x, q.z, 5)) foot.push([q.x, land(q.x, q.z), q.z, r() * 6.3, 0.9 + r() * 0.7]); }
+  for (let b = 33; b < 70; b += 0.62) for (const s of [-1, 1]) { const q = bank(b, s * (s < 0 ? 13 + r() * 5 : 14.2 + r() * 4)); if (r() < 0.24 && free(q.x, q.z, 5)) foot.push([q.x, land(q.x, q.z), q.z, r() * 6.3, 0.9 + r() * 0.7]); }
   for (const [o, list] of wood) W.many(o, list, { shadow: false }); W.many(M.makeBush({ seed: 1 }), foot, { shadow: false });
 }

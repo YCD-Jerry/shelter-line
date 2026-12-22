@@ -18,7 +18,7 @@ export class World {
   // places: places.js PLACES. low: a weak device
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
-    this.props = []; this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set();
+    this.props = []; this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = [];
     this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0];
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
@@ -99,12 +99,14 @@ export class World {
   // Puts a set of things down as one: things: [[object, x, z, ry, solid?], ...] in metres round the set's middle, looking
   // toward +z; asked for at side(b, f, r), turned by ry (or at `spot`). It looks for the nearest spot to that where every one of them is
   // off the way (room: metres), clear of what stands already, and, if it is tall, out of the camera's sight lines.
-  // Returns the spot, or null when there is none within `reach` (then nothing is put down: move it or make it smaller)
-  group(things, b, f, r, { ry = 0, room = 0.7, reach = 6, y = null, spot = null } = {}) {
+  // Returns the spot, or null when there is none within `reach` (then nothing is put down: move it or make it smaller;
+  // it is noted in `missed`, which stills.cjs and playthrough.cjs report; not with
+  // `maybe`, for the small things thrown in by the dozen, where a few less do no harm)
+  group(things, b, f, r, { ry = 0, room = 0.7, reach = 6, y = null, spot = null, maybe = false } = {}) {
     const c = Math.cos(ry), s = Math.sin(ry), at = spot || this.side(b, f, r), L = things.map(([o, x, z, t = 0, solid = true]) => { const q = size(o); return { o, dx: c * x + s * z, dz: -s * x + c * z, ry: ry + t, solid, ...q }; });
     const T = this.taken || (this.taken = []); let best = null, bd = 1e9;
     for (let i = -reach; i <= reach; i += 0.5) for (let j = -reach; j <= reach; j += 0.5) { const d = i * i * 0.6 + j * j; if (d >= bd || d > reach * reach) continue; const X = at.x + S2 * (i - j), Z = at.z + S2 * (i + j); if (L.every(q => this.fits(q, X + q.dx, Z + q.dz, room, T))) { best = { x: X, z: Z }; bd = d; } }
-    if (!best) { console.info('no room for', L[0].o.name, 'at beat', b); return null; }
+    if (!best && maybe) return null; if (!best) { const m = { what: L.map(q => q.o.name || '?').join(' + '), beat: +(spot ? beatNear(spot.x, spot.z) : b).toFixed(1), side: +this.gap(at.x, at.z).toFixed(1), place: this.cur.id }; this.missed.push(m); console.info(`no room for ${m.what} at beat ${m.beat}`); return null; }
     for (const q of L) { const x = best.x + q.dx, z = best.z + q.dz; this.add(q.o, x, z, { ry: q.ry, solid: q.solid, y: y ? y(x, z) : 0 }); T.push({ x, z, c: Math.cos(q.ry), s: Math.sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, place: this.cur }); }
     return best;
   }
@@ -192,12 +194,15 @@ export class World {
   blocked() { const out = []; for (let b = START; b < END; b += 0.05) { if (yAt(b) > 0.5) continue; const p = posAt(b), h = this.hits(p.x, p.z, b); if (h) out.push([+b.toFixed(2), h.o.name || h.o.userData.id]); } return out; }
 }
 // half its width and depth, and its height
-function size(o) { o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); return { hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, H: b.max.y }; }
+const air = (m) => [].concat(m.material).every(t => t && (!t.depthWrite || t.blending === THREE.AdditiveBlending));       // (light drawn as a sheet takes no room)
+function size(o) {
+  o.updateMatrixWorld(true); const b = new THREE.Box3(), q = new THREE.Box3(); o.traverse(m => { if (!m.isMesh || air(m)) return; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }); if (b.isEmpty()) return { hw: 0, hd: 0, H: 0 };
+  return { hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, H: b.max.y }; }
 // what of a thing stands lower than the line is tall, seen from above: [x0, z0, x1, z1] before it is turned
 function foot(o) {
   const v = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), f = [1e9, 1e9, -1e9, -1e9]; const ry = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); M.copy(o.matrixWorld).setPosition(0, 0, 0);
   const px = o.position.x, pz = o.position.z, py = o.position.y;
-  o.traverse(m => { if (!m.isMesh || !m.visible) return; const p = m.geometry.attributes.position, n = m.isInstancedMesh ? m.count : 1;
+  o.traverse(m => { if (!m.isMesh || !m.visible || air(m)) return; const p = m.geometry.attributes.position, n = m.isInstancedMesh ? m.count : 1;
     for (let k = 0; k < n; k++) { if (m.isInstancedMesh) { m.getMatrixAt(k, I); I.premultiply(m.matrixWorld); } else I.copy(m.matrixWorld);
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(I); if (v.y - py > LINE_W || v.y - py < 0.06) continue; f[0] = Math.min(f[0], v.x - px); f[1] = Math.min(f[1], v.z - pz); f[2] = Math.max(f[2], v.x - px); f[3] = Math.max(f[3], v.z - pz); } } });
   o.rotation.y = ry; o.updateMatrixWorld(true); return f[2] < f[0] ? null : f;

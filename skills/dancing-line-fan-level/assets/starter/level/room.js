@@ -6,14 +6,12 @@
 //   settled by world.js group(); between the sets the floor stays open, and that is the way;
 //   far out, walls, windows and tall cases that close the picture at its edges.
 import * as THREE from 'three';
-import { rng, held, tween, ease, canvasTex, tileTex, mat, mesh } from 'models/core.js';
+import { rng, held, tween, ease, canvasTex, mesh } from 'models/core.js';
 import * as M from 'models/room.js';
 import { P, posAt } from '../engine/path.js';
+import { groundMat, PAINT } from '../engine/ground.js';
 
 const PI = Math.PI;
-// planks, eight metres to the tile
-const planks = () => tileTex(1024, 1024, (g, w, h) => { const r = rng(4), n = 9, H = h / n; for (let i = 0; i < n; i++) { let x = -r() * 400; while (x < w) { const L = 330 + r() * 330, k = r(); for (const X of [x, x + w]) { g.fillStyle = `hsl(${20 + k * 8}, ${30 + k * 8}%, ${40 + k * 9}%)`; g.fillRect(X, i * H, L, H); g.fillStyle = 'rgba(40,18,22,.5)'; g.fillRect(X, i * H, 2.5, H); }
-  for (let q = 0; q < 26; q++) { const y = i * H + r() * H, a = 0.03 + r() * 0.07; g.fillStyle = r() < 0.6 ? `rgba(50,22,18,${a})` : `rgba(255,220,180,${a * 0.7})`; g.fillRect(x + r() * L * 0.6, y, 60 + r() * L * 0.5, 1 + r() * 2.5); } x += L; } g.fillStyle = 'rgba(40,18,22,.55)'; g.fillRect(0, i * H, w, 3); } });
 // light drawn on the floor goes out with the distance sooner than the floor itself: else it is left hanging in the dark
 const onFloor = (o) => { const m = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...o }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(fogNear, mix(fogNear, fogFar, 0.62), vFogDepth);'); }; m.customProgramCacheKey = () => 'on floor'; return m; };
 // the light a lamp throws on the floor: drawn, not a light of its own (thirty real ones would cost more than the room)
@@ -25,9 +23,8 @@ function pool(W, x, z, R, k0 = 0) {
 }
 
 export function* room(W) {
-  const r = rng(11), t = planks(); t.repeat.set(1, 1);
-  const g = new THREE.PlaneGeometry(260, 240).rotateX(-PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 32.5, uv.getY(i) * 30);
-  const fm = mat(0xffffff, { map: t, r: 0.55, unique: true }); fm.defines = { ...fm.defines, LOOK_GROUND: '' }; const floor = mesh(g, fm, 0, 0, 0, false); floor.name = 'floor'; W.add(floor, 80, 70); yield;
+  const r = rng(11);
+  const floor = mesh(new THREE.PlaneGeometry(260, 240).rotateX(-PI / 2), groundMat(PAINT.planks, { colour: 0xa06c58 }), 0, 0, 0, false); floor.name = 'floor'; W.add(floor, 80, 70); yield;
 
   // ---- what answers each tap: straight ahead of its corner, near enough to be hit
   const lamp = (o, R = 5.5, on = false) => ({ o, lit: R, on }), kinds = {
@@ -37,8 +34,10 @@ export function* room(W) {
   };
   const ORDER = ['floor', 'books', 'table', 'flower', 'floor', 'box', 'table', 'books', 'flower', 'floor', 'table', 'flower', 'books', 'floor', 'ball', 'flower', 'table'];
   ORDER.forEach((k, n) => {
-    const c = P[n + 1], d = P[n].dir, q = kinds[k](n), a = k === 'table' || k === 'books' ? 2.9 : 2.4, x = c.x + (d === 'A' ? a : 0), z = c.z + (d === 'B' ? a : 0), ry = d === 'A' ? -PI / 2 : PI;
-    W.group([[q.o, 0, 0, ry]], 0, 0, 0, { room: 0.45, reach: 0, spot: { x, z } }); const light = q.lit ? pool(W, x, z, q.lit) : null; W.onTap(c.beat, q.tap || q.o); if (light) W.onTap(c.beat, () => light());
+    const c = P[n + 1], d = P[n].dir, a = k === 'table' || k === 'books' ? 2.9 : 2.4, x = c.x + (d === 'A' ? a : 0), z = c.z + (d === 'B' ? a : 0), ry = d === 'A' ? -PI / 2 : PI;
+    // (a tall thing may come before the camera: then it steps aside a little, or else something low stands there)
+    const put = (q, o) => { q.at = W.group([[q.o, 0, 0, ry]], 0, 0, 0, { room: 0.45, reach: 0, spot: { x, z }, ...o }); return q.at && q; }, q = put(kinds[k](n), { maybe: true }) || put(kinds[k](n), { maybe: true, reach: 1.6 }) || put(kinds.flower(n + 4)); if (!q) return;
+    const light = q.lit ? pool(W, q.at.x, q.at.z, q.lit) : null; W.onTap(c.beat, q.tap || q.o); if (light) W.onTap(c.beat, () => light());
   }); yield;
 
   // ---- the sets. (b, ahead, to the right; negative: to the left)
@@ -49,10 +48,10 @@ export function* room(W) {
   const play = (s, i) => [[M.makeToyCastle({ seed: i }), 0, 0], [M.makeBall({ seed: i }), 2.9, 0.8], [M.makeBox({ seed: i }), -3, -0.4, 0.3], [M.makeCushion({ seed: i }), -2.6, 1.8, 0.4], [M.makeRug({ kind: 2 }), 0, 1, 0, false]];
   const pile = (s, i) => [[M.makeBooks({ seed: i, count: 5 }), 0, 0], [M.makeBooks({ seed: i + 1, count: 3 }), 1.7, 0.6, 0.7], [M.makeBooks({ seed: i + 2, count: 2 }), 0.5, 1.6, -0.4]];
   const green = (s, i) => [[M.makeBasketPlant({ seed: i }), 0, 0], [M.makePotFlower({ seed: i, open: true }), 2.3, 0.9], [M.makePotFlower({ seed: i + 1 }), 1.4, 1.9]];
-  const SETS = [[read, -2.6, 3, 5.4], [play, 0.2, 3, -5], [study, 0.6, 4, 7], [pile, 1.6, 1, -4.4], [green, 2.7, 4, 5], [sleep, 4.4, 6, -9], [read, 6.6, 6, 9], [pile, 7, 2, -5], [play, 9, 3, 8], [study, 10.4, 4, -9], [green, 11.6, 3, 7], [sleep, 13, 6, 10], [read, 14.6, 5, -9], [pile, 15.6, 2, 5], [study, 18, 5, 9], [green, 18.6, 3, -7], [play, 20.6, 3, -8], [read, 22, 6, 9], [pile, 24, 2, -5], [sleep, 25.4, 6, -10], [green, 26, 2, 7], [study, 27.6, 6, 9], [read, 29.4, 5, -8], [play, 31, 4, 8], [pile, 32, 2, -5], [green, 33.4, 3, 7]];
+  const SETS = [[read, -2.6, 3, 5.4], [play, 0.2, 3, -5], [study, 0.6, 4, 7], [pile, 1.6, 1, -4.4], [green, 2.7, 4, 5], [sleep, 4.4, 6, -9], [read, 6.6, 6, 9], [pile, 7, 2, -5], [play, 9, 3, 8], [study, 10.4, 4, -9], [green, 11.6, 3, 7], [sleep, 13, 6, 10], [read, 14.6, 5, -9], [pile, 15.6, 2, 5], [study, 18, 5, 9], [green, 18.6, 3, -7], [play, 20.6, 3, -8], [read, 22, 6, 9], [pile, 24, 2, -5], [green, 26, 2, 7], [study, 27.6, 6, 9], [read, 29.4, 5, -8], [play, 31, 4, 8], [pile, 32, 2, -5], [green, 33.4, 3, 7]];
   let i = 0; for (const [make, b, f, s] of SETS) { const L = make(Math.sign(s), ++i), at = W.group(L, b, f, s, { ry: toward(s) + (r() - 0.5) * 0.3 }); if (at) for (const [o] of L) if (o.userData.lit) pool(W, o.position.x, o.position.z, 5, 1); yield; }
   // small things by themselves, where the floor would lie bare; thrown down, not in rows
-  for (let n = 0; n < 46; n++) { const b = -4 + n * 0.86 + r() * 0.5, s = r() < 0.5 ? -1 : 1, k = r(), o = k < 0.4 ? M.makeBooks({ seed: 30 + n, count: 1 + Math.floor(r() * 3) }) : k < 0.6 ? M.makeCushion({ seed: n }) : k < 0.78 ? M.makePotFlower({ seed: n, open: r() < 0.4 }) : M.makeBox({ seed: n }); W.group([[o, 0, 0, r() * 6.3]], b, r() * 5, s * (2.4 + r() * 7), { reach: 1.5, room: 0.6 }); if (n % 8 === 7) yield; }
+  for (let n = 0; n < 46; n++) { const b = -4 + n * 0.86 + r() * 0.5, s = r() < 0.5 ? -1 : 1, k = r(), o = k < 0.4 ? M.makeBooks({ seed: 30 + n, count: 1 + Math.floor(r() * 3) }) : k < 0.6 ? M.makeCushion({ seed: n + 1 }) : k < 0.78 ? M.makePotFlower({ seed: n + 1, open: r() < 0.4 }) : M.makeBox({ seed: n + 1 }); W.group([[o, 0, 0, r() * 6.3]], b, r() * 5, s * (2.4 + r() * 7), { reach: 1.5, room: 0.6, maybe: true }); if (n % 8 === 7) yield; }
 
   // ---- the walls: tall things far out on both sides, facing us. Behind the windows it is night, and slowly gets light: the
   // next place is told before it comes
@@ -63,6 +62,6 @@ export function* room(W) {
   W.each((b) => { const k = Math.min(1, Math.max(0, (b - 14) / 17)); for (const m of panes) { m.emissive.copy(dark).lerp(dawn, k); m.emissiveIntensity = 0.5 + 0.6 * k; } beam.color.copy(moon).lerp(sun, k); beam.opacity = 0.42 + 0.1 * k; });
   let n = 0; for (let b = -5; b < 35; b += 0.95) for (const s of [-1, 1]) {
     const k = (n++ * 7) % 5, o = k === 0 || k === 3 ? night(M.makeWindow({ seed: n })) : k === 1 ? M.makeBookcase({ seed: n }) : k === 2 ? M.makeWall({ height: 9 }) : M.makeWardrobe({ seed: n });
-    const p = W.group([[o, 0, 0]], b, 7, s * 13, { ry: toward(s), reach: 5, room: 3 }); if (p && (k === 0 || k === 3)) shine(p, toward(s)); if (n % 4 === 0) yield;
+    const p = W.group([[o, 0, 0]], b, 7, s * 13, { ry: toward(s), reach: 5, room: 3, maybe: true }); if (p && (k === 0 || k === 3)) shine(p, toward(s)); if (n % 4 === 0) yield;
   }
 }

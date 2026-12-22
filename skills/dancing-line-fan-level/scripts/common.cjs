@@ -70,12 +70,15 @@ async function openGame(browser, url, q, o = {}) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   if (o.clock) await page.addInitScript(clockScript, 1000 / 30);
   if (o.adapter) await page.addInitScript({ path: path.resolve(o.adapter) });
+  // (an error while the level is built would else be waited for in silence)
+  let broke; const broken = new Promise((_, no) => { broke = (e) => no(new Error('the page broke while loading: ' + (e.stack || e.message))); }); broken.catch(() => {}); page.on('pageerror', broke); const until = (p) => Promise.race([p, broken]);
   await page.goto(withFlags(url, q));
-  await page.waitForFunction(() => window.__review && window.__review.scene && window.__review.camera, null, { timeout: o.timeout || 110000, polling: 100 });
+  await until(page.waitForFunction(() => window.__review && window.__review.scene && window.__review.camera, null, { timeout: o.timeout || 110000, polling: 100 }));
   if (o.clock) {        // (no drawing between the pictures we want)
     await page.evaluate(() => { const R = window.__review.renderer; if (!R || R.__own) return; R.__own = R.render.bind(R); R.render = (...a) => { if (window.__clock.draw) R.__own(...a); }; });
-    await page.waitForFunction(() => { const V = window.__review, s = V.state ? V.state() : 'play'; return s !== 'load' && s !== 'loading'; }, null, { timeout: 110000, polling: 100 });
+    await until(page.waitForFunction(() => { const V = window.__review, s = V.state ? V.state() : 'play'; return s !== 'load' && s !== 'loading'; }, null, { timeout: 110000, polling: 100 }));
   }
+  page.off('pageerror', broke);
   return { page, errors };
 }
 
@@ -89,4 +92,6 @@ const fromBar = (beat, bpb = 4, lead = 2.5) => Math.max(1, Math.floor((beat - le
 
 function ensureDir(prefix) { const d = prefix.endsWith('/') ? prefix : path.dirname(prefix); fs.mkdirSync(d, { recursive: true }); }
 
-module.exports = { flags, beatList, size, launch, withFlags, openGame, advance, shoot, wait, settle, state, fromBar, ensureDir };
+// what the level wanted to set out and could find no room for (world.js group)
+const missed = async (page) => { const L = await page.evaluate(() => window.__review.missed ? window.__review.missed() : []); for (const m of L) console.log(`no room for ${m.what}: ${m.place}, beat ${m.beat}, ${m.side} m from the way. Move it, make it smaller, or give it more reach`); return L; };
+module.exports = { flags, beatList, size, launch, withFlags, openGame, advance, shoot, wait, settle, state, fromBar, missed, ensureDir };

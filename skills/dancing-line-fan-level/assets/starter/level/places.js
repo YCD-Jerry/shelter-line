@@ -6,8 +6,9 @@ import { garden } from './garden.js';
 //
 // from: the beat its front reaches the line (its first tap should come a little later). keys: [beat, light, finish]: a
 // place may have several, the light goes over from one to the next. Light: sun colour, strength k, and where it stands
-// (x, z, at height 34: behind or beside the picture, never behind the camera); sky and ground fill the shade; air is
-// the fog and the horizon (airK: brighter than white, for a haze that glows). Finish: engine/look.js
+// (x, z, at height 34). The camera looks along +x +z: a sun with x + z above 0 stands beside the picture or beyond it, and
+// the shadows show; with x + z well below 0 it stands behind the camera, every shadow hides, and the picture goes flat.
+// sky and ground fill the shade; air is the fog and the horizon (airK: brighter than white, for a haze that glows). Finish: engine/look.js
 const NIGHT = { sun: { colour: 0x8f9df0, k: 1.5, x: 30, z: -24 }, sky: 0x8087d8, ground: 0x4a3560, hemi: 0.62, air: 0x2c2450, top: 0x1a1738, exposure: 1.0, bloom: 0.75, aces: 0.4, sat: 1.06, fog: [26, 80] };
 const LAMPS = { ...NIGHT, sun: { colour: 0xb7a4ee, k: 1.7, x: 30, z: -24 }, sky: 0xa58fd8, ground: 0x84506a, hemi: 0.8, air: 0x45305e, top: 0x272046 };
 const MORNING = { sun: { colour: 0xffe2b4, k: 3.6, x: 52, z: -16 }, sky: 0xb9d2f6, ground: 0x5f6e3c, hemi: 0.84, air: 0xfff3dc, airK: 2, top: 0x9cc8ee, exposure: 1.14, bloom: 0.45, aces: 0.35, sat: 1.08, fog: [44, 170] };
