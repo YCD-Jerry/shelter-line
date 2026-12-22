@@ -103,9 +103,9 @@ def leg_shape(D, s):
     low = q[:, 1] < 0.12; y = q[:, 1]; sit = np.where(low, 0.12 - 0.12 * np.tanh((0.12 - y) / 0.12), y); out = sm(0.35, 0.0, y)       # it lies on its own weight: flat below, wider for it
     q[:, 1] = sit; q[:, 0] += s * 0.02 * out; return q, np.maximum(hip, rim)
 
-def stitch(name, group, way, out, w, cloth):       # one stitch: a narrow strip lying on the cloth, way: places, out: directions
+def stitch(name, group, way, out, w, cloth, lift=0.006):       # one stitch: a narrow strip lying on the cloth, way: places, out: directions
     way, out = np.asarray(way, float), np.asarray(out, float); out = out / np.linalg.norm(out, axis=1, keepdims=True); t = np.gradient(way, axis=0); b = np.cross(out, t); b /= np.linalg.norm(b, axis=1, keepdims=True); m = len(way)
-    k = w * (0.35 + 0.65 * np.sin(np.linspace(0.12, np.pi - 0.12, m)))[:, None]; P = np.concatenate([way + b * k, way - b * k]) + np.concatenate([out, out]) * 0.006; F = []
+    k = w * (0.35 + 0.65 * np.sin(np.linspace(0.12, np.pi - 0.12, m)))[:, None]; P = np.concatenate([way + b * k, way - b * k]) + np.concatenate([out, out]) * lift; F = []
     for i in range(m - 1): F += [[i, m + i, i + 1], [i + 1, m + i, m + i + 1]]
     q = part(name, group, P, F, cloth, False); q['N'] = np.concatenate([out, out]); return q
 def on(shape, D, *a):          # places on a shape and which way is out there, for directions D
@@ -123,6 +123,7 @@ def tube(pts, r, n=6, closed=False):
     if not closed:
         for k in range(1, n - 1): F += [[0, k + 1, k], [(m - 1) * n, (m - 1) * n + k, (m - 1) * n + k + 1]]
     return np.array(P), np.array(F)
+SEAMWAY, MOUTH = [], []
 def build():
     D, F = ball(44, 28); part('head', 'head', head_shape(D) + HC, F, FUR)
     D, F = ball(32, 18); part('muzzle', 'head', superq(D, 2.2) * MR + MC + HC, F, CREAM)
@@ -133,9 +134,9 @@ def build():
         D, F = ball(36, 26); q, c = leg_shape(D, s); part('leg', 'body', q, F, FUR)['crease'] = c
         for i in range(13):                         # the sole's stitches
             a = (i + np.linspace(-0.27, 0.27, 4)) / 13 * 2 * np.pi; b = np.arccos(0.80); P, N = on(leg_shape, np.stack([np.sin(b) * np.sin(a), np.cos(b) + 0 * a, np.sin(b) * np.cos(a)], 1), s); c0 = np.array([s * 0.95, 0.43, 1.0]); N *= np.sign((N * (P - c0)).sum(1))[:, None]
-            if P[:, 1].min() > 0.06: stitch('stitch', 'body', P, N, 0.0085, SEAM)
+            if P[:, 1].min() > 0.06: stitch('stitch', 'body', P, N, 0.0100, SEAM, 0.024)
         for a0, y0, y1 in ((-0.50, -0.42, -0.10), (-0.02, -0.40, 0.02), (0.44, -0.42, -0.13)):               # and where the ear is drawn together
-            y = np.linspace(y0, y1, 5); x = np.tan(a0) * (0.95 - y); D = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0.02, 1))], 1); P, N = on(ear, D, s); N *= np.sign(N[:, 2])[:, None]; stitch('stitch', 'earR' if s > 0 else 'earL', P, N, 0.0095, SEAM)
+            y = np.linspace(y0, y1, 5); x = np.tan(a0) * (0.95 - y); D = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0.02, 1))], 1); P, N = on(ear, D, s); N *= np.sign(N[:, 2])[:, None]; stitch('stitch', 'earR' if s > 0 else 'earL', P, N, 0.0110, SEAM, 0.022)
     D, F = ball(28, 18); part('trunk', 'body', body_at(D), F, FUR)
     # the seam round the muzzle: a thin brown thread where it is sewn to the head
     T = bvh(PARTS[0]['P'], PARTS[0]['F']); S = []
@@ -146,16 +147,16 @@ def build():
             if signed(T, [q])[0] > 0: lo = m
             else: hi = m
         S.append(q)
-    SEAMWAY = np.array(S)
+    SEAMWAY[:] = S
     # the nose: a soft wedge of stitches, wide and low
     D, F = ball(16, 8); x = D[:, 0] * 0.165; y = -0.105 + D[:, 1] * 0.045 * (1 - 0.35 * D[:, 0] ** 2) + 0.012 * D[:, 0] ** 2
-    part('nose', 'head', np.stack([x, y, muz_z(x, y) - 0.012 + D[:, 2] * 0.04], 1) + HC, F, THREAD, False)
+    part('nose', 'head', np.stack([x, y, muz_z(x, y) - 0.002 + D[:, 2] * 0.046], 1) + HC, F, THREAD, False)
     # the frown: two stitches, the right one longer, as in the film
     k = np.linspace(0, 1, 17); L, A, B = np.array([-0.135, -0.575]), np.array([-0.030, -0.385]), np.array([0.205, -0.580])
     way = np.where(k[:, None] < 0.5, L + (A - L) * (k[:, None] * 2) , A + (B - A) * (k[:, None] * 2 - 1))
     way0 = way; way = (np.roll(way, 1, 0) + 2 * way + np.roll(way, -1, 0)) / 4 * ((k > 0) & (k < 1))[:, None] + way * ((k == 0) | (k == 1))[:, None]       # (no hard point)
     way[:, 1] += 0.016 * np.sin(k * 2 * np.pi) ** 2                                         # each stitch bows out a little
-    P, F = tube(np.stack([way[:, 0], way[:, 1], muz_z(way[:, 0], way[:, 1], 0.004)], 1) + HC, 0.0175); part('mouth', 'head', P, F, THREAD, False)
+    P, F = tube(np.stack([way[:, 0], way[:, 1], muz_z(way[:, 0], way[:, 1], 0.016)], 1) + HC, 0.0190); MOUTH[:] = list(np.stack([way[:, 0], way[:, 1], muz_z(way[:, 0], way[:, 1])], 1) + HC); part('mouth', 'head', P, F, THREAD, False)
     P, F = tube(SEAMWAY, 0.0072, 4, True); part('seam', 'head', P, F, SEAM, False)
 
 # ---------------------------------------------------------------- the tee: rings round the body and the shoulders, a little loose, a few soft folds
@@ -209,12 +210,27 @@ def bake(P, N, tree, rays=64, far=0.9):
             h = tree.ray_cast(q, Vector(w), far); s += 1 if h[0] is None else (h[3] / far) ** 0.7
         o[i] = s / rays
     return o
+def pile(q, trunk):           # how long the plush stands at each corner, 0 .. 1: short where something is sewn on, none under the shirt
+    P, n = q['P'], q['name']; near = lambda pts, a, b, k: k + (1 - k) * sm(a, b, np.min(np.linalg.norm(P[:, None] - np.asarray(pts)[None], axis=2), axis=1))
+    if n not in ('head', 'muzzle', 'ear', 'arm', 'leg', 'trunk'): return np.zeros(len(P))
+    l = (0.55 if n == 'muzzle' else 1.0) * (1 - 0.65 * q.get('crease', np.zeros(len(P))))
+    if n in ('head', 'muzzle'):
+        eyes = [np.array(e[:3]) + HC for e in EYES]; l = l * near(SEAMWAY, 0.02, 0.17, 0.32) * near(eyes, 0.12, 0.27, 0.30)
+    if n == 'muzzle': x = np.linspace(-0.15, 0.15, 9); l = l * near(MOUTH, 0.03, 0.14, 0.3) * near(np.stack([x, 0 * x - 0.105, muz_z(x, 0 * x - 0.105)], 1) + HC, 0.06, 0.18, 0.3)
+    if n == 'arm': l = l * sm(-0.35, -0.48, arm_local(P, 1 if q['group'] == 'armR' else -1)[:, 1])
+    if n == 'trunk': l = l * sm(0.66, 0.54, P[:, 1])
+    if n == 'leg': l = l * np.maximum(sm(0.02, 0.12, signed(trunk, P)), sm(0.62, 0.50, P[:, 1]))
+    return l
+EYES = []
 def main():
     build(); tee()
     allP = np.concatenate([q['P'] for q in PARTS if q['occl']]); off = 0; allF = []
     for q in PARTS:
         if q['occl']: allF.append(q['F'] + off); off += len(q['P'])
     allP = np.concatenate([allP, [[-9, 0, -9], [9, 0, -9], [9, 0, 9], [-9, 0, 9]]]); allF.append(np.array([[0, 2, 1], [0, 3, 2]]) + off); tree = bvh(allP, np.concatenate(allF))
+    T0 = bvh(PARTS[0]['P'], PARTS[0]['F']); trunk = next(q for q in PARTS if q['name'] == 'trunk'); trunk = bvh(trunk['P'], trunk['F'])
+    for s in (-1, 1):                                # the eyes rest on the head just over the muzzle
+        x, y = s * EYE[0], EYE[1]; h = T0.ray_cast(Vector((x, HC[1] + y, 4)), Vector((0, 0, -1))); EYES.append([round(v, 4) for v in (h[0] - Vector(HC))] + [round(v, 4) for v in h[1]])
     solid = [(q, bvh(q['P'], q['F'])) for q in PARTS if q['name'] in ('head', 'muzzle', 'ear', 'trunk', 'leg', 'arm')]
     for q in PARTS:
         q['N'] = q['N'] if 'N' in q else normals(q['P'], q['F']); inside = np.zeros(len(q['P']))
@@ -224,16 +240,16 @@ def main():
         ao = bake(q['P'], q['N'], tree) if q['occl'] else np.ones(len(q['P'])); ao = np.where(inside < -0.004, np.maximum(ao, 0.52), ao)
         if q['name'] == 'sleeve': ao = np.maximum(ao, 0.70 * sm(-0.10, 0.0, arm_local(q['P'], 1 if q['group'] == 'armR' else -1)[:, 1]))       # (the top of the sleeve comes out when the arms fly up)
         if q['name'] == 'trunk': inside = np.where(q['P'][:, 1] > 0.95, -1, inside)
-        ao = ao * (1 - 0.42 * q.get('crease', 0)); k = sm(0.12, 0.80, ao)[:, None]; c, d = np.array(COL[q['cloth']]), np.array(DIP[q['cloth']]); q['C'] = c * (d + (1 - d) * k)
+        ao = ao * (1 - 0.42 * q.get('crease', 0)); k = sm(0.12, 0.80, ao)[:, None]; c, d = np.array(COL[q['cloth']]), np.array(DIP[q['cloth']]); q['C'] = c * (d + (1 - d) * k); q['L'] = pile(q, trunk)
         q['F'] = q['F'][~(inside[q['F']] < -0.05).all(1)]
     groups = {}
     for q in PARTS:
-        name, F = q['group'], q['F']; u, inv = np.unique(F, return_inverse=True); e = groups.setdefault(name, dict(P=[], N=[], C=[], F=[], n=0)); piv = PIV.get(name, np.zeros(3))
-        e['P'].append(q['P'][u] - piv); e['N'].append(q['N'][u]); e['C'].append(q['C'][u]); e['F'].append(inv.reshape(-1, 3) + e['n']); e['n'] += len(u)
+        name, F = q['group'], q['F']; u, inv = np.unique(F, return_inverse=True); e = groups.setdefault(name, dict(P=[], N=[], C=[], L=[], F=[], n=0)); piv = PIV.get(name, np.zeros(3))
+        e['P'].append(q['P'][u] - piv); e['N'].append(q['N'][u]); e['C'].append(q['C'][u]); e['L'].append(q['L'][u]); e['F'].append(inv.reshape(-1, 3) + e['n']); e['n'] += len(u)
     b64 = lambda a: base64.b64encode(a.tobytes()).decode(); out = {}; tris = 0
     for k, e in groups.items():
-        P, N, C, F = [np.concatenate(e[c]) for c in 'PNCF']; tris += len(F); print(k, len(P), len(F))
-        out[k] = dict(p=b64(np.round(P * 8000).astype('<i2')), n=b64(np.round(N * 127).astype('i1')), c=b64(np.round(np.sqrt(np.clip(C, 0, 1)) * 255).astype('u1')), i=b64(F.astype('<u2')), at=np.round(PIV.get(k, np.zeros(3)), 4).tolist())
+        P, N, C, L, F = [np.concatenate(e[c]) for c in 'PNCLF']; H = F[(L[F] > 0.02).any(1)]; tris += len(F); print(k, len(P), len(F))
+        out[k] = dict(p=b64(np.round(P * 8000).astype('<i2')), n=b64(np.round(N * 127).astype('i1')), c=b64(np.round(np.sqrt(np.clip(C, 0, 1)) * 255).astype('u1')), i=b64(F.astype('<u2')), l=b64(np.round(L * 255).astype('u1')), h=b64(H.astype('<u2')), at=np.round(PIV.get(k, np.zeros(3)), 4).tolist())
     # the chest: where the label lies on the cloth, a grid of places
     T = bvh(*[next(q for q in PARTS if q['name'] == 'tee')[k] for k in 'PF']); L = []
     for j in range(7):
@@ -242,10 +258,7 @@ def main():
     L = np.array(L).reshape(7, 11, 3)
     for _ in range(3): z = np.pad(L[:, :, 2], 1, 'edge'); L[:, :, 2] = np.maximum(L[:, :, 2], (z[:-2, 1:-1] + z[2:, 1:-1] + z[1:-1, :-2] + z[1:-1, 2:]) / 4)
     L[:, :, 2] += 0.012; out['label'] = dict(p=b64(np.round(L.reshape(-1, 3) * 8000).astype('<i2')), w=11, h=7)
-    ey = []
-    for s in (-1, 1):                                # the eyes rest on the head just over the muzzle
-        x, y = s * EYE[0], EYE[1]; h = solid[0][1].ray_cast(Vector((x, HC[1] + y, 4)), Vector((0, 0, -1))); ey.append([round(v, 4) for v in (h[0] - Vector(HC))] + [round(v, 4) for v in h[1]])
-    out['eyes'] = ey
+    out['eyes'] = EYES
     with open(OUT, 'w') as f: f.write('// made by art/blender/bear.py: her bear (places in 1/8000, directions in 1/127, square roots of the colours in 1/255)\nexport default ' + json.dumps(out, separators=(',', ':')) + ';\n')
     print('triangles', tris, 'bytes', os.path.getsize(OUT))
 EYE = (0.375, 0.092)

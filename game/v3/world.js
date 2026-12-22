@@ -471,7 +471,7 @@ function cottonTex() {      // a soft cotton weave: faint threads both ways, a l
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })());
 }
 // her bear: models_bear.js (modelled in Blender, art/blender/bear.py)
-const makeBear = () => buildBear({ canvasTex, tween });
+const makeBear = () => buildBear({ canvasTex, tween }, { low: LOOKCFG.low });
 
 function makeRoundTable(r) {
   const g = new THREE.Group();
