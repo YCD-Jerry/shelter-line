@@ -340,12 +340,13 @@ function makeLamp(r, scale = 1.0) {
   } };
 }
 
+// (the telescope is built in models_room.js)
+const roomLib = () => ({ mesh, mat, rbox, rboxLite, glow, tween, COL, rug, flare, makeBooks, checkTex, letterTex, blockDecalGeo, ballGeo });
+
 function makeCushion(r) {
   const g = new THREE.Group(), c = r() < 0.5 ? 0 : 1;
   const body = mesh(softCushion(1.9, 0.72, 1.9), mat(c ? 0xffffff : COL.blush, { map: cushionTex(c ? 1 : 3), r: 0.95 })); body.position.y = 0.35;
   body.add(mesh(MO.pipingGeo(1.9, 0.72, 1.9), coverMat(COL.rose)));
-// (the telescope is built in models_room.js)
-const roomLib = () => ({ mesh, mat, rbox, rboxLite, glow, tween, COL, rug, flare, makeBooks, checkTex, letterTex, blockDecalGeo, ballGeo });
   g.add(body); g.rotation.y = (r() - 0.5) * 0.4;
   return { g, w: 2.0, d: 2.0, h: 0.62, kind: 'cushion', react() {
     tween(0.45, k => { const s = 1 - 0.35 * Math.exp(-7 * k) * Math.cos(12 * k); body.scale.set(2 - s, s, 2 - s); body.position.y = 0.35 * s; });
