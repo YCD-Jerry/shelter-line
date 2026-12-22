@@ -34,7 +34,7 @@ export function lineMat(who, other = false, side = 0.32) {
       vec3 lnC = mix(uLnA, uLnC, lnK); diffuseColor.rgb = lnC; ${other ? 'diffuseColor.a = mix(0.3, 1.0, uLnG);' : ''}`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float tl = smoothstep(0.3, 0.8, vLnY); totalEmissiveRadiance *= lnC * mix(${side.toFixed(2)}, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl);`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.directDiffuse *= uLnSun; reflectedLight.directSpecular *= uLnSun;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n if (uLnQ > 0.0) { vec3 q = sideShade(gl_FragCoord.xy * uLnP.zw, uLnP.xy, uLnQ); gl_FragColor.rgb /= pow(q, vec3(1.25)); }');
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n if (uLnQ > 0.0) { vec3 q = sideShade(gl_FragCoord.xy * uLnP.zw, uLnP.xy, uLnQ); gl_FragColor.rgb = min(gl_FragColor.rgb / pow(q, vec3(1.25)), max(gl_FragColor.rgb, vec3(0.94))); }');
   };
   m.customProgramCacheKey = () => 'line' + side + other; return m;
 }
