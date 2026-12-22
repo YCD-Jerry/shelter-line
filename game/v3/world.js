@@ -2009,9 +2009,9 @@ function tatamiTex() {
 // bar 70.7: the ground under the cherries: soft moss and earth, thick with fallen petals
 function sakuraPathTex() {
   return SAKPT || (SAKPT = (() => { const t = canvasTex(512, 512, (g, W) => {
-    const r = rng(7202); g.fillStyle = '#8c8a5a'; g.fillRect(0, 0, W, W);
+    const r = rng(7202); g.fillStyle = '#5f7444'; g.fillRect(0, 0, W, W);
     for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * W, R = 20 + r() * 70, gr = g.createRadialGradient(x, y, 0, x, y, R), c = r();
-      gr.addColorStop(0, c < 0.4 ? 'rgba(110,140,70,.55)' : c < 0.75 ? 'rgba(150,128,96,.5)' : 'rgba(120,150,84,.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+      gr.addColorStop(0, c < 0.4 ? 'rgba(70,110,52,.6)' : c < 0.6 ? 'rgba(120,104,84,.45)' : 'rgba(92,132,64,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
     for (let i = 0; i < 2600; i++) { const c = 60 + r() * 60; g.fillStyle = `rgba(${c + 20},${c + 40},${c},.35)`; g.fillRect(r() * W, r() * W, 1 + r() * 2, 1 + r() * 2); }
     for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * W, a = r() * 3.14, p = r();
       g.fillStyle = p < 0.55 ? '#f6c8d8' : p < 0.85 ? '#fbe2ea' : '#e8a0bc'; g.beginPath(); g.ellipse(x, y, 2.6 + r() * 1.6, 1.6 + r(), a, 0, 6.29); g.fill(); }
@@ -3250,10 +3250,10 @@ export class World {
       { b: 272, ...WASHI_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
       { b: 278.74, ...WASHI_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
       // bars 70.7-71.6: under the cherries, soft spring light, pink haze; bar 71.7 white
-      { b: 278.75, sun: [0xfff0e4, 2.9, -20, -24], hs: 0xf8dcee, hg: 0x5a6a48, hi: 0.92, bg: 0xf2d4e4, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.04, fog: [26, 105] },
-      { b: 282.74, sun: [0xfff0e4, 2.9, -20, -24], hs: 0xf8dcee, hg: 0x5a6a48, hi: 0.92, bg: 0xf2d4e4, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.42, sat: 1.04, fog: [26, 105] },
-      { b: 282.75, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
-      { b: 284, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
+      { b: 278.75, sun: [0xfff0e4, 3.9, -26, -22], hs: 0xc8b4f0, hg: 0x3a3450, hi: 0.74, bg: 0xf6e2ee, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.7, aces: 0.42, sat: 1.1, fog: [20, 74] },
+      { b: 282.74, sun: [0xfff0e4, 3.9, -26, -22], hs: 0xc8b4f0, hg: 0x3a3450, hi: 0.74, bg: 0xf6e2ee, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.7, aces: 0.42, sat: 1.1, fog: [20, 74] },
+      { b: 282.75, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.24, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
+      { b: 284, sun: [0xffffff, 2.2, -10, -20], hs: 0xffffff, hg: 0xdcd2e4, hi: 1.15, bg: 0xfbf8fb, cloud: [0xffffff, 0], ex: 1.24, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.3, sat: 0.96, fog: [40, 150] },
       // bar 72: falling (round 16, Jerry 2026-12-21, the film's petal tunnel: white light in the middle, the colour all in the petal walls)
       { b: 286.6, sun: [0xf6f0ff, 2.4, -12, -20], hs: 0xfff0fc, hg: 0x8a3aa8, hi: 1.05, bg: 0xfbf0fa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.85, aces: 0.34, sat: 1.12, fog: [34, 150] },
       { b: 290.49, sun: [0xf6f0ff, 2.4, -12, -20], hs: 0xfff0fc, hg: 0x8a3aa8, hi: 1.05, bg: 0xfbf0fa, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.85, aces: 0.34, sat: 1.12, fog: [34, 150] },
@@ -4078,9 +4078,9 @@ export class World {
       const h = (a, b) => hash01(a * 1.7 + 0.3, b * 2.3 + 0.7);
       return (h(i, j) * (1 - sx) + h(i + 1, j) * sx) * (1 - sz) + (h(i, j + 1) * (1 - sx) + h(i + 1, j + 1) * sx) * sz; };
     const hiH = this[O.name] = (x, z) => {
-      const d = dAt(x, z) + (vn(x / 5.5, z / 5.5) - 0.5) * 2.2 + (vn(x / 2.6 + 9, z / 2.6) - 0.5) * 0.35;
+      const d0 = dAt(x, z), nw = O.blend ? clamp(d0 / 3, 0, 1) : 1, d = d0 + ((vn(x / 5.5, z / 5.5) - 0.5) * 2.2 + (vn(x / 2.6 + 9, z / 2.6) - 0.5) * 0.35) * nw;      // (at the foot of the hill no wander: its sheet ends there, and must lie on the ground)
       let t = Math.min(1, Math.max(0, (d - 0.2) / (O.Wat ? O.Wat(x, z) : W)));
-      if (t < 1) t = Math.max(t, Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)));   // flat where the line runs
+      if (t < 1) { const c = Math.min(1, Math.max(0, (4.4 - distToPath(P, x, z, flat[0], flat[1])) / 2.2)); t = O.blend ? 1 - (1 - t) * (1 - c * c * (3 - 2 * c)) : Math.max(t, c); }   // flat where the line runs
       const r = 1 - Math.pow(1 - t, O.lip || 2.4);                                          // a rounded lip, a steep fall, a little foot
       return BOT + (TOP - BOT) * (r * 0.9 + t * t * (3 - 2 * t) * 0.1);
     };
@@ -4112,6 +4112,15 @@ export class World {
         }
       }
     }
+    if (O.blend) {              // where the sheet ends above the low ground (by the stones), a rock face goes down from its edge
+      const isH = (i, j) => { const ci = Math.floor((bx0 + (i + 0.5) * S - x0) / CELL), cj = Math.floor((bz0 + (j + 0.5) * S - z0) / CELL); return ci >= 0 && cj >= 0 && ci < nx && cj < nz && !!is8[ci * nz + cj]; };
+      const face = (i0, j0, i1, j1) => { const h0 = hG(i0, j0), h1 = hG(i1, j1); if (Math.max(h0, h1) < 1.1) return; const N = Math.max(1, Math.ceil(Math.max(h0, h1) / 1.3)), xa = bx0 + i0 * S, za = bz0 + j0 * S, xb = bx0 + i1 * S, zb = bz0 + j1 * S;
+        const pt = (x, z, h, k) => { const f = k / N, y = h * (1 - f), w = k ? 0.9 * Math.min(1, h / 3) : 0; return [x + (vn(x * 0.9 + 3, y * 0.7 + z * 0.9) - 0.5) * w, y - (k === N ? 0.2 : 0), z + (vn(z * 0.9 + 11, y * 0.7 + x * 0.9) - 0.5) * w]; }, wb = Math.min(O.early || 1e9, waveBeat(xa, za));
+        for (let k = 0; k < N; k++) { const a = pt(xa, za, h0, k), b = pt(xb, zb, h1, k), c = pt(xb, zb, h1, k + 1), d = pt(xa, za, h0, k + 1);
+          for (const T of [[a, b, c], [a, c, d]]) { const hh = hash01(Math.floor(T[0][0] * 0.8 + k), Math.floor(T[0][2] * 0.8)); col.set([0xd8cdb8, 0xcabfa8, 0xe2d8c4, 0xbfb298][Math.floor(hh * 4)]).multiplyScalar(0.85 + 0.25 * hash01(T[1][0] * 3.1, T[2][1] * 1.7)); for (const Q of T) { ep.push(...Q); ec.push(col.r, col.g, col.b); ew.push(wb); } } } };
+      for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { if (!isH(i, j)) continue;
+        if (!isH(i - 1, j)) face(i, j, i, j + 1); if (!isH(i + 1, j)) face(i + 1, j + 1, i + 1, j); if (!isH(i, j - 1)) face(i + 1, j, i, j); if (!isH(i, j + 1)) face(i, j + 1, i + 1, j + 1); }
+    }
     const mk = (pos, attrs, mat) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       for (const [k, v, n] of attrs) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
@@ -4119,7 +4128,7 @@ export class World {
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = !!O.shadow; m.frustumCulled = false; m.visible = false; this.root.add(m); store.push(m); return m;
     };
     if (gp.length) mk(gp, [['uv', guv, 2], ['aWb', gw, 1], ['normal', gnrm, 3]], gm);
-    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 })));
+    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: O.blend ? THREE.DoubleSide : THREE.FrontSide })));
   }
 
   // ------------------------------------------------------------ placing things
@@ -8067,7 +8076,7 @@ export class World {
         const rf = mesh(hipRoofGeo(2 * HW + 2.2, 1.9, 0.75), roofM, 0, HG - 0.14, 0); g.add(rf);
         const lm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
         const L = mesh(geo('doorLight', () => new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)), lm, 0, 0.1, 0.05, false); L.scale.set(2 * HW - 0.4, HG - 1.5, 1); L.renderOrder = 5; g.add(L);
-        const h = glow(0xffffff, 16, 0.85); h.position.set(0, 1.8, -0.6); g.add(h);
+        const h = glow(0xffffff, 11, 0.8); h.position.set(0, 3.6, -0.6); g.add(h);
         // the hedge either side: leafy masses (round 19 pass 2: the row of dark green spheres read as a caterpillar of pills)
         const hl = MATS.get('hedgeCard') || (MATS.set('hedgeCard', setWind(PL.leafMat(PL.leafTex([0x3e6a36, 0x4a7a3e, 0x35603a, 0x5a8a46], 'small', 7)), 0.03, 2, 1.2)), MATS.get('hedgeCard'));
         for (const s of [-1, 1]) for (let x = HW + 0.7; x < HW + 12.5; x += 0.95 + r() * 0.35) {
@@ -8113,7 +8122,7 @@ export class World {
         // the cells that lift away (a few of them faintly coloured: the film's coloured pixels on the white floor)
         { const L = [], cc = new THREE.Color();
           for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (inC(i, j) && !inI(i, j)) { const x = cx(i), z = cz(j), d = distToPath(P, x, z, FALL - 0.45, this.endBeat + 3);
-            L.push({ x, z, dn: d < 7, dl: 0.05 + clamp((d - 1) / 16, 0, 1) * 0.7 + r() * 0.25, sp: 0.75 + r() * 0.5, ax: r() - 0.5, az: r() - 0.5, col: r() < 0.12 ? PIXC[Math.floor(r() * PIXC.length)] : [0xfbf9fc, 0xf6f2f8, 0xfdfbfd][Math.floor(r() * 3)] }); }
+            L.push({ x, z, dn: d < 7, dl: 0.05 + clamp((d - 1) / 16, 0, 1) * 0.7 + r() * 0.25, sp: 0.75 + r() * 0.5, ax: r() - 0.5, az: r() - 0.5, col: r() < 0.1 ? [0xff9aa8, 0xffc27a, 0xffe07a, 0xffb8c8, 0xa9dcf6][Math.floor(r() * 5)] : [0xfbf9fc, 0xf6f2f8, 0xfdfbfd][Math.floor(r() * 3)] }); }
           if (L.length) { const im = new THREE.InstancedMesh(UNITB(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), L.length); L.forEach((c, k) => im.setColorAt(k, cc.set(c.col)));
             im.frustumCulled = false; im.visible = false; im.receiveShadow = true; this.root.add(im); this.fallTiles = { im, L }; }
         }
@@ -8141,17 +8150,18 @@ export class World {
           im.frustumCulled = false; im.renderOrder = 4; im.visible = false; this.root.add(im); this.crack = im;
         }
       }
-      // rows of coloured pixels hanging in the white, long dotted lines at many heights (the film, bar 71.9), drawn out
-      // from the near end; and little coloured tiles on the floor
-      const cubes = [];
-      for (let k = 0; k < 24; k++) {
-        const sd = k % 2 ? 1 : -1, v = sd * (6 + r() * 28), h = 0.5 + r() * 9, u0 = -12 + r() * 14, u1 = A.AL + 14 + r() * 24, gp = r() * 0.35, rowT = WSPACE - 0.4 + r() * 0.8;
-        for (let u = u0; u < u1; u += 0.6 + r() * 0.8) { if (r() < gp) continue; const c = A.at(u, v + (r() - 0.5) * 0.2);
-          cubes.push({ x: c.x, y: Y + h, z: c.z, S: 0.32 + r() * 0.34, col: PIXC[Math.floor(r() * PIXC.length)], t0: rowT + (u - u0) / (u1 - u0) * 1.6, ph: r() }); }
-      }
-      for (let k = 0; k < 6; k++) {               // and a few across, far down the white
-        const u = A.AL + 8 + k * 6 + r() * 3, h = 1 + r() * 8, rowT = WSPACE + 0.2 + r() * 0.8;
-        for (let v = -46; v < 46; v += 0.6 + r() * 0.8) { if (r() < 0.2) continue; const c = A.at(u, v); cubes.push({ x: c.x, y: Y + h, z: c.z, S: 0.2 + r() * 0.3, col: PIXC[Math.floor(r() * PIXC.length)], t0: rowT + (v + 46) / 92 * 1.4, ph: r() }); }
+      // rings of coloured pixels hanging in the white, one outside the other at many heights, all round the line (the
+      // film, bar 71.9): big blocks heaped along the lowest, small ones strung out thin above; open where the way goes
+      // through and where the camera looks at it
+      const cubes = [], C0 = this.posAt(284.6), RC = [0xff7f86, 0xff9aa8, 0xffb8b0, 0xffb060, 0xffd35e, 0xffe89a, 0xf2657a, 0xffc9d6, 0xa9dcf6], eyes = [];
+      for (let b = 282; b <= 288; b += 0.5) for (const pt of [false, true]) eyes.push([this.camGuess(b, pt), b]);
+      const open = (x, z, y0, y1, rad) => distToPath(P, x, z) > rad + 1.6 && !eyes.some(([c, b]) => Math.hypot(c.x - x, c.z - z) < 4 || [0, 1, 2, 3].some(t => this.blocksSight(c, b + t, x, z, rad + 0.5, y0, y1)));
+      for (const [R, h, n, S, thick] of [[13, 0.35, 90, 1.25, 1], [19, 3.4, 150, 0.42, 0], [24, 0.4, 150, 1.5, 1], [28, 6, 190, 0.5, 0], [33, 2.2, 210, 0.62, 0], [38, 0.5, 200, 1.8, 1], [43, 8, 230, 0.6, 0], [50, 4, 260, 0.8, 0]]) {
+        const a0 = r() * 6.28; for (let k = 0; k < n * (this.low ? 0.6 : 1); k++) {
+          const a = a0 + k / (n * (this.low ? 0.6 : 1)) * 6.283, gap = Math.sin(a * 5 + R) + Math.sin(a * 11 + h * 3) * 0.6; if (gap < -0.95 || r() < (thick ? 0.12 : 0.2)) continue;
+          for (let e = 0, m = thick ? 1 + Math.floor(r() * 2.6) : 1; e < m; e++) { const sz = S * (0.45 + r() * 0.75), rr = R + (r() - 0.5) * (thick ? 2.4 : 0.5), x = C0.x + Math.cos(a) * rr, z = C0.z + Math.sin(a) * rr, y = h + (e ? S * (0.4 + r() * 0.5) : 0) + (thick ? 0 : Math.sin(a * 3 + R) * 0.4);
+            if (!open(x, z, Y + y - sz, Y + y + sz, sz * 0.5)) continue;
+            cubes.push({ x, y: Y + y, z, S: sz, col: RC[Math.floor(r() * RC.length)], t0: WSPACE - 0.55 + R * 0.012 + (Math.abs(((a - a0) / 6.283) - 0.5)) * 0.5, ph: r() }); } }
       }
       if (cubes.length) {
         const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: true }), cubes.length), cc = new THREE.Color();
