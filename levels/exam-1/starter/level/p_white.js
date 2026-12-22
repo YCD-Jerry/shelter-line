@@ -57,7 +57,7 @@ export function* white(W) {
   // ---- the cord: high along the right of the way, and at the far end over it and up into the light
   const pts = []; for (let i = 0; i <= 52; i++) { const b = B0 - 3 + i * 0.6, q = L.bank(b, 12.5 + 2.6 * Math.sin(b * 0.8) - 15 * Math.max(0, Math.min(1.6, (b - 71) / 5))); pts.push([q.x, 4.4 + 1.3 * Math.sin(b * 1.1) + 9 * Math.pow(Math.max(0, (b - 70) / 7), 2), q.z]); } const cord = ribbon(pts, { width: 0.24 }); W.add(cord, 0, 0); seen.push(cord); reflects(W, seen, B0, B1);
   // ---- the diary: the days in it go one after another
-  const dq = L.bank(67.4, -8.2), days = diary(8); W.add(days, dq.x, dq.z, { ry: -PI * 0.75 + 0.3, y: 0, solid: true }); seen.push(days);
+  const dq = L.bank(67.4, -8.2), days = diary(8); days.scale.setScalar(0.8); W.add(days, dq.x, dq.z, { ry: -PI * 0.75 + 0.3, y: 0, solid: true }); seen.push(days);
   // ---- the last breath before the bowl: they thin out, the diary goes under, and the cord runs off ahead into the sky
   W.each((b) => { LEFT.value = 1 - smooth((b - 68.6) / 2.6); days.position.y = -9.2 * smooth((b - 68.7) / 1.5); cord.userData.run.value = smooth((b - 70.2) / 1.9) * 0.62; });
   // ---- a tap: a ring on the floor, and whoever stands nearest comes apart into light

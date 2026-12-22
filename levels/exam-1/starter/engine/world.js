@@ -147,13 +147,13 @@ export class World {
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
-      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** 9;       // (at the end it runs out to the horizon: far land must not pop)
+      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9);       // (at the end it runs out to the horizon: far land must not pop)
      
       F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
     }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * Math.sin(Math.PI * now.t);
-    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** 9, run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
   // ---------------------------------------------------------------- light
