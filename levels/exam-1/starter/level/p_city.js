@@ -10,9 +10,11 @@ import { midline, corners, ring, rng, spread, wave, posAt, PI, TAU, smooth, lerp
 import { wetMat, ASPHALT, PAVING, towers, train, wires, stripes, umbrella, birds, glassMat } from './city.js';
 import { motes } from './air.js';
 import { P } from '../engine/path.js';
+import { LIVE } from './story.js';
 import { reflects, double } from './mirror.js';
 import { shop, SHOPS } from './shops.js';
 import { crowd } from './people.js';
+import { knot, someone, bow } from './touches.js';
 
 // what both have: the wet road, its pavements, the front row of shops, towers in ranks behind them, haze between them
 const ROAD = 9.0, FRONT = 12.6;
@@ -50,6 +52,7 @@ export function* tokyo(W) {
   const put = (o, b, s, ry = 0, opt = {}) => W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2) + ry, room: 1.2, reach: 3, y: () => 0.24, maybe: true, ...opt });
   [[41.6, -11.7, 0], [41.9, -11.7, 1], [51.4, 11.7, 2], [51.8, 11.7, 0]].forEach(([b, s, v]) => put(makeVendingMachine({ variant: v, seed: v }), b, s)); [[44.6, -11.6], [47.4, 11.7], [53, -11.6], [57.6, 11.7]].forEach(([b, s], i) => put(M.makePlanter({ seed: i + 1 }), b, s)); [[43.6, 10.2], [48.2, -10.2], [54.8, 10.2], [59, -10.2]].forEach(([b, s]) => put(makeStreetLamp({}), b, s)); put(makeCornerMirror({}), 46.2, 10.4, 0.4); put(makeBench({ seed: 2 }), 50, -11.8, 0); [[56.6, -10.4], [57, -10.2]].forEach(([b, s]) => put(makeTrafficCone({}), b, s));
   const TR = []; for (let i = 0; i < 9; i++) { const b = 41 + i * 2.4 + r(), q = L.bank(b, (i % 2 ? 1 : -1) * 10.2); if (W.gap(q.x, q.z) < 2 || !W.clear(q.x, q.z, { hw: 2.0, H: 6.4, y: 0.24, low: 2.4 })) continue; TR.push([q.x, 0.2, q.z, r() * TAU, 0.8]); } seen.push(...W.many(M.makeTree({ seed: 2, height: 6.6, style: 'round' }), TR)); yield;
+  { const q = L.bank(47.4, -9.6); seen.push(someone(W, q.x, q.z, q.ry + PI, 46.2)); }
   // ---- the answers: a ring through the puddle, and an umbrella, or birds
   const C = corners(40.5, 60), col = [0xe8604c, 0x4c8fd8, 0xf2b84a, 0xf4f6fa, 0x5fae8c, 0xe88aa6];
   const air = motes(W, { colour: 0xffffff, seed: 2, size: 0.07, op: 0.5, drift: [0.2, -0.1, 0.1] });
@@ -77,5 +80,6 @@ export function* after(W) {
     const G = spread(66, 8, (i, r) => { const s = r() < 0.5 ? -1 : 1, [x, z] = f(1.0 + r() * 1.4, s * (9 + r() * 34)); return [x, HT + 0.1, z, r() * TAU, 0.7 + r() * 0.6]; }); W.many(M.makeBush({ seed: 2 }), G.filter((_, i) => i % 3 === 0)); W.many(M.makeAzalea({ seed: 2 }), G.filter((_, i) => i % 9 === 1));
     const pl = [[2.2, 9.4], [2.2, -9.6]].map(([u, v]) => { const [x, z] = f(u, v); W.add(makeUtilityPole({ seed: 1 }), x, z, { y: HT, ry: up }); return [x, HT + 8.1, z]; }), far2 = f(2.4, 34), far3 = f(2.4, -34); W.add(wires([[[far2[0], HT + 8, far2[1]], ...pl, [far3[0], HT + 8, far3[1]]], [[far2[0], HT + 7.3, far2[1]], ...pl.map(p => [p[0], p[1] - 0.7, p[2]]), [far3[0], HT + 7.3, far3[1]]]], { sag: 0.9 })); } yield;
   const put = (o, b, s, opt = {}) => W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 1.2, reach: 3, y: () => 0.24, maybe: true, ...opt }); [[162, 11.7], [167.6, -11.7]].forEach(([b, s], i) => put(makeVendingMachine({ variant: i }), b, s)); [[164.6, -11.7], [171.6, 11.7]].forEach(([b, s]) => put(makeBench({ seed: 1 }), b, s)); [[160.6, 10.9], [166, 10.2], [172, -10.2]].forEach(([b, s]) => put(makeStreetLamp({}), b, s));
+  { const e = LIVE[1], z = e.pts.at(-1), a = posAt(180); knot(W, a, { x: z.x - e.stop, z: z.z }, 175.8); const q = L.bank(168.2, -10.4), b = makeBench({ seed: 2 }), w = bow(1.1); w.position.set(0.95, 1.05, 0.42); b.add(w); W.group([[b, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry - PI / 2, room: 0.8, reach: 2.5, y: () => 0.24, maybe: true }); }
   corners(160.5, 180).forEach((q, i) => { const o = ring(W, q.x, q.z, { R: 7, colour: 0xfff0f6, power: 0.7, y: 0.035 }), p = q.ahead(2.6), fly = i % 5 === 2 && birds(W, p.x, p.z, { seed: i + 4, n: 7 }); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 26); if (fly) fly.fly(); }); });
 }

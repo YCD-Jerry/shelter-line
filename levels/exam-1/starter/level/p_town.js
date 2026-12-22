@@ -15,6 +15,7 @@ import { midline, corners, sheet, grass, ring, rng, wave, clamp, smooth, lerp, p
 import { water, SKY } from './sky.js';
 import { wires, stripes, ASPHALT } from './city.js';
 import { motes } from './air.js';
+import { mirrorShows } from './touches.js';
 import { focusAt, poseAt } from '../engine/camera.js';
 import { farTree, farFir } from './far.js';
 
@@ -45,12 +46,13 @@ function* lakeside(W, B0, B1, { night, lakeAt, seed }) {
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + r() * 0.1, x = K.x + Math.cos(a) * (RL + 14 + r() * 10), z = K.z + Math.sin(a) * (RL + 14 + r() * 10), q = L.loc(x, z); if (q.d < 50) continue; homes.push([x, z, H(x, z), Math.atan2(K.x - x, K.z - z), 99]); }
   const lamps = []; homes.forEach(([x, z, y, ry, s], i) => { const f = s === 99 ? 1 : 1 + (i % 3 > 0), HH = f === 1 ? 6 : 9; if (s !== 99 && !W.clear(x, z, { hw: 4.6, hd: 4, H: HH, y, ry })) { if (s < 0) return; if (!W.clear(x, z, { hw: 4.6, hd: 4, H: 6, y, ry })) return; } const o = makeHouse({ seed: 1 + i % 7, style: i % 6, floors: s < 0 ? f : 1, light: night }); if (night && i % 4 !== 1) lit(o); W.add(o, x, z, { y: y - 0.1, ry }); if (night) lamps.push([x + Math.sin(ry) * 4.4, y + 2, z + Math.cos(ry) * 4.4]); }); yield;
   // ---- the gate and the steps up to the shrine; the gate stands over the way
-  const G = posAt(B0 + 7.2), gate = makeTorii({ seed: 1, width: 8.4, height: 6.4 }); W.add(gate, G.x, G.z, { ry: G.dir === 'A' ? PI / 2 : 0 }); gate.userData.hangs = 'on its posts';
+  const G = L.bank(B0 + 7.2, -0.6), gate = makeTorii({ seed: 1, width: 14.6, height: 13.2 }); W.add(gate, G.x, G.z, { ry: G.ry });       // (high enough for the camera to go through with the line)
+  gate.userData.hangs = 'on its posts';
   const SB = B0 + 7.6, s0 = L.bank(SB, -8.6), sk = new Kit(8); for (let i = 0; i < 20; i++) sk.add(box(5.2, 0.34, 0.8, 0.03), night ? 0x9a968c : (i % 2 ? 0xbab4a8 : 0xaaa498), FLAT, 0, 0.17 + i * 0.34, i * 0.72); for (const s of [-1, 1]) sk.add(tube([[s * 2.9, 0.2, 0], [s * 2.9, 1.5, 0.1], [s * 2.9, 8.3, 14.4]], 0.09, 20, 6), 0xd8402c, METAL); const steps = craft(sk.geo(0.1)); steps.name = 'stone steps'; W.add(steps, s0.x, s0.z, { ry: s0.ry + PI / 2 }); const t2 = L.bank(SB, -24.5), g2 = makeTorii({ seed: 2, width: 5, height: 4.8 }); W.add(g2, t2.x, t2.z, { y: 6.6, ry: t2.ry + PI / 2 }); for (const s of [-1, 1]) { const q = L.bank(SB + s * 0.72, -7.1); if (W.gap(q.x, q.z) > 1) { const l = makeStoneLantern({ light: night }); W.add(l, q.x, q.z, { ry: q.ry + PI / 2, solid: true }); if (night) W.lamp(q.x, q.z, { colour: 0xffb060, reach: 6, on: true }); } } yield;
   // poles stand on the wall, never near where the camera flies; their wires are dark against the sky
   const pts = [], cams = []; for (let b = B0 - 2; b < B1 + 2; b += 0.5) { const f = poseAt(focusAt(b, false), 0, b, false); cams.push([f.p[0], f.p[2]]); } for (let b = B0 - 6; b < B1 + 12; b += 3.1) { const e = L.bank(b, -11.6); if (cams.some(([x, z]) => Math.hypot(x - e.x, z - e.z) < 9)) { if (pts.at(-1)) pts.push(null); continue; } W.add(makeUtilityPole({ seed: 1 }), e.x, e.z, { y: 2.3, ry: e.ry }); pts.push([e.x, 10.4, e.z]); }
   const runs = [[]]; for (const p of pts) p ? runs.at(-1).push(p) : runs.push([]); W.add(wires(runs.flatMap(R => [R, R.map(p => [p[0], p[1] - 0.6, p[2]]), R.map(p => [p[0], p[1] - 1.1, p[2]])]), { sag: 0.8, w: 0.022, colour: night ? 0x10183a : 0x2a3448 }));
-  for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, makeCornerMirror({})]]) W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); yield;
+  for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, night ? makeCornerMirror({}) : mirrorShows(makeCornerMirror({}))]]) W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); yield;
   return { r, L, H, tone, K, lake, lamps, RL };
 }
 export function* town(W) {
@@ -75,5 +77,6 @@ export function* night(W) {
   const flash = glow(0xcfe6ff, 150, 1); flash.name = 'the fall'; flash.material.opacity = 0; flash.material.fog = false; W.add(flash, K.x, K.z, { y: 2 }); const o = ring(W, K.x, K.z, { R: RL * 1.6, colour: 0xbfe0ff, power: 1.6, y: -10.4, secs: 3.4 }), o2 = ring(W, K.x, K.z, { R: RL * 2.6, colour: 0xff9a7c, power: 0.9, y: -9, secs: 4 }); W.at(156, () => { o.go(); tween(0.4, () => {}); tween(0.01, () => o2.go(), 0.5); tween(3.4, t => { flash.material.opacity = Math.min(1, t * 14) * (1 - t) ** 1.5; flash.scale.setScalar(90 + 210 * ease.out(t)); }); });
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
   // ---- the answers: a lantern by the corner lights up, sparks go up from it
+  { const l = makeLanternPole({ seed: 1, light: true, colors: { paper: 0x4c9cff } }), at = W.group([[l, 0, 0, 0]], 0, 0, 0, { spot: L.bank(150.4, 6.2), ry: L.bank(150.4, 0).ry + PI / 2, room: 0.7, reach: 2, maybe: true }); if (at) W.lamp(at.x, at.z, { colour: 0x6ab0ff, reach: 6, k: 1.1, on: true }); }
   corners(140.4, 156).forEach((q, i) => { const p = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), at = W.group([[l, 0, 0, i]], 0, 0, 0, { spot: p, room: 0.8, reach: 1.6, maybe: true }), o = ring(W, q.x, q.z, { R: 6, colour: 0xffb070, power: 0.8 }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (at) { W.add(g, at.x, at.z, { y: 2.4 }); lm = W.lamp(at.x, at.z, { ...LAMP, reach: 7 }); } W.onTap(q.beat, () => { o.go(); air.burst(p.x, 1.6, p.z, 16); if (at) { if (l.userData.react) l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); });
 }

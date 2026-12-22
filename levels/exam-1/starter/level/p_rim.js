@@ -11,6 +11,7 @@ import { cloudSea, water } from './sky.js';
 import { shintai } from './shintai.js';
 import { motes } from './air.js';
 import { LIVE } from './story.js';
+import { braid } from './touches.js';
 
 const B0 = 104, B1 = 140;
 export function* rim(W) {
@@ -48,5 +49,6 @@ export function* rim(W) {
   // where the two lines cross, the light gathers for a moment
   for (let b = 118; b < 135; b += 2) { const p = L.mid(b), q = corners(0, 0) && W.side(b, 0, 0), g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffd7a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); g.scale.setScalar(b === 118 ? 12 : 7); g.name = 'meeting light'; W.add(g, q.x, q.z, { y: 0.9 }); const o = ring(W, q.x, q.z, { R: b === 118 ? 20 : 9, colour: 0xfff0d0, power: b === 118 ? 1.1 : 0.7, y: 0.05, secs: b === 118 ? 2.4 : 1.4 }); W.at(b, () => { o.go(); tween(1.2, t => { g.material.opacity = 0.55 * (1 - t) ** 2 * Math.min(1, t * 12); }); air.burst(q.x, 0.5, q.z, b === 118 ? 60 : 26); }); }
   // it does not say goodbye: it is there, and in the middle of a step it is not
+  braid(W, 118, 135.35);
   const end = LIVE[0].pts.at(-1), start = LIVE[0].pts.at(-2); W.at(135.5, () => { for (let i = 0; i <= 8; i++) { const k = i / 8; air.burst(start.x + (end.x - start.x) * k, 0.5, start.z + (end.z - start.z) * k, 16); } });
 }

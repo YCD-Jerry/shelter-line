@@ -17,6 +17,7 @@ import { ribbon } from './cord.js';
 import { water, shafts } from './sky.js';
 import { farTree, farFir } from './far.js';
 import { motes } from './air.js';
+import { cat } from './touches.js';
 
 const B0 = -4, B1 = 16, RIGHT = 7.6, LEFT = 8.6, HIGH = 5.2;      // metres from the way to the garden side and to the house side
 export function* room(W) {
@@ -61,6 +62,7 @@ export function* room(W) {
   { const pn = [], mp = []; [[-4.6, 17, 1.1], [-0.4, 24, 1.3], [4.6, 23, 1.2], [9.4, 24, 1.25], [14.4, 23.5, 1.3], [17.5, 17, 1.15]].forEach(([b, d, s], i) => { const [x, z] = G(b, d); if (W.clear(x, z, { hw: 3.2 * s, H: 7 * s, y: -0.8 })) (i % 2 ? mp : pn).push([x, H(x, z) - 0.1, z, r() * TAU, s]); }); W.many(M.makeTree({ seed: 4, height: 7, style: 'round' }), pn); W.many(M.makeGardenTree({ seed: 2, height: 6 }), mp);
     const T = [[], [], [], []], S = spread(620, 12, (i, q) => { const k = q(), b = k < 0.4 ? -14 + q() * 56 : k < 0.46 ? -8 + q() * 32 : -46 + q() * 110, d = k < 0.4 ? -40 - Math.pow(q(), 1.4) * 70 : k < 0.46 ? 45 + q() * 12 : 172 + q() * 80, u = u0 + (b - START) * MPB, m = b < START ? { x: O.x + (b - START) * MPB, z: O.z } : posAt(b), x = m.x - d, z = m.z + d; return [x, H(x, z) - 0.4, z, q() * TAU, (d > 100 ? 2.4 : 1.2) + q() * 0.9]; }); S.forEach((p, i) => { const d = off(p[0], p[2]); if (d > 0 && d < 100 && !W.clear(p[0], p[2], { hw: 3, H: 8, y: p[1] })) return; T[i % 4].push(p); }); [farTree(1), farTree(2), farFir(1), farFir(2)].forEach((o, i) => W.many(o, T[i], { shadow: false })); } yield;
   { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]); grass(W, src, { x0: c.x - 60, z0: c.z - 38, w: 106, d: 96, tone, h: H, S: 2.5, kinds: [[1, 0.9]], keep: (x, z) => { const d = off(x, z); return d > 11.6 && d < 30 && !stones(x, z) && wave(x, z, 0.21, 4) < 0.62 ? 1 : 0; }, bright: 2.4 }); } yield;
+  { const p = posAt(1.2), c = cat(); c.scale.setScalar(1.15); W.add(c, p.x - 9.6, p.z + 9.4, { y: 0.05, ry: PI * 0.8 }); W.at(0.6, () => tween(1.6, t => { c.userData.tail.rotation.y = 0.7 * Math.sin(t * PI * 3) * (1 - t); })); }
   // ---- the stand, and the cord that runs from it along the way
   const s0 = posAt(-3.2), st = braidStand({ seed: 1 }); st.scale.setScalar(1.35); W.add(st, s0.x + 3.5, s0.z + 4.6, { solid: true }); for (const b of [0, 1, 2, 3]) W.at(b, () => st.userData.react()); const pts = []; for (let b = -3; b <= 17; b += 0.4) { const p = posAt(b), d = 2.6 + 1.1 * Math.sin(b * 0.9) + 0.4 * Math.sin(b * 2.3); pts.push([p.x - d, 0.14, p.z + d]); } pts[0] = [s0.x + 4.5, 0.24, s0.z + 5.2]; W.add(ribbon(pts, { width: 0.13, sway: 0, tight: 0.8 }), 0, 0); yield;
   // ---- where somebody lives: a bed just left, a table with cushions, a dresser, books and boxes along the walls

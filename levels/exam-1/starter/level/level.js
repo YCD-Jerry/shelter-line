@@ -11,8 +11,8 @@ export const LEVEL = {
 export const VIEWS = [
   { b: 0, turn: 10, tilt: -15, far: 1.16, look: 3.0, fov: 8 },
   { b: 9, turn: 6, tilt: -14, far: 1.12, look: 2.4, fov: 6, ease: 6 },
-  { b: 19, turn: 8, tilt: -13, far: 1.12, look: 2.4, fov: 4, ease: 5 },
-  { b: 28, turn: 2, tilt: -11, far: 1.1, look: 1.6, fov: 3, ease: 6 },
+  { b: 19, turn: 9, tilt: -16, far: 1.18, look: 4.2, fov: 9, ease: 4 },
+  { b: 28, turn: 3, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
   { b: 35.5, turn: -30, tall: -34, tilt: -21, far: 1.25, look: 4.6, fov: 10, ease: 5 },
   { b: 39, turn: -26, tall: -30, tilt: -21, far: 1.25, look: 4.6, fov: 10, ease: 2 },
   { b: 44, turn: -3, tilt: -15, far: 1.14, look: 3.6, fov: 8, ease: 5 },
