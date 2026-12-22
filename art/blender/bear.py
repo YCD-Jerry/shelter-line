@@ -39,27 +39,39 @@ def normals(P, F):
     for k in range(3): np.add.at(n, F[:, k], f)
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
 
+def lumps(D, seed, k=1.0):       # stuffing is never even: a few broad swellings, different on every part
+    g = np.random.default_rng(seed); o = np.zeros(len(D))
+    for f, a in ((2.1, 0.55), (3.3, 0.45), (5.2, 0.25)):
+        for _ in range(3): w = g.normal(size=3); w *= f / np.linalg.norm(w); o += a * np.sin(D @ w + g.uniform(0, 6.28)) / 3
+    return o * k
+def gathers(a, seed, n):         # cloth drawn together by a thread: n uneven pleats round the angle a, 0 .. 1 (1 in the crease)
+    g = np.random.default_rng(seed); o = np.zeros_like(a)
+    for i in range(n):
+        d = a - (i + g.uniform(-0.28, 0.28)) / n * 2 * np.pi; d = np.arctan2(np.sin(d), np.cos(d)); o = np.maximum(o, g.uniform(0.55, 1) * G(d, g.uniform(0.5, 0.8) * 1.5 / n))
+    return o
 HC = np.array([0, 2.60, 0.04])                    # the middle of the head; everything on it is placed from here
-HR = np.array([1.12, 0.93, 0.94])
+HR = np.array([1.12, 0.955, 0.94])
 def head_shape(D):
-    q = superq(D, 2.18) * HR
+    q = superq(D, 2.12) * HR
     low = sm(0.25, -0.55, D[:, 1])
     q[:, 0] *= 1 + 0.035 * low - 0.05 * sm(0.1, 1, D[:, 1])                     # cheeks a little fuller than the crown
     q[:, 2] *= 1 - 0.05 * sm(0.2, 1, D[:, 1])
-    return q
-MC, MR = np.array([0, -0.395, 0.58]), np.array([0.64, 0.465, 0.50])
+    q[:, 1] -= 0.03 * G(D[:, 0], 0.35) * sm(0.6, 1, D[:, 1])                      # a little sunk between the ears
+    return q * (1 + 0.012 * lumps(D, 3))[:, None]
+MC, MR = np.array([0, -0.40, 0.575]), np.array([0.71, 0.525, 0.475])
 def muz_z(x, y, o=0.0):
     u = np.clip(1 - np.abs((x - MC[0]) / MR[0]) ** 2.2 - np.abs((y - MC[1]) / MR[1]) ** 2.2, 0, None)
     return MC[2] + MR[2] * u ** (1 / 2.2) + o
 
-def ear_shape(D):                                 # a pillow: fuller at the rim, a shallow dish in front, gathered where it is sewn on
-    q = superq(D, 2.25) * [0.51, 0.53, 0.28]
-    r = np.hypot(D[:, 0], D[:, 1]); front = sm(0.0, 0.5, D[:, 2])
-    q[:, 2] -= front * 0.07 * (1 - sm(0.15, 0.85, r))
-    foot = sm(-0.1, -0.9, D[:, 1]); q[:, 0] *= 1 - 0.10 * foot
-    for a, k in ((-0.42, 0.05), (0.05, 0.06), (0.5, 0.045)):                      # three gathers
-        q[:, 2] -= np.sign(D[:, 2]) * k * G(D[:, 0] - a * (0.6 + 0.4 * -D[:, 1]), 0.10) * sm(-0.05, -0.65, D[:, 1])
-    return q
+def ear_shape(D, seed):                           # a pillow: full at the rim, dished in front, drawn together where it is sewn on
+    q = superq(D, 2.2) * [0.575, 0.585, 0.275]; q[:, :2] *= (1 + 0.035 * lumps(D, seed))[:, None]
+    r = np.hypot(D[:, 0], D[:, 1]); front = sm(0.0, 0.5, D[:, 2]); foot = sm(0.25, -0.8, D[:, 1])
+    q[:, 2] -= front * 0.09 * (1 - sm(0.1, 0.85, r)); q[:, 0] *= 1 - 0.17 * foot
+    a = np.arctan2(D[:, 0], -D[:, 1] + 0.95); c = np.zeros(len(D)); g = np.random.default_rng(seed)           # (the bearing seen from the foot of the ear)
+    for a0, w, k in ((-0.62, 0.10, 0.8), (-0.18, 0.085, 1.0), (0.22, 0.09, 0.75), (0.66, 0.11, 0.9)):
+        c = np.maximum(c, k * G(a - a0 - g.uniform(-0.07, 0.07), w) * sm(0.10 + g.uniform(-0.1, 0.1), -0.45, D[:, 1]))
+    q[:, 2] -= np.sign(D[:, 2]) * 0.075 * c * sm(0, 0.25, np.abs(D[:, 2]))
+    return q, c
 
 def limb(D, L, R, p=2.7, bend=None):              # a stuffed tube along y, R(t) thick at t = -1 .. 1
     y = D[:, 1]; s = np.hypot(D[:, 0], D[:, 2]); k = np.clip(1 - np.abs(y) ** p, 0, None) ** (1 / p)
@@ -75,16 +87,30 @@ def body_at(D):
     q = superq(D, 2.2) * [0.76, 0.86, 0.68]; q[:, 0] *= 1 + 0.08 * sm(0.3, -0.7, D[:, 1]) - 0.16 * sm(0.0, 1, D[:, 1]); q[:, 2] *= 1 + 0.10 * sm(0.4, -0.5, D[:, 1]) - 0.10 * sm(0, 1, D[:, 1])
     return q + [0, 0.88, 0]
 ARM_P = [np.array([s * 0.60, 1.50, 0.02]) for s in (-1, 1)]        # the shoulders: where the arms turn
-ARM_L = 0.62
-def arm_shape(D, s):
-    q = limb(D, ARM_L, lambda t: 0.30 + 0.0 * t, 2.6, lambda t: np.stack([0 * t, 0 * t, 0.07 * t * t], 1)) + [0, -0.48, 0]
-    return Rot.from_euler('xz', [-0.30, s * 0.42]).apply(q) + ARM_P[(s + 1) // 2]
+ARM_L = 0.61
+def arm_shape(D, s):         # the weight has gone into the hand; the elbow gives a little
+    q = limb(D, ARM_L, lambda t: 0.325 - 0.035 * t, 2.5, lambda t: np.stack([s * 0.05 * (1 - t * t), 0 * t, 0.09 * t * t], 1))
+    q *= (1 + 0.035 * lumps(D, 11 + s))[:, None]; c = 0.6 * G(D[:, 1] - 0.02, 0.09) * sm(0.1, 0.9, -s * D[:, 0]); q[:, 0] += s * 0.035 * c; q[:, 2] *= 1.04
+    return Rot.from_euler('xz', [-0.30, s * 0.42]).apply(q + [0, -0.48, 0]) + ARM_P[(s + 1) // 2], c
+def arm_local(P, s): return Rot.from_euler('xz', [-0.30, s * 0.42]).inv().apply(P - ARM_P[(s + 1) // 2])
 def leg_shape(D, s):
-    # (its own y runs from the hip, -1, to the foot, +1; the foot is the fatter end and tips up a little)
-    q = limb(D, 0.64, lambda t: 0.375 + 0.055 * t, 2.7, lambda t: np.stack([0 * t, 0 * t, -0.05 * sm(0.0, 1, t)], 1))
-    q = Rot.from_euler('x', np.pi / 2).apply(q)               # now along +z, its old -z is up
-    return Rot.from_euler('y', s * 0.46).apply(q) + [s * 0.60, 0.415, 0.70]
+    # (its own y runs from the hip, -1, to the foot, +1; the foot is the fatter end, its sole a soft flat)
+    t = D[:, 1]; q = limb(D, 0.66, lambda t: 0.375 + 0.085 * sm(-0.6, 0.8, t), 2.75, lambda t: np.stack([0 * t, 0 * t, -0.055 * sm(0.0, 1, t)], 1))
+    a = np.arctan2(D[:, 0], D[:, 2]); hip = gathers(a, 21 + s, 7) * sm(0.05, -0.55, t); q[:, [0, 2]] *= (1 - 0.13 * hip)[:, None]          # drawn in at the hip
+    q[:, 1] -= 0.035 * sm(0.75, 1.0, t); rim = G(t - 0.80, 0.055) * 0.75; q[:, [0, 2]] *= (1 - 0.022 * rim)[:, None]                        # the sole is a round piece sewn on
+    q *= (1 + 0.032 * lumps(D, 31 + s))[:, None]
+    q = Rot.from_euler('x', np.pi / 2).apply(q); q = Rot.from_euler('y', s * 0.46).apply(q) + [s * 0.60, 0.425, 0.67]
+    low = q[:, 1] < 0.12; y = q[:, 1]; sit = np.where(low, 0.12 - 0.12 * np.tanh((0.12 - y) / 0.12), y); out = sm(0.35, 0.0, y)       # it lies on its own weight: flat below, wider for it
+    q[:, 1] = sit; q[:, 0] += s * 0.02 * out; return q, np.maximum(hip, rim)
 
+def stitch(name, group, way, out, w, cloth):       # one stitch: a narrow strip lying on the cloth, way: places, out: directions
+    way, out = np.asarray(way, float), np.asarray(out, float); out = out / np.linalg.norm(out, axis=1, keepdims=True); t = np.gradient(way, axis=0); b = np.cross(out, t); b /= np.linalg.norm(b, axis=1, keepdims=True); m = len(way)
+    k = w * (0.35 + 0.65 * np.sin(np.linspace(0.12, np.pi - 0.12, m)))[:, None]; P = np.concatenate([way + b * k, way - b * k]) + np.concatenate([out, out]) * 0.006; F = []
+    for i in range(m - 1): F += [[i, m + i, i + 1], [i + 1, m + i, m + i + 1]]
+    q = part(name, group, P, F, cloth, False); q['N'] = np.concatenate([out, out]); return q
+def on(shape, D, *a):          # places on a shape and which way is out there, for directions D
+    D = np.asarray(D, float); D = D / np.linalg.norm(D, axis=1, keepdims=True); e = 1e-3; P = shape(D, *a)[0]; t = np.cross(D, [0.31, 0.52, 0.79]); t /= np.linalg.norm(t, axis=1, keepdims=True); u = np.cross(D, t)
+    n = np.cross(shape((D + t * e) / np.linalg.norm(D + t * e, axis=1, keepdims=True), *a)[0] - P, shape((D + u * e) / np.linalg.norm(D + u * e, axis=1, keepdims=True), *a)[0] - P); return P, n * np.sign((n * (P - P.mean(0))).sum(1).sum() or 1)
 def tube(pts, r, n=6, closed=False):
     pts = np.asarray(pts); m = len(pts); P, F = [], []
     for i in range(m):
@@ -101,10 +127,15 @@ def build():
     D, F = ball(44, 28); part('head', 'head', head_shape(D) + HC, F, FUR)
     D, F = ball(32, 18); part('muzzle', 'head', superq(D, 2.2) * MR + MC + HC, F, CREAM)
     for s in (-1, 1):
-        D, F = ball(28, 18); q = Rot.from_euler('zy', [-s * 0.74, s * 0.26]).apply(ear_shape(D)) + HC + [s * 0.93, 0.66, -0.06]
-        part('ear', 'earR' if s > 0 else 'earL', q, F, FUR)
-        D, F = ball(22, 18); part('arm', 'armR' if s > 0 else 'armL', arm_shape(D, s), F, FUR)
-        D, F = ball(26, 20); part('leg', 'body', leg_shape(D, s), F, FUR)
+        D, F = ball(40, 20); ear = lambda D, s: (lambda q: (Rot.from_euler('xzy', [0.10, -s * (0.76 + 0.03 * s), s * 0.30]).apply(q[0]) + HC + [s * 0.95, 0.655 - 0.015 * s, -0.06], q[1]))(ear_shape(D, 41 + s)); q, c = ear(D, s)
+        part('ear', 'earR' if s > 0 else 'earL', q, F, FUR)['crease'] = c
+        D, F = ball(24, 20); q, c = arm_shape(D, s); part('arm', 'armR' if s > 0 else 'armL', q, F, FUR)['crease'] = c
+        D, F = ball(36, 26); q, c = leg_shape(D, s); part('leg', 'body', q, F, FUR)['crease'] = c
+        for i in range(13):                         # the sole's stitches
+            a = (i + np.linspace(-0.27, 0.27, 4)) / 13 * 2 * np.pi; b = np.arccos(0.80); P, N = on(leg_shape, np.stack([np.sin(b) * np.sin(a), np.cos(b) + 0 * a, np.sin(b) * np.cos(a)], 1), s); c0 = np.array([s * 0.95, 0.43, 1.0]); N *= np.sign((N * (P - c0)).sum(1))[:, None]
+            if P[:, 1].min() > 0.06: stitch('stitch', 'body', P, N, 0.0085, SEAM)
+        for a0, y0, y1 in ((-0.50, -0.42, -0.10), (-0.02, -0.40, 0.02), (0.44, -0.42, -0.13)):               # and where the ear is drawn together
+            y = np.linspace(y0, y1, 5); x = np.tan(a0) * (0.95 - y); D = np.stack([x, y, np.sqrt(np.clip(1 - x * x - y * y, 0.02, 1))], 1); P, N = on(ear, D, s); N *= np.sign(N[:, 2])[:, None]; stitch('stitch', 'earR' if s > 0 else 'earL', P, N, 0.0095, SEAM)
     D, F = ball(28, 18); part('trunk', 'body', body_at(D), F, FUR)
     # the seam round the muzzle: a thin brown thread where it is sewn to the head
     T = bvh(PARTS[0]['P'], PARTS[0]['F']); S = []
@@ -117,15 +148,15 @@ def build():
         S.append(q)
     SEAMWAY = np.array(S)
     # the nose: a soft wedge of stitches, wide and low
-    D, F = ball(16, 8); x = D[:, 0] * 0.155; y = -0.125 + D[:, 1] * 0.052 * (1 - 0.35 * D[:, 0] ** 2) + 0.012 * D[:, 0] ** 2
+    D, F = ball(16, 8); x = D[:, 0] * 0.165; y = -0.105 + D[:, 1] * 0.045 * (1 - 0.35 * D[:, 0] ** 2) + 0.012 * D[:, 0] ** 2
     part('nose', 'head', np.stack([x, y, muz_z(x, y) - 0.012 + D[:, 2] * 0.04], 1) + HC, F, THREAD, False)
     # the frown: two stitches, the right one longer, as in the film
-    k = np.linspace(0, 1, 17); L, A, B = np.array([-0.150, -0.560]), np.array([-0.012, -0.405]), np.array([0.185, -0.565])
+    k = np.linspace(0, 1, 17); L, A, B = np.array([-0.135, -0.575]), np.array([-0.030, -0.385]), np.array([0.205, -0.580])
     way = np.where(k[:, None] < 0.5, L + (A - L) * (k[:, None] * 2) , A + (B - A) * (k[:, None] * 2 - 1))
     way0 = way; way = (np.roll(way, 1, 0) + 2 * way + np.roll(way, -1, 0)) / 4 * ((k > 0) & (k < 1))[:, None] + way * ((k == 0) | (k == 1))[:, None]       # (no hard point)
     way[:, 1] += 0.016 * np.sin(k * 2 * np.pi) ** 2                                         # each stitch bows out a little
-    P, F = tube(np.stack([way[:, 0], way[:, 1], muz_z(way[:, 0], way[:, 1], 0.004)], 1) + HC, 0.0195); part('mouth', 'head', P, F, THREAD, False)
-    P, F = tube(SEAMWAY, 0.0105, 4, True); part('seam', 'head', P, F, SEAM, False)
+    P, F = tube(np.stack([way[:, 0], way[:, 1], muz_z(way[:, 0], way[:, 1], 0.004)], 1) + HC, 0.0175); part('mouth', 'head', P, F, THREAD, False)
+    P, F = tube(SEAMWAY, 0.0072, 4, True); part('seam', 'head', P, F, SEAM, False)
 
 # ---------------------------------------------------------------- the tee: rings round the body and the shoulders, a little loose, a few soft folds
 def bvh(P, F): return BVHTree.FromPolygons([Vector(p) for p in P], [tuple(int(i) for i in f) for f in F])
@@ -156,16 +187,20 @@ def tee():
         d = A[None] - a0 - k * (y0 - Y[:, None]); d = np.arctan2(np.sin(d), np.cos(d)); e = sm(top + 0.08, top - 0.08, Y) * sm(end - 0.1, end + 0.12, Y); W += (-G(d, w) + 0.45 * G(np.abs(d) - 1.7 * w, w)) * dp * e[:, None]
     low = sm(1.15, 0.66, Y)[:, None]; W += low * (0.018 * np.sin(A * 5 + 0.9) + 0.012 * np.sin(A * 9 + 2.0)); W[-4] -= 0.012; W[-1] += 0.006
     R = np.stack([np.sin(A) * W, np.repeat(Y[:, None], n, 1) + low * 0.016 * np.sin(A * 3 + 1), np.cos(A) * W], -1)
+    Nh = lambda R: np.stack([R[..., 0], 0 * R[..., 0], R[..., 2]], -1)
+    for i in range(0, n, 3): j = np.arange(i, i + 3) % n; stitch('stitch', 'body', R[-5][j] * 0.5 + R[-4][j] * 0.5, Nh(R[-5][j]), 0.0075, 'teeseam')      # the hem's stitches
     turn = [R[-1] * [0.97, 1, 0.97] - [0, 0.008, 0], R[-1] * [0.93, 1, 0.93] + [0, 0.03, 0]]; part('tee', 'body', *rings(np.concatenate([R, turn])), TEE)
     for s in (-1, 1):       # the sleeves: out of the shoulder, a little wider at the cuff
         m = 30; T = np.array([0.14, 0.06, -0.02, -0.10, -0.18, -0.25, -0.305, -0.325, -0.34, -0.375]); A2 = np.arange(m) / m * 2 * np.pi; w = 0.352 + 0.052 * sm(-0.02, -0.38, T); w[:2] = [0.27, 0.332]; w[-3] -= 0.010
         w = w[:, None] + 0.010 * np.sin(A2 * 4 + s) * sm(-0.1, -0.35, T)[:, None]; w += -0.022 * G(np.arctan2(np.sin(A2 - 0.5 * s - T[:, None] * 2 * s), np.cos(A2 - 0.5 * s - T[:, None] * 2 * s)), 0.22) * sm(0.0, -0.12, T)[:, None]
         R = np.stack([np.sin(A2) * w, np.repeat(T[:, None], m, 1), np.cos(A2) * w], -1); R = np.concatenate([R, [R[-1] * [0.96, 1, 0.96] - [0, 0.008, 0], R[-1] * [0.90, 1, 0.90] + [0, 0.035, 0]]])
+        put = lambda P: Rot.from_euler('xz', [-0.30, s * 0.42]).apply(P) + ARM_P[(s + 1) // 2]; turnd = Rot.from_euler('xz', [-0.30, s * 0.42])
+        for i in range(0, m, 3): j = np.arange(i, i + 3) % m; w0 = R[6][j]; stitch('stitch', 'armR' if s > 0 else 'armL', put(w0), turnd.apply(w0 * [1, 0, 1]), 0.0075, 'teeseam')
         P, F = rings(R); part('sleeve', 'armR' if s > 0 else 'armL', Rot.from_euler('xz', [-0.30, s * 0.42]).apply(P) + ARM_P[(s + 1) // 2], F, TEE)
 
 # ---------------------------------------------------------------- shade, colours, out
-COL = {FUR: [0.600, 0.438, 0.292], CREAM: [0.850, 0.735, 0.600], TEE: [0.425, 0.515, 0.555], THREAD: [0.075, 0.034, 0.028], SEAM: [0.30, 0.185, 0.125]}      # (linear light)
-DIP = {FUR: [0.64, 0.46, 0.38], CREAM: [0.62, 0.42, 0.36], TEE: [0.42, 0.45, 0.58], THREAD: [1, 1, 1], SEAM: [1, 1, 1]}                            # what the creases go to
+COL = {FUR: [0.600, 0.438, 0.292], CREAM: [0.850, 0.735, 0.600], TEE: [0.425, 0.515, 0.555], THREAD: [0.125, 0.058, 0.050], SEAM: [0.45, 0.31, 0.215], 'teeseam': [0.27, 0.35, 0.40]}      # (linear light)
+DIP = {FUR: [0.64, 0.46, 0.38], CREAM: [0.62, 0.42, 0.36], TEE: [0.42, 0.45, 0.58], THREAD: [1, 1, 1], SEAM: [1, 1, 1], 'teeseam': [1, 1, 1]}                            # what the creases go to
 def bake(P, N, tree, rays=64, far=0.9):
     k = np.arange(rays) + 0.5; ph = np.arccos(np.sqrt(1 - k / rays)); th = np.pi * (1 + 5 ** 0.5) * k; H = np.stack([np.cos(th) * np.sin(ph), np.sin(th) * np.sin(ph), np.cos(ph)], 1); o = np.empty(len(P))
     for i, (p, n) in enumerate(zip(P, N)):
@@ -182,13 +217,14 @@ def main():
     allP = np.concatenate([allP, [[-9, 0, -9], [9, 0, -9], [9, 0, 9], [-9, 0, 9]]]); allF.append(np.array([[0, 2, 1], [0, 3, 2]]) + off); tree = bvh(allP, np.concatenate(allF))
     solid = [(q, bvh(q['P'], q['F'])) for q in PARTS if q['name'] in ('head', 'muzzle', 'ear', 'trunk', 'leg', 'arm')]
     for q in PARTS:
-        q['N'] = normals(q['P'], q['F']); inside = np.zeros(len(q['P']))
+        q['N'] = q['N'] if 'N' in q else normals(q['P'], q['F']); inside = np.zeros(len(q['P']))
         for o, t in solid:
-            if o is q or q['name'] in ('nose', 'mouth', 'seam'): continue
+            if o is q or q['name'] in ('nose', 'mouth', 'seam', 'stitch'): continue
             inside = np.minimum(inside, np.where((d := signed(t, q['P'])) < 0, d, 0) if o['group'] == q['group'] else 0)
         ao = bake(q['P'], q['N'], tree) if q['occl'] else np.ones(len(q['P'])); ao = np.where(inside < -0.004, np.maximum(ao, 0.52), ao)
+        if q['name'] == 'sleeve': ao = np.maximum(ao, 0.70 * sm(-0.10, 0.0, arm_local(q['P'], 1 if q['group'] == 'armR' else -1)[:, 1]))       # (the top of the sleeve comes out when the arms fly up)
         if q['name'] == 'trunk': inside = np.where(q['P'][:, 1] > 0.95, -1, inside)
-        k = sm(0.12, 0.80, ao)[:, None]; c, d = np.array(COL[q['cloth']]), np.array(DIP[q['cloth']]); q['C'] = c * (d + (1 - d) * k)
+        ao = ao * (1 - 0.42 * q.get('crease', 0)); k = sm(0.12, 0.80, ao)[:, None]; c, d = np.array(COL[q['cloth']]), np.array(DIP[q['cloth']]); q['C'] = c * (d + (1 - d) * k)
         q['F'] = q['F'][~(inside[q['F']] < -0.05).all(1)]
     groups = {}
     for q in PARTS:
@@ -212,6 +248,6 @@ def main():
     out['eyes'] = ey
     with open(OUT, 'w') as f: f.write('// made by art/blender/bear.py: her bear (places in 1/8000, directions in 1/127, square roots of the colours in 1/255)\nexport default ' + json.dumps(out, separators=(',', ':')) + ';\n')
     print('triangles', tris, 'bytes', os.path.getsize(OUT))
-EYE = (0.40, 0.058)
+EYE = (0.375, 0.092)
 PIV = {'head': HC, 'armL': ARM_P[0], 'armR': ARM_P[1], 'earL': HC + [-0.72, 0.52, -0.08], 'earR': HC + [0.72, 0.52, -0.08]}
 if __name__ == '__main__': main()

@@ -25,7 +25,7 @@ const cloth = () => once('cloth', () => { const m = new THREE.MeshStandardMateri
         return mix(mix(mix(bH(i), bH(i + vec3(1, 0, 0)), f.x), mix(bH(i + vec3(0, 1, 0)), bH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(bH(i + vec3(0, 0, 1)), bH(i + vec3(1, 0, 1)), f.x), mix(bH(i + vec3(0, 1, 1)), bH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float bV = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), bW = fwidth(vB.x) + fwidth(vB.y) + fwidth(vB.z), bK = 1.0 - smoothstep(0.012, 0.035, bW);
-        if (bK > 0.0) diffuseColor.rgb *= 1.0 + bK * (0.15 * (bN(vB * 46.0 + 9.0) - 0.5) + 0.07 * (bN(vB * 13.0 + 40.0) - 0.5));
+        if (bK > 0.0) diffuseColor.rgb *= 1.0 + bK * (0.13 * (bN(vec3(vB.x + vB.y * 0.6, vB.y - vB.x * 0.6, vB.z + vB.y * 0.4) * 58.0 + 9.0) - 0.5) + 0.08 * (bN(vec3(vB.x - vB.z * 0.7, vB.y, vB.z + vB.x * 0.7) * 21.0 + 40.0) - 0.5));
         totalEmissiveRadiance += diffuseColor.rgb * 0.09; diffuseColor.rgb *= 1.0 + 0.22 * bV * bV; }`); };
   m.customProgramCacheKey = () => 'bear3'; return m; });
 
@@ -41,7 +41,7 @@ const labelGeo = () => once('label', () => { const d = DATA.label, U = [], I = [
 // both eyes in one: brown buttons set into the plush
 const eyesGeo = (k) => once('eyes' + k, () => { const P = [], N = [], I = [];
   for (const e of DATA.eyes) { const n = new THREE.Vector3(e[3], e[4], e[5]), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n), glint = k === 'g', s = new THREE.SphereGeometry(1, glint ? 14 : 20, glint ? 10 : 14), b = P.length / 3;
-    const c = new THREE.Vector3(e[0], e[1], e[2]).addScaledVector(n, 0.018), S = glint ? [0.026, 0.028, 0.012] : [0.102, 0.108, 0.070]; if (glint) c.add(new THREE.Vector3(-0.034, 0.042, 0).applyQuaternion(q)).addScaledVector(n, 0.058);
+    const c = new THREE.Vector3(e[0], e[1], e[2]).addScaledVector(n, 0.018), S = glint ? [0.023, 0.025, 0.012] : [0.094, 0.098, 0.066]; if (glint) c.add(new THREE.Vector3(-0.030, 0.037, 0).applyQuaternion(q)).addScaledVector(n, 0.058);
     s.scale(...S).applyQuaternion(q).translate(c.x, c.y, c.z); P.push(...s.attributes.position.array); N.push(...s.attributes.normal.array); for (const i of s.index.array) I.push(b + i); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; });
 
@@ -53,7 +53,7 @@ export function buildBear(K) {
   add(body, shape('body'), cloth()); add(head, shape('head'), cloth());
   add(body, labelGeo(), once('labelM', () => new THREE.MeshStandardMaterial({ map: kumaTex(K.canvasTex), transparent: true, alphaTest: 0.4, roughness: 1 })), false);
   const arms = ['armL', 'armR'].map(k => hang(body, k)), ears = ['earL', 'earR'].map(k => hang(head, k, DATA.head.at));
-  add(head, eyesGeo('b'), once('bead', () => new THREE.MeshStandardMaterial({ color: 0x4a3038, roughness: 0.22 })), false);
+  add(head, eyesGeo('b'), once('bead', () => new THREE.MeshStandardMaterial({ color: 0x6a4d5c, emissive: 0x24161f, roughness: 0.28 })), false);
   add(head, eyesGeo('g'), once('glint', () => new THREE.MeshBasicMaterial({ color: 0xfff6ee })), false);
   g.scale.setScalar(1.35);
   return { g, w: 3.8, d: 3.6, h: 5.2, kind: 'bear', head, react() {
