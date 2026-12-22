@@ -23,6 +23,12 @@ export function barGeo() {
   }
   g.setAttribute('aOff', new THREE.BufferAttribute(off, 3)); g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
+// the same bar with square edges and no face at its start ('x' or 'z': the way it runs), for a piece that goes on from another
+export function openBar(way) {
+  const g = new THREE.BoxGeometry(1, 1, 1), ix = [...g.index.array]; ix.splice(way === 'x' ? 6 : 30, 6);   // (its faces come as +x -x +y -y +z -z)
+  g.setIndex(ix); g.clearGroups(); g.setAttribute('aOff', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+  g.computeBoundingBox(); g.computeBoundingSphere(); return g;
+}
 // where the light is: the head (and the other line's head where two run), how much the skin glows (0: the plain skins),
 // and the pulse a tap sends back along the line (seconds since the tap, how strong)
 export const LINEU = { uLnH: { value: new THREE.Vector3() }, uLnH2: { value: new THREE.Vector3(0, -999, 0) }, uLnG: { value: 1 }, uLnP: { value: new THREE.Vector2(9, 0) }, uLnS: { value: 0 } };

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
-import { lineLook, barGeo, LINEU } from './linelook.js';   // the line's body and finish
+import { lineLook, barGeo, openBar, LINEU } from './linelook.js';   // the line's body and finish
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { Steer, Judge } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
@@ -94,10 +94,12 @@ addEventListener('resize', resize); resize();
 const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
 // the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); it is exactly the body's size too
 const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
-const UNIT = barGeo();
+const UNIT = barGeo(), OPENX = openBar('x'), OPENZ = openBar('z');
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const feel = new Feel(scene);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
+// `live` runs to the very front, so the head block is drawn only while it flies alone (path.js HOPS); it still carries the headphones
+const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W);
 // the flow skin only: the air round the head glows a little, wide and faint, with no edge to it
 const HALO = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
@@ -171,7 +173,7 @@ const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emis
 const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
 const segMat = (b) => amberAt(b) ? amberMat : lineMat;
-const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: halo(0xff9cc6, 5.0, HALOP), pts: null, left: null };
+const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, UNSEEN), glow: halo(0xff9cc6, 5.0, HALOP), pts: null, left: null };
 scene.add(COMPL.g);
 function compUpdate(b) {             // the pink line beside the amber one (bars 73-88): the route shifted (-COMP, +COMP) runs beside it, corner for corner
   const C = COMPL, on = R && b >= AMBER0 && R.start < PINKSTOP;
@@ -181,21 +183,26 @@ function compUpdate(b) {             // the pink line beside the amber one (bars
   if (C.from !== b0) { for (const m of C.segs) C.g.remove(m); C.segs.length = 0; C.from = b0; C.g.add(C.head, C.glow); }
   const pts = [{ b: b0, ...posAt(P, b0) }, ...C.pts.filter(p => p.b > b0 && p.b <= b1)], cur = posAt(P, b1);
   while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
-  for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y); C.segs[i].visible = true; }
+  for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y, i > 0); C.segs[i].visible = true; }
   for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
   C.head.scale.setScalar(LINE_W); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
   C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? HALOP * (0.8 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.2) : HALOP;
 }
-const AMBERHEAD = new THREE.Mesh(UNIT, headMatA); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
+const AMBERHEAD = new THREE.Mesh(UNIT, UNSEEN); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
 const AMBERGLOW = halo(0xffc06a, 5.2, HALOP); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
 // one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
 // bars 37-40 carry it up (ay, by: the height of its underside)
-function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
+// on: it goes on from a piece that is already there, which fills the corner. It then starts at that corner's edge and has no
+// face there: a piece that began inside the other one let its hidden end show through as a thin dark seam
+function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0, on = false) {
   const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), t = Math.atan2(by - ay, L), L3 = Math.hypot(L, by - ay);
   m.rotation.set(0, 0, 0);
   if (Math.abs(dx) >= Math.abs(dz)) { m.scale.set(L3 + LINE_W, LINE_W, LINE_W); m.rotation.z = dx >= 0 ? t : -t; }
   else { m.scale.set(LINE_W, LINE_W, L3 + LINE_W); m.rotation.x = dz >= 0 ? -t : t; }
   m.position.set((ax + bx) / 2, (ay + by) / 2 + LINE_W / 2, (az + bz) / 2);
+  m.userData.lay = [ax, az, bx, bz, ay, by, on]; m.geometry = UNIT;
+  if (!on || LINEU.uLnS.value || ay !== by || dx < 0 || dz < 0) return;                              // (the round skin's pieces do overlap)
+  const k = dx >= dz ? 'x' : 'z', cut = LINE_W - 0.002; m.geometry = k === 'x' ? OPENX : OPENZ; m.scale[k] -= cut; m.position[k] += cut / 2;
 }
 
 // ---------------------------------------------------------------- one run
@@ -250,9 +257,10 @@ async function newRun(cp = null, onStep = null) {
 const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep(0.4 * k)).catch(() => {}).then(() => { strip(renderer, f => culler.shapes(f)); stream.learn(); return warmUp(renderer, scene, culler, 160, k => { stream.trim(R.start); onStep(0.4 + 0.35 * k); }); }).then(() => stream.prime(R.start, k => onStep(0.75 + 0.25 * k)));
 // the drawn line: one straight piece between each two points of R.st (steer.js), the last one (`live`) out to the head.
 // A piece is put down once, when the line turns, and never touched again
+const goesOn = (i) => i > 0 && !R.st.pts[i].gap;       // (is there a piece before point i?)
 function newPiece() {                // the point just added closes the piece before it
   const n = R.st.pts.length - 1, a = R.st.pts[n - 1], c = R.st.pts[n]; if (c.gap) return;             // (it flew over that, path.js HOPS)
-  const m = new THREE.Mesh(UNIT, segMat(a.c ?? a.b)); m.castShadow = true; placeSeg(m, a.x, a.z, c.x, c.z, a.y, c.y); lineGroup.add(m);
+  const m = new THREE.Mesh(UNIT, segMat(a.c ?? a.b)); m.castShadow = true; placeSeg(m, a.x, a.z, c.x, c.z, a.y, c.y, goesOn(n - 1)); lineGroup.add(m);
 }
 const isAmber = (b) => segMat(b) === amberMat;
 // bring the line to beat b: the jumps and their landings, a tap held over from the air, a corner missed
@@ -740,6 +748,7 @@ function applySkin() {
   lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
   headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
   for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.material.visible = flow;
+  for (const m of lineGroup.children) if (m.userData.lay) placeSeg(m, ...m.userData.lay);             // (the pieces already there, in the new skin's way)
   feel.on = flow; feel.reset(); PHONES.visible = sk === 'phones';
 }
 applySkin();
@@ -973,10 +982,10 @@ function frame(now) {
   if (state === 'end') b = R.lastB = Math.min(END + 1.5, music.beatAt(now) - music.latency / SPB);   // the line comes to rest beside her bed
   // line meshes
   if (R.alive) {
-    const c = R.st.pts[R.st.pts.length - 1]; placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
+    const c = R.st.pts[R.st.pts.length - 1]; placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y, goesOn(R.st.pts.length - 1)); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
     headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
     PHONES.rotation.y = R.dir === 'A' ? Math.PI / 2 : 0;
-    const am = amberAt(c.c ?? c.b); live.material = am ? amberMat : lineMat; head.material = am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
+    const am = amberAt(c.c ?? c.b); live.material = am ? amberMat : lineMat; head.material = live.visible ? UNSEEN : am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
   }
   feel.update(dt);
   compUpdate(b);
