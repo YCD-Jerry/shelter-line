@@ -128,7 +128,8 @@ export function skinPic(kind) {
   const c = kind === 'plain' ? ['#f59cbd', '#c96f98', '#a9527f'] : ['#ffb4d2', '#f77fb0', '#d9558f'];
   let s = '<svg viewBox="0 0 120 84" aria-hidden="true">';
   if (kind === 'glow') s += '<defs><radialGradient id="skg"><stop offset="0" stop-color="#ff8fc0" stop-opacity=".95"/><stop offset="1" stop-color="#ff8fc0" stop-opacity="0"/></radialGradient></defs><ellipse cx="46" cy="54" rx="46" ry="30" fill="url(#skg)"/>';
-  s += ISO(46, 74, 70, 24, 24, c);
+  if (kind === 'flow') s += '<defs><linearGradient id="skf" gradientUnits="userSpaceOnUse" x1="40" y1="60" x2="106" y2="22"><stop offset="0" stop-color="#ffe3ef"/><stop offset=".45" stop-color="#ff9cc6"/><stop offset="1" stop-color="#e873a8"/></linearGradient><radialGradient id="skh"><stop offset="0" stop-color="#ff8fc0" stop-opacity=".9"/><stop offset="1" stop-color="#ff8fc0" stop-opacity="0"/></radialGradient></defs><ellipse cx="44" cy="54" rx="44" ry="32" fill="url(#skh)"/><path d="M43 58L98 27" stroke="#d9558f" stroke-width="30" stroke-linecap="round"/><path d="M42 53L97 22" stroke="url(#skf)" stroke-width="23" stroke-linecap="round"/>';
+  else s += ISO(46, 74, 70, 24, 24, c);
   if (kind === 'phones') s += '<path d="M58 48C64 6 36 2 36 33" fill="none" stroke="#c9ccd4" stroke-width="5"/><g transform="translate(58 53) skewY(-28)"><ellipse rx="9" ry="11.5" fill="#33353d"/><ellipse cx="2.5" rx="7.5" ry="10" fill="#6b6f7a"/><ellipse cx="2.5" rx="3" ry="4" fill="#3b3e47"/></g><g fill="#ffd9e8"><ellipse cx="13" cy="28" rx="5" ry="3.6" transform="rotate(-20 13 28)"/><path d="M15 27V8h3c1 5 6 6 8 10-3-2-6-2.5-8-2.5V27Z"/></g>';
   return s + '</svg>';
 }

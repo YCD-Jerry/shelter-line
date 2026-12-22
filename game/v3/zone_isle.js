@@ -55,7 +55,7 @@ const DMS = new Map();
 const dblMat = (col = 0xffffff) => DMS.get(col) || (DMS.set(col, new THREE.ShaderMaterial({ transparent: true, vertexColors: true, clipping: true, fog: false, side: THREE.DoubleSide, uniforms: { ...DBL, uMul: { value: new THREE.Color(col) } },
   vertexShader: `#include <clipping_planes_pars_vertex>
     uniform float uT, uY; uniform vec3 uHead; varying vec3 vC, vN, vW;
-    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vN.y = -vN.y; vC = color;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vN.y = -vN.y; vC = color.rgb;
       float dp = max(uY - w.y, 0.0); vec2 h = w.xz - uHead.xz; float d = length(h), ring = sin(d * 2.4 - uT * 3.2) * exp(-d * 0.2);
       w.xz += (vec2(sin(w.y * 3.1 + uT * 1.3 + w.x), cos(w.y * 2.7 + uT * 1.1 + w.z)) * 0.045 + (d > 0.01 ? h / d : vec2(0.0)) * ring * 0.16) * min(dp, 2.0);
       vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;

@@ -4,6 +4,9 @@
 // piece now. Every part of it, the head too, is the same bar with softly rounded edges and exactly the same size, so
 // where two parts meet nothing shows; and the glow is not a separate thing at the front: the whole line is brightest at
 // its head and lets the light go gently toward its tail, and a tap sends a soft pulse of it back along the line.
+// Later that day Jerry asked for the first line back (square edges, one clean colour) and for this one to stay as a skin
+// to be earned ('flow', main.js): uLnS says which of the two is drawn. The first line keeps the one repair: its head is
+// the same size and colour as its body, so it is one piece; on a tap it only brightens a little round the head.
 import * as THREE from 'three';
 
 const R = 0.13, N = 2;                    // the rounding of the edges in metres, and its steps
@@ -22,18 +25,20 @@ export function barGeo() {
 }
 // where the light is: the head (and the other line's head where two run), how much the skin glows (0: the plain skins),
 // and the pulse a tap sends back along the line (seconds since the tap, how strong)
-export const LINEU = { uLnH: { value: new THREE.Vector3() }, uLnH2: { value: new THREE.Vector3(0, -999, 0) }, uLnG: { value: 1 }, uLnP: { value: new THREE.Vector2(9, 0) } };
+export const LINEU = { uLnH: { value: new THREE.Vector3() }, uLnH2: { value: new THREE.Vector3(0, -999, 0) }, uLnG: { value: 1 }, uLnP: { value: new THREE.Vector2(9, 0) }, uLnS: { value: 0 } };
 export function lineLook(m, key = 'a') {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, LINEU);
-    sh.vertexShader = 'attribute vec3 aOff; varying vec3 vLnN, vLnW;\n' + sh.vertexShader
+    sh.vertexShader = 'attribute vec3 aOff; uniform float uLnS; varying vec3 vLnN, vLnW;\n' + sh.vertexShader
       .replace('#include <beginnormal_vertex>', `vec3 lnS = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
         vec3 objectNormal = normal * lnS;
         vLnN = normalize(mat3(modelMatrix) * (normal / lnS));`)
-      .replace('#include <begin_vertex>', `float lnR = min(${R.toFixed(3)}, 0.3 * min(lnS.x, min(lnS.y, lnS.z)));
+      .replace('#include <begin_vertex>', `float lnR = min(${R.toFixed(3)}, 0.3 * min(lnS.x, min(lnS.y, lnS.z))) * uLnS;
         vec3 transformed = position + aOff * lnR / lnS; vLnW = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
-    sh.fragmentShader = 'varying vec3 vLnN, vLnW; uniform vec3 uLnH, uLnH2; uniform float uLnG; uniform vec2 uLnP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float tl = smoothstep(-0.1, 0.85, normalize(vLnN).y);
+    sh.fragmentShader = 'varying vec3 vLnN, vLnW; uniform vec3 uLnH, uLnH2; uniform float uLnG, uLnS; uniform vec2 uLnP;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uLnS < 0.5) { float tl = smoothstep(0.3, 0.8, normalize(vLnN).y), dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
+        totalEmissiveRadiance *= mix(0.32, 1.0, tl) * (1.0 + uLnG * 1.4 * uLnP.y * exp(-uLnP.x * 9.0 - dh * dh * 0.12)); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }
+      else { float tl = smoothstep(-0.1, 0.85, normalize(vLnN).y);
         float dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
         float gl = exp(-dh * 0.42), pw = (dh - uLnP.x * 26.0) / (1.0 + uLnP.x * 4.0), pu = exp(-pw * pw) * exp(-uLnP.x * 3.2) * uLnP.y;
         vec3 lv = normalize(vViewPosition); float ed = 1.0 - clamp(dot(normalize(normal), lv), 0.0, 1.0);
@@ -41,5 +46,5 @@ export function lineLook(m, key = 'a') {
         totalEmissiveRadiance += (emissive * 0.4 + vec3(0.5)) * emissive * uLnG * (0.24 * gl + 0.24 * pu) + emissive * ed * ed * (0.10 + 0.16 * uLnG * gl);
         diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`);
   };
-  m.customProgramCacheKey = () => 'lineLook2' + key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => 'lineLook3' + key; m.needsUpdate = true; return m;
 }

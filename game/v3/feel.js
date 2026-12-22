@@ -43,7 +43,7 @@ export class Feel {
     if (this.pulse < 0.002) this.pulse = 0;
     let vy = 0; for (const p of HOPS) if (b > p[0] && b < p[1]) vy = (yAt(P, Math.min(b + 0.02, p[1])) - yAt(P, Math.max(b - 0.02, p[0]))) / 0.04;
     this.stretch += (Math.min(0.24, Math.abs(vy) / 55) - this.stretch) * (1 - Math.exp(-dt * 30));
-    const plain = skin === 'plain', a = skin === 'glow' ? this.pulse : 0, up = plain ? 1 : 1 + this.stretch - 0.34 * this.squash * Math.cos(this.squash * 2.2 - 2.2), side = 1 / Math.sqrt(up);
+    const plain = skin === 'plain', up = plain ? 1 : 1 + this.stretch - 0.34 * this.squash * Math.cos(this.squash * 2.2 - 2.2), side = 1 / Math.sqrt(up);
     heads.forEach((m, i) => { m.emissiveIntensity = base[i].emissiveIntensity; });      // (the flash of a tap is light running back along the whole line: linelook.js)
     const s = H0; head.scale.set(s * side, s * up, s * side); head.position.set(h.x, h.y + s * up / 2 - (s - LINE_W) / 2, h.z);
     for (let i = 0; i < N; i++) { const L = this.live[i]; if (!L) continue;

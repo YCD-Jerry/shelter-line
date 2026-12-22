@@ -203,7 +203,7 @@ const spent = [];
 // the line lights what it passes, a little more on a tap, and the sun's haze comes in from the side the sun is on (look.js, post.js)
 const sunV = new THREE.Vector3();
 function lineLight(b, L) {
-  const am = amberAt(b), A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive ? GRADE.head : 0;
+  const am = amberAt(b), A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive ? GRADE.head * (SET.skin === 'flow' ? 1 : 0.4) : 0;
   const pt = LINEU.uLnP.value, pulse = pt.y * Math.exp(-pt.x * 7);
   headGlow.material.opacity = HALOP * (1 + 0.9 * pulse); LINEU.uLnH.value.copy(head.position);
   if (COMPL.g.visible) LINEU.uLnH2.value.copy(COMPL.head.position); else if (AMBERHEAD.visible) LINEU.uLnH2.value.copy(AMBERHEAD.position); else LINEU.uLnH2.value.set(0, -999, 0);
@@ -435,7 +435,7 @@ function showCard(kind, b, pct) {
   const demo = !counts && kind === 'end' && (AUTO || R.usedAuto);   // (Jerry 13:15) an auto run that reaches the end shows the perfect clear too, as a show: nothing is recorded
   if (counts && !rec && best > pct && best < 100) { const m = document.createElement('div'); m.className = 'mk best'; m.style.left = best + '%'; m.textContent = `${t('bestMark')} ${best}%`; marks.appendChild(m); }      // how far the best run came, on the same bar
   if (rec) setBest(pct);
-  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones)
+  if (perfect) { try { localStorage.setItem(PERFECT_KEY, '1'); } catch {} }   // (unlocks the headphones and the flowing line)
   const badge = $('cardBadge'); badge.className = 'badge pass' + (perfect || demo ? ' perfect' : rec ? ' rec' : '');
   badge.textContent = perfect || demo ? t('perfect') : rec ? (best > 0 ? t('newRecPrev', { p: best }) : t('newRec')) : '';
   $('cardNote').textContent = perfect ? t('perfectNote') : demo ? t('autoDemo') : '';
@@ -580,14 +580,14 @@ $('setBtn').addEventListener('pointerdown', e => e.stopPropagation());
 $('setBtn').addEventListener('click', e => { e.stopPropagation(); $('setBtn').blur(); setOpen ? closeSettings() : openSettings(); });
 const tog = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!on); b.setAttribute('aria-label', b.previousElementSibling.textContent); };
 const seg = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === v); };
-// the headphones are earned (Jerry 2026-12-21 14:07-14:08): locked until one perfect clear by hand (from bar 1, every
+// the headphones and the flowing line are earned (Jerry 2026-12-21 14:07-14:08, 2026-12-22 02:27): locked until one perfect clear by hand (from bar 1, every
 // crown, every diamond, never revived, never auto: the same test as the meteor shower)
-const PERFECT_KEY = 'shelter.perfect';
+const PERFECT_KEY = 'shelter.perfect', EARNED = ['flow', 'phones'];
 const cleared = () => { try { return localStorage.getItem(PERFECT_KEY) === '1'; } catch { return false; } };
 function lockSkins() {
-  const ok = cleared(), b = $('skinSeg').querySelector('[data-v="phones"]');
-  b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked');
-  if (!ok && SET.skin === 'phones') { SET.skin = 'glow'; saveSet(); applySkin(); }
+  const ok = cleared();
+  for (const k of EARNED) { const b = $('skinSeg').querySelector(`[data-v="${k}"]`); if (!b) continue; b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked'); }
+  if (!ok && EARNED.includes(SET.skin)) { SET.skin = 'glow'; saveSet(); applySkin(); }
 }
 function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
@@ -602,7 +602,7 @@ for (const b of $('qSeg').querySelectorAll('button')) b.addEventListener('click'
   SET.q = b.dataset.v; saveSet(); GOV.on = AT === null && !Q.has('fixed') && SET.q === 'auto'; GOV.i = 0; GOV.ts.length = 0; GOV.trial = null;
   look.ao = aoFor(SET.q); post.useAO = look.ao > 0; resize(); showSettings(); });
 for (const b of $('skinSeg').querySelectorAll('button')) b.addEventListener('click', e => { e.stopPropagation();
-  if (b.dataset.v === 'phones' && !cleared()) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+  if (EARNED.includes(b.dataset.v) && !cleared()) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
   SET.skin = b.dataset.v; saveSet(); applySkin(); showSettings(); });
 const vol = $('vol'), lat = $('lat');
 for (const el of [vol, lat]) for (const ev of ['pointerdown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
@@ -738,8 +738,8 @@ function noteBurst() {
     tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
 }
 function applySkin() {
-  const sk = SET.skin, glowy = sk === 'glow';
-  LINEU.uLnG.value = glowy ? 1 : 0; LINEU.uLnP.value.y = 0;
+  const sk = SET.skin, flow = sk === 'flow', glowy = flow || sk === 'glow';       // (flow: the round line with the light running back along it, linelook.js)
+  LINEU.uLnG.value = glowy ? 1 : 0; LINEU.uLnS.value = flow ? 1 : 0; for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.scale.setScalar(flow ? 5.2 : 3.6); LINEU.uLnP.value.y = 0;
   lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
   PHONES.visible = sk === 'phones';                      // (the head always matches the body: feel.js)
 }
@@ -976,7 +976,7 @@ function frame(now) {
   // line meshes
   if (R.alive) {
     drawPieces(b); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
-    headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); headGlow.visible = SET.skin === 'glow';
+    headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); headGlow.visible = SET.skin === 'glow' || SET.skin === 'flow';
     PHONES.rotation.y = R.dir === 'A' ? Math.PI / 2 : 0;
     live.material = segMat(R.st.pts[R.st.pts.length - 1].b); const am = amberAt(b); head.material = am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
   }
