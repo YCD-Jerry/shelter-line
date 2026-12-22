@@ -3039,8 +3039,8 @@ export class World {
       { b: 258.59, ...SKY_PAL, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
       // bars 65.3-68 (the film): the street on her tablet, a line drawing (post 'sketch' in the street's own light), rebuilt
       // by cyan pixels into a quiet street on a clear afternoon: blue sky, warm sun, the light pillar far down it
-      { b: 258.6, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
-      { b: 271.99, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
+      { b: 258.6, sun: [0xffe2b8, 3.7, -26, -12], hs: 0xd2dcf2, hg: 0x8a7460, hi: 1.0, bg: 0xaed4f2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
+      { b: 271.99, sun: [0xffe2b8, 3.7, -26, -12], hs: 0xd2dcf2, hg: 0x8a7460, hi: 1.0, bg: 0xaed4f2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
       // bars 69-70.6 (round 13; the film): a Japanese room in deep golden afternoon light
       { b: 272, ...WASHI_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
       { b: 278.74, ...WASHI_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.75, aces: 0.42, sat: 1.06, fog: [24, 95] },
@@ -7706,7 +7706,9 @@ export class World {
             for (let u = -L / 2 + 0.8; u < L / 2; u += 1.6) for (const sd of [-1, 1]) seams.push([mx + (d === 'A' ? u : sd * PW / 2), mz + (d === 'A' ? sd * PW / 2 : u), d === 'A']);
           }
           const top = new THREE.Mesh(mergeGeos(tops), new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff })); top.position.y = Y + 0.012; top.receiveShadow = true; top.frustumCulled = false; top.visible = false; this.root.add(top);
-          const sd = new THREE.Mesh(mergeGeos(sides), new THREE.MeshStandardMaterial({ color: 0xe8d6f4, roughness: 0.7, emissive: 0x4a1a6a, emissiveIntensity: 0.3 })); sd.position.y = Y; sd.frustumCulled = false; sd.visible = false; this.root.add(sd);
+          const sm = new THREE.MeshStandardMaterial({ color: 0xf2e6f8, roughness: 0.7, emissive: 0x4a1a6a, emissiveIntensity: 0.3 });      // (white at the lip, sinking into the magenta below)
+          sm.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDn = -position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDn;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float k = smoothstep(0.35, 2.1, vDn); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.06, 0.5), k); totalEmissiveRadiance += vec3(0.5, 0.06, 0.55) * k * 0.7; }'); };
+          const sd = new THREE.Mesh(mergeGeos(sides), sm); sd.position.y = Y; sd.frustumCulled = false; sd.visible = false; this.root.add(sd);
           this.islandMesh = [top, sd]; this.plankSeams = seams;
         }
         // the cells that lift away (a few of them faintly coloured: the film's coloured pixels on the white floor)
@@ -7786,24 +7788,26 @@ export class World {
         let dx = A1.x - A0.x, dz = A1.z - A0.z; const Lr = Math.hypot(dx, dz) || 1; dx /= Lr; dz /= Lr; const nx = -dz, nz = dx;
         let sMin = 0, sMax = 0;
         for (let b = WSPACE; b <= PARK + 1; b += 0.25) { const p = this.posAt(b), sv = (p.x - A0.x) * nx + (p.z - A0.z) * nz; sMin = Math.min(sMin, sv); sMax = Math.max(sMax, sv); }
-        const WC = [[0xff9cf6, 0xf06ae8, 0xd23cdc], [0xc81ed2, 0xa816c4, 0xb82adc], [0x7a0c9e, 0x8a10a8, 0x6a0a90], [0x3e0656, 0x4a0866, 0x2c0440]];
+        // (2026-12-22, the film again, bar 72: from the white in the middle outward the petals go lilac, rose, magenta, then so
+        // deep they are nearly black, with single ones burning bright among them; small petals, very many)
+        const WC = [[0xfbeefb, 0xf3dcf4, 0xefd0f0], [0xe6b4ea, 0xdd98e2, 0xf0a6ee], [0xc850d2, 0xb634c4, 0xda5ce0], [0x8a1a9c, 0x781088, 0xa024b0], [0x4c0a5e, 0x3a0648, 0x5e0e72]], HOT = [0xff7cfa, 0xff58f4, 0xffb0ff], r0 = r; { const r = rng(7206);
         const mk = (n, flat) => {
-          const base = petalGeo(), g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal);
+          const base = geo('petal6', () => { const b = new THREE.BufferGeometry(), q = [[0, -0.5, 0], [0.26, -0.2, 0.07], [0.34, 0.14, 0.12], [0.16, 0.46, 0.06], [0, 0.38, 0.02], [-0.16, 0.46, 0.06], [-0.34, 0.14, 0.12], [-0.26, -0.2, 0.07]]; b.setAttribute('position', new THREE.Float32BufferAttribute(q.flat(), 3)); b.setIndex([0, 1, 7, 1, 2, 7, 2, 6, 7, 2, 4, 6, 2, 3, 4, 4, 5, 6]); b.computeVertexNormals(); return b; }), g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal);
           const aP = new Float32Array(n * 4), aQ = new Float32Array(n * 4), aC = new Float32Array(n * 3), cc = new THREE.Color();
           for (let k = 0; k < n; k++) {
             let x, z, y0, sz, sp, band;
-            if (!flat) { const sd = k % 2 ? 1 : -1, u = -10 + r() * (Lr + 26), off = 7 + Math.pow(r(), 1.6) * 14, sv = sd > 0 ? sMax + off : sMin - off;
-              x = A0.x + dx * u + nx * sv; z = A0.z + dz * u + nz * sv; y0 = r() * 52; sz = 0.22 + r() * 0.36; sp = 9 + r() * 9; band = Math.min(3, Math.floor((off - 7) / 14 * 3.4 + r() * 0.8)); }
-            else { const bb = PETAL - 2.5 + r() * 6.5, p = this.posAt(bb), a = r() * 6.28, d = 1.3 + Math.pow(r(), 1.6) * 9;
-              x = p.x + Math.cos(a) * d; z = p.z + Math.sin(a) * d; y0 = -(0.45 + r() * 0.9); sz = 0.5 + r() * 0.55; sp = 0.3 + r() * 0.6; band = d > 6 ? 2 : r() < 0.4 ? 0 : 1; }
+            if (!flat) { const sd = k % 2 ? 1 : -1, u = -10 + r() * (Lr + 26), off = 4.6 + Math.pow(r(), 0.9) * 16, sv = sd > 0 ? sMax + off : sMin - off;
+              x = A0.x + dx * u + nx * sv; z = A0.z + dz * u + nz * sv; y0 = r() * 52; sz = 0.2 + r() * 0.26; sp = 9 + r() * 9; band = clamp(Math.floor((off - 4.6) / 16 * 5.4 + (r() - 0.5) * 1.5), 0, 4); if (off < 8 && r() < 0.45) y0 = -1; }      // (the edge toward the light is thin)
+            else { const bb = PETAL - 2.5 + r() * 6.5, p = this.posAt(bb), a = r() * 6.28, d = 1.2 + Math.pow(r(), 1.2) * 12;
+              x = p.x + Math.cos(a) * d; z = p.z + Math.sin(a) * d; y0 = -(0.45 + r() * 0.9); sz = 0.2 + r() * 0.3; sp = 0.3 + r() * 0.6; band = clamp(Math.floor(d / 13 * 3.6 + (r() - 0.5) * 1.6), 0, 3); }
             aP.set([x, z, y0, sz], k * 4); aQ.set([r() * 6.28, (r() - 0.5) * 3, sp, r() * 6.28], k * 4);
-            cc.set(WC[band][Math.floor(r() * 3)]); aC.set([cc.r, cc.g, cc.b], k * 3);
+            const hot = r() < 0.07; cc.set((hot ? HOT : WC[band])[Math.floor(r() * 3)]); if (hot) cc.multiplyScalar(1.5); if (y0 === -1) { sz = 0; y0 = 0; } aC.set([cc.r, cc.g, cc.b], k * 3); aP[k * 4 + 3] = sz; aP[k * 4 + 2] = y0;
           }
           g.setAttribute('aP', new THREE.InstancedBufferAttribute(aP, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(aQ, 4)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 3));
           g.instanceCount = n;
           const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: true,
             uniforms: { uT: { value: 0 }, uK: { value: 0 }, uY: { value: Y }, uHead: { value: new THREE.Vector3() } },
-            vertexShader: `attribute vec4 aP, aQ; attribute vec3 aC; uniform float uT, uK, uY; uniform vec3 uHead; varying vec3 vC; varying float vL;
+            vertexShader: `attribute vec4 aP, aQ; attribute vec3 aC; uniform float uT, uK, uY; uniform vec3 uHead; varying vec3 vC; varying float vL, vT;
               mat3 rY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
               mat3 rX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
               void main() {
@@ -7811,16 +7815,16 @@ export class World {
                   vec3 lp = rY(aQ.x + uT * aQ.z * 0.3) * (rX(-1.5708 + 0.25 * sin(aQ.w + uT)) * (position * aP.w * 1.1));` :
                 `float y = uY - 18.0 + mod(aP.z + uT * aQ.z, 52.0); vec3 c = vec3(aP.x + 0.6 * sin(uT * 0.7 + aQ.w), y, aP.y + 0.6 * cos(uT * 0.6 + aQ.w));
                   float fy = smoothstep(uY - 18.0, uY - 12.0, y) * (1.0 - smoothstep(uY + 26.0, uY + 34.0, y));
-                  vec3 lp = rY(aQ.x + uT * aQ.y) * (rX(0.35 * sin(uT * 2.0 + aQ.w)) * (position * vec3(aP.w, aP.w * 3.4, aP.w) * fy));`}
+                  vec3 lp = rY(aQ.x + uT * aQ.y) * (rX(0.35 * sin(uT * 2.0 + aQ.w)) * (position * vec3(aP.w * 1.15, aP.w * 2.5, aP.w) * fy));`}
                 vec3 ab = uHead - cameraPosition; float h = clamp(dot(c - cameraPosition, ab) / dot(ab, ab), 0.0, 1.0);
                 float cl = smoothstep(2.2, 5.0, length(c - cameraPosition - ab * h)) * smoothstep(6.0, 12.0, length(c - cameraPosition));
                 vec3 w = c + lp * uK * cl;
-                vC = aC * (0.86 + 0.28 * sin(aQ.w * 3.0 + uT * 1.5)); vL = normalize(rY(aQ.x) * vec3(0.0, 0.0, 1.0)).x;
+                vC = aC * (0.86 + 0.28 * sin(aQ.w * 3.0 + uT * 1.5)); vL = normalize(rY(aQ.x) * vec3(0.0, 0.0, 1.0)).x; vT = position.y + 0.5 + position.z * 2.0;
                 gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
-            fragmentShader: `varying vec3 vC; varying float vL; void main() { gl_FragColor = vec4(vC * (0.9 + 0.18 * vL), 1.0); }` });
+            fragmentShader: `varying vec3 vC; varying float vL, vT; void main() { vec3 c = vC * (0.92 + 0.16 * vL); c = mix(c * vec3(0.72, 0.6, 0.8), c * 1.12 + 0.05, smoothstep(0.0, 0.95, vT)); gl_FragColor = vec4(c, 1.0); }` });
           const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; this.root.add(o); return o;
         };
-        this.petalWalls = { walls: mk(this.low ? 2200 : 6000, false), floor: mk(this.low ? 500 : 1100, true) };
+        this.petalWalls = { walls: mk(this.low ? 4500 : 13000, false), floor: mk(this.low ? 1400 : 3600, true) }; } void r0;
         // and behind the petals on each side, the mass of the wall itself: a tall sheet of streaming magenta, darkest at
         // its outer side, its inner edge broken into streaks, so the walls read as solid colour with white between them
         const sheetM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, transparent: true, depthWrite: false,
@@ -7829,11 +7833,12 @@ export class World {
           fragmentShader: `uniform float uT, uK, uL; varying vec2 vP;
             float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
             float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
-            void main() { vec2 q = vec2(vP.x * 0.9, vP.y * 0.09 - uT * 1.6);
-              float st = n1(q) * 0.6 + n1(q * vec2(3.1, 2.3) + 7.0) * 0.4, fine = n1(vec2(vP.x * 4.0, vP.y * 0.5 - uT * 5.0));
-              vec3 deep = vec3(0.1, 0.0, 0.16), mag = vec3(0.62, 0.04, 0.7), hot = vec3(1.0, 0.5, 0.96);
-              vec3 c = mix(deep, mag, smoothstep(0.25, 0.7, st)); c = mix(c, hot, smoothstep(0.72, 0.95, fine * st + 0.25) * 0.7);
-              float a = uK * smoothstep(-28.0, -16.0, vP.y) * (1.0 - smoothstep(18.0, 30.0, vP.y)) * (0.78 + 0.22 * smoothstep(0.2, 0.6, st)) * (1.0 - smoothstep(uL * 0.5 - 14.0, uL * 0.5, abs(vP.x)));
+            // three depths of petals, each a leaning flake with its own shade, the nearer ones over the deeper
+            void flakes(inout vec3 c, vec2 p, float S, float v, float near) { p = p * vec2(1.0, 0.42) / S; p.y -= uT * v; p.x += 0.35 * sin(p.y * 0.5); vec2 i = floor(p); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = i + vec2(float(x), float(y)); float h = h1(g), h2 = h1(g + 41.0); if (h > 0.82) continue; vec2 d = p - g - vec2(0.2 + 0.6 * h2, 0.2 + 0.6 * h1(g + 7.0)); float a = (h - 0.4) * 0.9; d = mat2(cos(a), sin(a), -sin(a), cos(a)) * d; d.y += d.x * d.x * 0.5; float m = 1.0 - smoothstep(0.85, 1.0, length(d * vec2(3.2, 1.9)));
+                vec3 k = h2 < 0.30 ? vec3(0.12, 0.0, 0.17) : h2 < 0.58 ? vec3(0.30, 0.02, 0.36) : h2 < 0.84 ? vec3(0.52, 0.06, 0.58) : h2 < 0.95 ? vec3(0.78, 0.26, 0.80) : vec3(1.25, 0.45, 1.25); c = mix(c, k * near * (0.8 + 0.5 * d.y), m); } }
+            void main() { float deepK = n1(vec2(vP.x * 0.12, vP.y * 0.03 - uT * 0.4)); vec3 c = mix(vec3(0.05, 0.0, 0.08), vec3(0.24, 0.01, 0.30), deepK);
+              flakes(c, vP + 3.0, 0.75, 3.2, 0.6); flakes(c, vP + 11.0, 1.0, 3.8, 0.85); flakes(c, vP, 1.35, 4.4, 1.05);
+              float a = uK * smoothstep(-30.0, -10.0, vP.y + 6.0 * n1(vec2(vP.x * 0.8, 2.0))) * (1.0 - smoothstep(18.0, 30.0, vP.y)) * (1.0 - smoothstep(uL * 0.5 - 14.0, uL * 0.5, abs(vP.x)));
               gl_FragColor = vec4(c, a); }` });
         this.petalSheets = [];
         for (const sd of [1, -1]) { const sv = sd > 0 ? sMax + 17 : sMin - 17, L2 = Lr + 80, o = new THREE.Mesh(new THREE.PlaneGeometry(L2, 60, 1, 1), sheetM);
