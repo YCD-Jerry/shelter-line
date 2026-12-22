@@ -7,7 +7,7 @@
 | `Shelter-<版本>-windows-setup.exe` | 一键安装：装进 `%LOCALAPPDATA%\Programs\Shelter`，开始菜单和桌面有快捷方式，不要管理员权限。游戏跑在 Electron（自带的 Chromium）里，不靠电脑上的浏览器 | Windows 10 / 11，64 位 |
 | `Shelter-<版本>-android.apk` | 全屏 WebView，不要任何权限（连网络都不要；只有"点击震动"用的震动） | 安卓 7.0 以上，系统 WebView 要是近几年的 |
 
-两个都自带短片版的歌和通关音效，打开就能玩，不用再选音乐文件。**这两个音频只在打包时放进去，永远不进仓库。**
+给 Jerry 自己用的带短片版的歌和通关音效；GitHub 上公开的不带歌。都是打开就能玩，不用选音乐文件。**音频只在打包时放进去，永远不进仓库。**
 
 ## 一条命令打两个包
 
@@ -15,7 +15,7 @@
 pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 ```
 
-成品在 `pack/out/`（不进仓库）。步骤：
+成品在 `pack/out/`（不进仓库）。歌的位置写 `-` 就打不带歌的版本（公开下载用这种）：打开就能玩，没有音乐，不问玩家要文件，节拍由游戏自己的时钟走；通关音效还在。步骤：
 
 1. `stage.py`：从 `game/v3/index.html` 顺着 import、import map、`new URL(..., import.meta.url)`、`fetch('...')` 找出游戏真正加载的文件，复制出来；歌放到游戏第一个去找的位置 `audio/shelter_film_version.mp3`（`main.js` 的 `localUrl`），去掉封面图；通关音效放到 `audio/clear.mp3`（`main.js` 的 `music.cue`），游戏要用却没给时会停下来报错。新加的分段文件会自动带上。安卓版再在页面最前面加一个 `app-android.js`。
 2. `android/build.sh`：不用 Gradle，直接用 Android SDK 的 aapt2、d8、zipalign、apksigner。

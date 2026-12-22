@@ -385,6 +385,7 @@ function tapAt(bt, hand = false) {
 // ---------------------------------------------------------------- music and flow
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
+const NOSONG = 'nosong' in document.documentElement.dataset;      // (the public downloads, pack/stage.py: no song inside, and nobody is asked for one; the beat runs on the page's own clock)
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1], leak: 0, leakD: new THREE.Vector3(1, 0, 0), leakC: GRADE.leakC, grain: 0.022 };
 look.ao = aoFor(SET.q);
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
@@ -428,6 +429,7 @@ if (MUTE) { setStatus('mute'); ready(); }
 else {
   const found = await finding;
   if (found) { setStatus(CREDIT); ready(); }
+  else if (NOSONG) { silent = true; setStatus('noMusic'); ready(); }
   else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; $('pickMenu').classList.add('live', 'now'); }
 }
 $('file').addEventListener('change', async e => {
@@ -532,7 +534,8 @@ async function startRun() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // (Space must not press the button last clicked)
   state = 'starting'; release(); GOV.fresh(); if (!AUTO) music.rate = 1; seeking = false; grabOn();
   $('title').classList.add('hidden'); $('card').classList.add('hidden'); celebrate.clear();
-  if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150; }
+  if (silent) { music.clock.mode = 'perf'; music.clock.startBeat = R.start; music.clock.p0 = performance.now() + 150;
+    if (!MUTE) music.ensureCtx().resume().catch(() => {}); }          // (for the sound of a clear)
   else await music.start(R.start);
   state = 'play'; since = performance.now(); wake(true);
 }
@@ -600,7 +603,7 @@ async function goTo(from, play) {
 function finish() {
   state = 'end'; since = performance.now();
   if (!AUTO && !dragged && FROM === 1) { try { localStorage.setItem(CLEAR_KEY, '1'); } catch {} }   // a whole run played by hand: from now on any place can be the start
-  if (!silent) { music.stop(2.6); music.ring(1.0); } wake(false);
+  if (!silent) music.stop(2.6); music.ring(1.0); wake(false);
   tween(1.8, k => { look.fade = ease.inOut(k) * 0.55; });     // her room stays faintly behind the card
   showCard('end', END, 100);
 }
