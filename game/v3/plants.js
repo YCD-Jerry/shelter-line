@@ -223,13 +223,13 @@ function card(A, c, S, r, mid, rad, aoF, out = null, flat = 0) {
 // soft form with light on top; ao darker inside and underneath; uv by bearing and height so the leaves stay one size
 const icoOf = (det) => { const g = new THREE.IcosahedronGeometry(1, det), P = g.attributes.position, map = new Map(), pos = [], idx = [];   // shared corners welded
   for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); let j = map.get(k); if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(j); }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; }, ICO2 = icoOf(2), ICO3 = icoOf(3), TILE = 1.9;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; }, ICO1 = icoOf(1), ICO2 = icoOf(2), ICO3 = icoOf(3), TILE = 1.9;
 function hn3(x, y, z) { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }
 function vn3(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
   const L = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hn3(ix + a, iy + b, iz + c);
   return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w); }
-function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false, K = '') {
-  const G = R > 1.25 ? ICO3 : ICO2, P = G.attributes.position, base = A.count, o = r() * 50;
+function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false, K = '', far = false) {
+  const G = far ? ICO1 : R > 1.25 ? ICO3 : ICO2, P = G.attributes.position, base = A.count, o = r() * 50;
   const skin = (x, y, z, out) => { const f = 0.55 * vn3(x * 1.6 + o, y * 1.6, z * 1.6) + 0.3 * vn3(x * 3.4 + o, y * 3.4 + 2, z * 3.4) + 0.15 * vn3(x * 7 + o, y * 7, z * 7 + 3), k = 0.78 + 0.42 * f, yy = y < 0 ? y * 0.62 : y;
     return out.set(C.x + x * R * k, C.y + yy * R * k * sq, C.z + z * R * k); };
   const crown = (v, x, y, z, k) => { _n.set((v.x - mid.x) / rad.x, (v.y - mid.y) / rad.y, (v.z - mid.z) / rad.z); const d = _n.length(); _n.normalize(); _cn.set(x, y, z).multiplyScalar(k).addScaledVector(_n, 1 - k).normalize(); return d; };
@@ -322,9 +322,9 @@ export function barkMat(col = 0xa07a62) { return keep('barkMat' + col, () => new
 // ------------------------------------------------------------------ a broad-leaved tree
 // H: height; spread: crown radius; lean; n limbs; dense: clumps per m^2 of crown; seed picks the shape
 export function broadTreeGeo(seed, o = {}) {
-  const H = o.H || 6, spread = o.spread || H * 0.42, key = 'broad' + seed + ':' + H.toFixed(1) + ':' + spread.toFixed(1) + ':' + (o.style || '');
+  const H = o.H || 6, spread = o.spread || H * 0.42, key = 'broad' + seed + ':' + H.toFixed(1) + ':' + spread.toFixed(1) + ':' + (o.style || '') + (o.far ? 'f' : '');
   return keep(key, () => {
-    const r = rand(seed * 7919 + 3), wood = new Acc(), leaves = new Acc();
+    const r = rand(seed * 7919 + 3), wood = new Acc(), leaves = new Acc(), far = !!o.far, limb = (A, p, f, n, per, u, ao) => tube(A, p, f, far ? 4 : n, far ? 1 : per, u, ao);      // (far: a plain one for the distance, a sixth of the triangles)
     const style = o.style || 'round';                             // round (oak-like), tall (narrower, higher), weep (cherry: wide, low)
     const cy = H * (style === 'weep' ? 0.7 : style === 'tall' ? 0.7 : 0.66), Ry = H * (style === 'tall' ? 0.36 : style === 'weep' ? 0.24 : 0.3);
     const mid = new THREE.Vector3((r() - 0.5) * 0.4, cy, (r() - 0.5) * 0.4), rad = new THREE.Vector3(spread, Ry, spread);
@@ -332,10 +332,10 @@ export function broadTreeGeo(seed, o = {}) {
     const R0 = o.R || H * 0.045, lean = (o.lean ?? 0.18) * (r() < 0.5 ? 1 : -1), la = r() * 6.28, ht = H * (style === 'weep' ? 0.38 : 0.48);
     const tp = []; for (let k = 0; k <= 4; k++) { const t = k / 4; tp.push(new THREE.Vector3(Math.cos(la) * lean * H * 0.25 * t * t + Math.sin(t * 3 + seed) * 0.08 * H * 0.1, t * ht, Math.sin(la) * lean * H * 0.25 * t * t)); }
     const aoW = (t, p) => 0.92 + 0.3 * cl(p.y / H * 1.6, 0, 1);
-    tube(wood, tp, (t) => R0 * (1 + 0.7 * Math.exp(-t * 10)) * (1 - 0.3 * t), 9, 4, 2, aoW);
-    if (style !== 'weep') { const r3 = rand(seed * 97 + 5), nr = 5 + Math.floor(r3() * 3);          // roots: thick ribs running down the foot and out into the ground
+    limb(wood, tp, (t) => R0 * (1 + 0.7 * Math.exp(-t * 10)) * (1 - 0.3 * t), 9, 4, 2, aoW);
+    if (style !== 'weep' && !far) { const r3 = rand(seed * 97 + 5), nr = 5 + Math.floor(r3() * 3);          // roots: thick ribs running down the foot and out into the ground
       for (let i = 0; i < nr; i++) { const a = i / nr * 6.283 + (r3() - 0.5) * 0.6, L = R0 * (2.6 + r3() * 2.2), c = Math.cos(a), q = Math.sin(a), b = (r3() - 0.5) * L * 0.5;
-        tube(wood, [new THREE.Vector3(c * R0 * 0.45, R0 * (3.2 + r3() * 1.6), q * R0 * 0.45), new THREE.Vector3(c * R0 * 1.15, R0 * 1.0, q * R0 * 1.15), new THREE.Vector3(c * L * 0.75 - q * b * 0.4, R0 * 0.22, q * L * 0.75 + c * b * 0.4), new THREE.Vector3(c * L * 1.25 - q * b, -R0 * 0.35, q * L * 1.25 + c * b)], (t) => R0 * (0.36 + 0.2 * Math.sin(t * 3.1)) * (1 - 0.55 * t), 6, 4, 1, aoW); } }
+        limb(wood, [new THREE.Vector3(c * R0 * 0.45, R0 * (3.2 + r3() * 1.6), q * R0 * 0.45), new THREE.Vector3(c * R0 * 1.15, R0 * 1.0, q * R0 * 1.15), new THREE.Vector3(c * L * 0.75 - q * b * 0.4, R0 * 0.22, q * L * 0.75 + c * b * 0.4), new THREE.Vector3(c * L * 1.25 - q * b, -R0 * 0.35, q * L * 1.25 + c * b)], (t) => R0 * (0.36 + 0.2 * Math.sin(t * 3.1)) * (1 - 0.55 * t), 6, 4, 1, aoW); } }
     const top = tp[4].clone(), tips = [];
     // limbs: out and up to the crown's shell, each with twigs forking off toward the shell near it
     const nL = o.limbs || 4 + Math.floor(r() * 3);
@@ -345,13 +345,13 @@ export function broadTreeGeo(seed, o = {}) {
       const st = new THREE.Vector3().lerpVectors(tp[2], top, 0.5 + r() * 0.5);
       const m1 = new THREE.Vector3().lerpVectors(st, end, 0.45); m1.y += (style === 'weep' ? 0.1 : 0.25) * H * 0.3;
       const pts = [st, m1, end], Rl = R0 * (0.5 + r() * 0.15);
-      const cv = tube(wood, pts, (t) => Rl * (1 - 0.85 * t) + 0.012, 6, 4, 1, aoW); tips.push(end);
+      const cv = limb(wood, pts, (t) => Rl * (1 - 0.85 * t) + 0.012, 6, 4, 1, aoW); tips.push(end);
       const nt = 2 + Math.floor(r() * 3);
       for (let j = 0; j < nt; j++) {
         const t0 = 0.35 + r() * 0.5, s0 = cv.getPointAt(t0), a2 = a + (r() - 0.5) * 1.6, e2 = e + (r() - 0.3) * 0.8;
         const e3 = new THREE.Vector3(mid.x + Math.cos(a2) * Math.cos(e2) * spread * (0.7 + r() * 0.3), mid.y + Math.sin(e2) * Ry * (0.7 + r() * 0.3), mid.z + Math.sin(a2) * Math.cos(e2) * spread * (0.7 + r() * 0.3));
         const m2 = new THREE.Vector3().lerpVectors(s0, e3, 0.5); m2.y += 0.1 * H * 0.2;
-        tube(wood, [s0, m2, e3], (t) => Rl * (1 - 0.85 * t0) * 0.6 * (1 - 0.8 * t) + 0.008, 5, 3, 1, aoW); tips.push(e3);
+        limb(wood, [s0, m2, e3], (t) => Rl * (1 - 0.85 * t0) * 0.6 * (1 - 0.8 * t) + 0.008, 5, 3, 1, aoW); tips.push(e3);
       }
     }
     // foliage clumps: at every twig end, then over the shell (more on top than below), a few deeper in
@@ -367,8 +367,8 @@ export function broadTreeGeo(seed, o = {}) {
     // the masses let the limbs show, as in the film's painted trees
     // blossom is modelled (open flowers standing out of the mass); green leaves are the drawn sprigs, far lighter to draw
     const weep = style === 'weep', sq = weep ? 0.7 : 0.82, K = globalThis.__leaf || '';
-    for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep, K);
-    if (!weep && K !== 'kite') { const r2 = rand(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
+    for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep && !far, K, far);
+    if (!weep && K !== 'kite') { const r2 = rand(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(far ? 0.3 : 1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
       for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
     return { wood: wood.geo(), leaves: leaves.geo(true), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });

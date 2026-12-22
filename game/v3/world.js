@@ -4378,7 +4378,7 @@ export class World {
       }
     }
     const rimSet = (list) => {
-      const rimI = new THREE.InstancedMesh(rbox(1, 1, 1, 0.12), rimM, Math.max(1, list.length));
+      const rimI = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.12), rimM, Math.max(1, list.length));
       const railI = new THREE.InstancedMesh(geo('railc', () => new THREE.CylinderGeometry(1, 1, 1, 8).rotateZ(Math.PI / 2)), steelM, Math.max(1, list.length));
       list.forEach((o, i) => { Q.setFromAxisAngle(Y, o.ry + Math.PI / 2); M.compose(V.set(o.x, 0.45, o.z), Q, S.set(o.len, 0.9, 0.55)); rimI.setMatrixAt(i, M); M.compose(V.set(o.x, 1.02, o.z), Q, S.set(o.len, 0.07, 0.07)); railI.setMatrixAt(i, M); });
       if (!list.length) rimI.count = railI.count = 0;
