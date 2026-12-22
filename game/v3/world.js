@@ -31,6 +31,8 @@ import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './z
 import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate, clockGeo, menhirGeo } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
+import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
+import { snowFinish, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
@@ -991,17 +993,18 @@ const FRONT = { value: -1e9 };
 const DRAWN = { value: 1 };
 // bar 25: it snows all at once (Jerry, 2026-12-17, after the film: a sudden cut). Every surface that faces up goes
 // white in a moment: the canyon's sand and rocks, the tops of the cliffs, the crowns of the trees. 0..1, set per frame.
-const SNOWCOVER = { value: 0 }, SNOWCOL = { value: new THREE.Color(0.97, 0.97, 0.96) };   // (in the cave the snow takes its blue)
+const SNOWCOVER = { value: 0 }, SNOWCOL = { value: new THREE.Color(0.97, 0.97, 0.96) }, SNOWGOLD = { value: new THREE.Color(0, 0, 0) };   // (in the cave the snow takes its blue)
 function snowCover(sh, U = SNOWCOVER) {
   if (sh.fragmentShader.includes('uniform float uSnowC;')) return;     // (round 16: a chained hook may have put it in already)
-  sh.uniforms.uSnowC = U; sh.uniforms.uSnowCol = SNOWCOL;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnowC; uniform vec3 uSnowCol;')
+  sh.uniforms.uSnowC = U; sh.uniforms.uSnowCol = SNOWCOL; sh.uniforms.uSnowGold = SNOWGOLD;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnowC; uniform vec3 uSnowCol, uSnowGold;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (uSnowC > 0.0) { float upw = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
         ${sh.fragmentShader.includes('varying vec3 vMP;') && sh.fragmentShader.includes('vec4 sampledDiffuseColor = ') ? `// (2026-12-22: on a leaf mass the snow's edge is broken by the leaves and runs down in tongues, and it lies in hummocks; it was one smooth line round a ball)
         float lq = dot(sampledDiffuseColor.rgb, vec3(0.333)), tongue = sin(vMP.x * 3.1 + 2.0 * sin(vMP.z * 1.9)) * sin(vMP.z * 2.7 + 1.6 * sin(vMP.y * 2.3 + vMP.x)), fine = sin(vMP.x * 9.0 + 2.0 * sin(vMP.y * 7.0)) * sin(vMP.z * 8.3 + 1.5 * sin(vMP.x * 6.1));
-        float sq = upw + 0.26 * tongue + 0.12 * fine + 0.55 * (lq / (lq + 0.07) - 0.5), sn = smoothstep(0.30, 0.42, sq);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * mix(vec3(0.74, 0.78, 0.90), vec3(1.0), smoothstep(0.32, 0.75, sq)), uSnowC * sn);` : `diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw));`} }`);
+        float sq = upw + 0.26 * tongue + 0.12 * fine + (vMapUv.x > 5.0 ? 0.16 : 0.45) * (lq / (lq + 0.07) - 0.5), sn = smoothstep(0.24, 0.34, sq);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol * mix(vec3(0.74, 0.78, 0.90), vec3(1.0), smoothstep(0.32, 0.75, sq)), uSnowC * sn);
+        totalEmissiveRadiance += uSnowGold * uSnowC * sn * (0.55 + 0.45 * smoothstep(0.3, 0.8, sq));` : `diffuseColor.rgb = mix(diffuseColor.rgb, uSnowCol, uSnowC * smoothstep(0.3, 0.62, upw));`} }`);
 }
 function snowable(m, U) {          // (round 16: keeps a hook the material had before, e.g. the leaf cards' two-sided light)
   if (!m.userData.snowBase) m.userData.snowBase = [m.onBeforeCompile, m.customProgramCacheKey];
@@ -1080,7 +1083,13 @@ const EDGEC = [0x7d3324, 0x8a3a28, 0x74301f];      // the rocks that hug the hid
 const ROCKC = [0xa8492e, 0xbc5e3b, 0x93402a, 0xc9714a, 0xb2553a, 0xd08a5c];
 const GREENS = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c];
 function tuftGeo() {
-  return geo('tuft', () => { const parts = []; for (let i = 0; i < 7; i++) { const c = new THREE.ConeGeometry(0.06, 0.6 + (i % 3) * 0.15, 4); c.rotateZ((i - 3) * 0.12); c.rotateY(i * 0.9); parts.push([c, Math.cos(i) * 0.12, 0.32, Math.sin(i) * 0.12]); } return mergeGeos(parts); });
+  return geo('tuft', () => { const r = rng(515), pos = [], idx = [];           // dry grass: two dozen thin blades from one root, each bent its own way, a few seed stalks standing over them
+    for (let i = 0; i < 26; i++) { const a = r() * 6.283, stalk = i % 9 === 0, L = (stalk ? 0.85 : 0.38 + r() * 0.42), bend = stalk ? 0.12 : 0.25 + r() * 0.75, w = stalk ? 0.014 : 0.026 + r() * 0.016, c = Math.cos(a), q = Math.sin(a), x0 = c * r() * 0.13, z0 = q * r() * 0.13, b0 = pos.length / 3;
+      for (let k = 0; k <= 4; k++) { const t = k / 4, d = bend * L * t * t * 0.7, y = L * t * (1 - 0.35 * bend * t), hw = stalk && k > 2 ? w * 2.2 * (k === 3 ? 1 : 0.4) : w * (1 - t * 0.92);
+        pos.push(x0 + c * d - q * hw, y, z0 + q * d + c * hw, x0 + c * d + q * hw, y, z0 + q * d - c * hw); }
+      for (let k = 0; k < 4; k++) { const o = b0 + k * 2; idx.push(o, o + 1, o + 3, o, o + 3, o + 2, o, o + 3, o + 1, o, o + 2, o + 3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const n = []; for (let i = 0; i < pos.length; i += 3) n.push(pos[i] * 0.5, 1, pos[i + 2] * 0.5); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.normalizeNormals(); return g; });
 }
 // (round 14, Jerry 2026-12-20 11:03: the faceted low-poly look made things read blurred; not everything must follow it.)
 // A stone: a round body pushed in and out by soft noise, then cut by a few planes (the flat faces of a real stone),
@@ -1201,7 +1210,7 @@ function makeTree(r, big = false, leaves = GREENS, fine = false) {
 }
 
 // ---- snow, ice and aurora (bars 25-32)
-const SNOWLEAF = [0x4a5430, 0x3f4a2a, 0x58623a, 0x354026];      // the snow's trees: dark olive leaves (the film, bar 26.4)
+const SNOWLEAF = [0x6c6c2e, 0x5a622c, 0x80762f, 0x4c5428];      // the snow's trees: dark olive leaves (the film, bar 26.4)
 const ICE = 0xbfeeff;
 let SNOWT = null;
 function snowTex() {
@@ -3091,8 +3100,8 @@ export class World {
       { b: 19.2, sun: [0xffcc98, 4.1, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.65, aces: 0.42, sat: 1.05 },
       // bars 6-12: the walls break into pixels over bar 6, and her room is a glass room high in the sky: pale blue
       // daylight, white clouds below (the film, bars 6-12; Jerry 2026-12-17: the dark night of round 4 was the wrong colour)
-      { b: 23.5, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4ccff, hg: 0x7a7898, hi: 0.68, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
-      { b: 42, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4ccff, hg: 0x7a7898, hi: 0.68, bg: 0xbcdcf2, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
+      { b: 23.5, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4d4f6, hg: 0x6f8494, hi: 0.68, bg: 0xaadde6, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
+      { b: 42, sun: [0xffe2b4, 4.5, 36, -21], hs: 0xb4d4f6, hg: 0x6f8494, hi: 0.68, bg: 0xaedfe7, cloud: [0xffffff, 0.95], ex: 1.04, pool: 0, floor: 0xf6f0ea, df: 0xffffff, stars: 0, win: 0, bloom: 0.5, aces: 0.42, sat: 1.1 },
       // bars 12-16: the far hills traced in light, olive slabs flying in and piling up under a pale blue sky with white
       // clouds; then the bleach: everything cream, a haze rising, the light pillar, white (the film, bars 12-16)
       { b: 46, sun: [0xffe8c6, 3.6, 24, -18], hs: 0xcfdcf2, hg: 0x74695a, hi: 0.68, bg: 0xc4daeb, cloud: [0xffffff, 0.9], ex: 1.0, pool: 0, floor: 0xf0e8dc, df: 0xeee8f2, stars: 0, win: 0, bloom: 0.5, aces: 0.45, sat: 0.97, fog: [26, 95] },
@@ -3350,12 +3359,12 @@ export class World {
         const zt = zm === 8 ? 5 : zm, tt = zm && zm !== 4 && zm !== 11 ? TS : T;   // (the high ground's grass is the meadow's; her room at dusk has the room's planks)
         quad(ghost ? J : top[zt], [ax, Y, az], [ax, Y, bz], [bx, Y, bz], [bx, Y, az]); six(ghost ? J : wt[zt], wb);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) (ghost ? J : uv[zt]).push(x / tt, z / tt);
-        let edge = false; const sd = ghost ? J : side[zm === 4 ? 0 : zm], E = first ? hiE : () => {};
+        let edge = false; const sd = ghost || zm === 4 ? J : side[zm], E = first ? hiE : () => {};
         const DD = zm === 7 ? 44 : zm >= 9 ? REALD : zm === 1 ? -FAR_Y : D;                // the ice cliff (bars 53-56): its sides drop far into the dark
-        if (!nb(i - 1, j)) { quad(sd, [ax, Y, bz], [ax, Y, az], [ax, -DD, az], [ax, -DD, bz]); six(ghost ? J : ws[zm], wb); edge = true; E(ax, az + CELL / 2, -1, 0); }
-        if (!nb(i + 1, j)) { quad(sd, [bx, Y, az], [bx, Y, bz], [bx, -DD, bz], [bx, -DD, az]); six(ghost ? J : ws[zm], wb); edge = true; E(bx, az + CELL / 2, 1, 0); }
-        if (!nb(i, j - 1)) { quad(sd, [ax, Y, az], [bx, Y, az], [bx, -DD, az], [ax, -DD, az]); six(ghost ? J : ws[zm], wb); edge = true; E(ax + CELL / 2, az, 0, -1); }
-        if (!nb(i, j + 1)) { quad(sd, [bx, Y, bz], [ax, Y, bz], [ax, -DD, bz], [bx, -DD, bz]); six(ghost ? J : ws[zm], wb); edge = true; E(ax + CELL / 2, bz, 0, 1); }
+        if (!nb(i - 1, j)) { quad(sd, [ax, Y, bz], [ax, Y, az], [ax, -DD, az], [ax, -DD, bz]); six(ghost || zm === 4 ? J : ws[zm], wb); edge = true; E(ax, az + CELL / 2, -1, 0); }
+        if (!nb(i + 1, j)) { quad(sd, [bx, Y, az], [bx, Y, bz], [bx, -DD, bz], [bx, -DD, az]); six(ghost || zm === 4 ? J : ws[zm], wb); edge = true; E(bx, az + CELL / 2, 1, 0); }
+        if (!nb(i, j - 1)) { quad(sd, [ax, Y, az], [bx, Y, az], [bx, -DD, az], [ax, -DD, az]); six(ghost || zm === 4 ? J : ws[zm], wb); edge = true; E(ax + CELL / 2, az, 0, -1); }
+        if (!nb(i, j + 1)) { quad(sd, [bx, Y, bz], [ax, Y, bz], [ax, -DD, bz], [bx, -DD, bz]); six(ghost || zm === 4 ? J : ws[zm], wb); edge = true; E(ax + CELL / 2, bz, 0, 1); }
         if (first && edge && room(zz)) edgeCells.push({ x: ax + CELL / 2, z: az + CELL / 2, beat: nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) });
       };
       if (zz === 8) { hiCells.push(i * nz + j); continue; }        // the high ground is one landform of its own (plateau, below)
@@ -3370,14 +3379,21 @@ export class World {
     }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(top[0], 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv[0], 2)); tg.computeVertexNormals();
     const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
-    const fm = this.floorMat = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.72, color: 0xf8efea });
+    const fm = this.floorMat = glassFloor(new THREE.MeshStandardMaterial({ map: wood, roughness: 0.72, color: 0xf8efea })); glassReset();
     const fl = new THREE.Mesh(tg, fm); fl.receiveShadow = true; this.root.add(fl);
     if (top[4].length) {                  // under the glass: lilac planks
       const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(top[4], 3)); dg.setAttribute('uv', new THREE.Float32BufferAttribute(uv[4], 2)); dg.computeVertexNormals();
       const dw = woodTex('dome'); dw.wrapS = dw.wrapT = THREE.RepeatWrapping;
-      this.domeFloorMat = new THREE.MeshStandardMaterial({ map: dw, roughness: 0.55, color: 0xf6f0ff });
+      this.domeFloorMat = glassFloor(new THREE.MeshStandardMaterial({ map: dw, roughness: 0.55, color: 0xf6f0ff }));
       const df = new THREE.Mesh(dg, this.domeFloorMat); df.receiveShadow = true; this.root.add(df);
+      // and one round sheet of the same glass just under it, right up to the rim: no gaps between the square cells and the round foot of the dome
+      for (const d of this.domes) { const n = 96, pp = [], uu = [], V = (t) => { const q = d.pt(d.tOf(t), 0); return [q.x, q.z]; };
+        for (let i = 0; i < n; i++) for (const [x, z] of [[d.cx, d.cz], V((i + 1) / n), V(i / n)]) { pp.push(x, -0.03, z); uu.push(x / 9.6, z / 9.6); }
+        const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); eg.setAttribute('uv', new THREE.Float32BufferAttribute(uu, 2)); eg.computeVertexNormals();
+        if (eg.attributes.normal.getY(0) < 0) { for (let i = 0; i < pp.length; i += 9) for (let k = 0; k < 3; k++) { const a = eg.attributes.position.array, q = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = q; } eg.computeVertexNormals(); }
+        const es = new THREE.Mesh(eg, this.domeFloorMat); es.receiveShadow = true; es.renderOrder = -0.5; this.root.add(es); this.domeSheet = es; }
     }
+    for (const o of this.root.children) if (o !== this.domeSheet && (o.material === this.floorMat || o.material === this.domeFloorMat)) o.renderOrder = -1;
     this.canyonObjs = [];
     if (top[1].length) {
       const sgS = new THREE.BufferGeometry(); sgS.setAttribute('position', new THREE.Float32BufferAttribute(top[1], 3)); sgS.setAttribute('uv', new THREE.Float32BufferAttribute(uv[1], 2)); sgS.computeVertexNormals();
@@ -3394,7 +3410,7 @@ export class World {
       const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(top[2], 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv[2], 2)); g2.computeVertexNormals();
       g2.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[2], 1));
       const st = snowTex(); st.wrapS = st.wrapT = THREE.RepeatWrapping;
-      const sm = this.snowMat = waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, color: 0xffffff }));
+      const sm = this.snowMat = snowFinish(waveMat(new THREE.MeshStandardMaterial({ map: st, roughness: 0.55, color: 0xffffff })));
       const sn = new THREE.Mesh(g2, sm); sn.receiveShadow = true; sn.frustumCulled = false; this.root.add(sn);
       const s2 = new THREE.BufferGeometry(); s2.setAttribute('position', new THREE.Float32BufferAttribute(side[2].length ? side[2] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s2.computeVertexNormals();
       s2.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[2].length ? ws[2] : [0, 0, 0], 1));
@@ -3403,7 +3419,7 @@ export class World {
     }
     if (iceTop.length) {
       const ig = new THREE.BufferGeometry(); ig.setAttribute('position', new THREE.Float32BufferAttribute(iceTop, 3)); ig.setAttribute('uv', new THREE.Float32BufferAttribute(iceUv, 2)); ig.computeVertexNormals();
-      const ice = this.iceSheet = new THREE.Mesh(ig, caveMats().floor); ice.receiveShadow = true; ice.frustumCulled = false; ice.visible = false; this.root.add(ice);
+      const ice = this.iceSheet = new THREE.Mesh(ig, iceEdge(caveMats().floor, ig, (x, z) => distToPath(P, x, z, CAVE - 10, AURORA + 5), FLOOR_R, AURORA + 1.4, MPB)); ice.receiveShadow = true; ice.frustumCulled = false; ice.visible = false; this.root.add(ice);
     }
     this.meadowObjs = [];
     if (top[5].length) {                  // bars 33-48: grass, with the shadows of clouds going over it; brown earth at the cut edge
@@ -3906,7 +3922,8 @@ export class World {
         vx: rx * sp + fx * (r() - 0.3) * 2, vz: rz * sp + fz * (r() - 0.3) * 2, vy: 0.4 + r() * 1.0, d: (side + 24) / 22 + r() * 0.5 + Math.floor(r() * 2) * 1.2,
         life: 1.8 + r() * 1.4, s: r() < 0.1 ? 0.7 + r() * 0.4 : 0.28 + r() * 0.4, sp: (r() - 0.5) * 7, ph: r() * 6.3, col: gc[Math.floor(r() * gc.length)] });
     }
-    const im = new THREE.InstancedMesh(geo('gtile', () => new THREE.BoxGeometry(1, 1, 0.08)), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    // (the film: most of them are only outlines, square rings of light)
+    const im = new THREE.InstancedMesh(geo('gring', () => mergeGeos([[new THREE.BoxGeometry(1, 0.13, 0.08), 0, 0.435, 0], [new THREE.BoxGeometry(1, 0.13, 0.08), 0, -0.435, 0], [new THREE.BoxGeometry(0.13, 0.74, 0.08), 0.435, 0, 0], [new THREE.BoxGeometry(0.13, 0.74, 0.08), -0.435, 0, 0]])), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
     const col = new THREE.Color(); T.forEach((t, i) => im.setColorAt(i, col.set(t.col)));
     im.frustumCulled = false; this.root.add(im);
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sv = new THREE.Vector3(), DUR = 6.5;
@@ -4113,7 +4130,7 @@ export class World {
     this.placeBigTree();
     // the corner pieces: one thing straight ahead of every turn. If you do not turn, you run into it;
     // when you do turn, it answers the tap.
-    { let far = false; for (let k = 1; k < P.length - 1; k++) { if (!far && P[k].beat >= CAVE) { far = true; this.seek(1504); } this.cornerPiece(k); } }
+    { let far = false, mid = false; for (let k = 1; k < P.length - 1; k++) { if (!mid && P[k].beat >= SOIL - 1.5) { mid = true; this.seek(638); } if (!far && P[k].beat >= CAVE) { far = true; this.seek(1504); } this.cornerPiece(k); } }
     // bars 33-48: the standing stones, the swing tree, trees and flowers further out (before the heaps, which keep clear of them)
     this.meadowSet();
     // bars 49-52 the bamboo shallows, bars 53-56 the ice cliff
@@ -4126,6 +4143,7 @@ export class World {
     this.finaleSet();          // bars 73-122 (round 14)
     this.roomRugs();           // (round 19) rugs and cushions on the bare floors of the dusk room and the tatami room
     // the way itself: heaps of things that happen to leave a gap (never neat rows)
+    this.glassSets();
     this.piles();
     // bigger furniture a little further out, so the room feels full (room part only)
     this.furnish();
@@ -4133,6 +4151,7 @@ export class World {
     this.walls();
     // bars 5-8: the glass domes and the evening room under them
     this.domeSet();
+    this.mirrorSet();
     // the light pillar: in the white haze of bar 15, then far out in the canyon's sky, then at the end of the aurora run
     this.pillar();
     // bars 13-16: the ground and blocks of earth build themselves
@@ -4315,7 +4334,7 @@ export class World {
   // The road is simply where nothing happens to be. A few tall piles of books slump over just before the line.
   piles() {
     const P = this.P, r = this.r, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv = new THREE.Vector3();
-    const inst = { mound: [], sr: [], cap: [], cst0: [], cst1: [], cst2: [], ccap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], d4: [], d5: [], d6: [], ball: [], cloth: [], jar: [], jlid: [], jglow: [], blade0: [], blade1: [], blade2: [], mstem: [], mhead: [], mcup: [], mmid: [], msr: [], mcap: [], mpuff: [] }, cubes = [];
+    const inst = { mound: [], sr: [], cap: [], cst0: [], cst1: [], cst2: [], ccap: [], pt: [], ps: [], pk: [], ice: [], shard: [], rock0: [], rock1: [], rock2: [], tuft: [], bush: [], book: [], pages: [], cushion: [], button: [], box: [], lid: [], label: [], block: [], d0: [], d1: [], d2: [], d3: [], d4: [], d5: [], d6: [], ball: [], cloth: [], print0: [], print1: [], print2: [], print3: [], jar: [], jlid: [], jglow: [], blade0: [], blade1: [], blade2: [], mstem: [], mhead: [], mcup: [], mmid: [], msr: [], mcap: [], mpuff: [] }, cubes = [];
     const light = (c) => new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex();
     let I = inst;                                       // (bars 57-64 keep their heaps apart: they come and go with the cuts)
     const instZ = {}, fresh = () => Object.fromEntries(Object.keys(inst).map(k => [k, []]));
@@ -4333,7 +4352,7 @@ export class World {
     const pick = (arr) => arr[Math.floor(r() * arr.length)];
     const DAY = [['stack', 30], ['cushion', 18], ['boxes', 14], ['blocks', 16], ['cloth', 12], ['ball', 10]];
     const kindOf = () => { let t = r() * 100; for (const [k, w] of DAY) if ((t -= w) < 0) return k; return 'stack'; };
-    const RAD = { brock: 0.8, stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, jar: 0.6, pix: 0.9, rock: 1.0, tuft: 0.6, bush: 0.95, mound: 1.1, srock: 1.0, spine: 1.1, ice: 0.95, shard: 0.7, crock: 1.0, wstone: 0.6, mgrass: 0.6, daisy: 0.6, poppy: 0.6, mstone: 0.6, puffs: 0.55 };
+    const RAD = { print: 1.2, brock: 0.8, stack: 0.9, cushion: 1.15, boxes: 0.95, blocks: 1.15, cloth: 0.85, ball: 0.95, jar: 0.6, pix: 0.9, rock: 1.0, tuft: 0.6, bush: 0.95, mound: 1.1, srock: 1.0, spine: 1.1, ice: 0.95, shard: 0.7, crock: 1.0, wstone: 0.6, mgrass: 0.6, daisy: 0.6, poppy: 0.6, mstone: 0.6, puffs: 0.55 };
     const element = (kind, x, z, rot, beat) => {
       if (kind === 'stack') {           // a real pile, never one book lying alone: a stack, often a shorter one against it, one or two slid off its foot
         let y = 0; const n = 3 + Math.floor(r() * 5); for (let i = 0; i < n; i++) { put1('book', x + (r() - 0.5) * 0.15, y + 0.13, z + (r() - 0.5) * 0.15, rot + (r() - 0.5) * 0.5, 1, pick(BOOKS)); y += 0.26; }
@@ -4342,6 +4361,7 @@ export class World {
         for (let i = 0, m = Math.floor(r() * 2.5); i < m; i++) { const a = r() * 6.28; put1('book', x + Math.cos(a) * 0.85, 0.13, z + Math.sin(a) * 0.85, r() * 6.28, 1, pick(BOOKS), 0); }
       }
       else if (kind === 'cushion') { put1('cushion', x, 0.31, z, rot, 1, pick(CUSH)); if (r() < 0.4) put1('cushion', x + 0.15, 0.8, z - 0.1, rot + 0.7, 0.8, pick(CUSH)); else if (r() < 0.4) put1('book', x, 0.74, z, rot + 1.1, 0.85, pick(BOOKS)); }
+      else if (kind === 'print') { const k = Math.floor(r() * 3), k2 = Math.floor(r() * 4); put1('print' + k, x, 0.36, z, rot, 1); if (r() < 0.6) put1('print' + k2, x + (r() - 0.5) * 0.5, 0.82, z + (r() - 0.5) * 0.4, rot + 0.5 + r(), 0.8, k2 === 3 ? pick([0xffffff, 0xd98c86, 0xf2c9c2]) : 0xffffff, (r() - 0.5) * 0.5); }
       else if (kind === 'boxes') { let y = 0; const n = 1 + Math.floor(r() * 2.4); for (let i = 0; i < n; i++) { const sc = 1 - 0.14 * i; put1('box', x + (r() - 0.5) * 0.2, y + 0.5 * sc, z + (r() - 0.5) * 0.2, rot + (r() - 0.5) * 0.4, sc, pick(BOX)); y += sc; } }
       else if (kind === 'blocks') {            // (round 11, Jerry 2026-12-20: they ran into each other) side by side, never through each other; one or two sit square on another
         const n = 3 + Math.floor(r() * 4), down = [];
@@ -4396,7 +4416,7 @@ export class World {
           cubes.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, y: up ? 0.9 : 0, S, ry: r() * 1.5, when: beat - 1.4 - r() * 0.5 }); }
       }
     };
-    this.topples = 0; let far = false;
+    this.topples = 0; let far = false, onSoil = false;
     // heaps: a few things of one sort pushed together (books with books, toys with toys), heap after heap,
     // the first piece of each heap close to the way, the rest spilling outward; between heaps, a gap of any size
     const STHEMES = [['mound', 'srock', 'spine'], ['srock', 'srock', 'mound'], ['spine', 'mound', 'mound'], ['srock', 'mound', 'mound']];
@@ -4414,9 +4434,10 @@ export class World {
       bath: [['cloth', 'cloth'], ['cloth']],
       bw: [['brock', 'brock'], ['brock']], dusk: THEMES,
       sky: [['cushion', 'cushion', 'stack'], ['stack', 'cloth'], ['cushion', 'stack']] };
-    const DTHEMES = [['stack', 'stack', 'cloth'], ['cushion', 'cushion', 'cloth', 'stack'], ['boxes', 'stack', 'blocks'], ['stack', 'stack', 'cloth', 'cushion'], ['ball', 'blocks', 'stack']];   // the glass rooms: the same room's things, in daylight
+    const DTHEMES = [['stack', 'stack', 'print'], ['print', 'print', 'stack'], ['blocks', 'blocks', 'ball'], ['print', 'stack'], ['stack', 'stack']];   // the glass room: her books, her printed cushions, a few toys
     for (let k = 0; k < P.length - 1; k++) {
       const a = P[k], b = P[k + 1], L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
+      if (!onSoil && a.beat >= SOIL - 1.5) { onSoil = true; this.seek(17619); }          // (the land's own fixed places, as for the cave below)
       if (!far && a.beat >= CAVE) { far = true; this.seek(23469); }
       if (a.beat < SOIL - 2 && L >= 4 && r() < 0.6) this.topple(a, L, ux, uz, r() < 0.5 ? 1 : -1);
       for (const side of [1, -1]) {
@@ -4442,7 +4463,7 @@ export class World {
             this.boxes.push({ x0: x - R * 0.8, x1: x + R * 0.8, z0: z - R * 0.8, z1: z + R * 0.8 });
             element(kind, x, z, r() * 6.28, beat);
           }
-          s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : room ? 1.6 + r() * 4.5 : 0.5 + r() * r() * 4.5);
+          s += span + (zn === 'meadow' ? 0.3 + r() * r() * 3 : REAL[zn] ? 1.6 + r() * r() * 7 : zn === 'dome' ? 3.2 + r() * 5 : room ? 1.6 + r() * 4.5 : 0.5 + r() * r() * 4.5);
         }
       }
     }
@@ -4496,6 +4517,7 @@ export class World {
     mk('pages', BG.pages, mat(COL.cream));
     mk('cushion', pillowGeo(1.6, 0.62, 1.6), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
     mk('button', geo('btn', () => new THREE.SphereGeometry(0.07, 8, 6).scale(1, 0.55, 1).translate(0, 0.305, 0)), mat(COL.rose));
+    for (let k = 0; k < 4; k++) mk('print' + k, softCushion(1.9, 0.82, 1.9), mat(0xffffff, { map: cushionTex(k), r: 0.95 }));
     mk('box', XG.body, new THREE.MeshStandardMaterial({ roughness: 0.85 }));
     mk('lid', XG.lid, new THREE.MeshStandardMaterial({ roughness: 0.8 }));
     mk('label', XG.label, mat(0xf7f3ee));
@@ -4509,6 +4531,10 @@ export class World {
     mk('jlid', geo('jlid', () => new THREE.CylinderGeometry(0.33, 0.33, 0.12, 20).translate(0, 1.08, 0)), mat(COL.brass, { r: 0.3, m: 0.7 }));
     };
     roomKinds(mk);
+    { const n0 = this.root.children.length, U0 = new THREE.Vector3(), sub = {};       // the same heaps lying in the glass floor, upside down (mirrorSet)
+      for (const k of ['book', 'pages', 'cushion', 'block', 'ball', 'print0', 'print1', 'print2', 'print3']) sub[k] = inst[k].filter(o => { U0.setFromMatrixPosition(o.M); return this.inDome(U0.x, U0.z); });
+      roomKinds((kind, g, m) => { if (sub[kind]) mk(kind, g, mirrorMat(m), sub); }); this.mirrors = this.root.children.slice(n0);
+      for (const o of this.mirrors) { o.scale.y = -1; o.castShadow = o.receiveShadow = false; } }
     for (const zn in instZ) {          // bars 57-64: shown with their place (realityUpdate), and coming up with the floor
       const mkz = (kind, g, m) => { const n0 = this.root.children.length; mk(kind, g, waveMat(m), instZ[zn]);
         for (let i = n0; i < this.root.children.length; i++) { const o = this.root.children[i]; o.visible = false; o.frustumCulled = false; this.realObjs[zn].push(o); } };
@@ -4519,6 +4545,29 @@ export class World {
     const cube = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.05), cubeM, Math.max(1, cubes.length));
     cube.castShadow = true; cube.receiveShadow = true; this.root.add(cube);
     this.pileSet = { cubes, cube };
+  }
+  // the big things of the glass room, each beside the way where the camera sees it whole: her bed, the drawers, the low
+  // table with the bear on it, nests of cushions (zone_glass.js). They are set before the heaps, which keep clear of them
+  mirrorSet() {
+    const still = new THREE.Group(), live = this.mirrorLive = [], top = new THREE.Group(); top.scale.y = -1;
+    const things = [...this.props.filter(p => p.glass), ...this.vignettes.filter(v => this.inDome(v.x, v.z))];
+    for (const p of things) still.add(mirrorOf(p.g));
+    collapse(still); top.add(still);
+    for (const [k, p] of this.cornerProp) { const b = this.P[k].beat; if (b < DOME || b > SOIL || !p.g) continue; const pairs = []; top.add(mirrorOf(p.g, pairs)); live.push({ b, pairs }); }
+    this.root.add(top); this.mirrors.push(top);
+  }
+  glassSets() {
+    const r = rng(2612), lib = { mesh, mat, rbox, rboxLite, pillowGeo, tween }, mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;
+    const small = (b, s) => { b.g.scale.setScalar(s); return b; };
+    const L = [[26.0, () => makeBrassBed(r, lib), 1], [29.5, () => makeDrawers(r, lib), -1], [24.0, () => makeCushionNest(r, lib), -1], [32.5, () => makeGlassTable(r, lib, small(makeBear(), 0.5), makeTablet()), 1],
+      [36.5, () => makeBrassBed(r, lib), -1], [35.0, () => makeCushionNest(r, lib), 1], [40.0, () => makeDrawers(r, lib), 1], [42.0, () => makeCushionNest(r, lib), -1], [38.5, () => makeGlassTable(r, lib, null, makeTablet()), 1]];
+    this.glassThings = [];
+    for (const [b0, make, sd0] of L) { const p = make(), rad = Math.max(p.w, p.d) / 2; let done = false;
+      for (const db of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) { for (const sd of [sd0, -sd0]) { for (const lat of [rad + 1.6, rad + 2.6, rad + 3.8, rad + 5.2]) {
+        const m = mid.reduce((a, c) => Math.abs(c.beat - b0 - db) < Math.abs(a.beat - b0 - db) ? c : a, mid[0]), x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat;
+        if (!this.inDome(x, z, rad + 1) || !this.clearView(x, z, rad, p.h, m.beat)) continue;
+        if (this.put(p, x, z, sd > 0 ? Math.PI : -Math.PI / 2, { gap: 0.9 })) { p.glass = true; this.glassThings.push({ kind: p.kind, beat: m.beat, x, z, lat, sd }); done = true; break; } }
+        if (done) break; } if (done) break; } }
   }
   topple(a, L, ux, uz, side) {
     const r = this.r, s = L * (0.3 + r() * 0.4), beat = a.beat + s / MPB;
@@ -4676,11 +4725,11 @@ export class World {
     // the frame (Jerry 2026-12-17: the triangle frame looked cheap): a conservatory's, slender white ribs from the foot
     // to the crown, rings round, a crown ring and a little brass finial on top. The ribs stand either side of the place
     // the line will break out, never across it. They dissolve near the camera
-    const strutM = fadeNear(new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.3, metalness: 0.15, emissive: 0x20262e, emissiveIntensity: 1 }), 5, 15);
+    const strutM = fadeNear(new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.42, metalness: 0.35, emissive: 0x141a22, emissiveIntensity: 1 }), 5, 15);   // (2026-12-22, the film: a slim dark frame against the aqua)
     const hubM = fadeNear(new THREE.MeshStandardMaterial({ color: COL.brass, roughness: 0.3, metalness: 0.7 }), 5, 15);
     const archM = fadeNear(new THREE.MeshStandardMaterial({ color: 0xf7f9fc, roughness: 0.32, metalness: 0.2 }), 5, 15);
-    const steelM = new THREE.MeshStandardMaterial({ color: 0xcfd8e2, roughness: 0.3, metalness: 0.6, transparent: true });
-    const rimM = new THREE.MeshStandardMaterial({ color: COL.white, roughness: 0.6, transparent: true });
+    const steelM = new THREE.MeshStandardMaterial({ color: COL.brass, roughness: 0.3, metalness: 0.7, emissive: 0x4a3210, emissiveIntensity: 0.4, transparent: true });
+    const rimM = new THREE.MeshStandardMaterial({ color: 0x3a4049, roughness: 0.5, metalness: 0.2, transparent: true });
     this.domeFrameMats = [strutM, hubM, archM, steelM, rimM];
     for (const m of this.domeFrameMats) mosaicMat(m);
     this.domeRisePlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);       // the frame grows up with the glass
@@ -4696,9 +4745,9 @@ export class World {
       for (let i = 0; i < MER * 3; i++) {                               // glazing bars between the ribs, up the steep lower walls
         if (i % 3 === 0) continue;
         const a = fE + (i / 3 + 0.5) / MER; let prev = at(d, a, 0);
-        for (let k = 1; k <= 10; k++) { const q = at(d, a, k / 10 * 0.62); add(prev, q, d, 0.06); prev = q; }
+        for (let k = 1; k <= 10; k++) { const q = at(d, a, k / 10 * 0.33); add(prev, q, d, 0.05); prev = q; }
       }
-      for (const e of [0.07, 0.14, 0.21]) {                               // and across them, the panes about 2.5 m high
+      for (const e of [0.105, 0.21]) {                               // and across them
         const E = e * Math.PI / 2, n = Math.max(12, Math.round(d.per / 2.0)); let prev = at(d, 0, E);
         for (let k = 1; k <= n; k++) { const q = at(d, k / n, E); add(prev, q, d, 0.06); prev = q; }
       }
@@ -4806,7 +4855,7 @@ export class World {
     }
     if (books.length) { const bm = bookInstances(books); this.root.add(bm); objs.push(bm); }
     // corners of the room under the glass: a reading chair, the telescope, a desk, a big plant, toys (small scenes, never single things)
-    const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, makers = [makeReadingNook, makeTelescope, makeBigPlant, makeDeskCorner, makeToyPile, makeTelescope];
+    const mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, makers = [makeBigPlant, makeReadingNook, makeTelescope, makeBigPlant, makeDeskCorner];
     let i = 0, acc = 3, side = r() < 0.5 ? 1 : -1;
     for (const m of mid) {
       if (m.beat < doorB + 1) continue; if (m.beat > exitB - 1) break;
@@ -4908,6 +4957,10 @@ export class World {
       this.at(CAVE - SWA - 0.1, () => { S.visible = true; }); this.at(AURORA + SWB + 0.2, () => { S.visible = false; }); }
     const floorObjs = this.snowObjs.slice(0, 2);         // the snow floor comes in with the front, but it begins beyond the canyon's snowed-on sand
     this.at(SNOW - 14, () => { for (const o of floorObjs) o.visible = true; });
+    if (this.snowMat) { const F = PL.pineTreeGeo(2, { H: 4.6 }), P = this.P;
+      this.snowFar = snowLand({ root: this.root, a: this.posAt(CAVE - 1), b: this.posAt(MEADOW), dist: (x, z) => distToPath(P, x, z, CAVE - 6, MEADOW + 14), mat: this.snowMat, r: rng(4417), low: this.low,
+        pine: { leaves: F.leaves, wood: F.wood, leafMat: snowable(PL.leafMat(PL.leafTex([0x2f5a4a, 0x365f4f, 0x2b5245, 0x3d6a52], 'needle', 1)), PINESNOW), woodMat: PL.barkMat(0x5b4537) } });
+      this.clipTo('cave', this.snowFar.all, 'new'); }
     this.clipTo('cave', this.snowObjs, 'new');           // (the snow is not seen from the canyon: it comes in with the cave's front)
     this.at(CAVE - SWA, () => { for (const o of this.snowObjs) o.visible = true; });
   }
@@ -4930,6 +4983,8 @@ export class World {
     }
     if (this.snowMat) this.snowMat.color.setHex(0xffffff).lerp(SNOWC.cave, swk(beat, CAVE)).lerp(SNOWC.aur, swk(beat, AURORA));
     SNOWCOL.value.setRGB(0.97, 0.97, 0.96).lerp(SNOWC.cave, swk(beat, CAVE) * (1 - swk(beat, AURORA)));
+    snowLandUpdate(beat, this.t, swk(beat, AURORA) * (1 - clamp((beat - 125.5) / 1.5, 0, 1)), CAVE - SWA, 127.2);
+    { const k = 0.9 * clamp((beat - 101) / 2, 0, 1) * (1 - swk(beat, CAVE)); SNOWGOLD.value.setRGB(0.46 * k, 0.345 * k, 0.145 * k); }      // the film, bar 26.4: the snow on the leaves glows cream in the golden light, no blue in it
     const D = this.snowDrops;                      // clumps shaken off the snow's trees: they drop, land, and melt into the snow
     if (D) {
       const M = this._dm || (this._dm = new THREE.Matrix4()); let n = 0;
@@ -6268,6 +6323,8 @@ export class World {
     // (Jerry 2026-12-20: every tap moves something, quietly for an ordinary one: the corner's piece answers in its own
     // way where it has one (a flower opens, the bear wiggles, a stone hops), else it gives a little, like a breath)
     if (p && p.react && p.kind !== 'lamp') p.react(); else if (p && !p.hang) this.nudge(p);
+    if (c.beat >= DOME - 1 && c.beat < SOIL) glassTap(c.x, c.z);
+    if (c.beat >= AURORA - 0.5 && c.beat < MEADOW) snowTap(c.x, c.z);
     if (c.beat >= SOIL - 1 && c.beat < CANYON) soilTap(c.x, c.z, c.beat);          // a ring goes out through the stones of the ground
     if (this.bear && c.beat >= 9.5 && c.beat <= 18) this.bear.react();
     if (Math.abs(c.beat - 20) < 0.01 && this.table) this.table.react();
@@ -6585,6 +6642,9 @@ export class World {
       b.head.rotation.y += (want - b.head.rotation.y) * Math.min(1, dt * 4);
     }
     this.pileUpdate(beat);
+    { const p = this._gf || (this._gf = this.posAt(DOME - 2.2)); glassUpdate(beat, this.t, p.x, p.z, DOME - 1.7);
+      const on = beat > DOME - 2 && beat < SOIL + 5; for (const o of this.mirrors) o.visible = on;
+      if (on) for (const L of this.mirrorLive) if (Math.abs(L.b - beat) < 6) L.pairs.forEach(([a, q]) => { q.position.copy(a.position); q.quaternion.copy(a.quaternion); q.scale.copy(a.scale); q.visible = a.visible; }); }   // her floor turns to glass, pixel by pixel, as the walls go
     if (this.domeFrame && beat > DOME - 8 && beat < this.domeExit + 10) {   // bar 6: the glass and its frame show as the walls fly off
       // (Jerry 2026-12-19: the hand-over from her room to the glass was ugly: a storm of tiles across the picture.) Now
       // the walls peel away outward, and the glass room grows up out of the floor where they stood, from its foot to
