@@ -28,8 +28,8 @@ export function memory(kind) {
       stairs: () => { back(['#bfe0f8', '#d8ecfa', '#f0ece8', '#c8ccd8']); for (let i = 0; i < 9; i++) chalk([[110 - i * 5, 84 + i * 20], [270 + i * 7, 84 + i * 20]], '#8a94b0', 5, 0.85); chalk([[100, 58], [54, 236]], '#e03a28', 6, 0.95); chalk([[282, 58], [342, 236]], '#e03a28', 6, 0.95); chalk([[191, 50], [192, 246]], '#e03a28', 5, 0.95); },
     })[kind]();
     // the tooth of the paper: chalk stays on its peaks only
-    { const I = g.getImageData(0, 0, W, H), D = I.data; let a = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; a = 0.55 * a + 0.45 * r(); const n = 0.80 + 0.36 * a + 0.06 * Math.sin((x * 0.5 + y) * 0.9); D[k] *= n; D[k + 1] *= n; D[k + 2] *= n; } g.putImageData(I, 0, 0); }
-    // soft at the edges: a memory has no frame
-    g.globalCompositeOperation = 'destination-in'; const f = g.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, W * 0.54); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(0.62, 'rgba(0,0,0,.95)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.setTransform(1, 0, 0, 0.78, 0, H * 0.11); g.fillStyle = f; g.fillRect(0, -H, W, H * 3); g.setTransform(1, 0, 0, 1, 0, 0);
+    { const I = g.getImageData(0, 0, W, H), D = I.data; let a = 0, e = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; a = 0.55 * a + 0.45 * r(); const n = 0.80 + 0.36 * a + 0.06 * Math.sin((x * 0.5 + y) * 0.9); D[k] *= n; D[k + 1] *= n; D[k + 2] *= n;
+      // and at the edge the strokes run out, each at its own length: a memory has no frame, and it is not out of focus either
+      const u = (x - W / 2) / 186, v = (y - H / 2) / 139; if (x % 3 === 0) e = 0.9 * e + 0.1 * (r() - 0.5) * 6; const m = 1 - Math.sqrt(u * u + v * v) + 0.075 * Math.sin(y * 0.9 + Math.sin(y * 0.23) * 4) + 0.05 * e + 0.10 * (r() - 0.5); D[k + 3] = 255 * Math.min(1, Math.max(0, m * 9)) * (0.86 + 0.14 * r()); } g.putImageData(I, 0, 0); }
   }));
 }

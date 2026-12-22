@@ -55,10 +55,11 @@ vec3 skyCol(vec3 d, float sharp) {
     vec2 g = vec2(atan(d.z, d.x) * 34.0, d.y * 46.0), i = floor(g), f = fract(g) - 0.5; float h = skHash(i), r = length(f - (vec2(skHash(i + 3.1), skHash(i + 7.7)) - 0.5) * 0.7);
     c += vec3(0.8, 0.88, 1.0) * skAmt.z * step(0.74, h) * (0.25 + 1.6 * fract(h * 57.0) * fract(h * 57.0)) * (1.0 - smoothstep(0.02, 0.075, r)) * smoothstep(0.02, 0.2, up);
   }
-  // the comet, before the clouds: they pass in front of it
+  // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
+  vec3 coL = vec3(0.0);
   if (skCo.x > 0.001) {
     float az = atan(d.z, d.x); vec2 q = vec2(az, asin(clamp(d.y, -1.0, 1.0))) - skCh, u = normalize(skCd), v = vec2(-u.y, u.x);
-    float s = dot(q, u), w = dot(q, v) - 0.32 * max(s, 0.0) * max(s, 0.0), L = skCo.w;
+    float s = dot(q, u), w = dot(q, v) - 0.32 * max(s, 0.0) * max(s, 0.0), L = skCo.w; coL = vec3(0.42, 0.74, 1.35) * skCo.x * exp(-abs(w) / (0.10 + 0.22 * clamp(s, 0.0, 1.0))) * smoothstep(-0.20, 0.05, s) * (1.0 - smoothstep(L * 0.5, L * 1.1, s));
     if (s > -0.12) { float k = clamp(s / L, 0.0, 1.0), fan = 0.004 + 0.12 * k, on = smoothstep(-0.004, 0.004, s) * pow(1.0 - k, 1.4);
       float st = 0.7 + 0.5 * texture2D(skN, vec2(w / fan * 0.05 + 0.3, s * 0.12)).r;
       c += skCo.x * on * (vec3(0.25, 0.62, 1.5) * exp(-abs(w) / fan * 1.4) * st * 1.6 + vec3(1.2, 1.35, 1.5) * exp(-abs(w) / (0.0025 + 0.012 * k)) * exp(-k * 2.6) * 1.6);
@@ -73,14 +74,14 @@ vec3 skyCol(vec3 d, float sharp) {
   if (skAmt.y > 0.01 && up > 0.015) {
     vec2 p = d.xz / (up + 0.13) * 0.105 + vec2(skT * 0.0012, skT * 0.0005); float n = texture2D(skN, p).r * 0.6 + texture2D(skN, p * vec2(2.7, 3.4) + 0.3).r * 0.28 + texture2D(skN, p * 8.0).b * 0.14, m = texture2D(skN, (p + skSunV.xz * 0.012) * vec2(1.0)).r * 0.6 + texture2D(skN, (p + skSunV.xz * 0.012) * vec2(2.7, 3.4) + 0.3).r * 0.42;
     float a = smoothstep(0.66 - 0.24 * skAmt.y, 0.80 - 0.16 * skAmt.y, n) * smoothstep(0.02, 0.16, up), l = clamp(0.62 + (n - m) * 5.0, 0.0, 1.0);
-    c = mix(c, mix(skSh, skLit, l) + skSunC * s8 * 0.5 * (1.0 - a), a * 0.92);
+    c = mix(c, mix(skSh, skLit, l) + skSunC * s8 * 0.5 * (1.0 - a) + coL * (0.35 + 0.9 * l) * (1.3 - 0.6 * a), a * 0.92);
   }
   // heaps along the horizon
   if (skAmt.x > 0.01) {
     vec2 q = vec2(atan(d.z, d.x) / 6.2832 + skT * 0.00012, d.y); float h = skHeap(q);
     if (h > -0.05) { float az = atan(skSunV.z, skSunV.x) / 6.2832, dir = clamp((az - q.x) * 8.0, -1.0, 1.0), e = skHeap(q + vec2(0.010 * dir, 0.030)), l = clamp(0.30 + (h - e) * 2.4, 0.0, 1.0);
       float a = smoothstep(0.0, 0.055, h) * smoothstep(-0.01, 0.05, d.y), rim = (1.0 - smoothstep(0.02, 0.2, h)) * (0.25 + 0.9 * s2);
-      vec3 k = mix(skSh, skLit, l); k = mix(k, skHor, 0.62 * (1.0 - smoothstep(0.0, 0.16, d.y))); k += skSunC * rim * 0.55;
+      vec3 k = mix(skSh, skLit, l); k = mix(k, skHor, 0.62 * (1.0 - smoothstep(0.0, 0.16, d.y))); k += skSunC * rim * 0.55 + coL * (0.25 + 0.9 * l) + coL * rim * 1.2;
       c = mix(c, k, a * 0.97); }
   }
   c += skSunC * skAmt.w * (1.6 * smoothstep(0.9993, 0.9997, sun) + 0.5 * pow(sun, 420.0)) * 3.0;
@@ -111,7 +112,7 @@ export class FilmSky {
     W.before((r, cam) => {
       let on = 0; if (this.k > 0.01) { v.copy(SKY.sunV.value).multiplyScalar(300).add(cam.position).project(cam); on = v.z < 1 ? this.k * clamp((1.35 - Math.max(Math.abs(v.x), Math.abs(v.y))) / 0.4) : 0; }
       g.visible = on > 0.01; if (!g.visible) return; const h = Math.tan(cam.fov * Math.PI / 360) * 2;
-      for (const [p, k, s, o] of this.spots) { q.set(v.x * (1 - k), v.y * (1 - k), 0.5).unproject(cam).sub(cam.position).normalize(); const f = 2 / Math.max(0.2, q.dot(cam.getWorldDirection(new THREE.Vector3()))); p.position.copy(cam.position).addScaledVector(q, f); p.scale.setScalar(s * h * 2); p.material.opacity = o * on * (k > 0.3 && k < 1.3 ? 0.18 : k ? 0.7 : 1); }
+      for (const [p, k, s, o] of this.spots) { q.set(v.x * (1 - k), v.y * (1 - k), 0.5).unproject(cam).sub(cam.position).normalize(); const f = 2 / Math.max(0.2, q.dot(cam.getWorldDirection(new THREE.Vector3()))); p.position.copy(cam.position).addScaledVector(q, f); p.scale.setScalar(s * h * 2); p.material.opacity = o * on * (k > 0.3 ? 0.12 : 1); }
     });
   }
   set(a, b, f, sx, sz, t, head) {

@@ -24,6 +24,13 @@ export function midline(b0, b1, { w = 4, more = 14 } = {}) {
 export const corners = (b0, b1) => P.slice(1, -1).map((q, i) => { const A = P[i].dir === 'A'; return { beat: q.beat, x: q.x, z: q.z, dir: P[i].dir, ry: A ? -PI / 2 : PI, ahead: (f, s = 0) => A ? { x: q.x + f, z: q.z + s } : { x: q.x + s, z: q.z + f } }; }).filter(q => q.beat >= b0 && q.beat < b1);
 
 // ground: one sheet from (x0, z0), w wide and d deep, bent to h(x, z), coloured by tone(x, z, colour, y)
+// where the ground is steep a pattern laid from above is drawn out into streaks. This one is laid from the side instead:
+// beds of rock, broken across, one over the other, moss on the ledges between them
+export const CRAG = `{ vec3 gn = normalize(cross(dFdx(vGp), dFdy(vGp))); float steep = smoothstep(0.80, 0.52, abs(gn.y));
+    if (steep > 0.01) { vec2 al = normalize(vec2(-gn.z, gn.x) + 1e-4); float u = dot(vGp.xz, abs(al.x) > abs(al.y) ? vec2(1.0, 0.35) : vec2(0.35, 1.0)), y = vGp.y + 2.4 * gN(p * 0.09) + 0.8 * gN(p * 0.31), bed = floor(y * 0.42), in1 = fract(y * 0.42), k = gH(vec2(bed, 7.0)), blk = gH(vec2(floor(u * (0.16 + 0.12 * k) + k * 9.0), bed));
+      float joint = smoothstep(0.0, 0.10, in1) * smoothstep(1.0, 0.80, in1), grain = gN(vec2(u * 0.9, vGp.y * 2.6)) * 0.6 + gN(vec2(u * 2.7, vGp.y * 5.0)) * 0.4;
+      vec3 rock = mix(vec3(0.150, 0.155, 0.165), vec3(0.30, 0.285, 0.265), blk * 0.6 + k * 0.4) * (0.55 + 0.75 * grain) * (0.55 + 0.45 * joint); rock = mix(rock, c * 0.85, smoothstep(0.70, 0.95, in1) * smoothstep(0.35, 0.6, gN(vec2(u * 0.3, bed))));
+      c = mix(c, rock, steep); } }`;
 export function sheet(W, { x0, z0, w, d, step = 2, h = () => 0, tone, paint, mat, name = 'ground', shadow = false, hole = null }) {
   const nx = Math.round(w / step), nz = Math.round(d / step), G = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = tone && new Float32Array(p.count * 3), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = h(x, z); p.setY(i, y); if (tone) (tone(x, z, c, y) || c).toArray(C, i * 3); }

@@ -8,7 +8,7 @@ import { PI } from './land.js';
 
 const box = (w, h, d) => once(`pb${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)}`, () => new THREE.BoxGeometry(w, h, d));         // (plain boxes: twelve triangles; there are thousands)
 
-const WALLS = [0xf2efe8, 0xd9cfc0, 0xb9c6d2, 0xc98f74, 0xe6e9ec, 0x9fb0bd], SIGNS = [0xd8483a, 0xf5f6f4, 0x4a86bc, 0xf0bc52, 0x4f9e86, 0xf2efe6, 0x33425a], AWN = [[0xd8483a, 0xfaf6ee], [0x2f7a68, 0xf6f1e4], [0x35557f, 0xf3f5f7], [0xe7a23c, 0xfffaf0]];
+const WALLS = [0xf2efe8, 0xd9cfc0, 0xb9c6d2, 0xc98f74, 0xe6e9ec, 0x9fb0bd], SIGNS = [0xa86a68, 0xf1f2f2, 0x6f8fb2, 0xd2bb8c, 0x7a9e9a, 0xe9e8e4, 0x46546c], AWN = [[0x9c7070, 0xa87c7a], [0x5f7f84, 0x6b8b90], [0x566c88, 0x627894], [0xb8a486, 0xc4b092]];        // (dusty: the only clean colours in the street are the two lines)
 export const SHOPS = 6;
 export function shop(v) {
   const r = rng(v * 131 + 5), W = [9.4, 7.6, 10.6, 8.2, 11.6, 7.2][v % 6], D = 9, F = [4, 6, 3, 5, 4, 7][v % 6], fh = 3.5, g0 = 4.4, H = g0 + F * fh, k = new Kit(v + 3), wall = WALLS[v % 6], dark = 0x39424e, white = 0xf4f6f6, zf = D / 2, b = (c, w, h, d, x, y, z, m = FLAT) => k.add(box(w, h, d, 0.015), c, m, x, y + h / 2, z);

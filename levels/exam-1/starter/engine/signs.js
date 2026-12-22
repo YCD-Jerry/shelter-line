@@ -48,12 +48,12 @@ const WAY = { z: [[0, 1], [1, 0]], x: [[-1, 0], [0, 1]] };          // along the
 export class Signs {
   constructor(W) {
     this.list = (CHART.signs || []).map(s => {
-      const b = beatOf(s.percent), a = posAt(s.at ?? b), f = s.forward, r = s.right, [u, v] = WAY[s.way || 'z'], ink = s.ink || '#ffffff';
+      const b = beatOf(s.percent), k = W.places.findLastIndex(q => q.from <= b), here = W.places[Math.max(0, k)], next = W.places[k + 1], a = posAt(s.at ?? b), f = s.forward, r = s.right, [u, v] = WAY[s.way || 'z'], ink = s.ink || '#ffffff';
       const m = new THREE.MeshStandardMaterial({ color: ink, emissive: ink, emissiveIntensity: 0.35, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const geo = wordGeo(s.percent + '%'), N = new Float32Array(geo.attributes.position.count * 3); for (let i = 2; i < N.length; i += 3) N[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
       const g = new THREE.Mesh(geo, m); g.name = 'sign'; g.scale.setScalar(SIZE); g.receiveShadow = true; g.renderOrder = 5; g.visible = false;
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0], 0, u[1]), new THREE.Vector3(v[0], 0, v[1]), new THREE.Vector3(0, 1, 0))); g.position.set(a.x + S2 * (f - r), s.up ?? 0.05, a.z + S2 * (f + r));
-      W.root.add(g); return { g, m, word: s.percent + '%', from: s.from ?? b - 9, to: s.to ?? b + 6 };
+      W.root.add(g); return { g, m, word: s.percent + '%', from: s.from ?? Math.max(b - 9, here.from - 0.4), to: s.to ?? Math.min(b + 6, next ? next.from + 0.7 : 1e9) };
     });
   }
   update(beat) { for (const o of this.list) { const on = beat > o.from && beat < o.to; if (o.g.visible !== on) o.g.visible = on; if (on) o.m.opacity = Math.min(1, (beat - o.from) / 0.8, (o.to - beat) / 0.8); } }

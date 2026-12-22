@@ -2,11 +2,11 @@
 // falls into a sea of cloud, on the right into the bowl with its tree. The sun stands dead ahead, on the line's own axis,
 // so the two lines cross and cross again on its path of light. Bright: the horizon. Quiet: the bowl. One accent: the lines.
 import * as THREE from 'three';
-import { tween, ease, held, once, glowTex, Strips, strips, mesh, mat } from 'models/core.js';
+import { tween, ease, held, once, glow, glowTex, Strips, strips, mesh, mat } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeBoulder, makeStandingStone } from 'models/rocks.js';
 import { PAINT } from '../engine/ground.js';
-import { midline, corners, sheet, grass, ring, wave, rng, clamp, smooth, lerp, PI, TAU } from './land.js';
+import { midline, corners, sheet, CRAG, grass, ring, wave, rng, clamp, smooth, lerp, PI, TAU } from './land.js';
 import { cloudSea, water } from './sky.js';
 import { shintai } from './shintai.js';
 import { motes } from './air.js';
@@ -24,8 +24,10 @@ export function* rim(W) {
   const GOLD = new THREE.Color(0x7d7a3a), OLIVE = new THREE.Color(0x46582f), DEEP = new THREE.Color(0x35503c), ROCK = new THREE.Color(0x6a605e), WAY = new THREE.Color(0x94834a);
   const tone = (x, z, c) => { const q = at(x, z), s = H(q); c.copy(OLIVE).lerp(GOLD, smooth((wave(x, z, 0.16, 3) - 0.42) * 4)).lerp(DEEP, clamp(-s / 30)).lerp(WAY, 0.7 * smooth((4.5 - q.d + q.rough * 0.4) / 2.5)); const e = 3, sl = Math.abs(s - y(x + e, z)) + Math.abs(s - y(x, z + e)); return c.lerp(ROCK, smooth((sl - 3.6) / 2.2)); };
   const CB = L.bank(MID, 80), c0 = L.mid(MID), S = 360, x0 = c0.x - S / 2 - 36, z0 = c0.z - S / 2 + 36;
-  sheet(W, { x0, z0, w: S, d: S, step: 2.75, h: y, tone, paint: PAINT.grass, name: 'crater rim' }); yield;
-  const sea = cloudSea(760, { step: 6, high: 11, hole: [CB.x, CB.z, 82, 0] }); W.add(sea, c0.x + 60, c0.z + 60, { y: -16 }); W.each((b) => { sea.visible = b > B0 - 2 && b < B1 + 2; }); yield;
+  sheet(W, { x0, z0, w: S, d: S, step: 2.75, h: y, tone, paint: PAINT.grass + CRAG, name: 'crater rim' }); yield;
+  const sea = cloudSea(760, { step: 6, high: 11, hole: [CB.x, CB.z, 82, 0] }); sea.material.clipping = false; W.add(sea, c0.x + 60, c0.z + 60, { y: -16 });
+  // it is there before the hill is: whoever falls out of the chalk falls toward cloud, and the crest comes up through it
+  W.each((b) => { sea.visible = b > 101.6 && b < B1 + 1.5; const t = clamp((b - 101.8) / 2.4); sea.position.y = -16 - 60 * (1 - t) ** 2; }); yield;
 
   // ---- the bowl: a round water that holds the sky, the rock and its tree standing in it
   const C = L.bank(MID + 2, 78); const pond = water(110, 110, { deep: 0x20304a, clear: 0.12, ripple: 0.02, name: 'crater pond' }); W.add(pond, C.x, C.z, { y: -37.1 });
@@ -51,4 +53,7 @@ export function* rim(W) {
   // it does not say goodbye: it is there, and in the middle of a step it is not
   braid(W, 118, 135.35);
   const end = LIVE[0].pts.at(-1), start = LIVE[0].pts.at(-2); W.at(135.5, () => { for (let i = 0; i <= 8; i++) { const k = i / 8; air.burst(start.x + (end.x - start.x) * k, 0.5, start.z + (end.z - start.z) * k, 16); } });
+  // its light stays a little longer than it does: it comes loose from where the line lay, and goes up among the stars
+  { const R7 = rng(77), G = Array.from({ length: 26 }, (_, i) => { const k = i / 25, g = glow(0x5aa8ff, 1.5, 1); g.name = 'what is left'; g.material.opacity = 0; g.material.fog = false; g.userData.hangs = 'light'; W.add(g, start.x + (end.x - start.x) * k, start.z + (end.z - start.z) * k, { y: 0.5 }); return { g, k, a: R7() * TAU, v: 0.7 + R7() * 0.9, x: g.position.x, z: g.position.z }; });
+    W.each((b, dt, t) => { const on = b > 135.4 && b < 141; for (const o of G) { o.g.visible = on; if (!on) continue; const s = Math.max(0, b - 135.5 - o.k * 0.5), up = 0.5 + o.v * s * (0.7 + 0.75 * s), on2 = 5.1 * s * smooth(s / 1.2) + 1.2 * s; o.g.position.set(o.x + Math.sin(o.a + s * 0.7) * 1.5 * s + on2, up, o.z + Math.cos(o.a * 1.7 + s * 0.6) * 1.5 * s + on2); o.g.scale.setScalar((1.5 - 0.85 * smooth(s / 1.6)) * (0.9 + 0.2 * Math.sin(t * 5 + o.a))); o.g.material.opacity = 0.95 * smooth((b - 135.45) / 0.25) * (1 - smooth((b - 138.4) / 2)); } }); }
 }
