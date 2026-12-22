@@ -7,6 +7,7 @@
 // world.js calls memoryBuild(ctx) in finaleSet, memoryUpdate(F, ...) every frame, memoryTap(F, ...) on taps, and
 // makeLantern(r, K) for the corners.
 import * as THREE from 'three';
+import { plain3 } from './pack.js';
 import { collapse } from './zone_rooms.js';
 
 const G = new Map(), geo = (k, f) => { let g = G.get(k); if (!g) G.set(k, g = f()); return g; };
@@ -30,7 +31,7 @@ const paperGeo = () => geo('paperG', () => {      // four walls a little wider a
 const frameGeo = () => geo('frameG', () => {      // the raft and the four posts with the rims
   const L = [], box = (w, h, d, x, y, z) => L.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z).toNonIndexed());
   box(1.04, 0.1, 1.04, 0, 0.05, 0); for (const s of [-1, 1]) { box(0.84, 0.05, 0.05, 0, 0.14, s * 0.37); box(0.05, 0.05, 0.84, s * 0.37, 0.14, 0); box(0.95, 0.06, 0.05, 0, 1.09, s * 0.44); box(0.05, 0.06, 0.95, s * 0.44, 1.09, 0); for (const q of [-1, 1]) box(0.055, 1.0, 0.055, s * 0.4, 0.6, q * 0.4); }
-  const pos = [], nor = []; for (const g of L) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; });
+  const pos = [], nor = []; for (const g of L) { pos.push(...g.attributes.position.array); nor.push(...plain3(g.attributes.normal)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g; });
 const paperMat = (K) => new THREE.MeshBasicMaterial({ map: paperTex(K), side: THREE.DoubleSide, toneMapped: false, color: DIM });
 const poolGeo = () => geo('poolG', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
 const poolMat = (K, o) => new THREE.MeshBasicMaterial({ map: K.glowTex(), color: 0xff9a48, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });

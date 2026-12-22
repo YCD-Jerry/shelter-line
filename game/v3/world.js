@@ -25,7 +25,7 @@ import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, lift
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
-import { packUnder } from './pack.js';           // smaller normals and colours for what has been built
+import { packUnder, plain3 } from './pack.js';           // smaller normals and colours for what has been built
 import { parkModels } from './models_park.js';   // the playground, the shrine's stones, the toys, Christmas, his desk, the hangar
 import { Signs } from './signs.js';              // the nine percent signs along the way
 import { Pickups } from './pickups.js';          // gems and crowns picked up, and the crowns' marks
@@ -177,7 +177,7 @@ function mergeGeos(list) {        // [geometry, x, y, z] -> one non-indexed geom
   const pos = [], nor = [], uv = [];
   for (const [g0, x = 0, y = 0, z = 0] of list) {
     const g = (g0.index ? g0.toNonIndexed() : g0.clone()).translate(x, y, z);
-    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    pos.push(...g.attributes.position.array); nor.push(...plain3(g.attributes.normal));
     if (g.attributes.uv) uv.push(...g.attributes.uv.array); else for (let i = 0; i < g.attributes.position.count; i++) uv.push(0, 0);
   }
   const out = new THREE.BufferGeometry();
@@ -1301,7 +1301,7 @@ function pineGeos() {
   }
   const t = mergeGeos(tiers), sn = mergeGeos(snowp), k = cyl(0.12, 0.2, 1.0, 10);
   // (mergeGeos keeps position + normal + uv; bring the colours along)
-  const cc = []; for (const [g] of tiers) cc.push(...g.attributes.color.array); t.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+  const cc = []; for (const [g] of tiers) cc.push(...plain3(g.attributes.color)); t.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
   GEO.set('pineT2', t); GEO.set('pineS2', sn); GEO.set('pineK2', k); return { tiers: t, snow: sn, trunk: k };
 }
 function makePine(r, scale = 1) {          // (round 16) a fir: a straight stem, whorls of drooping boughs of needle fronds, snow on their tops

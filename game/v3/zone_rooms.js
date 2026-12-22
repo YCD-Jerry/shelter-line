@@ -44,7 +44,8 @@ export function collapse(g) {
       const names = Object.keys(o.geometry.attributes).sort(); if (names.every(a => a === 'position' || a === 'normal' || a === 'uv' || a === 'color') && names.includes('normal')) { const k = o.material.uuid + names + o.castShadow + o.receiveShadow + o.renderOrder; if (!by.has(k)) by.set(k, []); by.get(k).push(o); return; } }
     for (const c of o.children) walk(c); };
   for (const c of g.children) walk(c);
-  for (const L of by.values()) { if (L.length < 2) continue; const names = Object.keys(L[0].geometry.attributes), out = {}, item = {}, ix = []; for (const a of names) { out[a] = []; item[a] = L[0].geometry.attributes[a].itemSize; } if (L.some(o => names.some(a => o.geometry.attributes[a].itemSize !== item[a]))) continue;
+  for (const L of by.values()) { if (L.length < 2) continue; const names = Object.keys(L[0].geometry.attributes), out = {}, item = {}, ix = [], size = (o, a) => a === 'normal' ? 3 : o.geometry.attributes[a].itemSize;      // (a packed normal has a fourth, empty number: pack.js)
+    for (const a of names) { out[a] = []; item[a] = size(L[0], a); } if (L.some(o => names.some(a => size(o, a) !== item[a]))) continue;
     for (const o of L) { const q = o.geometry, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); n3.getNormalMatrix(M);
       const at = out.position.length / 3; if (q.index) for (let i = 0; i < q.index.count; i++) ix.push(at + q.index.getX(i)); else for (let i = 0; i < q.attributes.position.count; i++) ix.push(at + i);
       for (const a of names) { const A = q.attributes[a]; for (let i = 0; i < A.count; i++) { if (a === 'position') { v.fromBufferAttribute(A, i).applyMatrix4(M); out[a].push(v.x, v.y, v.z); } else if (a === 'normal') { v.fromBufferAttribute(A, i).applyMatrix3(n3).normalize(); out[a].push(v.x, v.y, v.z); } else for (let c = 0; c < item[a]; c++) out[a].push(A.getComponent(i, c)); } } gone.push(o); }

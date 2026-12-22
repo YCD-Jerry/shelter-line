@@ -11,3 +11,6 @@ export function packGeometry(g) {
   if (plain(c)) { const A = c.array; let top = 0; for (let i = 0; i < A.length; i++) if (A[i] > top) top = A[i]; if (top <= 1) { const o = new Uint16Array(A.length); for (let i = 0; i < A.length; i++) o[i] = Math.round(Math.max(0, A[i]) * 65535); g.setAttribute('color', new THREE.BufferAttribute(o, 3, true)); } }
 }
 export function packUnder(objects) { for (const o of objects) o.traverse((m) => { if (m.isMesh) packGeometry(m.geometry); }); }
+// a mesh's normals or colours as plain numbers, three a corner, packed or not (for whatever merges geometries: the shared
+// ones are packed by the time a second world is built)
+export function plain3(a) { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) o[i * 3 + k] = a.getComponent(i, k); return o; }

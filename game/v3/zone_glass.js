@@ -139,7 +139,7 @@ const tubeG = (key, pts, r, seg = 24) => geo(key, () => new THREE.TubeGeometry(n
 export function makeBrassBed(r, lib) {
   const { mesh, mat, rbox, tween } = lib, g = new THREE.Group(), L = 8.2, W = 5.4, iron = mat(0x23262c, { r: 0.38, m: 0.55 }), brass = mat(0xd8a84c, { r: 0.26, m: 0.75, e: 0x5a3a10, ei: 0.35 });
   const knob = lathe('knob', [[0.001, 0.56], [0.10, 0.54], [0.17, 0.46], [0.19, 0.36], [0.16, 0.25], [0.08, 0.18], [0.075, 0.13], [0.15, 0.10], [0.16, 0.05], [0.12, 0]], 18), collar = lathe('collar', [[0.10, -0.09], [0.15, -0.05], [0.16, 0], [0.15, 0.05], [0.10, 0.09]], 16);
-  g.add(mesh(rbox(L - 0.1, 0.30, W - 0.1, 0.08), iron, 0, 0.72, 0));
+  g.add(mesh(rbox(L - 0.1, 0.30, W - 0.55, 0.08), iron, 0, 0.72, 0));
   g.add(mesh(rbox(L - 0.25, 0.75, W - 0.2, 0.3), clothMat(lib, 3, 0xf7f3f2), 0, 1.22, 0));
   for (const [x, H, n] of [[-L / 2, 3.7, 9], [L / 2 + 0.25, 2.5, 9]]) {
     for (const s of [-1, 1]) { const z = s * W / 2; g.add(rod(lib, iron, V3(x, 0, z), V3(x, H, z), 0.10, 10)); g.add(mesh(knob, brass, x, H, z)); for (const y of [H * 0.52, H - 0.12]) g.add(mesh(collar, brass, x, y, z, false)); g.add(mesh(collar, iron, x, 0.1, z, false)); }
