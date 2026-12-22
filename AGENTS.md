@@ -227,6 +227,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 | `docs/handoff.md` | 旧的分工合同（历史记录，冲突时以本文件为准） |
 | `ref/concepts/` | Codex 出的概念图（进 GitHub） |
 | `ref/jerry-film-sequence/` | Jerry 扒的原片截图（版权在 A-1，只放本地，不进 GitHub） |
+| `art/keyart/` | 宣传图（横版 4K，中文、英文、无字三版）和重新出图的脚本，见里面的 README |
 | `audio/` | 本地音频（不进 GitHub） |
 
 项目在 `C:\Users\ycd_1\Documents\Shelter\shelter-line`（2026-12-16 从临时文件夹搬来）。旁边的 `Shelter\play`、`film-compare`、`shelter-plan` 是旧的本地工具和对照页，里面有音频和原片画面，不进仓库。
