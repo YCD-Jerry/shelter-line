@@ -201,6 +201,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 通关音效.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
 - **下载版带歌（Jerry 2026-12-21 14:58 定："就放着吧，他们说没问题"）：** 两个包里都有短片版的歌和通关音效，打开就能玩，发在 GitHub Releases。仓库里仍然不放音频文件。
+- **图标（Jerry 2026-12-22 17:41：“把我们的 icon 设计好看一点”）：** 粉线拐两个弯，走进一扇亮着的门，紫色底；没有星星、方块、太阳这些小零碎。用 `pack/icon/make_icon.py` 重画，下载版和网页标签页共用。
 - **安卓签名：** 正式钥匙在 Claude 的 Shelter project 文件夹 `pack-keys/`（不进仓库）。每一版都用它签，版本号每次往上加，手机才能直接覆盖升级、记录不丢。
 
 ## 四、Jerry 教的做法（最重要）

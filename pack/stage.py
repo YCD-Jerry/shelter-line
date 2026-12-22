@@ -75,6 +75,8 @@ def collect():
     for body in re.findall(r'<script type="module">(.*?)</script>', html, re.S):
         for spec in STATIC.findall(body) + DYNAMIC.findall(body):
             queue.append(resolve(spec, page_dir, imports))
+    for href in re.findall(r'<link rel="(?:apple-touch-)?icon"[^>]*\bhref="([^"]+)"', html):
+        files.add(resolve(href, page_dir, imports))
     seen = set()
     while queue:
         mod = queue.pop()
