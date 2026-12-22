@@ -18,7 +18,8 @@ const quint = (k) => k * k * k * (k * (k * 6 - 15) + 10);          // (no jump i
 export function viewAt(b, portrait) {
   const q = portrait ? 0.5 : 1, w = portrait ? 0.4 : 1;             // a tall picture is narrow: turn half as far, or the way runs off its side
   const own = (V) => portrait && V.tall !== undefined ? V.tall : q * (V.turn || 0);
-  const out = (A, B, t) => ({ turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(A.tilt || 0, B.tilt || 0, t), far: lerp(A.far ?? 1, B.far ?? 1, t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(A.look || 0, B.look || 0, t) });
+  const high = (V) => (portrait ? V.tallTilt : undefined) ?? V.tilt ?? 0;        // (tallTilt: its own height too, where there is a roof over the way)
+  const out = (A, B, t) => ({ turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(A.far ?? 1, B.far ?? 1, t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(A.look || 0, B.look || 0, t) });
   let A = VIEWS[0];
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i]; if (b >= B.b) { A = B; continue; }
