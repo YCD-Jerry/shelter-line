@@ -828,30 +828,10 @@ function bookInstances(books) {     // all the books on a set of shelves: one in
 // hangs in the air, over a plateau of khaki blocks; then everything bleaches to cream in a rising haze, the light pillar
 // stands in it, and the picture goes white (bar 16)
 const WHITE = 62;                  // bar 16.3: the white world (and the line drawing of the canyon to come)
-const SOILC = [[0x8a8156, 0x978d62, 0x7b7451, 0xa49a6d, 0x6f6a4c], [0xa89e74, 0x958c66, 0xb3a982, 0x8d855f, 0xbdb38c], [0xe4dfd9, 0xd4cdbe, 0xc3ba9f, 0xece7df, 0xdbd4c4]];
 const SLABC = [0x8a8156, 0x978d62, 0x7b7451, 0xa49a6d, 0x6f6a4c, 0xb0a57a, 0x857c55, 0x9a9168];
 const BLEACH = { value: 0 };       // 0: olive, 1: cream (World.update, bar 15)
-function stackMat() { return MATS.get('stackB') || (MATS.set('stackB', new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85 })), MATS.get('stackB')); }
-function slabMat() {
-  if (MATS.has('slabB')) return MATS.get('slabB');
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88 });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uBleach = BLEACH;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uBleach;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.91, 0.84) * (0.8 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), uBleach);`);
-  };
-  m.customProgramCacheKey = () => 'slabBleach';
-  MATS.set('slabB', m); return m;
-}
-function soilColour(r, beat) {      // which family: by how far along bars 13-16 the place is (a gradient on the ground, not a cut)
-  const f = clamp((beat - SOIL) / (WHITE - SOIL), 0, 1), u = f * 2 + (r() - 0.5) * 0.9, k = clamp(Math.round(u), 0, 2);
-  const fam = SOILC[k]; return fam[Math.floor(r() * fam.length)];
-}
 // a unit block (1 x 1 x 1, bottom at y = 0, softly rounded) with light baked in: darker low down, lighter on top
 function shadedBox() { return geo('sbox', () => shadeGeo(rboxLite(1, 1, 1, 0.07).clone().translate(0, 0.5, 0), 0.7, 1.04, 0.3)); }
-// the same with sharp edges and no light baked by height (the masses: neighbouring cells join without a crease)
-function sharpBox() { return geo('sboxSharp', () => shadeGeo(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), 1.0, 1.0, 0.3)); }
 // blocks laid in courses like the film's: a dark seam every half metre up the sides, staggered joints in each course,
 // each slab a little lighter or darker than its neighbours. Worked out in the world, so a block that grows a course
 // shows it; the tops stay plain (the bars lying on them give them their grain)
@@ -1311,11 +1291,6 @@ const icicleGeo = (k) => geo('icl' + k, () => {
 const caveStoneGeo = (k) => geo('cstone' + k, () => { const g = crackGeo(640 + k * 3, 26); g.computeBoundingBox(); const t = g.boundingBox.max.y; g.translate(0, 0.2, 0).scale(1, (0.78 + 0.1 * k) / (t + 0.2), 0.92); return g; });
 const driftMat = () => new THREE.MeshStandardMaterial({ color: 0xeef4ff, map: snowTex(), vertexColors: true, roughness: 0.6, transparent: true, depthWrite: false });   // (its rim fades into the snow it lies on)
 const frostRock = (o = {}) => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, ...o }), { frost: 1, dust: 0x35557f, dustK: 0.3, crack: 0x070d1c, size: 4.5, bump: 1.7, gain: 1.25 });
-const caveCapGeo = () => geo('ccap', () => {           // snow lying over the top of a stone and sliding a little way down
-  const g = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), p = g.attributes.position, r = rng(861);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * 1.02, (y - 0.78) * 1.6 + 0.04 * Math.sin(x * 5 + z * 3), z * 1.02); }
-  g.computeVertexNormals(); return g;
-});
 const ICET = { value: 0 };
 let ICEMATS = null;
 function caveMats() {
@@ -1415,9 +1390,6 @@ function makePine(r, scale = 1) {          // (round 16) a fir: a straight stem,
 const PINESNOW = { value: 0.8 };
 // pale leaves, for instanced bushes that each take their own green from the instance colour
 function paleLeafMat() { return PL.leafMat(PL.leafTex([0xe8f0dc, 0xd6e4c6, 0xf2f6e8, 0xc9dab6], 'small', 7)); }          // (the firs keep a dusting of snow on their boughs wherever they stand, as the old ones had)
-const snowCapGeo = () => geo('snowcap2', () => { const g = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position;   // a soft cap of snow (round 14: smooth)
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.12 * noise3(x * 2.5, y * 2.5, z * 2.5, 70); p.setXYZ(i, x * k, y * (0.9 + 0.2 * noise3(x * 3, 1, z * 3, 71)), z * k); }
-  return smoothSeams(g); });
 function makeSnowRock(r) {
   const g = new THREE.Group(), s = 1.0 + r() * 0.6, body = new THREE.Group(); g.add(body);
   const rock = mesh(crackRock(Math.floor(r() * 3)), frostRock({ color: [0x7d8796, 0x6d7685, 0x8a93a1][Math.floor(r() * 3)] }), 0, s * 0.5, 0); rock.scale.setScalar(s); body.add(rock);
@@ -3469,7 +3441,7 @@ export class World {
       if (zz === 8) { hiCells.push(i * nz + j); continue; }        // the high ground is one landform of its own (plateau, below)
       lay(zz, true);
       if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < CAVE + 7) lay(1, false);      // the canyon's ground runs on under the cave's first bars, so its end is never in sight before the cave comes (it lies under the ice)
-      if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < AURORA + 2 || zz === 1 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) > CAVE - 5) {      // the cave's floor of clear ice, over the snow (caveMats)
+      if (zz === 2 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) < AURORA + 2 || zz === 1 && nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2) > CAVE - 9) {      // the cave's floor of clear ice, over the snow (caveMats)
         quad(iceTop, [ax, 0.015, az], [ax, 0.015, bz], [bx, 0.015, bz], [bx, 0.015, az]);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) iceUv.push(x / 14, z / 14);
       }
@@ -4267,6 +4239,7 @@ export class World {
           if (p.bud) p.bud();                                               // (a flower by the corner waits in bud for the tap)
           if (zone === 'soil') this.rise(p, c.beat - 2.4);                  // comes up out of the new ground with the blocks
           if (zone === 'canyon' || zone === 'snow' || zone === 'cave' || zone === 'aurora' || zone === 'meadow' || zone === 'bamboo') this.growIn(p.g, c.beat);
+          if (zone === 'canyon' || zone === 'snow') { this.clipTo('cave', [p.g], 'old'); this.at(CAVE + SWB, () => { p.g.visible = false; }); }
           if (zone === 'cave') { this.clipTo('cave', [p.g], 'new'); this.clipTo('aurora', [p.g], 'old'); }   // (not seen ahead in the canyon before the change comes over)
           if (zone === 'aurora') this.clipTo('aurora', [p.g], 'new');
           if (zone === 'cliff') this.growIn(p.g, c.beat, 2.0, 0.4);                    // the way shows late here (chart: reveal, lead 2)
@@ -5267,9 +5240,8 @@ export class World {
     for (const g of grow) this.growIn(g, beatNear(P, g.position.x, g.position.z), 3.6, 0.55);
     this.at(MEADOW - 14, () => { for (const o of this.meadowObjs) o.visible = true; });
     // places far behind are put away (instanced over the whole level, they would be drawn every frame)
-    this.at(AURORA + SWB, () => { for (const o of this.canyonObjs) o.visible = false; });
-    this.clipTo('aurora', this.canyonObjs, 'old');
-    if (this.farLand) this.clipTo('cave', [this.farLand, this.farMesas, this.farRocks], 'old');
+    this.at(CAVE + SWB, () => { for (const o of this.canyonObjs) o.visible = false; });     // (2026-12-22: the canyon goes with the cave's front; its red stones used to lie about on the cave's ice, half snowed over)
+
     this.at(MEADOW + 12, () => { for (const o of this.snowObjs) o.visible = false; });
     // seeds of dandelions drifting on the wind (petals in the flower field, motes of gold in the afternoon)
     const n = this.low ? 160 : 320, pos = new Float32Array(n * 3);
@@ -5897,6 +5869,8 @@ export class World {
     this.codeTreeSet();
     this.canyonSky();
     this.canyonBeyond();
+    // (all of it goes with the cave's front: asked for here, once everything of the canyon's is there)
+    this.clipTo('cave', [...this.canyonObjs, ...grow], 'old'); this.at(CAVE + SWB, () => { for (const g of grow) g.visible = false; });
   }
   // ------------------------------------------------------------ the way, built (2026-12-18)
   // Jerry, after round 8: "only the colours changed"; what was wrong all along is how the models are made and laid out.
@@ -6022,7 +5996,7 @@ export class World {
       const im = new THREE.InstancedMesh(crackRock(2, 16), waveMat(rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }))), L.length);
       L.forEach((o, i) => { im.setMatrixAt(i, M.compose(v.set(o.x, o.S * 0.35, o.z), q.setFromEuler(e.set(0, r() * 6.28, 0)), sc.set(o.S * 1.15, o.S * (0.7 + r() * 0.4), o.S))); im.setColorAt(i, col.set(ROCKC[Math.floor(r() * 6)])); });
       im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.visible = false; this.root.add(im); this.farRocks = im; this.at(CANYON - 14, () => { im.visible = true; }); this.at(CAVE + SWB, () => { im.visible = false; }); }
-    const mesas = this.farMesas = new THREE.Group(); mesas.visible = false; this.root.add(mesas); const mid = this.midline(), put = [];
+    const mesas = this.farMesas = new THREE.Group(); mesas.visible = false; this.root.add(mesas); this.clipTo('cave', [this.farLand, mesas, this.farRocks], 'old'); const mid = this.midline(), put = [];
     for (const m of mid) { if (m.beat < COLOUR - 2 || m.beat > CAVE + 9) continue;
       for (const side of [1, -1]) { if (r() < 0.55) continue;
         const lat = 34 + r() * 44, x = m.x - Math.SQRT1_2 * side * lat, z = m.z + Math.SQRT1_2 * side * lat, W = 9 + r() * 13, D = 8 + r() * 9, H = 6 + r() * 11;
@@ -6719,7 +6693,8 @@ export class World {
       if (DM.im.visible) { const M2 = this.dbM2 || (this.dbM2 = new THREE.Matrix4()), Q2 = new THREE.Quaternion(), E2 = new THREE.Euler(), P2 = new THREE.Vector3(), S2 = new THREE.Vector3(); let n = 0;
         DM.T.forEach((p, i) => { const tt = t - p.tv, k = tt / p.life, a = tt < 0 || tt > p.life ? 0 : Math.min(1, tt * 10) * (1 - k * k);
           P2.set(p.x + p.vx * tt, p.y + p.vy * tt + 0.6 * tt * tt, p.z + p.vz * tt); E2.set(p.w * tt * 0.6, p.ry + p.w * tt, p.w * tt * 0.4); Q2.setFromEuler(E2);
-          M2.compose(P2, Q2, S2.setScalar(Math.max(0.0001, p.s * a))); DM.im.setMatrixAt(i, M2); });
+          const cd = this._cam ? P2.distanceTo(this._cam) : 99, nr = cd < 3 ? 0 : cd < 12 ? smooth((cd - 3) / 9) : 1;      // (2026-12-22: a piece blown right past the lens was a blank square over a tenth of the picture)
+          M2.compose(P2, Q2, S2.setScalar(Math.max(0.0001, p.s * a * nr))); DM.im.setMatrixAt(i, M2); });
         DM.im.count = DM.T.length; DM.im.instanceMatrix.needsUpdate = true; } }
     const hang = this.domeHang || (this.domeHang = [...(this.domePend || []).map(p => p.g), ...this.props.filter(p => p.kind === 'pendant' && this.inDome(p.g.position.x, p.g.position.z)).map(p => p.g)]);
     if (on) for (const g of hang) { const w = g.getWorldPosition(this._pv || (this._pv = new THREE.Vector3()));
