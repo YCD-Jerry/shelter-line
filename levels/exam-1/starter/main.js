@@ -60,7 +60,7 @@ function drawLine() {
 const OTHER = LIVE.map(L => { const m = lineMat(WHO, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g }; });
 function drawOther(b) {
   for (const L of OTHER) {
-    const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) continue; GHOST.value = Math.max(0, Math.min(1, (b - L.ghost[0]) / (L.ghost[1] - L.ghost[0]))) * (1 - Math.max(0, Math.min(1, (b - L.to - 0.2) / (L.gone - L.to - 0.2))));
+    const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) continue; GHOST.value = (L.k || 1) * Math.max(0, Math.min(1, (b - L.ghost[0]) / (L.ghost[1] - L.ghost[0]))) * (1 - Math.max(0, Math.min(1, (b - L.to - 0.2) / (L.gone - L.to - 0.2))));
     const n = L.pts.length - 1, cut = Math.max(L.pts[0].beat, b - 9), at = L.stop ? L.to - 0.8 * Math.exp(-(b - L.to + 0.8) / 0.8) : L.to, now = L.stop && b > L.to - 0.8 ? at : Math.min(b, L.to); let left = L.stop ? L.stop / MPB : 0;
     for (let i = 0; i < n; i++) { const p = L.pts[i], q = L.pts[i + 1], m = L.g.children[i], e = Math.min(now, q.beat - (i === n - 1 ? left : 0)); if (e <= p.beat || q.beat < cut) { m.visible = false; continue; } m.visible = true; const k = (e - p.beat) / (q.beat - p.beat); place(m, p.x, p.z, p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, 0.012, i > 0); m.scale.y += 0.012; }
   }

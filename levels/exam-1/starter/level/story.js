@@ -16,13 +16,15 @@ export const mirrored = (at, a, b) => { const o = posAt(at); return way(a, b).ma
 const beside = (s, a, b) => way(a, b).map(p => ({ beat: p.beat, x: p.x + s, z: p.z - s }));
 const S = 2 * MPB;
 
-// the two times it is really there. ghost: until this beat it is only half there
+// the times it is really there. ghost: until this beat it is only half there
 const end = posAt(180), last = posAt(174), N = 4.2;                    // N: how far beside this one it goes there
 export const LIVE = [
   // the crater's rim: beside him, out of reach, three years off; at 118 they meet, cross eight times, and it is gone before the ninth
-  { from: 105, to: 135.35, ghost: [115, 118], gone: 136.6, pts: [...beside(S, 105, 116), ...mirrored(118, 116, 135.35).slice(1)] },
+  { from: 113.6, to: 135.35, ghost: [115, 118], gone: 136.6, pts: [...beside(S, 105, 116), ...mirrored(118, 116, 135.35).slice(1)] },
   // the city, years later: a step apart the whole way, like trains on two tracks. Just before the end it is the other one that turns
   { from: 161, to: 180, ghost: [160, 161.5], gone: 999, stop: 0.42, pts: [...beside(-N, 161, 174), { beat: 180 - N / MPB, x: last.x - N, z: end.z }, { beat: 180, x: end.x, z: end.z }] },
+  // before the dusk: for five beats somebody is running right beside her. She turns, and there is only grass
+  { from: 107, to: 111.6, ghost: [106.5, 110], gone: 113.2, k: 0.5, pts: beside(6.4, 107, 111.6) },
 ];
 // and the two times there is only what it left: the same place, another time
 export const TRAILS = { white: mirrored(61, 57.5, 74), crater: mirrored(75, 73.2, 87) };
