@@ -18,12 +18,13 @@ python3 -m http.server 8765                                # 在项目的根目�
 
 | 改了什么 | 跑 |
 |---|---|
+| 收工、交给人、一夜里每隔一阵 | `gate.cjs`，把机器能查的一次全跑完 |
 | 任何东西 | `stills.cjs`，横屏一次，`--portrait` 一次，拼图看 |
 | 谱面 | `chartcheck.py`、`playthrough.cjs`、`camsim.mjs` |
 | 手感、判定、复活 | `hand.cjs`、`same.cjs` |
 | 摆放 | `layout.cjs --with 改前.json`、`tapcheck.cjs`、`weigh.cjs` |
 | 换景、拾取、点击的回应 | `motion.cjs --strip` |
-| 模型 | `lab.cjs` |
+| 模型 | `lab.cjs`、`solid.cjs`、`holes.cjs` |
 | 界面、文字 | `screens.cjs` |
 
 ## 看图
@@ -36,6 +37,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续 | `node screens.cjs --url URL --out shots/ui_` |
 | `sheet.py` | 多张图拼成一张 | `python3 sheet.py out.jpg *.jpg --cols 4` |
 | `beforeafter.py` | 改前改后并排 | `python3 beforeafter.py out.jpg old/a_ new/a_ "12:卧室,80:峡谷"` |
+| `blind.py` | 把新旧、或者我们的和原作的打乱，只标 A、B，给评审看 | `python3 blind.py out.jpg old/a_32.jpg new/a_32.jpg` |
 | `aircheck.py` | 远处是不是比近处柔和 | `python3 aircheck.py --before old/a_ --after new/a_ --beats 12,80` |
 | `palette.py` | 每张图的主色 | `python3 palette.py strip.png a.jpg b.jpg` |
 | `filmframes.py` | 从参考视频按小节取帧，只放私有文件夹 | `python3 filmframes.py film.mp4 --offset 12.5 --bpm 100 --bars 1-32 --out study/` |
@@ -44,6 +46,10 @@ python3 -m http.server 8765                                # 在项目的根目�
 
 | 工具 | 查什么 | 用法 |
 |---|---|---|
+| `gate.cjs` | 下面大半的工具一次跑完，一样一行；`WRONG` 是坏了，`READ` 是要逐条看的 | `node gate.cjs --url URL --out shots/gate/` |
+| `accept.py` | 看住验收表：条件锁上不能改，打勾要证据，改过关卡旧勾作废 | `python3 accept.py show accept.json --work game/` |
+| `holes.cjs` | 空心和看穿：背面涂成洋红，什么都没有的地方涂成绿 | `node holes.cjs --url URL --out shots/holes_ [--portrait]` |
+| `solid.cjs` | 没挨着的零件、离地悬着的东西、被拉长的贴图 | `node solid.cjs --url URL` |
 | `playthrough.cjs` | 自动跑到底：0 失误、0 报错、全收集；一下不点必须马上失败 | `node playthrough.cjs --url URL` |
 | `hand.cjs` | 像人一样带误差地打，中途摔、误触，再复活：线画过的地方不许动，不许横滑、倒退，镜头不许抖 | `node hand.cjs --url URL --fall 20,45 --double 25` |
 | `same.cjs` | 复活回来的关卡和原来一不一样，差的列出来 | `node same.cjs --url URL --at 12 --play 30` |
@@ -61,6 +67,8 @@ python3 -m http.server 8765                                # 在项目的根目�
 - **`aheadS`** 前方连续看得见的路有几秒，至少 2；`why` 说明被什么挡住或出了画面；`the line rests` 是线已经停在终点，不算毛病。给东西起名字（`name`），这里才认得出。
 - **`headHiddenBy`** 必须是 `null`，**`hidden2`**（接下来 2 拍被挡的比例）应该是 0。
 - **`things` / `groups`** 很粗略，只和自己的上一版比。
+- **holes** 最大的一块洋红超过画面的 0.05% 才算；细边不算。绿的四面被围住才算窟窿，连着天的只列出来：下面是云海就好，是虚空就不好。换景那一刻被切开的东西也只列出来。两面都画的大东西它看不出，会列名字，要自己看。
+- **solid** 列出来的不全是错：木纹顺着长料拉长是对的，皇冠本来就飘着。逐条看，该修的修，该挂着的写 `userData.hangs = '挂在哪'`。按世界坐标画花纹的着色器它量不了，陡的面要用眼睛看。
 - **tapcheck** 只知道动没动，不知道好不好看；连点时上一下的回应会盖住下一下，用眼睛看。
 - **motiondiff** 0.8 秒内变了的像素：有风的草地约 8%，只有石头的地方约 0.2%。接近 0 就想想该不该有风、水、光在动，别靠乱抖凑数。
 - 起步关卡在 4 核无显卡的机器上：一张图约 3 秒，自动跑全程 11 秒，手打一局 12 秒，全部界面 1 分钟。
