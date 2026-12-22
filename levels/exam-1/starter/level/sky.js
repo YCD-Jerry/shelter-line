@@ -14,7 +14,7 @@ import { held, rng, glowTex, once, clamp, lerp } from 'models/core.js';
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  sq: { value: 1 }, deck: { value: 0 }, t: { value: 0 }, noise: { value: null },
+  sq: { value: 1 }, deck: { value: 0 }, t: { value: 0 }, noise: { value: null }, heap: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.62, 0.52) },
 };
@@ -33,19 +33,30 @@ function noiseTex() {
     const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   });
 }
+// The heaped clouds, piled up once from some thousands of balls and kept as a picture that runs round the sky: r, g which way
+// the surface faces (across, up), b how far up its own tower a place is, a how much cloud. The light is worked out in the
+// shader, so that one picture does for morning, dusk and night. It covers half the round and comes twice.
+function heapTex() {
+  return once('filmheaps', () => {
+    const W = 2048, H = 368, X = new Float32Array(W * H), Y = new Float32Array(W * H), B = new Float32Array(W * H), A = new Float32Array(W * H), r = rng(2016);
+    // where the towers stand (0..1 along the picture; the camera sees 0 to 0.5), how wide, how high
+    const T = [[0.03, 0.050, 0.50], [0.085, 0.040, 0.26], [0.14, 0.055, 0.15], [0.20, 0.05, 0.20], [0.255, 0.06, 0.13], [0.31, 0.05, 0.24], [0.365, 0.045, 0.40], [0.44, 0.075, 0.97], [0.52, 0.06, 0.62], [0.59, 0.06, 0.30], [0.66, 0.07, 0.72], [0.74, 0.06, 0.34], [0.81, 0.06, 0.52], [0.88, 0.07, 0.24], [0.95, 0.06, 0.62]], L = [];
+    for (const [u, w, h] of T) { const n = Math.round(70 + 420 * h), cx = u * W, w1 = w * W, h1 = h * H * 0.92; for (let i = 0; i < n; i++) { const t = Math.pow(r(), 0.8), half = w1 * Math.sqrt(Math.max(0.02, 1 - t * t * 0.96)) * (0.72 + 0.28 * Math.sin(t * 9 + u * 40)), s = (r() + r() + r()) / 1.5 - 1, x = cx + s * half * 1.05, y = t * h1, rim = Math.min(1, Math.abs(s)), R = (6 + 24 * r() * r() + 20 * (1 - rim)) * (0.55 + 0.6 * h) * (1.15 - 0.5 * t); L.push([x, y, R, (1 - rim) * 0.55 + (1 - t) * 0.35 + 0.25 * r(), s, t, h]); } }
+    L.sort((a, b) => a[3] - b[3]);
+    for (const [x, y, R, , s, t, h] of L) { const p1 = r() * 6.28, p2 = r() * 6.28; for (let j = Math.max(0, Math.floor(y - R)); j < Math.min(H, y + R); j++) for (let i = Math.floor(x - R); i < x + R; i++) { const dx = (i - x) / R, dy = (j - y) / R, a = Math.atan2(dy, dx), q = Math.hypot(dx, dy) * (1 + 0.07 * Math.sin(a * 5 + p1) + 0.05 * Math.sin(a * 11 + p2)); if (q >= 1) continue; const k = Math.min(1, (1 - q) * R / 2.2), o = j * W + ((i % W) + W) % W, e = 1 - A[o] * (1 - k), nx = 0.62 * dx + 0.5 * s, ny = 0.70 * dy + 0.42 * (t - 0.25); X[o] += (nx - X[o]) * k; Y[o] += (ny - Y[o]) * k; B[o] += (y / H - B[o]) * k; A[o] = Math.max(A[o], k); } }
+    // where there is no cloud the picture must hold what is next to it, or the edges go dark
+    for (let pass = 0; pass < 3; pass++) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i; if (A[o] > 0 || X[o]) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = Math.min(H - 1, Math.max(0, j + b)) * W + (i + a + W) % W; if (A[n] > 0 || X[n]) { X[o] = X[n]; Y[o] = Y[n]; B[o] = B[n]; break; } } }
+    const D = new Uint8Array(W * H * 4); for (let o = 0; o < W * H; o++) { D[o * 4] = 255 * clamp(X[o] * 0.45 + 0.5); D[o * 4 + 1] = 255 * clamp(Y[o] * 0.45 + 0.5); D[o * 4 + 2] = 255 * clamp(B[o]); D[o * 4 + 3] = 255 * A[o]; }
+    const x = new THREE.DataTexture(D, W, H); x.wrapS = THREE.RepeatWrapping; x.wrapT = THREE.ClampToEdgeWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 4; x.needsUpdate = true; return x;
+  });
+}
+SKY.heap.value = heapTex();
 SKY.noise.value = noiseTex();
-export const skyUniforms = () => ({ skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir });
+export const skyUniforms = () => ({ skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir });
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk; uniform sampler2D skN;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk; uniform sampler2D skN, skP;
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-// the heap of cloud along the horizon at (round, up): above 0 there is cloud
-float skHeap(vec2 q) {
-  float tall = texture2D(skN, vec2(q.x * 1.6, 0.13)).a * 0.7 + texture2D(skN, vec2(q.x * 4.3, 0.57)).r * 0.4;
-  float top = 0.02 + 0.52 * skAmt.x * smoothstep(0.38, 0.86, tall);
-  float b = texture2D(skN, vec2(q.x * 5.0, q.y * 2.1 + 0.2)).g * 0.62 + texture2D(skN, vec2(q.x * 11.0, q.y * 5.2)).g * 0.38;
-  return (top - q.y) * 3.2 + (b - 0.5) * 0.55;
-}
 vec3 skyCol(vec3 d, float sharp) {
   float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0);
   float uq = up * skSq; vec3 c = mix(skHor, skMid, smoothstep(0.0, 0.26, uq)); c = mix(c, skZen, smoothstep(0.16, 0.8, uq));
@@ -83,18 +94,19 @@ vec3 skyCol(vec3 d, float sharp) {
   // the deck: heavy flat-bottomed clouds that come over us, dark underneath, lit along the edge that faces the light
   if (skDk > 0.01 && up > 0.02) {
     vec2 p = d.xz / (up + 0.10) * 0.052 + vec2(skT * 0.0021, skT * 0.0009), g = normalize(skSunV.xz + 1e-3) * 0.016; if (skCo.x > 0.01) g = mix(g, normalize(vec2(cos(skCh.x), sin(skCh.x))) * 0.016, skCo.x);
-    float n = texture2D(skN, p).r * 0.62 + texture2D(skN, p * 2.6 + 0.4).g * 0.26 + texture2D(skN, p * 6.3).g * 0.12, m = texture2D(skN, p + g).r * 0.62 + texture2D(skN, (p + g) * 2.6 + 0.4).g * 0.26 + texture2D(skN, (p + g) * 6.3).g * 0.12, k0 = 0.62 - 0.22 * skDk;
-    float a = smoothstep(k0, k0 + 0.045, n) * smoothstep(0.03, 0.13, up), thick = smoothstep(k0 + 0.01, k0 + 0.20, n), l = clamp(0.35 + (n - m) * 7.0, 0.0, 1.0) * (1.0 - 0.6 * thick);
+    float n = texture2D(skN, p).r * 0.62 + texture2D(skN, p * 2.6 + 0.4).g * 0.26 + texture2D(skN, p * 6.3).g * 0.12 + (texture2D(skN, p * 17.0).g - 0.4) * 0.07, m = texture2D(skN, p + g).r * 0.62 + texture2D(skN, (p + g) * 2.6 + 0.4).g * 0.26 + texture2D(skN, (p + g) * 6.3).g * 0.12 + (texture2D(skN, (p + g) * 17.0).g - 0.4) * 0.07, k0 = 0.62 - 0.22 * skDk;
+    float a = smoothstep(k0, k0 + 0.028, n) * smoothstep(0.03, 0.13, up), thick = smoothstep(k0 + 0.01, k0 + 0.20, n), l = clamp(0.35 + (n - m) * 7.0, 0.0, 1.0) * (1.0 - 0.6 * thick);
     vec3 k = mix(skSh * mix(1.0, 0.62, thick), skLit, l); k = mix(k, skHor, 0.45 * (1.0 - smoothstep(0.03, 0.22, up))); k += skSunC * s8 * 0.35 * (1.0 - thick) + coL * (0.10 + 1.1 * l + 0.5 * (1.0 - thick));
     c = mix(c, k, a * 0.96 * (1.0 - 0.85 * open));
   }
-  // heaps along the horizon
+  // heaps along the horizon: a lit side, a side in shade, and between them an edge one can see
   if (skAmt.x > 0.01) {
-    vec2 q = vec2(atan(d.z, d.x) / 6.2832 + skT * 0.00012, d.y); float h = skHeap(q);
-    if (h > -0.05) { float az = atan(skSunV.z, skSunV.x) / 6.2832, dir = clamp((az - q.x) * 8.0, -1.0, 1.0), e = skHeap(q + vec2(0.010 * dir, 0.030)), l = clamp(0.30 + (h - e) * 2.4, 0.0, 1.0);
-      float a = smoothstep(0.0, 0.055, h) * smoothstep(-0.01, 0.05, d.y), rim = (1.0 - smoothstep(0.02, 0.2, h)) * (0.25 + 0.9 * s2);
-      vec3 k = mix(skSh, skLit, l); k = mix(k, skHor, 0.62 * (1.0 - smoothstep(0.0, 0.16, d.y))); k += skSunC * rim * 0.55 + coL * (0.06 + 0.55 * l) + coL * rim * 1.1;
-      c = mix(c, k, a * 0.97); }
+    float az = atan(d.z, d.x); vec2 q = vec2(az / 3.14159 + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
+    if (q.y > -0.02 && q.y < 0.999) { vec4 h = texture2D(skP, vec2(q.x, max(q.y, 0.0))); vec2 n = (h.rg - 0.5) / 0.45; float a = smoothstep(0.35, 0.75, h.a) * smoothstep(-0.01, 0.03, d.y);
+      if (a > 0.004) { float da = atan(skSunV.z, skSunV.x) - az; da = mod(da + 3.14159, 6.2832) - 3.14159; float dir = clamp(da * 2.2, -1.0, 1.0), k0 = n.x * dir * 0.75 + n.y * 0.75 + 0.10 + 0.5 * wob.x, l = mix(smoothstep(-0.35, 0.75, k0), smoothstep(0.02, 0.24, k0), 0.55);
+        float cz = 0.0; if (skCo.x > 0.01) { float de = skCh.x - az; cz = max(0.0, n.x * clamp(de * 3.0, -1.0, 1.0) * 0.9 + n.y * 0.35 + 0.05); }
+        float rim = (1.0 - smoothstep(0.5, 1.0, h.a)) * (0.25 + 0.9 * s2); vec3 k = mix(skSh * (0.86 + 0.22 * n.y), skLit, l); k = mix(k, skHor, 0.72 * (1.0 - smoothstep(0.0, 0.42, q.y))); k += skSunC * rim * 0.6 + vec3(0.42, 0.74, 1.35) * skCo.x * cz * exp(-abs(d.y - skCh.y) * 3.0) * 0.45 + coL * 0.12;
+        c = mix(c, k, a * 0.98); } }
   }
   c += skSunC * skAmt.w * (1.6 * smoothstep(0.9993, 0.9997, sun) + 0.5 * pow(sun, 420.0)) * 3.0;
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));

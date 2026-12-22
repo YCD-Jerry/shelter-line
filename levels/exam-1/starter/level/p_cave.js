@@ -40,7 +40,7 @@ const RIVER_F = `#include <common>
     float s = vU.y * 1.05, q = 0.0; vec3 c = mix(vec3(0.012, 0.07, 0.13), vec3(0.02, 0.17, 0.26), texture2D(skN, vec2(vU.x * 0.22, s * 0.05 - skT * 0.05)).r), warm = mix(vec3(0.25, 0.95, 0.90), vec3(0.62, 0.55, 1.0), smoothstep(97.0, 102.0, vU.y)); c = mix(c, vec3(0.05, 0.03, 0.16), smoothstep(97.0, 102.0, vU.y));
     // strands of light, over and under each other as in a braid: they run with the water
     for (int i = 0; i < 9; i++) { float f = float(i), ph = f * 2.399, x = 0.78 * sin(s * (0.62 + 0.05 * mod(f, 3.0)) + ph) * (0.55 + 0.45 * sin(s * 0.21 + f)), w = 0.010 + 0.010 * fract(f * 0.37), d = abs(vU.x - x), run = 0.55 + 0.45 * sin(s * 2.2 - skT * (2.0 + 0.5 * mod(f, 4.0)) + ph * 3.0), core = smoothstep(w * 1.6, w * 0.4, d), halo = exp(-d / (w * 6.0));
-      vec3 h = i == 4 ? vec3(1.0, 0.16, 0.10) : i == 7 ? vec3(1.0, 0.86, 0.62) : warm; c += h * (core * (0.45 + 0.9 * run) + halo * 0.20 * (0.4 + run)); }
+      vec3 h = i == 4 ? vec3(1.0, 0.16, 0.10) : i == 7 ? vec3(1.0, 0.86, 0.62) : warm; c += h * (core * (0.16 + 0.5 * run) + halo * 0.13 * (0.3 + run)); }
     float sp = texture2D(skN, vec2(vU.x * 2.2, s * 0.35 - skT * 0.22)).b; c += warm * smoothstep(0.74, 0.86, sp) * 0.5;
     float edge = 1.0 - smoothstep(0.70, 1.0, e + 0.10 * sin(s * 3.0) * sin(s * 1.3)); gl_FragColor = vec4(c, edge * lit); }`;
 export function* cave(W) {
