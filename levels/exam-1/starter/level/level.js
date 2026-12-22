@@ -26,7 +26,8 @@ export const VIEWS = [
   { b: 107, turn: -6, tilt: -18, far: 1.22, look: 5.0, fov: 10, ease: 4 },
   { b: 115, turn: 5, tilt: -17, far: 1.2, look: 4.6, fov: 9, ease: 6 },
   { b: 121, turn: 0, tilt: -18, far: 1.22, look: 5.0, fov: 10, ease: 5 },
-  { b: 131, turn: 0, tilt: -18, far: 1.2, look: 5.0, fov: 10, ease: 5 },
+  { b: 127.5, turn: -4, tilt: 9, far: 1.95, look: -0.6, fov: 9, ease: 5.5 },      // up, to see that the two lines have plaited a cord
+  { b: 133.5, turn: 0, tilt: -18, far: 1.2, look: 5.0, fov: 10, ease: 5 },
   { b: 137, turn: 0, tall: -3, tilt: -18, far: 1.2, look: 5.4, fov: 11, ease: 4 },
   { b: 143, turn: 4, tilt: -19, far: 1.25, look: 6.6, fov: 14, ease: 5 },
   { b: 150, turn: 0, tilt: -17, far: 1.22, look: 5.6, fov: 12, ease: 6 },

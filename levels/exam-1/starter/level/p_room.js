@@ -12,7 +12,7 @@ import * as M from 'models/plants.js';
 import { groundMat, PAINT } from '../engine/ground.js';
 import { P, MPB, START } from '../engine/path.js';
 import { midline, corners, ring, rng, wave, sheet, grass, spread, posAt, clamp, smooth, lerp, PI, TAU } from './land.js';
-import { TATAMI, ROOF, doors, wallLeaves, paintedWall, braidStand, futon, dresser } from './house.js';
+import { TATAMI, ROOF, doors, wallLeaves, paintedWall, braidStand, futon, dresser, roomFrame, foldingScreen, robeRack } from './house.js';
 import { ribbon } from './cord.js';
 import { water, shafts, SKY } from './sky.js';
 import { farTree, farFir } from './far.js';
@@ -67,9 +67,12 @@ export function* room(W) {
   { const p = posAt(1.2), c = cat(); c.scale.setScalar(1.15); W.add(c, p.x - 9.6, p.z + 9.4, { y: 0.05, ry: PI * 0.8 }); W.at(0.6, () => tween(1.6, t => { c.userData.tail.rotation.y = 0.7 * Math.sin(t * PI * 3) * (1 - t); })); }
   // ---- the stand, and the cord that runs from it along the way
   const s0 = posAt(-3.2), st = braidStand({ seed: 1 }); st.scale.setScalar(1.35); W.add(st, s0.x + 3.5, s0.z + 4.6, { solid: true }); for (const b of [0, 1, 2, 3]) W.at(b, () => st.userData.react()); const pts = []; for (let b = -3; b <= 17; b += 0.4) { const p = posAt(b), d = 2.6 + 1.1 * Math.sin(b * 0.9) + 0.4 * Math.sin(b * 2.3); pts.push([p.x - d, 0.14, p.z + d]); } pts[0] = [s0.x + 4.5, 0.24, s0.z + 5.2]; W.add(ribbon(pts, { width: 0.13, sway: 0, tight: 0.8 }), 0, 0); yield;
+  // ---- one room, and the next: a frame the way runs through
+  for (const [b, w] of [[2.2, 14], [7, 14], [11, 14], [15.2, 14]]) { const p = posAt(b), q = posAt(b + 0.05), ax = Math.abs(q.x - p.x) > Math.abs(q.z - p.z); W.add(roomFrame({ width: w, seed: Math.floor(b) + 1 }), p.x, p.z, { ry: ax ? PI / 2 : 0 }); }
   // ---- where somebody lives: a bed just left, a table with cushions, a dresser, books and boxes along the walls
   const set = (list, b, f, s, ry, o = {}) => W.group(list, b, f, s, { ry, room: 0.7, reach: 5, maybe: true, ...o });
   set([[futon({ seed: 1 }), 0, 0], [makePaperLamp({ light: true }), 2.7, -2.2], [makeBooks({ seed: 3, count: 3 }), 2.6, 0.2, 0.5]], 0.6, 1, -7, PI * 0.35); set([[makeLowTable({}), 0, 0], [makeFloorCushion({ seed: 1 }), 0, 2.4], [makeFloorCushion({ seed: 2 }), 2.5, 0.2, 1.5]], 2.6, 2, 6.2, 0); set([[dresser({}), 0, 0], [makeFloorCushion({ seed: 4 }), 0, 2.0]], 5.4, 2, -7, -PI / 2); set([[makeChest({ seed: 2 }), 0, 0], [makePaperLamp({ light: true }), 2.6, 0.2]], 8.6, 3, -8, -PI / 2); set([[makeLowTable({}), 0, 0], [makeFloorCushion({ seed: 5 }), 0.2, 2.3, 0.2], [makeBooks({ seed: 7, count: 4 }), 2.6, 0.6, 0.4]], 11, 3, -8, -PI / 2); set([[makePaperLamp({ light: true }), 0, 0], [makeBooks({ seed: 5, count: 5 }), 1.9, 0.5, 0.7]], 13.4, 2, 6.4, PI); set([[makeChest({ seed: 5 }), 0, 0], [makeBlanket({}), -2.6, 0.4, 0.3]], 15.4, 3, -8, -PI / 2); yield;
+  [[3.4, foldingScreen({ n: 4, seed: 1 }), -7, 0.5], [7.4, robeRack({ seed: 1 }), 6, 0.2], [9.2, foldingScreen({ n: 6, seed: 2 }), -7.4, 0.8], [12.2, robeRack({ seed: 2 }), -7, 0.6], [15, foldingScreen({ n: 4, seed: 3 }), 6.4, -0.3], [19, foldingScreen({ n: 6, seed: 4 }), -5, 0.8], [22, robeRack({ seed: 3 }), 2, 0.8]].forEach(([b, o, s, a]) => W.group([[o, 0, 0, 0]], b, 1, s, { ry: PI * 0.75 + PI + a, room: 1.6, reach: 5, maybe: true }));
   for (let i = 0; i < 9; i++) { const b = -1 + i * 1.9, s = (i % 2 ? 1 : -1) * (4.6 + r() * 2), k = i % 3, o = k === 0 ? makeFloorCushion({ seed: i }) : k === 1 ? makeBooks({ seed: i + 20, count: 1 + i % 3 }) : makePotFlower({ seed: i, open: true }); W.group([[o, 0, 0, Math.floor(r() * 4) * PI / 2 + 0.2]], b, r() * 2, s, { reach: 1.8, room: 0.8, maybe: true }); }
   W.add(shafts([[c.x - 26, c.z - 12, 5, 13], [c.x - 9, c.z - 3, 6, 13], [c.x + 4, c.z + 12, 5, 13]], { colour: 0xffe2b0, op: 0.10, lean: [0.25, 1.1] }), 0, 0);
 }
