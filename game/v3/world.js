@@ -24,7 +24,6 @@ import { tween, ease, clamp, lerp, smooth } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, liftAt, yAt, HIGH, hopAt } from './path.js';
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
-import { buildBear } from './models_bear.js';                // her bear, after the film
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import { plain3 } from './pack.js';
 import { parkModels } from './models_park.js';   // the playground, the shrine's stones, the toys, Christmas, his desk, the hangar
@@ -124,7 +123,7 @@ const HALF = LINE_W / 2;
 export const COL = {
   wood: 0xb88d66, woodDark: 0x4f4034, woodMid: 0x7a5c44, cream: 0xf0e4d0, white: 0xf3eee8,
   rose: 0x9a6174, roseLight: 0xc78f9b, blush: 0xe6c0c2, brass: 0xc9a160, sage: 0x99a48c,
-  slate: 0x7f90a6, ochre: 0xc79a52,
+  slate: 0x7f90a6, ochre: 0xc79a52, bearFur: 0xb59d81, bearShirt: 0x97afc8,   // the bear after the film: tan fur, a pale blue tee
   ink: 0x2c2630, pixel: 0xbff6ff, amber: 0xffb257, line: 0xff9fc2,
 };
 const BOOKS = [COL.rose, COL.cream, COL.sage, COL.slate, COL.ochre, COL.roseLight, 0x8c6a58];
@@ -462,7 +461,10 @@ function makeBed() {       // the same iron and brass bed as in the glass room a
   return { g, w: 13, d: 9, h: 4.3, kind: 'bed', react: () => b.react() };
 }
 
-let TEE = null;
+// the bear, after the film (Jerry, 2026-12-17: "那个熊应该长这样"): a sewn tan plush sitting with its legs out. A big
+// round head, wide-set bead eyes high above a large pale muzzle, a small dark nose and a grumpy "^" mouth, big round
+// ears; a pale blue tee with short sleeves and a cream patch on the chest with くま lettered on it.
+let TEE = null, KUMA = null;
 function cottonTex() {      // a soft cotton weave: faint threads both ways, a little mottled
   return TEE || (TEE = (() => { const t = canvasTex(128, 128, (g, W) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, W); const r = rng(77);
@@ -470,7 +472,76 @@ function cottonTex() {      // a soft cotton weave: faint threads both ways, a l
     for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.1 + r() * 0.1})` : `rgba(40,50,70,${0.03 + r() * 0.04})`; g.fillRect(r() * W, r() * W, 2 + r() * 5, 1 + r() * 2); }
   }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); return t; })());
 }
-function makeBear(o) { return buildBear({ canvasTex, cottonTex, tween }, o); }       // (models_bear.js)
+function kumaTex() {        // the chest patch: a cream rounded label, sewn on, with くま in brown
+  return KUMA || (KUMA = canvasTex(256, 160, (g, W, H) => {
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#f2e8d2'; g.strokeStyle = '#6a4a36'; g.lineWidth = 7; g.beginPath(); g.roundRect(8, 10, W - 16, H - 20, 46); g.fill(); g.stroke();
+    g.setLineDash([7, 7]); g.lineWidth = 2.5; g.strokeStyle = 'rgba(106,74,54,.55)'; g.beginPath(); g.roundRect(20, 22, W - 40, H - 44, 36); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#5e4130'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 84px "Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","MS Gothic","Microsoft YaHei","WenQuanYi Zen Hei","Noto Sans CJK JP",sans-serif';
+    g.save(); g.translate(W / 2 + 2, H / 2 + 4); g.rotate(-0.04); g.fillText('くま', 0, 0); g.restore();
+  }));
+}
+function makeBear() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fur = new THREE.MeshPhysicalMaterial({ color: COL.bearFur, map: fuzzTex(), roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xfff0dc) });
+  const furIn = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(COL.bearFur).multiplyScalar(0.86), map: fuzzTex(), roughness: 0.97, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xfff0dc) });
+  const felt = new THREE.MeshPhysicalMaterial({ color: 0xeadfcb, map: fuzzTex(), roughness: 0.95, sheen: 0.6, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xfff6e8) });
+  const tee = new THREE.MeshStandardMaterial({ color: COL.bearShirt, map: cottonTex(), roughness: 0.92 }), hemM = mat(0x8297b0, { r: 0.92 });
+  const bead = new THREE.MeshPhysicalMaterial({ color: 0x1d1517, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const thread = mat(0x3f2b22, { r: 0.85 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const ring = (R, t) => geo(`ring${R},${t}`, () => new THREE.TorusGeometry(R, t, 10, 40).rotateX(Math.PI / 2));
+  // the body: fur, and the tee over the top two thirds of it (its hem sits on the round of the belly)
+  const TS = [1.08, 1.16, 0.98], TY = 1.2, PH = 0.62 * Math.PI;
+  const torso = mesh(sphere(28), fur, 0, TY, 0); torso.scale.set(...TS); body.add(torso);
+  const shirt = mesh(geo('bearTee', () => new THREE.SphereGeometry(1, 32, 18, 0, Math.PI * 2, 0, PH)), tee, 0, TY, 0); shirt.scale.set(TS[0] * 1.035, TS[1] * 1.035, TS[2] * 1.035); body.add(shirt);
+  const hy = TY + Math.cos(PH) * TS[1] * 1.035, hr = Math.sin(PH);
+  const hem = mesh(ring(1, 0.05), hemM, 0, hy, 0); hem.scale.set(hr * TS[0] * 1.04, 1, hr * TS[2] * 1.04); body.add(hem);
+  // the patch, bent around the chest
+  const pg = geo('bearPatch', () => {
+    const p = new THREE.PlaneGeometry(0.84, 0.52, 16, 8), a = p.attributes.position, sx = TS[0] * 1.035, sy = TS[1] * 1.035, sz = TS[2] * 1.035;
+    for (let i = 0; i < a.count; i++) {
+      const x = a.getX(i), y = a.getY(i) + 0.2, u = 1 - (x / sx) ** 2 - (y / sy) ** 2;
+      a.setXYZ(i, x, y, sz * Math.sqrt(Math.max(0.02, u)) + 0.012);
+    }
+    p.computeVertexNormals(); return p;
+  });
+  const patch = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: kumaTex(), transparent: true, alphaTest: 0.4, roughness: 0.9 }));
+  patch.position.set(0.02, TY, 0); patch.rotation.z = -0.05; body.add(patch);
+  const legs = [], arms = [], ears = [];
+  for (const s of [-1, 1]) {
+    // thick legs straight out in front, splayed, a round pale pad on each sole
+    const leg = mesh(geo('bearLeg2', () => new THREE.CapsuleGeometry(0.42, 0.62, 8, 20).rotateX(Math.PI / 2)), fur, s * 0.6, 0.44, 0.6); leg.rotation.y = s * 0.3; body.add(leg); legs.push(leg);
+    const pad = mesh(sphere(18), felt, 0, 0, 0.73, false); pad.scale.set(0.32, 0.32, 0.1); leg.add(pad);
+    // short stubby arms out of the sleeves, hanging a little forward
+    const arm = new THREE.Group(); arm.position.set(s * 0.92, 1.72, 0.14); arm.rotation.set(-0.42, 0, s * 0.36); body.add(arm); arms.push(arm);
+    arm.add(mesh(geo('bearArm2', () => new THREE.CapsuleGeometry(0.28, 0.6, 8, 18).translate(0, -0.42, 0)), fur));
+    const sleeve = mesh(sphere(18), tee); sleeve.scale.set(0.38, 0.36, 0.38); arm.add(sleeve);
+    arm.add(mesh(cyl(0.36, 0.33, 0.3, 18, true), tee, 0, -0.17, 0));
+    arm.add(mesh(ring(0.33, 0.04), hemM, 0, -0.32, 0));
+  }
+  // the head: big and round, a little wider than tall
+  const head = new THREE.Group(); head.position.set(0, 2.88, 0.06); body.add(head);
+  const skull = mesh(sphere(32), fur); skull.scale.set(1.12, 0.98, 0.95); head.add(skull);
+  skull.add(new THREE.Mesh(geo('bearSeam', () => new THREE.TorusGeometry(1.003, 0.011, 4, 32, 1.22).rotateZ(0.35).rotateY(-Math.PI / 2)), mat(0x8a6a4c, { r: 0.9 })));
+  const muzzle = mesh(sphere(24), felt, 0, -0.31, 0.65); muzzle.scale.set(0.6, 0.43, 0.33); head.add(muzzle);
+  const nose = mesh(sphere(14), bead, 0, -0.1, 0.975, false); nose.scale.set(0.15, 0.06, 0.07); head.add(nose);
+  const stroke = geo('bearMouth', () => new THREE.CapsuleGeometry(0.017, 0.17, 3, 8));
+  for (const s of [-1, 1]) {
+    const m = mesh(stroke, thread, s * 0.07, -0.33, 0.975, false); m.rotation.set(0, s * 0.2, s * 0.94); head.add(m);       // the grumpy "^" mouth
+    const eye = mesh(sphere(16), bead, s * 0.41, 0.09, 0.8, false); eye.scale.setScalar(0.1); head.add(eye);
+    const gl = mesh(sphere(8), glint, s * 0.41 - 0.035, 0.13, 0.885, false); gl.scale.setScalar(0.028); head.add(gl);
+    const ear = new THREE.Group(); ear.position.set(s * 0.8, 0.66, -0.1); ear.rotation.z = -s * 0.32; head.add(ear); ears.push(ear);
+    const cup = mesh(sphere(20), fur); cup.scale.set(0.44, 0.43, 0.2); ear.add(cup);
+    const inner = mesh(sphere(16), furIn, 0, -0.03, 0.12, false); inner.scale.set(0.28, 0.26, 0.07); ear.add(inner);
+  }
+  g.scale.setScalar(1.35);
+  return { g, w: 3.8, d: 3.6, h: 5.2, kind: 'bear', head, react() {
+    tween(0.45, k => { body.position.y = Math.sin(Math.PI * k) * 0.45; body.rotation.z = Math.sin(Math.PI * 2 * k) * 0.07;
+      for (const e of ears) e.rotation.x = -Math.sin(Math.PI * k) * 0.35;                       // ears flop
+      arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (0.36 + Math.sin(Math.PI * k) * 0.45); }); });   // arms fly up a little
+  } };
+}
 
 function makeRoundTable(r) {
   const g = new THREE.Group();
@@ -4958,7 +5029,7 @@ export class World {
       const L = limbY - 0.2 - 0.9, rope = mat(0xe8dcc0, { r: 0.9 });
       for (const o of [-0.42, 0.42]) { const rp = mesh(cyl(0.022, 0.022, L, 5), rope, o, -L / 2, 0); piv.add(rp); }
       const seat = mesh(rbox(1.25, 0.1, 0.46, 0.035), mat(0xc9473d, { r: 0.6 }), 0, -L, 0); piv.add(seat);
-      const bear = makeBear({ nap: false }); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
+      const bear = makeBear(); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
       // the tree is turned so its limb points at the way
       const ry = Math.atan2(uz, -ux);           // local +x -> (-ux, -uz)
       if (!this.put(t, x, z, ry, { gap: 1.8 })) { t.g.remove(limb, piv); continue; }
@@ -7756,7 +7827,7 @@ export class World {
       const zn = 'home', b1 = SHRINE;
       const tree = hero(zn, () => { const t = makeXmasTree(r); t.g.scale.setScalar(1.4); t.w *= 1.4; t.d *= 1.4; t.h *= 1.4; return t; }, 326.5, 3.6, 7); this.xmasTree = tree;
       hero(zn, () => makeCakeTable(r), 324.6, 3, 5.5, false); hero(zn, () => makeCakeTable(r), 329.4, 3, 6, false);
-      { const p = hero(zn, () => { const b = makeBear({ nap: false }); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 327.6, 2.4, 4, false); if (p) { const rb = mat(0xd8323a, { r: 0.55 }), bow = new THREE.Group(); for (const q of [-1, 1]) { const w = mesh(sphere(10), rb, q * 0.24, 0, 0); w.scale.set(0.26, 0.17, 0.1); w.rotation.z = q * 0.3; bow.add(w); const e = mesh(sphere(8), rb, q * 0.13, -0.24, 0); e.scale.set(0.07, 0.2, 0.05); e.rotation.z = q * 0.45; bow.add(e); } const kn = mesh(sphere(8), rb, 0, 0, 0.04); kn.scale.set(0.1, 0.1, 0.09); bow.add(kn); bow.position.set(0, 1.9, 0.62); bow.rotation.x = -0.25; p.g.add(bow); } }
+      { const p = hero(zn, () => { const b = makeBear(); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 327.6, 2.4, 4, false); if (p) { const rb = mat(0xd8323a, { r: 0.55 }), bow = new THREE.Group(); for (const q of [-1, 1]) { const w = mesh(sphere(10), rb, q * 0.24, 0, 0); w.scale.set(0.26, 0.17, 0.1); w.rotation.z = q * 0.3; bow.add(w); const e = mesh(sphere(8), rb, q * 0.13, -0.24, 0); e.scale.set(0.07, 0.2, 0.05); e.rotation.z = q * 0.45; bow.add(e); } const kn = mesh(sphere(8), rb, 0, 0, 0.04); kn.scale.set(0.1, 0.1, 0.09); bow.add(kn); bow.position.set(0, 1.93, 0.92); bow.rotation.x = -0.35; p.g.add(bow); } }
       // (round 16: the room was a bare floor with things dotted on it.) Presents lie in heaps; corners of a lived-in room
       // (a reading chair with its lamp and rug, a desk, a chest of drawers, a big plant) fill the sides
       const giftHeap = () => { const g = new THREE.Group(), n = 3 + Math.floor(r() * 3), parts = []; for (let i = 0; i < n; i++) { const p = makeGift(r), a = r() * 6.28, d = i ? 0.35 + r() * 0.3 : 0; p.g.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); p.g.rotation.y = r() * 6; g.add(p.g); parts.push(p); }
@@ -7882,7 +7953,7 @@ export class World {
       F.screens = [];
       // (2026-12-22: the same white cards over and over for 25 seconds) the places the line has come through, small, on islands that are drawn in light and then fill; paper lanterns the taps light (zone_memory.js)
       memoryBuild({ world: this, r: rng(3961), Y, add, mids, PX, PZ, F, VOID, ISLE, distToPath, P, low: this.low, K: { mat, mesh, canvasTex, glowTex, glow, tween, rng },
-        M: { rug: (w, d, k, o) => rug(w, d, k, o), bed: () => { const b = makeBed(); b.g.scale.setScalar(1); return b; }, bear: () => makeBear({ nap: false }), lamp: () => MP.lamp(1), books: makeBooks, cushion: MP.cushion, tree: (q, big) => makeTree(q, !!big, GREENS, true), boulder: makeBoulder, shrub: makeShrub,
+        M: { rug: (w, d, k, o) => rug(w, d, k, o), bed: () => { const b = makeBed(); b.g.scale.setScalar(1); return b; }, bear: () => makeBear(), lamp: () => MP.lamp(1), books: makeBooks, cushion: MP.cushion, tree: (q, big) => makeTree(q, !!big, GREENS, true), boulder: makeBoulder, shrub: makeShrub,
           strata: (k) => mesh(strataGeo(k), softMatV(0xe89a70)), druse: (k, c) => { const o = mesh(druseGeo(k, true), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.05 })); return o; },
           swing: makeSwingSet, stand: (k) => mesh(standGeo(k % 3), softMatV(0xb8b4aa)), bloom: (q) => makeBloom(q, BLOOMC.swing), sofa: (q) => makeSofa(q, 0x7fae90), table: MP.roundTable, plant: makeBigPlant, gift: makeGift, house: (q) => makeHouse(q, 7, 6, true), pole: () => blendModel('pole') || makePole(r), vending: makeVending, gtree: makeGardenTree, cone: makeCone, planter: makePlanter,
           torii: (q) => makeTorii(q, 4.8, 4.2), cherry: (q) => makeCherry(q, 1), toro: makeToro, rock: makeMossRock, pod: makePod, scaffold: (q) => makeScaffold(q, 1.6, 1.6, 4.6), beacon: makeBeacon, crate: makeCrate,
