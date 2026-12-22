@@ -1,0 +1,19 @@
+import { room } from './room.js';
+import { garden } from './garden.js';
+
+// The places, in the order the line runs through them. To add one: write a builder beside room.js, give it a row here,
+// give it views in level.js, and tap its beats into chart.json.
+//
+// from: the beat its front reaches the line (its first tap should come a little later). keys: [beat, light, finish]: a
+// place may have several, the light goes over from one to the next. Light: sun colour, strength k, and where it stands
+// (x, z, at height 34: behind or beside the picture, never behind the camera); sky and ground fill the shade; air is
+// the fog and the horizon. Finish: engine/look.js
+const NIGHT = { sun: { colour: 0x8f9df0, k: 1.5, x: 30, z: -24 }, sky: 0x8087d8, ground: 0x4a3560, hemi: 0.62, air: 0x2c2450, top: 0x1a1738, exposure: 1.0, bloom: 0.75, aces: 0.4, sat: 1.06, fog: [26, 80] };
+const LAMPS = { ...NIGHT, sun: { colour: 0xb7a4ee, k: 1.7, x: 30, z: -24 }, sky: 0xa58fd8, ground: 0x84506a, hemi: 0.8, air: 0x45305e, top: 0x272046 };
+const MORNING = { sun: { colour: 0xffe9c6, k: 3.3, x: -34, z: -20 }, sky: 0xc4defc, ground: 0x6a7a44, hemi: 0.95, air: 0xe2f3ff, top: 0x7db8ee, exposure: 1.0, bloom: 0.4, aces: 0.5, sat: 1.08, fog: [40, 130] };
+const INDOOR = { shade: [0.7, 0.62, 1.18], shadeK: 0.9, lift: 0.1, rim: [1.0, 0.78, 0.6], rimK: 0.6, air: 0.06, grain: 0.07, pool: 0.5 };
+const OUTDOOR = { shade: [0.7, 0.88, 1.2], shadeK: 0.9, lift: 0.1, rim: [1, 0.95, 0.82], rimK: 0.55, air: 0.12, grain: 0.1, cloud: 0.3, wind: 1, pool: 0.22, dap: 0.5, leak: 0.2, leakC: 0xfff0c0 };
+export const PLACES = [
+  { id: 'room', from: -4, build: room, keys: [[-4, NIGHT, INDOOR], [6, NIGHT, INDOOR], [28, LAMPS, { ...INDOOR, pool: 0.4 }]] },
+  { id: 'garden', from: 32, build: garden, frontColour: 0xffeec8, keys: [[32, MORNING, OUTDOOR]] },
+];
