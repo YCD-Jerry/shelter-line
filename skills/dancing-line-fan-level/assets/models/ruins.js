@@ -3,13 +3,14 @@
 // you can see into), and sand lies on whatever faces the sky.
 import * as THREE from 'three';
 import { Kit, box, lathe, tube, once, model, mesh, tween, ease, rngOf, paint, css, clamp, lerp, smooth, Strips, bothSides, setWind, canvasTex, held, PAINT, METAL, GLAZE } from './core.js';
+import { asRock } from './rocks.js';
 
 const PI = Math.PI, TAU = PI * 2;
 export const SAND = 0xe8bd7c;
 const C = { stone: [0xe6cca0, 0xd9ba8a, 0xefdcb8, 0xcfa878], dark: 0x7d5c40, glaze: [0x1f9ea6, 0x2f7fb8, 0x46bdb4], gold: 0xe2a93c, clay: [0xc9774a, 0xb5653c], bronze: 0xb98544, patina: 0x5fa58c, lapis: 0x234f97, brick: 0xc4905f };
 // the stone itself: soft beds, pits, sand on top. Uses the Kit's own grain coordinates, so no two blocks carry the same marks
 const stoneM = () => once('ruinStone', () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, side: THREE.DoubleSide }), d = new THREE.Color(paint(SAND));
+  const m = asRock(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, side: THREE.DoubleSide })), d = new THREE.Color(paint(SAND));
   m.customProgramCacheKey = () => 'ruinStone' + d.getHex(); m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vRg; varying vec3 vRw;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vRg = aG; vec3 rwN = objectNormal;

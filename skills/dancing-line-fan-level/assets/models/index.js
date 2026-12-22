@@ -3,6 +3,7 @@
 import * as plants from './plants.js';
 import * as rocks from './rocks.js';
 import * as ruins from './ruins.js';
+import * as seaside from './seaside.js';
 import * as crystals from './crystals.js';
 import * as room from './room.js';
 import * as home from './home.js';
@@ -15,8 +16,8 @@ import * as workshop from './workshop.js';
 import * as xmas from './xmas.js';
 import * as sky from './sky.js';
 
-export const GROUPS = { plants: '植物', rocks: '石头和雪', ruins: '古城遗迹', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', market: '夜市', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
-const FILES = { plants, rocks, ruins, crystals, room, home, play, shrine, japan, street, market, workshop, xmas, sky };
+export const GROUPS = { plants: '植物', rocks: '石头和雪', ruins: '古城遗迹', seaside: '海边', crystals: '水晶和冰', room: '卧室', home: '客厅', play: '公园和玩具', shrine: '神社和桥', japan: '和室和灯', street: '街道', market: '夜市', workshop: '机库工坊', xmas: '圣诞', sky: '天空和远处' };
+const FILES = { plants, rocks, ruins, seaside, crystals, room, home, play, shrine, japan, street, market, workshop, xmas, sky };
 // id, Chinese name, size, triangles, its own options (a number or a yes/no: the value it takes when left out; a list: the choices,
 // the first is used or the seed picks one). Every one also takes seed, scale and colors { role: colour }
 const ROWS = {
@@ -41,7 +42,7 @@ const ROWS = {
   rocks: [
     ['boulder', '大石头', [3.5, 1.6, 2.9], 1524, { size: 1.2, lies: ['moss', 'sand', 'snow', 'bare'] }],
     ['cairn', '石堆', [1.5, 1.1, 1.6], 2820, { count: 6, lies: ['moss', 'bare', 'snow'] }],
-    ['cliff', '岩壁', [13.8, 11.2, 10], 9769, { width: 9, height: 10, depth: 6, lies: ['sand', 'snow'] }],
+    ['cliff', '岩壁', [13.8, 11.2, 10], 9769, { kind: ['layered', 'columns'], width: 9, height: 10, depth: 6, lies: ['sand', 'moss', 'snow', 'bare'] }],
     ['rubble', '碎石堆', [3.3, 1, 2.5], 6048, { count: 9, width: 3, lies: ['bare', 'moss', 'sand', 'snow'] }],
     ['snowDrift', '雪堆', [5.7, 1.5, 3.6], 684, { size: 2, crest: false }],
     ['standingStone', '立石', [2.4, 5.5, 1.8], 2160, { width: 2.2, height: 5.5, depth: 1.4, lies: ['moss', 'bare', 'snow'] }],
@@ -59,6 +60,18 @@ const ROWS = {
     ['stump', '断柱', [2.6, 2.4, 2.7], 2152, { height: 1.9, radius: 0.8 }],
     ['sunDisc', '铜日盘', [2.8, 2.5, 1.7], 2772],
     ['ziggurat', '塔庙', [44.1, 30.4, 55.6], 7340, { width: 44, height: 30 }],
+  ],
+  seaside: [
+    ['cottage', '海边小屋', [9.7, 8.2, 6.9], 4420, { light: false }],
+    ['dryWall', '干石墙', [7.6, 2, 2.9], 9120, { length: 7, height: 1.25 }],
+    ['gull', '海鸥', [2.8, 0.8, 1.4], 1444, { flying: false }],
+    ['headland', '一整条崖边', [87.2, 25, 88.5], 69976, { left: 16, right: 10, drop: 18, back: 16, tip: 18, trail: true }],
+    ['lighthouse', '灯塔', [9.8, 24.3, 11], 9734],
+    ['lobsterPot', '龙虾笼', [2.6, 0.8, 1.5], 1868],
+    ['ropeFence', '绳栏', [7.7, 1.8, 0.5], 1012],
+    ['sea', '开阔海面', [840, 0, 840], 64, { kind: ['day', 'dusk', 'night'], size: 420, reach: 420 }],
+    ['seaStack', '海里的石柱', [16.6, 18.4, 15.7], 5744, { width: 9, height: 15, depth: 8 }],
+    ['stormLamp', '马灯', [2.1, 3.5, 1.6], 2240],
   ],
   crystals: [
     ['crystals', '水晶簇', [3.9, 4.2, 4.1], 5814, { height: 4, kind: ['amethyst', 'ice', 'green', 'rose'], rock: true }],
