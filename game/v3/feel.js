@@ -39,7 +39,7 @@ export class Feel {
   // b: the beat the head is drawn at; clock: the beat the music is at (they differ while a pause is being left)
   update(dt, o) {
     const { P, b, clock, head, heads, base, skin, alive, amber, h } = o;
-    this.pulse *= Math.exp(-dt * 13); this.squash *= Math.exp(-dt * 9); this.dipT += dt; { const u = this.dipT / 0.07; this.dip = u < 8 ? this.dipK * u * Math.exp(1 - u) : 0; }      // (down and up again softly, 0.3 s)
+    this.pulse *= Math.exp(-dt * 13); this.squash *= Math.exp(-dt * 9); this.dipT += dt; { const u = this.dipT / 0.1; this.dip = u < 8 ? this.dipK * (u * Math.exp(1 - u)) ** 2 : 0; }      // (down and up again softly, 0.3 s)
     if (this.pulse < 0.002) this.pulse = 0;
     let vy = 0; for (const p of HOPS) if (b > p[0] && b < p[1]) vy = (yAt(P, Math.min(b + 0.02, p[1])) - yAt(P, Math.max(b - 0.02, p[0]))) / 0.04;
     this.stretch += (Math.min(0.24, Math.abs(vy) / 55) - this.stretch) * (1 - Math.exp(-dt * 30));

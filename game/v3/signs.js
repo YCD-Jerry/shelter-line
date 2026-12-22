@@ -59,16 +59,16 @@ function inkTex(text, kind) {
 }
 
 // where each goes: beat b, then metres forward (f) and to the right (r) as the picture sees them; h: how tall; lie: fix: the
-// spot was picked by hand on a map of what is clear there (y above the ground), else the nearest clear one is taken; lie: which
+// spot was picked by hand from the ones that are clear, clear of the way, and in the picture on a wide screen and an upright phone alike (y above the ground), else the nearest clear one is taken; lie: which
 // way its words run ('z' up to the right, 'x' down to the right, as the two directions of the way; 'cam' upright, facing us; 'up' upright along a rail)
 const PLAN = [
   { p: 10, f: 7.5, r: -4.5, h: 2.1, lie: 'x', kind: 'cut', from: 45.6, to: 62 },
-  { p: 20, f: 4.8, r: -6.6, h: 2.5, lie: 'x', fix: 0.06, kind: 'sand', from: 86, to: 102 },
-  { p: 30, f: 6, r: -8, h: 3.0, lie: 'x', kind: 'daisy', from: 133, to: 160 },
-  { p: 40, f: 4.5, r: 7.2, h: 2.3, fix: 0.17, lie: 'z', kind: 'water', from: 191.3, to: 203 },
-  { p: 50, f: 1.0, r: 5.7, h: 2.3, lie: 'z', fix: 0.14, kind: 'paint', from: 233.2, to: 246 },
+  { p: 20, f: 4, r: 8.5, h: 2.5, lie: 'x', fix: 0.06, kind: 'sand', from: 86, to: 102 },
+  { p: 30, f: 1.7, r: 5.6, h: 2.7, fix: 0, lie: 'x', kind: 'daisy', from: 133, to: 160 },
+  { p: 40, f: 3.9, r: 6.1, h: 2.0, fix: 0.17, lie: 'z', kind: 'water', from: 191.3, to: 203 },
+  { p: 50, f: 8.5, r: 0.5, h: 2.3, lie: 'z', fix: 0.14, kind: 'paint', from: 233.2, to: 246 },
   { p: 60, f: 9.5, r: 4.2, h: 2.8, lie: 'cam', kind: 'petal', from: 286.2, to: 290.9 },
-  { p: 70, f: 3, r: 7.2, h: 1.5, fix: 0, lie: 'cam', kind: 'ema', from: 333.4, to: 347.4 },
+  { p: 70, f: 3.5, r: 3.5, h: 1.5, fix: 0, lie: 'cam', kind: 'ema', from: 333.4, to: 347.4 },
   { p: 80, f: 0, r: 0, h: 2.5, lie: 'up', kind: 'lamps', from: 377, to: 396 },
   { p: 90, f: 5, r: 5.4, h: 2.6, lie: 'z', kind: 'stars', from: 428, to: 437.6 },
 ];
@@ -108,7 +108,7 @@ const lightMat = (map, col, mode) => new THREE.ShaderMaterial({ transparent: tru
   uniforms: { map: { value: map }, uC: { value: new THREE.Color(col) }, uA: { value: 0 }, uT: { value: 0 }, uF: { value: 0 } },
   vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D map; uniform vec3 uC; uniform float uA, uT, uF; varying vec2 vU;
-    void main() { vec2 u = vU; ${mode === 'water' ? 'u += vec2(sin(u.y * 26.0 + uT * 1.9), sin(u.x * 34.0 - uT * 1.5)) * vec2(0.0055, 0.011) * (1.0 + 1.5 * uF);' : ''}
+    void main() { vec2 u = vU; ${mode === 'water' ? 'u += vec2(sin(u.y * 26.0 + uT * 1.9), sin(u.x * 34.0 - uT * 1.5)) * vec2(0.0028, 0.005) * (1.0 + 0.6 * uF);' : ''}
       float a = texture2D(map, u).a * uA * smoothstep(-0.12, 0.06, uA * 1.35 - u.x * 0.3); if (a < 0.01) discard;
       gl_FragColor = vec4(uC * (1.0 + 1.6 * uF), min(1.0, a * (0.9 + 0.5 * uF))); }` });
 
