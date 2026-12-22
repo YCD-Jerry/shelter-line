@@ -56,7 +56,7 @@ const PLAN = [
   { p: 30, f: 3.5, r: 6.4, on: 'stone', size: 1.5, ink: 0x4e473b, from: 133, to: 160 },       // (Jerry 2026-12-22: cut into one of our stones)
   { p: 40, f: 4, r: -3.3, way: 'z', up: 0.17, ink: 0xf2fff4, from: 191.3, to: 203 },
   { p: 50, f: 8, r: 1.5, on: 'box', size: 0.7, ink: 0xffffff, from: 238.6, to: 246 },             // (Jerry 2026-12-22: on one of the small boxes)
-  { p: 60, f: 1, r: 7, way: 'z', up: 0.05, ink: 0x6a2aa8, from: 286.2, to: 290.9 },
+  { p: 60, f: 6, r: 6.4, way: 'z', up: 0.05, ink: 0x6a2aa8, from: 286.2, to: 290.9 },
   { p: 70, f: 7.5, r: -0.5, way: 'z', up: 0.06, ink: 0x3d322e, from: 333.4, to: 347.4 },
   // (80 % is on the hub of the big wheel by the bay, Jerry 2026-12-22: zone_city.js wheelBuild)
   { p: 90, f: 5, r: 5.4, way: 'z', up: 0.12, ink: 0xe9e4ff, from: 428, to: 437.6 },
@@ -89,8 +89,8 @@ export function signBox(W) {
 }
 // a standing stone like the others of the meadow, broad, its front dressed flat; the numerals are cut into it: the dark of
 // the cut, and along its lower edge the thin light the sun leaves there
-const FRONT = 0.36;
-function dressed(menhir) {
+export const FRONT = 0.36;
+export function dressed(menhir) {
   const g = menhir(931, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > FRONT) p.setZ(i, FRONT); g.computeVertexNormals(); return g;
 }
 

@@ -1552,23 +1552,22 @@ function ginghamTex() {          // a red and white checked picnic cloth
     g.strokeStyle = 'rgba(160,40,50,.35)'; g.lineWidth = 3; g.strokeRect(4, 4, W - 8, H - 8);
   }));
 }
-// the first crown (bar 33): a gold band with five points, pearls on the tips, stones set round it
+// the crowns: one plain piece of gold, a cup that opens out into five points, a small ball on each (after the official
+// levels' crowns, Jerry 2026-12-22: no pearls, no stones, no halo; it only turns, and lays its shadow on the ground)
+const crownCup = () => geo('crownCup', () => {
+  const N = 120, V = 10, T = 0.045, pos = [], idx = [], top = (a) => 0.50 + 0.66 * Math.pow(Math.abs(Math.cos(a * 2.5)), 2.6), rad = (y) => 0.44 + 0.05 * y + 0.24 * y * y;
+  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, H = top(a);
+    for (let j = 0; j <= V * 2 + 1; j++) { const inn = j > V, y = H * (inn ? 2 * V + 1 - j : j) / V, r = rad(y) - (inn ? T : 0); pos.push(Math.cos(a) * r, y, Math.sin(a) * r); } }      // up the outside, over the edge, down the inside
+  const W = V * 2 + 2; for (let i = 0; i < N; i++) for (let j = 0; j < W - 1; j++) { const p = i * W + j, q = p + W; idx.push(p, p + 1, q, q, p + 1, q + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+});
 function makeCrown() {
   const g = new THREE.Group(), c = new THREE.Group(); c.position.y = 1.5; g.add(c);
-  const gold = mat(0xffcf5a, { unique: true, m: 0.85, r: 0.28, e: 0xc8861a, ei: 0.6, side: THREE.DoubleSide });
-  c.add(mesh(cyl(0.6, 0.55, 0.34, 32, true), gold, 0, 0, 0));
-  const rim = mesh(geo('crownRim', () => new THREE.TorusGeometry(0.56, 0.05, 8, 36).rotateX(Math.PI / 2)), gold, 0, -0.16, 0); c.add(rim);
-  const rim2 = mesh(geo('crownRim2', () => new THREE.TorusGeometry(0.605, 0.035, 8, 36).rotateX(Math.PI / 2)), gold, 0, 0.17, 0); c.add(rim2);
-  const pearl = mat(0xfff8ee, { r: 0.25, e: 0xfff0d8, ei: 0.5 }), jewel = [mat(0xff4f7a, { r: 0.15, e: 0xff2f62, ei: 0.7 }), mat(0x5fb4ff, { r: 0.15, e: 0x3f8cff, ei: 0.7 })];
-  for (let i = 0; i < 5; i++) {
-    const a = i / 5 * Math.PI * 2, x = Math.cos(a), z = Math.sin(a);
-    const pt = mesh(geo('crownPt', () => new THREE.ConeGeometry(0.15, 0.46, 4)), gold, x * 0.585, 0.4, z * 0.585); pt.rotation.y = -a; c.add(pt);
-    const pl = mesh(sphere(14), pearl, x * 0.585, 0.66, z * 0.585); pl.scale.setScalar(0.075); c.add(pl);
-    const jw = mesh(geo('oct', () => new THREE.OctahedronGeometry(0.55, 0)), jewel[i % 2], Math.cos(a + 0.63) * 0.61, 0.0, Math.sin(a + 0.63) * 0.61); jw.scale.setScalar(0.11); c.add(jw);
-  }
-  c.scale.setScalar(1.25);
-  const h = glow(0xffd98a, 5.5, 0.75); h.position.y = 1.6; g.add(h);
-  return { g, c, h, m: gold };
+  const gold = mat(0xffc928, { unique: true, m: 0.3, r: 0.34, e: 0xd88a08, ei: 0.42, side: THREE.DoubleSide }), B = -0.62;
+  c.add(mesh(crownCup(), gold, 0, B, 0));
+  for (const [y, r, t] of [[0.03, 0.455, 0.05], [0.24, 0.468, 0.028]]) c.add(mesh(geo('crownRing' + y, () => new THREE.TorusGeometry(r, t, 8, 44).rotateX(Math.PI / 2)), gold, 0, B + y, 0));
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, b = mesh(sphere(14), gold, Math.cos(a) * 0.81, B + 1.2, Math.sin(a) * 0.81); b.scale.setScalar(0.085); c.add(b); }
+  return { g, c, m: gold };
 }
 
 const FOG0 = [30, 95];       // the fog's usual near and far; a palette key may hold its own (fog: [near, far])
@@ -2479,7 +2478,7 @@ export class World {
       const p = this.posAt(cr.beat), o = makeCrown(); o.g.position.set(p.x, yAt(P, cr.beat), p.z); this.root.add(o.g);
       return { ...cr, ...o, taken: false };
     });
-    this.signs = new Signs(this, { rock: this.liftMat, menhir: menhirGeo }); this.pick = new Pickups(this);
+    this.signs = new Signs(this, { rock: this.liftMat, menhir: menhirGeo }); this.pick = new Pickups(this, { rock: this.liftMat, menhir: menhirGeo });
     this.events.sort((a, b) => a.beat - b.beat);
     // who comes in and who goes at each change of scene (see sweepUpdate)
     const RO = this.realObjs, RF = this.realFloor || {}, CP = this.cutProps;
@@ -6020,7 +6019,7 @@ export class World {
     for (const u of this.updaters) u.update(this.t, dt);
     // a gem is not shown from far off (a cut-away shot would catch one hanging in the sky)
     for (const gm of this.gems) if (!gm.taken) { gm.g.visible = gm.beat - beat < 14; gm.c.rotation.y += dt * 1.6; gm.c.position.y = 1.35 + Math.sin(this.t * 2.2) * 0.15; }
-    for (const cr of this.crowns) if (!cr.taken) { cr.c.rotation.y += dt * 1.1; cr.c.position.y = 1.5 + Math.sin(this.t * 1.8) * 0.18; }
+    for (const cr of this.crowns) if (!cr.taken) { cr.c.rotation.y += dt * 1.1; cr.c.position.y = 1.5 + Math.sin(this.t * 1.8) * 0.1; }
     this.signs.update(beat); this.pick.update(beat, dt, head);
     if (this.pillarG) {     // the light pillar: in the white haze of bar 15, far out in the canyon's sky, gone in the snow and the cave,
                             // a thin slanting beam in the aurora (the film, bar 30), gone with the white of bar 32
