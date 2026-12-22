@@ -32,6 +32,9 @@ import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, dr
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
+import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
+import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, collapse } from './zone_rooms.js';   // walls for the rooms of bars 77-92
+import { memoryBuild, memoryUpdate, memoryTap, makeLantern } from './zone_memory.js';   // the memories on the dark water (bars 100-110)
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
@@ -85,12 +88,14 @@ const PILLARB = 390.3;          // bar 98.3: the pillar of light
 // the places from bar 57 on, in order: name, the beat its front comes over, its floor's zone in the grid
 const REALZ = [['bath', BATH, 9], ['bw', BW, 10], ['dusk', DUSK, 11], ['sky', SKY, 12], ['street', DRAW, 13], ['washi', WASHI, 14], ['sakura', SAKURA, 15], ['white', WSPACE, 16],
   ['park', PARK, 17], ['nurse', NURSE, 18], ['lab', LAB, 19], ['home', HOME, 20], ['shrine', SHRINE, 21], ['hangar', HANGAR, 22], ['hill', HILL, 23], ['launch', LAUNCH, 24], ['void', VOID, 25], ['isle', ISLE, 26], ['stars', STARS, 27]];
+const realAt = (z) => REALZ.find(q => q[2] === z)[1], nextAt = (z) => { const i = REALZ.findIndex(q => q[2] === z); return REALZ[i + 1] ? REALZ[i + 1][1] : 1e9; };
 const realOf = (beat) => { let z = null; for (const q of REALZ) if (beat >= q[1]) z = q; return z; };
 const REALD = 11;                // the floor of bars 57-64 is a slab this deep (the bath stands up out of the dead land)
 // the meadow's phrases, from the film (bars 33-48): 33-35 running over the grass; 36-38.2 the stones rise and carry the
 // line up onto high ground (path.js LIFTS[0]); 38.3-42 the swing oak, the picture flickers (42); 43-44 a lone tree under
 // a deep blue sky, small white stones; 45-48 night, three amber lamps hanging in the dark (her room in the film); black
 const M_STONES = 140, M_HIGH = 150, M_LONE = 168, M_NIGHT = 176, M_DARK = 189.6;
+const ROOM_ENDS = [LAB, HOME, SHRINE, HILL];   // where a walled room ends in a wall with a doorway, square to the way (zone_rooms.js)
 const CLIFFY = LIFTS[1].h;       // the ice cliff's top: as high as the crystals carried the line (they don't set it down)
 const FLOOR_R = 17;              // the floor reaches this far from the route (fills the picture, like a real room)
 const CELL = 1.6;                // floor is cut on this grid, so its edge reads as pixels
@@ -1702,6 +1707,12 @@ function makeMossRock(r) {
   } };
 }
 // a round bush, its lumps dotted with open flowers facing out (the same flowers as the phrase's)
+function makeAzalea(r, k) {                  // (2026-12-22) an azalea in full flower: a low clipped cushion, more blossom than leaf
+  const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95 }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
+  if (!MATS.has(key)) MATS.set(key, setWind(PL.leafMat(PL.leafTex([[0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48], [0xffffff, 0xfff0f6, 0xffe2ee, 0xf6d4e2, 0x7fae58], [0xff6a5a, 0xff8a74, 0xf04f50, 0xffa48c, 0x6f9e48]][k], 'blossom', 11 + k)), 0.03, 2, 1.2));
+  g.add(mesh(B.wood, PL.barkMat(), 0, 0, 0)); const lv = mesh(B.leaves, MATS.get(key), 0, 0, 0); lv.castShadow = true; g.add(lv);
+  return { g, w: 1.6 * S, d: 1.6 * S, h: 1.2 * S, kind: 'shrub', react() { tween(0.35, q => g.scale.set(S * (1 + 0.06 * Math.sin(Math.PI * q)), S * (1 + 0.1 * Math.sin(Math.PI * q)), S * (1 + 0.06 * Math.sin(Math.PI * q)))); } };
+}
 function makeMeadowBush(r, cols) {          // (round 16) a leafy bush of real twigs and leaf cards, open flowers on its skin facing out
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const B = PL.bushGeo(Math.floor(r() * 4) + 10, { W: 1.2, H: 1.4 }), s0 = 0.85 + r() * 0.3; body.scale.setScalar(s0);
@@ -2591,24 +2602,19 @@ function parkTex() {          // fresh lawn, mown in faint stripes, clover and d
     for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * W; g.fillStyle = r() < 0.7 ? 'rgba(255,255,255,.9)' : 'rgba(255,230,120,.9)'; g.beginPath(); g.arc(x, y, 1.3 + r() * 1.2, 0, 6.29); g.fill(); }
   })));
 }
-function labTex() {           // dark blue tiles, thin lines of light between them, a few brighter
+function labTex() {           // his lab's raised floor: blue-grey panels, fine seams, a perforated one here and there (2026-12-22: no more bright grid, it fought the two lines)
   return LABT || (LABT = rep(canvasTex(512, 512, (g, W) => {
-    const r = rng(7302); g.fillStyle = '#0d1a2c'; g.fillRect(0, 0, W, W); const N = 8, s = W / N;
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = 18 + r() * 10; g.fillStyle = `rgb(${v * 0.6 | 0},${v | 0},${v * 1.7 | 0})`; g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); }
-    g.strokeStyle = 'rgba(90,200,255,.55)'; g.lineWidth = 2; for (let k = 0; k <= N; k++) { g.beginPath(); g.moveTo(k * s, 0); g.lineTo(k * s, W); g.stroke(); g.beginPath(); g.moveTo(0, k * s); g.lineTo(W, k * s); g.stroke(); }
-    for (let i = 0; i < 14; i++) { const a = Math.floor(r() * N), b = Math.floor(r() * N); g.fillStyle = 'rgba(110,220,255,.16)'; g.fillRect(a * s + 2, b * s + 2, s - 4, s - 4); }
+    const r = rng(7302); g.fillStyle = '#131c2c'; g.fillRect(0, 0, W, W); const N = 8, s = W / N;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = 50 + r() * 9; g.fillStyle = `rgb(${v * 0.72 | 0},${v | 0},${v * 1.42 | 0})`; g.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3); g.fillStyle = 'rgba(190,220,255,.07)'; g.fillRect(i * s + 1.5, j * s + 1.5, s - 3, 2);
+      if (r() < 0.16) { g.fillStyle = 'rgba(8,12,22,.55)'; for (let a = 0; a < 7; a++) for (let b = 0; b < 7; b++) { g.beginPath(); g.arc(i * s + 11 + a * 7, j * s + 11 + b * 7, 1.8, 0, 6.29); g.fill(); } } }
   })));
 }
-function shrineTex() {        // raked pale gravel, moss creeping in, a few worn stepping stones, fallen cherry petals
+function shrineTex() {        // raked pale gravel and a few petals, without a seam (2026-12-22: the flagstones and the moss are drawn in world space, zone_grounds.js)
   return SHRINET || (SHRINET = rep(canvasTex(512, 512, (g, W) => {
-    const r = rng(7303); g.fillStyle = '#d4ccbe'; g.fillRect(0, 0, W, W);
-    for (let y = 0; y < W; y += 6) { g.strokeStyle = `rgba(150,140,124,${0.18 + r() * 0.1})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= W; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + y * 0.05) * 1.5); g.stroke(); }
-    for (let i = 0; i < 20000; i++) { const v = 150 + r() * 90; g.fillStyle = `rgba(${v | 0},${v * 0.97 | 0},${v * 0.92 | 0},.7)`; g.fillRect(r() * W, r() * W, 1.6, 1.6); }
-    for (let i = 0; i < 26; i++) { const x = r() * W, y = r() * W, R = 30 + r() * 60, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(96,124,64,.55)'); gr.addColorStop(0.6, 'rgba(110,134,72,.3)'); gr.addColorStop(1, 'rgba(110,134,72,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
-    for (let i = 0; i < 14; i++) { const x = r() * W, y = r() * W, rx = 18 + r() * 16, ry = 14 + r() * 10, v = 150 + r() * 26;
-      g.fillStyle = 'rgba(60,56,48,.22)'; g.beginPath(); g.ellipse(x + 2, y + 3, rx, ry, r() * 3, 0, 6.29); g.fill();
-      g.fillStyle = `rgb(${v | 0},${v * 0.97 | 0},${v * 0.92 | 0})`; g.beginPath(); g.ellipse(x, y, rx, ry, r() * 3, 0, 6.29); g.fill(); }
-    for (let i = 0; i < 700; i++) { g.fillStyle = ['#f7c9da', '#f2b3c9', '#fbdde8'][i % 3]; g.beginPath(); g.ellipse(r() * W, r() * W, 2.2, 1.4, r() * 3, 0, 6.29); g.fill(); }
+    const r = rng(7303); g.fillStyle = '#d9d2c6'; g.fillRect(0, 0, W, W);
+    for (let y = 0; y < W; y += 8) { g.strokeStyle = `rgba(140,130,116,${0.26 + r() * 0.08})`; g.lineWidth = 2.5; g.beginPath(); for (let x = 0; x <= W; x += 16) g.lineTo(x, y + 4 + Math.sin(x / W * 12.566) * 1.6); g.stroke(); }
+    for (let i = 0; i < 26000; i++) { const v = 165 + r() * 90; g.fillStyle = `rgba(${v | 0},${v * 0.975 | 0},${v * 0.93 | 0},.6)`; g.fillRect(r() * W, r() * W, 1.8, 1.8); }
+    for (let i = 0; i < 160; i++) { g.fillStyle = ['#f7c9da', '#f2b3c9', '#fbdde8'][i % 3]; g.beginPath(); g.ellipse(4 + r() * (W - 8), 4 + r() * (W - 8), 2.4, 1.5, r() * 3, 0, 6.29); g.fill(); }
   })));
 }
 function hangarTex() {        // poured concrete, stains, joints every few metres, worn yellow lines
@@ -2617,8 +2623,6 @@ function hangarTex() {        // poured concrete, stains, joints every few metre
     for (let i = 0; i < 60; i++) { const x = r() * W, y = r() * W, R = 20 + r() * 70, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${r() < 0.5 ? '30,30,32' : '110,108,100'},.22)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
     for (let i = 0; i < 9000; i++) { const v = 60 + r() * 60; g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},.4)`; g.fillRect(r() * W, r() * W, 1, 1); }
     g.fillStyle = 'rgba(20,20,22,.6)'; for (let k = 0; k < W; k += 128) { g.fillRect(k, 0, 2, W); g.fillRect(0, k, W, 2); }
-    g.fillStyle = 'rgba(230,180,40,.75)'; g.fillRect(60, 0, 10, W); g.fillRect(0, 300, W, 10);
-    for (let y = 0; y < W; y += 40) { g.fillStyle = 'rgba(30,30,30,.3)'; g.fillRect(60, y, 10, 14); }
   })));
 }
 function gratingTex() {       // steel deck plates and grating, rivets, a ring of light lines
@@ -3307,10 +3311,10 @@ export class World {
       // round 14, bars 73-122: each place's light, as in the film (keys in pairs: its start, and held to the next)
       ...[[PARK, 0xfff4dc, 3.2, -24, -18, 0xcfe6ff, 0x5a7040, 0.95, 0xa8d4f4, 1.0, 0.5, 0.45, 1.05, [30, 120], 0],     // a summer afternoon in the park
         [NURSE, 0xffc8a0, 1.8, 20, -20, 0xffd8c0, 0x5a3a44, 0.85, 0x2a2038, 1.0, 0.8, 0.38, 1.05, [26, 90], 0.3],   // her room at night: the moon in the window, the lamp
-        [LAB, 0x7ac8ff, 1.5, 10, -24, 0x3a5a8a, 0x0a0e18, 0.66, 0x060c18, 1.0, 1.0, 0.35, 1.05, [24, 90], 0.3],      // his desk of screens, at night
+        [LAB, 0xa8d4ff, 2.2, 10, -24, 0x6a8ec4, 0x1a2436, 0.95, 0x0a1224, 1.0, 0.85, 0.35, 0.98, [30, 100], 0.3],      // his desk of screens, at night
         [HOME, 0xffe0c0, 2.4, -20, -14, 0xffe0c0, 0x6a4a3a, 0.9, 0x4a3040, 1.0, 0.8, 0.4, 1.06, [26, 100], 0],       // the kitchen and the tree, warm
         [SHRINE, 0xfff6e8, 3.0, -22, -20, 0xf6e4f0, 0x5a6a48, 0.95, 0xbfe0fa, 1.0, 0.55, 0.45, 1.04, [30, 130], 0], // the shrine in spring
-        [HANGAR, 0xffcf9a, 1.5, 14, -22, 0x60606a, 0x141416, 0.62, 0x101014, 0.98, 0.9, 0.35, 0.9, [22, 80], 0],      // the hangar: dark, work lamps
+        [HANGAR, 0xffd6a4, 2.1, 14, -22, 0x7c8aa8, 0x24242c, 0.86, 0x12141c, 1.0, 0.8, 0.35, 0.98, [30, 100], 0],      // the hangar: dark, work lamps
         [HILL, ...HILL_PAL],        // the ridge over the bay (zone_launch.js)
         [LAUNCH, ...LAUNCH_PAL],    // the bridge, the blue hour (zone_launch.js)
         [VOID, 0xffc4dc, 1.7, 10, -20, 0x9a7ac8, 0x2a1838, 0.92, 0x4a2c6a, 1.0, 0.95, 0.32, 1.1, [40, 220], 1],      // the dark of the sim (round 16: a violet and rose twilight, no longer black)
@@ -3435,9 +3439,13 @@ export class World {
         const bn = nearBeat(q, x, z); if (bn > cut.beat - 0.25 && bn < BATH - 0.3 && (cut.dir === 'B' ? x - cut.x : z - cut.z) < -1.25 && (cut.dir === 'B' ? z - cut.z : x - cut.x) > 2.4) on[q] = 0;   // (round 11: not under the way coming in to the run: the line must never cross a gap in the ice)
       }
     }
+    // (2026-12-22) the rooms of bars 77-92 end at straight walls (zone_rooms.js), not at a ragged edge in the dark
+    if (this.endBeat > NURSE) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const q = i * nz + j; if (!on[q]) continue; const x = x0 + (i + 0.5) * CELL, z = z0 + (j + 0.5) * CELL, bn = nearBeat(q, x, z); if (bn < NURSE || bn >= HILL) continue;
+      const hw = roomHalf(realOf(bn)[2]); if (hw && roomCut(P, x, z, bn, hw)) on[q] = 0; }
+    const ENDS = ROOM_ENDS.filter(b => b < this.endBeat - 2).map(b => { const p = posAt(P, b); return { b, x: p.x, z: p.z, A: p.dir === 'A' }; });
     this.grid = { x0, z0, nx, nz, on };
     const zone = new Uint8Array(nx * nz);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) { const cx = x0 + (i + 0.5) * CELL, cz = z0 + (j + 0.5) * CELL, bn = nearBeat(i * nz + j, cx, cz);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (on[i * nz + j]) { const cx = x0 + (i + 0.5) * CELL, cz = z0 + (j + 0.5) * CELL, bn = roomSide(ENDS, nearBeat(i * nz + j, cx, cz), cx, cz);
       zone[i * nz + j] = bn >= BATH ? realOf(bn)[2] : bn >= WSPACE ? 16 : bn >= SAKURA ? 15 : bn >= WASHI ? 14 : bn >= DRAW ? 13 : bn >= SKY ? 12 : bn >= DUSK ? 11 : bn >= BW ? 10 : bn >= BATH ? 9 : bn >= CLIFF + 0.6 ? 7 : bn >= BAMBOO ? 6 : (bn >= M_HIGH - 0.25 && bn < M_DARK - 0.1) || (bn >= M_STONES + 1.5 && bn < M_HIGH && distToPath(this.P, cx, cz, M_STONES - 1, M_HIGH) > 4.5) ? 8 : bn >= MEADOW ? 5 : bn >= CAVE + 0.1 ? 2 : bn >= CANYON ? 1 : bn >= SOIL ? 3 : bn > this.domeDoor - 4 && bn < SOIL + 4 && this.inDome(cx, cz, 0.7) ? 4 : 0;   // (the canyon's sand runs on a little into the snow, and is snowed on: the snow must not be seen coming)
       if (bn >= MEADOW && bn < BAMBOO) (this.meadowCells || (this.meadowCells = [])).push({ x: cx, z: cz, bn, y: zone[i * nz + j] === 8 ? HIGH : 0 }); }
     this.grid.zone = zone;
@@ -3489,7 +3497,8 @@ export class World {
         quad(iceTop, [ax, 0.015, az], [ax, 0.015, bz], [bx, 0.015, bz], [bx, 0.015, az]);
         for (const [x, z] of [[ax, az], [ax, bz], [bx, bz], [ax, az], [bx, bz], [bx, az]]) iceUv.push(x / 14, z / 14);
       }
-      if (lid(zz)) { const t = twin(zz, nearBeat(i * nz + j, ax + CELL / 2, az + CELL / 2)); if (t >= 0) lay(t, false); }
+      if (lid(zz)) { const cx = ax + CELL / 2, cz = az + CELL / 2, bn = nearBeat(i * nz + j, cx, cz), t = twin(zz, bn);
+        if (t >= 0 && !(ROOMS[t] && bn > realAt(t) && (bn > nextAt(t) + 3 || roomCut(P, cx, cz, bn, 4.2)))) lay(t, false); }   // (a walled room ends at its door: only a strip of its floor runs on under what comes next)
     }
     const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(top[0], 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(uv[0], 2)); tg.computeVertexNormals();
     const wood = woodTex(); wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
@@ -3583,10 +3592,10 @@ export class World {
     real(16, new THREE.MeshStandardMaterial({ map: whiteTex(), roughness: 0.6, color: 0xffffff }), 0xf4eef6);                     // bar 71.7: white, the faintest grid
     // round 14, bars 73-122
     real(17, new THREE.MeshStandardMaterial({ map: parkTex(), roughness: 0.95, color: 0xffffff }), 0x6a5a40);      // the park: lawn, a path of pale sand
-    real(18, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.7, color: 0xf6dede }), 0x5a4030);       // her room at night: warm planks
-    real(19, new THREE.MeshStandardMaterial({ map: labTex(), roughness: 0.35, metalness: 0.2, color: 0xffffff, emissive: 0x2a6aa0, emissiveMap: labTex(), emissiveIntensity: 0.5 }), 0x101828);   // his desk of screens: dark tiles, lines of light
-    real(20, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.6, color: 0xfff0e0 }), 0x6a4a30);       // the kitchen at Christmas
-    real(21, new THREE.MeshStandardMaterial({ map: shrineTex(), roughness: 0.92, color: 0xc4b8a6 }), 0x5c5650);    // the shrine: flagstones, gravel
+    real(18, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.7, color: 0xe0bcc0 }), 0x5a4030);       // her room at night: warm planks
+    real(19, new THREE.MeshStandardMaterial({ map: labTex(), roughness: 0.35, metalness: 0.2, color: 0xffffff, emissive: 0x4a6a94, emissiveMap: labTex(), emissiveIntensity: 0.3 }), 0x101828);   // his desk of screens: dark tiles, lines of light
+    real(20, new THREE.MeshStandardMaterial({ map: woodTex('dome'), roughness: 0.6, color: 0x92807a }), 0x4a3428);       // the kitchen at Christmas
+    real(21, new THREE.MeshStandardMaterial({ map: shrineTex(), roughness: 0.92, color: 0xd6cdc0 }), 0x5c5650);    // the shrine: flagstones, gravel
     real(22, new THREE.MeshStandardMaterial({ map: hangarTex(), roughness: 0.8, color: 0xffffff }), 0x2a2a2c);     // the hangar: concrete, yellow lines
     // (23, 24, bars 92-99: no floor here; the ridge and the bridge are their own ground, zone_launch.js)
     // (25, bars 100-110: no floor; the line runs over dark water, zone_deep.js; Fable's, round 16)
@@ -3608,6 +3617,7 @@ export class World {
             diffuseColor *= sampledDiffuseColor;
           #endif`); };
       m.customProgramCacheKey = () => 'waveAntiTile' + zm; m.needsUpdate = true; }
+    for (const zm of [17, 21]) if (this.realFloor[zm]) groundsFloor(this.realFloor[zm][0].material, zm, this.midline());     // (2026-12-22) sand walks and flower beds in the park, flagstones and moss at the shrine (zone_grounds.js)
     // (round 16, Jerry 2026-12-21: the end too dark, not beautiful enough.) The glass of the sim and the stars' path carry
     // a slow wash of twilight colour in them, rose, violet and a little peach, laid in world space so it never repeats
     for (const [zm, A, B, C, k] of [[25, '0.20, 0.10, 0.34', '0.62, 0.26, 0.50', '0.96, 0.58, 0.48', 0.5], [27, '0.08, 0.05, 0.22', '0.36, 0.16, 0.52', '0.80, 0.34, 0.60', 0.42]]) {
@@ -4264,7 +4274,7 @@ export class World {
       sky: ['cushion', 'books', 'flower', 'cushion'], street: ['planter', 'cone', 'planter'],
       washi: ['zabuton', 'chabudai', 'potbamboo', 'zabuton', 'andon'], sakura: ['mossrock', 'toro', 'mossrock'], white: ['pixstack', 'pixstack'],
       park: ['bloom', 'pball', 'mbush', 'bloom'], nurse: ['plush', 'cushion', 'books', 'plush'], lab: ['crate', 'drum', 'crate'], home: ['gift', 'gift', 'cushion'], shrine: ['toro', 'mossrock', 'toro'],
-      hangar: ['crate', 'drum', 'worklamp'], hill: ['lily', 'lily'], launch: ['decklamp', 'decklamp'], void: ['screen', 'screen'], isle: ['reed', 'reed'], stars: ['starlet', 'starlet'] };
+      hangar: ['crate', 'drum', 'worklamp'], hill: ['lily', 'lily'], launch: ['decklamp', 'decklamp'], void: ['lantern', 'lantern'], isle: ['reed', 'reed'], stars: ['starlet', 'starlet'] };
     if (zone === 'meadow' && liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) return;
     if (zone === 'white') return;        // (round 15, Jerry 2026-12-20 16:09: nothing on the plank of the roll; the tap lights the plank instead: react)   // up on the stones: past the corner there is only the drop (the tap writes code tiles, liftBurst)
     const kinds = KINDS[zone];
@@ -4327,6 +4337,7 @@ export class World {
       case 'decklamp': return makeDeckLamp();
       case 'screen': return makeScreen(r);
       case 'lily': makeHillRock(r); return makeLily(stoneGeo);   // (makeHillRock: only so that the corners after it keep their own numbers)
+      case 'lantern': return makeLantern(r, { mat, mesh, canvasTex, glowTex, glow, tween });
       case 'starlet': return makeStarlet(r);
       case 'gcrystal': return makeGreenCrystal(r);
       case 'icecrys': return makeIceCrystal(r);
@@ -8451,15 +8462,24 @@ export class World {
     const placeAt = (zn, p, x, z, ry, b, lead = 3, opt = {}) => { if (!this.put(p, x, z, ry, { b0: b - 6, b1: b + 6, ...opt })) return null; add(zn, p.g, b, lead); if (p.update) this.updaters.push(p); return p; };
     // along a stretch of the way's middle: every s0-s1 metres, on one side or the other
     const along = (b0, b1, s0, s1, fn) => { let acc = r() * s1; for (const m of mids(b0, b1)) { if ((acc -= 1) > 0) continue; acc = s0 + r() * (s1 - s0); fn(m, r() < 0.5 ? 1 : -1); } };
+    const ROOMZ = new Set(['nurse', 'lab', 'home', 'hangar']), STILL = new Set(['chest', 'desk', 'nook', 'plant', 'rack', 'cart', 'rocketpart', 'crate', 'drum', 'plush', 'bed', 'tansu', 'books', 'scaffold']);   // (2026-12-22) furniture that never moves: drawn as one mesh per material
     const tryPut = (zn, mk, m, sd, lat0, lat1, tall = false, lead = 3, opt = {}) => {
       for (let t = 0; t < 5; t++) { const lat = lat0 + r() * (lat1 - lat0), x = m.x + PX * sd * lat + (r() - 0.5) * 1.6, z = m.z + PZ * sd * lat + (r() - 0.5) * 1.6, p = mk();
-        if (tall && !clear(x, z, Math.max(p.w, p.d) * 0.4, p.h, m.beat, p.crown || 0)) continue; const q = placeAt(zn, p, x, z, faceMid(x, z, m), m.beat, lead, opt); if (q) return q; }
+        if (tall && !clear(x, z, Math.max(p.w, p.d) * 0.4, p.h, m.beat, p.crown || 0)) continue; const q = placeAt(zn, p, x, z, faceMid(x, z, m), m.beat, lead, opt); if (q) { if (STILL.has(p.kind) && ROOMZ.has(zn) && !p.update) { collapse(p.g); p.react = null; } return q; } }
       return null; };
     // a set piece near beat b: tried at the way's side, a little before and after b
     const hero = (zn, mk, b, lat0 = 3, lat1 = 6, tall = true) => { const M = mids(b - 1.5, b + 1.5); for (let t = 0; t < 14; t++) { const m = M[Math.floor(r() * M.length)]; if (!m) break; const p = tryPut(zn, mk, m, r() < 0.5 ? 1 : -1, lat0, lat1, tall); if (p) return p; } return null; };
     this.finFx = {};
     const F = this.finFx;
     const PG = [0x5f9a3e, 0x6fae48, 0x7fbe52, 0x4f8a36, 0x8cc85c];
+
+    // ---- (2026-12-22) the rooms' walls, and the furniture that backs onto them (zone_rooms.js); first, so that what stands about on the floor keeps clear of it
+    if (NURSE < this.endBeat) roomsBuild({ world: this, r: rng(2212), Y, add, placeAt, cutOf, endOf: nextOf, nextZone: (z) => { const i = REALZ.findIndex(q => q[2] === z); return REALZ[i + 1] ? REALZ[i + 1][2] : -1; }, F, CELL, rooms: [18, 19, 20, 22].filter(z => REALZ.find(q => q[2] === z)[1] < this.endBeat),
+      K: { mat, rbox, tween, canvasTex, rng, beatNear }, make: (k) => { switch (k) {
+        case 'toyshelf': return makeToyShelf(r); case 'chest': return makeChest(r); case 'desk': return makeDeskCorner(r); case 'plant': return makeBigPlant(r); case 'tansu': return makeTansu(r); case 'nook': return makeReadingNook(r);
+        case 'bed': { const b = makeBed(), S = 0.34; b.g.scale.setScalar(S); b.w *= S; b.d *= S; b.h *= S; return b; }
+        case 'counter': return makeCounter(r, 2.4 + r() * 1.6); case 'fire': return makeFireplace(r); case 'sofa': return makeSofa(r, [0xb86a6a, 0x6f8f6a][Math.floor(r() * 2)]);
+        case 'rack': return makeRack(r); case 'desk2': return makeDesk(r); case 'cart': return makeToolCart(r); case 'crates': return makeCrate(r); case 'drums': return makeDrum(r); } return null; } });
 
     // ---- bars 73.3-77.2: the park, a summer afternoon (the film: the swings, her father pushing; the sandbox)
     if (PARK < this.endBeat) {
@@ -8474,15 +8494,15 @@ export class World {
         const g = new THREE.Group(), bl = rug(2.4, 1.9, 1, false); g.add(bl);
         const bk = new THREE.Group(), wk = mat(0xb88a54, { r: 0.85 }); bk.add(mesh(rbox(0.6, 0.34, 0.42, 0.06), wk, 0, 0.2, 0)); const hd = mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 16, Math.PI), wk, 0, 0.37, 0, false); bk.add(hd); bk.position.set(0.5, 0, -0.3); g.add(bk);
         g.add(mesh(cyl(0.12, 0.12, 0.05, 14), mat(0xe8e2d6, { r: 0.5 }), -0.4, 0.09, 0.2, false));
-        g.position.set(x, Y, z); g.rotation.y = r() * 6.28; add(zn, g, m.beat, 3.2); });
-      along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => makePicket(r, 3.5 + r() * 2.5), m, sd, 5.5, 8, false); });   // (round 19: the thin green rail read as a lone stick from above)
+        g.position.set(x, Y, z); g.rotation.y = r() * 6.28; add(zn, g, m.beat, 3.2); this.boxes.push({ x0: x - 1.2, x1: x + 1.2, z0: z - 1.2, z1: z + 1.2 }); });
+      along(PARK, b1, 9, 13, (m, sd) => { tryPut(zn, () => makePicket(r, 3.5 + r() * 2.5), m, -1, 5.5, 8, false); });   // (round 19: the thin green rail read as a lone stick from above)
       along(PARK + 1, b1, 12, 18, (m, sd) => { tryPut(zn, () => makeParkBall(r), m, sd, 2, 3.5, false); });
+      parkGarden({ world: this, r: rng(1722), Y, add, mids, PX, PZ, distToPath, P, setWind, b0: PARK, b1, low: this.low });
     }
     // ---- bars 77.3-79.3: her room at night as a little girl (the film: her father by the bed, the toys round her)
     if (NURSE < this.endBeat) {
       const zn = 'nurse', b1 = LAB;
       const bed = hero(zn, () => { const b = makeBed(), S = 0.34; b.g.scale.setScalar(S); b.w *= S; b.d *= S; b.h *= S; return b; }, 310, 3.6, 7, false); if (bed) { const br = makeBear(); br.g.scale.setScalar(0.62); br.g.position.set(-3.2, 1.6, -1.2); br.g.rotation.y = 1.2; bed.g.add(br.g); }
-      hero(zn, () => makeToyShelf(r), 308.4, 3, 6, false); hero(zn, () => makeToyShelf(r), 312.5, 3, 6, false);
       along(NURSE - 0.5, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.45 ? makePlush(r) : k < 0.6 ? makeToyPile(r) : k < 0.75 ? makeCushion(r) : k < 0.88 ? makeBooks(r) : makeToyTower(r), m, sd, 1.8, 4.5, false); });
       along(NURSE, b1, 8, 11, (m, sd) => { const L = tryPut(zn, () => makeLamp(r, 1.1), m, sd, 3.5, 6, true); if (L && L.react) L.react(); });
       along(NURSE - 0.5, b1, 5, 8, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.4 ? makeTansu(r) : k < 0.7 ? makeChest(r) : k < 0.85 ? makeBigPlant(r) : makeReadingNook(r), m, sd, 4.5, 8, true); });
@@ -8501,12 +8521,8 @@ export class World {
     if (LAB < this.endBeat) {
       const zn = 'lab', b1 = HOME;
       hero(zn, () => makeDesk(r), 316.6, 3, 5.5); hero(zn, () => makeDesk(r), 319.2, 3, 6);
-      along(LAB - 0.5, b1, 4, 6, (m, sd) => { tryPut(zn, () => makeRack(r), m, sd, 4.5, 8, true); });
+      along(LAB - 0.5, b1, 4, 6, (m, sd) => { tryPut(zn, () => makeDesk(r), m, sd, 3.4, 5.5, false); });
       along(LAB - 0.5, b1, 5, 8, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.5 ? makeCrate(r) : makeDrum(r), m, sd, 2, 4, false); });
-      // a great sheet of light standing at the far side: the planet's orbit, numbers, lines (his work)
-      { const m = mids(317.5, 318.5)[0]; if (m) { const sd = 1, x = m.x + PX * sd * 9, z = m.z + PZ * sd * 9, g = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ map: screenTex(1), transparent: true, opacity: 0.6, color: 0x9fe6ff, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
-        const s = mesh(new THREE.PlaneGeometry(8, 5), sm, 0, 3.4, 0, false); s.renderOrder = 6; g.add(s); const gl = glow(0x6fd8ff, 12, 0.3); gl.position.y = 3.4; g.add(gl);
-        g.position.set(x, Y, z); g.rotation.y = faceMid(x, z, m); if (clear(x, z, 2, 6, m.beat)) add(zn, g, m.beat, 3.4); } }
       for (const m of mids(LAB, b1).filter((_, i) => i % 6 === 0)) { const sd = r() < 0.5 ? 1 : -1, x = m.x + PX * sd * (2.6 + r() * 4), z = m.z + PZ * sd * (2.6 + r() * 4);
         if (distToPath(P, x, z, m.beat - 4, m.beat + 4) < 1.6) continue; const c = mesh(cableGeo(Math.floor(r() * 5), 4 + r() * 4), mat(0x101418, { r: 0.6 }), x, Y, z, false); c.rotation.y = r() * 6; add(zn, c, m.beat, 3, false); }
     }
@@ -8516,14 +8532,12 @@ export class World {
       const tree = hero(zn, () => { const t = makeXmasTree(r); t.g.scale.setScalar(1.4); t.w *= 1.4; t.d *= 1.4; t.h *= 1.4; return t; }, 326.5, 3.6, 7); this.xmasTree = tree;
       hero(zn, () => makeCakeTable(r), 324.6, 3, 5.5, false); hero(zn, () => makeCakeTable(r), 329.4, 3, 6, false);
       { const p = hero(zn, () => { const b = makeBear(); b.g.scale.setScalar(0.34); b.w = 1.4; b.d = 1.4; b.h = 1.8; return b; }, 327.6, 2.4, 4, false); if (p) { const bow = mesh(sphere(10), mat(0xd8323a, { r: 0.4 }), 0, 3.4, 1.0, false); bow.scale.set(0.65, 0.36, 0.24); p.g.add(bow); } }
-      along(HOME, b1, 6, 9, (m, sd) => { tryPut(zn, () => makeCounter(r, 3 + r() * 2), m, sd, 5, 8, false); });
       // (round 16: the room was a bare floor with things dotted on it.) Presents lie in heaps; corners of a lived-in room
       // (a reading chair with its lamp and rug, a desk, a chest of drawers, a big plant) fill the sides
       const giftHeap = () => { const g = new THREE.Group(), n = 3 + Math.floor(r() * 3), parts = []; for (let i = 0; i < n; i++) { const p = makeGift(r), a = r() * 6.28, d = i ? 0.35 + r() * 0.3 : 0; p.g.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); p.g.rotation.y = r() * 6; g.add(p.g); parts.push(p); }
         return { g, w: 1.5, d: 1.5, h: 0.8, kind: 'gifts', react() { parts.forEach(p => p.react()); } }; };
       along(HOME - 0.5, b1, 2.4, 3.6, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.5 ? giftHeap() : k < 0.7 ? makeCushion(r) : k < 0.85 ? { g: makeChair(COL.rose), w: 1.2, d: 1.2, h: 1.3, kind: 'chair' } : makeBigPlant(r), m, sd, 1.8, 4.2, false); });
       along(HOME, b1, 4, 6, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.35 ? makeReadingNook(r) : k < 0.55 ? makeDeskCorner(r) : k < 0.75 ? makeTansu(r) : makeBigPlant(r), m, sd, 4, 7, false); });
-      along(HOME, b1, 10, 13, (m, sd) => { tryPut(zn, () => makeWindowWall(4.6, 3.6, { glass: 0x3a3050, glow: 0x6a4a8a, cols: 3 }), m, sd, 8.5, 10.5, true); });
       // a string of little warm lights across the room
       { const n = 90, pos = new Float32Array(n * 3), M = mids(HOME, b1); for (let i = 0; i < n; i++) { const m = M[Math.floor(i / n * M.length)] || M[0], sd = i % 2 ? 1 : -1, lat = 6 + Math.sin(i * 0.7) * 1.5;
           pos[i * 3] = m.x + PX * sd * lat; pos[i * 3 + 1] = Y + 4.2 + Math.sin(i * 0.9) * 0.25; pos[i * 3 + 2] = m.z + PZ * sd * lat; }
@@ -8536,6 +8550,8 @@ export class World {
       hero(zn, () => makeShrineHall(r), 335.6, 9, 13); hero(zn, () => makeShrineHall(r), 343.5, 10, 14);     // (round 16, Jerry's reference: the shrine's hall itself, beside the way)
       along(SHRINE - 1, b1, 3, 5, (m, sd) => { tryPut(zn, () => makeCherry(rng(Math.floor(m.x * 31 + m.z * 17)), 1.05 + r() * 0.3), m, sd, 4.5, 11, true, 3.4); });
       along(SHRINE, b1, 2.0, 3.2, (m, sd) => { const k = r(); tryPut(zn, () => { if (k < 0.5) { const t = makeToro(r); t.g.scale.setScalar(1.6); t.w *= 1.6; t.d *= 1.6; t.h *= 1.6; return t; } return k < 0.8 ? makeMossRock(r) : makeShrub(r); }, m, sd, 2.0, 3.8, false); });
+      // (2026-12-22) azaleas in bloom, three to five grown together, out on the raked gravel past the avenue's edge
+      along(SHRINE - 1, b1, 3, 5, (m, sd) => { const lat = 7.2 + r() * 4, n = 3 + Math.floor(r() * 3), k = Math.floor(r() * 3); for (let i = 0; i < n; i++) { const p = makeAzalea(r, k); placeAt(zn, p, m.x + PX * sd * lat + (r() - 0.5) * 3.4, m.z + PZ * sd * lat + (r() - 0.5) * 3.4, r() * 6.28, m.beat); } });
       along(340, b1, 3, 5, (m, sd) => { tryPut(zn, () => makeRedFence(3 + r() * 2), m, sd, 2.6, 3.6, false); });
       // the red gates over the way, one after another (each on a straight, standing across it)
       for (let k = 0; k < P.length - 1; k++) { const a = P[k], b = P[k + 1]; if (b.beat < 340.5 || a.beat > Math.min(b1 - 0.3, this.endBeat - 1)) continue;
@@ -8603,7 +8619,6 @@ export class World {
       if (NURSE < this.endBeat) {
         const zn = 'nurse', b1 = LAB;
         along(NURSE - 0.5, b1, 6, 9, (m, sd) => rugAt(zn, m, sd, 1 + r() * 3, 3 + r() * 1.6, 2.2 + r() * 1.2, Math.floor(r() * 3), r() < 0.5));
-        along(NURSE - 0.5, b1, 8, 11, (m, sd) => { tryPut(zn, () => makeWindowWall(4.4, 3.8, { glass: 0x283068, glow: 0x4a5ac8, cols: 3 }), m, sd, 8.5, 10.5, true, 6); });
         along(NURSE, b1, 13, 17, (m) => across(zn, m, 6.4, [0xffe08a, 0xf6c8d8, 0xbfe0f0, 0xfff4e0], 7, 0xffe6a0));
         hero(zn, () => makeTrainTrack(r), 311.6, 2.8, 5, false);
         along(NURSE, b1, 2.4, 3.8, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.3 ? makeBunny() : k < 0.55 ? makeBlueToy() : k < 0.75 ? makeDomino(r) : k < 0.9 ? makePlush(r) : makeToyPile(r), m, sd, 1.7, 3.6, false); });
@@ -8618,9 +8633,7 @@ export class World {
       if (HOME < this.endBeat) {
         const zn = 'home', b1 = SHRINE;
         along(HOME - 0.5, b1, 6, 9, (m, sd) => rugAt(zn, m, sd, 1 + r() * 3, 3.2 + r() * 1.6, 2.4 + r() * 1.2, Math.floor(r() * 3), r() < 0.4));
-        hero(zn, () => makeFireplace(r), 325.4, 5, 8); hero(zn, () => makeFireplace(r), 330.6, 5, 8);
         hero(zn, () => makeSofa(r, [0x6f8f6a, 0xb86a6a, 0x7a86a8][Math.floor(r() * 3)]), 323.8, 3.5, 6, false); hero(zn, () => makeSofa(r, 0xb86a6a), 328.6, 3.5, 6, false);
-        along(HOME, b1, 7, 10, (m, sd) => { tryPut(zn, () => makeWindowWall(4.6, 3.6, { glass: 0x3a3050, glow: 0x6a4a8a, cols: 3 }), m, sd, 8.5, 10.5, true, 6); });
         along(HOME, b1, 12, 16, (m) => across(zn, m, 6.2, [0xc8323a, 0x2e7a4a, 0xf0c040, 0xf6f2ea], 7, 0xffd080));
         along(HOME, b1, 3, 5, (m, sd) => { const k = r(); tryPut(zn, () => k < 0.4 ? makeGift(r) : k < 0.6 ? makeLamp(r, 1.0) : k < 0.8 ? makeRoundTable(r) : makePlush(r), m, sd, 2, 4.5, false); });
       }
@@ -8635,17 +8648,14 @@ export class World {
     if (VOID < this.endBeat) {
       const zn = 'void', b1 = ISLE;
       F.screens = [];
-      along(VOID - 0.5, b1, 2.2, 3.6, (m, sd) => { const p = tryPut(zn, () => makeScreen(r), m, sd, 2.4, 9, false, 3.4, { floor: false }); if (p) F.screens.push(p); });
-      // the memory going by: a warm little island of her home, the green sofa, the bear, a lamp, floating in the dark
-      { const M = mids(420, 422), m = M[Math.floor(M.length / 2)]; if (m) { const sd = -1, x = m.x + PX * sd * 9, z = m.z + PZ * sd * 9, g = new THREE.Group();
-        const disc = mesh(new THREE.CylinderGeometry(4.2, 3.2, 1.2, 40), mat(0x6a4a3a, { r: 0.8 }), 0, -0.6, 0); g.add(disc); g.add(mesh(new THREE.CylinderGeometry(4.25, 4.25, 0.06, 40), mat(0xe8c8a0, { r: 0.7 }), 0, 0.02, 0, false));
-        const sofa = new THREE.Group(), sm = mat(0x8ac8a0, { r: 0.9 }); sofa.add(mesh(rbox(3.0, 0.5, 1.1, 0.15), sm, 0, 0.45, 0)); sofa.add(mesh(rbox(3.0, 0.9, 0.3, 0.15), sm, 0, 0.9, -0.45));
-        for (const s of [-1, 1]) sofa.add(mesh(rbox(0.3, 0.75, 1.1, 0.12), sm, s * 1.5, 0.6, 0)); for (const s of [-0.7, 0.7]) sofa.add(mesh(pillowGeo(1.3, 0.25, 0.9), mat(0xa0dab4, { r: 0.95 }), s, 0.78, 0.05));
-        g.add(sofa); const br = makeBear(); br.g.scale.setScalar(0.5); br.g.position.set(-0.6, 0.72, 0); g.add(br.g);
-        const lp = makeLamp(r, 1.0); lp.g.position.set(2.4, 0, -0.4); g.add(lp.g); if (lp.react) lp.react();
-        const tb = makeTablet(); tb.position.set(0.5, 0.75, 0.2); g.add(tb);
-        const wl = glow(0xffc880, 12, 0.5); wl.position.y = 1.5; g.add(wl);
-        g.position.set(x, Y - 1.5, z); g.rotation.y = faceMid(x, z, m); add(zn, g, m.beat, 5, false); F.memory = { g, y: Y - 1.5 }; } }
+      // (2026-12-22: the same white cards over and over for 25 seconds) the places the line has come through, small, on islands that are drawn in light and then fill; paper lanterns the taps light (zone_memory.js)
+      memoryBuild({ world: this, r: rng(3961), Y, add, mids, PX, PZ, F, VOID, ISLE, distToPath, P, low: this.low, K: { mat, mesh, canvasTex, glowTex, glow, tween, rng },
+        M: { rug: (w, d, k, o) => rug(w, d, k, o), bed: () => { const b = makeBed(); b.g.scale.setScalar(1); return b; }, bear: () => makeBear(), lamp: (q) => makeLamp(q, 1), books: makeBooks, cushion: makeCushion, tree: (q, big) => makeTree(q, !!big, GREENS, true), boulder: makeBoulder, shrub: makeShrub,
+          strata: (k) => mesh(strataGeo(k), softMatV(0xe89a70)), druse: (k, c) => { const o = mesh(druseGeo(k, true), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.05 })); return o; },
+          swing: makeSwingSet, stand: (k) => mesh(standGeo(k % 3), softMatV(0xb8b4aa)), bloom: (q) => makeBloom(q, BLOOMC.swing), sofa: (q) => makeSofa(q, 0x7fae90), table: makeRoundTable, plant: makeBigPlant, gift: makeGift, house: (q) => makeHouse(q, 7, 6, true), pole: () => blendModel('pole') || makePole(r), vending: makeVending, gtree: makeGardenTree, cone: makeCone, planter: makePlanter,
+          torii: (q) => makeTorii(q, 4.8, 4.2), cherry: (q) => makeCherry(q, 1), toro: makeToro, rock: makeMossRock, pod: makePod, scaffold: (q) => makeScaffold(q, 1.6, 1.6, 4.6), beacon: makeBeacon, crate: makeCrate,
+          dome: (R) => { const g = new THREE.Group(), gm = mat(0xdcecff, { op: 0.1, r: 0.05, m: 0.1, side: THREE.DoubleSide, dw: false }), rm = mat(0xf4f0fa, { r: 0.4 }); g.add(mesh(new THREE.SphereGeometry(R, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), gm, 0, 0, 0, false));
+            for (let i = 0; i < 4; i++) { const t = mesh(new THREE.TorusGeometry(R, 0.035, 6, 40, Math.PI), rm, 0, 0, 0, false); t.rotation.y = i * Math.PI / 4; g.add(t); } for (const a of [0.02, 0.62]) { const t = mesh(new THREE.TorusGeometry(R * Math.cos(a), 0.035, 6, 48), rm, 0, R * Math.sin(a), 0, false); t.rotation.x = Math.PI / 2; g.add(t); } return g; } } });
       // motes of light drifting in the dark
       { const n = this.low ? 300 : 700, pos = new Float32Array(n * 3), seed = [], M = mids(VOID, b1);
         for (let i = 0; i < n; i++) { const m = M[Math.floor(r() * M.length)] || M[0]; seed.push([m.x + (r() - 0.5) * 30, Y - 6 + r() * 14, m.z + (r() - 0.5) * 30, r() * 6.28]); }
@@ -8707,6 +8717,7 @@ export class World {
       F.petals.L.forEach((c, i) => { const y = CLIFFY + 9 - ((c.y0 + this.t * c.sp * 1.3) % 9.2); M.compose(v.set(c.x + Math.sin(this.t * 0.8 + c.ph) * 0.6, y, c.z + Math.cos(this.t * 0.6 + c.ph) * 0.4), q.setFromEuler(e.set(this.t * c.sp + c.ph, this.t * 0.7 + c.ph, 0)), s.setScalar(c.s)); F.petals.im.setMatrixAt(i, M); });
       F.petals.im.instanceMatrix.needsUpdate = true; }
     if (F.satMat) F.satMat.uniforms.uT.value = this.t;
+    roomsUpdate(F, this.t);
     if (F.sparks) { const S = F.sparks, M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 1); let n = 0;
       S.L = S.L.filter(c => this.t - c.t0 < 0.7); for (const c of S.L) { const t = this.t - c.t0; v.set(c.x + c.vx * t, c.y + c.vy * t - 9 * t * t, c.z + c.vz * t); q.setFromUnitVectors(up, new THREE.Vector3(c.vx, c.vy - 18 * t, c.vz).normalize()); M.compose(v, q, s.setScalar(1 - t / 0.7)); S.im.setMatrixAt(n++, M); }
       S.im.count = n; S.im.instanceMatrix.needsUpdate = true; S.im.visible = n > 0; }
@@ -8714,6 +8725,7 @@ export class World {
     if (F.screens) for (const s of F.screens) if (s.g.visible) { s.body.position.y += Math.sin(this.t * 0.9 + s.ph) * 0.004; s.body.rotation.z = Math.sin(this.t * 0.5 + s.ph) * 0.06; }
     if (F.memory && F.memory.g.visible) { F.memory.g.position.y = F.memory.y + Math.sin(this.t * 0.6) * 0.3; F.memory.g.rotation.y += dt * 0.05; }
     if (F.voidMotes && F.voidMotes.pts.visible) { const { seed, pos, pts } = F.voidMotes; seed.forEach(([x, y, z, ph], i) => { pos[i * 3] = x + Math.sin(this.t * 0.3 + ph) * 0.8; pos[i * 3 + 1] = y + Math.sin(this.t * 0.5 + ph * 2) * 0.6; pos[i * 3 + 2] = z + Math.cos(this.t * 0.25 + ph) * 0.8; }); pts.geometry.attributes.position.needsUpdate = true; }
+    memoryUpdate(F, this.t, beat, dt);
     if (F.deep) deepUpdate(F, this.t, this.posAt(beat), F.sky && F.sky.sm.uniforms);
     if (F.flight) flightUpdate(F, this.t, beat);
     if (F.mirror) isleUpdate(F, this.t, this.posAt(beat), F.sky && F.sky.sm.uniforms, beat, ISLE);
@@ -8730,9 +8742,10 @@ export class World {
     const F = this.finFx; if (!F || c.beat < PARK - 1) return;
     const zn = this.zone(c.beat);
     if (zn === 'park') this.sprout(c.x, c.z, yAt(this.P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC.swing);
+    if (zn === 'lab') roomsTap(F, this.t);
     if (zn === 'isle') isleTap(F, c.x, c.z, this.t);
     if (zn === 'stars') flightTap(F, c.x, yAt(this.P, c.beat), c.z);
-    if (zn === 'void') deepTap(F, c.x, c.z, this.t);
+    if (zn === 'void') { deepTap(F, c.x, c.z, this.t); memoryTap(F, this.t); }
     if (zn === 'hangar' && F.sparks) { const r = this.r, S = F.sparks, p = this.cornerProp; for (let i = 0; i < 16 && S.L.length < 120; i++) S.L.push({ x: c.x + (r() - 0.5) * 2, y: CLIFFY + 0.4, z: c.z + (r() - 0.5) * 2, vx: (r() - 0.5) * 6, vy: 3 + r() * 5, vz: (r() - 0.5) * 6, t0: this.t + r() * 0.05 }); }
     if (zn === 'hill' || zn === 'launch') launchTap(F, c.x, c.z, this.t);
     if (zn === 'void' && F.screens) { let best = null, bd = 1e9; for (const s of F.screens) { const d = Math.hypot(s.g.position.x - c.x, s.g.position.z - c.z); if (d < bd && s.g.visible) { bd = d; best = s; } } if (best && bd < 14) best.react(); }
