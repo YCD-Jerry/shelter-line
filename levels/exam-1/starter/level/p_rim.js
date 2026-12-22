@@ -25,7 +25,7 @@ export function* rim(W) {
   const tone = (x, z, c) => { const q = at(x, z), s = H(q); c.copy(OLIVE).lerp(GOLD, smooth((wave(x, z, 0.16, 3) - 0.42) * 4)).lerp(DEEP, clamp(-s / 30)).lerp(WAY, 0.7 * smooth((4.5 - q.d + q.rough * 0.4) / 2.5)); const e = 3, sl = Math.abs(s - y(x + e, z)) + Math.abs(s - y(x, z + e)); return c.lerp(ROCK, smooth((sl - 3.6) / 2.2)); };
   const CB = L.bank(MID, 80), c0 = L.mid(MID), S = 360, x0 = c0.x - S / 2 - 36, z0 = c0.z - S / 2 + 36;
   sheet(W, { x0, z0, w: S, d: S, step: 2.75, h: y, tone, paint: PAINT.grass, name: 'crater rim' }); yield;
-  const sea = cloudSea(760, { step: 6, high: 11, hole: [CB.x, CB.z, 82, 0] }); W.add(sea, c0.x + 60, c0.z + 60, { y: -16 }); yield;
+  const sea = cloudSea(760, { step: 6, high: 11, hole: [CB.x, CB.z, 82, 0] }); W.add(sea, c0.x + 60, c0.z + 60, { y: -16 }); W.each((b) => { sea.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
   // ---- the bowl: a round water that holds the sky, the rock and its tree standing in it
   const C = L.bank(MID + 2, 78); const pond = water(110, 110, { deep: 0x20304a, clear: 0.12, ripple: 0.02, name: 'crater pond' }); W.add(pond, C.x, C.z, { y: -37.1 });

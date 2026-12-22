@@ -24,7 +24,7 @@ export function* crater(W) {
   const tone = (x, z, c) => { const q = L.off(x, z), h = Hq(x, z), sl = Math.abs(Hq(x + 3, z) - h) + Math.abs(Hq(x, z + 3) - h), p = pool(x, z); c.copy(GREEN).lerp(BLUE, smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(SUN, smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(PATH, 0.7 * smooth((4.4 - q + 2 * (wave(x, z, 0.5, 2) - 0.5)) / 2)); return c.lerp(ROCK, smooth((sl - 3.4) / 2)).lerp(MUD, 0.8 * (1 - smooth((p + 0.2) / 1.1))); };
   const S = 330, x0 = C.x - 185, z0 = C.z - 185; sheet(W, { x0, z0, w: S, d: S, step: 2.4, h: Hq, tone, paint: PAINT.grass, name: 'crater floor' }); yield;
   const wat = water(210, 210, { deep: 0x2a6a80, clear: 0.35, ripple: 0.03, name: 'brook' }); W.add(wat, C.x - 30, C.z - 30, { y: -0.34 });
-  W.add(cloudSea(760, { step: 7, high: 12 }), C.x, C.z, { y: -21 }); yield;
+  const cs = cloudSea(760, { step: 7, high: 12 }); W.add(cs, C.x, C.z, { y: -21 }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
   const rock = shintai({ seed: 1 }); W.add(rock, C.x, C.z, { y: 0 }); yield;
   const trailDist = trail(W, 'crater', { colour: 0xe0543e, overgrown: 0.42, op: 0.9 });
@@ -39,7 +39,7 @@ export function* crater(W) {
 
   // ---- what answers a tap: a bed past the corner opens, the wind takes seeds from it
   const air = motes(W, { colour: 0xffffff, seed: 7, size: 0.1, op: 0.8, drift: [0.8, 0.1, -0.4] });
-  for (const q of corners(B0 + 0.5, B1 + 0.5)) { const bed = []; for (let j = 0; j < 7; j++) { const a = j * 2.4, R = 0.62 * Math.sqrt(j), p = q.ahead(2.7 + Math.sin(a) * R, Math.cos(a) * R * 1.4); if (W.gap(p.x, p.z) < 1.0 || pool(p.x, p.z) < 0.6) continue; const o = M.makeFlowers({ kind: q.beat < 79 ? 'daisy' : 'cosmos', seed: 1 + j % 7, count: 5, scale: 1.35 }); W.add(o, p.x, p.z, { y: Hq(p.x, p.z), ry: a }); bed.push([o, R]); }
+  for (const q of corners(B0 + 0.5, B1 + 0.5)) { const bed = []; for (let j = 0; j < 7; j++) { const a = j * 2.4, R = 0.62 * Math.sqrt(j), p = q.ahead(2.7 + Math.sin(a) * R, Math.cos(a) * R * 1.4); if (W.gap(p.x, p.z) < 1.0 || pool(p.x, p.z) < 0.6) continue; const o = M.makeFlowers({ kind: q.beat < 79 ? 'daisy' : 'cosmos', seed: 1 + j % 7, count: 5, scale: 1.35 }); o.traverse(m => { m.castShadow = false; }); W.add(o, p.x, p.z, { y: Hq(p.x, p.z), ry: a }); bed.push([o, R]); }
     const p = q.ahead(2.6), o = ring(W, q.x, q.z, { R: 6, colour: 0xfff6c8, power: 0.4 }); W.onTap(q.beat, () => { o.go(); for (const [f, R] of bed) tween(0.01, () => f.userData.react('tap', 1), R * 0.12); air.burst(p.x, 0.7, p.z, 20); }); }
   const splash = ring(W, HOP.x, HOP.z, { R: 5, y: -0.28, colour: 0xffffff, power: 0.9 }); W.at(77, () => splash.go());
 }
