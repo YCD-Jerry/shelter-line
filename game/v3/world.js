@@ -5009,26 +5009,28 @@ export class World {
     // first spot that fits if none is clear)
     // (near the start of the run is best: the way turns toward the far side at the run's end, and the crown would
     // stand in front of it there)
-    for (const pass of [0, 1]) for (const best of cands) for (const fr of [0.5, 0.38, 0.26, 0.62, 0.16]) for (const lat of [7.0, 7.6, 8.4, 9.4, 10.6]) {
+    // (2026-12-22: first a spot where the whole crown keeps out of sight lines; it stood before the way for two beats)
+    let t = null;
+    for (const pass of [-1, 0, 1]) for (const best of cands) for (const fr of [0.5, 0.38, 0.26, 0.62, 0.16]) for (const lat of [7.0, 7.6, 8.4, 9.4, 10.6]) {
     const mb = lerp(best.a.beat, best.b.beat, fr), mp = this.posAt(mb), dir = best.a.dir, ux = dir === 'A' ? 0 : 1, uz = 1 - ux;   // (ux, uz): toward the far side
     {
-      const t = makeTree(r, true, MGREENS, true), x = mp.x + ux * lat, z = mp.z + uz * lat, K = 0.8;
-      t.g.scale.setScalar(K); t.H *= K; t.crown *= K;          // (a little smaller, so its crown keeps off the way that comes after)
-      if (!pass && !this.treeClear(x, z, { H: t.H, crown: t.crown - 2 })) continue;
-      if (pass) console.warn('swing tree: no clear spot');     // (the limb with the swing reaches in over the way on purpose)
+      const x = mp.x + ux * lat, z = mp.z + uz * lat, K = 0.8;
+      if (!t) { t = makeTree(r, true, MGREENS, true); t.g.scale.setScalar(K); t.H *= K; t.crown *= K; }          // (a little smaller, so its crown keeps off the way that comes after)
+      if (pass < 1 && !this.treeClear(x, z, { H: t.H, crown: t.crown - (pass ? 0 : 2) })) continue;
+      if (pass > 0) console.warn('swing tree: no clear spot');     // (the limb with the swing reaches in over the way on purpose)
       // the limb, and the swing hanging from it (local +x points back toward the way)
-      const limbY = 5.3, reach = 4.5;
+      const limbY = 5.3, reach = Math.max(4.5, Math.min(7.2, (lat - 3.6) / K));      // (out past the crown's edge: the swing hangs in the open, not under the leaves)
       const bark = flatMat(0x6b4a3a), limb = new THREE.Group(); limb.position.y = limbY; t.g.add(limb);
-      const lm = mesh(cyl(0.12, 0.24, reach, 7), bark, reach / 2, 0, 0); lm.rotation.z = -Math.PI / 2 - 0.05; limb.add(lm);     // thin end out toward the way, drooping a little
+      const lm = mesh(cyl(0.11, 0.27, reach, 9), bark, reach / 2, 0, 0); lm.rotation.z = -Math.PI / 2 - 0.05; limb.add(lm);     // thin end out toward the way, drooping a little
       const tuft = mesh(PL.bushGeo(50, { W: 1.1, H: 0.9 }).leaves, MATS.get('mbushCard') || (MATS.set('mbushCard', setWind(PL.leafMat(PL.leafTex(MGREENS, 'small', 5)), 0.05, 2, 1.6)), MATS.get('mbushCard')), reach + 0.2, -0.1, 0); limb.add(tuft);
-      const piv = new THREE.Group(); piv.position.set(Math.min(4.3, lat - 3.0), limbY - 0.2, 0); t.g.add(piv);     // the seat about 3 m from the way
+      const piv = new THREE.Group(); piv.position.set(reach - 0.45, limbY - 0.12 - reach * 0.05, 0); t.g.add(piv);     // the seat about 3 m from the way
       const L = limbY - 0.2 - 0.9, rope = mat(0xe8dcc0, { r: 0.9 });
       for (const o of [-0.42, 0.42]) { const rp = mesh(cyl(0.022, 0.022, L, 5), rope, o, -L / 2, 0); piv.add(rp); }
       const seat = mesh(rbox(1.25, 0.1, 0.46, 0.035), mat(0xc9473d, { r: 0.6 }), 0, -L, 0); piv.add(seat);
       const bear = makeBear(); bear.g.scale.setScalar(0.36); bear.g.position.set(0, -L + 0.05, 0); bear.g.rotation.y = dir === 'A' ? Math.PI : 0; piv.add(bear.g);   // facing back along the way, toward the oncoming line
       // the tree is turned so its limb points at the way
       const ry = Math.atan2(uz, -ux);           // local +x -> (-ux, -uz)
-      if (!this.put(t, x, z, ry, { gap: 1.8 })) { continue; }
+      if (!this.put(t, x, z, ry, { gap: 1.8 })) { t.g.remove(limb, piv); continue; }
       grow.push(t.g); this.trees.push(t);
       const sw = new THREE.Vector3(); piv.updateWorldMatrix(true, false); piv.getWorldPosition(sw);
       this.swing = { t, piv, bear, x: sw.x, z: sw.z, L, push: [], beat: beatNear(P, sw.x, sw.z) };
@@ -6011,7 +6013,10 @@ export class World {
   // would a tree (trunk height t.H, crown radius t.crown) at (x, z) ever stand in a sight line from the everyday camera
   // (landscape or portrait) to the next 3.5 beats of the way, while the camera is near it?
   treeClear(x, z, t) {
-    const g = this.groundAt(x, z);
+    const g = this.groundAt(x, z), S = this.swing;
+    if (S && Math.hypot(S.x - x, S.z - z) < 40) for (let b = S.beat - 5; b <= S.beat + 0.75; b += 0.5) for (const portrait of [false, true]) {      // (nor before the swing, while the line comes up to it)
+      const C = this.camGuess(b, portrait), dx = S.x - C.x, dz = S.z - C.z, k = clamp(((x - C.x) * dx + (z - C.z) * dz) / (dx * dx + dz * dz), 0, 1), y = C.y + (this.groundAt(S.x, S.z) + 1 - C.y) * k;
+      if (Math.hypot(C.x + dx * k - x, C.z + dz * k - z) < t.crown && y > g + t.H * 0.4 && y < g + t.H + t.crown) return false; }
     return this.sightClear(x, z, [[0.9, g - 1, g + t.H], [t.crown, g + t.H * 0.45, g + t.H + t.crown]]);
   }
   // the same for any upright thing made of parts [radius, from height, to height]

@@ -95,11 +95,13 @@ export function bathFloorMat(W) {
 const GE = new Map(), once = (k, f) => { if (!GE.has(k)) GE.set(k, f()); return GE.get(k); };
 const lathe = (k, pts, n = 40) => once(k, () => { const c = new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.LatheGeometry(c.getPoints(pts.length * 5), n); });
 const latheS = (k, pts, n = 40) => once(k, () => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n));     // (straight between the points)
-export const join = (parts) => {      // [geometry, matrix] -> one geometry
-  const pos = [], nor = [], uv = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
-  for (const [g0, M] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv; nm.getNormalMatrix(M);
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); t ? uv.push(t.getX(i), t.getY(i)) : uv.push(0, 0); } }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return o; };
+export const join = (parts) => {      // [geometry, matrix] -> one geometry (shared corners stay shared; normals in bytes)
+  let nv = 0, ni = 0; for (const [g] of parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let a = 0, b = 0;
+  for (const [g, M] of parts) { const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, c = p.count; nm.getNormalMatrix(M);
+    for (let i = 0; i < c; i++) { const k = a + i; v.fromBufferAttribute(p, i).applyMatrix4(M); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z; v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor[k * 4] = v.x * 127; nor[k * 4 + 1] = v.y * 127; nor[k * 4 + 2] = v.z * 127; if (t) { uv[k * 2] = t.getX(i); uv[k * 2 + 1] = t.getY(i); } }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx[b++] = a + g.index.getX(i); else for (let i = 0; i < c; i++) idx[b++] = a + i; a += c; }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); o.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.setIndex(new THREE.BufferAttribute(idx, 1)); return o; };
 export const TR = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(s, s, s));
 // a skin over several round bodies run together (seen from c every point of it must be in plain sight): f = signed distance
 function skin(f, c, R, nu = 40, nv = 30) {
@@ -214,7 +216,7 @@ export function bathMakers(H) {      // H: { mat, mesh, tween, rbox, sphere, cyl
     const nose = (k, R1, y0, h) => { const m = mesh(latheS(k, [[0.01, h], [R1 - 0.1, h], [R1 - 0.045, h - 0.012], [R1 - 0.012, h - 0.045], [R1, h - 0.09], [R1 - 0.012, h - 0.13], [R1 - 0.05, h - 0.15], [R1 - 0.05, 0]].reverse(), 72), stone(), 0, y0, 0); m.scale.set(1, 1, E); return m; };
     g.add(nose('step1', PR, 0, 0.26), nose('step2', PR - 0.42, 0.26, 0.26));
     // small mint tiles let into the upper step's face
-    { const n = 96, tl = once('mosaic', () => { const parts = [], b = rbox(0.2, 0.1, 0.03, 0.01); for (let i = 0; i < n; i++) { const a = i / n * 6.28318, x = Math.cos(a) * (PR - 0.462), z = Math.sin(a) * (PR - 0.462) * E, nx = Math.cos(a) * E, nz = Math.sin(a); parts.push([b, TR(x, 0.33, z, 0, Math.atan2(nx, nz), 0)]); } return join(parts); }); g.add(mesh(tl, mat(0x8fc9b4, { r: 0.18 }), 0, 0, 0, false)); }
+    { const n = 96, tl = once('mosaic', () => { const parts = [], b = new THREE.BoxGeometry(0.2, 0.1, 0.03); for (let i = 0; i < n; i++) { const a = i / n * 6.28318, x = Math.cos(a) * (PR - 0.462), z = Math.sin(a) * (PR - 0.462) * E, nx = Math.cos(a) * E, nz = Math.sin(a); parts.push([b, TR(x, 0.33, z, 0, Math.atan2(nx, nz), 0)]); } return join(parts); }); g.add(mesh(tl, mat(0x8fc9b4, { r: 0.18 }), 0, 0, 0, false)); }
     const t = new THREE.Group(); t.position.y = STEP; g.add(t);
     const body = mesh(once('tubB', () => { const pr = [[0.01, 0.02], [R * 0.80, 0.02], [R * 0.84, 0.05], [R * 0.865, 0.14], [R * 0.86, 0.2], [R * 0.875, 0.26], [R * 0.915, 0.6], [R * 0.935, 1.0], [R * 0.94, H - 0.36], [R * 0.95, H - 0.26], [R * 0.985, H - 0.2], [R, H - 0.12], [R * 0.995, H - 0.04], [R * 0.975, H + 0.01], [R * 0.945, H + 0.02], [R * 0.915, H - 0.01], [R * 0.895, H - 0.08], [R * 0.885, H - 0.2], [R * 0.86, H * 0.5], [R * 0.8, 0.28], [0.01, 0.24]];
       const n = 48, seg = 4, l = new THREE.LatheGeometry(pr.map(([x, y]) => new THREE.Vector2(x, y)), n * seg), p = l.attributes.position;      // (its wall is reeded all round, soft upright folds, under the rolled rim)

@@ -7,7 +7,7 @@ import { join, TR } from './zone_bath.js';
 
 // one side of a tiled roof: W along the ridge, L down the slope, its foot turning up a little; courses overlap
 function tileSlope(W, L, pitch) {
-  const T = 0.36, n = Math.round(W / T), seg = 6, nc = Math.round(L / 0.36), pos = [], idx = [], nx = n * seg + 1, rows = [];
+  const T = 0.36, n = Math.round(W / T), seg = 5, nc = Math.round(L / 0.36), pos = [], idx = [], nx = n * seg + 1, rows = [];
   for (let c = 0; c < nc; c++) rows.push([c / nc, 0], [(c + 0.999) / nc, 0.055]);      // (each course lifts at its foot, over the next)
   for (const [t, up] of rows) for (let i = 0; i < nx; i++) { const x = -W / 2 + W * i / (nx - 1), a = (i / seg) % 1, rnd = a < 0.5 ? Math.sin(a * 2 * Math.PI) * 0.085 : -Math.sin((a - 0.5) * 2 * Math.PI) * 0.03;
     const s = t * L, curve = 0.16 * t * t + 0.10 * Math.pow(Math.abs(x) / (W / 2), 6); pos.push(x, -s * Math.sin(pitch) + rnd + up + curve, s * Math.cos(pitch)); }
@@ -15,7 +15,7 @@ function tileSlope(W, L, pitch) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 export function gardenGate(H, HW, HG) {      // H: { mat, mesh, rbox, cyl }; HW half the opening, HG the beam's height
-  const { mat, mesh, rbox, cyl } = H, g = new THREE.Group(), W = 2 * HW + 2.6, L = 1.75, P = 0.5, wd = mat(0x5a3d2c, { r: 0.72 }), dk = mat(0x3d2a20, { r: 0.75 }), tl = mat(0x6d727c, { r: 0.38 }), st = mat(0x9c978b, { r: 0.95 }), y0 = HG + 0.95;
+  const { mat, mesh, cyl } = H, rbox = (w, h, d, r) => Math.min(w, h, d) > 0.21 ? H.rbox(w, h, d, r) : new THREE.BoxGeometry(w, h, d), g = new THREE.Group(), W = 2 * HW + 2.6, L = 1.75, P = 0.5, wd = mat(0x5a3d2c, { r: 0.72 }), dk = mat(0x3d2a20, { r: 0.75 }), tl = mat(0x6d727c, { r: 0.38 }), st = mat(0x9c978b, { r: 0.95 }), y0 = HG + 0.95;
   const wood = [], dark = [], tile = [], stone = [], B = (l, w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, r = 0.03) => l.push([rbox(w, h, d, r), TR(x, y, z, rx, ry, rz)]);
   for (const s of [-1, 1]) {
     B(wood, 0.44, HG + 0.5, 0.44, s * HW, (HG + 0.5) / 2 + 0.2, 0, 0, 0, 0, 0.07); stone.push([new THREE.CylinderGeometry(0.42, 0.52, 0.32, 14), TR(s * HW, 0.14, 0)]);
