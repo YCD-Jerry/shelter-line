@@ -28,10 +28,10 @@ import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
-import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
+import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate, clockGeo, menhirGeo } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
-import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
+import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
 import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, collapse } from './zone_rooms.js';   // walls for the rooms of bars 77-92
@@ -1125,6 +1125,9 @@ export function softMatV(color) {        // smooth shaded, baked shading in the 
 }
 // the canyon's rock: split, bedded, dusty (zone_canyon.js); carries snow in the cave like the rest
 const canyonRock = (color) => { const key = 'crock' + color; if (!MATS.has(key)) MATS.set(key, snowable(rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92 })))); return MATS.get(key); };
+// a field stone or a standing stone of the meadow: the same split rock, pale, lichened, moss lying on what faces up
+const fieldRockM = (color, moss = 0.85) => rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92 }), { dust: 0x86a845, dustK: moss, bump: 1.1, size: 3.2, crack: 0x55564a, gain: 1.16 });
+const fieldRock = (color) => { const key = 'frock' + color; if (!MATS.has(key)) MATS.set(key, fieldRockM(color)); return MATS.get(key); };
 const crackRock = (k, segs = 20) => geo('crack' + k + ':' + segs, () => crackGeo(400 + k, segs));
 const clumpGeo = (k) => geo('clump' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.3, 200 + k), 0.6, 1.08, 0.28));
 const clumpGeoSoft = (k) => geo('clumpS' + k, () => {     // (round 13, Jerry 2026-12-20: no need to be so faceted) a soft lump: fine, smooth-shaded
@@ -1470,6 +1473,7 @@ function cloudShadowTex() {
 }
 function grassMat(map) {        // the grass floor: comes up with the front (waveMat), and cloud shadows drift over it
   const m = waveMat(new THREE.MeshStandardMaterial({ map, roughness: 0.95 })), base = m.onBeforeCompile;
+  m.defines = { ...m.defines, LOOK_GROUND: 1 };     // (look.js: no sky-lit edge on it; it made the hill's rim look like glass)
   CLOUDS.tex.value = CLOUDS.tex.value || cloudShadowTex();
   m.onBeforeCompile = (sh) => {
     base(sh);
@@ -1479,17 +1483,18 @@ function grassMat(map) {        // the grass floor: comes up with the front (wav
       varying vec2 vWxz; varying vec3 vWn; varying float vWy; uniform vec2 uCOff; uniform float uCK; uniform sampler2D uCTex;
       float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
+      .replace('#include <map_fragment>', `{ // (2026-12-22: on the banks the texture ran down in long streaks: there it is laid on from the side)
+    vec3 bw = pow(abs(normalize(vWn)), vec3(3.0)); bw /= bw.x + bw.y + bw.z;
+    vec4 gt = texture2D(map, vMapUv); if (bw.y < 0.92) gt = gt * bw.y + texture2D(map, vec2(vWxz.y, vWy * 1.3) / 14.0) * bw.x + texture2D(map, vec2(vWxz.x, vWy * 1.3) / 14.0) * bw.z;
+    diffuseColor *= gt; }
   diffuseColor.rgb *= 1.0 - uCK * texture2D(uCTex, (vWxz + uCOff) / 70.0).r;
   { // (round 13, Jerry 2026-12-20: the high ground's banks were blocky; one smooth sheet, the earth showing where it is steep)
     vec2 p = vWxz + vec2(vWy * 0.7, -vWy * 0.4); float n = gn(p * 0.9) * 0.6 + gn(p * 3.1) * 0.4;
     float sl = 1.0 - smoothstep(0.5 + 0.12 * n, 0.82 + 0.08 * n, vWn.y);
     // (round 14, Jerry 2026-12-20 11:03: from above, brown banks read as hollow pits.) The banks stay green: deeper,
-    // mossy grass, pale grey stone showing through in ledges where it is steepest; never bare earth
+    // mossy grass; never bare earth
     vec3 moss = diffuseColor.rgb * mix(vec3(0.58, 0.7, 0.46), vec3(0.72, 0.82, 0.56), n);
-    vec3 rock = mix(vec3(0.42, 0.44, 0.38), vec3(0.55, 0.56, 0.5), gn(p * 2.3)) * (0.86 + 0.2 * gn(vec2(vWy * 3.0, p.x * 0.5)));
-    float rk = smoothstep(0.72, 0.95, gn(p * 0.45 + 7.0) * 0.6 + (1.0 - vWn.y) * 0.45) * 0.8;
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(moss, rock, rk), sl); }`);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moss, sl); }`);        // (2026-12-22: the grey ledges came out as pale see-through wisps: gone)
     meadowGrass(sh, 'vWxz');   // zone_meadow.js: drifts of tone, the wind, the night
   };
   m.customProgramCacheKey = () => 'buildWaveGrass2';
@@ -1649,10 +1654,11 @@ function makeBloom(r, cols, big = 1) {
       heads.forEach((h, i) => tween(0.45, k => h.scale.setScalar(1 + 0.25 * Math.sin(Math.PI * Math.min(1, k * 1.3)) * (1 - 0.3 * k)), i * 0.025)); } };
 }
 // a grey stone with moss lying on it and daisies at its foot; it hops on the tap
+const meadowTuftMat = () => MATS.get('mtuft') || (MATS.set('mtuft', setWind(new THREE.MeshStandardMaterial({ color: 0x8dbb4c, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), 0.05, 2, 0.8)), MATS.get('mtuft'));
 function makeMossRock(r) {
   const g = new THREE.Group(), rock = new THREE.Group(), s = 0.75 + r() * 0.35; g.add(rock);
-  const m = mesh(mossyRockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
-  const m2 = mesh(rockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), s * 0.95, s * 0.2, s * 0.4); m2.scale.setScalar(s * 0.36); g.add(m2);
+  const m = mesh(crackRock(Math.floor(r() * 3)), fieldRock(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
+  const m2 = mesh(crackRock(3 + Math.floor(r() * 3), 14), fieldRock(MSTONE[Math.floor(r() * MSTONE.length)]), s * 0.95, s * 0.2, s * 0.4); m2.scale.setScalar(s * 0.36); g.add(m2);
   const pet = petalsGeo(8, 0.13, 0.045, 0.3), pm = mat(0xffffff, { r: 0.6, side: THREE.DoubleSide }), midM = mat(0xffc02e, { r: 0.6 });
   for (let i = 0; i < 4; i++) {
     const a = r() * 6.28, d = s * (1.0 + r() * 0.3), h = 0.18 + r() * 0.2;
@@ -1666,7 +1672,7 @@ function makeMossRock(r) {
 }
 // a round bush, its lumps dotted with open flowers facing out (the same flowers as the phrase's)
 function makeAzalea(r, k) {                  // (2026-12-22) an azalea in full flower: a low clipped cushion, more blossom than leaf
-  const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95 }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
+  const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95, bloom: true }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
   if (!MATS.has(key)) MATS.set(key, setWind(PL.leafMat(PL.leafTex([[0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48], [0xffffff, 0xfff0f6, 0xffe2ee, 0xf6d4e2, 0x7fae58], [0xff6a5a, 0xff8a74, 0xf04f50, 0xffa48c, 0x6f9e48]][k], 'blossom', 11 + k)), 0.03, 2, 1.2));
   g.add(mesh(B.wood, PL.barkMat(), 0, 0, 0)); const lv = mesh(B.leaves, MATS.get(key), 0, 0, 0); lv.castShadow = true; g.add(lv);
   return { g, w: 1.6 * S, d: 1.6 * S, h: 1.2 * S, kind: 'shrub', react() { tween(0.35, q => g.scale.set(S * (1 + 0.06 * Math.sin(Math.PI * q)), S * (1 + 0.1 * Math.sin(Math.PI * q)), S * (1 + 0.06 * Math.sin(Math.PI * q)))); } };
@@ -1687,41 +1693,8 @@ function makeMeadowBush(r, cols) {          // (round 16) a leafy bush of real t
     tween(0.35, k => body.scale.set(s0 * (1 + 0.08 * Math.sin(Math.PI * k)), s0 * (1 + 0.14 * Math.sin(Math.PI * k)), s0 * (1 + 0.08 * Math.sin(Math.PI * k))));
   } };
 }
-// the standing stones: tall slabs, a little narrower at the top, edges worn round; shaded darker toward the foot
-const standGeo = (k) => geo('stand' + k, () => {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 6, 2).translate(0, 0.5, 0), p = g.attributes.position, r = rng(760 + k), slant = (r() - 0.5) * 0.3;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), f = 1 - 0.16 * y - (y > 0.97 ? 0.12 : 0); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f);
-    if (y > 0.97) p.setY(i, y + p.getX(i) * slant);              // a worn, slanting top
-  }
-  const out = shadeGeo(jitterGeo(g, 0.11, 770 + k), 0.55, 1.05, 0.25), c = out.attributes.color, q = out.attributes.position;
-  // lichen: pale gold-green and grey patches
-  const spots = Array.from({ length: 8 }, () => [r() - 0.5, r(), r() - 0.5, 0.14 + r() * 0.22, r() < 0.55]);
-  for (let i = 0; i < q.count; i++) for (const [sx, sy, sz, R, gold] of spots) {
-    const d = Math.hypot(q.getX(i) - sx, (q.getY(i) - sy) * 0.6, q.getZ(i) - sz); if (d >= R) continue;
-    const t = 1 - d / R; c.setXYZ(i, c.getX(i) * (gold ? 1 - 0.04 * t : 1 - 0.24 * t), c.getY(i) * (gold ? 1 + 0.05 * t : 1 - 0.2 * t), c.getZ(i) * (gold ? 1 - 0.32 * t : 1 - 0.16 * t));
-  }
-  return out;
-});
-// a stone that carries the line (bars 37-40): a standing stone with a flat, worn top (the line runs on it), y 0..1
-const liftGeo = (k) => geo('liftst' + k, () => {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 6, 3).translate(0, 0.5, 0), p = g.attributes.position, r = rng(840 + k);
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), z = p.getZ(i); const y = p.getY(i), f = 1.08 - 0.12 * y;
-    if (Math.abs(x) > 0.49 && Math.abs(z) > 0.49) { x *= 0.86; z *= 0.86; }          // the long edges worn off
-    if (y > 0.985 && (Math.abs(x) > 0.49 || Math.abs(z) > 0.49)) { p.setY(i, 0.955); x *= 0.95; z *= 0.95; }   // and the top edge rounded down
-    p.setX(i, x * f); p.setZ(i, z * f);
-  }
-  const out = jitterGeo(g, 0.085, 850 + k), q = out.attributes.position;
-  for (let i = 0; i < q.count; i++) if (q.getY(i) > 0.985) q.setY(i, 1 - Math.abs(q.getX(i) * q.getZ(i)) * 0.06);   // the top stays flat under the line
-  out.computeVertexNormals(); shadeGeo(out, 0.55, 1.05, 0.25);
-  const c = out.attributes.color, spots = Array.from({ length: 9 }, () => [r() - 0.5, r(), r() - 0.5, 0.12 + r() * 0.2, r() < 0.55]);
-  for (let i = 0; i < q.count; i++) for (const [sx, sy, sz, R, gold] of spots) {
-    const d = Math.hypot(q.getX(i) - sx, (q.getY(i) - sy) * 0.6, q.getZ(i) - sz); if (d >= R) continue;
-    const t = 1 - d / R; c.setXYZ(i, c.getX(i) * (gold ? 1 - 0.04 * t : 1 - 0.24 * t), c.getY(i) * (gold ? 1 + 0.05 * t : 1 - 0.2 * t), c.getZ(i) * (gold ? 1 - 0.32 * t : 1 - 0.16 * t));
-  }
-  return out;
-});
+// the standing stones, and the ones that carry the line (bars 37-40): zone_meadow.js
+const standGeo = (k) => geo('stand' + k, () => menhirGeo(760 + k)), liftGeo = (k) => geo('liftst' + k, () => menhirGeo(840 + k, true));
 const lintelGeo = () => geo('lintel', () => shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 4, 1, 2), 0.06, 790), 0.72, 1.05, 0.25));
 let GINGHAM = null;
 function ginghamTex() {          // a red and white checked picnic cloth
@@ -3646,6 +3619,7 @@ export class World {
         if (distToPath(P, x, z, c.bn - 3, c.bn + 3) < HALF + 0.35) continue;
         const ph = bloomPhrase(c.bn), t = r(), ry = r() * 6.28;
         const gy = c.y ? this.hiH(x, z) : 0;
+        if (c.y && Math.abs(this.hiH(x + 0.5, z) - this.hiH(x - 0.5, z)) + Math.abs(this.hiH(x, z + 0.5) - this.hiH(x, z - 0.5)) > 1.7) continue;      // (nothing stands on the steepest of the bank)
         if (t < 0.4) L.tuft.push({ x, z, gy, ry, s: 0.4 + r() * 0.36, col: MGREENS[Math.floor(r() * MGREENS.length)] });
         else if (t < (ph === 'swing' ? 0.8 : 0.93)) {
           const cols = BLOOMC[ph] || BLOOMC.slope, cupped = r() < 0.2;
@@ -3673,15 +3647,21 @@ export class World {
     for (const c of cells) {
       const d = distToPath(P, c.x, c.z, c.bn - 2, c.bn + 2) / TURF + (r() - 0.5) * 2.4;
       const k = d < 3.2 ? Math.floor(r() * 2) : d < 6 ? 2 : d < 9 ? 3 : -1; if (k < 0) continue;
-      turf[k].push({ x: c.x + (r() - 0.5) * 0.5, z: c.z + (r() - 0.5) * 0.5, gy: c.y || 0, ry: r() * 6.28, s: 1.05 + r() * 0.2, bn: c.bn });
+      turf[k].push({ x: c.x + (r() - 0.5) * 0.5, z: c.z + (r() - 0.5) * 0.5, gy: c.y || 0, ry: r() * 6.28, s: 1.05 + r() * 0.2, bn: c.bn, hi: !!c.y });
     }
+    // (2026-12-22, Jerry: some of the grass hangs in the air. On the hill's sides the lawn was laid at the hilltop's height,
+    // up to 7 m above the slope under it.) It lies on the slope now, tilted with it; none where the bank is too steep.
+    for (let k = 0; k < 4; k++) turf[k] = turf[k].filter((p) => { if (!p.hi) return true; const E = 0.45, sl = (dx, dz) => (this.hiH(p.x + dx, p.z + dz) - this.hiH(p.x - dx, p.z - dz)) / (2 * E);
+      p.gy = this.hiH(p.x, p.z) - 0.03; p.sx = sl(E, 0); p.sz = sl(0, E); return Math.hypot(p.sx, p.sz) < 1.1; });
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     const turfMat = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.4, 0);
     turf.forEach((list, k) => {        // in pieces of ~12 beats, each culled with the camera
       list.sort((a, b) => a.bn - b.bn);
       for (let i0 = 0; i0 < list.length; i0 += 260) {
         const part = list.slice(i0, i0 + 260), im = new THREE.InstancedMesh(turfGeo(k), waveMat(turfMat), part.length);
-        part.forEach((p, i) => im.setMatrixAt(i, M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, 1, p.s))));
+        part.forEach((p, i) => { M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, 1, p.s));
+          if (p.sx || p.sz) { const e = M.elements; e[1] = p.sx * e[0] + p.sz * e[2]; e[9] = p.sx * e[8] + p.sz * e[10]; }      // lying along the slope
+          im.setMatrixAt(i, M); });
         im.computeBoundingSphere(); im.boundingSphere.radius += 2;
         im.receiveShadow = true; im.visible = false; this.root.add(im); this.meadowObjs.push(im);
       }
@@ -3699,7 +3679,7 @@ export class World {
     make(mids, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)),
       p => (p.cup ? (p.col === 0xfff07a || p.col === 0xffb340 ? 0x7a4a1a : 0x3a2626) : 0xffc02e));
     make(L.tuft, bladesGeo(1), setWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), 0.09, 0), p => M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.setScalar(p.s)), p => p.col);
-    make(L.puff, geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }),
+    make(L.puff, geo('puff', clockGeo), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.12 }),
       p => M.compose(v.set(p.x, p.gy + 0.32 * p.s + 0.05, p.z), q.identity(), sv.setScalar(p.s)));
     make(L.puff, stemGeo(), flatMat(0x6f9a44), p => M.compose(v.set(p.x, p.gy, p.z), q.identity(), sv.set(0.7, 0.32 * p.s, 0.7)));
     // Round 10 (Jerry 2026-12-19: "太空". Measured: the grass is as busy as the official frames, but there were only 3-5
@@ -3741,9 +3721,9 @@ export class World {
     }
     make(fl, petalsGeo(8, 0.15, 0.05, 0.22, 2), new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), flat, p => p.col);
     make(fl, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)), () => 0xffc02e);
-    const rockM = new THREE.MeshStandardMaterial({ color: 0xcdc6b6, vertexColors: true, roughness: 0.95 });
+    const rockM = fieldRockM(0xc9c2b2);
     const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.05, 0);
-    for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), rockGeo(k), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
+    for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), crackRock(k, 14), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
     { const bm = setWind(paleLeafMat(), 0.04, 2, 1.5); for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), PL.bushGeo(31 + k, { W: 1.1, H: 1.1 }).leaves, bm, p => M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s * 0.95, p.s * 0.95, p.s * 0.95)), p => p.col); }   // (round 16: leaf cards)
     { // (Fable, zone_meadow.js: drifts of tall flower spires, a colour to each colony)
       const sp = driftPlan({ cells, gyAt, dist: (x, z, bn) => distToPath(P, x, z, bn - 4, bn + 4), half: HALF, r: rng(4141), low: this.low, b0: MEADOW + 1, b1: M_DARK - 0.5 }), sg = spireGeos();
@@ -4085,21 +4065,21 @@ export class World {
     }
     if (O.blend) {              // where the sheet ends above the low ground (by the stones), a rock face goes down from its edge
       const isH = (i, j) => { const ci = Math.floor((bx0 + (i + 0.5) * S - x0) / CELL), cj = Math.floor((bz0 + (j + 0.5) * S - z0) / CELL); return ci >= 0 && cj >= 0 && ci < nx && cj < nz && !!is8[ci * nz + cj]; };
-      const face = (i0, j0, i1, j1) => { const h0 = hG(i0, j0), h1 = hG(i1, j1); if (Math.max(h0, h1) < 1.1) return; const N = Math.max(1, Math.ceil(Math.max(h0, h1) / 1.3)), xa = bx0 + i0 * S, za = bz0 + j0 * S, xb = bx0 + i1 * S, zb = bz0 + j1 * S;
+      const face = (i0, j0, i1, j1) => { const h0 = hG(i0, j0), h1 = hG(i1, j1); if (Math.max(h0, h1) < 1.1) return; const N = 12, xa = bx0 + i0 * S, za = bz0 + j0 * S, xb = bx0 + i1 * S, zb = bz0 + j1 * S;
         const pt = (x, z, h, k) => { const f = k / N, y = h * (1 - f), w = k ? 0.9 * Math.min(1, h / 3) : 0; return [x + (vn(x * 0.9 + 3, y * 0.7 + z * 0.9) - 0.5) * w, y - (k === N ? 0.2 : 0), z + (vn(z * 0.9 + 11, y * 0.7 + x * 0.9) - 0.5) * w]; }, wb = Math.min(O.early || 1e9, waveBeat(xa, za));
         for (let k = 0; k < N; k++) { const a = pt(xa, za, h0, k), b = pt(xb, zb, h1, k), c = pt(xb, zb, h1, k + 1), d = pt(xa, za, h0, k + 1);
-          for (const T of [[a, b, c], [a, c, d]]) { const hh = hash01(Math.floor(T[0][0] * 0.8 + k), Math.floor(T[0][2] * 0.8)); col.set([0xd8cdb8, 0xcabfa8, 0xe2d8c4, 0xbfb298][Math.floor(hh * 4)]).multiplyScalar(0.85 + 0.25 * hash01(T[1][0] * 3.1, T[2][1] * 1.7)); for (const Q of T) { ep.push(...Q); ec.push(col.r, col.g, col.b); ew.push(wb); } } } };
+          for (const T of [[a, c, b], [a, d, c]]) { const hh = hash01(Math.floor(T[0][0] * 0.8 + k), Math.floor(T[0][2] * 0.8)); void hh; for (const Q of T) { col.setScalar((0.6 + 0.4 * clamp(Q[1] / 3, 0, 1)) * (0.88 + 0.24 * vn(Q[0] * 0.8, Q[2] * 0.8 + Q[1] * 0.4))); ep.push(...Q); ec.push(col.r, col.g, col.b); ew.push(wb); } } } };
       for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { if (!isH(i, j)) continue;
         if (!isH(i - 1, j)) face(i, j, i, j + 1); if (!isH(i + 1, j)) face(i + 1, j + 1, i + 1, j); if (!isH(i, j - 1)) face(i + 1, j, i, j); if (!isH(i, j + 1)) face(i, j + 1, i + 1, j + 1); }
     }
     const mk = (pos, attrs, mat) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       for (const [k, v, n] of attrs) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-      if (!attrs.some(a => a[0] === 'normal')) geo.computeVertexNormals();
+      if (!attrs.some(a => a[0] === 'normal')) O.blend ? crease(geo, 60) : geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = !!O.shadow; m.frustumCulled = false; m.visible = false; this.root.add(m); store.push(m); return m;
     };
     if (gp.length) mk(gp, [['uv', guv, 2], ['aWb', gw, 1], ['normal', gnrm, 3]], gm);
-    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: O.blend ? THREE.DoubleSide : THREE.FrontSide })));
+    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(O.blend ? fieldRockM(0xc4bba8, 0.7) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.FrontSide })));
   }
 
   // ------------------------------------------------------------ placing things
@@ -4525,9 +4505,9 @@ export class World {
     meadowMk('mhead', petalsGeo(9, 0.15, 0.05, 0.35), new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }));
     meadowMk('mcup', petalsGeo(5, 0.14, 0.075, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.5, side: THREE.DoubleSide }));
     meadowMk('mmid', fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }));
-    meadowMk('msr', mossyRockGeo(1), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+    meadowMk('msr', crackRock(5, 14), fieldRockM(0xffffff, 0.45));
     meadowMk('mcap', mossCapGeo(), new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.95 }));
-    meadowMk('mpuff', geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
+    meadowMk('mpuff', geo('puff', clockGeo), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
     canyonMk('tuft', tuftGeo(), flatMat(0x7f9a4e));
     canyonMk('bush', PL.bushGeo(30, { W: 1.1, H: 1.2 }).leaves, paleLeafMat());   // (round 16: leaf cards on twigs, tinted per bush)
     const BG = bookGeos(), XG = boxGeos();
@@ -5252,14 +5232,14 @@ export class World {
   // tiles flick in under the line as it crosses, and are gone again (Jerry: there are gaps, but you go over them).
   liftStones() {
     const P = this.P, r = rng(3737), list = [], gaps = [];
-    const mat = this.liftMat = new THREE.MeshStandardMaterial({ color: 0xd2cabb, flatShading: true, vertexColors: true, roughness: 0.95, emissive: 0xffd49a, emissiveIntensity: 0 });
+    const mat = this.liftMat = rockFinish(new THREE.MeshStandardMaterial({ color: 0xd2cabb, vertexColors: true, roughness: 0.92, emissive: 0xffd49a, emissiveIntensity: 0 }), { dust: 0xc8c49a, dustK: 0.35, bump: 1.1, size: 3.2, crack: 0x5c5a4e, gain: 1.16 });
     const slopeOf = (i) => { const p = P[i], q = P[i + 1]; return q ? (liftAt(q.beat) - liftAt(p.beat)) / Math.max(0.01, (q.beat - p.beat) * MPB) : 0; };
     const stone = (x, z, along, across, dir, top, tilt, beat, corner) => {
       const H = top + 1.3, g = new THREE.Group(); g.position.set(x, top, z);
       if (dir === 'A') g.rotation.z = tilt; else g.rotation.x = -tilt;
       const m = mesh(liftGeo(Math.floor(r() * 4)), mat, 0, -H, 0); m.scale.set(dir === 'A' ? along : across, H, dir === 'A' ? across : along); m.rotation.y = (r() - 0.5) * 0.06; g.add(m);
       for (let j = 0, n = corner ? 2 : Math.floor(r() * 2); j < n; j++) {     // a tuft of moss on the top edge now and then
-        const c = mesh(clumpGeo(j), flatMatV(MOSS[j % MOSS.length]), (r() - 0.5) * along * 0.8, -0.04, (r() < 0.5 ? -1 : 1) * across * 0.42, false); c.scale.set(0.3, 0.14, 0.3); g.add(c);
+        const c = mesh(bladesGeo(1), meadowTuftMat(), (r() - 0.5) * along * 0.8, -0.05, (r() < 0.5 ? -1 : 1) * across * 0.44, false); c.scale.setScalar(0.3); g.add(c);
       }
       g.visible = false; this.root.add(g); list.push({ g, top, beat, k: 0 });
     };

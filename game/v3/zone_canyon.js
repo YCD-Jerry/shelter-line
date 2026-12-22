@@ -124,7 +124,7 @@ export function groundFinish(m) {
 
 // ---------------------------------------------------------------- shapes
 // normals of a soup of triangles: smooth where faces meet gently, sharp over an edge steeper than `deg`
-function crease(g, deg) {
+export function crease(g, deg) {
   const P = g.attributes.position.array, n = P.length / 9, F = new Float32Array(n * 3), N = new Float32Array(P.length), at = new Map(), cos = Math.cos(deg * Math.PI / 180);
   for (let i = 0; i < n; i++) { const o = i * 9, ax = P[o + 3] - P[o], ay = P[o + 4] - P[o + 1], az = P[o + 5] - P[o + 2], bx = P[o + 6] - P[o], by = P[o + 7] - P[o + 1], bz = P[o + 8] - P[o + 2];
     F[i * 3] = ay * bz - az * by; F[i * 3 + 1] = az * bx - ax * bz; F[i * 3 + 2] = ax * by - ay * bx;
