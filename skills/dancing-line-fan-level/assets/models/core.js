@@ -40,6 +40,7 @@ export const stopTweens = () => { TWEENS.length = 0; };
 // kin). makeArmchair({ colors: { cloth: 0x5f7f9a } }) swaps the main one; the kin follow with the same steps between them.
 let SWAP = null, SIG = '';
 export const paint = (c) => SWAP && SWAP.has(c) ? SWAP.get(c) : c;
+export const css = (c) => '#' + new THREE.Color(paint(c)).getHexString();        // the same for a colour drawn on a canvas
 export const sig = () => SIG;
 const _h = { h: 0, s: 0, l: 0 }, _g = { h: 0, s: 0, l: 0 }, _o = { h: 0, s: 0, l: 0 };
 function swapOf(names, over) {
@@ -192,6 +193,31 @@ export function bake(parts, col = false) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
 }
+
+// darker at the foot, lighter where it faces up: light baked into the corners of a plain shape
+export function shadeGeo(g, lo = 0.6, hi = 1.05, sky = 0.2) {
+  g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, n = g.attributes.normal, H = Math.max(1e-6, b.max.y - b.min.y), c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = (lo + (hi - lo) * Math.sqrt((p.getY(i) - b.min.y) / H)) * (1 - sky + sky * (0.5 + 0.5 * n.getY(i)));
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+}
+// thin things in vertex colours: grass, petals, stalks. strip(points, width(t), side, colour at the foot, colour at the tip, up: how far its light leans to the sky)
+export class Strips {
+  constructor() { this.P = []; this.N = []; this.C = []; this.I = []; }
+  strip(pts, w, side, c0, c1, up = 0.6) {
+    const a = new THREE.Color(paint(c0)), b = new THREE.Color(paint(c1)), n = pts.length - 1, d = V3(), q = V3(), s = V3(...(side.isVector3 ? side.toArray() : side)).normalize(), base = this.P.length / 3;
+    for (let i = 0; i <= n; i++) { const p = pts[i], t = i / n, W = typeof w === 'function' ? w(t) : w; d.set(...pts[Math.min(n, i + 1)]).sub(V3(...pts[Math.max(0, i - 1)])); q.crossVectors(d, s).normalize(); if (q.y < 0) q.negate(); q.multiplyScalar(1 - up); q.y += up; q.normalize(); _c.copy(a).lerp(b, t);
+      for (const k of [-1, 1]) { this.P.push(p[0] + s.x * W * k, p[1] + s.y * W * k, p[2] + s.z * W * k); this.N.push(q.x, q.y, q.z); this.C.push(_c.r, _c.g, _c.b); } }
+    for (let i = 0; i < n; i++) { const o = base + i * 2; this.I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } return this;
+  }
+  // a whole shape in one colour (tint(x, y, z) may shade it)
+  add(g, col, m = new THREE.Matrix4(), tint = null) { const p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color, b = this.P.length / 3, v = V3(); _c.set(paint(col)); _n3.getNormalMatrix(m);
+    for (let i = 0; i < p.count; i++) { const f = tint ? tint(p.getX(i), p.getY(i), p.getZ(i)) : 1; v.fromBufferAttribute(p, i).applyMatrix4(m); this.P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize(); this.N.push(v.x, v.y, v.z); this.C.push(_c.r * f * (k ? k.getX(i) : 1), _c.g * f * (k ? k.getY(i) : 1), _c.b * f * (k ? k.getZ(i) : 1)); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) this.I.push(b + g.index.getX(i)); else for (let i = 0; i < p.count; i++) this.I.push(b + i); return this; }
+  geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setIndex(this.I); g.computeBoundingSphere(); return g; }
+}
+// a blade has no back: both its sides are lit as the side that faces the sky (three would turn the back one's normal round, and half the grass would go black)
+export const bothSides = (m) => { m.side = THREE.DoubleSide; m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '')); }; m.customProgramCacheKey = () => 'bothSides'; return m; };
+export const strips = (wind = [0.06, 0.8], r = 0.8) => once('strips' + wind + r, () => setWind(bothSides(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r })), wind[0], 2, wind[1]));
 
 // ---------------------------------------------------------------- pictures and light
 export function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
