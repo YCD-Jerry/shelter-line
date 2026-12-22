@@ -36,6 +36,7 @@ import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL,
 import { glassFloor, glassUpdate, glassTap, glassReset, softCushion, cushionTex, makeBrassBed, makeDrawers, makeGlassTable, makeCushionNest, mirrorOf, mirrorMat } from './zone_glass.js';   // the glass room (bars 6-12)
 import { snowFinish, thaw, iceEdge, snowLand, snowLandUpdate, snowTap } from './zone_snowland.js';   // the snow country round the cave and under the aurora (bars 27-32)
 import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
+import * as MO from './zone_morning.js';   // her room's furniture and small things, modelled part by part (bars 1-5; the makers below use them wherever such a thing stands)
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
 import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, collapse } from './zone_rooms.js';   // walls for the rooms of bars 77-92
@@ -190,19 +191,12 @@ export function pillowGeo(w, h, d, pinch = 0.45, e2 = 0.22) {
   g.computeVertexNormals(); g.computeBoundingSphere(); GEO.set(key, g); return g;
 }
 // a book lying flat, 1.3 x 0.26 x 1.0: cover = two boards + a rounded spine; pages = the cream block + a gilt band
+const coverMat = (c) => mat(c, { vc: 1, r: 0.78 }), pagesMat = () => mat(0xffffff, { vc: 1, r: 0.7 });      // (shapes with their own shades in them: zone_morning.js)
 function bookGeos() {
-  if (GEO.has('bookCover')) return { cover: GEO.get('bookCover'), pages: GEO.get('bookPages') };
-  const board = new THREE.BoxGeometry(1.3, 0.035, 1.0);
-  const cover = mergeGeos([[board, 0, 0.1125, 0], [board, 0, -0.1125, 0], [rboxLite(1.3, 0.26, 0.08, 0.035), 0, 0, -0.47]]);
-  const pages = mergeGeos([[rboxLite(1.24, 0.19, 0.92, 0.02), 0, 0, 0.03], [new THREE.BoxGeometry(1.32, 0.012, 0.1), 0, 0.132, -0.33]]);
-  GEO.set('bookCover', cover); GEO.set('bookPages', pages); return { cover, pages };
+  return { cover: MO.bookCover(), pages: MO.bookPages() };
 }
 function boxGeos() {
-  if (GEO.has('boxBody')) return { body: GEO.get('boxBody'), lid: GEO.get('boxLid'), label: GEO.get('boxLabel') };
-  const body = rboxLite(1.36, 0.84, 1.06, 0.06).clone().translate(0, -0.08, 0);
-  const lid = rboxLite(1.46, 0.18, 1.16, 0.05).clone().translate(0, 0.41, 0);
-  const label = mergeGeos([[new THREE.BoxGeometry(0.5, 0.26, 0.02), 0, -0.06, 0.54], [new THREE.BoxGeometry(0.3, 0.08, 0.02), 0, -0.06, -0.54]]);
-  GEO.set('boxBody', body); GEO.set('boxLid', lid); GEO.set('boxLabel', label); return { body, lid, label };
+  return { body: MO.boxBody(), lid: MO.boxLid(), label: MO.boxLabel() };
 }
 let LETTERS = null;
 function letterTex(i) {
@@ -241,7 +235,7 @@ export function mat(color, o = {}) {
   if (!o.unique && MATS.has(key)) return MATS.get(key);
   const m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.8, metalness: o.m ?? 0,
     emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, transparent: o.op !== undefined, opacity: o.op ?? 1,
-    side: o.side ?? THREE.FrontSide, depthWrite: o.dw ?? true, map: o.map ?? null });
+    side: o.side ?? THREE.FrontSide, depthWrite: o.dw ?? true, map: o.map ?? null, vertexColors: !!o.vc });
   if (!o.unique) MATS.set(key, m);
   return m;
 }
@@ -270,23 +264,19 @@ export function glow(color, size, opacity = 1) {
 const WOODS = {};
 function woodTex(kind = 'room') {          // 'dome': pale ash planks for the floor of the glass rooms
   const [base, grain, seam] = kind === 'dome' ? [[214, 200, 186], '120,92,66', '96,74,54'] : [[192, 158, 130], '90,55,30', '70,40,25'];
-  return WOODS[kind] || (WOODS[kind] = canvasTex(1024, 1024, (g, W, H) => {
-    const r = rng(11), rows = 8, rh = H / rows;
+  return WOODS[kind] || (WOODS[kind] = canvasTex(1024, 1024, (g, W, H) => {       // boards: each its own shade, long figure, a knot here and there, a bright and a dark edge at every seam, two nails at each end
+    const r = rng(11), rows = 8, rh = H / rows, k0 = kind === 'dome' ? 0.6 : 1;
     for (let i = 0; i < rows; i++) {
-      let x = -r() * 400;
-      while (x < W) {
-        const L = 260 + r() * 420, v = 0.96 + r() * 0.07;
-        g.fillStyle = `rgb(${Math.round(base[0] * v)},${Math.round(base[1] * v)},${Math.round(base[2] * v)})`;
-        g.fillRect(x, i * rh, L, rh);
-        for (let k = 0; k < 7; k++) {          // grain
-          g.strokeStyle = `rgba(${grain},${0.015 + r() * 0.02})`; g.lineWidth = 1 + r() * 2;
-          const y = i * rh + 6 + r() * (rh - 12); g.beginPath(); g.moveTo(x, y);
-          g.bezierCurveTo(x + L * 0.3, y + (r() - 0.5) * 8, x + L * 0.7, y + (r() - 0.5) * 8, x + L, y + (r() - 0.5) * 6); g.stroke();
-        }
-        g.fillStyle = `rgba(${seam},.16)`; g.fillRect(x, i * rh, 2, rh);
-        x += L;
-      }
-      g.fillStyle = `rgba(${seam},.2)`; g.fillRect(0, i * rh, W, 2);
+      const cuts = []; let x = -r() * 400; while (x < W) { const L = 260 + r() * 420; cuts.push([x, L]); x += L; }
+      for (const [x0, L] of cuts) { const v = 1 + (r() - 0.5) * 0.17 * k0, warm = (r() - 0.5) * 12 * k0, y0 = i * rh; g.save(); g.beginPath(); g.rect(x0, y0, L, rh); g.clip();
+        g.fillStyle = `rgb(${Math.min(255, base[0] * v + warm) | 0},${Math.min(255, base[1] * v) | 0},${Math.min(255, base[2] * v - warm * 0.6) | 0})`; g.fillRect(x0, y0, L, rh);
+        const kn = r() < 0.4 ? [x0 + L * (0.2 + 0.6 * r()), y0 + rh * (0.25 + 0.5 * r()), 5 + r() * 6] : null, ph = r() * 6, am = 3 + r() * 7;
+        for (let q = -2; q < 26; q++) { const yy = y0 + (q + 0.5) / 24 * rh; g.strokeStyle = `rgba(${grain},${(0.035 + r() * 0.075) * k0})`; g.lineWidth = 0.8 + r() * 1.8; g.beginPath(); for (let u = 0; u <= 24; u++) { const X = x0 + u / 24 * L; let Y = yy + am * Math.sin(u * 0.32 + ph + q * 0.06) * Math.sin(q / 24 * Math.PI) + Math.sin(u * 0.9 + q) * 0.8; if (kn) { const dx = X - kn[0], dy = Y - kn[1], e = Math.exp(-(dx * dx) / (900 + kn[2] * 40)); Y += Math.sign(dy || 1) * (kn[2] + 5) * e * Math.exp(-Math.abs(dy) / 18); } g[u ? 'lineTo' : 'moveTo'](X, Y); } g.stroke(); }
+        if (kn) { for (let q = 0; q < 4; q++) { g.fillStyle = `rgba(${seam},${0.14 + q * 0.09})`; g.beginPath(); g.ellipse(kn[0], kn[1], kn[2] * (1.5 - q * 0.34), kn[2] * (0.95 - q * 0.2), 0.1, 0, 7); g.fill(); } }
+        const sh = g.createLinearGradient(0, y0, 0, y0 + rh); sh.addColorStop(0, 'rgba(255,240,215,.20)'); sh.addColorStop(0.05, 'rgba(255,240,215,.05)'); sh.addColorStop(0.9, 'rgba(60,25,12,0)'); sh.addColorStop(1, 'rgba(60,25,12,.20)'); g.fillStyle = sh; g.fillRect(x0, y0, L, rh); g.restore();
+        g.fillStyle = `rgba(${seam},.62)`; g.fillRect(x0, y0, 2.4, rh); g.fillStyle = 'rgba(255,240,215,.16)'; g.fillRect(x0 + 2.4, y0, 2, rh);
+        g.fillStyle = `rgba(${seam},.55)`; for (const nx of [x0 + 12, x0 + L - 10]) for (const ny of [0.24, 0.76]) { g.beginPath(); g.arc(nx, y0 + ny * rh, 2.3, 0, 7); g.fill(); } }
+      g.fillStyle = `rgba(${seam},.68)`; g.fillRect(0, i * rh, W, 2.6);
     }
   }));
 }
@@ -313,7 +303,7 @@ function makeBooks(r) {
   let y = 0;
   for (let i = 0; i < n; i++) {
     const w = 1.25 + r() * 0.4, d = 0.95 + r() * 0.25, h = 0.22 + r() * 0.12, b = new THREE.Group();
-    const bg = bookGeos(), cv = mesh(bg.cover, mat(BOOKS[Math.floor(r() * BOOKS.length)])), pg = mesh(bg.pages, mat(COL.cream));
+    const bg = bookGeos(), cv = mesh(bg.cover, coverMat(BOOKS[Math.floor(r() * BOOKS.length)])), pg = mesh(bg.pages, pagesMat());
     for (const o of [cv, pg]) o.scale.set(w / 1.3, h / 0.26, d / 1.0);
     b.add(cv, pg);
     b.position.y = y + h / 2; b.rotation.y = (r() - 0.5) * 0.35; y += h; g.add(b); books.push(b);
@@ -326,14 +316,13 @@ function makeBooks(r) {
   } };
 }
 
+let LAMPN = 0;                  // (which glaze: set back to 0 when a world is built, so a revive finds the same lamps)
 function makeLamp(r, scale = 1.0) {
   const g = new THREE.Group();
   const shadeM = mat(COL.cream, { unique: true, e: 0xffc58a, ei: 0, side: THREE.DoubleSide });
   const bulbM = mat(0xfff1d8, { unique: true, e: 0xffd9a0, ei: 0 });
-  g.add(mesh(cyl(0.34, 0.42, 0.14), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.07, 0));
-  g.add(mesh(cyl(0.05, 0.05, 1.15, 8), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.7, 0));
-  g.add(sc(mesh(sphere(12), bulbM, 0, 1.3, 0, false), 0.17));
-  g.add(mesh(cyl(0.36, 0.62, 0.7, 24, true), shadeM, 0, 1.52, 0));
+  g.add(MO.craft(MO.lampBaseGeo(LAMPN++)), mesh(MO.pleats(0.36, 0.62, 0.7), shadeM, 0, 1.52, 0));
+  g.add(sc(mesh(sphere(12), bulbM, 0, 1.45, 0, false), 0.15));
   const halo = glow(0xffc98e, 4.2, 0); halo.position.y = 1.4; g.add(halo);
   g.scale.setScalar(scale);
   let on = false;
@@ -347,47 +336,35 @@ function makeLamp(r, scale = 1.0) {
 }
 
 function makeCushion(r) {
-  const g = new THREE.Group(), c = r() < 0.5 ? COL.roseLight : COL.blush;
-  const body = mesh(pillowGeo(1.9, 0.7, 1.9), mat(c)); body.position.y = 0.35;
-  body.add(mesh(sphere(10), mat(COL.rose), 0, 0.34, 0, false)); body.children[0].scale.set(0.09, 0.05, 0.09);
+  const g = new THREE.Group(), c = r() < 0.5 ? 0 : 1;
+  const body = mesh(softCushion(1.9, 0.72, 1.9), mat(c ? 0xffffff : COL.blush, { map: cushionTex(c ? 1 : 3), r: 0.95 })); body.position.y = 0.35;
+  body.add(mesh(MO.pipingGeo(1.9, 0.72, 1.9), coverMat(COL.rose)));
   g.add(body); g.rotation.y = (r() - 0.5) * 0.4;
   return { g, w: 2.0, d: 2.0, h: 0.62, kind: 'cushion', react() {
     tween(0.45, k => { const s = 1 - 0.35 * Math.exp(-7 * k) * Math.cos(12 * k); body.scale.set(2 - s, s, 2 - s); body.position.y = 0.31 * s; });
   } };
 }
 
+let FLOWERN = 0;
 function makeFlower(r) {
-  const g = new THREE.Group();
-  g.add(mesh(cyl(0.42, 0.32, 0.75, 18), mat(COL.white), 0, 0.375, 0));
-  g.add(mesh(cyl(0.38, 0.38, 0.05, 18), mat(0x5a4636), 0, 0.73, 0));
-  const stem = mesh(cyl(0.04, 0.04, 0.9, 6), mat(COL.sage), 0, 1.15, 0, false); g.add(stem);
-  for (const s2 of [-1, 1]) { const lf = mesh(sphere(10), mat(0x8fa07e), s2 * 0.2, 1.05 + (s2 > 0 ? 0.15 : 0), 0, false); lf.scale.set(0.24, 0.05, 0.1); lf.rotation.z = s2 * 0.5; g.add(lf); }
-  const head = new THREE.Group(); head.position.y = 1.62; g.add(head);
-  const pc = r() < 0.5 ? COL.blush : 0xf6e6e0;
-  const petals = [];
-  for (let i = 0; i < 6; i++) {
-    const a = i / 6 * Math.PI * 2, p = mesh(sphere(10), mat(pc), Math.cos(a) * 0.26, 0, Math.sin(a) * 0.26);
-    p.scale.set(0.24, 0.1, 0.24); p.visible = false; head.add(p); petals.push(p);
-  }
-  const bud = mesh(sphere(10), mat(COL.rose), 0, 0, 0); bud.scale.setScalar(0.17); head.add(bud);
+  const g = new THREE.Group(), v = r() < 0.5 ? 0 : 1;
+  g.add(MO.craft(MO.potGeo(v + (FLOWERN++ % 2) * 2)));
+  // the flower waits in bud (its petals drawn up round the eye) and opens on the tap
+  const head = new THREE.Group(); head.position.y = 1.6; g.add(head);
+  const pet = MO.craft(MO.bloomGeo(v)), eye = MO.craft(MO.eyeGeo()); pet.scale.set(0.26, 2.6, 0.26); eye.position.y = 0.02; eye.scale.setScalar(0.6); head.add(pet, eye); head.rotation.x = 0.12;
   let open = false;
   return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() {
-    if (!open) { open = true; petals.forEach((p, i) => tween(0.4, k => { p.visible = true; const s = Math.max(0.001, ease.back(k)); p.scale.set(0.24 * s, 0.1 * s, 0.24 * s); }, i * 0.025)); bud.material = mat(COL.ochre); }
+    if (!open) { open = true; tween(0.55, k => { const e = ease.back(k), s = lerp(0.26, 1, e); pet.scale.set(s, lerp(2.6, 1, k), s); pet.rotation.y = 0.5 * e; eye.scale.setScalar(lerp(0.6, 1, k)); }); }
     // (once open it stays open: no twitch on later taps)
   } };
 }
 
+let CHESTN = 0;
 function makeChest(r) {
-  const g = new THREE.Group(), W = 3.4, D = 1.9, H = 2.7;
-  g.add(mesh(rbox(W, H, D, 0.1), mat(COL.woodDark), 0, H / 2 + 0.15, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(mesh(rbox(0.22, 0.3, 0.22, 0.05), mat(COL.woodDark), sx * (W / 2 - 0.2), 0.15, sz * (D / 2 - 0.2)));
+  const g = new THREE.Group(), W = 3.4, D = 1.9, H = 2.7, v = CHESTN++ % 4;       // walnut, cream, sage, rose
+  g.add(MO.craft(MO.chestGeo(v)));
   const drawers = [];
-  for (let i = 0; i < 3; i++) {
-    const dr = new THREE.Group(); dr.position.set(0, 0.62 + i * 0.8, D / 2 - 0.02);
-    dr.add(mesh(rbox(W - 0.3, 0.66, 0.16, 0.05), mat(COL.woodMid)));
-    for (const sx of [-0.7, 0.7]) dr.add(sc(mesh(sphere(10), mat(COL.brass, { r: 0.3, m: 0.7 }), sx, 0, 0.12, false), 0.09));
-    g.add(dr); drawers.push(dr);
-  }
+  for (let i = 0; i < 3; i++) { const dr = MO.craft(MO.drawerGeo(v)); dr.position.set(0, 0.83 + i * 0.755, D / 2 - 0.02); g.add(dr); drawers.push(dr); }
   // something small on top
   const top = r() < 0.5 ? makeFlower(r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g);
   let next = 0;
@@ -403,8 +380,8 @@ function makeChest(r) {
 function makeDomino(r) {
   const g = new THREE.Group(), pivot = new THREE.Group(); g.add(pivot);
   const L = 1.35, T = 0.26, H = 1.9, c = BOOKS[Math.floor(r() * BOOKS.length)];
-  const b = mesh(rbox(L, H, T, 0.05), mat(c), 0, H / 2, -T / 2);
-  b.add(mesh(rbox(L - 0.06, H - 0.12, T * 0.7, 0.03), mat(COL.cream), 0, 0.03, -0.02));
+  const b = new THREE.Group(), bg = bookGeos(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, H / 1.3, 0), new THREE.Vector3(0, 0, T / 0.26), new THREE.Vector3(L, 0, 0)); b.position.set(0, H / 2, -T / 2);     // (the book of the heaps, stood on end)
+  for (const o of [mesh(bg.cover, coverMat(c)), mesh(bg.pages, pagesMat())]) { M.decompose(o.position, o.quaternion, o.scale); b.add(o); }
   pivot.add(b);                 // pivot on the bottom edge at local z = 0; falls toward -z
   return { g, w: L, d: T, h: H, fallD: H, kind: 'domino', pivot, react() {
     tween(0.3, k => { b.scale.setScalar(1 + 0.08 * Math.sin(Math.PI * k)); });
@@ -470,28 +447,9 @@ function makePendant(r, y = 4.4, style = 'amber') {
 }
 
 // ---- hero pieces
-function makeBed() {
-  const g = new THREE.Group(), L = 12.5, W = 8.6;      // long side along local x, headboard at -x
-  const iron = mat(0x3b3434, { r: 0.45, m: 0.5 });
-  g.add(mesh(rbox(L, 0.9, W, 0.12), mat(COL.woodDark), 0, 0.75, 0));
-  g.add(mesh(rbox(L - 0.3, 1.0, W - 0.3, 0.4), mat(COL.cream), 0, 1.6, 0));
-  // duvet: dusty rose, thrown back toward the foot
-  const duvet = mesh(rbox(L * 0.62, 0.7, W + 0.2, 0.34), mat(COL.rose), L * 0.19, 2.25, 0); g.add(duvet);
-  const fold = mesh(rbox(1.3, 0.8, W + 0.1, 0.38), mat(COL.roseLight), L * 0.19 - L * 0.31 + 0.3, 2.35, 0); g.add(fold);
-  // pillows (one checked, like the film)
-  const pc = mesh(rbox(2.0, 0.85, 3.4, 0.4), mat(0xffffff, { map: checkTex() }), -L / 2 + 1.6, 2.4, -1.9); pc.rotation.z = 0.25; g.add(pc);
-  const pw = mesh(rbox(2.0, 0.85, 3.4, 0.4), mat(COL.blush), -L / 2 + 1.7, 2.35, 1.8); pw.rotation.z = 0.2; g.add(pw);
-  // iron headboard and footboard rails
-  for (const [x, h] of [[-L / 2 - 0.1, 4.2], [L / 2 + 0.1, 2.9]]) {
-    for (const s of [-1, 1]) g.add(mesh(cyl(0.12, 0.12, h, 10), iron, x, h / 2, s * (W / 2)));
-    g.add(rx(mesh(cyl(0.09, 0.09, W, 10), iron, x, h - 0.1, 0), Math.PI / 2));
-    g.add(rx(mesh(cyl(0.07, 0.07, W, 10), iron, x, h * 0.62, 0), Math.PI / 2));
-    for (let i = 1; i < 7; i++) g.add(mesh(cyl(0.04, 0.04, h * 0.4, 6), iron, x, h * 0.8 - 0.1, -W / 2 + i * W / 7));
-    for (const s of [-1, 1]) g.add(sc(mesh(sphere(10), mat(COL.brass, { r: 0.3, m: 0.7 }), x, h + 0.1, s * W / 2), 0.2));
-  }
-  return { g, w: L + 0.5, d: W + 0.4, h: 4.3, kind: 'bed', react() {
-    tween(0.5, k => { const s = 1 + 0.06 * Math.exp(-6 * k) * Math.sin(14 * k); duvet.scale.y = s; fold.scale.y = s; pc.rotation.x = 0.1 * Math.exp(-5 * k) * Math.sin(12 * k); });
-  } };
+function makeBed() {       // the same iron and brass bed as in the glass room after it (zone_glass.js), at the room's size
+  const g = new THREE.Group(), b = makeBrassBed(rng(4), { mesh, mat, rbox, rboxLite, pillowGeo, tween }); b.g.scale.setScalar(1.52); g.add(b.g);
+  return { g, w: 13, d: 9, h: 4.3, kind: 'bed', react: () => b.react() };
 }
 
 // the bear, after the film (Jerry, 2026-12-17: "那个熊应该长这样"): a sewn tan plush sitting with its legs out. A big
@@ -617,15 +575,21 @@ function makeGem() {
 
 // ---- the room's corners: a few big, finished pieces (each one a small scene of its own)
 let RUGS = null;
-function rugTex(k) {
-  RUGS = RUGS || [
-    canvasTex(256, 256, (g, W) => { g.fillStyle = '#b97f8c'; g.fillRect(0, 0, W, W); g.strokeStyle = '#f0e2d2'; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, W - 28);
-      g.lineWidth = 3; g.strokeRect(30, 30, W - 60, W - 60); g.fillStyle = '#e9cdbf';
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.save(); g.translate(64 + i * 43, 64 + j * 43); g.rotate(Math.PI / 4); g.fillRect(-7, -7, 14, 14); g.restore(); } }),
-    canvasTex(256, 256, (g, W) => { g.fillStyle = '#efe4d2'; g.fillRect(0, 0, W, W);
-      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#a7b29a' : '#d7b9a8'; g.fillRect(0, 20 + i * 28, W, 10); } }),
-    canvasTex(256, 256, (g, W) => { g.fillStyle = '#f2e6d8'; g.fillRect(0, 0, W, W);
-      for (const [rr, c] of [[118, '#c98f9b'], [100, '#f2e6d8'], [84, '#c98f9b'], [60, '#e8c9c4'], [30, '#b97f8c']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, rr, 0, 7); g.fill(); } }),
+function rugTex(k) {        // woven: knots all over, a border, a field of its own; each is drawn once and laid whole
+  if (RUGS) return RUGS[k % RUGS.length];
+  const knots = (g, W, n = 26000) => { const r = rng(90); for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.5 ? `rgba(60,24,30,${0.03 + r() * 0.07})` : `rgba(255,246,230,${0.03 + r() * 0.07})`; g.fillRect(r() * W | 0, r() * W | 0, 1 + r() * 2, 3); } for (let y = 0; y < W; y += 4) { g.fillStyle = 'rgba(50,20,30,.05)'; g.fillRect(0, y, W, 1); } };
+  const lozenge = (g, x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - a, y); g.lineTo(x, y - b); g.lineTo(x + a, y); g.lineTo(x, y + b); g.fill(); };
+  RUGS = [
+    // an old rose carpet: a lattice of flowers in the field, a medallion, a running border
+    canvasTex(512, 512, (g, W) => { g.fillStyle = '#a8606e'; g.fillRect(0, 0, W, W); g.fillStyle = '#ecd9c0'; g.fillRect(14, 14, W - 28, W - 28); g.fillStyle = '#5f7488'; g.fillRect(22, 22, W - 44, W - 44); g.fillStyle = '#ecd9c0'; g.fillRect(66, 66, W - 132, W - 132); g.fillStyle = '#b9717d'; g.fillRect(74, 74, W - 148, W - 148);
+      for (let i = 0; i < 14; i++) for (const [x, y] of [[44 + i * 32.6, 44], [44 + i * 32.6, W - 44], [44, 44 + i * 32.6], [W - 44, 44 + i * 32.6]]) { lozenge(g, x, y, 13, 13, '#e6b98a'); lozenge(g, x, y, 7, 7, '#a8606e'); }
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = 98 + i * 39.5, y = 98 + j * 39.5; if (Math.hypot(x - 256, y - 256) < 104) continue; g.fillStyle = (i + j) % 2 ? '#e8c9b4' : '#d79aa0'; for (let q = 0; q < 6; q++) { g.beginPath(); g.ellipse(x + Math.cos(q * 1.047) * 6.5, y + Math.sin(q * 1.047) * 6.5, 5, 3.4, q * 1.047, 0, 7); g.fill(); } g.fillStyle = '#f3dfa8'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+      for (const [R, c] of [[98, '#ecd9c0'], [90, '#5f7488'], [66, '#e6b98a'], [58, '#a8606e'], [30, '#ecd9c0'], [18, '#5f7488']]) { g.fillStyle = c; g.beginPath(); for (let q = 0; q <= 96; q++) { const a = q / 96 * 6.2832, d = R * (1 + 0.09 * Math.cos(a * 12)); g.lineTo(256 + Math.cos(a) * d, 256 + Math.sin(a) * d); } g.fill(); } knots(g, W); }),
+    // a flat-woven runner: bands of cream, sage and clay with small lozenges between them
+    canvasTex(512, 512, (g, W) => { g.fillStyle = '#efe4d2'; g.fillRect(0, 0, W, W); let y = 14; const B = [[26, '#a7b29a'], [8, '#efe4d2'], [10, '#c98f7c'], [40, 0], [10, '#c98f7c'], [8, '#efe4d2'], [26, '#7f94a6'], [36, '#efe4d2']]; for (let n = 0; y < W - 20; n++) { const [h, c] = B[n % B.length]; if (c) { g.fillStyle = c; g.fillRect(0, y, W, h); } else for (let i = 0; i < 17; i++) { lozenge(g, 15 + i * 30.2, y + 20, 14, 18, i % 2 ? '#c98f7c' : '#8d9c86'); lozenge(g, 15 + i * 30.2, y + 20, 7, 9, '#f6ecdc'); } y += h; } knots(g, W); }),
+    // a round braided rug: coils of cloth, each laid over the next
+    canvasTex(512, 512, (g, W) => { g.fillStyle = '#c98f9b'; g.fillRect(0, 0, W, W); const C = ['#c98f9b', '#f2e6d8', '#e8c9c4', '#b97f8c', '#f2e6d8', '#d9a7a6', '#8fa0b0', '#f2e6d8']; for (let i = 0; i < 16; i++) { const R = 254 - i * 16, n = Math.max(6, Math.round(R * 0.36)); g.fillStyle = C[i % C.length]; g.beginPath(); g.arc(256, 256, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(80,36,46,.28)'; g.lineWidth = 2; g.beginPath(); g.arc(256, 256, R, 0, 7); g.stroke();
+        g.strokeStyle = 'rgba(80,36,46,.22)'; g.lineWidth = 2; for (let q = 0; q < n; q++) { const a = q / n * 6.2832, b = a + 9 / Math.max(R, 9); g.beginPath(); g.moveTo(256 + Math.cos(a) * R, 256 + Math.sin(a) * R); g.lineTo(256 + Math.cos(b) * (R - 15), 256 + Math.sin(b) * (R - 15)); g.stroke(); } } knots(g, W, 9000); }),
   ];
   return RUGS[k % RUGS.length];
 }
@@ -634,12 +598,13 @@ function rug(w, d, k, round = false) {
   const m = mat(0xffffff, { map: rugTex(k), r: 0.95 });
   const o = round ? new THREE.Mesh(geo('rugR', () => new THREE.CylinderGeometry(0.5, 0.5, 0.06, 48)), m) : new THREE.Mesh(rbox(w, 0.06, d, 0.03), m);
   if (round) o.scale.set(w, 1, d);
+  else { const F = mesh(geo(`fringe${w},${d}`, () => { const P = [], n = Math.round(d / 0.09); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const z = (i + 0.5) / n * d - d / 2, x = s * w / 2, e = 0.03 * Math.sin(i * 2.7); P.push(x, 0.01, z - 0.022, x + s * 0.3, -0.015, z + e, x, 0.01, z + 0.022); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); return g; }), mat(0xf3e6d2, { r: 0.95, side: THREE.DoubleSide }), 0, 0, 0, false); o.add(F); }
   o.position.y = 0.03; o.receiveShadow = true; return o;
 }
 function lampHead(color = COL.cream) {   // a cone shade with a warm inside and a glow
   const g = new THREE.Group();
   const shadeM = mat(color, { unique: true, e: 0xffc58a, ei: 0.12, side: THREE.DoubleSide });
-  g.add(mesh(cyl(0.3, 0.62, 0.62, 22, true), shadeM, 0, 0, 0));
+  g.add(mesh(MO.pleats(0.3, 0.62, 0.62), shadeM, 0, 0, 0));
   const bulb = mesh(sphere(10), mat(0xfff1d8, { e: 0xffd9a0, ei: 2.0 }), 0, -0.12, 0, false); bulb.scale.setScalar(0.14); g.add(bulb);
   const halo = glow(0xffc98e, 3.2, 0.45); halo.position.y = -0.2; g.add(halo);
   g.userData = { shadeM, halo };
@@ -650,61 +615,36 @@ function flare(head) {
   tween(0.5, k => { const a = Math.exp(-5 * k); shadeM.emissiveIntensity = 0.12 + 0.6 * a; halo.material.opacity = 0.45 + 0.5 * a; });
 }
 function makeChair(cushion = COL.rose) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid);
-  for (const sx of [-0.7, 0.7]) for (const sz of [-0.7, 0.7]) g.add(mesh(rbox(0.18, 1.5, 0.18, 0.05), wood, sx, 0.75, sz));
-  g.add(mesh(rbox(1.8, 0.2, 1.8, 0.06), wood, 0, 1.55, 0));
-  g.add(mesh(rbox(1.6, 0.24, 1.6, 0.1), mat(cushion), 0, 1.75, 0));
-  g.add(mesh(rbox(1.8, 1.9, 0.18, 0.06), wood, 0, 2.55, 0.81));
-  for (const sx of [-0.7, 0.7]) g.add(mesh(rbox(0.18, 1.9, 0.18, 0.05), wood, sx, 2.5, 0.81));
+  const g = new THREE.Group(), v = cushion === COL.rose ? 0 : 1; g.add(MO.craft(MO.chairGeo(v)));
+  const pad = mesh(softCushion(1.6, 0.34, 1.5), mat(v ? 0xffffff : COL.blush, { map: cushionTex(v ? 1 : 3), r: 0.95 }), 0, 1.76, 0); pad.add(mesh(MO.pipingGeo(1.6, 0.34, 1.5), coverMat(cushion))); g.add(pad);
   return g;
 }
 function makeDeskCorner(r) {
-  const g = new THREE.Group(), wood = mat(COL.woodMid), dark = mat(COL.woodDark);
+  const g = new THREE.Group();
   g.add(rug(6.4, 5.4, 1));
-  const desk = new THREE.Group(); desk.position.z = -1.0; g.add(desk);
-  desk.add(mesh(rbox(4.6, 0.24, 2.2, 0.06), wood, 0, 2.5, 0));
-  for (const sx of [-2.05, 2.05]) for (const sz of [-0.9, 0.9]) desk.add(mesh(rbox(0.2, 2.4, 0.2, 0.05), dark, sx, 1.2, sz));
-  desk.add(mesh(rbox(1.4, 1.5, 2.0, 0.06), wood, 1.45, 1.6, 0));
-  for (const y of [1.2, 1.9]) { desk.add(mesh(rbox(1.2, 0.55, 0.1, 0.03), mat(COL.cream), 1.45, y, 1.02, false)); desk.add(sc(mesh(sphere(8), mat(COL.brass, { r: 0.3, m: 0.7 }), 1.45, y, 1.1, false), 0.07)); }
-  // laptop, open, its screen softly lit
-  const lap = new THREE.Group(); lap.position.set(-0.6, 2.62, 0.15); lap.rotation.y = 0.15; desk.add(lap);
-  lap.add(mesh(rbox(1.5, 0.08, 1.05, 0.03), mat(0xd9d4cf, { r: 0.4, m: 0.3 })));
-  const scr = mesh(rbox(1.5, 0.95, 0.06, 0.03), mat(0xd9d4cf, { r: 0.4, m: 0.3 }), 0, 0.47, -0.5); scr.rotation.x = -0.25; lap.add(scr);
-  scr.add(mesh(rbox(1.35, 0.8, 0.02, 0.01), mat(0x2a3140, { unique: true, e: 0x9fd8ff, ei: 0.25 }), 0, 0, 0.035, false));
-  // desk lamp on an arm
-  const arm = new THREE.Group(); arm.position.set(1.7, 2.62, -0.5); desk.add(arm);
-  arm.add(mesh(cyl(0.3, 0.36, 0.12, 18), dark, 0, 0.06, 0));
-  const a1 = mesh(cyl(0.05, 0.05, 1.3, 8), mat(COL.brass, { r: 0.3, m: 0.7 }), -0.2, 0.7, 0, false); a1.rotation.z = 0.35; arm.add(a1);
-  const a2 = mesh(cyl(0.05, 0.05, 1.0, 8), mat(COL.brass, { r: 0.3, m: 0.7 }), -0.55, 1.4, 0, false); a2.rotation.z = -1.0; arm.add(a2);
-  const head = lampHead(COL.sage); head.position.set(-0.95, 1.5, 0); head.rotation.z = 0.5; head.scale.setScalar(0.75); arm.add(head);
-  const bk = makeBooks(r); bk.g.scale.setScalar(0.62); bk.g.position.set(0.95, 2.62, 0.3); desk.add(bk.g);
-  desk.add(mesh(cyl(0.18, 0.16, 0.36, 14), mat(COL.roseLight), 0.4, 2.8, 0.55));
+  const desk = new THREE.Group(); desk.position.z = -1.0; g.add(desk); desk.add(MO.craft(MO.deskGeo()));
+  // the laptop's screen, open, her drawing on it, softly lit
+  const lap = new THREE.Group(); lap.position.set(-0.6, 2.67, 0.2); lap.rotation.y = 0.15; desk.add(lap);
+  const scr = mesh(MO.box(1.5, 0.95, 0.05, 0.03), mat(0xd9d4cf, { r: 0.4, m: 0.3 }), 0, 0.47, -0.62); scr.rotation.x = -0.25; lap.add(scr);
+  scr.add(mesh(geo('lapscr', () => new THREE.PlaneGeometry(1.38, 0.82)), geo('lapscrM', () => new THREE.MeshStandardMaterial({ color: 0x55525a, map: MO.screenTex(), emissive: 0xffffff, emissiveMap: MO.screenTex(), emissiveIntensity: 0.55, roughness: 0.3 })), 0, 0.01, 0.028, false));
+  // its lamp, on two jointed arms
+  const arm = new THREE.Group(); arm.position.set(1.9, 2.62, -0.35); arm.rotation.y = 0.5; desk.add(arm); arm.add(MO.craft(MO.armLampGeo()));
+  const head = lampHead(COL.sage); head.position.set(-1.05, 1.5, 0); head.rotation.z = 0.5; head.scale.setScalar(0.62); arm.add(head);
+  const bk = makeBooks(r); bk.g.scale.setScalar(0.5); bk.g.position.set(-1.75, 2.62, -0.15); desk.add(bk.g);
   const chair = makeChair(r() < 0.5 ? COL.rose : COL.sage); chair.position.set(-0.4, 0, 1.15); chair.rotation.y = 0.25; g.add(chair);
   return { g, w: 5.2, d: 4.8, h: 3.4, kind: 'desk', react() { flare(head); bk.react(); } };
 }
 function makeReadingNook(r) {
-  const g = new THREE.Group(), c = r() < 0.6 ? COL.rose : COL.sage, cm = mat(c), dark = mat(COL.woodDark);
+  const g = new THREE.Group(), v = r() < 0.6 ? 0 : 1;
   g.add(rug(6.6, 4.6, 2, true));
-  const chair = new THREE.Group(); g.add(chair);
-  for (const sx of [-1.1, 1.1]) for (const sz of [-1.0, 1.0]) chair.add(mesh(rbox(0.22, 0.4, 0.22, 0.06), dark, sx, 0.2, sz));
-  chair.add(mesh(rbox(2.9, 0.9, 2.6, 0.35), cm, 0, 0.8, 0));
-  const seat = mesh(rbox(2.0, 0.42, 1.9, 0.2), mat(COL.blush), 0, 1.42, 0.25); chair.add(seat);
-  chair.add(mesh(rbox(2.9, 2.3, 0.7, 0.33), cm, 0, 2.0, -0.95));
-  for (const sx of [-1.15, 1.15]) chair.add(mesh(rbox(0.62, 1.55, 2.6, 0.28), cm, sx, 1.45, 0));
-  const pil = mesh(rbox(1.0, 0.85, 0.3, 0.15), mat(0xffffff, { map: checkTex() }), 0.45, 2.0, -0.45); pil.rotation.z = 0.3; chair.add(pil);
+  const chair = new THREE.Group(); g.add(chair); chair.add(MO.craft(MO.armchairGeo(v)));
+  const seat = MO.craft(MO.seatGeo(v)); seat.position.set(0, 1.1, 0.24); chair.add(seat);
+  const pil = mesh(softCushion(1.15, 0.5, 1.15), mat(0xffffff, { map: cushionTex(v), r: 0.95 }), 0.38, 1.86, -0.32); pil.rotation.set(1.15, 0, -0.25, 'YXZ'); chair.add(pil);
   chair.rotation.y = 0.12;
-  // tall floor lamp
-  const fl = new THREE.Group(); fl.position.set(-2.4, 0, -0.9); g.add(fl);
-  fl.add(mesh(cyl(0.42, 0.5, 0.12, 20), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 0.06, 0));
-  fl.add(mesh(cyl(0.05, 0.05, 4.4, 8), mat(COL.brass, { r: 0.35, m: 0.6 }), 0, 2.3, 0));
+  // a tall lamp behind it, a small round table with tea and an open book
+  const fl = new THREE.Group(); fl.position.set(-2.4, 0, -0.9); g.add(fl); fl.add(MO.craft(MO.floorLampGeo()));
   const head = lampHead(COL.cream); head.position.y = 4.6; head.scale.setScalar(1.35); fl.add(head);
-  // round side table with a cup and an open book
-  const st = new THREE.Group(); st.position.set(2.3, 0, -0.5); g.add(st);
-  st.add(mesh(cyl(0.75, 0.75, 0.1, 28), mat(COL.white), 0, 1.7, 0));
-  st.add(mesh(cyl(0.08, 0.1, 1.65, 10), mat(COL.white), 0, 0.85, 0));
-  st.add(mesh(cyl(0.45, 0.5, 0.08, 20), mat(COL.white), 0, 0.04, 0));
-  st.add(mesh(cyl(0.17, 0.14, 0.26, 14), mat(COL.cream), 0.25, 1.88, 0.1));
-  const ob = mesh(rbox(0.9, 0.06, 0.6, 0.02), mat(COL.cream), -0.15, 1.79, -0.15); ob.rotation.y = 0.5; st.add(ob);
+  const st = MO.craft(MO.teaTableGeo()); st.position.set(2.3, 0, -0.5); g.add(st);
   return { g, w: 6.4, d: 3.8, h: 5.2, kind: 'nook', react() {
     flare(head);
     tween(0.4, k => { const sq = 1 - 0.25 * Math.exp(-7 * k) * Math.cos(12 * k); seat.scale.set(2 - sq, sq, 1); });
@@ -725,45 +665,21 @@ function leafGeo(len, wid, droop = 0.4, fold = 0.3) {
 // a big potted plant (fiddle-leaf / rubber-plant kind): a few stems from the pot, broad leaves up them, the lower ones
 // spreading and drooping, the top ones held up; leaves of a few greens
 function makeBigPlant(r) {
-  const g = new THREE.Group();
-  g.add(mesh(cyl(0.8, 0.62, 1.4, 22), mat(COL.cream), 0, 0.7, 0));
-  g.add(mesh(cyl(0.82, 0.82, 0.22, 22), mat(COL.roseLight), 0, 1.05, 0));
-  g.add(mesh(cyl(0.72, 0.72, 0.06, 22), mat(0x5a4636), 0, 1.38, 0));
-  const leaves = new THREE.Group(); leaves.position.y = 1.4; g.add(leaves);
-  const greens = [0x5e9a55, 0x4f8a4b, 0x6aa95e, 0x58924f].map(c => mat(c, { side: THREE.DoubleSide, r: 0.55 }));
-  const stemM = mat(0x5d7a45), stems = 3 + Math.floor(r() * 2);
-  for (let s2 = 0; s2 < stems; s2++) {
-    const H = 2.2 + r() * 1.6, lean = 0.1 + r() * 0.22, a0 = s2 / stems * 6.28 + r() * 0.8;
-    const stem = new THREE.Group(); stem.rotation.set(Math.cos(a0) * lean, 0, Math.sin(a0) * lean); leaves.add(stem);
-    stem.add(mesh(cyl(0.04, 0.06, H, 6), stemM, 0, H / 2, 0, false));
-    const n = 4 + Math.floor(r() * 3);
-    for (let i = 0; i < n; i++) {
-      const t = 0.35 + 0.65 * (i / (n - 1)), lf = new THREE.Group(); lf.position.y = H * t; lf.rotation.y = i * 2.4 + a0; stem.add(lf);
-      const len = 0.75 + 0.35 * r() + (1 - t) * 0.25, out = 1.25 - t * 0.85;      // low leaves spread out, top ones stand up
-      const blade = mesh(leafGeo(1, 0.55, 0.35 + (1 - t) * 0.3, 0.28), greens[(i + s2) % 4], 0, 0, 0, true);
-      blade.scale.setScalar(len); blade.rotation.x = out; lf.add(blade);
-    }
-  }
+  const g = new THREE.Group(); g.add(MO.craft(MO.basketGeo()));
+  const st = [], stems = 3 + Math.floor(r() * 2);
+  for (let s2 = 0; s2 < stems; s2++) { const H = 2.2 + r() * 1.6, lean = 0.1 + r() * 0.22, a = s2 / stems * 6.28 + r() * 0.8, L = [], n = 4 + Math.floor(r() * 3); for (let i = 0; i < n; i++) L.push(0.95 + 0.4 * r()); st.push({ H, lean, a, L }); }
+  const leaves = MO.craft(MO.leavesGeo(st)); leaves.position.y = 1.3; g.add(leaves);
   g.scale.setScalar(1.15);
   return { g, w: 3.0, d: 3.0, h: 5, kind: 'plant', react() {
     tween(0.6, k => { leaves.rotation.y = Math.sin(k * Math.PI * 3) * 0.12 * (1 - k); leaves.scale.setScalar(1 + 0.08 * Math.sin(Math.PI * k)); });
   } };
 }
 function makeToyPile(r) {
-  const g = new THREE.Group(), cols = [COL.roseLight, COL.cream, COL.slate, COL.ochre, COL.sage, COL.blush];
-  g.add(rug(4.2, 4.2, 0, false));
-  const blocks = [];
-  for (let i = 0; i < 7; i++) {
-    const s = 0.75 + r() * 0.3, b = mesh(rbox(s, s, s, 0.08), mat(cols[i % cols.length]), (r() - 0.5) * 2.4, 0, (r() - 0.5) * 2.4);
-    b.position.y = s / 2; b.rotation.y = r() * 1.5; g.add(b); blocks.push(b);
-  }
-  // a little tower of three
-  for (let k = 0; k < 3; k++) { const b = mesh(rbox(0.85, 0.85, 0.85, 0.08), mat(cols[(k + 2) % cols.length]), -1.2, 0.43 + k * 0.85, -1.0); b.rotation.y = k * 0.3; g.add(b); }
-  const ball = new THREE.Group(); ball.position.set(1.1, 0.65, 0.9); g.add(ball);
-  ball.add(mesh(geo('hemiT', () => new THREE.SphereGeometry(0.65, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), mat(COL.rose)));
-  ball.add(mesh(geo('hemiB', () => new THREE.SphereGeometry(0.65, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), mat(COL.cream)));
+  const g = new THREE.Group(); for (let i = 0; i < 28; i++) r();      // (the numbers its loose blocks used to take: what is laid out after it stays where it was)
+  g.add(rug(4.2, 4.2, 0, false), MO.craft(MO.toysGeo()));
+  const ball = new THREE.Group(); ball.position.set(1.15, 0.62, 1.35); g.add(ball); const bs = mesh(ballGeo(), mat(0xffffff, { vc: 1, r: 0.45 })); bs.scale.setScalar(1.05); bs.rotation.set(0.5, 0, 0.6); ball.add(bs);
   return { g, w: 3.6, d: 3.6, h: 2.6, kind: 'toys', react() {
-    tween(0.45, k => { ball.position.y = 0.65 + Math.sin(Math.PI * k) * 1.2; ball.rotation.x = k * 3; });
+    tween(0.45, k => { ball.position.y = 0.62 + Math.sin(Math.PI * k) * 1.2; ball.rotation.x = k * 3; });
   } };
 }
 
@@ -810,24 +726,23 @@ function makeTelescope(r) {
 }
 // an open bookcase (back, sides, top, shelves); its books are collected for one instanced mesh
 function buildCase(g, r, W, H, D, books) {
-  const dark = mat(COL.woodDark), mid2 = mat(COL.woodMid);
-  g.add(mesh(rbox(W, H, 0.14, 0.04), mid2, 0, H / 2, -D / 2 + 0.07));
-  for (const s2 of [-1, 1]) g.add(mesh(rbox(0.18, H, D, 0.05), dark, s2 * (W / 2 - 0.09), H / 2, 0));
-  g.add(mesh(rbox(W + 0.2, 0.22, D + 0.15, 0.06), dark, 0, H + 0.05, 0));
-  const rows = Math.floor((H - 0.6) / 1.35);
-  for (let k = 0; k <= rows; k++) g.add(mesh(rbox(W - 0.3, 0.12, D - 0.1, 0.03), dark, 0, 0.39 + k * 1.35, 0, false));
+  const rows = Math.floor((H - 0.6) / 1.35), slots = [], first = books.length, q = Math.floor(H * 977) % 97;
   for (let k = 0; k < rows; k++) {
     const y = 0.45 + k * 1.35;
+    // on most shelves the books make room for something of hers (zone_morning.js ornament); on some, two things
+    const s0 = [0.55, -0.62, 0.05, -0.75, 0.7, -0.2][(k + q) % 6] * (W / 2 - 0.55), hole = (k + q) % 5 === 4 ? [] : [[s0, 0.42]]; if ((k + q) % 4 === 2) hole.push([s0 > 0 ? s0 - 1.7 : s0 + 1.7, 0.42]);
+    hole.forEach(([x, w], i) => slots.push([x, y, w, (k * 5 + q + i * 3) % 6]));
     let bx = -W / 2 + 0.3;
     while (bx < W / 2 - 0.5) {
-      const bw = 0.16 + r() * 0.14, bh = 0.7 + r() * 0.3, lean = r() < 0.12 ? 0.25 : 0;
-      books.push({ g, x: bx + bw / 2, y: y + bh / 2 + 0.02, z: -0.05, w: bw, h: bh, lean, c: BOOKS[Math.floor(r() * BOOKS.length)] });
-      bx += bw + 0.03 + (r() < 0.1 ? 0.4 : 0);
+      const bw = 0.16 + r() * 0.14, bh = 0.7 + r() * 0.3, lean = r() < 0.12 ? 0.25 : 0, c = BOOKS[Math.floor(r() * BOOKS.length)], cx = bx + bw / 2;
+      if (!hole.some(([x, w]) => Math.abs(cx - x) < w + bw / 2)) books.push({ g, x: cx, y: y + bh / 2 + 0.02, z: -0.05 + 0.1 * ((books.length * 7) % 5) / 5, w: bw, h: bh, lean, c });
+      bx += bw + 0.012 + (r() < 0.1 ? 0.4 : 0);
     }
   }
+  void first; g.add(MO.craft(MO.caseGeo(q % 2, W, H, D, rows, slots)));
 }
 function bookInstances(books) {     // all the books on a set of shelves: one instanced mesh
-  const bm = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.03), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, books.length));
+  const bm = new THREE.InstancedMesh(MO.spineGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), Math.max(1, books.length));
   const M = new THREE.Matrix4(), L = new THREE.Matrix4(), col = new THREE.Color();
   books.forEach((b, k) => {
     b.g.updateMatrixWorld(true);
@@ -3756,47 +3671,36 @@ export class World {
   walls() {
     const r = rng(404), mid = this.midline(), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2;     // p: across the room (screen right)
     const units = this.wallUnits = [], books = [];
-    const dark = mat(COL.woodDark), mid2 = mat(COL.woodMid), white = mat(COL.white), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
-    const paneM = mat(0xfff6e8, { e: 0xfff1d6, ei: 1.6, r: 0.2 });
-    const curtM = mat(COL.cream, { op: 0.82, side: THREE.DoubleSide, e: 0xffe3c4, ei: 0.25 });
+    const paneM = new THREE.MeshStandardMaterial({ color: 0x4a4640, map: MO.outside(), emissive: 0xffffff, emissiveMap: MO.outside(), emissiveIntensity: 1.25, roughness: 0.2 });
+    const curtM = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.95, emissive: 0xffc9a0, emissiveIntensity: 0.16 });      // (the morning comes through the cloth)
+    const paperM = new THREE.MeshStandardMaterial({ map: MO.wallpaper(), roughness: 0.95 }), WW = 7.0, WH = 10.6, paperG = geo('paper' + WW, () => { const q = new THREE.PlaneGeometry(WW, WH - 3.6), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * WW / 2.4, u.getY(i) * (WH - 3.6) / 2.4); return q; });
     const pattern = ['case', 'case', 'window', 'ward', 'case', 'window', 'case', 'ward', 'window', 'case'];
     for (const side of [1, -1]) {
       let i = side > 0 ? 0 : 4, acc = side > 0 ? 0 : 2;
       for (let j = 1; j < mid.length; j++) {
         const m = mid[j]; if (m.beat > DOME - 0.5) break;        // the walls stand until bar 6, when they break into pixels
         acc += 1; if (acc < 4.4) continue; acc = 0;
-        const kind = pattern[i++ % pattern.length], lat = 13.6 + r() * 1.4;
+        const kind = pattern[i++ % pattern.length]; r(); const back = kind === 'window' ? 0.16 : kind === 'case' ? 0.77 : 0.92, lat = 15.1 - back;     // (the wall runs in one plane, 15.1 m out)
         const x = m.x + PX * side * lat, z = m.z + PZ * side * lat;
         if (distToPath(this.P, x, z) < 7.5) continue;
         const g = new THREE.Group(), H = 6.5 + r() * 2.5;
         if (kind === 'case') buildCase(g, r, 4.2, H, 1.3, books);      // an open case, books on the shelves
-        else if (kind === 'ward') {
-          const W = 4.0, D = 1.6;
-          g.add(mesh(rbox(W, H, D, 0.1), dark, 0, H / 2, 0));
-          for (const s2 of [-1, 1]) {
-            g.add(mesh(rbox(W / 2 - 0.2, H - 0.8, 0.12, 0.05), mid2, s2 * W / 4, H / 2, D / 2, false));
-            g.add(sc(mesh(sphere(10), brass, s2 * 0.25, H / 2, D / 2 + 0.12, false), 0.1));
-          }
-          g.add(mesh(rbox(W + 0.3, 0.25, D + 0.3, 0.06), dark, 0, H + 0.12, 0, false));
-        } else {
-          // a tall window: white frame, glowing panes (morning outside), curtains that breathe
+        else if (kind === 'ward') g.add(MO.craft(MO.wardrobeGeo(1 + units.length % 3, H)));
+        else {
+          // a tall window to the floor: moulded casing, two leaves of panes, the garden's morning behind them, curtains drawn aside
           const W = 4.6, Hh = H + 1;
-          g.add(mesh(rbox(W, 0.3, 0.5, 0.06), white, 0, 0.15, 0));
-          g.add(mesh(rbox(W, 0.3, 0.5, 0.06), white, 0, Hh, 0, false));
-          for (const xx of [-W / 2, 0, W / 2]) g.add(mesh(rbox(0.22, Hh, 0.4, 0.05), white, xx, Hh / 2, 0, false));
-          for (const yy of [Hh * 0.38, Hh * 0.7]) g.add(mesh(rbox(W, 0.16, 0.36, 0.04), white, 0, yy, 0, false));
-          g.add(mesh(rbox(W - 0.1, Hh - 0.2, 0.06, 0.02), paneM, 0, Hh / 2, -0.12, false));
-          const cg = geo('curtain', () => { const q = new THREE.PlaneGeometry(1.6, 1, 8, 1); const p = q.attributes.position;
-            for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 7) * 0.12); q.translate(0, -0.5, 0); q.computeVertexNormals(); return q; });
+          g.add(MO.craft(MO.windowGeo(W, Hh)), mesh(geo('pane' + Hh.toFixed(1), () => new THREE.PlaneGeometry(W - 0.1, Hh - 0.3)), paneM, 0, Hh / 2 + 0.05, -0.03, false));
           for (const s2 of [-1, 1]) {
-            const c = new THREE.Mesh(cg, curtM); c.scale.y = Hh - 0.3; c.position.set(s2 * (W / 2 - 0.5), Hh - 0.15, 0.45); c.receiveShadow = true; g.add(c);
-            this.updaters.push({ update: (t) => { c.rotation.x = Math.sin(t * 0.9 + x * 0.1 + s2) * 0.06; c.scale.x = 1 + Math.sin(t * 0.7 + z * 0.1) * 0.06; } });
+            const c = new THREE.Mesh(MO.curtainGeo(Hh, s2), curtM); c.position.set(s2 * (W / 2 - 0.42), 0, 0.62); c.receiveShadow = true; g.add(c);
+            this.updaters.push({ update: (t) => { c.rotation.z = Math.sin(t * 0.7 + z * 0.1 + s2) * 0.006; c.scale.z = 1 + Math.sin(t * 0.9 + x * 0.1 + s2) * 0.12; } });
           }
           // a shaft of morning light falling into the room
           const beam = new THREE.Mesh(geo('beam', () => new THREE.PlaneGeometry(3.6, 15).translate(0, -7.5, 0)), this.beamMat());
           beam.position.set(0, Hh * 0.75, 0.4); beam.rotation.x = 0.95; g.add(beam);
           g.userData.beam = beam;
         }
+        // the wall behind it: paper over a white dado. (the furniture stands against it)
+        { const wz = -back, wl = MO.craft(MO.panelGeo(WW, WH)); wl.position.z = wz; g.add(wl); g.add(mesh(paperG, paperM, 0, 2.7 + (WH - 3.6) / 2, wz + 0.02, false)); }
         g.position.set(x, 0, z);
         g.rotation.y = side > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
         g.traverse(o => { if (o.isMesh) o.castShadow = false; });
@@ -4123,6 +4027,7 @@ export class World {
 
   // ------------------------------------------------------------ dressing the route
   dress() {
+    LAMPN = FLOWERN = CHESTN = 0;
     const P = this.P, r = this.r;
     // hero pieces first
     const bed = makeBed(); this.put(bed, 2.6, -6.0, 0, { force: true });
@@ -4524,18 +4429,18 @@ export class World {
     canyonMk('bush', PL.bushGeo(30, { W: 1.1, H: 1.2 }).leaves, paleLeafMat());   // (round 16: leaf cards on twigs, tinted per bush)
     const BG = bookGeos(), XG = boxGeos();
     const roomKinds = (mk) => {        // her room's things (also the bath's towels and jars, and her room again at dusk)
-    mk('book', BG.cover, new THREE.MeshStandardMaterial({ roughness: 0.75 }));
-    mk('pages', BG.pages, mat(COL.cream));
-    mk('cushion', pillowGeo(1.6, 0.62, 1.6), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
-    mk('button', geo('btn', () => new THREE.SphereGeometry(0.07, 8, 6).scale(1, 0.55, 1).translate(0, 0.305, 0)), mat(COL.rose));
+    mk('book', BG.cover, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
+    mk('pages', BG.pages, pagesMat());
+    mk('cushion', softCushion(1.6, 0.62, 1.6), new THREE.MeshStandardMaterial({ map: cushionTex(3), roughness: 0.95 }));
+    mk('button', MO.pipingGeo(1.6, 0.62, 1.6), coverMat(COL.rose));
     for (let k = 0; k < 4; k++) mk('print' + k, softCushion(1.9, 0.82, 1.9), mat(0xffffff, { map: cushionTex(k), r: 0.95 }));
-    mk('box', XG.body, new THREE.MeshStandardMaterial({ roughness: 0.85 }));
-    mk('lid', XG.lid, new THREE.MeshStandardMaterial({ roughness: 0.8 }));
-    mk('label', XG.label, mat(0xf7f3ee));
+    mk('box', XG.body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
+    mk('lid', XG.lid, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+    mk('label', XG.label, pagesMat());
     mk('block', rboxLite(0.75, 0.75, 0.75, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.55 }));
     for (let k = 0; k < 7; k++) mk('d' + k, blockDecalGeo(), new THREE.MeshStandardMaterial({ map: letterTex(k), transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 }));
     mk('ball', ballGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
-    mk('cloth', pillowGeo(1.3, 0.2, 0.95, 0.15, 0.12), new THREE.MeshStandardMaterial({ roughness: 0.95 }));
+    mk('cloth', MO.blanketGeo(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
     const jb = geo('jarBody', () => new THREE.LatheGeometry([[0.001, 0], [0.38, 0], [0.43, 0.06], [0.44, 0.7], [0.4, 0.86], [0.3, 0.95], [0.3, 1.04]].map(([x, y]) => new THREE.Vector2(x, y)), 26));
     mk('jglow', geo('jglow', () => new THREE.SphereGeometry(0.27, 14, 10).scale(1, 1.35, 1).translate(0, 0.45, 0)), this.jarGlowMat || (this.jarGlowMat = mat(0xfff0d0, { unique: true, e: 0xffbe6a, ei: 1.4 })));
     mk('jar', jb, mat(0xfff3e4, { op: 0.4, r: 0.08, e: 0xffc27a, ei: 0.2, side: THREE.DoubleSide, dw: false }));
@@ -4589,8 +4494,8 @@ export class World {
     if (!this.fits(Math.min(cx, cx + ox * (H + 0.6)) - 0.8, Math.max(cx, cx + ox * (H + 0.6)) + 0.8, Math.min(cz, cz + oz * (H + 0.6)) - 0.8, Math.max(cz, cz + oz * (H + 0.6)) + 0.8, { b0: beat - 4, b1: beat + 4 })) return;
     const pivot = new THREE.Group(); pivot.position.set(cx + ox * D / 2, 0, cz + oz * D / 2); this.root.add(pivot);
     for (let i = 0; i < n; i++) {
-      const bg = bookGeos(), b = mesh(bg.cover, mat(BOOKS[Math.floor(r() * BOOKS.length)]), -ox * D / 2 + (r() - 0.5) * 0.12, 0.13 + i * 0.26, -oz * D / 2 + (r() - 0.5) * 0.12);
-      b.add(mesh(bg.pages, mat(COL.cream), 0, 0, 0));
+      const bg = bookGeos(), b = mesh(bg.cover, coverMat(BOOKS[Math.floor(r() * BOOKS.length)]), -ox * D / 2 + (r() - 0.5) * 0.12, 0.13 + i * 0.26, -oz * D / 2 + (r() - 0.5) * 0.12);
+      b.add(mesh(bg.pages, pagesMat(), 0, 0, 0));
       b.rotation.y = (ux ? 0 : Math.PI / 2) + (r() - 0.5) * 0.35; pivot.add(b);
     }
     this.boxes.push({ x0: cx - 0.9, x1: cx + 0.9, z0: cz - 0.9, z1: cz + 0.9 });
