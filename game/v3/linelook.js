@@ -37,8 +37,8 @@ export function lineLook(m, key = 'a') {
         float dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
         float gl = exp(-dh * 0.42), pw = (dh - uLnP.x * 26.0) / (1.0 + uLnP.x * 4.0), pu = exp(-pw * pw) * exp(-uLnP.x * 3.2) * uLnP.y;
         vec3 lv = normalize(vViewPosition); float ed = 1.0 - clamp(dot(normalize(normal), lv), 0.0, 1.0);
-        totalEmissiveRadiance *= mix(0.34, 1.0, tl) * (1.0 + uLnG * (1.15 * gl + 1.3 * pu));
-        totalEmissiveRadiance += (emissive * 0.4 + vec3(0.5)) * emissive * uLnG * (0.16 * gl + 0.22 * pu) + emissive * ed * ed * (0.10 + 0.16 * uLnG * gl);
+        totalEmissiveRadiance *= mix(0.34, 1.0, tl) * (1.0 + uLnG * (1.45 * gl + 1.3 * pu));
+        totalEmissiveRadiance += (emissive * 0.4 + vec3(0.5)) * emissive * uLnG * (0.24 * gl + 0.24 * pu) + emissive * ed * ed * (0.10 + 0.16 * uLnG * gl);
         diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`);
   };
   m.customProgramCacheKey = () => 'lineLook2' + key; m.needsUpdate = true; return m;
