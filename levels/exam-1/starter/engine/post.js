@@ -2,6 +2,7 @@
 // Tone map: AgX (soft shoulders, colours stay calm) or ACES (crisp, brighter), blended by look.aces (0..1).
 // Your own full-picture effects belong in `final`; keep the line readable under them, and use few.
 import * as THREE from 'three';
+import { LINESHADE, SHADEK, SIDESHADE } from './linelook.js';
 
 const SAFE = /* glsl */`
 float safe1(float v){ return (isnan(v) || isinf(v) || !(v > 0.0)) ? 0.0 : min(v, 48.0); }
@@ -65,6 +66,7 @@ export class Post {
       uniform sampler2D tAO; uniform float ao;
       uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, fade, fail, aces, con, grade, leak, grain;
       uniform vec2 px; uniform vec3 fadeCol, gradeS, gradeL, leakC, leakD; varying vec2 vUv;
+      ${SIDESHADE}
       vec3 acesT(vec3 x){ vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -90,6 +92,9 @@ export class Post {
           float lg = smoothstep(-0.35, 1.25, dot(lp, ld)); d = 1.0 - (1.0 - d) * (1.0 - leakC * clamp(lg * lg * lb * leak, 0.0, 1.0));
         }
         d = l + (d - l) * sat * (1.0 - 0.65 * fail);
+        if (leak > 0.001) {        // and the side away from the sun lies in shade: one bright place in a picture, not the same light everywhere
+          d *= sideShade(vUv, leakD.xy, smoothstep(0.0, 0.15, leak));
+        }
         d = (d - 0.45) * con + 0.45;
         float r = length((vUv - 0.5) * 2.0) / 1.41421;
         d *= 1.0 - (vig + 0.25 * fail) * pow(clamp(r - 0.25, 0.0, 1.0), 1.6);
@@ -136,6 +141,7 @@ export class Post {
   }
   render(scene, camera, look) {
     const r = this.r;
+    if (look.leakD) LINESHADE.value.set(look.leakD.x, look.leakD.y, 1 / this.W, 1 / this.H); { const k = Math.min(1, Math.max(0, (look.leak || 0) / 0.15)); SHADEK.value = k * k * (3 - 2 * k); }
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, camera);
     const s = Math.max(this.W, this.H) / 1920;
     this.bright.u.t.value = this.scene.texture; this.bright.u.px.value.set(1 / this.W, 1 / this.H); this.bright.u.thr.value = look.thr ?? 1.0;
