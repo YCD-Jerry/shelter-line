@@ -817,7 +817,7 @@ function buildCase(g, r, W, H, D, books) {
   }
 }
 function bookInstances(books) {     // all the books on a set of shelves: one instanced mesh
-  const bm = new THREE.InstancedMesh(rbox(1, 1, 1, 0.03), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, books.length));
+  const bm = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.03), new THREE.MeshStandardMaterial({ roughness: 0.85 }), Math.max(1, books.length));
   const M = new THREE.Matrix4(), L = new THREE.Matrix4(), col = new THREE.Color();
   books.forEach((b, k) => {
     b.g.updateMatrixWorld(true);
@@ -3219,10 +3219,10 @@ export class World {
   // sun: [colour, intensity, x, z] (x, z: where the sun stands relative to the line, at height 34)
   palette(beat) {
     const K = this._pal || (this._pal = stretchCuts([
-      // bars 1-4: morning in her room
-      { b: -99, sun: [0xffd6a6, 3.1, -16, -26], hs: 0xf5e2d6, hg: 0x6c5272, hi: 0.78, bg: 0xeed9cf, cloud: [0xfff3ea, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.22, bloom: 0.5, aces: 0.35, sat: 0.9 },
-      { b: 12, sun: [0xffcf9c, 3.0, -16, -26], hs: 0xf2d9cc, hg: 0x6c5272, hi: 0.76, bg: 0xeccfc4, cloud: [0xffeee4, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.2, bloom: 0.5, aces: 0.35, sat: 0.9 },
-      { b: 19.2, sun: [0xffd6a8, 3.05, -16, -26], hs: 0xf2dccf, hg: 0x6c5272, hi: 0.78, bg: 0xecd3c8, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.5, aces: 0.35, sat: 0.9 },
+      // bars 1-4: morning in her room (2026-12-22: a low sun through the tall windows on the right, long violet shadows across warm boards)
+      { b: -99, sun: [0xffc88e, 4.3, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xfff3ea, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.22, bloom: 0.65, aces: 0.42, sat: 1.05 },
+      { b: 12, sun: [0xffc488, 4.2, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffeee4, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.2, bloom: 0.65, aces: 0.42, sat: 1.05 },
+      { b: 19.2, sun: [0xffcc98, 4.1, 42, -20], hs: 0xbfb8e2, hg: 0x664e6a, hi: 0.66, bg: 0xf4d8c0, cloud: [0xffefe6, 0.9], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xfaf4ff, stars: 0, win: 0.24, bloom: 0.65, aces: 0.42, sat: 1.05 },
       // bars 6-12: the walls break into pixels over bar 6, and her room is a glass room high in the sky: pale blue
       // daylight, white clouds below (the film, bars 6-12; Jerry 2026-12-17: the dark night of round 4 was the wrong colour)
       { b: 23.5, sun: [0xffeccd, 3.7, -22, -26], hs: 0xcfe0ff, hg: 0x6f7896, hi: 0.66, bg: 0xb6d8f2, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf6f0ea, df: 0xf6f8fc, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0 },

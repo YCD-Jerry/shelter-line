@@ -8,7 +8,11 @@
 // times the usual). Between two keys the view eases over `ease` beats, ending on the second key's beat.
 // main.js (updateCam) and world.js (camGuess, which places trees and lamps out of the sight lines) both read it.
 export const VIEWS = [
-  { b: 0, turn: 0, tilt: 0, far: 1 },              // her room in the morning, the glass room at night: the high everyday view
+  // her room in the morning: it opens low and close among her things, the tall windows and shelves standing up round them,
+  // comes round past the bear, and rises to the high everyday view before the walls go
+  { b: 0, turn: 9, tilt: -13, far: 0.9, fov: 5 },
+  { b: 8.4, turn: -8, tilt: -11, far: 0.94, ease: 6, fov: 6 },
+  { b: 14.6, turn: 5, tilt: 3, far: 1.02, ease: 5 },
   { b: 22.6, turn: -6, tilt: -9, far: 1.1, ease: 4 }, // bar 6.4: her room's walls go and the glass grows up round it: a little lower and back, to see it rise
   { b: 28, turn: 0, tilt: -6, far: 1.04, ease: 4 },  // (and on under the glass, low enough that the glasshouse's walls and ribs arch up at the sides of the picture; round 13)
   { b: 46, turn: -6, tilt: 2, far: 1, ease: 4 },
