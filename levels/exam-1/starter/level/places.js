@@ -43,7 +43,7 @@ export const PLACES = [
   { id: 'town', from: 16, early: true, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, { ...DAY, cloudAt: [3.1, 2.2] }]] },
   { id: 'flight', from: 32, early: true, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
   { id: 'tokyo', from: 40, early: true, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }]] },
-  { id: 'white', from: 60, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
+  { id: 'white', from: 60, early: 1, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
   { id: 'crater', from: 72, early: true, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.8 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
   { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
