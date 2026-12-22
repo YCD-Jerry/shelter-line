@@ -54,6 +54,8 @@ export function rockTex() {
 // (0 while the canyon is a line drawing: the clefts would crowd the page with ink)
 export const ROCKU = { k: { value: 1 } };
 
+export const rockNormals = () => (rockTex(), ROCKN);
+
 const BUMP = '\n  normal = normalize(normal + rkD * rkB);';
 const chain = (m, key, add) => {
   const pre = m.onBeforeCompile, own = pre !== THREE.Material.prototype.onBeforeCompile, pk = m.customProgramCacheKey;
@@ -124,7 +126,7 @@ export function groundFinish(m) {
 
 // ---------------------------------------------------------------- shapes
 // normals of a soup of triangles: smooth where faces meet gently, sharp over an edge steeper than `deg`
-function crease(g, deg) {
+export function crease(g, deg) {
   const P = g.attributes.position.array, n = P.length / 9, F = new Float32Array(n * 3), N = new Float32Array(P.length), at = new Map(), cos = Math.cos(deg * Math.PI / 180);
   for (let i = 0; i < n; i++) { const o = i * 9, ax = P[o + 3] - P[o], ay = P[o + 4] - P[o + 1], az = P[o + 5] - P[o + 2], bx = P[o + 6] - P[o], by = P[o + 7] - P[o + 1], bz = P[o + 8] - P[o + 2];
     F[i * 3] = ay * bz - az * by; F[i * 3 + 1] = az * bx - ax * bz; F[i * 3 + 2] = ax * by - ay * bx;
@@ -187,10 +189,15 @@ export function crackGeo(seed, segs = 20) {
 
 // a drift of snow: no edge (it runs out into the snow round it), a long back to the wind and a steeper lee; 1 across the
 // radius, about 0.5 high
-export function driftGeo(seed) {
-  const r = rnd(seed), NA = 36, NR = 10, pos = [0, 0, 0], idx = [], col = [1, 1, 1, 1], w = [r() * 6.28, r() * 6.28, r() * 6.28], H = (x, z) => { const xx = x + 0.28 * (1 - x * x - z * z), d = Math.min(1, x * x + z * z), n = 1 + 0.22 * Math.sin(x * 3.4 + w[0]) * Math.cos(z * 2.9 + w[1]) + 0.1 * Math.sin(xx * 6 + z * 4 + w[2]);
+// crest: 0 a low mound; 1 snow the wind has worked: a long slope up to a curved edge and a short steep fall behind it
+export function driftGeo(seed, crest = 0) {
+  const r = rnd(seed), NA = crest ? 52 : 36, NR = crest ? 18 : 10, pos = [0, 0, 0], idx = [], col = [1, 1, 1, 1], w = [r() * 6.28, r() * 6.28, r() * 6.28], H = (x, z) => { const xx = x + 0.28 * (1 - x * x - z * z), d = Math.min(1, x * x + z * z), n = 1 + 0.22 * Math.sin(x * 3.4 + w[0]) * Math.cos(z * 2.9 + w[1]) + 0.1 * Math.sin(xx * 6 + z * 4 + w[2]);
+    if (crest) { const s3 = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, c = 0.34 - 0.75 * z * z + 0.10 * Math.sin(z * 4 + w[0]), up = Math.pow(clamp((x + 1.05) / (c + 1.05), 0, 1), 1.5), dn = 1 - 0.86 * s3((x - c) / 0.34);
+      return 0.66 * Math.pow(1 - d, 0.95) * (x < c ? up : dn) * (0.9 + 0.1 * n) - 0.02; }
     return 0.62 * Math.pow(1 - d, 1.7) * n * (1 + 0.55 * xx) - 0.02; };
-  pos[1] = H(0, 0); for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) { const a = j / NA * 6.2832, q = i / NR, e = 1 + 0.14 * Math.sin(a * 2 + w[0]) + 0.08 * Math.sin(a * 3 + w[1]), x = Math.cos(a) * q, z = Math.sin(a) * q; pos.push(x * e * 1.25, H(x, z), z * e); const k = clamp((1 - q) / 0.45, 0, 1); col.push(1, 1, 1, k * k * (3 - 2 * k)); }
+  pos[1] = H(0, 0); for (let i = 1; i <= NR; i++) for (let j = 0; j < NA; j++) { const a = j / NA * 6.2832, q = i / NR, e = 1 + 0.14 * Math.sin(a * 2 + w[0]) + 0.08 * Math.sin(a * 3 + w[1]), x = Math.cos(a) * q, z = Math.sin(a) * q; pos.push(x * e * 1.25, H(x, z), z * e); const k = clamp((1 - q) / 0.45, 0, 1); 
+    if (crest) { const e2 = 0.02, sx = (H(x + e2, z) - H(x - e2, z)) / (2 * e2), lee = clamp(-sx * 0.95 - 0.05, 0, 1), top = clamp(H(x, z) * 1.6, 0, 1); col.push(0.82 + 0.26 * top - 0.42 * lee, 0.86 + 0.22 * top - 0.30 * lee, 0.95 + 0.12 * top - 0.12 * lee, clamp(k * 1.6, 0, 1)); }   // (the fall behind the edge lies in its own blue shade)
+    else col.push(1, 1, 1, k * k * (3 - 2 * k)); }
   for (let j = 0; j < NA; j++) { const n = (j + 1) % NA; idx.push(0, 1 + n, 1 + j); for (let i = 0; i < NR - 1; i++) { const a = 1 + i * NA + j, b = 1 + i * NA + n; idx.push(a, b, a + NA, b, b + NA, a + NA); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
