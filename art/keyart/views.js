@@ -14,12 +14,38 @@ const wide = {
   lotus: [[-3.9, -3.6, 2.1], [-4.0, 3.2, 2.3], [-2.4, 0.6, 1.7], [1.7, -2.4, 1.8], [-6.0, 1.0, 1.7]], greens: [[-5.4, -2.6, 0.62], [-5.6, 6.0, 0.8], [2.2, 5.4, 0.9]],
   lanterns: [[12, 6, 1.15], [15.5, 10.5, 1.3], [13, 14.5, 1.1], [19.5, 6.5, 1.2], [20.5, 13.5, 1.15], [16, 19.5, 1.2], [21, 20, 1.1], [17.5, 1, 1.25], [14, -5, 1.2], [20.5, -4.5, 1.1], [18, -11, 1.3], [12.5, -14, 1.15]],
   band: [-0.30, 0.42], aurora: 1.0, lamps: [[2, 9, 38, 0x3affb4, 22, 30], [40, 9, 60, 0x9a7bff, 26, 32]],
-  extra(P, K, r, W, { arch, floatIslet, pyramid, SEA }) {
+  extra(P, K, r, W, { arch, floatIslet, pyramid, SEA, S, std, bulb, GLOW, snow }) {
+    const sh = (g) => { g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; if (o.isSprite) o.visible = false; }); return g; }, halo = (x, y, z, c, s, k) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: k, depthWrite: false, blending: THREE.AdditiveBlending })); q.position.set(x, y, z); q.scale.setScalar(s); P.g.add(q); };
+    // a corner of her street at dusk, the windows lit
+    { const [cx, cz] = this.street, box = (w, h, d, c, x, y, z, m) => P.box(w, h, d, c, cx + x, y, cz + z, { r: 0.06, m }), at = (o, x, z, ry, k) => { const g = sh(o.g || o); g.position.set(cx + x, 0.1, cz + z); g.rotation.y = ry; g.scale.setScalar(k); P.g.add(g); return g; };
+      box(13.5, 1.0, 13.5, 0xfff6f0, 0, SEA + 0.1, 0, { roughness: 0.6 }); box(13, 1.4, 13, 0x4a4a62, 0, -0.65, 0); box(13, 0.12, 13, 0x5a5c70, 0, 0.03, 0); box(7.6, 0.24, 13, 0xb9b4b8, 2.7, 0.08, 0);
+      for (let i = 0; i < 5; i++) box(0.22, 0.02, 1.5, 0xf6f0e6, -3.8, 0.1, -5.2 + i * 2.6); for (let i = 0; i < 4; i++) box(3.8, 0.02, 0.44, 0xf6f0e6, -3.9, 0.105, 4.0 + i * 0.75);
+      for (const [x, z, w, d, two] of [[3.4, 3.1, 6.6, 6, true], [3.4, -3.3, 6.2, 6, false]]) { const g = at(W.makeHouse(r, w, d, two), x, z, -Math.PI / 2, 0.78); g.traverse(o => { if (!o.isMesh) return; const f = (m) => { if (!(m.emissiveMap && m.roughness < 0.2)) return m; const n = m.clone(); n.color.set(0xffc890); n.emissive = new THREE.Color(0xff9c44); n.emissiveMap = null; n.emissiveIntensity = 0.95; return n; }; o.material = Array.isArray(o.material) ? o.material.map(f) : f(o.material); }); }
+      at(W.makePole(r), -0.75, 0.2, 0, 0.72); at(W.makeVending(r), 0.2, -0.3, -Math.PI / 2, 0.95); at(K.makeCherry(r, 1), -0.2, 5.4, 1, 0.66); at(W.makePlanter(r), 0.0, -4.4, -Math.PI / 2, 0.8);
+      halo(cx - 0.6, 1.2, cz - 0.3, 0xdfeaff, 3.4, 0.35); }
+    // Christmas: a round island of snow, far off on the left, its tree lit
+    { const [cx, cz, k] = this.xmas, disc = (R, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.02, h, 72), m); o.position.set(cx, y, cz); o.castShadow = o.receiveShadow = true; P.g.add(o); }; disc(6.4 * k, 1.0, SEA + 0.1, std(0xfff6f0, { roughness: 0.6 })); disc(6.1 * k, 1.6, -0.75, std(0xa9cdf2)); disc(6.1 * k, 0.4, 0.1, snow());
+      const T = sh(W.__makers.makeXmasTree(r).g); T.position.set(cx, 0.3, cz); T.rotation.y = 0.6; T.scale.setScalar(1.55 * k); P.g.add(T); for (const [a, b, c] of [[-3.6, 2.2, 0.8], [3.6, -2.4, 0.95], [2.6, 3.2, 0.6]]) { const g = sh(K.makePine(r, 1).g); g.position.set(cx + a * k, 0.2, cz + b * k); g.scale.setScalar(c * k); P.g.add(g); }
+      for (let i = 0; i < 46; i++) { const y = 0.12 + 0.82 * i / 46, a = i * 2.4, R = 1.9 * (1 - y) + 0.12; bulb(P.g, cx + Math.cos(a) * R * 1.72 * k, 0.3 + y * 5.6 * 1.6 * k, cz + Math.sin(a) * R * 1.72 * k, 0.11 * k, [0xffd28a, 0xffb0a0, 0xffe6b0][i % 3]); }
+      halo(cx, 9.0 * k, cz, 0xffe6a0, 6 * k, 0.9); halo(cx, 4.5 * k, cz, 0xffb060, 17 * k, 0.32); }
+    // the ships going up from the evening, each with its trail of light
+    for (const [az, dist, H, bend] of this.ships) { const a = az * Math.PI / 180, x0 = this.eye[0] + Math.cos(a) * dist, z0 = this.eye[2] + Math.sin(a) * dist, sx = -Math.sin(a), sz = Math.cos(a), n = 60, p = [], c = [], ix = [];
+      for (let i = 0; i <= n; i++) { const t = i / n, y = t * H, o = bend * H * t * t, w = 1.5 * (0.35 + 0.65 * (1 - t)) , f = Math.pow(t, 1.7) * 1.5 + 0.05 * t; for (const q of [-1, 0, 1]) { p.push(x0 + sx * (o + q * w), y, z0 + sz * (o + q * w)); const k = q ? 0 : f; c.push(k, k * 0.74, k * 0.5); } if (i < n) { const j = i * 3; for (const m of [0, 1]) ix.push(j + m, j + m + 1, j + m + 3, j + m + 1, j + m + 4, j + m + 3); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending })); o.frustumCulled = false; P.g.add(o);
+      halo(x0 + sx * bend * H, H, z0 + sz * bend * H, 0xffe2b8, 17, 1); halo(x0 + sx * bend * H, H, z0 + sz * bend * H, 0xffffff, 6, 1); }
+    // white birds over the water, each at its own beat of the wing
+    { const [bx, by, bz, n, k] = this.birds, pos = [], tri = (...q) => { for (const v of q) pos.push(...v); }, m = std(0xffffff, { side: 2, roughness: 0.9, emissive: 0xdfe2ff, emissiveIntensity: 0.35 });
+      for (let i = 0; i < n; i++) { const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, c = [bx + (-row * 0.55 + sd * row * 1.5 + (r() - 0.5) * 0.9) * k, by + (row * (sd > 0 ? 0.8 : -0.5) + (r() - 0.5) * 0.7) * k, bz + (-row * 1.5 - sd * row * 0.55 + (r() - 0.5) * 0.9) * k], f = Math.sin(r() * 6.28), G = (u, v, w) => [c[0] + (w * 0.94 + u * 0.34) * k, c[1] + v * k, c[2] + (u * 0.94 - w * 0.34) * k];      // u: ahead (+z, to the right), w: out along the wing
+        const B = [[0.62, 0.05, 0], [0.34, 0.05, 0.05], [0.0, 0.0, 0.1], [-0.3, 0, 0.05], [-0.55, 0.0, 0.12]]; for (let j = 0; j < 4; j++) for (const s of [1, -1]) { const a = B[j], b = B[j + 1]; for (const h of [0.07, -0.07]) tri(G(a[0], a[1], a[2] * s), G(b[0], b[1], b[2] * s), G((a[0] + b[0]) / 2, a[1] + h * (j && j < 3 ? 1 : 0.4), 0)); tri(G(a[0], a[1], a[2] * s), G(b[0], b[1], b[2] * s), G(b[0], b[1] + (j < 2 ? 0.07 : 0.02), 0)); tri(G(a[0], a[1], a[2] * s), G(b[0], b[1] + (j < 2 ? 0.07 : 0.02), 0), G(a[0], a[1] + (j > 0 && j < 3 ? 0.07 : 0.01), 0)); }
+        for (const s of [1, -1]) { const st = []; for (let j = 0; j <= 6; j++) { const t = j / 6, y = 0.05 + 0.42 * t * (0.35 + 0.75 * f) + (t > 0.45 ? (t - 0.45) * -0.7 * (0.6 + 0.4 * f) : 0), ch = 0.30 * (1 - 0.8 * t * t) + 0.02, fr = 0.16 + 0.14 * Math.sin(t * 3) - 0.3 * t * t; st.push([G(fr, y, s * t * 1.15), G(fr - ch, y - 0.02, s * t * 1.15)]); } for (let j = 0; j < 6; j++) { const [A, C] = st[j], [D, E] = st[j + 1]; tri(A, D, E); tri(A, E, C); } } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.frustumCulled = false; P.g.add(o); }
+
     const I = floatIslet(11, 5.2, 1.3, {}, 0); I.position.set(6, SEA - 0.1, 75); I.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); P.g.add(I);
     const c = K.makeCherry(r, 1); P.put(c, 7.5, 76.5, 1, 1.35, SEA + 1.2);
     const a = arch(31, 8.2, { D: 1.0, w: 0.6 }); a.position.set(9.5, SEA, 78.5); a.rotation.y = Math.PI / 4 - 0.25; a.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); P.g.add(a);
-    const y = pyramid(10, 13, 13).g; y.position.set(68, 62, 280); y.rotation.y = 0.5; P.g.add(y);
+    const y = pyramid(10, 13, 13).g; y.position.set(63.5, 62, 282); y.rotation.y = 0.5; P.g.add(y);
   },
+  street: [-19, 43.5], xmas: [140, 27, 1.5], ships: [[19, 620, 100, 0.10], [25.6, 700, 80, 0.12], [28.6, 660, 38, 0.10]], birds: [88, 15, 58, 9, 2.7],
   brook: 3.6, calm: [0.5, 0.9, 0.24, 0.085], skyScale: 4.0, pilW: 0.34, pilH: 2.2, cloud: 0.62, pillar: [75, 0, 162], mid: [22, 22], reach: 58,
   sun: [-0.42, 0.62, -0.66], sunC: 0xffd2a6, sunI: 3.2, sunSize: 0.045, skyI: 1.8, hemi: 0.35, ex: 1.0, bloom: 0.35, sat: 1.12, vig: 0.16,
   grass: 5200, spires: 230,

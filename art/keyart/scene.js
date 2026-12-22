@@ -180,7 +180,7 @@ const bulb = (g, x, y, z, s = 0.1, c = 0xffd28a) => { const m = new THREE.Mesh(n
   const LK = { mat, mesh, canvasTex, glowTex: W.glowTex, rng, glow: (c, s, o) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW, color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending })); q.scale.setScalar(s); return q; }, tween: (d, f) => f(1) };
   for (const [x, z, s] of V.lanterns) { const l = makeLantern(r, LK); l.react(); l.g.traverse(o => { if (o.isMesh && o.material.blending !== THREE.AdditiveBlending) o.castShadow = true; }); l.g.position.set(x, SEA + 0.02, z); l.g.rotation.y = r() * 1.2; l.g.scale.setScalar(s); P.g.add(l.g); }
 }
-V.extra?.(new Place(0, 0), K, r, W, { arch, floatIslet, pyramid, std, SEA, S });
+V.extra?.(new Place(0, 0), K, r, W, { arch, floatIslet, pyramid, std, SEA, S, bulb, GLOW, snow: () => snowFinish(withWp(std(new THREE.Color(1.3, 1.34, 1.4), { roughness: 0.8, emissive: 0x86a8ff, emissiveIntensity: 0.12 }))) });
 
 // petals from the cherries, carried off toward the light
 { const g = new THREE.CircleGeometry(0.14, 9); g.scale(1, 0.62, 1); const n = V.petals ?? 260, im = new THREE.InstancedMesh(g, std(0xffc2da, { side: 2, emissive: 0xff8fbe, emissiveIntensity: 0.35 }), n), M = new THREE.Matrix4(), q = new THREE.Quaternion(), [cx, cz] = [2 * PITCH + 1, 2 * PITCH - 2];
