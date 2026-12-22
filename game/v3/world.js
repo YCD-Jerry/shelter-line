@@ -55,6 +55,7 @@ import { buildBear } from './models_bear.js';
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
+import { held } from './rewind.js';
 // (round 13, Jerry 2026-12-20: the street's models were rough; use Blender.) Props modelled in Blender in the cloud
 // (art/blender/street_r13.py), exported as plain triangles with smooth normals, one part per material
 const BLEND = await fetch(new URL('./models/street.json', import.meta.url)).then(r => r.json()).catch(() => ({}));
@@ -315,10 +316,8 @@ function makeBooks(r) {
     b.add(cv, pg);
     b.position.y = y + h / 2; b.rotation.y = (r() - 0.5) * 0.35; y += h; g.add(b); books.push(b);
   }
-  let hop = 0;
   return { g, w: 1.8, d: 1.4, h: y, kind: 'books', react() {
     const b = books[books.length - 1], y0 = b.userData.y0 ?? (b.userData.y0 = b.position.y), r0 = b.rotation.y;
-    hop++;
     tween(0.42, k => { b.position.y = y0 + Math.sin(Math.PI * k) * 1.1; b.rotation.y = r0 + ease.out(k) * Math.PI * 0.5; b.rotation.z = Math.sin(Math.PI * k) * 0.25; });
   } };
 }
@@ -332,9 +331,9 @@ function makeLamp(r, scale = 1.0) {
   g.add(sc(mesh(sphere(12), bulbM, 0, 1.45, 0, false), 0.15));
   const halo = glow(0xffc98e, 4.2, 0); halo.position.y = 1.4; g.add(halo);
   g.scale.setScalar(scale);
-  let on = false;
+  const st = held({ on: false });
   return { g, w: 1.4 * scale, d: 1.4 * scale, h: 1.9 * scale, kind: 'lamp', react() {
-    const first = !on; on = true;
+    const first = !st.on; st.on = true;
     tween(first ? 0.5 : 0.35, k => {
       const a = first ? ease.out(k) : 1 + 0.6 * Math.sin(Math.PI * k);
       shadeM.emissiveIntensity = 0.22 * a; bulbM.emissiveIntensity = 2.2 * a; halo.material.opacity = 0.6 * a;
@@ -362,9 +361,9 @@ function makeFlower(r) {
   // the flower waits in bud (its petals drawn up round the eye) and opens on the tap
   const head = new THREE.Group(); head.position.y = 1.6; g.add(head);
   const pet = MO.craft(MO.bloomGeo(v)), eye = MO.craft(MO.eyeGeo()); pet.scale.set(0.26, 2.6, 0.26); eye.position.y = 0.02; eye.scale.setScalar(0.6); head.add(pet, eye); head.rotation.x = 0.12;
-  let open = false;
+  const st = held({ open: false });
   return { g, w: 1.0, d: 1.0, h: 1.8, kind: 'flower', react() {
-    if (!open) { open = true; tween(0.55, k => { const e = ease.back(k), s = lerp(0.26, 1, e); pet.scale.set(s, lerp(2.6, 1, k), s); pet.rotation.y = 0.5 * e; eye.scale.setScalar(lerp(0.6, 1, k)); }); }
+    if (!st.open) { st.open = true; tween(0.55, k => { const e = ease.back(k), s = lerp(0.26, 1, e); pet.scale.set(s, lerp(2.6, 1, k), s); pet.rotation.y = 0.5 * e; eye.scale.setScalar(lerp(0.6, 1, k)); }); }
     // (once open it stays open: no twitch on later taps)
   } };
 }
@@ -377,9 +376,9 @@ function makeChest(r) {
   for (let i = 0; i < 3; i++) { const dr = MO.craft(MO.drawerGeo(v)); dr.position.set(0, 0.83 + i * 0.755, D / 2 - 0.02); g.add(dr); drawers.push(dr); }
   // something small on top
   const top = r() < 0.5 ? makeFlower(r) : makeBooks(r); top.g.position.set((r() - 0.5) * 1.2, H + 0.15, 0); top.g.scale.setScalar(0.85); g.add(top.g);
-  let next = 0;
+  const st = held({ next: 0 });
   return { g, w: W, d: D, h: H + 0.15, kind: 'chest', react() {
-    const dr = drawers[next % 3], z0 = D / 2 - 0.02; next++;
+    const dr = drawers[st.next++ % 3], z0 = D / 2 - 0.02;
     const out = dr.userData.out = !dr.userData.out;
     tween(0.3, k => { const e = ease.back(k); dr.position.z = out ? z0 + 0.55 * e : z0 + 0.55 * (1 - e); });
     top.react();
@@ -497,9 +496,9 @@ function makeToyTower(r) {   // gem 2 "第一座积木塔": the first tower of t
     p.scale.set(w, h, dd); p.rotation.y = top ? Math.PI / 4 : (i % 4 === 2 ? Math.PI / 2 : 0) + (r() - 0.5) * 0.12;
     y += h; p.visible = false; g.add(p); parts.push(p);
   }
-  let built = 0;
+  const st = held({ built: 0 });
   return { g, w: 2.0, d: 2.0, h: y, kind: 'toy', parts, add() {
-    if (built >= parts.length) return; const p = parts[built++], y0 = p.userData.y0 ?? (p.userData.y0 = p.position.y);
+    if (st.built >= parts.length) return; const p = parts[st.built++], y0 = p.userData.y0 ?? (p.userData.y0 = p.position.y);
     tween(0.3, k => { p.visible = true; p.position.y = y0 + 6 * (1 - ease.bounce(k)); });
   }, react() { this.add(); } };
 }
@@ -2598,8 +2597,8 @@ export class World {
     this.clipTo('aurora', this.auroraObjs || [], 'new');
     yield 0.94;
     this.applyClips(); yield 0.97;
-    this.skipTo(startBeat);
     lookScene(this.root);          // the film's finish over everything (look.js); again now and then for what comes later
+    if (startBeat !== null) this.skipTo(startBeat);        // (null: main.js does it, and again after every fall: rewind.js)
   }
   posAt(beat) {
     const P = this.P, i = segAt(P, beat);          // (2026-12-22: found by halves, it used to walk the route from its start)
@@ -5849,8 +5848,8 @@ export class World {
       // and spreads out flat while the petals grow up round it, and is gone only once they have opened over it
       const M0 = b.M.clone(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), s0 = new THREE.Vector3(), sc = new THREE.Vector3(), M = new THREE.Matrix4();
       M0.decompose(pos, q, s0);
-      setTimeout(() => tween(0.75, e => { const w = 1 - smooth(clamp((e - 0.45) / 0.55, 0, 1));
-        sc.set(s0.x * (1 + 0.9 * e) * w, s0.y * (1 - 0.55 * e) * w, s0.z * (1 + 0.9 * e) * w); M.compose(pos, q, sc); L.LB.setMatrixAt(i, w > 0.001 ? M : L.Z); L.LB.instanceMatrix.needsUpdate = true; }), k * 108);
+      tween(0.75, e => { const w = 1 - smooth(clamp((e - 0.45) / 0.55, 0, 1));
+        sc.set(s0.x * (1 + 0.9 * e) * w, s0.y * (1 - 0.55 * e) * w, s0.z * (1 + 0.9 * e) * w); M.compose(pos, q, sc); L.LB.setMatrixAt(i, w > 0.001 ? M : L.Z); L.LB.instanceMatrix.needsUpdate = true; }, k * 0.108);
     });
   }
   react(k) {
@@ -8047,12 +8046,10 @@ export class World {
     }
     return null;
   }
-  dispose() {
-    this.scene.remove(this.root);
-    this.root.traverse(o => { if (o.material && !Array.isArray(o.material) && o.material.userData.keep !== true) { /* shared materials stay cached */ } });
-  }
 }
 // (self-check: single models looked at on their own, proplab.html)
 export const __park = MP;
 export const __makers = { makePlush, makeToolCart, makeRocketPart, makeShrineHall, makeCakeTable, makeXmasTree, makeGift, makeTorii, makeToro, makeCherry, makeTree, makePine, makeBear, makeRedFence,
   makeToyShelf, makeChest, makeDeskCorner, makeBigPlant, makeTansu, makeReadingNook, makeBed, makeCounter, makeFireplace, makeSofa, makeRack, makeDesk, makeCrate, makeDrum, makeSwingSet, makeSlide, makeSandbox, makeBench, makeMeadowBush, makeShrub, makeBloom, makeMossRock, makePicket, makeParkBall, makeToyPile, makeCushion, makeBooks, makeToyTower, makeLamp, makeChair, makeAzalea, makePod, makeScaffold, makeWorkLamp, makeTrainTrack, makeBunny, makeBlueToy, makeDomino, makeRoundTable, makeHouse, makePole };
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([BLEACH, MOS, FRONT, DRAWN, SNOWCOVER, SNOWCOL, SNOWGOLD, ICET, CLOUDS, GROWB, WATER]);

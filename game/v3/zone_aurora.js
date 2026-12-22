@@ -3,6 +3,7 @@
 // flashing together. And a few shooting stars cross the sky while the camera looks up at it.
 // world.js calls: auroraDustBuild(ctx), auroraMeteors(group, r), auroraDetail(beat, t, k, pxH), auroraDustTap(x, z).
 import * as THREE from 'three';
+import { known } from './rewind.js';
 
 let D = null, MET = null;
 // ctx: { root, mids, yOf(beat), PX, PZ, r, low }
@@ -51,3 +52,5 @@ export function auroraDetail(beat, t, k, pxH, b0, b1) {
   if (D) { const on = k > 0.002 && beat > b0 - 1 && beat < b1 + 1; D.pts.visible = on; if (on) { const u = D.m.uniforms; u.uT.value = t; u.uK.value = k; u.uPx.value = pxH; } }
   if (MET) for (const q of MET) { const p = (beat - q.b) / 0.75, on = p > 0 && p < 1 && k > 0.002; q.o.visible = on; if (on) { q.m.uniforms.uP.value = p; q.m.uniforms.uK.value = k; } }
 }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [D, MET]);

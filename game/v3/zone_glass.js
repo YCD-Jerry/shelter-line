@@ -6,6 +6,7 @@
 // runs out over them), glassUpdate(beat, t) every frame, glassTap(x, z) on every tap there, and the make... builders
 // (each returns { g, w, d, h, kind, react } like world.js's own; lib = world.js's mesh, mat, rbox, rboxLite, pillowGeo, tween).
 import * as THREE from 'three';
+import { held } from './rewind.js';
 
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
@@ -29,7 +30,7 @@ function cloudTex() {
   return CLOUD;
 }
 const NT = 6;
-const U = { uGFront: { value: new THREE.Vector4(0, 0, -1, 0) }, uGT: { value: 0 }, uGTap: { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, -99, 0)) } };
+const U = { uGFront: { value: new THREE.Vector4(0, 0, -1, 0) }, uGT: { value: 0 }, uGTap: { value: Array.from({ length: NT }, () => new THREE.Vector4(0, 0, -99, 0)), n: 0 } }; held(U);
 export function glassFloor(m) {
   const pre = m.onBeforeCompile, own = pre !== THREE.Material.prototype.onBeforeCompile, pk = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, rr) => { if (own) pre.call(m, sh, rr);
@@ -77,13 +78,12 @@ export function glassFloor(m) {
   m.transparent = true;
   m.customProgramCacheKey = () => (own ? pk.call(m) : '') + 'glassfloor'; m.needsUpdate = true; return m;
 }
-let tapN = 0;
-export function glassTap(x, z) { U.uGTap.value[tapN++ % NT].set(x, z, U.uGT.value, 0); }
+export function glassTap(x, z) { U.uGTap.value[U.uGTap.n++ % NT].set(x, z, U.uGT.value, 0); }
 // (x, z): where the front starts; b0: the beat it starts, going 13 m a beat
 export function glassUpdate(beat, t, x, z, b0) {
   U.uGT.value = t % 3600; const k = beat - b0; U.uGFront.value.set(x, z, k * k * 6 + k * 9, k > 0 ? 1 : 0);
 }
-export function glassReset() { tapN = 0; for (const v of U.uGTap.value) v.z = -99; }
+export function glassReset() { U.uGTap.n = 0; for (const v of U.uGTap.value) v.z = -99; }
 
 // ---------------------------------------------------------------- cloth
 const CORAL = '#d98c86', PINK = '#e8a3ad', HOT = '#dd5f86';
@@ -168,8 +168,8 @@ export function makeDrawers(r, lib) {
   for (let i = 0; i < 4; i++) { const w = 1.35 - i * 0.05, b = mesh(rboxLite(w, 0.2, 0.95, 0.03), mat(cov[i]), -1.2 + (r() - 0.5) * 0.12, y + 0.1, 0.05); b.rotation.y = (r() - 0.5) * 0.4; b.add(mesh(rboxLite(w - 0.04, 0.13, 0.95, 0.01), mat(0xf1e6cf), 0.05, 0, 0.03, false)); g.add(b); y += 0.2; }
   const bot = lathe('bottle', [[0.001, 0], [0.22, 0], [0.26, 0.05], [0.26, 0.36], [0.2, 0.47], [0.09, 0.53], [0.08, 0.66], [0.12, 0.67], [0.12, 0.73], [0.001, 0.73]], 18), gl = mat(0x2a2326, { r: 0.12, m: 0.1 });
   for (let i = 0; i < 4; i++) { const b = mesh(bot, gl, 0.35 + i * 0.5, top, (r() - 0.5) * 0.3); b.scale.setScalar(0.85 + r() * 0.3); g.add(b); b.add(mesh(rboxLite(0.03, 0.2, 0.2, 0.01), mat(0xe9d9b8), 0, 0.2, 0.25, false)); }
-  let n = 0;
-  return { g, w: W + 0.4, d: D + 0.5, h: H + 0.9, kind: 'chest', react() { const o = dr[(n++ * 3 + 2) % 6], out = o.userData.out = !o.userData.out; tween(0.35, k => { const e = 1 - (1 - k) ** 3 * Math.cos(k * 6); o.position.z = D / 2 + 0.6 * (out ? e : 1 - e); }); } };
+  const st = held({ n: 0 });
+  return { g, w: W + 0.4, d: D + 0.5, h: H + 0.9, kind: 'chest', react() { const o = dr[(st.n++ * 3 + 2) % 6], out = o.userData.out = !o.userData.out; tween(0.35, k => { const e = 1 - (1 - k) ** 3 * Math.cos(k * 6); o.position.z = D / 2 + 0.6 * (out ? e : 1 - e); }); } };
 }
 // a low table, its top one sheet of glass in a dark frame; a jar on it, her tablet and pen
 export function makeGlassTable(r, lib, bear = null, tablet = null) {

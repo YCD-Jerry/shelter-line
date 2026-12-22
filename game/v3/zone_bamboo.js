@@ -4,6 +4,7 @@
 // world.js calls: poolWaterMat(WATER) for the water, groveBuild(ctx) in bambooSet, groveUpdate(...) every frame,
 // koiTap(x, z) on a tap, crystalGlass / edged for every green crystal there.
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 export const POOL_PAL = { sun: [0xfff1c4, 2.7, -22, -30], hs: 0xd4ecc0, hg: 0x1f3a2a, hi: 0.86, bg: 0xb2cf9e, bloom: 0.62, aces: 0.45, sat: 1.1, fog: [20, 74] };
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -212,3 +213,5 @@ export function groveUpdate(beat, dt, t, head) {
       M.compose(v.set(wrap(c.x + Math.sin(w * 0.7) * 0.8, head.x + 5), y, wrap(c.z + Math.cos(w * 0.6) * 0.8, head.z + 5)), q.setFromEuler(e.set(Math.sin(w) * 0.9, w * 0.5, Math.cos(w * 1.1) * 0.7)), sv.setScalar(c.s * k + 1e-4)); S.fall.setMatrixAt(i, M); }); S.fall.instanceMatrix.needsUpdate = true; }
 }
 export function koiTap(x, z) { if (S) for (const k of S.K) if (Math.hypot(k.x - x, k.z - z) < 10) k.boost = 1; }
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [S]); held([LANE]);

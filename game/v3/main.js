@@ -20,7 +20,8 @@ import { Steer, Judge } from './steer.js';        // (the line under the player'
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
 import { warmUp, compileAll } from './warm.js';
 import { pack, strip } from './pack.js';            // the finished shapes, made lighter
-import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
+import { Culler } from './cull.js';       // (only what can be seen is worked on)
+import { Rewind } from './rewind.js';
 import { Stream } from './stream.js';              // (what lies ahead goes to the graphics card a little at a time)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
 import { GRADE, LOOK } from './look.js';
@@ -209,8 +210,7 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0, on = false) {
 // origin: the first beat of this try (the chosen place, or further back once the top bar was dragged there); dragged: the
 // top bar was used in it, so it sets no record; skipped: crowns dragged past, not taken
 let origin = START, dragged = false; const skipped = new Set(), gotCrown = c => c.taken && !skipped.has(c.beat);
-let world = null, R = null, culler = null, stream = null, making = false;    // (making: the world is being put together)
-const spent = [];
+let world = null, R = null, culler = null, stream = null, asBuilt = null, making = false;    // (making: the world is being put together, or put back)
 // the flow skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
 const sunV = new THREE.Vector3();
 function lineLight(b, L) {
@@ -236,15 +236,21 @@ const HERO = { wide: { p: [-11, 7, 1.6], l: [6, 2.4, 3.8], fov: 34 }, tall: { p:
 // by itself (AGENTS.md: the bar before a crown is a run-up), and you take over on the crown's beat
 async function newRun(cp = null, onStep = null) {
   clearTweens(); making = true;
-  if (world) { world.dispose(); spent.push(release(culler)); }        // (the old world gives back what it held on the graphics card)
   if (!cp) { origin = START; dragged = false; skipped.clear(); } else if (cp.seek) { origin = Math.min(origin, cp.respawn); dragged = true; }
   const s0 = cp ? Math.max(origin, cp.respawn) : START;
-  world = new World(scene, P, { startBeat: s0, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
   // in steps, a breath between them, so that the page can move its loading bar and take a tap (it froze for seconds on a
   // phone). While this goes on nothing is drawn: the last picture stays on the screen (frame, below)
-  { let t = performance.now(), k = 0; for (const L of [world.steps, pack(world.root)]) for (const s of L) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } }
-  window.__world = world;
-  culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, s0, END + 8);
+  const inSteps = async (...jobs) => { let t = performance.now(), k = 0; for (const L of jobs) for (const s of L) { k = Math.max(k, s ?? k + (0.94 - k) * 0.02); if (performance.now() - t > 24) { if (onStep) onStep(k); await new Promise(r => setTimeout(r, 0)); t = performance.now(); } } };
+  // the level is built once. Every other run is in the same one, put back to how it stood at first (rewind.js)
+  const opening = !world;
+  if (opening) {
+    world = window.__world = new World(scene, P, { startBeat: null, endBeat: END + 10, gems: GEMS, crowns: CROWNS, low: LOW, occ: /[?&]occ/.test(location.search), slow: true });
+    await inSteps(world.steps, pack(world.root));
+    culler = new Culler(scene, world.root, world.sun); stream = new Stream(renderer, culler, P, -RUN_IN, END + 8); stream.start = s0;
+    updateTweens(1e3);                                          // (what the building itself set going, her bedside lamp coming on, is done)
+    asBuilt = new Rewind([world], [scene, P, culler, stream]); await inSteps(asBuilt.take()); culler.mark();
+  } else { await inSteps(asBuilt.back()); culler.back(); stream.back(s0); }
+  world.skipTo(s0); culler.again(); stream.floor = s0;
   lineGroup.clear(); lineGroup.add(live, head, headGlow);
   const st = new Steer(P, s0), h = st.head(s0), turnOver = cp ? cp.beat : s0;       // (turnOver: from here on the taps are the player's)
   let mine = st.next; while (mine <= LASTC && P[mine].beat < turnOver - 0.001) mine++;
@@ -258,6 +264,9 @@ async function newRun(cp = null, onStep = null) {
   for (const cr of world.crowns) if (cr.beat < origin || (cp && cr.beat <= cp.beat)) { cr.taken = true; cr.g.visible = false; }
   head.visible = true; headGlow.visible = true; live.visible = true;
   placeSeg(live, h.x, h.z, h.x, h.z, h.y, h.y); head.position.set(h.x, h.y + LINE_W / 2, h.z);
+  // what eases into its colour or place over a second or so (the last places' sky came up out of black) is there already
+  // (the first time the title is up meanwhile)
+  if (!opening && s0 > -RUN_IN) { updateCam(s0, 1); for (let i = 0; i < 2; i++) world.update(s0, 1, R.head, cam.position); }
   cs.y = null; look.fail = 0; look.fade = 0; look.flash = 0; holdB = -Infinity; making = false;
 }
 // the shaders, one draw of each kind of thing, then what the first bars show; the rest follows as the line runs (stream.js)
@@ -483,8 +492,10 @@ function fail(b) {
 }
 // Jerry 2026-12-19: once the line has fallen, the way back is built at once, behind the card, whether or not you go on;
 // your tap then starts it with no wait (the world for the revive point, or for the start, is ready and its shaders built)
-// (Jerry 2026-12-21 11:18) building the world again for a revive or a new try takes a moment: a loading bar on the card
-// shows it, and a tap in the meantime starts the run as soon as it is ready (not half built, which stuttered)
+// (Jerry 2026-12-22 06:23: the wait after a fall was far too long, and never the same.) Nothing is built again: the level
+// is put back to how it stood (newRun, rewind.js), and what the first bars show is still on the graphics card, or goes
+// there now (stream.js). A tap in the meantime starts the run as soon as that is done. The bar on the card is only
+// for a device that needs longer than a moment
 let building = false, pendingGo = false, retryAfter = false;
 function cardLoad(k) {
   const box = $('cardLoad'), f = box.firstElementChild;
@@ -492,14 +503,14 @@ function cardLoad(k) {
   f.style.transform = `scaleX(${k})`; if (k >= 1) setTimeout(() => { if (!building) box.classList.add('done'); }, 450);
 }
 function build(cp, go) {
-  building = true; pendingGo = go; cardLoad(0.04);
-  setTimeout(async () => {                                    // (a beat for the bar to be drawn before the world is built)
-    await newRun(cp, k => cardLoad(0.06 + 0.64 * k)); state = 'ready'; since = performance.now(); cardLoad(0.72);
-    prepare(k => cardLoad(0.72 + 0.27 * k))
-      .then(() => { for (const f of spent.splice(0)) f(scene); building = false; cardLoad(1);
+  building = true; pendingGo = go; let shown = false; const t0 = performance.now(), bar = (k) => { if (!shown && performance.now() - t0 > 500) { shown = true; cardLoad(0.04); } if (shown) cardLoad(k); };
+  setTimeout(async () => {
+    await newRun(cp, k => bar(0.06 + 0.4 * k)); state = 'ready'; since = performance.now();
+    stream.flush(k => bar(0.5 + 0.49 * k))
+      .then(() => { building = false; if (shown) cardLoad(1);
         if (retryAfter) { retryAfter = false; build(null, true); return; }
         if (pendingGo && state === 'ready') { pendingGo = false; startRun(); } });
-  }, 60);
+  }, 0);
 }
 function prepRun() { if (state !== 'fail' || building) return; build(R.crown || null, false); }
 function retry() { if (building) { retryAfter = true; pendingGo = true; return; } if (state === 'fail' || state === 'end' || state === 'ready') build(null, true); }
@@ -1052,6 +1063,7 @@ function frame(now) {
   look.flash *= Math.exp(-dt * 6);
   updateTweens(dt);
   updateCam(b, dt);
+  stream.floor = AUTO && !MUTE ? Infinity : R.crown ? R.crown.respawn : R.start;          // (what a fall would bring back stays on the card)
   draw(); if (!building) stream.tick(b);
   if (state === 'play' && R.alive) topBar(b);   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
@@ -1060,5 +1072,5 @@ function frame(now) {
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel };
+window.__dbg = { THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
 requestAnimationFrame(frame);

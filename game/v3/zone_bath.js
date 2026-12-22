@@ -5,6 +5,7 @@
 // that are folded cloth, a rabbit in one skin, turned bottles and jars, a bucket of staves. Steam over all of it.
 // world.js calls: bathFloorMat(WATER) for the floor, bathMakers(H) for the things, steamBuild / bathZoneUpdate.
 import * as THREE from 'three';
+import { held, known } from './rewind.js';
 
 const rngOf = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -135,7 +136,7 @@ const clothM = (c) => once('cm' + c, () => { const m = new THREE.MeshStandardMat
       { float a = abs(abs(vBd) - 0.52), b = smoothstep(0.075, 0.065, a) - 0.75 * smoothstep(0.045, 0.035, a) * step(0.02, a); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.96, 0.92), 0.7 * b * step(0.0, 1.0)); }`); };
   m.customProgramCacheKey = () => 'terry'; return m; });
 // mint water in the tub: light moving through it, a ring where the filler falls in; k = the tap's stir
-const POOLU = { t: { value: 0 }, k: { value: 0 }, red: BATHU.red };
+const POOLU = held({ t: { value: 0 }, k: { value: 0 }, red: BATHU.red });
 const waterM = () => once('tubwater', () => { const m = new THREE.MeshStandardMaterial({ color: 0x5fb79a, roughness: 0.06, metalness: 0 });
   m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, { uT: POOLU.t, uK: POOLU.k, uR: POOLU.red });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ; varying vec3 vWq;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = position.xz; vWq = (modelMatrix * vec4(position, 1.0)).xyz;');
@@ -178,7 +179,7 @@ export function bathMakers(H) {      // H: { mat, mesh, tween, rbox, sphere, cyl
     const nose = mesh(sphere(10), pink, 0, 1.02, 0.395, false); nose.scale.set(0.036, 0.026, 0.022); g.add(nose); const tl = mesh(sphere(14), fur, 0, 0.3, -0.5); tl.scale.setScalar(0.13); g.add(tl);
     const rb = mat(0x86c7b0, { r: 0.6 }), tor = mesh(once('ribbon', () => new THREE.TorusGeometry(0.225, 0.034, 8, 30).rotateX(Math.PI / 2)), rb, 0, 0.8, 0.04); tor.rotation.x = 0.12; g.add(tor);
     for (const s of [-1, 1]) { const bw = mesh(sphere(12), rb, s * 0.09, 0.78, 0.29, false); bw.scale.set(0.09, 0.055, 0.03); bw.rotation.z = s * 0.35; g.add(bw); } const kn = mesh(sphere(8), rb, 0, 0.78, 0.3, false); kn.scale.setScalar(0.035); g.add(kn);
-    let y0 = null; return { g, w: 0.95, d: 0.95, h: 1.7, kind: 'bunny', react() { if (y0 === null) y0 = g.position.y; tween(0.45, k => { const a = Math.sin(k * Math.PI); g.position.y = y0 + 0.55 * a; ears.forEach((E, i) => { E.rotation.x = -0.5 * a * (i ? 1.3 : 1); }); }); } }; };
+    const st = held({ y0: null }); return { g, w: 0.95, d: 0.95, h: 1.7, kind: 'bunny', react() { if (st.y0 === null) st.y0 = g.position.y; const y0 = st.y0; tween(0.45, k => { const a = Math.sin(k * Math.PI); g.position.y = y0 + 0.55 * a; ears.forEach((E, i) => { E.rotation.x = -0.5 * a * (i ? 1.3 : 1); }); }); } }; };
   // a hinoki bucket: staves with round edges, two hoops of twisted copper, two tall staves with a bar for the hand; water in it, a small bowl beside it, a stool
   B.bucket = () => {
     const g = new THREE.Group(), bk = new THREE.Group(), cop = mat(0xd08a5c, { r: 0.28, m: 0.35 }); g.add(bk);
@@ -249,7 +250,7 @@ export function bathMakers(H) {      // H: { mat, mesh, tween, rbox, sphere, cyl
 }
 
 // ---------------------------------------------------------------- steam: soft banks rising off the tub and lying along the floor
-let SM = null;
+let SM = null; known(() => SM);
 export function steamBuild(K) {      // K: { keep, Y, tub: {x, z}, mid: [{x, z, beat}], low }
   const r = rngOf(9203), n = K.low ? 16 : 34, c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
   for (let i = 0; i < 26; i++) { const a = r() * 6.28, d = r() * 26, X = 64 + Math.cos(a) * d, Yy = 64 + Math.sin(a) * d, R = 16 + r() * 22, q = x.createRadialGradient(X, Yy, 0, X, Yy, R); q.addColorStop(0, 'rgba(255,255,255,.11)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); }
@@ -271,3 +272,5 @@ let ZEL = null; export const wallTiles = () => ZEL || (ZEL = (() => { const c = 
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * w + 2, y = j * h + 2, W = w - 4, Hh = h - 4, v = r(), l = 200 + v * 40, q = g.createLinearGradient(x, y, x + W * (0.3 + r()), y + Hh); q.addColorStop(0, `rgb(${l * 0.84},${l * 1.02},${l * 0.94})`); q.addColorStop(0.5, `rgb(${l * 0.72},${l * 0.93},${l * 0.84})`); q.addColorStop(1, `rgb(${l * 0.66},${l * 0.86},${l * 0.78})`); g.fillStyle = q; g.fillRect(x, y, W, Hh);
     g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + 1, y + 1, W - 2, 3); g.fillRect(x + 1, y + 1, 2, Hh - 2); g.fillStyle = 'rgba(30,70,60,.28)'; g.fillRect(x + 1, y + Hh - 4, W - 2, 3); g.fillRect(x + W - 3, y + 2, 2, Hh - 4); const s = g.createLinearGradient(x, y + Hh * 0.1, x + W, y + Hh * 0.45); s.addColorStop(0.3, 'rgba(255,255,255,0)'); s.addColorStop(0.5, `rgba(255,255,255,${0.12 + r() * 0.3})`); s.addColorStop(0.7, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(x + 3, y + 4, W - 6, Hh - 8); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })());
+// (what changes here while the level plays: put back after a fall, rewind.js)
+held([BATHU]);

@@ -18,6 +18,7 @@ import { distToPath, beatNear, posAt } from './path.js';
 import { tween } from '../engine/tween.js';
 import { crackGeo, rockFinish, rockTex, rockNormals } from './zone_canyon.js';
 import { townBuild, wheelBuild, townUpdate } from './zone_city.js';   // the city below
+import { held, known } from './rewind.js';
 
 const Q = Math.SQRT1_2, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), sm = (a, b, v) => { const k = cl((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 export const BAY = 17;                 // the water lies this far under the line
@@ -407,3 +408,5 @@ export const HILL_PAL = [0xffa08c, 2.7, 30, 26, 0xa79ae6, 0x4c3a5a, 0.98, 0x7a78
 export const LAUNCH_PAL = [0xa9b4ff, 1.9, 26, 30, 0x7f90dc, 0x2a2c4c, 0.86, 0x2c3a70, 1.0, 0.9, 0.3, 1.06, [60, 320], 0];
 export const PILLAR_KEYS = [     // [beats after it, sun colour, strength, sky light, strength, exposure, bloom, background]: the sun is the pillar itself, so every shadow points away from it
   [0.15, 0xc8fff0, 5.2, 0xa0ffe6, 1.35, 1.14, 1.35, 0x5ab8b0], [1.6, 0xa0ffe4, 3.4, 0x74d8d0, 1.05, 1.04, 1.1, 0x347890], [4.6, 0x8af0dc, 2.0, 0x5a9cc0, 0.85, 1.0, 1.0, 0x2a4a78]];
+// (what changes here while the level plays: put back after a fall, rewind.js)
+known(() => [PTS, GEOS, STM]); held([U]);
