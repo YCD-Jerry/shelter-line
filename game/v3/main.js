@@ -13,13 +13,13 @@
 import * as THREE from 'three';
 import { Music } from '../engine/audio.js';
 import { Post } from '../engine/post.js';
-import { lineLook } from './linelook.js';   // (Fable: the line's top lit, its sides deeper)
+import { lineLook, barGeo, LINEU } from './linelook.js';   // the line's body and finish
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { warmUp, compileAll } from './warm.js';
 import { Culler, release } from './cull.js';       // (only what can be seen is worked on)
 import { World, MEADOW, BATH, BW, DUSK, COLOUR, SNOW, CAVE, AURORA, AMBER0, PINKSTOP, AMBEREND, COMP, glow } from './world.js';
-import { GRADE } from './look.js';
+import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
 
@@ -85,11 +85,17 @@ addEventListener('resize', resize); resize();
 const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
 // the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); the glow skin lights it from its halo and its pulse
 const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
-const UNIT = new THREE.BoxGeometry(1, 1, 1);
+const UNIT = barGeo();
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
-const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W * 1.04);
-const headGlow = glow(0xff9cc6, 3.2, 0.6);
+const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W);
+// the air round the head glows a little too: wide and faint, with no edge to it
+const HALO = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
+  for (let i = 0; i < 128 * 128; i++) { const u = (i % 128 - 63.5) / 63.5, v = (Math.floor(i / 128) - 63.5) / 63.5, r = Math.min(1, Math.hypot(u, v)), a = Math.pow(1 - r * r, 3) * (0.35 + 0.65 * Math.exp(-r * 4)); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = Math.round(255 * a + Math.random() * 0.9 * Math.min(1, a * 40)); }
+  x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); })();
+const halo = (col, size, op) => { const s = glow(col, size, op); s.material.map = HALO; return s; };
+const HALOP = 0.34, headGlow = halo(0xff9cc6, 5.2, HALOP);
+
 // ---------------------------------------------------------------- the guide (Jerry 2026-12-21: a guide line you can turn on)
 // A soft ribbon on the floor along the way ahead (about 8 beats of it), and a ring on the floor at each corner that
 // brightens as you come to it. Off by default; the 引导 button (or ?guide) turns it on, and the choice is kept.
@@ -155,7 +161,7 @@ const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emis
 const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
 const segMat = (b) => amberAt(b) ? amberMat : lineMat;
-const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: glow(0xff9cc6, 3.0, 0.5), pts: null, left: null };
+const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, headMat), glow: halo(0xff9cc6, 5.0, HALOP), pts: null, left: null };
 scene.add(COMPL.g);
 function compUpdate(b) {             // the pink line beside the amber one (bars 73-88): the route shifted (-COMP, +COMP) runs beside it, corner for corner
   const C = COMPL, on = R && b >= AMBER0 && R.start < PINKSTOP;
@@ -167,11 +173,11 @@ function compUpdate(b) {             // the pink line beside the amber one (bars
   while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
   for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y); C.segs[i].visible = true; }
   for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
-  C.head.scale.setScalar(LINE_W * 1.04); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
-  C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? 0.5 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.12 : 0.5;
+  C.head.scale.setScalar(LINE_W); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
+  C.glow.position.set(cur.x + sx, Y + LINE_W + 0.3, cur.z + sz); C.glow.material.opacity = b >= PINKSTOP ? HALOP * (0.8 * Math.exp(-(b - PINKSTOP) * 0.25) + 0.2) : HALOP;
 }
-const AMBERHEAD = new THREE.Mesh(UNIT, headMatA); AMBERHEAD.scale.setScalar(LINE_W * 1.04); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
-const AMBERGLOW = glow(0xffc06a, 3.4, 0.6); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
+const AMBERHEAD = new THREE.Mesh(UNIT, headMatA); AMBERHEAD.scale.setScalar(LINE_W); AMBERHEAD.visible = false; scene.add(AMBERHEAD);
+const AMBERGLOW = halo(0xffc06a, 5.2, HALOP); AMBERGLOW.visible = false; scene.add(AMBERGLOW);
 // one straight piece of the line from (ax, ay, az) to (bx, by, bz): flat on the ground, or tilted where the stones of
 // bars 37-40 carry it up (ay, by: the height of its underside)
 function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
@@ -185,6 +191,19 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0) {
 // ---------------------------------------------------------------- one run
 let world = null, R = null, culler = null;
 const spent = [];
+// the line lights what it passes, a little more on a tap, and the sun's haze comes in from the side the sun is on (look.js, post.js)
+const sunV = new THREE.Vector3();
+function lineLight(b, L) {
+  const am = amberAt(b), A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive ? GRADE.head : 0;
+  const pt = LINEU.uLnP.value, pulse = pt.y * Math.exp(-pt.x * 7);
+  headGlow.material.opacity = HALOP * (1 + 0.9 * pulse); LINEU.uLnH.value.copy(head.position);
+  if (COMPL.g.visible) LINEU.uLnH2.value.copy(COMPL.head.position); else if (AMBERHEAD.visible) LINEU.uLnH2.value.copy(AMBERHEAD.position); else LINEU.uLnH2.value.set(0, -999, 0);
+  A.set(R.head.x, (R.head.y || 0) + LINE_W + 0.5, R.head.z, k * (1 + 1.3 * pulse)); LOOK.uLkHeadC.value.setHex(am ? 0xffa844 : 0xff7fb8);
+  if (COMPL.g.visible) { const q = COMPL.head.position; B.set(q.x, q.y + 0.9, q.z, k); LOOK.uLkHeadC2.value.setHex(0xff7fb8); } else B.w = 0;
+  sunV.set(L.sunX, 34, L.sunZ).normalize().transformDirection(cam.matrixWorldInverse);
+  const n = Math.hypot(sunV.x, sunV.y) || 1; look.leakD.set(sunV.x / n, sunV.y / n, (b * 0.6) % 600);
+  look.leak = GRADE.leak * (0.45 + 0.55 * clamp(0.6 - sunV.z, 0, 1));
+}
 const draw = () => { culler.begin(cam); try { post.render(scene, cam, look); } finally { culler.end(); } };
 let pausedAt = 0, holdB = -Infinity;            // pause (see below)
 const cs = { x: 0, z: 0, init: false, shake: 0 };   // camera state
@@ -258,13 +277,13 @@ function tapAt(bt) {
 }
 function pulseHead() {
   if (SET.skin !== 'glow') return;                     // (the plain and the headphone skins have no glow to pulse)
-  tween(0.25, k => { const a = Math.exp(-6 * k); headMat.emissiveIntensity = lineMat.emissiveIntensity + 2.2 * a; headMatA.emissiveIntensity = amberMat.emissiveIntensity + 2.2 * a; head.scale.setScalar(LINE_W * (1.04 + 0.25 * a)); headGlow.material.opacity = 0.6 + 0.4 * a; });
+  LINEU.uLnP.value.set(0, 1);                          // a pulse of light from the head, back along the line (frame() lets it run)
 }
 
 // ---------------------------------------------------------------- music and flow
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
-const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1] };
+const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1], leak: 0, leakD: new THREE.Vector3(1, 0, 0), leakC: GRADE.leakC, grain: 0.022 };
 look.ao = aoFor(SET.q);
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
 // Each place starts two beats before its first beat (?from= a bar), as the crowns' run-ups do.
@@ -699,10 +718,11 @@ function noteBurst() {
 }
 function applySkin() {
   const sk = SET.skin, glowy = sk === 'glow';
+  LINEU.uLnG.value = glowy ? 1 : 0; LINEU.uLnP.value.y = 0;
   lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
   headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
   PHONES.visible = sk === 'phones';
-  head.scale.setScalar(LINE_W * 1.04);
+  head.scale.setScalar(LINE_W);
 }
 applySkin();
 if ((Q.has('auto') || AT !== null) && MUTE) compiled.then(startRun);
@@ -942,6 +962,7 @@ function frame(now) {
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
   look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too
+  LINEU.uLnP.value.x += dt; lineLight(b, L);
   look.grade = GRADE.k; look.gradeS = GRADE.shade; look.gradeL = GRADE.light;          // one light over the whole picture (look.js)
   const fl = world.flicker(b);
   if (SET.calm) { fl.ex = 1 + (fl.ex - 1) * 0.25; fl.sat = 1 + (fl.sat - 1) * 0.3; fl.tear *= 0.2; fl.split *= 0.2; fl.desat *= 0.3; }   // (settings: fewer flashes)                                                         // the swing tree (bar 45): the picture flickers

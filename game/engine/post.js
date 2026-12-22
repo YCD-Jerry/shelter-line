@@ -8,6 +8,11 @@
 import * as THREE from 'three';
 
 const FS_VS = `varying vec2 vUv; void main(){ vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+// One bad pixel (a shader dividing by nothing, a root of a negative number) is black by itself, but the bloom spreads it
+// into a big black block (seen on real graphics cards, 2026-12-21 and 22). So no such number gets past this point.
+const SAFE = /* glsl */`
+vec3 safe(vec3 c){ bvec3 bad = bvec3(isnan(c.r) || isinf(c.r), isnan(c.g) || isinf(c.g), isnan(c.b) || isinf(c.b));
+  if (any(bad)) return vec3(0.0); return clamp(c, 0.0, 48.0); }`;
 const AGX = /* glsl */`
 vec3 agxC(vec3 x){ vec3 x2=x*x; vec3 x4=x2*x2;
   return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
@@ -32,9 +37,9 @@ export class Post {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     this.geo = g; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    this.bright = this.pass(`uniform sampler2D t; uniform vec2 px; uniform float thr; varying vec2 vUv;
-      void main(){ vec3 c = 0.25 * (texture2D(t, vUv + px * vec2(-0.5,-0.5)).rgb + texture2D(t, vUv + px * vec2(0.5,-0.5)).rgb
-        + texture2D(t, vUv + px * vec2(-0.5,0.5)).rgb + texture2D(t, vUv + px * vec2(0.5,0.5)).rgb);
+    this.bright = this.pass(SAFE + `uniform sampler2D t; uniform vec2 px; uniform float thr; varying vec2 vUv;
+      void main(){ vec3 c = 0.25 * (safe(texture2D(t, vUv + px * vec2(-0.5,-0.5)).rgb) + safe(texture2D(t, vUv + px * vec2(0.5,-0.5)).rgb)
+        + safe(texture2D(t, vUv + px * vec2(-0.5,0.5)).rgb) + safe(texture2D(t, vUv + px * vec2(0.5,0.5)).rgb));
         float l = max(c.r, max(c.g, c.b)); float k = max(l - thr, 0.0); k = k * k / (k + 0.5);
         gl_FragColor = vec4(c * k / max(l, 1e-4), 1.0); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, thr: { value: 1.0 } });
     this.down = this.pass(`uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
@@ -60,11 +65,11 @@ export class Post {
           float w = (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(da))) * (1.0 - smoothstep(rad * 1.5, rad * 3.0, abs(db)));
           occ += clamp((da + db - 0.006 * z) / (rad * 0.8), 0.0, 1.0) * w; wsum += 1.0; }
         gl_FragColor = vec4(vec3(occ / wsum), 1.0); }`, { tD: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 500 }, p11: { value: 1 }, rad: { value: 0.7 } });
-    this.final = this.pass(AGX + `
+    this.final = this.pass(SAFE + AGX + `
       uniform sampler2D tAO; uniform float ao;
       uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, lift, flash, fade, fail;
       uniform float aces, con, desat, split, tear, seed, topHaze, sketch, pix, wipe, wipeA, black, gray; uniform vec2 px; uniform vec3 hazeCol;
-      uniform vec3 tint, fadeCol, dipCol, gradeS, gradeL; uniform float dip, grade; varying vec2 vUv;
+      uniform vec3 tint, fadeCol, dipCol, gradeS, gradeL; uniform float dip, grade, leak, grain; uniform vec3 leakC; uniform vec3 leakD; varying vec2 vUv;
       float h1(float n){ return fract(sin(n * 127.1 + seed * 13.7) * 43758.5453); }
       vec3 acesT(vec3 x){ vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -80,6 +85,7 @@ export class Post {
         }
         vec3 c = split > 0.0001 ? vec3(texture2D(tS, uv + vec2(split, 0.0)).r, texture2D(tS, uv).g, texture2D(tS, uv - vec2(split, 0.0)).b)
                                 : texture2D(tS, uv).rgb;
+        c = safe(c);
         if (ao > 0.001) { float k = texture2D(tAO, uv).r * ao * (1.0 - smoothstep(0.9, 1.7, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // (not on things that give light)
           c *= mix(vec3(1.0), mix(vec3(0.34, 0.32, 0.42), gradeS * 0.5, 0.35 * grade), clamp(k, 0.0, 1.0)); }
         vec3 b = texture2D(tB1, uv).rgb * 0.55 + texture2D(tB2, uv).rgb * 0.4 + texture2D(tB3, uv).rgb * 0.35;
@@ -93,10 +99,15 @@ export class Post {
           d *= gS * gL; l = dot(d, vec3(0.2126, 0.7152, 0.0722));
           d = l + (d - l) * (1.0 + 0.08 * grade);           // (the shade's sky colour greys a warm place a little: give it back)
         }
+        if (leak > 0.001) {        // the sun's haze: it comes in over its own side of the picture, in a few soft beams
+          vec2 lp = (vUv - 0.5) * vec2(px.y / px.x, 1.0) * 1.3, ld = leakD.xy; float la = lp.x * ld.y - lp.y * ld.x, lt = leakD.z;
+          float lb = 0.72 + 0.28 * sin(la * 7.0 + lt * 0.11 + 1.3) * sin(la * 3.1 - lt * 0.07 + 0.4) + 0.12 * sin(la * 17.0 - lt * 0.09);
+          float lg = smoothstep(-0.35, 1.25, dot(lp, ld)); d = 1.0 - (1.0 - d) * (1.0 - leakC * clamp(lg * lg * lb * leak, 0.0, 1.0));
+        }
         d = l + (d - l) * sat * (1.0 - 0.65 * fail);
         d = (d - 0.45) * con + 0.45;
         if (desat > 0.001) { float bw = smoothstep(0.38, 0.52, l); d = mix(d, vec3(bw), desat); }
-        vec3 src0 = texture2D(tS, uv).rgb;
+        vec3 src0 = safe(texture2D(tS, uv).rgb);
         float keepL = smoothstep(0.12, 0.3, src0.r - src0.g) * smoothstep(0.02, 0.12, src0.b - src0.g);     // the pink line (always kept)
         if (gray > 0.001) {        // black and white, all but the pink line and what glows red (the film, bars 59-62: red boxes in a grey wood)
           float keepR = smoothstep(0.4, 0.62, (d.r - max(d.g, d.b)) / max(d.r, 0.02)) * smoothstep(0.06, 0.2, d.r);
@@ -133,6 +144,9 @@ export class Post {
         // a cut: the picture dips into the fog's colour, everything but the line (main.js)
         if (dip > 0.001) d = mix(d, acesT(dipCol * exposure), dip * (1.0 - keepL));
         d = mix(d, fadeCol, fade);
+        // a breath of film grain, most in the middle tones; it also keeps the long night gradients from showing steps
+        float gn = h2(floor(vUv / px) * 0.37 + fract(leakD.z * 7.13) * 91.7) - 0.5, gl = dot(d, vec3(0.2126, 0.7152, 0.0722));
+        d += gn * (0.006 + grain * 4.0 * gl * (1.0 - gl));
         gl_FragColor = vec4(clamp(d, 0.0, 1.0), 1.0);
       }`, {
       tAO: { value: null }, ao: { value: 0 },
@@ -142,6 +156,7 @@ export class Post {
       aces: { value: 0 }, con: { value: 1 }, topHaze: { value: 0 }, hazeCol: { value: new THREE.Color(1, 1, 1) }, desat: { value: 0 }, split: { value: 0 }, tear: { value: 0 }, seed: { value: 0 },
       sketch: { value: 0 }, pix: { value: 0 }, wipe: { value: 0 }, wipeA: { value: 0 }, black: { value: 0 }, gray: { value: 0 }, px: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
       tint: { value: new THREE.Vector3(1, 1, 1) }, fadeCol: { value: new THREE.Vector3(1, 1, 1) }, dip: { value: 0 }, dipCol: { value: new THREE.Color(1, 1, 1) },
+      leak: { value: 0 }, grain: { value: 0 }, leakC: { value: new THREE.Color(1, 1, 1) }, leakD: { value: new THREE.Vector3(1, 0, 0) },
       grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
     });
     this.rts = []; this.useAO = true;            // (useAO false, before resize: no contact shade on this device)
@@ -197,6 +212,7 @@ export class Post {
     if (look.tint) u.tint.value.set(...look.tint);
     u.dip.value = look.dip ?? 0; if (look.dipCol) u.dipCol.value.copy(look.dipCol);
     u.grade.value = look.grade ?? 0; if (look.gradeS) u.gradeS.value.copy(look.gradeS); if (look.gradeL) u.gradeL.value.copy(look.gradeL);
+    u.leak.value = look.leak ?? 0; u.grain.value = look.grain ?? 0; if (look.leakC) u.leakC.value.copy(look.leakC); if (look.leakD) u.leakD.value.copy(look.leakD);
     this.run(this.final, null);
   }
 }

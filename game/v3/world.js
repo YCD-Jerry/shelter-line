@@ -2096,7 +2096,7 @@ function planetMat() {
         vec3 c = mix(vec3(0.17, 0.005, 0.03), vec3(0.58, 0.07, 0.15), smoothstep(-0.7, 0.8, band));
         c = mix(c, vec3(0.86, 0.36, 0.44), smoothstep(0.84, 1.0, band) * 0.4 * w2);
         c = mix(c, vec3(0.09, 0.0, 0.02), smoothstep(0.55, 0.85, w2) * 0.45);
-        float rim = pow(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 2.4);
+        float rim = pow(max(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 0.0), 2.4);
         c += vec3(0.9, 0.25, 0.35) * rim * 0.4;
         gl_FragColor = vec4(c, 1.0); }` });
 }
@@ -4698,7 +4698,7 @@ export class World {
           vec2 tp = vec2(dot(dv, uTan), dv.y); float ang = atan(tp.y, tp.x);
           float jag = 0.55 + 0.3 * sin(ang * 7.0 + 1.3) + 0.15 * sin(ang * 17.0);
           if (dd < uHole * jag) discard;                        // the hole, its edge jagged
-          vec3 V = normalize(cameraPosition - vW); float f = pow(1.0 - abs(dot(normalize(vN), V)), 2.4);
+          vec3 V = normalize(cameraPosition - vW); float f = pow(max(1.0 - abs(dot(normalize(vN), V)), 0.0), 2.4);
           float sheen = smoothstep(0.94, 1.0, sin(dot(vW, vec3(0.05, 0.07, 0.035)) - uT * 0.15)) * 0.3;   // a slow glint sliding over the glass
           float edge = uRise < 1e3 ? smoothstep(1.6, 0.0, uRise - vW.y) : 0.0;           // the growing edge glows
           float crack = 0.0;
@@ -6573,7 +6573,7 @@ export class World {
     if (this.waves) for (const w of this.waves) w.update(beat);
     while (this.ev < this.events.length && this.events[this.ev].beat <= beat) this.events[this.ev++].fn(false);
     const L = this.palette(beat);
-    lookUpdate(beat, this.t, L.bg, this.front, L.sunC);
+    lookUpdate(beat, this.t, L.bg, this.front, L.sunC, L.sunX, L.sunZ);
     { const K = this.root.children; for (let n = Math.ceil(K.length / 45); n > 0 && K.length; n--) lookScene(K[this.lookN = ((this.lookN || 0) + 1) % K.length]); }   // (a few things each frame, round and round, not all of them in one)
     this._cam = cam;
     this.auroraUpdate(beat, cam, L.bg);
@@ -8552,7 +8552,7 @@ export class World {
             vec3 q2 = vD * 520.0; float s2 = h3(floor(q2)); c += vec3(0.75, 0.8, 1.0) * step(0.993, s2) * 0.5 * uS * lo;
             // the Milky Way: a great band across the sky, mottled clouds of stars, dark lanes of dust down its middle, violet and blue at its edges
             vec3 ax = normalize(vec3(0.45, 0.62, -0.64)); float dd = dot(vD, ax), w = fb(vD * 5.0 + 3.0), lane = fb(vD * 11.0);
-            float band = exp(-pow(dd * (3.0 + 1.6 * w), 2.0)), core = exp(-pow(dd * 9.0, 2.0));
+            float d1 = dd * (3.0 + 1.6 * w), band = exp(-d1 * d1), core = exp(-dd * dd * 81.0);
             vec3 mw = mix(vec3(0.22, 0.12, 0.42), vec3(0.22, 0.32, 0.62), w) * band * smoothstep(0.3, 0.8, w) * 0.9 + vec3(0.9, 0.8, 0.78) * core * smoothstep(0.35, 0.8, fb(vD * 8.0)) * 0.45;
             mw *= 1.0 - 0.75 * smoothstep(0.45, 0.75, lane) * core;
             float sd = h3(floor(vD * 900.0)); mw += vec3(0.9, 0.92, 1.0) * step(0.985 - 0.03 * band, sd) * band * 0.7;
