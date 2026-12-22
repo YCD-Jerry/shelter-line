@@ -17,6 +17,7 @@
 //   fps()                       optional
 //   ready()                     optional: true once a key press would start the run
 //   ignore                      optional: objects the occlusion test should look through (the line, glows, sky)
+//   renderer, start, end, line, crowns(), reset(beat), world     optional: some tools need them, see the README
 //   camOverride(v)              optional: v = {pos:[x,y,z], look:[x,y,z], fov} to look at one thing up close; null to stop
 (function wait() {
   const G = window.myGame;                       // <- your game's global (whatever it exposes)

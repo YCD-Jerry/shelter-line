@@ -1,51 +1,36 @@
 #!/usr/bin/env node
-// Stills at chosen beats, each with numbers (line width, head position, beats of the way in sight,
-// what hides it, a rough count of things in view). Each beat gets a fresh page that plays itself
-// from a bar or so earlier and then holds the picture on that beat (?at), so what you see is what a
-// player sees at that moment.
+// Stills at chosen beats, each with numbers (line width, head position, beats of the way in sight, what hides it, a rough
+// count of things in view). The game plays itself from a bar or two before the first beat to the last, on our own clock,
+// and only the beats asked for are drawn: twenty stills take about as long as one.
 //
 //   node stills.cjs --url http://localhost:8765/game/ --beats 12,40.5,96 --out shots/r5_
-//   node stills.cjs --url ... --beats 0-32:4 --out shots/r5p_ --portrait
-//   options: --size 1280x720  --portrait (390x844)  --scale 2  --settle 1500  --bpb 4  --png
-//            --adapter my-adapter.js   (builds window.__review for a game that has none)
-//            --one-page                (one page, moving the hold on with __review.hold: faster, less faithful)
+//   node stills.cjs --url ... --beats 0-32:4 --out shots/r5_ --portrait
+//   options: --size 1280x720  --portrait (390x844)  --scale 2  --bpb 4  --each (a fresh page for every beat, for a game
+//            whose ?at cannot be moved on with __review.hold)  --cam "x,y,z,lx,ly,lz,fov" (look at one thing up close)
+//            --adapter my-adapter.js (builds window.__review for a game that has none)
 const fs = require('fs');
 const path = require('path');
-const { flags, beatList, size, launch, openGame, waitBeat, fromBar, ensureDir } = require('./common.cjs');
+const { flags, beatList, size, launch, openGame, advance, shoot, fromBar, ensureDir } = require('./common.cjs');
 
 (async () => {
-  const f = flags(process.argv.slice(2), { size: '1280x720', settle: '1500', bpb: '4' });
+  const f = flags(process.argv.slice(2), { size: '1280x720', bpb: '4' });
   if (!f.url || !f.beats || !f.out) { console.error('usage: node stills.cjs --url URL --beats 12,40.5 --out prefix [--portrait] [--adapter a.js]'); process.exit(2); }
-  const beats = beatList(f.beats).sort((a, b) => a - b), vp = f.portrait ? size('390x844') : size(f.size), bpb = +f.bpb, settle = +f.settle;
-  const tag = f.portrait ? '_p' : '', ext = f.png ? 'png' : 'jpg';
-  ensureDir(f.out);
+  const beats = beatList(f.beats).sort((a, b) => a - b), vp = f.portrait ? size('390x844') : size(f.size), tag = f.portrait ? '_p' : ''; ensureDir(f.out);
   const browser = await launch(), all = [];
-  const shoot = async (page, errors, bt) => {
-    await page.waitForTimeout(settle);
+  for (const group of f.each ? beats.map(b => [b]) : [beats]) {
+    const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: fromBar(group[0], +f.bpb), at: group[0], fixed: true }, { viewport: vp, scale: +f.scale || 1, adapter: f.adapter, clock: true });
     await page.addScriptTag({ path: path.join(__dirname, 'metrics.js') });
-    const m = await page.evaluate(() => { try { return window.__reviewMetrics(); } catch (e) { return { error: e.message }; } });
-    const file = `${f.out}${bt}${tag}.${ext}`;
-    await page.screenshot({ path: file, type: f.png ? 'png' : 'jpeg', ...(f.png ? {} : { quality: 85 }) });
-    const row = { at: bt, file, ...m, errors: errors.splice(0) };
-    all.push(row); console.log(JSON.stringify(row));
-  };
-  if (f['one-page']) {
-    const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: fromBar(beats[0], bpb), at: beats[0], fixed: true }, { viewport: vp, scale: +f.scale || 1, adapter: f.adapter });
-    for (const bt of beats) {
-      await page.evaluate(b => window.__review.hold && window.__review.hold(b), bt);
-      await waitBeat(page, bt); await shoot(page, errors, bt);
+    if (f.cam) await page.evaluate((c) => window.__review.camOverride({ pos: c.slice(0, 3), look: c.slice(3, 6), fov: c[6] }), f.cam.split(',').map(Number));
+    for (const bt of group) {
+      await page.evaluate(b => window.__review.hold && window.__review.hold(b), bt); await advance(page, bt);
+      const file = `${f.out}${bt}${tag}.jpg`; await shoot(page, file);
+      const m = await page.evaluate(() => { const i = window.__review.renderer && window.__review.renderer.info.render; try { return { ...window.__reviewMetrics(), ...(i ? { triangles: i.triangles } : {}) }; } catch (e) { return { error: e.message }; } });
+      const row = { at: bt, file, ...m, errors: errors.splice(0) }; all.push(row); console.log(JSON.stringify(row));
     }
     await page.close();
-  } else {
-    for (const bt of beats) {
-      const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: fromBar(bt, bpb), at: bt, fixed: true }, { viewport: vp, scale: +f.scale || 1, adapter: f.adapter });
-      await waitBeat(page, bt); await shoot(page, errors, bt);
-      await page.close();
-    }
   }
   await browser.close();
   fs.writeFileSync(`${f.out}metrics${tag}.json`, JSON.stringify(all, null, 1));
-  // the thresholds from references/self-review.md
-  const bad = all.filter(r => !r.error && (r.lwPct < 4 || r.lwPct > 9 || r.head[1] < 0.45 || r.head[1] > 0.65 || (r.aheadS !== null ? r.aheadS < 2 : r.ahead < 3) || r.headHiddenBy || r.hidden2 > 0));
+  const bad = all.filter(r => !r.error && (r.lwPct < 4 || r.lwPct > 9 || r.head[1] < 0.45 || r.head[1] > 0.65 || (r.aheadS !== null ? r.aheadS < 2 : r.ahead < 3) || r.headHiddenBy || r.hidden2 > 0));      // (what the numbers should be: README.md)
   console.log(`\n${all.length} stills, ${bad.length} outside the line/head/ahead thresholds` + (bad.length ? ': ' + bad.map(r => r.at).join(', ') : ''));
 })().catch(e => { console.error(e); process.exit(1); });

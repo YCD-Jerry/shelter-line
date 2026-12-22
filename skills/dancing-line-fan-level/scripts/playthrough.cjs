@@ -1,60 +1,23 @@
 #!/usr/bin/env node
-// Two runs of the whole level (or from a bar):
-//  1. auto: the game plays itself; it must reach the end with no fails, every gem taken and no errors;
-//  2. no taps: start it with one key press and never tap again; it must fail soon after the first corner
+// Two runs of the whole level (or from a bar), on our own clock, so a five-minute level takes well under a minute:
+//  1. auto: it must reach the end with no fails, every gem taken and no errors;
+//  2. no taps: started with one key press and then left alone, it must fail soon after the first corner
 //     (if it doesn't, the level can be "played" without playing).
-//   node playthrough.cjs --url http://localhost:8765/game/ [--from 1] [--out shots/run_] [--every 20]
-//   options: --size 960x540  --key f  --adapter a.js  --timeout 600 (seconds per run)  --skip-notap
-const { flags, size, launch, openGame, ensureDir } = require('./common.cjs');
+//   node playthrough.cjs --url http://localhost:8765/game/ [--from 1] [--out shots/run_ --every 20 (beats)]
+//   options: --size 640x360  --key f  --adapter a.js  --skip-notap
+const { flags, size, launch, openGame, advance, settle, state, shoot, ensureDir } = require('./common.cjs');
 
-const ENDED = ['fail', 'end', 'ready'];
 (async () => {
-  const f = flags(process.argv.slice(2), { size: '960x540', key: 'f', timeout: '600' });
+  const f = flags(process.argv.slice(2), { size: '640x360', key: 'f' });
   if (!f.url) { console.error('usage: node playthrough.cjs --url URL [--from BAR] [--out prefix] [--adapter a.js]'); process.exit(2); }
-  const vp = size(f.size), limit = +f.timeout * 1000, out = f.out || null;
-  if (out) ensureDir(out);
-  const browser = await launch(), report = {};
-  const snap = (page) => page.evaluate(() => {
-    const R = window.__review, s = R.state ? R.state() : null;
-    return { beat: +R.beat().toFixed(2), state: s, gems: R.gems ? R.gems() : null, fails: R.fails ? R.fails() : null, fps: R.fps ? R.fps() : null };
-  });
-
-  // 1. auto
-  {
-    const t0 = Date.now();
-    const { page, errors } = await openGame(browser, f.url, { mute: true, auto: true, from: f.from }, { viewport: vp, adapter: f.adapter });
-    let g = await snap(page), minFps = Infinity, lastShot = 0, firstFail = null;
-    while (Date.now() - t0 < limit) {
-      g = await snap(page);
-      if (g.fps) minFps = Math.min(minFps, g.fps);
-      if (g.fails && !firstFail) firstFail = g.beat;
-      if (out && f.every && (Date.now() - lastShot) / 1000 >= +f.every) { lastShot = Date.now(); await page.screenshot({ path: `${out}auto_${g.beat}.jpg`, type: 'jpeg', quality: 80 }); }
-      if (ENDED.includes(g.state)) break;
-      await page.waitForTimeout(1000);
-    }
-    if (out) { await page.waitForTimeout(1500); await page.screenshot({ path: `${out}auto_end.jpg`, type: 'jpeg', quality: 85 }); }
-    const ok = g.state === 'end' && !g.fails && (!g.gems || g.gems.got === g.gems.total) && errors.length === 0;
-    report.auto = { ok, ...g, minFps: isFinite(minFps) ? minFps : null, firstFail, seconds: Math.round((Date.now() - t0) / 1000), errors: errors.slice(0, 6) };
-    console.log('auto  ', JSON.stringify(report.auto));
-    await page.close();
-  }
-
-  // 2. no taps
-  if (!f['skip-notap']) {
-    const t0 = Date.now();
-    const { page, errors } = await openGame(browser, f.url, { mute: true, from: f.from }, { viewport: vp, adapter: f.adapter });
-    await page.waitForFunction(() => { const R = window.__review; return R.ready ? R.ready() : (R.state && R.state() === 'title'); }, null, { timeout: 180000 });
-    await page.waitForTimeout(500);
-    await page.keyboard.press(f.key);
-    let g = await snap(page);
-    while (Date.now() - t0 < limit) { g = await snap(page); if (ENDED.includes(g.state)) break; await page.waitForTimeout(250); }
-    const first = await page.evaluate((from) => { const t = window.__review.taps; return t.find(b => b > from) ?? t[0]; }, f.from ? (+f.from - 1) * 4 : -1e9);
-    const after = +(g.beat - first).toFixed(2);
-    report.notap = { ok: g.state !== 'end' && after <= 1.0, ...g, firstCorner: first, failedAfterCorner: after, errors: errors.slice(0, 6) };
-    console.log('no-tap', JSON.stringify(report.notap));
-    await page.close();
-  }
-  await browser.close();
-  console.log(`\nauto ${report.auto.ok ? 'PASS' : 'FAIL'}` + (report.notap ? `, no-tap ${report.notap.ok ? 'PASS' : 'FAIL'} (failed ${report.notap.failedAfterCorner} beats after the first corner)` : ''));
-  process.exit(report.auto.ok && (!report.notap || report.notap.ok) ? 0 : 1);
+  const vp = size(f.size), out = f.out || null; if (out) ensureDir(out);
+  const browser = await launch(), from = f.from ? (+f.from - 1) * 4 : -1e9, ready = (page) => page.waitForFunction(() => { const R = window.__review; return R.ready ? R.ready() : R.state() === 'title'; }, null, { timeout: 110000, polling: 100 });
+  const go = async (q) => { const o = await openGame(browser, f.url, { mute: true, fixed: true, from: f.from, ...q }, { viewport: vp, adapter: f.adapter, clock: true }); await ready(o.page); await o.page.evaluate(() => { window.__clock.free = false; }); await o.page.keyboard.press(f.key); await settle(o.page); return o; };
+  let auto, none = { ok: true };
+  { const t0 = Date.now(), { page, errors } = await go({ auto: true }), taps = await page.evaluate(() => window.__review.taps), last = taps[taps.length - 1];
+    let g = await state(page), n = g.beat; while (['play', 'starting'].includes(g.state) && n < last + 400) { n = Math.max(n, g.beat) + (+f.every || 20); await advance(page, n); g = await state(page); if (out && g.state === 'play') await shoot(page, `${out}${n}.jpg`); }
+    auto = { ok: g.state === 'end' && !g.fails && (!g.gems || g.gems.got === g.gems.total) && !errors.length, ...g, seconds: Math.round((Date.now() - t0) / 1000), errors: errors.slice(0, 6) }; console.log('auto  ', JSON.stringify(auto)); await page.close(); }
+  if (!f['skip-notap']) { const { page, errors } = await go({}), first = await page.evaluate((b) => window.__review.taps.find(t => t > b), from); await advance(page, first + 3); const g = await state(page), after = +(g.beat - first).toFixed(2);
+    none = { ok: g.state !== 'play' && g.state !== 'end' && after <= 1, ...g, firstCorner: first, failedAfterCorner: after, errors: errors.slice(0, 6) }; console.log('no-tap', JSON.stringify(none)); await page.close(); }
+  await browser.close(); console.log(`\nauto ${auto.ok ? 'PASS' : 'FAIL'}` + (f['skip-notap'] ? '' : `, no-tap ${none.ok ? 'PASS' : 'FAIL'}`)); process.exit(auto.ok && none.ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

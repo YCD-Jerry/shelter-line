@@ -27,7 +27,7 @@ raw = [t if isinstance(t, dict) else {'beat': t} for t in C['taps']]
 start = a.start if a.start is not None else float(C.get('start_beat', 0))
 end = a.end if a.end is not None else float(C.get('end_beat', max(float(t['beat']) for t in raw) + 8))
 taps = [dict(t, beat=float(t['beat'])) for t in raw if start <= float(t['beat']) < end]
-hops = C.get('hops', [])
+hops = [(h['from'], h['to']) if isinstance(h, dict) else h for h in C.get('hops', [])]
 if a.hops:
     hops = [[float(x) for x in h.split('-')] for h in a.hops.split(',')]
 errors, warns = [], []
@@ -61,13 +61,13 @@ for h0, h1 in hops:
     for b in B:
         if h0 < b < h1:
             errors.append(f'beat {b:g}: a tap while the line is in the air ({h0:g}-{h1:g})')
-for cp in C.get('checkpoints', []):
+for cp in C.get('checkpoints', []) + C.get('crowns', []) + C.get('saves', []):
     cb, rb = float(cp['beat']), float(cp.get('respawn_beat', float(cp['beat']) - bpb))
     if cb - rb < bpb - 1e-6:
         warns.append(f'checkpoint {cb}: the run-up is {cb - rb:g} beats (one bar = {bpb})')
     inrun = [b for b in B if rb < b < cb]
     if inrun:
-        warns.append(f'checkpoint {cb:g}: {len(inrun)} taps in its run-up ({rb:g}-{cb:g}); after a revive that bar must play itself')
+        warns.append(f'checkpoint {cb:g}: {len(inrun)} taps in its run-up ({rb:g}-{cb:g}); after a revive the game must play that bar itself (the starter does)')
 if B and (B[0] - start) * spb < 4:
     warns.append(f'the first tap comes {(B[0] - start) * spb:.1f} s after the run starts (a ruler says 4 s, to read the hint)')
 if B and end - B[-1] < 4:
