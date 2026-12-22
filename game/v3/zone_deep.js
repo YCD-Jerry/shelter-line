@@ -42,10 +42,10 @@ export function deepMat() {
         vec2 sl = V.xz / max(-V.y, 0.12) + nrm * 2.5;                       // the ray goes on under the surface, bent a little by the rings
         vec3 col = vec3(0.022, 0.010, 0.05);
         float veil = fb((vW.xz + sl * 22.0) * 0.022 + vec2(uT * 0.006, -uT * 0.004));
-        col += mix(vec3(0.34, 0.08, 0.40), vec3(0.10, 0.12, 0.40), smoothstep(0.35, 0.7, fb((vW.xz + sl * 22.0) * 0.013 + 9.0))) * smoothstep(0.42, 0.78, veil) * 0.38;
-        col += lights(vW.xz + sl * 14.0, 5.2, 0.16, 31.0) * 0.5;
-        col += lights(vW.xz + sl * 6.0, 7.5, 0.24, 17.0) * 0.75;
-        col += lights(vW.xz + sl * 1.8, 11.0, 0.3, 5.0) * 1.0;
+        col += mix(vec3(0.26, 0.08, 0.36), vec3(0.07, 0.13, 0.40), smoothstep(0.35, 0.7, fb((vW.xz + sl * 22.0) * 0.013 + 9.0))) * smoothstep(0.42, 0.78, veil) * 0.38;
+        col += lights(vW.xz + sl * 14.0, 5.2, 0.16, 31.0) * 0.4;
+        col += lights(vW.xz + sl * 6.0, 7.5, 0.24, 17.0) * 0.42;
+        col += lights(vW.xz + sl * 1.8, 11.0, 0.3, 5.0) * 0.5;
         float nearK = exp(-d * 0.085); col *= 0.5 + 0.7 * nearK;                                   // the line's own light reaches a little way into the water
         col += vec3(1.0, 0.62, 0.8) * exp(-d * d * 0.12) * 0.05;
         vec3 R = reflect(V, normalize(vec3(nrm.x, 1.0, nrm.y))); float fr = pow(clamp(1.0 + min(V.y, 0.0), 0.0, 1.0), 4.0);
