@@ -12,7 +12,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 ## 开始
 
 1. 读完这一页和 `references/art.md`，看一遍 `references/pictures/`。这两样决定成品的高度，别跳过。
-2. 把 `assets/starter/` 复制成你的项目，跑起来看一眼：线、镜头、画法、转场、拾取、复活、界面都已经是做好的样子。**从这里往上做，不要从零写。**
+2. 把整个 `assets/` 复制成你的项目，照 `starter/README.md` 跑起来看一眼（42 秒，两个地方）：线、镜头、画法、转场、拾取、复活、界面都已经是做好的样子。**从这里往上做，不要从零写。**
 3. 从 `assets/models/` 拿模型，换颜色、大小、种子。缺的照它的 README 做到同样的精细度。
 4. 复制 `templates/AGENTS.md` 和 `templates/prd-checklist.md` 进项目，填上歌、范围、原作。
 
