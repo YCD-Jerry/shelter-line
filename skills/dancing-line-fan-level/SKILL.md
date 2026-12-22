@@ -1,6 +1,6 @@
 ---
 name: dancing-line-fan-level
-description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、给歌打谱、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
+description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、准备谱面、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
 ---
 
 # 跳舞的线饭制关卡：审美优先
@@ -24,7 +24,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 |---|---|---|
 | 1 立意 | 整首歌一句故事；每 8 小节一个动词、一个地方、三四个颜色；排成一条色带看起伏 | 人同意 |
 | 2 看 | 原作和 3–5 个官方关卡，逐帧，量数字（`research.md`） | 每段说得出参照 |
-| 3 谱 | 机器出草稿，人来删、来打（`feel.md`） | `chartcheck.py` 过，人打着顺 |
+| 3 谱 | **人亲手打点**（`scripts/tap.html`）；AI 只列大纲、对齐、检查（`feel.md` 第五节） | `chartcheck.py` 过，人打着顺 |
 | 4 灰盒 | 只有路线、镜头表、起伏 | 横竖屏前方 2 秒看得见 |
 | 5 一个地方一个地方做 | **光 → 地方的边和远处 → 主角 → 成堆的东西 → 点击回应 → 进出 → 细节**，配方见 `scenes.md` | 下面的底线 |
 | 6 查 | 截图、量、和参照并排、对清单（`process.md`） | 没过的写明 |
@@ -81,7 +81,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | `references/layout.md` | 排路、摆东西 |
 | `references/camera.md` | 镜头表、特殊机位、换地方 |
 | `references/motion.md` | 点击回应、跳、钻石和皇冠、百分号 |
-| `references/feel.md` | 线、判定、复活、打谱、声音 |
+| `references/feel.md` | 线、判定、复活、谱面、声音 |
 | `references/details.md` | 做完一轮，逐条过；人说"怪"的时候先翻 |
 | `references/screens.md` | 界面、结尾、署名、宣传图、发布 |
 | `references/research.md` | 看官方关卡和原作 |
@@ -91,7 +91,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | `assets/starter/` | 能跑的起步关卡 |
 | `assets/models/` | 模型库和目录图 |
 | `templates/` | 总说明、清单、原作对照表、反馈记录、出图说明、自查报告、谱面格式 |
-| `scripts/` | 自查工具 |
+| `scripts/` | 打点页面和自查工具 |
 
 ## 过几年再用
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a chart against the rulers in references/chart-and-feel.md and prints each section's numbers.
+"""Checks a chart against the rulers in references/feel.md and prints each section's numbers.
 Errors make the exit code 1; design rulers only warn (the maker may overrule them).
 
     python3 chartcheck.py chart.json [--start -2] [--end 288] [--hops "140.38-140.62,146.5-146.74"]
