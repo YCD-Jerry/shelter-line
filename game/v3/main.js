@@ -16,7 +16,7 @@ import { Post } from '../engine/post.js';
 import { lineLook, barGeo, openBar, LINEU } from './linelook.js';   // the line's body and finish
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
-import { Steer, Judge } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
+import { Steer, Judge, flip } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
 import { warmUp, compileAll } from './warm.js';
 import { pack, strip } from './pack.js';            // the finished shapes, made lighter
@@ -255,8 +255,9 @@ async function newRun(cp = null, onStep = null) {
   const st = new Steer(P, s0), h = st.head(s0), turnOver = cp ? cp.beat : s0;       // (turnOver: from here on the taps are the player's)
   let mine = st.next; while (mine <= LASTC && P[mine].beat < turnOver - 0.001) mine++;
   const first = mine <= LASTC ? P[mine].beat : turnOver;
+  const got = cp ? cp.got.filter(g => g < s0) : [];                                   // (the gems this try has: the ones on the run-up are there to be taken again)
   R = { mode: 'path', st, autoK: st.next, buf: null, tapB: -Infinity,
-    head: { x: h.x, z: h.z, y: h.y }, dir: h.dir, alive: true, good: cp ? cp.good : 0, gems: cp ? cp.gems : 0, lastB: s0, start: s0,
+    head: { x: h.x, z: h.z, y: h.y }, dir: h.dir, alive: true, good: cp ? cp.good : 0, got, gems: got.length, lastB: s0, start: s0,
     crown: cp, revived: !!cp, usedAuto: false, assist: first, bend: BENDS.findIndex(k => k > s0) };      // (assist: before the first corner that is the player's, taps do nothing: a second press of the start button used to end the run)
   if (R.bend < 0) R.bend = BENDS.length;
   feel.reset();
@@ -295,6 +296,14 @@ function stepLine(b) {
   const h = st.head(b); R.head.x = h.x; R.head.z = h.z; R.head.y = h.y || 0; R.dir = h.dir;
 }
 const judge = new Judge(WIN, SPB); let judgeLat = null;
+// a line that ran off after a wrong tap (a finger that bounced, two hasty taps) and is turned the right way again while it
+// is still beside the way: the corner that comes next, or 0. It is on the route again from there: its taps, jumps and
+// answers count (2026-12-22: it used to run on beside the way to the end, and picked up nothing any more)
+function wayBack(b) {
+  const h = R.st.head(b), dir = flip(h.dir); let j = 0; while (j < LASTC && P[j + 1].beat <= b) j++;
+  if (P[j].dir !== dir) { if (j >= LASTC || P[j + 1].beat - b > WIN) return 0; j++; }          // (turned a little before the corner)
+  return !hopAt(b) && Math.abs((h.y || 0) - yAt(P, b)) < 0.3 && distToPath(P, h.x, h.z, b - 6, b + 6) <= STRAY ? j + 1 : 0;
+}
 function turnAt(b, strong) {
   const h = R.st.head(b), k = R.st.turn(b); newPiece();
   R.good++; world.react(k); noteBurst(); feel.tap(h.x, h.y, h.z, strong, isAmber(P[k].beat));
@@ -316,7 +325,10 @@ function tapAt(bt, hand = false) {
   }
   // a tap with no corner to go with it: the line turns right here, off the route
   R.tapB = bt; stepLine(now);
-  st.leave(now, true); newPiece(); R.mode = 'free'; noteBurst(); return true;
+  const back = R.mode === 'free' ? wayBack(now) : 0;
+  if (back) { st.join(now, back); newPiece(); R.mode = 'path'; while (R.bend < BENDS.length && BENDS[R.bend] <= now) R.bend++; }
+  else { st.leave(now, true); newPiece(); R.mode = 'free'; }
+  noteBurst(); return true;
 }
 
 // ---------------------------------------------------------------- music and flow
@@ -385,7 +397,7 @@ $('reviveBtn').addEventListener('click', e => { e.stopPropagation();
 function lastCp() {
   if (R.crown) return R.crown;
   const all = [...CROWNS, ...SAVES].filter(c => c.beat > R.start + 4 && c.beat < END).sort((a, b) => a.beat - b.beat), c = all[all.length - 1];
-  return c ? { beat: c.beat, respawn: c.respawn, gems: GEMS.filter(g => g.beat >= START && g.beat < c.beat).length, good: 0, save: SAVES.includes(c) } : null;
+  return c ? { beat: c.beat, respawn: c.respawn, got: GEMS.map(g => g.beat).filter(g => g >= START && g < c.beat), good: 0, save: SAVES.includes(c) } : null;
 }
 const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 18 4.6 7.5l4.6 4.3L12 4.5l2.8 7.3 4.6-4.3L21 18Z" fill="currentColor"/></svg>';
 const BEST_KEY = 'shelter.best';
@@ -714,8 +726,8 @@ function seekTo(b) {
   if (!silent) music.stop(0.15);
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
   seeking = true; state = 'fail';
-  const gems = GEMS.filter(g => g.beat >= START && g.beat < b).length, good = taps.filter(x => x >= START && x < b).length;
-  build(Math.abs(b - START) > 0.5 ? { beat: b, respawn: b, gems, good, seek: true } : null, true);
+  const got = GEMS.map(g => g.beat).filter(g => g >= START && g < b), good = taps.filter(x => x >= START && x < b).length;
+  build(Math.abs(b - START) > 0.5 ? { beat: b, respawn: b, got, good, seek: true } : null, true);
 }
 // the line along the top (Jerry 2026-12-22 04:20): once the level has been cleared by hand it can be dragged, and the game
 // goes on from there. By hand it comes in a bar before, as after a fall, and you take over where you let go. With a mouse
@@ -748,7 +760,7 @@ function dragTo(b) {
   $('pause').classList.add('hidden'); $('pause').style.pointerEvents = 'none'; $('pauseBtn').textContent = t('pause');
   seeking = true; state = 'fail';
   const was = (list, n) => Math.min(n, list.filter(x => x < from).length);       // what this run has really gathered before that point
-  build(from <= START + 0.5 && START === -RUN_IN ? null : { beat: b, respawn: from, gems: was(GEMS.map(g => g.beat), R.gems), good: was(taps, R.good), seek: true }, true);
+  build(from <= START + 0.5 && START === -RUN_IN ? null : { beat: b, respawn: from, got: R.got, good: was(taps, R.good), seek: true }, true);
 }
 function setRate(v) {
   if (!AUTO) v = 1; v = +v;
@@ -1025,15 +1037,16 @@ function frame(now) {
       const d = distToPath(P, R.head.x, R.head.z, b - 6, b + 6);
       if (d > STRAY || world.hit(R.head.x, R.head.z, LINE_W / 2 - 0.04)) { stats.fails++; fail(b); }
     }
-    for (const gm of world.gems) if (!gm.taken && R.mode === 'path' && b >= gm.beat) { world.takeGem(gm); R.gems++; }   // no words on screen (Jerry, 2026-12-16)
+    for (const gm of world.gems) if (!gm.taken && R.alive && b >= gm.beat) { world.takeGem(gm); R.got.push(gm.beat); R.gems = R.got.length; }   // no words on screen (Jerry, 2026-12-16)
+    // passing the point is enough for all three, wherever the line is beside the way (Jerry 2026-12-22: a crown need not be touched)
     // a crown or a save point is a place to come back to only when it was played by hand (Jerry 2026-12-20: the auto line,
     // left running, must not give revive points further on than he has played)
-    for (const cr of world.crowns) if (!cr.taken && R.mode === 'path' && b >= cr.beat) {      // a crown: a fall after this goes back to it
+    for (const cr of world.crowns) if (!cr.taken && R.alive && b >= cr.beat) {      // a crown: a fall after this goes back to it
       world.takeCrown(cr); R.crownTaken = true;
-      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, gems: R.gems, good: R.good };
+      if (!AUTO || MUTE) R.crown = { beat: cr.beat, respawn: cr.respawn, got: [...R.got], good: R.good };
     }
-    if (!AUTO || MUTE) for (const sv of SAVES) if (R.mode === 'path' && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
-      R.crown = { beat: sv.beat, respawn: sv.respawn, gems: R.gems, good: R.good, save: true };
+    if (!AUTO || MUTE) for (const sv of SAVES) if (R.alive && b >= sv.beat && sv.beat > R.start + 4 && (!R.crown || R.crown.beat < sv.beat))
+      R.crown = { beat: sv.beat, respawn: sv.respawn, got: [...R.got], good: R.good, save: true };
     if (AUTO) R.usedAuto = true;                                // (a run the auto line helped never counts for a record)
     if (R.alive && b >= END) finish();
     R.lastB = b;
