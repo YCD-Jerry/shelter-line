@@ -26,12 +26,12 @@ import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
-import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
+import { crystalNight, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap, iceSkin, iceTap, lakeMat, ridgeBuild, ridgeUpdate, AMETHYST } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
-import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
+import { meadowGrass, meadowLook, firefliesBuild, firefliesTap, MEADOW_NIGHT, driftPlan, spireGeos, meadowLifeBuild, meadowLifeUpdate, meadowTap, nightSkyBuild, nightSkyUpdate, clockGeo, menhirGeo } from './zone_meadow.js';   // the meadow's grass and night (bars 33-48)
 import { DUSK_GLSL } from './zone_dusk.js';   // the dusk in the finale's sky dome
 import { launchBuild, launchUpdate, launchTap, makeLily, makeDeckLamp, HILL_PAL, LAUNCH_PAL, PILLAR_KEYS } from './zone_launch.js';   // the ridge over the bay, the bridge, the pillar of light (bars 92-99)
-import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
+import { rockFinish, groundFinish, cliffGeo, crackGeo, driftGeo, crease, farLand, FAR_Y, ROCKU, FOAM_GLSL } from './zone_canyon.js';   // the canyon's split rock, ground, far land and water; the cave's frosted rock
 import { deepBuild, deepUpdate, deepTap } from './zone_deep.js';   // the deep (bars 100-110)
 import { groundsFloor, parkGarden } from './zone_grounds.js';   // the park's lawn and beds, the shrine's avenue (2026-12-22)
 import { ROOMS, roomHalf, roomCut, roomsBuild, roomsTap, roomsUpdate, roomSide, collapse } from './zone_rooms.js';   // walls for the rooms of bars 77-92
@@ -39,6 +39,7 @@ import { memoryBuild, memoryUpdate, memoryTap, makeLantern } from './zone_memory
 import { flightBuild, flightUpdate, flightTap, FLIGHT_SK } from './zone_stars.js';   // the flight (bars 115-122)
 import { POOL_PAL, poolLane, poolWaterMat, edged, crystalGlass, groveBuild, groveUpdate, koiTap } from './zone_bamboo.js';   // the bamboo pool (bars 49-52)
 import { ROAD_PAL, roadBuild, roadUpdate, boxMat, boxHalo, BOXT } from './zone_bw.js';   // the black-and-white wood (bars 59-62)
+import { DUSK_PAL, SKY_PAL, duskBuild, duskUpdate, duskTap, skyBuild, skyUpdate, skyTap } from './zone_room65.js';   // her room at dusk and the glass floor in the sky (bars 62.6-65)
 import { palmGeo, washiBuild, washiUpdate, washiTap, WASHI_PAL } from './zone_washi.js';   // the golden room (bars 69-70)
 import { SOILU, soilTap, stones, skinOf, flockOf, groundOf, daySea, makeCairn } from './zone_soil.js';   // the land building itself out of stones (bars 12-16)
 import { isleBuild, isleUpdate, isleTap, makeReedTuft, ISLE_SKY, ISLE_MIST, isleSun } from './zone_isle.js';   // the mirror (bars 110-114)
@@ -1124,6 +1125,9 @@ export function softMatV(color) {        // smooth shaded, baked shading in the 
 }
 // the canyon's rock: split, bedded, dusty (zone_canyon.js); carries snow in the cave like the rest
 const canyonRock = (color) => { const key = 'crock' + color; if (!MATS.has(key)) MATS.set(key, snowable(rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92 })))); return MATS.get(key); };
+// a field stone or a standing stone of the meadow: the same split rock, pale, lichened, moss lying on what faces up
+const fieldRockM = (color, moss = 0.85) => rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.92 }), { dust: 0x86a845, dustK: moss, bump: 1.1, size: 3.2, crack: 0x55564a, gain: 1.16 });
+const fieldRock = (color) => { const key = 'frock' + color; if (!MATS.has(key)) MATS.set(key, fieldRockM(color)); return MATS.get(key); };
 const crackRock = (k, segs = 20) => geo('crack' + k + ':' + segs, () => crackGeo(400 + k, segs));
 const clumpGeo = (k) => geo('clump' + k, () => shadeGeo(jitterGeo(new THREE.IcosahedronGeometry(1, 1), 0.3, 200 + k), 0.6, 1.08, 0.28));
 const clumpGeoSoft = (k) => geo('clumpS' + k, () => {     // (round 13, Jerry 2026-12-20: no need to be so faceted) a soft lump: fine, smooth-shaded
@@ -1469,6 +1473,7 @@ function cloudShadowTex() {
 }
 function grassMat(map) {        // the grass floor: comes up with the front (waveMat), and cloud shadows drift over it
   const m = waveMat(new THREE.MeshStandardMaterial({ map, roughness: 0.95 })), base = m.onBeforeCompile;
+  m.defines = { ...m.defines, LOOK_GROUND: 1 };     // (look.js: no sky-lit edge on it; it made the hill's rim look like glass)
   CLOUDS.tex.value = CLOUDS.tex.value || cloudShadowTex();
   m.onBeforeCompile = (sh) => {
     base(sh);
@@ -1478,17 +1483,18 @@ function grassMat(map) {        // the grass floor: comes up with the front (wav
       varying vec2 vWxz; varying vec3 vWn; varying float vWy; uniform vec2 uCOff; uniform float uCK; uniform sampler2D uCTex;
       float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
+      .replace('#include <map_fragment>', `{ // (2026-12-22: on the banks the texture ran down in long streaks: there it is laid on from the side)
+    vec3 bw = pow(abs(normalize(vWn)), vec3(3.0)); bw /= bw.x + bw.y + bw.z;
+    vec4 gt = texture2D(map, vMapUv); if (bw.y < 0.92) gt = gt * bw.y + texture2D(map, vec2(vWxz.y, vWy * 1.3) / 14.0) * bw.x + texture2D(map, vec2(vWxz.x, vWy * 1.3) / 14.0) * bw.z;
+    diffuseColor *= gt; }
   diffuseColor.rgb *= 1.0 - uCK * texture2D(uCTex, (vWxz + uCOff) / 70.0).r;
   { // (round 13, Jerry 2026-12-20: the high ground's banks were blocky; one smooth sheet, the earth showing where it is steep)
     vec2 p = vWxz + vec2(vWy * 0.7, -vWy * 0.4); float n = gn(p * 0.9) * 0.6 + gn(p * 3.1) * 0.4;
     float sl = 1.0 - smoothstep(0.5 + 0.12 * n, 0.82 + 0.08 * n, vWn.y);
     // (round 14, Jerry 2026-12-20 11:03: from above, brown banks read as hollow pits.) The banks stay green: deeper,
-    // mossy grass, pale grey stone showing through in ledges where it is steepest; never bare earth
+    // mossy grass; never bare earth
     vec3 moss = diffuseColor.rgb * mix(vec3(0.58, 0.7, 0.46), vec3(0.72, 0.82, 0.56), n);
-    vec3 rock = mix(vec3(0.42, 0.44, 0.38), vec3(0.55, 0.56, 0.5), gn(p * 2.3)) * (0.86 + 0.2 * gn(vec2(vWy * 3.0, p.x * 0.5)));
-    float rk = smoothstep(0.72, 0.95, gn(p * 0.45 + 7.0) * 0.6 + (1.0 - vWn.y) * 0.45) * 0.8;
-    diffuseColor.rgb = mix(diffuseColor.rgb, mix(moss, rock, rk), sl); }`);
+    diffuseColor.rgb = mix(diffuseColor.rgb, moss, sl); }`);        // (2026-12-22: the grey ledges came out as pale see-through wisps: gone)
     meadowGrass(sh, 'vWxz');   // zone_meadow.js: drifts of tone, the wind, the night
   };
   m.customProgramCacheKey = () => 'buildWaveGrass2';
@@ -1648,10 +1654,11 @@ function makeBloom(r, cols, big = 1) {
       heads.forEach((h, i) => tween(0.45, k => h.scale.setScalar(1 + 0.25 * Math.sin(Math.PI * Math.min(1, k * 1.3)) * (1 - 0.3 * k)), i * 0.025)); } };
 }
 // a grey stone with moss lying on it and daisies at its foot; it hops on the tap
+const meadowTuftMat = () => MATS.get('mtuft') || (MATS.set('mtuft', setWind(new THREE.MeshStandardMaterial({ color: 0x8dbb4c, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), 0.05, 2, 0.8)), MATS.get('mtuft'));
 function makeMossRock(r) {
   const g = new THREE.Group(), rock = new THREE.Group(), s = 0.75 + r() * 0.35; g.add(rock);
-  const m = mesh(mossyRockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
-  const m2 = mesh(rockGeo(Math.floor(r() * 3)), softMatV(MSTONE[Math.floor(r() * MSTONE.length)]), s * 0.95, s * 0.2, s * 0.4); m2.scale.setScalar(s * 0.36); g.add(m2);
+  const m = mesh(crackRock(Math.floor(r() * 3)), fieldRock(MSTONE[Math.floor(r() * MSTONE.length)]), 0, s * 0.55, 0); m.scale.set(s * 1.1, s, s); m.rotation.y = r() * 6; rock.add(m);
+  const m2 = mesh(crackRock(3 + Math.floor(r() * 3), 14), fieldRock(MSTONE[Math.floor(r() * MSTONE.length)]), s * 0.95, s * 0.2, s * 0.4); m2.scale.setScalar(s * 0.36); g.add(m2);
   const pet = petalsGeo(8, 0.13, 0.045, 0.3), pm = mat(0xffffff, { r: 0.6, side: THREE.DoubleSide }), midM = mat(0xffc02e, { r: 0.6 });
   for (let i = 0; i < 4; i++) {
     const a = r() * 6.28, d = s * (1.0 + r() * 0.3), h = 0.18 + r() * 0.2;
@@ -1665,7 +1672,7 @@ function makeMossRock(r) {
 }
 // a round bush, its lumps dotted with open flowers facing out (the same flowers as the phrase's)
 function makeAzalea(r, k) {                  // (2026-12-22) an azalea in full flower: a low clipped cushion, more blossom than leaf
-  const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95 }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
+  const g = new THREE.Group(), B = PL.bushGeo(Math.floor(r() * 4) + 20, { W: 1.3, H: 0.95, bloom: true }), S = 0.95 + r() * 0.6, key = 'azalea' + k; g.scale.setScalar(S);
   if (!MATS.has(key)) MATS.set(key, setWind(PL.leafMat(PL.leafTex([[0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48], [0xffffff, 0xfff0f6, 0xffe2ee, 0xf6d4e2, 0x7fae58], [0xff6a5a, 0xff8a74, 0xf04f50, 0xffa48c, 0x6f9e48]][k], 'blossom', 11 + k)), 0.03, 2, 1.2));
   g.add(mesh(B.wood, PL.barkMat(), 0, 0, 0)); const lv = mesh(B.leaves, MATS.get(key), 0, 0, 0); lv.castShadow = true; g.add(lv);
   return { g, w: 1.6 * S, d: 1.6 * S, h: 1.2 * S, kind: 'shrub', react() { tween(0.35, q => g.scale.set(S * (1 + 0.06 * Math.sin(Math.PI * q)), S * (1 + 0.1 * Math.sin(Math.PI * q)), S * (1 + 0.06 * Math.sin(Math.PI * q)))); } };
@@ -1686,41 +1693,8 @@ function makeMeadowBush(r, cols) {          // (round 16) a leafy bush of real t
     tween(0.35, k => body.scale.set(s0 * (1 + 0.08 * Math.sin(Math.PI * k)), s0 * (1 + 0.14 * Math.sin(Math.PI * k)), s0 * (1 + 0.08 * Math.sin(Math.PI * k))));
   } };
 }
-// the standing stones: tall slabs, a little narrower at the top, edges worn round; shaded darker toward the foot
-const standGeo = (k) => geo('stand' + k, () => {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 6, 2).translate(0, 0.5, 0), p = g.attributes.position, r = rng(760 + k), slant = (r() - 0.5) * 0.3;
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), f = 1 - 0.16 * y - (y > 0.97 ? 0.12 : 0); p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f);
-    if (y > 0.97) p.setY(i, y + p.getX(i) * slant);              // a worn, slanting top
-  }
-  const out = shadeGeo(jitterGeo(g, 0.11, 770 + k), 0.55, 1.05, 0.25), c = out.attributes.color, q = out.attributes.position;
-  // lichen: pale gold-green and grey patches
-  const spots = Array.from({ length: 8 }, () => [r() - 0.5, r(), r() - 0.5, 0.14 + r() * 0.22, r() < 0.55]);
-  for (let i = 0; i < q.count; i++) for (const [sx, sy, sz, R, gold] of spots) {
-    const d = Math.hypot(q.getX(i) - sx, (q.getY(i) - sy) * 0.6, q.getZ(i) - sz); if (d >= R) continue;
-    const t = 1 - d / R; c.setXYZ(i, c.getX(i) * (gold ? 1 - 0.04 * t : 1 - 0.24 * t), c.getY(i) * (gold ? 1 + 0.05 * t : 1 - 0.2 * t), c.getZ(i) * (gold ? 1 - 0.32 * t : 1 - 0.16 * t));
-  }
-  return out;
-});
-// a stone that carries the line (bars 37-40): a standing stone with a flat, worn top (the line runs on it), y 0..1
-const liftGeo = (k) => geo('liftst' + k, () => {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 6, 3).translate(0, 0.5, 0), p = g.attributes.position, r = rng(840 + k);
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), z = p.getZ(i); const y = p.getY(i), f = 1.08 - 0.12 * y;
-    if (Math.abs(x) > 0.49 && Math.abs(z) > 0.49) { x *= 0.86; z *= 0.86; }          // the long edges worn off
-    if (y > 0.985 && (Math.abs(x) > 0.49 || Math.abs(z) > 0.49)) { p.setY(i, 0.955); x *= 0.95; z *= 0.95; }   // and the top edge rounded down
-    p.setX(i, x * f); p.setZ(i, z * f);
-  }
-  const out = jitterGeo(g, 0.085, 850 + k), q = out.attributes.position;
-  for (let i = 0; i < q.count; i++) if (q.getY(i) > 0.985) q.setY(i, 1 - Math.abs(q.getX(i) * q.getZ(i)) * 0.06);   // the top stays flat under the line
-  out.computeVertexNormals(); shadeGeo(out, 0.55, 1.05, 0.25);
-  const c = out.attributes.color, spots = Array.from({ length: 9 }, () => [r() - 0.5, r(), r() - 0.5, 0.12 + r() * 0.2, r() < 0.55]);
-  for (let i = 0; i < q.count; i++) for (const [sx, sy, sz, R, gold] of spots) {
-    const d = Math.hypot(q.getX(i) - sx, (q.getY(i) - sy) * 0.6, q.getZ(i) - sz); if (d >= R) continue;
-    const t = 1 - d / R; c.setXYZ(i, c.getX(i) * (gold ? 1 - 0.04 * t : 1 - 0.24 * t), c.getY(i) * (gold ? 1 + 0.05 * t : 1 - 0.2 * t), c.getZ(i) * (gold ? 1 - 0.32 * t : 1 - 0.16 * t));
-  }
-  return out;
-});
+// the standing stones, and the ones that carry the line (bars 37-40): zone_meadow.js
+const standGeo = (k) => geo('stand' + k, () => menhirGeo(760 + k)), liftGeo = (k) => geo('liftst' + k, () => menhirGeo(840 + k, true));
 const lintelGeo = () => geo('lintel', () => shadeGeo(jitterGeo(new THREE.BoxGeometry(1, 1, 1, 4, 1, 2), 0.06, 790), 0.72, 1.05, 0.25));
 let GINGHAM = null;
 function ginghamTex() {          // a red and white checked picnic cloth
@@ -1870,39 +1844,21 @@ function makeGreenCrystal(r) {
   const halo = glow(0xbaffd8, 3.4, 0); halo.position.y = 1.2; g.add(halo);
   return { g, w: 1.7, d: 1.7, h: 2.5, kind: 'gcrystal', react() { tween(0.6, k => { const a = Math.exp(-5 * k); m.emissiveIntensity = 0.16 + 1.7 * a; halo.material.opacity = 0.75 * a; }); } };
 }
-// the ice of bars 53-56: blue-white, lavender in the shade; the frozen falls glow
-const ICEC = CRYC;   // (the hues of the druses: zone_cliff.js)
-function iceVMat() { return new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x5262d0, emissiveIntensity: 0.34, roughness: 0.3, metalness: 0.05, flatShading: true }); }
-function icefallMat(e) { return new THREE.MeshStandardMaterial({ color: 0xdce6ff, emissive: 0x7d96ff, emissiveIntensity: e, roughness: 0.22, metalness: 0.05, flatShading: true }); }
-const iceChunkGeo = () => geo('icechunk2', () => jitterGeo(new THREE.IcosahedronGeometry(1, 0), 0.28, 7230).scale(1, 0.62, 0.9));
-function makeIceCrystal(r) {        // spikes of ice at a corner of the cliff top; on the tap they flare
-  const hue = CRYC[Math.floor(r() * CRYC.length)], g = new THREE.Group(), m = crystalNight(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), hue, 1.15); m.emissive.set(hue); m.emissiveIntensity = 0;
-  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.5 + r() * 0.4, 1.35 + r() * 0.5, 1.5 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
-  const halo = glow(hue, 4.2, 0.12); halo.position.y = 1.0; g.add(halo);
-  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.7, k => { const a = Math.exp(-4.5 * k); m.emissiveIntensity = 1.5 * a; halo.material.opacity = 0.12 + 0.75 * a; halo.scale.setScalar(4.2 + 2.2 * a); }); } };
+// the ice of bars 53-56: iceSkin, zone_cliff.js
+const iceBlockMat = () => MATS.get('iceBlock') || (MATS.set('iceBlock', iceSkin(new THREE.MeshStandardMaterial({ vertexColors: true }), { top: CLIFFY + 0.6, lump: 1 })), MATS.get('iceBlock'));
+function makeIceCrystal(r) {        // a cluster of amethyst grown out of broken ice at a corner of the ridge; on the tap it lights from inside
+  const hue = AMETHYST[Math.floor(r() * AMETHYST.length)], g = new THREE.Group(), m = crystalNight(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }), hue, 1.15); m.emissive.set(hue); m.emissiveIntensity = 0;
+  const c = mesh(crystalClusterGeo(Math.floor(r() * 3)), m, 0, -0.05, 0); c.scale.set(1.6 + r() * 0.4, 1.45 + r() * 0.5, 1.6 + r() * 0.4); c.rotation.y = r() * 6; g.add(c);   // (round 13: lower, so the way past the corner is seen over it)
+  for (let i = 0; i < 4; i++) { const a = r() * 6.28, S = 0.2 + r() * 0.24, b = mesh(geo('icrk' + i, () => crackGeo(720 + i, 14)), iceBlockMat(), Math.cos(a) * (0.62 + S * 0.4), S * 0.3, Math.sin(a) * (0.62 + S * 0.4)); b.scale.set(S * 1.3, S, S); b.rotation.set(r() - 0.5, r() * 6, r() - 0.5); g.add(b); }
+  const halo = glow(hue, 4.2, 0.1); halo.position.y = 1.0; g.add(halo);
+  return { g, w: 1.7, d: 1.7, h: 2.0, kind: 'icecrys', react() { tween(0.7, k => { const a = Math.exp(-4.5 * k); m.emissiveIntensity = 1.5 * a; halo.material.opacity = 0.1 + 0.75 * a; halo.scale.setScalar(4.2 + 2.2 * a); }); } };
 }
-function makeIceBlock(r) {          // a block of ice lying on the cliff top; it jumps on the tap
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const m = mesh(iceChunkGeo(), new THREE.MeshStandardMaterial({ color: 0x3a3478, emissive: 0x1c1a5a, emissiveIntensity: 0.25, roughness: 0.14, metalness: 0.1, flatShading: true }), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.9 + r() * 0.3, 0.85 + r() * 0.3); m.rotation.y = r() * 6; body.add(m);
-  const m2 = mesh(iceChunkGeo(), m.material, 0.75, 0.25, 0.35); m2.scale.setScalar(0.42); m2.rotation.y = r() * 6; g.add(m2);
-  return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.42, k => { body.position.y = Math.sin(Math.PI * k) * 0.55; body.rotation.z = Math.sin(Math.PI * k) * 0.12; }); } };
-}
-let ICETOP = null;
-function iceTopTex() { return ICETOP || (ICETOP = cliffTopTex(canvasTex, rng)); }   // (dark glassy ice with veins of light: zone_cliff.js)
-// the face of the ice cliff (the sides of the floor there): tall facets in columns, dark toward the foot
-function iceCliffMat() {
-  const m = waveMat(new THREE.MeshStandardMaterial({ color: 0xb8c2f6, roughness: 0.35, flatShading: true, emissive: 0x2c1c78, emissiveIntensity: 0.45 })), base = m.onBeforeCompile;
-  m.onBeforeCompile = (sh) => {
-    base(sh);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      { float u = (vWp.x + vWp.z) * 0.7071, c1 = fract(sin(floor(u * 1.3) * 91.7) * 4375.5), c2 = fract(sin(floor(vWp.y * 0.18 + c1 * 3.0) * 37.3 + c1) * 2375.1);
-        float fl = 0.5 + 0.5 * sin(u * 2.1 + sin(u * 0.31) * 3.0 + c1 * 0.8);          // fluted, like ice that ran down and froze
-        float top = ${CLIFFY.toFixed(2)};
-        diffuseColor.rgb *= (0.62 + 0.22 * c1 + 0.26 * fl + 0.08 * c2) * mix(0.26, 1.0, smoothstep(top - 38.0, top - 0.5, vWp.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 1.0), smoothstep(top - 1.1, top - 0.05, vWp.y) * 0.55); }`);   // frost along the lip
-  };
-  m.customProgramCacheKey = () => 'iceCliffFace';
-  return m;
+function makeIceBlock(r) {          // blocks of the ridge's ice, heaved up; the big one lifts on the tap and the light comes up in it
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const k0 = Math.floor(r() * 4), key = (i) => geo('icrk' + i, () => crackGeo(720 + i, 14));
+  const m = mesh(key(k0), iceBlockMat(), 0, 0.5, 0); m.scale.set(0.95 + r() * 0.3, 0.8 + r() * 0.35, 0.85 + r() * 0.3); m.rotation.set((r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5); body.add(m);
+  for (let i = 0; i < 3; i++) { const a = 0.4 + i * 2 + r(), S = 0.2 + r() * 0.26, b = mesh(key((k0 + i + 1) % 4), iceBlockMat(), Math.cos(a) * (0.8 + S * 0.5), S * 0.4, Math.sin(a) * (0.8 + S * 0.5)); b.scale.setScalar(S); b.rotation.set(r(), r() * 6, r()); g.add(b); }
+  const halo = glow(0x9fc0ff, 3.6, 0); halo.position.y = 0.6; g.add(halo);
+  return { g, w: 2.0, d: 1.8, h: 1.2, kind: 'iceblock', react() { tween(0.6, k => { body.position.y = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.45; body.rotation.z = Math.sin(Math.PI * Math.min(1, k * 1.4)) * 0.1; halo.material.opacity = 0.7 * Math.sin(Math.PI * k); }); } };
 }
 
 // ------------------------------------------------------------ bars 57-64: reality breaks in (models)
@@ -3198,11 +3154,11 @@ export class World {
       { b: 232.49, sun: [0xd05a54, 1.15, -22, -20], hs: 0x8a7684, hg: 0x241820, hi: 0.58, bg: 0x9ca3aa, cloud: [0xffffff, 0], ex: 0.8, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.5, aces: 0.4, sat: 1.0, fog: [36, 160] },
       { b: 232.5, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
       { b: 246.54, ...ROAD_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0 },
-      { b: 246.55, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
-      { b: 256.39, sun: [0xb0c4ff, 1.9, 26, -8], hs: 0xb4c0ee, hg: 0x4c3352, hi: 0.85, bg: 0x2a2c4e, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      { b: 246.55, ...DUSK_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
+      { b: 256.39, ...DUSK_PAL, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.35, sat: 1.06, fog: [30, 115] },
       // bars 65.1-65.3 (the film): her room a glass box floating in a pale blue sky, soft white light, clouds all round below
-      { b: 256.4, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
-      { b: 258.59, sun: [0xfff8ee, 2.5, -18, -26], hs: 0xe6f2ff, hg: 0x90a6c0, hi: 1.02, bg: 0xcde4f6, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      { b: 256.4, ...SKY_PAL, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
+      { b: 258.59, ...SKY_PAL, cloud: [0xffffff, 0.95], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.6, aces: 0.4, sat: 0.98, fog: [40, 170] },
       // bars 65.3-68 (the film): the street on her tablet, a line drawing (post 'sketch' in the street's own light), rebuilt
       // by cyan pixels into a quiet street on a clear afternoon: blue sky, warm sun, the light pillar far down it
       { b: 258.6, sun: [0xfff0dc, 3.2, -26, -12], hs: 0xbcd6f6, hg: 0x6a5c4c, hi: 0.95, bg: 0xa6cdf2, cloud: [0xffffff, 0], ex: 1.0, pool: 0, floor: 0xf8efea, df: 0xf2ecfa, stars: 0, win: 0, bloom: 0.45, aces: 0.5, sat: 1.04, fog: [26, 100] },
@@ -3468,19 +3424,17 @@ export class World {
     }
     this.iceFloor = [];
     if (cliffCells.length) {               // round 11 (Jerry 2026-12-20: the ice cliff looked like a building site): one landform, its edge wandering
-      const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
       const LID = new Set([7, 9, 10, 11]);
       this.landform(cliffCells, { name: 'cliffH', top: CLIFFY, bot: -44, W: 2.4, lip: 3.2, flat: [CLIFF - 0.6, BATH + 6], uvS: TS, store: this.iceFloor,
-        inside: (k) => on[k] && LID.has(zone[k]), topMat: waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff })), sideMat: iceCliffMat() });
+        inside: (k) => on[k] && LID.has(zone[k]), smooth: true, topMat: iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY }) });
     }
     if (top[7].length) {                  // bars 53-56: (what is left here: the cliff's top where it runs under the bath's floor)
       const g7 = new THREE.BufferGeometry(); g7.setAttribute('position', new THREE.Float32BufferAttribute(top[7], 3)); g7.setAttribute('uv', new THREE.Float32BufferAttribute(uv[7], 2)); g7.computeVertexNormals();
       g7.setAttribute('aWb', new THREE.Float32BufferAttribute(wt[7], 1));
-      const it = iceTopTex(); it.wrapS = it.wrapT = THREE.RepeatWrapping;
-      const ig = new THREE.Mesh(g7, waveMat(new THREE.MeshStandardMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.22, metalness: 0.05, color: 0xffffff }))); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
+      const ig = new THREE.Mesh(g7, iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY })); ig.receiveShadow = true; ig.frustumCulled = false; this.root.add(ig);
       const s7 = new THREE.BufferGeometry(); s7.setAttribute('position', new THREE.Float32BufferAttribute(side[7].length ? side[7] : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3)); s7.computeVertexNormals();
       s7.setAttribute('aWb', new THREE.Float32BufferAttribute(ws[7].length ? ws[7] : [0, 0, 0], 1));
-      const fc = new THREE.Mesh(s7, iceCliffMat()); fc.frustumCulled = false; fc.receiveShadow = true; this.root.add(fc);
+      const fc = new THREE.Mesh(s7, iceSkin(waveMat(new THREE.MeshStandardMaterial()), { top: CLIFFY })); fc.frustumCulled = false; fc.receiveShadow = true; this.root.add(fc);
       for (const o of [ig, fc]) { o.visible = false; this.iceFloor.push(o); }
     }
     this.realFloor = {};                  // bars 57-64: the bath's cream tiles, the wood's worn road, her room's planks at dusk
@@ -3645,6 +3599,7 @@ export class World {
         if (distToPath(P, x, z, c.bn - 3, c.bn + 3) < HALF + 0.35) continue;
         const ph = bloomPhrase(c.bn), t = r(), ry = r() * 6.28;
         const gy = c.y ? this.hiH(x, z) : 0;
+        if (c.y && Math.abs(this.hiH(x + 0.5, z) - this.hiH(x - 0.5, z)) + Math.abs(this.hiH(x, z + 0.5) - this.hiH(x, z - 0.5)) > 1.7) continue;      // (nothing stands on the steepest of the bank)
         if (t < 0.4) L.tuft.push({ x, z, gy, ry, s: 0.4 + r() * 0.36, col: MGREENS[Math.floor(r() * MGREENS.length)] });
         else if (t < (ph === 'swing' ? 0.8 : 0.93)) {
           const cols = BLOOMC[ph] || BLOOMC.slope, cupped = r() < 0.2;
@@ -3672,15 +3627,21 @@ export class World {
     for (const c of cells) {
       const d = distToPath(P, c.x, c.z, c.bn - 2, c.bn + 2) / TURF + (r() - 0.5) * 2.4;
       const k = d < 3.2 ? Math.floor(r() * 2) : d < 6 ? 2 : d < 9 ? 3 : -1; if (k < 0) continue;
-      turf[k].push({ x: c.x + (r() - 0.5) * 0.5, z: c.z + (r() - 0.5) * 0.5, gy: c.y || 0, ry: r() * 6.28, s: 1.05 + r() * 0.2, bn: c.bn });
+      turf[k].push({ x: c.x + (r() - 0.5) * 0.5, z: c.z + (r() - 0.5) * 0.5, gy: c.y || 0, ry: r() * 6.28, s: 1.05 + r() * 0.2, bn: c.bn, hi: !!c.y });
     }
+    // (2026-12-22, Jerry: some of the grass hangs in the air. On the hill's sides the lawn was laid at the hilltop's height,
+    // up to 7 m above the slope under it.) It lies on the slope now, tilted with it; none where the bank is too steep.
+    for (let k = 0; k < 4; k++) turf[k] = turf[k].filter((p) => { if (!p.hi) return true; const E = 0.45, sl = (dx, dz) => (this.hiH(p.x + dx, p.z + dz) - this.hiH(p.x - dx, p.z - dz)) / (2 * E);
+      p.gy = this.hiH(p.x, p.z) - 0.03; p.sx = sl(E, 0); p.sz = sl(0, E); return Math.hypot(p.sx, p.sz) < 1.1; });
     const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sv = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     const turfMat = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.4, 0);
     turf.forEach((list, k) => {        // in pieces of ~12 beats, each culled with the camera
       list.sort((a, b) => a.bn - b.bn);
       for (let i0 = 0; i0 < list.length; i0 += 260) {
         const part = list.slice(i0, i0 + 260), im = new THREE.InstancedMesh(turfGeo(k), waveMat(turfMat), part.length);
-        part.forEach((p, i) => im.setMatrixAt(i, M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, 1, p.s))));
+        part.forEach((p, i) => { M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, 1, p.s));
+          if (p.sx || p.sz) { const e = M.elements; e[1] = p.sx * e[0] + p.sz * e[2]; e[9] = p.sx * e[8] + p.sz * e[10]; }      // lying along the slope
+          im.setMatrixAt(i, M); });
         im.computeBoundingSphere(); im.boundingSphere.radius += 2;
         im.receiveShadow = true; im.visible = false; this.root.add(im); this.meadowObjs.push(im);
       }
@@ -3698,7 +3659,7 @@ export class World {
     make(mids, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)),
       p => (p.cup ? (p.col === 0xfff07a || p.col === 0xffb340 ? 0x7a4a1a : 0x3a2626) : 0xffc02e));
     make(L.tuft, bladesGeo(1), setWind(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), 0.09, 0), p => M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.setScalar(p.s)), p => p.col);
-    make(L.puff, geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }),
+    make(L.puff, geo('puff', clockGeo), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.12 }),
       p => M.compose(v.set(p.x, p.gy + 0.32 * p.s + 0.05, p.z), q.identity(), sv.setScalar(p.s)));
     make(L.puff, stemGeo(), flatMat(0x6f9a44), p => M.compose(v.set(p.x, p.gy, p.z), q.identity(), sv.set(0.7, 0.32 * p.s, 0.7)));
     // Round 10 (Jerry 2026-12-19: "太空". Measured: the grass is as busy as the official frames, but there were only 3-5
@@ -3740,9 +3701,9 @@ export class World {
     }
     make(fl, petalsGeo(8, 0.15, 0.05, 0.22, 2), new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), flat, p => p.col);
     make(fl, fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }), p => M.compose(v.set(p.x, p.y + 0.012 * p.s, p.z), q.identity(), sv.set(0.045 * p.s, 0.035 * p.s, 0.045 * p.s)), () => 0xffc02e);
-    const rockM = new THREE.MeshStandardMaterial({ color: 0xcdc6b6, vertexColors: true, roughness: 0.95 });
+    const rockM = fieldRockM(0xc9c2b2);
     const bushM = setWind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 0.05, 0);
-    for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), rockGeo(k), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
+    for (let k = 0; k < 4; k++) make(rocks.filter(p => p.k === k), crackRock(k, 14), rockM, p => M.compose(v.set(p.x, p.gy + p.s * p.h * 0.45, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s, p.s * p.h, p.s * 0.9)));
     { const bm = setWind(paleLeafMat(), 0.04, 2, 1.5); for (let k = 0; k < 3; k++) make(bushes.filter(p => p.k === k), PL.bushGeo(31 + k, { W: 1.1, H: 1.1 }).leaves, bm, p => M.compose(v.set(p.x, p.gy, p.z), q.setFromAxisAngle(up, p.ry), sv.set(p.s * 0.95, p.s * 0.95, p.s * 0.95)), p => p.col); }   // (round 16: leaf cards)
     { // (Fable, zone_meadow.js: drifts of tall flower spires, a colour to each colony)
       const sp = driftPlan({ cells, gyAt, dist: (x, z, bn) => distToPath(P, x, z, bn - 4, bn + 4), half: HALF, r: rng(4141), low: this.low, b0: MEADOW + 1, b1: M_DARK - 0.5 }), sg = spireGeos();
@@ -4069,7 +4030,7 @@ export class World {
       const h = (a, b) => H[(i + a) * (nj + 1) + j + b];
       const V = [[xa, h(0, 0), za], [xa, h(0, 1), za + S], [xa + S, h(1, 1), za + S], [xa + S, h(1, 0), za]];
       const gx = (h(1, 0) + h(1, 1) - h(0, 0) - h(0, 1)) / (2 * S), gz = (h(0, 1) + h(1, 1) - h(0, 0) - h(1, 0)) / (2 * S);
-      const steep = !O.blend && Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
+      const steep = !O.blend && !O.smooth && Math.hypot(gx, gz) > 1.15 + 0.5 * hash01(Math.floor(xa / 1.5), Math.floor(za / 1.5));   // (the whole square one way: grass rounds over the lip, the bank below it is earth)
       const NI = [[0, 0], [0, 1], [1, 1], [1, 0]];
       for (const tri of [[0, 1, 2], [0, 2, 3]]) {
         const [A, B, C] = tri.map(n => V[n]);
@@ -4084,21 +4045,21 @@ export class World {
     }
     if (O.blend) {              // where the sheet ends above the low ground (by the stones), a rock face goes down from its edge
       const isH = (i, j) => { const ci = Math.floor((bx0 + (i + 0.5) * S - x0) / CELL), cj = Math.floor((bz0 + (j + 0.5) * S - z0) / CELL); return ci >= 0 && cj >= 0 && ci < nx && cj < nz && !!is8[ci * nz + cj]; };
-      const face = (i0, j0, i1, j1) => { const h0 = hG(i0, j0), h1 = hG(i1, j1); if (Math.max(h0, h1) < 1.1) return; const N = Math.max(1, Math.ceil(Math.max(h0, h1) / 1.3)), xa = bx0 + i0 * S, za = bz0 + j0 * S, xb = bx0 + i1 * S, zb = bz0 + j1 * S;
+      const face = (i0, j0, i1, j1) => { const h0 = hG(i0, j0), h1 = hG(i1, j1); if (Math.max(h0, h1) < 1.1) return; const N = 12, xa = bx0 + i0 * S, za = bz0 + j0 * S, xb = bx0 + i1 * S, zb = bz0 + j1 * S;
         const pt = (x, z, h, k) => { const f = k / N, y = h * (1 - f), w = k ? 0.9 * Math.min(1, h / 3) : 0; return [x + (vn(x * 0.9 + 3, y * 0.7 + z * 0.9) - 0.5) * w, y - (k === N ? 0.2 : 0), z + (vn(z * 0.9 + 11, y * 0.7 + x * 0.9) - 0.5) * w]; }, wb = Math.min(O.early || 1e9, waveBeat(xa, za));
         for (let k = 0; k < N; k++) { const a = pt(xa, za, h0, k), b = pt(xb, zb, h1, k), c = pt(xb, zb, h1, k + 1), d = pt(xa, za, h0, k + 1);
-          for (const T of [[a, b, c], [a, c, d]]) { const hh = hash01(Math.floor(T[0][0] * 0.8 + k), Math.floor(T[0][2] * 0.8)); col.set([0xd8cdb8, 0xcabfa8, 0xe2d8c4, 0xbfb298][Math.floor(hh * 4)]).multiplyScalar(0.85 + 0.25 * hash01(T[1][0] * 3.1, T[2][1] * 1.7)); for (const Q of T) { ep.push(...Q); ec.push(col.r, col.g, col.b); ew.push(wb); } } } };
+          for (const T of [[a, c, b], [a, d, c]]) { const hh = hash01(Math.floor(T[0][0] * 0.8 + k), Math.floor(T[0][2] * 0.8)); void hh; for (const Q of T) { col.setScalar((0.6 + 0.4 * clamp(Q[1] / 3, 0, 1)) * (0.88 + 0.24 * vn(Q[0] * 0.8, Q[2] * 0.8 + Q[1] * 0.4))); ep.push(...Q); ec.push(col.r, col.g, col.b); ew.push(wb); } } } };
       for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { if (!isH(i, j)) continue;
         if (!isH(i - 1, j)) face(i, j, i, j + 1); if (!isH(i + 1, j)) face(i + 1, j + 1, i + 1, j); if (!isH(i, j - 1)) face(i + 1, j, i, j); if (!isH(i, j + 1)) face(i, j + 1, i + 1, j + 1); }
     }
     const mk = (pos, attrs, mat) => {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       for (const [k, v, n] of attrs) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
-      if (!attrs.some(a => a[0] === 'normal')) geo.computeVertexNormals();
+      if (!attrs.some(a => a[0] === 'normal')) O.blend ? crease(geo, 60) : geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.castShadow = !!O.shadow; m.frustumCulled = false; m.visible = false; this.root.add(m); store.push(m); return m;
     };
     if (gp.length) mk(gp, [['uv', guv, 2], ['aWb', gw, 1], ['normal', gnrm, 3]], gm);
-    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: O.blend ? THREE.DoubleSide : THREE.FrontSide })));
+    if (ep.length) mk(ep, O.sideMat ? [['aWb', ew, 1]] : [['color', ec, 3], ['aWb', ew, 1]], O.sideMat || waveMat(O.blend ? fieldRockM(0xc4bba8, 0.7) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.FrontSide })));
   }
 
   // ------------------------------------------------------------ placing things
@@ -4471,7 +4432,7 @@ export class World {
           const n = REAL[zn] ? 1 + Math.floor(r() * 2.5) : room ? 3 + Math.floor(r() * 4) : 2 + Math.floor(r() * 4);
           for (let i = 0; i < n; i++) {
             const along = s + (r() - 0.5) * span * (room ? 0.55 : 1), beat = a.beat + along / MPB; if (beat < -1.6) continue;
-            if (/^(soil|bamboo|cliff|street|washi|sakura|white|park|nurse|lab|home|shrine|hangar|hill|launch|void|isle|stars)$/.test(this.zone(beat))) continue;   // (the street and the memories are furnished by tabletSet, memorySet)
+            if (/^(soil|bamboo|cliff|dusk|sky|street|washi|sakura|white|park|nurse|lab|home|shrine|hangar|hill|launch|void|isle|stars)$/.test(this.zone(beat))) continue;   // (the street and the memories are furnished by tabletSet, memorySet)
             const kind = theme[Math.floor(r() * theme.length)], R = RAD[kind], zb = this.zone(beat);
             if ((REAL[zb] || REAL[zn]) && zb !== zn) continue;          // (a heap never runs over a cut)
             I = REAL[zb] ? (instZ[zb] || (instZ[zb] = fresh())) : inst;
@@ -4524,9 +4485,9 @@ export class World {
     meadowMk('mhead', petalsGeo(9, 0.15, 0.05, 0.35), new THREE.MeshStandardMaterial({ roughness: 0.55, side: THREE.DoubleSide }));
     meadowMk('mcup', petalsGeo(5, 0.14, 0.075, 0.6), new THREE.MeshStandardMaterial({ roughness: 0.5, side: THREE.DoubleSide }));
     meadowMk('mmid', fmidGeo(), new THREE.MeshStandardMaterial({ roughness: 0.6 }));
-    meadowMk('msr', mossyRockGeo(1), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+    meadowMk('msr', crackRock(5, 14), fieldRockM(0xffffff, 0.45));
     meadowMk('mcap', mossCapGeo(), new THREE.MeshStandardMaterial({ flatShading: true, vertexColors: true, roughness: 0.95 }));
-    meadowMk('mpuff', geo('puff', () => new THREE.IcosahedronGeometry(0.1, 1)), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
+    meadowMk('mpuff', geo('puff', clockGeo), new THREE.MeshStandardMaterial({ color: 0xfbfbf4, vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.15 }));
     canyonMk('tuft', tuftGeo(), flatMat(0x7f9a4e));
     canyonMk('bush', PL.bushGeo(30, { W: 1.1, H: 1.2 }).leaves, paleLeafMat());   // (round 16: leaf cards on twigs, tinted per bush)
     const BG = bookGeos(), XG = boxGeos();
@@ -5251,14 +5212,14 @@ export class World {
   // tiles flick in under the line as it crosses, and are gone again (Jerry: there are gaps, but you go over them).
   liftStones() {
     const P = this.P, r = rng(3737), list = [], gaps = [];
-    const mat = this.liftMat = new THREE.MeshStandardMaterial({ color: 0xd2cabb, flatShading: true, vertexColors: true, roughness: 0.95, emissive: 0xffd49a, emissiveIntensity: 0 });
+    const mat = this.liftMat = rockFinish(new THREE.MeshStandardMaterial({ color: 0xd2cabb, vertexColors: true, roughness: 0.92, emissive: 0xffd49a, emissiveIntensity: 0 }), { dust: 0xc8c49a, dustK: 0.35, bump: 1.1, size: 3.2, crack: 0x5c5a4e, gain: 1.16 });
     const slopeOf = (i) => { const p = P[i], q = P[i + 1]; return q ? (liftAt(q.beat) - liftAt(p.beat)) / Math.max(0.01, (q.beat - p.beat) * MPB) : 0; };
     const stone = (x, z, along, across, dir, top, tilt, beat, corner) => {
       const H = top + 1.3, g = new THREE.Group(); g.position.set(x, top, z);
       if (dir === 'A') g.rotation.z = tilt; else g.rotation.x = -tilt;
       const m = mesh(liftGeo(Math.floor(r() * 4)), mat, 0, -H, 0); m.scale.set(dir === 'A' ? along : across, H, dir === 'A' ? across : along); m.rotation.y = (r() - 0.5) * 0.06; g.add(m);
       for (let j = 0, n = corner ? 2 : Math.floor(r() * 2); j < n; j++) {     // a tuft of moss on the top edge now and then
-        const c = mesh(clumpGeo(j), flatMatV(MOSS[j % MOSS.length]), (r() - 0.5) * along * 0.8, -0.04, (r() < 0.5 ? -1 : 1) * across * 0.42, false); c.scale.set(0.3, 0.14, 0.3); g.add(c);
+        const c = mesh(bladesGeo(1), meadowTuftMat(), (r() - 0.5) * along * 0.8, -0.05, (r() < 0.5 ? -1 : 1) * across * 0.44, false); c.scale.setScalar(0.3); g.add(c);
       }
       g.visible = false; this.root.add(g); list.push({ g, top, beat, k: 0 });
     };
@@ -6315,19 +6276,20 @@ export class World {
       const gl = glow(0xd890ff, 2.2, 0); gl.position.set(c.x, CLIFFY + 0.12, c.z); this.root.add(gl);
       tween(0.55, k => { gl.material.opacity = 0.85 * Math.exp(-3.5 * k); gl.scale.setScalar(2.2 + 3.5 * k); if (k >= 1) { this.root.remove(gl); gl.material.dispose(); } });
     }
+    if (c.beat >= DUSK - 0.5 && c.beat < SKY) duskTap(c.beat, c.x, c.z);           // the next string of lamps comes on
+    if (c.beat >= SKY - 0.5 && c.beat < DRAW) skyTap(c.beat, c.x, c.z);            // a ring of light goes out through the glass
     if (c.beat >= WASHI - 0.5 && c.beat < SAKURA) washiTap(c.beat, c.x, c.z);      // the doors ahead slide open (zone_washi.js)
     if (c.beat >= PARK - 1) { this.finaleReact(c); return; }      // the wind of the line shakes snow off the trees it passes
     if (c.beat >= BAMBOO - 0.5 && c.beat < CLIFF + 0.5) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.55, 0.22); this.bloomLotus(c.x, c.z); koiTap(c.x, c.z); return; }   // the shallows: rings of light go out over the water; buds near it open   // the shallows: rings of light go out over the water
     if (c.beat >= BW - 0.1 && c.beat < DUSK) { this.ripple(c.x, c.z, 1); this.ripple(c.x, c.z, 0.5, 0.2); }   // the wet road: a ring runs out over the puddles
     if (c.beat >= BATH - 0.05) return;        // bars 57-64: the piece's own answer is enough (no frost puff blowing about the bath or the wood)
-    if (c.beat >= CLIFF + 0.5) return;
+    if (c.beat >= CLIFF - 0.05) { ridgeTap(c.x, c.z); iceTap(c.x, c.z); return; }        // light runs out along the cracks of the ice, the motes leap
     if (c.beat >= MEADOW - 0.5) {
       if (liftAt(c.beat) > 0.6 && c.beat < M_HIGH - 0.4) this.liftBurst(c.x, liftAt(c.beat), c.z);   // up on the stones: the tap writes code
       if (c.beat < BAMBOO - 0.5 && !(c.beat >= M_DARK - 14 && c.beat < M_DARK + 2)) this.sprout(c.x, c.z, yAt(P, c.beat), 6 + Math.floor(this.r() * 4), BLOOMC[bloomPhrase(c.beat)] || BLOOMC.field);   // flowers come up round the turn
       if (c.beat >= M_NIGHT - 0.5 && c.beat < M_DARK + 0.5) firefliesTap(c.x, c.z);
       if (c.beat >= MEADOW + 1 && c.beat < M_NIGHT + 0.5) meadowTap(c.x, c.z);
       if (c.beat >= AURORA && c.beat < MEADOW) auroraDustTap(c.x, c.z);
-      if (c.beat >= CLIFF && c.beat < BATH) ridgeTap(c.x, c.z);
       if (bloomPhrase(c.beat) === 'swing' && this.swing && Math.hypot(this.swing.x - c.x, this.swing.z - c.z) < 14) this.swing.push.push(this.t);   // only the tap as the line goes by the swing
     }
   }
@@ -6923,7 +6885,7 @@ export class World {
         const top = near ? CLIFFY - 0.14 : CLIFFY - 0.6 + Math.pow(r(), 0.7) * 3.8, w = 0.5 + r() * 0.9;
         if (!near && !this.clearView(x, z, w * 0.5, top + 0.3, bn)) continue;
         q.setFromAxisAngle(ax.set(e.nz, 0, -e.nx), near ? 0.04 : 0.08 + r() * 0.3).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : ICEC[Math.floor(r() * ICEC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
+        { const sw = near ? w : Math.max(w * 1.7, (top + 0.3) * 0.6); cry.push({ M: new THREE.Matrix4().compose(v.set(x, -0.3, z), q, sv.set(sw, top + 0.3, sw * (0.8 + r() * 0.4))), col: r() < 0.6 ? GCRYC[Math.floor(r() * GCRYC.length)] : GCRYC[Math.floor(r() * GCRYC.length)], gb: bn - 2.3 - r() * 0.3, k: near ? 0 : 6 + Math.floor(r() * 4) }); }
       }
     }
     // and a few clumps of them out in the water (the same crystals as at the corners)
@@ -7013,159 +6975,13 @@ export class World {
     const keep = (o) => { o.visible = false; this.root.add(o); objs.push(o); return o; };
     const LEADC = 2.0;                        // things come up this many beats ahead of the line (chart: reveal, lead 2)
     ridgeMotesBuild({ root: this.root, mids: this.midline().filter(m => m.beat > CLIFF + 0.4 && m.beat < BATH - 0.4), y: CLIFFY, PX, PZ, r: rng(5354), low: this.low, b0: CLIFF, b1: BATH });   // zone_cliff.js
-    // ice in heaps close beside the way: blocks lying about, a spike or two standing up among them
-    const blocks = [], spikes = [];
-    for (let k = 0; k < P.length - 1; k++) {
-      const a = P[k], b = P[k + 1]; if (b.beat < CLIFF + 0.5 || a.beat > Math.min(this.endBeat - 1, BATH)) continue;
-      const L = (b.beat - a.beat) * MPB, ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux;
-      for (const side of [1, -1]) {
-        let s = -0.4 + r() * 1.4;
-        while (s < L + 0.4) {
-          const n = 2 + Math.floor(r() * 3), span = 0.6 + r() * 1.2;     // (round 11: crystals in tight clusters, no rubble of blocks: Jerry 2026-12-20, it looked like a building site)
-          for (let i = 0; i < n; i++) {
-            const along = s + (r() - 0.5) * span, beat = a.beat + along / MPB; if (beat < CLIFF + 0.6 || beat > Math.min(this.endBeat - 1, BATH - 0.3)) continue;
-            const R = 0.4 + r() * 0.75, near = HALF + GAP + 0.05 + (i === 0 ? r() * 0.35 : r() * r() * 2.8);
-            const lat = side * (near + R), x = a.x + ux * along + uz * lat, z = a.z + uz * along + ux * lat;
-            if (!this.fits(x - R * 0.5, x + R * 0.5, z - R * 0.5, z + R * 0.5, { b0: beat - 4, b1: beat + 4 }) || this.groundAt(x, z) < CLIFFY - 0.05) continue;
-            let h = i === 0 ? 1.8 + r() * 1.7 : 0.8 + r() * r() * 1.5;
-            if (side < 0) h = Math.min(h, 0.7 + r() * 0.35);   // (round 13: on the camera's side of the way they stay low, so the way ahead is never hidden behind them)
-            if (h > 0.8 && !this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) { h = 0.5 + r() * 0.3; if (!this.clearView(x, z, R * 0.45, h, beat, 0, [], 1.5)) continue; }   // (never standing in front of the way ahead)
-            this.boxes.push({ x0: x - R * 0.4, x1: x + R * 0.4, z0: z - R * 0.4, z1: z + R * 0.4 });
-            const gb = beat - LEADC - r() * 0.25;
-            if (true) {               // one tall one and smaller ones leaning out round it, every one its own size
-              const a2 = Math.atan2(ux * side, uz * side) + (r() - 0.5) * 1.2, tilt = i === 0 ? r() * 0.12 : 0.2 + r() * 0.45;   // (round 13: leaning out, away from the way, never over it)
-              q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-              { const sw = Math.min(Math.max(R * 1.9, h * 0.75, 1.1), h * 1.5); spikes.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY - 0.08 - h * 0.05, z), q, sv.set(sw, h, sw * (0.85 + r() * 0.3))), col: ICEC[Math.floor(r() * ICEC.length)], gb }); }   // (round 14: a druse, as wide as it needs to be for its height)
-            } else blocks.push({ M: new THREE.Matrix4().compose(v.set(x, CLIFFY + R * 0.25, z), q.setFromEuler(e.set((r() - 0.5) * 0.4, r() * 6.28, (r() - 0.5) * 0.4)), sv.set(R, R * (0.6 + r() * 0.5), R * (0.8 + r() * 0.4))), col: ICEC[Math.floor(r() * ICEC.length)], gb });
-          }
-          s += span + 1.6 + r() * 3.5;                // (a cluster, then open ice)
-        }
-      }
-    }
-    // spires of ice further out, in twos and threes, taller the further they are (never in front of the way ahead)
-    const spires = [], peds = [];
-    let acc = 0;
-    for (const m of this.midline()) {
-      if (m.beat < CLIFF + 0.5 || m.beat > Math.min(this.endBeat - 1.5, BATH - 1)) continue;
-      if ((acc += 1) < 3) continue; acc = r() * 2;
-      // (round 13) most of them stand down in the valley beside the ridge, rising out of the dark from far below, their
-      // tips a little over the ice the line runs on: the ridge goes through a forest of ice
-      const deep = r() < 0.75, sd = r() < 0.6 ? 1 : -1, lat = deep ? 10 + r() * 17 : 4.5 + r() * 3, cx = m.x + PX * sd * lat, cz = m.z + PZ * sd * lat, n = deep ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2);
-      for (let i = 0; i < n; i++) {
-        const x = cx + (r() - 0.5) * (deep ? 6 : 2.2), z = cz + (r() - 0.5) * (deep ? 6 : 2.2), bn = beatNear(P, x, z), low = this.groundAt(x, z) < CLIFFY - 1;
-        if (bn < CLIFF + 0.6 || deep !== low) continue;
-        const w = deep ? (i === 0 ? 2.2 + r() * 2.0 : 0.9 + r() * 1.4) : 0.6 + r() * 0.6, H = deep ? CLIFFY + 50 - (i === 0 ? r() * 6 : 6 + r() * 14) + lat * 0.25 : 2.6 + r() * 3.5, y0 = deep ? -50 : CLIFFY - 0.2;
-        if (!deep && !this.fits(x - w / 2, x + w / 2, z - w / 2, z + w / 2, { b0: bn - 6, b1: bn + 6 })) continue;
-        if (!this.clearView(x, z, w / 2, y0 + H - 0.5, bn)) continue;
-        if (!deep) this.boxes.push({ x0: x - w / 2, x1: x + w / 2, z0: z - w / 2, z1: z + w / 2 });
-        const a2 = r() * 6.28, tilt = r() * (deep ? 0.08 : 0.22);
-        q.setFromAxisAngle(ax.set(Math.sin(a2), 0, -Math.cos(a2)), tilt).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-        if (deep) {             // (round 14) a great druse grown on the top of a dark rock rising out of the valley: its points a little over the ice
-          const S = 4.5 + w * 2.2 + r() * 3, top = CLIFFY + (i === 0 ? 1.5 + r() * 4 : r() * 3) + lat * 0.12, yb = top - S * (0.95 + r() * 0.1);
-          spires.push({ M: new THREE.Matrix4().compose(v.set(x, yb, z), q, sv.set(S * (0.9 + r() * 0.25), S, S * (0.9 + r() * 0.25))), col: ICEC[Math.floor(r() * ICEC.length)], gb: CLIFF - 3, deep: true });
-          peds.push({ M: new THREE.Matrix4().compose(v.set(x, -52, z), q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6), sv.set(S * 0.95, yb + 52 + S * 0.16, S * 0.95)), gb: CLIFF - 3 });   // (the rock is broader than the druse on it, and the druse's foot is sunk in its top: nothing hangs in the air)
-          continue;
-        }
-        spires.push({ M: new THREE.Matrix4().compose(v.set(x, y0, z), q, sv.set(Math.max(w * 1.6, H * 0.5), H, Math.max(w * 1.6, H * 0.5))), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.4 - r() * 0.3 });
-      }
-    }
-    const im = this.iceMatI = growMat(iceVMat(), 'y', 0.45);
-    keep(growMesh(iceChunkGeo(), im, blocks));
-    for (const ed of this.ridgeEdges || []) {        // (round 14) crystals grown along the ridge's rim, leaning out over the valley, so its edge is never a cut slab
-      if (r() < 0.45) continue;
-      const bn = beatNear(P, ed.x, ed.z); if (bn < CLIFF + 1 || bn > Math.min(this.endBeat - 1, BATH - 1.5)) continue;
-      const dp = distToPath(P, ed.x, ed.z, bn - 6, bn + 6); if (dp < 2.6) continue;
-      // (Jerry 2026-12-20 16:09: many things here did not grow from the ground, some hung in the air.) Each is rooted in
-      // the ice just inside the rim: step in from the edge until there is ice under it, and sink its foot into that ice
-      const S = 0.9 + r() * (dp > 5 ? 2.6 : 1.2), jx = ed.nx ? 0 : (r() - 0.5) * CELL, jz = ed.nz ? 0 : (r() - 0.5) * CELL;
-      let x = ed.x + jx, z = ed.z + jz, gy = -1e9;
-      for (let inn = 0.2; inn <= 4.2; inn += 0.4) { x = ed.x + jx - ed.nx * inn; z = ed.z + jz - ed.nz * inn; gy = this.groundAt(x, z); if (gy > CLIFFY - 0.5) break; }
-      if (gy <= CLIFFY - 0.5 || distToPath(P, x, z, bn - 6, bn + 6) < 2.4) continue;
-      if (S > 1.4 && !this.clearView(x, z, S * 0.35, CLIFFY + S, bn)) continue;
-      q.setFromAxisAngle(ax.set(ed.nz, 0, -ed.nx), 0.15 + r() * 0.35).multiply(q2.setFromAxisAngle(ax.set(0, 1, 0), r() * 6));
-      spikes.push({ M: new THREE.Matrix4().compose(v.set(x, gy - 0.12 - S * 0.06, z), q, sv.set(S, S * (0.8 + r() * 0.5), S)), col: ICEC[Math.floor(r() * ICEC.length)], gb: bn - LEADC - 0.6 - r() * 0.4 });
-    }
-    const dm = this.druseMatI = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45));   // (lit from inside: zone_cliff.js)
-    for (let k = 0; k < 6; k++) { const part = spikes.concat(spires.filter(o => !o.deep)).filter((_, i) => i % 6 === k); if (part.length) keep(growMesh(druseGeo(k), dm, part)); }
-    const dmDeep = crystalNight(growMat(druseMat(0xffffff, 0x5a62d8, 0.4), 'y', 0.45), 0x8b7bff, 0.6);   // (the valley's great crystals: dimmer, they stand behind)
-    for (let k = 0; k < 4; k++) { const part = spires.filter(o => o.deep).filter((_, i) => i % 4 === k); if (part.length) keep(growMesh(druseGeo(20 + k), dmDeep, part)); }
-    { // each druse on the ridge throws a pool of its own colour on the ice (zone_cliff.js)
-      const pools = [], pv = new THREE.Vector3(), ps = new THREE.Vector3(), pq = new THREE.Quaternion(), q0 = new THREE.Quaternion();
-      for (const o of spikes.concat(spires.filter(o => !o.deep))) { o.M.decompose(pv, pq, ps); if (pv.y < CLIFFY - 0.6) continue; const S = Math.max(1.8, Math.max(ps.x, ps.y) * 1.7); pools.push({ M: new THREE.Matrix4().compose(pv.set(pv.x, CLIFFY + 0.03, pv.z), q0, ps.set(S, 1, S)), col: o.col, gb: o.gb + 0.15 }); }
-      if (pools.length) { const pm = keep(growMesh(poolGeo(), growMat(poolMat(), 'all', 0.6), pools)); pm.receiveShadow = false; pm.renderOrder = 2; }
-    }
-    if (peds.length) keep(growMesh(geo('iceped', () => shadeGeo(jitterGeo(new THREE.CylinderGeometry(0.55, 1.0, 1, 9, 6).translate(0, 0.5, 0), 0.12, 7333), 0.35, 1.0, 0.2)), growMat(new THREE.MeshStandardMaterial({ color: 0x30266a, emissive: 0x150e3a, emissiveIntensity: 0.5, vertexColors: true, roughness: 0.85, flatShading: true }), 'y', 0.4), peds));
-    // the frozen falls: off the edge of the cliff top beside the last long run (the floor stops short of the way there,
-    // on the camera's side), glowing blue-white, a heap of ice at its foot far below, crystals branching up at its lip
-    const run = P.find((p, i) => i < P.length - 1 && p.beat >= CLIFF + 8 && P[i + 1].beat - p.beat >= 3);
-    if (run) {
-      const B = run.dir === 'B', zc = this.posAt(Math.min(run.beat + 2.25, this.endBeat - 2)), fall = new THREE.Group();
-      let edge = 0; for (let d = 0.2; d < 5; d += 0.1) { const x = B ? run.x - d : zc.x, z = B ? zc.z : run.z - d; if (!this.floorAt(x, z)) { edge = d; break; } }
-      fall.position.set(B ? run.x - edge : zc.x, CLIFFY, B ? zc.z : run.z - edge); fall.rotation.y = B ? 0 : -Math.PI / 2;   // local -x: out over the valley
-      const m1 = icefallMat(0.75), m2 = icefallMat(1.25), m1v = icefallMat(0.75), m2v = icefallMat(1.25); m1v.vertexColors = m2v.vertexColors = true; this.fallMats = [m1, m2, m1v, m2v];
-      for (let i = 0; i < 60; i++) {
-        const t = r(), zz = (t - 0.5) * 15, mid = 1 - Math.abs(t - 0.5) * 2;
-        const L = 16 + mid * 24 + r() * 6, w = 0.8 + r() * 1.3 + mid * 0.9, out = 0.3 + r() * 2.0 * (0.4 + mid);
-        const c = mesh(icicleGeo(i % 3), r() < 0.3 ? m2 : m1, -out, 0.3 + r() * 0.5, zz, false); c.scale.set(w, L, w * (0.8 + r() * 0.4)); c.rotation.set((r() - 0.5) * 0.05, r() * 6, (r() - 0.5) * 0.05); fall.add(c);
-      }
-      for (let i = 0; i < 18; i++) {                // bulges where it froze in tiers, hanging off the falls
-        const c = mesh(crystalClusterGeo(i % 3), m1v, -1.4 - r() * 2.2, -5 - r() * 30, (r() - 0.5) * 10, false);
-        c.scale.set(2 + r() * 2.5, 2.4 + r() * 3.5, 2 + r() * 2.5); c.rotation.set(Math.PI + (r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5); fall.add(c);
-      }
-      for (let i = 0; i < 16; i++) {                // the heap at the foot
-        const c = mesh(iceChunkGeo(), m1, -3 - r() * 9, -42 + r() * 3, (r() - 0.5) * 16, false); c.scale.setScalar(2.2 + r() * 3.5); c.rotation.set(r(), r() * 6, r()); fall.add(c);
-      }
-      for (let i = 0; i < 10; i++) {                // crystals branching up and out over the valley at the lip
-        const c = mesh(druseGeo(30 + i % 4), m2v, -1.4 - r() * 2.0, -0.6, (r() - 0.5) * 13, false); c.scale.setScalar(1.2 + r() * 1.4);   // (round 11: low, leaning out: the everyday camera looks over them at the way)
-        c.rotation.set((r() - 0.5) * 0.6, r() * 6, 0.7 + r() * 0.6); fall.add(c);
-      }
-      for (const [y, s, o] of [[-3, 14, 0.3], [-14, 22, 0.32], [-28, 24, 0.3], [-40, 26, 0.35]]) { const h = glow(0x9fb2ff, s, o); h.position.set(-3, y, 0); fall.add(h); }
-      keep(fall); this.icefall = fall;
-    }
-    // ---- (round 13, Jerry 2026-12-20: the purple crystal part was the ugliest, monotonous, nothing holding it up; in
-    // the film it is lovely.) Below the ridge, the film's valley at night: dark walls of rock on both sides with the
-    // magenta of the sky on their tops, a still lake far down with the stars in it, and across the valley ahead the
-    // great frozen falls glowing blue-white off its cliff, the picture's light to run toward
-    const vm = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true });
-    const valleyGeo = (seed) => geo('valley' + seed, () => {
-      const g0 = jitterGeo(new THREE.CylinderGeometry(0.8, 1.3, 1, 15, 8).translate(0, 0.5, 0), 0.09, 7100 + seed).toNonIndexed(); g0.computeVertexNormals();
-      const p = g0.attributes.position, n = g0.attributes.normal, c = new Float32Array(p.count * 3), C = new THREE.Color(), lo = new THREE.Color(0x0c0522), mid = new THREE.Color(0x24124e), hi = new THREE.Color(0x35206c), lit = new THREE.Color(0x66409c);
-      for (let i = 0; i < p.count; i += 3) {
-        const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, up = (n.getY(i) + n.getY(i + 1) + n.getY(i + 2)) / 3, side = (n.getX(i) + n.getZ(i)) / 3;
-        C.copy(lo).lerp(mid, smooth(y / 0.75)).lerp(hi, smooth((y - 0.72) / 0.3) * 0.8).lerp(lit, Math.max(0, up) * smooth((y - 0.6) / 0.4) * 0.9);
-        C.multiplyScalar(0.8 + 0.35 * Math.max(0, side));
-        for (let k = 0; k < 3; k++) { c[(i + k) * 3] = C.r; c[(i + k) * 3 + 1] = C.g; c[(i + k) * 3 + 2] = C.b; }
-      }
-      g0.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g0;
-    });
+    // (2026-12-22, Jerry: this part is a clutter) one shining ridge, a dark valley round it, a few clusters of amethyst: zone_cliff.js
     const rv = rng(5454), mids = this.midline().filter(m => m.beat > CLIFF - 2 && m.beat < Math.min(this.endBeat, BATH + 2));
-    for (let k = 0; k < mids.length; k += 3) {
-      const m = mids[k];
-      for (const sd of [1, -1]) {
-        if (rv() < 0.25) continue;
-        const lat = 70 + rv() * 60, R = 18 + rv() * 22, top = CLIFFY - 16 + rv() * 18 + (lat - 70) * 0.2;
-        const o = keep(new THREE.Mesh(valleyGeo(Math.floor(rv() * 6)), vm)); o.position.set(m.x + PX * sd * lat + (rv() - 0.5) * 8, -60, m.z + PZ * sd * lat + (rv() - 0.5) * 8);
-        o.scale.set(R, top + 60, R * (0.6 + rv() * 0.6)); o.rotation.y = rv() * 6;
-      }
-    }
-    const c1 = this.posAt(Math.min(213, this.endBeat - 2));
-    const lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = cloudSeaMat()));
-    lake.position.set(c1.x, -48, c1.z);   // (deep: brought nearer it lit the whole valley and the crystals lost their dark)
-    { const n = 700, pos = new Float32Array(n * 3);                    // the stars in the lake
-      for (let i = 0; i < n; i++) { const a = rv() * 6.28, d = 30 + Math.sqrt(rv()) * 260; pos[i * 3] = c1.x + Math.cos(a) * d; pos[i * 3 + 1] = -47.8; pos[i * 3 + 2] = c1.z + Math.sin(a) * d; }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.lakeStars = keep(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xc8c0ff, size: 0.9, transparent: true, opacity: 0.7, depthWrite: false }))); }
-    if (this.icefall) {                                               // the great falls across the valley, ahead
-      const big = this.icefall.clone(), F = this.posAt(Math.min(217.5, this.endBeat - 2)), fx = F.x + 0.707 * 62 - 0.707 * 30, fz = F.z + 0.707 * 62 + 0.707 * 30;
-      big.scale.setScalar(1.9); big.position.set(fx, CLIFFY + 26, fz);
-      big.rotation.y = Math.atan2(F.z - fz, -(F.x - fx));             // (its local -x, out over the valley, toward the ridge)
-      keep(big); this.icefallFar = big;
-      // (the near falls at the ridge's edge stood up beside the way like a tower of ice: the far one is the falls now)
-      this.root.remove(this.icefall); objs.splice(objs.indexOf(this.icefall), 1);
-      const back = keep(new THREE.Mesh(valleyGeo(2), vm)), dx = fx - F.x, dz = fz - F.z, L = Math.hypot(dx, dz);
-      back.position.set(fx + dx / L * 16, -60, fz + dz / L * 16); back.scale.set(26, CLIFFY + 26 + 60 + 3, 16); back.rotation.y = Math.atan2(dx, dz);
-      const h = glow(0x9fb2ff, 90, 0.35); h.position.set(fx - dx / L * 6, CLIFFY - 10, fz - dz / L * 6); keep(h);
-    }
+    ridgeBuild({ keep, mids, PX, PZ, TOP: CLIFFY, geo: { cliff: cliffGeo, crack: crackGeo, druse: druseGeo, bare: (rr, H) => PL.bareTreeGeo(rr, H).geo }, grow: { mat: growMat, mesh: growMesh }, rim: this.ridgeEdges || [],
+      groundAt: (x, z) => this.groundAt(x, z), distTo: (x, z, b, w = 6) => distToPath(P, x, z, b - w, b + w), beatNear: (x, z) => beatNear(P, x, z), clearView: (x, z, R, y, b) => this.clearView(x, z, R, y, b),
+      posAt: (b) => this.posAt(Math.min(b, this.endBeat - 2)), b0: CLIFF, b1: Math.min(this.endBeat, BATH), LEAD: LEADC, low: this.low });
+    const c1 = this.posAt(Math.min(213, this.endBeat - 2)), lake = keep(new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), this.seaMat = lakeMat()));
+    lake.position.set(c1.x, -48, c1.z);
     // mist lying in the valley below the ridge, lit from the sky: magenta and blue
     for (const m of mids.filter((_, i) => i % 4 === 0)) for (const sd of [1, -1]) {
       const lat = 22 + rv() * 30, h = glow(rv() < 0.5 ? 0xb04aa8 : 0x5a5ae0, 70 + rv() * 50, 0.035 + rv() * 0.03);   // (faint: the dark is what lets the crystals shine)
@@ -7210,7 +7026,7 @@ export class World {
   }
   cliffUpdate(beat, dt, cam, L) {
     if (!this.cliffObjs) return;
-    cliffPulse(beat, this.t); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
+    cliffPulse(beat, this.t); ridgeUpdate(beat); ridgeMotes(beat, window.innerHeight); if (this.seaMat) { this.seaMat.uniforms.uK.value = clamp((beat - 220) / 3.4, 0, 1); this.seaMat.uniforms.uFar.value.copy(L.bg); }
     const on = beat > CLIFF - 14 && beat < BATH + swb(BATH);                        // (all gone once the bath has come in over it)
     for (const o of this.cliffObjs) o.visible = on;
     for (const o of this.iceFloor || []) o.visible = on;
@@ -7231,7 +7047,6 @@ export class World {
       sp.position.set(cam.x + Math.cos(yaw) * d * Math.cos(S.y), cam.y + d * Math.sin(S.y + t * 0.06), cam.z + Math.sin(yaw) * d * Math.cos(S.y));
       sp.scale.set(70, 1.6, 1); sp.material.rotation = S.s > 0 ? -S.a : Math.PI + S.a; sp.material.opacity = Math.sin(Math.PI * t) * 0.9;
     }
-    if (this.fallMats) { const pulse = Math.exp(-(beat - Math.floor(beat)) * 3); this.fallMats[0].emissiveIntensity = 0.7 + 0.25 * pulse; this.fallMats[1].emissiveIntensity = 1.15 + 0.4 * pulse; }
   }
   // ------------------------------------------------------------ bars 57-64: reality breaks in
   // The film (bars 56.4-64), cut after cut: her face in a round tub of mint water; the bathroom wide (a round cream tub
@@ -7690,65 +7505,13 @@ export class World {
     this.bwBoxes = [[boxes.filter(b => !b.red), wm], [boxes.filter(b => b.red), rm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.07), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
     this.bwHalo = keep('bw', boxHalo(boxes.length)); { let i = 0; for (const [L] of this.bwBoxes) for (const b of L) { b.hi = i; this.bwHalo.geometry.attributes.position.setXYZ(i, b.x, b.y, b.z); this.bwHalo.geometry.attributes.aR.setX(i++, b.red ? 1 : 0); } }
     this.bwBoxUpdate(-1e9, true);
-    // ---- her room at dusk: the bed beside the last long run, the bear on it, the blue window behind it
-    const kd = runAfter(DUSK, this.endBeat, 3);
-    if (kd > 0) {
-      const a = P[kd], f = faceOf(a), bed = makeBed(), brass = mat(COL.brass, { r: 0.3, m: 0.7 });
-      bed.g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x3b3434) o.material = brass; });   // brass rails (the film)
-      const lat = HALF + GAP + 0.8 + bed.d / 2;
-      for (const al of [1.7, 2.1, 2.6, 1.3]) {
-        const x = a.x + f.ux * al * MPB + f.fx * lat, z = a.z + f.uz * al * MPB + f.fz * lat;
-        if (this.put(bed, x, z, f.ry, { gap: 0.8 })) break;
-      }
-      if (bed.box) {
-        keep('dusk', bed.g); this.duskBed = { x: bed.g.position.x, z: bed.g.position.z, fx: f.fx, fz: f.fz, ux: f.ux, uz: f.uz };
-        const bear = makeBear(); bear.g.position.set(-2.6, 2.05, 0.9); bed.g.add(bear.g); this.duskBear = bear;     // on the bed, facing the way
-        const tab = makeTablet(); tab.position.set(-0.2, 2.62, 2.2); tab.rotation.y = 0.5; bed.g.add(tab);
-        const T = bed.g.position;
-        for (const extra of [bed.d / 2 + 1.6, bed.d / 2 + 2.6]) {   // the tall window behind it, full of blue light, a pink cushioned seat under it
-          const ww = makeWindowWall(11, 10, { frame: 0xe9e2ee, glass: 0xc4d4ff, glow: 0x8fb0ff, cols: 5, rows: 5 }), x = T.x + f.fx * extra, z = T.z + f.fz * extra;
-          if (!this.put(ww, x, z, f.ry, { gap: 0.8, floor: false })) continue;
-          keep('dusk', ww.g); this.duskWin = ww;
-          const seat = mesh(pillowGeo(10.6, 0.7, 1.6, 0.2, 0.3), mat(0xf3c8d6, { r: 0.95, map: cottonTex() }), 0, 0.85, 1.05); ww.g.add(seat);
-          for (const sx of [-3.2, 2.8]) { const c = mesh(pillowGeo(1.7, 1.2, 0.5, 0.45), mat(sx < 0 ? 0xffffff : 0xf6d2dc, { r: 0.95 }), sx, 1.6, 1.05); c.rotation.set(-0.25, 0, 0.12); ww.g.add(c); }
-          const curtM = mat(0xd88fa8, { op: 0.9, side: THREE.DoubleSide, r: 0.95 });
-          for (const sx of [-1, 1]) { const c = new THREE.Mesh(geo('duskCurtain', () => { const q2 = new THREE.PlaneGeometry(1.8, 10.2, 10, 1), p = q2.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * 6) * 0.18); q2.translate(0, 5.1, 0); q2.computeVertexNormals(); return q2; }), curtM); c.position.set(sx * 6.2, 0, 0.6); ww.g.add(c); }
-          const lightM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0x6f90ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
-          for (const [px, pz, sx, sz] of [[-2.5, 7, 7, 5], [2.8, 9.5, 6, 4.5]]) { const l = new THREE.Mesh(geo('lightPatch', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), lightM); l.position.set(px, 0.04, pz); l.scale.set(sx, 1, sz); ww.g.add(l); }   // the window's light on the floor
-          break;
-        }
-        // drawers with books stacked on top and a brass lamp, past the foot of the bed
-        for (const al of [4.4, 5.0, 3.8]) {
-          const ch = makeChest(r), x = a.x + f.ux * al * MPB + f.fx * (HALF + GAP + 2.2), z = a.z + f.uz * al * MPB + f.fz * (HALF + GAP + 2.2);
-          if (!this.put(ch, x, z, f.ry, { gap: 0.8 })) continue;
-          keep('dusk', ch.g);
-          const bk = makeBooks(r); bk.g.position.set(-0.4, ch.h, 0); ch.g.add(bk.g);
-          const lp = makeLamp(r, 0.8); lp.g.position.set(0.9, ch.h, 0); ch.g.add(lp.g); lp.react(); break;
-        }
-      }
+    // ---- her room at dusk: zone_room65.js (the floor cells of this stretch are only its footprint)
+    if (DUSK < this.endBeat - 1) {
+      const A = this.axisOf(DUSK - 0.6, Math.min(SKY + 0.6, this.endBeat));
+      const dr = duskBuild({ keep: (o) => keep('dusk', o), A, Y, fits: (a, b, c, d) => this.fits(a, b, c, d, { floor: false }), distTo: (x, z) => distToPath(P, x, z), glow, collapse, pillowGeo, buildCase, bookInstances, makeChest, makeBooks, makeBed, makeBear, makeTablet, low: this.low });
+      this.duskBear = dr.bear; for (const o of this.realFloor[11] || []) o.scale.setScalar(0);
+      const T = A.at(45.5, -6.4); this.duskBed = { x: T.x, z: T.z, fx: -A.nx, fz: -A.nz, ux: A.ax, uz: A.az };
     }
-    // the room's walls round the rest of it: tall windows of blue light and bookcases, out at the edges (not behind
-    // the camera's last shot)
-    const books = [], shotLine = [];
-    if (this.duskBed) { const B = this.duskBed, ax = B.x + B.fx * 1.5 + B.ux * 1.5, az = B.z + B.fz * 1.5 + B.uz * 1.5;   // (main.js duskPose)
-      for (const [bk, al, go] of [[19, -4, 0], [25, -3, 0], [19, -4, 10], [25, -3, 20]]) shotLine.push([ax - B.fx * bk + B.ux * (al + go / 2), az - B.fz * bk + B.uz * (al + go / 2), ax + B.ux * go, az + B.uz * go]); }
-    const inShot = (x, z) => shotLine.some(([x0, z0, x1, z1]) => { const dx = x1 - x0, dz = z1 - z0, t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz), -0.4, 1); return Math.hypot(x0 + dx * t - x, z0 + dz * t - z) < 9; });
-    let acc3 = 0, n3 = 0;
-    for (const m of this.midline()) {
-      if (m.beat < DUSK + 0.2 || m.beat > DUSK + 6.5) continue;
-      if ((acc3 += 1) < 5) continue; acc3 = 0;
-      for (const sd of [1, -1]) {
-        const lat = 13.4 + r() * 1.2, x = m.x + PX * sd * lat, z = m.z + PZ * sd * lat;
-        if (distToPath(P, x, z) < 8 || inShot(x, z)) continue;
-        const g = new THREE.Group(), H = 7 + r() * 2;
-        if ((n3++ + (sd > 0 ? 1 : 0)) % 2) { buildCase(g, r, 4.2, H, 1.3, books); const cream = mat(0xe6dccf, { r: 0.7 }), cream2 = mat(0xd6cabb, { r: 0.7 }); g.traverse(o => { if (o.isMesh) o.material = o.material === mat(COL.woodDark) ? cream2 : cream; }); }
-        else { const ww = makeWindowWall(4.4, H + 1, { frame: 0xe9e2ee, glass: 0xc4d4ff, glow: 0x8fb0ff, cols: 2, rows: 4 }); g.add(ww.g); }
-        g.position.set(x, Y, z); g.rotation.y = sd > 0 ? Math.PI * 0.75 : -Math.PI * 0.25;
-        g.traverse(o => { if (o.isMesh) o.castShadow = false; });
-        keep('dusk', g);
-      }
-    }
-    if (books.length) keep('dusk', bookInstances(books));
   }
   // bars 59-62: the boxes in the trees light up (scale up out of nothing with a little overshoot), near ones first
   bwBoxUpdate(beat, all = false) {
@@ -7781,11 +7544,11 @@ export class World {
     const kb = runAfter(SKY, DRAW + 1, 1.5);
     if (kb > 0) {
       const a = P[kb], ux = a.dir === 'A' ? 1 : 0, uz = 1 - ux, fx = a.dir === 'A' ? 0 : 1, fz = a.dir === 'A' ? 1 : 0;   // (+x or +z: away from the camera)
-      const S0 = 10.5, Hb0 = 7.4, GBS = 0.58, g = new THREE.Group(), B = UNITB();   // built at room size, shown small: a toy of her room (the film, bar 66.3)
+      const S0 = 10.5, Hb0 = 7.4, GBS = 0.8, g = new THREE.Group(), B = UNITB();   // built at room size, shown small: a toy of her room (the film, bar 66.3)
       const box = (w, h, d, m, x, y, z, cast = true) => { const o = mesh(B, m, x, y, z, cast); o.scale.set(w, h, d); g.add(o); return o; };
       box(S0 + 0.8, 0.55, S0 + 0.8, mat(0xf6f8fb, { r: 0.6 }), 0, -0.55, 0);                    // the white plinth it stands on
       box(S0, 0.12, S0, mat(0xf3c8d6, { r: 0.95, map: cottonTex() }), 0, 0, 0, false);         // a pink rug for a floor
-      const fm = mat(0xffffff, { r: 0.4, e: 0xffffff, ei: 0.5 }), E = 0.16;
+      const fm = mat(0x2b3c4a, { r: 0.35, m: 0.5 }), E = 0.16;
       for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(E, Hb0, E, fm, x * S0 / 2, 0, z * S0 / 2, false);
       for (const y of [0, Hb0]) { box(S0, E, E, fm, 0, y, -S0 / 2, false); box(S0, E, E, fm, 0, y, S0 / 2, false); box(E, E, S0, fm, -S0 / 2, y, 0, false); box(E, E, S0, fm, S0 / 2, y, 0, false); }
       const gm = mat(0xe8f4ff, { unique: true, op: 0.13, r: 0.05, m: 0.2, side: THREE.DoubleSide, dw: false });
@@ -7808,7 +7571,7 @@ export class World {
       // out to one side of where the way is heading (the way zigzags along a line; the box stands well off that line, ahead)
       const q0 = this.posAt(SKY - 1), q1 = this.posAt(DRAW + 3); let gx = q1.x - q0.x, gz = q1.z - q0.z; const gl = Math.hypot(gx, gz); gx /= gl; gz /= gl;
       const h0 = this.posAt(SKY + 0.6);
-      found: for (const [ahead, side] of [[13, 10], [13, -10], [15, 12], [15, -12], [11, 13], [11, -13], [18, 14], [18, -14]]) {
+      found: for (const [ahead, side] of [[14, 11], [14, -11], [16, 13], [16, -13], [13, 14], [13, -14], [19, 15], [19, -15]]) {
         const x = h0.x + gx * ahead - gz * side, z = h0.z + gz * ahead + gx * side;
         if (!this.fits(x - S / 2 - 0.4, x + S / 2 + 0.4, z - S / 2 - 0.4, z + S / 2 + 0.4, { b0: SKY - 4, b1: DRAW + 8 }) || !this.clearView(x, z, S * 0.62, Hb, SKY + 1.5, 0, [], 2.5)) continue;
         g.position.set(x, Y, z); g.rotation.y = Math.atan2(-gx, -gz) + 0.5; g.scale.setScalar(GBS); keep('sky', g);
@@ -7816,19 +7579,15 @@ export class World {
         this.glassBox = g; break found;
       }
     }
+    // the glass floor and the steel frame round it: zone_room65.js
+    { const A = this.axisOf(SKY - 0.5, DRAW + 0.6); skyBuild({ keep: (o) => keep('sky', o), A, Y }); for (const o of this.realFloor[12] || []) o.scale.setScalar(0); }
     // soft white clouds drifting at the floor's edges and below it, all round (the film: the box afloat in a pale sky)
     { const cm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, fog: true });
       for (let k = 0; k < 26; k++) { const bt = SKY - 1 + r() * (DRAW - SKY + 3), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 16 + r() * 30;
         const x = p.x + 0.707 * sd * lat * -1 + (r() - 0.5) * 10, z = p.z + 0.707 * sd * lat + (r() - 0.5) * 10;
         if (this.floorAt(x, z)) continue;
         const c = new THREE.Sprite(cm); c.position.set(x, Y - 3 - r() * 7, z); const S2 = 14 + r() * 20; c.scale.set(S2, S2 * 0.45, 1); keep('sky', c); }
-      // (round 19 pass 2) wisps of cloud lying low over the glass floor itself, off the way: the floor read as a tiled hall,
-      // not a floor in the sky
-      const wm = new THREE.SpriteMaterial({ map: cloudTex(), color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, fog: true });
-      for (let k = 0, t = 0; k < 16 && t < 80; t++) { const bt = SKY - 0.6 + r() * (DRAW - SKY + 2), p = this.posAt(bt), sd = r() < 0.5 ? 1 : -1, lat = 3.2 + r() * 10;
-        const x = p.x - 0.707 * sd * lat, z = p.z + 0.707 * sd * lat;
-        if (distToPath(P, x, z, SKY - 3, DRAW + 4) < 2.8) continue;
-        const c = new THREE.Sprite(wm); c.position.set(x, Y + 0.25 + r() * 0.9, z); const S2 = 5 + r() * 5; c.scale.set(S2, S2 * 0.32, 1); keep('sky', c); k++; } }
+    }
     // ---- the street: an axis down the middle of the way's zigzag, houses in their lots either side of it
     const b0 = DRAW - 1.2, b1 = Math.min(this.endBeat - 1, WASHI + 1.5);
     const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
@@ -7958,18 +7717,7 @@ export class World {
     const add = (zn, o, b, lead = 3.0, grow = true) => { o.userData.grows = true; o.userData.show = Math.max(cutOf(zn) - swa(cutOf(zn)), b - lead - r() * 0.4); o.userData.hide = nextOf(zn) + SWB;
       o.userData.sy = o.scale.y; o.userData.pop = grow; o.visible = false; if (!o.parent) this.root.add(o); O[zn].push(o); objs.push(o); return o; };
     // an axis down the middle of a stretch of the way's zigzag: u along it, v across (as the street's)
-    const axis = (b0, b1) => {
-      const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
-      const nx = -az, nz = ax, A = { pa, ax, az, nx, nz, AL, b0, b1 };
-      A.uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az; A.vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
-      A.at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
-      const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([A.uOf(p.x, p.z), A.vOf(p.x, p.z), b]); }
-      A.lane = (u0, u1, sd) => { let m = null, bt = null;
-        for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = m === null ? v : sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; }
-        return { v: m === null ? 0 : m, b: bt ? bt[1] : b0 + (b1 - b0) * clamp((u0 + u1) / 2 / AL, 0, 1) }; };
-      A.ry = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the axis from side sd
-      return A;
-    };
+    const axis = (b0, b1) => this.axisOf(b0, b1);
     const place = (zn, p, x, z, ry, b, lead) => { if (!this.put(p, x, z, ry, { b0: b - 5, b1: b + 5 })) return null; add(zn, p.g, b, lead); return p; };
     const clear = (x, z, rad, H, b, canopy = 0) => this.clearView(x, z, rad, H, b, canopy, [], 2);
 
@@ -8300,16 +8048,25 @@ export class World {
     };
   }
   // ------------------------------------------------------------ bars 73-122 (round 14)
+  // an axis down the middle of a stretch of the way: u along it, v across, the way's own edge at u (lane)
+  axisOf(b0, b1) {
+    const pa = this.posAt(b0), pb = this.posAt(b1); let ax = pb.x - pa.x, az = pb.z - pa.z; const AL = Math.hypot(ax, az); ax /= AL; az /= AL;
+    const nx = -az, nz = ax, A = { pa, ax, az, nx, nz, AL, b0, b1 };
+    A.uOf = (x, z) => (x - pa.x) * ax + (z - pa.z) * az; A.vOf = (x, z) => (x - pa.x) * nx + (z - pa.z) * nz;
+    A.at = (u, v) => ({ x: pa.x + ax * u + nx * v, z: pa.z + az * u + nz * v });
+    const smp = []; for (let b = b0 - 1; b <= b1 + 1; b += 0.1) { const p = this.posAt(b); smp.push([A.uOf(p.x, p.z), A.vOf(p.x, p.z), b]); }
+    A.lane = (u0, u1, sd) => { let m = null, bt = null;
+      for (const [u, v, b] of smp) if (u > u0 - 2 && u < u1 + 2) { m = m === null ? v : sd > 0 ? Math.max(m, v) : Math.min(m, v); if (bt === null || Math.abs(u - (u0 + u1) / 2) < Math.abs(bt[0] - (u0 + u1) / 2)) bt = [u, b]; }
+      return { v: m === null ? 0 : m, b: bt ? bt[1] : b0 + (b1 - b0) * clamp((u0 + u1) / 2 / AL, 0, 1) }; };
+    A.ry = (sd) => Math.atan2(-nx * sd, -nz * sd);      // a front (local +z) facing the axis from side sd
+    return A;
+  }
   roomRugs() {
     // (round 19, Jerry 2026-12-21 07:11: the small things that are not beautiful) the dusk bedroom and the tatami room
     // had wide bare floors between their pieces: rugs (the dusk room) and floor cushions in twos and threes (the tatami)
     const r = rng(5151), PX = -Math.SQRT1_2, PZ = Math.SQRT1_2, mid = this.midline(), O = this.realObjs;
     const put = (zn, b0, b1, every, fn) => { let acc = r() * every; for (const m of mid) { if (m.beat < b0 || m.beat >= Math.min(b1, this.endBeat - 1)) continue; if ((acc -= 1) > 0) continue; acc = every * (0.7 + r() * 0.6); fn(m, r() < 0.5 ? 1 : -1); } };
     const at = (m, sd, lat) => ({ x: m.x + PX * sd * lat, z: m.z + PZ * sd * lat });
-    if (DUSK < this.endBeat) put('dusk', DUSK + 0.3, SKY - 0.4, 6, (m, sd) => {
-      const c = at(m, sd, 1.5 + r() * 3.5); if (distToPath(this.P, c.x, c.z, m.beat - 5, m.beat + 5) < 0.5) return;
-      const o = rug(2.6 + r() * 1.6, 1.8 + r() * 1.2, Math.floor(r() * 3), r() < 0.45); o.position.set(c.x, this.groundAt(c.x, c.z) + 0.03, c.z); o.rotation.y = Math.PI / 4 + (r() - 0.5) * 0.5; o.castShadow = false;
-      o.visible = false; this.root.add(o); O.dusk.push(o); });
     if (WASHI < this.endBeat) put('washi', WASHI + 0.3, SAKURA - 0.4, 5, (m, sd) => {
       const c = at(m, sd, 2.4 + r() * 3.5), g = new THREE.Group(), n = 2 + Math.floor(r() * 2);
       for (let i = 0; i < n; i++) { const z = makeZabuton(r); const a = i / n * 6.28 + r() * 0.4; z.g.position.set(Math.cos(a) * 1.1, 0, Math.sin(a) * 1.1); z.g.rotation.y = a + Math.PI / 2; g.add(z.g); }
@@ -8647,6 +8404,8 @@ export class World {
       BOXT.value = this.t;
       roadUpdate(beat, head, this._cam);
     }
+    if (beat >= DUSK - SWA && beat < SKY + SWB) duskUpdate(beat, this.t);
+    if (beat >= SKY - SWA && beat < DRAW + SWB) skyUpdate(beat, this.t);
     if (beat > SKY - 1 && this.streetUpdate) this.streetUpdate(beat, dt);
     if (this.memoryUpdate) this.memoryUpdate(beat, dt, head);
     this.finaleUpdate(beat, dt, head, this._cam);
