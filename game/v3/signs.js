@@ -3,7 +3,8 @@
 // hairline numeral lying flat on open ground beside the line, in one quiet colour taken from the place, with no board, no
 // texture and no effect. So ours are one design too: one hand (the circles and straight strokes of the title's and the
 // result card's typeface, Poiret One), one size, one weight, its small % on the same baseline. Only the colour changes.
-// They belong to the ground: they take its light and its shadows, and nothing on them moves.
+// They belong to the place: they lie on its ground (30 % is cut into a stone, 50 % is on a box of light, 80 % on the hub of the
+// big wheel, Jerry 2026-12-22), and nothing on them moves.
 // Beats: the same sum as the result card (main.js showCard): 0 % at -2, 100 % at 484.
 import * as THREE from 'three';
 import { distToPath, yAt } from './path.js';
@@ -30,10 +31,10 @@ const GL = {
   '%': [1.02, [[[0.14, 0], [0.88, 1]], ring(0.23, 0.77, 0.23, 40), ring(0.79, 0.23, 0.23, 40)]],
 };
 // a word as flat strokes of one weight, its middle at 0, 0
-function wordGeo(text) {
+function wordGeo(text, weight = WEIGHT) {
   const P = [], I = []; let x = 0; const all = [];
   for (const c of text) { const k = c === '%' ? SMALL : 1, [w, L] = GL[c]; for (const l of L) all.push(Object.assign(l.map(p => [x + p[0] * k, p[1] * k]), { shut: l.shut })); x += w * k + GAP; }
-  const cx = (x - GAP) / 2, h = WEIGHT / 2;
+  const cx = (x - GAP) / 2, h = weight / 2;
   for (const l of all) {
     const n = l.length, at = P.length / 3, dir = (i, j) => { const a = l[i], b = l[j], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
     for (let i = 0; i < n; i++) {
@@ -52,12 +53,12 @@ function wordGeo(text) {
 const PLAN = [
   { p: 10, at: 45, f: -0.5, r: -4, way: 'z', up: 0.05, ink: 0x1d4f78, from: 38, to: 46.9 },      // (Jerry 2026-12-22 12:37: not on the heaving stones; on the clean glass floor, the last thing before the line breaks out)
   { p: 20, f: 1, r: 8, way: 'z', up: 0.06, ink: 0xffe2bd, from: 86, to: 102 },
-  { p: 30, f: 3.5, r: 6, way: 'z', up: 0.1, ink: 0xffffff, from: 133, to: 160 },
+  { p: 30, f: 3.5, r: 6.4, on: 'stone', size: 1.5, ink: 0x4e473b, from: 133, to: 160 },       // (Jerry 2026-12-22: cut into one of our stones)
   { p: 40, f: 4, r: -3.3, way: 'z', up: 0.17, ink: 0xf2fff4, from: 191.3, to: 203 },
-  { p: 50, f: 8, r: 1.5, way: 'x', up: 0.14, ink: 0xffffff, from: 233.2, to: 246 },
+  { p: 50, f: 8, r: 1.5, on: 'box', size: 0.7, ink: 0xffffff, from: 238.6, to: 246 },             // (Jerry 2026-12-22: on one of the small boxes)
   { p: 60, f: 1, r: 7, way: 'z', up: 0.05, ink: 0x6a2aa8, from: 286.2, to: 290.9 },
   { p: 70, f: 7.5, r: -0.5, way: 'z', up: 0.06, ink: 0x3d322e, from: 333.4, to: 347.4 },
-  { p: 80, f: -3.16, r: -0.8, way: 'z', up: 0.06, ink: 0xe6f6ff, from: 377, to: 396 },
+  // (80 % is on the hub of the big wheel by the bay, Jerry 2026-12-22: zone_city.js wheelBuild)
   { p: 90, f: 5, r: 5.4, way: 'z', up: 0.12, ink: 0xe9e4ff, from: 428, to: 437.6 },
 ];
 const WAY = { z: [[0, 1], [1, 0]], x: [[-1, 0], [0, 1]] };          // along the words, up the words (on the ground)
@@ -78,23 +79,51 @@ export function clearSpot(W, x, z, u, v, hw, hh, b, { side = null, reach = 5, la
   return best;
 }
 
+// the numerals alone, lit, for something that is built elsewhere
+export const litWords = (pct, size, ink = 0xffffff) => { const w = new THREE.Mesh(wordGeo(pct + '%', 0.1), new THREE.MeshBasicMaterial({ color: ink })); w.scale.setScalar(size); return w; };
+// the box of light that carries the 50 %: it is one of the wood's own red boxes (world.js), a big one on the ground, a face to us
+const BOX = 2.1, FACE = -Math.PI * 0.75;
+export function signBox(W) {
+  const S = PLAN.find(o => o.on === 'box'), a = W.posAt(beatOf(S.p)), x = a.x + S2 * (S.f - S.r), z = a.z + S2 * (S.f + S.r);
+  return { x, y: W.groundAt(x, z) + BOX / 2, z, S: BOX, ry: FACE, when: 238.3 };
+}
+// a standing stone like the others of the meadow, broad, its front dressed flat; the numerals are cut into it: the dark of
+// the cut, and along its lower edge the thin light the sun leaves there
+const FRONT = 0.36;
+function dressed(menhir) {
+  const g = menhir(931, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > FRONT) p.setZ(i, FRONT); g.computeVertexNormals(); return g;
+}
+
 export class Signs {
-  constructor(W) {
+  constructor(W, kit = {}) {
     this.W = W; this.list = [];
     for (const S of PLAN) {
       const b = beatOf(S.p); if (b > W.endBeat - 4) continue;
-      const a = W.posAt(S.at ?? b), [u, v] = WAY[S.way], x = a.x + S2 * (S.f - S.r), z = a.z + S2 * (S.f + S.r), y = (S.y ?? W.groundAt(x, z)) + (S.up || 0);
+      const a = W.posAt(S.at ?? b), [u, v] = WAY[S.way || 'z'], x = a.x + S2 * (S.f - S.r), z = a.z + S2 * (S.f + S.r), y = (S.y ?? W.groundAt(x, z)) + (S.up || 0);
       const m = new THREE.MeshStandardMaterial({ color: S.ink, emissive: S.ink, emissiveIntensity: S.lit ?? 0.35, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
       const geo = wordGeo(S.p + '%'), N = new Float32Array(geo.attributes.position.count * 3); for (let i = 2; i < N.length; i += 3) N[i] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      if (S.on) { this.upright(W, S, b, x, z, geo, kit); continue; }
       const g = new THREE.Mesh(geo, m); g.scale.setScalar(SIZE); g.receiveShadow = true; g.renderOrder = 5;          // (after the water and the wet road, which are drawn late too)
       g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(u[0], 0, u[1]), new THREE.Vector3(v[0], 0, v[1]), new THREE.Vector3(0, 1, 0))); g.position.set(x, y, z); g.visible = false;
       W.root.add(g); this.list.push({ ...S, b, g, x, y, z, m });
     }
   }
+  upright(W, S, b, x, z, geo, kit) {        // on the face of something that stands there
+    const g = new THREE.Group(), y = W.groundAt(x, z), words = (ink, dx, dy, k) => {
+      const m = S.on === 'box' ? new THREE.MeshBasicMaterial({ color: ink, transparent: true, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: ink, roughness: 1, transparent: true, depthWrite: false });
+      m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2 - 2 * k; const w = new THREE.Mesh(geo, m); w.scale.setScalar(S.size); w.position.set(dx, dy, 0.012 + 0.004 * k); w.renderOrder = 5 + k; return w; };
+    g.position.set(x, y, z); g.rotation.y = FACE;
+    if (S.on === 'stone') {
+      const D = 1.5, H = 3.0, st = new THREE.Mesh(dressed(kit.menhir), kit.rock); st.scale.set(5.2, H + 0.5, D); st.position.y = -0.5; st.castShadow = st.receiveShadow = true;
+      const f = new THREE.Group(); f.position.set(0, H * 0.56, FRONT * D); f.add(words(0xfff6e2, 0.025, -0.035, 0), words(S.ink, 0, 0, 1)); const lean = new THREE.Group(); lean.rotation.x = -0.2; lean.add(st, f); g.add(lean);
+    } else { const f = words(S.ink, 0, BOX / 2, 1); f.position.z += BOX / 2; g.add(f); }
+    g.visible = false; W.root.add(g); this.list.push({ ...S, b, g, x, y, z, m: S.on === 'box' ? g.children[0].material : { opacity: 1 }, H: S.on === 'stone' ? 3 : 0 });
+  }
   update(beat) {                      // there while its place is; it only comes and goes with it
     for (const o of this.list) {
       const on = beat > o.from && beat < o.to; if (o.g.visible !== on) o.g.visible = on;
       if (on) o.m.opacity = Math.min(1, (beat - o.from) / 0.8, (o.to - beat) / 0.8);
+      if (on && o.H) o.g.position.y = o.y - (o.H + 0.6) * (1 - o.m.opacity) ** 2;          // (the stone comes up out of the ground, far ahead)
     }
   }
 }

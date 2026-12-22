@@ -27,7 +27,7 @@ import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
 import { plain3 } from './pack.js';
 import { parkModels } from './models_park.js';   // the playground, the shrine's stones, the toys, Christmas, his desk, the hangar
-import { Signs } from './signs.js';              // the nine percent signs along the way
+import { Signs, signBox } from './signs.js';              // the nine percent signs along the way
 import { Pickups } from './pickups.js';          // gems and crowns picked up, and the crowns' marks
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { crystalNight, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap, iceSkin, iceTap, lakeMat, ridgeBuild, ridgeUpdate, AMETHYST } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
@@ -1809,13 +1809,18 @@ function makeWBox(r, red = false) {      // (2026-12-22: a lantern, the same as 
 function bareTree(r, H) { return PL.bareTreeGeo(r, H); }   // (round 16: real tapering limbs that fork into fine twigs, plants.js)
 // the red planet (the film, bar 58.1): crimson, banded and swirled, its edge lit; only ever seen from the bath
 function planetMat() {
-  return new THREE.ShaderMaterial({ fog: false, uniforms: { uT: { value: 0 } },
-    vertexShader: `varying vec3 vN, vW; void main() { vN = normalize(normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uT; varying vec3 vN, vW;
+  return new THREE.ShaderMaterial({ fog: false, clipping: true, uniforms: { uT: { value: 0 } },
+    vertexShader: `#include <clipping_planes_pars_vertex>
+      varying vec3 vN, vW; void main() { vN = normalize(normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      uniform float uT; varying vec3 vN, vW;
       float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.03 + 1.7) + 0.15 * n1(p * 4.1 - 3.1) + 0.08 * n1(p * 8.3 + 5.3); }
       void main() {
+        #include <clipping_planes_fragment>
         vec3 n = normalize(vN); float lat = n.y, lon = atan(n.z, n.x);
         vec2 q = vec2(lon * 2.2, lat * 5.0); float w = fb(q + vec2(uT * 0.01, 0.0)), w2 = fb(q * 2.3 + 4.0);
         float band = sin(lat * 24.0 + w * 6.0 + sin(lon * 3.0 + w2 * 2.0) * 0.8);
@@ -1834,13 +1839,19 @@ function planetMat() {
 // hills (its bearing uDir: where the window beside the line is from the camera of bar 58), dark cloud under it,
 // a few black trunks across it, and a faint sheen on the glass.
 function bathViewMat(dir) {
-  return new THREE.ShaderMaterial({ fog: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uGrow: { value: 0.46 }, uDir: { value: new THREE.Vector2(dir.x, dir.z) } },
-    vertexShader: `varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `uniform float uT, uGrow; uniform vec2 uDir; varying vec3 vW; varying vec2 vUv;
+  // (clipping: the front of a change cuts it with everything else; without it the view hung in the wood for a moment after the bath had gone, Jerry 2026-12-22)
+  return new THREE.ShaderMaterial({ fog: false, clipping: true, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uGrow: { value: 0.46 }, uDir: { value: new THREE.Vector2(dir.x, dir.z) } },
+    vertexShader: `#include <clipping_planes_pars_vertex>
+      varying vec3 vW; varying vec2 vUv; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <clipping_planes_pars_fragment>
+      uniform float uT, uGrow; uniform vec2 uDir; varying vec3 vW; varying vec2 vUv;
       float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
       float fb(vec2 p) { return 0.5 * n1(p) + 0.27 * n1(p * 2.03 + 1.7) + 0.15 * n1(p * 4.1 - 3.1) + 0.08 * n1(p * 8.3 + 5.3); }
       void main() {
+        #include <clipping_planes_fragment>
         vec3 d = normalize(vW - cameraPosition);
         vec2 dh = normalize(d.xz); float a = atan(dh.x * uDir.y - dh.y * uDir.x, dot(dh, uDir));   // bearing off the planet's
         float e = (vUv.y - 0.38) * 0.95 + (asin(clamp(d.y, -1.0, 1.0)) + 0.6) * 0.3;               // height in the far view
@@ -2585,7 +2596,7 @@ export class World {
       const p = this.posAt(cr.beat), o = makeCrown(); o.g.position.set(p.x, yAt(P, cr.beat), p.z); this.root.add(o.g);
       return { ...cr, ...o, taken: false };
     });
-    this.signs = new Signs(this); this.pick = new Pickups(this);
+    this.signs = new Signs(this, { rock: this.liftMat, menhir: menhirGeo }); this.pick = new Pickups(this);
     this.events.sort((a, b) => a.beat - b.beat);
     // who comes in and who goes at each change of scene (see sweepUpdate)
     const RO = this.realObjs, RF = this.realFloor || {}, CP = this.cutProps;
@@ -3789,7 +3800,7 @@ export class World {
       case 'pixstack': return makePixStack(r);
       case 'bottles': return makeBottles(r);
       case 'bunny': return makeBunny();
-      case 'wbox': return makeWBox(r, r() < 0.18);
+      case 'wbox': return makeWBox(r, r() < 0.27);
     }
   }
   // a hanging lamp drops in on its cord, on a beat, a beat or two before the line comes under it (official 地球's
@@ -7126,6 +7137,7 @@ export class World {
     this.bwTrees = wood.trees;
     const boxes = wood.lit; for (const b of boxes) b.when = Math.max(BW + 0.04 + r() * 0.25 + b.lat * 0.012, b.bn - 2.5 + b.lat * 0.05 - r() * 0.4);     // near ones first
     if (!this.low) for (const b of boxes.slice()) boxes.push({ ...b, y: 2 * Y - b.y, tilt: -b.tilt });      // (and again upside down, for the puddles)
+    if (BW + 8.5 < this.endBeat) boxes.push({ ...signBox(this), red: true, tilt: 0, lat: 3 });        // the one that says 50% (signs.js)
     const wm = boxMat(false), rm = boxMat(true);
     this.bwBoxes = [[boxes.filter(b => !b.red), wm], [boxes.filter(b => b.red), rm]].map(([L, m]) => { const im = new THREE.InstancedMesh(rboxLite(1, 1, 1, 0.07), m, Math.max(1, L.length)); im.count = L.length; im.frustumCulled = false; im.castShadow = true; keep('bw', im); return [L, im]; });
     this.bwHalo = keep('bw', boxHalo(boxes.length)); { let i = 0; for (const [L] of this.bwBoxes) for (const b of L) { b.hi = i; this.bwHalo.geometry.attributes.position.setXYZ(i, b.x, b.y, b.z); this.bwHalo.geometry.attributes.aR.setX(i++, b.red ? 1 : 0); } }

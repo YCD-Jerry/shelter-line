@@ -9,6 +9,7 @@
 // shader draws frames, sills, curtains and rooms behind them, and the light of the evening on the walls. Houses far off
 // use plainer kits. A ship going up puts out the lights round it, street by street, as before (zone_launch.js).
 import * as THREE from 'three';
+import { litWords } from './signs.js';
 
 const FH = 0.8, CW = 0.72;           // a storey, a window's share of the wall
 // kinds of surface (the shader's switch)
@@ -221,6 +222,9 @@ export function wheelBuild(x, y, z, ry, town) {
     fragmentShader: '#include <clipping_planes_pars_fragment>\nuniform float uB, uK; varying float vA; void main() {\n#include <clipping_planes_fragment>\n float q = fract(vA * 4.0 - uB * 0.25), n = fract(vA * 64.0), d = smoothstep(0.5, 0.2, abs(n - 0.5)); vec3 c = mix(vec3(1.0, 0.36, 0.62), vec3(0.45, 0.80, 1.0), 0.5 + 0.5 * sin(vA * 12.566 + uB * 0.7854)); c = mix(c, vec3(1.0, 0.86, 0.6), smoothstep(0.7, 1.0, q)); gl_FragColor = vec4(c * (0.35 + 1.5 * d * (0.5 + smoothstep(0.55, 1.0, q))) * uK, 1.0); }' });
   for (const e of [-0.55, 0.55]) { const o = new THREE.Mesh(new THREE.TorusGeometry(R, 0.12, 6, 96), rim); o.position.z = e; turn.add(o); }
   turn.position.y = H; g.add(turn); const c = new Kit(); c.cyl(0, 0, 0.42, -0.9, 0.62, RAIL, 8, PLAIN, 0.46); c.cyl(0, 0, 0.44, -0.62, 0.26, SHOP, 8, null); c.bar([0, 0, 0], [0, -0.3, 0], 0.06); const cg = c.geo(), cars = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(one(cg.clone(), (i * 0.37) % 1), mat); m.position.set(Math.cos(i / 16 * 6.2832) * R, Math.sin(i / 16 * 6.2832) * R, 0); turn.add(m); cars.push(m); }
+  // its hub: a drum that does not turn, on each of its faces a ring of light and the 80 % (Jerry 2026-12-22)
+  { const board = new THREE.CylinderGeometry(3, 3, 2.7, 48).rotateX(Math.PI / 2), hoop = new THREE.TorusGeometry(3, 0.11, 6, 64), dark = new THREE.MeshBasicMaterial({ color: 0x1b1440 }), pink = new THREE.MeshBasicMaterial({ color: 0xff8cc4 });
+    const drum = new THREE.Mesh(board, dark); drum.position.y = H; g.add(drum); for (const s of [1, -1]) { const h = new THREE.Group(), w = litWords(80, 1.85); w.position.z = 0.08; h.add(new THREE.Mesh(hoop, pink), w); h.position.set(0, H, s * 1.3); h.rotation.y = s > 0 ? 0 : Math.PI; g.add(h); } }
   g.position.set(x, y, z); g.rotation.y = ry; g.traverse(o => { o.frustumCulled = false; }); g.userData = { turn, cars, rim }; return g;
 }
 export function townUpdate(town, wheel, beat, t) {
