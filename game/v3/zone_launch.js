@@ -259,7 +259,7 @@ export function launchBuild(ctx) {
   { const g = new THREE.PlaneGeometry(1100, 1100).rotateX(-Math.PI / 2), o = keep(new THREE.Mesh(g, bayMat())); o.position.set(OX + 50, Y - BAY, OZ + 60); o.frustumCulled = false; o.renderOrder = -8; E.bay = o; }
   { const wx = 1386, wz = 1461, pts = []; for (let b = 366; b < 397; b += 1) pts.push(posAt(P, b)); let sd = 4711; const r1 = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
     E.town = keep(townBuild({ r: r1, Y, BAY, low, U, skyU, NOISE, SKY, toS, coast, ridgeD, ridgeH, OX, OZ, PAD, near: (x, z) => { let d = 1e9; for (const p of pts) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; }, keepOff: (x, z) => Math.hypot(x - wx, z - wz) < 10 }));
-    E.wheel = keep(wheelBuild(wx, Y - BAY, wz, 3.75, E.town)); E.wheel.scale.setScalar(1.25); }
+    E.wheel = keep(wheelBuild(wx, Y - BAY, wz, 3.75, E.town)); E.wheel.scale.setScalar(1.6); }
 
   // the ridge
   { const st = low ? 1.7 : 1.15, x0 = 1212, x1 = 1362, z0 = 1296, z1 = 1466, nx = Math.ceil((x1 - x0) / st), nz = Math.ceil((z1 - z0) / st), idx = new Int32Array((nx + 1) * (nz + 1)).fill(-1), pos = [], col = [], ix = [], c = new THREE.Color();

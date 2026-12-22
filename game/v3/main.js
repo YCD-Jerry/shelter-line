@@ -94,9 +94,9 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 // ---------------------------------------------------------------- the line
-const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
+const lineMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'm', true);
 // the head is the line's own colour and finish (Jerry 2026-12-21 14:07: the head was paler than the body); it is exactly the body's size too
-const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h');
+const headMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }), 'h', true);
 const UNIT = barGeo(), OPENX = openBar('x'), OPENZ = openBar('z');
 const lineGroup = new THREE.Group(); scene.add(lineGroup);
 const feel = new Feel(scene);
@@ -172,10 +172,14 @@ guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KE
 // (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
 // steer: from the crown the pink one runs on a little to the side, turning with it; at bar 88 the pink one stops; at bar
 // 96 the amber one stops under the light pillar, and the pink one goes on from there (the line you steer is pink again)
-const amberMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }));
-const headMatA = lineLook(new THREE.MeshStandardMaterial({ color: 0xffc26a, emissive: 0xff9a2a, emissiveIntensity: 0.5, roughness: 0.4 }), 'ha');
+// (Jerry 2026-12-22: the line's colour changes in a quick gradient, not at one stroke.) The way only ever runs toward +x and
+// +z, so x + z is how far along it a point lies: over TURN beats from each change the colour runs from one to the other
+// (linelook.js), on the line that is drawn as well as at its head. The line at the side stays pink
+const TURN = 0.6, sideMat = lineLook(new THREE.MeshStandardMaterial({ color: 0xff9fc2, emissive: 0xff6fa8, emissiveIntensity: 0.45, roughness: 0.4 }));
+{ const p = posAt(P, AMBER0), q = posAt(P, AMBEREND); LINEU.uLnA.value.set(p.x + p.z, q.x + q.z, TURN * MPB); }
+const amberK = (b) => { const e = (c) => { const k = clamp((b - c) / TURN, 0, 1); return k * k * (3 - 2 * k); }; return e(AMBER0) * (1 - e(AMBEREND)); };
+const HALOC = [new THREE.Color(0xff9cc6), new THREE.Color(0xffc06a)], LAMPC = [new THREE.Color(0xff7fb8), new THREE.Color(0xffa844)];
 const amberAt = (b) => b >= AMBER0 - 0.001 && b < AMBEREND - 0.001;
-const segMat = (b) => amberAt(b) ? amberMat : lineMat;
 const COMPL = { g: new THREE.Group(), segs: [], head: new THREE.Mesh(UNIT, UNSEEN), glow: halo(0xff9cc6, 5.0, HALOP), pts: null, left: null };
 scene.add(COMPL.g);
 function compUpdate(b) {             // the pink line beside the amber one (bars 73-88): the route shifted (-COMP, +COMP) runs beside it, corner for corner
@@ -185,7 +189,7 @@ function compUpdate(b) {             // the pink line beside the amber one (bars
   const b0 = Math.max(AMBER0, R.start), b1 = Math.min(b, PINKSTOP), Y = yAt(P, b1), sx = -COMP, sz = COMP;
   if (C.from !== b0) { for (const m of C.segs) C.g.remove(m); C.segs.length = 0; C.from = b0; C.g.add(C.head, C.glow); }
   const pts = [{ b: b0, ...posAt(P, b0) }, ...C.pts.filter(p => p.b > b0 && p.b <= b1)], cur = posAt(P, b1);
-  while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
+  while (C.segs.length < pts.length) { const m = new THREE.Mesh(UNIT, sideMat); m.castShadow = true; C.segs.push(m); C.g.add(m); }
   for (let i = 0; i < pts.length; i++) { const a = pts[i], q = pts[i + 1] || cur; placeSeg(C.segs[i], a.x + sx, a.z + sz, q.x + sx, q.z + sz, Y, Y, i > 0); C.segs[i].visible = true; }
   for (let i = pts.length; i < C.segs.length; i++) C.segs[i].visible = false;
   C.head.scale.setScalar(LINE_W); C.head.position.set(cur.x + sx, Y + LINE_W / 2, cur.z + sz);
@@ -216,11 +220,11 @@ let world = null, R = null, culler = null, stream = null, asBuilt = null, making
 // the flow skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
 const sunV = new THREE.Vector3();
 function lineLight(b, L) {
-  const am = amberAt(b), A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive && SET.skin === 'flow' ? GRADE.head : 0;
+  const A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive && SET.skin === 'flow' ? GRADE.head : 0;
   const pt = LINEU.uLnP.value, pulse = pt.y * Math.exp(-pt.x * 7);
   headGlow.material.opacity = HALOP * (1 + 0.9 * pulse); LINEU.uLnH.value.copy(head.position);
   if (COMPL.g.visible) LINEU.uLnH2.value.copy(COMPL.head.position); else if (AMBERHEAD.visible) LINEU.uLnH2.value.copy(AMBERHEAD.position); else LINEU.uLnH2.value.set(0, -999, 0);
-  A.set(R.head.x, (R.head.y || 0) + LINE_W + 0.5, R.head.z, k * (1 + 1.3 * pulse)); LOOK.uLkHeadC.value.setHex(am ? 0xffa844 : 0xff7fb8);
+  A.set(R.head.x, (R.head.y || 0) + LINE_W + 0.5, R.head.z, k * (1 + 1.3 * pulse)); LOOK.uLkHeadC.value.lerpColors(LAMPC[0], LAMPC[1], amberK(b));
   if (COMPL.g.visible) { const q = COMPL.head.position; B.set(q.x, q.y + 0.9, q.z, k); LOOK.uLkHeadC2.value.setHex(0xff7fb8); } else B.w = 0;
   sunV.set(L.sunX, 34, L.sunZ).normalize().transformDirection(cam.matrixWorldInverse);
   const n = Math.hypot(sunV.x, sunV.y) || 1; look.leakD.set(sunV.x / n, sunV.y / n, (b * 0.6) % 600);
@@ -279,9 +283,9 @@ const prepare = (onStep) => compileAll(renderer, scene, cam, culler, k => onStep
 const goesOn = (i) => i > 0 && !R.st.pts[i].gap;       // (is there a piece before point i?)
 function newPiece() {                // the point just added closes the piece before it
   const n = R.st.pts.length - 1, a = R.st.pts[n - 1], c = R.st.pts[n]; if (c.gap) return;             // (it flew over that, path.js HOPS)
-  const m = new THREE.Mesh(UNIT, segMat(a.c ?? a.b)); m.castShadow = true; placeSeg(m, a.x, a.z, c.x, c.z, a.y, c.y, goesOn(n - 1)); lineGroup.add(m);
+  const m = new THREE.Mesh(UNIT, lineMat); m.castShadow = true; placeSeg(m, a.x, a.z, c.x, c.z, a.y, c.y, goesOn(n - 1)); lineGroup.add(m);
 }
-const isAmber = (b) => segMat(b) === amberMat;
+const isAmber = amberAt;
 // bring the line to beat b: the jumps and their landings, a tap held over from the air, a corner missed
 function stepLine(b) {
   const st = R.st;
@@ -586,8 +590,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('blur', () => pause());
 addEventListener('pagehide', () => pause());
 for (const el of [canvas, $('title'), $('card'), $('pause')]) el.addEventListener('contextmenu', e => e.preventDefault());   // (a long press or a right click must not open a menu in the middle of play)
-canvas.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e.timeStamp); });
-for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); onTap(e.timeStamp); });
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); if (e.button) return; onTap(e.timeStamp); });      // (only the left button counts, Jerry 2026-12-22)
+for (const id of ['title', 'card', 'pause']) $(id).addEventListener('pointerdown', e => { if (e.target.closest('label,button,a,input,.seg,#stages')) return; e.preventDefault(); if (e.button) return; onTap(e.timeStamp); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.key === 'Escape') { e.preventDefault(); if (setOpen) closeSettings(); else if (state === 'play' || state === 'pause') togglePause(); else openSettings(); return; }
@@ -808,7 +812,7 @@ const NOTE_TEX = (() => { const c = document.createElement('canvas'); c.width = 
 function noteBurst() {
   if (SET.skin !== 'phones' || !R) return;
   tween(0.28, k => { PHONES.position.y = 0.12 * Math.sin(Math.PI * k) * (1 - k * 0.3); });   // the headphones hop on the head
-  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: segMat(R.lastB) === amberMat ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
+  for (let i = 0; i < 2; i++) { const m = new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, depthWrite: false, color: amberAt(R.lastB) ? 0xffc26a : 0xff9fc2 }), sp = new THREE.Sprite(m);
     const x = R.head.x, y = R.head.y + LINE_W + 0.25, z = R.head.z, vx = (Math.random() - 0.5) * 1.2, vz = (Math.random() - 0.5) * 1.2, s = 0.55 + Math.random() * 0.2;
     sp.scale.setScalar(s); sp.position.set(x, y, z); sp.renderOrder = 7; lineGroup.add(sp);
     tween(0.9 + i * 0.15, k => { sp.position.set(x + vx * k, y + 1.5 * ease.out(k), z + vz * k); m.opacity = k < 0.15 ? k / 0.15 : 1 - ease.inOut((k - 0.15) / 0.85); sp.material.rotation = Math.sin(k * 6 + i) * 0.25; if (k >= 1) { lineGroup.remove(sp); m.dispose(); } }); }
@@ -816,8 +820,8 @@ function noteBurst() {
 function applySkin() {
   const sk = SET.skin, flow = sk === 'flow', glowy = flow || sk === 'glow';       // (flow: the round line with the light running back along it, linelook.js)
   LINEU.uLnG.value = glowy ? 1 : 0; LINEU.uLnS.value = flow ? 1 : 0;
-  lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; amberMat.emissiveIntensity = glowy ? 0.5 : 0.14;
-  headMat.emissiveIntensity = lineMat.emissiveIntensity; headMatA.emissiveIntensity = amberMat.emissiveIntensity;   // the head always matches the body
+  lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; sideMat.emissiveIntensity = lineMat.emissiveIntensity; LINEU.uLnAE.value.setHex(0xff9a2a).multiplyScalar(glowy ? 0.5 : 0.14);
+  headMat.emissiveIntensity = lineMat.emissiveIntensity;   // the head always matches the body
   for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.material.visible = flow;
   for (const m of lineGroup.children) if (m.userData.lay) placeSeg(m, ...m.userData.lay);             // (the pieces already there, in the new skin's way)
   feel.on = flow; feel.reset(); PHONES.visible = sk === 'phones';
@@ -1063,7 +1067,7 @@ function frame(now) {
     const c = R.st.pts[R.st.pts.length - 1]; placeSeg(live, c.x, c.z, R.head.x, R.head.z, c.y, R.head.y, goesOn(R.st.pts.length - 1)); live.visible = !(R.mode === 'path' && hopAt(b));   // in a hop the head flies alone
     headGlow.position.set(R.head.x, R.head.y + LINE_W + 0.3, R.head.z); head.position.set(R.head.x, R.head.y + LINE_W / 2, R.head.z);
     PHONES.rotation.y = R.dir === 'A' ? Math.PI / 2 : 0;
-    const am = amberAt(c.c ?? c.b); live.material = am ? amberMat : lineMat; head.material = live.visible ? UNSEEN : am ? headMatA : headMat; headGlow.material.color.setHex(am ? 0xffc06a : 0xff9cc6);
+    head.material = live.visible ? UNSEEN : headMat; headGlow.material.color.lerpColors(HALOC[0], HALOC[1], amberK(b));
   }
   feel.update(dt);
   compUpdate(b);

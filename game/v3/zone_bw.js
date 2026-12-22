@@ -105,7 +105,7 @@ export function roadBuild({ keep, posAt, midline, PX, PZ, clearView, fits, boxes
     q.setFromAxisAngle(ax.set(PZ * -sd, 0, PX * sd), -lean).multiply(qy.setFromAxisAngle(up, r() * 6.28));
     const M = new THREE.Matrix4().compose(v.set(x, Y, z), q, sv.set(s, s, s)); byV[vi].push(M);
     const tips = TV[vi].tips.map(t => t.clone().applyMatrix4(M)).sort((a, b) => a.y - b.y); for (let i = 0; i < nb; i++) { const tp = tips[Math.floor(Math.pow(r(), 2.2) * tips.length)].clone(), Sz = (0.4 + r() * 0.45) * (big ? 1.35 : 0.9); if (tp.y - Y < 1.4 || distTo(tp.x, tp.z) < 2.6 || lit.some(o => Math.hypot(o.x - tp.x, o.y - tp.y, o.z - tp.z) < 1.7) || !clearView(tp.x, tp.z, Sz * 0.8, tp.y - Y + Sz, bn, 0, [], 4)) continue;
-      lit.push({ x: tp.x, y: tp.y - Sz * 0.25, z: tp.z, S: Sz, red: r() < 0.12, ry: r() * 1.6, tilt: (r() - 0.5) * 0.9, lat: distTo(tp.x, tp.z), bn }); }
+      lit.push({ x: tp.x, y: tp.y - Sz * 0.25, z: tp.z, S: Sz, red: r() < 0.21, ry: r() * 1.6, tilt: (r() - 0.5) * 0.9, lat: distTo(tp.x, tp.z), bn }); }
     return true; };
   let acc = 0, i = 0;
   const ms = midline.filter(o => o.beat > BW - 1 && o.beat < DUSK + 0.4);

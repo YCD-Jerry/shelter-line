@@ -10,14 +10,27 @@ import { clearSpot } from './signs.js';
 
 const NB = 72, NS = 48, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, out = k => 1 - (1 - k) ** 3;
 const S2 = Math.SQRT1_2;
-// the crown as a flat drawing, in a box about 2 wide
-const CR = [[-0.82, -0.62], [-1, 0.5], [-0.46, 0.06], [0, 0.82], [0.46, 0.06], [1, 0.5], [0.82, -0.62]];
-let MARK = null;
-function markTex() {            // red: the outline; green: the inside; blue: the cut's shadow
-  if (MARK) return MARK; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round';
-  const path = (dx, dy) => { g.beginPath(); CR.forEach(([x, y], i) => { const X = 128 + x * 92 + dx, Y = 134 - y * 92 + dy; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); };
-  path(0, 0); g.fillStyle = '#0f0'; g.fill(); path(0, 0); g.strokeStyle = '#f00'; g.lineWidth = 9; g.stroke(); path(3, 5); g.strokeStyle = '#00f'; g.lineWidth = 9; g.stroke();
-  MARK = new THREE.CanvasTexture(c); MARK.anisotropy = 8; return MARK;
+// the crown, drawn once (about 2 wide) and used three times: sunk in the stone, its fine edge, and the gold that fills it.
+// (Jerry 2026-12-22: make the mark more beautiful.) Three points with a pearl on each, the sides sweeping in, a band under it
+const crownShapes = () => {
+  const s = new THREE.Shape(); s.moveTo(-0.66, -0.36); s.quadraticCurveTo(-0.72, 0.06, -0.93, 0.4); s.quadraticCurveTo(-0.62, 0.22, -0.42, 0.02); s.quadraticCurveTo(-0.14, 0.26, 0, 0.7);
+  s.quadraticCurveTo(0.14, 0.26, 0.42, 0.02); s.quadraticCurveTo(0.62, 0.22, 0.93, 0.4); s.quadraticCurveTo(0.72, 0.06, 0.66, -0.36); s.quadraticCurveTo(0, -0.47, -0.66, -0.36);
+  const band = new THREE.Shape(); band.moveTo(-0.65, -0.47); band.quadraticCurveTo(0, -0.58, 0.65, -0.47); band.lineTo(0.62, -0.66); band.quadraticCurveTo(0, -0.77, -0.62, -0.66); band.closePath();
+  const pearl = (x, y, r) => { const c = new THREE.Shape(); c.absarc(x, y, r, 0, Math.PI * 2); return c; };
+  return [s, band, pearl(-0.97, 0.53, 0.1), pearl(0, 0.86, 0.12), pearl(0.97, 0.53, 0.1)];
+};
+let GEO = null;
+const flat = g => g.rotateX(-Math.PI / 2);
+function markGeos() {
+  if (GEO) return GEO; const sh = crownShapes(), lines = [];
+  for (const s of sh) { const p = s.getPoints(14); if (p[0].distanceTo(p[p.length - 1]) < 1e-4) p.pop(); const n = p.length;      // a hairline round each part
+    for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d * 0.017, ny = (b.x - a.x) / d * 0.017; lines.push(a.x + nx, a.y + ny, 0, a.x - nx, a.y - ny, 0, b.x + nx, b.y + ny, 0, b.x + nx, b.y + ny, 0, a.x - nx, a.y - ny, 0, b.x - nx, b.y - ny, 0); } }
+  const edge = new THREE.BufferGeometry(); edge.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3)); edge.computeVertexNormals();
+  const gold = flat(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelOffset: -0.035, bevelSegments: 2, curveSegments: 10 }));
+  // the stone: a round plate with a soft edge and a shallow bowl in it; on it a fine ring, and four small lozenges
+  const plate = new THREE.LatheGeometry([[0, 0.075], [0.8, 0.075], [0.835, 0.12], [0.95, 0.12], [0.985, 0.105], [1, 0.07], [1.03, -0.3]].map(q => new THREE.Vector2(...q)).reverse(), 72);
+  const loz = new THREE.OctahedronGeometry(0.05).scale(1, 0.35, 1.5);
+  return GEO = { slot: flat(new THREE.ShapeGeometry(sh, 10)), edge: flat(edge), gold, plate, ring: new THREE.TorusGeometry(0.892, 0.013, 6, 88).rotateX(Math.PI / 2), loz };
 }
 const LOOKS = { 128: [0xb9b5a8, 0x5c574c], 224: [0xf3efe6, 0x7fa596], 288: [0xeee6fa, 0x9a7cc6] };      // the plate's stone, and its rim and lines
 
@@ -46,16 +59,20 @@ export class Pickups {
     this.marks = W.crowns.map(cr => {
       const p = W.posAt(cr.beat), y = yAt(W.P, cr.beat), R = 1.25;
       const at = SPOTS[cr.beat], at0 = at && { x: p.x + S2 * (at[0] - at[1]), z: p.z + S2 * (at[0] + at[1]) }, c = at ? clearSpot(W, at0.x, at0.z, [S2, S2], [-S2, S2], R * 0.85, R * 0.85, cr.beat, { reach: 3.5, lane: 0.6 }) || at0 : clearSpot(W, p.x + S2 * 5.1, p.z - S2 * 2.1, [S2, S2], [-S2, S2], R * 0.8, R * 0.8, cr.beat, { side: { ...p, s: -1 }, reach: 4.5, lane: 0.95 }) || { x: p.x + S2 * 4.4, z: p.z - S2 * 2.4 };
-      const [st, ln] = LOOKS[cr.beat] || LOOKS[128], g = new THREE.Group(), plate = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, 0.16, 44), new THREE.MeshStandardMaterial({ color: st, roughness: 0.8 })), rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.93, 0.035, 6, 56).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: ln, roughness: 0.6 }));
-      plate.position.y = 0.04; rim.position.y = 0.12; plate.receiveShadow = plate.castShadow = true;
-      const fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { map: { value: markTex() }, uF: { value: 0 }, uG: { value: 0 }, uL: { value: new THREE.Color(ln).multiplyScalar(0.55) }, uD: { value: 1 } },
-        vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform sampler2D map; uniform float uF, uG, uD; uniform vec3 uL; varying vec2 vU;
-          void main() { vec3 t = texture2D(map, vU).rgb; float r = length(vU - vec2(0.5, 0.48)), f = t.g * smoothstep(0.0, 0.12, uF * 0.75 - r);
-            vec3 gold = mix(vec3(0.95, 0.52, 0.06), vec3(1.0, 0.82, 0.28), vU.y) * uD * (1.0 + 1.4 * uG); vec3 c = mix(uL, gold, f * (1.0 - t.r)); c = mix(c, vec3(0.42, 0.22, 0.03) * uD, t.r * uF);
-            float a = max(t.r, f); if (a < 0.01) discard; gl_FragColor = vec4(c, a); }` });
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(R * 1.5, R * 1.5), fm); face.rotation.set(-Math.PI / 2, 0, 0); const h = new THREE.Group(); h.rotation.y = -Math.PI * 0.75; h.add(face); h.position.y = 0.126; g.add(plate, rim, h);
-      g.position.set(c.x, y, c.z); g.visible = false; root.add(g); return { cr, g, fm, plate, R };
+      const [st, ln] = LOOKS[cr.beat] || LOOKS[128], g = new THREE.Group(), T = markGeos(), std = (o) => new THREE.MeshStandardMaterial(o), h = new THREE.Group(), K = R * 0.6, u = { uF: { value: 0 }, uG: { value: 0 } };
+      const plate = new THREE.Mesh(T.plate, std({ color: st, roughness: 0.75 })); plate.scale.set(R, 1.2, R); plate.receiveShadow = plate.castShadow = true;
+      const metal = std({ color: ln, roughness: 0.45 }), ring = new THREE.Mesh(T.ring, metal); ring.scale.set(R, R, R); ring.position.y = 0.146;
+      const slot = new THREE.Mesh(T.slot, std({ color: new THREE.Color(st).lerp(new THREE.Color(ln), 0.42), roughness: 0.95 })), edge = new THREE.Mesh(T.edge, std({ color: ln, roughness: 0.6, side: THREE.DoubleSide }));
+      for (const [m, y0] of [[slot, 0.096], [edge, 0.1]]) { m.scale.setScalar(K); m.position.set(0, y0, 0); m.receiveShadow = true; m.material.polygonOffset = true; m.material.polygonOffsetFactor = m.material.polygonOffsetUnits = -2; }
+      // the gold runs out from the middle until the sunk crown is full, and stands a little out of it
+      const gm = std({ color: 0xffc23c, roughness: 0.3, metalness: 0.35, emissive: 0xff9a1a, emissiveIntensity: 0.28 });
+      gm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCr;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vCr = position.xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCr; uniform float uF, uG;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (length(vCr) > uF * 1.3) discard; totalEmissiveRadiance *= 1.0 + 4.0 * uG;'); };
+      gm.customProgramCacheKey = () => 'crownGold';
+      const gold = new THREE.Mesh(T.gold, gm); gold.scale.setScalar(K); gold.position.set(0, 0.092, 0); const fm = { uniforms: u };
+      h.rotation.y = -Math.PI * 0.75; h.add(slot, edge, gold); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, l = new THREE.Mesh(T.loz, metal); l.scale.setScalar(R); l.position.set(Math.sin(a) * R * 0.892, 0.15, Math.cos(a) * R * 0.892); l.rotation.y = a + Math.PI / 2; h.add(l); }
+      g.add(plate, ring, h);
+      g.position.set(c.x, y + (cr.beat === 128 ? 0.18 : 0), c.z);          // (in the meadow it stands clear of the grass) g.visible = false; root.add(g); return { cr, g, fm, plate, R };
     });
   }
   gem(gm) { const p = gm.g.position; this.run.push({ kind: 'gem', t: 0, x: p.x, y: p.y + 1.1, z: p.z, floor: p.y, a: Math.random() * 6 });

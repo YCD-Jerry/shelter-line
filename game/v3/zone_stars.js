@@ -76,7 +76,10 @@ const CHART = {
   R: [0.76, [[0.02, 1], [0.56, 0.94], [0.68, 0.68], [0.02, 0.48], [0, 0], [0.76, 0.02]], [[0, 1], [1, 2], [2, 3], [0, 3], [3, 4], [3, 5]]] };
 const NAME = 'YCDJRY';
 // where it stands: the way the camera looks at beat 478 (yaw, pitch) and how far from there, in degrees; and its width
-const PLACE = { wide: { yaw: 63.7, pitch: -20.7, x: 17.5, y: 12, w: 30 }, tall: { yaw: 52, pitch: -26.7, x: 0.6, y: 25, w: 27.5 } };
+// (Jerry 2026-12-22: on a phone, and in a window that is not full screen, a part of it was cut off.) x: its middle, h: half its
+// width, both as parts of the distance ahead; el, er: how far the drifting camera carries it to the left and to the right while
+// it is read; edge: half a picture's height at that camera. skyPlace makes it smaller, and moves it, until all of it stays inside
+const PLACE = { wide: { yaw: 63.7, pitch: -20.7, y: 12, x: 0.315, h: 0.287, el: 0.08, er: 0.085, edge: 0.404 * 0.93 }, tall: { yaw: 52, pitch: -26.7, y: 25, x: 0.02, h: 0.27, el: 0.085, er: 0.045, edge: 0.7 * 0.94 } };
 function constellation(px) {
   let rs = 20261222; const r = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296, S = [], L = [];      // stars [x, y, size, seed, when], lines [a, b, when]
   let x0 = 0, k = 0; const n = [...NAME].reduce((s, ch) => s + CHART[ch][1].length, 0);
@@ -108,15 +111,15 @@ function constellation(px) {
   for (const o of [lines, stars]) { o.frustumCulled = false; o.renderOrder = -3; g.add(o); }
   g.userData.u = u; return g;
 }
-function skyPlace(u, wide) {
-  const P = wide ? PLACE.wide : PLACE.tall, d = Math.PI / 180, ya = P.yaw * d, pi = P.pitch * d, F = new THREE.Vector3(Math.sin(ya) * Math.cos(pi), Math.sin(pi), Math.cos(ya) * Math.cos(pi)), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
-  const D = F.clone().addScaledVector(R, Math.tan(P.x * d)).addScaledVector(U, Math.tan(P.y * d)), w = 2 * Math.tan(P.w * d / 2) * D.length(); D.normalize(); const k = w / F.clone().addScaledVector(R, Math.tan(P.x * d)).addScaledVector(U, Math.tan(P.y * d)).length();
+function skyPlace(u, asp) {
+  const wide = asp > 1, P = wide ? PLACE.wide : PLACE.tall, m = P.edge * asp, h = Math.min(P.h, wide ? P.h * Math.max(0.5, m / 0.687) : m - (P.el + P.er) / 2), x = Math.max(Math.min(P.x, m - P.er - h), P.el + h - m), d = Math.PI / 180, ya = P.yaw * d, pi = P.pitch * d, F = new THREE.Vector3(Math.sin(ya) * Math.cos(pi), Math.sin(pi), Math.cos(ya) * Math.cos(pi)), R = new THREE.Vector3().crossVectors(F, new THREE.Vector3(0, 1, 0)).normalize(), U = new THREE.Vector3().crossVectors(R, F);
+  const D = F.clone().addScaledVector(R, x).addScaledVector(U, Math.tan(P.y * d)), k = 2 * h / D.length(); D.normalize();
   const c = Math.cos(0.07), q = Math.sin(0.07), R2 = R.clone().multiplyScalar(c).addScaledVector(U, q); U.multiplyScalar(c).addScaledVector(R, -q); R.copy(R2);      // (a little aslant: nobody wrote it there)
-  u.uD.value.copy(D); u.uR.value.copy(R).multiplyScalar(k); u.uU.value.copy(U).multiplyScalar(k); u.uSz.value = wide ? 1 : 0.62;
+  u.uD.value.copy(D); u.uR.value.copy(R).multiplyScalar(k); u.uU.value.copy(U).multiplyScalar(k); u.uSz.value = wide ? Math.sqrt(h / P.h) : 0.62;
 }
 function signUpdate(fl, t, beat, inK) {
   const s = fl.sign; if (!s) return; s.visible = inK > 0.02; if (!s.visible) return;
-  const u = s.userData.u, wide = window.innerWidth > window.innerHeight; if (s.userData.wide !== wide) skyPlace(u, s.userData.wide = wide);
+  const u = s.userData.u, asp = window.innerWidth / window.innerHeight; if (s.userData.asp !== asp) skyPlace(u, s.userData.asp = asp);
   u.uT.value = t; u.uK.value = inK; u.uG.value = Math.min(1, Math.max(0, (beat - 472.4) / 4.4)); u.uF.value = 1 - sm(481.4, 483.6, beat);
 }
 // ctx: { world, r, Y, add, mids, F, STARS, low }
