@@ -25,6 +25,8 @@ import { MPB, SPB, LINE_W, distToPath, posAt, segAt, beatNear, LIFT, LIFTS, lift
 import { lookScene, lookUpdate, setWind, LOOKCFG } from './look.js';
 import { viewAt } from './camview.js';
 import { buildPlush, buildToolCart, buildRocketPart, strataGeo } from './models_fable.js';
+import { Signs } from './signs.js';              // the nine percent signs along the way
+import { Pickups } from './pickups.js';          // gems and crowns picked up, and the crowns' marks
 import * as PL from './plants.js';   // (round 16) plants modelled as plants: branching wood, leaf-card crowns
 import { CRYC, crystalNight, cliffTopTex, cloudSeaMat, poolGeo, poolMat, CLIFF_PAL, cliffPulse, cliffWarm, ridgeMotesBuild, ridgeMotes, ridgeTap } from './zone_cliff.js';   // the crystal ridge's look (bars 53-56)
 import { auroraDustBuild, auroraMeteors, auroraDetail, auroraDustTap } from './zone_aurora.js';   // diamond dust, shooting stars (bars 30-32)
@@ -3094,6 +3096,7 @@ export class World {
       const p = this.posAt(cr.beat), o = makeCrown(); o.g.position.set(p.x, yAt(P, cr.beat), p.z); this.root.add(o.g);
       return { ...cr, ...o, taken: false };
     });
+    this.signs = new Signs(this); this.pick = new Pickups(this);
     this.events.sort((a, b) => a.beat - b.beat);
     // who comes in and who goes at each change of scene (see sweepUpdate)
     const RO = this.realObjs, RF = this.realFloor || {}, CP = this.cutProps;
@@ -5536,9 +5539,7 @@ export class World {
   }
   takeCrown(cr) {
     if (cr.taken) return; cr.taken = true;
-    const y = cr.c.position.y, s0 = cr.c.scale.x;
-    tween(0.9, k => { cr.c.position.y = y + 3.2 * ease.out(k); cr.c.rotation.y += 0.25; cr.c.scale.setScalar(Math.max(0.001, s0 * (1 + 0.6 * k) * (1 - k * k)));
-      cr.h.material.opacity = 0.75 + 1.4 * Math.sin(Math.PI * k); cr.h.scale.setScalar(5.5 + 9 * k); if (k >= 1) cr.g.visible = false; });
+    cr.g.visible = false; this.pick.crown(cr);         // (its light flies to its mark beside the way: pickups.js)
   }
   // ------------------------------------------------------------ the canyon (bars 17-24)
   // The big tree (the film, bars 22-26; Jerry 2026-12-17: how the tree moves in the film matters, follow it). The film,
@@ -6371,8 +6372,7 @@ export class World {
   }
   takeGem(gm) {
     if (gm.taken) return; gm.taken = true;
-    const y = gm.c.position.y;
-    tween(0.6, k => { gm.c.position.y = y + 2.5 * ease.out(k); gm.c.scale.set(Math.max(0.001, (1 - k) * 1.15), Math.max(0.001, (1 - k) * 1.7), Math.max(0.001, (1 - k) * 1.15)); gm.h.material.opacity = 0.7 + 1.5 * Math.sin(Math.PI * k); gm.h.scale.setScalar(2.7 + 5 * k); if (k >= 1) gm.g.visible = false; });
+    gm.g.visible = false; this.pick.gem(gm);           // (it breaks into light: pickups.js)
   }
   // nothing fades (official 地球 / 青石巷 study, 2026-12-17: their trees never thin out or vanish when the camera meets
   // them; tall things stand where they never come between the camera and the way). Every tree is placed with
@@ -6593,6 +6593,7 @@ export class World {
     // a gem is not shown from far off (a cut-away shot would catch one hanging in the sky)
     for (const gm of this.gems) if (!gm.taken) { gm.g.visible = gm.beat - beat < 14; gm.c.rotation.y += dt * 1.6; gm.c.position.y = 1.35 + Math.sin(this.t * 2.2) * 0.15; }
     for (const cr of this.crowns) if (!cr.taken) { cr.c.rotation.y += dt * 1.1; cr.c.position.y = 1.5 + Math.sin(this.t * 1.8) * 0.18; }
+    this.signs.update(beat); this.pick.update(beat, dt, head);
     if (this.pillarG) {     // the light pillar: in the white haze of bar 15, far out in the canyon's sky, gone in the snow and the cave,
                             // a thin slanting beam in the aurora (the film, bar 30), gone with the white of bar 32
                             // and a thin straight one up ahead in the black-and-white wood (the film, bar 59.4)
