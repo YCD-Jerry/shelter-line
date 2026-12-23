@@ -15,7 +15,7 @@ const S = {
   tab_sound:  ['声音', 'Sound', 'サウンド'],
   tab_pic:    ['画面', 'Picture', '画面'],
   tab_about:  ['关于', 'About', '情報'],
-  guideNote:  ['在地上画出要走的路，拐角有圆圈提示。', 'Draws the way on the floor, with a ring at every corner.', '進む道を地面に描き、曲がり角を輪で知らせます。'],
+  guideNote:  ['用虚线画出要走的路，拐角是方格，踩准时会变黄。', 'A dashed line shows the way, with a square at every corner. It turns yellow when you are right on the beat.', '進む道を点線で示します。曲がり角は四角で、ぴったり合うと黄色になります。'],
   autoNote:   ['线自己走完全程，不计入纪录。', 'The line plays by itself; nothing is recorded.', '線が自動で進みます。記録には残りません。'],
   calmNote:   ['部分场景有闪光，对光敏感请打开。', 'Some scenes flash. Turn this on if you are sensitive to light.', '一部に点滅する場面があります。光に敏感な方はオンにしてください。'],
   loading:    ['戴上耳机，效果更好', 'Best with headphones on', 'ヘッドホン推奨'],

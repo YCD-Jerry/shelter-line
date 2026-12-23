@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy the playable game into one folder, ready to go inside the Windows or Android app.
 
-    python3 pack/stage.py OUT_DIR [--music SONG.mp3] [--clear CLEAR.mp3] [--android]
+    python3 pack/stage.py OUT_DIR [--music SONG.mp3] [--clear CLEAR.mp3] [--android | --web]
 
 What goes in is found by following the game from game/v3/index.html: its import map, every static and dynamic
 import, new URL('...', import.meta.url) and fetch('...') with a fixed path. A new zone file or model is picked up by
@@ -13,6 +13,8 @@ Without it the page is marked data-nosong: the game plays without music, on the 
 Nor is the sound of a clear (main.js: music.cue, audio/clear.mp3): --clear puts it in. If the game
 plays it and it is not given, the build stops: the game itself would only stay silent, and nobody would notice.
 --android also adds app-android.js (pack/android) to the page, before the game's own scripts.
+--web is for a website of one's own (pack/web.sh): the page stays as it is, and what makes it a home screen app that opens
+without a network (app.webmanifest with its icons, sw.js) comes along, with a first page that leads to the game.
 """
 import argparse
 import json
@@ -114,6 +116,29 @@ def collect():
     return sorted(files), music_at, clear_at
 
 
+FIRST_PAGE = '''<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Shelter</title>
+<script>
+  // (an address without its last slash would look for the game one folder too high)
+  const at = location.pathname, dir = /\\/$|\\.html?$/.test(at) ? at.replace(/[^/]*$/, '') : at + '/';
+  location.replace(dir + 'game/v3/' + location.search);
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=game/v3/"></noscript></head>
+<body style="background:#eed9cf"><a href="game/v3/">Shelter</a></body></html>
+'''
+
+
+def add_web(out):
+    page_dir = os.path.join(ROOT, os.path.dirname(ENTRY))
+    manifest = json.load(open(os.path.join(page_dir, 'app.webmanifest'), encoding='utf-8'))
+    for name in ['app.webmanifest', 'sw.js'] + [i['src'] for i in manifest['icons']]:
+        dst = os.path.join(out, os.path.dirname(ENTRY), name)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(os.path.join(page_dir, name), dst)
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(FIRST_PAGE)
+    print('home screen, offline copy and a first page added')
+
+
 def strip_cover(src, dst):
     """Copy the mp3 without its embedded picture (the game only needs the sound)."""
     if shutil.which('ffmpeg'):
@@ -129,6 +154,7 @@ def main():
     ap.add_argument('--music', help='the Shelter mp3 (film version, 6:06); never committed')
     ap.add_argument('--clear', help='the sound of a clear (clear.mp3); never committed')
     ap.add_argument('--android', action='store_true', help='add the Android app shim to the page')
+    ap.add_argument('--web', action='store_true', help='for a website: home screen, offline copy, a first page')
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     if os.path.exists(out):
@@ -163,7 +189,7 @@ def main():
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         strip_cover(a.music, dst)
         print(f'music: {rel(music_at)} ({os.path.getsize(dst) / 1e6:.1f} MB)')
-    else:
+    elif not a.web:
         dst_page = os.path.join(out, ENTRY)                      # main.js, NOSONG: play without music, ask for nothing
         html = open(dst_page, encoding='utf-8').read()
         html, n = re.subn(r'<html\b', '<html data-nosong', html, count=1)
@@ -171,6 +197,8 @@ def main():
             raise SystemExit('no <html> tag in the page')
         open(dst_page, 'w', encoding='utf-8').write(html)
         print('no song: the game plays without music and does not ask for a file')
+    if a.web:
+        add_web(out)
     if a.clear:
         dst = os.path.join(out, rel(clear_at))
         os.makedirs(os.path.dirname(dst), exist_ok=True)

@@ -21,6 +21,14 @@ pack/build.sh 路径/Shelter.mp3 路径/clear.mp3 2.0.0
 2. `android/build.sh`：不用 Gradle，直接用 Android SDK 的 aapt2、d8、zipalign、apksigner。
 3. `windows/build.sh`：下载 Electron（核对 SHA-256），改名成 `Shelter.exe`，用 resedit 换图标和名字（纯 JS，不用 Wine），再用 NSIS 做安装包。
 
+## 网页包：放到自己的网站上
+
+```bash
+pack/web.sh 路径/clear.mp3 2.0.4
+```
+
+出 `pack/out/Shelter-2.0.4-web.zip`，不带歌。里面的 `shelter/` 整个传上去就能玩，放在哪个文件夹、哪个网址都行；网址是 https 时能添加到主屏幕、断网打开。
+
 ## 需要的工具
 
 - Python 3（重画图标还要 Pillow 和 numpy）、Node.js、`curl`、`unzip`、`zip`、`ffmpeg`（可选，去掉 mp3 封面图）

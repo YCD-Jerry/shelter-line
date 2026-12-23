@@ -245,5 +245,6 @@ export class Post {
     if (!this.kept || this.kept.width !== this.W || this.kept.height !== this.H) { if (this.kept) this.kept.dispose(); this.kept = new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false }); }
     this.run(this.final, this.kept);
   }
+  copy(target) { this.run(this.final, target); this.r.setRenderTarget(null); }       // the finished picture once more, small (guide.js reads the ground's lightness from it)
   drop() { if (this.kept) { this.kept.dispose(); this.kept = null; } }
 }

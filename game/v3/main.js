@@ -17,6 +17,7 @@ import { lineLook, barGeo, openBar, LINEU } from './linelook.js';   // the line'
 import { updateTweens, clearTweens, clamp, lerp, ease, tween } from '../engine/tween.js';
 import { MPB, SPB, LINE_W, buildPath, posAt, distToPath, yAt, BENDS, HOPS, hopAt } from './path.js';
 import { Steer, Judge, flip } from './steer.js';        // (the line under the player's hand: it turns on the moment of the tap)
+import { Guide } from './guide.js';
 import { Feel } from './feel.js';                 // (the flow skin's light and rings)
 import { makePhones, noteGeo, noteMat, NOTES } from './models_phones.js';   // the headphones skin
 import { warmUp, compileAll } from './warm.js';
@@ -132,61 +133,8 @@ const halo = (col, size, op) => { const s = glow(col, size, op); s.material.map 
 const HALOP = 0.34, headGlow = halo(0xff9cc6, 5.2, HALOP);
 
 // ---------------------------------------------------------------- the guide (Jerry 2026-12-21: a guide line you can turn on)
-// A soft ribbon on the floor along the way ahead (about 8 beats of it), and a ring on the floor at each corner that
-// brightens as you come to it. Off by default; the 引导 button (or ?guide) turns it on, and the choice is kept.
-const guide = (() => {
-  // (Jerry 2026-12-21 07:03: on the white floors the pale guide was lost; there it is dark grey.) The stretches whose
-  // floor is light (beats): the glass room and the cream earth, the snow, the bath, the sky room and the drawn street,
-  // the tatami, the white space and the petals, the home and the shrine, the mirror
-  const LIGHT = [[22, 64], [103, 107], [223.45, 232.5], [256.4, 264], [272, 278.75], [282.75, 290.5], [322.6, 348.5], [438.1, 456.5]];
-  const dark = b => LIGHT.some(([a, c]) => b >= a && b < c) ? 1 : 0;
-  const pos = [], vb = [], kd = [], dk = [], uv = [], idx = [], HW = 0.17, push = (x, y, z, b, k, u, v) => { pos.push(x, y, z); vb.push(b); kd.push(k); dk.push(dark(b)); uv.push(u, v); return pos.length / 3 - 1; };
-  const b0 = P[0].beat, b1 = END + 6, ST = 0.125;
-  for (let i = 0; i < P.length - 1; i++) {     // one strip per straight piece, each run on by half its width so the corners close
-    const q = P[i], e0 = Math.max(b0, q.beat), e1 = Math.min(b1, P[i + 1].beat); if (e1 <= e0) continue;
-    const dx = q.dir === 'A' ? 1 : 0, dz = 1 - dx, nx = dz, nz = dx, n = Math.max(1, Math.ceil((e1 - e0) / ST));
-    let pa = -1, pc = -1;
-    for (let j = 0; j <= n; j++) {
-      const b = e0 + (e1 - e0) * j / n, s = (b - q.beat) * MPB + (j === 0 ? -HW : j === n ? HW : 0), x = q.x + dx * s, z = q.z + dz * s, y = yAt(P, Math.min(b, e1 - 1e-4)) + 0.1;
-      const a = push(x - nx * HW, y, z - nz * HW, b, 0, 0, 0), c = push(x + nx * HW, y, z + nz * HW, b, 0, 1, 0);
-      if (pa >= 0) idx.push(pa, a, pc, pc, a, c);
-      pa = a; pc = c;
-    }
-  }
-  for (let k = 1; k <= LASTC; k++) {           // the rings at the corners
-    const q = P[k], y = yAt(P, q.beat) + 0.11, R0 = 0.95;
-    const i0 = push(q.x - R0, y, q.z - R0, q.beat, 1, 0, 0), i1 = push(q.x + R0, y, q.z - R0, q.beat, 1, 1, 0), i2 = push(q.x + R0, y, q.z + R0, q.beat, 1, 1, 1), i3 = push(q.x - R0, y, q.z + R0, q.beat, 1, 0, 1);
-    idx.push(i0, i2, i1, i0, i3, i2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('vb', new THREE.Float32BufferAttribute(vb, 1));
-  g.setAttribute('kd', new THREE.Float32BufferAttribute(kd, 1)); g.setAttribute('dk', new THREE.Float32BufferAttribute(dk, 1)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    uniforms: { uB: { value: -99 } },
-    vertexShader: `attribute float vb, kd, dk; varying float vB, vK, vD; varying vec2 vUv;
-      void main() { vB = vb; vK = kd; vD = dk; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float uB; varying float vB, vK, vD; varying vec2 vUv;
-      void main() {
-        float ah = vB - uB, w = smoothstep(-0.05, 0.5, ah) * (1.0 - smoothstep(5.5, 8.5, ah));
-        vec3 core = mix(vec3(1.0, 0.93, 0.97), vec3(0.2, 0.19, 0.23), vD), rim = mix(vec3(1.0, 0.45, 0.7), vec3(0.33, 0.29, 0.36), vD);
-        float a; vec3 col;
-        if (vK < 0.5) {
-          float x = abs(vUv.x - 0.5) * 2.0, beam = fract(vB * 0.5 - uB * 0.5);
-          a = (1.0 - smoothstep(0.55, 1.0, x)) * mix(0.5 + 0.25 * smoothstep(0.8, 1.0, beam), 0.8 + 0.2 * smoothstep(0.8, 1.0, beam), vD);
-          col = mix(core, rim, smoothstep(0.2, 0.9, x));
-        } else {
-          float r = length(vUv - 0.5) * 2.0, near = 1.0 - clamp(ah / 2.5, 0.0, 1.0);
-          float ring = smoothstep(0.62, 0.72, r) * (1.0 - smoothstep(0.86, 0.98, r)), dot = 1.0 - smoothstep(0.18, 0.3, r);
-          a = ring * (0.45 + 0.5 * near) + dot * 0.6 * near;
-          w *= smoothstep(-0.15, 0.05, ah);
-          col = mix(rim, core, 0.35 + 0.6 * near);
-        }
-        a *= w; if (a < 0.01) discard;
-        gl_FragColor = vec4(col, min(1.0, a * mix(0.85, 1.1, vD)));
-      }` });
-  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 6; o.visible = false; scene.add(o);
-  return { o, m, on: false };
-})();
+// (2026-12-23: as the official game draws it, guide.js.) Off by default; the settings (or ?guide) turn it on, and the choice is kept.
+const guide = new Guide(scene, P, LASTC, END, LINE_W);
 const GUIDE_KEY = 'shelter.guide';
 guide.on = Q.has('guide') || (() => { try { return localStorage.getItem(GUIDE_KEY) === '1'; } catch { return false; } })();
 // (round 14, AGENTS.md 6) bar 73: an amber line, her father, comes in beside the pink one, and it is the amber one you
@@ -359,6 +307,7 @@ function wayBack(b) {
 function turnAt(b, strong) {
   const h = R.st.head(b), k = R.st.turn(b); newPiece();
   R.good++; world.react(k); noteBurst(); feel.tap(h.x, h.y, h.z, strong, isAmber(P[k].beat));
+  guide.hit(k, h.x, h.y || 0, h.z, Math.abs(b - P[k].beat - judge.lean) * SPB < 0.06);      // (right on the beat: its square turns yellow)
 }
 // a tap at beat bt (hand: by the player, not by the auto line). It turns the line at once; true if it did something
 function tapAt(bt, hand = false) {
@@ -1181,7 +1130,7 @@ function frame(now) {
   compUpdate(b);
   { const on = b >= AMBEREND && R.start < AMBEREND; AMBERHEAD.visible = AMBERGLOW.visible = on;          // the amber line has stopped, under the pillar
     if (on) { const q = posAt(P, AMBEREND), y = yAt(P, AMBEREND); AMBERHEAD.position.set(q.x, y + LINE_W / 2, q.z); PHONES3.rotation.y = q.dir === 'A' ? Math.PI / 2 : 0; AMBERGLOW.position.set(q.x, y + LINE_W + 0.3, q.z); } }
-  guide.o.visible = guide.on && R.alive && state !== 'title'; guide.m.uniforms.uB.value = b;
+  guide.update(b, guide.on && R.alive && state !== 'title', dt, R.head);
   const L = world.update(b, dt, R.head, cam.position);
   scene.fog.color.copy(L.bg); scene.background = scene.fog.color; scene.fog.near = L.fogN; scene.fog.far = L.fogF;
   look.exposure = L.ex; look.bloom = L.bloom; look.aces = L.aces; look.sat = L.sat;     // these blend from scene to scene too
@@ -1195,7 +1144,7 @@ function frame(now) {
   updateTweens(dt);
   updateCam(b, dt);
   stream.floor = AUTO && !MUTE ? Infinity : R.crown ? R.crown.respawn : R.start;          // (what a fall would bring back stays on the card)
-  draw(); lift(dt); fresh = false; if (!building) stream.tick(b);
+  draw(); guide.look(renderer, post, cam, now, R.head); lift(dt); fresh = false; if (!building) stream.tick(b);
   if (state === 'play' && R.alive) topBar(b);   // (round 19 pass 3: only while the line runs; it jumped back to the revive point behind the result card)
   autoBarUpdate(b);
   stats.frames++;
@@ -1203,5 +1152,5 @@ function frame(now) {
   window.__g = { state, beat: +b.toFixed(2), head: [+R.head.x.toFixed(1), +R.head.z.toFixed(1)], cam: [+cam.position.x.toFixed(1), +cam.position.y.toFixed(1), +cam.position.z.toFixed(1)], mode: R.mode, alive: R.alive, good: R.good, gems: R.gems, fails: stats.fails, struck: stats.struck, props: world.props.length, fps: window.__fps, res: STEPS[GOV.i] };
 }
 window.__holdAt = (v) => { AT = v; };   // (self-check: move the ?at hold on, for a run of stills in one page)
-window.__dbg = { GOV, beatOf, THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
+window.__dbg = { guide, GOV, beatOf, THREE, P, scene, cam, renderer, look, post, draw, get culler() { return culler; }, get stream() { return stream; }, yAt: (b) => yAt(P, b), get world() { return world; }, get R() { return R; }, judge, feel, music, seekTo };
 requestAnimationFrame(frame);

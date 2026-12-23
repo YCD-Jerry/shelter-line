@@ -208,6 +208,8 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
   - 换景前沿只跑到 90 米远。比这更远的东西（湖面、远山）要自己用 `1 - swk(beat, 切点)` 淡出，不然会盖在新场景的天上。
   - 标题加载时的模糊小图（`index.html` 的 `#still`）和场景小图已按新画面重做。
 
+- **引导线（`guide.js`，Jerry 2026-12-23：“必须完全照抄官方款式”）：** 虚线加拐角的小方格，线快到时那一段就消失，踩准（前后 0.06 秒）的方格往外冒一圈黄色方框。颜色按地面深浅自动选黑或白；跳跃的地方断开。大小和时间都是照官方录像量的，不要凭感觉改。设置“操作”页里开，默认关。
+
 ## 三点七、下载版（2026-12-21）
 
 - **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 通关音效.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
@@ -217,6 +219,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
   - 网页版没找到歌就直接无音乐开始，不拦着玩家选文件；“设置 → 声音”里有一行可以自己加。`?song` 之类的参数没有。
   - iPhone 的静音开关会关掉网页的声音，`audio.js` 用 `navigator.audioSession` 声明在放音乐。
   - 自检用苹果同款内核：Ubuntu 上 `apt install webkit2gtk-driver`，用 WebKitWebDriver 打开 MiniBrowser。
+- **放到自己网站上的网页包（Jerry 2026-12-23）：** `pack/web.sh 通关音效.mp3 版本号` 打出 `pack/out/Shelter-<版本>-web.zip`：里面的 `shelter/` 整个传上去就能玩，放在哪个文件夹、哪个网址都行，带主屏幕图标和断网打开，不带歌。
 - **图标（Jerry 2026-12-22 17:41：“把我们的 icon 设计好看一点”）：** 粉线拐两个弯，走进一扇亮着的门，紫色底；没有星星、方块、太阳这些小零碎。用 `pack/icon/make_icon.py` 重画，下载版和网页标签页共用。
 - **安卓签名：** 正式钥匙在 Claude 的 Shelter project 文件夹 `pack-keys/`（不进仓库）。每一版都用它签，版本号每次往上加，手机才能直接覆盖升级、记录不丢。
 
