@@ -8,12 +8,15 @@ export async function keepOffline() {            // call it once the game has lo
   try {
     const first = !navigator.serviceWorker.controller;
     await navigator.serviceWorker.register('sw.js');
+    const box = await caches.open('shelter');
+    // Music and the clear sound also need to be available on the first offline launch.
+    const audio = ['../../audio/shelter_film_version.mp3', '../../audio/clear.mp3'].map(u => new URL(u, location.href).href);
+    await Promise.all(audio.map(async u => { if (!(await box.match(u))) await box.add(u).catch(() => {}); }));
     if (!first) return;                          // (sw.js has seen every file of this visit itself)
     // the first visit was loaded before sw.js was there: keep what it used, and what it may need later
     const later = ['./', 'ui/places.webp', 'ui/skins.webp', 'ui/jost.woff2', ...['sc', 'jp'].flatMap(l => [`ui/${l}-300.woff2`, `ui/${l}-400.woff2`])].map(u => new URL(u, location.href).href);
     const used = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin + '/') && !u.includes('/audio/') && !u.endsWith('/sw.js'));
-    const box = await caches.open('shelter');
-    await Promise.all([...new Set([...later, ...used])].map(u => box.add(u).catch(() => {})));
+    await Promise.all([...new Set([...later, ...used])].map(u => fetch(u).then(r => r.ok && box.put(u.split('?')[0], r)).catch(() => {})));
   } catch { /* a private window: it plays, it is only not kept */ }
 }
 // iPhone and iPad, in the browser: how to get it full screen (the settings say so)

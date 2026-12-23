@@ -59,14 +59,14 @@ export class Music {
   }
   // Returns a label of what was found, or null (then the page shows the file picker).
   async find() {
-    const s = await this.loadSaved();
-    if (s && s.bytes) { try { await this.useBytes(s.bytes, true); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
     if (this.localUrl) {
       try {
         const get = fetch(this.localUrl); this.begun(); const r = await get;
         if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer(), true); this.own = true; return '短片版（自带）'; }
       } catch (e) { /* not on this machine */ }
     }
+    const s = await this.loadSaved();
+    if (s && s.bytes) { try { await this.useBytes(s.bytes, true); return s.name + '（上次选的）'; } catch (e) { /* fall through */ } }
     return null;
   }
   // --- the sound of a clear: a file beside the page (not in the repository, like the song); without it nothing sounds

@@ -15,7 +15,7 @@ const net = async (req, wait) => {
 const copyOf = req => caches.open(BOX).then(b => b.match(req.url.split('?')[0]));
 addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/audio/')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (req.mode === 'navigate') e.respondWith((async () => {
     const copy = await copyOf(req);
     try { return await net(req, copy ? 5000 : 0); }
