@@ -155,4 +155,6 @@ export class Post {
     u.px.value.set(1 / this.W, 1 / this.H);
     this.run(this.final, null);
   }
+  // the finished picture once more, small, into a target of your own (engine/guide.js looks at the ground in it)
+  copy(target) { this.run(this.final, target); this.r.setRenderTarget(null); }
 }

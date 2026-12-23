@@ -10,6 +10,8 @@ const W = {
   loading: ['戴上耳机，效果更好', 'Best with headphones'],
   touch:   ['点击屏幕开始', 'Tap to begin'],
   key:     ['按空格或 F 开始', 'Press Space or F to begin'],
+  song:    ['选择歌曲文件', 'Choose the song'], songOn: ['歌曲已就位', 'The song is in place'], songNo: ['这个文件对不上，换一个版本试试', 'This one does not fit. Try another version'], songRead: ['正在读这首歌', 'Reading the song'],
+  songNote: ['歌要你自己放进来，只留在这台设备上。没有也能玩，会用一段简单的旋律代替。', 'Bring your own copy of the song; it stays on this device. Without it a simple tune plays instead.'],
   best:    ['最远到过 {p}%', 'Best run {p}%'],
   paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],

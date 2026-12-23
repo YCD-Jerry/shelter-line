@@ -1,6 +1,6 @@
 ---
 name: dancing-line-fan-level
-description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
+description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指导、起步工程和模型库：线自己走、点一下拐 90°、全程卡音乐。做新关卡、排路、建模、打光、镜头、转场、点击回应、界面、手感、性能，把一部电影、短片、一首歌变成一关，要求一个晚上独立做完，或者人说"空、乱、平、怪、没审美、AI 味、不对味儿"时都用它。Use for any Dancing Line style rhythm level or one-tap music runner, in Three.js, Unity or another engine, and whenever a stylised 3D scene looks empty, flat, messy or AI-made and needs art direction, even if the user does not name this skill.
 ---
 
 # 跳舞的线饭制关卡：审美优先
@@ -16,18 +16,20 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 3. 从 `assets/models/` 拿模型（137 件，先看 `catalog/` 里的目录图），换颜色、大小、种子。缺的照它的 README 做到同样的精细度。
 4. 复制 `templates/AGENTS.md` 和 `templates/prd-checklist.md` 进项目，填上歌、范围、原作。
 
+**人要去睡觉、让你自己做完一整关**：先读 `references/night.md`，再做上面几步。
+
 已有的项目也一样：先截整关的缩略图，对着 `art.md` 第十一节找最弱的那一段，从那里改起。
 
 ## 做一关的顺序
 
 | 步 | 做什么 | 过关 |
 |---|---|---|
-| 1 立意 | 整首歌一句故事；每 8 小节一个动词、一个地方、三四个颜色；排成一条色带看起伏 | 人同意 |
+| 1 立意 | 一句主旨，两三样玩法，五到八样意象（`story.md`）；每 8 小节一个动词、一个地方、三四个颜色；排成一条色带看起伏 | 人同意；夜班时写明是你定的 |
 | 2 看 | 原作和 3–5 个官方关卡，逐帧，量数字（`research.md`） | 每段说得出参照 |
-| 3 谱 | **人亲手打点**（`scripts/tap.html`）；AI 只列大纲、对齐、检查（`feel.md` 第五节） | `chartcheck.py` 过，人打着顺 |
+| 3 谱 | **人亲手打点**（`scripts/tap.html`），没有就先用占位的；AI 只列大纲、对齐、检查（`feel.md` 第五节） | `chartcheck.py` 过，人打着顺 |
 | 4 灰盒 | 只有路线、镜头表、起伏 | 横竖屏前方 2 秒看得见 |
 | 5 一个地方一个地方做 | **光 → 地方的边和远处 → 主角 → 成堆的东西 → 点击回应 → 进出 → 细节**，配方见 `scenes.md` | 下面的底线 |
-| 6 查 | 截图、量、和参照并排、对清单（`process.md`） | 没过的写明 |
+| 6 查 | `gate.cjs` 查坏没坏，截图、和参照并排看好不好、对清单（`process.md`） | 没过的写明 |
 | 7 给人看 | 能直接打开玩的链接；原话记下，修一处找同类 | 人点头 |
 | 8 收尾 | 界面、结算、解锁、结尾、性能（`screens.md`、`tech.md`）；人从头玩，一处一处抠（`details.md`、`case-study.md`） | 真手机上打过一遍 |
 
@@ -48,7 +50,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 
 8. 每一下点击，拐角前的东西用自己的方式回应；平常轻，重拍大。
 9. 镜头像摇臂：不切、不晃、提前转、有高有低。不为展示一样东西突然转过去。
-10. 换地方是一件东西经过画面，在乐句末尾。不闪、不黑、不留残骸。
+10. 换地方是一件东西经过画面，新乐句第一拍已经完整露面。不闪、不黑、不留残骸。
 11. 世界有风有水有光在动，慢而连续；没有理由的动删掉。
 
 **手感**
@@ -77,6 +79,8 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | 文件 | 什么时候读 |
 |---|---|
 | `references/art.md` | **先读**：为什么好看，怎么看自己的画，怎么听懂人 |
+| `references/story.md` | 有原作、有故事的时候，动手之前：主旨、玩法、意象、大场面、画风 |
+| `references/night.md` | 没有人看着、要自己做很久的时候 |
 | `references/scenes.md` + `pictures/` | 做任何一个地方之前：配方、数值、改前改后 |
 | `references/layout.md` | 排路、摆东西 |
 | `references/camera.md` | 镜头表、特殊机位、换地方 |
@@ -88,10 +92,10 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | `references/process.md` | 和人、和别的 AI 干活；自查；版权 |
 | `references/tech.md` | 性能、着色器、复活、随机数、云端 |
 | `references/case-study.md` | 二十二轮各学到了什么，最后 5% 怎么收 |
-| `assets/starter/` | 能跑的起步关卡 |
+| `assets/starter/` | 能跑的起步关卡；有云的天、远山、湿地倒影、第二根线都在里面 |
 | `assets/models/` | 模型库和目录图 |
-| `templates/` | 总说明、清单、原作对照表、反馈记录、出图说明、谱面格式 |
-| `scripts/` | 打点页面和自查工具 |
+| `templates/` | 开工单、验收表、评审说明、总说明、清单、原作对照表、反馈记录、出图说明、谱面格式 |
+| `scripts/` | 打点页面和自查工具；`gate.cjs` 一次全跑 |
 
 ## 过几年再用
 

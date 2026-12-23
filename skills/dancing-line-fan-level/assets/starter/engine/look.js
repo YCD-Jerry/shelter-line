@@ -8,6 +8,8 @@
 //   cloud   outdoors, the shadows of clouds drift over the ground and everything on it; dap: sun through leaves
 //   wind    grass, flowers and crowns sway in one wind whose gusts roll over the land as a wave. Never lamps
 //   pool    the light gathers where the line is, so every picture has a middle
+//   quiet   what is not the line speaks lower: away from it the lightest and darkest come closer together, and whatever has the
+//           line's own colour loses some of it. For rooms full of bars and streets full of signs
 //   front   at a change of scene, what the front has just passed glows for a moment
 // The line is not touched (linelook.js), nor glows, sprites and your own shader materials.
 import * as THREE from 'three';
@@ -17,13 +19,13 @@ export const LOOK = {
   uLkShade: { value: new THREE.Color(1, 1, 1) }, uLkShadeK: { value: 0 }, uLkLift: { value: 0 }, uLkTerm: { value: 0 },
   uLkRim: { value: new THREE.Color(1, 1, 1) }, uLkRimK: { value: 0 },
   uLkAir: { value: new THREE.Color(1, 1, 1) }, uLkAirK: { value: 0 }, uLkAirR: { value: new THREE.Vector2(16, 72) },
-  uLkGrain: { value: 0 }, uLkCloud: { value: 0 }, uLkT: { value: 0 },
+  uLkGrain: { value: 0 }, uLkCloud: { value: 0 }, uLkCloudAt: { value: new THREE.Vector2() }, uLkT: { value: 0 },
   uLkWind: { value: new THREE.Vector2(0.8, 0.6) }, uLkWindK: { value: 0 },
   uLkFront: { value: new THREE.Vector4(0.633, 0.774, 0, 1) },     // the front's direction (x, z), where it starts, how far it runs
   uLkSweep: { value: new THREE.Vector3(-1, 1, 0) },                // how far through its run (0..1), the run in seconds, on (0/1)
   uLkFrontC: { value: new THREE.Color(0x8ff0ff) },
   uLkSunD: { value: new THREE.Vector2(0.8, 0) }, uLkDap: { value: 0 },          // sun through leaves: how the sun slants (x/y, z/y), how deep the shade
-  uLkHead: { value: new THREE.Vector2(0, 0) }, uLkPool: { value: 0 },                              // where the line is; how far the light falls off away from it
+  uLkHead: { value: new THREE.Vector2(0, 0) }, uLkPool: { value: 0 }, uLkQuiet: { value: 0 }, uLkLine: { value: new THREE.Color(1, 0.6, 0.75) },                              // where the line is; how far the light falls off away from it
 };
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
 // the colour of its sun, so even what has its own shader (sky, glows, water, the line's surroundings) is in one light
@@ -71,7 +73,9 @@ const COMMON_F = /* glsl */`
 varying vec3 vLkW;
 uniform vec3 uLkShade, uLkRim, uLkAir, uLkFrontC;
 uniform vec2 uLkSunD, uLkHead;
-uniform float uLkDap, uLkPool;
+uniform float uLkDap, uLkPool, uLkQuiet;
+uniform vec3 uLkLine;
+uniform vec2 uLkCloudAt;
 uniform float uLkShadeK, uLkLift, uLkTerm, uLkRimK, uLkAirK, uLkGrain, uLkCloud, uLkT;
 uniform vec2 uLkAirR, uLkWind;
 uniform vec4 uLkFront;
@@ -115,10 +119,10 @@ const SHADE_F = /* glsl */`
 }
 #endif
 if (uLkCloud > 0.001) {
-  vec2 lkc = vLkW.xz * 0.021 + uLkWind * uLkT * 0.045;           // a few big clouds' shadows, drifting with the wind
+  vec2 lkc = vLkW.xz * 0.021 + uLkCloudAt + uLkWind * uLkT * 0.045;           // a few big clouds' shadows, drifting with the wind
   float lkC = lkNoise(lkc) * 0.6 + lkNoise(lkc * 2.3 + 7.1) * 0.28 + lkNoise(lkc * 5.3 - 3.7) * 0.12;
-  float lkCs = smoothstep(0.57, 0.66, lkC) * uLkCloud;
-  reflectedLight.directDiffuse *= 1.0 - lkCs; reflectedLight.directSpecular *= 1.0 - lkCs;
+  float lkCs = smoothstep(0.47, 0.57, lkC) * uLkCloud;
+  reflectedLight.directDiffuse *= 1.0 - lkCs; reflectedLight.directSpecular *= 1.0 - lkCs; reflectedLight.indirectDiffuse *= 1.0 - 0.34 * lkCs;       // (what a cloud covers is darker by its sky light too: half a picture in shade is what makes the other half shine)
 }
 if (uLkDap > 0.001) {
   // crowns out of the picture: broad patches of shade with spots of sun in them, laid along the sun's own slant (so
@@ -166,6 +170,9 @@ const FINISH_F = /* glsl */`
   #ifdef LOOK_ROCK
     lkF *= 0.22;                                   // (split rock: its clefts are all edges, and the sky's light in them read as white wire)
   #endif
+  #ifdef USE_ALPHATEST
+    lkF *= 0.4;                                    // (cut-out leaves: each is an edge, and a crown came out hemmed in white)
+  #endif
   #ifdef LOOK_GROUND
     lkF = 0.0;
   #endif
@@ -176,12 +183,19 @@ const FINISH_F = /* glsl */`
     float lkBack = 0.0; vec3 lkSunC = vec3(1.0);
   #endif
   vec3 lkRimC = mix(uLkRim, lkSunC, lkBack * 0.6);
-  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * (0.3 + 0.7 * diffuseColor.rgb);
+  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * mix(0.3 + 0.7 * diffuseColor.rgb, (diffuseColor.rgb * vec3(1.9, 1.7, 0.7) + vec3(0.05, 0.05, 0.0)) * min(1.0, uLkRim.r * uLkRim.r), smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r * 0.92, diffuseColor.b)));      // (light through leaves is yellow green, never white)
   if (uLkSweep.z > 0.5 && uLkSweep.x < 1.0) {
     // just behind the front (the side where the new place already is) things still glow a little, and cool down in a few metres
     float lkK = clamp(uLkSweep.x, 0.0, 1.0);
     float lkD = uLkFront.z + uLkFront.w * lkK * lkK * (3.0 - 2.0 * lkK) - dot(vLkW.xz, uLkFront.xy);   // metres behind the front
-    outgoingLight += uLkFrontC * (0.45 * exp(-lkD * 0.9) * step(0.0, lkD)) * (0.35 + diffuseColor.rgb);
+    outgoingLight += uLkFrontC * (0.45 * exp(-max(lkD, 0.0) * 0.9) * step(0.0, lkD)) * (0.35 + diffuseColor.rgb);
+  }
+  if (uLkQuiet > 0.001) {
+    float lkY = max(dot(outgoingLight, vec3(0.299, 0.587, 0.114)), 0.004), lkOff = smoothstep(2.5, 16.0, length(vLkW.xz - uLkHead));
+    vec3 lkA = outgoingLight - min(outgoingLight.r, min(outgoingLight.g, outgoingLight.b)), lkB = uLkLine - min(uLkLine.r, min(uLkLine.g, uLkLine.b));
+    float lkSame = dot(lkA, lkB) / max(length(lkA) * length(lkB), 1e-4), lkFull = max(lkA.r, max(lkA.g, lkA.b)) / max(max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), 1e-4);
+    outgoingLight = mix(outgoingLight, vec3(lkY) * mix(vec3(1.0), uLkShade, 0.4), 0.55 * uLkQuiet * smoothstep(0.86, 0.97, lkSame) * smoothstep(0.35, 0.7, lkFull));
+    outgoingLight *= pow(lkY / 0.16, (lkY > 0.16 ? -0.45 : -0.24) * uLkQuiet * lkOff);      // (the lights come down more than the darks come up, or it turns to haze)
   }
   if (uLkPool > 0.001) {                         // the light gathers where the line is: away from it things go down toward the shade's colour
     float lkFar = smoothstep(7.0, 34.0, length(vLkW.xz - uLkHead));
@@ -229,7 +243,7 @@ export function setWind(m, a, mode = 0, href = 1) {
 }
 
 // ---------------------------------------------------------------- the finish of each place (level/places.js)
-const BASE = { shade: [1, 1, 1], shadeK: 0, lift: 0, rim: [1, 1, 1], rimK: 0, air: 0, grain: 0, cloud: 0, wind: 0, term: 0.6, pool: 0, dap: 0, leak: 0, leakC: 0xffffff, grade: 1 };
+const BASE = { shade: [1, 1, 1], shadeK: 0, lift: 0, rim: [1, 1, 1], rimK: 0, air: 0, grain: 0, cloud: 0, cloudAt: [0, 0], wind: 0, term: 0.6, pool: 0, quiet: 0, dap: 0, leak: 0, leakC: 0xffffff, grade: 1 };
 export const finish = (o) => { const f = { ...BASE, ...o }; return { ...f, shade: new THREE.Color(...f.shade), rim: new THREE.Color(...f.rim), leakC: new THREE.Color(f.leakC) }; };
 let KEYS = [[-1e9, finish({})], [1e9, finish({})]];
 // [[beat, finish], ...]: held from one key to the next, blended in between
@@ -242,8 +256,8 @@ export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) 
   LOOK.uLkTerm.value = lerp(a.term, b.term, f);
   LOOK.uLkRim.value.copy(a.rim).lerp(b.rim, f); LOOK.uLkRimK.value = lerp(a.rimK, b.rimK, f);
   LOOK.uLkAirK.value = lerp(a.air, b.air, f); LOOK.uLkGrain.value = lerp(a.grain, b.grain, f);
-  LOOK.uLkCloud.value = lerp(a.cloud, b.cloud, f); LOOK.uLkWindK.value = lerp(a.wind, b.wind, f);
-  LOOK.uLkPool.value = lerp(a.pool, b.pool, f); LOOK.uLkDap.value = lerp(a.dap, b.dap, f); LOOK.uLkSunD.value.set(sunX / 34, sunZ / 34);
+  LOOK.uLkCloud.value = lerp(a.cloud, b.cloud, f); LOOK.uLkCloudAt.value.set(...(f < 0.5 ? a : b).cloudAt); LOOK.uLkWindK.value = lerp(a.wind, b.wind, f);
+  LOOK.uLkPool.value = lerp(a.pool, b.pool, f); LOOK.uLkQuiet.value = lerp(a.quiet, b.quiet, f); LOOK.uLkDap.value = lerp(a.dap, b.dap, f); LOOK.uLkSunD.value.set(sunX / 34, sunZ / 34);
   GRADE.leak = lerp(a.leak, b.leak, f); GRADE.leakC.copy(a.leakC).lerp(b.leakC, f);
   if (LOOKCFG.low) LOOK.uLkGrain.value = 0;
   const o = globalThis.__lookOver;          // self-check: try other numbers on a held picture ({ shadeK: 1, shade: [r, g, b], ... })

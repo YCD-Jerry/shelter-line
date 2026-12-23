@@ -13,6 +13,7 @@ const { flags, beatList, launch, openGame, settle, state } = require('./common.c
   await page.waitForFunction(() => window.__review.ready(), null, { timeout: 110000, polling: 100 });
   await page.evaluate(({ sd, bias, falls, doubles, code }) => {
     const V = window.__review, C = window.__clock, spb = 60 / V.bpm, S = window.__hand = { sd, bias, falls, doubles, moved: 0, sideways: 0, back: 0, jump: 0, jerk: 0, jerkAt: 0, beside: 0, revived: [], seed: 5, tapped: -1e9 }; C.free = false;
+    S.doubles = doubles.flatMap(b => { while (V.taps.some(t => t > b - 0.3 && t < b + 0.43)) b += 0.1; return [b, b + 0.13]; });   // never on a real tap: that would be a real mistake
     const rnd = () => { S.seed = S.seed * 16807 % 2147483647; return S.seed / 2147483647; }, gauss = () => (rnd() + rnd() + rnd() - 1.5) * 2; S.press = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code }));
     const errs = new Map(), err = (t) => { if (!errs.has(t)) errs.set(t, (bias + Math.max(-110, Math.min(110, gauss() * sd))) / 1000 / spb); return errs.get(t); }, still = new Map(); let p = null, cp = null, cv = null, n = 0; S.clear = () => { p = cp = cv = null; n = 0; still.clear(); };
     S.frame = () => {
@@ -26,7 +27,7 @@ const { flags, beatList, launch, openGame, settle, state } = require('./common.c
       const c = V.camera.position; if (cp) { const v = [c.x - cp[0], c.y - cp[1], c.z - cp[2]]; if (cv) { const a = Math.hypot(v[0] - cv[0], v[1] - cv[1], v[2] - cv[2]); if (n > 40 && a > S.jerk) { S.jerk = a; S.jerkAt = +V.beat().toFixed(2); } } cv = v; } cp = [c.x, c.y, c.z];
       for (const m of V.line.children) { const k = [...m.position.toArray(), ...m.scale.toArray()].map(x => x.toFixed(5)).join(), w = still.get(m); if (!w || w[0] !== k) { if (w && w[1] > 3) S.moved++; still.set(m, [k, 0]); } else w[1]++; }
     };
-  }, { sd: +f.sd, bias: +f.bias, falls: f.fall ? beatList(f.fall) : [], doubles: f.double ? beatList(f.double).flatMap(b => [b, b + 0.13]) : [], code: f.key });
+  }, { sd: +f.sd, bias: +f.bias, falls: f.fall ? beatList(f.fall) : [], doubles: f.double ? beatList(f.double) : [], code: f.key });
   const press = async () => { await page.evaluate(() => window.__hand.press()); await settle(page); }; await press();
   const until = +f.until || 1e9; let g, tries = 0;
   for (;;) {

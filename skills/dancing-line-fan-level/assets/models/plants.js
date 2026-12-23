@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mesh, mat, once, canvasTex, tileTex, tween, ease, held, model, paint, setWind, Strips, strips, bothSides, clamp, lerp, smooth, V3, TAU, rngOf, pick, place, lathe, bake, rboxLite, craft, Kit, GLAZE, PAINT, METAL } from './core.js';
 
-const { sin, cos, PI, floor, max, min, sqrt, abs } = Math, cl = (v, a, b) => max(a, min(b, v));
+const { sin, cos, PI, floor, round, max, min, sqrt, abs } = Math, cl = (v, a, b) => max(a, min(b, v));
 const key = (cols) => cols.map(paint).join(',');
 
 // ---------------------------------------------------------------- textures, drawn once
@@ -129,13 +129,13 @@ const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _cn = new THREE.Vector
 // soft form with light on top; ao darker inside and underneath; uv by bearing and height so the leaves stay one size
 const icoOf = (det) => { const g = new THREE.IcosahedronGeometry(1, det), P = g.attributes.position, map = new Map(), pos = [], idx = [];   // shared corners welded
   for (let i = 0; i < P.count; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4); let j = map.get(k); if (j === undefined) { j = pos.length / 3; map.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); } idx.push(j); }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; }, ICO1 = icoOf(1), ICO2 = icoOf(2), ICO3 = icoOf(3), TILE = 1.9;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(idx); return o; }, ICO0 = icoOf(0), ICO1 = icoOf(1), ICO2 = icoOf(2), ICO3 = icoOf(3), TILE = 1.9;
 function hn3(x, y, z) { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); }
 function vn3(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
   const L = (a, b, t) => a + (b - a) * t, h = (a, b, c) => hn3(ix + a, iy + b, iz + c);
   return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w); }
 function blob(A, C, R, mid, rad, aoF, r, sq = 0.82, bloom = false, far = false) {
-  const G = far ? ICO1 : R > 1.25 ? ICO3 : ICO2, P = G.attributes.position, base = A.count, o = r() * 50;
+  const G = far === 2 ? ICO0 : far ? ICO1 : R > 1.25 ? ICO3 : ICO2, P = G.attributes.position, base = A.count, o = r() * 50;
   const skin = (x, y, z, out) => { const f = 0.55 * vn3(x * 1.6 + o, y * 1.6, z * 1.6) + 0.3 * vn3(x * 3.4 + o, y * 3.4 + 2, z * 3.4) + 0.15 * vn3(x * 7 + o, y * 7, z * 7 + 3), k = 0.78 + 0.42 * f, yy = y < 0 ? y * 0.62 : y;
     return out.set(C.x + x * R * k, C.y + yy * R * k * sq, C.z + z * R * k); };
   const crown = (v, x, y, z, k) => { _n.set((v.x - mid.x) / rad.x, (v.y - mid.y) / rad.y, (v.z - mid.z) / rad.z); const d = _n.length(); _n.normalize(); _cn.set(x, y, z).multiplyScalar(k).addScaledVector(_n, 1 - k).normalize(); return d; };
@@ -254,6 +254,31 @@ export function broadTreeGeo(seed, o = {}) {
   });
 }
 
+// ------------------------------------------------------------------ a tree grown in the open: no ball
+// Its leaves lie in separate boughs, like clouds one over the other, each with its own light top and dark underside; sky
+// shows between them and the limbs run through the gaps. One side is always heavier, the top is off the middle, and a low
+// bough hangs out on its own. far: 1 a twelfth of the triangles, 2 a fortieth, for a wood on a hill
+export function wildTreeGeo(seed, o = {}) {
+  const H = o.H || 8.4, W = o.spread || H * 0.44, far = +(o.far || 0);
+  return once(['wild', seed, H.toFixed(1), W.toFixed(1), far].join(), () => {
+    const r = rngOf(seed * 6151 + 17), wood = new Acc(), leaves = new Acc(), V = (x, y, z) => new THREE.Vector3(x, y, z), R0 = H * 0.042, la = r() * TAU, lean = (0.05 + r() * 0.09) * H, heavy = la + PI + (r() - 0.5);
+    const limb = (p, f, n, per, u) => stemTo(wood, p, f, far ? 3 : n, far ? 1 : per, u, (t, q) => 0.8 + 0.3 * cl(q.y / H * 1.6, 0, 1)), stem = [0, 0.2, 0.42, 0.64, 0.86].map((t, i) => V(cos(la) * lean * t * t * 1.4 + (i % 2 ? 1 : -1) * 0.012 * H, t * H, sin(la) * lean * t * t * 1.4 + (i % 2 ? -1 : 1) * 0.01 * H)); if (far === 2) stem.splice(3, 1);
+    const trunk = limb(stem, (t) => R0 * (1 + 0.8 * Math.exp(-t * 14)) * (1 - 0.82 * t), 9, 4, 2);
+    if (!far) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r() * 0.7, L = R0 * (2.8 + r() * 2), c = cos(a), q = sin(a); limb([V(c * R0 * 0.4, R0 * 3.4, q * R0 * 0.4), V(c * R0 * 1.15, R0, q * R0 * 1.15), V(c * L, -R0 * 0.35, q * L)], (t) => R0 * 0.45 * (1 - 0.55 * t), 6, 4, 1); }
+    // the boughs: [height, how far out, size], from the low lone one to the top
+    const n = far === 2 ? 7 : 10, pads = []; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = heavy + i * 2.39996 + (r() - 0.5) * 0.7, side = 0.8 + 0.32 * cos(a - heavy), y = H * (0.42 + 0.48 * Math.pow(t, 0.8) + (r() - 0.5) * 0.09), out = W * side * (i === n - 1 ? 0.12 : (0.86 - 0.5 * t * t) * (0.85 + r() * 0.3)), q = trunk.getPointAt(cl(y / H / 0.86, 0, 1)); pads.push({ c: V(q.x + cos(a) * out, y, q.z + sin(a) * out), R: W * (far === 2 ? 0.48 : 0.41) * (0.74 + r() * 0.46), a, out, q: trunk.getPointAt(cl((y - out * 0.55) / H / 0.86, 0.3, 0.96)) }); }
+    const clumps = [], whole = V(stem[2].x, H * 0.62, stem[2].z);
+    for (const P of pads) {
+      const flat = 0.86, mid = V(P.c.x, P.c.y - P.R * 0.15, P.c.z), rad = V(P.R * 1.15, P.R * 0.95, P.R * 1.15), up = 0.86 + 0.24 * (P.c.y - H * 0.4) / (H * 0.5);
+      const ao = (v, d) => { const y = (v.y - mid.y) / rad.y, deep = cl(Math.hypot(v.x - whole.x, v.z - whole.z) / W, 0, 1); return cl((0.76 + 0.44 * y) * up * (0.76 + 0.32 * deep), 0.34, 1.2); };      // (each bough its own light top; darker toward the trunk)
+      if (P.out > W * 0.2 && far !== 2) { const m = V((P.q.x + P.c.x) / 2, P.q.y * 0.45 + P.c.y * 0.5, (P.q.z + P.c.z) / 2); limb([P.q, m, V(P.c.x, P.c.y - P.R * 0.1, P.c.z)], (t) => R0 * 0.42 * (1 - 0.8 * t) + 0.012, 5, 4, 1); }
+      const k = far ? 1 : 4, bits = [[P.c, far ? 1 : 0.72]]; for (let i = 1; i < k + 1 && !far; i++) { const a = P.a + (i - (k + 1) / 2) * 1.35 + (r() - 0.5) * 0.5, d = P.R * (0.62 + r() * 0.25); bits.push([V(P.c.x + cos(a) * d, P.c.y - P.R * (0.05 + r() * 0.2), P.c.z + sin(a) * d), 0.42 + r() * 0.16]); }
+      for (const [c, f] of bits) { const R = P.R * f; blob(leaves, c, far ? R * 0.84 : R, mid, rad, ao, r, far ? flat * 0.9 : flat, false, far); clumps.push({ x: c.x, y: c.y, z: c.z, R }); sprigs(leaves, c, R * 1.06, mid, V(rad.x * 0.8, rad.y * 0.8, rad.z * 0.8), ao, r, flat, far === 2 ? 9 : far ? 76 : round(12 + R * R * 20), (H * 0.05 + R * 0.4) * (far === 2 ? 1.7 : far ? 0.84 : 0.95)); }
+    }
+    return { wood: wood.geo(), leaves: leaves.geo(true), clumps, H, spread: W };
+  });
+}
+
 // a crown in blossom drawn in part (a flower is three triangles, and a tree has thousands): its shadow is the
 // masses' and one flower in four, and share is how much of the flowers this mesh shows (a double in the water needs
 // only some)
@@ -352,6 +377,7 @@ function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)
 // a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance.
 // The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, other trees share it)
 export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o, r) => {
+  if (o.style === 'wild') { const H = o.height ?? 8.4, { g, l } = standing(wildTreeGeo(o.seed ?? 1, { far: o.far }), 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / 8.4); return { g, react: () => shiver(l) }; }
   const H = o.height ?? 7, big = H > 9, h0 = big ? 12.6 : 8.4, style = o.style ?? (!big && r() < 0.4 ? 'tall' : 'round'), T = broadTreeGeo((o.seed ?? 1) + (big ? 20 : 0), { H: h0, spread: big ? 5.4 : 3.2, style, far: o.far });
   const { g, l } = standing(T, 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
 // a small tree for gardens and walls

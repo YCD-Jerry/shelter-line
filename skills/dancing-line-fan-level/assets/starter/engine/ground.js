@@ -44,6 +44,15 @@ export const PAINT = {
     c *= 0.82 + 0.2 * mid + mix(0.12, 0.26 * nap, fine); float clover = smoothstep(0.56, 0.7, gN(p * 0.8 + 40.0) * 0.7 + gN(p * 3.1) * 0.3); c = mix(c, c * vec3(0.72, 0.94, 0.86), clover * 0.8);
     vec2 k = floor(p * 1.9), o = fract(p * 1.9) - 0.5 - (vec2(gH(k + 3.0), gH(k + 9.0)) - 0.5) * 0.7; float a = atan(o.y, o.x), r = length(o) * (1.0 + 0.16 * cos(a * 8.0)), on = step(0.62, gH(k)) * smoothstep(0.5, 0.62, gN(p * 0.33 + 11.0)) * fine;
     c = mix(c, vec3(0.93, 0.91, 0.84), on * (1.0 - smoothstep(0.075, 0.09, r))); c = mix(c, vec3(0.86, 0.6, 0.12), on * (1.0 - smoothstep(0.022, 0.034, r))); }`,
+  // a hillside, for whatever rises beyond the lawn: three greens in broad drifts, long pale grass combed downhill, and where
+  // it is steep the turf breaks along level lines and the earth shows (one smooth green slope is what makes a place look like any cartoon)
+  hill: `{ vec3 n = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); float steep = 1.0 - n.y, turn = smoothstep(0.35, 0.65, abs(n.x) / (abs(n.x) + abs(n.z) + 0.001));
+    float big = gN(p * 0.045) * 0.65 + gN(p * 0.13 + 7.0) * 0.35, mid = gN(p * 0.42 + 3.0), soft = gN(p * 2.1) * 0.5 + gN(p * 5.3) * 0.5, nap = mix(soft, mix(gN(p * vec2(4.6, 0.8)) * 0.6 + gN(p * vec2(11.0, 1.9)) * 0.4, gN(p * vec2(0.8, 4.6)) * 0.6 + gN(p * vec2(1.9, 11.0)) * 0.4, turn), smoothstep(0.02, 0.12, steep)); nap = mix(0.5, nap, 0.45 + 0.55 * fine);
+    c = mix(c * vec3(0.66, 0.82, 0.86), c, smoothstep(0.3, 0.5, big)); c = mix(c, c * vec3(1.42, 1.2, 0.8), smoothstep(0.52, 0.66, big) * 0.85);
+    float straw = smoothstep(0.5, 0.68, gN(p * vec2(0.19, 0.15) + 31.0) * 0.6 + mid * 0.4); c = mix(c, c * vec3(1.5, 1.28, 0.95) + vec3(0.03, 0.02, 0.0), straw * 0.7 * (0.4 + 0.6 * nap)); c *= 0.78 + 0.4 * nap;
+    float h = vGp.y * 0.36 + 1.5 * gN(p * 0.11) + 0.4 * gN(p * 0.6), step_ = abs(fract(h) - 0.5) * 2.0, torn = smoothstep(0.07, 0.2, steep) * smoothstep(0.44, 0.56, gN(p * 0.12 + 17.0) * 0.7 + mid * 0.3);
+    float bare = torn * smoothstep(0.5, 0.62, step_ + 0.35 * (gN(p * 1.9) - 0.5)), lip = torn * smoothstep(0.3, 0.5, step_) * (1.0 - smoothstep(0.5, 0.66, step_));
+    c = mix(c, vec3(0.27, 0.18, 0.11) * (0.75 + 0.5 * gN(p * vec2(3.0) + vGp.y * 4.0)), bare * 0.85); c *= 1.0 - 0.4 * lip; }`,
   // boards along x: every one of another length and tone, grain that runs with it, a dark joint, a worn shine
   planks: `{ float W = 0.86, row = floor(p.y / W), L = 3.8, s = p.x + gH(vec2(row, 5.0)) * 40.0, n = floor(s / L), id = gH(vec2(n, row)); vec2 f = vec2(fract(s / L) * L, fract(p.y / W) * W);
     float grain = gN(vec2(s * 0.9 + id * 30.0, p.y * 17.0)) * 0.6 + gN(vec2(s * 3.0, p.y * 46.0 + id * 9.0)) * 0.4, joint = max(gLine(min(f.y, W - f.y), 0.016), gLine(min(f.x, L - f.x), 0.016));
