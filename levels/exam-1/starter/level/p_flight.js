@@ -81,19 +81,6 @@ export function* flight(W) {
   const mv = [W.many(pg, at.map(x => [x, 0, z])), arms, W.add(wires([-4.6, 4.6].flatMap(t => [at.map(x => [x, 7.1, z + t]), at.map(x => [x, 8.3, z + t])]), { sag: 0.5, w: 0.022 }))]; W.each((b) => { const x = -(RUN(b) % 25); for (const o of mv.flat()) { const q = o.isObject3D ? o : o?.o; if (!q) continue; q.position.x = x; q.updateMatrix(); q.updateMatrixWorld(true); } }); yield;
   // a train comes the other way, close, and is gone
   const T = train({ cars: 5 }); T.rotation.y = -PI / 2; W.add(T, 0, z + 4.6, { ry: -PI / 2, y: 0.1 }); W.each((b) => { T.visible = b > 34.4 && b < 39.6; T.position.x = p1.x + 20 - (b - 36) * 62; });
-  // rags of cloud at the height of the deck: far off they hardly move, close by they are torn past
-  { const n = 46, P = [], U = [], A = [], ix = [], R5 = rng(77); for (let i = 0; i < n; i++) { const s = R5() < 0.5 ? -1 : 1, d = 22 + Math.pow(R5(), 1.3) * 190, x = R5() * 620, y = -16 + R5() * 15, w = 16 + R5() * 26, h = w * (0.28 + R5() * 0.14), sd = R5(); for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(x, y, s * d); U.push(u, v); A.push(w, h, sd); } const k = i * 4; ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aW', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(ix); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), go, x0: { value: p0.x - 160 } }, vertexShader: `#include <common>
-      #include <clipping_planes_pars_vertex>
-      attribute vec3 aW; uniform float go, x0; varying vec2 vU; varying float vS, vD; void main() { vU = uv; vS = aW.z; vec3 q = position; q.x = x0 + mod(q.x - go * 0.9, 620.0); q.z += ${z.toFixed(1)}; vec3 r = vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]); q += normalize(r) * (uv.x - 0.5) * aW.x + vec3(0.0, (uv.y - 0.5) * aW.y, 0.0); vec4 mvPosition = viewMatrix * vec4(q, 1.0); vD = -mvPosition.z; gl_Position = projectionMatrix * mvPosition;
-      #include <clipping_planes_vertex>
-      }`, fragmentShader: `#include <common>
-      #include <clipping_planes_pars_fragment>
-      varying vec2 vU; varying float vS, vD;` + SKY_GLSL + `
-      void main() {
-      #include <clipping_planes_fragment>
-      vec2 p = vU - 0.5; float n = texture2D(skN, vec2(vU.x * 0.32 + vS * 7.0, vU.y * 0.14 + vS * 3.0)).g * 0.6 + texture2D(skN, vec2(vU.x * 0.9 + vS, vU.y * 0.4)).g * 0.4, d = 1.0 - length(p * vec2(2.0, 2.2 + step(p.y, 0.0) * 1.6)), a = smoothstep(0.05, 0.55, d + (n - 0.5) * 0.9) * smoothstep(8.0, 26.0, vD); vec3 c = mix(skSh * 1.05, skLit, smoothstep(0.2, 0.75, vU.y + (n - 0.5) * 0.7)); gl_FragColor = vec4(c, a * 0.85); }` });
-    const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'clouds going by'; o.renderOrder = 3; W.add(o); }
   const air = motes(W, { colour: 0xffffff, seed: 3, size: 0.09, drift: [-16, 0.2, 0.5], op: 0.6 });
   for (const q of corners(B0, B1 + 0.5)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.5, y: 0.2 }); W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.6, q.z, 24); }); }
 }
