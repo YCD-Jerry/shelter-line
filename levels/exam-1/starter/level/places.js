@@ -46,7 +46,7 @@ export const PLACES = [
   { id: 'white', from: 60, early: 1, build: white, frontColour: 0xffffff, keys: [[60, VOID, { ...SHADE, shade: [0.86, 0.84, 1.12], lift: 0.1, rim: [1, 1, 1], rimK: 0.4, pool: 0.1 }]] },
   { id: 'crater', from: 72, early: true, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.8 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
-  { id: 'rim', from: 104, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
+  { id: 'rim', from: 104, early: 1, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
   { id: 'night', from: 140, early: true, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
   { id: 'after', from: 160, early: 1.1, build: after, frontColour: 0xffffff, keys: [[160, SPRING, { ...DAY, cloud: 0.5, pool: 0.4 }], [173, SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], [178, HOME, { ...DAY, cloud: 0.2, leak: 0.05 }]] },
 ];

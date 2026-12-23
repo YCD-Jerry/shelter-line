@@ -3,6 +3,7 @@
 // round in, it is speed.
 import * as THREE from 'three';
 import { Kit, craft, box, mesh, once, METAL, WOOD, PAINT as FLAT, tube, clamp, held } from 'models/core.js';
+import { ranges } from './far.js';
 import { SKY_GLSL, skyUniforms, cloudSea, SKY } from './sky.js';
 import { corners, ring, rng, posAt, midline, PI, TAU, wave, smooth, lerp } from './land.js';
 import { train, wires } from './city.js';
@@ -59,6 +60,7 @@ function goers(W, go, z0) {
 }
 export function* flight(W) {
   const go = { value: 0 }, sp = { value: 0 }; held(go); held(sp); W.each((b) => { go.value = gone(b); sp.value = blur(b); }); const p0 = posAt(33), p1 = posAt(41), z = p1.z, r = rng(32);
+  ranges(W, 230, z, 2, [[345, 38, 0.60, 3], [368, 56, 0.42, 6], [388, 76, 0.26, 11]]);
   const land = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600).rotateX(-PI / 2), new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), go }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: '#include <common>\n' + LANDF })); land.name = 'land'; W.add(land, 200, z, { y: DEEP }); land.userData.clip = land.userData.clip.slice(1);        // (it lies there before the front comes: it is so deep that behind the front one would else see the sky)
   goers(W, go, z); yield;
   // ---- the viaduct: a deck as wide as four tracks, a parapet, posts with the wires over it. It is the only thing that stands still
