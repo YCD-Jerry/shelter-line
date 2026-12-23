@@ -95,7 +95,7 @@ const GRAIN_F = /* glsl */`
 #ifndef LOOK_GROUND
 if (uLkWipe.z > 0.0) {                           // (not the place behind a front that is already coming in)
   float lkK0 = clamp(uLkSweep.x, 0.0, 1.0), lkNew = uLkSweep.z > 0.5 ? uLkFront.z + uLkFront.w * lkK0 * lkK0 * (3.0 - 2.0 * lkK0) - dot(vLkW.xz, uLkFront.xy) : -1.0;
-  if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.5; if (lkWiped < 0.0) discard; }
+  if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.15; if (lkWiped < 0.0) discard; }
 }
 #endif
 if (uLkGrain > 0.0) {
