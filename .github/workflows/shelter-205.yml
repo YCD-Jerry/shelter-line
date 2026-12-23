@@ -1,0 +1,63 @@
+name: Shelter 2.0.5 music installers
+on:
+  push:
+    branches: [codex/shelter-205]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        platform: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch verified soundtrack and native wrapper
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.0.3 --pattern '*.mp3' --output /tmp/shelter.mp3
+          gh release download v2.0.3 --pattern '*.apk' --output /tmp/shelter.apk
+          echo 'd7d89c34413870c7ef351d1e10f96bd5ec890a45a4a40d501b18c37deb71df00  /tmp/shelter.mp3' | sha256sum -c -
+          echo '515ccedc33dfa0ac473d74d0a06a2e4ce7fb7743283d9d040052817795150a5f  /tmp/shelter.apk' | sha256sum -c -
+          unzip -p /tmp/shelter.apk assets/www/audio/clear.mp3 > /tmp/clear.mp3
+      - name: Windows build
+        if: matrix.platform == 'windows'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis ffmpeg p7zip-full
+          python3 pack/stage.py /tmp/www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3
+          bash pack/windows/build.sh /tmp/www "$PWD/Shelter-2.0.5-windows-setup.exe" 2.0.5
+          7z x -y -o/tmp/check Shelter-2.0.5-windows-setup.exe >/dev/null
+          song=$(find /tmp/check -name shelter_film_version.mp3 -print -quit)
+          test -n "$song"
+          cmp "$song" /tmp/www/audio/shelter_film_version.mp3
+          sha256sum Shelter-2.0.5-windows-setup.exe
+      - name: Android build
+        if: matrix.platform == 'android'
+        env:
+          SHELTER_KEY_B64: ${{ secrets.SHELTER_CODEX_BUILD_KEY }}
+          SHELTER_KS_PASS: ${{ secrets.SHELTER_CODEX_BUILD_PASS }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apksigner zipalign ffmpeg
+          umask 077
+          export SHELTER_KEYSTORE="$RUNNER_TEMP/shelter-release.p12"
+          trap 'rm -f "$SHELTER_KEYSTORE"' EXIT
+          printf '%s' "$SHELTER_KEY_B64" | base64 -d > "$SHELTER_KEYSTORE"
+          unset SHELTER_KEY_B64
+          python3 pack/stage.py /tmp/www --music /tmp/shelter.mp3 --clear /tmp/clear.mp3 --android
+          python3 pack/repackage-205.py /tmp/shelter.apk /tmp/www /tmp/unsigned.apk
+          zipalign -f 4 /tmp/unsigned.apk /tmp/aligned.apk
+          apksigner sign --ks "$SHELTER_KEYSTORE" --ks-key-alias shelter --ks-pass env:SHELTER_KS_PASS --key-pass env:SHELTER_KS_PASS --out Shelter-2.0.5-android.apk /tmp/aligned.apk
+          old=$(apksigner verify --print-certs /tmp/shelter.apk | grep 'certificate SHA-256 digest:')
+          new=$(apksigner verify --print-certs Shelter-2.0.5-android.apk | grep 'certificate SHA-256 digest:')
+          test "$old" = "$new"
+          aapt dump badging Shelter-2.0.5-android.apk | grep "versionCode='20005' versionName='2.0.5'"
+          unzip -p Shelter-2.0.5-android.apk assets/www/audio/shelter_film_version.mp3 | cmp - /tmp/www/audio/shelter_film_version.mp3
+          sha256sum Shelter-2.0.5-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shelter-2.0.5-${{ matrix.platform }}
+          path: Shelter-2.0.5-*
+          compression-level: 0
