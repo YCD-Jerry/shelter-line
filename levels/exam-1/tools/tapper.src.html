@@ -43,14 +43,15 @@ kbd{font:inherit;color:var(--ink)}
 <canvas id="all" aria-label="整首歌，点哪里就从哪里放"></canvas>
 <canvas id="tl" aria-label="时间轴"></canvas>
 <div class="row"><div id="say" role="status"></div></div>
-<p>蓝点是关卡现在的点，红点是你打的。录制开着，从你按下第一下起，后面放到哪段就重录哪段；不按就都留着。关掉录制是试听，每个点会响一下。← → 退进 2 秒。上面一条是整首歌，点哪里从哪里放。下面一条拖动换位置，点空白加一个点，点已有的点删掉。</p>
+<p>蓝点是关卡现在的点，红点是你打的。录制开着，从你按下第一下起，后面放到哪段就重录哪段；不按就都留着。关掉录制是试听，每个点会响一下。← → 退进 2 秒。上面一条是整首歌，点哪里从哪里放。</p>
+<p>下面一条可以直接改点：点空白处，就在鼠标那里加一个；点已有的点就删掉，按住它可以左右挪；拖空白处换位置。一点下去歌会先停住。</p>
 </main>
 <script>
 {
 const MAP = /*MAP*/, SEC = /*SEC*/, FIRST = /*TAPS*/, KEY = 'dream-lantern-taps';
 const $ = id => document.getElementById(id), MUTE = new URLSearchParams(location.search).has('mute');
 const ac = new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(); out.gain.value = MUTE ? 0 : 1; out.connect(ac.destination);
-let buf = null, src = null, t0 = 0, at = 0, rate = 1, rec = true, from = 0, taps = [], old = [], onsets = [], wave = null, FR = 200, ticked = 0, clean = [], given = new Set(), struck = null, store = null, ready = false, dirty = false, busy = false, timer = 0, handed = false;
+let buf = null, src = null, t0 = 0, at = 0, rate = 1, rec = true, from = 0, taps = [], old = [], onsets = [], wave = null, FR = 200, ticked = 0, clean = [], given = new Set(), placed = new Set(), struck = null, store = null, ready = false, dirty = false, busy = false, timer = 0, handed = false;
 const say = s => { $('say').textContent = s; };
 
 // the song is not steady: beat <-> second through the measured points, four beats apart
@@ -73,7 +74,7 @@ function play() {
 function stop() { if (!src) return; at = Math.min(heard(), buf.duration); const s = src; src = null; s.onended = null; s.stop(); label(); changed(); }
 function seek(t) { const p = !!src; stop(); at = Math.max(0, Math.min(buf.duration - 0.05, t)); if (p) play(); }
 function hit(e) {
-  if (!src) { if (e.type === 'pointerdown') play(); return; }
+  if (!src) { if (e.type === 'pointerdown') play(); else if (mouse !== null && !drag && at0(mouse) < 0) { old.push([...taps]); put(T(mouse)); changed(); } return; }
   if (!rec) return;
   const t = +heard(e).toFixed(4); if (struck === null) struck = t - 0.25; taps.push(t); taps.sort((a, b) => a - b); $('pad').classList.add('hit'); setTimeout(() => $('pad').classList.remove('hit'), 80); changed();
 }
@@ -90,19 +91,19 @@ function analyse() {
   for (let i = 4; i < n - 4; i++) if (r[i] > 0.35 && r[i] >= Math.max(...r.slice(i - 4, i + 5))) onsets.push([i / FR, Math.min(2, r[i])]);
 }
 function settle() {
-  const lag = delay(taps.filter(t => !given.has(t)));
-  clean = taps.map(t => { if (given.has(t)) return t; const b = beatAt(t - lag), q = Math.round(b * 4) / 4, h = Math.round(b * 3) / 3, g = Math.abs(h - b) + 0.02 < Math.abs(q - b) ? h : q, o = near(t - lag, 0.07), s = o ? o[0] : t - lag; return Math.abs(s - timeAt(g)) < 0.025 ? timeAt(g) : s; });
+  const lag = delay(taps.filter(t => !given.has(t) && !placed.has(t)));
+  clean = taps.map(t => { if (given.has(t) || placed.has(t)) return t; const b = beatAt(t - lag), q = Math.round(b * 4) / 4, h = Math.round(b * 3) / 3, g = Math.abs(h - b) + 0.02 < Math.abs(q - b) ? h : q, o = near(t - lag, 0.07), s = o ? o[0] : t - lag; return Math.abs(s - timeAt(g)) < 0.025 ? timeAt(g) : s; });
   return lag;
 }
 
 // kept in this browser at once, and beside the page a moment later, one write at a time
-const pack = () => ({ taps, at: Date.now(), done: handed, given: true });
+const pack = () => ({ taps, at: Date.now(), done: handed, given: true, placed: taps.filter(t => placed.has(t)) });
 function changed() { if (!ready) return; handed = false; settle(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch {} clearTimeout(timer); timer = setTimeout(send, 1500); }
 async function send(done) {
   if (!store || busy) { if (busy) timer = setTimeout(send, 800); return false; }
   busy = true; dirty = false;
   const lag = settle();
-  try { await store.set({ taps: [...taps], beats: clean.map(t => +beatAt(t).toFixed(4)), lag: +lag.toFixed(4), given: true, mine: taps.filter(t => !given.has(t)).length, done: done === true, at: Date.now() }); handed = done === true; say(done === true ? `交上去了，${taps.length} 下。回聊天里说一声就行。` : `存好了，${taps.length} 下。`); return true; }
+  try { await store.set({ taps: [...taps], beats: clean.map(t => +beatAt(t).toFixed(4)), lag: +lag.toFixed(4), given: true, placed: taps.filter(t => placed.has(t)), mine: taps.filter(t => !given.has(t)).length, done: done === true, at: Date.now() }); handed = done === true; say(done === true ? `交上去了，${taps.length} 下。回聊天里说一声就行。` : `存好了，${taps.length} 下。`); return true; }
   catch { dirty = true; say('网上那份没存上，这台电脑里有一份。过一会儿再按“打完了”。'); return false; }
   finally { busy = false; }
 }
@@ -127,16 +128,26 @@ addEventListener('keydown', e => {
 addEventListener('blur', () => stop());
 
 const size = (c, g) => { const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); c.old = 1; } g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [w, h]; };
-const tl = $('tl'), g = tl.getContext('2d'), al = $('all'), a2 = al.getContext('2d'), SPAN = 8; let drag = null;
+const tl = $('tl'), g = tl.getContext('2d'), al = $('all'), a2 = al.getContext('2d'), SPAN = 8; let drag = null, mouse = null;
 const X = (t, w) => (t - heard()) / SPAN * w + w / 3;
 al.onpointerdown = e => { if (buf) seek((e.clientX - al.getBoundingClientRect().left) / al.clientWidth * buf.duration); };
-tl.onpointerdown = e => { if (!ready || !buf) return; drag = { x: e.clientX, at: heard(), moved: false, p: !!src }; tl.setPointerCapture(e.pointerId); };
-tl.onpointermove = e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; stop(); } if (drag.moved) at = Math.max(0, Math.min(buf.duration - 0.05, drag.at - d / tl.clientWidth * SPAN)); };
-tl.onpointerup = e => {
-  if (!drag) return; const d = drag; drag = null; if (d.moved) { if (d.p) play(); return; }
-  const w = tl.clientWidth, t = heard() + (e.clientX - tl.getBoundingClientRect().left - w / 3) / w * SPAN, i = taps.findIndex(x => Math.abs(x - t) / SPAN * w < 9);
-  old.push([...taps]); if (i >= 0) taps.splice(i, 1); else if (t >= 0 && t < buf.duration) { taps.push(+t.toFixed(4)); taps.sort((a, b) => a - b); } changed();
+// a press stops the strip where it is, so that a point comes to lie exactly under the mouse. On empty ground: a new point.
+// On a point: a click takes it away, pulling it moves it. Pulling the ground moves the song
+const under = e => e.clientX - tl.getBoundingClientRect().left, T = x => heard() + (x - tl.clientWidth / 3) / tl.clientWidth * SPAN, NEAR = 11;
+const at0 = x => { let k = -1; taps.forEach((t, i) => { if (Math.abs(X(t, tl.clientWidth) - x) < NEAR && (k < 0 || Math.abs(X(t, tl.clientWidth) - x) < Math.abs(X(taps[k], tl.clientWidth) - x))) k = i; }); return k; };
+const put = t => { t = +Math.max(0, Math.min(buf.duration - 0.01, t)).toFixed(4); taps.push(t); taps.sort((a, b) => a - b); placed.add(t); given.delete(t); return t; };
+tl.onpointerdown = e => { if (!ready || !buf || (e.pointerType === 'mouse' && e.button)) return; stop(); const x = under(e), i = at0(x); mouse = x; drag = { x, t: T(x), at, moved: false, tap: i < 0 ? null : taps[i], was: [...taps] }; tl.setPointerCapture(e.pointerId); };
+tl.onpointermove = e => {
+  if (!ready) return; const x = mouse = under(e); if (!drag) { tl.style.cursor = at0(x) >= 0 ? 'pointer' : 'copy'; return; }
+  const d = x - drag.x; if (Math.abs(d) > 7) drag.moved = true; if (!drag.moved) return; tl.style.cursor = 'grabbing';
+  if (drag.tap === null) at = Math.max(0, Math.min(buf.duration - 0.05, drag.at - d / tl.clientWidth * SPAN));
+  else { taps = taps.filter(t => t !== drag.tap); drag.tap = put(T(x)); }
 };
+tl.onpointerup = () => {
+  if (!drag) return; const d = drag; drag = null; if (d.moved && d.tap === null) return;
+  old.push(d.was); if (!d.moved) { if (d.tap === null) put(d.t); else taps = taps.filter(t => t !== d.tap); } changed();
+};
+tl.onpointerleave = () => { if (!drag) mouse = null; };
 tl.onpointercancel = () => { drag = null; };
 function draw() {
   requestAnimationFrame(draw);
@@ -146,6 +157,7 @@ function draw() {
   g.font = '13px system-ui'; for (let k = Math.max(0, Math.ceil(beatAt(a))); k <= 184 && timeAt(k) < b; k++) { const x = X(timeAt(k), w), bar = k % 4 === 0, s = SEC.find(s => s[0] === k); g.fillStyle = bar ? '#9aa3c7' : '#2c3660'; g.fillRect(x, bar ? 24 : 36, 1, h); if (bar) g.fillText(`${k / 4 + 1}${s ? '  ' + s[1] : ''}`, x + 4, 17); }
   for (const y of taps) if (y > a - 1 && y < b) { g.fillStyle = given.has(y) ? '#6fa8ff' : '#ff5a45'; const x = X(y, w); g.fillRect(x - 1, 36, 2, h - 64); g.beginPath(); g.arc(x, h - 22, 7, 0, 7); g.fill(); }
   g.fillStyle = '#f1f2fa'; g.fillRect(w / 3, 24, 2, h);
+  if (mouse !== null && !src && !(drag && drag.moved)) { const i = at0(mouse), x = i < 0 ? mouse : X(taps[i], w); g.globalAlpha = 0.75; g.strokeStyle = '#f1f2fa'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, 36); g.lineTo(x, h - 30); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(x, h - 22, 10, 0, 7); g.stroke(); g.globalAlpha = 1; }        // where a click would put it
   const D = buf.duration; a2.font = '13px system-ui'; SEC.forEach(([k, n], i) => { const x = timeAt(k) / D * W, x1 = i + 1 < SEC.length ? timeAt(SEC[i + 1][0]) / D * W : W; a2.fillStyle = i % 2 ? '#1b2448' : '#222c56'; a2.fillRect(x, 0, x1 - x, H); a2.fillStyle = '#9aa3c7'; if (a2.measureText(n).width < x1 - x - 8) a2.fillText(n, x + 5, 16); });
   for (const y of taps) { a2.fillStyle = given.has(y) ? '#6fa8ff' : '#ff5a45'; a2.fillRect(y / D * W, 24, 1.2, H - 24); } a2.fillStyle = '#f1f2fa'; a2.fillRect(t / D * W - 1, 0, 2, H);
   // listening back: the taps as they will be used, each on its sound
@@ -160,7 +172,7 @@ async function open() {
   let mine = null; try { mine = JSON.parse(localStorage.getItem(KEY)); } catch {}
   let theirs = null, s = null;
   try { const db = window.claude && claude.use ? await late(claude.use('db'), 15000) : null; if (db) { s = db.doc('taps/dream-lantern'); const snap = await late(s.get(), 10000); if (!snap || (!snap.exists && snap.metadata && snap.metadata.fromCache)) s = null; else if (snap.exists) theirs = snap.data(); } } catch { s = null; }
-  store = s; const best = theirs && (!mine || theirs.at >= mine.at) ? theirs : mine; taps = best ? [...best.taps] : []; const had = taps.length; if (best && best.given) given = new Set(given0); else bring();
+  store = s; const best = theirs && (!mine || theirs.at >= mine.at) ? theirs : mine; taps = best ? [...best.taps] : []; const had = taps.length; placed = new Set(best && best.placed || []); if (best && best.given) given = new Set(given0); else bring();
   try { buf = await song; } catch { say('歌没读出来，刷新一下试试。'); $('pad').textContent = '歌没读出来'; return; }
   analyse(); settle(); ready = true; for (const i of ['play', 'rec', 'undo', 'done', 'pad']) $(i).disabled = false; label();
   say((best && best.given ? `接着上次的 ${taps.length} 下。` : had ? `你打过的 ${had} 下都在，别处放进了原有的点。` : `原有的 ${taps.length} 个点已经放进来了。`) + (store ? '' : '现在只存在这台电脑里。')); if (store && mine && best === mine && taps.length) send();
