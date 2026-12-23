@@ -172,3 +172,14 @@ python chart/preview.py    # 重画预览图
 2. 用 Python 做起音和节拍分析，测 BPM 是否真是 100、第一拍在几秒，改 `compose.py` 里的 `offset_s`。
 3. 按段把人声、切片、琶音的起音点列出来，吸到 1/12 拍网格上，逐小节改 `compose.py` 里的节奏型。
 4. 重跑 `compose.py`、`check.py`、`preview.py`。
+
+## 用「采音工具 MusicSamplingLab」打点（2026-12-23）
+
+别人做的打点网页（Jerry 找到的，不进仓库），有波形、慢放、逐点微调。用「散点采音」打完，点「工具 → 测试与导出 → 导出时间点」，再运行：
+
+```
+python chart/from_sampling.py LineTiming.json 现在的谱面.json 新谱面.json
+```
+
+它把秒换成拍，扣掉手的平均延迟，列出离拍子远的点。原来的谱面不会被改。
+速度会飘的歌不要用它的「网格采音」：格子是匀速的，打着打着就对不上了。
