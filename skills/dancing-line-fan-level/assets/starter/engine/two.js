@@ -16,3 +16,5 @@ export const OTHERS = (LEVEL.others || []).map(o => ({ gone: o.to + 1.5, k: 1, f
 export const others = (b) => OTHERS.filter(o => b > o.from && b < o.gone);
 export function otherDist(x, z) { let d = 1e9; for (const { pts: L } of OTHERS) for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; d = Math.min(d, Math.hypot(Math.max(Math.min(a.x, b.x) - x, 0, x - Math.max(a.x, b.x)), Math.max(Math.min(a.z, b.z) - z, 0, z - Math.max(a.z, b.z)))); } return d; }
 export const step = MPB;
+// the colour the line has at beat b (look.js quiet: whatever else has it gives way)
+export const lineColour = (b) => { const w = LEVEL.who; return !w ? LEVEL.line : (w.swaps || []).filter(s => s <= b).length % 2 ? w.b : w.a; };

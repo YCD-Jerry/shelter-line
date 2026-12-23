@@ -32,7 +32,7 @@ const mown = (x, z) => 1 - smooth((off(x, z) + 2.4 * (wave(x, z, 0.5, 2) - 0.5) 
 const tone = (x, z, c) => c.copy(DEEP).lerp(CLOVER, smooth((wave(x, z, 0.17, 4) - 0.5) * 5)).lerp(SUN, smooth((wave(x, z, 0.12, 0.6) - 0.52) * 5)).lerp(WOODS, clamp((off(x, z) - 15) / 12) * 0.8).lerp(MOWN, 0.85 * mown(x, z));
 
 // Plain ones for the many. A flower of a drift: a few cards a head, a tenth of the model's triangles; the full models are
-// kept for the beds that open. A tree of the far wood: five lumps and a trunk
+// kept for the beds that open.
 const HUE = { daisy: [0xffffff, 0xfff4d2], cosmos: [0xf07cb2, 0xffc4dc], bell: [0x6a5fe0, 0xa99bff], rose: [0xf0709c, 0xffd0dc] };
 function sprig(kind, seed) {
   const r = rng(seed * 31 + kind.length), S = new Strips(), n = kind === 'bell' ? 5 : 7, tall = kind === 'bell' ? 0.95 : 0.55, [c0, c1] = HUE[kind];
@@ -44,11 +44,6 @@ function sprig(kind, seed) {
       S.add(new THREE.ConeGeometry(0.042, 0.035, 6, 1, true), 0xf2b630, new THREE.Matrix4().makeTranslation(X, h + 0.02, Z)); }
   }
   const o = mesh(S.geo(), strips([0.05, 1.2]), 0, 0, 0, false), g = new THREE.Group(); g.add(o); g.name = 'drift'; return g;
-}
-function farTree(seed, fine) {
-  const r = rng(seed * 77), S = new Strips(), c = new THREE.Color(); S.add(new THREE.CylinderGeometry(0.16, 0.3, 4.2, 5, 1, true), 0x8a6a56, new THREE.Matrix4().makeTranslation(0, 2.1, 0));
-  for (let i = 0; i < 5; i++) { const a = i * 2.4, q = i ? 1.7 : 0, R = i ? 1.7 + r() * 0.5 : 2.3, G = new THREE.IcosahedronGeometry(1, fine), p = G.attributes.position; G.setAttribute('normal', p.clone()); for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), k = R * (1 + 0.16 * Math.sin(x * 7 + i) * Math.sin(y * 6 + a) + 0.1 * Math.sin(z * 11 + x * 9)); p.setXYZ(j, x * k, y * k * 0.85, z * k); } S.add(G, c.setHSL(0.26 + r() * 0.03, 0.36, 0.38 + r() * 0.05).getHex(), new THREE.Matrix4().makeTranslation(Math.cos(a) * q, 5.4 + (i ? (i % 3) * 0.55 : 1), Math.sin(a) * q), (x, y, z) => 0.7 + 0.32 * clamp(y / R + 0.5) + 0.16 * Math.sin(x * 9 + i) * Math.sin(z * 8 + y * 7)); }
-  const g = new THREE.Group(); g.add(mesh(S.geo(), mat(0xffffff, { vc: 1, r: 0.95 }), 0, 0, 0, false)); g.name = 'wood'; return g;
 }
 // the gate: a white arch, grown over with blossom, open to the light behind it
 function gate() {
@@ -73,7 +68,7 @@ export function* garden(W) {
   // ---- the ground: one sheet, bent to the land. Its broad colours are worked out here (tone), the fine ones in its shader
   const G = new THREE.PlaneGeometry(w, d, 115, 135).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, land(x, z) - 0.02); tone(x, z, c).lerp(MUD, 0.85 * (1 - smooth((wet(x, z) - 0.9) / 1.6))).toArray(C, i * 3); }
-  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const ground = mesh(G, groundMat(PAINT.grass), 0, 0, 0, false); ground.name = 'ground'; W.add(ground); yield;
+  G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.computeVertexNormals(); const ground = mesh(G, groundMat(`vec3 c0 = c; ${PAINT.grass} vec3 lawn = c; c = c0; ${PAINT.hill} c = mix(lawn, c, smoothstep(0.6, 2.2, vGp.y));`, { name: 'lawn and hill' }), 0, 0, 0, false); ground.name = 'ground'; W.add(ground); yield;
   // the brook: a ribbon of water with light running down it, dark under its banks
   const wv = tileTex(256, 256, (g) => { const l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, '#2f6f78'); l.addColorStop(0.3, '#6fb7bd'); l.addColorStop(0.55, '#a5d8d2'); l.addColorStop(1, '#2f6f78'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); const q = rng(3); for (let i = 0; i < 70; i++) { const y = q() * 256, L = 24 + q() * 80, x = q() * 256; g.strokeStyle = q() < 0.55 ? 'rgba(255,250,228,.5)' : 'rgba(28,84,98,.28)'; g.lineWidth = 0.8 + q() * 2; for (const X of [x, x - 256]) { g.beginPath(); g.moveTo(X, y); g.quadraticCurveTo(X + L / 2, y + (q() - 0.5) * 9, X + L, y); g.stroke(); } } });
   const N = 150, V = [], U = [], I = []; for (let i = 0; i <= N; i++) { const x = HOP.x - 75 + i * 150 / N; for (const s of [-1, 1]) { V.push(x, -0.42, bed(x) + s * 2.3); U.push(x / 7, 0.5 + s * 0.48); } if (i < N) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); }
@@ -116,7 +111,7 @@ export function* garden(W) {
   W.many(makePicketFence({ length: FL, scale: 1 }), rail);
   // tall trees near by, cut off by the picture's edge, their shadows across the way. [beat, right, seed, height]
   const big = [[33.5, -14, 1, 8.8], [37, 15.6, 2, 8.6], [39.4, -13.6, 3, 9], [43.4, -15.5, 4, 8.4], [45.6, 16, 5, 9], [52.4, -14.6, 1, 9], [55.4, 15.6, 2, 8.6], [58.4, -14.2, 3, 9], [61.6, 16.4, 4, 8.8], [64, -13.8, 5, 9]];
-  for (const [b, s, seed, H] of big) W.group([[dapple(M.makeTree({ seed, height: H, style: 'round' })), 0, 0, 0, [1.3, 1.3]]], 0, 0, 0, { spot: bank(b, s), room: 3, reach: 4, y: land }); yield;
+  for (const [b, s, seed, H] of big) W.group([[dapple(M.makeTree({ seed, height: H, style: 'wild' })), 0, 0, 0, [1.3, 1.3]]], 0, 0, 0, { spot: bank(b, s), room: 3, reach: 4, y: land }); yield;
   const near = (list, b, s, ry) => W.group(list, 0, 0, 0, { spot: bank(b, s), ry: bank(b, s).ry + ry, room: 1.2, reach: 5, y: land });
   near([[makeBench({ seed: 1 }), 0, 0]], 40.8, 10.4, -PI / 2); near([[makeSwing({ seed: 2, scale: 1.15 }), 0, 0]], 42.6, -12, PI / 2);
   const swing = W.root.children.filter(o => o.name === 'swing').pop(); if (swing) W.at(beatNear(swing.position.x, swing.position.z), () => swing.userData.react('tap', 1));
@@ -131,8 +126,8 @@ export function* garden(W) {
   const shine = glow(0xffe6b0, 30, 0.75); shine.position.set(GATE.x, 5, GATE.z + 9); const sh = new THREE.Group(); sh.add(shine); W.add(sh); const spill = mesh(new THREE.PlaneGeometry(16, 34).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffdf9c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), GATE.x, 0.1, GATE.z - 1, false); spill.name = 'gate light'; W.add(spill, GATE.x, GATE.z - 1, { y: 0.1 }); yield;
 
   // ---- the wood: plainer the farther off, crown against crown, up the hills and round the end; bushes along its foot
-  const wood = [1, 2].map(k => [M.makeTree({ seed: k, height: 8.4, style: 'round', far: true }), []]).concat([1, 2, 3, 4].map(k => [farTree(k, k < 3 ? 2 : 1), []])), foot = [];
-  for (let x = x0 + 4; x < x0 + w; x += 6.4) for (let z = z0 + 6; z < z0 + d; z += 6.4) { const X = x + (r() - 0.5) * 5, Z = z + (r() - 0.5) * 5, q = off(X, Z), h = land(X, Z), k = 1.1 + r() * 0.45; if (q < 19 || q > 40 || wet(X, Z) < 4.5 || (Math.abs(X - GATE.x) < 15 && Z > GATE.z && Z < GATE.z + 26) || !W.clear(X, Z, { hw: 2.6, H: 8.4 * k, y: h })) continue; wood[(q < 21.5 || Math.hypot(X - GATE.x, Z - GATE.z) < 27 ? 0 : q < 30 ? 2 : 4) + Math.floor(r() * 2)][1].push([X, h - 0.1, Z, r() * 6.3, k]); }
+  const wood = [[1, 1], [2, 1], [3, 2], [4, 2], [5, 2], [6, 2]].map(([seed, far]) => [M.makeTree({ seed, height: 8.4, style: 'wild', far }), []]), foot = [];
+  for (let x = x0 + 4; x < x0 + w; x += 6.4) for (let z = z0 + 6; z < z0 + d; z += 6.4) { const X = x + (r() - 0.5) * 5, Z = z + (r() - 0.5) * 5, q = off(X, Z), h = land(X, Z), k = 1.1 + r() * 0.45; if (q < 19 || q > 40 || wet(X, Z) < 4.5 || (Math.abs(X - GATE.x) < 15 && Z > GATE.z && Z < GATE.z + 26) || !W.clear(X, Z, { hw: 2.6, H: 8.4 * k, y: h })) continue; wood[(q < 23 || Math.hypot(X - GATE.x, Z - GATE.z) < 27 ? 0 : q < 30 ? 2 : 4) + Math.floor(r() * 2)][1].push([X, h - 0.1, Z, r() * 6.3, k]); }
   for (let b = 33; b < 70; b += 0.62) for (const s of [-1, 1]) { const q = bank(b, s * (s < 0 ? 13 + r() * 5 : 14.2 + r() * 4)); if (r() < 0.17 && free(q.x, q.z, 5)) foot.push([q.x, land(q.x, q.z), q.z, r() * 6.3, 0.9 + r() * 0.7]); }
   for (const [o, list] of wood) W.many(o, list, { shadow: false }); W.many(M.makeBush({ seed: 1 }), foot, { shadow: false });
 }

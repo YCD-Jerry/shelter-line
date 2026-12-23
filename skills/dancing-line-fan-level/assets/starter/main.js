@@ -9,7 +9,7 @@ import { P, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, ho
 import { CHART } from './engine/chart.js';
 import { Steer, Judge } from './engine/steer.js';
 import { lineMat, piece, place, GHOST } from './engine/linelook.js';
-import { OTHERS } from './engine/two.js';
+import { OTHERS, lineColour } from './engine/two.js';
 import { focusAt, poseAt, heroAt, heroPose, breath } from './engine/camera.js';
 import { World } from './engine/world.js';
 import { Music } from './engine/audio.js';
@@ -155,7 +155,7 @@ function frame(now) {
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; result(100, true); set('end'); }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
-  if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); world.update(b, dt, R.head); tick(dt); }
+  if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   guide.visible = SET.guide && state === 'play'; if (guide.visible) guide.children.forEach((m, i) => { m.visible = P[i + 1].beat > b && P[i].beat < b + 10; });
   drawLine(); drawOther(b); aim(b, dt); draw(b, dt); stream.tick(b); govern(gap);
 }
