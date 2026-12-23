@@ -84,6 +84,7 @@ const S = {
   fps:        ['显示帧率', 'Show frame rate', 'フレームレート表示'],
   full:       ['全屏', 'Full screen', '全画面'],
   pin:        ['全屏玩：点浏览器的分享，选“添加到主屏幕”，再从主屏幕打开。', 'For full screen: tap Share, then Add to Home Screen, and open it from there.', '全画面で遊ぶ：共有から「ホーム画面に追加」を選び、ホーム画面から開いてください。'],
+  exitFull:   ['退出全屏', 'Exit full screen', '全画面を終了'],
   records:    ['游戏记录', 'Records', '記録'],
   clear:      ['清除', 'Clear', '消去'],
   clearSure:  ['再点一次确认', 'Tap again to confirm', 'もう一度押して確定'],

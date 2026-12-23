@@ -97,6 +97,7 @@
   body[data-bars=never] #autoBar, body[data-bars=hover][data-ui=play]:not(.peek-low) #autoBar { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s, visibility 0s .35s; }
   #btns { position: fixed; top: calc(var(--st) + 12px); right: calc(var(--sr) + 12px); z-index: 5; display: flex; }
   .ib { position: relative; width: 48px; height: 48px; font-size: 0; color: #fff; display: grid; place-items: center; opacity: .86; filter: drop-shadow(0 0 4px rgba(var(--night),.6)); } .ib:hover { opacity: 1; } .ib svg { width: 24px; height: 24px; }
+  .ib[hidden] { display: none; }
   #pauseBtn::before, #pauseBtn::after { content: ''; position: absolute; top: 16px; width: 2px; height: 16px; border-radius: 1px; background: #fff; } #pauseBtn::before { left: 19px; } #pauseBtn::after { right: 19px; }
   #pauseBtn { animation: fade .4s .5s ease backwards; }   /* (after the title has gone) */
   body:not([data-ui=play]) #pauseBtn, body:not([data-ui=card]) #setBtn { display: none; }
@@ -342,6 +343,7 @@
 <div id="btns">
   <button id="pauseBtn" class="ib" data-i18n-title="pause" title="暂停">暂停</button>
   <button id="setBtn" class="ib" data-i18n-title="settings" title="设置"><svg class="ico" viewBox="0 0 24 24"><path d="M4 7.5h8M19 7.5h1M4 16.5h1M12 16.5h8"/><circle cx="15.5" cy="7.5" r="2.7"/><circle cx="8.5" cy="16.5" r="2.7"/></svg></button>
+  <button id="fullBtn" class="ib" data-i18n-title="full" title="全屏" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 </div>
 <!-- the screens first (small: the name and the loading line are there at once), then the game -->
 <script type="module">

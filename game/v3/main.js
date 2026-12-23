@@ -728,7 +728,31 @@ guideBtn.addEventListener('click', e => { e.stopPropagation(); guide.on = !guide
 $('calmBtn').addEventListener('click', e => { e.stopPropagation(); SET.calm = !SET.calm; saveSet(); showSettings(); });
 $('vibBtn').addEventListener('click', e => { e.stopPropagation(); SET.buzz = !SET.buzz; saveSet(); buzz(20); showSettings(); });
 $('fpsBtn').addEventListener('click', e => { e.stopPropagation(); SET.fps = !SET.fps; saveSet(); $('fpsTag').style.display = SET.fps ? '' : 'none'; showSettings(); });
-$('fsBtn').addEventListener('click', async e => { e.stopPropagation(); try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} setTimeout(showSettings, 200); });
+const fullBtn = $('fullBtn');
+function updateFullscreen() {
+  const active = !!document.fullscreenElement;
+  const key = active ? 'exitFull' : 'full';
+  fullBtn.dataset.i18nTitle = key;
+  fullBtn.title = t(key);
+  fullBtn.setAttribute('aria-label', fullBtn.title);
+  fullBtn.querySelector('path').setAttribute('d', active ? 'M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5' : 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5');
+  tog('fsBtn', active);
+}
+async function toggleFullscreen(e) {
+  e.stopPropagation();
+  e.currentTarget.blur();
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch {}
+  updateFullscreen();
+}
+$('fsBtn').addEventListener('click', toggleFullscreen);
+fullBtn.addEventListener('pointerdown', e => e.stopPropagation());
+fullBtn.addEventListener('click', toggleFullscreen);
+fullBtn.hidden = !document.fullscreenEnabled || !matchMedia('(any-pointer: fine)').matches;
+document.addEventListener('fullscreenchange', updateFullscreen);
+updateFullscreen();
 if (!(COARSE && navigator.vibrate)) $('vibRow').style.display = 'none';      // (only where the phone can buzz)
 if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           // (iPhone Safari has no full screen for pages)
 $('pinRow').hidden = !canPin;                                               // (but a page on the home screen is full screen)
