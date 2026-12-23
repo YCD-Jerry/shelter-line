@@ -29,6 +29,7 @@ export function init(calls, music) {
 }
 // the song: chosen once by the player from their own files, kept in this browser
 function songPick(music) {
+  if (music.given) { $('song').hidden = $('songNote').hidden = true; return; }        // (the song comes with this copy: nothing to choose)
   const f = $('songFile'), b = $('song'), say = () => { b.textContent = t(music.own ? 'songOn' : 'song'); $('songNote').textContent = music.own ? '' : t('songNote'); }; songSay = say; say();
   b.onclick = (e) => { e.stopPropagation(); f.click(); };
   f.onchange = async () => { const q = f.files[0]; f.value = ''; if (!q) return; b.textContent = t('songRead'); const bytes = await q.arrayBuffer(), keep = bytes.slice(0); if (await music.use(bytes)) { saveFile(keep); say(); } else { b.textContent = t('song'); $('songNote').textContent = t('songNo'); } };

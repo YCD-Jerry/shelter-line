@@ -11,7 +11,7 @@ function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.s
 export class Music {
   constructor({ mute = false } = {}) {
     this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
-    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9);
+    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.given = !!CHART.audio.file; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9);
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
   // give away). Without one, the tune is made on the spot: level/music.js
