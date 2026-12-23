@@ -22,8 +22,8 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 任何东西 | `stills.cjs`，横屏一次，`--portrait` 一次，拼图看 |
 | 换地方放在哪一拍 | `phrases.py` |
 | 谱面 | `chartcheck.py`、`playthrough.cjs`、`camsim.mjs` |
-| 手感、判定、复活 | `hand.cjs`、`same.cjs` |
-| 摆放 | `layout.cjs --with 改前.json`、`tapcheck.cjs`、`weigh.cjs` |
+| 手感、判定、复活 | `hand.cjs`、`fair.cjs`、`same.cjs` |
+| 摆放 | `fair.cjs`、`layout.cjs --with 改前.json`、`tapcheck.cjs`、`weigh.cjs` |
 | 换景、拾取、点击的回应 | `motion.cjs --strip` |
 | 模型 | `lab.cjs`、`solid.cjs`、`holes.cjs` |
 | 界面、文字 | `screens.cjs` |
@@ -54,6 +54,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `solid.cjs` | 没挨着的零件、离地悬着的东西、被拉长的贴图 | `node solid.cjs --url URL` |
 | `playthrough.cjs` | 自动跑到底：0 失误、0 报错、全收集；一下不点必须马上失败 | `node playthrough.cjs --url URL` |
 | `hand.cjs` | 像人一样带误差地打，中途摔、误触，再复活：线画过的地方不许动，不许横滑、倒退，镜头不许抖 | `node hand.cjs --url URL --fall 20,45 --double 25` |
+| `fair.cjs` | 摔得公不公平：每个拐角早点、晚点 0.16 秒，什么都不许碰到；不点的话撞上什么、多远 | `node fair.cjs --url URL` |
 | `same.cjs` | 复活回来的关卡和原来一不一样，差的列出来 | `node same.cjs --url URL --at 12 --play 30` |
 | `tapcheck.cjs` | 每一下点击，附近有没有东西动、变色、亮起来 | `node tapcheck.cjs --url URL` |
 | `layout.cjs` | 有没有东西压在路上；皇冠标识和百分号有没有浮空、半埋、被线压住；东西有没有悬在边缘外；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
@@ -92,6 +93,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `hold(beat)` 把停的地方移到另一拍 | stills、tapcheck、weigh |
 | `renderer` `start` `end` | weigh、stills 的三角形数 |
 | `line` 装着线的那个组 | hand |
+| `rules`（路线、判定的函数和 `world.hits`，见起步工程 `main.js`） | fair |
 | `reset(beat)` 放回去，站在那一拍 | same |
 | `world`（`blocked()` `flats()` `taken` `places` `root`） | layout |
 | `bpm` `gems()` `crowns()` `fails()` `fps()` `ready()` `ignore` `camOverride(v)` | 有更好 |

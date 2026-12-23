@@ -13,6 +13,7 @@ import { Gems, Crowns, Pickups } from './pickups.js';
 import { Signs } from './signs.js';
 import { FilmSky, film } from './skies.js';
 import { otherDist } from './two.js';
+import { Solids } from './solids.js';
 
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
@@ -24,9 +25,9 @@ export class World {
   // places: places.js PLACES. low: a weak device
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
-    this.props = []; this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
+    this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
     this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
-    this.cur = places[0];
+    this.cur = places[0]; Object.defineProperty(this, 'solids', { value: new Solids() });      // (hidden from rewind.js: it never changes in play)
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
     c.left = c.bottom = -30; c.right = c.top = 30; c.near = 1; c.far = 110;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.root.add(this.sun, this.sun.target, this.hemi);
@@ -45,17 +46,18 @@ export class World {
     const n = this.places.length; let i = 0;
     for (const q of this.places) { this.cur = q; yield i++ / n; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
-    this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
+    this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
     this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 9), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.seam.rotation.y = Math.atan2(FX, FZ); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
   }
-  // puts a thing into the place being built. solid: the line can crash into it: true (what of it stands lower than the
-  // line is tall), or [width, depth] of its own. ry turns it; it looks toward +z by itself
+  // puts a thing into the place being built. solid: the line can crash into it, just as it is drawn (solids.js; it is moved
+  // aside a little if it stands too near the way): true, or [width, depth] round its middle, for a tree that is solid only
+  // at its trunk. ry turns it; it looks toward +z by itself. Whatever stands within 5 m of the way and looks hard must be solid
   add(o, x = 0, z = 0, { y = 0, ry = 0, solid = false } = {}) {
     o.position.set(x, y, z); o.rotation.y = ry; this.root.add(o); this.own(o);
-    if (solid) this.block(o, solid === true ? foot(o) : [-solid[0] / 2, -solid[1] / 2, solid[0] / 2, solid[1] / 2]);
+    if (solid) this.solids.add(o, this.cur, { only: solid === true ? null : solid });
     if (o.userData.update) this.movers.push({ o, b: beatNear(x, z) });
     return o;
   }
@@ -71,7 +73,6 @@ export class World {
   }
   // a thing belongs to the place being built: it comes in with that place's front and goes with the next one's
   own(o) { const i = this.places.indexOf(this.cur), c = []; o.userData.place = i; if (i > 0) c.push(this.fronts[i - 1].pNew); if (i < this.fronts.length) c.push(this.fronts[i].pOld); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
-  block(o, f) { if (f) this.props.push({ o, f, place: this.cur, b: beatNear(o.position.x, o.position.z), r: Math.hypot(Math.max(-f[0], f[2]), Math.max(-f[1], f[3])) + 1 }); }
   // the answer to the tap at beat b (the chart's beat, or the nearest corner's): fn(beat). A thing with userData.react can be passed as it is
   onTap(b, fn) { let k = 1; for (let i = 1; i < P.length - 1; i++) if (Math.abs(P[i].beat - b) < Math.abs(P[k].beat - b)) k = i; const L = this.answers.get(k) || []; L.push(fn.isObject3D ? () => fn.userData.react('tap', 1) : fn); this.answers.set(k, L); }
   // something that happens when the line passes beat b, tapped or not
@@ -122,7 +123,8 @@ export class World {
     const T = this.taken || (this.taken = []); let best = null, bd = 1e9;
     for (let i = -reach; i <= reach; i += 0.5) for (let j = -reach; j <= reach; j += 0.5) { const d = i * i * 0.6 + j * j; if (d >= bd || d > reach * reach) continue; const X = at.x + S2 * (i - j), Z = at.z + S2 * (i + j); if (L.every(q => this.fits(q, X + q.dx, Z + q.dz, room, T))) { best = { x: X, z: Z }; bd = d; } }
     if (!best && maybe) return null; if (!best) { const m = { what: L.map(q => q.o.name || '?').join(' + '), beat: +(spot ? beatNear(spot.x, spot.z) : b).toFixed(1), side: +this.gap(at.x, at.z).toFixed(1), place: this.cur.id }; this.missed.push(m); console.info(`no room for ${m.what} at beat ${m.beat}`); return null; }
-    for (const q of L) { const x = best.x + q.dx, z = best.z + q.dz; this.add(q.o, x, z, { ry: q.ry, solid: q.solid, y: y ? y(x, z) : 0 }); T.push({ x, z, c: Math.cos(q.ry), s: Math.sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, low: q.low, place: this.cur, o: q.o }); }
+    for (const q of L) { const x = best.x + q.dx, z = best.z + q.dz; this.add(q.o, x, z, { ry: q.ry, solid: q.solid, y: y ? y(x, z) : 0 }); T.push({ x: q.o.position.x, z: q.o.position.z, c: Math.cos(q.ry), s: Math.sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, low: q.low, place: this.cur, o: q.o }); }
+    if (L.length === 1) best = { x: L[0].o.position.x, z: L[0].o.position.z };       // (it may have been moved aside: its light goes with it)
     return best;
   }
   fits(q, x, z, room, T) {
@@ -197,14 +199,8 @@ export class World {
     while (this.st.ev < this.events.length && this.events[this.st.ev].beat <= b) { this.events[this.st.ev++].fn(b); tick(20); } tick(20); stopTweens();
     this.gems.skipTo(b); this.crowns.skipTo(b);
   }
-  // does the line's head at (x, z) touch something that stands in its place?
-  hits(x, z, beat, place = this.placeAt(beat)) {
-    const R = LINE_W / 2 - 0.06;
-    for (const p of this.props) { if (p.place !== place || Math.abs(p.b - beat) > 16 || !p.o.visible) continue;
-      const dx = x - p.o.position.x, dz = z - p.o.position.z; if (dx * dx + dz * dz > p.r * p.r) continue;
-      const c = Math.cos(p.o.rotation.y), s = Math.sin(p.o.rotation.y), u = c * dx - s * dz, v = s * dx + c * dz, f = p.f; if (u > f[0] - R && u < f[2] + R && v > f[1] - R && v < f[3] + R) return p; }
-    return null;
-  }
+  // does the line, going on from (x0, z0) to (x, z), touch anything that is drawn? (solids.js)
+  hits(x0, z0, x, z, beat) { return this.solids.hit(x0, z0, x, z, yAt(beat), this.placeAt(beat)); }
   placeAt(beat) { let q = this.places[0]; for (const o of this.places) if (o.from <= beat) q = o; return q; }
   // things that stand in the way on the beat: must be empty (scripts/tapcheck.cjs asks)
   // for layout.cjs: what lies flat on the ground (the crowns' marks, the percent signs) with a few points of each, [x, z]
@@ -213,19 +209,10 @@ export class World {
     for (const s of this.signs.list) { s.g.updateMatrixWorld(); const p = s.g.geometry.attributes.position, pts = []; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(s.g.matrixWorld); pts.push([v.x, v.z]); } L.push({ what: s.word + ' sign', beat: (s.from + s.to) / 2, y: s.g.position.y, pts }); }
     return L;
   }
-  blocked() { const out = []; for (let b = START; b < END; b += 0.05) { if (yAt(b) > 0.5) continue; const p = lineAt(b), h = this.hits(p.x, p.z, b); if (h) out.push([+b.toFixed(2), h.o.name || h.o.userData.id]); } return out; }
+  blocked() { const out = []; for (let b = START; b < END; b += 0.05) { if (yAt(b) > 0.5) continue; const p = lineAt(b), h = this.hits(p.x, p.z, p.x, p.z, b); if (h) out.push([+b.toFixed(2), h.o.name || h.o.userData.id]); } return out; }
 }
 // half its width and depth, and its height
 const air = (m) => [].concat(m.material).every(t => t && (!t.depthWrite || t.blending === THREE.AdditiveBlending));       // (light drawn as a sheet takes no room)
 function size(o) {
   o.updateMatrixWorld(true); const b = new THREE.Box3(), q = new THREE.Box3(); o.traverse(m => { if (!m.isMesh || air(m)) return; const g = m.isInstancedMesh ? m : m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(q.copy(g.boundingBox).applyMatrix4(m.matrixWorld)); }); if (b.isEmpty()) return { hw: 0, hd: 0, H: 0, low: 0 };
   return { hw: (b.max.x - b.min.x) / 2, hd: (b.max.z - b.min.z) / 2, H: b.max.y, low: Math.max(0, b.min.y) }; }
-// what of a thing stands lower than the line is tall, seen from above: [x0, z0, x1, z1] before it is turned
-function foot(o) {
-  const v = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), f = [1e9, 1e9, -1e9, -1e9]; const ry = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); M.copy(o.matrixWorld).setPosition(0, 0, 0);
-  const px = o.position.x, pz = o.position.z, py = o.position.y;
-  o.traverse(m => { if (!m.isMesh || !m.visible || air(m)) return; const p = m.geometry.attributes.position, n = m.isInstancedMesh ? m.count : 1;
-    for (let k = 0; k < n; k++) { if (m.isInstancedMesh) { m.getMatrixAt(k, I); I.premultiply(m.matrixWorld); } else I.copy(m.matrixWorld);
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(I); if (v.y - py > LINE_W || v.y - py < 0.06) continue; f[0] = Math.min(f[0], v.x - px); f[1] = Math.min(f[1], v.z - pz); f[2] = Math.max(f[2], v.x - px); f[3] = Math.max(f[3], v.z - pz); } } });
-  o.rotation.y = ry; o.updateMatrixWorld(true); return f[2] < f[0] ? null : f;
-}

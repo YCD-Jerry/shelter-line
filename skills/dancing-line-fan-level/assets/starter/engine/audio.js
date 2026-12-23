@@ -37,12 +37,14 @@ export class Music {
     return plain;
   }
   // The sound card reports its time in steps, a few milliseconds early or late; followed as it is, the line trembles. So
-  // the page's own even clock runs the beat and is drawn gently toward the card's. Once a frame
+  // the page's own even clock runs the beat and is drawn toward the card's, changing the speed by 1 % at the most (3 % in
+  // the first second and a half): a phone reports in coarse steps, and a line that follows them is seen to stutter. Once a frame
   sync(now) {
     if (!this.ctx || this.clock.mode !== 'ctx' || this.ctx.state !== 'running') return;
     const raw = this.heard(now) - now / 1000, dt = Math.min(0.1, Math.max(0, (now - (this.synced ?? now)) / 1000)); this.synced = now;
     if (this.off === null || Math.abs(raw - this.off) > 0.1) { this.off = raw; return; }           // (a real break in the sound: go to it at once)
-    this.off += (raw - this.off) * (1 - Math.exp(-dt * (now < this.clock.p0 ? 20 : 2.5)));
+    const e = raw - this.off, since = (now - this.clock.p0) / 1000, most = (since < 1.5 ? 0.03 : 0.01) * dt;
+    this.off += since < 0 ? e * (1 - Math.exp(-dt * 20)) : Math.max(-most, Math.min(most, e * (1 - Math.exp(-dt * 0.8))));
   }
   beatAt(now) {
     const k = this.clock; if (k.mode === 'ctx') return beatAtSec(secAt(k.beat) + (this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0);

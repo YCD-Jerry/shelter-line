@@ -5,11 +5,12 @@
 // else is steering.
 //
 // So a tap a little early or late leaves the line a little beside the way (0.05 s: 0.6 m). It must not add up over the
-// level: the next straight piece makes up for it in the one way that cannot be seen, by running a touch faster or
-// slower (EVEN) and so reaching its corner on the beat. Within a piece the speed never changes.
+// level: the next straight pieces make up for it in the one way that cannot be seen, by running a touch faster or slower.
+// 8 % at the most, over as many pieces as it takes: 15 % within a single piece was felt on a phone as a stutter. Only a
+// line further off than REST comes back quicker (FAST). Within a piece the speed never changes.
 import { MPB, P, LASTC, posAt, yAt, rest } from './path.js';
 
-export const EVEN = 0.15, REST = 0.4;       // a share of the speed; metres left over at most (after a tap that was far off it may use more)
+export const EVEN = 0.08, REST = 0.6, FAST = 0.4;       // a share of the speed; metres that may be left for the next pieces; the share when it is further off
 export const flip = d => d === 'A' ? 'B' : 'A';
 
 export class Steer {
@@ -25,7 +26,7 @@ export class Steer {
     const c = P[Math.min(this.next, P.length - 1)], left = c.beat - b, way = dir === 'A' ? c.x - x : c.z - z; let v = MPB;
     if (left > 0.001) {
       v = Math.max(MPB * (1 - EVEN), Math.min(MPB * (1 + EVEN), way / left));
-      const over = way - v * left; if (Math.abs(over) > REST) v = Math.max(MPB * 0.3, Math.min(MPB * 3, (way - Math.sign(over) * REST) / left));
+      const over = way - v * left; if (Math.abs(over) > REST) v = Math.max(MPB * (1 - FAST), Math.min(MPB * (1 + FAST), (way - Math.sign(over) * REST) / left));
     }
     this.leg = { x, z, b, dir, v, end: Math.max(b, c.beat) };
   }

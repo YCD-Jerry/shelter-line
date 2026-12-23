@@ -9,6 +9,7 @@ const dir = path.join(f.out, '/'); ensureDir(dir + 'x'); const base = ['--url', 
 const ALL = [
   ['playthrough', ['playthrough.cjs', ...base]],
   ['hand', ['hand.cjs', ...base, '--fall', '20']],
+  ['fair', ['fair.cjs', ...base]],
   ['same', ['same.cjs', ...base]],
   ['holes', ['holes.cjs', ...base, '--out', dir + 'holes_']],
   ['holes, portrait', ['holes.cjs', ...base, '--out', dir + 'holes_', '--portrait']],

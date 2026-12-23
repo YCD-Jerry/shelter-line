@@ -210,6 +210,8 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **引导线（`guide.js`，Jerry 2026-12-23：“必须完全照抄官方款式”）：** 虚线加拐角的小方格，线快到时那一段就消失，踩准（前后 0.06 秒）的方格往外冒一圈黄色方框。颜色按地面深浅自动选黑或白；跳跃的地方断开。大小和时间都是照官方录像量的，不要凭感觉改。设置“操作”页里开，默认关。
 
+- **公开的 skill（Jerry 2026-12-23）：** `skills/dancing-line-fan-level` 的对外版放在 https://github.com/ycdjry/Shelter 的 `skills/` 里。这里改了要再推一次那边（用他电脑上登录着的 ycdjry 账号）；里面不能出现私下的账号、邮箱、歌、歌词和原片画面。
+
 ## 三点七、下载版（2026-12-21）
 
 - **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 通关音效.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
