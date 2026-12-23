@@ -6,6 +6,7 @@ import { Kit, craft, box, lathe, tube, mesh, tween, ease, held, once, canvasTex,
 import { makeBoulder } from 'models/rocks.js';
 import { groundMat } from '../engine/ground.js';
 import { midline, corners, sheet, ring, rng, wave, clamp, smooth, lerp, posAt, PI, TAU, S2 } from './land.js';
+import { ribbon } from './cord.js';
 import { SKY_GLSL, skyUniforms } from './sky.js';
 import { motes } from './air.js';
 import { memory, MEMORIES } from './pastel.js';
@@ -41,7 +42,7 @@ const RIVER_F = `#include <common>
     float far = length(vW - cameraPosition), e = abs(vU.x), lit = smoothstep(on.x + 0.6, on.x - 0.8, abs(vU.y - 92.0)) * on.y; if (lit < 0.01) discard;
     float s = vU.y * 1.05, q = 0.0; float red = 0.0; vec3 c = mix(vec3(0.012, 0.07, 0.13), vec3(0.02, 0.17, 0.26), texture2D(skN, vec2(vU.x * 0.22, s * 0.05 - skT * 0.05)).r), warm = mix(vec3(0.25, 0.95, 0.90), vec3(0.62, 0.55, 1.0), smoothstep(97.0, 102.0, vU.y)); c = mix(c, vec3(0.05, 0.03, 0.16), smoothstep(97.0, 102.0, vU.y));
     // strands of light, over and under each other as in a braid: they run with the water
-    for (int i = 0; i < 5; i++) { float f = float(i), ph = f * 2.399, x = 0.78 * sin(s * (0.62 + 0.05 * mod(f, 3.0)) + ph) * (0.55 + 0.45 * sin(s * 0.21 + f)), w = (0.010 + 0.010 * fract(f * 0.37)) * (i == 2 ? 1.0 + 3.4 * hu : 1.0), d = abs(vU.x - x), run = 0.55 + 0.45 * sin(s * 2.2 - skT * (2.0 + 0.5 * mod(f, 4.0)) + ph * 3.0), core = smoothstep(w * 1.6, w * 0.4, d), halo = exp(-d / (w * 6.0)); if (i == 2) red = clamp(core + halo * 0.6, 0.0, 1.0);
+    for (int i = 0; i < 5; i++) { float f = float(i), ph = f * 2.399, x = 0.78 * sin(s * (0.62 + 0.05 * mod(f, 3.0)) + ph) * (0.55 + 0.45 * sin(s * 0.21 + f)), w = (0.010 + 0.010 * fract(f * 0.37)) * (i == 2 ? 1.0 - 0.4 * hu : 1.0), d = abs(vU.x - x), run = 0.55 + 0.45 * sin(s * 2.2 - skT * (2.0 + 0.5 * mod(f, 4.0)) + ph * 3.0), core = smoothstep(w * 1.6, w * 0.4, d), halo = exp(-d / (w * 6.0)); if (i == 2) red = clamp(core + halo * 0.6, 0.0, 1.0);
       if (i == 2) core *= 1.0 - 0.55 * hu * smoothstep(0.30, 0.12, abs(fract(s * 1.5 + (vU.x - x) / w * 0.30) - 0.5));        // (in the fall it is the only thing left: a cord, one sees how it is laid)
       vec3 h = i == 2 ? vec3(1.0, 0.16, 0.10) : i == 4 ? vec3(1.0, 0.86, 0.62) : warm; c += h * (core * (0.16 + 0.5 * run) + halo * 0.13 * (0.3 + run)) * (i == 2 ? 1.0 + 0.7 * hu : 1.0 - 0.93 * hu); }
     float sp = texture2D(skN, vec2(vU.x * 2.2, s * 0.35 - skT * 0.22)).b; c += warm * smoothstep(0.74, 0.86, sp) * 0.5 * (1.0 - hu); c = mix(c, c * vec3(0.8, 0.5, 0.75), hu);
@@ -72,6 +73,8 @@ export function* cave(W) {
   altar(at.x + (dir ? 5.2 : -5.2), at.z + (dir ? -5.2 : 5.2), a, 0); altar(at.x + (dir ? -0.4 : 5.8), at.z + (dir ? 5.8 : -0.4), b, 1); for (const o of [a, b]) o.scale.setScalar(0.95);
   W.onTap(SAKE, () => { a.userData.react(); b.userData.react(); on.y = 1; }); W.each((beat) => { on.x = 0.3 + 30 * ease.inOut(clamp((beat - SAKE) / 7.4)); if (beat > 102) on.y = Math.min(on.y, 1 - smooth((beat - 102.4) / 1.4)); }); yield;
 
+  // in the fall the red strand is a real cord, thick, turning as it goes, close beside the line
+  { const pts = []; for (let b = 95; b <= 113; b += 0.3) { const q = L.bank(b, -5.2 + 1.6 * Math.sin(b * 0.9)); pts.push([q.x, 1.2 + 1.1 * Math.sin(b * 1.3) - 9 * smooth((96.4 - b) / 1.6), q.z]); } const c = ribbon(pts, { width: 0.42, sway: 0.3, name: 'the cord in the fall' }); W.add(c, 0, 0); W.each((b) => { c.visible = b > 95 && b < 104.2; }); } yield;
   // ---- where one falls: no cave and no sky, a whole round of chalk, drawn outward from the point we fall to. Dark blue
   // at first, then the rose of a morning comes through it from the middle
   { const u = { ...skyUniforms(), hu: hush, k: { value: held(new THREE.Vector2(0, 0)) } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: u, vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: CHALK_F }), o = mesh(new THREE.SphereGeometry(90, 40, 24), m, 0, 0, 0, false);
