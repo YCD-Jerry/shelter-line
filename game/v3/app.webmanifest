@@ -1,0 +1,15 @@
+{
+  "name": "Shelter",
+  "short_name": "Shelter",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#eed9cf",
+  "theme_color": "#eed9cf",
+  "icons": [
+    { "src": "ui/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ui/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

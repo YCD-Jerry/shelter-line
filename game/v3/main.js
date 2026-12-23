@@ -29,6 +29,7 @@ import { GRADE, LOOK } from './look.js';
 import { viewAt } from './camview.js';
 import { t, LANG, LANGS, setLang, applyDom, stageName } from './i18n.js';
 import { countTo, loadTo, paint, openPage, drawPlaces, gemCount, standCrowns, showBars } from './ui.js';      // (the look of the screens)
+import { keepOffline, canPin } from './offline.js';      // (the page as an app on a home screen)
 
 const Q = new URLSearchParams(location.search);
 const PERFECT_KEY = 'shelter.perfect';                       // one perfect clear by hand: opens two skins and auto play
@@ -385,7 +386,7 @@ function tapAt(bt, hand = false) {
 // ---------------------------------------------------------------- music and flow
 const music = new Music(chart, { mute: MUTE, localUrl: '../../audio/shelter_film_version.mp3' });
 let state = 'title', since = performance.now(), silent = MUTE;
-const NOSONG = 'nosong' in document.documentElement.dataset;      // (the public downloads, pack/stage.py: no song inside, and nobody is asked for one; the beat runs on the page's own clock)
+const NOSONG = 'nosong' in document.documentElement.dataset;      // (a packed app without the song, pack/stage.py: its settings do not speak of a file)
 const look = { exposure: 1, bloom: 0.55, thr: 1.0, vig: 0.3, sat: 1.0, aces: 0.35, con: 1.03, lift: 0, flash: 0, fade: 0, fail: 0, tint: [1, 1, 1], leak: 0, leakD: new THREE.Vector3(1, 0, 0), leakC: GRADE.leakC, grain: 0.022 };
 look.ao = aoFor(SET.q);
 // choosing where to start (Jerry 2026-12-21 07:11: once he has passed the whole level once, he may start anywhere).
@@ -410,7 +411,6 @@ function showBest() {                                  // the title's own line o
   { const at = CROWNS.map(c => atPct(c.beat)); standCrowns(row.firstChild, at, at.map(p => p <= v)); }
 }
 function ready() {
-  for (const id of ['pickLabel', 'silent']) $(id).style.display = 'none';
   $('pickMenu').classList.remove('live');
   compiled.then(() => { $('hint').style.display = ''; $('mainMenu').classList.add('live'); showBest(); });
 }
@@ -423,22 +423,21 @@ const setLoad = loadTo;
 await newRun(null, k => setLoad(0.08 + 0.47 * k)); setLoad(0.55);
 // every place's shaders are built before the start (The Starry Flight does the same): nothing stutters when a scene
 // comes in for the first time (where the browser can, in the background: the title stays smooth)
-let loaded = false; const compiled = prepare(k => setLoad(0.55 + 0.45 * k)).then(() => { loaded = true; setLoad(1); });
+let loaded = false; const compiled = prepare(k => setLoad(0.55 + 0.45 * k)).then(() => { loaded = true; setLoad(1); keepOffline(); });
 const CREDIT = 'credit';   // (Jerry 2026-12-21: only the credit, never the file's name)
 if (MUTE) { setStatus('mute'); ready(); }
 else {
   const found = await finding;
   if (found) { setStatus(CREDIT); ready(); }
-  else if (NOSONG) { silent = true; setStatus('noMusic'); ready(); }
-  else { setStatus('pickStatus'); $('pickLabel').style.display = ''; $('silent').style.display = ''; $('pickMenu').classList.add('live', 'now'); }
+  else { silent = true; setStatus('noMusic'); ready(); }       // no song: play without it, on the page's own clock; nobody is stopped to choose a file (Jerry 2026-12-22 19:26)
+  $('songRow').hidden = $('songNote').hidden = NOSONG || !!music.own;      // (who has the song may add it in the settings: it stays on the device)
 }
 $('file').addEventListener('change', async e => {
-  const f = e.target.files[0]; if (!f) return;
-  const bytes = await f.arrayBuffer();
-  try { await music.useBytes(bytes); music.save(f.name, bytes); setStatus(CREDIT); silent = false; ready(); }
-  catch (err) { setStatus('badFile'); }
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const say = k => { const n = $('songNote').firstElementChild; n.dataset.i18n = k; n.textContent = t(k); };
+  try { const bytes = await f.arrayBuffer(); await music.useBytes(bytes); music.save(f.name, bytes); silent = false; say('songOk'); }
+  catch (err) { say('badFile'); }
 });
-$('silent').addEventListener('click', e => { e.stopPropagation(); silent = true; setStatus('noMusic'); ready(); });
 // the result card, as in the official levels (Jerry 2026-12-21): the percentage, a bar with the three crowns on it (lit
 // when taken), the memory shards, and two round buttons: revive from the crown (or the last revive point), and start over
 for (const id of ['retryBtn', 'reviveBtn', 'cardPlaces', 'cardHome']) $(id).addEventListener('pointerdown', e => e.stopPropagation());
@@ -756,6 +755,7 @@ document.addEventListener('fullscreenchange', updateFullscreen);
 updateFullscreen();
 if (!(COARSE && navigator.vibrate)) $('vibRow').style.display = 'none';      // (only where the phone can buzz)
 if (!document.fullscreenEnabled) $('fsRow').style.display = 'none';           // (iPhone Safari has no full screen for pages)
+$('pinRow').hidden = !canPin;                                               // (but a page on the home screen is full screen)
 $('fpsTag').style.display = SET.fps ? '' : 'none';
 { let armed = 0; $('clearBtn').addEventListener('click', e => { e.stopPropagation(); const b = $('clearBtn');
   if (Date.now() - armed > 3000) { armed = Date.now(); b.textContent = t('clearSure'); return; }

@@ -6,7 +6,7 @@
 The picture: the pink line takes its two turns and goes in at a lit door. It is drawn by render.mjs. Writes:
   shelter.ico, icon-256.png, icon-512.png   Windows: rounded square, 16-256 px (16-24 px use a simpler drawing)
   android/                                  launcher icons: square, round, adaptive (picture + one-colour version)
-  game/v3/ui/icon-48.png, icon-180.png      the web page: browser tab, phone home screen
+  game/v3/ui/icon-48.png, icon-180.png, icon-512.png   the web page: browser tab, home screen, app
 """
 import os
 import subprocess
@@ -68,6 +68,7 @@ def main():
 
     cut(tile, 48, .22).save(os.path.join(UI, 'icon-48.png'))
     tile.resize((180, 180), Image.LANCZOS).save(os.path.join(UI, 'icon-180.png'))      # iPhones round it themselves
+    cut(tile, 512, .22).save(os.path.join(UI, 'icon-512.png'))                         # app.webmanifest: the page as an app
     print('icons written to', HERE)
 
 

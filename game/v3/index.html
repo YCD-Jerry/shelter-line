@@ -6,6 +6,12 @@
 <meta name="theme-color" content="#eed9cf">
 <link rel="icon" type="image/png" sizes="48x48" href="./ui/icon-48.png">
 <link rel="apple-touch-icon" href="./ui/icon-180.png">
+<!-- on a home screen it is an app of its own (offline.js) -->
+<link rel="manifest" href="app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shelter">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Shelter</title>
 <style>
   html:not([data-words]) :is([data-i18n], #hint, #pauseBtn) { visibility: hidden; }   /* (i18n.js fills them in the player's own language first) */
@@ -68,7 +74,6 @@
   @keyframes loadCreep { from { transform: translateX(-98%); } to { transform: translateX(-58%); } }
   .status { font-weight: 400; font-size: 14px; letter-spacing: .1em; max-width: 30em; word-break: auto-phrase; text-wrap: balance; } #pickMenu .status { letter-spacing: .04em; }
   #pickMenu { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 90vw; } #pickMenu:not(.live) { display: none; } #title:not(.loaded) #pickMenu { visibility: hidden; } #pickMenu .status { margin-bottom: 16px; } .loaded #pickMenu .status:empty { display: none; }
-  .pill { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 6px 28px; border: 1.5px solid rgba(255,255,255,.82); border-radius: 24px; background: rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); letter-spacing: .06em; cursor: pointer; transition: background .2s; } .pill:hover { background: rgba(255,255,255,.22); }
   #mainMenu { display: flex; flex-direction: column; align-items: center; opacity: 0; visibility: hidden; } #title.loaded #mainMenu.live { opacity: 1; visibility: visible; animation: fade .9s ease; } @keyframes fade { from { opacity: 0; } } #title:has(#pickMenu.live) #mainMenu:not(.live) { display: none; }
   #startBtn { min-height: 56px; padding: 0 28px; pointer-events: auto; } #startBtn .hint { font-size: 17px; letter-spacing: .2em; margin-right: -.2em; } html:not([lang^=zh]) #startBtn .hint { letter-spacing: .1em; margin-right: -.1em; }
   #bestRow { display: flex; flex-direction: column; align-items: center; padding-top: 42px; } #bestRow:empty { display: none; } .facts { display: flex; justify-content: center; gap: 0 22px; font-weight: 300; font-size: 14px; letter-spacing: .1em; } #bestRow .facts { margin-top: 13px; }
@@ -151,7 +156,7 @@
   @media (orientation: portrait) {
     #title { padding-top: calc(var(--st) + 17vh); } #word { font-size: min(76px, 12.4vw); letter-spacing: .3em; margin-right: -.3em; } .sub { margin-top: 20px; font-size: min(15px, 3.8vw); } html[lang=ja] .sub { letter-spacing: .06em; } html[lang=ja] .sub > span { margin-right: 0; }
     #dock { bottom: calc(var(--sb) + 78px); } .side { margin-top: 24px; } .foot > div:first-child { left: 0; right: 0; justify-content: center; font-size: 11.5px; } .foot .link { font-size: 11.5px; } .foot > .lang { top: calc(var(--st) + 10px); bottom: auto; right: calc(var(--sr) + 10px); color: var(--plum); text-shadow: none; } .atplace .foot > .lang { color: #fff; }
-    #pickLabel { font-size: min(15px, 4vw); padding: 6px 20px; } .trio { margin-top: 40px; } .num { font-size: 80px; } #card .facts { flex-direction: column; gap: 8px; }
+    .trio { margin-top: 40px; } .num { font-size: 80px; } #card .facts { flex-direction: column; gap: 8px; }
     #autoBar { flex-wrap: wrap; padding: 6px 22px; gap: 2px 12px; } #autoBar input { flex-basis: 60%; } #autoBar .seg { width: 100%; justify-content: space-between; } #autoBar .seg button { flex: 1; } body.auto:not([data-bars=never]) #pause { padding-bottom: calc(var(--sb) + 130px); }
   }
   @media (max-width: 560px) { #sheet, #sheet[data-page=places] { height: 100%; border-radius: 0; box-shadow: none; padding: calc(var(--st) + 8px) 22px 0; } #sheetBody { margin: 0 -22px; padding-left: 22px; padding-right: 22px; } #stages { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; } .seg button { padding: 0 10px; min-width: 36px; } .row { gap: 10px; } }
@@ -221,6 +226,7 @@
 <link rel="modulepreload" href="zone_sakura.js">
 <link rel="modulepreload" href="zone_street.js">
 <link rel="modulepreload" href="zone_city.js">
+<link rel="modulepreload" href="offline.js">
 <link rel="modulepreload" href="../engine/audio.js">
 <link rel="modulepreload" href="../engine/post.js">
 <link rel="modulepreload" href="models_bear.js">
@@ -242,8 +248,6 @@
       <div id="loadBox" class="pass"><span class="status" data-i18n="loading">戴上耳机，效果更好</span><div id="load" class="run"><div id="loadFill" class="fill"></div></div></div>
       <div id="pickMenu">
         <div id="status" class="status pass"></div>
-        <label id="pickLabel" class="pill" style="display:none"><span data-i18n="pick">选择 Shelter 的音乐文件</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label>
-        <button id="silent" class="link" style="display:none" data-i18n="silent">先不放音乐，直接玩</button>
       </div>
       <div id="mainMenu" class="menu pass"><button id="startBtn"><div id="hint" class="hint pass" style="display:none">点击屏幕开始</div></button><div id="bestRow" class="pass"></div></div>
     </div>
@@ -295,6 +299,8 @@
         <div class="srow"><div><label for="lat" data-i18n="latency">声音延迟</label><b id="latV">0 ms</b></div><input id="lat" type="range" min="-100" max="300" step="5"></div>
         <div class="note" data-i18n="latNote">戴蓝牙耳机、总觉得点了却算晚时，往右调。</div>
         <button id="calBtn" class="ob wide">跟着节拍点 8 下，自动测</button>
+        <div class="row" id="songRow" hidden><span data-i18n="song">音乐文件</span><label class="ob"><span data-i18n="songPick">选择</span><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg"></label></div>
+        <div class="note" id="songNote" hidden><span data-i18n="songNote">有短片版《Shelter》的音乐文件，可以加进来，以后自动播放。文件只留在你的设备上。</span></div>
       </div>
       <div data-pane="skins" hidden>
         <div id="skinSeg"><button data-v="glow"><span data-i18n="sk_glow">发光</span></button><button data-v="plain"><span data-i18n="sk_plain">朴素</span></button><button data-v="flow"><span data-i18n="sk_flow">流光</span></button><button data-v="phones"><span data-i18n="sk_phones">耳机</span></button></div>
@@ -308,6 +314,7 @@
         <div class="row"><span data-i18n="calm">减少闪烁</span><button id="calmBtn" class="tog"></button></div>
         <div class="note" data-i18n="calmNote">部分场景有闪光，对光敏感请打开。</div>
         <div class="row" id="fsRow"><span data-i18n="full">全屏</span><button id="fsBtn" class="tog"></button></div>
+        <div class="row" id="pinRow" hidden><span style="font-weight:300;font-size:13px;color:var(--soft)" data-i18n="pin">全屏玩：点浏览器的分享，选“添加到主屏幕”，再从主屏幕打开。</span></div>
         <div class="row"><span data-i18n="fps">显示帧率</span><button id="fpsBtn" class="tog"></button></div>
       </div>
       <div data-pane="about" class="about" hidden>

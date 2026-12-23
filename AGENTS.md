@@ -212,6 +212,11 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **Windows 和安卓的下载版：** `pack/` 把 game/v3 原样装进 Windows 一键安装包（Electron 45，装到用户目录，不要管理员权限）和安卓 APK（全屏 WebView，安卓 7 以上）。一条命令 `pack/build.sh 歌.mp3 通关音效.mp3 版本号`，成品在 `pack/out/`；工具、签名和外壳做了什么见 `pack/README.md`。游戏代码一行没改，改完游戏重新打包就是新版。
 - **公开的下载版不带歌，也不问玩家要音乐文件（Jerry 2026-12-22 19:26：“就推没有带歌的吧，也不需要让玩家选了，就没声音就没声音吧，后面我再自己想想办法”）：** 版权方还没有回复，不算同意；MIT 协议只管我们自己写的代码。GitHub Releases 上只放 `pack/build.sh - 通关音效.mp3 版本号` 打的包：打开就能玩，没有音乐，节拍照旧，通关音效还在。带歌的包只给 Jerry 自己装。仓库里从来不放音频文件。
+- **苹果设备用网页版（Jerry 2026-12-23）：** iPhone、iPad、Mac 没有安装包，玩 https://ycd-jerry.github.io/shelter-line/game/v3/ ，在 Safari 里“添加到主屏幕”（Mac 是“添加到程序坞”），就有图标、全屏、断网也能打开。要系统 16.4 以上。不做 .ipa 和 .dmg：没有每年付费的苹果开发者账号，别人装不上。
+  - `app.webmanifest` 是名字和图标；`offline.js` 在世界建好以后把游戏存到设备上；`sw.js` 有网时照常拿最新的，断网才用存的那份。新加文件不用登记，会自动存。下载版和嵌在别的页面里时不启用。
+  - 网页版没找到歌就直接无音乐开始，不拦着玩家选文件；“设置 → 声音”里有一行可以自己加。`?song` 之类的参数没有。
+  - iPhone 的静音开关会关掉网页的声音，`audio.js` 用 `navigator.audioSession` 声明在放音乐。
+  - 自检用苹果同款内核：Ubuntu 上 `apt install webkit2gtk-driver`，用 WebKitWebDriver 打开 MiniBrowser。
 - **图标（Jerry 2026-12-22 17:41：“把我们的 icon 设计好看一点”）：** 粉线拐两个弯，走进一扇亮着的门，紫色底；没有星星、方块、太阳这些小零碎。用 `pack/icon/make_icon.py` 重画，下载版和网页标签页共用。
 - **安卓签名：** 正式钥匙在 Claude 的 Shelter project 文件夹 `pack-keys/`（不进仓库）。每一版都用它签，版本号每次往上加，手机才能直接覆盖升级、记录不丢。
 
