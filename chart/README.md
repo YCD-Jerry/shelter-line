@@ -198,5 +198,5 @@ Jerry 定的：打点不能猜，要有主奏乐器的谱子，也要有每个�
 ## 改谱面的网页（`chart/editor/index.html`，2026-12-23）
 
 边听边改：点竖条删、点空处加、拖圆点挪、多选、微调 10 毫秒、吸附节拍、撤销重做，自动保存。旁边要放 `song.mp3`（不进仓库）和 `drafts.js`：
-`const CHART={id, t:[秒], k:[0 唱词 / 1 乐器], snap:[[秒, 1 整拍 / 0 其他]]}`。
+`const CHART={id, t:[秒], k:[0 唱词 / 1 音符 / 2 鼓], ev:[[秒, w 字 / m 音符 / h 较轻的音 / d 鼓, 说明, 短名]], snap:[[秒, 1 整拍 / 0 其他]]}`，由 `score/14_name_every_tap.py` 生成。
 做成私人网页（claude.ai artifact，声明 `db`）时，改动存在 `edits/<id>`：`cut` 删掉的序号，`moved` 挪动的，`added` 新加的秒数。歌的总字节数写在页面里（只用来显示载入进度）。
