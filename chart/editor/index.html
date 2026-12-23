@@ -45,7 +45,7 @@ button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
-<header><h1>梦灯笼 · 改谱面</h1><p>点竖条删掉，点空处加一下，按住圆点拖着挪</p></header>
+<header><h1>梦灯笼 · 改谱面</h1><p>点竖条删掉，点空心圈恢复，点空处加一下，按住圆点拖着挪</p></header>
 <div id="stage"><canvas id="c"></canvas><div id="count"><b id="n">0</b><span id="of">正在载入歌曲</span></div></div>
 <div id="strip"><canvas id="s"></canvas></div>
 <div id="why" aria-live="off"></div>
@@ -109,14 +109,14 @@ function strip(t){
   g.fillStyle='#fff';g.fillRect(x0-1,0,2,h);
 }
 function all(t){
-  const[g,w,h]=fit($('a')),ts=V[v].t;g.fillStyle='#ff9dbb59';for(const s of ts)g.fillRect(16+s/DUR*(w-32),h*.28,1,h*.44);g.fillStyle='#ffffffb3';for(const p of P)if(p.off||p.id>=ORIG.length||p.t!==ORIG[p.id])g.fillRect(16+p.t/DUR*(w-32)-.5,h*.1,1.5,h*.14);
+  const[g,w,h]=fit($('a')),ts=V[v].t;g.fillStyle='#ff9dbb59';for(const s of ts)g.fillRect(16+s/DUR*(w-32),h*.28,1,h*.44);g.fillStyle='#ffffffb3';for(const p of P)if(p.off!==DROP.has(p.id)||p.id>=ORIG.length||p.t!==ORIG[p.id])g.fillRect(16+p.t/DUR*(w-32)-.5,h*.1,1.5,h*.14);
   g.fillStyle='#fff';g.fillRect(16+t/DUR*(w-32)-1,4,2,h-8);
 }
 const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 let last=[],told=null;
 function loop(){const t=now();if(src&&t>=DUR)stop();
   if(src&&clicks){const ts=V[v].t;while(next<ts.length&&ts[next]<t+.12*rate){if(ts[next]>=t-.01)tick(t0+(ts[next]-at)/rate);next++}}
-  {const p=hot&&!hot.off?hot:live().filter(p=>p.t<=t+.01).pop();const x=p?p.id+'|'+p.t:'';if(x!==told){told=x;$('why').textContent='';if(p){const b=document.createElement('b');b.textContent='第 '+(live().indexOf(p)+1)+' 下 '+clock(p.t);$('why').append(b,tell(p))}}}
+  {const p=hot||live().filter(p=>p.t<=t+.01).pop();const x=p?p.id+'|'+p.t+p.off:'';if(x!==told){told=x;$('why').textContent='';if(p){const b=document.createElement('b');b.textContent=(p.off?'没打 ':'第 '+(live().indexOf(p)+1)+' 下 ')+clock(p.t);$('why').append(b,tell(p))}}}
   const k=[t,rev,hot&&hot.id,box,zoom,innerWidth,innerHeight,peaks.length].join();if(k!==last){last=k;stage(t);strip(t);all(t);$('n').textContent=idx(V[v].t,t);$('time').textContent=mm(t)+' / '+mm(DUR)}
   requestAnimationFrame(loop)}
 let ticks=[];
@@ -133,10 +133,11 @@ const EV=CHART.ev,why=p=>{const own=p.id<ORIG.length&&p.t===ORIG[p.id]&&CHART.k[
   return o.sort((a,b)=>own.indexOf(a[1])-own.indexOf(b[1])||Math.abs(a[0]-p.t)-Math.abs(b[0]-p.t)).filter((e,j,l)=>l.findIndex(x=>x[2]===e[2])===j)},evT=EV.map(e=>e[0]);
 const tell=p=>{const o=why(p);return o.length?o[0][2]+(o.length>1?'；同时有'+o.slice(1,3).map(e=>e[2].replace(/（.*?）/,'')).join('、'):''):'说不出对应哪个音'};
 const clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0');
-let P=ORIG.map((t,id)=>({id,t,off:false})),sel=new Set(),rev=0,old=[],fwd=[],store=null,timer=0,busy=false,stamp=0,early=false,snapOn=true,many=false;
+const DROP=new Set(CHART.drop);   // 一开始就没打的音，留着空心记号
+let P=ORIG.map((t,id)=>({id,t,off:DROP.has(id)})),sel=new Set(),rev=0,old=[],fwd=[],store=null,timer=0,busy=false,stamp=0,early=false,snapOn=true,many=false;
 const live=()=>P.filter(p=>!p.off),copy=()=>P.map(p=>({...p})),round=t=>Math.round(t*1000)/1000;
-const say=x=>{const d=P.filter(p=>p.off).length,a=P.filter(p=>p.id>=ORIG.length).length,m=P.filter(p=>!p.off&&p.id<ORIG.length&&p.t!==ORIG[p.id]).length;
-  $('say').textContent=[d&&`删了 ${d} 下`,a&&`加了 ${a} 下`,m&&`挪了 ${m} 下`].filter(Boolean).concat(d||a||m?[]:['还没有改']).concat(x||[]).join('，')};
+const say=x=>{const d=P.filter(p=>p.off&&!DROP.has(p.id)).length,b=P.filter(p=>!p.off&&DROP.has(p.id)).length,a=P.filter(p=>p.id>=ORIG.length).length,m=P.filter(p=>!p.off&&p.id<ORIG.length&&p.t!==ORIG[p.id]).length;
+  $('say').textContent=[d&&`删了 ${d} 下`,b&&`恢复了 ${b} 下`,a&&`加了 ${a} 下`,m&&`挪了 ${m} 下`].filter(Boolean).concat(d||a||b||m?[]:['还没有改']).concat(x||[]).join('，')};
 function show(){P.sort((a,b)=>a.t-b.t);V[0].t=live().map(p=>p.t);paths[0]=build(V[0].t);rev++;$('of').textContent='共 '+V[0].t.length+' 下';
   $('undo').disabled=!old.length;$('again').disabled=!fwd.length;$('del').disabled=$('left').disabled=$('right').disabled=!P.some(p=>sel.has(p.id)&&!p.off)}
 const pack=()=>({cut:P.filter(p=>p.off).map(p=>p.id).sort((a,b)=>a-b),times:P.filter(p=>p.off).map(p=>ORIG[p.id]),moved:P.filter(p=>!p.off&&p.id<ORIG.length&&p.t!==ORIG[p.id]).map(p=>({id:p.id,from:ORIG[p.id],to:p.t})),added:P.filter(p=>p.id>=ORIG.length).map(p=>p.t),of:ORIG.length,at:stamp});
@@ -159,8 +160,8 @@ async function recall(){let mine=null,theirs=null,s=null;try{mine=JSON.parse(loc
   if(mine&&!early){P=unpack(mine);stamp=mine.at;show()}
   try{const db=window.claude&&claude.use?await late(claude.use('db'),60000):null;if(db){s=db.doc('edits/'+CHART.id);const q=await late(s.get(),10000);if(q.exists)theirs=q.data();else if(q.metadata&&q.metadata.fromCache)s=null}}catch{s=null}
   if(theirs&&(!mine||theirs.at>=mine.at)&&!early){P=unpack(theirs);stamp=theirs.at;show()}
-  else if(theirs&&early&&!mine){const o=unpack(theirs),now=new Map(P.map(p=>[p.id,p]));let n=2000;P=o.map(p=>{const c=now.get(p.id);return p.id<ORIG.length&&c&&(c.off||c.t!==ORIG[p.id])?c:p}).concat(P.filter(p=>p.id>=ORIG.length&&!o.some(x=>Math.abs(x.t-p.t)<.04)).map(p=>({...p,id:n++})));show()}
-  store=s;if(!s)say('现在只存在这台设备里');else if(early||(mine&&(!theirs||mine.at>theirs.at)))send();else say(P.some(p=>p.off||p.id>=ORIG.length||p.t!==ORIG[p.id])?'都还在':'')}
+  else if(theirs&&early&&!mine){const o=unpack(theirs),now=new Map(P.map(p=>[p.id,p]));let n=2000;P=o.map(p=>{const c=now.get(p.id);return p.id<ORIG.length&&c&&(c.off!==DROP.has(p.id)||c.t!==ORIG[p.id])?c:p}).concat(P.filter(p=>p.id>=ORIG.length&&!o.some(x=>Math.abs(x.t-p.t)<.04)).map(p=>({...p,id:n++})));show()}
+  store=s;if(!s)say('现在只存在这台设备里');else if(early||(mine&&(!theirs||mine.at>theirs.at)))send();else say(P.some(p=>p.off!==DROP.has(p.id)||p.id>=ORIG.length||p.t!==ORIG[p.id])?'都还在':'')}
 $('lists').onclick=()=>{stop();const o=$('rows');o.textContent='';live().forEach((p,i)=>{const b=document.createElement('button');for(const x of[i+1,clock(p.t),tell(p)]){const c=document.createElement('span');c.textContent=x;b.append(c)}if(!why(p).length)b.className='no';b.onclick=()=>{$('list').close();sel=new Set([p.id]);seek(p.t);show()};o.append(b)});$('list').showModal()};$('shut').onclick=()=>$('list').close();
 show();recall();$('undo').onclick=undo;$('again').onclick=again;
 // 加一下：放着歌时加在耳朵听到的那一刻，停着时加在白线上
