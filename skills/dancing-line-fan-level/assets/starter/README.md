@@ -59,6 +59,6 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 
 ## 网址参数
 
-`?mute` 不出声，`?auto` 自己跑，`?from=9` 从第 9 小节，`?at=40` 停在第 40 拍，`?fixed` 不自动降画质，`?debug` 报着色器错误。自查工具靠它们和 `window.__review`（`scripts/README.md`）。
+`?mute` 不出声，`?auto` 自己跑，`?from=9` 从第 9 小节，`?at=40` 停在第 40 拍，`?fixed` 不自动降画质，`?guide` 开着引导线，`?debug` 报着色器错误。自查工具靠它们和 `window.__review`（`scripts/README.md`）。
 
 字体 Jost（SIL OFL）和 Three.js（MIT）的许可在 `vendor/`。

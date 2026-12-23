@@ -161,7 +161,7 @@ export class World {
   keys() {
     const K = this.K = [], col = (c) => new THREE.Color(c);
     this.places.forEach((q, i) => q.keys.forEach(([b, L, f], j) => {
-      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95], film: film({ hor: L.air, mid: L.top ?? L.air, zen: L.top ?? L.air, ...L.film }), con: L.con ?? 1 }, F = finish(f);
+      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95], film: film({ hor: L.air, mid: L.top ?? L.air, zen: L.top ?? L.air, ...(L.film || { cum: 0, high: 0, disc: 0 }) }), con: L.con ?? 1 }, F = finish(f);
       if (i && !j) { const w = K[K.length - 1]; K.push([at - this.fronts[i - 1].B, w[1], w[2]], [at + this.fronts[i - 1].A, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
     }));
     const e = K[K.length - 1]; K.push([1e9, e[1], e[2]]); setFinishes(K.map(k => [k[0], k[2]]));
