@@ -1,8 +1,8 @@
 // Trees for the hills, by the hundred: a crown of a few lumps with light on their tops, two or three hundred triangles each.
 // Never nearer than about thirty metres; tiny: a third of that, for those beyond a hundred.
 import * as THREE from 'three';
-import { Strips, mesh, mat, clamp, setWind } from 'models/core.js';
-import { rng, TAU } from './land.js';
+import { Strips, mesh, mat, clamp, setWind, held } from 'models/core.js';
+import { rng, TAU, smooth } from './land.js';
 import { skyUniforms } from './sky.js';
 
 const lump = (R, seed, fine = 1, flat = 0.85) => { const G = new THREE.IcosahedronGeometry(1, fine), p = G.attributes.position, r = rng(seed), a = r() * 9, b = r() * 9; G.setAttribute('normal', p.clone()); for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), k = R * (1 + 0.15 * Math.sin(x * 6 + a) * Math.sin(y * 6 + b) + 0.1 * Math.sin(z * 9 + x * 7 + a)); p.setXYZ(j, x * k, y * k * flat, z * k); } return G; };
@@ -19,9 +19,11 @@ export function farFir(seed = 1, { hue = 0.38, sat = 0.34, light = 0.27, tiny = 
 }
 
 // Mountains at the end of the world: three ranges one behind the other, each paler; only their upper edges come out of the haze
-export function ranges(W, x, z, y, list = [[305, 30, 0.62, 2], [345, 46, 0.44, 5], [385, 66, 0.28, 9]]) {
+// They come up out of the haze over the last beat before `from` (the front of a new place does not reach so far in time)
+export function ranges(W, x, z, y, from, list = [[305, 30, 0.62, 2], [345, 46, 0.44, 5], [385, 66, 0.28, 9]]) {
+  const k = held({ value: 0 }); W.each((b) => { k.value = smooth((b - from + 1) / 1.1); });
   for (const [R, hh, tint, sd] of list) { const n = 420, P = [], U = [], I = []; for (let i = 0; i <= n; i++) { const a = i / n * TAU, u = a * R / 60, N = (k, o) => 0.5 + 0.5 * Math.sin(a * k + o + 1.3 * Math.sin(a * k * 0.5 + o * 2)), peak = 1 - Math.abs(2 * N(7, sd) - 1), y = hh * (0.22 + 0.5 * peak * N(3, sd * 1.7) + 0.2 * (1 - Math.abs(2 * N(23, sd) - 1)) + 0.06 * N(61, sd) + 0.03 * N(131, sd)); P.push(Math.cos(a) * R, -34, Math.sin(a) * R, Math.cos(a) * R, y, Math.sin(a) * R); U.push(0, 0, 1, y / hh); if (i < n) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, clipping: true, uniforms: { ...skyUniforms(), tint: { value: tint } }, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying float vY; void main() { vY = position.y; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: 'varying float vY; uniform float tint; uniform vec3 skHor, skZen, skSh;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\n vec3 c = mix(skHor, mix(skSh, skZen, 0.6) * 0.62, tint * smoothstep(-16.0, 34.0, vY)); gl_FragColor = vec4(c, 1.0); }' });
-    const o = new THREE.Mesh(g, m); o.name = 'far ranges'; o.frustumCulled = false; W.add(o, x, z, { y }); }
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, clipping: true, transparent: true, uniforms: { ...skyUniforms(), k, tint: { value: tint } }, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying float vY; void main() { vY = position.y; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: 'varying float vY; uniform float tint, k; uniform vec3 skHor, skZen, skSh;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>\n vec3 c = mix(skHor, mix(skSh, skZen, 0.6) * 0.62, tint * smoothstep(-16.0, 34.0, vY)); if (k < 0.004) discard; gl_FragColor = vec4(c, k); }' });
+    const o = new THREE.Mesh(g, m); o.name = 'far ranges'; o.frustumCulled = false; o.renderOrder = -R / 1000; W.add(o, x, z, { y }); o.userData.clip = o.userData.clip.slice(1); }
 }

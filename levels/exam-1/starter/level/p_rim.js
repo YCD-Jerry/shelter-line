@@ -28,7 +28,7 @@ export function* rim(W) {
   const CB = L.bank(MID, 80), c0 = L.mid(MID), S = 360, x0 = c0.x - S / 2 - 36, z0 = c0.z - S / 2 + 36;
   sheet(W, { x0, z0, w: S, d: S, step: 2.75, h: y, tone, mat: swardMat(CRAG), name: 'crater rim' }); yield;
   const sea = cloudSea(760, { step: 6, high: 11, hole: [CB.x, CB.z, 82, 0] }); sea.material.clipping = false; W.add(sea, c0.x + 60, c0.z + 60, { y: -16 });
-  ranges(W, c0.x + 40, c0.z + 40, -8);
+  ranges(W, c0.x + 40, c0.z + 40, -8, 104);
   // it is there before the hill is: whoever falls out of the chalk falls toward cloud, and the crest comes up through it
   W.each((b) => { sea.visible = b > 101.6 && b < B1 + 1.5; const t = clamp((b - 101.8) / 2.4); sea.position.y = -16 - 60 * (1 - t) ** 2; sea.material.uniforms.cO.value.w = smooth((b - 105.6) / 5); });        // (and when we stand on it the cloud sinks away on the right: the bowl) yield;
 
