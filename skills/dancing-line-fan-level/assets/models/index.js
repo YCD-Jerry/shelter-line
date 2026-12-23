@@ -37,7 +37,7 @@ const ROWS = {
     ['potPalm', '盆栽棕榈', [2.3, 2.1, 2.2], 3604],
     ['reeds', '芦苇菖蒲', [1.5, 1.5, 1.7], 1172, { iris: false }],
     ['silverGrass', '芒草', [2.3, 2.1, 2], 844],
-    ['tree', '阔叶树', [7.7, 8.3, 7.4], 14346, { height: 7, style: ['round', 'tall'], far: false }],
+    ['tree', '阔叶树', [7.7, 8.3, 7.4], 14346, { height: 7, style: ['round', 'tall', 'wild'], far: [0, 1, 2] }],
   ],
   rocks: [
     ['boulder', '大石头', [3.5, 1.6, 2.9], 1524, { size: 1.2, lies: ['moss', 'sand', 'snow', 'bare'] }],

@@ -123,7 +123,7 @@ export function* garden(W) {
   bl.forEach((l, i) => W.many(sprig('rose', 5 + i), l, { shadow: false }));
   const hedge = []; for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const x = GATE.x + s * (5.4 + i * 2.3); hedge.push([x, land(x, GATE.z), GATE.z + (r() - 0.5) * 0.8, r() * 6, 1.6 + r() * 0.3]); } W.many(M.makeBush({ seed: 2 }), hedge);
   for (const s of [-1, 1]) { const x = GATE.x + s * 9, z = GATE.z + 7; W.add(M.makeCherry({ seed: 2 + s, height: 8.4 }), x, z, { y: land(x, z) }); }
-  const shine = glow(0xffe6b0, 30, 0.75); shine.position.set(GATE.x, 5, GATE.z + 9); const sh = new THREE.Group(); sh.add(shine); W.add(sh); const spill = mesh(new THREE.PlaneGeometry(16, 34).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffdf9c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), GATE.x, 0.1, GATE.z - 1, false); spill.name = 'gate light'; W.add(spill, GATE.x, GATE.z - 1, { y: 0.1 }); yield;
+  const shine = glow(0xffe6b0, 22, 0.35); shine.position.set(GATE.x, 5, GATE.z + 9); const sh = new THREE.Group(); sh.add(shine); W.add(sh); const spill = mesh(new THREE.PlaneGeometry(16, 34).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffdf9c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), GATE.x, 0.1, GATE.z - 1, false); spill.name = 'gate light'; W.add(spill, GATE.x, GATE.z - 1, { y: 0.1 }); yield;
 
   // ---- the wood: plainer the farther off, crown against crown, up the hills and round the end; bushes along its foot
   const wood = [[1, 1], [2, 1], [3, 2], [4, 2], [5, 2], [6, 2]].map(([seed, far]) => [M.makeTree({ seed, height: 8.4, style: 'wild', far }), []]), foot = [];

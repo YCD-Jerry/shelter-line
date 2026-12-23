@@ -33,7 +33,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 工具 | 做什么 | 用法 |
 |---|---|---|
 | `stills.cjs` | 任意拍的截图，带数字 | `node stills.cjs --url URL --beats 12,40.5,0-32:4 --out shots/a_ [--portrait]` |
-| `glance.cjs` | 全关的灰色小图：线是不是第一眼。红框是最抢眼的别处；顺便查黑块（NaN） | `node glance.cjs --url URL --out shots/g_` |
+| `glance.cjs` | 全关的灰色小图：线是不是第一眼（红框是最抢眼的别处）；画面是不是被白雾洗淡、白得什么都没有；顺便查黑块（NaN） | `node glance.cjs --url URL --out shots/g_` |
 | `motion.cjs` | 一小段连成一排小图（`--cols` 一行几张，`--keep` 留下单张）；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
 | `lab.cjs` | 单个模型：正面、镜头的高度、近看，加尺寸和三角形数 | `node lab.cjs --url http://localhost:8765/ --ids armchair --out shots/lab` |
 | `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续 | `node screens.cjs --url URL --out shots/ui_` |
@@ -59,6 +59,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `layout.cjs` | 有没有东西压在路上；皇冠标识和百分号有没有浮空、半埋、被线压住；东西有没有悬在边缘外；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
 | `weigh.cjs` | 三角形、绘制次数、显存，最重的那一拍重在哪 | `node weigh.cjs --url URL` |
 | `camsim.mjs` | 不开浏览器，一秒扫完全关的镜头 | `node camsim.mjs camera.example.mjs --runs` |
+| `moment.cjs` | 大场面立不立得住：前后各 8 拍排成一条，量前面够不够安静、它多大、在不在正中 | `node moment.cjs --url URL --out shots/m_ --at 72:bowl,120` |
 | `phrases.py` | 歌在哪几拍变样，你换地方的拍排第几 | `python3 phrases.py song.wav chart.json --places 32,64` |
 | `chartcheck.py` | 谱面：间隔、连点、跳的时候有没有点、复活助跑、`stop_beat` 停得对不对、每段密度 | `python3 chartcheck.py chart.json` |
 
