@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>梦灯笼谱面修改</title>
+<meta name="claude:search" content="边听歌边改谱面：点竖条删掉、点空处加一下、拖圆点挪位置，可以多选、微调、吸附到节拍，自动保存：一根线跟着歌往前走，每打一下就拐一个弯，并响一声。可以撤销、放慢、拖到任意位置。夜色底，粉色的线，样子像跳舞的线。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1f3d;--deep:#1f162f;--ink:#fff;--dim:#c9bedb;--line:#ff9dbb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;min-height:560px}
+header{padding:16px 20px 10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+h1{font-size:24px;font-weight:400;margin:0;line-height:1.2}
+header p{margin:0;color:var(--dim);font-size:14px}
+#stage{flex:1;position:relative;min-height:180px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#count{position:absolute;left:20px;bottom:12px;font-size:14px;color:var(--dim);pointer-events:none}
+#count b{display:block;font-size:44px;font-weight:300;line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+#strip{height:132px;position:relative;background:var(--deep);touch-action:none;cursor:grab}
+#all{height:44px;position:relative;background:var(--deep);touch-action:none;cursor:pointer;border-top:1px solid #ffffff14}
+footer{background:var(--deep);padding:10px 20px 16px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;color:var(--ink);background:#ffffff14;border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#ffffff26}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:#fff;color:#2a1f3d}
+#play{background:var(--line);color:#2a1f3d;min-width:104px;font-weight:500}
+#time{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;font-size:14px}
+#say,#keys{color:var(--dim);font-size:14px;margin:0}
+#edit button{padding:0 13px}
+@media(hover:none){#keys{display:none}}
+button:disabled{opacity:.4;cursor:default}
+@media(max-width:600px){h1{font-size:21px}header,footer{padding-left:16px;padding-right:16px}button{padding:0 13px;font-size:15px}#strip{height:120px}#all{height:36px}}
+@media(max-height:520px){body{min-height:0}header p,#keys{display:none}#edit button{padding:0 9px}header{padding:6px 16px 0;position:absolute;z-index:1}h1{font-size:16px}#stage{min-height:0}#strip{height:84px}#all{height:26px}#count b{font-size:28px}footer{padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap}.row{gap:6px}button{padding:0 11px;min-height:40px;font-size:14px}#time{margin:0}}
+</style>
+</head>
+<body>
+<header><h1>梦灯笼 · 改谱面</h1><p>点竖条删掉，点空处加一下，按住圆点拖着挪</p></header>
+<div id="stage"><canvas id="c"></canvas><div id="count"><b id="n">0</b><span id="of">正在载入歌曲</span></div></div>
+<div id="strip"><canvas id="s"></canvas></div>
+<div id="all"><canvas id="a"></canvas></div>
+<footer>
+<div class="row" id="edit">
+<button id="add">加一下</button><button id="del" disabled>删除</button>
+<button id="left" disabled aria-label="选中的往前挪 10 毫秒">往前 10 毫秒</button><button id="right" disabled aria-label="选中的往后挪 10 毫秒">往后 10 毫秒</button>
+<button id="undo" disabled>撤销</button><button id="again" disabled>重做</button>
+<button id="snap" aria-pressed="true">吸附节拍</button><button id="many" aria-pressed="false">多选</button>
+<button id="out" aria-label="缩小">－</button><button id="in" aria-label="放大">＋</button>
+</div>
+<div class="row">
+<button id="play" disabled>载入中</button>
+<button id="back">退 5 秒</button>
+<button id="click" aria-pressed="true">点击声</button>
+<button data-r="1" aria-pressed="true">原速</button><button data-r="0.75" aria-pressed="false">0.75 倍</button><button data-r="0.5" aria-pressed="false">0.5 倍</button>
+<span id="time">0:00</span>
+</div>
+<div id="say" role="status">正在读上次的修改</div>
+<p id="keys">F 加一下，Delete 删除选中，逗号和句号微调，Shift 加拖动多选，Ctrl+Z 撤销，Ctrl+Y 重做，滚轮放大缩小，空格播放</p>
+</footer>
+<script src="drafts.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),ORIG=CHART.t,V=[{t:[]}];let v=0,rate=1,clicks=true,ctx,buf,peaks=[],src=null,t0=0,at=0,next=0,DUR=127.79,paths=[];
+const now=()=>src?Math.min(DUR,at+(ctx.currentTime-t0)*rate):at;
+// 一条线：匀速往前，每个点拐 90 度
+const SP=115;
+const build=ts=>{let x=0,y=0,d=0,p=0;const o=[[0,0,0]];for(const t of ts){const l=(t-p)*SP;d?y+=l:x+=l;o.push([x,y,t]);d^=1;p=t}return o};
+V.forEach(q=>paths.push(build(q.t)));
+const idx=(ts,t)=>{let a=0,b=ts.length;while(a<b){const m=a+b>>1;ts[m]<=t?a=m+1:b=m}return a};
+const headAt=t=>{const k=idx(V[v].t,t),p=paths[v][k],l=(t-p[2])*SP;return k%2?[p[0],p[1]+l]:[p[0]+l,p[1]]};
+const fit=c=>{const r=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return[g,w,h]};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cam=null;
+function stage(t){
+  const[g,w,h]=fit($('c')),ts=V[v].t,P=paths[v],H=headAt(t),k=idx(ts,t),q=Math.SQRT1_2,z=Math.min(1.5,Math.max(.8,w/800));
+  const m=[0,0];let n=0;for(let i=-4;i<=4;i++){const s=headAt(Math.max(0,Math.min(DUR,t+i*.45)));m[0]+=s[0];m[1]+=s[1];n++}
+  m[0]/=n;m[1]/=n;cam=m;
+  const S=(x,y)=>[w/2+((x-cam[0])-(y-cam[1]))*q*z,h*.56-((x-cam[0])+(y-cam[1]))*q*z];
+  const draw=(a,b,c,lw)=>{g.strokeStyle=c;g.lineWidth=lw;g.lineJoin='miter';g.lineCap='square';g.beginPath();a.forEach((p,i)=>{const s=S(p[0],p[1]);i?g.lineTo(...s):g.moveTo(...s)});g.stroke()};
+  const from=Math.max(0,k-60),to=Math.min(P.length-1,k+60);
+  draw([H,...P.slice(k+1,to+1)],0,'#ffffff1f',9*z);
+  for(let i=Math.max(1,k-40);i<=to;i++){const s=S(P[i][0],P[i][1]),past=i<=k,age=t-P[i][2];g.fillStyle=past?'#ffffff66':'#ffffff52';g.beginPath();g.arc(...s,past?0:3*z,0,7);g.fill();
+    if(past&&age<.35&&!still){g.strokeStyle=`rgba(255,255,255,${.8*(1-age/.35)})`;g.lineWidth=2;g.beginPath();g.arc(...s,(9+age*70)*z,0,7);g.stroke()}}
+  draw([...P.slice(from,k+1),H],0,'#ff9dbb',9*z);
+}
+let zoom=1;const PPS=w=>Math.max(150,w/9)*zoom;let hot=null,box=null;
+function strip(t){
+  const[g,w,h]=fit($('s')),pps=PPS(w),x0=w*.35,X=s=>x0+(s-t)*pps;
+  g.fillStyle='#6d5c8c';for(let x=0;x<w;x+=2){const s=t+(x-x0)/pps;if(s<0||s>DUR||!peaks.length)continue;const p=peaks[Math.floor(s*200)]||0,y=p*h*.42;g.fillRect(x,h/2-y,1.4,y*2+1)}
+  for(const[s,big]of CHART.snap){const x=X(s);if(x<0||x>w)continue;g.fillStyle=big?'#ffffff3d':'#ffffff1a';g.fillRect(x,0,1,h)}
+  if(box){g.fillStyle='#ffffff1f';g.fillRect(Math.min(X(box[0]),X(box[1])),0,Math.abs(X(box[0])-X(box[1])),h)}
+  for(const p of P){const x=X(p.t);if(x<-12||x>w+12)continue;const y=h-18;
+    if(p===hot||sel.has(p.id)){g.fillStyle=sel.has(p.id)?'#ffffff40':'#ffffff26';g.fillRect(x-9,0,18,h)}
+    if(p.off){g.strokeStyle='#ffffff66';g.lineWidth=1.5;g.beginPath();g.arc(x,y,6,0,7);g.moveTo(x-4,y+4);g.lineTo(x+4,y-4);g.stroke()}
+    else{g.fillStyle=colour(p);g.fillRect(x-1.25,10,2.5,y-10);g.beginPath();g.arc(x,y,7,0,7);g.fill();if(p.id<ORIG.length&&p.t!==ORIG[p.id]){g.fillStyle='#2a1f3d';g.beginPath();g.arc(x,y,3,0,7);g.fill()}}}
+  g.fillStyle='#fff';g.fillRect(x0-1,0,2,h);
+}
+function all(t){
+  const[g,w,h]=fit($('a')),ts=V[v].t;g.fillStyle='#ff9dbb59';for(const s of ts)g.fillRect(16+s/DUR*(w-32),h*.28,1,h*.44);g.fillStyle='#ffffffb3';for(const p of P)if(p.off||p.id>=ORIG.length||p.t!==ORIG[p.id])g.fillRect(16+p.t/DUR*(w-32)-.5,h*.1,1.5,h*.14);
+  g.fillStyle='#fff';g.fillRect(16+t/DUR*(w-32)-1,4,2,h-8);
+}
+const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+let last=[];
+function loop(){const t=now();if(src&&t>=DUR)stop();
+  if(src&&clicks){const ts=V[v].t;while(next<ts.length&&ts[next]<t+.12*rate){if(ts[next]>=t-.01)tick(t0+(ts[next]-at)/rate);next++}}
+  const k=[t,rev,hot&&hot.id,box,zoom,innerWidth,innerHeight,peaks.length].join();if(k!==last){last=k;stage(t);strip(t);all(t);$('n').textContent=idx(V[v].t,t);$('time').textContent=mm(t)+' / '+mm(DUR)}
+  requestAnimationFrame(loop)}
+let ticks=[];
+function tick(when){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=1900;o.type='square';when=Math.max(when,ctx.currentTime);g.gain.setValueAtTime(.16,when);g.gain.exponentialRampToValueAtTime(.001,when+.045);o.connect(g).connect(ctx.destination);o.start(when);o.stop(when+.05);ticks.push(o);if(ticks.length>40)ticks.shift()}
+const hush=()=>{for(const o of ticks)try{o.stop()}catch{}ticks=[]};
+function start(){if(!buf||src)return;if(at>=DUR-.05)at=0;ctx.resume();src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=rate;const g=ctx.createGain();g.gain.value=.75;src.connect(g).connect(ctx.destination);t0=ctx.currentTime+.03;src.start(t0,at);next=idx(V[v].t,at-.001);$('play').textContent='暂停'}
+function stop(){if(!src)return;at=now();src.stop();src=null;hush();$('play').textContent='播放'}
+const re=f=>{const p=!!src;stop();f();if(p)start()};
+const seek=t=>re(()=>at=Math.max(0,Math.min(DUR,t)));
+// 改谱面。每一下是 {id, t, k, off}：id 小于 408 是原来就有的，删掉只是打上记号；后加的 id 从 1000 起
+const KEY='dream-lantern-'+CHART.id,colour=p=>p.id>=ORIG.length?'#ffffff':CHART.k[p.id]?'#8fd0ff':'#ff9dbb';
+let P=ORIG.map((t,id)=>({id,t,off:false})),sel=new Set(),rev=0,old=[],fwd=[],store=null,timer=0,busy=false,stamp=0,early=false,snapOn=true,many=false;
+const live=()=>P.filter(p=>!p.off),copy=()=>P.map(p=>({...p})),round=t=>Math.round(t*1000)/1000;
+const say=x=>{const d=P.filter(p=>p.off).length,a=P.filter(p=>p.id>=ORIG.length).length,m=P.filter(p=>!p.off&&p.id<ORIG.length&&p.t!==ORIG[p.id]).length;
+  $('say').textContent=[d&&`删了 ${d} 下`,a&&`加了 ${a} 下`,m&&`挪了 ${m} 下`].filter(Boolean).concat(d||a||m?[]:['还没有改']).concat(x||[]).join('，')};
+function show(){P.sort((a,b)=>a.t-b.t);V[0].t=live().map(p=>p.t);paths[0]=build(V[0].t);rev++;$('of').textContent='共 '+V[0].t.length+' 下';
+  $('undo').disabled=!old.length;$('again').disabled=!fwd.length;$('del').disabled=$('left').disabled=$('right').disabled=!P.some(p=>sel.has(p.id)&&!p.off)}
+const pack=()=>({cut:P.filter(p=>p.off).map(p=>p.id).sort((a,b)=>a-b),times:P.filter(p=>p.off).map(p=>ORIG[p.id]),moved:P.filter(p=>!p.off&&p.id<ORIG.length&&p.t!==ORIG[p.id]).map(p=>({id:p.id,from:ORIG[p.id],to:p.t})),added:P.filter(p=>p.id>=ORIG.length).map(p=>p.t),of:ORIG.length,at:stamp});
+const unpack=o=>{const c=new Set(o.cut),m=new Map((o.moved||[]).map(x=>[x.id,x.to]));return ORIG.map((t,id)=>({id,t:m.has(id)?m.get(id):t,off:c.has(id)})).concat((o.added||[]).map((t,i)=>({id:1000+i,t,off:false})))};
+function changed(){stamp=Date.now();if(!store)early=true;show();try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch{}say(store?'正在保存':'先存在这台设备里');clearTimeout(timer);timer=setTimeout(send,700)}
+// 一次修改：f 改 P，返回 false 就当没发生过
+const fresh=()=>{hush();next=idx(V[v].t,now())};   // 歌不停，只把后面的点击声重新排一遍
+function edit(f){const was=copy();if(f()===false){P=was;show();return}old.push(was);fwd=[];changed();fresh()}
+const step=(from,to)=>{if(!from.length)return;to.push(copy());P=from.pop();sel=new Set([...sel].filter(i=>P.some(p=>p.id===i)));changed();fresh()},undo=()=>step(old,fwd),again=()=>step(fwd,old);
+const clash=(t,but)=>P.some(p=>!p.off&&!but.has(p.id)&&Math.abs(p.t-t)<.04);
+const snapTo=(t,w)=>{if(!snapOn)return round(t);let b=null;for(const[s]of CHART.snap)if(Math.abs(s-t)<w&&(b===null||Math.abs(s-t)<Math.abs(b-t)))b=s;return b===null?round(t):b};
+function add(t){t=snapTo(Math.max(0,Math.min(DUR-.05,t)),.09);const gone=P.find(p=>p.off&&Math.abs(p.t-t)<.02);
+  if(clash(t,new Set())){say('那里已经有一下了');return}edit(()=>{if(gone){gone.off=false;sel=new Set([gone.id])}else{const id=Math.max(999,...P.map(p=>p.id))+1;P.push({id,t,off:false});sel=new Set([id])}})}
+const drop=ids=>edit(()=>{P=P.filter(p=>!(ids.has(p.id)&&p.id>=ORIG.length));for(const p of P)if(ids.has(p.id)){p.off=true;p.t=ORIG[p.id]}for(const i of ids)sel.delete(i)});
+const nudge=d=>{if(!P.some(p=>sel.has(p.id)&&!p.off))return;edit(()=>{for(const p of P)if(sel.has(p.id)&&!p.off){const t=round(p.t+d);if(t<0||t>DUR-.05||clash(t,sel)){say('再挪就碰到别的点了');return false}p.t=t}})};
+async function send(){if(!store)return;if(busy){timer=setTimeout(send,400);return}busy=true;const at=stamp;
+  try{await store.set(pack());if(at===stamp)say('存好了。改完回聊天里说一声')}catch{say('网上那份没存上，稍后再试');timer=setTimeout(send,5000)}finally{busy=false}}
+const late=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(n,ms))]);
+async function recall(){let mine=null,theirs=null,s=null;try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(mine&&!early){P=unpack(mine);stamp=mine.at;show()}
+  try{const db=window.claude&&claude.use?await late(claude.use('db'),60000):null;if(db){s=db.doc('edits/'+CHART.id);const q=await late(s.get(),10000);if(q.exists)theirs=q.data();else if(q.metadata&&q.metadata.fromCache)s=null}}catch{s=null}
+  if(theirs&&(!mine||theirs.at>=mine.at)&&!early){P=unpack(theirs);stamp=theirs.at;show()}
+  else if(theirs&&early&&!mine){const o=unpack(theirs),now=new Map(P.map(p=>[p.id,p]));let n=2000;P=o.map(p=>{const c=now.get(p.id);return p.id<ORIG.length&&c&&(c.off||c.t!==ORIG[p.id])?c:p}).concat(P.filter(p=>p.id>=ORIG.length&&!o.some(x=>Math.abs(x.t-p.t)<.04)).map(p=>({...p,id:n++})));show()}
+  store=s;if(!s)say('现在只存在这台设备里');else if(early||(mine&&(!theirs||mine.at>theirs.at)))send();else say(P.some(p=>p.off||p.id>=ORIG.length||p.t!==ORIG[p.id])?'都还在':'')}
+show();recall();$('undo').onclick=undo;$('again').onclick=again;
+// 加一下：放着歌时加在耳朵听到的那一刻，停着时加在白线上
+const heard=e=>now()-(src?((ctx.outputLatency||ctx.baseLatency||0)+(e?Math.max(0,performance.now()-e.timeStamp)/1000:0))*rate:0);
+$('add').onpointerdown=e=>{if(!buf||(e.pointerType==='mouse'&&e.button))return;add(heard(e))};$('add').onclick=e=>{if(!e.detail&&buf)add(heard(e))};
+$('del').onclick=()=>drop(new Set(sel));$('left').onclick=()=>nudge(-.01);$('right').onclick=()=>nudge(.01);
+$('snap').onclick=()=>{snapOn=!snapOn;$('snap').setAttribute('aria-pressed',snapOn)};$('many').onclick=()=>{many=!many;$('many').setAttribute('aria-pressed',many);if(!many){sel.clear();show()}};
+const zoomBy=f=>{zoom=Math.max(.35,Math.min(4,zoom*f))};$('in').onclick=()=>zoomBy(1.4);$('out').onclick=()=>zoomBy(1/1.4);
+$('strip').addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.15:1/1.15)},{passive:false});
+$('play').onclick=()=>src?stop():start();$('back').onclick=()=>seek(now()-5);
+$('click').onclick=()=>{clicks=!clicks;$('click').setAttribute('aria-pressed',clicks);if(!clicks)hush();next=idx(V[v].t,now())};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{re(()=>rate=+b.dataset.r);document.querySelectorAll('[data-r]').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+const drag=(el,f)=>{let d=null;el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);d={x:e.clientX,t:now(),p:!!src};stop();f(e,d)};el.onpointermove=e=>{if(d)f(e,d)};el.onpointerup=el.onpointercancel=()=>{if(d&&d.p)start();d=null}};
+drag($('all'),e=>{const r=$('all').getBoundingClientRect();at=Math.max(0,Math.min(DUR,(e.clientX-r.left-16)/(r.width-32)*DUR))});
+// 竖条：点竖条是删掉或恢复，点空处是加；拖圆点是挪，拖空处是换位置；多选开着或按住 Shift 时，拖空处是框选，点竖条是选中
+{const el=$('strip'),at0=e=>{const r=el.getBoundingClientRect();return now()+(e.clientX-r.left-r.width*.35)/PPS(r.width)};
+const pick=e=>{const t=at0(e),w=(e.pointerType==='mouse'?10:13)/PPS(el.clientWidth);let b=null;for(const p of P)if(Math.abs(p.t-t)<w&&(!b||Math.abs(p.t-t)<Math.abs(b.t-t)))b=p;return b};let d=null;
+el.onpointerdown=e=>{if(!buf||d||(e.pointerType==='mouse'&&e.button))return;try{el.setPointerCapture(e.pointerId)}catch{}const p=!!src;stop();d={id:e.pointerId,x:e.clientX,t:now(),s:at0(e),p,k:pick(e),m:false,pick:many||e.shiftKey,was:copy()};hot=d.k};
+el.onpointermove=e=>{if(!d){hot=e.pointerType==='mouse'&&!src?pick(e):null;el.style.cursor=hot?'pointer':'copy';return}if(e.pointerId!==d.id)return;const x=e.clientX-d.x,dt=x/PPS(el.clientWidth);if(Math.abs(x)>6)d.m=true;if(!d.m)return;
+  if(d.k&&!d.k.off){const ids=sel.has(d.k.id)?sel:new Set([d.k.id]),lead=d.was.find(p=>p.id===d.k.id),to=snapTo(lead.t+dt,.05)-lead.t;P=d.was.map(p=>ids.has(p.id)&&!p.off?{...p,t:round(Math.max(0,Math.min(DUR-.05,p.t+to)))}:{...p});hot=P.find(p=>p.id===d.k.id);d.ids=new Set(ids);show()}
+  else if(d.pick){box=[d.s,at0(e)]}else{hot=null;at=Math.max(0,Math.min(DUR,d.t-dt))}};
+const end=ok=>{if(!d)return;const q=d;d=null;hot=null;const b=box;box=null;
+  if(q.ids){const moved=copy();P=q.was;if(ok)edit(()=>{P=moved;if(P.some(p=>q.ids.has(p.id)&&!p.off&&clash(p.t,q.ids))){say('那里已经有一下了');return false}sel=new Set(q.ids)});show()}
+  else if(ok&&b){for(const p of P)if(!p.off&&p.t>=Math.min(...b)&&p.t<=Math.max(...b))sel.add(p.id);show()}
+  else if(ok&&!q.m){if(!q.k){if(q.pick){sel.clear();show()}else add(q.s)}else if(q.pick&&!q.k.off){sel.has(q.k.id)?sel.delete(q.k.id):sel.add(q.k.id);show()}
+    else if(q.k.off)edit(()=>{const p=P.find(p=>p.id===q.k.id);if(clash(p.t,new Set())){say('那里已经有一下了');return false}p.off=false;sel=new Set([p.id])});else drop(new Set([q.k.id]))}
+  if(q.p)start()};
+el.onpointerup=e=>{if(d&&e.pointerId===d.id)end(true)};el.onpointercancel=()=>end(false);el.onpointerleave=()=>{if(!d)hot=null}}
+addEventListener('keydown',e=>{const c=e.code,x=e.ctrlKey||e.metaKey;
+  if(x&&c==='KeyZ'){e.preventDefault();e.shiftKey?again():undo();return}if(x&&c==='KeyY'){e.preventDefault();again();return}if(x||e.altKey)return;
+  if(c==='Space'){e.preventDefault();if(!e.repeat){document.activeElement?.blur();src?stop():start()}}
+  else if(c==='KeyF'){if(buf&&!e.repeat)add(heard(e))}else if(c==='KeyZ')undo();else if(c==='KeyY')again();
+  else if(c==='Delete'||c==='Backspace'){e.preventDefault();if(P.some(p=>sel.has(p.id)&&!p.off))drop(new Set(sel))}
+  else if(c==='Comma')nudge(-.01);else if(c==='Period')nudge(.01);else if(c==='Escape'){sel.clear();show()}
+  else if(c==='ArrowLeft')seek(now()-3);else if(c==='ArrowRight')seek(now()+3)});
+loop();
+(async()=>{try{const r=await fetch('song.mp3');if(!r.ok)throw 0;const n=4091181,R=r.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await R.read();if(done)break;parts.push(value);got+=value.length;$('play').textContent='载入 '+Math.min(99,Math.round(got/n*100))+'%'}
+  ctx=new(window.AudioContext||webkitAudioContext)();buf=await ctx.decodeAudioData(await new Blob(parts).arrayBuffer());DUR=buf.duration;
+  const x=buf.getChannelData(0),s=buf.sampleRate/200;for(let i=0;i*s<x.length;i++){let m=0;for(let j=Math.floor(i*s);j<(i+1)*s&&j<x.length;j+=4)m=Math.max(m,Math.abs(x[j]));peaks.push(m)}
+  $('play').disabled=false;$('play').textContent='播放'}catch(e){$('play').textContent='歌没载入，请刷新'}})();
+window.__p={now,seek,PPS,pack,ORIG,get P(){return P},get sel(){return[...sel]}};
+}
+</script>
+</body>
+</html>
