@@ -50,7 +50,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 
 8. 每一下点击，拐角前的东西用自己的方式回应；平常轻，重拍大。
 9. 镜头像摇臂：不切、不晃、提前转、有高有低。不为展示一样东西突然转过去。
-10. 换地方是一件东西经过画面，在乐句末尾。不闪、不黑、不留残骸。
+10. 换地方是一件东西经过画面，新乐句第一拍已经完整露面。不闪、不黑、不留残骸。
 11. 世界有风有水有光在动，慢而连续；没有理由的动删掉。
 
 **手感**
@@ -79,7 +79,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | 文件 | 什么时候读 |
 |---|---|
 | `references/art.md` | **先读**：为什么好看，怎么看自己的画，怎么听懂人 |
-| `references/story.md` | 有原作、有故事的时候，动手之前：主旨、玩法、意象、画风 |
+| `references/story.md` | 有原作、有故事的时候，动手之前：主旨、玩法、意象、大场面、画风 |
 | `references/night.md` | 没有人看着、要自己做很久的时候 |
 | `references/scenes.md` + `pictures/` | 做任何一个地方之前：配方、数值、改前改后 |
 | `references/layout.md` | 排路、摆东西 |
@@ -92,7 +92,7 @@ description: 做"跳舞的线"（Dancing Line）式 3D 节奏关卡的美术指�
 | `references/process.md` | 和人、和别的 AI 干活；自查；版权 |
 | `references/tech.md` | 性能、着色器、复活、随机数、云端 |
 | `references/case-study.md` | 二十二轮各学到了什么，最后 5% 怎么收 |
-| `assets/starter/` | 能跑的起步关卡 |
+| `assets/starter/` | 能跑的起步关卡；有云的天、远山、湿地倒影、第二根线都在里面 |
 | `assets/models/` | 模型库和目录图 |
 | `templates/` | 开工单、验收表、评审说明、总说明、清单、原作对照表、反馈记录、出图说明、谱面格式 |
 | `scripts/` | 打点页面和自查工具；`gate.cjs` 一次全跑 |

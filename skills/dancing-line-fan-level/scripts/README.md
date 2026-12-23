@@ -20,6 +20,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 |---|---|
 | 收工、交给人、一夜里每隔一阵 | `gate.cjs`，把机器能查的一次全跑完 |
 | 任何东西 | `stills.cjs`，横屏一次，`--portrait` 一次，拼图看 |
+| 换地方放在哪一拍 | `phrases.py` |
 | 谱面 | `chartcheck.py`、`playthrough.cjs`、`camsim.mjs` |
 | 手感、判定、复活 | `hand.cjs`、`same.cjs` |
 | 摆放 | `layout.cjs --with 改前.json`、`tapcheck.cjs`、`weigh.cjs` |
@@ -32,6 +33,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | 工具 | 做什么 | 用法 |
 |---|---|---|
 | `stills.cjs` | 任意拍的截图，带数字 | `node stills.cjs --url URL --beats 12,40.5,0-32:4 --out shots/a_ [--portrait]` |
+| `glance.cjs` | 全关的灰色小图：线是不是第一眼。红框是最抢眼的别处；顺便查黑块（NaN） | `node glance.cjs --url URL --out shots/g_` |
 | `motion.cjs` | 一小段连成一排小图（`--cols` 一行几张，`--keep` 留下单张）；或者量没有点击时世界动不动 | `node motion.cjs --url URL --strip 31-33.5:0.1 --out shots/front` |
 | `lab.cjs` | 单个模型：正面、镜头的高度、近看，加尺寸和三角形数 | `node lab.cjs --url http://localhost:8765/ --ids armchair --out shots/lab` |
 | `screens.cjs` | 每个界面 × 六种屏幕 × 每种语言，量出界、重叠、按钮太小、按钮被别的东西盖住点不到、标题的字压在线头上、点空白处会不会误继续 | `node screens.cjs --url URL --out shots/ui_` |
@@ -57,6 +59,7 @@ python3 -m http.server 8765                                # 在项目的根目�
 | `layout.cjs` | 有没有东西压在路上；皇冠标识和百分号有没有浮空、半埋、被线压住；东西有没有悬在边缘外；改前改后谁挪了位置 | `node layout.cjs --url URL --out now.json --with before.json` |
 | `weigh.cjs` | 三角形、绘制次数、显存，最重的那一拍重在哪 | `node weigh.cjs --url URL` |
 | `camsim.mjs` | 不开浏览器，一秒扫完全关的镜头 | `node camsim.mjs camera.example.mjs --runs` |
+| `phrases.py` | 歌在哪几拍变样，你换地方的拍排第几 | `python3 phrases.py song.wav chart.json --places 32,64` |
 | `chartcheck.py` | 谱面：间隔、连点、跳的时候有没有点、复活助跑、`stop_beat` 停得对不对、每段密度 | `python3 chartcheck.py chart.json` |
 
 `metrics.js`、`motiondiff.py`、`common.cjs` 是给它们用的。
@@ -68,9 +71,12 @@ python3 -m http.server 8765                                # 在项目的根目�
 - **`headHiddenBy`** 必须是 `null`，**`hidden2`**（接下来 2 拍被挡的比例）应该是 0。
 - **`things` / `groups`** 很粗略，只和自己的上一版比。
 - **holes** 最大的一块洋红超过画面的 0.05% 才算；细边不算。绿的四面被围住才算窟窿，连着天的只列出来：下面是云海就好，是虚空就不好。换景那一刻被切开的东西也只列出来。两面都画的大东西它看不出，会列名字，要自己看。
-- **solid** 列出来的不全是错：木纹顺着长料拉长是对的，皇冠本来就飘着。逐条看，该修的修，该挂着的写 `userData.hangs = '挂在哪'`。按世界坐标画花纹的着色器它量不了，陡的面要用眼睛看。
+- **glance** 的分数只是提醒：它和十三次盲审对过，屋里大半对得上，满街招牌的那段它没看出来。看图，别看数。
+- **solid** 等线走近了才量每样东西，还没到场的不算。列出来的不全是错：木纹顺着长料拉长是对的，皇冠本来就飘着。逐条看，该修的修，该挂着的写 `userData.hangs = '挂在哪'`。按世界坐标画花纹的着色器它量不了，陡的面要用眼睛看。
 - **tapcheck** 只知道动没动，不知道好不好看；连点时上一下的回应会盖住下一下，用眼睛看。
 - **motiondiff** 0.8 秒内变了的像素：有风的草地约 8%，只有石头的地方约 0.2%。接近 0 就想想该不该有风、水、光在动，别靠乱抖凑数。
+- **stills** 只拍得到 `end` 以前；最后一幕用 `motion.cjs`。
+- 一次只跑一两个工具，机器忙的时候 `screens.cjs` 会超时。
 - 起步关卡在 4 核无显卡的机器上：一张图约 3 秒，自动跑全程 11 秒，手打一局 12 秒，全部界面 1 分钟。
 
 ## 关卡要给工具留什么
