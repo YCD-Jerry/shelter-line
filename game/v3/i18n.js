@@ -82,6 +82,7 @@ const S = {
   vib:        ['点击震动', 'Vibrate on tap', 'タップで振動'],
   fps:        ['显示帧率', 'Show frame rate', 'フレームレート表示'],
   full:       ['全屏', 'Full screen', '全画面'],
+  exitFull:   ['退出全屏', 'Exit full screen', '全画面を終了'],
   records:    ['游戏记录', 'Records', '記録'],
   clear:      ['清除', 'Clear', '消去'],
   clearSure:  ['再点一次确认', 'Tap again to confirm', 'もう一度押して確定'],
