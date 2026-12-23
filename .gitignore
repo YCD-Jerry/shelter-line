@@ -37,3 +37,6 @@ pack/windows/node_modules/
 whisper_private.json
 whD_*.json
 *.pt
+
+# 别人的乐谱 MIDI
+*.mid
