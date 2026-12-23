@@ -97,7 +97,7 @@ export class Culler {
       if (g.boundingSphere === null) g.computeBoundingSphere(); h.boundingSphere = g.boundingSphere;
       const s = new THREE.InstancedMesh(h, im.material, 0);
       s.instanceMatrix = take(im.instanceMatrix, i0, i1); if (im.instanceColor) s.instanceColor = take(im.instanceColor, i0, i1);
-      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += 2; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name;
+      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += 2; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name; for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(im, k)) s[k] = im[k];
       q.strips.push(s);
     }
   }
@@ -108,7 +108,9 @@ export class Culler {
     for (const w of this.was) { const q = now.get(w.o) || w; Object.assign(q, w, { item: q.item }); if (q.strips && w.o.instanceMatrix.version !== q.ver) q.strips = null; this.rec.set(w.o, q); }
   }
   // look at every ball anew (main.js: the line starts further on, and all that happens before it has just been done at once)
-  again() { for (const q of this.rec.values()) if (q.r !== ALWAYS || q.o.isInstancedMesh || q.o.children.length) { this.measure(q); q.moving = 0; } }
+  // (what was written while jumping there is settled now: without this every flower that opens is drawn for the next dozen seconds, wherever it stands)
+  again() { for (const q of this.rec.values()) q.o.traverse(o => { const u = o.userData; if (o.isInstancedMesh && u.cullV !== undefined) { u.cullV = o.instanceMatrix.version; u.cullC = o.count; u.cullLive = 0; if (o.frustumCulled === false) o.boundingSphere = null; } });
+    for (const q of this.rec.values()) if (q.r !== ALWAYS || q.o.isInstancedMesh || q.o.children.length) { this.measure(q); q.moving = 0; } }
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
   drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : null; }
   // everything that draws, with the strips a field is cut into (pack.js)

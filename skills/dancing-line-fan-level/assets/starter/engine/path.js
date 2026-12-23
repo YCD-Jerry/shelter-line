@@ -7,6 +7,12 @@ export const BPM = CHART.audio.bpm, SPB = 60 / BPM, BAR = CHART.audio.beats_per_
 export const SPEED = CHART.line.speed_mps, MPB = SPEED * SPB;          // metres a second, metres a beat
 export const LINE_W = CHART.line.width_m || 0.8;                       // the line is a LINE_W x LINE_W block
 export const START = CHART.start_beat ?? -4, END = CHART.end_beat;
+// audio.map [[beat, second], ...]: for a song that was played by people and not by a clock. Between two of its rows the beat is
+// even; before the first and after the last it goes on as it was
+const MAP = CHART.audio.map || null;
+const along = (x, i, j) => { let k = 1; while (k < MAP.length - 1 && MAP[k][i] <= x) k++; const a = MAP[k - 1], b = MAP[k]; return a[j] + (x - a[i]) * (b[j] - a[j]) / (b[i] - a[i]); };
+export const secAt = (b) => MAP ? along(b, 0, 1) : (CHART.audio.offset_s || 0) + b * SPB;       // the second of the file at which beat b falls
+export const beatAtSec = (s) => MAP ? along(s, 1, 0) : (s - (CHART.audio.offset_s || 0)) / SPB;
 export const TAPS = CHART.taps.map(t => +(t.beat ?? t)).filter(b => b > START && b < END).sort((a, b) => a - b);
 
 // [{beat, x, z, dir}]: dir is the direction AFTER this point; the first is the start, the last the end, the rest are corners

@@ -66,7 +66,7 @@ const spineGeo = () => once('spine', () => { const P = [], N = [], C = [], I = [
   const quad = (a, b, c, d, n, s) => { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); for (const q of n) N.push(...q); for (let i = 0; i < 4; i++) C.push(s, s, s); I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const pt = (i) => { const t = (i / S - 0.5) * 2, z = 0.36 + 0.14 * Math.sqrt(Math.max(0, 1 - t * t * 0.96)); return [t * 0.5, z, [t * 0.8, 0, Math.sqrt(Math.max(0.05, 1 - t * t * 0.64))]]; };
   for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < S; i++) { const a = pt(i), b = pt(i + 1), y0 = rows[j] - 0.5, y1 = rows[j + 1] - 0.5; quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [a[2], b[2], b[2], a[2]], sh[j]); }
-  for (const s of [-1, 1]) quad([s * 0.5, -0.5, s * 0.5 - (s > 0 ? 0 : 0)], [s * 0.5, -0.5, -s * 0.5], [s * 0.5, 0.5, -s * 0.5], [s * 0.5, 0.5, s * 0.5], Array(4).fill([s, 0, 0]), 0.92);
+  const E = pt(0)[1]; for (const s of [-1, 1]) { const f = s > 0 ? E : -0.5, k = s > 0 ? -0.5 : E; quad([s * 0.5, -0.5, f], [s * 0.5, -0.5, k], [s * 0.5, 0.5, k], [s * 0.5, 0.5, f], Array(4).fill([s, 0, 0]), 0.92); }
   quad([-0.5, 0.5, 0.36], [0.5, 0.5, 0.36], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5], Array(4).fill([0, 1, 0]), 1.0); quad([-0.36, 0.501, 0.33], [0.36, 0.501, 0.33], [0.36, 0.501, -0.5], [-0.36, 0.501, -0.5], Array(4).fill([0, 1, 0]), 2.3);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; });
 

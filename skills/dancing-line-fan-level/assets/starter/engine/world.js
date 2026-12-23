@@ -11,11 +11,14 @@ import { focusAt, heroPose, poseAt } from './camera.js';
 import { lookScene, lookUpdate, setFinishes, finish } from './look.js';
 import { Gems, Crowns, Pickups } from './pickups.js';
 import { Signs } from './signs.js';
+import { FilmSky, film } from './skies.js';
+import { otherDist } from './two.js';
 
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
 const FX = 0.633, FZ = 0.774, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+// early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 
 export class World {
   // places: places.js PLACES. low: a weak device
@@ -32,8 +35,8 @@ export class World {
       vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float h; uniform vec3 top, low; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, h)), 1.0); }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
-    this.fronts = places.slice(1).map(q => { const p = posAt(q.from); return { q, s0: FX * p.x + FZ * p.z, pNew: new THREE.Plane(new THREE.Vector3(-FX, 0, -FZ), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9) }; });
-    this.look = { exposure: 1, fogCol: scene.background }; this.keys();
+    this.fronts = places.slice(1).map(q => { const p = posAt(q.from); return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, pNew: new THREE.Plane(new THREE.Vector3(-FX, 0, -FZ), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9) }; });
+    this.look = { exposure: 1, fogCol: scene.background }; this.keys(); this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
   }
 
   // ---------------------------------------------------------------- building (level/*.js)
@@ -43,9 +46,9 @@ export class World {
     for (const q of this.places) { this.cur = q; yield i++ / n; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
     this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
-    const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(0.12, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
-    // a low band of light on the ground where the front stands. (Low: a tall curtain washes the whole picture pale as it passes the camera)
-    this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 4.5).translate(0, 2.25, 0), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
+    // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
+    this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 9), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.seam.rotation.y = Math.atan2(FX, FZ); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
   }
   // puts a thing into the place being built. solid: the line can crash into it: true (what of it stands lower than the
@@ -62,7 +65,8 @@ export class World {
     o.updateMatrixWorld(true); const M = new THREE.Matrix4(), T = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), K = new THREE.Vector3(), out = [];
     if (places.length) o.traverse(m => { if (!m.isMesh) return; const k = m.isInstancedMesh ? m.count : 1, im = new THREE.InstancedMesh(m.geometry, m.material, places.length * k), I = new THREE.Matrix4(), c = new THREE.Color();
       places.forEach(([x, y, z, ry = 0, s = 1], i) => { M.compose(T.set(x, y, z), Q.setFromAxisAngle(up, ry), K.setScalar(s)).multiply(m.matrixWorld); for (let j = 0; j < k; j++) { if (k > 1) m.getMatrixAt(j, I); im.setMatrixAt(i * k + j, k > 1 ? I.premultiply(M) : M); if (m.instanceColor) { m.getColorAt(j, c); im.setColorAt(i * k + j, c); } } });
-      im.name = o.name; im.castShadow = shadow && m.castShadow; im.receiveShadow = m.receiveShadow; im.computeBoundingSphere(); out.push(this.add(im)); });
+      im.name = o.name; for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(m, k)) im[k] = m[k];      // (a crown throws a lighter shadow: plants.js lightShade)
+      im.castShadow = shadow && m.castShadow; im.receiveShadow = m.receiveShadow; im.computeBoundingSphere(); out.push(this.add(im)); });
     return out;
   }
   // a thing belongs to the place being built: it comes in with that place's front and goes with the next one's
@@ -86,7 +90,7 @@ export class World {
   // f metres ahead of the line at beat b and r to its right, as the picture sees it (it looks along the diagonal)
   side(b, f, r) { const p = posAt(b); return { x: p.x + S2 * (f - r), z: p.z + S2 * (f + r) }; }
   // how far the nearest edge of the way is
-  gap(x, z) { return distToPath(x, z, START, END) - LINE_W / 2; }
+  gap(x, z) { return Math.min(distToPath(x, z, START, END), otherDist(x, z)) - LINE_W / 2; }
   // May a thing of half width hw, half depth hd and height H, turned by ry, stand at (x, z)? It must not come between the
   // camera and the line, nor hide the next three beats of the way, nor stand big and close in front of the camera: on a
   // wide screen and on an upright phone. Ask it for everything taller than about 1.1 m; what is lower hides nothing.
@@ -144,12 +148,12 @@ export class World {
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
-      const t = (beat - F.q.from + BEFORE) / (BEFORE + AFTER), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t));
+      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9);       // (at the end it runs out to the horizon: far land must not pop)
       F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
     }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * Math.sin(Math.PI * now.t);
-    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK, run: BACK + OUT, k: now.t, secs: (BEFORE + AFTER) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
   // ---------------------------------------------------------------- light
@@ -157,8 +161,8 @@ export class World {
   keys() {
     const K = this.K = [], col = (c) => new THREE.Color(c);
     this.places.forEach((q, i) => q.keys.forEach(([b, L, f], j) => {
-      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95] }, F = finish(f);
-      if (i && !j) { const w = K[K.length - 1]; K.push([at - BEFORE, w[1], w[2]], [at + AFTER, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
+      const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95], film: film({ hor: L.air, mid: L.top ?? L.air, zen: L.top ?? L.air, ...L.film }), con: L.con ?? 1 }, F = finish(f);
+      if (i && !j) { const w = K[K.length - 1]; K.push([at - this.fronts[i - 1].B, w[1], w[2]], [at + this.fronts[i - 1].A, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
     }));
     const e = K[K.length - 1]; K.push([1e9, e[1], e[2]]); setFinishes(K.map(k => [k[0], k[2]]));
   }
@@ -171,8 +175,8 @@ export class World {
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
-    this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z);
-    for (const k of ['exposure', 'bloom', 'aces', 'sat']) look[k] = mix(k);
+    if (this.film) this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4, head); else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
+    for (const k of ['exposure', 'bloom', 'aces', 'sat', 'con']) look[k] = mix(k);
     this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
     lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);
   }

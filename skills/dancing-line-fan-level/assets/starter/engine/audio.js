@@ -1,22 +1,31 @@
 // The music and the beat clock. One rule holds the game together: the picture is drawn from the time the player HEARS,
 // never by adding up frames. beatAt(now) is the only clock there is.
 import { CHART } from './chart.js';
-import { SPB } from './path.js';
-import { load, save } from './store.js';
+import { SPB, secAt, beatAtSec } from './path.js';
+import { load, save, loadFile } from './store.js';
 
 const OFFSET = CHART.audio.offset_s || 0;          // where beat 0 is in the file, in seconds
+// files of one song begin with more or less silence: the first sound is looked for, and the whole is moved to fit
+function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.sampleRate / 100); for (let i = 0; i + n < d.length && i < buf.sampleRate * 8; i += n) for (let j = i; j < i + n; j++) if (Math.abs(d[j]) > 0.02) return i / buf.sampleRate; return 0; }
 
 export class Music {
   constructor({ mute = false } = {}) {
     this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
-    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9);
+    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9);
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
   // give away). Without one, the tune is made on the spot: level/music.js
   async prepare() {
     if (this.mute) return;
+    const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return;       // (the song this player chose last time)
     try { const f = CHART.audio.file, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
       this.buffer = f ? await C.decodeAudioData(await (await fetch(f)).arrayBuffer()) : await (await import('../level/music.js')).render(OFFSET); } catch (e) { console.warn('no music, the clock runs without it', e); }
+  }
+  // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
+  async use(bytes) {
+    const C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100); let b; try { b = await C.decodeAudioData(bytes); } catch { return false; }
+    if (CHART.audio.length_s && Math.abs(b.duration - CHART.audio.length_s) > 6) return false;
+    this.buffer = b; this.own = true; this.shift = firstSound(b) - (CHART.audio.first_sound_s || 0); return true;
   }
   setVolume(v) { this.vol = v; save('vol', v); if (this.gain) this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   setLatency(ms) { this.latency = ms / 1000; save('lat', ms); }
@@ -36,8 +45,8 @@ export class Music {
     this.off += (raw - this.off) * (1 - Math.exp(-dt * (now < this.clock.p0 ? 20 : 2.5)));
   }
   beatAt(now) {
-    const k = this.clock; if (k.mode === 'ctx') return k.beat + ((this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0) / SPB;
-    return k.beat + (now - k.p0) / 1000 / SPB;
+    const k = this.clock; if (k.mode === 'ctx') return beatAtSec(secAt(k.beat) + (this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0);
+    return beatAtSec(secAt(k.beat) + (now - k.p0) / 1000);
   }
   // call it inside the tap's own handler: a phone only lets sound begin there
   async start(beat) {
@@ -47,7 +56,7 @@ export class Music {
     if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
     k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.buffer; src.connect(g).connect(this.ctx.destination);
-    const file = OFFSET + beat * SPB, when = k.t0 + Math.max(0, -file), at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
+    const file = secAt(beat) + this.shift, when = k.t0 + Math.max(0, -file), at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
     g.gain.setValueAtTime(mid ? 0 : this.vol, at); if (mid) g.gain.linearRampToValueAtTime(this.vol, at + 0.45);      // (coming in part way through, it fades up)
     src.start(at, Math.max(0, file) + at - when); this.src = src; this.gain = g;
   }

@@ -3,6 +3,7 @@
 // sides. One accent: the flowers a tap opens.
 // Level where the line runs, rising into wooded hills away from it: a place needs an edge, and something beyond the edge.
 import * as THREE from 'three';
+import { ranges } from '../engine/skies.js';
 import { rng, tween, clamp, smooth, lerp, glow, glowTex, Kit, WOOD, rod, craft, Strips, strips, tileTex, mat, mesh } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeBoulder } from 'models/rocks.js';
@@ -67,6 +68,7 @@ function flags(r, keep, big) {
 }
 
 export function* garden(W) {
+  ranges(W, GATE.x, GATE.z, 0, 32);
   const r = rng(23), x0 = 100, z0 = 72, w = 230, d = 270, free = (x, z, q) => W.gap(x, z) > q && wet(x, z) > 2.4, c = new THREE.Color();
   // ---- the ground: one sheet, bent to the land. Its broad colours are worked out here (tone), the fine ones in its shader
   const G = new THREE.PlaneGeometry(w, d, 115, 135).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = G.attributes.position, C = new Float32Array(p.count * 3);

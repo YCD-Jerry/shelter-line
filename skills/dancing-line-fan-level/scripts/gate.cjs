@@ -12,7 +12,7 @@ const ALL = [
   ['same', ['same.cjs', ...base]],
   ['holes', ['holes.cjs', ...base, '--out', dir + 'holes_']],
   ['holes, portrait', ['holes.cjs', ...base, '--out', dir + 'holes_', '--portrait']],
-  ['solid', ['solid.cjs', ...base], 'look'],
+  ['solid', ['solid.cjs', ...base], 'look'], ['line first', ['glance.cjs', ...base, '--out', dir + 'glance_'], 'look'],
   ['taps', ['tapcheck.cjs', ...base], 'look'], ['layout', ['layout.cjs', ...base, '--out', dir + 'layout.json'], 'look'], ['weight', ['weigh.cjs', ...base], 'look'],
 ];
 const list = ALL.filter(([n]) => !f.only || f.only.split(',').some(k => n.startsWith(k))); if (f.chart) list.unshift(['chart', [f.chart], 'look']);
