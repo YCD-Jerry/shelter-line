@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>梦灯笼 · 打点</title>
+<meta name="claude:search" content="给《梦灯笼》这一关打点的工具：放歌，跟着声音按 F 或点屏幕，把每一下记在时间轴上，可以重录、试听、加点、删点。深蓝底，红色的点。也叫谱面编辑器、打拍子工具。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#10162e;--ink:#f1f2fa;--dim:#9aa3c7;--line:#2c3660;--tap:#ff5a45}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:26px;font-weight:300;letter-spacing:.06em;margin:0 0 4px}
+p{margin:0 0 12px;color:var(--dim);max-width:46em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,select{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+select{background:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--tap);outline-offset:2px}
+button.on,#done{background:var(--tap);border-color:var(--tap);color:#220603}
+#done{margin-left:auto}
+canvas{display:block;width:100%;border:1px solid var(--line);border-radius:10px;touch-action:none}
+#all{height:44px;cursor:pointer;margin-bottom:8px}
+#tl{height:200px;cursor:grab}
+#pad{width:100%;height:150px;margin:12px 0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad.hit{border-color:var(--tap);background:#2a1d3a}
+#say{min-height:26px}
+kbd{font:inherit;color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>梦灯笼 · 打点</h1>
+<p>放歌，听到想拐弯的那一下就按 <kbd>F</kbd>、空格，或点大框。分几次打也行，每一下都会自动存。</p>
+<div class="row">
+  <button id="play" disabled>播放（P）</button>
+  <button id="rec" class="on" disabled>录制：开（R）</button>
+  <button id="undo" disabled>撤销（Z）</button>
+  <select id="rate" aria-label="速度"><option value="1">原速</option><option value="0.75">0.75 倍，音会变低</option><option value="0.5">0.5 倍，音会变低</option></select>
+  <button id="done" disabled>打完了，交上去</button>
+</div>
+<button id="pad" disabled>正在读歌</button>
+<canvas id="all" aria-label="整首歌，点哪里就从哪里放"></canvas>
+<canvas id="tl" aria-label="时间轴"></canvas>
+<div class="row"><div id="say" role="status"></div></div>
+<p>录制开着，放到哪段就重录哪段；关掉录制是试听，打过的点会响一下。← → 退进 2 秒。上面一条是整首歌，点哪里从哪里放。下面一条拖动换位置，点空白加一个点，点已有的点删掉。</p>
+</main>
+<script>
+{
+const MAP = /*MAP*/, SEC = /*SEC*/, KEY = 'dream-lantern-taps';
+const $ = id => document.getElementById(id), MUTE = new URLSearchParams(location.search).has('mute');
+const ac = new (window.AudioContext || window.webkitAudioContext)(), out = ac.createGain(); out.gain.value = MUTE ? 0 : 1; out.connect(ac.destination);
+let buf = null, src = null, t0 = 0, at = 0, rate = 1, rec = true, from = 0, taps = [], old = [], onsets = [], wave = null, FR = 200, ticked = 0, clean = [], store = null, ready = false, dirty = false, busy = false, timer = 0, handed = false;
+const say = s => { $('say').textContent = s; };
+
+// the song is not steady: beat <-> second through the measured points, four beats apart
+const walk = (v, a, b) => { let i = 1; while (i < MAP.length - 1 && MAP[i][a] < v) i++; const p = MAP[i - 1], q = MAP[i]; return p[b] + (v - p[a]) * (q[b] - p[b]) / (q[a] - p[a]); };
+const beatAt = t => walk(t, 1, 0), timeAt = b => walk(b, 0, 1);
+
+// what the ear hears now: the audio clock, less the time the sound takes to come out
+const heard = e => src ? Math.max(from, (ac.currentTime - (ac.outputLatency || ac.baseLatency || 0) - (e ? Math.max(0, performance.now() - e.timeStamp) / 1000 : 0) - t0) * rate + from) : at;
+function play() {
+  if (!buf || src) return;
+  ac.resume(); rate = +$('rate').value; if (at > buf.duration - 0.2) at = 0; from = at;
+  src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; src.connect(out);
+  t0 = ac.currentTime + 0.05; src.start(t0, from); ticked = from; src.onended = () => stop();
+  if (rec) old.push([...taps]);
+  label();
+}
+function stop() { if (!src) return; at = Math.min(heard(), buf.duration); const s = src; src = null; s.onended = null; s.stop(); label(); changed(); }
+function seek(t) { const p = !!src; stop(); at = Math.max(0, Math.min(buf.duration - 0.05, t)); if (p) play(); }
+function hit(e) {
+  if (!src) { if (e.type === 'pointerdown') play(); return; }
+  if (!rec) return;
+  taps.push(+heard(e).toFixed(4)); taps.sort((a, b) => a - b); $('pad').classList.add('hit'); setTimeout(() => $('pad').classList.remove('hit'), 80); changed();
+}
+// recording over a stretch: what was there before is taken away as the song passes it
+function wipe(t) { const was = old[old.length - 1]; if (rec && src && was) { const n = taps.length; taps = taps.filter(x => !(x >= from && x <= t + 0.25 && was.includes(x))); if (taps.length !== n) changed(); } }
+
+// where the sounds start, and where a tap belongs: on its sound, less how late this hand is on the whole
+const near = (t, w) => { let g = null; for (const o of onsets) if (Math.abs(o[0] - t) < w && (!g || o[1] - 4 * Math.abs(o[0] - t) > g[1] - 4 * Math.abs(g[0] - t))) g = o; return g; };
+function delay(l) { const d = l.map(t => { const o = near(t, 0.12); return o && t - o[0]; }).filter(x => x !== null).sort((a, b) => a - b); return d.length > 7 ? d[d.length >> 1] : 0; }
+function analyse() {
+  const x = buf.getChannelData(0), hop = Math.round(buf.sampleRate / 200), n = Math.floor(x.length / hop), e = new Float32Array(n); wave = new Float32Array(n); FR = buf.sampleRate / hop;
+  let p = 0; for (let i = 0; i < n; i++) { let s = 0, m = 0; for (let j = i * hop; j < (i + 1) * hop; j++) { const h = x[j] - 0.95 * p; p = x[j]; s += h * h; m = Math.max(m, Math.abs(x[j])); } e[i] = Math.log(1e-6 + Math.sqrt(s / hop)); wave[i] = m; }
+  const r = e.map((v, i) => i < 4 ? 0 : Math.max(0, v - Math.min(e[i - 2], e[i - 3], e[i - 4])));
+  for (let i = 4; i < n - 4; i++) if (r[i] > 0.35 && r[i] >= Math.max(...r.slice(i - 4, i + 5))) onsets.push([i / FR, Math.min(2, r[i])]);
+}
+function settle() {
+  const lag = delay(taps);
+  clean = taps.map(t => { const b = beatAt(t - lag), q = Math.round(b * 4) / 4, h = Math.round(b * 3) / 3, g = Math.abs(h - b) + 0.02 < Math.abs(q - b) ? h : q, o = near(t - lag, 0.07), s = o ? o[0] : t - lag; return Math.abs(s - timeAt(g)) < 0.025 ? timeAt(g) : s; });
+  return lag;
+}
+
+// kept in this browser at once, and beside the page a moment later, one write at a time
+const pack = () => ({ taps, at: Date.now(), done: handed });
+function changed() { if (!ready) return; handed = false; settle(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch {} clearTimeout(timer); timer = setTimeout(send, 1500); }
+async function send(done) {
+  if (!store || busy) { if (busy) timer = setTimeout(send, 800); return false; }
+  busy = true; dirty = false;
+  const lag = settle();
+  try { await store.set({ taps: [...taps], beats: clean.map(t => +beatAt(t).toFixed(4)), lag: +lag.toFixed(4), done: done === true, at: Date.now() }); handed = done === true; say(done === true ? `交上去了，${taps.length} 下。回聊天里说一声就行。` : `存好了，${taps.length} 下。`); return true; }
+  catch { dirty = true; say('网上那份没存上，这台电脑里有一份。过一会儿再按“打完了”。'); return false; }
+  finally { busy = false; }
+}
+$('done').onclick = async () => {
+  stop(); clearTimeout(timer); while (busy) await new Promise(r => setTimeout(r, 100));
+  if (!taps.length) { say('还没有点。'); return; }
+  if (!store) { const s = JSON.stringify(taps); try { await navigator.clipboard.writeText(s); say(`这里存不到网上，${taps.length} 下已经复制好了，贴到聊天里就行。`); } catch { say('存不到网上，也复制不了。点都在这台电脑里，回聊天里说一声。'); } return; }
+  clearTimeout(timer); await send(true);
+};
+
+const label = () => { $('play').textContent = src ? '暂停（P）' : '播放（P）'; $('rec').textContent = `录制：${rec ? '开' : '关'}（R）`; $('rec').classList.toggle('on', rec); $('pad').textContent = !src ? '点这里开始放' : rec ? '按这里，或者按 F' : '试听中，按 R 打开录制'; };
+const toggle = () => src ? stop() : play(), record = () => { const p = !!src; stop(); rec = !rec; label(); if (p) play(); };
+const undo = () => { if (src && rec && taps.some(t => t >= from && t <= heard())) taps.splice(taps.reduce((m, t, i) => t <= heard() ? i : m, 0), 1); else if (old.length) taps = old.pop(); changed(); };
+$('play').onclick = toggle; $('rec').onclick = record; $('undo').onclick = undo; $('rate').onchange = () => { if (src) { stop(); play(); } };
+for (const b of document.querySelectorAll('button')) b.addEventListener('pointerup', () => b.blur());
+$('pad').onpointerdown = e => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); hit(e); };
+addEventListener('keydown', e => {
+  if (!ready || !buf || e.ctrlKey || e.metaKey || e.altKey || /SELECT/.test(e.target.tagName)) return;
+  const f = { KeyF: hit, Space: hit, KeyP: toggle, KeyR: record, KeyZ: undo, ArrowLeft: () => seek(heard() - 2), ArrowRight: () => seek(heard() + 2) }[e.code];
+  if (f) { e.preventDefault(); if (!e.repeat) f(e); }
+});
+addEventListener('blur', () => stop());
+
+const size = (c, g) => { const r = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); c.old = 1; } g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [w, h]; };
+const tl = $('tl'), g = tl.getContext('2d'), al = $('all'), a2 = al.getContext('2d'), SPAN = 8; let drag = null;
+const X = (t, w) => (t - heard()) / SPAN * w + w / 3;
+al.onpointerdown = e => { if (buf) seek((e.clientX - al.getBoundingClientRect().left) / al.clientWidth * buf.duration); };
+tl.onpointerdown = e => { if (!ready || !buf) return; drag = { x: e.clientX, at: heard(), moved: false, p: !!src }; tl.setPointerCapture(e.pointerId); };
+tl.onpointermove = e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 4 && !drag.moved) { drag.moved = true; stop(); } if (drag.moved) at = Math.max(0, Math.min(buf.duration - 0.05, drag.at - d / tl.clientWidth * SPAN)); };
+tl.onpointerup = e => {
+  if (!drag) return; const d = drag; drag = null; if (d.moved) { if (d.p) play(); return; }
+  const w = tl.clientWidth, t = heard() + (e.clientX - tl.getBoundingClientRect().left - w / 3) / w * SPAN, i = taps.findIndex(x => Math.abs(x - t) / SPAN * w < 9);
+  old.push([...taps]); if (i >= 0) taps.splice(i, 1); else if (t >= 0 && t < buf.duration) { taps.push(+t.toFixed(4)); taps.sort((a, b) => a - b); } changed();
+};
+tl.onpointercancel = () => { drag = null; };
+function draw() {
+  requestAnimationFrame(draw);
+  const [w, h] = size(tl, g), [W, H] = size(al, a2); if (!buf) return;
+  const t = heard(), a = t - SPAN / 3, b = a + SPAN; wipe(t);
+  g.fillStyle = '#3a4676'; for (let x = 0; x < w; x += 2) { const i = Math.floor((a + x / w * SPAN) * FR); let m = 0; for (let j = i; j <= i + SPAN * 2 * FR / w; j++) m = Math.max(m, wave[j] || 0); g.fillRect(x, h * 0.55 - m * h * 0.32, 1.4, m * h * 0.64); }
+  g.font = '13px system-ui'; for (let k = Math.max(0, Math.ceil(beatAt(a))); k <= 184 && timeAt(k) < b; k++) { const x = X(timeAt(k), w), bar = k % 4 === 0, s = SEC.find(s => s[0] === k); g.fillStyle = bar ? '#9aa3c7' : '#2c3660'; g.fillRect(x, bar ? 24 : 36, 1, h); if (bar) g.fillText(`${k / 4 + 1}${s ? '  ' + s[1] : ''}`, x + 4, 17); }
+  g.fillStyle = '#ff5a45'; for (const y of taps) if (y > a - 1 && y < b) { const x = X(y, w); g.fillRect(x - 1, 36, 2, h - 64); g.beginPath(); g.arc(x, h - 22, 7, 0, 7); g.fill(); }
+  g.fillStyle = '#f1f2fa'; g.fillRect(w / 3, 24, 2, h);
+  const D = buf.duration; a2.font = '13px system-ui'; SEC.forEach(([k, n], i) => { const x = timeAt(k) / D * W, x1 = i + 1 < SEC.length ? timeAt(SEC[i + 1][0]) / D * W : W; a2.fillStyle = i % 2 ? '#1b2448' : '#222c56'; a2.fillRect(x, 0, x1 - x, H); a2.fillStyle = '#9aa3c7'; if (a2.measureText(n).width < x1 - x - 8) a2.fillText(n, x + 5, 16); });
+  a2.fillStyle = '#ff5a45'; for (const y of taps) a2.fillRect(y / D * W, 24, 1.2, H - 24); a2.fillStyle = '#f1f2fa'; a2.fillRect(t / D * W - 1, 0, 2, H);
+  // listening back: the taps as they will be used, each on its sound
+  if (src && !rec) for (const y of clean) if (y > ticked && y <= t) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.value = 1800; v.gain.setValueAtTime(0.25, ac.currentTime); v.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.05); o.connect(v).connect(out); o.start(); o.stop(ac.currentTime + 0.06); }
+  ticked = t;
+}
+draw();
+
+const late = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+async function open() {
+  const song = fetch('song.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b));
+  let mine = null; try { mine = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  let theirs = null, s = null;
+  try { const db = window.claude && claude.use ? await late(claude.use('db'), 15000) : null; if (db) { s = db.doc('taps/dream-lantern'); const snap = await late(s.get(), 10000); if (!snap || (!snap.exists && snap.metadata && snap.metadata.fromCache)) s = null; else if (snap.exists) theirs = snap.data(); } } catch { s = null; }
+  store = s; const best = theirs && (!mine || theirs.at >= mine.at) ? theirs : mine; taps = best ? [...best.taps] : [];
+  try { buf = await song; } catch { say('歌没读出来，刷新一下试试。'); $('pad').textContent = '歌没读出来'; return; }
+  analyse(); settle(); ready = true; for (const i of ['play', 'rec', 'undo', 'done', 'pad']) $(i).disabled = false; label();
+  say((taps.length ? `接着上次的 ${taps.length} 下。` : '') + (store ? '' : '现在只存在这台电脑里。')); if (store && mine && best === mine && taps.length) send();
+}
+open();
+}
+</script>
+</body>
+</html>
