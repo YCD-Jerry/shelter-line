@@ -51,10 +51,10 @@ export const lineAt = (b) => posAt(rest(b));                          // where t
 
 // how far (x, z) is from the route between two beats. (It only ever goes toward +x and +z: from the piece nearest along
 // x + z the search stops, each way, once the pieces are further off than the best so far. Building a level asks often.)
-export function distToPath(x, z, b0 = -1e9, b1 = 1e9) {
+export function distToPath(x, z, b0 = -1e9, b1 = 1e9, square = false) {   // square: the larger of the two directions, not the straight way
   const n = P.length - 1, u = x + z; let best = 1e9, lo = 0, hi = n - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].x + P[m].z <= u) lo = m; else hi = m - 1; }
-  const look = (i) => { const a = P[i], b = P[i + 1]; if (b.beat < b0 || a.beat > b1) return; best = Math.min(best, Math.hypot(Math.max(a.x - x, 0, x - b.x), Math.max(a.z - z, 0, z - b.z))); };
+  const look = (i) => { const a = P[i], b = P[i + 1]; if (b.beat < b0 || a.beat > b1) return; const dx = Math.max(a.x - x, 0, x - b.x), dz = Math.max(a.z - z, 0, z - b.z); best = Math.min(best, square ? Math.max(dx, dz) : Math.hypot(dx, dz)); };
   for (let i = lo; i < n; i++) { if (P[i].x - x > best || P[i].z - z > best) break; look(i); }
   for (let i = lo - 1; i >= 0; i--) { if (x - P[i + 1].x > best || z - P[i + 1].z > best) break; look(i); }
   return best;

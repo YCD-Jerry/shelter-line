@@ -31,6 +31,7 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 | `level/` | 你的关卡：谱面、地方、镜头、曲子。平时只改这里 |
 | `main.js` | 一局怎么开始、怎么判、怎么失败、怎么复活，每一帧做什么 |
 | `engine/path.js` `steer.js` | 路线；点下去怎么转、误差怎么抹平 |
+| `engine/solids.js` | 什么算撞上：标了 `solid` 的东西按画出来的轮廓判，太靠近路的自动往外挪一点 |
 | `engine/world.js` | 摆东西的工具：`group` 摆一套，`many` 摆很多份，`clear` 问会不会挡线，`onTap` 接点击 |
 | `engine/lamps.js` | 灯照亮周围：`W.lamp(x, z, { colour, reach })`，再多盏每个像素也只查一次贴图；没有灯的关卡不花钱 |
 | `engine/windows.js` | 窗光：`W.window(x, z, 朝向, { width, height, sill, cols, rows })`，阳光只从摆了窗的地方进来，窗格的影子落在每样东西上 |
@@ -45,11 +46,12 @@ python3 -m http.server 8765      # 然后打开 http://localhost:8765/starter/
 | `engine/rewind.js` | 复活时把关卡放回去，不重建 |
 | `engine/cull.js` `stream.js` `pack.js` `warm.js` | 只画看得见的、提前送进显卡、压小、预热 |
 
-## 五条容易踩的
+## 六条容易踩的
 
 - **会变的东西放进 `held({...})`**（`models/core.js`）。写成函数里的 `let`，复活时放不回去。也不要用 `setTimeout`，用 `tween` 的延迟参数。
 - **随机都从 `rng(种子)` 来。** 每次打开都一样，截图才能比。中间多取一个数，后面的全会挪位置：改完用 `scripts/layout.cjs` 比一下。
 - **高的东西用 `W.group` 摆**，它会躲开线和镜头；放不下就不放，`stills.cjs` 和 `playthrough.cjs` 会报是哪一件、在第几拍：图上看不出少了什么。直接 `W.add` 的不会躲。矮过 1.1 米的不算挡：哪儿都放不下时，换一件矮的。挂在空中的（灯串、彩旗）给 `clear` 传最低点的高度 `low`，不然会当成从地面立起来的。
+- **看着硬的都要标 `solid`**：`W.add(o, x, z, { solid: true })`，树写 `solid: [宽, 深]` 只算树干；`W.group` 里默认就是硬的，软的写 `false`。漏了，线会穿过去。改完跑 `scripts/fair.cjs`。
 - **一样的东西很多份用 `W.many`**，一次画完。花、草、远处的树都这样。
 - **线过了 `end_beat` 还会再跑约 9 拍**（65 米），结算卡就盖在这段画面上。终点的大东西要么让线穿得过去（花园的拱门在 `posAt(67.7)`），要么用 `stop_beat` 让线停在它前面。停下以后 `posAt` 仍然一直往前走，门后面的景照常摆。
 

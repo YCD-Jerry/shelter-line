@@ -105,6 +105,19 @@ export class Post {
       px: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
       leak: { value: 0 }, leakC: { value: new THREE.Color(1, 1, 1) }, leakD: { value: new THREE.Vector3(1, 0, 0) }, grain: { value: 0 },
     });
+    // The finished picture put on the screen. A phone's screen has three times as many dots each way as it has room to work
+    // out, so the picture is made smaller and enlarged here; smooth enlarging alone looks soft, so the crispness of its edges
+    // is put back, as far as the four neighbours allow (no halos). k < 1 lays a kept picture over the one on the screen
+    this.up = this.pass(`uniform sampler2D t; uniform vec2 px, fit; uniform float sharp, k; varying vec2 vUv;
+      void main(){ vec2 uv = (vUv - 0.5) * fit + 0.5; vec3 c = texture2D(t, uv).rgb;
+        if (sharp > 0.001) {
+          vec3 n = texture2D(t, uv + vec2(0.0, px.y)).rgb, s = texture2D(t, uv - vec2(0.0, px.y)).rgb, e = texture2D(t, uv + vec2(px.x, 0.0)).rgb, w = texture2D(t, uv - vec2(px.x, 0.0)).rgb;
+          vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+          vec3 a = sqrt(clamp(min(lo, 1.0 - hi) / max(hi, 1e-3), 0.0, 1.0)) * (-0.2 * sharp);
+          c = clamp((c + (n + s + e + w) * a) / (1.0 + 4.0 * a), lo, hi); }
+        gl_FragColor = vec4(c, k); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, fit: { value: new THREE.Vector2(1, 1) }, sharp: { value: 0 }, k: { value: 1 } });
+    Object.assign(this.up.s.children[0].material, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+    this.out = { w: 1, h: 1 }; this.ldr = null; this.kept = null;
     this.rts = []; this.useAO = true;            // (useAO false, before resize: no contact shade on this device)
   }
   pass(fs, uniforms) {
@@ -112,7 +125,9 @@ export class Post {
     const s = new THREE.Scene(); const mesh = new THREE.Mesh(this.geo, m); mesh.frustumCulled = false; s.add(mesh);
     return { s, u: uniforms };
   }
-  resize(w, h) {
+  // w, h: the picture that is worked out; ow, oh: the screen's own dots, when it has more
+  resize(w, h, ow = w, oh = h) {
+    this.out = { w: ow, h: oh }; if (this.scene && this.W === w && this.H === h && !!this.ao === this.useAO && !!this.ldr === (ow > w * 1.02)) return;
     for (const r of this.rts) r.dispose();
     const mk = (a, b, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
     this.W = w; this.H = h;
@@ -121,7 +136,8 @@ export class Post {
     this.ao = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null; this.aot = ao ? mk(w >> 1, h >> 1, { type: THREE.UnsignedByteType }) : null;
     this.b2 = mk(w >> 1, h >> 1); this.b2t = mk(w >> 1, h >> 1); this.b4 = mk(w >> 2, h >> 2);
     this.b8 = mk(w >> 3, h >> 3); this.b8t = mk(w >> 3, h >> 3); this.b16 = mk(w >> 4, h >> 4); this.b16t = mk(w >> 4, h >> 4);
-    this.rts = [this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
+    this.ldr = ow > w * 1.02 ? mk(w, h, { type: THREE.UnsignedByteType }) : null;
+    this.rts = [...(this.ldr ? [this.ldr] : []), this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
   run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
   blur(src, tmp, sigma) {
@@ -153,8 +169,19 @@ export class Post {
     for (const k of ['exposure', 'bloom', 'vig', 'sat', 'con', 'aces', 'fade', 'fail', 'grade', 'leak', 'grain']) if (look[k] !== undefined) u[k].value = look[k];
     for (const k of ['fadeCol', 'gradeS', 'gradeL', 'leakC', 'leakD']) if (look[k]) u[k].value.copy(look[k]);
     u.px.value.set(1 / this.W, 1 / this.H);
-    this.run(this.final, null);
+    this.run(this.final, this.ldr); if (this.ldr) this.show(this.ldr);
   }
+  show(rt, k = 1) {
+    const u = this.up.u, a = (this.out.w / this.out.h) / (rt.width / rt.height); u.fit.value.set(Math.min(1, a), Math.min(1, 1 / a));       // (the phone was turned since: the middle of it)
+    u.t.value = rt.texture; u.px.value.set(1 / rt.width, 1 / rt.height); u.sharp.value = Math.min(1, Math.max(0, (this.out.w / rt.width - 1) / 0.35)); u.k.value = k;
+    const c = this.r.autoClear; this.r.autoClear = k >= 1; this.run(this.up, null); this.r.autoClear = c;
+  }
+  // keep the picture that is on the screen: after a fall it stays there, whatever becomes of the world behind it
+  keep() {
+    if (!this.kept || this.kept.width !== this.W || this.kept.height !== this.H) { this.drop(); this.kept = new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false }); }
+    this.run(this.final, this.kept); this.r.setRenderTarget(null);
+  }
+  drop() { if (this.kept) { this.kept.dispose(); this.kept = null; } }
   // the finished picture once more, small, into a target of your own (engine/guide.js looks at the ground in it)
   copy(target) { this.run(this.final, target); this.r.setRenderTarget(null); }
 }
