@@ -32,3 +32,8 @@ pack/windows/node_modules/
 *.pass
 *.apk
 *.idsig
+
+# 扒谱时听出来的歌词原文和歌的模型文件，不进仓库
+whisper_private.json
+whD_*.json
+*.pt
