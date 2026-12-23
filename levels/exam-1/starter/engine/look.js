@@ -188,7 +188,7 @@ const FINISH_F = /* glsl */`
     float lkBack = 0.0; vec3 lkSunC = vec3(1.0);
   #endif
   vec3 lkRimC = mix(uLkRim, lkSunC, lkBack * 0.6);
-  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * mix(0.3 + 0.7 * diffuseColor.rgb, diffuseColor.rgb * vec3(1.9, 1.7, 0.7) + vec3(0.05, 0.05, 0.0), smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r * 0.92, diffuseColor.b)));      // (light through leaves is yellow green, never white)
+  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * mix(0.3 + 0.7 * diffuseColor.rgb, (diffuseColor.rgb * vec3(1.9, 1.7, 0.7) + vec3(0.05, 0.05, 0.0)) * min(1.0, uLkRim.r * uLkRim.r), smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r * 0.92, diffuseColor.b)));      // (light through leaves is yellow green, never white)
   if (uLkSweep.z > 0.5 && uLkSweep.x < 1.0) {
     // just behind the front (the side where the new place already is) things still glow a little, and cool down in a few metres
     float lkK = clamp(uLkSweep.x, 0.0, 1.0);
