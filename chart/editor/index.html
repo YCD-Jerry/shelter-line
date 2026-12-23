@@ -130,7 +130,7 @@ const fresh=()=>{hush();next=idx(V[v].t,now())};   // 歌不停，只把后面�
 function edit(f){const was=copy();if(f()===false){P=was;show();return}old.push(was);fwd=[];changed();fresh()}
 const step=(from,to)=>{if(!from.length)return;to.push(copy());P=from.pop();sel=new Set([...sel].filter(i=>P.some(p=>p.id===i)));changed();fresh()},undo=()=>step(old,fwd),again=()=>step(fwd,old);
 const clash=(t,but)=>P.some(p=>!p.off&&!but.has(p.id)&&Math.abs(p.t-t)<.04);
-const snapTo=(t,w)=>{if(!snapOn)return round(t);let b=null;for(const[s]of CHART.snap)if(Math.abs(s-t)<w&&(b===null||Math.abs(s-t)<Math.abs(b-t)))b=s;return b===null?round(t):b};
+const snapTo=(t,w,own=-9)=>{if(!snapOn)return round(t);let b=null;for(const[s]of CHART.snap)if(Math.abs(s-t)<w&&Math.abs(s-own)>.015&&(b===null||Math.abs(s-t)<Math.abs(b-t)))b=s;return b===null?round(t):b};
 function add(t){t=snapTo(Math.max(0,Math.min(DUR-.05,t)),.09);const gone=P.find(p=>p.off&&Math.abs(p.t-t)<.02);
   if(clash(t,new Set())){say('那里已经有一下了');return}edit(()=>{if(gone){gone.off=false;sel=new Set([gone.id])}else{const id=Math.max(999,...P.map(p=>p.id))+1;P.push({id,t,off:false});sel=new Set([id])}})}
 const drop=ids=>edit(()=>{P=P.filter(p=>!(ids.has(p.id)&&p.id>=ORIG.length));for(const p of P)if(ids.has(p.id)){p.off=true;p.t=ORIG[p.id]}for(const i of ids)sel.delete(i)});
@@ -157,12 +157,12 @@ $('click').onclick=()=>{clicks=!clicks;$('click').setAttribute('aria-pressed',cl
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{re(()=>rate=+b.dataset.r);document.querySelectorAll('[data-r]').forEach(c=>c.setAttribute('aria-pressed',c===b))});
 const drag=(el,f)=>{let d=null;el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);d={x:e.clientX,t:now(),p:!!src};stop();f(e,d)};el.onpointermove=e=>{if(d)f(e,d)};el.onpointerup=el.onpointercancel=()=>{if(d&&d.p)start();d=null}};
 drag($('all'),e=>{const r=$('all').getBoundingClientRect();at=Math.max(0,Math.min(DUR,(e.clientX-r.left-16)/(r.width-32)*DUR))});
-// 竖条：点竖条是删掉或恢复，点空处是加；拖圆点是挪，拖空处是换位置；多选开着或按住 Shift 时，拖空处是框选，点竖条是选中
+// 竖条：点竖条是删掉或恢复，点空处是加；拖圆点是挪（自由地挪，很靠近别的拍子线才吸过去，自己原来的位置不吸），拖空处是换位置；多选开着或按住 Shift 时，拖空处是框选，点竖条是选中
 {const el=$('strip'),at0=e=>{const r=el.getBoundingClientRect();return now()+(e.clientX-r.left-r.width*.35)/PPS(r.width)};
 const pick=e=>{const t=at0(e),w=(e.pointerType==='mouse'?10:13)/PPS(el.clientWidth);let b=null;for(const p of P)if(Math.abs(p.t-t)<w&&(!b||Math.abs(p.t-t)<Math.abs(b.t-t)))b=p;return b};let d=null;
 el.onpointerdown=e=>{if(!buf||d||(e.pointerType==='mouse'&&e.button))return;try{el.setPointerCapture(e.pointerId)}catch{}const p=!!src;stop();d={id:e.pointerId,x:e.clientX,t:now(),s:at0(e),p,k:pick(e),m:false,pick:many||e.shiftKey,was:copy()};hot=d.k};
-el.onpointermove=e=>{if(!d){hot=e.pointerType==='mouse'&&!src?pick(e):null;el.style.cursor=hot?'pointer':'copy';return}if(e.pointerId!==d.id)return;const x=e.clientX-d.x,dt=x/PPS(el.clientWidth);if(Math.abs(x)>6)d.m=true;if(!d.m)return;
-  if(d.k&&!d.k.off){const ids=sel.has(d.k.id)?sel:new Set([d.k.id]),lead=d.was.find(p=>p.id===d.k.id),to=snapTo(lead.t+dt,.05)-lead.t;P=d.was.map(p=>ids.has(p.id)&&!p.off?{...p,t:round(Math.max(0,Math.min(DUR-.05,p.t+to)))}:{...p});hot=P.find(p=>p.id===d.k.id);d.ids=new Set(ids);show()}
+el.onpointermove=e=>{if(!d){hot=e.pointerType==='mouse'&&!src?pick(e):null;el.style.cursor=hot?'pointer':'copy';return}if(e.pointerId!==d.id)return;const x=e.clientX-d.x,dt=x/PPS(el.clientWidth);if(Math.abs(x)>(e.pointerType==='mouse'?2:6))d.m=true;if(!d.m)return;
+  if(d.k&&!d.k.off){const ids=sel.has(d.k.id)?sel:new Set([d.k.id]),lead=d.was.find(p=>p.id===d.k.id),to=snapTo(lead.t+dt,Math.min(.03,5/PPS(el.clientWidth)),lead.t)-lead.t;P=d.was.map(p=>ids.has(p.id)&&!p.off?{...p,t:round(Math.max(0,Math.min(DUR-.05,p.t+to)))}:{...p});hot=P.find(p=>p.id===d.k.id);d.ids=new Set(ids);show()}
   else if(d.pick){box=[d.s,at0(e)]}else{hot=null;at=Math.max(0,Math.min(DUR,d.t-dt))}};
 const end=ok=>{if(!d)return;const q=d;d=null;hot=null;const b=box;box=null;
   if(q.ids){const moved=copy();P=q.was;if(ok)edit(()=>{P=moved;if(P.some(p=>q.ids.has(p.id)&&!p.off&&clash(p.t,q.ids))){say('那里已经有一下了');return false}sel=new Set(q.ids)});show()}
