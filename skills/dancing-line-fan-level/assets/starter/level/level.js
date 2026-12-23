@@ -16,5 +16,5 @@ export const VIEWS = [
   { b: 25, turn: 6, tilt: -8, far: 1.04, ease: 6 },
   { b: 36, turn: -5, tilt: 2, far: 1.06, ease: 6 },
   { b: 48, turn: 8, tilt: -8, far: 1.06, ease: 6 },
-  { b: 61, turn: 10, tilt: -14, far: 1.07, ease: 8 },
+  { b: 61, turn: 8, tilt: -19, far: 1.16, look: 4.2, fov: 8, ease: 8 },        // low, looking over the line: the sky and the hills come in
 ];
