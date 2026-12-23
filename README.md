@@ -1,5 +1,11 @@
 # Shelter 节奏线
 
+## 怎么玩
+
+- **iPhone / iPad**（系统 16.4 以上）：用 Safari 打开 **<https://ycd-jerry.github.io/shelter-line/game/v3/>**，点分享，选“添加到主屏幕”，再从主屏幕打开，就是全屏，断网也能玩。
+- **Mac**：Safari 打开同一个网址就能玩，按 F 或空格拐弯；想要图标，点菜单栏“文件”里的“添加到程序坞”。
+- **Windows / 安卓**：到[下载页](https://github.com/YCD-Jerry/shelter-line/releases/latest)拿安装包，也可以直接玩网页版。
+
 把 Porter Robinson & Madeon 的《Shelter》做成一键转向的节奏线关卡（跳舞的线式玩法）：线自己往前走，点一下拐 90°，跟着音乐走完整首歌，场景取自 A-1 Pictures 的同名短片。
 
 现在是**框架大纲 v0**（2026-12-13），还没开始做。三边分工和格式见 [`docs/handoff.md`](docs/handoff.md)。完整的大纲页：**<https://ycd-jerry.github.io/shelter-line/plan/>**（源文件是 [`plan/index.html`](plan/index.html)）；下面是要点。

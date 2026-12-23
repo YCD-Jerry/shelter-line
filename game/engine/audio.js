@@ -64,7 +64,7 @@ export class Music {
     if (this.localUrl) {
       try {
         const get = fetch(this.localUrl); this.begun(); const r = await get;
-        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer(), true); return '短片版（自带）'; }
+        if (r.ok && (r.headers.get('content-type') || '').includes('audio')) { await this.useBytes(await r.arrayBuffer(), true); this.own = true; return '短片版（自带）'; }
       } catch (e) { /* not on this machine */ }
     }
     return null;
@@ -81,6 +81,8 @@ export class Music {
   // --- playing: call start() inside the tap handler (iOS needs the gesture)
   async start(startBeat) {
     this.ensureCtx();
+    // an iPhone's silent switch mutes a page's sound unless the page says that it plays music
+    try { if (navigator.audioSession && this.buffer) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
     const resumed = this.ctx.resume().catch(() => {});
     await Promise.race([resumed, new Promise(r => setTimeout(r, 250))]);
     const lead = 0.15, k = this.clock;
