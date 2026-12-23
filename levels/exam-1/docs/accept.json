@@ -9,7 +9,18 @@
    "how": "缩略图交给评审，不给说明",
    "who": "eye",
    "seal": "d9556bab2180",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "两个地方的两个人；彗星落下；最后重逢",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.6862392,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "theme-1",
@@ -18,7 +29,18 @@
    "how": "stills 24 60-72 120-136 160 178",
    "who": "eye",
    "seal": "8f6be9b7e54e",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "红蓝互换，旧线、同时来的线、消失、重逢都看得出",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.732261,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "style-1",
@@ -27,7 +49,18 @@
    "how": "无名拼图，私有文件夹",
    "who": "eye",
    "seal": "50095e86a29a",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "盲审 13",
+     "最后两次盲审一次过一次不过：圆树和光滑的绿坡像普通卡通游戏",
+     ""
+    ]
+   ],
+   "at": 1797987179.1710436,
+   "evidence": ""
   },
   {
    "id": "comet",
@@ -36,7 +69,18 @@
    "how": "stills 142-160 每 2 拍，motion 155-159",
    "who": "eye",
    "seal": "eef29fcb6f23",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "140–156 拍横过天空，裂成两色，落进圆湖",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.7757237,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "crater",
@@ -45,7 +89,18 @@
    "how": "stills 72-88",
    "who": "eye",
    "seal": "d4d9586db818",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "72–88 拍是一整只碗，有草、水、树",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.820567,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "cord",
@@ -54,7 +109,18 @@
    "how": "stills 0-16 60-72 92 178",
    "who": "eye",
    "seal": "adc9dd651dca",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "屋里、白色里、坠落里、结尾都有红绳",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.8641996,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "sake",
@@ -63,7 +129,18 @@
    "how": "stills 90-94，motion",
    "who": "eye",
    "seal": "28a0fa2f1079",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "两个瓶子，线从中间过",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.9035208,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "tree",
@@ -72,7 +149,18 @@
    "how": "stills 80-88",
    "who": "eye",
    "seal": "5960fb714fa1",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "水中间的石头上一棵树",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.9456012,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "travel",
@@ -90,7 +178,18 @@
    "how": "早报另列，截图",
    "who": "eye",
    "seal": "94b306d8da38",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:58",
+     "pass",
+     "盲审 13",
+     "不止四处",
+     "docs/evidence/reviews.md"
+    ]
+   ],
+   "at": 1797987178.9880452,
+   "evidence": "docs/evidence/reviews.md"
   },
   {
    "id": "big",
@@ -99,7 +198,18 @@
    "how": "全关缩略图",
    "who": "eye",
    "seal": "784a48acf884",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "盲审 13",
+     "彗星前只静了 4 拍；线从大场面旁边过，不是从里面穿过",
+     ""
+    ]
+   ],
+   "at": 1797987179.2184727,
+   "evidence": ""
   },
   {
    "id": "holes",
@@ -108,7 +218,18 @@
    "how": "holes.cjs 横竖各一遍",
    "who": "tool",
    "seal": "aee19c34e1dc",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "pass",
+     "holes.cjs",
+     "0；例外是 92–100 拍的坠落，本来就没有地面，逐个看过",
+     "docs/evidence/checks.md"
+    ]
+   ],
+   "at": 1797987179.0347393,
+   "evidence": "docs/evidence/checks.md"
   },
   {
    "id": "stretch",
@@ -117,7 +238,18 @@
    "how": "solid.cjs + 近看",
    "who": "tool",
    "seal": "e404e79929ca",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "solid.cjs",
+     "工具仍点名 5 种（长椅、阳伞、纸墙、杜鹃、树下的石头）；近看石头和纸墙没看出拉长，其余没逐个近看",
+     ""
+    ]
+   ],
+   "at": 1797987179.3880184,
+   "evidence": ""
   },
   {
    "id": "messy",
@@ -126,7 +258,18 @@
    "how": "缩略图，灰度一遍",
    "who": "eye",
    "seal": "48566d4f3633",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "盲审 13",
+     "格子墙、楼、鸟居比线先进眼睛",
+     ""
+    ]
+   ],
+   "at": 1797987179.2774851,
+   "evidence": ""
   },
   {
    "id": "whole",
@@ -135,7 +278,18 @@
    "how": "playthrough.cjs + gate.cjs",
    "who": "tool",
    "seal": "73128936bd73",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "pass",
+     "playthrough.cjs hand.cjs same.cjs",
+     "跑得完，不点会失败，0 报错；换景残骸是看缩略图判断的",
+     "docs/evidence/checks.md"
+    ]
+   ],
+   "at": 1797987179.080944,
+   "evidence": "docs/evidence/checks.md"
   },
   {
    "id": "song",
@@ -144,7 +298,18 @@
    "how": "chart 的 sections 和 private 的起音表对照",
    "who": "tool",
    "seal": "d160c7fe5c90",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "align.py",
+     "九处换地方都离一次起音不到半拍，但只有小镇、铁路、坑、洞四处落在声音明显变样的地方",
+     ""
+    ]
+   ],
+   "at": 1797987179.4380455,
+   "evidence": ""
   },
   {
    "id": "weakest",
@@ -153,7 +318,18 @@
    "how": "全关每 4 拍一张",
    "who": "eye",
    "seal": "381717e77552",
-   "state": "open"
+   "state": "fail",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "fail",
+     "盲审 13",
+     "100 拍太空；之后加了红绳，没再送审",
+     ""
+    ]
+   ],
+   "at": 1797987179.3284698,
+   "evidence": ""
   },
   {
    "id": "github",
@@ -162,7 +338,18 @@
    "how": "git ls-files",
    "who": "tool",
    "seal": "c66a02f4a353",
-   "state": "open"
+   "state": "pass",
+   "log": [
+    [
+     "2026-12-23 00:52:59",
+     "pass",
+     "git ls-files",
+     "都在自己的分支和 PR 41；没有歌、原作画面、歌词",
+     "docs/evidence/checks.md"
+    ]
+   ],
+   "at": 1797987179.1208432,
+   "evidence": "docs/evidence/checks.md"
   },
   {
    "id": "taste-1",
