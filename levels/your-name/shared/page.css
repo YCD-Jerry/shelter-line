@@ -45,3 +45,5 @@ h1, .sub { text-shadow: 0 0 3px rgba(var(--night),.55), 0 1px 22px rgba(var(--ni
 @media (max-height: 460px) { .demo { margin-top: 6px; } }
 /* where to begin */
 .seek { width: min(420px, 78vw); margin: 16px auto 0; font-size: 14px; letter-spacing: .06em; font-variant-numeric: tabular-nums; } .seek label { display: block; } .seek input { height: 44px; } .seek .word { min-height: 40px; font-size: 14px; } @media (max-height: 460px) { .seek { margin-top: 4px; } .seek input { height: 36px; } }
+/* a quiet passage between two songs: no numbers; a touch offers the way past it for a moment */
+#skipBtn { position: fixed; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 26px); min-height: 48px; padding: 0 14px; border: 0; background: none; color: #fff; font: inherit; letter-spacing: .14em; text-shadow: 0 1px 10px rgba(var(--night),.9); opacity: 0; visibility: hidden; transition: opacity .5s; cursor: pointer; } .skip #skipBtn { opacity: .92; visibility: visible; }

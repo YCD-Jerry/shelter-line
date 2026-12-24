@@ -24,8 +24,8 @@ const WAVES = { value: null };
 // a flat angle); ripple: how rough it is; scale: the size of its waves; glint: how strongly the sun breaks up on it; mirror: how
 // much of what stands round it is seen in it (say which: reflects() in mirror.js); open: metres after which it melts into the
 // foot of the sky, for water that has no other shore; haze: [from, to, most] how it goes over into the air
-// (metres, metres, 0..1), without it only as much as the hills behind it do
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null } = {}) {
+// (metres, metres, 0..1), without it only as much as the hills behind it do; windy: how much more of it is ruffled (0.1: about half)
+export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null, windy = 0 } = {}) {
   WAVES.value ||= waveTex();
   const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wW: WAVES, wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...uniforms },
     vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; varying float vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = projectionMatrix[1][1] * 0.5; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
@@ -36,14 +36,16 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         #include <clipping_planes_fragment>
         vec3 e = vW - cameraPosition; float far = length(e); vec3 v = e / far; vec2 q = vW.xz * wP.z, along = normalize(v.xz + 1e-5), side = vec2(-along.y, along.x);
         // the wind: long strips across it, ruffled ones and calm ones, that wander slowly
-        vec2 wq = vec2(dot(vW.xz, vec2(0.8, 0.6)), dot(vW.xz, vec2(-0.6, 0.8))); float gust = texture2D(skN, wq * vec2(0.0021, 0.0062) + vec2(skT * 0.0011, 0.13)).a * 0.62 + texture2D(skN, wq * vec2(0.0075, 0.021) + vec2(skT * 0.0024, 0.4)).r * 0.38, wind = smoothstep(0.46, 0.66, gust), k = wP.y * mix(0.10, 0.70, wind);
+        vec2 wq = vec2(dot(vW.xz, vec2(0.8, 0.6)), dot(vW.xz, vec2(-0.6, 0.8))); float gust = texture2D(skN, wq * vec2(0.0021, 0.0062) + vec2(skT * 0.0011, 0.13)).a * 0.54 + texture2D(skN, wq * vec2(0.0075, 0.021) + vec2(skT * 0.0024, 0.4)).r * 0.30 + texture2D(skN, wq * vec2(0.022, 0.094) + vec2(skT * 0.004, 0.7)).b * 0.16, wind = smoothstep(${(0.42 - windy).toFixed(3)}, ${(0.70 - windy).toFixed(3)}, gust), k = wP.y * mix(0.10, 0.70, wind);
         vec3 a = waves(q * 0.9 + vec2(skT * 0.020, skT * 0.012)), b = waves(vec2(q.y, -q.x) * 2.3 + vec2(0.37 - skT * 0.030, skT * 0.017)), g = waves(q * 0.21 + vec2(-skT * 0.006, skT * 0.005));
         vec2 lean = (a.xy * 0.62 + b.xy * 0.50 + g.xy * 0.34) * k; float rough = sqrt((a.z * 0.38 + b.z * 0.25 + g.z * 0.12) * k * k + 0.000004);
-        vec3 N = normalize(vec3(-lean.x, 1.0, -lean.y)), r = reflect(v, N); r.y = abs(r.y) + rough * 0.55 * (1.0 - smoothstep(0.0, 0.35, -v.y)); r = normalize(r);
+        vec3 N = normalize(vec3(-lean.x, 1.0, -lean.y)), r = reflect(v, N); r.y = abs(r.y) + rough * 0.55 * (1.0 - smoothstep(0.0, 0.35, -v.y));
+        // where the wind goes over it one sees the little slopes that lean to us, and in them the sky higher up instead of the shore
+        float ruffled = wind * wind; r.y += 0.20 * ruffled * (1.0 - smoothstep(0.10, 0.60, -v.y)); r = normalize(r);
         // (seen flat, a rough lake is never quite a mirror: what leans away from us is hidden, what leans to us shows its depth)
         float cs = clamp(max(dot(-v, N), 0.0) + rough * 0.7, 0.0, 1.0), f = 1.0 - cs; f = f * f * f * (0.6 * f * f + 0.4); f = mix(max(0.04, 1.0 - wP.x), 1.0, f);
         skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)), 0.003 + rough * 1.5); vec3 c = skyCol(r, 0.0);
-        ${mirror ? `{ vec4 l = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP); c = mix(c, c * (1.0 - l.a) + l.rgb * 0.86, ${mirror.toFixed(2)}); }` : ''}
+        ${mirror ? `{ vec4 l = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP) * (1.0 - 0.62 * ruffled); c = mix(c, c * (1.0 - l.a) + l.rgb * 0.86, ${mirror.toFixed(2)}); }` : ''}
         c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), c, f);
         // the sun on it: first the light of all the sparks too small to be seen alone, then those one can see
         { vec3 h = normalize(skSunV + vec3(0.0, 0.02, 0.0) - v); vec2 sl = h.xz / max(h.y, 0.05); float w = 0.030 + wP.y * 0.8 * mix(0.6, 1.3, wind), P = exp(-dot(sl, sl) / (2.0 * w * w)) * wP.w * skAmt.w * smoothstep(0.0, 0.10, skSunV.y + 0.06);

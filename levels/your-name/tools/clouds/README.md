@@ -1,0 +1,23 @@
+# 天上的云是怎么来的
+
+游戏里的云是五张图（`shared/places/tex/` 的 `heaps-a.jpg heaps-b.jpg over-a.jpg over-b.jpg ice.jpg`），由这里的程序一次算好。程序先在空间里长出真的云形，再从上、右、左、后四个方向打光，把“每个方向的光有多少照到眼睛”存进图里。太阳、月亮、彗星在哪边，`shared/engine/clouds.js` 就把哪几个方向的光调亮，所以同一朵云白天是白的，黄昏烧红边，夜里发暗带一圈亮边。
+
+**平时不用重算。** 一个地方要多少云、什么颜色，在 `places/lights.js` 的 `film` 里调（见 `shared/README.md`“天、云、水”）。只有想换云的形状或位置时才重算：
+
+```bash
+cd levels/your-name/tools/clouds; mkdir -p /tmp/cl
+g++ -O3 -march=native -ffast-math -fopenmp clouds.cpp -o /tmp/cl/clouds
+/tmp/cl/clouds heaps great.txt  2048 598 -1 34 /tmp/cl/great.raw     # 天边的大云：一条 120 度宽的带子，绕天空三遍
+/tmp/cl/clouds heaps middle.txt 2048 239 -1 13 /tmp/cl/middle.raw    # 中间距离的
+/tmp/cl/clouds heaps far.txt    2048 120 -1 6  /tmp/cl/far.raw       # 最远的一排
+/tmp/cl/clouds over  over.txt   2048 1024      /tmp/cl/over.raw      # 头顶的碎云，约一分钟
+/tmp/cl/clouds ice   1024                      /tmp/cl/ice.raw       # 高空的丝状云
+T=../../shared/places/tex
+python3 pack.py heaps 2048 $T/heaps /tmp/cl/great.raw 598 /tmp/cl/middle.raw 239 /tmp/cl/far.raw 120
+python3 pack.py over  2048 $T/over  /tmp/cl/over.raw 1024
+python3 pack.py ice   1024 $T/ice   /tmp/cl/ice.raw 1024
+```
+
+- 先看草稿：命令前加 `QUICK=1`，几秒钟就有。
+- 一行一朵云，改 `*.txt`：方位、距离、云底高度、宽、高、深、随机数、轮次（1 最先出现，0 最后）。图的宽高和角度改了，`clouds.js` 里取图的那几行也要跟着改。
+- 图里不能有噪点：“轮次”那一层会被一道很窄的门槛读，噪点会变成满天碎屑。
