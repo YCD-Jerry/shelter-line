@@ -2,8 +2,12 @@
 // water is deeper. How wet it is may change while one looks (what fell at night dries in the morning): it is one number, not another material.
 //
 //   const wet = held({ value: 1 }); put(damp(lay(ROAD, { ... }), wet)); reflects(W, [what is seen in it], b0, b1)      (engine/mirror.js)
+//   inTheWet(W, [what is seen in it], b0, b1)      the same, but only from when the place itself has begun to come in (else what hangs in the wet of two places
+//                                                  that follow each other is drawn at once, though one of them is not to be seen yet)
 import { skyUniforms, SKY_GLSL } from '../engine/skies.js';
-import { MIRROR, MIRROR_GLSL } from '../engine/mirror.js';
+import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
+
+export function inTheWet(W, list, b0, b1) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1); W.each(() => { now.length = 0; if (!away()) now.push(...list); }); }
 
 export function damp(m, wet) {
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });
