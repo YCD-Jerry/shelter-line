@@ -12,7 +12,7 @@ import { makeStoneLantern } from 'models/shrine.js';
 import * as M from 'models/plants.js';
 import { groundMat, PAINT } from '../engine/ground.js';
 import { water, shafts } from '../engine/skies.js';
-import { own, sheet, ring, wave, rng, smooth, PI, TAU } from './land.js';
+import { own, sheet, ring, wave, rng, smooth, PI, TAU, S2 } from './land.js';
 import { TATAMI, doors, wallLeaves, paintedWall, braidStand, futon, dresser, foldingScreen, robeRack } from './house.js';
 import { ribbon } from './cord.js';
 import { swardMat } from './sward.js';
@@ -43,10 +43,14 @@ export function* room(world, b0, b1, { stand = b0 + 1, seed = 1 } = {}) {
   strip(LEFT - 8.5, LEFT - 0.1, -0.03, groundMat(turned(TATAMI), { colour: 0xb9ad84, name: 'mats' }), 'next room'); strip(LEFT - 10.5, LEFT - 8.5, -0.01, groundMat(turned(PAINT.planks), { colour: 0x9a6d43, name: 'boards' }), 'corridor'); yield;
 
   // ---- the garden, a slope of trees, the round lake far down, the hills behind it
-  const K = L.bank((B0 + B1) / 2 + 5, 150), H = (x, z) => { const q = L.loc(x, z), d = q.r, n = wave(x, z, 0.09, 3); if (d < 0) return -1.2 + 9 * smooth((-d - 24) / 40) * (0.6 + 0.8 * wave(x, z, 0.03, 6)); return -0.7 + 0.9 * (n - 0.45) * smooth((d - 13) / 6) - 13 * smooth((d - 24) / 30) - 7 * smooth((94 - Math.hypot(x - K.x, z - K.z)) / 14) + 46 * smooth((d - 235) / 90) * (0.4 + wave(x, z, 0.02, 4)); };
+  const S = len + 560, X0 = MID.x - S / 2 - 60, Z0 = MID.z - S / 2 + 60, edge = (x, z) => Math.min(x - X0, z - Z0, X0 + S - x, Z0 + S - z);      // the ground sinks before its edge, so that no cut is seen
+  const K = L.bank((B0 + B1) / 2 + 5, 150), FAR = L.mid(E1),
+    // metres to the right of the hall; past its end the two sides run into each other instead of meeting in a cliff
+    side = (x, z) => { const d = L.loc(x, z).r, s = smooth(((x - FAR.x + z - FAR.z) * S2) / 40), l = (z - FAR.z - x + FAR.x) * S2; return d + (d < 0 ? Math.max(d, Math.min(0, l)) - d : Math.min(d, Math.max(0, l)) - d) * s; },
+    H = (x, z) => { const d = side(x, z), n = wave(x, z, 0.09, 3), low = 34 * smooth((80 - edge(x, z)) / 80); if (d < 0) return -1.2 - low + 9 * smooth((-d - 24) / 40) * (0.6 + 0.8 * wave(x, z, 0.03, 6)); return -0.7 + 0.9 * (n - 0.45) * smooth((d - 13) / 6) - 13 * smooth((d - 24) / 30) - 7 * smooth((94 - Math.hypot(x - K.x, z - K.z)) / 14) + 46 * smooth((d - 235) / 90) * (0.4 + wave(x, z, 0.02, 4)) - low; };
   const M1 = new THREE.Color(0x7fa24c), M2 = new THREE.Color(0x4f7d42), FOR = new THREE.Color(0x4a7448), tone = (x, z, c) => { const d = L.loc(x, z).r; c.copy(M1).lerp(M2, smooth(wave(x, z, 0.21, 4) * 1.6 - 0.5)); return d > 30 || d < -24 ? c.lerp(FOR, 0.7) : c; };
-  { const S = len + 560; sheet(W, { x0: MID.x - S / 2 - 60, z0: MID.z - S / 2 + 60, w: S, d: S, step: 5, h: (x, z) => H(x, z) - (L.loc(x, z).r > -23 && L.loc(x, z).r < 13 ? 1.2 : 0), tone, mat: swardMat(), name: 'garden' }); const w = water(200, 200, { deep: 0x2470a8, clear: 0.35, ripple: 0.022, name: 'lake below' }); W.add(w, K.x, K.z, { y: -17.6 }); } yield;
-  { const T = [[], [], []]; for (let i = 0; i < 620; i++) { const right = r() < 0.6, s = right ? 27 + 34 * r() : -26 - 50 * r(), q = L.bank(E0 - 8 + r() * (E1 - E0 + 34), s), y = H(q.x, q.z), k = 0.8 + r() * 0.6; if (!W.clear(q.x, q.z, { hw: 3, H: 9 * k, y })) continue; T[i % 3].push([q.x, y - 0.4, q.z, r() * TAU, k]); } for (let i = 0; i < 240; i++) { const q = L.bank(E0 - 10 + r() * (E1 - E0 + 60), 250 + r() * 60); T[i % 3].push([q.x, H(q.x, q.z) - 1, q.z, r() * TAU, 2 + r()]); } [paintedTree('broad', 1, 9), paintedTree('cedar', 1, 10), paintedTree('broad', 2, 9)].forEach((o, i) => W.many(o, T[i], { shadow: false })); } yield;
+  { sheet(W, { x0: X0, z0: Z0, w: S, d: S, step: 5, h: (x, z) => H(x, z) - (L.loc(x, z).r > -23 && L.loc(x, z).r < 13 ? 1.2 : 0), tone, mat: swardMat(), name: 'garden' }); const w = water(200, 200, { deep: 0x2470a8, clear: 0.35, ripple: 0.022, name: 'lake below' }); W.add(w, K.x, K.z, { y: -17.6 }); } yield;
+  { const T = [[], [], []]; for (let i = 0; i < 620; i++) { const right = r() < 0.6, s = right ? 27 + 34 * r() : -26 - 50 * r(), q = L.bank(E0 - 8 + r() * (E1 - E0 + 34), s), y = H(q.x, q.z), k = 0.8 + r() * 0.6; if (!W.clear(q.x, q.z, { hw: 3, H: 9 * k, y })) continue; T[i % 3].push([q.x, y - 0.4, q.z, r() * TAU, k]); } for (let i = 0; i < 240; i++) { const q = L.bank(E0 - 10 + r() * (E1 - E0 + 60), 250 + r() * 60), a = r() * TAU, k = 2 + r(); if (edge(q.x, q.z) > 8) T[i % 3].push([q.x, H(q.x, q.z) - 1, q.z, a, k]); } [paintedTree('broad', 1, 9), paintedTree('cedar', 1, 10), paintedTree('broad', 2, 9)].forEach((o, i) => W.many(o, T[i], { shadow: false })); } yield;
   { const az = [], bu = []; for (let i = 0; i < 70; i++) { const q = L.bank(E0 + r() * (E1 - E0 + 3), 13 + 11 * r()), p = [q.x, H(q.x, q.z) - 0.05, q.z, r() * TAU, 0.8 + r() * 0.6]; if (W.clear(q.x, q.z, { hw: 1, H: 2, y: p[1] })) (wave(q.x, q.z, 0.16, 7) > 0.52 ? az : bu).push(p); } W.many(M.makeAzalea({ seed: 1 }), az); W.many(M.makeBush({ seed: 3 }), bu); for (let b = E0 + 2; b < E1; b += 5.5) { const q = L.bank(b, 14.5), y = H(q.x, q.z); if (W.clear(q.x, q.z, { hw: 1, H: 3.4, y })) W.add(makeStoneLantern({ seed: 1 }), q.x, q.z, { y, ry: q.ry }).scale.setScalar(1.25); } } yield;
 
   // ---- a tap: the pair of doors beside the next bend slides apart and the morning falls in on the mats

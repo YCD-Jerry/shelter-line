@@ -20,6 +20,8 @@ others: [{ from: 40, to: 60, beside: 4.2 }]          // 另一根线：并排 4.
 
 线中途停下来休息，写在 `chart.json` 里：`"rests": [{ "from": 188, "to": 193 }]`，可以写好几段。`down`（默认 0.8 拍）是停下用的时间，`up`（默认 1.5 拍）是起步用的时间，都算在 from 到 to 里面。这几拍里不要放点。音乐照常走，后面的点仍按歌里的拍子判。
 
+歌唱完以后还有过场的章，`chart.json` 里写 `"played_beat": 180`：百分比算到这一拍为止，过场里一直是 100%。最后一个拐角以后点击都不算，手滑不会摔。
+
 ## 路：`places/way.js`
 
 ```js
@@ -44,7 +46,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time` | 长台阶，红栏杆，乱石墙。还回 `{ up(u, v), foot, HT }` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
-| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
+| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
 | `comet.js` `comet`、`drown` | `come, split, hit, gone, head` | 彗星划过、裂开、落下；`drown` 是白光吞掉一切（还没检查完） |
