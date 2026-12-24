@@ -152,7 +152,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
-- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 
@@ -174,7 +174,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
-| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面 |
+| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
+| 云海中间一个干净的大口子 | `cloudSea({ hole: [x, z, 半径, 1], edge: 几米, … })`：口子四周站一圈云头，壁是陡的。山顶看见湖的那种，直接用 `mid2c/level/lake.js` 的 `opening()` |
+| 镜头从云里穿过去 | `const inside = cloudRush()`，每拍写 `inside.userData.on`（0 到 1，到 1 时后面可以换景），`glow` 是云里的颜色。**不要用一片平色顶替**，那就是看不清画面的雾 |
+| 天黑下来，云要暗一点 | `sea.userData.light`、`puffs(…).userData.light`（1 到 0）；不想让彗星照到它：`userData.comet = 0` |
+| 远处融进天边 | `haze: [从几米, 到几米]`。镜头比云面高得多时，云海自己会铺得更远，距离也跟着放大 |
 
 ## 四章连着放
 
