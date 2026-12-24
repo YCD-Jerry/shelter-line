@@ -52,6 +52,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅满屏画面：云海上方、穿过云、倒影划过湖面，最后全白。线在画面后面，这一段不能有点 |
+| `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
 | `lights.js` 的 `film` | `beams`、`column`、`deck`、`high`、`cum`（0 到 1） | 云缝里一道道粉色的光、穿过太阳的光柱、大片低云、高处撕开的云、天边的积云；`light.spring` 自带粉色的光 |
 | `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |

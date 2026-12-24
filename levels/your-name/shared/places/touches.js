@@ -1,6 +1,6 @@
 // The cord that ties the two of them, and a few small things nobody is told about.
 import * as THREE from 'three';
-import { Kit, craft, mesh, glow, held, tween, ease, puff, tube, box, rbox, CLOTH, METAL, PAINT as FLAT, clamp, smooth } from 'models/core.js';
+import { Kit, craft, mesh, glow, held, once, tween, ease, puff, tube, box, rbox, CLOTH, METAL, PAINT as FLAT, clamp, smooth } from 'models/core.js';
 import { ribbon } from './cord.js';
 import { crowd } from './people.js';
 import { RED, BLUE } from './who.js';
@@ -16,15 +16,25 @@ export function braid(W, b0, b1) {
   const o = posAt(b0), len = (b1 - b0) * 7.2 / 2, pts = []; for (let i = 0; i <= 60; i++) { const t = i / 60 * len, s = 0.42 * Math.sin(t * 0.9); pts.push([o.x + t - s, 0.16, o.z + t + s]); }
   return growing(W, pts, { width: 0.15, sway: 0, name: 'cord between them' }, (b) => (b - b0) / (b1 - b0) * 1.02);
 }
-// the end: the cord goes from one head to the other and ties itself. Eight beads were lost along the way; with every one
-// that was found the knot has one more turn of light
+// The cord in the air, laid in a wide figure of eight, thin and light, both ends free with a small tuft on each: the first
+// picture of the film. at: [x, y, z] its middle (metres); from: the beat it begins to draw itself, over `takes` beats; till:
+// from there it comes undone again over as many (leave out: it stays). size: how far a loop goes to the side
+export function eight(W, at, { from, takes = 3.2, till = 1e9, size = 3.4, width = 0.085, ends = null, turn = [-S2, S2] } = {}) {
+  const R = turn, F = [R[1], -R[0]], P = (r, u, f) => [at[0] + R[0] * r + F[0] * f, at[1] + u, at[2] + R[1] * r + F[1] * f], s = size, pts = [];
+  // (one end comes in from the left, up and over; two loops, the right one a little higher; and out to the right)
+  if (ends) pts.push(ends[0], [ends[0][0] * 0.6 + P(-s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[0][2] * 0.6 + P(-s * 0.7, 0, 0)[2] * 0.4]); else pts.push(P(-s * 0.18, s * 0.62, 0.3), P(-s * 0.05, s * 0.52, 0.32), P(-s * 0.10, s * 0.36, 0.3));
+  for (let i = 0; i <= 72; i++) { const t = -0.62 * PI + i / 72 * TAU * 1.06; pts.push(P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.34 * Math.cos(t))); }
+  if (ends) pts.push([ends[1][0] * 0.6 + P(s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[1][2] * 0.6 + P(s * 0.7, 0, 0)[2] * 0.4], ends[1]); else pts.push(P(-s * 0.62, s * 0.14, -0.32), P(-s * 0.36, s * 0.40, -0.34), P(-s * 0.44, s * 0.58, -0.3));
+  const c = growing(W, pts, { width, sway: 0.07, name: 'the eight' }, (b) => b < till ? smooth((b - from) / takes) : 1 - smooth((b - till) / takes)); c.userData.hangs = 'between the two';
+  if (!ends) for (const [q, b] of [[pts[0], from], [pts[pts.length - 1], from + takes]]) { const o = mesh(new THREE.SphereGeometry(width * 1.7, 10, 8), once('eighttuft', () => new THREE.MeshStandardMaterial({ color: 0xc83a24, roughness: 0.8 })), 0, 0, 0, false); o.name = 'the eight'; o.userData.hangs = 'between the two'; W.add(o, q[0], q[2], { y: q[1] }); W.each((x) => { const k = smooth((x - b) / 0.4) * (1 - smooth((x - till) / 0.4)); o.visible = k > 0; o.scale.setScalar(Math.max(0.01, k)); }); }
+  return { c, on: (t) => P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.34 * Math.cos(t)) };
+}
+// the end: the cord goes from one head to the other and lies between them in an eight. Eight beads were lost along the way;
+// every one that was found gives it one more light
 export function knot(W, a, b, at) {
-  const C = [(a.x + b.x) / 2 + 3.4, 3.0, (a.z + b.z) / 2 + 3.4], R = [-S2, S2], F = [S2, S2], n = 96, P = (r, u, f) => [C[0] + R[0] * r + F[0] * f, C[1] + u, C[2] + R[1] * r + F[1] * f], pts = [];
-  for (let i = 0; i <= n; i++) { const t = i / n * TAU * 2, k = i < n / 2 ? 1 : 0.72; pts.push(P(2.25 * k * Math.sin(t), 1.0 * k * Math.sin(2 * t) + 0.42 * k * Math.abs(Math.sin(t)), 0.30 * Math.cos(t) + (i < n / 2 ? 0 : 0.26))); }
-  for (let i = 0; i <= 14; i++) { const t = i / 14 * TAU * 1.5; pts.push(P(0.30 * Math.cos(t), 0.36 * Math.sin(t) - 0.02 * i, -0.45 + 0.7 * Math.abs(Math.sin(t / 2)))); }
-  const tail = (s, h) => [P(0, -0.1, -0.3), P(s * 0.5, -0.9, -0.35), P(s * 0.9, -1.7, -0.5), P(s * 1.0, -2.3, -1.0), [h.x + (C[0] - h.x) * 0.45, 0.8, h.z + (C[2] - h.z) * 0.45], [h.x, 0.95, h.z]];
-  growing(W, pts, { width: 0.17, sway: 0.03, name: 'the knot' }, (x) => (x - at) / 3.2).userData.hangs = 'between the two'; for (const [s, h, u, v] of [[-1, a, 1, 0], [1, b, 0, 1]]) growing(W, [[-0.5, 0.06], [-0.52, 0.5], [-0.48, 0.92], [0, 0.95], [0.48, 0.92], [0.52, 0.5], [0.5, 0.06]].map(([q, y]) => [h.x + q * u, y, h.z + q * v]), { width: 0.17, sway: 0, name: 'the knot' }, (x) => (x - at - 4.0) / 0.8).userData.hangs = 'round the line'; for (const [s, h] of [[-1, a], [1, b]]) growing(W, tail(s, h), { width: 0.15, sway: 0, name: 'the knot' }, (x) => (x - at - 3.0) / 1.2).userData.hangs = 'between the two';
-  const beads = Array.from({ length: 8 }, (_, i) => { const t = (i + 0.5) / 8 * TAU, p = P(2.25 * Math.sin(t), 1.0 * Math.sin(2 * t) + 0.42 * Math.abs(Math.sin(t)), 0.3 * Math.cos(t) - 0.25), g = glow(0xffd9e4, 1.1, 1); g.name = 'bead'; g.material.fog = false; W.add(g, p[0], p[2], { y: p[1] }); g.userData.hangs = 'on the knot'; return g; });
+  const C = [(a.x + b.x) / 2 + 2.6, 2.7, (a.z + b.z) / 2 + 2.6], e = eight(W, C, { from: at, takes: 4, size: 3.1, width: 0.10, ends: [[a.x, 0.95, a.z], [b.x, 0.95, b.z]] });
+  for (const [h, u, v] of [[a, 1, 0], [b, 0, 1]]) growing(W, [[-0.5, 0.06], [-0.52, 0.5], [-0.48, 0.92], [0, 0.95], [0.48, 0.92], [0.52, 0.5], [0.5, 0.06]].map(([q, y]) => [h.x + q * u, y, h.z + q * v]), { width: 0.12, sway: 0, name: 'the eight' }, (x) => (x - at - 3.8) / 0.8).userData.hangs = 'between the two';
+  const beads = Array.from({ length: 8 }, (_, i) => { const p = e.on((i + 0.5) / 8 * TAU), g = glow(0xffd9e4, 0.8, 1); g.name = 'bead'; g.material.fog = false; W.add(g, p[0], p[2], { y: p[1] }); g.userData.hangs = 'on the cord'; return g; });
   W.each((x, dt, t) => { const got = W.gems?.list ? W.gems.list.filter(g => g.taken).length : 8; beads.forEach((g, i) => { const k = i < got ? smooth((x - at - 1.4 - i * 0.24) / 0.5) : 0; g.visible = k > 0; if (k > 0) g.scale.setScalar((0.9 + 0.15 * Math.sin(t * 2.4 + i)) * k); }); });
 }
 // ---------------------------------------------------------------- nobody is told about these
