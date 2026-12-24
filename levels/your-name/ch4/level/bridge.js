@@ -26,7 +26,7 @@ function traffic(W, L, B0, B1) {
   list.forEach((_, i) => body.setColorAt(i, c.set(col[Math.floor(r() * 6)]))); const sets = [body]; for (const [way, z, tint, pool] of [[-1, 2.16, [3.2, 3.0, 2.6], 0xfff0d0], [1, -2.16, [3.0, 0.22, 0.14], 0xff3a28]]) { const m = list.map((q, i) => i).filter(i => list[i].way === way), a = new THREE.InstancedMesh(lampsGeo(z), new THREE.MeshBasicMaterial({ color: new THREE.Color(...tint) }), m.length), b = new THREE.InstancedMesh(poolGeo(Math.sign(z)), poolMat(pool), m.length); a.userData.of = b.userData.of = m; sets.push(a, b); }
   for (const s of sets) { s.name = 'cars'; s.frustumCulled = false; s.castShadow = false; W.add(s); s.position.set(0, 0, 0); }
   const run = (b) => { list.forEach((q, i) => { const u = (((q.at * span + q.way * (b - B0) * q.v) % span) + span) % span, m = L.bank(B0 - 6 + u, q.q); q.m = (q.m || new THREE.Matrix4()).compose(p.set(m.x, DEEP, m.z), Q.setFromAxisAngle(up, m.ry + (q.way < 0 ? PI : 0)), one); body.setMatrixAt(i, q.m); }); body.instanceMatrix.needsUpdate = true; for (const s of sets.slice(1)) { s.userData.of.forEach((i, j) => s.setMatrixAt(j, list[i].m)); s.instanceMatrix.needsUpdate = true; } };
-  run(B0); W.each((b) => { if (b > B0 - 3 && b < B1 + 3) run(b); });
+  run(B0); W.each((b) => { const on = b > B0 - 4 && b < B1 + 3; for (const s of sets) s.visible = on; if (on) run(b); });
 }
 
 // The picture of the film (bridge.jpg of the study): the long dark side of a footbridge right across the evening, the stars over it, and

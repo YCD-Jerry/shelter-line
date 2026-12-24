@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { midline } from 'places/land.js';
 import { towers, glassMat } from 'places/city.js';
-import { rng, Kit, craft, METAL } from 'models/core.js';
+import { rng, held, Kit, craft, METAL } from 'models/core.js';
+import { makeCherry } from 'models/plants.js';
 import { makeHouse } from 'models/street.js';
 
-const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), C = new THREE.Color();
 // b: the beats of the view; towers inside `half` radians of its middle are cut down to `tall` radians over the horizon (each a little
 // differently), and grow back over the next `soft`. near: none at all closer than this. row: [from, to] beats where the front row of
 // houses is taken out too, on both sides or on one (side 1: the right)
@@ -19,6 +20,8 @@ export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall =
       if (house) { if (in_(p.x, p.z)) most = -1; }
       else for (const e of eyes) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) - s.x * 0.5; let a = Math.atan2(dz, dx) - yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (d < near) most = -1; else if (a < half + soft) most = Math.min(most, eye + Math.max(10, d) * (tall + Math.max(0, a - half) * 1.4) * (0.72 + 0.56 * ((i * 0.618) % 1))); }
       if (p.y + s.y <= most) continue; if (o.name === 'the tall one') gone.push([p.x, p.z]); if (p.y > most - 3) s.setScalar(1e-4); else s.y = most - p.y; o.setMatrixAt(i, M.compose(p, q, s)); }
+    // (what is taken out is not drawn at all, not drawn small)
+    if (house) { let n = 0; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); if (Math.abs(M.elements[5]) < 1e-3) continue; o.setMatrixAt(n, M); if (o.instanceColor) { o.getColorAt(i, C); o.setColorAt(n, C); } n++; } o.count = n; if (!n) o.visible = false; }
     o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); });
   // (its spire and its clock are a thing of their own)
   for (const o of [...W.root.children]) if (!was.has(o) && !o.isInstancedMesh && gone.some(g => Math.hypot(o.position.x - g[0], o.position.z - g[1]) < 0.5)) o.visible = false;
@@ -36,4 +39,19 @@ export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = 
   if (round) { const [d, right, w, h] = round, g = new THREE.Group(), pts = Array.from({ length: 15 }, (_, i) => new THREE.Vector2(w * (0.86 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * i / 14))), h * i / 14)), body = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), glassMat(0x2f9aa6, 0.55)), k = new Kit(3); for (let y = 3.4; y < h; y += 3.4) k.add(new THREE.CylinderGeometry(1, 1, 0.5, 40, 1, true), 0xbfe6e6, METAL, 0, y, 0, { sx: w * (0.87 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * y / h))), sz: w * (0.87 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * y / h))) });
     k.add(new THREE.CylinderGeometry(w * 0.7, w * 0.84, 3.5, 40), 0x8fc4c8, METAL, 0, h + 1.7, 0); g.add(body, craft(k.geo(0))); g.name = 'the round tower'; g.traverse(o => { o.castShadow = false; }); W.add(g, m.x + Math.SQRT1_2 * (d - right), m.z + Math.SQRT1_2 * (d + right)); }
   return T.length ? towers(W, T, { lit, seed, tone, name: 'roofs', shadow: false }) : null;
+}
+
+// A cherry tree has some thirty thousand leaves' worth of triangles, and one can only tell from close by. So only those beside the line
+// are drawn whole; the others are the light one of the same tree. Wraps a place like `open`
+export function* lightTrees(W, build, b0, b1, { ahead = 5, behind = 6 } = {}) {
+  const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const L = midline(b0, b1, { w: 2 }), T = new Map(), full = [];
+  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && o.name === 'cherry' && o.castShadow && o.geometry.index?.count > 60000) full.push(o); });
+  const at = new Set(); for (const o of full) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); at.add(p.x.toFixed(2) + ',' + p.z.toFixed(2)); }
+  // both parts of such a tree, wood and crown, each as a mesh of its own that can be put away
+  const all = []; W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && o.name === 'cherry' && o.castShadow) all.push(o); });
+  for (const o of all) { let mine = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); const k = p.x.toFixed(2) + ',' + p.z.toFixed(2); if (!at.has(k)) continue; mine = true; const t = T.get(k) || { b: L.loc(p.x, p.z).b, x: p.x, y: p.y, z: p.z, ry: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, s: s.x, near: [], far: null }; T.set(k, t);
+      const m = new THREE.Mesh(o.geometry, o.material); for (const h of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(o, h)) m[h] = o[h]; m.castShadow = m.receiveShadow = true; m.name = 'cherry'; m.quaternion.copy(q); m.scale.copy(s); held(W.add(m, p.x, p.z, { y: p.y })); t.near.push(m); }
+    if (mine) o.visible = false, o.count = 0; }
+  for (const t of T.values()) { t.far = makeCherry({ seed: 1, far: true }); t.far.scale.multiplyScalar(t.s); held(W.add(t.far, t.x, t.z, { y: t.y, ry: t.ry })); }
+  const show = (b) => { for (const t of T.values()) { const near = t.b < b + ahead && t.b > b - behind; for (const m of t.near) m.visible = near; t.far.visible = !near; } }; show(b0); W.each(show); yield;
 }

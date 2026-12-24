@@ -9,11 +9,12 @@ export const LEVEL = {
     { from: 149, to: 170, gone: 172.5, beside: -11.8 },                                                                                                    // the other train
     { from: 212, to: 224, gone: 400, meet: 225, stop: 0.4 },                                                                                           // the last street, from the other end
   ],
-  hero: { wide: { p: [-10.2, 7.1, -17.1], t: [2.5, 4.6, 2.5], fov: 50 }, tall: { p: [-12.1, 12.7, -21.2], t: [5.5, 4.6, 3], fov: 72 } },      // where chapter 3 left the camera
+  hero: { wide: { p: [-9.17, 9.48, -13.11], t: [3.88, 3.4, 2.47], fov: 48 }, tall: { p: [-7.76, 15.4, -17.53], t: [8.69, 3.4, 2.12], fov: 71.6 } },      // the first of VIEWS as it stands at the start: where chapter 3 left the camera
 };
 export const VIEWS = [
-  { b: 0, turn: 0, tilt: -16, far: 1.16, tallFar: 1.4, look: 4.0, fov: 8 },
-  { b: 35.5, turn: 0, tilt: -20, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8, ease: 7 }, { b: 42, turn: 0, tilt: -20, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8 },
+  { b: 0, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4 },                 // chapter 3's last picture, the same numbers
+  { b: 5, turn: 0, tilt: -16, far: 1.16, tallFar: 1.4, look: 4.0, fov: 8, ease: 4 },
+  { b: 35.5, turn: 0, tilt: -20, tallTilt: -29, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8, ease: 7 }, { b: 42, turn: 0, tilt: -20, tallTilt: -29, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8 },
   { b: 52, turn: 0, tilt: -6, far: 1.45, look: 2.0, fov: 6, ease: 6 },
   { b: 74, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },
   { b: 98.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10, ease: 7 }, { b: 104.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10 }, { b: 111, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
