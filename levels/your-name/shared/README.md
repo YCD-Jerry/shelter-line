@@ -1,0 +1,65 @@
+# shared/：四章共用的一份
+
+总负责的聊天改这里，各章只改自己的 `chN/`。缺什么、哪里不对，发消息说，不要自己复制一份改。
+
+## 开一章
+
+1. 把 `chapter.html` 复制成 `chN/index.html`，不用改。它的 import map 决定了这一章：`engine/`、`places/`、`models/` 都指向这里，`level/` 指向 `chN/level/`。
+2. `chN/level/` 里放四个文件：`chart.json`（用 `tools/chart.py` 生成，第 2 章加 `--half`）、`level.js`（名字、两根线、标题和机位）、`places.js`（依次经过哪些地方）、`music.js`（没有歌时的代用曲，从 `bench/level/` 抄）。
+3. 仓库根目录 `python3 -m http.server 8765`，打开 `/levels/your-name/chN/?mute`。`&auto` 自己跑，`&at=40` 停在第 40 拍。
+4. 截图：`node skills/dancing-line-fan-level/scripts/stills.cjs --url http://localhost:8765/levels/your-name/chN/ --beats 0-40:4 --out /tmp/s_`，竖屏加 `--portrait`。
+
+`bench/` 是样板间：每个共用的地方在里面都有一段，照着抄。
+
+## 两根线（`level.js`）
+
+```js
+who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [24, 40] }   // 线从 a 色开始，每到 swaps 里的一拍换成另一色。红是她，蓝是他
+others: [{ from: 40, to: 60, beside: 4.2 }]          // 另一根线：并排 4.2 米；meet: 50 是第 50 拍相遇、左右相反地编；stop: 0.4 是停在终点前
+```
+
+## 路：`places/way.js`
+
+```js
+import { way } from 'places/way.js';
+way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方
+```
+
+路自己沿着谱面铺好，拐角有一块圆石，线到之前两拍亮起来。共用的地方都已经铺好了路，只有自己另做地面的段落才要调用。
+
+## 规矩
+
+- 坐标一律从谱面来：`posAt(拍)`、`midline(b0, b1).bank(拍, 向右几米)`。换了谱，布景自己跟着走。不写死坐标。
+- 硬的东西用 `W.group` 放，或者 `W.add(…, { solid: true })`，离路至少 1.9 米。什么算硬的，看 `PLAN.md` 第二节的表。
+- 演的时候会变的数放进 `held({})`，动画用 `tween`，不用 `setTimeout`，不然复活时回不去。
+
+## 地方（`places/`，做好的）
+
+都是生成器：`yield* 名字(W, 开始拍, 结束拍, { … })`。没有原点，自己沿着谱面铺；段长随意。样子看 `bench/?show=名字`。
+
+| 地方 | 选项 | 说明 |
+|---|---|---|
+| `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
+| `tokyo.js` `stairs` | `time` | 长台阶，红栏杆，乱石墙。还回 `{ up(u, v), foot, HT }` |
+| `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
+| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`，停电时逐个关 |
+| `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk'`，`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
+| `comet.js` `comet`、`drown` | `come, split, hit, gone, head` | 彗星划过、裂开、落下；`drown` 是白光吞掉一切（还没检查完） |
+| `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
+| `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
+| `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
+| `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
+| `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
+
+光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
+下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
+
+## 四章连着放
+
+`levels/your-name/index.html` 是整部电影的页面：一章在框里跑，跑完把最后一幅画（关着的门）留在屏幕上，放掉这一章，再在后面装下一章；装好了门还在原处，点一下就开。各章不用管它，只要守三条：
+- 结束拍以后画面要停得住：门关着，后 3 拍里不要再有大动作。最后一幅就是结束拍后第 3 拍的画面。
+- 下一章的标题画面（`level.js` 的 `hero`）对着同一扇门，机位尽量和上一章最后一幅一样。
+- 单独打开 `chN/` 照旧能玩，结算卡也照旧。
+
+绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。

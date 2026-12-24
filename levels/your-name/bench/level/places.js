@@ -1,0 +1,38 @@
+// Which places to show: ?show=tokyo (level.js lists them). Each stands on its own stretch of the made-up run.
+import * as THREE from 'three';
+import { mesh } from 'models/core.js';
+import { groundMat, PAINT } from 'engine/ground.js';
+import { way } from 'places/way.js';
+import { posAt } from 'engine/path.js';
+import { light } from 'places/lights.js';
+import { tokyo, stairs } from 'places/tokyo.js';
+import { station } from 'places/station.js';
+import { town, gone } from 'places/town.js';
+import { crater } from 'places/crater.js';
+import { forest } from 'places/forest.js';
+import { room } from 'places/room.js';
+import { knot } from 'places/touches.js';
+import { cave } from 'places/cave.js';
+import { door } from 'places/door.js';
+import { rim } from 'places/rim.js';
+import { comet, drown } from 'places/comet.js';
+
+const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
+const SHOW = {
+  way: [{ id: 'ways', keys: [[0, ...light.morning]], *build(W) { lawn(W, 30); ['stone', 'asphalt', 'city', 'earth', 'rock', 'boards', 'stones', 'light'].forEach((kind, i) => way(W, i ? i * 8 : -4, i * 8 + 8 + (i === 7 ? 46 : 0), { kind })); } }],
+  tokyo: [['rain', 'rain'], ['winter', 'winter'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => tokyo(W, a, b, { time }) })).concat([{ id: 'stairs', len: 30, keys: [[0, ...light.spring], [22, ...light.home]], build: (W, a, b) => stairs(W, a, b, {}) }]),
+  station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
+  town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
+  festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
+  crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
+  rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
+  gone: [{ id: 'gone', len: 24, keys: [[0, ...light.mist]], build: (W, a, b) => gone(W, a, b) }],
+  forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b, { clear: [a + 12, a + 20] }) }],
+  cave: [{ id: 'cave', len: 24, keys: [[0, ...light.cave]], build: (W, a, b) => cave(W, a, b, { bottles: a + 8 }) }],
+  doors: ['paper', 'stone', 'train'].map((kind, i) => ({ id: kind, len: 12, keys: [[0, ...light[['morning', 'mist', 'evening'][i]]]], *build(W, a, b) { lawn(W, a + 6, [0x8a8a80, 0x5c7a4c, 0x8a90a0][i]); way(W, a, b, { kind: ['stone', 'earth', 'city'][i] }); door(W, { at: a + 6.5, kind, open: a + 5 }); } })),
+  wet: [{ id: 'wet', len: 16, keys: [[0, ...light.mist]], build: (W, a, b) => rim(W, a, b, { rain: true }) }],
+  room: [{ id: 'room', len: 24, keys: [[0, ...light.room]], build: (W, a, b) => room(W, a, b) }],
+  long: [{ id: 'long', len: 94, keys: [[0, ...light.festival]], build: (W, a, b) => town(W, a, b, { time: 'festival', lake: b - 6 }) }],
+};
+const list = SHOW[new URLSearchParams(location.search).get('show') || 'tokyo'] || SHOW.tokyo; let at = 0;
+export const PLACES = list.map((q, i) => { const a = at, b = i === list.length - 1 ? a + (q.len || 20) : a + (q.len || 20); at = b; return { ...q, from: i ? a : -4, early: i ? true : undefined, keys: q.keys.map(([u, ...k]) => [i || u ? a + u : -4, ...k]), *build(W) { yield* q.build(W, a, b); } }; });
