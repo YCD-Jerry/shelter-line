@@ -27,6 +27,6 @@ export const LAKE = [19.4, TURN - 2.2];                     // from when to when
 // b: beats after the song's own start (negative before it). o: the pose the game would have by itself, changed here. s: where the line starts
 export function pose(b, tall, o, s) {
   const t = SECS + b * SPB; if (t > TURN) { const a = 1.12 * (1 - quint((t - TURN) / 3.3)); if (a > 0.001) { const d = tip(norm(o.t.map((v, i) => v - o.p[i])), a); for (let i = 0; i < 3; i++) o.t[i] = o.p[i] + d[i] * 20; } return; }
-  const [f, r, y, p0, w0] = EYE(t), up = quint((t - LAKE[1]) / 2.1), p = (p0 + (68 - p0) * up) * RAD, w = w0 * (1 - up) * RAD, d = [cos(p) * cos(w), sin(p), cos(p) * sin(w)], W = (f, y, r) => [s.x + S2 * (f - r), y, s.z + S2 * (f + r)];
+  const [f, r, y, p0, w0] = EYE(t), up = quint((t - LAKE[1]) / 2.1), p = (p0 + (68 - p0) * up) * RAD, w = (w0 + (tall ? 12 * (1 - quint((t - 14) / 4.5)) : 0)) * (1 - up) * RAD, d = [cos(p) * cos(w), sin(p), cos(p) * sin(w)], W = (f, y, r) => [s.x + S2 * (f - r), y, s.z + S2 * (f + r)];
   o.p = W(f, y, r); o.t = W(f + d[0] * 20, y + d[1] * 20, r + d[2] * 20); o.fov = tall ? 72 : 52; o.far = 4600;
 }
