@@ -18,7 +18,7 @@ const OPENX = open('x'), OPENZ = open('z');
 // ever goes toward +x and +z), so each spot knows its own beat, and what is drawn keeps the colour it had.
 // other: the line that is always the one this is not
 export const LINESHADE = { value: new THREE.Vector4() }, SHADEK = { value: 0 };
-export const SIDESHADE = `vec3 sideShade(vec2 uv, vec2 to, float k) { vec2 sp = (uv - vec2(0.5, 0.56)) * vec2(1.0, 1.15); float sd = smoothstep(0.17, 0.68, length(sp) - 0.28 * dot(normalize(sp + 1e-4), normalize(to + vec2(0.0, 0.6)))); return mix(vec3(1.0), vec3(0.50, 0.57, 0.75), sd * k * 0.8 * (1.0 - 0.75 * smoothstep(0.42, 0.70, uv.y))); }`;
+export const SIDESHADE = `vec3 sideShade(vec2 uv, vec2 to, float k) { vec2 sp = (uv - vec2(0.5, 0.56)) * vec2(1.0, 1.15); float sd = smoothstep(0.17, 0.68, length(sp) - 0.28 * dot(sp / sqrt(dot(sp, sp) + 0.02), normalize(to + vec2(0.0, 0.6)))); return mix(vec3(1.0), vec3(0.50, 0.57, 0.75), sd * k * 0.8 * (1.0 - 0.75 * smoothstep(0.42, 0.70, uv.y))); }`;
 // who.turns: [beats]: there the whole of both lines, however long they lie already, goes over into the other colour in half a second or so ([beat, 0]: at once)
 export const LINETURN = { value: 0 }, lineTurn = (who, b) => (who && who.turns || []).reduce((k, t) => { const [at, over] = Array.isArray(t) ? t : [t, 0.7], f = Math.max(0, Math.min(1, (b - at) / Math.max(over, 1e-3))), s = f * f * (3 - 2 * f); return k + (1 - 2 * k) * s; }, 0);
 export const GHOST = { value: 1 };                          // how much of the other line is there: 0 a breath, 1 all of it
