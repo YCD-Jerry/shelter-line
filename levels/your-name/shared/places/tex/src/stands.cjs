@@ -1,5 +1,5 @@
-// Runs stands.html and keeps what it paints: ../maples.webp (hue, sky, thinness, cover) and ../maples_n.webp (which way it faces); for the broad-leaved trees ../broads*.webp
-//   python3 -m http.server 8765 (in the repository's root), then   node stands.cjs maple|broad [out folder]
+// Runs stands.html and keeps what it paints: ../maples.webp (hue, sky, thinness, cover) and ../maples_n.webp (which way it faces); for the broad-leaved trees ../broads*.webp, for the cherries ../cherrys*.webp
+//   python3 -m http.server 8765 (in the repository's root), then   node stands.cjs maple|broad|cherry [out folder]
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process'), C = require('../../../../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const of = process.argv[2] || 'maple', out = path.resolve(process.argv[3] || path.join(__dirname, '..'));
 (async () => { const b = await C.launch(), p = await b.newPage(); p.on('pageerror', e => console.error(e.message)); p.on('console', m => m.type() === 'error' && console.error(m.text())); await p.goto('http://localhost:8765/levels/your-name/shared/places/tex/src/stands.html?of=' + of); await p.waitForFunction(() => window.ready);
