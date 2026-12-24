@@ -35,7 +35,7 @@ const NIGHT = { con: 1.16, sun: { colour: 0xa8c0f0, k: 2.3, line: 3, x: 22, z: 2
 const HUSH = { ...NIGHT, sun: { ...NIGHT.sun, colour: 0x86a4ff, k: 1.7 }, ground: 0x2e3a5c, hemi: 0.42, exposure: 1.0, sat: 0.8, film: { ...NIGHT.film, mid: 0x1d3648, hor: 0x3a6078, lit: 0x567888, sh: 0x263e50, cum: 0.3, high: 0.34 } };
 const SPRING = { ...RAIN, hemi: 0.74, sat: 1.24, air: 0xeaf0fb, sun: { colour: 0xffecca, k: 5.6, x: -2, z: 34, y: 44 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x7ab0e4, hor: 0xe2ecf4, sunE: 0.3, cum: 0.45, high: 0.0, deck: 0.80, beams: 0.8 } };
 // the last light: the same afternoon, later; warmer the nearer the stairs
-const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -29.7, z: 7, y: 26 }, sky: 0xbcc8ec, air: 0xf4eaf0, sat: 1.28, fog: [110, 560], exposure: 1.14, film: { ...SPRING.film, zen: 0x3f86d6, mid: 0x93c2ee, hor: 0xffeedd, sunC: 0xffe2b0, sunE: 0.34, cum: 0.95, high: 0.4 } };
+const HOME = { ...SPRING, con: 1.2, hemi: 0.60, sun: { colour: 0xffe2c0, k: 6.4, x: -29.7, z: 7, y: 26 }, sky: 0x9cc4ea, ground: 0x86a0a6, air: 0xe6eef8, sat: 1.10, fog: [90, 520], exposure: 1.24, film: { ...SPRING.film, deck: 0.12, zen: 0x3f86d6, mid: 0x93c2ee, hor: 0xffeedd, sunC: 0xffe2b0, sunE: 0.34, cum: 0.95, high: 0.4 } };
 const WINTER = { ...RAIN, con: 1.26, sat: 0.94, exposure: 1.1, sun: { colour: 0xffe8d0, k: 4.6, x: 16, z: 32, y: 20 }, sky: 0xb4c6e4, ground: 0x7a8092, hemi: 0.66, air: 0xdde6f0, top: 0x86a8d0, fog: [90, 520], film: { ...RAIN.film, zen: 0x5a86bc, mid: 0x9ab8d8, hor: 0xf2ece6, lit: 0xf8f8fc, sh: 0xa4b2cc, sunC: 0xffe6c8, sunE: 0.2, cum: 0.45, high: 0.8 } };
 const CITYNIGHT = { ...NIGHT, sun: { ...NIGHT.sun, colour: 0x9ab0ea, k: 1.9 }, sky: 0x7c86c4, ground: 0x4a4c6c, hemi: 0.55, air: 0x2c3258, top: 0x161c40, exposure: 1.1, bloom: 0.8, sat: 1.1, fog: [60, 360], film: { ...NIGHT.film, mid: 0x1c2660, hor: 0x5a5c98, star: 0.35, cum: 0.5 } };
 // deep in the hills in the rain: everything goes blue-green and near
@@ -54,5 +54,5 @@ export const light = {
   rain: [RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }],            // Tokyo, just after rain
   evening: [EVENING, { ...DARK, rim: [1, 0.72, 0.5], rimK: 0.8, pool: 0.2 }],             // Tokyo, the lamps come on
   winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35, moon: 0.7 }],
-  spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, cloud: 0.2, leak: 0.05 }],
+  spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, shade: [0.92, 0.91, 1.03], cloud: 0.1, leak: 0.05 }],
 };

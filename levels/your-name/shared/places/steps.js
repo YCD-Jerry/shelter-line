@@ -9,16 +9,19 @@
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
-import { mesh, Kit, craft, craftMat, box, once, METAL, PAINT as FLAT, tube, ball } from 'models/core.js';
+import { mesh, Kit, craft, craftMat, box, once, METAL, PAINT as FLAT, tube, ball, glowTex } from 'models/core.js';
 import * as M from 'models/plants.js';
-import { rockFinish, crackGeo } from 'models/rocks.js';
+import { crown, thrift } from 'models/crown.js';
+import { rockFinish } from 'models/rocks.js';
+import { carve, plane, facets } from 'models/carve.js';
 import { makeUtilityPole, makeCornerMirror, makeHouse } from 'models/street.js';
 import { rng, PI, TAU } from './land.js';
+import { leafy } from './canopy.js';
 import { wires } from './city.js';
 import { groundMat, PAINT } from '../engine/ground.js';
 
 const N = 36, RISE = 0.40, TREAD = 0.62, HW = 4.2, HT = N * RISE, LEN = N * TREAD, on = (z) => Math.max(0, Math.min(HT, z / TREAD * RISE));
-const G = 84, RED = 0xac565c, IRON = 0x8a9096, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const G = 84, RED = 0xb4605e, IRON = 0x8a9096, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 // a flat shape in (z, y) drawn out along x from x0 to x1
 const slab = (pts, x0, x1) => { const s = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }); g.rotateY(PI / 2).translate(x0, 0, 0); g.deleteAttribute('uv'); return g; };
 // a lath, a pane, a line on a wall: the same box without its bevel (12 triangles instead of 44)
@@ -36,9 +39,9 @@ const old = (k, amount = 1) => { const o = new THREE.Mesh(k, aged(amount)); o.ca
 // ---------------------------------------------------------------- the stairs themselves
 const PARA = 13.4;      // (how far into the hill the parapet runs; from there on a wall of blocks)
 function flight() {
-  const k = new Kit(9), r = rng(5), T = new THREE.Color(0xe8dcc0), C = new THREE.Color();
-  for (let i = 0; i < N; i++) { const y = (i + 1) * RISE, z = i * TREAD, w = 0.92 + 0.12 * r(); k.add(thin(HW * 2, RISE + 0.1, 0.3), C.set(0xb2a286).multiplyScalar(0.94 + 0.1 * r()).getHex(), FLAT, 0, y - RISE / 2 - 0.05, z + 0.17); k.add(box(HW * 2, 0.09, TREAD + 0.12, 0.02), C.copy(T).multiplyScalar(w).getHex(), FLAT, 0, y - 0.045, z + TREAD / 2 - 0.02, { v: 0.05 }); k.add(thin(HW * 2, 0.05, 0.09), 0xfbf0d6, FLAT, 0, y - 0.012, z + 0.02);
-    for (let x = -HW + 0.5 + r() * 1.2; x < HW - 0.3; x += 1.25 + r() * 0.35) k.add(thin(0.035, RISE - 0.09, 0.03), 0x7d6a50, FLAT, x, y - RISE / 2 - 0.06, z + 0.01); }      // (the joints between the blocks they are laid of)
+  const k = new Kit(9), r = rng(5), T = new THREE.Color(0xe6d6b8), C = new THREE.Color();
+  for (let i = 0; i < N; i++) { const y = (i + 1) * RISE, z = i * TREAD, w = 0.92 + 0.12 * r(); k.add(thin(HW * 2, RISE + 0.1, 0.3), C.set(0xb2a48a).multiplyScalar(0.94 + 0.1 * r()).getHex(), FLAT, 0, y - RISE / 2 - 0.05, z + 0.17); k.add(box(HW * 2, 0.09, TREAD + 0.12, 0.02), C.copy(T).multiplyScalar(w).getHex(), FLAT, 0, y - 0.045, z + TREAD / 2 - 0.02, { v: 0.05 }); k.add(thin(HW * 2, 0.05, 0.09), 0xf8e8cc, FLAT, 0, y - 0.012, z + 0.02);
+    for (let x = -HW + 0.5 + r() * 1.2; x < HW - 0.3; x += 1.25 + r() * 0.35) k.add(thin(0.035, RISE - 0.09, 0.03), 0x8c7c6c, FLAT, x, y - RISE / 2 - 0.06, z + 0.01); }      // (the joints between the blocks they are laid of)
   // what is under them
   k.add(slab([[0.3, -0.4], [LEN, HT - 0.5], [LEN + 14, HT - 0.5], [LEN + 14, -0.4]], -HW, HW), 0x8d8078, FLAT); k.add(box(HW * 2 + 1.2, 0.3, 15, 0.03), 0xd2c4a6, FLAT, 0, HT - 0.15, LEN + 7.5);
   // the kerb on the left; where the boulders begin it becomes a skirting as high as a man, stained, in pieces that step up
@@ -50,33 +53,43 @@ function flight() {
 }
 // three rails: posts, a hand rail that turns down at both ends, two thinner bars below it; broken once, as they are
 function rails() {
-  const k = new Kit(10), top = 1.80, bars = [[top, 0.062], [1.16, 0.042], [0.54, 0.042]], parts = [[0.1, 7.6], [8.1, 15.2], [15.7, LEN + 1.6]], y = (z) => z < 0 ? 0 : on(z) + RISE * 0.5, post = once('steps post', () => { const g = new THREE.CylinderGeometry(0.046, 0.046, 1, 8); g.deleteAttribute('uv'); return g; });
+  const k = new Kit(10), top = 1.80, bars = [[top, 0.045], [1.16, 0.028], [0.54, 0.028]], parts = [[0.1, 7.6], [8.1, 15.2], [15.7, LEN + 1.6]], y = (z) => z < 0 ? 0 : on(z) + RISE * 0.5, post = once('steps post', () => { const g = new THREE.CylinderGeometry(0.034, 0.034, 1, 8); g.deleteAttribute('uv'); return g; });
   for (const x of [-HW + 0.30, 0, HW - 0.30]) for (const [a, b] of parts) {
-    for (const [h, q] of bars) { const P = [[x, y(a) + (h === top ? 0.02 : h), a - (h === top ? 0.02 : 0)]]; if (h === top) P.push([x, y(a) + h * 0.86, a - 0.03], [x, y(a) + h + 0.02, a + 0.16]); const n = 4; for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; P.push([x, y(z) + h, z]); } if (h === top) P.push([x, y(b) + h, b - 0.16], [x, y(b) + h * 0.86, b + 0.03], [x, y(b), b + 0.02]); else P.push([x, y(b) + h, b]); k.add(tube(P, q, 34, 8), RED, METAL); }
-    const n = Math.round((b - a) / 1.9); for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; k.add(post, 0x9c4e54, METAL, x, y(z) + top / 2, z, { sy: top, g: 1 }); k.add(thin(0.2, 0.05, 0.2), 0x8a8478, METAL, x, on(z) + RISE * 0.55, z); } }
-  const o = craft(k.geo(0, 1)); o.name = 'stair rails'; return o;
+    for (const [h, q] of bars) { const P = [[x, y(a) + (h === top ? 0.02 : h), a - (h === top ? 0.02 : 0)]]; if (h === top) P.push([x, y(a) + h * 0.86, a - 0.03], [x, y(a) + h + 0.02, a + 0.16]); const n = 4; for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; P.push([x, y(z) + h, z]); } if (h === top) P.push([x, y(b) + h, b - 0.16], [x, y(b) + h * 0.86, b + 0.03], [x, y(b), b + 0.02]); else P.push([x, y(b) + h, b]); k.add(tube(P, q, 34, 8), RED, FLAT, 0, 0, 0, { v: 0 }); }
+    const n = Math.round((b - a) / 1.9); for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; k.add(post, 0xa85a58, FLAT, x, y(z) + top / 2, z, { sy: top, g: 1 }); k.add(thin(0.2, 0.05, 0.2), 0x8a8478, METAL, x, on(z) + RISE * 0.55, z); } }
+  const o = craft(k.geo(0, 1)); o.name = 'stair rails'; o.castShadow = false; return o;
 }
 
 // ---------------------------------------------------------------- the left side, close by the steps
 const BOLD = 8.9, ridge = (z) => Math.min(on(z) + 4.7, HT + 1.5);      // (where the boulders begin; how high they stand)
+// one of them: split on every side and never worn round, about 2 across; one skin, light on the face it shows (-x or -z), moss and dark where it goes in between the others
+const chunk = (n, low) => once('steps chunk' + n + !!low, () => { const r = rng(n * 53 + 7), pl = []; for (let i = 0; i < 11; i++) { const y = 1 - 2 * (i + 0.5) / 11, a = i * 2.39996 + r() * 1.3, q = Math.sqrt(1 - y * y), v = [Math.cos(a) * q, y + (r() - 0.5) * 0.5, Math.sin(a) * q], l = Math.hypot(...v), d = 0.70 + r() * 0.26; pl.push(plane(v, v.map(e => e / l * d))); }
+  const g = carve((x, y, z) => { let d = -9; for (const q of pl) d = Math.max(d, q[0] * x + q[1] * y + q[2] * z - q[3]); return d + 0.07 * facets(x + n * 7, y, z, 0.8); }, [-1.25, -1.25, -1.25], [1.25, 1.25, 1.25], low ? 0.42 : 0.27, (p, m, wear) => { const f = Math.max(-m[0], -m[2], m[1] * 0.8), e = Math.max(0, Math.min(1, (f - 0.25) / 0.45)), b = Math.max(0, Math.min(1, (Math.max(-p[0], -p[2]) + 0.25) / 0.6)), k = (0.52 + 0.42 * e * (0.4 + 0.6 * b) + 0.06 * wear) * (0.95 + 0.08 * p[1]); return [k * (0.90 + 0.10 * e), k, k * (0.72 + 0.22 * e)]; }); g.deleteAttribute('uv'); return g; });
 // the boulders: laid dry, fitted, no two alike, warm where the sun is on them; earth behind them
 function boulders(low) {
-  const k = new Kit(21), r = rng(77), TON = [0xb8a680, 0x9c8a6c, 0xc8b892, 0x877660, 0xab9c80, 0x958a78], dark = (x, y) => 0.80 + 0.26 * y;
-  k.add(slab([[BOLD + 0.5, 0], [BOLD + 0.5, ridge(BOLD) - 0.4], [16.6, HT + 1.0], [LEN + 3, HT + 1.0], [LEN + 3, 0]], HW + 1.5, 14.6), 0x55432f, FLAT);
+  const k = new Kit(21), r = rng(77), TON = [0xb4aa8c, 0x9a9078, 0xc6bc9c, 0x8a8068, 0xa9a082, 0x928c74], dark = (x, y) => 0.80 + 0.26 * y;
+  k.add(slab([[BOLD + 0.5, 0], [BOLD + 0.5, ridge(BOLD) - 0.4], [16.6, HT + 1.0], [LEN + 3, HT + 1.0], [LEN + 3, 0]], HW + 1.5, 14.6), 0x4c4a30, FLAT);
   // thrown in, the big ones first, small ones where the big ones leave room; u along the wall, y up
-  const lay = (at, w, y0, y1, turn) => { const L = [], cell = new Map(), key = (u, y) => Math.floor(u / 1.5) + ',' + Math.floor(y / 1.5); for (let i = 0, n = Math.round(w * (low ? 90 : 170)); i < n; i++) { const R = 0.72 - 0.50 * Math.pow(i / n, 0.45) + 0.10 * r(), u = r() * w, lo = y0(u), hi = y1(u), y = lo + r() * (hi - lo); let ok = true; for (let a = -1; a < 2 && ok; a++) for (let b = -1; b < 2 && ok; b++) for (const [u1, y1, R1] of cell.get(key(u + a * 1.5, y + b * 1.5)) || []) if (Math.hypot(u - u1, (y - y1) * 1.22) < (R + R1) * 0.86) { ok = false; break; } if (!ok) continue; const c = key(u, y); if (!cell.has(c)) cell.set(c, []); cell.get(c).push([u, y, R]); L.push([u, y, R]); }
-    for (const [u, y, R] of L) { const [x, z] = at(u), lean = (y - y0(u)) * 0.16 + r() * 0.10, q = 1.22 * R, d = 0.30 + R * 0.34, seg = low ? 9 : R > 0.42 ? 15 : 10; k.add(crackGeo(300 + Math.floor(r() * 9), seg, 22), TON[Math.floor(r() * 6)], FLAT, x + (turn ? 0 : lean), y, z + (turn ? lean : 0), { sx: turn ? q : d, sy: q * 0.98, sz: turn ? d : q, [turn ? 'rz' : 'rx']: (r() - 0.5) * 0.8, tint: dark, v: 0.26 }); } };
+  const lay = (at, w, y0, y1, turn) => { const L = [], cell = new Map(), key = (u, y) => Math.floor(u / 1.5) + ',' + Math.floor(y / 1.5); for (let i = 0, n = Math.round(w * (low ? 90 : 170)); i < n; i++) { const R = 0.46 - 0.30 * Math.pow(i / n, 0.40) + 0.08 * r(), u = r() * w, lo = y0(u), hi = y1(u), y = lo + r() * (hi - lo); let ok = true; for (let a = -1; a < 2 && ok; a++) for (let b = -1; b < 2 && ok; b++) for (const [u1, y1, R1] of cell.get(key(u + a * 1.5, y + b * 1.5)) || []) if (Math.hypot(u - u1, (y - y1) * 1.22) < (R + R1) * 0.80) { ok = false; break; } if (!ok) continue; const c = key(u, y); if (!cell.has(c)) cell.set(c, []); cell.get(c).push([u, y, R]); L.push([u, y, R]); }
+    for (const [u, y, R] of L) { const [x, z] = at(u), lean = (y - y0(u)) * 0.16 + r() * 0.05, q = 1.24 * R, d = 0.30 + R * 0.30, seg = low ? 9 : R > 0.42 ? 15 : 10; k.add(chunk(Math.floor(r() * 9), low || seg < 11), TON[Math.floor(r() * 6)], FLAT, x + (turn ? 0 : lean), y, z + (turn ? lean : 0), { sx: turn ? q : d, sy: q * 0.98, sz: turn ? d : q, [turn ? 'rz' : 'rx']: (r() - 0.5) * 0.8, tint: dark, v: 0.26 }); } };
   lay((u) => [HW + 1.16, BOLD + 0.2 + u], LEN + 2.6 - BOLD, (u) => on(BOLD + u) + 1.6, (u) => ridge(BOLD + u) - 0.1, false); lay((u) => [HW + 1.2 + u, BOLD + 0.3], 8.8, () => 4.6, () => ridge(BOLD) - 0.1, true);
-  const o = new THREE.Mesh(k.geo(0, 1), once('steps boulders', () => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { dust: 0x7c8a46, dustK: 0.38, crack: 0x32261c, bump: 1.1, size: 2.2, gain: 1.12, low: 1.2 }))); o.castShadow = o.receiveShadow = true; o.name = 'boulders'; return o;
+  const o = new THREE.Mesh(k.geo(0, 1), once('steps boulders', () => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { dust: 0x7f8850, dustK: 0.42, crack: 0x4a4238, bump: 0.7, size: 2.6, gain: 1.12, low: 1.2, joints: 0 }))); o.castShadow = o.receiveShadow = true; o.name = 'boulders'; return o;
 }
 // the green that hangs over them: masses of leaves along the ridge, trailing down here and there, and a whole curtain at the lower end
 function hanging(low) {
-  return once('steps hanging' + low, () => { const A = new M.Acc(), r = rng(52), S = (x, y, z, R) => { const c = new THREE.Vector3(x, y, z), mid = new THREE.Vector3(x + R * 0.30, y - R * 0.22, z + R * 0.22), rad = new THREE.Vector3(R * 1.25, R * 1.15, R * 1.25), ao = (v, d) => clamp(0.56 + 0.42 * (v.y - y) / R + 0.16 * d, 0.36, 1.12); M.blob(A, c, R * 0.86, mid, rad, ao, r, 0.9); M.sprigs(A, c, R * 0.96, mid, rad, ao, r, 0.9, Math.round((low ? 14 : 24) + R * R * (low ? 14 : 26)), 0.50 + R * 0.22); };
+  return once('steps hanging' + low, () => { const L = [], r = rng(52), S = (x, y, z, R) => { L.push([x, y, z, R]); };
     for (let z = BOLD + 0.6; z < LEN + 2; z += 0.95 + r() * 0.5) { const R = 0.62 + r() * 0.40; S(HW + 1.5 + r() * 0.5, ridge(z) + 0.05, z, R); if (r() < 0.45) { let y = ridge(z) - 0.7, q = R * 0.72; for (let n = 1 + Math.floor(r() * 3); n > 0; n--) { S(HW + 1.12 + r() * 0.15, y, z + (r() - 0.5) * 0.5, q); y -= q * 0.95; q *= 0.84; } } }
     for (let i = 0; i < 12; i++) { const f = i / 11, y = ridge(BOLD) + 0.5 - f * 5.0; S(HW + 2.05 + 0.30 * Math.sin(i * 2.1) - f * 0.5, y, BOLD - 0.1 + 0.30 * Math.cos(i * 1.7), 0.74 - 0.22 * Math.abs(f - 0.3) + r() * 0.15); }      // the curtain: it leaves the first stones by the steps bare
     for (let x = HW + 3.2; x < 14; x += 1.25) S(x, ridge(BOLD) + 0.25 - r() * 0.9, BOLD + 0.1, 0.75 + r() * 0.4);
-    return A.geo(true); });
+    for (let z = BOLD + 1.4; z < LEN + 1; z += 0.8 + r() * 1.3) S(HW + 0.98 + r() * 0.1, on(z) + 1.7 + r() * (ridge(z) - on(z) - 2.4), z, 0.15 + 0.13 * r());      // (and what has seeded itself in the cracks)
+    return crown(L, { seed: 5, leaf: low ? 0.6 : 0.42, light: low, span: [2.5, 3.5, 40], mid: (x, y, z) => [HW + 3, y - 1.5, z] }); });
 }
+// the green of an old lane: olive where the sun is on it, blue in its shade, never fresh paint
+const GREEN = [0x55703a, 0x456035, 0x688444, 0x82964c], leaves = (sway) => M.leafMat(GREEN, 'fine', { seed: 5, wind: [sway, 1.6], near: true });
+// a bush about as wide as a man is tall, loose, higher on one side
+const shrub = (seed) => { const T = once('steps shrub' + seed, () => { const r = rng(seed * 71), L = [[0, 0.62, 0, 0.62]]; for (let i = 0; i < 11; i++) { const a = i * 2.4, q = 0.42 + 0.40 * r(), y = 0.22 + r() * 0.95 * (1.25 - q); L.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.26 + 0.20 * r()]); } return crown(L, { seed, leaf: 0.36, span: [1, 0.9, 1], mid: () => [0, 0.1, 0] }); }), g = new THREE.Group(), o = thrift(mesh(T.geo, leaves(0.03)), T.shade); o.name = 'shrub'; g.add(o); return g; };
+// a tree seven metres high that nobody has cut
+const lane = (seed, far) => leafy({ seed, far, colours: GREEN });
 // the strip between the kerb and the white house: earth, a lattice fence in its shade; and on the house's wall the slanting edge with the pipe along it
 function gap() {
   const k = new Kit(22), X = WHITE[0] - WHITE[2] / 2, z1 = WHITE[1] + WHITE[3] / 2; k.add(slab([[-0.1, 0], [-0.1, 0.35], [BOLD + 0.4, on(BOLD) + 0.5], [BOLD + 0.4, 0]], HW + 0.5, X + 0.1), 0x6f6248, FLAT);
@@ -140,7 +153,7 @@ const lowHouse = (i, w, d, h) => home({ w, d, h, tone: WALLS[i % 6], roof: i % 5
 export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18 }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; }, many = (o, list, wet = true) => { const m = W.many(o, list.map(a => spot(...a))); if (m && wet) seen.push(...m); };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
-  put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; put(boulders(W.low), 0, 0, 0, 0, false); yield; { const o = mesh(hanging(W.low), M.leafMat([0x6cad40, 0x80c24c, 0x5b9a38, 0x94cf5c, 0x74b548], 'small', { seed: 5, wind: [0.05, 1.6], near: true })); o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); } yield;
+  put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; put(boulders(W.low), 0, 0, 0, 0, false); yield; { const H = hanging(W.low), o = thrift(mesh(H.geo, leaves(0.05)), H.shade); o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); } yield;
   // the ground of every terrace, and of the hill's top
   const lawn = groundMat(PAINT.grass, { colour: 0x7c9a4c }); for (const [l0, l1, y, i0, i1] of [[OUT, G, 5.2, 2.7, 10.8], [OUT, G, 10.2, 10.9, 19], [-G, -14, 10.6, 15.2, 21], [HW + 1.6, OUT + 0.1, HT + 1.02, 16.4, LEN + 3], [-14, -HW - 0.8, HT + 2.68, LEN, LEN + 2.6], [HW + 0.5, G, HT, 18.9, 90], [-G, -HW - 0.5, HT, 20.9, 90]]) { const g = mesh(new THREE.PlaneGeometry(l1 - l0, i1 - i0).rotateX(-PI / 2), lawn, 0, 0, 0, false); g.name = 'hill'; const p = at((l0 + l1) / 2, (i0 + i1) / 2); W.add(g, p.x, p.z, { y: y - 0.02, ry }); }
   for (const [l0, l1, i0, y0, i1, y1] of [[HW + 1.9, OUT + 0.02, BOLD + 0.45, ridge(BOLD) - 0.36, 16.6, HT + 1.04], [-13.92, -HW - 0.85, PARA + 0.12, on(PARA) + 2.70, LEN, HT + 2.70]]) { const g = new THREE.PlaneGeometry(l1 - l0, Math.hypot(i1 - i0, y1 - y0)).rotateX(-PI / 2 - Math.atan2(y1 - y0, i1 - i0)), p = at((l0 + l1) / 2, (i0 + i1) / 2), o = mesh(g, lawn, 0, 0, 0, false); o.name = 'hill'; o.receiveShadow = true; W.add(o, p.x, p.z, { y: (y0 + y1) / 2, ry }); }
@@ -169,14 +182,18 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18 }, seen = []) {
   { const w = (a, b, da = 0, db = da) => { const p = at(P[a][0], P[a][2]), q = at(P[b][0], P[b][2]); return [[p.x, P[a][1] + 8.0 - da, p.z], [q.x, P[b][1] + 8.0 - db, q.z]]; }, far = (a, l, i, y) => { const p = at(P[a][0], P[a][2]), q = at(l, i); return [[p.x, P[a][1] + 8.0, p.z], [q.x, y, q.z]]; }; const o = wires([w(0, 2), w(0, 2, 0.7), w(0, 2, 1.3), w(0, 1), w(0, 1, 0.7), w(1, 2, 0.3, 0.2), w(1, 3), w(1, 3, 0.7), w(3, 4), w(3, 4, 0.7), w(2, 4), w(2, 5), w(2, 5, 0.7), far(0, 34, -2, 8.4), far(5, -40, -2, 8.6), far(1, -HW - 1.2, 8, 10.2), far(0, 8.6, -1.9, 7.4), far(3, 40, 24, HT + 8), far(4, -44, 24, HT + 8)], { sag: 0.8, w: 0.034 }); W.add(o); seen.push(o); } yield;
 
   // ---- what grows: bushes at the foot on both sides, green on every ledge, trees over the blocks on the right, two that hold the picture
-  const r = rng(23), B = [], bush = [M.makeBush({ seed: 2 }), M.makeBush({ seed: 5 })], half = (L, q) => L.filter((_, i) => i % 2 === q);
+  const r = rng(23), B = [], bush = [shrub(2), shrub(5)], half = (L, q) => L.filter((_, i) => i % 2 === q);
   const near = [[HW + 1.5, 0, -0.7, 0.4, 1.35], [HW + 2.9, 0, -1.2, 2, 1.6], [-HW - 4.1, 0, -4.4, 1, 1.2], [-HW - 6.9, 0, -4.2, 3, 1.9], [-HW - 8.8, 0, -4.4, 5, 2.2], [-HW - 10.8, 0, -4.0, 0, 1.9], [HW + 1.75, 2.2, 3.4, 1, 0.85], [HW + 1.8, 3.9, 6.0, 2, 0.8], [18.4, 0, -1.2, 0, 1.5]]; for (const q of [0, 1]) many(bush[q], half(near, q));
   for (let i = 0; i < 6; i++) { const z = PARA + 1.2 + i * 1.8, y = on(z) + 2.6; many(bush[i % 2], [[-HW - 1.35 - r() * 0.4, y, z, r() * TAU, 0.75 + r() * 0.5]], false); }
   for (let i = 0; i < (W.low ? 8 : 12); i++) { const e = r(), left = i % 3 !== 0, [z, y] = left ? (e < 0.42 ? [3.2 + r() * 1.2, 5.2] : e < 0.8 ? [11.3 + r() * 1.4, 10.2] : [19.8 + r() * 2, HT]) : (e < 0.6 ? [15.6 + r() * 1.6, 10.6] : [21.8 + r() * 1.6, HT]), l = 15.4 + Math.pow(r(), 1.4) * 18, p = at(left ? l : -l, z); B.push([p.x, y, p.z, r() * TAU, 1.2 + r()]); }
   for (const q of [0, 1]) W.many(bush[q], half(B, q)); yield;      // (these do not show in the wet street: too high up)
   // (on the right close by only at the very top: lower down they would throw their shade over the lit half of the steps. The one before the plastered house draws its leaves on the wall)
-  many(M.makeTree({ seed: 4, height: 7.4, style: 'round' }), [[-15.2, 0, -5.6, 2, 1.42]]); many(M.makeTree({ seed: 4, height: 7.4, style: 'round' }), [[HW + 4.6, HT + 1, 21.5, 3, 0.9], [-HW - 3.6, HT + 2.6, 22.4, 4, 0.95]], false);
-  many(M.makeTree({ seed: 7, height: 7, style: 'round', far: true }), [[9.6, on(12) + 4.4, 13.4, 5, 0.7], [27, 5.2, 5, 0.6, 1.0], [-14.6, 10.6, 17.4, 1.7, 0.9], [-9.8, HT + 2.2, 20.6, 0.5, 0.95], [-27.5, 0, 1.4, 1.2, 1.1], [-39.6, 0, 3, 3, 1.1], [6.6, HT, 38, 3, 1.1], [-7.6, HT, 44, 0, 1.2], [-19, HT, 24, 1, 1.0], [-28, HT, 24, 4, 1.1], [23, HT, 24, 1, 1.1], [-34, 10.6, 17.6, 2, 1.0], [-44, HT, 25, 0, 1.2]], false);
+  many(lane(4), [[-15.2, 0, -5.6, 2, 1.42]]); many(lane(4), [[HW + 4.6, HT + 1, 21.5, 3, 0.9], [-HW - 3.6, HT + 2.6, 22.4, 4, 0.95]], false);
+  many(lane(7, true), [[9.6, on(12) + 4.4, 13.4, 5, 0.7], [27, 5.2, 5, 0.6, 1.0], [-14.6, 10.6, 17.4, 1.7, 0.9], [-9.8, HT + 2.2, 20.6, 0.5, 0.95], [-27.5, 0, 1.4, 1.2, 1.1], [-39.6, 0, 3, 3, 1.1], [6.6, HT, 38, 3, 1.1], [-7.6, HT, 44, 0, 1.2], [-19, HT, 24, 1, 1.0], [-28, HT, 24, 4, 1.1], [23, HT, 24, 1, 1.1], [-34, 10.6, 17.6, 2, 1.0], [-44, HT, 25, 0, 1.2]], false);
+  // boughs over the plastered house's front that no picture shows: what is seen of them is their shade on the wall
+  { const r = rng(83), L = []; for (let i = 0; i < 15; i++) { const f = i / 14; L.push([(f - 0.5) * 6.4 + (r() - 0.5), Math.sin(f * 5.2) * 0.9 + (r() - 0.5) * 1.3, (r() - 0.5) * 0.9, 0.36 + 0.34 * r()]); } const o = mesh(once('steps shade boughs', () => crown(L, { seed: 9, leaf: 0.5, light: W.low }).geo), once('steps unseen', () => { const m = leaves(0.05).clone(); m.colorWrite = m.depthWrite = false; return m; })); o.name = 'leaf shade'; o.receiveShadow = false; put(o, -15.6, 15.0, -6, 0, false); }
+  // the light up there, into which the last steps go: behind them, and a breath of it before them
+  for (const [z, y, w, h, a] of [[LEN + 9, HT + 3.5, 46, 20, 0.62], [LEN + 1.5, HT + 1.6, 26, 9, 0.24]]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(PI), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffeedd, transparent: true, opacity: a, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); o.name = 'light up there'; o.renderOrder = 4; put(o, 0, y, z, 0, false); } yield;
   // and far up, late in the spring, the last two cherry trees in flower
   many(M.makeCherry({ seed: 1, far: true }), [[15.5, HT, 23.5, 0, 1.15], [-23.6, HT, 23.4, 2, 1.2]], false); yield;
 

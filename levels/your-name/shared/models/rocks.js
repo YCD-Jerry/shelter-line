@@ -48,11 +48,12 @@ function rockTex() {
 // the mark a level's shared look reads: it then keeps the sky's light off the clefts, which are all edges and would read as white
 // wire. Give it to every stone material of your own
 export const asRock = (m) => { m.defines = { ...m.defines, LOOK_ROCK: '' }; return m; };
+// joints: 0: one broken face with no clefts drawn in it, only grain and blotches (for a stone whose shape says it all)
 // low: how squat the slabs in the texture are (1 tall ones; too tall and stone reads as bark)
 // frost: 0 none; 1 snow lying on everything that faces up, its edge broken by the rock's own relief
-export function rockFinish(m, { dust = 0xd08a5e, dustK = 0.55, frost = 0, bump = 1.5, size = 4, crack = 0x3a1a1c, gain = 1, low = 1.6 } = {}) {
+export function rockFinish(m, { dust = 0xd08a5e, dustK = 0.55, frost = 0, bump = 1.5, size = 4, crack = 0x3a1a1c, gain = 1, low = 1.6, joints = 1 } = {}) {
   const C = new THREE.Color(paint(dust)), D = new THREE.Color(paint(crack)); asRock(m);
-  m.customProgramCacheKey = () => 'rock' + [C.getHex(), dustK, frost, bump, size, D.getHex(), gain, low].join(); m.onBeforeCompile = (sh) => {
+  m.customProgramCacheKey = () => 'rock' + [C.getHex(), dustK, frost, bump, size, D.getHex(), gain, low, joints].join(); m.onBeforeCompile = (sh) => {
     sh.uniforms.uRockT = { value: rockTex() }; sh.uniforms.uRockN = { value: ROCKN };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRp, vRn; varying mat3 vRm;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -72,6 +73,9 @@ export function rockFinish(m, { dust = 0xd08a5e, dustK = 0.55, frost = 0, bump =
           rkH = (rx.g + 0.25 * rx.a) * rw.x + (rz.g + 0.25 * rz.a) * rw.z + (0.5 + 0.35 * ry.g + 0.4 * ry.a) * rw.y;
           vec4 nx = texture2D(uRockN, rp.zy * rl) - 0.5, nz = texture2D(uRockN, rp.xy * rl + 0.37) - 0.5, ny = texture2D(uRockN, rp.xz * 0.8) - 0.5;
           rkD = vRm * -(vec3(0.0, nx.g, nx.r) * rw.x + vec3(nz.r, nz.g, 0.0) * rw.z + vec3(ny.b, 0.0, ny.a) * rw.y);
+          ${joints < 1 ? `{ vec4 px = texture2D(uRockT, rp.zy * 1.3), pz = texture2D(uRockT, rp.xy * 1.3 + 0.37); vec4 mx = texture2D(uRockN, rp.zy * 2.0) - 0.5, mz = texture2D(uRockN, rp.xy * 2.0 + 0.37) - 0.5; float g = ${(1 - joints).toFixed(2)};
+            rt = mix(rt, 0.5 + 0.40 * ((px.b * rw.x + pz.b * rw.z + ry.b * rw.y) - 0.5) + 0.22 * ((px.a * rw.x + pz.a * rw.z + ry.a * rw.y) - 0.5), g); rkH = mix(rkH, 0.7, g);
+            rkD = mix(rkD, vRm * -(vec3(0.0, mx.a, mx.b) * rw.x + vec3(mz.b, mz.a, 0.0) * rw.z + vec3(ny.b, 0.0, ny.a) * rw.y), g); }` : ''}
           float cl = 1.0 - smoothstep(0.2, 0.62, rkH), up = smoothstep(0.5, 0.9, rn.y);
           vec3 c = diffuseColor.rgb * (0.42 + 1.18 * rt) * ${gain.toFixed(2)} * (0.86 + 0.3 * big);
           c *= mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.5, 0.75, rt));                        // the light slabs are warmer
