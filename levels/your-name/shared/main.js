@@ -7,7 +7,7 @@
 import './page.js';
 import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
-import { P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
+import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
 import { lineMat, piece, place, GHOST } from './engine/linelook.js';
@@ -152,6 +152,14 @@ function jump(pct) {
 }
 const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
 function skip() { if (state === 'play' && R.beat < START) { opened = true; begin(fresh()); return; } if (WATCH && state === 'play' && !R.ended) { R.ended = R.told = true; music.stop(0.4); set('end'); over = true; } }      // (a quiet passage: straight on to the next song)
+// The bar at the lower edge, for looking anything over: while it is dragged the picture follows, let go, everything goes on from
+// exactly there. For someone who plays by hand the first beats, up to a straight stretch, play themselves
+let seekAt = 0;
+function scrub(b, done) {
+  if (state === 'load' || state === 'starting' || state === 'title') return; if (state !== 'scrub') { music.stop(0.08); if (held) release(); veil = 0; post.drop(); busy = null; set('scrub'); ui.show('play'); }
+  const now = performance.now(); if (!done && now - seekAt < 160) return; seekAt = now; b = Math.min(END - 0.5, Math.max(OPEN, b)); const own = SET.auto || WATCH || b < START ? undefined : straight(b + 3);
+  reset({ b, own: own === null ? undefined : own, crowns: 0, gems: 0, jump: true }); if (b < START) opened = false; R.last = R.cp; if (done) { freshRun(); play(); }
+}
 function home() { music.stop(0.3); opened = false; hold(); reset(fresh()); release(); set('title'); ui.show('title'); film('title'); }
 
 // ---------------------------------------------------------------- the tap
@@ -202,7 +210,7 @@ function aim(b, dt) {
 let over = false, seen = performance.now(), fpsN = 0, fpsT = 0, fps = 0; const sunV = new THREE.Vector3();
 const beatNow = (now) => { let b = music.beatAt(now) - music.latency * music.rate / SPB; if (holdB !== null) { if (b < holdB) return holdB; holdB = null; } b = Math.max(R.cp.b, b); return holdAt !== null ? Math.min(b, holdAt) : b; };
 function draw(b, dt) {
-  const L = world.look; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
+  bar.at(b); const L = world.look; L.instead = world.instead; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
   cam.updateMatrixWorld(); sunV.set(world.sunX, 34, world.sunZ).transformDirection(cam.matrixWorldInverse); const l = Math.hypot(sunV.x, sunV.y) || 1; L.leakD = _leak.set(sunV.x / l, sunV.y / l, world.st.t);      // (which side of the picture the sun is on)
   renderer.shadowMap.needsUpdate = culler.shadowNow = true; for (const f of world.pre) f(renderer, cam, scene); culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
@@ -237,7 +245,8 @@ function press(e, key = false) {
   if (state === 'play') { if (WATCH || R.beat < START) ui.skippable(); else if (SET.auto) pause(); else tapAt(music.beatAt(e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now()) - music.latency / SPB); return; }
   if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (!key) return; else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && R.told && performance.now() - since > 1200) again();
 }
-addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button, input, #sheet')) return; if (e.pointerType === 'mouse' && e.button) return; press(e); });
+const bar = ui.bar(OPEN, END, secAt, scrub, (on) => film(on ? 'title' : state === 'play' ? 'playing' : 'paused'));
+addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button, input, #sheet, #bar')) return; if (bar.edge(e)) return; if (e.pointerType === 'mouse' && e.button) return; press(e); });
 addEventListener('keydown', (e) => {
   if (e.repeat) return; const k = e.code; if (k === 'Escape' || k === 'KeyP') { if (ui.at() === 'settings') document.getElementById('sBack').click(); else if (state === 'play') pause(); else if (state === 'pause') resume(); return; }
   if (k === 'KeyA' && !e.ctrlKey && !e.metaKey) { ui.setAuto(SET.auto ? 0 : 1); return; } if (SET.auto && state === 'play' && (k === 'ArrowLeft' || k === 'ArrowRight')) { const i = ui.SPEEDS.indexOf(SET.auto) + (k === 'ArrowRight' ? 1 : -1); if (ui.SPEEDS[i]) ui.setAuto(ui.SPEEDS[i]); return; }      // (A: auto play; left and right: slower and faster)
