@@ -25,9 +25,9 @@ export class Vision {
     for (const q of this.shots) { if (T < q.from || T >= q.to) continue; const s = T - q.from, a = q.in ? sm(0, q.in, s) : 1; if (q.page) { const p = this.pages[q.page]; if (p) { p.o.visible = true; p.o.renderOrder = n++; p.u.t.value = T; p.u.s.value = s; p.u.asp.value = asp; p.u.k.value = a * (q.out ? 1 - sm(q.to - q.out, q.to, T) : 1); if (q.set) q.set(p.u, s, s / (q.to - q.from), T); if (q.on) this.look(p.u, q, s / (q.to - q.from), asp); } } if (q.cord) { const L = q.cord(s, s / (q.to - q.from), T); (Array.isArray(L[0]) ? L : [L]).forEach(([i, o]) => { if (o) { if (o.pts) this.cords[i].lay(T, asp, { ...o, to: this.to }); else this.cords[i].draw(T, asp, o); this.cords[i].o.renderOrder = n + 40 + i; this.cords[i].u.k.value = a * (q.out ? 1 - sm(q.to - q.out, q.to, T) : 1); } }); } }
     return this;
   }
-  // one goes slowly closer to a point of a painted picture (q.on: x, y, 0..1; q.near: how much of the picture is seen at the end); a tall screen sees a tall piece of it
+  // one goes slowly closer to a point of a painted picture (q.on: x, y, 0..1; q.near: how much of the picture is seen at the end); a tall screen sees a tall piece of it (q.tall), or goes along it (q.tall: two points, q.pan: from second, to second)
   look(u, q, k, asp) {
-    const z = mix(q.wide ?? 1, q.near ?? 0.9, k * k * (3 - 2 * k)), fx = (asp > 1.7778 ? 1 : asp / 1.7778) * z, fy = (asp > 1.7778 ? 1.7778 / asp : 1) * z, [cx, cy] = asp < 1 && q.tall || q.on, c = (x, f) => f >= 1 ? 0 : min(1, max(-1, (x - 0.5) * 2 / (1 - f))), ax = c(cx, fx), ay = c(cy, fy);
+    const z = mix(q.wide ?? 1, q.near ?? 0.9, k * k * (3 - 2 * k)), fx = (asp > 1.7778 ? 1 : asp / 1.7778) * z, fy = (asp > 1.7778 ? 1.7778 / asp : 1) * z, P = asp < 1 && q.tall || q.on, w = q.pan ? sm(q.pan[0], q.pan[1], k * (q.to - q.from)) : 1, [cx, cy] = P[0].length ? [mix(P[0][0], P[1][0], w), mix(P[0][1], P[1][1], w)] : P, c = (x, f) => f >= 1 ? 0 : min(1, max(-1, (x - 0.5) * 2 / (1 - f))), ax = c(cx, fx), ay = c(cy, fy);
     u.zoom.value = z; u.from.value = u.to.value = 1; u.at.value.set(ax, ay); u.far.value = q.blur ? 1 - sm(0, q.blur, k * (q.to - q.from)) : 0;
     this.to = (x, y) => [((x - 0.5 - ax * (1 - fx) * 0.5) / fx) * 2, ((y - 0.5 - ay * (1 - fy) * 0.5) / fy) * 2];
   }
@@ -49,7 +49,7 @@ export const SCRIPT = [
   { from: 9.9, to: 13.0, in: 0.3, page: 'land', set: (u, s) => { u.hit.value = max(0, s - 1.1) * 0.8; } },
   // and in all that, one life
   { from: 12.4, to: 17.6, in: 0.7, page: 'egg', set: (u, s) => { u.size.value = 0.26 * sm(0.3, 1.8, s); u.n.value = sm(1.9, 2.5, s) + sm(2.9, 3.4, s) + sm(3.7, 4.2, s); u.warm.value = sm(4.2, 5.2, s) * 0.8; }, cord: (s) => [0, red({ half: 0.022, glow: 0.2, back: 7, seed: 3.3, wide: 1.1, loop: 0.5, wind: 0.8, curl: 0.4, dim: 0.9 })] },
-  on('birth', 16.9, 21.2, { in: 0.8, on: [0.52, 0.60], tall: [0.53, 0.60], cord: (s) => [0, { pts: [[-0.06, 0.18], [0.10, 0.34], [0.22, 0.30], [0.33, 0.42], [0.40, 0.55], [0.445, 0.66]], half: 0.013, till: run(0, 2.4, s) }] }),
+  on('birth', 16.9, 21.2, { in: 0.8, on: [0.52, 0.60], tall: [[0.45, 0.62], [0.55, 0.58]], pan: [1.4, 3.8], cord: (s) => [0, { pts: [[-0.06, 0.18], [0.10, 0.34], [0.22, 0.30], [0.33, 0.42], [0.40, 0.55], [0.445, 0.66]], half: 0.013, till: run(0, 2.4, s) }] }),
   // cut loose
   on('cut', 20.8, 24.0, { on: [0.55, 0.52], tall: [0.60, 0.50], near: 0.84, blur: 0.5, cord: (s) => [0, { pts: [[-0.04, 0.97], [0.12, 0.88], [0.24, 0.80], [0.33, 0.66], [0.42, 0.57], [0.50, 0.47]], half: 0.010, till: run(0.2, 1.8, s), dim: 0.85 }] }),
   // three; then two, and a back that does not turn round; then a grandmother, and the cords
@@ -57,7 +57,7 @@ export const SCRIPT = [
   on('bed', 26.8, 30.8, { on: [0.56, 0.46], tall: [0.555, 0.46], cord: (s) => [0, { pts: [[0.40, -0.05], [0.44, 0.08], [0.485, 0.16], [0.515, 0.30], [0.527, 0.40], [0.565, 0.33], [0.62, 0.40]], half: 0.010, till: s < 2.4 ? run(0, 2.0, s) : mix(1, 0.66, sm(2.4, 3.0, s)) }] }),
   on('room', 30.4, 34.0, { on: [0.55, 0.58], tall: [0.56, 0.58], cord: (s) => [0, { pts: [[0.62, -0.05], [0.66, 0.16], [0.62, 0.30], [0.535, 0.44], [0.50, 0.52], [0.505, 0.60]], half: 0.009, till: run(0, 2.4, s) }] }),
   // the train, three years before: she holds the cord out to somebody who does not know her
-  on('train', 33.6, 39.0, { on: [0.51, 0.50], tall: [0.51, 0.46], near: 0.80, cord: (s) => [0, { pts: [[0.305, 0.60], [0.34, 0.47], [0.425, 0.395], [0.47, 0.33], [0.53, 0.36], [0.585, 0.495], [0.625, 0.50]], half: 0.012, glow: 0.35, till: mix(0.36, 1, run(1.0, 3.4, s)), from: mix(0, 0.30, sm(3.6, 5.0, s)) }] }),
+  on('train', 33.6, 39.0, { on: [0.51, 0.50], tall: [[0.33, 0.48], [0.655, 0.52]], pan: [1.0, 3.6], near: 0.80, cord: (s) => [0, { pts: [[0.305, 0.60], [0.34, 0.47], [0.425, 0.395], [0.47, 0.33], [0.53, 0.36], [0.585, 0.495], [0.625, 0.50]], half: 0.012, glow: 0.35, till: mix(0.36, 1, run(1.0, 3.4, s)), from: mix(0, 0.30, sm(3.6, 5.0, s)) }] }),
   // and the hair with it: the same picture as the other cut
   on('hair', 38.6, 41.6, { on: [0.55, 0.52], tall: [0.60, 0.50], near: 0.84, blur: 0.5, cord: (s) => [0, { pts: [[0.30, 1.05], [0.34, 0.86], [0.30, 0.74], [0.24, 0.62], [0.27, 0.40], [0.20, 0.18], [0.24, -0.06]], half: 0.010, from: sm(1.4, 2.8, s) * 0.98 }] }),
   // the night it falls; she looks up; the light
@@ -66,8 +66,10 @@ export const SCRIPT = [
 ];
 export const SECS = 46.6;
 // for a passage: const V = vision(W, B0) once while it is built (one beat of it must be one second long); from B0 to B0 + SECS this is the picture
+const texts = (done) => { const L = new THREE.TextureLoader(), get = (n) => { const t = L.load(new URL(`./plates/${n}.webp`, import.meta.url).href, done); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }; return Object.fromEntries(PLATES.map(n => [n, [get(n), get(n + '_soft')]])); };
+export const load = () => new Promise((yes) => { let n = 0; const V = new Vision(texts(() => { if (++n === PLATES.length * 2) yes(V); })); });
 export function vision(W, B0) {
-  const L = new THREE.TextureLoader(), get = (n) => { const t = L.load(new URL(`./plates/${n}.webp`, import.meta.url).href); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }, V = new Vision(Object.fromEntries(PLATES.map(n => [n, [get(n), get(n + '_soft')]])));
-  let warm = false; const show = {}; W.before((r) => { if (!warm && PLATES.every(n => V.pages[n].u.map.value.image)) { warm = true; V.warm(r); } });
-  W.each((b) => { const s = b - B0; if (s >= 0 && s < SECS) { V.s = s; W.instead = show; } }); show.draw = (r, target, asp) => V.at(V.s, asp).render(r, target); return V;
+  const V = new Vision(texts()); let warm = false; const show = {};
+  W.before((r) => { if (!warm && PLATES.every(n => V.pages[n].u.map.value.image && V.pages[n].u.soft.value.image)) { warm = true; V.warm(r); } });
+  W.each((b) => { const s = b - B0; if (s < SECS && (s >= 0 || B0 <= 0)) { V.s = Math.max(0, s); W.instead = show; } }); show.draw = (r, target, asp) => V.at(V.s, asp).render(r, target); return V;
 }

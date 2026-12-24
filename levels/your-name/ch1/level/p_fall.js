@@ -7,7 +7,7 @@ import { nightLand } from 'engine/nightland.js';
 import { START, posAt } from 'engine/path.js';
 import { spot, vale } from 'places/vale.js';
 import { MAP, homes, ground } from 'places/itomori.js';
-import { rng, TAU } from 'places/land.js';
+import { rng, wave, TAU } from 'places/land.js';
 import { UP, DAY, NIGHT, SPB, SECS, TURN, HIT, FROM, GONE, pieceAt } from './fall.js';
 
 const S2 = Math.SQRT1_2;
@@ -29,7 +29,9 @@ export function* falling(W) {
   const scraps = (n, seed, f0, f1, wide, y0, y1, s0, s1, kinds = [0, 7]) => { const r = rng(seed), L = []; for (let i = 0; i < n; i++) { const f = lerp(f0, f1, r()), [x, z] = at(f, (r() - 0.5) * wide * (0.4 + f / f1)); L.push({ x, z, y: lerp(y0, y1, r()), size: lerp(s0, s1, r()), kind: kinds[0] + Math.floor(r() * (kinds[1] - kinds[0] + 1)), turn: (r() - 0.5) * 0.5, flip: r() < 0.5 }); } return L; };
   const upper = puffs(scraps(10, 3, 110, 420, 460, DAY - 50, DAY + 10, 60, 150), { near: [22, 90], lamp: sun }), lower = puffs(scraps(20, 5, 300, 760, 800, NIGHT - 46, NIGHT + 6, 60, 150), { near: [22, 90], lamp: low }); W.add(upper); W.add(lower); yield;
   // ---- thin cloud lying in the valleys round the lake, open over the water
-  const lake = F.rigid(MAP.lake.s, MAP.lake.r), ringY = MAP.lake.y - F.y0 + 66, hem = cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.5, thick: 16, hole: [lake.x - 60, lake.z - 130, 640, 1], haze: [900, 3600], land: cloudLand(lake.x, lake.z, 2400, F.h, ringY) }); W.add(hem, lake.x, lake.z, { y: ringY });
+  const lake = F.rigid(MAP.lake.s, MAP.lake.r), ringY = MAP.lake.y - F.y0 + 66,
+    // (further out the cloud lies over the woods too: that land has an end, and nobody is to see it)
+    sinks = (x, z) => { const d = Math.hypot(x - lake.x, z - lake.z) + 190 * (wave(x, z, 0.006, 4) - 0.5) + 60 * (wave(x, z, 0.02, 9) - 0.5); return F.h(x, z) - 260 * smooth((d - 700) / 260); }, hem = cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.5, thick: 16, hole: [lake.x - 60, lake.z - 130, 640, 1], haze: [900, 3600], land: cloudLand(lake.x, lake.z, 2400, sinks, ringY) }); W.add(hem, lake.x, lake.z, { y: ringY });
   // ---- the lower sea, night already, open here and there over the lights of towns and the roads between them
   const towns = [[-300, -700, 300, 0.8], [420, -320, 300, 0.9], [900, 60, 340, 1], [1250, 420, 320, 0.9], [1750, 240, 400, 1], [1900, -480, 360, 0.9], [2500, 700, 460, 1], [3300, -200, 520, 0.9]].map(([f, r, R, k]) => [...at(f, r), R, k]), night = cloudSea({ high: 30, big: 1.2, gaps: 0.5, wide: 1.4, towns, lamp: low, haze: [900, 4000] }), plain = nightLand(towns); W.add(night, 0, 0, { y: NIGHT }); W.add(plain, 0, 0, { y: -UP + 60 }); yield;
   // ---- shooting stars with it, thin and blue, all on one way
