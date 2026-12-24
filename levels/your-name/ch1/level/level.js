@@ -44,8 +44,10 @@ export const VIEWS = [
   { b: 151.6, ...LOOKUP, sky: 0.68, turn: -4, tall: -2, ease: 3 },
   { b: 156.4, tilt: 14, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 12, tallFar: 0.9, ease: 2.6 },                  // the hands, from above
   { b: 162.4, sky: 0.26, turn: 40, tall: 20, far: 1.0, fov: 6, line: 0.72, tallSky: 0.30, tallFar: 1.0, ease: 3 },     // only feet and the cord
+  { b: 169.4, sky: 0.22, turn: 56, tall: 30, far: 0.86, fov: 6, line: 0.72, tallSky: 0.28, tallFar: 0.9, ease: 5 },     // ... round to the side ...
+  { b: 177.4, ...IN, sky: 0.33, turn: 22, tall: -4, ease: 5 },    // ... and back, until each has run out of the picture
   // the passage after the song: one floor, to the door
-  { b: 184.4, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 5 },
+  { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 4 },
   { b: 189.4, ...IN, sky: 0.42, turn: 12, tall: 22, far: 0.8, tallSky: 0.45, ease: 4.4 },          // ! she stands and looks over the lake
   { b: 198.6, ...IN, sky: 0.36, turn: -40, tall: -42, ease: 4.4 },
 ];
