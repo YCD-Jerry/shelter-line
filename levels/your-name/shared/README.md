@@ -52,6 +52,16 @@ node levels/your-name/tools/check.cjs          # 四章约 2 分钟；只查一�
 - 报出来以后想看清楚：`--ch 3 --span 460,468 --every 0.25` 只细看这几拍。
 - **真显卡**：云端没有显卡，画得对不等于玩家看到的对。打开试玩页，在标题上用键盘敲 `check`，它会静音跑完剩下的几章，把结果和总图留在屏幕上。没登录 Claude 的浏览器打不开试玩页，就用 `tools/card.js`，用法写在文件开头。
 
+### 穿模：`tools/pierce.cjs`
+
+```
+node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-name/ch1/ --out /tmp/p/ch1_
+```
+
+- 自己跑完一章，逐拍找两类问题：镜头钻进地面、树、房子或贴着东西（横竖屏都查）；看得见的两件东西互相穿插。出 `ch1_list.md` 和每处一张图（左边圈出位置，右边近看）。一章 2 到 10 分钟；只查一段加 `--beats 100-140`。
+- 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
+- 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
+
 ## 地方（`places/`，做好的）
 
 都是生成器：`yield* 名字(W, 开始拍, 结束拍, { … })`。没有原点，自己沿着谱面铺；段长随意。样子看 `bench/?show=名字`。
