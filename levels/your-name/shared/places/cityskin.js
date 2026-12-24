@@ -73,7 +73,8 @@ const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; f
   #define vCp vCw
   #define vCq vCn
   #endif
-  float cSun = 1.0; vec3 cAdd = vec3(0.0), cOver = vec3(0.0); float cOverK = 0.0, cRough = 0.85;`;
+  float cSun = 1.0; vec3 cAdd = vec3(0.0), cOver = vec3(0.0); float cOverK = 0.0, cRough = 0.85;
+  float cLow = 0.0, cLowS = 0.0; vec3 cLowC = vec3(0.0);      // at a low sun: how much of the bright quarter of the sky a wall sees, how low the sun is, the colour of that light`;
 // what a pane shows. q metres in from its lower left corner, s its size; t the view as (across, up, in)
 const GLASS = `
   vec3 cSkyIn(vec3 r) { float az = atan(r.z, r.x) * 7.0, id = floor(az), f = fract(az), h = 0.16 + 0.42 * cH(vec2(id, 3.0)) * step(0.12, f), up = max(r.y, 0.0);        // the roofs across the street
@@ -110,6 +111,7 @@ const GLASS = `
     // the sky in it, broken up as no two panes hang alike; other towers stand in that sky
     vec3 nn = normalize(n + vec3(cH(vec2(p, 1.0)) - 0.5, (cH(vec2(p, 2.0)) - 0.5) * 0.7, cH(vec2(p, 4.0)) - 0.5) * 0.034), r = reflect(v, nn); float up = max(r.y, 0.0), az = atan(r.z, r.x) * 5.0 + 1.7, i = floor(az), f = az - i, h = (0.14 + 0.78 * cH(vec2(i, 3.0)) * step(0.42, cH(vec2(i, 6.0)))) * step(0.14, f) * exp(-y / 260.0);
     vec3 sk = mix(mix(skHor, skMid, smoothstep(0.0, 0.35, up)), skZen, smoothstep(0.3, 1.0, up)); sk = mix(sk, skyCol(normalize(vec3(r.x, max(r.y, 0.03), r.z)), 0.0), 0.7); vec3 far_ = mix(skSh, skMid, 0.4) * mix(0.32, 0.55, cH(vec2(i, 9.0))) * (1.0 - 0.25 * step(0.5, fract(up * 46.0)) * fine); sk = mix(far_, sk, smoothstep(h - 0.012, h + 0.012, up)) * tint;
+    float mir = smoothstep(0.08, 0.40, cLow); sk = mix(sk * mix(1.0, 0.40, cLowS), cLowC * mix(0.70, 1.35, cH(vec2(p, 21.0))), 0.85 * mir);      // (a wall that looks toward the sunrise: every pane of it shines)
     // the room behind it
     float k = max(t.z, 0.10), ceil_ = t.y > 0.0 ? (s.y + 0.15 - q.y) / t.y * k : 1e3, on = max(step(a, cOn), max(step(cH(vec2(p, 15.0)), cOn * 0.05), step(run, 0.5))); vec3 day = mix(skMid, skHor, 0.45), lamp = mix(vec3(0.84, 0.95, 1.04), vec3(1.14, 0.84, 0.52), step(run < 0.5 ? 0.0 : 1.0 - cWarm, c)), room = day * vec3(0.10, 0.12, 0.15) + mix(skZen, skMid, 0.5) * 0.05;
     if (ceil_ < 9.0) { float x = q.x + t.x / k * ceil_, z = ceil_ * 0.40, row_ = step(0.34, fract(z)) * step(fract(z), 0.47) * step(0.10, fract(x / 1.5 + c)); room = mix(room, day * 0.26, exp(-ceil_ * 0.5)) + lamp * on * (0.30 + 2.1 * mix(0.12, row_, fine)); }
@@ -118,18 +120,23 @@ const GLASS = `
       vec3 warm = vec3(1.16, 0.88, 0.60) * mix(0.55, 1.0, cNight); if (ceil_ < 12.0) { vec2 g = vec2(q.x + t.x / k * ceil_, ceil_) / 2.4; room = warm * vec3(0.44, 0.42, 0.40) * (0.75 + 0.05 * ceil_) + warm * 2.6 * fine * (1.0 - smoothstep(0.09, 0.15, length(fract(g) - 0.5))); }
       else { vec2 w = vec2(q.x, q.y + 0.7) + t.xy / k * 12.0; float lift = step(0.60, fract(w.x / 7.5)) * step(w.y, 5.0), line_ = step(0.02, fract(w.x / 1.9)) * step(0.02, fract(w.y / 2.6)); room = w.y < 0.0 ? warm * vec3(0.20, 0.18, 0.17) : warm * mix(vec3(0.58, 0.49, 0.41), vec3(0.17, 0.15, 0.15), lift) * (0.42 + 0.075 * clamp(w.y, 0.0, 9.0)) * (0.90 + 0.10 * line_); } }
     float down = step(cH(vec2(run, 13.0)), 0.46) * step(0.12, b) * step(0.5, run), drop = s.y * min(1.0, 0.16 + 0.62 * cH(vec2(run, 17.0)) + 0.30 * step(0.86, b)), in_ = down * smoothstep(-0.02, 0.02, q.y - s.y + drop); vec3 bl = (day * 0.40 + vec3(0.62) * sun) * vec3(0.92, 0.92, 0.88) * mix(1.0, 0.82 + 0.26 * step(0.4, fract(q.y / 0.22)), fine) + lamp * on * 0.42; room = mix(room, bl, in_);
-    float fr = 0.30 + 0.70 * pow(clamp(1.0 + dot(v, nn), 0.0, 1.0), 2.6); fr *= mix(1.0, 0.45, on * (1.0 - 0.8 * smoothstep(0.10, 0.40, dot(skMid, vec3(0.3333))))) * mix(1.0, 0.6, in_);
-    vec3 col = mix(room, sk, clamp(fr, 0.0, 0.95)); col *= mix(1.20, 0.72, smoothstep(0.0, 1.0, up1)); vec2 m = min(q, s - q); return col * mix(0.42, 1.0, smoothstep(0.03, 0.05 + e, min(m.x, m.y))); }`;
+    float fr = 0.30 + 0.70 * pow(clamp(1.0 + dot(v, nn), 0.0, 1.0), 2.6); fr *= mix(1.0, 0.45, on * (1.0 - 0.8 * smoothstep(0.10, 0.40, dot(skMid, vec3(0.3333))))) * mix(1.0, 0.6, in_); fr = mix(fr, 0.92, mir);
+    vec3 col = mix(room, sk, clamp(fr, 0.0, 0.95)); col *= mix(1.20, 0.72, smoothstep(0.0, 1.0, up1)); vec2 m = min(q, s - q); return col * mix(0.42, 1.0, smoothstep(0.03, 0.05 + e, min(m.x, m.y))) * mix(1.0, 0.30, mir * smoothstep(0.60, 0.68, up1)); }`;
 const PAINT = `
   #ifdef RIDE
     diffuseColor.rgb = diffuse * vColor.rgb;        // (the grain of the paint, look.js, lies still in the world: on a thing that travels it would crawl)
   #endif
   { float kd = floor(vCk.x + 0.5); vec2 e2 = fwidth(vCu); float e = max(e2.x, e2.y), fine = 1.0 - smoothstep(0.05, 0.30, e); vec3 n0 = normalize(vCn), v = normalize(vCw - cameraPosition), ac = normalize(vec3(n0.z, 0.0, -n0.x) + vec3(1e-5, 0.0, 0.0)); vec2 sm = sunAt(vCw, n0); cSun = sm.x; float seed = vCk.y + floor(vCi.x * 3.1) * 1.7;
+    #ifdef UNDER
+    { vec2 s2 = skSunV.xz / max(length(skSunV.xz), 0.01), gl = normalize(vCw.xz - cameraPosition.xz); cLowS = 1.0 - smoothstep(0.08, 0.42, skSunV.y);
+      cLow = cLowS * smoothstep(-0.35, 1.0, dot(n0.xz, vec2(s2.x * 0.588 + s2.y * 0.809, s2.y * 0.588 - s2.x * 0.809)));      // (its middle lies well to the left of the sun, so that a corner has a bright side and a dark one)
+      cLowC = skHor * mix(vec3(0.62, 0.92, 1.02), vec3(1.02, 0.70, 0.98), exp(-110.0 * (1.0 - dot(gl, s2)))); }      // (rosy near the sunrise, greener away from it)
+    #endif
     vec3 aq = normalize(vec3(vCq.z, 0.0, -vCq.x) + vec3(1e-5, 0.0, 0.0)), sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, n0)); vec2 dx = dFdx(vCu), dy = dFdy(vCu);
-    if (kd < 2.5 || (kd > 5.5 && kd < 6.5) || kd > 9.5) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCp, aq) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
+    if (kd < 2.5 || (kd > 5.5 && kd < 6.5) || kd > 9.5) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCp, aq) + dot(vCi, vec3(3.0)), vCw.y); bool side = n0.y < 0.5;
       if (kd > 0.5 && kd < 1.5 && side) { vec2 g = vCu / vec2(0.46, 0.23); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g), m = min(f, 1.0 - f) * vec2(0.46, 0.23); c *= 1.0 + fine * (0.16 * (cH(floor(g)) - 0.5) - 0.24 * (1.0 - smoothstep(0.006, 0.03, min(m.x, m.y)))); cRough = 0.55; }
       if (kd > 1.5 && kd < 2.5 && side) { vec2 g = vCu / vec2(2.4, 2.6), f = fract(g), m = min(f, 1.0 - f) * vec2(2.4, 2.6); float l = max(cL(m.x, 0.05, e), cL(m.y, 0.05, e)); c *= (0.95 + 0.09 * cH(floor(g) + seed)) * (1.0 - 0.45 * l * (1.0 - smoothstep(0.1, 0.5, e))); }
-      if (kd > 9.5) { float f = fract(vCu.x / 0.19), a = 1.0 - smoothstep(0.03, 0.13, e), j = fract(vCu.x / 4.8) * 4.8; c *= mix(0.84, 0.50 + 0.62 * smoothstep(0.0, 0.34, f) * (1.0 - smoothstep(0.66, 1.0, f)), a); c *= 1.0 - 0.55 * cL(min(j, 4.8 - j), 0.07, e); }
+      if (kd > 9.5) { float f = fract(vCu.x / 0.19), a = 1.0 - smoothstep(0.03, 0.13, e), j = fract(vCu.x / 4.8) * 4.8; c *= mix(0.88, 0.68 + 0.38 * smoothstep(0.0, 0.34, f) * (1.0 - smoothstep(0.66, 1.0, f)), a); c *= 1.0 - 0.55 * cL(min(j, 4.8 - j), 0.07, e); }
       else if (kd > 5.5) { float f = fract(vCu.y / 0.26); c *= mix(0.72, 0.42 + 0.75 * f, 1.0 - smoothstep(0.03, 0.14, e)); }
       if (side) { float run = cN(vec2(w.x * 1.9, w.y * 0.10)) * 0.55 + cN(vec2(w.x * 6.5, w.y * 0.22 + 9.0)) * 0.45, big = cN(w * 0.16 + seed); float dirt = smoothstep(0.50, 0.86, run) * 0.55 + 0.25 * smoothstep(0.55, 0.9, big) + 0.35 * smoothstep(2.6, 0.0, vCw.y - smY); c = mix(c, c * vec3(0.50, 0.51, 0.53) + vec3(0.012, 0.010, 0.006), clamp(dirt, 0.0, 1.0) * 0.72 * vCk.z); }
       else if (n0.y > 0.5) c *= 0.74 + 0.34 * cN(vCp.xz * 0.7) * (0.6 + 0.8 * cN(vCp.xz * 3.1));
@@ -139,8 +146,9 @@ const PAINT = `
       else cAdd = c * vec3(0.92, 1.0, 0.90) * cClimb * exp(-max(vCw.y - smY, 0.0) / 34.0) * (0.55 + 0.45 * max(0.0, -n0.y) + 0.25 * abs(n0.z));
       #endif
       #ifdef UNDER
-      float lo = 1.0 - smoothstep(0.08, 0.42, skSunV.y), to_ = 0.5 + 0.5 * dot(n0.xz, skSunV.xz) / max(length(skSunV.xz), 0.01);
-      cAdd += c * skHor * cUnder * (mix(0.16, 1.0, lo) * smoothstep(0.15, 0.7, -n0.y) + 1.5 * lo * to_ * to_ * (1.0 - abs(n0.y)) * mix(0.30, 1.0, exp(-max(vCw.y - smY, 0.0) / 70.0)));
+      vec2 gl = normalize(vCw.xz - cameraPosition.xz); float mid_ = smoothstep(0.84, 0.995, dot(gl, skSunV.xz) / max(length(skSunV.xz), 0.01));
+      cAdd += c * skHor * cUnder * (mix(vec3(0.04), mix(vec3(0.42, 0.62, 0.98), vec3(1.25, 1.18, 1.12), mid_), cLowS) * smoothstep(0.15, 0.7, -n0.y));
+      cAdd += c * cLowC * cUnder * 2.3 * cLow * (1.0 - abs(n0.y));
       #endif
       diffuseColor.rgb = c; }
     else if (kd > 8.5) { vec2 s = vCk.zw, q = vCu; float at_ = floor(vCi.x * 3.1) * 1.7, run = floor(vCk.y), id = floor(fract(vCk.y) * 64.0);
