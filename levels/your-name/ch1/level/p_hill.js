@@ -18,7 +18,7 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3 } = {}
     if (P) { const e = Math.hypot(x - P.x, z - P.z) / 22; y += 6.0 * Math.exp(-e * e) * smooth((q.d - 5) / 12); } return y; };
   const C = (night ? [0x33573f, 0x264a40, 0x4a7450, 0x1f3a3c] : [0x6faa3c, 0x3f8a4c, 0xa6c24e, 0x4c8a50]).map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(C[2], smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(C[3], smooth((L.off(x, z) - 40) / 60));
   sheet(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, step: 2, h: H, tone, mat: swardMat(), name: 'the hill' }); yield;
-  way(W, B0, B1 + 1, { kind: 'earth', inlay: false, ...(night ? { tint: 0x6f7c86, line: 0xc8d8ea, glow: 0.10 } : {}) });
+  way(W, B0, B1 + 1, { kind: 'earth', ...(night ? { tint: 0x6f7c86, line: 0xc8d8ea, glow: 0.10 } : {}) });
   const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]);
   grass(W, src, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, tone, h: H, kinds: [[1.5, 0.7], [1.5, 1.7], [1.5, 2.4]], keep: (x, z) => { const q = L.loc(x, z); if (W.gap(x, z) < 1.8 || q.d > 25 || q.b < B0 - 3 || q.b > B1 + 4) return 0; return q.d < 4.4 ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); }, bright: night ? 1.9 : 2.2 }); yield;
   // drifts of small flowers, silver grass that catches the light

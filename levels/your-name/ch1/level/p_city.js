@@ -53,7 +53,7 @@ export function* deck(W, B0, B1, { colour = 0xe9e6e4, ringC = 0xffd0a0 } = {}) {
   const g = new THREE.InstancedMesh(once('roofcell', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), groundMat(TILE, { colour, name: 'deck' }), R.cells.length); R.cells.forEach(([x, z], i) => g.setMatrixAt(i, m.makeScale(C, 1, C).setPosition(x, 0, z))); g.receiveShadow = true; g.name = 'deck'; g.computeBoundingSphere(); W.add(g);
   const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), w = new THREE.InstancedMesh(once('roofwall', () => new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0)), new THREE.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.9 }), R.edges.length); R.edges.forEach((e, i) => w.setMatrixAt(i, m.compose(new THREE.Vector3(e.x, 0, e.z), q.setFromAxisAngle(up, e.ry), new THREE.Vector3(C, 60, 1)))); w.name = 'house below'; w.computeBoundingSphere(); W.add(w);
   for (const o of W.many(glass(C), R.edges.map(e => [e.x, 0, e.z, e.ry]))) o.userData.hard = { name: 'the glass wall', y: 1 };
-  way(W, B0, B1 + 1, { kind: 'light', line: 0xfaf6ee, glow: 0.4, half: 0.75, inlay: false });
+  way(W, B0, B1 + 1, { kind: 'light', line: 0xfaf6ee, glow: 0.4, half: 0.75 });
   const lit = stretch(W, B0, B1, { colour: ringC, power: 0.75 }); for (const c of corners(B0, B1)) { W.onTap(c.beat, () => lit.go(c)); }
   yield; return R;
 }
