@@ -23,8 +23,9 @@ const WAVES = { value: null };
 // deep: its own colour, seen where one looks down into it; clear: how much of that shows (0 a mirror from everywhere, 1 only at
 // a flat angle); ripple: how rough it is; scale: the size of its waves; glint: how strongly the sun breaks up on it; mirror: how
 // much of what stands round it is seen in it (say which: reflects() in mirror.js); open: metres after which it melts into the
-// foot of the sky, for water that has no other shore
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0 } = {}) {
+// foot of the sky, for water that has no other shore; haze: [from, to, most] how it goes over into the air
+// (metres, metres, 0..1), without it only as much as the hills behind it do
+export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null } = {}) {
   WAVES.value ||= waveTex();
   const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wW: WAVES, wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...uniforms },
     vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; varying float vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = projectionMatrix[1][1] * 0.5; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
@@ -48,7 +49,7 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         { vec3 h = normalize(skSunV + vec3(0.0, 0.02, 0.0) - v); vec2 sl = h.xz / max(h.y, 0.05); float w = 0.030 + wP.y * 0.8 * mix(0.6, 1.3, wind), P = exp(-dot(sl, sl) / (2.0 * w * w)) * wP.w * skAmt.w * smoothstep(0.0, 0.10, skSunV.y + 0.06);
           if (P > 0.002) { c += skSunC * P * 0.10; vec2 gq = vec2(atan(v.z, v.x) * 330.0, 3300.0 / far); for (int j = 0; j < 2; j++) { vec2 o = gq * (j == 0 ? 1.0 : 0.52) + float(j) * 7.3; o.x += 13.0 * skHash(vec2(floor(o.y), 3.0)); vec2 i = floor(o), z = fract(o) - 0.5; float h1 = skHash(i + 1.7), tm = skT * (0.9 + 1.6 * h1) + h1 * 17.0, on = step(1.0 - min(0.92, P * 0.62), skHash(i + floor(tm))) * sin(3.14159 * fract(tm)); z.x += (h1 - 0.5) * 0.4; c += skSunC * on * (j == 0 ? 1.0 : 1.7) * (1.0 - smoothstep(0.10, 0.42, length(z * vec2(0.9, 2.1)))) * 2.4 * smoothstep(4.0, 16.0, far); } } }
         ${extra}
-        ${open ? `c = mix(c, skHor, smoothstep(${(open * 0.35).toFixed(1)}, ${open.toFixed(1)}, far));` : 'c = mix(c, skHor, 0.55 * (1.0 - exp(-far / 1900.0)));'}
+        c = mix(c, skHor, ${open ? `smoothstep(${(open * 0.35).toFixed(1)}, ${open.toFixed(1)}, far)` : haze ? `${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)` : '0.55 * (1.0 - exp(-far / 1900.0))'});
         gl_FragColor = vec4(c, 1.0); }` }); m.name = name; return m;
 }
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };

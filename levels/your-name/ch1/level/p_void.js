@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { once, held, mesh, canvasTex } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { skyUniforms } from 'engine/skies.js';
+import { LIFE } from 'places/size.js';
 import { corners, midline, posAt, rng, smooth, clamp, PI, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { person } from 'places/folk.js';
@@ -35,7 +36,7 @@ export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0x
   const g = mesh(new THREE.PlaneGeometry(1100, 1100, 8, 8).rotateX(-PI / 2), groundMat(`{ float d = length(vViewPosition); c = mix(c, vec3(${F.r.toFixed(3)}, ${F.g.toFixed(3)}, ${F.b.toFixed(3)}), smoothstep(14.0, 130.0, d)); rough = 0.95; }`, { colour: ground, name: 'empty' + ground + far }), 0, 0, 0, false); g.receiveShadow = true; g.name = 'the empty floor'; W.add(g, m0.x, m0.z);
   way(W, B0 - 1, B1 + 2, { kind: 'light', line, glow: 0.35, half: 0.8 }); yield;
   // crowd: [[from, to], ...] in beats. They are there from a beat before to a beat after, then they thin out like smoke
-  for (const [c0, c1] of crowd) { const P = []; for (let i = 0; i < 4200 && P.length < 20 * (c1 - c0 + 3) * dense; i++) { const q = L.bank(c0 - 1 + r() * (c1 - c0 + 6), (r() - 0.5) * 96 * Math.sqrt(r())), d = L.off(q.x, q.z), k = 2.7 + r() * 0.6; if (d > 46 || W.gap(q.x, q.z) < room + 0.3 || (keep && keep(q.x, q.z)) || !W.clear(q.x, q.z, { hw: 0.7, H: 4 }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 4.4) || P.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.9)) continue; P.push([q.x, q.z, r() * TAU, k]); }
+  for (const [c0, c1] of crowd) { const P = []; for (let i = 0; i < 4200 && P.length < 20 * (c1 - c0 + 3) * dense; i++) { const q = L.bank(c0 - 1 + r() * (c1 - c0 + 6), (r() - 0.5) * 96 * Math.sqrt(r())), d = L.off(q.x, q.z), k = LIFE * (0.94 + r() * 0.12); if (d > 46 || W.gap(q.x, q.z) < room + 0.3 || (keep && keep(q.x, q.z)) || !W.clear(q.x, q.z, { hw: 0.7, H: 4 }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 4.4) || P.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.9)) continue; P.push([q.x, q.z, r() * TAU, k]); }
     for (const o of strangers(W, P)) W.each((b) => { o.visible = b > c0 - 4 && b < c1 + 1.5; }); yield; }
   W.each((b) => { if (b < B0 - 3 || b > B1 + 3) return; let g = 1; for (const [c0, c1] of crowd) if (b < c1 + 1.6) { g = Math.min(g, Math.max(b > c1 ? (b - c1) / 1.4 : 0, 1 - smooth((b - c0 + 3) / 1.6))); break; } GONE.value = g; }); yield;
   const lit = stretch(W, B0, B1, { colour: 0xff9ab0, power: 0.7, half: 0.7 });
