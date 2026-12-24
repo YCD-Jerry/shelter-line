@@ -1,5 +1,7 @@
 // Chapter 4: the two of them look for each other in one city, for eight years, and find each other on the stairs.
 // Only data, no Three.js: scripts read it too. The places are in places.js, the beats in chart.json, the story in STORY.md.
+import { shot } from '../../shared/engine/shots.js';
+
 export const LEVEL = {
   id: 'your-name-4', title: { zh: '没什么大不了', en: 'Nandemonaiya' }, sub: { zh: '寻', en: 'Seek' }, line: 0x2f8fff,
   who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [164] },          // he until they see each other through the glass, she from then on
@@ -19,11 +21,12 @@ export const VIEWS = [
   { b: 35.5, sky: 0.5, turn: 0, far: 1.3, fov: 8, ease: 7 }, { b: 42, sky: 0.46, turn: 0, far: 1.3, fov: 8 },           // the footbridge across the evening
   { b: 52, sky: 0.3, turn: 14, far: 1.45, fov: 6, ease: 6 }, { b: 70, sky: 0.36, turn: 8, far: 1.4, fov: 6, ease: 8 },     // the years go by
   { b: 76, sky: 0.4, turn: 0, far: 1.12, fov: 10, ease: 5 }, { b: 86, sky: 0.36, turn: 4, far: 1.2, fov: 10, ease: 8 }, { b: 92.5, sky: 0.46, turn: 0, far: 1.3, fov: 10, ease: 5 },                  // the reading room; the winter street behind it
-  { b: 98.5, sky: 0.56, turn: 0, far: 1.3, fov: 10, ease: 7 }, { b: 104.5, sky: 0.56, turn: 0, far: 1.3, fov: 10 },       // the comet over the school
+  { b: 99, ...shot('tele', { sky: 0.58, tallSky: 0.52, turn: 0, tall: 0, far: 1.9, fov: -8 }), ease: 6 }, { b: 105, ...shot('tele', { sky: 0.58, tallSky: 0.52, turn: 0, tall: 0, far: 1.9, fov: -8 }) },       // the comet over the school
   { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 129, sky: 0.46, turn: -14, far: 1.3, fov: 10, ease: 9 }, { b: 142, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 11 },  // the terrace: the tracks and that tower on the left
-  { b: 153, sky: 0.26, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 162.6, sky: 0.36, turn: 6, tall: 0, far: 0.74, tallFar: 0.95, line: 0.62, tallLine: 0.68, fov: 0, ease: 6 }, { b: 164.4, sky: 0.36, turn: 6, tall: 0, far: 0.74, tallFar: 0.95, line: 0.62, tallLine: 0.68, fov: 0 }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 4.5 },  // two trains side by side; they see each other at 164
+  { b: 153, sky: 0.26, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 161.5, ...shot('side', { turn: 58, tall: 44, sky: 0.34, far: 1.0, line: 0.8 }), ease: 7 }, { b: 166, ...shot('side', { turn: 58, tall: 44, sky: 0.34, far: 1.0, line: 0.8 }) }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 4.5 },  // two trains side by side; they see each other at 164
   { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
   { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
   { b: 205, sky: 0.42, turn: -20, tall: -12, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
-  { b: 227, sky: 0.46, turn: -4, tall: -4, far: 1.3, tallFar: 1.5, line: 0.86, tallLine: 0.8, fov: -6, ease: 7 }, { b: 241, sky: 0.5, turn: -2, tall: -4, far: 1.15, tallFar: 1.35, line: 0.9, tallLine: 0.82, fov: -8, ease: 12 },      // from low down, straight up the long stairs, and slowly nearer
+  { b: 225, ...shot('low', { turn: -6, tall: -4, sky: 0.46, far: 1.25, fov: 0, line: 0.84, tallFar: 1.5 }), ease: 7 },      // from low down, straight up the long stairs
+  { b: 235, ...shot('side', { turn: -64, tall: -66, sky: 0.52, tallSky: 0.5, far: 0.9, line: 0.84, tallLine: 0.8, tallFar: 1.2, fov: -6 }), ease: 9 }, { b: 241, ...shot('side', { turn: -64, tall: -66, sky: 0.55, tallSky: 0.5, far: 0.78, line: 0.88, tallLine: 0.8, tallFar: 1.1, fov: -8 }), ease: 6 },      // and round to the side: the two of them face to face, the sun between them
 ];

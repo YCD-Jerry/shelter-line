@@ -24,15 +24,18 @@ export const TWO = {
   },
   // out of the station: she runs into the light
   light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
-  // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass each
-  // other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round (in that pose the head looks 78
-  // degrees to the left of the feet)
+  // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass
+  // each other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round and hold out a hand. We have
+  // gone round to the side by then: the low sun stands between them (stop + 9)
   stairs: (W, B0, stop, hill) => {
-    const L = midline(B0, stop, { w: 2 }), turn = stop + 6.5, RISE = 0.40 / 0.62, on = (into) => Math.max(0, Math.min(hill.HT, into * RISE)), UP = Math.PI / 4;
-    // way: [beat, x, z, metres into the hill], ...; then `wait` until `turn`
-    const act = (who, way, scale, away, face) => { const [run, wait, look] = ['run', 'back', 'turn'].map(p => { const o = who(p); o.scale.setScalar(scale); return W.add(o, way[0][1], way[0][2]); }), end = way[way.length - 1]; for (const o of [wait, look]) { o.position.set(end[1], on(end[3]), end[2]); o.rotation.y = o === wait ? away : face; }
-      W.each((b) => { const go = b > way[0][0] && b < end[0]; run.visible = go; wait.visible = b >= end[0] && b < turn; look.visible = b >= turn; if (!go) return; let i = 1; while (b > way[i][0]) i++; const [b0, x0, z0, u0] = way[i - 1], [b1, x1, z1, u1] = way[i], k = (b - b0) / (b1 - b0), u = u0 + (u1 - u0) * k; run.position.set(x0 + (x1 - x0) * k, u > 0 ? Math.ceil(u / 0.62) * 0.40 : 0, z0 + (z1 - z0) * k); run.rotation.y = Math.atan2(x1 - x0, z1 - z0); run.userData.step(b * 2); }); };
-    const mark = stand(W, her('back'), { b: stop + 14, x: 0.24, head: 0.42, foot: 0.96 }); mark.visible = false; const a = L.bank(stop - 7.5, -8.8), c = L.bank(stop - 1.5, -52), foot = hill.up(-1.2, -2.0), top = hill.up(7.6, -2.0);
-    act(her, [[stop - 7.5, a.x, a.z, 0], [stop + 0.8, mark.position.x, mark.position.z, 0]], mark.scale.x, UP + 1.2, UP - 1.45); act(him, [[stop - 5, c.x, c.z, 0], [stop + 1, foot.x, foot.z, 0], [stop + 5.2, top.x, top.z, 7.6]], 2.3, UP, UP + 1.35);
+    const L = midline(B0, stop, { w: 2 }), turn = stop + 7, RISE = 0.40 / 0.62, on = (into) => Math.max(0, Math.min(hill.HT, into * RISE)), o0 = hill.up(0, 0), into = (x, z) => ((x - o0.x) + (z - o0.z)) * Math.SQRT1_2, ground = (x, z) => { const u = into(x, z); return u > 0 ? Math.ceil(u / 0.62) * 0.40 : 0; };
+    const at = { b: stop + 15 }, hers = stand(W, her('reach'), { ...at, x: 0.25, head: 0.38, foot: 0.90, face: 'right' }), his = stand(W, him('reach'), { ...at, x: 0.655, head: 0.25, foot: 0.80, face: 'left', ground });
+    // way: [beat, x, z], ...; then `wait`, the back to the other, until `turn`
+    const act = (who, end, way) => { const s = end.scale.x, away = end.rotation.y + Math.PI, [run, wait] = ['run', 'back'].map(p => { const o = who(p); o.scale.setScalar(s); return W.add(o, way[0][1], way[0][2]); }), last = way[way.length - 1]; wait.position.copy(end.position); wait.rotation.y = away;
+      W.each((b) => { const go = b > way[0][0] && b < last[0]; run.visible = go; wait.visible = b >= last[0] && b < turn; end.visible = b >= turn; if (!go) return; let i = 1; while (b > way[i][0]) i++; const [b0, x0, z0] = way[i - 1], [b1, x1, z1] = way[i], k = (b - b0) / (b1 - b0), x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; run.position.set(x, ground(x, z), z); run.rotation.y = Math.atan2(x1 - x0, z1 - z0); run.userData.step(b * 2); }); };
+    const a = L.bank(stop - 7.5, -8.8), c = L.bank(stop - 1.5, -44), p = hers.position, q = his.position;
+    act(her, hers, [[stop - 7.5, a.x, a.z], [stop + 1, p.x, p.z]]); act(him, his, [[stop - 4.5, c.x, c.z], [stop + 4, q.x, q.z]]);
+    // where the hand is that each holds out
+    const hand = (o, f, y) => { const s = o.scale.x, t = o.rotation.y; return [o.position.x + Math.sin(t) * f * s, o.position.y + y * s, o.position.z + Math.cos(t) * f * s]; }; return { hers: hand(hers, 0.43, 1.06), his: hand(his, 0.47, 1.20) };
   },
 };

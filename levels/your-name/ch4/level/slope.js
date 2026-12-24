@@ -19,7 +19,7 @@ function stones(W, runs, name = 'stone wall') {
 
 // wraps the stairs of places/tokyo.js: what they bring for a street (its row of shops, its left side, the ground under it) goes, the hill comes.
 // edge: the beat at which the drop on the left ends and the square begins
-export function* slope(W, build, B0, B1, { edge = B0 + 11.4 } = {}) {
+export function* slope(W, build, B0, B1, { edge = B1 - 3.4 } = {}) {
   const was = new Set(); W.scene.traverse(o => { was.add(o); }); const S = yield* build, L = midline(B0, B1, { w: 2 }), a = B0 - 10, r = rng(44), mine = [];
   W.scene.traverse(o => { if (!was.has(o) && o.isMesh) mine.push(o); }); const street = mine.find(o => o.name === 'street'), left = mine.find(o => o.name === 'pavement');
   // ---- the rows of shops and the towers on the left are taken out
@@ -50,5 +50,14 @@ export function* slope(W, build, B0, B1, { edge = B0 + 11.4 } = {}) {
   H.forEach((list, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0) }), list, { shadow: false })); W.many(makeCherry({ seed: 3, far: true }), TR.filter((_, i) => i % 2), { shadow: false }); W.many(makeTree({ seed: 2, height: 6, style: 'round', far: true }), TR.filter((_, i) => !(i % 2)), { shadow: false }); yield;
   for (let i = 0; i < 420; i++) { const d = 90 + 330 * r() ** 0.8, t = -0.25 - r() * 1.25, x = Math.cos(t) * d, y = Math.sin(t) * d; if (!below(x, y) || y > -96 && x < 150) continue; const [X, Z] = f(x, y), w = 8 + r() * 10; F.push([X, Z, w, w * (0.7 + r() * 0.6), 5 + r() * 7 + (r() < 0.1 ? 10 : 0), PI / 4 + (r() - 0.5) * 0.4, DEEP]); }
   for (const [on, right, w, h] of [[250, -118, 15, 62], [272, -96, 12, 44], [290, -150, 17, 74], [238, -172, 13, 40], [310, -122, 14, 88], [200, -205, 16, 52], [330, -190, 20, 60]]) { const [X, Z] = f(on, right); F.push([X, Z, w, w, h, PI / 4, DEEP]); }
-  towers(W, F, { lit: 0.03, seed: 9, name: 'roofs', shadow: false }); return S;
+  for (let i = 0; i < 46; i++) { const [X, Z] = f(60 + r() * 260, 120 + r() * 190), w = 11 + r() * 9; F.push([X, Z, w, w * (0.8 + r() * 0.4), 14 + r() * 22 + (r() < 0.2 ? 34 : 0), PI / 4, 0]); }
+  towers(W, F, { lit: 0.03, seed: 9, name: 'roofs', shadow: false }); yield;
+  // ---- at the end one looks across the foot of the stairs from the right (level.js): what grows and stands on that line goes
+  { const o = S.up(0, 0); for (const m of mine) { if (!m.isInstancedMesh || !/^(bush|tree)/.test(m.name)) continue; let n = 0; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); const x = M.elements[12] - o.x, z = M.elements[14] - o.z, into = (x + z) * S2, right = (z - x) * S2; if (into > -9 && into < -0.8 && right > 5 && right < 27) continue; m.setMatrixAt(n++, M); } if (n < m.count) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; } }
+    for (const q of W.root.children) if (!was.has(q) && !q.isInstancedMesh && /pole|mirror/i.test(q.name)) { const x = q.position.x - o.x, z = q.position.z - o.z, into = (x + z) * S2, right = (z - x) * S2; if (into > -9 && into < 0 && right > 5 && right < 27) q.visible = false; } }
+  // ---- the hill on both sides of the stairs is lived in: houses on every ledge as far as one sees, trees between them, no bare wall
+  { const J = [[], [], []], K = [[], []], CH = [], put = (l, y, i, s = 1.15) => { const q = S.up(i, l); J[Math.floor(r() * 3)].push([q.x, y, q.z, PI / 4 + PI + (r() - 0.5) * 0.12, s]); }, green = (l, y, i, s) => { const q = S.up(i, l); (r() < 0.24 ? CH : K[Math.floor(r() * 2)]).push([q.x, y, q.z, r() * TAU, s]); };
+    for (const [y, i, a0, a1, step] of [[0, 0.6, 33, 82, 10.5], [5.2, 7, 31, 82, 11.5], [10.2, 15, 25, 82, 12], [S.HT, 26, 36, 84, 12.5], [0, 7.4, -57, -84, 10.5], [10.6, 18.2, -45, -84, 11.5], [S.HT, 27, -44, -84, 12.5]]) { const d = Math.sign(a1); for (let l = a0; Math.abs(l) < Math.abs(a1); l += d * step * (0.94 + r() * 0.12)) { put(l, y, i, 1.1 + r() * 0.15); green(l + d * step * 0.5, y, i - 2.2 - r(), 0.8 + r() * 0.35); if (r() < 0.6) green(l + d * step * 0.42, y, i + 2.5, 1 + r() * 0.3); } }
+    J.forEach((list, i) => W.many(makeHouse({ seed: 3 + i, floors: 1 + (i > 0) }), list, { shadow: false })); K.forEach((list, i) => W.many(makeTree({ seed: 4 + i * 3, height: 7, style: 'round', far: true }), list, { shadow: false })); W.many(makeCherry({ seed: 1, far: true }), CH, { shadow: false }); }
+  return S;
 }
