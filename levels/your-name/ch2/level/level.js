@@ -41,8 +41,8 @@ export const VIEWS = [
   { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
   { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 1.4 },   // in her room, in her: near
   // the first look at the city, the head back: held like the gate, and sinking just as slowly (crossing.js). Then one looks down again and goes
-  { b: 34.4, turn: 11.2, tall: 4.3, sky: 0.73, line: 0.885, tallSky: 0.696, tallLine: 0.86, far: 1.15, tallFar: 0.73, tallSide: 3.2, fov: 23, ease: 2.6 },
-  { b: 47, turn: 11.2, tall: 4.3, sky: 0.78, line: 0.905, tallSky: 0.73, tallLine: 0.88, far: 1.15, tallFar: 0.73, tallSide: 3.2, fov: 23, ease: 12.6 },
+  { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.731, line: 0.867, tallSky: 0.696, tallLine: 0.779, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 2 },
+  { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.781, line: 0.924, tallSky: 0.737, tallLine: 0.824, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 14 },
   { b: 52.5, turn: 14, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 2, fov: 14, ease: 5.5 },
   { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones

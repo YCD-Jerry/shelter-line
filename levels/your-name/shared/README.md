@@ -134,6 +134,12 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/maple.js` `softBough` `carpet` `falling` | `softBough({ seed, reach: 几米长, droop, hue, sun: 0–1, rich, until })`；`carpet(W, { x0, z0, w, d, h: 地面高度, much, hue, light, drift })`；`falling(W, x, z, { wide, high, n, hue })` | 镜头前虚掉的一枝（往 +x 伸，离镜头 2–7 米最好看）；铺满地面的落叶，给了 `drift` 就漂在水上；空中飘的落叶。`falling` **自己会放进世界**，不要再 `W.add` 一次 |
 | `maplewood.js` `maplewood` | `seed`，`hue`（−0.1 还绿，0.1 更红），`arch: true` 树可以长到路上方（自己有机位时才用），`brook: false` 不要溪水，`trees` 亲手摆的树，`near` 镜头前虚掉的枝叶，`free: (x, z) => false` 要留空的地方 | 秋天的山路：左边上坡，右边落到一条溪，对面整坡的颜色，后面是杉树。光用同一个文件里的 `AUTUMN`：`[[b0, ...AUTUMN]]`。站着不动的机位写在 `LEVEL.still`，样子看 `bench/?show=maples` |
 | `brook.js` `brookLine` `brook` | `const B = brookLine([[x, z], …], { y0, y1, step: 几米一跌 })`，`brook(W, B, { wide, trees: 岸上树的颜色, open })` | 山里的小溪：一跌一跌往下，跌的地方是一缕缕白水，中间清而深，照出岸上的树。地面自己挖低，水有多高问 `B.level(x, z)`，每一跌在哪问 `B.falls` |
+| `models/oldcedar.js` `oldCedar` | `oldCedar({ seed: 1、2、4、6, girth: 齐胸处的半径（0.6 高大，1 是神木，1.6 最老的）, height, bole: 枝下高, wide, moss: 0–1.6 })` | 几百年的老杉：竖沟很深的树皮，树脚撑开成一道道棱，棱再变成爬在地上的根，根上和背阴面有青苔。单棵用 `W.add(oldCedar({…}), x, z, { y, s: LIFE, solid: [1.35 * girth * LIFE, 1.35 * girth * LIFE] })`，地不平时 `y` 取树脚四周最低的那一点 |
+| `cedaravenue.js` `cedaravenue` | `girth`，`off: 树离路中线几米`，`trees` 亲手摆的树，`free: (x, z) => false` 要留空的地方 | 两排老杉夹着的山路，照真实的神社参道来，布置是自己的。光用同一个文件里的 `GROVE`：`[[b0, ...GROVE]]`。样子看 `bench/?show=avenue` |
+| `models/woodfloor.js` `woodFloor` | `woodFloor(W, { x0, z0, w, d, step, h: 地面高度, litter, moss, path, light, size: LIFE, roof })`，后四个都是 `(x, z) => 0–1` | 林子里的地：落下的杉枝、青苔、踩出来的路，一整块，自己分得开近看远看。`roof` 是头顶的树冠挡掉多少太阳（0.88 是密林），地上剩下几块会晃的光斑 |
+| `models/undergrowth.js` `fern` `sasa` `undergrowth` | `fern({ seed, kind: 'lacy' \| 'sword' \| 'crown', size, hue })`，`sasa({ seed, high, wide, hue })`，成片用 `undergrowth(W, [fern(…), sasa(…)], [[x, y, z, 转, 缩放, 第几种], …])` | 林下的蕨和竹草。`shade` 给和 `woodFloor` 的 `roof` 一样的数，光斑就落在同一处。机位贴得很近时竹草给 `near: 5` |
+| `models/broad.js` `broad` `broads` `farBroad` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE` |
+| `models/leaves.js` | `leafMaterial(家族, { kind, hue, … })`，`Leaves`、`Wood`、`settle`、`levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
@@ -212,7 +218,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -223,6 +229,9 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
+- **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。
+  指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
+- **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍 · sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
 - **车里：** `sit`、`phone`、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
@@ -232,7 +241,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有 25 种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪、一起藏可以）。
-- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
+- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
@@ -315,6 +324,10 @@ W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours:
 ## 镜头停住不动
 
 `LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 倍数)` 让云在这几拍里跑得快。例子在 `places/day.js`。
+
+## 看图快一点
+
+网址加 `?only=112,130`：只搭这几拍用到的地方，别的都不搭，云端半分钟内出图（整章要一两分钟）。`node skills/dancing-line-fan-level/scripts/stills.cjs --url "http://localhost:8765/levels/your-name/ch4/?only=112,130" --beats 114,118 …`。只用来看，交之前还是要跑整章的检查。
 
 ## 用了别人的数据，要写出处
 

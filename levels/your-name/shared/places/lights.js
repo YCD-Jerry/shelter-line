@@ -67,3 +67,6 @@ export const light = {
   winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35, moon: 0.7 }],
   spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, shade: [0.92, 0.91, 1.03], cloud: 0.1, leak: 0.05 }],
 };
+// The last light over the crater: with it the meeting at twilight ends (mid2c) and chapter 3 begins. As it is on a clear evening above the clouds: over the ember
+// the sky goes through a pale grey green into the blue, and the rose is only where the last light lies on something
+light.ember = [{ ...AFTERGLOW, sun: { ...AFTERGLOW.sun, colour: 0xf0a890, k: 2.0 }, sky: 0x8494bc, ground: 0x5e5a62, air: 0x98867e, top: 0x24385c, film: { ...AFTERGLOW.film, zen: 0x1c3358, mid: 0x6c8494, hor: 0xe68c62, lit: 0xcc947e, sh: 0x4c586e, squeeze: 1.35, high: 0.22, cum: 0.22, star: 0.35 } }, light.afterglow[1]];

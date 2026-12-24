@@ -63,7 +63,7 @@ const slabGeo = (kind, fine) => { const r = rng(900 + kind * 17), [h, w, d, lean
   const g = planesGeo(pl.map(([x, y, z, q]) => { const l = hypot(x, y, z); return [x / l, y / l, z / l, q / (l > 1.05 || l < 0.95 ? l : 1)]; }), fine, Math.round(fine * 0.6), 20); g.rotateZ(lean).rotateX(lean * 0.6 * (kind % 2 ? 1 : -1)); return g; };
 const slab = (kind, fine) => { const o = mesh(once('rimslab' + kind + '.' + fine, () => slabGeo(kind, fine)), once('rimslabmat' + kind % 3, () => rockFinish(new THREE.MeshStandardMaterial({ color: [0xd2b594, 0xbca188, 0xdcc2a0][kind % 3], vertexColors: true, roughness: 0.92 }), { dust: 0xd6bda2, dustK: 0.30, crack: 0x4a3a3c, bump: 0.45, size: 4.6, low: 1.2 }))); o.name = 'stone'; return o; };
 
-export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } = {}) {
+export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {} } = {}) {
   const O = own(world, b0, b1, 0), { W, B0, B1, midline, corners, t, u } = O, r = rng(31), L = midline(B0, B1, { w: 5, more: 34 }), MID = (B0 + B1) / 2, RATE = 5.8167, half = (B1 - B0) / 2 * RATE;
   // The bowl is a ring: two straight sides and a round end each, WIDE across to the middle, the middle OFF metres right of the
   // way. Whatever is on the ground is measured along the ring (s, 0 beside the way's middle) and across it (w, 0 at the inner
@@ -125,14 +125,14 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: 0xf2d9bc });
 
   // clouds and far mountains go along with whoever walks here: they have no end
-  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
+  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, ...clouds, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
   const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85); for (const o of far) o.renderOrder -= 5;      // (before the clouds: these stand in front of them)
-  const skyline = [sea, ...far];
+  const skyline = [sea, ...far]; let torn;
   W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
   for (let i = 5 * (Math.round((B1 - B0) / 5) + 1); i--;) r();      // (random numbers that something here once took: without them every stone on the crest would lie somewhere else)
   // torn pieces of the same cloud drift up the outer slope below the way: never over the way itself, and gone before one could stand in them
-  { const n = Math.round((B1 - B0) / 4.5), r = rng(77), T = Array.from({ length: n + 1 }, (_, i) => { const q = L.bank(lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), -(17 + 9 * r())), size = 9 + 11 * r() * r(); return { x: q.x, z: q.z, y: H(q.x, q.z) + 0.16 * size, size, kind: 4 + Math.floor(r() * 4), turn: (r() - 0.5) * 0.7, flip: r() < 0.5, a: 0.55 + 0.4 * r() }; }), o = puffs(T, { near: [13, 30], land, name: 'torn cloud on the slope' }); o.renderOrder = 3; W.add(o); skyline.push(o); }
+  { const n = Math.round((B1 - B0) / 4.5), r = rng(77), T = Array.from({ length: n + 1 }, (_, i) => { const q = L.bank(lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), -(17 + 9 * r())), size = 9 + 11 * r() * r(); return { x: q.x, z: q.z, y: H(q.x, q.z) + 0.16 * size, size, kind: 4 + Math.floor(r() * 4), turn: (r() - 0.5) * 0.7, flip: r() < 0.5, a: 0.55 + 0.4 * r() }; }), o = puffs(T, { near: [13, 30], land, name: 'torn cloud on the slope' }); o.renderOrder = 3; W.add(o); skyline.push(torn = o); }
 
   // the bottom of the bowl: the water stands where the ground is lower, the rock and its tree on dry ground in the middle
   const C = L.bank(u(tree), OFF + 10), size = 2 * (SEG + WIDE) + 10, pond = water(2 * (WIDE - FOOT) + 22, size - 2 * FOOT + 12, { deep: 0x2a5a50, clear: 0.62, ripple: 0.035, windy: 0.05, name: 'crater pond', extra: 'c = mix(vec3(dot(c, vec3(0.32, 0.50, 0.18))), c, 0.75);' }); W.add(pond, cx, cz, { y: -DEEP - 0.15, ry: atan2(ax[0], ax[1]) });
@@ -151,7 +151,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   // ---- what answers a tap: dust off the stone goes away with the wind, light runs out over the rock
   const air = motes(W, { colour: 0xffd9a0, seed: 4, size: 0.1, op: 0.7, drift: [0.9, 0.15, -0.5] }); if (wet) rain(W);
   for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: 0xffd9a8, power: 0.5, y: 0.08 }), p = q.ahead(2.4); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 20); }); }
-  yield; return { L: midlineOf(L, t, u), H, C, sea, skyline, crest: (s, w) => place(...fromRing(s, w)) };
+  yield; return { L: midlineOf(L, t, u), H, C, sea, skyline, torn, crest: (s, w) => place(...fromRing(s, w)) };
 }
 // the middle of the way, in the song's beats again
 const midlineOf = (L, t, u) => ({ mid: (b) => L.mid(u(b)), bank: (b, r) => L.bank(u(b), r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: t(q.b) }; }, off: L.off });
