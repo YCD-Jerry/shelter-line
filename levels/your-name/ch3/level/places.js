@@ -29,6 +29,8 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { LIFE } from 'places/size.js';
 import { person, crowd } from 'places/folk.js';
+import { blaze } from 'places/blaze.js';
+import { reflects } from 'engine/mirror.js';
 import { strike } from './strike.js';
 import { runs } from './runner.js';
 import { night } from './sky.js';
@@ -64,7 +66,7 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
 // The red piece goes to the town, seen from every place of this chapter: AIMS says for each where that is (from which beat, the point).
 // The road round the lake is one road: from the far shore, the town over the water on the right, on round it until the town lies ahead
 const AIMS = [[STREET, [0.93, 0.27]], [TOWN, [1.04, 0.27]]], aim = (b, C) => { if (C?.hit) AIMS.push([b, C.hit]); return C; };
-const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.33, 0.6], [138, 0.8, 0.34, 0.75], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [196, 0.80, 0.32, 1.5], [201, 0.80, 0.32, 1.4], [209, 2.2, 0.27, 1.35], [214, 2.2, 0.27, 1.35], [224, 2.95, 0.2, 1.3], [230, 2.95, 0.2, 1.3], [238, 3.3, 0.24, 1.5], [242, 3.3, 0.24, 1.5], [251, 1.55, 0.27, 1.4], [258, 1.5, 0.28, 1.35], [266, 0.90, 0.30, 1.25], [290, 0.95, 0.33, 1.3], [297, 2.5, 0.27, 1.35], [301, 2.5, 0.27, 1.35], [309, 0.85, 0.36, 1.35], [322, 0.95, 0.34, 1.35], [334, 0.95, 0.33, 1.4], [358, 0.88, 0.32, 1.5], [408, 0.84, 0.31, 1.55], [440, 1.0, 0.33, 1.6], [456, 1.06, 0.34, 1.7]] };
+const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.33, 0.6], [138, 0.8, 0.34, 0.75], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [196, 0.80, 0.32, 1.5], [201, 0.80, 0.32, 1.4], [209, 2.2, 0.27, 1.35], [214, 2.2, 0.27, 1.35], [224, 3.08, 0.23, 1.3], [230, 3.08, 0.23, 1.3], [238, 3.3, 0.24, 1.5], [242, 3.3, 0.24, 1.5], [251, 1.55, 0.27, 1.4], [258, 1.5, 0.28, 1.35], [266, 0.90, 0.30, 1.25], [290, 0.95, 0.33, 1.3], [297, 2.5, 0.27, 1.35], [301, 2.5, 0.27, 1.35], [309, 0.85, 0.36, 1.35], [322, 0.95, 0.34, 1.35], [334, 0.95, 0.33, 1.4], [358, 0.88, 0.32, 1.5], [408, 0.84, 0.31, 1.55], [440, 1.0, 0.33, 1.6], [456, 1.06, 0.34, 1.7]] };
 
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
@@ -78,6 +80,11 @@ function clearView(W, name, b0, b1, hw = 1.5, H = 1.7) {
   const all = [], kinds = new Set(); W.root.traverse(o => { if (o.isInstancedMesh) { all.push(o); if (o.userData.hard?.name === name || o.name === name) kinds.add(o.geometry); } });
   all.forEach(o => { if (!kinds.has(o.geometry)) return;
     for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); p.add(o.position); if (p.x + p.z < from || p.x + p.z > to || W.clear(p.x, p.z, { hw: s.x * hw, H: s.x * H, y: p.y })) continue; p.y -= 60; o.setMatrixAt(i, M.compose(p.sub(o.position), q, s)); } });
+}
+
+// over the dark half of the town the substation burns, on the hill above her lane: seen when the camera looks back
+function burning(W, S, b0, b1, lake) {
+  const p = S.F.rigid(-300, -58), f = blaze(W, { x: p.x, y: S.F.h(p.x, p.z) + 13, z: p.z, from: b0, to: b1 + 1, size: 120, wind: [-0.35, -0.35] }); reflects(W, f.meshes, b0, b1 + 1, lake);
 }
 
 // the crossroads where the festival breaks up: all of them stand in the road with their heads back and their telephones up, only she runs
@@ -137,7 +144,7 @@ export const PLACES = [
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER], [234, ...CLEARER], [242, ...DEEP]],
-    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8], seed: 11, at: { round: -56 } })); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
+    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...DEEP]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS + 0.4, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
