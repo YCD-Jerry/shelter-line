@@ -45,7 +45,7 @@ import { classroom, LESSON } from 'places/classroom.js';
 import { oldTorii } from 'places/oldgate.js';
 import { cords } from 'places/braids.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
-import { CLASS } from './people.js';
+import { CLASS, TABLE } from './people.js';
 import { maplewood, AUTUMN } from 'places/maplewood.js';
 import { CLOUDS } from './clouds.js';
 
@@ -74,7 +74,7 @@ const SHOW = {
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
   shibuyadusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shibuya(W, a, b, { time: 'dusk' }) }],
-  class: CLASS, clouds: CLOUDS,
+  class: CLASS, table: TABLE, clouds: CLOUDS,
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
