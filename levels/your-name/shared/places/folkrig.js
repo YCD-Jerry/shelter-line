@@ -121,7 +121,9 @@ export const MOVES = {
   phone:    { of: [['stand', 1]], pitch: [0, 5, 20, 31], lean: 1, R: LOOK, phoneR: 1 },
   phone2:   { of: [['pocketsStill', 0.5], ['stand', 0.5]], pitch: [0, 6, 21, 33], lean: -1, L: INTO(1), R: { ...LOOK, to: [-0.16, -0.46, 0.52] } },
   calling:  { of: [['phoneStill', 1]], pitch: [0, 2, 12, 5], lean: 1, R: EAR },
-  photo:    { of: [['stand', 1]], pitch: [-2, -2, 2, -12], L: { to: [-0.18, 0.16, 0.66], el: [0.65, -1, 0.1], f: [-0.70, 0.70, 0.10], n: [0.0, 0.10, -1], grip: CELL }, R: { to: [-0.18, 0.16, 0.66], el: [0.65, -1, 0.1], f: [-0.70, 0.70, 0.10], n: [0.0, 0.10, -1], grip: CELL } },
+  // he takes a picture: the phone upright before his eyes, the other hand under it; or held up as high as he can
+  photo:    { of: [['stand', 1]], pitch: [-1, -2, 4, -4], R: { to: [-0.17, 0.12, 0.70], el: [0.55, -1, 0.05], f: [-0.93, 0.34, 0.06], n: [0.04, 0.10, -1], grip: CELL }, L: { to: [-0.10, -0.10, 0.60], el: [0.60, -1, 0.0], f: [-0.62, 0.62, 0.42], n: [0.10, 0.62, -0.76], grip: [16, 26, 10] } },
+  photoUp:  { of: [['stand', 1]], pitch: [-2, -3, 1, -16], lean: 1, R: { to: [-0.06, 0.52, 0.76], el: [0.75, -1, 0.05], f: [-0.90, 0.42, 0.06], n: [0.04, -0.12, -1], grip: CELL } },
   sky:      { of: [['lookUp', 0.5], ['stand', 0.5]], pitch: [-2, -4, -4, -30] },
   skyHand:  { of: [['lookUp', 0.5], ['monkStill', 0.5]], pitch: [-2, -4, -3, -26], turn: [0, 12], L: { to: [-0.34, -0.12, 0.42], el: [0.55, -1, 0.0], f: [-0.70, 0.62, -0.30], n: [0.1, -0.2, -1], grip: EASY } },
   point:    { of: [['stand', 1]], pitch: [-3, -3, 0, -22], turn: [-8, -14], R: { to: [0.16, 0.42, 0.84], el: [0.8, -0.7, 0.1], f: [0.04, 0.58, 0.80], n: [-0.55, -0.70, 0.35], grip: [30, 40, 20] } },
@@ -133,6 +135,7 @@ export const MOVES = {
   // in a train. sit: the feet are where he is put, the seat is SEAT high and its back SEATBACK behind them; the number is how far his hips lean
   sit:      { of: [['stand', 1]], sit: -10, pitch: [-5, 7, 26, 38], L: { to: [-0.26, -0.70, 0.40], el: [0.62, -1, -0.30], f: [-0.62, -0.18, 0.76], n: [-0.10, -0.96, -0.24], grip: EASY }, R: { to: [-0.20, -0.52, 0.47], el: [0.50, -1, -0.20], f: [-0.93, 0.22, 0.22], n: [0.10, 0.66, -0.74], grip: CELL } },
   doze:     { of: [['stand', 1]], sit: -14, pitch: [-8, 10, 38, 52], tilt: 7, nod: 2, L: { to: [-0.26, -0.68, 0.38], el: [0.66, -1, -0.30], f: [-0.88, -0.10, 0.42], n: [-0.08, -0.98, -0.12], grip: EASY }, R: { to: [-0.24, -0.73, 0.38], el: [0.62, -1, -0.30], f: [-0.84, -0.12, 0.50], n: [-0.08, -0.98, -0.12], grip: EASY } },
+  rest:     { of: [['stand', 1]], sit: -11, pitch: [-6, 6, 20, 5], nod: 1, L: { to: [-0.26, -0.68, 0.38], el: [0.66, -1, -0.30], f: [-0.88, -0.10, 0.42], n: [-0.08, -0.98, -0.12], grip: EASY }, R: { to: [-0.24, -0.73, 0.38], el: [0.62, -1, -0.30], f: [-0.84, -0.12, 0.50], n: [-0.08, -0.98, -0.12], grip: EASY } },        // hands in the lap, eyes open
   read:     { of: [['stand', 1]], sit: -9, pitch: [-4, 4, 22, 31], L: { to: [-0.20, -0.43, 0.55], el: [0.55, -1, -0.10], f: [-0.62, 0.62, 0.48], n: [-0.30, 0.42, -0.86], grip: CELL }, R: { to: [-0.20, -0.43, 0.55], el: [0.55, -1, -0.10], f: [-0.62, 0.62, 0.48], n: [-0.30, 0.42, -0.86], grip: CELL } },
   // ring: how high the ring hangs that this hand holds
   strap:    { of: [['stand', 1]], pitch: [0, 2, 12, 5], lean: 1, L: { ring: 1.80, el: [0.80, -0.55, 0.45], f: [0.02, 1, 0.10], n: [-0.25, -0.10, 1], grip: HOLD }, R: CARRY },

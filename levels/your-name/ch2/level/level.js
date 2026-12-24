@@ -50,11 +50,13 @@ export const VIEWS = [
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
-  { b: 142, ...NIGHT, ease: 3.6 }, { b: 154.6, ...NIGHT },
+  { b: 142, ...GLASS, ease: 3.6 }, { b: 146.6, ...GLASS }, { b: 149.6, ...NIGHT, ease: 3 }, { b: 154.6, ...NIGHT },
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
   { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },
   { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
   { b: 213.6, ...DUSK, ease: 3.4 }, { b: 229, ...DUSK },
-  { b: 234, turn: 0, tall: 0, sky: 0.62, line: 0.82, far: 1.5, tallFar: 1.4, fov: 8, ease: 5 },
+  // the last tap is at 232.75, from there on the way runs straight on between the two houses: we look along it, then the head goes back
+  { b: 233.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 }, { b: 237.4, turn: -52.8, tall: -52.8, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12 },
+  { b: 245, turn: -53, tall: -53, sky: 0.79, line: 0.90, tallSky: 0.76, tallLine: 0.87, far: 1.0, tallFar: 1.0, fov: 14, ease: 7.4 },      // one sky
 ];

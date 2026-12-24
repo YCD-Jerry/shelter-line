@@ -152,7 +152,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
-- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 
@@ -174,7 +174,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
-| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面 |
+| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
+| 云海中间一个干净的大口子 | `cloudSea({ hole: [x, z, 半径, 1], edge: 几米, … })`：口子四周站一圈云头，壁是陡的。山顶看见湖的那种，直接用 `mid2c/level/lake.js` 的 `opening()` |
+| 镜头从云里穿过去 | `const inside = cloudRush()`，每拍写 `inside.userData.on`（0 到 1，到 1 时后面可以换景），`glow` 是云里的颜色。**不要用一片平色顶替**，那就是看不清画面的雾 |
+| 天黑下来，云要暗一点 | `sea.userData.light`、`puffs(…).userData.light`（1 到 0）；不想让彗星照到它：`userData.comet = 0` |
+| 远处融进天边 | `haze: [从几米, 到几米]`。镜头比云面高得多时，云海自己会铺得更远，距离也跟着放大 |
 
 ## 四章连着放
 
@@ -186,6 +190,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。
 
 ## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
+
+**硬切要写 `early: 0.04`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 0.04`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。改完看切点后 0.1 拍的图。
 
 一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
 
@@ -233,8 +239,8 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
   指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
 - **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
-- `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍 · sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
-- **车里：** `sit`、`phone`、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
+- `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
+- **车里：** `sit`（多半看手机，有人手放腿上）、`rest` 手放腿上看着前面、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
 - **教室里：** 学生 `{ who: 'summerSchoolF' | 'summerSchoolM', pose: 'write' }` 低头写字，`chin` 左手托腮看左边（`chinR` 看右边），`attend` 直着听课。那一点是脚，朝 +z；椅面中心在脚后 0.25 米，桌子中心在脚前 0.28 米、桌面高 0.70 米，本子中心在脚前 0.25 米。老师 `person({ who: 'teacher', pose: 'board' })` 右手写黑板、左手拿书，黑板面在她脚前 0.50 米；`acts(W, 老师, [[12, 'toClass'], [20, 'toBoard']])` 让她在第 12 拍迈步转过来讲课，第 20 拍转回去，摔倒、拖进度条以后也对。都是真人的米，再乘 1.8；照抄 `bench/level/people.js`。
 - **桌边：** 坐着 `chat` 说话（一只手比划）· `hear` 两手捧着杯子听 · `sip` 端起来喝一口 · `wine` 举酒杯 · `dine` 用叉子吃 · `glee` 笑。那一点是脚，朝 +z 对着桌子；椅面高 0.42、椅背在脚后 0.45，桌面高 0.70、桌边离脚不超过 0.10（`SEAT`、`SEATBACK`、`DESK` 可以从 `folk.js` 引）。杯子、酒杯、叉子是他们自己带的，桌上别再给他们摆一份；盘子和菜由场景摆，盘心在脚前 0.235。街角咖啡馆 `cafe.js` 就是这么用的。
 - **餐厅里干活的人：** `{ who: 'cook', pose: 'cook' }` 厨师站在 0.90 高的台子后面（`COUNTER`，台边在脚前 0.17），轮流是 `plate` 摆盘和 `stir` 端着平底锅翻炒；`{ who: 'waiterM' | 'waiterF', pose: 'tray' }` 托着盘子站，走动的自动托着盘子走，酒和菜在盘子上。a 是上衣或背心，b 是裤子和围裙，`trim` 是领巾。样子看 `?show=table`。

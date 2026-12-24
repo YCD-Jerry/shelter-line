@@ -21,6 +21,8 @@ import { ASPHALT, PAVING, wetMat, towers, train, wires, stripes, glassMat } from
 import { crowd } from './folk.js';
 import { motes } from './air.js';
 import { way } from './way.js';
+import { southExit } from './southexit.js';
+import { sendagaya } from './sendagaya.js';
 
 const { max, abs, hypot, cos, sin } = Math, FONT = '"Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 export const PLACES = {
@@ -48,6 +50,8 @@ export const wayBoard = (n) => once('wayboard' + n, () => canvasTex(512, 96, (g)
 export const gateBody = (P) => once('gatebody' + P.body, () => { const k = new Kit(5); k.add(rbox(0.74, 1.75, 3.9, 0.3), P.body, METAL, 0, 0.95, 0); k.add(rbox(0.8, 0.16, 4.0, 0.07), P.top, METAL, 0, 1.86, 0); k.add(box(0.5, 0.05, 0.9, 0.02), 0x14201f, GLAZE, 0, 1.96, 1.2); k.add(box(0.76, 0.5, 2.6, 0.02), 0x1d2a2a, GLAZE, 0, 1.25, 0); k.add(box(0.5, 0.7, 0.06, 0.02), 0xe8efe8, FLAT, 0, 1.15, 1.96); return k.geo(0); });
 
 export function* exit(W, B0, B1, { place = 'south', mid = 0.4, wet = 0.26, seed = 31 } = {}) {
+  if (place === 'south') return yield* southExit(W, B0, B1, { seed });
+  if (place === 'sendagaya') return yield* sendagaya(W, B0, B1, { seed, spring: true });
   const P = PLACES[place], south = place === 'south', r = rng(seed), F = frame(W, B0, B1, { room: 3, least: 7 }), { at, put, len, RY, left, right } = F, A = -130, Z = len + 190, X = len * mid;
   let NEAR = 0, FAR = 0; for (let u = -70; u < len + 70; u += 3) { NEAR = max(NEAR, left(u)); FAR = max(FAR, right(u)); } const FACE = FAR + 4.5, KERB = NEAR + 3.5, E0 = X + P.half + 7, E1 = E0 + 62;      // FACE: the front of the station; KERB: where the pavement ends and the road begins; E0..E1: where the tracks go under (south only)
   const slab = (u0, u1, s0, s1, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(s1 - s0, u1 - u0).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, (u0 + u1) / 2, (s0 + s1) / 2, y); };

@@ -21,8 +21,6 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
-import { rooftop } from 'places/rooftop.js';
-import { room } from 'places/room.js';
 import { place } from './place.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
@@ -31,6 +29,8 @@ import { smooth, wave } from 'places/land.js';
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
+import { lastsky } from './lastsky.js';
+import { sew } from './sew.js';
 import { gym } from './gym.js';
 import { notes } from './notes.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
@@ -56,6 +56,8 @@ const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: DAYHOURS });
 const LAKEDAY = ticks(T.LAKED, T.CITYD - 0.9, { hours: DAYHOURS });
 // the sun over the lake, on our right: it comes in by the doors and lies on the boards
 const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
+const EVENING = [{ ...NIGHTL, sun: gateSun(0xa8c0f0, 2.2, 2, -28, 26, 3), hemi: 0.75, sky: 0x8494c4, ground: 0x4c5068, exposure: 1.08, sat: 1.04, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x0e1c3c, mid: 0x1c3462, hor: 0x40608c, star: 0, cum: 0.25, high: 0.15 } }, { ...light.festival[1], cloud: 0 }];      // the stars are lastsky.js's own
+const LAMP = [{ ...PAPER[0], sun: { ...PAPER[0].sun, colour: 0xffcf8c, k: 5.0, x: -7, z: -14, y: 24 }, sky: 0x6a7cb0, ground: 0x5a4a50, hemi: 0.42, air: 0x20264a, top: 0x141a34, exposure: 1.12, sat: 1.1, bloom: 0.7 }, { ...light.room[1], pool: 0.2 }];      // one lamp over the work, the rest of the room dark
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
@@ -95,7 +97,8 @@ export const PLACES = [
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CAFE + 2), { early: 1 }),
   place('cafe', T.CAFE, [[T.CAFE, ...light.terrace]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
-  place('sew', T.SEW, [[T.SEW, ...light.room]], (W) => room(W, T.SEW, T.MOON + 2, { stand: false }), { early: 1 }),
+  // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
+  place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   // the same glass in both mornings (glass.js): she and her red cord, he and his tie
   place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1 }),
@@ -108,5 +111,6 @@ export const PLACES = [
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...light.twilight]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.SKY + 2, { time: 'dusk' }), { early: 1 }),
-  place('sky', T.SKY, [[T.SKY, ...light.twilight]], (W) => rooftop(W, T.SKY, T.END + 6, {}), { early: 1 }),
+  // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
+  place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];
