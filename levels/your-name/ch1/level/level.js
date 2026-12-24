@@ -9,6 +9,7 @@ export const LEVEL = {
   line: BLUE,
   who: { a: BLUE, b: RED, swaps: [14, 71.4, 87.7, 118.9, 149.5] },
   others: [],
+  pale: [[42.7, 74.6], [118.9, 130.7], [160.4, 180]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
   // the title's own view, in metres from where the line starts: low on the roof, over the railing to the city and the comet
   hero: { wide: { p: [-5.5, 2.6, -8.5], t: [5.5, 6.4, 7.5], fov: 50 }, tall: { p: [-6, 3.2, -9.5], t: [4, 7.6, 7.5], fov: 72 } },
 };
