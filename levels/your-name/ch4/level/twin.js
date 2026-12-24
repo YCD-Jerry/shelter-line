@@ -6,7 +6,7 @@ import * as M from 'models/plants.js';
 import { midline, corners, ring, PI, TAU, S2 } from 'places/land.js';
 import { way } from 'places/way.js';
 import { wetMat, ASPHALT, PAVING, towers, stripes, birds } from 'places/city.js';
-import { shop, SHOPS } from 'places/shops.js';
+import { shop, gable, SHOPS } from 'places/shops.js';
 import { crowd } from 'places/people.js';
 import { motes } from 'places/air.js';
 import { reflects } from 'engine/mirror.js';
@@ -44,8 +44,8 @@ export function* twin(W, B0, B1, { seed = 33 } = {}) {
     // what has fallen, thickest under them
     const n = Y.n, im = new THREE.InstancedMesh(LEAF, FM, n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), z = new THREE.Vector3(), col = new THREE.Color(); for (let i = 0; i < n; i++) { const b = a + r() * part, u = r() + r() + r() - 1.5, side = r() < 0.6 ? MID + u * 5 : r() < 0.5 ? -9 + u * 3 : out + u * 3, p = L.bank(b, side), k = (Y.flat || 1) * (0.7 + r() * 0.7), h = Math.abs(side - MID) < 1 ? 0.33 : side < -9.1 || side > out + 0.3 ? 0.28 : 0.045; im.setMatrixAt(i, m.compose(v.set(p.x, h + r() * 0.015, p.z), q.setFromEuler(e.set((r() - 0.5) * 0.25, r() * TAU, (r() - 0.5) * 0.25)), z.setScalar(k))); im.setColorAt(i, col.set(Y.fall[Math.floor(r() * Y.fall.length)])); } im.name = 'fallen ' + Y.name; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); yield; }
   // ---- the houses outside both streets, the towers behind them
-  const spots = Array.from({ length: SHOPS }, () => []); let k = seed; for (const [s, front] of [[-1, 13.2], [1, SIDE + 13.4]]) for (let b = B0 - 7; b < B1 + 14;) { const v = (k = (k * 5 + 3) % 97) % SHOPS, [w, h, d] = shop(v).userData.size, step = (w + 0.15) / 8.57 * 1.12, q = L.bank(b + step / 2, s * (front + d / 2)); b += step; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: h, ry: q.ry + PI / 2 })) spots[v].push([q.x, 0.24, q.z, q.ry + (s < 0 ? -PI / 2 : PI / 2)]); }
-  for (let v = 0; v < SHOPS; v++) seen.push(...W.many(shop(v), spots[v])); yield;
+  const spots = Array.from({ length: SHOPS }, () => []), ends = []; let k = seed, shut = false; for (const [s, front] of [[-1, 13.2], [1, SIDE + 13.4]]) for (let b = B0 - 7; b < B1 + 14;) { const v = (k = (k * 5 + 3) % 97) % SHOPS, [w, h, d] = shop(v).userData.size, step = (w + 0.15) / 8.57 * 1.12, q = L.bank(b + step / 2, s * (front + d / 2)); b += step; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: h, ry: q.ry + PI / 2 })) { const at = [q.x, 0.24, q.z, q.ry + (s < 0 ? -PI / 2 : PI / 2)]; spots[v].push(at); if (!shut) ends.push([v, s, at]); shut = true; } else shut = false; }
+  for (let v = 0; v < SHOPS; v++) seen.push(...W.many(shop(v), spots[v])); for (const [v, s, at] of ends) W.many(gable(v, s), [at]); yield;
   const T = []; for (const [q0, step, lo, hi] of [[30, 3.1, 26, 50], [52, 3.8, 40, 78], [84, 5, 54, 118]]) for (const s of [-1, 1]) for (let b = B0 - 9; b < B1 + 18; b += step * (0.8 + r() * 0.4)) { const w = 10 + r() * 6 + q0 * 0.07, h = lo + (hi - lo) * Math.pow(r(), 1.5), q = L.bank(b, s * (q0 + w / 2 + r() * 6) + (s > 0 ? SIDE : 0)); if (W.clear(q.x, q.z, { hw: w * 0.75, H: h })) T.push([q.x, q.z, w, w * (0.8 + r() * 0.5), h, L.bank(b, 0).ry]); }
   for (let i = 0; i < 30; i++) { const s = (r() - 0.5) * 230, q = L.bank(B1 + 14 + r() * 26, s); if (s < -16 || s > SIDE + 16) T.push([q.x, q.z, 13 + r() * 9, 13 + r() * 9, 36 + r() * 76, q.ry]); } seen.push(towers(W, T, { lit: 0.03, seed, shadow: false })); yield;
   const F = []; for (let i = 0; i < 64; i++) { const right = r() < 0.5, b = B0 - 1 + r() * (B1 - B0 + 8), q = L.bank(b, right ? out + 0.9 + r() * 1.6 : -10 - r() * 1.6); if (W.gap(q.x, q.z) > 1.9) F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), r() < 0.8 ? 0.8 : 0, 0.8 + r() * 0.1]); } seen.push(...crowd(W, F, { seed, y: 0.24 }));

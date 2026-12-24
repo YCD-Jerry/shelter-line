@@ -11,15 +11,19 @@ export const LEVEL = {
   ],
   hero: { wide: { p: [-9.17, 9.48, -13.11], t: [3.88, 3.4, 2.47], fov: 48 }, tall: { p: [-7.76, 15.4, -17.53], t: [8.69, 3.4, 2.12], fov: 71.6 } },      // the first of VIEWS as it stands at the start: where chapter 3 left the camera
 };
+// how much of the picture is sky (shared/README.md): a third as a rule, half where the sky is what one looks at. Every place is seen
+// from another side, and what it is about lies in the picture
 export const VIEWS = [
   { b: 0, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4 },                 // chapter 3's last picture, the same numbers
-  { b: 5, turn: 0, tilt: -16, far: 1.16, tallFar: 1.4, look: 4.0, fov: 8, ease: 4 },
-  { b: 35.5, turn: 0, tilt: -20, tallTilt: -29, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8, ease: 7 }, { b: 42, turn: 0, tilt: -20, tallTilt: -29, far: 1.24, tallFar: 1.3, look: 7.4, fov: 8 },
-  { b: 52, turn: 0, tilt: -6, far: 1.45, look: 2.0, fov: 6, ease: 6 },
-  { b: 74, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },
-  { b: 98.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10, ease: 7 }, { b: 104.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10 }, { b: 111, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
-  { b: 154, turn: 0, tilt: 0, far: 1.5, look: 0.5, fov: 4, ease: 7 },
-  { b: 177.5, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18, ease: 6.5 }, { b: 187, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18 }, { b: 194, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
-  { b: 212, turn: 0, tilt: -20, far: 1.24, tallFar: 1.75, look: 6.0, fov: 13, ease: 9 },
+  { b: 6, sky: 0.36, turn: 14, tall: -7, far: 1.25, fov: 8, ease: 5 }, { b: 24, sky: 0.4, turn: 8, tall: -8, far: 1.3, fov: 8, ease: 12 },         // the first snow: the old moat on the right, the train across it
+  { b: 35.5, sky: 0.5, turn: 0, far: 1.3, fov: 8, ease: 7 }, { b: 42, sky: 0.46, turn: 0, far: 1.3, fov: 8 },           // the footbridge across the evening
+  { b: 52, sky: 0.3, turn: 14, far: 1.45, fov: 6, ease: 6 }, { b: 70, sky: 0.36, turn: 8, far: 1.4, fov: 6, ease: 8 },     // the years go by
+  { b: 78, sky: 0.3, turn: -14, far: 1.2, fov: 8, ease: 6 },                  // the old papers
+  { b: 98.5, sky: 0.56, turn: 0, far: 1.3, fov: 10, ease: 7 }, { b: 104.5, sky: 0.56, turn: 0, far: 1.3, fov: 10 },       // the comet over the school
+  { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 140, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 14 },  // the terrace: the tracks and that tower on the left
+  { b: 154, sky: 0.3, turn: 0, far: 1.5, fov: 4, ease: 7 },                   // two trains side by side
+  { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
+  { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
+  { b: 214, sky: 0.34, turn: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 9 },
   { b: 229, turn: -5, tilt: -30, far: 1.2, tallTilt: -27, tallFar: 1.68, tallSide: -2.6, look: 6.2, fov: 6, ease: 6 },                               // straight up the stairs, from low down
 ];

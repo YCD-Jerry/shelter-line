@@ -14,7 +14,7 @@ import { band, bar } from './band.js';
 
 const HALF = 9.6, DEEP = -7.6, IRON = 0x86b0a6;
 // a car, looking along +z, and its lamps apart: they shine
-const car = () => once('car', () => { const k = new Kit(4); k.add(rbox(1.8, 0.72, 4.3, 0.2), 0xffffff, METAL, 0, 0.72, 0); k.add(rbox(1.56, 0.62, 2.3, 0.22), 0x26303e, GLAZE, 0, 1.28, -0.2); k.add(rbox(1.42, 0.1, 1.7, 0.05), 0xffffff, METAL, 0, 1.6, -0.25); for (const z of [-1.35, 1.35]) for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 12).rotateZ(PI / 2), 0x1c2026, FLAT, s * 0.84, 0.34, z); return k.geo(0.1); });
+export const car = () => once('car', () => { const k = new Kit(4); k.add(rbox(1.8, 0.72, 4.3, 0.2), 0xffffff, METAL, 0, 0.72, 0); k.add(rbox(1.56, 0.62, 2.3, 0.22), 0x26303e, GLAZE, 0, 1.28, -0.2); k.add(rbox(1.42, 0.1, 1.7, 0.05), 0xffffff, METAL, 0, 1.6, -0.25); for (const z of [-1.35, 1.35]) for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.34, 0.34, 0.2, 12).rotateZ(PI / 2), 0x1c2026, FLAT, s * 0.84, 0.34, z); return k.geo(0.1); });
 const lampsGeo = (z) => once('carlamps' + z, () => { const k = new Kit(5); for (const s of [-1, 1]) k.add(box(0.46, 0.2, 0.1, 0.03), 0xffffff, FLAT, s * 0.6, 0.78, z); return k.geo(0); });
 // the light a lamp throws on the wet road before it
 const poolGeo = (z) => once('carpool' + z, () => new THREE.PlaneGeometry(2.6, 9).rotateX(-PI / 2).translate(0, 0.06, z * 2.9));

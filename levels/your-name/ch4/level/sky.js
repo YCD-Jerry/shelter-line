@@ -6,6 +6,8 @@ import { towers, glassMat } from 'places/city.js';
 import { rng, held, Kit, craft, METAL } from 'models/core.js';
 import { makeCherry } from 'models/plants.js';
 import { makeHouse } from 'models/street.js';
+import { focusAt, poseAt } from 'engine/camera.js';
+import { posAt } from 'engine/path.js';
 
 const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), C = new THREE.Color();
 // b: the beats of the view; towers inside `half` radians of its middle are cut down to `tall` radians over the horizon (each a little
@@ -28,9 +30,9 @@ export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall =
 }
 
 // the city from high up: hundreds of low roofs to the edge of the sky, and a few towers that stand out of them. stand: [metres on, metres to the right, width, height]
-export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = [], tone = 1, lit = 0.03, wide = 1.15, row = null, side = 0, round = null } = {}) {
+export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = [], tone = 1, lit = 0.03, wide = 1.15, row = null, side = 0, round = null, off = 62 } = {}) {
   const r = rng(seed), m = midline(b - 6, b + 6, { w: 5 }).mid(b), T = [];
-  for (let i = 0; i < n; i++) { const d = from + (to - from) * Math.pow(r(), 0.8), a = Math.PI / 4 + 0.1 + (r() - 0.5) * 2 * wide, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; if (W.gap(x, z) < 62) continue; const w = 7 + r() * 9; T.push([x, z, w, w * (0.7 + r() * 0.6), 3 + r() * 5 + (r() < 0.12 ? 8 + d * 0.03 : 0), Math.PI / 4 + (r() - 0.5) * 0.5]); }
+  for (let i = 0; i < n; i++) { const d = from + (to - from) * Math.pow(r(), 0.8), a = Math.PI / 4 + 0.1 + (r() - 0.5) * 2 * wide, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; if (W.gap(x, z) < off) continue; const w = 7 + r() * 9; T.push([x, z, w, w * (0.7 + r() * 0.6), 3 + r() * 5 + (r() < 0.12 ? 8 + d * 0.03 : 0), Math.PI / 4 + (r() - 0.5) * 0.5]); }
   for (const [d, right, w, h] of stand) T.push([m.x + Math.SQRT1_2 * (d - right), m.z + Math.SQRT1_2 * (d + right), w, w, h, Math.PI / 4]);
   // close by they are houses with roofs, in two crooked rows, a gap here and there
   if (row) { const L = midline(row[0], row[1], { w: 2 }), P = [[], [], []]; for (const [k, q0] of [[0, 20], [1, 34]]) for (const e of side ? [side] : [-1, 1]) for (let x = row[0] + k * 0.5; x < row[1]; x += 1.75 + r() * 0.5) { const c = L.bank(x, e * (q0 + r() * 2.5)); if (W.gap(c.x, c.z) < 15 || r() < 0.08) continue; P[Math.floor(r() * 3)].push([c.x, 0.24, c.z, c.ry + (e < 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.25 ? Math.PI / 2 : 0), 1.25 + r() * 0.3]); }
@@ -54,4 +56,16 @@ export function* lightTrees(W, build, b0, b1, { ahead = 5, behind = 6 } = {}) {
     if (mine) o.visible = false, o.count = 0; }
   for (const t of T.values()) { t.far = makeCherry({ seed: 1, far: true }); t.far.scale.multiplyScalar(t.s); held(W.add(t.far, t.x, t.z, { y: t.y, ry: t.ry })); }
   const show = (b) => { for (const t of T.values()) { const near = t.b < b + ahead && t.b > b - behind; for (const m of t.near) m.visible = near; t.far.visible = !near; } }; show(b0); W.each(show); yield;
+}
+
+// The camera flies low behind the line, over the heads of the crowd: whoever would stand right before the lens is taken out, on a wide
+// screen and on an upright phone. near: metres round the camera's own way, and round the sight from it to the line
+export function* lens(W, build, b0, b1, { near = 9.5, slim = 1.5 } = {}) {
+  const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const E = [];
+  for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const c = poseAt(focusAt(b, tall), 0, b, tall), l = posAt(b); E.push([c.p[0], c.p[2], l.x, l.z, c.p[1]]); }
+  const out = (x, z) => E.some(([cx, cz, lx, lz]) => { const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
+  // (a wire that passes the lens within a few metres is a dark bar across the sky: that bit of it is left out)
+  W.scene.traverse(o => { if (was.has(o) || !o.isMesh || o.name !== 'wires') return; const A = o.geometry.attributes.position, I = o.geometry.index, keep = [], far = (i) => !E.some(e => Math.hypot(A.getX(i) - e[0], A.getY(i) - e[4], A.getZ(i) - e[1]) < 8); for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (t.every(far)) keep.push(...t); } o.geometry.setIndex(keep); });
+  W.scene.traverse(o => { if (was.has(o) || !o.isInstancedMesh || o.name !== 'people') return; const A = o.geometry.attributes.aP; let n = 0;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); if (out(M.elements[12], M.elements[14])) continue; o.setMatrixAt(n, M); if (o.instanceColor) { o.getColorAt(i, C); o.setColorAt(n, C); } if (A) for (let k = 0; k < 4; k++) A.setComponent(n, k, A.getComponent(i, k)); n++; } o.count = n; o.visible = n > 0; });
 }
