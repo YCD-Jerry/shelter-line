@@ -12,7 +12,7 @@ import { towers, PAVING } from 'places/city.js';
 import { farTree } from 'places/far.js';
 import { way } from 'places/way.js';
 import { steppedRoof } from './p_roof.js';
-import { metropolis, tokyo } from 'places/metropolis.js';
+import { metropolis, tokyo, flightMap } from 'places/metropolis.js';
 
 const ROOFS = [0xdfe2e6, 0xb9c0c8, 0x8f9aa6, 0xc9bfb2, 0xa8765a, 0x6f8a9c, 0xe9e4dc, 0x7a848e, 0x9c6a58];
 // the tower of iron, red and white: four legs that lean together, cross-bars, two decks, a mast
@@ -22,6 +22,15 @@ export const ironTower = () => once('irontower', () => { const k = new Kit(3), R
 // what one looks out over, by the outlook's number (seed): 6 from the top of a tower in the west of Shinjuku, toward the sun; 9 from a roof in Hiroo, under the beams
 const YAW = 0.836, VIEW = { 6: () => tokyo({ from: [0.2, -0.35], look: 112, yaw: YAW, but: ['tocho', 'mitsui', 'sompo'] }), 9: () => tokyo({ from: [2.4, -4.3], look: 52, yaw: YAW }) };
 export function* cityBelow(W, O, { down = 74, seed = 6, tone = 1, lit = 0.05 } = {}) { return yield* metropolis(W, O, (VIEW[seed] || VIEW[6])(), { yaw: YAW, low: -down, seed, tone, lit }); }
+// the same town for the flight (p_flight.js): from the foot of Tokyo Tower to the hills, along the line u of p_land.js. Gives back what has to go once it lies behind us: [u, things]
+export function* cityFlown(W, G, { loc, low, end = 690, seed = 14 }) {
+  const uv = (x, z) => [(x + z) * Math.SQRT1_2, (z - x) * Math.SQRT1_2], at = loc(end / 2 - 20, 0), H = 660, map = flightMap({ loc, end });
+  const c = yield* metropolis(W, { x: 0, z: 0 }, map, { low, k: 0.5, bend: 0, yaw: PI / 4, seed, lit: 0, air: 0.8, cast: 0.45, gain: 1.35, name: 'Tokyo below', reach: 1300,
+    field: { x0: at[0] - H, z0: at[1] - H, size: 2 * H, n: 1024 }, shade: { x: at[0], z: at[1], half: 520 }, plate: [[-90, -1100], [end + 80, -1100], [end + 80, 1100], [-90, 1100]].map(q => loc(...q)),
+    sight: (x, z) => { const [u, v] = uv(x, z); return u > -40 && u < end && Math.abs(v) < 260 + u * 1.15 && Math.abs(v) < 900; },
+    lod: (x, z, near) => { const [u, v] = uv(x, z), a = Math.abs(v); return near && a < 60 ? -1 : a < 130 ? 0 : a < 290 ? 1 : a < 540 ? 2 : 3; }, slice: (x, z) => { const [u, v] = uv(x, z); return Math.max(0, Math.floor(u / 85)) * 2 + (v > 0 ? 1 : 0); } });
+  W.each(() => c.shift.value.set(G.position.x, G.position.z)); return c.parts.map(([i, o]) => [((i >> 1) + 1) * 85, [o]]);
+}
 // (the air over the city is clear: only the last towers go pale)
 export const crisp = (im, k = 0.42) => { const m = im.material.clone(), was = im.material.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.uniforms.uFar = { value: k }; }; m.customProgramCacheKey = () => 'towers'; im.material = m; return im; };
 // (windows in rows on the small ones, only near enough to be seen; far off they take the colour of the air)
