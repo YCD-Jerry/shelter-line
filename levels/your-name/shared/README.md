@@ -76,6 +76,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 树、花、灌木、电线杆、栏杆这类东西照常放就行：一个形状多放几份，比每份各做一个新形状省得多（各做一个的，每份都要各配一套轻的）。
   - 一片东西放在一个 `InstancedMesh` 里、不超过 1500 个时，会拆开一棵一棵算，不在画面里的那几棵也不画了；矩阵不要每帧改写。
   - 哪件东西远看不对，就给它写 `userData.whole = true`，它就一直画全的。自检：`__twinsOff = true` 全用原来的，画面应该看不出差别。
+- 涂色也要力气。`tools/paint.cjs --url … [--beats 40-100]` 按手机的画面，逐拍数每个点平均算了几遍、哪几样最费。
+  - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
+  - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
+- 加载慢：`tools/load.cjs --url …` 列出从打开到标题页，时间花在哪个文件、哪个函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
+- 复制材质（`material.clone()`）会连它自己的着色器一起带走；要另外加东西，复制以后再写 `onBeforeCompile` 和 `customProgramCacheKey`。
 
 ## 地方（`places/`，做好的）
 

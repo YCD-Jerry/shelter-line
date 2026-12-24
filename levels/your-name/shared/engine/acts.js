@@ -11,13 +11,15 @@ export class Acts {
   back(b) { this.i = this.list.findIndex(a => a.beat > b); if (this.i < 0) this.i = this.list.length; this.b = this.raw = null; this.pace = 1; this.stood = 0; this.done = false; this.tries = 0; }
   // raw: the music's beat now; self: it plays itself (auto play waits only as long as a hand would). Answers the picture's beat
   at(raw, self = false) {
-    if (this.b === null) { this.b = this.raw = raw; return raw; } const d = Math.max(0, raw - this.raw); this.raw = raw; const a = this.list[this.i], left = a ? a.beat - this.b : 1e9;
+    if (this.b === null) { this.raw = raw; return this.b = this.short(raw); } const d = Math.max(0, raw - this.raw); this.raw = raw; const a = this.list[this.i], left = a ? a.beat - this.b : 1e9;
     if (a && left < SLOW && !this.done) {
       const go = Math.min(1, Math.sqrt(left / SLOW) * 1.05); this.pace = Math.min(this.pace + d * 2, go); this.b = Math.min(a.beat - NEAR * 0.5, this.b + d * this.pace);
       if (a.beat - this.b < NEAR * 6) { this.stood += d * this.spb; if (this.stood > (self ? 0.7 : a.wait)) this.done = true; }
-    } else { this.pace = Math.min(this.done ? 3 : 1, this.pace + d * (this.done ? 9 : 1.6)); if (!this.done && this.pace > 1) this.pace = 1; this.b += d * this.pace; if (a && this.b >= a.beat) { this.i++; this.done = false; this.stood = 0; this.tries = 0; this.pace = Math.min(this.pace, 1); } }
+    } else { this.pace = Math.min(this.done ? 3 : 1, this.pace + d * (this.done ? 9 : 1.6)); if (!this.done && this.pace > 1) this.pace = 1; this.b += d * this.pace; if (a && this.b >= a.beat) { this.i++; this.done = false; this.stood = 0; this.tries = 0; this.pace = Math.min(this.pace, 1); this.b = this.short(this.b); } }
     return this.b;
   }
+  // (a long hitch never carries the picture past the next thing to be done by hand)
+  short(b) { const a = this.list[this.i]; return a ? Math.min(b, a.beat - NEAR) : b; }
   // is it waiting for a hand (and has it for a moment: then a word may say so)
   get asks() { const a = this.list[this.i]; return !!a && !this.done && a.beat - this.b < SLOW; }
   get long() { return this.asks && this.stood > 1.1 && !this.tries; }
