@@ -22,6 +22,8 @@ export class Heap {
   }
   // a stick from a to b
   stick(a, b, r0, r1, hue = 1, dry = 0, n = 5) { const t = V().subVectors(b, a).normalize(), x = V(-t.y, t.x, 0.01).normalize(), z = V().crossVectors(t, x), o = this.p.length / 3; for (const [q, w] of [[a, r0], [b, r1]]) for (let j = 0; j <= n; j++) { const c = j / n * TAU, d = V().addScaledVector(x, cos(c)).addScaledVector(z, sin(c)); this.p.push(q.x + d.x * w, q.y + d.y * w, q.z + d.z * w); this.n.push(d.x, d.y, d.z); this.f.push(hue, dry); this.g.push(-1, 0); this.m.push(0.5); } for (let j = 0; j < n; j++) this.i.push(o + j, o + j + 1, o + j + n + 1, o + j + 1, o + j + n + 2, o + j + n + 1); }
+  // another heap, moved and turned by m (a Matrix4), more or less light in tone
+  take(H, m, tone = 0) { const b = this.p.length / 3, q = V(), n = new THREE.Matrix3().getNormalMatrix(m); for (let i = 0; i < H.p.length; i += 3) { q.set(H.p[i], H.p[i + 1], H.p[i + 2]).applyMatrix4(m); this.p.push(q.x, q.y, q.z); q.set(H.n[i], H.n[i + 1], H.n[i + 2]).applyMatrix3(n).normalize(); this.n.push(q.x, q.y, q.z); } for (let i = 0; i < H.f.length; i += 2) this.f.push(H.f[i] > 0.9 ? H.f[i] : clamp(H.f[i] + tone, 0.05, 0.85), H.f[i + 1]); this.g.push(...H.g); this.m.push(...H.m); for (const i of H.i) this.i.push(i + b); this.leaves += H.leaves; }
   // a stick through many points
   rod(pts, r0, r1, hue = 1, dry = 0, n = 5) { for (let i = 0; i < pts.length - 1; i++) this.stick(pts[i], pts[i + 1], lerp(r0, r1, i / (pts.length - 1)), lerp(r0, r1, (i + 1) / (pts.length - 1)), hue, dry, n); }
 }
