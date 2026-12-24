@@ -45,11 +45,11 @@ export const LEVEL = {
 // Every place has a shot of its own (engine/shots.js), and no two beside each other are alike. The slow turns lie where one place
 // becomes the next
 export const VIEWS = [
-  { b: 0, ...shot('wide', { sky: 0.46, turn: -4, far: 1.5, fov: 4 }) },                           // the line small on the edge of the clouds: one red light in them
-  { b: 14, ease: 9, ...shot('side', { turn: 34, sky: 0.36, far: 1.2 }) },                          // she comes nearer along the other side
-  { b: 30, ease: 8, sky: 0.5, turn: -5, far: 1.05, tallFar: 1.5, fov: 4 },                         // they see each other, the sun straight behind
+  { b: 0, ...shot('brink', { tall: 40 }) },                                                          // the whole bowl, and a line on its edge
+  { b: 17, ease: 11, ...shot('wide', { turn: 12, far: 1.7 }) },                                     // along the edge: she comes nearer on the other side
+  { b: 29, ease: 11, sky: 0.62, turn: -62, far: 1.0, line: 0.86, fov: 6, tall: -40, tallSky: 0.5, tallFar: 1.3 },          // from the side: the two, the sun on the cloud between them
   { b: 41, ease: 8, ...shot('above', { turn: -14, tilt: 24, far: 1.5 }) },                         // two lines in one cord, from above
-  { b: 60, ease: 11, ...shot('low', { sky: 0.52, turn: 3, far: 0.95, fov: 5, line: 0.74, tallFar: 1.45, tall: 0 }) },      // the same two once more; and then she is by herself
+  { b: 60, ease: 11, sky: 0.6, turn: -56, far: 0.98, line: 0.85, fov: 5, tall: -38, tallSky: 0.5, tallFar: 1.3 },          // the same two once more; and then she is by herself
   { b: 72, ease: 7, sky: 0.54, turn: 2, far: 1.15, fov: 8 },                                      // a thin comet, a moon; the place beside her is empty
   { b: 92, ease: 9, ...shot('tele', { turn: 6, sky: 0.42, far: 1.5, fov: -12 }) },                                    // down the steps: the comet near and big over the lanterns
   { b: 107, ease: 9, ...shot('side', { turn: 38, sky: 0.46 }) },                                  // along the lake, a red tree before it

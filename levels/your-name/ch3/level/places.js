@@ -38,6 +38,8 @@ const DOWN = 80, IN = 118, STREET = 158.5, OUT = 186, RISE = 226, LAKE = 262, UP
 // after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
 const clear = ([l, k]) => [{ ...l, film: { ...l.film, cum: 0, high: 0.1 } }, k], LATE = clear(light.afterglow), CLEAR = clear(light.festival), NIGHT = light.festival;
 // one night, and every place has its own blue: the sky is kept free for the comet, only a few clouds low down
+// at dusk the sun stands over the sea of cloud on the left: from the side it is between the two of them
+const over = ([l, k], x = 32, z = -7) => [{ ...l, sun: { ...l.sun, x, z } }, k], GOLDEN = over(light.gold), DUSKY = over(light.twilight);
 const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.14, cum: 0.3, ...film } }, k];
 const BLUE = hour(NIGHT, { zen: 0x121d46, mid: 0x23437e, hor: 0x5578a4 }, { air: 0x2c4470, top: 0x141e44, sky: 0x8c9ce0 }),                                       // the way down: deep blue
   FEAST = hour(NIGHT, { zen: 0x1c1838, mid: 0x4a3050, hor: 0xb0704c, lit: 0xc08a68, sh: 0x4a3454, high: 0.3, cum: 0 }, { air: 0x5a4048, top: 0x201a38, sky: 0xc09cb0, ground: 0x7a5648 }),      // the festival: warm
@@ -75,14 +77,14 @@ function inHerHand(W) {
 // she stands there with her hand out. When it is dark she is alone, and looks up
 function theTwo(W, R) {
   const ground = R?.H || (() => 0);
-  theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 32, x: 0.22, head: 0.2, foot: 0.68, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 32, x: 0.84, head: 0.24, foot: 0.74, face: 'left', ground });
-  const him = stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 64.4, x: 0.25, head: 0.18, foot: 0.78, face: 'right', ground }), her = stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 64.4, x: 0.76, head: 0.22, foot: 0.8, face: 'left', ground });
-  for (const o of [him, her]) W.solids.add(o, W.cur, { fix: true }); W.each((b) => { her.visible = b > 45; if (b < 46) him.visible = b > 45; }); goes(W, him, { from: 61.7, to: 63.7, colour: 0xffd090, id: 'he' });
-  { const P = him.position, Q = her.position, dx = Q.x - P.x, dz = Q.z - P.z, l = Math.hypot(dx, dz), hand = (p, s, k) => [p.x + k * dx / l * s, p.y + 1.16 * s, p.z + k * dz / l * s], a = hand(P, him.scale.x, 0.36), h = hand(Q, her.scale.x, -0.58), at = (t, y) => [a[0] + (h[0] - a[0]) * t, y, a[2] + (h[2] - a[2]) * t], g = Q.y;
-    const over = ribbon([a, at(0.25, (a[1] * 3 + h[1]) / 4 - 0.5), at(0.5, (a[1] + h[1]) / 2 - 0.75), at(0.75, (a[1] + h[1] * 3) / 4 - 0.5), h], { width: 0.055, sway: 0.12, name: 'the cord between them' }), down = ribbon([h, at(0.985, h[1] - 0.5), at(0.95, g + 1.1), at(0.96, g + 0.2), at(0.87, g + 0.09), at(0.80, g + 0.12), at(0.74, g + 0.08)], { width: 0.055, sway: 0.05, name: 'the cord in her hand' });
+  theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 30, x: 0.36, head: 0.44, foot: 0.812, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 30, x: 0.575, head: 0.47, foot: 0.812, face: 'left', ground });
+  const him = stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 64.4, x: 0.37, head: 0.30, foot: 0.86, face: 'right', ground }), her = stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 64.4, x: 0.60, head: 0.35, foot: 0.86, face: 'left', ground });
+  for (const o of [him, her]) W.solids.add(o, W.cur, { fix: true }); W.each((b) => { her.visible = b > 45 && b < 70.8; if (b < 46) him.visible = b > 45; }); goes(W, him, { from: 61.7, to: 63.7, colour: 0xffd090, id: 'he' });
+  { const P = him.position, Q = her.position, dx = Q.x - P.x, dz = Q.z - P.z, l = Math.hypot(dx, dz), hand = (p, s, k, up) => [p.x + k * dx / l * s, p.y + up * s, p.z + k * dz / l * s], a = hand(P, him.scale.x, 0.36, 1.16), h = hand(Q, her.scale.x, -0.47, 1.0), at = (t, y) => [a[0] + (h[0] - a[0]) * t, y, a[2] + (h[2] - a[2]) * t], g = Q.y;
+    const over = ribbon([a, at(0.25, (a[1] * 3 + h[1]) / 4 - 0.5), at(0.5, (a[1] + h[1]) / 2 - 0.75), at(0.75, (a[1] + h[1] * 3) / 4 - 0.5), h], { width: 0.055, sway: 0.12, name: 'the cord between them' }), down = ribbon([h, at(0.995, h[1] - 0.45), at(0.99, g + 0.9), at(0.98, g + 0.14), at(0.87, g + 0.09), at(0.80, g + 0.12), at(0.74, g + 0.08)], { width: 0.055, sway: 0.05, name: 'the cord in her hand' });
     for (const o of [over, down]) { o.userData.hangs = 'from her hand'; o.frustumCulled = false; W.add(o, 0, 0); } const part = (o, s, e) => { const n = o.geometry.index.count, m = 36; s = Math.floor(n * clamp(s) / m) * m; e = Math.floor(n * clamp(e) / m) * m; o.visible = e > s; o.geometry.setDrawRange(s, e - s); };
     W.each((b) => { const u = (b - 62.6) / 1.3; part(over, smooth(u), b > 50 && u < 1 ? 1 : 0); part(down, 0, smooth(u - 0.2)); }); }
-  { const o = mitsuha({ look: 'night', pose: 'up' }); theyStand(W, o, { b: 78, x: 0.74, head: 0.26, foot: 0.7, face: 'away', ground }); W.each((b) => { o.visible = b > 65; }); }
+  { const o = mitsuha({ look: 'night', pose: 'up' }); theyStand(W, o, { b: 78, x: 0.69, head: 0.33, foot: 0.75, face: 'away', ground }); W.each((b) => { o.visible = b >= 70.8; }); }
 }
 
 // they are as solid as anybody
@@ -104,8 +106,8 @@ function fallen(W, b0, b1) {
 }
 
 export const PLACES = [
-  { id: 'rim', from: -4, keys: [[-4, ...light.gold], [23, ...light.gold], [30, ...light.twilight], [64, ...light.twilight], [69, ...LATE], [DARK + 5, ...CLEAR]],
-    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); theTwo(W, R); { const red = OTHERS[0].pts[0]; apart(W, { o: posAt(14.5), red, open: [1.5, 8.5], gone: red.beat + 0.5 }); } clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
+  { id: 'rim', from: -4, keys: [[-4, ...light.brink], [9, ...light.brink], [17, ...GOLDEN], [28, ...DUSKY], [64, ...DUSKY], [69, ...LATE], [DARK + 5, ...CLEAR]],
+    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); theTwo(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'steps', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 9, ...BLUE]],
     *build(W) { const S = yield* steps(W, DOWN, IN); clearView(W, 'stone lantern', DOWN, IN, 0.7, 3);
