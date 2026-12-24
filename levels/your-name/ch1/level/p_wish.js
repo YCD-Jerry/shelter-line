@@ -2,7 +2,7 @@
 // It calls out over the water. The first ring runs from the line itself, then the water answers, ring after ring; the birds go up.
 // Then it gets dark while it still stands there. Bright: the lake, the sun just over the hill behind it. Quiet: the dark wood on both sides.
 import * as THREE from 'three';
-import { mesh, tween, ease, held, once, Kit, craft, box, tube, METAL, PAINT as FLAT } from 'models/core.js';
+import { mesh, tween, ease, held, once, Kit, craft, box, rod, PAINT as FLAT } from 'models/core.js';
 import { makeTorii } from 'models/japan.js';
 import { makeStoneLantern } from 'models/shrine.js';
 import { makeHouse } from 'models/street.js';
@@ -37,7 +37,7 @@ export function* wish(W) {
   // ---- the gate at the head of the steps, a lantern on each side of it, the steps going down out of sight, their red rails
   const g = makeTorii({ seed: 2, width: 6.4, height: 6.4 }); W.add(g, ...at(3.6, 0), { ry: PI / 2, solid: true });
   for (const s of [-1, 1]) W.add(makeStoneLantern({ light: true }), ...at(1.4, s * 5.4), { ry: PI / 2, solid: true }).scale.setScalar(1.3);
-  { const k = new Kit(8); for (let i = 0; i < 60; i++) k.add(box(0.8, 0.36, 5.2, 0.03), i % 2 ? 0xbab4a8 : 0xaaa498, FLAT, EDGE + 0.2 + i * 0.72, -0.16 - i * 0.36, 0); for (const s of [-1, 1]) k.add(tube([[EDGE - 1, 0.1, s * 2.9], [EDGE - 0.9, 1.35, s * 2.9], [EDGE + 0.4, 1.35, s * 2.9], [EDGE + 43, -20.2, s * 2.9]], 0.09, 60, 6), 0xd8402c, METAL); const o = craft(k.geo(0.1)); o.name = 'the steps'; W.add(o, S.x, S.z); } yield;
+  { const k = new Kit(8); for (let i = 0; i < 60; i++) k.add(box(0.8, 0.36, 5.2, 0.03), i % 2 ? 0xbab4a8 : 0xaaa498, FLAT, EDGE + 0.2 + i * 0.72, -0.16 - i * 0.36, 0); const R = [[EDGE - 1, 0], [EDGE - 1, 1.35], [EDGE + 0.4, 1.35], [EDGE + 43, -20.2]]; for (const s of [-1, 1]) R.slice(1).forEach(([u, y], n) => rod(k, [R[n][0], R[n][1], s * 2.9], [u, y, s * 2.9], 0.09, 0xd8402c)); const o = craft(k.geo(0.1)); o.name = 'the steps'; W.add(o, S.x, S.z); } yield;
 
   // ---- the wood: tall and dark behind and beside her, open in front; on the far hills only its heads
   const near = [paintedTree('cedar', 1, 13), paintedTree('cedar', 2, 14), paintedTree('broad', 1, 9)], T = [[], [], []];
