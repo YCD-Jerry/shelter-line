@@ -1,6 +1,7 @@
 // What the night places of this chapter are built on: land along the way that falls to the round lake on the right, hills over
 // the water, the town by it, and the sky with the comet in all of it.
-//   const C = yield* country(W, b0, b1, { prof, tone, lake, wood, lights })      gives { L, H, r, MID }
+//   const C = yield* country(W, b0, b1, { prof, tone, lake, wood, lights })      gives { L, H, r, MID, seen }
+//     seen: what the lake mirrors (the land, its woods, the hills behind); C.seen.push(...roofs(W, ...)) puts houses and their lights in it
 //     prof(r, b, n, m)    how high the land is r metres to the right of the way (left: negative), n and m soft noise 0..1
 //     tone(r, b, c, y, x, z)   its colour, on top of the grass
 //     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
@@ -12,6 +13,7 @@ import { beatNear, yAt } from 'engine/path.js';
 import { focusAt, heroPose, poseAt } from 'engine/camera.js';
 import { paintedTree } from 'places/woods.js';
 import { water } from 'engine/skies.js';
+import { reflects } from 'engine/mirror.js';
 import { ranges } from 'places/far.js';
 import * as M from 'models/plants.js';
 
@@ -19,32 +21,32 @@ export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e),
 // the camera can stand further back than World.clear() looks (a side view from up in the wood): no tree there either, nor right before it
 const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
 export const seesPast = (x, z, R) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + 4; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < 24 && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0a1a44, close = 5, to = b1 + 1, bare = false } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
   const brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 2) / 26);
   const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; return f && f * lerp(lake - 6, prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)), q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
-  sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' }); yield;
-  if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.08, ripple: 0.016, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); }
-  if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) o.rotation.y = PI * 0.75;      // (the two ends of their ring don't meet: that spot goes behind us) yield;
+  const seen = [sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' })]; yield;
+  if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.12, ripple: 0.026, windy: 0.07, mirror: 0.94, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); reflects(W, seen, b0, to, lake); }
+  if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) { o.rotation.y = PI * 0.75; seen.push(o); }      // (the two ends of their ring don't meet: that spot goes behind us) yield;
   for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
     for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * (Math.abs(a) < 30 ? 0.36 : 0.2), H: h * s, y }) || Math.abs(L.loc(q.x, q.z).r) < 60 && !seesPast(q.x, q.z, h * s * 0.36)) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
-    W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false }); yield; }
+    seen.push(...W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false })); yield; }
   if (lawn) { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
     grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone: (x, z, c) => col(x, z, c), h: H, kinds: [[1.3, 0.9], [1.3, 1.6]], bright: 1.8, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < lawn[0] || a > lawn[1] || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2.4) return 0; const n = wave(x, z, 0.23, 2); return n < 0.36 ? 0 : n < 0.62 ? 1 : 2; } }); yield; }
-  return { L, H, r, MID, side, S };
+  return { L, H, r, MID, side, S, seen };
 }
 
-// the houses of the town seen from above: tiled roofs, a warm window or two. list: [x, y, z, turn, scale]. `out`: the beat its lights go
+// the houses of the town seen from above: tiled roofs, a warm window or two. list: [x, y, z, turn, scale]. `out`: the beat its lights go. Gives back its meshes
 export function roofs(W, list, { lit = true, out = 1e9, glow: g = 1 } = {}) {
   const o = once('smallhouse', () => { const k = new Kit(77); k.add(box(7, 3.2, 5, 0.05), 0x8f8a80, PAINT, 0, 1.6, 0); for (const s of [-1, 1]) k.add(box(8, 0.24, 3.7, 0.05), 0x3c4654, PAINT, 0, 4.1, s * 1.55, { rx: s * 0.52 }); k.add(box(8.1, 0.3, 0.4, 0.05), 0x2f3844, PAINT, 0, 5.02, 0); return craft(k.geo(0.1)); });
-  W.many(o, list, { shadow: false }); if (!lit) return;
+  const all = W.many(o, list, { shadow: false }); if (!lit) return all;
   const r = rng(list.length), T = [], n = new THREE.Object3D(), geo = once('smallwindow', () => new THREE.BoxGeometry(1.5, 1.0, 0.1)), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9 * g, 1.2 * g, 0.55 * g), fog: false }), full = m.color.clone(); held(m.color);
   for (const [x, y, z, t, s = 1] of list) for (const [a, b, u] of [[-1.8, 2.56, 0], [1.7, 2.56, 0], [-1.8, -2.56, 0], [1.7, -2.56, 0], [3.56, 0, 1], [-3.56, 0, 1]]) { if (r() < 0.35) continue; const c = Math.cos(t), q = Math.sin(t); n.position.set(x + (a * c + b * q) * s, y + 1.75 * s, z + (-a * q + b * c) * s); n.rotation.set(0, t + u * PI / 2, 0); n.scale.setScalar(s); n.updateMatrix(); T.push(n.matrix.clone()); }
-  const im = new THREE.InstancedMesh(geo, m, T.length); T.forEach((q, i) => im.setMatrixAt(i, q)); im.name = 'windows of the town'; im.userData.hangs = 'in the walls'; im.computeBoundingSphere(); W.add(im);
-  if (out < 1e8) W.each((b) => { const u = b - out; m.color.copy(full).multiplyScalar(u < 0.06 ? 1 : u < 0.2 ? 0.3 : u < 0.32 ? 0.8 : 0.02); });
+  const im = new THREE.InstancedMesh(geo, m, T.length); T.forEach((q, i) => im.setMatrixAt(i, q)); im.name = 'windows of the town'; im.userData.hangs = 'in the walls'; im.computeBoundingSphere(); all.push(W.add(im));
+  if (out < 1e8) W.each((b) => { const u = b - out; m.color.copy(full).multiplyScalar(u < 0.06 ? 1 : u < 0.2 ? 0.3 : u < 0.32 ? 0.8 : 0.02); }); return all;
 }
 
 // what one can run into, though it is one of many: the line stops at it. It stays where it was put
@@ -67,11 +69,11 @@ export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8 }) {
   f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); return f;
 }
 // no tree grows through a house, a string of lanterns or a pole, nor over the way: those that do go. trees, things: names
-export function thin(W, { trees = /tree|far wood/, things = /house|lantern|pole|stall|torii/i, crown = 2.4 } = {}) {
-  const box = new THREE.Box3(), size = new THREE.Vector3(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3(), T = [], S = [], i0 = W.places.indexOf(W.cur); W.root.updateMatrixWorld(true);
-  for (const o of W.root.children) { if (o.userData.place !== i0) continue; if (o.isInstancedMesh) { if (trees.test(o.name)) T.push(o); continue; } if (!things.test(o.name)) continue;
+export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lantern|pole|stall|torii/i, crown = 4.2 } = {}) {
+  const box = new THREE.Box3(), size = new THREE.Vector3(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3(), T = [], S = [], WIRE = [], i0 = W.places.indexOf(W.cur); W.root.updateMatrixWorld(true);
+  for (const o of W.root.children) { if (o.userData.place !== i0) continue; if (o.isInstancedMesh) { if (trees.test(o.name)) T.push(o); continue; } if (o.name === 'wires') { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) WIRE.push(p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); continue; } if (!things.test(o.name)) continue;
     const keep = o.matrixWorld.clone(); inv.copy(keep).invert(); box.makeEmpty(); o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(g.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); }); if (!box.isEmpty() && box.getSize(size).x < 40) S.push({ inv: inv.clone(), box: box.clone(), k: o.scale.x }); }
-  let n = 0; for (const o of T) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); p.setFromMatrixPosition(M).add(o.position); if (p.y < -50) continue; const R = crown * M.getMaxScaleOnAxis(); let bad = Math.abs(p.y) < 6 && W.gap(p.x, p.z) < R + 1; for (const t of S) { if (bad) break; q.copy(p).applyMatrix4(t.inv); q.y = clamp(q.y + 3 / t.k, t.box.min.y, t.box.max.y); bad = t.box.distanceToPoint(q) * t.k < R; } if (!bad) continue; n++; p.sub(o.position).y -= 90; M.setPosition(p); o.setMatrixAt(i, M); }
+  let n = 0; for (const o of T) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); p.setFromMatrixPosition(M).add(o.position); if (p.y < -50) continue; const R = crown * M.getMaxScaleOnAxis(); let bad = Math.abs(p.y) < 6 && W.gap(p.x, p.z) < R + 1; for (const t of S) { if (bad) break; q.copy(p).applyMatrix4(t.inv); q.y = clamp(q.y + 3 / t.k, t.box.min.y, t.box.max.y); bad = t.box.distanceToPoint(q) * t.k < R; } bad = bad || WIRE.some(w => w.y < p.y + 3.4 * R && Math.hypot(w.x - p.x, w.z - p.z) < R); if (!bad) continue; n++; p.sub(o.position).y -= 90; M.setPosition(p); o.setMatrixAt(i, M); }
   return n;
 }
 // what one looks at from behind here and there (the top of the wall, the far end of a hill) has two sides

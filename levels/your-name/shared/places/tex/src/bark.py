@@ -1,0 +1,45 @@
+# The bark of a cedar (long strips that lie over one another and peel) and of a pine (plates like a tortoise's shell), both without a seam.
+#   python3 bark.py [out folder]   ->  bark_sugi.webp, bark_sugi_n.webp (1 m round, 3 m up), bark_matsu.webp, bark_matsu_n.webp (0.8 m each way)
+import sys, os, numpy as np
+from PIL import Image
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+def sm(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def noise(r, W, H, nx, ny):            # smooth noise 0..1 that closes on itself, nx by ny waves
+    g = r.random((ny, nx)).astype(np.float32); x = np.arange(W) * nx / W; y = np.arange(H) * ny / H; i, j = x.astype(int), y.astype(int); f, h = x - i, y - j; f, h = f * f * (3 - 2 * f), (h * h * (3 - 2 * h))[:, None]
+    a = lambda p, q: g[np.ix_((j + q) % ny, (i + p) % nx)]; return (a(0, 0) * (1 - f) + a(1, 0) * f) * (1 - h) + (a(0, 1) * (1 - f) + a(1, 1) * f) * h
+def cells(r, W, H, nx, ny, long, wx, wy, jit=0.9):
+    # the nearest and the next of a loose lattice of points, in a space pulled `long` times upwards: whose piece is it, how far is its edge
+    P = np.stack(np.meshgrid(np.arange(nx), np.arange(ny)), -1).reshape(-1, 2).astype(np.float32); P[:, 0] += 0.5 * (P[:, 1] % 2); P = (P + 0.5 + (r.random(P.shape) - 0.5) * jit) * [W / nx, H / ny]; X = np.arange(W)[None, :] + wx; Y = np.arange(H)[:, None] + wy
+    d1 = np.full((H, W), 1e9, np.float32); d2 = d1.copy(); who = np.zeros((H, W), np.int32)
+    for k, (px, py) in enumerate(P): dx = (X - px + W / 2) % W - W / 2; dy = ((Y - py + H / 2) % H - H / 2) / long; d = np.hypot(dx, dy).astype(np.float32); n = d < d1; d2 = np.where(n, d1, np.minimum(d2, d)); who = np.where(n, k, who); d1 = np.where(n, d, d1)
+    return who, d2 - d1, r.random(len(P)).astype(np.float32)
+def shade(h, sx, sy):                  # a height in metres -> the way it faces; and how deep a dot lies among its neighbours
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * sx); dy = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) / (2 * sy); n = np.stack([-dx, -dy, np.ones_like(h)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True)
+def blur(a, k):
+    for ax, q in ((0, k), (1, k)): c = np.cumsum(np.concatenate([np.take(a, range(-q, 0), ax), a, np.take(a, range(0, q + 1), ax)], ax), ax); n = a.shape[ax]; a = (np.take(c, range(2 * q + 1, n + 2 * q + 1), ax) - np.take(c, range(0, n), ax)) / (2 * q + 1)
+    return a
+def save(name, c, n): Image.fromarray((np.clip(c, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{OUT}/{name}.webp', quality=86, method=6); Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(f'{OUT}/{name}_n.webp', quality=88, method=6); print(name, os.path.getsize(f'{OUT}/{name}.webp'), os.path.getsize(f'{OUT}/{name}_n.webp'))
+C = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
+
+def sugi():
+    W, H = 512, 1024; r = np.random.default_rng(5); sway = 13 * (noise(r, W, H, 3, 5) - 0.5) + 5 * (noise(r, W, H, 7, 13) - 0.5); wy = 60 * (noise(r, W, H, 9, 4) - 0.5)
+    # broad strips, narrow ones over them, and the threads they are made of
+    a, ea, ra = cells(r, W, H, 13, 5, 11, sway, wy); b, eb, rb = cells(r, W, H, 30, 9, 15, sway * 1.25 + 3, wy * 0.6); t = noise(r, W, H, 150, 22) * 0.55 + noise(r, W, H, 256, 40) * 0.45; t2 = noise(r, W, H, 80, 8)
+    ka, kb = sm(0, 7.5, ea), sm(0, 3.6, eb); h = 0.0125 * (0.30 + 0.70 * ra[a]) * ka + 0.0050 * (0.25 + 0.75 * rb[b]) * kb + 0.0016 * t + 0.0016 * t2
+    n = shade(h, 1.0 / W, 3.0 / H); low = np.clip((h - blur(h, 7)) / 0.0042, -1, 1); deep = np.clip(1 + 0.75 * np.minimum(low, 0) - 0.30 * (1 - ka) , 0.16, 1)
+    red, tan, grey, pale = C('7c513c'), C('93705a'), C('8f8076'), C('b8a694'); k = (0.60 * ra[a] + 0.40 * rb[b])[..., None]; c = red * (1 - k) + tan * k; g = (sm(0.50, 0.80, noise(r, W, H, 5, 3) * 0.45 + 0.55 * rb[b]))[..., None]; c = c * (1 - 0.75 * g) + grey * 0.75 * g
+    c = c + (pale - c) * (0.55 * sm(0.25, 0.95, low) * kb)[..., None]; c *= (0.80 + 0.34 * t)[..., None]; m = (0.35 * sm(0.60, 0.78, noise(r, W, H, 4, 6) * 0.6 + 0.4 * t2))[..., None]; c = c * (1 - m) + C('7f8a6c') * m * (0.75 + 0.4 * t[..., None]); c = C('2a1c18') + (c - C('2a1c18')) * deep[..., None]
+    save('bark_sugi', c, n); return c, n
+def matsu():
+    # thick plates, longer than wide, that break up toward their edges into thinner scales; the furrows between them wide here and closed there
+    W, H = 512, 512; r = np.random.default_rng(8); f = noise(r, W, H, 64, 90) * 0.5 + noise(r, W, H, 128, 170) * 0.5; o, o2, big = noise(r, W, H, 30, 34), noise(r, W, H, 60, 66), noise(r, W, H, 4, 3)
+    wx = 40 * (noise(r, W, H, 5, 4) - 0.5) + 16 * (noise(r, W, H, 14, 9) - 0.5) + 9 * (o - 0.5) + 4 * (o2 - 0.5); wy = 46 * (noise(r, W, H, 5, 5) - 0.5) + 18 * (noise(r, W, H, 13, 12) - 0.5) + 12 * (o2 - 0.5)
+    a, ea, ra = cells(r, W, H, 9, 4, 2.3, wx, wy, 1.0); b, eb, rb = cells(r, W, H, 17, 9, 2.0, wx * 1.2 + 9, wy * 1.1, 1.0); d, ed, rd = cells(r, W, H, 34, 22, 1.6, wx * 1.5 + 5, wy * 1.4, 1.0)
+    wide = 3.5 + 17 * big + 9 * (o - 0.5); ka = sm(0.5, wide, ea); kb = sm(0, 4.5, eb); kd = sm(0, 2.6, ed); h = ka * (0.013 + 0.007 * ra[a]) + ka * kb * (0.0065 * rb[b]) + kd * (0.0024 * rd[d]) * (0.3 + 0.7 * ka) + 0.0012 * f
+    n = shade(h, 0.8 / W, 0.8 / H); low = np.clip((h - blur(h, 8)) / 0.0058, -1, 1); up = np.clip((h - blur(h, 3)) / 0.0022, -1, 1)
+    grey, tan, red, pale, warm = C('6f6663'), C('8b7466'), C('8a4f39'), C('b0a196'), C('a57a62'); k = (0.45 * ra[a] + 0.55 * rb[b])[..., None]; c = grey * (1 - k) + tan * k; q = (0.5 * sm(0.62, 0.95, rd[d]))[..., None]; c = c * (1 - q) + warm * q
+    e = (0.75 * (1 - sm(0.15, 0.85, ka)))[..., None]; c = c * (1 - e) + red * e; c = c + (pale - c) * (0.42 * sm(0.15, 0.9, up) * ka)[..., None]; c *= (0.80 + 0.36 * f)[..., None]
+    deep = np.clip(0.18 + 0.82 * sm(0, 0.55, ka) + 0.45 * np.minimum(low, 0) + 0.20 * np.minimum(up, 0), 0.12, 1); c = C('211714') + (c - C('211714')) * deep[..., None]; save('bark_matsu', c, n); return c, n
+if __name__ == '__main__':
+    for f in (sugi, matsu):
+        if len(sys.argv) < 3 or sys.argv[2] == f.__name__: f()

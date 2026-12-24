@@ -131,7 +131,7 @@ export class Wood {
     for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; { let q = 7; for (let i = n - 1; i > 0; i--) { q = (q * 16807) % 2147483647; const j = q % (i + 1); for (const [A, s] of [[t.p, 3], [t.k, 4], [t.g, 4], [t.c, 4]]) for (let a = 0; a < s; a++) { const x = A[i * s + a]; A[i * s + a] = A[j * s + a]; A[j * s + a] = x; } } } g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
       for (const [k, A, s] of [['aP', new Float32Array(t.p), 3], ['aK', new Uint8Array(t.k), 4], ['aG', new Uint8Array(t.g), 4], ['aC', new Uint8Array(t.c), 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(A, s, s === 4));
       const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o);
-      o.onBeforeRender = (r, s, cam) => { const d = at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position), f = Math.min(1, Math.max(0, (d - 260) / 360)); g.instanceCount = Math.ceil(n * thin * (1 - 0.5 * f * f * (3 - 2 * f))); }; }
+      o.onBeforeRender = (r, s, cam) => { const d = at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position), f = Math.min(1, Math.max(0, (d - 260) / 360)); g.instanceCount = Math.ceil(n * thin * (cam.userData.thin ?? 1) * (1 - 0.5 * f * f * (3 - 2 * f))); }; }      // (cam.userData.thin: a camera may ask for fewer trees, the mirror of a lake does)
     return G;
   }
 }

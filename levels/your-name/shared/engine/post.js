@@ -155,8 +155,9 @@ export class Post {
     u.t.value = src.texture; u.dir.value.set(1 / src.width, 0); this.run(this.blurP, tmp);
     u.t.value = tmp.texture; u.dir.value.set(0, 1 / src.height); this.run(this.blurP, src);
   }
+  // look.instead: a picture that is not the world at all (shared/vision): { draw(renderer, target, width / height) }
   render(scene, camera, look) {
-    const r = this.r;
+    const r = this.r; this.other = look.instead || null; if (this.other) { this.last(this.ldr); if (this.ldr) this.show(this.ldr); return; }
     if (look.leakD) LINESHADE.value.set(look.leakD.x, look.leakD.y, 1 / this.W, 1 / this.H); { const k = Math.min(1, Math.max(0, (look.leak || 0) / 0.15)); SHADEK.value = k * k * (3 - 2 * k); }
     r.setRenderTarget(this.scene); r.clear(); r.render(scene, camera);
     const s = Math.max(this.W, this.H) / 1920;
@@ -177,6 +178,7 @@ export class Post {
     u.px.value.set(1 / this.W, 1 / this.H);
     this.run(this.final, this.ldr); if (this.ldr) this.show(this.ldr);
   }
+  last(target) { if (this.other) { this.other.draw(this.r, target, this.W / this.H); this.r.setRenderTarget(target); } else this.run(this.final, target); }
   show(rt, k = 1) {
     const u = this.up.u, a = (this.out.w / this.out.h) / (rt.width / rt.height); u.fit.value.set(Math.min(1, a), Math.min(1, 1 / a));       // (the phone was turned since: the middle of it)
     u.t.value = rt.texture; u.px.value.set(1 / rt.width, 1 / rt.height); u.sharp.value = Math.min(1, Math.max(0, (this.out.w / rt.width - 1) / 0.35)); u.k.value = k;
@@ -185,9 +187,9 @@ export class Post {
   // keep the picture that is on the screen: after a fall it stays there, whatever becomes of the world behind it
   keep() {
     if (!this.kept || this.kept.width !== this.W || this.kept.height !== this.H) { this.drop(); this.kept = new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false }); }
-    this.run(this.final, this.kept); this.r.setRenderTarget(null);
+    this.last(this.kept); this.r.setRenderTarget(null);
   }
   drop() { if (this.kept) { this.kept.dispose(); this.kept = null; } }
   // the finished picture once more, small, into a target of your own (engine/guide.js looks at the ground in it)
-  copy(target) { this.run(this.final, target); this.r.setRenderTarget(null); }
+  copy(target) { this.last(target); this.r.setRenderTarget(null); }
 }

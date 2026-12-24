@@ -8,7 +8,7 @@
 //   mitsui      black glass, 225 m, crosses on its narrow sides
 //   sompo       200 m, white shells whose feet swing out, a dark body between; its broad side looks toward +z
 //   cocoon      204 m, three shells in a white web, slots of blue glass between them
-//   lit         0 by day .. 1 by night: how many windows burn (and for tokyoTower, how the lamps on it glow)
+//   lit         { value }, or 0 by day .. 1 by night: how many windows burn (and for tokyoTower, how the lamps on it glow)
 //   air         how much of the sky's haze lies over it far away (0.8, like towers() in city.js)
 //   For a far skyline, where each is a finger wide, they are light enough as they are: 0.3 to 5 thousand triangles.
 import * as THREE from 'three';
@@ -41,8 +41,9 @@ class Block {
   mesh(name, lit, glow, air) { const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', this.P, 3); F('normal', this.N, 3); F('color', this.C, 3); F('aU', this.U, 2); F('aF', this.F, 4); F('aK', this.K, 2); g.computeBoundingSphere(); const o = new THREE.Mesh(g, wallMat(lit, glow, air)); o.name = name; return o; }
 }
 // one material for them all: the windows are drawn by the shader, and melt into an even tone where they grow too small to see
-const wallMat = (lit, glow, air) => once(`landmark${lit},${glow},${air}`, () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, fog: false }), U = { uLit: { value: lit }, uGlow: { value: glow }, uAir: { value: air } }; m.customProgramCacheKey = () => 'landmark';
+const live = (lit) => typeof lit === 'object', tag = (lit) => live(lit) ? 'run' : lit;       // (lit as { value }: a place where the hours pass)
+const wallMat = (lit, glow, air) => once(`landmark${tag(lit)},${tag(glow)},${air}`, () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, fog: false }), U = { uLit: live(lit) ? lit : { value: lit }, uGlow: live(glow) ? glow : { value: glow }, uAir: { value: air } }; m.customProgramCacheKey = () => 'landmark';
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), U);
     s.vertexShader = 'attribute vec2 aU, aK; attribute vec4 aF; varying vec2 vU, vK; varying vec4 vF; varying vec3 vLw, vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvU = aU; vK = aK; vF = aF; vLw = (modelMatrix * vec4(transformed, 1.0)).xyz; vLn = normalize(mat3(modelMatrix) * objectNormal);');
     s.fragmentShader = SKY_GLSL + '\nuniform float uLit, uGlow, uAir; varying vec2 vU, vK; varying vec4 vF; varying vec3 vLw, vLn; float lmWin, lmOn, lmSill; float lmH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -53,7 +54,7 @@ const wallMat = (lit, glow, air) => once(`landmark${lit},${glow},${air}`, () => 
         if (vK.x > 1.5) { float lx = 0.0, sh = 0.0; vec2 aw = fwidth(vU) + 1e-5; float w = aw.x + aw.y;                                    // the web: two families of white bars, their shade on the glass behind, an oval window left open near the top
           for (int k = 0; k < 2; k++) { float s = k == 0 ? 1.0 : -1.0, t = vU.x + s * vU.y; vec2 d = abs(fract(vec2(t, t + 0.10 * s + 0.05)) - 0.5); lx = max(lx, clamp((d.x - 0.5 + 0.10) / w + 0.5, 0.0, 1.0)); sh = max(sh, clamp((d.y - 0.5 + 0.10) / w + 0.5, 0.0, 1.0)); }
           lx = mix(lx, 0.38, smoothstep(0.5, 1.1, w)); sh = mix(sh, 0.3, smoothstep(0.3, 0.8, w)); vec2 el = vec2(vF.x / 7.6, (vF.y - 172.0) / 13.5); float ed = (length(el) - 1.0) * 7.6, ea = fwidth(ed) + 1e-4, inside = clamp(0.5 - ed / ea, 0.0, 1.0), rim = clamp((0.75 - abs(ed)) / ea + 0.5, 0.0, 1.0);
-          float fl = fwidth(vU.y * 2.0) + 1e-4, band = clamp((abs(fract(vU.y * 2.0) - 0.5) - 0.5 + 0.055) / fl + 0.5, 0.0, 1.0); lx = max(mix(lx, 0.0, inside), rim); band = mix(band, 0.11, smoothstep(0.4, 1.0, fl)); id = floor(vF.xy / vec2(3.4, 4.1)); lmOn = step(1.0 - 0.62 * uLit, lmH(id)) * (0.55 + 0.45 * lmH(id + 7.0));
+          float fl = fwidth(vU.y * 2.0) + 1e-4, band = clamp((abs(fract(vU.y * 2.0) - 0.5) - 0.5 + 0.055) / fl + 0.5, 0.0, 1.0); lx = max(mix(lx, 0.0, inside), rim); band = mix(band, 0.11, smoothstep(0.4, 1.0, fl)); id = inside > 0.5 ? floor(vF.xy / vec2(3.4, 4.1)) : floor(vec2(vU.x + vU.y, vU.x - vU.y)) + floor(vU.y * 2.0) * vec2(0.37, 1.13); lmOn = step(1.0 - 0.62 * uLit, lmH(id)) * (0.55 + 0.45 * lmH(id + 7.0));
           lmWin = (1.0 - lx) * (1.0 - 0.85 * band); lmSill = 0.0; vec3 gl = vec3(0.075, 0.115, 0.165) * (0.9 + 0.25 * lmH(id + 3.0)) * (1.0 - 0.55 * sh * (1.0 - inside)) * mix(1.0, 0.5, uLit); diffuseColor.rgb = mix(mix(gl, vec3(0.62, 0.66, 0.70), band), diffuseColor.rgb, lx); lmWin *= 0.45; } else
         diffuseColor.rgb = mix(diffuseColor.rgb * (0.96 + 0.07 * lmH(id + 11.0)), vK.x > 0.5 ? g : diffuseColor.rgb * 0.52, lmWin); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, lmWin * min(vK.x, 1.0));')
@@ -62,11 +63,11 @@ const wallMat = (lit, glow, air) => once(`landmark${lit},${glow},${air}`, () => 
         float far = distance(vLw, cameraPosition); outgoingLight = mix(outgoingLight, mix(skHor, skHor * vec3(0.66, 0.84, 1.06), smoothstep(0.0, 46.0, vLw.y)), uAir * smoothstep(60.0, 420.0, far) * (1.0 - 0.45 * smoothstep(4.0, 60.0, vLw.y))); }
         #include <opaque_fragment>`); };
   return m; });
-const kept = (name, lit, air, glow, build) => once(`lm${name}${lit},${air}`, () => { const k = new Block(); build(k); return k.mesh(name, lit, glow, air); }).clone();
+const kept = (name, lit, air, glow, build) => once(`lm${name}${tag(lit)},${air}`, () => { const k = new Block(); build(k); return k.mesh(name, lit, glow, air); }).clone();
 
 // ---------------------------------------------------------------- the one with the clock. A brown shaft with a taller bay on each side of it; above 150 m it steps in,
 // ribbed all the way, and every step ends in a row of fins of unlike height
-export const docomo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the clock', lit, air, 0.12 + 0.8 * lit, (k) => {
+export const docomo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the clock', lit, air, live(lit) ? { get value() { return 0.12 + 0.8 * lit.value; } } : 0.12 + 0.8 * lit, (k) => {
   const A = 0xb59a80, B = 0xc4aa8e, C = 0xd2ba9f, D = 0x8d7763;
   k.box(0, 0, 54, 54, 0, 9, D, GRID); k.box(0, 0, 38, 38, 0, 150, A, SMALL);
   for (let i = 0; i < 4; i++) { k.at(0, 0, i * PI / 2);
@@ -97,7 +98,7 @@ export const tocho = ({ lit = 0, air = 0.8 } = {}) => kept('the city hall', lit,
 });
 
 // ---------------------------------------------------------------- Tokyo Tower: four legs that lean together, bands of orange and white above the lower deck
-export const tokyoTower = ({ lit = 0, air = 0.8 } = {}) => kept('Tokyo Tower', lit, air, 0.10 + 0.75 * lit, (k) => {
+export const tokyoTower = ({ lit = 0, air = 0.8 } = {}) => kept('Tokyo Tower', lit, air, live(lit) ? { get value() { return 0.10 + 0.75 * lit.value; } } : 0.10 + 0.75 * lit, (k) => {
   const O = 0xe8482a, W = 0xf6f2ec, R = [[0, 42], [20, 34], [45, 26], [75, 18.6], [105, 13.4], [145, 9.2], [200, 6.0], [250, 3.6]], half = (y) => { for (let i = 1; i < R.length; i++) if (y <= R[i][0]) { const [a, b] = [R[i - 1], R[i]], t = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return 3; };
   const Q = [[1, 1], [-1, 1], [-1, -1], [1, -1]], paint = (y) => y < 145 ? O : [O, W, O, W, O, W][min(5, Math.floor((y - 158) / 16))] || O;
   // the legs: each a lattice of its own as far as the arch
@@ -136,6 +137,8 @@ export const sompo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the s
 
 // ---------------------------------------------------------------- the cocoon: three bent shells, each wrapped in a white web, leaning together to a point; between them, from the foot nearly to the top, a slot of blue
 // glass that opens and closes like a leaf. Widest a little above half way, drawn in at the foot; an oval window high up in each shell; the round hall beside it. A shell looks toward +z
+// Does the cocoon stand in the streets? One switch for every place: Jerry has not judged it yet. false takes it out everywhere
+export const COCOON = true;
 export const cocoon = ({ lit = 0, air = 0.8, web = true } = {}) => kept('the cocoon', lit, air, 0, (k) => {
   const S = [[0, 22.5], [0.12, 24.4], [0.3, 26.6], [0.48, 27.4], [0.64, 26.4], [0.78, 24.0], [0.89, 20.9], [0.96, 17.8], [1, 15.4]], spline = (P, t) => { let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++; const [x0, y0] = P[i], [x1, y1] = P[i + 1], m = (j) => { const a = P[max(0, j - 1)], b = P[min(P.length - 1, j + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); }, h = x1 - x0, q = (t - x0) / h, q2 = q * q, q3 = q2 * q; return (2 * q3 - 3 * q2 + 1) * y0 + (q3 - 2 * q2 + q) * h * m(i) + (3 * q2 - 2 * q3) * y1 + (q3 - q2) * h * m(i + 1); };
   const TH = PI / 3, smooth = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); }, R = (t) => spline(S, t), flat = (t) => 0.10 + 0.24 * smooth((t - 0.40) / 0.6), rad = (t, f) => R(t) * (1 + flat(t) * 0.36 - flat(t) * (1 - (f / TH) ** 2)), slot = (t) => 7.8 * Math.pow(smooth((0.87 - t) / 0.42), 0.8) * (0.80 + 0.20 * smooth(t / 0.35)), half = (t) => TH - slot(t) / rad(t, TH), top = (f) => 201.5 + 2.5 * (f / TH) ** 2;

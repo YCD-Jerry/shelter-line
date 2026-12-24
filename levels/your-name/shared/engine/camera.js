@@ -58,6 +58,8 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;      // a little off the diagonal, drifting slowly: never a flat plan view
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
   o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov;
+  // a camera that stands still while the line runs away from it: LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall }], p and t as below, measured from where the line's middle is at `from` (`beat`, if given)
+  for (const c of LEVEL.still || []) { const e0 = c.ease ?? 3, k = Math.min(1, (b - c.from + e0) / e0, (c.to + (c.out ?? e0) - b) / (c.out ?? e0)); if (k <= 0) continue; const e = quint(k), T = portrait ? c.tall || c.wide : c.wide, s = mean((c.beat ?? c.from) - 0.9, (c.beat ?? c.from) + 0.9, {}), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   // the last pictures, when the line stands still: places of their own, measured from where it stopped. LEVEL.close = [{ b, ease, wide: { p, t, fov }, tall }], p and t: [left, up, into the picture]
   for (const c of LEVEL.close || []) { const k = (b - c.b + c.ease) / c.ease; if (k <= 0) break; const e = quint(Math.min(1, k)), T = portrait ? c.tall || c.wide : c.wide, s = posAt(c.from), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   return o;
@@ -69,6 +71,8 @@ export function heroPose(o, b, portrait, drift = [0, 0, 0]) {
   const k = heroAt(b); if (k <= 0) return o; const T = LEVEL.hero[portrait ? 'tall' : 'wide'], e = quint(k), s = posAt(START), at = [s.x, 0, s.z];
   for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at[i] + T.p[i] + drift[i], e); o.t[i] = lerp(o.t[i], at[i] + T.t[i], e); } o.fov = lerp(o.fov, T.fov, e); return o;
 }
+// before the song, and as it comes in: the chapter's own pictures (level.js LEVEL.lead: { till: beats after the start, pose(b, tall, o, where the line starts) })
+export function leadPose(o, b, portrait) { const L = LEVEL.lead; if (L && b < START + L.till) L.pose(b - START, portrait, o, posAt(START)); return o; }
 // the camera breathes with the music: on every beat the view draws in a little and lets go, a little more on the first of
 // a bar. Under one degree: felt, not seen. Falls silent where the player rests
 export function breath(b, bar = 4) { const f = b - Math.floor(b), one = ((Math.floor(b) % bar) + bar) % bar === 0; return -(one ? 0.8 : 0.4) * Math.exp(-f * 3.2) * Math.min(1, f * 12); }

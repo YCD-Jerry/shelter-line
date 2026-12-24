@@ -40,16 +40,16 @@ const clear = ([l, k]) => [{ ...l, film: { ...l.film, cum: 0, high: 0.1 } }, k],
 // at dusk the sun stands over the sea of cloud on the left: from the side it is between the two of them
 const over = ([l, k], x = 32, z = -7) => [{ ...l, sun: { ...l.sun, x, z } }, k], GOLDEN = over(light.gold), DUSKY = over(light.twilight);
 const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.14, cum: 0.3, ...film } }, k];
-const BLUE = hour(NIGHT, { zen: 0x0c1638, mid: 0x1a3568, hor: 0x426490, cum: 0.08 }, { air: 0x223658, top: 0x141e44, sky: 0x8c9ce0 }),                                       // the way down: deep blue
+const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.08 }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
   FEAST = hour(NIGHT, { zen: 0x1c1838, mid: 0x4a3050, hor: 0xb0704c, lit: 0xc08a68, sh: 0x4a3454, high: 0.3, cum: 0 }, { air: 0x5a4048, top: 0x201a38, sky: 0xc09cb0, ground: 0x7a5648 }),      // the festival: warm
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e, cum: 0.35, high: 0.2 }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
-  DEEP = hour(NIGHT, { zen: 0x10143c, mid: 0x26306c, hor: 0x5c6498, lit: 0x8088b4, sh: 0x2c3260, cum: 0.3 }, { air: 0x2e3560, top: 0x12163c, sky: 0x9098dc }),       // round the bend: the blue gets heavier
-  STILL = hour(light.hush, { zen: 0x0a1c26, mid: 0x173c44, hor: 0x4a7c80, lit: 0x7ba0a0, sh: 0x24444a, cum: 0, high: 0.34 }, { air: 0x1e4248, top: 0x0a1c26, sky: 0x84b4bc, sat: 0.92 }),    // the lake: cold, green
-  LILAC = hour(NIGHT, { zen: 0x19143a, mid: 0x3c2a62, hor: 0x8e5a80, lit: 0x9c7c9e, sh: 0x40305c, cum: 0.5 }, { air: 0x46345c, top: 0x1c1638, sky: 0xa48cd0, ground: 0x54405c }),       // up with the others: violet and red
-  CLEARER = hour(NIGHT, { zen: 0x0c1a40, mid: 0x1a4a7c, hor: 0x5aa2b4, cum: 0.1, high: 0.1 }, { air: 0x2a5a78, top: 0x0e1c40 }),                                            // the bridge: clear
-  TWOFOLD = hour(NIGHT, { zen: 0x0a1028, mid: 0x141f42, hor: 0x5a3450, lit: 0x74506c, sh: 0x1e2444, cum: 0, high: 0.4 }, { air: 0x241f3c, top: 0x0c122a, sky: 0x5c90ff, ground: 0x3c2848, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xff6e60, k: 1.8, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
-  LAST = hour(NIGHT, { zen: 0x161842, mid: 0x3c3474, hor: 0xa0647c, lit: 0xb07a90, sh: 0x443a70 }, { air: 0x54406c, top: 0x1c1a44, sky: 0xa08cd8 }),
+  DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e, cum: 0.3 }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
+  STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a, cum: 0, high: 0.34 }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92 }),    // the lake: cold, green
+  LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, cum: 0.5 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
+  CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c, cum: 0.1, high: 0.1 }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
+  TWOFOLD = hour(NIGHT, { zen: 0x0a1224, mid: 0x16243c, hor: 0x5a4858, lit: 0x74606c, sh: 0x1e2a40, cum: 0, high: 0.4 }, { air: 0x242a40, top: 0x0c1426, sky: 0x6c94d4, ground: 0x3a3040, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xf08068, k: 1.6, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
+  LAST = hour(NIGHT, { zen: 0x141e3a, mid: 0x34466c, hor: 0x94747c, lit: 0xa8888c, sh: 0x3c4664 }, { air: 0x4a4a60, top: 0x1a2038, sky: 0x949cc8 }),
   BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0x86a8f0, hemi: 0.3, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
 
 // where it stands in every place: over the way, a little to the right, so that the lake has it too
@@ -88,15 +88,15 @@ const warm = (o) => { const g = glow(0xffa860, 0.5, 0.9); g.position.set(-0.28, 
 const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
 // one lamp lights another: with every bar a few more of them come out and go up the road, each with a paper lantern
-function goingUp(W, L, b0, b1) {
+function goingUp(W, L, b0, b1, not = []) {
   const WHO = ['yukataF', 'kidYukata', 'summerM', 'yukataM', 'summerF', 'kidM', 'oldF'], r = rng(23);
-  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, name: 'they go up' }); }
+  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); const one = runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, not, name: 'they go up' }); if (one) not.push(one); }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
 // where somebody put them down on the rail
 function fallen(W, b0, b1) {
-  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], room = (q) => W.gap(q.x, q.z) > 2.3 && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
+  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall|steps of/.test(o.name)), room = (q) => W.gap(q.x, q.z) > 2.3 && !stand.some(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) < (o.name === 'stall' ? 3 : /steps/.test(o.name) ? 6 : 1.1)) && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
   for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.55 ? -1 : 1) * (4 + 3 * r() ** 0.6)); if (room(q)) flat.push(q); }
   for (let i = 0; i < 400 && round.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.4 * r())); if (room(q)) round.push(q); }
   for (let b = b0 + 1; b < b1; b += 1.4 + 2.6 * r()) hung.push(L.bank(b, 6.96));
@@ -127,7 +127,7 @@ export const PLACES = [
     *build(W) { const S = yield* lakeside(W, LAKE, ON); cracked(W, FALL + 0.4); herPalm(W, { from: FALL + 0.9, to: UP - 0.7, seen: 270.4 }); runs(W, S.L, 284, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'on', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = yield* lakeroad(W, ON, TOWN, { lake: 1, wall: false, town: -1e9, seed: 17 }); runs(W, S.L, ON + 2, ON + 22, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM }); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });

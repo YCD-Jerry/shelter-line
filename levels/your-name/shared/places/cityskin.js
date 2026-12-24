@@ -6,7 +6,8 @@
 //     k.pane(a, y, o, w, h, colour, WINDOW|SHOP)    glass, seen into
 //     k.pic(a, y, o, w, h, AD(3), power)            a piece of one of the pictures in tex/ (their list: src/ads.html)
 //     k.led(a, y, o, w, h, n)                       a screen: runs through the wide pictures, starting with n; uCut + 1 cuts to the next
-//   k.mesh('name', { sun })                         sun: sunMap(...), below
+//     k.pane(a, y, o, w, h, OFFICE, floor)          an office high up: `floor` names a run of rooms whose lamps go on and off together
+//   k.mesh('name', skinMat(sun, { night, on }))     sun: sunMap(...), or sunRun(...) where the sun moves; night, on, glow (how bright the pictures shine, 1): numbers, or { value } for a place where the hours pass
 //
 // Why it does not look like boxes: no face is one colour. Glass holds the sky and the roofs across the street, and behind it are
 // rooms with lamps, blinds and shelves; walls have joints, tiles and thirty years of rain; whatever is set back has the
@@ -15,7 +16,7 @@ import * as THREE from 'three';
 import { mesh, once, PAINT as FLAT } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
 
-export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8;
+export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9;
 // ---------------------------------------------------------------- the pictures
 const load = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
 const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(load));
@@ -30,24 +31,36 @@ export const BOARD = (n) => px(2, n % 2 * 512, 896 + Math.floor(n % 4 / 2) * 64,
 // Every house is an upright block, so all shade over a spot ends at one height: this keeps that height for every spot of
 // the place (r, 0..MAXH), and how near a wall is (g). One look-up, sharp at any distance, where a shadow map ends after 30 m.
 const MAXH = 96;
-export function sunMap(blocks, sun, { x0, z0, size, n = 512 }) {
+// (y0: where that ground lies; a block's h is counted from there)
+export function sunMap(blocks, sun, { x0, z0, size, n = 512, y0 = 0 }) {
   const D = new Uint16Array(n * n * 4), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(n * n), A = new Float32Array(n * n), hl = Math.hypot(sun.x, sun.z), sx = sun.x / hl, sz = sun.z / hl, slope = sun.y / hl, px_ = size / n;
   for (const { x, z, w, d, ry = 0, h } of blocks) { const c = Math.cos(ry), s = Math.sin(ry), R = Math.hypot(w, d) / 2 + 6, reach = h / slope, X = [x - R, x + R, x - sx * reach - R, x - sx * reach + R], Z = [z - R, z + R, z - sz * reach - R, z - sz * reach + R], i0 = Math.max(0, Math.floor((Math.min(...X) - x0) / px_)), i1 = Math.min(n - 1, Math.ceil((Math.max(...X) - x0) / px_)), j0 = Math.max(0, Math.floor((Math.min(...Z) - z0) / px_)), j1 = Math.min(n - 1, Math.ceil((Math.max(...Z) - z0) / px_)), dx = c * sx - s * sz, dz = s * sx + c * sz;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const wx = x0 + (i + 0.5) * px_ - x, wz = z0 + (j + 0.5) * px_ - z, lx = c * wx - s * wz, lz = s * wx + c * wz, o = j * n + i, away = Math.hypot(Math.max(0, Math.abs(lx) - w / 2), Math.max(0, Math.abs(lz) - d / 2)); if (away < 8) A[o] = Math.max(A[o], Math.exp(-away / 2.2));
       let t0 = 0, t1 = 1e9; for (const [p, v, e] of [[lx, dx, w / 2], [lz, dz, d / 2]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > e) t1 = -1; continue; } const a = (-e - p) / v, b = (e - p) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1) H[o] = Math.max(H[o], h - t0 * slope); } }
   for (let o = 0; o < n * n; o++) { D[o * 4] = hf(Math.min(1, H[o] / MAXH)); D[o * 4 + 1] = hf(Math.min(1, A[o])); D[o * 4 + 3] = hf(1); }
-  const t = new THREE.DataTexture(D, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(x0, z0, size, 1) } };
+  const t = new THREE.DataTexture(D, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(x0, z0, size, 1) }, smY: { value: y0 } };
 }
-const NOSUN = () => once('nosun', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(0, 0, 1, 0) } }; });
-export const SUN_GLSL = `uniform sampler2D smT; uniform vec4 smO; vec2 sunAt(vec3 w, vec3 n) { vec2 u = (w.xz + n.xz * 0.9 - smO.xy) / smO.z; vec2 q = smO.w < 0.5 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? vec2(0.0) : texture2D(smT, u).rg; float h = q.r * ${MAXH}.0; return vec2(h < 0.12 ? 1.0 : smoothstep(h - 0.3, h + 0.5, w.y), q.g); }`;
+const NOSUN = () => once('nosun', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(0, 0, 1, 0) }, smY: { value: 0 } }; });
+export const SUN_GLSL = `uniform sampler2D smT; uniform vec4 smO; uniform float smY; vec2 sunAt(vec3 w, vec3 n) { vec2 u = (w.xz + n.xz * 0.9 - smO.xy) / smO.z; vec2 q = smO.w < 0.5 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? vec2(0.0) : texture2D(smT, u).rg; float h = q.r * ${MAXH}.0; return vec2(h < 0.12 ? 1.0 : smoothstep(h - 0.3, h + 0.5, w.y - smY), q.g); }`;
+// The same where the hours pass while one looks on: no picture, every dot asks the houses themselves, so the shade goes round with
+// the light. For a dozen large houses at most. sun: W.sun, the light of the place; W.each(R.turn) keeps it up to date
+export function sunRun(blocks, sun, { y0 = 0 } = {}) {
+  const n = blocks.length, A = blocks.map(({ x, z, w, d }) => new THREE.Vector4(x, z, w / 2, d / 2)), B = blocks.map(({ ry = 0, h }) => new THREE.Vector3(Math.cos(ry), Math.sin(ry), h)), L = new THREE.Vector3(0.6, 0.5, 0.6), turn = () => { L.copy(sun.position).sub(sun.target.position).normalize(); };
+  const R = { smA: { value: A }, smB: { value: B }, smL: { value: L }, smY: { value: y0 } }, hide = (k, value) => Object.defineProperty(R, k, { value }); hide('turn', turn); hide('key', ' run' + n); hide('glsl', `uniform vec4 smA[${n}]; uniform vec3 smB[${n}]; uniform vec3 smL; uniform float smY;
+  vec2 sunAt(vec3 w, vec3 n) { vec2 p = w.xz + n.xz * 0.9, d = normalize(smL.xz + vec2(1e-4, 0.0)); float slope = smL.y / max(length(smL.xz), 0.05), y = w.y - smY, lit = 1.0, near = 0.0;
+    for (int i = 0; i < ${n}; i++) { vec2 r = p - smA[i].xy, c = smB[i].xy, h = smA[i].zw, l = vec2(c.x * r.x - c.y * r.y, c.y * r.x + c.x * r.y), v = vec2(c.x * d.x - c.y * d.y, c.y * d.x + c.x * d.y); v += vec2(1e-4) * (step(0.0, v) * 2.0 - 1.0); vec2 a = (-h - l) / v, b = (h - l) / v, lo = min(a, b), hi = max(a, b); float t0 = max(max(lo.x, lo.y), 0.0), t1 = min(hi.x, hi.y), soft = 0.4 + 0.012 * t0;
+      lit = min(lit, 1.0 - smoothstep(0.0, 1.0 + 0.01 * t0, t1 - t0) * smoothstep(-soft, soft, smB[i].z - y - t0 * slope)); near = max(near, exp(-length(max(abs(l) - h, 0.0)) / 2.2)); }
+    return vec2(lit, near); }`); return R;
+}
+const sunGlsl = (sun) => sun?.glsl || SUN_GLSL;
 // gives any ground (engine/ground.js) the houses' shade, and the dusk at the foot of their walls. A map of its own per place: `name` tells them apart
 export function shaded(m, sun, name) {
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, sun || NOSUN()); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SUN_GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec2 sm = sunAt(vGp, vec3(0.0)); reflectedLight.directDiffuse *= sm.x; reflectedLight.directSpecular *= sm.x; reflectedLight.indirectDiffuse *= 1.0 - 0.5 * sm.y; }'); }; m.customProgramCacheKey = () => key + ' sun'; return m;
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, sun || NOSUN()); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + sunGlsl(sun)).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec2 sm = sunAt(vGp, vec3(0.0)); reflectedLight.directDiffuse *= sm.x; reflectedLight.directSpecular *= sm.x; reflectedLight.indirectDiffuse *= 1.0 - 0.5 * sm.y; }'); }; m.customProgramCacheKey = () => key + ' sun' + (sun?.key || ''); return m;
 }
 
 // ---------------------------------------------------------------- the material
-const HEAD = `varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cBeat;
-  ${SUN_GLSL}
+const HEAD = (sun) => `varying vec3 vCw, vCn; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cOn, cBeat, cGlow;
+  ${sunGlsl(sun)}
   float cH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
   float cL(float d, float w, float e) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + max(e, 0.004) * 1.4, abs(d)); }
@@ -61,6 +74,9 @@ const GLASS = `
   vec3 cPane(vec2 q, vec2 s, vec3 t, vec3 n, vec3 v, float id, bool shop, bool cafe, float sun) {
     vec3 nn = normalize(n + vec3(cH(vec2(id, 1.0)) - 0.5, (cH(vec2(id, 2.0)) - 0.5) * 0.6, cH(vec2(id, 4.0)) - 0.5) * 0.035), r = reflect(v, nn); vec3 sk = cSkyIn(r); float fr = pow(clamp(1.0 - max(dot(-v, nn), 0.0), 0.0, 1.0), 2.5), D = shop ? 5.0 : 6.5, a = cH(vec2(id, 5.0)), c = cH(vec2(id, 7.0)), k = max(t.z, 0.12); vec3 col;
     vec2 back = q + t.xy / k * D; float ceil_ = t.y > 0.0 ? (s.y - q.y) / t.y * k : 1e3, floor_ = t.y < 0.0 ? -q.y / t.y * k : 1e3, on = mix(step(0.62, a), step(0.35, a), cNight);
+    #ifdef HOURS
+      on = step(1.0 - a, cOn);
+    #endif
     if (shop) { // shelves full of things, warm, a row of lamps over them
       vec3 light = mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.96, 0.88), step(0.5, c)); if (min(ceil_, floor_) < D) { float z = min(ceil_, floor_); vec2 p = q + t.xy / k * z; col = ceil_ < floor_ ? light * (0.35 + 1.6 * step(0.40, fract(z * 0.7)) * step(0.55, fract(p.x * 0.55))) : vec3(0.42, 0.34, 0.27) * (0.6 + 0.5 * cN(vec2(p.x, z) * 2.0)); }
       else { float sort = cafe ? 3.0 : floor(cH(vec2(id, 21.0)) * 2.99); col = light * vec3(0.50, 0.42, 0.35) * (0.7 + 0.3 * smoothstep(0.0, 4.0, back.y));
@@ -78,34 +94,52 @@ const GLASS = `
       if (c < 0.42) { float drop = s.y * (0.12 + 0.85 * cH(vec2(id, 11.0))); float in_ = step(s.y - drop, q.y); vec3 bl = mix(vec3(0.74, 0.75, 0.74), vec3(0.80, 0.74, 0.62), a) * (0.80 + 0.20 * step(0.3, fract(q.y / 0.17))) * (0.34 + 0.55 * sun); col = mix(col, bl, in_); }
       else if (c > 0.86) { float w = abs(q.x / s.x - 0.5) * 2.0; col = mix(col, vec3(0.78, 0.76, 0.70) * (0.75 + 0.25 * sin(q.x * 17.0)) * (0.34 + 0.55 * sun), step(0.45 + 0.3 * a, w)); }
       col = mix(col, vec3(0.30, 0.27, 0.24) * (0.4 + 0.6 * sun), step(q.y, 0.5 * cH(vec2(floor(q.x * 1.3), id)) - 0.12)); fr = 0.30 + 0.66 * fr; }
-    return mix(col, sk * mix(vec3(0.80, 0.90, 1.0), vec3(1.0), 0.4), clamp(fr, 0.0, 0.94)); }`;
+    return mix(col, sk * mix(vec3(0.80, 0.90, 1.0), vec3(1.0), 0.4), clamp(fr, 0.0, 0.94)); }
+  // An office high up, looked at from the street: one sees the lamps along its ceiling, blinds let down to one height through a whole room.
+  // run: which room; its lamps burn while cOn is above its own number, so they go out one after the other. id: this pane of it; y: how high it hangs; e: metres to a dot
+  vec3 cOffice(vec2 q, vec2 s, vec3 t, vec3 n, vec3 v, float run, float id, float y, float sun, float e, vec3 tint) {
+    float p = run * 0.73 + id * 1.31, fine = 1.0 - smoothstep(0.12, 0.50, e), a = cH(vec2(run, 5.0)), c = cH(vec2(run, 7.0)), b = cH(vec2(p, 11.0)), up1 = clamp(q.y / s.y, 0.0, 1.0);
+    // the sky in it, broken up as no two panes hang alike; other towers stand in that sky
+    vec3 nn = normalize(n + vec3(cH(vec2(p, 1.0)) - 0.5, (cH(vec2(p, 2.0)) - 0.5) * 0.7, cH(vec2(p, 4.0)) - 0.5) * 0.034), r = reflect(v, nn); float up = max(r.y, 0.0), az = atan(r.z, r.x) * 5.0 + 1.7, i = floor(az), f = az - i, h = (0.14 + 0.78 * cH(vec2(i, 3.0)) * step(0.42, cH(vec2(i, 6.0)))) * step(0.14, f) * exp(-y / 260.0);
+    vec3 sk = mix(mix(skHor, skMid, smoothstep(0.0, 0.35, up)), skZen, smoothstep(0.3, 1.0, up)); sk = mix(sk, skyCol(normalize(vec3(r.x, max(r.y, 0.03), r.z)), 0.0), 0.7); vec3 far_ = mix(skSh, skMid, 0.4) * mix(0.32, 0.55, cH(vec2(i, 9.0))) * (1.0 - 0.25 * step(0.5, fract(up * 46.0)) * fine); sk = mix(far_, sk, smoothstep(h - 0.012, h + 0.012, up)) * tint;
+    // the room behind it
+    float k = max(t.z, 0.10), ceil_ = t.y > 0.0 ? (s.y + 0.15 - q.y) / t.y * k : 1e3, on = max(step(a, cOn), max(step(cH(vec2(p, 15.0)), cOn * 0.05), step(run, 0.5))); vec3 day = mix(skMid, skHor, 0.45), lamp = mix(vec3(0.84, 0.95, 1.04), vec3(1.14, 0.84, 0.52), step(run < 0.5 ? 0.0 : 0.70, c)), room = day * vec3(0.10, 0.12, 0.15) + mix(skZen, skMid, 0.5) * 0.05;
+    if (ceil_ < 9.0) { float x = q.x + t.x / k * ceil_, z = ceil_ * 0.40, row_ = step(0.34, fract(z)) * step(fract(z), 0.47) * step(0.10, fract(x / 1.5 + c)); room = mix(room, day * 0.26, exp(-ceil_ * 0.5)) + lamp * on * (0.30 + 2.1 * mix(0.12, row_, fine)); }
+    else { float w = q.y + t.y / k * 9.0; room += lamp * on * (0.24 + 0.16 * smoothstep(0.0, 4.0, w)) * (0.82 + 0.30 * step(0.4, cH(vec2(floor((q.x + t.x / k * 9.0) * 0.5), run)))); }
+    float down = step(cH(vec2(run, 13.0)), 0.46) * step(0.12, b), drop = s.y * min(1.0, 0.16 + 0.62 * cH(vec2(run, 17.0)) + 0.30 * step(0.86, b)), in_ = down * smoothstep(-0.02, 0.02, q.y - s.y + drop); vec3 bl = (day * 0.40 + vec3(0.62) * sun) * vec3(0.92, 0.92, 0.88) * mix(1.0, 0.82 + 0.26 * step(0.4, fract(q.y / 0.22)), fine) + lamp * on * 0.42; room = mix(room, bl, in_);
+    float fr = 0.30 + 0.70 * pow(clamp(1.0 + dot(v, nn), 0.0, 1.0), 2.6); fr *= mix(1.0, 0.45, on * (1.0 - 0.8 * smoothstep(0.10, 0.40, dot(skMid, vec3(0.3333))))) * mix(1.0, 0.6, in_);
+    vec3 col = mix(room, sk, clamp(fr, 0.0, 0.95)); col *= mix(1.20, 0.72, smoothstep(0.0, 1.0, up1)); vec2 m = min(q, s - q); return col * mix(0.42, 1.0, smoothstep(0.03, 0.05 + e, min(m.x, m.y))); }`;
 const PAINT = `{ float kd = floor(vCk.x + 0.5); vec2 e2 = fwidth(vCu); float e = max(e2.x, e2.y), fine = 1.0 - smoothstep(0.05, 0.30, e); vec3 n0 = normalize(vCn), v = normalize(vCw - cameraPosition), ac = normalize(vec3(n0.z, 0.0, -n0.x) + vec3(1e-5, 0.0, 0.0)); vec2 sm = sunAt(vCw, n0); cSun = sm.x; float seed = vCk.y + floor(vCi.x * 3.1) * 1.7;
     vec3 sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, n0)); vec2 dx = dFdx(vCu), dy = dFdy(vCu);
-    if (kd < 2.5 || (kd > 5.5 && kd < 6.5)) { vec3 c = diffuseColor.rgb; vec2 w = vec2(dot(vCw, ac) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
+    if (kd < 2.5 || (kd > 5.5 && kd < 6.5)) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCw, ac) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
       if (kd > 0.5 && kd < 1.5 && side) { vec2 g = vCu / vec2(0.46, 0.23); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g), m = min(f, 1.0 - f) * vec2(0.46, 0.23); c *= 1.0 + fine * (0.16 * (cH(floor(g)) - 0.5) - 0.24 * (1.0 - smoothstep(0.006, 0.03, min(m.x, m.y)))); cRough = 0.55; }
       if (kd > 1.5 && kd < 2.5 && side) { vec2 g = vCu / vec2(2.4, 2.6), f = fract(g), m = min(f, 1.0 - f) * vec2(2.4, 2.6); float l = max(cL(m.x, 0.05, e), cL(m.y, 0.05, e)); c *= (0.95 + 0.09 * cH(floor(g) + seed)) * (1.0 - 0.45 * l * (1.0 - smoothstep(0.1, 0.5, e))); }
       if (kd > 5.5) { float f = fract(vCu.y / 0.26); c *= mix(0.72, 0.42 + 0.75 * f, 1.0 - smoothstep(0.03, 0.14, e)); }
-      if (side) { float run = cN(vec2(w.x * 1.9, w.y * 0.10)) * 0.55 + cN(vec2(w.x * 6.5, w.y * 0.22 + 9.0)) * 0.45, big = cN(w * 0.16 + seed); float dirt = smoothstep(0.50, 0.86, run) * 0.55 + 0.25 * smoothstep(0.55, 0.9, big) + 0.35 * smoothstep(2.6, 0.0, vCw.y); c = mix(c, c * vec3(0.50, 0.51, 0.53) + vec3(0.012, 0.010, 0.006), clamp(dirt, 0.0, 1.0) * 0.72 * vCk.z); }
+      if (side) { float run = cN(vec2(w.x * 1.9, w.y * 0.10)) * 0.55 + cN(vec2(w.x * 6.5, w.y * 0.22 + 9.0)) * 0.45, big = cN(w * 0.16 + seed); float dirt = smoothstep(0.50, 0.86, run) * 0.55 + 0.25 * smoothstep(0.55, 0.9, big) + 0.35 * smoothstep(2.6, 0.0, vCw.y - smY); c = mix(c, c * vec3(0.50, 0.51, 0.53) + vec3(0.012, 0.010, 0.006), clamp(dirt, 0.0, 1.0) * 0.72 * vCk.z); }
       else if (n0.y > 0.5) c *= 0.74 + 0.34 * cN(vCw.xz * 0.7) * (0.6 + 0.8 * cN(vCw.xz * 3.1));
       diffuseColor.rgb = c; }
+    else if (kd > 8.5) { vec2 s = vCk.zw, q = vCu; float at_ = floor(vCi.x * 3.1) * 1.7, run = floor(vCk.y), id = floor(fract(vCk.y) * 64.0);
+      if (sl.z > 0.02) { vec2 off = sl.xy / sl.z * 0.42; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
+      cOver = cOffice(q, s, vec3(dot(v, ac), v.y, -dot(v, n0)), n0, v, run < 0.5 ? 0.0 : run + at_, id, vCw.y - smY, cSun, e, diffuseColor.rgb) * (1.0 + 0.14 * cSun); cOverK = 1.0; cRough = 0.2; }
     else if (kd < 3.5 || (kd > 4.5 && kd < 5.5) || kd > 7.5) { bool shop = kd > 4.0; vec2 s = vCk.zw, q = vCu; vec3 t = vec3(dot(v, ac), v.y, -dot(v, n0));
       if (sl.z > 0.02) { float deep = kd > 7.5 ? 0.5 : shop ? 1.5 : 0.42; vec2 off = sl.xy / sl.z * deep; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
       cOver = cPane(q, s, t, n0, v, seed * 7.31, shop, kd > 7.5, cSun); cOver *= 1.0 + 0.14 * cSun; cOverK = 1.0; cRough = 0.2; }
-    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w; cRough = 0.55; }
+    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w * cGlow; cRough = 0.55; }
     else { float n = vCk.y + cCut, fr_ = fract(n + 0.001), i0 = floor(n + 0.001), go = step(vCu.x, smoothstep(0.0, 1.0, fr_)) * step(0.004, fr_), i = mod(i0 + go, 8.0); vec2 u = vCu, z = (u - 0.5) * (0.97 - 0.05 * (0.5 + 0.5 * sin(cBeat * 0.2 + i))) + 0.5; vec2 o = vec2(mod(i, 2.0) * 0.5, 1.0 - 0.28125 * (floor(mod(i, 4.0) / 2.0) + 1.0)), sc = vec2(0.5, 0.28125); vec3 c = cPic(floor(i / 4.0), o + clamp(z, 0.004, 0.996) * sc, dx * sc, dy * sc);
       vec2 g = fract(vCu * vCk.zw / 0.16) - 0.5; float dot_ = 1.0 - smoothstep(0.02, 0.09, e * 0.0 + max(length(dFdx(vCu * vCk.zw)), length(dFdy(vCu * vCk.zw)))); c *= mix(1.0, 1.35 * (1.0 - smoothstep(0.25, 0.5, length(g))), dot_ * 0.6);
       vec2 b = fract(vCu * vCk.zw / 2.56), m = min(b, 1.0 - b); c *= 1.0 - 0.10 * (1.0 - smoothstep(0.004, 0.02, min(m.x, m.y))); vec3 r = reflect(v, n0); cOver = c * c * mix(1.18, 1.5, cNight) + c * 0.12 + 0.04 * cSkyIn(r); cOverK = 1.0; }
   }`;
 const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
-export const skinMat = (sun = null, { night = 0, cut = CUT, beat = BEAT, name = 'day' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.customProgramCacheKey = () => 'cityskin'; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: { value: night } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
+const uniform = (v) => typeof v === 'object' ? v : { value: v };
+export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, name = 'day' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; if (hours) m.defines = { ...m.defines, HOURS: '' }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + (hours ? ' hours' : ''); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow) });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix;
       #ifdef USE_INSTANCING
         cm = modelMatrix * instanceMatrix;
       #endif
       vCw = (cm * vec4(position, 1.0)).xyz; vCn = mat3(cm) * normal; vCi = cm[3].xyz; vCk = aK; vCu = aU; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD + GLASS).replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD(sun) + GLASS).replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= cSun; reflectedLight.directSpecular *= cSun;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, cOver, cOverK) + cAdd;\n#include <opaque_fragment>'); };
   m.name = 'cityskin ' + name; return m;
 };
@@ -126,7 +160,7 @@ export class Skin {
     if (back) this.q([[x1, y, o], [x0, y, o], [x0, y1, o], [x1, y1, o]], [0, 0, -1], C, [lo, lo, 1, 1], K, [[x0, y], [x1, y], [x1, y1], [x0, y1]]); return this;
   }
   flat(a, y, o, w, h, K, uv, C = _c.set(0xffffff)) { const x0 = a - w / 2, x1 = a + w / 2; this.q([[x0, y, o], [x1, y, o], [x1, y + h, o], [x0, y + h, o]], [0, 0, 1], C, 1, K, uv); return this; }
-  pane(a, y, o, w, h, kind = WINDOW) { return this.flat(a, y, o, w, h, [kind, (this.seed = (this.seed * 16807 + 11) % 9973 * 0.37 % 97 + 1), w, h], [[0, 0], [w, 0], [w, h], [0, h]]); }
+  pane(a, y, o, w, h, kind = WINDOW, run = null, tint = 0xffffff) { this.seed = (this.seed * 16807 + 11) % 9973 * 0.37 % 97 + 1; return this.flat(a, y, o, w, h, [kind, run === null ? this.seed : Math.floor(run) + (Math.floor(this.seed * 13) % 64 + 0.3) / 64, w, h], [[0, 0], [w, 0], [w, h], [0, h]], _c.set(tint)); }
   pic(a, y, o, w, h, [t, u0, v0, u1, v1], power = 0.1) { return this.flat(a, y, o, w, h, [PICTURE, 0, t, power], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
   led(a, y, o, w, h, n = 0) { return this.flat(a, y, o, w, h, [LED, n, w, h], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   // the same things bent round a corner of radius R whose middle is this frame's own: a is an angle here

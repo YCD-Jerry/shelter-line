@@ -15,7 +15,7 @@ let on = {}, back = 'title', now = 'title';
 export function init(calls, music) {
   on = calls; apply(); $('hint').textContent = t(coarse ? 'touch' : 'key');
   const go = (id, f) => { $(id).onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); f(); }; };
-  go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings'));
+  go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings'));
   go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
@@ -60,6 +60,19 @@ function run(e, pct, got, grow = false) {
   const f = e.firstChild; if (grow) { f.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = pct + '%'; })); } else { f.style.transition = 'none'; f.style.width = pct + '%'; }
 }
 export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; if (k >= 1) $('title').classList.add('ready'); }
+// the bar at the lower edge: where we are, and dragged, where to go on from. a, z: the beats at its two ends; sec: the second a beat falls on
+let barOn = false, barOff = 0, dragging = false;
+export function bar(a, z, sec, go, said) {
+  const i = $('barAt'), s0 = sec(a), all = sec(z) - s0, clock = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, beat = () => a + (z - a) * i.value / 1000, say = (b) => { i.style.setProperty('--p', i.value / 1000); $('barNow').textContent = clock(sec(b) - s0); };
+  const show = (on) => { clearTimeout(barOff); if (on === barOn) return; barOn = on; document.body.classList.toggle('bar', on); said(on); }, later = (ms) => { clearTimeout(barOff); barOff = setTimeout(() => { if (!dragging) show(false); }, ms); }; $('barAll').textContent = clock(all);
+  const may = () => now !== 'title' && now !== 'settings', low = (e) => e.clientY > innerHeight - (barOn ? 96 : 72);
+  addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || dragging) return; if (low(e) && may()) show(true); else if (barOn) later(500); }); document.addEventListener('mouseleave', () => { if (barOn) later(500); });
+  i.oninput = () => { dragging = true; say(beat()); go(beat(), false); }; i.onchange = () => { dragging = false; i.blur(); go(beat(), true); later(1800); }; i.onkeydown = (e) => e.stopPropagation();
+  return { at: (b) => { if (barOn && !dragging) { i.value = Math.round((b - a) / (z - a) * 1000); say(b); } }, edge: (e) => { if (e.pointerType === 'mouse' || !may() || e.clientY < innerHeight - 26) return false; show(true); later(4000); return true; } };
+}
+// a quiet passage was touched: for a moment the way past it is offered
+let offered = 0;
+export function skippable() { document.body.classList.add('skip'); clearTimeout(offered); offered = setTimeout(() => document.body.classList.remove('skip'), 3200); }
 export function show(name) {
   if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); seekAt(on.where ? on.where() : 0); } songSay();
