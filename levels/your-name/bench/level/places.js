@@ -19,6 +19,8 @@ import { comet, drown } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
+import { crag } from 'places/crag.js';
+import { midline } from 'places/land.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
@@ -42,6 +44,7 @@ const SHOW = {
   wet: [{ id: 'wet', len: 16, keys: [[0, ...light.mist]], build: (W, a, b) => rim(W, a, b, { rain: true }) }],
   room: [{ id: 'room', len: 24, keys: [[0, ...light.room]], build: (W, a, b) => room(W, a, b) }],
   duo: [['noon', 'back', 'uniform', 'uniform'], ['gold', 'reach', 'night', 'dusk'], ['twilight', 'reach', 'night', 'dusk'], ['spring', 'turn', 'adult', 'suit'], ['hush', 'run', 'night', 'dusk'], ['noon', 'wave', 'uniform', 'uniform'], ['festival', 'up', 'yukata', 'boy'], ['winter', 'umbrella', 'coat', 'suit']].map(([l, pose, hers, his]) => ({ id: l + pose, len: 14, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 7); way(W, a, b, { kind: 'stone' }); const p = posAt(a + 5), at = (o, d, r, ry) => { o.scale.setScalar(2.1); W.add(o, p.x + d - r, p.z + d + r, { ry }); if (o.userData.step) W.each((q) => o.userData.step(q * 2)); }, face = pose === 'reach'; at(mitsuha({ look: hers, pose }), 7, 5, face ? -0.78 : 0.78); at(taki({ look: his, pose }), 7, -5, face ? 2.35 : 0.78); } })),
+  crag: [['noon', 'grey', 11], ['gold', 'ochre', 14], ['hush', 'grey', 10], ['mist', 'dark', 16], ['twilight', 'brown', 12]].map(([l, stone, h], i) => ({ id: l + stone, len: 14, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 7, 0x6a7a4c); way(W, a - 2, b + 2, { kind: 'asphalt' }); const L = midline(a - 4, b + 4); crag(W, (u) => L.bank(u, -12.5), a - 4, b + 4, { h, stone, seed: i + 1 }); } })),
   long: [{ id: 'long', len: 94, keys: [[0, ...light.festival]], build: (W, a, b) => town(W, a, b, { time: 'festival', lake: b - 6 }) }],
 };
 const list = SHOW[new URLSearchParams(location.search).get('show') || 'tokyo'] || SHOW.tokyo; let at = 0;
