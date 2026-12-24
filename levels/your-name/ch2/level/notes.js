@@ -40,7 +40,7 @@ const ROUND = () => canvasTex(2048, 512, (g) => {
 export function* notes(W, b0, b1) {
   const L = midline(b0, b1, { w: 4 }), A = L.mid(b0), B = L.mid(b1), len = Math.hypot(B.x - A.x, B.z - A.z), E = [(B.x - A.x) / len, (B.z - A.z) / len], RY = Math.atan2(E[0], E[1]), per = len / (b1 - b0), r = rng(8);
   const at = (b, s) => ({ x: A.x + E[0] * (b - b0) * per - E[1] * s, z: A.z + E[1] * (b - b0) * per + E[0] * s }), put = (o, b, s, ry = 0, y = 0, more = {}) => { const q = at(b, s); return W.add(o, q.x, q.z, { y, ry: RY + ry, ...more }); }, m = at((b0 + b1) / 2, 0);
-  const desk = mesh(new THREE.PlaneGeometry(420, 420).rotateX(-PI / 2), groundMat(PAGE([A.x, A.z], E), { colour: 0xffffff, name: 'note page' }), 0, -0.02, 0, false); desk.receiveShadow = true; desk.name = 'notebook'; W.add(desk, m.x, m.z); way(W, b0 - 0.5, b1 + 4, { kind: 'light', tint: 0xf2b21e });
+  const desk = mesh(new THREE.PlaneGeometry(420, 420).rotateX(-PI / 2), groundMat(PAGE([A.x, A.z], E), { colour: 0xffffff, name: 'note page' }), 0, -0.02, 0, false); desk.receiveShadow = true; desk.name = 'notebook'; W.add(desk, m.x, m.z); way(W, b0 - 0.5, b1 + 4, { kind: 'light', tint: 0xf2b21e, inlay: false });
   const wall = mesh(new THREE.CylinderGeometry(150, 150, 110, 64, 1, true), new THREE.MeshBasicMaterial({ map: ROUND(), side: THREE.BackSide, fog: false }), 0, 0, 0, false); wall.name = 'the two rooms'; W.add(wall, m.x, m.z, { y: 38, ry: RY }); yield;
   // the telephones, in turn hers and his, a little turned in toward whoever comes along
   const Q = []; for (let b = b0 + 3.4, i = 0; b < b1 - 1.5; b += 2.9, i++) { const s = i % 2 ? 1 : -1, o = phone(i % 2, 1 + (i >> 1)); put(o, b, s < 0 ? -15.5 : 24, PI + s * 0.52, -0.2, { solid: true }); Q.push([b, o]); if (i % 3 === 2) yield; }
