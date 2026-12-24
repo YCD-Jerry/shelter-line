@@ -14,8 +14,8 @@ const wave = (x, z, k, s = 0) => 0.5 + 0.25 * sin(x * k + s + sin(z * k * 0.7 + 
 export const MAP = {
   life: LIFE,
   lake: { s: 0, r: 425, R: 360, y: -24 },                 // (across: 400 real metres; seen from the lane it fills the picture from side to side)
-  second: { s: -222, r: 12, R: 140 },                     // (where it came down: the shrine, her house, a third of the lane. It breaks into the old lake: a big round and a small one, joined. The school stays, on its edge)
-  lane: { from: -600, to: 430, wide: 13 },
+  second: { s: -462, r: 100, R: 420 },                    // (where it came down: the shrine, her house, half the lane. LARGER than the old lake, and broken into it: two rounds joined, like a gourd. The school stays, on its edge)
+  lane: { from: -1110, to: 430, wide: 13 },
   shrine: { s: -92, r: -8.6 },                             // (the foot of its steps; the great gate stands over the lane 6 m before)
   school: { s: -34, r: 34 }, bank: { s: -6, r: 27 },
   hall: { s: 66, r: -17.4 },                               // (the town hall, up eight steps)
@@ -35,7 +35,7 @@ export const bluff = (s, r) => smooth((10 - tongue(s, r)) / 14) * smooth((388 - 
 // from the wall on the hill's side down to the water: the lane, and four terraces under it
 export const terrace = (r) => { if (r < 0) { const u = -r; return u < 8.4 ? 0 : 2.3 * smooth((u - 9.2) / 0.5) + 0.24 * max(0, u - 17); } return r < 7.6 ? 0 : -4 * smooth((r - 7.6) / 3.8) - 4 * smooth((r - 22) / 3) - 4.5 * smooth((r - 36) / 3.5) - 5 * smooth((r - 50) / 4) - 5 * smooth((r - 61) / 5); };
 
-const CELL = 12, S0 = -960, R0 = -640, NS = 161, NR = 192; let made = null;
+const CELL = 12, S0 = -1200, R0 = -640, NS = 181, NR = 192; let made = null;
 const river = course(MAP.valley, 4), floor = (q) => -19 + 0.022 * max(0, q.s - 30), half = (q) => 62 - 26 * smooth(q.s / 420);
 // a generator: a second's work, done once
 export function* survey() {
@@ -53,7 +53,7 @@ export function ground(s, r, gone = false) {
   const e = max(-20 - r, r - 60, MAP.lane.from - 10 - s, s - MAP.lane.to - 10); if (e < 34) y = lerp(terrace(r), y, smooth(e / 34));
   // the bluff: washed down in gullies, its foot in the water
   const b = bluff(s, r); if (b > 0 && d < 40) { const g = 1 - abs(2 * wave(s + r * 0.4, 3, 0.21, 2) - 1), t = clamp((d - 1.5 * g) / (10 + 4 * g)); y = lerp(y, lerp(K.y - 1, max(y, BL.top - 1), Math.pow(t, 0.8)), b); }
-  if (gone) { const d2 = hypot(s - K2.s, r - K2.r) - K2.R + 0.7 * edge(s + 40, r); if (d2 < 26) y = lerp(min(y, K.y + 1 + max(0, d2) * 1.0), y, smooth(d2 / 26)) + 3.0 * Math.exp(-(((d2 - 14) / 7) ** 2)); if (d2 < 0) y = K.y - min(9, -d2 * 0.35); }
+  if (gone) { const d2 = hypot(s - K2.s, r - K2.r) - K2.R + 0.7 * edge(s + 40, r); if (d2 < 170) y = lerp(min(y, K.y + 1 + 0.34 * max(0, d2) + 5 * smooth(d2 / 9) * wave(s, r, 0.05, 6)), y, smooth((d2 - 20) / 150)) + 2.4 * Math.exp(-(((d2 - 14) / 7) ** 2)); if (d2 < 0) y = K.y - min(9, -d2 * 0.35); }
   if (d < 0) y = min(y, K.y - 0.6 - min(8, -d * 0.35)); else if (!b) { const e = gone ? shore(s, r, true) : d; if (e > 0) y = max(y, K.y + min(1.2, e * 0.3)); } return y;
 }
 // ---- what stands on it. Lists, always the same: whoever draws the town takes its houses and its woods from here
@@ -63,20 +63,22 @@ const ROWS = [[-15.5, 15, 1], [-31, 21, 1], [17, 13, -1], [31, 16, 1], [44, 17, 
 // hamlets further off: s, r, how many, how wide
 const HAMLETS = [[352, 352, 14, 44], [430, 420, 14, 50], [-402, 400, 24, 62], [-404, 520, 12, 48], [20, 838, 26, 60], [120, 815, 12, 36], [-90, 828, 12, 40], [10, 960, 14, 44], [330, 104, 14, 46], [-330, 112, 14, 46]];
 let HOMES = null, near = null;
+// the edge of the second water on the near side of the lane, r metres to its right
+export const brink = (r = 0) => K2.s - Math.sqrt(K2.R ** 2 - (r - K2.r) ** 2);
 export const flat = (s, r) => abs(ground(s + 7, r) - ground(s - 7, r)) + abs(ground(s, r + 7) - ground(s, r - 7));      // how much it falls over the size of a house
 // every house: { s, r, y, ry (0: its front looks along +s, turning toward +r), row }
 export function homes(gone = false) {
   if (!HOMES) { const q = rnd(77), L = [], P = MAP, far = (s, r, d) => L.every(h => hypot(h.s - s, h.r - r) > d), put = (s, r, ry, row, d) => { if (shore(s, r) < 9 || !far(s, r, d) || hypot(s - P.school.s, r - P.school.r) < 42 || r < 0 && (abs(s - P.shrine.s) < 11 || abs(s - P.hall.s) < 20) || abs(s - P.station.s) < 40 && abs(r - P.station.r) < 13) return; L.push({ s, r, y: ground(s, r), ry, row }); };
     ROWS.forEach(([r, step, face], i) => { for (let s = -415 + q() * step; s < 415; s += step * (0.95 + q() * 0.5 + (q() < (abs(s) > 230 ? 0.55 : 0.2) ? 1.3 : 0))) put(s, r + (q() - 0.5) * 2.4, face * PI / 2 + (q() - 0.5) * 0.16, i, 13.2); });
     HAMLETS.forEach(([s, r, n, w], i) => { for (let k = 0, got = 0; k < n * 14 && got < n; k++) { const a = q() * 2 * PI, d = Math.sqrt(q()) * w, x = s + cos(a) * d * 1.3, z = r + sin(a) * d, m = L.length; if (shore(x, z) < 12 || flat(x, z) > 7) continue; put(x, z, atan2(K.r - z, K.s - x) + (q() - 0.5) * 0.5, 10 + i, 17); if (L.length > m) got++; } }); HOMES = L; near = new Map(); for (const h of L) { const k = Math.round(h.s / 20) * 4096 + Math.round(h.r / 20); near.set(k, [...(near.get(k) || []), h]); } }
-  return gone ? HOMES.filter(h => hypot(h.s - K2.s, h.r - K2.r) > K2.R * 2.2 && shore(h.s, h.r, true) > 20) : HOMES;
+  return gone ? HOMES.filter(h => hypot(h.s - K2.s, h.r - K2.r) > K2.R + 170 && shore(h.s, h.r, true) > 20) : HOMES;
 }
 const home = (s, r) => { let d = 99; const a = Math.round(s / 20), b = Math.round(r / 20); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const h of near.get((a + i) * 4096 + b + j) || []) d = min(d, hypot(h.s - s, h.r - r)); return d; };
 const lat = new Float32Array(4096), lr = rnd(41); for (let i = 0; i < 4096; i++) lat[i] = lr();
 const patch = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = (p, q) => lat[((p & 63) << 6) | (q & 63)]; return lerp(lerp(a(i, j), a(i + 1, j), f), lerp(a(i, j + 1), a(i + 1, j + 1), f), g); };
 // what grows there: 0 nothing, 1 broad crowns, 2 cedars, 3 rice and gardens. No hill of Itomori is bald
 export function grows(s, r, gone = false) {
-  homes(); const d = shore(s, r, gone); if (d < 3) return 0; if (gone && hypot(s - K2.s, r - K2.r) < K2.R * (1.22 + 0.5 * patch(s * 0.02 + 5, r * 0.02))) return 0; const along = s > MAP.lane.from && s < MAP.lane.to; if (along && r > -9 && r < 9) return 0; if (home(s, r) < 9.5) return 0;
+  homes(); const d = shore(s, r, gone); if (d < 3) return 0; if (gone && hypot(s - K2.s, r - K2.r) < K2.R + 30 + 70 * patch(s * 0.02 + 5, r * 0.02)) return 0; const along = s > MAP.lane.from && s < MAP.lane.to; if (along && r > -9 && r < 9) return 0; if (home(s, r) < 9.5) return 0;
   if (hypot(s - MAP.school.s, r - MAP.school.r) < 30 || r < 0 && r > -32 && (abs(s - MAP.shrine.s) < 5 || abs(s - MAP.hall.s) < 14)) return 0;
   if (d < 15 && bluff(s, r) > 0.4) return 0; const n = patch(s * 0.011, r * 0.011) * 0.7 + patch(s * 0.03 + 9, r * 0.03) * 0.3, m = wave(s, r, 0.055, 9);
   if (along && s > -440 && r > -40 && r < 66 || home(s, r) < 22) return m > 0.62 ? 1 : m < 0.24 ? 2 : m < 0.44 ? 3 : 1;
