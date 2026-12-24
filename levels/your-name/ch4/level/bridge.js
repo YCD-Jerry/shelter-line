@@ -1,4 +1,4 @@
-// The footbridge in the rain. He goes one way, she comes the other way, and they pass at beat `pass`. Under it run two
+// The footbridge on a winter morning, thin snow falling. He goes one way, she comes the other way, and they pass at beat `pass`. Under it run two
 // rivers of lamps: white ones that come, red ones that go. One thing to look at: the other line.
 import * as THREE from 'three';
 import { Kit, craft, box, rbox, mesh, once, rng, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
@@ -7,7 +7,8 @@ import { way } from 'places/way.js';
 import { wetMat, ASPHALT, PAVING, towers, stripes, umbrella } from 'places/city.js';
 import { shop, SHOPS } from 'places/shops.js';
 import { crowd } from 'places/people.js';
-import { motes, rain } from 'places/air.js';
+import { motes } from 'places/air.js';
+import { groundMat } from 'engine/ground.js';
 import { makeStreetLamp } from 'models/street.js';
 import { band, bar } from './band.js';
 
@@ -31,8 +32,8 @@ function traffic(W, L, B0, B1) {
 export function* footbridge(W, B0, B1, { pass = 37, seed = 21 } = {}) {
   const L = midline(B0, B1, { w: 3 }), r = rng(seed), a = B0 - 5, e = B1 + 9;
   // ---- the deck: wet slabs, a kerb, a fascia; pillars under it
-  band(W, L, a, e, [[-HALF, 0], [HALF, 0]], wetMat(PAVING, { colour: 0x6c7488, wet: 0.34, name: 'deck' }), { name: 'deck' });
-  way(W, B0, B1, { kind: 'city', y: 0.03 }); yield;
+  band(W, L, a, e, [[-HALF, 0], [HALF, 0]], wetMat(PAVING, { colour: 0x747c8e, wet: 0.2, name: 'deck' }), { name: 'deck' });
+  way(W, B0 - 2.5, B1 + 6, { kind: 'city', y: 0.05 }); yield;
   const steel = new THREE.MeshStandardMaterial({ color: IRON, roughness: 0.55, metalness: 0.2 }), pale = new THREE.MeshStandardMaterial({ color: 0xaab2bd, roughness: 0.85 });
   for (const s of [-1, 1]) band(W, L, a, e, s < 0 ? [[-HALF - 0.4, -1.5], [-HALF - 0.4, 0.22], [-HALF, 0.22], [-HALF, 0]] : [[HALF, 0], [HALF, 0.22], [HALF + 0.4, 0.22], [HALF + 0.4, -1.5]], pale, { name: 'deck edge' });
   // the railing: a round top rail, a thinner one under it, uprights. A wall, everywhere in these four chapters
@@ -52,8 +53,11 @@ export function* footbridge(W, B0, B1, { pass = 37, seed = 21 } = {}) {
   const F = [], U = [[], [], [], []]; for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, b = B0 - 1 + r() * (B1 - B0 + 6), q = L.bank(b, s * (8.2 + r() * 0.5)); if (W.gap(q.x, q.z) < 2.7 || F.some(f => Math.hypot(f[0] - q.x, f[1] - q.z) < 2.7) || !W.clear(q.x, q.z, { hw: 1.2, H: 3.9 })) continue; F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), 0, 0.84]); U[i % 4].push([q.x + 0.3, 0.62, q.z + 0.2, r() * TAU, 0.86]); }
   crowd(W, F, { seed: 4 }); [0x5a6f94, 0xe9edf2, 0xd8a24c, 0x3f4c66].forEach((col, i) => { const u = umbrella({ colour: col, seed: i + 1 }); u.children[0].scale.set(1, 1, 1); u.rotation.z = 0; if (U[i].length) W.many(u, U[i]); });
   for (let b = B0 + 2, i = 0; b < B1 + 4; b += 4.5, i++) { const s = i % 2 ? 1 : -1, q = L.bank(b, s * 9.1); if (W.gap(q.x, q.z) < 2.2) continue; W.add(makeStreetLamp({ light: true }), q.x, q.z, { ry: q.ry, solid: [0.5, 0.5] }); W.lamp(q.x, q.z, { colour: 0xffd8a0, reach: 8, k: 0.8, on: true }); } yield;
-  // ---- the rain; a tap is a ring in it; and where they pass the two rings run through each other
-  rain(W, { n: 1300, op: 0.42, len: 1.0 }); const air = motes(W, { colour: 0xe4f2ff, seed: 3, size: 0.08, op: 0.7, n: 20, up: 2.2, add: false });
+  // ---- the snow: thin, torn at the edges, along both kerbs and on the rail; a tap is a ring in it; and where they pass the two rings run through each other
+  { const m = groundMat('{ float n = gN(p * 0.55) * 0.55 + gN(p * 1.9) * 0.3 + gN(p * 6.5) * 0.15; if (n < 0.44) discard; c = mix(vec3(0.62, 0.72, 0.88), vec3(0.95, 0.97, 1.0), smoothstep(0.44, 0.53, n)); rough = 0.85; }', { colour: 0xffffff, name: 'snow on the deck' }); m.side = THREE.DoubleSide;
+    for (const s of [-1, 1]) { band(W, L, a, e, s < 0 ? [[-HALF, 0.035], [-6.2, 0.035]] : [[6.2, 0.035], [HALF, 0.035]], m, { name: 'snow' }); band(W, L, a, e, s < 0 ? [[-70, DEEP + 0.28], [-24, DEEP + 0.28]] : [[24, DEEP + 0.28], [70, DEEP + 0.28]], m, { name: 'snow' }); }
+    band(W, L, a, e, bar(-HALF - 0.12, 1.45, 0.13, 0.07), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9 }), { name: 'snow on the rail' }); band(W, L, a, e, bar(HALF + 0.12, 1.45, 0.13, 0.07), new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9 }), { name: 'snow on the rail' }); }
+  motes(W, { colour: 0xffffff, seed: 9, size: 0.14, op: 0.95, drift: [1.4, -1.7, 0.5], n: 560, store: 1, add: false }); const air = motes(W, { colour: 0xffffff, seed: 3, size: 0.10, op: 0.8, n: 20, up: 2.2, add: false });
   for (const q of corners(B0 + 0.4, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: 0xdcecff, power: 0.75, y: 0.06 }); W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.2, q.z, 16); }); }
   const p = L.bank(pass, 0), red = ring(W, p.x - 1.4, p.z + 1.4, { R: 15, colour: 0xff6a5a, power: 1.1, y: 0.07, secs: 2.4 }), blue = ring(W, p.x, p.z, { R: 15, colour: 0x6ab0ff, power: 1.1, y: 0.07, secs: 2.4 }); W.at(pass, () => { red.go(); blue.go(); });
 }

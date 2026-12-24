@@ -30,7 +30,7 @@ const YEAR = [
 export function* twin(W, B0, B1, { seed = 33 } = {}) {
   const L = midline(B0, B1, { w: 2 }), r = rng(seed), c = L.mid((B0 + B1) / 2), part = (B1 - B0) / 4, seen = [], half = (b) => b >= B0 && b < B1 ? Math.floor((b - B0) / part) : b < B0 ? 0 : 3;
   const g = mesh(new THREE.PlaneGeometry(520, 520).rotateX(-PI / 2), wetMat(ASPHALT, { colour: 0x5c6678, wet: 0.42, name: 'twin' }), 0, 0, 0, false); g.name = 'street'; W.add(g, c.x, c.z);
-  way(W, B0, B1, { kind: 'city', y: 0.03 }); for (const o of way(W, B0, B1, { kind: 'asphalt', tint: 0x7c8494, inlay: false, y: 0.026, name: 'her way' })) { o.position.x -= ACROSS; o.position.z += ACROSS; } yield;
+  way(W, B0 - 2.5, B1 + 6, { kind: 'city', y: 0.03 }); for (const o of way(W, B0, B1, { kind: 'asphalt', tint: 0x7c8494, inlay: false, y: 0.026, name: 'her way' })) { o.position.x -= ACROSS; o.position.z += ACROSS; } yield;
   // ---- the pavements outside; between the streets a long bed for the trees, broken where one can cross
   const slab = wetMat(PAVING, { colour: 0xa9a7a6, wet: 0.3, name: 'twin pavement' }), out = SIDE + 8.8; band(W, L, B0 - 8, B1 + 10, [[-60, 0.24], [-9.15, 0.24], [-8.8, 0.2], [-8.8, 0]], slab, { name: 'pavement' }); band(W, L, B0 - 8, B1 + 10, [[out, 0], [out, 0.2], [out + 0.35, 0.24], [out + 60, 0.24]], slab, { name: 'pavement' });
   const cross = [B0, B0 + part, B0 + 2 * part, B0 + 3 * part, B1], soil = new THREE.MeshStandardMaterial({ color: 0x5d6b46, roughness: 1 }), kerb = new THREE.MeshStandardMaterial({ color: 0xc9cbd0, roughness: 0.8 });

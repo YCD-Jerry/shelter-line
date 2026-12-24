@@ -5,17 +5,19 @@ import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from './bridge.js';
 import { twin } from './twin.js';
 import { trains } from './cars.js';
-import { echoes } from './echo.js';
+import { school } from './school.js';
 import { comet } from 'places/comet.js';
 import { motes } from 'places/air.js';
-import { knot } from 'places/touches.js';
+import { knot, someone } from 'places/touches.js';
+import { way } from 'places/way.js';
+import { midline } from 'places/land.js';
 import { OTHERS } from 'engine/two.js';
 import { posAt, STOP } from 'engine/path.js';
-// the footbridge: rain that is still falling, a low grey sky, and nothing on the ground as bright as the way
-const [R, RF] = light.rain, wetDay = [{ ...R, sun: { ...R.sun, k: 2.6, line: 3.6 }, sky: 0xa6b8d2, ground: 0x59627a, hemi: 0.72, air: 0xb4c4d6, top: 0x7f96b4, exposure: 1.0, sat: 1.0, con: 1.22, fog: [60, 380], film: { ...R.film, zen: 0x6d88ac, mid: 0x93aac6, hor: 0xc2d0de, lit: 0xdde6ee, litK: 1.05, sh: 0x8699b4, sunE: 0.2, cum: 0.9, high: 1, flare: 0 } }, { ...RF, cloud: 0 }];
+// the footbridge: a winter morning without a sun, thin snow, and nothing on the ground as bright as the way
+const [N, NF] = light.winter, grey = [{ ...N, sun: { ...N.sun, k: 2.8, line: 3.8 }, sky: 0xaebdd6, ground: 0x666e80, hemi: 0.72, air: 0xc6d2e0, top: 0x8fa4c0, exposure: 1.02, con: 1.22, fog: [60, 380], film: { ...N.film, zen: 0x7f98b8, mid: 0xa4b6ce, hor: 0xd2dce6, sunE: 0.1, cum: 0.7, high: 1, flare: 0 } }, { ...NF, cloud: 0 }];
 
 // the comet's light has not gone yet: there is nothing in the picture but the line. It clears from close by outward
-const [N, NF] = light.winter, veil = (fog, k) => ({ ...N, air: 0xffffff, top: 0xffffff, sky: 0xffffff, hemi: 1.1, exposure: 1.16, sat: 0.9, fog, film: { ...N.film, zen: 0xffffff, mid: 0xffffff, hor: 0xffffff, lit: 0xffffff, sh: k, sunE: 0, cum: 0, high: 0, flare: 0 } });
+const veil = (fog, k) => ({ ...N, air: 0xffffff, top: 0xffffff, sky: 0xffffff, hemi: 1.1, exposure: 1.16, sat: 0.9, fog, film: { ...N.film, zen: 0xffffff, mid: 0xffffff, hor: 0xffffff, lit: 0xffffff, sh: k, sunE: 0, cum: 0, high: 0, flare: 0 } });
 const white = [veil([2, 13], 0xffffff), { ...NF, cloud: 0 }], thin = [veil([14, 90], 0xf4f7fb), { ...NF, cloud: 0 }];
 
 function whiteout(W) {
@@ -24,27 +26,27 @@ function whiteout(W) {
   W.add(far, 0, 0); W.each(b => { far.visible = b < 10.5; if (!far.visible) return; const p = posAt(Math.max(b, -4)); far.position.set(p.x, 60, p.z); far.material.opacity = 1 - ease.inOut(Math.min(1, Math.max(0, (b - 2) / 8))); });
 }
 
+// two places meet in the middle of a street: the way goes on past the seam on both sides of it, so that it never ends in the picture
+const on = (W, b0, b1) => { if (b0 > -4) way(W, b0 - 2.5, b0, { kind: 'city', y: 0.03 }); if (b1 < STOP) way(W, b1, b1 + 6, { kind: 'city', y: 0.03 }); };
+const [M, MF] = light.morning, ride = [{ ...M, exposure: 1.0, con: 1.36 }, MF];              // the morning of the two trains
+const city = function* (W, b0, b1, time) { yield* tokyo(W, b0, b1, { time, w: 2 }); on(W, b0, b1); };
+
 export const PLACES = [
-  { id: 'winter', from: -4, keys: [[-4, ...white], [0, ...white], [5, ...thin], [11, ...light.winter]], *build(W) { yield* tokyo(W, -4, 28, { time: 'winter', w: 2 }); whiteout(W); } },
-  { id: 'bridge', from: 28, early: true, keys: [[28, ...wetDay]], build: (W) => footbridge(W, 28, 48) },
+  { id: 'winter', from: -4, keys: [[-4, ...white], [0, ...white], [5, ...thin], [11, ...light.winter]], *build(W) { yield* city(W, -4, 28, 'winter'); whiteout(W); } },
+  { id: 'bridge', from: 28, early: true, keys: [[28, ...grey]], build: (W) => footbridge(W, 28, 48) },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], build: (W) => twin(W, 48, 72) },
-  // the winter street again, without her. He sings it twice: the second time the evening turns into that other evening on the
-  // rim, for as long as it lasts, and more of what is lost stands up at the side of the way
-  { id: 'snow', from: 72, early: true, keys: [[72, ...light.evening], [88, ...light.evening], [92, ...light.twilight], [99, ...light.twilight], [104, ...light.evening]], *build(W) {
-    yield* tokyo(W, 72, 112, { time: 'winter', w: 2 }); motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.6, -1.9, 0.6], n: 620, store: 1, add: false });
-    echoes(W, 72, 112, [[74, 'house', 3.2, -12, 1.5], [78, 'home', 3.2, 12, 1.5], [83, 'house', 3, 12, 1.4], [87.5, 'gate', 3.5, 0, 1.6], [90, 'home', 3.4, -12, 1.5], [92, 'house', 3.6, 12, 1.5], [94.5, 'house', 3.4, -12, 1.5], [97.5, 'gate', 3.5, 0, 1.7], [99.5, 'home', 3.4, 12, 1.4], [107, 'gate', 3.5, 0, 1.0]]); comet(W, { come: 101, gone: 106 });
+  // he keeps going back to the old papers about that town (school.js): evening, then night, and what they say in lamps
+  { id: 'papers', from: 72, early: true, keys: [[72, ...light.evening], [77, ...light.evening], [83, ...light.afterglow], [90, ...light.cityNight]], *build(W) {
+    yield* city(W, 72, 112, 'winter'); motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.6, -1.9, 0.6], n: 620, store: 1, add: false }); comet(W, { come: 81, split: 84.5, hit: 88, gone: 88.4, head: [0.72, 0.2], drift: 0.1 }); yield* school(W, 72, 112, { leave: 78, hit: 88, full: 109 });
   } },
-  // eight years of the same windows: what stands up is fainter each time, and at last nothing does
+  // and he still does not know whom he is looking for. Three times there is a red cord in the crowd, and three times it is somebody else
   { id: 'night', from: 112, early: true, keys: [[112, ...light.cityNight]], *build(W) {
-    yield* tokyo(W, 112, 148, { time: 'night', w: 2 }); echoes(W, 112, 148, [[115, 'house', 3.4, 12, 1.1], [121, 'home', 3.4, -12, 0.8], [128, 'gate', 3.6, 0, 0.5], [135, 'home', 3.4, 12, 0.28]], { colour: 0xffd8a8 });
+    yield* city(W, 112, 148, 'night'); const L = midline(112, 148, { w: 2 }); for (const [b, r] of [[119, 9.7], [128, -9.7], [137, 9.7]]) { const q = L.bank(b, r); someone(W, q.x, q.z, q.ry, b - 1.5); W.lamp(q.x, q.z, { colour: 0xffd0a0, reach: 5, k: 1.1, on: true }); }
   } },
-  { id: 'trains', from: 148, early: true, keys: [[148, ...light.evening]], build: (W) => trains(W, 148, 176) },
-  // the same street a third time, in the spring: now it stays
-  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) {
-    yield* tokyo(W, 176, 200, { time: 'spring', w: 2 }); echoes(W, 176, 200, [[177.5, 'gate', 4, 0, 0.9], [181.5, 'gate', 4, 0, 0.9], [185.5, 'gate', 4, 0, 1], [189.5, 'gate', 4, 0, 1], [193, 'gate', 4, 0, 1.1]], { keep: true, colour: 0xff9a50 });
-  } },
+  { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], build: (W) => trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }) },
+  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], build: (W) => city(W, 176, 200, 'spring') },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
-    yield* stairs(W, 200, STOP, { time: 'spring', w: 2 });
+    yield* stairs(W, 200, STOP, { time: 'spring', w: 2 }); on(W, 200, STOP);
     const o = OTHERS[OTHERS.length - 1].pts, [p, q] = o.slice(-2), d = Math.hypot(q.x - p.x, q.z - p.z), blue = { x: q.x - (q.x - p.x) / d * 0.4, z: q.z - (q.z - p.z) / d * 0.4 };
     knot(W, posAt(STOP), blue, STOP + 3);
   } },
