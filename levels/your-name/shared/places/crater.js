@@ -14,11 +14,12 @@ import { paintedTree } from './woods.js';
 import { farTree, farFir } from './far.js';
 import { water, cloudSea } from '../engine/skies.js';
 import { shintai } from './shintai.js';
+import { reflects } from '../engine/mirror.js';
 import { way } from './way.js';
 import { motes, rain } from './air.js';
 
 export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth = false } = {}) {
-  const { W, midline, corners, posAt, B0, B1, t, every } = own(world, b0, b1, 72), wet = time === 'rain', fall = time === 'autumn';
+  const { W, midline, corners, posAt, B0, B1, t, every } = own(world, b0, b1, 72), wet = time === 'rain', fall = time === 'autumn', HOUR = wet ? 'rain' : fall ? 'autumn' : 'summer';
   const r = rng(72), L = midline(B0, B1, { w: 4 }), HOP = posAt(B0 + over), C = L.bank(B1 + 1.7, 2), F = Math.max(1, (B1 - B0) / 15), m0 = L.mid((B0 + B1) / 2 + 3);        // (F: a longer stay, a wider bowl)
   const far = (x, z) => (Math.hypot(x - m0.x, z - m0.z) + 9 * (wave(x, z, 0.045, 3) - 0.5)) / F + 8;
   // the brook runs across under the jump and widens into still water on both sides; round the rock lies a whole pond: the tree stands in the middle of water, and the way goes over to it on a strip of grass
@@ -30,7 +31,7 @@ export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth =
   const GREEN = new THREE.Color(fall ? 0x9a9a3e : 0x6faa3c), SUN = new THREE.Color(fall ? 0xd0a848 : 0xa6c24e), BLUE = new THREE.Color(fall ? 0xa8682f : 0x3f8a5c), ROCK = new THREE.Color(0x927c69), MUD = new THREE.Color(0x7c7a50), WET = new THREE.Color(0x3f7a56);
   const tone = (x, z, c) => { const h = Hq(x, z), sl = Math.abs(Hq(x + 3, z) - h) + Math.abs(Hq(x, z + 3) - h), p = pool(x, z); c.copy(GREEN).lerp(BLUE, smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(SUN, smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)); if (wet) c.lerp(WET, 0.35); return c.lerp(ROCK, 0.9 * smooth((d2(x, z) - 82 + 3 * wave(x, z, 0.21, 4)) / 3) * (1 - smooth((d2(x, z) - 97.5) / 2))).lerp(ROCK, 0.75 * smooth((sl - 4.6 + 2.6 * (wave(x, z, 0.17, 8) - 0.5)) / 1.8)).lerp(MUD, 0.8 * (1 - smooth((p + 0.2) / 1.1))); };
   const S = 330 * (0.35 + 0.65 * F), x0 = m0.x - S / 2, z0 = m0.z - S / 2; sheet(W, { x0, z0, w: S, d: S, step: 1.7 * Math.sqrt(F), h: Hq, tone, mat: swardMat(CRAG), name: 'crater floor' }); yield;
-  const wat = water(210 * F, 210 * F, { deep: wet ? 0x3a6a6c : 0x2a6a80, clear: 0.35, ripple: wet ? 0.05 : 0.03, name: 'brook' }); W.add(wat, m0.x, m0.z, { y: -0.34 });
+  const wat = water(210 * F, 210 * F, { deep: wet ? 0x3a6a6c : 0x2a6a80, clear: 0.35, ripple: wet ? 0.05 : 0.03, name: 'brook', mirror: 0.85 }); W.add(wat, m0.x, m0.z, { y: -0.34 });
   // over water the way goes on flat stones, else it is trodden earth
   { let a = B0, on = false; for (let b = B0; b <= B1 + 0.01; b += 0.1) { const p = posAt(b), w = pool(p.x, p.z) < 1.4; if (w !== on || b > B1 - 0.05) { if (b - a > 0.05) way(world, a === B0 ? b0 : t(a), t(b), { kind: on ? 'stones' : 'earth' }); a = b; on = w; } } }
   const cs = cloudSea(760, { step: 7, high: 12 }); W.add(cs, m0.x, m0.z, { y: -21 - 26 * (F - 1) }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
@@ -38,7 +39,7 @@ export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth =
   // the walls of the bowl: crags where they are steep, thickets in the folds between, single trees along the edge
   { const K = [[], [], []], T = [[], [], []]; for (let i = 0; i < 4200; i++) { const a = r() * TAU, d = (59 + r() * 46) * F, x = m0.x + Math.cos(a) * d, z = m0.z + Math.sin(a) * d, q = L.loc(x, z); if (q.d < 30 || q.b < B0 + 4 && q.d < 60) continue; const y = Hq(x, z), sl = Math.hypot(Hq(x + 2, z) - y, Hq(x, z + 2) - y) / 2; if (sl > 0.62 && wave(x, z, 0.09, 3) > 0.6 && r() < 0.3) i < 1500 && K[i % 3].push([x, y - 1.2, z, r() * TAU, 0.5 + 1.3 * r() ** 2]); else if (wave(x, z, 0.07, 9) > 0.62 && d < 78 * F) T[i % 3].push([x, y - 0.5, z, r() * TAU, 0.36 + r() * 0.4]); }
     K.forEach((l, i) => W.many(makeBoulder({ size: 3.4, lies: 'moss', seed: 2 + i }), l, { shadow: false })); T.forEach((l, i) => W.many(i < 2 ? paintedTree(fall ? 'maple' : 'broad', i + 1, 9) : paintedTree('cedar', 1, 10), l, { shadow: false })); } yield;
-  const rock = shintai({ seed: 1, mouth }); W.add(rock, C.x, C.z, { y: 0 }); yield;
+  const rock = shintai({ seed: 1, mouth, hour: HOUR }), double = shintai({ hour: HOUR, light: true }); W.add(rock, C.x, C.z, { y: 0 }); W.add(double, C.x, C.z, { y: 0 }); double.visible = false; double.userData.double = true; double.name = 'the tree in the water'; double.traverse(m => { m.castShadow = false; }); reflects(world, [double], b0, b1); yield;
 
   // ---- grass, long away from the way; flowers in drifts of one colour
   const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]);
