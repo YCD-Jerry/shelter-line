@@ -11,6 +11,7 @@
 //     beside  a second train, moved by (-beside, +beside) in x and z, which is to the right (12.4; false: only this one). The other line: beside: -12.4
 //     part    from here on the second train falls back along its track and out of the picture (b1)
 //     riders  how many ride along in each of them, standing by the doors and under the handles (20)
+//     hold    [from, to]: only between these beats must the way keep its distance from the walls; the cars follow it more closely there
 //     seat, stripe      the colours of this one (blue, orange)      seat2, stripe2   of the other (red, yellow)
 //   Gives back { at(s, r), sOf(b), slip(b) }: a point s metres along the track and r to its right; where on it the line is; how far the second train has fallen back
 // Give the place a light of its own: light.morning by day, light.evening after dark.
@@ -35,11 +36,11 @@ const HALF = 7.5, T = 0.24, TOP = 3.62, ROOM = 3.2, GAP = 2.6, CAR = 28, SEAT = 
 // ---------------------------------------------------------------- where the cars stand
 // Straight cars of one length, laid so that the way keeps to the middle of them: from the far end backward, each at a small
 // angle to the last. A few hundred little steps downhill; the same beats give the same train every time
-function lay(a, e, exit) {
-  const Q = []; for (let b = a; b <= e + 1e-6; b += 0.05) Q.push(posAt(Math.max(START, b))); const A = Q[0], E = Q[Q.length - 1], D = Math.hypot(E.x - A.x, E.z - A.z), dx = (E.x - A.x) / D, dz = (E.z - A.z) / D;
+function lay(a, e, exit, hold) {
+  const Q = [], K = []; for (let b = a; b <= e + 1e-6; b += 0.05) { Q.push(posAt(Math.max(START, b))); K.push(!hold ? 1 : b < hold[0] || b > hold[1] ? 0.1 : 4); } K.reverse(); const A = Q[0], E = Q[Q.length - 1], D = Math.hypot(E.x - A.x, E.z - A.z), dx = (E.x - A.x) / D, dz = (E.z - A.z) / D;
   const q = Q.map(p => [(p.x - E.x) * dx + (p.z - E.z) * dz, (p.z - E.z) * dx - (p.x - E.x) * dz]).reverse(), n = Math.max(1, Math.round(D / CAR)), L = D / n, V = new Array(n + 1).fill(0), lim = HALF - ROOM, most = 0.26;
   const nodes = () => { let u = 0, r = V[0]; const N = [[u, r]]; for (let i = 1; i <= n; i++) { u -= Math.cos(V[i]) * L; r -= Math.sin(V[i]) * L; N.push([u, r]); } return N; };
-  const cost = () => { const N = nodes(); let s = exit ? 40 * Math.max(0, Math.abs(V[0]) - 0.9) ** 2 : 0, k = 0; for (const [u, r] of q) { while (k < n - 1 && u < N[k + 1][0]) k++; const d = (r - N[k][1]) * Math.cos(V[k + 1]) - (u - N[k][0]) * Math.sin(V[k + 1]), o = Math.max(0, Math.abs(d) - lim); s += o * o * 30 + d * d * 0.002; }
+  const cost = () => { const N = nodes(); let s = exit ? 40 * Math.max(0, Math.abs(V[0]) - 0.9) ** 2 : 0, k = 0; for (let i = 0; i < q.length; i++) { const [u, r] = q[i]; while (k < n - 1 && u < N[k + 1][0]) k++; const d = (r - N[k][1]) * Math.cos(V[k + 1]) - (u - N[k][0]) * Math.sin(V[k + 1]), o = Math.max(0, Math.abs(d) - lim); s += o * o * 30 * K[i] + d * d * 0.002; }
     for (let i = 2; i <= n; i++) { const w = V[i] - V[i - 1]; s += w * w * 100 + Math.max(0, Math.abs(w) - most) ** 2 * 2e5; } return s; };
   let best = cost(); for (const st of [0.3, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005]) for (let it = 0, on = true; on && it < 80; it++) { on = false; for (let i = 0; i <= n; i++) for (const g of [-1, 1]) for (const tail of [0, 1]) { const was = V.slice(); if (tail && i) for (let j = i; j <= n; j++) V[j] += g * st; else V[i] += g * st * (i ? 1 : 10); const s = cost(); if (s < best - 1e-6) { best = s; on = true; } else for (let j = 0; j <= n; j++) V[j] = was[j]; } }
   const N = nodes().map(([u, r]) => ({ x: E.x + dx * u - dz * r, z: E.z + dz * u + dx * r })).reverse(), turn = V.slice(1).reverse().map(v => Math.atan2(dx * Math.cos(v) - dz * Math.sin(v), dz * Math.cos(v) + dx * Math.sin(v)));
@@ -224,8 +225,8 @@ function night(W, K, inner, outer, headOf) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'lamps going by'; o.renderOrder = 3; W.add(o); return (head) => { const p = K.at(head); u.at.value.set(p.x, p.z, Math.sin(p.ry), Math.cos(p.ry)); };
 }
 
-export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, dazzle = 1, riders = 20, outside = {} } = {}) {
-  const day = time !== 'evening', BY = beside || 0, far = BY / S2, out = open === null ? B1 + 6 : open + 0.7, C = lay(B0 - 7, out, open !== null), K = track(C), sOf = (b) => { const p = posAt(Math.max(START, b)); return K.near(p.x, p.z); };
+export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, dazzle = 1, riders = 20, outside = {}, hold = null } = {}) {
+  const day = time !== 'evening', BY = beside || 0, far = BY / S2, out = open === null ? B1 + 6 : open + 0.7, C = lay(B0 - 7, out, open !== null, hold), K = track(C), sOf = (b) => { const p = posAt(Math.max(START, b)); return K.near(p.x, p.z); };
   const sw = held({ v: new THREE.Vector3(0, 0, 0) }), sway = { value: sw.v }, heads = []; for (let b = B0 - 3; b <= B1 + 3; b += 0.25) heads.push(sOf(b)); for (let i = 1; i < heads.length; i++) heads[i] = Math.max(heads[i], heads[i - 1]);
   const headAt = (b) => { const t = clamp((b - B0 + 3) * 4, 0, heads.length - 1.001), i = Math.floor(t); return heads[i] + (heads[i + 1] - heads[i]) * (t - i); };
   // the world outside runs back 10 metres a beat; before the door opens the train brakes
