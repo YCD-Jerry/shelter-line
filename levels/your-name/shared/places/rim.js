@@ -10,7 +10,8 @@ import { mesh, once, held } from 'models/core.js';
 import { planesGeo, rockFinish } from 'models/rocks.js';
 import { own, ring, wave, rng, clamp, smooth, lerp, PI, TAU, S2 } from './land.js';
 import { groundMat } from '../engine/ground.js';
-import { SKY, skyUniforms, cloudSea, water } from '../engine/skies.js';
+import { SKY, skyUniforms, water } from '../engine/skies.js';
+import { cloudSea, cloudLand } from '../engine/cloudsea.js';
 import { ranges } from './far.js';
 import { shintai } from './shintai.js';
 import { motes, rain } from './air.js';
@@ -48,9 +49,9 @@ const WEATHER = `{ vec3 gn = normalize(cross(dFdx(vGp), dFdy(vGp))); float steep
     vec3 g = c * (0.74 + 0.42 * gN(p * 0.19) + 0.30 * gN(p * 0.71)) * mix(vec3(0.78, 0.94, 0.94), vec3(1.16, 1.06, 0.78), gN(p * 0.06));
     c = mix(mix(top, wall, steep), g, green * (1.0 - 0.7 * steep)); rough = 0.95; }`;
 // Mist stands at the foot of the walls and creeps over the meadow, lit as the clouds are
-const MIST = `{ vec2 mq = vGp.xz * vec2(0.0105, 0.0135) + vec2(rT * 0.0035, 0.0) + 300.0; float t1 = gN(mq * 2.3 + 40.0), a = 0.62 * gN(mq + 0.35 * t1) + 0.26 * gN(mq * 3.1 + 0.8 * t1 + vec2(rT * 0.004, 9.0)) + 0.12 * gN(mq * 8.3 + vec2(rT * 0.01, vGp.y * 0.09));
-    float k = smoothstep(0.47, 0.80, a) * smoothstep(-9.0, -30.0, vGp.y + 7.0 * t1) * smoothstep(30.0, 90.0, length(vViewPosition)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(rHor, rLit, 0.15) * 0.94, k * rK); }`;
-const ground = (wet) => { const m = groundMat(WEATHER, { name: 'weathered', uniforms: { rT: SKY.t, rLit: SKY.lit, rHor: SKY.hor, rK: { value: wet ? 0.8 : 0.74 } } }), base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rT, rK; uniform vec3 rLit, rHor;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + MIST); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRun = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;'); }; return m; };
+const MIST = `{ float rLow = 0.85 * (1.0 - smoothstep(0.02, 0.20, rSun.y)); vec2 mq = vGp.xz * vec2(0.0105, 0.0135) + vec2(rT * 0.0035, 0.0) + 300.0; float t1 = gN(mq * 2.3 + 40.0), a = 0.62 * gN(mq + 0.35 * t1) + 0.26 * gN(mq * 3.1 + 0.8 * t1 + vec2(rT * 0.004, 9.0)) + 0.12 * gN(mq * 8.3 + vec2(rT * 0.01, vGp.y * 0.09));
+    float k = smoothstep(0.47, 0.80, a) * smoothstep(-9.0, -30.0, vGp.y + 7.0 * t1) * smoothstep(30.0, 90.0, length(vViewPosition)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(mix(rHor, rLit, 0.15) * 0.94, mix(rSh, rHor, 0.25) * 1.15, rLow), k * rK); }`;      // (rLow: when the sun is low the bowl lies in shade, and so does the mist)
+const ground = (wet) => { const m = groundMat(WEATHER, { name: 'weathered', uniforms: { rT: SKY.t, rLit: SKY.lit, rHor: SKY.hor, rSh: SKY.sh, rSun: SKY.sunV, rK: { value: wet ? 0.8 : 0.74 } } }), base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rT, rK; uniform vec3 rLit, rHor, rSh, rSun;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + MIST); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRun = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;'); }; return m; };
 
 // ---------------------------------------------------------------- the stones: flat slabs, broken along their beds and worn round
 // kind: which one; fine: how many corners round it. Each leans in its own way, so that a heap is a heap
@@ -122,8 +123,8 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: 0xf2d9bc });
 
   // clouds and far mountains go along with whoever walks here: they have no end
-  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], sea = cloudSea(1150, { step: 9, high: 11, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
-  const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85);
+  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], sea = cloudSea({ high: 11, land: cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
+  const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85); for (const o of far) o.renderOrder -= 5;      // (before the clouds: these stand in front of them)
   W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
   // wisps of the same cloud drift up the outer slope below the way: never over the way itself

@@ -3,7 +3,7 @@
 // lamps round the lake. It is on its way to the shrine. One does not see it arrive: the eyes go up, and it is another evening.
 import * as THREE from 'three';
 import { mesh, glow, held, once, canvasTex, clamp, lerp, smooth } from 'models/core.js';
-import { cloudSea } from 'engine/skies.js';
+import { cloudSea } from 'engine/cloudsea.js';
 import { START, posAt } from 'engine/path.js';
 import { spot, vale } from 'places/vale.js';
 import { MAP, homes, ground } from 'places/itomori.js';
@@ -24,7 +24,7 @@ export function* falling(W) {
     for (const h of homes(false)) for (let i = 0; i < 3; i++) put(h.s + (q() - 0.5) * 16, h.r + (q() - 0.5) * 14, h.y + 6, 0.7 + 1.1 * q()); for (let a = MAP.lane.from; a < MAP.lane.to; a += 26) put(a, 8, ground(a, 8) + 9, 1.1); for (let i = 0; i < 90; i++) put(MAP.shrine.s + (q() - 0.5) * 70, -20 - q() * 46, ground(MAP.shrine.s, -40) + 8, 1.9);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ map: dotTex(), vertexColors: true, size: 15, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); o.frustumCulled = false; o.name = 'lamps from above'; W.add(o); } yield;
   // ---- the clouds: a sea of them, with a hole where it has gone through; loose heaps the camera falls past
-  const [cx, cz] = at(330, 40), sea = cloudSea(2600, { step: 15, high: 62, y0: 0, big: 1.7, haze: [260, 1250] }); sea.material.clipping = false; W.add(sea, cx, cz, { y: CLOUD });
+  const [cx, cz] = at(330, 40), sea = cloudSea({ high: 44, big: 1.2, haze: [500, 3600] }); sea.material.clipping = false; W.add(sea, cx, cz, { y: CLOUD });
   const red = held({ value: 0 }), dark = new THREE.Color(0x24385a), lit = new THREE.Color(0xe88a9c), PUFFS = [], r = rng(8);
   for (let i = 0; i < 44; i++) { const f = 40 + r() * 330, q = (r() - 0.5) * 420, y = CLOUD - 78 * r() + 12, k = 90 + 130 * r(), m = new THREE.SpriteMaterial({ map: puffTex(), color: dark.clone(), transparent: true, opacity: 0, depthWrite: false, fog: false }), o = new THREE.Sprite(m), [x, z] = at(f, q); o.scale.set(k, k * 0.7, 1); o.renderOrder = 5; o.name = 'a loose cloud'; W.add(o, x, z, { y }); PUFFS.push({ o, m, x, y, z, a: 0.7 + 0.3 * r() }); } yield;
   // ---- the piece: a white heart in red light, and the straight white way it has come
