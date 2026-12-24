@@ -8,7 +8,8 @@
 // What is printed or brushed is in places/tex/school.webp and board.webp (drawn by tex/src/school.cjs): made-up names and notices.
 import * as THREE from 'three';
 import { Kit, craft, box, rbox, rboxLite, lathe, tube, rod, once, rng, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT, TAU } from './core.js';
-import { Desk, Pics } from './study.js';
+import { Desk, Pics, pipe } from './study.js';
+export { pipe };
 
 const PI = Math.PI, STEEL = 0xb9c0c2, STEEL2 = 0x8c979c, RUBBER = 0x3a4048, V = (...a) => new THREE.Vector3(...a);
 // ---------------------------------------------------------------- the two pictures
@@ -34,14 +35,6 @@ export class Things extends Desk {
 const fine = (k, n, f) => { const a = k.G.length; f(k); for (let i = a; i < k.G.length; i += 4) { k.G[i] *= n; k.G[i + 1] *= n; k.G[i + 2] *= n; } };
 
 // ---------------------------------------------------------------- shapes
-// a tube along straight pieces whose corners are rounded: rings only where it bends. P: [x, y, z, radius of the bend]
-export function pipe(P, r, rad = 6, bend = 3) {
-  return once(`pipe${r},${rad},${bend},` + P.map(p => p.map(v => v.toFixed(3))).join(';'), () => {
-    const L = [], A = P.map(p => V(p[0], p[1], p[2])); A.forEach((p, i) => { const R = P[i][3] || 0; if (!i || i === A.length - 1 || !R) { L.push(p); return; } const a = A[i - 1].clone().sub(p).normalize(), b = A[i + 1].clone().sub(p).normalize(); for (let j = 0; j <= bend; j++) { const t = j / bend, u = p.clone().addScaledVector(a, R * (1 - t) ** 2), v = b.clone().multiplyScalar(R * t * t); L.push(u.add(v)); } });
-    const N = [], Q = [], I = []; let up = null; L.forEach((p, i) => { const t = (i < L.length - 1 ? L[i + 1] : p).clone().sub(i ? L[i - 1] : p).normalize(); if (!up) up = Math.abs(t.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0); up = up.clone().addScaledVector(t, -up.dot(t)).normalize(); const s = t.clone().cross(up); for (let j = 0; j < rad; j++) { const a = j / rad * TAU, n = up.clone().multiplyScalar(Math.cos(a)).addScaledVector(s, Math.sin(a)); N.push(n.x, n.y, n.z); Q.push(p.x + n.x * r, p.y + n.y * r, p.z + n.z * r); if (i) { const k = (i - 1) * rad + j, q = (i - 1) * rad + (j + 1) % rad; I.push(k, q, k + rad, q, q + rad, k + rad); } } });
-    for (const [i, e] of [[0, 1], [L.length - 1, -1]]) { const p = L[i], t = L[i + e].clone().sub(p).normalize(), b = Q.length / 3; for (let j = 0; j < rad; j++) { const a = (i * rad + j) * 3; Q.push(Q[a], Q[a + 1], Q[a + 2]); N.push(-t.x, -t.y, -t.z); } for (let j = 1; j < rad - 1; j++) e > 0 ? I.push(b, b + j + 1, b + j) : I.push(b, b + j, b + j + 1); }      // (its two ends are shut)
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; });
-}
 // a sheet of plywood w by d with round corners, th thick, bent: bend(x, z) is how high it lies there. Fine along z (nv) or along x (nu)
 export function ply(key, w, d, rc, th, bend, nu = 4, nv = 5) {
   return once('ply' + key, () => { const Z = []; for (const e of [-1, 1]) for (let i = 0; i <= 3; i++) { const a = i / 3 * PI / 2; Z.push(e * (d / 2 - rc + rc * Math.cos(a))); } for (let i = 1; i < nv; i++) Z.push((i / nv - 0.5) * (d - 2 * rc)); Z.sort((a, b) => a - b); const R = Z.length, wide = (z) => { const t = Math.max(0, Math.abs(z) - d / 2 + rc) / rc; return w / 2 - rc * (1 - Math.sqrt(Math.max(0, 1 - t * t))); }, P = [], I = [], at = (i, j, s) => { const x = (j / nu * 2 - 1) * wide(Z[i]); return [x, bend(x, Z[i]) + s * th / 2, Z[i]]; };
