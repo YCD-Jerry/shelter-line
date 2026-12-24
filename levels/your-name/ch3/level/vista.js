@@ -1,0 +1,62 @@
+// What the night places of this chapter are built on: land along the way that falls to the round lake on the right, hills over
+// the water, the town by it, and the sky with the comet in all of it.
+//   const C = yield* country(W, b0, b1, { prof, tone, lake, wood, lights })      gives { L, H, r, MID }
+//     prof(r, b, n, m)    how high the land is r metres to the right of the way (left: negative), n and m soft noise 0..1
+//     tone(r, b, c, y, x, z)   its colour, on top of the grass
+//     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
+import * as THREE from 'three';
+import { mesh, once, held, glow, Kit, craft, box, PAINT } from 'models/core.js';
+import { midline, sheet, grass, rng, smooth, clamp, lerp, wave, CRAG, PI, TAU } from 'places/land.js';
+import { swardMat } from 'places/sward.js';
+import { paintedTree } from 'places/woods.js';
+import { water } from 'engine/skies.js';
+import { ranges } from 'places/far.js';
+import * as M from 'models/plants.js';
+
+export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e), STONE = new THREE.Color(0x7d8086), EARTH = new THREE.Color(0x6d6257);
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0a1a44, close = 5, to = b1 + 1 } = {}) {
+  const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
+  // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
+  const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
+  const brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 2) / 26);
+  const H = (x, z) => { const q = side(x, z), f = q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; return f && f * lerp(lake - 6, prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)), q.d < 30 ? 1 : brim(x, z)); };
+  const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
+  sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' }); yield;
+  if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.08, ripple: 0.016, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); }
+  if (hills) ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to); yield;
+  for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
+    for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * 0.2, H: h * s, y })) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
+    W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false }); yield; }
+  if (lawn) { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
+    grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone: (x, z, c) => col(x, z, c), h: H, kinds: [[1.3, 0.9], [1.3, 1.6]], bright: 1.8, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < lawn[0] || a > lawn[1] || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2.4) return 0; const n = wave(x, z, 0.23, 2); return n < 0.36 ? 0 : n < 0.62 ? 1 : 2; } }); yield; }
+  return { L, H, r, MID, side, S };
+}
+
+// the houses of the town seen from above: tiled roofs, a warm window or two. list: [x, y, z, turn, scale]. `out`: the beat its lights go
+export function roofs(W, list, { lit = true, out = 1e9, glow: g = 1 } = {}) {
+  const o = once('smallhouse', () => { const k = new Kit(77); k.add(box(7, 3.2, 5, 0.05), 0x8f8a80, PAINT, 0, 1.6, 0); for (const s of [-1, 1]) k.add(box(8, 0.24, 3.7, 0.05), 0x3c4654, PAINT, 0, 4.1, s * 1.55, { rx: s * 0.52 }); k.add(box(8.1, 0.3, 0.4, 0.05), 0x2f3844, PAINT, 0, 5.02, 0); return craft(k.geo(0.1)); });
+  W.many(o, list, { shadow: false }); if (!lit) return;
+  const r = rng(list.length), T = [], n = new THREE.Object3D(), geo = once('smallwindow', () => new THREE.BoxGeometry(1.5, 1.0, 0.1)), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9 * g, 1.2 * g, 0.55 * g), fog: false }), full = m.color.clone(); held(m.color);
+  for (const [x, y, z, t, s = 1] of list) for (const [a, b, u] of [[-1.8, 2.56, 0], [1.7, 2.56, 0], [-1.8, -2.56, 0], [1.7, -2.56, 0], [3.56, 0, 1], [-3.56, 0, 1]]) { if (r() < 0.35) continue; const c = Math.cos(t), q = Math.sin(t); n.position.set(x + (a * c + b * q) * s, y + 1.75 * s, z + (-a * q + b * c) * s); n.rotation.set(0, t + u * PI / 2, 0); n.scale.setScalar(s); n.updateMatrix(); T.push(n.matrix.clone()); }
+  const im = new THREE.InstancedMesh(geo, m, T.length); T.forEach((q, i) => im.setMatrixAt(i, q)); im.name = 'windows of the town'; im.userData.hangs = 'in the walls'; im.computeBoundingSphere(); W.add(im);
+  if (out < 1e8) W.each((b) => { const u = b - out; m.color.copy(full).multiplyScalar(u < 0.06 ? 1 : u < 0.2 ? 0.3 : u < 0.32 ? 0.8 : 0.02); });
+}
+
+// where rows on both sides may stand: from r0 metres on outwards, the first place that leaves the way free
+export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0; a < max; a += 0.25) { const q = L.bank(b, s * a); if (W.gap(q.x, q.z) > room) return { ...q, r: a }; } return null; };
+export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
+import { sections, toXZ } from 'engine/road.js';
+import { METAL } from 'models/core.js';
+// a line that keeps `off` metres from the edge of the road, on its right (s 1) or its left (-1), a point every `every` metres: [x, z, turn]
+export function edge(b0, b1, s, off, every = 1.5) {
+  const L = sections(b0, b1).map(q => toXZ(q.u, s > 0 ? q.hi + off : q.lo - off)), out = [], n = 4; let left = 0;
+  const S = L.map((_, i) => { let x = 0, z = 0, w = 0; for (let d = -n; d <= n; d++) { const p = L[clamp(i + d, 0, L.length - 1)]; x += p[0]; z += p[1]; w++; } return [x / w, z / w]; });
+  for (let i = 1; i < S.length; i++) { const [a, b] = S[i - 1], [x, z] = S[i], l = Math.hypot(x - a, z - b); while (left <= l) { const t = left / Math.max(l, 1e-6); out.push([a + (x - a) * t, b + (z - b) * t, Math.atan2(x - a, z - b)]); left += every; } left -= l; }
+  return out;
+}
+// a rail along such a line: posts, and bars at the heights given
+export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 0xe6eaf0, thick = 0.1, tall = 0.2, y = 0, wide = 0.14, name = 'road rail' } = {}) {
+  const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
+  for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
+  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y, solid: { name } }); const q = craft(p.geo(0.2)); q.name = name; W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1]));
+}

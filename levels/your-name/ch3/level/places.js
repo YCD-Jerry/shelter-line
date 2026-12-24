@@ -7,7 +7,7 @@ import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
 import { rim } from 'places/rim.js';
 import { forest } from 'places/forest.js';
-import { comet, moon } from 'places/comet.js';
+import { moon } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { way } from 'places/way.js';
 import { ribbon } from 'places/cord.js';
@@ -15,13 +15,21 @@ import { motes } from 'places/air.js';
 import { OTHERS } from 'engine/two.js';
 import { feast } from './feast.js';
 import { pale, PALE } from './pale.js';
+import { steps } from './steps.js';
+import { lakeside } from './lakeside.js';
+import { climb } from './climb.js';
+import { bridge } from './bridge.js';
+import { night } from './sky.js';
 import { apart } from './apart.js';
 import { MEET, DARK, SPLIT, FALL, FROM, BLANK, OVER } from './level.js';
 
-const DOWN = 80, IN = 144, LANE = 158.5, OUT = 186, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83;                       // into the wood, into the festival, the lane, out of it again, the town in the dark; the comet fills the sky
+const DOWN = 80, IN = 118, LANE = 158.5, OUT = 186, UPHILL = 229, BRIDGE = 264, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83;                       // into the wood, into the festival, the lane, out of it again, the town in the dark; the comet fills the sky
 
 // after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
-const clear = ([l, k]) => [{ ...l, film: { ...l.film, cum: 0, high: 0.1 } }, k], LATE = clear(light.afterglow), CLEAR = clear(light.festival);
+const clear = ([l, k]) => [{ ...l, film: { ...l.film, cum: 0, high: 0.1 } }, k], LATE = clear(light.afterglow), CLEAR = clear(light.festival), NIGHT = light.festival;
+
+// where it stands in every place: over the way, a little to the right, so that the lake has it too
+const COMET = { from: 65, split: SPLIT, hit: FROM + 2.5, gone: FROM + 5, keys: [[65, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 1.02, 0.17, 0.5], [118, 1.0, 0.17, 0.66], [158, 0.86, 0.18, 0.85], [176, 0.92, 0.22, 1.0], [190, 1.12, 0.2, 1.05], [228, 1.14, 0.2, 1.1], [240, 0.8, 0.22, 1.15], [264, 0.95, 0.23, 1.2], [291, 1.0, 0.23, 1.25], [332, 0.95, 0.24, 1.35], [380, 0.95, 0.26, 1.55]] };
 
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
@@ -51,16 +59,17 @@ function inHerHand(W) {
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...light.gold], [23, ...light.gold], [30, ...light.twilight], [64, ...light.twilight], [69, ...LATE], [DARK + 5, ...CLEAR]],
     *build(W) { yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); { const red = OTHERS[0].pts[0]; apart(W, { o: posAt(14.5), red, open: [1.5, 8.5], gone: red.beat + 0.5 }); } lowStones(W, 2, DOWN); givesBack(W, 61.4); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
-      comet(W, { come: 65, gone: 80, head: [0.62, 0.235], drift: [0.02, -0.015], dir: [-0.5, 0.86], size: 0.22 }); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
-  { id: 'down', from: DOWN, keys: [[DOWN, ...CLEAR], [SEEN + 6, ...light.festival]],
-    *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); further(W, DOWN - 2.5, IN + 6, DOWN - 1, IN + 1, { kind: 'earth', glow: 0.2 });
-      comet(W, { come: SEEN, gone: 100, head: [0.93, 0.21], size: 1.2 }); comet(W, { come: 160, split: SPLIT, hit: FROM + 2.5, gone: FROM + 5, head: [0.58, 0.20], size: 1.3 }); } },
+      night(W, COMET); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
+  { id: 'steps', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 9, ...NIGHT]],
+    *build(W) { yield* steps(W, DOWN, IN); } },
   { id: 'feast', from: IN, keys: [[IN, ...light.festival]],
     *build(W) { yield* feast(W, IN, LANE + 1, { cut: CUT }); further(W, IN - 2.5, LANE + 6, IN - 1, LANE + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: LANE, keys: [[LANE, ...light.festival]],
     *build(W) { yield* town(W, LANE, OUT + 2, { time: 'festival', out: 'already' }); further(W, LANE - 2.5, OUT + 6, LANE, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
-  { id: 'alone', from: OUT, keys: [[OUT, ...light.hush], [212, ...light.hush], [260, ...light.festival]],
-    *build(W) { yield* forest(W, OUT, TOWN, { seed: 5, town: false, clear: [272, 289] }); inHerHand(W); further(W, OUT - 2.5, TOWN + 6, OUT - 1, TOWN + 1, { kind: 'earth', glow: 0.2 }); } },
+  { id: 'lakeside', from: OUT, keys: [[OUT, ...light.hush], [212, ...light.hush], [226, ...NIGHT]],
+    *build(W) { yield* lakeside(W, OUT, UPHILL); inHerHand(W); } },
+  { id: 'climb', from: UPHILL, keys: [[UPHILL, ...NIGHT]], *build(W) { yield* climb(W, UPHILL, BRIDGE); } },
+  { id: 'bridge', from: BRIDGE, keys: [[BRIDGE, ...NIGHT]], *build(W) { yield* bridge(W, BRIDGE, TOWN); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival]],
     *build(W) { const T = yield* town(W, TOWN, BLANK + 2, { time: 'festival', out: 'already', people: false, hall: HALL, lake: 394 }); W.at(HALL - 2, () => T.hall.userData.open(2.4)); further(W, TOWN - 2.5, null, TOWN, 0, { kind: 'asphalt', glow: 0.16 });
       fall(W, { from: FROM, pierce: 384.6, lake: 387.8, hit: OVER, to: OVER + 0.7 }); } },

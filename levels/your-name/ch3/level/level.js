@@ -40,23 +40,32 @@ export const LEVEL = {
   hero: { wide: { p: [-10, 2.6, -8.5], t: [9, 4.4, 4.5], fov: 46 }, tall: { p: [-13, 3.4, -7.5], t: [8, 5.2, 1.5], fov: 64 } },
 };
 
-// Five moves, each where the story turns and the hand has little to do; between them the camera only shows the way
+// Every place is looked at from another side, and there is always sky (shared/README.md: sky is its share of the picture). The
+// slow turns lie where one place becomes the next. In five spots the story asks for more: there one looks up, or from above, or close
 export const VIEWS = [
-  { b: 0, turn: 0, tilt: -20, far: 1.1, look: 3.6, fov: 4 },                 // level with the clouds: one red light in them
-  { b: 10, turn: 0, tilt: 2, far: 1.12, ease: 5 },
-  { b: 30.5, turn: 0, tilt: -31, far: 1.05, look: 3.4, fov: 4, ease: 5 },     // 1: they see each other: level with them, the sun straight behind
-  { b: 36.5, turn: 0, tilt: 2, far: 1.16, ease: 5.5 },
-  { b: 70.5, turn: 0, tilt: -27, far: 1.2, look: 4.8, fov: 8, ease: 6 },     // 2: the last light, a thin comet, a moon;
-  { b: 76, turn: 5, tilt: -26, far: 1.2, look: 4.8, fov: 8, ease: 5 },       //    and the place beside her is empty
-  { b: 88, turn: 5, tilt: -23, far: 1.16, look: 5.6, fov: 12, ease: 8 },      //    over the wood the comet fills the sky
-  { b: 100, turn: 0, tilt: 2, far: 1.08, ease: 9 },
-  { b: 146, turn: 0, tilt: 17, far: 1.45, ease: 7 },                         // (the festival, from above)
-  { b: 160, turn: 0, tilt: 3, far: 1.1, ease: 7 },
-  { b: 176, turn: 0, tilt: -29, far: 1.16, look: 5, fov: 12, ease: 9 },     // 3: it comes apart
-  { b: 194.5, turn: -4, tilt: -10, far: 0.72, ease: 7 },                     // 4: she has fallen: down to her
-  { b: 214, turn: 0, tilt: 0, far: 1.02, ease: 16 },
-  { b: 291, turn: 0, tilt: 3, far: 1.1, ease: 12 },
-  { b: 364, turn: -11, tallSide: -8, tilt: -3, far: 1.28, ease: 6 },                       // 5: the town hall, its door is open;
-  { b: 376, turn: 6, tilt: -23, far: 1.25, look: 4.6, fov: 6, ease: 10 },    //    and where it comes down
-  { b: 389, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4, ease: 7 },     // behind the three pictures: level in the pale place
+  { b: 0, sky: 0.46, turn: -4, far: 1.1, fov: 4 },                 // level with the clouds: one red light in them
+  { b: 11, sky: 0.33, turn: -16, far: 1.1, ease: 7 },
+  { b: 30, sky: 0.5, turn: -5, far: 1.05, fov: 4, ease: 6 },       // 1: they see each other, the sun straight behind
+  { b: 40, sky: 0.34, turn: 17, far: 1.12, ease: 8 },              // the other side of the ridge: the bowl, the first shade in it
+  { b: 57, sky: 0.3, turn: -12, far: 1.08, ease: 9 },
+  { b: 70.5, sky: 0.54, turn: 2, far: 1.15, fov: 8, ease: 8 },     // 2: the last light, a thin comet, a moon; the place beside her is empty
+  { b: 88, sky: 0.36, turn: 20, far: 1.12, fov: 4, ease: 10 },     // down the steps: lake and lights on the right, the comet over them
+  { b: 102, sky: 0.46, turn: 10, far: 1.1, fov: 6, ease: 8 },
+  { b: 119, sky: 0.2, turn: -6, far: 1.1, ease: 8 },             // in among the stalls
+  { b: 130, sky: 0.31, turn: -10, far: 1.08, ease: 9 },
+  { b: 144, sky: 0.03, turn: 4, far: 1.5, ease: 9 },               // 3: all of the festival from above, and it goes out
+  { b: 161, sky: 0.3, turn: -8, far: 1.1, ease: 8 },
+  { b: 175, sky: 0.52, turn: 8, far: 1.1, fov: 8, ease: 8 },       // it comes apart
+  { b: 188, sky: 0.36, turn: 22, far: 1.05, ease: 8 },             // along the lake
+  { b: 194.5, sky: 0.4, turn: 16, far: 0.74, ease: 5 },            // 4: she has fallen: down to her
+  { b: 214, sky: 0.33, turn: 24, far: 1.08, ease: 14 },
+  { b: 233, sky: 0.32, turn: -14, far: 1.12, ease: 10 },           // up with the others
+  { b: 250, sky: 0.46, turn: -4, far: 1.1, fov: 6, ease: 9 },
+  { b: 268, sky: 0.42, turn: 14, far: 1.14, fov: 4, ease: 9 },     // over the bridge
+  { b: 295, sky: 0.28, turn: -8, far: 1.05, ease: 8 },             // the dark lane
+  { b: 314, sky: 0.33, turn: 14, far: 1.08, ease: 10 },
+  { b: 336, sky: 0.36, turn: -6, far: 1.12, ease: 9 },             // the long way up to the town hall
+  { b: 358, sky: 0.3, turn: 6, far: 1.1, ease: 9 },
+  { b: 377, sky: 0.54, turn: 6, far: 1.2, fov: 6, ease: 9 },       // 5: and where it comes down
+  { b: 389, sky: 0.44, turn: 0, far: 1.12, fov: 4, ease: 7 },
 ];
