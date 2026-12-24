@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { light } from 'places/lights.js';
-import { held, ease } from 'models/core.js';
 import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from './bridge.js';
 import { twin } from './twin.js';
@@ -11,21 +10,19 @@ import { comet } from 'places/comet.js';
 import { motes } from 'places/air.js';
 import { knot, someone } from 'places/touches.js';
 import { way } from 'places/way.js';
-import { midline } from 'places/land.js';
+import { midline, corners, ring } from 'places/land.js';
 import { OTHERS } from 'engine/two.js';
 import { posAt, STOP } from 'engine/path.js';
 // the footbridge: a clear winter evening. Deep blue with stars overhead, the sun low between the towers, mauve clouds torn over it
 const [E, EF] = light.evening, dusk = [{ ...E, sun: { colour: 0xffb48a, k: 2.7, line: 3.6, x: 26, z: 22, y: 9 }, sky: 0x8aa0d8, ground: 0x5c5a78, hemi: 0.78, air: 0xb9a4b8, top: 0x3a5a90, exposure: 1.1, con: 1.22, fog: [90, 620], film: { ...E.film, zen: 0x15325c, mid: 0x3f78a8, hor: 0xffcf9c, lit: 0xf0a8a8, litK: 1.05, sh: 0x6c5c92, sunC: 0xffe2b0, squeeze: 1.15, sunE: 0.045, cum: 0.12, high: 0.3, star: 0.9, disc: 1, flare: 0.9 } }, EF];
 
-// the white chapter 3 ends in (its WHITE), so that nobody sees the join: nothing in the picture but the line. It clears from close by outward
-const [N, NF] = light.winter, [T, TF] = light.festival, W1 = 0xffffff, pure = { ...T.film, zen: W1, mid: W1, hor: W1, lit: W1, sh: W1, sunC: 0x000000, star: 0, cum: 0, high: 0, deck: 0 };
-const white = [{ ...T, con: 1, aces: 0, sun: { colour: W1, k: 3.2, line: 2.6, x: 22, y: 24, z: 26 }, sky: W1, ground: W1, hemi: 1.8, air: W1, top: W1, exposure: 3.2, bloom: 0.2, fog: [2, 13], film: pure }, { ...TF, shade: [1, 1, 1], pool: 0 }];
-const thin = [{ ...N, air: W1, top: W1, sky: W1, hemi: 1.1, exposure: 1.16, sat: 0.9, fog: [14, 90], film: { ...N.film, zen: W1, mid: W1, hor: W1, lit: W1, sh: 0xf4f7fb, sunE: 0, cum: 0, high: 0, flare: 0 } }, { ...NF, cloud: 0 }];
-
-function whiteout(W) {
-  W.scene.traverse(o => { const m = o.material; if (m && m.customProgramCacheKey && /^line/.test(m.customProgramCacheKey())) m.fog = false; });         // whatever the air does, the line stays the line
-  const far = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 260, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false })); held(far.material); far.name = 'what is left of the light'; far.frustumCulled = false; far.renderOrder = 9;
-  W.add(far, 0, 0); W.each(b => { far.visible = b < 10.5; if (!far.visible) return; const p = posAt(Math.max(b, -4)); far.position.set(p.x, 60, p.z); far.material.opacity = 1 - ease.inOut(Math.min(1, Math.max(0, (b - 2) / 8))); });
+// what chapter 3 ends in: the pale ground of the film's opening titles, light blue above, white in the middle, lilac below. The
+// line, the way and the floor are plain to see from the first beat; then the city comes in over it (at 3) by the usual front
+const [N, NF] = light.winter;
+const pale = [{ ...N, con: 1.08, sun: { ...N.sun, colour: 0xfff6f4, k: 3.4 }, sky: 0xdfe6fa, ground: 0xcfc4e4, hemi: 0.95, air: 0xf2eefb, top: 0xa9cdf0, exposure: 1.05, sat: 1.1, bloom: 0.25, fog: [70, 260], film: { ...N.film, zen: 0x8fc0ec, mid: 0xdcebf8, hor: 0xf6f0fb, lit: 0xffffff, sh: 0xe4def4, sunC: 0xffffff, sunE: 0.4, cum: 0, high: 0, deck: 0, star: 0, disc: 0, flare: 0, beams: 0 } }, { ...NF, cloud: 0 }];
+function* blank(W, b0, b1) {
+  const c = posAt(b1), g = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9bfe2, roughness: 0.95 })); g.name = 'pale ground'; g.receiveShadow = true; W.add(g, c.x, c.z); way(W, b0, b1 + 7, { kind: 'city', y: 0.03 }); yield;
+  for (const q of corners(b0 + 0.4, b1 + 0.4)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.8, y: 0.05 }); W.onTap(q.beat, () => o.go()); }
 }
 
 // two places meet in the middle of a street: the way goes on past the seam on both sides of it, so that it never ends in the picture
@@ -34,7 +31,8 @@ const [M, MF] = light.morning, ride = [{ ...M, exposure: 1.0, con: 1.36 }, MF]; 
 const city = function* (W, b0, b1, time) { yield* tokyo(W, b0, b1, { time, w: 2 }); on(W, b0, b1); };
 
 export const PLACES = [
-  { id: 'winter', from: -4, keys: [[-4, ...white], [0, ...white], [5, ...thin], [11, ...light.winter]], *build(W) { yield* open(W, city(W, -4, 28, 'winter'), { b: [2], half: 0, soft: 0, near: 58 }); whiteout(W); } },
+  { id: 'pale', from: -4, keys: [[-4, ...pale]], build: (W) => blank(W, -4, 3) },
+  { id: 'winter', from: 3, early: true, keys: [[3, ...pale], [7, ...light.winter]], build: (W) => city(W, -4, 28, 'winter') },
   { id: 'bridge', from: 28, early: true, keys: [[28, ...light.winter], [33, ...dusk]], build: (W) => footbridge(W, 28, 48) },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], build: (W) => twin(W, 48, 72) },
   // he keeps going back to the old papers about that town (school.js): evening, then night, and what they say in lamps
