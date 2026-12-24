@@ -3,7 +3,7 @@
 // hair with the red cord, he draws up his tie, a hold further with every tap; then they look at themselves, and don't know what for.
 //   yield* glass(W, b0, b1, { who: 'her' | 'him' })
 import * as THREE from 'three';
-import { Kit, craft, box, tube, lathe, ball, rod, cyl, mesh, held, once, canvasTex, tween, ease, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
+import { Kit, craft, box, tube, lathe, ball, mesh, held, once, canvasTex, tween, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { mitsuha, taki, POSES } from 'places/duo.js';
 import { corners, ring, midline, PI } from 'places/land.js';
