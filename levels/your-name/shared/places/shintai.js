@@ -15,7 +15,8 @@ const { sin, cos, hypot, abs, max, min, pow, PI } = Math, V = (x, y, z) => new T
 
 // ---------------------------------------------------------------- the stone: hewn blocks, each a handful of planes [nx, ny, nz, how far out]
 // at: where; turn: [round z (it leans), round y]. A block is inside where the high power mean of the distances is under 1
-const WEAR = 26, BLOCKS = [
+const WEAR = 26, blocks = (L) => L.map(b => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, b.turn[1], b.turn[0], 'YZX')).setPosition(...b.at); return { ...b, pl: b.pl.map(([x, y, z, d]) => { const l = hypot(x, y, z); return [x / l, y / l, z / l, d]; }), m, inv: m.clone().invert() }; });
+const BLOCKS = blocks([
   // the fallen slab, in two lengths side by side: low on the left, its upper end on the other block
   { at: [-3.35, 2.75, 1.25], turn: [0.60, 0.10], seg: 44, pl: [[0.02, 1, 0.06, 0.86], [0, -1, 0, 0.84], [1, 0.22, 0.1, 4.3], [-1, 0.1, 0.12, 4.7], [-0.16, 0.05, 1, 1.72], [0, 0, -1, 1.5], [-0.72, 0.4, 0.6, 3.5], [0.5, 0.72, 0.5, 2.95], [0.1, 0.72, 0.72, 1.62], [0.75, -0.2, 0.66, 3.6]] },
   { at: [-3.75, 2.75, -1.6], turn: [0.66, -0.06], seg: 40, pl: [[-0.03, 1, -0.05, 0.98], [0, -1, 0, 0.95], [1, 0.1, -0.1, 4.6], [-1, 0.16, -0.1, 4.2], [0, 0, 1, 1.42], [0.1, 0.05, -1, 1.7], [-0.7, 0.45, -0.6, 3.2], [0.1, 0.7, -0.75, 1.8]] },
@@ -28,19 +29,21 @@ const WEAR = 26, BLOCKS = [
   { at: [-3.9, 0.45, 2.5], turn: [0.08, 0.5], seg: 26, pl: [[0.1, 1, 0.1, 0.95], [0, -1, 0, 1.3], [1, 0.1, 0, 1.5], [-1, 0.2, 0, 1.6], [0, 0.2, 1, 1.15], [0, 0, -1, 1.2], [0.7, 0.4, 0.6, 1.4], [-0.6, 0.4, 0.7, 1.5]] },
   { at: [-1.15, -0.05, 2.75], turn: [0.02, 0.12], seg: 22, pl: [[0.02, 1, 0.03, 0.30], [0, -1, 0, 0.7], [1, 0.1, 0, 1.25], [-1, 0.1, 0, 1.3], [0, 0.1, 1, 0.75], [0, 0, -1, 0.8], [0.7, 0.2, 0.7, 1.15], [-0.7, 0.2, 0.7, 1.2]] },
   { at: [-1.3, -0.35, 0.3], turn: [0, 0.05], seg: 24, pl: [[0.0, 1, 0.02, 0.42], [0, -1, 0, 0.5], [1, 0, 0, 1.9], [-1, 0, 0, 2.2], [0, 0, 1, 2.3], [0, 0, -1, 2.3]] },
-].map(b => { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, b.turn[1], b.turn[0], 'YZX')).setPosition(...b.at); return { ...b, pl: b.pl.map(([x, y, z, d]) => { const l = hypot(x, y, z); return [x / l, y / l, z / l, d]; }), m, inv: m.clone().invert() }; });
+]);
 
-function hewn(b, k, thin = 1) {
+// (dark: how much of the light is gone at a point, 0..1; here in the hollow under the slab)
+const hollow = (p) => 0.82 * smooth((2.6 - hypot(p.x + 1.1, (p.y - 1.0) * 0.8, (p.z - 0.6) * 0.8)) / 1.6);
+function hewn(b, k, thin = 1, dark = hollow) {
   const g = new THREE.SphereGeometry(1, Math.round(b.seg * thin), Math.round(b.seg * 0.6 * thin)), P = g.attributes.position, N = g.attributes.normal, C = new Float32Array(P.count * 3), n = V(0, 0, 0), p = V(0, 0, 0);
   for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let s = 0, best = -9, id = 0; n.set(0, 0, 0);
     b.pl.forEach((q, j) => { const d = (x * q[0] + y * q[1] + z * q[2]) / q[3]; if (d > best) { best = d; id = j; } if (d > 0) { s += pow(d, WEAR); const w = pow(d, WEAR - 1) / q[3]; n.x += q[0] * w; n.y += q[1] * w; n.z += q[2] * w; } });
     const R = pow(s, -1 / WEAR); p.set(x * R, y * R, z * R).applyMatrix4(b.m); n.normalize().transformDirection(b.m); P.setXYZ(i, p.x, p.y, p.z); N.setXYZ(i, n.x, n.y, n.z);
     // light where it faces up, dark toward the ground and in the hollow under the slab
-    const cave = smooth((2.6 - hypot(p.x + 1.1, (p.y - 1.0) * 0.8, (p.z - 0.6) * 0.8)) / 1.6), t = (0.70 + 0.16 * clamp(p.y / 4) + 0.20 * n.y) * (0.93 + 0.14 * ((id * 0.618 + k * 0.37) % 1)) * (1 - 0.82 * cave) * lerp(0.7, 1, smooth((p.y + 0.4) / 1.3)); C[i * 3] = t; C[i * 3 + 1] = t * 0.99; C[i * 3 + 2] = t; }
+    const t = (0.70 + 0.16 * clamp(p.y / 4) + 0.20 * n.y) * (0.93 + 0.14 * ((id * 0.618 + k * 0.37) % 1)) * (1 - dark(p)) * lerp(0.7, 1, smooth((p.y + 0.4) / 1.3)); C[i * 3] = t; C[i * 3 + 1] = t * 0.99; C[i * 3 + 2] = t; }
   g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('uv'); return g;
 }
-const _q = V(0, 0, 0), inside = (x, y, z) => BLOCKS.some(b => { _q.set(x, y, z).applyMatrix4(b.inv); let s = 0; for (const q of b.pl) { const d = (_q.x * q[0] + _q.y * q[1] + _q.z * q[2]) / q[3]; if (d > 0) s += pow(d, WEAR); if (s > 1) return false; } return true; });
-const topOf = (x, z, from = 7) => { if (inside(x, from, z)) return from; for (let y = from; y > -0.3; y -= 0.12) if (inside(x, y, z)) return y + 0.06; return -0.3; };
+const _q = V(0, 0, 0), inside = (x, y, z, B = BLOCKS) => B.some(b => { _q.set(x, y, z).applyMatrix4(b.inv); let s = 0; for (const q of b.pl) { const d = (_q.x * q[0] + _q.y * q[1] + _q.z * q[2]) / q[3]; if (d > 0) s += pow(d, WEAR); if (s > 1) return false; } return true; });
+const topOf = (x, z, from = 7, B = BLOCKS) => { if (inside(x, from, z, B)) return from; for (let y = from; y > -0.3; y -= 0.12) if (inside(x, y, z, B)) return y + 0.06; return -0.3; };
 
 const STONE = () => once('shintaistone', () => rockFinish(new THREE.MeshStandardMaterial({ color: 0xd2c6b2, vertexColors: true, roughness: 0.95 }), { dust: 0x8f9a62, dustK: 0.34, crack: 0x4a463e, bump: 1.25, size: 5.2, low: 1.3 }));
 
@@ -103,3 +106,5 @@ export function shintai({ seed = 1, mouth = false, hour = 'summer', light = fals
 const once2 = (f) => { const p = once('shintairope', () => f().children.map(m => [m.geometry, m.material])), g = new THREE.Group(); for (const [a, b] of p) g.add(mesh(a, b)); g.name = 'straw rope'; return g; };
 // several shapes with corners of their own made one
 function join(L) { const P = [], N = [], C = [], I = []; for (const g of L) { const b = P.length / 3; for (const [k, o] of [['position', P], ['normal', N], ['color', C]]) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) o.push(a.getX(i), a.getY(i), a.getZ(i)); } for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }
+// for whatever else is of the same rock (door.js)
+export { blocks, hewn, topOf, limb, join, STONE, LEAF };
