@@ -72,6 +72,10 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 手机的尺度：三角形 50 万以内最好，别超过 100 万；绘制 400 次以内。
 - 同样的东西会自动合成一次画（`engine/batch.js`），场景代码不用管，照常移动、隐藏。只有两条：同一种零件共用同一个几何和材质；自己写的着色器要用物体位置时，写 `modelMatrix * instanceMatrix`（包在 `#ifdef USE_INSTANCING` 里）。
 - 一段还没到、或已经走过的场景整个不画（`cull.js` 的 `shut`）。自检：`__batchOff = true` 逐件画，`__cullOff = true` 全画，画面都应该一样。
+- 远处的东西自动换成轻的（`engine/twins.js`）：世界建好以后，画得多的形状自己做出几份更省的，每一棵、每一件按离镜头多远各用各的，省掉的都小于屏幕上一个点。场景代码不用管。
+  - 树、花、灌木、电线杆、栏杆这类东西照常放就行：一个形状多放几份，比每份各做一个新形状省得多（各做一个的，每份都要各配一套轻的）。
+  - 一片东西放在一个 `InstancedMesh` 里、不超过 1500 个时，会拆开一棵一棵算，不在画面里的那几棵也不画了；矩阵不要每帧改写。
+  - 哪件东西远看不对，就给它写 `userData.whole = true`，它就一直画全的。自检：`__twinsOff = true` 全用原来的，画面应该看不出差别。
 
 ## 地方（`places/`，做好的）
 
