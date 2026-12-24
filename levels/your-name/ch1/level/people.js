@@ -2,6 +2,7 @@
 import { Group } from 'three';
 import { mitsuha, taki } from 'places/duo.js';
 import { LIFE } from 'places/size.js';
+import { seen } from 'places/stand.js';
 import { eight } from 'places/touches.js';
 import { cord, beside } from './p_void.js';
 import { poseAt, focusAt } from 'engine/camera.js';
@@ -14,7 +15,7 @@ const her = (look, pose) => mitsuha({ look, pose }), him = (look, pose) => taki(
 // from looking where the camera looks, 'here' at the camera. Both spots stay free of whatever is set out after this
 const put = (W, o, { face = 0, ground, tall: up = {}, ...q }) => {
   const see = { ground, gap: (x, z) => W.gap(x, z) }, a = spot(q, false, see), b = spot({ ...q, foot: 0.92, ...up }, true, see), turn = face === 'here' ? Math.PI : face * Math.PI / 180;
-  o.scale.setScalar(LIFE); W.add(o, a.x, a.z, { y: a.y, ry: a.away + turn }); o.userData.stands = { b: q.b, x: a.at, foot: q.foot, gap: a.room };
+  o.scale.setScalar(LIFE); W.add(o, a.x, a.z, { y: a.y, ry: a.away + turn }); o.userData.stands = { b: q.b, x: a.at, foot: q.foot, head: seen(q.b, a.x, a.y + 1.68 * LIFE, a.z)[1], gap: a.room };
   for (const p of [a, b]) { if (p.room < 1.6) console.error(`people: no room beside the way at beat ${q.b}`); (W.taken || (W.taken = [])).push({ x: p.x, z: p.z, c: 1, s: 0, hw: 2, hd: 2, H: 6, low: 0, place: W.cur }); }
   W.each(() => { const p = tall() ? b : a; o.position.set(p.x, p.y, p.z); o.rotation.y = p.away + turn; }); return o; };
 // bigger than life, where nobody else is in the picture to be measured by: an empty floor, the camera at their feet
@@ -26,16 +27,16 @@ const only = (W, o, from, to = 1e9) => { W.each((b) => { o.visible = b > from &&
 
 // the night of the comet: he on a roof in Tokyo, she on a hill, the same sky
 export const onTheRoof = (W) => {
-  only(W, put(W, him('boy', 'back'), { b: 3, x: 0.76, foot: 0.98, face: 15, tall: { b: 3.8, x: 0.80 } }), -9, 5.4);
+  only(W, put(W, him('boy', 'back'), { b: 3.5, x: 0.76, foot: 1.0, face: 15, tall: { b: 3.8, x: 0.80 } }), -9, 5.4);
   only(W, put(W, him('boy', 'up'), { b: 10.6, x: 0.78, foot: 1.02, face: 25, tall: { x: 0.80 } }), 5.4); };
 export const onTheHill = (W) => {
-  only(W, put(W, her('yukata', 'back'), { b: 20.2, x: 0.26, foot: 1.0, face: -50, tall: { b: 17.7, x: 0.22 } }), 0, 22.6);
+  only(W, put(W, her('yukata', 'back'), { b: 20.0, x: 0.18, foot: 1.0, face: -50, tall: { b: 17.7, x: 0.22 } }), 0, 22.6);
   only(W, put(W, her('yukata', 'up'), { b: 28.6, x: 0.76, foot: 1.0, face: 20, tall: { b: 26.2, x: 0.74 } }), 22.6, 31.4);
   only(W, put(W, her('yukata', 'up'), { b: 38.4, x: 0.84, foot: 1.0, face: 30, tall: { b: 36.4, x: 0.68 } }), 31.4, 41); };
 // among strangers, each looking round for someone
 export const lookingRound = (W) => {
   only(W, put(W, him('uniform', 'turn'), { b: 48.2, x: 0.76, foot: 0.96, face: 'here', tall: { x: 0.80 } }), 42, 50.4);
-  only(W, put(W, her('uniform', 'turn'), { b: 54.0, x: 0.28, foot: 0.96, face: 'here', tall: { b: 52.8, x: 0.32 } }), 48, 56.2); };
+  only(W, put(W, her('uniform', 'turn'), { b: 55.0, x: 0.26, foot: 1.0, face: 'here', tall: { b: 52.8, x: 0.32 } }), 48, 56.2); };
 // which way the picture's right side lies at beat b: a figure turned so looks to the right edge (and + PI: to the left)
 const rightward = (b) => { const c = poseAt(focusAt(b, false), 0, b, false), x = c.t[0] - c.p[0], z = c.t[2] - c.p[2]; return Math.atan2(-z, x); };
 // back to back, the cord round both of them; then each goes, and it is drawn out straight and gives. They keep up with the
@@ -55,8 +56,8 @@ export const running = (W) => beside(W, him('uniform', 'run'), { from: 71.6, to:
 export const small = (W, P, H) => { [[her('yukata', 'up'), -2.6], [him('boy', 'up'), 4.2]].forEach(([o, d]) => { const x = P.x - d * Math.SQRT1_2, z = P.z + d * Math.SQRT1_2; o.scale.setScalar(LIFE); W.add(o, x, z, { y: H(x, z) - 0.05, ry: 0.2 }); }); };
 // both look up into the same blue: she left, he right, nothing between them
 export const oneSky = (W, H) => {
-  put(W, her('uniform', 'back'), { b: 117.2, x: 0.24, foot: 0.96, ground: H, tall: { x: 0.2 } });
-  put(W, him('uniform', 'back'), { b: 117.2, x: 0.80, foot: 1.0, ground: H, tall: { x: 0.84 } }); };
+  put(W, her('uniform', 'back'), { b: 117.2, x: 0.24, foot: 0.96, ground: H, tall: { x: 0.24 } });
+  put(W, him('uniform', 'back'), { b: 117.2, x: 0.80, foot: 1.0, ground: H, tall: { x: 0.76, foot: 0.8 } }); };
 // the years: the two stand where they stand and what they wear changes, one of them at every tap
 export function years(W, from, to) {
   const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 10.0, HIS = [['uniform', 'stand'], ['dusk', 'stand'], ['suit', 'stand'], ['suit', 'turn']], HERS = [['uniform', 'stand'], ['winter', 'stand'], ['night', 'stand'], ['coat', 'stand'], ['adult', 'stand']];
@@ -65,7 +66,7 @@ export function years(W, from, to) {
 }
 const clampT = (T, b) => T.length ? Math.min(1, T.filter(t => t <= b).length / T.length) : 0;
 export const dancing = (W) => {
-  only(W, put(W, her('miko', 'dance'), { b: 97.2, x: 0.72, foot: 0.96, face: 'here', tall: { b: 98.3, x: 0.80 } }), 0, 98.9);
+  only(W, put(W, her('miko', 'dance'), { b: 97.2, x: 0.72, foot: 0.96, face: 'here', tall: { b: 98.4, x: 0.78 } }), 0, 98.9);
   only(W, put(W, her('miko', 'dance'), { b: 100.4, x: 0.30, foot: 0.94, face: -150, tall: { b: 100.2, x: 0.28 } }), 98.4); };
 export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 152.6, x: 0.72, foot: 0.98, ground: H, tall: { b: 153.0, x: 0.84 } });
 export const reaching = (W) => put(W, him('uniform', 'wave'), { b: 147.8, x: 0.72, foot: 1.0, face: 5, tall: { b: 148.0, x: 0.76 } });
