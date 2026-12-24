@@ -10,6 +10,8 @@
 //     col, trim, tint, edge    wall, ledges, glass, and the narrow bevel at every corner, which takes the first sun
 //     steps    [[floor, how much narrower, how much less deep], ...] where it draws in
 //     back     true: its back has windows too
+//     ends     { kind, ... }: its two narrow sides are made otherwise; shaft: [w, how far out, how high, colour] a smooth pier in the middle of each of them
+//     share    how many windows go to one room (else half a floor belongs together); eyes: true, a window on every floor in the slanting corners
 //   T = { H, w, d, lamps: [[x, y, z], ...] }        H: the edge of its roof; lamps: where the red ones for aeroplanes sit
 import { Skin, PLAIN, PANEL, LOUVRE, OFFICE } from './cityskin.js';
 import { rng } from 'models/core.js';
@@ -37,16 +39,18 @@ function sheer(k, K, l, y0, fh, f0, f1, rooms, slats) {
     if (K.panes > 1) for (let i = 0; i < n; i++) k.box((i + 0.5) * cw - w / 2, y(f) + sh, 0, 0.10, fh - sh - K.head, 0.16, K.trim, PLAIN, { ao: 0 }); }
 }
 
-export function highrise(k, { w = 36, d = 36, n = 40, kind = 'fins', seed = 1, fh = 4.8, g = 14, steps = [], back = false, crown = 6.5, hall = true, ...own } = {}) {
-  const K = { ...KIND[kind], ...own }, r = rng(seed * 71 + 5), sides = [[0, 'd', 'w'], [PI / 2, 'w', 'd'], [-PI / 2, 'w', 'd'], [PI, 'd', 'w']], lamps = []; K.cut = min(K.corner * 0.72, 1.5); k.seed = seed * 3.7 % 90; k.dirt = 0.4;
+export function highrise(k, { w = 36, d = 36, n = 40, kind = 'fins', seed = 1, fh = 4.8, g = 14, steps = [], back = false, crown = 6.5, hall = true, ends = null, shaft = null, share = 0, eyes = false, ...own } = {}) {
+  const K = { ...KIND[kind], ...own }, E = ends ? { ...KIND[ends.kind || kind], ...ends, corner: K.corner } : K, of = (j) => j === 1 || j === 2 ? E : K, r = rng(seed * 71 + 5), sides = [[0, 'd', 'w'], [PI / 2, 'w', 'd'], [-PI / 2, 'w', 'd'], [PI, 'd', 'w']], lamps = []; K.cut = E.cut = min(K.corner * 0.72, 1.5); k.seed = seed * 3.7 % 90; k.dirt = 0.4;
   // who sits where: a floor is let in two halves, some have two or three floors; the rooms at a corner go round it
   const R = []; let id = 1 + seed * 173 % 3000; for (let f = 0; f < n; f++) R.push(f && r() < 0.34 ? R[f - 1] : { a: id++, b: r() < 0.3 ? id - 1 : id++, c: r() < 0.4 ? id - 1 : id++, e: id++, x: 0.25 + r() * 0.5 });
-  const room = [(f, x) => x < R[f].x ? R[f].a : R[f].b, (f, x) => x < R[f].x ? R[f].b : R[f].c, (f, x) => x < R[f].x ? R[f].e : R[f].a, (f, x) => x < R[f].x ? R[f].c : R[f].e], plant = floor(n * (0.36 + r() * 0.12)), slats = (f) => f === plant || f === n - 1;
+  const own_ = 1 + seed * 311 % 2000, many = (j) => { const l = j === 1 || j === 2 ? d : w, m = max(1, round(l / of(j).bay / share)); return (f, x) => own_ + f * 80 + j * 20 + min(m - 1, floor(x * m)); };
+  const room = share ? [0, 1, 2, 3].map(many) : [(f, x) => x < R[f].x ? R[f].a : R[f].b, (f, x) => x < R[f].x ? R[f].b : R[f].c, (f, x) => x < R[f].x ? R[f].e : R[f].a, (f, x) => x < R[f].x ? R[f].c : R[f].e], plant = floor(n * (0.36 + r() * 0.12)), slats = (f) => f === plant || f === n - 1;
   const at = [[0, 1, 1], ...steps, [n]]; let W = w, D = d;
   for (let i = 0; i < at.length - 1; i++) { const [f0, kw, kd] = at[i], f1 = at[i + 1][0], y0 = g + f0 * fh, H = (f1 - f0) * fh; W = w * kw; D = d * kd;
-    sides.forEach(([ry, o, l], j) => { const out = (o === 'w' ? W : D) / 2, L = l === 'w' ? W : D; k.on(ry, out - K.deep); if (j === 3 && !back) k.box(0, y0, 0, L - 2 * K.cut, H, K.deep, K.col, PANEL); else sheer(k, K, L, y0, fh, f0, f1, room[j], slats); });
-    for (const [ry, ex, ez] of [[PI / 4, 1, 1], [-PI / 4, -1, 1], [PI * 0.75, 1, -1], [-PI * 0.75, -1, -1]]) { k.on(ry, 0, ex * (W / 2 - K.cut / 2), ez * (D / 2 - K.cut / 2)); k.box(0, y0, -0.3, K.cut * SQRT2, H, 0.3, K.edge, PANEL, { ao: 0.12, dirt: 0.2 }); }
+    sides.forEach(([ry, o, l], j) => { const Q = of(j), out = (o === 'w' ? W : D) / 2, L = l === 'w' ? W : D; k.on(ry, out - Q.deep); if (j === 3 && !back) k.box(0, y0, 0, L - 2 * K.cut, H, Q.deep, Q.col, PANEL); else sheer(k, Q, L, y0, fh, f0, f1, room[j], slats); });
+    for (const [ry, ex, ez] of [[PI / 4, 1, 1], [-PI / 4, -1, 1], [PI * 0.75, 1, -1], [-PI * 0.75, -1, -1]]) { k.on(ry, 0, ex * (W / 2 - K.cut / 2), ez * (D / 2 - K.cut / 2)); k.box(0, y0, -0.3, K.cut * SQRT2, H, 0.3, K.edge, PANEL, { ao: 0.12, dirt: 0.2 }); if (eyes) for (let f = f0; f < f1; f++) if (!slats(f)) k.pane(0, y0 + (f - f0) * fh + fh * 0.36, 0.02, K.cut * SQRT2 - 0.5, fh * 0.50, OFFICE, own_ + 4000 + f, K.tint); }
     k.on(0, 0); k.box(0, y0 + H, -D / 2 + 0.2, W - 0.4, 0.3, D - 0.4, 0x84888a, PLAIN); if (i < at.length - 2) for (const [ry, o, l] of sides) { k.on(ry, (o === 'w' ? W : D) / 2 - 0.5); k.box(0, y0 + H, 0, l === 'w' ? W - 1 : D - 1, 1.5, 0.4, K.edge, PLAIN, { back: true }); } }
+  if (shaft) for (const ry of [PI / 2, -PI / 2]) { const [a, out, h, c = K.edge] = shaft; k.on(ry, w / 2 - 0.4); k.box(0, 0, 0, a, h, out + 0.4, c, PANEL, { ao: 0.10, dirt: 0.25 }); }
   // the top: a screen of slats before the machines, a smaller house for the lifts, a rail, red lamps at the corners
   const H = g + n * fh; for (const [ry, o, l] of sides) { k.on(ry, (o === 'w' ? W : D) / 2 - 0.9); const L = l === 'w' ? W : D; k.box(0, H, 0, L - 1.2, crown, 0.6, K.trim, LOUVRE, { back: true, ao: 0 }); k.box(0, H + crown, -0.1, L - 1.0, 0.5, 0.9, K.edge, PLAIN, { back: true, ao: 0 }); for (let i = 0, m = round(L / 5); i <= m; i++) k.box((i / m - 0.5) * (L - 1.6), H, 0.55, 0.32, crown, 0.35, K.col, PLAIN, { ao: 0 }); }
   k.on(0, 0); k.box(-W * 0.08, H, -D * 0.22, W * 0.44, crown + 5, D * 0.44, K.col, PANEL, { back: true }); k.box(W * 0.24, H, -D * 0.16, W * 0.14, crown + 2.4, D * 0.3, 0xb6babb, LOUVRE, { back: true }); k.box(-W * 0.2, H + crown + 5, 0, 0.3, 11, 0.3, 0xd8d4d0, PLAIN, { back: true });

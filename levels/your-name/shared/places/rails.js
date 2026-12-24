@@ -81,7 +81,7 @@ export class Glows {
     const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC;
-      void main() { vQ = position.xy; vC = iC; vec4 mvPosition = viewMatrix * vec4(iP.xyz, 1.0);
+      void main() { vQ = position.xy; vC = iC; vec4 mvPosition = modelViewMatrix * vec4(iP.xyz, 1.0);
       #include <clipping_planes_vertex>
       mvPosition.xy += position.xy * iP.w; gl_Position = projectionMatrix * mvPosition; }`, fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
