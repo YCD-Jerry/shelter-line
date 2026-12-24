@@ -290,7 +290,7 @@
   "width_m": 0.8
  },
  "start_beat": -4,
- "end_beat": 288,
+ "end_beat": 249,
  "taps": [
   {
    "beat": 0.5,
@@ -2021,6 +2021,6 @@
    "respawn_beat": 192
   }
  ],
- "tail_beats": 38, "rests": [{"from": -4, "to": -2.6, "down": 0.01, "up": 1.2}], "stop_beat": 287,
+ "tail_beats": 38, "rests": [{"from": -4, "to": -2.6, "down": 0.01, "up": 1.2}], "stop_beat": 247,
  "played_beat": 239
 }
