@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
 import { pictures, cutout, surface } from '../places/pictures.js';
-import { Leaves, Wood, settle, lighter, nearAndFar, plantOut, leafMaterial, DEPTH, rng, V3, TAU, PI, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
+import { Leaves, Wood, settle, lighter, nearAndFar, plantOut, leafMaterial, outOfFocus, softSprays, DEPTH, rng, V3, TAU, PI, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
 
 // ---------------------------------------------------------------- the pictures
 const [SPRAYS, SPRAYS_N, FLOOR, FLOOR_N, BARK, BARK_N, STAND, STAND_N, RUG, RUG_N] = await pictures(['maple', 'maple_n', 'maple_floor', 'maple_floor_n', 'bark_maple', 'bark_maple_n', 'maples', 'maples_n', 'maple_carpet', 'maple_carpet_n']);
@@ -24,13 +24,6 @@ const SPRAY = [[0, 0.5, 0.5, 0.5, 0.52], [0.5, 0.5, 0.5, 0.5, 0.52], [0, 0, 0.5,
 const at = (im, xs, ys) => ({ xs: xs.map(x => x * im.width), ys: ys.map(y => y * im.height) });
 const sprays = () => once('maple sprays', () => { const c = (im) => at(im, [0, 0.5, 1], [0, 0.5, 1]); return [cutout(SPRAYS, c(SPRAYS)), cutout(SPRAYS_N, { ...c(SPRAYS_N), solid: true })]; }), ground = () => once('maple floor', () => { const c = (im) => at(im, [0, 0.5, 0.75, 1], [0, 0.5, 1]); return [cutout(FLOOR, c(FLOOR)), cutout(FLOOR_N, { ...c(FLOOR_N), solid: true })]; }), stands = () => once('maple stands', () => { const c = (im) => ({ ...at(im, STANDS.at.map(x => x / STANDS.w), [0, 1]), least: 3 }); return [cutout(STAND, c(STAND)), cutout(STAND_N, { ...c(STAND_N), solid: true })]; });
 
-// the sprays as a lens shows them that looks at something further off: soft all over (hue of the leaves, sky, how much of it is twig, cover)
-const blurred = () => once('maple blurred', () => { const { width: W0, height: H0, data: D } = SPRAYS, W = 512, k = max(1, W0 / W), H = round(H0 / k), N = W * H; let A = new Float32Array(N * 5); const O = new Uint8Array(N * 4), S = 2.7, K = Array.from({ length: 17 }, (_, i) => Math.exp(-((i - 8) ** 2) / (2 * S * S))), all = K.reduce((a, b) => a + b, 0), half = W / 2, tall = H / 2; if (W0 < W) return new THREE.DataTexture(new Uint8Array(4), 1, 1);
-  for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const s = ((H0 - 1 - y) * W0 + x) * 4, o = (floor(y / k) * W + floor(x / k)) * 5, a = D[s + 3] / 255 / (k * k), w = clamp((D[s] / 255 - 0.90) / 0.07); A[o] += D[s] / 255 * a * (1 - w); A[o + 1] += a * (1 - w); A[o + 2] += D[s + 1] / 255 * a; A[o + 3] += a * w; A[o + 4] += a; }
-  // (once along, once across, each picture for itself)
-  for (const [dx, dy] of [[1, 0], [0, 1]]) { const B = new Float32Array(N * 5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const cx = x < half ? 0 : half, cy = y < tall ? 0 : tall, o = (y * W + x) * 5; for (let i = 0; i < 17; i++) { const X = x + dx * (i - 8), Y = y + dy * (i - 8); if (X < cx || X >= cx + half || Y < cy || Y >= cy + tall) continue; const q = (Y * W + X) * 5, w = K[i] / all; for (let c = 0; c < 5; c++) B[o + c] += A[q + c] * w; } } A = B; }
-  for (let i = 0; i < N; i++) { const o = i * 5, x = i % W % half, y = floor(i / W) % tall, rim = smooth(min(x, half - 1 - x, y + 6, tall - 1 - y) / 16), a = A[o + 4]; O[i * 4] = 255 * clamp(A[o] / max(A[o + 1], 1e-4)); O[i * 4 + 1] = 255 * clamp(A[o + 2] / max(a, 1e-4)); O[i * 4 + 2] = 255 * clamp(A[o + 3] / max(a, 1e-4)); O[i * 4 + 3] = 255 * clamp(a * 1.12 * rim); }
-  const t = new THREE.DataTexture(O, W, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; });
 
 // ---------------------------------------------------------------- the leaves
 // from the last green over yellow, gold, orange, scarlet and crimson to wine: in the light, and in the shade of other leaves
@@ -41,11 +34,12 @@ vec3 mpHue(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mi
 vec3 mpDim(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(MPD[i], MPD[i + 1], h - float(i)); }`;
 const MAPLE = {
   name: 'maple', hues: HUES, grid: (kind) => kind === 'spray' || kind === 'soft' ? [2, 2] : [4, 2],
-  pictures: (kind) => ({ spray: sprays, stand: stands, soft: () => [blurred(), null], carpet: () => once('maple carpet', () => [surface(RUG), surface(RUG_N)]) }[kind] || ground)(),
+  pictures: (kind) => ({ spray: sprays, stand: stands, soft: () => [outOfFocus('maple', SPRAYS), null], carpet: () => once('maple carpet', () => [surface(RUG), surface(RUG_N)]) }[kind] || ground)(),
   // (what lies in the shade is lit through other leaves, warmer with each; a crown against the sun glows)
   dim: 'vec3(0.46, 0.33, 0.26)', floor: 'vec3(0.10, 0.07, 0.07)', through: ['vec3(0.98, 0.66, 0.70)', 'vec3(1.05, 1.16, 1.10)'], behind: 'vec3(0.56, 0.32, 0.20)', within: ['vec3(0.80, 0.30, 0.26)', 'vec3(1.0, 0.86, 0.70)'], shade: 'mix(0.74, 0.98, smoothstep(0.12, 0.40, mpDeep.g))', far: 'vec3(0.46, 0.33, 0.36)',
   // (in the shade gold goes to orange: dark yellow would be mud)
   tree: (kind) => `float mpHu = uMpHue + vMp.z + ${kind === 'stand' ? '0.10 * (0.5 - mpUp)' : '(vMp.y - 0.5) * 0.70'} + (mpA.r - 0.50) * ${kind === 'stand' ? '0.70' : '0.54'} + 0.05 * (1.0 - mpSky); diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.150, 0.092, 0.066) + 0.10 * mpDim(mpHu), mpWood), mpAl); mpGlow = mpHue(mpHu - 0.05); mpGlow *= vec3(1.55, 1.35, 1.0) * mix(1.0, 0.66, smoothstep(0.10, 0.50, mpGlow.g)); mpDeep = mix(mpDim(mpHu + 0.03 + 0.13 * smoothstep(0.16, 0.36, mpHu) * (1.0 - smoothstep(0.55, 0.75, mpHu))), diffuseColor.rgb, mpWood); mpLitC = mpHue(mpHu - 0.10) * 1.08 + vec3(0.02, 0.012, 0.006);`,
+  veil: 'outgoingLight *= (0.26 + 0.80 * uMpSoft.x) * (0.45 + 0.95 * mpA.g); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.299, 0.587, 0.114))) * vec3(1.55, 0.80, 0.62), outgoingLight, 0.72 + 0.20 * uMpSoft.x);',
   soft: /* glsl */`float mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.45) * 0.54; diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.050, 0.030, 0.030), mpWood), mpA.a); mpGlow = mpHue(mpHu - 0.05) * vec3(1.45, 1.3, 1.0); mpDeep = mix(mpDim(mpHu), diffuseColor.rgb, mpWood); mpLitC = diffuseColor.rgb;`,
   ground: /* glsl */`float mpDry = clamp(mpA.b * 0.75 + mpOldV, 0.0, 0.94), mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.48) * 0.80;
         diffuseColor = vec4(mix(mpHue(mpHu), mix(vec3(0.185, 0.072, 0.026), vec3(0.090, 0.042, 0.026), mpOldV), mpDry) * 0.78, mpAl); mpLitC = mix(mpHue(mpHu - 0.07) * 0.90, diffuseColor.rgb * 1.2, mpDry); mpDeep = mix(mpDim(mpHu + 0.03), diffuseColor.rgb, mpDry);`,
@@ -63,12 +57,7 @@ export const barkMat = () => once('maple bark', () => { const m = new THREE.Mesh
 // A bough close to the lens, while we look at what lies behind it: soft, dark against the light, it hangs into the picture from the edge. It grows from its
 // origin along +x, `reach` metres, and hangs down at its end by `droop` of that. sun: how much of it the sun still reaches (0..1); until: it is there only when nearer than so many metres
 export function softBough({ seed = 1, reach = 2.4, droop = 0.35, hue = 0.80, sun = 0.2, rich = 1, until = 9 } = {}) {
-  const g = once(['soft bough', seed, reach, droop, rich].join(), () => { const r = rng(seed * 17 + 5), L = new Leaves(), z = r() * 6, Q = (s) => V3(reach * s, -droop * reach * s * s + 0.05 * reach * (sin(s * 5 + z) - sin(z)), 0.10 * reach * (sin(s * 4 + z * 2) - sin(z * 2)));
-    const twig = (P, w0, w1) => { const n = P.length; for (let i = 0; i < n - 1; i++) { const o = L.p.length; L.add([P[i], P[i + 1]], [-9, 0, 1, 1], lerp(w0, w1, (i + 0.5) / (n - 1)), 0, 0.5); for (let j = 0; j < 4; j++) { const k = i + (j >> 1), t = V3().subVectors(P[min(n - 1, k + 1)], P[max(0, k - 1)]).normalize(); L.n[o + j * 3] = t.x; L.n[o + j * 3 + 1] = t.y; L.n[o + j * 3 + 2] = t.z; if (k === 0 || k === n - 1) L.c[o + j * 3] = 0; } } };      // (uv below zero: wood; it comes and goes softly at both ends)
-    twig(Array.from({ length: 13 }, (_, i) => Q(i / 12)), 0.060 * reach / 2.4, 0.026); const n = round(reach * 2.4 * rich); for (let i = 0; i < n; i++) { const s = lerp(0.04, 1, ((i + r()) / n) ** 1.25), p = Q(s), w = (i & 1 ? 1 : -1) * (0.35 + 0.9 * r()), l = reach * (0.42 - 0.26 * s) * (0.6 + 0.7 * r()) + 0.15, d = V3(cos(w), -0.25 - 0.5 * r() * droop, sin(w)).normalize(), e = p.clone().addScaledVector(d, l), h = p.clone().lerp(e, 0.5).add(V3(0, 0.06 * l, 0)); twig([p, h, e], 0.026, 0.018);
-      for (let j = 0, m = max(1, round(l / 0.34)); j < m; j++) { const t = (j + 0.8) / m, q = p.clone().lerp(e, t), a = w + (r() - 0.5) * 1.3, f = V3(cos(a), -0.45 - 0.6 * r(), sin(a)).normalize(), c = SPRAY[floor(r() * 3)], k = 1.25 * (0.8 + 0.4 * r()) * c[4]; L.add([q.clone().addScaledVector(f, -0.03 * k), q.clone().addScaledVector(f, 0.97 * k)], c, k / 2, (r() - 0.5) * 0.9, 0.5 + (r() - 0.5) * 0.34, r() < 0.5); } }
-    return L.geo(0.8); });
-  const o = new THREE.Group(), m = mesh(g, leafMat({ kind: 'soft', hue, own: 0, tip: 1.0, sun, until }), 0, 0, 0, false); m.receiveShadow = false; m.renderOrder = 6; m.name = 'soft bough'; o.add(m); o.name = 'soft bough'; return o;
+  const o = new THREE.Group(), m = mesh(softSprays('maple', SPRAY, { seed, reach, droop, rich }), leafMat({ kind: 'soft', hue, own: 0, tip: 1.0, sun, until }), 0, 0, 0, false); m.receiveShadow = false; m.renderOrder = 6; m.name = 'soft bough'; o.add(m); o.name = 'soft bough'; return o;
 }
 
 // ---------------------------------------------------------------- the tree
