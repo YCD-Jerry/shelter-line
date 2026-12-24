@@ -561,3 +561,6 @@ export const makePlanter = model('planter', { colors: { trough: 0xc4bdb0, flower
   for (let i = 0; i < 3; i++) { const l = mesh(bushGeo(80 + i, { W: 0.7, H: 0.9 }).leaves, lm, (i - 1) * 0.46, 0.42, (r() - 0.5) * 0.06); l.rotation.y = r() * TAU; l.scale.set(0.52, 0.42 + r() * 0.1, 0.4); g.add(l); }
   for (let i = 0; i < n; i++) { const x = (r() - 0.5) * (W - 0.2), z = (r() - 0.5) * (D + 0.05), h = 0.84 + r() * 0.24, m = place(x, h, z, (r() - 0.5) * 0.8, 0, (r() - 0.5) * 0.8); S.strip([[x, h - 0.36, z], [x, h, z]], 0.01, [1, 0, 0.4], 0x4d7f36, 0x86bb55); hd.setMatrixAt(i, m); ey.setMatrixAt(i, m.clone().multiply(place(0, 0.02, 0, 0, 0, 0, 0.03))); }
   g.add(hd, ey, mesh(S.geo(), strips([0.03, 1.2]))); return { g, react: () => { for (const c of g.children.slice(1)) shiver(c, 0.02); } }; });
+
+// the parts a crown is made of, for a tree that is drawn by hand (places/shintai.js)
+export { Acc, blob, sprigs };
