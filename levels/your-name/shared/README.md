@@ -223,18 +223,18 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 
 ## 旧鸟居和旧石头：places/oldgate.js、drystone.js（通用件，不照任何一座真的或电影里的）
 
-样板间 `bench/?show=oldgate`（白天、黄昏、深夜各一段，`&peel=0.6&text=…&glow=0.3` 试参数）。都是真实的米，站在 y = 0，正面朝 +z；和人放在一起时整体乘 `LIFE`。
+样板间 `bench/?show=oldgate`（白天、黄昏、深夜各一段，`&peel=0.5&text=…&glow=0.2&cap=black&band=1&light=1` 试参数）。都是真实的米，站在 y = 0，正面朝 +z；和人放在一起时整体乘 `LIFE`。
 
 ```js
 import { oldTorii } from 'places/oldgate.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
-const g = oldTorii({ height: 6.4, width: 0.8, peel: 0.4, text: '', glow: 0.12 }); g.scale.setScalar(LIFE);
+const g = oldTorii({ height: 6.4, width: 0.8, stout: 1.4, peel: 0.2, text: '' }); g.scale.setScalar(LIFE);
 W.add(g, p.x, p.z, { ry: p.ry + Math.PI, solid: true });     // 匾朝着走过来的人
 ```
 
-- `height` 到顶盖中间的高度，`width` 两柱间距是高度的几分之几，`peel` 掉了多少漆（0 新，0.4 旧，0.7 大半是木头），`text` 匾上从上往下的字（空着就是一块旧木板），`red / cap` 颜色，`band: 0` 不要柱脚的黑箍，`glow` 背光和夜里还剩多少红（深夜可以到 0.3）。
-- **要显得巨大，就给大的 `height`**：漆皮和木纹保持真实大小。只是镜头凑近，就放大整个组。贴到 1 米处看，漆的边、木头的裂口、铁箍的铆钉都是清楚的。约 6400 个三角形，一次绘制。
-- `oldLantern({ height: 2.1, moss, light })`：`light` 0 到 1，演的时候用 `o.userData.light(k)` 点亮。`dryWall({ L, h, t, bend })`：石头一块块咬合，四面都有，一米约 2800 个三角形，长墙分成几段放。`paleSteps({ n, w, rise, tread })`：向 −z 往上走，`userData.top(z)` 是那里的高度；常踩的中间没有青苔。
+- `height` 到顶盖中间的高度，`width` 两柱间距是高度的几分之几，`stout` 柱子粗细（1 细，1.4 壮），`peel` 掉了多少漆（0 新，0.2 只在朝外的一面和木头边上有几道，0.5 一半是木头），`text` 匾上从上往下的字（空着就是一块旧木板），`red` 漆的颜色，`cap` 顶上是旧木板（`'wood'`）还是黑漆铁皮（`'black'`），`band: 1` 柱脚加黑箍，`glow` 背光和夜里还剩多少红（默认 0.06）。
+- **要显得巨大，就给大的 `height`**：漆皮和木纹保持真实大小。只是镜头凑近，就放大整个组。贴到 1 米处看，漆的边、木头的裂口都是清楚的。约 4000 个三角形，一次绘制。
+- `oldLantern({ height: 2.1, moss, light })`：`light` 0 到 1，默认不亮，演的时候用 `o.userData.light(k)` 点亮。`dryWall({ L, h, t, bend })`：石头一块块咬合，四面都有；`size` 石头大小，`round` 从劈开的方石（0）到圆毛石（1），`grass` 缝里的草。一米约 1700 个三角形，长墙分成几段放。`paleSteps({ n, w, rise, tread })`：向 −z 往上走，`userData.top(z)` 是那里的高度；常踩的中间没有青苔。
 - 匾上的字用玩家机器上的明朝体或宋体，没有就是普通字体。
 
 ## 机位：engine/shots.js
