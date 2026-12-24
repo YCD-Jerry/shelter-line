@@ -3,6 +3,8 @@
 // noise never has: one river, side valleys that join it, spurs between them that come down in steps, crests that wind.
 // No Three.js: a grid of heights from a few numbers, the same every time.
 export const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// soft hills between random numbers, 0..1, one a metre: scale x and y to taste
+export const lattice = (seed) => { const q = rnd(seed), T = new Float32Array(4096).map(() => q()); return (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = (p, r) => T[((p & 63) << 6) | (r & 63)]; return (a(i, j) * (1 - f) + a(i + 1, j) * f) * (1 - g) + (a(i, j + 1) * (1 - f) + a(i + 1, j + 1) * f) * g; }; };
 // nu x nv heights, `cell` metres apart, from (u0, v0). base(u, v): the height where the land is held (river, plain, lake), or null
 // lift(u, v): how fast it rises, about how high it would stand in the end
 export function* relief({ u0, v0, nu, nv, cell, base, lift, seed = 1, steps = 70, cut = 1.0, steep = 0.78, round = 0.10 }) {

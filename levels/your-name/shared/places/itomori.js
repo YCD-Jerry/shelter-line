@@ -15,7 +15,7 @@ export const MAP = {
   life: LIFE,
   lake: { s: 0, r: 425, R: 360, y: -24 },                 // (across: 400 real metres; seen from the lane it fills the picture from side to side)
   second: { s: -222, r: 12, R: 140 },                     // (where it came down: the shrine, her house, a third of the lane. It breaks into the old lake: a big round and a small one, joined. The school stays, on its edge)
-  lane: { from: -430, to: 430, wide: 13 },
+  lane: { from: -600, to: 430, wide: 13 },
   shrine: { s: -92, r: -8.6 },                             // (the foot of its steps; the great gate stands over the lane 6 m before)
   school: { s: -34, r: 34 }, bank: { s: -6, r: 27 },
   hall: { s: 66, r: -17.4 },                               // (the town hall, up eight steps)
@@ -39,7 +39,7 @@ const CELL = 12, S0 = -960, R0 = -640, NS = 161, NR = 192; let made = null;
 const river = course(MAP.valley, 4), floor = (q) => -19 + 0.022 * max(0, q.s - 30), half = (q) => 62 - 26 * smooth(q.s / 420);
 // a generator: a second's work, done once
 export function* survey() {
-  if (made) return made; const lane = (s, r) => r > -20 && r < 66 && abs(s) < 470;
+  if (made) return made; const lane = (s, r) => r > -20 && r < 66 && s > MAP.lane.from - 30 && s < MAP.lane.to + 40;
   made = yield* relief({ u0: S0, v0: R0, nu: NS, nv: NR, cell: CELL, seed: 11, steps: 60, cut: 0.42, steep: 0.62,
     base: (s, r) => { const d = shore(s, r); if (d < 0) return K.y - 3; if (lane(s, r)) return terrace(r); if (d < 16) return K.y + 1.6; if (bluff(s, r) > 0.5) return BL.top + 7 * wave(s, r, 0.03, 2) + 0.10 * max(0, s - 196);
       if (r > K.r) { const q = river.near(s, r); if (q.d < half(q)) return floor(q); }
@@ -50,7 +50,7 @@ export function* survey() {
 export function ground(s, r, gone = false) {
   if (!made) throw new Error('itomori: survey() first'); const d = shore(s, r), w = 3 * (wave(s, r, 0.07, 3) - 0.5); let y = made.at(s, r) + w * smooth((d - 20) / 30) * smooth((abs(r) - 40) / 40);
   // the lane's own bank, exactly as drawn above; the wild land takes over where it ends
-  const e = max(max(-20 - r, r - 60), abs(s) - 440); if (e < 34) y = lerp(terrace(r), y, smooth(e / 34));
+  const e = max(-20 - r, r - 60, MAP.lane.from - 10 - s, s - MAP.lane.to - 10); if (e < 34) y = lerp(terrace(r), y, smooth(e / 34));
   // the bluff: washed down in gullies, its foot in the water
   const b = bluff(s, r); if (b > 0 && d < 40) { const g = 1 - abs(2 * wave(s + r * 0.4, 3, 0.21, 2) - 1), t = clamp((d - 1.5 * g) / (10 + 4 * g)); y = lerp(y, lerp(K.y - 1, max(y, BL.top - 1), Math.pow(t, 0.8)), b); }
   if (gone) { const d2 = hypot(s - K2.s, r - K2.r) - K2.R + 0.7 * edge(s + 40, r); if (d2 < 26) y = lerp(min(y, K.y + 1 + max(0, d2) * 1.0), y, smooth(d2 / 26)) + 3.0 * Math.exp(-(((d2 - 14) / 7) ** 2)); if (d2 < 0) y = K.y - min(9, -d2 * 0.35); }
@@ -76,9 +76,15 @@ const lat = new Float32Array(4096), lr = rnd(41); for (let i = 0; i < 4096; i++)
 const patch = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = (p, q) => lat[((p & 63) << 6) | (q & 63)]; return lerp(lerp(a(i, j), a(i + 1, j), f), lerp(a(i, j + 1), a(i + 1, j + 1), f), g); };
 // what grows there: 0 nothing, 1 broad crowns, 2 cedars, 3 rice and gardens. No hill of Itomori is bald
 export function grows(s, r, gone = false) {
-  homes(); const d = shore(s, r, gone); if (d < 3) return 0; if (gone && hypot(s - K2.s, r - K2.r) < K2.R * (1.22 + 0.5 * patch(s * 0.02 + 5, r * 0.02))) return 0;      // (nothing stands round the new water) if (abs(s) < 440 && r > -9 && r < 9) return 0; if (home(s, r) < 9.5) return 0;
+  homes(); const d = shore(s, r, gone); if (d < 3) return 0; if (gone && hypot(s - K2.s, r - K2.r) < K2.R * (1.22 + 0.5 * patch(s * 0.02 + 5, r * 0.02))) return 0; const along = s > MAP.lane.from && s < MAP.lane.to; if (along && r > -9 && r < 9) return 0; if (home(s, r) < 9.5) return 0;
   if (hypot(s - MAP.school.s, r - MAP.school.r) < 30 || r < 0 && r > -32 && (abs(s - MAP.shrine.s) < 5 || abs(s - MAP.hall.s) < 14)) return 0;
   if (d < 15 && bluff(s, r) > 0.4) return 0; const n = patch(s * 0.011, r * 0.011) * 0.7 + patch(s * 0.03 + 9, r * 0.03) * 0.3, m = wave(s, r, 0.055, 9);
-  if (abs(s) < 440 && r > -40 && r < 66 || home(s, r) < 22) return m > 0.62 ? 1 : m < 0.24 ? 2 : m < 0.44 ? 3 : 1;
+  if (along && s > -440 && r > -40 && r < 66 || home(s, r) < 22) return m > 0.62 ? 1 : m < 0.24 ? 2 : m < 0.44 ? 3 : 1;
   if (r > K.r && river.near(s, r).d < half(river.near(s, r)) - 6 && n < 0.62) return 3; return n > 0.54 ? 2 : 1;
+}
+// the waterline of the tongue of land from one side of its root round to the other: [s, r, ns, nr (toward the water), how high 0..1]
+export function bank() {
+  const [a, b] = BL.from, [c, e] = BL.to, l = hypot(c - a, e - b), ux = (c - a) / l, uz = (e - b) / l, L = [], out = (s, r, x, z) => { let d = 12; while (d < BL.wide * 2 && -tongue(s + x * d, r + z * d) > 0) d += 1; L.push([s + x * d, r + z * d, x, z]); };
+  for (let t = 0.06; t < 1; t += 0.018) out(a + ux * l * t, b + uz * l * t, uz, -ux); for (let i = 0; i <= 40; i++) { const q = PI / 2 - PI * i / 40, f = cos(q), g = sin(q); out(c, e, ux * f + uz * g, uz * f - ux * g); } for (let t = 0.982; t > 0.06; t -= 0.018) out(a + ux * l * t, b + uz * l * t, -uz, ux);
+  const M = L.map((p, i) => { const q = [0, 0, 0, 0]; for (let j = -2; j <= 2; j++) { const o = L[min(L.length - 1, max(0, i + j))]; for (let k = 0; k < 4; k++) q[k] += o[k] / 5; } return [...q, smooth(min(i, L.length - 1 - i) / 7)]; }); return M.filter(([s, r]) => hypot(s - K.s, r - K.r) < K.R - 2);
 }
