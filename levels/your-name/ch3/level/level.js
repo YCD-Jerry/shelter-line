@@ -33,6 +33,7 @@ function coming({ posAt, MPB }, at) {
 export const LEVEL = {
   id: 'your-name-3', title: { zh: '火花', en: 'Sparkle', ja: 'スパークル' }, sub: { zh: '第三章', en: 'Chapter three', ja: '第三章' },
   line: 0x2f8fff, who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [DARK, [OVER + 3, OVER + 14]] },
+  pale: [[STRIKE - 0.5, STRIKE + 0.2, 1], [BLANK - 0.4, BLANK + 0.5, 1]],      // two white flashes on purpose, a quarter of a second each: the check (shared/engine/check.js) lets these pass
   others: [
     { from: MEET - 12.1, to: MEET, gone: MEET + 6, fade: 3, pts: (T) => coming(T, MEET) },
     { from: MEET, to: DARK, gone: DARK + 2.5, fade: 0.01, pts: (T) => braid(T, MEET, DARK) },          // together, until the light goes

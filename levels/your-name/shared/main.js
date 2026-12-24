@@ -222,7 +222,7 @@ const turning = (now) => { if (checking) return; requestAnimationFrame(turning);
 let checking = false;
 async function inspect() {
   if (checking || state !== 'title') return; checking = true; GOV.on = false; GOV.cap = 0; music.mute = true; music.ctx = music.buffer = null; SET.auto = 1; music.setRate(1);
-  const { check, report } = await import('./engine/check.js'), r = await check(window.__review, num('check') || 1), all = film('checked', r); if (all !== 'on') report(Array.isArray(all) ? all : [r]);
+  const { check, report } = await import('./engine/check.js'), r = await check(window.__review, num('check') || 1, Q.has('span') ? Q.get('span').split(',').map(Number) : []), all = film('checked', r); if (all !== 'on') report(Array.isArray(all) ? all : [r]);
 }
 
 // ---------------------------------------------------------------- hands
