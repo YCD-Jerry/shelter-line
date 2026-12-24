@@ -11,7 +11,7 @@ import { SKY } from '../engine/skies.js';
 import { way } from './way.js';
 import { motes } from './air.js';
 import { ribbon } from './cord.js';
-import { crowd } from './people.js';
+import { crowd } from './folk.js';
 import { reflects } from '../engine/mirror.js';
 import { wetMat, PAVING, towers, train, wires, stripes } from './city.js';
 import { diary, someone } from './touches.js';
@@ -64,7 +64,7 @@ export function* station(W, B0, B1, { diary: book = true, leave = 5.6, come = 2.
   maybe(makeVendingMachine({ variant: 0, seed: 1 }), T0(2.4), -7.3, PI / 2); maybe(makeVendingMachine({ variant: 1, seed: 2 }), T0(2.75), -7.3, PI / 2); maybe(makeBench({ seed: 3 }), T0(5.4), 7.3, -PI / 2); maybe(makeBench({ seed: 5 }), T0(9.6), -7.3, PI / 2); maybe(makeVendingMachine({ variant: 2, seed: 3 }), T0(12.2), 7.4, -PI / 2); maybe(nameBoard(), T0(3.9), 7.2, PI + 0.55, 2.4, 5); maybe(nameBoard(), T0(13.6), -7.2, PI - 0.55, 2.4, 5);
   // ---- the people: in rows before the doors, a few who walk; and one who does not
   const F = []; for (let i = 0; i < 130 * ((B1 - B0) / K + 12) / 24; i++) { const b = B0 + (r() * ((B1 - B0) / K + 12) - 3) * K, sd = r() < 0.5 ? -1 : 1, s = sd * (5.6 + r() * 3.9), q = at(U(b), s); if (W.gap(q.x, q.z) < 2.6 || !W.clear(q.x, q.z, { hw: 0.6, H: 3.2 })) continue; if (F.some(f => Math.hypot(f[0] - q.x, f[1] - q.z) < 1.1)) continue; const w = r() < 0.18; F.push([q.x, q.z, w ? RY + (r() < 0.5 ? 0 : PI) : RY - sd * PI / 2 + (r() - 0.5) * 0.5, w ? 0.7 : 0, 0.82 + r() * 0.1]); }
-  seen.push(...crowd(W, F, { seed: 60 })); { const q = at(U(T0(6.4)), -6.6); if (W.gap(q.x, q.z) > 1.6) seen.push(someone(W, q.x, q.z, RY + PI, T0(6.4), 0)); } yield;
+  seen.push(...crowd(W, F, { seed: 60, wear: 'office', do: ['stand', 'phone', 'stand', 'talk'] })); { const q = at(U(T0(6.4)), -6.6); if (W.gap(q.x, q.z) > 1.6) seen.push(someone(W, q.x, q.z, RY + PI, T0(6.4), 0)); } yield;
   // ---- over the tracks: masts whose arms end above their own track (a beam across the platform hid the line on a phone held upright), wires, and the city behind with its windows on
   const ARM = 7.2, wr = [[], [], [], []], k = new Kit(8); for (let i = -1; i < 8 + len / 60; i++) { const u = -16 + i * 34; for (const s of [-1, 1]) k.add(box(0.5, 17, 0.5, 0.05), 0x39436c, METAL, s * (TRACK + 5.2), 5.9, u); for (const s of [-1, 1]) { k.add(box(ARM, 0.5, 0.4, 0.05), 0x39436c, METAL, s * (TRACK + 5.2 - ARM / 2), 14.2, u); k.add(box(ARM, 0.22, 0.3, 0.04), 0x39436c, METAL, s * (TRACK + 5.2 - ARM / 2), 12.9, u); for (let j = 0; j < 3; j++) k.add(box(0.12, 1.2, 0.12, 0.02), 0x39436c, METAL, s * (TRACK + 5.2 - ARM + 0.2 + j * 2.6), 13.5, u); } [-TRACK - 0.8, -TRACK + 0.8, TRACK - 0.8, TRACK + 0.8].forEach((s, n) => { const q = at(u, s); wr[n].push([q.x, 12.2, q.z]); }); }
   const masts = craft(k.geo(0.1, 6)); masts.name = 'masts'; put(masts, 0, 0); const wire = wires(wr, { w: 0.05, sag: 0.5, colour: 0x232a4c }); W.add(wire); seen.push(wire);
