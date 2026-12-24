@@ -64,6 +64,9 @@ const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK -
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
 
+// what throws no shadow here: at night nobody misses the shadow of a wire or a rail, and it costs as much as the thing itself
+const unlit = (W, names) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i && names.test(o.name)) o.traverse(m => { m.castShadow = false; }); };
+
 // where the camera is low, even a small thing at the edge can stand before the way: of those with this name the few that do go down
 function clearView(W, name, b0, b1, hw = 1.5, H = 1.7) {
   const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), a = posAt(b0), z = posAt(b1), from = a.x + a.z, to = z.x + z.z;
@@ -122,7 +125,7 @@ export const PLACES = [
     *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8 })); runs(W, S.L, 282, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'on', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = aim(ON, yield* lakeroad(W, ON, TOWN, { lake: 1, wall: false, town: -1e9, seed: 17, at: { round: 170 } })); runs(W, S.L, ON + 2, ON + 22, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
