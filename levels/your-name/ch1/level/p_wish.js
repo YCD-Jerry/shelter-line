@@ -31,7 +31,7 @@ export function* wish(W) {
   const tone = (x, z, c) => { const u = x - S.x, v = z - S.z, d = lake(x, z); c.copy(G2).lerp(G1, smooth((wave(x, z, 0.14, 4) - 0.3) * 2.4)); const e = Math.abs(v) - 3.6 - 1.4 * wave(x, z, 0.3, 1); if (u < EDGE && u > -60) c.lerp(EARTH, 0.8 * (1 - smooth(e / 1.6))); if (Math.abs(d) < 3) c.lerp(SHORE, 0.7); return c; };
   sheet(W, { x0: S.x - 60, z0: S.z - 62, w: 150, d: 150, step: 1.5, h: H, tone, mat: swardMat('', true), name: 'the hill' }); yield;
   sheet(W, { x0: S.x - 190, z0: S.z - 200, w: 620, d: 580, step: 6, h: (x, z) => H(x, z) - (x > S.x - 56 && x < S.x + 84 && z > S.z - 58 && z < S.z + 82 ? 1.8 : 0.1), tone, mat: swardMat(CRAG), name: 'hills' }); yield;
-  way(W, FROM - 3, 191.2, { kind: 'stone' });
+  way(W, FROM - 6, 191.2, { kind: 'stone' });
   const lakeO = water(RL * 2 + 60, RL * 2 + 60, { deep: 0x2a3f86, clear: 0.16, ripple: 0.02, name: 'round lake' }); W.add(lakeO, K[0], K[1], { y: DEEP }); ranges(W, S.x + 40, S.z + 40, -14, FROM, undefined, 194.4); yield;
 
   // ---- the gate at the head of the steps, a lantern on each side of it, the steps going down out of sight, their red rails
@@ -43,8 +43,8 @@ export function* wish(W) {
   const near = [paintedTree('cedar', 1, 13), paintedTree('cedar', 2, 14), paintedTree('broad', 1, 9)], T = [[], [], []];
   for (let i = 0; i < 900; i++) { const u = -58 + r() * 116, v = -56 + r() * 118, [x, z] = at(u, v), y = H(x, z), k = 0.85 + r() * 0.5; if (Math.abs(v) < 7.4 && u < 14 || wave(x, z, 0.1, 5) < 0.3 || u > 6 && r() < 0.35) continue; if (T.some(l => l.some(q => Math.hypot(q[0] - x, q[2] - z) < 3.4)) || !W.clear(x, z, { hw: 2.6, H: 12 * k, y })) continue; const a = Math.atan2(v + 14, u + 12); if (u > -7 && a > -0.3 && a < 1.3 && y > -36) continue; T[i % 5 === 4 ? 2 : i % 2].push([x, y - 0.4, z, r() * TAU, k]); }
   near.forEach((o, i) => W.many(o, T[i])); yield;
-  const F = [[], [], [], []]; for (let i = 0; i < 9000; i++) { const x = S.x - 180 + r() * 590, z = S.z - 190 + r() * 560, d = lake(x, z), y = H(x, z); if (d < 10 || Math.abs(x - S.x - 10) < 66 && Math.abs(z - S.z) < 62 || wave(x, z, 0.03, 5) < 0.3 || d < 36 && r() < 0.8) continue; F[Math.floor(r() * 4)].push([x, y - 0.4, z, r() * TAU, 0.7 + r() * 0.5]); if (i % 900 === 899) yield; }
-  [farTree(1), farTree(2), farFir(1), farFir(2)].forEach((o, i) => W.many(o, F[i], { shadow: false })); yield;
+  const F = [[], [], [], []]; for (let i = 0; i < 5600; i++) { const x = S.x - 180 + r() * 590, z = S.z - 190 + r() * 560, d = lake(x, z), y = H(x, z); if (d < 10 || Math.abs(x - S.x - 10) < 66 && Math.abs(z - S.z) < 62 || wave(x, z, 0.03, 5) < 0.3 || d < 36 && r() < 0.8) continue; F[Math.floor(r() * 4)].push([x, y - 0.4, z, r() * TAU, 0.9 + r() * 0.6]); if (i % 900 === 899) yield; }
+  [farTree(1, { tiny: true }), farTree(2, { tiny: true }), farFir(1, { tiny: true }), farFir(2, { tiny: true })].forEach((o, i) => W.many(o, F[i], { shadow: false })); yield;
 
   // ---- her town down by the water: somebody is at home in every other house
   const homes = []; for (let i = 0; i < 74; i++) { const a = PI + 0.55 + (r() - 0.5) * 3.4, R = RL + 13 + r() * 30, x = K[0] + Math.cos(a) * R, z = K[1] + Math.sin(a) * R; if (Math.hypot(x - S.x, z - S.z) < 62 || homes.some(h => Math.hypot(h[0] - x, h[1] - z) < 8.6)) continue; homes.push([x, z]); const o = makeHouse({ seed: 1 + i % 7, style: i % 6, floors: 1 + (i % 3 === 0), light: i % 3 !== 1 }); o.traverse(m => { m.castShadow = false; }); W.add(o, x, z, { y: H(x, z) - 0.2, ry: Math.atan2(K[0] - x, K[1] - z) + (r() - 0.5) * 0.3 }); if (i % 20 === 19) yield; } yield;

@@ -13,7 +13,7 @@ import { crater } from 'places/crater.js';
 import { rim } from 'places/rim.js';
 import { comet } from 'places/comet.js';
 import { room } from './p_room.js';
-import { flight } from './p_flight.js';
+import { mist } from './p_mist.js';
 import { cave } from './p_cave.js';
 import { room as home } from 'places/room.js';
 import { door as gate } from 'places/door.js';
@@ -25,7 +25,11 @@ import { wornLine, gone } from './story.js';
 const DARK = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, film: { ...light.festival[0].film, star: 0.8 }, top: 0x141c3c, exposure: 0.96, sat: 1.05 };
 const SUNUP = { ...DARK, sun: { ...DARK.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } };
 
-const FINISH = light.room[1], SOFT = { ...light.twilight[1], rimK: 0.22 };
+// the title: sun through the paper, everything else in warm shade. It opens into the room's own morning as the doors slide
+const PAPER = { ...light.room[0], sun: { ...light.room[0].sun, colour: 0xffd2a0, k: 6.2 }, sky: 0xe0ccb8, ground: 0x8a6a48, hemi: 0.5, exposure: 1.06, sat: 0.9 };
+// a lake at sunrise, before the mist is off it
+const ROSE = { ...light.gold[0], con: 1.2, sun: { colour: 0xffb49a, k: 3.8, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb0a0e0, ground: 0x8a5a70, hemi: 0.72, air: 0x9480b0, exposure: 1.04, bloom: 0.6, sat: 1.14, fog: [70, 520], film: { ...light.twilight[0].film, zen: 0x5a62a8, mid: 0x9a86c0, hor: 0xeea0ac, lit: 0xf4b8c0, sh: 0x7a6eac, sunC: 0xff8a90, sunE: 0.4, cum: 0.35, high: 0.6, star: 0, disc: 0, flare: 0.7 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
+const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 }, SOFT = { ...light.twilight[1], rimK: 0.22 };
 
 // the ground a percent sign lies on stays free: nothing that looks for room of its own (lanterns, stalls, people) comes there
 const free = (W, percent) => { const s = CHART.signs.find(q => q.percent === percent), p = W.side(s.at, s.forward, s.right), z = s.way === 'z'; (W.taken || (W.taken = [])).push({ ...p, c: 1, s: 0, hw: z ? 2.8 : 4.4, hd: z ? 4.4 : 2.8, H: 9, low: 0, place: W.cur }); };
@@ -40,9 +44,9 @@ function nightfall(W, from, day) {
 }
 
 export const PLACES = [
-  { id: 'room', from: -4, build: room, keys: [[-4, ...light.room]] },
+  { id: 'room', from: -4, build: room, keys: [[-4, PAPER, WARM], [-2.6, PAPER, WARM], [1.2, ...light.room]] },
   { id: 'town', from: 16, early: true, build: (W) => town(W, 16, 32, { time: 'morning' }), frontColour: 0xfff4dc, keys: [[16, ...light.morning]] },
-  { id: 'flight', from: 32, early: true, build: flight, frontColour: 0xffffff, keys: [[32, light.flight[0], { ...light.flight[1], cloud: 0.15 }]] },
+  { id: 'mist', from: 32, early: true, build: mist, frontColour: 0xffd0d8, keys: [[32, ROSE, ROSEF]] },
   { id: 'tokyo', from: 40, early: true, build: (W) => tokyo(W, 40, 60, { time: 'rain' }), frontColour: 0xf0f8ff, keys: [[40, ...light.rain]] },
   { id: 'station', from: 60, early: 1, *build(W) { yield* station(W, 60, 72); wornLine(W, 61, 60, 72, { colour: 0x9fb4ff, overgrown: 0.36, op: 0.75, wide: 0.6 }); }, frontColour: 0xffc890, keys: [[60, ...light.evening]] },
   { id: 'crater', from: 72, early: true, *build(W) { yield* crater(W, 72, 88, { time: 'noon', mouth: true }); wornLine(W, 75, 73.2, 87, { colour: 0xe0543e, overgrown: 0.42, op: 0.9 }); }, frontColour: 0xfffbe8, keys: [[72, ...light.noon]] },

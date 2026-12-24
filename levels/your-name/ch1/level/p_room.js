@@ -14,7 +14,8 @@ import * as M from 'models/plants.js';
 import { groundMat, PAINT } from 'engine/ground.js';
 import { P, MPB, START } from 'engine/path.js';
 import { midline, corners, ring, rng, wave, sheet, grass, spread, posAt, clamp, smooth, lerp, PI, TAU } from 'places/land.js';
-import { TATAMI, ROOF, doors, wallLeaves, paintedWall, braidStand, futon, dresser, roomFrame, foldingScreen, robeRack } from 'places/house.js';
+import { TATAMI, ROOF, doors, wallLeaves, paintedWall, futon, dresser, roomFrame, foldingScreen, robeRack } from 'places/house.js';
+import { stand } from './m_stand.js';
 import { ribbon } from 'places/cord.js';
 import { water, shafts, SKY } from 'engine/skies.js';
 import { paintedTree } from 'places/woods.js';
@@ -56,6 +57,10 @@ export function* room(W) {
   const walls = (d, lit, fn) => { const e = side(d); for (let i = 1; i < e.length; i++) { const [x0, z0] = e[i - 1], [x1, z1] = e[i], ax = Math.abs(x1 - x0) > 0.1, len = ax ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 4.7)); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, w = len / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), ry = ax ? 0 : -PI / 2; if (x < O.x - 30) continue; if (W.clear(x, z, { hw: w / 2, hd: 0.3, H: TOP, low: HIGH - 0.6, ry })) W.add(over(w, lit), x, z, { ry }); fn(x, z, w, ry, i + j); } } };
   let turnN = 0; walls(-LEFT, false, (x, z, w, ry) => { if (!free(x, z, w / 2 - 0.5)) return; const n = Math.max(2, Math.floor(w / 1.12)), o = turnN++ % 3 === 1 ? paintedWall({ n: Math.min(4, n), height: HIGH, seed: 1 + turnN % 3 }) : wallLeaves(Math.min(4, n), HIGH); if (W.clear(x, z, { hw: w / 2, hd: 0.4, H: HIGH + 0.4, ry })) { o.scale.x = w / (Math.min(4, n) * 1.9); W.add(o, x, z, { ry }); } }); yield;
   { const pk = new Kit(3); pk.add(box(0.46, TOP, 0.46, 0.04), WOODD, WOOD, 0, TOP / 2, 0); const pg = craft(pk.geo(0.15)); pg.name = 'house post'; const PP = [], lt = new Kit(6); walls(RIGHT + 0.1, true, (x, z, w, ry) => { const c = Math.cos(ry), s = Math.sin(ry); for (const q of [-w / 2]) { const X = x + q * (ry ? 0 : 1), Z = z + q * (ry ? 1 : 0); if (W.clear(X, Z, { hw: 0.4, H: TOP }) && free(X, Z, -0.2)) PP.push([X, 0, Z, 0, 1]); } }); W.many(pg, PP); } yield;
+  // the first room is still shut toward the garden: paper, a board at the foot of it, worn planks inside. As she sets off the doors
+  // are drawn apart one after the other
+  { const end = V[1].x - RIGHT, x0 = O.x - 21, n = Math.max(1, Math.floor((end - x0) / 7.7)), w = (end - x0) / n; for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * w, d = doors({ width: w - 0.5, height: HIGH }); if (!W.clear(x, O.z + RIGHT - 0.15, { hw: w / 2 - 0.4, hd: 0.3, H: HIGH })) continue; W.add(d, x, O.z + RIGHT - 0.15); W.at(-2.4 + 0.55 * i, () => d.userData.react()); }
+    const k = new Kit(12); for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) k.add(box(5.1, 0.05, 0.46, 0.012), [0xa87a4e, 0x9a6d43, 0xb58658][(i * 2 + j) % 3], WOOD, x0 - O.x + (i + 0.5 + (j % 2) * 0.4) * 5.15, 0.03, RIGHT - 0.6 - j * 0.47); const o = craft(k.geo(0.05)); o.name = 'planks by the doors'; W.add(o, O.x, O.z); } yield;
   // the ceiling: beams both ways, boards over them. (It throws no shadow: the light in here comes in from the garden, under the wall)
   { const back = (x, z) => x < O.x + 66 && z < O.z - 4 && z > O.z - 34, X0 = O.x - 40, Z0 = O.z - 34,      // (the room behind her: the camera comes out of it)
       BM = [], near = (x, z) => { const d = off(x, z); return (d < RIGHT + 0.8 && d > -LEFT - 0.8) || back(x, z); };
@@ -83,7 +88,11 @@ export function* room(W) {
     for (let i = 0; i < 70; i++) { const u = (q() < 0.62 ? -1 : 1) * (9 + 60 * q()), [x, z] = D(24 + q() * 9, u); T[i % 4].push([x, H(x, z) - 0.4, z, q() * TAU, 0.75 + q() * 0.6]); }
     W.many(M.makeAzalea({ seed: 1 }), az); W.many(M.makeBush({ seed: 3 }), bu); [paintedTree('broad', 1, 9), paintedTree('broad', 2, 9), paintedTree('cedar', 1, 10), paintedTree('broad', 3, 9)].forEach((o, i) => W.many(o, T[i], { shadow: false })); } yield;
   // ---- the stand, and the cord that runs from it along the way
-  const s0 = posAt(-3.2), st = braidStand({ seed: 1 }); st.scale.setScalar(1.35); W.add(st, s0.x + 3.5, s0.z + 4.6, { solid: true }); for (const b of [0, 1, 2, 3]) W.at(b, () => st.userData.react()); const pts = []; for (let b = -3; b <= 17; b += 0.4) { const p = posAt(b), d = 2.6 + 1.1 * Math.sin(b * 0.9) + 0.4 * Math.sin(b * 2.3); pts.push([p.x - d, 0.14, p.z + d]); } pts[0] = [s0.x + 4.5, 0.24, s0.z + 5.2]; W.add(ribbon(pts, { width: 0.1, sway: 0, tight: 0.8 }), 0, 0); yield;
+  // (the picture of the title: she sits beside the stand, in front of shut paper doors; the sun comes through the paper and
+  // lies aslant on the mats, and the cord wanders round her before it goes)
+  const st = stand(); st.scale.setScalar(1.35); W.add(st, O.x + 3.5, O.z + 3.5, { ry: 0.3, solid: true }); for (const b of [0, 1, 2, 3]) W.at(b, () => st.userData.react());
+  const pts = [[3.5, 3.5], [2.4, 2.5], [0.6, 2.2], [-1.6, 2.5], [-3.6, 3.0], [-4.5, 3.7], [-3.3, 4.1], [-2.5, 4.6], [-3.4, 5.2], [-1.6, 5.6], [1.6, 5.6], [4.6, 5.5], [7.2, 5.0], [10.4, 3.9]].map(([x, z], i) => [O.x + x, i ? 0.1 : 0.3, O.z + z]); for (let b = -1.9; b <= 17; b += 0.4) { const p = posAt(b), d = 2.6 + 1.1 * Math.sin(b * 0.9) + 0.4 * Math.sin(b * 2.3); pts.push([p.x - d, 0.14, p.z + d]); }
+  W.add(ribbon(pts, { width: 0.065, sway: 0, tight: 0.8 }), 0, 0); yield;
   // ---- where somebody lives: a bed just left, a table with cushions, a dresser, books and boxes along the walls
   const set = (list, b, f, s, ry, o = {}) => W.group(list, b, f, s, { ry, room: 0.7, reach: 5, maybe: true, ...o });
   set([[futon({ seed: 1 }), 0, 0], [makePaperLamp({ light: true }), 2.7, -2.2], [makeBooks({ seed: 3, count: 3 }), 2.6, 0.2, 0.5]], 0.6, 1, -7, PI * 0.35); set([[makeLowTable({}), 0, 0], [makeFloorCushion({ seed: 1 }), 0, 2.4], [makeFloorCushion({ seed: 2 }), 2.5, 0.2, 1.5]], 2.6, 2, 6.2, 0); set([[dresser({}), 0, 0], [makeFloorCushion({ seed: 4 }), 0, 2.0]], 5.4, 2, -7, -PI / 2); set([[makeChest({ seed: 2 }), 0, 0], [makePaperLamp({ light: true }), 2.6, 0.2]], 8.6, 3, -8, -PI / 2); set([[makeLowTable({}), 0, 0], [makeFloorCushion({ seed: 5 }), 0.2, 2.3, 0.2], [makeBooks({ seed: 7, count: 4 }), 2.6, 0.6, 0.4]], 11, 3, -8, -PI / 2); set([[makePaperLamp({ light: true }), 0, 0], [makeBooks({ seed: 5, count: 5 }), 1.9, 0.5, 0.7]], 13.4, 2, 6.4, PI); set([[makeChest({ seed: 5 }), 0, 0], [makeBlanket({}), -2.6, 0.4, 0.3]], 15.4, 3, -8, -PI / 2); yield;
