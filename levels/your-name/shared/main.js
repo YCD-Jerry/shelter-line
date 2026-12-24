@@ -200,12 +200,12 @@ function collect(b) {
 // ---------------------------------------------------------------- the camera (engine/camera.js says where)
 const C = { f: null, y: 0, hero: 1, pose: { p: [0, 0, 0], t: [0, 0, 0], fov: 44 }, over: null }, _f = {};
 function aim(b, dt) {
-  const tall = innerHeight > innerWidth, o = C.pose; focusAt(b, tall, _f); if (!C.f) { C.f = { ..._f }; C.y = R.head.y || 0; }
+  const tall = innerHeight > innerWidth, o = C.pose; o.far = 0; focusAt(b, tall, _f); if (!C.f) { C.f = { ..._f }; C.y = R.head.y || 0; }
   if (R.alive) { C.f.x = _f.x; C.f.z = _f.z; } else { const k = 1 - Math.exp(-dt * 2), s = 2.4; C.f.x += (R.head.x + s - C.f.x) * k; C.f.z += (R.head.z + s - C.f.z) * k; }
   C.y += ((hopAt(b) ? C.y : R.head.y || 0) - C.y) * (1 - Math.exp(-dt * 6)); poseAt(C.f, C.y, b, tall, o);
   C.hero = heroAt(b); if (C.hero > 0) { const t = SET.calm ? 0 : performance.now() / 1000; heroPose(o, b, tall, [Math.sin(t * 0.23) * 0.2, Math.sin(t * 0.17) * 0.1, Math.cos(t * 0.2) * 0.25]); } leadPose(o, b, tall);
   let fov = o.fov + (state === 'play' && !SET.calm && AT === null ? breath(b, BAR) : 0); const v = C.over; if (v) { o.p = [...v.pos]; o.t = [...v.look]; fov = v.fov || fov; }
-  const far = b < START ? 2600 : 1000;      // (before the song one may look down from the clouds)
+  const far = o.far || (b < START ? 2600 : 1000);      // (before the song one may look down from the clouds; LEVEL.lead may ask for more)
   cam.position.fromArray(o.p); cam.lookAt(...o.t); if (Math.abs(cam.fov - fov) > 0.005 || cam.far !== far) { cam.fov = fov; cam.far = far; cam.updateProjectionMatrix(); }
 }
 
