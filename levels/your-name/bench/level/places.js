@@ -28,6 +28,7 @@ const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THR
 const SHOW = {
   way: [{ id: 'ways', keys: [[0, ...light.morning]], *build(W) { lawn(W, 30); ['stone', 'asphalt', 'city', 'earth', 'rock', 'boards', 'stones', 'light'].forEach((kind, i) => way(W, i ? i * 8 : -4, i * 8 + 8 + (i === 7 ? 46 : 0), { kind })); } }],
   tokyo: [['rain', 'rain'], ['winter', 'winter'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => tokyo(W, a, b, { time }) })).concat([{ id: 'stairs', len: 30, keys: [[0, ...light.spring], [22, ...light.home]], build: (W, a, b) => stairs(W, a, b, {}) }]),
+  shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.cityDusk]], build: (W, a, b) => shinjuku(W, a, b, { time: 'night' }) }],
   shinjuku: [['day', 'noon'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'noon'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
