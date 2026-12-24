@@ -10,6 +10,8 @@ import { station } from 'places/station.js';
 import { town, gone } from 'places/town.js';
 import { crater } from 'places/crater.js';
 import { forest } from 'places/forest.js';
+import { room } from 'places/room.js';
+import { knot } from 'places/touches.js';
 import { cave } from 'places/cave.js';
 import { door } from 'places/door.js';
 import { rim } from 'places/rim.js';
@@ -25,10 +27,12 @@ const SHOW = {
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
   rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
   gone: [{ id: 'gone', len: 24, keys: [[0, ...light.mist]], build: (W, a, b) => gone(W, a, b) }],
-  forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b) }],
+  forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b, { clear: [a + 12, a + 20] }) }],
   cave: [{ id: 'cave', len: 24, keys: [[0, ...light.cave]], build: (W, a, b) => cave(W, a, b, { bottles: a + 8 }) }],
   doors: ['paper', 'stone', 'train'].map((kind, i) => ({ id: kind, len: 12, keys: [[0, ...light[['morning', 'mist', 'evening'][i]]]], *build(W, a, b) { lawn(W, a + 6, [0x8a8a80, 0x5c7a4c, 0x8a90a0][i]); way(W, a, b, { kind: ['stone', 'earth', 'city'][i] }); door(W, { at: a + 6.5, kind, open: a + 5 }); } })),
   wet: [{ id: 'wet', len: 16, keys: [[0, ...light.mist]], build: (W, a, b) => rim(W, a, b, { rain: true }) }],
+  room: [{ id: 'room', len: 24, keys: [[0, ...light.room]], build: (W, a, b) => room(W, a, b) }],
+  long: [{ id: 'long', len: 94, keys: [[0, ...light.festival]], build: (W, a, b) => town(W, a, b, { time: 'festival', lake: b - 6 }) }],
 };
 const list = SHOW[new URLSearchParams(location.search).get('show') || 'tokyo'] || SHOW.tokyo; let at = 0;
 export const PLACES = list.map((q, i) => { const a = at, b = i === list.length - 1 ? a + (q.len || 20) : a + (q.len || 20); at = b; return { ...q, from: i ? a : -4, early: i ? true : undefined, keys: q.keys.map(([u, ...k]) => [i || u ? a + u : -4, ...k]), *build(W) { yield* q.build(W, a, b); } }; });

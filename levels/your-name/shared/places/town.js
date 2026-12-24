@@ -5,6 +5,7 @@
 //   yield* town(W, b0, b1, { time: 'morning' })   morning  children on their way down to school
 //                                                 dusk     the first windows lit, red spider lilies along the lane
 //                                                 festival lanterns and stalls, everybody out     night   nobody out, windows lit
+//     lake    beat beside which the middle of the lake lies (without it: a little past the middle)
 //     seed    other houses       OUT, K, RL, L ... come back: comet.js drown(W, b0, b1, { hit, town }) needs them
 import * as THREE from 'three';
 import { swardMat } from './sward.js';
@@ -15,7 +16,7 @@ import { makeTorii } from 'models/japan.js';
 import { makeStoneLantern } from 'models/shrine.js';
 import { makeLanternString, makeStall, makeLanternPole, makeParasol } from 'models/market.js';
 import { makeBench } from 'models/play.js';
-import { own, CRAG, ring, rng, sheet, grass, wave, smooth, lerp, PI, TAU } from './land.js';
+import { own, yielding, tiles, CRAG, ring, rng, sheet, grass, wave, smooth, lerp, PI, TAU } from './land.js';
 import { water } from '../engine/skies.js';
 import { wires } from './city.js';
 import { motes } from './air.js';
@@ -29,8 +30,8 @@ import { way } from './way.js';
 // a house with somebody at home: warm light in its windows and in the glass of its lamp
 export const HOMES = new Set();
 const lit = (o) => o.traverse(m => { if (m.isMesh && m.material.emissiveMap) m.material = once('litglass' + m.material.uuid, () => { const q = m.material.clone(); q.emissive = new THREE.Color(0xffb866); q.emissiveIntensity = 1.5; HOMES.add(q); return q; }); });
-export function* lakeside(O, { night, warm = night, seed = 16, gone = false }) {
-  const { W, midline, B0, B1, t } = O, n16 = Math.max(1, (B1 - B0) / 18), r = rng(seed), L = midline(B0, B1, { w: 4 }), RL = 66 * Math.min(1.7, n16), K = L.bank((B0 + B1) / 2 + 6 * Math.min(1, n16), 38 + RL), K2 = L.bank((B0 + B1) / 2 + 6 * Math.min(1, n16) - RL * 0.21, 27 + RL * 0.62), round = (x, z) => Math.hypot(x - K.x, z - K.z) - RL - 3 * (wave(x, z, 0.09, 1) - 0.5), lake = gone ? (x, z) => Math.min(round(x, z), Math.hypot(x - K2.x, z - K2.z) - RL * 0.62 - 2 * (wave(x, z, 0.12, 5) - 0.5)) : round, CL = L.mid((B0 + B1) / 2);
+export function* lakeside(O, { night, warm = night, seed = 16, gone = false, at = null }) {
+  const { W, midline, B0, B1, t } = O, n16 = Math.max(1, (B1 - B0) / 18), r = rng(seed), L = yielding(midline(B0, B1, { w: 4 }), O.posAt, B0, B1), RL = 66 * Math.min(1.7, n16), KB = at === null ? (B0 + B1) / 2 + 6 * Math.min(1, n16) : O.u(at), K = L.bank(KB, 38 + RL), K2 = L.bank(KB - RL * 0.21, 27 + RL * 0.62), round = (x, z) => Math.hypot(x - K.x, z - K.z) - RL - 3 * (wave(x, z, 0.09, 1) - 0.5), lake = gone ? (x, z) => Math.min(round(x, z), Math.hypot(x - K2.x, z - K2.z) - RL * 0.62 - 2 * (wave(x, z, 0.12, 5) - 0.5)) : round, CL = L.mid((B0 + B1) / 2);
   // ---- the land: a road cut into a hillside. Left of it a wall and the hill, right of it terraces down to the water
   const H = (x, z) => { const q = L.loc(x, z), d = lake(x, z), n = wave(x, z, 0.07, 3), m = wave(x, z, 0.03, 6); let y; if (q.r < 0) { const u = -q.r; y = u < 8.4 ? 0 : 2.3 * smooth((u - 9.2) / 0.5) + 0.2 * Math.max(0, Math.min(u, 60) - 17) * (0.7 + 0.6 * n) + 9 * smooth((u - 42) / 60) * m; } else { const u = q.r; y = u < 7.6 ? 0 : -2.8 * smooth((u - 7.6) / 1.6) - 3.4 * smooth((u - 21) / 3) - 3.6 * smooth((u - 35) / 4); }
     const rim = Math.max(0, -d) , back = smooth((Math.hypot(x - K.x, z - K.z) - RL - 14) / 70), side = q.r < 40 && q.d < 60 && q.b > B0 - 6 && q.b < B1 + 6 ? 0 : 1; if (d < 14 && q.d > 8) y = lerp(-11.4, y, smooth(d / 14)); if (q.r > 0) y = Math.max(y, lerp(-11, (night ? 13 : 24) * (0.45 + m), back * smooth((q.r - 60) / 50))); if (d < 0) y = -11.4 - Math.min(5, rim * 0.4); y += cliff(x, z, d); return y; };
@@ -42,8 +43,9 @@ export function* lakeside(O, { night, warm = night, seed = 16, gone = false }) {
   const tone = (x, z, c, y) => { const q = L.loc(x, z), n = wave(x, z, 0.13, 4); c.copy(GD).lerp(GR, smooth((n - 0.3) * 2.4)).lerp(SUN, smooth((wave(x, z, 0.21, 1) - 0.62) * 5)); if (q.r > -9 && q.r < 7.7) { const e = verge(x, z, q); if (e < 0) c.copy(ROAD); else c.lerp(ROAD, 0.85 * (1 - smooth(e / 0.5))); } else if (q.r <= -8.9 && q.r > -9.9) c.copy(WALL); else if (q.r > 7.7 && q.r < 9.4) c.copy(WALL).lerp(GD, 0.4); const d = lake(x, z); if (Math.abs(d) < 3) c.lerp(SHORE, 0.7); return c; };
   const c0 = CL, w0 = 78 + 41 * (n16 - 1) * 2.2, S = 420 + (w0 - 78) * 2 + (RL - 66) * 2, x0 = c0.x - 150 - (w0 - 78), z0 = c0.z - 130 - (w0 - 78);
   // near the way a fine sheet, further out a coarse one
-  sheet(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside' });
-  const HILLS = sheet(W, { x0, z0, w: S, d: S, step: 5, h: (x, z) => H(x, z) - (Math.abs(x - c0.x) < w0 - 6 && Math.abs(z - c0.z - 4) < w0 - 10 ? 1.2 : 0.05), tone, mat: swardMat(CRAG), name: 'hills' });
+  const near = (x, z, R = 0) => { const q = L.loc(x, z), e = Math.max(0, B0 - 8 - q.b, q.b - B1 - 8) * 5.82; return Math.max(q.d, e) < 56 + R && Math.abs(x - c0.x) < w0 - 6 + R && Math.abs(z - c0.z - 4) < w0 - 10 + R; };
+  yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
+  const HILLS = sheet(W, { x0, z0, w: S, d: S, step: n16 > 2 ? 7.5 : 5, h: (x, z) => H(x, z) - (near(x, z, -4) ? 1.2 : 0.05), tone, mat: swardMat(CRAG), name: 'hills' });
   way(W.raw, t(B0), t(B1), { kind: 'asphalt', glow: night ? 0.16 : 0 }); yield;
   const wat = water(RL * 2 + (gone ? 230 : 170), RL * 2 + (gone ? 230 : 170), { deep: night ? 0x0a1a44 : 0x1d5a86, clear: night ? 0.12 : 0.3, ripple: 0.028, name: 'round lake' }); W.add(wat, K.x, K.z, { y: -10.6 }); yield;
   // ---- woods on the hill and round the lake
@@ -60,7 +62,7 @@ export function* lakeside(O, { night, warm = night, seed = 16, gone = false }) {
   // ---- the houses: on the wall, on the terraces below (their roofs are what one looks down on), some more round the bay
   const homes = []; if (!gone) { for (const [s, step, y0] of [[-15.5, 2.3], [-30, 3.1], [15, 2.0], [28.5, 2.4], [42, 3]]) for (let b = B0 - 6 + r(); b < B1 + 8; b += step * (0.85 + r() * 0.35)) { const q = L.bank(b, s + (r() - 0.5) * 2.5), y = H(q.x, q.z); if (lake(q.x, q.z) < 9 || Math.abs(b - (B0 + GB + 0.4)) < 2.1 && s < 0) continue; homes.push([q.x, q.z, y, q.ry + (s < 0 ? -PI / 2 : PI / 2) + (r() - 0.5) * 0.2, s]); }
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + r() * 0.1, x = K.x + Math.cos(a) * (RL + 14 + r() * 10), z = K.z + Math.sin(a) * (RL + 14 + r() * 10), q = L.loc(x, z); if (q.d < 50) continue; homes.push([x, z, H(x, z), Math.atan2(K.x - x, K.z - z), 99]); } }
-  const lamps = []; homes.forEach(([x, z, y, ry, s], i) => { const f = s === 99 ? 1 : 1 + (i % 3 > 0), HH = f === 1 ? 6 : 9; if (s !== 99 && !W.clear(x, z, { hw: 4.6, hd: 4, H: HH, y, ry })) { if (s < 0) return; if (!W.clear(x, z, { hw: 4.6, hd: 4, H: 6, y, ry })) return; } const o = makeHouse({ seed: 1 + i % 7, style: i % 6, floors: s < 0 ? f : 1, light: warm }); if (warm && i % 4 !== 1) lit(o); W.add(o, x, z, { y: y - 0.1, ry }); if (night) lamps.push([x + Math.sin(ry) * 4.4, y + 2, z + Math.cos(ry) * 4.4]); }); yield;
+  const lamps = []; homes.forEach(([x, z, y, ry, s], i) => { const f = s === 99 ? 1 : 1 + (i % 3 > 0), HH = f === 1 ? 6 : 9; if (s !== 99 && !W.clear(x, z, { hw: 4.6, hd: 4, H: HH, y, ry })) { if (s < 0) return; if (!W.clear(x, z, { hw: 4.6, hd: 4, H: 6, y, ry })) return; } const o = makeHouse({ seed: 1 + i % 7, style: i % 6, floors: s < 0 ? f : 1, light: warm }); if (warm && i % 4 !== 1) lit(o); if (Math.abs(s) > 20) o.traverse(m => { m.castShadow = false; }); W.add(o, x, z, { y: y - 0.1, ry }); if (night) lamps.push([x + Math.sin(ry) * 4.4, y + 2, z + Math.cos(ry) * 4.4]); }); yield;
   // ---- the gate and the steps up to the shrine; the gate stands over the way
   const G = L.bank(B0 + GB, -1.3), gate = makeTorii({ seed: 1, width: 8.0, height: 5.9 }); gate.scale.setScalar(2.25); if (!gone) W.add(gate, G.x, G.z, { ry: G.ry });       // (high enough for the camera to go through with the line)
   gate.userData.hangs = 'on its posts';
@@ -77,7 +79,7 @@ export function* lakeside(O, { night, warm = night, seed = 16, gone = false }) {
     grass(W, src, { ...G, kinds: [[1.5, 1.5], [1.5, 2.2]], keep: (x, z) => { const q = L.loc(x, z); return q.b > B0 - 3 && q.b < B1 + 3 && (q.r < -10 && q.r > -24 || q.r > 10.4 && q.r < 20) ? 1 + (wave(x, z, 0.2, 2) > 0.55 ? 1 : 0) : 0; } }); yield;
     grass(W, src, { ...G, S: 1.7, kinds: [[0.72, 1.15], [0.72, 1.7]], name: 'verge', keep: (x, z) => { const q = L.loc(x, z); return q.b > B0 - 2 && q.b < B1 + 2 && q.r > -8.6 && q.r < 7.4 && verge(x, z, q) > 0.75 && W.gap(x, z) > 1.7 ? 1 + (wave(x, z, 0.3, 5) > 0.5 ? 1 : 0) : 0; } }); yield;
     const A = []; for (let b = B0 - 1; b < B1 + 6; b += 1.3) for (const s of [-12.4, 10.2]) { const q = L.bank(b + r() * 0.8, s - r() * 1.5 * Math.sign(-s)), k = 0.85 + r() * 0.4, y = H(q.x, q.z); if (Math.abs(b - B0 - GB - 0.4) < 1.6 && s < 0 || !W.clear(q.x, q.z, { hw: 3.4 * k, H: 7.6 * k, y }) || W.gap(q.x, q.z) < 2) continue; if (A.some(t => Math.hypot(t[0] - q.x, t[2] - q.z) < 9)) continue; A.push([q.x, y - 0.1, q.z, r() * TAU, k]); } for (const k of [0, 1]) W.many(M.makeTree({ seed: 2 + k, height: 7.6, style: 'round', far: true }), A.filter((_, i) => i % 2 === k));
-    const D = [[], [], []]; for (let b = B0 - 0.4; b < B1 + 2; b += 0.55) for (const s of [-1, 1]) { if (r() < 0.45) continue; const q = L.bank(b, s < 0 ? -7.4 - r() * 0.9 : 6.3 + r() * 0.7); if (W.gap(q.x, q.z) > 1.2) D[Math.floor(b / 3) % 3].push([q.x, 0, q.z, r() * TAU, 1.0 + r() * 0.5]); } D.forEach((l, i) => W.many(M.makeFlowers({ kind: (gone ? ['bell', 'daisy', 'bell'] : warm && !night ? ['spider', 'spider', 'daisy'] : ['cosmos', 'daisy', 'bell'])[i], seed: 2, count: 4, open: true }), l, { shadow: false })); } yield;
+    const D = [[], [], []]; for (let b = B0 - 0.4; b < B1 + 2; b += 0.55) for (const s of [-1, 1]) { if (r() < (n16 > 2 ? 0.68 : 0.45)) continue; const q = L.bank(b, s < 0 ? -7.4 - r() * 0.9 : 6.3 + r() * 0.7); if (W.gap(q.x, q.z) > 1.2) D[Math.floor(b / 3) % 3].push([q.x, 0, q.z, r() * TAU, 1.0 + r() * 0.5]); } D.forEach((l, i) => W.many(M.makeFlowers({ kind: (gone ? ['bell', 'daisy', 'bell'] : warm && !night ? ['spider', 'spider', 'daisy'] : ['cosmos', 'daisy', 'bell'])[i], seed: 2, count: 4, open: true }), l, { shadow: false })); } yield;
   return { r, L, H, verge, tone, K, K2, lake, wat, lamps, RL, c0 };
 }
 
@@ -85,8 +87,8 @@ const STEPS = 16;
 // The same slope, the same bend, three years after: not one house. A second round water has broken into the first, the wall and
 // the rail are left in pieces, the railway runs out over the bank and stops in the air. `seed` as for the town() before it
 //   yield* gone(W, b0, b1, { seed })     for the light mist, morning or afterglow. A camera that goes up shows the two circles
-export function* gone(world, b0, b1, { seed = 16 } = {}) {
-  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners } = O, T = yield* lakeside(O, { night: false, seed, gone: true }), { L, H, K2, lake } = T;
+export function* gone(world, b0, b1, { seed = 16, lake: at = null } = {}) {
+  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners } = O, T = yield* lakeside(O, { night: false, seed, gone: true, at }), { L, H, K2, lake } = T;
   // the railway: it came along the second terrace; where the new water begins the ground went from under it
   { const k = new Kit(12), c = L.bank(B0, 14), N = 46, A = B0 - 5, B = L.loc(K2.x, K2.z).b - T.RL * 0.62 / 5.82 * 0.62, at = (u, s) => { const over = Math.max(0, u - 0.86) / 0.14, q = L.bank(A + (B - A) * u, 13.6 + s), p = L.bank(A + (B - A) * Math.min(u, 0.86), 13.6 + s); return [q.x - c.x, H(p.x, p.z) + 0.42 - 2.6 * over * over + (s > 0 ? 0.9 : -0.3) * over * over * over, q.z - c.z]; };
     for (const s of [-0.95, 0.95]) k.add(tube(Array.from({ length: N }, (_, i) => at(i / (N - 1), s)), 0.1, N * 2, 6), 0x8a5a42, METAL); for (let i = 0; i < N * 2; i++) { const u = i / N / 2; if (u > 0.9 && i % 2) continue; const a = at(u, -1.5), b = at(u, 1.5), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.2, (a[2] + b[2]) / 2]; k.add(box(3.2, 0.2, 0.5, 0.03), i % 3 ? 0x6e5646 : 0x5a463a, WOOD, ...m, { ry: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) }); } const o = craft(k.geo(0.2)); o.name = 'broken railway'; o.userData.hangs = 'on what is left of the bank'; W.add(o, c.x, c.z); } yield;
@@ -95,8 +97,8 @@ export function* gone(world, b0, b1, { seed = 16 } = {}) {
   const air = motes(W, { colour: 0xe8f0ff, seed: 5, size: 0.08, drift: [0.6, 0.1, -0.3] }); for (const q of corners(B0, B1 + 0.5)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xdce8ff, power: 0.35 }), p = q.ahead(3); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 10); }); }
   return T;
 }
-export function* town(world, b0, b1, { time = 'morning', seed = 16 } = {}) {
-  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', T = yield* lakeside(O, { night, warm: time !== 'morning', seed }), { L, H } = T, OUT = [];
+export function* town(world, b0, b1, { time = 'morning', seed = 16, lake = null } = {}) {
+  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', T = yield* lakeside(O, { night, warm: time !== 'morning', seed, at: lake }), { L, H } = T, OUT = [];
   if (time === 'festival') {
   // ---- the festival: strings of lanterns over the way, stalls along the wall, poles with lanterns by the rail
   const LAMP = { colour: 0xff9a4c, k: 1 }, OUT = []; for (let b = B0 - 2; b < B1 + 1; b += 2.4) for (const s of [-8.9, 8.6]) { const q = L.bank(b, s), o = makeLanternString({ length: 12, height: 5.2, count: 7, poles: true, light: true, seed: 1 + Math.floor(b) % 4 }); if (!W.clear(q.x, q.z, { hw: 6, hd: 0.5, H: 5.4, ry: q.ry + PI / 2, low: 3.4 })) continue; o.userData.hangs = 'between its poles'; OUT.push([b, ...o.userData.lit]); W.add(o, q.x, q.z, { ry: q.ry + PI / 2, y: s > 0 ? -0.9 : 0 }); for (const d of [-0.7, 0.4]) { const p = L.bank(b + d, s * 0.8); OUT.push([b + d, W.lamp(p.x, p.z, { ...LAMP, reach: 7, k: 0.8, on: true })]); } } yield;
