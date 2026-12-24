@@ -33,3 +33,18 @@ export function motes(W, { n = 130, store = 340, colour = 0xffffff, size = 0.12,
   o.tint = (c) => u.col.value.copy(c); return o;
 }
 const PI180 = Math.PI / 360;
+
+// Rain round the camera: thin streaks, a little aslant. n: how many
+export function rain(W, { n = 900, op = 0.34, lean = [0.12, 0.05], len = 0.9 } = {}) {
+  const r = rng(12), P = [], A = []; for (let i = 0; i < n; i++) { const q = [r() * 44, r() * 22, r() * 44], v = 0.8 + r() * 0.5; for (const e of [0, 1]) { P.push(...q); A.push(e, v); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(A, 2)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const u = { t: { value: 0 }, op: { value: op } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, uniforms: u, vertexShader: `#include <common>
+    #include <clipping_planes_pars_vertex>
+    attribute vec2 aE; uniform float t; varying float vA; void main() { vec3 c = cameraPosition + vec3(13.0, 0.0, 13.0), p = position; float y = p.y - t * 26.0 * aE.y; vec2 l = vec2(${lean[0].toFixed(3)}, ${lean[1].toFixed(3)}); p.xz -= l * y; p.xz = c.xz + mod(p.xz - c.xz, 44.0) - 22.0; p.y = mod(y, 22.0); p += aE.x * ${len.toFixed(2)} * vec3(-l.x, 1.0, -l.y); vA = (0.35 + 0.65 * aE.x) * smoothstep(1.5, 6.0, distance(p, cameraPosition)); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
+    #include <clipping_planes_vertex>
+    }`, fragmentShader: `#include <clipping_planes_pars_fragment>
+    uniform float op; varying float vA; void main() {
+    #include <clipping_planes_fragment>
+    gl_FragColor = vec4(vec3(0.86, 0.94, 0.96), vA * op); }` });
+  const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.name = 'rain'; o.renderOrder = 6; W.add(o, 0, 0); W.each((b, dt, t) => { u.t.value = t; }); return o;
+}
