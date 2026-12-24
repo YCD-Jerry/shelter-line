@@ -4,7 +4,7 @@
 //
 //   fall(W, { from, pierce, lake, hit, to })     beats. Cloud rolls over the place we were in from `from` on (one step), the
 //     next two are where a picture hands over to the next, at `hit` the white starts, at `to` it is all white and the
-//     picture is gone: from there on the place itself must be white. No tap in it, for the line is behind the picture.
+//     picture is gone: the place itself takes over from the white there. Keep `hit` to `to` under half a second (PLAN.md 二, 0). No tap in it, for the line is behind the picture.
 //     Two and a half to four seconds for each picture.
 //
 // It is painted, not built: nothing of it stands anywhere, so it looks the same whatever the camera does.
@@ -87,7 +87,7 @@ void main() {
 export function fall(W, { from, pierce, lake, hit, to }) {
   const A = held(new THREE.Vector4()), B = held(new THREE.Vector4()), m = new THREE.ShaderMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth, fog: false, uniforms: { ...skyUniforms(), fA: { value: A }, fB: { value: B } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, -0.999, 1.0); }', fragmentShader: PAINT });
   const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.name = 'the piece that falls'; o.frustumCulled = false; o.renderOrder = 60; o.castShadow = o.receiveShadow = false; o.userData.keep = true; W.add(o, 0, 0);
-  const bump = (b, at) => clamp(1 - Math.abs(b - at) / (0.75 * K)), part = (b, x, y) => clamp((b - x) / (y - x));
+  const bump = (b, at) => clamp(1 - Math.abs(b - at) / (0.42 * K)), part = (b, x, y) => clamp((b - x) / (y - x));
   W.each((b, dt, t) => { const on = b > from && b < to; if (o.visible !== on) o.visible = on; if (!on) return; m.blending = b > from + K ? THREE.NoBlending : THREE.NormalBlending;
     A.set(part(b, from + 0.4 * K, pierce), b > pierce ? Math.max(1e-3, part(b, pierce, lake)) : 0, b > lake ? Math.max(1e-3, part(b, lake, hit)) : 0, smooth((b - hit) / (0.55 * (to - hit)))); B.set(smooth((b - from) / K), smooth(bump(b, pierce)), smooth(bump(b, lake)), (b - from) * 0.6); });
   return o;

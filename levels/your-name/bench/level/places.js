@@ -11,7 +11,7 @@ import { town, gone } from 'places/town.js';
 import { crater } from 'places/crater.js';
 import { forest } from 'places/forest.js';
 import { room } from 'places/room.js';
-import { knot } from 'places/touches.js';
+import { knot, eight } from 'places/touches.js';
 import { cave } from 'places/cave.js';
 import { door } from 'places/door.js';
 import { rim } from 'places/rim.js';
@@ -26,6 +26,7 @@ const SHOW = {
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
   fall: [{ id: 'fall', len: 30, keys: [[0, ...light.festival]], *build(W, a, b) { yield* town(W, a, b, { time: 'festival', out: 'already', people: false }); fall(W, { from: a + 6, pierce: a + 11, lake: a + 15, hit: a + 19, to: a + 21 }); } }],
+  eight: [{ id: 'eight', len: 20, keys: [[0, ...light.morning]], *build(W, a, b) { lawn(W, a + 8, 0xd8d4e4); way(W, a - 2, b + 2, { kind: 'stone' }); const p = posAt(a + 9), q = posAt(a + 16); eight(W, [p.x + 3, 2.8, p.z + 3], { from: a + 2 }); knot(W, { x: q.x - 4, z: q.z + 4 }, { x: q.x + 4, z: q.z - 4 }, a + 8); } }],
   pond: [{ id: 'pond', len: 26, keys: [[0, ...light.mist]], build: (W, a, b) => crater(W, a, b, { time: 'rain', pond: 48, lush: 0.6 }) }],
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
   autumn: [{ id: 'autumn', len: 18, keys: [[0, ...light.gold]], build: (W, a, b) => crater(W, a, b, { time: 'autumn' }) }],

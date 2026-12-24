@@ -31,7 +31,7 @@ const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -8, z: 30, y: 30 }
 const WINTER = { ...RAIN, con: 1.26, sat: 0.94, exposure: 1.1, sun: { colour: 0xffe8d0, k: 4.6, x: 16, z: 32, y: 20 }, sky: 0xb4c6e4, ground: 0x7a8092, hemi: 0.66, air: 0xdde6f0, top: 0x86a8d0, fog: [90, 520], film: { ...RAIN.film, zen: 0x5a86bc, mid: 0x9ab8d8, hor: 0xf2ece6, lit: 0xf8f8fc, sh: 0xa4b2cc, sunC: 0xffe6c8, sunE: 0.2, cum: 0.45, high: 0.8 } };
 const CITYNIGHT = { ...NIGHT, sun: { ...NIGHT.sun, colour: 0x9ab0ea, k: 1.9 }, sky: 0x7c86c4, ground: 0x4a4c6c, hemi: 0.55, air: 0x2c3258, top: 0x161c40, exposure: 1.1, bloom: 0.8, sat: 1.1, fog: [60, 360], film: { ...NIGHT.film, mid: 0x1c2660, hor: 0x5a5c98, star: 0.35, cum: 0.5 } };
 // deep in the hills in the rain: everything goes blue-green and near
-const MIST = { con: 1.16, sun: { colour: 0xd8ece8, k: 2.6, line: 2.6, x: 10, z: 34, y: 40 }, sky: 0x9cc0c4, ground: 0x4c6a5c, hemi: 0.95, air: 0xa9c8c8, top: 0x86a9b0, exposure: 1.06, bloom: 0.4, aces: 0.35, sat: 1.02, fog: [22, 190], film: { zen: 0x7fa3ac, mid: 0x9abcc0, hor: 0xb4d0ce, lit: 0xc8dedc, litK: 1.05, sh: 0x86a6ac, sunC: 0xd8ece8, sunE: 0.6, cum: 0.6, high: 1.0, star: 0, disc: 0, flare: 0 } };
+const MIST = { con: 1.16, sun: { colour: 0xd8ece8, k: 2.6, line: 2.6, x: 10, z: 34, y: 40 }, sky: 0x9cc0c4, ground: 0x4c6a5c, hemi: 0.95, air: 0xa9c8c8, top: 0x86a9b0, exposure: 1.06, bloom: 0.4, aces: 0.35, sat: 1.02, fog: [48, 330], film: { zen: 0x6d97a6, mid: 0x8fb4bc, hor: 0xb4d0ce, lit: 0xc8dedc, litK: 1.05, sh: 0x86a6ac, sunC: 0xd8ece8, sunE: 0.6, cum: 0.6, high: 1.0, star: 0, disc: 0, flare: 0 } };
 
 export const light = {
   room: [ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }],                // her room, the sun just over the hill
