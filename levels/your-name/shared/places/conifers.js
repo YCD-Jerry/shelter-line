@@ -85,7 +85,7 @@ export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 
         diffuseColor = vec4(mix(mix(mix(vLfC * vec3(0.60, 0.84, 1.10), vLfC, 0.45 + 0.40 * lfTone), vec3(0.150, 0.116, 0.096), lfWood), vec3(0.86, 0.91, 1.0), lfOn), lfAl);`)
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(lfNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(1.45, 1.75, 1.75), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)'); };
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)'); };
     m.customProgramCacheKey = () => flat ? 'needles far' : 'needles'; m.userData.leaf = true;
     // (what it gives to the shadow map turns toward the sun the same way)
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.vertexColors = true;
