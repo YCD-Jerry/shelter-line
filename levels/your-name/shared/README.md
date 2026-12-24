@@ -70,6 +70,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `models/crown.js` `crown` `thrift` | 一串 `[x, y, z, 半径]` 的叶团，`leaf` 叶子大小 | 成团的树叶，给树冠、灌木、垂在墙上的绿用；`thrift()` 让影子只画大块，不碎 |
 | `places/canopy.js` `leafy` | `seed`，`height`，`far` 成片时用，`colours` 用 `DAY` 或 `NIGHT` | 有体积的树：从上面看、站在旁边看都行。`woods.js` 的树是一张对着镜头的画，从上面看会变成鱼鳞 |
 | `places/kumi.js` `beside` | `side`（1 路右，-1 路左），`off` 离路几米，`k` 放大几倍，`her: false` 不要人 | 她在编绳：纸门、旧地板、榻榻米上的光斑、一圈小锤子的圆编绳台、红绳绕过她手心；`beside(W, 拍)` 一句就摆好，每点一下 `它.userData.react()`，小锤子换位。光用 `LOOM`，路用 `kind: 'light', half: 0.8`，镜头横着看过去：`{ turn: 84, sky: 0.34, far: 0.95, fov: -6, tall: 72, tallSky: 0.34, tallFar: 0.95 }`。只要台子用 `marudai()` |
+| `places/cub.js` `cub` | `riders: false` 只要车，`lamp` 车灯多亮（0–1） | 敕使河原的摩托，她坐在后面抱着他：从背后看是车灯前的两个黑影和一盏红尾灯，光晕和路上的光都带着。真实大小，朝 +z 开，放大 2.5–2.9 倍；`它.userData.roll(米)` 转轮子，`lean(角度)` 压弯，`lamp(k)` 调亮暗。两个人约 5.2 万个三角形，车 1.9 万；只从背后和侧面看，头盔里他的脸是借瀧的 |
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
@@ -127,7 +128,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
-三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）；`pose: 'phone'` 配 `face: 'shout'`（身子往前冲，手机举在脸前大喊，拍腰以上）；`look: 'kimono'` 配 `pose: 'sit'`（三葉穿和服坐着，只给编绳那一幕，衣服在 `kimono.js`）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。七种表情：`face: 'calm' | 'wide'（愣住）| 'call'（喊人）| 'shout'（皱眉大喊）| 'smile' | 'tears'（含泪笑）| 'closed'`；演的时候要换脸，造的时候先报上名字 `faces: ['tears', 'closed']`，再 `W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b))`，带上拍数还会眨眼。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
+三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）；`pose: 'phone'` 配 `face: 'shout'`（身子往前冲，手机举在脸前大喊，拍腰以上）；`look: 'kimono'` 配 `pose: 'sit'`（三葉穿和服坐着，只给编绳那一幕，衣服在 `kimono.js`）；瀧的 `look: 'hike'`（深色外套加橄榄绿登山包，`gear.js`）配 `pose: 'straps'`（双手握着背带站着，照 tree.jpg 的背影）或 `'climb'`（弯着身子往上爬一级）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。七种表情：`face: 'calm' | 'wide'（愣住）| 'call'（喊人）| 'shout'（皱眉大喊）| 'smile' | 'tears'（含泪笑）| 'closed'`；演的时候要换脸，造的时候先报上名字 `faces: ['tears', 'closed']`，再 `W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b))`，带上拍数还会眨眼。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
 
 ```js
 import { mitsuha, taki } from 'places/duo.js'; import { stand } from 'places/stand.js';
