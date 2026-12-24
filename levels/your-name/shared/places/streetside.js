@@ -2,6 +2,7 @@
 // paint; houses in a row, each of its own making; cars that wait or are parked; the sun of the place.
 //
 //   sunOf(W)                                       the sun of the place being built (its first key in the level): for sunMap
+//   eyeAt(W, x, z)                                 how near the camera ever comes: keep trees 18 m off
 //   ROAD, BRICK, SLABS                             paints for lay(...)
 //   const lay = ground({ sm, wet })                lay(ROAD, { colour, name }): dry it takes the houses' shade, wet it mirrors (wet 0..1)
 //   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]
@@ -17,6 +18,8 @@ import { tenants, FH, G0 } from './blocks.js';
 import { car, lorry } from './streetkit.js';
 
 export const sunOf = (W, b = -1e9) => { const K = W.cur.keys, k = K.filter((q) => q[0] <= b).pop() || K[0]; return k[1].sun; };
+// how near the camera ever comes to (x, z), wide or upright; ask W.clear about the spot first. For crowns, which are soft and large: a leaf 5 m from the lens fills the picture
+export const eyeAt = (W, x, z) => { let d = 1e9; for (const c of W.cams?.values() || []) d = Math.min(d, Math.hypot(c.p[0] - x, c.p[2] - z)); return d; };
 export const ground = ({ sm, wet = 0 }) => (p, o) => { const m = wet > 0.05 ? wetMat(p, { wet, ...o }) : groundMat(p, { colour: o.colour, name: o.name }); return sm ? shaded(m, sm) : m; };
 
 // ---------------------------------------------------------------- the ground: tar of three ages, sewn up where somebody dug, cracked, polished by wheels

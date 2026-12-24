@@ -35,7 +35,7 @@ const SHOW = {
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
   signals: ['dawn', 'day'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dawn' ? 'cityDawn' : 'noon']]], build: (W, a, b) => signals(W, a, b, { time }) })),
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
-  shinjuku: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
+  shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
   shibuyadusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shibuya(W, a, b, { time: 'dusk' }) }],
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
