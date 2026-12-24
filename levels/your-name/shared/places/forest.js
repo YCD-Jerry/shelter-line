@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mesh, once, tween, held, glow } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeStoneLantern } from 'models/shrine.js';
-import { own, CRAG, sheet, grass, ring, wave, rng, clamp, smooth, PI, TAU } from './land.js';
+import { own, CRAG, sheet, grass, ring, wave, rng, clamp, lerp, smooth, PI, TAU } from './land.js';
 import { swardMat } from './sward.js';
 import { paintedTree } from './woods.js';
 import { water, shafts } from '../engine/skies.js';
@@ -24,10 +24,13 @@ export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } =
   const { W, B0, B1, midline, corners, t, u } = own(world, b0, b1, 0), r = rng(seed * 13), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
   const open = (b) => smooth((wave(b * 4, 9, 0.16, 2) - 0.42) * 5);        // where the wood opens to the right
   const G = clear && clear.map(b => u(b)), glade = (b, s) => { if (!G || b < G[0] - 1 || b > G[1] + 14) return false; const k = smooth((b - G[0] + 1) / 3); return s < 0 ? -s < 6 + 9 * k : s < 6 + 60 * k; };   // (wide enough that nothing stands before a camera that looks up along the way)
-  const land = (q, x, z) => { const u = Math.abs(q.r), n = wave(x, z, 0.09, 3), m = wave(x, z, 0.23, 5); return q.r < 0 ? 0.42 * Math.max(0, u - 6) * (0.8 + 0.5 * n) + 0.9 * (m - 0.5) * smooth((u - 6) / 5) : -0.34 * Math.max(0, u - 7) * (0.8 + 0.4 * n) - 16 * smooth((u - 34) / 50) + 0.9 * (m - 0.5) * smooth((u - 6) / 5); };
-  const H = (x, z) => { const q = L.loc(x, z), f = q.d < 28 ? smooth((W.gap(x, z) - 3) / 8) : 1; return f && f * Math.max(-34, land(q, x, z)); };
+  const land = (q, x, z) => { const u = Math.abs(q.r), n = wave(x, z, 0.09, 3), m = wave(x, z, 0.23, 5); return q.r < 0 ? (0.42 * Math.max(0, Math.min(u, 52) - 6) * (0.8 + 0.5 * n)) * (1 - smooth((u - 56) / 60)) - 34 * smooth((u - 66) / 60) + 0.9 * (m - 0.5) * smooth((u - 6) / 5) : -0.34 * Math.max(0, u - 7) * (0.8 + 0.4 * n) - 16 * smooth((u - 34) / 50) + 0.9 * (m - 0.5) * smooth((u - 6) / 5); };
+  const S = len * 0.72 + 300, x0 = MID.x - S / 2, z0 = MID.z - S / 2, brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 4) / 60);      // (the ground goes down into the dark before it ends: no cut edge)
+  // (past the two ends of the way there is no left and right by distance: the slope just goes on straight, or it would break off along a line)
+  const ends = [[L.mid(B0 - 13), -1], [L.mid(B1 + 13), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
+  const H = (x, z) => { const q = side(x, z), f = q.d < 28 ? smooth((W.gap(x, z) - 3) / 8) : 1; return f && f * Math.max(-34, lerp(-36, land(q, x, z), q.d < 28 ? 1 : brim(x, z))); };
   const MOSS = new THREE.Color(0x5c7a48), DARK = new THREE.Color(0x3a5644), NEEDLE = new THREE.Color(0x7a6248), tone = (x, z, c) => { const q = L.loc(x, z); return c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)).lerp(NEEDLE, 0.85 * smooth((wave(x, z, 0.12, 8) - 0.5) * 5) + 0.3 * smooth((6 - q.d) / 4)); };
-  const S = len * 0.72 + 240, x0 = MID.x - S / 2, z0 = MID.z - S / 2; sheet(W, { x0, z0, w: S, d: S, step: 2.2, h: H, tone, mat: swardMat(CRAG), name: 'forest floor' }); yield;
+  sheet(W, { x0, z0, w: S, d: S, step: 2.2, h: H, tone, mat: swardMat(CRAG), name: 'forest floor' }); yield;
   way(world, b0 - 1, b1 + 1, { kind: 'earth', glow: 0.2 });
 
   // ---- the trees. Near ones by the trunk, none where it would stand before the way; behind them the wood closes
