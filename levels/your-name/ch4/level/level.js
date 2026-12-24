@@ -24,7 +24,7 @@ export const LEVEL = {
 export const VIEWS = [
   { b: START, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4 },                 // chapter 3's last picture, the same numbers
   { b: START + 3, ...shot('front', { turn: 58, tall: 50, far: 1.35, tallFar: 1.3, sky: 0.36 }), ease: 5 },      // his room, open on our side
-  { b: -15.5, sky: 0.26, line: 0.80, turn: 10, far: 0.80, fov: 10, tall: 6, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 3.5 }, { b: -4, sky: 0.26, line: 0.80, turn: 6, far: 0.80, fov: 10, tall: 2, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 7 },
+  { b: -15.5, sky: 0.26, line: 0.80, turn: 1, far: 0.80, fov: 10, tall: -3, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 3.5 }, { b: -8.5, sky: 0.26, line: 0.80, turn: -9, far: 0.80, fov: 10, tall: -13, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 6 }, { b: -4, sky: 0.26, line: 0.80, turn: -8, far: 0.80, fov: 10, tall: -12, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 4.5 },
   { b: 1.5, ...shot('bridge'), ease: 5 }, { b: 24, ...shot('bridge') },
   { b: 30, ...shot('front', { turn: 40, tall: 34, sky: 0.46, far: 1.5 }), ease: 5 }, { b: 42, ...shot('low', { turn: 20, tall: 14, sky: 0.52 }), ease: 7 },
   { b: 50, sky: 0.42, turn: 2, far: 2.0, fov: 6, line: 0.78, ease: 5 }, { b: 59, ...shot('above', { turn: -14, tall: -8, far: 2.0 }), ease: 5 }, { b: 67, sky: 0.42, turn: 10, far: 1.8, fov: 6, ease: 5 },
