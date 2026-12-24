@@ -1,6 +1,6 @@
 // Chapter 3, Sparkle: they meet at dusk; when it is dark only she is left, and she runs down to the town. (STORY.md)
-// The line in your hand is his (blue) up to beat 176, where the light goes, and hers (red) from there.
-export const DARK = 176, MEET = 72;
+// The line in your hand is his (blue) up to beat 192, where the light goes, and hers (red) from there.
+export const DARK = 192, MEET = 72;
 
 // Two lines in one cord: they set out from the same point and are together again after every third turn, crossing half-way.
 // Ours goes a, b, c (over, up, over); the other goes b/2, a + c, b/2 (up, over, up). Both are as long, so they arrive together
@@ -39,10 +39,10 @@ export const VIEWS = [
   { b: 12, turn: 0, tilt: 2, far: 1.08, ease: 8 },
   { b: 77, turn: 0, tilt: -21, far: 1.24, look: 4.8, fov: 6, ease: 9 },      // 1: they meet, the sun behind them
   { b: 92, turn: 0, tilt: 2, far: 1.16, ease: 10 },
-  { b: 164, turn: 4, tilt: -9, far: 1.16, look: 1.6, ease: 16 },        // the sky takes more of the picture
-  { b: 184, turn: 12, tilt: 3, far: 1.24, ease: 8 },                    // 2: the place beside her is empty
-  { b: 204, turn: 3, tilt: -3, far: 1.04, ease: 12 },
-  { b: 262, turn: 0, tilt: -21, far: 1.16, look: 4.4, fov: 8, ease: 10 }, // 3: up to the comet
-  { b: 275, turn: 0, tilt: 3, far: 1.1, ease: 8 },
-  { b: 358, turn: 6, tilt: -23, far: 1.25, look: 4.6, fov: 6, ease: 12 },        // 4: where it comes down
+  { b: 180, turn: 4, tilt: -9, far: 1.16, look: 1.6, ease: 16 },        // the sky takes more of the picture
+  { b: 200, turn: 12, tilt: 3, far: 1.24, ease: 8 },                    // 2: the place beside her is empty
+  { b: 220, turn: 3, tilt: -3, far: 1.04, ease: 12 },
+  { b: 278, turn: 0, tilt: -21, far: 1.16, look: 4.4, fov: 8, ease: 10 }, // 3: up to the comet
+  { b: 291, turn: 0, tilt: 3, far: 1.1, ease: 8 },
+  { b: 374, turn: 6, tilt: -23, far: 1.25, look: 4.6, fov: 6, ease: 12 },        // 4: where it comes down
 ];

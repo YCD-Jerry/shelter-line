@@ -2,20 +2,15 @@
 from sel import *
 from collections import Counter
 nn3=lambda r:nm(int(round(r['pit']))) if r['pit'] else ''
+BREATH={(0,33.33),(0,34.33),(0,65.33),(0,66.33),(1,35.33),(1,43.33),(1,59.67),(1,67.33),   # his
+        (2,15.67),(2,31.33),(2,35.67)}                                                              # by the rule
 line={}  # line numbers over the whole chapter
 def build():
     taps=[];K=[r for r in base()]
-    for p in range(4):
-        q=[r for r in K if r['p']==p and 'drop' not in r]
-        # more than four in a row, a third of a beat apart: the middle one of each three is left open
-        i=0
-        while i<len(q):
-            j=i
-            while j+1<len(q) and q[j+1]['g']-q[j]['g']<.4: j+=1
-            if j-i+1>4:
-                for r in q[i:j+1]:
-                    if abs(r['g']%1-1/3)<.05: r['open']=True
-            i=j+1
+    # Jerry's rule for this song: in a quick run every syllable has its tap, only one that is mere breath (no pitch: tsu, ku,
+    # sho, chi, shi, su between two others) stays open. Up to his tap 207 these are his own choices, after that the same rule
+    for r in K:
+        if 'drop' not in r and (r['p'],round(r['g'],2)) in BREATH: r['open']=True
     ln=0;cnt={}
     for r in K:
         if 'drop' in r: continue
@@ -35,9 +30,12 @@ def build():
             if not got and L: n=max(L,key=lambda n:n[3]);taps.append(dict(t=round(t+V0,3),why=f'钢琴换和弦 {nm(n[2])}，录音里有，这份钢琴谱写法不同',k='m',s=nm(n[2]),open=False,p=p,g=b,line=-1));continue
             if not got: print('NOT HEARD',p,b);continue
             top=max(got,key=lambda n:(n[2]%12==11,n[3]));taps.append(dict(t=round(t+V0,3),why=f'{txt} {nm(top[2])}，乐谱、录音都有',k='m',s=nm(top[2]),open=False,p=p,g=b,line=-1))
-    riff(0,range(2,8),'钢琴每组三个音的第一个');riff(1,range(0,8),'钢琴每组三个音的第一个')
+    riff(0,range(1,8),'钢琴每组三个音的第一个');riff(1,range(0,8),'钢琴每组三个音的第一个')
     riff(3,[88,90,92,94,96,98,100],'钢琴，隔一拍一下')
-    dr=[(2,b) for b in (76,79.667,80,80.333,80.667,82.667,83,83.333,83.667,84,84.333,84.667,85,85.333,85.667,86.667,87)]+[(3,b) for b in (.667,1,1.667,2,2.667,3,3.667,4,4.667,5,5.667,6,6.667,7,7.667,8,10)]
+    # the long note that ends the verse: the voice once, the hits every other beat round it, then the piano up to its top
+    taps.append(dict(t=round(bt(1,111)+V0,3),why='没有歌词的一声长音，唱 F#4，只点开头',k='w',s='F#4',open=False,p=1,g=111,line=-1,ok=1))
+    riff(1,[114,116,118],'钢琴往上爬')
+    dr=[(1,106),(1,108),(1,110)]+[(2,b) for b in (76,79.667,80,80.333,80.667,82.667,83,83.333,83.667,84,84.333,84.667,85,85.333,85.667,86.667,87)]+[(3,b) for b in (.667,1,1.667,2,2.667,3,3.667,4,4.667,5,5.667,6,6.667,7,7.667,8,10)]
     for p,b in dr:
         t=bt(p,b);h=[(v,n,x) for n in('kick','snare','cym') for x,v in DR[KS[p]][n] if abs(x-t)<.055 and v>=.35]
         if not h: print('NO DRUM',p,b);continue
