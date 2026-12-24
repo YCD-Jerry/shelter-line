@@ -55,7 +55,7 @@ export const VIEWS = [
   { b: 105, ease: 8, ...shot('low', { turn: -6, sky: 0.46, far: 0.95 }) },                         // where the wood opens: the comet
   { b: 120, ease: 8, sky: 0.42, turn: -8, far: 1.05, line: 0.84, fov: 8, tall: -6, tallSky: 0.42, tallFar: 1.0 },      // low behind the motorbike, the lights of the town over the rail
   { b: 137, ease: 9, ...shot('wide', { turn: -10, sky: 0.42, far: 1.45 }) },                        // the lake opens
-  { b: 151, ease: 8, ...shot('above', { turn: 4, tilt: 22, far: 1.75 }) },                         // the festival from above, and it goes out
+  { b: 151, ease: 8, sky: -0.16, turn: -4, far: 1.7, line: 0.72, tallSky: -0.2, tallLine: 0.74, tallFar: 1.45 },                         // the festival from above, and it goes out
   { b: 167, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them: nobody moves
   { b: 177, ease: 6, sky: 0.6, turn: -2, far: 1.15, fov: 10, line: 0.86, tallSky: 0.55, tallFar: 0.92, tallLine: 0.8 },           // the head put back: it comes apart
   { b: 193, ease: 8, ...shot('side', { turn: 27, sky: 0.46, far: 1.1 }) },                         // the chorus: beside her, the rail and the lake go by
