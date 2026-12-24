@@ -377,78 +377,88 @@
  "signs": [
   {
    "percent": 10,
-   "forward": 9.5,
-   "right": -4.8,
-   "way": "z",
+   "forward": 0,
+   "right": -6.4,
+   "way": "x",
    "ink": "#5a3c28",
-   "up": 0.05
+   "up": 0.05,
+   "at": 14.4
   },
   {
    "percent": 20,
-   "forward": 5,
-   "right": 4.0,
-   "way": "x",
+   "forward": 0,
+   "right": 5.2,
+   "way": "z",
    "ink": "#ffffff",
    "up": 0.05,
-   "at": 29.0,
+   "at": 30.2,
    "from": 23,
    "to": 32
   },
   {
    "percent": 30,
-   "forward": 6,
-   "right": -4.4,
-   "way": "x",
+   "forward": 0,
+   "right": 6.8,
+   "way": "z",
    "ink": "#ffffff",
-   "up": 0.05
+   "up": 0.05,
+   "at": 51.2
   },
   {
    "percent": 40,
-   "forward": 6,
-   "right": -4.4,
+   "forward": 0,
+   "right": 6.0,
    "way": "z",
    "ink": "#fff4e4",
-   "up": 0.06
+   "up": 0.06,
+   "at": 69.6
   },
   {
    "percent": 50,
-   "forward": 6,
-   "right": 4.4,
-   "way": "x",
+   "forward": 0,
+   "right": 5.2,
+   "way": "z",
    "ink": "#c8d6ea",
-   "up": 0.42
+   "up": 0.05,
+   "at": 90.2,
+   "from": 87.6,
+   "to": 94
   },
   {
    "percent": 60,
-   "forward": 6,
-   "right": 4.4,
+   "forward": 0,
+   "right": -5.6,
    "way": "x",
    "ink": "#fff4e0",
-   "up": 0.2
+   "up": 0.2,
+   "at": 108.2
   },
   {
    "percent": 70,
-   "forward": 6,
-   "right": -4.4,
+   "forward": 0,
+   "right": 5.4,
    "way": "z",
    "ink": "#fff4e0",
-   "up": 0.2
+   "up": 0.2,
+   "at": 125.2
   },
   {
    "percent": 80,
-   "forward": 6.5,
-   "right": 4.8,
+   "forward": 0,
+   "right": 5.2,
    "way": "z",
    "ink": "#ffe6c0",
-   "up": 0.06
+   "up": 0.06,
+   "at": 148.2
   },
   {
    "percent": 90,
-   "forward": 5,
-   "right": -4.8,
+   "forward": 0,
+   "right": -5.4,
    "way": "x",
    "ink": "#ffffff",
-   "up": 0.05
+   "up": 0.05,
+   "at": 163.0
   }
  ],
  "taps": [
@@ -687,7 +697,6 @@
   {"beat": 110.4994, "on": "voice"},
   {"beat": 110.9996, "on": "voice"},
   {"beat": 111.4998, "on": "voice"},
-  {"beat": 111.7506, "on": "voice"},
   {"beat": 112.0, "on": "voice"},
   {"beat": 112.7494, "on": "voice"},
   {"beat": 112.9993, "on": "voice"},
@@ -746,7 +755,6 @@
   {"beat": 135.7494, "on": "voice"},
   {"beat": 136.0, "on": "voice"},
   {"beat": 136.5, "on": "voice"},
-  {"beat": 136.75, "on": "voice"},
   {"beat": 137.0, "on": "voice"},
   {"beat": 137.5, "on": "voice"},
   {"beat": 138.0, "on": "voice"},
@@ -794,7 +802,6 @@
   {"beat": 154.7495, "on": "voice"},
   {"beat": 155.2497, "on": "voice"},
   {"beat": 155.4998, "on": "voice"},
-  {"beat": 155.7499, "on": "voice"},
   {"beat": 160.0, "on": "voice"},
   {"beat": 160.2493, "on": "voice"},
   {"beat": 160.5, "on": "voice"},
