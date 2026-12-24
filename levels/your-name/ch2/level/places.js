@@ -10,7 +10,9 @@ import { tokyo } from 'places/tokyo.js';
 import { rim } from 'places/rim.js';
 import { crater } from 'places/crater.js';
 import { cave, bottle } from 'places/cave.js';
-import { station } from 'places/station.js';
+import { trains } from 'places/cars.js';
+import { forest } from 'places/forest.js';
+import { rain } from 'places/air.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
 import { rockPainting, handsOver } from './story.js';
@@ -21,7 +23,7 @@ import { comet } from 'places/comet.js';
 import { T, HER } from './level.js';
 
 const CLEARER = { ...light.mist[0], sat: 0.74, sky: 0xa4bcc8, air: 0xa8bec8, top: 0x8aa6b6, fog: [80, 620] };                        // no rain yet, everything grey: the water has to be seen from one end to the other
-const NEARER = { ...light.mist[0], sat: 0.8, sky: 0x94bcc4, ground: 0x44685e, air: 0x9cc0c4, fog: [60, 420], film: { ...light.mist[0].film, cum: 0 } };                          // in the bowl the tree has to be seen from the far side
+const NEARER = { ...light.mist[0], sat: 0.66, sky: 0x86b4c0, ground: 0x385c5e, exposure: 0.98, air: 0x92bac0, fog: [60, 420], film: { ...light.mist[0].film, cum: 0 } };                          // in the bowl the tree has to be seen from the far side
 // while the cord goes over there is nobody else: white, and lilac toward the ground
 const [EV, EVLOOK] = light.evening, LILAC = [{ ...EV, con: 1.05, sun: { ...EV.sun, colour: 0xfff0f4, k: 2.6, line: 3 }, sky: 0xf4f0ff, ground: 0xd8c4ec, hemi: 1.15, air: 0xf0e2fa, top: 0xe4eef8, exposure: 1.12, bloom: 0.3, fog: [40, 110], film: { ...EV.film, zen: 0xd6e6f4, mid: 0xf6f2fb, hor: 0xecd6f8, lit: 0xffffff, sh: 0xe4dcf4, sunC: 0x000000, squeeze: 1, star: 0, cum: 0, high: 0 } }, { ...EVLOOK, shade: [0.94, 0.9, 1.1] }];
 // chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
@@ -42,8 +44,6 @@ function offering(W, at, side) {
   const g = new THREE.Group(); g.add(craft(k.geo(0.2, 0.5))); for (const x of [-0.75, 0.75]) { const b = bottle(); b.position.set(x, 0.83, 0); b.rotation.y = x + 2; g.add(b); } g.name = 'offering';
   W.add(g, p.x + (A ? f : side), p.z + (A ? side : f), { ry: -Math.PI * 0.75, solid: true });
 }
-// a place without one of its things: here the cord is the one she gives him, and there is only one
-function* bare(W, name, build) { const add = W.add; W.add = function (o, ...q) { return o.name === name ? o : add.call(this, o, ...q); }; try { yield* build(); } finally { W.add = add; } }
 const place = (id, from, keys, build, more = {}) => ({ id, from, keys, build, ...more });
 
 export const PLACES = [
@@ -51,25 +51,28 @@ export const PLACES = [
   // it. It slides open, and there is the morning
   place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
   place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], (W) => town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 })),
-  // one city, one long day: the rain is over, the lamps come on
-  place('city', T.CITY, [[T.CITY, ...light.rain], [T.BACK + 4, ...light.rain], [T.BACK + 22, ...light.evening]],
-    function* (W) { yield* tokyo(W, T.CITY, T.TOWN2 + 2, { time: 'rain' }); for (const [a, b] of [[58, 62], [66, 70], [74, 78], [82, 86]]) cord(W, a, b); }),
+  // the other life, in one day: the street after the rain, the train, the street again with the lamps on
+  place('city', T.CITY, [[T.CITY, ...light.rain]], (W) => tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' })),
+  place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* trains(W, T.BACK, T.EVENING + 2, { open: T.DOORS, beside: false }); cord(W, 60, 64); }),
+  place('evening', T.EVENING, [[T.EVENING, ...light.evening]], function* (W) { yield* tokyo(W, T.EVENING, T.TOWN2 + 2, { time: 'rain', seed: 23 }); for (const [a, b] of [[74, 78], [82, 86]]) cord(W, a, b); }),
   // the refrain: from day to day, quicker and quicker
-  place('home2', T.TOWN2, [[T.TOWN2, ...light.morning]], (W) => town(W, T.TOWN2, T.CITY2 + 2, { time: 'morning', seed: HILL })),
-  place('city2', T.CITY2, [[T.CITY2, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY2, T.OFFER + 2, { time: 'night', seed: 41 }); comet(W, { come: T.CITY2 - 1, gone: T.OFFER, size: 0.26, head: [0.80, 0.13], drift: 0 }); }),        // (one comet over both of them, and nobody minds it)
+  place('home2', T.TOWN2, [[T.TOWN2, ...light.twilight]], (W) => town(W, T.TOWN2, T.CITY2 + 2, { time: 'dusk', seed: HILL })),
+  place('city2', T.CITY2, [[T.CITY2, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY2, T.OFFER + 2, { time: 'night', seed: 41 }); comet(W, { come: T.CITY2 - 1, gone: T.OFFER, size: 0.22, head: [0.775, 0.21], drift: 0 }); }),        // (one comet over both of them, and nobody minds it)
   // autumn: over the stones in the water to the mouth in the rock, with what she made; the sun goes down meanwhile
   place('offer', T.OFFER, [[T.OFFER, ...light.gold], [T.OFFER + 6, ...light.gold], [T.MOUTH1 - 1, ...light.twilight]], function* (W) { yield* crater(W, T.OFFER, T.MOUTH1 + 1.3, { time: 'autumn', mouth: T.MOUTH1 }); mouth(W, T.MOUTH1); offering(W, T.MOUTH1, 4.6); }),
   place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, gone: T.GONE + 0.6, size: 0.45, head: [0.62, 0.30], drift: 0.05 }); }),
   // nobody; the same slope
-  place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], (W) => gone(W, T.GONE, T.RIM + 2, { seed: HILL, lake: 164 })),
-  place('rim', T.RIM, [[T.RIM, ...light.mist]], (W) => rim(W, T.RIM, T.BOWL + 2, { rain: true, tree: T.BAND + 10 })),
+  place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], (W) => gone(W, T.GONE, T.WOOD + 2, { seed: HILL, lake: 164 })),
+  // he goes up all the same: through the cedars in the rain, over the bare rim
+  place('wood', T.WOOD, [[T.WOOD, ...light.mist]], function* (W) { yield* forest(W, T.WOOD, T.BAND + 2, { town: false }); rain(W); }),
+  place('rim', T.BAND, [[T.BAND, ...light.mist]], (W) => rim(W, T.BAND, T.BOWL + 2, { rain: true, tree: T.BAND + 10 })),
   // the same bowl in the rain, the same stones, the same mouth
-  place('bowl', T.BOWL, [[T.BOWL, ...light.mist], [T.BOWL + 8, NEARER, light.mist[1]]], function* (W) { yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 16.6, pond: 48, lush: 0.6 }); cord(W, T.THERE, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); }),
+  place('bowl', T.BOWL, [[T.BOWL, NEARER, light.mist[1]]], function* (W) { yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 16.6, pond: 48, lush: 0.6 }); cord(W, T.THERE, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); }),
   // ---- the song is over; nobody taps
   place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 1.6, T.FALL - 2.2); }),
   place('fall', T.FALL, [[T.FALL, ...light.fall]], (W) => fall(W, T.FALL, T.TRAIN)),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
-    function* (W) { yield* bare(W, 'red cord', () => station(W, T.TRAIN, T.ROOM + 1, { diary: false })); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
+    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
   place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }),
   place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL })),
   place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
