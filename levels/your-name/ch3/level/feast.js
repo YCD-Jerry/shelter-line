@@ -9,6 +9,7 @@ import { makeLanternPole } from 'models/market.js';
 import { midline, corners, sheet, grass, wave, rng, smooth, clamp, lerp, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { leafy, NIGHT } from 'places/canopy.js';
+import { stretch } from 'places/stretch.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
@@ -67,8 +68,8 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
 
   // ---- a tap: a lantern on its pole by the corner lights up. These burn oil: they do not go out with the rest
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
-  corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), a = W.group([[l, 0, 0, i]], 0, 0, 0, { spot: e, room: 0.8, reach: 1.4, maybe: true }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (a) { W.add(g, a.x, a.z, { y: 2.4 }); lm = W.lamp(a.x, a.z, { colour: 0xff9a4c, reach: 7 }); }
-    W.onTap(q.beat, () => { air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
+  const flare = stretch(W, b0, b1, { colour: 0xffb070, power: 0.85, half: 0.78 }); corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), a = W.group([[l, 0, 0, i]], 0, 0, 0, { spot: e, room: 0.8, reach: 1.4, maybe: true }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (a) { W.add(g, a.x, a.z, { y: 2.4 }); lm = W.lamp(a.x, a.z, { colour: 0xff9a4c, reach: 7 }); }
+    W.onTap(q.beat, () => { flare.go(q); air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
 
   // ---- the power goes: a flash over the hill on the left, one flicker, and dark
   const h = L.bank(cut + 6, -46), y = H(h.x, h.z) + 12, fl = glow(0xcfe4ff, 100, 1), em = glow(0xff7a3c, 30, 1); for (const g of [fl, em]) { g.material.opacity = 0; g.material.fog = false; g.name = 'the substation'; W.add(g, h.x, h.z, { y }); }

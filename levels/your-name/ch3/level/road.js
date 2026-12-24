@@ -7,6 +7,7 @@
 //     folk   [from, to]: people stand along the road and look up, some of them hold up a phone
 import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast } from './vista.js';
 import { corners } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
@@ -39,10 +40,10 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
     if (town > -1e8) { const m = new THREE.MeshBasicMaterial({ color: 0xffa050, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: once('streak', streak) }), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m, l.length), n = new THREE.Object3D(); held(m);
       l.forEach(([x, , z], i) => { const p = L.loc(x, z), d = 15 + 13 * q2(), a = L.bank(p.b, s * (115 - d / 2)); n.position.set(a.x, LAKE + 0.12, a.z); n.rotation.set(0, a.ry + PI / 2, 0); n.scale.set(d, 1, 1.0 + q2()); n.updateMatrix(); im.setMatrixAt(i, n.matrix); }); im.name = 'lights in the lake'; im.renderOrder = 2; im.computeBoundingSphere(); W.add(im); W.each((b) => { im.visible = b < town + 0.3; }); } } yield;
   // people who have come out to look at it: along the rail and on the other side, in twos and threes, never in the way
-  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const p = L.bank(b + 0.21 * i, e * (q.r + 0.5 * r())); if (W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.4, H: 1.8 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
+  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const p = L.bank(b + 0.21 * i, e * (q.r + 0.5 * r())); if (W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.7, H: 3.1 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
     crowd(W, list, { seed: 5, wear: 'festival', fine: 30, do: ['photo', 'sky', 'photo', 'point', 'sky', 'talk', 'photo'] }); posts(W, list); } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] });
-  for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { air.burst(p.x, 0.5, p.z, 10); }); }
+  const lit = stretch(W, b0, b1, { colour: 0xa8d0ff, power: 0.7 }); for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { lit.go(q); air.burst(p.x, 0.5, p.z, 10); }); }
   yield; return C;
 }
 function streak() { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const g = c.getContext('2d'), d = g.createImageData(64, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 64; x++) { const v = Math.sin(PI * (y + 0.5) / 16) ** 2 * (1 - x / 64) * (0.55 + 0.45 * Math.sin(x * 1.9 + Math.sin(x * 0.7) * 2)); const i = (y * 64 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255 * clamp(v); d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); }

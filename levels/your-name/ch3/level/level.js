@@ -47,9 +47,9 @@ export const LEVEL = {
 export const VIEWS = [
   { b: 0, ...shot('brink', { tall: 40 }) },                                                          // the whole bowl, and a line on its edge
   { b: 17, ease: 11, ...shot('wide', { turn: 12, far: 1.7 }) },                                     // along the edge: she comes nearer on the other side
-  { b: 29, ease: 11, sky: 0.62, turn: -62, far: 1.0, line: 0.86, fov: 6, tall: -54, tallSky: 0.46, tallFar: 1.7, tallLine: 0.8 },          // from the side: the two, the sun on the cloud between them
+  { b: 29, ease: 11, sky: 0.58, turn: -62, far: 0.86, line: 0.86, fov: -10, tall: -54, tallSky: 0.46, tallFar: 1.35, tallLine: 0.8 },          // from the side: the two, the sun on the cloud between them
   { b: 41, ease: 8, ...shot('above', { turn: -14, tilt: 24, far: 1.5 }) },                         // two lines in one cord, from above
-  { b: 60, ease: 11, sky: 0.6, turn: -56, far: 0.98, line: 0.85, fov: 5, tall: -52, tallSky: 0.46, tallFar: 1.7, tallLine: 0.8 },          // the same two once more; and then she is by herself
+  { b: 60, ease: 11, sky: 0.57, turn: -56, far: 0.86, line: 0.86, fov: -10, tall: -52, tallSky: 0.46, tallFar: 1.35, tallLine: 0.8 },          // the same two once more; and then she is by herself
   { b: 72, ease: 7, sky: 0.54, turn: 2, far: 1.15, fov: 8 },                                      // a thin comet, a moon; the place beside her is empty
   { b: 89, ease: 9, ...shot('side', { turn: 6, sky: 0.27, far: 1.1 }) },                          // she runs down: the trunks go by
   { b: 105, ease: 8, ...shot('low', { turn: -6, sky: 0.46, far: 0.95 }) },                         // where the wood opens: the comet

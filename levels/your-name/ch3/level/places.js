@@ -23,6 +23,7 @@ import { lakeside } from './lakeside.js';
 import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
+import { LIFE } from 'places/size.js';
 import { person } from 'places/folk.js';
 import { strike } from './strike.js';
 import { runs } from './runner.js';
@@ -70,14 +71,14 @@ function clearView(W, name, b0, b1, hw = 1.5, H = 1.7) {
 // she stands there with her hand out. When it is dark she is alone, and looks up
 function theTwo(W, R) {
   const ground = R?.H || (() => 0);
-  theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 30, x: 0.36, head: 0.44, foot: 0.812, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 30, x: 0.575, head: 0.47, foot: 0.812, face: 'left', ground });
-  const him = stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 64.4, x: 0.37, head: 0.30, foot: 0.86, face: 'right', ground }), her = stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 64.4, x: 0.60, head: 0.35, foot: 0.86, face: 'left', ground });
+  theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 30, x: 0.36, foot: 0.812, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 30, x: 0.575, foot: 0.812, face: 'left', ground });
+  const him = stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 64.4, x: 0.37, foot: 0.86, face: 'right', ground }), her = stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 64.4, x: 0.60, foot: 0.86, face: 'left', ground });
   for (const o of [him, her]) W.solids.add(o, W.cur, { fix: true }); W.each((b) => { her.visible = b > 45 && b < 70.8; if (b < 46) him.visible = b > 45; }); goes(W, him, { from: 61.7, to: 63.7, colour: 0xffd090, id: 'he' });
   { const P = him.position, Q = her.position, dx = Q.x - P.x, dz = Q.z - P.z, l = Math.hypot(dx, dz), hand = (p, s, k, up) => [p.x + k * dx / l * s, p.y + up * s, p.z + k * dz / l * s], a = hand(P, him.scale.x, 0.36, 1.16), h = hand(Q, her.scale.x, -0.47, 1.0), at = (t, y) => [a[0] + (h[0] - a[0]) * t, y, a[2] + (h[2] - a[2]) * t], g = Q.y;
     const over = ribbon([a, at(0.25, (a[1] * 3 + h[1]) / 4 - 0.5), at(0.5, (a[1] + h[1]) / 2 - 0.75), at(0.75, (a[1] + h[1] * 3) / 4 - 0.5), h], { width: 0.055, sway: 0.12, name: 'the cord between them' }), down = ribbon([h, at(0.995, h[1] - 0.45), at(0.99, g + 0.9), at(0.98, g + 0.14), at(0.87, g + 0.09), at(0.80, g + 0.12), at(0.74, g + 0.08)], { width: 0.055, sway: 0.05, name: 'the cord in her hand' });
     for (const o of [over, down]) { o.userData.hangs = 'from her hand'; o.frustumCulled = false; W.add(o, 0, 0); } const part = (o, s, e) => { const n = o.geometry.index.count, m = 36; s = Math.floor(n * clamp(s) / m) * m; e = Math.floor(n * clamp(e) / m) * m; o.visible = e > s; o.geometry.setDrawRange(s, e - s); };
     W.each((b) => { const u = (b - 62.6) / 1.3; part(over, smooth(u), b > 50 && u < 1 ? 1 : 0); part(down, 0, smooth(u - 0.2)); }); }
-  { const o = mitsuha({ look: 'night', pose: 'up' }); theyStand(W, o, { b: 78, x: 0.69, head: 0.33, foot: 0.75, face: 'away', ground }); W.each((b) => { o.visible = b >= 70.8; }); }
+  { const o = mitsuha({ look: 'night', pose: 'up' }); theyStand(W, o, { b: 78, x: 0.69, foot: 0.75, face: 'away', ground }); W.each((b) => { o.visible = b >= 70.8; }); }
 }
 
 // from here on she carries it closed in her hand: a little warmth that goes with her
@@ -89,7 +90,7 @@ const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: tr
 // one lamp lights another: with every bar a few more of them come out and go up the road, each with a paper lantern
 function goingUp(W, L, b0, b1) {
   const WHO = ['yukataF', 'kidYukata', 'summerM', 'yukataM', 'summerF', 'kidM', 'oldF'], r = rng(23);
-  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); runs(W, L, a, a + 11, { o, size: 2.1, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, name: 'they go up' }); }
+  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, name: 'they go up' }); }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
@@ -114,7 +115,7 @@ export const PLACES = [
   { id: 'wood', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 8, ...BLUE]],
     *build(W) { const S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
-    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11 }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, size: 2.7, room: 1.5, H: C.H }); } },
+    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11 }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
@@ -128,13 +129,13 @@ export const PLACES = [
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
-    *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM }); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(2.9); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
+    *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM }); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
       { const p = posAt(STRIKE + 1), a = 2.3; strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
   // morning, the empty edge once more: he stands there far off, looks at his hand, and nothing is written in it
   { id: 'dawn', from: BLANK, early: 0.5, keys: [[BLANK, ...light.brink]],
-    *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); both(W); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, head: 0.52, foot: 0.68, face: 'left', ground: R?.H }); } },
+    *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); both(W); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, foot: 0.68, face: 'left', ground: R?.H }); } },
   // the ground goes pale: people who know nobody, and only he. Chapter 4 begins here
   { id: 'pale', from: WAKE, keys: [[WAKE, ...PALE]],
-    *build(W) { stand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 479, x: 0.40, head: 0.30, foot: 0.735, face: 'left' }); yield* pale(W, WAKE - 1, 500, {}); } },
+    *build(W) { stand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 479, x: 0.40, foot: 0.735, face: 'left' }); yield* pale(W, WAKE - 1, 500, {}); } },
 ];
