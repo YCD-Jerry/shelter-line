@@ -9,7 +9,10 @@
 //   do      what those who don't walk do, any of: stand, talk (two together), phone, photo (hold one up), sky (look up), point,
 //           turn, wave;  in a train: sit, phone or doze or read (the feet are where he is put, the seat is 0.42 high and its back
 //           0.45 behind them, in real metres), strap (he stands, and holds a ring that hangs 1.80 high);  at a school desk (0.70 high,
-//           its middle 0.28 before his feet): write, chin (in his left hand, he looks out to the left; chinR to the right), attend
+//           its middle 0.28 before his feet): write, chin (in his left hand, he looks out to the left; chinR to the right), attend;
+//           at a table (as high, its edge at most 0.10 before his feet, the chair as in the train): chat (he talks, one hand helps), hear
+//           (listens, both hands round a cup), sip, wine (raises a glass), dine (with a fork), glee (laughs). Cup, glass and fork they bring
+//           themselves, plates and dishes are the room's: the middle of a plate lies 0.235 before the feet
 //   hurry   true: whoever walks runs
 //   own     { who, pose, hair, a, b, print, trim, tone, ph }: a single one told exactly; what isn't told is chosen
 //   cuts    at most so many kinds of clothes and hair in this crowd (each is a few draws)
@@ -19,10 +22,13 @@
 //   acts(W, her, [[12, 'toClass']])     and what she does at which beat: a teacher made with pose 'board' (she writes on a blackboard whose face is 0.50 before
 //           her feet, a book in her left hand) turns round to the class at beat 12, steps and all, and goes on with 'lecture'; 'toBoard' brings her back
 //   who     officeM officeF shirtM blouseF · summerF summerM casualF casualM · coatF coatM · schoolF schoolM · yukataF yukataM
-//           summerSchoolF summerSchoolM teacher · kidYukata kidF kidM · oldF oldM          (what a and b are on each: folkwear.js)
+//           summerSchoolF summerSchoolM teacher · kidYukata kidF kidM · oldF oldM · cook waiterM waiterF     (what a and b are on each: folkwear.js)
+//           a cook works, pose 'cook', at a counter 0.90 high whose edge is 0.17 before his feet: he sets out plates ('plate') or stirs in the
+//           pan he holds ('stir'). Who waits at table carries a tray with him as he walks, and with pose 'tray' as he stands
 //   print   0 plain  1 thin stripes  2 small flowers  3 diamonds  4 big flowers  5 checks  6 broad stripes  7 dots; 10 more: on b
 //   trim    the colour of a tie, a ribbon, a scarf (without it: b)
 //
+// Whoever walks finds his own way round what stands there and round the others (folklanes.js; tools/ways.cjs counts and draws the ways).
 // How big they are is not for the list to say: everybody is LIFE (size.js) times his own height, give or take five in a hundred.
 // How finely one is drawn is settled anew as the camera goes: over the whole level, the few who are biggest in the picture are
 // drawn in full, those behind them with half as much, then a few hundred triangles, and whoever is a finger's nail high a hundred
@@ -37,6 +43,7 @@ import { LIFE } from './size.js';
 import { KIT } from './folkbody.js';
 import { WEAR, SPECK, figure, speck } from './folkwear.js';
 import { MOVES } from './folkrig.js';
+export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { LANE, NOW, paint } from './folkpaint.js';
 import { lanes, where, phase } from './folklanes.js';
 
@@ -93,7 +100,7 @@ function moveOf(p, r, seen) {
 }
 function kitsOf(p, r, has) {
   const K = new Set(), k = WEAR[p.who].size, old = /^old/.test(p.who), m = p.move, seated = MOVES[m].sit !== undefined, young = !old && k !== 'K', add = (n) => { if (has.has(KIT[n])) K.add(KIT[n]); return K.has(KIT[n]); };
-  if (FITS[m]) add('phone'); if (m === 'fan') add('fan'); if (m === 'read') add('book'); if (m === 'hear' || m === 'sip') add('cup'); if (m === 'wine') add('glass'); if (m === 'dine') add('fork'); if (/^tray/.test(m)) add('tray'); if (/^(write|chin|attend)$/.test(m)) add('pencil'); if (/^(board|lecture)$/.test(m)) { add('chalk'); add('text'); } if (m === 'carry' || m === 'bag' || m === 'strap') add('brief'); if (m === 'shoulder') add('shoulder'); const free = !K.has(KIT.brief) && !K.has(KIT.shoulder) && !K.has(KIT.text) && !seated && !p.hurry;
+  if (FITS[m]) add('phone'); if (m === 'fan') add('fan'); if (m === 'read') add('book'); if (m === 'hear' || m === 'sip') add('cup'); if (m === 'wine') add('glass'); if (m === 'dine') add('fork'); if (/^tray/.test(m)) add('tray'); if (m === 'stir') add('pan'); if (/^(write|chin|attend)$/.test(m)) add('pencil'); if (/^(board|lecture)$/.test(m)) { add('chalk'); add('text'); } if (m === 'carry' || m === 'bag' || m === 'strap') add('brief'); if (m === 'shoulder') add('shoulder'); const free = !K.has(KIT.brief) && !K.has(KIT.shoulder) && !K.has(KIT.text) && !seated && !p.hurry;
   if (free) { const w = r(); if (p.who === 'officeM' || p.who === 'coatM') { if (w < 0.25) add('pack'); } else if (/^(officeF|blouseF|coatF|summerF|casualF)$/.test(p.who)) { if (w < 0.42) add('tote'); else if (w < 0.80) add('shoulder'); else if (w < 0.92) add('pack'); } else if (UNIFORM.test(p.who)) add(w < 0.62 ? 'shoulder' : 'pack'); else if (/^(shirtM|summerM|casualM)$/.test(p.who)) { if (w < 0.38) add('pack'); else if (w < 0.62) add('shoulder'); } else if (k === 'K') { if (w < 0.45) add('pack'); } else if (old && w < 0.55) add('shoulder'); }
   const g = r(), h = r(), t = r(); if (g < (old ? 0.5 : k === 'M' ? 0.22 : 0.14)) add('glasses'); if (h < 0.11 && !/^(yukata|kid|teacher)/.test(p.who) && !AT_TABLE.test(m)) add('mask'); if (/^coat/.test(p.who) && t < 0.75) add('scarf');
   if (young && m !== 'call' && m !== 'calling') { if (t < 0.09) add('ears'); else if (t < 0.17) add('cap'); } else if (!young && t < 0.30) add('cap'); if (/^(yukataF|kidYukata)$/.test(p.who) && t < 0.72) add('flower'); return [...K].sort((a, b) => a - b);
