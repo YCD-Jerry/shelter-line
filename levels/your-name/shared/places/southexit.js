@@ -28,13 +28,12 @@ import { letters } from './letters.js';
 import { gateRow, backWall, wayBoard, flash } from './gates.js';
 import { real } from './realcity.js';
 import south from './real/south.js';
-import { damp } from './damp.js';
-import { reflects } from '../engine/mirror.js';
+import { damp, inTheWet } from './damp.js';
 import { neon } from './neon.js';
 import { LIFE } from './size.js';
 
 const { min, max, abs, hypot, sin, cos, sqrt, floor, round } = Math, FONT = '"Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", sans-serif';
-const PALE = 0xdce1d6, CREAM = 0xe4ddcd, LINE = 0x5c9a7c, DEEP = 0x2c6a50, BRONZE = 0x5f564c, SLOT = 0x352d27, GRANITE = 0xbfa39b, STONE = 0xcab594, WHITE = 0xeceeea, BAR = 0xdfe5de, STEEL = 0xa9a898;
+const PALE = 0xdce1d6, CREAM = 0xe4ddcd, LINE = 0x5c9a7c, DEEP = 0x2c6a50, BRONZE = 0x5f564c, SLOT = 0x352d27, GRANITE = 0xbfa39b, STONE = 0xcab594, WHITE = 0xeceeea, BAR = 0xdfe5de;
 const plain = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 
 // ---------------------------------------------------------------- the front. Along it one counts from the middle of the hall, more is further ahead; it is read from right to left
@@ -139,7 +138,7 @@ export function* southExit(W, B0, B1, { hall: X = 43, wet = 0.8, seed = 31 } = {
     for (const [u0, e] of [[b + 13, -1], [a - 13, 1], [b + 52, -1]]) for (let i = 0; i < 3; i++) arrow(S, at, RY, u0, e < 0 ? lane(i) - 2.5 : KERB - ROADW + 7.7 + i * 5, e > 0); const o = paint(S, worn(sm)); W.add(o, 0, 0, { y: LOW + 0.024 }); }
   { const Y = [], bar = (u, s, w, d) => { const q = at(u, s); Y.push([q.x, q.z, w, d, RY]); }; for (let u = A; u < Z; u += 1.05) bar(u, WALL - 5.4, 0.92, 0.95); for (let s = WALL - 6.4; s > KERB + 2.6; s -= 1.05) if (W.gap(at(X + 4, s).x, at(X + 4, s).z) > 2.6) bar(X + 4, s, 0.95, 0.92); W.add(stripes(Y, { colour: 0xe0ae2c, name: 'the yellow line one follows' }), 0, 0, { y: 0.022 }); W.add(manholes((u, s) => at(u, MID + s), RY, r, -20, len + 60, () => 14), 0, 0, { y: LOW + 0.02 }); } yield;
   // ---- the kerb and its rail, open where one crosses; the island between the two halves of the road; the lamps; the lights
-  { const L = [], M = []; for (let u = A; u < Z + 60; u += 6) if (abs(u - X - 4) > 11.2) { for (const s of [KERB, KERB - ROADW]) { const q = at(u, s); L.push([q.x, s === KERB ? 0 : 0.02, q.z, RY]); } } W.many(graniteKerb(), L).forEach((m) => { m.name = 'granite kerb with a rail'; seen.push(m); }); for (let u = A; u < Z + 60; u += 6) if (abs(u - X - 4) > 11.2) { const q = at(u, MID); M.push([q.x, LOW, q.z, RY]); }
+  { const M = []; for (const [s, y, far] of [[KERB, 0, false], [KERB - ROADW, 0.02, true]]) { const L = []; for (let u = far ? A : -56; u < Z + 60; u += 6) if (abs(u - X - 4) > 11.2) { const q = at(u, s); L.push([q.x, y, q.z, RY]); } W.many(graniteKerb(far), L).forEach((m) => { m.name = 'granite kerb with a rail'; if (!far) seen.push(m); }); } for (let u = A; u < Z + 60; u += 6) if (abs(u - X - 4) > 11.2) { const q = at(u, MID); M.push([q.x, LOW, q.z, RY]); }
     const i = new Kit(4); i.add(box(1.5, 0.5, 5.98, 0.04), 0xa7a39b, FLAT, 0, 0.25, 0); for (const z of [-2, 0, 2]) i.add(box(0.12, 0.16, 0.12, 0.02), 0xf0a020, GLAZE, 0, 0.58, z); const o = craft(i.geo(0)); o.name = 'the island'; W.many(o, M); const P = []; for (const u of [X - 52, X - 14, X + 24, X + 62, X + 100]) for (const [s, t] of [[KERB + 0.95, -PI / 2], [KERB - ROADW - 0.95, PI / 2]]) { const q = at(u, s); if (W.clear(q.x, q.z, { hw: 0.4, H: 21 })) P.push([q.x, 0, q.z, RY + t]); } W.many(lampPost(), P).forEach((m) => seen.push(m)); }
   // (the cars have red: one looks at those that come toward us, one at those that go our way; where the first would stand before the lens it stands on the island)
   { const u = X + OVER[0] - 4.5, near = [KERB + 1.5, MID].find((s) => W.clear(at(u, s).x, at(u, s).z, { hw: 0.5, H: 13 })) ?? MID; for (const [v, s, t] of [[u, near, 0], [X + OVER[1] + 4.5, KERB - ROADW - 1.2, PI]]) { const o = stoplight({ arm: 9, go: 2, walk: [PI / 2] }); seen.push(put(v === u ? o : o.clone(), v, s, 0, t)); } } { const o = truss(ROADW + WALL - KERB + 12); put(o, X + 92, (WALL + KERB - ROADW) / 2 - 3, 9.2); seen.push(o); } yield;
@@ -153,7 +152,7 @@ export function* southExit(W, B0, B1, { hall: X = 43, wet = 0.8, seed = 31 } = {
     for (let i = 0; i < 90 && L.length < 40; i++) who(X + (r() + r() - 1) * HALF * 0.9, WALL - 0.5 - r() * (WALL - FACE - 0.6), PI / 2 + PI * (r() < 0.75 ? 1 : 0) + (r() - 0.5) * 0.7 + PI, r() < 0.8 ? 1 : 0); for (let i = 0; i < 14; i++) who(X + (r() - 0.5) * HALF * 1.6, WALL + 2.6 + r() * 3.2, r() < 0.6 ? PI + PI / 2 + PI : PI / 2 + PI, 0); const n0 = L.length; for (let i = 0; i < 90 && L.length < n0 + 34; i++) who(-18 + r() * (len + 130), WALL - 1.6 - r() * (WALL - FACE - 1), r() < 0.5 ? 0 : PI, r() < 0.88 ? 1 : 0);
     const n1 = L.length; for (let i = 0; i < 80 && L.length < n1 + 26; i++) who(X + lerp(OVER[0] + 1, OVER[1] - 1, r()), KERB - 2 - r() * (ROADW - 4), r() < 0.5 ? PI / 2 : -PI / 2, 1, LOW); for (let i = 0; i < 10; i++) who(X + lerp(OVER[0] - 6, OVER[1] + 6, r()), KERB - ROADW - 2 - r() * 4, PI / 2, 0, 0.02); const all = crowd(W, L, { seed, wear: 'office' }); if (all) for (const o of [].concat(all)) if (o?.isObject3D) seen.push(o); } yield;
   // the screen over the gates goes on to its next picture with every bar
-  W.each((b) => { const t = (b - B0) / 4, n = floor(t); cut.value = n - 1 + min(1, (t - n) * 9); }); reflects(W, seen, B0 - 1, B1 + 1); for (const u of [X - 14, X, X + 14]) { const q = at(u, WALL - 1.5); W.lamp(q.x, q.z, { colour: 0xffe2b0, reach: 13, k: 0.7, on: true }); }
+  W.each((b) => { const t = (b - B0) / 4, n = floor(t); cut.value = n - 1 + min(1, (t - n) * 9); }); inTheWet(W, seen, B0 - 1, B1 + 1); for (const u of [X - 14, X, X + 14]) { const q = at(u, WALL - 1.5); W.lamp(q.x, q.z, { colour: 0xffe2b0, reach: 13, k: 0.7, on: true }); }
   const drops = motes(W, { colour: 0xe4f0ff, seed: 2, size: 0.085, op: 0.8, drift: [0.15, -0.5, 0.1], spread: 2.4, up: 2.6 }); let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const i = n++ * 4 + 2, p = q.ahead(0.6); W.onTap(q.beat, () => { gates.open(i); drops.burst(p.x, 0.12, p.z, 14); }); }
   return { at, len, X, face: FACE, RY };
 }

@@ -35,8 +35,8 @@ export const VIEWS = [
   { b: 151, sky: -0.40, line: 0.74, turn: 60, far: 1.95, tall: 46, tallSky: 0.05, tallLine: 0.72, tallFar: 1.6, ease: 5 }, { b: 156.8, sky: -0.36, line: 0.74, turn: 66, far: 1.95, tall: 50, tallSky: 0.07, tallLine: 0.72, tallFar: 1.6, ease: 5.8 },      // from above: two trains side by side in the yard, two lines in step
   { b: 161, sky: 0.36, turn: 74, far: 1.25, fov: -8, line: 0.86, tall: 58, tallSky: 0.40, tallFar: 1.60, tallLine: 0.80, tallSide: 2, ease: 4.2 }, { b: 166, sky: 0.36, turn: 74, far: 1.25, fov: -8, line: 0.86, tall: 58, tallSky: 0.40, tallFar: 1.60, tallLine: 0.80, tallSide: 2 },      // window to window: they see each other at 164
   { b: 170.5, sky: 0.33, turn: -8, far: 1.4, fov: 6, ease: 4.5 },
-  { b: 177.5, ...shot('front', { sky: 0.62, tallSky: 0.55, turn: 50, tall: 44, line: 0.86 }), ease: 5 }, { b: 180.5, ...shot('front'), ease: 3 }, { b: 187, ...shot('front') },       // the whole sky first, then down into the street
-  { b: 190, ...shot('front', { turn: 58 }), ease: 3 }, { b: 198, ...shot('front', { turn: 52, sky: 0.42 }) },
+  { b: 177.5, sky: 0.60, tallSky: 0.52, turn: 24, tall: 16, line: 0.86, tallLine: 0.80, far: 1.15, tallFar: 1.1, fov: 10, ease: 5 }, { b: 181.5, ...shot('low', { turn: 27, tall: 22, sky: 0.46, far: 1.15, tallFar: 1.1 }), ease: 4 }, { b: 187, ...shot('low', { turn: 37, tall: 30, sky: 0.45, far: 1.3, tallFar: 1.25 }), ease: 5 },       // the whole sky first, then down into the street
+  { b: 190, ...shot('low', { turn: 14, tall: 8, sky: 0.47, far: 0.98, tallFar: 0.95 }), ease: 3 }, { b: 194, ...shot('low', { turn: 18, tall: 12, sky: 0.47, far: 1.05, tallFar: 1.0 }), ease: 4 }, { b: 198.5, ...shot('front', { turn: 48, tall: 40, sky: 0.42 }), ease: 4 },
   { b: 205, sky: 0.42, turn: -20, tall: -12, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
   { b: 222, ...shot('low', { turn: -6, tall: -4, sky: 0.44, far: 1.25, fov: 0, line: 0.84, tallFar: 1.5 }), ease: 6 },      // from low down, straight up the long stairs
 ];
