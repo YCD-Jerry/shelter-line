@@ -55,17 +55,17 @@ export const VIEWS = [
   { b: 130, sky: 0.31, turn: -10, far: 1.08, ease: 9 },
   { b: 144, sky: 0.03, turn: 4, far: 1.5, ease: 9 },               // 3: all of the festival from above, and it goes out
   { b: 161, sky: 0.3, turn: -8, far: 1.1, ease: 8 },
-  { b: 175, sky: 0.52, turn: 8, far: 1.1, fov: 8, ease: 8 },       // it comes apart
-  { b: 188, sky: 0.36, turn: 22, far: 1.05, ease: 8 },             // along the lake
-  { b: 194.5, sky: 0.4, turn: 16, far: 0.74, ease: 5 },            // 4: she has fallen: down to her
-  { b: 214, sky: 0.33, turn: 24, far: 1.08, ease: 14 },
+  { b: 174, sky: 0.46, turn: 4, far: 1.15, fov: 6, ease: 8 },       // it comes apart
+  { b: 188, sky: 0.38, turn: 10, far: 1.05, ease: 9 },             // along the lake
+  { b: 194.5, sky: 0.46, turn: 12, far: 0.78, ease: 5 },            // 4: she has fallen: down to her
+  { b: 214, sky: 0.34, turn: 10, far: 1.08, ease: 12 },
   { b: 233, sky: 0.32, turn: -14, far: 1.12, ease: 10 },           // up with the others
   { b: 250, sky: 0.46, turn: -4, far: 1.1, fov: 6, ease: 9 },
-  { b: 268, sky: 0.42, turn: 14, far: 1.14, fov: 4, ease: 9 },     // over the bridge
+  { b: 268, sky: 0.35, turn: 5, far: 1.14, fov: 4, ease: 9 },     // over the bridge
   { b: 295, sky: 0.28, turn: -8, far: 1.05, ease: 8 },             // the dark lane
   { b: 314, sky: 0.33, turn: 14, far: 1.08, ease: 10 },
-  { b: 336, sky: 0.36, turn: -6, far: 1.12, ease: 9 },             // the long way up to the town hall
-  { b: 358, sky: 0.3, turn: 6, far: 1.1, ease: 9 },
-  { b: 377, sky: 0.54, turn: 6, far: 1.2, fov: 6, ease: 9 },       // 5: and where it comes down
+  { b: 337, sky: 0.36, turn: -15, far: 1.12, ease: 9 },             // the long way up to the town hall
+  { b: 370, sky: 0.46, turn: -10, far: 1.12, ease: 12 },
+  { b: 379, sky: 0.54, turn: 0, far: 1.2, fov: 6, ease: 9 },       // 5: and where it comes down
   { b: 389, sky: 0.44, turn: 0, far: 1.12, fov: 4, ease: 7 },
 ];

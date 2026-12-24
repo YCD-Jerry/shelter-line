@@ -37,6 +37,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
   // ---- the roofs: each hangs between its poles, two or three cloths side by side, one of them striped
   const P = [], C = [], I = [], c = new THREE.Color(), c2 = new THREE.Color(), frame = new Kit(31), wares = new Kit(32), bulbs = [], lamps = []; const o = MID;
   for (const s of [-1, 1]) for (let i = 0; i < N; i++) {
+    { const q = L.bank(at(i) + st / 2, s * (front[(s + 1) / 2][i] + 2)); if (i < 9 && !W.clear(q.x, q.z, { hw: 2.2, H: 3.7 })) continue; }      // (where one comes in from higher up: none before the way)
     const F = front[(s + 1) / 2], a = at(i), z = a + st * 0.97, fa = F[i], fb = F[i + 1], tone = CLOTH[Math.floor(r() ** 1.2 * CLOTH.length)], other = CLOTH[Math.floor(r() * CLOTH.length)], stripe = r() < 0.25, off = r() < 0.16 ? 0.28 : 1, lu = 0.35 + 0.3 * r(), lv = 0.3 + 0.3 * r(), nx = 12, nz = 12, up = 0.25 * (r() - 0.5);
     const put = (u, v, dim) => { const q = L.bank(lerp(a, z, u), s * (lerp(fa, fb, u) + v * DEEP)), warm = dim * off * (0.42 + 0.75 * Math.exp(-(((u - lu) / 0.42) ** 2 + ((v - lv) / 0.45) ** 2))) * (0.88 + 0.24 * wave(q.x, q.z, 1.7, i)); P.push(q.x - o.x, lerp(HIGH, LOW, v) + up - 0.22 * Math.sin(PI * u) * (0.35 + 0.65 * Math.sin(PI * v)), q.z - o.z); C.push(c.r * warm, c.g * warm, c.b * warm); };
     // (every small square has its own corners, so that a stripe has a clean edge)

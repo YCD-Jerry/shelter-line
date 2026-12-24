@@ -14,12 +14,12 @@ import { ranges } from 'places/far.js';
 import * as M from 'models/plants.js';
 
 export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e), STONE = new THREE.Color(0x7d8086), EARTH = new THREE.Color(0x6d6257);
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0a1a44, close = 5, to = b1 + 1 } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0a1a44, close = 5, to = b1 + 1, bare = false } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
   const brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 2) / 26);
-  const H = (x, z) => { const q = side(x, z), f = q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; return f && f * lerp(lake - 6, prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)), q.d < 30 ? 1 : brim(x, z)); };
+  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; return f && f * lerp(lake - 6, prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)), q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
   sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' }); yield;
   if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.08, ripple: 0.016, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); }
