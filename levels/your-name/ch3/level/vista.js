@@ -4,15 +4,20 @@
 //     seen: what the lake mirrors (the land, its woods, the hills behind); C.seen.push(...roofs(W, ...)) puts houses and their lights in it
 //     prof(r, b, n, m)    how high the land is r metres to the right of the way (left: negative), n and m soft noise 0..1
 //     tone(r, b, c, y, x, z)   its colour, on top of the grass
+//     at       { round, side, warm }: this stretch lies on the shore of the one Itomori (itomori.js), `round` degrees round its lake (-90: the lane,
+//              0: the bluff, 90: the far shore, 180: where it comes down), `side` 1 with the water on the right. Beyond some fifty metres
+//              everything is the town's own land then: hills, woods, houses, the round water. C.hit: where the piece comes down
 //     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
 import * as THREE from 'three';
 import { mesh, once, held, glow, Kit, craft, box, PAINT } from 'models/core.js';
-import { midline, sheet, grass, rng, smooth, clamp, lerp, wave, CRAG, PI, TAU } from 'places/land.js';
+import { midline, sheet, tiles, grass, rng, smooth, clamp, lerp, wave, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { beatNear, yAt } from 'engine/path.js';
 import { focusAt, heroPose, poseAt } from 'engine/camera.js';
 import { paintedTree } from 'places/woods.js';
 import { water } from 'engine/skies.js';
+import { MAP } from 'places/itomori.js';
+import { spot, vale, NEAR, WOODS } from 'places/vale.js';
 import { reflects } from 'engine/mirror.js';
 import { ranges } from 'places/far.js';
 import * as M from 'models/plants.js';
@@ -21,22 +26,33 @@ export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e),
 // the camera can stand further back than World.clear() looks (a side view from up in the wood): no tree there either, nor right before it
 const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
 export const seesPast = (x, z, R) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + 4; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < 24 && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, at = null } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
   const brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 2) / 26);
-  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; return f && f * lerp(lake - 6, prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)), q.d < 30 ? 1 : brim(x, z)); };
+  // on the real shore: the road is a rigid piece beside the round water, and from some thirty metres on its own bank goes over into the land there
+  let F = null; const past = (x, z) => { for (const [m, s] of ends) { const a = ((x - m.x) * m.dx + (z - m.z) * m.dz) * s; if (a > 0) return a; } return 0; }, off = (x, z) => { const q = side(x, z); return Math.hypot(Math.min(Math.abs(q.r), q.d ?? 1e9), past(x, z)); };
+  if (at) { const f = at.round * PI / 180, R = MAP.lake.R + (at.out ?? 4), a = L.mid(b0), e = L.mid(b1), way = Math.atan2(e.z - a.z, e.x - a.x); F = yield* spot((a.x + e.x) / 2, (a.z + e.z) / 2, { s: MAP.lake.s + Math.cos(f) * R, r: MAP.lake.r + Math.sin(f) * R, up: MAP.lake.y - lake, way, bear: f + at.side * PI / 2, off }); yield; }
+  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
-  const seen = [sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' })]; yield;
+  let seen;
+  if (F) {
+    const h = len / 2 * 0.76 + NEAR + 22; seen = []; yield* tiles(W, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, step: step * 0.8, h: H, tone: col, mat: swardMat(CRAG), name: 'the land', keep: (x, z, R = 0) => off(x, z) < NEAR + R }); yield;
+    yield* vale(W, F, { h: H, night: true, warm: at.warm, span: [b0, b1], deep, thin: 0.12, ...at.vale }); wood = wood.filter(q => Math.abs(q[1]) < WOODS).map(([k, a, b, n, ...o]) => [k, a, Math.sign(b) * Math.min(Math.abs(b), WOODS + 2), n, ...o]); yield;
+  } else {
+    seen = [sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' })]; yield;
   if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.12, ripple: 0.026, windy: 0.07, mirror: 0.94, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); reflects(W, seen, b0, to, lake); }
   if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) { o.rotation.y = PI * 0.75; seen.push(o); }      // (the two ends of their ring don't meet: that spot goes behind us) yield;
+  }
   for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
     for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * (Math.abs(a) < 30 ? 0.36 : 0.2), H: h * s, y }) || Math.abs(L.loc(q.x, q.z).r) < 60 && !seesPast(q.x, q.z, h * s * 0.36)) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
     seen.push(...W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false })); yield; }
   if (lawn) { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
     grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone: (x, z, c) => col(x, z, c), h: H, kinds: [[1.3, 0.9], [1.3, 1.6]], bright: 1.8, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < lawn[0] || a > lawn[1] || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2.4) return 0; const n = wave(x, z, 0.23, 2); return n < 0.36 ? 0 : n < 0.62 ? 1 : 2; } }); yield; }
-  return { L, H, r, MID, side, S, seen };
+  // where the piece comes down, as high as the hills behind that place reach from here: over them it is always seen
+  let hit = null; if (F) { const c = F.rigid(MAP.second.s, MAP.second.r), D = Math.hypot(c.x - MID.x, c.z - MID.z); let e = 0; for (let d = 90; d < 1700; d += 12) for (const t of [-0.05, 0, 0.05]) { const a = Math.atan2(c.z - MID.z, c.x - MID.x) + t; e = Math.max(e, (F.h(MID.x + Math.cos(a) * d, MID.z + Math.sin(a) * d) + 24) / d); } hit = [c.x, e * D, c.z]; }
+  return { L, H, r, MID, side, S, seen, F, hit };
 }
 
 // the houses of the town seen from above: tiled roofs, a warm window or two. list: [x, y, z, turn, scale]. `out`: the beat its lights go. Gives back its meshes
