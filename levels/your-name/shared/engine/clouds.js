@@ -13,14 +13,15 @@ import * as THREE from 'three';
 import { once } from 'models/core.js';
 import { LOOKCFG } from './look.js';
 
-const load = async (n) => { try { return await createImageBitmap(await (await fetch(new URL(`../places/tex/${n}.jpg`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { console.warn('no cloud ' + n, e); return null; } };
+export const load = async (n) => { try { return await createImageBitmap(await (await fetch(new URL(`../places/tex/${n}.jpg`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { console.warn('no cloud ' + n, e); return null; } };
 const P = typeof window === 'undefined' ? [] : await Promise.all(['heaps-a', 'heaps-b', 'over-a', 'over-b', 'ice'].map(load));
 // (a phone gets them half as large: that is as fine as its picture of the sky is)
-const tex = (i) => once('cloudpicture' + i, () => {
-  const b = P[i]; let t; if (!b) { t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; }
+export const picture = (b, key, { tall = false, one = false } = {}) => once('cloudpicture ' + key, () => {      // (tall: it goes on up and down too; one: grey)
+  let t; if (!b) { t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; }
   const k = LOOKCFG.phone ? 0.5 : 1, c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height);
-  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = i === 4 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (i === 4) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; return t;
+  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = tall ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (one) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; return t;
 });
+const tex = (i) => picture(P[i], i, { tall: i === 4, one: i === 4 });
 const U = { skHA: { value: null }, skHB: { value: null }, skOA: { value: null }, skOB: { value: null }, skIc: { value: null } };
 export const cloudUniforms = () => { if (!U.skHA.value) Object.values(U).forEach((u, i) => { u.value = tex(i); }); return U; };
 
@@ -28,13 +29,15 @@ export const CLOUD_GLSL = /* glsl */`
 uniform sampler2D skHA, skHB, skOA, skOB, skIc;
 // how much of a light that comes from s (x to the right, y up, z from behind the cloud) a cloud sends on to us; side: the light from right, left, behind
 float skFall(vec3 s, float above, vec3 side) { vec3 w = s * s; float front = 0.22 + 0.78 * max(max(side.x, side.y), above); return w.x * (s.x > 0.0 ? side.x : side.y) + w.y * (s.y > 0.0 ? above : 0.5 * front) + w.z * (s.z > 0.0 ? side.z : front); }
+// from shade to light: light that has gone a long way through cloud is redder than where it went in, so between the blue of the shade and a warm light lies rose, not grey
+vec3 skTone(vec3 sh, vec3 lit, float l) { return mix(sh, lit, l) + clamp((1.0 - lit.b / max(lit.r, 0.05)) * 1.4 - 0.25, 0.0, 1.0) * lit.r * l * (1.0 - l) * vec3(0.15, -0.08, 0.20); }
 // One strip of heaps, laid over c. at: where it lies in the picture (its first and its last row, 0..1); band: how high it reaches and how
 // low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up. (big: how much larger than they are)
 void skHeap(vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
   float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(atan(f.y, f.x) * 0.4774648 * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))), gx = vec2(skSoft.x * 0.477 * skHw / cos(el), 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
   vec4 a = textureGrad(skHA, q, gx, gy); float A = smoothstep(0.10, 0.82, a.r) * smoothstep(th - 0.03, th + 0.03, textureLod(skHA, q, 2.5).b) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
-  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l = smoothstep(0.05, 0.66, skFall(s, a.g, b)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = mix(skSh * (0.66 + 0.52 * a.g), skLit, l);
+  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l = smoothstep(0.05, 0.66, skFall(s, a.g, b)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.30 * edge + 0.55 * b.b) * skAmt.w;
   if (skCo.x > 0.01) { float da = mod(skCh.x - atan(f.y, f.x) + 3.14159, 6.28318) - 3.14159; vec3 m = normalize(vec3(sin(da) * 1.2, skCh.y - 0.6 * el, 0.75)); k += vec3(0.20, 0.36, 0.66) * skCo.x * skFall(m, a.g, b) * exp(-length(vec2(da, skCh.y - el)) * 1.6) * 1.1 + coL * 0.12; }
   k = mix(k, skHor, mix(air.y, air.x, exp(-max(e, 0.0) * 16.0))); c = mix(c, k, A);
@@ -52,7 +55,7 @@ void skOver(vec3 d, float cover, vec3 coL, float open, inout vec3 c) {
   float el = asin(clamp(d.y, -1.0, 1.0)); if (el < 0.0524 || el > 1.0990) return; vec2 f = d.xz / length(d.xz), q = vec2(atan(f.y, f.x) * 0.4774648 + skOo + (skT - 100.0) * 0.00030, (1.0995574 - el) * 0.9549297), gx = vec2(skSoft.x * 0.477 / cos(el), 0.0), gy = vec2(0.0, skSoft.y * 0.955);
   vec4 o = textureLod(skOA, q, 3.5), a = textureGrad(skOA, q, gx, gy); vec3 b = textureGrad(skOB, q, gx, gy).rgb; float g = clamp((o.b - 1.0 + cover * 1.06 + 0.08 * ((1.9 - a.g - b.z) * a.r - 1.0)) * 11.0, 0.0, 1.0), A = a.r * mix(smoothstep(1.0 - 0.95 * g, 1.3 - 0.95 * g, o.r), 1.0, g) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); if (A < 0.004) return;
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))); float l = skFall(s, a.g, b); l = smoothstep(0.08, 0.92, mix(l, max(l * (0.40 + 0.60 * smoothstep(0.14, 0.55, a.g)), a.g), smoothstep(0.02, 0.24, skSunV.y))); float edge = 1.0 - smoothstep(0.20, 0.95, a.r);      // (a sun that has risen lights their tops, and their feet lie in shade)
-  vec3 k = mix(skSh * (0.72 + 0.50 * a.g), skLit, l);
+  vec3 k = skTone(skSh * (0.72 + 0.50 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w + coL * (0.06 + 0.40 * edge);
   if (skCo.x > 0.01) { float da = mod(skCh.x - atan(f.y, f.x) + 3.14159, 6.28318) - 3.14159; vec3 m = normalize(vec3(sin(da) * 1.2, skCh.y - 0.6 * el, 0.75)); k += vec3(0.20, 0.36, 0.66) * skCo.x * skFall(m, a.g, b) * exp(-length(vec2(da, skCh.y - el)) * 1.8) * 0.9; }
   k = mix(k, skHor, 0.80 * exp(-d.y * 9.0)); c = mix(c, k, A * (1.0 - 0.75 * open));

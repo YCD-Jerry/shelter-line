@@ -41,14 +41,18 @@ def matsu():
     e = (0.75 * (1 - sm(0.15, 0.85, ka)))[..., None]; c = c * (1 - e) + red * e; c = c + (pale - c) * (0.42 * sm(0.15, 0.9, up) * ka)[..., None]; c *= (0.80 + 0.36 * f)[..., None]
     deep = np.clip(0.18 + 0.82 * sm(0, 0.55, ka) + 0.45 * np.minimum(low, 0) + 0.20 * np.minimum(up, 0), 0.12, 1); c = C('211714') + (c - C('211714')) * deep[..., None]; save('bark_matsu', c, n); return c, n
 def maple():
-    # smooth and grey, with fine pale and dark streaks up its length, a few old scars across, and lichen in round patches (0.8 m round, 1.6 m up)
-    W, H = 512, 1024; r = np.random.default_rng(3); sway = 16 * (noise(r, W, H, 2, 3) - 0.5) + 5 * (noise(r, W, H, 6, 9) - 0.5); X = (np.arange(W)[None, :] + sway).astype(int) % W; Y = np.arange(H)[:, None]; bend = lambda a: a[Y, X]
-    s1, s2, s3 = bend(noise(r, W, H, 26, 5)), bend(noise(r, W, H, 64, 9)), bend(noise(r, W, H, 150, 16)); f = noise(r, W, H, 190, 330) * 0.5 + noise(r, W, H, 90, 150) * 0.5; big = noise(r, W, H, 4, 5) * 0.6 + noise(r, W, H, 9, 12) * 0.4
-    crack = sm(0.66, 0.80, s1 * 0.6 + s2 * 0.4) * sm(0.35, 0.6, noise(r, W, H, 7, 9)); pale = sm(0.55, 0.85, s2 * 0.5 + s3 * 0.5); across = sm(0.80, 0.90, noise(r, W, H, 22, 210)) * sm(0.62, 0.72, noise(r, W, H, 9, 26))
-    a, ea, ra = cells(r, W, H, 9, 17, 1.0, 22 * (noise(r, W, H, 12, 24) - 0.5) + 7 * (noise(r, W, H, 40, 80) - 0.5), 22 * (noise(r, W, H, 12, 24) - 0.5) + 7 * (noise(r, W, H, 40, 80) - 0.5)); q = noise(r, W, H, 30, 60) * 0.55 + noise(r, W, H, 80, 160) * 0.45; lich = sm(2, 14, ea) * (ra[a] > 0.74) * sm(0.34, 0.58, q)
-    h = 0.0016 * s1 + 0.0010 * s2 + 0.0005 * f - 0.0032 * crack + 0.0011 * across + 0.0009 * lich * (0.6 + 0.8 * f); n = shade(h, 0.8 / W, 1.6 / H); low = np.clip((h - blur(h, 6)) / 0.0016, -1, 1)
-    grey, warm, light, dark = C('8c8078'), C('9a8470'), C('b9aea2'), C('3b302c'); k = big[..., None]; c = grey * (1 - k) + warm * k; c = c + (light - c) * (0.55 * pale)[..., None]; c *= (0.84 + 0.30 * f)[..., None]; c = c + (dark - c) * np.clip(0.70 * crack + 0.35 * np.maximum(-low, 0) + 0.35 * across, 0, 0.9)[..., None]
-    L = (C('a9b39c') * (ra[a] < 0.86)[..., None] + C('c9cbbd') * (ra[a] >= 0.86)[..., None]) * (0.82 + 0.34 * f)[..., None]; c = c + (L - c) * (0.52 * lich)[..., None]; save('bark_maple', c, n); return c, n
+    # smooth and grey, with fine pale and dark streaks up its length, thin cracks that open and close again, a few old scars across, green on the wet side, lichen in round patches (0.8 m round, 1.6 m up)
+    W, H = 768, 1536; r = np.random.default_rng(3); sway = 22 * (noise(r, W, H, 2, 3) - 0.5) + 9 * (noise(r, W, H, 6, 9) - 0.5) + 4 * (noise(r, W, H, 15, 24) - 0.5); X = (np.arange(W)[None, :] + sway).astype(int) % W; Y = np.arange(H)[:, None]; bend = lambda a: a[Y, X]
+    s1, s2, s3 = bend(noise(r, W, H, 22, 5)), bend(noise(r, W, H, 64, 11)), bend(noise(r, W, H, 190, 26)); f = noise(r, W, H, 280, 500) * 0.5 + noise(r, W, H, 130, 230) * 0.5; big = noise(r, W, H, 4, 5) * 0.6 + noise(r, W, H, 9, 12) * 0.4
+    # the cracks: where two long narrow pieces of skin meet, but only in some places, and never much wider than a finger nail
+    b, eb, rb = cells(r, W, H, 15, 7, 13, sway * 1.1 + 5 * (noise(r, W, H, 40, 60) - 0.5), 70 * (noise(r, W, H, 9, 5) - 0.5)); d, ed, rd = cells(r, W, H, 34, 13, 14, sway * 1.2 + 4 * (noise(r, W, H, 60, 90) - 0.5), 50 * (noise(r, W, H, 15, 8) - 0.5)); some = sm(0.46, 0.66, noise(r, W, H, 6, 5) * 0.6 + noise(r, W, H, 13, 16) * 0.4); some2 = sm(0.44, 0.70, noise(r, W, H, 8, 9))
+    crack = (1 - sm(0.4, 0.8 + 3.4 * some, eb)) * some; fine = (1 - sm(0.2, 0.6 + 1.6 * some2, ed)) * some2; crack = np.maximum(crack, 0.55 * fine); crack *= 1 - 0.8 * sm(0.50, 0.85, blur(crack, 5)); lip = np.clip(1 - np.abs(eb - 5.5) / 3.5, 0, 1) * some
+    pale = sm(0.52, 0.85, s2 * 0.5 + s3 * 0.5); across = sm(0.80, 0.90, noise(r, W, H, 26, 300)) * sm(0.60, 0.72, noise(r, W, H, 9, 30))
+    q0 = 26 * (noise(r, W, H, 14, 28) - 0.5) + 12 * (noise(r, W, H, 50, 100) - 0.5); q1 = 26 * (noise(r, W, H, 14, 28) - 0.5) + 12 * (noise(r, W, H, 50, 100) - 0.5); a, ea, ra = cells(r, W, H, 9, 17, 1.0, q0, q1); q = noise(r, W, H, 36, 72) * 0.5 + noise(r, W, H, 110, 220) * 0.5; lich = sm(2, 26, ea) * (ra[a] > 0.76) * sm(0.36, 0.66, q)
+    h = 0.0018 * s1 + 0.0011 * s2 + 0.0006 * f - 0.0042 * crack + 0.0010 * lip + 0.0009 * across + 0.0006 * lich * (0.6 + 0.8 * f); n = shade(h, 0.8 / W, 1.6 / H); low = np.clip((h - blur(h, 9)) / 0.0018, -1, 1)
+    grey, warm, light, dark = C('8a8079'), C('97816e'), C('bdb3a8'), C('40332d'); k = big[..., None]; c = grey * (1 - k) + warm * k; c = c + (light - c) * (0.50 * pale + 0.30 * lip)[..., None]; g = (0.42 * sm(0.50, 0.78, noise(r, W, H, 3, 4) * 0.6 + 0.4 * s1) * (0.6 + 0.6 * f))[..., None]; c = c * (1 - g) + C('74794f') * g
+    c *= (0.82 + 0.34 * f)[..., None]; c = c + (dark - c) * np.clip(0.80 * crack + 0.32 * np.maximum(-low, 0) + 0.30 * across, 0, 0.86)[..., None]
+    L = (C('a4ad98') * (ra[a] < 0.88)[..., None] + C('c6c8ba') * (ra[a] >= 0.88)[..., None]) * (0.80 + 0.38 * f)[..., None]; c = c + (L - c) * (0.40 * lich)[..., None]; save('bark_maple', c, n); return c, n
 if __name__ == '__main__':
     for f in (sugi, matsu, maple):
         if len(sys.argv) < 3 or sys.argv[2] == f.__name__: f()

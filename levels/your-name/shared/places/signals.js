@@ -1,63 +1,113 @@
-// The crossing on the west side of Shinjuku with the round beam: one white girder bent into a ring over the whole crossing,
-// the traffic lights and the blue boards hang from it, and behind it stand the tall ones, dark and pale by turns, so close
-// that one has to put the head back. For whoever has never seen a city like it.
+// The crossing behind the police station, on the west side of Shinjuku, where all the lights hang on one round beam (roundbeam.js). One
+// stands close under it with the head back: the beam sweeps across the whole picture, behind it are the tall ones, and between them a
+// piece of sky. For whoever has never seen a city like it. Deep night, sunrise and noon pass over it while the picture is held.
+// The houses are the real ones, each where it stands (real/west.js, from the government's survey); the nearest are drawn by hand.
 //
-//   const S = yield* signals(W, b0, b1, { time: 'day' })     day: light.noon     dawn: light.cityDawn (the lamps are still on)     with shot('low') or shot('signals')
-//     cross     how far along the stretch the crossing is, 0..1 (0.55)
-//   Gives back { at(u, s), len, X }: u metres along the street from b0, s metres to its right; X: the crossing's own u
-// Every tap changes the lights: green, amber, red.
+//   place('city', T.CITY, ringKeys(T.CITY, 46), (W) => signals(W, T.CITY, T.BACK + 2, { hour }))
+//     hour    { N, O, U, L, G }: { value } each, how far the shops, the rooms, the far towers, the street lamps and the signs burn (day.js).
+//             Left out, it is read off the sky, so that the keys of the light are enough
+//     ride    1: what stands round it (`set`) goes along with the line, so that the picture is held however far the line runs (0: it stands;
+//             whoever wants to move it himself leaves this out and sets `set.position`)
+//   Gives back { at(u, s), RY, set, home, beam, hours }      at: u metres along the street from the line's middle at b0, s to its right
+//     set     everything but the ground and what stands on it: beam, towers, lamps, trees. Its own metres: x to the LEFT of the line's
+//             middle at b0, y up, z ahead (the axes of LEVEL.still, engine/camera.js). home: where it stands at first
+//   ringView(k, tall)    { p, t, fov } in these metres: from here the picture is right. k 0..1: how much of the shot is over; the head goes back
+//             very slowly, so the picture sinks by a sixteenth of its height. RINGVIEW: { wide, tall } at its beginning
+//   Whoever moves the camera moves the set by the same metres: the beam hangs eleven metres from the lens
+//   ringKeys(from, to)   the light from deep night to noon; RINGLIGHT: { night, dawn, day } one by one
+// Every tap changes the lights: green, red, green.
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, held, once, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
-import { makeStreetLamp } from 'models/street.js';
+import { Kit, craft, mesh, held, once, METAL, GLAZE, PAINT } from 'models/core.js';
 import * as M from 'models/plants.js';
-import { groundMat } from '../engine/ground.js';
-import { corners, ring, rng, K, PI, TAU, lerp } from './land.js';
-import { taxi, bus, frame, grove, arrow, manholes } from './tokyoparts.js';
-import { ASPHALT, PAVING, towers, stripes } from './city.js';
+import { skyUniforms } from '../engine/skies.js';
+import { focusAt } from '../engine/camera.js';
+import { rng, corners, posAt, K, PI, TAU, lerp, smooth, clamp } from './land.js';
+import { arrow, manholes } from './tokyoparts.js';
 import { crowd } from './folk.js';
-import { motes } from './air.js';
 import { way } from './way.js';
+import { Skin, skinMat, sunRun, PANEL, PLAIN } from './cityskin.js';
+import { highrise } from './highrise.js';
+import { real } from './realcity.js';
+import west from './real/west.js';
+import { sompo, cocoon, mitsui } from './landmarks.js';
+import { ground, ROAD, SLABS, worn, paint, parked } from './streetside.js';
+import { hedge } from './hedge.js';
+import { Glows } from './rails.js';
+import { country, Wood, BROAD } from './grove.js';
+import { roundBeam, ringAt, RING } from './roundbeam.js';
+import { light } from './lights.js';
 
-const { sin, cos, max, abs, hypot } = Math, HIGH = 12.5;                    // how high the ring hangs
-const board = (t1, t2, n) => once('ringsign' + n, () => canvasTex(256, 96, (g) => { g.fillStyle = '#f2f4f5'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#26406a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 44px "Noto Sans CJK JP", "Hiragino Sans", sans-serif'; g.fillText(t1, 128, 36, 236); g.font = '600 20px sans-serif'; g.fillText(t2, 128, 76, 236); }));
+const { sin, cos, max, min, abs, hypot, floor, tan } = Math, RAD = PI / 180, S2 = Math.SQRT1_2, LEAD = 3.5 /* how far before the line's middle the camera's focus lies, camera.js */, plain = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+// AHEAD, SIDE: the middle of the crossing, metres ahead of the line at b0 and to its right; KERB: how high a pavement
+const AHEAD = 30.5, SIDE = -10.5, KERB = 0.24;
 
-export function* signals(W, B0, B1, { time = 'day', cross = 0.55, seed = 23 } = {}) {
-  const dawn = time === 'dawn', r = rng(seed), F = frame(W, B0, B1), { at, put, len, RY, left, right, pavement } = F, X = len * cross, A = -110, Z = len + 300, HALF = 17, kl = max(left(X - 12), left(X), left(X + 12)), kr = max(right(X - 12), right(X), right(X + 12));
-  const flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); };
-  flat(640, Z - A + 200, (A + Z) / 2, 0, 0, groundMat(ASPHALT, { colour: dawn ? 0x6a6e80 : 0x8f9098, name: 'signals ' + time }), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03 });
-  const pave = groundMat(PAVING, { colour: dawn ? 0x8c8a98 : 0xb9b3a9, name: 'signalspave ' + time }); for (const [u0, u1] of [[A, X - HALF], [X + HALF, Z]]) for (const e of [-1, 1]) pavement(u0, u1, e, 110, pave); yield;
-  { const S = [], bar = (u, s, w, d) => { const q = at(u, s); S.push([q.x, q.z, w, d, RY]); }; for (const e of [-1, 1]) { const u = X + e * (HALF - 3.4); for (let s = -kl + 1; s < kr; s += 1.6) bar(u, s, 0.8, 5); for (let q = -HALF + 7; q < HALF - 6; q += 1.6) { bar(X + q, -(kl + 5), 5, 0.8); bar(X + q, kr + 5, 5, 0.8); } bar(X + e * (HALF + 2), e < 0 ? kr / 2 : -kl / 2, (e < 0 ? kr : kl) - 1.5, 0.6); }
-    for (let u = A; u < Z; u += 9) if (abs(u - X) > HALF + 6) { bar(u, 0, 0.2, 5); bar(u, -left(u) + 0.7, 0.16, 6); bar(u, right(u) - 0.7, 0.16, 6); } for (let s = 40; s < 200; s += 9) for (const e of [-1, 1]) bar(X, e * s, 5, 0.2); for (const u of [X - 34, X - 66, X + 40]) for (const e of [-1, 1]) arrow(S, at, RY, u, e * 3.4, e > 0); W.add(stripes(S), 0, 0, { y: 0.022 }); W.add(manholes(at, RY, r, -30, len + 40, () => 4), 0, 0, { y: 0.02 }); } yield;
-  // ---- the ring: a box girder bent round, longer across than along, on four legs that stand on the corners
-  const RA = HALF + 5, RB = max(kl, kr) + 7, sC = (kr - kl) / 2, on = (a, k = 0, y = HIGH) => { const x = cos(a) * (RB + k), z = sin(a) * (RA + k); return new THREE.Vector3(x, y, z); };
-  { const k = new Kit(5), white = 0xeef0f1, n = 96, P = [], I = [], sec = [[-0.55, -0.75], [0.55, -0.75], [0.55, 0.75], [-0.55, 0.75]], N = [], quad = (a, b, c, d) => { const i = P.length / 3, m = b.clone().sub(a).cross(d.clone().sub(a)).normalize(); for (const v of [a, b, c, d]) { P.push(v.x, v.y, v.z); N.push(m.x, m.y, m.z); } I.push(i, i + 1, i + 2, i, i + 2, i + 3); };
-    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const [p, q] = sec[j], [p2, q2] = sec[(j + 1) % 4], a0 = i / n * TAU, a1 = (i + 1) / n * TAU; quad(on(a0, p, HIGH + q), on(a0, p2, HIGH + q2), on(a1, p2, HIGH + q2), on(a1, p, HIGH + q)); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); k.add(g, white, METAL);
-    for (let i = 0; i < n; i += 2) { const a = (i + 0.5) / n * TAU, v = on(a, 0), t = Math.atan2(-cos(a) * RA, -sin(a) * RB); k.add(box(0.07, 1.56, 1.22, 0.01), 0xc4cad0, METAL, v.x, v.y, v.z, { ry: t + PI / 2 + PI / 2 }); }
-    for (const a of [0.68, PI - 0.68, PI + 0.68, TAU - 0.68]) { const v = on(a, 0.2); k.add(new THREE.CylinderGeometry(0.42, 0.55, HIGH, 16), white, METAL, v.x, HIGH / 2, v.z); k.add(new THREE.CylinderGeometry(1.0, 1.1, 0.5, 16), 0xb8bcc0, FLAT, v.x, 0.35, v.z); k.add(box(1.7, 2.0, 1.7, 0.1), white, METAL, v.x, HIGH - 0.2, v.z); }
-    const o = craft(k.geo(0)); o.name = 'the round beam'; o.userData.hangs = 'over the crossing'; put(o, X, sC); }
-  // the lights: three round lamps in a row under a peak, in pairs, one looking each way; the boards with the streets' names
-  const uGo = held({ value: 0 }), body = once('signalbody', () => { const k = new Kit(6); k.add(box(3.7, 1.35, 0.7, 0.2), 0xd9dde0, METAL, 0, 0, 0); for (let i = 0; i < 3; i++) { const x = (i - 1) * 1.15; k.add(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 20).rotateX(PI / 2), 0x1b2228, FLAT, x, 0, 0.36); k.add(new THREE.CylinderGeometry(0.52, 0.52, 0.7, 20, 1, true, PI * 0.5, PI).rotateX(PI / 2), 0xb8bec4, METAL, x, 0.02, 0.62); } k.add(box(0.16, 1.2, 0.16, 0.02), 0xd9dde0, METAL, 0, 1.1, 0); return k.geo(0); });
-  const lens = (i) => once('siglens' + i, () => new THREE.MeshBasicMaterial({ color: 0x223 })).clone(), COL = [0x18e6b4, 0xffc02e, 0xff3a2e], DIM = [0x0c3a34, 0x40300e, 0x400f0c], mats = [0, 1, 2].map(lens), glowM = COL.map((c) => once('sigglow' + c, () => new THREE.SpriteMaterial({ map: once('sighalo', () => canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.9)'); l.addColorStop(0.3, 'rgba(255,255,255,.28)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); })), color: c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })).clone());
-  const disc = once('sigdisc', () => new THREE.CircleGeometry(0.42, 20)); for (const [a, ry] of [[PI * 1.5 - 0.32, PI], [PI * 1.5 + 0.5, PI], [PI * 0.5 - 0.42, PI], [PI * 0.5 + 0.35, 0], [0.12, PI / 2], [PI - 0.1, -PI / 2]]) { const g = new THREE.Group(), b = craft(body), v = on(a, 0); g.add(b); for (let i = 0; i < 3; i++) { const d = new THREE.Mesh(disc, mats[i]); d.position.set((i - 1) * 1.15, 0, 0.43); g.add(d); const h = new THREE.Sprite(glowM[i]); h.scale.setScalar(dawn ? 5 : 3); h.position.set((i - 1) * 1.15, 0, 0.9); g.add(h); } g.name = 'traffic light'; const q = at(X + v.z, sC - v.x); W.add(g, q.x, q.z, { y: HIGH - 2.3, ry: RY + ry }); }
-  W.each(() => { const m = ((Math.round(uGo.value) % 3) + 3) % 3; for (let i = 0; i < 3; i++) { mats[i].color.setHex(i === m ? COL[i] : DIM[i]); if (i === m) mats[i].color.multiplyScalar(dawn ? 2.2 : 1.5); glowM[i].opacity = i === m ? (dawn ? 0.9 : 0.5) : 0; } });
-  [['北通り', 'Kita-dori', PI * 1.5 + 0.12, PI], ['税務署通り', 'Zeimusho-dori', PI * 0.5, PI], ['北通り', 'Kita-dori', 0.42, PI / 2]].forEach(([a, b, ang, ry], n) => { const t = board(a, b, n), o = mesh(new THREE.PlaneGeometry(5.2, 1.95), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.2 }), 0, 0, 0, false), v = on(ang, -0.7), q = at(X + v.z, sC - v.x); o.name = 'street name'; o.userData.hangs = 'on the ring'; W.add(o, q.x, q.z, { y: HIGH - 0.05, ry: RY + ry }); }); yield;
-  // ---- the tall ones. (box, y0, height, colour, kind) first those with a face of their own, then the rest behind them
-  const own = [], col = (w, y, h, u, s, c, sd, kind = 0, d = w, t = 0) => { const q = at(u, s); own.push([q.x, y, q.z, w, h, d, RY + t, c, sd, kind]); };
-  col(34, 0, 92, X + 86, 52, 0x59636f, 5, 0, 28); col(36, 0, 9, X + 86, 52, 0x8d959d, 6, 0, 32); col(30, 92, 4, X + 86, 52, 0x4a535e, 7, 1, 24);       // the dark one, straight over the crossing
-  col(30, 0, 104, X + 128, -46, 0xd9d4ca, 8, 0, 30); col(24, 104, 7, X + 128, -46, 0xc4beb4, 9, 1, 24);                                             // the pale one with fine stripes
-  for (let i = 0; i < 9; i++) { const y = i * 5, w = 50 - 22 * (1 - (1 - i / 9) ** 2); col(w, y, 5, X + 74, -104, 0xc9d2da, 20 + i, 0, 26 - i * 0.6); } col(27, 45, 60, X + 74, -104, 0xc9d2da, 29, 0, 20);  // the one that spreads its skirts
-  col(44, 0, 70, X + 210, 22, 0xd3d6da, 11, 0, 22); for (const e of [-14, 14]) { col(16, 70, 32, X + 210, 22 + e, 0xd3d6da, 12, 0, 17); col(12, 102, 12, X + 210, 22 + e, 0xe2e4e6, 13, 0, 12, PI / 4); }     // the twin one, at the end of the street
-  col(26, 0, 78, X + 60, 112, 0xb9c6d4, 40, 0, 24); col(28, 0, 88, X + 150, 104, 0x7d8894, 41, 0, 26); col(24, 0, 66, X + 20, -84, 0xa9b4c0, 42, 0, 26); col(26, 0, 72, X - 34, 70, 0xc6ccd2, 43, 0, 24); col(26, 0, 60, X - 40, -72, 0x8f9aa6, 44, 0, 28);
-  towers(W, [], { list: own, lit: dawn ? 0.30 : 0.03, seed, tone: dawn ? 0.55 : 1, shadow: false, name: 'the tall ones' });
-  { const N = []; for (let i = 0; i < 40; i++) { const u = X - 120 + r() * 420, s = (r() < 0.5 ? -1 : 1) * (128 + r() * 90), q = at(u, s); N.push([q.x, q.z, 16 + r() * 12, 15 + r() * 10, 24 + r() * 52, RY]); } for (let u = A + 20; u < X - 60; u += 24) for (const e of [-1, 1]) { const q = at(u, e * (44 + r() * 8)); N.push([q.x, q.z, 18, 20, 18 + r() * 26, RY]); } towers(W, N, { lit: dawn ? 0.28 : 0.03, seed: seed + 1, tone: dawn ? 0.55 : 1, shadow: false, name: 'behind them' }); } yield;
-  // ---- the green at their feet, the lamps, who waits and who goes, the cars at the line
-  const free = (u, s, o) => { const q = at(u, s); return abs(u - X) > HALF + 2 && W.gap(q.x, q.z) > (o.room || 2.4) && W.clear(q.x, q.z, { y: 0.24, ...o }) ? q : null; };
-  { const P = []; for (let i = 0; i < 150; i++) { const u = X - 110 + r() * 300, e = r() < 0.5 ? -1 : 1, k = e < 0 ? left(u) : right(u), s = e * (k + 3 + r() ** 1.5 * 34), q = free(u, s, { hw: 2.6, H: 8, low: 2.4 }); if (q && P.every((p) => hypot(p[0] - q.x, p[2] - q.z) > 7.2)) P.push([q.x, 0.24, q.z, r() * TAU, 0.85 + r() * 0.45]); } grove(W, P); const Q = []; for (let u = X - 90; u < X + 120; u += 7) for (const e of [-1, 1]) { const k = e < 0 ? left(u) : right(u), q = r() < 0.55 && free(u, e * (k + 2.4 + r()), { hw: 0.8, H: 1, room: 2.2 }); if (q) Q.push([q.x, 0.24, q.z, RY + PI / 2]); } W.many(M.makePlanter({ seed: 3 }), Q); }
-  for (let u = -20; u < len + 60; u += 24) for (const e of [-1, 1]) { const s = e * ((e < 0 ? left(u) : right(u)) + 1), q = free(u, s, { hw: 0.5, H: 6 }); if (!q) continue; put(makeStreetLamp({ light: dawn }), u, s, 0.24, -PI / 2, { solid: true }); if (dawn) W.lamp(q.x, q.z, { colour: 0xffd8a0, reach: 9, k: 1, on: true }); }
-  { const L = []; for (let i = 0; i < 130 && L.length < (dawn ? 26 : 46); i++) { const u = X - 80 + r() * 200, e = r() < 0.5 ? -1 : 1, k = e < 0 ? left(u) : right(u), near = abs(u - X) < HALF + 6, s = e * (k + 0.9 + r() * (near ? 7 : 5)), q = at(u, s); if (abs(u - X) < HALF + 0.6 || W.gap(q.x, q.z) < 2 || !W.clear(q.x, q.z, { hw: 0.6, H: 3.6, y: 0.24 }) || L.some((f) => hypot(f[0] - q.x, f[1] - q.z) < 1.1)) continue; L.push([q.x, q.z, RY + (near ? (u < X ? 0 : PI) + (r() - 0.5) * 0.6 : r() < 0.5 ? 0 : PI), near ? 0 : 0.8, 0.84]); } crowd(W, L, { seed, y: 0.24, wear: dawn ? 'office' : 'town' }); } yield;
-  { const kinds = [[0xf2b81e, 0xd8452e], [0x20262e, 0xe8ebee], [0x2f7a4e, 0xf2d24a], [0xe8ebee, 0x2a62a8]]; for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { if (r() < 0.25) continue; const s = e * ((e < 0 ? kl : kr) + 11 + i * 11), u = X - e * 5; if (i === 3) put(bus(0xf0f2f2, 0x2f8a62).clone(), u, s + e * 5, 0, e > 0 ? PI / 2 : -PI / 2, { solid: true }); else put(taxi(...kinds[(i + (e > 0)) % 4]).clone(), u, s, 0, e > 0 ? PI / 2 : -PI / 2, { solid: true }); } }
-  const air = motes(W, { colour: 0xffffff, seed: 2, size: 0.07, op: 0.4, drift: [0.2, 0.0, 0.1] }); let n = 0;
-  for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: dawn ? 0xa8e8ff : 0xffffff, power: 0.7, y: 0.05 }), to = ++n, p = q.ahead(2); W.onTap(q.beat, () => { o.go(); uGo.value = to; air.burst(p.x, 0.3, p.z, 6); }); }
-  yield; return { at, len, X };
+// ---------------------------------------------------------------- where one looks from, and the three hours
+const look = (left, up, back, yaw, pitch, fov) => ({ p: [left, up, -back], t: [left - 40 * sin(yaw * RAD), up + 40 * tan(pitch * RAD), 40 * cos(yaw * RAD) - back], fov });
+export const ringView = (k = 0, tall = false) => tall ? look(2.4, 4.2, 27, 10, 18 + 3.4 * k, 80) : look(8, 3.9, 20, 17, 17 + 3.4 * k, 67);
+export const RINGVIEW = { wide: ringView(0), tall: ringView(0, true) };
+const sun = (az, el, colour, k, line) => { const c = cos(el * RAD) * 40, a = cos(az * RAD) * c, r = sin(az * RAD) * c; return { colour, k, line, x: (a - r) * Math.SQRT1_2, z: (a + r) * Math.SQRT1_2, y: sin(el * RAD) * 40 }; };
+const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ...F, ...q }];
+export const RINGLIGHT = {
+  night: of(light.cityNight, { sun: sun(-70, 34, 0x8fa8dc, 0.22, 2.4), sky: 0x34486c, ground: 0x2a3140, hemi: 0.62, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62 }, { zen: 0x0b111c, mid: 0x182234, hor: 0x33475a, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, high: 0.35 }, { shade: [0.84, 0.92, 1.12], rimK: 0.5 }),
+  dawn: of(light.cityDawn, { sun: sun(-10, 5, 0xffc4a0, 2.4, 2.8), sky: 0x5c78b4, ground: 0x9c90a4, hemi: 0.74, air: 0xb0a8bc, fog: [160, 1100], exposure: 1.02, bloom: 0.6 }, { zen: 0x10294a, mid: 0x5070a0, hor: 0xf6d6bc, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffd0a0, sunE: 0.03, disc: 0, star: 0.05, cum: 0.35, high: 0.2 }, { shade: [0.82, 0.88, 1.14], rim: [1, 0.80, 0.78], rimK: 0.9 }),
+  day: of(light.noon, { sun: sun(74, 40, 0xffeccc, 4.6, 4.2), sky: 0x9ab4dc, ground: 0x8c8c94, hemi: 0.86, air: 0xb4cade, fog: [220, 1500], exposure: 1.02, bloom: 0.45 }, { zen: 0x3c6390, mid: 0x6e90b8, hor: 0xb6cce0, lit: 0xfff2e4, sh: 0xa8b0c4, sunC: 0xfff0d8, sunE: 0.2, disc: 0, cum: 0.8, high: 0.2 }, { shade: [0.88, 0.92, 1.08], rim: [1, 0.95, 0.88], rimK: 0.5, cloud: 0 }),
+};
+export const ringKeys = (from, to) => { const at = (k) => from + (to - from) * k; return [[at(0), ...RINGLIGHT.night], [at(0.30), ...RINGLIGHT.night], [at(0.52), ...RINGLIGHT.dawn], [at(0.66), ...RINGLIGHT.dawn], [at(1), ...RINGLIGHT.day]]; };
+
+// ---------------------------------------------------------------- the tall ones by hand. s: how much of their true height they have: one looks up at them with a lens that must also show the line
+function nomura(k, s) { return highrise(k, { w: 53.4, d: 35.6, n: 50, fh: 3.75 * s, g: 17 * s, seed: 4, kind: 'bands', share: 6, bay: 2.05, pier: [0.62, 0.26], sill: [1.86 * s, 0.20], head: 0.14, ledge: 0, deep: 0.55, corner: 3.4, col: 0x5a6068, trim: 0x6a7078, tint: 0xd4dee8, edge: 0x9a938c, crown: 5, ends: { kind: 'fins', bay: 1.75, pier: [0.62, 0.85], sill: [1.7 * s, 0.30], ledge: 0.1, deep: 0.85, col: 0xb4aca4, trim: 0x8c867f, tint: 0xb9c4d0 }, shaft: [10.4, 2.6, 184 * s, 0xe6dccd] }); }
+function center(k, s) { return highrise(k, { w: 62.6, d: 43.4, n: 52, fh: 3.75 * s, g: 17 * s, seed: 7, kind: 'fins', share: 5, eyes: true, bay: 2.45, pier: [0.66, 1.05], sill: [1.62 * s, 0.24], ledge: 0.16, deep: 1.05, corner: 2.4, col: 0x8d8886, trim: 0x54535a, tint: 0xd6dce6, edge: 0x77757a, crown: 6 }); }
+
+// ---------------------------------------------------------------- a lamp of the avenue: a straight post, an arm to each side
+const twin = () => once('twin lamp', () => { const k = new Kit(6), c = 0x55606c, H = 14.2; k.add(new THREE.CylinderGeometry(0.12, 0.24, H, 10), c, METAL, 0, H / 2, 0); k.add(new THREE.CylinderGeometry(0.36, 0.40, 1.0, 10), c, METAL, 0, 0.5, 0); k.add(plain(4.4, 0.15, 0.17), c, METAL, 0, H, 0); for (const e of [-1, 1]) { k.add(plain(1.65, 0.20, 0.66), c, METAL, e * 2.7, H + 0.06, 0); k.add(plain(1.35, 0.06, 0.50), 0xe9ecea, GLAZE, e * 2.7, H - 0.07, 0); } const o = craft(k.geo(0)); o.name = 'lamp of the avenue'; return o; });
+
+// how many metres of road there are to both sides of where the line goes, wide enough for the one who looks to stand on it too
+const kerbs = (way) => { let lo = 0, hi = 0; for (const [, s] of way) { lo = min(lo, s); hi = max(hi, s); } return [max(26, 14.5 - lo), max(17, hi + 6.5)]; };
+
+export function* signals(W, B0, B1, { seed = 23, hour = null, ride = 0 } = {}) {
+  const r = rng(seed), RY = PI / 4, f0 = focusAt(B0, false, {}), home = { x: f0.x - LEAD * S2, z: f0.z - LEAD * S2 }, at = (u, s) => ({ x: home.x + (u - s) * S2, z: home.z + (u + s) * S2 }), put = (o, u, s, y = 0, ry = 0) => { const q = at(u, s); W.add(o, q.x, q.z, { y, ry: RY + ry }); return o; };
+  const way_ = []; for (let b = B0 - 2 * K; b < B1 + K; b += 0.25 * K) { const p = posAt(b), x = p.x - home.x, z = p.z - home.z; way_.push([(x + z) * S2, (z - x) * S2]); } const A = -70, Z = max(...way_.map((q) => q[0])) + 95, [WL, WR] = kerbs(way_);
+  // ---- the set: x left, z ahead. In it, C counts from the middle of the crossing
+  const set = new THREE.Group(), hang = (o, u, s, y = 0, ry = 0) => { o.position.set(-s, y, u); o.rotation.y = ry; set.add(o); return o; }, C = { at: (u, s) => ({ x: -(s + SIDE), z: u + AHEAD }), RY: 0 }, inC = (o, u, s, y = 0, ry = 0) => hang(o, u + AHEAD, s + SIDE, y, ry), many = (o, L, opt) => W.many(o, L.map(([u, s, y, ry, k]) => [-s, y, u, ry, k]), opt).map((m) => { set.add(m); return m; }); set.name = 'the crossing'; W.add(set, home.x, home.z, { ry: RY });
+  // ---- the hour
+  const H = hour || held({ N: { value: 1 }, O: { value: 0.12 }, U: { value: 0.7 }, L: { value: 1 }, G: { value: 1 } }), climb = held({ value: 0 }), mid = skyUniforms().skMid;
+  if (!hour) W.each(() => { const c = mid.value, k = (c.r + c.g + c.b) / 3; H.L.value = 1 - smooth(clamp((k - 0.035) / 0.05)); H.O.value = lerp(0.13, 0.012, smooth(clamp((k - 0.03) / 0.09))); H.U.value = lerp(0.8, 0.04, smooth(clamp((k - 0.03) / 0.10))); H.N.value = lerp(1, 0.1, smooth(clamp((k - 0.04) / 0.12))); H.G.value = H.N.value; });
+  // ---- the tall ones first, for their shade
+  const TALL = 0.86, shade = [], solid = (x, z, w, d, ry, h) => shade.push({ x, z, w, d, ry, h }), stand = [], tower = (T, k, u, s, ry, name) => { stand.push([k, u, s, ry, name]); solid(u, s, T.w, T.d, ry, T.H); return T; }, red = [];
+  { const k = new Skin(), T = nomura(k, TALL); tower(T, k, 60.3, -66.2, PI, 'the tower on the left'); red.push([42, -40, T.H], [42, -92, T.H]); } yield;
+  { const k = new Skin(), T = center(k, TALL); tower(T, k, 117, 66, 2.053, 'the tower in the middle'); red.push([79, 62.5, T.H + 1], [134, 33, T.H + 1], [99, 98, T.H + 1]); } yield;
+  solid(136.5, -57.5, 56, 31, PI, 197 * TALL); solid(-34, 97, 59.4, 45.5, 2.11, 207 * TALL); solid(247.6, 32, 28, 28, 0, 200 * TALL); solid(258, -45, 60, 44, 0.4, 124 * TALL);
+  const R = sunRun(shade.map((b) => { const q = C.at(b.x, b.z), w = at(q.z, -q.x); return { ...b, x: w.x, z: w.z, ry: RY + b.ry }; }), W.sun), skin = skinMat(R, { night: H.N, on: H.O, climb, warm: 0.72, under: 0.9, ride: true, name: 'the crossing' }); for (const [k, u, s, ry, name] of stand) inC(k.mesh(name, skin), u, s, KERB, ry); yield;
+  { const far = { lit: H.O, air: 0.55 }, tall = (o) => { o.scale.y = TALL; return o; }; inC(tall(sompo(far)), 136.5, -56, 0, PI); inC(tall(cocoon(far)), 247.6, 31.9, 0, PI); inC(tall(mitsui(far)), -34, 97, 0, 2.11); } red.push([121, -30, 201 * TALL], [246, 24, 204 * TALL]); yield;
+  // the rest of the west side as it is, and what lies beyond the station
+  { const o = real(W, west, C, { but: [93, 127, '損保ジャパン本社ビル', 'モード学園コクーンタワー', '新宿三井ビル'], keep: (b) => b.u > -46 && !(abs(b.s) < 34 && b.u < 120) && hypot(b.u, b.s) > RING.R + 14, lit: 0.55, on: H.U, air: 0.55, ride: true, name: 'west Shinjuku' }); set.add(o.group); o.group.scale.y = TALL; } yield;
+  // ---- the beam. Its four posts stand in a square; the first of them goes up on the right of the picture, a column of light
+  const steel = skinMat(R, { night: H.L, under: 0.95, ride: true, name: 'round beam' }), POST = 0.48, beam = roundBeam({ L: H.L, skin: steel, posts: [0, 1, 2, 3].map((i) => POST + i * PI / 2),
+    heads: [[0, PI], [PI - 0.42, PI], [PI + 0.30, PI], [0.40, 0], [-0.62, 0], [1.16, -PI / 2, 1], [1.42, PI / 2, 1], [-1.2, -PI / 2, 1], [-1.46, PI / 2, 1]], signs: [[0.078, 'ways'], [0.170, 'koshu'], [0.27, 'here'], [PI - 0.2, 'here', -1], [PI + 0.25, 'street', -1]] }); inC(beam.group, 0, 0); yield;
+  // ---- the lamps of the avenue, trees at the feet of the towers, and one so near that its crown hangs into the corner of the picture
+  const LEAF = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]], lamps = []; for (let u = 52; u < 260; u += 27) for (const e of [-1, 1]) lamps.push([u + (e > 0 ? 9 : 0), SIDE + e * 26]); for (const m of many(twin(), lamps.map(([u, s]) => [u, s, 0, 0]), { shadow: false })) m.name = 'lamp of the avenue';
+  many(M.makeTree({ style: 'wild', seed: 3, height: 13, leaves: LEAF[0] }), [[-13, 9.5, -1, 0.6, 1.15]]); yield;
+  { const air = country(W, { clear: 40, reach: 460, most: 0.5, floor: -6, mist: 0 }), wood = new Wood(90, 24), D = [0x3f5c3a, 0x35523a, 0x4c6a3c, 0x2f4a36, 0x58743f]; for (let i = 0; i < 300; i++) { const u = 62 + r() * 330, e = r() < 0.5 ? -1 : 1, s = SIDE + e * (36 + r() ** 1.5 * 70), h = 9 + r() * 7; wood.add(BROAD + floor(r() * 5), -s, -0.6, u, h, D[floor(r() * 5)], { seed: r() }); } set.add(wood.group(air, { name: 'trees at their feet' })); } yield;
+  // ---- the lights that glow by themselves: red ones on the roofs, the lamps, the cars far down the avenue
+  const glow = new Glows(W, 260), halos = beam.halos.map((h) => ({ ...h, z: h.z + AHEAD, x: h.x - SIDE, f: glow.next() })), reds = red.map(([u, s, y]) => ({ ...C.at(u, s), y, f: glow.next() })), tops = lamps.flatMap(([u, s]) => [-2.7, 2.7].map((d) => ({ x: -s + d, y: 14.1, z: u, f: glow.next() }))); set.add(glow.mesh);
+  const flow = []; for (let i = 0; i < 26; i++) flow.push({ e: i % 2, lane: 3 + floor(r() * 3) * 3.4, at: r(), v: 9 + r() * 5, f: [glow.next(), glow.next()] });
+  W.each((b, dt, t) => { beam.update(); climb.value = 0.30 * H.L.value; const l = H.L.value; for (const h of halos) h.f(h.x, h.y, h.z, h.size, h.colour, h.k()); for (const q of reds) q.f(q.x, q.y, q.z, 3.6, 0xff2a20, 0.9 * l); for (const q of tops) q.f(q.x, q.y, q.z, 3.4, 0xffd9a0, 0.75 * l);
+    for (const q of flow) { const k = (q.at + t * q.v / 260) % 1, z = q.e ? 360 - k * 260 : 100 + k * 260, x = -SIDE + (q.e ? -1 : 1) * q.lane, on = l * smooth(clamp(k * 8)) * smooth(clamp((1 - k) * 8)); for (const i of [0, 1]) q.f[i](x + (i ? 0.8 : -0.8), 1.4, z, q.e ? 2.4 : 1.7, q.e ? 0xfff0d4 : 0xff3020, (q.e ? 1.5 : 1.0) * on); } });
+  // ---- the ground: a wide avenue of tar, its kerbs straight, granite slabs behind them
+  const lay = ground({ sm: R }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); }, mid_ = (A + Z) / 2, long = Z - A, ZEBRA = 23, EACH = 58, zebra = (u, m = 0) => abs(((u - ZEBRA) % EACH + EACH * 1.5) % EACH - EACH / 2) < 4 + m; flat(700, long + 500, mid_ + 90, 0, 0, lay(ROAD, { colour: 0x62656f, name: 'beam road' }), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03 });
+  { const slabs = lay(SLABS, { colour: 0xa39fa4, name: 'beam slabs' }), k = new Kit(8); for (const [e, w] of [[-1, WL], [1, WR]]) { flat(60, long, mid_, e * (w + 30.4), KERB, slabs, 'pavement'); k.add(plain(0.42, KERB + 0.04, long), 0xb9b4b2, PAINT, -e * (w + 0.2), (KERB + 0.04) / 2, 0); } const o = craft(k.geo(0)); o.name = 'kerbs'; put(o, mid_, 0); } yield;
+  { const S = [], bar = (u, s, w, d) => { const q = at(u, s); S.push([q.x, q.z, w, d, RY]); }, n = Math.round((WL + WR) / 6.6), lane = (WL + WR) / n; for (let u = ZEBRA; u < Z + 100; u += EACH) { for (let s = -WL + 1.2; s < WR - 0.6; s += 1.75) bar(u, s, 0.88, 7); bar(u - 7.5, -WL / 2 + WR / 2 - (WL + WR) / 4, (WL + WR) / 2 - 1.4, 0.75); }
+    for (let i = 1; i < n; i++) for (let u = A; u < Z + 160; u += 10) if (!zebra(u, 5.4)) bar(u, -WL + lane * i, 0.24, 5.6); for (let u = ZEBRA - 26; u < Z; u += EACH) for (let i = 0; i < n >> 1; i++) arrow(S, at, RY, u, -WL + lane * (i + 0.5), true); W.add(paint(S, worn(R)), 0, 0, { y: 0.024 }); W.add(manholes(at, RY, r, -30, Z - 60, () => 6), 0, 0, { y: 0.022 }); } yield;
+  // hedges between road and pavement, open where one crosses; street trees behind them
+  { const T = [[], [], []]; for (const [e, w] of [[-1, WL], [1, WR]]) { for (let u = ZEBRA - EACH; u < Z; u += EACH) { const a = max(A, u + 5.5), b = min(Z, u + EACH - 5.5), P = [at(a, e * (w + 1.7)), at(b, e * (w + 1.7))].map((q) => [q.x, q.z]); if (b - a > 3) { const o = hedge(P, { h: 1.7, w: 1.7, seed: 3 + floor(u) + e, name: 'hedge of the avenue' }); o.receiveShadow = true; W.add(o, 0, 0, { y: KERB }); } } for (let u = A + 6; u < Z; u += 14.5) if (!zebra(u, 3)) T[floor(r() * 3)].push([u + r() * 2, e * (w + 7.4), r() * TAU, 1.05 + r() * 0.3]); }
+    [2, 4, 5].forEach((n, j) => T[j].length && W.many(M.makeTree({ style: 'wild', far: true, seed: n, height: 7.4, leaves: LEAF[j] }), T[j].map(([u, s, ry, k]) => { const q = at(u, s); return [q.x, KERB, q.z, ry, k]; }))); } yield;
+  // ---- cars that wait or have stopped, none of them between the line and whoever looks; who is out at this hour
+  { const stop = parked(W, { at, RY }, skin), open = (u, s) => !way_.some(([a, b]) => abs(u - a) < 26 && s - b > -15 && s - b < 6), n = Math.round((WL + WR) / 6.6), lane = (WL + WR) / n; let i = 0; for (let u = -20; u < Z - 6; u += 11.5) for (let j = 0; j < n; j++) { const s = -WL + lane * (j + 0.5), on = s < SIDE + 4, w = u + r() * 3; if (r() < 0.34 && !zebra(w, 6.5) && open(w, s) && i < 16) if (stop(w, s, on ? 0 : PI, floor(r() * 8))) i++; } } yield;
+  { const P = []; for (let i = 0; i < 46; i++) { const e = r() < 0.5 ? -1 : 1, u = -10 + r() * (Z - 40), q = at(u, e * ((e < 0 ? WL : WR) + 3.6 + r() * 3)), go = r() < 0.72 ? 1 : 0; if (P.some((f) => hypot(f[0] - q.x, f[1] - q.z) < 1.5)) continue; P.push([q.x, q.z, RY + (r() < 0.5 ? 0 : PI) + (r() - 0.5) * 0.4, go, 0.86]); } crowd(W, P, { seed, y: KERB, wear: 'office' }); } yield;
+  // ---- every tap changes the lights
+  const go = held({ n: 0 }); W.each(() => beam.show(go.n % 2 ? 2 : 0)); let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const to = ++n; W.onTap(q.beat, () => { go.n = to; }); }
+  // ---- the set goes along; its shade with it
+  const f1 = {}, A0 = R.smA.value.map((v) => v.clone()); if (ride) W.each((b) => { focusAt(max(b, B0), false, f1); set.position.set(home.x + (f1.x - f0.x) * ride, 0, home.z + (f1.z - f0.z) * ride); });
+  W.before(() => { R.turn(); const dx = set.position.x - home.x, dz = set.position.z - home.z; R.smA.value.forEach((v, i) => { v.x = A0[i].x + dx; v.y = A0[i].y + dz; }); });
+  return { at, RY, set, home, beam, hours: H };
 }
