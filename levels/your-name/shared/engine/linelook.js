@@ -40,7 +40,7 @@ export function lineMat(who, other = false, side = 0.32) {
 export const piece = (m) => { const o = new THREE.Mesh(BOX, m); o.castShadow = true; return o; };
 // one straight piece from (ax, az) to (bx, bz), its underside at y; on: it goes on from a piece that fills the corner already
 export function place(m, ax, az, bx, bz, y, on = false) {
-  const dx = bx - ax, dz = bz - az, k = dx >= dz ? 'x' : 'z', L = Math.max(dx, dz);
+  const dx = Math.abs(bx - ax), dz = Math.abs(bz - az), k = dx >= dz ? 'x' : 'z', L = Math.max(dx, dz); if (bx < ax || bz < az) on = false;      // (the other line may come toward us)
   m.scale.set(LINE_W, LINE_W, LINE_W); m.scale[k] = L + LINE_W; m.position.set((ax + bx) / 2, y + LINE_W / 2, (az + bz) / 2); m.geometry = BOX;
   if (on && L > 0) { const cut = LINE_W - 0.002; m.geometry = k === 'x' ? OPENX : OPENZ; m.scale[k] -= cut; m.position[k] += cut / 2; }
 }
