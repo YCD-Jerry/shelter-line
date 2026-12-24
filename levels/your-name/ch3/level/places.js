@@ -23,7 +23,7 @@ export const VEIL = [{ ...GOLD, con: 1.08, sun: { ...GOLD.sun, k: 2.6 }, sky: 0x
 
 // the white that ends the chapter: the far things go first, then the front takes the street, and the way and the line are left
 const [NIGHT, NIGHTLOOK] = light.festival, W1 = 0xffffff;
-const WHITE = [{ ...NIGHT, con: 1, sun: { colour: 0xffffff, k: 3.2, line: 2.6, x: 22, y: 24, z: 26 }, sky: 0xffffff, ground: 0xffffff, hemi: 1.8, air: W1, top: W1, exposure: 1.7, bloom: 0.35, fog: [30, 70], film: { ...NIGHT.film, zen: W1, mid: W1, hor: W1, lit: W1, sh: W1, sunC: 0x000000, star: 0, cum: 0, high: 0, deck: 0 } }, { ...NIGHTLOOK, shade: [1, 1, 1], pool: 0 }];
+const WHITE = [{ ...NIGHT, con: 1, aces: 0, sun: { colour: 0xffffff, k: 3.2, line: 2.6, x: 22, y: 24, z: 26 }, sky: 0xffffff, ground: 0xffffff, hemi: 1.8, air: W1, top: W1, exposure: 3.2, bloom: 0.2, fog: [30, 70], film: { ...NIGHT.film, zen: W1, mid: W1, hor: W1, lit: W1, sh: W1, sunC: 0x000000, star: 0, cum: 0, high: 0, deck: 0 } }, { ...NIGHTLOOK, shade: [1, 1, 1], pool: 0 }];
 
 // the piece comes down ahead of us, where the sky has carried it: a light behind the last houses, and rings that run back to us
 function falls(W, b) {
@@ -52,13 +52,13 @@ export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...VEIL], [0.5, ...VEIL], [9, ...light.gold], [40, ...light.gold], [54, ...light.twilight], [64, ...light.twilight], [70, ...light.afterglow], [DARK + 4, ...light.festival]],
     *build(W) { yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); givesBack(W, 61.4); } },
   { id: 'down', from: DOWN, keys: [[DOWN, ...light.festival]],
-    *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); comet(W, { come: SEEN, gone: 100, head: [0.72, 0.2], drift: 0.06 }); comet(W, { come: 160, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.19], drift: 0.2 }); } },
+    *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); comet(W, { come: SEEN, gone: 100, head: [1.0, 0.27], drift: 0.05 }); comet(W, { come: 160, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.19], drift: 0.2 }); } },
   { id: 'feast', from: IN, keys: [[IN, ...light.festival]],
     *build(W) { yield* town(W, IN, OUT + 2, { time: 'festival', out: CUT }); } },
   { id: 'alone', from: OUT, keys: [[OUT, ...light.hush], [212, ...light.hush], [260, ...light.festival]],
     *build(W) { yield* forest(W, OUT, TOWN, { seed: 5, town: false, clear: [272, 289] }); inHerHand(W); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival], [HIT + 0.5, ...light.festival], [BLANK, ...WHITE]],
-    *build(W) { const T = yield* town(W, TOWN, BLANK + 2, { time: 'night', out: 'already', hall: HALL, lake: HIT + 14 }); W.at(HALL - 2, () => T.hall.userData.open(2.4)); falls(W, HIT); } },
+    *build(W) { const T = yield* town(W, TOWN, BLANK + 2, { time: 'festival', out: 'already', people: false, hall: HALL, lake: HIT + 14 }); W.at(HALL - 2, () => T.hall.userData.open(2.4)); falls(W, HIT); } },
   { id: 'white', from: BLANK, frontColour: W1, keys: [[BLANK, ...WHITE]],
     *build(W) { const p = posAt((BLANK + OVER) / 2 + 8), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: W1 }), 0, 0, 0, false); W.add(g, p.x, p.z, { y: -0.02 }); yield; } },
 ];

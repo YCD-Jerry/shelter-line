@@ -231,6 +231,7 @@
  },
  "start_beat": -4,
  "end_beat": 408,
+ "played_beat": 391,
  "taps": [
   {
    "beat": 1.0,
