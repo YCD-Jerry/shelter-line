@@ -6,16 +6,17 @@
 //   const air = country(W, { floor: -74 });                       the light and the air of a landscape, shared by all that stands in it
 //   const wood = new Wood(); wood.add(kind, x, y, z, height, colour, { nx, nz, sun, sky });      CEDAR + 0..3, BROAD + 0..4, PINE
 //   W.add(wood.group(air), 0, 0);                                 in tiles, each drawn only when it is in the picture
+//   aired(material, air), inThisAir(object, air)                  whatever else stands in that landscape, in the same air
 //
 // For whatever stands more than some thirty metres away. Nearer than that use a real tree (models/plants.js, places/canopy.js).
 import * as THREE from 'three';
-import { LOOK } from '../engine/look.js';
+import { LOOK, LOOKCFG } from '../engine/look.js';
 import { SKY } from '../engine/skies.js';
 
 export const CEDAR = 0, BROAD = 4, PINE = 9;
 // ---------------------------------------------------------------- the pictures
 const CELL = 256, WIDE = 2048, TALL = 768, COLS = [0, 128, 256, 384, 512, 768, 1024, 1280, 1536, 1792, 2048];
-const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+export const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 // Smaller and smaller copies, made cell by cell: no tree runs into its neighbour, and none gets thinner the further off it is
 // (each copy keeps as much leaf as the first one has). Colours are weighed by how much leaf there is
 function copies(im, solid) {
@@ -36,26 +37,42 @@ const TREES = typeof window === 'undefined' ? [null, null] : await Promise.all([
 // lights last; it lies thicker in the valleys than on the crests, so that ridge stands before ridge. It never closes: `most` is
 // how much of a thing it may take at the very end of the picture
 //   clear   metres that stay quite clear       reach   metres after that until two thirds are taken        most   0..1
-//   floor   the height of the valley floors    deep    how many metres up from there the thicker air lies
+//   floor   the height of the valley floors    deep    how many metres up from there the thicker air lies      mist    how much thicker it is
 //   shade   0..1 how dark the clouds' shadows on the land are
 //   turn    radians: the light may come a little more from the side than the sun is drawn, or every slope that faces us lies in shade
-export const AIR = /* glsl */`
-uniform vec3 hlSun, hlSunC, hlSky, hlLow, hlHor, hlMid, uLkShade; uniform vec4 hlAir, hlVal; uniform float hlT, uLkLift, uLkMoon;
-float hlH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float hlN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hlH(i), hlH(i + vec2(1.0, 0.0)), f.x), mix(hlH(i + vec2(0.0, 1.0)), hlH(i + vec2(1.0, 1.0)), f.x), f.y); }
-// the shadows of clouds: they belong to the land and drift over it (p: metres on the land)
-float hlCloud(vec2 p) { p = p * 0.0072 + vec2(hlT * 0.010, hlT * 0.006) + 40.0; float n = hlN(p) * 0.62 + hlN(p * 2.7 + 7.1) * 0.28 + hlN(p * 6.1 + 3.3) * 0.10; return 1.0 - hlVal.z * smoothstep(0.49, 0.60, n); }
+const HAZE = /* glsl */`
+uniform vec3 hlSun, hlSunC, hlHor, hlMid; uniform vec4 hlAir, hlVal;
 vec3 hlFar(vec3 c, vec3 w) {
-  vec3 v = w - cameraPosition; float d = length(v), low = exp(-max(w.y - hlVal.x, 0.0) / hlVal.y), t = max(d - hlAir.x, 0.0) / hlAir.y * (0.72 + 0.95 * low * smoothstep(120.0, 520.0, d));
+  vec3 v = w - cameraPosition; float d = length(v), low = exp(-max(w.y - hlVal.x, 0.0) / hlVal.y), t = max(d - hlAir.x, 0.0) / hlAir.y * (0.72 + hlVal.w * low * smoothstep(120.0, 520.0, d));
   vec3 k = hlAir.z * (1.0 - exp(-t * vec3(1.28, 1.0, 0.90)));                 // (the red goes first)
   float s = max(dot(v / d, hlSun), 0.0); vec3 a = mix(hlMid * vec3(0.92, 1.0, 1.08), hlHor, clamp(0.16 + 0.42 * t, 0.0, 1.0)); a += hlSunC * 0.05 * s * s * s;
   return mix(c, a, k);
 }`;
-export function country(W, { clear = 90, reach = 570, most = 0.83, floor = -74, deep = 26, shade = 0.5, turn = 0 } = {}) {
-  const u = { hlSun: { value: new THREE.Vector3(0.5, 0.6, 0.6) }, hlSunC: { value: new THREE.Color(1, 1, 1) }, hlSky: { value: new THREE.Color(0.2, 0.25, 0.3) }, hlLow: { value: new THREE.Color(0.1, 0.12, 0.1) }, hlHor: SKY.hor, hlMid: SKY.mid, hlZen: SKY.zen, hlAir: { value: new THREE.Vector4(clear, reach, most, 0) }, hlVal: { value: new THREE.Vector4(floor, deep, shade, 0) }, hlT: LOOK.uLkT, uLkShade: LOOK.uLkShade, uLkLift: LOOK.uLkLift, uLkMoon: LOOK.uLkMoon };
+export const AIR = HAZE + /* glsl */`
+uniform vec3 hlSky, hlLow, uLkShade; uniform float hlT, uLkLift, uLkMoon;
+float hlH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float hlN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hlH(i), hlH(i + vec2(1.0, 0.0)), f.x), mix(hlH(i + vec2(0.0, 1.0)), hlH(i + vec2(1.0, 1.0)), f.x), f.y); }
+// the shadows of clouds: they belong to the land and drift over it (p: metres on the land)
+float hlCloud(vec2 p) { p = p * 0.0072 + vec2(hlT * 0.010, hlT * 0.006) + 40.0; float n = hlN(p) * 0.62 + hlN(p * 2.7 + 7.1) * 0.28 + hlN(p * 6.1 + 3.3) * 0.10; return 1.0 - hlVal.z * smoothstep(0.49, 0.60, n); }`;
+export function country(W, { clear = 90, reach = 570, most = 0.83, floor = -74, deep = 26, mist = 0.5, shade = 0.5, turn = 0 } = {}) {
+  const u = { hlSun: { value: new THREE.Vector3(0.5, 0.6, 0.6) }, hlSunC: { value: new THREE.Color(1, 1, 1) }, hlSky: { value: new THREE.Color(0.2, 0.25, 0.3) }, hlLow: { value: new THREE.Color(0.1, 0.12, 0.1) }, hlHor: SKY.hor, hlMid: SKY.mid, hlZen: SKY.zen, hlAir: { value: new THREE.Vector4(clear, reach, most, 0) }, hlVal: { value: new THREE.Vector4(floor, deep, shade, mist) }, hlT: LOOK.uLkT, uLkShade: LOOK.uLkShade, uLkLift: LOOK.uLkLift, uLkMoon: LOOK.uLkMoon };
   const ct = Math.cos(turn), st = Math.sin(turn); W.before(() => { const s = W.sun, h = W.hemi; const d = u.hlSun.value.copy(s.position).sub(s.target.position).normalize(), x = d.x * ct - d.z * st; d.z = d.x * st + d.z * ct; d.x = x; u.hlSunC.value.copy(s.color).multiplyScalar(s.intensity / Math.PI); u.hlSky.value.copy(h.color).multiplyScalar(h.intensity / Math.PI); u.hlLow.value.copy(h.groundColor).multiplyScalar(h.intensity / Math.PI); });
   return u;
 }
+// a material of three's own (a ground, a road, a house that somebody else painted) in this air instead of the scene's fog
+export function aired(m, air) {
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null; m.fog = false;      // (the default key is the hook's own source: taken before the hook changes)
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); Object.assign(s.uniforms, air); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAirW;').replace('#include <project_vertex>', `#include <project_vertex>
+    #ifdef USE_INSTANCING
+    vAirW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+    #else
+    vAirW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    #endif`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAirW;\n' + HAZE).replace('#include <fog_fragment>', 'gl_FragColor.rgb = hlFar(gl_FragColor.rgb, vAirW);'); };
+  m.customProgramCacheKey = function () { return (base ?? key.call(this)) + ' aired'; }; return m;
+}
+// a whole object: each of its materials is copied once for this air
+const COPIES = new WeakMap();
+export const inThisAir = (o, air) => { let m = COPIES.get(air); if (!m) COPIES.set(air, m = new Map()); const one = (q) => { if (!q.isMeshStandardMaterial) return q; let c = m.get(q); if (!c) { c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; m.set(q, c = aired(c, air)); } return c; }; o.traverse(q => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); }); return o; };
 
 // ---------------------------------------------------------------- the trees
 const V = /* glsl */`#include <common>
@@ -63,7 +80,7 @@ const V = /* glsl */`#include <common>
 attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vUv; varying vec3 vR, vF, vW, vC, vZ; varying vec4 vG; varying float vFlip; 
 ${AIR}
 void main() {
-  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * HIGHEST, flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
+  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * HIGHEST * (1.0 + 0.40 * smoothstep(260.0, 620.0, distance(cameraPosition, (modelMatrix * vec4(aP, 1.0)).xyz))), flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
   vec3 foot = (modelMatrix * vec4(aP, 1.0)).xyz, c = foot + vec3(0.0, H * 0.5, 0.0), z = cameraPosition - c; z /= length(z);
   vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 18.0 ? 0.0 : g < 40.0 ? 1.0 : 2.0, th = (row < 0.5 ? 8.0 : row < 1.5 ? 28.0 : 52.0) * 0.0174533;
   vec2 q = position.xy; float S = H * 1.10, sway = sin(hlT * 1.3 + dot(foot.xz, vec2(0.21, 0.34))) * 0.006 * H * max(q.y + 0.3, 0.0);
@@ -88,7 +105,7 @@ void main() {
   // the light falls in shapes, as one would paint it: shade, light, and on the lightest leaves a third tone
   float k = (nl * 0.85 + 0.30) * (0.20 + 1.10 * sky) + 0.55 * (tone - 0.52), k1 = smoothstep(0.20, 0.44, k) * reach, k2 = smoothstep(0.55, 0.88, k) * reach;
   vec3 mid = vC, dark = vC * vec3(0.60, 0.84, 1.10), lite = vC * vec3(1.46, 1.38, 0.82) + vec3(0.016, 0.022, 0.0);
-  vec3 amb = (mix(hlLow, hlSky, 0.5 + 0.5 * n.y) + uLkLift * 0.55) * (0.42 + 0.95 * sky) * (0.50 + 0.72 * vG.z) * uLkShade;
+  vec3 amb = (mix(hlLow, hlSky, 0.5 + 0.5 * n.y) + uLkLift * 0.55) * (0.78 + 0.86 * sky) * (0.76 + 0.60 * vG.z) * uLkShade;
   vec3 c = mix(dark, mid, 0.35 + 0.5 * k1) * amb * (0.75 + 0.5 * tone) + mix(mid, lite, k2) * hlSunC * k1 * (0.62 + 0.62 * k2) * (0.80 + 0.40 * tone);
   // against the sun the thin edges of a crown are lit through
   float back = max(dot(-vZ, hlSun), 0.0); c += lite * vec3(1.15, 1.10, 0.5) * hlSunC * back * back * thin * thin * smoothstep(0.30, 0.85, sky) * reach * 0.55;
@@ -107,11 +124,14 @@ export class Wood {
     const k = Math.floor(x / this.tile) + ',' + Math.floor(z / this.tile); let t = this.T.get(k); if (!t) this.T.set(k, t = { p: [], k: [], g: [], c: [], h: 0 }); const b = (v) => Math.max(0, Math.min(255, Math.round(v * 255))), c = colour.isColor ? colour : _c.set(colour);
     t.p.push(x, y, z); t.k.push(kind, b(height / this.highest), b(turn), b(seed)); t.g.push(b(nx * 0.5 + 0.5), b(nz * 0.5 + 0.5), b(sun), b(sky)); t.c.push(b(Math.sqrt(c.r)), b(Math.sqrt(c.g)), b(Math.sqrt(c.b)), 255); t.h = Math.max(t.h, height); this.n++;
   }
-  group(air, { name = 'wood', mat = woodMat(air, this.highest) } = {}) {
-    const G = new THREE.Group(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
-    for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
+  // (the further off a tile, the fewer of its trees are drawn, and those a little larger: half as many at six hundred metres. One
+  // by one, in no order, where each is a few points high: nothing is seen of it)
+  group(air, { name = 'wood', mat = woodMat(air, this.highest), thin = LOOKCFG.phone ? 0.75 : 1 } = {}) {
+    const G = new THREE.Group(), at = new THREE.Vector3(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
+    for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; { let q = 7; for (let i = n - 1; i > 0; i--) { q = (q * 16807) % 2147483647; const j = q % (i + 1); for (const [A, s] of [[t.p, 3], [t.k, 4], [t.g, 4], [t.c, 4]]) for (let a = 0; a < s; a++) { const x = A[i * s + a]; A[i * s + a] = A[j * s + a]; A[j * s + a] = x; } } } g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
       for (const [k, A, s] of [['aP', new Float32Array(t.p), 3], ['aK', new Uint8Array(t.k), 4], ['aG', new Uint8Array(t.g), 4], ['aC', new Uint8Array(t.c), 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(A, s, s === 4));
-      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o); }
+      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o);
+      o.onBeforeRender = (r, s, cam) => { const d = at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position), f = Math.min(1, Math.max(0, (d - 260) / 360)); g.instanceCount = Math.ceil(n * thin * (1 - 0.5 * f * f * (3 - 2 * f))); }; }
     return G;
   }
 }
