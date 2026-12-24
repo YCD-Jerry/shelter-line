@@ -23,7 +23,7 @@ import * as THREE from 'three';
 import { tween, ease, held, mesh, glow, clamp } from 'models/core.js';
 import { own, midline, ring, rng, smooth, K, PI, TAU } from './land.js';
 import { SKY, SKY_GLSL, skyUniforms } from '../engine/skies.js';
-import { LOOK } from '../engine/look.js';
+import { LOOK, useWipe } from '../engine/look.js';
 import { motes } from './air.js';
 import { HOMES } from './town.js';
 
@@ -93,7 +93,7 @@ export function* drown(world, b0, b1, { hit, town, head = HEAD, drift = DRIFT })
     im(box, lit, 0.5); im(new THREE.BoxGeometry(0.9, 0.12, 0.9), wood, 0.06); im(new THREE.BoxGeometry(0.72, 0.06, 0.72), wood, 0.92);
     A.forEach(([x, z, k], i) => { if (i % 2) return; const h = glow(0xff9a4c, 4.6 * k, 0.5); h.position.set(x, 0.6, z); drift.add(h); }); W.add(drift, 0, 0);
     W.each((b, dt, t) => { drift.visible = b > 158.7 && b < 161; if (drift.visible) drift.position.y = lake.position.y + 0.05 * Math.sin(t * 1.7); }); }
-  { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, sw = LOOK.uLkSweep.value, on = b > 157.1 && b < 163 && !(b > 159.7 && (sw.z < 0.5 || sw.x > 0.9));        // (only until the front has gone by: what comes after it stands)
+  useWipe(); { const mine = []; W.each((b) => { const w = LOOK.uLkWipe.value, sw = LOOK.uLkSweep.value, on = b > 157.1 && b < 163 && !(b > 159.7 && (sw.z < 0.5 || sw.x > 0.9));        // (only until the front has gone by: what comes after it stands)
       if (!on) { if (w.z) w.z = 0; } else { const u = clamp((b - 157.1) / 2); w.set(C0.x, C0.z, RL * 0.9 + (RL * 0.4 + 118) * u ** 1.8); }
       const cast = !(b > 158.5 && b < 170); if (!mine.length) { const i = W.root.children.find(o => o.name === 'the piece that falls').userData.place; W.root.traverse(o => { if (o.castShadow && placeOf(o) === i) mine.push(o); }); } if (mine.length && mine[0].castShadow !== cast) for (const o of mine) o.castShadow = cast; });
     const dust = motes(W, { colour: 0xa8d4ff, seed: 9, size: 0.13, n: 260, drift: [0.3, 0.9, 0.2] }); for (const [b, s, at] of [[159.6, 7, 157.9], [157.4, 7, 158.1], [160.2, 3, 158.4], [158.6, -7, 158.8], [160.8, -7, 159.0], [156.6, -8, 159.2]]) { const q = L.bank(b, s); W.at(at, () => dust.burst(q.x, 2.4, q.z, 40)); } }
