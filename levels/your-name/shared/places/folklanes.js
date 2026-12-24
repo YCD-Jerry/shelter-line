@@ -3,7 +3,7 @@
 // what is as high as a body and in his way, how high the ground is, how near the line's own way comes, and who else is there at
 // that very moment. He gets a way of his own through all that, with a bend here and there, as people go round a lamp post or each
 // other. Where nineteen metres are not free he goes up and down a shorter stretch; where there is no way for him at all he stands, and whoever stands inside a bench or a tree takes a step aside.
-//   lanes(S, stay)     S: the stage of folk.js { W, crowds };  stay(p): makes p one who stands. Each gets p.way, his row on BENDS
+//   lanes(S, does)     S: the stage of folk.js { W, crowds };  does: { stay(p) makes p one who stands, part(p) lets him and those beside him go each by himself }. Each gets p.way, his row on BENDS
 //   BENDS              the ways as a picture for the card: a row for each walker, N places along his stretch: [to the side, up, turned by, how long the stretch is], in his own metres
 //   bend(p, z, out)    the same for whoever reckons here: out.x and out.y at z along his stretch
 import * as THREE from 'three';
@@ -77,7 +77,8 @@ let V = new Float32Array(0);
 let WAY = null; export const comesBy = (x, z) => { WAY ||= Array.from({ length: ceil((END - START) * 2) + 1 }, (_, i) => { const b = START + i / 2, q = [0, 0, secAt(b)]; for (let k = -3; k <= 3; k++) { const p = posAt(b + k); q[0] += p.x / 7; q[1] += p.z / 7; } return q; }); let d = 1e9, t = 0; for (const q of WAY) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; t = q[2]; } } return t; };
 // while one can see him he goes the way he was turned, and is about where he was put: he turns round before or after. (p.off: metres of his own he is ahead of the others)
 const middle = (p, x, z) => comesBy(x, z) - 2 - p.off / p.go;
-export const phase = (p, x, z) => { const L = long(p), round = 2 * (L + Math.PI * LANE.R), k = (L / 2 - middle(p, x, z) * p.go) / round; p.ph = (k - floor(k) + p.lap) * round / 97; };
+const round = (p) => 2 * (long(p) + Math.PI * LANE.R);
+export const phase = (p, x, z) => { const L = long(p), all = round(p), k = (L / 2 - middle(p, x, z) * p.go) / all; p.ph = (k - floor(k) + p.lap) * all / 97; };
 // where he is at the second t, seen from the point he was put at (the card does the same sum: folkpaint.js fkWay)
 const at = { x: 0, z: 0 }, be = { x: 0, y: 0 };
 export function where(p, t, o) {
@@ -89,11 +90,12 @@ export function where(p, t, o) {
 const COST = new Float32Array(N * K), UP = new Float32Array(N * K), FROM = new Int8Array(N * K), SAYS = new Uint8Array(N * K), MID = (K - 1) / 2;
 const soft3 = (a, n, times, ends = true) => { for (let q = 0; q < times; q++) { let l = a[0]; for (let i = ends ? 0 : 1; i < n - (ends ? 0 : 1); i++) { const c = a[i], r = a[min(n - 1, i + 1)]; a[i] = (l + 2 * c + r) / 4; l = c; } } };
 
-export function lanes(S, stay) {
-  const { W } = S, by = new Map(), all = []; let n = 0;
+export function lanes(S, does) {
+  const { W } = S, by = new Map(); let n = 0;
+  for (const C of S.crowds) for (const p of C.P) if ((p.mates || (p.holds ? [p.holds] : [])).some(q => q.gone !== p.gone)) does.part(p);           // (somebody took one of the two away)
   for (const C of S.crowds) { const o = C.all[0], e = (o.updateWorldMatrix(true, false), o.matrixWorld.elements); if (abs(e[0] - 1) + abs(e[5] - 1) + abs(e[10] - 1) > 1e-4) continue;      // (a crowd that is carried about, turned: left as it is)
     const k = o.userData.place ?? -1, fixed = W.solids.bodies.some(b => C.all.includes(b.o)); if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone) { by.get(k).push({ p, x: p.x + e[12], y: p.y + e[13], z: p.z + e[14], ox: e[12], oy: e[13], oz: e[14], fixed }); if (p.go > 0) n++; } }
-  const T = new Float32Array(max(1, n) * N * 4), tex = new THREE.DataTexture(T, N, max(1, n), THREE.RGBAFormat, THREE.FloatType); tex.name = 'folk ways'; tex.needsUpdate = true; BENDS.value.dispose(); BENDS.value = tex; const st = { next: 0, T, stay };
+  const T = new Float32Array(max(1, n) * N * 4), tex = new THREE.DataTexture(T, N, max(1, n), THREE.RGBAFormat, THREE.FloatType); tex.name = 'folk ways'; tex.needsUpdate = true; BENDS.value.dispose(); BENDS.value = tex; const st = { next: 0, T, ...does };
   for (const [k, L] of by) { L.sort((a, b) => a.y - b.y); for (let i = 0, j = 0; i < L.length; i = j) { for (j = i + 1; j < L.length && L[j].y - L[j - 1].y < 0.6; j++); storey(W, k, L.slice(i, j), st); } }
 }
 
@@ -105,16 +107,18 @@ function storey(W, place, L, st) {
   const G = new Ground(B[0], B[1], B[2], B[3], L[0].y, L[L.length - 1].y); for (const w of go) along(w, (x, z, r) => G.open(x, z, r)); for (const w of loose) G.open(w.x, w.z, 2.2);
   const who = []; for (const o of W.root.children) if ((o.userData.place ?? -1) === place) things(o, G, who); G.measure(); const line = lineOf(W, G);
   // whoever stands in something takes a step aside; whoever was put on the pavement's height and stands in the road comes down to it
-  for (const w of loose) { if (G.room[G.at(w.x, w.z)] < 0.35) step(G, line, L, w); const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
+  for (const w of loose) { if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); step(G, line, L, w); } const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
   for (const w of still) { G.post(w.x, w.z); const m = w.p.talks; if (m) for (let i = 1; i < 4; i++) G.post(w.x + (m.x - w.p.x) * i / 4, w.z + (m.z - w.p.z) * i / 4); } for (const q of who) G.post(q[0], q[1]);
   // the nearest to the line choose first
   for (const w of go) w.near = W.gap(w.x, w.z); go.sort((a, b) => a.near - b.near); const done = [];
   for (const w of go) { const { p } = w; let best = null;
     const well = (off, L) => { const r = through(G, line, w, w.x + sin(p.ry) * off, w.z + cos(p.ry) * off, done, L); r.long = L; r.cost += abs(off) * 0.3 + LANE.L - L; if (!best || r.bad < best.bad || (r.bad === best.bad && r.cost < best.cost)) best = r; return best.bad === 0 && best.cost < 40; };
     if (![0, 2.5, -2.5, 5, -5].some(off => well(off, LANE.L))) for (const [off, L] of stretches(G, line, w)) if (well(off, L)) break;
-    if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) { const all = [p, ...(p.mates || [])]; for (const q of all) { q.go = 0; q.with = null; st.stay(q); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; if (G.room[G.at(e.x, e.z)] < 0.5) step(G, line, L, e); done.push(e); G.post(e.x, e.z); } p.mates = null; continue; }
+    if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) {
+      if (p.mates) { const all = [p, ...p.mates]; st.part(p); for (const q of all) if (!q.gone) go.push({ ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }); continue; }           // (no room for two: they come to it later, each by himself)
+      p.go = 0; st.stay(p); if (G.room[G.at(w.x, w.z)] < 0.5) step(G, line, L, w); done.push(w); G.post(w.x, w.z); continue; }
     p.x = best.x - w.ox; p.z = best.z - w.oz; w.x = best.x; w.z = best.z; p.way = st.next++; p.long = best.long; st.T.set(best.row, p.way * N * 4); phase(p, w.x, w.z); goes(w); done.push(w);
-    for (const q of p.mates || []) { const d = q.side * p.s * p.wide; Object.assign(q, { x: p.x + d * cos(p.ry), z: p.z - d * sin(p.ry), way: p.way, long: p.long, ph: p.ph }); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
+    for (const q of p.mates || []) { const d = q.side * p.s * p.wide; Object.assign(q, { x: p.x + d * cos(p.ry), z: p.z - d * sin(p.ry), way: p.way, long: p.long, ph: p.ph + q.later * round(p) / 97 }); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
   globalThis.__ways?.push({ W, G, go, still, place, line });            // (for tools/ways.cjs, which draws the plan)
 }
 // where he is, second by second (four times a second), while the line comes by
