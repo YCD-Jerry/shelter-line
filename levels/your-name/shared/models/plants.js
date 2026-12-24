@@ -43,7 +43,7 @@ const needleTex = (cols, seed) => once('needle' + key(cols) + seed, () => canvas
 function massTex(cols, kind, seed) {
   const t = once('mass' + kind + key(cols) + seed, () => tileTex(512, 512, (g, W) => {
     const r = rngOf(seed * 613 + 7), P = cols;
-    const dark = new THREE.Color(paint(P[0])).lerp(new THREE.Color(0x1c2a18), kind === 'blossom' ? 0.15 : 0.45);
+    const dark = new THREE.Color(paint(P[0])).lerp(new THREE.Color(0x1c2a18), kind === 'blossom' ? 0.15 : kind === 'fine' ? 0.12 : 0.45);
     g.fillStyle = '#' + dark.getHexString(); g.fillRect(0, 0, W, W);
     const wrap = (f) => { for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) f(dx, dy); };
     if (kind === 'blossom') {
@@ -56,7 +56,7 @@ function massTex(cols, kind, seed) {
       }
       return;
     }
-    const n = kind === 'small' ? 2000 : 2600, L0 = kind === 'small' ? 17 : 15;
+    const n = kind === 'fine' ? 1500 : kind === 'small' ? 2000 : 2600, L0 = kind === 'fine' ? 30 : kind === 'small' ? 17 : 15;
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < n / 3; i++) {
       const x = r() * W, y = r() * W, len = L0 + r() * L0 * 0.5, a = r() * 6.283, base = P[Math.floor(r() * P.length)], lit = (pass - 1) * 0.05 + (r() - 0.5) * 0.08;
       wrap((dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, shade(base, lit - 0.06), shade(base, lit + 0.06), pass === 2));
@@ -73,6 +73,8 @@ function sprigTex(cols, kind, seed) {
       if (kind === 'blossom') { for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.6) * h * 0.36, x = h / 2 + Math.cos(a) * d, y = h * 0.52 + Math.sin(a) * d, R = 15 + r() * 9, c0 = P[Math.floor(r() * P.length)], rot = r() * 6.28, lit = (r() - 0.4) * 0.1;
         for (let k = 0; k < 5; k++) { g.save(); g.translate(x, y); g.rotate(rot + k * 1.2566); const gr = g.createRadialGradient(R * 0.4, 0, 0, R * 0.5, 0, R * 0.8); gr.addColorStop(0, shade(c0, lit + 0.06)); gr.addColorStop(1, shade(c0, lit - 0.04)); g.fillStyle = gr; g.beginPath(); g.ellipse(R * 0.55, 0, R * 0.58, R * 0.42, 0, 0, 6.283); g.fill(); g.restore(); }
         g.fillStyle = 'rgba(205,84,118,.75)'; g.beginPath(); g.arc(x, y, R * 0.17, 0, 6.283); g.fill(); } }
+      // (fine: for a great tree seen whole: no twig, a loose heap of small leaves, dark ones under light ones, ragged all round)
+      else if (kind === 'fine') { for (let pass = 0; pass < 3; pass++) for (let i = 0; i < 44; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.75) * h * (0.42 - 0.05 * pass), x = h / 2 + Math.cos(a) * d, y = h / 2 + Math.sin(a) * d * 0.86, len = h * (0.10 + 0.05 * r()), base = P[Math.floor(r() * P.length)], lit = -0.10 + 0.075 * pass + (r() - 0.5) * 0.06; leaf(g, x, y, len, len * 0.46, a + (r() - 0.5) * 1.9, shade(base, lit - 0.04), shade(base, lit + 0.06), false); } }
       else { const n = kind === 'small' ? 11 : 8, L = h * (kind === 'small' ? 0.27 : 0.36), x0 = h / 2, y0 = h * 0.95, x1 = h / 2 + (r() - 0.5) * h * 0.2, y1 = h * 0.24;
         g.strokeStyle = 'rgba(84,66,40,1)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (r() - 0.5) * 40, h * 0.6, x1, y1); g.stroke();
         const L1 = []; for (let i = 0; i < n; i++) { const t = 0.08 + 0.9 * i / n, sd = i % 2 ? 1 : -1; L1.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, -Math.PI / 2 + sd * (0.62 + r() * 0.5) * (1.15 - t * 0.5), L * (0.75 + r() * 0.35) * (1.05 - t * 0.25)]); }
@@ -182,11 +184,13 @@ function sprigs(A, C, R, mid, rad, aoF, r, sq, n, S) {
 }
 // ---------------------------------------------------------------- materials
 const DS_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');       // both sides lit as the outside of the crown
+// (a heap of leaves on the far side of a crown looks away from the camera, and would be all edge: hemmed in the sky's light. It is turned a little toward us)
+const FACING = '\n { vec3 fv = normalize(vViewPosition); float fd = dot(normal, fv); if (fd < 0.5) normal = normalize(normal + fv * (0.5 - fd)); }\n';
 const NOISE = `
   float lfh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
   float lfn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lfh(i), lfh(i + vec3(1, 0, 0)), f.x), mix(lfh(i + vec3(0, 1, 0)), lfh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lfh(i + vec3(0, 0, 1)), lfh(i + vec3(1, 0, 1)), f.x), mix(lfh(i + vec3(0, 1, 1)), lfh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 const TINT = `#include <color_fragment>\n diffuseColor.rgb *= ${CMAX.toFixed(2)};\n { float sn = uSnow * smoothstep(0.40, 0.86, normalize(vMN).y + (lfn(vMP * 3.1) - 0.5) * 1.1); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.94, 1.0), sn); }`;
-// kind: 'broad' or 'small' leaves, 'blossom', 'needle'. o: snow 0..1 (how much lies on it), thin (light coming through petals), wind [metres, metres high],
+// kind: 'broad', 'small' or 'fine' leaves, 'blossom', 'needle'. o: snow 0..1 (how much lies on it), thin (light coming through petals), wind [metres, metres high],
 // near: its sprigs stay whole close before the lens too: only for what can never come between the camera and the line
 export function leafMat(cols, kind = 'broad', o = {}) {
   const seed = o.seed ?? 1, snow = o.snow ?? 0, wind = o.wind ?? [0.05, 5]; return once(['leaf', kind, key(cols), seed, snow, wind, !!o.near].join('|'), () => {
@@ -194,15 +198,17 @@ export function leafMat(cols, kind = 'broad', o = {}) {
     const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, vertexColors: true, roughness: solid ? 0.9 : 0.82, alphaTest: solid ? 0 : 0.42 });
     m.onBeforeCompile = (sh) => { sh.uniforms.uSnow = { value: snow }; sh.uniforms.uThin = { value: thin }; if (solid) sh.uniforms.uSprig = { value: map.userData.sprig };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMP = position; vMN = normal;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uThin, uSnow; uniform sampler2D uSprig;' + NOISE).replace('#include <normal_fragment_begin>', DS_NORMAL).replace('#include <color_fragment>', TINT)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMP; varying vec3 vMN; uniform float uThin, uSnow; uniform sampler2D uSprig;' + NOISE).replace('#include <normal_fragment_begin>', DS_NORMAL + (kind === 'fine' ? FACING : '')).replace('#include <color_fragment>', TINT)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uThin;');      // (light comes through petals: their shaded side is never dull)
+      // (a great crown against the sun is not a black cut-out: some of the sun comes through it, most where it is painted light)
+      if (kind === 'fine') sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n reflectedLight.indirectDiffuse += directionalLights[0].color * diffuseColor.rgb * mix(vec3(0.028, 0.032, 0.036), vec3(0.12, 0.105, 0.07), smoothstep(0.75, 1.2, vColor.g * ' + CMAX.toFixed(2) + '));\n#endif\n');
       if (solid) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `      // the skin is laid on from three sides (no seams, no pinch at the poles); uv over 5: a sprig
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z); vec3 tp = vMP / ${TILE.toFixed(2)}; vec4 leafCol;
         if (vMapUv.x > 5.0) { leafCol = texture2D(uSprig, vMapUv - 10.0); if (leafCol.a < 0.38 + ${o.near ? '0.0' : '0.7'} * smoothstep(12.5, 8.0, vViewPosition.z)) discard;      // (close before the lens the sprigs draw in, so none lies over the line)
           leafCol = vec4(leafCol.rgb * 1.12, 1.0); }
         else leafCol = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
         diffuseColor *= leafCol;`); };
-    m.customProgramCacheKey = () => 'leaf' + solid + !!o.near; return setWind(m, wind[0], 2, wind[1]); });
+    m.customProgramCacheKey = () => 'leaf' + solid + !!o.near + (kind === 'fine'); return setWind(m, wind[0], 2, wind[1]); });
 }
 export const barkMat = (col = 0xa07a62) => once('barkMat' + paint(col), () => new THREE.MeshStandardMaterial({ map: barkTex(col), vertexColors: true, roughness: 0.95 }));
 

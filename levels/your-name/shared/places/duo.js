@@ -7,6 +7,7 @@
 //                    night     that with her hair cut short: the run into the night, the rim at dusk
 //                    yukata    blue with pale flowers, crimson sash, short hair: the night of the festival
 //                    miko      the shrine dance: gold crown, white robe, red skirt, a long low tail tied in white (miko.js)
+//                    kimono    pale silk, a broad violet sash, bare feet: at the braiding stand, only with pose sit (kimono.js; the room is in kumi.js)
 //                    adult     long hair, pale cardigan, yellow top, coral trousers, a brown bag: the last stairs
 //                    coat      long hair, pale coat, scarf, the bag: the footbridge in the snow
 //          taki      uniform   white short sleeves edged in green, dark trousers, the red cord round his wrist
@@ -18,8 +19,10 @@
 //          stand     straight, head a little down: back to back   turn   turns round and looks back over the left shoulder
 //          grab      a hand held out to the camera, open: hers the left, his the right. Look at it from in front: hers level, his from 20 degrees above
 //          dance     (miko) the bells beside her head, a braid from the other hand
+//          sit       (kimono) on the floor, the feet toward us, one hand behind her on the boards, the other in her lap
+//          phone     bends forward and shouts at a phone held up before the face (with face: 'shout'); made to be seen from the waist up
 //          umbrella  walks slowly under one                       run    runs: o.userData.step(k) shows drawing k of four (W.each(b => o.userData.step(b * 2)))
-//   face   calm  wide (struck, the mouth a little open)  call (shouts)  smile  tears (smiles with wet eyes)  closed
+//   face   calm  wide (struck, the mouth a little open)  call (shouts)  smile  tears (smiles with wet eyes)  closed  shout (angry: they quarrel)
 //          to change it while it plays: mitsuha({ ..., face: 'wide', faces: ['tears', 'closed'] }), then W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b)); with the beat given they blink
 // Every look and pose is one shape, made once: ask for it as often as you like. 26 000 to 38 000 triangles with its outline, two draw calls.
 // The heads (painted faces, hair in strands) are in heads.js. They stand up to a head as tall as half the picture.
@@ -27,6 +30,7 @@ import * as THREE from 'three';
 import { once, rng } from 'models/core.js';
 import { Ink, drawn, loft, limb, V, TAU } from './ink.js';
 import { hakama, robe, tabi, crown, bells, braidFrom } from './miko.js';
+import { kimono } from './kimono.js';
 import { head, tied, bob, low, long, his, skinOf, SKIN_M, SKIN_T, CORD } from './heads.js';
 
 const M4 = THREE.Matrix4, mix = (a, b, t) => a + (b - a) * t, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -69,6 +73,9 @@ Object.assign(POSES, {
     him: { lean: 0.12, side: 0.05, twist: 0.32, head: [-0.42, -0.22, 0.04], armR: { u: [-0.40, 0.42, 1], f: [-0.30, 0.86, 1], h: [-0.16, 0.86, -0.42], n: [0.04, 0.50, 0.85], k: 'spread' }, armL: { u: [0.24, -1, -0.14], f: [0.04, -1, 0.10], h: [0, -1, 0.1], n: [-1, 0, 0], k: 'soft' }, ...rest(-1, false, 0.08) } },
   // the dance: the bells beside her head, the other sleeve held out
   dance: both(() => ({ lean: 0.02, side: 0.05, twist: 0.12, head: [0.14, -0.34, 0.10], armR: { u: [-0.62, -0.42, 0.52], f: [0.06, 0.92, 0.30], h: [0.22, 0.90, 0.24], n: [0.9, -0.2, 0.1], k: 'fist' }, armL: { u: [0.86, -0.42, 0.24], f: [0.80, 0.02, 0.58], h: [0.80, -0.10, 0.55], n: [0, -1, 0.1], k: 'touch' }, bells: [0.62, 0.70, 0.30], legL: LEG(1, 0.16, 0.1), legR: LEG(-1, -0.06, 0.2), wind: [-0.02, 0, -0.02] })),
+  // on the floor: the hips down, the knees a little up, the heels on the mats, the soles toward us; she leans on her left hand and has turned her face away from it
+  sit: both(() => ({ lean: -0.06, side: -0.07, twist: -0.05, head: [0.08, -0.13, 0.22], armR: { u: [-0.40, -0.92, 0.10], f: [0.70, 0.02, 0.70], h: [0.95, -0.10, 0.30], n: [0.10, 1, 0.28], k: 'soft', hang: 0.180, fall: [-0.45, 0, -0.05] }, armL: { u: [0.44, -1, -0.34], f: [0.36, -1, -0.22], h: [0.86, -0.06, 0.40], n: [0.05, -1, 0.05], k: 'flat', hang: 0.105, fall: [0.10, 0, -0.1] }, legL: { t: [0.08, 0.25, 1], s: [-0.04, -0.42, 0.86], way: [0.22, 1, -0.50], sole: [0.14, 0.42, 1] }, legR: { t: [0.03, 0.15, 1], s: [0.17, -0.31, 1.0], way: [-0.20, 1, -0.44], sole: [-0.10, 0.40, 1] } })),
+  phone: both((g) => { const s = g ? 1 : -1, near = { u: [s * 0.22, -0.52, 0.80], f: [-s * 0.34, 0.86, 0.62], h: [-s * 0.24, 0.94, 0.16], n: [-s * 0.30, 0.10, -1], k: 'hold' }; return { lean: 0.26, side: -s * 0.05, twist: -s * 0.16, head: [-0.10, -s * 0.10, s * 0.10], armL: g ? near : down(1, { u: [0.42, -1, -0.10], f: [0.10, -0.70, 0.62], k: 'fist' }), armR: g ? down(-1, { u: [-0.42, -1, -0.10], f: [-0.10, -0.70, 0.62], k: 'fist' }) : near, phone: g ? 'armL' : 'armR', ...rest(s, g, 0.10) }; }),
   umbrella: both(() => ({ lean: 0.02, side: 0, twist: 0.02, head: [0.12, 0, 0], armR: { u: [-0.10, -0.95, 0.28], f: [0.16, 0.42, 0.90], h: [0.45, 0.55, 0.7], n: [0.8, 0, -0.5], k: 'fist' }, armL: down(1), legL: { t: [0.02, -1, 0.26], s: [0.01, -1, 0.02], toe: 0.06, lift: -0.06 }, legR: { t: [-0.02, -1, -0.16], s: [-0.01, -1, -0.42], toe: 0.08, lift: 0.40 }, umbrella: [0.10, 1, -0.16] })),
 });
 // the run, four drawings of it: one foot reaches out, the other swings through, and the same on the other side
@@ -83,8 +90,8 @@ function bones(D, p) {
   const eul = (x, y, z) => new M4().makeRotationFromEuler(new THREE.Euler(x, y, z, 'YXZ')), about = (o, m) => new M4().makeTranslation(o.x, o.y, o.z).multiply(m).multiply(new M4().makeTranslation(-o.x, -o.y, -o.z));
   const [roll, way = 0] = p.hips || [0], go = about(V(0, D.pel, 0), eul(p.tip || 0, (p.twist || 0) * -0.3, 0)), pel = go.clone().multiply(new M4().makeTranslation(way, 0, 0)).multiply(about(V(0, D.pel, 0), eul(0, 0, roll))), chest = pel.clone().multiply(about(V(0, D.waist, 0), eul(p.lean || 0, p.twist || 0, (p.side || 0) - roll))), [hx, hy, hz] = p.head || [0, 0, 0], skull = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx, hy, hz))).multiply(new M4().makeTranslation(0, D.chin, D.set ?? 0.012).scale(V(D.head, D.head, D.head)));
   const neck = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx * 0.5, hy * 0.5, hz * 0.5))), at = (q) => { if (D.slim) q = D.slim(q.clone()); const s = S(D.waist - 0.05, D.chest, q.y); return q.clone().applyMatrix4(pel).lerp(q.clone().applyMatrix4(chest), s); }, dir = (m, d) => V(...d).transformDirection(m), K = { D, p, pel, chest, skull, neck, at, wind: V(...(p.wind || [0, 0, 0])) };
-  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k };
-    const l = p['leg' + k], hip = V(s * D.hip, D.hipY, 0).applyMatrix4(pel), t = dir(go, l.t), z = dir(go, l.s), kn = hip.clone().addScaledVector(t, D.hipY - D.knee), an = kn.clone().addScaledVector(z, D.knee - D.ank); K['leg' + k] = { s, hip, kn, an, t, z, toe: l.toe || 0, lift: l.lift || 0, front: V(Math.sin(s * (l.toe || 0) * 0.5), 0, 1).addScaledVector(t, -t.z).normalize() }; }
+  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k, hang: a.hang, fall: a.fall };
+    const l = p['leg' + k], hip = V(s * D.hip, D.hipY, 0).applyMatrix4(pel), t = dir(go, l.t), z = dir(go, l.s), kn = hip.clone().addScaledVector(t, D.hipY - D.knee), an = kn.clone().addScaledVector(z, D.knee - D.ank); K['leg' + k] = { s, hip, kn, an, t, z, toe: l.toe || 0, lift: l.lift || 0, way: l.way, sole: l.sole, front: V(Math.sin(s * (l.toe || 0) * 0.5), 0, 1).addScaledVector(t, -t.z).normalize() }; }
   return K;
 }
 // rings of a garment round the trunk: [height, half width, half depth, how far forward]
@@ -94,7 +101,7 @@ const armF = (K, a, r, n = 14) => limb(bent(a.sh, a.el, a.wr), r, a.n.clone().mu
 const legF = (K, l, r, n = 16) => limb(bent(l.hip, l.kn, l.an), r, l.front, n);
 
 // ---------------------------------------------------------------- hands and feet
-const CURL = { soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0] };
+const CURL = { soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0], hold: [0.34, 0.50, 0.40, 0.03], flat: [0.06, 0.04, 0.02, 0.13] };
 function hand(b, K, a, col) {
   if (a.k === 'spread') return palm(b, K, a, col);
   const q = K.D.hand, d = a.h.clone().normalize(), n = a.n.clone().addScaledVector(d, -a.n.dot(d)).normalize(), side = V().crossVectors(d, n).normalize().multiplyScalar(-a.s), at = (f, s, u) => a.wr.clone().addScaledVector(d, f * q).addScaledVector(side, s * q).addScaledVector(n, u * q), [c0, c1, c2, fan] = CURL[a.k] || CURL.soft;      // (side: toward the thumb)
@@ -238,6 +245,8 @@ function umbrella(b, K, col) {
   b.surf(limb([P(0, -0.14, 0), P(0, 0.3, 0), P(0, top + 0.045, 0)], [[0, 0.0055], [1, 0.0050]], x, 4), 6, 4, { col: [0x3a3438, 0xb0a498] }); b.surf(limb([P(0, -0.09, 0), P(0, -0.15, 0), P(0.028, -0.185, 0), P(0.055, -0.150, 0)], [[0, 0.011], [1, 0.010]], z, 8), 7, 8, { col: BAG });
   const R = 0.52, dome = (u, v) => { const t = u * TAU, k = Math.abs(((u * n) % 1 + 1) % 1 - 0.5) * 2, r = R * Math.sin(v * 1.16) / Math.sin(1.16) * mix(0.93, 1, k ** 2 * v + 1 - v), y = top - 0.225 * (1 - Math.cos(v * 1.16)) / (1 - Math.cos(1.16)) + 0.020 * (1 - k ** 2) * v * v; return P(r, y, t); }; b.surf(dome, n * 5, 8, { col, sway: () => 0.003 }); for (let i = 0; i < n; i++) b.line(dome, [[i / n, 0.03], [i / n, 0.5], [i / n, 0.99]], 0.0036, { n: 8 }); for (let i = 0; i < n; i++) b.surf(limb([P(0, top - 0.24, 0), P(R * 0.52, top - 0.075, i / n * TAU)], [[0, 0.0026], [1, 0.0026]], up, 1), 4, 1, { col: [0x55504e, 0xb0a498], line: false });
 }
+// a telephone in the hand, its back to us, the lit side toward the face
+function phone(b, K, a, col) { const n = a.n.clone().normalize(), up = a.h.clone().addScaledVector(n, -a.h.dot(n)).normalize(), x = V().crossVectors(up, n).normalize(), o = a.wr.clone().addScaledVector(up, 0.092).addScaledVector(n, 0.020), slab = (d, w, h, t) => loft([[-1, 0.92], [-0.97, 1], [0.97, 1], [1, 0.92]].map(([v, k]) => ({ c: o.clone().addScaledVector(up, v * h).addScaledVector(n, d), x: x.clone().multiplyScalar(w * k), z: n.clone().multiplyScalar(t), e: 5 }))); b.surf(slab(0, 0.034, 0.068, 0.0052), 20, 3, { col }); b.surf(slab(0.0052, 0.0305, 0.060, 0.0010), 12, 1, { col: [0xdcecf4, 0xffffff], line: false }); }
 const cordAt = (b, a, r) => { const c = a.wr.clone().addScaledVector(a.f, -0.012), x = V().crossVectors(a.f, V(0, 0, 1)).normalize(), z = V().crossVectors(x, a.f).normalize(); for (const d of [0, 0.007]) b.surf((u, v) => { const t = u * TAU, p = v * TAU; return c.clone().addScaledVector(a.f, -d + Math.sin(p) * 0.0042).addScaledVector(x, Math.cos(t) * (r + Math.cos(p) * 0.0042)).addScaledVector(z, Math.sin(t) * (r + Math.cos(p) * 0.0042)); }, 14, 6, { col: CORD }); };
 const arms = (b, K, from = 0.1) => { const q = K.D.arm; for (const a of [K.armL, K.armR]) { const f = armF(K, a, [[0, q * 1.2], [0.2, q * 1.12], [0.42, q * 0.98], [0.62, q * 1.0], [0.85, q * 0.76], [1, q * 0.60, q * 0.56]]); b.surf((u, v) => f(u, mix(from, 1, v)), 12, Math.max(3, Math.round(12 * (1 - from))), { col: K.D.skin }); if (a.k !== 'pocket') hand(b, K, a, K.D.skin); } };
 
@@ -255,6 +264,7 @@ const LOOKS = {
     winter(b, K) { school(b, K, true); tied(b, K); },
     night(b, K) { school(b, K, true); bob(b, K); },
     yukata(b, K) { aside(K, 0.034); bareLegs(b, K, 1); shoes(b, K, K.D.skin, [0x7a4a30, 0xc08a60]); yukata(b, K); arms(b, K, 0.7); head(b, K, 'her'); bob(b, K); },
+    kimono(b, K) { K.floor = Math.min(K.legL.an.y, K.legR.an.y) - 0.045; kimono(b, K); arms(b, K, 0.80); head(b, K, 'her'); tied(b, K); },
     miko(b, K) { aside(K, 0.060); tabi(b, K); hakama(b, K); robe(b, K); arms(b, K, 0.78); head(b, K, 'her', { lips: [0xcc4a48, 0xde5a50] }); low(b, K); crown(b, K); if (K.p.bells) { bells(b, K, K.armR, K.p.bells); braidFrom(b, K, K.armL); } },
     adult(b, K) { trousers(b, K, CORAL, { wide: 0.045, belt: BAG, low: 0.075, folds: CORAL_F, knee: 0.70, buckle: true }); shoes(b, K, [0x8a5a48, 0xd09a80], SOLE); shirt(b, K, YOLK, { bare: true, scoop: 0.070 });
       const c = coatOf(b, K, PETAL, [[0.80, 0.142, 0.112], [0.82, 0.146, 0.116], [0.92, 0.136, 0.108], [1.00, 0.126, 0.102], [1.10, 0.134, 0.106], [1.17, 0.142, 0.110], [1.225, 0.142, 0.099], [1.262, 0.134, 0.082], [1.290, 0.104, 0.068], [1.310, 0.074, 0.058]], { gap: 0.085, deep: 0.86, arm: [[0, 1.30, 1.65], [0.2, 1.55], [0.42, 1.42], [0.62, 1.38], [0.88, 1.20], [1, 1.22]], hem: 0.035, folds: PETAL_F });
@@ -276,15 +286,15 @@ const LOOKS = {
       bag(b, K, [-0.015, 1.13, -0.180], [0.21, 0.27, 0.08], [[0.06, 1.03, -0.150], [0.135, 1.04, -0.105], [0.178, 1.06, -0.01], [0.138, 1.11, 0.092], [0.04, 1.20, 0.138], [-0.05, 1.30, 0.132], [-0.110, 1.388, 0.070], [-0.128, 1.420, 0.0], [-0.10, 1.382, -0.080], [-0.05, 1.29, -0.142]], BAG, 0, { broad: 0.023, zips: true }); head(b, K, 'him'); his(b, K); },
   },
 };
-const UMBRELLA = { her: TAN, him: RAIN };
+const UMBRELLA = { her: TAN, him: RAIN }, PHONE = { her: [0xa03a4c, 0xe86a78], him: [0x5a2a30, 0x9a4a4c] };
 function one(who, D, look, pose, face, faces = []) {
   if (pose === 'run') { const o = new THREE.Group(), all = [0, 1, 2, 3].map(k => one(who, D, look, 'run' + k, face, faces)); all.forEach((q, k) => { q.visible = !k; o.add(q); }); o.name = all[0].name; o.userData.size = all[0].userData.size; o.userData.step = (k) => { const i = ((Math.floor(k) % 4) + 4) % 4; all.forEach((q, j) => { q.visible = i === j; }); }; o.userData.face = (m, b) => all.forEach(q => q.userData.face(m, b)); return o; }
-  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who]); const q = b.geometry(); q.computeBoundingBox(); q.translate(0, (P[who].air || 0) - q.boundingBox.min.y, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
-  const kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6];
+  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who]); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.translate(0, (P[who].air || 0) - q.boundingBox.min.y, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
+  const back = look === 'kimono', kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6];
   // the other faces it will change to: each lies on a point inside the body, so that its picture is on the card before it is wanted
-  for (const m of faces) { const q = new THREE.Mesh(once('duo point', () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))), skinOf(kind, m)); q.name = 'face ' + m; o.add(q); }
+  for (const m of faces) { const q = new THREE.Mesh(once('duo point', () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))), skinOf(kind, m, back)); q.name = 'face ' + m; o.add(q); }
   // face(which, beat): changes the face; with a beat it also blinks, about every seven beats (needs 'closed' among its faces)
-  o.userData.face = (m, b) => { o.children[0].material = skinOf(kind, b !== undefined && ((b * 1.0 + (who === 'her' ? 1.7 : 4.9)) % 7.3 + 7.3) % 7.3 < 0.20 ? 'closed' : m); }; return o;
+  o.userData.face = (m, b) => { o.children[0].material = skinOf(kind, b !== undefined && ((b * 1.0 + (who === 'her' ? 1.7 : 4.9)) % 7.3 + 7.3) % 7.3 < 0.20 ? 'closed' : m, back); }; return o;
 }
 export const mitsuha = ({ look = 'uniform', pose = 'back', face = 'calm', faces } = {}) => one('her', SHE, look, pose, face, faces);
 export const taki = ({ look = 'uniform', pose = 'back', face = 'calm', faces } = {}) => one('him', HE, look, pose, face, faces);
