@@ -30,7 +30,7 @@ import { way } from './way.js';
 import { hall as townHall } from './hall.js';
 import { homestead } from './homes.js';
 import { frame, vale, WOODS, STEP } from './vale.js';
-import { MAP, ground, shore, grows, homes as HOMES_AT } from './itomori.js';
+import { brink, MAP, ground, shore, grows, homes as HOMES_AT } from './itomori.js';
 import { clockTower } from './spire.js';
 import { rubble } from './rubble.js';
 
@@ -106,9 +106,9 @@ const STEPS = 16;
 // the rail are left in pieces, the railway runs out over the bank and stops in the air. `seed` as for the town() before it
 //   yield* gone(W, b0, b1, { seed })     for the light mist, morning or afterglow. A camera that goes up shows the two circles
 export function* gone(world, b0, b1, { seed = 16, where = null } = {}) {
-  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners } = O, T = yield* lakeside(O, { night: false, seed, gone: true, where: where ?? MAP.second.s - MAP.second.R - 12 - (B1 - B0) * STEP }), { L, H, K2, lake } = T;
+  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners } = O, T = yield* lakeside(O, { night: false, seed, gone: true, where: where ?? brink() - 12 - (B1 - B0) * STEP }), { L, H, K2, lake } = T;
   // the railway: it came along the second terrace; where the new water begins the ground went from under it
-  { const k = new Kit(12), c = L.bank(B0, 14), N = 46, A = B0 - 5, B = T.F.beat(MAP.second.s - MAP.second.R + 6), at = (u, s) => { const over = Math.max(0, u - 0.86) / 0.14, q = L.bank(A + (B - A) * u, 13.6 + s), p = L.bank(A + (B - A) * Math.min(u, 0.86), 13.6 + s); return [q.x - c.x, H(p.x, p.z) + 0.42 - 2.6 * over * over + (s > 0 ? 0.9 : -0.3) * over * over * over, q.z - c.z]; };
+  { const k = new Kit(12), c = L.bank(B0, 14), N = 46, A = B0 - 5, B = T.F.beat(brink(13.6) + 6), at = (u, s) => { const over = Math.max(0, u - 0.86) / 0.14, q = L.bank(A + (B - A) * u, 13.6 + s), p = L.bank(A + (B - A) * Math.min(u, 0.86), 13.6 + s); return [q.x - c.x, H(p.x, p.z) + 0.42 - 2.6 * over * over + (s > 0 ? 0.9 : -0.3) * over * over * over, q.z - c.z]; };
     for (const s of [-0.95, 0.95]) k.add(tube(Array.from({ length: N }, (_, i) => at(i / (N - 1), s)), 0.1, N * 2, 6), 0x8a5a42, METAL); for (let i = 0; i < N * 2; i++) { const u = i / N / 2; if (u > 0.9 && i % 2) continue; const a = at(u, -1.5), b = at(u, 1.5), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.2, (a[2] + b[2]) / 2]; k.add(box(3.2, 0.2, 0.5, 0.03), i % 3 ? 0x6e5646 : 0x5a463a, WOOD, ...m, { ry: Math.atan2(-(b[2] - a[2]), b[0] - a[0]) }); } const o = craft(k.geo(0.2)); o.name = 'broken railway'; o.userData.hangs = 'on what is left of the bank'; W.add(o, c.x, c.z); } yield;
   // silver grass has taken the terraces where the houses stood
   { const r = rng(seed + 9), P = [[], [], []]; for (let i = 0; i < 520 * (B1 - B0) / 18; i++) { const q = L.bank(B0 - 3 + r() * (B1 - B0 + 7), r() < 0.3 ? -11 - r() * 12 : 9.6 + r() * 26); if (wave(q.x, q.z, 0.15, 3) < 0.42 || lake(q.x, q.z) < 2) continue; const y = H(q.x, q.z), k = 0.8 + r() * 0.5; if (!W.clear(q.x, q.z, { hw: 0.6, H: 2 * k, y })) continue; P[i % 3].push([q.x, y - 0.05, q.z, r() * TAU, k]); } P.forEach((l, i) => W.many(M.makeSilverGrass({ seed: 1 + i }), l, { shadow: false })); } yield;

@@ -52,6 +52,16 @@ node levels/your-name/tools/check.cjs          # 四章约 2 分钟；只查一�
 - 报出来以后想看清楚：`--ch 3 --span 460,468 --every 0.25` 只细看这几拍。
 - **真显卡**：云端没有显卡，画得对不等于玩家看到的对。打开试玩页，在标题上用键盘敲 `check`，它会静音跑完剩下的几章，把结果和总图留在屏幕上。没登录 Claude 的浏览器打不开试玩页，就用 `tools/card.js`，用法写在文件开头。
 
+### 穿模：`tools/pierce.cjs`
+
+```
+node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-name/ch1/ --out /tmp/p/ch1_
+```
+
+- 自己跑完一章，逐拍找两类问题：镜头钻进地面、树、房子或贴着东西（横竖屏都查）；看得见的两件东西互相穿插。出 `ch1_list.md` 和每处一张图（左边圈出位置，右边近看）。一章 2 到 10 分钟；只查一段加 `--beats 100-140`。
+- 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
+- 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
+
 ## 地方（`places/`，做好的）
 
 都是生成器：`yield* 名字(W, 开始拍, 结束拍, { … })`。没有原点，自己沿着谱面铺；段长随意。样子看 `bench/?show=名字`。
@@ -72,7 +82,10 @@ node levels/your-name/tools/check.cjs          # 四章约 2 分钟；只查一�
 | `streetkit.js` | | 日本街上的东西：`signal`（`to: [直行, 左, 右]` 是蓝牌上的路名）、`lamp`、`guard`、`car`、`lorry`、`vending`、`boxes` |
 | `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
-| `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
+| `station.js` `station` | `name`（默认四谷），`shut`（从第几拍起每点一下关一扇门），`goes`（第几拍开走），`seed` | 早高峰的四谷站：站台在旧护城河的沟里，两边石墙、草坡、树，红条的地铁从桥上过。右边停着橙条电车，每点一下开一扇门、挤出两个人，然后一扇一扇关上、开走。站台顺着整段折线放，路再折也在站台里。配 `keys: [[B0, ...PLATFORM]]`（同一个文件），机位 `shot('side', { sky: 0.38, line: 0.76, tall: 0 })`。`lay(B0, B1)` 给出站台的坐标 |
+| `cars.js` `trains` | `time: 'morning' \| 'evening'`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open`（第几拍到站开门），`riders`，`seat` `stripe`，`outside`，`hold` | 车厢里面：座椅、吊环、行李架、车门、广告，窗外的铁轨、架线、来往的银色电车和高楼；早上天光、傍晚一格一格的夕阳照在地板上。`open` 时前面是新宿的站台和带钟的站房。路要大致朝一个方向走（左右各 4 米以内）；转弯多的谱面写 `hold: [从, 到]`，墙会离每个拐角 1.9 米以上。镜头从旁边进来的写 `cut: -1`（左边）或 `1`（右边）：那一侧的墙、座椅、吊环都不做；`where: (x, z) => false` 的地方不站人；`outside: { posts: false }` 去掉左边那排架线柱 |
+| `models/railcar.js` | `flank()` 近看的一侧，`stopped(n)` 停着的一列、每扇门单独开，`rowCar(0 \| 1 \| 2)` 加 `rowMat()` 远处的整节车（250 到 500 面，中间、带受电弓、车头） | 银色通勤电车的外形，真实米数，放大 1.8 倍用 |
+| `models/platform.js` | `canopy board nameSign seats bin kiosk stationHouse platformMat` | 站台上的东西：顶棚、电子屏、站名牌、椅子、垃圾桶、小卖部、带钟的站房；`platformMat` 是画着黄线、排队线和顶棚影子的地面 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
