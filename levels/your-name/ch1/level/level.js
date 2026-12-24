@@ -23,10 +23,10 @@ const IN = { far: 0.86, fov: 10, tallSky: 0.43, tallFar: 0.66 };
 const LOOKUP = { sky: 0.66, far: 0.82, fov: 4, line: 0.855, tallLine: 0.74, tallSky: 0.54, tallFar: 0.84 };
 const EYE = { sky: 0.50, far: 0.80, fov: -4, line: 0.80, tallLine: 0.70, tallSky: 0.44, tallFar: 0.84 };
 export const VIEWS = [
-  { b: 0, ...LOOKUP, turn: 2, tall: 0 },                                     // the roof: the comet left, the hut right
-  { b: 11, ...LOOKUP, turn: -4, tall: -3, ease: 6 },
-  { b: 17, ...LOOKUP, sky: 0.62, turn: -22, tall: -12, ease: 4 },            // the hill: from her side ...
-  { b: 26, ...LOOKUP, turn: 2, tall: 0, ease: 7 },                           // ... round behind her
+  { b: 0, ...LOOKUP, turn: 0, tall: 0 },                                     // the roof, he is small, the city and the sky are wide ...
+  { b: 7, ...LOOKUP, sky: 0.62, turn: 18, tall: 6, far: 0.70, ease: 6 },     // ... close past him, the light of the comet over half the sky ...
+  { b: 17, ...LOOKUP, sky: 0.60, turn: -62, tall: -34, far: 0.58, tallFar: 0.70, ease: 9 },      // ... on round, without a stop, to her side: the comet is not in the picture yet ...
+  { b: 25.5, ...LOOKUP, turn: 2, tall: 0, ease: 7.5 },                       // ... and it comes in as we go round behind her
   { b: 35, ...LOOKUP, sky: 0.74, far: 1.15, fov: 14, turn: 0, tall: 0, line: 0.90, ease: 6 },    // the whole sky, and the name in it
   { b: 45.6, ...EYE, turn: -8, tall: -4, ease: 3 },                          // among strangers, at the height of their eyes
   { b: 56.4, ...EYE, turn: 8, tall: 3, ease: 6 },
