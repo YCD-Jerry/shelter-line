@@ -107,12 +107,15 @@ function fallen(W, b0, b1) {
 // forest.js measures the way in steps from where it begins: the same by this song's beats
 const inBeats = (L, b0) => ({ mid: (b) => L.mid((b - b0) / K), bank: (b, r) => L.bank((b - b0) / K, r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: b0 + q.b * K }; }, off: L.off });
 
+// bushes out of the way of whoever walks there
+const mown = (list, free) => { const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3(); for (const o of list) o.traverse(i => { if (!i.isInstancedMesh || !/bush/i.test(i.name + o.name)) return; for (let j = 0; j < i.count; j++) { i.getMatrixAt(j, m); m.decompose(p, q, k); if (!free(p.x + o.position.x * (i !== o), p.z + o.position.z * (i !== o), 1.1 * k.x)) i.setMatrixAt(j, m.compose(p, q, k.setScalar(0.0001))); } i.instanceMatrix.needsUpdate = true; }); };
+
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [44, ...VIOLET], [60, ...FIRST], [77, ...FIRST]],
     *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 8, ...BLUE]],
-    *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15 }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
+    *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, at: { round: -45 } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
