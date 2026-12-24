@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mesh, once, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
 import { posAt, P } from 'engine/path.js';
 import { light } from 'places/lights.js';
-import { room } from 'places/room.js';
+import { home } from './p_home.js';
 import { town, gone } from 'places/town.js';
 import { tokyo } from 'places/tokyo.js';
 import { rim } from 'places/rim.js';
@@ -65,8 +65,8 @@ const place = (id, from, keys, build, more = {}) => ({ id, from, keys, build, ..
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
   // it. It slides open, and there is the morning
-  place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
-  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); { const o = mitsuha({ pose: 'run' }); stand(W, o, { b: 8.4, x: 0.16, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); } stand(W, taki(), { b: 18.6, x: 0.13, head: 0.2, foot: 0.97 }); stand(W, mitsuha({ pose: 'turn' }), { b: 18.6, x: 0.9, head: 0.24, foot: 0.93 }); }),
+  place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* home(W, at(176), at(204.5), { stand: [at(195.6), -5.2], look: [at(184), at(193)], rooms: [181, 186.4, 191.8, 197.2].map(at), seed: 3, until: -3.2 }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
+  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); { const o = mitsuha({ pose: 'run' }); stand(W, o, { b: 8.4, x: 0.16, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); } stand(W, taki(), { b: 18.6, x: 0.13, head: 0.2, foot: 0.97 }); stand(W, mitsuha({ pose: 'turn' }), { b: 18.6, x: 0.9, head: 0.24, foot: 0.93 }); }, { early: 1 }),
   // the other life, in one day: the street after the rain, the platform in the morning, the street again with the lamps on
   place('city', T.CITY, [[T.CITY, ...light.rain]], function* (W) { yield* tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' }); stand(W, mitsuha(), { b: 36, x: 0.2, head: 0.2, foot: 0.97 }); }),
   place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* station(W, T.BACK, T.EVENING + 2, { diary: false }); }),
@@ -89,8 +89,8 @@ export const PLACES = [
   place('fall', T.FALL, [[T.FALL, FALLING, DOWNLOOK]], function* (W) { yield* fall(W, T.FALL, T.TRAIN); const p = posAt(T.FALL + 3), sea = cloudSea(700, { step: 8, high: 10 }); sea.material.clipping = false; W.add(sea, p.x + 60, p.z + 60, { y: -15 }); comet(W, { come: T.FALL - 0.6, split: T.FALL + 2, gone: T.TRAIN - 0.6, size: 1, head: [0.5, 0.3], drift: 0.08 }); }),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
     function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); stand(W, taki(), { b: 258.6, x: 0.13, head: 0.27, foot: 0.93, face: 'right' }); stand(W, mitsuha({ pose: 'reach' }), { b: 258.6, x: 0.86, head: 0.30, foot: 0.93, face: 'left' }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
-  place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }, { early: 1 }),
-  place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL })),
+  place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* home(W, T.ROOM, T.TOWN + 1, { bed: [T.ROOM + 1.8, -6.2], rooms: [T.ROOM + 3.6], seed: 1, until: T.TOWN - 0.8 }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }, { early: 1 }),
+  place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL }), { early: 1 }),
   place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } });
     // both of them are up here, three years apart: each looks round for the other
     stand(W, taki({ look: 'dusk', pose: 'turn' }), { b: 282.4, x: 0.16, head: 0.22, foot: 0.97 }); stand(W, mitsuha({ look: 'night', pose: 'turn' }), { b: 282.4, x: 0.78, head: 0.34, foot: 0.84 }); }),

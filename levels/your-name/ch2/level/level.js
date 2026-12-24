@@ -14,7 +14,7 @@ export const LEVEL = {
     // on the rim: she is there too, three years away; he hears her. A trace in the mist, and gone
     { from: 280, to: 283.5, gone: 285.6, fade: 2, k: 0.16, beside: 4.2 }],
   // chapter 1's last camera, before the same shut door
-  hero: { wide: { p: [-9.58, 7.58, -8.43], t: [2.47, 2.6, 2.47], fov: 49 }, tall: { p: [-12.08, 12.32, -12.66], t: [2.12, 2.6, 2.12], fov: 75 } },
+  hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
 };
 // (along x with him; a step across takes as long as it is wide. Then she stands still, and he is carried on without her)
 function her(posAt, MPB) {
@@ -56,7 +56,7 @@ export const VIEWS = [
   { b: 249, turn: -14, tall: -10, sky: 0.60, far: 1.2, fov: 12, ease: 2.6 },              // falling: only sky, and the comet over all of it
   { b: 254.5, turn: -34, tall: -34, sky: 0.3, far: 0.92, fov: 4, ease: 3.6 },              // the two of them, side by side
   { b: 258.6, turn: -33, tall: -33, sky: 0.42, far: 0.92, tallFar: 1.3, fov: 6, ease: 3 },            // the cord between them, an 8
-  { b: 264.5, turn: -39, tall: -36, tilt: -14, far: 0.92, look: 2.2, fov: 6, ease: 3.5 },             // awake: down the length of her room, to the door
+  { b: 264.6, turn: -39, tall: -41, sky: 0.36, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 3.6 },             // awake: down the length of her room, to the door
   { b: 273.5, turn: 5, sky: 0.36, far: 1.1, fov: 8, ease: 5 },             // the town on the day of the festival, the lake one circle
   { b: 286, turn: -10, tall: -22, tilt: -31, tallTilt: -35, far: 0.86, tallFar: 0.7, look: 3.9, fov: 2, ease: 9 },             // the rim, and far off a cloud: chapter 3 begins with this picture
 ];

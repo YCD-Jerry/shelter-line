@@ -2021,6 +2021,6 @@
    "respawn_beat": 192
   }
  ],
- "tail_beats": 22, "rests": [{"from": -4, "to": -2.6, "down": 0.01, "up": 1.2}], "stop_beat": 287,
+ "tail_beats": 38, "rests": [{"from": -4, "to": -2.6, "down": 0.01, "up": 1.2}], "stop_beat": 287,
  "played_beat": 239
 }
