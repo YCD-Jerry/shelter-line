@@ -33,7 +33,7 @@ export const LEVEL = {
 const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
 const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
-const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
+const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
@@ -50,7 +50,7 @@ export const VIEWS = [
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
-  { b: 142, ...NIGHT, ease: 3.6 }, { b: 154.6, ...NIGHT },
+  { b: 141, ...GLASS, ease: 3 }, { b: 146.6, ...GLASS }, { b: 149.6, ...NIGHT, ease: 3 }, { b: 154.6, ...NIGHT },
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
   { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },

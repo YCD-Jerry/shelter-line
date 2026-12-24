@@ -70,7 +70,8 @@ function* cedars(W) {
   const near = [[], [], []], far = [], D = new Wood(90, 26); for (let i = 0; i < 620; i++) { const u = -12 + 100 * r() ** 0.8, v = (r() - 0.5) * (46 + (u + 28) * 1.7); if (Math.abs(u) < 3.4 || u < -4 && Math.abs(v - 3) < 12) continue; const x = X + u, z = Z + v; if ([...near.flat(), ...far].some(p => Math.hypot(p[0] - x, p[2] - z) < 3.5 + u * 0.012)) continue; if (u < 34) near[i % 3].push([x, H(x, z) - 0.1, z, r() * 6, 0.85 + 0.35 * r()]); else far.push([x, 0, z]); }
   for (const [i, L] of near.entries()) { conifers(W, sugi({ seed: 21 + i, height: 27, bole: 0.40, girth: 0.52, wide: 3.1 }), L, { hard: false }); yield; } const air = country(W, { floor: -2, clear: 24, reach: 95, most: 0.92, deep: 6, shade: 0.1 }); for (const [x, , z] of far) D.add(CED + Math.floor(r() * 4), x, H(x, z) - 0.5, z, 26 + 6 * r(), [0x2f6a58, 0x387866, 0x2a5e54][Math.floor(r() * 3)], { sun: 0.6, sky: 0.9, turn: r(), seed: r() }); W.add(D.group(air, { name: 'cedars behind' }), 0, 0); yield;
   { const o = shafts([[X - 4, Z - 12, 3.0, 60], [X + 8, Z - 1, 2.0, 60], [X - 9, Z + 5, 1.6, 60], [X + 3, Z + 15, 2.6, 60]], { colour: 0xd8fff0, op: 0.30, lean: [0.1, 0.75] }); W.add(o, 0, 0, { y: -3 }); }
-  crowd(W, [[...at(15.2, 1.6, 1.2), 0, 1, 0, { who: 'schoolF', hair: 'cord', pose: 'walk', trim: 0xd23a26 }], [...at(15.2, 1.9, -1.4), 0, 1, 0, { who: 'kidF', hair: 'tail', pose: 'walk', a: 0xd86a3a }]], { seed: 5 }); yield;
+  // (she carries her grandmother; the little one comes after)
+  crowd(W, [[...at(15.2, -6.5, 1.6), 0, 1, 0, { who: 'schoolF', hair: 'cord', trim: 0xd23a26, with: { who: 'oldF', a: 0xb8a0b4, b: 0x6c6478 }, how: 'back', side: 1 }], [...at(15.2, -6.2, -4.4), 0, 1, 0, { who: 'kidF', hair: 'tail', pose: 'walk', a: 0xd86a3a }]], { seed: 5 }); yield;
 }
 
 // ---- cords, side by side, each braided its own way, and the light they run into

@@ -148,6 +148,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, … })`，`Leaves`、`Wood`、`settle`、`levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
+| `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
@@ -177,7 +178,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
 | 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
 | 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |
-| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
+| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去。镜头要掉进去的那一处加 `fill: [x, z, 半径, 1.4]` 把云补实，不然近处看得见又薄又破的边 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
 | 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
@@ -230,7 +231,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -243,6 +244,8 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
 - **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。
   指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
+- **背着人：** `how: 'back'`，前一个人背着后一个人，大人背孩子、年轻人背老人都行，走着站着都行：`[x, z, 朝向, 1, 0, { who: 'casualF', with: { who: 'oldF' }, how: 'back' }]`，`[x, z, 朝向, 0, 0, { who: 'yukataM', with: { who: 'kidYukata' }, how: 'back', pose: 'sky' }]`（站着一起抬头看天）。下面的人上身前倾，两手反托在身后，步子小而慢；上面的人两臂搭过肩、膝盖在腰两侧、脸靠在肩头，跟着每一步一起一落；背着的小孩有一半睡着了。`side: 1` 脸靠在他左肩，`-1` 右肩（镜头在哪边就写哪边）。背人的两位都不带包。位置和占地跟一个人一样。
+  祭典里大约每十二个大人自动有一个背着孩子，街上很少（`tired: 0..1` 自己定，0 是没有；表在 `folkpairs.js` 的 `TIRED`）。
 - **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。

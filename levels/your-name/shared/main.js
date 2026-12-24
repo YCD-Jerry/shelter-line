@@ -277,7 +277,7 @@ async function load() {
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
   set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
-  requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
+  requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
 window.__review = {

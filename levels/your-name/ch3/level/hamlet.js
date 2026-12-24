@@ -1,0 +1,59 @@
+// The upper hamlet with its power gone: a narrow lane between old houses, their eaves over the way, not a lamp anywhere. With
+// every tap one comes on: a paper lamp by a door, and with it the windows of the house behind it; people come out and go up.
+//   const C = yield* hamlet(W, b0, b1, { seed, at, steep, top })
+//     steep   how many degrees the lane climbs. The way itself is always level (the line runs on y = 0), so everything that
+//             stands upright leans forward instead, and the land beside it sinks away: that is how a steep street looks from in it
+//     top     the beat over which the town hall stands, high above the last roofs, with light in its windows
+import { THREE, country, hard, STONE, held, mesh, glow, rng, smooth, clamp, wave, PI, tarmac, seesPast } from './vista.js';
+import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
+import { homestead } from 'places/homes.js';
+import { corners } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
+import { way } from 'places/way.js';
+import { motes } from 'places/air.js';
+import { wires } from 'places/city.js';
+import { hall } from 'places/hall.js';
+import { dryWall, paleSteps } from 'places/drystone.js';
+import { makeBush } from 'models/plants.js';
+import { makeUtilityPole } from 'models/street.js';
+import { lights } from './square.js';
+
+const WARM = 0xffa452, AX = new THREE.Vector3(), Q = new THREE.Quaternion();
+// a paper lamp on a post, as they stand beside a door: its paper has a material of its own
+const andon = (seed) => { const k = new Kit(seed + 9); k.add(box(0.5, 0.16, 0.5, 0.03), 0x7d8086, PAINT, 0, 0.08, 0); k.add(box(0.14, 1.5, 0.14, 0.02), 0x4a3a30, WOOD, 0, 0.85, 0); for (const y of [1.55, 2.33]) k.add(box(0.56, 0.07, 0.56, 0.015), 0x3c302a, WOOD, 0, y, 0); for (const x of [-0.24, 0.24]) for (const z of [-0.24, 0.24]) k.add(box(0.05, 0.75, 0.05, 0.01), 0x3c302a, WOOD, x, 1.94, z); k.add(new THREE.ConeGeometry(0.52, 0.26, 4).rotateY(PI / 4), 0x343a44, PAINT, 0, 2.5, 0); const o = craft(k.geo(0.15)); o.name = 'paper lamp';
+  const p = mesh(once('andon paper', () => new THREE.BoxGeometry(0.44, 0.72, 0.44)), new THREE.MeshBasicMaterial({ color: 0x3a4458 }), 0, 1.94, 0, false); o.add(p); return [o, p]; };
+
+// the hill under the town hall: three walls of old stone one above the other, bushes along them, and a long stair up the middle
+function terraces(W, m, y) {
+  const ry = Math.atan2(-m.dx, -m.dz), c = Math.cos(ry), s = Math.sin(ry), at = (x, z) => [m.x + c * x + s * z, m.z - s * x + c * z], n = 3, h = y / n, walls = [], green = [], r = rng(31), k = new Kit(3);
+  for (let i = 0; i < n; i++) { const z = 7 + (n - 1 - i) * 4.6; for (const x of [-34, -20.5, 20.5, 34, -9.4, 9.4]) { const [X, Z] = at(x * (Math.abs(x) < 12 ? 1.04 : 1), z); walls.push([X, i * h - 0.4, Z, ry, 1]); } k.add(box(82, h, 40, 0.1), 0x3c4a40, PAINT, 0, i * h + h / 2 - 0.12, z - 20.4); for (let x = -38; x < 38; x += 1.3 + 1.6 * r()) if (Math.abs(x) > 5) { const [X, Z] = at(x, z - 1.8 - 1.2 * r()); green.push([X, (i + 1) * h - 0.3, Z, r() * 6, 0.8 + 0.6 * r()]); } }
+  const o = craft(k.geo(0)); o.name = 'the hill of the town hall'; W.add(o, m.x, m.z, { ry }); W.many(dryWall({ L: 13.8, h: h + 0.7, t: 1.1, size: 2.5, round: 0.3, moss: 0.35, grass: 0, seed: 5, colour: 0x8f9498 }), walls, { shadow: false }); W.many(makeBush({ seed: 3 }), green, { shadow: false });
+  const st = Math.round(y / 0.42), q = paleSteps({ n: st, w: 6, rise: y / st, tread: 14.2 / st, moss: 0.2, seed: 4 }), [X, Z] = at(0, 21.4); q.name = 'steps of the town hall'; W.add(q, X, Z, { ry });
+}
+
+export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null } = {}) {
+  const LAKE = -9, tan = Math.tan(steep * PI / 180), sink = (b) => tan * 5.82 * clamp(b - b0 + 2, 0, b1 - b0 + 14);
+  const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -(1.0 + 0.55 * sink(b)) * smooth((r - 9) / 5) - (5 + 0.45 * sink(b)) * smooth((r - 21) / 14) - 5 * smooth((r - 38) / 16);
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 14], close: 2.6, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6]] }), { L, H, r } = C;
+  const END = top === null ? b1 + 14 : b1 + 6;      // (one sees further than a place is long)
+  way(W, b0 - 2.5, END, { kind: 'stone', glow: 0.16 }); yield* tarmac(W, b0 - 4, END + 1, { out: 2.9, colour: 0x666a72 }); yield;
+  // whatever stands beside a steep street stands upright: seen from the street it leans
+  const upright = (o, b) => { if (!steep) return o; const m = L.mid(b); AX.set(-m.dz, 0, m.dx).normalize(); o.quaternion.premultiply(Q.setFromAxisAngle(AX, -steep * PI / 180)); return o; };
+  // the houses, as near to the way as it lets them; between two of them now and then the dark lake
+  const KIND = ['long', 'low', 'store', 'long', 'iron', 'low', 'long', 'store'], HOMES = [], taken = [];
+  for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let b = b0 - 1 + (s > 0 ? 0.9 : 0); b < END;) { const o = homestead({ kind: KIND[i % 8], seed: seed + i * 3 % 7 }), [w, , d] = o.userData.size, step = (w + 1.2 + 2 * r()) / 5.82, mid = b + step / 2; let put = null;
+      for (let a = 6.4 + d / 2; a < 21 && !put; a += 0.6) { const q = L.bank(mid, s * a), ry = q.ry - s * -PI / 2; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: o.userData.size[1], ry }) && W.gap(q.x, q.z) > d / 2 + 2.6 && !taken.some(t => Math.hypot(t[0] - q.x, t[1] - q.z) < (t[2] + w) / 2)) put = [q, ry, a]; }
+      if (put && (s < 0 || i % 4 !== 1)) { const [q, ry] = put, h = o; W.add(h, q.x, q.z, { ry, y: Math.max(-0.5, Math.min(0.9, H(q.x, q.z))) }); taken.push([q.x, q.z, w]); let pane = null; h.traverse(m => { if (m.name === 'house panes') { m.material = pane = m.material.clone(); } if (m.isMesh) C.seen.push(m); }); upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }) }); }
+      b += step; i++; if (i % 3 === 0) yield; } }
+  for (const h of HOMES) if (h.pane) { h.e = 1.5; h.pane.emissive = new THREE.Color(0xffb866); h.c = h.pane.color.clone(); h.show = (k) => { h.on.k = k; }; } W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; for (const h of HOMES) if (h.pane) { h.pane.emissiveIntensity = h.e * h.on.k; h.pane.color.copy(h.c).multiplyScalar(0.3 + 0.7 * h.on.k); } });
+  // poles and wires, going up with the lane
+  { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6) { const q = L.bank(b, 6.2), pole = makeUtilityPole({ seed: 1 }), a = W.group([[pole, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.8, reach: 1.6, maybe: true }); if (a) { upright(pole, b); run.push([a.x, 8.2, a.z]); } } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
+  if (top !== null) { const m = L.mid(top), h = hall({ seed: 3 }), y = 13; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
+  // a tap: the lamp by the corner, and the windows of whoever sleeps nearest
+  const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] }), lit = stretch(W, b0, b1, { colour: 0xffc890, power: 0.55 });
+  corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), l = a ? W.lamp(a.x, a.z, { colour: WARM, reach: 7 }) : null, g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
+    const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6), st = held({ k: 0 });
+    W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; paper.material.color.copy(off).lerp(full, st.k); if (g) g.material.opacity = 0.75 * st.k; });
+    W.onTap(c.beat, () => { lit.go(c); air.burst(p.x, 1.4, p.z, 12); l?.light(1.1); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
+  yield; return C;
+}

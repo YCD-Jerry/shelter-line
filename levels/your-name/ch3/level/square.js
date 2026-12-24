@@ -11,6 +11,9 @@ import { paintedTree } from 'places/woods.js';
 import { Kit, craft, box, rbox, PAINT, METAL, held, tween, ease } from 'models/core.js';
 import { tarmac } from './vista.js';
 
+// its windows with light in them, from its own engine
+export function lights(h) { const l = []; for (const y of [1.95, 5.5]) for (const x of [-7.5, -4.0, 4.0, 7.5]) l.push([x, y]); const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.7, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.35, 0.7), fog: false }), l.length), n = new THREE.Object3D(); l.forEach(([x, y], i) => { n.position.set(x, y, 0.075); n.updateMatrix(); im.setMatrixAt(i, n.matrix); }); im.name = 'its windows'; h.add(im); }
+
 export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null } = {}) {
   // (to the right the town lies open, down to where the piece will fall: no wood stands before that)
   const E = [midline(b0, b1, { w: 5 }).mid(b0 - 4), midline(b0, b1, { w: 5 }).mid(b1 + 4)], rightOf = (x, z) => (z - E[0].z) * (E[1].x - E[0].x) - (x - E[0].x) * (E[1].z - E[0].z);
@@ -27,7 +30,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
   { const T = []; for (let i = 0; i < 500 && T.length < 80; i++) { const q = L.bank(b0 - 8 + r() * (b1 - b0 + 24), 21 + 34 * r()), y = H(q.x, q.z); if (T.some(t => Math.hypot(t[0] - q.x, t[2] - q.z) < 10) || !W.clear(q.x, q.z, { hw: 4, H: 5, y })) continue; T.push([q.x, y - 0.3, q.z, q.ry + (r() < 0.5 ? 0 : PI / 2), 1]); } C.seen.push(...roofs(W, T, { lit: false })); } yield;
   // the town hall, straight ahead: its windows are lit from its own engine; the light in the door comes when somebody opens it
   const m = L.mid(stop + 11), h = hall({ seed: 3 }), k = 2.5, ry = Math.atan2(-m.dx, -m.dz); h.scale.setScalar(k); h.userData.hangs = 'on its base'; W.add(h, m.x, m.z, { ry, y: 0 });
-  { const l = []; for (const y of [1.95, 5.5]) for (const x of [-7.5, -4.0, 4.0, 7.5]) l.push([x, y]); const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.7, 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.35, 0.7), fog: false }), l.length), n = new THREE.Object3D(); l.forEach(([x, y], i) => { n.position.set(x, y, 0.075); n.updateMatrix(); im.setMatrixAt(i, n.matrix); }); im.name = 'its windows'; h.add(im);
+  { lights(h);
     const st = [0, 1, 2, 3, 4].map(i => { const q = L.mid(stop + 9.4 - i * 2.4); return W.lamp(q.x, q.z, { colour: 0xff7a3a, reach: 15 - i, k: 1.5 - 0.2 * i, on: i === 0 }); }), g = glow(0xff6a2c, 34, 1), q = L.mid(stop + 10.4), s = held({ k: 0 }); g.name = 'the light from its door'; g.material.opacity = 0; g.material.fog = false; W.add(g, q.x, q.z, { y: 4 });
     // behind the doors it is red as a fire: before that she stands, only an outline
     const fire = new THREE.MeshBasicMaterial({ color: 0x0c1222, fog: false }), was = new THREE.Color(0x0c1222), red = new THREE.Color(1.7, 0.36, 0.10); held(fire.color); h.traverse(q => { if (q.isSprite) q.material.color.set(0xff5a24); }); h.add(mesh(new THREE.PlaneGeometry(4.2, 3.0), fire, 0, 1.6, 0.10, false)); W.at(open, () => tween(1.2, t => { fire.color.copy(was).lerp(red, ease.out(t)); }));
