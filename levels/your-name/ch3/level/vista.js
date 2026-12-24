@@ -53,6 +53,29 @@ export const hard = (W, ...all) => { for (const o of all.flat()) W.solids.add(o,
 export function posts(W, list, name = 'people', r = 0.42) { const o = W.many(mesh(once('personpost', () => new THREE.CylinderGeometry(1, 1, 2, 8).translate(0, 1, 0)), new THREE.MeshBasicMaterial(), 0, 0, 0, false), list.map(([x, z]) => [x, 0, z, 0, r]), { shadow: false }); for (const m of [o].flat()) { m.name = name; hard(W, m); m.material = once('unseen', () => new THREE.MeshBasicMaterial({ visible: false })); } }
 // where rows on both sides may stand: from r0 metres on outwards, the first place that leaves the way free
 export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0; a < max; a += 0.25) { const q = L.bank(b, s * a); if (W.gap(q.x, q.z) > room) return { ...q, r: a }; } return null; };
+// The path of somebody who runs or rides beside the way: as near as can be to `want(b)` metres (its sign says which side), off the way by
+// `room`, and with `wide` metres to everything solid that stands there by now (poles, stalls, the rail), bending round it in good time.
+// Gives r(b), and in its `tight` by how much it comes too near to something all the same. Call it when the place is furnished
+export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8 }) {
+  const G = new Map(), key = (x, z) => Math.floor(x) * 65536 + Math.floor(z), st = 0.2, dr = 0.2, n = Math.ceil((b1 - b0) / st), s = Math.sign(want((b0 + b1) / 2)), m = 32, a0 = 1.6;
+  const add = (P) => { for (let i = 0; i < P.length; i += 2) { const k = key(P[i], P[i + 1]), l = G.get(k); if (l) l.push(P[i], P[i + 1]); else G.set(k, [P[i], P[i + 1]]); } }, had = new Set(), pl = W.places.indexOf(W.cur);
+  for (const q of W.solids.bodies) if (q.pts && q.place === W.cur) { add(q.pts); had.add(q.o); } for (const o of W.root.children) if (o.userData.place === pl && !had.has(o) && /rail|lantern|pole|stall|house|shop|steps/i.test(o.name) && !/lights/.test(o.name)) add(W.solids.cut(o, 0)); for (const o of W.root.children) if (o.userData.place === pl && o.name === 'stall') for (const y of [1.2, 1.9, 2.6]) add(W.solids.cut(o, y));      // (the line never gets to these, they do)
+  const far = (x, z) => { let d = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = G.get(key(x + i, z + j)); if (l) for (let k = 0; k < l.length; k += 2) d = Math.min(d, Math.hypot(l[k] - x, l[k + 1] - z)); } return d; };
+  let cost = new Float32Array(m), back = []; for (let i = 0; i <= n; i++) { const b = b0 + i * st, w = Math.abs(want(b)), next = new Float32Array(m), from = new Int16Array(m); for (let j = 0; j < m; j++) { const a = a0 + j * dr, q = L.bank(b, s * a), here = 0.05 * (a - w) ** 2 + 60 * Math.max(0, room - W.gap(q.x, q.z)) + 90 * Math.max(0, wide - far(q.x, q.z)); let c = 1e9, k = j; for (let d = -2; d <= 2; d++) { const o = j + d; if (o < 0 || o >= m) continue; const v = cost[o] + 0.5 * d * d; if (v < c) { c = v; k = o; } } next[j] = c + here; from[j] = k; } cost = next; back.push(from); }
+  let j = cost.indexOf(Math.min(...cost)); const R = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { R[i] = a0 + j * dr; j = back[i][j]; }
+  const S = R.map((_, i) => { let v = 0; for (let d = -2; d <= 2; d++) v += R[clamp(i + d, 0, n)]; return v / 5; }), f = (b) => { const t = clamp((b - b0) / st, 0, n - 1e-3), i = Math.floor(t); return s * lerp(S[i], S[i + 1], t - i); };
+  f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); return f;
+}
+// no tree grows through a house, a string of lanterns or a pole, nor over the way: those that do go. trees, things: names
+export function thin(W, { trees = /tree|far wood/, things = /house|lantern|pole|stall|torii/i, crown = 2.4 } = {}) {
+  const box = new THREE.Box3(), size = new THREE.Vector3(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3(), T = [], S = [], i0 = W.places.indexOf(W.cur); W.root.updateMatrixWorld(true);
+  for (const o of W.root.children) { if (o.userData.place !== i0) continue; if (o.isInstancedMesh) { if (trees.test(o.name)) T.push(o); continue; } if (!things.test(o.name)) continue;
+    const keep = o.matrixWorld.clone(); inv.copy(keep).invert(); box.makeEmpty(); o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(g.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); }); if (!box.isEmpty() && box.getSize(size).x < 40) S.push({ inv: inv.clone(), box: box.clone(), k: o.scale.x }); }
+  let n = 0; for (const o of T) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); p.setFromMatrixPosition(M).add(o.position); if (p.y < -50) continue; const R = crown * M.getMaxScaleOnAxis(); let bad = Math.abs(p.y) < 6 && W.gap(p.x, p.z) < R + 1; for (const t of S) { if (bad) break; q.copy(p).applyMatrix4(t.inv); q.y = clamp(q.y + 3 / t.k, t.box.min.y, t.box.max.y); bad = t.box.distanceToPoint(q) * t.k < R; } if (!bad) continue; n++; p.sub(o.position).y -= 90; M.setPosition(p); o.setMatrixAt(i, M); }
+  return n;
+}
+// what one looks at from behind here and there (the top of the wall, the far end of a hill) has two sides
+export const both = (W, names = /stone wall|hills|the land/) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i) o.traverse(m => { if (m.isMesh && names.test(m.name || o.name)) for (const t of [m.material].flat()) t.side = THREE.DoubleSide; }); };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
 import { sections, toXZ } from 'engine/road.js';
 import { METAL } from 'models/core.js';
