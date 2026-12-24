@@ -29,17 +29,20 @@ export const VIEWS = [
   { b: 151, ease: 8, sky: -0.16, turn: -4, far: 1.7, line: 0.72, tallSky: -0.2, tallLine: 0.74, tallFar: 1.45 },                         // the festival from above, and it goes out
   { b: 167, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them: nobody moves
   { b: 177, ease: 6, sky: 0.6, turn: -2, far: 1.15, fov: 10, line: 0.86, tallSky: 0.55, tallFar: 0.92, tallLine: 0.8 },           // the head put back: it comes apart
-  { b: 193, ease: 8, ...shot('side', { turn: 27, sky: 0.55, far: 1.1, line: 0.8, fov: 4 }) },                         // the chorus: beside her, the rail and the lake go by
-  { b: 212, ease: 8, ...shot('low', { turn: 8, sky: 0.56, line: 0.84 }) },
-  { b: 229, ease: 9, ...shot('wide', { turn: 20, sky: 0.55, line: 0.8, fov: 4 }) },                                   // round the bend
-  { b: 246, ease: 9, ...shot('side', { turn: 34, sky: 0.55, far: 1.05, line: 0.8, fov: 4 }) },
+  { b: 195, ease: 8, sky: 0.5, turn: -12, far: 0.9, line: 0.84, fov: 6, tall: -8, tallSky: 0.44, tallFar: 0.9, tallLine: 0.8 },           // the chorus: through all those who stand and look up
+  { b: 209, ease: 9, sky: 0.46, turn: 78, far: 1.05, line: 0.76, fov: 8, tall: 52, tallSky: 0.42, tallFar: 1.2, tallLine: 0.74 },          // right beside her: the posts of the rail fly past, behind them the whole lake
+  { b: 224, ease: 11, sky: 0.3, turn: 122, far: 3.8, line: 0.74, fov: 8, tall: 122, tallSky: 0.3, tallFar: 3.2, tallLine: 0.7 },           // high up, and back: the round lake, the dark half of the town, she no bigger than a spark
+  { b: 238, ease: 11, sky: 0.34, turn: 142, far: 1.35, line: 0.58, fov: 14, tall: 146, tallSky: 0.32, tallFar: 1.3, tallLine: 0.55 },       // down before her: she comes at us, the comet behind her
+  { b: 251, ease: 11, sky: 0.5, turn: 38, far: 0.82, line: 0.84, fov: 10, tall: 28, tallSky: 0.44, tallFar: 0.95, tallLine: 0.8 },           // low, by the boathouses
   { b: 267.5, ease: 2.6, turn: 37, tilt: 10, far: 0.92, line: 0.7, fov: -4, tall: 37, tallTilt: 8, tallFar: 0.95, tallLine: 0.7 },      // she falls, close by
   { b: 270.2, ease: 2.7, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },      // she has fallen: over her head, down at her hand
   { b: 278.8, ease: 1, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },
   { b: 283.6, ease: 4.8, sky: 0.5, turn: -20, far: 1.1, line: 0.82, fov: 4 },                          // out along her finger, and the head goes up
   { b: 290, ease: 12, sky: 0.5, turn: -14, far: 1.2, line: 0.82, fov: 4 },                                            // slowly back from her: the rock, the rail, the water
-  { b: 320, ease: 8, ...shot('wide', { turn: 10, sky: 0.55, far: 1.6, line: 0.8, fov: 4 }) },                                    // and on
-  { b: 332, ease: 9, ...shot('side', { turn: 24, sky: 0.55, far: 1.3, line: 0.8, fov: 4 }) },
+  { b: 298, ease: 8, sky: 0.44, turn: 92, far: 0.88, line: 0.66, fov: 4, tall: 50, tallSky: 0.4, tallFar: 1.15, tallLine: 0.7 },         // beside her face
+  { b: 308, ease: 8, sky: 0.42, turn: -4, far: 1.05, line: 0.82, fov: 6 },                          // into the dark hamlet, between its eaves
+  { b: 322, ease: 9, sky: 0.42, turn: 16, far: 1.7, line: 0.8, fov: 10, tallSky: 0.36, tallFar: 1.35 },                          // over the roofs: one light after another
+  { b: 337, ease: 8, sky: 0.46, turn: -5, far: 1.0, line: 0.86, fov: 8, tallSky: 0.42, tallLine: 0.82 },                         // the steep end of it: the hall stands over the last roofs
   { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // into the dark town
   { b: 376, ease: 7, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
   { b: 386, ease: 8, ...shot('follow', { turn: -22, sky: 0.42, far: 1.1 }) },                                               // and she runs along it

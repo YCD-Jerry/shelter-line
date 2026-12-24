@@ -22,19 +22,21 @@ import { cracked } from './hand.js';
 import { trips } from './trip.js';
 import { alone } from './alone.js';
 import { lakeside } from './lakeside.js';
+import { boats } from './boats.js';
+import { hamlet } from './hamlet.js';
 import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { LIFE } from 'places/size.js';
-import { person } from 'places/folk.js';
+import { person, crowd } from 'places/folk.js';
 import { strike } from './strike.js';
 import { runs } from './runner.js';
 import { night } from './sky.js';
-import { hard, thin, both } from './vista.js';
+import { hard, thin, both, posts } from './vista.js';
 import { inhand } from './inhand.js';
 import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
 
-const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 190, BEND = 228, LAKE = 262, ON = 312, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake, round the bend; where she falls; on; the town in the dark; its hall
+const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 206, BOATS = 246, LAKE = 262, ON = 304, STEEP = 334, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake; down by the boathouses; where she falls; on; the hamlet above it, and its steep end; the town in the dark; its hall
 
 // after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
 // one night, and every place has its own blue: the sky is kept free for the comet, only a few clouds low down
@@ -50,6 +52,7 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e, cum: 0.35, high: 0.2 }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
   DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e, cum: 0.3 }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
   STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a, cum: 0, high: 0.34 }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92, sun: { ...light.hush[0].sun, colour: 0xa6bccc, k: 1.35 } }),    // the lake: cold, green
+  FACE = [{ ...STILL[0], sun: { ...light.hush[0].sun, colour: 0xa4e0ff, k: 3.2, x: 6, z: 30, y: 12 } }, STILL[1]],        // beside her: the comet itself is the lamp
   NEAR = [{ ...STILL[0], sun: light.hush[0].sun, sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
   LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, cum: 0.5 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
   CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c, cum: 0.1, high: 0.1 }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
@@ -61,7 +64,7 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
 // The red piece goes to the town, seen from every place of this chapter: AIMS says for each where that is (from which beat, the point).
 // The road round the lake is one road: from the far shore, the town over the water on the right, on round it until the town lies ahead
 const AIMS = [[STREET, [0.93, 0.27]], [TOWN, [1.04, 0.27]]], aim = (b, C) => { if (C?.hit) AIMS.push([b, C.hit]); return C; };
-const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.33, 0.6], [138, 0.8, 0.34, 0.75], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [193, 0.90, 0.36, 1.35], [228, 0.92, 0.36, 1.45], [266, 0.90, 0.30, 1.25], [304, 0.92, 0.33, 1.3], [316, 0.80, 0.37, 1.35], [340, 0.90, 0.38, 1.4], [358, 0.88, 0.32, 1.5], [408, 0.84, 0.31, 1.55], [440, 1.0, 0.33, 1.6], [456, 1.06, 0.34, 1.7]] };
+const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.33, 0.6], [138, 0.8, 0.34, 0.75], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [196, 0.80, 0.32, 1.5], [201, 0.80, 0.32, 1.4], [209, 2.2, 0.27, 1.35], [214, 2.2, 0.27, 1.35], [224, 2.95, 0.2, 1.3], [230, 2.95, 0.2, 1.3], [238, 3.3, 0.24, 1.5], [242, 3.3, 0.24, 1.5], [251, 1.55, 0.27, 1.4], [258, 1.5, 0.28, 1.35], [266, 0.90, 0.30, 1.25], [290, 0.95, 0.33, 1.3], [297, 2.5, 0.27, 1.35], [301, 2.5, 0.27, 1.35], [309, 0.85, 0.36, 1.35], [322, 0.95, 0.34, 1.35], [334, 0.95, 0.33, 1.4], [358, 0.88, 0.32, 1.5], [408, 0.84, 0.31, 1.55], [440, 1.0, 0.33, 1.6], [456, 1.06, 0.34, 1.7]] };
 
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
@@ -77,16 +80,26 @@ function clearView(W, name, b0, b1, hw = 1.5, H = 1.7) {
     for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); p.add(o.position); if (p.x + p.z < from || p.x + p.z > to || W.clear(p.x, p.z, { hw: s.x * hw, H: s.x * H, y: p.y })) continue; p.y -= 60; o.setMatrixAt(i, M.compose(p.sub(o.position), q, s)); } });
 }
 
+// the crossroads where the festival breaks up: all of them stand in the road with their heads back and their telephones up, only she runs
+function gazers(W, b0, b1) {
+  const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(41), P = [];
+  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 4 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.2; }) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + 0.5 * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
+  crowd(W, P, { seed: 12, wear: 'festival', do: ['photo', 'sky', 'photo', 'point', 'photo', 'sky'] }); posts(W, P);
+}
+
 // from here on she carries it closed in her hand: a little warmth that goes with her
 const warm = (o) => { const g = glow(0xffa860, 0.5, 0.9); g.position.set(-0.28, 0.98, 0.16); g.name = 'what she holds'; o.add(g); return o; };
+
+// she, all along the way: beside the line and a little before it, never behind the camera
+const her = (W, L, b0, b1, o) => runs(W, L, b0, b1, { ...o, o: mitsuha({ look: 'night', pose: 'run' }) });
 
 // they are as solid as anybody
 const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
 // one lamp lights another: with every bar a few more of them come out and go up the road, each with a paper lantern
-function goingUp(W, L, b0, b1, not = []) {
+function goingUp(W, L, b0, b1, not = [], n = 13) {
   const WHO = ['yukataF', 'kidYukata', 'summerM', 'yukataM', 'summerF', 'kidM', 'oldF'], r = rng(23);
-  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); const one = runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, not, name: 'they go up' }); if (one) not.push(one); }
+  for (let i = 0; i < n; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / n), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); const one = runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, not, name: 'they go up' }); if (one) not.push(one); }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
@@ -112,8 +125,7 @@ const mown = (list, free) => { const m = new THREE.Matrix4(), p = new THREE.Vect
 
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [44, ...VIOLET], [60, ...FIRST], [77, ...FIRST]],
-    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
-      night(W, COMET); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } },
+    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
@@ -121,17 +133,22 @@ export const PLACES = [
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
-    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.6, 3.6); shards(W, SPLIT, OUT + 1, [0.99, 0.325]); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
-  // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it
-  { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER]], *build(W) { aim(OUT, yield* lakeroad(W, OUT, BEND, { lake: 1, wall: false, town: -1e9, folk: [OUT + 1, BEND], seed: 11, at: { round: 57 } })); } },
-  { id: 'bend', from: BEND, keys: [[BEND, ...DEEP]], *build(W) { aim(BEND, yield* lakeroad(W, BEND, LAKE, { lake: 1, wall: false, town: -1e9, folk: [BEND + 1, LAKE - 8], seed: 14, at: { round: 90 } })); } },
+    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.6, 3.6); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
+  // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
+  // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
+  { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER], [234, ...CLEARER], [242, ...DEEP]],
+    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8], seed: 11, at: { round: -56 } })); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
+  { id: 'boats', from: BOATS, keys: [[BOATS, ...DEEP]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS + 0.4, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
   { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },
-  { id: 'again', from: AWAY, keys: [[AWAY, ...STILL]],
-    *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8 })); runs(W, S.L, 282, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
-  { id: 'on', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = aim(ON, yield* lakeroad(W, ON, TOWN, { lake: 1, wall: false, town: -1e9, seed: 17, at: { round: 170 } })); runs(W, S.L, ON + 2, ON + 22, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
+  // up again: back out of the hand to behind her, then beside her face, and the comet lights the half of it that is turned to the lake
+  { id: 'again', from: AWAY, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
+    *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8, bay: [293, ON + 1] })); her(W, S.L, 282, ON + 1, { r: -4.6, back: -1, gain: 2.6, H: S.H }); } },
+  // no light in any house: with every tap one comes on, and those who live there go up with her. The last piece of it is the steepest
+  { id: 'hamlet', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON + 0.4, STEEP, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, ON + 9, STEEP, h ? [h] : [], 7); } },
+  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 9, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, STEEP + 1, TOWN + 6, h ? [h] : [], 9); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
@@ -139,3 +156,5 @@ export const PLACES = [
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
       strike(W, { at: STRIKE - 0.2, till: OVER + 2, change: BLANK, stay: true, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
 ];
+// one comet and one moon over all of it, whichever place is built first (?only= builds a few)
+for (const q of PLACES) { const own = q.build; q.build = function* (W) { if (!W.skyIsUp) { W.skyIsUp = true; night(W, COMET); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } yield* own(W); }; }
