@@ -39,7 +39,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 
 | 地方 | 选项 | 说明 |
 |---|---|---|
-| `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail` | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
+| `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time` | 长台阶，红栏杆，乱石墙。还回 `{ up(u, v), foot, HT }` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`，停电时逐个关 |
