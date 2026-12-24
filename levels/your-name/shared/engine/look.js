@@ -299,7 +299,7 @@ held([LOOK, GRADE]);
 let LEAFY = null;
 export function dapple(o) {
   if (!LEAFY) { LEAFY = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); LEAFY.onBeforeCompile = (sh) => { sh.uniforms.uLkSunD = LOOK.uLkSunD;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLf;').replace('#include <project_vertex>', '#include <project_vertex>\nvLf = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLf;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 lfW = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n lfW = instanceMatrix * lfW;\n#endif\n vLf = (modelMatrix * lfW).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vLf; uniform vec2 uLkSunD; float lfH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float lfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfH(i), lfH(i + vec2(1, 0)), f.x), mix(lfH(i + vec2(0, 1)), lfH(i + vec2(1, 1)), f.x), f.y); }`)
