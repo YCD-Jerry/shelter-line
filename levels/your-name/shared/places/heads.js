@@ -188,9 +188,9 @@ export function tied(b, K) {
   for (const [s, L, ph] of [[-1, 0.150, 0.4], [1, 0.128, 2.1]]) { const e = [s * 0.066, 0.146 - L, -0.168]; cord([[s * 0.012, 0.128, -0.142], [s * 0.034, 0.108, -0.164], [s * 0.054, 0.078, -0.172], [s * 0.060, 0.044, -0.166], e], 0.0036, 0.022, ph); const c = T(...e).addScaledVector(K.wind, 1.25); b.surf((u, v) => { const th = u * TAU, p = v * Math.PI, k = Math.sin(p) * (v > 0.6 ? 1 - 0.75 * (v - 0.6) / 0.4 : 1); return c.clone().add(V(k * Math.cos(th) * 0.0110, Math.cos(p) * 0.0145 - 0.011, k * Math.sin(th) * 0.0110)); }, 8, 7, { col: CORD, sway: () => 0.022, phase: ph }); }
 }
 // cut short: to the jaw, the ends turned a little, no two as long
-export function bob(b, K) {
+export function bob(b, K, under = false) {      // (under: a helmet goes over it, only what looks out below is drawn)
   const r = rng(9), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.145, 0.096], [0.190, 0.104], [0.232, 0.114], [0.262, 0.106], [0.300, 0.050], [0.5, 0.034]]));
-  fringe(b, h, r, 'her', HAIR_M);
+  if (!under) fringe(b, h, r, 'her', HAIR_M);
   // a lock before each ear, to the chin; behind the ears all round to the same height, turned in a little
   for (const s of [1, -1]) { const u = (d) => 0.25 - s * d; h.lay([[u(0.140), 0.195, -0.004], [u(0.172), 0.130, 0.001], [u(0.184), 0.060, 0.003], [u(0.176), -0.004, 0.002]], 0.038, { thick: 0.012, sway: 0.010, phase: s, fat: 0.62, start: 0.5, n: 9 }); h.lay([[u(0.165), 0.18, -0.003], [u(0.202), 0.115, 0.002], [u(0.206), 0.055, 0.004], [u(0.198), 0.012, 0.002]], 0.020, { sway: 0.008, phase: s + 1, fat: 0.5 }); h.lay([[u(0.215), 0.185, -0.006], [u(0.262), 0.140, -0.001], [u(0.296), 0.100, 0.004], [u(0.304), 0.060, 0.006]], 0.042, { thick: 0.012, sway: 0.004, phase: s + 3, fat: 0.5, n: 8 }); }
   for (let i = 0; i < 22; i++) { const d = 0.292 + i / 21 * 0.416, u = 0.25 + d, back = S(0.29, 0.44, Math.min(d, 1 - d)), end = mix(0.012, 0.000, back) + 0.016 * (r() - 0.5), j = (r() - 0.5) * 0.03; h.lay([[u, 0.185, -0.008], [u + j * 0.2, 0.130, 0.000], [u + j * 0.4, 0.082, 0.011], [u + j * 0.7, 0.040, 0.014], [u + j, end, 0.004 + 0.007 * r()]], 0.036 + 0.012 * r(), { sway: 0.010, phase: d * 9, start: 0.8, fat: 0.74, thick: 0.014, n: 10 }); }

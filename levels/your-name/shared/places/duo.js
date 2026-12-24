@@ -23,6 +23,7 @@
 //          sit       (kimono) on the floor, the feet toward us, one hand behind her on the boards, the other in her lap
 //          phone     bends forward and shouts at a phone held up before the face (with face: 'shout'); made to be seen from the waist up
 //          straps    stands with both hands at the straps of a pack        climb   bent forward, a foot on the next step
+//          ride      on the motorbike (cub.js puts them on it; his look there is rider)
 //          umbrella  walks slowly under one                       run    runs: o.userData.step(k) shows drawing k of four (W.each(b => o.userData.step(b * 2)))
 //   face   calm  wide (struck, the mouth a little open)  call (shouts)  smile  tears (smiles with wet eyes)  closed  shout (angry: they quarrel)
 //          to change it while it plays: mitsuha({ ..., face: 'wide', faces: ['tears', 'closed'] }), then W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b)); with the beat given they blink
@@ -33,7 +34,7 @@ import { once, rng } from 'models/core.js';
 import { Ink, drawn, loft, limb, V, TAU } from './ink.js';
 import { hakama, robe, tabi, crown, bells, braidFrom } from './miko.js';
 import { kimono } from './kimono.js';
-import { pack } from './gear.js';
+import { pack, helmet, astride } from './gear.js';
 import { head, tied, bob, low, long, his, skinOf, SKIN_M, SKIN_T, CORD } from './heads.js';
 
 const M4 = THREE.Matrix4, mix = (a, b, t) => a + (b - a) * t, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -66,6 +67,7 @@ const POSES = {
 // the poses that are the same for both
 const down = (s, o = {}) => ({ u: [s * 0.12, -1, 0.0], f: [s * 0.03, -1, 0.16], h: [0, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), LEG = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
 const STRAP = (s) => ({ u: [s * 0.5, -1, -0.1], f: [0, 0, 1], to: [s * 0.112, 0.335, 0.200], pole: [s * 0.62, -1, -0.50], h: [-s * 0.42, 0.86, 0.10], n: [-s * 0.25, 0, -1], k: 'fist' });
+const GRIP = (s, at, pole, h) => ({ u: [0, -1, 0], f: [0, 0, 1], at, pole, h, n: [-s * 0.2, -1, 0.1], k: 'fist' }), PEG = (s, foot, pole) => ({ t: [0, 0, 1], s: [0, -1, 0], foot, pole, toe: 0.12, lift: 0.02 });
 const both = (f) => ({ her: f(true), him: f(false) });
 Object.assign(POSES, {
   up: both((g) => ({ lean: -0.07, side: 0, twist: 0, head: [-0.52, g ? 0.10 : -0.08, 0], armL: down(1), armR: down(-1), ...rest(g ? 1 : -1, g) })),
@@ -83,6 +85,9 @@ Object.assign(POSES, {
   // the hands at the straps of a pack; climb: the same, bent forward, one foot on the next step up
   straps: both((g) => ({ lean: 0.03, side: 0, twist: 0, head: [-0.02, 0, 0], armL: STRAP(1), armR: STRAP(-1), legL: { t: [0.040, -1, 0.02], s: [0.030, -1, -0.03], toe: 0.16 }, legR: { t: [-0.045, -1, 0.05], s: [-0.030, -1, -0.10], toe: 0.20 } })),
   climb: both((g) => ({ lean: 0.24, side: 0.03, twist: 0.06, tip: 0.05, head: [0.04, 0.05, 0.02], armL: STRAP(1), armR: STRAP(-1), legL: { t: [0.05, -0.62, 0.80], s: [0.01, -1, -0.10], toe: 0.08, lift: -0.02 }, legR: { t: [-0.03, -1, -0.16], s: [-0.01, -1, -0.34], toe: 0.10, lift: 0.34 } })),
+  // on the motorbike (cub.js): he bends to the handlebar, elbows and knees out; she holds on round his waist and looks past him. at, foot: metres from between the hips
+  ride: { her: { lean: 0.15, side: 0.10, twist: -0.06, head: [-0.02, -0.40, 0.10], armL: GRIP(1, [0.145, 0.170, 0.395], [1, -0.45, -0.2], [-0.72, -0.10, 0.70]), armR: GRIP(-1, [-0.145, 0.185, 0.395], [-1, -0.45, -0.2], [0.72, -0.10, 0.70]), legL: PEG(1, [0.200, -0.418, 0.090], [0.85, 0.10, 1]), legR: PEG(-1, [-0.200, -0.418, 0.090], [-0.85, 0.10, 1]) },
+    him: { lean: 0.17, side: 0, twist: 0, head: [-0.10, 0, 0], armL: GRIP(1, [0.300, 0.185, 0.310], [1, -0.62, -0.35], [0.05, -0.12, 1]), armR: GRIP(-1, [-0.300, 0.185, 0.310], [-1, -0.62, -0.35], [-0.05, -0.12, 1]), legL: PEG(1, [0.205, -0.468, 0.130], [0.80, 0.20, 1]), legR: PEG(-1, [-0.205, -0.468, 0.130], [-0.80, 0.20, 1]) } },
   umbrella: both(() => ({ lean: 0.02, side: 0, twist: 0.02, head: [0.12, 0, 0], armR: { u: [-0.10, -0.95, 0.28], f: [0.16, 0.42, 0.90], h: [0.45, 0.55, 0.7], n: [0.8, 0, -0.5], k: 'fist' }, armL: down(1), legL: { t: [0.02, -1, 0.26], s: [0.01, -1, 0.02], toe: 0.06, lift: -0.06 }, legR: { t: [-0.02, -1, -0.16], s: [-0.01, -1, -0.42], toe: 0.08, lift: 0.40 }, umbrella: [0.10, 1, -0.16] })),
 });
 // the run, four drawings of it: one foot reaches out, the other swings through, and the same on the other side
@@ -100,8 +105,8 @@ function bones(D, p) {
   const eul = (x, y, z) => new M4().makeRotationFromEuler(new THREE.Euler(x, y, z, 'YXZ')), about = (o, m) => new M4().makeTranslation(o.x, o.y, o.z).multiply(m).multiply(new M4().makeTranslation(-o.x, -o.y, -o.z));
   const [roll, way = 0] = p.hips || [0], go = about(V(0, D.pel, 0), eul(p.tip || 0, (p.twist || 0) * -0.3, 0)), pel = go.clone().multiply(new M4().makeTranslation(way, 0, 0)).multiply(about(V(0, D.pel, 0), eul(0, 0, roll))), chest = pel.clone().multiply(about(V(0, D.waist, 0), eul(p.lean || 0, p.twist || 0, (p.side || 0) - roll))), [hx, hy, hz] = p.head || [0, 0, 0], skull = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx, hy, hz))).multiply(new M4().makeTranslation(0, D.chin, D.set ?? 0.012).scale(V(D.head, D.head, D.head)));
   const neck = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx * 0.5, hy * 0.5, hz * 0.5))), at = (q) => { if (D.slim) q = D.slim(q.clone()); const s = S(D.waist - 0.05, D.chest, q.y); return q.clone().applyMatrix4(pel).lerp(q.clone().applyMatrix4(chest), s); }, dir = (m, d) => V(...d).transformDirection(m), K = { D, p, pel, chest, skull, neck, at, wind: V(...(p.wind || [0, 0, 0])) };
-  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); if (a.to) bend(sh, V(0, D.hipY, 0).add(V(...a.to)).applyMatrix4(chest), a.pole, D.up, D.fore, el, wr, u, f); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k, hang: a.hang, fall: a.fall };
-    const l = p['leg' + k], hip = V(s * D.hip, D.hipY, 0).applyMatrix4(pel), t = dir(go, l.t), z = dir(go, l.s), kn = hip.clone().addScaledVector(t, D.hipY - D.knee), an = kn.clone().addScaledVector(z, D.knee - D.ank); K['leg' + k] = { s, hip, kn, an, t, z, toe: l.toe || 0, lift: l.lift || 0, way: l.way, sole: l.sole, front: V(Math.sin(s * (l.toe || 0) * 0.5), 0, 1).addScaledVector(t, -t.z).normalize() }; }
+  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); if (a.to || a.at) bend(sh, a.at ? V(0, D.hipY, 0).add(V(...a.at)) : V(0, D.hipY, 0).add(V(...a.to)).applyMatrix4(chest), a.pole, D.up, D.fore, el, wr, u, f); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k, hang: a.hang, fall: a.fall };
+    const l = p['leg' + k], hip = V(s * D.hip, D.hipY, 0).applyMatrix4(pel), t = dir(go, l.t), z = dir(go, l.s), kn = hip.clone().addScaledVector(t, D.hipY - D.knee), an = kn.clone().addScaledVector(z, D.knee - D.ank); if (l.foot) bend(hip, V(0, D.hipY, 0).add(V(...l.foot)), l.pole, D.hipY - D.knee, D.knee - D.ank, kn, an, t, z); K['leg' + k] = { s, hip, kn, an, t, z, toe: l.toe || 0, lift: l.lift || 0, way: l.way, sole: l.sole, front: V(Math.sin(s * (l.toe || 0) * 0.5), 0, 1).addScaledVector(t, -t.z).normalize() }; }
   return K;
 }
 // rings of a garment round the trunk: [height, half width, half depth, how far forward]
@@ -264,15 +269,15 @@ const arms = (b, K, from = 0.1) => { const q = K.D.arm; for (const a of [K.armL,
 const aside = (K, d) => { for (const a of [K.armL, K.armR]) if (a.f.y < -0.75) { const x = V(a.s, 0, 0).transformDirection(K.chest); a.el.addScaledVector(x, d * 0.4); a.wr.addScaledVector(x, d); a.u.copy(a.el).sub(a.sh).normalize(); a.f.copy(a.wr).sub(a.el).normalize(); } };
 
 // ---------------------------------------------------------------- the two of them
-const REDBOW = [0x981c38, 0xd23e50], SOLE = [0x231413, 0x4c302a], shoes = (b, K, col, sole, o) => { for (const l of [K.legL, K.legR]) shoe(b, K, l, col, sole, o); };
-const school = (b, K, warm) => { bareLegs(b, K); socks(b, K, SOCK); shoes(b, K, LOAFER, SOLE); skirt(b, K, NAVY); shirt(b, K, WHITE, warm ? { long: true, from: 0.62 } : {}); if (warm) vest(b, K, VEST); arms(b, K, warm ? 0.8 : 0.1); bow(b, K, REDBOW); head(b, K, 'her'); };
+const WORK = [0x3c3430, 0x7a6858], HELMET = [0x7c5c62, 0xd0a4a4], REDBOW = [0x981c38, 0xd23e50], SOLE = [0x231413, 0x4c302a], shoes = (b, K, col, sole, o) => { for (const l of [K.legL, K.legR]) shoe(b, K, l, col, sole, o); };
+const school = (b, K, warm) => { bareLegs(b, K); socks(b, K, SOCK); shoes(b, K, LOAFER, SOLE); if (K.p.legL.foot) astride(b, K, NAVY); else skirt(b, K, NAVY); shirt(b, K, WHITE, warm ? { long: true, from: 0.62 } : {}); if (warm) vest(b, K, VEST); arms(b, K, warm ? 0.8 : 0.1); bow(b, K, REDBOW); head(b, K, 'her'); };
 // the grown-up's bag hangs at her left hip, its strap over the shoulder
 const herBag = (b, K) => bag(b, K, [0.200, 0.80, -0.02], [0.27, 0.24, 0.07], [[0.185, 0.91, 0.06], [0.165, 1.10, 0.085], [0.105, 1.292, 0.012], [0.165, 1.10, -0.095], [0.185, 0.91, -0.08]], BAG, Math.PI / 2);
 const LOOKS = {
   her: {
     uniform(b, K) { school(b, K, false); tied(b, K); },
     winter(b, K) { school(b, K, true); tied(b, K); },
-    night(b, K) { school(b, K, true); bob(b, K); },
+    night(b, K) { school(b, K, true); bob(b, K, !!K.p.legL.foot); if (K.p.legL.foot) helmet(b, K, HELMET); },
     yukata(b, K) { aside(K, 0.034); bareLegs(b, K, 1); shoes(b, K, K.D.skin, [0x7a4a30, 0xc08a60]); yukata(b, K); arms(b, K, 0.7); head(b, K, 'her'); bob(b, K); },
     kimono(b, K) { K.floor = Math.min(K.legL.an.y, K.legR.an.y) - 0.045; kimono(b, K); arms(b, K, 0.80); head(b, K, 'her'); tied(b, K); },
     miko(b, K) { aside(K, 0.060); tabi(b, K); hakama(b, K); robe(b, K); arms(b, K, 0.78); head(b, K, 'her', { lips: [0xcc4a48, 0xde5a50] }); low(b, K); crown(b, K); if (K.p.bells) { bells(b, K, K.armR, K.p.bells); braidFrom(b, K, K.armL); } },
@@ -288,6 +293,7 @@ const LOOKS = {
     uniform(b, K) { trousers(b, K, BLACK); shoes(b, K, [0x1f1d20, 0x5a5656], [0x121114, 0x343234], { w: 0.046 }); shirt(b, K, WHITE_T, { trim: GREEN, badge: true }); arms(b, K); tie(b, K, TIE, undefined, STRIPE); cordAt(b, K.armR, 0.030); head(b, K, 'him'); his(b, K); },
     dusk(b, K) { trousers(b, K, JEANS, { wide: 0.070, low: 0.02 }); shoes(b, K, BOOT, [0x17151a, 0x3f3a3c], { w: 0.049, top: 0.12 }); jacket(b, K); arms(b, K, 0.85); cordAt(b, K.armR, 0.034); head(b, K, 'him'); his(b, K); },
     hike(b, K) { LOOKS.him.dusk(b, K); pack(b, K); },
+    rider(b, K) { trousers(b, K, BLACK, { wide: 0.056 }); shoes(b, K, BOOT, [0x17151a, 0x3f3a3c], { w: 0.047 }); jacket(b, K, { body: WORK, sleeve: WORK, panel: null, hood: false }); arms(b, K, 0.85); head(b, K, 'him'); helmet(b, K, [0x34302e, 0x7a706a]); },
     boy(b, K) { trousers(b, K, BLACK, { wide: 0.066 }); shoes(b, K, WHITE_T, [0x8a8a90, 0xd8d8dc], { w: 0.047 }); jacket(b, K, { body: PALE, sleeve: SLATE, panel: null, hood: false }); arms(b, K, 0.85); head(b, K, 'him'); his(b, K); },
     suit(b, K) { trousers(b, K, SUIT, { wide: 0.058, folds: SUIT_F }); shoes(b, K, [0x33241f, 0x7c5c4a], [0x17120f, 0x3a302a], { w: 0.045 }); shirt(b, K, WHITE_T, { bare: true, collar: true }); tie(b, K, [0x2a3f78, 0x5b78b8], [0.955, 0.81, 0.60, 0.40, 0.25]);
       const c = coatOf(b, K, SUIT, [[0.835, 0.166, 0.126], [0.85, 0.168, 0.128], [0.95, 0.160, 0.122], [1.05, 0.150, 0.114], [1.17, 0.166, 0.122], [1.26, 0.182, 0.126], [1.325, 0.184, 0.114], [1.366, 0.172, 0.094], [1.396, 0.132, 0.076], [1.420, 0.090, 0.066]], { gap: 0.004, deep: 1.12, arm: [[0, 1.42, 1.75], [0.2, 1.62], [0.42, 1.48], [0.62, 1.42], [0.88, 1.18], [1, 1.16]], long: 0.94, lapel: SUIT, folds: SUIT_F }); arms(b, K, 0.85);
@@ -300,8 +306,8 @@ const LOOKS = {
 const UMBRELLA = { her: TAN, him: RAIN }, PHONE = { her: [0xa03a4c, 0xe86a78], him: [0x5a2a30, 0x9a4a4c] };
 function one(who, D, look, pose, face, faces = []) {
   if (pose === 'run') { const o = new THREE.Group(), all = [0, 1, 2, 3].map(k => one(who, D, look, 'run' + k, face, faces)); all.forEach((q, k) => { q.visible = !k; o.add(q); }); o.name = all[0].name; o.userData.size = all[0].userData.size; o.userData.step = (k) => { const i = ((Math.floor(k) % 4) + 4) % 4; all.forEach((q, j) => { q.visible = i === j; }); }; o.userData.face = (m, b) => all.forEach(q => q.userData.face(m, b)); return o; }
-  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who]); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.translate(0, (P[who].air || 0) - q.boundingBox.min.y, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
-  const back = look === 'kimono', kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6];
+  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who]); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.userData.low = q.boundingBox.min.y - (P[who].air || 0); q.translate(0, -q.userData.low, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
+  const back = look === 'kimono' || pose === 'ride', kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6]; o.userData.hip = D.hipY - g.userData.low;
   // the other faces it will change to: each lies on a point inside the body, so that its picture is on the card before it is wanted
   for (const m of faces) { const q = new THREE.Mesh(once('duo point', () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)).setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3))), skinOf(kind, m, back)); q.name = 'face ' + m; o.add(q); }
   // face(which, beat): changes the face; with a beat it also blinks, about every seven beats (needs 'closed' among its faces)
