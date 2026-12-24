@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, craft, mesh, glow, held, once, tween, ease, puff, tube, box, rbox, CLOTH, METAL, PAINT as FLAT, clamp, smooth } from 'models/core.js';
 import { ribbon } from './cord.js';
-import { crowd } from './people.js';
+import { person } from './folk.js';
 import { RED, BLUE } from './who.js';
 import { posAt, PI, TAU, S2 } from './land.js';
 
@@ -44,8 +44,7 @@ export function cat() {
 }
 // one in the crowd who goes nowhere: a red cord in her hair. When the line has passed she turns to look after it
 export function someone(W, x, z, turn, at, y = 0.24) {
-  const g = new THREE.Group(); const S = { add: (o) => g.add(o) }, im = crowd(S, [[0, 0, 0, 0, 0.84], [0, 0, 0, 0, 0.84]].slice(0, 2), { seed: 3, coats: [0xf4f1ec] }); im.forEach((m, i) => { if (i !== 1) g.remove(m); });
-  const k = new Kit(2); k.add(new THREE.TorusGeometry(0.25, 0.05, 7, 18).rotateX(PI / 2), 0xe0301e, CLOTH, 0, 2.93, -0.05); for (const s of [-1, 1]) k.add(tube([[0, 2.95, -0.3], [s * 0.18, 3.02, -0.42], [s * 0.26, 2.86, -0.44], [s * 0.12, 2.6, -0.4]], 0.035, 10, 5), 0xe0301e, CLOTH); g.add(craft(k.geo(0))); g.name = 'someone'; W.add(g, x, z, { y, ry: turn }); W.at(at, () => tween(1.6, t => { g.rotation.y = turn + PI * 0.85 * ease.inOut(t); })); return g;
+  const g = person({ who: 'schoolF', hair: 'cord', pose: 'stand', a: 0x3c4668, b: 0xd84a50, print: 0, tone: 0x4a4348, ph: 0.4, wide: 1 }); g.scale.setScalar(1.78); g.name = 'someone'; W.add(g, x, z, { y, ry: turn }); W.at(at, () => tween(1.6, t => { g.rotation.y = turn + PI * 0.85 * ease.inOut(t); })); return g;
 }
 // a bow of the same cord, tied on something by somebody
 export function bow(s = 1) { const k = new Kit(5); for (const e of [-1, 1]) { k.add(tube([[0, 0, 0], [e * 0.3, 0.2, 0.03], [e * 0.42, 0, 0.05], [e * 0.26, -0.12, 0.03], [0, 0, 0]], 0.04, 18, 6), 0xe0301e, CLOTH); k.add(tube([[0, 0, 0], [e * 0.12, -0.3, 0.06], [e * 0.2, -0.62, 0.02]], 0.035, 10, 5), 0xe0301e, CLOTH); } const o = craft(k.geo(0)); o.scale.setScalar(s); o.name = 'bow'; return o; }

@@ -296,3 +296,5 @@ function one(who, D, look, pose) {
 }
 export const mitsuha = ({ look = 'uniform', pose = 'back' } = {}) => one('her', HER, look, pose);
 export const taki = ({ look = 'uniform', pose = 'back' } = {}) => one('him', HIM, look, pose);
+// (folk.js makes the passers-by out of the same bones)
+export { bones, loftOf, armF, legF, slices, vOf, nearFace, rest, down, both, HER, HIM, FACE, HAIR, POSES, S, mix };

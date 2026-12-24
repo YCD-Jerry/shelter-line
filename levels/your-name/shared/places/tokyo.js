@@ -20,21 +20,21 @@ import { groundMat } from '../engine/ground.js';
 import { MPB, END } from '../engine/path.js';
 import { reflects, double } from '../engine/mirror.js';
 import { gable, shop, SHOPS } from './shops.js';
-import { crowd } from './people.js';
+import { crowd } from './folk.js';
 import { someone, bow } from './touches.js';
 import { way } from './way.js';
 import { steps } from './steps.js';
 
 const DAY = {
   rain: { wet: 0.66, lit: 0.05, road: 0x636c7c, paving: 0xa9a7a6 },
-  winter: { wet: 0.16, lit: 0.09, road: 0x565d6b, paving: 0x969ba6 },
+  winter: { wear: 'winter', wet: 0.16, lit: 0.09, road: 0x565d6b, paving: 0x969ba6 },
   spring: { wet: 0.5, lit: 0.03, road: 0x636c7c, paving: 0xa9a7a6 },
-  night: { wet: 0.72, lit: 0.42, road: 0x3c4356, paving: 0x5c6172, tone: 0.36 },
+  night: { wear: 'office', wet: 0.72, lit: 0.42, road: 0x3c4356, paving: 0x5c6172, tone: 0.36 },
 };
 
 // what both have: the wet road, its pavements, the front row of shops, towers in ranks behind them, haze between them
 const ROAD = 9.0, FRONT = 12.6;
-export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1, w = 5 }) {
+export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1, w = 5, wear = 'town' }) {
   const r = rng(seed), L = midline(B0, B1, { w }), c = L.mid((B0 + B1) / 2), seen = [];
   const g = mesh(new THREE.PlaneGeometry(520, 520).rotateX(-PI / 2), wetMat(ASPHALT, { colour: road, wet, name: 'street' + road + wet }), 0, 0, 0, false); g.name = 'street'; W.add(g, c.x, c.z); way(W, B0, B1, { kind: 'city', y: 0.03 }); yield;
   // the pavement: both sides, a kerb the light catches, a gutter
@@ -51,7 +51,7 @@ export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, h
   { const q = L.bank(B1 + 21 * K, hill ? -34 : -15), S = [[17, 0, 62], [13.5, 62, 16], [10, 78, 11], [6.5, 89, 9], [3, 98, 6]]; seen.push(towers(W, [], { list: S.map(([w, y, h], i) => [q.x, y, q.z, w, h, w, q.ry, i % 2 ? 0xe9e4da : 0xf3efe6, i * 7 + 3, i === 0 ? 0 : 1]), lit, tone, seed: 2, name: 'the tall one', shadow: false })); const k = new Kit(3); k.add(new THREE.CylinderGeometry(0.12, 0.5, 26, 8), 0xe8ebee, METAL, 0, 117, 0); k.add(new THREE.CylinderGeometry(2.0, 2.0, 0.4, 24).rotateX(PI / 2), 0xf7f7f3, FLAT, 0, 83, -5.1); W.add(craft(k.geo(0)), q.x, q.z, { ry: q.ry }); }
   // the people on the pavements: they go to work, and nobody looks up
   const F = []; for (let i = 0; i < folk * (B1 - B0) / K / 20; i++) { const b = B0 - 2 * K + r() * (B1 - B0 + 9 * K), s = (r() < 0.5 ? -1 : 1) * (10.4 + r() * 1.7), q = L.bank(b, s); if (W.gap(q.x, q.z) < 1.6 || (keep && !keep(b, s))) continue; F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), r() < 0.8 ? 0.7 + r() * 0.4 : 0, 0.8 + r() * 0.1]); if (b < B0 + 0.6 * K) F.pop(); }        // (none in the lower edge of the picture the street begins with)
-  const people = crowd(W, F, { seed, y: 0.24 }); seen.push(...people); reflects(W, seen, B0, B1 >= END ? 1e9 : B1); return { r, L, seen };
+  const people = crowd(W, F, { seed, y: 0.24, wear }); seen.push(...people); reflects(W, seen, B0, B1 >= END ? 1e9 : B1); return { r, L, seen };
 }
 const crossing = (L, b, { n = 9, w = 0.62, len = 4.2, off = 0 } = {}) => { const m = L.mid(b), t = Math.atan2(m.dx, m.dz); return Array.from({ length: n }, (_, i) => { const q = L.bank(b, (i - (n - 1) / 2) * 1.35 * (w / 0.62)); return [q.x + m.dx * off, q.z + m.dz * off, w, len, t]; }); };
 const poles = (W, L, list, y0 = 0.24) => { const pts = [[], []]; for (const [b, s] of list) { const q = L.bank(b, s); if (W.gap(q.x, q.z) < 2 || !W.clear(q.x, q.z, { hw: 0.9, H: 9.2, y: y0 })) continue; const o = makeUtilityPole({ seed: 1 }); W.add(o, q.x, q.z, { y: y0, ry: q.ry, solid: [0.8, 0.8] }); pts[s < 0 ? 0 : 1].push([q.x, 8.1, q.z]); } return pts; };

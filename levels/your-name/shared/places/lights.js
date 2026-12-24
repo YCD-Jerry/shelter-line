@@ -4,9 +4,9 @@
 // The camera looks along +x +z, so a sun with x + z above 0 stands in front of us: everything here is lit from behind, as
 // the film does it. film: the sky (engine/skies.js), which water, glass and cloud read too.
 // the shade is blue in all of them, never grey and never black
-const SHADE = { shade: [0.76, 0.88, 1.18], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.05 };
+const SHADE = { shade: [0.80, 0.90, 1.12], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.05 };
 const DAY = { ...SHADE, rim: [1, 0.95, 0.82], rimK: 0.85, cloud: 0.8, wind: 1, pool: 0.18, leak: 0.1, leakC: 0xfff0c8 };
-const DUSK = { ...SHADE, shade: [0.74, 0.7, 1.24], rim: [1, 0.72, 0.42], rimK: 1.15, cloud: 0.6, wind: 1, pool: 0.12, leak: 0.15, leakC: 0xffb060 };
+const DUSK = { ...SHADE, shade: [0.92, 0.76, 1.02], rim: [1, 0.72, 0.42], rimK: 1.15, cloud: 0.6, wind: 1, pool: 0.12, leak: 0.15, leakC: 0xffb060 };
 const DARK = { ...SHADE, shade: [0.78, 0.86, 1.2], lift: 0.16, rim: [0.6, 0.8, 1], rimK: 0.9, pool: 0.4 };
 
 const ROOM = { con: 1.28, sun: { colour: 0xffdcb0, k: 4.8, x: 12, z: 34, y: 19 }, sky: 0xa9c4f2, ground: 0x9a8066, hemi: 0.8, air: 0xc6d8ec, top: 0x8fb6e4, exposure: 1.1, bloom: 0.42, aces: 0.35, sat: 1.12, fog: [130, 700], film: { zen: 0x2468c6, mid: 0x5ea6ea, hor: 0xc4def4, lit: 0xfff6e6, litK: 1.25, sh: 0x93acd8, sunC: 0xffdcaa, sunE: 0.30, cum: 0.9, high: 0.3, flare: 0.6 } };
