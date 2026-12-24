@@ -5,25 +5,25 @@ import { stand } from 'places/stand.js';
 import { midline } from 'places/land.js';
 
 const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back', look = 'adult') => mitsuha({ look, pose });
-// somebody who walks along the way, slowly: k metres a beat (negative: toward us), through the place `stand` gave at beat b
-const strolls = (W, B0, B1, o, b, k) => { const x = o.position.x, z = o.position.z, q = midline(B0, B1, { w: 3 }).bank(b, 0), s = Math.sin(q.ry), c = Math.cos(q.ry); W.each((t) => { if (t < B0 - 6 || t > B1 + 6) return; const d = Math.max(-8, Math.min(8, t - b)) * k; o.position.x = x + s * d; o.position.z = z + c * d; }); };
-// somebody who runs, in the four drawings of it
-const runs = (W, o, pace = 2) => W.each((b) => o.userData.step?.(b * pace));
+// somebody who runs along with the line, on its far side: `lead` metres ahead of it
+const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6; o.scale.setScalar(2.9); W.add(o, p0.x, p0.z, { ry: F.RY }); W.each((b, dt, t, h) => { o.visible = b > b0 - 1 && b < b1 + 1; if (!o.visible) return; const u = (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead, q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.step?.(b * 2); }); };
 
 export const TWO = {
-  // the first winter: he stands at the wall over the moat and doesn't know what he is looking for
-  moat: (W) => stand(W, him(), { b: 18.2, x: 0.13, head: 0.22, foot: 0.95, face: -16, ground: () => 0.2 }),
-  // the footbridge, snow in the air: they pass each other under their umbrellas, and neither looks up
-  bridge: (W, B0, B1) => { for (const [o, x, head, foot, face, k] of [[him('umbrella'), 0.13, 0.26, 0.92, 'away', 0.5], [her('umbrella', 'coat'), 0.245, 0.33, 0.82, 'here', -0.5]]) { stand(W, o, { b: 40, x, head, foot, face }); strolls(W, B0, B1, o, 40, k); } },
-  // a winter later, on the terrace: she, at the railing, looks across the tracks at the same tower
-  terrace: (W) => stand(W, her('back', 'coat'), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
+  // the morning: he stands before the window and looks into his hand, and there is nothing in it. F: what the flat gives back
+  flat: (W, F) => { const o = him('stand'), q = F.at(36, F.WALL - 4.4); o.scale.setScalar(3.1); W.add(o, q.x, q.z, { ry: F.RY + 0.5 }); },
+  // the footbridge, snow in the air: they pass each other under their umbrellas at the far rail; both slow down, neither looks round. F: what the bridge gives back
+  bridge: (W, F, b) => { const u0 = F.len * 0.5; for (const [o, e, ry] of [[him('umbrella'), 1, 0], [her('umbrella', 'coat'), -1, Math.PI]]) { o.scale.setScalar(3.2); const s = Math.max(F.right(u0 - 15), F.right(u0), F.right(u0 + 15)) - 1.3 - (e > 0 ? 0.9 : 0), q = F.at(u0, s); W.add(o, q.x, q.z, { ry: F.RY + ry }); W.each((t) => { if (Math.abs(t - b) > 16) return; const d = t - b, k = Math.sign(d) * (Math.abs(d) < 3 ? 0.45 * Math.abs(d) : 1.35 + 0.9 * (Math.abs(d) - 3)), p = F.at(u0 + e * k, s); o.position.x = p.x; o.position.z = p.z; }); } },
+  // the big crossing: she is in the crowd, going the other way
+  shibuya: (W, F) => { const o = her('back'), u = F.len * 0.5 - 6, q = F.at(u, F.right ? F.right(u) + 1.6 : 10); o.scale.setScalar(2.3); W.add(o, q.x, q.z, { ry: F.RY + 0.6 }); },
+  // spring: he leans on the wall over the moat, and looks at a whole city full of flowers
+  blossom: (W) => stand(W, him('back'), { b: 121.5, x: 0.91, head: 0.24, foot: 1.12, face: -14 }),
+  // out of the station into the light, each at their own end of the city: they run beside the line, over there by the doors
+  hers: (W, F, b0, b1) => beside(W, F, her('run'), b0, b1, 6), his: (W, F, b0, b1) => beside(W, F, him('run'), b0, b1, 6),
   // two trains, side by side: each sees the other through the glass
   trains: (W, T) => {
     const set = (o, q, turn) => { o.scale.setScalar(2.2); W.add(o, q.x, q.z, { y: -1.55, ry: q.ry + turn }); return o; }, n = T.cars.length / 2, she = her('reach'), hers = T.inside(n + 5, 2.9, -6.5); stand(W, him('reach'), { b: 163.6, x: 0.13, head: 0.30, foot: 0.97, face: -42 }); set(she, hers, Math.PI / 2);
     const s = T.sOf(166), from = T.at(s); W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s - T.slip(b)); she.position.x = hers.x + q.x - from.x; she.position.z = hers.z + q.z - from.z; });            // (her train falls back)
   },
-  // out of the station: she runs into the light
-  light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.84, head: 0.35, foot: 0.93, face: -8 }); runs(W, o); },
   // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass
   // each other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round and hold out a hand. We have
   // gone round to the side by then: the low sun stands between them (stop + 9)
