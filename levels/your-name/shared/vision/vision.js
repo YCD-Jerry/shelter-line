@@ -71,5 +71,5 @@ export const load = () => new Promise((yes) => { let n = 0; const V = new Vision
 export function vision(W, B0) {
   const V = new Vision(texts()); let warm = false; const show = {};
   W.before((r) => { if (!warm && PLATES.every(n => V.pages[n].u.map.value.image && V.pages[n].u.soft.value.image)) { warm = true; V.warm(r); } });
-  W.each((b) => { const s = b - B0; if (s >= 0 && s < SECS) { V.s = s; W.instead = show; } }); show.draw = (r, target, asp) => V.at(V.s, asp).render(r, target); return V;
+  W.each((b) => { const s = b - B0; if (s < SECS && (s >= 0 || B0 <= 0)) { V.s = Math.max(0, s); W.instead = show; } }); show.draw = (r, target, asp) => V.at(V.s, asp).render(r, target); return V;
 }
