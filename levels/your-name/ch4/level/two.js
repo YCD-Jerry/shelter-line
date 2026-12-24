@@ -19,11 +19,11 @@ export const TWO = {
   terrace: (W) => stand(W, her('back', 'coat'), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
   // two trains, side by side: each sees the other through the glass
   trains: (W, T) => {
-    const set = (o, q, turn) => { o.scale.setScalar(1.75); W.add(o, q.x, q.z, { ry: q.ry + turn }); return o; }, n = T.cars.length / 2, she = her('reach'), mine = T.inside(4, 11.0, 5.2), hers = T.inside(n + 5, -10.3, -6.0); set(him('reach'), mine, -Math.PI / 2); set(she, hers, Math.PI / 2);
+    const set = (o, q, turn) => { o.scale.setScalar(2.2); W.add(o, q.x, q.z, { y: -1.55, ry: q.ry + turn }); return o; }, n = T.cars.length / 2, she = her('reach'), hers = T.inside(n + 5, 2.9, -6.5); stand(W, him('reach'), { b: 163.6, x: 0.13, head: 0.30, foot: 0.97, face: -42 }); set(she, hers, Math.PI / 2);
     const s = T.sOf(166), from = T.at(s); W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s - T.slip(b)); she.position.x = hers.x + q.x - from.x; she.position.z = hers.z + q.z - from.z; });            // (her train falls back)
   },
   // out of the station: she runs into the light
-  light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
+  light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.84, head: 0.35, foot: 0.93, face: -8 }); runs(W, o); },
   // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass
   // each other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round and hold out a hand. We have
   // gone round to the side by then: the low sun stands between them (stop + 9)
