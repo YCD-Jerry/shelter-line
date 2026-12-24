@@ -105,82 +105,86 @@ function dress(p, r, seen = {}) {
 }
 const NAMES = ['iA', 'iB', 'iH', 'iK', 'iM'], SIZES = [16, 4, 4, 4, 4, 4], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 const place = (p, D, i) => { M4.compose(V1.set(p.x, p.y, p.z), Q4.setFromAxisAngle(UP, p.ry), V2.set(p.s * p.wide, p.s, p.s * p.wide)).toArray(D[0], i * 16); };
-function row(p, R, D, i) {
-  const m = R.move(p.move), hair = 1 << p.cut; place(p, D, i); D[1].set([...rgb(p.a), p.print], i * 4); D[2].set([...rgb(p.b), p.go], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4);
+function row(p, R, D, i, m = R.move(p.move)) {
+  const hair = 1 << p.cut; place(p, D, i); D[1].set([...rgb(p.a), p.print], i * 4); D[2].set([...rgb(p.b), p.go], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4);
   D[4].set([p.face + 16 * p.skin + 128 * p.gaze, p.leather, p.kits.reduce((s, k) => s + (1 << (k - 1)), hair), p.look], i * 4); D[5].set([m.row, m.n, m.far && p.go ? -1 / m.far : 1 / m.secs, p.trim], i * 4);
 }
-// far off: a, b and what hangs from the waist
-const HANGS = { officeF: 'a', summerF: 'a', schoolF: 'b', kidF: 'b', coatF: 'a', coatM: 'a', yukataF: 'a', yukataM: 'a', kidYukata: 'a' }, ABOVE = { shirtM: 'a', summerF: 'b' }, BELOW = { officeM: 'a' };
+// far off, and in the shadow he throws: one plain shape on a man's bones for everybody. a, b and what hangs from the waist
+const HANGS = { officeF: 'a', summerF: 'a', schoolF: 'b', kidF: 'b', coatF: 'a', coatM: 'a', yukataF: 'a', yukataM: 'a', kidYukata: 'a' }, ABOVE = { summerF: 'b' }, BELOW = { officeM: 'a' };
+const PLAIN = (p) => p.go ? (/yukata/i.test(p.who) ? 'yukataM' : /^old/.test(p.who) ? 'old' : p.hurry ? 'jog' : p.ph < 0.5 ? 'walk' : 'brisk') : MOVES[p.move].sit !== undefined ? 'sit' : /^strap/.test(p.move) ? 'strap' : /^(phone|calling|photo|read)/.test(p.move) ? 'phone' : p.ph < 0.6 ? 'stand' : 'easy';
 function speckRow(p, R, D, i) {
-  const robe = /yukata/i.test(p.who), coat = /^coat/.test(p.who), hang = HANGS[p.who], bare = hang && !robe && !coat, bits = (robe ? 1 << (SPECK.robe - 1) : bare ? 1 << (SPECK.bare - 1) | 1 << (SPECK.skirt - 1) : coat ? 1 << (SPECK.trousers - 1) | 1 << (SPECK.skirt - 1) : 1 << (SPECK.trousers - 1)) | (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? 1 << (SPECK.long - 1) : 0);
-  row(p, R, D, i); D[1].set([...rgb(p[ABOVE[p.who] || 'a']), 0], i * 4); D[2].set([...rgb(coat ? (p.who === 'coatF' ? 0x34333c : p.b) : p[BELOW[p.who] || 'b']), p.go], i * 4); D[4][i * 4 + 2] = bits; D[5][i * 4 + 3] = hang ? max(1, p[hang]) : 1;
+  const robe = /yukata/i.test(p.who), coat = /^coat/.test(p.who), hang = HANGS[p.who], on = (...L) => L.reduce((s, k) => s + (1 << (SPECK[k] - 1)), 0), less = Math.round((1 - TALL[WEAR[p.who].size] / TALL.M) * 100), m = R.move(PLAIN(p));
+  row(p, R, D, i, m); D[4][i * 4 + 1] = 8 * less; if (p.go) D[5][i * 4 + 2] /= 1 - less / 100; D[1].set([...rgb(p[ABOVE[p.who] || 'a']), 0], i * 4); D[2].set([...rgb(p.who === 'coatF' ? 0x34333c : p[BELOW[p.who] || 'b']), p.go], i * 4); D[5][i * 4 + 3] = hang ? max(1, p[hang]) : 1;
+  D[4][i * 4 + 2] = (robe ? on('robe') : !hang ? on('trousers') : coat ? on('trousers', 'skirt') : on('bare', 'skirt')) + (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? on('long') : 0);
 }
 
 // ---------------------------------------------------------------- their meshes
-// A mesh that throws the shadow of a plainer shape than it has, and only of those who stand where shadows are drawn. What it
-// needs to know lies in userData as plain numbers, so that a clone() has it too:
-//   shade: [from, count] of the index, throws: how many of the instances        one: { tall, lods: [[from, count], ...] }: somebody by himself: how finely he is drawn is settled as he is drawn
-const NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }), WEAK = { on: false }; let was = null, many = 0;
-const part = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };        // how much of the picture's height he takes
-const NEAR = 0.21, LINED = 0.075, MIDDLE = 0.06, FAR = 0.02;
+// How finely somebody is drawn goes by how many dots high he is in the picture (its height is DOTS.n): from NEAR on in full, with a line round him
+// from LINED on, then with half as much, then a few hundred triangles, below FAR the plain shape. A mesh can throw the shadow of
+// a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
+//   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 36, DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
-  onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = part(cam, this, u.tall), l = q >= NEAR && !WEAK.on ? 0 : q >= MIDDLE ? 1 : 2; was = g.drawRange; g.drawRange = u.line && q < LINED ? NONE : range(u.lods[l]); }
+  onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall); was = g.drawRange; g.drawRange = u.line && q < LINED ? NONE : range(u.lods[q >= NEAR && !DOTS.low ? 0 : q >= MIDDLE ? 1 : 2]); }
   onAfterRender(r, s, cam, g) { if (this.userData.one) g.drawRange = was; }
-  onBeforeShadow(r, o, cam, sh, g) { const u = this.userData; was = g.drawRange; many = this.count; if (u.one) g.drawRange = range(u.one.lods[part(cam, this, u.one.tall) >= MIDDLE ? 1 : 2]); else { if (u.shade) g.drawRange = range(u.shade); if (u.throws !== undefined) this.count = min(many, u.throws); } }
+  onBeforeShadow(r, o, cam, sh, g) { const u = this.userData; was = g.drawRange; many = this.count; if (u.one) g.drawRange = range(u.one.lods[2]); else { if (u.shade) g.drawRange = range(u.shade); if (u.throws !== undefined) this.count = u.throws; } }
   onAfterShadow(r, o, cam, sh, g) { g.drawRange = was; this.count = many; }
 }
-const DYN = THREE.DynamicDrawUsage, fields = (n) => SIZES.map(k => new Float32Array(n * k)), attrs = (n, D = null) => SIZES.map((k) => new THREE.InstancedBufferAttribute(new Float32Array(n * k), k).setUsage(DYN)).map((a, i) => { if (D) a.array.set(D[i].subarray(0, a.array.length)); return a; });
+const DYN = THREE.DynamicDrawUsage, fields = (n) => SIZES.map(k => new Float32Array(n * k)), attrs = (n, D) => SIZES.map((k, i) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k).setUsage(DYN); a.array.set(D[i].subarray(0, n * k)); return a; });
 const shape = (F, index, line, [from, count], A) => { const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); if (line) g.setAttribute('normal', F.line); g.setIndex(index); g.setDrawRange(from, count); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.15); NAMES.forEach((k, i) => g.setAttribute(k, A[i + 1])); return g; };
-const mesh = (g, mat, A, n, name, { depth = null, shadow = false, ball = null } = {}) => { const o = new Folk(g, mat, 0); o.instanceMatrix = A[0]; o.count = n; o.name = name; o.castShadow = shadow; o.receiveShadow = false; if (depth) o.customDepthMaterial = depth; if (ball) o.boundingSphere = ball; return o; };
+const mesh = (g, mat, A, n, name, { depth = null, shadow = false, ball = null } = {}) => { const o = new Folk(g, mat, 0); o.instanceMatrix = A[0]; o.count = n; o.name = name; o.castShadow = shadow; if (depth) o.customDepthMaterial = depth; if (ball) o.boundingSphere = ball; return o; };
 // the ball round some of them, wherever they walk
 const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w = p.go ? (LANE.L / 2 + LANE.R * 2) * p.s : 0.6 * p.s; b.expandByPoint(V1.set(p.x - w, p.y, p.z - w)); b.expandByPoint(V1.set(p.x + w, p.y + p.tall * 1.15, p.z + w)); } return b.getBoundingSphere(new THREE.Sphere()); };
 
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 const STAGES = new WeakMap(), REACH = 34;                 // (shadows are drawn so far round the line)
 function stage(W) {
-  let S = STAGES.get(W); if (S) return S; WEAK.on = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0 }), most: W.low ? [3, 10, 18] : [8, 26, 44], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3() }; STAGES.set(W, S); W.before((_, cam) => settle(S, cam)); return S;
+  let S = STAGES.get(W); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0 }), most: W.low ? [3, 10, 18, 50] : [8, 24, 44, 110], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W, S); W.before((r, cam) => settle(S, r, cam)); return S;
 }
 // where on his lane he is by now (the card does the same sum: folkpaint.js fkWay)
 const lane = (p, t, o) => { const { L, R } = LANE, C = PI * R; let d = (t * p.go + p.ph * 97) % (2 * (L + C)), e = 1; if (d >= L + C) { d -= L + C; e = -1; } if (d < L) { o.x = e * R; o.z = e * (d - L / 2); } else { const a = (d - L) / R; o.x = e * R * cos(a); o.z = e * (L / 2 + R * sin(a)); } };
 const at = { x: 0, z: 0 }, LIST = [];
-function settle(S, cam) {
-  const { W, st, f, r, u } = S, t = SKY.t.value, c = cam.position; f.set(0, 0, -1).applyQuaternion(cam.quaternion); const wet = MIRROR.mrK.value > 0.5 ? 1 : 0;
-  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet) return;
-  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet }); r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
+function settle(S, renderer, cam) {
+  const { W, st, f, r, u } = S, t = SKY.t.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
+  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots) return;
+  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots }); DOTS.n = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = W.scene.fog ? W.scene.fog.far + 4 : 1e9, head = W.seat || c;
-  // how far out of the picture a ball reaches: below 0 it is in it (r: how big it is)
+  // how many metres beside the picture: below 0 it is in it
   const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
   LIST.length = 0;
   for (const C of S.crowds) {
-    if (!C.read) readBack(C); const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z, on = out(bx, by, bz) < B.radius + 6 && hypot(bx, by, bz) < fog + B.radius; C.on = on; for (const G of C.groups) for (const L of G.now) L.length = 0; for (const G of C.dots) G.now.length = 0; if (!on) continue;
-    for (const p of C.P) { if (p.gone) continue; let x = p.x + o.x, z = p.z + o.z; if (p.go) { lane(p, t, at); const s = p.s * p.wide, cs = cos(p.ry), sn = sin(p.ry); x += s * (cs * at.x + sn * at.z); z += s * (cs * at.z - sn * at.x); } const dx = x - c.x, dy = p.y + o.y + p.tall / 2 - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz); if (e > 13) continue;
-      p.q = p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.off = e > 2; if (p.off) p.q = min(p.q, MIDDLE * 0.99) * 0.5; p.head = hypot(x - head.x, z - head.z); p.far = far; p.crowd = C; LIST.push(p); } }
-  LIST.sort((a, b) => b.q - a.q); let near = 0, middle = 0; const [N0, N1, N2] = S.most;
-  for (const p of LIST) { const C = p.crowd, G = p.group.now, l = p.off || C.plain ? 3 : p.q >= NEAR && near < N0 ? 0 : p.q >= LINED && middle < N1 ? 1 : p.q >= MIDDLE && middle < N2 ? 2 : p.q >= FAR ? 3 : 4; if (l === 0) near++; else if (l < 3) middle++; if (l === 4) p.dots.now.push(p.n); else if (l === 3) G[p.head < REACH ? 3 : 4].push(p.i); else G[l].push(p.i); if (wet && l < 4 && p.far < 48) G[5].push(p.i); }
-  for (const C of S.crowds) { for (const G of C.groups) { const [a, b, c2, d, e, w] = G.now; fill(G.near, G.D, a, null); fill(G.mid, G.D, b, c2); if (G.mid.o) { G.mid.o.count = b.length; G.mid.o.visible = b.length > 0; } G.far.m.userData.throws = d.length; fill(G.far, G.D, d, e); if (wet) fill(G.wet, G.D, w, null, true); } for (const G of C.dots) fill(G, G.D, G.now, null); }
+    if (!C.read) readBack(C); for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0;
+    const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
+    for (const p of C.P) { if (p.gone) continue; let x = p.x + o.x, z = p.z + o.z; if (p.go) { lane(p, t, at); const s = p.s * p.wide, cs = cos(p.ry), sn = sin(p.ry); x += s * (cs * at.x + sn * at.z); z += s * (cs * at.z - sn * at.x); }
+      const dx = x - c.x, dy = p.y + o.y + p.tall / 2 - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade) C.now[1].push(p.n); continue; }
+      p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far; LIST.push(p); } }
+  LIST.sort((a, b) => b.q - a.q); let near = 0, middle = 0, few = 0; const [N0, N1, N2, N3] = S.most;
+  for (const p of LIST) { const C = p.crowd, G = p.group.now, l = C.plain ? 3 : p.q >= NEAR && near < N0 ? 0 : p.q >= LINED && middle < N1 ? 1 : p.q >= MIDDLE && middle < N2 ? 2 : p.q >= FAR && few < N3 ? 3 : 4; if (l === 0) near++; else if (l < 3) middle++; else if (l === 3) few++; if (l < 4) { G[l].push(p.i); if (wet && p.far < 48) G[4].push(p.i); } else C.now[0].push(p.n); if (l > 2 && p.shade) C.now[1].push(p.n); }
+  for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w], near: N, mid: M, few: F, wet: X } of C.groups) { fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, a); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) fill(X, D, w.length, w); } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
 }
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { C.read = true; for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
-// the rows of I and then of J, if they are others than before
-function fill(T, D, I, J, hidden = false) {
-  const n = I.length + (J ? J.length : 0), v = T.m.userData; let h = n; for (const L of [I, J]) if (L) for (const i of L) h = (Math.imul(h, 31) + i + 1) | 0;
-  if (v.is !== h) { v.is = h; let j = 0; for (const L of [I, J]) if (L) for (const i of L) { SIZES.forEach((k, e) => { const a = T.A[e].array, d = D[e]; for (let q = 0, s = i * k, z = j * k; q < k; q++) a[z + q] = d[s + q]; }); j++; } for (const a of T.A) a.needsUpdate = true; }
-  T.m.count = n; if (!hidden) { T.m.visible = n > 0; if (T.o && !J) { T.o.count = n; T.o.visible = n > 0; } }
+// the rows of these lists one after the other, if they are others than before; the first n are to be seen, all of them throw a shadow
+function fill(T, D, n, ...lists) {
+  const u = T.m.userData; let all = 0, h = 7; for (const L of lists) { all += L.length; for (const i of L) h = (Math.imul(h, 31) + i + 1) | 0; }
+  if (u.is !== h || u.all !== all) { u.is = h; u.all = all; let j = 0; for (const L of lists) for (const i of L) { SIZES.forEach((k, e) => { const a = T.A[e].array, d = D[e]; for (let q = 0, s = i * k, z = j * k; q < k; q++) a[z + q] = d[s + q]; }); j++; } for (const a of T.A) a.needsUpdate = true; }
+  T.m.count = n; if (T.m.castShadow) u.throws = all; if (!u.double) T.m.visible = all > 0;
 }
+const lines = (T, n) => { T.o.count = n; T.o.visible = n > 0; };
 
-// ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair
+// ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
 function build(W, P, plain) {
-  const M = new Map(), all = [], wet = [], groups = [], dots = []; P.forEach((p, n) => { p.n = n; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, now: [[], []], ball: ballOf(P), read: false }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+  const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
+  // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
-    const { who, cut } = L[0], F = figure(who), n = L.length, m = min(n, 8), D = fields(n), mat = paint(F.R), C = F.cut([1 + cut, ...L.flatMap(p => p.kits)]), [a, b, c] = C.lods, ball = ballOf(L), S = { depth: mat.depth, ball }, sizes = [min(...L.map(p => p.s)), max(...L.map(p => p.s))]; L.forEach((p, i) => { p.i = i; row(p, F.R, D, i); });
-    const make = (cap, range, lined, name, o, count) => { const A = attrs(cap, D), g = shape(F, C.skin, false, range.skin, A), q = { A, m: mesh(g, mat.skin, A, count, name, { ...S, ...o }), o: lined ? mesh(shape(F, C.line, true, range.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; all.push(q.m); if (q.o) all.push(q.o); return q; };
-    // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
-    const G = { P: L, D, now: [[], [], [], [], [], []], mid: make(n, b, true, 'people', { shadow: !plain }, n), near: make(m, a, true, 'people', { shadow: !plain }, 1), far: make(n, c, false, 'people far', { shadow: !plain }, 1), wet: make(n, c, false, 'people in the water', {}, 1) };
-    G.mid.m.userData.shade = c.skin; G.near.m.userData.shade = b.skin; G.mid.m.userData.sizes = G.near.m.userData.sizes = sizes; G.wet.m.visible = false; G.wet.m.userData.double = true; wet.push(G.wet.m); for (const p of L) p.group = G; groups.push(G);
+    const { who, cut } = L[0], F = figure(who), n = L.length, D = fields(n), mat = paint(F.R), K = F.cut([1 + cut, ...L.flatMap(p => p.kits)]), ball = ballOf(L), sizes = [min(...L.map(p => p.s)), max(...L.map(p => p.s))]; L.forEach((p, i) => { p.i = i; row(p, F.R, D, i); });
+    const G = { P: L, D, now: [[], [], [], [], []], mid: make(F, K, 1, D, n, mat, 'people', { lined: true, count: n, ball, shade: plain ? null : K.lods[2].skin }), near: make(F, K, 0, D, min(n, 8), mat, 'people', { lined: true, ball }), few: make(F, K, 2, D, n, mat, 'people far', { ball }), wet: make(F, K, 2, D, n, mat, 'people in the water', { ball }) };
+    for (const q of [G.mid, G.near]) q.m.userData.sizes = sizes; G.wet.m.visible = false; G.wet.m.userData.double = true; wet.push(G.wet.m); for (const p of L) p.group = G; groups.push(G);
   }
-  // whoever is only a few dots high: everyone of one size in one draw
-  for (const size of 'FMK') { const L = P.filter(p => WEAR[p.who].size === size); if (!L.length) continue; const F = speck(size), D = fields(P.length), A = attrs(L.length), C = F.cut([1, 2, 3, 4, 5]), G = { D, A, now: [], m: null }; L.forEach((p) => { speckRow(p, F.R, D, p.n); p.dots = G; }); SIZES.forEach((k, e) => A[e].array.set(D[e].subarray(L[0].n * k, L[0].n * k + k))); const mat = paint(F.R); G.m = mesh(shape(F, C.skin, false, C.lods[0].skin, A), mat.skin, A, 1, 'people far off', { depth: mat.depth, ball: ballOf(L) }); all.push(G.m); dots.push(G); }
-  const S = stage(W); S.crowds.push({ P, all, groups, dots, plain, ball: ballOf(P), read: false, on: true }); for (const m of all) W.add(m); wet.all = all; return wet;
+  { const F = speck('M'), K = F.cut(Object.values(SPECK)), n = P.length, mat = paint(F.R); C.D = fields(n); P.forEach((p, i) => speckRow(p, F.R, C.D, i)); C.dots = make(F, K, 0, C.D, n, mat, 'people far off', { ball: C.ball }); if (!plain) C.cast = make(F, K, 0, C.D, n, mat, 'people: their shadows', { ball: C.ball, shade: K.lods[0].skin }); }
+  stage(W).crowds.push(C); for (const m of all) W.add(m); wet.all = all; return wet;
 }
 
 // ---------------------------------------------------------------- one of them by himself

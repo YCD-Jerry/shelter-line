@@ -113,7 +113,7 @@ export const sheet = () => once('folk sheet', () => {
 
 // ---------------------------------------------------------------- the card's side
 // Of each person:  iA cloth (rgb), pattern (10 more: on the second cloth)      iB second cloth (rgb), metres a second (0: stays)      iH hair (rgb), his own number 0..1
-//                  iK face + 16 x skin + 128 x gaze (0 ahead, 1 down, 2 smiling, 3 asleep), leather, kits as bits, how much he looks about
+//                  iK face + 16 x skin + 128 x gaze (0 ahead, 1 down, 2 smiling, 3 asleep), leather + 8 x how many hundredths he is smaller than the bones he is drawn on, kits as bits, how much he looks about
 //                  iM first row of his movement, how many rows, rounds a second (or, below 0, rounds a metre), the colour of ties and ribbons as 0xrrggbb (0: the second cloth's)
 const JH = [J.head, ...J.back.flat(), ...J.tail, ...J.lock.flat()], J0 = min(...JH.slice(1)), J1 = max(...JH.slice(1));
 export const LANE = { L: 10.4, R: 0.34 };
@@ -130,13 +130,13 @@ export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uni
   void fkGo(inout vec3 p) { vec4 w = fkWay(); if (iB.w > 0.0) { float c = cos(w.z), s = sin(w.z); p = vec3(p.x * c + p.z * s + w.x, p.y, p.z * c - p.x * s + w.y); } }
   void fkGoN(inout vec3 n) { if (iB.w > 0.0) { float a = fkWay().z, c = cos(a), s = sin(a); n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); } }`;
 const NORMAL = ` fkPose(); fkTurn(objectNormal, false); objectNormal = vec3(dot(fk0.xyz, objectNormal), dot(fk1.xyz, objectNormal), dot(fk2.xyz, objectNormal)); fkGoN(objectNormal);`;
-const PLACE = ` { vec3 q = position; fkTurn(q, true); transformed = fkHid > 0.5 ? vec3(0.0, -0.5, 0.0) : vec3(dot(fk0, vec4(q, 1.0)), dot(fk1, vec4(q, 1.0)), dot(fk2, vec4(q, 1.0))); fkGo(transformed); }`;
+const PLACE = ` { vec3 q = position; fkTurn(q, true); transformed = fkHid > 0.5 ? vec3(0.0, -0.5, 0.0) : vec3(dot(fk0, vec4(q, 1.0)), dot(fk1, vec4(q, 1.0)), dot(fk2, vec4(q, 1.0))) * (1.0 - floor(iK.y / 8.0 + 0.01) * 0.01); fkGo(transformed); }`;
 // the colours of a person's parts: [in the light, in the shade]
 const srgb = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
-const TONES = [[0xffe2d0, 0xe4aa96], [0xfddac2, 0xdca088], [0xf4caaa, 0xcc8e74], [0xdaa47e, 0xa46f58]], LEATHER = [[0x6b4a3c, 0x3a3034], [0x2e2c33, 0x2e2c33], [0xb98a5c, 0x8a5a40], [0xe9e3d8, 0xe9e3d8], [0x3c4a66, 0x2b3042], [0x9c3c3c, 0x5a2a30], [0x6d7a5a, 0x3a3034], [0xd9b9b0, 0xcfa79c]];             // [bag, shoes]
+const TONES = [[0xffe2d0, 0xe4aa96], [0xfddac2, 0xdca088], [0xf4caaa, 0xcc8e74], [0xe2b08a, 0xb27c62]], LEATHER = [[0x6b4a3c, 0x3a3034], [0x2e2c33, 0x2e2c33], [0xb98a5c, 0x8a5a40], [0xe9e3d8, 0xe9e3d8], [0x3c4a66, 0x2b3042], [0x9c3c3c, 0x5a2a30], [0x6d7a5a, 0x3a3034], [0xd9b9b0, 0xcfa79c]];             // [bag, shoes]
 const COLOURS = `vec3 fkShade(vec3 c) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return c * mix(vec3(0.50, 0.50, 0.57), vec3(0.68, 0.70, 0.775), smoothstep(0.02, 0.60, l)); }
   vec3 fkTrim() { if (iM.w < 0.5) return iB.rgb; float c = iM.w; return pow(vec3(floor(c / 65536.0), floor(mod(c, 65536.0) / 256.0), mod(c, 256.0)) / 255.0, vec3(2.2)); }
-  void fkColours(out vec3 lit, out vec3 own, out vec3 two) { int s = int(aA.x + 0.5), l = int(iK.y + 0.5), t = int(mod(floor(iK.x / 16.0), 8.0)); two = vec3(0.86, 0.87, 0.90); lit = vec3(0.5);
+  void fkColours(out vec3 lit, out vec3 own, out vec3 two) { int s = int(aA.x + 0.5), l = int(mod(iK.y + 0.5, 8.0)), t = int(mod(floor(iK.x / 16.0), 8.0)); two = vec3(0.86, 0.87, 0.90); lit = vec3(0.5);
     if (s == 0 || s == 12) { ${TONES.map((q, i) => `${i ? 'else ' : ''}if (t == ${i}) { lit = ${srgb(q[0])}; own = ${srgb(q[1])}; }`).join(' ')} two = vec3(0.40, 0.10, 0.09); return; }
     if (s == 1) { lit = iA.rgb; two = iB.rgb; } else if (s == 2) { lit = iB.rgb; two = iA.rgb; } else if (s == 3) { lit = iH.rgb; own = lit * vec3(0.50, 0.50, 0.56) + vec3(0.004, 0.005, 0.009); return; } else if (s == 4) { lit = vec3(0.90, 0.915, 0.94); two = iB.rgb; } else if (s == 5) lit = vec3(0.045, 0.043, 0.055); else if (s == 11) { lit = vec3(0.84, 0.83, 0.81); two = iB.rgb; } else if (s == 9) lit = vec3(0.022, 0.024, 0.032); else if (s == 10) lit = vec3(0.62, 0.63, 0.66); else if (s == 13) lit = vec3(0.62, 0.46, 0.27); else if (s == 14) lit = vec3(0.80, 0.81, 0.84); else if (s == 15) lit = fkTrim();
     else if (s == 6 || s == 8) { ${LEATHER.map((q, i) => `${i ? 'else ' : ''}if (l == ${i}) lit = ${srgb(q[0])};`).join(' ')} two = vec3(0.72, 0.62, 0.36); } else if (s == 7) { ${LEATHER.map((q, i) => `${i ? 'else ' : ''}if (l == ${i}) lit = ${srgb(q[1])};`).join(' ')} }
@@ -158,7 +158,7 @@ const LOOKS = `
     else if (id < 6.5) k = 0.9 * EDG(abs(fract(p.y / 0.062) - 0.5) * 0.062, 0.0125);
     else { vec2 g = p / 0.050; g.x += 0.5 * mod(floor(g.y), 2.0); k = 0.85 * EDG(length(fract(g) - 0.5) * 0.050, 0.0080); }
     return k * (1.0 - smoothstep(0.016, 0.05, e) * 0.7); }
-  vec3 fkMark = vec3(0.0); float fkHair = 0.0;`;
+  vec3 fkMark = vec3(0.0), fkMore = vec3(0.0); float fkHair = 0.0;`;
 // how far a dot faces the light, before the edge between the tones is drawn
 const BIAS = ` { int s_ = int(vS.x + 0.5); d_ += vS.y * (vS.y < 0.0 ? 1.6 : 0.5); vec2 dx_ = dFdx(vT.xy), dy_ = dFdy(vT.xy);
     if (s_ == 3) { float z_ = abs(fract(vT.x * 1.5 + vT.w * 7.0) - 0.5) * 2.0, h_ = vT.z + 0.055 * (z_ - 0.5) + 0.03 * sin(vT.w * 40.0), t_ = fwidth(h_) + 0.004; fkHair = smoothstep(0.690 - t_, 0.690 + t_, h_) * (1.0 - smoothstep(0.740 - t_, 0.740 + t_, h_ - 0.02 * z_)) * step(0.02, vT.x); d_ += 0.10 * (z_ - 0.5); }
@@ -174,16 +174,35 @@ const COLOUR = ` { int s_ = int(vS.x + 0.5); own_ = vO; lit_ = vL;
         vec2 v = vec2(f.x / 0.062 + 0.5, (f.y - 0.0225) / 0.031 + 0.5); if (v.x > 0.01 && v.x < 0.99 && v.y > 0.02 && v.y < 0.98) { vec2 c = vec2(a.y * 128.0 + v.x * 128.0, 1440.0 + (1.0 - v.y) * 64.0) / vec2(${W}.0, ${H}.0), s = vec2(128.0 / 0.062, -64.0 / 0.031) / vec2(${W}.0, ${H}.0); vec3 m = fkFar(c, dx * s, dy * s); vec3 lip = vec3(0.30, 0.10, 0.09); own_ = mix(own_, vec3(0.34, 0.09, 0.08), m.b); lit_ = mix(lit_, vec3(0.42, 0.12, 0.10), m.b); own_ = mix(own_, mix(own_, lip, 0.85), m.g); lit_ = mix(lit_, mix(lit_, lip, 0.80), m.g); }
         // the tip of the nose, and a little blood in the cheeks
         float n = 1.0 - smoothstep(0.0009, 0.0021, length((f - vec2(0.0022, 0.0395)) * vec2(0.42, 1.0))); own_ = mix(own_, own_ * 0.62, n * 0.8); lit_ = mix(lit_, own_, n * 0.9); float b = exp(-dot(vec2(abs(f.x) - 0.041, f.y - 0.052) * vec2(1.0, 1.5), vec2(abs(f.x) - 0.041, f.y - 0.052) * vec2(1.0, 1.5)) / 0.00022); lit_ = mix(lit_, lit_ * vec3(1.0, 0.86, 0.84), 0.55 * b); own_ = mix(own_, own_ * vec3(1.0, 0.88, 0.88), 0.5 * b); }
-    } else if (s_ == 3) { vec3 g = mix(vL, vec3(0.80, 0.86, 1.0), 0.07) * 1.45 + 0.012; lit_ = mix(vL * 1.18, g, fkHair); own_ = mix(vO, vL * 1.05 + 0.006, fkHair * 0.75); }
+    } else if (s_ == 3) { vec3 h_ = mix(vL, vec3(dot(vL, vec3(0.3, 0.55, 0.15))) * vec3(0.96, 1.0, 1.10), 0.30), g = mix(h_, vec3(0.80, 0.86, 1.0), 0.06) * 1.35 + 0.010; lit_ = mix(h_ * 1.12, g, fkHair); own_ = mix(vO, h_ * 1.02 + 0.006, fkHair * 0.7); }
     else { float gold = 0.0; if (vS.w > 0.5 && s_ == (vS.w > 9.5 ? 2 : 1)) { float k = fkPrint(mod(floor(vS.w + 0.5), 10.0), vT.zw * 2.0, gold); vec3 c2 = v2; lit_ = mix(lit_, c2, k); own_ = mix(own_, c2 * 0.62, k); lit_ = mix(lit_, vec3(0.86, 0.58, 0.18), gold); own_ = mix(own_, vec3(0.50, 0.34, 0.16), gold); }
       own_ = mix(own_, v2 * vec3(0.62, 0.65, 0.72), fkMark.b); lit_ = mix(lit_, v2, fkMark.b); vec3 ln = own_ * 0.42; lit_ = mix(lit_, ln, fkMark.g * 0.82); own_ = mix(own_, ln, fkMark.g * 0.8); own_ *= 1.0 - 0.13 * fkMark.r; }
+    // at night dark hair and cloth go navy and not black, and all skins come nearer to each other
+    float dim_ = 1.0 - smoothstep(0.10, 0.45, dot(all_, vec3(0.3, 0.55, 0.15))); if (dim_ > 0.0) { if (s_ == 0 || s_ == 12) { vec3 k_ = vO; own_ += (vec3(0.70, 0.38, 0.33) - k_) * 0.70 * dim_ * clamp(own_ / k_, 0.0, 1.0); k_ = vL; lit_ += (vec3(0.95, 0.70, 0.58) - k_) * 0.65 * dim_ * clamp(lit_ / k_, 0.0, 1.0); }
+      else { float k_ = dim_ * (s_ == 3 ? 1.0 : 0.6); own_ += k_ * vec3(0.042, 0.048, 0.052) * (1.0 - smoothstep(0.0, 0.16, own_)); lit_ += k_ * vec3(0.050, 0.058, 0.064) * (1.0 - smoothstep(0.0, 0.20, lit_)); } }
     // what is in the shade is a little lighter toward the sky, and darker near the ground
-    own_ *= 0.90 + 0.16 * smoothstep(0.1, 1.45, vS.z); }`;
+    own_ *= 0.90 + 0.16 * smoothstep(0.1, 1.45, vS.z);
+    // whoever stands in the shade of a house or a tree has no edge of sun on him, only the sky's quiet light from above
+    #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+      { DirectionalLightShadow q_ = directionalLightShadows[0]; float sun_ = getShadow(directionalShadowMap[0], q_.shadowMapSize, q_.shadowIntensity, q_.shadowBias, q_.shadowRadius, vDirectionalShadowCoord[0]), up_ = dot(n_, vec3(-0.42, 0.70, 0.578)) + (d_ - dot(n_, l_)) * 0.6, e_ = fwidth(up_) * 0.8 + 0.004; up_ = smoothstep(0.42 - e_, 0.42 + e_, up_); own_ = mix(mix(own_, lit_, (s_ == 0 || s_ == 12 ? 0.42 : 0.28) + 0.48 * up_) * (1.0 + 0.10 * up_), own_, sun_); on_ *= sun_; }
+    #endif
+    // the warm light of lanterns and stalls (lamps.js), with an edge of its own toward where it comes from
+    #ifdef LK_LAMPS
+      if (uLkLampO.w > 0.0) { vec2 u_ = (vLkW.xz - uLkLampO.xy) / uLkLampO.z + 0.5, e_ = smoothstep(0.0, 0.04, u_) * smoothstep(0.0, 0.04, 1.0 - u_); float s_ = 1.1 / uLkLampO.z; const vec3 W_ = vec3(0.3, 0.55, 0.15);
+        vec3 a_ = min(texture2D(uLkLampT, u_).rgb, vec3(LK_LAMPMAX)) * (e_.x * e_.y * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y))); vec2 g_ = vec2(dot(texture2D(uLkLampT, u_ + vec2(s_, 0.0)).rgb - texture2D(uLkLampT, u_ - vec2(s_, 0.0)).rgb, W_), dot(texture2D(uLkLampT, u_ + vec2(0.0, s_)).rgb - texture2D(uLkLampT, u_ - vec2(0.0, s_)).rgb, W_)); float k_ = length(g_);
+        vec3 t_ = normalize((viewMatrix * vec4(g_.x, 0.45 * k_ + 0.0001, g_.y, 0.0)).xyz); float f_ = dot(n_, t_) + (d_ - dot(n_, l_)) * 0.8, w2_ = fwidth(f_) * 0.8 + 0.004; f_ = smoothstep(0.24 - w2_, 0.24 + w2_, f_); fkMore = mix(own_ * 0.34, lit_ * 0.92, f_) * a_; }
+    #endif
+  }`;
+// (what is nearer to him than this, toward the sun, does not count: he himself, his bag, his neighbour)
+const SELF = 1.5, SHADE = `#include <shadowmap_vertex>
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    { mat4 m_ = directionalShadowMatrix[0]; vDirectionalShadowCoord[0].z -= ${SELF.toFixed(1)} * length(vec3(m_[0].z, m_[1].z, m_[2].z)); }
+  #endif`;
 
 const quiet = (s) => { s.vertexShader = s.vertexShader.replace('attribute vec3 aLit; attribute vec2 aSway;', 'const vec3 aLit = vec3(1.0); const vec2 aSway = vec2(0.0);').replace('attribute vec2 aSway;', 'const vec2 aSway = vec2(0.0);'); };
-const wrap = (m) => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); quiet(s); }; return m; };
+const wrap = (m, more = '') => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); quiet(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', SHADE); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', more + '#include <opaque_fragment>'); }; return m; };
 export const paint = (R) => once('folk paint ' + R.size, () => {
-  const u = { fkT: { value: R.tex }, fkS: { value: sheet() } }, key = ' folk ' + R.size, skin = wrap(SKIN(key, { program: ' folk', uniforms: u, head: VERT + COLOURS + DECL, normal: NORMAL, begin: PLACE, vertex: ' vColor = iH.rgb;' + PASS, decl: DECL + '\nuniform float skT;' + LOOKS, front: 0.42, bias: BIAS, colour: COLOUR }));
+  const u = { fkT: { value: R.tex }, fkS: { value: sheet() } }, key = ' folk ' + R.size, skin = wrap(SKIN(key, { program: ' folk', uniforms: u, head: VERT + COLOURS + DECL, normal: NORMAL, begin: PLACE, vertex: ' vColor = iH.rgb;' + PASS, decl: DECL + '\nuniform float skT;' + LOOKS, front: 0.42, bias: BIAS, colour: COLOUR }), 'outgoingLight += fkMore;\n');
   const edge = wrap(EDGE(key, { program: ' folk', uniforms: { fkT: u.fkT }, head: VERT + COLOURS + '\nvarying vec3 vColor;', normal: NORMAL + ' objectNormal *= aA.w / 100.0;', begin: PLACE, vertex: ' { vec3 l, o, t; fkColours(l, o, t); int s = int(aA.x + 0.5); vColor = s == 0 || s == 12 ? o * vec3(0.34, 0.26, 0.28) : o * 0.22 + vec3(0.006, 0.005, 0.009); }' })); { const f = edge.onBeforeCompile; edge.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vColor;'); }; }
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; s.uniforms.fkT = u.fkT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT;' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n fkPose();' + PLACE); }; depth.customProgramCacheKey = () => 'folk depth';
   return { skin, edge, depth };
