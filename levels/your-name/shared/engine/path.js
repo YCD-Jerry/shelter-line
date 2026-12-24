@@ -15,10 +15,17 @@ export const secAt = (b) => MAP ? along(b, 0, 1) : (CHART.audio.offset_s || 0) +
 export const beatAtSec = (s) => MAP ? along(s, 1, 0) : (s - (CHART.audio.offset_s || 0)) / SPB;
 export const TAPS = CHART.taps.map(t => +(t.beat ?? t)).filter(b => b > START && b < END).sort((a, b) => a - b);
 
+// chart.rests: [{ from, to, down, up }]: on its way the line slows down over `down` beats, stands, and sets off again over `up`
+// beats, while the music goes on. No tap in there. paced(b): how many beats' worth of way lie behind the line at beat b
+// (without rests: b itself); unpaced: the beat for so much way
+const RESTS = (CHART.rests || []).map(r => ({ down: 0.8, up: 1.5, ...r }));
+export const paced = (b) => { let lost = 0; for (const { from, to, down, up } of RESTS) { if (b <= from) break; const d = Math.min(b - from, down), u = Math.max(0, Math.min(b, to) - (to - up)); lost += d * d / 2 / down + Math.max(0, Math.min(b, to - up) - from - down) + u - u * u / 2 / up; } return b - lost; };
+export const unpaced = (d) => { if (!RESTS.length) return d; let lo = d, hi = d; for (const r of RESTS) hi += r.to - r.from; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (paced(m) < d) lo = m; else hi = m; } return (lo + hi) / 2; };
+
 // [{beat, x, z, dir}]: dir is the direction AFTER this point; the first is the start, the last the end, the rest are corners
 export function buildPath(taps, b0, b1) {
   let x = 0, z = 0, d = CHART.line.start_dir || 'A', last = b0; const pts = [{ beat: b0, x, z, dir: d }];
-  const go = (b) => { const L = (b - last) * MPB; if (d === 'A') x += L; else z += L; last = b; };
+  const go = (b) => { const L = (paced(b) - paced(last)) * MPB; if (d === 'A') x += L; else z += L; last = b; };
   for (const b of taps) { go(b); d = d === 'A' ? 'B' : 'A'; pts.push({ beat: b, x, z, dir: d }); }
   go(b1); pts.push({ beat: b1, x, z, dir: d, end: true }); return pts;
 }
@@ -44,7 +51,7 @@ export function yAt(beat) {                                           // the hei
 export function segAt(beat) { let lo = 0, hi = P.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].beat <= beat) lo = m; else hi = m - 1; } return lo; }
 // where the route is at a beat; past stop_beat it runs straight on, so that scenery can be placed behind the door
 export function posAt(beat) {
-  const p = P[segAt(beat)], s = Math.max(0, beat - p.beat) * MPB;
+  const p = P[segAt(beat)], s = Math.max(0, paced(beat) - paced(p.beat)) * MPB;
   return p.dir === 'A' ? { x: p.x + s, z: p.z, dir: 'A' } : { x: p.x, z: p.z + s, dir: 'B' };
 }
 export const lineAt = (b) => posAt(rest(b));                          // where the line itself is
@@ -63,7 +70,7 @@ export function distToPath(x, z, b0 = -1e9, b1 = 1e9, square = false) {   // squ
 export function beatNear(x, z) {
   let best = 1e9, beat = 0;
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], cx = Math.min(Math.max(x, a.x), b.x), cz = Math.min(Math.max(z, a.z), b.z), d = Math.hypot(x - cx, z - cz);
-    if (d < best) { best = d; beat = a.beat + (cx - a.x + cz - a.z) / MPB; } }
+    if (d < best) { best = d; beat = unpaced(paced(a.beat) + (cx - a.x + cz - a.z) / MPB); } }
   return beat;
 }
 // how far through the level a beat is, in percent, and back (the result card, the top line, the signs)
