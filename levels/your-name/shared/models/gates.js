@@ -15,7 +15,7 @@ import { Pics } from './study.js';
 const { PI, sin, cos, max, min, hypot } = Math, TAU = PI * 2;
 const load = (n) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(`../places/tex/${n}.webp`, import.meta.url).href; });
 const [ads, signs, blur] = await Promise.all([load('hall_ads'), load('hall_signs'), load('hall_near')]);
-const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; return t; });
+const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; t.userData.whole = n === 'hall_signs'; return t; });
 // printed things that are lit from behind: glow is how much light they have of their own
 const lamp = (n, im, glow) => once(`lit ${n} ${glow}`, () => { const t = tex(n, im), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.42 }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall print'; return m; });
 export const AD = (i) => [i % 6 * 170, Math.floor(i / 6) * 240, 170, 240];

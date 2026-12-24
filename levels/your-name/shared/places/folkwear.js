@@ -181,7 +181,8 @@ export const figure = (who) => once('folk figure ' + who, () => { const W = WEAR
 export const SPECK = { trousers: 1, bare: 2, skirt: 3, robe: 4, long: 5 };
 export const speck = (size) => once('folk speck ' + size, () => {
   const b = new Figure(size, 2), L = LAND[size], q = b.k, w = wBody(b), H = b.S.head, o = b.R.P[4], P = SPECK, ball = (c, r, v0, v1, nv, opt) => b.sheet((u, v) => { const a = u * TAU, t = lerp(v0, v1, v); return [c[0] + cos(a) * cos(t) * r[0], c[1] + sin(t) * r[1], c[2] + sin(a) * cos(t) * r[2]]; }, 6, nv, { bones: H4, line: false, ...opt });
-  b.sheet((u, v) => round_(b, [L.hip - 0.03 * q, L.waist, lerp(L.waist, L.sh, 0.72), L.front + 0.02 * q][Math.round(v * 3)], u * TAU, [0.026, 0.020, 0.022, 0.010][Math.round(v * 3)] * q), 7, 3, { slot: S.a, bones: w, line: false });
+  const Y = [L.hip - 0.03 * q, L.waist, lerp(L.waist, L.sh, 0.72), L.front + 0.02 * q], out = [0.026, 0.020, 0.022, 0.010], up = (T, v) => { const i = Math.min(2, Math.floor(v * 3)); return lerp(T[i], T[i + 1], v * 3 - i); };
+  b.sheet((u, v) => round_(b, up(Y, v), u * TAU, up(out, v) * q), 7, 3, { slot: S.a, bones: w, line: false });
   ball([o[0], o[1] + 0.056 * H, o[2] - 0.004 * H], [0.066 * H, 0.110 * H, 0.082 * H], -1.45, 1.2, 3, { slot: S.skin });
   ball([o[0], o[1] + 0.104 * H, o[2] - 0.026 * H], [0.088 * H, 0.106 * H, 0.098 * H], -0.25, 1.5, 2, { slot: S.hair });
   b.sheet((u, v) => { const a = lerp(PI * 0.98, TAU * 1.01, u), y = o[1] + lerp(-0.17, 0.11, v) * H; return [cos(a) * lerp(0.070, 0.088, v) * H, y, o[2] + (-0.020 + sin(a) * lerp(0.070, 0.098, v)) * H]; }, 4, 1, { slot: S.hair, kit: P.long, line: false, bones: (p) => { const t = smooth(o[1] - 0.10 * H, o[1], p[1]); return [[3, 1 - t], [4, t]]; } });

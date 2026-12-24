@@ -79,6 +79,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 涂色也要力气。`tools/paint.cjs --url … [--beats 40-100]` 按手机的画面，逐拍数每个点平均算了几遍、哪几样最费。
   - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
   - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
+- 手机的贴图（`engine/smaller.js`）：大于 512×512 的贴图在手机上自动减半，一章省 50 到 170 MB。场景代码不用管；要贴着镜头读的字，给那张贴图写 `texture.userData.whole = true`。自检：网址加 `?whole` 就不减。
 - 加载慢：`tools/load.cjs --url …` 列出从打开到标题页，时间花在哪个文件、哪个函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
 - 复制材质（`material.clone()`）会连它自己的着色器一起带走；要另外加东西，复制以后再写 `onBeforeCompile` 和 `customProgramCacheKey`。
 
@@ -177,7 +178,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
 | 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
 | 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |
-| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
+| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去。镜头要掉进去的那一处加 `fill: [x, z, 半径, 1.4]` 把云补实，不然近处看得见又薄又破的边 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
 | 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
@@ -230,7 +231,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -243,6 +244,8 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
 - **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。
   指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
+- **背着人：** `how: 'back'`，前一个人背着后一个人，大人背孩子、年轻人背老人都行，走着站着都行：`[x, z, 朝向, 1, 0, { who: 'casualF', with: { who: 'oldF' }, how: 'back' }]`，`[x, z, 朝向, 0, 0, { who: 'yukataM', with: { who: 'kidYukata' }, how: 'back', pose: 'sky' }]`（站着一起抬头看天）。下面的人上身前倾，两手反托在身后，步子小而慢；上面的人两臂搭过肩、膝盖在腰两侧、脸靠在肩头，跟着每一步一起一落；背着的小孩有一半睡着了。`side: 1` 脸靠在他左肩，`-1` 右肩（镜头在哪边就写哪边）。背人的两位都不带包。位置和占地跟一个人一样。
+  祭典里大约每十二个大人自动有一个背着孩子，街上很少（`tired: 0..1` 自己定，0 是没有；表在 `folkpairs.js` 的 `TIRED`）。
 - **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。

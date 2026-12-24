@@ -36,5 +36,8 @@ export const PAIRS = [{ id: 'pairs', len: 40, keys: [[0, ...light.noon]], *build
   const D = Math.SQRT1_2, at = (u, s, t = 0) => [c.x + (u - s) * D, c.z + (u + s) * D, -Math.PI * 0.75 + t], go = (u, s, who, w, how, pose) => [...at(u, s), pose ? 0 : 1, 0, { who, with: { who: w }, how, pose }];
   const F = 'casualF', T = [[F, 'casualM', 'hand'], ['summerF', 'summerM', 'hand'], ['blouseF', 'kidF'], ['summerM', 'kidM'], ['schoolF', 'schoolF'], ['summerSchoolM', 'summerSchoolM'], ['oldF', 'oldM'], ['yukataF', 'yukataM', 'hand'], ['yukataF', 'kidYukata'], ['officeM', 'shirtM'], ['coatF', 'coatM', 'hand'], ['yukataF', 'yukataM', 'hand', 'sky'], ['summerM', 'kidF', 'lead', 'sky']];
   crowd(W, T.map((q, i) => go((i % 5) * 7 - 10, 7 + Math.floor(i / 5) * 5, ...q)), { seed: 4 }); yield;
+  // on somebody's back: walking, and standing (the last two look up)
+  const B = [['casualF', 'oldF'], ['casualM', 'kidF'], ['summerM', 'oldM'], ['summerF', 'kidM'], ['yukataM', 'kidYukata'], ['officeM', 'oldF', 'stand'], ['summerM', 'kidF', 'sky'], ['yukataM', 'kidYukata', 'sky']];
+  crowd(W, B.map(([a, b, pose], i) => go((i % 5) * 7 - 7, 22 + Math.floor(i / 5) * 5, a, b, 'back', pose)), { seed: 9 }); yield;
   const L = []; for (let i = 0; i < 48; i++) L.push([...at((i % 8) * 4.2 - 10 + (i * 7 % 5) * 0.4, -7 - Math.floor(i / 8) * 3 - (i * 3 % 4) * 0.3, i % 11 === 5 ? Math.PI : 0), i % 6 === 4 ? 0 : 1]); crowd(W, L.slice(0, 16), { seed: 5, wear: 'school' }); crowd(W, L.slice(16, 32), { seed: 6 }); crowd(W, L.slice(32), { seed: 7, wear: 'festival' });
 } }];

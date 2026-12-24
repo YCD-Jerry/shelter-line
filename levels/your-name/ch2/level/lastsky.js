@@ -4,8 +4,8 @@
 //   yield* lastsky(W, b0, b1, { one: [238, 243] })      one: the beats in which the two skies become one
 // The houses go along with the camera (stage.js) and stand behind the walls of the lane, which don't: so nobody sees them glide.
 import * as THREE from 'three';
-import { Kit, craft, box, tube, lathe, rod, mesh, once, canvasTex, rng, held, tween, glow, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
-import { Faces, wall, slope, skirt, ridge, ridgeCap, band, wallMat, roofMat } from 'places/homes.js';
+import { Kit, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat } from 'places/homes.js';
 import { groundMat } from 'engine/ground.js';
 import { SKY } from 'engine/skies.js';
 import { mitsuha, taki } from 'places/duo.js';
@@ -111,7 +111,7 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   const top = mesh(new THREE.PlaneGeometry(460, 460).rotateX(-PI / 2), groundMat(LANE([A.x, A.z], E), { colour: 0xffffff, name: 'lane of two' }), 0, -0.02, 0, false); top.receiveShadow = true; top.name = 'lane'; W.add(top, m.x, m.z); way(W, b0 - 0.5, b1 + 1, { kind: 'light', tint: 0x7ab4ff, inlay: false }); yield;
   // ---- the walls of the lane. They stand still, we go by: blocks and a grating on his side, a hedge over old stones on hers
   const f0 = last - 0.6, Lm = (b1 - f0 + 13) * per, N = Math.ceil(Lm / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); } } yield;
-  { const P = []; for (let b = f0; b < f0 + Lm / per; b += 1.2) { const q = at(b, SR + 1.3); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.ceil(Lm / 8.2); i < n; i++) put(i ? w.clone() : w, f0 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
+  { const P = []; for (let b = f0; b < f0 + Lm / per; b += 1.2) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.ceil(Lm / 8.2); i < n; i++) put(i ? w.clone() : w, f0 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
   // what one goes past: poles with their lamps on his side, stone lanterns with a flame on hers
   for (let b = last + 1.6, i = 0; b < b1 + 9; b += 4.6, i++) { put(makeUtilityPole({ seed: 1 }), b, SL + 1.0, { ry: PI / 2 }).scale.multiplyScalar(1.7); const l = put(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 + i }), b + 2.1, SR - 1.6); l.name = 'lantern'; } yield;
 
@@ -122,7 +122,7 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = one[0] - 2.2; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
   const pine = set(matsu({ seed: 4, height: 9, kind: 'black', lean: 0.5, wide: 5 }), 'pine');
   G.on((tall) => { const spot = (o, sx, d, ry, y = 0) => { const [x, z] = G.at(sx, d, tall); o.position.set(x, y, z); o.rotation.y = PI + ry; };
-    if (tall) { spot(H1, 0.06, 36, 0.62); spot(H2, 0.98, 37, -0.62); spot(pine, 1.24, 30, 0); } else { spot(H1, 0.235, 27, 0.5); spot(H2, 0.785, 28, -0.5); spot(pine, 1.03, 23, 0); } });
+    if (tall) { spot(H1, 0.06, 36, 0.62); spot(H2, 0.98, 37, -0.62); spot(pine, 1.3, 24, 0); } else { spot(H1, 0.235, 27, 0.5); spot(H2, 0.785, 28, -0.5); spot(pine, 1.06, 18, 0); } });
   // the far things and both skies
   const uB = { value: 0 }, uIn = { value: 0 }, uCut = { value: 1 }, uOne = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000), heaven(uB, uIn, uCut, uOne)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
   const far = Object.entries(FAR).map(([k, f], i) => { const g = new THREE.PlaneGeometry(840, 105), t = f(); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.position.set(i ? -420 : 420, 38, 300 + i); o.rotation.y = PI; o.renderOrder = -1; o.name = 'far ' + k; return set(o, k); }); yield;
