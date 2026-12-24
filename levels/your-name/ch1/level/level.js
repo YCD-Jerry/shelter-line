@@ -6,9 +6,10 @@ const toward = (way, at, a, b, by) => way(2 * at - b, 2 * at - a).reverse().map(
 export const LEVEL = {
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章 梦', en: 'One. The dream' },
   line: RED,
-  // red is she, blue is he. Each change has its reason: through the gate he wakes in her; in Tokyo she is herself; he goes looking; he falls into her day
-  who: { a: RED, b: BLUE, swaps: [24, 40, 72, 98] },
-  // the only two times the other one is there: it comes toward her along the rim and goes by; and years later it walks across the street
+  // red is she, blue is he: the colour says whose mind it is, the place whose body. Through the gate he wakes in her; in Tokyo it is her,
+  // in his; he goes looking, and falls into her day; at nightfall he is gone, and the one left on the rim is she
+  who: { a: RED, b: BLUE, swaps: [24, 40, 72, 134] },
+  // the only two times the other one is there: it comes the other way along the rim and goes by; and years later it walks across the street
   others: [
     { from: 119, to: 134, gone: 136, pts: ({ way }) => toward(way, 128, 119, 134, 2.6) },
     { from: 161, to: 176, gone: 176.4, beside: -4.2, fade: 1 },
