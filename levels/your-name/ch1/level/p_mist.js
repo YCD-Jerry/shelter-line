@@ -5,13 +5,9 @@ import * as THREE from 'three';
 import { mesh, canvasTex, once, held } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { water, shafts } from 'engine/skies.js';
-<<<<<<< HEAD
 import { reflects } from 'engine/mirror.js';
-import { sheet, ring, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
-=======
 import { sheet, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
->>>>>>> b8a266efd92426ec3f8ad6634b3950050d080a2f
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
 import { farTree, farFir, ranges } from 'places/far.js';
