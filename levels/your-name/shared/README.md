@@ -237,6 +237,20 @@ W.add(g, p.x, p.z, { ry: p.ry + Math.PI, solid: true });     // 匾朝着走过�
 - `oldLantern({ height: 2.1, moss, light })`：`light` 0 到 1，默认不亮，演的时候用 `o.userData.light(k)` 点亮。`dryWall({ L, h, t, bend })`：石头一块块咬合，四面都有；`size` 石头大小，`round` 从劈开的方石（0）到圆毛石（1），`grass` 缝里的草。一米约 1700 个三角形，长墙分成几段放。`paleSteps({ n, w, rise, tread })`：向 −z 往上走，`userData.top(z)` 是那里的高度；常踩的中间没有青苔。
 - 匾上的字用玩家机器上的明朝体或宋体，没有就是普通字体。
 
+## 编好的绳子：places/braids.js（通用件，按常见组纽的编法算出来的）
+
+样板间 `bench/?show=cords`：七根并排，线在上面跑。
+
+```js
+import { cords, cord } from 'places/braids.js';
+W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours: [0xb4302a, 0xb4302a, 0xecdcc0] }, { pattern: 'twill', across: 4, colours: [0x2c4a78], colours2: [0xe6e0d0] }] }), x, z, { ry });
+```
+
+- 一排绳子从 z = 0 往 +z 躺着，**上表面正好在 y = 0，是平的**，线直接贴着跑；股线的高低是在着色器里算的，再近也不糊。
+- `L` 长，`w` 宽，`n` 几根，`gap` 间隙（宽度的几分之几），`flat` 厚度（1 就是圆绳）。`pattern`：`'arrow'` 矢羽根（人字），`'twill'` 两股交叉（两组颜色不同就成菱形）；`across` 一排几列；`colours` 按股循环，最多 12 个；`fuzz` 绒毛，`shine` 0 棉 1 丝，`tassel: true` 两头扎好、散成穗。
+- 单根 `cord({ path: [[x, y, z], …], flat: 1, … })` 可以垂着、绕着。
+- 七根 5 米宽、150 米长约 15 万个三角形；绒毛只在近处画。
+
 ## 机位：engine/shots.js
 
 `import { shot } from '../../shared/engine/shots.js'`（路径按自己的文件改）。`VIEWS = [{ b: 0, ...shot('wide') }, { b: 32, ease: 6, ...shot('tele', { turn: -8 }) }]`。
