@@ -450,7 +450,8 @@ export const makeFlowers = model('flowers', { colors: { daisy: [0xffffff, 0xfff1
   for (let i = 0; i < n * 3 + 6; i++) { const a = r() * TAU, d = r() * 0.22, L = kind === 'tulip' ? 0.35 + r() * 0.2 : 0.2 + r() * 0.3, e = 0.35 + r() * 0.5, x = cos(a) * d, z = sin(a) * d; S.strip([[x, 0, z], [x + cos(a) * L * 0.45 * e, L * 0.6, z + sin(a) * L * 0.45 * e], [x + cos(a) * L * e, L * 0.85, z + sin(a) * L * e]], t => (kind === 'tulip' ? 0.042 : 0.026) * sin(PI * min(1, 0.25 + 0.75 * t)), [-sin(a), 0, cos(a)], 0x4d7f36, r() < 0.5 ? 0x86bb55 : 0x6fa648); }
   const heads = crowd(K.geo(), petalMat(), n, (i) => paint(K.c[i % K.c.length])), eyes = K.heart ? crowd(heartGeo(), heartMat(), n) : null, q = new THREE.Matrix4();
   const set = (k) => { at.forEach((f, i) => { const e = ease.back(clamp((k * 1.3 - f.dl))), w = K.tall ? lerp(0.55, 1, e) : lerp(0.24, 1, e), t = K.tall ? lerp(0.96, 1, e) : lerp(1.7, 1, min(1, e)); heads.setMatrixAt(i, q.copy(f.m).multiply(place(0, 0, 0, 0, 0.7 * e, 0, w * f.s, t * f.s, w * f.s))); if (eyes) eyes.setMatrixAt(i, q.copy(f.m).multiply(place(0, 0.018, 0, 0, 0, 0, K.heart * f.s * lerp(0.4, 1, min(1, e))))); }); heads.instanceMatrix.needsUpdate = true; if (eyes) eyes.instanceMatrix.needsUpdate = true; };
-  set(st.open ? 1 : 0); heads.frustumCulled = false; if (eyes) eyes.frustumCulled = false; const g = holder(mesh(S.geo(), strips([0.05, 1.2])), heads); if (eyes) g.add(eyes);
+  set(st.open ? 1 : 0); for (const m of eyes ? [heads, eyes] : [heads]) m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.6);      // (room for all of them, closed, open and in the wind: out of the picture they are not drawn)
+  const g = holder(mesh(S.geo(), strips([0.05, 1.2])), heads); if (eyes) g.add(eyes);
   return { g, react() { if (st.open) return shiver(g, 0.06); st.open = true; tween(0.7, set); } }; });
 
 // ---- by the water
