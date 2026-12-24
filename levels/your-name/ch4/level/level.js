@@ -15,8 +15,8 @@ export const LEVEL = {
   ],
   close: [      // the stairs, after the last tap: they pass each other; then her face, and he up there behind her; and a little nearer
     { b: 228, ease: 5.5, from: 224, wide: { p: [-5.4, 3.4, 4.2], t: [2.7, 4.7, 13.6], fov: 44 }, tall: { p: [-3.4, 4.2, -1.5], t: [2.4, 5.4, 13.4], fov: 56 } },
-    { b: 233.5, ease: 4.2, from: 224, wide: { p: [2.7, 3.1, 3.6], t: [1.0, 4.9, 15.0], fov: 46 }, tall: { p: [2.9, 3.4, -0.4], t: [2.0, 5.3, 15.0], fov: 62 } },
-    { b: 241, ease: 6, from: 224, wide: { p: [3.0, 3.1, 4.3], t: [1.3, 4.9, 15.0], fov: 44 }, tall: { p: [3.1, 3.3, 0.5], t: [2.1, 5.1, 15.0], fov: 60 } }],
+    { b: 233.5, ease: 4.2, from: 224, wide: { p: [2.7, 3.1, 2.8], t: [1.0, 4.9, 15.0], fov: 46 }, tall: { p: [2.9, 3.4, -1.2], t: [2.0, 5.3, 15.0], fov: 62 } },
+    { b: 241, ease: 6, from: 224, wide: { p: [3.0, 3.1, 3.4], t: [1.3, 4.9, 15.0], fov: 44 }, tall: { p: [3.1, 3.3, -0.3], t: [2.1, 5.1, 15.0], fov: 60 } }],
   hero: { wide: { p: [-9.17, 9.48, -13.11], t: [3.88, 3.4, 2.47], fov: 48 }, tall: { p: [-7.76, 15.4, -17.53], t: [8.69, 3.4, 2.12], fov: 71.6 } },      // the first of VIEWS as it stands at the start: where chapter 3 left the camera
 };
 // how much of the picture is sky (shared/README.md): a third as a rule, half where the sky is what one looks at. Every place is seen
