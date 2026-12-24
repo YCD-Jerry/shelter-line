@@ -28,20 +28,26 @@ import { gate } from './gate.js';
 import { ticks } from './ticks.js';
 import { gym } from './gym.js';
 import { notes } from './notes.js';
-import { T } from './level.js';
+import { shinjukuDay, dayKeys } from 'places/day.js';
+import { schoolroof } from 'places/schoolroof.js';
+import { way } from 'places/way.js';
+import { T, CITYDAY } from './level.js';
 
 // chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
 const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
 const DAYL = light.morning[0], DUSKL = light.magic[0], NIGHTL = light.festival[0], gateSun = (colour, k, x, z, y, line) => ({ colour, k, x, z, y, line });
-const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: [
+const DAYHOURS = [
   [0, { ...DAYL, con: 1.2, sun: gateSun(0xfff0d0, 5.2, 4, -30, 30, 4.4), sky: 0xa4c4f4, ground: 0x6f7a5c, hemi: 0.85, fog: [220, 1500], film: { ...DAYL.film, zen: 0x1f62c0, mid: 0x4f9ce4, hor: 0xa8daf6, cum: 0.7, high: 0.3, sunE: 0.7, disc: 1, star: 0, flare: 0 } }, { ...light.morning[1], cloud: 0.3 }],
   [0.34, { ...DAYL, con: 1.2, sun: gateSun(0xffe4b4, 5.0, 24, -10, 24, 4.4), sky: 0xa4b8ec, ground: 0x7c765c, hemi: 0.8, fog: [220, 1500], film: { ...DAYL.film, zen: 0x2a66b8, mid: 0x6ea6dc, hor: 0xd4e2ec, cum: 0.8, high: 0.4, sunE: 0.4, disc: 1, star: 0, flare: 0 } }, { ...light.morning[1], cloud: 0.3 }],
   [0.58, { ...DUSKL, con: 1.14, sun: gateSun(0xff9464, 1.7, 30, 18, 12, 3.4), sky: 0x8ea4d8, ground: 0x5c6478, hemi: 0.80, fog: [220, 1500], air: 0xf0b8a0, film: { ...DUSKL.film, zen: 0x9088bc, mid: 0xf0a8ac, hor: 0xffecb8, lit: 0xffc8a0, high: 0.75, sunE: 0.12, cum: 0.7, disc: 1, star: 0, flare: 0 } }, { ...light.magic[1], cloud: 0.2, rimK: 0.5 }],
   [0.74, { ...DUSKL, con: 1.14, sun: gateSun(0xc080a8, 1.2, 30, 18, 14, 3.2), sky: 0x7c80c0, ground: 0x54506c, hemi: 0.72, fog: [220, 1400], air: 0x9078a0, film: { ...DUSKL.film, zen: 0x3c4a80, mid: 0x8c7ca8, hor: 0xe8a49c, lit: 0xa87c98, sh: 0x4c4878, sunE: -0.04, cum: 0.6, disc: 0, star: 0.35, flare: 0 } }, { ...light.magic[1], cloud: 0, rimK: 0.4 }],
   [0.80, { ...NIGHTL, sun: gateSun(0xa8c0f0, 0.3, 4, -28, 30, 3), hemi: 0.62, sky: 0x7c90c8, ground: 0x3c465c, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x182a4c, mid: 0x34487a, hor: 0x64688c, star: 0.8, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }],
-  [1, { ...NIGHTL, sun: gateSun(0xa8c0f0, 2.0, 4, -28, 30, 3), hemi: 0.66, sky: 0x8494bc, ground: 0x46505c, exposure: 1.06, sat: 0.84, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x2a3648, mid: 0x3e4c60, hor: 0x586878, star: 1, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }]] });
+  [1, { ...NIGHTL, sun: gateSun(0xa8c0f0, 2.0, 4, -28, 30, 3), hemi: 0.66, sky: 0x8494bc, ground: 0x46505c, exposure: 1.06, sat: 0.84, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x2a3648, mid: 0x3e4c60, hor: 0x586878, star: 1, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }]];
+const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: DAYHOURS });
+// the same day over the lake
+const LAKEDAY = ticks(T.LAKED, T.CITYD - 0.9, { hours: DAYHOURS });
 // the sun over the lake, on our right: it comes in by the doors and lies on the boards
 const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
 const HILL = 16;                                                            // every time the same town (seed)
@@ -87,9 +93,10 @@ export const PLACES = [
   place('tie', T.TIE, [[T.TIE, ...light.room]], (W) => room(W, T.TIE, T.WAYI + 2, { stand: false }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL }), { early: 1 }),
   place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1 }),
-  place('laked', T.LAKED, [[T.LAKED, ...light.morning], [T.LAKED + 6, ...light.twilight]], (W) => town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL }), { early: 1 }),
-  place('cityd', T.CITYD, [[T.CITYD, ...light.noon], [T.CITYD + 6, ...light.cityDusk]], (W) => shinjuku(W, T.CITYD, T.ROOF + 2, { time: 'day', gate: 0.95 }), { early: 1 }),
-  place('roof', T.ROOF, [[T.ROOF, ...light.cityNight]], (W) => rooftop(W, T.ROOF, T.DUSKI + 2, {}), { early: 1 }),
+  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL }); }, { early: 1 }),
+  place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1 }),
+  // his school, on the roof at noon: way(), because the slabs have no way of their own
+  place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...light.twilight]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.SKY + 2, { time: 'dusk' }), { early: 1 }),
   place('sky', T.SKY, [[T.SKY, ...light.twilight]], (W) => rooftop(W, T.SKY, T.END + 6, {}), { early: 1 }),
