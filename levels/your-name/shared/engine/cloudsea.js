@@ -140,15 +140,17 @@ function heads(U, big, many, clip) {
 //   haze   [from, to] metres: where it goes over into the colour of the horizon. Not given: thin air, as over a real one
 //   thick  how far it goes down into a hole
 //   gaps   0..1: how much of it lies open (0.3 a third), torn at the edges; through them one sees whatever lies below. wide: 2 makes gaps and clouds between them twice as wide
+//   thin   0..1: a veil instead of a thick cloud: one sees the land through it wherever it stands low. For thin cloud round a lake: a hole over the lake, thin 1, gaps 0.35, big 1.8
 //   towns  the towns below, the same list as for nightLand() (nightland.js): their light warms the cloud from underneath
 //   bowl   { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it
 //   land   cloudLand(): the ground it lies against      heads   how many heads stand in it: 0 none, 1 a crowd
 //   clip   true: where one place goes over into the next it is cut off with all the rest; else it stays until it is made invisible
 // What may be moved while it plays: userData.hole, a hole torn into it: x, z, how wide, how far open 0..1; userData.pull, where something that went through it has drawn it
 // down to a tip: x, z, how wide, how many metres; userData.lean, x, z: how many metres aside that tip is; userData.lamp, a light in it (cloudLamp)
-export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, towns = null, thick = (gaps ? 1.1 : 2.2) * high, bowl = null, land = null, heads: many = 0.9, hole = [0, 0, 1, 0], lamp = cloudLamp(), under = false, clip = false } = {}) {
+export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, thin = 0, towns = null, thick = (gaps ? 1.1 : 2.2) * high, bowl = null, land = null, heads: many = 0.9, hole = [0, 0, 1, 0], lamp = cloudLamp(), under = false, clip = false } = {}) {
   const q = bowl || { x: 0, z: 0, dx: 1, dz: 0, wide: 1, long: 1 }, [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[i], 'sea ' + n, { tall: true }); t.anisotropy = LOOKCFG.phone ? 4 : 8; return t; });
   const seO = held({ value: new THREE.Vector4(...hole) }), seP = held({ value: new THREE.Vector4(0, 0, 100, 0) }), seQ = held({ value: new THREE.Vector2() }), U = { ...skyUniforms(), seA: { value: a }, seB: { value: b }, seK: { value: new THREE.Vector2(high, high * WIDE * big) }, seO, seP, seQ, ...lamp.u, ...(land || NOLAND()), cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector2(bowl ? q.wide : -1, q.long) }, seV: { value: new THREE.Vector2(gaps ? 0.20 + 0.235 * gaps : 0, 0.55 / wide) }, ...(towns ? townList(towns) : {}) };
+  const soft = thin ? `, ${(2.2 * thin).toFixed(2)}` : '';      // (a veil has no lumps)
   const m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, side: THREE.DoubleSide, uniforms: U,
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
@@ -175,7 +177,7 @@ export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, t
       void main() {
         #include <clipping_planes_fragment>
         vec3 v = vW - cameraPosition; float far = length(v); v /= far; if (vLow > 0.5 && far > 900.0) discard; vec4 u = seaAt(vW.xz);
-        vec3 a = texture2D(seA, u.xy).rgb, b = texture2D(seB, u.xy).rgb, A = texture2D(seA, u.zw).rgb, B = texture2D(seB, u.zw).rgb, c = texture2D(seA, u.xy * 5.3 + 0.37).rgb, d = texture2D(seB, u.xy * 5.3 + 0.37).rgb, e = texture2D(seA, u.xy * 26.0 + 0.71).rgb, f = texture2D(seB, u.xy * 26.0 + 0.71).rgb;
+        vec3 a = texture2D(seA, u.xy${soft}).rgb, b = texture2D(seB, u.xy${soft}).rgb, A = texture2D(seA, u.zw).rgb, B = texture2D(seB, u.zw).rgb, c = texture2D(seA, u.xy * 5.3 + 0.37${soft}).rgb, d = texture2D(seB, u.xy * 5.3 + 0.37${soft}).rgb, e = texture2D(seA, u.xy * 26.0 + 0.71).rgb, f = texture2D(seB, u.xy * 26.0 + 0.71).rgb;
         float open = clamp((a.b + b.r + b.g + b.b) * (0.42 + 0.34 * (A.b + B.r + B.g + B.b)) * 0.55, 0.0, 1.4), hole = seaHole(vW.xz, u);
         ${gaps ? `// the walls of a gap: how far down in it a place lies. There is less light from above there, and no lumps one behind the other
         float down = (1.0 - smoothstep(0.80, 1.55, hole + 0.2 * (c.r - 0.32))) * smoothstep(-0.4, 0.9, (vY - vW.y) / ${f1(thick)});` : 'float down = 0.0;'}
@@ -199,6 +201,6 @@ export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, t
         ${towns ? `// the towns under it: their light comes up through what is thin, most of all round the gaps, and warms the walls of those from below
         { float T = townGlow(vW.xz); if (T > 0.002) k += vec3(1.05, 0.49, 0.18) * T * (0.13 * max(0.75 - a.r, 0.0) * (1.0 - smoothstep(1.5, 4.0, hole)) + 0.44 * down * (0.30 + 0.75 * smoothstep(0.25, 0.60, d.r + d.b) + 0.45 * smoothstep(0.15, 0.55, b.r + b.b))); }` : ''}
         vec3 air = skHor + skSunC * near * 0.12; ${haze ? `k = mix(k, air, smoothstep(${f1(haze[0])}, ${f1(haze[1])}, far));` : 'k = mix(k, air, 0.72 * (1.0 - exp(-far / 1300.0)));'} k = mix(k, air, smoothstep(0.45, 0.96, far / ${f1(REACH)}));
-        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), max(max(vLow, max(smoothstep(300.0, 800.0, far), smoothstep(0.10, 0.45, down))), smoothstep(0.0, 0.55, turn)) * smoothstep(0.62, 0.95, hole + ${gaps ? '0.28' : '0.5'} * (c.r - 0.32))${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); }` });
-  const o = new THREE.Mesh(fan(), m); o.name = under ? 'cloud from below' : 'cloud sea'; o.frustumCulled = false; o.renderOrder = -5; o.userData.hole = seO.value; o.userData.pull = seP.value; o.userData.lean = seQ.value; o.userData.opts = { high, big, haze, gaps, wide, towns, thick, bowl, land, heads: many, under }; o.userData.lamp = lamp; if (many > 0 && !under) o.add(heads(U, big, many, clip)); return o;
+        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), ${thin ? `mix(1.0, smoothstep(0.24, 0.80, 0.55 * a.r + 0.50 * A.r + 0.30 * c.r + 0.10 * e.r + 0.05 * min(hole - 1.0, 3.0)), ${thin.toFixed(2)}) * ` : ''}max(max(vLow, max(smoothstep(300.0, 800.0, far), smoothstep(0.10, 0.45, down))), smoothstep(0.0, 0.55, turn)) * smoothstep(0.62, 0.95, hole + ${gaps ? '0.28' : '0.5'} * (c.r - 0.32))${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); }` });
+  const o = new THREE.Mesh(fan(), m); o.name = under ? 'cloud from below' : 'cloud sea'; o.frustumCulled = false; o.renderOrder = -5; o.userData.hole = seO.value; o.userData.pull = seP.value; o.userData.lean = seQ.value; o.userData.opts = { high, big, haze, gaps, wide, thin, towns, thick, bowl, land, heads: many, under }; o.userData.lamp = lamp; if (many > 0 && !under) o.add(heads(U, big, many, clip)); return o;
 }
