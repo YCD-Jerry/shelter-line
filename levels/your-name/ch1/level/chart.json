@@ -479,11 +479,11 @@
   {
    "percent": 60,
    "forward": 0,
-   "right": -5.2,
-   "way": "x",
-   "ink": "#44607e",
+   "right": 3.8,
+   "way": "z",
+   "ink": "#2f4a68",
    "up": 0.05,
-   "at": 108.2
+   "at": 106.95
   },
   {
    "percent": 70,

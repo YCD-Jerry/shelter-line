@@ -9,7 +9,6 @@
 // rosy shafts through gaps in the cloud, column the pillar of light through a low sun; cum heaped clouds along the horizon
 // 0..1 (heapAt: turns them round, to bring a tall one where the camera looks; heapWide 1 or 2: each twice as wide), high the torn ones above, star, flare, band the pink belt over the horizon.
 import * as THREE from 'three';
-import { MIRROR, MIRROR_GLSL } from './mirror.js';
 import { held, rng, glowTex, once, clamp, lerp, smooth } from 'models/core.js';
 import { cloudUniforms, CLOUD_GLSL } from './clouds.js';
 const TAU = Math.PI * 2;
@@ -17,13 +16,13 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  ho: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
+  ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
 };
 const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC'];
-export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
+export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -74,10 +73,11 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
+export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
+vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
 // that widens slowly; blue threads stand off its upper edge like an aurora, a magenta band runs along under it, and behind the
@@ -127,11 +127,9 @@ vec3 skPillar(vec3 d) {
   if (skSC < 0.01) return vec3(0.0); vec2 z = normalize(skSunV.xz); float f = dot(d.xz, z); if (f < 0.1) return vec3(0.0); float x = abs(d.x * z.y - d.z * z.x) / f, y = d.y / f - skSunV.y, up = y > 0.0 ? exp(-y * 1.1) : exp(y * 3.0);
   return skSC * ((exp(-x / 0.0026) * 0.75 + exp(-x / 0.011) * 0.30) * up * mix(vec3(1.0, 0.45, 0.42), vec3(1.0, 0.82, 0.50), exp(-abs(y) * 5.0)) + vec3(1.0, 0.86, 0.62) * exp(-x / 0.006 - abs(y) / 0.05) * 0.8 + vec3(1.0, 0.62, 0.45) * exp(-abs(y) / 0.0030 - x / 0.16) * 0.55);
 }
-  // the angle round the horizon. Where it jumps from one end to the other the picture of the clouds is read much too coarse, one pixel wide: a thin broken line from the hills to the top. So the jump always lies behind the camera
-  float skAz(vec3 d) { vec2 f = normalize(-vec2(viewMatrix[0][2], viewMatrix[2][2]) + 1e-5); return atan(d.z * f.x - d.x * f.y, dot(d.xz, f)) + atan(f.y, f.x); }
 ${CLOUD_GLSL}
 vec3 skyCol(vec3 d, float sharp) {
-  float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0);
+  if (sharp > 0.5) skSoft = vec2(clamp(length(fwidth(d)) * 0.7, 0.0003, 0.004)); float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0);
   // from the horizon up. A low sun warms its own side of the horizon, away from it the colour is already that of the sky above;
   // and where warm meets blue the real sky goes through a pale yellow grey, not through pink
   float uq = up * skSq, warm = clamp((skHor.r - skHor.b) * 2.2, 0.0, 1.0) * (1.0 - smoothstep(0.10, 0.45, skSunV.y)), to = 0.5 + 0.5 * dot(d.xz, skSunV.xz) / max(length(d.xz) * length(skSunV.xz), 1e-4); to *= to; to *= to;
@@ -146,9 +144,9 @@ vec3 skyCol(vec3 d, float sharp) {
     float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (max(h, 0.1) * skMo.z);
     float r = length(q), on = step(0.1, h) * skMo.w, e = 0.0012 / skMo.z, lit = (1.0 - smoothstep(1.0 - e, 1.0 + e, r)) * smoothstep(0.96, 0.96 + 2.0 * e + 0.05, length(q - vec2(-0.20, 0.17))), disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c, vec3(0.34, 0.36, 0.46) * (0.8 + 0.4 * texture2D(skN, q * 0.13).r), 0.75 * disc * on); c += on * (vec3(1.5, 1.42, 1.15) * lit + vec3(0.30, 0.32, 0.40) * exp(-max(r - 0.6, 0.0) * 1.5) * 0.18);
   }
-  // clouds: ice, the small high sheet, the larger lower one, and the heaps along the horizon (clouds.js)
-  if (up > 0.012) { if (skAmt.y > 0.01) { skIce(d, up, skAmt.y, c); skSheet(d, up, skAmt.y, 0.0, coL, open, c); } if (skDk > 0.01) skSheet(d, up, skDk, 1.0, coL, open, c); }
-  if (skAmt.x > 0.01) skHeaps(d, sharp, skAmt.x, coL, c);
+  // clouds: ice, the broken layer over us, and the heaps along the horizon (clouds.js)
+  if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skDk > 0.01) skOver(d, skDk, coL, open, c); }
+  if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
     if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
@@ -184,30 +182,13 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
-    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 0.5 : 1; SKY.deck.value = m('deck'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
+    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = 1 - (1 - 0.6 * m('high')) * (1 - m('deck')); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });
 
-// ---------------------------------------------------------------- water: mostly the sky, seen from below
-// o: deep, shallow colours; clear how much of the water's own colour shows from above; ripple size and height; edge(x, z) in vertex colours is not needed: the shore covers its rim
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = false, haze = [90, 330, 1] } = {}) {      // haze: from how far to how far it goes over into the air, and how much of it in the end (a lake seen whole, from a hill, must keep its colour)
-  const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...uniforms },
-    vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-    fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec3 vW; uniform vec3 wDeep; uniform vec4 wP;' + SKY_GLSL + (mirror ? MIRROR_GLSL : '') + `
-      void main() {
-        #include <clipping_planes_fragment>
-        vec3 v = normalize(vW - cameraPosition); float far = length(vW - cameraPosition), soft = 1.0 / (1.0 + far * 0.02);
-        vec2 p = vW.xz * wP.z; vec2 n = vec2(texture2D(skN, p + vec2(skT * 0.008, skT * 0.003)).r + texture2D(skN, p * 3.1 - vec2(skT * 0.011, 0.0)).b * 0.5, texture2D(skN, p.yx + vec2(0.37 - skT * 0.006, 0.0)).r + texture2D(skN, p.yx * 2.7 + skT * 0.009).b * 0.5) - 0.75;
-        vec3 N = normalize(vec3(n.x * wP.y * 6.0 * soft, 1.0, n.y * wP.y * 6.0 * soft)), r = reflect(v, N); r.y = abs(r.y);
-        float f = clamp(0.04 + 0.96 * pow(clamp(1.0 - max(dot(-v, N), 0.0), 0.0, 1.0), 3.0), 0.0, 1.0);
-        vec3 s = skyCol(normalize(r), 0.0), c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), s, max(f, 1.0 - wP.x));
-        c += skSunC * wP.w * pow(max(dot(normalize(r), skSunV), 0.0), 180.0) * 1.6 * skAmt.w;
-        { vec2 g = vec2(atan(v.z, v.x) * 260.0 + 9.0 * skHash(vec2(floor(2600.0 / far), 3.0)), 2600.0 / far), i = floor(g); float h = skHash(i + floor(skT * 1.6 + 7.0 * skHash(i))), road = pow(max(dot(normalize(vec2(r.x, r.z)), normalize(skSunV.xz)), 0.0), 60.0); vec2 o = vec2(skHash(i + 2.3), skHash(i + 6.1)) - 0.5; c += skSunC * skAmt.w * wP.w * road * step(0.80, h) * (1.0 - smoothstep(0.08, 0.30 + 0.2 * o.x, length((fract(g) - 0.5 - o * 0.6) * vec2(0.6, 1.2)))) * 2.6 * smoothstep(0.0, 0.25, skSunV.y + 0.2) * smoothstep(6.0, 20.0, far); }      // the sun broken up on it, a road of sparks
-        ${mirror ? 'c = mix(c, mirrored(vW, n * wP.y * 0.6 * soft, c), ' + mirror.toFixed(2) + ');' : ''} ${extra}
-        gl_FragColor = vec4(mix(c, skHor, ${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)), 1.0); }` }); m.name = name; return m;
-}
-export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
+// (water that lies still: water.js)
+export { water, waterMat } from './water.js';
 
 // ---------------------------------------------------------------- a sea of cloud, seen from above: heaps that catch the sun
 export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 0, 0, 0], bowl = null } = {}) {        // (bowl: { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it)
