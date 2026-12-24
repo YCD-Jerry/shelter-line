@@ -67,7 +67,7 @@ export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8 }) {
   f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); return f;
 }
 // no tree grows through a house, a string of lanterns or a pole, nor over the way: those that do go. trees, things: names
-export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lantern|pole|stall|torii/i, crown = 3.1 } = {}) {
+export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lantern|pole|stall|torii/i, crown = 4.2 } = {}) {
   const box = new THREE.Box3(), size = new THREE.Vector3(), inv = new THREE.Matrix4(), M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3(), T = [], S = [], WIRE = [], i0 = W.places.indexOf(W.cur); W.root.updateMatrixWorld(true);
   for (const o of W.root.children) { if (o.userData.place !== i0) continue; if (o.isInstancedMesh) { if (trees.test(o.name)) T.push(o); continue; } if (o.name === 'wires') { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) WIRE.push(p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).clone()); continue; } if (!things.test(o.name)) continue;
     const keep = o.matrixWorld.clone(); inv.copy(keep).invert(); box.makeEmpty(); o.traverse(m => { if (!m.isMesh || m.isInstancedMesh) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); box.union(g.boundingBox.clone().applyMatrix4(M.multiplyMatrices(inv, m.matrixWorld))); }); if (!box.isEmpty() && box.getSize(size).x < 40) S.push({ inv: inv.clone(), box: box.clone(), k: o.scale.x }); }

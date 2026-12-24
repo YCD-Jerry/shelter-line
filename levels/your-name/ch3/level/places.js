@@ -96,7 +96,7 @@ function goingUp(W, L, b0, b1, not = []) {
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
 // where somebody put them down on the rail
 function fallen(W, b0, b1) {
-  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall/.test(o.name)), room = (q) => W.gap(q.x, q.z) > 2.3 && !stand.some(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) < (o.name === 'stall' ? 3 : 1.1)) && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
+  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall|steps of/.test(o.name)), room = (q) => W.gap(q.x, q.z) > 2.3 && !stand.some(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) < (o.name === 'stall' ? 3 : /steps/.test(o.name) ? 6 : 1.1)) && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
   for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.55 ? -1 : 1) * (4 + 3 * r() ** 0.6)); if (room(q)) flat.push(q); }
   for (let i = 0; i < 400 && round.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.4 * r())); if (room(q)) round.push(q); }
   for (let b = b0 + 1; b < b1; b += 1.4 + 2.6 * r()) hung.push(L.bank(b, 6.96));
