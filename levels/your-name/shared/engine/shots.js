@@ -9,5 +9,8 @@ const SHOTS = {
   side:   { sky: 0.42, turn: 50, far: 1.25, fov: 2, line: 0.7, tall: 24, tallFar: 1.15 },                 // from the side: the place passes by like a frieze. Walking, running, a train, two people face to face
   above:  { tilt: 30, turn: -20, far: 1.7, tall: -10, tallTilt: 20, tallFar: 1.25 },                      // looking down: roofs, a crossing, umbrellas, a crowd, a wheel of flowers. 8 to 16 beats at a time
   low:    { sky: 0.55, turn: -24, far: 0.75, fov: 12, line: 0.78, tall: -12, tallSky: 0.45, tallFar: 0.8 }, // near the ground, flowers in front of the lens, much sky: close to a person, a fall, wonder
+  brink:  { sky: 0.355, turn: 90, far: 2.35, fov: 7, line: 0.75, tall: 74, tallSky: 0.36, tallLine: 0.74, tallFar: 2.3 },   // from out over the slope, across the way and into the bowl behind it: only for the rim of the crater
+  bridge: { sky: 0.45, turn: 86, far: 2.0, fov: 3, line: 0.73, tall: 72, tallSky: 0.42, tallFar: 1.7 },   // across a long bridge that lies straight over the picture, and out over the city behind it
+  signals: { sky: 0.66, turn: -10, far: 1.15, fov: 20, line: 0.86, tall: -6, tallSky: 0.55, tallFar: 1.0 },   // low, the head put back: tall houses over a crossing. 6 to 10 beats
 };
 export const shot = (name, own) => { if (!SHOTS[name]) throw new Error(`no shot called ${name}`); return { ...SHOTS[name], ...own }; };
