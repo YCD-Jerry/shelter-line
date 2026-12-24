@@ -54,3 +54,12 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 
 光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
+
+## 四章连着放
+
+`levels/your-name/index.html` 是整部电影的页面：一章在框里跑，跑完把最后一幅画（关着的门）留在屏幕上，放掉这一章，再在后面装下一章；装好了门还在原处，点一下就开。各章不用管它，只要守三条：
+- 结束拍以后画面要停得住：门关着，后 3 拍里不要再有大动作。最后一幅就是结束拍后第 3 拍的画面。
+- 下一章的标题画面（`level.js` 的 `hero`）对着同一扇门，机位尽量和上一章最后一幅一样。
+- 单独打开 `chN/` 照旧能玩，结算卡也照旧。
+
+绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。

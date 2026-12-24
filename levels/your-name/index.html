@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#141d38">
+<title>你的名字</title>
+<!-- The four chapters as one film. A chapter runs in the frame; when it ends, its last picture (a closed door) stays on the
+     screen while the next one is built behind it. The old chapter is let go first: a phone cannot hold two. -->
+<style>
+@font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+html, body { margin: 0; height: 100%; background: #0b1024; color: #fff; overflow: hidden; font: 300 17px/1.5 Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.on { opacity: 1; visibility: visible; transition: none; }
+#wait { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); width: min(220px, 50vw); height: 2px; margin-left: calc(min(220px, 50vw) / -2); border-radius: 1px; background: rgba(255,255,255,.28); overflow: hidden; opacity: 0; transition: opacity .6s; } #wait.on { opacity: 1; transition-delay: .8s; } #wait i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform .4s ease-out; }
+nav { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); display: flex; opacity: 0; visibility: hidden; transition: opacity .5s; text-shadow: 0 1px 12px rgba(14,22,46,.9); } nav.on { opacity: 1; visibility: visible; }
+nav button { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; font: inherit; color: inherit; opacity: .8; cursor: pointer; } nav button[aria-current] { opacity: 1; font-weight: 500; } nav button[aria-current] span { border-bottom: 1.5px solid #ff5a45; padding-bottom: 4px; } nav button:disabled { opacity: .36; cursor: default; } nav button:focus-visible { outline: 1px solid #fff; border-radius: 8px; }
+#end { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; background: radial-gradient(ellipse, rgba(14,22,46,.6), rgba(14,22,46,.36) 80%); opacity: 0; visibility: hidden; transition: opacity 1.2s; } #end.on { opacity: 1; visibility: visible; } #end h1 { margin: 0; font-weight: 200; font-size: clamp(40px, 6vw, 76px); letter-spacing: .3em; margin-right: -.3em; } #end p { margin: 0; letter-spacing: .1em; } #end button { min-height: 48px; padding: 0 24px; border: 0; background: none; font: inherit; color: inherit; letter-spacing: .12em; cursor: pointer; }
+</style>
+</head>
+<body>
+<iframe id="chapter" title="你的名字" allow="fullscreen; autoplay"></iframe>
+<img id="door" alt="">
+<div id="wait"><i></i></div>
+<nav id="nav"></nav>
+<div id="end"><h1 id="endName"></h1><p id="endSum"></p><button id="endAgain"></button></div>
+<script>
+const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new URLSearchParams(location.search);
+const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
+const SAY = { zh: { names: ['梦', '换', '别', '寻'], film: '你的名字', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream', 'Switch', 'Part', 'Search'], film: 'Your Name', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢', '替', '別', '探'], film: '君の名は', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
+const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
+let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, picture = null, tick = 0;
+document.title = SAY.film; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again;
+
+function go(n) {
+  now = n; S.at = n; S.reached = Math.max(S.reached, n); store.set(S); nav(false); $('end').classList.remove('on');
+  const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
+  $('wait').classList.add('on'); $('wait').firstChild.style.transform = 'scaleX(0)'; clearInterval(tick);
+  tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (m) $('wait').firstChild.style.transform = `scaleX(${m[1]})`; } catch { /* the frame is between two pages */ } }, 200);
+  $('chapter').contentWindow.location.replace(`ch${n}/index.html${q ? '?' + q : ''}`);
+}
+function nav(on) {
+  $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; b.disabled = i + 1 > S.reached; if (i + 1 === now) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (i + 1 !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(i + 1); } }; return b; }));
+}
+// what a chapter calls (shared/main.js)
+window.film = {
+  ready() { clearInterval(tick); $('wait').classList.remove('on'); $('door').classList.remove('on'); nav(true); $('chapter').contentWindow.focus(); },
+  title() { nav(true); }, playing() { nav(false); },
+  next(canvas, got) {
+    S.got[now] = got; store.set(S); const last = now === SAY.names.length;
+    if (last) { const all = Object.values(S.got); $('endSum').textContent = SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
+    canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1))); }, 'image/jpeg', 0.92);
+  },
+};
+$('endAgain').onclick = () => { $('door').removeAttribute('src'); $('door').classList.add('on'); go(1); };
+$('door').classList.add('on'); go(Math.min(4, Math.max(1, +Q.get('ch') || S.at)));
+</script>
+</body>
+</html>

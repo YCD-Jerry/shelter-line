@@ -115,13 +115,15 @@ function reset(cp) {
   stopTweens(); for (const _ of rewind.back()); culler.back(); newRun(cp); if (cp.b > START) world.skipTo(cp.b);
   C.f = null; for (let i = 0; i < 2; i++) { world.update(cp.b, 0, R.head); aim(cp.b, 1); } culler.again(); stream.back(cp.b); stream.floor = cp.b; renderer.shadowMap.needsUpdate = true;
 }
+// Played as one film, the page around this one (../index.html) carries the player from chapter to chapter; alone, nobody answers
+const film = (what, ...a) => { try { if (parent !== window && parent.film) { parent.film[what](...a); return true; } } catch { /* somebody else's page */ } return false; };
 const set = (s) => { state = s; since = performance.now(); };
 // After a fall the screen stays where it was: the place to go on from is put together behind the kept picture, which gives way
 // to it, softly, only when the player asks to go on
 let held = false, veil = 0, still = 0;
 const hold = () => { if (!held && state !== 'load') { post.keep(); held = true; still = 0; } }, release = () => { if (held) { held = false; veil = 1; } };
 function lift(dt) { if (veil <= 0) return; veil = Math.max(0, veil - dt / 0.35); if (veil > 0) post.show(post.kept, veil * veil * (3 - 2 * veil)); else post.drop(); }
-async function play() { set('starting'); holdB = null; ui.show('play'); await music.start(R.cp.b); set('play'); }
+async function play() { film('playing'); set('starting'); holdB = null; ui.show('play'); await music.start(R.cp.b); set('play'); }
 function pause() { if (state !== 'play') return; holdB = R.beat; music.stop(0.12); set('pause'); ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; const b = holdB; set('starting'); ui.show('play'); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
 function fall() {
@@ -131,7 +133,7 @@ function fall() {
 function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: AUTO }); }
 async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
 const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
-function home() { music.stop(0.3); hold(); reset(fresh()); release(); set('title'); ui.show('title'); }
+function home() { music.stop(0.3); hold(); reset(fresh()); release(); set('title'); ui.show('title'); film('title'); }
 
 // ---------------------------------------------------------------- the tap
 // A tap is judged at the moment the finger came down (the event's own time), against what was heard then, not at the next
@@ -175,7 +177,7 @@ function aim(b, dt) {
 }
 
 // ---------------------------------------------------------------- the frame
-let seen = performance.now(), fpsN = 0, fpsT = 0, fps = 0; const sunV = new THREE.Vector3();
+let over = false, seen = performance.now(), fpsN = 0, fpsT = 0, fps = 0; const sunV = new THREE.Vector3();
 const beatNow = (now) => { let b = music.beatAt(now) - music.latency / SPB; if (holdB !== null) { if (b < holdB) return holdB; holdB = null; } b = Math.max(R.cp.b, b); return holdAt !== null ? Math.min(b, holdAt) : b; };
 function draw(b, dt) {
   const L = world.look; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
@@ -188,11 +190,12 @@ function frame(now) {
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
   if (state === 'play' && gap > 700 && !AUTO) { pause(); return; }                // (the page was away: nobody can have played that)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); } }
-  else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; result(100, true); set('end'); }      // (the last picture is the player's for a moment, then come the numbers)
+  else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); draw(b, dt); lift(dt); guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
+  drawLine(); drawOther(b); aim(b, dt); draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
 // ---------------------------------------------------------------- hands
@@ -219,7 +222,7 @@ async function load() {
   stream = new Stream(renderer, culler, START, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(START, 0, R.head); aim(START, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
-  set('title'); ui.loading(1); canvas.classList.add('on'); requestAnimationFrame(frame); if (AUTO && (AT !== null || Q.has('go'))) play();
+  set('title'); ui.loading(1); canvas.classList.add('on'); if (film('ready')) document.body.classList.add('film'); requestAnimationFrame(frame); if (AUTO && (AT !== null || Q.has('go'))) play();
 }
 
 window.__review = {
