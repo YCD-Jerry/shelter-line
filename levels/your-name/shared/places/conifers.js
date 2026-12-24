@@ -70,22 +70,23 @@ void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPo
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf`;
 const DEPTH = new WeakMap(), HUE = { sugi: 0x2f6a48, matsu: 0x44793c };
-export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 1, flat = false } = {}) {
-  return once(['needles', kind, colour, snow, sway, flat].join(), () => {
-    const T = flat ? once('conifer pictures', () => [cutout(STAND, STAND_AT(STAND)), cutout(STAND_N, { ...STAND_AT(STAND_N), solid: true })]) : once('needle pictures', () => [cutout(NEEDLES, cells(NEEDLES)), cutout(NEEDLES_N, { ...cells(NEEDLES_N), solid: true })]), V = flat ? FLAT_V : LEAF_V, own = { tLf: { value: T[0] }, tLfN: { value: T[1] }, uLfC: { value: new THREE.Color(colour) }, uLfUp: { value: kind === 'sugi' ? 0.9 : 2.2 }, uLfT: LOOK.uLkT, uLfWind: LOOK.uLkWind, uLfSway: { value: sway }, uLfSnow: { value: snow }, uLfMoon: LOOK.uLkMoon };
+export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 1, flat = false, close = 0 } = {}) {
+  return once(['needles', kind, colour, snow, sway, flat, close].join(), () => {
+    const T = flat ? once('conifer pictures', () => [cutout(STAND, STAND_AT(STAND)), cutout(STAND_N, { ...STAND_AT(STAND_N), solid: true })]) : once('needle pictures', () => [cutout(NEEDLES, cells(NEEDLES)), cutout(NEEDLES_N, { ...cells(NEEDLES_N), solid: true })]), V = flat ? FLAT_V : LEAF_V, own = { tLf: { value: T[0] }, tLfN: { value: T[1] }, uLfC: { value: new THREE.Color(colour) }, uLfUp: { value: kind === 'sugi' ? 0.9 : 2.2 }, uLfT: LOOK.uLkT, uLfWind: LOOK.uLkWind, uLfSway: { value: sway }, uLfSnow: { value: snow }, uLfMoon: LOOK.uLkMoon, uLfClose: { value: close } };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: 0.01 }); m.alphaToCoverage = true;
     const vert = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform vec3 uLfC; uniform float uLfUp, uLfT, uLfSway; uniform vec2 uLfWind;`).replace('#include <beginnormal_vertex>', V + '\n vec3 objectNormal = lfO;').replace('#include <begin_vertex>', 'vec3 transformed = lfLocal;'); };
     // (written into the shader, not into the material's defines: those a copy of the material would lose. LOOK_ROCK: next to none of the bright edge that look.js gives to things)
-    m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform sampler2D tLf, tLfN; uniform float uLfSnow, uLfMoon;`)
+    m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform sampler2D tLf, tLfN; uniform float uLfSnow, uLfMoon, uLfClose;`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT)
       .replace('#include <map_fragment>', CUT + (flat ? '' : 'lfCut += 0.9 * smoothstep(7.5, 3.5, vViewPosition.z);') + /* glsl */`      // (close before the lens the tufts draw in, so that none lies over the line)
         float lfAl = clamp((lfA.a - lfCut) / max(fwidth(lfA.a), 0.04) + 0.5, 0.0, 1.0); if (lfAl < 0.10) discard; lfA.rgb /= max(lfA.a, 0.02);
-        vec3 lfN = texture2D(tLfN, vLfUv).rgb * 2.0 - 1.0; lfTone = clamp(lfA.r + (vLf.y - 0.5) * 0.7, 0.0, 1.0); float lfFar = clamp(log2(max(length(fwidth(vLfUv * vec2(1024.0, 512.0))), 1.0)) * 0.4, 0.0, 1.0); lfSky = ${flat ? 'lfA.g * 1.30' : 'mix(lfA.g * 1.30, 0.68, 0.35 * lfFar) * (0.20 + 0.80 * vLf.x)'}; lfThin = lfA.b; lfWood = 1.0 - smoothstep(0.10, 0.24, lfA.r);
+        vec3 lfN = texture2D(tLfN, vLfUv).rgb * 2.0 - 1.0; lfTone = clamp(lfA.r + (vLf.y - 0.5) * 0.7, 0.0, 1.0); float lfFar = clamp(log2(max(length(fwidth(vLfUv * vec2(1024.0, 512.0))), 1.0)) * 0.4, 0.0, 1.0); lfSky = ${flat ? 'lfA.g * 1.30' : 'mix(lfA.g * 1.30, 0.68, 0.35 * lfFar) * (0.20 + 0.80 * vLf.x)'}; lfThin = lfA.b; lfWood = 1.0 - smoothstep(0.10, 0.24, lfA.r);${flat ? ' float lfIn = mix(1.0, smoothstep(0.30, 0.92, vLfUv.y + 0.22 * (lfA.g - 0.45)), uLfClose); lfSky *= mix(0.30, 1.0, lfIn);      // (others stand round it: only its head is in the open)' : ''}
         vec3 lfNw = normalize(normalize(vLfS * lfN.x + vLfT * lfN.y + vLfF * lfN.z) * 0.70 + vLfO * 0.45); float lfOn = uLfSnow * smoothstep(0.15, 0.75, lfNw.y + (lfTone - 0.5) * 0.8) * smoothstep(0.2, 0.6, lfSky);
         diffuseColor = vec4(mix(mix(mix(vLfC * vec3(0.60, 0.84, 1.10), vLfC, 0.45 + 0.40 * lfTone), vec3(0.150, 0.116, 0.096), lfWood), vec3(0.86, 0.91, 1.0), lfOn), lfAl);`)
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(lfNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)'); };
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)')
+      .replace('#include <opaque_fragment>', (flat ? 'outgoingLight *= mix(vec3(0.30, 0.38, 0.48), vec3(1.0), lfIn);' : '') + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => flat ? 'needles far' : 'needles'; m.userData.leaf = true;
     // (what it gives to the shadow map turns toward the sun the same way)
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.vertexColors = true;
@@ -188,9 +189,9 @@ export function conifers(W, o, places, { shadow = false, hard = true } = {}) {
 
 // ---------------------------------------------------------------- far trees
 // one picture each, two triangles: for whatever stands more than some thirty metres away. The pictures are taken of the trees above (tex/src/conifers.html),
-// and lit the same way. which 0..1; bare: a cedar out of a wood, no boughs on its lower half. Give it to W.many(..., { shadow: false })
-export function farConifer(kind = 'sugi', which = 0, height = 20, { bare = false, colour = HUE[kind], snow = 0 } = {}) {
+// and lit the same way. which 0..1; bare: a cedar out of a wood, no boughs on its lower half; close: how closely others stand round it (0 it stands alone, 1 a thick wood: dark up to the head). Give it to W.many(..., { shadow: false })
+export function farConifer(kind = 'sugi', which = 0, height = 20, { bare = false, colour = HUE[kind], snow = 0, close = bare ? 0 : 0.7 } = {}) {
   const c = (kind === 'sugi' ? (bare ? 0 : 2) : 4) + which % 2, tall = STANDS.high[c], k = height / (tall - 0.8), h = tall * k, x0 = STANDS.at[c], x1 = STANDS.at[c + 1], w = h * (x1 - x0) / STANDS.h, e = 0.004;
   const g = once(['farconifer', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(x0, x1, lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
-  const o = new THREE.Group(), m = mesh(g, needleMat(kind, { colour, snow, flat: true }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far ' + kind; o.add(m); o.name = 'far ' + kind; return o;
+  const o = new THREE.Group(), m = mesh(g, needleMat(kind, { colour, snow, flat: true, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far ' + kind; o.add(m); o.name = 'far ' + kind; return o;
 }

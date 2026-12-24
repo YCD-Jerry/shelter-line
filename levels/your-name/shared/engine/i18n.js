@@ -24,6 +24,7 @@ const W = {
   measure: ['跟着点 8 下，自动测', 'Tap along 8 times to measure it'], measuring: ['听到“嘀”就点这里', 'Tap here on every beep'], few: ['没测准，再来一次', 'Not steady enough, try again'], measured: ['测好了：{v} 毫秒', 'Measured: {v} ms'],
   quality: ['画质', 'Picture'], auto: ['自动', 'Auto'], high: ['高', 'High'], low: ['低', 'Low'],
   demo:    ['自动播放', 'Auto play'], off: ['关', 'Off'], speed: ['速度', 'Speed'], demoDone: ['自动播放完了，这次不记成绩', 'Played by itself, so this run does not count'],
+  credits: ['非商业同人作品。原作是新海诚的电影《你的名字。》，歌曲来自 RADWIMPS。一部分街道用国土交通省的城市模型加工而成。出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成', 'A non-commercial fan work after the film Your Name. by Makoto Shinkai, with songs by RADWIMPS. Some streets are made from the city models of the Japanese land ministry. 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成'],
   guide:   ['引导线', 'Guide line'], calm: ['减少闪光', 'Fewer flashes'],
 };
 export let LANG = load('lang', null) || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en');

@@ -33,6 +33,7 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
   <div class="row"><span data-t="quality"></span><div class="seg" id="quality"><button data-v="auto" data-t="auto"></button><button data-v="high" data-t="high"></button><button data-v="low" data-t="low"></button></div></div>
   <div class="row"><span data-t="guide"></span><button id="guide" class="tog" data-label="guide"></button></div>
   <div class="row"><span data-t="calm"></span><button id="calm" class="tog" data-label="calm"></button></div>
+  <p class="note credits" data-t="credits"></p>
 </div></div>
 <button id="demoTag" data-label="speed" hidden></button>
 <button id="pauseBtn" data-label="pause"></button>
