@@ -319,6 +319,10 @@ W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours:
 
 `LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 倍数)` 让云在这几拍里跑得快。例子在 `places/day.js`。
 
+## 看图快一点
+
+网址加 `?only=112,130`：只搭这几拍用到的地方，别的都不搭，云端半分钟内出图（整章要一两分钟）。`node skills/dancing-line-fan-level/scripts/stills.cjs --url "http://localhost:8765/levels/your-name/ch4/?only=112,130" --beats 114,118 …`。只用来看，交之前还是要跑整章的检查。
+
 ## 用了别人的数据，要写出处
 
 `places/maps/` 里的楼来自国土交通省 PLATEAU 三维城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容：要写出处，并说明加工过。**凡是用了 `realtown.js` 或 `maps/` 的章节，游戏里的“关于”要有这一行：**

@@ -1,5 +1,5 @@
 // Another spring. The walk above the old moat: a low wall to lean on, and beyond it nothing in the way: a band of cherry trees
-// in full flower as wide as the picture, the orange train running through them along the water, and over it the city, blue and clear.
+// in full flower as wide as the picture, the orange train running through them along the water, and over it the towers of Shinjuku, blue and clear.
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, rng, METAL, PAINT as FLAT } from 'models/core.js';
 import { makeCherry, makeTree, makePlanter } from 'models/plants.js';
@@ -13,6 +13,10 @@ import { PAVING, towers, train, stripes } from 'places/city.js';
 import { crowd } from 'places/folk.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
+import { realtown } from 'places/realtown.js';
+import { HOUSES } from 'places/maps/gyoen.js';
+import { poseAt, focusAt } from 'engine/camera.js';
+import { yAt } from 'engine/path.js';
 
 // petals on the stones: thick along the foot of the wall, thinner towards us, blown into drifts; near by one sees each of them
 const FALLEN = (at, wall) => { const o = at(0, wall), q = at(0, 0), f = (x) => x.toFixed(4), dx = (o.x - q.x) / wall, dz = (o.z - q.z) / wall; return `{ float off = dot(vec2(${f(o.x)}, ${f(o.z)}) + 500.0 - p, vec2(${f(dx)}, ${f(dz)})), near = exp(-max(off, 0.0) * 0.42), blown = gN(p * 0.16 + 5.0) * 0.6 + gN(p * 0.62) * 0.4;
@@ -32,8 +36,9 @@ export function* blossom(W, B0, B1, { seed = 19 } = {}) {
     W.many(makeTree({ seed: 4, height: 6.4, leaf: 0x7aa24e, far: true }), G); } yield;
   // old trees right behind the wall, their boughs out over the walk; between them it stays open to the city
   { const strip = flat(WALL + 0.4, WALL + 6, 0.35, bank, 'the strip behind the wall'); strip.receiveShadow = true; const P = []; for (let u = -52, i = 0; u < Z - 40; u += i % 2 ? 27 : 13, i++) { const q = at(u + r() * 3, WALL + 2.4 + r() * 1.2); P.push([q.x, 0.3, q.z, r() * TAU, 1.5 + r() * 0.35]); } for (const j of [0, 1]) W.many(makeCherry({ seed: 7 + j * 2, far: true }), P.filter((_, i) => i % 2 === j)); } yield;
-  // the city over it: low roofs first, then the tall ones, close together in two knots with sky between them
-  { const T = [], far = (u, s, w, h) => { const q = at(u, s); T.push([q.x, q.z, w, w * 0.9, h - LOW, RY, LOW]); }; for (let u = A - 40; u < Z + 60; u += 13) far(u + r() * 5, W1 + 64 + r() * 10, 11 + r() * 8, 6 + r() * 9); for (let i = 0; i < 90; i++) far(A - 80 + r() * (LONG + 200), W1 + 84 + r() * 70, 13 + r() * 9, 10 + r() * 20); for (const [c, n] of [[-20, 12], [len + 34, 15], [len + 120, 12]]) for (let i = 0; i < n; i++) far(c + (r() + r() - 1) * 44, W1 + 110 + r() * 60, 13 + r() * 8, 34 + r() * 44); towers(W, T, { lit: 0.02, seed, shadow: false, name: 'the city over the trees' }); }
+  // the city over it: low roofs first, then the towers of Shinjuku as they really stand (realtown.js)
+  { const T = [], far = (u, s, w, h) => { const q = at(u, s); T.push([q.x, q.z, w, w * 0.9, h - LOW, RY, LOW]); }; for (let u = A - 40; u < Z + 60; u += 13) far(u + r() * 5, W1 + 64 + r() * 10, 11 + r() * 8, 5 + r() * 7); for (let i = 0; i < 90; i++) far(A - 80 + r() * (LONG + 200), W1 + 84 + r() * 40, 13 + r() * 9, 7 + r() * 9); towers(W, T, { lit: 0.02, seed, shadow: false, name: 'the city over the trees' }); }
+  { const mb = (B0 + B1) / 2, P = poseAt(focusAt(mb, false), yAt(mb), mb, false).p, o = at(0, 0), q = at(0, 1); realtown(W, HOUSES, { eye: { x: P[0], y: P[1], z: P[2] }, up: 24, bearing: 283, ahead: [q.x - o.x, q.z - o.z], lit: 0.02, air: 0.6, seed }); } yield;
   // on the walk: lamps, benches, boxes with flowers, few people
   const free = (u, s, o) => { const q = at(u, s); return W.gap(q.x, q.z) > 2.6 && W.clear(q.x, q.z, o) ? q : null; }; for (let u = -30, i = 0; u < len + 80; u += 24, i++) { if (free(u, -NEAR - 1.2, { hw: 0.5, H: 6 })) put(makeStreetLamp({}), u, -NEAR - 1.2, 0, -PI / 2, { solid: true }); if (free(u + 11, WALL - 2.2, { hw: 1.6, hd: 0.8, H: 2 })) put(makeBench({ seed: i }), u + 11, WALL - 1.9, 0, PI / 2, { solid: true }); }
   { const L = []; for (let i = 0; i < 60 && L.length < 13; i++) { const u = -30 + r() * (len + 90), s = r() < 0.6 ? WALL - 1.5 : -NEAR - 1 - r() * 3, q = free(u, s, { hw: 0.6, H: 3.4 }); if (q && !L.some((f) => Math.hypot(f[0] - q.x, f[1] - q.z) < 5)) L.push([q.x, q.z, s > 0 ? RY - PI / 2 + (r() - 0.5) : RY + (r() < 0.5 ? 0 : PI), s > 0 ? 0 : 0.8, 0.86]); } crowd(W, L, { seed, wear: 'town' }); }
