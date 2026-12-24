@@ -1,7 +1,7 @@
 // Where chapter 2 goes, in the beats of the chart (STORY.md). The places themselves stand in shared/places/; here is only
 // the order, the hour, and the red cord, which lies nowhere but on the way one has to go.
 import * as THREE from 'three';
-import { mesh, once, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
+import { mesh, once, held, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
 import { posAt, P } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { home } from './p_home.js';
@@ -43,7 +43,7 @@ const [EV, EVLOOK] = light.evening, LILAC = [{ ...EV, con: 1.05, sun: { ...EV.su
 const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 // falling: night over a sea of cloud
 const [DOWN, DOWNLOOK] = light.fall, FALLING = { ...DOWN, exposure: 1.1, hemi: 0.95, fog: [90, 600], film: { ...DOWN.film, zen: 0x0a1348, mid: 0x27348a, hor: 0x9a6cb4, lit: 0x9a94d8, sh: 0x2e3478, star: 1, cum: 0.9, high: 0.7, deck: 0.8 } };
-const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.6 } }, light.room[1]];      // the desk: lamplight and morning at once
+const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 const HILL = 16;                                                            // every time the same town (seed)
 
 // a length of the cord on the way itself, beside the line, from beat a to beat b: it goes round the corners with it
@@ -89,9 +89,16 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...light.cityDawn], [36, ...light.cityDawn], [42, ...light.noon]], function* (W) { yield* signals(W, T.CITY, T.BACK + 2, { time: 'dawn', cross: 0.6 }); stand(W, taki({ pose: 'up' }), { b: 46, x: 0.2, head: 0.2, foot: 0.95, face: 'right' }); }, { early: 1 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2, { diary: false, leave: -4 }); W.root.children.filter(o => o.name === 'red cord' || o.name === 'cord').forEach(o => { o.visible = false; }); stand(W, taki({ pose: 'stand' }), { b: 62.4, x: 0.2, head: 0.24, foot: 0.96, face: 'right' }); }),
+  place('commute', T.BACK, [[T.BACK, { ...light.morning[0], fog: [45, 330], air: 0xd6e6f0 }, light.morning[1]]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2, { diary: false, leave: -4 }); W.root.children.filter(o => o.name === 'red cord' || o.name === 'cord').forEach(o => { o.visible = false; }); stand(W, taki({ pose: 'stand' }), { b: 62.4, x: 0.2, head: 0.24, foot: 0.96, face: 'right' }); }),
   // what they write to each other
-  place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { yield* notes(W, T.NOTES, T.LAKE1); stand(W, taki({ pose: 'grab' }), { b: 80, x: 0.17, head: 0.22, foot: 0.95, face: 'right' }); stand(W, mitsuha({ pose: 'wave' }), { b: 80, x: 0.84, head: 0.24, foot: 0.93, face: 'left' }); }, { early: 1 }),
+  place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
+    // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
+    // (upright the picture is narrow: smaller, and closer together)
+    const she = mitsuha({ pose: 'stand', faces: ['call', 'closed'] }), he = taki({ pose: 'stand', faces: ['call', 'closed'] }), lay = held({ tall: null });
+    const put = (o, s, ry, size, y) => { const q = at(T.LAKE1 + 10, s); o.scale.setScalar(size); o.position.set(q.x, y, q.z); o.rotation.y = RY + Math.PI + ry; };
+    for (const o of [she, he]) { W.add(o, 0, 0); o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); }
+    W.each(b => { const tall = innerHeight > innerWidth; if (lay.tall !== tall) { lay.tall = tall; if (tall) { put(she, 41, -0.2, 72, -84); put(he, 1, 0.05, 66, -84); } else { put(she, 66, -0.3, 103, -114); put(he, -14, -0.2, 92, -110); } }
+      she.userData.face(b > 75 && b < 79.6 || b > 83.6 ? 'call' : 'calm', b); he.userData.face(b > 79.6 ? 'call' : 'calm', b); }); }, { early: 1 }),
   // the refrain: a day by her lake, a day in his city, and again, quicker and quicker, till evening comes to both
   place('lake1', T.LAKE1, [[T.LAKE1, ...light.morning]], (W) => town(W, T.LAKE1, T.CITY1 + 2, { time: 'morning', seed: HILL }), { early: 1 }),
   place('city1', T.CITY1, [[T.CITY1, ...light.noon]], (W) => shinjuku(W, T.CITY1, T.LAKE2 + 2, { time: 'day', gate: 0.95 }), { early: 1 }),
