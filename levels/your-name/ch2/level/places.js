@@ -28,7 +28,7 @@ import { glass } from './glass.js';
 import { lastsky } from './lastsky.js';
 import { sew } from './sew.js';
 import { gym } from './gym.js';
-import { notes } from './notes.js';
+import { notes, NOTED } from './notes.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
 import { schoolroof } from 'places/schoolroof.js';
 import { way } from 'places/way.js';
@@ -71,7 +71,7 @@ export const PLACES = [
   // the train she takes is the wrong one
   place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
-  place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
+  place('notes', T.NOTES, [[T.NOTES, ...NOTED]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
     // (upright the picture is narrow: smaller, and closer together)
     const she = mitsuha({ pose: 'phone', faces: ['shout', 'closed'] }), he = taki({ pose: 'phone', faces: ['shout', 'closed'] }), lay = held({ tall: null });
