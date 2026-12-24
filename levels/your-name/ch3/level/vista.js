@@ -7,6 +7,7 @@
 //     at       { round, side, warm }: this stretch lies on the shore of the one Itomori (itomori.js), `round` degrees round its lake (-90: the lane,
 //              0: the bluff, 90: the far shore, 180: where it comes down), `side` 1 with the water on the right. Beyond some fifty metres
 //              everything is the town's own land then: hills, woods, houses, the round water. C.hit: where the piece comes down
+//              or { s, r, up, bear }: anywhere else on that map, `up` the height there of the way, `bear` 0 along the lane, 90 down to the lake
 //     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
 import * as THREE from 'three';
 import { mesh, once, held, glow, Kit, craft, box, PAINT } from 'models/core.js';
@@ -33,7 +34,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   const brim = (x, z) => smooth((Math.min(x - x0, x0 + S - x, z - z0, z0 + S - z) - 2) / 26);
   // on the real shore: the road is a rigid piece beside the round water, and from some thirty metres on its own bank goes over into the land there
   let F = null; const past = (x, z) => { for (const [m, s] of ends) { const a = ((x - m.x) * m.dx + (z - m.z) * m.dz) * s; if (a > 0) return a; } return 0; }, off = (x, z) => { const q = side(x, z); return Math.hypot(Math.min(Math.abs(q.r), q.d ?? 1e9), past(x, z)); };
-  if (at) { const f = at.round * PI / 180, R = MAP.lake.R + (at.out ?? 4), a = L.mid(b0), e = L.mid(b1), way = Math.atan2(e.z - a.z, e.x - a.x); F = yield* spot((a.x + e.x) / 2, (a.z + e.z) / 2, { s: MAP.lake.s + Math.cos(f) * R, r: MAP.lake.r + Math.sin(f) * R, up: MAP.lake.y - lake, way, bear: f + at.side * PI / 2, off }); yield; }
+  if (at) { const f = (at.round ?? 0) * PI / 180, R = MAP.lake.R + (at.out ?? 4), a = L.mid(b0), e = L.mid(b1), way = Math.atan2(e.z - a.z, e.x - a.x); F = yield* spot((a.x + e.x) / 2, (a.z + e.z) / 2, at.bear != null ? { s: at.s, r: at.r, up: at.up, way, bear: at.bear * PI / 180, off } : { s: MAP.lake.s + Math.cos(f) * R, r: MAP.lake.r + Math.sin(f) * R, up: MAP.lake.y - lake, way, bear: f + at.side * PI / 2, off }); yield; }
   const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
   let seen;
@@ -51,7 +52,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   if (lawn) { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
     grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone: (x, z, c) => col(x, z, c), h: H, kinds: [[1.3, 0.9], [1.3, 1.6]], bright: 1.8, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < lawn[0] || a > lawn[1] || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2.4) return 0; const n = wave(x, z, 0.23, 2); return n < 0.36 ? 0 : n < 0.62 ? 1 : 2; } }); yield; }
   // where the piece comes down, as high as the hills behind that place reach from here: over them it is always seen
-  let hit = null; if (F) { const c = F.rigid(MAP.second.s, MAP.second.r), D = Math.hypot(c.x - MID.x, c.z - MID.z); let e = 0; for (let d = 90; d < 1700; d += 12) for (const t of [-0.05, 0, 0.05]) { const a = Math.atan2(c.z - MID.z, c.x - MID.x) + t; e = Math.max(e, (F.h(MID.x + Math.cos(a) * d, MID.z + Math.sin(a) * d) + 24) / d); } hit = [c.x, e * D, c.z]; }
+  let hit = null; if (F) { const c = F.rigid(MAP.second.s, MAP.second.r); let y = 0; for (const b of [b0, (b0 + b1) / 2, b1]) { const m = L.mid(b), D = Math.hypot(c.x - m.x, c.z - m.z), a = Math.atan2(c.z - m.z, c.x - m.x); for (let d = 90; d < 1700; d += 14) for (const t of [-0.2, -0.1, 0, 0.1, 0.2]) y = Math.max(y, (F.h(m.x + Math.cos(a + t) * d, m.z + Math.sin(a + t) * d) + 24) / d * D * (b === b1 ? 0.7 : 0.85)); } hit = [c.x, y, c.z]; }
   return { L, H, r, MID, side, S, seen, F, hit };
 }
 

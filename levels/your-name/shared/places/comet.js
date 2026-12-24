@@ -43,7 +43,9 @@ export function falling(W, { from, hit, to, over = 0.06, start = [0.085, -0.012]
     // (from one laying-out to the next it is carried over in two beats)
     const c = look(b, cam); if (!c) { P.w = 0; return; } const e = look(b - 2, cam); if (e) { let k = 0; for (let i = 0; i < 4; i++) { const q = look(b - 2 + (i + 0.5) / 2, cam); k += Math.abs(turn(q[0] - c[0])) < 1e-4 ? 0.25 : 0; } k = k * k * (3 - 2 * k); c[0] = e[0] + turn(c[0] - e[0]) * k; c[1] = e[1] + (c[1] - e[1]) * k; }
     st.on = true; const h = SKY.cHead.value, l = SKY.cDir.value.length(), u = clamp((b - from) / (hit - from)), k = u ** curve, a0 = h.x + start[0] * l * C.y / Math.cos(h.y), e0 = h.y + start[1] * l * C.y;
-    P.set(a0 + turn(c[0] - a0) * k, e0 + (c[1] - e0) * k, 1 + grow * k, 1); });
+    P.set(a0 + turn(c[0] - a0) * k, e0 + (c[1] - e0) * u ** (curve * 2), 1 + grow * k, 1);
+    // (a phone held upright sees only a narrow strip of sky: if the piece would stand a little outside, it stands at the edge of the picture)
+    if (cam.aspect < 1) { cam.getWorldDirection(v); const w = 0.74 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect), d = turn(P.x - Math.atan2(v.z, v.x)), o = Math.abs(d) - w; if (o > 0) P.x -= Math.sign(d) * o * (1 - smooth((o - 0.8) / 0.4)); } });
 }
 export function comet(W, { come, split = 1e9, hit = 1e9, gone = 1e9, head = HEAD, drift = DRIFT, dir = [0.62, 0.78], size = 1, to = null, over = 0.06 } = {}) {
   if (typeof drift === 'number') drift = [drift, 0];

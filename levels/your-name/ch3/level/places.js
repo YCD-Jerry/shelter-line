@@ -56,8 +56,8 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
 // where it stands in every place: over the way, a little to the right, so that the lake has it too
 // The red piece goes to the town, seen from every place of this chapter: AIMS says for each where that is (from which beat, the point).
 // The road round the lake is one road: from the far shore, the town over the water on the right, on round it until the town lies ahead
-const AIMS = [[STREET, [0.93, 0.27]], [TOWN, [0.80, 0.30]]], aim = (b, C) => { if (C?.hit) AIMS.push([b, C.hit]); return C; };
-const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.30, 0.6], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [193, 0.90, 0.315, 1.35], [228, 0.92, 0.32, 1.45], [266, 0.90, 0.30, 1.25], [304, 0.92, 0.31, 1.3], [316, 0.76, 0.315, 1.35], [340, 0.86, 0.32, 1.4], [358, 0.88, 0.30, 1.5], [408, 0.8, 0.19, 1.6], [456, 0.86, 0.22, 1.9]] };
+const AIMS = [[STREET, [0.93, 0.27]], [TOWN, [1.04, 0.27]]], aim = (b, C) => { if (C?.hit) AIMS.push([b, C.hit]); return C; };
+const COMET = { to: AIMS, from: 14, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[14, 1.72, 0.30, 0.16], [57, 1.72, 0.30, 0.19], [69, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.72, 0.33, 0.6], [138, 0.8, 0.34, 0.75], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [193, 0.90, 0.36, 1.35], [228, 0.92, 0.36, 1.45], [266, 0.90, 0.30, 1.25], [304, 0.92, 0.33, 1.3], [316, 0.80, 0.37, 1.35], [340, 0.90, 0.38, 1.4], [358, 0.88, 0.32, 1.5], [408, 0.84, 0.31, 1.55], [440, 1.0, 0.33, 1.6], [456, 1.06, 0.34, 1.7]] };
 
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
@@ -118,9 +118,9 @@ export const PLACES = [
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
-    *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM }); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
+    *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
-      { const p = posAt(STRIKE + 1), a = 2.3; strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
+      strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
   // morning, the empty edge once more: he stands there far off, looks at his hand, and nothing is written in it
   { id: 'dawn', from: BLANK, early: 0.5, keys: [[BLANK, ...light.brink]],
     *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); both(W); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, foot: 0.68, face: 'left', ground: R?.H }); } },

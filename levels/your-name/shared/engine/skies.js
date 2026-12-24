@@ -105,9 +105,10 @@ void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open
   // the piece: it came out of the comet itself. Its tail is the comet's own as far back as where the two came apart (sb), and only
   // from there it leaves, slowly first, bending down to the piece: one line that forks, never two that cross
   if (skCo.y > 0.001 && skPc.w > 0.5) {
-    // it goes to a place on the ground: a line that leaves the comet's own tail along it, bends, and comes down straight; the nearer the bigger
+    // it goes to a place on the ground: a line that leaves the comet's own tail along it, bends, and comes down straight; the nearer the bigger.
+    // (it leaves the tail behind where the piece stands now, never before it: a falling thing does not come round from below)
     float cp = cos(skPc.y), g = min(1.0, skCo.y * 3.0), z = skPc.z / length(skCd); vec3 pd = vec3(cos(skPc.x) * cp, sin(skPc.y), sin(skPc.x) * cp); float hp = max(dot(pd, vec3(ca * ce, se, sa * ce)), 0.12); vec2 pq = vec2(pd.z * ca - pd.x * sa, pd.y * ce - (pd.x * ca + pd.z * sa) * se) / (hp * length(skCd)), P = vec2(dot(pq, u), dot(pq, v));
-    float sb = 0.05 + 0.18 * skCo.y + 0.30 * skCo.z, bb = 1.0 + 0.5 * sb; vec2 X = vec2(s, w) - P, c0 = vec2(sb, -0.30 * sb * sb / bb) - P, m = normalize(vec2(1.0, -0.30 * (2.0 * sb + 0.5 * sb * sb) / (bb * bb))); float l = max(length(c0), 1e-4); c0 /= l;
+    float px0 = max(P.x, 0.0), sb = max(0.05 + 0.18 * skCo.y + 0.30 * skCo.z, P.x + 0.30 * max(0.0, -0.30 * px0 * px0 / (1.0 + 0.5 * px0) - P.y)), bb = 1.0 + 0.5 * sb; vec2 X = vec2(s, w) - P, c0 = vec2(sb, -0.30 * sb * sb / bb) - P, m = normalize(vec2(1.0, -0.30 * (2.0 * sb + 0.5 * sb * sb) / (bb * bb))); float l = max(length(c0), 1e-4); c0 /= l;
     float t = dot(X, c0) / l, tn = clamp((c0.x * m.y - c0.y * m.x) / max(dot(c0, m), 0.30), -1.3, 1.3), y = abs(dot(X, vec2(-c0.y, c0.x)) - l * tn * (t * t * t - t * t)) / sqrt(1.0 + tn * tn * (3.0 * t * t - 2.0 * t) * (3.0 * t * t - 2.0 * t)), f1 = 1.0 - clamp(t, 0.0, 1.0), r = length(X), wd = (0.0012 + 0.0016 * f1) * z;
     a += g * step(0.0, t) * (1.0 - smoothstep(0.72, 1.0, t)) * (mix(vec3(0.16, 0.42, 1.35), vec3(1.9, 0.52, 0.46), smoothstep(0.45, 1.0, f1)) * exp(-y / max(px, wd)) * 1.5 + vec3(1.0, 0.14, 0.10) * exp(-y / (0.0055 * z)) * f1 * f1 * f1 * 0.8);
     float cr = texture2D(skN, X * 9.0 / z + 0.4).b; a += g * (vec3(2.4, 0.95, 0.70) * exp(-r / (0.0040 * z)) * (0.8 + 0.8 * cr) * 2.2 + vec3(0.85, 0.12, 0.09) * exp(-r / (0.015 * z)) * 0.6);
