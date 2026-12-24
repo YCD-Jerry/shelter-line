@@ -6,11 +6,14 @@
 //   clouds heaps LIST W H LOW HIGH OUT   heaps that stand on the horizon: a strip that runs 120 degrees round the sky and joins itself at its ends, from LOW to HIGH degrees
 //   clouds over LIST W H OUT             a broken layer over us, as wide, 3..63 degrees high
 //   clouds ice N OUT                     threads of ice, a square that tiles
+//   clouds sea N OUT                     the top of a sea of cloud from above, a square that tiles
+//   clouds puffs LIST N OUT              heaps and scraps by themselves, seen from the side: eight squares of N, four in a row
 // LIST for heaps, one a line: kind (tower fair bank rag)  azimuth  distance  foot  width  height  depth  seed  turn
+// LIST for puffs, one a line: kind (tower fair rag head wisp)  width  height  depth  seed
 // LIST for over, one field a line: azimuth  distance  half its length  half its width  how it lies  turn           degrees and metres
 // (turn: 1 the first to come when a clear sky fills, 0 the last)
 // OUT: raw bytes, seven planes one after the other, top row first: how much cloud, light from above, from the right, from the
-// left, from behind it, from the viewer's side (over: empty), its turn. QUICK=1 before the command: a coarse draft
+// left, from behind it, from the viewer's side (over: empty; puffs: from below), its turn. QUICK=1 before the command: a coarse draft
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -88,7 +91,7 @@ static void noises() { billows(B1, 4, 11); billows(B2, 9, 23); soft(S1, 4, 3, 5)
 static inline V turn(V p, F c, F s, F d, F t) { V q = {c * p.x - s * p.z, p.y, s * p.x + c * p.z}; return {q.x, d * q.y - t * q.z, t * q.y + d * q.z}; }
 
 // ---------------------------------------------------------------- one heap
-enum { TOWER, FAIR, BANK, RAG };
+enum { TOWER, FAIR, BANK, RAG, HEAD, WISP };      // (head: round all over, what stands out of a sea of cloud; wisp: torn, blown thin; both without a foot)
 struct Heap { int kind; F az, dist, base, w, h, d; uint32_t seed; F turn; };
 struct Ball { V c; F r; };
 // lobes on lobes: a few turrets over a wide foot, the tallest near the middle, each narrower towards its head; bulges on each of
@@ -98,7 +101,14 @@ static vector<Ball> grow(const Heap& q, F wide) {
   auto bulge = [&](const vector<Ball>& from, int n, F lo, F hi, F up, vector<Ball>& out) {
     for (auto& a : from) for (int i = 0; i < n; i++) { F t = r() * 2 * PI, y = mixf(-0.30f, 1, powf(r(), up)), s = sqrtf(max(0.0f, 1 - y * y)), R = a.r * r.in(lo, hi); out.push_back({a.c + V{cosf(t) * s, y, sinf(t) * s} * (a.r * 0.84f), R}); }
   };
-  if (q.kind == RAG) {
+  if (q.kind == HEAD) {
+    const F peak = r.in(-0.16f, 0.16f); A.push_back({{peak * w * 0.4f, q.h * 0.34f, 0}, q.h * 0.38f});
+    for (int i = 0, n = 13; i < n; i++) { const F u = clampf((i + r()) / n - 0.5f, -0.46f, 0.46f), e = powf(max(0.0f, 1 - powf(fabsf(u - peak) / 0.62f, 1.4f)), 0.8f), R = q.h * r.in(0.17f, 0.30f) * (0.55f + 0.45f * e); A.push_back({{u * w * 0.80f, max(R * 0.4f, q.h * (0.10f + (0.72f - 0.30f * r()) * e) - R * 0.5f), r.bell() * 0.36f * d}, R}); if (i % 2) A.push_back({{u * w * 0.84f, q.h * 0.16f, r.bell() * 0.42f * d}, q.h * r.in(0.20f, 0.30f)}); }
+    bulge(A, 7, 0.30f, 0.56f, 0.75f, C); bulge(C, 4, 0.30f, 0.54f, 0.75f, D);
+  } else if (q.kind == WISP) {
+    const F lean = r.in(-0.30f, 0.30f); for (int i = 0, n = 9 + r() * 5; i < n; i++) { const F u = r.in(-0.5f, 0.5f), e = sqrtf(max(0.04f, 1 - 4 * u * u)), R = q.h * r.in(0.13f, 0.30f) * (0.4f + 0.6f * e); A.push_back({{u * w * 0.88f, q.h * (0.5f + lean * u * 1.6f + 0.42f * (r() - 0.5f) * e), r.bell() * 0.40f * d}, R}); }
+    bulge(A, 5, 0.30f, 0.62f, 1.0f, C); bulge(C, 3, 0.30f, 0.56f, 1.0f, D);
+  } else if (q.kind == RAG) {
     for (int i = 0, n = 5 + r() * 4; i < n; i++) { F x = r.bell() * 0.46f * w, e = sqrtf(max(0.05f, 1 - powf(2 * x / w, 2))), R = q.h * r.in(0.30f, 0.56f) * e; A.push_back({{x, R * r.in(0.5f, 0.9f), r.bell() * 0.42f * d}, R}); }
     bulge(A, 5, 0.36f, 0.62f, 0.9f, C); bulge(C, 3, 0.34f, 0.56f, 0.9f, D);
   } else if (q.kind == BANK) {
@@ -132,55 +142,61 @@ struct Body {
   Heap q; Grid sdf; F lam, amp, edge, sigma, reach, wide; V shift;
   explicit Body(const Heap& h) : q(h), wide(h.kind == BANK ? 2.4f : 1) {
     auto L = grow(q, wide); Rng r(q.seed + 99); shift = {r() * 7, r() * 7, r() * 7}; F big = 0; for (auto& b : L) big = max(big, b.r);
-    lam = q.kind == TOWER ? q.w * 0.155f : q.kind == FAIR ? q.w * 0.24f : q.h * 0.72f;                       // how wide the largest bulges are, how far they stand out,
-    amp = lam * (q.kind == RAG ? 0.42f : q.kind == BANK ? 0.30f : 0.25f);
-    edge = max(q.dist * 0.0014f, lam * (q.kind == RAG ? 0.16f : q.kind == BANK ? 0.070f : 0.035f));          // and over how many metres the cloud begins
+    lam = q.kind == TOWER ? q.w * 0.155f : q.kind == FAIR ? q.w * 0.24f : q.kind == HEAD ? q.w * 0.22f : q.kind == WISP ? q.w * 0.26f : q.h * 0.72f;                       // how wide the largest bulges are, how far they stand out,
+    amp = lam * (q.kind == WISP ? 0.62f : q.kind == RAG ? 0.42f : q.kind == BANK ? 0.30f : 0.25f);
+    edge = max(q.dist * 0.0014f, lam * (q.kind == WISP ? 0.20f : q.kind == HEAD ? 0.085f : q.kind == RAG ? 0.16f : q.kind == BANK ? 0.070f : 0.035f));          // and over how many metres the cloud begins
     sigma = 1.5f / edge; reach = amp * 1.3f; V lo = {1e9, 1e9, 1e9}, hi = {-1e9, -1e9, -1e9};
-    for (auto& b : L) { lo = {min(lo.x, (b.c.x - b.r) * wide), 0, min(lo.z, (b.c.z - b.r) * wide)}; hi = {max(hi.x, (b.c.x + b.r) * wide), max(hi.y, b.c.y + b.r), max(hi.z, (b.c.z + b.r) * wide)}; }
-    F pad = reach + edge * 2, k = big * 0.05f; lo = {lo.x - pad, -pad * 0.6f, lo.z - pad}; hi = hi + V{pad, pad, pad}; sdf.make(lo, hi, max(hi.x - lo.x, max(hi.y - lo.y, hi.z - lo.z)) / 190);
+    for (auto& b : L) { lo = {min(lo.x, (b.c.x - b.r) * wide), loose() ? min(lo.y, b.c.y - b.r) : 0, min(lo.z, (b.c.z - b.r) * wide)}; hi = {max(hi.x, (b.c.x + b.r) * wide), max(hi.y, b.c.y + b.r), max(hi.z, (b.c.z + b.r) * wide)}; }
+    F pad = reach + edge * 2, k = big * 0.05f; lo = {lo.x - pad, loose() ? lo.y - pad : -pad * 0.6f, lo.z - pad}; hi = hi + V{pad, pad, pad}; sdf.make(lo, hi, max(hi.x - lo.x, max(hi.y - lo.y, hi.z - lo.z)) / 190);
 #pragma omp parallel for schedule(dynamic)
     for (int z = 0; z < sdf.nz; z++) for (int y = 0; y < sdf.ny; y++) for (int x = 0; x < sdf.nx; x++) {
       V p = sdf.pos(x, y, z); p.x /= wide; p.z /= wide; F e = 1e9; for (auto& b : L) { F t = len(p - b.c) - b.r; if (t < e + k) { F h = max(k - fabsf(t - e), 0.0f) / k; e = min(t, e) - h * h * k * 0.25f; } } sdf.d[sdf.id(x, y, z)] = e;
     }
   }
+  bool loose() const { return q.kind == HEAD || q.kind == WISP; }
   // how thick the cloud is at a place: 0 outside, sigma inside
   F dens(V p, bool fine = true) const {
     F e = sdf.at(p); if (e > reach) return 0;
-    F up = smooth(0.02f, 0.22f, p.y / q.h); V a = V{p.x / sqrtf(wide), p.y, p.z / sqrtf(wide)} * (1 / (lam * 4)) + shift, m = a * 0.9f, b = a + V{S1.at(m), S1.at(m + V{0.31f, 0.70f, 0.12f}), S1.at(m + V{0.63f, 0.20f, 0.81f})} * 0.055f;
+    F up = q.kind == HEAD ? 1 : q.kind == WISP ? 0.6f : smooth(0.02f, 0.22f, p.y / q.h); V a = V{p.x / sqrtf(wide), p.y, p.z / sqrtf(wide)} * (1 / (lam * 4)) + shift, m = a * 0.9f, b = a + V{S1.at(m), S1.at(m + V{0.31f, 0.70f, 0.12f}), S1.at(m + V{0.63f, 0.20f, 0.81f})} * 0.055f;
     F n = 0.56f * (B1.at(b) - 0.52f) + 0.29f * (B2.at(turn(b, 0.825f, 0.565f, 0.921f, 0.389f) * 1.13f) - 0.52f), k = amp * 1.75f * (0.45f + 0.55f * up); if (e - k * (n + 0.16f) > edge * 4) return 0;
     n += 0.155f * (B2.at(turn(b, -0.323f, 0.946f, 0.622f, 0.783f) * 2.43f) - 0.52f); if (fine) n += 0.085f * (B2.at(turn(b, 0.622f, 0.783f, -0.505f, 0.863f) * 5.3f) - 0.52f) + 0.045f * (B2.at(turn(b, -0.904f, 0.427f, 0.267f, 0.964f) * 11.7f) - 0.52f);
     F rag = S2.at(a * 1.7f), w = q.kind == RAG ? 1 : 0.30f + 0.70f * (1 - up), s = e - k * n + w * amp * 0.45f * rag;
-    s = max(s, amp * (q.kind == RAG ? 0.6f : 0.26f) * (S2.at({a.x * 0.6f, 0.4f, a.z * 0.6f}) + 0.45f) - p.y);          // (a flat foot, a little uneven)
-    F over = edge * (1 + 1.1f * (1 - up) + (q.kind == RAG ? 2 : 0) + 1.5f * max(0.0f, rag)); return clampf(-s / over) * sigma;
+    if (!loose()) s = max(s, amp * (q.kind == RAG ? 0.6f : 0.26f) * (S2.at({a.x * 0.6f, 0.4f, a.z * 0.6f}) + 0.45f) - p.y);          // (a flat foot, a little uneven)
+    F over = edge * (1 + 1.1f * (1 - up) + (q.kind == RAG ? 2 : q.kind == WISP ? 1.5f : q.kind == HEAD ? 0.4f : 0) + (q.kind == WISP ? 4.0f : 1.5f) * max(0.0f, rag)); return clampf(-s / over) * sigma;
   }
 };
 
 // ---------------------------------------------------------------- light, sent through from five sides
 struct Light {
   Grid g; array<vector<F>, 5> T;
-  Light(const Body& B) {
+  Light(const Body& B, bool low = false) {
     const Grid& s = B.sdf; g.make(s.o, s.pos(s.nx - 1, s.ny - 1, s.nz - 1), max(s.s * 0.8f, B.q.dist * 0.0011f));
 #pragma omp parallel for schedule(dynamic)
     for (int k = 0; k < g.nz; k++) for (int j = 0; j < g.ny; j++) for (int i = 0; i < g.nx; i++) g.d[g.id(i, j, k)] = B.dens(g.pos(i, j, k), false) * g.s;
-    light(T, g, max(1, (int)(B.lam * 0.16f / g.s)), false);
+    light(T, g, max(1, (int)(B.lam * 0.16f / g.s)), false, low); if (B.loose()) return;
     // the foot lies in the shade of all that stands over it, whichever way the light comes
 #pragma omp parallel for
     for (int k = 0; k < g.nz; k++) for (int j = 0; j < g.ny; j++) { const F y = g.o.y + j * g.s, m = 0.30f + 0.70f * smooth(-0.02f, 0.20f, y / B.q.h); if (m < 0.999f) for (int i = 0; i < g.nx; i++) for (int c = 1; c < 5; c++) T[c][g.id(i, j, k)] *= m; }
   }
   // how much gets through to each place from a side. Light that has been thrown about inside comes further in, and softly
-  static void light(array<vector<F>, 5>& T, const Grid& g, int R, bool round) {
-    const int side[5][2] = {{1, 1}, {0, 1}, {0, -1}, {2, 1}, {2, -1}}, n[3] = {g.nx, g.ny, g.nz};
+  static void light(array<vector<F>, 5>& T, const Grid& g, int R, bool round, bool low = false) {
+    const int side[5][2] = {{1, 1}, {0, 1}, {0, -1}, {2, 1}, {low ? 1 : 2, -1}}, n[3] = {g.nx, g.ny, g.nz};
     for (int q = 0; q < 5; q++) {
       vector<F>& t = T[q]; t.assign(g.d.size(), 0); int ax = side[q][0], a = (ax + 1) % 3, b = (ax + 2) % 3;
 #pragma omp parallel for
       for (int u = 0; u < n[a]; u++) for (int v = 0; v < n[b]; v++) { F sum = 0, last = 0; int c[3]; c[a] = u; c[b] = v; for (int w = 0; w < n[ax]; w++) { c[ax] = side[q][1] > 0 ? n[ax] - 1 - w : w; size_t o = g.id(c[0], c[1], c[2]); sum += 0.5f * (last + g.d[o]); last = g.d[o]; t[o] = sum; } }
-      vector<F> M(t.size()), Q(t.size()); for (size_t i = 0; i < t.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
-      for (int x = 0; x < 3; x++) { int A = (x + 1) % 3, C = (x + 2) % 3;
-#pragma omp parallel for
-        for (int u = 0; u < n[A]; u++) for (int v = 0; v < n[C]; v++) { int c[3]; c[A] = u; c[C] = v; auto o = [&](int w) { c[x] = round && x != 1 ? (w % n[x] + n[x]) % n[x] : min(n[x] - 1, max(0, w)); return g.id(c[0], c[1], c[2]); }; F sum = 0; for (int w = -R; w <= R; w++) sum += M[o(w)]; for (int w = 0; w < n[x]; w++) { Q[o(w)] = sum / (2 * R + 1); sum += M[o(w + R + 1)] - M[o(w - R)]; } }
-        swap(M, Q); }
-      for (size_t i = 0; i < t.size(); i++) t[i] = 0.72f * expf(-t[i]) + 0.12f * expf(-0.32f * t[i]) + 0.40f * M[i];
+      scatter(t, g, R, round);
     }
+  }
+  // t: how much cloud the light has come through; back: how much of it is there. (round: the grid joins itself at its ends in x; 2: in z as well)
+  static void scatter(vector<F>& t, const Grid& g, int R, int round) {
+    const int n[3] = {g.nx, g.ny, g.nz};
+    vector<F> M(t.size()), Q(t.size()); for (size_t i = 0; i < t.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
+    for (int x = 0; x < 3; x++) { int A = (x + 1) % 3, C = (x + 2) % 3;
+#pragma omp parallel for
+      for (int u = 0; u < n[A]; u++) for (int v = 0; v < n[C]; v++) { int c[3]; c[A] = u; c[C] = v; auto o = [&](int w) { c[x] = (round && x == 0) || (round == 2 && x == 2) ? (w % n[x] + n[x]) % n[x] : min(n[x] - 1, max(0, w)); return g.id(c[0], c[1], c[2]); }; F sum = 0; for (int w = -R; w <= R; w++) sum += M[o(w)]; for (int w = 0; w < n[x]; w++) { Q[o(w)] = sum / (2 * R + 1); sum += M[o(w + R + 1)] - M[o(w - R)]; } }
+      swap(M, Q); }
+    for (size_t i = 0; i < t.size(); i++) t[i] = 0.72f * expf(-t[i]) + 0.12f * expf(-0.32f * t[i]) + 0.40f * M[i];
   }
 };
 
@@ -212,6 +228,24 @@ static void draw(Pic& P, const Heap& q) {
     A /= SS * SS; if (A < 0.002f) continue; auto& o = P.p[(size_t)j * P.w + ((i % P.w) + P.w) % P.w]; const F keep = 1 - A;
     o[0] = o[0] * keep + A; for (int c = 0; c < 5; c++) o[c + 1] = o[c + 1] * keep + C[c] / (SS * SS); o[6] = o[6] * keep + q.turn * A;
   }
+}
+
+// eight of them by themselves, seen from the side out of far away, each in a square of its own: what a camera meets when it goes through a cloud
+static void puffs(const char* list, int N, const char* out) {
+  ifstream f(list); string l; vector<Heap> H; const char* K[] = {"tower", "fair", "bank", "rag", "head", "wisp"};
+  while (getline(f, l)) { if (l.empty() || l[0] == '#') continue; stringstream s(l); string k; Heap q{}; s >> k >> q.w >> q.h >> q.d >> q.seed; q.kind = (int)(find(K, K + 6, k) - K); H.push_back(q); }
+  Pic P(4 * N, N * (((int)H.size() + 3) / 4));
+  for (int m = 0; m < (int)H.size(); m++) { const Body B(H[m]); const Light L(B, true); const Grid &s = B.sdf, &g = L.g; const V lo = s.o, hi = s.pos(s.nx - 1, s.ny - 1, s.nz - 1);
+    // (the square goes round what is really there: a coarse look first)
+    F x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (int k = 0; k < g.nz; k++) for (int j = 0; j < g.ny; j++) for (int i = 0; i < g.nx; i++) if (g.d[g.id(i, j, k)] > 0.02f * B.sigma * g.s) { const V p = g.pos(i, j, k); x0 = min(x0, p.x); x1 = max(x1, p.x); y0 = min(y0, p.y); y1 = max(y1, p.y); }
+    const F size = max(x1 - x0, y1 - y0) * 1.07f, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, step = max(size / N * 0.6f, B.edge * 0.25f); fprintf(stderr, "%d: %.0f by %.0f\n", m, x1 - x0, y1 - y0);
+#pragma omp parallel for schedule(dynamic)
+    for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { F A = 0, C[5] = {0, 0, 0, 0, 0}; const int SS = 2;
+      for (int k = 0; k < SS * SS; k++) { const V e = {cx + ((i + (k % SS + 0.5f) / SS) / N - 0.5f) * size, cy + (0.5f - (j + (k / SS + 0.5f) / SS) / N) * size, lo.z}; F T = 1, t = step * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; if (e.x < lo.x || e.x > hi.x || e.y < lo.y || e.y > hi.y) continue;
+        while (t < hi.z - lo.z && T > 0.004f) { const V p = e + V{0, 0, t}; const F f = s.at(p); if (f > B.reach + step) { t += max(step, (f - B.reach) * 0.9f); continue; } const F q = B.dens(p); if (q > 0) { const F w = T * (1 - expf(-q * step)); auto o = g.find(p); for (int c = 0; c < 5; c++) C[c] += w * g.get(L.T[c], o); T -= w; } t += step; }
+        A += 1 - T; }
+      const F u = min(min(i, N - 1 - i), min(j, N - 1 - j)) / (F)N, k = smooth(0.004f, 0.035f, u) / (SS * SS); auto& o = P.p[(size_t)((m / 4) * N + j) * P.w + (m % 4) * N + i]; o[0] = A * k; for (int c = 0; c < 5; c++) o[c + 1] = C[c] * k; } }
+  P.save(out);
 }
 
 // ---------------------------------------------------------------- broken cloud over us: a layer some 2600 m up, seen as we see it, from below and slantwise.
@@ -313,10 +347,66 @@ static void ice(int M, const char* out) {
   Pic P(M, M); for (size_t i = 0; i < t.size(); i++) P.p[i][0] = clampf(1 - expf(-6.5f * t[i])); P.save(out);
 }
 
+// ---------------------------------------------------------------- the top of a sea of cloud, seen straight from above: a square that tiles, W metres a side in its own measure, HIGH from
+// the lowest valley to the highest head (the level lays it out as large and as high as a place wants it). Planes: how high it stands, light from
+// above (all of the sky that a place sees), from the right (+x), from the left, from +z, from -z, how loosely it hangs together there
+struct Sea {
+  static constexpr F W = 640, HIGH = 72; Grid g; array<vector<F>, 5> T;
+  static F dome(F b) { return 2 * sqrtf(max(0.0f, b * (2 - b))) - 1; }
+  struct Plan { F h, up; };
+  // where it heaps up and where it lies flat (x, z: 0..1. Every noise goes a whole number of rounds from side to side, so that it joins itself)
+  static Plan plan(F x, F z) {
+    const F u = x + 0.050f * S1.at({x, 0.30f, z}), v = z + 0.050f * S1.at({x, 0.80f, z}), calm = smooth(-0.30f, 0.34f, S1.at({x + 0.52f, 0.55f, z + 0.21f}));
+    const F big = clampf(dome(B1.at({u, 0.37f, v}))), mid = clampf(dome(B2.at({u + 0.13f, 0.71f, v + 0.40f})));
+    return {13 + 9 * S1.at({x + 0.3f, 0.12f, z}) + (9 + 25 * calm) * big * sqrtf(big) + (3 + 15 * calm) * mid * mid, calm};
+  }
+  static F full(const Plan& q, F x, F y, F z, int oct) {
+    const F e = y - q.h; if (e > 14 || e < -26) return e < 0;
+    const F Y = y / W, up = smooth(8, 34, y); F n = 0.52f * (dome(B2.at({x * 2 + 0.31f, Y * 2.1f, z * 2 + 0.77f})) - 0.60f) + 0.24f * (dome(B2.at({z * 4 + 0.11f, Y * 4.4f + 0.2f, x * 4 + 0.63f})) - 0.60f);
+    if (oct > 2) n += 0.105f * (dome(B2.at({x * 9 + 0.47f, Y * 9.6f, z * 9 + 0.09f})) - 0.60f); if (oct > 3) n += 0.050f * (B2.at({z * 21 + 0.5f, Y * 21, x * 21 + 0.17f}) - 0.52f);
+    const F rag = S2.at({x * 3 + 0.2f, Y * 3, z * 3 + 0.6f}), k = 6 + 18 * (0.25f + 0.75f * q.up) * (0.35f + 0.65f * up);
+    return clampf((k * n - e - 5 * (1 - up) * rag) / (1.3f + 9.0f * (1 - up) * (0.5f + max(0.0f, rag)) + 3.0f * (1 - q.up)));
+  }
+  static constexpr F THICK = 0.34f;          // (how much of the light one metre of it takes)
+  // light that comes in slantwise from a side, rise metres up for one along; the square goes on on all sides
+  void slant(vector<F>& t, int ax, int sign, F rise) const {
+    const int n = g.nx, H = g.ny; t.assign(g.d.size(), 0); const F path = sqrtf(1 + rise * rise);
+#pragma omp parallel for
+    for (int v = 0; v < n; v++) for (int k = 0; k < 2 * n; k++) { const int w = sign > 0 ? (2 * n - 1 - k) % n : k % n, b = (w + sign + n) % n; auto id = [&](int c, int y) { return ax ? g.id(v, y, c) : g.id(c, y, v); };
+      for (int y = 0; y < H; y++) { const F Y = y + rise; const int j = (int)Y; const F f = Y - j; auto get = [&](const vector<F>& q) { return j >= H - 1 ? (j == H - 1 ? q[id(b, j)] * (1 - f) : 0) : mixf(q[id(b, j)], q[id(b, j + 1)], f); }; t[id(w, y)] = get(t) + 0.5f * (get(g.d) + g.d[id(w, y)]) * path; } }
+  }
+  Sea(int n) {
+    g.nx = g.nz = n; g.s = W / n; g.ny = (int)(HIGH / g.s) + 1; g.o = {0, 0, 0}; g.d.assign((size_t)n * n * g.ny, 0);
+#pragma omp parallel for schedule(dynamic)
+    for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) { const F x = (i + 0.5f) / n, z = (k + 0.5f) / n; const Plan q = plan(x, z); for (int y = 0; y < g.ny; y++) g.d[g.id(i, y, k)] = full(q, x, y * g.s, z, 3) * THICK * g.s; }
+    const int R = max(1, (int)(5 / g.s)), S[4][2] = {{0, 1}, {0, -1}, {2, 1}, {2, -1}}; vector<F> t; T[0].assign(g.d.size(), 0);
+    for (int q = 0; q < 4; q++) { slant(t, S[q][0], S[q][1], 1); Light::scatter(t, g, R, 2); for (size_t i = 0; i < t.size(); i++) T[0][i] += 0.185f * t[i]; slant(T[q + 1], S[q][0], S[q][1], 0.27f); Light::scatter(T[q + 1], g, R, 2); }
+#pragma omp parallel for
+    for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) { F sum = 0; for (int y = g.ny - 1; y >= 0; y--) { sum += g.d[g.id(i, y, k)]; t[g.id(i, y, k)] = sum; } }
+    Light::scatter(t, g, R, 2); for (size_t i = 0; i < t.size(); i++) T[0][i] += 0.26f * t[i];
+  }
+  F get(const vector<F>& f, F x, F y, F z) const {
+    const int n = g.nx; const F X = x * n - 0.5f + n, Z = z * n - 0.5f + n, Y = clampf(y / g.s, 0, g.ny - 1.001f); const int i = (int)X, k = (int)Z, j = (int)Y; const F u = X - i, w = Z - k, v = Y - j; auto q = [&](int a, int b, int c) { return f[g.id((i + a) % n, j + b, (k + c) % n)]; };
+    return mixf(mixf(mixf(q(0, 0, 0), q(1, 0, 0), u), mixf(q(0, 1, 0), q(1, 1, 0), u), v), mixf(mixf(q(0, 0, 1), q(1, 0, 1), u), mixf(q(0, 1, 1), q(1, 1, 1), u), v), w);
+  }
+};
+static void sea(int M, const char* out) {
+  const bool quick = getenv("QUICK"); const Sea B(quick ? 256 : 512); Pic P(M, M); const int SS = quick ? 1 : 2; const F step = quick ? 0.8f : 0.4f;
+#pragma omp parallel for schedule(dynamic)
+  for (int j = 0; j < M; j++) for (int i = 0; i < M; i++) { F C[5] = {0, 0, 0, 0, 0}, Y = 0, Y2 = 0;
+    for (int k = 0; k < SS * SS; k++) { const F x = (i + (k % SS + 0.5f) / SS) / M, z = (j + (k / SS + 0.5f) / SS) / M; const Sea::Plan q = Sea::plan(x, z); F t = 1;
+      for (F y = min(Sea::HIGH, q.h + 14) - step * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; y > 0 && t > 0.004f; y -= step) { const F m = Sea::full(q, x, y, z, 4); if (m <= 0) continue; const F w = t * (1 - expf(-m * Sea::THICK * step)); for (int c = 0; c < 5; c++) C[c] += w * B.get(B.T[c], x, y, z); Y += w * y; Y2 += w * y * y; t -= w; } }
+    auto& o = P.p[(size_t)j * M + i]; const F n = SS * SS; Y /= n; o[0] = Y / Sea::HIGH; for (int c = 0; c < 5; c++) o[c + 1] = C[c] / n; o[6] = sqrtf(max(0.0f, Y2 / n - Y * Y)) / 6;
+  }
+  P.save(out);
+}
+
 int main(int n, char** v) {
-  if (n < 4) { puts("clouds heaps LIST W H LOW HIGH OUT | clouds over LIST W H OUT | clouds ice N OUT"); return 1; }
+  if (n < 4) { puts("clouds heaps LIST W H LOW HIGH OUT | clouds over LIST W H OUT | clouds ice N OUT | clouds sea N OUT | clouds puffs LIST N OUT"); return 1; }
   noises(); const string what = v[1];
   if (what == "ice") { ice(atoi(v[2]), v[3]); return 0; }
+  if (what == "sea") { sea(atoi(v[2]), v[3]); return 0; }
+  if (what == "puffs") { puffs(v[2], atoi(v[3]), v[4]); return 0; }
   if (what == "over") { over(v[2], atoi(v[3]), atoi(v[4]), v[5]); return 0; }
   if (what == "heaps") {
     ifstream f(v[2]); string l; vector<Heap> H; const char* K[] = {"tower", "fair", "bank", "rag"};

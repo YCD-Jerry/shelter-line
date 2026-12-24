@@ -258,7 +258,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
 let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).slice(-5); if (typed === 'check') inspect(); });
-addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
+addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', () => { pause(); music.stop(0.05); music.score(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
 const breathe = () => new Promise(r => setTimeout(r, 0));
@@ -270,7 +270,8 @@ async function load() {
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
-  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready'); if (on) document.body.classList.add('film'); requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (WATCH && on || SET.auto && (AT !== null || Q.has('go') || (on === 'go' && await music.can()))) play();      // (in the film, auto play goes on by itself into the next chapter)
+  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
+  requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
 window.__review = {

@@ -29,8 +29,12 @@ import { title } from './story.js';
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
 const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x565a70, lit: 0x40526a, sh: 0x162232, squeeze: 1.8, star: 0.8, cum: 0.55, high: 0.20, deck: 0.5 } };
-const ABOVE = { ...ROOFTOP, exposure: 1.06, fog: [900, 3200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.2 }, film: { ...ROOFTOP.film, zen: 0x0b1530, mid: 0x1c3460, hor: 0x54648c, lit: 0x6c86b4, sh: 0x1c2c4c, star: 1, cum: 0.25 } };
-const BELOW = { ...ABOVE, exposure: 1.0, hemi: 0.42, sun: { ...ABOVE.sun, k: 0.9 }, air: 0x2a3560, film: { ...ABOVE.film, hor: 0x33436e, sh: 0x141f3c } };
+// on the way down (fall.js): the stars; the last sun on a sea of cloud; under that sea, violet and pale blue; the night over the lower one; the lake
+const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x5c86c4, sh: 0x1a2c54, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35 } };
+const SUNSEA = { ...STARS, exposure: 1.06, film: { ...STARS.film, zen: 0x2458ac, mid: 0x4a86d6, hor: 0xffa868, lit: 0xffcf98, sh: 0x6c5a88, sunC: 0xffc888, sunE: 0.035, squeeze: 3.2, star: 0.25, disc: 1, flare: 1, column: 0.7, high: 0.6 } };
+const UNDER = { ...STARS, exposure: 1.04, film: { ...STARS.film, zen: 0x8c78c0, mid: 0xb088c8, hor: 0x74a8e4, lit: 0xf4b8b4, sh: 0x4c4a78, sunC: 0x604840, sunE: 0.02, squeeze: 1.4, star: 0.25, high: 0.5 } };
+const BLUENIGHT = { ...STARS, film: { ...STARS.film, zen: 0x142a58, mid: 0x22468a, hor: 0x3a68b0, lit: 0x6c98d8, sh: 0x1c3470, squeeze: 1.4, sunE: 0.3, star: 0.5, high: 0.35 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
+const LAKENIGHT = { ...BLUENIGHT, exposure: 1.0, air: 0x24405e, film: { ...BLUENIGHT.film, zen: 0x122438, mid: 0x1c3a58, hor: 0x35587a, lit: 0x86aace, sh: 0x263c58, star: 0.9 } }, fallB = (t) => -40 + t / 0.7205;
 const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x0c1420, mid: 0x17273a, hor: 0x364b5e, lit: 0x4c667a, sh: 0x16232f, star: 1, cum: 0.72, high: 0.16, deck: 0 } };
 
 // ---- the empty space: hardly a colour. The sky is white over violet, or blue over white; the floor is violet
@@ -70,7 +74,7 @@ function nightfall(W, from, day) {
 // the new place together are too much to draw
 function* until(W, b, making) { const add = W.add, L = []; W.add = function (o, ...a) { L.push(o); return add.call(this, o, ...a); }; yield* making; delete W.add; W.each((at) => { for (const o of L) o.visible = at < b; }); }
 export const PLACES = [
-  { id: 'fall', from: -22, *build(W) { yield* falling(W); }, keys: [[-22, ABOVE, light.cityNight[1]], [-14, BELOW, light.cityNight[1]]] },
+  { id: 'fall', from: -40, *build(W) { yield* falling(W); }, keys: [[0, STARS], [4.4, STARS], [7.4, SUNSEA], [9.7, SUNSEA], [10.3, UNDER], [12.6, UNDER], [15.2, BLUENIGHT], [17.8, BLUENIGHT], [18.8, LAKENIGHT]].map(([t, L]) => [fallB(t), L, light.cityNight[1]]) },
   { id: 'roof', from: -5.7, early: 0.3, *build(W) { who.onTheRoof(W); yield* roof(W, -4, 14, { door: 4.6 }); comet(W, { come: -40, split: 1, gone: 13.0, size: 1.35, head: [0.62, 0.20], drift: [-0.05, -0.01], dir: [0.55, 0.83] }); }, keys: [[-5.7, ROOFTOP, light.cityNight[1]]] },
   { id: 'hill', from: 14, early: true, *build(W) { who.onTheHill(W); yield* hill(W, 14, 43, { time: 'night' }); comet(W, { come: 18.4, split: 23.4, gone: 41.6, size: 1.6, head: [0.52, 0.24], drift: [-0.03, -0.02], dir: [0.72, 0.70] }); title(W, 36, 41); }, frontColour: 0x9fc8ff, keys: [[14, HILLNIGHT, light.festival[1]]] },
   { id: 'empty', from: 42.7, early: 1, *build(W) { who.lookingRound(W); who.backToBack(W); who.running(W); yield* empty(W, 42.7, 74.6, { crowd: [[43.5, 56.6], [72.6, 75]], room: 3.0 }); }, frontColour: 0xffffff, keys: [[42.7, VOID, VOIDF], [55.5, VOID, VOIDF], [58.5, CORD, VOIDF], [70, CORD, VOIDF], [72, VIOLET, VOIDF]] },
