@@ -16,15 +16,15 @@ const END = posAt(42.5), S2 = Math.SQRT1_2; export const RIM = { x: END.x, z: EN
 
 const mixed = (A, B, k) => ({ p: A.p.map((v, i) => lerp(v, B.p[i], k)), t: A.t.map((v, i) => lerp(v, B.t[i], k)), f: lerp(A.f, B.f, k) }), S = (p, t, f) => ({ p, t, f });
 const SHOTS = {
-  hands: (w) => w ? S(room(0.50, 0.66, 1.42), room(-0.20, 0.27, 0.12), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.30, 0.10), 50),
+  hands: (w) => w ? S(room(0.30, 0.78, 1.50), room(-0.17, 0.47, 0.05), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.30, 0.10), 50),
   floor: (w, b) => { const q = posAt(max(b, 8.6)); return S([q.x - 7.5, 3.4, q.z + 7.2], [q.x + 1.5, 0.2, q.z], w ? 40 : 58); },
   still: (w) => S(wood(-34, 7.0, 0), wood(40, w ? 11.0 : 12.5, 0), w ? 24 : 40),
   flasks: (w, b) => { const q = posAt(b); return S([q.x - 7.0, 2.7, q.z + 8.2], [q.x + 2.0, 2.0, q.z + 0.4], w ? 34 : 50); },
-  bowl: (w, b) => { const q = posAt(min(b, 41)); return S([q.x - 9, 7.4, q.z - 12], [q.x + 6, 1.2, q.z + 14], w ? 50 : 66); },
-  lake: (w) => S(rim(-5.5, 5.4, -7.5), rim(1.6, 2.4, 14), w ? 46 : 64),
+  bowl: (w, b) => { const q = posAt(min(b, 41)); return S([q.x + 2, 15, q.z - 20], [q.x - 9, -5, q.z + 13], w ? 50 : 66); },
+  lake: (w) => S(rim(-6, 7.4, -9.5), rim(1.0, 2.6, 14), w ? 46 : 64),
 };
 // [from, over how many seconds, which]. A scene has one camera; it stands before anything begins to move
-const CUT = [[0, 0, 'hands'], [8.4, 3.2, 'floor'], [T.wood - 0.7, 0, 'still'], [T.near, 0, 'flasks'], [T.rim, 0, 'bowl'], [37.6, 3.6, 'lake']];
+const CUT = [[0, 0, 'hands'], [8.4, 3.2, 'floor'], [T.wood - 0.7, 0, 'still'], [T.near, 0, 'flasks'], [T.rim, 0, 'bowl'], [T.back, 0, 'lake']];
 export function pose(b, tall, o) {
   const w = !tall; let i = 0; while (i < CUT.length - 1 && b >= CUT[i + 1][0]) i++; let A = SHOTS[CUT[i][2]](w, b); const [at, over] = CUT[i], k = over ? quint((b - at) / over) : 1; if (k < 1) A = mixed(SHOTS[CUT[i - 1][2]](w, b), A, k); o.p = A.p; o.t = A.t; o.fov = A.f; return o;
 }
