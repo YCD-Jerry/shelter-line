@@ -7,11 +7,13 @@
 //    list is put back right after;
 //  - what is wholly beyond the fog is left out too, and so is what is further off than its own userData.reach (metres:
 //    for blades of grass and the like, which are smaller than a dot out there);
-//  - a big field of still instances is cut into strips along the way, and only the strips in view are drawn.
+//  - a big field of still instances is cut into strips along the way, and only the strips in view are drawn;
+//  - things of the same shape and material are drawn by one call for all of them that are in view (batch.js).
 // The balls are generous, and a thing that cannot be judged (a sky, points moved by their own shader, a field that is
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
 import * as THREE from 'three';
 import { LOOKCFG } from './look.js';
+import { Batches } from './batch.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
 const ALWAYS = Infinity;
@@ -23,6 +25,7 @@ export class Culler {
     this.scene = scene; this.root = root; this.sun = sun; this.shadowNow = true; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
     this.stats = { tops: 0, kept: 0 };
     for (const o of root.children) this.record(o);
+    this.batches = new Batches(this);
   }
   record(o) {
     const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), foggy: foggy(o), reach: (o.userData.reach || Infinity) * (LOOKCFG.phone ? 0.75 : 1) };
@@ -113,9 +116,9 @@ export class Culler {
   again() { for (const q of this.rec.values()) q.o.traverse(o => { const u = o.userData; if (o.isInstancedMesh && u.cullV !== undefined) { u.cullV = o.instanceMatrix.version; u.cullC = o.count; u.cullLive = 0; if (o.frustumCulled === false) o.boundingSphere = null; } });
     for (const q of this.rec.values()) if (q.r !== ALWAYS || q.o.isInstancedMesh || q.o.children.length) { this.measure(q); q.moving = 0; } }
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
-  drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : null; }
+  drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : this.batches.drawn(o); }
   // everything that draws, with the strips a field is cut into (pack.js)
-  shapes(f) { this.root.traverse(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
+  shapes(f) { this.root.traverse(f); this.batches.each(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
   dress(q) { const im = q.o; for (const s of q.strips) { s.material = im.material; s.castShadow = im.castShadow; s.receiveShadow = im.receiveShadow; s.renderOrder = im.renderOrder; s.customDepthMaterial = im.customDepthMaterial; s.layers.mask = im.layers.mask; } return q.strips; }
   sees(x, y, z, r) {
     const a = this.view.planes, b = this.shade.planes; let i = 0;
@@ -136,7 +139,7 @@ export class Culler {
     const out = this.list, eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0;
     for (let i = 0; i < all.length; i++) {
       const o = all[i]; if (o.visible === false) continue;
-      const q = this.rec.get(o) || this.record(o);
+      const q = this.rec.get(o) || this.record(o); if (q.clip && shut(q.clip)) continue;
       if (o.isInstancedMesh && !q.strips && q.r !== ALWAYS && o.frustumCulled === false && (o.userData.cullV !== o.instanceMatrix.version || o.userData.cullC !== o.count)) this.measure(q);
       if (q.r !== ALWAYS || q.strips) {
         const p = o.position, s = o.scale, k = o.quaternion;
@@ -158,10 +161,15 @@ export class Culler {
       this.measure(q); work += q.n;
     }
     this.stats.tops = all.length; this.stats.kept = out.length; root.children = out;
+    // (everything's place is worked out here, not in three.js's own round: the batches need it)
+    const sc = this.scene; sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; this.batches.fill(out);
   }
-  end() { this.root.children = this.all; }
+  end() { this.root.children = this.all; this.scene.matrixWorldAutoUpdate = true; this.batches.end(); }
 }
 const ID = new THREE.Matrix4();
+// is its place not there yet, or gone altogether? (world.js sweep puts the plane of such a front out of the world.) Then
+// nothing of it can be seen, however large it is and however it moves
+const shut = (clip) => { for (const p of clip) if (p.constant < -1e8) return true; return false; };
 // does the fog hide all of it?
 function foggy(top) { let all = true; top.traverse(o => { if (o.isLight) all = false; if (o.material) for (const m of [].concat(o.material)) if (m.fog === false || m.isShaderMaterial) all = false; }); return all; }
 // the planes that cut a thing, if they cut all of it (a part whose material takes no planes is drawn whole)

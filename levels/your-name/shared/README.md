@@ -62,6 +62,17 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
 - 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
 
+### 轻重：`tools/weight.cjs`
+
+```
+node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-name/ch1/ [--on pc,phone] [--beats 100-140]
+```
+
+- 逐拍数画面里有多少三角形、要画几次、占多少显存、哪几样最重；不真的画，所以一章不到两分钟。
+- 手机的尺度：三角形 50 万以内最好，别超过 100 万；绘制 400 次以内。
+- 同样的东西会自动合成一次画（`engine/batch.js`），场景代码不用管，照常移动、隐藏。只有两条：同一种零件共用同一个几何和材质；自己写的着色器要用物体位置时，写 `modelMatrix * instanceMatrix`（包在 `#ifdef USE_INSTANCING` 里）。
+- 一段还没到、或已经走过的场景整个不画（`cull.js` 的 `shut`）。自检：`__batchOff = true` 逐件画，`__cullOff = true` 全画，画面都应该一样。
+
 ## 地方（`places/`，做好的）
 
 都是生成器：`yield* 名字(W, 开始拍, 结束拍, { … })`。没有原点，自己沿着谱面铺；段长随意。样子看 `bench/?show=名字`。
