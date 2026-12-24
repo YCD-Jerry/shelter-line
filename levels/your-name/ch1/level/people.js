@@ -29,10 +29,10 @@ const only = (W, o, from, to = 1e9) => { W.each((b) => { o.visible = b > from &&
 // the night of the comet: he on a roof in Tokyo, she on a hill, the same sky
 export const onTheRoof = (W) => {
   only(W, put(W, him('boy', 'back'), { b: 3.5, x: 0.76, foot: 1.0, face: 15, tall: { b: 3.8, x: 0.22, foot: 0.80 } }), -9, 5.4);
-  only(W, put(W, him('boy', 'up'), { b: 10.6, x: 0.78, foot: 1.02, face: 25, tall: { b: 11.2, x: 0.66, foot: 0.72 } }), 5.4); };
+  only(W, put(W, him('boy', 'up'), { b: 8.2, x: 0.80, foot: 1.16, face: 25, tall: { b: 8.8, x: 0.70, foot: 0.90 } }), 5.4); };
 export const onTheHill = (W) => {
-  only(W, put(W, her('yukata', 'back'), { b: 20.0, x: 0.18, foot: 1.0, face: -50, tall: { b: 16.2, x: 0.62, foot: 0.72 } }), 0, 22.6);
-  only(W, put(W, her('yukata', 'up'), { b: 28.6, x: 0.76, foot: 1.0, face: 20, tall: { b: 27.7, x: 0.18, foot: 0.72 } }), 22.6, 31.4);
+  only(W, put(W, her('yukata', 'back'), { b: 18.9, x: 0.24, foot: 0.82, face: 50, tall: { b: 18.6, x: 0.30, foot: 0.72 } }), 0, 23.4);
+  only(W, put(W, her('yukata', 'up'), { b: 28.6, x: 0.76, foot: 1.0, face: 20, tall: { b: 27.7, x: 0.18, foot: 0.72 } }), 23.4, 31.4);
   only(W, put(W, her('yukata', 'up'), { b: 38.4, x: 0.84, foot: 1.0, face: 30, tall: { b: 35.8, x: 0.86, foot: 0.84 } }), 31.4, 41); };
 // among strangers, each looking round for someone
 export const lookingRound = (W) => {

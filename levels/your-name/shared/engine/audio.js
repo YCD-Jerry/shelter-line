@@ -8,6 +8,10 @@ const OFFSET = CHART.audio.offset_s || 0;          // where beat 0 is in the fil
 // files of one song begin with more or less silence: the first sound is looked for, and the whole is moved to fit
 function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.sampleRate / 100); for (let i = 0; i + n < d.length && i < buf.sampleRate * 8; i += n) for (let j = i; j < i + n; j++) if (Math.abs(d[j]) > 0.02) return i / buf.sampleRate; return 0; }
 
+// Inside the film (your-name/index.html) one sound card is open from the first song to the last: the page around holds it, so that no
+// part has to be tapped before it may sound. Its clock counts from when that page was opened, ours from later: AHEAD
+let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && parent.film.sound) { OUTER = parent.film; AHEAD = performance.timeOrigin - parent.performance.timeOrigin; } } catch { /* somebody else's page */ }
+
 export class Music {
   constructor({ mute = false } = {}) {
     this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
@@ -29,13 +33,13 @@ export class Music {
   }
   setVolume(v) { this.vol = v; save('vol', v); if (this.gain) this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   setLatency(ms) { this.latency = ms / 1000; save('lat', ms); }
-  open() { if (!this.ctx && !this.mute) this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
+  open() { if (!this.ctx && !this.mute) this.ctx = OUTER ? OUTER.sound() : new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
   // may sound begin without a new tap here? (a browser lets it once the player has tapped somewhere on the page)
   async can() { if (this.mute || !this.buffer) return true; await Promise.race([this.open().resume().catch(() => {}), new Promise(r => setTimeout(r, 400))]); return this.ctx.state === 'running'; }
   // what the ear hears at this moment, in the sound card's time
   heard(now) {
     const c = this.ctx, plain = c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - now) / 1000;
-    if (c.getOutputTimestamp) { const s = c.getOutputTimestamp(), h = s.contextTime + (now - s.performanceTime) / 1000; if (s.contextTime > 0 && s.performanceTime > 0 && Math.abs(h - plain) < 0.6) return h; }    // (some browsers give a stale pair)
+    if (c.getOutputTimestamp) { const s = c.getOutputTimestamp(), h = s.contextTime + (now + AHEAD - s.performanceTime) / 1000; if (s.contextTime > 0 && s.performanceTime > 0 && Math.abs(h - plain) < 0.6) return h; }    // (some browsers give a stale pair)
     return plain;
   }
   // The sound card reports its time in steps, a few milliseconds early or late; followed as it is, the line trembles. So
@@ -67,6 +71,7 @@ export class Music {
   async start(beat) {
     const k = this.clock, lead = 0.15; this.stop(0);
     if (this.open()) await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]);
+    if (OUTER && this.ctx && this.ctx.state !== 'running') { OUTER = null; AHEAD = 0; this.ctx = null; await Promise.race([this.open().resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]); }      // (a browser that takes a tap in here for no tap out there)
     k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null;
     if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
     k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
@@ -79,6 +84,14 @@ export class Music {
   stop(fade = 0.02, tape = false) {
     if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
     if (tape) { src.playbackRate.setValueAtTime(this.rate, t); src.playbackRate.linearRampToValueAtTime(this.rate * 0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
+  }
+  // A piece of music inside a quiet passage (chart.json "score"): it comes in softly, runs by itself however long the player is waited for, and is cut off
+  // with no fade at all. want: how many seconds into it we should be, or null: silence. Called once a frame
+  async bed(file) { try { const C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100); this.bedBuf = await C.decodeAudioData(await (await fetch(file)).arrayBuffer()); } catch (e) { console.warn('no score', e); } }
+  score(want) {
+    if (this.mute || !this.bedBuf || !this.ctx) return; const c = this.ctx;
+    if (want === null) { if (!this.bedSrc) return; const { bedSrc: s, bedGain: g } = this, t = c.currentTime; this.bedSrc = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.004); s.stop(t + 0.01); return; }
+    if (this.bedSrc || want >= this.bedBuf.duration) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = this.bedBuf; s.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.vol, t + (want < 1 ? 2.5 : 0.5)); s.start(t, want); this.bedSrc = s; this.bedGain = g;
   }
   // one short click (measuring the sound's delay)
   click(at) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1200; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(this.vol * 0.6, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.07); o.connect(g).connect(c.destination); o.start(at); o.stop(at + 0.1); }

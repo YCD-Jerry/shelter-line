@@ -1,0 +1,30 @@
+// A clipped hedge, as it stands between road and pavement along the wide streets of Tokyo: a green wall as high as one's hip with a flat
+// back, a little lumpy where the shears went by, and single sprigs that have grown out of it since.
+//
+//   W.add(hedge([[x, z], ...], { h: 1.5, w: 1.6, seed: 3 }), 0, 0)      along these points (metres of the world, or of the group it is put in), its foot at 0
+//     leaf    four greens        thick   sprigs to a metre        ends    false: it runs on beyond both ends, they need no leaves
+import * as THREE from 'three';
+import { mesh } from 'models/core.js';
+import { Acc, leafMat } from 'models/plants.js';
+import { rng, lerp, smooth, clamp } from './land.js';
+
+const { sin, cos, floor, hypot, PI } = Math, GREENS = [0x35542f, 0x294527, 0x426638, 0x51773f];
+const hash = (x, y, z) => { const s = sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - floor(s); };
+const noise = (x, y, z) => { const i = floor(x), j = floor(y), k = floor(z), f = smooth(x - i), g = smooth(y - j), h = smooth(z - k), a = (p, q, s) => hash(i + p, j + q, k + s); return lerp(lerp(lerp(a(0, 0, 0), a(1, 0, 0), f), lerp(a(0, 1, 0), a(1, 1, 0), f), g), lerp(lerp(a(0, 0, 1), a(1, 0, 1), f), lerp(a(0, 1, 1), a(1, 1, 1), f), g), h); };
+// from the foot on the left over the back to the foot on the right: [across, up, how much light comes there]
+const SHAPE = [[-0.47, 0, 0.36], [-0.50, 0.34, 0.60], [-0.50, 0.72, 0.86], [-0.40, 0.94, 1.04], [-0.14, 1.0, 1.10], [0.14, 1.0, 1.10], [0.40, 0.94, 1.04], [0.50, 0.72, 0.86], [0.50, 0.34, 0.60], [0.47, 0, 0.36]], N = SHAPE.length;
+
+export function hedge(line, { h = 1.5, w = 1.6, seed = 3, leaf = GREENS, thick = 5, step = 0.62, ends = true, name = 'hedge' } = {}) {
+  const r = rng(seed), A = new Acc(), S = []; let L = 0;
+  for (let i = 1; i < line.length; i++) { const [x0, z0] = line[i - 1], [x1, z1] = line[i], l = hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / step)); for (let j = i > 1 ? 1 : 0; j <= n; j++) S.push([lerp(x0, x1, j / n), lerp(z0, z1, j / n), (x1 - x0) / l, (z1 - z0) / l]); L += l; }
+  const at = (q, [a, b]) => { const [x, z, tx, tz] = q, X = x - tz * a * w, Z = z + tx * a * w, d = (noise(X * 1.15 + seed, b * 1.6, Z * 1.15) - 0.5) * 0.34 + (noise(X * 3.1, b * 4 + seed, Z * 3.1) - 0.5) * 0.16, o = Math.abs(a) > 0.3 ? Math.sign(a) : 0; return new THREE.Vector3(X - tz * o * d, Math.max(0, b * h + (b > 0.8 ? d * 0.8 : 0)), Z + tx * o * d); };
+  const P = S.map((q) => SHAPE.map((s) => at(q, s))), a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(), m = S.length;
+  const side = SHAPE.map((_, j) => { const p = SHAPE[Math.max(0, j - 1)], q = SHAPE[Math.min(N - 1, j + 1)]; return new THREE.Vector3((p[1] - q[1]) * h, (q[0] - p[0]) * w, 0).normalize(); });      // (as it would be without its lumps: [across, up])
+  const normal = (i, j) => { a.subVectors(P[Math.min(m - 1, i + 1)][j], P[Math.max(0, i - 1)][j]); b.subVectors(P[i][Math.min(N - 1, j + 1)], P[i][Math.max(0, j - 1)]); const [, , tx, tz] = S[i], c = side[j]; return n.crossVectors(b, a).normalize().multiplyScalar(0.45).add(a.set(-tz * c.x, c.y, tx * c.x).multiplyScalar(0.55)).normalize(); };
+  for (let i = 0; i < m; i++) for (let j = 0; j < N; j++) { const p = P[i][j], q = normal(i, j), t = SHAPE[j][2] * (0.80 + 0.26 * noise(p.x * 0.9, p.y, p.z * 0.9)); A.p.push(p.x, p.y, p.z); A.n.push(q.x, q.y, q.z); A.c.push(t, t, t); A.u.push(0, 0); if (i && j) { const c = i * N + j, e = c - N; A.i.push(e - 1, e, c - 1, c - 1, e, c); } }
+  if (ends) for (const i of [0, m - 1]) { const e = i ? 1 : -1, c = A.count, [, , tx, tz] = S[i]; for (let j = 0; j < N; j++) { const p = P[i][j], t = SHAPE[j][2] * 0.86; A.p.push(p.x + tx * e * 0.06, p.y, p.z + tz * e * 0.06); A.n.push(tx * e, 0.2, tz * e); A.c.push(t, t, t); A.u.push(0, 0); } for (let j = 1; j < N - 1; j++) e > 0 ? A.i.push(c, c + j, c + j + 1) : A.i.push(c, c + j + 1, c + j); }
+  // the sprigs: most of them on its back and along its shoulders, where the light is
+  const X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(); for (let k = 0; k < L * thick; k++) { const i = Math.min(m - 1, floor(r() * m)), j = 1 + floor(r() * (N - 2)), p = P[i][j], q = normal(i, j), s = 0.40 + r() * 0.34, d = floor(r() * 4), u0 = (d % 2) * 0.5, v0 = floor(d / 2) * 0.5, t = SHAPE[j][2] * (0.90 + r() * 0.30);
+    T.set(r() - 0.5, r() - 0.35, r() - 0.5); Z.copy(q).multiplyScalar(0.42 + r() * 0.35).addScaledVector(T, 1.3).normalize(); X.crossVectors(Z, q).normalize(); const c = A.count; for (const [f, g] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { A.p.push(p.x + X.x * f * s + Z.x * (g - 0.3) * s, Math.max(0.02, p.y + X.y * f * s + Z.y * (g - 0.3) * s), p.z + X.z * f * s + Z.z * (g - 0.3) * s); A.n.push(q.x * 0.7, q.y * 0.7 + 0.3, q.z * 0.7); A.c.push(t, t, t); A.u.push(10 + u0 + (f + 0.5) * 0.5, 10 + v0 + g * 0.5); } A.i.push(c, c + 1, c + 2, c, c + 2, c + 3); }
+  const o = mesh(A.geo(true), leafMat(leaf, 'small', { seed: 5, wind: [0.025, 1.6] })); o.name = name; return o;
+}

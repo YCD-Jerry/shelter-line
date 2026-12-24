@@ -18,6 +18,16 @@ python3 pack.py over  2048 $T/over  /tmp/cl/over.raw 1024
 python3 pack.py ice   1024 $T/ice   /tmp/cl/ice.raw 1024
 ```
 
+云海和单朵的云（`shared/engine/cloudsea.js`）用另外四张：`sea-a.jpg sea-b.jpg` 是一块能无缝拼接的云海，记着每一点多高、上下左右前后的光各照到多少；`puffs-a.jpg puffs-b.jpg` 是八朵单独的云，前四朵成团，后四朵被风撕碎。
+
+```bash
+g++ -O3 -march=native -ffast-math -fopenmp clouds.cpp -o /tmp/cl/clouds
+/tmp/cl/clouds sea   1024          /tmp/cl/sea.raw
+/tmp/cl/clouds puffs puffs.txt 512 /tmp/cl/puffs.raw
+python3 pack.py sea   1024 $T/sea   /tmp/cl/sea.raw 1024
+python3 pack.py puffs 2048 $T/puffs /tmp/cl/puffs.raw 1024
+```
+
 - 先看草稿：命令前加 `QUICK=1`，几秒钟就有。
 - 一行一朵云，改 `*.txt`：方位、距离、云底高度、宽、高、深、随机数、轮次（1 最先出现，0 最后）。图的宽高和角度改了，`clouds.js` 里取图的那几行也要跟着改。
 - 图里不能有噪点：“轮次”那一层会被一道很窄的门槛读，噪点会变成满天碎屑。

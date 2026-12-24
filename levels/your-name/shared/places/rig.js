@@ -12,6 +12,7 @@
 //   bind    the pose the shape is made in, rest or gait: the nearer to what it does, the better the elbows and folds
 //   beat    seconds a beat lasts (0.6): hair and cloth swing in seconds, not in beats
 // o.userData.gone(b): how far it has walked by then, to be moved on by (times its scale).
+// o.userData.at(name, p): where a bone is just now, in the world (handL, fingerL20, skull ...).
 // What it does depends on the beat alone, so it can be entered anywhere and gone back to.
 import * as THREE from 'three';
 import { once, held } from 'models/core.js';
@@ -199,5 +200,6 @@ export function alive(who, { live = [[0, 'stand']], bind, face, beat = 0.6, wind
   // how far its feet have carried it by beat b, in metres of its own size: moved on by this, straight ahead (+z), it does not slide
   const rate = track.map(e => GAIT.has(e.what) ? (CLIPS[e.what].way || 0) * D.hipY * (e.q.turns ?? 0.5) * (e.q.amp ?? 1) : 0);
   o.userData.gone = (b) => { let m = 0; track.forEach((e, i) => { const x = Math.min(b, track[i + 1] ? track[i + 1].b : b) - e.b; if (x <= 0) return; const t = i ? clamp(x / e.over) : 1; m += rate[i] * x; if (i) m += (rate[i - 1] - rate[i]) * e.over * (t - t ** 4 * (t * (t - 3) + 2.5)); }); return m; };
+  o.userData.at = (name, p, x = 0, y = 0, z = 0) => o.localToWorld(p.set(x, y, z).applyQuaternion(F[name].q).add(F[name].o));
   o.userData.play(live[0][0]); return o;
 }
