@@ -53,6 +53,6 @@ export const VIEWS = [
   { b: 194.5, turn: -4, tilt: -10, far: 0.72, ease: 7 },                     // 4: she has fallen: down to her
   { b: 214, turn: 0, tilt: 0, far: 1.02, ease: 16 },
   { b: 291, turn: 0, tilt: 3, far: 1.1, ease: 12 },
-  { b: 364, turn: -11, tallSide: -6, tilt: -3, far: 1.28, ease: 6 },                       // 5: the town hall, its door is open;
+  { b: 364, turn: -11, tallSide: -8, tilt: -3, far: 1.28, ease: 6 },                       // 5: the town hall, its door is open;
   { b: 376, turn: 6, tilt: -23, far: 1.25, look: 4.6, fov: 6, ease: 10 },    //    and where it comes down
 ];
