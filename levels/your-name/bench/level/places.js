@@ -35,13 +35,10 @@ import { MANNEQUIN } from 'places/mannequin.js';
 import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
-<<<<<<< HEAD
 import { CLASS } from './people.js';
 import { maplewood, AUTUMN } from 'places/maplewood.js';
-=======
 import { oldTorii } from 'places/oldgate.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
->>>>>>> 81e7d617f90e2bfa33afd54dc577b5cc8e6d60d7
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
