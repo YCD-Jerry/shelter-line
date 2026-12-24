@@ -45,7 +45,7 @@ import { WEAR, SPECK, figure, speck } from './folkwear.js';
 import { MOVES } from './folkrig.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { LANE, NOW, paint } from './folkpaint.js';
-import { lanes, where, phase } from './folklanes.js';
+import { lanes, where, phase, shortest } from './folklanes.js';
 
 const { PI, sin, cos, abs, max, min, floor, ceil, hypot } = Math, TAU = PI * 2, TALL = { F: 1.58, M: 1.73, K: 1.15 };
 const C3 = new THREE.Color(), rgb = (c) => { C3.set(c); return [C3.r, C3.g, C3.b]; };
@@ -86,10 +86,10 @@ const LIKE = { short: ['neat', 'crop', 'fringe', 'boy'], crop: ['crop', 'boy', '
 const cutOf = (who, name) => max(0, WEAR[who].hair.findIndex(h => h === (LIKE[name] || [name]).find(n => WEAR[who].hair.includes(n))));
 
 // ---------------------------------------------------------------- what they do, and what they have with them
-const kind = (who) => /^old/.test(who) ? 'old' : /^waiter/.test(who) ? 'waiter' : /^(yukataF|kidYukata)$/.test(who) ? 'robeF' : who === 'yukataM' ? 'robeM' : WEAR[who].size;
-const GO = { F: ['walk', 'walk', 'brisk', 'shoulder', 'walk', 'texting', 'walk', 'call', 'brisk', 'front'], M: ['walk', 'brisk', 'carry', 'walk', 'pockets', 'walk', 'texting', 'carry', 'call', 'pockets'], K: ['walk', 'skip', 'walk'], old: ['old', 'behind', 'old'], robeF: ['yukata', 'yukata', 'fan'], robeM: ['yukataM'], waiter: ['tray'] };
+const kind = (who) => /^old/.test(who) ? 'old' : /^waiter/.test(who) ? 'waiter' : who === 'cook' ? 'cook' : /^(yukataF|kidYukata)$/.test(who) ? 'robeF' : who === 'yukataM' ? 'robeM' : WEAR[who].size;
+const GO = { F: ['walk', 'walk', 'brisk', 'shoulder', 'walk', 'texting', 'walk', 'call', 'brisk', 'front'], M: ['walk', 'brisk', 'carry', 'walk', 'pockets', 'walk', 'texting', 'carry', 'call', 'pockets'], K: ['walk', 'skip', 'walk'], old: ['old', 'behind', 'old'], robeF: ['yukata', 'yukata', 'fan'], robeM: ['yukataM'], waiter: ['tray'], cook: ['walk'] };
 const STAY = {
-  stand: { waiter: ['back', 'trayStill', 'hands'], F: ['stand', 'hands', 'easy', 'stand', 'hands'], M: ['stand', 'inPockets', 'easy', 'bag', 'folded', 'back', 'inPockets'], K: ['stand', 'easy'], old: ['bent', 'back', 'bent'], robeF: ['stand', 'hands'], robeM: ['stand', 'folded', 'back'] },
+  stand: { waiter: ['back', 'trayStill', 'hands'], cook: ['back', 'folded'], F: ['stand', 'hands', 'easy', 'stand', 'hands'], M: ['stand', 'inPockets', 'easy', 'bag', 'folded', 'back', 'inPockets'], K: ['stand', 'easy'], old: ['bent', 'back', 'bent'], robeF: ['stand', 'hands'], robeM: ['stand', 'folded', 'back'] },
   phone: { F: ['phone', 'phone', 'calling'], M: ['phone', 'phone2', 'calling'], robeF: ['phone'], robeM: ['phone'], K: ['phone'], old: ['phone'] }, sky: { F: ['sky', 'skyHand', 'sky'], robeF: ['sky', 'skyHand', 'sky'], '': ['sky'] }, talk: { '': ['talk', 'laugh', 'talk'] }, answer: { '': ['listen', 'laugh', 'listen'] }, strap: { M: ['strap', 'strapPhone'], F: ['strapPhone', 'strap'], '': ['strap'] },
   glee: { M: ['gleeM'], '': ['glee'] }, cook: { '': ['plate', 'stir'] }, tray: { '': ['trayStill'] },
 };
@@ -105,7 +105,7 @@ function kitsOf(p, r, has) {
   const g = r(), h = r(), t = r(); if (g < (old ? 0.5 : k === 'M' ? 0.22 : 0.14)) add('glasses'); if (h < 0.11 && !/^(yukata|kid|teacher)/.test(p.who) && !AT_TABLE.test(m)) add('mask'); if (/^coat/.test(p.who) && t < 0.75) add('scarf');
   if (young && m !== 'call' && m !== 'calling') { if (t < 0.09) add('ears'); else if (t < 0.17) add('cap'); } else if (!young && t < 0.30) add('cap'); if (/^(yukataF|kidYukata)$/.test(p.who) && t < 0.72) add('flower'); return [...K].sort((a, b) => a - b);
 }
-const UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
+const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
 const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
 
@@ -149,7 +149,7 @@ const DYN = THREE.DynamicDrawUsage, fields = (n) => SIZES.map(k => new Float32Ar
 const shape = (F, index, line, [from, count], A) => { const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); if (line) g.setAttribute('normal', F.line); g.setIndex(index); g.setDrawRange(from, count); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.15); NAMES.forEach((k, i) => g.setAttribute(k, A[i + 1])); return g; };
 const mesh = (g, mat, A, n, name, { depth = null, shadow = false, ball = null } = {}) => { const o = new Folk(g, mat, 0); o.instanceMatrix = A[0]; o.count = n; o.name = name; o.castShadow = shadow; if (depth) o.customDepthMaterial = depth; if (ball) o.boundingSphere = ball; return o; };
 // the ball round some of them, wherever they walk
-const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w = p.go ? (LANE.L / 2 + LANE.R * 2) * p.s + 2 : 0.6 * p.s; b.expandByPoint(V1.set(p.x - w, p.y, p.z - w)); b.expandByPoint(V1.set(p.x + w, p.y + p.tall * 1.15, p.z + w)); } return b.getBoundingSphere(new THREE.Sphere()); };
+const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w = p.go ? ((p.long ?? LANE.L) / 2 + LANE.R * 2) * p.s + 2 : 0.6 * p.s; b.expandByPoint(V1.set(p.x - w, p.y, p.z - w)); b.expandByPoint(V1.set(p.x + w, p.y + p.tall * 1.15, p.z + w)); } return b.getBoundingSphere(new THREE.Sphere()); };
 
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 export const STAGES = new WeakMap(); const REACH = 34;                 // (shadows are drawn so far round the line)
@@ -161,7 +161,7 @@ function start(S) {
   for (const C of S.crowds) readBack(C); lanes(S, stay); for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // one who has no way to go stands about, with what he has in his hands
-function stay(p) { const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag'); p.go = 0; p.way = undefined; p.move = has('brief') ? 'bag' : has('phone') ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
+function stay(p) { const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag'); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
 const at = { x: 0, y: 0, z: 0 }, LIST = [];
 function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -237,14 +237,16 @@ function posed(F, C, p) {
 
 // ---------------------------------------------------------------- a crowd
 export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9 } = {}) {
-  const r = rng(seed * 71 + 9), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99, over = (x, z, t) => { for (let d = -10; d <= 10; d++) if (gap(x + sin(t) * d, z + cos(t) * d) < 2.6) return true; return false; };
+  const r = rng(seed * 71 + 9), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
+  // so much of his way must be clear of the line's, with him in it
+  const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
   // so many kinds of clothes and hair, in turn; whoever stands next to another is of another kind
   const n = max(2, min(cuts, ceil(list.length / 2.2))), off = floor(r() * all.length), worn = {}, kinds = Array.from({ length: n }, (_, i) => { const who = all[(i + off) % all.length], c = worn[who] = (worn[who] ?? floor(r() * 3)) + 1; return { who, cut: c % 3, used: 0 }; });
   const idle = does || (wear === 'festival' ? ['sky', 'talk', 'photo', 'point', 'sky', 'stand', 'turn'] : ['talk', 'stand', 'phone', 'stand', 'talk', 'phone', 'turn']); let turn = floor(r() * idle.length);
   const choose = (x, z, not = null) => { const by = P.filter(p => hypot(p.x - x, p.z - z) < 4.5); let best = null, b = 1e9; for (const k of kinds) { const s = k.used + 1.6 * r() + 4 * by.filter(p => p.who === k.who).length + 5 * by.filter(p => p.who === k.who && p.cut === k.cut).length + (k.who === not ? 6 : 0); if (s < b) { b = s; best = k; } } best.used++; return best; };
-  const put = (x, z, t, { own = {}, y7, walks = false, pose, not = null }) => { const k = own.who ? { who: own.who, cut: own.hair ? cutOf(own.who, own.hair) : floor(r() * 3) } : choose(x, z, not), p = { x, y: y7 ?? y, z, ry: t, who: k.who, cut: k.cut, pose, own, hurry, go: walks ? 1 : 0, s: LIFE * (pose === 'strap' || MOVES[pose]?.sit !== undefined || MOVES[pose]?.exact ? (r(), 1) : 0.95 + 0.10 * r()) }; dress(p, r, seen); if (walks) { const m = figure(p.who).R.move(p.move); p.go = m.far / m.secs * (0.92 + 0.16 * r()); p.off = (p.ph - 0.5) * 2; p.lap = floor(p.ph * 4); phase(p, x, z); } else p.free = !MOVES[p.move].exact && MOVES[p.move].sit === undefined && pose !== 'strap'; P.push(p); return p; };
+  const put = (x, z, t, { own = {}, y7, walks = false, told = false, pose, not = null }) => { const k = own.who ? { who: own.who, cut: own.hair ? cutOf(own.who, own.hair) : floor(r() * 3) } : choose(x, z, not), p = { x, y: y7 ?? y, z, ry: t, who: k.who, cut: k.cut, pose, own, told, hurry, go: walks ? 1 : 0, s: LIFE * (pose === 'strap' || MOVES[pose]?.sit !== undefined || MOVES[pose]?.exact ? (r(), 1) : 0.95 + 0.10 * r()) }; dress(p, r, seen); if (walks) { const m = figure(p.who).R.move(p.move); p.go = m.far / m.secs * (0.92 + 0.16 * r()); p.off = (p.ph - 0.5) * 2; p.lap = floor(p.ph * 4); phase(p, x, z); } else p.free = !MOVES[p.move].exact && MOVES[p.move].sit === undefined && pose !== 'strap'; P.push(p); return p; };
   for (const [x, z, t, w = 1, , own, y7] of list) {
-    const walks = w > 0 && !over(x, z, t) && !(own?.pose && !/^(walk|run|stroll|tray)$/.test(own.pose)), pose = walks ? 'walk' : own?.pose && own.pose !== 'walk' ? own.pose : idle[turn++ % idle.length], p = put(x, z, t, { own: own || {}, y7, walks, pose });
+    const told = /^(walk|run|stroll|tray)$/.test(own?.pose || '') || /^waiter/.test(own?.who || ''), walks = w > 0 && !(own?.pose && !told) && clear(x, z, t, shortest({ told }) * LIFE + 1.7), pose = walks ? 'walk' : own?.pose && own.pose !== 'walk' ? own.pose : WORK[own?.who] || idle[turn++ % idle.length], p = put(x, z, t, { own: own || {}, y7, walks, told, pose });
     // whoever talks has someone to talk to, if there is room
     if (pose === 'talk' && !own) { const d = 0.86 * LIFE, X = x + sin(t) * d, Z = z + cos(t) * d; if (gap(X, Z) > 2.4 && !list.some(q => hypot(q[0] - X, q[1] - Z) < 1.3) && !P.some(q => q !== p && hypot(q.x - X, q.z - Z) < 1.3)) put(X, Z, t + PI + (r() - 0.5) * 0.3, { y7, pose: 'answer', not: p.who }).talks = p; }
   }
