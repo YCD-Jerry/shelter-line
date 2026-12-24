@@ -20,7 +20,7 @@ function stones(W, runs, name = 'stone wall') {
 // wraps the stairs of places/tokyo.js: what they bring for a street (its row of shops, its left side, the ground under it) goes, the hill comes.
 // edge: the beat at which the drop on the left ends and the square begins
 export function* slope(W, build, B0, B1, { edge = B0 + 11.4 } = {}) {
-  const was = new Set(); W.scene.traverse(o => { was.add(o); }); const S = yield* build, L = midline(B0, B1, { w: 2 }), a = B0 - 10, HT = S.HT, r = rng(44), mine = [];
+  const was = new Set(); W.scene.traverse(o => { was.add(o); }); const S = yield* build, L = midline(B0, B1, { w: 2 }), a = B0 - 10, r = rng(44), mine = [];
   W.scene.traverse(o => { if (!was.has(o) && o.isMesh) mine.push(o); }); const street = mine.find(o => o.name === 'street'), left = mine.find(o => o.name === 'pavement');
   // ---- the rows of shops and the towers on the left are taken out
   for (const o of mine) { const shop = /shop|gable/.test(o.name + (o.parent?.name || '')), tower = /tower|tall one/.test(o.name); if (!shop && !tower) continue; if (!o.isInstancedMesh) { if (shop) o.visible = false; continue; }
@@ -35,13 +35,13 @@ export function* slope(W, build, B0, B1, { edge = B0 + 11.4 } = {}) {
   { const k = new Kit(2); k.add(box(0.12, 1.3, 0.12, 0.02), 0xf2f4f2, METAL, 0, 0.9, 0); const g = new THREE.Group(), P = []; g.add(craft(k.geo(0))); g.name = 'uprights'; for (let b = a; b < edge; b += 0.3) { const q = L.bank(b, RAIL - 0.15); P.push([q.x, 0, q.z, q.ry]); } W.many(g, P, { shadow: false });
     const e = new Kit(3), w = 70, x = -RAIL + w / 2; for (const [y, h, d] of [[1.55, 0.14, 0.16], [1.0, 0.08, 0.09]]) e.add(box(w, h, d, 0.02), 0xf2f4f2, METAL, x, y, 0); for (let i = 0; i <= w / 2.4; i++) e.add(box(0.12, 1.3, 0.12, 0.02), 0xf2f4f2, METAL, -RAIL + i * 2.4, 0.9, 0); e.add(box(w, 0.5, 0.9, 0.05), 0xd6d2c8, FLAT, x, 0.1, 0); const o = craft(e.geo(0)); o.name = 'railing'; W.add(o, m.x, m.z, { ry }); } yield;
   // ---- the stones: under the square, looking at us over the drop; and along the right side, a step higher every few beats, up to the height of the hill
-  const p = (b, q) => { const k = L.bank(b, q); return [k.x, k.z]; }, runs = [[p(edge, RAIL), p(edge, -86), DEEP, 0]], steps = [[a, B0 + 2.4, 2.7], [B0 + 2.4, B0 + 9.4, 4.4], [B0 + 9.4, B1 + 1.2, HT + 0.1]], lawn = new THREE.MeshStandardMaterial({ color: 0x9fbf68, roughness: 1 });
+  const p = (b, q) => { const k = L.bank(b, q); return [k.x, k.z]; }, runs = [[p(edge, RAIL), p(edge, -86), DEEP, 0]], steps = [[a, B0 + 2.4, 2.7], [B0 + 2.4, B0 + 9.4, 4.4], [B0 + 9.4, B1 - 6.5, 5.9]], lawn = new THREE.MeshStandardMaterial({ color: 0x9fbf68, roughness: 1 });
   for (const [b0, b1, h] of steps) { for (let b = b0; b < b1 - 0.05; b += 1.2) runs.push([p(Math.min(b1, b + 1.2), WALL), p(b, WALL), 0, h]); band(W, L, b0, b1, [[WALL - 0.45, h - 0.25], [WALL - 0.45, h + 0.08], [WALL + 0.6, h + 0.08], [WALL + 0.6, h]], kerb, { name: 'coping' }); band(W, L, b0, b1, [[WALL + 0.6, h], [70, h]], lawn, { name: 'garden' }); runs.push([p(b0, WALL + 14), p(b0, WALL), 0, h]); } stones(W, runs); yield;
   // ---- over the wall: green that hangs down, blossom that leans out, and the houses of the people who live here
-  const top = (b) => steps.find(s => b < s[1])?.[2] ?? HT, G = [[], []], T = [], H = [[], [], []];
-  for (let b = a + 1; b < B1 - 1; b += 0.6) { const q = L.bank(b, WALL + 0.9 + r() * 1.3); if (r() < 0.72) G[r() < 0.62 ? 0 : 1].push([q.x, top(b) - 0.05, q.z, r() * TAU, 0.7 + r() * 0.6]); }
-  for (let b = a + 2; b < B1 - 2; b += 2.7 + r()) { const q = L.bank(b, WALL + 2.6 + r()), k = 1.0 + r() * 0.3; if (W.clear(q.x, q.z, { hw: 3.6 * k, H: 5.7 * k, y: top(b) })) T.push([q.x, top(b), q.z, r() * TAU, k]); }
-  for (const q0 of [WALL + 9, WALL + 23]) for (let b = a + r(); b < B1 - 0.8; b += 2.0 + r() * 0.5) { const q = L.bank(b, q0 + r() * 1.5); H[Math.floor(r() * 3)].push([q.x, top(b), q.z, q.ry - PI / 2, 1.2 + r() * 0.2]); }
+  const top = (b) => steps.find(s => b < s[1])?.[2] ?? 5.9, G = [[], []], T = [], H = [[], [], []];
+  for (let b = a + 1; b < B1 - 7; b += 0.6) { const q = L.bank(b, WALL + 0.9 + r() * 1.3); if (r() < 0.72) G[r() < 0.62 ? 0 : 1].push([q.x, top(b) - 0.05, q.z, r() * TAU, 0.7 + r() * 0.6]); }
+  for (let b = a + 2; b < B1 - 7.5; b += 2.7 + r()) { const q = L.bank(b, WALL + 2.6 + r()), k = 1.0 + r() * 0.3; if (W.clear(q.x, q.z, { hw: 3.6 * k, H: 5.7 * k, y: top(b) })) T.push([q.x, top(b), q.z, r() * TAU, k]); }
+  for (const q0 of [WALL + 9, WALL + 23]) for (let b = a + r(); b < B1 - 8; b += 2.0 + r() * 0.5) { const q = L.bank(b, q0 + r() * 1.5); H[Math.floor(r() * 3)].push([q.x, top(b), q.z, q.ry - PI / 2, 1.2 + r() * 0.2]); }
   W.many(makeBush({ seed: 2 }), G[0], { shadow: false }); W.many(makeAzalea({ seed: 2 }), G[1], { shadow: false }); W.many(makeCherry({ seed: 1, far: true }), T); yield;
   // ---- the city below: roofs first, crooked and close, blossom between them; then flat blocks to the edge of the sky, a few towers, each by itself
   const c = L.bank(B0 + 4, -140), low = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xa9aca6, roughness: 1 }), 0, 0, 0, false); low.name = 'the city below'; W.add(low, c.x, c.z, { y: DEEP });

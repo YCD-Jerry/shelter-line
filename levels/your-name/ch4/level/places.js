@@ -59,9 +59,9 @@ export const PLACES = [
     const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169 })); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t; });
     gates(W, 177, { from: 174.5 }); TWO.trains(W, T); } },
   { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, lens(W, lightTrees(W, city(W, 176, 200, 'spring'), 176, 200), 176, 200), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); TWO.light(W); } },
-  { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
-    yield* lens(W, lightTrees(W, slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2 }), 200, STOP), 200, STOP), 200, STOP); on(W, 200, STOP);
+  { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home]], *build(W) {
+    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2 }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
     const o = OTHERS[OTHERS.length - 1].pts, [p, q] = o.slice(-2), d = Math.hypot(q.x - p.x, q.z - p.z), blue = { x: q.x - (q.x - p.x) / d * 0.4, z: q.z - (q.z - p.z) / d * 0.4 };
-    tie(W, posAt(STOP), blue, STOP + 3, { right: 3.9, up: 3.5, size: 3.2 }); TWO.stairs(W, 200, STOP);
+    tie(W, posAt(STOP), blue, STOP + 3, { right: 5.0, up: 3.9, size: 3.0 }); TWO.stairs(W, 200, STOP, hill);
   } },
 ];

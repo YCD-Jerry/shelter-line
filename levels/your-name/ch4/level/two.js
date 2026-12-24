@@ -19,18 +19,20 @@ export const TWO = {
   terrace: (W) => stand(W, her('back', 'coat'), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
   // two trains, side by side: each sees the other through the glass
   trains: (W, T) => {
-    const s = T.sOf(164.3), at = (o, d, r, turn) => { const q = T.at(s + d, r); o.scale.setScalar(1.8); return W.add(o, q.x, q.z, { ry: q.ry + turn }); }, she = her('reach'); at(him('reach'), 0, 5.5, -Math.PI / 2); at(she, 3.5, 12.4 * Math.SQRT2 - 5.6, Math.PI / 2);
-    W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s + 3.5 - T.slip(b), 12.4 * Math.SQRT2 - 5.6); she.position.x = q.x; she.position.z = q.z; });            // (her train falls back)
+    const set = (o, q, turn) => { o.scale.setScalar(1.75); W.add(o, q.x, q.z, { ry: q.ry + turn }); return o; }, n = T.cars.length / 2, she = her('reach'), mine = T.inside(4, 11.0, 5.2), hers = T.inside(n + 5, -10.3, -6.0); set(him('reach'), mine, -Math.PI / 2); set(she, hers, Math.PI / 2);
+    const s = T.sOf(166), from = T.at(s); W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s - T.slip(b)); she.position.x = hers.x + q.x - from.x; she.position.z = hers.z + q.z - from.z; });            // (her train falls back)
   },
   // out of the station: she runs into the light
   light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
-  // the stairs. Each comes running beside the line that is theirs, he from the left with the blue one, she on the near side of the
-  // red one; they have passed the foot of the stairs, they stop; and then, both at once, they turn
-  // round (in that pose the head looks 78 degrees to the left of the feet)
-  stairs: (W, B0, stop) => {
-    const L = midline(B0, stop, { w: 2 }), turn = stop + 5.5; for (const [who, x, head, foot, away, face, b0, from] of [[him, 0.14, 0.27, 1.0, 'left', 172, stop - 5, L.bank(stop - 1.5, -52)], [her, 0.735, 0.42, 0.80, 'right', 24, stop - 7.5, L.bank(stop - 7.5, -8.8)]]) {
-      const [run, wait, look] = ['run', 'back', 'turn'].map((pose, i) => stand(W, who(pose), { b: stop + 12, x, head, foot, face: i === 2 ? face : away })), to = { x: look.position.x, z: look.position.z }, b1 = stop + 0.5, ry = Math.atan2(to.x - from.x, to.z - from.z);
-      W.each((b) => { const k = Math.min(1, (b - b0) / (b1 - b0)); run.visible = k > 0 && k < 1; wait.visible = k >= 1 && b < turn; look.visible = b >= turn; if (!run.visible) return; run.position.x = from.x + (to.x - from.x) * k; run.position.z = from.z + (to.z - from.z) * k; run.rotation.y = ry; run.userData.step(b * 2); });
-    }
+  // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass each
+  // other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round (in that pose the head looks 78
+  // degrees to the left of the feet)
+  stairs: (W, B0, stop, hill) => {
+    const L = midline(B0, stop, { w: 2 }), turn = stop + 6.5, RISE = 0.40 / 0.62, on = (into) => Math.max(0, Math.min(hill.HT, into * RISE)), UP = Math.PI / 4;
+    // way: [beat, x, z, metres into the hill], ...; then `wait` until `turn`
+    const act = (who, way, scale, away, face) => { const [run, wait, look] = ['run', 'back', 'turn'].map(p => { const o = who(p); o.scale.setScalar(scale); return W.add(o, way[0][1], way[0][2]); }), end = way[way.length - 1]; for (const o of [wait, look]) { o.position.set(end[1], on(end[3]), end[2]); o.rotation.y = o === wait ? away : face; }
+      W.each((b) => { const go = b > way[0][0] && b < end[0]; run.visible = go; wait.visible = b >= end[0] && b < turn; look.visible = b >= turn; if (!go) return; let i = 1; while (b > way[i][0]) i++; const [b0, x0, z0, u0] = way[i - 1], [b1, x1, z1, u1] = way[i], k = (b - b0) / (b1 - b0), u = u0 + (u1 - u0) * k; run.position.set(x0 + (x1 - x0) * k, u > 0 ? Math.ceil(u / 0.62) * 0.40 : 0, z0 + (z1 - z0) * k); run.rotation.y = Math.atan2(x1 - x0, z1 - z0); run.userData.step(b * 2); }); };
+    const mark = stand(W, her('back'), { b: stop + 14, x: 0.24, head: 0.42, foot: 0.96 }); mark.visible = false; const a = L.bank(stop - 7.5, -8.8), c = L.bank(stop - 1.5, -52), foot = hill.up(-1.2, -2.0), top = hill.up(7.6, -2.0);
+    act(her, [[stop - 7.5, a.x, a.z, 0], [stop + 0.8, mark.position.x, mark.position.z, 0]], mark.scale.x, UP + 1.2, UP - 1.45); act(him, [[stop - 5, c.x, c.z, 0], [stop + 1, foot.x, foot.z, 0], [stop + 5.2, top.x, top.z, 7.6]], 2.3, UP, UP + 1.35);
   },
 };
