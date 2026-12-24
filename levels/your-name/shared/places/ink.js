@@ -70,19 +70,21 @@ const LEVEL = `vec3 sky_ = vec3(0.0), key_ = vec3(0.0), to_ = vec3(0.0, 0.0, 1.0
   #endif
   // under a low warm sun the shaded side goes violet and dark, the way the film paints an evening
   float warm_ = clamp(1.0 - key_.b / max(key_.r, 0.001), 0.0, 1.0) * smoothstep(0.02, 0.2, key_.r); vec3 all_ = sky_ * 1.25 + key_ * 0.34, glow_ = all_; all_ = mix(all_, dot(all_, vec3(0.3, 0.55, 0.15)) * vec3(0.88, 0.74, 1.24), 0.62 * warm_) * (1.0 - 0.22 * warm_);`;
-const SKIN = () => once('ink skin', () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }); m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'ink skin';
-  m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLit; attribute vec2 aSway; varying vec3 vLit; uniform float skT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLit = aLit;' + MOVE);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit;').replace('#include <opaque_fragment>', `{ ${LEVEL}
+// x: what somebody else's figures add to it (folk.js): uniforms, head (declarations of the vertex shader), normal, begin and vertex (after three's own), decl and colour (of the pixel: own_ and lit_)
+export const SKIN = (key = '', x = {}) => once('ink skin' + key, () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }); m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'ink skin' + (x.program || '');
+  m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; Object.assign(s.uniforms, x.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLit; attribute vec2 aSway; varying vec3 vLit; uniform float skT;' + (x.head || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (x.normal || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n vLit = aLit;' + (x.begin || '') + MOVE + (x.vertex || ''));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit;' + (x.decl || '')).replace('#include <opaque_fragment>', `{ ${LEVEL}
         vec3 n_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0); vec2 side_ = to_.xy; float len_ = length(side_); side_ = len_ > 0.05 ? side_ / len_ : vec2(0.7, 0.7); vec3 l_ = normalize(vec3(side_ * 0.80, clamp(to_.z, -0.75, -0.30)));     // the light is always taken a little from behind: that is what leaves a band and not a half
         float d_ = dot(n_, l_), w_ = fwidth(d_) * 0.8 + 0.004, on_ = smoothstep(0.16 - w_, 0.16 + w_, d_) * (gl_FrontFacing ? 1.0 : 0.0);
-        outgoingLight = mix(vColor * (gl_FrontFacing ? 1.0 : 0.62) * all_, vLit * (glow_ * 0.85 + key_ * 0.42), on_); }
+        vec3 own_ = vColor, lit_ = vLit; ${x.colour || ''}
+        outgoingLight = mix(own_ * (gl_FrontFacing ? 1.0 : 0.62) * all_, lit_ * (glow_ * 0.85 + key_ * 0.42), on_); }
       #include <opaque_fragment>`); };
   return m;
 });
-const EDGE = () => once('ink edge', () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.BackSide, roughness: 1 }); m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'ink edge';
-  m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSway; uniform float skT;').replace('#include <begin_vertex>', '#include <begin_vertex>' + MOVE + '\n transformed += normal * 0.0034;');
+export const EDGE = (key = '', x = {}) => once('ink edge' + key, () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.BackSide, roughness: 1 }); m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'ink edge' + (x.program || '');
+  m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; Object.assign(s.uniforms, x.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aSway; uniform float skT;' + (x.head || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (x.normal || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (x.begin || '') + MOVE + `\n transformed += objectNormal * ${(x.line || 0.0034).toFixed(4)};` + (x.vertex || ''));
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ ${LEVEL}
         outgoingLight = vColor * all_; }
       #include <opaque_fragment>`); };
