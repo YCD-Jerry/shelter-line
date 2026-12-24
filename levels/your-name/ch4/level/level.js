@@ -10,7 +10,7 @@ export const LEVEL = {
   others: [
     { from: 0.5, to: 26, gone: 27.5, pts: ({ way }) => way(-2, 26).reverse().map(p => ({ beat: 24 - p.beat + 2.5, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 13
     { from: 49, to: 70, gone: 71.5, beside: -7.5, late: -3 },                                  // the same crossing, a green light ahead of him
-    { from: 149, to: 170, gone: 172.5, beside: -12.4 },                                                                                                    // the other train
+    { from: 149, to: 158, gone: 161, beside: -12.4 },                                          // the other train, as long as one looks at both from above
     { from: 212, to: 224, gone: 400, meet: 225, stop: 0.4 },                                                                                           // the last street, from the other end
   ],
   close: [      // the stairs, after the last tap: they pass each other; then her face, and he up there behind her; and a little nearer
@@ -32,7 +32,9 @@ export const VIEWS = [
   { b: 92.5, ...shot('side', { turn: 40, tall: 30, sky: 0.42, far: 1.9, tallFar: 1.6 }), ease: 5 }, { b: 102.5, sky: 0.27, turn: 86, tall: 70, tallSky: 0.33, far: 3.0, tallFar: 2.6, line: 0.86, tallLine: 0.8, fov: 12, ease: 6 }, { b: 109, sky: 0.27, turn: 80, tall: 64, tallSky: 0.33, far: 3.0, tallFar: 2.6, line: 0.86, tallLine: 0.8, fov: 12, ease: 5 },      // from high up on the hill: the whole round lake
   { b: 114.5, ...shot('bridge', { turn: 76, tall: 62, sky: 0.52, tallSky: 0.46, far: 1.25, tallFar: 1.2, line: 0.82 }), ease: 5 }, { b: 128, ...shot('bridge', { turn: 72, tall: 60, sky: 0.50, tallSky: 0.46, far: 1.3, tallFar: 1.2, line: 0.81 }), ease: 6 },      // he looks at the city over the trees
   { b: 132.5, ...shot('front', { sky: 0.42, turn: 60, tall: 48, far: 1.4, tallFar: 1.3 }), ease: 5 }, { b: 146, ...shot('front', { sky: 0.40, turn: 52, tall: 40, far: 1.35, tallFar: 1.3 }), ease: 6 },
-  { b: 153, ...shot('side', { turn: 34, tall: 26, sky: 0.32, tallSky: 0.36, far: 1.15, tallFar: 1.05, line: 0.80, fov: -4 }), ease: 6 }, { b: 162.4, ...shot('side', { turn: 60, tall: 46, sky: 0.36, tallSky: 0.38, far: 0.86, tallFar: 0.84, line: 0.86, tallLine: 0.78, fov: -8 }), ease: 6 }, { b: 166, ...shot('side', { turn: 60, tall: 46, sky: 0.36, tallSky: 0.38, far: 0.86, tallFar: 0.84, line: 0.86, tallLine: 0.78, fov: -8 }) }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 4.5 },  // two trains side by side; they see each other at 164
+  { b: 151, sky: -0.40, line: 0.74, turn: 60, far: 1.95, tall: 46, tallSky: 0.05, tallLine: 0.72, tallFar: 1.6, ease: 5 }, { b: 156.8, sky: -0.36, line: 0.74, turn: 66, far: 1.95, tall: 50, tallSky: 0.07, tallLine: 0.72, tallFar: 1.6, ease: 5.8 },      // from above: two trains side by side in the yard, two lines in step
+  { b: 161, sky: 0.36, turn: 74, far: 1.25, fov: -8, line: 0.86, tall: 58, tallSky: 0.40, tallFar: 1.60, tallLine: 0.80, tallSide: 2, ease: 4.2 }, { b: 166, sky: 0.36, turn: 74, far: 1.25, fov: -8, line: 0.86, tall: 58, tallSky: 0.40, tallFar: 1.60, tallLine: 0.80, tallSide: 2 },      // window to window: they see each other at 164
+  { b: 170.5, sky: 0.33, turn: -8, far: 1.4, fov: 6, ease: 4.5 },
   { b: 177.5, ...shot('front', { sky: 0.62, tallSky: 0.55, turn: 50, tall: 44, line: 0.86 }), ease: 5 }, { b: 180.5, ...shot('front'), ease: 3 }, { b: 187, ...shot('front') },       // the whole sky first, then down into the street
   { b: 190, ...shot('front', { turn: 58 }), ease: 3 }, { b: 198, ...shot('front', { turn: 52, sky: 0.42 }) },
   { b: 205, sky: 0.42, turn: -20, tall: -12, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
