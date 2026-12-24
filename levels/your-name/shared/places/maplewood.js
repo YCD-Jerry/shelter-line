@@ -8,12 +8,13 @@
 //     hue        how far on the autumn is: -0.1 greener, 0, 0.1 redder
 //     brook      false: no water, the slope goes on down
 //     trees      near ones set by hand: [[beat, metres to the right of the way's middle line, { seed, hue, height, lean, ... } (maple.js), turn, scale], ...]; the others keep clear of them
+//     near       boughs out of focus before the lens: [[beat, metres to the right, height, turn, { seed, reach, hue, ... } (softBough)], ...]; leaf: [beat, metres to the right], where a few leaves come down close by
 //     free       (x, z) => false where none of the others may stand (a view that is to stay open)
 // Returns { L, H }: the midline and the height of the ground
 import * as THREE from 'three';
 import { mesh, once } from 'models/core.js';
 import { rockFinish, crackGeo } from 'models/rocks.js';
-import { maple, middleMaple, maples, farMaple, carpet, fallen, under, falling } from 'models/maple.js';
+import { maple, middleMaple, maples, farMaple, carpet, softBough, falling } from 'models/maple.js';
 import { own, sheet, wave, rng, clamp, lerp, smooth, TAU } from './land.js';
 import { swardMat } from './sward.js';
 import { sugi, conifers, farConifer } from './conifers.js';
@@ -33,7 +34,7 @@ const KINDS = [{ seed: 1 }, { seed: 3, height: 8.4, wide: 4.0, bole: 0.24 }, { s
 const CEDAR = 0x24584a, HUES = [0.10, 0.27, 0.40, 0.50, 0.60, 0.74], OLD = [{ seed: 1, height: 26, bole: 0.42, girth: 0.55, wide: 2.9 }, { seed: 2, height: 23, bole: 0.46, girth: 0.46, wide: 2.6 }, { seed: 3, height: 28, bole: 0.40, girth: 0.66, wide: 3.1 }];
 const stoneMat = (i) => once('brook stone' + i, () => rockFinish(new THREE.MeshStandardMaterial({ color: [0xa89f92, 0xb0a698, 0x9a9488][i % 3], vertexColors: true, roughness: 0.94 }), { dust: 0x5c6b34, dustK: 0.72, crack: 0x34302a, bump: 1.0, size: 2.6 }));
 
-export function* maplewood(world, b0, b1, { seed = 1, arch = false, hue = 0, brook = true, trees = [], free: open = () => true } = {}) {
+export function* maplewood(world, b0, b1, { seed = 1, arch = false, hue = 0, brook = true, trees = [], near = [], leaf = null, free: open = () => true } = {}) {
   const { W, B0, B1, midline } = own(world, b0, b1, 0), r = rng(seed * 19 + 4), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
   // ---- the ground: a shelf for the way, the bank on the left, the brook's bed on the right (22 to 30 m out, some six metres down, it comes toward us in steps), the other slope
   const S = len * 0.72 + 270, x0 = MID.x - S / 2, z0 = MID.z - S / 2, ends = [[L.mid(B0 - 13), -1], [L.mid(B1 + 13), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
@@ -77,6 +78,7 @@ export function* maplewood(world, b0, b1, { seed = 1, arch = false, hue = 0, bro
   // ---- the air: light in beams between the crowns, leaves on their way down
   const s0 = AUTUMN[0].sun; { const l = []; for (let b = B0; b < B1; b += 5) { const q = L.bank(b + r() * 2, -9 + r() * 17); l.push([q.x, q.z, 2.2 + r() * 2.6, 20]); } W.add(shafts(l, { colour: 0xffe0a8, op: 0.10, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); }
   for (let b = B0 + 2; b < B1; b += 5) { const q = L.mid(b); falling(W, q.x, q.z, { wide: 34, high: 13, n: 30, hue: 0.42 + hue, size: LIFE, seed: b }); }
+  for (const [b, s, y, turn, o] of near) { const q = L.bank(b, s); W.add(softBough({ hue: 0.74, ...o }), q.x, q.z, { y, ry: turn }); } if (leaf) { const q = L.bank(...leaf); falling(W, q.x, q.z, { wide: 5, high: 8, n: 5, hue: 0.50 + hue, size: LIFE, seed: 3 }); }
   horizon(W, MID.x, MID.z, 6, B0, B1);
   yield; return { L, H, NEAR, MIDDLE, FAR };
 }
