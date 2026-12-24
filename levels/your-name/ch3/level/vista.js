@@ -23,7 +23,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
   sheet(W, { x0, z0, w: S, d: S, step: Math.max(step, S / 210), h: H, tone: col, mat: swardMat(CRAG), name: 'the land' }); yield;
   if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.08, ripple: 0.016, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); }
-  if (hills) ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to); yield;
+  if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) o.rotation.y = PI * 0.75;      // (the two ends of their ring don't meet: that spot goes behind us) yield;
   for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
     for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * 0.2, H: h * s, y })) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
     W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false }); yield; }
