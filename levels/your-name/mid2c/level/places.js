@@ -67,7 +67,7 @@ export const PLACES = [
     const n = W.root.children.length, S = yield* forest(W, -1, T.rim + 1, { seed: 4, town: false }); lean(W.root.children.slice(n), S.H); fernFloor(W, S, -2, T.rim + 1, { n: 50, to: 26, sides: [-1] }); off(W, n, /antern/, -4.5); yield;
     const o = mitsuha({ look: 'night', pose: 'run' }); o.scale.setScalar(K); W.add(o, 0, 0); W.each((b) => { o.visible = b < T.rim; const p = posAt(max(0, b)), q = posAt(b + 0.8), r = posAt(max(0, b - 0.8)), x = (p.x + q.x + r.x) / 3 + 1.1, z = (p.z + q.z + r.z) / 3 - 1.1; o.position.set(x, S?.H ? S.H(x, z) : 0, z); o.rotation.y = AHEAD; o.userData.step(b * 6); });
   } },
-  { id: 'rim', from: T.rim, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...AFTER], [T.up, ...AFTER], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {
+  { id: 'rim', from: T.rim, early: 0.04, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...AFTER], [T.up, ...AFTER], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {
     const R = yield* crest(W, T.rim, T.end, { tree: 22, sea: { edge: 60 } }), H = R.H; yield;
     way(W, T.rim, T.end, { kind: 'rock', tint: 0xe2d6c4 }); yield;
     // the lake lies out there under the clouds, one round water or two: whose time it is one sees by that. While both are there it is hers

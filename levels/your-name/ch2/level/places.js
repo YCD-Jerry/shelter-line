@@ -21,7 +21,6 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
-import { rooftop } from 'places/rooftop.js';
 import { room } from 'places/room.js';
 import { place } from './place.js';
 import { door } from 'places/door.js';
@@ -31,6 +30,7 @@ import { smooth, wave } from 'places/land.js';
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
+import { lastsky } from './lastsky.js';
 import { gym } from './gym.js';
 import { notes } from './notes.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
@@ -56,6 +56,7 @@ const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: DAYHOURS });
 const LAKEDAY = ticks(T.LAKED, T.CITYD - 0.9, { hours: DAYHOURS });
 // the sun over the lake, on our right: it comes in by the doors and lies on the boards
 const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
+const EVENING = [{ ...NIGHTL, sun: gateSun(0xa8c0f0, 2.2, 2, -28, 26, 3), hemi: 0.75, sky: 0x8494c4, ground: 0x4c5068, exposure: 1.08, sat: 1.04, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x0e1c3c, mid: 0x1c3462, hor: 0x40608c, star: 0, cum: 0.25, high: 0.15 } }, { ...light.festival[1], cloud: 0 }];      // the stars are lastsky.js's own
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
@@ -108,5 +109,6 @@ export const PLACES = [
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...light.twilight]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.SKY + 2, { time: 'dusk' }), { early: 1 }),
-  place('sky', T.SKY, [[T.SKY, ...light.twilight]], (W) => rooftop(W, T.SKY, T.END + 6, {}), { early: 1 }),
+  // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
+  place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];

@@ -7,7 +7,7 @@
 //           festival yukata, women, men, children, and some in summer things      class   pupils in their summer uniform
 //           office   suits, shirts, blouses with skirts      winter   long coats and scarves      school   uniforms
 //   do      what those who don't walk do, any of: stand, talk (two together), phone, photo (hold one up), sky (look up), point,
-//           turn, wave;  in a train: sit, phone or doze or read (the feet are where he is put, the seat is 0.42 high and its back
+//           turn, wave;  in a train: sit (most with a phone), rest (hands in the lap), doze or read (the feet are where he is put, the seat is 0.42 high and its back
 //           0.45 behind them, in real metres), strap (he stands, and holds a ring that hangs 1.80 high);  at a school desk (0.70 high,
 //           its middle 0.28 before his feet): write, chin (in his left hand, he looks out to the left; chinR to the right), attend;
 //           at a table (as high, its edge at most 0.10 before his feet, the chair as in the train): chat (he talks, one hand helps), hear
@@ -94,12 +94,14 @@ const kind = (who) => /^waiter/.test(who) ? 'waiter' : who === 'cook' ? 'cook' :
 const GO = { F: ['walk', 'walk', 'brisk', 'shoulder', 'walk', 'texting', 'walk', 'call', 'brisk', 'front'], M: ['walk', 'brisk', 'carry', 'walk', 'pockets', 'walk', 'texting', 'carry', 'call', 'pockets'], K: ['walk', 'skip', 'walk'], old: ['old', 'behind', 'old'], robeF: ['yukata', 'yukata', 'fan'], robeM: ['yukataM'], waiter: ['tray'], cook: ['walk'] };
 const STAY = {
   stand: { waiter: ['back', 'trayStill', 'hands'], cook: ['back', 'folded'], F: ['stand', 'hands', 'easy', 'stand', 'hands'], M: ['stand', 'inPockets', 'easy', 'bag', 'folded', 'back', 'inPockets'], K: ['stand', 'easy'], old: ['bent', 'back', 'bent'], robeF: ['stand', 'hands'], robeM: ['stand', 'folded', 'back'] },
-  phone: { F: ['phone', 'phone', 'calling'], M: ['phone', 'phone2', 'calling'], robeF: ['phone'], robeM: ['phone'], K: ['phone'], old: ['phone'] }, sky: { F: ['sky', 'skyHand', 'sky'], robeF: ['sky', 'skyHand', 'sky'], '': ['sky'] }, talk: { '': ['talk', 'laugh', 'talk'] }, answer: { '': ['listen', 'laugh', 'listen'] }, strap: { M: ['strap', 'strapPhone'], F: ['strapPhone', 'strap'], '': ['strap'] },
+  phone: { F: ['phone', 'phone', 'calling'], M: ['phone', 'phone2', 'calling'] }, sky: { F: ['sky', 'skyHand', 'sky'], robeF: ['sky', 'skyHand', 'sky'], '': ['sky'] }, talk: { '': ['talk', 'laugh', 'talk'] }, answer: { '': ['listen', 'laugh', 'listen'] }, strap: { M: ['strap', 'strapPhone'], F: ['strapPhone', 'strap'], '': ['strap'] },
+  sit: { F: ['sit', 'rest', 'sit'], M: ['sit', 'sit', 'rest'], '': ['rest'] }, photo: { F: ['photo', 'photoUp', 'photo'], M: ['photoUp', 'photo', 'photo'], robeF: ['photo', 'photoUp', 'photo'], robeM: ['photoUp', 'photo'], K: ['point', 'sky'], old: ['sky', 'point'] },
   glee: { M: ['gleeM'], '': ['glee'] }, cook: { '': ['plate', 'stir'] }, tray: { '': ['trayStill'] },
 };
-const FITS = { photo: 1, sit: 1, strapPhone: 1, texting: 1, call: 1, phone: 1, phone2: 1, calling: 1 };        // (a phone in the right hand)
+const FITS = { photo: 1, photoUp: 1, sit: 1, strapPhone: 1, texting: 1, call: 1, phone: 1, phone2: 1, calling: 1 };        // (a phone in the right hand; who has none, a child or somebody old, does something else)
 function moveOf(p, r, seen) {
   const k = kind(p.who); let L; if (p.go) L = p.hurry ? (k === 'old' ? ['brisk'] : ['jog', 'run', 'jog']) : GO[k]; else if (STAY[p.pose]) L = STAY[p.pose][k] || STAY[p.pose][''] || [p.pose]; else L = [p.pose];
+  { const has = figure(p.who).kits, M = L.filter(m => !(FITS[m] && !has.has(KIT.phone)) && !(m === 'read' && !has.has(KIT.book))); L = M.length ? M : MOVES[L[0]]?.sit !== undefined ? ['rest'] : STAY.stand[k]; }
   const key = 'move ' + k + p.pose + !!p.go, i = seen[key] = (seen[key] ?? floor(r() * 7)) + 1; const m = L[i % L.length]; if (!MOVES[m]) throw new Error('folk: nobody can ' + m); return m;
 }
 function kitsOf(p, r, has) {
@@ -113,7 +115,7 @@ function kitsOf(p, r, has) {
 const NOT = { L: { tote: 'shoulder' }, R: { shoulder: 'tote', brief: '' }, hip: { shoulder: 'pack' } }, busy = (p) => p.hand || (/ tell/.test(p.move) ? 'R' : /ockets$|^behind$|^back$/.test(p.move) ? 'hip' : '');
 const moved = (p) => p.kits.includes(KIT.shoulder) ? laden(p.move, 'bag') : p.kits.includes(KIT.tote) ? laden(p.move, 'tote') : p.move;          // (and his arm goes with it)
 const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
-const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
+const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
 
 // p gets all he needs. In turn, not by chance: two in the same colours never stand side by side
