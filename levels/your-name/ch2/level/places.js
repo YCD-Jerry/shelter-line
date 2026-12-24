@@ -43,9 +43,9 @@ const DAYL = light.morning[0], DUSKL = light.magic[0], NIGHTL = light.festival[0
 const DAYHOURS = [
   [0, { ...DAYL, con: 1.2, sun: gateSun(0xfff0d0, 5.2, 4, -30, 30, 4.4), sky: 0xa4c4f4, ground: 0x6f7a5c, hemi: 0.85, fog: [220, 1500], film: { ...DAYL.film, zen: 0x1f62c0, mid: 0x4f9ce4, hor: 0xa8daf6, cum: 0.7, high: 0.3, sunE: 0.7, disc: 1, star: 0, flare: 0 } }, { ...light.morning[1], cloud: 0.3 }],
   [0.34, { ...DAYL, con: 1.2, sun: gateSun(0xffe4b4, 5.0, 24, -10, 24, 4.4), sky: 0xa4b8ec, ground: 0x7c765c, hemi: 0.8, fog: [220, 1500], film: { ...DAYL.film, zen: 0x2a66b8, mid: 0x6ea6dc, hor: 0xd4e2ec, cum: 0.8, high: 0.4, sunE: 0.4, disc: 1, star: 0, flare: 0 } }, { ...light.morning[1], cloud: 0.3 }],
-  [0.58, { ...DUSKL, con: 1.14, sun: gateSun(0xff9464, 1.7, 30, 18, 12, 3.4), sky: 0x8ea4d8, ground: 0x5c6478, hemi: 0.80, fog: [220, 1500], air: 0xf0b8a0, film: { ...DUSKL.film, zen: 0x9088bc, mid: 0xf0a8ac, hor: 0xffecb8, lit: 0xffc8a0, high: 0.75, sunE: 0.12, cum: 0.7, disc: 1, star: 0, flare: 0 } }, { ...light.magic[1], cloud: 0.2, rimK: 0.5 }],
-  [0.74, { ...DUSKL, con: 1.14, sun: gateSun(0xc080a8, 1.2, 30, 18, 14, 3.2), sky: 0x7c80c0, ground: 0x54506c, hemi: 0.72, fog: [220, 1400], air: 0x9078a0, film: { ...DUSKL.film, zen: 0x3c4a80, mid: 0x8c7ca8, hor: 0xe8a49c, lit: 0xa87c98, sh: 0x4c4878, sunE: -0.04, cum: 0.6, disc: 0, star: 0.35, flare: 0 } }, { ...light.magic[1], cloud: 0, rimK: 0.4 }],
-  [0.80, { ...NIGHTL, sun: gateSun(0xa8c0f0, 0.3, 4, -28, 30, 3), hemi: 0.62, sky: 0x7c90c8, ground: 0x3c465c, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x182a4c, mid: 0x34487a, hor: 0x64688c, star: 0.8, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }],
+  [0.58, { ...DUSKL, con: 1.14, sun: gateSun(0xff9464, 1.0, 30, 18, 12, 3.4), sky: 0x8cb0c0, ground: 0x46604c, hemi: 1.12, fog: [220, 1500], air: 0x9aa4b8, film: { ...DUSKL.film, zen: 0x9088bc, mid: 0xf0a8ac, hor: 0xffecb8, lit: 0xffc8a0, high: 0.75, sunE: 0.12, cum: 0.7, disc: 1, star: 0, flare: 0 } }, { ...light.magic[1], cloud: 0.2, rimK: 0.3, shade: [0.84, 0.94, 1.04] }],
+  [0.74, { ...DUSKL, con: 1.14, sun: gateSun(0xc08098, 0.8, 30, 18, 14, 3.2), sky: 0x7890b8, ground: 0x46545c, hemi: 0.72, fog: [220, 1400], air: 0x6c7898, film: { ...DUSKL.film, zen: 0x3c4a80, mid: 0x8c7ca8, hor: 0xe8a49c, lit: 0xa87c98, sh: 0x4c4878, sunE: -0.04, cum: 0.6, disc: 0, star: 0.35, flare: 0 } }, { ...light.magic[1], cloud: 0, rimK: 0.25, shade: [0.84, 0.94, 1.06] }],
+  [0.80, { ...NIGHTL, sun: gateSun(0xa8c0f0, 1.1, 4, -28, 30, 3), hemi: 0.8, sky: 0x7c90c8, ground: 0x3c465c, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x182a4c, mid: 0x34487a, hor: 0x64688c, star: 0.8, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }],
   [1, { ...NIGHTL, sun: gateSun(0xa8c0f0, 2.0, 4, -28, 30, 3), hemi: 0.66, sky: 0x8494bc, ground: 0x46505c, exposure: 1.06, sat: 0.84, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x2a3648, mid: 0x3e4c60, hor: 0x586878, star: 1, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }]];
 const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: DAYHOURS });
 // the same day over the lake
@@ -65,7 +65,7 @@ export const PLACES = [
     yield* home(W, T.FIRST, T.CITY + 1, { bed: [17.6, -5.6], rooms: [23, 29], seed: 5, left: -10.6, right: 10.2, until: 31 });
     stand(W, mitsuha({ pose: 'stand' }), { b: 19.4, x: 0.8, foot: 0.97, face: 'left' }); stand(W, person({ who: 'kidF', pose: 'stand', a: 0xc25a78, b: 0x2f6a66, hair: 'tail' }), { b: 25.6, x: 0.24, foot: 0.93, face: 'right' }); }, { early: 1 }),
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
-  place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], function* (W) { yield* crossing(W); stand(W, taki({ pose: 'up' }), { b: 42, x: 0.2, foot: 1.04, face: 'away' }); }, { early: 1 }),
+  place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], crossing, { early: 1 }),
   // the train she takes is the wrong one
   place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other

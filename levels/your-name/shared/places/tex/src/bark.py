@@ -1,4 +1,4 @@
-# The bark of a cedar (long strips that lie over one another and peel), of a pine (plates like a tortoise's shell) and of a maple (smooth, streaked, with lichen), all without a seam.
+# The bark of a cedar (long strips that lie over one another and peel), of a pine (plates like a tortoise's shell) and of a maple (smooth, streaked, with lichen), and of a cedar some hundreds of years old, all without a seam.
 #   python3 bark.py [out folder]   ->  bark_sugi.webp, bark_sugi_n.webp (1 m round, 3 m up), bark_matsu.webp, bark_matsu_n.webp (0.8 m each way), bark_maple.webp, bark_maple_n.webp (0.8 m round, 1.6 m up); [only this one]
 import sys, os, numpy as np
 from PIL import Image
@@ -53,6 +53,26 @@ def maple():
     grey, warm, light, dark = C('8a8079'), C('97816e'), C('bdb3a8'), C('40332d'); k = big[..., None]; c = grey * (1 - k) + warm * k; c = c + (light - c) * (0.50 * pale + 0.30 * lip)[..., None]; g = (0.42 * sm(0.50, 0.78, noise(r, W, H, 3, 4) * 0.6 + 0.4 * s1) * (0.6 + 0.6 * f))[..., None]; c = c * (1 - g) + C('74794f') * g
     c *= (0.82 + 0.34 * f)[..., None]; c = c + (dark - c) * np.clip(0.80 * crack + 0.32 * np.maximum(-low, 0) + 0.30 * across, 0, 0.86)[..., None]
     L = (C('a4ad98') * (ra[a] < 0.88)[..., None] + C('c6c8ba') * (ra[a] >= 0.88)[..., None]) * (0.80 + 0.38 * f)[..., None]; c = c + (L - c) * (0.40 * lich)[..., None]; save('bark_maple', c, n); return c, n
+def pieces(r, W, H, nx, ny, long, wx, wy, jit=0.9):
+    # as cells(), and where on its piece a dot lies: -1 its lower end .. 1 its upper end
+    P = np.stack(np.meshgrid(np.arange(nx), np.arange(ny)), -1).reshape(-1, 2).astype(np.float32); P[:, 0] += 0.5 * (P[:, 1] % 2); P = (P + 0.5 + (r.random(P.shape) - 0.5) * jit) * [W / nx, H / ny]; X = np.arange(W)[None, :] + wx; Y = np.arange(H)[:, None] + wy
+    d1 = np.full((H, W), 1e9, np.float32); d2 = d1.copy(); who = np.zeros((H, W), np.int32); up = np.zeros((H, W), np.float32)
+    for k, (px, py) in enumerate(P): dx = (X - px + W / 2) % W - W / 2; dy = (Y - py + H / 2) % H - H / 2; d = np.hypot(dx, dy / long).astype(np.float32); n = d < d1; d2 = np.where(n, d1, np.minimum(d2, d)); who = np.where(n, k, who); up = np.where(n, -dy / (H / ny), up); d1 = np.where(n, d, d1)
+    return who, d2 - d1, r.random(len(P)).astype(np.float32), np.clip(up, -1, 1)
+def far(e, sx, sy): gy, gx = np.gradient(e); return e / np.maximum(np.hypot(gx / sx, gy / sy), 0.02 / sx)      # (how far a dot is from the edge of its piece, in metres, whichever way the edge runs)
+def old():
+    # an old cedar's: thick ridges that part and join again up the stem, dark furrows between them, each ridge a pile of long strips whose lower ends have come loose; worn grey outside, red where one fell off (1.6 m round, 3.2 m up)
+    W, H = 1024, 1024; r = np.random.default_rng(12); sx, sy = 1.6 / W, 3.2 / H; f = noise(r, W, H, 300, 60) * 0.5 + noise(r, W, H, 500, 90) * 0.5; f2 = noise(r, W, H, 150, 26); big = noise(r, W, H, 4, 3)
+    sway = 60 * (noise(r, W, H, 3, 4) - 0.5) + 26 * (noise(r, W, H, 8, 9) - 0.5) + 9 * (noise(r, W, H, 26, 30) - 0.5); wy = 70 * (noise(r, W, H, 11, 4) - 0.5) + 60 * (noise(r, W, H, 60, 8) - 0.5)
+    a, ea, ra, ua = pieces(r, W, H, 12, 3, 9.0, sway, wy, 1.0); b, eb, rb, ub = pieces(r, W, H, 34, 6, 9.0, sway * 1.12 + 5, wy * 1.6, 1.0); d, ed, rd, ud = pieces(r, W, H, 84, 13, 10.0, sway * 1.2 + 9, wy * 1.8, 1.0)
+    ea, eb, ed = far(ea, sx, sy), far(eb, sx, sy), far(ed, sx, sy); wide = 0.011 + 0.034 * big * big + 0.008 * (noise(r, W, H, 14, 14) - 0.5); ka = sm(0.0008, wide, ea); kb = sm(0, 0.0050, eb); kd = sm(0, 0.0028, ed)
+    loose = np.clip(-ub, 0, 1) ** 1.5 * (rb[b] > 0.30); loose2 = np.clip(-ud, 0, 1) ** 1.5 * (rd[d] > 0.45)
+    h = 0.024 * ka * (0.70 + 0.30 * ra[a]) + 0.016 * np.sqrt(np.clip(ea / 0.055, 0, 1)) + (0.30 + 0.70 * ka) * (0.0060 * rb[b] * kb + 0.0085 * loose * kb + 0.0030 * rd[d] * kd + 0.0040 * loose2 * kd) + 0.0010 * f + 0.0010 * f2
+    n = shade(h * 0.75, sx, sy); lo1, lo2 = np.clip((h - blur(h, 4)) / 0.0046, -1, 1), np.clip((h - blur(h, 20)) / 0.0130, -1, 1); up = np.clip((h - blur(h, 3)) / 0.0022, -1, 1)
+    red, brown, tan, grey, pale = C('8a4a30'), C('74503c'), C('97735a'), C('8f8072'), C('c2ac98'); k = (0.30 * ra[a] + 0.45 * rb[b] + 0.25 * rd[d])[..., None]; c = brown * (1 - k) + tan * k; q = sm(0.66, 0.80, 0.5 * rd[d] + 0.5 * rb[b])[..., None]; c = c * (1 - 0.75 * q) + red * 0.75 * q
+    w = (sm(0.30, 0.95, ka) * sm(0.38, 0.66, 0.55 * noise(r, W, H, 7, 4) + 0.45 * rb[b]))[..., None]; c = c * (1 - 0.62 * w) + grey * 0.62 * w; e = (0.70 * (1 - sm(0.10, 0.80, ka)))[..., None]; c = c * (1 - e) + C('6e3a26') * e
+    c = c + (pale - c) * (0.40 * sm(0.30, 1.0, up) * sm(0.35, 1.0, ka))[..., None]; c *= (0.74 + 0.36 * f + 0.18 * f2)[..., None]; g = (0.26 * sm(0.58, 0.78, noise(r, W, H, 5, 5) * 0.6 + 0.4 * f2) * ka)[..., None]; c = c * (1 - g) + C('7d8664') * g
+    deep = np.clip(0.30 + 0.70 * sm(0, 0.70, ka) + 0.42 * np.minimum(lo1, 0) + 0.36 * np.minimum(lo2, 0), 0.10, 1); c = C('24140e') + (c - C('24140e')) * deep[..., None]; save('bark_old', c, n); return c, n
 if __name__ == '__main__':
-    for f in (sugi, matsu, maple):
+    for f in (sugi, matsu, maple, old):
         if len(sys.argv) < 3 or sys.argv[2] == f.__name__: f()

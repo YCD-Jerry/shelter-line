@@ -70,22 +70,23 @@ void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPo
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf`;
 const DEPTH = new WeakMap(), HUE = { sugi: 0x2f6a48, matsu: 0x44793c };
-export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 1, flat = false } = {}) {
-  return once(['needles', kind, colour, snow, sway, flat].join(), () => {
-    const T = flat ? once('conifer pictures', () => [cutout(STAND, STAND_AT(STAND)), cutout(STAND_N, { ...STAND_AT(STAND_N), solid: true })]) : once('needle pictures', () => [cutout(NEEDLES, cells(NEEDLES)), cutout(NEEDLES_N, { ...cells(NEEDLES_N), solid: true })]), V = flat ? FLAT_V : LEAF_V, own = { tLf: { value: T[0] }, tLfN: { value: T[1] }, uLfC: { value: new THREE.Color(colour) }, uLfUp: { value: kind === 'sugi' ? 0.9 : 2.2 }, uLfT: LOOK.uLkT, uLfWind: LOOK.uLkWind, uLfSway: { value: sway }, uLfSnow: { value: snow }, uLfMoon: LOOK.uLkMoon };
+export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 1, flat = false, close = 0 } = {}) {
+  return once(['needles', kind, colour, snow, sway, flat, close].join(), () => {
+    const T = flat ? once('conifer pictures', () => [cutout(STAND, STAND_AT(STAND)), cutout(STAND_N, { ...STAND_AT(STAND_N), solid: true })]) : once('needle pictures', () => [cutout(NEEDLES, cells(NEEDLES)), cutout(NEEDLES_N, { ...cells(NEEDLES_N), solid: true })]), V = flat ? FLAT_V : LEAF_V, own = { tLf: { value: T[0] }, tLfN: { value: T[1] }, uLfC: { value: new THREE.Color(colour) }, uLfUp: { value: kind === 'sugi' ? 0.9 : 2.2 }, uLfT: LOOK.uLkT, uLfWind: LOOK.uLkWind, uLfSway: { value: sway }, uLfSnow: { value: snow }, uLfMoon: LOOK.uLkMoon, uLfClose: { value: close } };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: 0.01 }); m.alphaToCoverage = true;
     const vert = (s) => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform vec3 uLfC; uniform float uLfUp, uLfT, uLfSway; uniform vec2 uLfWind;`).replace('#include <beginnormal_vertex>', V + '\n vec3 objectNormal = lfO;').replace('#include <begin_vertex>', 'vec3 transformed = lfLocal;'); };
     // (written into the shader, not into the material's defines: those a copy of the material would lose. LOOK_ROCK: next to none of the bright edge that look.js gives to things)
-    m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform sampler2D tLf, tLfN; uniform float uLfSnow, uLfMoon;`)
+    m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform sampler2D tLf, tLfN; uniform float uLfSnow, uLfMoon, uLfClose;`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT)
       .replace('#include <map_fragment>', CUT + (flat ? '' : 'lfCut += 0.9 * smoothstep(7.5, 3.5, vViewPosition.z);') + /* glsl */`      // (close before the lens the tufts draw in, so that none lies over the line)
         float lfAl = clamp((lfA.a - lfCut) / max(fwidth(lfA.a), 0.04) + 0.5, 0.0, 1.0); if (lfAl < 0.10) discard; lfA.rgb /= max(lfA.a, 0.02);
-        vec3 lfN = texture2D(tLfN, vLfUv).rgb * 2.0 - 1.0; lfTone = clamp(lfA.r + (vLf.y - 0.5) * 0.7, 0.0, 1.0); float lfFar = clamp(log2(max(length(fwidth(vLfUv * vec2(1024.0, 512.0))), 1.0)) * 0.4, 0.0, 1.0); lfSky = ${flat ? 'lfA.g * 1.30' : 'mix(lfA.g * 1.30, 0.68, 0.35 * lfFar) * (0.20 + 0.80 * vLf.x)'}; lfThin = lfA.b; lfWood = 1.0 - smoothstep(0.10, 0.24, lfA.r);
+        vec3 lfN = texture2D(tLfN, vLfUv).rgb * 2.0 - 1.0; lfTone = clamp(lfA.r + (vLf.y - 0.5) * 0.7, 0.0, 1.0); float lfFar = clamp(log2(max(length(fwidth(vLfUv * vec2(1024.0, 512.0))), 1.0)) * 0.4, 0.0, 1.0); lfSky = ${flat ? 'lfA.g * 1.30' : 'mix(lfA.g * 1.30, 0.68, 0.35 * lfFar) * (0.20 + 0.80 * vLf.x)'}; lfThin = lfA.b; lfWood = 1.0 - smoothstep(0.10, 0.24, lfA.r);${flat ? ' float lfIn = mix(1.0, smoothstep(0.30, 0.92, vLfUv.y + 0.22 * (lfA.g - 0.45)), uLfClose); lfSky *= mix(0.30, 1.0, lfIn);      // (others stand round it: only its head is in the open)' : ''}
         vec3 lfNw = normalize(normalize(vLfS * lfN.x + vLfT * lfN.y + vLfF * lfN.z) * 0.70 + vLfO * 0.45); float lfOn = uLfSnow * smoothstep(0.15, 0.75, lfNw.y + (lfTone - 0.5) * 0.8) * smoothstep(0.2, 0.6, lfSky);
         diffuseColor = vec4(mix(mix(mix(vLfC * vec3(0.60, 0.84, 1.10), vLfC, 0.45 + 0.40 * lfTone), vec3(0.150, 0.116, 0.096), lfWood), vec3(0.86, 0.91, 1.0), lfOn), lfAl);`)
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(lfNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)'); };
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)')
+      .replace('#include <opaque_fragment>', (flat ? 'outgoingLight *= mix(vec3(0.30, 0.38, 0.48), vec3(1.0), lfIn);' : '') + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => flat ? 'needles far' : 'needles'; m.userData.leaf = true;
     // (what it gives to the shadow map turns toward the sun the same way)
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.vertexColors = true;
@@ -112,7 +113,7 @@ class Tufts {
   }
   geo(reach) { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex([...this.far, ...this.near]); g.computeBoundingSphere(); g.boundingSphere.radius += reach; g.userData.parts = { far: { start: 0, count: this.far.length }, near: { start: this.far.length, count: this.near.length } }; g.setDrawRange(this.far.length, this.near.length); return g; }
 }
-class Wood {
+export class Wood {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.j = []; }
   // a stem through pts, rad[k] thick at each: turns: how often the bark goes round, high: metres up of one picture; swell(a, k): its flutes; tint(a, k): [r, g, b]; fine: left out far off
   stem(pts, rad, { sides = 8, turns = 1, high = 3, swell = null, tint = null, v0 = 0, fine = false } = {}) {
@@ -125,21 +126,26 @@ class Wood {
 }
 // near, every tuft bends with its bough; further off it is a straight piece
 const BALL = new THREE.Sphere();
-function byDistance(o, near = 34) {
+export function byDistance(o, near = 34) {
   let was = null; const put = (g, q) => { was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };
   o.onBeforeRender = function (r, s, cam, g) { const P = g.userData.parts || o.geometry.userData.parts, b = this.isInstancedMesh ? this.boundingSphere : g.boundingSphere; if (!P || g.drawRange.count === 0) return; BALL.copy(b).applyMatrix4(this.matrixWorld); if (BALL.center.distanceTo(cam.position) - BALL.radius > near) put(g, P.far); };
   o.onAfterRender = (r, s, c, g) => back(g); o.onBeforeShadow = (r, q, c1, c2, g) => { const P = g.userData.parts || o.geometry.userData.parts; if (P && g.drawRange.count) put(g, P.far); }; o.onAfterShadow = (r, q, c1, c2, g) => back(g); return o;
 }
-function tree(G, kind, o) { const g = new THREE.Group(), w = byDistance(mesh(G.wood, barkMat(kind))), m = needleMat(kind, o), l = byDistance(mesh(G.leaves, m)); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = o.shade ?? false; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; return g; }
+function tree(G, kind, o) { const g = new THREE.Group(), w = byDistance(mesh(G.wood, barkMat(kind)), o.near), m = needleMat(kind, o), l = byDistance(mesh(G.leaves, m), o.near); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = o.shade ?? false; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; return g; }
 
 // ---------------------------------------------------------------- the cedar
+// where its stem runs, and how thick it is: mid(y), R(y); y0: where the living boughs begin
+export function stemLine({ seed = 1, height: H = 22, bole = 0.42, girth = H * 0.0185 } = {}) {
+  const r = rng(seed * 7 + 3), ph = r() * 6, top = H * 0.985, y0 = H * bole, bend = (0.10 + 0.16 * r()) * H / 22; return { r, ph, top, y0, mid: (y) => V3(bend * (sin(y * 0.16 + ph) - sin(ph)), y, bend * (cos(y * 0.13 + ph * 2) - cos(ph * 2))),
+    R: (y) => girth * (1 - 0.42 * clamp(y / H) - 0.56 * smooth((y - y0 * 0.8) / (top - y0 * 0.8)) * clamp(y / H + 0.2)) + 0.012 };
+}
+// from: its stem is drawn from so many metres up (what is below comes from somewhere else: models/oldcedar.js); near: nearer than so many metres to its crown every tuft bends with its bough (34)
 export function sugi(o = {}) {
-  const { seed = 1, height: H = 22, bole = 0.42, wide = H * 0.104, girth = H * 0.0185, rich = 1 } = o;
-  return tree(once(['sugi', seed, H, bole, wide, girth, rich].join(), () => {
-    const r = rng(seed * 7 + 3), T = new Tufts(), K = new Wood(), ph = r() * 6, top = H * 0.985, y0 = H * bole, bend = (0.10 + 0.16 * r()) * H / 22, mid = (y) => V3(bend * (sin(y * 0.16 + ph) - sin(ph)), y, bend * (cos(y * 0.13 + ph * 2) - cos(ph * 2)));
-    const R = (y) => girth * (1 - 0.42 * clamp(y / H) - 0.56 * smooth((y - y0 * 0.8) / (top - y0 * 0.8)) * clamp(y / H + 0.2)) + 0.012;
+  const { seed = 1, height: H = 22, bole = 0.42, wide = H * 0.104, girth = H * 0.0185, rich = 1, from = -0.6 } = o;
+  return tree(once(['sugi', seed, H, bole, wide, girth, rich, from].join(), () => {
+    const T = new Tufts(), K = new Wood(), { r, ph, top, y0, mid, R } = stemLine({ seed, height: H, bole, girth });
     // the stem: flutes at its foot that run out into roots, moss on them on one side
-    { const Y = [-0.6, 0, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2, 7.6]; while (Y[Y.length - 1] < top - 3.4) Y.push(Y[Y.length - 1] + 2.8); Y.push(top); const n = 5 + floor(r() * 2), a1 = r() * 6, a2 = r() * 6, wet = r() * 6, k0 = girth / 0.4;
+    { const Y = [-0.6, 0, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2, 7.6].filter(y => y > from + 0.05); if (from > -0.55) Y.unshift(from); else Y.unshift(-0.6); while (Y[Y.length - 1] < top - 3.4) Y.push(Y[Y.length - 1] + 2.8); Y.push(top); const n = 5 + floor(r() * 2), a1 = r() * 6, a2 = r() * 6, wet = r() * 6, k0 = girth / 0.4;
       const foot = (y) => 0.62 * Math.exp(-max(0, y + 0.1) / (0.42 * k0)) + 0.16 * Math.exp(-max(0, y) / (1.5 * k0)); K.stem(Y.map(mid), Y.map(R), { sides: 14, turns: max(1, round(TAU * girth)), high: 3, v0: r() * 3,
         swell: (a, k) => 1 + foot(Y[k]) * (0.55 + 0.62 * cos(a * n + a1 + 0.9 * sin(a + a2))) + 0.045 * sin(a * 3 + a2 + Y[k] * 0.5), tint: (a, k) => { const y = Y[k], low = clamp(0.42 + 0.58 * smooth((y + 0.1) / 0.8)), m = 0.75 * smooth((1.7 + 0.8 * sin(a * 2 + a1) - y) / 1.8) * (0.55 + 0.45 * cos(a - wet)), up = (0.95 + 0.10 * sin(y * 0.9 + a * 2 + ph)) * lerp(1, 0.26, smooth((y - y0 + 0.4) / 2.2)); return [low * up * lerp(0.92, 0.58, m), low * up * lerp(0.90, 0.92, m), low * up * lerp(0.90, 0.46, m)]; } }); }
     // boughs. f: how far up the crown, 0..1; s: how far out on the bough. Each ends in a clump of tufts, one ahead, some to both sides, some up, and low in the crown some that hang
@@ -188,9 +194,9 @@ export function conifers(W, o, places, { shadow = false, hard = true } = {}) {
 
 // ---------------------------------------------------------------- far trees
 // one picture each, two triangles: for whatever stands more than some thirty metres away. The pictures are taken of the trees above (tex/src/conifers.html),
-// and lit the same way. which 0..1; bare: a cedar out of a wood, no boughs on its lower half. Give it to W.many(..., { shadow: false })
-export function farConifer(kind = 'sugi', which = 0, height = 20, { bare = false, colour = HUE[kind], snow = 0 } = {}) {
+// and lit the same way. which 0..1; bare: a cedar out of a wood, no boughs on its lower half; close: how closely others stand round it (0 it stands alone, 1 a thick wood: dark up to the head). Give it to W.many(..., { shadow: false })
+export function farConifer(kind = 'sugi', which = 0, height = 20, { bare = false, colour = HUE[kind], snow = 0, close = bare ? 0 : 0.7 } = {}) {
   const c = (kind === 'sugi' ? (bare ? 0 : 2) : 4) + which % 2, tall = STANDS.high[c], k = height / (tall - 0.8), h = tall * k, x0 = STANDS.at[c], x1 = STANDS.at[c + 1], w = h * (x1 - x0) / STANDS.h, e = 0.004;
   const g = once(['farconifer', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(x0, x1, lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
-  const o = new THREE.Group(), m = mesh(g, needleMat(kind, { colour, snow, flat: true }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far ' + kind; o.add(m); o.name = 'far ' + kind; return o;
+  const o = new THREE.Group(), m = mesh(g, needleMat(kind, { colour, snow, flat: true, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far ' + kind; o.add(m); o.name = 'far ' + kind; return o;
 }
