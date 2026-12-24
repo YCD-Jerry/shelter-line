@@ -1,0 +1,12 @@
+{
+ "format": "dancing-line-chart", "version": 1, "watch": true,
+ "note": "A quiet passage between chapter 2 and 3: she braids, the cord becomes the path, through the red woods up to the rim. One beat is one second.",
+ "audio": { "file": null, "bpm": 60, "offset_s": 0, "beats_per_bar": 4 },
+ "line": { "speed_mps": 2.4, "start_dir": "A", "width_m": 0.36 },
+ "start_beat": 0, "end_beat": 47, "stop_beat": 42.5, "tail_beats": 0,
+ "rests": [ { "from": 0.02, "to": 8.6, "down": 0.05, "up": 1.2 } ],
+ "asks": [ { "beat": 5 } ],
+ "sections": [ { "id": "braid", "bars": [1, 3], "difficulty": 1 }, { "id": "maples", "bars": [4, 8], "difficulty": 1 }, { "id": "rim", "bars": [9, 12], "difficulty": 1 } ],
+ "hops": [], "gems": [], "crowns": [], "saves": [], "signs": [],
+ "taps": [ { "beat": 13.2, "on": "the cord lies down along the path" }, { "beat": 32.6, "on": "up to the rim" }, { "beat": 34, "on": "rim" }, { "beat": 35.2, "on": "rim" }, { "beat": 36.6, "on": "rim" }, { "beat": 37.8, "on": "rim" }, { "beat": 39.2, "on": "rim" }, { "beat": 40.4, "on": "rim" }, { "beat": 41.6, "on": "rim" } ]
+}

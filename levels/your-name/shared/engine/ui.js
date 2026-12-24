@@ -3,6 +3,7 @@
 // alike, one ring for what comes next, words for the rest. Nothing on the picture while playing but the pause sign.
 import { t, apply, setLang, LANG } from './i18n.js';
 import { load, save, saveFile } from './store.js';
+import { SIDE } from './side.js';
 import { pctAt } from './path.js';
 import { CHART } from './chart.js';
 
@@ -15,7 +16,7 @@ let on = {}, back = 'title', now = 'title';
 export function init(calls, music) {
   on = calls; apply(); $('hint').textContent = t(coarse ? 'touch' : 'key');
   const go = (id, f) => { $(id).onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); f(); }; };
-  go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings'));
+  go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings')); { const b = $('pSide'), say = () => { b.textContent = t(SIDE.now === 'hers' ? 'hers' : 'his'); }; b.hidden = !on.sides; b.onclick = (e) => { e.stopPropagation(); b.blur(); SIDE.now = SIDE.now === 'hers' ? 'his' : 'hers'; say(); }; say(); }
   go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
@@ -70,9 +71,11 @@ export function bar(a, z, sec, go, said) {
   i.oninput = () => { dragging = true; say(beat()); go(beat(), false); }; i.onchange = () => { dragging = false; i.blur(); go(beat(), true); later(1800); }; i.onkeydown = (e) => e.stopPropagation();
   return { at: (b) => { if (barOn && !dragging) { i.value = Math.round((b - a) / (z - a) * 1000); say(b); } }, edge: (e) => { if (e.pointerType === 'mouse' || !may() || e.clientY < innerHeight - 26) return false; show(true); later(4000); return true; } };
 }
-// a quiet passage was touched: for a moment the way past it is offered
-let offered = 0;
-export function skippable() { document.body.classList.add('skip'); clearTimeout(offered); offered = setTimeout(() => document.body.classList.remove('skip'), 3200); }
+// a quiet passage, and what comes before the song: the way past it stands small in the corner, and only there
+let pass = false, asked = false;
+export function passing(v) { if (v !== pass) { pass = v; document.body.classList.toggle('pass', v); } }
+// time stands still until the player taps: after a moment one word says so
+export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
   if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); seekAt(on.where ? on.where() : 0); } songSay();

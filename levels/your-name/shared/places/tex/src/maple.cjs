@@ -1,0 +1,8 @@
+// Runs maple.html and keeps what it paints: ../maple.webp, ../maple_floor.webp (hue, sky, how thin or on the ground how dry, cover) and the same with _n (which way it faces, its veins)
+//   python3 -m http.server 8765 (in the repository's root), then   node maple.cjs [out folder] [maple or maple_floor] [only these cells: 0,1,...]
+const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process'), C = require('../../../../../../skills/dancing-line-fan-level/scripts/common.cjs');
+const out = path.resolve(process.argv[2] || path.join(__dirname, '..')), names = process.argv[3] ? [process.argv[3]] : ['maple', 'maple_floor'], only = process.argv[4] ? process.argv[4].split(',').map(Number) : null;
+(async () => { const b = await C.launch(), p = await b.newPage(); p.on('pageerror', e => console.error(e.message)); p.on('console', m => m.type() === 'error' && console.error(m.text())); await p.goto('http://localhost:8765/levels/your-name/shared/places/tex/src/maple.html'); await p.waitForFunction(() => window.ready);
+  for (const name of names) { const r = await p.evaluate(([n, o]) => window.paint(n, o), [name, only]); console.log(name, r.say);
+    for (const [k, n] of [['c', name], ['n', name + '_n']]) { const f = `/tmp/${n}.raw`; fs.writeFileSync(f, Buffer.from(r[k], 'base64')); execFileSync('python3', ['-c', `from PIL import Image; im = Image.frombytes('RGBA', (${r.W}, ${r.H}), open('${f}', 'rb').read()); im = im if '${k}' == 'c' else im.convert('RGB'); im.save('${out}/${n}.webp', quality=90, method=6, exact=True, alpha_quality=95)`]); console.log(n, fs.statSync(`${out}/${n}.webp`).size); } }
+  await b.close(); })().catch(e => { console.error(e); process.exit(1); });
