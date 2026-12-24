@@ -14,6 +14,7 @@ const W = {
   songNote: ['歌要你自己放进来，只留在这台设备上。没有也能玩，会用一段简单的旋律代替。', 'Bring your own copy of the song; it stays on this device. Without it a simple tune plays instead.'],
   best:    ['最远到过 {p}%', 'Best run {p}%'],
   paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
+  from:    ['从 {p}% 开始', 'Start at {p}%'], goFrom: ['从 {p}% 继续', 'Go on from {p}%'], lastly: ['接着上次，{p}%', 'Where you stopped, {p}%'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
   done:    ['走完了', 'You made it'], perfect: ['一次走完，什么都没落下', 'In one go, nothing missed'],
   nearly:  ['走完了，中途复活过，不算完美', 'You made it. Coming back on the way keeps it from being perfect'],

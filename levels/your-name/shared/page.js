@@ -2,18 +2,21 @@
 document.body.dataset.ui = 'title';
 // auto play, off or at a speed: the same control on the title, in the pause and in the settings
 const DEMO = `<div class="demo"><span data-t="demo"></span><div class="seg"><button data-v="0" data-t="off"></button>${[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`;
+// where to begin: any place of the song, drawn along the thin line; the picture behind goes there as soon as it is let go. On the title and in the pause
+const SEEK = `<div class="seek"><label><span></span><input type="range" min="0" max="99" step="1" value="0"></label><button class="word lastly" hidden></button></div>`;
 document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="title" class="layer">
   <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
   <div id="dock">
     <div id="loadBox"><span data-t="loading"></span><div class="run"><div id="loadFill" class="fill"></div></div></div>
-    <div id="menu"><p id="hint"></p><div id="bestRow"></div>${DEMO}<button id="song" class="word" hidden></button><p id="songNote" class="note" hidden></p><input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" hidden><button id="tSet" class="word" data-t="settings"></button></div>
+    <div id="menu"><p id="hint"></p><div id="bestRow"></div>${SEEK}${DEMO}<button id="song" class="word" hidden></button><p id="songNote" class="note" hidden></p><input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" hidden><button id="tSet" class="word" data-t="settings"></button></div>
   </div>
 </div>
 <div id="pause" class="layer off">
   <p class="big" data-t="paused"></p><p id="pWhere"></p>
   <button id="goOn" class="ring"><b><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></b><span data-t="resume"></span></button>
   <div class="words"><button id="pAgain" class="word" data-t="again"></button><button id="pSet" class="word" data-t="settings"></button><button id="pHome" class="word" data-t="home"></button></div>
+  ${SEEK}
   ${DEMO}
 </div>
 <div id="card" class="layer off">
