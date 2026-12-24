@@ -222,11 +222,13 @@ function draw(b, dt) {
   renderer.shadowMap.needsUpdate = culler.shadowNow = true; for (const f of world.pre) f(renderer, cam, scene); culler.lines = LOOKCFG.phone ? 0 : canvas.height; culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
 const _leak = new THREE.Vector3();
+// was there anything to tap while the page was away? (a slow first picture, before the first tap of a song, stops nobody)
+const missed = (now) => { const b = beatNow(now) + 0.3; return b - R.beat > 8 || TAPS.some(t => t.beat > R.beat - 0.3 && t.beat < b); };
 // blind: everything goes on, but nothing is drawn (the check, between two pictures)
 function frame(now, blind = false) {
   if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
-  if (state === 'play' && gap > 700 && !SET.auto && !WATCH) { pause(); return; }                // (the page was away: nobody can have played that)
+  if (state === 'play' && gap > 700 && !SET.auto && !WATCH && missed(now)) { pause(); return; }                // (the page was away: nobody can have played that)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); if (LEVEL.hers && !R.jump) met(); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }

@@ -106,7 +106,7 @@ export function* station(W, B0, B1, { name = '四谷', shut = B0 + (B1 - B0) * 0
     close.forEach((q, n) => W.onTap(q.beat, () => { if (seen[n] !== undefined) slide(seen[n], 0, 0, 0.30); if (n === 0) rest.forEach((i, k) => slide(i, 0, k * 0.05)); })); }
   taps.filter((q) => q.beat >= goes - 0.01).forEach((q, n) => { const p = L.at(L.u(q.beat) + 8 + (n % 2) * 9, R + 27), f = birds(W, p.x, p.z, { n: 9, seed: 4 + n, y: 15, colour: 0xf6f8fc }); f.scale.setScalar(1.5); f.castShadow = false; W.onTap(q.beat, () => f.fly()); });
   const back = (k) => { const x = k - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; }, D = L.D;
-  W.each((b) => { const w = Math.max(0, b - goes), go = 3.2 * w * w; t.g.visible = go < 330; if (t.g.visible) { doors.forEach((d, i) => t.open(i, b > goes + 0.4 ? 0 : st.open[i])); t.show(); } const p = L.at(C + go, X); t.g.position.set(p.x, 0, p.z); t.run.value = -go / BIG;
+  W.each((b) => { const w = Math.max(0, b - goes), go = Math.min(3.2 * w * w, 400); t.g.visible = go < 330; if (t.g.visible) { doors.forEach((d, i) => t.open(i, b > goes + 0.4 ? 0 : st.open[i])); t.show(); } const p = L.at(C + go, X); t.g.position.set(p.x, 0, p.z); t.run.value = -go / BIG;
     const along = (m, s, y, g) => { m.position.set(D[0] * g - D[1] * s, y, D[1] * g + D[0] * s); m.updateMatrix(); }; for (const m of ride) along(m, 0, 0, go);
     for (const [key, all] of out) { const k = st.pop[key] ?? 0, y = k > 0 && k < 1 ? 0.34 * Math.sin(PI * k) : 0; for (const m of all) along(m, -2.5 * back(k), y, k > 0 ? 0 : go); } });
 }

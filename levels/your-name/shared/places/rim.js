@@ -2,16 +2,18 @@
 // goes down in gullies into a sea of cloud, on the right into the bowl, green at the bottom, water winding round the rock
 // with the tree. The sun stands straight ahead. Nothing grows up here: worn slabs of stone, heaped to both sides, are the edge.
 //
-//   yield* rim(W, b0, b1, { tree, rain })     tree: which beat the rock with the tree lies beside (the middle)     rain: true
+//   yield* rim(W, b0, b1, { tree, rain, path })     tree: which beat the rock with the tree lies beside (the middle)     rain: true     path: the colour of the trodden way
 //   The hour comes from the light: gold, twilight, afterglow, festival; with rain: mist (lights.js). Any length: a longer stay, a longer bowl.
-//   Gives back { L, H(x, z), C, sea }: L.bank(b, r) for things of your own, how high the ground, where the tree is, the clouds
+//   Gives back { L, H(x, z), C, sea, skyline, crest }: L.bank(b, r) for things of your own, how high the ground, where the tree is, the clouds; skyline: all that lies
+//   outside, the clouds and the far mountains, for a place that shows something else there; crest(s, w) -> [x, z]: s metres
+//   round the ring from the middle of the way, further on is more, and w metres out from the inner edge (less than 0: down into the bowl)
 import * as THREE from 'three';
-import { mesh, once, held } from 'models/core.js';
+import { mesh, once } from 'models/core.js';
 import { planesGeo, rockFinish } from 'models/rocks.js';
 import { own, ring, wave, rng, clamp, smooth, lerp, PI, TAU, S2 } from './land.js';
 import { groundMat } from '../engine/ground.js';
-import { SKY, skyUniforms, water } from '../engine/skies.js';
-import { cloudSea, cloudLand } from '../engine/cloudsea.js';
+import { SKY, water } from '../engine/skies.js';
+import { cloudSea, cloudLand, puffs } from '../engine/cloudsea.js';
 import { ranges } from './far.js';
 import { shintai } from './shintai.js';
 import { motes, rain } from './air.js';
@@ -46,12 +48,17 @@ const WEATHER = `{ vec3 gn = normalize(cross(dFdx(vGp), dFdy(vGp))); float steep
       vec2 o = f - (vec2(gH(i + 3.0), gH(i + 11.0)) - 0.5) * (0.9 - 2.0 * size), k = vec2(cos(t) * o.x + sin(t) * o.y, cos(t) * o.y - sin(t) * o.x) * vec2(1.0, 1.35); float th = atan(k.y, k.x), d = length(k) * (1.0 + 0.10 * cos(th * 5.0 + id * 9.0) + 0.06 * cos(th * 3.0 + id * 20.0)) / size;
       float on = step(id, 0.18 + 0.75 * smoothstep(0.35, 0.68, patch_)) * near; vec3 st = c * mix(vec3(0.92, 0.88, 0.93), vec3(1.22, 1.16, 1.09), gH(i + 71.0)) * (0.90 + 0.20 * grain);
       top *= 1.0 - 0.24 * on * (1.0 - smoothstep(0.98, 1.20, d)); top = mix(top, st, on * (1.0 - smoothstep(0.93, 1.0, d))); bump -= normalize(o + 1e-4) * 0.42 * on * smoothstep(0.62, 0.95, d) * (1.0 - smoothstep(0.98, 1.06, d)) * (1.0 - steep); }
+    // the meadow: a bog of tussocks, each lit on its head and dark round its foot; sedge gone yellow in broad patches, wet moss between, a trodden thread of bare earth here and there
     vec3 g = c * (0.74 + 0.42 * gN(p * 0.19) + 0.30 * gN(p * 0.71)) * mix(vec3(0.78, 0.94, 0.94), vec3(1.16, 1.06, 0.78), gN(p * 0.06));
+    if (green > 0.01) { float gw = max(length(fwidth(p)), 1e-3), f1 = 1.0 - smoothstep(0.35, 1.3, gw), f2 = 1.0 - smoothstep(0.15, 0.55, gw); vec2 tq = p * 0.78 + 1.5 * vec2(gN(p * 0.5 + 3.0), gN(p * 0.5 + 31.0)) + 0.5 * vec2(gN(p * 1.9 + 13.0), gN(p * 1.9 + 41.0)), ti = floor(tq), tf = fract(tq); float td = 9.0, th_ = 0.0; vec2 to_ = vec2(0.0);
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 n_ = vec2(float(i), float(j)), o_ = n_ + 0.15 + 0.7 * vec2(gH(ti + n_ + 7.0), gH(ti + n_ + 19.0)) - tf; float r_ = 0.62 + 0.5 * gH(ti + n_ + 43.0), d_ = length(o_) / r_; if (d_ < td) { td = d_; th_ = gH(ti + n_ + 61.0); to_ = o_; } }
+      float head = 1.0 - smoothstep(0.10, 1.0, td), sedge = smoothstep(0.46, 0.66, gN(p * 0.045 + 70.0) * 0.7 + gN(p * 0.21 + 20.0) * 0.3), blade = gN(p * vec2(6.0, 3.1)), bog = smoothstep(0.60, 0.74, gN(p * 0.10 + 90.0)) * (1.0 - sedge);
+      float lum = dot(g, vec3(0.3, 0.6, 0.1)); g = mix(g, lum * vec3(1.62, 1.22, 0.56), 0.62 * sedge); g = mix(g, lum * vec3(0.62, 0.78, 0.66), 0.5 * bog); g *= mix(1.0, mix(0.80, 1.20, head) * (0.74 + 0.52 * th_), 0.95 * f1); g *= mix(1.0, 0.80 + 0.40 * blade, f2); bump += to_ * (1.0 - head) * 0.6 * f1 * green * (1.0 - steep); }
     c = mix(mix(top, wall, steep), g, green * (1.0 - 0.7 * steep)); rough = 0.95; }`;
-// Mist stands at the foot of the walls and creeps over the meadow, lit as the clouds are
+// In the rain mist stands at the foot of the walls and creeps over the meadow, lit as the clouds are. (On a clear day it only made the bowl look out of focus)
 const MIST = `{ float rLow = 0.85 * (1.0 - smoothstep(0.02, 0.20, rSun.y)); vec2 mq = vGp.xz * vec2(0.0105, 0.0135) + vec2(rT * 0.0035, 0.0) + 300.0; float t1 = gN(mq * 2.3 + 40.0), a = 0.62 * gN(mq + 0.35 * t1) + 0.26 * gN(mq * 3.1 + 0.8 * t1 + vec2(rT * 0.004, 9.0)) + 0.12 * gN(mq * 8.3 + vec2(rT * 0.01, vGp.y * 0.09));
     float k = smoothstep(0.47, 0.80, a) * smoothstep(-9.0, -30.0, vGp.y + 7.0 * t1) * smoothstep(30.0, 90.0, length(vViewPosition)); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(mix(rHor, rLit, 0.15) * 0.94, mix(rSh, rHor, 0.25) * 1.15, rLow), k * rK); }`;      // (rLow: when the sun is low the bowl lies in shade, and so does the mist)
-const ground = (wet) => { const m = groundMat(WEATHER, { name: 'weathered', uniforms: { rT: SKY.t, rLit: SKY.lit, rHor: SKY.hor, rSh: SKY.sh, rSun: SKY.sunV, rK: { value: wet ? 0.7 : 0.56 } } }), base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rT, rK; uniform vec3 rLit, rHor, rSh, rSun;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + MIST); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRun = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;'); }; return m; };
+const ground = (wet) => { const m = groundMat(WEATHER, { name: wet ? 'weathered in rain' : 'weathered', uniforms: { rT: SKY.t, rLit: SKY.lit, rHor: SKY.hor, rSh: SKY.sh, rSun: SKY.sunV, rK: { value: 0.6 } } }), base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base(s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float rT, rK; uniform vec3 rLit, rHor, rSh, rSun;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (wet ? MIST : '')); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRun = uv;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRun;'); }; return m; };
 
 // ---------------------------------------------------------------- the stones: flat slabs, broken along their beds and worn round
 // kind: which one; fine: how many corners round it. Each leans in its own way, so that a heap is a heap
@@ -61,14 +68,14 @@ const slabGeo = (kind, fine) => { const r = rng(900 + kind * 17), [h, w, d, lean
   const g = planesGeo(pl.map(([x, y, z, q]) => { const l = hypot(x, y, z); return [x / l, y / l, z / l, q / (l > 1.05 || l < 0.95 ? l : 1)]; }), fine, Math.round(fine * 0.6), 20); g.rotateZ(lean).rotateX(lean * 0.6 * (kind % 2 ? 1 : -1)); return g; };
 const slab = (kind, fine) => { const o = mesh(once('rimslab' + kind + '.' + fine, () => slabGeo(kind, fine)), once('rimslabmat' + kind % 3, () => rockFinish(new THREE.MeshStandardMaterial({ color: [0xd2b594, 0xbca188, 0xdcc2a0][kind % 3], vertexColors: true, roughness: 0.92 }), { dust: 0xd6bda2, dustK: 0.30, crack: 0x4a3a3c, bump: 0.45, size: 4.6, low: 1.2 }))); o.name = 'stone'; return o; };
 
-export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } = {}) {
+export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {}, path = 0xf2d9bc } = {}) {
   const O = own(world, b0, b1, 0), { W, B0, B1, midline, corners, t, u } = O, r = rng(31), L = midline(B0, B1, { w: 5, more: 34 }), MID = (B0 + B1) / 2, RATE = 5.8167, half = (B1 - B0) / 2 * RATE;
   // The bowl is a ring: two straight sides and a round end each, WIDE across to the middle, the middle OFF metres right of the
   // way. Whatever is on the ground is measured along the ring (s, 0 beside the way's middle) and across it (w, 0 at the inner
   // edge, outward positive), so gullies run straight down and the corners of the ground follow them
   const WIDE = 150, OFF = 154.5, SEG = max(60, half + 6), HALF = 2 * SEG + PI * WIDE, c0 = L.mid(MID);
-  // (the middle of the way wanders; near it the crest goes along, further off the ring stands still)
-  const N = 2 * Math.ceil((half + 190) / 2), wander = Float32Array.from({ length: N + 1 }, (_, i) => { const m = L.mid(MID + (i - N / 2) * 2 / RATE); return (m.z - c0.z - (m.x - c0.x)) * S2; });
+  // (the middle of the way wanders; near it the crest goes along, further off the ring stands still. Beyond the two ends of the way there is nothing to follow: a way that is over runs straight on for ever, and would pull the ring apart)
+  const N = 2 * Math.ceil((half + 190) / 2), wander = Float32Array.from({ length: N + 1 }, (_, i) => { const m = L.mid(clamp(MID + (i - N / 2) * 2 / RATE, B0 - 3, B1 + 3)); return (m.z - c0.z - (m.x - c0.x)) * S2; });
   let k0 = 0, k1 = 0, kn = 0; for (let i = 0; i <= N; i++) { const a = (i - N / 2) * 2; if (abs(a) < half) { k0 += wander[i]; k1 += a * wander[i]; kn += a * a; } } k0 /= half + 1e-6; k1 /= kn || 1; const mean = (a) => k0 + k1 * clamp(a, -half, half), off = (a) => { const q = clamp(a / 2 + N / 2, 0, N - 0.001), i = floor(q); return lerp(wander[i], wander[i + 1], q - i) - mean(a); }, hold = (v) => 1 - smooth((abs(v) - 20) / 78);
   const place = (a, q) => { const m = mean(a), o = off(a); let v = q; for (let i = 0; i < 9; i++) v = q + o * hold(v); v += m; return [c0.x + (a - v) * S2, c0.z + (a + v) * S2]; };
   const find = (x, z) => { const a = (x - c0.x + z - c0.z) * S2, v = (z - c0.z - x + c0.x) * S2 - mean(a); return [a, v - off(a) * hold(v)]; };
@@ -120,23 +127,24 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   { const A = [], q0 = OFF - WIDE + FOOT - 5, q1 = OFF + WIDE - FOOT + 5, Q = Array.from({ length: Math.ceil((q1 - q0) / 2) + 1 }, (_, i) => q0 + i * 2), end = SEG + WIDE - FOOT + 5; for (let a = -end; a < end;) { A.push(a); a += lerp(2, 4, smooth((abs(a - ta) - 110) / 60)); } A.push(end); const P = [], C = [], U = [], I = [], m = Q.length;
     for (const a of A) for (const q of Q) { const [x, z] = place(a, q), [s, w] = toRing(a, q), o = {}, y = lay(s, w, a, q, x, z, o); P.push(x, y, z); tone(s, w, a, q, o).toArray(C, C.length); U.push(a, q); }
     const inn = (i, j) => { const [, w] = toRing(A[i], Q[j]); return w < 1.4 - FOOT; }; for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < m - 1; j++) if (inn(i, j) || inn(i + 1, j) || inn(i, j + 1) || inn(i + 1, j + 1)) { const a = i * m + j, b = a + m; I.push(a, b + 1, b, a, a + 1, b + 1); } const o = net(P, C, U, I); o.name = 'crater floor'; W.add(o); } yield;
-  way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: 0xf2d9bc });
+  way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: path });
 
   // clouds and far mountains go along with whoever walks here: they have no end
-  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], sea = cloudSea({ high: 11, land: cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
+  const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, ...clouds, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
   const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85); for (const o of far) o.renderOrder -= 5;      // (before the clouds: these stand in front of them)
+  const skyline = [sea, ...far]; let torn;
   W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
-  // wisps of the same cloud drift up the outer slope below the way: never over the way itself
-  { const op = held({ value: 0 }), G = once('rimwisp', () => new THREE.PlaneGeometry(1, 1)), M = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), op }, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying float vS, vN; void main() { vU = uv; vec4 w = modelMatrix * vec4(position, 1.0); vS = modelMatrix[3].x * 0.37 + modelMatrix[3].z * 0.61; vec4 mvPosition = viewMatrix * w; vN = smoothstep(9.0, 20.0, -mvPosition.z) * smoothstep(0.62, 0.88, abs(dot(normalize(w.xyz - cameraPosition), normalize((modelMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz)))); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-      fragmentShader: `varying vec2 vU; varying float vS, vN; uniform float op, skT; uniform vec3 skHor, skLit, skMid; uniform sampler2D skN, skT2;\n#include <clipping_planes_pars_fragment>\nvoid main() {\n#include <clipping_planes_fragment>
-        vec2 q = vU * vec2(0.34, 0.17) + vec2(vS - skT * 0.004, skT * 0.0012), o = (vU - 0.5) * 2.0; float n = texture2D(skN, q).r * 0.6 + texture2D(skT2, q * 1.7).g * 0.4 + (texture2D(skT2, q * 5.1 + 0.3).g - 0.5) * 0.40, a = smoothstep(0.34, 0.92, n + 0.32 - 0.75 * dot(o, o)) * (1.0 - smoothstep(0.55, 1.0, dot(o, o)));
-        if (a * op * vN < 0.004) discard; gl_FragColor = vec4(mix(mix(skMid, skHor, 0.35), mix(skMid, skHor, 0.75) * 1.14, smoothstep(0.40, 0.66, n)), a * op * vN * 0.82); }` });
-    W.each((b) => { op.value = smooth((b - B0 + 1.5) / 2) * (1 - smooth((b - B1) / 1)); });
-    for (let i = 0, n = Math.round((B1 - B0) / 5); i <= n; i++) { const b = lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), w = 15 + 9 * r(), h = w * (0.42 + 0.1 * r()), d = 17 + 2 * r(), q = L.bank(b, -d); const o = mesh(G, M, 0, 0, 0, false); o.name = 'wisp'; o.scale.set(w, h, 1); o.renderOrder = 3; W.add(o, q.x, q.z, { y: -1.6 - 2.6 * r(), ry: PI * 0.75 }); } }
+  for (let i = 5 * (Math.round((B1 - B0) / 5) + 1); i--;) r();      // (random numbers that something here once took: without them every stone on the crest would lie somewhere else)
+  // torn pieces of the same cloud drift up the outer slope below the way: never over the way itself, and gone before one could stand in them
+  { const n = Math.round((B1 - B0) / 4.5), r = rng(77), T = Array.from({ length: n + 1 }, (_, i) => { const q = L.bank(lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), -(17 + 9 * r())), size = 9 + 11 * r() * r(); return { x: q.x, z: q.z, y: H(q.x, q.z) + 0.16 * size, size, kind: 4 + Math.floor(r() * 4), turn: (r() - 0.5) * 0.7, flip: r() < 0.5, a: 0.55 + 0.4 * r() }; }), o = puffs(T, { near: [13, 30], land, name: 'torn cloud on the slope' }); o.renderOrder = 3; W.add(o); skyline.push(torn = o); }
 
   // the bottom of the bowl: the water stands where the ground is lower, the rock and its tree on dry ground in the middle
-  const C = L.bank(u(tree), OFF + 10), size = 2 * (SEG + WIDE) + 10, pond = water(2 * (WIDE - FOOT) + 22, size - 2 * FOOT + 12, { deep: 0x2a4a58, clear: 0.10, ripple: 0.015, name: 'crater pond', extra: 'c = mix(c, skMid, 0.35) * 1.12;' }); W.add(pond, cx, cz, { y: -DEEP - 0.15, ry: atan2(ax[0], ax[1]) });
+  const C = L.bank(u(tree), OFF + 10), size = 2 * (SEG + WIDE) + 10, pond = water(2 * (WIDE - FOOT) + 22, size - 2 * FOOT + 12, { deep: 0x2a5a50, clear: 0.62, ripple: 0.035, windy: 0.05, name: 'crater pond', extra: 'c = mix(vec3(dot(c, vec3(0.32, 0.50, 0.18))), c, 0.75);' }); W.add(pond, cx, cz, { y: -DEEP - 0.15, ry: atan2(ax[0], ax[1]) });
+  // low bushes and stones that rolled down, in drifts, away from the water; nothing down there is as high as the tree
+  { const q0 = rng(415), bush = [0, 1, 2].map((k) => once('bowl bush ' + k, () => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, c = new Float32Array(p.count * 3), hue = [new THREE.Color(0x4a6440), new THREE.Color(0x5d6c3c), new THREE.Color(0x6a6040)][k]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 0.74 + 0.5 * wave(x * 3 + k * 9, z * 3 + y * 2, 1, k); p.setXYZ(i, x * n * 1.15, max(-0.1, y * n * 0.72), z * n * 1.15); _c.copy(hue).multiplyScalar(0.45 + 0.75 * clamp(y * 0.6 + 0.5) + 0.25 * (n - 1)).toArray(c, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return g; }));
+    const M = once('bowl bush mat', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })), B = [[], [], []], ST = SLABS.map(() => []); for (let i = 0; i < 9000; i++) { const a = (q0() - 0.5) * 2 * (SEG + WIDE), q = OFF + (q0() - 0.5) * 2 * WIDE, c = q0(), e = q0(), [x, z] = place(a, q), [, w] = toRing(a, q); if (w > -FOOT + 2) continue; const d = wet_(a, q); if (d < 1.6 || hypot(a - ta, q - tq) < 14) continue; const n = wave(x, z, 0.055, 21); if (n < 0.50 + 0.22 * e) { if (e > 0.965) ST[i % 6].push([x, H(x, z), z, c * TAU, 0.5 + 1.2 * c * c]); continue; } B[n > 0.72 ? 2 : c < 0.6 ? 0 : 1].push([x, H(x, z) - 0.05, z, e * TAU, 0.45 + 1.0 * c * c]); }
+    for (const [k, l] of B.entries()) if (l.length) for (const o of W.many(mesh(bush[k], M), l, { shadow: false })) o.name = 'bushes in the bowl'; for (const [i, l] of ST.entries()) if (l.length) W.many(slab(i, 10), l, { shadow: false }); } yield;
   const rock = shintai({ hour: wet ? 'rain' : 'brink', far: true }); rock.scale.setScalar(0.8); W.add(rock, C.x, C.z, { y: H(C.x, C.z) - 0.4 }); yield;
 
   // the edge: slabs heaped to both sides all along the crest, big ones below, smaller ones on them and in the gaps
@@ -152,7 +160,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   // ---- what answers a tap: dust off the stone goes away with the wind, light runs out over the rock
   const air = motes(W, { colour: 0xffd9a0, seed: 4, size: 0.1, op: 0.7, drift: [0.9, 0.15, -0.5] }); if (wet) rain(W);
   for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: 0xffd9a8, power: 0.5, y: 0.08 }), p = q.ahead(2.4); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 20); }); }
-  yield; return { L: midlineOf(L, t, u), H, C, sea };
+  yield; return { L: midlineOf(L, t, u), H, C, sea, skyline, torn, crest: (s, w) => place(...fromRing(s, w)) };
 }
 // the middle of the way, in the song's beats again
 const midlineOf = (L, t, u) => ({ mid: (b) => L.mid(u(b)), bank: (b, r) => L.bank(u(b), r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: t(q.b) }; }, off: L.off });

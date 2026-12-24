@@ -2,7 +2,7 @@
  "format": "dancing-line-chart",
  "version": 1,
  "watch": true,
- "note": "A quiet passage between chapter 2 and 3. One beat is one second. Red maples, cedars, cords, a leaf on the water (this one waits for a tap), the rim and one lake. This day he is she: the line is blue.",
+ "note": "A quiet passage between chapter 2 and 3. One beat is one second. Red maples, cedars, cords, a leaf on the water (this one waits for a tap), the rim and one lake; then he wakes in his bed, a tear on his face. This day he is she: the line is blue.",
  "audio": {
   "file": null,
   "bpm": 60,
@@ -15,7 +15,7 @@
   "width_m": 0.36
  },
  "start_beat": 0,
- "end_beat": 55,
+ "end_beat": 60.5,
  "stop_beat": 50.5,
  "tail_beats": 0,
  "rests": [

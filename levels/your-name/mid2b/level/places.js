@@ -4,10 +4,7 @@ import * as THREE from 'three';
 import { Kit, craft, box, mesh, held, tween, canvasTex, once, PAINT as FLAT } from 'models/core.js';
 import { posAt, P } from 'engine/path.js';
 import { light } from 'places/lights.js';
-import { home } from '../../ch2/level/p_home.js';
-import { town } from 'places/town.js';
 import { footbridge } from 'places/footbridge.js';
-import { rim } from 'places/rim.js';
 import { crater } from 'places/crater.js';
 import { cave, bottle } from 'places/cave.js';
 import { taki, POSES, bones, HE } from 'places/duo.js';
@@ -24,15 +21,16 @@ import { paintedTree } from 'places/woods.js';
 import { inThisAir } from 'places/grove.js';
 import { SHEETS, LAKE } from 'places/sketches.js';
 import { rockPainting } from './story.js';
-// the last picture is the first one of the next passage: clear, and far off a cloud with a red light in it
-import { apart } from './apart.js';
 import { stands } from './bridge.js';
 import { T, SPOT, K } from './plan.js';
 
-const [MIST, MISTF] = light.mist, CLEARER = { ...MIST, sat: 0.80, sky: 0xa4bcc8, air: 0xa8bec8, top: 0x8aa6b6, fog: [160, 1800] };                        // no rain yet, everything grey: the water has to be seen from one end to the other
-const NEARER = { ...MIST, sat: 0.8, sky: 0x9cd0d0, ground: 0x3a6a64, exposure: 1.04, air: 0xa2ccca, fog: [70, 460], film: { ...MIST.film, cum: 0 } };                          // in the bowl the tree has to be seen from the far side
+const [MIST, MISTF0] = light.mist, MISTF = { ...MISTF0, shade: [0.80, 0.93, 1.06] };
+// no rain yet, but it is on its way: a dark cloud over him, silver between the others, and clear air: the water has to be seen from one end to the other
+const CLEARER = { ...MIST, con: 1.22, sat: 0.90, exposure: 1, sky: 0x93a8b8, ground: 0x46504a, air: 0x8fa3ae, top: 0x566d7c, fog: [560, 4600], sun: { ...MIST.sun, colour: 0xfaf4ea, k: 1.9 },
+  film: { ...MIST.film, zen: 0x34495a, mid: 0x5d7482, hor: 0xb9c6cc, lit: 0xe4eaec, litK: 1, sh: 0x3c4b58, sunC: 0xfff2e0, sunE: 0.36, cum: 0.74, high: 1, deck: 0.85, heapAt: 0.11 } };
+// in the bowl the tree has to be seen from the far side
+const NEARER = { ...MIST, con: 1.22, sat: 0.90, exposure: 0.98, sky: 0x8aa4ac, ground: 0x34504a, air: 0x8ba2a8, top: 0x4c6068, fog: [90, 620], sun: { ...MIST.sun, colour: 0xe6eeec, k: 2.2 }, film: { ...MIST.film, zen: 0x42565f, mid: 0x6d8289, hor: 0xa4b5b6, lit: 0xc6d2d2, sh: 0x46575f, cum: 0, deck: 0.6 } };
 const DUSK = [{ ...light.bridgeDusk[0], exposure: light.bridgeDusk[0].exposure * 1.18, hemi: (light.bridgeDusk[0].hemi ?? 0.8) * 1.2 }, light.bridgeDusk[1]];
-const HILL = 16;                                                            // every time the same town (seed)
 
 // ---- in his hands. Where a hand is in a pose, in the figure's own metres: { o the palm's middle, up along the fingers, n out of the palm }
 const V = (...a) => new THREE.Vector3(...a);
@@ -95,7 +93,7 @@ function* lakes(W) {
 const PIY = Math.PI;      // (the side with the picture is toward him)
 
 // ---- in the cave he sits down before the two flasks, and drinks
-function* inside(W) { yield* cave(W, T.cave, T.room + 1, { bottles: T.drink - 1.2 }); rockPainting(W, T.drink + 3.6, T.drink + 1.4); }
+function* inside(W) { yield* cave(W, T.cave, T.end + 2, { bottles: T.drink - 1.2 }); rockPainting(W, T.drink + 3.6, T.drink + 1.4, 0.4); }
 
 // a length of the cord on the way itself, beside the line, from beat a to beat b: it goes round the corners with it
 function cord(W, a, b) {
@@ -119,11 +117,7 @@ export const PLACES = [
   // he rings her up, and nobody is there. They never change places again
   place('bridge', T.bridge, [[T.bridge, ...DUSK]], bridge, { early: 1 }),
   // he comes all the same, and the slope is there, and nothing on it
-  place('gone', T.lakes, [[T.lakes, CLEARER, MISTF]], lakes),
-  place('bowl', T.tree, [[T.tree, NEARER, MISTF]], function* (W) { const n = W.root.children.length; yield* crater(W, T.tree, T.cave, { time: 'rain', mouth: T.mouth, brook: 6.6, pond: 48, lush: 0.6 }); bare(W, n, 0x6f8078, false); cord(W, T.tree + 6, T.mouth - 1.2); mouth(W, T.mouth); stand(W, taki({ look: 'hike', pose: 'straps' }), { b: 48, x: 0.4, foot: 1.22 }); }),
-  place('cave', T.cave, [[T.cave, ...light.cave]], inside),
-  // (T.vision to T.room: the painted passage comes in here, shared/vision)
-  place('waking', T.room, [[T.room, ...light.waking], [T.room + 3, ...light.room]], function* (W) { yield* home(W, T.room, T.town + 1, { bed: [T.room + 1.8, -6.2], rooms: [T.room + 3.6], seed: 1, until: T.town - 0.8 }); door(W, { at: T.town - 0.8, kind: 'paper', open: T.town - 2.6 }); }, { early: 1 }),
-  place('eve', T.town, [[T.town, ...light.gold]], (W) => town(W, T.town, T.rim + 2, { time: 'festival', seed: HILL }), { early: 1 }),
-  place('last', T.rim, [[T.rim, ...light.gold]], function* (W) { yield* rim(W, T.rim, T.end + 6, { rain: false }); const h = posAt(T.stop); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
+  place('gone', T.lakes, [[T.lakes, CLEARER, MISTF]], lakes, { early: 0.04 }),
+  place('bowl', T.tree, [[T.tree, NEARER, MISTF]], function* (W) { const n = W.root.children.length; yield* crater(W, T.tree, T.cave, { time: 'rain', mouth: T.mouth, brook: 6.6, pond: 48, lush: 0.6 }); bare(W, n, 0x6f8078, false); cord(W, T.tree + 6, T.mouth - 1.2); mouth(W, T.mouth); stand(W, taki({ look: 'hike', pose: 'straps' }), { b: 48, x: 0.4, foot: 1.22 }); }, { early: 0.04 }),
+  place('cave', T.cave, [[T.cave, ...light.cave]], inside, { early: 0.04 }),
 ];

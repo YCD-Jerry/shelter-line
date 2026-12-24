@@ -35,7 +35,8 @@ vec3 skTone(vec3 sh, vec3 lit, float l) { return mix(sh, lit, l) + clamp((1.0 - 
 // low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up. (big: how much larger than they are)
 void skHeap(vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
   float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(atan(f.y, f.x) * 0.4774648 * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))), gx = vec2(skSoft.x * 0.477 * skHw / cos(el), 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
-  vec4 a = textureGrad(skHA, q, gx, gy); float A = smoothstep(0.10, 0.82, a.r) * smoothstep(th - 0.03, th + 0.03, textureLod(skHA, q, 2.5).b) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
+  vec4 a = textureGrad(skHA, q, gx, gy); // (a heap that is only half there is a smaller one: it has melted from its edges, one does not look through it)
+  float w = smoothstep(th - 0.008, th + 0.012, textureLod(skHA, q, 2.5).b), A = smoothstep(0.65 - 0.55 * w, 1.02 - 0.20 * w, a.r) * smoothstep(0.0, 0.25, w) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l = smoothstep(0.05, 0.66, skFall(s, a.g, b)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.30 * edge + 0.55 * b.b) * skAmt.w;

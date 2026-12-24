@@ -43,10 +43,10 @@ export class World {
   }
 
   // ---------------------------------------------------------------- building (level/*.js)
-  // in steps, so that the page can move its loading bar and take a tap
+  // in steps, so that the page can move its loading bar and take a tap. ?only=112,130 builds nothing but the places of those beats, for a quick look at one of them
   *build() {
-    const n = this.places.length; let i = 0;
-    for (const q of this.places) { this.cur = q; yield i++ / n; yield* q.build(this); }
+    const n = this.places.length, only = (new URLSearchParams(location.search).get('only') || '').split(',').map(Number); let i = 0;
+    for (const q of this.places) { this.cur = q; yield i++ / n; if (only.length > 1 && (q.from > only[1] || (this.places[i]?.from ?? 1e9) < only[0])) continue; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
     this.lamps?.make(); this.windows?.make();
     this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);

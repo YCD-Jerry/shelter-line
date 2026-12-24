@@ -2,7 +2,7 @@
 // before it reaches the edge of the picture; round its foot a wall of water that runs out in a ring, and behind that wall rolling
 // dust and spray, lit through from inside. Every tree and roof before it is black. Nobody is in the picture.
 //   strike(W, { at, till, x, z, y, R, change })     the beat it hits, how long it can be seen; where; how far the wall runs; the beat
-//     the next place comes: the light grows over the picture there for half a second
+//     the next place comes: the light grows over the picture there for half a second; stay: and never leaves it, only warms into the white of a morning
 import * as THREE from 'three';
 import { mesh, glow, held, ease } from 'models/core.js';
 import { ring, smooth, clamp, rng } from 'places/land.js';
@@ -15,7 +15,7 @@ void main() { ${pos} vN = normalize(normalMatrix * normal); vE = normalize(-mvPo
 const VERT = vert('', 'vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);');
 const lit = (frag, k, { head = '', ...o } = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, blending: THREE.AdditiveBlending, uniforms: { ...skyUniforms(), k: { value: k } }, vertexShader: VERT, fragmentShader: `varying vec3 vN, vE, vL; varying vec2 vU; uniform vec3 k; uniform sampler2D skN, skT2; uniform float skT; ${head}\n${CLIP[2]}\nvoid main() {\n${CLIP[3]}\n${frag} }`, ...o });
 
-export function strike(W, { at, till, x, z, y = 0, R = 120, change = till }) {
+export function strike(W, { at, till, x, z, y = 0, R = 120, change = till, stay = false }) {
   const k = held(new THREE.Vector3(0, 0, 0)), all = [], put = (o, name, h = y) => { o.name = name; o.frustumCulled = false; o.visible = false; o.userData.hangs = 'over the lake'; W.add(o, x, z, { y: h }); all.push(o); return o; };
   // the light: a thin white heart, and round it a wide blue one that opens towards the water like the foot of a tree
   const flare = (a, b, p) => new THREE.LatheGeometry(Array.from({ length: 25 }, (_, i) => { const t = (i / 24) ** 2; return new THREE.Vector2(a + b * Math.exp(-t * p), t); }), 36), soft = (c, q, h) => lit(`float f = abs(dot(vN, vE)); gl_FragColor = vec4(${c} * pow(f, ${q}) * pow(1.0 - vL.y, ${h}) * k.x, 1.0);`, k);
@@ -36,8 +36,8 @@ export function strike(W, { at, till, x, z, y = 0, R = 120, change = till }) {
     const f = Math.max(1, R / 120), g = f ** 1.6; beam.scale.set((2.6 + 1.6 * e) * g, 170 * g, (2.6 + 1.6 * e) * g); wide.scale.set((16 + 20 * e) * g, 150 * g, (16 + 20 * e) * g); shell.scale.setScalar(12 + R * 1.7 * e); const w = 8 + R * grow.value; wall.scale.set(w, f * (6 + 12 * Math.sin(Math.PI * (0.15 + 0.7 * q))), w);
     core.material.opacity = 1 - 0.55 * q; core.scale.setScalar((50 + 60 * (1 - q)) * f); halo.material.opacity = 0.6 * (1 - 0.4 * q); halo.scale.setScalar((150 + 160 * e) * f); ember.material.opacity = 0.65 * smooth(u / 0.3); });
   // over the change of place: the light itself, from where it stands out to the edges
-  const h = held({ value: 0 }), P = held({ value: new THREE.Vector2(0.5, 0.5) }), v = new THREE.Vector3(), over = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, uniforms: { h, P }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, -0.999, 1.0); }', fragmentShader: 'varying vec2 v; uniform float h; uniform vec2 P; void main() { float d = length(v - P); gl_FragColor = vec4(vec3(1.55, 1.6, 1.7), clamp(h * 1.5 - d * (1.0 - h), 0.0, 1.0)); }' }));
+  const h = held({ value: 0 }), w = held({ value: 0 }), P = held({ value: new THREE.Vector2(0.5, 0.5) }), v = new THREE.Vector3(), over = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, uniforms: { h, P, w }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, -0.999, 1.0); }', fragmentShader: 'varying vec2 v; uniform float h, w; uniform vec2 P; void main() { float d = length(v - P); gl_FragColor = vec4(mix(vec3(1.55, 1.6, 1.7), vec3(2.30, 1.52, 0.82), w), clamp(h * 1.5 - d * (1.0 - h), 0.0, 1.0)); }' }));
   over.name = 'the light over everything'; over.frustumCulled = false; over.renderOrder = 61; over.userData.keep = true; W.add(over, 0, 0);
   W.before((_, cam) => { if (!over.visible) return; v.set(x, y + 10, z).project(cam); P.value.set(clamp(v.x * 0.5 + 0.5), clamp(v.y * 0.5 + 0.5)); });
-  W.each((b) => { const a = smooth((b - change + 0.55) / 0.5) * (1 - smooth((b - change - 0.1) / 0.55)); h.value = a; over.visible = a > 0.001; });
+  W.each((b) => { const a = smooth((b - change + 0.55) / 0.5) * (stay ? 1 : 1 - smooth((b - change - 0.1) / 0.55)); h.value = a; w.value = stay ? smooth((b - change) / 2.4) : 0; over.visible = a > 0.001; });
 }

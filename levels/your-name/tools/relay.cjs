@@ -3,7 +3,7 @@
 //   python3 -m http.server 8765                                                          in the repository's root, first
 //   node levels/your-name/tools/relay.cjs [--parts ch1,mid1] [--out /mnt/project-files/your-name/review/relay/] [--url http://localhost:8765/levels/your-name/]
 const fs = require('fs'), path = require('path'), c = require('../../../skills/dancing-line-fan-level/scripts/common.cjs'), HERE = path.join(__dirname, '..');
-const ORDER = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'mid2c', 'ch3', 'mid3', 'ch4'];
+const ORDER = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'mid2d', 'mid2c', 'ch3', 'mid3', 'ch4'];
 const o = c.flags(process.argv.slice(2), { parts: ORDER.join(','), out: '/mnt/project-files/your-name/review/relay/', url: 'http://localhost:8765/levels/your-name/' }), want = String(o.parts).split(','), SHOTS = [['wide', { width: 960, height: 540 }], ['tall', { width: 360, height: 720 }]];
 (async () => {
   c.ensureDir(o.out); const there = ORDER.filter(p => fs.existsSync(path.join(HERE, p, 'level/chart.json'))), gone = ORDER.filter(p => !there.includes(p)), P = {}, jobs = want.filter(p => there.includes(p)), miss = [];
