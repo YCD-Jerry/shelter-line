@@ -12,6 +12,7 @@ import { Field, skyOn, rnd } from './relief.js';
 import { Wood, country, CEDAR, BROAD } from './grove.js';
 import { skin, matOf, inAir } from './highlands.js';
 import { water } from '../engine/skies.js';
+import { reflects } from '../engine/mirror.js';
 
 export const NEAR = 58, WOODS = 36, STEP = 5.82, HIGH = 36;
 const { hypot, atan2, PI, sin, cos, min, max, abs } = Math;
@@ -22,7 +23,7 @@ export function* frame(O, L, where, gone = false) {
   // (near the way the lane's own bends count, further off the land keeps its shape)
   const map = (x, z) => { const dx = x - p.x, dz = z - p.z, q = L.loc(x, z); let s = sc + dx * fx + dz * fz, r = -dx * fz + dz * fx; const w = 1 - smooth((q.d - 42) / 34); if (w > 0) { s = lerp(s, where + (q.b - B0) * STEP, w); r = lerp(r, q.r, w); } return [s, r, q]; };
   const at = (s, r) => { const b = beat(s); return abs(r) < 66 && b > B0 - 12 && b < B1 + 12 ? L.bank(b, r) : rigid(s, r); };
-  return { where, gone, B0, B1, L, beat, rigid, map, at, on: (s) => beat(s) > B0 - 3 && beat(s) < B1 + 5, yaw: atan2(-fz, fx), origin: rigid(0, 0), h: (x, z) => { const [s, r] = map(x, z); return ground(s, r, gone); } };
+  return { where, gone, B0, B1, t: O.t, L, beat, rigid, map, at, on: (s) => beat(s) > B0 - 3 && beat(s) < B1 + 5, yaw: atan2(-fz, fx), origin: rigid(0, 0), h: (x, z) => { const [s, r] = map(x, z); return ground(s, r, gone); } };
 }
 
 // ---- once for all chapters: where every tree stands and what the open ground is like (before, and after)
@@ -62,6 +63,7 @@ export function* vale(W, F, { h = F.h, night = false, warm = false, clear = 170,
     const o = inAir(k.geo(0), A); o.name = 'hamlets'; G.add(o); if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = new THREE.MeshBasicMaterial({ color: 0xffb45e, transparent: true, opacity: night ? 0.95 : 0.8, side: THREE.DoubleSide, depthWrite: false }); m.fog = false; const w = mesh(g, m, 0, 0, 0, false); w.name = 'far windows'; G.add(w); if (lamps) lamps(m); } yield; }
   W.add(G, F.origin.x, F.origin.z, { ry: F.yaw });
   // ---- the water, one round or two
-  const pools = (gone ? [MAP.lake, MAP.second] : [MAP.lake]).map((K, i) => { const o = water(K.R * 2 + 60, K.R * 2 + 60, { deep, clear: thin, ripple: 0.028, name: i ? 'second lake' : 'round lake' }), p = F.rigid(K.s, K.r); W.add(o, p.x, p.z, { y: MAP.lake.y - i * 0.06, ry: F.yaw }); return o; });
+  const pools = (gone ? [MAP.lake, MAP.second] : [MAP.lake]).map((K, i) => { const o = water(K.R * 2 + 60, K.R * 2 + 60, { deep, clear: thin, ripple: 0.030, mirror: 0.92, name: i ? 'second lake' : 'round lake' }), p = F.rigid(K.s, K.r); W.add(o, p.x, p.z, { y: MAP.lake.y - i * 0.06, ry: F.yaw }); return o; });
+  reflects(W, [G], F.t(F.B0), F.t(F.B1), MAP.lake.y);      // (its hills, woods, hamlets and their lights stand in it upside down)
   return { group: G, air: A, lake: pools[0], second: pools[1], trees: D.T.length };
 }

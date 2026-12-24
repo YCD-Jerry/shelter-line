@@ -9,9 +9,9 @@ const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, sa
 export const MIRROR = { mrT: { value: rt.texture }, mrM: { value: new THREE.Matrix4() }, mrK: held({ value: 0 }) };
 const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _n = new THREE.Vector4(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Matrix4(), _c = new THREE.Color();
 // these things are seen in the wet ground (or in the water at height y) from beat a to beat b. One with userData.double is seen nowhere else: a lighter copy
-// of something heavy, for the mirror alone (hide it: visible = false)
+// of something heavy, for the mirror alone (hide it: visible = false). a, b: the song's own beats (in a place that counts its own: O.t(b))
 export function reflects(W, list, a, b, y = 0) {
-  let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
+  while (W.raw) W = W.raw; let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
   S.push({ list, a, b, y });
 }
 function draw(W, S, r, cam, scene) {
