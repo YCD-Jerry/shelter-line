@@ -59,5 +59,5 @@ export function* footbridge(W, B0, B1, { time = 'dusk', avenue = 0.5, seed = 17 
   { const F = []; for (let i = 0; i < 60 && F.length < 11; i++) { const u = r() * (len + 90) - 45, s = FAR - 1.1 - r() * 1.5, q = at(u, s); if (W.gap(q.x, q.z) < 2.6 || F.some((f) => Math.hypot(f[0] - q.x, f[1] - q.z) < 9)) continue; F.push([q.x, q.z, RY + (r() < 0.5 ? 0 : PI), 0.8, 0.86]); } crowd(W, F, { seed, wear: snow ? 'winter' : 'office' }); }
   const air = motes(W, snow ? { colour: 0xffffff, seed: 2, size: 0.17, op: 0.95, drift: [0.7, -1.3, 0.3], n: 420, add: false } : { colour: 0xffc890, seed: 2, size: 0.07, op: 0.5, drift: [0.3, 0.05, 0.1] });
   for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: snow ? 0xffffff : 0xffc8a0, power: 0.7, y: 0.05 }), p = q.ahead(2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.3, p.z, snow ? 22 : 8); }); }
-  yield; return { at, len, left, right };
+  yield; return { at, len, left, right, RY };
 }
