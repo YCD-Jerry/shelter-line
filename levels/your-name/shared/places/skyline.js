@@ -52,7 +52,11 @@ const WALL = /* glsl */`{
     else if (sort > 10.5 && sort < 11.5) { col *= 0.86 + 0.24 * rough; }
     else {
       float many = sort > 14.5 && big > 9.0 ? 1.0 : 0.0; vec2 qh = (q + H) / vec2(11.0, 10.0), ih = floor(qh), fh = fract(qh); if (many > 0.5) { hr = fH(ih + sd); fh = min(fh, 1.0 - fh) * 10.0; }        // (far off one box is a whole block of houses: each has a roof of its own)
-      vec3 mem = hr < 0.34 ? vec3(0.33, 0.34, 0.345) : hr < 0.50 ? vec3(0.19, 0.27, 0.245) : hr < 0.72 ? vec3(0.56, 0.56, 0.545) : hr < 0.84 ? vec3(0.26, 0.21, 0.18) : hr < 0.93 ? vec3(0.13, 0.155, 0.19) : vec3(0.15, 0.22, 0.34); mem *= 0.72 + 0.62 * rough; if (many > 0.5) { float em = smoothstep(2.0, 9.0, e); mem = mix(mem * mix(1.0, 0.34, (1.0 - smoothstep(0.7, 0.7 + max(e, 0.1), min(fh.x, fh.y)))), vec3(0.30, 0.305, 0.31), em); }
+      vec3 mem = hr < 0.34 ? vec3(0.33, 0.34, 0.345) : hr < 0.50 ? vec3(0.19, 0.27, 0.245) : hr < 0.72 ? vec3(0.56, 0.56, 0.545) : hr < 0.84 ? vec3(0.26, 0.21, 0.18) : hr < 0.93 ? vec3(0.13, 0.155, 0.19) : vec3(0.15, 0.22, 0.34); 
+#ifdef TOPS
+      mem = many > 0.5 ? mem : col;
+#endif
+      mem *= 0.72 + 0.62 * rough; if (many > 0.5) { float em = smoothstep(2.0, 9.0, e); mem = mix(mem * mix(1.0, 0.34, (1.0 - smoothstep(0.7, 0.7 + max(e, 0.1), min(fh.x, fh.y)))), vec3(0.30, 0.305, 0.31), em); }
       vec3 sv = cmSV(); vec2 s2 = vec2(dot(sv.xz, vTa), dot(sv.xz, vec2(-vTa.y, vTa.x))) / max(sv.y, 0.18);          // which way the sun lies in the roof's own frame, and how long a shadow is
       float rim = 1.1, shX = rim * abs(s2.x), shZ = rim * abs(s2.y), in1 = max(smoothstep(0.0, 1.0, (shX - (H.x - sign(s2.x) * q.x) + 0.4) / max(e, 0.05) + 0.5), smoothstep(0.0, 1.0, (shZ - (H.y - sign(s2.y) * q.y) + 0.4) / max(e, 0.05) + 0.5)), par = 1.0 - clamp((ed - 0.42) / max(e, 0.02) + 0.5, 0.0, 1.0);
       // plant: boxes of machines in loose rows, each with its shadow
@@ -126,11 +130,16 @@ const WALL = /* glsl */`{
 const box = () => once('cityunit', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), half = () => once('cityhalf', () => { const g = box().clone(), I = [...g.index.array]; g.setIndex([...I.slice(0, 6), ...I.slice(12, 18), ...I.slice(24, 30)]); return g; }), gable = () => once('citygable', () => { const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0.5, 0, -0.5], d = [-0.5, 0, -0.5], e = [-0.5, 1, 0], f = [0.5, 1, 0], P = [a, b, f, a, f, e, c, d, e, c, e, f, b, c, f, d, a, e].flat(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; });
 
 // on: 1 all the windows that `lit` lights, 0 none; { value } where the hours pass: they go out one after the other
-export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, snow = 0, on = 1, name = '' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground }, uSun: { value: gain }, uSnow: { value: snow }, uOn: typeof on === 'object' ? on : { value: on } }; m.userData.city = U; m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'citywall';          // (no light round the edges: a wall seen aslant would go milky, and here most are)
+export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, snow = 0, on = 1, tops = false, name = '' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground }, uSun: { value: gain }, uSnow: { value: snow }, uOn: typeof on === 'object' ? on : { value: on } }; m.userData.city = U; m.defines = tops ? { LOOK_GROUND: '', TOPS: '' } : { LOOK_GROUND: '' }; m.vertexColors = tops; m.customProgramCacheKey = () => 'citywall' + tops;          // (no light round the edges: a wall seen aslant would go milky, and here most are)
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), shade || NOSHADE(), m.userData.city);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT; varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { mat4 cm = modelMatrix * instanceMatrix; vTw = (cm * vec4(position, 1.0)).xyz; vTs = vec3(length(cm[0].xyz), length(cm[1].xyz), length(cm[2].xyz)); vTl = position * vTs; vTm = normal; vTn = normalize(mat3(cm) * (normal / (vTs * vTs))); vT = aT; vTa = normalize(cm[0].xz); }`);
+    // (tops: a mesh of real roofs, each with the rectangle round it: aS how large, aO its middle and which way it lies; realcity.js)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT;\n#ifdef TOPS\nattribute vec3 aS; attribute vec4 aO;\n#endif\nvarying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef TOPS
+      { vTw = (modelMatrix * vec4(position, 1.0)).xyz; vec2 d = position.xz - aO.xy; vTs = aS; vTl = vec3(dot(d, aO.zw), aS.y, dot(d, vec2(-aO.w, aO.z))); vTm = vTn = vec3(0.0, 1.0, 0.0); vT = aT; vTa = aO.zw; }
+      #else
+      { mat4 cm = modelMatrix * instanceMatrix; vTw = (cm * vec4(position, 1.0)).xyz; vTs = vec3(length(cm[0].xyz), length(cm[1].xyz), length(cm[2].xyz)); vTl = position * vTs; vTm = normal; vTn = normalize(mat3(cm) * (normal / (vTs * vTs))); vT = aT; vTa = normalize(cm[0].xz); }
+      #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD).replace('#include <color_fragment>', '#include <color_fragment>\n' + WALL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= fSun * uSun; reflectedLight.directSpecular *= fSun; { vec3 i = reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse = mix(vec3(dot(i, vec3(0.299, 0.587, 0.114))), i, 0.68) * fDim; }')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, fGlass, fPane) + fGlow;\n outgoingLight = fAir(outgoingLight, vTw, fMapP.y, uFar);\n#include <opaque_fragment>'); };

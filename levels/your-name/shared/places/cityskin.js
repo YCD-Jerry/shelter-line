@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { mesh, once, PAINT as FLAT } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
 
-export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9;
+export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9, RIB = 10;
 // ---------------------------------------------------------------- the pictures
 const load = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
 const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(load));
@@ -106,17 +106,23 @@ const GLASS = `
     float k = max(t.z, 0.10), ceil_ = t.y > 0.0 ? (s.y + 0.15 - q.y) / t.y * k : 1e3, on = max(step(a, cOn), max(step(cH(vec2(p, 15.0)), cOn * 0.05), step(run, 0.5))); vec3 day = mix(skMid, skHor, 0.45), lamp = mix(vec3(0.84, 0.95, 1.04), vec3(1.14, 0.84, 0.52), step(run < 0.5 ? 0.0 : 0.70, c)), room = day * vec3(0.10, 0.12, 0.15) + mix(skZen, skMid, 0.5) * 0.05;
     if (ceil_ < 9.0) { float x = q.x + t.x / k * ceil_, z = ceil_ * 0.40, row_ = step(0.34, fract(z)) * step(fract(z), 0.47) * step(0.10, fract(x / 1.5 + c)); room = mix(room, day * 0.26, exp(-ceil_ * 0.5)) + lamp * on * (0.30 + 2.1 * mix(0.12, row_, fine)); }
     else { float w = q.y + t.y / k * 9.0; room += lamp * on * (0.24 + 0.16 * smoothstep(0.0, 4.0, w)) * (0.82 + 0.30 * step(0.4, cH(vec2(floor((q.x + t.x / k * 9.0) * 0.5), run)))); }
-    float down = step(cH(vec2(run, 13.0)), 0.46) * step(0.12, b), drop = s.y * min(1.0, 0.16 + 0.62 * cH(vec2(run, 17.0)) + 0.30 * step(0.86, b)), in_ = down * smoothstep(-0.02, 0.02, q.y - s.y + drop); vec3 bl = (day * 0.40 + vec3(0.62) * sun) * vec3(0.92, 0.92, 0.88) * mix(1.0, 0.82 + 0.26 * step(0.4, fract(q.y / 0.22)), fine) + lamp * on * 0.42; room = mix(room, bl, in_);
+    if (run < 0.5) { // the hall at the foot: lamps let into its ceiling, far behind a wall of stone with light washing over it, and in that the doors of the lifts
+      vec3 warm = vec3(1.16, 0.88, 0.60) * mix(0.55, 1.0, cNight); if (ceil_ < 12.0) { vec2 g = vec2(q.x + t.x / k * ceil_, ceil_) / 2.4; room = warm * vec3(0.44, 0.42, 0.40) * (0.75 + 0.05 * ceil_) + warm * 2.6 * fine * (1.0 - smoothstep(0.09, 0.15, length(fract(g) - 0.5))); }
+      else { vec2 w = vec2(q.x, q.y + 0.7) + t.xy / k * 12.0; float lift = step(0.60, fract(w.x / 7.5)) * step(w.y, 5.0), line_ = step(0.02, fract(w.x / 1.9)) * step(0.02, fract(w.y / 2.6)); room = w.y < 0.0 ? warm * vec3(0.20, 0.18, 0.17) : warm * mix(vec3(0.58, 0.49, 0.41), vec3(0.17, 0.15, 0.15), lift) * (0.42 + 0.075 * clamp(w.y, 0.0, 9.0)) * (0.90 + 0.10 * line_); } }
+    float down = step(cH(vec2(run, 13.0)), 0.46) * step(0.12, b) * step(0.5, run), drop = s.y * min(1.0, 0.16 + 0.62 * cH(vec2(run, 17.0)) + 0.30 * step(0.86, b)), in_ = down * smoothstep(-0.02, 0.02, q.y - s.y + drop); vec3 bl = (day * 0.40 + vec3(0.62) * sun) * vec3(0.92, 0.92, 0.88) * mix(1.0, 0.82 + 0.26 * step(0.4, fract(q.y / 0.22)), fine) + lamp * on * 0.42; room = mix(room, bl, in_);
     float fr = 0.30 + 0.70 * pow(clamp(1.0 + dot(v, nn), 0.0, 1.0), 2.6); fr *= mix(1.0, 0.45, on * (1.0 - 0.8 * smoothstep(0.10, 0.40, dot(skMid, vec3(0.3333))))) * mix(1.0, 0.6, in_);
     vec3 col = mix(room, sk, clamp(fr, 0.0, 0.95)); col *= mix(1.20, 0.72, smoothstep(0.0, 1.0, up1)); vec2 m = min(q, s - q); return col * mix(0.42, 1.0, smoothstep(0.03, 0.05 + e, min(m.x, m.y))); }`;
 const PAINT = `{ float kd = floor(vCk.x + 0.5); vec2 e2 = fwidth(vCu); float e = max(e2.x, e2.y), fine = 1.0 - smoothstep(0.05, 0.30, e); vec3 n0 = normalize(vCn), v = normalize(vCw - cameraPosition), ac = normalize(vec3(n0.z, 0.0, -n0.x) + vec3(1e-5, 0.0, 0.0)); vec2 sm = sunAt(vCw, n0); cSun = sm.x; float seed = vCk.y + floor(vCi.x * 3.1) * 1.7;
     vec3 sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, n0)); vec2 dx = dFdx(vCu), dy = dFdy(vCu);
-    if (kd < 2.5 || (kd > 5.5 && kd < 6.5)) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCw, ac) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
+    if (kd < 2.5 || (kd > 5.5 && kd < 6.5) || kd > 9.5) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCw, ac) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
       if (kd > 0.5 && kd < 1.5 && side) { vec2 g = vCu / vec2(0.46, 0.23); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g), m = min(f, 1.0 - f) * vec2(0.46, 0.23); c *= 1.0 + fine * (0.16 * (cH(floor(g)) - 0.5) - 0.24 * (1.0 - smoothstep(0.006, 0.03, min(m.x, m.y)))); cRough = 0.55; }
       if (kd > 1.5 && kd < 2.5 && side) { vec2 g = vCu / vec2(2.4, 2.6), f = fract(g), m = min(f, 1.0 - f) * vec2(2.4, 2.6); float l = max(cL(m.x, 0.05, e), cL(m.y, 0.05, e)); c *= (0.95 + 0.09 * cH(floor(g) + seed)) * (1.0 - 0.45 * l * (1.0 - smoothstep(0.1, 0.5, e))); }
-      if (kd > 5.5) { float f = fract(vCu.y / 0.26); c *= mix(0.72, 0.42 + 0.75 * f, 1.0 - smoothstep(0.03, 0.14, e)); }
+      if (kd > 9.5) { float f = fract(vCu.x / 0.19), a = 1.0 - smoothstep(0.03, 0.13, e), j = fract(vCu.x / 4.8) * 4.8; c *= mix(0.84, 0.50 + 0.62 * smoothstep(0.0, 0.34, f) * (1.0 - smoothstep(0.66, 1.0, f)), a); c *= 1.0 - 0.55 * cL(min(j, 4.8 - j), 0.07, e); }
+      else if (kd > 5.5) { float f = fract(vCu.y / 0.26); c *= mix(0.72, 0.42 + 0.75 * f, 1.0 - smoothstep(0.03, 0.14, e)); }
       if (side) { float run = cN(vec2(w.x * 1.9, w.y * 0.10)) * 0.55 + cN(vec2(w.x * 6.5, w.y * 0.22 + 9.0)) * 0.45, big = cN(w * 0.16 + seed); float dirt = smoothstep(0.50, 0.86, run) * 0.55 + 0.25 * smoothstep(0.55, 0.9, big) + 0.35 * smoothstep(2.6, 0.0, vCw.y - smY); c = mix(c, c * vec3(0.50, 0.51, 0.53) + vec3(0.012, 0.010, 0.006), clamp(dirt, 0.0, 1.0) * 0.72 * vCk.z); }
       else if (n0.y > 0.5) c *= 0.74 + 0.34 * cN(vCw.xz * 0.7) * (0.6 + 0.8 * cN(vCw.xz * 3.1));
+      // lamps let into it at even steps (the seed says how far apart) light what is round them: how much, over 1 in the fourth number
+      if (vCk.w > 1.0) { float dl = (fract(vCu.x / vCk.y + 0.5) - 0.5) * vCk.y; cAdd = c * vec3(1.0, 0.72, 0.44) * (vCk.w - 1.0) * (0.10 + exp(-dl * dl / 4.5)) * exp(-1.1 * max(vCu.y, 0.0)) * cNight; }
       diffuseColor.rgb = c; }
     else if (kd > 8.5) { vec2 s = vCk.zw, q = vCu; float at_ = floor(vCi.x * 3.1) * 1.7, run = floor(vCk.y), id = floor(fract(vCk.y) * 64.0);
       if (sl.z > 0.02) { vec2 off = sl.xy / sl.z * 0.42; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
