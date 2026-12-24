@@ -8,12 +8,14 @@
 //  - what is wholly beyond the fog is left out too, and so is what is further off than its own userData.reach (metres:
 //    for blades of grass and the like, which are smaller than a dot out there);
 //  - a big field of still instances is cut into strips along the way, and only the strips in view are drawn;
-//  - things of the same shape and material are drawn by one call for all of them that are in view (batch.js).
+//  - things of the same shape and material are drawn by one call for all of them that are in view (batch.js);
+//  - what is far off is drawn as a lighter twin of itself (twins.js).
 // The balls are generous, and a thing that cannot be judged (a sky, points moved by their own shader, a field that is
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
 import * as THREE from 'three';
 import { LOOKCFG } from './look.js';
-import { Batches } from './batch.js';
+import { Batches, swarm } from './batch.js';
+import { twins, level, dots } from './twins.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
 const ALWAYS = Infinity;
@@ -23,7 +25,7 @@ const still = (im) => im.instanceMatrix.usage === THREE.StaticDrawUsage && !im.m
 export class Culler {
   constructor(scene, root, sun) {
     this.scene = scene; this.root = root; this.sun = sun; this.shadowNow = true; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
-    this.stats = { tops: 0, kept: 0 };
+    this.stats = { tops: 0, kept: 0 }; this.lines = 0;      // (lines: how many dots high the picture is: main.js)
     for (const o of root.children) this.record(o);
     this.batches = new Batches(this);
   }
@@ -73,7 +75,7 @@ export class Culler {
   cut(q) {
     const im = q.o, g = im.geometry, n = im.count, tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
     q.count = n; q.ver = im.instanceMatrix.version;
-    if (!still(im) || n < 6 || n * tri < 5000 || Array.isArray(im.material) || im.material.transparent || !im.material.isMeshStandardMaterial) return;
+    if (!still(im) || n < 6 || n * tri < 5000 || Array.isArray(im.material) || im.material.transparent || !im.material.isMeshStandardMaterial || swarm(im)) return;
     im.updateMatrix(); if (!im.matrix.equals(ID)) return;
     if (im.boundingSphere === null) im.computeBoundingSphere(); if (!(im.boundingSphere.radius > 26)) return;
     const A = im.instanceMatrix.array, u = new Float32Array(n), idx = Array.from({ length: n }, (_, i) => i);
@@ -93,15 +95,17 @@ export class Culler {
       cuts.splice(c + 1, 0, ...more);
     }
     const take = (a, i0, i1) => { const k = a.itemSize, B = new a.array.constructor((i1 - i0) * k); for (let i = i0; i < i1; i++) for (let j = 0, s = idx[i] * k, d = (i - i0) * k; j < k; j++) B[d + j] = a.array[s + j]; return new THREE.InstancedBufferAttribute(B, k, a.normalized, a.meshPerAttribute); };
+    if (g.boundingSphere === null) g.computeBoundingSphere(); const T = twins(g);
     for (let c = 0; c < cuts.length - 1; c++) {
-      const i0 = cuts[c], i1 = cuts[c + 1], h = new THREE.BufferGeometry();          // (its own geometry, sharing the field's buffers: one set-up on the GPU for each strip)
-      for (const k in g.attributes) h.setAttribute(k, g.attributes[k]);
-      for (const [k, a] of extra) h.setAttribute(k, take(a, i0, i1));
-      h.setIndex(g.index); h.groups = g.groups; h.drawRange = g.drawRange;
-      if (g.boundingSphere === null) g.computeBoundingSphere(); h.boundingSphere = g.boundingSphere;
+      const i0 = cuts[c], i1 = cuts[c + 1], own = (g) => { const h = new THREE.BufferGeometry();          // (its own geometry, sharing the field's buffers: one set-up on the GPU for each strip)
+        for (const k in g.attributes) h.setAttribute(k, g.attributes[k]);
+        for (const [k, a] of extra) h.setAttribute(k, take(a, i0, i1));
+        h.setIndex(g.index); h.groups = g.groups; h.drawRange = g.drawRange; h.boundingSphere = g.boundingSphere; return h; }, h = own(g);
       const s = new THREE.InstancedMesh(h, im.material, 0);
       s.instanceMatrix = take(im.instanceMatrix, i0, i1); if (im.instanceColor) s.instanceColor = take(im.instanceColor, i0, i1);
-      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += 2; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name; for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(im, k)) s[k] = im[k];
+      s.count = i1 - i0; s.computeBoundingSphere(); s.boundingSphere.radius += 2; s.frustumCulled = true; s.matrixAutoUpdate = false; s.name = im.name; s.userData.forms = [h, ...T.map(t => own(t.g))]; s.userData.at = 0;
+      if (T.length) { let k = 0; for (let i = i0; i < i1; i++) k = Math.max(k, M.fromArray(A, idx[i] * 16).getMaxScaleOnAxis()); s.userData.k = k; }
+      for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(im, k)) s[k] = im[k];
       q.strips.push(s);
     }
   }
@@ -118,7 +122,9 @@ export class Culler {
   // the thing itself, or the strips it is drawn by (warm.js: what has to be sent to the GPU)
   drawn(o) { const q = this.rec.get(o); return q && q.strips ? this.dress(q) : this.batches.drawn(o); }
   // everything that draws, with the strips a field is cut into (pack.js)
-  shapes(f) { this.root.traverse(f); this.batches.each(f); for (const q of this.rec.values()) if (q.strips) this.dress(q).forEach(f); }
+  shapes(f) { this.root.traverse(f); this.batches.each(f); for (const q of this.rec.values()) if (q.strips) for (const s of this.dress(q)) for (const g of s.userData.forms) f(g === s.geometry ? s : { isMesh: true, isInstancedMesh: true, geometry: g, material: s.material, customDepthMaterial: s.customDepthMaterial }); }
+  // every shape a thing may be drawn by, from the full one to the lightest (stream.js)
+  forms(o) { return this.batches.forms(o); }
   dress(q) { const im = q.o; for (const s of q.strips) { s.material = im.material; s.castShadow = im.castShadow; s.receiveShadow = im.receiveShadow; s.renderOrder = im.renderOrder; s.customDepthMaterial = im.customDepthMaterial; s.layers.mask = im.layers.mask; } return q.strips; }
   sees(x, y, z, r) {
     const a = this.view.planes, b = this.shade.planes; let i = 0;
@@ -136,7 +142,7 @@ export class Culler {
     this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); if (this.shadowNow) sun.shadow.updateMatrices(sun);   // (a picture that keeps the last one's shadows keeps their matrix too: main.js draw)
     this.shade = sun.shadow.getFrustum(); this.shadeOn = sun.castShadow && this.shadowNow;
-    const out = this.list, eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0;
+    const out = this.list, dot = dots(cam, this.lines), eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0;
     for (let i = 0; i < all.length; i++) {
       const o = all[i]; if (o.visible === false) continue;
       const q = this.rec.get(o) || this.record(o); if (q.clip && shut(q.clip)) continue;
@@ -147,7 +153,7 @@ export class Culler {
         else if (p.x !== q.px || p.y !== q.py || p.z !== q.pz) { q.x += p.x - q.px; q.y += p.y - q.py; q.z += p.z - q.pz; q.px = p.x; q.py = p.y; q.pz = p.z; }
         if (q.strips) {
           if (o.count !== q.count || o.instanceMatrix.version !== q.ver || p.x || p.y || p.z || s.x !== 1 || s.y !== 1 || s.z !== 1 || k.w !== 1) { q.strips = null; if (window.__cullLog) window.__cullLog('strips dropped', o); }
-          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (!(q.clip && this.gone(q.clip, c.x, c.y, c.z, b.radius)) && !far(q, c.x, c.y, c.z, b.radius) && this.sees(c.x, c.y, c.z, b.radius)) out.push(t); } continue; }
+          else { for (const t of this.dress(q)) { const b = t.boundingSphere, c = b.center; if (!(q.clip && this.gone(q.clip, c.x, c.y, c.z, b.radius)) && !far(q, c.x, c.y, c.z, b.radius) && this.sees(c.x, c.y, c.z, b.radius)) { const u = t.userData; if (u.forms.length > 1) { u.at = level(twins(o.geometry), Math.hypot(c.x - eye[12], c.y - eye[13], c.z - eye[14]) - b.radius, u.k, dot, u.at); t.geometry = u.forms[u.at]; } out.push(t); } } continue; }
         }
         if (q.clip && this.gone(q.clip, q.x, q.y, q.z, q.r)) continue;
         if (far(q, q.x, q.y, q.z, q.r) || !this.sees(q.x, q.y, q.z, q.r)) continue;
@@ -162,7 +168,7 @@ export class Culler {
     }
     this.stats.tops = all.length; this.stats.kept = out.length; root.children = out;
     // (everything's place is worked out here, not in three.js's own round: the batches need it)
-    const sc = this.scene; sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; this.batches.fill(out);
+    const sc = this.scene; sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; this.batches.fill(out, cam);
   }
   end() { this.root.children = this.all; this.scene.matrixWorldAutoUpdate = true; this.batches.end(); }
 }

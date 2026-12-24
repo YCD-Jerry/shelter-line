@@ -301,6 +301,7 @@ export function lightShade(mesh, share = 1) {
   const put = (g, q) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };      // (count 0: only being sent to the card)
   mesh.onBeforeShadow = (r, o, c1, c2, g) => put(g, shade); mesh.onAfterShadow = (r, o, c1, c2, g) => back(g);
   mesh.onBeforeRender = function (r, s, cam, g) { const b = this.isInstancedMesh ? this.boundingSphere : g.boundingSphere; let d = 0; if (b) { BALL.copy(b).applyMatrix4(this.matrixWorld); d = BALL.center.distanceTo(cam.position) - BALL.radius; } const q = d > far && share > 0.25 ? shade : d > near ? half : part; if (q.count < c.all) put(g, q); };
+  mesh.onBeforeRender.crown = { part, half, shade };      // (engine/batch.js draws a wood of them in one go and knows by this what each shows)
   mesh.onAfterRender = (r, s, c1, g) => back(g); return mesh;
 }
 
