@@ -4,7 +4,8 @@
 #   pack.py over W OUT RAW H                  the broken layer over us
 #   pack.py ice N OUT RAW N                   one grey picture, OUT.jpg
 #   pack.py sea N OUT RAW N                   the sea of cloud: OUT-a.jpg how high it stands, light from above, from +x; OUT-b.jpg light from -x, +z, -z
-# OUT-a.jpg holds how much cloud, light from above, its turn to come; OUT-b.jpg light from the right, from the left, from behind.
+#   pack.py puffs W OUT RAW H                 heads and scraps by themselves: OUT-a.jpg how much cloud, light from above, from below; OUT-b.jpg light from the right, from the left, from behind
+# (heaps, over:) OUT-a.jpg holds how much cloud, light from above, its turn to come; OUT-b.jpg light from the right, from the left, from behind.
 # Light is only known where there is cloud; round it the picture goes on with what is next to it, or the edges would go dark.
 import sys
 import numpy as np
@@ -41,6 +42,10 @@ if kind == 'ice':
 if kind == 'sea':
     P = (strips[0] * 255 + 0.5).astype(np.uint8)
     for n, c in (('a', (0, 1, 2)), ('b', (3, 4, 5))): Image.fromarray(np.stack([P[i] for i in c], -1)).save(f'{out}-{n}.jpg', quality=90, subsampling=0)
+    sys.exit()
+if kind == 'puffs':
+    P = strips[0]; a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:6]]), np.where(a > 0.02, a, 0), False)
+    for n, X in (('a', (a, L[0], L[4])), ('b', (L[1], L[2], L[3]))): Image.fromarray((np.stack(X, -1).clip(0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}-{n}.jpg', quality=90, subsampling=0)
     sys.exit()
 A, B, at = [], [], 0
 for P in strips:
