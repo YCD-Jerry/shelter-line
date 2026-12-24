@@ -39,9 +39,10 @@ const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 190, BEND 
 const NIGHT = light.festival;
 const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.14, cum: 0.3, ...film } }, k];
 // the last of the evening goes out over the crater: an ember along the edge of the world, then violet, then the first dark
-const EMBER = hour(light.afterglow, { zen: 0x1c2a5c, mid: 0x5c5a94, hor: 0xf08c74, lit: 0xd88a8c, sh: 0x5a4a78, squeeze: 1.9, high: 0.22, cum: 0.22, star: 0.45 }, { sun: { ...light.afterglow[0].sun, colour: 0xf0a0a0, k: 2.0 }, sky: 0x8c86cc, ground: 0x5c5468, air: 0xa8809c, top: 0x2c3468 }),
-  VIOLET = hour(light.afterglow, { zen: 0x121c48, mid: 0x3a3c7c, hor: 0xa86c90, lit: 0x8c6c98, sh: 0x3c3868, squeeze: 1.9, high: 0.12, cum: 0.12, star: 0.8 }, { sun: { ...light.afterglow[0].sun, colour: 0xb0a0dc, k: 1.7 }, sky: 0x7c80cc, ground: 0x4a4860, air: 0x5c5484, top: 0x1c2456 }),
-  FIRST = hour(NIGHT, { zen: 0x0e1a42, mid: 0x243c72, hor: 0x5c6c9c, lit: 0x6c7cac, sh: 0x24345c, cum: 0, high: 0.1 }, { air: 0x34446c, top: 0x141e40, sky: 0x8c98d4 });
+// (as it is on a clear evening above the clouds: over the ember the sky goes through a pale grey green into the blue, and the rose is only where the last light lies on something)
+const EMBER = hour(light.afterglow, { zen: 0x1c3358, mid: 0x6c8494, hor: 0xe68c62, lit: 0xcc947e, sh: 0x4c586e, squeeze: 1.35, high: 0.22, cum: 0.22, star: 0.35 }, { sun: { ...light.afterglow[0].sun, colour: 0xf0a890, k: 2.0 }, sky: 0x8494bc, ground: 0x5e5a62, air: 0x98867e, top: 0x24385c }),
+  VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, high: 0.12, cum: 0.12, star: 0.7 }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
+  FIRST = hour(NIGHT, { zen: 0x0f2038, mid: 0x28455f, hor: 0x607890, lit: 0x74899f, sh: 0x263a50, cum: 0, high: 0.1 }, { air: 0x344a62, top: 0x14223a, sky: 0x8c9cc8 });
 const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.08 }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
   FEAST = hour(NIGHT, { zen: 0x1c1838, mid: 0x4a3050, hor: 0xb0704c, lit: 0xc08a68, sh: 0x4a3454, high: 0.3, cum: 0 }, { air: 0x5a4048, top: 0x201a38, sky: 0xc09cb0, ground: 0x7a5648 }),      // the festival: warm
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green

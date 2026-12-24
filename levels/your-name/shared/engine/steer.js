@@ -15,6 +15,7 @@ export const flip = d => d === 'A' ? 'B' : 'A';
 
 export class Steer {
   constructor(b0) {
+    b0 = rest(b0);                                                    // (started past the stop: it stands where it would have come to rest)
     let n = 1; while (n <= LASTC && P[n].beat <= b0) n++;
     const p = posAt(b0);
     this.next = n;                                                    // the corner the next tap is for

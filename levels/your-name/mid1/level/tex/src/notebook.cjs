@@ -1,4 +1,5 @@
 // Draws the pages of the notebook (../notebook-a.webp, the lesson; ../notebook-b.webp, the page somebody else has written on), with the
+// After drawing, both are made darker, for the sun on her desk: convert notebook-a.webp -gamma 0.45 -quality 88 notebook-a.webp
 // letters already in them, so that they look the same on every machine.
 //   node notebook.cjs <folder with the packages @fontsource/klee-one and @fontsource/zen-kurenaido, unpacked>      (both SIL Open Font License)
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), dir = path.resolve(process.argv[2]), out = path.join(__dirname, '..');
