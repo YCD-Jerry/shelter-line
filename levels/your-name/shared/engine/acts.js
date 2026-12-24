@@ -4,7 +4,7 @@
 // and what the places have put behind that beat (W.each(b => ... b > 40 ...)) happens at once. No tap: after `wait` seconds it
 // happens by itself. dead: the tap is heard and nothing answers; it goes on when the wait is over.
 // No Three.js, no clock of its own: feed it the music's beat once a frame, it answers the beat of the picture.
-const SLOW = 1.6, NEAR = 0.02;      // so many beats before the act time begins to slow; so close to it, it stands
+const SLOW = 1.2, NEAR = 0.02;      // so many beats before the act time begins to slow; so close to it, it stands
 export class Acts {
   constructor(list, spb) { this.list = (list || []).map(a => ({ wait: 4, dead: false, ...a })).sort((a, b) => a.beat - b.beat); this.spb = spb; this.back(-1e9); }
   // from beat b on nothing has been done yet
@@ -13,7 +13,7 @@ export class Acts {
   at(raw, self = false) {
     if (this.b === null) { this.b = this.raw = raw; return raw; } const d = Math.max(0, raw - this.raw); this.raw = raw; const a = this.list[this.i], left = a ? a.beat - this.b : 1e9;
     if (a && left < SLOW && !this.done) {
-      const go = Math.min(1, left / SLOW * 1.15); this.pace = Math.min(this.pace + d * 2, go); this.b = Math.min(a.beat - NEAR * 0.5, this.b + d * this.pace);
+      const go = Math.min(1, Math.sqrt(left / SLOW) * 1.05); this.pace = Math.min(this.pace + d * 2, go); this.b = Math.min(a.beat - NEAR * 0.5, this.b + d * this.pace);
       if (a.beat - this.b < NEAR * 6) { this.stood += d * this.spb; if (this.stood > (self ? 0.7 : a.wait)) this.done = true; }
     } else { this.pace = Math.min(this.done ? 3 : 1, this.pace + d * (this.done ? 9 : 1.6)); if (!this.done && this.pace > 1) this.pace = 1; this.b += d * this.pace; if (a && this.b >= a.beat) { this.i++; this.done = false; this.stood = 0; this.tries = 0; this.pace = Math.min(this.pace, 1); } }
     return this.b;

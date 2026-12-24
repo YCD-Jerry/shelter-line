@@ -74,6 +74,8 @@ export function bar(a, z, sec, go, said) {
 // a quiet passage, and what comes before the song: the way past it stands small in the corner, and only there
 let pass = false, asked = false;
 export function passing(v) { if (v !== pass) { pass = v; document.body.classList.toggle('pass', v); } }
+// one line on the picture, LEVEL.says = [[from beat, to beat, { zh, en, ja }], ...]; null: none
+let said = null; export function say(o) { if (o === said) return; said = o; if (o) $('say').textContent = o[LANG] || o.zh; $('say').classList.toggle('on', !!o); }
 // time stands still until the player taps: after a moment one word says so
 export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
