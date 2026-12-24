@@ -125,5 +125,5 @@ export const PLACES = [
   // (T.vision to T.room: the painted passage comes in here, shared/vision)
   place('waking', T.room, [[T.room, ...light.waking], [T.room + 3, ...light.room]], function* (W) { yield* home(W, T.room, T.town + 1, { bed: [T.room + 1.8, -6.2], rooms: [T.room + 3.6], seed: 1, until: T.town - 0.8 }); door(W, { at: T.town - 0.8, kind: 'paper', open: T.town - 2.6 }); }, { early: 1 }),
   place('eve', T.town, [[T.town, ...light.gold]], (W) => town(W, T.town, T.rim + 2, { time: 'festival', seed: HILL }), { early: 1 }),
-  place('last', T.rim, [[T.rim, ...light.gold]], function* (W) { yield* rim(W, T.rim, T.end + 6, { rain: false }); const h = posAt(T.stop); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
+  place('last', T.rim, [[T.rim, ...light.gold]], function* (W) { const R = yield* rim(W, T.rim, T.end + 6, { rain: false }); apart(W, { ...R, from: 48, to: 165, light: [88, 3.5] }); }),
 ];
