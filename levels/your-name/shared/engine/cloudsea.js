@@ -41,9 +41,9 @@ const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec
   // (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world)
   vec3 seaNear(vec3 w) { vec3 v = w - cameraPosition; float d = length(v); return cameraPosition + (d > 400.0 ? v * ((400.0 + 200.0 * (1.0 - exp((400.0 - d) / 200.0))) / d) : v); }`;
 // The ground that stands in the cloud: a square of size metres round (x, z); H(x, z): how high it is there. level: how high the cloud stands, only near it is it looked at closely.
-// Where it comes up to the cloud, the cloud thins out on it instead of being cut off. (outside of the square there must be none that high)
-export function cloudLand(x, z, size, H, level = 0) {
-  const n = LOOKCFG.phone ? 112 : 192, d = new Float32Array(n * n), K = 8, at = (i) => (i + 0.5) / n - 0.5, h = (i, j) => { const o = j * n + i; return d[o] || (d[o] = H(x + at(i) * size, z + at(j) * size) || 1e-6); };
+// Where it comes up to the cloud, the cloud thins out on it instead of being cut off. (outside of the square there must be none that high) n: into how many fields the square is cut, a multiple of 8
+export function cloudLand(x, z, size, H, level = 0, n = LOOKCFG.phone ? 112 : 192) {
+  const d = new Float32Array(n * n), K = 8, at = (i) => (i + 0.5) / n - 0.5, h = (i, j) => { const o = j * n + i; return d[o] || (d[o] = H(x + at(i) * size, z + at(j) * size) || 1e-6); };
   for (let j = 0; j < n; j += K) for (let i = 0; i < n; i += K) { const i1 = Math.min(n - 1, i + K), j1 = Math.min(n - 1, j + K), q = [h(i, j), h(i1, j), h(i, j1), h(i1, j1)], far = Math.max(...q) < level - 18 || Math.min(...q) > level + 18;
     for (let b = j; b <= j1; b++) for (let a = i; a <= i1; a++) if (!far) h(a, b); else if (!d[b * n + a]) { const u = (a - i) / (i1 - i), v = (b - j) / (j1 - j); d[b * n + a] = (q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[2] * (1 - u) + q[3] * u) * v; } }
   const t = new THREE.DataTexture(Uint16Array.from(d, (v) => THREE.DataUtils.toHalfFloat(v)), n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return { seG: { value: t }, seH: { value: new THREE.Vector3(x, z, 1 / size) } };

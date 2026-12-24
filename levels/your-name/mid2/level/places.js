@@ -131,7 +131,7 @@ function* pool(W) {
 }
 
 function* top(W) {
-  const n0 = W.root.children.length, { sea } = yield* crest(W, T.rim, T.end + 1, { tree: 47, mist: 0.45 }), wisps = W.root.children.slice(n0).filter(o => o.name === 'wisp'); yield;
+  const n0 = W.root.children.length, { sea } = yield* crest(W, T.rim, T.end + 1, { tree: 47 }), wisps = W.root.children.slice(n0).filter(o => o.name === 'wisp'); yield;
   // back over the shoulder: the clouds have opened over the valley, and there it lies, one round lake (the same picture as at twilight, mid2c)
   const [lx, , lz] = rim(-58, 0, 335), [hx, , hz] = rim(6, 0, 296), lake = yield* below(W, { x: lx, z: lz, look: -Math.PI / 4, y: -60, k: 0.25, from: T.back, to: T.end }); sea.userData.hole.set(hx, hz, 300, 0);
   W.each((b) => { const on = b > T.back - 0.1; lake.show(on ? 1 : 0); sea.userData.hole.w = on ? 1 : 0; for (const o of wisps) o.visible = !on; });

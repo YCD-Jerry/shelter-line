@@ -13,11 +13,11 @@ import { way } from 'places/way.js';
 import { midline, rng, smooth, clamp } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { feast } from './feast.js';
-import { pale, PALE } from './pale.js';
 import { lakeroad } from './road.js';
 import { rides } from './bike.js';
 import { shards } from './shards.js';
 import { cracked } from './hand.js';
+import { trips } from './trip.js';
 import { alone } from './alone.js';
 import { lakeside } from './lakeside.js';
 import { square } from './square.js';
@@ -30,7 +30,7 @@ import { runs } from './runner.js';
 import { night } from './sky.js';
 import { hard, thin, both } from './vista.js';
 import { inhand } from './inhand.js';
-import { SPLIT, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, WAKE } from './level.js';
+import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
 
 const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 190, BEND = 228, LAKE = 262, ON = 312, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake, round the bend; where she falls; on; the town in the dark; its hall
 
@@ -119,7 +119,7 @@ export const PLACES = [
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER]], *build(W) { aim(OUT, yield* lakeroad(W, OUT, BEND, { lake: 1, wall: false, town: -1e9, folk: [OUT + 1, BEND], seed: 11, at: { round: 57 } })); } },
   { id: 'bend', from: BEND, keys: [[BEND, ...DEEP]], *build(W) { aim(BEND, yield* lakeroad(W, BEND, LAKE, { lake: 1, wall: false, town: -1e9, folk: [BEND + 1, LAKE - 8], seed: 14, at: { round: 90 } })); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
-    *build(W) { aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4); } },
+    *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
   { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },
   { id: 'again', from: AWAY, keys: [[AWAY, ...STILL]],
@@ -130,11 +130,5 @@ export const PLACES = [
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
-      strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
-  // morning, the empty edge once more: he stands there far off, looks at his hand, and nothing is written in it
-  { id: 'dawn', from: BLANK, early: 0.5, keys: [[BLANK, ...light.brink]],
-    *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); both(W); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, foot: 0.68, face: 'left', ground: R?.H }); } },
-  // the ground goes pale: people who know nobody, and only he. Chapter 4 begins here
-  { id: 'pale', from: WAKE, keys: [[WAKE, ...PALE]],
-    *build(W) { stand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 479, x: 0.40, foot: 0.735, face: 'left' }); yield* pale(W, WAKE - 1, 500, {}); } },
+      strike(W, { at: STRIKE - 0.2, till: OVER + 2, change: BLANK, stay: true, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
 ];

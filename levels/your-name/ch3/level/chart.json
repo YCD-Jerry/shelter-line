@@ -286,7 +286,7 @@
   "width_m": 0.8
  },
  "start_beat": -4,
- "end_beat": 484,
+ "end_beat": 470,
  "played_beat": 467,
  "taps": [
   {
@@ -2288,14 +2288,6 @@
    "to": 267.6,
    "rise": 0,
    "arc": 0.7
-  }
- ],
- "rests": [
-  {
-   "from": 474.6,
-   "to": 483.7,
-   "down": 1.4,
-   "up": 0.9
   }
  ]
 }
