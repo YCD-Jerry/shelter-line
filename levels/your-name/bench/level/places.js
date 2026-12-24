@@ -37,6 +37,8 @@ const SHOW = {
   footbridge: ['dusk', 'snow'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dusk' ? 'bridgeDusk' : 'bridgeSnow']]], build: (W, a, b) => footbridge(W, a, b, { time }) })),
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
   signals: ['dawn', 'day'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dawn' ? 'cityDawn' : 'noon']]], build: (W, a, b) => signals(W, a, b, { time }) })),
+  // one building by itself, in real metres, to hold against a photograph: ?show=building&one=cocoon&turn=0.5
+  building: [{ id: 'one', len: 24, keys: [[0, ...light.yard]], build: function* (W, a, b) { const q = new URLSearchParams(location.search), o = LM[q.get('one') || 'cocoon']({ lit: +q.get('lit') || 0, air: 0 }); W.add(o, 400, 400, { ry: +q.get('turn') || 0 }); } }],
   landmarks: [['yard', 0], ['magic', 0.7]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b); [LM.docomo, LM.tocho, LM.tokyoTower, LM.moriTower, LM.mitsui, LM.sompo].forEach((make, i) => { const o = make({ lit }); o.scale.setScalar(0.4); F.put(o, 150 + (i % 2) * 20, -130 + i * 56, 0, Math.PI + [0.35, 0.5, 0.2, 0.3, 0.6, 0.5][i]); }); } })),
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
