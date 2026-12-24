@@ -1,7 +1,7 @@
 // The long way up to the town hall: flagstones between two rows of golden trees, nobody there, every house below it dark; at the
 // end of it the one building that still has light. From the first beat one sees where she is going. At `open` its doors part.
 import { THREE, country, beside, hard, roofs, STONE, once, mesh, glow, smooth, clamp, lerp, wave, rng, PI } from './vista.js';
-import { corners } from 'places/land.js';
+import { corners, midline } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
@@ -11,10 +11,12 @@ import { paintedTree } from 'places/woods.js';
 import { Kit, craft, box, rbox, PAINT, METAL, held, tween, ease } from 'models/core.js';
 import { tarmac } from './vista.js';
 
-export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1 } = {}) {
+export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null } = {}) {
+  // (to the right the town lies open, down to where the piece will fall: no wood stands before that)
+  const E = [midline(b0, b1, { w: 5 }).mid(b0 - 4), midline(b0, b1, { w: 5 }).mid(b1 + 4)], rightOf = (x, z) => (z - E[0].z) * (E[1].x - E[0].x) - (x - E[0].x) * (E[1].z - E[0].z);
   const LAKE = -24, prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 14 ? 0 : 1.6 * smooth((u - 14) / 0.6) + 0.34 * Math.max(0, Math.min(u, 74) - 18) * (0.7 + 0.6 * n); } return r < 14 ? 0 : -1.2 * smooth((r - 14) / 0.8) - 0.3 * Math.min(r - 14, 46) * (0.8 + 0.4 * n) - 14 * smooth((r - 58) / 24) + 46 * smooth((r - 175) / 60) * (0.35 + m); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (Math.abs(r) < 13.6) c.copy(STONE).multiplyScalar(0.8); else if (Math.abs(r) < 15.4) c.lerp(STONE, 0.8); },
-    wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 18, 28, 14, 9], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, at: at && { ...at, vale: { open: (x, z) => rightOf(x, z) > 0 && rightOf(x, z) < 88 * Math.hypot(E[1].x - E[0].x, E[1].z - E[0].z) } }, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (Math.abs(r) < 13.6) c.copy(STONE).multiplyScalar(0.8); else if (Math.abs(r) < 15.4) c.lerp(STONE, 0.8); },
+    wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x7d818a, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.14 }); yield;
   // the trees in their stone boxes, a lamp post without light between every two
   { const T = [[], []], P = [], Q = []; for (let b = b0 - 2, i = 0; b < stop + 5; b += 2.5, i++) for (const s of [-1, 1]) { if (b > open - 3 && (s > 0 || b > open + 4)) continue;        // (nothing stands before the door)

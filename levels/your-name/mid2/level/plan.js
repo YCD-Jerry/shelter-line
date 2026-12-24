@@ -1,30 +1,36 @@
-// Forty-seven seconds, one beat a second. Only numbers, no Three.js.
-//    0  her hands at the round stand; it waits for you: tap, and the threads cross      5–8  twice more, by itself
-//    9  the cord runs out over the mats and is the line                                13  the mats are a path in the woods
-//   14  red maples and a fall between them; the camera does not move for twelve seconds. Three heads go by along the lower edge
-//   27  beside them: what grandmother carries: two small flasks, tied with red cord
-//   33  up on the rim, the green bowl and its tree                                    39  and back, the way they came: one lake
+// Fifty-five seconds, one beat a second. Only numbers, no Three.js. The way runs straight toward +z, up on the rim in corners.
+//    0  down out of the sky into the red maples, a fall between them; from 2.4 on the camera stands still
+//   10  between old cedars, close to the ground; they go by far off, small
+//   20  cords side by side, they run into the light and the line on one of them; 29 where they come from: her hands
+//   32  a leaf over dark water. It waits for you (37): it touches the water, two rings, they reach the line, the line goes on
+//   41  the rim: the green bowl and its tree                                   48  and back, the way they came: one lake
 import { posAt } from 'engine/path.js';
 const { min, max } = Math, clamp = (t) => min(1, max(0, t)), quint = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); }, lerp = (a, b, t) => a + (b - a) * t;
-export const T = { ask: 5, go: 8.6, wood: 13.2, near: 27, rim: 32.6, back: 39, end: 47 };
-// ---- the room: the cord's end, 2.4 m to the right of her, lies where the line begins. Everything in there K times as big as life
-export const K = 15, ROOM = { x: -2.4 * K, z: -0.10 * K }, room = (x, y, z) => [ROOM.x + x * K, y * K, ROOM.z + z * K];
+export const T = { cedar: 10.3, cords: 20.5, hands: 29.2, leaf: 32.4, ask: 37, rim: 41, back: 48, end: 55 };
 // ---- the woods: u into the picture (+x), v to its right (+z, the way they go), from where the path is in the middle of the still
-const MID = posAt(20.5); export const WOOD = { x: MID.x, z: MID.z }, wood = (u, y, v) => [WOOD.x + u, y, WOOD.z + v];
+const at = (b) => { const p = posAt(b); return { x: p.x, z: p.z }; }, off = (O) => (u, y, v) => [O.x + u, y, O.z + v];
+export const WOOD = at(5.2), wood = off(WOOD), CEDAR = at(15.4), cedar = off(CEDAR);
+// ---- the room where she braids, K times as big as life, turned so that the end of her cord lies along the way and the line runs up it to her
+export const K = 15, ROOM = { x: at(30).x - 0.10 * K, z: at(30.6).z + 1.0 * K }, room = (x, y, z) => [ROOM.x + z * K, y * K, ROOM.z - x * K];
+// ---- the water: the leaf comes down so far from the way, on its right hand
+export const POOL = { ...at(38.6), leaf: 4.2 };
 // ---- the rim: along the way (f) and to its left (l), from the place where the line stops
-const END = posAt(42.5), S2 = Math.SQRT1_2; export const RIM = { x: END.x, z: END.z }, rim = (f, y, l) => [END.x + S2 * (f + l), y, END.z + S2 * (f - l)];
+const END = at(50.5), S2 = Math.SQRT1_2; export const RIM = END, rim = (f, y, l) => [END.x + S2 * (f + l), y, END.z + S2 * (f - l)];
 
 const mixed = (A, B, k) => ({ p: A.p.map((v, i) => lerp(v, B.p[i], k)), t: A.t.map((v, i) => lerp(v, B.t[i], k)), f: lerp(A.f, B.f, k) }), S = (p, t, f) => ({ p, t, f });
 const SHOTS = {
-  hands: (w) => w ? S(room(0.50, 0.66, 1.42), room(-0.20, 0.27, 0.12), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.30, 0.10), 50),
-  floor: (w, b) => { const q = posAt(max(b, 8.6)); return S([q.x - 7.5, 3.4, q.z + 7.2], [q.x + 1.5, 0.2, q.z], w ? 40 : 58); },
-  still: (w) => S(wood(-34, 7.0, 0), wood(40, w ? 11.0 : 12.5, 0), w ? 24 : 40),
-  flasks: (w, b) => { const q = posAt(b); return S([q.x - 7.0, 2.7, q.z + 8.2], [q.x + 2.0, 2.0, q.z + 0.4], w ? 34 : 50); },
-  bowl: (w, b) => { const q = posAt(min(b, 41)); return S([q.x - 9, 7.4, q.z - 12], [q.x + 6, 1.2, q.z + 14], w ? 50 : 66); },
-  lake: (w) => S(rim(-5.5, 5.4, -7.5), rim(1.6, 2.4, 14), w ? 46 : 64),
+  still: (w) => S(wood(-34, 7.0, 0), wood(40, w ? 11.0 : 11.6, w ? 0 : -5), w ? 24 : 31),
+  sky: (w) => S(wood(-34, 12.0, 0), wood(40, 48, w ? 0 : -3), w ? 24 : 40),
+  cedars: (w, b) => { const k = (b - T.cedar) * 0.035; return S(cedar(-28 + k, 0.9, -1 + k), cedar(2, w ? 11.4 : 13.5, w ? 1.5 : -1), w ? 54 : 74); },
+  cords: (w, b) => { const z = at(b).z, z0 = at(T.cords).z, q = z0 + (z - z0) * 0.86; return S([ROAD.x - 1.2, 3.1, q - 4.6], [ROAD.x + (w ? 5.4 : 2.4), -4.1, q + 6.2], w ? 46 : 62); },
+  hands: (w) => w ? S(room(0.30, 0.78, 1.50), room(-0.17, 0.47, 0.05), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.40, 0.10), 50),
+  leaf: (w) => { const c = POOL.x - (w ? 4.9 : 2.8); return S([c, 13, POOL.z - 0.9], [c, 0, POOL.z + 0.2], w ? 40 : 62); },
+  bowl: (w, b) => { const q = posAt(min(b, 49)); return S([q.x + 2, 15, q.z - 20], [q.x - 9, -5, q.z + 13], w ? 50 : 66); },
+  lake: (w) => S(rim(1.5, 6.6, 0), rim(-1.5, 2.0, 14), w ? 46 : 64),
 };
+const ROAD = at(25);
 // [from, over how many seconds, which]. A scene has one camera; it stands before anything begins to move
-const CUT = [[0, 0, 'hands'], [8.4, 3.2, 'floor'], [T.wood - 0.7, 0, 'still'], [T.near, 0, 'flasks'], [T.rim, 0, 'bowl'], [37.6, 3.6, 'lake']];
+const CUT = [[0, 0, 'sky'], [0.01, 2.6, 'still'], [T.cedar, 0, 'cedars'], [T.cords, 0, 'cords'], [T.hands, 0, 'hands'], [T.leaf, 0, 'leaf'], [T.rim, 0, 'bowl'], [T.back, 0, 'lake']];
 export function pose(b, tall, o) {
-  const w = !tall; let i = 0; while (i < CUT.length - 1 && b >= CUT[i + 1][0]) i++; let A = SHOTS[CUT[i][2]](w, b); const [at, over] = CUT[i], k = over ? quint((b - at) / over) : 1; if (k < 1) A = mixed(SHOTS[CUT[i - 1][2]](w, b), A, k); o.p = A.p; o.t = A.t; o.fov = A.f; return o;
+  const w = !tall; let i = 0; while (i < CUT.length - 1 && b >= CUT[i + 1][0]) i++; let A = SHOTS[CUT[i][2]](w, b); const [from, over] = CUT[i], k = over ? quint((b - from) / over) : 1; if (k < 1) A = mixed(SHOTS[CUT[i - 1][2]](w, b), A, k); o.p = A.p; o.t = A.t; o.fov = A.f; if (b >= T.back) o.far = 3200; return o;
 }
