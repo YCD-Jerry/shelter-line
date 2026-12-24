@@ -14,9 +14,10 @@ import { rim } from 'places/rim.js';
 import { comet } from 'places/comet.js';
 import { bridge } from './p_bridge.js';
 import { mist } from './p_mist.js';
-import { cave } from './p_cave.js';
+import { cave, fall } from './p_cave.js';
 import { home } from './p_home.js';
 import { door as gate } from 'places/door.js';
+import * as who from './people.js';
 import { CHART } from 'engine/chart.js';
 import { wornLine, gone } from './story.js';
 
@@ -46,16 +47,20 @@ function nightfall(W, from, day) {
     for (const [m, e] of paper) { m.emissive.copy(moon).lerp(lit, k); m.color.copy(dim).lerp(white, k); m.emissiveIntensity = 0.3 + (e - 0.3) * k; } for (const o of beams) o.visible = b < from - 1 || b > day + 1.5; });
 }
 
+// the rock and its tree are twice the size here: it is what one walks toward the whole way
+function nearer(W, { C, rock }) { const k = 1.7, d = 11, h = 0.75; for (const o of W.root.children) if (o === rock || o.name === 'the tree in the water') { o.scale.multiplyScalar(k); o.position.x = C.x + d * Math.cos(h); o.position.z = C.z + d * Math.sin(h); } }
+
 export const PLACES = [
-  { id: 'room', from: -4, *build(W) { yield* home(W, -4, 16, { stand: [-3.4, 4.2], bed: [1.8, -6.2], rooms: [2.6, 7.2, 12] }); }, keys: [[-4, PAPER, WARM], [-2.6, PAPER, WARM], [1.2, ...light.room]] },
-  { id: 'town', from: 16, early: true, build: (W) => town(W, 16, 32, { time: 'morning' }), frontColour: 0xfff4dc, keys: [[16, ...light.morning]] },
+  { id: 'room', from: -4, *build(W) { yield* home(W, -4, 16, { stand: [-3.4, 4.2], bed: [1.8, -6.2], rooms: [2.6, 7.2, 12] }); who.awake(W); }, keys: [[-4, PAPER, WARM], [-2.6, PAPER, WARM], [1.2, ...light.room]] },
+  { id: 'town', from: 16, early: true, *build(W) { who.swap(W); yield* town(W, 16, 32, { time: 'morning' }); }, frontColour: 0xfff4dc, keys: [[16, ...light.morning]] },
   { id: 'mist', from: 32, early: true, build: mist, frontColour: 0xffd0d8, keys: [[32, ROSE, ROSEF]] },
-  { id: 'tokyo', from: 40, early: true, *build(W) { yield* tokyo(W, 40, 60, { time: 'rain', rail: false }); yield* bridge(W, 60.4); }, frontColour: 0xf0f8ff, keys: [[40, ...light.rain], [51, ...light.rain], [53.2, DUSK, light.evening[1]], [60, DUSK, light.evening[1]]] },
+  { id: 'tokyo', from: 40, early: true, *build(W) { who.passing(W); yield* tokyo(W, 40, 60, { time: 'rain', rail: false }); yield* bridge(W, 60.4); }, frontColour: 0xf0f8ff, keys: [[40, ...light.rain], [51, ...light.rain], [53.2, DUSK, light.evening[1]], [60, DUSK, light.evening[1]]] },
   { id: 'station', from: 60, early: 1, *build(W) { yield* station(W, 60, 72); wornLine(W, 61, 60, 72, { colour: 0x9fb4ff, overgrown: 0.36, op: 0.75, wide: 0.6 }); }, frontColour: 0xffc890, keys: [[60, ...light.evening]] },
-  { id: 'crater', from: 72, early: true, *build(W) { yield* crater(W, 72, 88, { time: 'noon', mouth: true }); wornLine(W, 75, 73.2, 87, { colour: 0xe0543e, overgrown: 0.42, op: 0.9 }); }, frontColour: 0xfffbe8, keys: [[72, ...light.noon]] },
-  { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, ...light.cave], [94, ...light.cave], [98, ...light.fall], [100.6, ...light.fall], [102.6, ...light.waking]] },
-  { id: 'rim', from: 104, early: 1, *build(W) { yield* rim(W, 104, 140, { tree: 118 }); gone(W); }, frontColour: 0xffc070, keys: [[104, ...light.gold], [110, ...light.gold], [118, ...light.twilight], [128, ...light.twilight], [132, ...light.afterglow], [136.7, ...light.hush]] },
-  { id: 'night', from: 140, early: true, *build(W) { free(W, 80); yield* town(W, 140, 160, { time: 'festival' }); comet(W, { come: 140.2, split: 155.2, gone: 159.6 }); }, frontColour: 0x9fc8ff, keys: [[140, ...light.festival]] },        // (it comes apart, and that is all we see of it: chapter 3 has the rest)
-  { id: 'after', from: 160, early: 1.1, build: (W) => stairs(W, 160, 176, { time: 'spring' }), frontColour: 0xffffff, keys: [[160, ...light.spring], [173, ...light.spring]] },
-  { id: 'wake', from: 176, early: 0.7, *build(W) { yield* home(W, 176, 206, { stand: [195.6, -5.2], look: [184, 193], rooms: [181, 186.4, 191.8, 197.2], seed: 3 }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 191.6, 200); }, frontColour: 0xfff0d0, keys: [[176, ...light.room], [183.5, ...light.room], [188, EVE, WARM], [191.4, EVE, WARM], [194.4, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
+  { id: 'crater', from: 72, early: true, *build(W) { const C = yield* crater(W, 72, 88, { time: 'noon', mouth: true, pond: 40 }); nearer(W, C); who.found(W, C.H); wornLine(W, 75, 73.2, 87, { colour: 0xe0543e, overgrown: 0.42, op: 0.9 }); }, frontColour: 0xfffbe8, keys: [[72, ...light.noon]] },
+  { id: 'cave', from: 88, build: cave, frontColour: 0xffc98a, keys: [[88, ...light.cave]] },
+  { id: 'fall', from: 96.4, early: 0.9, build: fall, frontColour: 0x9fd8ff, keys: [[96.4, ...light.fall], [101, ...light.fall], [103, ...light.waking]] },
+  { id: 'rim', from: 104, early: 1, *build(W) { const R = yield* rim(W, 104, 140, { tree: 118 }); W.each((b) => { if (b < 103) R.sea.visible = false; }); who.dusk(W, R.H); gone(W); }, frontColour: 0xffc070, keys: [[104, ...light.gold], [110, ...light.gold], [118, ...light.twilight], [128, ...light.twilight], [132, ...light.afterglow], [136.7, ...light.hush]] },
+  { id: 'night', from: 140, early: true, *build(W) { free(W, 80); who.festival(W); yield* town(W, 140, 160, { time: 'festival' }); comet(W, { come: 140.2, split: 154.4, gone: 158.7, size: 1.7, head: [0.42, 0.26], drift: [0.0, -0.02] }); }, frontColour: 0x9fc8ff, keys: [[140, ...light.festival]] },        // (it comes apart, and that is all we see of it: chapter 3 has the rest)
+  { id: 'after', from: 160, early: 1.1, *build(W) { who.later(W); yield* stairs(W, 160, 176, { time: 'spring' }); }, frontColour: 0xffffff, keys: [[160, ...light.spring], [173, ...light.spring]] },
+  { id: 'wake', from: 176, early: 0.7, *build(W) { yield* home(W, 176, 206, { stand: [195.6, -5.2], look: [184, 193], rooms: [181, 186.4, 191.8, 197.2], seed: 3, slant: false }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 191.6, 200); who.door(W); }, frontColour: 0xfff0d0, keys: [[176, ...light.room], [183.5, ...light.room], [188, EVE, WARM], [191.4, EVE, WARM], [194.4, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
 ];
