@@ -50,7 +50,7 @@ export const VIEWS = [
   { b: 200, ...shot('brink'), ease: 5 },                                                       // the same bowl, the same shot, in the rain
   { b: 211.5, ...shot('tele', { turn: -20, tall: -18 }), ease: 6 },                            // the tree, straight ahead
   { b: 229, turn: -29, tall: -31, sky: 0.4, line: 0.8, tallLine: 0.72, far: 1.9, fov: -20, tallFar: 1.2, ease: 9 },         // the tree, and the tree in the water, and he before it, very small
-  { b: 234.4, turn: -12, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },                   // low over the water: the tree, and the tree in it
+  { b: 234.4, turn: -12, tall: -27, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },                   // low over the water: the tree, and the tree in it
   { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
   // the passage: nobody taps, the camera may tell
   { b: 242.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 3 },
