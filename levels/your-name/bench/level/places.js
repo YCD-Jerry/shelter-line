@@ -35,10 +35,11 @@ import { MANNEQUIN } from 'places/mannequin.js';
 import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
+import { oldTorii } from 'places/oldgate.js';
+import { cords } from 'places/braids.js';
+import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 import { CLASS } from './people.js';
 import { maplewood, AUTUMN } from 'places/maplewood.js';
-import { oldTorii } from 'places/oldgate.js';
-import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
@@ -76,9 +77,11 @@ const SHOW = {
   maples: [{ id: 'maples', len: 26, keys: [[0, ...AUTUMN]], build: (W, a, b) => maplewood(W, a, b, { arch: true, ...JSON.parse(new URLSearchParams(location.search).get('wood') || '{}') }) }],
   cave: [{ id: 'cave', len: 24, keys: [[0, ...light.cave]], build: (W, a, b) => cave(W, a, b, { bottles: a + 8 }) }],
   doors: ['paper', 'stone', 'train'].map((kind, i) => ({ id: kind, len: 12, keys: [[0, ...light[['morning', 'mist', 'evening'][i]]]], *build(W, a, b) { lawn(W, a + 6, [0x8a8a80, 0x5c7a4c, 0x8a90a0][i]); way(W, a, b, { kind: ['stone', 'earth', 'city'][i] }); door(W, { at: a + 6.5, kind, open: a + 5 }); } })),
-  // an old gate over the way, stone things beside it, by day, at dusk and in deep night (?peel=0.4&glow=0&text=)
+  // an old gate over the way, stone things beside it, by day, at dusk and in deep night (?peel= &glow= &text= &cap=black &band=1 &light=1)
   oldgate: ['noon', 'twilight', 'hush'].map((l) => ({ id: 'gate' + l, len: 24, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 12, 0x6a8448); way(W, a - 2, b + 2, { kind: 'stone' }); const q = new URLSearchParams(location.search), L = midline(a, b), put = (o, at, right, turn = 0) => { const p = L.bank(at, right); o.scale.setScalar(LIFE); W.add(o, p.x, p.z, { ry: p.ry + turn }); return o; };
-    put(oldTorii({ height: 6.4, peel: +(q.get('peel') ?? 0.4), glow: +(q.get('glow') ?? 0.12), text: q.get('text') || '' }), a + 12, 0, Math.PI); for (const e of [-1, 1]) { put(oldLantern({ seed: 2 + e, light: l === 'noon' ? 0 : 1 }), a + 9, e * 8.5, Math.PI); put(dryWall({ L: 7, seed: 4 + e }), a + 15.5, e * 12, Math.PI / 2); } put(paleSteps({ n: 8 }), a + 11.4, -15, Math.PI); } })),
+    put(oldTorii({ height: 6.4, peel: +(q.get('peel') ?? 0.2), glow: +(q.get('glow') ?? 0.06), cap: q.get('cap') || 'wood', band: +(q.get('band') || 0), text: q.get('text') || '' }), a + 12, 0, Math.PI); for (const e of [-1, 1]) { put(oldLantern({ seed: 2 + e, light: +(q.get('light') || 0) }), a + 9, e * 8.5, Math.PI); put(dryWall({ L: 7, seed: 4 + e }), a + 15.5, e * 12, Math.PI / 2); } put(paleSteps({ n: 8 }), a + 11.4, -15, Math.PI); } })),
+  // a row of braided cords to run on, by day, at dusk, at night
+  cords: ['noon', 'twilight', 'hush'].map((l) => ({ id: 'cords' + l, len: 24, keys: [[0, ...light[l]]], *build(W, a, b) { const L = midline(a, b), p = L.bank(a - 3, 0), q = L.bank(b + 3, 0), o = cords({ n: 7, w: 5, L: Math.hypot(q.x - p.x, q.z - p.z) }); W.add(o, p.x, p.z, { ry: Math.atan2(q.x - p.x, q.z - p.z) }); } })),
   wet: [{ id: 'wet', len: 16, keys: [[0, ...light.mist]], build: (W, a, b) => rim(W, a, b, { rain: true }) }],
   room: [{ id: 'room', len: 24, keys: [[0, ...light.room]], build: (W, a, b) => room(W, a, b) }],
   kumi: [{ id: 'kumi', len: 24, keys: [[0, ...LOOM]], *build(W, a, b) { way(W, a, b, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, a + 10); for (let i = 0; i < 6; i++) W.at(a + 8 + i, () => k.userData.react()); } }],

@@ -31,8 +31,8 @@ const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.9
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
-  { b: -0.6, turn: 0, tall: 0, sky: 0.645, line: 0.86, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
-  { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.80, line: 0.925, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
+  { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
+  { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
   { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 1.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
   { b: 46, ...shot('side', { turn: 38, tallSky: 0.44 }), ease: 5 },
