@@ -9,7 +9,7 @@ export const LEVEL = {
   line: BLUE,
   who: { a: BLUE, b: RED, swaps: [14, 71.4, 87.7, 118.9, 149.5] },
   others: [],
-  pale: [[42.7, 74.6], [118.9, 130.7], [160.4, 180]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
+  pale: [[42.7, 74.6], [118.9, 130.7], [159.9, 180]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
   // the title's own view, in metres from where the line starts: low on the roof, over the railing to the city and the comet
   hero: { wide: { p: [-5.5, 2.6, -8.5], t: [5.5, 6.4, 7.5], fov: 50 }, tall: { p: [-6, 3.2, -9.5], t: [4, 7.6, 7.5], fov: 72 } },
 };
@@ -36,7 +36,7 @@ export const VIEWS = [
   { b: 94.9, sky: 0.40, turn: 6, tall: 2, far: 0.80, fov: -2, line: 0.78, tallSky: 0.36, tallLine: 0.70, tallFar: 0.80, ease: 2.2 },      // the dance: low over the boards
   { b: 102.6, ...LOOKUP, sky: 0.72, turn: -2, tall: -2, ease: 2.6 },
   { b: 107, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallLine: 0.74, tallFar: 1.2, ease: 2 },
-  { b: 111.2, sky: 0.36, turn: -20, tall: -13, far: 2.3, fov: 4, line: 0.74, tallSky: 0.36, tallFar: 1.7, ease: 2.2 },
+  { b: 111.2, sky: 0.15, turn: -16, tall: 6, far: 2.0, fov: 4, line: 0.86, tallSky: 0.2, tallFar: 1.6, ease: 2.2 },
   { b: 115, ...LOOKUP, sky: 0.62, turn: 0, tall: 0, ease: 2.4 },
   { b: 121, sky: 0.52, turn: 30, tall: 12, far: 0.95, fov: 6, line: 0.84, tallSky: 0.44, tallLine: 0.78, tallFar: 0.9, ease: 3 },
   { b: 132, sky: 0.46, turn: 0, tall: 0, far: 0.9, fov: -2, line: 0.80, tallSky: 0.42, tallLine: 0.72, tallFar: 0.8, ease: 1.8 },       // his balcony ...
