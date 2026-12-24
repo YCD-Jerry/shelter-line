@@ -101,9 +101,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cars.js` `trains` | `time: 'morning' \| 'evening'`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open`（第几拍到站开门），`riders`，`seat` `stripe`，`outside`，`hold` | 车厢里面：座椅、吊环、行李架、车门、广告，窗外的铁轨、架线、来往的银色电车和高楼；早上天光、傍晚一格一格的夕阳照在地板上。`open` 时前面是新宿的站台和带钟的站房。路要大致朝一个方向走（左右各 4 米以内）；转弯多的谱面写 `hold: [从, 到]`，墙会离每个拐角 1.9 米以上。镜头从旁边进来的写 `cut: -1`（左边）或 `1`（右边）：那一侧的墙、座椅、吊环都不做；`where: (x, z) => false` 的地方不站人；`outside: { posts: false }` 去掉左边那排架线柱 |
 | `models/railcar.js` | `flank()` 近看的一侧，`stopped(n)` 停着的一列、每扇门单独开，`rowCar(0 \| 1 \| 2)` 加 `rowMat()` 远处的整节车（250 到 500 面，中间、带受电弓、车头） | 银色通勤电车的外形，真实米数，放大 1.8 倍用 |
 | `models/platform.js` | `canopy board nameSign seats bin kiosk stationHouse platformMat` | 站台上的东西：顶棚、电子屏、站名牌、椅子、垃圾桶、小卖部、带钟的站房；`platformMat` 是画着黄线、排队线和顶棚影子的地面 |
-| `indoor.js` `indoor` | `at ry wall`（窗在哪面墙）`pane`（窗洞）`sky k amb`，`lamps`（每盏灯是一个光锥）`boards`（挡在灯旁边的板） | 屋里的光：离窗越远越暗的天光、台灯、桌面上窗的倒影。`L.lit(材质)`、`L.mesh(kit.geo())` 让东西站进这种光里；摆完以后 `yield* L.settle(桌面, 东西)` 算出每件东西的软影子。太阳另由 `W.window` 照进来 |
+| `indoor.js` `indoor` | `at ry wall`（窗在哪面墙）`pane`（窗洞）`sky k amb`，`lamps`（每盏灯是一个光锥）`boards`（挡在灯旁边的板） | 屋里的光：离窗越远越暗的天光、台灯、桌面上窗的倒影。`L.lit(材质)`、`L.mesh(kit.geo())` 让东西站进这种光里；摆完以后 `yield* L.settle(桌面, 东西)` 算出每件东西的软影子（地板也行，`rays: [14, 3]`）。`beams: { panes, colour, k, far }` 让空气里看得见斜光（每帧 `L.sun(LOOK.uLkSunD.value)`），`L.glass(几何)` 是窗玻璃，`L.dust(W, …)` 是光里的灰尘。太阳另由 `W.window` 照进来：`paint` 自己画窗格，小房间再给 `mid: [x, z], wide: 20`，影子边缘才清楚 |
 | `models/study.js` | `new Desk(种子)`，往上放 `books pile mug penCup armLamp cardModel fileBox roundClock laptop phone potPlant roll can …`，最后 `d.mesh(L)` | 桌上的东西，单位是分米。书名和印的字都是编的；用法照 `ch4/level/flat.js` |
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
+| `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
+| `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
@@ -223,6 +225,36 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 - 画的时候用 `b.as('armL', () => …)` 说明哪一块属于哪根骨头；会荡的东西给一串点（`{ on: 'skull', pts }`），裙子给一圈（`{ on: 'pel', ring }`）。头发和飘带不会穿过身体。
 - 一个人两次绘制，人台约 1.7 万个三角形。骨头最多 255 根。
 - 走路跑步的动作来自 Quaternius 的 Universal Animation Library（CC0，公有领域），由 `tools/motion.py` 转成 `moves.js`。
+
+## 旧鸟居和旧石头：places/oldgate.js、drystone.js（通用件，不照任何一座真的或电影里的）
+
+样板间 `bench/?show=oldgate`（白天、黄昏、深夜各一段，`&peel=0.5&text=…&glow=0.2&cap=black&band=1&light=1` 试参数）。都是真实的米，站在 y = 0，正面朝 +z；和人放在一起时整体乘 `LIFE`。
+
+```js
+import { oldTorii } from 'places/oldgate.js';
+import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
+const g = oldTorii({ height: 6.4, width: 0.8, stout: 1.4, peel: 0.2, text: '' }); g.scale.setScalar(LIFE);
+W.add(g, p.x, p.z, { ry: p.ry + Math.PI, solid: true });     // 匾朝着走过来的人
+```
+
+- `height` 到顶盖中间的高度，`width` 两柱间距是高度的几分之几，`stout` 柱子粗细（1 细，1.4 壮），`peel` 掉了多少漆（0 新，0.2 只在朝外的一面和木头边上有几道，0.5 一半是木头），`text` 匾上从上往下的字（空着就是一块旧木板），`red` 漆的颜色，`cap` 顶上是旧木板（`'wood'`）还是黑漆铁皮（`'black'`），`band: 1` 柱脚加黑箍，`glow` 背光和夜里还剩多少红（默认 0.06）。
+- **要显得巨大，就给大的 `height`**：漆皮和木纹保持真实大小。只是镜头凑近，就放大整个组。贴到 1 米处看，漆的边、木头的裂口都是清楚的。约 4000 个三角形，一次绘制。
+- `oldLantern({ height: 2.1, moss, light })`：`light` 0 到 1，默认不亮，演的时候用 `o.userData.light(k)` 点亮。`dryWall({ L, h, t, bend })`：石头一块块咬合，四面都有；`size` 石头大小，`round` 从劈开的方石（0）到圆毛石（1），`grass` 缝里的草。一米约 1700 个三角形，长墙分成几段放。`paleSteps({ n, w, rise, tread })`：向 −z 往上走，`userData.top(z)` 是那里的高度；常踩的中间没有青苔。
+- 匾上的字用玩家机器上的明朝体或宋体，没有就是普通字体。
+
+## 编好的绳子：places/braids.js（通用件，按常见组纽的编法算出来的）
+
+样板间 `bench/?show=cords`：七根并排，线在上面跑。
+
+```js
+import { cords, cord } from 'places/braids.js';
+W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours: [0xb4302a, 0xb4302a, 0xecdcc0] }, { pattern: 'twill', across: 4, colours: [0x2c4a78], colours2: [0xe6e0d0] }] }), x, z, { ry });
+```
+
+- 一排绳子从 z = 0 往 +z 躺着，**上表面正好在 y = 0，是平的**，线直接贴着跑；股线的高低是在着色器里算的，再近也不糊。
+- `L` 长，`w` 宽，`n` 几根，`gap` 间隙（宽度的几分之几），`flat` 厚度（1 就是圆绳）。`pattern`：`'arrow'` 矢羽根（人字），`'twill'` 两股交叉（两组颜色不同就成菱形）；`across` 一排几列；`colours` 按股循环，最多 12 个；`fuzz` 绒毛，`shine` 0 棉 1 丝，`tassel: true` 两头扎好、散成穗。
+- 单根 `cord({ path: [[x, y, z], …], flat: 1, … })` 可以垂着、绕着。
+- 七根 5 米宽、150 米长约 15 万个三角形；绒毛只在近处画。
 
 ## 机位：engine/shots.js
 

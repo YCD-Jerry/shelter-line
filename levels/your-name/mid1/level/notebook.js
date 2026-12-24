@@ -18,6 +18,9 @@ export function notebook() {
   const block = (x, w, h, d, y, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })); m.position.set(x, y, 0); m.castShadow = m.receiveShadow = true; m.name = 'notebook'; o.add(m); };
   block(0, PW * 2 + 0.008, 0.0016, PL + 0.006, 0.0008, 0x8fb0c8); for (const s of [1, -1]) block(s * (PW / 2 + 0.001), PW - 0.004, 0.0034, PL - 0.002, 0.0032, 0xe9e4d8);
   flat(A, 0, 0.0052); flat(B, 1, 0.0050);
+  // her pencil, still in her hand (the reader's right)
+  { const a = new THREE.Vector3(-0.187, 0.006, -0.046), e = new THREE.Vector3(-0.206, 0.082, -0.158), L = a.distanceTo(e), pen = new THREE.Group(); pen.position.copy(a); pen.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.sub(a).normalize());
+    const part = (r0, r1, from, to, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, to - from, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 })); m.position.y = (from + to) / 2; m.castShadow = true; m.name = 'pencil'; pen.add(m); }; part(0.0005, 0.0040, 0, 0.014, 0xb8bcc4); part(0.0043, 0.0043, 0.014, 0.045, 0x3a4660); part(0.0043, 0.0040, 0.045, L - 0.012, 0xd8505a); part(0.0032, 0.0032, L - 0.012, L, 0xf0ece4); o.add(pen); }
   const turning = (front, fh, back, y, blank) => {
     const u = { uT: { value: 0 }, uBow: { value: 1.0 }, uBig: { value: 1 }, uGo: { value: new THREE.Vector3() }, uGlow: { value: 0.1 } }; held(Object.values(u));
     const m = new THREE.MeshStandardMaterial({ map: front, roughness: 0.92, side: THREE.DoubleSide, color: 0xf4f1ec }); m.customProgramCacheKey = () => 'notebook leaf' + fh + blank;

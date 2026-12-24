@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#141d38">
 <title>你的名字</title>
-<!-- The four chapters as one film, with quiet passages between the songs (mid1, mid2, mid3: nobody taps). A chapter runs in the frame; when it ends, its last picture (a closed door) stays on the
+<!-- The four chapters as one film, with quiet passages between the songs (mid1, mid2 ...: one thing in each is done by hand). A chapter runs in the frame; when it ends, its last picture (a closed door) stays on the
      screen while the next one is built behind it. The old chapter is let go first: a phone cannot hold two. -->
 <style>
 @font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
@@ -28,7 +28,7 @@ const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new U
 const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
 const SAY = { zh: { names: ['梦', '换', '别', '寻'], film: '你的名字', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream', 'Switch', 'Part', 'Search'], film: 'Your Name', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢', '替', '別', '探'], film: '君の名は', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
-const PARTS = ['ch1', 'ch2', 'ch3', 'ch4'],      // (mid1, mid2, mid3 go in between as soon as they are there)
+const PARTS = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'ch3', 'mid3', 'ch4'],      // (mid2c as soon as it is there)
    song = (i) => PARTS[i].startsWith('ch') ? +PARTS[i].slice(2) : 0, LASTP = PARTS.length - 1;
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, picture = null, tick = 0, goOn = false; const checks = [];
 document.title = SAY.film; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again;
@@ -41,7 +41,7 @@ function go(n) {
   $('chapter').contentWindow.location.replace(new URL(`${PARTS[n]}/index.html${q ? '?' + q : ''}`, document.baseURI).href);      // (in full: a chapter that calls this would have it looked up from its own place)
 }
 function nav(on) {
-  $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; const to = PARTS.indexOf('ch' + (i + 1)); if (to === now || !song(now) && to === now + 1) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (to !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(to); } }; return b; }));
+  $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; const to = PARTS.indexOf('ch' + (i + 1)); if (to === now || !song(now) && to === PARTS.findIndex((p, k) => k > now && song(k))) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (to !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(to); } }; return b; }));
 }
 // what a chapter calls (shared/main.js)
 window.film = {
