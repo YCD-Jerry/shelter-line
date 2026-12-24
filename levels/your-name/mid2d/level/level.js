@@ -8,5 +8,5 @@ export const LEVEL = {
 };
 export const VIEWS = [
   { b: T.room + 0.6, turn: -39, tall: -41, sky: 0.36, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 1 },             // awake: down the length of her room, to the door
-  { b: T.town + 3.5, turn: 3, tall: 2, sky: 0.40, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4, ease: 5 },                         // one lake: the shot of the days they lived for one another (ch2)
+  { b: T.town + 4.6, turn: 26, tall: 22, sky: 0.36, line: 0.80, far: 2.5, tallSky: 0.34, tallLine: 0.78, tallFar: 1.7, fov: 0, ease: 5.4 },                         // one lake, the whole of it, and the town beside it; the line reaches out and stops
 ];
