@@ -21,6 +21,13 @@ export const TWO = {
   trains: (W) => { stand(W, him('stand'), { b: 164, x: 0.14, head: 0.20, foot: 0.98, face: 'right' }); stand(W, her('reach'), { b: 164, x: 0.86, head: 0.24, foot: 0.90, face: 'left' }); },
   // out of the station: she runs into the light
   light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
-  // the stairs. They have passed each other; both have turned round
-  stairs: (W) => { stand(W, her('turn'), { b: 236, x: 0.11, head: 0.26, foot: 1.0, face: 'left' }); stand(W, him('turn'), { b: 236, x: 0.735, head: 0.41, foot: 0.78, face: 'right' }); },
+  // the stairs. Each comes running beside the line that is theirs, he from the left with the blue one, she on the near side of the
+  // red one; they have passed the foot of the stairs, they stop; and then, both at once, they turn
+  // round (in that pose the head looks 78 degrees to the left of the feet)
+  stairs: (W, B0, stop) => {
+    const L = midline(B0, stop, { w: 2 }), turn = stop + 5.5; for (const [who, x, head, foot, away, face, b0, from] of [[him, 0.14, 0.27, 1.0, 'left', 172, stop - 5, L.bank(stop - 1.5, -52)], [her, 0.735, 0.42, 0.80, 'right', 24, stop - 7.5, L.bank(stop - 7.5, -8.8)]]) {
+      const [run, wait, look] = ['run', 'back', 'turn'].map((pose, i) => stand(W, who(pose), { b: stop + 12, x, head, foot, face: i === 2 ? face : away })), to = { x: look.position.x, z: look.position.z }, b1 = stop + 0.5, ry = Math.atan2(to.x - from.x, to.z - from.z);
+      W.each((b) => { const k = Math.min(1, (b - b0) / (b1 - b0)); run.visible = k > 0 && k < 1; wait.visible = k >= 1 && b < turn; look.visible = b >= turn; if (!run.visible) return; run.position.x = from.x + (to.x - from.x) * k; run.position.z = from.z + (to.z - from.z) * k; run.rotation.y = ry; run.userData.step(b * 2); });
+    }
+  },
 };

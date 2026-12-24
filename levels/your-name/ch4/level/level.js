@@ -24,6 +24,6 @@ export const VIEWS = [
   { b: 153, sky: 0.26, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 163, sky: 0.46, turn: -15, far: 1.4, fov: 8, ease: 8 }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 6 },  // two trains side by side; they see each other at 164
   { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
   { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
-  { b: 214, sky: 0.34, turn: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 9 },
-  { b: 227, sky: 0.46, turn: 15, tall: 4, far: 1.15, tallFar: 1.4, look: 6.2, fov: 8, ease: 7 }, { b: 241, sky: 0.54, turn: 24, tall: 10, far: 1.05, tallFar: 1.3, look: 6.2, fov: 8, ease: 12 },      // up the stairs from their foot, a little from the side, and slowly on round them
+  { b: 205, sky: 0.42, turn: -20, tall: -12, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
+  { b: 227, sky: 0.46, tallSky: 0.5, turn: 15, tall: 4, tallSide: -3, far: 1.15, tallFar: 1.7, look: 6.2, fov: 8, ease: 7 }, { b: 241, sky: 0.54, tallSky: 0.56, turn: 24, tall: 10, tallSide: -3, far: 1.05, tallFar: 1.6, look: 6.2, fov: 8, ease: 12 },      // up the stairs from their foot, a little from the side, and slowly on round them
 ];
