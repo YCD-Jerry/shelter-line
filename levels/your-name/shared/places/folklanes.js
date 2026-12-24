@@ -94,7 +94,7 @@ export function lanes(S, does) {
   const { W } = S, by = new Map(); let n = 0;
   for (const C of S.crowds) for (const p of C.P) if ((p.mates || (p.holds ? [p.holds] : [])).some(q => q.gone !== p.gone)) does.part(p);           // (somebody took one of the two away)
   for (const C of S.crowds) { const o = C.all[0], e = (o.updateWorldMatrix(true, false), o.matrixWorld.elements); if (abs(e[0] - 1) + abs(e[5] - 1) + abs(e[10] - 1) > 1e-4) continue;      // (a crowd that is carried about, turned: left as it is)
-    const k = o.userData.place ?? -1, fixed = W.solids.bodies.some(b => C.all.includes(b.o)); if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone) { by.get(k).push({ p, x: p.x + e[12], y: p.y + e[13], z: p.z + e[14], ox: e[12], oy: e[13], oz: e[14], fixed }); if (p.go > 0) n++; } }
+    const k = o.userData.place ?? -1, fixed = W.solids.bodies.some(b => C.all.includes(b.o)); if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone && !p.rides) { by.get(k).push({ p, x: p.x + e[12], y: p.y + e[13], z: p.z + e[14], ox: e[12], oy: e[13], oz: e[14], fixed }); if (p.go > 0) n++; } }
   const T = new Float32Array(max(1, n) * N * 4), tex = new THREE.DataTexture(T, N, max(1, n), THREE.RGBAFormat, THREE.FloatType); tex.name = 'folk ways'; tex.needsUpdate = true; BENDS.value.dispose(); BENDS.value = tex; const st = { next: 0, T, ...does };
   for (const [k, L] of by) { L.sort((a, b) => a.y - b.y); for (let i = 0, j = 0; i < L.length; i = j) { for (j = i + 1; j < L.length && L[j].y - L[j - 1].y < 0.6; j++); storey(W, k, L.slice(i, j), st); } }
 }
