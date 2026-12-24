@@ -61,6 +61,8 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
 | `lights.js` 的 `film` | `beams`、`column`、`deck`、`high`、`cum`（0 到 1） | 云缝里一道道粉色的光、穿过太阳的光柱、大片低云、高处撕开的云、天边的积云；`light.spring` 自带粉色的光 |
 | `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
+| `shintai.js` `shintai` | `hour: 'summer' \| 'autumn' \| 'rain'`，`light: true`（水里的倒影用） | 御神体，照电影：断成高低两截的巨石、贴着右端垂到地面的树干、右边几乎垂到草上的树冠。高 20 米、宽 32 米，正面朝着来的人；要看全它，镜头离开至少 45 米 |
+| `models/carve.js` `carve` | 一个“离石头多远”的函数 | 任何形状的石头：几块相加相减就有台阶、裂口、洞，棱是硬的。`plane / body / without / facets` 是零件 |
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
