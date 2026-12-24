@@ -2,4 +2,5 @@
 export const LEVEL = { id: 'your-name-bench', title: { zh: '样板间', en: 'Show room' }, sub: { zh: '五章共用的地方', en: 'What the five chapters share' }, line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [32] },
   hero: { wide: { p: [-9, 5, -6.5], t: [6, 2.4, 11], fov: 42 }, tall: { p: [-9, 5, -6.5], t: [6, 3.2, 3.6], fov: 62 } } };
 // (two ways of looking, by turns: high, to read the plan, and low, to see what stands there)
-export const VIEWS = new URLSearchParams(location.search).get('show') === 'duo' ? [{ b: 0, sky: 0.5, turn: 0, far: 0.95, fov: 6 }] : Array.from({ length: 14 }, (_, i) => i % 2 ? { b: i * 8, sky: 0.42, turn: 12, far: 1.15, fov: 9, ease: 4 } : { b: i * 8, sky: 0.28, turn: -10, far: 1.1, fov: 6, ease: 4 });
+const asked = new URLSearchParams(location.search).get('view');      // ?view={"sky":0.4,"turn":50}: one view for all of it, to try a shot
+export const VIEWS = asked ? [{ b: 0, ...JSON.parse(asked) }] : new URLSearchParams(location.search).get('show') === 'duo' ? [{ b: 0, sky: 0.5, turn: 0, far: 0.95, fov: 6 }] : Array.from({ length: 14 }, (_, i) => i % 2 ? { b: i * 8, sky: 0.42, turn: 12, far: 1.15, fov: 9, ease: 4 } : { b: i * 8, sky: 0.28, turn: -10, far: 1.1, fov: 6, ease: 4 });
