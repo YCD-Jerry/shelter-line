@@ -2,7 +2,7 @@
 import { CHART } from 'engine/chart.js';
 const END = CHART.end_beat;
 export async function render(offset) {
-  const rate = 44100, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil((offset + END + 4) * rate), rate), out = C.createGain(); out.gain.value = 0.9; out.connect(C.destination);
+  const rate = 44100, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil((offset + END + 4) * rate), rate), out = C.createGain(); out.gain.value = 3; out.connect(C.destination);
   let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, buf = C.createBuffer(1, rate * 4, rate), N = buf.getChannelData(0); for (let i = 0; i < N.length; i++) N[i] = r() * 2 - 1;
   const noise = (t, len, type, f, q, env, pan = 0, loop = false) => { const n = C.createBufferSource(), b = C.createBiquadFilter(), g = C.createGain(), p = C.createStereoPanner(); n.buffer = buf; n.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; p.pan.value = pan; g.gain.setValueAtTime(0, 0); for (const [a, v] of env) g.gain.linearRampToValueAtTime(v, offset + t + a); n.connect(b).connect(g).connect(p).connect(out); n.start(Math.max(0, offset + t), r() * 3); n.stop(offset + t + len); return b; };
   // the room and the wind outside; it swells when it turns the page
