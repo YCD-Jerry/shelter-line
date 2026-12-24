@@ -124,7 +124,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
-| `fall.js` `fall` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅满屏画面：云海上方、穿过云、倒影划过湖面，最后全白。线在画面后面，这一段不能有点 |
+| `fall.js` `fall` `fallKeys` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅画，和全片开头是同一片云海、同一个圆湖（带半岛）：云海上方、两层云之间（头顶的云被带出一个尖）、从天上看湖，它落在湖边的镇上，最后全白。都是立体的，搭在这个地方上空 6000 米，镜头自己过去、自己回来（`camera.js` 的 `TAKES`）。写 `yield* fall(W, {…})`，光写在这个地方的 `keys` 里：`...fallKeys(from, pierce, lake, 结束)`。这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
 | `lights.js` 的 `film` | 见下面“天、云、水” | 这一刻的天、云、太阳 |
 | `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
