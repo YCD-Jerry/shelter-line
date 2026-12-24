@@ -4,6 +4,7 @@ import { light } from 'places/lights.js';
 import { rim } from 'places/rim.js';
 import { footbridge } from 'places/footbridge.js';
 import { alive } from 'places/rig.js';
+import { palm } from 'places/palm.js';
 import { glow, held } from 'models/core.js';
 import { K, T, HE, U, RY, on } from './plan.js';
 import { HIM_AT_DAWN, HIM_LATER, COLLEAGUE } from './cast.js';
@@ -16,8 +17,11 @@ const bright = ([a, b], k) => [{ ...a, exposure: a.exposure * k, bloom: (a.bloom
 export const PLACES = [
   { id: 'dawn', from: 0, keys: [[0, ...bright(MORNING, 3.4)], [0.5, ...MORNING], [12.4, ...MORNING], [13.9, ...bright(MORNING, 2.2)]], *build(W) {
     const R = yield* rim(W, -6, 13, { tree: 5 }); yield;
-    const o = alive(HIM_AT_DAWN, { bind: 'rest', beat: 1, live: [[-1, 'lie'], [T.up, 'sit', { over: 2.6 }], [T.hand, 'palm', { over: 1.6 }], [T.open, 'open', { over: 1.1 }]] }), g = R.H(HE.x, HE.z);
-    o.userData.more = (s) => { s.P.y = 0.115; }; o.scale.setScalar(K); W.add(o, HE.x, HE.z, { y: g, ry: HE.ry }); W.each((b) => { o.visible = b < T.city + 0.3; o.userData.play(b); });
+    const o = alive(HIM_AT_DAWN, { bind: 'rest', beat: 1, live: [[-1, 'lie'], [T.up, 'sit', { over: 2.6 }], [T.hand, 'palm', { over: 1.6 }]] }), g = R.H(HE.x, HE.z);
+    o.userData.more = (s) => { s.P.y = 0.115; }; o.scale.setScalar(K); W.add(o, HE.x, HE.z, { y: g, ry: HE.ry }); W.each((b) => { o.visible = b < T.city + 0.3; o.userData.play(b); }); yield;
+    // his right hand is the big one of chapter 3 (places/palm.js), at its true size, before his chest: his back hides it until the camera comes over his shoulder. Nothing is written in it
+    const h = palm({ whose: 'his', signs: false }), up = (b) => smooth((b - T.hand) / 1.7), [hx, hz] = [HE.x + K * (-0.05 + 0.52) * Math.SQRT1_2, HE.z + K * (0.05 + 0.52) * Math.SQRT1_2]; h.scale.setScalar(K * h.scale.x); h.rotation.order = 'YXZ'; W.add(h, hx, hz, { y: g, ry: -PI / 4 });
+    W.each((b) => { h.visible = b > T.up + 1.2 && b < T.city + 0.3; h.position.y = g + K * (0.30 + 0.12 * up(b)); h.rotation.set(0.06, -PI / 4 - 0.38, -0.42); h.userData.open(clamp((b - T.open) / 1.7)); h.userData.light([0, 0, 0]); });
   } },
   { id: 'bridge', from: T.city, early: 0.4, frontColour: 0xffc098, keys: [[T.city, ...bright(EVENING, 1.7)], [T.city + 0.9, ...EVENING], [38.4, ...EVENING], [39, ...bright(EVENING, 6)]], *build(W) {
     yield* footbridge(W, T.city, 20.2, { time: 'dusk' }); yield;

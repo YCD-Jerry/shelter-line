@@ -32,14 +32,13 @@ const HIS = {
   // on his back, one knee up, the left arm thrown out, the right hand on his chest
   lie: limbs({ tip: -1.50, lean: 0.05, head: [0.10, 0.30, 0.10], armL: { u: [0.95, -0.35, -0.10], f: [0.75, 0.55, -0.06], h: [0.6, 0.8, 0], n: [0, 0, 1], k: 'soft' }, armR: { u: [-0.42, -1, 0.10], f: [0.75, 0.20, 0.42], h: [0.95, 0.1, 0.05], n: [0, 0, -1], k: 'soft' }, legL: { t: [0.10, -1, 0.02], s: [0.10, -1, -0.02], toe: 0.3, lift: -1.35 }, legR: { t: [-0.10, -0.78, 0.62], s: [-0.02, -0.72, -0.70], toe: 0.1, lift: 0.0 } }),
   // sitting on the ground, looking out
-  sit: limbs({ tip: -0.10, lean: 0.34, head: [-0.10, 0, 0], armL: { u: [0.42, -1, -0.42], f: [0.10, -1, -0.12], h: [0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, armR: { u: [-0.25, -0.75, 0.62], f: [0.15, -0.10, 1], h: [0.1, -0.35, 1], n: [0.2, -1, 0], k: 'soft' }, legL: ground(1, [0.15, 0.02, 0.76], [0.35, 1, 0.1], -0.45), legR: ground(-1, [-0.12, -0.02, 0.50], [-0.25, 1, 0.2]) }),
+  sit: limbs({ tip: -0.10, lean: 0.34, head: [-0.10, 0, 0], armL: { u: [0.42, -1, -0.42], f: [0.10, -1, -0.12], h: [0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, armR: { u: [-0.34, -1, -0.40], f: [-0.08, -1, -0.10], h: [-0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, legL: ground(1, [0.15, 0.02, 0.76], [0.35, 1, 0.1], -0.45), legR: ground(-1, [-0.12, -0.02, 0.50], [-0.25, 1, 0.2]) }),
   // the right hand comes up before his face, closed
-  palm: limbs({ tip: -0.10, lean: 0.38, head: [0.32, -0.12, 0], armL: { u: [0.42, -1, -0.42], f: [0.10, -1, -0.12], h: [0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, armR: { u: [0, -1, 0], f: [0, 0, 1], at: [-0.125, 0.40, 0.30], pole: [-1, -0.8, 0], h: [0.10, 1, 0.24], n: [0.18, 0.28, -1], k: 'fist' }, legL: ground(1, [0.15, 0.02, 0.76], [0.35, 1, 0.1], -0.45), legR: ground(-1, [-0.12, -0.02, 0.50], [-0.25, 1, 0.2]) }),
+  palm: limbs({ tip: -0.10, lean: 0.38, head: [0.50, -0.10, 0], armL: { u: [0.42, -1, -0.42], f: [0.10, -1, -0.12], h: [0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, armR: { u: [-0.34, -1, -0.40], f: [-0.08, -1, -0.10], h: [-0.45, -0.2, 0.9], n: [0, -1, 0.1], k: 'soft' }, legL: ground(1, [0.15, 0.02, 0.76], [0.35, 1, 0.1], -0.45), legR: ground(-1, [-0.12, -0.02, 0.50], [-0.25, 1, 0.2]) }),
   stand: limbs({ lean: 0.01, head: [0.02, 0, 0], armL: hang(1), armR: hang(-1), legL: stood(1, 0.06, 0.2), legR: stood(-1) }),
   after: limbs({ lean: 0.01, twist: 0.05, head: [0.03, 0.10, 0], armL: hang(1), armR: hang(-1), legL: stood(1, 0.06, 0.2), legR: stood(-1) }),
   look: limbs({ lean: 0.05, head: [0.46, -0.16, 0], armL: hang(1), armR: { u: [-0.10, -1, 0.18], f: [0.22, 0.42, 1], h: [0.24, 0.55, 0.8], n: [0.10, 0.85, -0.55], k: 'touch' }, legL: stood(1, 0.06, 0.2), legR: stood(-1) }),
 };
-HIS.open = { ...HIS.palm, head: [0.36, -0.12, 0], armR: { ...HIS.palm.armR, k: 'open' } };
 const jeans = [0x6c6a74, 0x9c97a4], boot = [0x3c3638, 0x817478], dark = [0x17151a, 0x3f3a3c];
 // (his own hands: those of body.js, whose fingers have joints)
 const bare = (b, K) => { for (const a of [K.armL, K.armR]) hand(b, K, a, K.D.skin); };
