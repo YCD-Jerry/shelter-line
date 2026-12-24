@@ -18,7 +18,7 @@ const P = typeof window === 'undefined' ? [] : await Promise.all(['sea-a', 'sea-
 const fan = () => once('cloud fan', () => {
   const low = LOOKCFG.phone || LOOKCFG.low, p = [], ix = [], net = (A, k, sign) => { const R = [], o = p.length / 3, w = A + 1; for (let r = 6; r < REACH; r += Math.max(70 * k, r * k * (r < 500 ? 1 : 2))) R.push(r); R.push(REACH);
     for (let j = 0; j < R.length; j++) for (let i = 0; i <= A; i++) p.push(i / A * 2 - 1, R[j], sign * (R[Math.min(R.length - 1, j + 1)] - R[Math.max(0, j - 1)]) / 2); for (let j = R.length - 2; j >= 0; j--) for (let i = 0; i < A; i++) { const a = o + j * w + i, b = a + w; ix.push(a, a + 1, b, a + 1, b + 1, b); } };
-  net(48, 0.06, -1); net(low ? 100 : 230, low ? 0.034 : 0.0137, 1);
+  net(48, 0.06, -1); net(low ? 100 : 160, low ? 0.034 : 0.0195, 1);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); return g;
 });
 const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, cE; uniform vec2 cF; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
