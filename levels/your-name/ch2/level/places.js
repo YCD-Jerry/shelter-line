@@ -24,12 +24,15 @@ import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
 import { smooth, wave } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
+import { gym } from './gym.js';
 import { notes } from './notes.js';
 import { T } from './level.js';
 
 // chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
 const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
+// the sun over the lake, on our right: it comes in by the doors and lies on the boards
+const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
@@ -63,7 +66,7 @@ export const PLACES = [
   place('lake2', T.LAKE2, [[T.LAKE2, ...light.twilight]], (W) => town(W, T.LAKE2, T.CITY2 + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('city2', T.CITY2, [[T.CITY2, ...light.cityDusk]], (W) => shinjuku(W, T.CITY2, T.GYM + 2, { time: 'night', gate: 0.95 }), { early: 1 }),
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
-  place('gym', T.GYM, [[T.GYM, ...light.noon]], (W) => town(W, T.GYM, T.SERVE + 2, { time: 'morning', seed: HILL }), { early: 1 }),
+  place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
   place('serve', T.SERVE, [[T.SERVE, ...light.magic]], (W) => shibuya(W, T.SERVE, T.LOGS + 2, { time: 'dusk' }), { early: 1 }),
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => town(W, T.LOGS, T.CAFE + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('cafe', T.CAFE, [[T.CAFE, ...light.crossing]], (W) => shibuya(W, T.CAFE, T.SEW + 2, { time: 'day' }), { early: 1 }),

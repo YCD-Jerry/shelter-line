@@ -26,7 +26,7 @@ export const LEVEL = {
 // Moves only where the story turns; in between the camera shows the way
 const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
-const HALL = { turn: -22, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, TERRACE = shot('side', { turn: 40, tall: 20, sky: 0.36, far: 1.1, fov: 6 }), NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
+const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, TERRACE = shot('side', { turn: 40, tall: 20, sky: 0.36, far: 1.1, fov: 6 }), NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
 const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
