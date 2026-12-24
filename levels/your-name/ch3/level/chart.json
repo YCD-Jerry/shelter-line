@@ -230,7 +230,7 @@
   "width_m": 0.8
  },
  "start_beat": -4,
- "end_beat": 391,
+ "end_beat": 408,
  "taps": [
   {
    "beat": 1.0,
@@ -1939,6 +1939,22 @@
   {
    "beat": 332,
    "respawn_beat": 328.5
+  }
+ ],
+ "hops": [
+  {
+   "from": 190.7,
+   "to": 191.6,
+   "rise": 0,
+   "arc": 0.7
+  }
+ ],
+ "rests": [
+  {
+   "from": 191.7,
+   "to": 196.5,
+   "down": 0.7,
+   "up": 1.4
   }
  ]
 }
