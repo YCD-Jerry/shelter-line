@@ -45,7 +45,7 @@ export const PLACES = [
   { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
-  { id: 'blossom', from: 112, early: true, keys: [[112, ...clear]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
+  { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [0.98, 0.89, 1.02], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...YARD], [157, ...YARD], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
