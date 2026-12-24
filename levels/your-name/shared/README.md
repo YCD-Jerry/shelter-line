@@ -72,6 +72,8 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
 | `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
+| `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
+| `realtown.js` `realtown` | `eye`、`up`、`bearing`、`ahead`、`lit`、`on` | **真的东京**：把 `maps/*.js` 里的真楼放到背后，位置、高低都是真的，远处按视线收拢，看起来不变；有名的几栋自动换成 `landmarks.js`。换一个地方看：`maps/plateau.py view`，用法在它的文件头 |
 | `railyard.js` `bed` `rails` `trainsOn` | | 一片真铁轨：碎石、枕木、磨亮的轨面、草；`trainsOn` 是来回的电车，窗和车灯跟着 `glow` 亮。样子看 `shinjuku.js` |
 | `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
@@ -230,3 +232,9 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 ## 镜头停住不动
 
 `LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 倍数)` 让云在这几拍里跑得快。例子在 `places/day.js`。
+
+## 用了别人的数据，要写出处
+
+`places/maps/` 里的楼来自国土交通省 PLATEAU 三维城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容：要写出处，并说明加工过。**凡是用了 `realtown.js` 或 `maps/` 的章节，游戏里的“关于”要有这一行：**
+
+> 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成
