@@ -52,6 +52,7 @@ export const light = {
   morning: [MORNING, { ...DAY, cloudAt: [3.1, 2.2] }], flight: [FLIGHT, DAY], noon: [NOON, { ...DAY, cloud: 0.8 }],
   exit: [{ ...NOON, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
   crossing: [CROSSING, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.22, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.5, leak: 0.05, pool: 0.12 }],
+  lunch: [{ ...CROSSING, con: 1.24, sat: 1.2, exposure: 1.04, sun: { ...CROSSING.sun, colour: 0xffecc8, k: 5.8, x: 10, z: -32, y: 25 }, film: { ...CROSSING.film, sunE: 0.62, cum: 0.62, high: 0.22 } }, { ...DAY, shade: [0.90, 0.90, 1.05], shadeK: 0.8, lift: 0.22, cloud: 0.25, rim: [1, 0.96, 0.88], rimK: 0.5, leak: 0.03, pool: 0.12 }],      // noon in autumn on a roof: the sun high behind our left shoulder
   yard: [{ ...CROSSING, sun: { ...CROSSING.sun, x: -31, z: 9, y: 25 } }, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.22, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.5, leak: 0.05, pool: 0.12 }],      // the same afternoon, the sun behind our right shoulder: over the open railway, on the houses to the left
   magic: [MAGIC, { ...DUSK, shade: [0.84, 0.80, 1.08], shadeK: 0.8, lift: 0.16, leak: 0.05, pool: 0.15 }],            // dusk in the big city
   mist: [MIST, { ...SHADE, shade: [0.72, 0.92, 1.04], rim: [0.86, 1, 1], rimK: 0.5, pool: 0.3, wind: 0.6 }],         // rain in the hills
