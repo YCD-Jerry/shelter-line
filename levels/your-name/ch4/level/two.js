@@ -21,9 +21,7 @@ export const TWO = {
   hers: (W, F, b0, b1) => beside(W, F, her('run'), b0, b1, 6), his: (W, F, b0, b1) => beside(W, F, him('run'), b0, b1, 6),
   // two trains, side by side: he at our door with his back to us, she at the door across from it, behind the glass, looking at him
   trains: (W, T) => {
-    const n = T.cars.length / 2, want = T.at(T.sOf(165.2) + 1); let best = null; for (let i = 0; i < n; i++) for (const d of [-0.33, 0, 0.33]) { const q = T.inside(i, d * T.long, 0), l = Math.hypot(q.x - want.x, q.z - want.z); if (!best || l < best.l) best = { l, i, d }; }
-    const she = her('reach'), hers = T.inside(n + best.i, best.d * T.long - 0.62, -6.7); she.scale.setScalar(2.05); W.add(she, hers.x, hers.z, { y: -0.35, ry: hers.ry + Math.PI / 2 }); stand(W, him('reach'), { b: 164.3, x: 0.16, head: 0.16, foot: 1.25, face: 10 });
-    const s = T.sOf(166), from = T.at(s); W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s - T.slip(b)); she.position.x = hers.x + q.x - from.x; she.position.z = hers.z + q.z - from.z; });            // (her train falls back)
+    T.near(mitsuha({ look: 'adult', pose: 'stand', face: 'wide' })); stand(W, him('reach'), { b: 164.3, x: 0.13, head: 0.20, foot: 1.6, face: -24 });
   },
   // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass
   // each other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round and hold out a hand. We have
