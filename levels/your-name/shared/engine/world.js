@@ -7,6 +7,7 @@ import { Windows } from './windows.js';
 import * as THREE from 'three';
 import { held, known, tick, stopTweens, clamp, lerp, smooth, canvasTex } from 'models/core.js';
 import { P, MPB, SPB, START, END, LINE_W, posAt, lineAt, yAt, distToPath, beatNear } from './path.js';
+import { offRoad } from './road.js';
 import { focusAt, heroPose, poseAt } from './camera.js';
 import { LOOKCFG, lookScene, lookUpdate, setFinishes, finish } from './look.js';
 import { Gems, Crowns, Pickups } from './pickups.js';
@@ -90,8 +91,8 @@ export class World {
   // ---------------------------------------------------------------- where to put things
   // f metres ahead of the line at beat b and r to its right, as the picture sees it (it looks along the diagonal)
   side(b, f, r) { const p = posAt(b); return { x: p.x + S2 * (f - r), z: p.z + S2 * (f + r) }; }
-  // how far the nearest edge of the way is
-  gap(x, z) { return Math.min(distToPath(x, z, START, END), otherDist(x, z)) - LINE_W / 2; }
+  // how far the nearest edge of the way is; the road the route runs in (road.js) counts too
+  gap(x, z) { return Math.min(distToPath(x, z, START, END), otherDist(x, z), offRoad(x, z) + 1.6) - LINE_W / 2; }
   // May a thing of half width hw, half depth hd and height H, turned by ry, stand at (x, z)? It must not come between the
   // camera and the line, nor hide the next three beats of the way, nor stand big and close in front of the camera: on a
   // wide screen and on an upright phone. Ask it for everything taller than about 1.1 m; what is lower hides nothing.
