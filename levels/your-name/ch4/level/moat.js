@@ -9,7 +9,7 @@ import { makeBench } from 'models/play.js';
 import { midline, corners, ring, PI, TAU } from 'places/land.js';
 import { wetMat, ASPHALT, PAVING, towers, train, stripes, birds, umbrella } from 'places/city.js';
 import { shop, gable, SHOPS } from 'places/shops.js';
-import { crowd } from 'places/people.js';
+import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { groundMat } from 'engine/ground.js';
@@ -61,7 +61,7 @@ export function* moat(W, B0, B1, { seed = 14 } = {}) {
   const kinds = [whiteTree(1, 8.4), whiteTree(2, 9), whiteTree(3, 7.8)], at = [[], [], []]; let n = 0; for (let b = B0 - 3; b < B1 + 8; b += 2.1) { const q = f(b, 9.6); if (W.gap(q.x, q.z) < 2.4 || !W.clear(q.x, q.z, { hw: 1.5, H: 8.4, low: 3 })) continue; at[n++ % 3].push([q.x, 0.2, q.z, r() * TAU, 0.95 + r() * 0.2]); } kinds.forEach((g, i) => W.many(g, at[i]));
   const spot = (b, q, o, turn, solid = [0.6, 0.6]) => { const m = f(b, q); if (W.gap(m.x, m.z) < 1.8 || !W.clear(m.x, m.z, { hw: 0.6, H: 4 })) return null; W.add(o, m.x, m.z, { ry: m.ry + turn, y: 0.2, solid }); return m; };
   for (let b = B0 + 1, i = 0; b < B1 + 5; b += 5.4, i++) { spot(b, 9.5, makeBench({ seed: i + 1 }), -PI / 2, true); spot(b + 1.2, -9.6, makeStreetLamp({ light: false }), 0); if (i % 2) spot(b + 3.4, -11.4, makeVendingMachine({ variant: i, seed: i }), PI / 2, true); }
-  const F = [], U = [[], [], [], []]; for (let b = B0 + 1, i = 0; b < B1 + 7; b += 1.3 + r(), i++) { const q = i % 3 === 0 ? 9.2 : -9.8 - r(), m = f(b, q); if (W.gap(m.x, m.z) < 2 || !W.clear(m.x, m.z, { hw: 1.2, H: 3.9 })) continue; F.push([m.x, m.z, m.ry + (r() < 0.6 ? PI : 0), 0, 0.86]); U[i % 4].push([m.x + 0.3, 0.84, m.z + 0.2, r() * TAU, 0.86]); } crowd(W, F, { seed, y: 0.2 }); [0xd8574a, 0xe9edf2, 0xe0a83c, 0x4a78b8].forEach((col, i) => { if (!U[i].length) return; const u = umbrella({ colour: col, seed: i + 1 }); u.children[0].scale.set(1, 1, 1); u.rotation.z = 0; W.many(u, U[i]); }); yield;
+  const F = [], U = [[], [], [], []]; for (let b = B0 + 1, i = 0; b < B1 + 7; b += 1.3 + r(), i++) { const q = i % 3 === 0 ? 9.2 : -9.8 - r(), m = f(b, q); if (W.gap(m.x, m.z) < 2 || !W.clear(m.x, m.z, { hw: 1.2, H: 3.9 })) continue; F.push([m.x, m.z, m.ry + (r() < 0.6 ? PI : 0), 0, 0.86]); U[i % 4].push([m.x + 0.3, 0.84, m.z + 0.2, r() * TAU, 0.86]); } crowd(W, F, { seed, y: 0.2, wear: 'winter' }); [0xd8574a, 0xe9edf2, 0xe0a83c, 0x4a78b8].forEach((col, i) => { if (!U[i].length) return; const u = umbrella({ colour: col, seed: i + 1 }); u.children[0].scale.set(1, 1, 1); u.rotation.z = 0; W.many(u, U[i]); }); yield;
   // ---- it snows. A tap: a ring in it, a puff of flakes, and now and then the birds go up off the wall
   motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.1, -1.6, 0.4], n: 420, store: 1, add: false }); const air = motes(W, { colour: 0xffffff, seed: 3, size: 0.11, op: 0.85, n: 20, up: 2.4, add: false });
   corners(B0 + 0.4, B1).forEach((q, i) => { if (q.beat < 3.3) return; const o = ring(W, q.x, q.z, { R: 7, colour: 0xe8f2ff, power: 0.7, y: 0.06 }), p = q.ahead(3.2), fly = i % 4 === 2 && birds(W, p.x, p.z, { seed: i + 1, n: 8 }); W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.2, q.z, 16); fly?.go?.(); }); });

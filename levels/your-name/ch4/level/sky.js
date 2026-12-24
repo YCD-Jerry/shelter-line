@@ -66,6 +66,8 @@ export function* lens(W, build, b0, b1, { near = 9.5, slim = 1.5 } = {}) {
   const out = (x, z) => E.some(([cx, cz, lx, lz]) => { const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
   // (a wire that passes the lens within a few metres is a dark bar across the sky: that bit of it is left out)
   W.scene.traverse(o => { if (was.has(o) || !o.isMesh || o.name !== 'wires') return; const A = o.geometry.attributes.position, I = o.geometry.index, keep = [], far = (i) => !E.some(e => Math.hypot(A.getX(i) - e[0], A.getY(i) - e[4], A.getZ(i) - e[1]) < 8); for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (t.every(far)) keep.push(...t); } o.geometry.setIndex(keep); });
-  W.scene.traverse(o => { if (was.has(o) || !o.isInstancedMesh || o.name !== 'people') return; const A = o.geometry.attributes.aP; let n = 0;
-    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); if (out(M.elements[12], M.elements[14])) continue; o.setMatrixAt(n, M); if (o.instanceColor) { o.getColorAt(i, C); o.setColorAt(n, C); } if (A) for (let k = 0; k < 4; k++) A.setComponent(n, k, A.getComponent(i, k)); n++; } o.count = n; o.visible = n > 0; });
+  // (places/folk.js settles anew as the line comes along who is drawn finely and who plainly: so this looks again whenever it has)
+  const L = [], seen = new Map(), gone = (x, z) => { const k = x.toFixed(2) + ' ' + z.toFixed(2); if (!seen.has(k)) seen.set(k, out(x, z)); return seen.get(k); };
+  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^people( far| in the water)?$/.test(o.name)) L.push(o); });
+  const clear = () => { for (const o of L) { const I = o.instanceMatrix, a = I.array; let any = false; for (let i = 0; i < o.count; i++) { const k = i * 16; if (a[k + 5] === 0 || !gone(a[k + 12], a[k + 14])) continue; for (let e = 0; e < 11; e++) a[k + e] = 0; any = true; } if (any) I.needsUpdate = true; } }; clear(); W.each(clear);
 }

@@ -12,7 +12,7 @@ const runs = (W, o, pace = 2) => W.each((b) => o.userData.step?.(b * pace));
 
 export const TWO = {
   // the first winter: he stands at the wall over the moat and doesn't know what he is looking for
-  moat: (W) => stand(W, him(), { b: 15, x: 0.25, head: 0.24, foot: 0.93, face: -16, ground: () => 0.2 }),
+  moat: (W) => stand(W, him(), { b: 18.2, x: 0.13, head: 0.22, foot: 0.95, face: -16, ground: () => 0.2 }),
   // the footbridge, snow in the air: they pass each other under their umbrellas, and neither looks up
   bridge: (W, B0, B1) => { for (const [o, x, head, foot, face, k] of [[him('umbrella'), 0.13, 0.26, 0.92, 'away', 0.5], [her('umbrella', 'coat'), 0.245, 0.33, 0.82, 'here', -0.5]]) { stand(W, o, { b: 40, x, head, foot, face }); strolls(W, B0, B1, o, 40, k); } },
   // a winter later, on the terrace: she, at the railing, looks across the tracks at the same tower

@@ -6,7 +6,7 @@ import { midline, corners, ring, K, PI, TAU } from 'places/land.js';
 import { way } from 'places/way.js';
 import { wetMat, ASPHALT, PAVING, towers, stripes, umbrella } from 'places/city.js';
 import { shop, SHOPS } from 'places/shops.js';
-import { crowd } from 'places/people.js';
+import { crowd, person } from 'places/folk.js';
 import { motes } from 'places/air.js';
 import { groundMat } from 'engine/ground.js';
 import { makeStreetLamp } from 'models/street.js';
@@ -47,8 +47,8 @@ function overhead(W, L, at, pass) {
   { const b = new Kit(2); b.add(box(0.07, 1.5, 0.07, 0.01), 0xb8858c, METAL); const n = Math.floor(X * 2 / 0.46), im = new THREE.InstancedMesh(b.geo(0), craft(b.geo(0)).material, n * 2), M = new THREE.Matrix4(); for (let i = 0; i < n * 2; i++) im.setMatrixAt(i, M.makeTranslation(-X + (i % n) * 0.46, top + 1.46, i < n ? -2.6 : 2.6)); im.name = 'uprights'; g.add(im); }
   const sign = mesh(new THREE.PlaneGeometry(8.4, 7.2).rotateY(PI), new THREE.MeshStandardMaterial({ map: roadSign(), roughness: 0.6 }), -15, UNDER + 4.1, -3.0); sign.name = 'road sign'; g.add(sign);
   W.add(g, m.x, m.z, { ry: m.ry });
-  const S = Math.cos(m.ry), C = -Math.sin(m.ry), two = crowd(W, [[m.x, m.z, m.ry + PI / 2, -1, 0.92], [m.x, m.z, m.ry - PI / 2, -1, 0.88]], { seed: 6, coats: [0x2b3248], y: top + 0.3 });
-  W.each((b) => { if (b > 26 && b < 50) two.forEach((q, i) => { const d = 7 + (i ? -1 : 1) * (b - pass) * 1.9; q.position.set(S * d, 0, C * d); }); });
+  const S = Math.cos(m.ry), C = -Math.sin(m.ry), two = [person({ who: 'coatM', pose: 'walk', a: 0x3a4258 }), person({ who: 'coatF', pose: 'walk', a: 0xe8d8c0, hair: 'long' })].map((g, i) => { g.scale.setScalar(2.0); return W.add(g, m.x, m.z, { y: top + 0.3, ry: m.ry + (i ? -PI / 2 : PI / 2) }); });
+  W.each((b) => { if (b > 26 && b < 50) two.forEach((q, i) => { const d = 7 + (i ? -1 : 1) * (b - pass) * 1.9; q.position.set(m.x + S * d, top + 0.3, m.z + C * d); }); });
 }
 
 export function* footbridge(W, B0, B1, { pass = 37, seed = 21 } = {}) {
@@ -75,7 +75,7 @@ export function* footbridge(W, B0, B1, { pass = 37, seed = 21 } = {}) {
   for (const [f, v, w, h] of [[118, -112, 11, 25], [126, -92, 11, 25], [122, -64, 13, 24], [134, -34, 14, 29], [128, -24, 15, 24], [140, 14, 16, 37], [130, 25, 14, 27], [136, 66, 34, 21], [146, 82, 17, 33], [128, 112, 13, 25]]) { const q = L.bank(41, v); T.push([q.x + Math.SQRT1_2 * f, q.z + Math.SQRT1_2 * f, w, w, h, q.ry, DEEP]); } towers(W, T, { lit: 0.10, tone: 0.8, seed, name: 'towers', shadow: false }); yield;
   // ---- people under umbrellas along the railings, on their own way; nobody looks up
   const F = [], U = [[], [], [], []]; for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, b = B0 - 1 + r() * (B1 - B0 + 6), q = L.bank(b, s * (8.2 + r() * 0.5)); if (W.gap(q.x, q.z) < 2.7 || F.some(f => Math.hypot(f[0] - q.x, f[1] - q.z) < 2.7) || !W.clear(q.x, q.z, { hw: 1.2, H: 3.9 })) continue; F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), 0, 0.84]); U[i % 4].push([q.x + 0.3, 0.62, q.z + 0.2, r() * TAU, 0.86]); }
-  crowd(W, F, { seed: 4 }); [0x5a6f94, 0xe9edf2, 0xd8a24c, 0x3f4c66].forEach((col, i) => { const u = umbrella({ colour: col, seed: i + 1 }); u.children[0].scale.set(1, 1, 1); u.rotation.z = 0; if (U[i].length) W.many(u, U[i]); });
+  crowd(W, F, { seed: 4, wear: 'winter' }); [0x5a6f94, 0xe9edf2, 0xd8a24c, 0x3f4c66].forEach((col, i) => { const u = umbrella({ colour: col, seed: i + 1 }); u.children[0].scale.set(1, 1, 1); u.rotation.z = 0; if (U[i].length) W.many(u, U[i]); });
   for (let b = B0 + 2, i = 0; b < B1 + 4; b += 4.5, i++) { const s = i % 2 ? 1 : -1, q = L.bank(b, s * 9.1); if (W.gap(q.x, q.z) < 2.2) continue; W.add(makeStreetLamp({ light: true }), q.x, q.z, { ry: q.ry, solid: [0.5, 0.5] }); W.lamp(q.x, q.z, { colour: 0xffd8a0, reach: 8, k: 0.8, on: true }); } yield;
   // ---- the snow: thin, torn at the edges, along both kerbs and on the rail; a tap is a ring in it; and where they pass the two rings run through each other
   { const m = groundMat('{ float n = gN(p * 0.55) * 0.55 + gN(p * 1.9) * 0.3 + gN(p * 6.5) * 0.15; if (n < 0.44) discard; c = mix(vec3(0.62, 0.72, 0.88), vec3(0.95, 0.97, 1.0), smoothstep(0.44, 0.53, n)); rough = 0.85; }', { colour: 0xffffff, name: 'snow on the deck' }); m.side = THREE.DoubleSide;

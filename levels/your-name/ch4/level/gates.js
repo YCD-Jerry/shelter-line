@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit, craft, box, rbox, mesh, once, rng, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { midline, PI } from 'places/land.js';
-import { crowd } from 'places/people.js';
+import { crowd } from 'places/folk.js';
 import { makeBench } from 'models/play.js';
 import { makeVendingMachine } from 'models/street.js';
 
@@ -21,6 +21,6 @@ export function gates(W, at, { from = at - 3 } = {}) {
   // the beam over them, on two posts outside, and the board
   const o = new THREE.Group(), k = new Kit(4); for (const s of [-1, 1]) k.add(box(0.7, 8.6, 0.7, 0.05), 0xe4e8e8, METAL, s * 24.6, 4.3, 0); k.add(box(50, 1.0, 1.0, 0.05), 0xe4e8e8, METAL, 0, 8.6, 0, { v: 0 }); k.add(box(50.2, 0.26, 1.1, 0.03), GREEN, FLAT, 0, 8.05, 0, { v: 0 }); o.add(craft(k.geo(0))); const s = mesh(new THREE.PlaneGeometry(13, 3.25).rotateY(PI), new THREE.MeshStandardMaterial({ map: board(), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.12 }), 9, 10.7, -0.6, false); s.material.emissiveMap = s.material.map; o.add(s); const back = new Kit(1); back.add(box(13.3, 3.5, 0.4, 0.04), 0x9aa6ac, METAL, 9, 10.7, -0.35); o.add(craft(back.geo(0))); o.name = 'station board'; W.add(o, m.x, m.z, { ry: m.ry });
   // who waits, who goes to work
-  const F = []; for (let i = 0; i < 60 && F.length < 26; i++) { const b = from + r() * (at + 3 - from), q = (r() < 0.5 ? -1 : 1) * (6 + r() * 17), p = L.bank(b, q); if (W.gap(p.x, p.z) < 3 || Math.abs(b - at) < 0.35 || F.some(f => Math.hypot(f[0] - p.x, f[1] - p.z) < 1.6) || !W.clear(p.x, p.z, { hw: 0.7, H: 3.2 })) continue; F.push([p.x, p.z, m.ry + (r() < 0.7 ? 0 : PI) + (r() - 0.5) * 0.5, 0, 0.86]); } crowd(W, F, { seed: 12, coats: [0x2b3248, 0x4a4238, 0xe8e2d6, 0x6d7480, 0xb8574a] });
+  const F = []; for (let i = 0; i < 60 && F.length < 26; i++) { const b = from + r() * (at + 3 - from), q = (r() < 0.5 ? -1 : 1) * (6 + r() * 17), p = L.bank(b, q); if (W.gap(p.x, p.z) < 3 || Math.abs(b - at) < 0.35 || F.some(f => Math.hypot(f[0] - p.x, f[1] - p.z) < 1.6) || !W.clear(p.x, p.z, { hw: 0.7, H: 3.2 })) continue; F.push([p.x, p.z, m.ry + (r() < 0.7 ? 0 : PI) + (r() - 0.5) * 0.5, 0, 0.86]); } crowd(W, F, { seed: 12, wear: 'office' });
   for (const [b, q, v] of [[from + 0.3, -14, 0], [from + 0.3, 15, 1], [from + 1.5, -17, 2]]) { const p = L.bank(b, q); if (W.gap(p.x, p.z) < 3 || !W.clear(p.x, p.z, { hw: 1.4, H: 3 })) continue; W.add(v === 2 ? makeBench({ seed: 3 }) : makeVendingMachine({ variant: v, seed: v }), p.x, p.z, { ry: m.ry + PI, solid: true }); }
 }

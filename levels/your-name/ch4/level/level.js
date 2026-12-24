@@ -18,7 +18,7 @@ export const VIEWS = [
   { b: 6, sky: 0.36, turn: 14, tall: -7, far: 1.25, fov: 8, ease: 5 }, { b: 14, sky: 0.46, turn: 12, tall: -8, far: 1.25, fov: 8, ease: 6 }, { b: 26, sky: 0.4, turn: 6, tall: -8, far: 1.3, fov: 8, ease: 9 },         // the first snow: the old moat on the right, the train across it
   { b: 35.5, sky: 0.5, turn: 0, far: 1.3, fov: 8, ease: 7 }, { b: 42, sky: 0.46, turn: 0, far: 1.3, fov: 8 },           // the footbridge across the evening
   { b: 52, sky: 0.3, turn: 14, far: 1.45, fov: 6, ease: 6 }, { b: 70, sky: 0.36, turn: 8, far: 1.4, fov: 6, ease: 8 },     // the years go by
-  { b: 78, sky: 0.3, turn: -14, far: 1.2, fov: 8, ease: 6 },                  // the old papers
+  { b: 76, sky: 0.4, turn: 0, far: 1.12, fov: 10, ease: 5 }, { b: 86, sky: 0.36, turn: 4, far: 1.2, fov: 10, ease: 8 }, { b: 92.5, sky: 0.46, turn: 0, far: 1.3, fov: 10, ease: 5 },                  // the reading room; the winter street behind it
   { b: 98.5, sky: 0.56, turn: 0, far: 1.3, fov: 10, ease: 7 }, { b: 104.5, sky: 0.56, turn: 0, far: 1.3, fov: 10 },       // the comet over the school
   { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 129, sky: 0.46, turn: -14, far: 1.3, fov: 10, ease: 9 }, { b: 142, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 11 },  // the terrace: the tracks and that tower on the left
   { b: 153, sky: 0.26, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 162.6, sky: 0.36, turn: 6, tall: 0, far: 0.74, tallFar: 0.95, line: 0.62, tallLine: 0.68, fov: 0, ease: 6 }, { b: 164.4, sky: 0.36, turn: 6, tall: 0, far: 0.74, tallFar: 0.95, line: 0.62, tallLine: 0.68, fov: 0 }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 4.5 },  // two trains side by side; they see each other at 164

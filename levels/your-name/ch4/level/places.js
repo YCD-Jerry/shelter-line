@@ -4,6 +4,7 @@ import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from './bridge.js';
 import { twin } from './twin.js';
 import { trains } from 'places/cars.js';
+import { library, READING } from './library.js';
 import { school } from './school.js';
 import { gates } from './gates.js';
 import { TWO } from './two.js';
@@ -48,9 +49,11 @@ export const PLACES = [
   { id: 'winter', from: 3, early: true, keys: [[3, ...PALE], [7, ...white]], *build(W) { yield* moat(W, 0, 28); TWO.moat(W); } },
   { id: 'bridge', from: 28, early: true, keys: [[28, ...white], [33, ...dusk]], *build(W) { yield* footbridge(W, 28, 48); TWO.bridge(W, 28, 48); } },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], *build(W) { yield* lens(W, open(W, twin(W, 48, 72), { b: [50, 56, 62, 68], half: 0.42, tall: 0.10, soft: 0.3 }), 48, 72); lowCity(W, 80, { from: 60, to: 360, n: 380, seed: 12, off: 14, wide: 0.5, stand: [[190, -34, 15, 52], [214, -12, 13, 38], [230, -60, 18, 46], [250, 20, 14, 60], [200, -90, 16, 34]] }); } },
-  // he keeps going back to the old papers about that town (school.js): evening, then night, and what they say in lamps
-  { id: 'papers', from: 72, early: true, keys: [[72, ...light.evening], [77, ...light.evening], [83, ...light.afterglow], [90, ...hush]], *build(W) {
-    yield* open(W, lens(W, city(W, 72, 112, 'winter'), 72, 112), { b: [99, 103], tall: 0.05, row: [102, 118], side: 1 }); lowCity(W, 101, { n: 0, row: [102.5, 117], side: 1, seed: 8 }); motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.6, -1.9, 0.6], n: 620, store: 1, add: false }); comet(W, { come: 98.6, split: 100, hit: 103, gone: 103.3, head: [0.62, 0.25], drift: [-0.02, -0.02], dir: [0.46, 0.88] }); yield* school(W, 72, 112, { leave: 78, first: 89, full: 102, hit: 103 });
+  // where he looks for that town, evening after evening: the old papers in the reading room (library.js)
+  { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { yield* lens(W, library(W, 72, 90), 72, 90); } },
+  // and what they say, in lamps, over a winter street at night (school.js)
+  { id: 'comet', from: 90, early: true, keys: [[90, ...light.afterglow], [93.5, ...hush]], *build(W) {
+    yield* open(W, lens(W, city(W, 90, 112, 'winter'), 90, 112), { b: [99, 103], tall: 0.05, row: [102, 118], side: 1 }); lowCity(W, 101, { n: 0, row: [102.5, 117], side: 1, seed: 8 }); motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.6, -1.9, 0.6], n: 620, store: 1, add: false }); comet(W, { come: 98.6, split: 100, hit: 103, gone: 103.3, head: [0.62, 0.25], drift: [-0.02, -0.02], dir: [0.46, 0.88] }); yield* school(W, 90, 112, { leave: 90.5, first: 92, full: 102, hit: 103 });
   } },
   // the terrace over the tracks: he still does not know whom he is looking for. Three times there is a red cord in the crowd, and three times it is somebody else
   { id: 'night', from: 112, early: true, keys: [[112, ...hush], [117, ...late]], *build(W) { yield* terrace(W, 112, 148); TWO.terrace(W); } },

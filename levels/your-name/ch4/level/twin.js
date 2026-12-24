@@ -7,7 +7,7 @@ import { midline, corners, ring, PI, TAU, S2 } from 'places/land.js';
 import { way } from 'places/way.js';
 import { wetMat, ASPHALT, PAVING, towers, stripes, birds } from 'places/city.js';
 import { shop, gable, SHOPS } from 'places/shops.js';
-import { crowd } from 'places/people.js';
+import { crowd } from 'places/folk.js';
 import { motes } from 'places/air.js';
 import { reflects } from 'engine/mirror.js';
 import { band } from './band.js';
@@ -48,7 +48,7 @@ export function* twin(W, B0, B1, { seed = 33 } = {}) {
   for (let v = 0; v < SHOPS; v++) seen.push(...W.many(shop(v), spots[v])); for (const [v, s, at] of ends) W.many(gable(v, s), [at]); yield;
   const T = []; for (const [q0, step, lo, hi] of [[30, 3.1, 26, 50], [52, 3.8, 40, 78], [84, 5, 54, 118]]) for (const s of [-1, 1]) for (let b = B0 - 9; b < B1 + 18; b += step * (0.8 + r() * 0.4)) { const w = 10 + r() * 6 + q0 * 0.07, h = lo + (hi - lo) * Math.pow(r(), 1.5), q = L.bank(b, s * (q0 + w / 2 + r() * 6) + (s > 0 ? SIDE : 0)); if (W.clear(q.x, q.z, { hw: w * 0.75, H: h })) T.push([q.x, q.z, w, w * (0.8 + r() * 0.5), h, L.bank(b, 0).ry]); }
   for (let i = 0; i < 30; i++) { const s = (r() - 0.5) * 230, q = L.bank(B1 + 14 + r() * 26, s); if (s < -16 || s > SIDE + 16) T.push([q.x, q.z, 13 + r() * 9, 13 + r() * 9, 36 + r() * 76, q.ry]); } seen.push(towers(W, T, { lit: 0.03, seed, shadow: false })); yield;
-  const F = []; for (let i = 0; i < 64; i++) { const right = r() < 0.5, b = B0 - 1 + r() * (B1 - B0 + 8), q = L.bank(b, right ? out + 0.9 + r() * 1.6 : -10 - r() * 1.6); if (W.gap(q.x, q.z) > 1.9) F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), r() < 0.8 ? 0.8 : 0, 0.8 + r() * 0.1]); } seen.push(...crowd(W, F, { seed, y: 0.24 }));
+  const F = []; for (let i = 0; i < 64; i++) { const right = r() < 0.5, b = B0 - 1 + r() * (B1 - B0 + 8), q = L.bank(b, right ? out + 0.9 + r() * 1.6 : -10 - r() * 1.6); if (W.gap(q.x, q.z) > 1.9) F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), r() < 0.8 ? 0.8 : 0, 0.8 + r() * 0.1]); } seen.push(...crowd(W, F, { seed, y: 0.24, wear: 'town' }));
   // ---- the signals: green for the one of them, red for the other, at every crossing
   for (const b of cross.slice(1, 4)) { const s = signal(), q = L.bank(b - 0.9, MID); W.add(s, q.x, q.z, { ry: q.ry + PI, y: 0.3, solid: [0.5, 0.5] }); W.at(b - 1.6, () => s.userData.stop(true)); W.at(b + 3, () => s.userData.stop(false)); }
   reflects(W, seen, B0, B1);

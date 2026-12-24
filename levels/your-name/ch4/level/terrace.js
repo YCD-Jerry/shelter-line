@@ -11,7 +11,7 @@ import { midline, corners, ring, PI } from 'places/land.js';
 import { wetMat, ASPHALT, PAVING, towers } from 'places/city.js';
 import { shop, gable, SHOPS } from 'places/shops.js';
 import { litTrain } from 'places/station.js';
-import { crowd } from 'places/people.js';
+import { crowd } from 'places/folk.js';
 import { someone } from 'places/touches.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
@@ -70,7 +70,7 @@ export function* terrace(W, B0, B1, { seed = 33 } = {}) {
   const spot = (b, q, o, turn, solid = [0.6, 0.6], room = 1.8) => { const m = L.bank(b, q); if (W.gap(m.x, m.z) < room) return null; W.add(o, m.x, m.z, { ry: m.ry + turn, solid }); return m; };
   for (let b = B0 - 1, i = 0; b < B1 + 5; b += 5, i++) { spot(b + 0.6, -9.3, makeBench({ seed: i + 1 }), -PI / 2, true); spot(b + 3.1, SIDE + 0.6, makePlanter({ seed: i + 2 }), PI / 2, true); const m = spot(b + 2.2, i % 2 ? SIDE - 0.4 : -9.4, makeStreetLamp({ light: true }), 0); if (m) W.lamp(m.x, m.z, { colour: 0xffd0a0, reach: 9, k: 1.0, on: true }); }
   const F = [], stand = (b, q, t, w = 0) => { const m = L.bank(b, q); if (W.gap(m.x, m.z) < 1.9 || !W.clear(m.x, m.z, { hw: 0.6, H: 3 })) return; F.push([m.x, m.z, m.ry + t, w, 0.84 + r() * 0.08]); };
-  for (let b = B0; b < B1 + 6; b += 2.3 + r() * 1.6) { stand(b, EDGE + 0.75, -PI / 2 + (r() - 0.5) * 0.5); if (r() < 0.7) stand(b + 0.16, EDGE + 0.75, -PI / 2 + (r() - 0.5) * 0.9); } for (let b = B0; b < B1 + 6; b += 1.5 + r()) stand(b, SIDE + 1.6 + r() * 1.2, r() < 0.5 ? 0 : PI, 0.8); crowd(W, F, { seed });
+  for (let b = B0; b < B1 + 6; b += 2.3 + r() * 1.6) { stand(b, EDGE + 0.75, -PI / 2 + (r() - 0.5) * 0.5); if (r() < 0.7) stand(b + 0.16, EDGE + 0.75, -PI / 2 + (r() - 0.5) * 0.9); } for (let b = B0; b < B1 + 6; b += 1.5 + r()) stand(b, SIDE + 1.6 + r() * 1.2, r() < 0.5 ? 0 : PI, 0.8); crowd(W, F, { seed, wear: 'winter', do: ['talk', 'photo', 'stand', 'point'] });
   for (const [b, q] of [[119, -9.2], [128, 9.9], [137, -9.2]]) { const m = L.bank(b, q); if (W.gap(m.x, m.z) < 1.8) continue; someone(W, m.x, m.z, m.ry + (q < 0 ? -PI / 2 : PI), b - 1.5, 0); W.lamp(m.x, m.z, { colour: 0xffd0a0, reach: 5, k: 1.1, on: true }); }
   // ---- a tap: a ring in the wet, and light shaken out of the trees
   const air = motes(W, { colour: 0xffe2b0, seed: 5, size: 0.10, op: 0.9, n: 70, drift: [0.25, -0.25, 0.1], up: 4 });
