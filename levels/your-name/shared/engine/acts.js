@@ -1,5 +1,5 @@
 // A quiet passage asks for one thing to be done by hand: a page turned, a cup emptied, a sign written in a palm. Nobody can
-// fail. chart.json: "asks": [{ "beat": 40 }], and if wanted "wait": 4, "dead": true
+// fail. chart.json: "asks": [{ "beat": 40 }], and if wanted "wait": 4, "dead": true, "cut": true (the music, "score", breaks off with this tap: main.js)
 // Towards that beat time runs slower and slower and stands still just before it: the line rests, the picture breathes. A tap,
 // and what the places have put behind that beat (W.each(b => ... b > 40 ...)) happens at once. No tap: after `wait` seconds it
 // happens by itself. dead: the tap is heard and nothing answers; it goes on when the wait is over.
