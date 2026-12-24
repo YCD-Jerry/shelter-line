@@ -1907,20 +1907,38 @@
  ],
  "crowns": [
   {
-   "beat": 72
+   "beat": 72,
+   "respawn_beat": 68.5
   },
   {
-   "beat": 192
+   "beat": 192,
+   "respawn_beat": 187.5
   },
   {
-   "beat": 291
+   "beat": 291,
+   "respawn_beat": 287.25
   }
  ],
  "saves": [
-  40,
-  144,
-  212,
-  268,
-  332
+  {
+   "beat": 40,
+   "respawn_beat": 36.5
+  },
+  {
+   "beat": 144,
+   "respawn_beat": 140.25
+  },
+  {
+   "beat": 212,
+   "respawn_beat": 208.5
+  },
+  {
+   "beat": 268,
+   "respawn_beat": 264.25
+  },
+  {
+   "beat": 332,
+   "respawn_beat": 328.5
+  }
  ]
 }
