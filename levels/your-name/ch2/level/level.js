@@ -29,18 +29,22 @@ export const VIEWS = [
   { b: 8, turn: 0, tilt: 1, far: 1.06, ease: 7 },
   { b: 36, turn: 0, tilt: -20, far: 1.16, look: 4.2, fov: 8, ease: 5 },            // 1: her first look at the city: up
   { b: 47, turn: 0, tilt: 1, far: 1.06, ease: 7 },
+  { b: 100, turn: 0, tilt: -14, far: 1.12, look: 3.6, fov: 8, ease: 4 },
+  { b: 109, turn: 0, tilt: 1, far: 1.06, ease: 5 },
   { b: 118.5, turn: -4, tilt: -17, far: 1.15, look: 3.6, fov: 6, ease: 8 },            // 2: arriving at the rock; seen as it will be seen again at 226
   { b: 126, turn: 0, tilt: 1, far: 1.06, ease: 6 },
-  { b: 131.5, turn: 0, tilt: -3, far: 1.04, ease: 3.5 },
-  { b: 141, turn: 44, tall: 34, tilt: -5, far: 1.75, look: 2.4, fov: 8, ease: 8.5 },       // 3: the place where the town was: up and round, till both circles are there
+  { b: 130.4, turn: 0, tilt: -26, far: 1.2, look: 8, fov: 14, ease: 2.4 },          // the music stops: up, to the comet
+  { b: 139.5, turn: 38, tall: 30, tilt: -3, far: 2.3, look: 8, fov: 16, ease: 7 },          // 3: the place where the town was: up and round, till one sees two circles, one behind the other
   { b: 151, turn: 0, tilt: -6, far: 1.0, ease: 8 },                                   // down behind the line: hard going
   { b: 168, turn: 24, tall: 18, tilt: -14, far: 1.25, look: 2.6, fov: 8, ease: 6 },   // 4: over the rim: the bowl, and the tree in it
   { b: 182, turn: 5, tilt: -3, far: 1.1, ease: 10 },
   { b: 204, turn: -2, tilt: -15, far: 1.18, look: 3.4, fov: 7, ease: 10 },            // 5: the rock and the tree far ahead in the mist, and nearer with every step; then the mouth in its foot
   { b: 226, turn: -6, tilt: -19, far: 1.15, look: 3.6, fov: 6, ease: 8 },
+  { b: 234.4, turn: -12, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },          // low over the water: the tree, and the tree in it
   { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
   // the passage: nobody taps, the camera may tell
-  { b: 246, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 5 },
+  { b: 242.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 3 },
+  { b: 246, turn: -38, tilt: -35, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },          // over on his back: what is painted on the roof
   { b: 250, turn: -20, tilt: 16, far: 1.25, look: 0, fov: 14, ease: 3.4 },            // falling: from above, nothing under him
   { b: 255, turn: -8, tilt: -10, far: 0.9, look: 1.4, fov: 2, ease: 4 },              // the two of them, side by side
   { b: 264.5, turn: -39, tall: -36, tilt: -14, far: 0.92, look: 2.2, fov: 6, ease: 3.5 },             // awake: down the length of her room, to the door
