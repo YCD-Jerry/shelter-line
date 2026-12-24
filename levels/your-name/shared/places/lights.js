@@ -50,7 +50,7 @@ const MIST = { con: 1.16, sun: { colour: 0xd8ece8, k: 2.6, line: 2.6, x: 10, z: 
 export const light = {
   room: [ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }],                // her room, the sun just over the hill
   morning: [MORNING, { ...DAY, cloudAt: [3.1, 2.2] }], flight: [FLIGHT, DAY], noon: [NOON, { ...DAY, cloud: 0.8 }],
-  exit: [{ ...NOON, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
+  exit: [{ ...NOON, ground: 0xb8a58c, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
   crossing: [CROSSING, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.22, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.5, leak: 0.05, pool: 0.12 }],
   lunch: [{ ...CROSSING, con: 1.24, sat: 1.2, exposure: 1.04, sun: { ...CROSSING.sun, colour: 0xffecc8, k: 5.8, x: 10, z: -32, y: 25 }, film: { ...CROSSING.film, sunE: 0.62, cum: 0.62, high: 0.22 } }, { ...DAY, shade: [0.90, 0.90, 1.05], shadeK: 0.8, lift: 0.22, cloud: 0.25, rim: [1, 0.96, 0.88], rimK: 0.5, leak: 0.03, pool: 0.12 }],      // noon in autumn on a roof: the sun high behind our left shoulder
   terrace: [{ ...CROSSING, con: 1.2, sat: 1.14, sun: { ...CROSSING.sun, colour: 0xffe2b4, k: 5.6, x: 31, z: -6, y: 25 } }, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.24, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.6, leak: 0.05, pool: 0.12 }],      // a fine afternoon in a quiet street, the sun ahead of us on the left: it shines through the canvas of the sunshades
@@ -67,3 +67,6 @@ export const light = {
   winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35, moon: 0.7 }],
   spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, shade: [0.92, 0.91, 1.03], cloud: 0.1, leak: 0.05 }],
 };
+// The last light over the crater: with it the meeting at twilight ends (mid2c) and chapter 3 begins. As it is on a clear evening above the clouds: over the ember
+// the sky goes through a pale grey green into the blue, and the rose is only where the last light lies on something
+light.ember = [{ ...AFTERGLOW, sun: { ...AFTERGLOW.sun, colour: 0xf0a890, k: 2.0 }, sky: 0x8494bc, ground: 0x5e5a62, air: 0x98867e, top: 0x24385c, film: { ...AFTERGLOW.film, zen: 0x1c3358, mid: 0x6c8494, hor: 0xe68c62, lit: 0xcc947e, sh: 0x4c586e, squeeze: 1.35, high: 0.22, cum: 0.22, star: 0.35 } }, light.afterglow[1]];

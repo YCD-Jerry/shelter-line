@@ -6,6 +6,7 @@
 //
 //   cloudSea({ high, ... })   the sea, heads standing in it      puffs(list, { ... })   heaps and torn scraps one by one, also close to the eye
 //   cloudLamp()               a light in the cloud, for both     cloudLand(...)         the ground both thin out on
+//   cloudRush()               for the breath in which one falls or climbs through a cloud: its walls rush past close by, never a plain grey
 import * as THREE from 'three';
 import { once, held } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from './skies.js';
@@ -22,20 +23,23 @@ const fan = () => once('cloud fan', () => {
   net(48, 0.06, -1); net(low ? 100 : 160, low ? 0.034 : 0.0195, 1);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); return g;
 });
-const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, seP, cE; uniform vec2 seQ, cF, seV; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
+const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, seP, cE; uniform vec2 seQ, cF, seV; uniform float seE; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
   // a place over the ground -> where it lies in the pictures, laid down as large as a heap (xy) and four times as large (zw)
   vec4 seaAt(vec2 w) { return vec4(w / seK.y + vec2(skT * 0.0009, 0.0), ASLANT * w / (seK.y * 4.3) + vec2(0.37, 0.61 + skT * 0.0002)); }
   // how high it stands there, in parts of high; l: how coarsely it is looked at
   float seaTop(vec4 u, float l) { float low = textureLod(seA, u.xy, 6.0).r, h = 1.5 * (textureLod(seA, u.xy, l).r - low) + 1.3 * (low - 0.32) + 2.6 * (textureLod(seA, u.zw, max(l - 2.1, 0.0)).r - 0.32) + 0.7 * (textureLod(seA, u.xy * 5.3 + 0.37, l + 2.4).r - 0.32) + 0.17 * (textureLod(seA, u.xy * 26.0 + 0.71, l + 4.7).r - 0.32); return h < 0.0 ? 0.55 * h : h / (1.0 + 0.40 * h); }
+  // from high over it (or far under it) one sees further: so many times as far as REACH, always to about one degree from the horizon
+  float seaWide(float y) { return clamp(abs(cameraPosition.y - y) / 75.0, 1.0, 9.0); }
   float seaTall(vec2 p) { return seK.x * (1.0 + 1.2 * smoothstep(140.0, 1300.0, distance(p, cameraPosition.xz))); }
   // the gaps in it, where the clouds of the widest kind lie apart: 1 at their edge, more towards the thick of the cloud
   float seaGap(vec4 u) { return seV.x <= 0.0 ? 9.0 : 1.0 + 19.0 * (0.62 * textureLod(seA, u.zw * seV.y + 0.21, 3.5).r + 0.38 * textureLod(seA, u.zw * seV.y * 3.1 + 0.55, 4.0).r - seV.x) + 0.8 * (textureLod(seA, u.xy * 1.7, 5.0).r - 0.32); }
+  float seaTorn(vec4 u) { return (seE > 0.0 ? 0.5 : 1.0) * (0.9 * (textureLod(seA, u.zw, 3.0).r - 0.32) + 0.55 * (textureLod(seA, u.xy, 3.0).r - 0.32)); }
   // how far out of the hole or the next gap a place lies: 1 at its edge, which is torn
-  float seaHole(vec2 p, vec4 u) { float g = seaGap(u) + 5.0 * smoothstep(1000.0, 2800.0, distance(p, cameraPosition.xz)); return seO.w < 0.001 ? g : min(g, length(p - seO.xy) / (seO.z * seO.w) + 0.9 * (textureLod(seA, u.zw, 3.0).r - 0.32) + 0.55 * (textureLod(seA, u.xy, 3.0).r - 0.32)); }
-  // how far it is drawn down there by something that has gone through it, 1 at the tip, 0 outside: not a cone, but strands, and it leans the way that thing went
+  float seaHole(vec2 p, vec4 u) { float g = seaGap(u) + 5.0 * smoothstep(1000.0, 2800.0, distance(p, cameraPosition.xz)); return seO.w < 0.001 ? g : min(g, 1.0 + (length(p - seO.xy) / (seO.z * seO.w) - 1.0 + seaTorn(u)) * (seE > 0.0 ? max(seO.z * seO.w / seE, 1.0) : 1.0)); }
+  // how far it is drawn down there by something that has gone through it, 1 in the middle, 0 outside: a blunt bag with a few strands, and it leans the way that thing went
   vec2 seaRound(vec2 p) { vec2 d = p - seP.xy + 1e-4; float q = max(1.0 - length(d) / seP.z, 0.0); return d - seQ * q * q; }
   float seaPull(vec2 p, vec4 u) { if (seP.w < 0.01) return 0.0; vec2 d = seaRound(p); float a = atan(d.y, d.x), l = length(d) / seP.z, q = max(1.0 - l, 0.0);
-    q = max(1.0 - l * (1.0 + 0.9 * (textureLod(seA, u.xy * 2.1 + 0.2, 4.0).r - 0.32) + 0.15 * sin(a * 3.0 + 5.0 * q) + 0.09 * sin(a * 7.0 - 9.0 * q + 1.3)), 0.0); return q * q * (0.35 + 0.65 * q * q); }
+    q = max(1.0 - l * (1.0 + 0.9 * (textureLod(seA, u.xy * 2.1 + 0.2, 4.0).r - 0.32) + 0.15 * sin(a * 3.0 + 5.0 * q) + 0.05 * sin(a * 7.0 - 9.0 * q + 1.3)), 0.0); return q * q * (3.0 - 2.0 * q); }
   // and out of the bowl: 1 at its edge
   float seaBowl(vec2 p) { vec2 d = p - cE.xy; float c = (d.y * cE.z - d.x * cE.w) / cF.x, e = max(0.0, abs(dot(d, cE.zw)) - cF.y + cF.x) / cF.x; return cF.x < 0.0 ? 1e6 : sqrt(c * c + e * e); }
   // (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world)
@@ -63,25 +67,27 @@ const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; unifo
     vS = vec3(dot(skSunV, r) * 1.35, dot(skSunV, u) + 0.22, dot(skSunV, f) * 0.80); vec3 m = seL - vW; vM = vec3(dot(m, r), dot(m, u), dot(m, f)); m = vec3(cos(skCh.x), 0.45, sin(skCh.x)); vC = vec3(dot(m, r), dot(m, u), dot(m, f)); }`, LOOK = /* glsl */`
   // s: where a light stands, seen from the picture: to its right, over it, behind it
   float puFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? b.x : b.y) + w.y * (s.y > 0.0 ? a.g : a.b) + w.z * (s.z > 0.0 ? b.z : 0.22 + 0.78 * max(max(b.x, b.y), a.g)); }
-  uniform float puL; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
+  uniform float puL, seCo, seGl; uniform vec2 seHz; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
     float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0), wide = near * near * near;
     // (the thick of a heap that stands before the sun is in its own shade)
-    float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)) * (1.0 - 0.50 * wide * smoothstep(0.45, 1.0, a.r) * skAmt.w), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = skTone(skSh * (0.34 + 0.70 * a.g), skLit, l);
+    float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)) * (1.0 - 0.50 * wide * smoothstep(0.45, 1.0, a.r) * skAmt.w), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = skTone(skSh * mix(0.28 + 1.40 * smoothstep(0.35, 0.95, a.g), 0.34 + 0.70 * a.g, puL), skLit, l) + vec3(1.05, 0.49, 0.18) * seGl * smoothstep(0.50, 1.0, a.b);
      near *= near; near *= near; near *= near; k += skSunC * (near * (0.03 + 0.55 * edge + 0.30 * b.z + 0.40 * l) + 0.30 * wide * edge * b.z) * skAmt.w;
-    if (skCo.x > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * puFall(normalize(vC), a, b);
+    if (skCo.x * seCo > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * puFall(normalize(vC), a, b);
     float g = length(vM); if (g < seR * 5.0) k += seC * puFall(vM / g, a, b) * exp(-g / seR);
-    k = mix(k, skHor + skSunC * near * 0.12, 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05, 0.85, a.r) * vA); }`;
+    k = mix(k, skHor + skSunC * near * 0.12, seHz.y > 0.0 ? smoothstep(seHz.x, seHz.y, far) : 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05, 0.85, a.r) * vA); }`;
 const puffPics = () => { const [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[2 + i], 'puffs ' + n); t.anisotropy = 1; return { value: t }; }); return { puA: a, puB: b }; };
 // A light in the cloud, to be moved and turned up while it plays: at, colour (as strong as it is), reach (metres). The same one can be given to a sea and to scraps
 export const cloudLamp = () => { const u = { seL: held({ value: new THREE.Vector3(0, -1e6, 0) }), seC: held({ value: new THREE.Color(0, 0, 0) }), seR: held({ value: 100 }) }; return { u, at: u.seL.value, colour: u.seC.value, get reach() { return u.seR.value; }, set reach(v) { u.seR.value = v; } }; };
 // Heaps and scraps one by one. list: { x, y, z, size (metres across), kind: 0..3 a heap, 4..7 torn, turn: radians, flip, a: how dense, 0..1 }
 //   near   [a, b]: closer than a one is not seen any more, from b on it is whole: so none ever fills the picture, and nobody is left in fog
 //   far    [a, b]: gone from b on.     lamp: cloudLamp()     land: cloudLand(): they thin out on the ground
-// To be moved while it plays: userData.on, how much of them is there, 0..1; userData.light, how much of the sun or the moon reaches them (less inside a cloud and under it), 0..1
-export function puffs(list, { near = [16, 60], far = null, lamp = cloudLamp(), land = null, name = 'scraps of cloud' } = {}) {
-  const p = [], q = [], ix = [], on = held({ value: 1 }), puL = held({ value: 1 }), C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4 + i % 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
+//   haze   [from, to] metres: as with the sea they stand in     glow: how much warm light of towns comes up to them from below, 0..1
+// To be moved while it plays: userData.on, how much of them is there, 0..1; userData.light and userData.comet, how much of the sun (or the moon) and of the comet reaches them (less inside a cloud and under it), 0..1
+const knobs = (o, K) => { for (const k in K) Object.defineProperty(o.userData, k, { get: () => K[k].value, set: (v) => { K[k].value = v; }, enumerable: true }); };
+export function puffs(list, { near = [16, 60], far = null, haze = null, glow = 0, lamp = cloudLamp(), land = null, name = 'scraps of cloud' } = {}) {
+  const p = [], q = [], ix = [], on = held({ value: 1 }), puL = held({ value: 1 }), seCo = held({ value: 1 }), C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4 + i % 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('puff', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += Math.max(0, ...list.map(o => o.size));
-  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on, puL },
+  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on, puL, seCo, seGl: { value: glow }, seHz: { value: new THREE.Vector2(...(haze || [0, 0])) } },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       attribute vec4 puff; uniform vec3 skSunV; uniform vec2 skCh; uniform float on; ${PUFF + FACE}
@@ -98,30 +104,60 @@ export function puffs(list, { near = [16, 60], far = null, lamp = cloudLamp(), l
         #include <clipping_planes_fragment>
         vec4 c = puLook(); ${land ? 'c.a *= smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz));' : ''} if (c.a < 0.004) discard; gl_FragColor = c; }` });
   // (what is far off is drawn first)
-  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; for (const [k, u] of [['on', on], ['light', puL]]) Object.defineProperty(o.userData, k, { get: () => u.value, set: (v) => { u.value = v; }, enumerable: true });
+  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; knobs(o, { on, light: puL, comet: seCo });
   o.onBeforeRender = (_, __, cam, geo) => { if (!geo.index) return; if (I !== geo.index) { I = geo.index; I0 = I.array.slice(); } at.setFromMatrixPosition(cam.matrixWorld); o.worldToLocal(at); let ok = true; for (let i = 0; i < C.length; i++) D[i] = C[i].distanceToSquared(at); for (let i = 1; i < O.length; i++) if (D[O[i]] > D[O[i - 1]]) { ok = false; break; } if (ok) return; O.sort((a, b) => D[b] - D[a]); O.forEach((a, i) => { for (let k = 0; k < 6; k++) I.array[i * 6 + k] = I0[a * 6 + k]; }); I.needsUpdate = true; };
   o.renderOrder = 4; return o;
+}
+
+// ---------------------------------------------------------------- inside a cloud
+// Four walls of cloud round the camera, one behind the other, standing still in the world while we fall or climb past them, in the light of the sky of that moment; it covers the
+// whole picture. userData.on: how dense it is, 0..1 (1: nothing is seen through it, a place may change behind it); userData.glow: a colour, light from within
+export function cloudRush() {
+  const on = held({ value: 0 }), glow = held({ value: new THREE.Color(0, 0, 0) }), [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[i], 'sea ' + n, { tall: true }); return { value: t }; });
+  const o = new THREE.Mesh(once('cloud rush', () => { const g = new THREE.PlaneGeometry(2, 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; }), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { ...skyUniforms(), seA: a, seB: b, on, glow },
+    vertexShader: 'varying vec3 vD; void main() { vec3 v = vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0); vD = v * mat3(viewMatrix); gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D seA, seB; uniform float on; uniform vec3 glow; varying vec3 vD; ${SKY_GLSL}
+      void main() {
+        vec3 v = normalize(vD); float az = atan(v.z, v.x), up = clamp(v.y / max(length(v.xz), 0.15), -4.0, 4.0), rest = 1.0; vec3 c = vec3(0.0); vec2 toSun = normalize(skSunV.xz + 1e-4), side = normalize(v.xz + 1e-5); float s = dot(vec2(-side.y, side.x), toSun), sun = max(dot(v, skSunV), 0.0);
+        for (int i = 0; i < 4; i++) {
+          float k = float(i), R = 9.0 * exp2(k * 1.15), T = R * 6.28318 / (k < 0.5 ? 1.0 : k < 1.5 ? 1.0 : 2.0), y = cameraPosition.y + R * up; vec2 p = vec2(az / 6.28318 * (k < 1.5 ? 1.0 : 2.0) + 0.37 * k, y / T + 0.23 * k);
+          // (what is close goes past so fast that it is drawn out lengthwise)
+          vec3 A = vec3(0.0), B = vec3(0.0); float blur = 3.2 / T; for (int j = 0; j < 4; j++) { vec2 q = p + vec2(0.0, (float(j) - 1.5) * blur * 0.35); A += 0.25 * textureLod(seA, q, 2.2).rgb; B += 0.25 * textureLod(seB, q, 2.2).rgb; }
+          float d = smoothstep(0.20, 0.56, A.r + 0.35 * (textureLod(seA, p * vec2(3.0, 2.1) + 0.4, 3.0).r - 0.32)), l = smoothstep(0.25, 0.85, mix(B.r, A.b, smoothstep(-0.7, 0.7, s))) * 0.7 + 0.3 * smoothstep(0.30, 0.70, B.g);
+          vec3 w = mix(skSh * (0.55 + 0.9 * smoothstep(0.2, 0.7, B.g)), skLit * 0.80, 0.62 * l); float al = clamp(d * (0.35 + 0.22 * k) * (0.25 + 0.75 * on), 0.0, 1.0); c += rest * al * w; rest *= 1.0 - al;
+        }
+        // (behind the last wall: the light of the sky, scattered by all of it)
+        float s2 = sun * sun; s2 *= s2; vec3 back = mix(skSh, skHor, 0.45) * (0.85 + 0.25 * v.y) + skSunC * skAmt.w * (0.10 * s2 + 0.55 * s2 * s2 * s2 * s2); c += rest * back; c += glow * (0.35 + 0.65 * (1.0 - rest)); gl_FragColor = vec4(c, clamp((1.0 - rest) * on * 1.3 + on * on, 0.0, 1.0)); }` }));
+  o.frustumCulled = false; o.renderOrder = 30; o.name = 'inside a cloud'; Object.defineProperty(o.userData, 'on', { get: () => on.value, set: (v) => { on.value = v; }, enumerable: true }); o.userData.glow = glow.value; return o;
 }
 
 // ---------------------------------------------------------------- heads that stand in a sea: here and there one in the fields of three chequered grounds that go along with the camera, great ones
 // far and wide, smaller ones near by, small ones close to us; what is far off comes first. A corner: which one (0..3; +4 of a smaller one, +8 of a small one), which field from the one below us
 const FIELDS = [3.1, 1.05, 0.36], SIZES = [[1.8, 5.4], [1.0, 2.4], [0.36, 0.86]], pick = (l) => `(n < 0.5 ? ${l[0].toFixed(3)} : n < 1.5 ? ${l[1].toFixed(3)} : ${l[2].toFixed(3)})`, crowd = () => once('cloud heads', () => { const few = LOOKCFG.phone || LOOKCFG.low, N = few ? [9, 8, 6] : [15, 15, 11], L = [], p = [], ix = []; N.forEach((n, k) => { for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n) L.push([k, i, j, (i * i + j * j) * FIELDS[k] ** 2]); }); L.sort((a, b) => b[3] - a[3]);
   L.forEach(([k, i, j], o) => { for (let c = 0; c < 4; c++) p.push(c + 4 * k, i, j); ix.push(o * 4, o * 4 + 1, o * 4 + 2, o * 4 + 2, o * 4 + 1, o * 4 + 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); g.userData.reach = N; return g; });
-function heads(U, big, many, clip) {
-  const g = crowd(), m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...puffPics(), puL: { value: 1 } },
+// round: so many of them stand round the edge of the hole instead (their places go round with it, the furthest from us first)
+const collar = (N) => once('cloud collar' + N, () => { const p = [], ix = []; for (let k = 0; k < N; k++) for (const row of [2, 1, 0]) { const o = p.length / 3; for (let c = 0; c < 4; c++) p.push(c, k, row); ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); g.userData.reach = [0, 0, 0]; return g; });
+function heads(U, big, many, clip, round = 0) {
+  const g = round ? collar(round) : crowd(), m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...puffPics() },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       uniform vec3 skSunV; uniform vec2 skCh; uniform float skT; varying float vY, vH; ${PUFF + FACE + LAY + LAND}
       void main() {
-        float n = floor(position.x / 4.0 + 0.01), F = seK.x * ${pick(FIELDS.map(v => v * big))}, q = position.x - 4.0 * n; vec2 id = floor(cameraPosition.xz / F) + position.yz; vec4 h = fract(sin(n * 3.7 + vec4(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)), dot(id, vec2(37.7, 93.1)))) * 43758.5453);
+        ${round ? `float N = ${round.toFixed(1)}, R = seO.z * seO.w, q = position.x; vec2 d = seO.xy - cameraPosition.xz; float slot = floor(atan(d.y, d.x) / 6.28318531 * N) + (mod(position.y, 2.0) < 0.5 ? 1.0 : -1.0) * floor((position.y + 1.0) * 0.5), id = mod(slot, N); vec4 h = fract(sin(position.z * 3.7 + id * vec4(127.1, 269.5, 419.2, 37.7)) * 43758.5453), at;
+        float a = (slot + 0.5 + 0.8 * (h.x - 0.5)) / N * 6.28318531, o = R, size = seK.x * mix(${(2.4 * Math.sqrt(big)).toFixed(2)}, ${(9.5 * Math.sqrt(big)).toFixed(2)}, h.z * h.z * h.z); vec2 way = vec2(cos(a), sin(a)), p;
+        for (int i = 0; i < 4; i++) { at = seaAt(seO.xy + way * o); o = mix(o, R * (1.0 - seaTorn(at)), 0.8); }
+        o += (0.45 * position.z + 0.30 * h.y - 0.1) * size; p = seO.xy + way * o; at = seaAt(p); float y = modelMatrix[3].y + seaTall(p) * seaTop(at, 3.0) - (position.z < 0.5 ? 0.25 + 0.35 * h.w : 0.0) * size;
+        vA = step(0.01, seO.w) * step(1.0 + 0.40 * size / max(cF.x, 1.0), seaBowl(p)) * step(seaGround(p), y - 0.10 * size); vec3 c = vec3(p.x, y, p.y), f = c - cameraPosition; vA *= smoothstep(0.75, 1.3, length(f) / size); f = normalize(f); vA *= 1.0 - smoothstep(0.50, 0.76, -f.y);
+        ` : `float n = floor(position.x / 4.0 + 0.01), F = seK.x * ${pick(FIELDS.map(v => v * big))}, q = position.x - 4.0 * n; vec2 id = floor(cameraPosition.xz / F) + position.yz; vec4 h = fract(sin(n * 3.7 + vec4(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)), dot(id, vec2(37.7, 93.1)))) * 43758.5453);
         vec2 p = (id + 0.5 + (h.xy - 0.5) * 0.9) * F; vec4 at = seaAt(p); float size = seK.x * mix(${pick(SIZES.map(v => v[0]))}, ${pick(SIZES.map(v => v[1]))}, h.z * h.z) * ${Math.sqrt(big).toFixed(2)}, far = distance(p, cameraPosition.xz), up = seaTop(at, n < 1.5 ? 4.0 : 2.0), y = modelMatrix[3].y + seaTall(p) * up;
         // (most of them where the sea stands high anyway, hardly any in the hollows)
         vA = step(h.w, ${many.toFixed(2)} * (n > 1.5 ? 1.4 : 1.0) * (0.25 + 1.5 * smoothstep(-0.15, 0.55, up))) * step(1.0 + 0.40 * size / max(cF.x, 1.0), seaBowl(p)) * step(seaGround(p), y - 0.10 * size);
         // (at the end of their field and round a hole they sink into the sea; one that would fill the picture is not there)
-        float sunk = max(smoothstep(0.66, 0.96, far / (F * ${pick(g.userData.reach)})), 1.0 - smoothstep(1.2, 2.2, seaHole(p, at))); vA *= step(sunk, seV.x > 0.0 ? 0.45 : 0.99);
+        float sunk = max(smoothstep(0.66, 0.96, far / (F * ${pick(g.userData.reach)})), 1.0 - (seE > 0.0 ? smoothstep(0.85, 1.35, seaHole(p, at)) : smoothstep(1.2, 2.2, seaHole(p, at)))); vA *= step(sunk, seV.x > 0.0 ? 0.45 : 0.99);
         vec3 c = vec3(p.x, y + (0.07 - 0.42 * sunk) * size, p.y), f = c - cameraPosition; vA *= smoothstep(0.65, 1.15, length(f) / size); f = normalize(f); vA *= 1.0 - smoothstep(0.50, 0.76, -f.y);      // (nor does one see from above that they are flat)
+        `}
         vec3 r = normalize(vec3(-f.z, 0.0, f.x)), u = normalize(vec3(0.0, 1.0, 0.0) - f * f.y * 0.7);
-        puFace(c, r, u, f, vec2(mod(q, 2.0) > 0.5 ? 1.0 : -1.0, q > 1.5 ? 1.0 : -1.0), size, floor(fract(h.w * 17.3) * 3.999), fract(h.z * 31.7) > 0.5 ? 1.0 : -1.0); vS.y = max(vS.y, 0.22); vY = modelMatrix[3].y; vH = size;
+        puFace(c, r, u, f, vec2(mod(q, 2.0) > 0.5 ? 1.0 : -1.0, q > 1.5 ? 1.0 : -1.0), size, floor(fract(h.w * 17.3) * 3.999), fract(h.z * 31.7) > 0.5 ? 1.0 : -1.0); vS.y = max(vS.y, 0.22); vY = ${round ? 'c.y' : 'modelMatrix[3].y'}; vH = size;
         vec4 mvPosition = viewMatrix * vec4(seaNear(vW), 1.0); gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
       }`,
@@ -130,26 +166,28 @@ function heads(U, big, many, clip) {
       varying float vY, vH; ${PUFF + SKY_GLSL + LAY + LAND + LOOK}
       void main() {
         #include <clipping_planes_fragment>
-        vec4 c = puLook(); c.a *= smoothstep(-0.02, 0.17, (vW.y - vY - seaTall(vW.xz) * seaTop(seaAt(vW.xz), 3.0)) / vH) * smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz)); if (c.a < 0.004) discard; gl_FragColor = c; }` });
+        vec4 c = puLook(); c.a *= ${round ? 'smoothstep(-0.44, -0.16, (vW.y - vY) / vH)' : 'smoothstep(-0.02, 0.17, (vW.y - vY - seaTall(vW.xz) * seaTop(seaAt(vW.xz), 3.0)) / vH)'} * smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz)); if (c.a < 0.004) discard; gl_FragColor = c; }` });
   const o = new THREE.Mesh(g, m); o.name = 'heads in the cloud sea'; o.frustumCulled = false; o.renderOrder = -4.9; return o;
 }
 
 // ---------------------------------------------------------------- the sea
 // y: the middle height of its top (under: of its foot, seen from below)
 //   high   how far its heads stand out, in metres; heaps grow wider with it. big: that many times wider still
-//   haze   [from, to] metres: where it goes over into the colour of the horizon. Not given: thin air, as over a real one
+//   haze   [from, to] metres: where it goes over into the colour of the horizon (from high up as many times further as one sees further). Not given: thin air, as over a real one
 //   thick  how far it goes down into a hole
 //   gaps   0..1: how much of it lies open (0.3 a third), torn at the edges; through them one sees whatever lies below. wide: 2 makes gaps and clouds between them twice as wide
 //   thin   0..1: a veil instead of a thick cloud: one sees the land through it wherever it stands low. For thin cloud round a lake: a hole over the lake, thin 1, gaps 0.35, big 1.8
 //   towns  the towns below, the same list as for nightLand() (nightland.js): their light warms the cloud from underneath
+//   edge   metres: a wide hole goes down steeply over so many, heads standing round it, like the shaft it is. (Not given: it thins out over a third of its width)
 //   bowl   { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it
 //   land   cloudLand(): the ground it lies against      heads   how many heads stand in it: 0 none, 1 a crowd
 //   clip   true: where one place goes over into the next it is cut off with all the rest; else it stays until it is made invisible
 // What may be moved while it plays: userData.hole, a hole torn into it: x, z, how wide, how far open 0..1; userData.pull, where something that went through it has drawn it
-// down to a tip: x, z, how wide, how many metres; userData.lean, x, z: how many metres aside that tip is; userData.lamp, a light in it (cloudLamp)
-export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, thin = 0, towns = null, thick = (gaps ? 1.1 : 2.2) * high, bowl = null, land = null, heads: many = 0.9, hole = [0, 0, 1, 0], lamp = cloudLamp(), under = false, clip = false } = {}) {
+// down to a tip: x, z, how wide, how many metres; userData.lean, x, z: how many metres aside that tip is; userData.lamp, a light in it (cloudLamp); userData.light and
+// userData.comet, how much of the sun (or the moon) and of the comet reaches it, 0..1 (under another cloud: none of the comet; from below one sees none of it anyway)
+export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, thin = 0, towns = null, thick = (gaps ? 1.1 : 2.2) * high, bowl = null, land = null, heads: many = 0.9, hole = [0, 0, 1, 0], edge = 0, lamp = cloudLamp(), under = false, clip = false } = {}) {
   const q = bowl || { x: 0, z: 0, dx: 1, dz: 0, wide: 1, long: 1 }, [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[i], 'sea ' + n, { tall: true }); t.anisotropy = LOOKCFG.phone ? 4 : 8; return t; });
-  const seO = held({ value: new THREE.Vector4(...hole) }), seP = held({ value: new THREE.Vector4(0, 0, 100, 0) }), seQ = held({ value: new THREE.Vector2() }), U = { ...skyUniforms(), seA: { value: a }, seB: { value: b }, seK: { value: new THREE.Vector2(high, high * WIDE * big) }, seO, seP, seQ, ...lamp.u, ...(land || NOLAND()), cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector2(bowl ? q.wide : -1, q.long) }, seV: { value: new THREE.Vector2(gaps ? 0.20 + 0.235 * gaps : 0, 0.55 / wide) }, ...(towns ? townList(towns) : {}) };
+  const seO = held({ value: new THREE.Vector4(...hole) }), seP = held({ value: new THREE.Vector4(0, 0, 100, 0) }), seQ = held({ value: new THREE.Vector2() }), U = { ...skyUniforms(), seA: { value: a }, seB: { value: b }, seK: { value: new THREE.Vector2(high, high * WIDE * big) }, seO, seP, seQ, ...lamp.u, ...(land || NOLAND()), cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector2(bowl ? q.wide : -1, q.long) }, seV: { value: new THREE.Vector2(gaps ? 0.20 + 0.235 * gaps : 0, 0.55 / wide) }, seE: { value: edge }, puL: held({ value: 1 }), seCo: held({ value: under ? 0 : 1 }), seGl: { value: 0 }, seHz: { value: new THREE.Vector2(...(haze || [0, 0])) }, ...(towns ? townList(towns) : {}) };
   const soft = thin ? `, ${(2.2 * thin).toFixed(2)}` : '';      // (a veil has no lumps)
   const m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, side: THREE.DoubleSide, uniforms: U,
     vertexShader: `#include <common>
@@ -157,35 +195,42 @@ export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, t
       varying vec3 vW, vN; varying float vLow, vY; uniform float skT; ${LAY}
       float top(vec2 p, float l) {
         vec4 u = seaAt(p); float y = ${under ? '0.7 * seK.x' : 'seaTall(p)'} * seaTop(u, l);
-        y -= ${f1(thick)} * (1.0 - smoothstep(0.80, 1.45, seaHole(p, u)));
+        y -= ${edge ? '0.7 * max(y, 0.0)' : f1(thick)} * (1.0 - smoothstep(${edge ? '0.9, 2.2' : '0.80, 1.45'}, seaHole(p, u)));
         y ${under ? '+= seP.w' : '-= 0.7 * seP.w'} * seaPull(p, u);
         ${bowl ? 'y -= 70.0 * (1.0 - smoothstep(0.86, 1.04, seaBowl(p) + 0.10 * (textureLod(seA, u.zw, 4.0).r - 0.3)));' : ''}
         return ${under ? '-y' : 'y'};
       }
       void main() {
-        vec2 f = -vec2(viewMatrix[0][2], viewMatrix[2][2]) + (viewMatrix[1][2] > 0.0 ? 1.0 : -1.0) * vec2(viewMatrix[0][1], viewMatrix[2][1]); f = normalize(f + vec2(1e-5, 0.0)); float a = position.x * 1.36, e = abs(position.z); vLow = position.z < 0.0 ? 1.0 : 0.0;
-        vec2 p = cameraPosition.xz - f * (34.0 + 1.3 * smoothstep(0.25, 0.85, abs(viewMatrix[1][2])) * abs(cameraPosition.y - modelMatrix[3].y)) + mat2(cos(a), sin(a), -sin(a), cos(a)) * f * position.y; float l = log2(max(e / seK.y * float(textureSize(seA, 0).x), 1.0)), y = top(p, l) - vLow * ${under ? '-' : ''}0.30 * seK.x * (1.0 + position.y / 600.0);
+        vec2 f = -vec2(viewMatrix[0][2], viewMatrix[2][2]) + (viewMatrix[1][2] > 0.0 ? 1.0 : -1.0) * vec2(viewMatrix[0][1], viewMatrix[2][1]); f = normalize(f + vec2(1e-5, 0.0)); float a = position.x * 1.36, w = (seaWide(modelMatrix[3].y) - 1.0) * smoothstep(400.0, ${f1(REACH)}, position.y), D = position.y * (1.0 + w), e = abs(position.z) * (1.0 + 2.0 * w); vLow = position.z < 0.0 ? 1.0 : 0.0;
+        vec2 p = cameraPosition.xz - f * (34.0 + 1.3 * smoothstep(0.25, 0.85, abs(viewMatrix[1][2])) * abs(cameraPosition.y - modelMatrix[3].y)) + mat2(cos(a), sin(a), -sin(a), cos(a)) * f * D; float l = log2(max(e / seK.y * float(textureSize(seA, 0).x), 1.0)), y = top(p, l) - vLow * ${under ? '-' : ''}0.30 * seK.x * (1.0 + D / 600.0);
         vN = vec3(y - top(p + vec2(e, 0.0), l), e, y - top(p + vec2(0.0, e), l)); vY = modelMatrix[3].y; vW = vec3(p.x, vY + y, p.y);
-        vec4 mvPosition = viewMatrix * vec4(seaNear(vW), 1.0); gl_Position = projectionMatrix * mvPosition;
+        ${edge ? '// (it does not cut through the heads that stand round the hole: in its place in the picture it is drawn a little further off)\n        ' : ''}vec4 mvPosition = viewMatrix * vec4(${edge ? 'mix(cameraPosition, seaNear(vW), 1.0 + 0.18 * (1.0 - smoothstep(4.0, 7.0, seaHole(p, seaAt(p)))))' : 'seaNear(vW)'}, 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
-      varying vec3 vW, vN; varying float vLow, vY; uniform vec3 seL, seC; uniform float seR;` + SKY_GLSL + LAY + LAND + (towns ? TOWNS_GLSL : '') + `
+      varying vec3 vW, vN; varying float vLow, vY; uniform vec3 seL, seC; uniform float seR, puL, seCo;` + SKY_GLSL + LAY + LAND + (towns ? TOWNS_GLSL : '') + `
       // the part of a light from s that a place sends on: a, b its two pictures
       float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }
       void main() {
         #include <clipping_planes_fragment>
         vec3 v = vW - cameraPosition; float far = length(v); v /= far; if (vLow > 0.5 && far > 900.0) discard; vec4 u = seaAt(vW.xz);
         vec3 a = texture2D(seA, u.xy${soft}).rgb, b = texture2D(seB, u.xy${soft}).rgb, A = texture2D(seA, u.zw).rgb, B = texture2D(seB, u.zw).rgb, c = texture2D(seA, u.xy * 5.3 + 0.37${soft}).rgb, d = texture2D(seB, u.xy * 5.3 + 0.37${soft}).rgb, e = texture2D(seA, u.xy * 26.0 + 0.71).rgb, f = texture2D(seB, u.xy * 26.0 + 0.71).rgb;
-        float open = clamp((a.b + b.r + b.g + b.b) * (0.42 + 0.34 * (A.b + B.r + B.g + B.b)) * 0.55, 0.0, 1.4), hole = seaHole(vW.xz, u);
+        float W = seaWide(vY), wide = smoothstep(500.0, 2400.0, far) * smoothstep(1.0, 3.0, W); if (wide > 0.0) { a = mix(a, texture2D(seA, u.zw * 1.31 + 0.47).rgb, wide); b = mix(b, texture2D(seB, u.zw * 1.31 + 0.47).rgb, wide); }
+        ${gaps ? `// (against the steep walls of a gap the pictures are laid from the side, or they would run down them like wax)
+        { vec3 n = abs(normalize(vN)); float steep = smoothstep(0.80, 0.45, n.y); if (steep > 0.01) { float z = log2(max(far * 0.0014 * float(textureSize(seA, 0).x) / seK.y, 1.0)), t = smoothstep(0.35, 0.65, n.x / (n.x + n.z)); vec2 p = vec2(vW.x, vW.y * 1.4) / seK.y + 0.21, q = vec2(vW.z, vW.y * 1.4) / seK.y + 0.63;
+          #define SIDE(T, k, l) mix(textureLod(T, p * k, l).rgb, textureLod(T, q * k, l).rgb, t)
+          a = mix(a, SIDE(seA, 1.0, z), steep); b = mix(b, SIDE(seB, 1.0, z), steep); c = mix(c, SIDE(seA, 5.3, z + 2.4), steep); d = mix(d, SIDE(seB, 5.3, z + 2.4), steep); e = mix(e, SIDE(seA, 26.0, z + 4.7), steep); f = mix(f, SIDE(seB, 26.0, z + 4.7), steep); } }
+        ` : ''}float open = clamp((a.b + b.r + b.g + b.b) * (0.42 + 0.34 * (A.b + B.r + B.g + B.b)) * 0.55, 0.0, 1.4), hole = seaHole(vW.xz, u);
         ${gaps ? `// the walls of a gap: how far down in it a place lies. There is less light from above there, and no lumps one behind the other
         float down = (1.0 - smoothstep(0.80, 1.55, hole + 0.2 * (c.r - 0.32))) * smoothstep(-0.4, 0.9, (vY - vW.y) / ${f1(thick)});` : 'float down = 0.0;'}
         // (light from a sun that is almost down still falls a little from above)
         vec3 s = normalize(vec3(skSunV.x, ${under ? '0.10' : 'max(skSunV.y, 0.0) + 0.10'}, skSunV.z)), S = vec3(ASLANT * s.xz, s.y).xzy;
-        float l = max(seaFall(s, a, b) - 0.10, 0.0) * (0.35 + 1.55 * seaFall(S, A, B)) * (0.55 + 1.05 * seaFall(s, c, d)) * mix(0.62 + 0.90 * seaFall(s, e, f), 1.0, smoothstep(1.5, 5.0, far / seK.x)); l = smoothstep(0.04, 0.74, l)${under ? ' * (1.0 - smoothstep(0.02, 0.35, skSunV.y))' : ''};
+        float l = max(seaFall(s, a, b) - 0.10, 0.0) * (0.35 + 1.55 * seaFall(S, A, B)) * (0.55 + 1.05 * seaFall(s, c, d)) * mix(0.62 + 0.90 * seaFall(s, e, f), 1.0, smoothstep(1.5, 5.0, far / seK.x)); l = puL * smoothstep(0.04, 0.74, l)${under ? ' * (1.0 - smoothstep(0.02, 0.35, skSunV.y))' : ''};
+        // (from high up one sees that it lies in broad fields, brighter and darker)
+        if (wide > 0.0) { float w = textureLod(seA, u.zw * 0.23 + 0.31, 3.0).g + 0.5 * textureLod(seA, u.zw * 0.71 + 0.12, 3.0).b, z = mix(1.0, 0.55 + 1.1 * smoothstep(0.25, 0.75, w), wide); l *= z; open *= 0.4 + 0.6 * z; }
         // (where it is drawn down to a tip the pictures are laid round that, and what hangs there out of the shade has the low sun on one side)
-        float hang = smoothstep(0.015, 0.20, seaPull(vW.xz, u)); vec3 a2 = a, b2 = b, hn = vec3(0.0, 1.0, 0.0), ht = vec3(1.0, 0.0, 0.0), hb = vec3(0.0, 0.0, 1.0);
+        float hang = 0.75 * smoothstep(0.05, 0.60, seaPull(vW.xz, u)); vec3 a2 = a, b2 = b, hn = vec3(0.0, 1.0, 0.0), ht = vec3(1.0, 0.0, 0.0), hb = vec3(0.0, 0.0, 1.0);
         if (hang > 0.0) { vec2 o = seaRound(vW.xz), q = vec2(atan(o.y, o.x) / 3.14159, (vW.y - vY) / (seP.z * 1.5)); q.x += 0.5 * q.y; float z = log2(max(far * 0.95 / seP.z, 1.0)) + 1.3; a2 = textureLod(seA, q, z).rgb; b2 = textureLod(seB, q, z).rgb;
           hn = normalize(${under ? '-vN' : 'vN'}); ht = normalize(vec3(-o.y, 0.0, o.x)); hb = normalize(cross(hn, ht)); ht = cross(hb, hn); vec3 h = vec3(dot(s, ht), dot(s, hn), dot(s, hb)); float l2 = smoothstep(0.10, 0.80, seaFall(vec3(h.x, max(h.y, 0.0), h.z), a2, b2) * (0.4 + 0.9 * smoothstep(-0.5, 0.7, h.y)));
           l = mix(l, l2, hang); open = mix(open, clamp(0.62 + 0.55 * (a2.b + b2.r + b2.g + b2.b - 1.6), 0.0, 1.3), hang); }
@@ -193,14 +238,14 @@ export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, t
         // (what is finer than a dot of the wide picture, once more by itself: so every lump on a heap is seen)
         vec3 k = skTone(skSh * (0.34 + 0.86 * open), skLit, l) * clamp(1.0 + 1.6 * (1.0 - 0.4 * down) * (seaFall(s, a, b) - seaFall(s, textureLod(seA, u.xy, 4.5).rgb, textureLod(seB, u.xy, 4.5).rgb)), 0.55, 1.5);
         float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.10, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.80 * l) * skAmt.w;
-        if (skCo.x > 0.01) { vec3 m = normalize(vec3(cos(skCh.x), 0.45, sin(skCh.x))); k += vec3(0.20, 0.36, 0.66) * skCo.x * seaFall(m, a, b) * (0.3 + 1.2 * seaFall(vec3(ASLANT * m.xz, m.y).xzy, A, B)); }
+        if (skCo.x * seCo > 0.01) { vec3 m = normalize(vec3(cos(skCh.x), 0.45, sin(skCh.x))); k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * seaFall(m, a, b) * (0.3 + 1.2 * seaFall(vec3(ASLANT * m.xz, m.y).xzy, A, B)); }
         // (where a head turns away from us it is thin: there it goes over softly into what lies behind it, and lets light through)
         float turn = abs(dot(normalize(vN), v)) / (abs(v.y) + 0.03) + 0.9 * (c.r - 0.32), rim = 1.0 - smoothstep(0.10, 1.00, turn); k += (skLit * 0.12 * l + skSunC * near * 0.45 * skAmt.w) * rim;
         // a light in it: what is turned towards it takes it from there; from inside it comes out where the cloud is thinnest, in the hollows
         vec3 m = seL - vW; float g = length(m), t; m /= g; ${under ? 'm.y = -m.y;' : ''} if (g < seR * 5.0) { vec3 m0 = m; t = m.y > 0.0 ? seaFall(m, a, b) : seaFall(vec3(m.x, 0.0, m.z), a, b) + m.y * m.y * (0.85 - 0.75 * a.r - 0.35 * A.r); t = max(t, 0.0) * (0.5 + 1.0 * seaFall(vec3(m.x, max(m.y, 0.0), m.z), c, d)); if (hang > 0.0) { ${under ? 'm0.y = -m0.y; ' : ''}vec3 h = vec3(dot(m0, ht), dot(m0, hn), dot(m0, hb)); t = mix(t, h.y > 0.0 ? seaFall(h, a2, b2) : 0.5 * seaFall(vec3(h.x, 0.0, h.z), a2, b2) + h.y * h.y * (0.75 - 0.7 * a2.r), hang) * mix(1.0, 0.30 + 1.25 * smoothstep(0.28, 0.58, (a2.b + b2.r + b2.g + b2.b) * 0.25), hang); } k += seC * max(t, 0.0) * exp(-g / seR); }
         ${towns ? `// the towns under it: their light comes up through what is thin, most of all round the gaps, and warms the walls of those from below
-        { float T = townGlow(vW.xz); if (T > 0.002) k += vec3(1.05, 0.49, 0.18) * T * (0.13 * max(0.75 - a.r, 0.0) * (1.0 - smoothstep(1.5, 4.0, hole)) + 0.44 * down * (0.30 + 0.75 * smoothstep(0.25, 0.60, d.r + d.b) + 0.45 * smoothstep(0.15, 0.55, b.r + b.b))); }` : ''}
-        vec3 air = skHor + skSunC * near * 0.12; ${haze ? `k = mix(k, air, smoothstep(${f1(haze[0])}, ${f1(haze[1])}, far));` : 'k = mix(k, air, 0.72 * (1.0 - exp(-far / 1300.0)));'} k = mix(k, air, smoothstep(0.45, 0.96, far / ${f1(REACH)}));
-        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), ${thin ? `mix(1.0, smoothstep(0.24, 0.80, 0.55 * a.r + 0.50 * A.r + 0.30 * c.r + 0.10 * e.r + 0.05 * min(hole - 1.0, 3.0)), ${thin.toFixed(2)}) * ` : ''}max(max(vLow, max(smoothstep(300.0, 800.0, far), smoothstep(0.10, 0.45, down))), smoothstep(0.0, 0.55, turn)) * smoothstep(0.62, 0.95, hole + ${gaps ? '0.28' : '0.5'} * (c.r - 0.32))${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); }` });
-  const o = new THREE.Mesh(fan(), m); o.name = under ? 'cloud from below' : 'cloud sea'; o.frustumCulled = false; o.renderOrder = -5; o.userData.hole = seO.value; o.userData.pull = seP.value; o.userData.lean = seQ.value; o.userData.opts = { high, big, haze, gaps, wide, thin, towns, thick, bowl, land, heads: many, under }; o.userData.lamp = lamp; if (many > 0 && !under) o.add(heads(U, big, many, clip)); return o;
+        { float T = townGlow(vW.xz); if (T > 0.002) k += vec3(1.05, 0.49, 0.18) * T * (0.13 * max(0.75 - a.r, 0.0) * (1.0 - smoothstep(1.5, 4.0, hole)) + 0.44 * down * (0.06 + smoothstep(0.45, 1.25, b.r + b.b) * (0.45 + 1.30 * smoothstep(0.45, 1.25, d.r + d.b)))); }` : ''}
+        vec3 air = skHor + skSunC * near * 0.12; ${haze ? `k = mix(k, air, smoothstep(${f1(haze[0])}, ${f1(haze[1])}, far / W));` : 'k = mix(k, air, 0.72 * (1.0 - exp(-far / 1300.0)));'} ${under ? '' : `k = mix(k, air, smoothstep(0.45, 0.96, far / (${f1(REACH)} * W)));`}
+        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), ${thin ? `mix(1.0, smoothstep(0.24, 0.80, 0.55 * a.r + 0.50 * A.r + 0.30 * c.r + 0.10 * e.r + 0.05 * min(hole - 1.0, 3.0)), ${thin.toFixed(2)}) * ` : ''}max(max(vLow, max(smoothstep(300.0, 800.0, far), smoothstep(0.10, 0.45, down))), smoothstep(0.0, 0.55, turn)) * ${edge ? 'smoothstep(1.25, 2.0, hole + 0.8 * (c.r - 0.32))' : `smoothstep(0.62, 0.95, hole + ${gaps ? '0.28' : '0.5'} * (c.r - 0.32))`}${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); gl_FragColor.a *= 1.0 - smoothstep(${under ? '0.40' : '0.62'}, 0.97, far / (${f1(REACH)} * W)); if (gl_FragColor.a < ${gaps && !thin ? '0.10' : '0.012'}) discard; }` });      // (or what is not there would still hide what stands in the hole)
+  const o = new THREE.Mesh(fan(), m); o.name = under ? 'cloud from below' : 'cloud sea'; o.frustumCulled = false; o.renderOrder = -5; o.userData.hole = seO.value; o.userData.pull = seP.value; o.userData.lean = seQ.value; o.userData.opts = { high, big, haze, gaps, wide, thin, towns, thick, bowl, land, heads: many, edge, under }; o.userData.lamp = lamp; knobs(o, { light: U.puL, comet: U.seCo }); if (many > 0 && !under) { o.add(heads(U, big, many, clip)); if (edge) o.add(heads(U, big, many, clip, LOOKCFG.phone || LOOKCFG.low ? 48 : 76)); } return o;
 }

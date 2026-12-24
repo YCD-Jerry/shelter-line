@@ -12,11 +12,8 @@
 //   seed, height (metres), wide (how far its boughs reach), stems (1..4), bole (0..1: where it forks), lean (0..1) toward +x, rich (how full of leaves: 0.5 thin, 1 thick), hue (0 the last green, 0.17 yellow, 0.33 gold, 0.5 orange, 0.67 scarlet, 0.83 crimson, 1 wine)
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
-import { LOOK } from '../engine/look.js';
 import { pictures, cutout, surface } from '../places/pictures.js';
-
-const { sin, cos, PI, min, max, round, sqrt, hypot, floor, abs, atan2 } = Math, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, UP = V3(0, 1, 0);
-const rng = (s) => { let a = (s * 2654435761 + 17) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+import { Leaves, Wood, settle, lighter, nearAndFar, plantOut, leafMaterial, DEPTH, rng, V3, TAU, PI, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
 
 // ---------------------------------------------------------------- the pictures
 const [SPRAYS, SPRAYS_N, FLOOR, FLOOR_N, BARK, BARK_N, STAND, STAND_N, RUG, RUG_N] = await pictures(['maple', 'maple_n', 'maple_floor', 'maple_floor_n', 'bark_maple', 'bark_maple_n', 'maples', 'maples_n', 'maple_carpet', 'maple_carpet_n']);
@@ -36,120 +33,25 @@ const blurred = () => once('maple blurred', () => { const { width: W0, height: H
   const t = new THREE.DataTexture(O, W, H); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; });
 
 // ---------------------------------------------------------------- the leaves
-const LEAF_V = /* glsl */`
-  mat4 mpM = modelMatrix;
-  #ifdef USE_INSTANCING
-    mpM = modelMatrix * instanceMatrix;
-  #endif
-  float mpK2 = dot(mpM[0].xyz, mpM[0].xyz), mpK = sqrt(mpK2), mpQ = floor(color.b * 65535.0 + 0.5), mpH = floor(mpQ / 256.0) / 255.0 * mpK, mpR = (mod(mpQ, 256.0) / 255.0 - 0.5) * 3.0;
-  vec3 mpP = (mpM * vec4(position, 1.0)).xyz, mpO = (mpM * vec4(aMid, 1.0)).xyz, mpA0 = normalize(mat3(mpM) * aAxis.xyz), mpS = normalize(cross(mpA0, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0)), mpU = cross(mpS, mpA0);
-  { float c = cos(mpR), s = sin(mpR); vec3 a = mpS * c + mpU * s; mpU = mpU * c - mpS * s; mpS = a; }
-  // seen from the side it tips toward us, its upper face or its lower one, so that a plate never thins to a line (each spray goes over from the one to the other at a height of its own)
-  vec3 mpT = normalize(mat3(mpM) * normal);
-  { vec3 v = normalize(cameraPosition - mpO), a = cross(mpU, v); float l = length(a), t = asin(clamp(dot(v, mpU), -1.0, 1.0)), o = (fract(mpQ * 0.0173) - 0.5) * 0.5, d = uMpTip * (2.0 / (1.0 + exp(-(t - o) * 24.0)) - 1.0) * exp(-t * t * 4.0), c = cos(d), s = sin(d); a = l > 0.001 ? a / l : mpS;
-    vec3 p = mpP - mpO; mpP = mpO + p * c + cross(a, p) * s + a * dot(a, p) * (1.0 - c); mpS = mpS * c + cross(a, mpS) * s + a * dot(a, mpS) * (1.0 - c); mpT = mpT * c + cross(a, mpT) * s + a * dot(a, mpT) * (1.0 - c); mpU = normalize(cross(mpS, mpT)); }
-  // (out of focus it always shows its whole width; one that would point at the lens leans over the way it already leans: end on it would be a blot)
-  if (uMpSoftV > 0.5) { vec3 v = normalize(cameraPosition - mpO), o = mpO - mpA0 * (aAxis.w * 1.27 * mpK); float d = dot(mpA0, v), e = clamp(d, -0.45, 0.45), l = dot((mpM * vec4(position, 1.0)).xyz - o, mpA0); mpT = normalize(mpA0 - v * d + vec3(0.0, -0.02, 0.0)) * sqrt(1.0 - e * e) + v * e; mpP = o + mpT * l; mpS = normalize(cross(mpT, v) + vec3(1e-4)); mpU = cross(mpS, mpT); }
-  bool mpRib = uv.x < -1.0; if (mpRib) { mpP = (mpM * vec4(position, 1.0)).xyz; mpT = normalize(mat3(mpM) * normal); mpU = normalize(cameraPosition - mpP); mpS = normalize(cross(mpT, mpU)); }
-  vec2 mpC = fract(uv * uMpGrid) * 2.0 - 1.0; if (mpRib) mpC.x = fract(uv.x) < 0.5 ? -1.0 : 1.0; float mpPh = dot(mpP, vec3(0.9, 0.5, 0.7));
-  vec3 mpW = mpP + mpS * (mpC.x * mpH);
-  mpW += vec3(uMpWind.x, 0.0, uMpWind.y) * (uMpSway * min(1.0, length(position.xz) * 0.5) * (sin(uMpT * 1.3 + mpPh * 0.5) + 0.5 * sin(uMpT * 2.3 + mpPh)) * 0.035) + mpU * (uMpSway * mpC.x * sin(uMpT * 2.9 + mpPh * 3.0) * 0.018);
-  mpW = mix(mpRib ? mpP : mpO, mpW, uMpSoftV > 0.5 ? 1.0 : smoothstep(1.5, 2.6, distance(mpO, cameraPosition)));      // (what comes too near to the lens draws in)
-  vec3 mpLocal = transpose(mat3(mpM)) * (mpW - mpM[3].xyz) / mpK2;
-  vMpUv = uv; vMp = vec3(color.r, color.g, 0.0); vMpS = mpS; vMpT = mpT; vMpU = mpU;
-  { vec2 q = fract(mpM[3].xz * vec2(0.1731, 0.2917)); vMp.z = (fract(q.x * 7.13 + q.y * 3.71) - 0.5) * uMpOwn; }`;
-// a whole tree on one picture that stands up and turns toward us, every other one the other way round
-const FLAT_V = /* glsl */`
-  mat4 mpM = modelMatrix;
-  #ifdef USE_INSTANCING
-    mpM = modelMatrix * instanceMatrix;
-  #endif
-  float mpK2 = dot(mpM[1].xyz, mpM[1].xyz), mpK = sqrt(mpK2); vec3 mpF = cameraPosition - mpM[3].xyz; float mpUp = mpF.y / max(length(mpF), 0.01); mpF = normalize(vec3(mpF.x, 0.0, mpF.z) + vec3(1e-4)); vec2 mpH2 = fract(mpM[3].xz * vec2(0.1731, 0.2917));
-  vec3 mpS = vec3(mpF.z, 0.0, -mpF.x) * (fract(mpH2.x * 5.3 + mpH2.y * 7.7) < 0.5 ? -1.0 : 1.0); float mpTilt = 0.55 * clamp(mpUp, 0.0, 1.0); vec3 mpT = normalize(vec3(0.0, 1.0, 0.0) - mpF * mpTilt), mpU = normalize(mpF + vec3(0.0, mpTilt, 0.0));
-  vec3 mpW = mpM[3].xyz + (mpS * position.x + mpT * position.y) * mpK, mpLocal = transpose(mat3(mpM)) * (mpW - mpM[3].xyz) / mpK2; vMpUv = uv; vMp = vec3(color.xy, (fract(mpH2.x * 7.13 + mpH2.y * 3.71) - 0.5) * uMpOwn); vMpS = mpS; vMpT = mpT; vMpU = mpU;`;
-// on the ground: where it was laid, drawn a hand's breadth nearer than it is, or the ground's own facets would cut through it
-const FLOOR_V = /* glsl */`
-  vec3 mpW = (modelMatrix * vec4(position, 1.0)).xyz; mpW += normalize(cameraPosition - mpW) * 0.05; vec3 mpU = normalize(normal), mpT = normalize(aAxis.xyz), mpS = normalize(cross(mpT, mpU)); mpT = cross(mpU, mpS);
-  vec3 mpLocal = (inverse(modelMatrix) * vec4(mpW, 1.0)).xyz; vMpUv = uv; vMp = color; vMpS = mpS; vMpT = mpT; vMpU = mpU;`;
-// a whole floor of them: the ground's own sheet once more, a hair above it; the leaves are laid out dot by dot (below)
-const CARPET_V = /* glsl */`
-  vec3 mpW = (modelMatrix * vec4(position, 1.0)).xyz; vec3 mpU = normalize(normal), mpS = normalize(vec3(1.0, 0.0, 0.0) - mpU * mpU.x), mpT = cross(mpS, mpU);
-  vec3 mpLocal = position; vMpUv = (mpW.xz - uMpDrift * uMpT) / (uMpHigh * 1.2); vMp = color; vMpS = mpS; vMpT = mpT; vMpU = mpU;`;
-// two layers of the painted square, the lower one turned and darker. Every leaf has its number: where few lie only the low ones are shown, each of them whole
-const CARPET_F = /* glsl */`
-  if (vMp.x < 0.01) discard; float mpNo = texture2D(tMp, vMpUv * 0.071 + 0.3, 5.0).r * 0.55 + texture2D(tMp, vMpUv * 0.023 + 0.6, 6.0).g * 0.45; mpNo = clamp((mpNo - 0.56) * 7.0 + 0.5, 0.0, 1.0); float mpD = vMp.x + (mpNo - 0.5) * 1.5 * vMp.x * (1.0 - vMp.x) * 2.0, mpFar = smoothstep(1.5, 5.0, log2(max(length(fwidth(vMpUv)) * 1024.0, 1.0)));
-  vec4 mpA = vec4(0.0); vec3 mpN = vec3(0.0); float mpOld = 0.0;
-  for (int k = 0; k < 2; k++) { float fk = float(k), an = 0.4 + fk * 2.1, ca = cos(an), sa = sin(an); mat2 R = mat2(ca, sa, -sa, ca); vec2 uv = R * vMpUv * (1.0 - 0.13 * fk) + fk * vec2(0.37, 0.81); vec4 A = texture2D(tMp, uv, -0.6);
-    float d = mpD * (1.06 - 0.10 * fk), few = 1.0 - smoothstep(0.03, 0.05, A.b - (floor(d * 12.0) + 0.5) / 12.0), many = smoothstep(-0.10, 0.10, d * 1.1 - texture2D(tMp, uv * 0.17 + 0.2).b * 0.8 - 0.05), a = smoothstep(0.30, 0.62, mix(A.a, 1.0, mpFar)) * mix(few, many, mpFar) * (1.0 - mpA.a); if (a < 0.004) continue;
-    vec3 n = texture2D(tMpN, uv, -0.6).rgb * 2.0 - 1.0; n.xy = n.xy * R; mpA.rgb += vec3(A.r, A.g * (1.0 - 0.38 * fk), 0.0) * a; mpN += n * a; mpOld += a * clamp(smoothstep(0.62, 1.0, A.b) * 0.75 * (1.0 - 0.6 * mpFar) + 0.22 * fk, 0.0, 1.0); mpA.a += a; if (mpA.a > 0.97) break; }
-  float mpAl = mpA.a; if (mpAl < 0.10) discard; mpA.rgb /= mpA.a; mpN /= mpA.a; mpOld /= mpA.a; mpA.r += (mpNo - 0.5) * 0.20 + (texture2D(tMp, vMpUv * 0.083 + 0.1, 4.0).b - 0.40) * 0.38; mpVein = mpN.z; mpN.z = sqrt(max(0.05, 1.0 - dot(mpN.xy, mpN.xy))); vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z);`;
-// in the air: down slowly, from side to side, turning over and over; gone where the ground is, there again at the top
-const FALL_V = /* glsl */`
-  vec3 mpO = (modelMatrix * vec4(aMid, 1.0)).xyz; float mpA = fract(aAxis.x * 0.5 + 0.5), mpB = fract(aAxis.y * 0.5 + 0.5), mpC1 = fract(aAxis.z * 0.5 + 0.5), mpH = color.b, mpY = mod(mpO.y - uMpT * (0.42 + 0.30 * mpA), uMpHigh), mpP1 = uMpT * (0.7 + 0.6 * mpB) + mpC1 * 6.28;
-  mpO = vec3(mpO.x + sin(mpP1) * (0.35 + 0.3 * mpA) + uMpWind.x * (uMpHigh - mpY) * 0.22, color.r * 200.0 - 100.0 + mpY, mpO.z + cos(mpP1 * 0.8 + mpA * 6.0) * 0.35 + uMpWind.y * (uMpHigh - mpY) * 0.22); mpH *= smoothstep(0.0, 0.5, mpY) * smoothstep(0.0, 0.8, uMpHigh - mpY);
-  float mpG = uMpT * (0.9 + 1.4 * mpC1) + mpB * 6.28, mpE = 0.9 * sin(mpP1 + 0.8) + mpA; vec3 mpT = vec3(cos(mpG) * cos(mpE), sin(mpE), sin(mpG) * cos(mpE)), mpS = normalize(vec3(-sin(mpG), 0.35 * sin(mpP1 * 1.3), cos(mpG))), mpU = normalize(cross(mpS, mpT)); mpS = cross(mpT, mpU);
-  vec3 mpW = mpO + (mpS * position.x + mpT * position.y) * mpH, mpLocal = (inverse(modelMatrix) * vec4(mpW, 1.0)).xyz; vMpUv = uv; vMp = vec3(1.0, color.g, 0.0); vMpS = mpS; vMpT = mpT; vMpU = mpU;`;
-const PARS = 'varying vec2 vMpUv; varying vec3 vMp; varying vec3 vMpS, vMpT, vMpU;';
 // from the last green over yellow, gold, orange, scarlet and crimson to wine: in the light, and in the shade of other leaves
 const HUES = /* glsl */`
 const vec3 MPL[7] = vec3[7](vec3(0.33, 0.41, 0.045), vec3(0.70, 0.53, 0.050), vec3(0.83, 0.40, 0.030), vec3(0.82, 0.185, 0.022), vec3(0.66, 0.052, 0.018), vec3(0.40, 0.015, 0.022), vec3(0.21, 0.007, 0.038));
 const vec3 MPD[7] = vec3[7](vec3(0.15, 0.22, 0.026), vec3(0.54, 0.34, 0.028), vec3(0.68, 0.235, 0.020), vec3(0.58, 0.078, 0.016), vec3(0.36, 0.017, 0.018), vec3(0.20, 0.006, 0.022), vec3(0.10, 0.004, 0.036));
 vec3 mpHue(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(MPL[i], MPL[i + 1], h - float(i)); }
 vec3 mpDim(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(MPD[i], MPD[i + 1], h - float(i)); }`;
-// how the light falls on them: in shapes, as one would paint it; what falls on the far side comes through, warmer
-const LEAF_LIGHT = /* glsl */`
-float mpSky, mpThin, mpWood, mpVein, mpSun = 1.0, mpLow = 0.0; vec3 mpGlow, mpDeep, mpLitC;
-void RE_Direct_Maple(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-  float nl = dot(geometryNormal, directLight.direction), open = 0.12 + 1.02 * mpSky; vec3 E = directLight.color * RECIPROCAL_PI;
-  float k = nl * open, k1 = smoothstep(-0.05, 0.28, k), k2 = smoothstep(0.48, 0.84, k + 0.10 * mpVein) * (1.0 - mpWood);
-  reflectedLight.directDiffuse += E * mix(material.diffuseColor, mpLitC, k2) * k1 * (0.50 + 0.30 * k2) * mix(mix(vec3(0.46, 0.33, 0.26), vec3(0.10, 0.07, 0.07), mpLow), vec3(1.0 + 0.55 * mpLow), mpSun);        // (mpLow: on the ground)
-  // (what comes through goes through several: a crown against the sun glows down to its lowest plate, the more so the nearer we look to the sun)
-  float b = -nl * (0.42 + 0.70 * mpSky), b1 = smoothstep(-0.09, 0.28, b), b2 = smoothstep(0.32, 0.78, b), fw = smoothstep(-0.1, 0.95, dot(-geometryViewDir, directLight.direction));
-  reflectedLight.directDiffuse += E * mpGlow * mix(vec3(0.98, 0.66, 0.70), vec3(1.05, 1.16, 1.10), b2) * (0.36 * b1 + 0.60 * b2) * (1.0 + 0.18 * fw) * mpThin * (1.0 - mpWood) * (1.0 + 0.30 * mpVein) * mix(vec3(0.56, 0.32, 0.20) * (0.40 + 0.60 * mpSky), vec3(1.18), mpSun);
-  // (within a crown light comes from everywhere, through other leaves, warmer with each: no leaf in there is black)
-  reflectedLight.directDiffuse += E * mpGlow * mix(vec3(0.80, 0.30, 0.26), vec3(1.0, 0.86, 0.70), mpSky) * (0.09 + 0.24 * mpSky) * (0.88 + 0.12 * nl) * (0.50 + 0.50 * mpThin) * (1.0 + 0.35 * mpVein) * (1.0 - 0.8 * mpSun) * (1.0 - mpWood);
-}
-#undef RE_Direct
-#define RE_Direct RE_Direct_Maple`;
-const DEPTH = new WeakMap(), CUT = 'vec4 mpA = texture2D(tMp, vMpUv, -0.5); float mpCut = 0.46;';
-// kind: 'spray' and 'one' (on a tree), 'stand' (a whole one on a picture), 'floor', 'carpet', 'fall', 'soft' (out of focus; sun, until: see softBough). hue: of the whole tree; own: how far one tree differs from the next; tip: how much a spray turns to us; high: how far a leaf falls (metres), or, for the carpet, how much larger than life its leaves are
-export function leafMat({ kind = 'spray', hue = 0.55, own = 0.11, tip = kind === 'one' ? 0.9 : 0.5, sway = 1, high = 9, sun = 0.25, until = 9, drift = null, close = 0.7 } = {}) {
-  return once(['maple leaves', kind, hue, own, tip, sway, high, sun, until, drift, close].join(), () => {
-    const soft = kind === 'soft', rug = kind === 'carpet', T = kind === 'spray' ? sprays() : kind === 'stand' ? stands() : soft ? [blurred(), null] : rug ? once('maple carpet', () => [surface(RUG), surface(RUG_N)]) : ground(), V = { spray: LEAF_V, one: LEAF_V, soft: LEAF_V, stand: FLAT_V, floor: FLOOR_V, carpet: CARPET_V, fall: FALL_V }[kind], U = { tMp: { value: T[0] }, tMpN: { value: T[1] }, uMpHue: { value: hue }, uMpOwn: { value: own }, uMpTip: { value: tip }, uMpSway: { value: sway }, uMpHigh: { value: high }, uMpSoft: { value: new THREE.Vector2(sun, until) }, uMpClose: { value: close }, uMpDrift: { value: new THREE.Vector2(...(drift || [0, 0])) }, uMpGrid: { value: kind === 'spray' || soft ? new THREE.Vector2(2, 2) : new THREE.Vector2(4, 2) }, uMpT: LOOK.uLkT, uMpWind: LOOK.uLkWind, uMpMoon: LOOK.uLkMoon };
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: soft ? 0 : 0.01 }); if (soft) { m.transparent = true; m.depthWrite = false; } else m.alphaToCoverage = true; if (rug) { m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
-    const vert = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform float uMpOwn, uMpTip, uMpSway, uMpT, uMpHigh; uniform vec2 uMpWind, uMpGrid, uMpDrift; const float uMpSoftV = ${soft ? '1.0' : '0.0'}; ${kind === 'stand' || rug ? '' : 'attribute vec4 aAxis;'} ${kind === 'stand' || kind === 'floor' || rug ? '' : 'attribute vec3 aMid;'}`).replace('#include <beginnormal_vertex>', V + `\n vec3 objectNormal = ${kind === 'floor' || rug ? 'normal' : 'vec3(0.0, 1.0, 0.0)'};`).replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;'); };
-    // what a dot of the picture says: hue (or wood), sky, how thin, which way it faces, its veins
-    const READ = /* glsl */`
-        float mpAl = clamp((mpA.a - mpCut) / max(fwidth(mpA.a), 0.04) + 0.5, 0.0, 1.0); if (mpAl < 0.10) discard; mpA.rgb /= max(mpA.a, 0.02); vec3 mpN = texture2D(tMpN, vMpUv).rgb * 2.0 - 1.0;
-        ${kind === 'stand' ? `mpVein = 0.0; vec2 mpB = vec2(vMp.x * 2.0 - 1.0, vMp.y * 2.41 - 1.36); float mpBz = sqrt(max(0.02, 1.0 - dot(mpB, mpB)));
-        vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z + 1.1 * (vMpS * mpB.x + vMpT * mpB.y + vMpU * mpBz));` : `mpVein = mpN.z; mpN.z = sqrt(max(0.05, 1.0 - dot(mpN.xy, mpN.xy))); vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z);
-        ${kind === 'floor' ? '' : 'vec3 mpV = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz); if (dot(vMpU, mpV) < 0.0) mpNw = -mpNw;       // (its underside)'}`}
-        mpWood = smoothstep(0.90, 0.97, mpA.r);`;
-    const TREE = /* glsl */`${kind === 'stand' ? `float mpUp = mix(1.0, smoothstep(0.42, 0.84, vMp.y + 0.26 * (mpA.g - 0.5) - 0.10 * abs(mpB.x)), uMpClose); mpSun = smoothstep(0.20, 0.72, mpA.g) * mpUp; mpSky = mpA.g * mix(0.12, 1.0, mpUp); mpThin = (0.30 + 0.70 * mpA.b) * mix(1.0, 0.45, mpBz * mpBz);` : 'mpSky = clamp(vMp.x * (0.45 + 0.70 * mpA.g), 0.0, 1.0); mpThin = 0.30 + 0.70 * mpA.b;'}
-        float mpHu = uMpHue + vMp.z + ${kind === 'stand' ? '0.10 * (0.5 - mpUp)' : '(vMp.y - 0.5) * 0.70'} + (mpA.r - 0.50) * ${kind === 'stand' ? '0.70' : '0.54'} + 0.05 * (1.0 - mpSky); diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.150, 0.092, 0.066) + 0.10 * mpDim(mpHu), mpWood), mpAl); mpGlow = mpHue(mpHu - 0.05); mpGlow *= vec3(1.55, 1.35, 1.0) * mix(1.0, 0.66, smoothstep(0.10, 0.50, mpGlow.g)); mpDeep = mix(mpDim(mpHu + 0.03 + 0.13 * smoothstep(0.16, 0.36, mpHu) * (1.0 - smoothstep(0.55, 0.75, mpHu))), diffuseColor.rgb, mpWood); mpLitC = mpHue(mpHu - 0.10) * 1.08 + vec3(0.02, 0.012, 0.006);`;       // (in the shade gold goes to orange: dark yellow would be mud)
-    // (out of focus: a wash of its colour with the twigs in it as darker streaks; it opens before the lens and is gone from afar)
-    const SOFT = /* glsl */`bool mpT0 = vMpUv.x < -1.0; vec4 mpA = mpT0 ? vec4(0.5, 0.3, 1.0, 1.0) : texture2D(tMp, vMpUv); if (mpT0) { float x = abs(fract(vMpUv.x) * 2.0 - 1.0); mpA.a = 0.62 * exp(-3.2 * x * x) * (1.0 - smoothstep(0.75, 1.0, x)) * smoothstep(0.0, 0.5, vMp.x); } float mpZ = vViewPosition.z;
-        mpA.a *= smoothstep(0.35, 0.9, mpZ) * (1.0 - smoothstep(uMpSoft.y * 0.7, uMpSoft.y, mpZ)) ; if (mpA.a < 0.01) discard; mpVein = 0.0; mpWood = mpA.b * 0.85; mpSky = 0.25 + 0.75 * mpA.g; mpThin = 0.62; mpSun = uMpSoft.x; vec3 mpNw = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz); mpNw = normalize(mix(mpNw, vec3(0.0, 1.0, 0.0), 0.35));
-        float mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.45) * 0.54; diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.050, 0.030, 0.030), mpWood), mpA.a); mpGlow = mpHue(mpHu - 0.05) * vec3(1.45, 1.3, 1.0); mpDeep = mix(mpDim(mpHu), diffuseColor.rgb, mpWood); mpLitC = diffuseColor.rgb;`;
-    // (on the ground: fresh ones over older ones, those brown, dry and dull)
-    const FLOORED = /* glsl */`float mpOldV = ${rug ? 'mpOld' : 'vMp.z'}, mpLit = ${rug ? 'vMp.z' : 'vMp.x'}; mpWood = 0.0; mpThin = 0.0; mpLow = 1.0; mpGlow = vec3(0.0); mpSky = clamp(mpLit * (0.30 + 0.85 * mpA.g), 0.0, 1.0); float mpDry = clamp(mpA.b * 0.75 + mpOldV, 0.0, 0.94), mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.48) * 0.80;
-        diffuseColor = vec4(mix(mpHue(mpHu), mix(vec3(0.185, 0.072, 0.026), vec3(0.090, 0.042, 0.026), mpOldV), mpDry) * 0.78, mpAl); mpLitC = mix(mpHue(mpHu - 0.07) * 0.90, diffuseColor.rgb * 1.2, mpDry); mpDeep = mix(mpDim(mpHu + 0.03), diffuseColor.rgb, mpDry);`;
-    m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform sampler2D tMp, tMpN; uniform float uMpHue, uMpMoon; uniform vec2 uMpSoft; uniform float uMpClose;${HUES}`)
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT)
-      .replace('#include <map_fragment>', soft ? SOFT : rug ? CARPET_F + FLOORED : CUT + READ + (kind === 'floor' ? FLOORED : TREE))
-      .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
-      // (what stands in the shade of other leaves still gets the light that came through them: see above)
-      .replace('#include <lights_fragment_begin>', soft ? '#include <lights_fragment_begin>' : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/, kind === 'fall' ? 'mpSun = max(0.7, $1);' : 'mpSun = $1;'))
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(mpNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * mpDeep / max(diffuseColor.rgb, vec3(0.004)) * (0.35 + 0.80 * mpSky) + mpGlow * RECIPROCAL_PI * getHemisphereLightIrradiance(hemisphereLights[0], -geometryNormal) * 0.55 * mpThin * mpSky * (1.0 - mpWood)) * (1.0 + 0.25 * mpVein);')
-      // (in the shade a leaf keeps its own colour and goes toward crimson, never grey)
-      .replace('#include <opaque_fragment>', '{ float l = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), e = dot(mpDeep, vec3(0.299, 0.587, 0.114)), f = clamp(1.0 - dot(reflectedLight.directDiffuse, vec3(0.6)) / max(l, 0.004), 0.0, 1.0); outgoingLight = mix(outgoingLight, mpDeep * (l * mix(0.74, 0.98, smoothstep(0.12, 0.40, mpDeep.g)) / max(e, 0.004)), 0.92 * f * (1.0 - mpWood)); }' + (soft ? ' outgoingLight *= (0.26 + 0.80 * uMpSoft.x) * (0.45 + 0.95 * mpA.g); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.299, 0.587, 0.114))) * vec3(1.55, 0.80, 0.62), outgoingLight, 0.72 + 0.20 * uMpSoft.x);' : kind === 'stand' ? ' outgoingLight *= mix(vec3(0.46, 0.33, 0.36), vec3(1.0), mpUp);' : '') + '\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'maple ' + kind; m.userData.leaf = !soft; if (kind === 'floor' || soft || rug) return m;
-    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.vertexColors = true;
-    d.onBeforeCompile = (s) => { vert(s); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;').replace('void main() {', 'void main() {\n' + V); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform sampler2D tMp;`).replace('#include <map_fragment>', 'if (texture2D(tMp, vMpUv).a < 0.46) discard;'); }; d.customProgramCacheKey = () => 'maple depth ' + kind;
-    DEPTH.set(m, d); return m;
-  });
-}
+const MAPLE = {
+  name: 'maple', hues: HUES, grid: (kind) => kind === 'spray' || kind === 'soft' ? [2, 2] : [4, 2],
+  pictures: (kind) => ({ spray: sprays, stand: stands, soft: () => [blurred(), null], carpet: () => once('maple carpet', () => [surface(RUG), surface(RUG_N)]) }[kind] || ground)(),
+  // (what lies in the shade is lit through other leaves, warmer with each; a crown against the sun glows)
+  dim: 'vec3(0.46, 0.33, 0.26)', floor: 'vec3(0.10, 0.07, 0.07)', through: ['vec3(0.98, 0.66, 0.70)', 'vec3(1.05, 1.16, 1.10)'], behind: 'vec3(0.56, 0.32, 0.20)', within: ['vec3(0.80, 0.30, 0.26)', 'vec3(1.0, 0.86, 0.70)'], shade: 'mix(0.74, 0.98, smoothstep(0.12, 0.40, mpDeep.g))', far: 'vec3(0.46, 0.33, 0.36)',
+  // (in the shade gold goes to orange: dark yellow would be mud)
+  tree: (kind) => `float mpHu = uMpHue + vMp.z + ${kind === 'stand' ? '0.10 * (0.5 - mpUp)' : '(vMp.y - 0.5) * 0.70'} + (mpA.r - 0.50) * ${kind === 'stand' ? '0.70' : '0.54'} + 0.05 * (1.0 - mpSky); diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.150, 0.092, 0.066) + 0.10 * mpDim(mpHu), mpWood), mpAl); mpGlow = mpHue(mpHu - 0.05); mpGlow *= vec3(1.55, 1.35, 1.0) * mix(1.0, 0.66, smoothstep(0.10, 0.50, mpGlow.g)); mpDeep = mix(mpDim(mpHu + 0.03 + 0.13 * smoothstep(0.16, 0.36, mpHu) * (1.0 - smoothstep(0.55, 0.75, mpHu))), diffuseColor.rgb, mpWood); mpLitC = mpHue(mpHu - 0.10) * 1.08 + vec3(0.02, 0.012, 0.006);`,
+  soft: /* glsl */`float mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.45) * 0.54; diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.050, 0.030, 0.030), mpWood), mpA.a); mpGlow = mpHue(mpHu - 0.05) * vec3(1.45, 1.3, 1.0); mpDeep = mix(mpDim(mpHu), diffuseColor.rgb, mpWood); mpLitC = diffuseColor.rgb;`,
+  ground: /* glsl */`float mpDry = clamp(mpA.b * 0.75 + mpOldV, 0.0, 0.94), mpHu = uMpHue + (vMp.y - 0.5) * 0.70 + (mpA.r - 0.48) * 0.80;
+        diffuseColor = vec4(mix(mpHue(mpHu), mix(vec3(0.185, 0.072, 0.026), vec3(0.090, 0.042, 0.026), mpOldV), mpDry) * 0.78, mpAl); mpLitC = mix(mpHue(mpHu - 0.07) * 0.90, diffuseColor.rgb * 1.2, mpDry); mpDeep = mix(mpDim(mpHu + 0.03), diffuseColor.rgb, mpDry);`,
+};
+export const leafMat = (o) => leafMaterial(MAPLE, o);
+
 export const barkMat = () => once('maple bark', () => { const m = new THREE.MeshStandardMaterial({ color: 0xc8c2be, map: surface(BARK, { colour: true }), normalMap: surface(BARK_N), normalScale: new THREE.Vector2(1.1, 1.1), vertexColors: true, roughness: 0.92, alphaTest: 0.01 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aThin;').replace('#include <begin_vertex>', `vec3 transformed = position;
     { mat4 mpM = modelMatrix;
       #ifdef USE_INSTANCING
@@ -158,20 +60,6 @@ export const barkMat = () => once('maple bark', () => { const m = new THREE.Mesh
       transformed -= normal * aThin * smoothstep(3.1, 1.9, distance((mpM * vec4(position, 1.0)).xyz, cameraPosition)); }`);
   s.fragmentShader = '#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(1.36, 1.08, 0.80);'); }; m.customProgramCacheKey = () => 'maple bark'; return m; });       // (under a red roof the shade is warm; what comes nearer than three metres to the lens draws in, boughs and leaves alike)
 
-// ---------------------------------------------------------------- building
-class Leaves {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.m = []; this.x = []; this.i = []; this.mid = []; this.size = []; }
-  // pts: along its twig, from where it joins; cell: which picture; half: half its width in metres; roll: how it is tipped to one side; hue 0..1 about 0.5
-  add(pts, cell, half, roll, hue, flip = false) {
-    const b = this.p.length / 3, n = pts.length, t = V3(), M = V3().lerpVectors(pts[0], pts[n - 1], 0.5), X = V3().subVectors(pts[n - 1], pts[0]), long = X.length() / 2, [x0, y0, w, h] = cell, e = 0.006, q = (round(clamp(half) * 255) * 256 + round(clamp(roll / 3 + 0.5) * 255)) / 65535; X.normalize();
-    for (let k = 0; k < n; k++) { t.subVectors(pts[min(n - 1, k + 1)], pts[max(0, k - 1)]).normalize(); for (let j = 0; j < 2; j++) { this.p.push(pts[k].x, pts[k].y, pts[k].z); this.n.push(t.x, t.y, t.z); this.u.push(x0 + w * lerp(e, 1 - e, flip ? 1 - j : j), y0 + h * lerp(e, 1 - e, k / (n - 1))); this.c.push(1, clamp(hue), q); this.m.push(M.x, M.y, M.z); this.x.push(round(X.x * 127), round(X.y * 127), round(X.z * 127), round(min(1.27, long) * 100)); } }
-    for (let k = 0; k < n - 1; k++) { const o = b + k * 2; this.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
-    this.mid.push(M); this.size.push([half, n]);
-  }
-  // (every so manieth spray once more, larger: that is all the light sees of the crown. Only for sprays of two points)
-  shade(every, k) { this.mark = this.i.length; for (let i = 0, N = this.mid.length; i < N; i += every) { const o = i * 12, A = V3(this.p[o], this.p[o + 1], this.p[o + 2]), B = V3(this.p[o + 6], this.p[o + 7], this.p[o + 8]), M = this.mid[i], [h] = this.size[i], q = h < 0.4 ? k : k * 0.62; this.add([A.sub(M).multiplyScalar(q).add(M), B.sub(M).multiplyScalar(q).add(M)], BOUGH, h * q, 0, 0.5); } return this; }
-  geo(reach) { const g = new THREE.BufferGeometry(); if (this.mark) { g.userData.shade = { start: this.mark, count: this.i.length - this.mark }; g.setDrawRange(0, this.mark); } for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3], ['aMid', this.m, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setAttribute('aAxis', new THREE.BufferAttribute(new Int8Array(this.x), 4, true)); g.setIndex(this.i); g.computeBoundingSphere(); g.boundingSphere.radius += reach; return g; }
-}
 // A bough close to the lens, while we look at what lies behind it: soft, dark against the light, it hangs into the picture from the edge. It grows from its
 // origin along +x, `reach` metres, and hangs down at its end by `droop` of that. sun: how much of it the sun still reaches (0..1); until: it is there only when nearer than so many metres
 export function softBough({ seed = 1, reach = 2.4, droop = 0.35, hue = 0.80, sun = 0.2, rich = 1, until = 9 } = {}) {
@@ -182,31 +70,9 @@ export function softBough({ seed = 1, reach = 2.4, droop = 0.35, hue = 0.80, sun
     return L.geo(0.8); });
   const o = new THREE.Group(), m = mesh(g, leafMat({ kind: 'soft', hue, own: 0, tip: 1.0, sun, until }), 0, 0, 0, false); m.receiveShadow = false; m.renderOrder = 6; m.name = 'soft bough'; o.add(m); o.name = 'soft bough'; return o;
 }
-// how much sky each spray sees between the others, from what lies over it; the crown's rim and its top are redder than what grew in the shade
-function settle(all, { dark = 0.05, red = 0.20, deep = 0.9, top, foot }) {
-  const P = [], A = []; for (const L of all) L.mid.forEach((p, i) => { P.push(p); A.push(L.size[i][0] ** 2 * 3.2); }); const N = P.length, cell = 1.6, G = new Map(), key = (x, z) => floor(x / cell) * 4096 + floor(z / cell); P.forEach((p, i) => { const k = key(p.x, p.z); G.has(k) ? G.get(k).push(i) : G.set(k, [i]); });
-  const S = P.map((p, i) => { let s = 0; const cx = floor(p.x / cell), cz = floor(p.z / cell); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = G.get((cx + a) * 4096 + cz + b); if (!l) continue; for (const j of l) { const q = P[j], y = q.y - p.y; if (y < 0.05 || y > 5) continue; const x = q.x - p.x, z = q.z - p.z, d2 = x * x + y * y + z * z, c = y / sqrt(d2); s += A[j] * c * c / (d2 + 0.16); } } return s; }), mid = [...S].sort((a, b) => a - b)[S.length >> 1] || 1; S.forEach((s, i) => S[i] = Math.exp(-s / mid * deep));       // (half of a crown's leaves see less than 0.4 of the sky, however thick it is)
-  let o = 0; for (const L of all) { let v = 0; L.size.forEach(([, n], i) => { const s = S[o + i], k = lerp(dark, 1, smooth(s * 1.05)), h = red * (s - 0.62) + 0.10 * (clamp((L.mid[i].y - foot) / (top - foot)) - 0.5); for (let j = 0; j < 2 * n; j++, v++) { L.c[v * 3] = k; L.c[v * 3 + 1] = clamp(L.c[v * 3 + 1] + h); } }); o += L.size.length; }
-}
-class Wood {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.r = []; this.i = []; }
-  // thin: a bough (it draws in before the lens), not a stem
-  stem(pts, rad, { sides = 6, turns = 1, swell = null, tint = null, v0 = 0, thin = false } = {}) {
-    const b = this.p.length / 3, n = pts.length, P = [], t = V3(), x = V3(), z = V3(); let run = v0; const q = V3().subVectors(pts[1], pts[0]).normalize(); x.set(abs(q.x) > 0.9 ? 0 : 1, 0, abs(q.x) > 0.9 ? 1 : 0); x.addScaledVector(q, -x.dot(q)).normalize();
-    for (let k = 0; k < n; k++) { t.subVectors(pts[min(n - 1, k + 1)], pts[max(0, k - 1)]).normalize(); x.addScaledVector(t, -x.dot(t)).normalize(); z.crossVectors(x, t); if (k) run += pts[k].distanceTo(pts[k - 1]); for (let j = 0; j <= sides; j++) { const a = j / sides * TAU, R = rad[k] * (swell ? swell(a, k) : 1), w = V3().copy(pts[k]).addScaledVector(x, cos(a) * R).addScaledVector(z, sin(a) * R); P.push(w); this.p.push(w.x, w.y, w.z); this.r.push(thin ? R : 0); this.u.push(j / sides * turns, run / 1.6); this.c.push(...(tint ? tint(a, k, w) : [0.8, 0.8, 0.8])); } }
-    const g = (k, j) => P[k * (sides + 1) + (j + sides) % sides], d = V3(), e = V3(), o = V3(); for (let k = 0; k < n; k++) for (let j = 0; j <= sides; j++) { d.subVectors(g(k, j + 1), g(k, j - 1)); e.subVectors(g(min(n - 1, k + 1), j), g(max(0, k - 1), j)); d.cross(e).normalize(); o.subVectors(g(k, j), pts[k]); if (d.dot(o) < 0) d.negate(); this.n.push(d.x, d.y, d.z); }
-    for (let k = 0; k < n - 1; k++) for (let j = 0; j < sides; j++) { const a = b + k * (sides + 1) + j, c = a + sides + 1; this.i.push(a, c, a + 1, a + 1, c, c + 1); }
-  }
-  geo() { const g = new THREE.BufferGeometry(); if (this.mark) g.userData.shade = { start: 0, count: this.mark }; for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3], ['aThin', this.r, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
-}
-// drawn only while the camera is between so many metres from its crown (metres of the tree itself: a bigger one is seen from further off); its shadow always, and with less
-const BALL = new THREE.Sphere(), NEAR = 9, NONE = { start: 0, count: 0 };
-function onlyFrom(o, a, b) {
-  let was = null; o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); if (d < a || d >= b) { was = g.drawRange; g.drawRange = NONE; } }; o.onAfterRender = (r, s, c, g) => { if (was) { g.drawRange = was; was = null; } }; return o;
-}
-function lighter(o) { const g = o.geometry, S = g.userData.shade; if (!S) return o; let was = null; o.onBeforeShadow = () => { was = g.drawRange; g.drawRange = S; }; o.onAfterShadow = () => { g.drawRange = was; }; return o; }
 
 // ---------------------------------------------------------------- the tree
+const NEAR = 9;        // (from so many metres before its crown on the coarse one stands in for it)
 export function maple(o = {}) {
   const { seed = 1, height: H = 7, wide = H * 0.56, stems = 3, bole = 0.17, lean = 0.25, girth = 0.05 + H * 0.0165, rich = 0.72, hue = 0.55, shade = true, coarse = false } = o;
   const G = once(['maple', seed, H, wide, stems, bole, lean, girth, rich, coarse].join(), () => {
@@ -236,18 +102,15 @@ export function maple(o = {}) {
     let a = r() * TAU; const tiers = round(9 + H * 0.7); for (let i = 0; i < tiers; i++) { const v = (i + 0.85 * r()) / tiers, y = lerp(H * 0.30, hi * 0.985, v ** 0.92), hu = 0.5 + (r() - 0.5) * 0.16, many = v > 0.86 ? 2 : 3; for (let j = 0; j < many; j++) { a += TAU / many + (j ? 0 : 1.1) + (r() - 0.5) * 0.5; let best = null, far = -9; for (const s of st) { let t = clamp((y - foot) / (s.h - foot)) - 0.05 - 0.15 * r(); if (t < 0.06 || t > 0.97) continue; const p = s.pt(t), q = p.x * cos(a) + p.z * sin(a) + 0.6 * r(); if (q > far) { far = q; best = [s, t, p]; } } if (!best) continue; const [s, t, p] = best, l = clamp(reach(y, a) * (0.80 + 0.30 * r()) - (p.x * cos(a) + p.z * sin(a)) * 0.92, 0.45, wide * 1.15), rise = clamp((y - p.y) / l * 2 + 0.12, 0.16, 0.95); plate(p, a, l, rise, clamp(s.rad(t) * 0.52, 0.010, 0.012 + l * 0.016), hu, s.rad(t)); } }
     // the top of every stem: small plates close over one another, and sprays that stand up a little
     for (const s of st) { let q = r() * TAU; for (let j = 0; j < 7; j++) { const t = lerp(0.76, 0.985, j / 6); q += 2.4 + 0.5 * (r() - 0.5); plate(s.pt(t), q, wide * lerp(0.46, 0.20, j / 6) * (0.85 + 0.3 * r()), 0.45, clamp(s.rad(t) * 0.5, 0.008, 0.02), 0.52); } const r2 = rng(seed * 31 + nth); for (let j = 0; j < 4; j++) { const w = q + j * TAU / 4; spray(r2, s.pt(1).add(V3(0, -0.14, 0)), V3(cos(w), 0.55, sin(w)), 0.9 + 0.2 * r2(), 0.35); } }
-    settle(coarse ? [S] : [S, O], { top: hi, foot: H * 0.25 }); if (coarse) S.shade(7, 2.1); return { wood: K.geo(), sprays: S.geo(0.7), loose: O.geo(0.2), count: [S.mid.length, O.mid.length] };
+    settle(coarse ? [S] : [S, O], { top: hi, foot: H * 0.25 }); if (coarse) S.shade(7, 2.1, BOUGH); return { wood: K.geo(), sprays: S.geo(0.7), loose: O.geo(0.2), count: [S.mid.length, O.mid.length] };
   });
   const g = new THREE.Group(), leaf = leafMat({ ...o.leaf, hue }), part = (geo, mat, name) => { const m = mesh(geo, mat); m.name = name; if (name === 'crown') { m.receiveShadow = shade; m.customDepthMaterial = DEPTH.get(mat); } lighter(m); g.add(m); return m; }; g.name = 'maple'; g.userData.count = G.count;
   if (coarse) { part(G.wood, barkMat(), 'stem'); part(G.sprays, leaf, 'crown'); return g; }
   // (two trees in one: from some 24 metres on, and for its shadow, the coarse one stands in for it)
-  const far = maple({ ...o, coarse: true }); for (const m of [part(G.wood, barkMat(), 'stem'), part(G.sprays, leaf, 'crown'), part(G.loose, leafMat({ ...o.leaf, hue, kind: 'one' }), 'crown')]) { onlyFrom(m, -1e9, NEAR); m.castShadow = false; } for (const m of [...far.children]) { onlyFrom(m, NEAR, 1e9); g.add(m); } return g;
+  return nearAndFar(g, [part(G.wood, barkMat(), 'stem'), part(G.sprays, leaf, 'crown'), part(G.loose, leafMat({ ...o.leaf, hue, kind: 'one' }), 'crown')], [...maple({ ...o, coarse: true }).children], NEAR);
 }
 // places: [[x, y, z, turn, scale], ...]. shadow: they throw one; hard: the stems can be crashed into. Near trees are set out one by one (each is near or far by itself), coarse ones in one go
-export function maples(W, o, places, { shadow = true, hard = true } = {}) {
-  if (o.children.length > 2) return places.map(([x, y, z, ry = 0, k = 1]) => { const t = o.clone(); t.children.forEach((m, i) => { const q = o.children[i]; for (const k of ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow', 'customDepthMaterial']) if (Object.hasOwn(q, k)) m[k] = q[k]; m.castShadow = shadow && q.castShadow; }); t.scale.setScalar(k); return W.add(t, x, z, { y, ry, solid: hard ? [0.45 * k, 0.45 * k] : false }); });
-  const L = W.many(o, places); for (const m of L) { m.castShadow = shadow; if (m.material.userData.leaf) m.customDepthMaterial = DEPTH.get(m.material); else if (hard) m.userData.hard = { name: o.name }; } return L;
-}
+export const maples = plantOut;
 // for the middle distance, some 14 to 40 metres off: the same tree with whole boughs for leaves, a tenth of the work
 export const middleMaple = (o = {}) => maple({ ...o, coarse: true });
 // further than that: one picture each, two triangles. which 0..2

@@ -17,6 +17,9 @@ import { twins, level, dots } from './twins.js';
 
 const PLAIN = THREE.Object3D.prototype, HIDDEN = 0, SHOWN = 1, FEW = 200, SWARM = 1500;      // (FEW: a field of more instances than this is one call well spent; SWARM: with lighter twins it is worth taking apart up to here)
 const V = new THREE.Vector3(), NONE = [];
+// near before far, in rough steps, a fifth further each (cull.js order): what is hidden need not be painted first
+export const step = (d) => d > 0 ? Math.floor(3.8 * Math.log2(1 + d)) : 0;
+const note = (q, s, d, r) => { s.far = step(d); if (d < q.near) q.near = d; if (r > q.big) q.big = r; }, nearest = (a, b) => a.far - b.far, BROAD = 0.6;      // (BROAD: metres; a list of smaller things is not put in order, they hide little)
 
 // does the material's own shader change take a thing's place from modelMatrix alone?
 function unaware(m) {
@@ -68,12 +71,12 @@ export class Batches {
         // a: in the view and throwing a shadow; b: in the view only; c: a shadow only (fill). (A crown throws a lighter shadow than itself: plants.js)
         q.seen = q.shade = 1; const less = G.crown && q.g.index === G.g.index ? G.crown.shade : null; let was = null;
         im.onBeforeShadow = () => { im.count = q.shade; if (less && q.g.drawRange.count !== 0) { was = q.g.drawRange; q.g.drawRange = less; } }; im.onAfterShadow = () => { if (was) { q.g.drawRange = was; was = null; } }; im.onBeforeRender = () => { im.count = q.seen; };
-        q.a = []; q.b = []; q.c = []; q.was = []; q.stamps = [];
+        q.a = []; q.b = []; q.c = []; q.was = []; q.stamps = []; q.near = Infinity; q.big = 0;
       });
       this.groups.push(G);
       G.all.forEach(([o, top], i) => {
-        this.of.set(o, i ? NONE : [G.lv[0].im]); let L = this.tops.get(top); if (!L) this.tops.set(top, L = []); const c = o.isInstancedMesh ? o.instanceMatrix.count : 1, e = { o, G, top, M: new Float64Array(16), W: new Float32Array(c * 16), C: G.tint ? new Float32Array(c * 3) : null, n: 0, ver: -1, tver: -1, stamp: 0, one: null }; L.push(e);
-        if (apart) e.one = Array.from({ length: c }, (_, j) => ({ W: c > 1 ? e.W.subarray(j * 16, j * 16 + 16) : e.W, C: e.C ? e.C.subarray(j * 3, j * 3 + 3) : null, n: 1, stamp: 0, x: 0, y: 0, z: 0, r: 0, k: 1, at: 0 }));
+        this.of.set(o, i ? NONE : [G.lv[0].im]); let L = this.tops.get(top); if (!L) this.tops.set(top, L = []); const c = o.isInstancedMesh ? o.instanceMatrix.count : 1, e = { o, G, top, M: new Float64Array(16), W: new Float32Array(c * 16), C: G.tint ? new Float32Array(c * 3) : null, n: 0, ver: -1, tver: -1, stamp: 0, far: 0, one: null }; L.push(e);
+        if (apart) e.one = Array.from({ length: c }, (_, j) => ({ W: c > 1 ? e.W.subarray(j * 16, j * 16 + 16) : e.W, C: e.C ? e.C.subarray(j * 3, j * 3 + 3) : null, n: 1, stamp: 0, x: 0, y: 0, z: 0, r: 0, k: 1, at: 0, far: 0 }));
       });
       G.all = null;
     }
@@ -111,14 +114,14 @@ export class Batches {
         let q = o; while (q && q.visible && q !== e.top) q = q.parent; if (!q || !q.visible) continue;      // (hidden, or taken out)
         const many = o.isInstancedMesh, B = many ? o.boundingSphere : G.g.boundingSphere, r = many && !o.frustumCulled ? Infinity : B ? B.radius * o.matrixWorld.getMaxScaleOnAxis() : Infinity; if (B) V.copy(B.center).applyMatrix4(o.matrixWorld);
         const seen = r === Infinity || !out(view, V.x, V.y, V.z, r), dark = shadeOn && G.cast && (r === Infinity || !out(shade, V.x, V.y, V.z, r)); if (!seen && !dark) continue;
-        this.sync(e); if (!e.one) { const q = G.lv[0]; (seen ? dark ? q.a : q.b : q.c).push(e); continue; }
+        this.sync(e); if (!e.one) { const q = G.lv[0]; if (seen) note(q, e, r === Infinity ? 0 : Math.hypot(V.x - ex, V.y - ey, V.z - ez) - r, r); (seen ? dark ? q.a : q.b : q.c).push(e); continue; }
         // each by itself: is it in the picture, and which of its twins is right for it?
-        for (let k = 0; k < e.n; k++) { const s = e.one[k], S = seen && (!many || !out(view, s.x, s.y, s.z, s.r)), D = dark && (!many || !out(shade, s.x, s.y, s.z, s.r)); if (!S && !D) continue; const d = Math.sqrt((s.x - ex) ** 2 + (s.y - ey) ** 2 + (s.z - ez) ** 2) - s.r; s.at = level(G.up || (G.up = G.lv.slice(1)), d, s.k, dot, s.at); const q = G.lv[s.at]; (S ? D ? q.a : q.b : q.c).push(s); }
+        for (let k = 0; k < e.n; k++) { const s = e.one[k], S = seen && (!many || !out(view, s.x, s.y, s.z, s.r)), D = dark && (!many || !out(shade, s.x, s.y, s.z, s.r)); if (!S && !D) continue; const d = Math.sqrt((s.x - ex) ** 2 + (s.y - ey) ** 2 + (s.z - ez) ** 2) - s.r; s.at = level(G.up || (G.up = G.lv.slice(1)), d, s.k, dot, s.at); const q = G.lv[s.at]; if (S) note(q, s, d, s.r); (S ? D ? q.a : q.b : q.c).push(s); }
       }
     }
     for (const g of this.groups) for (const G of g.lv) {
       // Both pictures draw the list from its start: the view a, b (c), the shadows a, c (b). So the shorter one of b and c is what one of them draws in vain
-      const na = G.a.length, nb = G.b.length, nc = G.c.length, all = na + nb + nc; if (!all) continue; const turn = nc > nb, L = turn ? G.c.concat(G.a, G.b) : nb + nc ? G.a.concat(G.b, G.c) : G.a, toView = turn ? all : na + nb, toShade = turn ? nc + na : nc ? all : na;
+      const na = G.a.length, nb = G.b.length, nc = G.c.length, all = na + nb + nc; if (!all) continue; if (G.big > BROAD) { if (na > 1) G.a.sort(nearest); if (nb > 1) G.b.sort(nearest); } G.im.userData.near = Math.max(G.near, 0.5 * G.big); G.near = Infinity; G.big = 0; const turn = nc > nb, L = turn ? G.c.concat(G.a, G.b) : nb + nc ? G.a.concat(G.b, G.c) : G.a, toView = turn ? all : na + nb, toShade = turn ? nc + na : nc ? all : na;
       // from the first thing on that is another one than last time, or has moved, the list is written again
       const D = G.im.instanceMatrix, T = G.im.instanceColor; let k = 0, from = -1; G.seen = G.shade = 0;
       for (let i = 0; i < all; i++) {

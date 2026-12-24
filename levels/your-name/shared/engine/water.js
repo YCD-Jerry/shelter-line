@@ -63,7 +63,8 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), c, f);
         // the sun on it: first the light of all the sparks too small to be seen alone, then those one can see
         { vec3 h = normalize(skSunV + vec3(0.0, 0.02, 0.0) - v); vec2 sl = h.xz / max(h.y, 0.05); float w = 0.030 + wP.y * 0.8 * mix(0.6, 1.3, wind), P = exp(-dot(sl, sl) / (2.0 * w * w)) * wP.w * skAmt.w * smoothstep(0.0, 0.10, skSunV.y + 0.06);
-          if (P > 0.002) c += skSunC * (P * 0.10 + 2.4 * sparks(v, far, P)); }
+          // (right under the sun half of the water still lies dark between them: they never run together into one white sheet)
+          if (P > 0.002) c += skSunC * (P * 0.07 + 2.2 * sparks(v, far, P * (0.95 - 0.45 * P))); }
         // a line of light over it: a band the waves break up (as wide as they are rough), and sparks a good way to both sides
         float wide = 0.020 + wP.y * 0.85 * mix(0.5, 1.3, wind), fine = sqrt(k * k * 0.6 + 0.00006), some = (0.10 + 1.15 * smoothstep(0.36, 0.64, texture2D(skN, wq * vec2(0.0065, 0.047) + vec2(skT * 0.003, 0.2)).r)) * (0.40 + 0.80 * wind), low = 1.0 - smoothstep(0.02, 0.40, -v.y), ws = 0.58 * wide + 0.085 * low;      // (seen along the water, only those waves show that lean to us: the sparks reach much further)
         if (skCo.x > 0.01) { vec2 o = vec2(9.0, 0.0), f0 = vec2(9.0, 0.0), n0 = vec2(0.0), at = -lean * 1.6; float k0 = 0.0; for (int i = 0; i < 8; i++) { float kk = float(i) / 7.0; kk *= sqrt(kk) * 0.92; vec2 n = leanFor(tailAt(kk * skCo.w), v); if (i > 0) { leaning(vec2(0.0), n0, n, k0, kk, o); leaning(at, n0, n, k0, kk, f0); } n0 = n; k0 = kk; }

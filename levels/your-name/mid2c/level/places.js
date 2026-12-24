@@ -4,6 +4,8 @@ import { mesh, held } from 'models/core.js';
 import { light } from 'places/lights.js';
 import { rim as crest } from 'places/rim.js';
 import { forest } from 'places/forest.js';
+import { lean } from 'places/lean.js';
+import { fernFloor } from 'places/fern.js';
 import { acts } from 'places/acts.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { moon } from 'places/comet.js';
@@ -12,21 +14,20 @@ import { pen } from 'places/touches.js';
 import { way } from 'places/way.js';
 import { SIDE } from 'engine/side.js';
 import { posAt } from 'engine/path.js';
-import { below } from './lake.js';
+import { opening } from './lake.js';
 import { K, T, rim, him, her, herLane, LANE, O } from './plan.js';
 
 const { min, max, PI } = Math, clamp = (t) => min(1, max(0, t)), smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-const LAKE = { f: -58, l: 335, y: -60, k: 0.25, hole: () => { const [x, , z] = rim(6, 0, 296); return [x, z, 300, 1]; } };
 const AHEAD = PI / 4, BACK = PI / 4 - PI;                                    // along the rim, back along it
 
 // ---- the light: the sun stands low over the clouds, behind them for whoever looks out from the bowl
 const low = ([l, k], o = {}, film = {}) => [{ ...l, ...o, sun: { ...l.sun, x: 25, z: -22, ...(o.sun || {}) }, film: { ...l.film, ...film } }, k];
 const GOLDEN = low(light.gold, { exposure: 1.12, bloom: 0.6 }, { hor: 0xffd890, lit: 0xffe0a8, sh: 0xa88a98, column: 1, sunE: 0.10, cum: 0.3, deck: 0 }),
-  VIOLET = low(light.afterglow, { sun: { colour: 0xf0a0c0, k: 2.4, y: 8 }, sky: 0x9088d0, ground: 0x5c5070, air: 0xb890b8, top: 0x2c3478, exposure: 1.05 }, { zen: 0x1a2c6c, mid: 0x7c78c0, hor: 0xffa8c0, lit: 0xf0a8c8, sh: 0x6a5c98, sunE: 0.0, squeeze: 1.4, cum: 0.1, high: 0.3, star: 0.3 }),
-  DUSK = low(light.afterglow, { sun: { colour: 0xb890d8, k: 1.7, y: 8 }, sky: 0x7c80cc, ground: 0x4a4868, air: 0x6c5c90, top: 0x1c2460 }, { zen: 0x101c58, mid: 0x3c4294, hor: 0xe088b0, lit: 0xb080b0, sh: 0x48427c, sunE: -0.03, squeeze: 1.7, cum: 0, high: 0.12, star: 0.8 }),
-  // the first light of chapter 3 (its EMBER); right after the tap the eyes see hardly anything
-  EMBER = [{ ...light.afterglow[0], sun: { ...light.afterglow[0].sun, colour: 0xf0a0a0, k: 2.0 }, sky: 0x8c86cc, ground: 0x5c5468, air: 0xa8809c, top: 0x2c3468, film: { ...light.afterglow[0].film, zen: 0x1c2a5c, mid: 0x5c5a94, hor: 0xf08c74, lit: 0xd88a8c, sh: 0x5a4a78, squeeze: 1.9, high: 0.22, cum: 0.22, star: 0.45 } }, light.afterglow[1]],
-  NIGHT = low(light.festival, { air: 0x1c2850, top: 0x0c1434, sky: 0x707cc0, exposure: 0.62 }, { zen: 0x0a1234, mid: 0x18285c, hor: 0x3c4880, lit: 0x4c5c94, sh: 0x1a2850, cum: 0, high: 0.1, star: 1 });
+  // the sun has gone behind the cloud: over the glow the sky is a pale grey green, and higher up blue; the clouds take the last light on their heads
+  AFTER = low(light.afterglow, { sun: { colour: 0xf4b48c, k: 2.8, y: 8 }, sky: 0x8c9cc0, ground: 0x6a5c58, air: 0xc89c84, top: 0x34527c, exposure: 1.06 }, { zen: 0x24466e, mid: 0x86999e, hor: 0xffb478, lit: 0xf0b494, sh: 0x56667e, sunC: 0xff9a60, sunE: 0.01, squeeze: 1.3, cum: 0.1, high: 0.32, star: 0.2 }),
+  DUSK = low(light.afterglow, { sun: { colour: 0xd4a49a, k: 1.9, y: 8 }, sky: 0x7c8cb8, ground: 0x524c58, air: 0x8c7c80, top: 0x20385c, exposure: 1.06 }, { zen: 0x18304e, mid: 0x587286, hor: 0xe29a78, lit: 0xb4948c, sh: 0x42526a, sunC: 0xe08060, sunE: -0.03, squeeze: 1.45, cum: 0, high: 0.14, star: 0.7 }),
+  // right after the tap the eyes see hardly anything; then the first light of chapter 3
+  NIGHT = low(light.festival, { air: 0x22303f, top: 0x0f1a2c, sky: 0x7484a8, exposure: 0.62 }, { zen: 0x0c1a30, mid: 0x1c3048, hor: 0x405468, lit: 0x5c7088, sh: 0x1e2e42, cum: 0, high: 0.1, star: 1 }), EMBER = light.ember;
 const WOOD = [{ ...light.gold[0], sun: { ...light.gold[0].sun, colour: 0xffb878, k: 5.2, x: 20, z: -24, y: 13 }, sky: 0xa890b8, ground: 0x6a5048, exposure: 1.1, fog: [40, 190], air: 0xe0a890 }, light.gold[1]];
 
 // ---- how they hold their hands (duo.js: directions of the body as [left, up, forward])
@@ -58,17 +59,19 @@ function writing(W, H) {
   W.each((b) => { g.visible = b > T.hands - 0.3 && b < T.dark; if (!g.visible) return; const [a, c, d] = T.ask, hers = smooth((b - T.hers + 0.5) / 0.7), move = 0.07 * stroke(b, a) - 0.11 * stroke(b, c) + 0.09 * stroke(b, d), [x, , z] = rim(lerp(-1.47 + move, -0.66, hers), 0, 1.42); g.position.set(x, H(x, z) + lerp(1.86, 1.96, hers), z); g.rotation.set(0, PI / 4, 0); g.rotateX(lerp(0.55, -0.55, hers)); });
 }
 
+// in the wood the camera goes along the left of the way: no stone lantern so near to it that one sees only a corner of its roof
+const off = (W, n, name, l) => { const p = new THREE.Vector3(); for (const o of W.root.children.slice(n)) { let is = name.test(o.name); o.traverse(q => { is ||= name.test(q.name); }); if (!is) continue; p.setFromMatrixPosition(o.matrixWorld); const q = posAt(max(0, min(T.rim, ((p.x + p.z) - (posAt(0).x + posAt(0).z)) / 5.82))); if (Math.SQRT1_2 * ((p.x - q.x) - (p.z - q.z)) < l) o.visible = false; } };
+
 export const PLACES = [
   { id: 'wood', from: 0, keys: [[0, ...WOOD]], *build(W) {
-    const S = yield* forest(W, -1, T.rim + 1, { seed: 4, town: false }); yield;
+    const n = W.root.children.length, S = yield* forest(W, -1, T.rim + 1, { seed: 4, town: false }); lean(W.root.children.slice(n), S.H); fernFloor(W, S, -2, T.rim + 1, { n: 50, to: 26, sides: [-1] }); off(W, n, /antern/, -4.5); yield;
     const o = mitsuha({ look: 'night', pose: 'run' }); o.scale.setScalar(K); W.add(o, 0, 0); W.each((b) => { o.visible = b < T.rim; const p = posAt(max(0, b)), q = posAt(b + 0.8), r = posAt(max(0, b - 0.8)), x = (p.x + q.x + r.x) / 3 + 1.1, z = (p.z + q.z + r.z) / 3 - 1.1; o.position.set(x, S?.H ? S.H(x, z) : 0, z); o.rotation.y = AHEAD; o.userData.step(b * 6); });
   } },
-  { id: 'rim', from: T.rim, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...VIOLET], [T.up, ...VIOLET], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {
-    const R = yield* crest(W, T.rim, T.end, { tree: 22 }), H = R.H; yield;
+  { id: 'rim', from: T.rim, early: 0.04, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...AFTER], [T.up, ...AFTER], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {
+    const R = yield* crest(W, T.rim, T.end, { tree: 22, sea: { edge: 60 } }), H = R.H; yield;
     way(W, T.rim, T.end, { kind: 'rock', tint: 0xe2d6c4 }); yield;
     // the lake lies out there under the clouds, one round water or two: whose time it is one sees by that. While both are there it is hers
-    const [lx, , lz] = rim(LAKE.f, 0, LAKE.l), lake = yield* below(W, { x: lx, z: lz, look: -PI / 4, y: LAKE.y, k: LAKE.k, from: T.rim, to: T.end }); R.sea.userData.hole.set(...LAKE.hole());
-    W.each((b) => { const on = b > T.rim - 0.2 && b < T.dark; lake.show(!on ? 0 : b >= T.him && b < T.swap ? 2 : 1); R.sea.userData.hole.w = on ? 1 : 0; });      // (in the last picture the clouds are closed: chapter 3 begins with it) yield;
+    yield* opening(W, R, { rim, from: T.rim, to: T.end, which: (b) => b <= T.rim - 0.2 || b >= T.dark ? 0 : b >= T.him && b < T.swap ? 2 : 1 });      // (in the last picture the clouds are closed: chapter 3 begins with it)
     both(W, H); writing(W, H); yield;
     night(W, { from: 37, split: 1e8, hit: 1e9, gone: T.dark, keys: [[37, -0.84, 0.80, 0.2], [60, -0.84, 0.80, 0.2]] }); moon(W, { come: 38, gone: T.dark, head: [-0.60, 0.62] });
     const [px, , pz] = rim(-1.0, 0, 2.2), p = pen(H(px, pz)); p.scale.setScalar(0.12); W.add(p, px, pz, { y: H(px, pz) }); const st = held({ on: false }); W.each((b) => { const on = b > T.dark + 0.35; if (on !== st.on) { st.on = on; if (on) p.userData.fall(); else p.visible = false; } });
