@@ -47,6 +47,9 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手，两边石墙和老房子。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，右边一大片铁轨和来回的电车，铁桥下面过大路，对岸是西口高楼，尽头是带钟的尖顶高塔。招牌是自编的。每点一下，三块屏幕换一幅画。配 `light.noon` 或 `light.cityNight`；黄昏用 `light.cityDusk` 加 `time: 'night'`，机位 `{ sky: 0.40, turn: 2, far: 2.6, fov: 4, line: 0.80 }`。至少给 20 拍。还回 `{ at(往前, 往右), len, drum }` |
+| `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
+| `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
+| `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`mid`（0.4），`wet`（0.26） | 雨后的两个车站口。千驮谷：高架铁路下的小站、浅色长站名牌、开过的黄带电车、两边的树。新宿南口：一整排绿色闸机、绿色站牌、上面是百货楼；旁边地面断开，十条铁轨从脚下通向尖顶高楼。每点一下开一扇闸门。配 `light.exit`，机位 `shot('front')`。还回 `{ at, len, X, face }` |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。配 `light.noon` 或 `light.cityNight`，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }` |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
