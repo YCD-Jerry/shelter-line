@@ -71,11 +71,13 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
+| `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
+| `railyard.js` `bed` `rails` `trainsOn` | | 一片真铁轨：碎石、枕木、磨亮的轨面、草；`trainsOn` 是来回的电车，窗和车灯跟着 `glow` 亮。样子看 `shinjuku.js` |
 | `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
 | `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`mid`（0.4），`wet`（0.26） | 雨后的两个车站口。千驮谷：高架铁路下的小站、浅色长站名牌、开过的黄带电车、两边的树。新宿南口：一整排绿色闸机、绿色站牌、上面是百货楼；旁边地面断开，十条铁轨从脚下通向尖顶高楼。每点一下开一扇闸门。配 `light.exit`，机位 `shot('front')`。还回 `{ at, len, X, face }` |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
-| `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上。图在 `tex/*.webp`，**打包可玩版时要一起带上** |
+| `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
 | `landmarks.js` `docomo` `tocho` `tokyoTower` `moriTower` `mitsui` `sompo` `cocoon` | `lit`（0 白天 … 1 夜里，亮多少窗），`air`（远处的空气盖多少，0.8） | 东京一眼认得出的七栋楼，照实物的样子和高度做：代代木带钟的尖塔、都厅双塔、东京塔、六本木森大厦、带大斜撑的黑楼、下摆张开的楼（白壳夹深色楼体，常被说像 PS5）、蚕茧大厦（先放进了新宿，Jerry 还没看过；文件里 `COCOON = false` 就从所有街景里拿掉，别处要放也先看这个开关）。单位是米，原点在地面中心，正面朝 +z，每栋一个网格、不到 7000 个三角形，自己缩放。不带影子。看：陈列室 `?show=landmarks`；单看一栋、和照片比：`?show=building&one=cocoon&turn=0.5` |
 | `streetside.js` | | **新做一条东京的街从这里开始**：地面（柏油、两种铺地、旧标线，干的接楼影，湿的有倒影）、一排排楼 `row`、停着的车 `parked`、这个地方的太阳 `sunOf`、镜头离得多近 `eyeAt`（树冠至少留 18 米）。用法写在文件头，样子看 `shinjuku.js` |
@@ -220,3 +222,6 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 - wide、tele 的镜头站在线后面四十多米：那一段身后不能有横在路上的东西（鸟居、桥、房子），否则会挡住。side 要看清线右前方那一侧的布景。
 - 试一个机位：`bench/?show=town&view={"sky":0.4,"turn":50}`。竖屏已经调过，前方至少看得到三拍。
 
+## 镜头停住不动
+
+`LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 倍数)` 让云在这几拍里跑得快。例子在 `places/day.js`。
