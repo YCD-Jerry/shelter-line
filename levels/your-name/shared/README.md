@@ -177,7 +177,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
 | 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
 | 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |
-| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
+| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去。镜头要掉进去的那一处加 `fill: [x, z, 半径, 1.4]` 把云补实，不然近处看得见又薄又破的边 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
 | 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
