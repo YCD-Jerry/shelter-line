@@ -51,7 +51,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
     lamps.push([m, W.lamp(...Object.values((({ x, z }) => ({ x, z }))(L.bank(m, s * (fm - 0.6)))), { colour: 0xffa050, reach: 6.5, k: 0.85, on: true })]); if (i % 4 === 3) yield;
   }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const m = mesh(g, shining(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), 0.85, 'feastcloth')); m.name = 'stall roofs'; m.userData.hangs = 'between the poles'; W.add(m, o.x, o.z);
-    const f = craft(frame.geo(0.2)), w = craft(wares.geo(0)); f.name = 'stall frames'; w.name = 'wares'; w.castShadow = false; w.userData.hangs = 'on the counters'; W.add(f, o.x, o.z); W.add(w, o.x, o.z); }
+    const f = craft(frame.geo(0.2)), w = craft(wares.geo(0)); f.name = 'stall frames'; w.name = 'wares'; w.castShadow = false; w.userData.hangs = 'on the counters'; W.add(f, o.x, o.z, { solid: true }); W.add(w, o.x, o.z); }
   { const g = new THREE.BoxGeometry(0.36, 0.5, 0.36), im = new THREE.InstancedMesh(g, shining(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: false }), 1.9, 'feastbulb'), bulbs.length), m = new THREE.Matrix4(); im.material.defines = { ...(im.material.defines || {}) };
     bulbs.forEach(([x, y, z, k], i) => { im.setMatrixAt(i, m.makeTranslation(x, y, z)); im.setColorAt(i, c.set([0xffe2b0, 0xffd090, 0xfff0d4][k])); }); im.name = 'festival lanterns'; im.userData.hangs = 'under the roofs'; im.castShadow = false; W.add(im, 0, 0); } yield;
 
