@@ -11,7 +11,8 @@
 // The numbers are read off the still: 54 of its (four times enlarged) points are a metre, so the tree is 20 m high and 32 wide.
 import * as THREE from 'three';
 import { mesh, once, rng, clamp, smooth, lerp, TAU } from 'models/core.js';
-import { Acc, blob, leafMat, barkMat } from 'models/plants.js';
+import { Acc, leafMat, barkMat } from 'models/plants.js';
+import { crown, thrift } from 'models/crown.js';
 import { rockFinish, crackGeo, asRock } from 'models/rocks.js';
 import { carve, plane, body, noise, facets } from 'models/carve.js';
 
@@ -82,21 +83,8 @@ const LIMBS = [[[3.9, 10.2, 0.2], [4.3, 13.6, -0.6], [4.4, 16.6, -0.8]], [[1.6, 
   [[6.0, 6.0, 1.7], [8.5, 6.6, 1.9], [10.6, 7.4, 1.2], [12.4, 8.6, 0.4], [14.6, 9.4, -0.4]], [[5.8, 5.4, 1.2], [8.2, 5.7, 0.2], [10.4, 6.9, -1.0], [12.4, 7.9, -2.2]], [[5.9, 3.75, 2.2], [7.3, 4.05, 2.7], [9.2, 3.9, 2.8], [10.7, 3.0, 2.6], [12.3, 2.3, 2.2], [14.0, 2.35, 1.6], [15.2, 3.0, 1.2]]];
 const FROM = [null, null, null, null, null, [4.35, 5.2, 1.7], [4.2, 4.8, 1.2], [4.0, 3.3, 2.0]], THICK = [0.62, 0.60, 0.50, 0.46, 0.52, 0.36, 0.30, 0.34];
 
-// heaps of small leaves laid over a mass like shingles. The light falls on them as on the mass and on the whole crown, evenly over
-// each: no heap is seen as a card
-function dabs(A, C, R, m, rad, mid, ao, r, light) {
-  const n = Math.round((6 + R * R * 11) * (light ? 0.35 : 1)), o = r() * TAU, X = V(0, 0, 0), Y = V(0, 0, 0), N = V(0, 0, 0), P = V(0, 0, 0), Q = V(0, 0, 0), up = V(0, 1, 0);
-  for (let i = 0; i < n; i++) { const y = 1 - 1.66 * (i + 0.5) / n, a = o + i * 2.39996 + (r() - 0.5) * 0.5, c = Math.sqrt(max(0, 1 - y * y)); N.set(cos(a) * c, y, sin(a) * c); const far = i % 4 === 1 ? 1.10 + 0.22 * r() : 1, B = R * far; P.set(C.x + N.x * B, C.y + (y < 0 ? y * 0.62 : y) * B * 0.70, C.z + N.z * B);        // (one in four stands well out: a twig's end, by which the outline is broken) if (hypot((P.x - m.x) / rad.x, (P.y - m.y) / rad.y, (P.z - m.z) / rad.z) < 0.56) continue;
-    // it stands half away from the mass, so that its ragged edge is what one sees against the next
-    X.crossVectors(up, N); if (X.lengthSq() < 1e-3) X.set(1, 0, 0); X.normalize(); Y.crossVectors(N, X).normalize().multiplyScalar(0.75).addScaledVector(N, (r() - 0.35) * 0.9).normalize(); const w = r() * TAU, S = (1.15 + 0.30 * R) * (0.8 + 0.4 * r()) * (far > 1 ? 0.72 : 1) * (light ? 1.6 : 1), cw = cos(w), sw = sin(w), q = floor(r() * 4), base = A.count;
-    for (const [e, f] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) { const ex = e * cw - f * sw, ey = e * sw + f * cw; Q.set(P.x + (X.x * ex + Y.x * ey) * S, P.y + (X.y * ex + Y.y * ey) * S, P.z + (X.z * ex + Y.z * ey) * S); const l = ao(Q); A.p.push(Q.x, Q.y, Q.z); A.c.push(l, l, l); A.u.push(10 + (q % 2) * 0.5 + (e + 0.5) * 0.5, 10 + floor(q / 2) * 0.5 + (f + 0.5) * 0.5); lean(Q, m, rad, mid, X.clone()).toArray(A.n, A.n.length); }
-    A.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
-}
-// which way a place in the crown faces the light: half as its own mass does, half as the whole crown
-const _m = V(0, 0, 0), lean = (p, m, rad, mid, out) => { out.set((p.x - m.x) / rad.x, (p.y - m.y) / rad.y, (p.z - m.z) / rad.z).normalize(); _m.set((p.x - mid.x) / 14, (p.y - mid.y) / 9, (p.z - mid.z) / 9).normalize(); return out.multiplyScalar(0.62).addScaledVector(_m, 0.38).normalize(); };
-
 const tree = (light) => once('shintaitree' + (light ? 'light' : ''), () => {
-    const r = rng(1207), wood = new Acc(), leaves = new Acc(); wood.light = light;
+    const r = rng(1207), wood = new Acc(); wood.light = light;
     // the trunk: stems grown into one another, down over the end of the stone, and more of them out of its top
     const stems = [[[3.0, -0.8, 3.7], [3.45, 0.4, 3.2], [3.6, 1.8, 2.85], [3.95, 3.4, 2.6], [4.45, 5.0, 2.1], [4.55, 6.4, 1.5], [4.35, 7.8, 0.8], [4.2, 9.0, 0.4]], [[5.1, -0.8, 2.9], [4.35, 0.5, 2.6], [4.05, 1.9, 2.45], [4.35, 3.6, 2.1], [4.85, 5.2, 1.5], [4.7, 6.8, 1.0], [4.5, 8.2, 0.6]], [[4.35, -0.7, 3.9], [3.95, 0.35, 3.45], [3.75, 1.5, 3.1], [3.3, 2.9, 2.95], [3.05, 4.3, 2.75], [3.3, 5.7, 2.4], [3.8, 7.0, 1.7], [4.1, 8.2, 0.8]], [[5.3, -0.7, 0.9], [4.7, 0.7, 0.8], [4.6, 3.0, 0.5], [4.6, 5.4, 0.3], [4.3, 7.8, 0.3]], [[1.4, 6.9, 0.2], [2.4, 7.9, 0.4], [3.4, 8.5, 0.5], [4.2, 9.6, 0.3]], [[2.2, 6.7, -2.4], [2.9, 7.7, -1.4], [3.7, 8.6, -0.3], [4.2, 9.9, 0.0]]];
     stems.forEach((S, i) => limb(wood, S.map(q => V(...q)), (t) => [0.42, 0.37, 0.19, 0.30, 0.46, 0.42][i] * (1 + 0.8 * Math.exp(-t * 9) + 0.10 * t), { n: i < 2 ? 14 : 10, per: 5, rib: 0.16, wind: 0.9, ph: i * 1.7, u: 3 }));
@@ -113,22 +101,13 @@ const tree = (light) => once('shintaitree' + (light ? 'light' : ''), () => {
     // moss on the wood, where it is low and faces up
     for (let i = 0; i < wood.count; i++) { const y = wood.p[i * 3 + 1], m = clamp(smooth((wood.n[i * 3 + 1] - 0.05) / 0.6) * 0.9 + 0.5 * smooth((1.6 - y) / 1.6)) * smooth((9 - y) / 5) * smooth((noise(wood.p[i * 3] * 1.3, y * 1.3, wood.p[i * 3 + 2] * 1.3) - 0.36) / 0.25); wood.c[i * 3] *= 1 - 0.14 * m; wood.c[i * 3 + 1] *= 1 - 0.08 * m; wood.c[i * 3 + 2] *= 1 - 0.44 * m; }
     // the leaves: every mass light on top and dark beneath, all of them darker toward the trunk and on the side away from the light
-    const cards = []; for (const [x, y, z, R] of PADS) { const own = 0.93 + 0.14 * r(), l = at(LEFT, y), h = at(RIGHT, y), cu = (l + h) / 2, hw = max(3, (h - l) / 2);
-      const c = V(x, y, z), rad = V(R * 1.2, R * 0.86, R * 1.2), m = V(x, y - R * 0.2, z), ao = (v) => { const q = (v.y - m.y) / rad.y, deep = clamp(hypot((v.x - cu) / hw, (v.z + 1.2) / min(0.62 * hw + 1, 8.6))); return clamp((0.64 + 0.56 * q) * (0.66 + 0.42 * deep) * (0.88 + 0.22 * clamp((v.y - 5) / 13)) * (1.24 - 0.50 * smooth((v.x + 2) / 13)) * own, 0.34, 1.26); };
-      const bits = [[c, 0.80]]; for (let i = 0, k = R > 1.5 ? 4 : 2; i < k; i++) { const a = i / k * TAU + r() * 1.2, d = R * (0.62 + r() * 0.26); bits.push([V(x + cos(a) * d * 1.1, y - R * (0.02 + r() * 0.24), z + sin(a) * d), 0.42 + r() * 0.16]); }
-      bits.forEach(([q, f], i) => blob(leaves, q, R * f, m, rad, ao, r, 0.68, false, light ? (i ? 2 : 1) : i ? (R > 1.9 ? 1 : 2) : R < 1.9));
-      const n0 = leaves.i.length; bits.forEach(([q, f]) => dabs(leaves, q, R * f, m, rad, V(cu, max(4, y - 3), -1.2), ao, r, light)); cards.push(...leaves.i.splice(n0)); }
-    // shade is cool and the light warm: painted in, whatever the hour does on top of it
-    for (let i = 0; i < leaves.count; i++) { const a = leaves.c[i * 3], s = smooth((0.86 - a) / 0.4), w = smooth((a - 0.9) / 0.3); leaves.c[i * 3] = a * (1 - 0.18 * s + 0.07 * w); leaves.c[i * 3 + 1] = a * (1 - 0.02 * s + 0.02 * w); leaves.c[i * 3 + 2] = a * (1 + 0.16 * s - 0.10 * w); }
-    // (the masses first: its shadow is drawn from them alone, large and quiet, on the crown itself as well)
-    const mass = leaves.i.length; for (const q of cards) leaves.i.push(q);
-    return { wood: wood.geo(), leaves: leaves.geo(true), shade: mass };
+    const cut = (y) => { const l = at(LEFT, y), h = at(RIGHT, y); return [(l + h) / 2, max(3, (h - l) / 2)]; };
+    const C = crown(PADS, { seed: 1, light, span: [14, 9, 9], mid: (x, y) => [cut(y)[0], max(4, y - 3), -1.2], tone: (x, y) => { const [cu, hw] = cut(y), d = min(0.62 * hw + 1, 8.6); return (v) => (0.66 + 0.42 * clamp(hypot((v.x - cu) / hw, (v.z + 1.2) / d))) * (0.88 + 0.22 * clamp((v.y - 5) / 13)) * (1.24 - 0.50 * smooth((v.x + 2) / 13)); } });
+    return { wood: wood.geo(), leaves: C.geo, shade: C.shade };
   });
 // (the leaf's colours are what the sun finds in them: far from white, or the light behind them turns them to neon)
-// its shadow from a part of it
 // (its furrows are all edges: the sky's light in them is kept low, as on stone)
 const BARK = () => once('shintaibark', () => asRock(barkMat(0xb9b2a0).clone()));
-const thrift = (m, count) => { let was = null; m.onBeforeShadow = (r, o, c1, c2, g) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = { start: 0, count }; }; m.onAfterShadow = (r, o, c1, c2, g) => { if (was) { g.drawRange = was; was = null; } }; return m; };
 const LEAF = { summer: [0x5e7d55, 0x4e6e50, 0x708c5e, 0x86996c], autumn: [0xa67c30, 0x8a5a2a, 0xc79638, 0xd6b04c], rain: [0x7c9a8c, 0x6b8c84, 0x8ea996, 0xa2b69c] };
 
 
