@@ -12,9 +12,10 @@ import { ribbon } from 'places/cord.js';
 import { motes } from 'places/air.js';
 import { ring } from 'places/land.js';
 import { OTHERS } from 'engine/two.js';
+import { feast } from './feast.js';
 import { MEET, DARK, SPLIT, FALL, BLANK, OVER } from './level.js';
 
-const DOWN = 80, IN = 144, OUT = 186, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83, HIT = 380;       // into the wood, into the town, out of it again, the town in the dark; the comet: first seen, down
+const DOWN = 80, IN = 144, LANE = 158.5, OUT = 186, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83, HIT = 380;       // into the wood, into the town, out of it again, the town in the dark; the comet: first seen, down
 const FALLS = 1.05;                                                     // the way it comes down, radians round from +x (0.79 is straight ahead)
 
 // the mist on the rim that chapter 2 ends in and this one begins in: the same place and hour, and one sees ten steps of it
@@ -54,7 +55,9 @@ export const PLACES = [
   { id: 'down', from: DOWN, keys: [[DOWN, ...light.festival]],
     *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); comet(W, { come: SEEN, gone: 100, head: [1.0, 0.27], drift: 0.05 }); comet(W, { come: 160, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.19], drift: 0.2 }); } },
   { id: 'feast', from: IN, keys: [[IN, ...light.festival]],
-    *build(W) { yield* town(W, IN, OUT + 2, { time: 'festival', out: CUT }); } },
+    *build(W) { yield* feast(W, IN, LANE + 1, { cut: CUT }); } },
+  { id: 'lane', from: LANE, keys: [[LANE, ...light.festival]],
+    *build(W) { yield* town(W, LANE, OUT + 2, { time: 'festival', out: 'already' }); } },
   { id: 'alone', from: OUT, keys: [[OUT, ...light.hush], [212, ...light.hush], [260, ...light.festival]],
     *build(W) { yield* forest(W, OUT, TOWN, { seed: 5, town: false, clear: [272, 289] }); inHerHand(W); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival], [HIT + 0.5, ...light.festival], [BLANK, ...WHITE]],

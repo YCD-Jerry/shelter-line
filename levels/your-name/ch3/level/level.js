@@ -44,11 +44,14 @@ export const LEVEL = {
 export const VIEWS = [
   { b: 0, turn: 0, tilt: -6, far: 1.05 },
   { b: 10, turn: 0, tilt: 2, far: 1.12, ease: 6 },
-  { b: 32, turn: 0, tilt: -21, far: 1.24, look: 4.8, fov: 6, ease: 6 },      // 1: they meet, the sun behind them
-  { b: 43, turn: 0, tilt: 2, far: 1.16, ease: 7 },
-  { b: 76, turn: 12, tilt: -4, far: 1.2, ease: 7 },                          // 2: the place beside her is empty
-  { b: 88, turn: 0, tilt: -20, far: 1.16, look: 4.4, fov: 8, ease: 8 },      //    and over the wood there is the comet
+  { b: 30.5, turn: 0, tilt: -31, far: 1.05, look: 3.4, fov: 4, ease: 5 },     // 1: they see each other: level with them, the sun straight behind
+  { b: 38, turn: 0, tilt: 2, far: 1.16, ease: 7 },
+  { b: 70.5, turn: 0, tilt: -21, far: 1.2, look: 4.6, fov: 8, ease: 6 },     // 2: the last light, a thin comet, a moon;
+  { b: 76, turn: 8, tilt: -19, far: 1.2, look: 4.4, fov: 8, ease: 5 },       //    and the place beside her is empty
+  { b: 88, turn: 0, tilt: -20, far: 1.16, look: 4.4, fov: 8, ease: 8 },      //    over the wood the comet fills the sky
   { b: 100, turn: 0, tilt: 2, far: 1.08, ease: 9 },
+  { b: 146, turn: 0, tilt: 17, far: 1.45, ease: 7 },                         // (the festival, from above)
+  { b: 160, turn: 0, tilt: 3, far: 1.1, ease: 7 },
   { b: 182, turn: 0, tilt: -21, far: 1.16, look: 4.4, fov: 8, ease: 9 },     // 3: it comes apart
   { b: 194.5, turn: -4, tilt: -10, far: 0.72, ease: 7 },                     // 4: she has fallen: down to her
   { b: 214, turn: 0, tilt: 0, far: 1.02, ease: 16 },
