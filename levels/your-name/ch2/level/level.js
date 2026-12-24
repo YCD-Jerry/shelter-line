@@ -2,7 +2,7 @@
 // there. He drinks what she left, and finds out where her cord came from. (STORY.md)
 // The colour of the line is whose mind it is, the place is whose body: red she, blue he.
 // The beats at which the story turns, up to the last tap (232.75) all of them at the start of a sung line or of the band:
-export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, DOORS: 70, EVENING: 72, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, WOOD: 148, BAND: 164, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
+export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, DOORS: 70, EVENING: 72, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, WOOD: 148, BAND: 164, RIM: 172, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
   // after the song nobody taps, the line goes straight on: PLAN.md section 4, the passage from chapter 2 to 3
   CAVE: 239.2, FALL: 247, TRAIN: 252, ROOM: 264, TOWN: 270, LAST: 277, STOP: 287, END: 288 };
 
@@ -26,7 +26,7 @@ export const HER = { by: 2.6, gives: 257.4, leaves: 260.6 };
 // Moves only where the story turns; in between the camera shows the way
 export const VIEWS = [
   { b: -0.6, turn: 24, tall: 16, sky: 0.36, far: 1.45, fov: 10 },          // out of the door: the town, and the lake, one circle
-  { b: 7, turn: -4, sky: 0.32, far: 1.05, ease: 7 },
+  { b: 8, turn: 2, sky: 0.45, far: 1.05, fov: 2, ease: 7 },
   { b: 17.4, turn: 10, sky: 0.48, far: 1.05, fov: 2, ease: 6 },             // the line turns blue: he, for the first time in her town
   { b: 26, turn: 12, sky: 0.36, far: 1.1, ease: 7 },
   { b: 36, turn: -7, sky: 0.52, far: 1.12, fov: 10, ease: 4.5 },            // 1: her first look at the city: up
@@ -43,11 +43,12 @@ export const VIEWS = [
   { b: 134.2, turn: 12, sky: 0.48, far: 1.1, fov: 4, ease: 2.6 },             // he is here, and it is not
   { b: 141, turn: 38, tall: 30, tilt: -3, far: 2.3, look: 8, fov: 16, ease: 6 },          // 3: the place where the town was: up and round, till one sees two circles, one behind the other
   { b: 152, turn: -10, sky: 0.27, far: 1.0, ease: 8 },                      // into the wood, down behind the line: hard going
-  { b: 169, turn: 40, tall: 26, sky: 0.17, line: 0.6, far: 1.7, fov: 12, ease: 6.5 },    // 4: over the rim: the bowl, and the tree in it
-  { b: 184, turn: 4, sky: 0.38, far: 1.1, ease: 10 },
+  { b: 160, turn: 4, sky: 0.42, far: 1.05, ease: 6 },
+  { b: 177, turn: 40, tall: 26, sky: 0.17, line: 0.6, far: 1.7, fov: 12, ease: 6.5 },    // 4: over the rim: the bowl, and the tree in it
+  { b: 188, turn: -14, sky: 0.46, far: 1.1, fov: 6, ease: 9 },
   { b: 200, turn: 9, sky: 0.34, far: 1.15, fov: 6, ease: 8 },
-  { b: 213, turn: -2, sky: 0.36, far: 1.15, fov: 7, ease: 9 },              // 5: the rock and the tree far ahead in the rain, and nearer with every step; then the way in at its foot
-  { b: 226, turn: -7, sky: 0.31, far: 1.15, fov: 6, ease: 8 },
+  { b: 211, turn: -11, tall: -16, sky: 0.36, far: 1.2, fov: -8, tallFar: 1.0, ease: 9 },              // 5: the rock and the tree far ahead in the rain, and nearer with every step; then the way in at its foot
+  { b: 224, turn: -23, tall: -27, sky: 0.33, far: 1.25, fov: -14, tallFar: 1.0, ease: 10 },
   { b: 234.4, turn: -12, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },          // low over the water: the tree, and the tree in it
   { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
   // the passage: nobody taps, the camera may tell
@@ -55,7 +56,7 @@ export const VIEWS = [
   { b: 246, turn: -38, tilt: -35, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },          // over on his back: what is painted on the roof
   { b: 250, turn: -20, tilt: 16, far: 1.25, look: 0, fov: 14, ease: 3.4 },            // falling: from above, nothing under him
   { b: 254.5, turn: -34, tall: -34, sky: 0.3, far: 0.92, fov: 4, ease: 3.6 },              // the two of them, side by side
-  { b: 258.6, turn: -33, tall: -33, sky: 0.42, far: 0.92, fov: 6, ease: 3 },            // the cord between them, an 8
+  { b: 258.6, turn: -33, tall: -33, sky: 0.42, far: 0.92, tallFar: 1.3, fov: 6, ease: 3 },            // the cord between them, an 8
   { b: 264.5, turn: -39, tall: -36, tilt: -14, far: 0.92, look: 2.2, fov: 6, ease: 3.5 },             // awake: down the length of her room, to the door
   { b: 273.5, turn: 5, sky: 0.36, far: 1.1, fov: 8, ease: 5 },             // the town on the day of the festival, the lake one circle
   { b: 286, turn: -10, tall: -22, tilt: -31, tallTilt: -35, far: 0.86, tallFar: 0.7, look: 3.9, fov: 2, ease: 9 },             // the rim, and far off a cloud: chapter 3 begins with this picture
