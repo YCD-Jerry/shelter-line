@@ -100,11 +100,12 @@ function barkTex(col = 0x6b4a3a) {
 // arrays that become one BufferGeometry (position, normal, uv, color, index)
 const CMAX = 1.35;      // (the leaves' shades run a little over 1: kept in bytes, scaled back in the shader)
 class Acc {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.f = []; }      // (f: the corners of open flowers, nine each)
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.f = []; this.s = []; }      // (f: the corners of open flowers, nine each; s: of sprigs, six each)
   get count() { return this.p.length / 3; }
   geo(small = false) { const g = new THREE.BufferGeometry();
-    if (this.f.length) { const m = this.i.length, n = this.f.length / 9; for (const k of [0, 1, 2]) for (let i = 0; i < n; i++) if ((i % 4 === 0 ? 0 : i % 4 === 2 ? 1 : 2) === k) for (let q = 0; q < 9; q++) this.i.push(this.f[i * 9 + q]);
-      g.userData.crown = { mass: m, all: this.i.length }; this.f = []; }      // (the masses first, then every fourth flower, the ones half way between, the rest: a crown can be drawn in part)
+    const F = this.f.length ? this.f : this.s, u = this.f.length ? 9 : 6;
+    if (F.length) { const m = this.i.length, n = F.length / u; for (const k of [0, 1, 2]) for (let i = 0; i < n; i++) if ((i % 4 === 0 ? 0 : i % 4 === 2 ? 1 : 2) === k) for (let q = 0; q < u; q++) this.i.push(F[i * u + q]);
+      g.userData.crown = { mass: m, all: this.i.length, unit: u }; this.f = []; this.s = []; }      // (the masses first, then every fourth flower or sprig, the ones half way between, the rest: a crown can be drawn in part)
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); if (small) { const n = this.count, N = new Int8Array(n * 4), C = new Uint8Array(n * 4), P = new Uint32Array(this.i); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { N[i * 4 + k] = Math.round(this.n[i * 3 + k] * 127); C[i * 4 + k] = Math.min(255, Math.max(0, Math.round(this.c[i * 3 + k] * 255 / CMAX))); }
       g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); C.fill(255, 0, 0); for (let i = 0; i < n; i++) C[i * 4 + 3] = 255; g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(P, 1)); g.computeBoundingSphere(); return g; }
@@ -178,7 +179,7 @@ function sprigs(A, C, R, mid, rad, aoF, r, sq, n, S) {
     _cn.copy(N).multiplyScalar(0.55).addScaledVector(_n, 0.45).normalize();
     for (const [a1, b1] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { A.p.push(P.x + X.x * a1 * s + Z.x * (b1 - 0.25) * s, P.y + X.y * a1 * s + Z.y * (b1 - 0.25) * s, P.z + X.z * a1 * s + Z.z * (b1 - 0.25) * s);
       A.n.push(_cn.x, _cn.y, _cn.z); A.c.push(al, al, al); A.u.push(10 + u0 + (a1 + 0.5) * 0.5, 10 + v0 + b1 * 0.5); }
-    A.i.push(base, base + 1, base + 2, base, base + 2, base + 3); }
+    A.s.push(base, base + 1, base + 2, base, base + 2, base + 3); }
 }
 // ---------------------------------------------------------------- materials
 const DS_NORMAL = THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '');       // both sides lit as the outside of the crown
@@ -209,7 +210,7 @@ export const barkMat = (col = 0xa07a62) => once('barkMat' + paint(col), () => ne
 // ------------------------------------------------------------------ a broad-leaved tree
 // H: height; spread: crown radius; lean; n limbs; dense: clumps per m^2 of crown; seed picks the shape
 export function broadTreeGeo(seed, o = {}) {
-  const H = o.H || 6, spread = o.spread || H * 0.42, key = 'broad' + seed + ':' + H.toFixed(1) + ':' + spread.toFixed(1) + ':' + (o.style || '') + (o.far ? 'f' : '');
+  const H = o.H || 6, spread = o.spread || H * 0.42, key = 'broad' + seed + ':' + H.toFixed(1) + ':' + spread.toFixed(1) + ':' + (o.style || '') + (o.far ? 'f' + +o.far : '');
   return once(key, () => {
     const r = rngOf(seed * 7919 + 3), wood = new Acc(), leaves = new Acc(), far = !!o.far, limb = (A, p, f, n, per, u, ao) => stemTo(A, p, f, far ? 4 : n, far ? 1 : per, u, ao);      // (far: a plain one for the distance, a sixth of the triangles)
     const style = o.style || 'round';                             // round (oak-like), tall (narrower, higher), weep (cherry: wide, low)
@@ -252,8 +253,8 @@ export function broadTreeGeo(seed, o = {}) {
     const aoL = (v, d) => cl(0.5 + 0.4 * (v.y - mid.y) / Ry + 0.3 * d, 0.36, 1.1);
     // each clump a mass, the twigs reaching into it, gaps between them that let the limbs show
     const weep = style === 'weep', sq = weep ? 0.7 : 0.82;
-    for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep && !far, far);
-    if (!weep) { const r2 = rngOf(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(far ? 0.3 : 1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
+    for (const C of clumps) blob(leaves, C.c, C.R * (weep ? 1.08 : 1), mid, rad, aoL, r, sq, weep && !far, +(o.far || 0));
+    if (!weep) { const r2 = rngOf(seed * 577 + 41), nOf = (C) => 16 + C.R * C.R * 22, thin = Math.min(o.far === 2 ? 0.14 : far ? 0.3 : 1, 4500 / clumps.reduce((n, C) => n + nOf(C), 0));      // (a great tree: fewer, larger sprigs)
       for (const C of clumps) sprigs(leaves, C.c, C.R * 1.04, mid, rad, aoL, r2, sq, Math.round(nOf(C) * thin), (H * 0.055 + C.R * 0.42) / Math.pow(thin, 0.4)); }
     return { wood: wood.geo(), leaves: leaves.geo(true), clumps: clumps.map(C => ({ x: C.c.x, y: C.c.y, z: C.c.z, R: C.R })), H, spread, top: mid.y + Ry };
   });
@@ -284,16 +285,17 @@ export function wildTreeGeo(seed, o = {}) {
   });
 }
 
-// a crown in blossom drawn in part (a flower is three triangles, and a tree has thousands): its shadow is the
-// masses' and one flower in four, and share is how much of the flowers this mesh shows (a double in the water needs
-// only some)
+// a crown drawn in part (a flower is three triangles, a sprig two, and a tree has thousands): its shadow is the masses' and
+// one in four; far from the lens one in two will do, farther off one in four. share: how much of them this mesh shows at
+// most (a double in the water needs only some)
+const BALL = new THREE.Sphere();
 export function lightShade(mesh, share = 1) {
   const c = mesh.geometry.userData.crown; if (!c) return mesh;
-  const upTo = (k) => ({ start: 0, count: c.mass + Math.ceil((c.all - c.mass) / 9 * k) * 9 }), part = upTo(share), shade = upTo(0.25); let was = null;
+  const upTo = (k) => ({ start: 0, count: c.mass + Math.ceil((c.all - c.mass) / c.unit * k) * c.unit }), half = upTo(share / 2), part = upTo(share), shade = upTo(0.25), [near, far] = c.unit === 9 ? [34, 70] : [46, 95]; let was = null;
   const put = (g, q) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };      // (count 0: only being sent to the card)
   mesh.onBeforeShadow = (r, o, c1, c2, g) => put(g, shade); mesh.onAfterShadow = (r, o, c1, c2, g) => back(g);
-  if (share < 1) { mesh.onBeforeRender = (r, s, c1, g) => put(g, part); mesh.onAfterRender = (r, s, c1, g) => back(g); }
-  return mesh;
+  mesh.onBeforeRender = function (r, s, cam, g) { const b = this.isInstancedMesh ? this.boundingSphere : g.boundingSphere; let d = 0; if (b) { BALL.copy(b).applyMatrix4(this.matrixWorld); d = BALL.center.distanceTo(cam.position) - BALL.radius; } const q = d > far && share > 0.25 ? shade : d > near ? half : part; if (q.count < c.all) put(g, q); };
+  mesh.onAfterRender = (r, s, c1, g) => back(g); return mesh;
 }
 
 // ------------------------------------------------------------------ a conifer: whorls of drooping boughs up a straight stem
@@ -444,7 +446,8 @@ export const makeFlowers = model('flowers', { colors: { daisy: [0xffffff, 0xfff1
   for (let i = 0; i < n * 3 + 6; i++) { const a = r() * TAU, d = r() * 0.22, L = kind === 'tulip' ? 0.35 + r() * 0.2 : 0.2 + r() * 0.3, e = 0.35 + r() * 0.5, x = cos(a) * d, z = sin(a) * d; S.strip([[x, 0, z], [x + cos(a) * L * 0.45 * e, L * 0.6, z + sin(a) * L * 0.45 * e], [x + cos(a) * L * e, L * 0.85, z + sin(a) * L * e]], t => (kind === 'tulip' ? 0.042 : 0.026) * sin(PI * min(1, 0.25 + 0.75 * t)), [-sin(a), 0, cos(a)], 0x4d7f36, r() < 0.5 ? 0x86bb55 : 0x6fa648); }
   const heads = crowd(K.geo(), petalMat(), n, (i) => paint(K.c[i % K.c.length])), eyes = K.heart ? crowd(heartGeo(), heartMat(), n) : null, q = new THREE.Matrix4();
   const set = (k) => { at.forEach((f, i) => { const e = ease.back(clamp((k * 1.3 - f.dl))), w = K.tall ? lerp(0.55, 1, e) : lerp(0.24, 1, e), t = K.tall ? lerp(0.96, 1, e) : lerp(1.7, 1, min(1, e)); heads.setMatrixAt(i, q.copy(f.m).multiply(place(0, 0, 0, 0, 0.7 * e, 0, w * f.s, t * f.s, w * f.s))); if (eyes) eyes.setMatrixAt(i, q.copy(f.m).multiply(place(0, 0.018, 0, 0, 0, 0, K.heart * f.s * lerp(0.4, 1, min(1, e))))); }); heads.instanceMatrix.needsUpdate = true; if (eyes) eyes.instanceMatrix.needsUpdate = true; };
-  set(st.open ? 1 : 0); heads.frustumCulled = false; if (eyes) eyes.frustumCulled = false; const g = holder(mesh(S.geo(), strips([0.05, 1.2])), heads); if (eyes) g.add(eyes);
+  set(st.open ? 1 : 0); for (const m of [heads, eyes]) if (m) m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.6);      // (they stir a little: a ball that holds them open and shut)
+  const g = holder(mesh(S.geo(), strips([0.05, 1.2])), heads); if (eyes) g.add(eyes);
   return { g, react() { if (st.open) return shiver(g, 0.06); st.open = true; tween(0.7, set); } }; });
 
 // ---- by the water

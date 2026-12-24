@@ -21,7 +21,7 @@ import { way } from './way.js';
 import { groundMat } from '../engine/ground.js';
 import { towers } from './city.js';
 import { motes } from './air.js';
-import { makeCherry, makeBareTree } from 'models/plants.js';
+import { makeCherry, makeBareTree, lightShade } from 'models/plants.js';
 import { P, START, MPB, posAt } from '../engine/path.js';
 
 // metres. HALF: from the middle to the inside of a wall; ROOM: what the line needs from the middle of its way to a wall that
@@ -145,7 +145,7 @@ function* train(W, C, K, { from = [0, 0], seat, stripe, sway, glass, day, exit }
   const put = (geo, mat, list, name, { shadow = true, solid = false } = {}) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach(([c, m], i) => im.setMatrixAt(i, m ? M.multiplyMatrices(car[c].m, m) : car[c].m)); im.castShadow = shadow; im.receiveShadow = true; im.name = name; im.computeBoundingSphere(); W.add(im); if (hers) im.frustumCulled = false; else if (solid) W.solids.add(im, W.cur, { fix: true }); G.push([im, list]); return im; };
   const all = car.map((_, i) => [i, null]), u = { band: { value: new THREE.Color(stripe) }, LONG: { value: long } }, wall = painted('wall', WALL, { uniforms: u }), floor = painted('floor', FLOOR, { uniforms: u, ground: true }), kit = craft(new THREE.BufferGeometry()).material;
   put(shell(long), wall, all, 'car wall', { solid: true }); put(once('car floor' + long.toFixed(2), () => new THREE.PlaneGeometry(HALF * 2 + 0.1, long).rotateX(-PI / 2)), floor, all, 'car floor', { shadow: false }); yield;
-  const last = all.slice(-1), rest = all.slice(0, -1), wide = HALF - 1.2; if (rest.length) put(fittings(long, [wide, wide]), kit, rest, 'car fittings', { solid: true }); put(fittings(long, [exit ? 4.3 : hers ? 0.02 : wide, wide]), kit, last, 'car fittings', { solid: true }); yield;
+  const last = all.slice(-1), rest = all.slice(0, -1), wide = HALF - 0.6; if (rest.length) put(fittings(long, [wide, wide]), kit, rest, 'car fittings', { solid: true }); put(fittings(long, [exit ? 4.3 : hers ? 0.02 : wide, wide]), kit, last, 'car fittings', { solid: true }); yield;
   put(noticeGeo(long), NOTICE(), all, 'car notice', { shadow: false }); const pane = put(glassGeo(long), glass, all, 'car glass', { shadow: false }); pane.renderOrder = 2;
   put(strapGeo(long), once('car strap mat', () => { const t = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); t.onBeforeCompile = (s) => { s.uniforms.sway = sway; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 sway;').replace('#include <begin_vertex>', `#include <begin_vertex>\n { float h = max(0.0, ${(PIPE - 0.1).toFixed(2)} - position.y), a = sway.x * sin(sway.y + position.z * 0.11) + 0.045 * sin(sway.z + position.z * 0.05); transformed.x += h * sin(a); transformed.y += h * (1.0 - cos(a)); }`); }; t.customProgramCacheKey = () => 'car strap'; return t; }), all, 'straps', { shadow: false });
   { const lamp = once('car lamp' + day, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(...(day ? [1.25, 1.22, 1.12] : [2.4, 2.1, 1.7])) })); put(once('car lamps' + long.toFixed(2), () => join([box(0.13, 0.05, long - 0.6, 0.01).clone().translate(HALF - 0.6, 3.95, 0)])), lamp, all, 'car lamps', { shadow: false }); } yield;
@@ -185,7 +185,7 @@ function mast() {
 // what stands along the track and is passed again and again: list [s, r, y, turn, size]
 function passing(W, K, model, list, name, S) {
   const own = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), z = new THREE.Vector3(); model.updateMatrixWorld(true);
-  model.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; W.add(im); own.push([im, o.matrixWorld.clone()]); });
+  model.traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, list.length); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; lightShade(im, 0.5); W.add(im); own.push([im, o.matrixWorld.clone()]); });
   return (head) => { list.forEach(([s, r, y, a, k], i) => { const u = (((s - go.value - head) % S) + S) % S - 48 + head, p = K.at(u, r); M.compose(v.set(p.x, y, p.z), Q.setFromAxisAngle(up, p.ry + a), z.setScalar(k)); for (const [im, m] of own) { im.setMatrixAt(i, own.length > 1 || m ? new THREE.Matrix4().multiplyMatrices(M, m) : M); } }); for (const [im] of own) im.instanceMatrix.needsUpdate = true; };
 }
 // after dark: the lamps of the city drawn out into streaks, faster the nearer they are
@@ -224,7 +224,7 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
   // ---- outside
   yard(W, K, far, day); const go1 = [], r = rng(31), S = 190;
   { const T0 = Array.from({ length: 16 }, (_, i) => [(i >> 1) / 8 * S, i % 2 ? far + 10.6 : -10.6, BED, i % 2 ? PI : 0, 1]); go1.push(passing(W, K, mast(), T0, 'mast going by', S)); }
-  if (day) { const T0 = []; for (let i = 0; i < 56; i++) { const s = i % 2 ? 1 : -1, d = 23.5 + 26 * r() ** 1.5; T0.push([(i + r() * 0.7) / 56 * S, s < 0 ? -d : far + d, 2.9 + (d - 20) * 0.02, r() * 6.28, 0.95 + r() * 0.5]); } for (const [seed, k] of [[1, 0], [3, 1]]) go1.push(passing(W, K, bloom ? makeCherry({ seed, far: true }) : makeBareTree({ seed, height: 5.6 }), T0.filter((_, i) => (i >> 1) % 2 === k), 'tree going by', S)); } else go1.push(night(W, K, -11, far + 11));
+  if (day) { const T0 = []; for (let i = 0; i < 56; i++) { const s = i % 2 ? 1 : -1, d = 23.5 + 26 * r() ** 1.5; T0.push([(i + r() * 0.7) / 56 * S, s < 0 ? -d : far + d, 2.9 + (d - 20) * 0.02, r() * 6.28, 0.95 + r() * 0.5]); } for (const [seed, k] of [[1, 0], [3, 1]]) go1.push(passing(W, K, bloom ? makeCherry({ seed, far: 2 }) : makeBareTree({ seed, height: 5.6 }), T0.filter((_, i) => (i >> 1) % 2 === k), 'tree going by', S)); } else go1.push(night(W, K, -11, far + 11));
   yield;
   { const q = rng(5), T0 = []; for (const [q0, step, lo, hi] of [[58, 17, 10, 26], [78, 20, 18, 46], [108, 25, 30, 84]]) for (const s of [-1, 1]) for (let u = -40; u < K.len + 130; u += step * (0.8 + q() * 0.4)) { const w = 11 + q() * 7, p = K.at(u, far / 2 + s * (q0 + q() * 7)); T0.push([p.x, p.z, w, w * (0.8 + q() * 0.4), lo + (hi - lo) * Math.pow(q(), 1.6), p.ry, 2]); } for (let i = 0; i < 30; i++) { const p = K.at(K.len + 118 + q() * 90, (q() - 0.5) * 210); T0.push([p.x, p.z, 13 + q() * 9, 13 + q() * 9, 18 + q() * 56, p.ry, -2]); } towers(W, T0, { lit: day ? 0.03 : 0.24, tone: day ? 1 : 0.34, seed: 61, name: 'city outside', shadow: false }); } yield;
   // ---- the door at the far end, and the platform that comes up to it
