@@ -23,18 +23,18 @@ const parquet = () => once('library floor', () => { const r = rng(5), t = tileTe
   return new THREE.MeshStandardMaterial({ map: t, color: 0xb09c96, roughness: 0.42, metalness: 0 }); });
 
 // ---- one bay of shelves, w wide and h high, its foot at 0, its face at z = 0 looking to +z; and where its books stand
-function shelf(w, h, rows, seed) {
+export function shelf(w, h, rows, seed) {
   const k = new Kit(seed), D = 0.9; k.add(box(w, h, 0.1, 0.02), 0x3c2417, WOOD, 0, h / 2, -D, { v: 0 }); for (const s of [-1, 1]) { k.add(box(0.26, h, D + 0.1, 0.03), OAK, WOOD, s * (w / 2 - 0.13), h / 2, -D / 2); k.add(box(0.36, h, 0.14, 0.04), PALE, WOOD, s * (w / 2 - 0.13), h / 2, 0.05); }
   const step = (h - 1.1) / rows, B = [], r = rng(seed * 13); for (let i = 0; i <= rows; i++) k.add(box(w - 0.4, 0.1, D, 0.02), OAK, WOOD, 0, 0.55 + i * step, -D / 2); k.add(box(w, 0.55, D + 0.16, 0.04), DARK, WOOD, 0, 0.27, -D / 2); k.add(box(w + 0.1, 0.34, D + 0.4, 0.06), PALE, WOOD, 0, h - 0.17, -D / 2 + 0.06); k.add(box(w, 0.16, D + 0.2, 0.04), OAK, WOOD, 0, h - 0.42, -D / 2 + 0.03);
   for (let i = 0; i < rows; i++) { const y = 0.6 + i * step; for (let x = -w / 2 + 0.34; x < w / 2 - 0.5;) { if (r() < 0.05) { x += 0.3 + r() * 0.7; continue; } const run = 1 + Math.floor(r() * 5), c = Math.floor(r() * SPINES.length), b = 0.13 + r() * 0.13, t = step * (0.62 + r() * 0.22); for (let j = 0; j < run && x < w / 2 - 0.42; j++) { const lean = r() < 0.05 ? 0.16 : 0, H = t * (run > 2 ? 1 : 0.9 + r() * 0.2); B.push([x + b / 2, y + H / 2, -0.42, b * 0.94, H, lean, SPINES[run > 2 ? c : Math.floor(r() * SPINES.length)]]); x += b + (lean ? 0.12 : 0.004); } } }
   return { g: k.geo(0.2), B };
 }
-const spine = () => once('library book', () => { const g = new THREE.BufferGeometry(), P = [], N = [], I = [], C = []; const q = (a, b, c, d, n, k = 1) => { const o = P.length / 3; for (const v of [a, b, c, d]) { P.push(...v); N.push(...n); C.push(k, k, k); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+export const spine = () => once('library book', () => { const g = new THREE.BufferGeometry(), P = [], N = [], I = [], C = []; const q = (a, b, c, d, n, k = 1) => { const o = P.length / 3; for (const v of [a, b, c, d]) { P.push(...v); N.push(...n); C.push(k, k, k); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const x = 0.5, y = 0.5, z = 0.34; for (const [y0, y1, k] of [[-y, 0.16, 1], [0.16, 0.24, 1.9], [0.24, y, 1]]) q([-x, y0, z], [x, y0, z], [x, y1, z], [-x, y1, z], [0, 0.1, 0.99], k); q([-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z], [0, 1, 0], 1.3); q([x, -y, z], [x, -y, -z], [x, y, -z], [x, y, z], [1, 0, 0], 0.8); q([-x, -y, -z], [-x, -y, z], [-x, y, z], [-x, y, -z], [-1, 0, 0], 0.8);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; });
 
 // ---- a tall window with a round head: a stone frame, thin bars. The wall round it is what throws the long pieces of light on the floor
-function windowWall(w, h) {
+export function windowWall(w, h) {
   const g = new THREE.Group(), W2 = 2.25, top = h - 3.4, s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); const o = new THREE.Path(); o.moveTo(-W2, 1.5); o.lineTo(-W2, top); o.absarc(0, top, W2, PI, 0, true); o.lineTo(W2, 1.5); o.lineTo(-W2, 1.5); s.holes.push(o);
   const wall = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.7, bevelEnabled: false, curveSegments: 16 }).translate(0, 0, -0.7), new THREE.MeshStandardMaterial({ color: 0xe6d6bf, roughness: 0.95 })); wall.receiveShadow = wall.castShadow = true; g.add(wall);
   const k = new Kit(4); for (const e of [-1, 1]) k.add(box(0.34, top - 1.4, 0.3, 0.04), 0xf3e8d4, FLAT, e * (W2 + 0.1), (top + 1.5) / 2, 0.08); k.add(new THREE.TorusGeometry(W2 + 0.1, 0.17, 6, 20, PI), 0xf3e8d4, FLAT, 0, top, 0.08); k.add(box(W2 * 2 + 0.9, 0.3, 0.7, 0.05), 0xf3e8d4, FLAT, 0, 1.4, 0.2); k.add(box(w, 1.25, 0.24, 0.05), OAK, WOOD, 0, 0.62, 0.06);

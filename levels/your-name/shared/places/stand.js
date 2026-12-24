@@ -24,3 +24,9 @@ export function stand(W, o, { b, x = 0.8, head = 0.2, foot = 0.95, face = 'away'
   const way = typeof face === 'number' ? face * Math.PI / 180 : { away: 0, left: Math.PI / 2, right: -Math.PI / 2, here: Math.PI }[face];
   o.scale.setScalar(s); W.add(o, X, Z, { y: g, ry: Math.atan2(f[0], f[2]) + way }); o.userData.stands = { b, x, s, gap }; return o;
 }
+
+// where a place in the world stands in the picture of beat b: [x, y] as above, for a wide screen (tall: a phone held upright)
+export function seen(b, X, Y, Z, tall = false) {
+  const c = poseAt(focusAt(b, tall), 0, b, tall), d = [c.t[0] - c.p[0], c.t[1] - c.p[1], c.t[2] - c.p[2]], l = Math.hypot(...d), f = d.map(v => v / l), h = Math.hypot(f[0], f[2]), T = Math.tan(c.fov * Math.PI / 360);
+  const q = [X - c.p[0], Y - c.p[1], Z - c.p[2]], z = q[0] * f[0] + q[1] * f[1] + q[2] * f[2]; return [0.5 + (q[0] * -f[2] + q[2] * f[0]) / h / z / T / (tall ? 0.924 : 32 / 9), 0.5 - (-q[0] * f[1] * f[0] / h + q[1] * h - q[2] * f[1] * f[2] / h) / z / T / 2, z];
+}

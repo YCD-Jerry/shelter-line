@@ -205,7 +205,7 @@ function night(W, K, inner, outer, headOf) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'lamps going by'; o.renderOrder = 3; W.add(o); return (head) => { const p = K.at(head); u.at.value.set(p.x, p.z, Math.sin(p.ry), Math.cos(p.ry)); };
 }
 
-export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, bloom = true } = {}) {
+export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, bloom = true, dazzle = 1 } = {}) {
   const day = time !== 'evening', BY = beside || 0, far = BY / S2, out = open === null ? B1 + 6 : open + 0.7, C = lay(B0 - 7, out, open !== null), K = track(C), sOf = (b) => { const p = posAt(Math.max(START, b)); return K.near(p.x, p.z); };
   const sw = held({ v: new THREE.Vector3(0, 0, 0) }), sway = { value: sw.v }, heads = []; for (let b = B0 - 3; b <= B1 + 3; b += 0.25) heads.push(sOf(b)); for (let i = 1; i < heads.length; i++) heads[i] = Math.max(heads[i], heads[i - 1]);
   const headAt = (b) => { const t = clamp((b - B0 + 3) * 4, 0, heads.length - 1.001), i = Math.floor(t); return heads[i] + (heads[i + 1] - heads[i]) * (t - i); };
@@ -244,6 +244,6 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
   const air = motes(W, { colour: day ? 0xffe0b0 : 0xffd0a0, seed: 8, size: 0.09, op: 0.5, n: 60, drift: [-0.4, 0.05, -0.4], up: 3 });
   for (const q of corners(B0 + 0.4, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffd8a0, power: 0.6, y: 0.05 }), o2 = beside && q.beat < part && ring(W, q.x - BY, q.z + BY, { R: 6, colour: 0xffd8a0, power: 0.6, y: 0.05 }), l = W.lamp(q.x, q.z, { colour: 0xffc890, reach: 6, k: day ? 0.22 : 0.5 }); W.onTap(q.beat, () => { o.go(); if (o2) o2.go(); l.light(0.4); air.burst(q.x, 0.5, q.z, 10); const s0 = sw.v.x; tween(1.6, t => { sw.v.x = Math.max(s0 * (1 - t), 0.36 * (1 - t) ** 2); sw.v.y = t * 9.5; }); }); }
   // ---- they see each other: the light starts at the panes between them and runs out along both trains
-  if (see !== null) { W.at(see - 0.3, () => tween(3.0, (t) => { const k = (1 - t) ** 1.5; for (const g of [mine, hers]) { g.wave.value = t >= 1 ? -99 : 90 * smooth(Math.min(1, t * 2.4)); g.k.value = 0.10 + 0.8 * k * smooth(Math.min(1, t * 6)); if (t >= 1) g.k.value = 0.10; } })); const s = posAt(see), big = ring(W, s.x - BY / 2, s.z + BY / 2, { R: 22, colour: 0xfff0dc, power: 0.9, y: 0.07, secs: 2.6 }); W.at(see, () => { big.go(); air.burst(s.x, 1, s.z, 60); if (beside) air.burst(s.x - BY, 1, s.z + BY, 60); }); }
+  if (see !== null) { W.at(see - 0.3, () => tween(3.0, (t) => { const k = (1 - t) ** 1.5; for (const g of [mine, hers]) { g.wave.value = t >= 1 || dazzle < 1 ? -99 : 90 * smooth(Math.min(1, t * 2.4)); g.k.value = 0.10 + 0.8 * dazzle * k * smooth(Math.min(1, t * 6)); if (t >= 1) g.k.value = 0.10; } })); const s = posAt(see), big = ring(W, s.x - BY / 2, s.z + BY / 2, { R: 22, colour: 0xfff0dc, power: 0.9, y: 0.07, secs: 2.6 }); W.at(see, () => { big.go(); air.burst(s.x, 1, s.z, 60); if (beside) air.burst(s.x - BY, 1, s.z + BY, 60); }); }
   return { at: K.at, sOf, slip };
 }
