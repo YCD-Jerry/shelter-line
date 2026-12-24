@@ -69,7 +69,8 @@ export const VIEWS = [
   { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // into the dark town
   { b: 376, ease: 7, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
   { b: 386, ease: 8, ...shot('follow', { turn: -22, sky: 0.42, far: 1.1 }) },                                               // and she runs along it
-  { b: 414, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
+  { b: 397, ease: 8, sky: 0.36, turn: 28, tall: 26, tallSky: 0.36, far: 2.5, tallFar: 2.1, line: 0.86, tallLine: 0.8, fov: 12 },          // from high up the slope: the whole round lake, the town, and her small light in it
+  { b: 412, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
   { b: 428, ease: 8, ...shot('low', { turn: -8, line: 0.8, far: 1 }) },                            // from below, up the long way
   { b: 442, ease: 9, sky: 0.42, turn: 20, far: 1.45, fov: -20, line: 0.84 },                           // straight at the door: red light, and she before it
   { b: 459, ease: 2, sky: 0.46, turn: 92, far: 1.4, fov: 6 },                                     // and where it comes down
