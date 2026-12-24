@@ -26,6 +26,7 @@ function her(posAt, MPB) {
 export const HER = { by: 2.6, gives: 257.4, leaves: 260.6 };
 
 // Moves only where the story turns; in between the camera shows the way
+const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   { b: -0.4, ...shot('low', { turn: -4, tall: -4, sky: 0.6, tallLine: 0.74, far: 0.95, fov: 14 }) },            // under the gate, the head put back; the day goes over it
@@ -33,22 +34,21 @@ export const VIEWS = [
   { b: 18.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
   { b: 46, ...shot('side', { turn: 38 }), ease: 5 },
-  { b: 60.5, ...shot('wide', { turn: -6 }), ease: 5.5 },                                       // down the length of the platform, a train on either side, the cord from one to the other
-  { b: 76, ...shot('tele', { sky: 0.44 }), ease: 6 },
-  { b: 90.5, ...shot('wide', { turn: 6, far: 1.6 }), ease: 5 },                                                       // home, red, the light in the sky
-  { b: 100.6, ...shot('low', { turn: 0, sky: 0.52 }), ease: 4 },                               // the comet at the end of the street
-  { b: 111, ...shot('tele'), ease: 6 },                                                        // the tree on its rock, gold
+  { b: 59, ...shot('side'), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
+  { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
+  // the refrain, from day to day: her lake and his city, always the same shot
+  { b: 89, ...PAIR, ease: 4 }, { b: 107, ...PAIR },
+  { b: 111, ...shot('brink'), ease: 3.6 },                                                     // the whole of the bowl, once
   { b: 118.5, turn: -4, sky: 0.26, far: 1.15, fov: 6, ease: 5 },                               // arriving at the rock; seen as it will be seen again at 226
   { b: 125, ...shot('above', { far: 1.4 }), ease: 4 },                                         // the feast from over the lanterns
   { b: 130.4, turn: -24, tall: -20, sky: 0.56, far: 1.3, fov: 10, ease: 3.8 },                 // the music stops: up, to the comet
-  { b: 134.6, ...shot('side', { turn: 30 }), ease: 2.8 },                                      // he is here, and it is not
-  { b: 141, turn: 38, tall: 30, tilt: -3, far: 2.3, look: 8, fov: 16, ease: 6 },               // the place where the town was: up and round, till one sees two circles, one behind the other
-  { b: 152, ...shot('follow', { turn: -10, sky: 0.3, far: 1 }), ease: 8 },
-  { b: 160.4, ...shot('side', { turn: 40 }), ease: 6 },                                        // he runs, and the trunks go by
-  { b: 177, ...shot('wide'), ease: 7 },                                                        // over the rim
-  { b: 188.4, ...shot('low', { turn: -14 }), ease: 8 },
-  { b: 202, ...shot('above'), ease: 7 },                                                       // flowers in the rain
-  { b: 213, ...shot('tele', { turn: -20, tall: -18 }), ease: 7 },                                                        // the tree, straight ahead
+  { b: 136.5, ...shot('bridge'), ease: 4 },                                                    // alone, small, and nobody answers
+  { b: 153, ...shot('follow', { turn: -6, sky: 0.4 }), ease: 5 },                              // the way she went to school, and nothing on it
+  { b: 163, turn: 38, tall: 30, tilt: -3, far: 2.3, look: 8, fov: 16, ease: 8 },               // slowly up, till one sees two circles, one behind the other
+  { b: 177, ...shot('low', { turn: -8, sky: 0.46 }), ease: 6 },                                // into the wood, close behind him
+  { b: 187, ...shot('side', { turn: 40 }), ease: 6 },
+  { b: 200, ...shot('brink'), ease: 5 },                                                       // the same bowl, the same shot, in the rain
+  { b: 211.5, ...shot('tele', { turn: -20, tall: -18 }), ease: 6 },                            // the tree, straight ahead
   { b: 226, turn: -23, tall: -27, sky: 0.33, far: 1.25, fov: -14, tallFar: 1.0, ease: 8 },
   { b: 234.4, turn: -12, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },                   // low over the water: the tree, and the tree in it
   { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
