@@ -34,7 +34,7 @@ export const VIEWS = [
   { b: 94.9, ...IN, sky: 0.46, turn: 6, tall: 2, line: 0.82, tallLine: 0.72, ease: 2.2 },
   { b: 102.6, ...LOOKUP, sky: 0.72, turn: -2, tall: -2, ease: 2.6 },
   { b: 107, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallFar: 1.2, ease: 2 },
-  { b: 111.2, sky: 0.36, turn: -20, tall: -13, far: 2.3, fov: 4, line: 0.74, tallSky: 0.36, tallFar: 1.7, ease: 2.2 },
+  { b: 111.2, sky: 0.15, turn: -16, tall: 6, far: 2.0, fov: 4, line: 0.86, tallSky: 0.2, tallFar: 1.6, ease: 2.2 },
   { b: 115, ...LOOKUP, sky: 0.72, turn: 0, tall: 0, ease: 2.4 },
   { b: 121, ...EYE, sky: 0.52, turn: 30, tall: 12, ease: 3 },
   { b: 132, sky: 0.46, turn: 0, tall: 0, far: 1.3, fov: 4, line: 0.84, tallSky: 0.42, tallFar: 1.1, ease: 1.8 },       // his balcony ...
