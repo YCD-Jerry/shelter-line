@@ -1,8 +1,11 @@
 // What stands in a Tokyo street besides houses: traffic lights on long arms, lamps with banners, rails along the kerb, cars, machines
 // that sell drinks, boxes, bicycles, wires overhead. Twice life size like the people; each looks toward +z.
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, rod, once, tube, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, box as soft, rod, once, tube, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+
 import { Skin, WIDE, TALL, PLAIN, LOUVRE } from './cityskin.js';
+// what is smaller than a hand has no rounded edge: a quarter of the triangles, and nobody sees it
+const box = (w, h, d, r = 0.03) => r <= 0.02 || Math.max(w, h, d) < 0.5 ? once(`plain${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)) : soft(w, h, d, r);
 
 const PI = Math.PI, { max, min } = Math, cyl = (r0, r1, h, n = 12) => once(`sk${r0},${r1},${h},${n}`, () => new THREE.CylinderGeometry(r0, r1, h, n)), DARK = 0x3b3430;
 // ---------------------------------------------------------------- traffic lights
