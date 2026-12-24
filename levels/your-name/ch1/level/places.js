@@ -18,7 +18,8 @@ import { hands } from './p_hands.js';
 import { home } from './p_home.js';
 import { door as gate } from 'places/door.js';
 import { Color } from 'three';
-import { smooth, corners, ring } from 'places/land.js';
+import { smooth, corners } from 'places/land.js';
+import { stretch } from './stretch.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
 import { way } from 'places/way.js';
 import * as who from './people.js';
@@ -68,7 +69,7 @@ export const PLACES = [
   { id: 'empty', from: 42.7, early: 1, *build(W) { who.lookingRound(W); who.backToBack(W); who.running(W); yield* empty(W, 42.7, 74.6, { crowd: [[43.5, 56.6], [72.6, 75]], room: 3.0 }); }, frontColour: 0xffffff, keys: [[42.7, VOID, VOIDF], [55.5, VOID, VOIDF], [58.5, CORD, VOIDF], [70, CORD, VOIDF], [72, VIOLET, VOIDF]] },
   { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, light.noon[1]]] },
   { id: 'bridge', from: 80.6, early: 1, *build(W) { yield* footbridge(W, 80.6, 88, { time: 'dusk' }); }, frontColour: 0xffc098, keys: [[80.6, ...light.bridgeDusk]] },
-  { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, 91.4, { from: -8.6, to: 6.4 }); yield; for (const q of corners(88, 94.4)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffe2ac, power: 0.3 }); W.onTap(q.beat, () => { o.go(); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
+  { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3, inlay: false }); const k = loom(W, 91.4, { from: -8.6, to: 6.4 }); const lit = stretch(W, 88, 94.4, { colour: 0xfff6dc, power: 0.8 }); yield; for (const q of corners(88, 94.4)) { W.onTap(q.beat, () => { lit.go(q); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
   { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, keys: [[94.4, DANCE, light.festival[1]]] },
   { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5 }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 103.4, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, HILLNIGHT, light.festival[1]]] },
   { id: 'beams', from: 105.6, early: 1, *build(W) { yield* deck(W, 105.6, 109.6, { ringC: 0xffc8d0 }); yield* cityBelow(W, lookout(105.6, 109.6), { seed: 9, clusters: [[-0.26, 300, 3], [0.24, 290, 3], [-0.5, 430, 6], [0.02, 520, 7], [0.55, 430, 6]], iron: [0.06, 420] }); }, frontColour: 0xffe0e4, keys: [[105.6, BEAMS, { ...light.spring[1], leak: 0 }]] },

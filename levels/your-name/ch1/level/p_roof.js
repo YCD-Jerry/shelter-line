@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { Kit, craft, mesh, box, rbox, tube, once, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
-import { corners, ring, posAt, rng, lerp, PI, TAU } from 'places/land.js';
+import { corners, posAt, rng, lerp, PI, TAU } from 'places/land.js';
+import { stretch } from './stretch.js';
 import { towers, wires, PAVING } from 'places/city.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 // The roof itself: every square of it that has the way nearer than `room` metres. The outline comes out in steps, as houses
@@ -41,7 +41,7 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   { const g = new THREE.InstancedMesh(once('roofcell', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), groundMat(ROOF, { colour: 0x6d7689, name: 'roof' }), R.cells.length), m = new THREE.Matrix4(); R.cells.forEach(([x, z], i) => g.setMatrixAt(i, m.makeScale(C, 1, C).setPosition(x, 0, z))); g.receiveShadow = true; g.name = 'roof'; g.computeBoundingSphere(); W.add(g); }
   { const g = new THREE.InstancedMesh(once('roofwall', () => new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0)), new THREE.MeshStandardMaterial({ color: 0x4a5266, roughness: 0.9 }), R.edges.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); R.edges.forEach((e, i) => g.setMatrixAt(i, m.compose(new THREE.Vector3(e.x, 0, e.z), q.setFromAxisAngle(up, e.ry), new THREE.Vector3(C, 40, 1)))); g.name = 'house below'; g.computeBoundingSphere(); W.add(g); }
   for (const o of W.many(railing(C), R.edges.map(e => [e.x, 0, e.z, e.ry]))) o.userData.hard = { name: 'the railing', y: 1 };
-  way(W, B0, B1 + 1, { kind: 'stone', tint: 0x7f8aa2, line: 0xd2def4, glow: 0.12 }); yield;
+  way(W, B0, B1 + 1, { kind: 'stone', tint: 0x7f8aa2, line: 0xd2def4, glow: 0.12, inlay: false }); yield;
   // ---- the hut on the right of the way, tubs and boxes with green along the railing on the left
   { const spots = [[door, 13.5], [door, 15], [door + 1, 14], [door - 1, 15], [door + 2, 15.5]]; for (const [b, s] of spots) { const p = W.side(b, 3, s); if (W.gap(p.x, p.z) > 6.4) { W.add(hut(), p.x, p.z, { ry: -PI * 0.28, solid: true }); break; } } }
   { const tub = () => { const k = new Kit(5); k.add(rbox(1.5, 0.7, 0.8, 0.05), 0x5b5148, FLAT, 0, 0.35, 0); return craft(k.geo(0)); }, tubs = [], green = [], E = R.edges.filter(() => r() < 0.34); for (const e of E) for (let i = 0; i < 3; i++) { const u = (r() - 0.5) * C * 0.8, x = e.x + Math.cos(e.ry) * u - Math.sin(e.ry) * 0.9, z = e.z - Math.sin(e.ry) * u - Math.cos(e.ry) * 0.9; if (W.gap(x, z) < 2.7 || !W.clear(x, z, { hw: 0.9, H: 2 })) continue; tubs.push([x, 0, z, e.ry]); green.push([x, 0.55, z, r() * TAU, 0.42 + r() * 0.24]); } W.many(tub(), tubs); W.many(M.makeBush({ seed: 2 }), green); } yield;
@@ -63,8 +63,8 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   // wires from the aerials to the next house
   { const p = W.side(door, 3, 14), q = W.side(door - 4, 12, -34); W.add(wires([[[p.x, 9, p.z], [q.x, 6, q.z]], [[p.x, 8.2, p.z], [q.x + 3, 5.4, q.z]]], { colour: 0x1a2030 }), 0, 0); }
   // ---- the answers: rings of cold light on the roof, sparks go up; whenever a corner lies near the railing it rings along it
-  const air = motes(W, { colour: 0xa8dcff, seed: 4, size: 0.09, op: 0.8, drift: [0.3, 0.25, 0.2] });
-  for (const q of corners(B0 + 0.1, B1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0x8ad0ff, power: 0.9 }), p = q.ahead(2.2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 14); }); }
+  const lit = stretch(W, B0, B1, { colour: 0xc8ecff, power: 0.85 });
+  for (const q of corners(B0 + 0.1, B1)) { W.onTap(q.beat, () => lit.go(q)); }
   yield; return { at, edges: R.edges };
 }
 

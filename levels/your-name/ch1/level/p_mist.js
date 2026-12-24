@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { mesh, canvasTex, once, held } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { water, shafts } from 'engine/skies.js';
-import { sheet, ring, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
+import { sheet, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
+import { stretch } from './stretch.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
 import { farTree, farFir, ranges } from 'places/far.js';
 import { birds } from 'places/city.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 const DEEP = -30, RL = 118, S2 = Math.SQRT1_2, CU = 152, CV = -40;
@@ -30,7 +30,7 @@ export function* mist(W, B0, B1) {
   const C = [0x4c5634, 0x6a5c3a, 0x9a4838, 0x3e3f4c, 0xcfa258].map(c => new THREE.Color(c)), tone = (x, z, c) => { const [u, v] = uv(x, z), n = wave(x, z, 0.16, 4), h = wave(x, z, 0.09, 11); c.copy(C[0]).lerp(C[1], smooth(n * 2 - 0.5)); if (v > 4) c.lerp(C[2], 0.7 * smooth(h * 3 - 1.5) * smooth((v - 6) / 8)); if (v > 2) c.lerp(C[4], 0.8 * smooth(n * 3 - 1.7)); if (lake(x, z) < 90 && u > 60) c.lerp(C[3], 0.35); return c; };
   { const [cx, cz] = at(4, 2); sheet(W, { x0: cx - 58, z0: cz - 58, w: 116, d: 116, step: 1.3, h: H, tone, mat: swardMat('', true), name: 'the hill' }); yield;
     const [fx, fz] = at(150, 0); sheet(W, { x0: fx - 260, z0: fz - 260, w: 520, d: 520, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - cx) < 53 && Math.abs(z - cz) < 53 ? 2.2 : 0.1), tone, mat: swardMat(), name: 'hills' }); } yield;
-  way(W, B0 - 2.5, B1 + 6, { kind: 'earth' });
+  way(W, B0 - 2.5, B1 + 6, { kind: 'earth', inlay: false });
   // the sun on the water: short strokes of light, close in the middle and fewer outward, each going on and off by itself
   const SUN = at(150, -84), GLINT = `{ vec2 q = vW.xz - vec2(${SUN.map(v => v.toFixed(1)).join(', ')}), u = vec2(q.y - q.x, (q.x + q.y) * 0.8) * ${(S2 / 62).toFixed(5)}; float d = dot(u, u), a = exp(-d * 5.0), b = exp(-d * 1.7), on = 0.0;
       for (int k = 0; k < 2; k++) { vec2 e = u * (k == 0 ? vec2(9.0, 30.0) : vec2(15.0, 46.0)) + float(k) * 0.37; e.x += 6.0 * skHash(vec2(floor(e.y), 3.0)); vec2 i = floor(e), f = abs(fract(e) - 0.5); float h = skHash(i); on += step(1.0 - 0.95 * a - 0.25 * b, skHash(i + floor(skT * 3.0 + h * 7.0))) * (1.0 - smoothstep(0.2 + 0.2 * h, 0.5, f.x)) * (1.0 - smoothstep(0.15, 0.5, f.y)); }
@@ -57,9 +57,9 @@ export function* mist(W, B0, B1) {
     W.each((b, dt, t) => { if (b < B0 - 2 || b > B1 + 2) return; for (const [s, x, z, a] of L) { const d = 5 * Math.sin(t * 0.09 + a); s.position.x = x - d * S2; s.position.z = z + d * S2; } }); }
   // beams from the upper right, wide and rosy
   { const l = [[84, 4, 7], [100, 22, 5], [112, 40, 13], [96, -14, 4], [124, 62, 9]].map(([u, v, w]) => [...at(u, v), w, 74]), o = shafts(l, { colour: 0xffc4c0, op: 0.34, lean: [-0.62, 0.62] }); W.add(o, 0, 0, { y: DEEP + 2 }); }
-  // ---- the answers: a ring on the path and light things flying up out of the grass; when the eyes go up, birds over the lake
-  const air = motes(W, { colour: 0xffd6d0, seed: 6, size: 0.1, n: 190, op: 0.85, drift: [0.4, 0.1, 0.3] });
-  for (const q of corners(B0, B1 + 0.1)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffd0c0, power: 0.5 }); W.onTap(q.beat, () => { o.go(); const p = q.ahead(2.6); air.burst(p.x, 0.5, p.z, 16); }); }
+  // ---- the answers: the path ahead lights up; when the eyes go up, birds over the lake
+  const lit = stretch(W, B0, B1 + 0.1, { colour: 0xffeadc, power: 0.75, half: 0.55 });
+  for (const q of corners(B0, B1 + 0.1)) { W.onTap(q.beat, () => { lit.go(q); }); }
   for (const [u, v, n, d] of [[92, -34, 16, 0.2], [100, -20, 12, 0.5]]) { const [x, z] = at(u, v), b = birds(W, x, z, { n, colour: 0x2a2640, seed: n, y: DEEP + 5 }); b.scale.setScalar(2.2); W.at(LOOK + d, () => b.fly()); }
   yield;
 }

@@ -6,7 +6,8 @@ import { mesh } from 'models/core.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { groundMat } from 'engine/ground.js';
 import { poseAt, focusAt } from 'engine/camera.js';
-import { sheet, grass, midline, ring, corners, wave, smooth, PI } from 'places/land.js';
+import { sheet, grass, midline, corners, wave, smooth, PI } from 'places/land.js';
+import { stretch } from './stretch.js';
 import { ASPHALT, stripes } from 'places/city.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
@@ -17,7 +18,7 @@ export function* hands(W, B0, B1) {
   { const P = [], RY = Math.atan2(m.dx, m.dz); for (let u = -46; u < -3; u += 2.6) P.push([m.x + m.dx * u, m.z + m.dz * u, 34, 1.35, RY]); W.add(stripes(P, { op: 0.96 }), 0, 0, { y: 0.02 }); }
   const kerb = mesh(new THREE.BoxGeometry(200, 0.3, 0.8), new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness: 0.9 }), 0, 0, 0, false); kerb.name = 'kerb'; W.add(kerb, m.x - m.dx * 0.4, m.z - m.dz * 0.4, { y: -0.1, ry: Math.atan2(m.dx, m.dz) }); yield;
   const C = [0x8abf4c, 0x5f9e44, 0xb8d468].map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4)).lerp(C[2], smooth((wave(x, z, 0.07, 1) - 0.5) * 4)), H = (x, z) => side(x, z) < 0 ? -0.6 : 0.02;
-  sheet(W, { x0: m.x - S, z0: m.z - S, w: 2 * S, d: 2 * S, step: 1.5, h: H, tone, mat: swardMat(), name: 'grass', hole: (x, z) => side(x, z) < -1 }); way(W, B0, TURN, { kind: 'asphalt' }); way(W, TURN, B1 + 1, { kind: 'earth' });
+  sheet(W, { x0: m.x - S, z0: m.z - S, w: 2 * S, d: 2 * S, step: 1.5, h: H, tone, mat: swardMat(), name: 'grass', hole: (x, z) => side(x, z) < -1 }); way(W, B0, TURN, { kind: 'asphalt', inlay: false }); way(W, TURN, B1 + 1, { kind: 'earth', inlay: false });
   const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]); grass(W, src, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, h: () => 0, kinds: [[1.5, 1.2], [1.5, 1.8]], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.8 || L.off(x, z) > 26 ? 0 : wave(x, z, 0.2, 9) > 0.55 ? 2 : 1, bright: 2.2 }); yield;
   // the two, held before the lens while the ground goes by under them: the hand nearest, the face behind it, the feet out of the
   // picture. He is seen from above, she level: tip says by how much
@@ -26,5 +27,5 @@ export function* hands(W, B0, B1) {
     W.each((b) => { o.visible = b > b0 && b < b1; if (!o.visible) return; const wide = innerWidth > innerHeight, c = poseAt(focusAt(b, !wide), 0, b, !wide); f.set(c.t[0] - c.p[0], c.t[1] - c.p[1], c.t[2] - c.p[2]).normalize(); R.set(-f.z, 0, f.x).normalize(); U.crossVectors(R, f);
       up.copy(U).multiplyScalar(Math.cos(tip)).addScaledVector(f, -Math.sin(tip)); z.crossVectors(R, up).multiplyScalar(-1).negate(); z.copy(f).multiplyScalar(-Math.cos(tip)).addScaledVector(U, -Math.sin(tip)); m4.makeBasis(new THREE.Vector3().crossVectors(up, z), up, z); o.quaternion.setFromRotationMatrix(m4); o.rotateY(yaw);
       const e = (b - b0) / (b1 - b0), d = (wide ? 1.12 : 1.45) * k * (1.1 - 0.14 * e), s = (wide ? sw : 0.10) * k; o.position.set(...c.p).addScaledVector(f, d).addScaledVector(R, s).addScaledVector(U, (wide ? 0.06 : -0.12) * k).addScaledVector(up, -h0 * k); }); }
-  for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.7 }); W.onTap(q.beat, () => o.go()); } yield;
+  { const lit = stretch(W, B0, B1, { colour: 0xffffff, power: 0.8, half: 0.5 }); for (const q of corners(B0, B1)) W.onTap(q.beat, () => lit.go(q)); } yield;
 }

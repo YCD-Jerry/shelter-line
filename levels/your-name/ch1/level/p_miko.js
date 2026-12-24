@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, tube, once, held, canvasTex, tween, WOOD, CLOTH, PAINT as FLAT } from 'models/core.js';
 import { groundMat, PAINT } from 'engine/ground.js';
-import { corners, ring, midline, posAt, rng, PI, TAU } from 'places/land.js';
+import { corners, midline, posAt, rng, PI, TAU } from 'places/land.js';
+import { stretch } from './stretch.js';
 import { frame } from 'places/tokyoparts.js';
 import { paintedTree } from 'places/woods.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 const BOARDS = '{ float B = 1.1, s = (p.x + p.y) * 0.7071, d = (p.y - p.x) * 0.7071, row = floor(d / B), id = gH(vec2(row, 2.0)), f = fract(d / B) * B, g = gN(vec2(s * 0.6 + id * 30.0, d * 14.0)) * 0.6 + gN(vec2(s * 1.6, d * 36.0)) * 0.4; c *= mix(0.78, 1.16, id) * (0.80 + 0.36 * g); c *= 1.0 - 0.65 * gLine(min(f, B - f), 0.03); rough = 0.38; }';
@@ -15,7 +15,7 @@ export function* miko(W, B0, B1) {
   const F = frame(W, B0, B1, { room: 3.0, least: 7 }), { at, put, len, left, right } = F, r = rng(12); let WL = 0, WR = 0; for (let u = -20; u < len + 30; u += 3) { WL = Math.max(WL, left(u)); WR = Math.max(WR, right(u)); } WL += 2; WR += 6;
   const mid = len / 2 + 6, LONG = len + 60, WIDE = WL + WR, SC = (WR - WL) / 2;
   const floor = mesh(new THREE.PlaneGeometry(WIDE, LONG).rotateX(-PI / 2), groundMat(BOARDS, { colour: 0x7a5638, name: 'dance floor' }), 0, 0, 0, false); floor.receiveShadow = true; floor.name = 'dance floor'; put(floor, mid, SC); { const o = mesh(new THREE.PlaneGeometry(500, 500).rotateX(-PI / 2), groundMat(PAINT.soil || PAINT.sand, { colour: 0x1c221e, name: 'yard' }), 0, 0, 0, false); o.name = 'yard'; put(o, mid, 0, -1.3); }
-  way(W, B0, B1 + 1, { kind: 'boards', tint: 0x8a6242, line: 0xffd898, glow: 0.16 }); yield;
+  way(W, B0, B1 + 1, { kind: 'boards', tint: 0x8a6242, line: 0xffd898, glow: 0.16, inlay: false }); yield;
   // posts with a rail between them, along both edges and across the end
   { const k = new Kit(3), H = 9.5; k.add(box(0.62, H, 0.62, 0.05), 0x8a5a34, WOOD, 0, H / 2, 0); k.add(box(0.8, 0.5, 0.8, 0.04), 0xd8b060, FLAT, 0, 0.25, 0); k.add(box(0.9, 0.5, 0.9, 0.04), 0x6a4426, WOOD, 0, H - 0.6, 0); const post = craft(k.geo(0)), P = [], E = mid + LONG / 2; for (let u = mid - LONG / 2; u <= E; u += 8.5) for (const s of [-WL, WR]) P.push([u, s]); for (let s = -WL + WIDE / 4; s < WR - 1; s += WIDE / 4) P.push([E, s]); post.name = 'post'; for (const o of W.many(post, P.map(([u, s]) => { const q = at(u, s); return [q.x, 0, q.z, F.RY]; }))) o.userData.hard = { name: 'a post', y: 1 };
     const q = new Kit(5), S = 8.5; q.add(box(0.24, 0.24, S, 0.02), 0x8a5a34, WOOD, 0, 1.9, 0); q.add(box(0.16, 0.16, S, 0.02), 0x8a5a34, WOOD, 0, 1.0, 0); for (let i = 0; i < 7; i++) q.add(box(0.14, 1.9, 0.14, 0.01), 0x7a4e2c, WOOD, 0, 0.95, (i - 3) * 1.2); q.add(box(0.6, 0.7, S, 0.03), 0x6a4426, WOOD, 0, 8.9, 0); const rail = craft(q.geo(0)); rail.name = 'rail'; const R = []; for (let u = mid - LONG / 2 + S / 2; u < E; u += S) for (const s of [-WL, WR]) { const p = at(u, s); R.push([p.x, 0, p.z, F.RY]); } for (const o of W.many(rail, R)) o.userData.hard = { name: 'the rail', y: 1 };
@@ -25,7 +25,7 @@ export function* miko(W, B0, B1) {
   { const o = mesh(new THREE.PlaneGeometry(WIDE, 4.2), new THREE.MeshStandardMaterial({ map: curtain(), roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0, false); o.name = 'curtain'; put(o, mid + LONG / 2 - 0.4, SC, 6.6, PI); }
   { const lamp = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffb860, emissiveIntensity: 1.5, roughness: 0.8 }), L = [], g = mesh(new THREE.SphereGeometry(0.62, 16, 12).scale(1, 1.3, 1), lamp, 0, 0, 0, false); g.name = 'paper lamp'; for (let u = mid - LONG / 2 + 4.2; u < mid + LONG / 2; u += 8.5) for (const s of [-WL + 0.1, WR - 0.1]) { const p = at(u, s); L.push([p.x, 6.0, p.z]); if (W.lamp && L.length % 2) W.lamp(p.x, p.z, { colour: 0xffb060, R: 9, k: 0.7 }); } W.many(g, L, { shadow: false }); } yield;
   { const T = [[], []]; for (let i = 0; i < 90; i++) { const u = -30 + r() * 150, s = (r() < 0.5 ? -1 : 1) * (Math.max(WL, WR) + 9 + r() * 40), p = at(u, s); T[i % 2].push([p.x, -1.4, p.z, r() * TAU, 0.9 + r() * 0.5]); } for (let i = 0; i < 40; i++) { const p = at(len + 48 + r() * 40, (r() - 0.5) * 80); T[i % 2].push([p.x, -1.4, p.z, r() * TAU, 1 + r() * 0.5]); } T.forEach((l, i) => W.many(paintedTree('cedar', i + 1, 15), l, { shadow: false })); }
-  const air = motes(W, { colour: 0xffd880, seed: 3, size: 0.10, op: 0.9, drift: [0.1, 0.35, 0.1], n: 150 });
-  for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: 0xffc860, power: 0.9 }), p = q.ahead(2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 1.2, p.z, 24); }); }
+  const lit = stretch(W, B0, B1, { colour: 0xfff0c0, power: 0.85 });
+  for (const q of corners(B0, B1)) { W.onTap(q.beat, () => lit.go(q)); }
   yield; return F;
 }
