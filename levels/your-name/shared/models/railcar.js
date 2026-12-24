@@ -50,6 +50,9 @@ function skinMat(name, paint, uniforms, defines = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vRp; varying vec3 vRq, vRw; uniform vec3 uBand, uThin; uniform float uRun;\n${SKY_GLSL}\n${STEEL}`)
       .replace('#include <opaque_fragment>', `{ float part = floor(vRp + 0.5), lit = clamp(dot(outgoingLight, vec3(0.333)), 0.0, 1.05), fine = 1.0 - smoothstep(26.0, 80.0, length(vRw - cameraPosition)); vec3 N = normalize(inverseTransformDirection(normal, viewMatrix)), c = vec3(0.4), own = vec3(0.0); vec2 q = vRq.zy; float all = 0.0;
         ${paint}
+        #ifdef TONE
+          c *= TONE;
+        #endif
         outgoingLight = c * mix(0.36 + 0.56 * lit, 1.0, all) + own; }
       #include <opaque_fragment>`); };
   return m;
@@ -179,10 +182,11 @@ export function flank({ band = 0xf0c81c, thin = band } = {}) {
 
 // ---------------------------------------------------------------- a train that stands at a platform: n of these sides one behind the other, every door of its own
 //   const t = stopped(5, { band: 0xf08018 });  W.add(t.g, x, z, { ry })  its face looks to +x, its middle at z = 0, the floor at y = 0, in real metres: scale it as a whole
+//   tone      darker than 1 where the sun stands on it and one looks down on it
 //   t.doors   where each door is (z)       t.open(i, k)   0 shut .. 1 open       t.show()   after that, once a frame
-export function stopped(n, { band = 0xf08018, thin = band, day = true } = {}) {
+export function stopped(n, { band = 0xf08018, thin = band, day = true, tone = 1 } = {}) {
   const g = new THREE.Group(), run = { value: 0 }, uB = { value: new THREE.Color(band) }, uT = { value: new THREE.Color(thin) }, L = CAR.long, Z = Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * L), doors = Z.flatMap((z) => DOORS.map((d) => z + d)), m4 = new THREE.Matrix4(), own = doors.map(() => 0), M = [];
-  const many = (geo, mat, name, order, list, x = 0) => { const o = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((z, i) => o.setMatrixAt(i, m4.makeTranslation(x, 0, z))); o.name = name; o.renderOrder = order; o.frustumCulled = false; g.add(o); return o; }, skin = skinMat('flank', SHEET, { uBand: uB, uThin: uT, uRun: run }), glass = paneMat(run);
+  const many = (geo, mat, name, order, list, x = 0) => { const o = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((z, i) => o.setMatrixAt(i, m4.makeTranslation(x, 0, z))); o.name = name; o.renderOrder = order; o.frustumCulled = false; g.add(o); return o; }, skin = skinMat('flank' + tone, SHEET, { uBand: uB, uThin: uT, uRun: run }, { TONE: tone.toFixed(3) }), glass = paneMat(run);
   const body = many(flankGeo(false), skin, 'the side of a train', 0, Z); body.castShadow = body.receiveShadow = true;
   const far = once('railcar far side', () => { const q = quad(0, -9.75, 9.75, 0, 2.3), u = q.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (1 - u.getX(i)) * 19.5 / 9.8); return q; }); many(far, new THREE.MeshBasicMaterial({ map: roomTex(day), color: day ? new THREE.Color(0.62, 0.62, 0.64) : new THREE.Color(1, 1, 1) }), 'the far side of the car', 0, Z, -2.75);
   many(paneGeo(false), glass, 'panes', 4, Z); many(signGeo(), new THREE.MeshBasicMaterial({ map: signs(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'signs', 2, Z);
