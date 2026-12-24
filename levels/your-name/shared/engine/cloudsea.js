@@ -56,8 +56,8 @@ const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; unifo
     vS = vec3(dot(skSunV, r) * 1.35, dot(skSunV, u) + 0.22, dot(skSunV, f) * 0.80); vec3 m = seL - vW; vM = vec3(dot(m, r), dot(m, u), dot(m, f)); m = vec3(cos(skCh.x), 0.45, sin(skCh.x)); vC = vec3(dot(m, r), dot(m, u), dot(m, f)); }`, LOOK = /* glsl */`
   // s: where a light stands, seen from the picture: to its right, over it, behind it
   float puFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? b.x : b.y) + w.y * (s.y > 0.0 ? a.g : a.b) + w.z * (s.z > 0.0 ? b.z : 0.22 + 0.78 * max(max(b.x, b.y), a.g)); }
-  vec4 puLook(float glow) { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
-    float l = smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = mix(skSh * (0.34 + 0.70 * a.g), skLit, l);
+  uniform float puL; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
+    float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = mix(skSh * (0.34 + 0.70 * a.g), skLit, l);
     float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.03 + 0.40 * edge + 0.30 * b.z + 0.40 * l) * skAmt.w;
     if (skCo.x > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * puFall(normalize(vC), a, b);
     float g = length(vM); if (g < seR * 5.0) k += seC * puFall(vM / g, a, b) * exp(-g / seR);
@@ -68,11 +68,11 @@ export const cloudLamp = () => { const u = { seL: held({ value: new THREE.Vector
 // Heaps and scraps one by one. list: { x, y, z, size (metres across), kind: 0..3 a heap, 4..7 torn, turn: radians, flip, a: how dense, 0..1 }
 //   near   [a, b]: closer than a one is not seen any more, from b on it is whole: so none ever fills the picture, and nobody is left in fog
 //   far    [a, b]: gone from b on.     lamp: cloudLamp()     land: cloudLand(): they thin out on the ground
-// userData.on: how much of them is there, 0..1, to be moved while it plays
+// To be moved while it plays: userData.on, how much of them is there, 0..1; userData.light, how much of the sun or the moon reaches them (less inside a cloud and under it), 0..1
 export function puffs(list, { near = [16, 60], far = null, lamp = cloudLamp(), land = null, name = 'scraps of cloud' } = {}) {
-  const p = [], q = [], ix = [], on = held({ value: 1 }), C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
+  const p = [], q = [], ix = [], on = held({ value: 1 }), puL = held({ value: 1 }), C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4 + i % 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('puff', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += Math.max(0, ...list.map(o => o.size));
-  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on },
+  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on, puL },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       attribute vec4 puff; uniform vec3 skSunV; uniform vec2 skCh; uniform float on; ${PUFF + FACE}
@@ -87,9 +87,9 @@ export function puffs(list, { near = [16, 60], far = null, lamp = cloudLamp(), l
       ${PUFF + SKY_GLSL + LAND + LOOK}
       void main() {
         #include <clipping_planes_fragment>
-        vec4 c = puLook(1.0); ${land ? 'c.a *= smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz));' : ''} if (c.a < 0.004) discard; gl_FragColor = c; }` });
+        vec4 c = puLook(); ${land ? 'c.a *= smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz));' : ''} if (c.a < 0.004) discard; gl_FragColor = c; }` });
   // (what is far off is drawn first)
-  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; Object.defineProperty(o.userData, 'on', { get: () => on.value, set: (v) => { on.value = v; }, enumerable: true });
+  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; for (const [k, u] of [['on', on], ['light', puL]]) Object.defineProperty(o.userData, k, { get: () => u.value, set: (v) => { u.value = v; }, enumerable: true });
   o.onBeforeRender = (_, __, cam, geo) => { if (!geo.index) return; if (I !== geo.index) { I = geo.index; I0 = I.array.slice(); } at.setFromMatrixPosition(cam.matrixWorld); o.worldToLocal(at); let ok = true; for (let i = 0; i < C.length; i++) D[i] = C[i].distanceToSquared(at); for (let i = 1; i < O.length; i++) if (D[O[i]] > D[O[i - 1]]) { ok = false; break; } if (ok) return; O.sort((a, b) => D[b] - D[a]); O.forEach((a, i) => { for (let k = 0; k < 6; k++) I.array[i * 6 + k] = I0[a * 6 + k]; }); I.needsUpdate = true; };
   o.renderOrder = 4; return o;
 }
@@ -99,7 +99,7 @@ export function puffs(list, { near = [16, 60], far = null, lamp = cloudLamp(), l
 const FIELDS = [3.1, 1.05, 0.36], SIZES = [[1.8, 5.4], [1.0, 2.4], [0.36, 0.86]], pick = (l) => `(n < 0.5 ? ${l[0].toFixed(3)} : n < 1.5 ? ${l[1].toFixed(3)} : ${l[2].toFixed(3)})`, crowd = () => once('cloud heads', () => { const few = LOOKCFG.phone || LOOKCFG.low, N = few ? [9, 8, 6] : [15, 15, 11], L = [], p = [], ix = []; N.forEach((n, k) => { for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n) L.push([k, i, j, (i * i + j * j) * FIELDS[k] ** 2]); }); L.sort((a, b) => b[3] - a[3]);
   L.forEach(([k, i, j], o) => { for (let c = 0; c < 4; c++) p.push(c + 4 * k, i, j); ix.push(o * 4, o * 4 + 1, o * 4 + 2, o * 4 + 2, o * 4 + 1, o * 4 + 3); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); g.userData.reach = N; return g; });
 function heads(U, big, many, clip) {
-  const g = crowd(), m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...puffPics() },
+  const g = crowd(), m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...puffPics(), puL: { value: 1 } },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       uniform vec3 skSunV; uniform vec2 skCh; uniform float skT; varying float vY, vH; ${PUFF + FACE + LAY + LAND}
@@ -118,7 +118,7 @@ function heads(U, big, many, clip) {
       varying float vY, vH; ${PUFF + SKY_GLSL + LAY + LAND + LOOK}
       void main() {
         #include <clipping_planes_fragment>
-        vec4 c = puLook(0.0); c.a *= smoothstep(-0.02, 0.17, (vW.y - vY - seaTall(vW.xz) * seaTop(seaAt(vW.xz), 3.0)) / vH) * smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz)); if (c.a < 0.004) discard; gl_FragColor = c; }` });
+        vec4 c = puLook(); c.a *= smoothstep(-0.02, 0.17, (vW.y - vY - seaTall(vW.xz) * seaTop(seaAt(vW.xz), 3.0)) / vH) * smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz)); if (c.a < 0.004) discard; gl_FragColor = c; }` });
   const o = new THREE.Mesh(g, m); o.name = 'heads in the cloud sea'; o.frustumCulled = false; o.renderOrder = -4.9; return o;
 }
 
@@ -146,7 +146,7 @@ export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, b
       }
       void main() {
         vec2 f = -vec2(viewMatrix[0][2], viewMatrix[2][2]) + (viewMatrix[1][2] > 0.0 ? 1.0 : -1.0) * vec2(viewMatrix[0][1], viewMatrix[2][1]); f = normalize(f + vec2(1e-5, 0.0)); float a = position.x * 1.36, e = abs(position.z); vLow = position.z < 0.0 ? 1.0 : 0.0;
-        vec2 p = cameraPosition.xz - f * 34.0 + mat2(cos(a), sin(a), -sin(a), cos(a)) * f * position.y; float l = log2(max(e / seK.y * float(textureSize(seA, 0).x), 1.0)), y = top(p, l) - vLow * ${under ? '-' : ''}0.30 * seK.x;
+        vec2 p = cameraPosition.xz - f * 34.0 + mat2(cos(a), sin(a), -sin(a), cos(a)) * f * position.y; float l = log2(max(e / seK.y * float(textureSize(seA, 0).x), 1.0)), y = top(p, l) - vLow * ${under ? '-' : ''}0.30 * seK.x * (1.0 + position.y / 600.0);
         vN = vec3(y - top(p + vec2(e, 0.0), l), e, y - top(p + vec2(0.0, e), l)); vY = modelMatrix[3].y; vW = vec3(p.x, vY + y, p.y);
         vec4 mvPosition = viewMatrix * vec4(seaNear(vW), 1.0); gl_Position = projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
@@ -158,7 +158,7 @@ export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, b
       float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }
       void main() {
         #include <clipping_planes_fragment>
-        vec3 v = vW - cameraPosition; float far = length(v); v /= far; vec4 u = seaAt(vW.xz);
+        vec3 v = vW - cameraPosition; float far = length(v); v /= far; if (vLow > 0.5 && far > 900.0) discard; vec4 u = seaAt(vW.xz);
         vec3 a = texture2D(seA, u.xy).rgb, b = texture2D(seB, u.xy).rgb, A = texture2D(seA, u.zw).rgb, B = texture2D(seB, u.zw).rgb, c = texture2D(seA, u.xy * 5.3 + 0.37).rgb, d = texture2D(seB, u.xy * 5.3 + 0.37).rgb, e = texture2D(seA, u.xy * 26.0 + 0.71).rgb, f = texture2D(seB, u.xy * 26.0 + 0.71).rgb;
         float open = clamp((a.b + b.r + b.g + b.b) * (0.42 + 0.34 * (A.b + B.r + B.g + B.b)) * 0.55, 0.0, 1.4), hole = seaHole(vW.xz, u);
         // (light from a sun that is almost down still falls a little from above)
@@ -172,6 +172,6 @@ export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, b
         // a light in it: what is turned towards it takes it from there; from inside it comes out where the cloud is thinnest, in the hollows
         vec3 m = seL - vW; float g = length(m), t; m /= g; ${under ? 'm.y = -m.y;' : ''} if (g < seR * 5.0) { t = m.y > 0.0 ? seaFall(m, a, b) : seaFall(vec3(m.x, 0.0, m.z), a, b) + m.y * m.y * (0.85 - 0.75 * a.r - 0.35 * A.r); k += seC * max(t, 0.0) * (0.5 + 1.0 * seaFall(vec3(m.x, max(m.y, 0.0), m.z), c, d)) * exp(-g / seR); }
         vec3 air = skHor + skSunC * near * 0.12; ${haze ? `k = mix(k, air, smoothstep(${f1(haze[0])}, ${f1(haze[1])}, far));` : 'k = mix(k, air, 0.72 * (1.0 - exp(-far / 1300.0)));'} k = mix(k, air, smoothstep(0.45, 0.96, far / ${f1(REACH)}));
-        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), max(vLow, smoothstep(0.0, 0.55, turn)) * smoothstep(0.62, 0.95, hole + 0.5 * (c.r - 0.32))${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); }` });
+        ${land ? 'float G = seaGround(vW.xz);' : ''} gl_FragColor = vec4(k + skPillar(v), max(max(vLow, smoothstep(300.0, 800.0, far)), smoothstep(0.0, 0.55, turn)) * smoothstep(0.62, 0.95, hole + 0.5 * (c.r - 0.32))${land ? ' * smoothstep(-0.2, 4.0, vW.y - G + 5.0 * (c.r - 0.32)) * (1.0 - smoothstep(-5.0, 3.0, G - vY))' : ''}); }` });
   const o = new THREE.Mesh(fan(), m); o.name = under ? 'cloud from below' : 'cloud sea'; o.frustumCulled = false; o.renderOrder = -5; o.userData.hole = seO.value; o.userData.opts = { high, big, haze, thick, bowl, land, heads: many, under }; o.userData.lamp = lamp; if (many > 0 && !under) o.add(heads(U, big, many, clip)); return o;
 }
