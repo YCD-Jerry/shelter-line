@@ -6,6 +6,8 @@ import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { tokyo, stairs } from 'places/tokyo.js';
+import { shinjuku } from 'places/shinjuku.js';
+import { shibuya } from 'places/shibuya.js';
 import { station } from 'places/station.js';
 import { town, gone } from 'places/town.js';
 import { crater } from 'places/crater.js';
@@ -26,6 +28,9 @@ const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THR
 const SHOW = {
   way: [{ id: 'ways', keys: [[0, ...light.morning]], *build(W) { lawn(W, 30); ['stone', 'asphalt', 'city', 'earth', 'rock', 'boards', 'stones', 'light'].forEach((kind, i) => way(W, i ? i * 8 : -4, i * 8 + 8 + (i === 7 ? 46 : 0), { kind })); } }],
   tokyo: [['rain', 'rain'], ['winter', 'winter'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => tokyo(W, a, b, { time }) })).concat([{ id: 'stairs', len: 30, keys: [[0, ...light.spring], [22, ...light.home]], build: (W, a, b) => stairs(W, a, b, {}) }]),
+  shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.cityDusk]], build: (W, a, b) => shinjuku(W, a, b, { time: 'night' }) }],
+  shinjuku: [['day', 'noon'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
+  shibuya: [['day', 'noon'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
@@ -36,6 +41,7 @@ const SHOW = {
   autumn: [{ id: 'autumn', len: 18, keys: [[0, ...light.gold]], build: (W, a, b) => crater(W, a, b, { time: 'autumn' }) }],
   cut: [{ id: 'cut', len: 34, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: a + 10, hall: a + 24 }); W.at(a + 22, () => T.hall.userData.open()); } }],
   dark: [{ id: 'dark', len: 30, keys: [[0, ...light.hush]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: 'already', hall: a + 20, people: false }); W.at(a + 18, () => T.hall.userData.open()); } }],
+  brink: [{ id: 'brink', len: 36, keys: [[0, ...light.brink]], build: (W, a, b) => rim(W, a, b) }],
   rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
   gone: [{ id: 'gone', len: 24, keys: [[0, ...light.mist]], build: (W, a, b) => gone(W, a, b) }],
   forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b, { clear: [a + 12, a + 20] }) }],
