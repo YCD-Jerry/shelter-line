@@ -1,0 +1,136 @@
+// The skin of a big city by day and by night: one material for everything a street front is made of, and the mesher that puts it
+// together. A whole house is one mesh, whatever is on it.
+//
+//   const k = new Skin();  k.on(ry, out)            draw on the side that looks along ry, `out` metres from the middle: a across, y up, o out of the wall
+//     k.box(a, y, o, w, h, d, colour, kind)         a box from y up, its back at o
+//     k.pane(a, y, o, w, h, colour, WINDOW|SHOP)    glass, seen into
+//     k.pic(a, y, o, w, h, AD(3), power)            a piece of one of the pictures in tex/ (their list: src/ads.html)
+//     k.led(a, y, o, w, h, n)                       a screen: runs through the wide pictures, starting with n; uCut + 1 cuts to the next
+//   k.mesh('name', { sun })                         sun: sunMap(...), below
+//
+// Why it does not look like boxes: no face is one colour. Glass holds the sky and the roofs across the street, and behind it are
+// rooms with lamps, blinds and shelves; walls have joints, tiles and thirty years of rain; whatever is set back has the
+// shadow of what stands before it, worked out from the sun, near or far.
+import * as THREE from 'three';
+import { mesh, once, PAINT as FLAT } from 'models/core.js';
+import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
+
+export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8;
+// ---------------------------------------------------------------- the pictures
+const load = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
+const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(load));
+const px = (t, x, y, w, h) => [t, (x + 1) / 1024, 1 - (y + h - 1) / 1024, (x + w - 1) / 1024, 1 - (y + 1) / 1024];
+export const WIDE = (n) => px(Math.floor(n % 8 / 4), n % 2 * 512, Math.floor(n % 4 / 2) * 288, 512, 288);                   // 8 wide ones, 16 : 9
+export const TALL = (n) => px(Math.floor(n % 8 / 4), n % 4 * 256, 576, 256, 448);                                           // 8 upright ones, 4 : 7
+export const BANNER = (n) => px(2, n % 8 * 128, 0, 128, 512);                                                               // 8 signs written downward, 1 : 4
+export const PLATE = (n) => px(2, n % 4 * 256, 512 + Math.floor(n % 24 / 4) * 64, 256, 64);                                 // 24 tenants, 4 : 1
+export const BOARD = (n) => px(2, n % 2 * 512, 896 + Math.floor(n % 4 / 2) * 64, 512, 64);                                  // 4 boards over a shop, 8 : 1
+
+// ---------------------------------------------------------------- the shade of the houses, for the whole place at once
+// Every house is an upright block, so all shade over a spot ends at one height: this keeps that height for every spot of
+// the place (r, 0..MAXH), and how near a wall is (g). One look-up, sharp at any distance, where a shadow map ends after 30 m.
+const MAXH = 96;
+export function sunMap(blocks, sun, { x0, z0, size, n = 512 }) {
+  const D = new Uint16Array(n * n * 4), hf = THREE.DataUtils.toHalfFloat, H = new Float32Array(n * n), A = new Float32Array(n * n), hl = Math.hypot(sun.x, sun.z), sx = sun.x / hl, sz = sun.z / hl, slope = sun.y / hl, px_ = size / n;
+  for (const { x, z, w, d, ry = 0, h } of blocks) { const c = Math.cos(ry), s = Math.sin(ry), R = Math.hypot(w, d) / 2 + 6, reach = h / slope, X = [x - R, x + R, x - sx * reach - R, x - sx * reach + R], Z = [z - R, z + R, z - sz * reach - R, z - sz * reach + R], i0 = Math.max(0, Math.floor((Math.min(...X) - x0) / px_)), i1 = Math.min(n - 1, Math.ceil((Math.max(...X) - x0) / px_)), j0 = Math.max(0, Math.floor((Math.min(...Z) - z0) / px_)), j1 = Math.min(n - 1, Math.ceil((Math.max(...Z) - z0) / px_)), dx = c * sx - s * sz, dz = s * sx + c * sz;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const wx = x0 + (i + 0.5) * px_ - x, wz = z0 + (j + 0.5) * px_ - z, lx = c * wx - s * wz, lz = s * wx + c * wz, o = j * n + i, away = Math.hypot(Math.max(0, Math.abs(lx) - w / 2), Math.max(0, Math.abs(lz) - d / 2)); if (away < 8) A[o] = Math.max(A[o], Math.exp(-away / 2.2));
+      let t0 = 0, t1 = 1e9; for (const [p, v, e] of [[lx, dx, w / 2], [lz, dz, d / 2]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p) > e) t1 = -1; continue; } const a = (-e - p) / v, b = (e - p) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1) H[o] = Math.max(H[o], h - t0 * slope); } }
+  for (let o = 0; o < n * n; o++) { D[o * 4] = hf(Math.min(1, H[o] / MAXH)); D[o * 4 + 1] = hf(Math.min(1, A[o])); D[o * 4 + 3] = hf(1); }
+  const t = new THREE.DataTexture(D, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(x0, z0, size, 1) } };
+}
+const NOSUN = () => once('nosun', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { smT: { value: t }, smO: { value: new THREE.Vector4(0, 0, 1, 0) } }; });
+export const SUN_GLSL = `uniform sampler2D smT; uniform vec4 smO; vec2 sunAt(vec3 w, vec3 n) { vec2 u = (w.xz + n.xz * 0.9 - smO.xy) / smO.z; vec2 q = smO.w < 0.5 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0 ? vec2(0.0) : texture2D(smT, u).rg; float h = q.r * ${MAXH}.0; return vec2(h < 0.12 ? 1.0 : smoothstep(h - 0.3, h + 0.5, w.y), q.g); }`;
+// gives any ground (engine/ground.js) the houses' shade, and the dusk at the foot of their walls. A map of its own per place: `name` tells them apart
+export function shaded(m, sun, name) {
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, sun || NOSUN()); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SUN_GLSL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { vec2 sm = sunAt(vGp, vec3(0.0)); reflectedLight.directDiffuse *= sm.x; reflectedLight.directSpecular *= sm.x; reflectedLight.indirectDiffuse *= 1.0 - 0.5 * sm.y; }'); }; m.customProgramCacheKey = () => key + ' sun'; return m;
+}
+
+// ---------------------------------------------------------------- the material
+const HEAD = `varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cBeat;
+  ${SUN_GLSL}
+  float cH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+  float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
+  float cL(float d, float w, float e) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + max(e, 0.004) * 1.4, abs(d)); }
+  vec3 cPic(float t, vec2 u, vec2 dx, vec2 dy) { return t < 0.5 ? textureGrad(cT0, u, dx, dy).rgb : t < 1.5 ? textureGrad(cT1, u, dx, dy).rgb : textureGrad(cT2, u, dx, dy).rgb; }
+  float cSun = 1.0; vec3 cAdd = vec3(0.0), cOver = vec3(0.0); float cOverK = 0.0, cRough = 0.85;`;
+// what a pane shows. q metres in from its lower left corner, s its size; t the view as (across, up, in)
+const GLASS = `
+  vec3 cSkyIn(vec3 r) { float az = atan(r.z, r.x) * 7.0, id = floor(az), f = fract(az), h = 0.16 + 0.42 * cH(vec2(id, 3.0)) * step(0.12, f), up = max(r.y, 0.0);        // the roofs across the street
+    vec3 sk = mix(mix(skHor, skMid, smoothstep(0.0, 0.35, up)), skZen, smoothstep(0.3, 1.0, up)); vec3 cl = skyCol(normalize(vec3(r.x, max(r.y, 0.03), r.z)), 0.0); sk = mix(sk, cl, 0.65);
+    vec3 b = mix(skSh, skMid, 0.35) * mix(0.34, 0.62, cH(vec2(id, 9.0))); vec2 g = vec2(f * 9.0, up * 60.0); b *= 1.0 - 0.35 * step(0.45, fract(g.x)) * step(0.4, fract(g.y)); return mix(b, sk, smoothstep(h - 0.012, h + 0.012, up)); }
+  vec3 cPane(vec2 q, vec2 s, vec3 t, vec3 n, vec3 v, float id, bool shop, bool cafe, float sun) {
+    vec3 nn = normalize(n + vec3(cH(vec2(id, 1.0)) - 0.5, (cH(vec2(id, 2.0)) - 0.5) * 0.6, cH(vec2(id, 4.0)) - 0.5) * 0.035), r = reflect(v, nn); vec3 sk = cSkyIn(r); float fr = pow(clamp(1.0 - max(dot(-v, nn), 0.0), 0.0, 1.0), 2.5), D = shop ? 5.0 : 6.5, a = cH(vec2(id, 5.0)), c = cH(vec2(id, 7.0)), k = max(t.z, 0.12); vec3 col;
+    vec2 back = q + t.xy / k * D; float ceil_ = t.y > 0.0 ? (s.y - q.y) / t.y * k : 1e3, floor_ = t.y < 0.0 ? -q.y / t.y * k : 1e3, on = mix(step(0.62, a), step(0.35, a), cNight);
+    if (shop) { // shelves full of things, warm, a row of lamps over them
+      vec3 light = mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.96, 0.88), step(0.5, c)); if (min(ceil_, floor_) < D) { float z = min(ceil_, floor_); vec2 p = q + t.xy / k * z; col = ceil_ < floor_ ? light * (0.35 + 1.6 * step(0.40, fract(z * 0.7)) * step(0.55, fract(p.x * 0.55))) : vec3(0.42, 0.34, 0.27) * (0.6 + 0.5 * cN(vec2(p.x, z) * 2.0)); }
+      else { float sort = cafe ? 3.0 : floor(cH(vec2(id, 21.0)) * 2.99); col = light * vec3(0.50, 0.42, 0.35) * (0.7 + 0.3 * smoothstep(0.0, 4.0, back.y));
+        if (sort < 0.5) { vec2 g = vec2(back.x / 1.15, back.y / 0.95), i2 = floor(g), f = fract(g); float h1 = cH(i2 + id), w = fract(f.x * (3.0 + floor(4.0 * h1))); vec3 th = mix(mix(vec3(0.62, 0.30, 0.24), vec3(0.78, 0.70, 0.52), step(0.35, h1)), mix(vec3(0.30, 0.40, 0.48), vec3(0.82, 0.80, 0.74), step(0.78, h1)), step(0.6, h1)); col = mix(col * 0.75, th * light * 0.8, step(f.y, 0.55 + 0.3 * h1) * step(0.10, w) * step(0.04, f.x)); col *= 0.6 + 0.4 * smoothstep(0.0, 0.10, f.y); }        // shelves
+        else if (sort < 1.5) { float x = back.x / 1.7, ix = floor(x), hx = cH(vec2(ix, id)); vec2 b = vec2((fract(x) - 0.5) * 1.7, back.y); float body = 1.0 - smoothstep(0.30, 0.34, length(vec2(b.x, max(0.0, abs(b.y - 1.9) - 0.75)) )); float hd = 1.0 - smoothstep(0.17, 0.20, length(b - vec2(0.0, 3.25))); col = mix(col * 1.25, mix(vec3(0.20, 0.23, 0.32), mix(vec3(0.80, 0.42, 0.32), vec3(0.86, 0.83, 0.76), step(0.6, hx)), step(0.35, hx)), max(body, hd) * step(0.25, hx)); }        // clothes on stands
+        else if (sort < 2.5) { col *= 0.8; float band = step(2.9, back.y) * step(back.y, 4.0); vec2 g = vec2(back.x / 1.3, 0.0); col = mix(col, mix(vec3(0.95, 0.90, 0.80), vec3(0.9, 0.55, 0.3), step(0.5, cH(vec2(floor(g.x), id)))) * (0.8 + 0.2 * step(0.3, fract(back.y * 5.0))), band * step(0.08, fract(g.x))); col = mix(col, vec3(0.30, 0.20, 0.14), step(back.y, 1.6)); }        // a counter under a lit menu
+        else { col = mix(vec3(0.40, 0.24, 0.14), vec3(0.78, 0.52, 0.30), smoothstep(0.0, 3.6, back.y)); col = mix(col, vec3(0.20, 0.13, 0.10), step(0.9, fract(back.x / 2.2)) * 0.6); }
+        if (sort < 2.5) col = mix(col, light * 0.95, step(4.3, back.y)); }
+      if (cafe) { // near the glass a long counter with people at it; lamps hang over them
+        vec2 p1 = q + t.xy / k * 0.9; float x = p1.x / 1.25 + id, ix = floor(x), h1 = cH(vec2(ix, 5.0)), h2 = cH(vec2(ix, 8.0)); vec2 b = vec2((fract(x) - 0.5) * 1.25 - 0.12 * (h1 - 0.5), p1.y - 0.35 - 0.16 * h2); float on2 = step(0.24, h1), sh = 1.0 - smoothstep(0.98, 1.06, length(vec2(b.x / 0.44, max(0.0, b.y - 0.75) / 0.72))), hd = 1.0 - smoothstep(0.21, 0.24, length((b - vec2(0.0, 1.72)) * vec2(1.0, 0.86))), hair = hd * step(0.02 - 0.12 * h2, b.y - 1.72 + abs(b.x) * 0.5); vec3 cl = h2 < 0.3 ? vec3(0.86, 0.85, 0.82) : h2 < 0.55 ? vec3(0.20, 0.25, 0.38) : h2 < 0.8 ? vec3(0.52, 0.27, 0.23) : vec3(0.62, 0.66, 0.60);
+        col = mix(col, cl * 0.72, sh * on2); col = mix(col, vec3(0.80, 0.60, 0.48), hd * on2); col = mix(col, vec3(0.10, 0.075, 0.07), hair * on2); col = mix(col, vec3(0.30, 0.18, 0.11), step(p1.y, 0.72)); vec2 lp = vec2((fract(q.x / 1.9 + t.x / k * 0.8) - 0.5) * 1.9, q.y + t.y / k * 1.5 - (s.y - 0.75)); col += vec3(1.3, 0.9, 0.5) * (1.0 - smoothstep(0.12, 0.17, length(lp))) + vec3(0.5, 0.3, 0.12) * exp(-dot(lp, lp) * 5.0); }
+      col *= mix(0.62, 1.15, cNight); fr = 0.10 + 0.75 * fr; }
+    else { // an office, a class, somebody's shop upstairs: lamps along the ceiling, half a blind, boxes on the sill
+      vec3 light = mix(vec3(0.95, 1.0, 1.02), vec3(1.05, 0.80, 0.50), step(0.6, c)); col = vec3(0.055, 0.070, 0.095) + 0.03 * cH(floor(back * 0.7) + id); if (ceil_ < D) { vec2 p = q + t.xy / k * ceil_; float tube_ = step(0.42, fract(p.x * 0.42)) * step(fract(p.x * 0.42), 0.62) * step(0.25, fract(ceil_ * 0.36)); col = vec3(0.16, 0.18, 0.21) + light * on * (0.25 + 1.6 * tube_); } else if (floor_ < D) col = vec3(0.06, 0.065, 0.075); else col += light * on * 0.26 * smoothstep(-1.0, 3.5, back.y);
+      if (c < 0.42) { float drop = s.y * (0.12 + 0.85 * cH(vec2(id, 11.0))); float in_ = step(s.y - drop, q.y); vec3 bl = mix(vec3(0.74, 0.75, 0.74), vec3(0.80, 0.74, 0.62), a) * (0.80 + 0.20 * step(0.3, fract(q.y / 0.17))) * (0.34 + 0.55 * sun); col = mix(col, bl, in_); }
+      else if (c > 0.86) { float w = abs(q.x / s.x - 0.5) * 2.0; col = mix(col, vec3(0.78, 0.76, 0.70) * (0.75 + 0.25 * sin(q.x * 17.0)) * (0.34 + 0.55 * sun), step(0.45 + 0.3 * a, w)); }
+      col = mix(col, vec3(0.30, 0.27, 0.24) * (0.4 + 0.6 * sun), step(q.y, 0.5 * cH(vec2(floor(q.x * 1.3), id)) - 0.12)); fr = 0.30 + 0.66 * fr; }
+    return mix(col, sk * mix(vec3(0.80, 0.90, 1.0), vec3(1.0), 0.4), clamp(fr, 0.0, 0.94)); }`;
+const PAINT = `{ float kd = floor(vCk.x + 0.5); vec2 e2 = fwidth(vCu); float e = max(e2.x, e2.y), fine = 1.0 - smoothstep(0.05, 0.30, e); vec3 n0 = normalize(vCn), v = normalize(vCw - cameraPosition), ac = normalize(vec3(n0.z, 0.0, -n0.x) + vec3(1e-5, 0.0, 0.0)); vec2 sm = sunAt(vCw, n0); cSun = sm.x; float seed = vCk.y + floor(vCi.x * 3.1) * 1.7;
+    vec3 sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, n0)); vec2 dx = dFdx(vCu), dy = dFdy(vCu);
+    if (kd < 2.5 || (kd > 5.5 && kd < 6.5)) { vec3 c = diffuseColor.rgb; vec2 w = vec2(dot(vCw, ac) + dot(vCi, vec3(3.0)), vCw.y); bool side = abs(n0.y) < 0.5;
+      if (kd > 0.5 && kd < 1.5 && side) { vec2 g = vCu / vec2(0.46, 0.23); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g), m = min(f, 1.0 - f) * vec2(0.46, 0.23); c *= 1.0 + fine * (0.16 * (cH(floor(g)) - 0.5) - 0.24 * (1.0 - smoothstep(0.006, 0.03, min(m.x, m.y)))); cRough = 0.55; }
+      if (kd > 1.5 && kd < 2.5 && side) { vec2 g = vCu / vec2(2.4, 2.6), f = fract(g), m = min(f, 1.0 - f) * vec2(2.4, 2.6); float l = max(cL(m.x, 0.05, e), cL(m.y, 0.05, e)); c *= (0.95 + 0.09 * cH(floor(g) + seed)) * (1.0 - 0.45 * l * (1.0 - smoothstep(0.1, 0.5, e))); }
+      if (kd > 5.5) { float f = fract(vCu.y / 0.26); c *= mix(0.72, 0.42 + 0.75 * f, 1.0 - smoothstep(0.03, 0.14, e)); }
+      if (side) { float run = cN(vec2(w.x * 1.9, w.y * 0.10)) * 0.55 + cN(vec2(w.x * 6.5, w.y * 0.22 + 9.0)) * 0.45, big = cN(w * 0.16 + seed); float dirt = smoothstep(0.50, 0.86, run) * 0.55 + 0.25 * smoothstep(0.55, 0.9, big) + 0.35 * smoothstep(2.6, 0.0, vCw.y); c = mix(c, c * vec3(0.50, 0.51, 0.53) + vec3(0.012, 0.010, 0.006), clamp(dirt, 0.0, 1.0) * 0.72 * vCk.z); }
+      else if (n0.y > 0.5) c *= 0.74 + 0.34 * cN(vCw.xz * 0.7) * (0.6 + 0.8 * cN(vCw.xz * 3.1));
+      diffuseColor.rgb = c; }
+    else if (kd < 3.5 || (kd > 4.5 && kd < 5.5) || kd > 7.5) { bool shop = kd > 4.0; vec2 s = vCk.zw, q = vCu; vec3 t = vec3(dot(v, ac), v.y, -dot(v, n0));
+      if (sl.z > 0.02) { float deep = kd > 7.5 ? 0.5 : shop ? 1.5 : 0.42; vec2 off = sl.xy / sl.z * deep; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
+      cOver = cPane(q, s, t, n0, v, seed * 7.31, shop, kd > 7.5, cSun); cOver *= 1.0 + 0.14 * cSun; cOverK = 1.0; cRough = 0.2; }
+    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w; cRough = 0.55; }
+    else { float n = vCk.y + cCut, fr_ = fract(n + 0.001), i0 = floor(n + 0.001), go = step(vCu.x, smoothstep(0.0, 1.0, fr_)) * step(0.004, fr_), i = mod(i0 + go, 8.0); vec2 u = vCu, z = (u - 0.5) * (0.97 - 0.05 * (0.5 + 0.5 * sin(cBeat * 0.2 + i))) + 0.5; vec2 o = vec2(mod(i, 2.0) * 0.5, 1.0 - 0.28125 * (floor(mod(i, 4.0) / 2.0) + 1.0)), sc = vec2(0.5, 0.28125); vec3 c = cPic(floor(i / 4.0), o + clamp(z, 0.004, 0.996) * sc, dx * sc, dy * sc);
+      vec2 g = fract(vCu * vCk.zw / 0.16) - 0.5; float dot_ = 1.0 - smoothstep(0.02, 0.09, e * 0.0 + max(length(dFdx(vCu * vCk.zw)), length(dFdy(vCu * vCk.zw)))); c *= mix(1.0, 1.35 * (1.0 - smoothstep(0.25, 0.5, length(g))), dot_ * 0.6);
+      vec2 b = fract(vCu * vCk.zw / 2.56), m = min(b, 1.0 - b); c *= 1.0 - 0.10 * (1.0 - smoothstep(0.004, 0.02, min(m.x, m.y))); vec3 r = reflect(v, n0); cOver = c * c * mix(1.18, 1.5, cNight) + c * 0.12 + 0.04 * cSkyIn(r); cOverK = 1.0; }
+  }`;
+const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
+export const skinMat = (sun = null, { night = 0, cut = CUT, beat = BEAT, name = 'day' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); m.customProgramCacheKey = () => 'cityskin'; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: { value: night } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      { mat4 cm = modelMatrix;
+      #ifdef USE_INSTANCING
+        cm = modelMatrix * instanceMatrix;
+      #endif
+      vCw = (cm * vec4(position, 1.0)).xyz; vCn = mat3(cm) * normal; vCi = cm[3].xyz; vCk = aK; vCu = aU; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD + GLASS).replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= cSun; reflectedLight.directSpecular *= cSun;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, cOver, cOverK) + cAdd;\n#include <opaque_fragment>'); };
+  m.name = 'cityskin ' + name; return m;
+};
+
+// ---------------------------------------------------------------- the mesher
+const _c = new THREE.Color();
+export class Skin {
+  constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.U = []; this.I = []; this.seed = 1; this.dirt = 1; this.on(0, 0); }
+  on(ry, out, x = 0, z = 0) { this.c = Math.cos(ry); this.s = Math.sin(ry); this.o = out; this.x = x; this.z = z; return this; }
+  v(a, y, o, na, ny, no, C, t, K, u, w) { o += this.o; const { c, s } = this; this.P.push(this.x + c * a + s * o, y, this.z - s * a + c * o); this.N.push(c * na + s * no, ny, -s * na + c * no); this.C.push(C.r * t, C.g * t, C.b * t); this.K.push(...K); this.U.push(u, w); }
+  q(pts, n, C, t, K, uv) { const b = this.P.length / 3; pts.forEach((p, i) => this.v(...p, ...n, C, Array.isArray(t) ? t[i] : t, K, ...uv[i])); this.I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  // o: how far its back is out of the wall; the back is left out. ao: how much darker below than above
+  box(a, y, o, w, h, d, col, kind = PLAIN, { ao = 0.12, back = false, dirt = this.dirt } = {}) {
+    const x0 = a - w / 2, x1 = a + w / 2, y1 = y + h, o1 = o + d, C = _c.set(col).clone(), K = [kind, this.seed, dirt, 0], lo = 1 - ao;
+    this.q([[x0, y, o1], [x1, y, o1], [x1, y1, o1], [x0, y1, o1]], [0, 0, 1], C, [lo, lo, 1, 1], K, [[x0, y], [x1, y], [x1, y1], [x0, y1]]);
+    this.q([[x1, y, o1], [x1, y, o], [x1, y1, o], [x1, y1, o1]], [1, 0, 0], C, [lo, lo, 1, 1], K, [[0, y], [d, y], [d, y1], [0, y1]]); this.q([[x0, y, o], [x0, y, o1], [x0, y1, o1], [x0, y1, o]], [-1, 0, 0], C, [lo, lo, 1, 1], K, [[0, y], [d, y], [d, y1], [0, y1]]);
+    this.q([[x0, y1, o1], [x1, y1, o1], [x1, y1, o], [x0, y1, o]], [0, 1, 0], C, 1, K, [[x0, 0], [x1, 0], [x1, d], [x0, d]]); if (y > 0.05) this.q([[x0, y, o], [x1, y, o], [x1, y, o1], [x0, y, o1]], [0, -1, 0], C, 0.62, K, [[x0, 0], [x1, 0], [x1, d], [x0, d]]);
+    if (back) this.q([[x1, y, o], [x0, y, o], [x0, y1, o], [x1, y1, o]], [0, 0, -1], C, [lo, lo, 1, 1], K, [[x0, y], [x1, y], [x1, y1], [x0, y1]]); return this;
+  }
+  flat(a, y, o, w, h, K, uv, C = _c.set(0xffffff)) { const x0 = a - w / 2, x1 = a + w / 2; this.q([[x0, y, o], [x1, y, o], [x1, y + h, o], [x0, y + h, o]], [0, 0, 1], C, 1, K, uv); return this; }
+  pane(a, y, o, w, h, kind = WINDOW) { return this.flat(a, y, o, w, h, [kind, (this.seed = (this.seed * 16807 + 11) % 9973 * 0.37 % 97 + 1), w, h], [[0, 0], [w, 0], [w, h], [0, h]]); }
+  pic(a, y, o, w, h, [t, u0, v0, u1, v1], power = 0.1) { return this.flat(a, y, o, w, h, [PICTURE, 0, t, power], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
+  led(a, y, o, w, h, n = 0) { return this.flat(a, y, o, w, h, [LED, n, w, h], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  // the same things bent round a corner of radius R whose middle is this frame's own: a is an angle here
+  bend(f, a0, a1, n) { const { c, s, o, x, z } = this, ry = Math.atan2(s, c); for (let i = 0; i < n; i++) { const m = a0 + (a1 - a0) * (i + 0.5) / n; this.on(ry + m, o, x, z); f(i, 2 * o * Math.tan((a1 - a0) / n / 2)); } this.c = c; this.s = s; return this; }
+  geo() { const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(this.P, 3)); g.setAttribute('normal', F(this.N, 3)); g.setAttribute('color', F(this.C, 3)); g.setAttribute('aK', F(this.K, 4)); g.setAttribute('aU', F(this.U, 2)); g.setIndex(this.I); g.computeBoundingSphere(); return g; }
+  mesh(name, m) { const o = mesh(this.geo(), m); o.name = name; return o; }
+}
