@@ -49,8 +49,11 @@ export class Ink {
   }
   // a lock of hair, a ribbon's end, a leaf: along points, w wide, thick deep, pointed at its end. up: which way its flat side looks
   lock(pts, w, thick, up, { col, start = 0.55, sway = 0, phase = 0, n = 7, tip = 0.02, fat = 0.35, ...o } = {}) {
+    return this.surf(this.lockShape(pts, w, thick, up, { start, tip, fat }, n), 6, n, { col, sway: sway ? (u, v) => sway * v * v : null, phase, ...o });
+  }
+  lockShape(pts, w, thick, up, { start = 0.55, tip = 0.02, fat = 0.35 } = {}, n = 7) {
     const C = new THREE.CatmullRomCurve3(pts), R = []; for (let i = 0; i <= n; i++) { const t = i / n, p = C.getPoint(t), d = C.getTangent(t), x = V().crossVectors(d, up).normalize(), z = V().crossVectors(x, d).normalize(), k = (t < fat ? start + (1 - start) * Math.sin(t / fat * Math.PI / 2) : Math.pow(Math.max(0, 1 - ((t - fat) / (1 - fat)) ** 1.7), 0.9)) * (1 - tip) + tip; R.push({ c: p, x: x.multiplyScalar(w / 2 * k), z: z.multiplyScalar(thick / 2 * k), e: 1.6 }); }
-    return this.surf(loft(R), 6, n, { col, sway: sway ? (u, v) => sway * v * v : null, phase, ...o });
+    return loft(R);
   }
   geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.P, 3], ['normal', this.N, 3], ['color', this.C, 3], ['aLit', this.L, 3], ['aSway', this.W, 2], ['aOut', this.O, 3], ['aEdge', this.E, 3], ...(this.X ? [['aTex', this.X, 3]] : [])]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex([...this.I, ...this.J]); g.userData.skin = this.I.length; g.computeBoundingSphere(); return g; }
   figure(name = 'figure') { return drawn(this.geometry(), name); }
