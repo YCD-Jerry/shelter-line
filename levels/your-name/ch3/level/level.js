@@ -3,7 +3,7 @@
 // the end it slowly turns blue again, and with that chapter 4 begins.
 import { shot } from 'engine/shots.js';
 
-export const MEET = 28, DARK = 72, SPLIT = 176, FALL = 191.6, UP = 196.5, FROM = 380.8, STRIKE = 387.4, BLANK = 391, OVER = 391;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
+export const MEET = 28, DARK = 72, SPLIT = 176, FALL = 267.6, UP = 272.5, FROM = 456.8, STRIKE = 463.4, BLANK = 467, OVER = 467;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
 
 // Two lines in one cord: they set out from the same point and are together again after every third turn, crossing half-way.
 // Ours goes a, b, c (over, up, over); the other goes b/2, a + c, b/2 (up, over, up). Both are as long, so they arrive together.
@@ -57,18 +57,22 @@ export const VIEWS = [
   { b: 137, ease: 9, ...shot('above', { turn: 4, tilt: 22, far: 1.75 }) },                         // all of the festival from above, and it goes out
   { b: 161, ease: 8, ...shot('follow', { turn: -8 }) },
   { b: 175, ease: 8, ...shot('tele', { turn: -4, sky: 0.48, far: 1.5, fov: -8 }) },                                    // it comes apart
-  { b: 194.5, ease: 8, ...shot('low', { sky: 0.46, turn: 12, fov: 0 }) },                          // she has fallen: down to her
-  { b: 208, ease: 8, ...shot('side', { turn: 30, far: 1 }) },                                              // the lake goes by
-  { b: 222, ease: 7, sky: 0.36, turn: -26, far: 1.2 },                                             // from the water's side: the rock over her
-  { b: 236, ease: 9, ...shot('tele', { turn: -15, sky: 0.46 }) },                                             // up with the others, the school at the end of the road
-  { b: 268, ease: 9, ...shot('wide', { turn: 8 }) },                                               // a bridge in a wide lake
-  { b: 280, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // along its rail
-  { b: 297, ease: 8, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
-  { b: 312, ease: 8, ...shot('tele', { turn: 2, sky: 0.46, far: 1.9, fov: -14 }) },                                               // and she runs along it
-  { b: 338, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
-  { b: 352, ease: 8, ...shot('low', { turn: -8, line: 0.8, far: 1 }) },                            // from below, up the long way
-  { b: 370, ease: 10, ...shot('follow', { turn: -12, sky: 0.46 }) },                                // the one house with a light
-  { b: 379.5, ease: 7, sky: 0.54, turn: 0, far: 1.2, fov: 6 },                                     // and where it comes down
-  { b: 387, ease: 6, sky: 0.38, turn: 17, far: 1.55, fov: 6 },                                     // over the lake
-  { b: 397, ease: 6, sky: 0.5, turn: 0, far: 1.12, tallFar: 1.5, fov: 4 },
+  { b: 192, ease: 8, ...shot('wide', { turn: -8, sky: 0.46 }) },                                    // the chorus: the lake, and both pieces over it
+  { b: 210, ease: 8, ...shot('low', { turn: 10, sky: 0.48 }) },
+  { b: 228, ease: 9, ...shot('tele', { turn: -12, sky: 0.46 }) },                                  // up the hill
+  { b: 247, ease: 9, ...shot('wide', { turn: 6, sky: 0.46 }) },
+  { b: 270.5, ease: 8, ...shot('low', { sky: 0.46, turn: 12, fov: 0 }) },                          // she has fallen: down to her
+  { b: 284, ease: 8, ...shot('side', { turn: 30, far: 1 }) },                                              // the lake goes by
+  { b: 298, ease: 7, sky: 0.36, turn: -26, far: 1.2 },                                             // from the water's side: the rock over her
+  { b: 312, ease: 9, ...shot('tele', { turn: -15, sky: 0.46 }) },                                             // up with the others, the school at the end of the road
+  { b: 344, ease: 9, ...shot('wide', { turn: 8 }) },                                               // a bridge in a wide lake
+  { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // along its rail
+  { b: 373, ease: 8, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
+  { b: 388, ease: 8, ...shot('tele', { turn: 2, sky: 0.46, far: 1.9, fov: -14 }) },                                               // and she runs along it
+  { b: 414, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
+  { b: 428, ease: 8, ...shot('low', { turn: -8, line: 0.8, far: 1 }) },                            // from below, up the long way
+  { b: 446, ease: 10, ...shot('follow', { turn: -12, sky: 0.46 }) },                                // the one house with a light
+  { b: 455.5, ease: 7, sky: 0.54, turn: 0, far: 1.2, fov: 6 },                                     // and where it comes down
+  { b: 463, ease: 6, sky: 0.38, turn: 17, far: 1.55, fov: 6 },                                     // over the lake
+  { b: 473, ease: 6, sky: 0.5, turn: 0, far: 1.12, tallFar: 1.5, fov: 4 },
 ];

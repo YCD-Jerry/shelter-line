@@ -7,7 +7,7 @@
 # sim.py finds where a section comes back: a join is not heard where the music on both sides of it is alike.
 import sys,json,numpy as np,soundfile as sf
 SR=44100
-PLAN={2:[(32,296),(560,738),(818,826),(842,None)],3:[(59,131),(251,371),(876,964),(980,None)],4:[(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
+PLAN={2:[(32,296),(560,738),(818,826),(842,None)],3:[(59,131),(251,447),(876,964),(980,None)],4:[(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
 START={2:126.9,3:407.0,4:939.0,5:1136.0}
 def steady(t):                      # the measured beats, with the jitter of the measuring taken out (a line through the nine nearest)
     r=t.copy()
