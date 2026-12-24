@@ -13,6 +13,7 @@
 import { START, END, SPB, secAt, pctAt } from './path.js';
 import { CHART } from './chart.js';
 import { at } from './ui.js';
+import { load, save } from './store.js';
 import { LEVEL } from 'level/level.js';
 
 const WHITE = 0.9, BLACK = 0.03, SHEET = { white: 0.35, black: 0.85 }, OTHER = 0.1;      // a dot at least so light, at most so dark (0..1); how much of the picture they may cover; how far it may differ after a fall
@@ -26,7 +27,7 @@ export async function check(V, every = 1) {
   const step = (ms, blind = true) => { vt += ms; V.frame(vt, blind); }, go = async () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' })); while (V.state() !== 'play') await breath(); };
   const small = document.createElement('canvas'), g = small.getContext('2d', { willReadFrequently: true }); small.width = W; small.height = H; g.imageSmoothingQuality = 'high';
   const note = document.body.appendChild(document.createElement('p')); note.style.cssText = 'position:fixed;left:24px;top:16px;z-index:9;margin:0;text-shadow:0 0 8px #000';
-  let raw = null;
+  let raw = null; const stood = load('stopped', 0);      // (how far the player came last time: the check's own falls must not touch it)
   function look(run, b) {
     step(0, false); g.drawImage(renderer.domElement, 0, 0, W, H); const p = g.getImageData(0, 0, W, H).data, n = W * H, r = { run, b, white: 0, black: 0, broken: 0, most: 0, changed: 0 };
     for (let i = 0; i < p.length; i += 4) { if (Math.min(p[i], p[i + 1], p[i + 2]) >= WHITE * 255) r.white++; if (Math.max(p[i], p[i + 1], p[i + 2]) <= BLACK * 255) r.black++; }
@@ -45,7 +46,7 @@ export async function check(V, every = 1) {
       V.fall(); while (at() !== 'card') { step(50); await rest(50); } step(300); await go(); while (b - every > V.beat()) b -= every;
     }
   }
-  step(0, false); await run(0); V.home(); await run(1);      // (one picture first: the streaming of models asks where the last one looked) performance.now = real; note.remove();
+  step(0, false); await run(0); V.home(); await run(1);      // (one picture first: the streaming of models asks where the last one looked) performance.now = real; note.remove(); save('stopped', stood);
   const bad = renderer.info.programs.filter(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map(p => p.name || p.type), x = gl.getExtension('WEBGL_debug_renderer_info'), faults = [];
   const meant = (r) => r.white < 0.8 && (LEVEL.pale || []).some(([a, b]) => r.b >= a && r.b <= b), is = { white: (r) => r.white > SHEET.white && !meant(r), black: (r) => r.black > SHEET.black, broken: (r) => r.broken > 0, changed: (r) => r.changed > OTHER };
   for (const what in is) { const had = new Set(); for (const n of [0, 1]) {      // (had: wrong in the first run already, said once)

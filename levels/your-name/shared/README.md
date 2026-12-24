@@ -155,6 +155,23 @@ stand(W, mitsuha({ look: 'uniform', pose: 'back' }), { b: 74, x: 0.8, head: 0.16
 - 竖屏位置会不一样（人小一点、靠中间），自己看一眼。
 - 一章 4 到 6 次，每次都是故事里的一刻；不要每个地方都站一个。
 
+## 会动的人：places/rig.js（骨架）+ places/body.js（身体）
+
+骨架不认识任何角色：长什么样、穿什么，由调用的人给。照着 `mannequin.js`（没有脸的人台：长辫子、发带、百褶裙）抄一份，换成自己的设计。样子看 `bench/?show=rig`。
+
+```js
+import { alive } from 'places/rig.js'; import { MANNEQUIN } from 'places/mannequin.js';
+const o = alive(MANNEQUIN, { live: [[60, 'stand'], [64, 'walk'], [68, 'jog', { turns: 0.8 }], [76, 'reach', { over: 1.5 }]] });
+W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
+```
+
+- `live` 是动作表：`[第几拍, 做什么, { over: 用几拍过渡, … }]`。`walk stroll jog sprint idle` 来自 `moves.js`，其他是这个人自己的 `poses`。`turns` 是一拍走几圈（0.5 = 每拍落一只脚）。
+- 往前走的距离用 `o.userData.gone(b)`（米，乘上缩放），脚才不打滑。
+- 只由拍数决定，跳到哪一拍、复活都一样，不用 `held`。
+- 画的时候用 `b.as('armL', () => …)` 说明哪一块属于哪根骨头；会荡的东西给一串点（`{ on: 'skull', pts }`），裙子给一圈（`{ on: 'pel', ring }`）。头发和飘带不会穿过身体。
+- 一个人两次绘制，人台约 1.7 万个三角形。骨头最多 255 根。
+- 走路跑步的动作来自 Quaternius 的 Universal Animation Library（CC0，公有领域），由 `tools/motion.py` 转成 `moves.js`。
+
 ## 机位：engine/shots.js
 
 `import { shot } from '../../shared/engine/shots.js'`（路径按自己的文件改）。`VIEWS = [{ b: 0, ...shot('wide') }, { b: 32, ease: 6, ...shot('tele', { turn: -8 }) }]`。
