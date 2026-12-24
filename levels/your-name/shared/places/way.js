@@ -33,7 +33,7 @@ const KINDS = {
   city: { line: 0xe0ac1e, half: 0.52,
     track: `{ float B = 0.52, f = fract(s / B) * B; vec2 k = vec2(fract(s / B * 2.0) - 0.5, d * 7.2); float bar = smoothstep(0.34, 0.24, abs(fract(k.y) - 0.5)) * smoothstep(0.46, 0.38, abs(f / B - 0.5)); c *= 0.90 + 0.10 * gN(p * 1.2); c *= mix(1.0, 0.86 + 0.30 * bar, fine); c *= 1.0 - 0.35 * gLine(min(f, B - f), 0.02) * fine; rough = 0.6; }` },
   earth: { tint: 0xa98c62, line: 0xdcc296, half: 0.72, ragged: 1.0, soft: 0.34,
-    road: `{ c *= 0.80 + 0.20 * gN(p * 0.7) + 0.13 * gN(p * 4.0) + 0.06 * gN(p * 19.0) * fine; float rut = exp(-pow((abs(m) - 1.05) / 0.30, 2.0)); c *= 1.0 - 0.10 * rut; float peb = step(0.80, gH(floor(p * 3.3))) * (1.0 - smoothstep(0.10, 0.16, length(fract(p * 3.3) - 0.5))); c = mix(c, vec3(0.60, 0.56, 0.50), peb * fine * 0.8); c = mix(c * vec3(0.72, 0.80, 0.60), c, smoothstep(0.0, 1.5, e + 0.8 * gN(p * 1.6))); rough = 0.95; }`,
+    road: `{ c *= 0.80 + 0.20 * gN(p * 0.7) + 0.13 * gN(p * 4.0) + 0.06 * gN(p * 19.0) * fine; float rut = exp(-pow((abs(m) - 1.05) / 0.30, 2.0)); c *= 1.0 - 0.10 * rut; c = mix(c * vec3(0.72, 0.80, 0.60), c, smoothstep(0.0, 1.5, e + 0.8 * gN(p * 1.6))); rough = 0.95; }`,
     track: `{ c *= 0.90 + 0.10 * gN(p * 1.1) + 0.08 * gN(p * 6.0); rough = 0.95; }` },
   rock: { tint: 0xa3937f, line: 0xe2d3bd, half: 0.72, ragged: 0.9, soft: 0.30,
     road: `{ float n = gN(p * 0.7) * 0.6 + gN(p * 2.3) * 0.4, a = abs(gN(p * 0.8 + 9.0) - 0.5) * 2.0; c *= 0.76 + 0.34 * n + 0.08 * gN(p * 13.0) * fine; c *= 1.0 - 0.20 * gLine(a, 0.05) * fine; rough = 0.92; }`,

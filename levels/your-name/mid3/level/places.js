@@ -20,8 +20,8 @@ export const PLACES = [
     const o = alive(HIM_AT_DAWN, { bind: 'rest', beat: 1, live: [[-1, 'lie'], [T.up, 'sit', { over: 2.6 }], [T.hand, 'palm', { over: 1.6 }]] }), g = R.H(HE.x, HE.z);
     o.userData.more = (s) => { s.P.y = 0.115; }; o.scale.setScalar(K); W.add(o, HE.x, HE.z, { y: g, ry: HE.ry }); W.each((b) => { o.visible = b < T.city + 0.3; o.userData.play(b); }); yield;
     // his right hand is the big one of chapter 3 (places/palm.js), at its true size, before his chest: his back hides it until the camera comes over his shoulder. Nothing is written in it
-    const h = palm({ whose: 'his', signs: false }), up = (b) => smooth((b - T.hand) / 1.7), [hx, hz] = [HE.x + K * (-0.05 + 0.52) * Math.SQRT1_2, HE.z + K * (0.05 + 0.52) * Math.SQRT1_2]; h.scale.setScalar(K * h.scale.x); h.rotation.order = 'YXZ'; W.add(h, hx, hz, { y: g, ry: -PI / 4 });
-    W.each((b) => { h.visible = b > T.up + 1.2 && b < T.city + 0.3; h.position.y = g + K * (0.30 + 0.12 * up(b)); h.rotation.set(0.06, -PI / 4 - 0.38, -0.42); h.userData.open(clamp((b - T.open) / 1.7)); h.userData.light([0, 0, 0]); });
+    const h = palm({ whose: 'his', signs: false, look: { skin: [0xb8846a, 0xf4cba8], red: [0xbc8468, 0xf6c2a2], nail: [0xc09084, 0xf0ccbc], deep: 0x8a5a4c, sleeve: [0x262a3c, 0x3a405a], fold: 0x141828 } }), up = (b) => smooth((b - T.hand) / 1.7), [hx, hz] = [HE.x + K * (-0.05 + 0.52) * Math.SQRT1_2, HE.z + K * (0.05 + 0.52) * Math.SQRT1_2]; h.scale.setScalar(K * h.scale.x); h.rotation.order = 'YXZ'; W.add(h, hx, hz, { y: g, ry: -PI / 4 });
+    W.each((b) => { h.visible = b > T.up + 1.2 && b < T.city + 0.3; h.position.y = g + K * (0.30 + 0.12 * up(b)); h.rotation.set(0.06, -PI / 4 - 0.38, -0.42); h.userData.open(clamp((b - T.open) / 1.7)); });
   } },
   { id: 'bridge', from: T.city, early: 0.4, frontColour: 0xffc098, keys: [[T.city, ...bright(EVENING, 1.7)], [T.city + 0.9, ...EVENING], [38.4, ...EVENING], [39, ...bright(EVENING, 6)]], *build(W) {
     yield* footbridge(W, T.city, 20.2, { time: 'dusk' }); yield;

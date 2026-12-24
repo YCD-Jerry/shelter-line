@@ -12,7 +12,7 @@ import { SIDE, met } from './engine/side.js';
 import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
-import { lineMat, piece, place, GHOST } from './engine/linelook.js';
+import { lineMat, piece, place, GHOST, LINETURN, lineTurn } from './engine/linelook.js';
 import { OTHERS, lineColour } from './engine/two.js';
 import { focusAt, poseAt, heroAt, heroPose, leadPose, breath } from './engine/camera.js';
 import { World } from './engine/world.js';
@@ -93,6 +93,7 @@ function drawLine() {
 // the other line (two.js), a hair higher, where they cross
 const OTHER = OTHERS.map(L => { const m = lineMat(LEVEL.who || LEVEL.line, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g }; });
 function drawOther(b) {
+  LINETURN.value = lineTurn(LEVEL.who, b);
   for (const L of OTHER) {
     const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) continue; GHOST.value = L.k * clamp((b - L.from) / L.fade) * (1 - clamp((b - L.to - 0.2) / Math.max(0.1, L.gone - L.to - 0.2)));
     const now = L.stop && b > L.to - 0.8 ? L.to - 0.8 * Math.exp(-(b - L.to + 0.8) / 0.8) : Math.min(b, L.to);      // (stop: it slows down and rests so many metres before its last point, and what it has drawn stays lying there)
@@ -227,7 +228,7 @@ function frame(now, blind = false) {
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); if (LEVEL.hers && !R.jump) met(); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
-  lineGroup.visible = b >= START;
+  lineGroup.visible = b >= START && !(LEVEL.unseen && LEVEL.unseen(b));      // (level.js unseen(b): whoever we are with cannot see this line now)
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   if (ACTS) ui.ask(state === 'play' && acts.long); ui.passing(state === 'play' && (WATCH || b < START)); if (SCORE) { if (b < CUTB - 3) cutNow = false; music.score(state === 'play' && b >= SCORE.beat && b < CUTB && !cutNow ? (b - SCORE.beat) * SPB : null); } if (LEVEL.says) ui.say(state === 'play' ? (LEVEL.says.find(q => b >= q[0] && b < q[1]) || [])[2] || null : null);
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
@@ -258,7 +259,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
 let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).slice(-5); if (typed === 'check') inspect(); });
-addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
+addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', () => { pause(); music.stop(0.05); music.score(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
 const breathe = () => new Promise(r => setTimeout(r, 0));
@@ -270,7 +271,8 @@ async function load() {
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
-  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready'); if (on) document.body.classList.add('film'); requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (WATCH && on || SET.auto && (AT !== null || Q.has('go') || (on === 'go' && await music.can()))) play();      // (in the film, auto play goes on by itself into the next chapter)
+  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
+  requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
 window.__review = {

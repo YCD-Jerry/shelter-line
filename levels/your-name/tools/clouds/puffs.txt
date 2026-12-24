@@ -1,0 +1,9 @@
+# kind  width height depth seed      heads for the sea of cloud and for what stands out of a layer; torn ones for the air
+head 1000 640 900 3
+head 1000 480 800 8
+head 1000 820 860 14
+head 1000 560 800 21
+wisp 1000 420 700 5
+wisp 1000 560 700 12
+wisp 1000 340 600 19
+wisp 1000 700 700 27
