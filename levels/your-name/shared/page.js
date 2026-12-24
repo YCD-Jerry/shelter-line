@@ -36,5 +36,6 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 </div></div>
 <button id="demoTag" data-label="speed" hidden></button>
 <button id="pauseBtn" data-label="pause"></button>
+<div id="bar"><span id="barNow"></span><input id="barAt" type="range" min="0" max="1000" step="1" value="0" data-label="where"><span id="barAll"></span></div>
 <button id="skipBtn" data-t="skip"></button>
 `);

@@ -188,7 +188,7 @@ export class World {
   // ---------------------------------------------------------------- playing
   tap(k) { for (const f of this.answers.get(k) || []) f(P[k].beat); }
   update(beat, dt, head) {
-    const S = this.st; S.t += dt;
+    const S = this.st; S.t += dt; this.instead = null;
     while (S.ev < this.events.length && this.events[S.ev].beat <= beat) this.events[S.ev++].fn(beat);
     S.beat = beat; this.seat = head; for (const m of this.movers) if (Math.abs(m.b - beat) < 14) m.o.userData.update(dt, S.t);
     for (const f of this.updaters) f(beat, dt, S.t, head);

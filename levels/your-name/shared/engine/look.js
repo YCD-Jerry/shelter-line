@@ -125,7 +125,7 @@ const SHADE_F = /* glsl */`
 #else
   float lkSunL = 1.0;
 #endif
-#ifdef LK_WINDOWS
+#if defined(LK_WINDOWS) && !defined(LOOK_OUT)       // (LOOK_OUT: what lies outside the window, the town over there, has the whole sun)
 {
   float lkWk = uLkSweep.x, lkWd = uLkFront.z + uLkFront.w * lkWk * lkWk * (3.0 - 2.0 * lkWk) - dot(vLkW.xz, uLkFront.xy), lkWg = uLkSweep.z > 0.5 && lkWd > 0.0 ? uLkWinG.y : uLkWinG.x;
   if (lkWg > 0.0) {                              // back along the sun's ray to the floor's height: is there glass on it?
