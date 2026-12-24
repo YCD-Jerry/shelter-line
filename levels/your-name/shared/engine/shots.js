@@ -12,5 +12,6 @@ const SHOTS = {
   brink:  { sky: 0.355, turn: 90, far: 2.35, fov: 7, line: 0.75, tall: 74, tallSky: 0.36, tallLine: 0.74, tallFar: 2.3 },   // from out over the slope, across the way and into the bowl behind it: only for the rim of the crater
   bridge: { sky: 0.45, turn: 86, far: 2.0, fov: 3, line: 0.73, tall: 72, tallSky: 0.42, tallFar: 1.7 },   // across a long bridge that lies straight over the picture, and out over the city behind it
   signals: { sky: 0.66, turn: -10, far: 1.15, fov: 20, line: 0.86, tall: -6, tallSky: 0.55, tallFar: 1.0 },   // low, the head put back: tall houses over a crossing. 6 to 10 beats
+  front:  { sky: 0.40, turn: 62, far: 1.75, fov: 6, line: 0.74, tall: 54, tallSky: 0.38, tallFar: 1.6 },    // along the front of a big house: its open hall and its board fill the right half, the street goes away on the left
 };
 export const shot = (name, own) => { if (!SHOTS[name]) throw new Error(`no shot called ${name}`); return { ...SHOTS[name], ...own }; };

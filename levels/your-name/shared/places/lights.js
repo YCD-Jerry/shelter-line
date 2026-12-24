@@ -44,6 +44,7 @@ const MIST = { con: 1.16, sun: { colour: 0xd8ece8, k: 2.6, line: 2.6, x: 10, z: 
 export const light = {
   room: [ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }],                // her room, the sun just over the hill
   morning: [MORNING, { ...DAY, cloudAt: [3.1, 2.2] }], flight: [FLIGHT, DAY], noon: [NOON, { ...DAY, cloud: 0.8 }],
+  exit: [{ ...NOON, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
   mist: [MIST, { ...SHADE, shade: [0.72, 0.92, 1.04], rim: [0.86, 1, 1], rimK: 0.5, pool: 0.3, wind: 0.6 }],         // rain in the hills
   cave: [CAVE, DARK], fall: [FALL, DARK], waking: [WAKING, DARK],                          // in the rock, out of time, and out again
   cityDawn: [CITYDAWN, { ...DUSK, shade: [0.80, 0.86, 1.12] }], bridgeDusk: [BRIDGEDUSK, { ...DUSK, shade: [0.80, 0.82, 1.10] }], bridgeSnow: [{ ...WINTER, fog: [150, 700], sun: { ...WINTER.sun, x: -12, z: 32 }, film: { ...WINTER.film, zen: 0x8a9cb8, mid: 0xb4c0d0, hor: 0xe8e8ea, cum: 0.2, high: 0.9, deck: 0.5 } }, { ...DAY, cloud: 0.1, pool: 0.2, leak: 0.04 }],
