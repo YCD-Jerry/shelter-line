@@ -28,12 +28,12 @@ function painting() {
     const fx = FALLS[0] * PW, fy = FALLS[1] * PH, [ax, ay] = tail(285, 700, 0)(0.34), cx = hx + 118, cy = hy - 34, fork = (t) => { const u = 1 - t; return [u * u * ax + 2 * u * t * cx + t * t * fx, u * u * ay + 2 * u * t * cy + t * t * (fy - 20), 0.25 + 0.9 * t]; };
     stroke(fork, '#e98a5a', 20, 0.8, 1.25); stroke(fork, '#d8361e', 13, 1, 1.35); stroke(fork, '#fbe6cc', 4, 0.95, 1.35);
     for (const [R, c] of [[78, '#e9dcc4'], [70, '#5f8fb4']]) stroke((t) => { const a = t * TAU * 1.12 - 1.2; return [fx + Math.cos(a) * R, fy + 14 + Math.sin(a) * R * 0.34, 0.6]; }, c, 9, 0.9);
-    for (let i = 0; i < 9; i++) { const x = fx + 118 + i * 22, y = fy + 6 + 8 * Math.sin(i * 1.7), c = i % 3 ? '#a8321f' : '#e9dcc4'; stroke((t) => [x, y - 14 + 24 * t, 0.4], c, 5, 0.9); stroke((t) => [x - 7 + 14 * t, y + 2, 0.4], c, 4, 0.8); }          // people, a row of them
+    for (let i = 0; i < 9; i++) { const x = fx + 118 + i * 22, y = fy + 6 + 8 * Math.sin(i * 1.7), c = i % 3 ? '#a8321f' : '#e9dcc4'; for (const l of [[0, -10, 0, 8], [-9, -1, 0, -6], [0, -6, 9, -11 + 9 * (i % 2)], [0, 7, -6, 20], [0, 7, 6, 20]]) stroke((t) => [x + l[0] + (l[2] - l[0]) * t, y + l[1] + (l[3] - l[1]) * t, 0.3], c, 4, 0.95); g.globalAlpha = 0.95; g.fillStyle = c; g.beginPath(); g.arc(x, y - 15, 4.6, 0, TAU); g.fill(); }          // people, a row of them
     g.globalAlpha = 1;
   });
   return { rock, paint };
 }
-export function rockPainting(W, at, wake) {
+export function rockPainting(W, at, wake, side = -3.4) {
   const p = posAt(at), { rock, paint } = painting(), u = { rock: { value: rock }, paint: { value: paint }, k: { value: held(new THREE.Vector2(0, 0)) }, head: { value: new THREE.Vector2(HEAD[0], 1 - HEAD[1]) } };
   const g = new THREE.PlaneGeometry(25, 15.6, 60, 38), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.5 * Math.sin(x * 0.7 + Math.sin(y * 0.5)) + 0.4 * Math.sin(y * 0.9 + x * 0.3) + 0.012 * x * x); }
   const m = new THREE.ShaderMaterial({ transparent: true, clipping: true, uniforms: u, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
@@ -45,7 +45,7 @@ export function rockPainting(W, at, wake) {
     float light = (0.30 + 0.75 * max(0.0, n.z * 0.6 + n.x * 0.5 - n.y * 0.4)) * k.x, a = q.a * (0.55 + 0.45 * smoothstep(0.02, 0.08, r.r));
     vec3 o = mix(r * light * vec3(0.42, 0.52, 0.80), c * light * 1.1, clamp(a, 0.0, 1.0)); o += c * a * (1.25 * run + 1.5 * edge) + r * vec3(0.55, 0.62, 0.95) * (0.8 * run + edge);
     vec2 e = (vU - 0.5) * 2.0; float w = 1.0 - smoothstep(0.35, 1.0, length(e * vec2(0.95, 1.0))); gl_FragColor = vec4(o * w, max(w, 0.0)); }` });
-  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z - 3.4, { y: 7.4, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
+  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z + side, { y: 7.4, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
   W.each((b) => { u.k.value.set(smooth((b - wake + 5) / 4), clamp((b - wake) / 2.4)); });
 }
 

@@ -72,6 +72,10 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 手机的尺度：三角形 50 万以内最好，别超过 100 万；绘制 400 次以内。
 - 同样的东西会自动合成一次画（`engine/batch.js`），场景代码不用管，照常移动、隐藏。只有两条：同一种零件共用同一个几何和材质；自己写的着色器要用物体位置时，写 `modelMatrix * instanceMatrix`（包在 `#ifdef USE_INSTANCING` 里）。
 - 一段还没到、或已经走过的场景整个不画（`cull.js` 的 `shut`）。自检：`__batchOff = true` 逐件画，`__cullOff = true` 全画，画面都应该一样。
+- 远处的东西自动换成轻的（`engine/twins.js`）：世界建好以后，画得多的形状自己做出几份更省的，每一棵、每一件按离镜头多远各用各的，省掉的都小于屏幕上一个点。场景代码不用管。
+  - 树、花、灌木、电线杆、栏杆这类东西照常放就行：一个形状多放几份，比每份各做一个新形状省得多（各做一个的，每份都要各配一套轻的）。
+  - 一片东西放在一个 `InstancedMesh` 里、不超过 1500 个时，会拆开一棵一棵算，不在画面里的那几棵也不画了；矩阵不要每帧改写。
+  - 哪件东西远看不对，就给它写 `userData.whole = true`，它就一直画全的。自检：`__twinsOff = true` 全用原来的，画面应该看不出差别。
 
 ## 地方（`places/`，做好的）
 
@@ -124,6 +128,10 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `places/cub.js` `cub` | `riders: false` 只要车，`lamp` 车灯多亮（0–1） | 敕使河原的摩托，她坐在后面抱着他：从背后看是车灯前的两个黑影和一盏红尾灯，光晕和路上的光都带着。真实大小，朝 +z 开，放大 2.5–2.9 倍；`它.userData.roll(米)` 转轮子，`lean(角度)` 压弯，`lamp(k)` 调亮暗。两个人约 5.2 万个三角形，车 1.9 万；只从背后和侧面看，头盔里他的脸是借瀧的 |
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
 | `conifers.js` `sugi` `matsu` `farConifer` | `sugi({ seed, height, bole: 枝下高 0–1, wide: 树冠半径 })`；`matsu({ seed, height, kind: 'red' \| 'black', lean })`；成片用 `conifers(W, sugi({…}), [[x, y, z, 转, 缩放], …])`；30 米以外用 `farConifer('sugi', 0 或 1, 高, { bare: true 是林子里下半截没枝的 })` | **杉树和松树都用这个**，不要再写第二套：枝条从树干长出来，先垂再翘，针叶一穗一穗，树皮是真的起伏。近处一棵约 4 千个三角形，远处两个。远树的图是给近树拍的，改了近树要重跑 `tex/src/conifers.cjs`。站在 `vale()` 的山前面，外面套一层 `inThisAir(树, V.air)`，空气才和后面的山一样 |
+| `models/maple.js` `maple` `maples` `middleMaple` `farMaple` | `maple({ seed, height, wide: 枝伸多远, stems: 1–4, bole: 从多高分叉, lean, rich, hue })`；`hue` 是红到哪里：0 还绿着、0.17 黄、0.33 金、0.5 橙、0.67 朱红、0.83 深红、1 带紫 | **秋天的枫树都用这个**：枝条一层层平着伸开，叶子看得清五裂，从下面看会透光。`seed` 3、9、12、13、14 树形最好。离树冠 9 米以内自动换成一片片叶子的那棵，树形不变；`middleMaple` 只要中景那棵，`farMaple(0 到 2, 高, { hue })` 两个三角形，30 米以外用。成片用 `maples(W, maple({…}), [[x, y, z, 转, 缩放], …])`。改了近处的树要重跑 `tex/src/stands.cjs` |
+| `models/maple.js` `softBough` `carpet` `falling` | `softBough({ seed, reach: 几米长, droop, hue, sun: 0–1, rich, until })`；`carpet(W, { x0, z0, w, d, h: 地面高度, much, hue, light, drift })`；`falling(W, x, z, { wide, high, n, hue })` | 镜头前虚掉的一枝（往 +x 伸，离镜头 2–7 米最好看）；铺满地面的落叶，给了 `drift` 就漂在水上；空中飘的落叶。`falling` **自己会放进世界**，不要再 `W.add` 一次 |
+| `maplewood.js` `maplewood` | `seed`，`hue`（−0.1 还绿，0.1 更红），`arch: true` 树可以长到路上方（自己有机位时才用），`brook: false` 不要溪水，`trees` 亲手摆的树，`near` 镜头前虚掉的枝叶，`free: (x, z) => false` 要留空的地方 | 秋天的山路：左边上坡，右边落到一条溪，对面整坡的颜色，后面是杉树。光用同一个文件里的 `AUTUMN`：`[[b0, ...AUTUMN]]`。站着不动的机位写在 `LEVEL.still`，样子看 `bench/?show=maples` |
+| `brook.js` `brookLine` `brook` | `const B = brookLine([[x, z], …], { y0, y1, step: 几米一跌 })`，`brook(W, B, { wide, trees: 岸上树的颜色, open })` | 山里的小溪：一跌一跌往下，跌的地方是一缕缕白水，中间清而深，照出岸上的树。地面自己挖低，水有多高问 `B.level(x, z)`，每一跌在哪问 `B.falls` |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
@@ -168,6 +176,15 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 单独打开 `chN/` 照旧能玩，结算卡也照旧。
 
 绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。
+
+## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
+
+一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
+
+- `chart.json`：`"watch": true`；`"asks": [{ "beat": 37, "wait": 4 }]` 是这一拍前慢下来等一下点，不点过几秒自己发生；`"dead": true` 点了没有回应；`"rests"` 线停下来又走；`"stop_beat"` 线停在这里，画面还在。
+- `level.js`：`says: [[从, 到, { zh, en, ja }]]` 一行字；`lead: { till, pose(b, 竖屏, o) }` 自己定机位（改 `o.p o.t o.fov o.far`）；`who.turns: [拍]` 两根线换回颜色；`hers`、`unseen` 是另一边看到的。
+- 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
+- **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
 
 ## 自动播放和倍速（Jerry 06:52，每章都有）
 标题页、暂停、设置里同一个控件：关 / 0.5 到 2 倍；玩的时候右上角显示速度，点一下换下一档；键盘 A 开关，左右键调速。歌、线、镜头、动画按同一个钟一起变快变慢。各章不用写任何东西，但动画的时间只能来自 `update(b, dt)`、`tween`，不能自己读 `performance.now()`。`?auto=2` 直接两倍速。自动播放的一局不记成绩。
