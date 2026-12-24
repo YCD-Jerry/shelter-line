@@ -69,7 +69,7 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], crossing, { early: 1 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
+  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.75, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
   place('notes', T.NOTES, [[T.NOTES, ...NOTED]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
