@@ -15,6 +15,7 @@ import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
 import { rockFinish } from 'models/rocks.js';
 import { maple, farMaple, softBough, falling } from 'models/maple.js';
+import { wake, MORNING } from './wake.js';
 import { K, T, ROOM, WOOD, CEDAR, POOL, wood, rim } from './plan.js';
 const at = (b, u = 0, v = 0) => { const p = posAt(b); return [p.x + u, p.z + v]; };
 
@@ -39,6 +40,8 @@ function* maples(W) {
     const left = e < -0.16, n = wave(x, z, 0.07, 12), set = u > 98 ? (n > 0.55 ? 'olive' : 'red') : left ? (n > 0.66 ? 'red' : 'orange') : n > 0.56 ? 'gold' : n > 0.42 ? 'orange' : n > 0.33 ? 'red' : v > 10 && u < 34 ? 'wine' : 'gold', q = Math.floor(r() * 4); ((P[set] ||= [[], [], [], []])[q]).push([x, y - 0.3, z, 0, h / 7]); }
   for (const [set, L] of Object.entries(P)) for (const [q, l] of L.entries()) if (l.length) W.many(farMaple(q, 7, { hue: HUE[set] }), l, { shadow: false }); yield;
   for (let i = 0; i < 160; i++) { const u = 128 + 40 * r(), v = (r() - 0.5) * 130; D.add(r() < 0.5 ? CED + Math.floor(r() * 4) : BROAD + Math.floor(r() * 5), X + u, 33 + 6 * r(), Z + v, 11 + 4 * r(), [0x4c7a48, 0x6a8f4a, 0x3f6a52][i % 3], { sun: 0.7, sky: 0.8 }); }
+  // the slopes on either side of the rock, up to the sky: no bare hill anywhere
+  for (let i = 0, q = rng(91); i < 900; i++) { const u = 92 + 53 * q(), v = (q() - 0.5) * 176, c = q(), e = q(), n = wave(X + u, Z + v, 0.07, 12); if (Math.abs(v + 8) < 24 && u < 132) continue; D.add(e < 0.12 ? CED + Math.floor(c * 4) : BROAD + Math.floor(c * 5), X + u, H(X + u, Z + v) - 0.5, Z + v, 9 + 5 * c, e < 0.12 ? 0x3f6a52 : n > 0.6 ? [0xc9822e, 0xd09a3a][i % 2] : n > 0.4 ? [0xb85a2a, 0xc46a30][i % 2] : [0x9a3a2c, 0x7f8a40][i % 2], { sun: 0.8, sky: 0.8 }); }
   W.add(D.group(air, { name: 'red woods' }), 0, 0); yield;
   // the nearest of them leaf by leaf, on both sides of the path; leaves on the way and in the air
   { const M = [[7.0, -15, 1.4, 0.52], [7.5, 9, 1.35, 0.36], [8.5, 21, 1.3, 0.24], [12, -5, 1.0, 0.17], [9, -27, 1.3, 0.62]]; for (const [i, [u, v, k, hue]] of M.entries()) { const x = X + u, z = Z + v; W.add(maple({ seed: 3 + i, height: 7, hue, wide: 5 }), x, z, { y: H(x, z) - 0.1, s: k }); } yield;
@@ -140,4 +143,4 @@ const GREEN = [{ ...A0, con: 1.16, exposure: 0.92, sat: 1.05, bloom: 0.6, sun: {
 const GOLD = [{ ...A0, con: 1.12, exposure: 1.0, sat: 1.1, bloom: 0.75, sun: { colour: 0xffe0a0, k: 3.6, x: 14, z: 26, y: 18 }, sky: 0xd8c8b8, ground: 0x9a7858, hemi: 0.9, fog: [60, 200] }, { ...AF, leak: 0.2 }];
 const STILL = [{ ...A0, con: 1.1, exposure: 1.0, sat: 1.05, bloom: 0.4, sun: { colour: 0xfff0dc, k: 2.6, x: 16, z: -10, y: 40 }, sky: 0xa8bcd0, ground: 0x5a5a48, hemi: 0.8, fog: [100, 400] }, { ...AF, leak: 0.02 }];
 const one = (id, from, L, build) => ({ id, from, keys: [[from, ...L]], build });
-export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top)];
+export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top), one('bed', T.wake, MORNING, wake)];

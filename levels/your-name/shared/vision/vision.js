@@ -7,7 +7,7 @@ import * as PAPER from './paint.js';
 import { Cord, KIND } from './cord.js';
 const { min, max } = Math, clamp = (v) => min(1, max(0, v)), sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, lin = (a, b, x) => clamp((x - a) / (b - a)), mix = (a, b, k) => a + (b - a) * k;
 
-export const PLATES = ['birth', 'cut', 'three', 'bed', 'room', 'train', 'hair'];      // the painted pictures: src/plates.html puts the scenes together, src/paint.py lays the colour on
+export const PLATES = ['birth', 'cut', 'three', 'bed', 'room', 'phone', 'bridge', 'train', 'hair'];      // the painted pictures: src/plates.html puts the scenes together, src/paint.py lays the colour on
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }';
 
 export class Vision {
@@ -56,15 +56,18 @@ export const SCRIPT = [
   on('three', 23.6, 27.2, { on: [0.42, 0.50], tall: [0.385, 0.48], cord: (s) => [0, { pts: [[0.62, -0.05], [0.58, 0.10], [0.52, 0.18], [0.45, 0.24], [0.415, 0.33], [0.40, 0.43]], half: 0.010, till: run(0, 2.2, s) }] }),
   on('bed', 26.8, 30.8, { on: [0.56, 0.46], tall: [0.555, 0.46], cord: (s) => [0, { pts: [[0.40, -0.05], [0.44, 0.08], [0.485, 0.16], [0.515, 0.30], [0.527, 0.40], [0.565, 0.33], [0.62, 0.40]], half: 0.010, till: s < 2.4 ? run(0, 2.0, s) : mix(1, 0.66, sm(2.4, 3.0, s)) }] }),
   on('room', 30.4, 34.0, { on: [0.55, 0.58], tall: [0.56, 0.58], cord: (s) => [0, { pts: [[0.62, -0.05], [0.66, 0.16], [0.62, 0.30], [0.535, 0.44], [0.50, 0.52], [0.505, 0.60]], half: 0.009, till: run(0, 2.4, s) }] }),
+  // she has been there too: the bridge on which he will ring her up, the same two looks at it, by day. She has a telephone in her hand
+  on('phone', 33.6, 35.6, { on: [0.36, 0.42], tall: [0.42, 0.42], wide: 1, near: 0.93, blur: 0.6 }),
+  on('bridge', 35.2, 37.2, { on: [0.50, 0.46], tall: [0.46, 0.45], wide: 1, near: 0.92, blur: 0.4, cord: (s) => [0, { pts: [[-0.05, 0.00], [0.14, 0.09], [0.29, 0.115], [0.42, 0.165], [0.53, 0.205]], half: 0.007, till: run(0, 1.5, s), dim: 0.9 }] }),
   // the train, three years before: she holds the cord out to somebody who does not know her
-  on('train', 33.6, 39.0, { on: [0.51, 0.50], tall: [[0.33, 0.48], [0.655, 0.52]], pan: [1.0, 3.6], near: 0.80, cord: (s) => [0, { pts: [[0.305, 0.60], [0.34, 0.47], [0.425, 0.395], [0.47, 0.33], [0.53, 0.36], [0.585, 0.495], [0.625, 0.50]], half: 0.012, glow: 0.35, till: mix(0.36, 1, run(1.0, 3.4, s)), from: mix(0, 0.30, sm(3.6, 5.0, s)) }] }),
+  on('train', 36.8, 42.2, { on: [0.51, 0.50], tall: [[0.33, 0.48], [0.655, 0.52]], pan: [1.0, 3.6], near: 0.80, cord: (s) => [0, { pts: [[0.305, 0.60], [0.34, 0.47], [0.425, 0.395], [0.47, 0.33], [0.53, 0.36], [0.585, 0.495], [0.625, 0.50]], half: 0.012, glow: 0.35, till: mix(0.36, 1, run(1.0, 3.4, s)), from: mix(0, 0.30, sm(3.6, 5.0, s)) }] }),
   // and the hair with it: the same picture as the other cut
-  on('hair', 38.6, 41.6, { on: [0.55, 0.52], tall: [0.60, 0.50], near: 0.84, blur: 0.5, cord: (s) => [0, { pts: [[0.30, 1.05], [0.34, 0.86], [0.30, 0.74], [0.24, 0.62], [0.27, 0.40], [0.20, 0.18], [0.24, -0.06]], half: 0.010, from: sm(1.4, 2.8, s) * 0.98 }] }),
+  on('hair', 41.8, 44.8, { on: [0.55, 0.52], tall: [0.60, 0.50], near: 0.84, blur: 0.5, cord: (s) => [0, { pts: [[0.30, 1.05], [0.34, 0.86], [0.30, 0.74], [0.24, 0.62], [0.27, 0.40], [0.20, 0.18], [0.24, -0.06]], half: 0.010, from: sm(1.4, 2.8, s) * 0.98 }] }),
   // the night it falls; she looks up; the light
-  { from: 41.2, to: 44.8, in: 0.4, page: 'torn', set: (u, s) => { u.x.value = 0.12 + 1.25 * sm(0, 1.8, s); } },
-  { from: 44.4, to: 46.6, in: 0.35, page: 'light', set: (u, s) => { u.x.value = lin(0.1, 1.9, s); } },
+  { from: 44.4, to: 48.0, in: 0.4, page: 'torn', set: (u, s) => { u.x.value = 0.12 + 1.25 * sm(0, 1.8, s); } },
+  { from: 47.6, to: 49.8, in: 0.35, page: 'light', set: (u, s) => { u.x.value = lin(0.1, 1.9, s); } },
 ];
-export const SECS = 46.6;
+export const SECS = 49.8;
 // for a passage: const V = vision(W, B0) once while it is built (one beat of it must be one second long); from B0 to B0 + SECS this is the picture
 const texts = (done) => { const L = new THREE.TextureLoader(), get = (n) => { const t = L.load(new URL(`./plates/${n}.webp`, import.meta.url).href, done); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; }; return Object.fromEntries(PLATES.map(n => [n, [get(n), get(n + '_soft')]])); };
 export const load = () => new Promise((yes) => { let n = 0; const V = new Vision(texts(() => { if (++n === PLATES.length * 2) yes(V); })); });
