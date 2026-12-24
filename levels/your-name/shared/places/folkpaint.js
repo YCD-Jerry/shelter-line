@@ -119,13 +119,13 @@ export const sheet = () => once('folk sheet', () => {
 //                  iM first row of his movement, how many rows, rounds a second (or, below 0, rounds a metre), the colour of ties and ribbons as 0xrrggbb (0: the second cloth's)
 const JH = [J.head, ...J.back.flat(), ...J.tail, ...J.lock.flat()], J0 = min(...JH.slice(1)), J1 = max(...JH.slice(1));
 export const LANE = { L: 10.4, R: 0.34 };
-// the bends in it: a row of N for each who walks (folklanes.js): how far to the side, how much higher, turned by how much. Which row is told with the row of his movement: iM.x = that + 4096 (this + 1)
+// the bends in it: a row of N for each who walks (folklanes.js): how far to the side, how much higher, turned by how much, and how long his stretch is. Which row is told with the row of his movement: iM.x = that + 4096 (this + 1)
 export const N = 48, BENDS = { value: new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType) }; BENDS.value.needsUpdate = true;
 // their time: the second of the song, so that they walk as fast as people do in a slow song and in a quick one (the sky's own clock runs 1.4 a beat: world.js)
 export const NOW = { get value() { return secAt((SKY.t.value - 240) / 1.4); } };
-export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uniform highp sampler2D fkT, fkP; uniform vec3 fkC; vec4 fk0, fk1, fk2; float fkHid;
+export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uniform highp sampler2D fkT, fkP; uniform vec3 fkC; vec4 fk0, fk1, fk2; float fkHid, fkL;
   // up and down a stretch of his own, two lanes with a small half circle at either end: across, along, where he looks, how far he has come
-  vec4 fkWay() { if (iB.w <= 0.0) return vec4(0.0); const float L = ${LANE.L.toFixed(2)}, R = ${LANE.R.toFixed(2)}, C = 3.14159265 * R; float s = skT * iB.w + iH.w * 97.0, d = mod(s, 2.0 * (L + C));
+  vec4 fkWay() { if (iB.w <= 0.0) return vec4(0.0); const float R = ${LANE.R.toFixed(2)}, C = 3.14159265 * R; int k = int(iM.x / 4096.0) - 1; float L = fkL = k < 0 ? ${LANE.L.toFixed(2)} : texelFetch(fkP, ivec2(0, k), 0).w, s = skT * iB.w + iH.w * 97.0, d = mod(s, 2.0 * (L + C));
     if (d < L) return vec4(R, d - L * 0.5, 0.0, s); if (d < L + C) { float a = (d - L) / R; return vec4(R * cos(a), L * 0.5 + R * sin(a), -a, s); } d -= L + C; if (d < L) return vec4(-R, L * 0.5 - d, 3.14159265, s); float a = (d - L) / R; return vec4(-R * cos(a), -L * 0.5 - R * sin(a), 3.14159265 - a, s); }
   void fkPose() { int k = int(aA.y + 0.5) & 31; fkHid = k > 0 && ((int(iK.z + 0.5) >> (k - 1)) & 1) == 0 ? 1.0 : 0.0; fk0 = fk1 = fk2 = vec4(0.0); if (fkHid > 0.5) return;
     float q = iM.z > 0.0 ? skT * iM.z + iH.w * 7.3 : (skT * iB.w + iH.w * 97.0) * -iM.z + iH.w * 3.1, f = fract(q) * iM.y, a = floor(f); f -= a; float r0 = mod(iM.x, 4096.0); int ra = int(r0 + a + 0.5), rb = int(r0 + (a + 1.5 > iM.y ? 0.0 : a + 1.0) + 0.5);
@@ -133,7 +133,7 @@ export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uni
   // everybody holds his head his own way, and looks about a little
   float fkLook() { float h = 0.0; for (int i = 0; i < 4; i++) { float b = aBone[i]; if (abs(b - ${J.head}.0) < 0.5 || (b > ${J0 - 0.5} && b < ${J1 + 0.5})) h += aWgt[i]; } float p = iH.w * 57.0; return h * iK.w * (0.55 * sin(p * 3.7) + 0.45 * smoothstep(-0.35, 0.35, sin(skT * 0.43 + p)) * sin(floor(skT * 0.43 / 6.2831853 + p) * 2.4 + p) + 0.25 * sin(skT * 0.29 + p * 1.7)); }
   void fkTurn(inout vec3 n, bool at) { float y = fkLook(); if (y != 0.0) { float c = cos(y), s = sin(y); vec2 o = vec2(0.0, at ? -0.012 : 0.0); n.xz -= o; n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s) + o; } }
-  vec3 fkBend(float z) { int k = int(iM.x / 4096.0) - 1; if (k < 0) return vec3(0.0); float u = clamp(z / ${LANE.L.toFixed(2)} + 0.5, 0.0, 1.0) * ${N - 1}.0, a = min(floor(u), ${N - 2}.0); return mix(texelFetch(fkP, ivec2(int(a), k), 0), texelFetch(fkP, ivec2(int(a) + 1, k), 0), u - a).xyz; }
+  vec3 fkBend(float z) { int k = int(iM.x / 4096.0) - 1; if (k < 0) return vec3(0.0); float u = clamp(z / fkL + 0.5, 0.0, 1.0) * ${N - 1}.0, a = min(floor(u), ${N - 2}.0); return mix(texelFetch(fkP, ivec2(int(a), k), 0), texelFetch(fkP, ivec2(int(a) + 1, k), 0), u - a).xyz; }
   void fkGo(inout vec3 p) { if (iB.w <= 0.0) return; vec4 w = fkWay(); vec3 b = fkBend(w.y); float c = cos(w.z + b.z), s = sin(w.z + b.z); p = vec3(p.x * c + p.z * s + w.x + b.x, p.y + b.y, p.z * c - p.x * s + w.y); }
   void fkGoN(inout vec3 n) { if (iB.w > 0.0) { vec4 w = fkWay(); float a = w.z + fkBend(w.y).z, c = cos(a), s = sin(a); n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); } }`;
 const NORMAL = ` fkPose(); fkTurn(objectNormal, false); objectNormal = vec3(dot(fk0.xyz, objectNormal), dot(fk1.xyz, objectNormal), dot(fk2.xyz, objectNormal)); fkGoN(objectNormal);`;
