@@ -70,7 +70,11 @@ function bare(W, n0, tint = 0x8a745f, beds = true) {
     P.needsUpdate = C.needsUpdate = true; o.geometry.computeVertexNormals(); o.geometry.computeBoundingSphere();
   }
 }
-const place = (id, from, keys, build, more = {}) => ({ id, from, keys, build, ...more });
+// The heads of the flowers are drawn even when nobody sees them (plants.js switches the test off, because they move): give each
+// clump a ball big enough for all it does, and let the camera leave out what lies behind it. Up to 300,000 triangles a picture
+const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.6);
+const seen = (o) => { if (o.isInstancedMesh && !o.frustumCulled && o.parent?.parent?.name === 'flowers') { o.boundingSphere = BALL.clone(); o.frustumCulled = true; } };
+const place = (id, from, keys, build, more = {}) => ({ id, from, keys, ...more, build: function* (W) { const n = W.root.children.length, g = build(W); if (g?.next) yield* g; W.root.children.slice(n).forEach(o => o.traverse(seen)); } });
 
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
@@ -98,7 +102,7 @@ export const PLACES = [
   place('bowl1', T.BOWL1, [[T.BOWL1, ...light.gold], [T.MOUTH1 - 1, ...light.twilight]], function* (W) { const n = W.root.children.length; yield* crater(W, T.BOWL1, T.MOUTH1 + 1.3, { time: 'autumn', mouth: T.MOUTH1 }); bare(W, n, 0x96704e); mouth(W, T.MOUTH1); offering(W, T.MOUTH1, 4.6); }),
   place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.BRIDGE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, split: T.OUT + 1.6, gone: T.BRIDGE - 1.2, size: 0.6, head: [0.36, 0.27], drift: 0.05 }); stand(W, mitsuha({ look: 'yukata', pose: 'up' }), { b: 131, x: 0.14, head: 0.24, foot: 0.98 }); }),
   // he rings her up, and nobody is there. They never change places again
-  place('bridge', T.BRIDGE, [[T.BRIDGE, ...light.bridgeDusk]], function* (W) { const F = yield* footbridge(W, T.BRIDGE, T.GONE + 2, { time: 'dusk' }), u = F.len * 0.36, q = F.at(u, F.right(u) - 1.5), o = taki({ pose: 'stand' }); o.scale.setScalar(2.1); W.add(o, q.x, q.z, { ry: posAt(T.BRIDGE + 8).ry ?? 0 }); }, { early: 1 }),
+  place('bridge', T.BRIDGE, [[T.BRIDGE, { ...light.bridgeDusk[0], exposure: light.bridgeDusk[0].exposure * 1.18, hemi: (light.bridgeDusk[0].hemi ?? 0.8) * 1.2 }, light.bridgeDusk[1]]], function* (W) { const F = yield* footbridge(W, T.BRIDGE, T.GONE + 2, { time: 'dusk' }), u = F.len * 0.36, q = F.at(u, F.right(u) - 1.5), o = taki({ pose: 'stand' }); o.scale.setScalar(2.1); W.add(o, q.x, q.z, { ry: posAt(T.BRIDGE + 8).ry ?? 0 }); }, { early: 1 }),
   // he comes all the same, and the slope is there, and nothing on it
   place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], function* (W) { const { H } = yield* gone(W, T.GONE, T.WOOD + 2, { seed: HILL, lake: T.GONE + 42 }); yield* ruin(W, T.GONE, T.WOOD, { H, gate: T.GONE + 9 }); stand(W, taki({ look: 'dusk' }), { b: 153, x: 0.17, head: 0.24, foot: 0.95, ground: H }); }),
   // up through the cedars in the rain
