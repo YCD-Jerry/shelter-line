@@ -26,7 +26,7 @@ const SHOTS = {
   hands: (w) => w ? S(room(0.30, 0.78, 1.50), room(-0.17, 0.47, 0.05), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.40, 0.10), 50),
   leaf: (w) => { const c = POOL.x - (w ? 4.9 : 2.8); return S([c, 13, POOL.z - 0.9], [c, 0, POOL.z + 0.2], w ? 40 : 62); },
   bowl: (w, b) => { const q = posAt(min(b, 49)); return S([q.x + 2, 15, q.z - 20], [q.x - 9, -5, q.z + 13], w ? 50 : 66); },
-  lake: (w) => S(rim(1.5, 6.6, 0), rim(-1.5, 2.0, 14), w ? 46 : 64),
+  lake: (w) => S(rim(0, 9.5, 5), w ? rim(-34, -44, 335) : rim(-58, -14, 335), w ? 34 : 50),
 };
 const ROAD = at(25);
 // [from, over how many seconds, which]. A scene has one camera; it stands before anything begins to move
