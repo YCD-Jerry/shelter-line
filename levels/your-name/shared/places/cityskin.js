@@ -7,7 +7,7 @@
 //     k.pic(a, y, o, w, h, AD(3), power)            a piece of one of the pictures in tex/ (their list: src/ads.html)
 //     k.led(a, y, o, w, h, n)                       a screen: runs through the wide pictures, starting with n; uCut + 1 cuts to the next
 //     k.pane(a, y, o, w, h, OFFICE, floor)          an office high up: `floor` names a run of rooms whose lamps go on and off together
-//   k.mesh('name', skinMat(sun, { night, on }))     sun: sunMap(...), or sunRun(...) where the sun moves; night, on: numbers, or { value } for a place where the hours pass
+//   k.mesh('name', skinMat(sun, { night, on }))     sun: sunMap(...), or sunRun(...) where the sun moves; night, on, glow (how bright the pictures shine, 1): numbers, or { value } for a place where the hours pass
 //
 // Why it does not look like boxes: no face is one colour. Glass holds the sky and the roofs across the street, and behind it are
 // rooms with lamps, blinds and shelves; walls have joints, tiles and thirty years of rain; whatever is set back has the
@@ -59,7 +59,7 @@ export function shaded(m, sun, name) {
 }
 
 // ---------------------------------------------------------------- the material
-const HEAD = (sun) => `varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cOn, cBeat;
+const HEAD = (sun) => `varying vec3 vCw, vCn; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cOn, cBeat, cGlow;
   ${sunGlsl(sun)}
   float cH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
@@ -124,16 +124,16 @@ const PAINT = `{ float kd = floor(vCk.x + 0.5); vec2 e2 = fwidth(vCu); float e =
     else if (kd < 3.5 || (kd > 4.5 && kd < 5.5) || kd > 7.5) { bool shop = kd > 4.0; vec2 s = vCk.zw, q = vCu; vec3 t = vec3(dot(v, ac), v.y, -dot(v, n0));
       if (sl.z > 0.02) { float deep = kd > 7.5 ? 0.5 : shop ? 1.5 : 0.42; vec2 off = sl.xy / sl.z * deep; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
       cOver = cPane(q, s, t, n0, v, seed * 7.31, shop, kd > 7.5, cSun); cOver *= 1.0 + 0.14 * cSun; cOverK = 1.0; cRough = 0.2; }
-    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w; cRough = 0.55; }
+    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w * cGlow; cRough = 0.55; }
     else { float n = vCk.y + cCut, fr_ = fract(n + 0.001), i0 = floor(n + 0.001), go = step(vCu.x, smoothstep(0.0, 1.0, fr_)) * step(0.004, fr_), i = mod(i0 + go, 8.0); vec2 u = vCu, z = (u - 0.5) * (0.97 - 0.05 * (0.5 + 0.5 * sin(cBeat * 0.2 + i))) + 0.5; vec2 o = vec2(mod(i, 2.0) * 0.5, 1.0 - 0.28125 * (floor(mod(i, 4.0) / 2.0) + 1.0)), sc = vec2(0.5, 0.28125); vec3 c = cPic(floor(i / 4.0), o + clamp(z, 0.004, 0.996) * sc, dx * sc, dy * sc);
       vec2 g = fract(vCu * vCk.zw / 0.16) - 0.5; float dot_ = 1.0 - smoothstep(0.02, 0.09, e * 0.0 + max(length(dFdx(vCu * vCk.zw)), length(dFdy(vCu * vCk.zw)))); c *= mix(1.0, 1.35 * (1.0 - smoothstep(0.25, 0.5, length(g))), dot_ * 0.6);
       vec2 b = fract(vCu * vCk.zw / 2.56), m = min(b, 1.0 - b); c *= 1.0 - 0.10 * (1.0 - smoothstep(0.004, 0.02, min(m.x, m.y))); vec3 r = reflect(v, n0); cOver = c * c * mix(1.18, 1.5, cNight) + c * 0.12 + 0.04 * cSkyIn(r); cOverK = 1.0; }
   }`;
 const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
 const uniform = (v) => typeof v === 'object' ? v : { value: v };
-export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, name = 'day' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; if (hours) m.defines = { ...m.defines, HOURS: '' }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + (hours ? ' hours' : ''); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on) });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCi; varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
+export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, name = 'day' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; if (hours) m.defines = { ...m.defines, HOURS: '' }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + (hours ? ' hours' : ''); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow) });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix;
       #ifdef USE_INSTANCING
         cm = modelMatrix * instanceMatrix;
