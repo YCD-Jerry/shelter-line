@@ -8,7 +8,7 @@
 //   mitsui      black glass, 225 m, crosses on its narrow sides
 //   sompo       200 m, white shells whose feet swing out, a dark body between; its broad side looks toward +z
 //   cocoon      204 m, three shells in a white web, slots of blue glass between them
-//   lit         0 by day .. 1 by night: how many windows burn (and for tokyoTower, how the lamps on it glow)
+//   lit         { value }, or 0 by day .. 1 by night: how many windows burn (and for tokyoTower, how the lamps on it glow)
 //   air         how much of the sky's haze lies over it far away (0.8, like towers() in city.js)
 //   For a far skyline, where each is a finger wide, they are light enough as they are: 0.3 to 5 thousand triangles.
 import * as THREE from 'three';
@@ -41,8 +41,9 @@ class Block {
   mesh(name, lit, glow, air) { const g = new THREE.BufferGeometry(), F = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); F('position', this.P, 3); F('normal', this.N, 3); F('color', this.C, 3); F('aU', this.U, 2); F('aF', this.F, 4); F('aK', this.K, 2); g.computeBoundingSphere(); const o = new THREE.Mesh(g, wallMat(lit, glow, air)); o.name = name; return o; }
 }
 // one material for them all: the windows are drawn by the shader, and melt into an even tone where they grow too small to see
-const wallMat = (lit, glow, air) => once(`landmark${lit},${glow},${air}`, () => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, fog: false }), U = { uLit: { value: lit }, uGlow: { value: glow }, uAir: { value: air } }; m.customProgramCacheKey = () => 'landmark';
+const live = (lit) => typeof lit === 'object', tag = (lit) => live(lit) ? 'run' : lit;       // (lit as { value }: a place where the hours pass)
+const wallMat = (lit, glow, air) => once(`landmark${tag(lit)},${tag(glow)},${air}`, () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide, fog: false }), U = { uLit: live(lit) ? lit : { value: lit }, uGlow: live(glow) ? glow : { value: glow }, uAir: { value: air } }; m.customProgramCacheKey = () => 'landmark';
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), U);
     s.vertexShader = 'attribute vec2 aU, aK; attribute vec4 aF; varying vec2 vU, vK; varying vec4 vF; varying vec3 vLw, vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvU = aU; vK = aK; vF = aF; vLw = (modelMatrix * vec4(transformed, 1.0)).xyz; vLn = normalize(mat3(modelMatrix) * objectNormal);');
     s.fragmentShader = SKY_GLSL + '\nuniform float uLit, uGlow, uAir; varying vec2 vU, vK; varying vec4 vF; varying vec3 vLw, vLn; float lmWin, lmOn, lmSill; float lmH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -62,11 +63,11 @@ const wallMat = (lit, glow, air) => once(`landmark${lit},${glow},${air}`, () => 
         float far = distance(vLw, cameraPosition); outgoingLight = mix(outgoingLight, mix(skHor, skHor * vec3(0.66, 0.84, 1.06), smoothstep(0.0, 46.0, vLw.y)), uAir * smoothstep(60.0, 420.0, far) * (1.0 - 0.45 * smoothstep(4.0, 60.0, vLw.y))); }
         #include <opaque_fragment>`); };
   return m; });
-const kept = (name, lit, air, glow, build) => once(`lm${name}${lit},${air}`, () => { const k = new Block(); build(k); return k.mesh(name, lit, glow, air); }).clone();
+const kept = (name, lit, air, glow, build) => once(`lm${name}${tag(lit)},${air}`, () => { const k = new Block(); build(k); return k.mesh(name, lit, glow, air); }).clone();
 
 // ---------------------------------------------------------------- the one with the clock. A brown shaft with a taller bay on each side of it; above 150 m it steps in,
 // ribbed all the way, and every step ends in a row of fins of unlike height
-export const docomo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the clock', lit, air, 0.12 + 0.8 * lit, (k) => {
+export const docomo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the clock', lit, air, live(lit) ? { get value() { return 0.12 + 0.8 * lit.value; } } : 0.12 + 0.8 * lit, (k) => {
   const A = 0xb59a80, B = 0xc4aa8e, C = 0xd2ba9f, D = 0x8d7763;
   k.box(0, 0, 54, 54, 0, 9, D, GRID); k.box(0, 0, 38, 38, 0, 150, A, SMALL);
   for (let i = 0; i < 4; i++) { k.at(0, 0, i * PI / 2);
@@ -97,7 +98,7 @@ export const tocho = ({ lit = 0, air = 0.8 } = {}) => kept('the city hall', lit,
 });
 
 // ---------------------------------------------------------------- Tokyo Tower: four legs that lean together, bands of orange and white above the lower deck
-export const tokyoTower = ({ lit = 0, air = 0.8 } = {}) => kept('Tokyo Tower', lit, air, 0.10 + 0.75 * lit, (k) => {
+export const tokyoTower = ({ lit = 0, air = 0.8 } = {}) => kept('Tokyo Tower', lit, air, live(lit) ? { get value() { return 0.10 + 0.75 * lit.value; } } : 0.10 + 0.75 * lit, (k) => {
   const O = 0xe8482a, W = 0xf6f2ec, R = [[0, 42], [20, 34], [45, 26], [75, 18.6], [105, 13.4], [145, 9.2], [200, 6.0], [250, 3.6]], half = (y) => { for (let i = 1; i < R.length; i++) if (y <= R[i][0]) { const [a, b] = [R[i - 1], R[i]], t = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return 3; };
   const Q = [[1, 1], [-1, 1], [-1, -1], [1, -1]], paint = (y) => y < 145 ? O : [O, W, O, W, O, W][min(5, Math.floor((y - 158) / 16))] || O;
   // the legs: each a lattice of its own as far as the arch
