@@ -7,18 +7,16 @@ import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
 import { water } from 'engine/skies.js';
 import { sheet, corners, ring, midline, posAt, wave, rng, smooth, lerp, PI, TAU, S2 } from 'places/land.js';
-import { towers } from 'places/city.js';
 import { farTree, farFir, ranges } from 'places/far.js';
 import { homestead } from 'places/homes.js';
 import { mitsuha } from 'places/duo.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
-import { cityBelow, crisp } from './p_city.js';
+import { cityFlown } from './p_city.js';
 import { steppedRoof, balcony } from './p_roof.js';
 import { land, loc, CITY, END, LOW, YARD } from './p_land.js';
 import { stand } from 'places/stand.js';
 
-const TWIN = 330;        // metres along the flight
 // a bicycle leaned at the railing: two wheels, a blue frame, a basket
 export const bicycle = () => once('bicycle', () => { const k = new Kit(3), B = 0x2f6f9c, D = 0x23272e, R = 0.34, w = [[-0.55, R], [0.55, R]]; for (const [x, y] of w) { k.add(new THREE.TorusGeometry(R, 0.022, 6, 28), D, FLAT, x, y, 0); for (let i = 0; i < 9; i++) k.add(box(0.008, R * 2, 0.008, 0.001), 0xc8ced4, METAL, x, y, 0, { rz: i / 9 * PI }); k.add(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 8).rotateX(PI / 2), D, METAL, x, y, 0); }
   for (const p of [[[-0.55, R, 0], [-0.10, 0.30, 0], [0.36, 0.78, 0], [-0.22, 0.80, 0], [-0.55, R, 0]], [[-0.10, 0.30, 0], [-0.25, 0.92, 0]], [[0.55, R, 0], [0.40, 0.80, 0], [0.36, 0.98, 0]]]) for (let i = 1; i < p.length; i++) k.add(tube([p[i - 1], p[i]], 0.02, 2, 7), B, METAL); k.add(tube([[0.20, 1.0, -0.26], [0.36, 1.0, -0.2], [0.40, 1.0, 0], [0.36, 1.0, 0.2], [0.20, 1.0, 0.26]], 0.016, 14, 6), 0xd0d6dc, METAL); k.add(box(0.26, 0.07, 0.15, 0.03), D, FLAT, -0.27, 0.95, 0); k.add(box(0.30, 0.22, 0.28, 0.02), 0x6a7480, METAL, 0.62, 0.86, 0); const o = craft(k.geo(0)); o.name = 'bicycle'; return o; });
@@ -37,12 +35,10 @@ export function* flight(W, B0, B1) {
   // ---- the balcony: his roof by day, a railing of brown iron, a bicycle, pots
   const out = (x, z) => W.gap(x, z) < 2.3; yield* balcony(W, B0 - 1, OUT, { open: out }); { const p = W.side(132.2, 4.4, -6.2), o = bicycle().clone(); o.scale.setScalar(2.1); W.add(o, p.x, p.z, { ry: -0.6 }); }
   way(W, B0 - 1, B1 + 2, { kind: 'light', line: 0xffffff, glow: 0.7, half: 0.85 }); yield;
-  // ---- Tokyo, and in it the two towers on one foot
-  yield* cityBelow(LAND, { x: 0, z: 0 }, { yaw: PI / 4, down: -LOW, seed: 14, wide: 620, spread: 1.15, near: 50, clusters: [[-0.36, 400, 8], [0.38, 420, 9], [-0.62, 380, 6], [0.7, 380, 6]], iron: [0.52, 330], hole: (x, z) => { const u = x * D[0] + z * D[1], v = x * N[0] + z * N[1]; return u > CITY - 40 || (Math.abs(u - TWIN) < 46 && Math.abs(v) < 70); } });
-  { const own = [], put = (u, v, y, w, h, d, i) => { const [x, z] = loc(u, v); own.push([x, LOW + y, z, w, h, d, PI / 4, i % 2 ? 0x8f9db4 : 0xa8b4c8, i * 5 + 3, i ? 1 : 0]); }; put(TWIN, 0, 0, 92, 56, 40, 1); for (const s of [-1, 1]) { put(TWIN, s * 29, 56, 32, 62, 34, 2); for (const e of [-1, 1]) for (const f of [-1, 1]) put(TWIN + f * 8, s * 29 + e * 8.5, 118, 11, 13, 11, 3); put(TWIN, s * 29, 118, 14, 9, 14, 4); }
-    const im = crisp(towers(LAND, [], { list: own, lit: 0.04, seed: 4, shadow: false, name: 'the two towers' }), 0.3); im.name = 'the two towers'; } yield;
+  // ---- Tokyo as it really lies, from Tokyo Tower to the city hall, and in between the city hall's two towers
+  const PAST = yield* cityFlown(LAND, G, { loc, low: LOW, end: CITY - 10 }); yield;
   // ---- the land (p_land.js): what lies behind us is not drawn any more
-  const PAST = []; yield* land(LAND, { goes: (l, u) => PAST.push([u, l]) }); W.each((b) => { const s = glide(b); for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
+  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]) }); W.each((b) => { const s = glide(b); for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
   // she, at the end of it, as he stood at its beginning: near us, turned round
   { const c = 142.5, m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], q = loc(a - glide(c), v * smooth((c - OUT) / 5)), here = new Proxy(LAND, { get: (o, k) => k === 'add' ? (p, x, z, t) => o.add(p, x - m0.x - q[0], z - m0.z - q[1], t) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
     const she = stand(here, mitsuha({ look: 'uniform', pose: 'turn' }), { b: c, x: 0.24, head: 0.24, foot: 1.0, face: 'here', y: YARD }); W.each((b) => { she.visible = b > 141; }); } yield;

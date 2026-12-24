@@ -25,19 +25,20 @@ export const CITY_GLSL = /* glsl */`
   // the clear sky in a direction, without its clouds: what lies in front of everything far away
   vec3 fSky(vec3 d) { float up = max(d.y, 0.0), uq = up * skSq, s = max(dot(d, skSunV), 0.0), s2 = s * s, s8 = s2 * s2; vec3 c = mix(skHor, skMid, smoothstep(0.0, 0.26, uq)); c = mix(c, skZen, smoothstep(0.16, 0.8, uq)); c += skSunC * (0.09 * s8) * skAmt.w; s8 *= s8; return c + skSunC * 0.16 * s8 * s8 * skAmt.w; }
   // the air between here and there: at first the blue of the shade, further off the sky that stands behind it. Thin over the roofs, thicker near the ground, and at the end of the land nothing else is left
-  vec3 fAir(vec3 c, vec3 w, float y, float k) { vec3 v = w - cameraPosition; float d = length(v); v /= d; float h = smoothstep(0.0, 110.0, y), a = k * (1.0 - exp(-pow(max(d - 90.0, 0.0) / 880.0, 1.3))) * (1.0 - 0.30 * h); a = mix(a, 1.0, smoothstep(760.0, 940.0, d) * (1.0 - h) * min(1.0, k * 1.2)); vec3 far = fSky(normalize(vec3(v.x, max(v.y, 0.012), v.z))), blue = mix(skMid, skZen, 0.4) * 0.62; return mix(c, mix(blue, far, smoothstep(160.0, 760.0, d)), clamp(a, 0.0, 1.0)); }
+  vec3 fAir(vec3 c, vec3 w, float y, float k) { vec3 v = w - cameraPosition; float d = length(v); v /= d; float h = smoothstep(0.0, 110.0, y), a = k * (1.0 - exp(-pow(max(d - 90.0, 0.0) / 880.0, 1.3))) * (1.0 - 0.30 * h); a = mix(a, 1.0, 0.85 * smoothstep(850.0, 950.0, d) * (1.0 - h) * min(1.0, k * 1.2)); vec3 far = fSky(normalize(vec3(v.x, max(v.y, 0.012), v.z))), blue = mix(skMid, skZen, 0.4) * 0.62; return mix(c, mix(blue, far, smoothstep(160.0, 760.0, d)), clamp(a, 0.0, 1.0)); }
   // what a pane shows high up in a city: the sky, and low down the houses over the way
   vec3 fMirror(vec3 r, float s) { float az = atan(r.z, r.x) * 8.0 + s, i = floor(az), f = az - i, h = 0.05 + 0.30 * mix(fH(vec2(i, 3.0)), fH(vec2(i + 1.0, 3.0)), step(0.5 + 0.4 * (fH(vec2(i, 5.0)) - 0.5), f)); r.y = abs(r.y); vec3 d = normalize(r), k = mix(skSh, skMid, 0.45) * (0.30 + 0.26 * fH(vec2(i, 9.0))); vec3 sk = fSky(d); sk = mix(sk, skyCol(vec3(d.x, max(d.y, 0.03), d.z), 0.0), 0.45); return mix(k, sk, smoothstep(h - 0.03, h + 0.03, d.y)); }`;
 // what else stands between a place and the sun, for a whole city: r how high it is, g how far off (metropolis.js makes the picture).
-// cmO: how the picture lies on the ground: its corner, one step of it along the sun; cmV: round which point the far city is drawn in, from where on, how much
+// cmO: how the picture lies on the ground: its corner, one step of it along the sun; cmD: the way to the sun, and how steep; cmV: round which point the far city is drawn in, from where on, how much
 export const SHADE_GLSL = /* glsl */`
   uniform sampler2D cmT; uniform vec4 cmO, cmV; uniform vec3 cmD;
   // where something stands on the map: xz, and y over the ground, true size again (g: where the ground is)
   vec3 cmAt(vec3 w, float g) { vec2 q = w.xz - cmV.xy; float d = length(q); if (d <= cmV.z || cmV.w <= 0.0) return vec3(w.x, w.y - g, w.z); float D = cmV.z - cmV.w * log(max(1e-3, 1.0 - (d - cmV.z) / cmV.w)), s = d / D; return vec3(cmV.x + q.x / s, w.y / s - g, cmV.y + q.y / s); }
-  float cmSun(vec3 p) { vec2 q = p.xz - cmO.xy, u = vec2(dot(q, cmD.xy), dot(q, vec2(-cmD.y, cmD.x))) / cmO.zw; if (cmD.z < 0.5 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return 1.0; vec2 b = texture2D(cmT, u).rg; float t = skSunV.y / max(length(skSunV.xz), 0.05); return smoothstep(-1.5, -0.3, p.y + b.g * t - b.r); }`;
+  float cmSun(vec3 p) { vec2 q = p.xz - cmO.xy, u = vec2(dot(q, cmD.xy), dot(q, vec2(-cmD.y, cmD.x))) / cmO.zw; if (cmD.z <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return 1.0; vec2 b = texture2D(cmT, u).rg; return smoothstep(-1.5, -0.3, p.y + b.g * cmD.z - b.r); }
+  vec3 cmSV() { return cmD.z > 0.0 ? normalize(vec3(cmD.x, cmD.z, cmD.y)) : skSunV; }`;        // (the light's own sun: the one painted in the sky may stand lower)
 const NOSHADE = () => once('citynoshade', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { cmT: { value: t }, cmO: { value: new THREE.Vector4(0, 0, 1, 1) }, cmV: { value: new THREE.Vector4(0, 0, 1e9, 0) }, cmD: { value: new THREE.Vector3(1, 0, 0) } }; });
 
-const HEAD = `varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa; uniform float uFar, uLow; ${CITY_GLSL} ${SHADE_GLSL}
+const HEAD = `varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa; uniform float uFar, uLow, uSun; ${CITY_GLSL} ${SHADE_GLSL}
   float fPane = 0.0, fSun = 1.0, fRough = 0.85, fDim = 1.0; vec3 fGlass = vec3(0.0), fGlow = vec3(0.0), fMapP = vec3(0.0);`;
 const WALL = /* glsl */`{
   float kd = floor(vT.z + 0.5), k2 = floor(kd / 16.0), sort = mod(kd, 16.0), sc = vT.w, sd = vT.x, dist = length(vTw - cameraPosition); bool top = vTm.y > 0.3, side = abs(vTm.x) > 0.5; if (side && k2 > 0.5) sort = k2 - 1.0;
@@ -52,7 +53,7 @@ const WALL = /* glsl */`{
     else {
       float many = sort > 14.5 && big > 9.0 ? 1.0 : 0.0; vec2 qh = (q + H) / vec2(11.0, 10.0), ih = floor(qh), fh = fract(qh); if (many > 0.5) { hr = fH(ih + sd); fh = min(fh, 1.0 - fh) * 10.0; }        // (far off one box is a whole block of houses: each has a roof of its own)
       vec3 mem = hr < 0.34 ? vec3(0.33, 0.34, 0.345) : hr < 0.50 ? vec3(0.19, 0.27, 0.245) : hr < 0.72 ? vec3(0.56, 0.56, 0.545) : hr < 0.84 ? vec3(0.26, 0.21, 0.18) : hr < 0.93 ? vec3(0.13, 0.155, 0.19) : vec3(0.15, 0.22, 0.34); mem *= 0.72 + 0.62 * rough; if (many > 0.5) { float em = smoothstep(2.0, 9.0, e); mem = mix(mem * mix(1.0, 0.34, (1.0 - smoothstep(0.7, 0.7 + max(e, 0.1), min(fh.x, fh.y)))), vec3(0.30, 0.305, 0.31), em); }
-      vec2 s2 = vec2(dot(skSunV.xz, vTa), dot(skSunV.xz, vec2(-vTa.y, vTa.x))) / max(skSunV.y, 0.18);          // which way the sun lies in the roof's own frame, and how long a shadow is
+      vec3 sv = cmSV(); vec2 s2 = vec2(dot(sv.xz, vTa), dot(sv.xz, vec2(-vTa.y, vTa.x))) / max(sv.y, 0.18);          // which way the sun lies in the roof's own frame, and how long a shadow is
       float rim = 1.1, shX = rim * abs(s2.x), shZ = rim * abs(s2.y), in1 = max(smoothstep(0.0, 1.0, (shX - (H.x - sign(s2.x) * q.x) + 0.4) / max(e, 0.05) + 0.5), smoothstep(0.0, 1.0, (shZ - (H.y - sign(s2.y) * q.y) + 0.4) / max(e, 0.05) + 0.5)), par = 1.0 - clamp((ed - 0.42) / max(e, 0.02) + 0.5, 0.0, 1.0);
       // plant: boxes of machines in loose rows, each with its shadow
       float cs = 2.7, sm = 1.0 - smoothstep(0.35, 1.3, e), dens = big > 4.0 ? 0.30 : 0.16; vec2 g = q / cs + sd, i = floor(g), f = g - i, g2 = (q + s2 * 1.1) / cs + sd, i2 = floor(g2), f2 = g2 - i2; float room = step(1.6, ed);
@@ -63,7 +64,7 @@ const WALL = /* glsl */`{
     { vec3 r = reflect(v, nw); float g = max(dot(r, skSunV), 0.0); g *= g; g *= g; fGlow += skSunC * skAmt.w * fSun * (0.10 + 0.22 * hr) * g * g * (0.5 + col); }
   }
   else {
-    vec3 ac = side ? cross(nw, up) * sign(vTm.x) : cross(up, nw) * sign(vTm.z), sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, nw)); vec2 S = vec2(side ? vTs.z : vTs.x, vTs.y) * sc, q = vec2((side ? vTl.z : vTl.x) * sc + S.x * 0.5, vTl.y * sc);
+    vec3 ac = side ? cross(nw, up) * sign(vTm.x) : cross(up, nw) * sign(vTm.z), sv = cmSV(), sl = vec3(dot(sv, ac), sv.y, dot(sv, nw)); vec2 S = vec2(side ? vTs.z : vTs.x, vTs.y) * sc, q = vec2((side ? vTl.z : vTl.x) * sc + S.x * 0.5, vTl.y * sc);
     // a bay and a floor; the opening in it (x from..to, y from..to); how deep it lies; panes to a bay; what is left at the ends and at the top
     vec2 cell = vec2(6.4, 3.9), pc = vec2(0.5, 1.2); vec4 o = vec4(0.02, 0.98, 0.34, 0.80); float deep = 0.12, mu = 4.0, tint = 0.0, glassy = 1.0;
     if (sort < 1.5) { } else if (sort < 2.5) { cell = vec2(1.5, 4.0); o = vec4(0.045, 0.955, 0.02, 0.98); deep = 0.05; mu = 1.0; pc = vec2(0.2, 1.0); }
@@ -115,17 +116,17 @@ const WALL = /* glsl */`{
     else if (sort > 14.5) { float fr2 = (fP(c.x, o.x - 0.04, o.y + 0.04, w.x) * fP(c.y, o.z - 0.05, o.w + 0.05, w.y)) * in_; col = mix(col, vec3(0.62), clamp(fr2 - pane, 0.0, 1.0) * 0.6); col *= 1.0 - 0.10 * fP(c.y, 0.0, 0.04, w.y); }
     if (sl.z > 0.02 && deep > 0.8) { col *= 1.0; } }
   // the street is a canyon: less sky the further down
-  fDim = mix(0.42, 1.0, smoothstep(-1.0, 22.0, yy)); if (top) fDim = mix(1.0, fDim, 0.5); fGlass *= mix(0.60, 1.0, smoothstep(0.0, 26.0, yy));
+  fDim = mix(0.56, 1.06, smoothstep(-1.0, 22.0, yy)); if (top) fDim = mix(1.0, fDim, 0.5); fGlass *= mix(0.60, 1.0, smoothstep(0.0, 26.0, yy));
   diffuseColor.rgb = col; }`;
 const box = () => once('cityunit', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), gable = () => once('citygable', () => { const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0.5, 0, -0.5], d = [-0.5, 0, -0.5], e = [-0.5, 1, 0], f = [0.5, 1, 0], P = [a, b, f, a, f, e, c, d, e, c, e, f, b, c, f, d, a, e].flat(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; });
 
-export const cityMat = ({ air = 0.8, ground = 0, shade = null, name = '' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground } }; m.userData.city = U; m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'citywall';          // (no light round the edges: a wall seen aslant would go milky, and here most are)
+export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, name = '' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground }, uSun: { value: gain } }; m.userData.city = U; m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'citywall';          // (no light round the edges: a wall seen aslant would go milky, and here most are)
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), shade || NOSHADE(), m.userData.city);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT; varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix * instanceMatrix; vTw = (cm * vec4(position, 1.0)).xyz; vTs = vec3(length(cm[0].xyz), length(cm[1].xyz), length(cm[2].xyz)); vTl = position * vTs; vTm = normal; vTn = normalize(mat3(cm) * (normal / (vTs * vTs))); vT = aT; vTa = normalize(cm[0].xz); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD).replace('#include <color_fragment>', '#include <color_fragment>\n' + WALL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= fSun; reflectedLight.directSpecular *= fSun; reflectedLight.indirectDiffuse *= fDim;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= fSun * uSun; reflectedLight.directSpecular *= fSun; { vec3 i = reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse = mix(vec3(dot(i, vec3(0.299, 0.587, 0.114))), i, 0.68) * fDim; }')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, fGlass, fPane) + fGlow;\n outgoingLight = fAir(outgoingLight, vTw, fMapP.y, uFar);\n#include <opaque_fragment>'); };
   m.name = 'city wall ' + name; return m; };
 
@@ -146,16 +147,16 @@ export class Blocks {
   lamps(w, d, y) { for (const [a, b] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) this.box(a * (w / 2 - 0.6), y, b * (d / 2 - 0.6), 0.9, 0.9, 0.9, 0xff3a26, LAMP); return this; }
   // a high-rise w wide, d deep, h high (metres). form: slab notch steps twin crown cross eight, or whatever comes
   tower(w, d, h, { form = null, col = null, wall = null, foot = 1 } = {}) {
-    const { r } = this, F = form || pick(r, h > 150 ? ['slab', 'notch', 'steps', 'crown', 'eight', 'twin', 'notch'] : ['slab', 'notch', 'steps', 'twin', 'crown', 'slab', 'cross']), C = col ?? pick(r, WALLS), f = wall ?? pick(r, F === 'cross' ? [FLATS] : [GLASS, GLASS, RIBBON, PUNCH, FINS, GRID, DARK, RIBBON]), K2 = f === GLASS || f === DARK ? f : pick(r, [CORE, f, FINS]), K = two(f, K2), dim = new THREE.Color(C).multiplyScalar(0.80).getHex();
+    const { r } = this, F = form || pick(r, h > 150 ? ['slab', 'notch', 'steps', 'crown', 'eight', 'twin', 'notch'] : ['slab', 'notch', 'steps', 'twin', 'crown', 'slab', 'cross']), C = col ?? pick(r, WALLS), f = wall ?? pick(r, F === 'cross' ? [FLATS] : [GLASS, GLASS, RIBBON, PUNCH, FINS, GRID, DARK, RIBBON]), K2 = f === GLASS || f === DARK ? f : pick(r, [CORE, f, FINS]), K = two(f, K2), dim = new THREE.Color(C).multiplyScalar(0.80).getHex(); let lw = w, ld = F === 'eight' ? w : d;
     if (foot && r() < 0.75) { const a = w * (1.12 + r() * 0.5), b = d * (1.12 + r() * 0.5), H = 9 + r() * 14; this.box((r() - 0.5) * (a - w) * 0.8, 0, (r() - 0.5) * (b - d) * 0.8, a, H, b, pick(r, WALLS), pick(r, [RIBBON, PUNCH, GLASS]), { seed: this.sd + 5 }); }
     if (F === 'slab') { this.box(0, 0, 0, w, h, d, C, K); const s = r() < 0.5 ? 1 : -1; this.box(s * w * 0.5, 0, 0, w * 0.12, h + 5, d * 0.62, dim, CORE); if (r() < 0.6) this.box(-s * w * 0.5, 0, 0, w * 0.08, h - 6, d * 0.4, dim, CORE); this.roof(-s * w * 0.06, h, 0, w * 0.86, d); }
     else if (F === 'notch') { const q = 0.78 + r() * 0.08; this.box(0, 0, 0, w, h, d * q, C, K); this.box(0, 0, 0, w * q, h - 0.02, d, C, two(K2 === CORE ? CORE : f, f)); this.box(0, h, 0, w * 0.74, 4.6, d * 0.74, dim, LOUVRE); this.roof(0, h + 4.6, 0, w * 0.5, d * 0.5, { big: false }); }
-    else if (F === 'steps') { const a = 0.55 + r() * 0.15, b = 0.80 + r() * 0.08; this.box(0, 0, 0, w, h * a, d, C, K); this.box(0, h * a, 0, w * 0.86, h * (b - a), d * 0.88, C, K); this.box(0, h * b, 0, w * 0.70, h * (1 - b), d * 0.74, C, K); this.roof(0, h, 0, w * 0.66, d * 0.7, { mast: r() < 0.5 ? 16 + r() * 18 : 0 }); this.roof(w * 0.46, h * a, 0, w * 0.1, d * 0.8, { big: false }); }
+    else if (F === 'steps') { const a = 0.55 + r() * 0.15, b = 0.80 + r() * 0.08; this.box(0, 0, 0, w, h * a, d, C, K); this.box(0, h * a, 0, w * 0.86, h * (b - a), d * 0.88, C, K); this.box(0, h * b, 0, w * 0.70, h * (1 - b), d * 0.74, C, K); this.roof(0, h, 0, w * 0.66, d * 0.7, { mast: r() < 0.5 ? 16 + r() * 18 : 0 }); this.roof(w * 0.46, h * a, 0, w * 0.1, d * 0.8, { big: false }); lw = w * 0.68; ld = d * 0.72; }
     else if (F === 'twin') { const s = r() < 0.5 ? 1 : -1, h2 = h * (0.86 + r() * 0.08); this.box(-s * w * 0.255, 0, 0, w * 0.49, h, d, C, K); this.box(s * w * 0.255, 0, d * 0.05, w * 0.49, h2, d * 0.94, C, K); this.box(0, 0, 0, w * 0.05, h2 - 3, d * 0.86, dim, CORE); this.roof(-s * w * 0.255, h, 0, w * 0.44, d * 0.9); this.roof(s * w * 0.255, h2, 0, w * 0.44, d * 0.9, { big: false }); }
     else if (F === 'crown') { this.box(0, 0, 0, w, h, d, C, K); const t = 7 + r() * 7, e = 0.7; for (const s of [-1, 1]) { this.box(s * (w / 2 - e), h, 0, e, t, d - 2 * e, C, GRID); this.box(0, h, s * (d / 2 - e), w, t, e, C, GRID); } this.box(0, h, 0, w * 0.62, t * 0.7, d * 0.62, dim, LOUVRE); if (r() < 0.5) this.box(w * 0.5 + 0.8, 0, 0, 1.8, h + t, d * 0.3, dim, CORE); }
     else if (F === 'cross') { const q = 0.74; this.box(0, 0, 0, w, h, d * q, C, FLATS); this.box(0, 0, 0, w * q, h - 0.02, d, C, FLATS); for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(a * w * 0.43, 0, b * d * 0.43, w * 0.09, h + 4, d * 0.09, dim, PLAIN); this.box(0, h, 0, w * 0.72, 5.5, d * 0.72, dim, LOUVRE); this.box(w * 0.1, h + 5.5, 0, w * 0.3, 4, d * 0.34, C, CORE); }
     else { this.box(0, 0, 0, w, h, w, C, f); this.box(0, 0, 0, w, h - 0.02, w, C, f, { turn: Math.PI / 4 }); this.box(0, h, 0, w * 0.8, 5, w * 0.8, dim, LOUVRE); this.box(0, h, 0, w * 0.8, 4.98, w * 0.8, dim, LOUVRE, { turn: Math.PI / 4 }); this.box(0, h + 5, 0, w * 0.4, 5, w * 0.4, C, CORE); }
-    if (h > 90) this.lamps(w * 0.96, (F === 'eight' ? w : d) * 0.96, h + 0.4); return this; }
+    if (h > 90) this.lamps(lw * 0.96, ld * 0.96, h + 0.4); return this; }
   // a house in a street of offices, shops and flats: w its front (toward +z), d deep
   mid(w, d, h, { sort = null, col = null, sign = 0, step = this.r() < 0.4 } = {}) {
     const { r } = this, C = col ?? pick(r, WALLS), f = sort ?? pick(r, [FLATS, FLATS, PUNCH, PUNCH, RIBBON, RIBBON, GLASS, GRID, FINS]), K = two(f, f === FLATS ? pick(r, [GALLERY, CORE, CORE]) : f === GLASS ? GLASS : CORE); let y = h, W = w, D = d;
