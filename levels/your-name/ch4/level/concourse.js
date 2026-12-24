@@ -99,7 +99,7 @@ export function* concourse(W, B0, B1, { seed = 27 } = {}) {
   }
   // ---- the gates: eight ways through between two piers; where the tickets are sold there are none
   const P = PITCH * LIFE, SHOP = 6, WAYS = [], bodies = []; bays.forEach((u, i) => { if (i === SHOP - 1) return; for (let j = 0; j <= 8; j++) { const q = at(u + (j - 4) * P, GATES); bodies.push([q.x, 0, q.z, RY + PI / 2, LIFE]); if (j < 8) WAYS.push(u + (j - 3.5) * P); } });
-  const gb = new Board(5); gate(gb); const gm = gb.mesh(L, 'a gate', { glow: 0.9 }); const gates = W.many(gm, bodies); gates.forEach(m => { m.userData.hard = { name: 'a gate', y: 1 }; }); yield;
+  const gb = new Board(5); gate(gb); const gm = gb.mesh(L, 'a gate', { glow: 0.9 }); const gates = W.many(gm, bodies); yield; W.solids.add(gates[0], W.cur, { fix: true }); yield;      // (who misses a corner to the right runs into them)
   // what each tap opens: the nearest way through that is still ahead of the line
   const taps = corners(B0 - 0.2, B1 + 0.2).map(q => ({ q, u: inv(q)[0] })), used = new Set(), opens = taps.map(({ u }) => { let best = -1, b = 1e9; WAYS.forEach((w, i) => { if (used.has(i)) return; const d = w - u, s = d < 4 ? 40 - d * 3 : Math.abs(d - 9); if (s < b) { b = s; best = i; } }); used.add(best); return best; }), free = new Set(); WAYS.forEach((_, i) => { if (!used.has(i) && r() < 0.42) free.add(i); });
   const pads = { shut: [], open: [] }, marks = { no: [[], []], go: [[], []] }, HX = P / 2 - HINGE.x * LIFE, HT = GATES - HINGE.z * LIFE, pose = (w, e, a) => { const q = at(w - e * HX, HT); return [q.x, HINGE.y * LIFE, q.z, RY - e * (PI / 2 + a), LIFE]; }, body = (w, e) => { const q = at(w + e * P / 2, GATES); return [q.x, 0, q.z, RY + PI / 2, LIFE]; };
