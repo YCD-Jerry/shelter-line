@@ -94,11 +94,13 @@ export const PLACES = [
   place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
     // (upright the picture is narrow: smaller, and closer together)
-    const she = mitsuha({ pose: 'stand', faces: ['call', 'closed'] }), he = taki({ pose: 'stand', faces: ['call', 'closed'] }), lay = held({ tall: null });
-    const put = (o, s, ry, size, y) => { const q = at(T.LAKE1 + 10, s); o.scale.setScalar(size); o.position.set(q.x, y, q.z); o.rotation.y = RY + Math.PI + ry; };
-    for (const o of [she, he]) { W.add(o, 0, 0); o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); }
-    W.each(b => { const tall = innerHeight > innerWidth; if (lay.tall !== tall) { lay.tall = tall; if (tall) { put(she, 41, -0.2, 72, -84); put(he, 1, 0.05, 66, -84); } else { put(she, 66, -0.3, 103, -114); put(he, -14, -0.2, 92, -110); } }
-      she.userData.face(b > 75 && b < 79.6 || b > 83.6 ? 'call' : 'calm', b); he.userData.face(b > 79.6 ? 'call' : 'calm', b); }); }, { early: 1 }),
+    const she = mitsuha({ pose: 'phone', faces: ['shout', 'closed'] }), he = taki({ pose: 'phone', faces: ['shout', 'closed'] }), lay = held({ tall: null });
+    const put = (o, s, ry, size, y) => { const q = at(T.LAKE1 + 10, s); o.scale.setScalar(size); o.position.set(q.x, y, q.z); o.userData.top = y; o.rotation.y = RY + Math.PI + ry; };
+    for (const o of [she, he]) { W.add(o, 0, 0); o.visible = false;      // (as tall as a tower: they would look over the houses of the places before and after)
+      o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); }
+    W.each(b => { const up = smooth((b - T.NOTES - 0.7) / 1.1) * smooth((T.LAKE1 - 0.8 - b) / 1.1); she.visible = he.visible = up > 0.001; const tall = innerHeight > innerWidth; if (lay.tall !== tall) { lay.tall = tall; if (tall) { put(she, 41, -0.2, 72, -84); put(he, 1, 0.05, 66, -84); } else { put(she, 64, -0.3, 100, -115); put(he, -5, -0.1, 90, -116); } }
+      for (const o of [she, he]) o.position.y = o.userData.top - 75 * (1 - up);      // they come up from behind the desk, and duck again before the picture changes: the cut would go right through them
+      if (b > 75 && b < 79.6 || b > 83.6) she.userData.face('shout'); else she.userData.face('calm', b); if (b > 79.6) he.userData.face('shout'); else he.userData.face('calm', b); }); }, { early: 1 }),
   // the refrain: a day by her lake, a day in his city, and again, quicker and quicker, till evening comes to both
   place('lake1', T.LAKE1, [[T.LAKE1, ...light.morning]], (W) => town(W, T.LAKE1, T.CITY1 + 2, { time: 'morning', seed: HILL }), { early: 1 }),
   place('city1', T.CITY1, [[T.CITY1, ...light.noon]], (W) => shinjuku(W, T.CITY1, T.LAKE2 + 2, { time: 'day', gate: 0.95 }), { early: 1 }),
