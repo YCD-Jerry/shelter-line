@@ -50,7 +50,7 @@ export const VIEWS = [
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
-  { b: 142, ...NIGHT, ease: 3.6 }, { b: 154.6, ...NIGHT },
+  { b: 142, ...GLASS, ease: 3.6 }, { b: 146.6, ...GLASS }, { b: 149.6, ...NIGHT, ease: 3 }, { b: 154.6, ...NIGHT },
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
   { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },

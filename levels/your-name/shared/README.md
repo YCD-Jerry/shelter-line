@@ -142,6 +142,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, … })`，`Leaves`、`Wood`、`settle`、`levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
+| `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
@@ -152,7 +153,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
-- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 
@@ -174,7 +175,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
-| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面 |
+| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来 |
+| 云海中间一个干净的大口子 | `cloudSea({ hole: [x, z, 半径, 1], edge: 几米, … })`：口子四周站一圈云头，壁是陡的。山顶看见湖的那种，直接用 `mid2c/level/lake.js` 的 `opening()` |
+| 镜头从云里穿过去 | `const inside = cloudRush()`，每拍写 `inside.userData.on`（0 到 1，到 1 时后面可以换景），`glow` 是云里的颜色。**不要用一片平色顶替**，那就是看不清画面的雾 |
+| 天黑下来，云要暗一点 | `sea.userData.light`、`puffs(…).userData.light`（1 到 0）；不想让彗星照到它：`userData.comet = 0` |
+| 远处融进天边 | `haze: [从几米, 到几米]`。镜头比云面高得多时，云海自己会铺得更远，距离也跟着放大 |
 
 ## 四章连着放
 
@@ -186,6 +191,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。
 
 ## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
+
+**硬切要写 `early: 0.04`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 0.04`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。改完看切点后 0.1 拍的图。
 
 一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
 

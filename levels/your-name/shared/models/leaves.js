@@ -96,6 +96,14 @@ void RE_Direct_Maple(const in IncidentLight directLight, const in vec3 geometryP
   // (within a crown light comes from everywhere, through other leaves, warmer with each: no leaf in there is black)
   reflectedLight.directDiffuse += E * mpGlow * mix(${F.within[0]}, ${F.within[1]}, mpSky) * (0.09 + 0.24 * mpSky) * (0.88 + 0.12 * nl) * (0.50 + 0.50 * mpThin) * (1.0 + 0.35 * mpVein) * (1.0 - 0.8 * mpSun) * (1.0 - mpWood);
 }
+// (the light from the ground and the sky on its far side; none where a picture is drawn without lamps)
+vec3 mpUnder(vec3 n) {
+  #if NUM_HEMI_LIGHTS > 0
+    return getHemisphereLightIrradiance(hemisphereLights[0], n);
+  #else
+    return vec3(0.0);
+  #endif
+}
 #undef RE_Direct
 #define RE_Direct RE_Direct_Maple`;
 // where the sun comes through crowns that are not in the picture: 0 shade .. 1 sun, for a place w in the world: broad shade, a few spots on the ground, that stir. The floor of a wood and all that grows on it ask the same
@@ -141,7 +149,7 @@ export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = 
       // (what stands in the shade of other leaves still gets the light that came through them: see above)
       .replace('#include <lights_fragment_begin>', soft ? '#include <lights_fragment_begin>' : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/, kind === 'fall' ? 'mpSun = max(0.7, $1);' : kind === 'plain' ? `mpSun = $1; if (uMpRoof > 0.001) { vec3 w = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; mpOpen = 1.0 - uMpRoof * 0.92 * (1.0 - roofed(w, uMpSunD, uMpWind, uMpT)); }` : 'mpSun = $1;'))
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(mpNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * mpDeep / max(diffuseColor.rgb, vec3(0.004)) * (0.35 + 0.80 * mpSky) + mpGlow * RECIPROCAL_PI * getHemisphereLightIrradiance(hemisphereLights[0], -geometryNormal) * 0.55 * mpThin * mpSky * (1.0 - mpWood)) * (1.0 + 0.25 * mpVein);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * mpDeep / max(diffuseColor.rgb, vec3(0.004)) * (0.35 + 0.80 * mpSky) + mpGlow * RECIPROCAL_PI * mpUnder(-geometryNormal) * 0.55 * mpThin * mpSky * (1.0 - mpWood)) * (1.0 + 0.25 * mpVein);')
       // (in the shade a leaf keeps its own colour and goes toward crimson, never grey)
       .replace('#include <opaque_fragment>', '{ float l = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), e = dot(mpDeep, vec3(0.299, 0.587, 0.114)), f = clamp(1.0 - dot(reflectedLight.directDiffuse, vec3(0.6)) / max(l, 0.004), 0.0, 1.0); outgoingLight = mix(outgoingLight, mpDeep * (l * ' + F.shade + ' / max(e, 0.004)), 0.92 * f * (1.0 - mpWood)); }' + (soft ? ' outgoingLight *= (0.26 + 0.80 * uMpSoft.x) * (0.45 + 0.95 * mpA.g); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.299, 0.587, 0.114))) * vec3(1.55, 0.80, 0.62), outgoingLight, 0.72 + 0.20 * uMpSoft.x);' : kind === 'stand' ? ' outgoingLight *= mix(' + F.far + ', vec3(1.0), mpUp);' : '') + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => F.name + ' ' + kind; m.userData.leaf = !soft; if (kind === 'floor' || soft || rug) return m;
@@ -211,13 +219,15 @@ export function pile(L) {
 // (it works with the geometry it is given: the engine cuts wide plantings into strips, each with one of its own, and asks for each strip: cull.js)
 export function levels(o) {
   const L = o.geometry.userData.levels, use = L.map(([start, count]) => ({ start, count })), last = o.geometry.userData.shade || use[use.length - 1]; o.geometry.setDrawRange(last.start, last.count);
-  o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); let i = L.findIndex(l => d < l[2]); g.drawRange = use[i < 0 ? L.length - 1 : i]; }; o.onAfterRender = (r, s, c, g) => { g.drawRange = last; }; return o;
+  o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); let i = cam.userData.thin ? -1 : L.findIndex(l => d < l[2]); g.drawRange = use[i < 0 ? L.length - 1 : i]; }; o.onAfterRender = (r, s, c, g) => { g.drawRange = last; }; return o;      // (thin: the small picture a wet street or a lake mirrors, mirror.js)
 }
 export function lighter(o) { const g = o.geometry, S = g.userData.shade; if (!S) return o; let was = null; o.onBeforeShadow = () => { was = g.drawRange; g.drawRange = S; }; o.onAfterShadow = () => { g.drawRange = was; }; return o; }
 // a tree in two versions, `near` (its groups' children) and `far`: the fine one from the lens up to `at` metres, the coarse one from there on and for the shadow of both
 export function nearAndFar(g, near, far, at) { for (const m of near) { onlyFrom(m, -1e9, at); m.castShadow = false; g.add(m); } for (const m of far) { onlyFrom(m, at, 1e9); g.add(m); } return g; }
-// places: [[x, y, z, turn, scale], ...]. shadow: they throw one; hard: the stems can be crashed into. Trees in two versions are set out one by one (each is near or far by itself), coarse ones in one go
-export function plantOut(W, o, places, { shadow = true, hard = true, stem = 0.45 } = {}) {
-  if (o.children.length > 2) return places.map(([x, y, z, ry = 0, k = 1]) => { const t = o.clone(); t.children.forEach((m, i) => { const q = o.children[i]; for (const k of ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow', 'customDepthMaterial']) if (Object.hasOwn(q, k)) m[k] = q[k]; m.castShadow = shadow && q.castShadow; }); t.scale.setScalar(k); return W.add(t, x, z, { y, ry, solid: hard ? [stem * k, stem * k] : false }); });
-  const L = W.many(o, places); for (const m of L) { m.castShadow = shadow; if (m.material.userData.leaf) m.customDepthMaterial = DEPTH.get(m.material); else if (hard) m.userData.hard = { name: o.name }; } return L;
+// places: [[x, y, z, turn, scale], ...]. shadow: they throw one; hard: the stems can be crashed into; light: all in their light version (a hill or a town one never comes near to);
+// apart: each is drawn by itself, near or light by its own distance (a few that stand far from one another; by the dozen they are cheaper in one go: strips of a planting go over from one version to the other)
+export function plantOut(W, o, places, { shadow = true, hard = true, stem = 0.45, light = false, apart = false } = {}) {
+  if (apart || o.children.length > 2) return places.map(([x, y, z, ry = 0, k = 1]) => { const t = o.clone(); t.children.forEach((m, i) => { const q = o.children[i]; for (const k of ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow', 'customDepthMaterial']) if (Object.hasOwn(q, k)) m[k] = q[k]; m.castShadow = shadow && q.castShadow; }); t.scale.setScalar(k); return W.add(t, x, z, { y, ry, solid: hard ? [stem * k, stem * k] : false }); });
+  const L = W.many(o, places); for (const m of L) { m.castShadow = shadow; if (m.material.userData.leaf) m.customDepthMaterial = DEPTH.get(m.material); else if (hard) m.userData.hard = { name: o.name };
+    const v = light && m.geometry.userData.levels?.at(-1), R = v && { start: v[0], count: v[1] }; if (R) m.onBeforeRender = (r, s, c, g) => { g.drawRange = R; }; } return L;
 }
