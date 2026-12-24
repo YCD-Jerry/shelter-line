@@ -24,7 +24,7 @@ def spread(planes, cover, wrap_y):
     g = f / np.maximum(c, 1e-6)
     for f, c in reversed(stack):
         up = np.repeat(np.repeat(g, 2, 1), 2, 2)[:, :c.shape[0], :c.shape[1]]
-        up = (up + np.roll(up, 1, 2) + np.roll(up, -1, 2)) / 3; k = np.clip(c * 1.02, 0, 1); own = f / np.maximum(c, 1e-6); g = own * k + up * (1 - k)
+        up = (up + np.roll(up, 1, 2) + np.roll(up, -1, 2)) / 3; up = (up + np.concatenate([up[:, :1], up[:, :-1]], 1) + np.concatenate([up[:, 1:], up[:, -1:]], 1)) / 3; k = np.clip(c * 1.02, 0, 1); own = f / np.maximum(c, 1e-6); g = own * k + up * (1 - k)
     return g
 
 
@@ -43,7 +43,7 @@ for P in strips:
     # whose turn it is must be the same all over a cloud, thin edges too: known from its thick parts, softened, carried out over the edge
     k, q = np.where(a > 0.35, a, 0).astype(np.float64), np.where(a > 0.35, P[6], 0).astype(np.float64)
     for _ in range(3): k, q = soften(k, max(2, w // 340)), soften(q, max(2, w // 340))
-    turn = spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]
+    turn = P[6] if kind == 'over' else spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]          # (the broken layer knows it everywhere)
     A.append(np.stack([a, L[0], turn], -1)); B.append(np.stack([L[1], L[2], L[3]], -1)); print('strip', at, at + a.shape[0]); at += a.shape[0]
     if P is not strips[-1]:
         for X in (A, B): e = np.repeat(X[-1][-1:], GAP, 0).copy(); e[..., 0] *= X is B; X.append(e)

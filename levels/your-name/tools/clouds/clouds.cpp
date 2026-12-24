@@ -219,42 +219,45 @@ static void draw(Pic& P, const Heap& q) {
 // is reckoned round the viewer (angle, distance, height), so light and view both run along straight rows of the grid
 struct Field { F az, dist, along, across, turn, size, rank; };
 struct Over {
-  static constexpr F FOOT = 2600, HIGH = 900, SIGMA = 0.017f, R0 = 900, R1 = 62000; vector<Field> L;
+  static constexpr F FOOT = 2600, HIGH = 900, R0 = 900, R1 = 62000; vector<Field> L;
   struct Lie { F x, z, s, c, along, across, rank, az, half; }; vector<Lie> all; typedef vector<const Lie*> Met;
-  void lay() { for (auto& f : L) for (int k = -1; k < 2; k++) { const F a = f.az + k * AROUND_, t = f.turn + k * AROUND_, big = max(f.along, f.across) + 2300; all.push_back({f.dist * sinf(a), f.dist * cosf(a), sinf(t), cosf(t), f.along, f.across, f.rank, a, big < f.dist ? asinf(big / f.dist) : PI}); } }
+  void lay() { for (auto& f : L) for (int k = -1; k < 2; k++) { const F a = f.az + k * AROUND_, t = f.turn + k * AROUND_, big = max(f.along, f.across) * 1.6f + 2300; all.push_back({f.dist * sinf(a), f.dist * cosf(a), sinf(t), cosf(t), f.along, f.across, f.rank, a, big < f.dist ? asinf(big / f.dist) : PI}); } }
   Met met(F az) const { Met m; for (auto& q : all) if (fabsf(q.az - az) < q.half) m.push_back(&q); return m; }          // (what a direction can meet)
-  // how much of a field lies over a spot, 0 none, 1 its middle; and whose
+  // how much of a field lies over a spot, 0 none, 1 its middle; and whose turn it is there: each field's own over its middle, going over into the next one's
   F cover(const Met& M, V p, F& rank) const {
-    F best = 0, sum = 1e-6f, rk = 0, wx = 0, wz = 0; bool warped = false;
-    for (auto q : M) { const F X0 = p.x - q->x, Z0 = p.z - q->z, R = max(q->along, q->across) + 2300; if (X0 * X0 + Z0 * Z0 > R * R) continue;
+    F best = 0, sum = 1e-20f, rk = 0, wx = 0, wz = 0; bool warped = false;
+    for (auto q : M) { const F X0 = p.x - q->x, Z0 = p.z - q->z, R = max(q->along, q->across) * 1.6f + 2300; if (X0 * X0 + Z0 * Z0 > R * R) continue;
       if (!warped) { warped = true; wx = 1500 * S1.at({p.x / 21000, 0.3f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.7f, p.z / 9000}); wz = 1500 * S1.at({p.x / 21000, 0.8f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.1f, p.z / 9000}); }
-      const F X = X0 + wx, Z = Z0 + wz, u = (X * q->s + Z * q->c) / q->along, v = (X * q->c - Z * q->s) / q->across, e = u * u + v * v; if (e > 1) continue; const F c = 1 - sqrtf(e), w = c * c; best = max(best, c); sum += w; rk += w * q->rank; }
+      const F X = X0 + wx, Z = Z0 + wz, u = (X * q->s + Z * q->c) / q->along, v = (X * q->c - Z * q->s) / q->across, e = u * u + v * v, w = expf(-2.5f * e); sum += w; rk += w * q->rank; if (e < 1) best = max(best, 1 - sqrtf(e)); }
     rank = rk / sum; return best;
   }
   static constexpr F AROUND_ = 120 * 3.14159265f / 180;
-  struct Spot { F h, veil, rank, size; };
-  F cells(V p) const { const V a = {p.x / 5200, 0.2f, p.z / 5200}, w = {S1.at(a), 0, S1.at(a + V{0.31f, 0.4f, 0.67f})}, q = {p.x + 420 * w.x, 0, p.z + 420 * w.z}; return 0.46f * B2.at({q.x / 5600, 0.37f, q.z / 7000}) + 0.30f * B1.at({(0.8f * q.x - 0.6f * q.z) / 6100, 0.13f, (0.6f * q.x + 0.8f * q.z) / 6100}) + 0.24f * B2.at({(0.6f * q.x + 0.8f * q.z) / 2500, 0.71f, (0.8f * q.x - 0.6f * q.z) / 2500}); }
+  struct Spot { F h, tall, rank; };
+  static F dome(F b) { return 2 * sqrtf(max(0.0f, b * (2 - b))) - 1; }          // (a billow as it comes has a point in its middle: this makes it round)
+  // the heaps of a field: x how high the ground plan stands at a place, y the same without its small ones
+  static array<F, 2> cells(V p) { const V a = {p.x / 5200, 0.2f, p.z / 5200}, w = {S1.at(a), 0, S1.at(a + V{0.31f, 0.4f, 0.67f})}, q = {p.x + 420 * w.x, 0, p.z + 420 * w.z}; const F big = 0.46f * dome(B2.at({q.x / 5600, 0.37f, q.z / 7000})) + 0.30f * dome(B1.at({(0.8f * q.x - 0.6f * q.z) / 6100, 0.13f, (0.6f * q.x + 0.8f * q.z) / 6100})); return {big + 0.24f * dome(B2.at({(0.6f * q.x + 0.8f * q.z) / 2500, 0.71f, (0.8f * q.x - 0.6f * q.z) / 2500})), big / 0.76f}; }
   // (over the last degrees of the round the pattern goes over into that before its beginning)
   static F join(F az) { return smooth(AROUND_ * 0.84f, AROUND_, az); }
   static V spot(F az, F r) { return {r * sinf(az), 0, r * cosf(az)}; }
   Spot at(const Met& M, F az, F r) const {
-    Spot s{-1, 0, 0, 0}; const F c = cover(M, spot(az, r), s.rank); if (c <= 0) return s; const F k = join(az); F q = cells(spot(az, r)); if (k > 0) q = mixf(q, cells(spot(az - AROUND_, r)), k);
-    s.h = (q - 0.60f) * 3.6f + 1.30f * smooth(0, 0.85f, c) - 0.70f; s.veil = smooth(0.12f, 0.6f, c) * smooth(-0.75f, 0.1f, s.h); return s;
+    Spot s{-1, 0, 0}; const F c = cover(M, spot(az, r), s.rank); if (c <= 0) return s; const F k = join(az); auto q = cells(spot(az, r)); if (k > 0) { const auto e = cells(spot(az - AROUND_, r)); for (int i = 0; i < 2; i++) q[i] = mixf(q[i], e[i], k); }
+    const F up = 1.30f * smooth(0, 0.85f, c) - 0.70f; s.h = (q[0] - 0.755f) * 2.9f + up; s.tall = smooth(-0.35f, 0.45f, (q[1] - 0.74f) * 2.4f + up); return s;          // (a scrap by itself stays flat)
   }
-  F fine(V p, bool all) const { F n = 0.50f * (B2.at({p.x / 1700, p.y / 1700, p.z / 1700}) - 0.5f) + 0.28f * (B2.at({(0.8f * p.x - 0.6f * p.z) / 760, p.y / 700, (0.6f * p.x + 0.8f * p.z) / 760}) - 0.5f); if (all) n += 0.15f * (B2.at({(0.6f * p.x + 0.8f * p.z) / 330, p.y / 300, (0.8f * p.x - 0.6f * p.z) / 330}) - 0.5f) + 0.07f * S2.at({p.x / 300, p.y / 300, p.z / 300}); return n; }
-  // how thick it is y metres over the foot
-  F dens(const Spot& s, F az, F r, F y, bool all = true) const {
-    if (s.h < -0.7f) return 0; const F h = clampf(s.h), top = 250 + 540 * (0.55f * powf(h, 0.8f) + 0.45f * sqrtf(h * (2 - h))), foot = 250 - 130 * sqrtf(h), m = min(top - y, y - foot); if (m < -230) return s.veil * 0.00035f * smooth(330, 60, fabsf(y - 250));
-    V p = spot(az, r); p.y = y; F n = fine(p, all); const F k = join(az); if (k > 0) { V q = spot(az - AROUND_, r); q.y = y; n = mixf(n, fine(q, all), k); }
-    const F d = m + (s.h < 0 ? s.h * 240 : 0) + 430 * n * (0.55f + 0.45f * smooth(200, 420, y)); return clampf(d / 105) * SIGMA + s.veil * 0.00045f * smooth(330, 60, fabsf(y - 250));
+  static F edge(F r) { return max(20.0f, r * 0.0026f); }          // over how many metres a cloud begins
+  static F fine(V p, int oct) { F n = 0.44f * (dome(B2.at({p.x / 1700, p.y / 1700, p.z / 1700})) - 0.6f) + 0.24f * (dome(B2.at({(0.8f * p.x - 0.6f * p.z) / 760, p.y / 700, (0.6f * p.x + 0.8f * p.z) / 760})) - 0.6f); if (oct > 2) n += 0.11f * (dome(B2.at({(0.6f * p.x + 0.8f * p.z) / 330, p.y / 300, (0.8f * p.x - 0.6f * p.z) / 330})) - 0.6f) + 0.10f * S2.at({p.x / 420, p.y / 420, p.z / 420}); if (oct > 3) n += 0.045f * (B2.at({p.x / 150, p.y / 140, p.z / 150}) - 0.5f); return n; }
+  // how much of the air is cloud y metres over the foot, 0..1; E: over how many metres it begins
+  F full(const Spot& s, F az, F r, F y, F E, int oct) const {
+    if (s.h < -0.7f) return 0; const F h = clampf(s.h), top = 250 + 580 * (0.55f * powf(h, 0.8f) + 0.45f * sqrtf(h * (2 - h))) * (0.22f + 0.78f * s.tall), foot = 250 - 130 * sqrtf(h) * (0.4f + 0.6f * s.tall), m = min(top - y, y - foot); if (m < -230) return 0;
+    V p = spot(az, r); p.y = y; F n = fine(p, oct), w = S1.at({p.x / 5200, 0.6f, p.z / 5200}); const F k = join(az); if (k > 0) { V q = spot(az - AROUND_, r); q.y = y; n = mixf(n, fine(q, oct), k); w = mixf(w, S1.at({q.x / 5200, 0.6f, q.z / 5200}), k); }
+    return clampf((m + (s.h < 0 ? s.h * 260 : 0) + 430 * n * (0.50f + 0.50f * smooth(180, 420, y)) * (0.45f + 0.55f * s.tall)) / (E * (1 + 5 * smooth(-0.05f, 0.35f, w) + 3 * (1 - s.tall))));
   }
 };
 static void over(const char* list, int W, int H, const char* out) {
   Over O; { ifstream f(list); string l; while (getline(f, l)) { if (l.empty() || l[0] == '#') continue; stringstream s(l); Field q; s >> q.az >> q.dist >> q.along >> q.across >> q.turn >> q.rank; q.az *= PI / 180; q.turn *= PI / 180; O.L.push_back(q); } O.lay(); }
   // the light: a grid of angle, distance (each ring wider than the last by the same part) and height
-  const int NA = getenv("QUICK") ? 640 : 1152, NR = getenv("QUICK") ? 260 : 460, NY = getenv("QUICK") ? 20 : 30; const F da = AROUND / NA, lr = logf(Over::R1 / Over::R0) / NR, dy = Over::HIGH / NY; auto id = [&](int a, int r, int y) { return ((size_t)y * NR + r) * NA + a; }; auto rad = [&](F r) { return Over::R0 * expf((r + 0.5f) * lr); }; vector<F> D((size_t)NA * NR * NY);
+  const bool quick = getenv("QUICK"); const int NA = quick ? 640 : 1152, NR = quick ? 260 : 460, NY = quick ? 20 : 30; const F da = AROUND / NA, lr = logf(Over::R1 / Over::R0) / NR, dy = Over::HIGH / NY, thick = 0.030f; auto id = [&](int a, int r, int y) { return ((size_t)y * NR + r) * NA + a; }; auto rad = [&](F r) { return Over::R0 * expf((r + 0.5f) * lr); }; vector<F> D((size_t)NA * NR * NY);
 #pragma omp parallel for schedule(dynamic)
-  for (int a = 0; a < NA; a++) { const F az = (a + 0.5f) * da; const Over::Met M = O.met(az); for (int r = 0; r < NR; r++) { const F R = rad(r); const Over::Spot s = O.at(M, az, R); if (s.h > -0.7f) for (int y = 0; y < NY; y++) D[id(a, r, y)] = O.dens(s, az, R, (y + 0.5f) * dy, false); } }
+  for (int a = 0; a < NA; a++) { const F az = (a + 0.5f) * da; const Over::Met M = O.met(az); for (int r = 0; r < NR; r++) { const F R = rad(r); const Over::Spot s = O.at(M, az, R); if (s.h > -0.7f) for (int y = 0; y < NY; y++) D[id(a, r, y)] = thick * O.full(s, az, R, (y + 0.5f) * dy, max(40.0f, Over::edge(R)), 3); } }
   // light from the sides comes a little from below, as a low sun gives it: one metre up for every five along
   vector<vector<F>> T(4, vector<F>(D.size())); const F go = 5.0f;
 #pragma omp parallel for
@@ -265,23 +268,33 @@ static void over(const char* list, int W, int H, const char* out) {
       auto get = [&](const vector<F>& f, F a, F q, int Y) { if (c < 2) { const F x = a + 4 * NA, i = floorf(x); const int k = (int)i; return mixf(f[id(k % NA, r, Y)], f[id((k + 1) % NA, r, Y)], x - i); } const F x = min(q, NR - 1.01f); const int k = (int)x; return mixf(f[id((int)a, k, Y)], f[id((int)a, k + 1, Y)], x - k); };
       for (int a = 0; a < NA; a++) { F t = 0; for (int i = 0; i < m; i++) { const F e = (i + 0.5f) / m * s; t += get(D, c < 2 ? a + e : a, c < 2 ? r : r + e, max(0, y - (i >= m / 2))) * path; } T[c + 1][id(a, r, y)] = t + (y ? get(T[c + 1], c < 2 ? a + s : a, c < 2 ? r : r + s, y - 1) : 0); } }
   }
-  for (int c = 0; c < 4; c++) {
+  // what gets through straight on, and what has been thrown about inside and comes out softly some way further on
+  vector<F> M(D.size()), Q(D.size()); const F far = 130;
+  for (auto& t : T) {
 #pragma omp parallel for
-    for (size_t i = 0; i < D.size(); i++) { const F t = T[c][i]; T[c][i] = c ? 0.66f * expf(-t * 0.8f) + 0.34f * expf(-t * 0.14f) : 0.46f * expf(-t * 0.60f) + 0.54f * expf(-t * 0.13f); }
+    for (size_t i = 0; i < D.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
+#pragma omp parallel for
+    for (int y = 0; y < NY; y++) for (int r = 0; r < NR; r++) { const int R = min(NA / 3, (int)(far / (rad(r) * da) + 0.5f)); F sum = 0; for (int w = -R; w <= R; w++) sum += M[id((w + NA) % NA, r, y)]; for (int a = 0; a < NA; a++) { Q[id(a, r, y)] = sum / (2 * R + 1); sum += M[id((a + R + 1) % NA, r, y)] - M[id((a - R + NA) % NA, r, y)]; } }
+#pragma omp parallel for
+    for (int y = 0; y < NY; y++) for (int r = 0; r < NR; r++) { const int R = (int)(far / (rad(r) * lr) + 0.5f); for (int a = 0; a < NA; a++) { F sum = 0; for (int w = -R; w <= R; w++) sum += Q[id(a, min(NR - 1, max(0, r + w)), y)]; M[id(a, r, y)] = sum / (2 * R + 1); } }
+#pragma omp parallel for
+    for (int y = 0; y < NY; y++) { const int R = (int)(far / dy + 0.5f); for (int r = 0; r < NR; r++) for (int a = 0; a < NA; a++) { F sum = 0; for (int w = -R; w <= R; w++) sum += M[id(a, r, min(NY - 1, max(0, y + w)))]; const size_t o = id(a, r, y); Q[o] = sum / (2 * R + 1); } }
+#pragma omp parallel for
+    for (size_t i = 0; i < D.size(); i++) t[i] = 0.66f * expf(-t[i]) + 0.14f * expf(-0.32f * t[i]) + 0.42f * Q[i];
   }
-  Pic P(W, H); const F px = AROUND / W, py = (OTOP - OLOW) / H; const int SS = getenv("QUICK") ? 1 : 2;
+  Pic P(W, H); const F px = AROUND / W, py = (OTOP - OLOW) / H; const int SS = quick ? 1 : 2;
 #pragma omp parallel for schedule(dynamic)
-  for (int i = 0; i < W; i++) { const Over::Met M = O.met((i + 0.5f) * px); for (int j = 0; j < H; j++) {
-    F A = 0, C[4] = {0, 0, 0, 0}, K = 0;
+  for (int i = 0; i < W; i++) { const Over::Met Me = O.met((i + 0.5f) * px); for (int j = 0; j < H; j++) {
+    F A = 0, C[4] = {0, 0, 0, 0}, K = 0; { const F el = OTOP - (j + 0.5f) * py; O.cover(Me, Over::spot((i + 0.5f) * px, min(Over::R1, (Over::FOOT + 250) / tanf(el))), K); }
     for (int k = 0; k < SS * SS; k++) {
-      const F az = (i + (k % SS + 0.5f) / SS) * px, el = OTOP - (j + (k / SS + 0.5f) / SS) * py, ct = 1 / tanf(el), sn = 1 / sinf(el), step = clampf(py * Over::FOOT * sn * 1.6f, 9, 46), n = ceilf(Over::HIGH * sn / step), hy = Over::HIGH / n; F t = 1, y = hy * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; Over::Spot s{-1, 0, 0, 0}; F last = -1e9;
-      for (; y < Over::HIGH && t > 0.004f; y += hy) { const F r = (Over::FOOT + y) * ct; if (r > Over::R1) break; if (r - last > 26) { s = O.at(M, az, r); last = r; } if (s.h <= -0.7f) continue; const F m = O.dens(s, az, r, y); if (m <= 0) continue;
-        const F w = t * (1 - expf(-m * hy * sn)), a = az / da - 0.5f + NA, q = clampf(logf(r / Over::R0) / lr - 0.5f, 0, NR - 1.01f), v = clampf(y / dy - 0.5f, 0, NY - 1.01f); const int a0 = (int)a, q0 = (int)q, v0 = (int)v;
+      const F az = (i + (k % SS + 0.5f) / SS) * px, el = OTOP - (j + (k / SS + 0.5f) / SS) * py, ct = 1 / tanf(el), sn = 1 / sinf(el), step = clampf(py * Over::FOOT * sn * 1.4f, 9, 60), n = ceilf(Over::HIGH * sn / step), hy = Over::HIGH / n; F t = 1, y = hy * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; Over::Spot s{-1, 0, 0}; F last = -1e9;
+      for (; y < Over::HIGH && t > 0.004f; y += hy) { const F r = (Over::FOOT + y) * ct; if (r > Over::R1) break; if (r - last > 22) { s = O.at(Me, az, r); last = r; } if (s.h <= -0.7f) continue; const F E = Over::edge(r), m = O.full(s, az, r, y, E, r < 9000 ? 4 : 3); if (m <= 0) continue;
+        const F w = t * (1 - expf(-m * hy * sn * 1.3f / E)), a = az / da - 0.5f + NA, q = clampf(logf(r / Over::R0) / lr - 0.5f, 0, NR - 1.01f), v = clampf(y / dy - 0.5f, 0, NY - 1.01f); const int a0 = (int)a, q0 = (int)q, v0 = (int)v;
         for (int c = 0; c < 4; c++) { auto g = [&](int da_, int dq, int dv) { return T[c][id((a0 + da_) % NA, q0 + dq, v0 + dv)]; }; C[c] += w * mixf(mixf(mixf(g(0, 0, 0), g(1, 0, 0), a - a0), mixf(g(0, 1, 0), g(1, 1, 0), a - a0), q - q0), mixf(mixf(g(0, 0, 1), g(1, 0, 1), a - a0), mixf(g(0, 1, 1), g(1, 1, 1), a - a0), q - q0), v - v0); }
-        K += w * s.rank; t -= w; }
+        t -= w; }
       A += 1 - t;
     }
-    auto& o = P.p[(size_t)j * W + i]; o[0] = A / (SS * SS); for (int c = 0; c < 4; c++) o[c + 1] = C[c] / (SS * SS); o[6] = K / (SS * SS);
+    auto& o = P.p[(size_t)j * W + i]; o[0] = A / (SS * SS); for (int c = 0; c < 4; c++) o[c + 1] = C[c] / (SS * SS); o[6] = K;
   } }
   P.save(out);
 }

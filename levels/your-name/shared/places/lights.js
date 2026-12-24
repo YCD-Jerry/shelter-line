@@ -19,7 +19,7 @@ const CITYDUSK = { ...EVENING, con: 1.18, sat: 1.0, sun: { colour: 0xffa478, k: 
 // the city before the sun is up: a steel blue street, a rose edge under the cloud
 const CITYDAWN = { ...CITYDUSK, exposure: 1.1, sun: { colour: 0xffb48c, k: 2.2, line: 3.2, x: 28, z: 14, y: 10 }, sky: 0x7c90c4, air: 0x8a90b0, film: { ...CITYDUSK.film, zen: 0x1c2c4e, mid: 0x46587f, hor: 0xf0a68e, lit: 0xd89a9a, sh: 0x3c4868, squeeze: 1.5, sunE: 0.03, cum: 0.35, star: 0.35, flare: 0.4 } };
 // over the footbridge: the sun goes down in front of us, at the end of the avenue; above it is night already
-const BRIDGEDUSK = { ...CITYDUSK, exposure: 1.12, sun: { colour: 0xff9a62, k: 3.0, line: 3.2, x: -20, z: 26, y: 9 }, sky: 0x7884b8, film: { ...CITYDUSK.film, zen: 0x22385e, mid: 0x5c6c9c, hor: 0xffa66e, lit: 0xf09a88, sh: 0x4c5680, squeeze: 2.0, sunE: 0.05, disc: 1, cum: 0.3, high: 0.55, star: 0.6, flare: 0.5, column: 0.3 } };
+const BRIDGEDUSK = { ...CITYDUSK, exposure: 1.12, sun: { colour: 0xff9a62, k: 3.0, line: 3.2, x: -20, z: 26, y: 9 }, sky: 0x7884b8, film: { ...CITYDUSK.film, zen: 0x1c3050, mid: 0x5f7c94, hor: 0xffc486, lit: 0xffb488, sh: 0x4a5468, squeeze: 1.5, sunE: 0.05, disc: 1, cum: 0.3, high: 0.35, deck: 0.1, star: 0.2, flare: 0.5, column: 0.15 } };
 const NOON = { ...MORNING, con: 1.42, exposure: 1.02, sat: 1.06, sun: { colour: 0xfff6e0, k: 4.2, x: 20, z: 24, y: 26 }, ground: 0x6f9a50, air: 0xdcf0fb, film: { ...MORNING.film, zen: 0x1f62c4, mid: 0x58a2ea, cum: 1.0, high: 0.35, sunE: 0.45, flare: 0.5 } };
 // a big crossing on a summer afternoon, the sun behind our left shoulder: whole fronts of houses stand in warm light, the shade of
 // others is cut across the road, and in front of us the sky is at its deepest, with a heaped white cloud over the hill

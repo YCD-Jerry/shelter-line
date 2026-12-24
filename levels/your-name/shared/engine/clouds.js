@@ -32,7 +32,7 @@ float skFall(vec3 s, float above, vec3 side) { vec3 w = s * s; float front = 0.2
 // low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up. (big: how much larger than they are)
 void skHeap(vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
   float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(atan(f.y, f.x) * 0.4774648 * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))), gx = vec2(skSoft.x * 0.477 * skHw / cos(el), 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
-  vec4 a = textureGrad(skHA, q, gx, gy); float A = smoothstep(0.10, 0.82, a.r) * smoothstep(th - 0.04, th + 0.04, a.b) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
+  vec4 a = textureGrad(skHA, q, gx, gy); float A = smoothstep(0.10, 0.82, a.r) * smoothstep(th - 0.03, th + 0.03, textureLod(skHA, q, 2.5).b) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l = smoothstep(0.05, 0.66, skFall(s, a.g, b)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = mix(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.30 * edge + 0.55 * b.b) * skAmt.w;
@@ -46,11 +46,12 @@ void skHeaps(vec3 d, float cum, vec3 coL, inout vec3 c) {
   skHeap(f, el, 0.00010, vec2(0.62282, 0.86845), vec2(0.22689, -0.01745), 1.04 - cum, vec2(0.66, 0.30), coL, c);
   skHeap(f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), coL, c);
 }
-// the broken layer over us. cover: 0 none of it, 1 all; it fills field by field, the middle of the picture last. open: 1 where a comet shines through
+// the broken layer over us. cover: 0 none of it, 1 all; it fills field by field, the middle of the picture last, each field with its thick
+// parts first (o: the same picture, coarse: whose turn it is has no grain there). open: 1 where a comet shines through
 void skOver(vec3 d, float cover, vec3 coL, float open, inout vec3 c) {
   float el = asin(clamp(d.y, -1.0, 1.0)); if (el < 0.0524 || el > 1.0990) return; vec2 f = d.xz / length(d.xz), q = vec2(atan(f.y, f.x) * 0.4774648 + skOo + (skT - 100.0) * 0.00030, (1.0995574 - el) * 0.9549297), gx = vec2(skSoft.x * 0.477 / cos(el), 0.0), gy = vec2(0.0, skSoft.y * 0.955);
-  vec4 a = textureGrad(skOA, q, gx, gy); float th = 1.0 - cover * 1.06, A = a.r * smoothstep(th - 0.05, th + 0.05, a.b) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); if (A < 0.004) return; vec3 b = textureGrad(skOB, q, gx, gy).rgb;
-  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))); float l = skFall(s, a.g, b); l = smoothstep(0.05, 0.70, mix(l, max(l, a.g), smoothstep(0.02, 0.22, skSunV.y))); float edge = 1.0 - smoothstep(0.20, 0.95, a.r);      // (a sun that has risen lights their tops as well)
+  vec4 o = textureLod(skOA, q, 3.5), a = textureGrad(skOA, q, gx, gy); vec3 b = textureGrad(skOB, q, gx, gy).rgb; float g = clamp((o.b - 1.0 + cover * 1.06 + 0.08 * (0.9 - a.g - b.z)) * 11.0, 0.0, 1.0), A = a.r * mix(smoothstep(1.0 - 0.95 * g, 1.3 - 0.95 * g, o.r), 1.0, g) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); if (A < 0.004) return;
+  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))); float l = skFall(s, a.g, b); l = smoothstep(0.08, 0.92, mix(l, max(l * (0.40 + 0.60 * smoothstep(0.14, 0.55, a.g)), a.g), smoothstep(0.02, 0.24, skSunV.y))); float edge = 1.0 - smoothstep(0.20, 0.95, a.r);      // (a sun that has risen lights their tops, and their feet lie in shade)
   vec3 k = mix(skSh * (0.72 + 0.50 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w + coL * (0.06 + 0.40 * edge);
   if (skCo.x > 0.01) { float da = skCh.x - atan(f.y, f.x); vec3 m = normalize(vec3(sin(da) * 1.2, skCh.y - 0.6 * el, 0.75)); k += vec3(0.20, 0.36, 0.66) * skCo.x * skFall(m, a.g, b) * exp(-length(vec2(da, skCh.y - el)) * 1.8) * 0.9; }
