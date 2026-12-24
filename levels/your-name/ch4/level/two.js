@@ -24,7 +24,8 @@ export const TWO = {
   hers: (W, F, b0, b1) => beside(W, F, her('run'), b0, b1, 6), his: (W, F, b0, b1) => beside(W, F, him('run'), b0, b1, 6),
   // two trains, side by side: he at our door with his back to us, she at the door across from it, behind the glass, looking at him
   trains: (W, T) => {
-    T.near(mitsuha({ look: 'adult', pose: 'stand', face: 'wide' })); stand(W, him('reach'), { b: 164.3, x: 0.13, head: 0.20, foot: 1.6, face: -24 });
+const her = mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['calm'] }), his = taki({ look: 'suit', pose: 'stand', face: 'wide' }); T.near(her, { until: 164 }); T.near(his, { from: 164 }); W.each((b) => { her.userData.face(b < 162.4 ? 'calm' : 'wide', b); his.userData.face('wide', b); });
+    T.front(taki({ look: 'suit', pose: 'stand' }), { until: 164 }); T.front(mitsuha({ look: 'adult', pose: 'stand' }), { from: 164, tall: 1.56 });
   },
   // the stairs. She comes down them, he goes up; they pass each other and do not look. He stops first, up there; she is down already.
   // He turns and calls; and then we see her face. Measured from where the line stops: l to the left, i into the picture
