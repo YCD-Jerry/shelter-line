@@ -21,6 +21,8 @@ export const TWO = {
   album: (W, F) => { const o = taki({ look: 'suit', pose: 'read', face: 'closed' }), q = F.at(F.HE.u, F.HE.s); o.scale.setScalar(75); o.userData.big = true; rimmed(o, 1, 1.16); W.add(o, q.x, q.z, { y: F.FLOOR - 34, ry: F.RY + Math.PI }); },
   // spring: he leans on the wall over the moat, and looks at a whole city full of flowers
   blossom: (W) => stand(W, him('back'), { b: 121.5, x: 0.91, head: 0.24, foot: 1.12, face: -14 }),
+  // a morning like every morning: he stands on the moving stairs among the others, his back to us, and goes up
+  hall: (W, C) => C.ride(him('back'), 0, 143.4),
   // out of the station into the light, each at their own end of the city: they run beside the line, over there by the doors
   hers: (W, F, b0, b1) => beside(W, F, her('run'), b0, b1, 6), his: (W, F, b0, b1) => beside(W, F, him('run'), b0, b1, 6),
   // two trains, side by side: he at our door with his back to us, she at the door across from it, behind the glass, looking at him

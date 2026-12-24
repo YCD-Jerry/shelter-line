@@ -31,7 +31,7 @@ export function viewAt(b, portrait) {
   const high = (V) => V.sky !== undefined ? solved(V).tilt : (portrait ? V.tallTilt : undefined) ?? V.tilt ?? 0, gaze = (V) => V.sky !== undefined ? solved(V).look : V.look || 0;        // (tallTilt: its own height too, where there is a roof over the way)
   const dist = (V) => (portrait ? V.tallFar : undefined) ?? V.far ?? 1;          // (tallFar: further off in a tall picture, where two lines run side by side)
   const side = (V) => (portrait && V.tallSide) || 0;       // (tallSide: metres the whole camera steps to the right in a tall picture: near things go left, far ones hardly)
-  const out = (A, B, t) => ({ side: lerp(side(A), side(B), t), turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(gaze(A), gaze(B), t) });
+  const out = (A, B, t) => ({ side: lerp(side(A), side(B), t), turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(gaze(A), gaze(B), t), deep: Math.max(A.deep || 0, B.deep || 0) });      // (deep: how many metres one can see, where a view looks out over more than a thousand)
   let A = VIEWS[0];
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i]; if (b >= B.b) { A = B; continue; }
@@ -60,7 +60,7 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
   const V = viewAt(b, portrait), D = (portrait ? 26 : 19.5) * V.far, pitch = ((portrait ? 46 : 40) + V.tilt) * RAD;
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;      // a little off the diagonal, drifting slowly: never a flat plan view
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
-  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov;
+  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov; if (V.deep) o.far = V.deep;
   // a camera that stands still while the line runs away from it: LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall }], p and t as below, measured from where the line's middle is at `from` (`beat`, if given)
   for (const c of seen().still || []) { const e0 = c.ease ?? 3, k = Math.min(1, (b - c.from + e0) / e0, (c.to + (c.out ?? e0) - b) / (c.out ?? e0)); if (k <= 0) continue; const e = quint(k), T = portrait ? c.tall || c.wide : c.wide, s = mean((c.beat ?? c.from) - 0.9, (c.beat ?? c.from) + 0.9, {}), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   // the last pictures, when the line stands still: places of their own, measured from where it stopped. LEVEL.close = [{ b, ease, wide: { p, t, fov }, tall }], p and t: [left, up, into the picture]
