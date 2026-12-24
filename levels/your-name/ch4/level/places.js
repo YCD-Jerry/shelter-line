@@ -3,8 +3,9 @@ import { light } from 'places/lights.js';
 import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from './bridge.js';
 import { twin } from './twin.js';
-import { trains } from './cars.js';
+import { trains } from 'places/cars.js';
 import { school } from './school.js';
+import { gates } from './gates.js';
 import { open, lowCity, lightTrees, lens } from './sky.js';
 import { moat } from './moat.js';
 import { terrace } from './terrace.js';
@@ -50,7 +51,7 @@ export const PLACES = [
   } },
   // the terrace over the tracks: he still does not know whom he is looking for. Three times there is a red cord in the crowd, and three times it is somebody else
   { id: 'night', from: 112, early: true, keys: [[112, ...hush], [117, ...late]], build: (W) => terrace(W, 112, 148) },
-  { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], build: (W) => trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }) },
+  { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], *build(W) { yield* trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }); gates(W, 177, { from: 174.5 }); } },
   { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, lens(W, lightTrees(W, city(W, 176, 200, 'spring'), 176, 200), 176, 200), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
     yield* lens(W, lightTrees(W, stairs(W, 200, STOP, { time: 'spring', w: 2 }), 200, STOP), 200, STOP); on(W, 200, STOP);

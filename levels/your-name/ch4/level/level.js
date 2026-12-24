@@ -6,7 +6,7 @@ export const LEVEL = {
   others: [
     { from: 29.5, to: 47, gone: 48, pts: ({ way }) => way(27, 44.5).reverse().map(p => ({ beat: 74 - p.beat, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 37
     { from: 49, to: 60, gone: 61, beside: -11.5, late: -4 }, { from: 62, to: 70, gone: 71.5, beside: -11.5, late: -2.5 },                                  // the next street: always a crossing ahead; nearer the second time, and still not there
-    { from: 149, to: 170, gone: 172.5, beside: -11.8 },                                                                                                    // the other train
+    { from: 149, to: 170, gone: 172.5, beside: -12.4 },                                                                                                    // the other train
     { from: 212, to: 224, gone: 400, meet: 225, stop: 0.4 },                                                                                           // the last street, from the other end
   ],
   hero: { wide: { p: [-9.17, 9.48, -13.11], t: [3.88, 3.4, 2.47], fov: 48 }, tall: { p: [-7.76, 15.4, -17.53], t: [8.69, 3.4, 2.12], fov: 71.6 } },      // the first of VIEWS as it stands at the start: where chapter 3 left the camera
@@ -21,7 +21,7 @@ export const VIEWS = [
   { b: 78, sky: 0.3, turn: -14, far: 1.2, fov: 8, ease: 6 },                  // the old papers
   { b: 98.5, sky: 0.56, turn: 0, far: 1.3, fov: 10, ease: 7 }, { b: 104.5, sky: 0.56, turn: 0, far: 1.3, fov: 10 },       // the comet over the school
   { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 140, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 14 },  // the terrace: the tracks and that tower on the left
-  { b: 154, sky: 0.3, turn: 0, far: 1.5, fov: 4, ease: 7 },                   // two trains side by side
+  { b: 153, sky: 0.24, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 168, sky: 0.3, turn: -7, far: 1.4, fov: 6, ease: 12 },  // two trains side by side
   { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
   { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
   { b: 214, sky: 0.34, turn: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 9 },
