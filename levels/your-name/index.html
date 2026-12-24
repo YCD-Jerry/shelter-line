@@ -28,7 +28,7 @@ const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new U
 const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
 const SAY = { zh: { names: ['梦', '换', '别', '寻'], film: '你的名字', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream', 'Switch', 'Part', 'Search'], film: 'Your Name', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢', '替', '別', '探'], film: '君の名は', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
-let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, picture = null, tick = 0;
+let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, picture = null, tick = 0, goOn = false;
 document.title = SAY.film; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again;
 
 function go(n) {
@@ -43,11 +43,11 @@ function nav(on) {
 }
 // what a chapter calls (shared/main.js)
 window.film = {
-  ready() { clearInterval(tick); $('wait').classList.remove('on'); $('door').classList.remove('on'); nav(true); $('chapter').contentWindow.focus(); },
+  ready() { const on = goOn; goOn = false; clearInterval(tick); $('wait').classList.remove('on'); $('door').classList.remove('on'); nav(true); $('chapter').contentWindow.focus(); return on && 'go'; },
   title() { nav(true); }, playing() { nav(false); },
   next(canvas, got) {
-    S.got[now] = got; store.set(S); const last = now === SAY.names.length;
-    if (last) { const all = Object.values(S.got); $('endSum').textContent = SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
+    if (got.auto) delete S.got[now]; else S.got[now] = got; store.set(S); goOn = !!got.auto; const last = now === SAY.names.length;
+    if (last) { const all = Object.values(S.got); $('endSum').textContent = all.length < now ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
     canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1))); }, 'image/jpeg', 0.92);
   },
 };

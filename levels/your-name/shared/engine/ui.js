@@ -8,7 +8,8 @@ import { CHART } from './chart.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
-export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches) };
+export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches), auto: load('auto', 0) };      // (auto: 0, or the speed at which the level plays itself)
+export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 let on = {}, back = 'title', now = 'title';
 
 export function init(calls, music) {
@@ -20,6 +21,8 @@ export function init(calls, music) {
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
+  const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
+  demos.forEach(b => { b.onclick = (e) => { e.stopPropagation(); b.blur(); setAuto(+b.dataset.v); }; }); go('demoTag', () => setAuto(SPEEDS[(SPEEDS.indexOf(SET.auto) + 1) % SPEEDS.length])); markAuto();
   const range = (id, v, f, unit) => { const e = $(id), out = $(id + 'V'), put = () => { out.textContent = e.value + unit; e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min)); }; e.value = v; put(); e.oninput = () => { f(+e.value); put(); }; return (x) => { e.value = x; put(); }; };
   range('vol', Math.round(music.vol * 100), (v) => music.setVolume(v / 100), '');
   const setLat = range('lat', Math.round(music.latency * 1000), (v) => music.setLatency(v), ' ms');
@@ -27,6 +30,9 @@ export function init(calls, music) {
   measure(music, (ms) => { music.setLatency(ms); setLat(ms); });
   title();
 }
+// auto play on, off or at another speed, at any moment
+let markAuto = () => {};
+export function setAuto(v) { SET.auto = v; save('auto', v); markAuto(); on.auto(); }
 // the song: chosen once by the player from their own files, kept in this browser (chart.json audio.ask: true)
 function songPick(music) {
   const f = $('songFile'), b = $('song'); if (!CHART.audio.ask) return; b.hidden = $('songNote').hidden = false; const say = () => { b.textContent = t(music.own ? 'songOn' : 'song'); $('songNote').textContent = music.own ? '' : t('songNote'); }; songSay = say; say();
@@ -52,7 +58,7 @@ export function show(name) {
 export const at = () => now;
 // r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
 export function card(r) {
-  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
+  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.auto && r.end ? t('demoDone') : r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
   const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
 }
