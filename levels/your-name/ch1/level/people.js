@@ -35,10 +35,6 @@ export function backToBack(W) {
 }
 // he runs, the line beside him
 export const running = (W) => beside(W, him('uniform', 'run'), { from: 71.6, to: 75.4, f: 5.5, r: 5.2, s: 2.7, gait: 2.6 });
-// she at the braiding stand, down on her knees on the mats
-// (at home she wears the undyed one: the same cut, the blue turned to straw, the sash to violet)
-const undyed = (o) => { o.traverse(m => { const c = m.isMesh && m.geometry.attributes.color; if (!c) return; m.geometry = m.geometry.clone(); const a = m.geometry.attributes.color.clone(); for (let i = 0; i < a.count; i++) { const r = a.getX(i), g = a.getY(i), b = a.getZ(i); if (b > 0.06 && b > r * 1.7) { const l = Math.min(1, 0.62 + b * 0.5); a.setXYZ(i, 0.78 * l, 0.56 * l, 0.42 * l); } else if (r > 0.08 && r > g * 6 && r > b * 3) a.setXYZ(i, 0.13, 0.05, 0.22); } m.geometry.setAttribute('color', a); }); return o; };
-export const braiding = (W, at, r) => { const o = undyed(her('yukata', 'reach')), k = 4.0, L = midline(86, 96, { w: 4 }), q = L.bank(at, r); o.scale.setScalar(k); W.add(o, q.x, q.z, { y: -0.43 * k, ry: q.ry + Math.PI * 0.86 }); (W.taken || (W.taken = [])).push({ x: q.x, z: q.z, c: 1, s: 0, hw: 1.6, hd: 1.6, H: 5, low: 0, place: W.cur }); return o; };
 // two small people on the edge of the hill, under the comet
 export const small = (W, P, H) => { [[her('yukata', 'up'), -3.4, 2.5], [him('boy', 'up'), 5.2, 2.6]].forEach(([o, d, s]) => { const x = P.x - d * Math.SQRT1_2, z = P.z + d * Math.SQRT1_2; o.scale.setScalar(s); W.add(o, x, z, { y: H(x, z) - 0.05, ry: 0.2 }); }); };
 // both look up into the same blue: she left, he right, nothing between them

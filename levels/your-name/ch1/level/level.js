@@ -15,8 +15,8 @@ export const LEVEL = {
 
 // Where the camera stands (engine/camera.js), after the film's own pictures: ../../SCRIPT.md, "view".
 const IN = { far: 0.86, fov: 10, tallSky: 0.43, tallFar: 0.66 };
-const LOOKUP = { sky: 0.68, far: 1.15, fov: 14, line: 0.87, tallSky: 0.56, tallFar: 1.0 };
-const EYE = { sky: 0.50, far: 0.95, fov: 6, line: 0.84, tallSky: 0.44, tallFar: 0.9 };
+const LOOKUP = { sky: 0.68, far: 1.15, fov: 14, line: 0.87, tallLine: 0.82, tallSky: 0.56, tallFar: 1.0 };
+const EYE = { sky: 0.50, far: 0.95, fov: 6, line: 0.84, tallLine: 0.78, tallSky: 0.44, tallFar: 0.9 };
 export const VIEWS = [
   { b: 0, ...LOOKUP, turn: 2, tall: 0 },                                     // the roof: the comet left, the hut right
   { b: 11, ...LOOKUP, turn: -4, tall: -3, ease: 6 },
@@ -29,8 +29,8 @@ export const VIEWS = [
   { b: 73, ...EYE, turn: 14, tall: 6, ease: 3 },
   { b: 76.4, sky: 0.44, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.82, tallSky: 0.38, tallFar: 1.2, ease: 3 },      // the whole city, and the sun
   { b: 83.4, ...shot('bridge'), ease: 3.6 },
-  { b: 90.6, sky: 0.36, turn: 19, tall: 12, far: 0.80, fov: 10, line: 0.80, tallSky: 0.42, tallFar: 0.66, ease: 3 },     // the paper doors behind her
-  { b: 96.6, ...IN, sky: 0.46, turn: 6, tall: 2, line: 0.82, ease: 2.6 },
+  { b: 91.0, sky: 0.34, turn: 84, tall: 46, far: 0.95, fov: -6, line: 0.90, tallSky: 0.34, tallLine: 0.78, tallFar: 1.15, tallSide: 4, ease: 2.6 },     // she makes a cord: straight across the way
+  { b: 94.9, ...IN, sky: 0.46, turn: 6, tall: 2, line: 0.82, tallLine: 0.72, ease: 2.2 },
   { b: 102.6, ...LOOKUP, sky: 0.72, turn: -2, tall: -2, ease: 2.6 },
   { b: 107, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallFar: 1.2, ease: 2 },
   { b: 111.2, sky: 0.36, turn: -20, tall: -13, far: 2.3, fov: 4, line: 0.74, tallSky: 0.36, tallFar: 1.7, ease: 2.2 },
