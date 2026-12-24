@@ -6,9 +6,9 @@ import { growing } from 'places/touches.js';
 import { TAU, PI } from 'places/land.js';
 
 // a, b: the two hands [x, y, z]; at: the beat it begins
-export function tie(W, a, b, at, { size = null, up = 0.5, width = 0.085 } = {}) {
-  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), D = B.clone().sub(A), l = D.length(), R = new THREE.Vector3(D.x, 0, D.z).normalize(), F = new THREE.Vector3(R.z, 0, -R.x), C = A.clone().lerp(B, 0.5), s = size ?? l * 0.30; C.y += up;
-  const P = (r, u, f) => [C.x + R.x * r + F.x * f, C.y + u + D.y / l * r * 0.8, C.z + R.z * r + F.z * f], on = (t) => P(s * Math.sin(t), s * (0.42 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.30 * Math.cos(t));
+export function tie(W, a, b, at, { size = null, up = 0.5, width = 0.085, across = null } = {}) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), D = B.clone().sub(A), l = D.length(), R = across ? new THREE.Vector3(across[0], 0, across[1]).normalize() : new THREE.Vector3(D.x, 0, D.z).normalize(), F = new THREE.Vector3(R.z, 0, -R.x), C = A.clone().lerp(B, 0.5), s = size ?? l * 0.30; C.y += up;
+  const P = (r, u, f) => [C.x + R.x * r + F.x * f, C.y + u + (across ? 0 : D.y / l * r * 0.8), C.z + R.z * r + F.z * f], on = (t) => P(s * Math.sin(t), s * (0.42 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.30 * Math.cos(t));
   // out of her hand it hangs a little, goes round both loops, and hangs again into his
   const pts = [a, [A.x + D.x * 0.10, A.y + D.y * 0.10 - 0.42, A.z + D.z * 0.10]]; for (let i = 0; i <= 72; i++) pts.push(on(-0.62 * PI + i / 72 * TAU * 1.12)); pts.push([A.x + D.x * 0.90, A.y + D.y * 0.90 - 0.42, A.z + D.z * 0.90], b);
   growing(W, pts, { width, sway: 0.05, name: 'the eight' }, (x) => smooth((x - at) / 4)).userData.hangs = 'between the two';

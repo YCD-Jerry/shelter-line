@@ -57,7 +57,10 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
   const V = viewAt(b, portrait), D = (portrait ? 26 : 19.5) * V.far, pitch = ((portrait ? 46 : 40) + V.tilt) * RAD;
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;      // a little off the diagonal, drifting slowly: never a flat plan view
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
-  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov; return o;
+  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov;
+  // the last pictures, when the line stands still: places of their own, measured from where it stopped. LEVEL.close = [{ b, ease, wide: { p, t, fov }, tall }], p and t: [left, up, into the picture]
+  for (const c of LEVEL.close || []) { const k = (b - c.b + c.ease) / c.ease; if (k <= 0) break; const e = quint(Math.min(1, k)), T = portrait ? c.tall || c.wide : c.wide, s = posAt(c.from), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
+  return o;
 }
 // The title has a view of its own (level.js hero): low, among the things of the first place. It rises from there as the
 // line sets off: how much of it is left at beat b, and the pose with that much of it mixed in
