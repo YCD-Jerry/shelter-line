@@ -1,4 +1,4 @@
-# shared/：五章共用的一份
+# shared/：四章共用的一份
 
 总负责的聊天改这里，各章只改自己的 `chN/`。缺什么、哪里不对，发消息说，不要自己复制一份改。
 
@@ -32,3 +32,19 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 - 坐标一律从谱面来：`posAt(拍)`、`midline(b0, b1).bank(拍, 向右几米)`。换了谱，布景自己跟着走。不写死坐标。
 - 硬的东西用 `W.group` 放，或者 `W.add(…, { solid: true })`，离路至少 1.9 米。什么算硬的，看 `PLAN.md` 第二节的表。
 - 演的时候会变的数放进 `held({})`，动画用 `tween`，不用 `setTimeout`，不然复活时回不去。
+
+## 地方（`places/`，做好的）
+
+都是生成器：`yield* 名字(W, 开始拍, 结束拍, { … })`。没有原点，自己沿着谱面铺；段长随意。样子看 `bench/?show=名字`。
+
+| 地方 | 选项 | 说明 |
+|---|---|---|
+| `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail` | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
+| `tokyo.js` `stairs` | `time` | 长台阶，红栏杆，乱石墙。还回 `{ up(u, v), foot, HT }` |
+| `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
+| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'` | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`，停电时逐个关 |
+| `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk'`，`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
+| `comet.js` `comet`、`drown` | `come, split, hit, gone, head` | 彗星划过、裂开、落下；`drown` 是白光吞掉一切（还没检查完） |
+
+光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
+下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。

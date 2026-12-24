@@ -7,7 +7,7 @@
 # sim.py finds where a section comes back: a join is not heard where the music on both sides of it is alike.
 import sys,json,numpy as np,soundfile as sf
 SR=44100
-PLAN={2:[(32,296),(560,576),(722,826),(842,None)],3:[(59,131),(251,355),(876,964),(980,None)],4:[(73,101),(133,217),(241,None)],5:[(None,49),(265,305),(373,None)]}
+PLAN={2:[(32,296),(560,576),(722,826),(842,None)],3:[(59,131),(251,355),(876,964),(980,None)],4:[(4,73,101),(4,133,153),(5,281,321),(5,337,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
 START={2:126.9,3:407.0,4:939.0,5:1136.0}
 def steady(t):                      # the measured beats, with the jitter of the measuring taken out (a line through the nine nearest)
     r=t.copy()
@@ -17,15 +17,20 @@ def steady(t):                      # the measured beats, with the jitter of the
         r[i]=np.polyval(p,i)
     return r
 def make(n,plan):
-    y,_=sf.read(f's{n}.wav'); t=steady(np.load(f'g{n}.npz')['beats']); X=int(0.035*SR); out=np.zeros((0,2)); B=[]; info=[]; beat=0
-    for i,(a,b) in enumerate(plan):
+    src={}
+    def song(k):
+        if k not in src: src[k]=(sf.read(f's{k}.wav')[0],steady(np.load(f'g{k}.npz')['beats']))
+        return src[k]
+    plan=[p if len(p)==3 else (n,*p) for p in plan]; X=int(0.035*SR); out=np.zeros((0,2)); B=[]; info=[]; beat=0
+    for i,(k0,a,b) in enumerate(plan):
+        y,t=song(k0)
         ta=t[a] if a is not None else 0; tb=t[b] if b is not None else len(y)/SR
         lead=0.012; s0=int((ta-(lead if a is not None else 0))*SR); s1=int((tb-(lead if b is not None else 0))*SR); seg=y[max(0,s0-(X if i else 0)):s1].copy()
         if i==0 and a is not None: k=int(0.02*SR); seg[:k]*=np.linspace(0,1,k)[:,None]
         at=len(out)/SR; 
         if i: f=np.linspace(0,1,X)[:,None]; out[-X:]=out[-X:]*np.cos(f*np.pi/2)+seg[:X]*np.sin(f*np.pi/2); seg=seg[X:]
         ks=[k for k in range(a or 0,b if b is not None else len(t))]; B+=[round(float(at+t[k]-s0/SR),4) for k in ks]
-        info.append({'from':round(START[n]+ta,3),'to':round(START[n]+tb,3),'at':round(at,3),'beats':len(ks)}); out=np.vstack([out,seg])
+        info.append({'from':round(START[k0]+ta,3),'to':round(START[k0]+tb,3),'at':round(at,3),'beats':len(ks)}); out=np.vstack([out,seg])
     # what is behind the last sound goes
     m=np.abs(out).max(1); last=np.nonzero(m>0.004)[0][-1]; end=min(len(out),last+int(0.6*SR)); out=out[:end]; k=int(0.4*SR); out[-k:]*=np.linspace(1,0,k)[:,None]
     B=[b for b in B if b<end/SR]; sf.write(f'out/ch{n}.wav',out,SR,subtype='PCM_16'); json.dump({'length_s':round(end/SR,3),'pieces':info,'beats_s':B},open(f'out/ch{n}.json','w'))
