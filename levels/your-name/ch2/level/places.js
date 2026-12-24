@@ -20,6 +20,7 @@ import { rain } from 'places/air.js';
 // who they are, seen from behind, at the moment the days change over: he where the line turns blue, she where it turns red
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
+import { thin } from '../../ch3/level/vista.js';
 import { LIFE } from 'places/size.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
@@ -75,7 +76,9 @@ function bare(W, n0, tint = 0x8a745f, beds = true) {
 // clump a ball big enough for all it does, and let the camera leave out what lies behind it. Up to 300,000 triangles a picture
 const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.6);
 const seen = (o) => { if (o.isInstancedMesh && !o.frustumCulled && o.parent?.parent?.name === 'flowers') { o.boundingSphere = BALL.clone(); o.frustumCulled = true; } };
-const place = (id, from, keys, build, more = {}) => ({ id, from, keys, ...more, build: function* (W) { const n = W.root.children.length, g = build(W); if (g?.next) yield* g; W.root.children.slice(n).forEach(o => o.traverse(seen)); } });
+// the places in the little town: no tree there grows through a house or a pole, no flower through the drinks machine
+const TOWNS = new Set(['home', 'lake1', 'lake2', 'feast', 'gone', 'eve']);
+const place = (id, from, keys, build, more = {}) => ({ id, from, keys, ...more, build: function* (W) { const n = W.root.children.length, g = build(W); if (g?.next) yield* g; if (TOWNS.has(id)) { thin(W, { trees: /^(tree|far wood)$/, things: /house|lanternPole|utilityPole|stall|gate|torii/i }); thin(W, { trees: /^flowers$/, things: /vendingMachine|house|stoneLantern/, crown: 0.9 }); } W.root.children.slice(n).forEach(o => o.traverse(seen)); } });
 
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
