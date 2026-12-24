@@ -11,6 +11,7 @@
 //          city     the yellow line of studs on a pavement        earth    trodden ground through grass, ragged at the edge
 //          boards   a landing stage, a bridge                     rock     worn ledge on bare rock
 //          stones   flat stones in water: the only way over it    light    where there is no ground at all
+//          tile     pale tiles laid into the floor of a hall, dark-edged
 //   half   half the track's width in metres (its kind's own)      tint     the road's colour, if the kind's own will not do
 //   glow   0..1: how much light of its own it has: nothing by day, 0.2 in a night without lamps
 //   y      its height over the ground, 0.02
@@ -41,6 +42,9 @@ const KINDS = {
     road: `{ float B = 0.46, row = floor(s / B), id = gH(vec2(row, 2.0)), f = fract(s / B) * B, g = gN(vec2(d * 1.1 + id * 30.0, s * 15.0)) * 0.6 + gN(vec2(d * 4.0, s * 40.0)) * 0.4; c *= mix(0.82, 1.14, id) * (0.86 + 0.24 * g * fine); c *= 1.0 - 0.6 * gLine(min(f, B - f), 0.022); if (e < 0.26) c *= 0.74; rough = 0.62; }`,
     track: `{ float g = gN(vec2(d * 14.0, s * 1.1)) * 0.6 + gN(vec2(d * 38.0, s * 2.6)) * 0.4; c *= 0.90 + 0.18 * g * fine; c *= 1.0 - 0.42 * gLine(abs(e - 0.09), 0.03); rough = 0.5; }` },
   light: { line: 0xeaf2ff, half: 1.15, glow: 0.55, track: `{ c *= 0.55 + 0.45 * smoothstep(0.0, 0.5, w - e); rough = 0.5; }` },
+  // (a band of pale tiles laid into a floor, two abreast, a dark edge along both sides: half is one tile)
+  tile: { line: 0xf2e8d4, half: 0.63,
+    track: `{ float f = fract(s / w) * w, id = gH(vec2(floor(s / w), step(0.0, d) + 3.0)); c *= (0.93 + 0.10 * id) * (0.92 + 0.10 * gN(p * 1.6) + 0.05 * gN(p * 7.0) * fine); c *= 1.0 - 0.16 * smoothstep(0.62, 0.70, gN(p * vec2(1.3, 2.9) + 4.0)) * fine; c *= 1.0 - 0.30 * gLine(min(min(f, w - f), abs(d)), 0.022) * (0.3 + 0.7 * fine); c = mix(c, vec3(0.05, 0.06, 0.07), 0.9 * gLine(e, 0.075)); rough = 0.34; }` },
   stones: { tint: 0xb9bcb8 },
 };
 const head = { value: -1e9 };                                    // how far along the way the line is: x + z, in metres

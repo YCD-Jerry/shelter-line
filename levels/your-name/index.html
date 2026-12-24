@@ -30,8 +30,10 @@ const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new U
 const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
 const SAY = { zh: { names: ['梦', '换', '别', '寻'], film: '你的名字', go: '点一下继续', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream', 'Switch', 'Part', 'Search'], film: 'Your Name', go: 'Tap to go on', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢', '替', '別', '探'], film: '君の名は', go: 'タップして続ける', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
-const PARTS = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'mid2c', 'ch3', 'mid3', 'ch4'],
-   song = (i) => PARTS[i].startsWith('ch') ? +PARTS[i].slice(2) : 0, LASTP = PARTS.length - 1;
+const PARTS = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'mid2d', 'mid2c', 'ch3', 'mid3', 'ch4'],
+   song = (i) => PARTS[i].startsWith('ch') ? +PARTS[i].slice(2) : 0, LASTP = PARTS.length - 1,
+   // the parts that begin after an interval, with a name of their own on the last picture; the others go on by themselves
+   ACTS = { mid2b: { zh: '糸守', en: 'Itomori', ja: '糸守' }, mid2c: { zh: '黄昏之时', en: 'Twilight', ja: 'かたわれ時' } }, name = (i) => song(i) ? SAY.names[song(i) - 1] : ACTS[PARTS[i]]?.[lang];
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, picture = null, tick = 0, goOn = false; const checks = [];
 document.title = SAY.film; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go;
 
@@ -45,7 +47,7 @@ function sound() {
 const blow = (on, s) => { if (!card || Q.has('mute')) return; let v = 0.9; try { v = JSON.parse(localStorage.getItem('your-name.vol')) ?? v; } catch { /* as it is */ } wind.gain.setTargetAtTime(on ? 0.12 * v : 0, card.currentTime, s); };
 
 function go(n, on = false) {
-  now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && song(n)) { $('act').firstChild.textContent = SAY.names[song(n) - 1]; $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
+  now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && name(n)) { $('act').firstChild.textContent = name(n); $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
   $('wait').classList.add('on'); $('wait').firstChild.style.transform = 'scaleX(0)'; clearInterval(tick);
   tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (m) $('wait').firstChild.style.transform = `scaleX(${m[1]})`; } catch { /* the frame is between two pages */ } }, 200);
@@ -60,7 +62,7 @@ const unveil = () => { act = null; $('act').classList.remove('on', 'go'); $('doo
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
-  ready(play, auto) { const on = goOn; clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && song(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
+  ready(play, auto) { const on = goOn; clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && name(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
   title() { unveil(); nav(true); }, paused() { nav(true); }, playing() { unveil(); nav(false); },
   sound,
   // (shared/engine/check.js: a chapter was looked through; the next one goes on with it, the last one shows what was found)

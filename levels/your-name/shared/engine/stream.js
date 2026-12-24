@@ -32,7 +32,7 @@ export class Stream {
   constructor(renderer, culler, start, end) {
     this.renderer = renderer; this.culler = culler; this.at = 0; this.look = 0; this.hot = []; this.queue = []; this.sent = 0; this.given = 0; this.start = start;
     const way = []; for (let b = start; b <= end; b += 1) { const p = posAt(b); way.push([b, p.x, p.z]); }
-    const items = this.items = [], geos = new Map(); this.up = new Set();   /* fields of instances that were sent */ this.floor = start;        // (geos: the last beat each is needed at, and by whom)
+    const items = this.items = [], geos = new Map(), kin = new Map(); this.up = new Set();   /* fields of instances that were sent */ this.floor = start;        // (geos: the last beat each is needed at, and by whom)
     const use = this.use = (map, k, it) => { let u = map.get(k); if (!u) map.set(k, u = { b: -1e9, its: [] }); if (it.b1 > u.b) u.b = it.b1; u.its.push(it); };
     for (const q of culler.rec.values()) {
       const it = { q, b0: start, b1: Infinity, done: false, geos: [], inst: [], texs: [] };
@@ -44,15 +44,15 @@ export class Stream {
       q.o.traverse(o => {
         if (!o.geometry) return;
         const strips = o === q.o && q.strips && culler.drawn(o), one = !strips && culler.drawn(o);      // (one: drawn with others like it, by a list that batch.js sends)
-        if (strips) { it.geos.push(...strips.map(s => s.geometry)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
-        else { it.geos.push(o.geometry); if (o.isInstancedMesh && !one) it.inst.push(o); use(geos, o.geometry, it); }
+        if (strips) { it.geos.push(...strips.flatMap(s => s.userData.forms)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
+        else { const F = culler.forms(o); it.geos.push(...F); if (F.length > 1) kin.set(o.geometry, new Set([...(kin.get(o.geometry) || []), ...F])); if (o.isInstancedMesh && !one) it.inst.push(o); use(geos, o.geometry, it); }      // (its lighter twins come and go with it: twins.js)
       });
       q.item = it; items.push(it);
     }
     items.sort((a, b) => a.b0 - b.b0);
     // what can be given back, in the order it will be
     this.done = [];
-    for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, strips: this.cuts && this.cuts.get(g) });
+    for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, kin: kin.get(g), strips: this.cuts && this.cuts.get(g) });
   }
   // the pictures of everything, once the programs are built
   learn() {
@@ -69,13 +69,13 @@ export class Stream {
     for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && this.has(d)) this.give(d); }
     this.done = this.all.slice(); this.start = b; this.advance(b, 14);
   }
-  has(d) { return d.g ? onCard(d.g) || !!(d.strips && d.strips.some(s => onCard(s.geometry))) : this.renderer.properties.has(d.t); }
+  has(d) { return d.g ? onCard(d.g) || !!(d.kin && [...d.kin].some(onCard)) || !!(d.strips && d.strips.some(s => s.userData.forms.some(onCard))) : this.renderer.properties.has(d.t); }
   give(d) {
     if (d.t) { d.t.dispose(); return; }
-    this.given += geoBytes(d.g); if (d.strips) for (const s of d.strips) { this.up.delete(s); s.geometry.dispose(); s.dispose(); } d.g.dispose(); for (const it of d.its) for (const s of it.inst) if (s.geometry === d.g) { this.up.delete(s); s.dispose(); }
+    this.given += geoBytes(d.g); if (d.strips) for (const s of d.strips) { this.up.delete(s); for (const g of s.userData.forms) g.dispose(); s.dispose(); } d.g.dispose(); if (d.kin) for (const g of d.kin) g.dispose(); for (const it of d.its) for (const s of it.inst) if (s.geometry === d.g) { this.up.delete(s); s.dispose(); }
   }
   want(it, soon) { if (it.done) return; it.done = true; const add = (e) => { (soon ? this.hot : this.queue).push(e); };        // (first asked, first sent)
-    const by = new Map(); for (const s of it.inst) by.set(s.geometry, [...(by.get(s.geometry) || []), s]);
+    const by = new Map(); for (const s of it.inst) { const g = s.userData.forms ? s.userData.forms[0] : s.geometry; by.set(g, [...(by.get(g) || []), s]); }
     for (const g of new Set(it.geos)) add({ g, inst: by.get(g) || null });
     for (const t of it.texs) add({ t }); }
   // send up to so many bytes; true while there is more
