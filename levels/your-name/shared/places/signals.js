@@ -31,8 +31,9 @@ import { real } from './realcity.js';
 import west from './real/west.js';
 import { cocoon } from './landmarks.js';
 import { ground, ROAD, SLABS, worn, paint, parked } from './streetside.js';
-import { hedge } from './hedge.js';
-import { leafy } from './canopy.js';
+import { hedge, bough, inShade } from './hedge.js';
+import { damp } from './damp.js';
+import { reflects } from '../engine/mirror.js';
 import { Glows } from './rails.js';
 import { country, Wood, BROAD } from './grove.js';
 import { roundBeam, ringAt, RING } from './roundbeam.js';
@@ -44,14 +45,14 @@ const AHEAD = 30.5, SIDE = -10.5, KERB = 0.24;
 
 // ---------------------------------------------------------------- where one looks from, and the three hours
 const look = (left, up, back, yaw, pitch, fov) => ({ p: [left, up, -back], t: [left - 40 * sin(yaw * RAD), up + 40 * tan(pitch * RAD), 40 * cos(yaw * RAD) - back], fov });
-export const ringView = (k = 0, tall = false) => tall ? look(2.4, 4.2, 27, 10, 18 + 3.4 * k, 80) : look(8, 3.9, 20, 17, 17 + 3.4 * k, 67);
+export const ringView = (k = 0, tall = false) => tall ? look(2.4, 4.2, 27, 13, 18 + 3.4 * k, 84) : look(8, 3.9, 20, 17, 17 + 3.4 * k, 67);
 export const RINGVIEW = { wide: ringView(0), tall: ringView(0, true) };
 const sun = (az, el, colour, k, line) => { const c = cos(el * RAD) * 40, a = cos(az * RAD) * c, r = sin(az * RAD) * c; return { colour, k, line, x: (a - r) * Math.SQRT1_2, z: (a + r) * Math.SQRT1_2, y: sin(el * RAD) * 40 }; };
 const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ...F, ...q }];
 export const RINGLIGHT = {
   night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
-  dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 2.8), sky: 0x7c88a8, ground: 0x7c7a88, hemi: 0.26, air: 0xb0a8bc, fog: [160, 1100], exposure: 1.02, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c60, hor: 0xf6dcc8, squeeze: 0.52, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffd0a0, sunE: 0.03, disc: 0, star: 0.05, cum: 0.35, high: 0.06 }, { shade: [0.86, 0.94, 1.10], lift: 0.045, rim: [1, 0.80, 0.78], rimK: 0.45 }),
-  day: of(light.noon, { sun: sun(84, 42, 0xffeccc, 4.6, 4.2), sky: 0xb4bed0, ground: 0x8a8a8c, hemi: 1.75, air: 0xb4cade, fog: [220, 1500], exposure: 1.0, bloom: 0.45, con: 1.12, sat: 1.0 }, { zen: 0x24486c, mid: 0x587698, hor: 0xb0c4da, squeeze: 0.8, lit: 0xfff2e4, sh: 0xa8b0c4, sunC: 0xfff0d8, sunE: 0.55, disc: 0, cum: 0.8, high: 0.2 }, { shade: [0.96, 0.98, 1.02], lift: 0.2, rim: [1, 0.95, 0.88], rimK: 0.5, cloud: 0 }),
+  dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 2.8), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.62, air: 0x66709a, fog: [160, 1100], exposure: 1.02, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.05, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
+  day: of(light.noon, { sun: sun(84, 42, 0xffeccc, 4.6, 4.2), sky: 0xb4bed0, ground: 0x8a8a8c, hemi: 1.75, air: 0xb4cade, fog: [220, 1500], exposure: 1.0, bloom: 0.45, con: 1.12, sat: 1.0 }, { zen: 0x24486c, mid: 0x587698, hor: 0xb0c4da, squeeze: 0.8, lit: 0xfff2e4, sh: 0xa8b0c4, sunC: 0xfff0d8, sunE: 0.55, disc: 0, cum: 1, heapAt: 0, heapWide: 2, high: 0.05 }, { shade: [0.96, 0.98, 1.02], lift: 0.2, rim: [1, 0.95, 0.88], rimK: 0.5, cloud: 0 }),
 };
 export const ringKeys = (from, to) => { const at = (k) => from + (to - from) * k; return [[at(0), ...RINGLIGHT.night], [at(0.30), ...RINGLIGHT.night], [at(0.52), ...RINGLIGHT.dawn], [at(0.66), ...RINGLIGHT.dawn], [at(1), ...RINGLIGHT.day]]; };
 
@@ -76,8 +77,9 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, ride = 0 } = {}) {
   // ---- the set: x left, z ahead. In it, C counts from the middle of the crossing
   const set = new THREE.Group(), hang = (o, u, s, y = 0, ry = 0) => { o.position.set(-s, y, u); o.rotation.y = ry; set.add(o); return o; }, C = { at: (u, s) => ({ x: -(s + SIDE), z: u + AHEAD }), RY: 0 }, inC = (o, u, s, y = 0, ry = 0) => hang(o, u + AHEAD, s + SIDE, y, ry), many = (o, L, opt) => W.many(o, L.map(([u, s, y, ry, k]) => [-s, y, u, ry, k]), opt).map((m) => { set.add(m); return m; }); set.name = 'the crossing'; W.add(set, home.x, home.z, { ry: RY });
   // ---- the hour
-  const H = hour || held({ N: { value: 1 }, O: { value: 0.12 }, U: { value: 0.7 }, L: { value: 1 }, G: { value: 1 } }), climb = held({ value: 0 }), low = skyUniforms().skHor;
+  const H = hour || held({ N: { value: 1 }, O: { value: 0.12 }, U: { value: 0.7 }, L: { value: 1 }, G: { value: 1 } }), climb = held({ value: 0 }), wet = held({ value: 1 }), dim = held({ value: 0.5 }), { skHor: low, skMid: high, skSunV: way0 } = skyUniforms();
   if (!hour) W.each(() => { const c = low.value, d = smooth(clamp(((c.r + c.g + c.b) / 3 - 0.07) / 0.36)); H.L.value = 1 - smooth(clamp(d * 1.8 - 0.4)); H.O.value = lerp(0.12, 0.010, d); H.U.value = lerp(0.8, 0.03, d); H.G.value = H.N.value = lerp(1, 0.1, d); });      // (how light the horizon is: the city goes by that too)
+  W.each(() => { const c = high.value; wet.value = 1 - smooth(clamp(((c.r + c.g + c.b) / 3 - 0.09) / 0.09)); dim.value = lerp(0.12, 0.5, smooth(clamp((way0.value.y - 0.06) / 0.3))); });      // (rain fell at night and dries in the morning; a low sun does not get down between the houses)
   // ---- the tall ones first, for their shade
   const TALL = 0.86, shade = [], solid = (x, z, w, d, ry, h) => shade.push({ x, z, w, d, ry, h }), stand = [], tower = (T, k, u, s, ry, name) => { stand.push([k, u, s, ry, name]); solid(u, s, T.w, T.d, ry, T.H); return T; }, red = [];
   { const k = new Skin(), T = nomura(k, TALL); tower(T, k, 60.3, -66.2, PI, 'the tower on the left'); red.push([42, -40, T.H], [42, -92, T.H]); } yield;
@@ -90,19 +92,25 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, ride = 0 } = {}) {
   // the rest of the west side as it is, and what lies beyond the station
   { const o = real(W, west, C, { but: [93, 127, '損保ジャパン本社ビル', 'モード学園コクーンタワー', '新宿三井ビル'], keep: (b) => b.u > -46 && !(abs(b.s) < 34 && b.u < 120) && hypot(b.u, b.s) > RING.R + 14, lit: 0.55, on: H.U, air: 0.55, ride: true, name: 'west Shinjuku' }); set.add(o.group); o.group.scale.y = TALL; } yield;
   // ---- the beam. Its four posts stand in a square; the first of them goes up on the right of the picture, a column of light
-  const steel = skinMat(R, { night: H.L, under: 0.95, ride: true, name: 'round beam' }), POST = 0.48, beam = roundBeam({ L: H.L, skin: steel, posts: [0, 1, 2, 3].map((i) => POST + i * PI / 2),
-    heads: [[0, PI], [PI - 0.42, PI], [PI + 0.30, PI], [0.40, 0], [-0.62, 0], [1.16, -PI / 2, 1], [1.42, PI / 2, 1], [-1.2, -PI / 2, 1], [-1.46, PI / 2, 1]], signs: [[0.078, 'ways'], [0.170, 'koshu'], [0.27, 'here'], [PI - 0.2, 'here', -1], [PI + 0.25, 'street', -1]] }); inC(beam.group, 0, 0); yield;
+  const steel = skinMat(R, { night: H.L, under: 0.95, ride: true, name: 'round beam' }), POST = 0.53, beam = roundBeam({ L: H.L, skin: steel, posts: [0, 1, 2, 3].map((i) => POST + i * PI / 2),
+    heads: [[0, PI], [0.36, PI, 0, 1], [PI - 0.42, PI], [PI + 0.30, PI], [0.40, 0], [-0.62, 0], [1.16, -PI / 2, 1], [1.42, PI / 2, 1], [-1.2, -PI / 2, 1], [-1.46, PI / 2, 1]], signs: [[0.078, 'ways'], [0.170, 'koshu'], [0.27, 'here'], [PI - 0.2, 'here', -1], [PI + 0.25, 'street', -1]] }); inC(beam.group, 0, 0); yield;
   // ---- the lamps of the avenue, trees at the feet of the towers, and one so near that its crown hangs into the corner of the picture
   const LEAF = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]], lamps = []; for (let u = 52; u < 260; u += 27) for (const e of [-1, 1]) lamps.push([u + (e > 0 ? 9 : 0), SIDE + e * 26]); for (const m of many(twin(), lamps.map(([u, s]) => [u, s, 0, 0]), { shadow: false })) m.name = 'lamp of the avenue';
-  hang(leafy({ seed: 3, height: 14.5, colours: [0x3d573c, 0x324a35, 0x4a6644, 0x587550] }), -14.4, 7.4, -1.6, 0.6).name = 'the tree in the corner'; many(M.makeBush({ seed: 2, leaf: 0x263a2a }), [[-12.2, 1.6, -0.2, 0.4, 1.5], [-12.6, 3.6, -0.2, 2.1, 1.7], [-11.2, 0.0, -0.3, 4.0, 1.25], [-11.8, 5.6, -0.2, 1.2, 1.7]], { shadow: false }); yield;
+  // leaves that hang into the picture's corners, others for the upright picture than for the wide one
+  const GREEN = [0x3a5240, 0x2f4638, 0x486248, 0x5a7452], frame = [new THREE.Group(), new THREE.Group()], corner = (n, pads, seed, leaf) => { const o = inShade(bough(pads, { seed, leaf, colours: GREEN }), { sun: dim, sky: 1.25 }); o.name = 'leaves in the corner'; o.castShadow = false; frame[n].add(o); }; for (const f of frame) set.add(f);
+  corner(0, [[-6.6, 12.4, -13.2, 1.9], [-8.6, 10.2, -12.4, 1.8], [-8.0, 14.6, -11.8, 2.0], [-9.4, 7.6, -11.6, 1.7], [-5.6, 15.6, -13.6, 1.5]], 3, 0.42); corner(0, [[2.4, 1.0, -15.6, 0.9], [0.9, 1.3, -14.6, 1.1], [-0.6, 1.7, -13.6, 1.2]], 7, 0.30); yield;
+  corner(1, [[7.0, 17.2, -13.4, 1.6], [8.8, 15.2, -12.6, 1.7], [9.6, 18.4, -12.0, 1.9]], 5, 0.40); corner(1, [[-2.2, 2.0, -19.6, 0.9], [-3.4, 2.6, -18.4, 1.1]], 8, 0.28); W.before((r, cam) => { const up = cam.aspect < 1; frame[0].visible = !up; frame[1].visible = up; beam.upright(up); }); yield;
   { const air = country(W, { clear: 40, reach: 460, most: 0.5, floor: -6, mist: 0 }), wood = new Wood(90, 24), D = [0x3f5c3a, 0x35523a, 0x4c6a3c, 0x2f4a36, 0x58743f]; for (let i = 0; i < 300; i++) { const u = 62 + r() * 330, e = r() < 0.5 ? -1 : 1, s = SIDE + e * (36 + r() ** 1.5 * 70), h = 9 + r() * 7; wood.add(BROAD + floor(r() * 5), -s, -0.6, u, h, D[floor(r() * 5)], { seed: r() }); } set.add(wood.group(air, { name: 'trees at their feet' })); } yield;
   // ---- the lights that glow by themselves: red ones on the roofs, the lamps, the cars far down the avenue
   const glow = new Glows(W, 260), halos = beam.halos.map((h) => ({ ...h, z: h.z + AHEAD, x: h.x - SIDE, f: glow.next() })), reds = red.map(([u, s, y]) => ({ ...C.at(u, s), y, f: glow.next() })), tops = lamps.flatMap(([u, s]) => [-2.7, 2.7].map((d) => ({ x: -s + d, y: 14.1, z: u, f: glow.next() }))); set.add(glow.mesh);
   const flow = []; for (let i = 0; i < 26; i++) flow.push({ e: i % 2, lane: 3 + floor(r() * 3) * 3.4, at: r(), v: 9 + r() * 5, f: [glow.next(), glow.next()] });
   W.each((b, dt, t) => { beam.update(); climb.value = 0.36 * H.L.value; const l = H.L.value; for (const h of halos) h.f(h.x, h.y, h.z, h.size, h.colour, h.k()); for (const q of reds) q.f(q.x, q.y, q.z, 3.6, 0xff2a20, 0.9 * l); for (const q of tops) q.f(q.x, q.y, q.z, 3.4, 0xffd9a0, 0.75 * l);
     for (const q of flow) { const k = (q.at + t * q.v / 260) % 1, z = q.e ? 360 - k * 260 : 100 + k * 260, x = -SIDE + (q.e ? -1 : 1) * q.lane, on = l * smooth(clamp(k * 8)) * smooth(clamp((1 - k) * 8)); for (const i of [0, 1]) q.f[i](x + (i ? 0.8 : -0.8), 1.4, z, q.e ? 2.4 : 1.7, q.e ? 0xfff0d4 : 0xff3020, (q.e ? 1.5 : 1.0) * on); } });
+  // ---- what the lamps under the beam, and its two nearest lights, throw on the road; all of it goes along with the set
+  const spots = beam.lamps.map(([x, z]) => ({ x: x - SIDE, z: z + AHEAD, k: 0.62, l: W.lamp(0, 0, { colour: 0xffa860, reach: 9.5, k: 1, on: true }) })), sign = beam.near.map(([x, z]) => ({ x: x - SIDE, z: z + AHEAD, k: 0.9, l: W.lamp(0, 0, { colour: 0xffffff, reach: 11, k: 1, on: true }), of: true }));
+  W.each(() => { const dx = set.position.x, dz = set.position.z; for (const q of [...spots, ...sign]) { q.l.x = dx + (q.x + q.z) * S2; q.l.z = dz + (q.z - q.x) * S2; q.l.k = q.k * H.L.value; if (q.of) q.l.colour.copy(beam.colour()); } });
   // ---- the ground: a wide avenue of tar, its kerbs straight, granite slabs behind them
-  const lay = ground({ sm: R }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); }, mid_ = (A + Z) / 2, long = Z - A, ZEBRA = 23, EACH = 58, zebra = (u, m = 0) => abs(((u - ZEBRA) % EACH + EACH * 1.5) % EACH - EACH / 2) < 4 + m; flat(700, long + 500, mid_ + 90, 0, 0, lay(ROAD, { colour: 0x6e6a66, name: 'beam road' }), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03 });
+  const lay = ground({ sm: R }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); }, mid_ = (A + Z) / 2, long = Z - A, ZEBRA = 23, EACH = 58, zebra = (u, m = 0) => abs(((u - ZEBRA) % EACH + EACH * 1.5) % EACH - EACH / 2) < 4 + m; flat(700, long + 500, mid_ + 90, 0, 0, damp(lay(ROAD, { colour: 0x6e6a66, name: 'beam road' }), wet), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03 });
   { const slabs = lay(SLABS, { colour: 0xa39fa4, name: 'beam slabs' }), k = new Kit(8); for (const [e, w] of [[-1, WL], [1, WR]]) { flat(60, long, mid_, e * (w + 30.4), KERB, slabs, 'pavement'); k.add(plain(0.42, KERB + 0.04, long), 0xb9b4b2, PAINT, -e * (w + 0.2), (KERB + 0.04) / 2, 0); } const o = craft(k.geo(0)); o.name = 'kerbs'; put(o, mid_, 0); } yield;
   { const S = [], bar = (u, s, w, d) => { const q = at(u, s); S.push([q.x, q.z, w, d, RY]); }, n = Math.round((WL + WR) / 6.6), lane = (WL + WR) / n; for (let u = ZEBRA; u < Z + 100; u += EACH) { for (let s = -WL + 1.2; s < WR - 0.6; s += 1.75) bar(u, s, 0.88, 7); bar(u - 7.5, -WL / 2 + WR / 2 - (WL + WR) / 4, (WL + WR) / 2 - 1.4, 0.75); }
     for (let i = 1; i < n; i++) for (let u = A; u < Z + 160; u += 10) if (!zebra(u, 5.4)) bar(u, -WL + lane * i, 0.24, 5.6); for (let u = ZEBRA - 26; u < Z; u += EACH) for (let i = 0; i < n >> 1; i++) arrow(S, at, RY, u, -WL + lane * (i + 0.5), true); W.add(paint(S, worn(R)), 0, 0, { y: 0.024 }); W.add(manholes(at, RY, r, -30, Z - 60, () => 6), 0, 0, { y: 0.022 }); } yield;
@@ -112,6 +120,7 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, ride = 0 } = {}) {
   // ---- cars that wait or have stopped, none of them between the line and whoever looks; who is out at this hour
   { const stop = parked(W, { at, RY }, skin), open = (u, s) => !way_.some(([a, b]) => abs(u - a) < 26 && s - b > -15 && s - b < 6), n = Math.round((WL + WR) / 6.6), lane = (WL + WR) / n; let i = 0; for (let u = -20; u < Z - 6; u += 11.5) for (let j = 0; j < n; j++) { const s = -WL + lane * (j + 0.5), on = s < SIDE + 4, w = u + r() * 3; if (r() < 0.34 && !zebra(w, 6.5) && open(w, s) && i < 16) if (stop(w, s, on ? 0 : PI, floor(r() * 8))) i++; } } yield;
   { const P = []; for (let i = 0; i < 46; i++) { const e = r() < 0.5 ? -1 : 1, u = -10 + r() * (Z - 40), q = at(u, e * ((e < 0 ? WL : WR) + 3.6 + r() * 3)), go = r() < 0.72 ? 1 : 0; if (P.some((f) => hypot(f[0] - q.x, f[1] - q.z) < 1.5)) continue; P.push([q.x, q.z, RY + (r() < 0.5 ? 0 : PI) + (r() - 0.5) * 0.4, go, 0.86]); } crowd(W, P, { seed, y: KERB, wear: 'office' }); } yield;
+  { const seen = [set]; reflects(W, seen, B0 - 1, B1 + 1); W.each(() => { seen.length = 0; if (wet.value > 0.01) seen.push(set); }); }
   // ---- every tap changes the lights
   const go = held({ n: 0 }); W.each(() => beam.show(go.n % 2 ? 2 : 0)); let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const to = ++n; W.onTap(q.beat, () => { go.n = to; }); }
   // ---- the set goes along; its shade with it

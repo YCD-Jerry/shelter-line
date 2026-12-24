@@ -5,9 +5,10 @@
 //   const B = roundBeam({ L, skin, heads: [[-0.2, PI, 0]], signs: [[0, 'station']], posts: [0.8] });
 //     B.group   its middle at 0, the nearest point of it toward -z (the angle a is 0 there and grows to the right)
 //     L         { value }, how far its lamps burn: 0..1       skin   the city's skin (cityskin.js), made with night: L
-//     heads     [a, ry: which way it looks, 0 ours | 1 the other street's]       signs   [a, which one of SIGNS]        posts   [a, ...]
+//     heads     [a, ry: which way it looks, 0 ours | 1 the other street's, 1 = only in the upright picture]       signs   [a, which one of SIGNS]        posts   [a, ...]
 //   B.show(0 green | 1 amber | 2 red)      ours; the other street's are red until ours are
 //   B.halos     [{ x, y, z, size, colour, k: () => how bright }, ...], for Glows (rails.js)
+//   B.lamps     [[x, z], ...] under every lamp of it; B.near the same for its first light, B.colour() what that shows; B.upright(true | false)
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, once, canvasTex, held, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { Skin, RIB, PANEL, PLAIN } from './cityskin.js';
@@ -72,16 +73,17 @@ export function roundBeam({ L, skin, heads = [], signs = [], posts = [] }) {
     for (let i = 0; i < CELLS; i++) { for (let j = 0; j < seg; j++) { const p = j / seg * TAU, q = (j + 1) / seg * TAU, y = H + i * CELL, b = col.P.length / 3; for (const [t, u, v] of [[p, 0, 0], [q, 1, 0], [q, 1, 1], [p, 0, 1]]) { col.P.push(x + sin(t) * 0.47, y + v * CELL, z + cos(t) * 0.47); col.N.push(sin(t), 0, cos(t)); col.U.push((j + u) / seg * 2, v); } col.I.push(b, b + 1, b + 2, b, b + 2, b + 3); } halos.push({ x, y: H + (i + 0.5) * CELL, z, size: 2.5, colour: 0xffb263, k: () => 0.42 * L.value }); } }
   const column = new THREE.MeshStandardMaterial({ map: frost(), roughness: 0.38, emissive: 0xffffff, emissiveMap: flame(), emissiveIntensity: 0 }); if (posts.length) add(new THREE.Mesh(sewn(col), column), 'columns of light').userData.hangs = 'on its post';
   // ---- the lights
-  const eyes = []; for (const [a, ry, other = 0] of heads) { const [bx, bz] = ringAt(a), n = [-sin(a), -cos(a)], f = [sin(ry), cos(ry)], e = n[0] * f[0] + n[1] * f[1] < 0 ? -1 : 1, d = HALF + 1.02, x = bx + n[0] * e * d, z = bz + n[1] * e * d, y = HIGH + 1.62;
-    kit.at(x, y, z, { ry, s: Q }, () => { lights(kit); for (const q of [-0.36, 0.36]) kit.add(plain(0.15, 0.62, 0.30), CASE, METAL, q, -0.62, -0.42); }); kit.at(bx + n[0] * e * (HALF + 0.34), y - 0.70, bz + n[1] * e * (HALF + 0.34), { ry: Math.atan2(n[0] * e, n[1] * e), s: Q }, () => { kit.add(plain(1.05, 0.22, 1.10), CASE, METAL, 0, 0, 0.0); kit.add(plain(1.3, 0.62, 0.10), CASE, METAL, 0, 0.1, -0.40); });
-    for (let i = 0; i < 3; i++) { const p = (i - 1) * GAP * Q; eyes.push({ i, other, x: x + cos(ry) * p + f[0] * 0.18 * Q, y, z: z - sin(ry) * p + f[1] * 0.18 * Q, ry, f }); } }
-  const o = add(craft(kit.geo(0)), 'posts and lights'); o.castShadow = true;
+  const eyes = [], more = new Kit(17), now = held({ up: false }); for (const [a, ry, other = 0, up = 0] of heads) { const kit_ = up ? more : kit; const [bx, bz] = ringAt(a), n = [-sin(a), -cos(a)], f = [sin(ry), cos(ry)], e = n[0] * f[0] + n[1] * f[1] < 0 ? -1 : 1, d = HALF + 1.02, x = bx + n[0] * e * d, z = bz + n[1] * e * d, y = HIGH + 1.62;
+    kit_.at(x, y, z, { ry, s: Q }, () => { lights(kit_); for (const q of [-0.36, 0.36]) kit_.add(plain(0.15, 0.62, 0.30), CASE, METAL, q, -0.62, -0.42); }); kit_.at(bx + n[0] * e * (HALF + 0.34), y - 0.70, bz + n[1] * e * (HALF + 0.34), { ry: Math.atan2(n[0] * e, n[1] * e), s: Q }, () => { kit_.add(plain(1.05, 0.22, 1.10), CASE, METAL, 0, 0, 0.0); kit_.add(plain(1.3, 0.62, 0.10), CASE, METAL, 0, 0.1, -0.40); });
+    for (let i = 0; i < 3; i++) { const p = (i - 1) * GAP * Q; eyes.push({ i, other, up, x: x + cos(ry) * p + f[0] * 0.18 * Q, y, z: z - sin(ry) * p + f[1] * 0.18 * Q, ry, f }); } }
+  const o = add(craft(kit.geo(0)), 'posts and lights'); o.castShadow = true; const extra = heads.some((q) => q[3]) ? add(craft(more.geo(0)), 'a light for the upright picture') : null; if (extra) extra.visible = false;
   const eye = new THREE.InstancedMesh(once('ring eye', () => new THREE.CircleGeometry(EYE * Q, 30)), new THREE.MeshBasicMaterial({ map: lens() }), max(1, eyes.length)), M = new THREE.Matrix4(), c = new THREE.Color(); eye.count = eyes.length; eyes.forEach((q, i) => { eye.setMatrixAt(i, M.makeRotationY(q.ry).setPosition(q.x, q.y, q.z)); eye.setColorAt(i, c.setHex(0)); }); eye.instanceColor.setUsage(THREE.DynamicDrawUsage); add(eye, 'the lamps of the lights').userData.hangs = 'on the beam';
-  const burns = (q) => (q.other ? (st.s === 2 ? 0 : 2) : st.s) === q.i; for (const q of eyes) halos.push({ x: q.x + q.f[0] * 0.4, y: q.y, z: q.z + q.f[1] * 0.4, size: 3.4, colour: COL[q.i], k: () => burns(q) ? 0.16 + 0.80 * L.value : 0 });
+  const burns = (q) => (q.other ? (st.s === 2 ? 0 : 2) : st.s) === q.i; for (const q of eyes) halos.push({ x: q.x + q.f[0] * 0.4, y: q.y, z: q.z + q.f[1] * 0.4, size: 3.4, colour: COL[q.i], k: () => burns(q) && (!q.up || now.up) ? 0.16 + 0.80 * L.value : 0 });
   // ---- the names
   if (signs.length) { const T = atlas(), S = sheet(), b = new Kit(18); for (const [a, which, e = 1] of signs) { const n = [-sin(a) * e, -cos(a) * e], t = [-cos(a) * e, sin(a) * e], [x, z] = ringAt(a, e * (HALF + 0.10)); for (const [name, along, up] of SIGNS[which]) { const [w, h] = PLATES[name], y = HIGH + EDGE + 0.07 + up, X = x + t[0] * along, Z = z + t[1] * along, p = (i, j) => [X + t[0] * i, y + j, Z + t[1] * i]; b.at(X, y, Z, { ry: Math.atan2(n[0], n[1]) }, () => b.add(plain(w + 0.05, h + 0.05, 0.09), 0xb4b9bb, METAL, 0, 0, -0.055)); put(S, { P: [p(-w / 2, -h / 2), p(w / 2, -h / 2), p(w / 2, h / 2), p(-w / 2, h / 2)], N: [n[0], 0, n[1]] }, T.uv(name)); } }
     add(craft(b.geo(0)), 'plates'); add(new THREE.Mesh(sewn(S), new THREE.MeshStandardMaterial({ map: T.t, roughness: 0.55 })), 'names of the ways'); }
   const was = held({ s: -1, l: -1 });
-  return { group, halos, show(s) { st.s = s; }, get state() { return st.s; },
+  const lamps = []; for (let i = 0; i < N; i++) if ((i - N / 2) % 4 === 0) lamps.push(ringAt(((i + 0.5) * STEP - N * STEP / 2) / R)); const none = new THREE.Matrix4().makeScale(0, 0, 0), seat = (v) => { eyes.forEach((q, i) => { if (q.up) eye.setMatrixAt(i, v ? M.makeRotationY(q.ry).setPosition(q.x, q.y, q.z) : none); }); eye.instanceMatrix.needsUpdate = true; }; seat(false);
+  return { group, halos, lamps, near: [ringAt(heads[0]?.[0] ?? 0, HALF + 6)], colour: () => c.setHex(COL[st.s]), show(s) { st.s = s; }, get state() { return st.s; }, upright(v) { if (!extra || v === now.up) return; now.up = v; extra.visible = v; seat(v); },
     update() { const l = L.value; if (l !== was.l) { lit.color.copy(cold).lerp(warm, l); column.emissiveIntensity = 3.4 * l; } if (l !== was.l || st.s !== was.s) { eyes.forEach((q, i) => eye.setColorAt(i, burns(q) ? c.setHex(COL[q.i]).multiplyScalar(1.5 + 2.1 * l) : c.setHex(DIM[q.i]).multiplyScalar(0.9))); eye.instanceColor.needsUpdate = true; was.l = l; was.s = st.s; } } };
 }
