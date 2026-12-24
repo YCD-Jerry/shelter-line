@@ -11,6 +11,7 @@
 // The balls are generous, and a thing that cannot be judged (a sky, points moved by their own shader, a field that is
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
 import * as THREE from 'three';
+import { LOOKCFG } from './look.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
 const ALWAYS = Infinity;
@@ -24,7 +25,7 @@ export class Culler {
     for (const o of root.children) this.record(o);
   }
   record(o) {
-    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), foggy: foggy(o), reach: o.userData.reach || Infinity };
+    const q = { o, x: 0, y: 0, z: 0, r: 0, pad: 0, px: 0, py: 0, pz: 0, kids: -1, moving: 0, strips: null, count: -1, ver: -1, clip: clipOf(o), foggy: foggy(o), reach: (o.userData.reach || Infinity) * (LOOKCFG.phone ? 0.75 : 1) };
     this.rec.set(o, q); this.measure(q);
     if (o.isInstancedMesh) this.cut(q);
     return q;
