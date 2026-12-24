@@ -41,7 +41,7 @@ export function* flight(W, B0, B1) {
   const PAST = yield* cityFlown(LAND, G, { loc, low: LOW, end: CITY - 10 }); yield;
   // ---- the land (p_land.js): what lies behind us is not drawn any more
   const hl = yield* highlands(W, { from: CITY, to: 1300, low: LOW, sun: [-22.6, 25, -22.6], join: { h: height, long: 30, lake: { u: LAKE, v: KV, r: LR + 16, y: LOW + 8.5 } }, air: { clear: 130, reach: 860, most: 0.78 } }); LAND.add(hl.group, 0, 0, { ry: -PI / 4 }); PAST.push([1340, [hl.group]]);
-  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); G.visible = b < 143.58; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
+  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); if (b >= 143.58) G.visible = false; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
   // she, at the end of it, as he stood at its beginning: near us, turned round
   { const c = 142.5, m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], q = loc(a - glide(c), v * smooth((c - OUT) / 5)), here = new Proxy(LAND, { get: (o, k) => k === 'add' ? (p, x, z, t) => o.add(p, x - m0.x - q[0], z - m0.z - q[1], t) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
     const she = stand(here, mitsuha({ look: 'uniform', pose: 'turn' }), { b: c, x: 0.24, head: 0.24, foot: 1.0, face: 'here', y: YARD }); W.each((b) => { she.visible = b > 141; }); } yield;
