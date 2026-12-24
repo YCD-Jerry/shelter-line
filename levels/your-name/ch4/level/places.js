@@ -47,7 +47,7 @@ export const PLACES = [
   { id: 'concourse', from: 130, early: true, keys: [[130, ...clear], [132, ...inside]], *build(W) { yield* concourse(W, 130, 148); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
-    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169 })); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !(t < 180 && /mast/.test(o.name) && b > 160.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
+    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }), { look: [160, 167.4] }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !(t < 180 && /mast/.test(o.name) && b > 160.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
   // she out of her station, he out of his, in the same minute
   { id: 'hers', from: 176, early: true, keys: [[176, ...light.exit]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', mid: 0.42 }), 176, 188); } },
