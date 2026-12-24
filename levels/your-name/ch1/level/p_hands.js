@@ -6,6 +6,7 @@ import { mesh } from 'models/core.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { groundMat } from 'engine/ground.js';
 import { poseAt, focusAt } from 'engine/camera.js';
+import { LIFE } from 'places/size.js';
 import { sheet, grass, midline, corners, wave, smooth, PI } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { ASPHALT, stripes } from 'places/city.js';
@@ -22,7 +23,7 @@ export function* hands(W, B0, B1) {
   const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]); grass(W, src, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, h: () => 0, kinds: [[1.5, 1.2], [1.5, 1.8]], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.8 || L.off(x, z) > 26 ? 0 : wave(x, z, 0.2, 9) > 0.55 ? 2 : 1, bright: 2.2 }); yield;
   // the two, held before the lens while the ground goes by under them: the hand nearest, the face behind it, the feet out of the
   // picture. He is seen from above, she level: tip says by how much
-  for (const [o, b0, b1, tip, h0, sw, yaw] of [[taki({ look: 'uniform', pose: 'grab' }), B0 + 0.3, TURN, 0.38, 1.50, 0.50, -0.10], [mitsuha({ look: 'uniform', pose: 'grab' }), TURN, B1 - 0.3, 0.06, 1.38, 0.34, -0.42]]) { const k = 2.1; o.scale.setScalar(k); W.add(o, 0, 0); o.userData.hangs = 'held out to the camera'; o.name = 'the hand held out'; o.traverse(q => { q.castShadow = false; });
+  for (const [o, b0, b1, tip, h0, sw, yaw] of [[taki({ look: 'uniform', pose: 'grab' }), B0 + 0.3, TURN, 0.38, 1.50, 0.50, -0.10], [mitsuha({ look: 'uniform', pose: 'grab' }), TURN, B1 - 0.3, 0.06, 1.38, 0.34, -0.42]]) { const k = LIFE; o.scale.setScalar(k); W.add(o, 0, 0); o.userData.hangs = 'held out to the camera'; o.name = 'the hand held out'; o.traverse(q => { q.castShadow = false; });
     const f = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), up = new THREE.Vector3(), z = new THREE.Vector3(), m4 = new THREE.Matrix4();
     W.each((b) => { o.visible = b > b0 && b < b1; if (!o.visible) return; const wide = innerWidth > innerHeight, c = poseAt(focusAt(b, !wide), 0, b, !wide); f.set(c.t[0] - c.p[0], c.t[1] - c.p[1], c.t[2] - c.p[2]).normalize(); R.set(-f.z, 0, f.x).normalize(); U.crossVectors(R, f);
       up.copy(U).multiplyScalar(Math.cos(tip)).addScaledVector(f, -Math.sin(tip)); z.crossVectors(R, up).multiplyScalar(-1).negate(); z.copy(f).multiplyScalar(-Math.cos(tip)).addScaledVector(U, -Math.sin(tip)); m4.makeBasis(new THREE.Vector3().crossVectors(up, z), up, z); o.quaternion.setFromRotationMatrix(m4); o.rotateY(yaw);

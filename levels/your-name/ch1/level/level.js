@@ -14,34 +14,36 @@ export const LEVEL = {
 };
 
 // Where the camera stands (engine/camera.js), after the film's own pictures: ../../SCRIPT.md, "view".
+// People are as big as people (places/size.js: 3 m), so where someone is to be seen the camera comes down to the height of
+// their eyes and stands near, with a longer lens: they grow slowly and stay in the picture for some beats.
 const IN = { far: 0.86, fov: 10, tallSky: 0.43, tallFar: 0.66 };
-const LOOKUP = { sky: 0.68, far: 1.15, fov: 14, line: 0.87, tallLine: 0.82, tallSky: 0.56, tallFar: 1.0 };
-const EYE = { sky: 0.50, far: 0.95, fov: 6, line: 0.84, tallLine: 0.78, tallSky: 0.44, tallFar: 0.9 };
+const LOOKUP = { sky: 0.66, far: 0.82, fov: 4, line: 0.855, tallLine: 0.74, tallSky: 0.54, tallFar: 0.84 };
+const EYE = { sky: 0.50, far: 0.80, fov: -4, line: 0.80, tallLine: 0.70, tallSky: 0.44, tallFar: 0.76 };
 export const VIEWS = [
   { b: 0, ...LOOKUP, turn: 2, tall: 0 },                                     // the roof: the comet left, the hut right
   { b: 11, ...LOOKUP, turn: -4, tall: -3, ease: 6 },
-  { b: 17, ...LOOKUP, sky: 0.64, turn: -22, tall: -12, ease: 4 },            // the hill: from her side ...
+  { b: 17, ...LOOKUP, sky: 0.62, turn: -22, tall: -12, ease: 4 },            // the hill: from her side ...
   { b: 26, ...LOOKUP, turn: 2, tall: 0, ease: 7 },                           // ... round behind her
-  { b: 35, ...LOOKUP, sky: 0.74, turn: 0, tall: 0, line: 0.90, ease: 6 },    // the whole sky, and the name in it
-  { b: 45.6, ...EYE, turn: -8, tall: -4, ease: 3 },                          // among strangers, at the height of their chests
+  { b: 35, ...LOOKUP, sky: 0.74, far: 1.15, fov: 14, turn: 0, tall: 0, line: 0.90, ease: 6 },    // the whole sky, and the name in it
+  { b: 45.6, ...EYE, turn: -8, tall: -4, ease: 3 },                          // among strangers, at the height of their eyes
   { b: 56.4, ...EYE, turn: 8, tall: 3, ease: 6 },
   { b: 61, sky: 0.53, turn: 48, tall: 22, far: 1.2, fov: 6, line: 0.84, tallSky: 0.46, tallFar: 1.1, ease: 4 },      // back to back: quite from the side
   { b: 73, ...EYE, turn: 14, tall: 6, ease: 3 },
   { b: 76.4, sky: 0.44, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.82, tallSky: 0.38, tallFar: 1.2, ease: 3 },      // the whole city, and the sun
   { b: 83.4, ...shot('bridge'), ease: 3.6 },
   { b: 91.0, sky: 0.34, turn: 84, tall: 46, far: 0.95, fov: -6, line: 0.90, tallSky: 0.34, tallLine: 0.78, tallFar: 1.15, tallSide: 4, ease: 2.6 },     // she makes a cord: straight across the way
-  { b: 94.9, ...IN, sky: 0.46, turn: 6, tall: 2, line: 0.82, tallLine: 0.72, ease: 2.2 },
+  { b: 94.9, sky: 0.40, turn: 6, tall: 2, far: 0.80, fov: -2, line: 0.78, tallSky: 0.36, tallLine: 0.68, tallFar: 0.72, ease: 2.2 },      // the dance: low over the boards
   { b: 102.6, ...LOOKUP, sky: 0.72, turn: -2, tall: -2, ease: 2.6 },
   { b: 107, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallFar: 1.2, ease: 2 },
   { b: 111.2, sky: 0.36, turn: -20, tall: -13, far: 2.3, fov: 4, line: 0.74, tallSky: 0.36, tallFar: 1.7, ease: 2.2 },
-  { b: 115, ...LOOKUP, sky: 0.72, turn: 0, tall: 0, ease: 2.4 },
-  { b: 121, ...EYE, sky: 0.52, turn: 30, tall: 12, ease: 3 },
-  { b: 132, sky: 0.46, turn: 0, tall: 0, far: 1.3, fov: 4, line: 0.84, tallSky: 0.42, tallFar: 1.1, ease: 1.8 },       // his balcony ...
+  { b: 115, ...LOOKUP, sky: 0.62, turn: 0, tall: 0, ease: 2.4 },
+  { b: 121, sky: 0.52, turn: 30, tall: 12, far: 0.95, fov: 6, line: 0.84, tallSky: 0.44, tallLine: 0.78, tallFar: 0.9, ease: 3 },
+  { b: 132, sky: 0.46, turn: 0, tall: 0, far: 0.9, fov: -2, line: 0.80, tallSky: 0.42, tallLine: 0.72, tallFar: 0.8, ease: 1.8 },       // his balcony ...
   { b: 137, sky: 0.42, turn: -6, tall: -4, far: 1.6, fov: 14, line: 0.74, tallSky: 0.38, tallFar: 1.3, ease: 4 },      // ... one flight ...
   { b: 141, sky: 0.30, turn: -6, tall: -4, far: 1.7, fov: 14, line: 0.70, tallSky: 0.30, tallFar: 1.4, ease: 3.6 },
-  { b: 143.4, sky: 0.36, turn: -2, tall: -2, far: 1.4, fov: 8, line: 0.76, tallSky: 0.36, tallFar: 1.2, ease: 2.2 },   // ... to the old house
-  { b: 146.4, sky: 0.60, turn: 2, tall: 2, far: 1.7, fov: 8, line: 0.86, tallSky: 0.50, tallFar: 1.3, ease: 2.6 },
-  { b: 151.6, ...LOOKUP, sky: 0.68, turn: -4, tall: -2, ease: 3 },
+  { b: 143.4, sky: 0.40, turn: -2, tall: -2, far: 0.95, fov: 2, line: 0.80, tallSky: 0.38, tallLine: 0.72, tallFar: 0.85, ease: 2.2 },   // ... to the old house
+  { b: 146.4, sky: 0.56, turn: 2, tall: 2, far: 0.9, fov: 4, line: 0.84, tallSky: 0.48, tallLine: 0.74, tallFar: 0.85, ease: 2.6 },
+  { b: 151.6, ...LOOKUP, sky: 0.58, turn: -4, tall: -2, ease: 3 },
   { b: 156.4, tilt: 14, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 12, tallFar: 0.9, ease: 2.6 },                  // the hands, from above
   { b: 162.4, sky: 0.26, turn: 40, tall: 20, far: 1.0, fov: 6, line: 0.72, tallSky: 0.30, tallFar: 1.0, ease: 3 },     // only feet and the cord
   { b: 169.4, sky: 0.22, turn: 56, tall: 30, far: 0.86, fov: 6, line: 0.72, tallSky: 0.28, tallFar: 0.9, ease: 5 },     // ... round to the side ...
@@ -51,3 +53,4 @@ export const VIEWS = [
   { b: 189.4, ...IN, sky: 0.42, turn: 12, tall: 22, far: 0.8, tallSky: 0.45, ease: 4.4 },          // ! she stands and looks over the lake
   { b: 198.6, ...IN, sky: 0.36, turn: -40, tall: -42, ease: 4.4 },
 ];
+
