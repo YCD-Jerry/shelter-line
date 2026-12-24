@@ -46,11 +46,11 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 |---|---|---|
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手，两边石墙和老房子。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
-| `shinjuku.js` `shinjuku` | `time: 'day' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，右边一大片铁轨和来回的电车，铁桥下面过大路，对岸是西口高楼，尽头是带钟的尖顶高塔。招牌是自编的。每点一下，三块屏幕换一幅画。配 `light.noon` 或 `light.cityNight`，至少给 20 拍。还回 `{ at(往前, 往右), len, drum }` |
+| `shinjuku.js` `shinjuku` | `time: 'day' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，右边一大片铁轨和来回的电车，铁桥下面过大路，对岸是西口高楼，尽头是带钟的尖顶高塔。招牌是自编的。每点一下，三块屏幕换一幅画。配 `light.noon` 或 `light.cityNight`；黄昏用 `light.cityDusk` 加 `time: 'night'`，机位 `{ sky: 0.40, turn: 2, far: 2.6, fov: 4, line: 0.80 }`。至少给 20 拍。还回 `{ at(往前, 往右), len, drum }` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
-| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅满屏画面：云海上方、穿过云、倒影划过湖面，最后全白。线在画面后面，这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
