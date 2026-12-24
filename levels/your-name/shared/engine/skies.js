@@ -190,29 +190,8 @@ const discTex = () => once('discTex', () => { const c = document.createElement('
 // (water that lies still: water.js)
 export { water, waterMat } from './water.js';
 
-// ---------------------------------------------------------------- a sea of cloud, seen from above: heaps that catch the sun
-export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 0, 0, 0], bowl = null } = {}) {        // (bowl: { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it)
-  const n = Math.round(size / step), q = bowl || { x: 0, z: 0, dx: 1, dz: 0, wide: 1, long: 1 }, g = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2);
-  const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), cH: { value: high }, cO: { value: new THREE.Vector4(...hole) }, cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector3(q.wide, q.long, bowl ? 1 : 0) } }, vertexShader: `#include <common>
-      #include <clipping_planes_pars_vertex>
-      varying vec3 vW; varying float vH; uniform sampler2D skN; uniform float skT, cH; uniform vec4 cO, cE; uniform vec3 cF;
-      float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16; }
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) { float o = length((w.xz - cO.xy) / cO.z) + 0.10 * (vH - 0.5); w.y -= 34.0 * cO.w * (1.0 - smoothstep(0.52, 1.02, o)); } if (cF.z > 0.0) { vec2 d = w.xz - cE.xy; float a = (d.y * cE.z - d.x * cE.w) / cF.x, l = max(0.0, abs(dot(d, cE.zw)) - cF.y + cF.x) / cF.x; w.y -= 70.0 * cF.z * (1.0 - smoothstep(0.86, 1.04, sqrt(a * a + l * l) + 0.10 * (vH - 0.5))); } vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-      #include <clipping_planes_vertex>
-      }`,
-    fragmentShader: `#include <common>
-      #include <clipping_planes_pars_fragment>
-      varying vec3 vW; varying float vH; uniform float cH;` + SKY_GLSL + `
-      float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16 + texture2D(skT2, p * 3.1).g * 0.10 + texture2D(skT2, p * 9.7).g * 0.05 - 0.06; }
-      void main() {
-        #include <clipping_planes_fragment>
-        float far = length(vW - cameraPosition), h = H(vW.xz); vec2 s = normalize(skSunV.xz + 1e-4); float a = H(vW.xz + s * 3.2), b = H(vW.xz + s * 11.0);
-        float l = clamp(0.42 + (h - a) * 3.4 + (h - b) * 2.0, 0.0, 1.0), top = smoothstep(0.35, 0.85, h);
-        vec3 v = normalize(vW - cameraPosition); float back = pow(max(dot(v, normalize(vec3(skSunV.x, -0.12, skSunV.z))), 0.0), 6.0);
-        vec3 c = mix(skSh * 0.92, skLit, l * (0.45 + 0.55 * top)); c += skSunC * back * (0.16 + 0.75 * l) * skAmt.w; c = mix(skSh * 0.7, c, smoothstep(0.12, 0.5, h));
-        gl_FragColor = vec4(mix(c, skHor + skSunC * back * 0.12, smoothstep(60.0, 330.0, far)) + skPillar(v), 1.0); }` });
-  const o = new THREE.Mesh(g, m); o.name = 'cloud sea'; o.position.y = y0; o.frustumCulled = false; return o;
-}
+// (a sea of cloud, seen from above: cloudsea.js)
+
 // light that falls in broad beams from gaps in the cloud: a few leaning sheets, brightest at the top. dir: where the sun is
 export function shafts(list, { colour = 0xfff0d0, op = 0.16, lean = [0.5, 0.5] } = {}) {
   const tex = once('shaft', () => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), I = g.createImageData(64, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) { const u = x / 63 * 2 - 1, k = Math.pow(Math.max(0, 1 - u * u), 1.6) * Math.pow(1 - y / 127, 0.8) * Math.min(1, y / 10); const i = (y * 64 + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = 255 * k; } g.putImageData(I, 0, 0); return new THREE.CanvasTexture(c); });

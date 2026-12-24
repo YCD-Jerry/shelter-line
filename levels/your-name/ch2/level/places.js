@@ -24,7 +24,7 @@ import { thin } from '../../ch3/level/vista.js';
 import { LIFE } from 'places/size.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
-import { cloudSea } from 'engine/skies.js';
+import { cloudSea } from 'engine/cloudsea.js';
 import { rng, smooth, wave } from 'places/land.js';
 import { rockPainting, handsOver } from './story.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
@@ -125,7 +125,7 @@ export const PLACES = [
   place('bowl', T.BOWL, [[T.BOWL, NEARER, light.mist[1]]], function* (W) { const n = W.root.children.length; yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 6.6, pond: 48, lush: 0.6 }); bare(W, n, 0x6f8078, false); cord(W, T.THERE + 6, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); stand(W, taki({ look: 'hike', pose: 'straps' }), { b: 234.2, x: 0.4, foot: 1.22 }); }),
   // ---- the song is over; nobody taps
   place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 0.5, T.FALL - 2.2); }),
-  place('fall', T.FALL, [[T.FALL, FALLING, DOWNLOOK]], function* (W) { yield* fall(W, T.FALL, T.TRAIN); const p = posAt(T.FALL + 3), sea = cloudSea(700, { step: 8, high: 10 }); sea.material.clipping = false; W.add(sea, p.x + 60, p.z + 60, { y: -15 }); comet(W, { come: T.FALL - 0.6, split: T.FALL - 1, hit: T.TRAIN + 1.6, gone: T.TRAIN - 0.6, size: 1, head: [0.5, 0.3], drift: 0.08 }); }),
+  place('fall', T.FALL, [[T.FALL, FALLING, DOWNLOOK]], function* (W) { yield* fall(W, T.FALL, T.TRAIN); const p = posAt(T.FALL + 3), sea = cloudSea({ high: 10 }); sea.material.clipping = false; W.add(sea, p.x + 60, p.z + 60, { y: -15 }); comet(W, { come: T.FALL - 0.6, split: T.FALL - 1, hit: T.TRAIN + 1.6, gone: T.TRAIN - 0.6, size: 1, head: [0.5, 0.3], drift: 0.08 }); }),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
     function* (W) { // who rides along: on our side nobody till the two have passed, on the other nobody behind them
       const where = (x, z) => { let d = 1e9, b = 0, s = 0; for (let t = T.TRAIN - 2; t < T.ROOM + 4; t += 0.1) { const p = posAt(t), q = (x - p.x) ** 2 + (z - p.z) ** 2; if (q < d) { d = q; b = t; s = z - p.z - x + p.x; } } return s < 0 ? b > 259.8 : b < 257.4 || b > 260.8; };

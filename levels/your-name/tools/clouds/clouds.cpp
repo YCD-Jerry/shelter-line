@@ -6,6 +6,7 @@
 //   clouds heaps LIST W H LOW HIGH OUT   heaps that stand on the horizon: a strip that runs 120 degrees round the sky and joins itself at its ends, from LOW to HIGH degrees
 //   clouds over LIST W H OUT             a broken layer over us, as wide, 3..63 degrees high
 //   clouds ice N OUT                     threads of ice, a square that tiles
+//   clouds sea N OUT                     the top of a sea of cloud from above, a square that tiles
 // LIST for heaps, one a line: kind (tower fair bank rag)  azimuth  distance  foot  width  height  depth  seed  turn
 // LIST for over, one field a line: azimuth  distance  half its length  half its width  how it lies  turn           degrees and metres
 // (turn: 1 the first to come when a clear sky fills, 0 the last)
@@ -174,13 +175,18 @@ struct Light {
       vector<F>& t = T[q]; t.assign(g.d.size(), 0); int ax = side[q][0], a = (ax + 1) % 3, b = (ax + 2) % 3;
 #pragma omp parallel for
       for (int u = 0; u < n[a]; u++) for (int v = 0; v < n[b]; v++) { F sum = 0, last = 0; int c[3]; c[a] = u; c[b] = v; for (int w = 0; w < n[ax]; w++) { c[ax] = side[q][1] > 0 ? n[ax] - 1 - w : w; size_t o = g.id(c[0], c[1], c[2]); sum += 0.5f * (last + g.d[o]); last = g.d[o]; t[o] = sum; } }
-      vector<F> M(t.size()), Q(t.size()); for (size_t i = 0; i < t.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
-      for (int x = 0; x < 3; x++) { int A = (x + 1) % 3, C = (x + 2) % 3;
-#pragma omp parallel for
-        for (int u = 0; u < n[A]; u++) for (int v = 0; v < n[C]; v++) { int c[3]; c[A] = u; c[C] = v; auto o = [&](int w) { c[x] = round && x != 1 ? (w % n[x] + n[x]) % n[x] : min(n[x] - 1, max(0, w)); return g.id(c[0], c[1], c[2]); }; F sum = 0; for (int w = -R; w <= R; w++) sum += M[o(w)]; for (int w = 0; w < n[x]; w++) { Q[o(w)] = sum / (2 * R + 1); sum += M[o(w + R + 1)] - M[o(w - R)]; } }
-        swap(M, Q); }
-      for (size_t i = 0; i < t.size(); i++) t[i] = 0.72f * expf(-t[i]) + 0.12f * expf(-0.32f * t[i]) + 0.40f * M[i];
+      scatter(t, g, R, round);
     }
+  }
+  // t: how much cloud the light has come through; back: how much of it is there. (round: the grid joins itself at its ends in x; 2: in z as well)
+  static void scatter(vector<F>& t, const Grid& g, int R, int round) {
+    const int n[3] = {g.nx, g.ny, g.nz};
+    vector<F> M(t.size()), Q(t.size()); for (size_t i = 0; i < t.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
+    for (int x = 0; x < 3; x++) { int A = (x + 1) % 3, C = (x + 2) % 3;
+#pragma omp parallel for
+      for (int u = 0; u < n[A]; u++) for (int v = 0; v < n[C]; v++) { int c[3]; c[A] = u; c[C] = v; auto o = [&](int w) { c[x] = (round && x == 0) || (round == 2 && x == 2) ? (w % n[x] + n[x]) % n[x] : min(n[x] - 1, max(0, w)); return g.id(c[0], c[1], c[2]); }; F sum = 0; for (int w = -R; w <= R; w++) sum += M[o(w)]; for (int w = 0; w < n[x]; w++) { Q[o(w)] = sum / (2 * R + 1); sum += M[o(w + R + 1)] - M[o(w - R)]; } }
+      swap(M, Q); }
+    for (size_t i = 0; i < t.size(); i++) t[i] = 0.72f * expf(-t[i]) + 0.12f * expf(-0.32f * t[i]) + 0.40f * M[i];
   }
 };
 
@@ -313,10 +319,65 @@ static void ice(int M, const char* out) {
   Pic P(M, M); for (size_t i = 0; i < t.size(); i++) P.p[i][0] = clampf(1 - expf(-6.5f * t[i])); P.save(out);
 }
 
+// ---------------------------------------------------------------- the top of a sea of cloud, seen straight from above: a square that tiles, W metres a side in its own measure, HIGH from
+// the lowest valley to the highest head (the level lays it out as large and as high as a place wants it). Planes: how high it stands, light from
+// above (all of the sky that a place sees), from the right (+x), from the left, from +z, from -z, how loosely it hangs together there
+struct Sea {
+  static constexpr F W = 640, HIGH = 72; Grid g; array<vector<F>, 5> T;
+  static F dome(F b) { return 2 * sqrtf(max(0.0f, b * (2 - b))) - 1; }
+  struct Plan { F h, up; };
+  // where it heaps up and where it lies flat (x, z: 0..1. Every noise goes a whole number of rounds from side to side, so that it joins itself)
+  static Plan plan(F x, F z) {
+    const F u = x + 0.050f * S1.at({x, 0.30f, z}), v = z + 0.050f * S1.at({x, 0.80f, z}), calm = smooth(-0.30f, 0.34f, S1.at({x + 0.52f, 0.55f, z + 0.21f}));
+    const F big = clampf(dome(B1.at({u, 0.37f, v}))), mid = clampf(dome(B2.at({u + 0.13f, 0.71f, v + 0.40f})));
+    return {13 + 9 * S1.at({x + 0.3f, 0.12f, z}) + (9 + 25 * calm) * big * sqrtf(big) + (3 + 15 * calm) * mid * mid, calm};
+  }
+  static F full(const Plan& q, F x, F y, F z, int oct) {
+    const F e = y - q.h; if (e > 14 || e < -26) return e < 0;
+    const F Y = y / W, up = smooth(8, 34, y); F n = 0.52f * (dome(B2.at({x * 2 + 0.31f, Y * 2.1f, z * 2 + 0.77f})) - 0.60f) + 0.20f * (dome(B2.at({z * 4 + 0.11f, Y * 4.4f + 0.2f, x * 4 + 0.63f})) - 0.60f);
+    if (oct > 2) n += 0.070f * (dome(B2.at({x * 9 + 0.47f, Y * 9.6f, z * 9 + 0.09f})) - 0.60f); if (oct > 3) n += 0.030f * (B2.at({z * 21 + 0.5f, Y * 21, x * 21 + 0.17f}) - 0.52f);
+    const F rag = S2.at({x * 3 + 0.2f, Y * 3, z * 3 + 0.6f}), k = 6 + 18 * (0.25f + 0.75f * q.up) * (0.35f + 0.65f * up);
+    return clampf((k * n - e - 5 * (1 - up) * rag) / (1.3f + 9.0f * (1 - up) * (0.5f + max(0.0f, rag)) + 3.0f * (1 - q.up)));
+  }
+  static constexpr F THICK = 0.34f;          // (how much of the light one metre of it takes)
+  // light that comes in slantwise from a side, rise metres up for one along; the square goes on on all sides
+  void slant(vector<F>& t, int ax, int sign, F rise) const {
+    const int n = g.nx, H = g.ny; t.assign(g.d.size(), 0); const F path = sqrtf(1 + rise * rise);
+#pragma omp parallel for
+    for (int v = 0; v < n; v++) for (int k = 0; k < 2 * n; k++) { const int w = sign > 0 ? (2 * n - 1 - k) % n : k % n, b = (w + sign + n) % n; auto id = [&](int c, int y) { return ax ? g.id(v, y, c) : g.id(c, y, v); };
+      for (int y = 0; y < H; y++) { const F Y = y + rise; const int j = (int)Y; const F f = Y - j; auto get = [&](const vector<F>& q) { return j >= H - 1 ? (j == H - 1 ? q[id(b, j)] * (1 - f) : 0) : mixf(q[id(b, j)], q[id(b, j + 1)], f); }; t[id(w, y)] = get(t) + 0.5f * (get(g.d) + g.d[id(w, y)]) * path; } }
+  }
+  Sea(int n) {
+    g.nx = g.nz = n; g.s = W / n; g.ny = (int)(HIGH / g.s) + 1; g.o = {0, 0, 0}; g.d.assign((size_t)n * n * g.ny, 0);
+#pragma omp parallel for schedule(dynamic)
+    for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) { const F x = (i + 0.5f) / n, z = (k + 0.5f) / n; const Plan q = plan(x, z); for (int y = 0; y < g.ny; y++) g.d[g.id(i, y, k)] = full(q, x, y * g.s, z, 3) * THICK * g.s; }
+    const int R = max(1, (int)(5 / g.s)), S[4][2] = {{0, 1}, {0, -1}, {2, 1}, {2, -1}}; vector<F> t; T[0].assign(g.d.size(), 0);
+    for (int q = 0; q < 4; q++) { slant(t, S[q][0], S[q][1], 1); Light::scatter(t, g, R, 2); for (size_t i = 0; i < t.size(); i++) T[0][i] += 0.185f * t[i]; slant(T[q + 1], S[q][0], S[q][1], 0.27f); Light::scatter(T[q + 1], g, R, 2); }
+#pragma omp parallel for
+    for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) { F sum = 0; for (int y = g.ny - 1; y >= 0; y--) { sum += g.d[g.id(i, y, k)]; t[g.id(i, y, k)] = sum; } }
+    Light::scatter(t, g, R, 2); for (size_t i = 0; i < t.size(); i++) T[0][i] += 0.26f * t[i];
+  }
+  F get(const vector<F>& f, F x, F y, F z) const {
+    const int n = g.nx; const F X = x * n - 0.5f + n, Z = z * n - 0.5f + n, Y = clampf(y / g.s, 0, g.ny - 1.001f); const int i = (int)X, k = (int)Z, j = (int)Y; const F u = X - i, w = Z - k, v = Y - j; auto q = [&](int a, int b, int c) { return f[g.id((i + a) % n, j + b, (k + c) % n)]; };
+    return mixf(mixf(mixf(q(0, 0, 0), q(1, 0, 0), u), mixf(q(0, 1, 0), q(1, 1, 0), u), v), mixf(mixf(q(0, 0, 1), q(1, 0, 1), u), mixf(q(0, 1, 1), q(1, 1, 1), u), v), w);
+  }
+};
+static void sea(int M, const char* out) {
+  const bool quick = getenv("QUICK"); const Sea B(quick ? 256 : 512); Pic P(M, M); const int SS = quick ? 1 : 2; const F step = quick ? 0.8f : 0.4f;
+#pragma omp parallel for schedule(dynamic)
+  for (int j = 0; j < M; j++) for (int i = 0; i < M; i++) { F C[5] = {0, 0, 0, 0, 0}, Y = 0, Y2 = 0;
+    for (int k = 0; k < SS * SS; k++) { const F x = (i + (k % SS + 0.5f) / SS) / M, z = (j + (k / SS + 0.5f) / SS) / M; const Sea::Plan q = Sea::plan(x, z); F t = 1;
+      for (F y = min(Sea::HIGH, q.h + 14) - step * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; y > 0 && t > 0.004f; y -= step) { const F m = Sea::full(q, x, y, z, 4); if (m <= 0) continue; const F w = t * (1 - expf(-m * Sea::THICK * step)); for (int c = 0; c < 5; c++) C[c] += w * B.get(B.T[c], x, y, z); Y += w * y; Y2 += w * y * y; t -= w; } }
+    auto& o = P.p[(size_t)j * M + i]; const F n = SS * SS; Y /= n; o[0] = Y / Sea::HIGH; for (int c = 0; c < 5; c++) o[c + 1] = C[c] / n; o[6] = sqrtf(max(0.0f, Y2 / n - Y * Y)) / 6;
+  }
+  P.save(out);
+}
+
 int main(int n, char** v) {
-  if (n < 4) { puts("clouds heaps LIST W H LOW HIGH OUT | clouds over LIST W H OUT | clouds ice N OUT"); return 1; }
+  if (n < 4) { puts("clouds heaps LIST W H LOW HIGH OUT | clouds over LIST W H OUT | clouds ice N OUT | clouds sea N OUT"); return 1; }
   noises(); const string what = v[1];
   if (what == "ice") { ice(atoi(v[2]), v[3]); return 0; }
+  if (what == "sea") { sea(atoi(v[2]), v[3]); return 0; }
   if (what == "over") { over(v[2], atoi(v[3]), atoi(v[4]), v[5]); return 0; }
   if (what == "heaps") {
     ifstream f(v[2]); string l; vector<Heap> H; const char* K[] = {"tower", "fair", "bank", "rag"};

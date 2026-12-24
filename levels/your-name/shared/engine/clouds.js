@@ -13,14 +13,15 @@ import * as THREE from 'three';
 import { once } from 'models/core.js';
 import { LOOKCFG } from './look.js';
 
-const load = async (n) => { try { return await createImageBitmap(await (await fetch(new URL(`../places/tex/${n}.jpg`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { console.warn('no cloud ' + n, e); return null; } };
+export const load = async (n) => { try { return await createImageBitmap(await (await fetch(new URL(`../places/tex/${n}.jpg`, import.meta.url))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (e) { console.warn('no cloud ' + n, e); return null; } };
 const P = typeof window === 'undefined' ? [] : await Promise.all(['heaps-a', 'heaps-b', 'over-a', 'over-b', 'ice'].map(load));
 // (a phone gets them half as large: that is as fine as its picture of the sky is)
-const tex = (i) => once('cloudpicture' + i, () => {
-  const b = P[i]; let t; if (!b) { t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; }
+export const picture = (b, key, { tall = false, one = false } = {}) => once('cloudpicture ' + key, () => {      // (tall: it goes on up and down too; one: grey)
+  let t; if (!b) { t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; }
   const k = LOOKCFG.phone ? 0.5 : 1, c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height);
-  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = i === 4 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (i === 4) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; return t;
+  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = tall ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (one) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; return t;
 });
+const tex = (i) => picture(P[i], i, { tall: i === 4, one: i === 4 });
 const U = { skHA: { value: null }, skHB: { value: null }, skOA: { value: null }, skOB: { value: null }, skIc: { value: null } };
 export const cloudUniforms = () => { if (!U.skHA.value) Object.values(U).forEach((u, i) => { u.value = tex(i); }); return U; };
 
