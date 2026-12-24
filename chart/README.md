@@ -202,3 +202,5 @@ Jerry 定的：打点不能猜，要有主奏乐器的谱子，也要有每个�
 做成私人网页（claude.ai artifact，声明 `db`）时，改动存在 `edits/<id>`：`cut` 删掉的序号，`moved` 挪动的，`added` 新加的秒数。歌的总字节数写在页面里（只用来显示载入进度）。
 
 `score/15_opening_second_look.py`：前奏第二遍。先把 Jerry 的修改原样并进去，再补上漏掉的四个音；每个都要录音里拨弦清楚，还要有第二个依据（乐谱，或前面同一句里 Jerry 留下的点）。
+
+`score/16_follow_jerrys_cuts.py`：把 Jerry 在这首歌里的删法用到没改过的地方（`16b_voice_attack.py` 量每个字起音有多清楚）。删的都是人声没有重新起音的点，落在句尾，或夹在半拍一下的走法中间。只适用于这首歌。
