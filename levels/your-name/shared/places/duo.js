@@ -317,3 +317,5 @@ export const mitsuha = ({ look = 'uniform', pose = 'back', face = 'calm', faces 
 export const taki = ({ look = 'uniform', pose = 'back', face = 'calm', faces } = {}) => one('him', HE, look, pose, face, faces);
 // (folk.js makes the passers-by out of the same bones)
 export { bones, loftOf, armF, legF, slices, vOf, nearFace, rest, down, both, HER, HIM, FACE, HAIR, POSES, S, mix };
+// (and mid3/level/cast.js puts the same clothes on somebody who moves by bones: rig.js)
+export { SHE, HE, LOOKS, trousers, shoe, shirt, coatOf, jacket, arms, bag, tie };
