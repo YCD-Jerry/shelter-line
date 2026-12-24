@@ -50,7 +50,7 @@ const MIST = { con: 1.16, sun: { colour: 0xd8ece8, k: 2.6, line: 2.6, x: 10, z: 
 export const light = {
   room: [ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }],                // her room, the sun just over the hill
   morning: [MORNING, { ...DAY, cloudAt: [3.1, 2.2] }], flight: [FLIGHT, DAY], noon: [NOON, { ...DAY, cloud: 0.8 }],
-  exit: [{ ...NOON, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
+  exit: [{ ...NOON, ground: 0xb8a58c, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
   crossing: [CROSSING, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.22, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.5, leak: 0.05, pool: 0.12 }],
   lunch: [{ ...CROSSING, con: 1.24, sat: 1.2, exposure: 1.04, sun: { ...CROSSING.sun, colour: 0xffecc8, k: 5.8, x: 10, z: -32, y: 25 }, film: { ...CROSSING.film, sunE: 0.62, cum: 0.62, high: 0.22 } }, { ...DAY, shade: [0.90, 0.90, 1.05], shadeK: 0.8, lift: 0.22, cloud: 0.25, rim: [1, 0.96, 0.88], rimK: 0.5, leak: 0.03, pool: 0.12 }],      // noon in autumn on a roof: the sun high behind our left shoulder
   terrace: [{ ...CROSSING, con: 1.2, sat: 1.14, sun: { ...CROSSING.sun, colour: 0xffe2b4, k: 5.6, x: 31, z: -6, y: 25 } }, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.24, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.6, leak: 0.05, pool: 0.12 }],      // a fine afternoon in a quiet street, the sun ahead of us on the left: it shines through the canvas of the sunshades
