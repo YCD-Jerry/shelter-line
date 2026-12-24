@@ -6,7 +6,8 @@ import { mesh } from 'models/core.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { groundMat } from 'engine/ground.js';
 import { poseAt, focusAt } from 'engine/camera.js';
-import { sheet, grass, midline, ring, corners, wave, smooth, PI } from 'places/land.js';
+import { sheet, grass, midline, corners, wave, smooth, PI } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { ASPHALT, stripes } from 'places/city.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
@@ -26,5 +27,5 @@ export function* hands(W, B0, B1) {
     W.each((b) => { o.visible = b > b0 && b < b1; if (!o.visible) return; const wide = innerWidth > innerHeight, c = poseAt(focusAt(b, !wide), 0, b, !wide); f.set(c.t[0] - c.p[0], c.t[1] - c.p[1], c.t[2] - c.p[2]).normalize(); R.set(-f.z, 0, f.x).normalize(); U.crossVectors(R, f);
       up.copy(U).multiplyScalar(Math.cos(tip)).addScaledVector(f, -Math.sin(tip)); z.crossVectors(R, up).multiplyScalar(-1).negate(); z.copy(f).multiplyScalar(-Math.cos(tip)).addScaledVector(U, -Math.sin(tip)); m4.makeBasis(new THREE.Vector3().crossVectors(up, z), up, z); o.quaternion.setFromRotationMatrix(m4); o.rotateY(yaw);
       const e = (b - b0) / (b1 - b0), d = (wide ? 1.12 : 1.45) * k * (1.1 - 0.14 * e), s = (wide ? sw : 0.10) * k; o.position.set(...c.p).addScaledVector(f, d).addScaledVector(R, s).addScaledVector(U, (wide ? 0.06 : -0.12) * k).addScaledVector(up, -h0 * k); }); }
-  for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.7 }); W.onTap(q.beat, () => o.go()); } yield;
+  { const lit = stretch(W, B0, B1, { colour: 0xffffff, power: 0.8, half: 0.5 }); for (const q of corners(B0, B1)) W.onTap(q.beat, () => lit.go(q)); } yield;
 }

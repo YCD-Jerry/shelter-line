@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { mesh, glow, held, tween, ease, once, Kit, craft, box, METAL, WOOD, PAINT } from 'models/core.js';
 import { makeTorii } from 'models/japan.js';
 import { makeLanternPole } from 'models/market.js';
-import { midline, corners, sheet, grass, ring, wave, rng, smooth, clamp, lerp, CRAG, PI, TAU } from 'places/land.js';
+import { midline, corners, sheet, grass, wave, rng, smooth, clamp, lerp, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { leafy, NIGHT } from 'places/canopy.js';
+import { stretch } from 'places/stretch.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
@@ -60,15 +61,15 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
   // ---- the gate at the end, people between the rows, the wood
   { const q = L.bank(b1 - 1.4, 0), t = makeTorii({ seed: 1, width: 8.0, height: 5.9 }); t.scale.setScalar(2.25); t.userData.hangs = 'on its posts'; W.add(t, q.x, q.z, { ry: q.ry }); }
   { const list = [], q2 = rng(seed + 3); for (let b = b0 - 1; b < b1; b += 0.24) { const s = q2() < 0.5 ? -1 : 1, F = front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st), 0, N)], q = L.bank(b, s * (F - 0.5 - 1.1 * q2())); if (W.gap(q.x, q.z) > 2.2) list.push([q.x, q.z, q.ry + (q2() < 0.7 ? s * PI / 2 : q2() < 0.5 ? 0 : PI) + q2() * 0.5, 0, 0.78 + q2() * 0.1]); } crowd(W, list, { seed: 9, wear: 'festival', fine: 30, do: ['talk', 'sky', 'stand', 'photo', 'talk', 'point', 'turn'] }); posts(W, list); } yield;
-  { const T = [[], [], []], near = new Map(), key = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4), free = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of near.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t[0] - x, t[1] - z) < 6.3) return false; return true; };
-    for (let i = 0; i < 2600; i++) { const b = b0 - 9 + r() * (b1 - b0 + 20), s = (r() < 0.5 ? -1 : 1) * (13 + 42 * r() ** 1.2), q = L.bank(b, s), k = 0.85 + r() * 0.5, y = H(q.x, q.z); if (!free(q.x, q.z) || L.off(q.x, q.z) < 12.5 || !W.clear(q.x, q.z, { hw: 2.6 * k, H: 8 * k, y })) continue; const id = key(q.x, q.z); near.set(id, [...(near.get(id) || []), [q.x, q.z]]); T[Math.floor(r() * 3)].push([q.x, y - 0.3, q.z, r() * TAU, k]); if (i % 200 === 199) yield; }
+  { const T = [[], [], []], near = new Map(), key = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4), free = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of near.get(key(x + i * 4, z + j * 4)) || []) if (Math.hypot(t[0] - x, t[1] - z) < 6.8) return false; return true; };
+    for (let i = 0; i < 2600; i++) { const b = b0 - 9 + r() * (b1 - b0 + 20), s = (r() < 0.5 ? -1 : 1) * (13 + 42 * r() ** 1.2), q = L.bank(b, s), k = 0.85 + r() * 0.5, y = H(q.x, q.z); if (!free(q.x, q.z) || L.off(q.x, q.z) < front[s < 0 ? 0 : 1][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP + 3.4 * k || !W.clear(q.x, q.z, { hw: 2.6 * k, H: 8 * k, y })) continue; const id = key(q.x, q.z); near.set(id, [...(near.get(id) || []), [q.x, q.z]]); T[Math.floor(r() * 3)].push([q.x, y - 0.3, q.z, r() * TAU, k]); if (i % 200 === 199) yield; }
     T.forEach((l, i) => W.many(leafy({ seed: i + 2, height: 9 + i, wide: 1.0, far: true, colours: NIGHT }), l, { shadow: false })); }
   { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), h = len / 2 + 26; grass(W, src, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.5, h: H, kinds: [[1.3, 1.2], [1.3, 2.0]], bright: 1.7, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
 
   // ---- a tap: a lantern on its pole by the corner lights up. These burn oil: they do not go out with the rest
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
-  corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), a = W.group([[l, 0, 0, i]], 0, 0, 0, { spot: e, room: 0.8, reach: 1.4, maybe: true }), rg = ring(W, q.x, q.z, { R: 6, colour: 0xffb070, power: 0.8 }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (a) { W.add(g, a.x, a.z, { y: 2.4 }); lm = W.lamp(a.x, a.z, { colour: 0xff9a4c, reach: 7 }); }
-    W.onTap(q.beat, () => { rg.go(); air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
+  const flare = stretch(W, b0, b1, { colour: 0xffb070, power: 0.85, half: 0.78 }); corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), a = W.group([[l, 0, 0, i]], 0, 0, 0, { spot: e, room: 0.8, reach: 1.4, maybe: true }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (a) { W.add(g, a.x, a.z, { y: 2.4 }); lm = W.lamp(a.x, a.z, { colour: 0xff9a4c, reach: 7 }); }
+    W.onTap(q.beat, () => { flare.go(q); air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
 
   // ---- the power goes: a flash over the hill on the left, one flicker, and dark
   const h = L.bank(cut + 6, -46), y = H(h.x, h.z) + 12, fl = glow(0xcfe4ff, 100, 1), em = glow(0xff7a3c, 30, 1); for (const g of [fl, em]) { g.material.opacity = 0; g.material.fog = false; g.name = 'the substation'; W.add(g, h.x, h.z, { y }); }
