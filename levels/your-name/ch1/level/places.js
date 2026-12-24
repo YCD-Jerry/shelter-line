@@ -13,6 +13,7 @@ import { crater } from 'places/crater.js';
 import { rim } from 'places/rim.js';
 import { comet } from 'places/comet.js';
 import { room } from './p_room.js';
+import { bridge } from './p_bridge.js';
 import { mist } from './p_mist.js';
 import { cave } from './p_cave.js';
 import { room as home } from 'places/room.js';
@@ -29,6 +30,8 @@ const SUNUP = { ...DARK, sun: { ...DARK.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0x
 const PAPER = { ...light.room[0], sun: { ...light.room[0].sun, colour: 0xffd2a0, k: 6.2 }, sky: 0xe0ccb8, ground: 0x8a6a48, hemi: 0.5, exposure: 1.06, sat: 0.9 };
 // a lake at sunrise, before the mist is off it
 const ROSE = { ...light.gold[0], con: 1.2, sun: { colour: 0xffb49a, k: 3.8, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb0a0e0, ground: 0x8a5a70, hemi: 0.72, air: 0x9480b0, exposure: 1.04, bloom: 0.6, sat: 1.14, fog: [70, 520], film: { ...light.twilight[0].film, zen: 0x5a62a8, mid: 0x9a86c0, hor: 0xeea0ac, lit: 0xf4b8c0, sh: 0x7a6eac, sunC: 0xff8a90, sunE: 0.4, cum: 0.35, high: 0.6, star: 0, disc: 0, flare: 0.7 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
+// Tokyo when the first stars are out and the sun is not quite gone
+const DUSK = { ...light.evening[0], sun: { colour: 0xffa878, k: 2.8, line: 3.2, x: 25, z: 23, y: 8 }, film: { ...light.evening[0].film, zen: 0x0e3a66, mid: 0x2f6a9c, hor: 0xffb98a, lit: 0xf0a490, sh: 0x54648c, sunC: 0xffb060, squeeze: 2.8, cum: 0.12, high: 0.35, star: 1, disc: 1 } };
 const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 }, SOFT = { ...light.twilight[1], rimK: 0.22 };
 
 // the ground a percent sign lies on stays free: nothing that looks for room of its own (lanterns, stalls, people) comes there
@@ -47,7 +50,7 @@ export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, PAPER, WARM], [-2.6, PAPER, WARM], [1.2, ...light.room]] },
   { id: 'town', from: 16, early: true, build: (W) => town(W, 16, 32, { time: 'morning' }), frontColour: 0xfff4dc, keys: [[16, ...light.morning]] },
   { id: 'mist', from: 32, early: true, build: mist, frontColour: 0xffd0d8, keys: [[32, ROSE, ROSEF]] },
-  { id: 'tokyo', from: 40, early: true, build: (W) => tokyo(W, 40, 60, { time: 'rain' }), frontColour: 0xf0f8ff, keys: [[40, ...light.rain]] },
+  { id: 'tokyo', from: 40, early: true, *build(W) { yield* tokyo(W, 40, 60, { time: 'rain', rail: false }); yield* bridge(W, 60.4); }, frontColour: 0xf0f8ff, keys: [[40, ...light.rain], [51, ...light.rain], [53.2, DUSK, light.evening[1]], [60, DUSK, light.evening[1]]] },
   { id: 'station', from: 60, early: 1, *build(W) { yield* station(W, 60, 72); wornLine(W, 61, 60, 72, { colour: 0x9fb4ff, overgrown: 0.36, op: 0.75, wide: 0.6 }); }, frontColour: 0xffc890, keys: [[60, ...light.evening]] },
   { id: 'crater', from: 72, early: true, *build(W) { yield* crater(W, 72, 88, { time: 'noon', mouth: true }); wornLine(W, 75, 73.2, 87, { colour: 0xe0543e, overgrown: 0.42, op: 0.9 }); }, frontColour: 0xfffbe8, keys: [[72, ...light.noon]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, ...light.cave], [94, ...light.cave], [98, ...light.fall], [100.6, ...light.fall], [102.6, ...light.waking]] },

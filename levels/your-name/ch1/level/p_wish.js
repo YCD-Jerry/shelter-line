@@ -31,7 +31,7 @@ export function* wish(W) {
   const tone = (x, z, c) => { const u = x - S.x, v = z - S.z, d = lake(x, z); c.copy(G2).lerp(G1, smooth((wave(x, z, 0.14, 4) - 0.3) * 2.4)); const e = Math.abs(v) - 3.6 - 1.4 * wave(x, z, 0.3, 1); if (u < EDGE && u > -60) c.lerp(EARTH, 0.8 * (1 - smooth(e / 1.6))); if (Math.abs(d) < 3) c.lerp(SHORE, 0.7); return c; };
   sheet(W, { x0: S.x - 60, z0: S.z - 62, w: 150, d: 150, step: 1.5, h: H, tone, mat: swardMat('', true), name: 'the hill' }); yield;
   sheet(W, { x0: S.x - 190, z0: S.z - 200, w: 620, d: 580, step: 6, h: (x, z) => H(x, z) - (x > S.x - 56 && x < S.x + 84 && z > S.z - 58 && z < S.z + 82 ? 1.8 : 0.1), tone, mat: swardMat(CRAG), name: 'hills' }); yield;
-  way(W, FROM - 6, 191.2, { kind: 'stone' });
+  way(W, FROM - 2.5, 191.2, { kind: 'stone' });
   const lakeO = water(RL * 2 + 60, RL * 2 + 60, { deep: 0x2a3f86, clear: 0.16, ripple: 0.02, name: 'round lake' }); W.add(lakeO, K[0], K[1], { y: DEEP }); ranges(W, S.x + 40, S.z + 40, -14, FROM, undefined, 194.4); yield;
 
   // ---- the gate at the head of the steps, a lantern on each side of it, the steps going down out of sight, their red rails

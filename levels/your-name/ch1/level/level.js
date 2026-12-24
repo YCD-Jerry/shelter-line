@@ -27,16 +27,18 @@ export const VIEWS = [
   { b: 33, turn: 0, tilt: -10, far: 1.18, look: 2.4, fov: 6, ease: 3 },
   { b: 37.8, turn: -17, tall: -12, tilt: -6, tallTilt: -10, far: 2.1, look: 6.8, fov: 12, ease: 2.2 },          // ! the lake under the mist: the eyes go up from the path
   { b: 42, turn: 0, tilt: -10, far: 1.18, look: 2.6, fov: 6, ease: 3 },
+  { b: 53.4, turn: -3, tilt: -31, far: 1.0, look: 6.3, fov: -7, ease: 1.7 },          // ! nobody taps: up to the footbridge, and the day is over
+  { b: 55.1, turn: 0, tilt: -10, far: 1.18, look: 2.6, fov: 6, ease: 1.5 },
   { b: 62, turn: 0, tilt: -9, far: 1.16, look: 2.4, fov: 5, ease: 4 },
   { b: 73, turn: 2, tilt: -12, far: 1.6, look: 4.8, fov: 13, ease: 3.2 },            // ! the crater opens
   { b: 82, turn: 0, tilt: -10, far: 1.26, look: 3.0, fov: 8, ease: 6 },
   { b: 91, turn: 2, tilt: -8, far: 1.06, look: 1.8, fov: 4, ease: 4 },
   { b: 106, turn: 0, tilt: -11, far: 1.22, look: 3.0, fov: 7, ease: 4 },
-  { b: 122, turn: 0, tilt: -19, far: 1.3, look: 5.4, fov: 12, ease: 4 },             // ! the sun, and somebody coming out of it
+  { b: 122, turn: 0, tilt: -22, far: 1.3, look: 6.4, fov: 13, ease: 4 },             // ! the sun, and somebody coming out of it
   { b: 135.6, turn: 0, tilt: 2, far: 1.75, look: 0, fov: 8, ease: 2 },               // ! dark, and nobody: seen from far off
   { b: 143, turn: 6, tall: 2, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 5 },
-  { b: 158, turn: 12, tall: 20, tilt: -21, far: 1.34, look: 7.2, fov: 16, ease: 2.4 },// ! up, to the comet
-  { b: 163, turn: 0, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 3 },
+  { b: 157.9, turn: -3, tall: -3, tilt: -28, tallTilt: -34, far: 1.3, look: 11.5, fov: 18, ease: 2.4 },// ! up, to the comet
+  { b: 162.6, turn: 0, tilt: -17, far: 1.24, look: 5.6, fov: 14, ease: 3.2 },
   { b: 178.6, turn: 0, tilt: -12, far: 1.0, look: 2.4, fov: 6, ease: 3.4 },
   { b: 182.6, turn: -4, tilt: -14, far: 1.02, look: 2.6, fov: 6, ease: 3 },
   // the passage after the song

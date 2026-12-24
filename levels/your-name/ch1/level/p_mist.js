@@ -29,7 +29,7 @@ export function* mist(W) {
   const C = [0x4c5634, 0x6a5c3a, 0x9a4838, 0x3e3f4c, 0xcfa258].map(c => new THREE.Color(c)), tone = (x, z, c) => { const [u, v] = uv(x, z), n = wave(x, z, 0.16, 4), h = wave(x, z, 0.09, 11); c.copy(C[0]).lerp(C[1], smooth(n * 2 - 0.5)); if (v > 4) c.lerp(C[2], 0.7 * smooth(h * 3 - 1.5) * smooth((v - 6) / 8)); if (v > 2) c.lerp(C[4], 0.8 * smooth(n * 3 - 1.7)); if (lake(x, z) < 90 && u > 60) c.lerp(C[3], 0.35); return c; };
   { const [cx, cz] = at(4, 2); sheet(W, { x0: cx - 58, z0: cz - 58, w: 116, d: 116, step: 1.3, h: H, tone, mat: swardMat('', true), name: 'the hill' }); yield;
     const [fx, fz] = at(150, 0); sheet(W, { x0: fx - 260, z0: fz - 260, w: 520, d: 520, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - cx) < 53 && Math.abs(z - cz) < 53 ? 2.2 : 0.1), tone, mat: swardMat(), name: 'hills' }); } yield;
-  way(W, B0, B1 + 1, { kind: 'earth' });
+  way(W, B0 - 2.5, B1 + 6, { kind: 'earth' });
   W.add(water(520, 520, { deep: 0x6a5a90, clear: 0.3, ripple: 0.03, name: 'round lake' }), K[0], K[1], { y: DEEP }); ranges(W, K[0], K[1], DEEP + 6, B0 + 0.2, [[250, 40, 0.5, 2], [300, 64, 0.32, 5], [350, 88, 0.2, 9]], B1); yield;
   // ---- the sun on the water: short strokes of light, close in the middle and fewer outward, each going on and off by itself
   { const g = new THREE.PlaneGeometry(170, 150).rotateX(-PI / 2), m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: skyUniforms(), vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
