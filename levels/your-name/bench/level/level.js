@@ -1,7 +1,8 @@
 // The show room: every shared place, one after the other, on a run that belongs to no song.
 import { DAYVIEW } from 'places/day.js';
 const show = new URLSearchParams(location.search).get('show');
-export const LEVEL = { still: show === 'shinjukuday' ? [{ from: 1, to: 13, ease: 1, ...DAYVIEW, ...JSON.parse(new URLSearchParams(location.search).get('still') || '{}') }] : [], id: 'your-name-bench', title: { zh: '样板间', en: 'Show room' }, sub: { zh: '五章共用的地方', en: 'What the five chapters share' }, line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [32] },
+const still = JSON.parse(new URLSearchParams(location.search).get('still') || 'null');      // ?still={"wide":{"p":[0,1.6,-6],"t":[0,2.4,8],"fov":50}}: a camera that stands there (engine/camera.js)
+export const LEVEL = { still: show === 'shinjukuday' ? [{ from: 1, to: 13, ease: 1, ...DAYVIEW, ...still }] : still ? [{ from: 1, to: 90, ease: 1, ...still }] : [], id: 'your-name-bench', title: { zh: '样板间', en: 'Show room' }, sub: { zh: '五章共用的地方', en: 'What the five chapters share' }, line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [32] },
   hero: { wide: { p: [-9, 5, -6.5], t: [6, 2.4, 11], fov: 42 }, tall: { p: [-9, 5, -6.5], t: [6, 3.2, 3.6], fov: 62 } } };
 // (two ways of looking, by turns: high, to read the plan, and low, to see what stands there)
 const asked = new URLSearchParams(location.search).get('view');      // ?view={"sky":0.4,"turn":50}: one view for all of it, to try a shot
