@@ -79,6 +79,7 @@ export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value
 export const SKY_GLSL = /* glsl */`
 uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo, skPc; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
+float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
 // that widens slowly; blue threads stand off its upper edge like an aurora, a magenta band runs along under it, and behind the
@@ -149,7 +150,7 @@ vec3 skyCol(vec3 d, float sharp) {
   c += skSunC * (0.09 * s2 * s2 + 0.16 * s8 * s8) * skAmt.w;
   if (skAmt.z > 0.01 && sharp > 0.5) c += skStars(d, up);
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
-  vec3 coL = vec3(0.0); float open = 0.0; if (skCo.x > 0.001) skComet(d, sharp, c, coL, open);
+  vec3 coL = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); }
   if (skMo.w > 0.01) {                                  // the moon a few days old: a grey disc, its lower right edge lit
     float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (max(h, 0.1) * skMo.z);
     float r = length(q), on = step(0.1, h) * skMo.w, e = 0.0012 / skMo.z, lit = (1.0 - smoothstep(1.0 - e, 1.0 + e, r)) * smoothstep(0.96, 0.96 + 2.0 * e + 0.05, length(q - vec2(-0.20, 0.17))), disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c, vec3(0.34, 0.36, 0.46) * (0.8 + 0.4 * texture2D(skN, q * 0.13).r), 0.75 * disc * on); c += on * (vec3(1.5, 1.42, 1.15) * lit + vec3(0.30, 0.32, 0.40) * exp(-max(r - 0.6, 0.0) * 1.5) * 0.18);

@@ -4,8 +4,10 @@
 //     than a dot of the picture are not lost, they make the mirror rough (the third number of the wave picture keeps count)
 //   - wind: patches where it is ruffled and pale strips where it lies calm, the way one sees them from a hill
 //   - a low sun (or the moon) breaks up on it into single sparks, close together under it, fewer to the sides
+//   - so does a line of light over it: the comet's tail (by itself), or one a place hands over (lightLine): a band that lies
+//     across the water, broken by the waves, with sparks round it
 import * as THREE from 'three';
-import { once, rng } from 'models/core.js';
+import { once, rng, held } from 'models/core.js';
 import { skyUniforms, SKY_GLSL } from './skies.js';
 import { MIRROR, MIRROR_GLSL } from './mirror.js';
 
@@ -19,19 +21,31 @@ const waveTex = () => once('waves', () => {
   const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 });
 const WAVES = { value: null };
+// a line of light over the water, from a to b in the world's metres, c its colour times how bright it is; wide: metres across.
+// Make one, hand it to water({ line }), move it as the song goes (nothing of it is seen but what the water shows)
+export const lightLine = () => held({ a: new THREE.Vector3(0, 100, 0), b: new THREE.Vector3(1, 100, 0), c: new THREE.Color(0, 0, 0), wide: { value: 3 } });
 
 // deep: its own colour, seen where one looks down into it; clear: how much of that shows (0 a mirror from everywhere, 1 only at
 // a flat angle); ripple: how rough it is; scale: the size of its waves; glint: how strongly the sun breaks up on it; mirror: how
 // much of what stands round it is seen in it (say which: reflects() in mirror.js); open: metres after which it melts into the
 // foot of the sky, for water that has no other shore; haze: [from, to, most] how it goes over into the air
 // (metres, metres, 0..1), without it only as much as the hills behind it do; windy: how much more of it is ruffled (0.1: about half)
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null, windy = 0 } = {}) {
+export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null, windy = 0, line = null } = {}) {
   WAVES.value ||= waveTex();
-  const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wW: WAVES, wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...uniforms },
+  const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wW: WAVES, wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...(line ? { wlA: { value: line.a }, wlB: { value: line.b }, wlC: { value: line.c }, wlW: line.wide } : {}), ...uniforms },
     vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; varying float vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vP = projectionMatrix[1][1] * 0.5; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-    fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec3 vW; varying float vP; uniform vec3 wDeep; uniform vec4 wP; uniform sampler2D wW;' + SKY_GLSL + (mirror ? MIRROR_GLSL : '') + `
+    fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec3 vW; varying float vP; uniform vec3 wDeep; uniform vec4 wP; uniform sampler2D wW;' + (line ? 'uniform vec3 wlA, wlB, wlC; uniform float wlW;' : '') + SKY_GLSL + (mirror ? MIRROR_GLSL : '') + `
       // one sheet of waves: how it leans here, and (z) how much of its lean is too fine to be seen from here
       vec3 waves(vec2 p) { vec4 t = texture2D(wW, p); vec2 s = (t.rg * 2.0 - 1.0) * ${M.toFixed(1)}; return vec3(s, max(t.b * ${(M * M).toFixed(1)} - dot(s, s), 0.0)); }
+      // Single sparks. P: how likely it is that a wave here throws the light to us. The cells they sit in are as wide everywhere in
+      // the picture, and flatter where one looks along the water
+      float sparks(vec3 v, float far, float P) { float s = 0.0, el = asin(clamp(-v.y, 0.0, 1.0)), az = atan(v.z, v.x); for (int j = 0; j < 2; j++) { float q = j == 0 ? 1.0 : 0.52, o = float(j) * 7.3, y = 236.0 * q * log(1.0 + 4.67 * el) + o, row = floor(y), er = (exp((row + 0.5 - o) / (236.0 * q)) - 1.0) / 4.67; vec2 g = vec2(az * 330.0 * q * cos(er) / (1.0 + 1.2 * er) + o + 13.0 * skHash(vec2(row, 3.0)), y), i = floor(g), z = fract(g) - 0.5; float h = skHash(i + 1.7), tm = skT * (0.9 + 1.6 * h) + h * 17.0; z.x += (h - 0.5) * 0.4; s += step(1.0 - min(0.92, P * 0.62), skHash(i + floor(tm))) * sin(3.14159 * fract(tm)) * (j == 0 ? 1.0 : 1.7) * (0.30 + 1.6 * h * h) * (1.0 - smoothstep(0.10, 0.42, length(z * vec2(0.9, 2.1)))); } return s * smoothstep(4.0, 16.0, far); }
+      // A point of light is seen where a wave leans in one certain way, a line of light where it leans in one of a row of ways. o: how
+      // far the lean "at" is from that row (so far), and where on the line the nearest is
+      void leaning(vec2 at, vec2 a, vec2 b, float ka, float kb, inout vec2 o) { vec2 ba = b - a, pa = at - a; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-7), 0.0, 1.0), d = length(pa - ba * t); if (d < o.x) o = vec2(d, mix(ka, kb, t)); }
+      vec2 leanFor(vec3 to, vec3 v) { vec3 h = to - v; return h.xz / max(h.y, 0.03); }
+      // the comet's tail as skComet (skies.js) lays it out: the same bow, some points of it
+      vec3 tailAt(float s) { float ca = cos(skCh.x), sa = sin(skCh.x), ce = cos(skCh.y), se = sin(skCh.y), sp = max(s, 0.0); vec2 u = normalize(skCd), q = (u * s - vec2(-u.y, u.x) * sign(u.x) * 0.30 * sp * sp / (1.0 + 0.5 * sp)) * length(skCd); return normalize(vec3(ca * ce, se, sa * ce) + vec3(-sa, 0.0, ca) * q.x + vec3(-ca * se, ce, -sa * se) * q.y); }
       void main() {
         #include <clipping_planes_fragment>
         vec3 e = vW - cameraPosition; float far = length(e); vec3 v = e / far; vec2 q = vW.xz * wP.z, along = normalize(v.xz + 1e-5), side = vec2(-along.y, along.x);
@@ -44,14 +58,21 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         float ruffled = wind * wind; r.y += 0.20 * ruffled * (1.0 - smoothstep(0.10, 0.60, -v.y)); r = normalize(r);
         // (seen flat, a rough lake is never quite a mirror: what leans away from us is hidden, what leans to us shows its depth)
         float cs = clamp(max(dot(-v, N), 0.0) + rough * 0.7, 0.0, 1.0), f = 1.0 - cs; f = f * f * f * (0.6 * f * f + 0.4); f = mix(max(0.04, 1.0 - wP.x), 1.0, f);
-        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)), 0.003 + rough * 1.5); vec3 c = skyCol(r, 0.0);
+        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)), 0.003 + rough * 1.5); skTail = 1.0 - smoothstep(0.003, 0.018, rough); vec3 c = skyCol(r, 0.0);
         ${mirror ? `{ vec4 l = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP) * (1.0 - 0.62 * ruffled); c = mix(c, c * (1.0 - l.a) + l.rgb * 0.86, ${mirror.toFixed(2)}); }` : ''}
         c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), c, f);
         // the sun on it: first the light of all the sparks too small to be seen alone, then those one can see
         { vec3 h = normalize(skSunV + vec3(0.0, 0.02, 0.0) - v); vec2 sl = h.xz / max(h.y, 0.05); float w = 0.030 + wP.y * 0.8 * mix(0.6, 1.3, wind), P = exp(-dot(sl, sl) / (2.0 * w * w)) * wP.w * skAmt.w * smoothstep(0.0, 0.10, skSunV.y + 0.06);
-          if (P > 0.002) { c += skSunC * P * 0.10; vec2 gq = vec2(atan(v.z, v.x) * 330.0, 3300.0 / far); for (int j = 0; j < 2; j++) { vec2 o = gq * (j == 0 ? 1.0 : 0.52) + float(j) * 7.3; o.x += 13.0 * skHash(vec2(floor(o.y), 3.0)); vec2 i = floor(o), z = fract(o) - 0.5; float h1 = skHash(i + 1.7), tm = skT * (0.9 + 1.6 * h1) + h1 * 17.0, on = step(1.0 - min(0.92, P * 0.62), skHash(i + floor(tm))) * sin(3.14159 * fract(tm)); z.x += (h1 - 0.5) * 0.4; c += skSunC * on * (j == 0 ? 1.0 : 1.7) * (1.0 - smoothstep(0.10, 0.42, length(z * vec2(0.9, 2.1)))) * 2.4 * smoothstep(4.0, 16.0, far); } } }
+          if (P > 0.002) c += skSunC * (P * 0.10 + 2.4 * sparks(v, far, P)); }
+        // a line of light over it: a band the waves break up (as wide as they are rough), and sparks a good way to both sides
+        float wide = 0.020 + wP.y * 0.85 * mix(0.5, 1.3, wind), fine = sqrt(k * k * 0.6 + 0.00006), some = (0.10 + 1.15 * smoothstep(0.36, 0.64, texture2D(skN, wq * vec2(0.0065, 0.047) + vec2(skT * 0.003, 0.2)).r)) * (0.40 + 0.80 * wind), low = 1.0 - smoothstep(0.02, 0.40, -v.y), ws = 0.58 * wide + 0.085 * low;      // (seen along the water, only those waves show that lean to us: the sparks reach much further)
+        if (skCo.x > 0.01) { vec2 o = vec2(9.0, 0.0), f0 = vec2(9.0, 0.0), n0 = vec2(0.0), at = -lean * 1.6; float k0 = 0.0; for (int i = 0; i < 8; i++) { float kk = float(i) / 7.0; kk *= sqrt(kk) * 0.92; vec2 n = leanFor(tailAt(kk * skCo.w), v); if (i > 0) { leaning(vec2(0.0), n0, n, k0, kk, o); leaning(at, n0, n, k0, kk, f0); } n0 = n; k0 = kk; }
+          float end = skCo.x * (1.0 - smoothstep(0.45, 0.92, o.y)), P = exp(-o.x * o.x / (2.0 * wide * wide)), S = exp(-o.x * o.x / (2.0 * ws * ws)) * some, fw = fine + 0.010 + 0.05 * o.y; vec3 glow = mix(vec3(0.22, 0.66, 1.25), vec3(0.34, 0.30, 1.10), smoothstep(0.15, 0.65, o.y));
+          c += end * (glow * ((1.0 - skTail) * (0.62 * exp(-f0.x * f0.x / (2.0 * fw * fw)) + 0.5 * exp(-f0.x * f0.x / (2.0 * fine * fine)) * exp(-3.0 * f0.y)) + 0.08 * P + 0.10 * S) + mix(vec3(0.75, 1.10, 1.45), glow, smoothstep(0.0, 0.7, o.y)) * 1.6 * sparks(v, far, S)); }
+        ${line ? `if (wlC.r + wlC.g + wlC.b > 0.001) { vec2 o = vec2(9.0, 0.0), f0 = vec2(9.0, 0.0), n0 = vec2(0.0), at = -lean * 1.6; float k0 = 0.0; for (int i = 0; i < 6; i++) { float kk = float(i) / 5.0; vec3 to = mix(wlA, wlB, kk) - vW; vec2 n = leanFor(normalize(to), v); if (i > 0) { leaning(vec2(0.0), n0, n, k0, kk, o); leaning(at, n0, n, k0, kk, f0); } n0 = n; k0 = kk; }
+          float thin = wlW * 0.25 / length(mix(wlA, wlB, o.y) - vW), fw = sqrt(fine * fine + thin * thin); c += wlC * (1.0 - 0.85 * o.y) * (min(1.6, 2.4 * thin / fw + 0.22) * exp(-f0.x * f0.x / (2.0 * fw * fw)) + 0.05 * exp(-o.x * o.x / (2.0 * wide * wide)) + 1.4 * sparks(v, far, exp(-o.x * o.x / (2.0 * ws * ws)) * some)); }` : ''}
         ${extra}
         c = mix(c, skHor, ${open ? `smoothstep(${(open * 0.35).toFixed(1)}, ${open.toFixed(1)}, far)` : haze ? `${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)` : '0.55 * (1.0 - exp(-far / 1900.0))'});
-        gl_FragColor = vec4(c, 1.0); }` }); m.name = name; return m;
+        gl_FragColor = vec4(c, 1.0); }` }); m.name = name; m.userData.opts = { deep, clear, ripple, scale, glint, name, extra, uniforms, mirror, open, haze, windy, line }; return m;
 }
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
