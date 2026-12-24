@@ -7,10 +7,14 @@ import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from 'places/footbridge.js';
-import { signals } from 'places/signals.js';
+import { signals, ringKeys } from 'places/signals.js';
 import { exit } from 'places/exits.js';
 import * as LM from 'places/landmarks.js';
 import { Blocks } from 'places/skyline.js';
+import { highrise } from 'places/highrise.js';
+import { real } from 'places/realcity.js';
+import west from 'places/real/west.js';
+import { Skin, skinMat, sunRun } from 'places/cityskin.js';
 import { frame } from 'places/tokyoparts.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { shibuya } from 'places/shibuya.js';
@@ -51,7 +55,8 @@ const SHOW = {
   tokyo: [['rain', 'rain'], ['winter', 'winter'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => tokyo(W, a, b, { time }) })).concat([{ id: 'stairs', len: 30, keys: [[0, ...light.spring], [22, ...light.home]], build: (W, a, b) => stairs(W, a, b, {}) }]),
   footbridge: ['dusk', 'snow'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dusk' ? 'bridgeDusk' : 'bridgeSnow']]], build: (W, a, b) => footbridge(W, a, b, { time }) })),
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
-  signals: ['dawn', 'day'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dawn' ? 'cityDawn' : 'noon']]], build: (W, a, b) => signals(W, a, b, { time }) })),
+  // from deep night to noon in one shot
+  signals: [{ id: 'crossing', len: 24, keys: ringKeys(0, 14), build: (W, a, b) => signals(W, a, b, { ride: 1 }) }],
   // one building by itself, in real metres, to hold against a photograph: ?show=building&one=cocoon&turn=0.5
   building: [{ id: 'one', len: 24, keys: [[0, ...light.yard]], build: function* (W, a, b) { const q = new URLSearchParams(location.search), o = LM[q.get('one') || 'cocoon']({ lit: +q.get('lit') || 0, air: 0 }); W.add(o, 400, 400, { ry: +q.get('turn') || 0 }); } }],
   landmarks: [['yard', 0], ['magic', 0.7]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b); [LM.docomo, LM.tocho, LM.tokyoTower, LM.moriTower, LM.mitsui, LM.sompo].forEach((make, i) => { const o = make({ lit }); o.scale.setScalar(0.4); F.put(o, 150 + (i % 2) * 20, -130 + i * 56, 0, Math.PI + [0.35, 0.5, 0.2, 0.3, 0.6, 0.5][i]); }); } })),
@@ -61,6 +66,10 @@ const SHOW = {
   cafelogs: [{ id: 'cafelogs', len: 10.4, keys: [[0, ...light.gold]], build: (W, a, b) => cafelogs(W, a, b) }],
   cafe: [{ id: 'cafe', len: 12, keys: [[0, ...light.terrace]], build: (W, a, b) => cafe(W, a, b) }],
   schoolroof: [{ id: 'schoolroof', len: 16, keys: [[0, ...light.lunch]], *build(W, a, b) { yield* schoolroof(W, a, b); way(W, a, b + 1, { kind: 'asphalt', half: 0.7 }); } }],
+  // the real city from the survey, seen from above
+  real: ['noon', 'cityNight'].map((l) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { window.__real = real(W, west, frame(W, a, b), { lit: 0.6, on: l === 'noon' ? 0.05 : 1, air: 0.7, shops: true }); } })),
+  highrise: [['cityNight', 1, 0.45], ['cityDawn', 0.8, 0.18], ['noon', 0, 0.03]].map(([l, night, on]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b), L = ['fins', 'frames', 'bands', 'glass', 'stone'].map((kind, i) => { const k = new Skin(), T = highrise(k, { kind, seed: i + 2, w: 30 + i * 2, d: 34, n: 22 + i * 4, steps: kind === 'stone' ? [[14, 0.8, 0.84], [26, 0.6, 0.7]] : [] }); return { k, T, u: 118 + (i % 2) * 26, s: -96 + i * 48 }; }); lawn(W, a + 12, 0x6a7078); yield;
+    const R = sunRun(L.map(({ T, u, s }) => ({ ...F.at(u, s), w: T.w, d: T.d, ry: F.RY + Math.PI, h: T.H })), W.sun), m = skinMat(R, { night, on }); W.each(R.turn); for (const { k, u, s } of L) F.put(k.mesh('high-rise', m), u, s, 0, Math.PI); } })),
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),

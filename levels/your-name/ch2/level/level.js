@@ -3,6 +3,7 @@
 // The colour of the line is whose mind it is, the place is whose body: red she, blue he.
 // The beats at which the days change over, all of them where a sung line or the band begins, never on a tap:
 import { shot } from 'engine/shots.js';
+import { DAYVIEW } from 'places/day.js';
 
 export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LAKE1: 87, CITY1: 92.5, LAKE2: 98, CITY2: 102.5,
   // each lives the other's life, and lives it well: always first the village, then the town, from the same side
@@ -16,23 +17,28 @@ export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LA
   // the last refrain, the last day: evening comes to both of them, and it is the same sky
   DUSKI: 211.6, DUSKT: 220.4, SKY: 230.4, STOP: 247, END: 249 };
 
+// the day over the tracks of Shinjuku, from the hour before sunrise to late at night
+export const CITYDAY = [T.CITYD + 0.8, T.ROOF - 0.8];
+
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
   line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
   // chapter 1's last camera, before the same shut door
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
+  still: [{ from: T.CITYD, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW }],
 };
 
 // Moves only where the story turns; in between the camera shows the way
 const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
-const HALL = { turn: -22, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, TERRACE = shot('side', { turn: 40, tall: 20, sky: 0.36, far: 1.1, fov: 6 }), NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
-const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, DUSK = shot('tele', { turn: -12, tall: -8 });
+const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, TERRACE = shot('side', { turn: 40, tall: 20, sky: 0.36, far: 1.1, fov: 6 }), NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
+const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
-  { b: -0.4, ...shot('low', { turn: -4, tall: -4, sky: 0.6, tallLine: 0.74, far: 0.95, fov: 14 }) },            // under the gate, the head put back; the day goes over it
-  { b: 10, turn: 8, sky: 0.44, far: 0.95, fov: 8, ease: 6 },
-  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
+  // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
+  { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
+  { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
+  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 1.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
   { b: 46, ...shot('side', { turn: 38, tallSky: 0.44 }), ease: 5 },
   { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
@@ -45,7 +51,7 @@ export const VIEWS = [
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
   { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },
-  { b: 205.6, ...NIGHT, ease: 3.4 }, { b: 210.6, ...NIGHT },
+  { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
   { b: 213.6, ...DUSK, ease: 3.4 }, { b: 229, ...DUSK },
   { b: 234, turn: 0, tall: 0, sky: 0.62, line: 0.82, far: 1.5, tallFar: 1.4, fov: 8, ease: 5 },
 ];
