@@ -7,14 +7,14 @@
 import { THREE, country, hard, STONE, held, mesh, glow, rng, smooth, clamp, wave, PI, tarmac, seesPast } from './vista.js';
 import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
 import { homestead } from 'places/homes.js';
-import { corners } from 'places/land.js';
+import { corners, midline } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
 import { hall } from 'places/hall.js';
 import { dryWall, paleSteps } from 'places/drystone.js';
-import { makeBush } from 'models/plants.js';
+import { paintedTree } from 'places/woods.js';
 import { makeUtilityPole } from 'models/street.js';
 import { lights } from './square.js';
 
@@ -25,30 +25,35 @@ const andon = (seed) => { const k = new Kit(seed + 9); k.add(box(0.5, 0.16, 0.5,
 
 // the hill under the town hall: three walls of old stone one above the other, bushes along them, and a long stair up the middle
 function terraces(W, m, y) {
-  const ry = Math.atan2(-m.dx, -m.dz), c = Math.cos(ry), s = Math.sin(ry), at = (x, z) => [m.x + c * x + s * z, m.z - s * x + c * z], n = 3, h = y / n, walls = [], green = [], r = rng(31), k = new Kit(3);
-  for (let i = 0; i < n; i++) { const z = 7 + (n - 1 - i) * 4.6; for (const x of [-34, -20.5, 20.5, 34, -9.4, 9.4]) { const [X, Z] = at(x * (Math.abs(x) < 12 ? 1.04 : 1), z); walls.push([X, i * h - 0.4, Z, ry, 1]); } k.add(box(82, h, 40, 0.1), 0x3c4a40, PAINT, 0, i * h + h / 2 - 0.12, z - 20.4); for (let x = -38; x < 38; x += 1.3 + 1.6 * r()) if (Math.abs(x) > 5) { const [X, Z] = at(x, z - 1.8 - 1.2 * r()); green.push([X, (i + 1) * h - 0.3, Z, r() * 6, 0.8 + 0.6 * r()]); } }
-  const o = craft(k.geo(0)); o.name = 'the hill of the town hall'; W.add(o, m.x, m.z, { ry }); W.many(dryWall({ L: 13.8, h: h + 0.7, t: 1.1, size: 2.5, round: 0.3, moss: 0.35, grass: 0, seed: 5, colour: 0x8f9498 }), walls, { shadow: false }); W.many(makeBush({ seed: 3 }), green, { shadow: false });
-  const st = Math.round(y / 0.42), q = paleSteps({ n: st, w: 6, rise: y / st, tread: 14.2 / st, moss: 0.2, seed: 4 }), [X, Z] = at(0, 21.4); q.name = 'steps of the town hall'; W.add(q, X, Z, { ry });
+  const ry = Math.atan2(-m.dx, -m.dz), c = Math.cos(ry), s = Math.sin(ry), at = (x, z) => [m.x + c * x + s * z, m.z - s * x + c * z], n = 4, h = y / n, walls = [], green = [], r = rng(31), k = new Kit(3);
+  for (let i = 0; i < n; i++) { const z = 7 + (n - 1 - i) * 5.6; for (const x of [-34, -20.5, 20.5, 34, -9.4, 9.4]) { const [X, Z] = at(x * (Math.abs(x) < 12 ? 1.04 : 1), z); walls.push([X, i * h - 0.4, Z, ry, 1]); } k.add(box(82, h + (i ? 0 : 14), 40, 0.1), 0x3c4a40, PAINT, 0, i * h + h / 2 - 0.12 - (i ? 0 : 7), z - 20.4); for (let x = -38; x < 38; x += 1.3 + 1.6 * r()) if (Math.abs(x) > 5) { const [X, Z] = at(x, z - 1.8 - 1.2 * r()); green.push([X, (i + 1) * h - 0.3, Z, r() * 6, 0.8 + 0.6 * r()]); } }
+  const o = craft(k.geo(0)); o.name = 'the hill of the town hall'; W.add(o, m.x, m.z, { ry }); W.many(dryWall({ L: 13.8, h: h + 0.7, t: 1.1, size: 3, round: 0.3, moss: 0.35, grass: 0, seed: 5, colour: 0x8f9498 }), walls, { shadow: false }); W.many(paintedTree('broad', 3, 2.6), green, { shadow: false });
+  const st = Math.round(y / 0.42), q = paleSteps({ n: st, w: 6, rise: y / st, tread: 22.4 / st, moss: 0.2, seed: 4 }), [X, Z] = at(0, 29.4); q.name = 'steps of the town hall'; W.add(q, X, Z, { ry });
 }
 
+// do two houses stand in each other, seen from above: { x, z, c, s: how it is turned, hw, hd: half as wide, half as deep }
+const into = (a, b, room = 0.4) => { const X = b.x - a.x, Z = b.z - a.z, half = (o, x, z) => o.hw * Math.abs(o.c * x - o.s * z) + o.hd * Math.abs(o.s * x + o.c * z); return [[a.c, -a.s], [a.s, a.c], [b.c, -b.s], [b.s, b.c]].every(([x, z]) => Math.abs(X * x + Z * z) < half(a, x, z) + half(b, x, z) + room); };
+
 export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null } = {}) {
-  const LAKE = -9, tan = Math.tan(steep * PI / 180), sink = (b) => tan * 5.82 * clamp(b - b0 + 2, 0, b1 - b0 + 14);
-  const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -(1.0 + 0.55 * sink(b)) * smooth((r - 9) / 5) - (5 + 0.45 * sink(b)) * smooth((r - 21) / 14) - 5 * smooth((r - 38) / 16);
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 14], close: 2.6, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6]] }), { L, H, r } = C;
-  const END = top === null ? b1 + 14 : b1 + 6;      // (one sees further than a place is long)
+  const M = midline(b0, b1, { w: 5 }), T = top === null ? null : M.mid(top), LAKE = -9, tan = Math.tan(steep * PI / 180), sink = (b) => tan * 5.82 * clamp(b - b0 + 2, 0, b1 - b0 + 14);
+  const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -Math.min(6.6, 1.0 + 0.4 * sink(b)) * smooth((r - 9) / 7) - 9 * smooth((r - 30) / 14) - 5 * smooth((r - 44) / 16);
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at, vale: { open: (x, z) => { if (M.off(x, z) < 27) return true; if (!T) return false; const u = (x - T.x) * T.dx + (z - T.z) * T.dz, v = Math.abs((x - T.x) * T.dz - (z - T.z) * T.dx); return u > -75 && u < 40 && v < 40; } } }, step: 1.7, lawn: [6.5, 14], close: 2.6, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6]] }), { L, H, r } = C;
+  const END = b1 + 14;      // (one sees further than a place is long)
   way(W, b0 - 2.5, END, { kind: 'stone', glow: 0.16 }); yield* tarmac(W, b0 - 4, END + 1, { out: 2.9, colour: 0x666a72 }); yield;
   // whatever stands beside a steep street stands upright: seen from the street it leans
   const upright = (o, b) => { if (!steep) return o; const m = L.mid(b); AX.set(-m.dz, 0, m.dx).normalize(); o.quaternion.premultiply(Q.setFromAxisAngle(AX, -steep * PI / 180)); return o; };
   // the houses, as near to the way as it lets them; between two of them now and then the dark lake
   const KIND = ['long', 'low', 'store', 'long', 'iron', 'low', 'long', 'store'], HOMES = [], taken = [];
-  for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let b = b0 - 1 + (s > 0 ? 0.9 : 0); b < END;) { const o = homestead({ kind: KIND[i % 8], seed: seed + i * 3 % 7 }), [w, , d] = o.userData.size, step = (w + 1.2 + 2 * r()) / 5.82, mid = b + step / 2; let put = null;
-      for (let a = 6.4 + d / 2; a < 21 && !put; a += 0.6) { const q = L.bank(mid, s * a), ry = q.ry - s * -PI / 2; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: o.userData.size[1], ry }) && W.gap(q.x, q.z) > d / 2 + 2.6 && !taken.some(t => Math.hypot(t[0] - q.x, t[1] - q.z) < (t[2] + w) / 2)) put = [q, ry, a]; }
-      if (put && (s < 0 || i % 4 !== 1)) { const [q, ry] = put, h = o; W.add(h, q.x, q.z, { ry, y: Math.max(-0.5, Math.min(0.9, H(q.x, q.z))) }); taken.push([q.x, q.z, w]); let pane = null; h.traverse(m => { if (m.name === 'house panes') { m.material = pane = m.material.clone(); } if (m.isMesh) C.seen.push(m); }); upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }) }); }
+  for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let b = b0 - 1 + (s > 0 ? 0.9 : 0); b < END;) { const o = homestead({ kind: KIND[i % 8], seed: seed + i * 3 % 7, plain: b > b1 + 3 }), [w, , d] = o.userData.size, step = (w + 1.2 + 2 * r()) / 5.82, mid = b + step / 2; let put = null;
+      for (let a = 6.4 + d / 2; a < 21 && !put; a += 0.6) { const q = L.bank(mid, s * a), ry = q.ry - s * -PI / 2; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: o.userData.size[1], ry }) && W.gap(q.x, q.z) > d / 2 + 2.6 && !taken.some(t => into(t, { x: q.x, z: q.z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2, hd: d / 2 }))) put = [q, ry, a]; }
+      if (put && (s < 0 || i % 4 !== 1)) { const [q, ry] = put, h = o; W.add(h, q.x, q.z, { ry, y: Math.max(-0.5, Math.min(0.9, H(q.x, q.z))) }); { const t = { x: q.x, z: q.z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2, hd: d / 2, H: o.userData.size[1], low: 0, place: W.cur, o: h }; taken.push(t); (W.taken || (W.taken = [])).push(t); } let pane = null; h.traverse(m => { if (m.name === 'house panes') { m.material = pane = m.material.clone(); } if (m.isMesh) C.seen.push(m); }); { // (where the land falls away under it, it stands on a base of stone)
+          let low = 1e9; for (const u of [-0.42, 0.42]) for (const v of [-0.36, 0.36]) low = Math.min(low, H(q.x + Math.cos(ry) * u * w + Math.sin(ry) * v * d, q.z - Math.sin(ry) * u * w + Math.cos(ry) * v * d)); const deep = h.position.y - low; if (deep > 0.6) { const k = new Kit(70 + i); k.add(box(w * 0.86, deep + 1, d * 0.74, 0.05), 0x70767c, PAINT, 0, -(deep + 1) / 2 - 0.2, -0.03 * d); const o = craft(k.geo(0)); o.name = 'base of the house'; h.add(o); } }
+        upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }) }); }
       b += step; i++; if (i % 3 === 0) yield; } }
   for (const h of HOMES) if (h.pane) { h.e = 1.5; h.pane.emissive = new THREE.Color(0xffb866); h.c = h.pane.color.clone(); h.show = (k) => { h.on.k = k; }; } W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; for (const h of HOMES) if (h.pane) { h.pane.emissiveIntensity = h.e * h.on.k; h.pane.color.copy(h.c).multiplyScalar(0.3 + 0.7 * h.on.k); } });
   // poles and wires, going up with the lane
   { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6) { const q = L.bank(b, 6.2), pole = makeUtilityPole({ seed: 1 }), a = W.group([[pole, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.8, reach: 1.6, maybe: true }); if (a) { upright(pole, b); run.push([a.x, 8.2, a.z]); } } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
-  if (top !== null) { const m = L.mid(top), h = hall({ seed: 3 }), y = 13; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
+  if (top !== null) { const m = T, h = hall({ seed: 3 }), y = 21; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
   // a tap: the lamp by the corner, and the windows of whoever sleeps nearest
   const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] }), lit = stretch(W, b0, b1, { colour: 0xffc890, power: 0.55 });
   corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), l = a ? W.lamp(a.x, a.z, { colour: WARM, reach: 7 }) : null, g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
