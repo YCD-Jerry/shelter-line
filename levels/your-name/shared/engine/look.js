@@ -76,7 +76,7 @@ const COMMON_F = /* glsl */`
 varying vec3 vLkW;
 uniform vec3 uLkShade, uLkRim, uLkAir, uLkFrontC;
 uniform vec2 uLkSunD, uLkHead;
-uniform float uLkDap, uLkPool, uLkQuiet, uLkMoon;
+uniform float uLkDap, uLkPool, uLkQuiet, uLkMoon; float lkLeaf = 0.0;
 uniform vec3 uLkLine;
 uniform vec2 uLkCloudAt;
 uniform float uLkShadeK, uLkLift, uLkTerm, uLkRimK, uLkAirK, uLkGrain, uLkCloud, uLkT;
@@ -103,6 +103,7 @@ if (uLkWipe.z > 0.0) {                           // (not the place behind a fron
   if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.15; if (lkWiped < 0.0) discard; }
 }
 #endif
+lkLeaf = smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r * 0.92, diffuseColor.b));
 if (uLkMoon > 0.001) {                           // by moonlight a leaf is a dark blue green: the eye sees hardly any colour then
   float lkGr = smoothstep(0.0, 0.10, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * uLkMoon, lkGl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(lkGl) * vec3(0.52, 0.98, 1.02), 0.72) * 0.62, lkGr);
@@ -198,7 +199,7 @@ const FINISH_F = /* glsl */`
     float lkBack = 0.0; vec3 lkSunC = vec3(1.0);
   #endif
   vec3 lkRimC = mix(uLkRim, lkSunC, lkBack * 0.6);
-  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * mix(0.3 + 0.7 * diffuseColor.rgb, (diffuseColor.rgb * vec3(1.9, 1.7, 0.7) + vec3(0.05, 0.05, 0.0)) * min(1.0, uLkRim.r * uLkRim.r), smoothstep(0.02, 0.12, diffuseColor.g - max(diffuseColor.r * 0.92, diffuseColor.b)));      // (light through leaves is yellow green, never white)
+  outgoingLight += lkRimC * (lkF * uLkRimK * (0.5 + 1.1 * lkBack)) * mix(0.3 + 0.7 * diffuseColor.rgb, (diffuseColor.rgb * vec3(1.9, 1.7, 0.7) + vec3(0.05, 0.05, 0.0)) * min(1.0, uLkRim.r * uLkRim.r), lkLeaf) * (1.0 - 0.75 * uLkMoon * lkLeaf);      // (light through leaves is yellow green, never white)
   if (uLkSweep.z > 0.5 && uLkSweep.x < 1.0) {
     // just behind the front (the side where the new place already is) things still glow a little, and cool down in a few metres
     float lkK = clamp(uLkSweep.x, 0.0, 1.0);
