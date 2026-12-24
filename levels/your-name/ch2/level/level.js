@@ -56,5 +56,7 @@ export const VIEWS = [
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },
   { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
   { b: 213.6, ...DUSK, ease: 3.4 }, { b: 229, ...DUSK },
-  { b: 234, turn: 0, tall: 0, sky: 0.62, line: 0.82, far: 1.5, tallFar: 1.4, fov: 8, ease: 5 },
+  // the last tap is at 232.75, from there on the way runs straight on between the two houses: we look along it, then the head goes back
+  { b: 233.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 }, { b: 237.4, turn: -52.8, tall: -52.8, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12 },
+  { b: 245, turn: -53, tall: -53, sky: 0.79, line: 0.90, tallSky: 0.76, tallLine: 0.87, far: 1.0, tallFar: 1.0, fov: 14, ease: 7.4 },      // one sky
 ];
