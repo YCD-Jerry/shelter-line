@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { once, rng } from 'models/core.js';
 import { SKY } from '../engine/skies.js';
 import { SKIN, EDGE } from './ink.js';
+import { secAt } from '../engine/path.js';
 import { WIDE, J } from './folkrig.js';
 
 const W = 1024, H = 1536, { PI, sin, cos, abs, max, min, round } = Math;
@@ -117,6 +118,8 @@ export const sheet = () => once('folk sheet', () => {
 //                  iM first row of his movement, how many rows, rounds a second (or, below 0, rounds a metre), the colour of ties and ribbons as 0xrrggbb (0: the second cloth's)
 const JH = [J.head, ...J.back.flat(), ...J.tail, ...J.lock.flat()], J0 = min(...JH.slice(1)), J1 = max(...JH.slice(1));
 export const LANE = { L: 10.4, R: 0.34 };
+// their time: the second of the song, so that they walk as fast as people do in a slow song and in a quick one (the sky's own clock runs 1.4 a beat: world.js)
+export const NOW = { get value() { return secAt((SKY.t.value - 240) / 1.4); } };
 export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uniform highp sampler2D fkT; vec4 fk0, fk1, fk2; float fkHid;
   // up and down a stretch of his own, two lanes with a small half circle at either end: across, along, where he looks, how far he has come
   vec4 fkWay() { if (iB.w <= 0.0) return vec4(0.0); const float L = ${LANE.L.toFixed(2)}, R = ${LANE.R.toFixed(2)}, C = 3.14159265 * R; float s = skT * iB.w + iH.w * 97.0, d = mod(s, 2.0 * (L + C));
@@ -200,10 +203,10 @@ const SELF = 1.5, SHADE = `#include <shadowmap_vertex>
   #endif`;
 
 const quiet = (s) => { s.vertexShader = s.vertexShader.replace('attribute vec3 aLit; attribute vec2 aSway;', 'const vec3 aLit = vec3(1.0); const vec2 aSway = vec2(0.0);').replace('attribute vec2 aSway;', 'const vec2 aSway = vec2(0.0);'); };
-const wrap = (m, more = '') => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); quiet(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', SHADE); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', more + '#include <opaque_fragment>'); }; return m; };
+const wrap = (m, more = '') => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); s.uniforms.skT = NOW; quiet(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', SHADE); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', more + '#include <opaque_fragment>'); }; return m; };
 export const paint = (R) => once('folk paint ' + R.size, () => {
   const u = { fkT: { value: R.tex }, fkS: { value: sheet() } }, key = ' folk ' + R.size, skin = wrap(SKIN(key, { program: ' folk', uniforms: u, head: VERT + COLOURS + DECL, normal: NORMAL, begin: PLACE, vertex: ' vColor = iH.rgb;' + PASS, decl: DECL + '\nuniform float skT;' + LOOKS, front: 0.42, bias: BIAS, colour: COLOUR }), 'outgoingLight += fkMore;\n');
   const edge = wrap(EDGE(key, { program: ' folk', uniforms: { fkT: u.fkT }, head: VERT + COLOURS + '\nvarying vec3 vColor;', normal: NORMAL + ' objectNormal *= aA.w / 100.0;', begin: PLACE, vertex: ' { vec3 l, o, t; fkColours(l, o, t); int s = int(aA.x + 0.5); vColor = s == 0 || s == 12 ? o * vec3(0.34, 0.26, 0.28) : o * 0.22 + vec3(0.006, 0.005, 0.009); }' })); { const f = edge.onBeforeCompile; edge.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vColor;'); }; }
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; s.uniforms.fkT = u.fkT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT;' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n fkPose();' + PLACE); }; depth.customProgramCacheKey = () => 'folk depth';
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { s.uniforms.skT = NOW; s.uniforms.fkT = u.fkT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT;' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n fkPose();' + PLACE); }; depth.customProgramCacheKey = () => 'folk depth';
   return { skin, edge, depth };
 });
