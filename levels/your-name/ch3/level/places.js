@@ -52,7 +52,7 @@ const BLUE = hour(NIGHT, { zen: 0x0c1638, mid: 0x1a3568, hor: 0x426490, cum: 0.0
   BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0x86a8f0, hemi: 0.3, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
 
 // where it stands in every place: over the way, a little to the right, so that the lake has it too
-const COMET = { from: 65, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[65, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.9, 0.2, 0.6], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [179, 0.76, 0.3, 1.75], [186, 0.78, 0.29, 1.75], [192, 0.92, 0.17, 1.35], [228, 0.96, 0.18, 1.55], [266, 0.96, 0.17, 1.25], [304, 0.96, 0.17, 1.3], [316, 0.72, 0.18, 1.35], [340, 0.86, 0.18, 1.4], [367, 0.86, 0.18, 1.5], [408, 0.8, 0.19, 1.6], [456, 0.86, 0.22, 1.9]] };
+const COMET = { from: 65, split: SPLIT, hit: STRIKE - 1, gone: BLANK - 1, keys: [[65, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.94, 0.17, 0.5], [118, 0.9, 0.2, 0.6], [151, 0.86, 0.17, 0.85], [172, 0.84, 0.19, 1.0], [178.5, 0.97, 0.36, 1.8], [187, 0.95, 0.35, 1.85], [192, 0.92, 0.17, 1.35], [228, 0.96, 0.18, 1.55], [266, 0.96, 0.17, 1.25], [304, 0.96, 0.17, 1.3], [316, 0.72, 0.18, 1.35], [340, 0.86, 0.18, 1.4], [367, 0.86, 0.18, 1.5], [408, 0.8, 0.19, 1.6], [456, 0.86, 0.22, 1.9]] };
 
 // one sees further than a place is long: its road goes on before and behind it
 const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
@@ -114,11 +114,11 @@ export const PLACES = [
   { id: 'wood', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 8, ...BLUE]],
     *build(W) { const S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
-    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11 }); rides(W, C.L, ROAD + 1, IN, { r: -5.2, ahead: 3.6, H: C.H }); } },
+    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11 }); rides(W, C.L, ROAD + 1, IN, { r: -5.0, ahead: 2.7, size: 2.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
-    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); clearView(W, 'people', STREET, OUT, 0.6, 3.6); shards(W, SPLIT, OUT + 1, [0.80, 0.20]); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); clearView(W, 'people', STREET, OUT, 0.6, 3.6); shards(W, SPLIT, OUT + 1, [0.99, 0.325]); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER]], *build(W) { yield* lakeroad(W, OUT, BEND, { lake: 1, wall: false, town: -1e9, folk: [OUT + 1, BEND], seed: 11 }); } },
   { id: 'bend', from: BEND, keys: [[BEND, ...DEEP]], *build(W) { yield* lakeroad(W, BEND, LAKE, { lake: 1, wall: false, town: -1e9, folk: [BEND + 1, LAKE - 8], seed: 14 }); } },
@@ -133,7 +133,7 @@ export const PLACES = [
       { const p = posAt(STRIKE + 1), a = 2.3; strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
   // morning, the empty edge once more: he stands there far off, looks at his hand, and nothing is written in it
   { id: 'dawn', from: BLANK, keys: [[BLANK, ...light.brink]],
-    *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.60, head: 0.48, foot: 0.62, face: 'left', ground: R?.H }); } },
+    *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, head: 0.52, foot: 0.68, face: 'left', ground: R?.H }); } },
   // the ground goes pale: people who know nobody, and only he. Chapter 4 begins here
   { id: 'pale', from: WAKE, keys: [[WAKE, ...PALE]],
     *build(W) { stand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 479, x: 0.40, head: 0.30, foot: 0.735, face: 'left' }); yield* pale(W, WAKE - 1, 500, {}); } },
