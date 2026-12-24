@@ -7,10 +7,12 @@ import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
 import { rim } from 'places/rim.js';
 import { forest } from 'places/forest.js';
+import { lean } from 'places/lean.js';
+import { fernFloor } from 'places/fern.js';
 import { moon } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { way } from 'places/way.js';
-import { midline, rng, smooth, clamp } from 'places/land.js';
+import { midline, rng, smooth, clamp, K } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { feast } from './feast.js';
 import { lakeroad } from './road.js';
@@ -47,8 +49,8 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e, cum: 0.35, high: 0.2 }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
   DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e, cum: 0.3 }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
-  STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a, cum: 0, high: 0.34 }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92 }),    // the lake: cold, green
-  NEAR = [{ ...STILL[0], sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
+  STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a, cum: 0, high: 0.34 }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92, sun: { ...light.hush[0].sun, colour: 0xa6bccc, k: 1.35 } }),    // the lake: cold, green
+  NEAR = [{ ...STILL[0], sun: light.hush[0].sun, sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
   LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, cum: 0.5 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
   CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c, cum: 0.1, high: 0.1 }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
   TWOFOLD = hour(NIGHT, { zen: 0x0a1224, mid: 0x16243c, hor: 0x5a4858, lit: 0x74606c, sh: 0x1e2a40, cum: 0, high: 0.4 }, { air: 0x242a40, top: 0x0c1426, sky: 0x6c94d4, ground: 0x3a3040, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xf08068, k: 1.6, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
@@ -102,12 +104,15 @@ function fallen(W, b0, b1) {
   for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) { m.userData.hangs = 'on the rail'; m.castShadow = false; }
 }
 
+// forest.js measures the way in steps from where it begins: the same by this song's beats
+const inBeats = (L, b0) => ({ mid: (b) => L.mid((b - b0) / K), bank: (b, r) => L.bank((b - b0) / K, r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: b0 + q.b * K }; }, off: L.off });
+
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [44, ...VIOLET], [60, ...FIRST], [77, ...FIRST]],
     *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 8, ...BLUE]],
-    *build(W) { const S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
+    *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15 }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, at: { round: -45 } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
