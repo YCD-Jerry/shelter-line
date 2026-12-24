@@ -87,7 +87,8 @@ export function palm({ whose = 'her', signs = true, way = [] } = {}) {
   const none = new THREE.Quaternion(), ax = V();
   // a finger lets go from its tip: the tip is off the skin before the root moves far
   o.userData.fingers = (t, ...k) => { FINGERS.forEach(([, , , lean, rest], i) => { const e = cl(k[i]); fj[i].forEach((q, j) => { q.quaternion.setFromAxisAngle(ax.set(-sin(lean), 0, cos(lean)), mix(FIST[j] + [0, 0.03, -0.03, -0.10][i], REST[j] * rest, sm(e * 1.35 - 0.12 * (2 - j)))); }); }); const e = sm(t); tj.forEach((q, j) => q.quaternion.copy(tq[j]).slerp(none, e)); bones[0].updateMatrixWorld(true); };
-  o.userData.open = (k) => o.userData.fingers(k / 0.5, k / 0.6, (k - 0.15) / 0.65, (k - 0.28) / 0.66, (k - 0.34) / 0.66); o.userData.top = top; o.userData.open(0);
+  o.userData.open = (k) => o.userData.fingers(k / 0.5, k / 0.6, (k - 0.15) / 0.65, (k - 0.28) / 0.66, (k - 0.34) / 0.66); o.userData.light = () => {};      // (there is no warm light in it any more; who still asks for one gets none)
+  o.userData.top = top; o.userData.open(0);
   // ---- the writing: a pen in a hurry, every stroke as thick as the last
   const pens = []; if (signs) SIGNS.forEach((S, i) => { const [cx, cz, w, h, turn] = PLACES[i], ux = -sin(turn), uz = cos(turn), q = { P: [], I: [] }; for (const P of S) ribbon(q, P.map(([x, y]) => { const a = (x - 0.5) * w, d = (0.5 - y) * h; return [cx + d * ux - a * uz, cz + d * uz + a * ux]; }), 0.00165, { lift: 0.0004, n: P.length > 5 ? 44 : 18, even: true });
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(q.P, 3)); gg.setIndex(q.I); const m = new THREE.MeshBasicMaterial({ color: 0x07060c, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); m.fog = false; const s = new THREE.Mesh(gg, m); s.name = 'what is written there'; o.add(s); pens.push(m); });
