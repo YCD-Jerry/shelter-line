@@ -103,6 +103,7 @@ export const DEPTH = new WeakMap(); const CUT = 'vec4 mpA = texture2D(tMp, vMpUv
 //   name; pictures(kind) -> [colours, directions] (two textures of tex/); grid(kind) -> how many cells its sheet has, [across, up]
 //   hues: GLSL with vec3 mpHue(float h), a leaf in the sun, and vec3 mpDim(float h), one in the shade; tree(kind), ground(kind): GLSL that makes mpHu, diffuseColor, mpGlow (what comes through), mpDeep (in the shade), mpLitC (in full sun) out of them
 //   edge: GLSL for a strip that is about to be drawn: mpU: the way it faces, v: toward us, mpH: half its width
+//   bulge: how round a whole tree on a picture is lit, beside what its own clumps show
 //   dim, floor: how much of the sun is left where it does not reach; through, behind, within: the colour of the light that has gone through leaves; shade: how light a leaf stays in the shade; far: a crown's underside from far off
 // kind: 'spray' and 'one' (on a tree), 'plain' (a frond, a blade), 'stand' (a whole tree on a picture), 'floor', 'carpet', 'fall', 'soft' (out of focus; sun, until: see softBough, maple.js). hue: of the whole plant; own: how far one differs from the next;
 // tip: how much a spray turns to us; high: how far a leaf falls (metres), or, for the carpet, how much larger than life its leaves are
@@ -115,7 +116,7 @@ export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = 
     const READ = /* glsl */`
         float mpAl = clamp((mpA.a - mpCut) / max(fwidth(mpA.a), 0.04) + 0.5, 0.0, 1.0); if (mpAl < 0.10) discard; mpA.rgb /= max(mpA.a, 0.02); vec3 mpN = texture2D(tMpN, vMpUv).rgb * 2.0 - 1.0;
         ${kind === 'stand' ? `mpVein = 0.0; vec2 mpB = vec2(vMp.x * 2.0 - 1.0, vMp.y * 2.41 - 1.36); float mpBz = sqrt(max(0.02, 1.0 - dot(mpB, mpB)));
-        vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z + 1.1 * (vMpS * mpB.x + vMpT * mpB.y + vMpU * mpBz));` : `mpVein = mpN.z; mpN.z = sqrt(max(0.05, 1.0 - dot(mpN.xy, mpN.xy))); vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z);
+        vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z + ${F.bulge || '1.1'} * (vMpS * mpB.x + vMpT * mpB.y + vMpU * mpBz));` : `mpVein = mpN.z; mpN.z = sqrt(max(0.05, 1.0 - dot(mpN.xy, mpN.xy))); vec3 mpNw = normalize(vMpS * mpN.x + vMpT * mpN.y + vMpU * mpN.z);
         ${kind === 'floor' ? '' : 'vec3 mpV = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz); if (dot(vMpU, mpV) < 0.0) mpNw = -mpNw;       // (its underside)'}`}
         mpWood = smoothstep(0.90, 0.97, mpA.r);`;
     const TREE = /* glsl */`${kind === 'stand' ? `float mpUp = mix(1.0, smoothstep(0.42, 0.84, vMp.y + 0.26 * (mpA.g - 0.5) - 0.10 * abs(mpB.x)), uMpClose); mpSun = smoothstep(0.20, 0.72, mpA.g) * mpUp; mpSky = mpA.g * mix(0.12, 1.0, mpUp); mpThin = (0.30 + 0.70 * mpA.b) * mix(1.0, 0.45, mpBz * mpBz);` : 'mpSky = clamp(vMp.x * (0.45 + 0.70 * mpA.g), 0.0, 1.0); mpThin = 0.30 + 0.70 * mpA.b;'}
