@@ -17,7 +17,6 @@ import { mist } from './p_mist.js';
 import { cave } from './p_cave.js';
 import { home } from './p_home.js';
 import { door as gate } from 'places/door.js';
-import { wish, FROM } from './p_wish.js';
 import { CHART } from 'engine/chart.js';
 import { wornLine, gone } from './story.js';
 
