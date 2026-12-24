@@ -28,7 +28,7 @@ const KINDS = {
     road: `{ float R = 1.05, row = floor(s / R), W = 1.15 + 0.7 * gH(vec2(row, 3.0)), o = gH(vec2(row, 8.0)) * W, id = gH(vec2(row, floor((d + o) / W))); vec2 f = vec2(fract(s / R) * R, mod(d + o, W)), q = min(f, vec2(R, W) - f); float j = min(q.x, q.y) + 0.05 * (gN(p * 3.0) - 0.5);
       c *= mix(vec3(0.80, 0.83, 0.88), vec3(1.10, 1.06, 0.98), id) * (0.86 + 0.18 * gN(p * 1.7) + 0.08 * gN(p * 11.0) * fine); float joint = gLine(j, 0.06); c = mix(c, c * vec3(0.44, 0.52, 0.40), joint * (0.45 + 0.55 * fine)); rough = 0.8; } ` + EDGE,
     track: `{ float R = 0.92, f = fract(s / R) * R, id = gH(vec2(floor(s / R), 4.0)); c *= (0.92 + 0.12 * id) * (0.94 + 0.08 * gN(p * 9.0) * fine); c *= 1.0 - 0.34 * gLine(min(f, R - f), 0.04) * (0.4 + 0.6 * fine); rough = 0.7; } c *= 1.0 - 0.4 * gLine(abs(e - 0.02), 0.04);` },
-  asphalt: { line: 0xf0efe9, half: 0.62, mark: 0xb7bcc4, track: `{ float worn = gN(p * 2.2) * 0.6 + gN(p * 9.0) * 0.4; c *= 0.94 + 0.08 * gN(p * 1.3); if (worn < 0.20) discard; rough = 0.8; }` },
+  asphalt: { line: 0xf0efe9, half: 0.62, mark: 0xb7bcc4, track: `{ float worn = gN(p * 2.2) * 0.6 + gN(p * 9.0) * 0.4; c *= 0.94 + 0.08 * gN(p * 1.3); c *= 0.80 + 0.20 * smoothstep(0.12, 0.34, worn); rough = 0.8; }` },
   city: { line: 0xe0ac1e, half: 0.52, mark: 0xe8b524, square: true,
     track: `{ float B = 0.52, f = fract(s / B) * B; vec2 k = vec2(fract(s / B * 2.0) - 0.5, d * 7.2); float bar = smoothstep(0.34, 0.24, abs(fract(k.y) - 0.5)) * smoothstep(0.46, 0.38, abs(f / B - 0.5)); c *= 0.90 + 0.10 * gN(p * 1.2); c *= mix(1.0, 0.86 + 0.30 * bar, fine); c *= 1.0 - 0.35 * gLine(min(f, B - f), 0.02) * fine; rough = 0.6; }` },
   earth: { tint: 0xa98c62, line: 0xdcc296, half: 0.72, mark: 0xb7ae9e, ragged: 1.0, soft: 0.34,
