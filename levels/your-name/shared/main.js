@@ -27,6 +27,7 @@ import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
 import { makeTwins } from './engine/twins.js';
 import { Stream } from './engine/stream.js';
+import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
 import * as ui from './engine/ui.js';
@@ -56,7 +57,7 @@ const GOV = { on: !Q.has('fixed') && AT === null, i: 0, cap: 0, ts: [], good: 0,
 function resize() {
   const w = innerWidth, h = innerHeight, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
   const pr = Math.min(devicePixelRatio, want) * STEPS[GOV.i], out = phone ? Math.max(pr, Math.min(devicePixelRatio, most(4.8e6))) : pr;
-  if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) renderer.setSize(w, h, false);        // (setting it empties the screen: only when it changes)
+  if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) { renderer.setSize(w, h, false); still = 0; }        // (setting it empties the screen: only when it changes; and a kept picture is shown again at once)
   post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 // An even step looks smoother than a high average: a picture shown for one turn of the screen, then two, then one is felt as
@@ -273,7 +274,7 @@ async function load() {
   for (const _ of pack(world.root)) await breathe(); for (const _ of makeTwins(world.root)) await breathe();
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); for (const _ of rewind.take()) await breathe(); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
-  await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
+  await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
   set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
@@ -283,6 +284,6 @@ window.__review = {
   THREE, scene, camera: cam, renderer, post, world, music, frame, fall, home, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, open: OPEN, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
   beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = lineAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
-  run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, culler: () => culler, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },
+  run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, culler: () => culler, stream: () => stream, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },
 };
 load();

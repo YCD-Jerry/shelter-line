@@ -90,7 +90,7 @@ function burning(W, S, b0, b1, lake) {
 // the crossroads where the festival breaks up: all of them stand in the road with their heads back and their telephones up, only she runs
 function gazers(W, b0, b1) {
   const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(41), P = [];
-  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 4 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.2; }) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + 0.5 * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
+  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 3.3 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.35; }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 1 + Math.max(t.hw, t.hd)) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + 0.5 * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
   crowd(W, P, { seed: 12, wear: 'festival', do: ['photo', 'sky', 'photo', 'point', 'photo', 'sky'] }); posts(W, P);
 }
 
@@ -155,7 +155,7 @@ export const PLACES = [
     *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8, bay: [293, ON + 1] })); her(W, S.L, 282, ON + 1, { r: -4.6, back: -1, gain: 2.6, H: S.H }); } },
   // no light in any house: with every tap one comes on, and those who live there go up with her. The last piece of it is the steepest
   { id: 'hamlet', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON + 0.4, STEEP, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, ON + 9, STEEP, h ? [h] : [], 7); } },
-  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 9, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, STEEP + 1, TOWN + 6, h ? [h] : [], 9); } },
+  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, STEEP + 1, TOWN + 6, h ? [h] : [], 9); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],

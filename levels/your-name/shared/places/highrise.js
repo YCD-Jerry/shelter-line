@@ -15,6 +15,7 @@
 //     plants   [f, ...] the floors for machines (else one half way up and the last); comb: true, the uprights run on past the roof and end in the open
 //     share    how many windows go to one room (else half a floor belongs together); eyes: true, a window on every floor in the slanting corners
 //   T = { H, w, d, lamps: [[x, y, z], ...] }        H: the edge of its roof; lamps: where the red ones for aeroplanes sit
+//   k.on(...); facade(k, { kind, w, n, fh, g })     one such wall alone, for a house of another plan: on the side k was last told, its foot g metres up
 import { Skin, PLAIN, PANEL, LOUVRE, OFFICE } from './cityskin.js';
 import { rng } from 'models/core.js';
 
@@ -40,6 +41,8 @@ function sheer(k, K, l, y0, fh, f0, f1, rooms, slats, up = 0) {
     for (let i = 0; i < n * K.panes; i++) { const x = -w / 2 + floor(i / K.panes) * cw + pw / 2 + (i % K.panes + 0.5) * pane; k.pane(x, y(f) + sh, 0, pane, fh - sh - K.head, OFFICE, rooms(f, x / l + 0.5), K.tint); }
     if (K.panes > 1) for (let i = 0; i < n; i++) k.box((i + 0.5) * cw - w / 2, y(f) + sh, 0, 0.10, fh - sh - K.head, 0.16, K.trim, PLAIN, { ao: 0 }); }
 }
+
+export function facade(k, { kind = 'fins', w = 40, n = 10, fh = 4.8, g = 0, seed = 1, share = 4, plants = [], ...own } = {}) { const K = { cut: 0, ...KIND[kind], ...own }, first = 1 + seed * 311 % 2000, m = max(1, round(w / K.bay / share)); k.seed = seed * 3.7 % 90; sheer(k, K, w, g, fh, 0, n, (f, x) => first + f * 80 + min(m - 1, floor(x * m)), (f) => plants.includes(f)); }
 
 export function highrise(k, { w = 36, d = 36, n = 40, kind = 'fins', seed = 1, fh = 4.8, g = 14, steps = [], back = false, crown = 6.5, hall = true, ends = null, shaft = null, share = 0, eyes = false, plants = null, comb = false, ...own } = {}) {
   const K = { ...KIND[kind], ...own }, E = ends ? { ...KIND[ends.kind || kind], ...ends, corner: K.corner } : K, of = (j) => j === 1 || j === 2 ? E : K, r = rng(seed * 71 + 5), sides = [[0, 'd', 'w'], [PI / 2, 'w', 'd'], [-PI / 2, 'w', 'd'], [PI, 'd', 'w']], lamps = []; K.cut = E.cut = own.cut ?? min(K.corner * 0.72, 1.5); k.seed = seed * 3.7 % 90; k.dirt = 0.4;

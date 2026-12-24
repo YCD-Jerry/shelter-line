@@ -1,8 +1,7 @@
 // Where chapter 2 goes, in the beats of the chart (STORY.md). The places themselves stand in shared/places/; here is only
 // the order, the hour, and the red cord, which lies nowhere but on the way one has to go.
 import * as THREE from 'three';
-import { held, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
-import { posAt, P } from 'engine/path.js';
+import { held } from 'models/core.js';
 import { light } from 'places/lights.js';
 import { home } from './p_home.js';
 import { town } from 'places/town.js';
@@ -13,8 +12,6 @@ import { cafe } from 'places/cafe.js';
 import { cafelogs } from 'places/cafelogs.js';
 import { person } from 'places/folk.js';
 import { shinjuku } from 'places/shinjuku.js';
-import { crater } from 'places/crater.js';
-import { bottle } from 'places/cave.js';
 import { station, PLATFORM } from 'places/station.js';
 // who they are, seen from behind, at the moment the days change over: he where the line turns blue, she where it turns red
 import { mitsuha, taki } from 'places/duo.js';
@@ -23,8 +20,7 @@ import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { place } from './place.js';
 import { door } from 'places/door.js';
-import { ribbon } from 'places/cord.js';
-import { smooth, wave } from 'places/land.js';
+import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
