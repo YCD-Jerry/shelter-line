@@ -45,7 +45,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
 
   // clouds and far mountains go along with whoever walks here: they have no end
   const sea = cloudSea(760, { step: 6, high: 11, bowl: { x: c0.x - c0.dz * OFF, z: c0.z + c0.dx * OFF, dx: c0.dx, dz: c0.dz, wide: WIDE, long: LONG } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
-  const far = ranges(W, c0.x, c0.z, -8, B0);
+  const far = ranges(W, c0.x, c0.z, -8, B0, undefined, B1);
   W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 6; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
   // the bottom of the bowl: water in every hollow, the rock and its tree on dry ground in the middle

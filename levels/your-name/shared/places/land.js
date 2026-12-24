@@ -45,6 +45,16 @@ export function sheet(W, { x0, z0, w, d, step = 2, h = () => 0, tone, paint, mat
   G.computeVertexNormals(); const o = mesh(G, mat || groundMat(paint), 0, 0, 0, shadow); o.receiveShadow = true; o.name = name; W.add(o); return o;
 }
 // blades: a patch of lawn set out again and again where keep(x, z) says so (0: none, 1..: which kind), in the ground's own colour
+// The same ground in tiles, only where keep(x, z) says so: for a fine sheet along a long lane. What is out of the picture is not
+// drawn. The tiles share their corners and their normals, so no seam shows
+export function* tiles(W, { x0, z0, w, d, step = 1.15, n = 32, h, tone, mat, name = 'ground', keep = () => true }) {
+  const T = n * step, idx = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const c = new THREE.Color(), all = []; let made = 0;
+  for (let I = 0; I * T < w; I++) for (let J = 0; J * T < d; J++) { const X = x0 + I * T, Z = z0 + J * T; if (!keep(X + T / 2, Z + T / 2, T * 0.71)) continue;
+    const m = n + 3, Y = new Float32Array(m * m); for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) Y[i * m + j] = h(X + (i - 1) * step, Z + (j - 1) * step);
+    const V = [], N = [], C = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const k = (i + 1) * m + j + 1, x = X + i * step, z = Z + j * step, nx = Y[k - m] - Y[k + m], nz = Y[k - 1] - Y[k + 1], l = Math.hypot(nx, 2 * step, nz); V.push(x - X, Y[k], z - Z); N.push(nx / l, 2 * step / l, nz / l); (tone(x, z, c, Y[k]) || c).toArray(C, C.length); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); const o = mesh(g, mat, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, X, Z); all.push(o); if (++made % 4 === 0) yield; }
+  return all;
+}
 export function grass(W, src, { x0, z0, w, d, S = 3.5, keep, tone, h = () => 0, kinds = [[1.5, 1.6]], bright = 2.6, reach = 40, seed = 5, name = 'lawn' }) {
   const r = rng(seed), at = kinds.map(() => []), c = new THREE.Color(), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3();
   for (let x = x0; x < x0 + w; x += S) for (let z = z0; z < z0 + d; z += S) { const n = keep(x, z); if (n) at[Math.min(kinds.length, n) - 1].push([x + (r() - 0.5) * S * 0.3, z + (r() - 0.5) * S * 0.3]); }
@@ -69,6 +79,18 @@ export { rng, clamp, smooth, lerp, beatNear, posAt };
 // A place that keeps a clock of its own: it was laid out once, in steps from `base` on, and stands on any stretch of any song.
 //   const { W, midline, corners, posAt, B0, B1, t, raw } = own(world, b0, b1, base)
 // Inside, every beat is a step of that clock (B0 is `base`), what the world answers is too; t(u) is the real beat, raw the real world.
+// A midline that gives way: where a long straight stretch takes the line far from the middle, everything `from` metres out and
+// further is moved outwards there, so that a wall or a rail beside the lane keeps `room` metres from the way whatever the chart is
+export function yielding(L, posAt, B0, B1, { from = 7, room = 2.6, step = 0.25 } = {}) {
+  const n = Math.ceil((B1 - B0 + 8) / step), a = B0 - 4, out = [new Float32Array(n + 1), new Float32Array(n + 1)];
+  for (let i = 0; i <= n * 3; i++) { const p = posAt(a + i * step / 3), q = L.loc(p.x, p.z), s = q.r > 0 ? 1 : 0, k = Math.round((q.b - a) / step), need = Math.abs(q.r) + room - from; if (need > 0) for (let j = Math.max(0, k - 3); j <= Math.min(n, k + 3); j++) out[s][j] = Math.max(out[s][j], need); }
+  const soft = out.map(o => o.map((_, i) => { let v = 0, w = 0; for (let j = -5; j <= 5; j++) { const c = 6 - Math.abs(j); v += c * Math.max(...[-2, -1, 0, 1, 2].map(e => o[clamp(i + j + e, 0, n)])); w += c; } return v / w; }));
+  const by = (b, r) => { const o = soft[r > 0 ? 1 : 0], t = clamp((b - a) / step, 0, n - 0.001), i = Math.floor(t); return lerp(o[i], o[i + 1], t - i); };
+  const bank = (b, r) => L.bank(b, r + Math.sign(r) * by(b, r) * smooth(Math.abs(r) / from));
+  // (back from where a thing stands to where it would have stood: a few steps are near enough)
+  const loc = (x, z) => { const q = L.loc(x, z), e = by(q.b, q.r); if (e < 0.01) return q; let r = Math.abs(q.r) - e; for (let i = 0; i < 4; i++) r = Math.abs(q.r) - e * smooth(Math.max(0, r) / from); return { ...q, r: Math.sign(q.r) * Math.max(0, r) }; };
+  return { ...L, bank, loc, by };
+}
 export function own(raw, b0, b1, base) {
   const t = (u) => b0 + (u - base) * K, u = (b) => base + (b - b0) / K, B0 = base, B1 = u(b1), over = {
     raw, at: (b, f) => raw.at(t(b), () => f(b)), each: (f) => raw.each((b, ...q) => f(u(b), ...q)), onTap: (b, f) => raw.onTap(t(b), f.isObject3D ? f : () => f(b)), side: (b, f, r) => raw.side(t(b), f, r), group: (list, b, ...q) => raw.group(list, t(b), ...q) };
