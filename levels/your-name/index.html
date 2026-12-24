@@ -39,14 +39,14 @@ function go(n) {
   $('chapter').contentWindow.location.replace(`ch${n}/index.html${q ? '?' + q : ''}`);
 }
 function nav(on) {
-  $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; b.disabled = i + 1 > S.reached; if (i + 1 === now) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (i + 1 !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(i + 1); } }; return b; }));
+  $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; if (i + 1 === now) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (i + 1 !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(i + 1); } }; return b; }));
 }
 // what a chapter calls (shared/main.js)
 window.film = {
   ready() { const on = goOn; goOn = false; clearInterval(tick); $('wait').classList.remove('on'); $('door').classList.remove('on'); nav(true); $('chapter').contentWindow.focus(); return on && 'go'; },
-  title() { nav(true); }, playing() { nav(false); },
+  title() { nav(true); }, paused() { nav(true); }, playing() { nav(false); },
   next(canvas, got) {
-    if (got.auto) delete S.got[now]; else S.got[now] = got; store.set(S); goOn = !!got.auto; const last = now === SAY.names.length;
+    if (got.auto || got.part) delete S.got[now]; else S.got[now] = got;  store.set(S); goOn = !!got.auto; const last = now === SAY.names.length;
     if (last) { const all = Object.values(S.got); $('endSum').textContent = all.length < now ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
     canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1))); }, 'image/jpeg', 0.92);
   },
