@@ -35,6 +35,7 @@ import { MANNEQUIN } from 'places/mannequin.js';
 import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
+import { classroom, LESSON } from 'places/classroom.js';
 import { oldTorii } from 'places/oldgate.js';
 import { cords } from 'places/braids.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
@@ -93,6 +94,8 @@ const SHOW = {
     const o = put([[0, 'stand'], [2, 'walk'], [5, 'jog', { turns: 0.8, wind: [0, 0, -0.08] }], [12, 'sprint', { turns: 0.8, wind: [0, 0, -0.10] }], [19, 'idle', { over: 2 }]], a + 9, 0, -7, 0.785), f = o.position.clone();
     W.each((q) => { const m = o.userData.gone(q) * LIFE * Math.SQRT1_2; o.position.set(f.x + m, f.y, f.z + m); }); } })),
   crag: [['noon', 'grey', 11], ['gold', 'ochre', 14], ['hush', 'grey', 10], ['mist', 'dark', 16], ['twilight', 'brown', 12]].map(([l, stone, h], i) => ({ id: l + stone, len: 14, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 7, 0x6a7a4c); way(W, a - 2, b + 2, { kind: 'asphalt' }); const L = midline(a - 4, b + 4); crag(W, (u) => L.bank(u, -12.5), a - 4, b + 4, { h, stone, seed: i + 1 }); } })),
+  // the classroom: the line goes up the aisle by the windows at beats 2 to 4, the camera stands at the back
+  classroom: [{ id: 'classroom', len: 24, keys: [[0, ...LESSON]], *build(W, a) { const p = posAt(a + 3); yield* classroom(W, { x: p.x - 2.39 * 1.8, z: p.z }); } }],
   long: [{ id: 'long', len: 94, keys: [[0, ...light.festival]], build: (W, a, b) => town(W, a, b, { time: 'festival', lake: b - 6 }) }],
 };
 const list = SHOW[new URLSearchParams(location.search).get('show') || 'tokyo'] || SHOW.tokyo; let at = 0;
