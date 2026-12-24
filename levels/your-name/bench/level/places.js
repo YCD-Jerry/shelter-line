@@ -36,6 +36,7 @@ import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
 import { CLASS } from './people.js';
+import { maplewood, AUTUMN } from 'places/maplewood.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
@@ -70,6 +71,7 @@ const SHOW = {
   rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
   gone: [{ id: 'gone', len: 24, keys: [[0, ...light.mist]], build: (W, a, b) => gone(W, a, b) }],
   forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b, { clear: [a + 12, a + 20] }) }],
+  maples: [{ id: 'maples', len: 26, keys: [[0, ...AUTUMN]], build: (W, a, b) => maplewood(W, a, b, { arch: true, ...JSON.parse(new URLSearchParams(location.search).get('wood') || '{}') }) }],
   cave: [{ id: 'cave', len: 24, keys: [[0, ...light.cave]], build: (W, a, b) => cave(W, a, b, { bottles: a + 8 }) }],
   doors: ['paper', 'stone', 'train'].map((kind, i) => ({ id: kind, len: 12, keys: [[0, ...light[['morning', 'mist', 'evening'][i]]]], *build(W, a, b) { lawn(W, a + 6, [0x8a8a80, 0x5c7a4c, 0x8a90a0][i]); way(W, a, b, { kind: ['stone', 'earth', 'city'][i] }); door(W, { at: a + 6.5, kind, open: a + 5 }); } })),
   wet: [{ id: 'wet', len: 16, keys: [[0, ...light.mist]], build: (W, a, b) => rim(W, a, b, { rain: true }) }],
