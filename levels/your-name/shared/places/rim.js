@@ -136,7 +136,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
 
   // the bottom of the bowl: the water stands where the ground is lower, the rock and its tree on dry ground in the middle
   const C = L.bank(u(tree), OFF + 10), size = 2 * (SEG + WIDE) + 10, pond = water(2 * (WIDE - FOOT) + 22, size - 2 * FOOT + 12, { deep: 0x2a4a58, clear: 0.10, ripple: 0.015, name: 'crater pond', extra: 'c = mix(c, skMid, 0.35) * 1.12;' }); W.add(pond, cx, cz, { y: -DEEP - 0.15, ry: atan2(ax[0], ax[1]) });
-  const rock = shintai({ hour: wet ? 'rain' : 'brink' }); rock.scale.setScalar(0.8); W.add(rock, C.x, C.z, { y: H(C.x, C.z) - 0.4 }); yield;
+  const rock = shintai({ hour: wet ? 'rain' : 'brink', far: true }); rock.scale.setScalar(0.8); W.add(rock, C.x, C.z, { y: H(C.x, C.z) - 0.4 }); yield;
 
   // the edge: slabs heaped to both sides all along the crest, big ones below, smaller ones on them and in the gaps
   { const level = (x, z, k, most) => hypot(H(x + k, z) - H(x - k, z), H(x, z + k) - H(x, z - k)) / (2 * k) < most;

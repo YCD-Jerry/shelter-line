@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { mesh, canvasTex, once, held } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { water, shafts } from 'engine/skies.js';
-import { sheet, ring, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
+import { sheet, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
 import { farTree, farFir, ranges } from 'places/far.js';
 import { birds } from 'places/city.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 const DEEP = -30, RL = 118, S2 = Math.SQRT1_2, CU = 152, CV = -40;
@@ -57,9 +57,9 @@ export function* mist(W, B0, B1) {
     W.each((b, dt, t) => { if (b < B0 - 2 || b > B1 + 2) return; for (const [s, x, z, a] of L) { const d = 5 * Math.sin(t * 0.09 + a); s.position.x = x - d * S2; s.position.z = z + d * S2; } }); }
   // beams from the upper right, wide and rosy
   { const l = [[84, 4, 7], [100, 22, 5], [112, 40, 13], [96, -14, 4], [124, 62, 9]].map(([u, v, w]) => [...at(u, v), w, 74]), o = shafts(l, { colour: 0xffc4c0, op: 0.34, lean: [-0.62, 0.62] }); W.add(o, 0, 0, { y: DEEP + 2 }); }
-  // ---- the answers: a ring on the path and light things flying up out of the grass; when the eyes go up, birds over the lake
-  const air = motes(W, { colour: 0xffd6d0, seed: 6, size: 0.1, n: 190, op: 0.85, drift: [0.4, 0.1, 0.3] });
-  for (const q of corners(B0, B1 + 0.1)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffd0c0, power: 0.5 }); W.onTap(q.beat, () => { o.go(); const p = q.ahead(2.6); air.burst(p.x, 0.5, p.z, 16); }); }
+  // ---- the answers: the path ahead lights up; when the eyes go up, birds over the lake
+  const lit = stretch(W, B0, B1 + 0.1, { colour: 0xffeadc, power: 0.75, half: 0.55 });
+  for (const q of corners(B0, B1 + 0.1)) { W.onTap(q.beat, () => { lit.go(q); }); }
   for (const [u, v, n, d] of [[92, -34, 16, 0.2], [100, -20, 12, 0.5]]) { const [x, z] = at(u, v), b = birds(W, x, z, { n, colour: 0x2a2640, seed: n, y: DEEP + 5 }); b.scale.setScalar(2.2); W.at(LOOK + d, () => b.fly()); }
   yield;
 }

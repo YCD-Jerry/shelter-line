@@ -17,12 +17,12 @@ import { groundMat, PAINT } from 'engine/ground.js';
 import { water, shafts } from 'engine/skies.js';
 import { START, yAt, lineAt } from 'engine/path.js';
 import { focusAt, poseAt, heroPose } from 'engine/camera.js';
-import { midline, corners, sheet, ring, wave, rng, smooth, posAt, PI, TAU, S2 } from 'places/land.js';
+import { midline, corners, sheet, wave, rng, smooth, posAt, PI, TAU, S2 } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { TATAMI, doors, wallLeaves, paintedWall, futon, dresser, foldingScreen, robeRack } from 'places/house.js';
 import { ribbon } from 'places/cord.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { stand as marudai } from './m_stand.js';
 import { schoolBag, uniform, comb } from './m_things.js';
@@ -81,10 +81,11 @@ export function* home(W, b0, b1, { stand = null, look = null, rooms = [], seed =
   { const az = [], bu = [], T = [[], []]; for (let i = 0; i < 28; i++) { const u = (r() - 0.5) * 60, q = L.bank(E1 + 1 + r() * 2.2 + Math.abs(u) * 0.02, u), p = [q.x, H(q.x, q.z) - 0.05, q.z, r() * TAU, 0.9 + r() * 0.8]; if (W.gap(q.x, q.z) > 3) (r() < 0.45 ? az : bu).push(p); } for (let i = 0; i < 90; i++) { const u = (r() < 0.6 ? -1 : 1) * (7 + 60 * r()), q = L.bank(E1 + 4.5 + r() * 10, u); if (W.gap(q.x, q.z) > 5) T[i % 2].push([q.x, H(q.x, q.z) - 0.4, q.z, r() * TAU, 0.8 + r() * 0.7]); } W.many(M.makeAzalea({ seed: 2 }), az); W.many(M.makeBush({ seed: 5 }), bu); W.many(paintedTree('broad', 3, 9), T[0], { shadow: false }); W.many(paintedTree('cedar', 1, 10), T[1], { shadow: false }); } yield;
 
   // ---- a tap: the pair of doors beside the next bend slides apart and the light falls in on the mats
-  const air = motes(W, { colour: 0xffe6b8, seed: 2, size: 0.07, n: 220, op: 0.9, drift: [0.06, 0.05, -0.05] }), free = new Set(pairs);
-  const part = (p, q, k = 0.6) => { const m = new THREE.MeshBasicMaterial({ map: shine(), color: 0xffdc9c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), g = new THREE.PlaneGeometry(2.6, 11).rotateX(-PI / 2).translate(0, 0.05, 5.6), l = mesh(g, m, 0, 0, 0, false), st = held({ k: 0 }); l.name = 'light on the mats'; W.add(l, p.x, p.z, { ry: p.ry + (Math.cos(p.ry) * (q.x - p.x) + Math.sin(p.ry) * (q.z - p.z) < 0 ? PI : 0) }); return () => { p.o.userData.react(); tween(0.8, t => { st.k = ease.out(t); m.opacity = k * st.k; l.scale.x = 0.1 + 0.9 * st.k; }); air.burst(p.x, 0.8, p.z, 14); }; };
+  const free = new Set(pairs);
+  const part = (p, q, k = 0.6) => { const m = new THREE.MeshBasicMaterial({ map: shine(), color: 0xffdc9c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), g = new THREE.PlaneGeometry(2.6, 11).rotateX(-PI / 2).translate(0, 0.05, 5.6), l = mesh(g, m, 0, 0, 0, false), st = held({ k: 0 }); l.name = 'light on the mats'; W.add(l, p.x, p.z, { ry: p.ry + (Math.cos(p.ry) * (q.x - p.x) + Math.sin(p.ry) * (q.z - p.z) < 0 ? PI : 0) }); return () => { p.o.userData.react(); tween(0.8, t => { st.k = ease.out(t); m.opacity = k * st.k; l.scale.x = 0.1 + 0.9 * st.k; }); }; };
   if (look) for (const p of pairs) if (p.b > look[0] - 0.5 && p.b < look[1] + 0.5) { free.delete(p); W.at(Math.max(b0 + 0.5, p.b - 2.6), part(p, posAt(p.b), 0.35)); }
-  for (const q of corners(b0, b1 + 0.5)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffe2ac, power: 0.3 }), d = [...free].map(p => [Math.abs(p.b - q.beat - 1.3), p]).sort((a, b) => a[0] - b[0])[0]; let hit = null; if (d && d[0] < 1.2) { free.delete(d[1]); hit = part(d[1], q); } W.onTap(q.beat, () => { o.go(); if (hit) hit(); }); } yield;
+  const lit = stretch(W, b0, b1 + 0.5, { colour: 0xfff0c8, power: 0.7 });
+  for (const q of corners(b0, b1 + 0.5)) { const d = [...free].map(p => [Math.abs(p.b - q.beat - 1.3), p]).sort((a, b) => a[0] - b[0])[0]; let hit = null; if (d && d[0] < 1.2) { free.delete(d[1]); hit = part(d[1], q); } W.onTap(q.beat, () => { lit.go(q); if (hit) hit(); }); } yield;
 
   // ---- where somebody lives: things along both walls, close together, the middle free
   const face = (b) => L.bank(b, 0).ry, set = (list, b, s, ry) => W.group(list, 0, 0, 0, { spot: L.bank(b, s), ry: face(b) + ry, room: 0.6, reach: 4, maybe: true }), IN = -PI / 2;

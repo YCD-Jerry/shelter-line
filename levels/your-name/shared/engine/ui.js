@@ -28,8 +28,17 @@ export function init(calls, music) {
   const setLat = range('lat', Math.round(music.latency * 1000), (v) => music.setLatency(v), ' ms');
   songPick(music);
   measure(music, (ms) => { music.setLatency(ms); setLat(ms); });
-  title();
+  seeks(); title();
 }
+// where to begin (page.js SEEK): moved by hand it only counts, let go it goes there (on.jump(pct) says where it came down)
+let seekAt = () => {};
+function seeks() {
+  const L = [...document.querySelectorAll('.seek')], put = (v) => { for (const e of L) { const i = e.querySelector('input'); i.value = v; i.style.setProperty('--p', i.value / 99); say(e); } }, say = (e) => { const i = e.querySelector('input'); e.querySelector('span').textContent = t(e.closest('#pause') ? 'goFrom' : 'from', { p: i.value }); i.setAttribute('aria-valuetext', i.value + '%'); };
+  for (const e of L) { const i = e.querySelector('input'), b = e.querySelector('button'); i.oninput = () => { i.style.setProperty('--p', i.value / 99); say(e); }; i.onchange = () => { i.blur(); put(on.jump(+i.value)); }; b.onclick = (q) => { q.stopPropagation(); b.blur(); b.hidden = true; put(on.jump(load('stopped', 0))); }; }
+  seekAt = (v) => { put(Math.min(99, v)); const s = load('stopped', 0); for (const e of L) { const b = e.querySelector('button'); b.hidden = !!e.closest('#pause') || s < 2 || v > 0; b.textContent = t('lastly', { p: s }); } };
+}
+// how far this run has come, for the next time the page is opened
+export const stopped = (pct) => save('stopped', pct >= 99 ? 0 : pct);
 // auto play on, off or at another speed, at any moment
 let markAuto = () => {};
 export function setAuto(v) { SET.auto = v; save('auto', v); markAuto(); on.auto(); }
@@ -53,16 +62,16 @@ function run(e, pct, got, grow = false) {
 export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; if (k >= 1) $('title').classList.add('ready'); }
 export function show(name) {
   if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
-  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') title(); songSay();
+  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); seekAt(on.where ? on.where() : 0); } songSay();
 }
 export const at = () => now;
 // r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
 export function card(r) {
   $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.auto && r.end ? t('demoDone') : r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
-  const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
+  const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto && !r.jump) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
 }
-export const pauseAt = (pct) => { $('pWhere').textContent = pct + '%'; };
+export const pauseAt = (pct) => { $('pWhere').textContent = pct + '%'; seekAt(pct); };
 
 // the sound's delay, measured: eight clicks, a tap on each; the middle one of how late the taps were
 function measure(music, done) {
