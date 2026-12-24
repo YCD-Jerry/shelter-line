@@ -5,7 +5,8 @@
 // stone, and the crown, wider than it is high, reaches far out on the left and hangs down on the right nearly to the grass.
 //
 //   shintai({ hour })     hour: 'summer' (green)   'autumn' (gone to bronze and gold)   'rain' (dark, blue-green)
-//             light: true   a quarter of the triangles, for its image in the water (engine/mirror.js) or for far away
+//             light: true   a quarter of the triangles, for its image in the water (engine/mirror.js)
+//             far: true     as one sees it from the edge of the bowl (rim.js): small, low, darker than the grass
 //
 // Built in its own directions, u to the right, y up, v toward whoever comes along the way (+x +z), and turned at the end.
 // The numbers are read off the still: 54 of its (four times enlarged) points are a metre, so the tree is 20 m high and 32 wide.
@@ -111,9 +112,11 @@ const BARK = () => once('shintaibark', () => asRock(barkMat(0xb9b2a0).clone()));
 const LEAF = { brink: [0x27401f, 0x213820, 0x334d27, 0x44562c], summer: [0x5e7d55, 0x4e6e50, 0x708c5e, 0x86996c], autumn: [0xa67c30, 0x8a5a2a, 0xc79638, 0xd6b04c], rain: [0x7c9a8c, 0x6b8c84, 0x8ea996, 0xa2b69c] };
 
 
-export function shintai({ hour = 'summer', light = false } = {}) {
-  const g = new THREE.Group(), t = new THREE.Group(); g.name = 'rock with the tree'; t.rotation.y = -0.75 * PI; g.add(t);
-  const s = mesh(rock(light), BROKEN()), T = tree(light), w = mesh(T.wood, BARK()), l = mesh(T.leaves, leafMat(LEAF[hour] || LEAF.summer, 'fine', { seed: 3, wind: [0.07, 20] })); s.name = 'split rock'; w.name = 'old wood'; l.name = 'crown'; t.add(s, w, l); thrift(l, T.shade); return g;
+// from the edge of the bowl (rim.js) it is a small low clump on its stone, half as high as it is wide, the light on one side of it
+const AFAR = { brink: [0x48744e, 0x3a6246, 0x568452, 0x66925a], rain: [0x35564a, 0x2c4a42, 0x416454, 0x4c6e5a] };
+export function shintai({ hour = 'summer', light = false, far = false } = {}) {
+  const g = new THREE.Group(), t = new THREE.Group(); g.name = 'rock with the tree'; t.rotation.y = -0.75 * PI; g.add(t); if (far) { light = true; t.scale.set(0.86, 0.56, 0.86); }
+  const s = mesh(rock(light), BROKEN()), T = tree(light), w = mesh(T.wood, BARK()), l = mesh(T.leaves, leafMat((far && AFAR[hour]) || LEAF[hour] || LEAF.summer, 'fine', { seed: 3, wind: [0.07, 20] })); s.name = 'split rock'; w.name = 'old wood'; l.name = 'crown'; t.add(s, w, l); thrift(l, T.shade); return g;
 }
 // several shapes with corners of their own made one
 function join(L) { const P = [], N = [], C = [], I = []; for (const g of L) { const b = P.length / 3; for (const [k, o] of [['position', P], ['normal', N], ['color', C]]) { const a = g.attributes[k]; for (let i = 0; i < a.count; i++) o.push(a.getX(i), a.getY(i), a.getZ(i)); } for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }
