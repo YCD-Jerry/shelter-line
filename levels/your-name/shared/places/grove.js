@@ -6,6 +6,7 @@
 //   const air = country(W, { floor: -74 });                       the light and the air of a landscape, shared by all that stands in it
 //   const wood = new Wood(); wood.add(kind, x, y, z, height, colour, { nx, nz, sun, sky });      CEDAR + 0..3, BROAD + 0..4, PINE
 //   W.add(wood.group(air), 0, 0);                                 in tiles, each drawn only when it is in the picture
+//   aired(material, air), inThisAir(object, air)                  whatever else stands in that landscape, in the same air
 //
 // For whatever stands more than some thirty metres away. Nearer than that use a real tree (models/plants.js, places/canopy.js).
 import * as THREE from 'three';
@@ -15,7 +16,7 @@ import { SKY } from '../engine/skies.js';
 export const CEDAR = 0, BROAD = 4, PINE = 9;
 // ---------------------------------------------------------------- the pictures
 const CELL = 256, WIDE = 2048, TALL = 768, COLS = [0, 128, 256, 384, 512, 768, 1024, 1280, 1536, 1792, 2048];
-const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+export const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
 // Smaller and smaller copies, made cell by cell: no tree runs into its neighbour, and none gets thinner the further off it is
 // (each copy keeps as much leaf as the first one has). Colours are weighed by how much leaf there is
 function copies(im, solid) {
@@ -36,26 +37,42 @@ const TREES = typeof window === 'undefined' ? [null, null] : await Promise.all([
 // lights last; it lies thicker in the valleys than on the crests, so that ridge stands before ridge. It never closes: `most` is
 // how much of a thing it may take at the very end of the picture
 //   clear   metres that stay quite clear       reach   metres after that until two thirds are taken        most   0..1
-//   floor   the height of the valley floors    deep    how many metres up from there the thicker air lies
+//   floor   the height of the valley floors    deep    how many metres up from there the thicker air lies      mist    how much thicker it is
 //   shade   0..1 how dark the clouds' shadows on the land are
 //   turn    radians: the light may come a little more from the side than the sun is drawn, or every slope that faces us lies in shade
-export const AIR = /* glsl */`
-uniform vec3 hlSun, hlSunC, hlSky, hlLow, hlHor, hlMid, uLkShade; uniform vec4 hlAir, hlVal; uniform float hlT, uLkLift, uLkMoon;
-float hlH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
-float hlN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hlH(i), hlH(i + vec2(1.0, 0.0)), f.x), mix(hlH(i + vec2(0.0, 1.0)), hlH(i + vec2(1.0, 1.0)), f.x), f.y); }
-// the shadows of clouds: they belong to the land and drift over it (p: metres on the land)
-float hlCloud(vec2 p) { p = p * 0.0072 + vec2(hlT * 0.010, hlT * 0.006) + 40.0; float n = hlN(p) * 0.62 + hlN(p * 2.7 + 7.1) * 0.28 + hlN(p * 6.1 + 3.3) * 0.10; return 1.0 - hlVal.z * smoothstep(0.49, 0.60, n); }
+const HAZE = /* glsl */`
+uniform vec3 hlSun, hlSunC, hlHor, hlMid; uniform vec4 hlAir, hlVal;
 vec3 hlFar(vec3 c, vec3 w) {
-  vec3 v = w - cameraPosition; float d = length(v), low = exp(-max(w.y - hlVal.x, 0.0) / hlVal.y), t = max(d - hlAir.x, 0.0) / hlAir.y * (0.72 + 0.95 * low * smoothstep(120.0, 520.0, d));
+  vec3 v = w - cameraPosition; float d = length(v), low = exp(-max(w.y - hlVal.x, 0.0) / hlVal.y), t = max(d - hlAir.x, 0.0) / hlAir.y * (0.72 + hlVal.w * low * smoothstep(120.0, 520.0, d));
   vec3 k = hlAir.z * (1.0 - exp(-t * vec3(1.28, 1.0, 0.90)));                 // (the red goes first)
   float s = max(dot(v / d, hlSun), 0.0); vec3 a = mix(hlMid * vec3(0.92, 1.0, 1.08), hlHor, clamp(0.16 + 0.42 * t, 0.0, 1.0)); a += hlSunC * 0.05 * s * s * s;
   return mix(c, a, k);
 }`;
-export function country(W, { clear = 90, reach = 570, most = 0.83, floor = -74, deep = 26, shade = 0.5, turn = 0 } = {}) {
-  const u = { hlSun: { value: new THREE.Vector3(0.5, 0.6, 0.6) }, hlSunC: { value: new THREE.Color(1, 1, 1) }, hlSky: { value: new THREE.Color(0.2, 0.25, 0.3) }, hlLow: { value: new THREE.Color(0.1, 0.12, 0.1) }, hlHor: SKY.hor, hlMid: SKY.mid, hlZen: SKY.zen, hlAir: { value: new THREE.Vector4(clear, reach, most, 0) }, hlVal: { value: new THREE.Vector4(floor, deep, shade, 0) }, hlT: LOOK.uLkT, uLkShade: LOOK.uLkShade, uLkLift: LOOK.uLkLift, uLkMoon: LOOK.uLkMoon };
+export const AIR = HAZE + /* glsl */`
+uniform vec3 hlSky, hlLow, uLkShade; uniform float hlT, uLkLift, uLkMoon;
+float hlH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float hlN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hlH(i), hlH(i + vec2(1.0, 0.0)), f.x), mix(hlH(i + vec2(0.0, 1.0)), hlH(i + vec2(1.0, 1.0)), f.x), f.y); }
+// the shadows of clouds: they belong to the land and drift over it (p: metres on the land)
+float hlCloud(vec2 p) { p = p * 0.0072 + vec2(hlT * 0.010, hlT * 0.006) + 40.0; float n = hlN(p) * 0.62 + hlN(p * 2.7 + 7.1) * 0.28 + hlN(p * 6.1 + 3.3) * 0.10; return 1.0 - hlVal.z * smoothstep(0.49, 0.60, n); }`;
+export function country(W, { clear = 90, reach = 570, most = 0.83, floor = -74, deep = 26, mist = 0.5, shade = 0.5, turn = 0 } = {}) {
+  const u = { hlSun: { value: new THREE.Vector3(0.5, 0.6, 0.6) }, hlSunC: { value: new THREE.Color(1, 1, 1) }, hlSky: { value: new THREE.Color(0.2, 0.25, 0.3) }, hlLow: { value: new THREE.Color(0.1, 0.12, 0.1) }, hlHor: SKY.hor, hlMid: SKY.mid, hlZen: SKY.zen, hlAir: { value: new THREE.Vector4(clear, reach, most, 0) }, hlVal: { value: new THREE.Vector4(floor, deep, shade, mist) }, hlT: LOOK.uLkT, uLkShade: LOOK.uLkShade, uLkLift: LOOK.uLkLift, uLkMoon: LOOK.uLkMoon };
   const ct = Math.cos(turn), st = Math.sin(turn); W.before(() => { const s = W.sun, h = W.hemi; const d = u.hlSun.value.copy(s.position).sub(s.target.position).normalize(), x = d.x * ct - d.z * st; d.z = d.x * st + d.z * ct; d.x = x; u.hlSunC.value.copy(s.color).multiplyScalar(s.intensity / Math.PI); u.hlSky.value.copy(h.color).multiplyScalar(h.intensity / Math.PI); u.hlLow.value.copy(h.groundColor).multiplyScalar(h.intensity / Math.PI); });
   return u;
 }
+// a material of three's own (a ground, a road, a house that somebody else painted) in this air instead of the scene's fog
+export function aired(m, air) {
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null; m.fog = false;      // (the default key is the hook's own source: taken before the hook changes)
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); Object.assign(s.uniforms, air); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAirW;').replace('#include <project_vertex>', `#include <project_vertex>
+    #ifdef USE_INSTANCING
+    vAirW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+    #else
+    vAirW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+    #endif`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAirW;\n' + HAZE).replace('#include <fog_fragment>', 'gl_FragColor.rgb = hlFar(gl_FragColor.rgb, vAirW);'); };
+  m.customProgramCacheKey = function () { return (base ?? key.call(this)) + ' aired'; }; return m;
+}
+// a whole object: each of its materials is copied once for this air
+const COPIES = new WeakMap();
+export const inThisAir = (o, air) => { let m = COPIES.get(air); if (!m) COPIES.set(air, m = new Map()); const one = (q) => { if (!q.isMeshStandardMaterial) return q; let c = m.get(q); if (!c) { c = q.clone(); c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; m.set(q, c = aired(c, air)); } return c; }; o.traverse(q => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(one) : one(q.material); }); return o; };
 
 // ---------------------------------------------------------------- the trees
 const V = /* glsl */`#include <common>
@@ -88,7 +105,7 @@ void main() {
   // the light falls in shapes, as one would paint it: shade, light, and on the lightest leaves a third tone
   float k = (nl * 0.85 + 0.30) * (0.20 + 1.10 * sky) + 0.55 * (tone - 0.52), k1 = smoothstep(0.20, 0.44, k) * reach, k2 = smoothstep(0.55, 0.88, k) * reach;
   vec3 mid = vC, dark = vC * vec3(0.60, 0.84, 1.10), lite = vC * vec3(1.46, 1.38, 0.82) + vec3(0.016, 0.022, 0.0);
-  vec3 amb = (mix(hlLow, hlSky, 0.5 + 0.5 * n.y) + uLkLift * 0.55) * (0.42 + 0.95 * sky) * (0.50 + 0.72 * vG.z) * uLkShade;
+  vec3 amb = (mix(hlLow, hlSky, 0.5 + 0.5 * n.y) + uLkLift * 0.55) * (0.78 + 0.86 * sky) * (0.76 + 0.60 * vG.z) * uLkShade;
   vec3 c = mix(dark, mid, 0.35 + 0.5 * k1) * amb * (0.75 + 0.5 * tone) + mix(mid, lite, k2) * hlSunC * k1 * (0.62 + 0.62 * k2) * (0.80 + 0.40 * tone);
   // against the sun the thin edges of a crown are lit through
   float back = max(dot(-vZ, hlSun), 0.0); c += lite * vec3(1.15, 1.10, 0.5) * hlSunC * back * back * thin * thin * smoothstep(0.30, 0.85, sky) * reach * 0.55;
