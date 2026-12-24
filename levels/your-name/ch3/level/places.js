@@ -17,7 +17,7 @@ import { pale, PALE } from './pale.js';
 import { lakeroad } from './road.js';
 import { rides } from './bike.js';
 import { shards } from './shards.js';
-import { cracked, herPalm } from './hand.js';
+import { cracked } from './hand.js';
 import { alone } from './alone.js';
 import { lakeside } from './lakeside.js';
 import { square } from './square.js';
@@ -29,7 +29,8 @@ import { strike } from './strike.js';
 import { runs } from './runner.js';
 import { night } from './sky.js';
 import { hard, thin, both } from './vista.js';
-import { SPLIT, FALL, UP, FROM, STRIKE, BLANK, WAKE } from './level.js';
+import { inhand } from './inhand.js';
+import { SPLIT, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, WAKE } from './level.js';
 
 const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 190, BEND = 228, LAKE = 262, ON = 312, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake, round the bend; where she falls; on; the town in the dark; its hall
 
@@ -48,6 +49,7 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e, cum: 0.35, high: 0.2 }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
   DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e, cum: 0.3 }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
   STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a, cum: 0, high: 0.34 }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92 }),    // the lake: cold, green
+  NEAR = [{ ...STILL[0], sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
   LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, cum: 0.5 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
   CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c, cum: 0.1, high: 0.1 }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
   TWOFOLD = hour(NIGHT, { zen: 0x0a1224, mid: 0x16243c, hor: 0x5a4858, lit: 0x74606c, sh: 0x1e2a40, cum: 0, high: 0.4 }, { air: 0x242a40, top: 0x0c1426, sky: 0x6c94d4, ground: 0x3a3040, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xf08068, k: 1.6, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
@@ -114,7 +116,11 @@ export const PLACES = [
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER]], *build(W) { aim(OUT, yield* lakeroad(W, OUT, BEND, { lake: 1, wall: false, town: -1e9, folk: [OUT + 1, BEND], seed: 11, at: { round: 57 } })); } },
   { id: 'bend', from: BEND, keys: [[BEND, ...DEEP]], *build(W) { aim(BEND, yield* lakeroad(W, BEND, LAKE, { lake: 1, wall: false, town: -1e9, folk: [BEND + 1, LAKE - 8], seed: 14, at: { round: 90 } })); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
-    *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, ON, { at: { round: 128 } })); cracked(W, FALL + 0.4); herPalm(W, { from: FALL + 0.9, to: UP - 0.7, seen: 270.4 }); runs(W, S.L, 284, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
+    *build(W) { aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4); } },
+  // nothing but her hand on the broken road; the line runs into it
+  { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },
+  { id: 'again', from: AWAY, keys: [[AWAY, ...STILL]],
+    *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8 })); runs(W, S.L, 282, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'on', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = aim(ON, yield* lakeroad(W, ON, TOWN, { lake: 1, wall: false, town: -1e9, seed: 17, at: { round: 170 } })); runs(W, S.L, ON + 2, ON + 22, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
