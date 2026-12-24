@@ -26,6 +26,7 @@ const SHOW = {
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
   fall: [{ id: 'fall', len: 30, keys: [[0, ...light.festival]], *build(W, a, b) { yield* town(W, a, b, { time: 'festival', out: 'already', people: false }); fall(W, { from: a + 6, pierce: a + 11, lake: a + 15, hit: a + 19, to: a + 21 }); } }],
+  pond: [{ id: 'pond', len: 26, keys: [[0, ...light.mist]], build: (W, a, b) => crater(W, a, b, { time: 'rain', pond: 48, lush: 0.6 }) }],
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
   autumn: [{ id: 'autumn', len: 18, keys: [[0, ...light.gold]], build: (W, a, b) => crater(W, a, b, { time: 'autumn' }) }],
   cut: [{ id: 'cut', len: 34, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: a + 10, hall: a + 24 }); W.at(a + 22, () => T.hall.userData.open()); } }],

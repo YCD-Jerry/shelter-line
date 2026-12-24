@@ -3,6 +3,7 @@
 //
 //   yield* crater(W, b0, b1, { time: 'noon' })    noon: clear    rain: everything near and blue-green, the tree upside down in the water    dusk    autumn: the woods on the walls red and yellow, the grass gone to straw, silver grass by the water (with light.gold)
 //     brook   how many steps in the water first crosses the way (5)      mouth  the beat at which the line stands before the dark way in under the rock: put door(W, { at: mouth, kind: 'stone' }) there, and the tree rises right behind it (true: only that the way ends at the rock)
+//   pond: how far the still water round the rock reaches (metres, 27; 48 holds the whole tree upside down)     lush: 1 all the grass, 0.6 less of it further off
 //   Gives back { C, pool(x, z), H(x, z) }: where the rock is, how far from the water, how high the ground
 import * as THREE from 'three';
 import { swardMat } from './sward.js';
@@ -18,13 +19,13 @@ import { reflects } from '../engine/mirror.js';
 import { way } from './way.js';
 import { motes, rain } from './air.js';
 
-export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth = false } = {}) {
+export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth = false, pond = 27, lush = 1 } = {}) {
   const { W, midline, corners, posAt, B0, B1, t, every } = own(world, b0, b1, 72), wet = time === 'rain', fall = time === 'autumn', HOUR = wet ? 'rain' : fall ? 'autumn' : 'summer';
   const r = rng(72), L = midline(B0, B1, { w: 4 }), HOP = posAt(B0 + over), GATE = typeof mouth === 'number' ? posAt(B0 + (mouth - b0) * (B1 - B0) / (b1 - b0)) : null, ON = GATE && posAt(B0 + (mouth - b0) * (B1 - B0) / (b1 - b0) - 0.05).x < GATE.x - 0.01, C = GATE ? { x: GATE.x + (ON ? 9.2 : 1), z: GATE.z + (ON ? 1 : 9.2) } : L.bank(B1 + 1.7, 2), F = Math.max(1, (B1 - B0) / 15), m0 = L.mid((B0 + B1) / 2 + 3);        // (F: a longer stay, a wider bowl)
   const far = (x, z) => (Math.hypot(x - m0.x, z - m0.z) + 9 * (wave(x, z, 0.045, 3) - 0.5)) / F + 8;
   // the brook runs across under the jump and widens into still water on both sides; round the rock lies a whole pond: the tree stands in the middle of water, and the way goes over to it on a strip of grass
   const brook = (x, z) => { const u = (x - HOP.x) * Math.SQRT1_2 - (z - HOP.z) * Math.SQRT1_2, v = (x - HOP.x + z - HOP.z) * Math.SQRT1_2 + 2.2 * Math.sin(u * 0.09) + 1.1 * Math.sin(u * 0.23 + 1), w = 1.6 + 7 * smooth((Math.abs(u) - 10) / 22) * (0.7 + 0.3 * Math.sin(u * 0.13)); return Math.abs(v) - w; };
-  const pool = (x, z) => Math.min(brook(x, z), Math.max(Math.abs(Math.hypot(x - C.x, z - C.z) - 17.5) - 9.5 - 4 * wave(x, z, 0.1, 2), GATE ? 8.5 - Math.hypot(x - GATE.x, z - GATE.z) : -99));
+  const pool = (x, z) => Math.min(brook(x, z), Math.max(Math.abs(Math.hypot(x - C.x, z - C.z) - (8 + pond) / 2) - (pond - 8) / 2 - 4 * wave(x, z, 0.1, 2), GATE ? 8.5 - Math.hypot(x - GATE.x, z - GATE.z) : -99));
   const Hq = (x, z) => { const q = L.loc(x, z), d = far(x, z), gap = q.b < B0 + 7 ? smooth((q.d - 12 - 5 * wave(x, z, 0.2, 1)) / 40) : 1, wall = (0.30 * smooth((d - 56) / 30) + 0.42 * smooth((d - 72) / 26) + 0.28 * smooth((d - 91) / 7)) * 36 * gap * (0.9 + 0.2 * wave(x, z, 0.06, 1)), back = -50 * smooth((d - 104) / 40) * gap, rough = smooth((d - 68) / 16) * (1 - smooth((d - 118) / 20)) * gap * (3.4 * (Math.abs(wave(x, z, 0.115, 5) - 0.5) * 2 - 0.35) + 2.2 * (wave(x, z, 0.33, 2) - 0.5));
     const p = pool(x, z), roll = q.d > 7 ? 1.3 * (wave(x, z, 0.13, 7) - 0.4) * smooth((q.d - 7) / 12) : 0; return wall + back + rough + roll * clamp(p / 5) - 0.9 * (1 - smooth((p + 0.9) / 1.8)); };
   const d2 = (x, z) => { const q = L.loc(x, z); return far(x, z) - 400 * (q.b < B0 + 6 && q.d < 30 ? 1 : 0); };        // (how far out on the wall: the last step up to the rim is bare rock all the way round)
@@ -43,7 +44,7 @@ export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth =
 
   // ---- grass, long away from the way; flowers in drifts of one colour
   const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]);
-  grass(W, src, { x0: m0.x - 95 * F, z0: m0.z - 95 * F, w: 190 * F, d: 190 * F, tone, h: Hq, kinds: [[1.5, 0.7], [1.5, 1.7], [1.5, 2.3]], keep: (x, z) => { const q = L.loc(x, z); if (W.gap(x, z) < 1.8 || q.b < B0 - 3 || pool(x, z) < 1.2 || q.d > 27) return 0; return q.d < 4.6 ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); }, bright: 2.7 }); yield;
+  grass(W, src, { x0: m0.x - 95 * F, z0: m0.z - 95 * F, w: 190 * F, d: 190 * F, tone, h: Hq, kinds: [[1.5, 0.7], [1.5, 1.7], [1.5, 2.3]], keep: (x, z) => { const q = L.loc(x, z); if (W.gap(x, z) < 1.8 || q.b < B0 - 3 || pool(x, z) < 1.2 || q.d > 27 || (lush < 1 && q.d > 4.6 && (Math.abs(Math.sin(x * 12.99 + z * 78.23) * 437.5) % 1) > lush)) return 0; return q.d < 4.6 ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); }, bright: 2.7 }); yield;
   const beds = []; for (const [b, s, n, w] of every([[1.4, 9, 26, 3.4], [3, -8.5, 30, 3.6], [7.6, 9.5, 34, 4], [9.2, -9, 30, 3.6], [12.4, 10, 30, 3.8], [13.6, -9.5, 24, 3.2]].map(([u, ...q]) => [B0 + u, ...q]), 15, 0)) for (let i = 0; i < n; i++) { const a = i * 2.4, R = w * Math.sqrt(i / n), c = L.bank(b, s), x = c.x + Math.cos(a) * R * 1.5, z = c.z + Math.sin(a) * R; if (W.gap(x, z) > 1.8 && pool(x, z) > 1.4) beds.push([x, Hq(x, z), z, a, 1.2 + r() * 0.5]); }
   W.many(M.makeFlowers({ kind: fall ? 'cosmos' : 'daisy', seed: 3, count: 4, open: true }), beds, { shadow: false }); yield;
   for (const [b, s, z] of every([[0.6, -12, 2.2], [1.2, 12.5, 2.6], [4, 13, 1.4], [6.4, -11, 1.8], [8, 13.5, 1.2], [10.6, -12, 2], [12, 14, 1.5], [14.4, -11.5, 1.3]].map(([u, ...q]) => [B0 + u, ...q]), 15, 0)) for (let i = 0; i < 3; i++) { const q = L.bank(b + (r() - 0.5) * 0.9, s + (r() - 0.5) * 4), k = i ? z * 0.4 : z, y = Hq(q.x, q.z); if (W.gap(q.x, q.z) > 1.4 + k && W.clear(q.x, q.z, { hw: k, H: k * 1.6, y })) W.add(makeBoulder({ size: k, lies: 'moss', seed: 1 + Math.floor(r() * 5) }), q.x, q.z, { y: y - 0.2 * k, ry: r() * TAU, solid: true }); }
