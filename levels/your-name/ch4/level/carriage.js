@@ -1,47 +1,53 @@
-// The shared carriages (places/cars.js), cut open for this chapter's camera, which flies as low as their windows. The ribs over our heads
-// and the beams between two cars go, and every other strap with them. On our own train the whole left side goes too, down to the sills:
-// the camera looks in from there, across the car, at the windows on the right and at the other train behind them
+// The two trains of the last chapter (places/cars.js), and the minute they run window to window. While `look` lasts the walls and the
+// benches of our own car are down in the floor, so that nothing stands between the camera, the line and the train beside us; that train
+// comes up from behind, close and big (models/railcar.js), stays level with the line, and falls back again.
+//   T = yield* carriage(W, trains(W, …), { look: [160, 167.4], swap: 164 })
+//   T.near(o, { from, until })    somebody behind the pane of its door, as long as those beats last; as tall as everybody else in there
+//   T.front(o, { from, until })   somebody of ours seen from behind, at the right edge of the picture; rides along with the camera. (Not on a
+//                                 phone held upright: there the line needs that place)
+// swap: the beat a post flies past the lens. What changes at that beat (who is in front, who is behind the glass) changes behind it.
+// How it lies in the picture is said in SHOT, as shares of the picture, 0 0 the upper left corner; place and size follow from the camera.
 import * as THREE from 'three';
-import { seen } from 'places/stand.js';
+import { held } from 'models/core.js';
+import { flank, CAR } from 'models/railcar.js';
+import { person } from 'places/folk.js';
+import { poseAt, focusAt } from 'engine/camera.js';
+import { light } from 'places/lights.js';
 
-const M = new THREE.Matrix4(), done = new Map(), SILL = 1.44;
-const cut = (o, key, keep) => { const g = o.geometry, k = g.uuid + key; if (!done.has(k)) { const A = g.attributes.position, I = g.index || { count: A.count, getX: (i) => i }, Q = []; for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], m = (f) => (f.call(A, t[0]) + f.call(A, t[1]) + f.call(A, t[2])) / 3; if (keep(m(A.getX), m(A.getY), m(A.getZ), t.map(j => A.getY(j)))) Q.push(...t); } const q = g.clone(); q.setIndex(Q); done.set(k, q); } o.geometry = done.get(k); };
-// solo: there is no second train
-// the same shape with everything over the sill pressed down onto it, on the sides asked for: a clean edge where the wall ends
-const press = (o, key, side, at = SILL) => { const g = o.geometry, k = g.uuid + key; if (!done.has(k)) { const n = g.clone(), A = n.attributes.position; for (let i = 0; i < A.count; i++) if (side(A.getX(i)) && A.getY(i) > at) A.setY(i, at); n.computeBoundingSphere(); done.set(k, n); } o.geometry = done.get(k); };
-// look: [from, to]: between these beats our right wall sinks out of the way too, and one looks straight at the other train
-export function* carriage(W, build, { solo = false, look = null } = {}) {
-  const was = new Set(); W.scene.traverse(o => { was.add(o); }); const T = yield* build, all = []; W.scene.traverse(o => { if (!was.has(o) && o.isMesh) all.push(o); });
-  // where the cars stand, ours first: (car, metres along it, metres to its right) -> a place
-  const cars = []; for (const o of all) if (o.name === 'car wall') for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); cars.push({ x: M.elements[12], z: M.elements[14], ry: Math.atan2(M.elements[8], M.elements[10]) }); } T.cars = cars; const mineN = solo ? cars.length : cars.length / 2; { const w = all.find((o) => o.name === 'car wall'); w.geometry.computeBoundingBox(); T.long = w.geometry.boundingBox.max.z * 2; }
-  T.inside = (i, along, right) => { const c = cars[i], s = Math.sin(c.ry), k = Math.cos(c.ry); return { x: c.x + s * along - k * right, z: c.z + k * along + s * right, ry: c.ry }; };
-  const ours = new Set(), first = (o) => { let mine = false; o.getMatrixAt(0, M); for (let i = 0; i < mineN; i++) if (Math.hypot(cars[i].x - M.elements[12], cars[i].z - M.elements[14]) < 0.1) mine = true; return mine; };
-  // a bench stands somewhere in its car: is it one of ours, and which side is it on? Those on the left are lower, to look over
-  const bench = (o) => { let mine = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const x = M.elements[12], z = M.elements[14]; for (let k = 0; k < mineN; k++) { const c = cars[k], s = Math.sin(c.ry), q = Math.cos(c.ry), along = (x - c.x) * s + (z - c.z) * q, right = -(x - c.x) * q + (z - c.z) * s; if (Math.abs(along) > 13 || Math.abs(right) > 1) continue; mine = true; if (M.elements[8] * s + M.elements[10] * q > 0) { M.elements[5] *= 0.62; o.setMatrixAt(i, M); } } } return mine; };
-  for (const o of all) { if (o.isInstancedMesh && /^car |straps/.test(o.name) && (o.name === 'car bench' ? bench(o) : first(o))) ours.add(o); }
-  const gone = (o) => { const [a, b] = look; W.each((t) => { o.userData.off = t > a + 0.5 && t < b + 1.2; o.visible = !o.userData.off; }); };      // (whoever else switches these on and off asks userData.off)
-  const low = (ys) => Math.max(...ys) < SILL + 0.1;
-  for (const o of all) { const me = ours.has(o), side = me ? ' open' : '';
-    if (o.name === 'car fittings') { const keep = (x, y, z, ys) => !(y > 3.5 && Math.abs(x) < 6.2) && !(me && x > 4.4 && !low(ys)); if (me && look) { const up = o.clone(); up.geometry = o.geometry; cut(up, side + ' up', (x, y, z, ys) => keep(x, y, z, ys) && !low(ys)); W.add(up); gone(up); cut(o, side + ' down', (x, y, z, ys) => keep(x, y, z, ys) && low(ys)); } else cut(o, side, keep); }
-    else if (/strap/.test(o.name)) { cut(o, side, (x, y, z) => Math.round((z + 100) / 0.66) % 2 === 0 && !(me && x > 0)); if (me && look) gone(o); }
-    else if (me && look && o.name === 'car lamps') { cut(o, side, (x) => x < 0); gone(o); }
-    else if (o.name === 'car bench') cut(o, '', (x, y) => y < 2.15);
-    else if (me && /wall|glass|notice|lamps/.test(o.name)) {
-      if (look) { const up = o.clone(); up.geometry = o.geometry; cut(up, ' upper right', (x, y, z, ys) => x < 0 && !low(ys)); up.name = o.name; up.renderOrder = o.renderOrder; up.castShadow = false; W.add(up); const [a, b] = look, y0 = up.position.y; W.each((t) => { const k = Math.min(1, Math.max(0, (t - a) / 1.6)) * (1 - Math.min(1, Math.max(0, (t - b) / 1.6))), e = k * k * (3 - 2 * k); up.position.y = y0 - 3.4 * e; up.visible = e < 0.99; }); }
-      press(o, ' left', (x) => x > 0, look ? 0.4 : SILL); if (look) press(o, ' right', () => true); }
-    else if (o.name === 'bellows') { const A = o.geometry.attributes.position, x0 = A.getX(0), z0 = A.getZ(0); if (!cars.slice(0, mineN).some(c => Math.hypot(c.x - x0, c.z - z0) < 17)) continue; const c = cars.slice(0, mineN).reduce((a, b) => Math.hypot(a.x - x0, a.z - z0) < Math.hypot(b.x - x0, b.z - z0) ? a : b); const s = Math.sin(c.ry), k = Math.cos(c.ry); cut(o, side, (x, y, z, ys) => Math.max(...ys) < 3.92 && (-(x - c.x) * k + (z - c.z) * s > -4 || low(ys))); if (look) { const up = o.clone(); up.geometry = o.geometry; cut(up, ' up', (x, y, z, ys) => !low(ys)); cut(o, ' down', (x, y, z, ys) => low(ys)); W.add(up); gone(up); } } }
-  if (look) near(W, T, all.filter((o) => o.isInstancedMesh && /^car |straps/.test(o.name) && !ours.has(o)), look);
+// the light for it: a clear morning with haze in it, the sun high behind our left shoulder, so that it falls on the side of the train across from us and on whoever stands behind its glass
+const [M, MF] = light.morning;
+export const RIDE = [{ ...M, con: 1.26, exposure: 1.03, sat: 1.04, bloom: 0.36, sun: { colour: 0xfff0d2, k: 4.6, x: 26, z: -15, y: 31 }, sky: 0xb9c4ea, ground: 0x9a8c80, hemi: 0.86, air: 0xe6e2cc, top: 0x9db8dc, fog: [70, 420], film: { ...M.film, zen: 0x5f8cc4, mid: 0xa9c4d8, hor: 0xf2ecd8, lit: 0xfffaf0, sh: 0xb4bcd8, sunC: 0xffeccc, sunE: 0.5, cum: 0.5, high: 0.5, flare: 0.3 } }, { ...MF, shade: [0.94, 0.90, 1.08], shadeK: 0.8, lift: 0.16, cloud: 0, leak: 0.1, leakC: 0xfff2cc, rim: [1, 0.95, 0.88], rimK: 0.5 }];
+
+// before that, seen from above: the sun still low, it comes through the panes and lies in long warm squares on both floors
+export const YARD = [{ ...RIDE[0], exposure: 1.06, con: 1.30, sun: { colour: 0xffe6b8, k: 4.9, x: 26, z: -15, y: 15 }, sky: 0xaebbe6, ground: 0xa08a70, hemi: 0.80, air: 0xf0e4c4 }, { ...RIDE[1], leak: 0.14, leakC: 0xffe9b0 }];
+// the same morning before it has any warmth: the crowded train at the beginning of the chapter. Grey, and only the way and the line have a colour
+export const CROWD = [{ ...RIDE[0], exposure: 1.02, con: 1.24, sat: 0.92, sun: { colour: 0xf4efe6, k: 3.9, x: 26, z: -15, y: 21 }, sky: 0xb6c2d6, ground: 0x8c8a88, hemi: 0.92, air: 0xd2dae2, top: 0x8fa6c0, fog: [60, 360], film: { ...RIDE[0].film, zen: 0x6f8db0, mid: 0xa6bacd, hor: 0xdfe4e6, lit: 0xf2f3f2, sh: 0xa3aec0, sunC: 0xfff4e2, sunE: 0.3, cum: 0.3, high: 0.6, flare: 0 } }, { ...RIDE[1], shade: [0.93, 0.95, 1.05], shadeK: 0.7, leak: 0 }];
+
+// x: the middle of their pane, top and foot: its upper and lower edge     back: whoever is seen from behind: x, the top of the head, where 1.7 m further down lies, how far from the lens, turned by
+const SHOT = { wide: { x: 0.415, top: -0.012, foot: 0.562, back: { x: 0.905, head: 0.17, foot: 1.95, far: 7.5, turn: 0.50 } }, tall: { x: 0.37, top: 0.065, foot: 0.525, back: { x: 1.07, head: 0.41, foot: 1.42, far: 12, turn: 0.45 } } };
+const RIGHT = 9.4, DOOR = 2, LEAF = 1, PANE = [0.64, 1.79], DOWN = 3.95, YELLOW = 0xe9bd16, ORANGE = 0xec7a1c, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+
+export function* carriage(W, build, { look = null, swap = null } = {}) {
+  const T = yield* build; if (!look) return T; const [a, b] = look;
+  // ours: down into the floor, and up again. (They go out of sight when they are down, and what cannot be seen nobody runs into: solids.js)
+  const low = (t) => sm((t - a + 1.6) / 1.7) * (1 - sm((t - b) / 1.5)), walls = T.ours.map((o) => [o, o.position.y]);
+  W.each((t) => { const k = low(t); for (const [o, y] of walls) { o.position.y = y - DOWN * k; o.userData.off = k > 0.985; o.visible = !o.userData.off; } for (const o of T.hers) { o.userData.off = t > a + 0.7; o.visible = !o.userData.off; } });
+  // the camera of a beat: a ray through a point of the picture, and where it meets the side of the other train
+  const ray = (t, tall) => { const c = poseAt(focusAt(t, tall), 0, t, tall), d = [0, 1, 2].map((i) => c.t[i] - c.p[i]), l = Math.hypot(...d), f = d.map((v) => v / l), h = Math.hypot(f[0], f[2]), r = [-f[2] / h, 0, f[0] / h], u = [-f[1] * f[0] / h, h, -f[1] * f[2] / h], k = Math.tan(c.fov * Math.PI / 360), A = tall ? 0.462 : 16 / 9; return { p: c.p, f, yaw: Math.atan2(f[0], f[2]), to: (x, y) => [0, 1, 2].map((i) => f[i] + r[i] * (2 * x - 1) * k * A + u[i] * (1 - 2 * y) * k) }; };
+  const meet = (R, x, y, q, dx, dz) => { const v = R.to(x, y), nx = -dz, nz = dx, k = ((q.x - R.p[0]) * nx + (q.z - R.p[2]) * nz) / (v[0] * nx + v[2] * nz); return { u: (R.p[0] + v[0] * k - q.x) * dx + (R.p[2] + v[2] * k - q.z) * dz, y: R.p[1] + v[1] * k }; };
+  // how big: once for a wide picture and once for a tall one, from the middle of the look
+  const size = [false, true].map((tall) => { const S = SHOT[tall ? 'tall' : 'wide'], t = (a + b) / 2, R = ray(t, tall), q = T.at(T.sOf(t), RIGHT), dx = Math.sin(q.ry), dz = Math.cos(q.ry), hi = meet(R, S.x, S.top, q, dx, dz).y, lo = meet(R, S.x, S.foot, q, dx, dz).y, s = (hi - lo) / (PANE[1] - PANE[0]); return { s, y: lo - PANE[0] * s }; });
+  const g = flank({ band: YELLOW }), z0 = [-7.35, -2.45, 2.45, 7.35][DOOR] + LEAF * (CAR.door / 4 + 0.010), cast = [], ours = []; W.add(g, 0, 0); g.traverse((o) => { o.frustumCulled = false; }); const st = held({ s: 0 });
+  W.each((t, dt, _, h) => { const on = t > a - 1.8 && t < b + 1.4; g.visible = on; if (swap !== null) g.userData.band(t < swap ? YELLOW : ORANGE); const tall = innerHeight > innerWidth; for (const c of ours) c.o.visible = on && !tall && t > c.from && t < c.until; if (!on) return; const S = SHOT[tall ? 'tall' : 'wide'], z = size[+tall], R = ray(t, tall), s0 = T.sOf(t), q = T.at(s0, RIGHT), dx = Math.sin(q.ry), dz = Math.cos(q.ry);
+    const out = Math.max(0, t - b + 1.3), u = meet(R, S.x + 0.012 * (164 - Math.min(t, b - 1.3)), (S.top + S.foot) / 2, q, dx, dz).u - z.s * z0 - 120 * (1 - sm((t - a + 1.8) / 2.6)) - 30 * out * out, w = 3 * out * out;
+    g.position.set(q.x + dx * u - dz * w, z.y, q.z + dz * u + dx * w); g.rotation.y = q.ry; g.scale.setScalar(z.s); g.userData.run.value = t * 3.1; for (const c of cast) c.o.visible = t > c.from && t < c.until;
+    for (const c of ours) { if (!c.o.visible) continue; const B = S.back, x = B.x + 0.42 * (1 - sm((t - a - 0.2) / 1.5)) + 0.42 * sm((t - b + 1.5) / 1.3), v = R.to(x, B.head), w2 = R.to(x, B.foot), k = B.far / Math.hypot(v[0], v[2]), k2 = B.far / Math.hypot(w2[0], w2[2]), y1 = R.p[1] + v[1] * k, y0 = R.p[1] + w2[1] * k2, e = (y1 - y0) / c.tall; c.o.scale.setScalar(e); c.o.position.set(R.p[0] + v[0] * k, y0 + 0.006 * Math.sin(t * 2.2) * e, R.p[2] + v[2] * k); c.o.rotation.y = R.yaw + B.turn; } });
+  // who else rides in it: [who, pose, door, leaf, how deep in, along, turn]
+  [['officeM', 'stand', 2, 1, 0.98, 0.34, 0.4], ['officeM', 'phone', 2, -1, 0.90, 0.02, 3.5], ['officeF', 'stand', 1, 1, 0.92, 0.1, 2.6], ['officeM', 'stand', 1, -1, 1.1, -0.1, 3.0], ['officeF', 'phone', 2, -1, 1.25, -1.4, 0.3], ['officeM', 'stand', 2, -1, 1.0, -2.1, 3.3], ['officeM', 'phone', 3, 1, 0.95, 0.0, 0.2], ['officeF', 'stand', 2, 1, 1.15, 1.5, 2.9]].forEach(([who, pose, d, l, deep, al, turn], i) => { const p = person({ who, pose, seed: i + 3 }); p.scale.setScalar(1.0); g.userData.behind(p, d, l, deep, 0, al); p.rotation.y += turn; p.traverse((m) => { m.frustumCulled = false; m.castShadow = false; }); });
+  T.near = (o, { from = -1e9, until = 1e9, deep = 0.26, size = 1.0, along = 0 } = {}) => { o.scale.setScalar(size); g.userData.behind(o, DOOR, LEAF, deep, 0, along); o.traverse((m) => { m.frustumCulled = false; }); cast.push({ o, from, until }); return o; };
+  T.front = (o, { from = -1e9, until = 1e9, tall = 1.68 } = {}) => { W.add(o, 0, 0); o.traverse((m) => { m.frustumCulled = false; m.castShadow = false; }); ours.push({ o, from, until, tall }); return o; };
+  // the post that goes past the lens, a dark column of riveted steel, its edges soft with speed. It ends where our floor begins, so that the way is never hidden. (Alone at its own depth: the picture's outlines and hazes, post.js, must not draw what is behind it on it)
+  if (swap !== null) { const u = held({ x: { value: 9 }, cut: { value: 9 } }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, depthTest: true, depthFunc: THREE.AlwaysDepth, uniforms: { x: u.x, cut: u.cut }, vertexShader: 'varying vec2 p; uniform float x; void main() { p = position.xy; gl_Position = vec4(position.x * 1.25 + x, position.y, 0.0, 1.0); }', fragmentShader: `varying vec2 p; uniform float x, cut; void main() { float a = smoothstep(1.0, 0.86, abs(p.x)) * max(smoothstep(-0.470, -0.450, p.y), step(cut, p.x * 1.25 + x)); if (a < 0.02) discard; float s = abs(p.x), web = smoothstep(0.44, 0.40, s), edge = smoothstep(0.05, 0.0, abs(s - 0.42)); vec3 c = mix(vec3(0.235, 0.225, 0.255), vec3(0.085, 0.082, 0.110), smoothstep(-1.0, 0.9, p.x)); c *= mix(1.0, 0.62, web) * (1.0 - 0.5 * edge); c += vec3(0.30, 0.27, 0.22) * smoothstep(0.10, 0.0, abs(p.x + 0.80)); gl_FragColor = vec4(c, a); }` });
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; o.renderOrder = 900; o.name = 'a post past the lens'; W.add(o, 0, 0); W.each((t) => { const d = (t - swap) / 0.30; o.visible = Math.abs(d) < 1; u.x.value = d * 2.4; u.cut.value = innerHeight > innerWidth ? 9 : 0.53; }); }
   return T;
-}
-// while they look at each other the other train is close beside ours, and big: its side fills the picture, door by door. It comes up
-// from the right, stays level for a moment, and falls back again; the distant one is not drawn as long as this one hides it.
-// T.near(o, …) puts somebody behind the pane of its middle door
-const BIG = 2.7;
-function near(W, T, other, [a, b]) {
-  const mid = (a + b) / 2 + 0.6, find = (x, tall) => { let best = null; for (let i = 0; i < T.cars.length / 2; i++) for (let u = -13; u <= 13; u += 0.5) { const q = T.inside(i, u, 8.4), v = seen(mid, q.x, 3, q.z, tall), l = Math.abs(v[0] - x); if (v[2] > 0 && (!best || l < best.l)) best = { l, i, u, q }; } return best; }, best = find(0.6, false), up = find(0.42, true);
-  const g = new THREE.Group(), c = T.cars[best.i], s = Math.sin(c.ry), k = Math.cos(c.ry), H = 7.74 * BIG, q = T.inside(best.i, best.u - 0.625 * BIG, 8.4 + H), one = new THREE.Matrix4(); g.name = 'the other train, near'; W.add(g, q.x, q.z, { y: -0.9, ry: c.ry }); const x0 = g.position.x, z0 = g.position.z, aside = (up.q.x - best.q.x) * s + (up.q.z - best.q.z) * k;      // (held upright, the phone shows another door in its middle)
-  for (const name of ['car wall', 'car glass', 'car notice']) { const o = other.find((w) => w.name === name), m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; if (name === 'car wall') m.emissive = new THREE.Color(0x6a5f52); const im = new THREE.InstancedMesh(o.geometry, name === 'car wall' ? m : o.material, 1); im.setMatrixAt(0, one.makeScale(BIG, BIG, BIG)); im.frustumCulled = false; im.name = name; im.renderOrder = o.renderOrder; g.add(im); }
-  const sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-  W.each((t) => { const on = t > a - 0.6 && t < b + 1.6; g.visible = on; for (const o of other) if (/wall|glass|notice|fittings|strap|bench|lamps/.test(o.name)) { o.userData.off = t > a + 1.9 && t < b; o.visible = !o.userData.off; } if (!on) return; const u = 62 * (1 - sm((t - a + 0.6) / 2.8)) - 62 * sm((t - b + 0.6) / 2.2) ** 1.5 - (innerHeight > innerWidth ? aside : 0); g.position.x = x0 - s * u; g.position.z = z0 - k * u; });
-  T.near = (o, { size = 7.6, top = 2.93 } = {}) => { o.scale.setScalar(size); o.position.set(H - 2.2, top * BIG - 1.68 * size, 0.625 * BIG); o.rotation.y = Math.PI / 2; g.add(o); o.traverse((m) => { m.frustumCulled = false; }); };
 }

@@ -13,7 +13,7 @@ import { footbridge } from 'places/footbridge.js';
 import { rim } from 'places/rim.js';
 import { crater } from 'places/crater.js';
 import { cave, bottle } from 'places/cave.js';
-import { station } from 'places/station.js';
+import { station, PLATFORM } from 'places/station.js';
 import { trains } from 'places/cars.js';
 import { forest } from 'places/forest.js';
 import { rain } from 'places/air.js';
@@ -89,7 +89,7 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...light.cityDawn], [36, ...light.cityDawn], [42, ...light.noon]], function* (W) { yield* signals(W, T.CITY, T.BACK + 2, { time: 'dawn', cross: 0.6 }); stand(W, taki({ pose: 'up' }), { b: 46, x: 0.2, head: 0.2, foot: 0.95, face: 'right' }); }, { early: 1 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, { ...light.morning[0], fog: [45, 330], air: 0xd6e6f0 }, light.morning[1]]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2, { diary: false, leave: -4 }); W.root.children.filter(o => o.name === 'red cord' || o.name === 'cord').forEach(o => { o.visible = false; }); stand(W, taki({ pose: 'stand' }), { b: 62.4, x: 0.2, head: 0.24, foot: 0.96, face: 'right' }); }),
+  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
   place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
