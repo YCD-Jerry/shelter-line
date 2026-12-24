@@ -13,7 +13,7 @@
 //   y      its height over the ground, 0.02                     inlay    false: no round stones in the corners
 import * as THREE from 'three';
 import { rng, once, mesh } from 'models/core.js';
-import { P, HOPS, MPB, START, posAt } from '../engine/path.js';
+import { P, HOPS, MPB, START, posAt, paced } from '../engine/path.js';
 import { groundMat } from '../engine/ground.js';
 
 // In a kind's paint: s metres along, d metres off the middle (left -, right +), w half the width, e metres to the edge
@@ -34,7 +34,7 @@ const head = { value: -1e9 };                                    // how far alon
 // the pieces of the way between two beats, without the leaps: there is nothing under a leap
 function pieces(b0, b1) {
   const cut = [b0, ...P.map(q => q.beat).filter(b => b > b0 && b < b1), ...HOPS.flatMap(h => [h.a, h.b]).filter(b => b > b0 && b < b1), b1].sort((a, b) => a - b), L = [];
-  for (let i = 1; i < cut.length; i++) { const a = cut[i - 1], b = cut[i], m = (a + b) / 2; if (b - a < 1e-6 || HOPS.some(h => m > h.a && m < h.b)) continue; const p = posAt(a), A = posAt(m).dir === 'A', l = (b - a) * MPB; L.push({ x: p.x, z: p.z, A, l, s: p.x + p.z }); }
+  for (let i = 1; i < cut.length; i++) { const a = cut[i - 1], b = cut[i], m = (a + b) / 2; if (b - a < 1e-6 || HOPS.some(h => m > h.a && m < h.b)) continue; const p = posAt(a), A = posAt(m).dir === 'A', l = (paced(b) - paced(a)) * MPB; if (l < 1e-6) continue; L.push({ x: p.x, z: p.z, A, l, s: p.x + p.z }); }
   return L;
 }
 
