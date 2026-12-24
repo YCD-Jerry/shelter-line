@@ -1,9 +1,10 @@
 // What every place here is laid out with: the middle of the way through it, ground bent to a height, things set out along
-// the way, and the ring that a tap sends over water, wet stone and light.
+// the way, and the ring that a drop, a fall or a door sends over water and stone.
 import * as THREE from 'three';
 import { rng, tween, clamp, smooth, lerp, ease, held, once, mesh } from 'models/core.js';
 import { P, START, TAIL, MPB, posAt, beatNear } from '../engine/path.js';
 import { groundMat } from '../engine/ground.js';
+import { stretch } from './stretch.js';
 
 // The places are measured in steps of 8.23 m (a beat of the first song). K: how many beats of this chapter's song one such
 // step is; clock(b0, b1): t(u) the beat u steps into a place, every(list): a list of [step, ...] set out again each 20 steps
@@ -60,13 +61,14 @@ export function grass(W, src, { x0, z0, w, d, S = 3.5, keep, tone, h = () => 0, 
   for (let x = x0; x < x0 + w; x += S) for (let z = z0; z < z0 + d; z += S) { const n = keep(x, z); if (n) at[Math.min(kinds.length, n) - 1].push([x + (r() - 0.5) * S * 0.3, z + (r() - 0.5) * S * 0.3]); }
   kinds.forEach(([wide, tall], i) => { if (!at[i].length) return; const s = src[i % src.length], im = new THREE.InstancedMesh(s.geometry, s.material, at[i].length); at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, h(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k.set(wide, tall * (0.8 + r() * 0.4), wide))); tone(x, z, c, h(x, z)); im.setColorAt(j, c.multiplyScalar(bright)); }); im.name = name; im.userData.reach = reach; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); });
 }
-// a ring that runs outward over the ground from (x, z): ring.go()
+// a ring that runs outward over the ground from (x, z): ring.go(). On a corner of the way there is no ring: the stretch ahead lights up (no round marks on the way)
 const RING_F = `varying vec2 vU; uniform vec3 col; uniform vec2 k;
   #include <clipping_planes_pars_fragment>
   void main() {
   #include <clipping_planes_fragment>
   float d = length(vU) , w = 0.05 + 0.05 * k.x, a = exp(-pow(abs(d - k.x) / w, 2.0)) + 0.5 * exp(-pow(abs(d - k.x * 0.62) / w, 2.0)); gl_FragColor = vec4(col * a * k.y, a * k.y); }`;
 export function ring(W, x, z, { y = 0.05, R = 6, colour = 0xffffff, power = 0.9, secs = 1.3, name = 'ring' } = {}) {
+  const c = P.slice(1, -1).find(q => Math.abs(q.x - x) + Math.abs(q.z - z) < 0.01); if (c) { const lit = stretch(W, c.beat, c.beat + 1e-6, { colour, power: Math.min(0.85, power + 0.25), y }); return { go: () => lit.go(c) }; }
   const u = held({ k: new THREE.Vector2(0, 0) }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color(colour) }, k: { value: u.k } }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: RING_F });
   const o = new THREE.Mesh(once('ringplane', () => new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2)), m); o.scale.setScalar(R); o.renderOrder = 4; o.name = name; o.visible = false; const st = held({ o }); W.add(o, x, z, { y });
   o.go = () => { o.visible = true; tween(secs, (t) => { u.k.set(0.08 + 0.84 * ease.out(t), power * (1 - t) * (1 - t)); if (t >= 1) o.visible = false; }); }; o.st = st; return o;

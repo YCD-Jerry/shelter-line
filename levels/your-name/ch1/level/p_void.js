@@ -9,7 +9,7 @@ import { once, held, mesh, canvasTex } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { skyUniforms } from 'engine/skies.js';
 import { corners, midline, posAt, rng, smooth, clamp, PI, TAU } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { person } from 'places/folk.js';
 import { way } from 'places/way.js';
 

@@ -6,7 +6,7 @@ import { Kit, craft, mesh, box, rbox, tube, once, canvasTex, METAL, PAINT as FLA
 import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
 import { corners, posAt, rng, lerp, PI, TAU } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { towers, wires, PAVING } from 'places/city.js';
 import { way } from 'places/way.js';
 

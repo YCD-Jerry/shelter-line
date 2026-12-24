@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Kit, craft, mesh, box, tube, once, held, canvasTex, tween, WOOD, CLOTH, PAINT as FLAT } from 'models/core.js';
 import { groundMat, PAINT } from 'engine/ground.js';
 import { corners, midline, posAt, rng, PI, TAU } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { frame } from 'places/tokyoparts.js';
 import { paintedTree } from 'places/woods.js';
 import { way } from 'places/way.js';

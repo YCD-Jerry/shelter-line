@@ -7,7 +7,7 @@ import { Kit, craft, mesh, METAL, PAINT as FLAT, box, once } from 'models/core.j
 import { groundMat } from 'engine/ground.js';
 import { skyUniforms } from 'engine/skies.js';
 import { corners, rng, wave, lerp, midline, PI, TAU } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { towers, PAVING } from 'places/city.js';
 import { farTree } from 'places/far.js';
 import { way } from 'places/way.js';

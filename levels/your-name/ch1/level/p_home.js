@@ -18,7 +18,7 @@ import { water, shafts } from 'engine/skies.js';
 import { START, yAt, lineAt } from 'engine/path.js';
 import { focusAt, poseAt, heroPose } from 'engine/camera.js';
 import { midline, corners, sheet, wave, rng, smooth, posAt, PI, TAU, S2 } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { TATAMI, doors, wallLeaves, paintedWall, futon, dresser, foldingScreen, robeRack } from 'places/house.js';
 import { ribbon } from 'places/cord.js';
 import { swardMat } from 'places/sward.js';

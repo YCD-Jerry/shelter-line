@@ -118,6 +118,8 @@ vec3 skPillar(vec3 d) {
   if (skSC < 0.01) return vec3(0.0); vec2 z = normalize(skSunV.xz); float f = dot(d.xz, z); if (f < 0.1) return vec3(0.0); float x = abs(d.x * z.y - d.z * z.x) / f, y = d.y / f - skSunV.y, up = y > 0.0 ? exp(-y * 1.1) : exp(y * 3.0);
   return skSC * ((exp(-x / 0.0026) * 0.75 + exp(-x / 0.011) * 0.30) * up * mix(vec3(1.0, 0.45, 0.42), vec3(1.0, 0.82, 0.50), exp(-abs(y) * 5.0)) + vec3(1.0, 0.86, 0.62) * exp(-x / 0.006 - abs(y) / 0.05) * 0.8 + vec3(1.0, 0.62, 0.45) * exp(-abs(y) / 0.0030 - x / 0.16) * 0.55);
 }
+  // the angle round the horizon. Where it jumps from one end to the other the picture of the clouds is read much too coarse, one pixel wide: a thin broken line from the hills to the top. So the jump always lies behind the camera
+  float skAz(vec3 d) { vec2 f = normalize(-vec2(viewMatrix[0][2], viewMatrix[2][2]) + 1e-5); return atan(d.z * f.x - d.x * f.y, dot(d.xz, f)) + atan(f.y, f.x); }
 vec3 skyCol(vec3 d, float sharp) {
   float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0);
   float uq = up * skSq; vec3 c = mix(skHor, skMid, smoothstep(0.0, 0.26, uq)); c = mix(c, skZen, smoothstep(0.16, 0.8, uq));
@@ -148,15 +150,15 @@ vec3 skyCol(vec3 d, float sharp) {
   }
   // heaps along the horizon: a lit side, a side in shade, and between them an edge one can see
   if (skAmt.x > 0.01) {
-    float az = atan(d.z, d.x); vec2 q = vec2(az / 3.14159 * skHw + skHo + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
+    float az = skAz(d); vec2 q = vec2(az / 3.14159 * skHw + skHo + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
     if (q.y > -0.02 && q.y < 0.999) { vec4 h = texture2D(skP, vec2(q.x, max(q.y, 0.0))); vec2 n = (h.rg - 0.5) / 0.45, fq = q * vec2(11.0, 3.4); float puff = (texture2D(skT2, fq * 0.62).g - 0.55) * 0.62 + (texture2D(skT2, fq * 1.9 + 0.2).g - 0.55) * 0.40 + 0.04; float a = smoothstep(0.30, 0.62, h.a + puff * 1.1 * (1.0 - smoothstep(0.90, 1.0, h.a))) * smoothstep(-0.01, 0.03, d.y);
       if (a > 0.004) { float da = atan(skSunV.z, skSunV.x) - az; da = mod(da + 3.14159, 6.2832) - 3.14159; float dir = clamp(da * 2.2, -1.0, 1.0), k0 = n.x * dir * 0.75 + n.y * 0.85 + 0.12 + 0.9 * puff, l = 0.45 * smoothstep(-0.45, 0.85, k0) + 0.30 * smoothstep(-0.02, 0.10, k0) + 0.25 * smoothstep(0.34, 0.46, k0);
-        float cz = 0.0; if (skCo.x > 0.01) { float de = skCh.x - az; cz = max(0.0, n.x * clamp(de * 3.0, -1.0, 1.0) * 0.9 + n.y * 0.35 + 0.05); }
+        float cz = 0.0; if (skCo.x > 0.01) { float de = mod(skCh.x - az + 3.14159, 6.2832) - 3.14159; cz = max(0.0, n.x * clamp(de * 3.0, -1.0, 1.0) * 0.9 + n.y * 0.35 + 0.05); }
         float rim = (1.0 - smoothstep(0.5, 1.0, h.a)) * (0.6 * s8); vec3 hs = mix(skSh, skLit * vec3(0.74, 0.60, 0.72), 0.7 * smoothstep(0.08, 0.35, skLit.r - skLit.b)), k = mix(hs * (0.86 + 0.22 * n.y), skLit, l); k = mix(k, skHor, 0.72 * (1.0 - smoothstep(0.0, 0.42, q.y))); k += skSunC * rim * 0.6 + vec3(0.42, 0.74, 1.35) * skCo.x * cz * exp(-abs(d.y - skCh.y) * 3.0) * 0.45 + coL * 0.12;
         c = mix(c, k, a * 0.98); } }
   }
   c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
-    if (skBe > 0.01) { float az = atan(d.z, d.x), x = (az - 0.79) - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
+    if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
 }`;

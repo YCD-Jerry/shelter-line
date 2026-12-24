@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import * as M from 'models/plants.js';
 import { sheet, grass, wave, rng, smooth, lerp, corners, midline, K, TAU } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { swardMat } from 'places/sward.js';
 import { farTree, farFir, ranges } from 'places/far.js';
 import { way } from 'places/way.js';

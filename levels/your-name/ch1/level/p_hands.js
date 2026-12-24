@@ -7,7 +7,7 @@ import { mitsuha, taki } from 'places/duo.js';
 import { groundMat } from 'engine/ground.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { sheet, grass, midline, corners, wave, smooth, PI } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { ASPHALT, stripes } from 'places/city.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';

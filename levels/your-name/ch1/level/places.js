@@ -19,7 +19,7 @@ import { home } from './p_home.js';
 import { door as gate } from 'places/door.js';
 import { Color } from 'three';
 import { smooth, corners } from 'places/land.js';
-import { stretch } from './stretch.js';
+import { stretch } from 'places/stretch.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
 import { way } from 'places/way.js';
 import * as who from './people.js';
