@@ -162,6 +162,8 @@ export const MOVES = {
   // before a blackboard (its face 0.50 before her feet): she writes from above to below with her right hand, a book open on her left; then she turns round to the class, and goes on with that
   board:    { of: [['stand', 1]], pitch: [-1, -1, 6, -7], turn: [-7, -13], lean: 1, n: 72, R: { path: (t) => column(t, [-0.215, 1.470, 0.385], [0, -0.20, 0], [0.018, 0.016, 0.0], 13, [0, 0.010, -0.035]), flat: 1, el: [0.85, -0.85, -0.10], f: [-0.28, 0.72, 0.62], n: [-0.55, -0.30, 0.78], grip: PEN }, L: { to: [-0.12, -0.44, 0.50], el: [0.55, -1, -0.35], f: [-0.62, 0.10, 0.78], n: [0.02, 0.95, -0.32], grip: OPEN } },
   lecture:  { of: [['stand', 0.7], ['easy', 0.3]].filter(([k]) => k !== 'easy'), pitch: [0, 0, 9, 3], lean: -1, nod: 3, L: { to: [-0.12, -0.44, 0.50], el: [0.55, -1, -0.35], f: [-0.62, 0.10, 0.78], n: [0.02, 0.95, -0.32], grip: OPEN }, R: [{ to: [0.02, -0.58, 0.42], el: [0.70, -1, -0.35], f: [-0.45, 0.20, 0.87], n: [-0.70, -0.10, 0.30], grip: PEN }, { to: [0.14, -0.46, 0.52], el: [0.80, -1, -0.25], f: [-0.10, 0.36, 0.92], n: [-0.75, 0.10, 0.20], grip: PEN }], beats: 2 },
+  // she stands with her hands on the handle of a bag; somebody comes up behind her, and she looks round over her left shoulder
+  glance:   { of: [['monkStill', 1]], pitch: [0, 1, 9, 3], turn: [36, 78], lean: -1, grip: HOLD }, toGlance: { way: ['hands', 'glance'], secs: 0.85, round: 0 },
   toClass:  { way: ['board', 'lecture'], secs: 1.7, round: 180 }, toBoard: { way: ['lecture', 'board'], secs: 1.7, round: 180 },
 };
 export const SEAT = 0.42, SEATBACK = 0.45, DESK = 0.70, COUNTER = 0.90;

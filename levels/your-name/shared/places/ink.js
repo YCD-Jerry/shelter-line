@@ -12,9 +12,9 @@ const pw = (t, e) => Math.sign(t) * Math.pow(Math.abs(t), e), cr = (a, b, c, d, 
 // a smooth sheet through rings. ring: { c: middle, x: half its width as a vector, z: half its depth as a vector, e: 2 round .. 4 nearly square, k: turn -> factor }
 // u goes round (0 the +x side, 0.25 the front, 0.5 the -x side, 0.75 the back), v from the first ring to the last
 export function loft(rings) {
-  const n = rings.length - 1, g = (i, k, a) => rings[Math.max(0, Math.min(n, i))][k][a], c = V(), x = V(), z = V();
-  return (u, v) => { const t = Math.max(0, Math.min(1, v)) * n, i = Math.min(n - 1, Math.floor(t)), f = t - i; for (const [k, o] of [['c', c], ['x', x], ['z', z]]) for (const a of ['x', 'y', 'z']) o[a] = cr(g(i - 1, k, a), g(i, k, a), g(i + 1, k, a), g(i + 2, k, a), f);
-    const A = rings[i], B = rings[i + 1], e = 2 / ((A.e || 2) * (1 - f) + (B.e || 2) * f), th = u * TAU, r = (A.k ? A.k(u) : 1) * (1 - f) + (B.k ? B.k(u) : 1) * f; return V().copy(c).addScaledVector(x, pw(Math.cos(th), e) * r).addScaledVector(z, pw(Math.sin(th), e) * r); };
+  const n = rings.length - 1, G = new Float64Array(rings.length * 9), q = new Float64Array(9); rings.forEach((r, i) => G.set([r.c.x, r.c.y, r.c.z, r.x.x, r.x.y, r.x.z, r.z.x, r.z.y, r.z.z], i * 9));
+  return (u, v) => { const t = Math.max(0, Math.min(1, v)) * n, i = Math.min(n - 1, Math.floor(t)), f = t - i, a = Math.max(0, i - 1) * 9, b = i * 9, c = b + 9, d = Math.min(n, i + 2) * 9; for (let k = 0; k < 9; k++) q[k] = cr(G[a + k], G[b + k], G[c + k], G[d + k], f);
+    const A = rings[i], B = rings[i + 1], e = 2 / ((A.e || 2) * (1 - f) + (B.e || 2) * f), th = u * TAU, r = (A.k ? A.k(u) : 1) * (1 - f) + (B.k ? B.k(u) : 1) * f, x = pw(Math.cos(th), e) * r, z = pw(Math.sin(th), e) * r; return V(q[0] + q[3] * x + q[6] * z, q[1] + q[4] * x + q[7] * z, q[2] + q[5] * x + q[8] * z); };
 }
 // a limb: a tube along points that bends softly, radii [[t, across, deep], ...] along it. front: which way its deep side looks;
 // carry: that is so at its start only, from there it turns with the limb (a sleeve: its back at the shoulder is its under side at the wrist)
