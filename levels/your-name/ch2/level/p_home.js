@@ -7,6 +7,7 @@
 //     stand   [beat, side] of the braiding stand; a cord runs from it along the way
 //     look    [from, to]: beats between which the doors toward the lake slide open by themselves as she comes, and no tree is in the way
 //     until   the last beat seen from inside: where the camera goes after that no wall need make room for it
+//     left, right  metres from the middle to the walls: a way that swings about needs a wider floor
 //     rooms   beats at which a lintel crosses the floor: one room ends there and the next begins
 // Bright: the paper doors, the mats in the sun. Quiet: beams, posts. One accent: the cord.
 import * as THREE from 'three';
@@ -28,11 +29,11 @@ import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { stand as marudai } from './m_stand.js';
 
-const LEFT = -9, RIGHT = 8.2, HIGH = 5.2, TOP = 9.4, DARK = 0x5f412d, OLD = 0x7a563b, CLAY = 0xf0dfbc, LIT = 0xfff3d6;
+const HIGH = 5.2, TOP = 9.4, DARK = 0x5f412d, OLD = 0x7a563b, CLAY = 0xf0dfbc, LIT = 0xfff3d6;
 const laid = (s, k = 1) => `{ vec2 pw = p; vec2 p = vec2(pw.x + pw.y, pw.y - pw.x) * ${(0.70711 * k).toFixed(4)}; ${s} }`;        // the same floor, laid along the hall
 const shine = () => once('matlight', () => canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,.95)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.filter = 'blur(3px)'; g.fillRect(7, 0, w - 14, h); }));
 
-export function* home(W, b0, b1, { stand = null, look = null, rooms = [], seed = 1, bed = null, slant = true, until = b1 + 1 } = {}) {
+export function* home(W, b0, b1, { stand = null, look = null, rooms = [], seed = 1, bed = null, slant = true, until = b1 + 1, left: LEFT = -9, right: RIGHT = 8.2 } = {}) {
   const r = rng(seed * 17), L = midline(b0, b1, { w: 4 }), E0 = b0 - 5, E1 = b1 + 1.4, MID = L.mid((b0 + b1) / 2), lay = slant ? laid : (s, k = 1) => `{ vec2 p = p * ${k.toFixed(3)}; ${s} }`;
   // steps of so many metres along the middle of the floor
   const steps = (d) => { const S = []; let b = E0, q = L.mid(b), go = 0; for (let t = E0; t < E1; t += 0.02) { const p = L.mid(t); go += Math.hypot(p.x - q.x, p.z - q.z); q = p; if (go >= d) { S.push([(b + t) / 2, b, t]); b = t; go = 0; } } return S; };

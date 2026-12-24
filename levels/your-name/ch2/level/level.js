@@ -4,13 +4,13 @@
 // The beats at which the story turns, up to the last tap (232.75) all of them at the start of a sung line or of the band:
 import { shot } from 'engine/shots.js';
 
-export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, EVENING: 72, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, WOOD: 148, BAND: 164, RIM: 172, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
+export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LAKE1: 87, CITY1: 92.5, LAKE2: 98, CITY2: 102.5, OFFER: 107, BOWL1: 114, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, BRIDGE: 132, GONE: 149, WOOD: 172, RIM: 196, BOWL: 206, STONES: 212, THERE: 221, MOUTH2: 238.7,
   // after the song nobody taps, the line goes straight on: PLAN.md section 4, the passage from chapter 2 to 3
   CAVE: 239.2, FALL: 247, TRAIN: 252, ROOM: 264, TOWN: 270, LAST: 277, STOP: 287, END: 288 };
 
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
-  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.BACK, T.CITY2, T.OFFER, T.FEAST, T.OUT] },
+  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.OFFER, T.FEAST, T.BRIDGE] },
   // her, in the train: she comes up to him, stands beside him, gives him the cord, and goes out of the door
   others: [{ from: 253, to: 263, gone: 264, fade: 0.6, stop: 0.01, pts: ({ posAt, MPB }) => her(posAt, MPB) },
     // on the rim: she is there too, three years away; he hears her. A trace in the mist, and gone
@@ -28,12 +28,11 @@ export const HER = { by: 2.6, gives: 257.4, leaves: 260.6 };
 // Moves only where the story turns; in between the camera shows the way
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
-  { b: -0.6, ...shot('wide', { turn: 15, tall: 10, far: 1.6 }) },                              // out of the door: the town, and the lake, one circle
-  { b: 8.4, ...shot('low', { turn: -10, sky: 0.5, far: 0.95 }), ease: 6 },                     // she runs, late for school
-  { b: 18.2, ...shot('side'), ease: 6 },                                                       // the line turns blue: the two of them, face to face
-  { b: 27, ...shot('above'), ease: 6 },                                                        // the roofs of her town
-  { b: 36, ...shot('low', { turn: -4 }), ease: 5 },                                            // her first look at the city: up
-  { b: 46, ...shot('above'), ease: 6 },                                                        // the crossing, the umbrellas
+  { b: -0.4, ...shot('low', { turn: -4, tall: -4, sky: 0.6, tallLine: 0.74, far: 0.95, fov: 14 }) },            // under the gate, the head put back; the day goes over it
+  { b: 10, turn: 8, sky: 0.44, far: 0.95, fov: 8, ease: 6 },
+  { b: 18.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
+  { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
+  { b: 46, ...shot('side', { turn: 38 }), ease: 5 },
   { b: 60.5, ...shot('wide', { turn: -6 }), ease: 5.5 },                                       // down the length of the platform, a train on either side, the cord from one to the other
   { b: 76, ...shot('tele', { sky: 0.44 }), ease: 6 },
   { b: 90.5, ...shot('wide', { turn: 6, far: 1.6 }), ease: 5 },                                                       // home, red, the light in the sky
