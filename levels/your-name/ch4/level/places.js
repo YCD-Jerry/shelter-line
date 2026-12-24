@@ -23,6 +23,8 @@ import { PALE } from './pale.js';
 import { STOP, START } from 'engine/path.js';
 // before the day has any colour: a high even grey over the city, a cold light in the rooms
 const [N, NF] = light.winter, grey = [{ ...N, con: 1.2, sat: 0.95, exposure: 1.06, sun: { colour: 0xd6e2f2, k: 2.4, x: -18, z: 24, y: 22 }, sky: 0xa8bede, ground: 0x6c7484, hemi: 1.0, air: 0xb4c4d8, top: 0x7690b4, fog: [130, 640], film: { ...N.film, zen: 0x5c7eac, mid: 0x8fabcc, hor: 0xd9dfe6, lit: 0xdfe6ee, sh: 0x8c9cb8, sunC: 0xf2ece0, sunE: 0.12, cum: 0.1, high: 0.5, deck: 0.35, flare: 0 } }, { ...NF, cloud: 0, leak: 0 }];
+// his room, before the day has any colour: the shade is blue, the first sun comes in low by the window (24 degrees up, a little from the right)
+const early = [{ ...grey[0], con: 1.22, exposure: 1.05, sun: { colour: 0xffe9cc, k: 4.2, ...((a = 53.77 * Math.PI / 180, t = 20 * Math.PI / 180) => { const u = -Math.sin(t), s = Math.cos(t), y = Math.tan(24 * Math.PI / 180); return { x: 30 * (u * Math.sin(a) - s * Math.cos(a)), z: 30 * (u * Math.cos(a) + s * Math.sin(a)), y: 30 * y }; })() }, hemi: 0.95, sky: 0xa6bcdc, ground: 0x7c7f8c }, grey[1]];
 // a bright cool noon between walls of glass; spring over the old moat; the hall of a station, warm and even
 const [D0, DF] = light.noon, glassy = [{ ...D0, sat: 0.98, con: 1.34, sun: { colour: 0xfdf6ea, k: 4.2, x: 34, z: -6, y: 34 }, film: { ...D0.film, zen: 0x2f6cbc, mid: 0x74aee0, cum: 0.7, high: 0.6 } }, { ...DF, cloud: 0.3 }], clear = [{ ...D0, sat: 1.12, sun: { colour: 0xfff0d8, k: 4.4, x: 30, z: -10, y: 26 }, film: { ...D0.film, zen: 0x2a78d0, mid: 0x6cb8ea, hor: 0xd4eef6, cum: 0.8, high: 0.5 } }, { ...DF, cloud: 0.3 }], inside = [{ ...clear[0], con: 1.2, sun: { colour: 0xfff0d8, k: 2.6, x: 26, z: -12, y: 34 }, hemi: 1.05, sky: 0xe4ebf0, ground: 0xa89c8c }, { ...DF, cloud: 0 }];
 
@@ -35,7 +37,7 @@ const DESK = [{ ...READING[0], exposure: 1.0, con: 1.3, hemi: 0.66, fog: [130, 9
 
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
-  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...grey]], *build(W) { TWO.flat(W, yield* flat(W, START, -18.2)); } },
+  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, yield* flat(W, START, -18.2)); } },
   { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...CROWD]], *build(W) { yield* packed(W, -18.2, -1); } },
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },

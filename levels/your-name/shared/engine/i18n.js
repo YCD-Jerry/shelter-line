@@ -13,7 +13,7 @@ const W = {
   song:    ['选择歌曲文件', 'Choose the song'], songOn: ['歌曲已就位', 'The song is in place'], songNo: ['这个文件对不上，换一个版本试试', 'This one does not fit. Try another version'], songRead: ['正在读这首歌', 'Reading the song'],
   songNote: ['歌要你自己放进来，只留在这台设备上。没有也能玩，会用一段简单的旋律代替。', 'Bring your own copy of the song; it stays on this device. Without it a simple tune plays instead.'],
   best:    ['最远到过 {p}%', 'Best run {p}%'],
-  paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], skip: ['跳过', 'Skip'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
+  paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], skip: ['跳过', 'Skip'], ask: ['点一下', 'Tap'], his: ['看：他这边', 'Seen from: his side'], hers: ['看：她这边', 'Seen from: her side'], where: ['进度', 'Position'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
   from:    ['从 {p}% 开始', 'Start at {p}%'], goFrom: ['从 {p}% 继续', 'Go on from {p}%'], lastly: ['接着上次，{p}%', 'Where you stopped, {p}%'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
   done:    ['走完了', 'You made it'], perfect: ['一次走完，什么都没落下', 'In one go, nothing missed'],

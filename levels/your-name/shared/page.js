@@ -15,7 +15,7 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="pause" class="layer off">
   <p class="big" data-t="paused"></p><p id="pWhere"></p>
   <button id="goOn" class="ring"><b><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></b><span data-t="resume"></span></button>
-  <div class="words"><button id="pAgain" class="word" data-t="again"></button><button id="pSet" class="word" data-t="settings"></button><button id="pHome" class="word" data-t="home"></button></div>
+  <div class="words"><button id="pAgain" class="word" data-t="again"></button><button id="pSet" class="word" data-t="settings"></button><button id="pHome" class="word" data-t="home"></button><button id="pSide" class="word" hidden></button></div>
   ${SEEK}
   ${DEMO}
 </div>
@@ -36,5 +36,7 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 </div></div>
 <button id="demoTag" data-label="speed" hidden></button>
 <button id="pauseBtn" data-label="pause"></button>
+<div id="bar"><span id="barNow"></span><input id="barAt" type="range" min="0" max="1000" step="1" value="0" data-label="where"><span id="barAll"></span></div>
 <button id="skipBtn" data-t="skip"></button>
+<p id="ask" data-t="ask"></p>
 `);

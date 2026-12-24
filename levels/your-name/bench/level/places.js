@@ -14,6 +14,8 @@ import { Blocks } from 'places/skyline.js';
 import { frame } from 'places/tokyoparts.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { shibuya } from 'places/shibuya.js';
+import { shinjukuDay, dayKeys } from 'places/day.js';
+import { schoolroof } from 'places/schoolroof.js';
 import { station } from 'places/station.js';
 import { town, gone } from 'places/town.js';
 import { crater } from 'places/crater.js';
@@ -33,6 +35,7 @@ import { MANNEQUIN } from 'places/mannequin.js';
 import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
+import { CLASS } from './people.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
@@ -46,10 +49,13 @@ const SHOW = {
   landmarks: [['yard', 0], ['magic', 0.7]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b); [LM.docomo, LM.tocho, LM.tokyoTower, LM.moriTower, LM.mitsui, LM.sompo].forEach((make, i) => { const o = make({ lit }); o.scale.setScalar(0.4); F.put(o, 150 + (i % 2) * 20, -130 + i * 56, 0, Math.PI + [0.35, 0.5, 0.2, 0.3, 0.6, 0.5][i]); }); } })),
   skyline: [['yard', 0], ['cityDawn', 0.3], ['magic', 0.6]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b), k = new Blocks({ seed: 5 }), at = (u, s, ry) => { const p = F.at(u, s); k.at(p.x, p.z, F.RY + ry, { s: 0.6 }); return k; }; lawn(W, a + 12, 0x6a7078);
     ['slab', 'notch', 'steps', 'twin', 'crown', 'cross', 'eight'].forEach((form, i) => { at(150 + (i % 2) * 16, -100 + i * 36, Math.PI + (i - 3) * 0.12).tower(42, 34, 130 + (i * 37 % 60), { form }); }); for (let i = 0; i < 14; i++) at(92 + (i % 3) * 7, -78 + i * 13, Math.PI + 0.1).mid(15 + i % 4 * 2, 16, 20 + (i * 7 % 5) * 5, { sign: 0.8 }); W.add(k.mesh('towers', { lit, shadow: true })); yield; } })),
+  shinjukuday: [{ id: 'day', len: 14, keys: dayKeys(1, 13), build: (W, a, b) => shinjukuDay(W, a, b, { from: 1, to: 13 }) }],
+  schoolroof: [{ id: 'schoolroof', len: 16, keys: [[0, ...light.lunch]], *build(W, a, b) { yield* schoolroof(W, a, b); way(W, a, b + 1, { kind: 'asphalt', half: 0.7 }); } }],
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
   shibuyadusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shibuya(W, a, b, { time: 'dusk' }) }],
+  class: CLASS,
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],

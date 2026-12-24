@@ -19,6 +19,7 @@ export const SKY = {
   ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
+  cPiece: { value: new THREE.Vector4(0, 0, 1, 0) },      // where the piece really is, if it goes to a place on the ground (comet.js falling()): radians round, radians up, how big; w 1: this counts, 0: it only hangs beside the comet
   moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
 };
 const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC'];
@@ -73,10 +74,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
+export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo, skPc; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
@@ -103,7 +104,16 @@ void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open
   coL = vec3(0.10, 0.46, 0.72) * I * exp(-A / (0.05 + 0.30 * k)) * smoothstep(-0.25, 0.10, s) * end; open = 0.5 * I * on * exp(-A / (0.012 + 0.05 * k)) * end;
   // the piece: it came out of the comet itself. Its tail is the comet's own as far back as where the two came apart (sb), and only
   // from there it leaves, slowly first, bending down to the piece: one line that forks, never two that cross
-  if (skCo.y > 0.001) { vec2 p = vec2(0.085 * skCo.y + 0.10 * skCo.z, -0.012 * skCo.y - 0.13 * skCo.z - 0.12 * skCo.z * skCo.z), o = q - p; float s1 = dot(p, u), sb = s1 + 0.04 + 0.16 * skCo.y + 0.34 * skCo.z, sq = max(s1, 0.0), drop = dot(p, v) + 0.30 * sq * sq / (1.0 + 0.5 * sq), z = clamp((s - s1) / (sb - s1), 0.0, 1.0), f1 = 1.0 - z, lean = 2.0 * drop * f1 / (sb - s1), y = abs(e - drop * f1 * f1) / sqrt(1.0 + lean * lean), g = min(1.0, skCo.y * 3.0);
+  if (skCo.y > 0.001 && skPc.w > 0.5) {
+    // it goes to a place on the ground: a line that leaves the comet's own tail along it, bends, and comes down straight; the nearer the bigger.
+    // (it leaves the tail behind where the piece stands now, never before it: a falling thing does not come round from below)
+    float cp = cos(skPc.y), g = min(1.0, skCo.y * 3.0), z = skPc.z / length(skCd); vec3 pd = vec3(cos(skPc.x) * cp, sin(skPc.y), sin(skPc.x) * cp); float hp = max(dot(pd, vec3(ca * ce, se, sa * ce)), 0.12); vec2 pq = vec2(pd.z * ca - pd.x * sa, pd.y * ce - (pd.x * ca + pd.z * sa) * se) / (hp * length(skCd)), P = vec2(dot(pq, u), dot(pq, v));
+    float px0 = max(P.x, 0.0), sb = max(0.05 + 0.18 * skCo.y + 0.30 * skCo.z, P.x + 0.30 * max(0.0, -0.30 * px0 * px0 / (1.0 + 0.5 * px0) - P.y)), bb = 1.0 + 0.5 * sb; vec2 X = vec2(s, w) - P, c0 = vec2(sb, -0.30 * sb * sb / bb) - P, m = normalize(vec2(1.0, -0.30 * (2.0 * sb + 0.5 * sb * sb) / (bb * bb))); float l = max(length(c0), 1e-4); c0 /= l;
+    float t = dot(X, c0) / l, tn = clamp((c0.x * m.y - c0.y * m.x) / max(dot(c0, m), 0.30), -1.3, 1.3), y = abs(dot(X, vec2(-c0.y, c0.x)) - l * tn * (t * t * t - t * t)) / sqrt(1.0 + tn * tn * (3.0 * t * t - 2.0 * t) * (3.0 * t * t - 2.0 * t)), f1 = 1.0 - clamp(t, 0.0, 1.0), r = length(X), wd = (0.0012 + 0.0016 * f1) * z;
+    a += g * step(0.0, t) * (1.0 - smoothstep(0.72, 1.0, t)) * (mix(vec3(0.16, 0.42, 1.35), vec3(1.9, 0.52, 0.46), smoothstep(0.45, 1.0, f1)) * exp(-y / max(px, wd)) * 1.5 + vec3(1.0, 0.14, 0.10) * exp(-y / (0.0055 * z)) * f1 * f1 * f1 * 0.8);
+    float cr = texture2D(skN, X * 9.0 / z + 0.4).b; a += g * (vec3(2.4, 0.95, 0.70) * exp(-r / (0.0040 * z)) * (0.8 + 0.8 * cr) * 2.2 + vec3(0.85, 0.12, 0.09) * exp(-r / (0.015 * z)) * 0.6);
+    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = X - (c0 * (0.010 + 0.009 * n) + vec2(-c0.y, c0.x) * 0.004 * sin(n * 2.4 + 0.6)) * z; a += g * vec3(1.8, 0.42, 0.24) * exp(-length(f) / (0.0015 * z)) * 1.2; }
+  } else if (skCo.y > 0.001) { vec2 p = vec2(0.085 * skCo.y + 0.10 * skCo.z, -0.012 * skCo.y - 0.13 * skCo.z - 0.12 * skCo.z * skCo.z), o = q - p; float s1 = dot(p, u), sb = s1 + 0.04 + 0.16 * skCo.y + 0.34 * skCo.z, sq = max(s1, 0.0), drop = dot(p, v) + 0.30 * sq * sq / (1.0 + 0.5 * sq), z = clamp((s - s1) / (sb - s1), 0.0, 1.0), f1 = 1.0 - z, lean = 2.0 * drop * f1 / (sb - s1), y = abs(e - drop * f1 * f1) / sqrt(1.0 + lean * lean), g = min(1.0, skCo.y * 3.0);
     a += g * step(s1, s) * (1.0 - smoothstep(0.80, 1.0, z)) * (mix(vec3(1.7, 0.34, 0.45), vec3(0.16, 0.42, 1.35), smoothstep(0.0, 0.38, z)) * exp(-y / max(px, 0.0013 + 0.0022 * z)) * 1.4 + vec3(1.0, 0.12, 0.10) * exp(-y / 0.006) * f1 * f1 * f1 * 0.7);
     float cr = texture2D(skN, o * 9.0 + 0.4).b; a += g * (vec3(2.0, 0.42, 0.30) * exp(-length(o * vec2(1.3, 0.9)) / 0.0050) * (0.7 + 0.9 * cr) * 1.9 + vec3(0.75, 0.08, 0.07) * exp(-length(o) / 0.013) * 0.5);
     for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = o - vec2(0.010 * sin(n * 2.4 + 0.6), 0.008 + 0.0065 * n) * (0.6 + 0.9 * skCo.z); a += g * vec3(1.8, 0.35, 0.22) * exp(-length(f) / 0.0016) * 1.3; } }

@@ -7,6 +7,11 @@
 //            and up. drift: how far it goes in that time, to the right and up (it goes the way its head points)
 //     dir    which way the tail goes from the head, right and up; it bows over to the right (or left, if it goes left)
 //     size   1 fills the sky, 0.25 is the thin small one beside the moon
+//     to     where the red piece comes down: (beat) => [x, y, z] in the world, or null where nobody sees the ground it goes to. It is
+//            always F.rigid(MAP.second.s, MAP.second.r) of the one Itomori: the town. The piece then goes from the comet to over that place,
+//            seen from wherever the camera is, bigger the nearer; never behind a hill. Left out: it hangs beside the comet
+//     over   how high over that place it still stands at the hit, in radians (0.06; give the place the height of the hills behind it as seen from the way)
+//   falling(W, { from, hit, to, over, start, curve })   the same for a comet of your own (SKY.cHead and SKY.comet.y are yours)
 //   moon(W, { come, gone, head: [az, el], size })    a moon a few days old
 //   Any sky with a film in its light shows it (all in lights.js do), and water, glass and clouds take its light.
 //
@@ -26,9 +31,25 @@ const AWAY = 1.06;                                              // so many steps
 const HEAD = [0.50, 0.30], DRIFT = [-0.06, -0.03];
 // where the piece stands when the sky lets go of it: the same sum as in skies.js (skComet)
 const pieceAt = (head, drift, y = 1, z = 1) => [head[0] + drift[0] + (0.085 * y + 0.10 * z) / Math.cos(head[1]), head[1] + drift[1] - 0.012 * y - 0.13 * z - 0.12 * z * z];
-export function comet(W, { come, split = 1e9, hit = 1e9, gone = 1e9, head = HEAD, drift = DRIFT, dir = [0.62, 0.78], size = 1 } = {}) {
+// The piece on its way: at `from` where it broke off, at `hit` over the place it goes to. `to`: (beat) => [x, y, z] or null, or a list
+// [[beat, [x, y, z]], ...] if the ground is laid down anew from place to place (each counts from its beat on; it may be filled later).
+// Right under it, where it comes at us from above, a direction instead of a place: [radians round, radians up]
+export function falling(W, { from, hit, to, over = 0.06, start = [0.085, -0.012], curve = 1.6, grow = 2.6 }) {
+  const st = held({ on: false, b: 0 }), v = new THREE.Vector3(), turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const list = (b) => { let i = -1; to.forEach((q, j) => { if (q[0] <= b && (i < 0 || q[0] >= to[i][0])) i = j; }); return i < 0 ? null : to[i][1]; }, goal = typeof to === 'function' ? to : list;
+  const look = (b, cam) => { const q = goal(b); if (!q) return null; if (q.length === 2) return [...q]; v.set(...q).sub(cam.position); return [Math.atan2(v.z, v.x), Math.max(0, Math.atan2(v.y, Math.hypot(v.x, v.z))) + over]; };
+  W.each((b) => { st.b = b; });
+  W.before((_, cam) => { const b = st.b, P = SKY.cPiece.value, C = SKY.comet.value; if (C.x < 0.001 || C.y < 0.001 || b < from || b > hit + 2) { if (st.on) { st.on = false; P.w = 0; } return; }
+    // (from one laying-out to the next it is carried over in two beats)
+    const c = look(b, cam); if (!c) { P.w = 0; return; } const e = look(b - 2, cam); if (e) { let k = 0; for (let i = 0; i < 4; i++) { const q = look(b - 2 + (i + 0.5) / 2, cam); k += Math.abs(turn(q[0] - c[0])) < 1e-4 ? 0.25 : 0; } k = k * k * (3 - 2 * k); c[0] = e[0] + turn(c[0] - e[0]) * k; c[1] = e[1] + (c[1] - e[1]) * k; }
+    st.on = true; const h = SKY.cHead.value, l = SKY.cDir.value.length(), u = clamp((b - from) / (hit - from)), k = u ** curve, a0 = h.x + start[0] * l * C.y / Math.cos(h.y), e0 = h.y + start[1] * l * C.y;
+    P.set(a0 + turn(c[0] - a0) * k, e0 + (c[1] - e0) * u ** (curve * 2), 1 + grow * k, 1);
+    // (a phone held upright sees only a narrow strip of sky: if the piece would stand a little outside, it stands at the edge of the picture)
+    if (cam.aspect < 1) { cam.getWorldDirection(v); const w = 0.74 * Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect), d = turn(P.x - Math.atan2(v.z, v.x)), o = Math.abs(d) - w; if (o > 0) P.x -= Math.sign(d) * o * (1 - smooth((o - 0.8) / 0.4)); } });
+}
+export function comet(W, { come, split = 1e9, hit = 1e9, gone = 1e9, head = HEAD, drift = DRIFT, dir = [0.62, 0.78], size = 1, to = null, over = 0.06 } = {}) {
   if (typeof drift === 'number') drift = [drift, 0];
-  const off = hit - AWAY * K, span = (Math.min(hit, gone, come + 20 * K) - AWAY * K) - come, end = gone + 1.1 * K, l = size / Math.hypot(...dir); const own1 = held({ on: false });
+  const off = hit - AWAY * K, span = (Math.min(hit, gone, come + 20 * K) - AWAY * K) - come, end = gone + 1.1 * K, l = size / Math.hypot(...dir); const own1 = held({ on: false }); if (to) falling(W, { from: split, hit: off, to, over });
   W.each((b) => { const c = SKY.comet.value; if (b < come - 0.2 * K || b > end) { if (own1.on) { own1.on = false; c.set(0, 0, 0, 1); } return; } own1.on = true;
     const S = smooth((b - split) / (3 * K)), F = clamp((b - split - 1.5 * K) / Math.max(0.1, off - split - 1.5 * K)), go = clamp((b - come) / span, 0, 1.3);
     c.set(smooth((b - come) / (1.5 * K)) * (1 - smooth((b - gone) / (1.1 * K))), S * (1 - smooth((b - off) / 0.04)), F * (0.35 + 0.65 * F), 1.7 + 0.9 * smooth((b - come) / (10 * K))); SKY.cHead.value.set(head[0] + drift[0] * go, head[1] + drift[1] * go); SKY.cDir.value.set(dir[0] * l, dir[1] * l); });

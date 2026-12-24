@@ -27,7 +27,7 @@ export class World {
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
     this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
-    this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
+    this.haste = () => 0; this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0]; Object.defineProperty(this, 'solids', { value: new Solids() });      // (hidden from rewind.js: it never changes in play)
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : LOOKCFG.big ? 4096 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
     c.left = c.bottom = -30; c.right = c.top = 30; c.near = 1; c.far = 110;
@@ -79,6 +79,8 @@ export class World {
   onTap(b, fn) { let k = 1; for (let i = 1; i < P.length - 1; i++) if (Math.abs(P[i].beat - b) < Math.abs(P[k].beat - b)) k = i; const L = this.answers.get(k) || []; L.push(fn.isObject3D ? () => fn.userData.react('tap', 1) : fn); this.answers.set(k, L); }
   // something that happens when the line passes beat b, tapped or not
   at(b, fn) { this.events.push({ beat: b, fn }); }
+  // the clouds go faster for a while: fn(beat) => seconds more, going up from 0 and staying where it ends (a day in ten beats: day.js)
+  rush(fn) { const was = this.haste; this.haste = (b) => was(b) + fn(b); }
   // a lamp that lights what stands round it (lamps.js): { light(seconds) }
   lamp(x, z, o) { if (!this.lamps) { this.lamps = new Lamps(this); this.before((r) => this.lamps.draw(r, this.seat, this.st.beat)); } return this.lamps.add(x, z, o); }
   // a window the sun comes in by, looking into the room along ry (windows.js). From the first one on, the sun of this place comes in by its windows only
@@ -179,7 +181,7 @@ export class World {
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
-    if (this.film) this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4, head); else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
+    if (this.film) this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4 + this.haste(beat), head); else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
     for (const k of ['exposure', 'bloom', 'aces', 'sat', 'con']) look[k] = mix(k);
     this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
     lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);
@@ -188,7 +190,7 @@ export class World {
   // ---------------------------------------------------------------- playing
   tap(k) { for (const f of this.answers.get(k) || []) f(P[k].beat); }
   update(beat, dt, head) {
-    const S = this.st; S.t += dt;
+    const S = this.st; S.t += dt; this.instead = null;
     while (S.ev < this.events.length && this.events[S.ev].beat <= beat) this.events[S.ev++].fn(beat);
     S.beat = beat; this.seat = head; for (const m of this.movers) if (Math.abs(m.b - beat) < 14) m.o.userData.update(dt, S.t);
     for (const f of this.updaters) f(beat, dt, S.t, head);

@@ -16,12 +16,12 @@ import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
 
-export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, seed = 6, wet = 0, colour = 0x59606c } = {}) {
+export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, seed = 6, wet = 0, colour = 0x59606c, at = null } = {}) {
   const LAKE = -9, FACE = 14.6;
   // the land: level under the road, down to the water at once, wooded hills on the far shore; on the near side up behind the wall
   const prof = (r, b, n, m) => { r *= s; if (r < 0) { const u = -r; return wall ? (u < FACE + 2.4 ? 0 : (6.4 + 1.6 * m) * smooth((u - FACE - 2.4) / 2.4) + 0.5 * Math.max(0, Math.min(u, 84) - FACE - 5) * (0.7 + 0.6 * n)) : (u < 19 ? 0 : 0.62 * Math.min(u - 19, 60) * smooth((u - 19) / 6) * (0.7 + 0.6 * n)); }
     return r < 10.5 ? 0 : -11 * smooth((r - 10.5) / (5 + 5 * m)) - 5 * smooth((r - 22) / 20) + 17.5 * smooth((r - 118 - 10 * n) / 18) + 44 * smooth((r - 150) / 62) * (0.35 + m); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15], close: 3,
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: s, warm: town > -1e8, ...at }, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15], close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 9) c.lerp(STONE, 0.4); if (y < LAKE + 1.4) c.lerp(STONE, 0.6); },
     wood: [...(wall ? [['cedar', -s * (FACE + 6), -s * 34, 90, 12], ['cedar', -s * 30, -s * 70, 200, 14]] : [['cedar', -s * 15, -s * 30, 70, 13], ['broad', -s * 13, -s * 24, 34, 7], ['cedar', -s * 28, -s * 66, 230, 15]]), ['cedar', s * 156, s * 246, 900, 11, 0.9], ['cedar', s * 205, s * 251, 800, 7, 0.5]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, b0 - 4, b1 + 7, { out: 4.0, wet, colour }); yield;
@@ -33,7 +33,7 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
   // poles and wires on the side of the hill, a mirror on the bend
   { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 7) { const q = L.bank(b, -s * (FACE - 2.4)), at = W.group([[makeUtilityPole({ seed: 1 }), 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.9, reach: 1.6, maybe: true }); if (at) run.push([at.x, 8.2, at.z]); } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
   // over the water: the town
-  { const l = [], q2 = rng(seed + 40), len = b1 - b0; for (let i = 0; i < 26 * len && l.length < 6.5 * len; i++) { const b = lerp(b0 - 10, b1 + 26, q2()), q = L.bank(b, s * (118 + 52 * q2() ** 1.35)), y = H(q.x, q.z); if (y < LAKE + 1 || y > LAKE + 34 || l.some(p => Math.hypot(p[0] - q.x, p[2] - q.z) < 6.4)) continue; l.push([q.x, y - 0.4, q.z, q.ry + PI / 2 * Math.floor(q2() * 4) + 0.3 * (q2() - 0.5), 0.95 + 0.4 * q2()]); }
+  if (!at) { const l = [], q2 = rng(seed + 40), len = b1 - b0; for (let i = 0; i < 26 * len && l.length < 6.5 * len; i++) { const b = lerp(b0 - 10, b1 + 26, q2()), q = L.bank(b, s * (118 + 52 * q2() ** 1.35)), y = H(q.x, q.z); if (y < LAKE + 1 || y > LAKE + 34 || l.some(p => Math.hypot(p[0] - q.x, p[2] - q.z) < 6.4)) continue; l.push([q.x, y - 0.4, q.z, q.ry + PI / 2 * Math.floor(q2() * 4) + 0.3 * (q2() - 0.5), 0.95 + 0.4 * q2()]); }
     if (l.length) C.seen.push(...roofs(W, l, { lit: town > -1e8, out: town, glow: 1.7 }));
     // further up, one sees only their windows: single lights in the trees, thicker toward the water
     if (town > -1e8) { const im = new THREE.InstancedMesh(once('farlight', () => new THREE.BoxGeometry(0.8, 0.6, 0.8)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.4, 0.7), fog: false }), 620), m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < 620; i++) { const q = L.bank(lerp(b0 - 4, b1 + 34, q2()), s * (116 + 74 * q2() ** 1.5 + 8 * Math.sin(i))), y = Math.max(LAKE + 1, H(q.x, q.z)); im.setMatrixAt(i, m.makeTranslation(q.x, y + 2 + 9 * q2() * smooth((y - LAKE - 6) / 12), q.z)); im.setColorAt(i, c.set([0xffffff, 0xffd8a0, 0xc8e8ff][i % 7 < 4 ? 0 : i % 7 < 6 ? 1 : 2])); } im.name = 'windows on the far shore'; im.userData.hangs = 'in the houses'; im.computeBoundingSphere(); C.seen.push(W.add(im)); W.each((b) => { im.visible = b < town; }); } } yield;
