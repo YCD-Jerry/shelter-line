@@ -38,7 +38,7 @@ void main() {
   c = mix(c, air, q); float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.62, 0.98, 1.05), 0.6 * uLkMoon);
   gl_FragColor = vec4(c, a.a * k);
 }`;
-export function horizon(W, x, z, y, from, to = 1e9, { way = Math.PI / 4, round = false, tall = 1, haze = 1, turn = 0.6 } = {}) {
+export function horizon(W, x, z, y, from, to = 1e9, { way = Math.PI / 4, round = false, tall = 1, haze = 1, turn = 0 } = {}) {
   const P = [], U = [], I = [], m = round ? 4 : 1, wide = round ? Math.PI / 4 : HALF, n = 28, ROWS = [[-0.35, 0], [LOW, 0], [HIGH, 1]];
   for (let c = 0; c < m; c++) for (let i = 0; i <= n; i++) for (const [e, v] of ROWS) { P.push((c * 2 - 1 + 2 * i / n) * wide, e * tall, c & 1 ? -1 : 1); U.push(c + i / n, v); }
   for (let i = 0; i < m * (n + 1) - 1; i++) if (i % (n + 1) !== n) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }

@@ -10,7 +10,7 @@
 //
 // For whatever stands more than some thirty metres away. Nearer than that use a real tree (models/plants.js, places/canopy.js).
 import * as THREE from 'three';
-import { LOOK } from '../engine/look.js';
+import { LOOK, LOOKCFG } from '../engine/look.js';
 import { SKY } from '../engine/skies.js';
 
 export const CEDAR = 0, BROAD = 4, PINE = 9;
@@ -80,7 +80,7 @@ const V = /* glsl */`#include <common>
 attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vUv; varying vec3 vR, vF, vW, vC, vZ; varying vec4 vG; varying float vFlip; 
 ${AIR}
 void main() {
-  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * 16.0, flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
+  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * 16.0 * (1.0 + 0.40 * smoothstep(260.0, 620.0, distance(cameraPosition, (modelMatrix * vec4(aP, 1.0)).xyz))), flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
   vec3 foot = (modelMatrix * vec4(aP, 1.0)).xyz, c = foot + vec3(0.0, H * 0.5, 0.0), z = cameraPosition - c; z /= length(z);
   vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 18.0 ? 0.0 : g < 40.0 ? 1.0 : 2.0, th = (row < 0.5 ? 8.0 : row < 1.5 ? 28.0 : 52.0) * 0.0174533;
   vec2 q = position.xy; float S = H * 1.10, sway = sin(hlT * 1.3 + dot(foot.xz, vec2(0.21, 0.34))) * 0.006 * H * max(q.y + 0.3, 0.0);
@@ -123,11 +123,14 @@ export class Wood {
     const k = Math.floor(x / this.tile) + ',' + Math.floor(z / this.tile); let t = this.T.get(k); if (!t) this.T.set(k, t = { p: [], k: [], g: [], c: [], h: 0 }); const b = (v) => Math.max(0, Math.min(255, Math.round(v * 255))), c = colour.isColor ? colour : _c.set(colour);
     t.p.push(x, y, z); t.k.push(kind, b(height / 16), b(turn), b(seed)); t.g.push(b(nx * 0.5 + 0.5), b(nz * 0.5 + 0.5), b(sun), b(sky)); t.c.push(b(Math.sqrt(c.r)), b(Math.sqrt(c.g)), b(Math.sqrt(c.b)), 255); t.h = Math.max(t.h, height); this.n++;
   }
-  group(air, { name = 'wood', mat = woodMat(air) } = {}) {
-    const G = new THREE.Group(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
-    for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
+  // (the further off a tile, the fewer of its trees are drawn, and those a little larger: half as many at six hundred metres. One
+  // by one, in no order, where each is a few points high: nothing is seen of it)
+  group(air, { name = 'wood', mat = woodMat(air), thin = LOOKCFG.phone ? 0.75 : 1 } = {}) {
+    const G = new THREE.Group(), at = new THREE.Vector3(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
+    for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; { let q = 7; for (let i = n - 1; i > 0; i--) { q = (q * 16807) % 2147483647; const j = q % (i + 1); for (const [A, s] of [[t.p, 3], [t.k, 4], [t.g, 4], [t.c, 4]]) for (let a = 0; a < s; a++) { const x = A[i * s + a]; A[i * s + a] = A[j * s + a]; A[j * s + a] = x; } } } g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
       for (const [k, A, s] of [['aP', new Float32Array(t.p), 3], ['aK', new Uint8Array(t.k), 4], ['aG', new Uint8Array(t.g), 4], ['aC', new Uint8Array(t.c), 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(A, s, s === 4));
-      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o); }
+      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o);
+      o.onBeforeRender = (r, s, cam) => { const d = at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position), f = Math.min(1, Math.max(0, (d - 260) / 360)); g.instanceCount = Math.ceil(n * thin * (1 - 0.5 * f * f * (3 - 2 * f))); }; }
     return G;
   }
 }

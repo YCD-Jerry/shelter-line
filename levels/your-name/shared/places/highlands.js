@@ -82,7 +82,7 @@ export function inAir(geo, air, kind = 'plain') {
 
 const FLOOR = new THREE.Color(0x2b4a2c), DUFF = new THREE.Color(0x24382a), GRASS = new THREE.Color(0x6d9442), DRY = new THREE.Color(0x9a8f5c), GRAVEL = new THREE.Color(0xdcd6c6), WET = new THREE.Color(0x8d8f7c), TAR = new THREE.Color(0x8d9195), WALL = new THREE.Color(0xb4b4ab), MOSS = new THREE.Color(0x5e8a40);
 
-export function* highlands(W, { from = 700, to = 1300, wide = 430, low = -74, rise = 8, seed = 3, up = 310, cut = 0.55, steep = 0.73, keep = -9, clear = 18, sun = [31.1, 26, 2.83], eyes = null, join = null, turn = 0.6, village = 1030, air = {},
+export function* highlands(W, { from = 700, to = 1300, wide = 430, low = -74, rise = 8, seed = 3, up = 310, cut = 0.55, steep = 0.73, keep = -9, clear = 18, sun = [31.1, 26, 2.83], eyes = null, join = null, turn = 0, village = 1030, air = {},
   bridge = 957,
   path = [[706, 470], [703, 380], [709, 290], [702, 200], [708, 130], [722, 66], [748, 14], [784, -30], [850, -52], [925, -6], [990, 48], [1065, 54], [1130, 4], [1195, -46], [1270, -40], [1340, 2], [1420, 10]] } = {}) {
   const u0 = from - 40, end = to + (join ? join.long ?? 30 : 0), long = end + 60 - u0, R = course(path, 2), r = rnd(seed * 101), BED = 12, out = R.find(p => p.u > from + 40).s, lake = join?.lake, WR = lake ? R.find(p => Math.hypot(p.u - lake.u, p.v - lake.v) < lake.r) : null, src = WR ? WR.s : R.long, bedY = (s) => low + 0.6 + (lake ? lake.y - 1.7 - low - 0.6 : rise) * smooth((s - out) / (src - out)), wob = (v) => 8 + 16 * Math.abs(Math.sin(v * 0.021 + 1) * Math.sin(v * 0.0083)) + 7 * Math.abs(Math.sin(v * 0.06));
