@@ -80,6 +80,14 @@ export class Music {
     if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
     if (tape) { src.playbackRate.setValueAtTime(this.rate, t); src.playbackRate.linearRampToValueAtTime(this.rate * 0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
   }
+  // A piece of music inside a quiet passage (chart.json "score"): it comes in softly, runs by itself however long the player is waited for, and is cut off
+  // with no fade at all. want: how many seconds into it we should be, or null: silence. Called once a frame
+  async bed(file) { try { const C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100); this.bedBuf = await C.decodeAudioData(await (await fetch(file)).arrayBuffer()); } catch (e) { console.warn('no score', e); } }
+  score(want) {
+    if (this.mute || !this.bedBuf || !this.ctx) return; const c = this.ctx;
+    if (want === null) { if (!this.bedSrc) return; const { bedSrc: s, bedGain: g } = this, t = c.currentTime; this.bedSrc = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.004); s.stop(t + 0.01); return; }
+    if (this.bedSrc || want >= this.bedBuf.duration) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = this.bedBuf; s.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.vol, t + (want < 1 ? 2.5 : 0.5)); s.start(t, want); this.bedSrc = s; this.bedGain = g;
+  }
   // one short click (measuring the sound's delay)
   click(at) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1200; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(this.vol * 0.6, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.07); o.connect(g).connect(c.destination); o.start(at); o.stop(at + 0.1); }
 }
