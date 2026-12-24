@@ -39,4 +39,5 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="bar"><span id="barNow"></span><input id="barAt" type="range" min="0" max="1000" step="1" value="0" data-label="where"><span id="barAll"></span></div>
 <button id="skipBtn" data-t="skip"></button>
 <p id="ask" data-t="ask"></p>
+<p id="say"></p>
 `);
