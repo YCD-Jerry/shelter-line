@@ -2,18 +2,18 @@
 // and then takes away what stands in the view: `yield* open(W, city(...), { ... })`.
 import * as THREE from 'three';
 import { midline } from 'places/land.js';
-import { towers } from 'places/city.js';
-import { rng } from 'models/core.js';
+import { towers, glassMat } from 'places/city.js';
+import { rng, Kit, craft, METAL } from 'models/core.js';
 import { makeHouse } from 'models/street.js';
 
 const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
 // b: the beats of the view; towers inside `half` radians of its middle are cut down to `tall` radians over the horizon (each a little
 // differently), and grow back over the next `soft`. near: none at all closer than this. row: [from, to] beats where the front row of
-// houses is taken out too, on both sides
-export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall = 0.12, soft = 0.35, near = 0, row = null }) {
+// houses is taken out too, on both sides or on one (side 1: the right)
+export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall = 0.12, soft = 0.35, near = 0, row = null, side = 0 }) {
   const was = new Set(), gone = []; W.scene.traverse(o => { was.add(o); }); yield* build;
   const eyes = b.map(x => { const m = midline(x - 6, x + 6, { w: 5 }).mid(x); return { x: m.x - Math.SQRT1_2 * back, z: m.z - Math.SQRT1_2 * back }; }), yaw = Math.PI / 4 + 0.1, L = row && midline(row[0], row[1], { w: 2 });
-  const in_ = (x, z) => { const l = L.loc(x, z); return l.b > row[0] && l.b < row[1]; };
+  const in_ = (x, z) => { const l = L.loc(x, z); return l.b > row[0] && l.b < row[1] && l.r * side >= 0; };
   W.scene.traverse(o => { if (was.has(o)) return; if (row && !o.isInstancedMesh && /shop/.test(o.name) && in_(o.position.x, o.position.z)) o.visible = false; if (!o.isInstancedMesh) return; const tower = /tower|tall one/.test(o.name), house = row && /shop/.test(o.name); if (!tower && !house) return;
     for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); let most = 1e9;
       if (house) { if (in_(p.x, p.z)) most = -1; }
@@ -25,12 +25,15 @@ export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall =
 }
 
 // the city from high up: hundreds of low roofs to the edge of the sky, and a few towers that stand out of them. stand: [metres on, metres to the right, width, height]
-export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = [], tone = 1, lit = 0.03, wide = 1.15, row = null } = {}) {
+export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = [], tone = 1, lit = 0.03, wide = 1.15, row = null, side = 0, round = null } = {}) {
   const r = rng(seed), m = midline(b - 6, b + 6, { w: 5 }).mid(b), T = [];
   for (let i = 0; i < n; i++) { const d = from + (to - from) * Math.pow(r(), 0.8), a = Math.PI / 4 + 0.1 + (r() - 0.5) * 2 * wide, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; if (W.gap(x, z) < 62) continue; const w = 7 + r() * 9; T.push([x, z, w, w * (0.7 + r() * 0.6), 3 + r() * 5 + (r() < 0.12 ? 8 + d * 0.03 : 0), Math.PI / 4 + (r() - 0.5) * 0.5]); }
   for (const [d, right, w, h] of stand) T.push([m.x + Math.SQRT1_2 * (d - right), m.z + Math.SQRT1_2 * (d + right), w, w, h, Math.PI / 4]);
   // close by they are houses with roofs, in two crooked rows, a gap here and there
-  if (row) { const L = midline(row[0], row[1], { w: 2 }), P = [[], [], []]; for (const [k, q0] of [[0, 20], [1, 34]]) for (const e of [-1, 1]) for (let x = row[0] + k * 0.5; x < row[1]; x += 1.75 + r() * 0.5) { const c = L.bank(x, e * (q0 + r() * 2.5)); if (W.gap(c.x, c.z) < 15 || r() < 0.08) continue; P[Math.floor(r() * 3)].push([c.x, 0.24, c.z, c.ry + (e < 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.25 ? Math.PI / 2 : 0), 1.25 + r() * 0.3]); }
+  if (row) { const L = midline(row[0], row[1], { w: 2 }), P = [[], [], []]; for (const [k, q0] of [[0, 20], [1, 34]]) for (const e of side ? [side] : [-1, 1]) for (let x = row[0] + k * 0.5; x < row[1]; x += 1.75 + r() * 0.5) { const c = L.bank(x, e * (q0 + r() * 2.5)); if (W.gap(c.x, c.z) < 15 || r() < 0.08) continue; P[Math.floor(r() * 3)].push([c.x, 0.24, c.z, c.ry + (e < 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.25 ? Math.PI / 2 : 0), 1.25 + r() * 0.3]); }
     P.forEach((list, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0) }), list, { shadow: false })); }
-  return towers(W, T, { lit, seed, tone, name: 'roofs', shadow: false });
+  // the round one of green glass: a drum that swells a little in the middle, belted with floors, its top cut off aslant
+  if (round) { const [d, right, w, h] = round, g = new THREE.Group(), pts = Array.from({ length: 15 }, (_, i) => new THREE.Vector2(w * (0.86 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * i / 14))), h * i / 14)), body = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), glassMat(0x2f9aa6, 0.55)), k = new Kit(3); for (let y = 3.4; y < h; y += 3.4) k.add(new THREE.CylinderGeometry(1, 1, 0.5, 40, 1, true), 0xbfe6e6, METAL, 0, y, 0, { sx: w * (0.87 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * y / h))), sz: w * (0.87 + 0.14 * Math.sin(Math.PI * (0.12 + 0.8 * y / h))) });
+    k.add(new THREE.CylinderGeometry(w * 0.7, w * 0.84, 3.5, 40), 0x8fc4c8, METAL, 0, h + 1.7, 0); g.add(body, craft(k.geo(0))); g.name = 'the round tower'; g.traverse(o => { o.castShadow = false; }); W.add(g, m.x + Math.SQRT1_2 * (d - right), m.z + Math.SQRT1_2 * (d + right)); }
+  return T.length ? towers(W, T, { lit, seed, tone, name: 'roofs', shadow: false }) : null;
 }
