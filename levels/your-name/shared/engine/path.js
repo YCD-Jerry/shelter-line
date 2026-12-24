@@ -74,5 +74,7 @@ export function beatNear(x, z) {
   return beat;
 }
 // how far through the level a beat is, in percent, and back (the result card, the top line, the signs)
-export const pctAt = (b) => Math.min(100, Math.max(0, (b - START) / (END - START) * 100));
-export const beatOf = (pct) => START + (END - START) * pct / 100;
+// (chart.played_beat: where the taps and the song are over and only the passage into the next chapter is left: 100 % is there)
+const PLAYED = Math.min(END, CHART.played_beat || END);
+export const pctAt = (b) => Math.min(100, Math.max(0, (b - START) / (PLAYED - START) * 100));
+export const beatOf = (pct) => START + (PLAYED - START) * pct / 100;

@@ -141,6 +141,7 @@ function home() { music.stop(0.3); hold(); reset(fresh()); release(); set('title
 function tapAt(bt) {
   if (!R.alive || hopAt(bt) || bt < R.own - WINDOW || (bt - R.tapped) * SPB < TWICE) return; const S = R.steer, c = P[S.next]; R.tapped = bt;
   if (!S.free && S.next <= LASTC && judge.hit(bt, c.beat)) { judge.learn(bt, c.beat); turn(bt); return; }
+  if (!S.free && S.next > LASTC) return;            // the last corner is behind it: what is left plays by itself, a slip of the finger does nothing
   if (S.free) {                                      // beside the way: a tap that turns it the way the route goes there puts it back on it
     let n = 1; while (n <= LASTC && P[n].beat <= bt) n++; const h = S.head(bt, {}), dir = flip(h.dir); if (P[n - 1].dir !== dir && n <= LASTC && P[n].beat - bt <= WINDOW) n++;      // (or a little before the next corner)
     if (P[n - 1].dir === dir && Math.abs(h.y - yAt(bt)) < 0.3 && distToPath(h.x, h.z, bt - 6, bt + 6) <= BACK) { S.join(bt, n); return; }
