@@ -28,7 +28,7 @@ const SHOTS = {
   cords: (w, b) => { const z = at(b).z, z0 = at(T.cords).z, q = z0 + (z - z0) * 0.86; return S([ROAD.x - 1.2, 3.1, q - 4.6], [ROAD.x + (w ? 5.4 : 2.4), -4.1, q + 6.2], w ? 46 : 62); },
   hands: (w) => w ? S(room(0.30, 0.78, 1.50), room(-0.17, 0.47, 0.05), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.40, 0.10), 50),
   leaf: (w) => { const c = POOL.x - (w ? 4.9 : 2.8); return S([c, 13, POOL.z - 0.9], [c, 0, POOL.z + 0.2], w ? 40 : 62); },
-  bowl: (w, b) => { const q = posAt(min(b, 49)); return S([q.x + 2, 15, q.z - 20], [q.x - 9, -5, q.z + 13], w ? 50 : 66); },
+  bowl: (w, b) => { const k = (b - T.rim) * 0.5; return w ? S(rim(-32 + k, 13, 20), rim(0 + k * 0.4, -7, -46), 50) : S(rim(-38 + k, 19, 20), rim(-2 + k * 0.4, -8, -40), 70); },
   bed: (w, b) => { const k = 0.02 * (b - T.wake); return w ? S(bed(-0.55, 2.16, -3.6 + k), bed(0.36, 2.12, 0.3), 17) : S(bed(-0.3, 2.25, -4.0 + k), bed(0.0, 2.26, 0.3), 22); },
   lake: (w) => S(rim(0, 9.5, 5), w ? rim(-34, -44, 335) : rim(-58, -14, 335), w ? 34 : 50),
 };
@@ -36,5 +36,5 @@ const ROAD = at(25);
 // [from, over how many seconds, which]. A scene has one camera; it stands before anything begins to move
 const CUT = [[0, 0, 'sky'], [0.01, 2.6, 'still'], [T.cedar, 0, 'cedars'], [T.cords, 0, 'cords'], [T.hands, 0, 'hands'], [T.leaf, 0, 'leaf'], [T.rim, 0, 'bowl'], [T.back, 0, 'lake'], [T.wake, 0, 'bed']];
 export function pose(b, tall, o) {
-  const w = !tall; let i = 0; while (i < CUT.length - 1 && b >= CUT[i + 1][0]) i++; let A = SHOTS[CUT[i][2]](w, b); const [from, over] = CUT[i], k = over ? quint((b - from) / over) : 1; if (k < 1) A = mixed(SHOTS[CUT[i - 1][2]](w, b), A, k); o.p = A.p; o.t = A.t; o.fov = A.f; if (b >= T.back && b < T.wake) o.far = 3200; return o;
+  const w = !tall; let i = 0; while (i < CUT.length - 1 && b >= CUT[i + 1][0]) i++; let A = SHOTS[CUT[i][2]](w, b); const [from, over] = CUT[i], k = over ? quint((b - from) / over) : 1; if (k < 1) A = mixed(SHOTS[CUT[i - 1][2]](w, b), A, k); o.p = A.p; o.t = A.t; o.fov = A.f; if (b >= T.rim && b < T.wake) o.far = 3200; return o;
 }

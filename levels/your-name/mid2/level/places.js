@@ -134,7 +134,9 @@ function* pool(W) {
 }
 
 function* top(W) {
-  const R = yield* crest(W, T.rim, T.end + 1, { tree: 47, sea: { edge: 60 } }); yield;
+  const R = yield* crest(W, T.rim, T.end + 1, { tree: 47, sea: { edge: 60 }, path: 0xc8ab8a }); yield;
+  // grandmother in front, the little one, and she who is he: small, on the edge of all that
+  crowd(W, [[...at(43.4, 1.0, -1.0), Math.PI / 4, 1, 0, { who: 'oldF', pose: 'walk' }], [...at(42.3, 1.2, -0.8), Math.PI / 4, 1, 0, { who: 'kidF', hair: 'tail', pose: 'walk', a: 0xd86a3a }], [...at(41.3, 0.9, -0.9), Math.PI / 4, 1, 0, { who: 'schoolF', hair: 'cord', pose: 'walk', trim: 0xd23a26 }]], { seed: 8 }); yield;
   // back over the shoulder: the clouds have opened over the valley, and there it lies, one round lake (the same picture as at twilight, mid2c)
   yield* opening(W, R, { rim, from: T.back, to: T.end, which: (b) => b > T.back - 0.1 ? 1 : 0 });
 }
@@ -142,5 +144,6 @@ const [A0, AF] = light.noon, RED = [{ ...A0, con: 1.2, exposure: 1.1, sat: 1.12,
 const GREEN = [{ ...A0, con: 1.16, exposure: 0.92, sat: 1.05, bloom: 0.6, sun: { colour: 0xffe2b4, k: 3.2, x: 24, z: 14, y: 30 }, sky: 0x9cc4bc, ground: 0x5a5a40, hemi: 1.25, fog: [30, 130], film: { ...A0.film, zen: 0x6fb0a8, mid: 0x9cd2c4, hor: 0xdff2e4, cum: 0, high: 0, deck: 0 } }, { ...AF, shade: [0.74, 0.98, 1.02], leak: 0.06 }];
 const GOLD = [{ ...A0, con: 1.12, exposure: 1.0, sat: 1.1, bloom: 0.75, sun: { colour: 0xffe0a0, k: 3.6, x: 14, z: 26, y: 18 }, sky: 0xd8c8b8, ground: 0x9a7858, hemi: 0.9, fog: [60, 200] }, { ...AF, leak: 0.2 }];
 const STILL = [{ ...A0, con: 1.1, exposure: 1.0, sat: 1.05, bloom: 0.4, sun: { colour: 0xfff0dc, k: 2.6, x: 16, z: -10, y: 40 }, sky: 0xa8bcd0, ground: 0x5a5a48, hemi: 0.8, fog: [100, 400] }, { ...AF, leak: 0.02 }];
-const one = (id, from, L, build) => ({ id, from, keys: [[from, ...L]], build });
+// (a cut is a cut: the camera is somewhere else at once, so nothing may still be on its way in)
+const one = (id, from, L, build) => ({ id, from, early: 0.04, keys: [[from, ...L]], build });
 export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top), one('bed', T.wake, MORNING, wake)];
