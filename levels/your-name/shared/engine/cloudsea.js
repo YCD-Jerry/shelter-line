@@ -107,8 +107,10 @@ function heads(U, big, many, clip) {
         float n = floor(position.x / 4.0 + 0.01), F = seK.x * ${pick(FIELDS.map(v => v * big))}, q = position.x - 4.0 * n; vec2 id = floor(cameraPosition.xz / F) + position.yz; vec4 h = fract(sin(n * 3.7 + vec4(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)), dot(id, vec2(37.7, 93.1)))) * 43758.5453);
         vec2 p = (id + 0.5 + (h.xy - 0.5) * 0.9) * F; vec4 at = seaAt(p); float size = seK.x * mix(${pick(SIZES.map(v => v[0]))}, ${pick(SIZES.map(v => v[1]))}, h.z * h.z) * ${Math.sqrt(big).toFixed(2)}, far = distance(p, cameraPosition.xz), up = seaTop(at, n < 1.5 ? 4.0 : 2.0), y = modelMatrix[3].y + seaTall(p) * up;
         // (most of them where the sea stands high anyway, hardly any in the hollows)
-        vA = step(h.w, ${many.toFixed(2)} * (n > 1.5 ? 1.4 : 1.0) * (0.25 + 1.5 * smoothstep(-0.15, 0.55, up))) * (1.0 - smoothstep(0.70, 0.98, far / (F * ${pick(g.userData.reach)}))) * smoothstep(1.2, 2.2, seaHole(p, at)) * step(1.0 + 0.40 * size / max(cF.x, 1.0), seaBowl(p)) * step(seaGround(p), y - 0.10 * size);
-        vec3 c = vec3(p.x, y + 0.07 * size, p.y), f = c - cameraPosition; vA *= smoothstep(0.45, 0.90, length(f) / size); f = normalize(f); vec3 r = normalize(vec3(-f.z, 0.0, f.x)), u = normalize(vec3(0.0, 1.0, 0.0) - f * f.y * 0.7);
+        vA = step(h.w, ${many.toFixed(2)} * (n > 1.5 ? 1.4 : 1.0) * (0.25 + 1.5 * smoothstep(-0.15, 0.55, up))) * step(1.0 + 0.40 * size / max(cF.x, 1.0), seaBowl(p)) * step(seaGround(p), y - 0.10 * size);
+        // (at the end of their field and round a hole they sink into the sea; one that would fill the picture is not there)
+        float sunk = max(smoothstep(0.66, 0.96, far / (F * ${pick(g.userData.reach)})), 1.0 - smoothstep(1.2, 2.2, seaHole(p, at))); vA *= step(sunk, 0.99);
+        vec3 c = vec3(p.x, y + (0.07 - 0.42 * sunk) * size, p.y), f = c - cameraPosition; vA *= smoothstep(0.65, 1.15, length(f) / size); f = normalize(f); vec3 r = normalize(vec3(-f.z, 0.0, f.x)), u = normalize(vec3(0.0, 1.0, 0.0) - f * f.y * 0.7);
         puFace(c, r, u, f, vec2(mod(q, 2.0) > 0.5 ? 1.0 : -1.0, q > 1.5 ? 1.0 : -1.0), size, floor(fract(h.w * 17.3) * 3.999), fract(h.z * 31.7) > 0.5 ? 1.0 : -1.0); vS.y = max(vS.y, 0.22); vY = modelMatrix[3].y; vH = size;
         vec4 mvPosition = viewMatrix * vec4(seaNear(vW), 1.0); gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
