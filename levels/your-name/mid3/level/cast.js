@@ -48,7 +48,7 @@ export const HIM_AT_DAWN = { id: 'he at dawn', D: HE, draw: dawn, poses: HIS, pi
 export const HIM_LATER = { id: 'he, years later', D: HE, draw: wear((b, K) => LOOKS.him.suit(b, K)), poses: HIS, pictures: true, skin: (m = 'calm') => skinOf('him', m), size: [0.6, 1.75, 0.6] };
 
 // ---- the colleague
-const HAIR = [0x5a3a30, 0x86563e], COAT = [0xb9a48c, 0xf2e2c8], BELT = [0x8c7660, 0xcdb394], KNIT = [0x6a2c3a, 0xa04a54], TIGHTS = [0x28242c, 0x4a4450], HEEL = [0x2c2024, 0x5c4444], RING = [0xf4e2b0, 0xfffbe8], INK = 0x1c1a24;
+const HAIR = [0x6e4636, 0xa8704c], COAT = [0xb9a48c, 0xf2e2c8], BELT = [0x8c7660, 0xcdb394], KNIT = [0x6a2c3a, 0xa04a54], TIGHTS = [0x28242c, 0x4a4450], HEEL = [0x2c2024, 0x5c4444], RING = [0xf4e2b0, 0xfffbe8], INK = 0x1c1a24;
 function colleague(b, K) {
   const D = K.D, l0 = D.leg, y0 = D.waist;
   for (const l of [K.legL, K.legR]) { b.as('leg' + side(l.s), () => b.surf(legF(K, l, [[0, l0 * 1.06, l0 * 1.1], [0.2, l0 * 0.92, l0 * 0.95], [0.4, l0 * 0.66], [0.6, l0 * 0.60], [0.74, l0 * 0.66, l0 * 0.74], [0.9, l0 * 0.44, l0 * 0.48], [1, l0 * 0.42, l0 * 0.48]]), 14, 20, { col: TIGHTS })); b.as('foot' + side(l.s), () => shoe(b, K, l, HEEL, [0x171214, 0x3a2c2c], { top: 0.10, w: 0.036 })); }

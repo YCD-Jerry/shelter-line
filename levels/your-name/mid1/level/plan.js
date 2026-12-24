@@ -7,7 +7,7 @@ import { posAt, P } from 'engine/path.js';
 const { min, max } = Math, clamp = (t) => min(1, max(0, t)), quint = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); }, lerp = (a, b, t) => a + (b - a) * t;
 
 export const K = 1.8;                                                        // people, and all they use, are this much bigger than life (places/size.js)
-export const T = { up: 8, near: 13.4, down: 17.4, page: 20.2, words: 21.0, over: 27.0, white: 28.7, end: 30 };
+export const T = { turn: 5.6, up: 8, near: 13.4, down: 17.4, page: 20.2, words: 21.0, over: 27.0, white: 28.7, end: 30 };
 const AISLE = 2.39, corner = P[1];                                           // the line goes up the aisle by the windows
 export const ROOM = { x: corner.x - AISLE * K, z: 4.22 * K };                // where the middle of the floor stands in the world
 export const at = (x, y, z) => [ROOM.x + x * K, y * K, ROOM.z + z * K];

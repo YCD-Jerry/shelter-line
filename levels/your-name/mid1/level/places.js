@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { light } from 'places/lights.js';
 import { mitsuha, POSES } from 'places/duo.js';
-import { crowd } from 'places/folk.js';
+import { crowd, person, acts } from 'places/folk.js';
 import { K, T, ROOM, HER, BOOK, at, desk } from './plan.js';
 import { classroom } from './stand_in.js';
 import { notebook } from './notebook.js';
@@ -24,7 +24,7 @@ export const PLACES = [{ id: 'lesson', from: 0, keys: [[0, ...HOUR]], *build(W) 
   { const o = notebook(), p = at(...BOOK); W.add(o, p[0], p[2], { y: p[1], ry: 0.05 }); const { first, over, second } = o.userData;
     W.each((b) => { const l = Math.max(0, b - T.page + 1.6); const lift = 0.05 * Math.sin(l * 5) ** 2 * smooth(l) * (b < T.page ? 1 : 0); first.uT.value = b < T.page ? lift : 0.02 + 0.965 * smooth((b - T.page) / 0.95); first.uBow.value = -0.9;
       const k = (b - T.over) / (T.white - T.over); second.visible = b > T.over; over.uT.value = smooth(k); over.uBow.value = -1.0; over.uBig.value = 1 + 3.4 * smooth(k) ** 1.4; over.uGo.value.set(-0.40 * smooth(k * 1.4 - 0.4), 0.20 * smooth(k), 0); over.uGlow.value = 0.4 + 0.45 * smooth(k * 1.2 - 0.2); }); } yield;
-  // the others, and the teacher
-  const L = []; for (let c = 0; c < 6; c++) for (let r = 0; r < 5; r++) { if (c === HER[0] && r === HER[1] || c === 1 && r === 3 || (c * 7 + r * 3) % 13 === 4 || r === 4 && c < 3) continue; const p = C.seat(c, r); L.push([p.x, p.z, 0, 0, 0, { who: (c + r) % 2 ? 'schoolF' : 'schoolM', pose: 'read' }]); }
-  crowd(W, L, { seed: 5, wear: 'school' }); { const p = at(1.1, 0.18, 4.05); crowd(W, [[p[0], p[2], Math.PI - 0.5, 0, 0, { who: 'officeF', pose: 'stand' }, p[1]]], { seed: 8 }); }
+  // the others: some write, some listen, one looks out of the window like her. The teacher writes the old word on the board, then turns round
+  const L = [], what = ['write', 'attend', 'write', 'chin', 'write', 'attend', 'write']; for (let c = 0; c < 6; c++) for (let r = 0; r < 5; r++) { if (c === HER[0] && r === HER[1] || c === 1 && r === 3 || (c * 7 + r * 3) % 13 === 4 || r === 4 && c < 3) continue; const [x, z] = desk(c, r), p = at(x, 0, z - 0.28); L.push([p[0], p[2], 0, 0, 0, { who: (c + r) % 2 ? 'summerSchoolF' : 'summerSchoolM', pose: what[(c * 5 + r * 3) % 7] }]); }
+  crowd(W, L, { seed: 5, wear: 'class' }); { const t = person({ who: 'teacher', pose: 'board', seed: 2 }), p = at(1.15, 0.18, 4.54 - 0.50); t.scale.setScalar(K); W.add(t, p[0], p[2], { y: p[1] }); acts(W, t, [[T.turn, 'toClass']]); }
 } }];
