@@ -30,9 +30,9 @@ export const VIEWS = [
   { b: 56.4, ...EYE, turn: 8, tall: 3, ease: 6 },
   { b: 61, sky: 0.53, turn: 48, tall: 22, far: 1.2, fov: 6, line: 0.84, tallSky: 0.46, tallLine: 0.74, tallFar: 1.1, ease: 4 },      // back to back: quite from the side
   { b: 73, ...EYE, turn: 14, tall: 6, ease: 3 },
-  { b: 76.4, sky: 0.44, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.82, tallSky: 0.38, tallFar: 1.2, ease: 3 },      // the whole city, and the sun
+  { b: 76.4, sky: 0.44, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.82, tallSky: 0.38, tallLine: 0.74, tallFar: 1.2, ease: 3 },      // the whole city, and the sun
   { b: 83.4, ...shot('bridge'), ease: 3.6 },
-  { b: 91.0, sky: 0.34, turn: 84, tall: 46, far: 0.95, fov: -6, line: 0.90, tallSky: 0.34, tallLine: 0.78, tallFar: 1.15, tallSide: 4, ease: 2.6 },     // she makes a cord: straight across the way
+  { b: 91.0, sky: 0.34, turn: 84, tall: 46, far: 1.06, fov: -6, line: 0.90, tallSky: 0.34, tallLine: 0.78, tallFar: 1.3, tallSide: 4, ease: 2.6 },     // she makes a cord: straight across the way
   { b: 94.9, sky: 0.40, turn: 6, tall: 2, far: 0.80, fov: -2, line: 0.78, tallSky: 0.36, tallLine: 0.70, tallFar: 0.80, ease: 2.2 },      // the dance: low over the boards
   { b: 102.6, ...LOOKUP, sky: 0.72, turn: -2, tall: -2, ease: 2.6 },
   { b: 107, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallLine: 0.74, tallFar: 1.2, ease: 2 },

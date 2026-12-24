@@ -21,7 +21,9 @@ export const ironTower = () => once('irontower', () => { const k = new Kit(3), R
 
 // what one looks out over, by the outlook's number (seed): 6 from the top of a tower in the west of Shinjuku, toward the sun; 9 from a roof in Hiroo, under the beams
 const YAW = 0.836, VIEW = { 6: () => tokyo({ from: [0.2, -0.35], look: 112, yaw: YAW, but: ['tocho', 'mitsui', 'sompo'] }), 9: () => tokyo({ from: [2.4, -4.3], look: 52, yaw: YAW }) };
-export function* cityBelow(W, O, { down = 74, seed = 6, tone = 1, lit = 0.05 } = {}) { return yield* metropolis(W, O, (VIEW[seed] || VIEW[6])(), { yaw: YAW, low: -down, seed, tone, lit }); }
+// (the round trees only close by: with the clouds and the next place the whole picture has to stay under a million triangles)
+const SEEN = (x, z, tree) => { const d = Math.hypot(x, z); return tree ? (d < 110 ? -1 : d < 250 ? 0 : 1) : d < 430 ? 0 : d < 980 ? 1 : d < 1900 ? 2 : 3; };
+export function* cityBelow(W, O, { down = 74, seed = 6, tone = 1, lit = 0.05 } = {}) { return yield* metropolis(W, O, (VIEW[seed] || VIEW[6])(), { yaw: YAW, low: -down, seed, tone, lit, lod: SEEN }); }
 // the same town for the flight (p_flight.js): from the foot of Tokyo Tower to the hills, along the line u of p_land.js. Gives back what has to go once it lies behind us: [u, things]
 export function* cityFlown(W, G, { loc, low, end = 690, seed = 14 }) {
   const uv = (x, z) => [(x + z) * Math.SQRT1_2, (z - x) * Math.SQRT1_2], at = loc(end / 2 - 20, 0), H = 660, map = flightMap({ loc, end });
