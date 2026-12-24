@@ -4,6 +4,7 @@
 //   yield* tokyo(W, b0, b1, { time: 'rain' })    rain: bright, just after it   winter: a cold morning, thin snow
 //                                                spring: cherry trees          night: lamps, wet asphalt
 //     rail: false      no railway over the far end                seed       another row of houses
+//     w   how far the street follows the way's own bends, in beats (5; 2 where a long straight stretch would run it under the pavement)
 //   yield* stairs(W, b0, b1, { time: 'spring' })  the same street, that ends (at b1) at the foot of the long stairs with the
 //     red rails; returns { up(u, v) }: metres up the hill and to the right, and { foot, HT }
 //   What every street is made of, `street`, is here too, for a place of your own
@@ -32,8 +33,8 @@ const DAY = {
 
 // what both have: the wet road, its pavements, the front row of shops, towers in ranks behind them, haze between them
 const ROAD = 9.0, FRONT = 12.6;
-export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1 }) {
-  const r = rng(seed), L = midline(B0, B1, { w: 5 }), c = L.mid((B0 + B1) / 2), seen = [];
+export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1, w = 5 }) {
+  const r = rng(seed), L = midline(B0, B1, { w }), c = L.mid((B0 + B1) / 2), seen = [];
   const g = mesh(new THREE.PlaneGeometry(520, 520).rotateX(-PI / 2), wetMat(ASPHALT, { colour: road, wet, name: 'street' + road + wet }), 0, 0, 0, false); g.name = 'street'; W.add(g, c.x, c.z); way(W, B0, B1, { kind: 'city', y: 0.03 }); yield;
   // the pavement: both sides, a kerb the light catches, a gutter
   for (const s of [-1, 1]) { const P0 = [], I = [], C = [], n = Math.round(((B1 - B0) / K + 26) * 2); for (let i = 0; i <= n; i++) { const b = B0 + (i * 0.5 - 12) * K; [[ROAD, 0], [ROAD, 0.2], [ROAD + 0.34, 0.24], [ROAD + 0.35, 0.24], [60, 0.24]].forEach(([q, y], j) => { const p = L.bank(b, s * q); P0.push(p.x, y, p.z); const t = j < 3 ? 1.35 : 1; C.push(t, t, t); }); if (i < n) for (let j = 0; j < 4; j++) { const a = i * 5 + j; s < 0 ? I.push(a, a + 5, a + 1, a + 1, a + 5, a + 6) : I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setIndex(I); q.computeVertexNormals(); const m = wetMat(PAVING, { colour: paving, wet: wet * 0.6, name: 'pavement' + paving + wet }); const o = mesh(q, m, 0, 0, 0, false); o.name = 'pavement'; W.add(o); } yield;
@@ -83,8 +84,8 @@ function* greenery(W, L, B0, B1, time, seen, hill = false) {
     const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = 'snow'; W.add(o); yield; }
 }
 
-export function* tokyo(W, B0, B1, { time = 'rain', rail = true, seed = 40 } = {}) {
-  const { r, L, seen } = yield* street(W, B0, B1, { seed, ...DAY[time] }), { every } = clock(B0, B1), night = time === 'night';
+export function* tokyo(W, B0, B1, { time = 'rain', rail = true, seed = 40, w = 5 } = {}) {
+  const { r, L, seen } = yield* street(W, B0, B1, { seed, w, ...DAY[time] }), { every } = clock(B0, B1), night = time === 'night';
   W.add(stripes([...every([[2.6, 0], [8.4, 1], [15.4, 0]], 0).flatMap(([b, big]) => crossing(L, b, big ? { n: 13, w: 0.8, len: 6 } : {}))]), 0, 0, { y: 0.02 });
   { const S = []; for (let b = B0 - 2 * K; b < B1 + 2 * K; b += 0.62 * K) for (const s of [-8.5, 8.5]) { const q = L.bank(b, s); S.push([q.x, q.z, 0.16, 3.0, q.ry]); } W.add(stripes(S, { op: 0.8, name: 'kerb line' }), 0, 0, { y: 0.018 }); } yield;
   // the railway over the end of the street, and trains on it both ways
@@ -100,8 +101,8 @@ export function* tokyo(W, B0, B1, { time = 'rain', rail = true, seed = 40 } = {}
   answers(W, B0, B1, time, seen);
 }
 
-export function* stairs(W, B0, B1, { time = 'spring', seed = 160 } = {}) {
-  const { r, L, seen } = yield* street(W, B0, B1, { seed, ...DAY[time], keep: (b, s) => b < B1 - 3.4 * K, hill: 46 }), { every } = clock(B0, B1 - 4.5 * K);
+export function* stairs(W, B0, B1, { time = 'spring', seed = 160, w = 5 } = {}) {
+  const { r, L, seen } = yield* street(W, B0, B1, { seed, w, ...DAY[time], keep: (b, s) => b < B1 - 3.4 * K, hill: 46 }), { every } = clock(B0, B1 - 4.5 * K);
   yield* greenery(W, L, B0, B1, time, seen, true);
   W.add(stripes(every([[2.8], [9]], 0).flatMap(([b]) => crossing(L, b))), 0, 0, { y: 0.02 });
   const [a, b] = poles(W, L, [...every([[-0.6, -10.9], [3, -10.9], [6.8, -10.9], [10.6, -10.9], [14.4, -10.9]], 0), ...every([[1, 10.9], [5, 10.9], [9, 10.9], [13, 10.9]], 0)]); W.add(wires([a, b], { sag: 0.7 })); yield;
