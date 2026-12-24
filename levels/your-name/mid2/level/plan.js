@@ -21,12 +21,12 @@ const mixed = (A, B, k) => ({ p: A.p.map((v, i) => lerp(v, B.p[i], k)), t: A.t.m
 const SHOTS = {
   still: (w) => S(wood(-34, 7.0, 0), wood(40, w ? 11.0 : 12.5, w ? 0 : -3), w ? 24 : 40),
   sky: (w) => S(wood(-34, 12.0, 0), wood(40, 48, w ? 0 : -3), w ? 24 : 40),
-  cedars: (w, b) => { const k = (b - T.cedar) * 0.035; return S(cedar(-28 + k, 0.9, -1 + k), cedar(2, w ? 5.2 : 6.5, w ? 1.5 : -1), w ? 54 : 74); },
-  cords: (w, b) => { const z = at(b).z, z0 = at(T.cords).z, q = z0 + (z - z0) * 0.86; return S([ROAD.x + 1.5, 3.7, q - 5.5], [ROAD.x + (w ? 5.6 : 2.6), -2.6, q + 8.5], w ? 44 : 60); },
+  cedars: (w, b) => { const k = (b - T.cedar) * 0.035; return S(cedar(-28 + k, 0.9, -1 + k), cedar(2, w ? 11.4 : 13.5, w ? 1.5 : -1), w ? 54 : 74); },
+  cords: (w, b) => { const z = at(b).z, z0 = at(T.cords).z, q = z0 + (z - z0) * 0.86; return S([ROAD.x - 1.2, 3.1, q - 4.6], [ROAD.x + (w ? 5.4 : 2.4), -3.4, q + 6.2], w ? 46 : 62); },
   hands: (w) => w ? S(room(0.30, 0.78, 1.50), room(-0.17, 0.47, 0.05), 34) : S(room(0.42, 0.86, 1.72), room(-0.17, 0.40, 0.10), 50),
-  leaf: (w) => { const c = POOL.x - (w ? 4.4 : 2.7); return S([c, 13, POOL.z - 0.9], [c, 0, POOL.z + 0.2], w ? 40 : 62); },
+  leaf: (w) => { const c = POOL.x - (w ? 4.9 : 2.8); return S([c, 13, POOL.z - 0.9], [c, 0, POOL.z + 0.2], w ? 40 : 62); },
   bowl: (w, b) => { const q = posAt(min(b, 49)); return S([q.x + 2, 15, q.z - 20], [q.x - 9, -5, q.z + 13], w ? 50 : 66); },
-  lake: (w) => S(rim(-6, 7.4, -9.5), rim(1.0, 1.6, 14), w ? 46 : 64),
+  lake: (w) => S(rim(1.5, 6.6, -3), rim(-1.5, -0.2, 14), w ? 46 : 64),
 };
 const ROAD = at(25);
 // [from, over how many seconds, which]. A scene has one camera; it stands before anything begins to move
