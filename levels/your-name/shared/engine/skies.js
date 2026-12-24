@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
+  sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
@@ -73,10 +73,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
+export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk, skSC, skBe; uniform sampler2D skN, skP, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
 // how much torn cloud there is at p, cover 0..1; about 0 at its edge
 float skTorn(vec2 p, float cover, float fine) {
   float any = texture2D(skT2, p * vec2(0.23, 0.31) + 0.21).b - 0.80 + 0.52 * cover, body = texture2D(skT2, p * 0.5).r - 0.5, puff = texture2D(skT2, p * 1.6 + 0.13).g - 0.55;
@@ -137,8 +137,8 @@ vec3 skyCol(vec3 d, float sharp) {
     float cover = lay == 0 ? skAmt.y : skDk; if (cover < 0.01 || up < 0.012) continue;
     vec2 p = lay == 0 ? d.xz / (up + 0.16) * 0.42 + vec2(skT * 0.0022, skT * 0.0009) : d.xz / (up + 0.14) * vec2(0.46) + vec2(skT * 0.0030 + 0.31, skT * 0.0012);
     vec2 g = normalize(skSunV.xz / (max(skSunV.y, 0.0) + 0.16) - d.xz / (up + 0.16) + 1e-3); if (skCo.x > 0.01) g = mix(g, normalize(vec2(cos(skCh.x), sin(skCh.x)) / (skCh.y + 0.16) - d.xz / (up + 0.16) + 1e-3), skCo.x);
-    float n = skTorn(p, cover, sharp), a = smoothstep(0.0, 0.055, n) * smoothstep(0.012, 0.10, up); if (a < 0.004) continue;
-    float far = 1.0 - smoothstep(0.05, 0.30, up), n1 = skTorn(p + g * 0.028, cover, sharp), n2 = skTorn(p + g * 0.10, cover, 0.0), thick = smoothstep(0.04, 0.34, n);
+    float n = skTorn(p, cover, sharp * skFi), a = smoothstep(0.0, 0.055, n) * smoothstep(0.012, 0.10, up); if (a < 0.004) continue;
+    float far = 1.0 - smoothstep(0.05, 0.30, up), n1 = skTorn(p + g * 0.028, cover, sharp * skFi), n2 = skTorn(p + g * 0.10, cover, 0.0), thick = smoothstep(0.04, 0.34, n);
     float k0 = 0.60 + (n - n1) * 4.6 + (n - n2) * 1.7 - 0.62 * thick, l = 0.40 * smoothstep(0.10, 0.80, k0) + 0.34 * smoothstep(0.40, 0.52, k0) + 0.26 * smoothstep(0.66, 0.80, k0);
     vec3 k = mix(skSh * (1.0 - 0.18 * thick), skLit, l); k = mix(k, skHor, 0.40 * far); float edge = 1.0 - smoothstep(0.0, 0.16, n);
     k += skSunC * s8 * (0.15 + 0.55 * edge) * skAmt.w + coL * (0.16 + 0.75 * l + 0.5 * edge);

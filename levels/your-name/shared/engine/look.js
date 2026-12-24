@@ -35,7 +35,8 @@ export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1
 export const LAMPLIGHT = { on: false, uLkLampT: { value: null }, uLkLampO: { value: new THREE.Vector4(0, 0, 1, 0) } };
 // sun or moon that comes in by windows only (windows.js): the same kind of picture. O: middle and width; G: how much it holds in the place being left, and in the one behind a front
 export const WINLIGHT = { on: false, uLkWinT: { value: null }, uLkWinO: { value: new THREE.Vector3(0, 0, 1) }, uLkWinG: { value: new THREE.Vector2(0, 0) } };
-export const LOOKCFG = { low: false };     // low quality: no painted grain (fine detail a small screen can't show anyway)
+export const LOOKCFG = { low: false, phone: false, big: false };     // phone: grass ends a little nearer, the sky's finest edges stay away; big: a computer with room to spare, shadows twice as fine
+//     // low quality: no painted grain (fine detail a small screen can't show anyway)
 
 // ---------------------------------------------------------------- the shader lines
 const COMMON_V = /* glsl */`
