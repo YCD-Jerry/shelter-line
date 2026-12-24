@@ -44,6 +44,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'` | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`，停电时逐个关 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk'`，`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
 | `comet.js` `comet`、`drown` | `come, split, hit, gone, head` | 彗星划过、裂开、落下；`drown` 是白光吞掉一切（还没检查完） |
 
 光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
