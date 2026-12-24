@@ -2,7 +2,7 @@
 // there. He drinks what she left, and finds out where her cord came from. (STORY.md)
 // The colour of the line is whose mind it is, the place is whose body: red she, blue he.
 // The beats at which the story turns, up to the last tap (232.75) all of them at the start of a sung line or of the band:
-export const T = { OUTSIDE: -2.2, FIRST: 15.5, CITY: 32, BACK: 56, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, RIM: 148, BAND: 164, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
+export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, RIM: 148, BAND: 164, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
   // after the song nobody taps, the line goes straight on: PLAN.md section 4, the passage from chapter 2 to 3
   CAVE: 239.2, FALL: 247, TRAIN: 252, ROOM: 264, TOWN: 270, LAST: 277, STOP: 287, END: 288 };
 
@@ -12,9 +12,9 @@ export const LEVEL = {
   // her, in the train: she comes up to him, stands beside him, gives him the cord, and goes out of the door
   others: [{ from: 253, to: 263, gone: 264, fade: 0.6, pts: ({ posAt, MPB }) => her(posAt, MPB) },
     // on the rim: she is there too, three years away; he hears her. A trace in the mist, and gone
-    { from: 280.5, to: 285.5, gone: 287, fade: 2, k: 0.16, beside: 4.2 }],
-  // inside her house, the paper door still shut
-  hero: { wide: { p: [-9, 2.8, -7.5], t: [9, 3.6, 4], fov: 46 }, tall: { p: [-12, 3.6, -7], t: [8, 4.6, 1.5], fov: 64 } },
+    { from: 280, to: 283.5, gone: 285.6, fade: 2, k: 0.16, beside: 4.2 }],
+  // chapter 1's last camera, before the same shut door
+  hero: { wide: { p: [-9.58, 7.58, -8.43], t: [2.47, 2.6, 2.47], fov: 49 }, tall: { p: [-12.08, 12.32, -12.66], t: [2.12, 2.6, 2.12], fov: 75 } },
 };
 // (along x with him; a step across takes as long as it is wide)
 function her(posAt, MPB) {

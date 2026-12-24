@@ -13,19 +13,19 @@ import { cave, bottle } from 'places/cave.js';
 import { station } from 'places/station.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
-import { house } from './house.js';
 import { rockPainting, handsOver } from './story.js';
+// the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
+import { apart } from './apart.js';
 import { fall } from './fall.js';
 import { comet } from 'places/comet.js';
 import { T, HER } from './level.js';
 
 const CLEARER = { ...light.mist[0], sat: 0.74, sky: 0xa4bcc8, air: 0xa8bec8, top: 0x8aa6b6, fog: [80, 620] };                        // no rain yet, everything grey: the water has to be seen from one end to the other
-// the mist that shuts the chapter, the very same that chapter 3 opens with (its level/places.js, VEIL): a few steps, then nothing
-const [GOLD, GOLDLOOK] = light.gold, M = 0xf0dccb;
-const VEIL = [{ ...GOLD, con: 1.08, sun: { ...GOLD.sun, k: 2.6 }, sky: 0xd8cfe6, hemi: 1.0, air: M, top: M, fog: [9, 34], film: { ...GOLD.film, zen: 0xd9d2e4, mid: 0xe8d8d6, hor: M, lit: M, sh: 0xdccfd6, cum: 0, high: 0, deck: 0, disc: 0, flare: 0, sunE: 0.5 } }, GOLDLOOK];
 const NEARER = { ...light.mist[0], sat: 0.8, sky: 0x94bcc4, ground: 0x44685e, air: 0x9cc0c4, fog: [60, 420], film: { ...light.mist[0].film, cum: 0 } };                          // in the bowl the tree has to be seen from the far side
 // while the cord goes over there is nobody else: white, and lilac toward the ground
-const [EV, EVLOOK] = light.evening, LILAC = [{ ...EV, con: 1.05, sun: { ...EV.sun, colour: 0xfff0f4, k: 2.6, line: 3 }, sky: 0xf4f0ff, ground: 0xd8c4ec, hemi: 1.15, air: 0xf0e2fa, top: 0xe4eef8, exposure: 1.12, bloom: 0.3, fog: [18, 31], film: { ...EV.film, zen: 0xd6e6f4, mid: 0xf6f2fb, hor: 0xecd6f8, lit: 0xffffff, sh: 0xe4dcf4, sunC: 0x000000, squeeze: 1, star: 0, cum: 0, high: 0 } }, { ...EVLOOK, shade: [0.94, 0.9, 1.1] }];
+const [EV, EVLOOK] = light.evening, LILAC = [{ ...EV, con: 1.05, sun: { ...EV.sun, colour: 0xfff0f4, k: 2.6, line: 3 }, sky: 0xf4f0ff, ground: 0xd8c4ec, hemi: 1.15, air: 0xf0e2fa, top: 0xe4eef8, exposure: 1.12, bloom: 0.3, fog: [40, 110], film: { ...EV.film, zen: 0xd6e6f4, mid: 0xf6f2fb, hor: 0xecd6f8, lit: 0xffffff, sh: 0xe4dcf4, sunC: 0x000000, squeeze: 1, star: 0, cum: 0, high: 0 } }, { ...EVLOOK, shade: [0.94, 0.9, 1.1] }];
+// chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
+const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const HILL = 16;                                                            // every time the same town (seed)
 
 // a length of the cord on the way itself, beside the line, from beat a to beat b: it goes round the corners with it
@@ -42,11 +42,14 @@ function offering(W, at, side) {
   const g = new THREE.Group(); g.add(craft(k.geo(0.2, 0.5))); for (const x of [-0.75, 0.75]) { const b = bottle(); b.position.set(x, 0.83, 0); b.rotation.y = x + 2; g.add(b); } g.name = 'offering';
   W.add(g, p.x + (A ? f : side), p.z + (A ? side : f), { ry: -Math.PI * 0.75, solid: true });
 }
+// a place without one of its things: here the cord is the one she gives him, and there is only one
+function* bare(W, name, build) { const add = W.add; W.add = function (o, ...q) { return o.name === name ? o : add.call(this, o, ...q); }; try { yield* build(); } finally { W.add = add; } }
 const place = (id, from, keys, build, more = {}) => ({ id, from, keys, build, ...more });
 
 export const PLACES = [
-  // the room chapter 1 ended in, its paper door; it slides open, and there is the morning
-  place('house', -4, [[-4, ...light.room]], (W) => house(W, -4, -2.4)),
+  // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
+  // it. It slides open, and there is the morning
+  place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
   place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], (W) => town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 })),
   // one city, one long day: the rain is over, the lamps come on
   place('city', T.CITY, [[T.CITY, ...light.rain], [T.BACK + 4, ...light.rain], [T.BACK + 22, ...light.evening]],
@@ -66,8 +69,8 @@ export const PLACES = [
   place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 1.6, T.FALL - 2.2); }),
   place('fall', T.FALL, [[T.FALL, ...light.fall]], (W) => fall(W, T.FALL, T.TRAIN)),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
-    function* (W) { yield* station(W, T.TRAIN, T.ROOM + 1, { diary: false }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
+    function* (W) { yield* bare(W, 'red cord', () => station(W, T.TRAIN, T.ROOM + 1, { diary: false })); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
   place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }),
   place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL })),
-  place('last', T.LAST, [[T.LAST, ...light.gold], [T.LAST + 1.5, ...light.gold], [T.STOP - 2.5, ...VEIL]], (W) => rim(W, T.LAST, T.END + 4, { rain: false })),
+  place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
 ];
