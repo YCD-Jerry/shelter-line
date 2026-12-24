@@ -385,11 +385,14 @@
   },
   {
    "percent": 20,
-   "forward": 6,
-   "right": -4.4,
-   "way": "z",
+   "forward": 5,
+   "right": 4.0,
+   "way": "x",
    "ink": "#ffffff",
-   "up": 0.06
+   "up": 0.05,
+   "at": 29.0,
+   "from": 23,
+   "to": 32
   },
   {
    "percent": 30,

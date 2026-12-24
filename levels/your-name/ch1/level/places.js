@@ -17,8 +17,8 @@ import { door } from './p_door.js';
 import { wornLine, gone } from './story.js';
 
 // awake, before sunrise: the paper is the only light; then the sun is on it
-const DAWN = { ...light.room[0], sun: { colour: 0xffd2a8, k: 1.5, line: 2.6, x: -14, z: -22, y: 24 }, sky: 0x8ea4dc, ground: 0x6a6480, hemi: 0.62, air: 0x8c9cc8, exposure: 1.0, sat: 1.05 };
-const SUNUP = { ...DAWN, sun: { ...DAWN.sun, colour: 0xffd8a4, k: 2.6 }, sky: 0xb8c0ea, ground: 0x9a8066, hemi: 0.85, exposure: 1.12, sat: 1.12 };
+const DAWN = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, exposure: 0.96, sat: 1.05 };
+const SUNUP = { ...DAWN, sun: { ...DAWN.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12 };
 
 const FINISH = light.room[1];
 
@@ -31,7 +31,7 @@ export const PLACES = [
   { id: 'crater', from: 72, early: true, *build(W) { yield* crater(W, 72, 88, { time: 'noon', mouth: true }); wornLine(W, 75, 73.2, 87, { colour: 0xe0543e, overgrown: 0.42, op: 0.9 }); }, frontColour: 0xfffbe8, keys: [[72, ...light.noon]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, ...light.cave], [94, ...light.cave], [98, ...light.fall], [100.6, ...light.fall], [102.6, ...light.waking]] },
   { id: 'rim', from: 104, early: 1, *build(W) { yield* rim(W, 104, 140, { tree: 118 }); gone(W); }, frontColour: 0xffc070, keys: [[104, ...light.gold], [110, ...light.gold], [118, ...light.twilight], [128, ...light.twilight], [132, ...light.afterglow], [136.7, ...light.hush]] },
-  { id: 'night', from: 140, early: true, *build(W) { yield* town(W, 140, 160, { time: 'festival' }); comet(W, { come: 140.2, split: 156, gone: 159.4 }); }, frontColour: 0x9fc8ff, keys: [[140, ...light.festival]] },        // (it comes apart, and that is all we see of it: chapter 3 has the rest)
+  { id: 'night', from: 140, early: true, *build(W) { yield* town(W, 140, 160, { time: 'festival' }); comet(W, { come: 140.2, split: 155.2, gone: 159.6 }); }, frontColour: 0x9fc8ff, keys: [[140, ...light.festival]] },        // (it comes apart, and that is all we see of it: chapter 3 has the rest)
   { id: 'after', from: 160, early: 1.1, build: (W) => stairs(W, 160, 176, { time: 'spring' }), frontColour: 0xffffff, keys: [[160, ...light.spring], [173, ...light.spring]] },
   { id: 'door', from: 176, early: 1.2, build: door, frontColour: 0xfff0d0, keys: [[176, DAWN, FINISH], [180.6, DAWN, FINISH], [184, SUNUP, FINISH]] },
 ];
