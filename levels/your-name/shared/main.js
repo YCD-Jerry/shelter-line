@@ -1,12 +1,12 @@
 // The game, one for all five chapters: loading, the run, the judging, falling and going on, the camera, the frame. What a
 // chapter is made of is in its own level/ folder (its index.html says where), how a level is put together in engine/world.js.
 //
-// For checking (scripts/README.md): ?mute no sound, ?auto plays itself, ?from=<bar> starts there, ?at=<beat> runs to that
+// For checking (scripts/README.md): ?mute no sound, ?auto plays itself (?auto=2: twice as fast), ?from=<bar> starts there, ?at=<beat> runs to that
 // beat and holds, ?fixed never lowers the sharpness, ?guide shows the guide line, ?debug reports shader errors. window.__review is what the scripts read.
 import './page.js';
 import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
-import { P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt } from './engine/path.js';
+import { P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
 import { lineMat, piece, place, GHOST } from './engine/linelook.js';
@@ -30,14 +30,15 @@ import { PLACES } from 'level/places.js';
 
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) && Q.get(k) !== '' ? Number(Q.get(k)) : null;
 const GUIDE = Q.has('guide');
-const MUTE = Q.has('mute'), AT = num('at'), AUTO = Q.has('auto') || AT !== null, FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : START;
+const MUTE = Q.has('mute'), AT = num('at'), FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : START;
 const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats early or late; how long a tap may still arrive; two taps closer than this (s) are one finger bouncing
 // What ends a run is what is seen: the line touches something that is drawn (solids.js). Being off the way is no fall by
 // itself: only a line that has clearly left, with nothing there to stop it, is out at STRAY; up to BACK the right tap puts it on the way again
 const STRAY = 5, BACK = 2.4;      // metres
 
 // ---------------------------------------------------------------- the picture
-const SET = ui.SET, coarse = matchMedia('(pointer: coarse)').matches, low = () => SET.quality === 'low' || (SET.quality === 'auto' && coarse && (navigator.deviceMemory || 8) <= 3);
+const SET = ui.SET; if (Q.has('auto') || AT !== null) SET.auto = +Q.get('auto') || SET.auto || 1;      // (SET.auto: 0, or the speed at which the level plays itself)
+const coarse = matchMedia('(pointer: coarse)').matches, low = () => SET.quality === 'low' || (SET.quality === 'auto' && coarse && (navigator.deviceMemory || 8) <= 3);
 const canvas = document.getElementById('cv'), renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.localClippingEnabled = true; renderer.shadowMap.enabled = !low(); renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;             // (engine/post.js does both)
@@ -79,11 +80,12 @@ function freshRun() { GOV.shut = false; if (GOV.on && GOV.good >= 5 && GOV.i > G
 
 // ---------------------------------------------------------------- the line
 const LINE = lineMat(LEVEL.who || LEVEL.line), lineGroup = new THREE.Group(), live = piece(LINE); lineGroup.add(live); scene.add(lineGroup);
+const tail = TAIL ? piece(LINE) : null; if (tail) { const a = posAt(START - TAIL), b = posAt(START); place(tail, a.x, a.z, b.x, b.z, yAt(START), false); lineGroup.add(tail); }
 let bars = [];
 function drawLine() {
-  const L = R.steer.pts, n = L.length, h = R.head;
-  while (bars.length < n - 1) { const i = bars.length, a = L[i], b = L[i + 1], m = piece(LINE); if (b.gap) m.visible = false; else place(m, a.x, a.z, b.x, b.z, a.y, i > 0 && !a.gap); lineGroup.add(m); bars.push(m); }
-  const a = L[n - 1]; if (hopAt(R.beat) && R.alive) place(live, h.x, h.z, h.x, h.z, h.y); else place(live, a.x, a.z, h.x, h.z, a.y, n > 1 && !a.gap);
+  const L = R.steer.pts, n = L.length, h = R.head, on = !!tail && R.cp.b <= START; if (tail) tail.visible = on;
+  while (bars.length < n - 1) { const i = bars.length, a = L[i], b = L[i + 1], m = piece(LINE); if (b.gap) m.visible = false; else place(m, a.x, a.z, b.x, b.z, a.y, (i > 0 || on) && !a.gap); lineGroup.add(m); bars.push(m); }
+  const a = L[n - 1]; if (hopAt(R.beat) && R.alive) place(live, h.x, h.z, h.x, h.z, h.y); else place(live, a.x, a.z, h.x, h.z, a.y, (n > 1 || on) && !a.gap);
 }
 // the other line (two.js), a hair higher, where they cross
 const OTHER = OTHERS.map(L => { const m = lineMat(LEVEL.who || LEVEL.line, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g }; });
@@ -107,9 +109,9 @@ const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })),
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 const fresh = () => ({ b: AT !== null ? Math.max(START, AT - 8) : FROM, crowns: 0, gems: 0, first: true });
 function newRun(cp) {
-  R = { cp, steer: new Steer(cp.b), head: {}, beat: cp.b, alive: true, hop: 0, crowns: cp.crowns, gems: cp.gems, save: SAVES.findIndex(s => s.beat > cp.b), last: null, tapped: -9, own: cp.own ?? -1e9, revived: !cp.first };
+  R = { cp, steer: new Steer(cp.b), head: {}, beat: cp.b, alive: true, hop: 0, auto: false, crowns: cp.crowns, gems: cp.gems, save: SAVES.findIndex(s => s.beat > cp.b), last: null, tapped: -9, own: cp.own ?? -1e9, revived: !cp.first };
   if (R.save < 0) R.save = SAVES.length; while (R.hop < HOPS.length && HOPS[R.hop].b <= cp.b) R.hop++;
-  for (const c of [...lineGroup.children]) if (c !== live) lineGroup.remove(c); bars = []; R.steer.head(cp.b, R.head);
+  for (const c of [...lineGroup.children]) if (c !== live && c !== tail) lineGroup.remove(c); bars = []; R.steer.head(cp.b, R.head);
 }
 // Back to a starting point, without building again (engine/rewind.js): a blink. All of it behind the result card
 function reset(cp) {
@@ -117,13 +119,18 @@ function reset(cp) {
   C.f = null; for (let i = 0; i < 2; i++) { world.update(cp.b, 0, R.head); aim(cp.b, 1); } culler.again(); stream.back(cp.b); stream.floor = cp.b; renderer.shadowMap.needsUpdate = true;
 }
 // Played as one film, the page around this one (../index.html) carries the player from chapter to chapter; alone, nobody answers
-const film = (what, ...a) => { try { if (parent !== window && parent.film) { parent.film[what](...a); return true; } } catch { /* somebody else's page */ } return false; };
+const film = (what, ...a) => { try { if (parent !== window && parent.film) { return parent.film[what](...a) || true; } } catch { /* somebody else's page */ } return false; };
 const set = (s) => { state = s; since = performance.now(); };
 // After a fall the screen stays where it was: the place to go on from is put together behind the kept picture, which gives way
 // to it, softly, only when the player asks to go on
 let held = false, veil = 0, still = 0;
 const hold = () => { if (!held && state !== 'load') { post.keep(); held = true; still = 0; } }, release = () => { if (held) { held = false; veil = 1; } };
 function lift(dt) { if (veil <= 0) return; veil = Math.max(0, veil - dt / 0.35); if (veil > 0) post.show(post.kept, veil * veil * (3 - 2 * veil)); else post.drop(); }
+// Auto play switched on, off or to another speed, also in the middle of the song. A line that has left the way is put back on it
+function auto() {
+  if (SET.auto && R && R.alive && R.steer.free && (state === 'play' || state === 'pause')) { const { last, crowns, gems, revived } = R, h = holdB; hold(); reset({ b: R.beat, crowns, gems, first: !revived }); R.last = last; holdB = h; release(); }
+  music.setRate(SET.auto || 1);
+}
 async function play() { film('playing'); set('starting'); holdB = null; ui.show('play'); await music.start(R.cp.b); set('play'); }
 function pause() { if (state !== 'play') return; holdB = R.beat; music.stop(0.12); set('pause'); ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; const b = holdB; set('starting'); ui.show('play'); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
@@ -131,7 +138,7 @@ function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R;
   busy = new Promise(done => setTimeout(() => { if (R !== run) return done(); result(pct, false); setTimeout(() => { if (R === run && state === 'card') { hold(); reset(run.last || fresh()); } done(); }, 350); }, 700));
 }
-function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: AUTO }); }
+function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && !R.auto && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: R.auto }); }
 async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
 const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
 function home() { music.stop(0.3); hold(); reset(fresh()); release(); set('title'); ui.show('title'); film('title'); }
@@ -153,9 +160,9 @@ function turn(b) { const k = R.steer.turn(b), p = R.steer.pts.at(-1); world.tap(
 function stepLine(b) {
   const S = R.steer, x0 = R.head.x, z0 = R.head.z, b0 = R.beat; if (!R.alive) return;
   while (R.hop < HOPS.length && HOPS[R.hop].a <= b) { const h = HOPS[R.hop]; if (!R.up) { S.bend(h.a, false); R.up = true; } if (h.b > b) break; S.bend(h.b, true); R.up = false; R.hop++; }
-  if (AUTO || b < R.own + 1) while (S.next <= LASTC && P[S.next].beat <= b && (AUTO || P[S.next].beat < R.own - 1e-3)) turn(P[S.next].beat);      // (after a revive the run-up plays itself)
-  if (!AUTO && !S.free && S.next <= LASTC && judge.over(b, P[S.next].beat, GRACE)) S.leave(P[S.next].beat, false);
-  S.head(b, R.head); R.beat = b; const h = R.head; if (AUTO || b > END) return;
+  if (SET.auto) R.auto = true; if (SET.auto || b < R.own + 1) while (S.next <= LASTC && P[S.next].beat <= b && (SET.auto || P[S.next].beat < R.own - 1e-3)) turn(P[S.next].beat);      // (after a revive the run-up plays itself)
+  if (!SET.auto && !S.free && S.next <= LASTC && judge.over(b, P[S.next].beat, GRACE)) S.leave(P[S.next].beat, false);
+  S.head(b, R.head); R.beat = b; const h = R.head; if (SET.auto || b > END) return;
   const c = S.pts.at(-1), round = c.b > b0 && c.b < b;      // (since the last picture it may have come round a corner)
   if ((S.free && distToPath(h.x, h.z, b - 8, b + 8) > STRAY) || (!hopAt(b) && (round ? world.hits(x0, z0, c.x, c.z, b) || world.hits(c.x, c.z, h.x, h.z, b) : world.hits(x0, z0, h.x, h.z, b)))) fall();
 }
@@ -180,7 +187,7 @@ function aim(b, dt) {
 
 // ---------------------------------------------------------------- the frame
 let over = false, seen = performance.now(), fpsN = 0, fpsT = 0, fps = 0; const sunV = new THREE.Vector3();
-const beatNow = (now) => { let b = music.beatAt(now) - music.latency / SPB; if (holdB !== null) { if (b < holdB) return holdB; holdB = null; } b = Math.max(R.cp.b, b); return holdAt !== null ? Math.min(b, holdAt) : b; };
+const beatNow = (now) => { let b = music.beatAt(now) - music.latency * music.rate / SPB; if (holdB !== null) { if (b < holdB) return holdB; holdB = null; } b = Math.max(R.cp.b, b); return holdAt !== null ? Math.min(b, holdAt) : b; };
 function draw(b, dt) {
   const L = world.look; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
   cam.updateMatrixWorld(); sunV.set(world.sunX, 34, world.sunZ).transformDirection(cam.matrixWorldInverse); const l = Math.hypot(sunV.x, sunV.y) || 1; L.leakD = _leak.set(sunV.x / l, sunV.y / l, world.st.t);      // (which side of the picture the sun is on)
@@ -188,15 +195,15 @@ function draw(b, dt) {
 }
 const _leak = new THREE.Vector3();
 function frame(now) {
-  requestAnimationFrame(frame); if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)); fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
+  requestAnimationFrame(frame); if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
-  if (state === 'play' && gap > 700 && !AUTO) { pause(); return; }                // (the page was away: nobody can have played that)
+  if (state === 'play' && gap > 700 && !SET.auto) { pause(); return; }                // (the page was away: nobody can have played that)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  drawLine(); drawOther(b); aim(b, dt); draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { auto: R.auto, gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
@@ -204,27 +211,28 @@ function frame(now) {
 // A tap anywhere starts the level and turns the line. After a pause, a fall or the end only the buttons (or their keys) go on:
 // a hand that is still tapping must not decide that.
 function press(e, key = false) {
-  if (state === 'play') { if (AUTO) pause(); else tapAt(music.beatAt(e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now()) - music.latency / SPB); return; }
+  if (state === 'play') { if (SET.auto) pause(); else tapAt(music.beatAt(e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now()) - music.latency / SPB); return; }
   if (ui.at() === 'settings') return; if (state === 'title') begin(R.cp); else if (!key) return; else if (state === 'card' && performance.now() - since > 250) next(); else if (state === 'end' && R.told && performance.now() - since > 1200) again();
 }
 addEventListener('pointerdown', (e) => { if (e.target.closest && e.target.closest('button, input, #sheet')) return; if (e.pointerType === 'mouse' && e.button) return; press(e); });
 addEventListener('keydown', (e) => {
   if (e.repeat) return; const k = e.code; if (k === 'Escape' || k === 'KeyP') { if (ui.at() === 'settings') document.getElementById('sBack').click(); else if (state === 'play') pause(); else if (state === 'pause') resume(); return; }
+  if (k === 'KeyA' && !e.ctrlKey && !e.metaKey) { ui.setAuto(SET.auto ? 0 : 1); return; } if (SET.auto && state === 'play' && (k === 'ArrowLeft' || k === 'ArrowRight')) { const i = ui.SPEEDS.indexOf(SET.auto) + (k === 'ArrowRight' ? 1 : -1); if (ui.SPEEDS[i]) ui.setAuto(ui.SPEEDS[i]); return; }      // (A: auto play; left and right: slower and faster)
   if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
-addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!AUTO) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
+addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
 const breathe = () => new Promise(r => setTimeout(r, 0));
 async function load() {
-  ui.init({ pause, resume, again, home, next, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); const tune = music.prepare();
+  ui.init({ pause, resume, again, home, next, auto, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
   let t = performance.now(); for (const k of world.build()) if (performance.now() - t > 24) { ui.loading(0.5 * k); await breathe(); t = performance.now(); }
   for (const _ of pack(world.root)) await breathe();
   world.update(START, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); for (const _ of rewind.take()) await breathe(); culler.mark();
   stream = new Stream(renderer, culler, START, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(START, 0, R.head); aim(START, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
-  set('title'); ui.loading(1); canvas.classList.add('on'); if (film('ready')) document.body.classList.add('film'); requestAnimationFrame(frame); if (AUTO && (AT !== null || Q.has('go'))) play();
+  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready'); if (on) document.body.classList.add('film'); requestAnimationFrame(frame); if (SET.auto && (AT !== null || Q.has('go') || (on === 'go' && await music.can()))) play();      // (in the film, auto play goes on by itself into the next chapter)
 }
 
 window.__review = {

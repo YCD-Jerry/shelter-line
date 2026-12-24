@@ -51,9 +51,10 @@ export function yAt(beat) {                                           // the hei
 export function segAt(beat) { let lo = 0, hi = P.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].beat <= beat) lo = m; else hi = m - 1; } return lo; }
 // where the route is at a beat; past stop_beat it runs straight on, so that scenery can be placed behind the door
 export function posAt(beat) {
-  const p = P[segAt(beat)], s = Math.max(0, paced(beat) - paced(p.beat)) * MPB;
+  const p = P[segAt(beat)], d = paced(beat) - paced(p.beat), s = (beat < START ? d : Math.max(0, d)) * MPB;      // (before the start: straight back, the way the line came)
   return p.dir === 'A' ? { x: p.x + s, z: p.z, dir: 'A' } : { x: p.x, z: p.z + s, dir: 'B' };
 }
+export const TAIL = CHART.tail_beats || 0;                            // so many beats of line already lie behind it when the chapter opens (the last picture of the chapter before goes on)
 export const lineAt = (b) => posAt(rest(b));                          // where the line itself is
 
 // how far (x, z) is from the route between two beats. (It only ever goes toward +x and +z: from the piece nearest along
