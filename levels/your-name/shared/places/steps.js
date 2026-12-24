@@ -16,7 +16,7 @@ import { rockFinish } from 'models/rocks.js';
 import { carve, plane, facets } from 'models/carve.js';
 import { makeUtilityPole, makeCornerMirror, makeHouse } from 'models/street.js';
 import { rng, PI, TAU } from './land.js';
-import { limb } from './shintai.js';
+import { leafy } from './canopy.js';
 import { wires } from './city.js';
 import { groundMat, PAINT } from '../engine/ground.js';
 
@@ -88,10 +88,8 @@ function hanging(low) {
 const GREEN = [0x55703a, 0x456035, 0x688444, 0x82964c], leaves = (sway) => M.leafMat(GREEN, 'fine', { seed: 5, wind: [sway, 1.6], near: true });
 // a bush about as wide as a man is tall, loose, higher on one side
 const shrub = (seed) => { const T = once('steps shrub' + seed, () => { const r = rng(seed * 71), L = [[0, 0.62, 0, 0.62]]; for (let i = 0; i < 11; i++) { const a = i * 2.4, q = 0.42 + 0.40 * r(), y = 0.22 + r() * 0.95 * (1.25 - q); L.push([Math.cos(a) * q, y, Math.sin(a) * q, 0.26 + 0.20 * r()]); } return crown(L, { seed, leaf: 0.36, span: [1, 0.9, 1], mid: () => [0, 0.1, 0] }); }), g = new THREE.Group(), o = thrift(mesh(T.geo, leaves(0.03)), T.shade); o.name = 'shrub'; g.add(o); return g; };
-// a tree seven metres high that nobody has cut: a leaning stem, a few boughs, the leaves in layers with the sky between them
-const lane = (seed, far) => { const T = once('steps tree' + seed + !!far, () => { const r = rng(seed * 97), A = new M.Acc(), L = [], V = (...q) => new THREE.Vector3(...q), lean = r() * TAU, top = V(Math.cos(lean) * 0.5, 2.6, Math.sin(lean) * 0.5); limb(A, [V(0, -0.3, 0), V(Math.cos(lean) * 0.1, 1.2, Math.sin(lean) * 0.1), top], (t) => 0.24 * (1 - 0.35 * t) + 0.14 * Math.exp(-t * 9), { n: 9, per: 4, rib: 0.10, u: 2 });
-    for (let i = 0; i < 17; i++) { const h = i / 16, a = i * 2.4 + r() * 0.6, q = 2.35 * Math.sqrt(Math.max(0.05, 1 - Math.pow(h * 1.25 - 0.42, 2) * 1.15)) * (0.62 + 0.38 * r()), e = V(top.x * 1.2 + Math.cos(a) * q, 3.1 + h * 3.6, top.z * 1.2 + Math.sin(a) * q); L.push([e.x, e.y, e.z, (0.86 + 0.42 * r()) * (1 - 0.25 * h)]); if (i % 2 === 0) limb(A, [top.clone().add(V(0, -0.3 + h, 0)), top.clone().lerp(e, 0.5).add(V(0, 0.25, 0)), e], (t) => 0.11 * (1 - 0.8 * t), { n: 5, per: 3, rib: 0, u: 1 }); } limb(A, [top, top.clone().add(V(0.1, 1.6, 0)), V(top.x * 1.2, 6.2, top.z * 1.2)], (t) => 0.17 * (1 - 0.8 * t), { n: 6, per: 3, rib: 0, u: 1 });
-    const C = crown(L, { seed, leaf: far ? 0.8 : 0.5, light: far, span: [2.6, 2.4, 2.6], mid: () => [top.x, 3.6, top.z] }); return { wood: A.geo(), ...C }; }), g = new THREE.Group(), l = thrift(mesh(T.geo, leaves(0.06)), T.shade); l.name = 'crown'; g.add(mesh(T.wood, M.barkMat(0x8a7a6a)), l); g.name = 'tree'; return g; };
+// a tree seven metres high that nobody has cut
+const lane = (seed, far) => leafy({ seed, far, colours: GREEN });
 // the strip between the kerb and the white house: earth, a lattice fence in its shade; and on the house's wall the slanting edge with the pipe along it
 function gap() {
   const k = new Kit(22), X = WHITE[0] - WHITE[2] / 2, z1 = WHITE[1] + WHITE[3] / 2; k.add(slab([[-0.1, 0], [-0.1, 0.35], [BOLD + 0.4, on(BOLD) + 0.5], [BOLD + 0.4, 0]], HW + 0.5, X + 0.1), 0x6f6248, FLAT);
