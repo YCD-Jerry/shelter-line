@@ -10,6 +10,8 @@ import { swardMat } from 'places/sward.js';
 import { shafts, SKY } from 'engine/skies.js';
 import { rim as crest } from 'places/rim.js';
 import { spot, vale } from 'places/vale.js';
+import { MAP } from 'places/itomori.js';
+import { ranges } from 'places/far.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
@@ -131,10 +133,12 @@ function* pool(W) {
 }
 
 function* top(W) {
-  const { sea } = yield* crest(W, T.rim, T.end + 1, { tree: 47 }); yield; const down = [];
+  const { skyline } = yield* crest(W, T.rim, T.end + 1, { tree: 47 }); yield;
   // back over the shoulder: the clouds have gone from the valley, and there it lies, one round lake
-  const F = yield* spot(RIM.x, RIM.z, { s: 470, r: -90, up: 270, way: -Math.PI / 4, bear: Math.atan2(515, -470), off: (x, z) => Math.hypot(x - RIM.x, z - RIM.z) }), V = yield* vale(W, F, { h: () => -90, span: [T.back, T.end], air: { clear: 300, reach: 1500, most: 0.93, deep: 60, mist: 0.15, shade: 0.35 }, wat: { deep: 0x2a6fa8, clear: 0.4, ripple: 0.05, haze: [900, 2800, 0.35] } }); void V; void down;
-  W.each((b) => { if (b > T.back) sea.visible = false; });
+  const F = yield* spot(RIM.x, RIM.z, { s: 470, r: -90, up: 270, way: -Math.PI / 4, bear: Math.atan2(515, -470), off: (x, z) => Math.hypot(x - RIM.x, z - RIM.z) }); yield* vale(W, F, { h: () => -90, span: [T.back, T.end], air: { clear: 300, reach: 1500, most: 0.93, deep: 60, mist: 0.15, shade: 0.35 }, wat: { deep: 0x245a6c, clear: 0.75, ripple: 0.06, haze: [900, 2800, 0.35], extra: 'c = mix(vec3(dot(c, vec3(0.32, 0.50, 0.18))), c, 0.78);' } });
+  // (behind the last wood of the valley one ridge after the other, not just air)
+  const [lx, lz] = [F.rigid(MAP.lake.s, MAP.lake.r)].map(p => [p.x, p.z])[0]; ranges(W, lx, lz, -150, T.back, [[1650, 110, 0.50, 4], [2050, 165, 0.34, 7], [2450, 225, 0.22, 2]], T.end + 2);
+  W.each((b) => { if (b >= T.back - 0.02) for (const o of skyline) o.visible = false; });
 }
 const [A0, AF] = light.noon, RED = [{ ...A0, con: 1.2, exposure: 1.1, sat: 1.12, bloom: 0.55, sun: { colour: 0xffe0b0, k: 5.4, x: 22, z: 26, y: 25 }, sky: 0xb0b4dc, ground: 0xb07850, hemi: 0.9, fog: [120, 700] }, { ...AF, shade: [0.96, 0.84, 1.02], leak: 0.12 }];
 const GREEN = [{ ...A0, con: 1.16, exposure: 0.92, sat: 1.05, bloom: 0.6, sun: { colour: 0xffe2b4, k: 3.2, x: 24, z: 14, y: 30 }, sky: 0x9cc4bc, ground: 0x5a5a40, hemi: 1.25, fog: [30, 130], film: { ...A0.film, zen: 0x6fb0a8, mid: 0x9cd2c4, hor: 0xdff2e4, cum: 0, high: 0, deck: 0 } }, { ...AF, shade: [0.74, 0.98, 1.02], leak: 0.06 }];

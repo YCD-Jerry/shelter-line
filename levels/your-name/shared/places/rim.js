@@ -4,7 +4,8 @@
 //
 //   yield* rim(W, b0, b1, { tree, rain })     tree: which beat the rock with the tree lies beside (the middle)     rain: true
 //   The hour comes from the light: gold, twilight, afterglow, festival; with rain: mist (lights.js). Any length: a longer stay, a longer bowl.
-//   Gives back { L, H(x, z), C, sea, crest }: L.bank(b, r) for things of your own, how high the ground, where the tree is, the clouds; crest(s, w) -> [x, z]: s metres
+//   Gives back { L, H(x, z), C, sea, skyline, crest }: L.bank(b, r) for things of your own, how high the ground, where the tree is, the clouds; skyline: all that lies
+//   outside, the clouds and the far mountains, for a place that shows something else there; crest(s, w) -> [x, z]: s metres
 //   round the ring from the middle of the way, further on is more, and w metres out from the inner edge (less than 0: down into the bowl)
 import * as THREE from 'three';
 import { mesh, once } from 'models/core.js';
@@ -126,10 +127,12 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   // clouds and far mountains go along with whoever walks here: they have no end
   const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
   const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85); for (const o of far) o.renderOrder -= 5;      // (before the clouds: these stand in front of them)
+  const skyline = [sea, ...far];
   W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
+  for (let i = 5 * (Math.round((B1 - B0) / 5) + 1); i--;) r();      // (random numbers that something here once took: without them every stone on the crest would lie somewhere else)
   // torn pieces of the same cloud drift up the outer slope below the way: never over the way itself, and gone before one could stand in them
-  { const n = Math.round((B1 - B0) / 4.5), r = rng(77), T = Array.from({ length: n + 1 }, (_, i) => { const q = L.bank(lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), -(17 + 9 * r())), size = 9 + 11 * r() * r(); return { x: q.x, z: q.z, y: H(q.x, q.z) + 0.16 * size, size, kind: 4 + Math.floor(r() * 4), turn: (r() - 0.5) * 0.7, flip: r() < 0.5, a: 0.55 + 0.4 * r() }; }), o = puffs(T, { near: [13, 30], land, name: 'torn cloud on the slope' }); o.renderOrder = 3; W.add(o); }
+  { const n = Math.round((B1 - B0) / 4.5), r = rng(77), T = Array.from({ length: n + 1 }, (_, i) => { const q = L.bank(lerp(B0 - 2, B1 + 2, (i + 0.5 * r()) / n), -(17 + 9 * r())), size = 9 + 11 * r() * r(); return { x: q.x, z: q.z, y: H(q.x, q.z) + 0.16 * size, size, kind: 4 + Math.floor(r() * 4), turn: (r() - 0.5) * 0.7, flip: r() < 0.5, a: 0.55 + 0.4 * r() }; }), o = puffs(T, { near: [13, 30], land, name: 'torn cloud on the slope' }); o.renderOrder = 3; W.add(o); skyline.push(o); }
 
   // the bottom of the bowl: the water stands where the ground is lower, the rock and its tree on dry ground in the middle
   const C = L.bank(u(tree), OFF + 10), size = 2 * (SEG + WIDE) + 10, pond = water(2 * (WIDE - FOOT) + 22, size - 2 * FOOT + 12, { deep: 0x2a5a50, clear: 0.62, ripple: 0.035, windy: 0.05, name: 'crater pond', extra: 'c = mix(vec3(dot(c, vec3(0.32, 0.50, 0.18))), c, 0.75);' }); W.add(pond, cx, cz, { y: -DEEP - 0.15, ry: atan2(ax[0], ax[1]) });
@@ -148,7 +151,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false } 
   // ---- what answers a tap: dust off the stone goes away with the wind, light runs out over the rock
   const air = motes(W, { colour: 0xffd9a0, seed: 4, size: 0.1, op: 0.7, drift: [0.9, 0.15, -0.5] }); if (wet) rain(W);
   for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: 0xffd9a8, power: 0.5, y: 0.08 }), p = q.ahead(2.4); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 20); }); }
-  yield; return { L: midlineOf(L, t, u), H, C, sea, crest: (s, w) => place(...fromRing(s, w)) };
+  yield; return { L: midlineOf(L, t, u), H, C, sea, skyline, crest: (s, w) => place(...fromRing(s, w)) };
 }
 // the middle of the way, in the song's beats again
 const midlineOf = (L, t, u) => ({ mid: (b) => L.mid(u(b)), bank: (b, r) => L.bank(u(b), r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: t(q.b) }; }, off: L.off });
