@@ -40,8 +40,7 @@ const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 190, BEND 
 const NIGHT = light.festival;
 const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.14, cum: 0.3, ...film } }, k];
 // the last of the evening goes out over the crater: an ember along the edge of the world, then violet, then the first dark
-// (as it is on a clear evening above the clouds: over the ember the sky goes through a pale grey green into the blue, and the rose is only where the last light lies on something)
-const EMBER = hour(light.afterglow, { zen: 0x1c3358, mid: 0x6c8494, hor: 0xe68c62, lit: 0xcc947e, sh: 0x4c586e, squeeze: 1.35, high: 0.22, cum: 0.22, star: 0.35 }, { sun: { ...light.afterglow[0].sun, colour: 0xf0a890, k: 2.0 }, sky: 0x8494bc, ground: 0x5e5a62, air: 0x98867e, top: 0x24385c }),
+const EMBER = light.ember,
   VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, high: 0.12, cum: 0.12, star: 0.7 }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
   FIRST = hour(NIGHT, { zen: 0x0f2038, mid: 0x28455f, hor: 0x607890, lit: 0x74899f, sh: 0x263a50, cum: 0, high: 0.1 }, { air: 0x344a62, top: 0x14223a, sky: 0x8c9cc8 });
 const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.08 }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
