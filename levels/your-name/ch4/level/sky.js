@@ -1,0 +1,36 @@
+// Where a picture of this chapter is a picture of the sky, the city steps back out of it. Each of these lets a place build first,
+// and then takes away what stands in the view: `yield* open(W, city(...), { ... })`.
+import * as THREE from 'three';
+import { midline } from 'places/land.js';
+import { towers } from 'places/city.js';
+import { rng } from 'models/core.js';
+import { makeHouse } from 'models/street.js';
+
+const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+// b: the beats of the view; towers inside `half` radians of its middle are cut down to `tall` radians over the horizon (each a little
+// differently), and grow back over the next `soft`. near: none at all closer than this. row: [from, to] beats where the front row of
+// houses is taken out too, on both sides
+export function* open(W, build, { b = [], back = 22, eye = 8, half = 0.6, tall = 0.12, soft = 0.35, near = 0, row = null }) {
+  const was = new Set(), gone = []; W.scene.traverse(o => { was.add(o); }); yield* build;
+  const eyes = b.map(x => { const m = midline(x - 6, x + 6, { w: 5 }).mid(x); return { x: m.x - Math.SQRT1_2 * back, z: m.z - Math.SQRT1_2 * back }; }), yaw = Math.PI / 4 + 0.1, L = row && midline(row[0], row[1], { w: 2 });
+  const in_ = (x, z) => { const l = L.loc(x, z); return l.b > row[0] && l.b < row[1]; };
+  W.scene.traverse(o => { if (was.has(o)) return; if (row && !o.isInstancedMesh && /shop/.test(o.name) && in_(o.position.x, o.position.z)) o.visible = false; if (!o.isInstancedMesh) return; const tower = /tower|tall one/.test(o.name), house = row && /shop/.test(o.name); if (!tower && !house) return;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); let most = 1e9;
+      if (house) { if (in_(p.x, p.z)) most = -1; }
+      else for (const e of eyes) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) - s.x * 0.5; let a = Math.atan2(dz, dx) - yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); if (d < near) most = -1; else if (a < half + soft) most = Math.min(most, eye + Math.max(10, d) * (tall + Math.max(0, a - half) * 1.4) * (0.72 + 0.56 * ((i * 0.618) % 1))); }
+      if (p.y + s.y <= most) continue; if (o.name === 'the tall one') gone.push([p.x, p.z]); if (p.y > most - 3) s.setScalar(1e-4); else s.y = most - p.y; o.setMatrixAt(i, M.compose(p, q, s)); }
+    o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); });
+  // (its spire and its clock are a thing of their own)
+  for (const o of [...W.root.children]) if (!was.has(o) && !o.isInstancedMesh && gone.some(g => Math.hypot(o.position.x - g[0], o.position.z - g[1]) < 0.5)) o.visible = false;
+}
+
+// the city from high up: hundreds of low roofs to the edge of the sky, and a few towers that stand out of them. stand: [metres on, metres to the right, width, height]
+export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = [], tone = 1, lit = 0.03, wide = 1.15, row = null } = {}) {
+  const r = rng(seed), m = midline(b - 6, b + 6, { w: 5 }).mid(b), T = [];
+  for (let i = 0; i < n; i++) { const d = from + (to - from) * Math.pow(r(), 0.8), a = Math.PI / 4 + 0.1 + (r() - 0.5) * 2 * wide, x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d; if (W.gap(x, z) < 62) continue; const w = 7 + r() * 9; T.push([x, z, w, w * (0.7 + r() * 0.6), 3 + r() * 5 + (r() < 0.12 ? 8 + d * 0.03 : 0), Math.PI / 4 + (r() - 0.5) * 0.5]); }
+  for (const [d, right, w, h] of stand) T.push([m.x + Math.SQRT1_2 * (d - right), m.z + Math.SQRT1_2 * (d + right), w, w, h, Math.PI / 4]);
+  // close by they are houses with roofs, in two crooked rows, a gap here and there
+  if (row) { const L = midline(row[0], row[1], { w: 2 }), P = [[], [], []]; for (const [k, q0] of [[0, 20], [1, 34]]) for (const e of [-1, 1]) for (let x = row[0] + k * 0.5; x < row[1]; x += 1.75 + r() * 0.5) { const c = L.bank(x, e * (q0 + r() * 2.5)); if (W.gap(c.x, c.z) < 15 || r() < 0.08) continue; P[Math.floor(r() * 3)].push([c.x, 0.24, c.z, c.ry + (e < 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.25 ? Math.PI / 2 : 0), 1.25 + r() * 0.3]); }
+    P.forEach((list, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0) }), list, { shadow: false })); }
+  return towers(W, T, { lit, seed, tone, name: 'roofs', shadow: false });
+}
