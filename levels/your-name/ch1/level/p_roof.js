@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import { Kit, craft, mesh, box, rbox, tube, once, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
-import { corners, ring, posAt, rng, lerp, PI, TAU } from 'places/land.js';
+import { corners, posAt, rng, lerp, PI, TAU } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { towers, wires, PAVING } from 'places/city.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 // The roof itself: every square of it that has the way nearer than `room` metres. The outline comes out in steps, as houses
@@ -63,8 +63,8 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   // wires from the aerials to the next house
   { const p = W.side(door, 3, 14), q = W.side(door - 4, 12, -34); W.add(wires([[[p.x, 9, p.z], [q.x, 6, q.z]], [[p.x, 8.2, p.z], [q.x + 3, 5.4, q.z]]], { colour: 0x1a2030 }), 0, 0); }
   // ---- the answers: rings of cold light on the roof, sparks go up; whenever a corner lies near the railing it rings along it
-  const air = motes(W, { colour: 0xa8dcff, seed: 4, size: 0.09, op: 0.8, drift: [0.3, 0.25, 0.2] });
-  for (const q of corners(B0 + 0.1, B1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0x8ad0ff, power: 0.9 }), p = q.ahead(2.2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 14); }); }
+  const lit = stretch(W, B0, B1, { colour: 0xc8ecff, power: 0.85 });
+  for (const q of corners(B0 + 0.1, B1)) { W.onTap(q.beat, () => lit.go(q)); }
   yield; return { at, edges: R.edges };
 }
 

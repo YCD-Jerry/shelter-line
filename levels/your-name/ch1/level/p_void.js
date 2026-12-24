@@ -8,9 +8,9 @@ import * as THREE from 'three';
 import { once, held, mesh, canvasTex } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { skyUniforms } from 'engine/skies.js';
-import { corners, ring, midline, posAt, rng, smooth, clamp, PI, TAU } from 'places/land.js';
+import { corners, midline, posAt, rng, smooth, clamp, PI, TAU } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { person } from 'places/folk.js';
-import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 
 const GONE = held({ value: 0 });
@@ -38,8 +38,8 @@ export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0x
   for (const [c0, c1] of crowd) { const P = []; for (let i = 0; i < 4200 && P.length < 20 * (c1 - c0 + 3) * dense; i++) { const q = L.bank(c0 - 1 + r() * (c1 - c0 + 6), (r() - 0.5) * 96 * Math.sqrt(r())), d = L.off(q.x, q.z), k = 2.7 + r() * 0.6; if (d > 46 || W.gap(q.x, q.z) < room + 0.3 || (keep && keep(q.x, q.z)) || !W.clear(q.x, q.z, { hw: 0.7, H: 4 }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 4.4) || P.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.9)) continue; P.push([q.x, q.z, r() * TAU, k]); }
     for (const o of strangers(W, P)) W.each((b) => { o.visible = b > c0 - 4 && b < c1 + 1.5; }); yield; }
   W.each((b) => { if (b < B0 - 3 || b > B1 + 3) return; let g = 1; for (const [c0, c1] of crowd) if (b < c1 + 1.6) { g = Math.min(g, Math.max(b > c1 ? (b - c1) / 1.4 : 0, 1 - smooth((b - c0 + 3) / 1.6))); break; } GONE.value = g; }); yield;
-  const air = motes(W, { colour: 0xffffff, seed: 9, size: 0.11, op: 0.8, drift: [0.4, 0.3, 0.1], n: 90 });
-  for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 6.5, colour: 0x9c86ff, power: 0.55 }), o2 = ring(W, q.x, q.z, { R: 3.2, colour: 0xff8aa0, power: 0.7 }); W.onTap(q.beat, () => { o.go(); o2.go(); const p = q.ahead(1.6); air.burst(p.x, 0.4, p.z, 10); }); }
+  const lit = stretch(W, B0, B1, { colour: 0xff9ab0, power: 0.7, half: 0.7 });
+  for (const q of corners(B0, B1)) { W.onTap(q.beat, () => { lit.go(q); }); }
   yield; return { L };
 }
 
