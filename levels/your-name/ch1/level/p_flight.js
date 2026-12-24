@@ -7,14 +7,16 @@ import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
 import { water } from 'engine/skies.js';
 import { sheet, corners, ring, midline, posAt, wave, rng, smooth, lerp, PI, TAU, S2 } from 'places/land.js';
-import { farTree, farFir, ranges } from 'places/far.js';
+import { farTree, farFir } from 'places/far.js';
 import { homestead } from 'places/homes.js';
 import { mitsuha } from 'places/duo.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { cityFlown } from './p_city.js';
 import { steppedRoof, balcony } from './p_roof.js';
-import { land, loc, CITY, END, LOW, YARD } from './p_land.js';
+import { land, loc, height, CITY, END, LOW, YARD, LAKE, LR, KV } from './p_land.js';
+import { highlands } from 'places/highlands.js';
+import { horizon } from 'places/horizon.js';
 import { stand } from 'places/stand.js';
 
 // a bicycle leaned at the railing: two wheels, a blue frame, a basket
@@ -38,11 +40,12 @@ export function* flight(W, B0, B1) {
   // ---- Tokyo as it really lies, from Tokyo Tower to the city hall, and in between the city hall's two towers
   const PAST = yield* cityFlown(LAND, G, { loc, low: LOW, end: CITY - 10 }); yield;
   // ---- the land (p_land.js): what lies behind us is not drawn any more
-  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]) }); W.each((b) => { const s = glide(b); for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
+  const hl = yield* highlands(W, { from: CITY, to: 1300, low: LOW, sun: [-22.6, 25, -22.6], join: { h: height, long: 30, lake: { u: LAKE, v: KV, r: LR + 16, y: LOW + 8.5 } }, air: { clear: 130, reach: 860, most: 0.78 } }); LAND.add(hl.group, 0, 0, { ry: -PI / 4 }); PAST.push([1340, [hl.group]]);
+  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
   // she, at the end of it, as he stood at its beginning: near us, turned round
   { const c = 142.5, m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], q = loc(a - glide(c), v * smooth((c - OUT) / 5)), here = new Proxy(LAND, { get: (o, k) => k === 'add' ? (p, x, z, t) => o.add(p, x - m0.x - q[0], z - m0.z - q[1], t) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
     const she = stand(here, mitsuha({ look: 'uniform', pose: 'turn' }), { b: c, x: 0.24, head: 0.24, foot: 1.0, face: 'here', y: YARD }); W.each((b) => { she.visible = b > 141; }); } yield;
-  ranges(W, L.mid(140).x, L.mid(140).z, -50, 134.6, [[1250, 120, 0.42, 2], [1400, 180, 0.28, 5], [1550, 240, 0.18, 9]], B1); yield;
+  horizon(W, L.mid(140).x, L.mid(140).z, 12, 134.6, B1); yield;
   // ---- the answers: rings on the way, bright strokes of wind that shoot past
   const air = motes(W, { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [-2.4, 0.1, -2.4], n: 150 }); for (const q of corners(B0, B1)) { const o = ring(W, q.x, q.z, { R: 6.5, colour: 0xffffff, power: 0.8 }), p = q.ahead(3); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.6, p.z, 18); }); }
   yield;
