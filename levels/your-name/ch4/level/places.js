@@ -15,7 +15,7 @@ import { READING } from './library.js';
 import { album } from './album.js';
 import { TWO } from './two.js';
 import { lightTrees, lens } from './sky.js';
-import { carriage, RIDE, YARD } from './carriage.js';
+import { carriage, RIDE, YARD, CROWD } from './carriage.js';
 import { slope } from './slope.js';
 import { tie } from './tie.js';
 import { way } from 'places/way.js';
@@ -36,7 +36,7 @@ const DESK = [{ ...READING[0], exposure: 1.0, con: 1.3, hemi: 0.66, fog: [130, 9
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
   { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...grey]], *build(W) { TWO.flat(W, yield* flat(W, START, -18.2)); } },
-  { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...grey]], *build(W) { yield* packed(W, -18.2, -1); } },
+  { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...CROWD]], *build(W) { yield* packed(W, -18.2, -1); } },
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...glassy]], *build(W) { yield* offices(W, 28, 48); } },
