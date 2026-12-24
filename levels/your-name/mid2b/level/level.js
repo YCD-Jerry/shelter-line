@@ -13,5 +13,5 @@ export const VIEWS = [
   { b: T.mouth - 1, turn: -20, tall: -20, tilt: -21, far: 1.1, look: 3.8, fov: 4, ease: 9 },
   { b: T.cave + 2.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 2.4, tallTilt: -20 },
   { b: T.drink - 0.6, turn: -30, tilt: -16, far: 0.9, look: 2.4, fov: 6, ease: 4 },
-  { b: T.drink + 4, turn: -38, tall: -38, tilt: -35, tallFov: 8, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },                 // over on his back: what is painted on the roof
+  { b: T.drink + 4, turn: -38, tall: -38, tilt: -35, far: 0.8, tallFar: 1.25, look: 7.2, fov: 18, ease: 3.2 },                 // over on his back: what is painted on the roof
 ];

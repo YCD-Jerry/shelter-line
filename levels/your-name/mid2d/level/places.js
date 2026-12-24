@@ -12,5 +12,5 @@ export const PLACES = [
   place('waking', T.room, [[T.vision, ...light.waking], [T.room + 3, ...light.room]], function* (W) {
     vision(W, T.vision); yield* home(W, T.room, T.town + 1, { bed: [T.room + 1.8, -6.2], rooms: [T.room + 3.6], seed: 1, until: T.town - 0.8 }); door(W, { at: T.town - 0.8, kind: 'paper', open: T.open });
   }, { early: 1 }),
-  place('eve', T.town, [[T.town, ...light.gold]], (W) => town(W, T.town, T.end + 4, { time: 'festival', seed: HILL }), { early: 1 }),
+  place('eve', T.town, [[T.town, ...light.gold]], (W) => town(W, T.town, T.end + 1, { time: 'festival', seed: HILL, spare: (s, r) => r < -9.5 && r > -60 }), { early: 1 }),
 ];
