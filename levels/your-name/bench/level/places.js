@@ -16,6 +16,7 @@ import { cave } from 'places/cave.js';
 import { door } from 'places/door.js';
 import { rim } from 'places/rim.js';
 import { comet, drown } from 'places/comet.js';
+import { fall } from 'places/fall.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
@@ -24,6 +25,7 @@ const SHOW = {
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
+  fall: [{ id: 'fall', len: 30, keys: [[0, ...light.festival]], *build(W, a, b) { yield* town(W, a, b, { time: 'festival', out: 'already', people: false }); fall(W, { from: a + 6, pierce: a + 11, lake: a + 15, hit: a + 19, to: a + 21 }); } }],
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
   autumn: [{ id: 'autumn', len: 18, keys: [[0, ...light.gold]], build: (W, a, b) => crater(W, a, b, { time: 'autumn' }) }],
   cut: [{ id: 'cut', len: 34, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: a + 10, hall: a + 24 }); W.at(a + 22, () => T.hall.userData.open()); } }],
