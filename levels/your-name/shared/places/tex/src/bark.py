@@ -1,5 +1,5 @@
-# The bark of a cedar (long strips that lie over one another and peel) and of a pine (plates like a tortoise's shell), both without a seam.
-#   python3 bark.py [out folder]   ->  bark_sugi.webp, bark_sugi_n.webp (1 m round, 3 m up), bark_matsu.webp, bark_matsu_n.webp (0.8 m each way)
+# The bark of a cedar (long strips that lie over one another and peel), of a pine (plates like a tortoise's shell) and of a maple (smooth, streaked, with lichen), all without a seam.
+#   python3 bark.py [out folder]   ->  bark_sugi.webp, bark_sugi_n.webp (1 m round, 3 m up), bark_matsu.webp, bark_matsu_n.webp (0.8 m each way), bark_maple.webp, bark_maple_n.webp (0.8 m round, 1.6 m up); [only this one]
 import sys, os, numpy as np
 from PIL import Image
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -40,6 +40,15 @@ def matsu():
     grey, tan, red, pale, warm = C('6f6663'), C('8b7466'), C('8a4f39'), C('b0a196'), C('a57a62'); k = (0.45 * ra[a] + 0.55 * rb[b])[..., None]; c = grey * (1 - k) + tan * k; q = (0.5 * sm(0.62, 0.95, rd[d]))[..., None]; c = c * (1 - q) + warm * q
     e = (0.75 * (1 - sm(0.15, 0.85, ka)))[..., None]; c = c * (1 - e) + red * e; c = c + (pale - c) * (0.42 * sm(0.15, 0.9, up) * ka)[..., None]; c *= (0.80 + 0.36 * f)[..., None]
     deep = np.clip(0.18 + 0.82 * sm(0, 0.55, ka) + 0.45 * np.minimum(low, 0) + 0.20 * np.minimum(up, 0), 0.12, 1); c = C('211714') + (c - C('211714')) * deep[..., None]; save('bark_matsu', c, n); return c, n
+def maple():
+    # smooth and grey, with fine pale and dark streaks up its length, a few old scars across, and lichen in round patches (0.8 m round, 1.6 m up)
+    W, H = 512, 1024; r = np.random.default_rng(3); sway = 16 * (noise(r, W, H, 2, 3) - 0.5) + 5 * (noise(r, W, H, 6, 9) - 0.5); X = (np.arange(W)[None, :] + sway).astype(int) % W; Y = np.arange(H)[:, None]; bend = lambda a: a[Y, X]
+    s1, s2, s3 = bend(noise(r, W, H, 26, 5)), bend(noise(r, W, H, 64, 9)), bend(noise(r, W, H, 150, 16)); f = noise(r, W, H, 190, 330) * 0.5 + noise(r, W, H, 90, 150) * 0.5; big = noise(r, W, H, 4, 5) * 0.6 + noise(r, W, H, 9, 12) * 0.4
+    crack = sm(0.66, 0.80, s1 * 0.6 + s2 * 0.4) * sm(0.35, 0.6, noise(r, W, H, 7, 9)); pale = sm(0.55, 0.85, s2 * 0.5 + s3 * 0.5); across = sm(0.80, 0.90, noise(r, W, H, 22, 210)) * sm(0.62, 0.72, noise(r, W, H, 9, 26))
+    a, ea, ra = cells(r, W, H, 9, 17, 1.0, 22 * (noise(r, W, H, 12, 24) - 0.5) + 7 * (noise(r, W, H, 40, 80) - 0.5), 22 * (noise(r, W, H, 12, 24) - 0.5) + 7 * (noise(r, W, H, 40, 80) - 0.5)); q = noise(r, W, H, 30, 60) * 0.55 + noise(r, W, H, 80, 160) * 0.45; lich = sm(2, 14, ea) * (ra[a] > 0.74) * sm(0.34, 0.58, q)
+    h = 0.0016 * s1 + 0.0010 * s2 + 0.0005 * f - 0.0032 * crack + 0.0011 * across + 0.0009 * lich * (0.6 + 0.8 * f); n = shade(h, 0.8 / W, 1.6 / H); low = np.clip((h - blur(h, 6)) / 0.0016, -1, 1)
+    grey, warm, light, dark = C('8c8078'), C('9a8470'), C('b9aea2'), C('3b302c'); k = big[..., None]; c = grey * (1 - k) + warm * k; c = c + (light - c) * (0.55 * pale)[..., None]; c *= (0.84 + 0.30 * f)[..., None]; c = c + (dark - c) * np.clip(0.70 * crack + 0.35 * np.maximum(-low, 0) + 0.35 * across, 0, 0.9)[..., None]
+    L = (C('a9b39c') * (ra[a] < 0.86)[..., None] + C('c9cbbd') * (ra[a] >= 0.86)[..., None]) * (0.82 + 0.34 * f)[..., None]; c = c + (L - c) * (0.52 * lich)[..., None]; save('bark_maple', c, n); return c, n
 if __name__ == '__main__':
-    for f in (sugi, matsu):
+    for f in (sugi, matsu, maple):
         if len(sys.argv) < 3 or sys.argv[2] == f.__name__: f()
