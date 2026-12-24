@@ -5,13 +5,15 @@ import { pose } from './fall.js';
 
 // red is she, blue is he: the colour says whose mind it is, the place whose body
 const RED = 0xe62a2a, BLUE = 0x2f8fff;
+// the last run: when the next picture comes (people.js, apart): both from the side, her face, his, from above, over the lens
+export const LAST = [164.5, 169, 172.5, 176, 178];
 export const LEVEL = {
   lead: { till: 3.2, pose },      // before the song: the piece comes down through the clouds (fall.js, p_fall.js)
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章 梦', en: 'One. The dream' },
   line: BLUE,
   who: { a: BLUE, b: RED, swaps: [14, 71.4, 87.7, 118.9, 149.5] },
   others: [],
-  pale: [[42.7, 74.6], [118.9, 130.7], [159.9, 180]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
+  pale: [[42.7, 74.6], [118.9, 130.7], [159.9, 179.6], [179.6, 180.6, 1]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
   // the title's own view, in metres from where the line starts: low on the roof, over the railing to the city and the comet
   hero: { wide: { p: [-5.5, 2.6, -8.5], t: [5.5, 6.4, 7.5], fov: 50 }, tall: { p: [-6, 3.2, -9.5], t: [4, 7.6, 7.5], fov: 72 } },
 };
@@ -48,12 +50,17 @@ export const VIEWS = [
   { b: 146.4, sky: 0.56, turn: 2, tall: 2, far: 0.9, fov: 4, line: 0.84, tallSky: 0.48, tallLine: 0.74, tallFar: 0.85, ease: 2.6 },
   { b: 151.6, ...LOOKUP, sky: 0.58, turn: -4, tall: -2, ease: 3 },
   { b: 156.4, tilt: 14, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 12, tallFar: 0.9, ease: 2.6 },                  // the hands, from above
+  // the last run: a new picture every four or five beats (LAST), each reached in a beat and a half, the way always in the same place
   { b: 162.4, sky: 0.26, turn: 40, tall: 20, far: 1.0, fov: 6, line: 0.72, tallSky: 0.30, tallFar: 1.0, ease: 3 },     // only feet and the cord
-  { b: 169.4, sky: 0.22, turn: 56, tall: 30, far: 0.86, fov: 6, line: 0.72, tallSky: 0.28, tallFar: 0.9, ease: 5 },     // ... round to the side ...
-  { b: 177.4, ...IN, sky: 0.33, turn: 22, tall: -4, tallSide: 1.6, ease: 5 },    // ... and back, until each has run out of the picture
+  { b: LAST[0] + 0.9, sky: 0.50, turn: 26, tall: 10, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 1.8 },      // both of them, the cord drawn tight
+  { b: LAST[1] + 0.9, sky: 0.36, turn: 22, tall: 8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },      // her
+  { b: LAST[2] + 0.9, sky: 0.36, turn: -18, tall: -8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },    // him
+  { b: LAST[3] + 0.8, tilt: 32, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 26, tallFar: 1.15, ease: 1.5 },                                      // from above
+  { b: LAST[4] + 0.7, sky: 0.34, turn: 6, tall: 2, far: 0.78, fov: 12, line: 0.76, tallSky: 0.34, tallLine: 0.74, tallFar: 0.8, ease: 1.3 },       // down again: they run over us
   // the passage after the song: one floor, to the door
-  { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 4 },
-  { b: 189.4, ...IN, sky: 0.42, turn: 12, tall: 22, far: 0.8, tallSky: 0.45, tallSide: 4, ease: 4.4 },          // ! she stands and looks over the lake
-  { b: 198.6, ...IN, sky: 0.36, turn: -40, tall: -42, ease: 4.4 },
+  { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 2.8 },
+  { b: 185.8, sky: 0.36, turn: -47, tall: -47, far: 0.95, fov: 8, line: 0.86, tallSky: 0.36, tallLine: 0.82, tallFar: 0.90, deep: 2400, ease: 0.04 },          // ! toward the gate ...
+  { b: 190.6, sky: 0.17, turn: -46, tall: -46, far: 0.72, fov: 8, line: 0.84, tallSky: 0.24, tallLine: 0.80, tallFar: 0.54, deep: 2400, ease: 3.8 },          // ... up to her back, the steps and the lake below
+  { b: 194.6, ...IN, sky: 0.36, turn: -40, tall: -42, ease: 0.04 },
 ];
 
