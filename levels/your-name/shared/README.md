@@ -49,6 +49,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，右边一大片铁轨和来回的电车，铁桥下面过大路，对岸是西口高楼，尽头是带钟的尖顶高塔。招牌是自编的。每点一下，三块屏幕换一幅画。配 `light.noon` 或 `light.cityNight`；黄昏用 `light.cityDusk` 加 `time: 'night'`，机位 `{ sky: 0.40, turn: 2, far: 2.6, fov: 4, line: 0.80 }`。至少给 20 拍。还回 `{ at(往前, 往右), len, drum }` |
 | `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
+| `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`mid`（0.4），`wet`（0.26） | 雨后的两个车站口。千驮谷：高架铁路下的小站、浅色长站名牌、开过的黄带电车、两边的树。新宿南口：一整排绿色闸机、绿色站牌、上面是百货楼；旁边地面断开，十条铁轨从脚下通向尖顶高楼。每点一下开一扇闸门。配 `light.exit`，机位 `shot('front')`。还回 `{ at, len, X, face }` |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。配 `light.noon` 或 `light.cityNight`，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }` |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
@@ -117,7 +118,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
-三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
+三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。六种表情：`face: 'calm' | 'wide'（愣住）| 'call'（喊）| 'smile' | 'tears'（含泪笑）| 'closed'`；演的时候要换脸，造的时候先报上名字 `faces: ['tears', 'closed']`，再 `W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b))`，带上拍数还会眨眼。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
 
 ```js
 import { mitsuha, taki } from 'places/duo.js'; import { stand } from 'places/stand.js';

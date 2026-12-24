@@ -10,6 +10,7 @@
 //             out on a platform (leave out: no door, the train runs on past b1)
 //     beside  a second train, moved by (-beside, +beside) in x and z, which is to the right (12.4; false: only this one). The other line: beside: -12.4
 //     part    from here on the second train falls back along its track and out of the picture (b1)
+//     bloom   false: bare trees along the track, no blossom
 //     seat, stripe      the colours of this one (blue, orange)      seat2, stripe2   of the other (red, yellow)
 //   Gives back { at(s, r), sOf(b), slip(b) }: a point s metres along the track and r to its right; where on it the line is; how far the second train has fallen back
 // Give the place a light of its own: light.morning by day, light.evening after dark.
@@ -20,7 +21,7 @@ import { way } from './way.js';
 import { groundMat } from '../engine/ground.js';
 import { towers } from './city.js';
 import { motes } from './air.js';
-import { makeCherry } from 'models/plants.js';
+import { makeCherry, makeBareTree } from 'models/plants.js';
 import { P, START, MPB, posAt } from '../engine/path.js';
 
 // metres. HALF: from the middle to the inside of a wall; ROOM: what the line needs from the middle of its way to a wall that
@@ -204,7 +205,7 @@ function night(W, K, inner, outer, headOf) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'lamps going by'; o.renderOrder = 3; W.add(o); return (head) => { const p = K.at(head); u.at.value.set(p.x, p.z, Math.sin(p.ry), Math.cos(p.ry)); };
 }
 
-export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e } = {}) {
+export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, bloom = true, dazzle = 1 } = {}) {
   const day = time !== 'evening', BY = beside || 0, far = BY / S2, out = open === null ? B1 + 6 : open + 0.7, C = lay(B0 - 7, out, open !== null), K = track(C), sOf = (b) => { const p = posAt(Math.max(START, b)); return K.near(p.x, p.z); };
   const sw = held({ v: new THREE.Vector3(0, 0, 0) }), sway = { value: sw.v }, heads = []; for (let b = B0 - 3; b <= B1 + 3; b += 0.25) heads.push(sOf(b)); for (let i = 1; i < heads.length; i++) heads[i] = Math.max(heads[i], heads[i - 1]);
   const headAt = (b) => { const t = clamp((b - B0 + 3) * 4, 0, heads.length - 1.001), i = Math.floor(t); return heads[i] + (heads[i + 1] - heads[i]) * (t - i); };
@@ -223,7 +224,7 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
   // ---- outside
   yard(W, K, far, day); const go1 = [], r = rng(31), S = 190;
   { const T0 = Array.from({ length: 16 }, (_, i) => [(i >> 1) / 8 * S, i % 2 ? far + 10.6 : -10.6, BED, i % 2 ? PI : 0, 1]); go1.push(passing(W, K, mast(), T0, 'mast going by', S)); }
-  if (day) { const T0 = []; for (let i = 0; i < 56; i++) { const s = i % 2 ? 1 : -1, d = 23.5 + 26 * r() ** 1.5; T0.push([(i + r() * 0.7) / 56 * S, s < 0 ? -d : far + d, 2.9 + (d - 20) * 0.02, r() * 6.28, 0.95 + r() * 0.5]); } for (const [seed, k] of [[1, 0], [3, 1]]) go1.push(passing(W, K, makeCherry({ seed, far: true }), T0.filter((_, i) => (i >> 1) % 2 === k), 'cherry tree going by', S)); } else go1.push(night(W, K, -11, far + 11));
+  if (day) { const T0 = []; for (let i = 0; i < 56; i++) { const s = i % 2 ? 1 : -1, d = 23.5 + 26 * r() ** 1.5; T0.push([(i + r() * 0.7) / 56 * S, s < 0 ? -d : far + d, 2.9 + (d - 20) * 0.02, r() * 6.28, 0.95 + r() * 0.5]); } for (const [seed, k] of [[1, 0], [3, 1]]) go1.push(passing(W, K, bloom ? makeCherry({ seed, far: true }) : makeBareTree({ seed, height: 5.6 }), T0.filter((_, i) => (i >> 1) % 2 === k), 'tree going by', S)); } else go1.push(night(W, K, -11, far + 11));
   yield;
   { const q = rng(5), T0 = []; for (const [q0, step, lo, hi] of [[58, 17, 10, 26], [78, 20, 18, 46], [108, 25, 30, 84]]) for (const s of [-1, 1]) for (let u = -40; u < K.len + 130; u += step * (0.8 + q() * 0.4)) { const w = 11 + q() * 7, p = K.at(u, far / 2 + s * (q0 + q() * 7)); T0.push([p.x, p.z, w, w * (0.8 + q() * 0.4), lo + (hi - lo) * Math.pow(q(), 1.6), p.ry, 2]); } for (let i = 0; i < 30; i++) { const p = K.at(K.len + 118 + q() * 90, (q() - 0.5) * 210); T0.push([p.x, p.z, 13 + q() * 9, 13 + q() * 9, 18 + q() * 56, p.ry, -2]); } towers(W, T0, { lit: day ? 0.03 : 0.24, tone: day ? 1 : 0.34, seed: 61, name: 'city outside', shadow: false }); } yield;
   // ---- the door at the far end, and the platform that comes up to it
@@ -243,6 +244,6 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
   const air = motes(W, { colour: day ? 0xffe0b0 : 0xffd0a0, seed: 8, size: 0.09, op: 0.5, n: 60, drift: [-0.4, 0.05, -0.4], up: 3 });
   for (const q of corners(B0 + 0.4, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffd8a0, power: 0.6, y: 0.05 }), o2 = beside && q.beat < part && ring(W, q.x - BY, q.z + BY, { R: 6, colour: 0xffd8a0, power: 0.6, y: 0.05 }), l = W.lamp(q.x, q.z, { colour: 0xffc890, reach: 6, k: day ? 0.22 : 0.5 }); W.onTap(q.beat, () => { o.go(); if (o2) o2.go(); l.light(0.4); air.burst(q.x, 0.5, q.z, 10); const s0 = sw.v.x; tween(1.6, t => { sw.v.x = Math.max(s0 * (1 - t), 0.36 * (1 - t) ** 2); sw.v.y = t * 9.5; }); }); }
   // ---- they see each other: the light starts at the panes between them and runs out along both trains
-  if (see !== null) { W.at(see - 0.3, () => tween(3.0, (t) => { const k = (1 - t) ** 1.5; for (const g of [mine, hers]) { g.wave.value = t >= 1 ? -99 : 90 * smooth(Math.min(1, t * 2.4)); g.k.value = 0.10 + 0.8 * k * smooth(Math.min(1, t * 6)); if (t >= 1) g.k.value = 0.10; } })); const s = posAt(see), big = ring(W, s.x - BY / 2, s.z + BY / 2, { R: 22, colour: 0xfff0dc, power: 0.9, y: 0.07, secs: 2.6 }); W.at(see, () => { big.go(); air.burst(s.x, 1, s.z, 60); if (beside) air.burst(s.x - BY, 1, s.z + BY, 60); }); }
+  if (see !== null) { W.at(see - 0.3, () => tween(3.0, (t) => { const k = (1 - t) ** 1.5; for (const g of [mine, hers]) { g.wave.value = t >= 1 || dazzle < 1 ? -99 : 90 * smooth(Math.min(1, t * 2.4)); g.k.value = 0.10 + 0.8 * dazzle * k * smooth(Math.min(1, t * 6)); if (t >= 1) g.k.value = 0.10; } })); const s = posAt(see), big = ring(W, s.x - BY / 2, s.z + BY / 2, { R: 22, colour: 0xfff0dc, power: 0.9, y: 0.07, secs: 2.6 }); W.at(see, () => { big.go(); air.burst(s.x, 1, s.z, 60); if (beside) air.burst(s.x - BY, 1, s.z + BY, 60); }); }
   return { at: K.at, sOf, slip };
 }

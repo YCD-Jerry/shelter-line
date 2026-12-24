@@ -98,6 +98,6 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33 } = {
     for (const e of [-1, 1]) for (let i = 0; i < 4; i++) { const s = e * ((e < 0 ? kl : kr) + 14 + i * 11.4); car(X - e * 4, s, -e * PI / 2, i, false); if (i % 2) car(X - e * 8.6, s, -e * PI / 2, i + 1, false); } for (const e of [-1, 1]) for (let u = -30, i = e + 2; u < Z + 20; i++) { const big = i % 5 === 3; if (Math.abs(u - X) < HALF + 12) { u += 5; continue; } if (r() < 0.6) car(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
   // ---- a tap: a ring on the ground, and every screen round the crossing cuts to its next picture
   let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: night ? 0xa8ccff : 0xffffff, power: 0.7, y: 0.05 }), to = ++n; W.onTap(q.beat, () => { o.go(); tween(0.28, (t) => { uCut.value = to - 1 + t; }); }); }
-  if (T.wet > 0.3) reflects(W, seen, B0, B1); return { at, len, cross: X };
+  if (T.wet > 0.3) reflects(W, seen, B0, B1); return { at, len, cross: X, RY, right };
 }
 const KRmax = (f, u, L) => { let m = 0; for (let i = 0; i <= 12; i++) m = Math.max(m, f(u - L / 2 + L * i / 12)); return m; };
