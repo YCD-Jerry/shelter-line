@@ -191,7 +191,7 @@ const discTex = () => once('discTex', () => { const c = document.createElement('
 
 // ---------------------------------------------------------------- water: mostly the sky, seen from below
 // o: deep, shallow colours; clear how much of the water's own colour shows from above; ripple size and height; edge(x, z) in vertex colours is not needed: the shore covers its rim
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = false } = {}) {
+export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = false, haze = [90, 330, 1] } = {}) {      // haze: from how far to how far it goes over into the air, and how much of it in the end (a lake seen whole, from a hill, must keep its colour)
   const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...uniforms },
     vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
     fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec3 vW; uniform vec3 wDeep; uniform vec4 wP;' + SKY_GLSL + (mirror ? MIRROR_GLSL : '') + `
@@ -205,7 +205,7 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         c += skSunC * wP.w * pow(max(dot(normalize(r), skSunV), 0.0), 180.0) * 1.6 * skAmt.w;
         { vec2 g = vec2(atan(v.z, v.x) * 260.0 + 9.0 * skHash(vec2(floor(2600.0 / far), 3.0)), 2600.0 / far), i = floor(g); float h = skHash(i + floor(skT * 1.6 + 7.0 * skHash(i))), road = pow(max(dot(normalize(vec2(r.x, r.z)), normalize(skSunV.xz)), 0.0), 60.0); vec2 o = vec2(skHash(i + 2.3), skHash(i + 6.1)) - 0.5; c += skSunC * skAmt.w * wP.w * road * step(0.80, h) * (1.0 - smoothstep(0.08, 0.30 + 0.2 * o.x, length((fract(g) - 0.5 - o * 0.6) * vec2(0.6, 1.2)))) * 2.6 * smoothstep(0.0, 0.25, skSunV.y + 0.2) * smoothstep(6.0, 20.0, far); }      // the sun broken up on it, a road of sparks
         ${mirror ? 'c = mix(c, mirrored(vW, n * wP.y * 0.6 * soft, c), ' + mirror.toFixed(2) + ');' : ''} ${extra}
-        gl_FragColor = vec4(mix(c, skHor, smoothstep(90.0, 330.0, far)), 1.0); }` }); m.name = name; return m;
+        gl_FragColor = vec4(mix(c, skHor, ${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)), 1.0); }` }); m.name = name; return m;
 }
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
 

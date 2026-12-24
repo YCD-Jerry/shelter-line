@@ -36,7 +36,7 @@ function go(n) {
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
   $('wait').classList.add('on'); $('wait').firstChild.style.transform = 'scaleX(0)'; clearInterval(tick);
   tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (m) $('wait').firstChild.style.transform = `scaleX(${m[1]})`; } catch { /* the frame is between two pages */ } }, 200);
-  $('chapter').contentWindow.location.replace(`ch${n}/index.html${q ? '?' + q : ''}`);
+  $('chapter').contentWindow.location.replace(new URL(`ch${n}/index.html${q ? '?' + q : ''}`, document.baseURI).href);      // (in full: a chapter that calls this would have it looked up from its own place)
 }
 function nav(on) {
   $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; if (i + 1 === now) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (i + 1 !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(i + 1); } }; return b; }));
