@@ -24,7 +24,7 @@ export const VIEWS = [
   { b: 1.5, ...shot('bridge'), ease: 5 }, { b: 24, ...shot('bridge') },
   { b: 30, ...shot('front', { turn: 40, tall: 34, sky: 0.46, far: 1.5 }), ease: 5 }, { b: 42, ...shot('low', { turn: 20, tall: 14, sky: 0.52 }), ease: 7 },
   { b: 50, sky: 0.42, turn: 2, far: 2.0, fov: 6, line: 0.78, ease: 5 }, { b: 59, ...shot('above', { turn: -14, tall: -8, far: 2.0 }), ease: 5 }, { b: 67, sky: 0.42, turn: 10, far: 1.8, fov: 6, ease: 5 },
-  { b: 76, sky: 0.4, turn: 0, far: 1.12, fov: 10, ease: 5 }, { b: 86, sky: 0.36, turn: 4, far: 1.2, fov: 10, ease: 5 },                  // the reading room
+  { b: 76, sky: 0.34, turn: 0, far: 1.25, fov: 8, ease: 5 }, { b: 86, sky: 0.34, turn: 5, far: 1.35, fov: 8, ease: 5 },                  // over the book, towards him
   { b: 92.5, ...shot('side', { turn: 40, tall: 30, sky: 0.42, far: 1.9, tallFar: 1.6 }), ease: 5 }, { b: 104, ...shot('wide', { turn: 28, tall: 20 }), ease: 8 },
   { b: 114.5, ...shot('bridge', { turn: 76, tall: 62, sky: 0.52, tallSky: 0.46, far: 1.25, tallFar: 1.2, line: 0.82 }), ease: 5 }, { b: 128, ...shot('bridge', { turn: 72, tall: 60, sky: 0.50, tallSky: 0.46, far: 1.3, tallFar: 1.2, line: 0.81 }), ease: 6 },      // he looks at the city over the trees
   { b: 132.5, ...shot('front', { sky: 0.42, turn: 60, tall: 48, far: 1.4, tallFar: 1.3 }), ease: 5 }, { b: 146, ...shot('front', { sky: 0.40, turn: 52, tall: 40, far: 1.35, tallFar: 1.3 }), ease: 6 },

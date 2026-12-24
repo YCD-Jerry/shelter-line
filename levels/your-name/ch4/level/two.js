@@ -9,12 +9,14 @@ const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back
 const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6; o.scale.setScalar(2.9); W.add(o, p0.x, p0.z, { ry: F.RY }); W.each((b, dt, t, h) => { o.visible = b > b0 - 1 && b < b1 + 1; if (!o.visible) return; const u = (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead, q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.step?.(b * 2); }); };
 
 export const TWO = {
-  // the morning: he stands before the window and looks into his hand, and there is nothing in it. F: what the flat gives back
-  flat: (W, F) => { const o = him('stand'), q = F.at(36, F.WALL - 4.4); o.scale.setScalar(3.1); W.add(o, q.x, q.z, { ry: F.RY + 0.5 }); },
+  // the morning: he stands between the table and the window, as big as a hill, and looks into his hand, and there is nothing in it
+  flat: (W, F) => { const o = him('reach'), q = F.at(34, F.BACK + 5.5); o.scale.setScalar(19); W.add(o, q.x, q.z, { y: -19, ry: F.RY + 1.35 }); },
   // the footbridge, snow in the air: they pass each other under their umbrellas at the far rail; both slow down, neither looks round. F: what the bridge gives back
   bridge: (W, F, b) => { const u0 = F.len * 0.5; for (const [o, e, ry] of [[him('umbrella'), 1, 0], [her('umbrella', 'coat'), -1, Math.PI]]) { o.scale.setScalar(3.2); const s = Math.max(F.right(u0 - 15), F.right(u0), F.right(u0 + 15)) - 1.3 - (e > 0 ? 0.9 : 0), q = F.at(u0, s); W.add(o, q.x, q.z, { ry: F.RY + ry }); W.each((t) => { if (Math.abs(t - b) > 16) return; const d = t - b, k = Math.sign(d) * (Math.abs(d) < 3 ? 0.45 * Math.abs(d) : 1.35 + 0.9 * (Math.abs(d) - 3)), p = F.at(u0 + e * k, s); o.position.x = p.x; o.position.z = p.z; }); } },
   // the big crossing: she is in the crowd, going the other way
   shibuya: (W, F) => { const o = her('back'), u = F.len * 0.5 - 6, q = F.at(u, F.right ? F.right(u) + 1.6 : 10); o.scale.setScalar(2.3); W.add(o, q.x, q.z, { ry: F.RY + 0.6 }); },
+  // the reading room: he sits at the end of the table, as big as a hill, over the book
+  album: (W, F) => { const o = him('stand'), q = F.at(F.Z + 5, 0); o.scale.setScalar(25); W.add(o, q.x, q.z, { y: -26, ry: F.RY + Math.PI }); },
   // spring: he leans on the wall over the moat, and looks at a whole city full of flowers
   blossom: (W) => stand(W, him('back'), { b: 121.5, x: 0.91, head: 0.24, foot: 1.12, face: -14 }),
   // out of the station into the light, each at their own end of the city: they run beside the line, over there by the doors
