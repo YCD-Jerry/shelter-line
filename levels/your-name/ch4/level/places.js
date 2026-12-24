@@ -33,7 +33,6 @@ const [H, HF] = light.home, last = [{ ...H, con: 1.22, exposure: 1.1, sun: { col
 
 // two places meet in the middle of a street: the way goes on past the seam on both sides of it, so that it never ends in the picture
 const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city', y: 0.03 }); if (b1 < STOP) way(W, b1, b1 + 6, { kind: 'city', y: 0.03 }); };
-const DESK = [{ ...READING[0], exposure: 1.0, con: 1.3, hemi: 0.66, fog: [130, 900] }, READING[1]];      // the last sun over his table
 
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
@@ -43,7 +42,7 @@ export const PLACES = [
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...glassy]], *build(W) { yield* offices(W, 28, 48); } },
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.noon]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
-  { id: 'papers', from: 72, early: true, keys: [[72, ...DESK], [87, ...DESK]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
+  { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
   { id: 'blossom', from: 112, early: true, keys: [[112, ...clear]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },

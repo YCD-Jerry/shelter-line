@@ -7,6 +7,8 @@ import { light } from 'places/lights.js';
 import { home } from './p_home.js';
 import { town } from 'places/town.js';
 import { crossing, CITYHOURS } from './crossing.js';
+import { trattoria, DINNER } from 'places/trattoria.js';
+import { LIFE } from 'places/size.js';
 import { cafe } from 'places/cafe.js';
 import { cafelogs } from 'places/cafelogs.js';
 import { person } from 'places/folk.js';
@@ -28,6 +30,7 @@ import { smooth, wave } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
+import { glass } from './glass.js';
 import { gym } from './gym.js';
 import { notes } from './notes.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
@@ -38,6 +41,7 @@ import { T, CITYDAY } from './level.js';
 // chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
 const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
+const TILES = [{ ...PAPER[0], sky: 0xd0e2f0, ground: 0x9ab0c0, hemi: 0.9, sun: { ...PAPER[0].sun, colour: 0xf4f6ff, k: 2.9 }, exposure: 1.0 }, { ...light.room[1], shade: [0.86, 0.94, 1.08], pool: 0 }];      // a bathroom in a flat, daylight and white tiles
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
 const DAYL = light.morning[0], DUSKL = light.magic[0], NIGHTL = light.festival[0], gateSun = (colour, k, x, z, y, line) => ({ colour, k, x, z, y, line });
 const DAYHOURS = [
@@ -86,14 +90,16 @@ export const PLACES = [
   place('city2', T.CITY2, [[T.CITY2, ...light.cityDusk]], (W) => shinjuku(W, T.CITY2, T.GYM + 2, { time: 'night', gate: 0.95 }), { early: 1 }),
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
   place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
-  place('serve', T.SERVE, [[T.SERVE, ...light.magic]], (W) => shibuya(W, T.SERVE, T.LOGS + 2, { time: 'dusk' }), { early: 1 }),
+  // she, in him, carries plates; the elder colleague by the table looks round (trattoria.js: every tap lights a candle, every third the kitchen hands out a plate)
+  place('serve', T.SERVE, [[T.SERVE, ...DINNER]], function* (W) { const H = yield* trattoria(W, T.SERVE, T.LOGS + 2); for (const [o, q] of [[taki({ pose: 'stand' }), H.taki], [person({ who: 'blouseF', pose: 'stand', a: 0xf4ead8, b: 0xc85a6a, hair: 'long' }), H.okudera]]) { o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: q.ry }); } }, { early: 1 }),
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CAFE + 2), { early: 1 }),
   place('cafe', T.CAFE, [[T.CAFE, ...light.terrace]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
   place('sew', T.SEW, [[T.SEW, ...light.room]], (W) => room(W, T.SEW, T.MOON + 2, { stand: false }), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
-  place('comb', T.COMB, [[T.COMB, ...light.room]], (W) => room(W, T.COMB, T.TIE + 2, { stand: false }), { early: 1 }),
-  place('tie', T.TIE, [[T.TIE, ...light.room]], (W) => room(W, T.TIE, T.WAYI + 2, { stand: false }), { early: 1 }),
+  // the same glass in both mornings (glass.js): she and her red cord, he and his tie
+  place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1 }),
+  place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL }), { early: 1 }),
   place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1 }),
   place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL }); }, { early: 1 }),

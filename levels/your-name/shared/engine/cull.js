@@ -14,7 +14,7 @@
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
 import * as THREE from 'three';
 import { LOOKCFG } from './look.js';
-import { Batches, swarm } from './batch.js';
+import { Batches, swarm, step } from './batch.js';
 import { twins, level, dots } from './twins.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
@@ -25,7 +25,7 @@ const still = (im) => im.instanceMatrix.usage === THREE.StaticDrawUsage && !im.m
 export class Culler {
   constructor(scene, root, sun) {
     this.scene = scene; this.root = root; this.sun = sun; this.shadowNow = true; this.rec = new Map(); this.list = []; this.at = 0; this.view = new THREE.Frustum();
-    this.stats = { tops: 0, kept: 0 }; this.lines = 0;      // (lines: how many dots high the picture is: main.js)
+    this.stats = { tops: 0, kept: 0 }; this.lines = 0; this.eye = new THREE.Vector3(); this.count = 0;      // (lines: how many dots high the picture is: main.js)
     for (const o of root.children) this.record(o);
     this.batches = new Batches(this);
   }
@@ -142,7 +142,7 @@ export class Culler {
     this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const sun = this.sun; sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); if (this.shadowNow) sun.shadow.updateMatrices(sun);   // (a picture that keeps the last one's shadows keeps their matrix too: main.js draw)
     this.shade = sun.shadow.getFrustum(); this.shadeOn = sun.castShadow && this.shadowNow;
-    const out = this.list, dot = dots(cam, this.lines), eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0;
+    const out = this.list, dot = dots(cam, this.lines), eye = cam.matrixWorld.elements, fog = this.scene.fog ? this.scene.fog.far + 2 : Infinity, far = (q, x, y, z, r) => { const m = Math.min(q.reach, q.foggy ? fog : Infinity) + r; return m < Infinity && (x - eye[12]) ** 2 + (y - eye[13]) ** 2 + (z - eye[14]) ** 2 > m * m; }; out.length = 0; this.eye.set(eye[12], eye[13], eye[14]); this.count++;
     for (let i = 0; i < all.length; i++) {
       const o = all[i]; if (o.visible === false) continue;
       const q = this.rec.get(o) || this.record(o); if (q.clip && shut(q.clip)) continue;
@@ -170,6 +170,15 @@ export class Culler {
     // (everything's place is worked out here, not in three.js's own round: the batches need it)
     const sc = this.scene; sc.updateMatrixWorld(); sc.matrixWorldAutoUpdate = false; this.batches.fill(out, cam);
   }
+  // In which order things are drawn: near before far, so that what is hidden is not painted first and covered after (for
+  // renderer.setOpaqueSort). By rough steps, a fifth further each; within a step like after like, as three.js does it.
+  // A thing counts as at least half its own size away: the ground and the hills come after what stands on them
+  place(i) {
+    const o = i.object, g = o.geometry, E = this.eye; let B = o.isInstancedMesh && o.boundingSphere || g.boundingSphere, d;
+    if (o.userData.batch) d = o.userData.near; else { if (!B) { if (g.boundingSphere === null) g.computeBoundingSphere(); B = g.boundingSphere; } const r = B.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(B.center).applyMatrix4(o.matrixWorld); d = Math.max(Math.hypot(V.x - E.x, V.y - E.y, V.z - E.z) - r, 0.5 * r); }
+    i.of = o; i.when = this.count; return i.step = d < 1e9 ? step(d) : 999;
+  }
+  order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.when === this.count && a.of === a.object ? a.step : this.place(a)) - (b.when === this.count && b.of === b.object ? b.step : this.place(b)) || a.material.id - b.material.id || a.z - b.z || a.id - b.id;
   end() { this.root.children = this.all; this.scene.matrixWorldAutoUpdate = true; this.batches.end(); }
 }
 const ID = new THREE.Matrix4();
