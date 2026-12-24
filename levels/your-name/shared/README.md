@@ -79,7 +79,7 @@ node levels/your-name/tools/check.cjs          # 四章约 2 分钟；只查一�
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅满屏画面：云海上方、穿过云、倒影划过湖面，最后全白。线在画面后面，这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
-| `lights.js` 的 `film` | `beams`、`column`、`deck`、`high`、`cum`（0 到 1） | 云缝里一道道粉色的光、穿过太阳的光柱、大片低云、高处撕开的云、天边的积云；`light.spring` 自带粉色的光 |
+| `lights.js` 的 `film` | 见下面“天、云、水” | 这一刻的天、云、太阳 |
 | `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
 | `shintai.js` `shintai` | `hour: 'summer' \| 'autumn' \| 'rain'`，`light: true`（水里的倒影用） | 御神体，照电影：断成高低两截的巨石、贴着右端垂到地面的树干、右边几乎垂到草上的树冠。高 20 米、宽 32 米，正面朝着来的人；要看全它，镜头离开至少 45 米 |
 | `models/carve.js` `carve` | 一个“离石头多远”的函数 | 任何形状的石头：几块相加相减就有台阶、裂口、洞，棱是硬的。`plane / body / without / facets` 是零件 |
@@ -95,6 +95,19 @@ node levels/your-name/tools/check.cjs          # 四章约 2 分钟；只查一�
 
 光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
+
+## 天、云、水
+
+**天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
+- 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。
+- 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。
+- 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
+
+**水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
+- `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
+- 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。
+- 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
 
 ## 四章连着放
 

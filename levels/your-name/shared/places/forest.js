@@ -12,6 +12,8 @@ import { own, CRAG, sheet, grass, ring, wave, rng, clamp, lerp, smooth, PI, TAU 
 import { swardMat } from './sward.js';
 import { paintedTree } from './woods.js';
 import { water, shafts } from '../engine/skies.js';
+import { reflects } from '../engine/mirror.js';
+import { ranges } from './far.js';
 import { motes } from './air.js';
 import { way } from './way.js';
 
@@ -45,7 +47,8 @@ export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } =
   { const l = []; for (let i = 0; i < 46 * Math.max(1, len / 120); i++) { const q = L.bank(B0 - 3 + r() * (B1 - B0 + 6), (r() < 0.5 ? -1 : 1) * (6 + r() * 12)), k = 0.6 + r() * 0.7; if (W.gap(q.x, q.z) > 2.4 + k && W.clear(q.x, q.z, { hw: k, H: 1.8 * k, y: H(q.x, q.z) })) l.push([q.x, H(q.x, q.z) - 0.05, q.z, r() * TAU, k]); } const dim = new THREE.Color(0.42, 0.5, 0.5); for (const m of W.many(M.makeBush({ seed: 3 }), l, { shadow: false })) for (let i = 0; i < m.count; i++) m.setColorAt(i, dim); } yield;
 
   // ---- far down on the right: the lake, and the town along it, every window a point of light
-  if (town) { const c = L.bank((B0 + B1) / 2, 150), wat = water(len + 260, 220, { deep: 0x0a1a44, clear: 0.1, ripple: 0.02, name: 'lake below' }); W.add(wat, c.x, c.z, { y: -33.5, ry: -c.ry + PI / 2 }); wat.rotation.y = c.ry + PI / 2;
+  if (town) { const wat = water(2600, 2600, { deep: 0x0c2030, clear: 0.12, ripple: 0.026, windy: 0.04, mirror: 0.94, name: 'lake below' }); W.add(wat, MID.x, MID.z, { y: -33.5 });      // (as far as the hills over there: no edge of it is seen from up here)
+    reflects(W, ranges(W, MID.x, MID.z, -34.5, B0, [[560, 54, 0.8, 3], [640, 84, 0.55, 6]], B1), b0, b1, -33.5);
     const n = Math.round(260 * Math.max(1, len / 120)), im = new THREE.InstancedMesh(once('farwindow', () => new THREE.BoxGeometry(0.9, 0.7, 0.9)), once('farwindowm', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.1, 0.55) })), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const q = L.bank(B0 - 8 + r() * (B1 - B0 + 24), 62 + 40 * r() ** 1.3 + 7 * Math.sin(i)); im.setMatrixAt(i, m.makeTranslation(q.x, Math.max(-32.6, H(q.x, q.z)) + 1.2 + r() * 2.2, q.z)); } im.name = 'lights of the town'; im.computeBoundingSphere(); W.add(im); }
   // moonlight in beams between the trunks
   { const l = []; for (let b = B0 + 1; b < B1; b += 3.4) { const q = L.bank(b + r() * 1.5, -9 + r() * 14); const w = 2.2 + r() * 1.6; if (!G || b < G[0] - 7) l.push([q.x, q.z, w, 17]); } W.add(shafts(l, { colour: 0xbcd0ff, op: 0.13, lean: [0.4, 0.3] }), 0, 0); } yield;
