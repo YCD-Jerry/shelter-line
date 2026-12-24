@@ -19,6 +19,8 @@ const OPENX = open('x'), OPENZ = open('z');
 // other: the line that is always the one this is not
 export const LINESHADE = { value: new THREE.Vector4() }, SHADEK = { value: 0 };
 export const SIDESHADE = `vec3 sideShade(vec2 uv, vec2 to, float k) { vec2 sp = (uv - vec2(0.5, 0.56)) * vec2(1.0, 1.15); float sd = smoothstep(0.17, 0.68, length(sp) - 0.28 * dot(normalize(sp + 1e-4), normalize(to + vec2(0.0, 0.6)))); return mix(vec3(1.0), vec3(0.50, 0.57, 0.75), sd * k * 0.8 * (1.0 - 0.75 * smoothstep(0.42, 0.70, uv.y))); }`;
+// who.turns: [beats]: there the whole of both lines, however long they lie already, goes over into the other colour in half a second or so ([beat, 0]: at once)
+export const LINETURN = { value: 0 }, lineTurn = (who, b) => (who && who.turns || []).reduce((k, t) => { const [at, over] = Array.isArray(t) ? t : [t, 0.7], f = Math.max(0, Math.min(1, (b - at) / Math.max(over, 1e-3))), s = f * f * (3 - 2 * f); return k + (1 - 2 * k) * s; }, 0);
 export const GHOST = { value: 1 };                          // how much of the other line is there: 0 a breath, 1 all of it
 export function lineMat(who, other = false, side = 0.32) {
   const two = typeof who === 'object', swaps = two && who.swaps && who.swaps.length ? who.swaps.map(s => (Array.isArray(s) ? s : [s - 0.05, s + 0.45]).map(paced)) : [[1e9, 2e9]], N = swaps.length, c1 = new THREE.Color(two ? (other ? who.b : who.a) : who), c2 = new THREE.Color(two ? (other ? who.a : who.b) : who);
@@ -26,9 +28,9 @@ export function lineMat(who, other = false, side = 0.32) {
   m.userData.own = true;                                  // (look.js leaves it alone: the line keeps its colour in every place)
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = 'varying float vLnY, vLnB;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vec4 lnW = modelMatrix * vec4(position, 1.0); vLnB = (lnW.x + lnW.z) / ${MPB.toFixed(4)} + ${START.toFixed(4)}; vLnY = normalize(mat3(modelMatrix) * objectNormal).y;`);
-    Object.assign(sh.uniforms, { uLnSun: LINESUN, uLnA: { value: c1 }, uLnC: { value: c2 }, uLnS: { value: swaps.map(s => new THREE.Vector2(...s)) }, uLnG: GHOST, uLnP: LINESHADE, uLnQ: SHADEK });
-    sh.fragmentShader = `varying float vLnY, vLnB; uniform float uLnSun, uLnG; uniform vec4 uLnP; uniform float uLnQ; ${SIDESHADE}\n uniform vec3 uLnA, uLnC; uniform vec2 uLnS[${N}];\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float lnK = 0.0; for (int i = 0; i < ${N}; i++) { float f = smoothstep(uLnS[i].x, uLnS[i].y, vLnB); lnK = mix(lnK, 1.0 - lnK, f); }
+    Object.assign(sh.uniforms, { uLnSun: LINESUN, uLnA: { value: c1 }, uLnC: { value: c2 }, uLnS: { value: swaps.map(s => new THREE.Vector2(...s)) }, uLnT: LINETURN, uLnG: GHOST, uLnP: LINESHADE, uLnQ: SHADEK });
+    sh.fragmentShader = `varying float vLnY, vLnB; uniform float uLnSun, uLnG, uLnT; uniform vec4 uLnP; uniform float uLnQ; ${SIDESHADE}\n uniform vec3 uLnA, uLnC; uniform vec2 uLnS[${N}];\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float lnK = 0.0; for (int i = 0; i < ${N}; i++) { float f = smoothstep(uLnS[i].x, uLnS[i].y, vLnB); lnK = mix(lnK, 1.0 - lnK, f); } lnK = mix(lnK, 1.0 - lnK, uLnT);
       vec3 lnC = mix(uLnA, uLnC, lnK); diffuseColor.rgb = lnC; ${other ? 'diffuseColor.a = mix(0.3, 1.0, uLnG);' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float tl = smoothstep(0.3, 0.8, vLnY); totalEmissiveRadiance *= lnC * mix(${side.toFixed(2)}, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl);`)

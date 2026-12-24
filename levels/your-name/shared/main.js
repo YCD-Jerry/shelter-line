@@ -12,7 +12,7 @@ import { SIDE, met } from './engine/side.js';
 import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
-import { lineMat, piece, place, GHOST } from './engine/linelook.js';
+import { lineMat, piece, place, GHOST, LINETURN, lineTurn } from './engine/linelook.js';
 import { OTHERS, lineColour } from './engine/two.js';
 import { focusAt, poseAt, heroAt, heroPose, leadPose, breath } from './engine/camera.js';
 import { World } from './engine/world.js';
@@ -93,6 +93,7 @@ function drawLine() {
 // the other line (two.js), a hair higher, where they cross
 const OTHER = OTHERS.map(L => { const m = lineMat(LEVEL.who || LEVEL.line, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g }; });
 function drawOther(b) {
+  LINETURN.value = lineTurn(LEVEL.who, b);
   for (const L of OTHER) {
     const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) continue; GHOST.value = L.k * clamp((b - L.from) / L.fade) * (1 - clamp((b - L.to - 0.2) / Math.max(0.1, L.gone - L.to - 0.2)));
     const now = L.stop && b > L.to - 0.8 ? L.to - 0.8 * Math.exp(-(b - L.to + 0.8) / 0.8) : Math.min(b, L.to);      // (stop: it slows down and rests so many metres before its last point, and what it has drawn stays lying there)
