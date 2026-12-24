@@ -10,6 +10,7 @@ import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
 import { T } from './level.js';
 
+const CLEARER = { ...light.mist[0], fog: [60, 420] };                        // no rain yet: the water has to be seen from one end to the other
 const HILL = 16, END = 240;                                                 // HILL: every time the same town (seed)
 
 // a length of the cord on the way itself, beside the line, from beat a to beat b: it goes round the corners with it
@@ -32,7 +33,7 @@ export const PLACES = [
   place('city3', T.CITY3, [[T.CITY3, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY3, T.FEAST + 2, { time: 'night', seed: 42 }); }),
   place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL }); }),
   // nobody; the same slope
-  place('gone', T.GONE, [[T.GONE, ...light.mist]], function* (W) { yield* gone(W, T.GONE, T.RIM + 2, { seed: HILL, lake: T.GONE + 12 }); }),
+  place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], function* (W) { yield* gone(W, T.GONE, T.RIM + 2, { seed: HILL, lake: T.GONE + 12 }); }),
   place('rim', T.RIM, [[T.RIM, ...light.mist]], function* (W) { yield* rim(W, T.RIM, T.BOWL + 2, { rain: true, tree: T.BAND + 10 }); }),
   place('bowl', T.BOWL, [[T.BOWL, ...light.mist]], function* (W) { yield* crater(W, T.BOWL, END, { time: 'rain', mouth: true }); cord(W, T.THERE, T.DOOR - 1.2); door(W, { at: T.DOOR, kind: 'stone' }); }),
 ];

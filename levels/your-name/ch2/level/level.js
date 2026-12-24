@@ -17,10 +17,10 @@ export const VIEWS = [
   { b: 36, turn: 0, tilt: -20, far: 1.16, look: 4.2, fov: 8, ease: 5 },            // 1: her first look at the city: up
   { b: 47, turn: 0, tilt: 1, far: 1.06, ease: 7 },
   { b: 131.5, turn: 0, tilt: -3, far: 1.04, ease: 3.5 },
-  { b: 140, turn: 26, tall: 20, tilt: -8, far: 1.5, look: 3, fov: 6, ease: 8 },       // 2: the place where the town was: up and round, till both circles are there
+  { b: 141, turn: 44, tall: 34, tilt: -5, far: 1.75, look: 2.4, fov: 8, ease: 8.5 },       // 2: the place where the town was: up and round, till both circles are there
   { b: 151, turn: 0, tilt: -6, far: 1.0, ease: 8 },                                   // 3: down behind the line: hard going
   { b: 168, turn: 24, tall: 18, tilt: -14, far: 1.25, look: 2.6, fov: 8, ease: 6 },   // 4: over the rim: the bowl, and the tree in it
   { b: 182, turn: 5, tilt: -3, far: 1.1, ease: 10 },
   { b: 226, turn: -6, tilt: -19, far: 1.15, look: 3.6, fov: 6, ease: 8 },             // 5: the rock and the tree, and the door in its foot
-  { b: 237, turn: -20, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
+  { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
 ];
