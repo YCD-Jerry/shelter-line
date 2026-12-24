@@ -12,28 +12,16 @@ import { farTree } from 'places/far.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { steppedRoof } from './p_roof.js';
+import { metropolis, tokyo } from 'places/metropolis.js';
 
 const ROOFS = [0xdfe2e6, 0xb9c0c8, 0x8f9aa6, 0xc9bfb2, 0xa8765a, 0x6f8a9c, 0xe9e4dc, 0x7a848e, 0x9c6a58];
 // the tower of iron, red and white: four legs that lean together, cross-bars, two decks, a mast
 export const ironTower = () => once('irontower', () => { const k = new Kit(3), R = 0xe04a2a, H = 100, w = (y) => 14 * Math.pow(1 - y / H, 1.7) + 1.1; for (let i = 0; i < 12; i++) { const y0 = i / 12 * H * 0.86, y1 = (i + 1) / 12 * H * 0.86, a = w(y0), b = w(y1), c = i % 4 === 3 ? 0xf4f0ea : R; for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const dy = y1 - y0, dx = (b - a), l = Math.hypot(dy, dx * 1.41); k.add(box(1.1, l, 1.1, 0.02), c, FLAT, sx * (a + b) / 2, (y0 + y1) / 2, sz * (a + b) / 2, { rx: sz * dx / dy, rz: -sx * dx / dy }); } for (const s of [-1, 1]) { k.add(box(2 * b, 0.7, 0.5, 0.01), c, FLAT, 0, y1, s * b); k.add(box(0.5, 0.7, 2 * b, 0.01), c, FLAT, s * b, y1, 0); if (i > 1) for (const e of [-1, 1]) { const L = Math.hypot(a + b, y1 - y0); k.add(box(0.4, L, 0.4, 0.01), c, FLAT, 0, (y0 + y1) / 2, s * (a + b) / 2, { rz: e * Math.atan2(a + b, y1 - y0) }); } } }
   k.add(box(11, 4.6, 11, 0.05), 0xf4f0ea, FLAT, 0, 44, 0); k.add(box(5, 3, 5, 0.05), 0xf4f0ea, FLAT, 0, 73, 0); k.add(new THREE.CylinderGeometry(0.4, 1.0, 22, 8), 0xf4f0ea, METAL, 0, 97, 0); const o = craft(k.geo(0)); o.name = 'the iron tower'; return o; });
 
-export function* cityBelow(W, O, { yaw = 0.89, down = 74, seed = 6, tone = 1, lit = 0.05, hole = () => false, spread = 1.35, near = 70, wide = 640, clusters = [[-0.34, 430, 7], [-0.13, 540, 9], [0.17, 500, 9], [0.50, 420, 6], [-0.66, 440, 5]], iron = [0.33, 360], green = 1, name = 'the city' } = {}) {
-  const r = rng(seed * 31), at = (a, d) => ({ x: O.x + Math.cos(yaw + a) * d, z: O.z + Math.sin(yaw + a) * d }), Y = -down;
-  const park = (x, z) => wave(x, z, 0.018, seed) > 0.71, street = (x, z) => { const u = Math.abs(((x * 0.94 + z * 0.34) % 74 + 74) % 74 - 37), v = Math.abs(((z * 0.94 - x * 0.34) % 96 + 96) % 96 - 48); return u < 4.6 || v < 5.6; };
-  { const o = mesh(new THREE.PlaneGeometry(2200, 2200).rotateX(-PI / 2), groundMat(PAVING + ' c *= 0.7 + 0.5 * gN(p * 0.02);', { colour: 0x76808c, name: 'city floor' }), 0, 0, 0, false); o.name = 'city floor'; W.add(o, O.x, O.z, { y: Y - 0.1 }); }
-  // the small houses: a box and a flat lid of another colour, a few thousand, denser near by
-  const n = 5200, body = [], c = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), T = [], N = [];
-  for (let i = 0; i < n * 1.6 && body.length < n; i++) { const d = near + r() ** 0.85 * wide, a = (r() - 0.5) * 2 * spread, p = at(a, d); if (hole(p.x, p.z)) continue; if (street(p.x, p.z)) continue; if (park(p.x, p.z)) { if (d < 420 && T.length < 700 * green) T.push([p.x, Y, p.z, r() * TAU, 1.0 + r() * 0.8]); continue; } const w = 6 + r() * 8, h = 4 + r() ** 2 * 13 + (r() < 0.07 ? 12 + r() * 14 : 0); body.push([p.x, p.z, w, 6 + r() * 7, h, -0.35 + (r() < 0.5 ? PI / 2 : 0) + (r() - 0.5) * 0.1]); if (i % 1500 === 1499) yield; }
-  const im = new THREE.InstancedMesh(once('lowhouse', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), lowMat(), body.length); body.forEach(([x, z, w, d, h, t], i) => { im.setMatrixAt(i, M4.compose(new THREE.Vector3(x, Y, z), Q.setFromAxisAngle(up, t), new THREE.Vector3(w, h, d))); im.setColorAt(i, c.set(ROOFS[Math.floor(r() * ROOFS.length)]).multiplyScalar(tone * (0.82 + r() * 0.3))); }); im.name = name; im.castShadow = false; im.receiveShadow = false; im.computeBoundingSphere(); W.add(im); yield;
-  W.many(farTree(2, { tiny: true }), T, { shadow: false });
-  // middling ones everywhere, tall ones in clusters
-  for (let i = 0; i < 190; i++) { const p = at((r() - 0.5) * 2 * spread, 150 + r() * (wide - 130)); if (!hole(p.x, p.z)) N.push([p.x, p.z, 12 + r() * 10, 11 + r() * 8, 20 + r() * 24, r() * PI, Y]); }
-  for (const [a, d, k] of clusters) for (let i = 0; i < k; i++) { const p = at(a + (r() - 0.5) * 0.17, d + (r() - 0.5) * 90); N.push([p.x, p.z, 17 + r() * 14, 16 + r() * 10, 44 + r() * 46, yaw + (r() - 0.5) * 0.6, Y]); }
-  crisp(towers(W, N, { lit, seed, tone, shadow: false, name }));
-  if (iron) { const p = at(...iron); W.add(ironTower().clone(), p.x, p.z, { y: Y, ry: 0.4 }); }
-  yield; return { at, Y };
-}
+// what one looks out over, by the outlook's number (seed): 6 from the top of a tower in the west of Shinjuku, toward the sun; 9 from a roof in Hiroo, under the beams
+const YAW = 0.836, VIEW = { 6: () => tokyo({ from: [0.2, -0.35], look: 112, yaw: YAW, but: ['tocho', 'mitsui', 'sompo'] }), 9: () => tokyo({ from: [2.4, -4.3], look: 52, yaw: YAW }) };
+export function* cityBelow(W, O, { down = 74, seed = 6, tone = 1, lit = 0.05 } = {}) { return yield* metropolis(W, O, (VIEW[seed] || VIEW[6])(), { yaw: YAW, low: -down, seed, tone, lit }); }
 // (the air over the city is clear: only the last towers go pale)
 export const crisp = (im, k = 0.42) => { const m = im.material.clone(), was = im.material.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.uniforms.uFar = { value: k }; }; m.customProgramCacheKey = () => 'towers'; im.material = m; return im; };
 // (windows in rows on the small ones, only near enough to be seen; far off they take the colour of the air)
