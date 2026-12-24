@@ -142,6 +142,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, … })`，`Leaves`、`Wood`、`settle`、`levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
+| `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
