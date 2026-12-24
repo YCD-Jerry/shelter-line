@@ -10,12 +10,13 @@ import { moon } from 'places/comet.js';
 import { night } from '../../ch3/level/sky.js';
 import { pen } from 'places/touches.js';
 import { way } from 'places/way.js';
-import { SKY } from 'engine/skies.js';
 import { SIDE } from 'engine/side.js';
 import { posAt } from 'engine/path.js';
+import { below } from './lake.js';
 import { K, T, rim, him, her, herLane, LANE, O } from './plan.js';
 
 const { min, max, PI } = Math, clamp = (t) => min(1, max(0, t)), smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
+const LAKE = { f: -4, l: 300, y: -42, k: 0.2, hole: () => { const [x, , z] = rim(-4, 0, 300); return [x, z, 215, 1]; } };
 const AHEAD = PI / 4, BACK = PI / 4 - PI;                                    // along the rim, back along it
 
 // ---- the light: the sun stands low over the clouds, behind them for whoever looks out from the bowl
@@ -27,12 +28,6 @@ const GOLDEN = low(light.gold, { exposure: 1.12, bloom: 0.6 }, { hor: 0xffd890, 
   EMBER = [{ ...light.afterglow[0], sun: { ...light.afterglow[0].sun, colour: 0xf0a0a0, k: 2.0 }, sky: 0x8c86cc, ground: 0x5c5468, air: 0xa8809c, top: 0x2c3468, film: { ...light.afterglow[0].film, zen: 0x1c2a5c, mid: 0x5c5a94, hor: 0xf08c74, lit: 0xd88a8c, sh: 0x5a4a78, squeeze: 1.9, high: 0.22, cum: 0.22, star: 0.45 } }, light.afterglow[1]],
   NIGHT = low(light.festival, { air: 0x1c2850, top: 0x0c1434, sky: 0x707cc0, exposure: 0.62 }, { zen: 0x0a1234, mid: 0x18285c, hor: 0x3c4880, lit: 0x4c5c94, sh: 0x1a2850, cum: 0, high: 0.1, star: 1 });
 const WOOD = [{ ...light.gold[0], sun: { ...light.gold[0].sun, colour: 0xffb878, k: 5.2, x: 20, z: -24, y: 13 }, sky: 0xa890b8, ground: 0x6a5048, exposure: 1.1, fog: [40, 190], air: 0xe0a890 }, light.gold[1]];
-
-// water far below, seen where the clouds stand open: it holds the light of the sky
-const mere = (W, f, l, R, y = -10) => { const o = mesh(new THREE.CircleGeometry(1, 64).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, uniforms: { t: SKY.t, a: SKY.hor, c: SKY.lit, s: { value: R } }, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = position.xz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-  fragmentShader: `varying vec2 v; uniform float t, s; uniform vec3 a, c;\n#include <clipping_planes_pars_fragment>
-  float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-  void main() {\n#include <clipping_planes_fragment>\n float d = length(v), e = d + 0.16 * (n(v * 5.0 + 9.0) - 0.5) + 0.08 * (n(v * 13.0 + vec2(t * 0.02, 3.0)) - 0.5), k = smoothstep(1.0, 0.86, e); if (k < 0.01) discard; vec3 w = mix(vec3(0.80, 0.86, 1.0) * dot(c, vec3(0.4)) * 1.1, a, 0.45) * (0.94 + 0.12 * n(v * vec2(30.0, 30.0) + t * 0.2)); w = mix(w * 0.72, w, smoothstep(0.95, 0.80, e)); gl_FragColor = vec4(w, k);\n#include <colorspace_fragment>\n}` }), 0, 0, 0, false); o.scale.set(R, 1, R); o.name = 'a lake far below'; o.renderOrder = 2; const [x, , z] = rim(f, 0, l); W.add(o, x, z, { y }); return o; };
 
 // ---- how they hold their hands (duo.js: directions of the body as [left, up, forward])
 const down = (s) => ({ u: [s * 0.13, -1, 0], f: [s * 0.03, -1, 0.16], h: [0, -1, 0.1], n: [-s, 0, 0], k: 'soft' }), give = (s) => ({ u: [s * 0.10, -0.92, 0.42], f: [-s * 0.12, -0.02, 1], h: [-s * 0.10, 0.04, 1], n: [0, 1, 0.05], k: 'open' }), write = (s, x = 0, y = 0) => ({ u: [s * 0.20, -0.90, 0.40], f: [-s * (0.22 + x), 0.10 + y, 1], h: [-s * (0.30 + x), -0.45, 0.9], n: [-s * 0.4, -0.9, -0.1], k: 'fist' });
@@ -71,7 +66,9 @@ export const PLACES = [
   { id: 'rim', from: T.rim, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...VIOLET], [T.up, ...VIOLET], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {
     const R = yield* crest(W, T.rim, T.end, { tree: 22 }), H = R.H; yield;
     way(W, T.rim, T.end, { kind: 'rock', tint: 0xe2d6c4 }); yield;
-    const near = mere(W, -10, 210, 62), second = mere(W, 78, 250, 40, -9); void near; W.each((b) => { second.visible = b >= T.him && b < T.swap; });
+    // the lake lies out there under the clouds, one round water or two: whose time it is one sees by that. While both are there it is hers
+    const [lx, , lz] = rim(LAKE.f, 0, LAKE.l), lake = yield* below(W, { x: lx, z: lz, look: -PI / 4, y: LAKE.y, k: LAKE.k, from: T.rim, to: T.end }); R.sea.userData.hole.set(...LAKE.hole());
+    W.each((b) => lake.show(b < T.rim - 0.2 ? 0 : b >= T.him && b < T.swap || b >= T.dark ? 2 : 1)); yield;
     both(W, H); writing(W, H); yield;
     night(W, { from: 37, split: 1e8, hit: 1e9, gone: T.dark, keys: [[37, -0.84, 0.80, 0.2], [60, -0.84, 0.80, 0.2]] }); moon(W, { come: 38, gone: T.dark, head: [-0.60, 0.62] });
     const [px, , pz] = rim(-1.0, 0, 2.2), p = pen(H(px, pz)); p.scale.setScalar(0.12); W.add(p, px, pz, { y: H(px, pz) }); const st = held({ on: false }); W.each((b) => { const on = b > T.dark + 0.35; if (on !== st.on) { st.on = on; if (on) p.userData.fall(); else p.visible = false; } });
