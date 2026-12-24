@@ -10,6 +10,7 @@ import { footbridge } from 'places/footbridge.js';
 import { signals } from 'places/signals.js';
 import { exit } from 'places/exits.js';
 import * as LM from 'places/landmarks.js';
+import { Blocks } from 'places/skyline.js';
 import { frame } from 'places/tokyoparts.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { shibuya } from 'places/shibuya.js';
@@ -26,6 +27,8 @@ import { comet, drown } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
+import { alive } from 'places/rig.js';
+import { MANNEQUIN } from 'places/mannequin.js';
 import { crag } from 'places/crag.js';
 import { midline } from 'places/land.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
@@ -38,6 +41,8 @@ const SHOW = {
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
   signals: ['dawn', 'day'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dawn' ? 'cityDawn' : 'noon']]], build: (W, a, b) => signals(W, a, b, { time }) })),
   landmarks: [['yard', 0], ['magic', 0.7]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b); [LM.docomo, LM.tocho, LM.tokyoTower, LM.moriTower, LM.mitsui, LM.sompo].forEach((make, i) => { const o = make({ lit }); o.scale.setScalar(0.4); F.put(o, 150 + (i % 2) * 20, -130 + i * 56, 0, Math.PI + [0.35, 0.5, 0.2, 0.3, 0.6, 0.5][i]); }); } })),
+  skyline: [['yard', 0], ['cityDawn', 0.3], ['magic', 0.6]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b), k = new Blocks({ seed: 5 }), at = (u, s, ry) => { const p = F.at(u, s); k.at(p.x, p.z, F.RY + ry, { s: 0.6 }); return k; }; lawn(W, a + 12, 0x6a7078);
+    ['slab', 'notch', 'steps', 'twin', 'crown', 'cross', 'eight'].forEach((form, i) => { at(150 + (i % 2) * 16, -100 + i * 36, Math.PI + (i - 3) * 0.12).tower(42, 34, 130 + (i * 37 % 60), { form }); }); for (let i = 0; i < 14; i++) at(92 + (i % 3) * 7, -78 + i * 13, Math.PI + 0.1).mid(15 + i % 4 * 2, 16, 20 + (i * 7 % 5) * 5, { sign: 0.8 }); W.add(k.mesh('towers', { lit, shadow: true })); yield; } })),
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
   shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
@@ -62,6 +67,12 @@ const SHOW = {
   room: [{ id: 'room', len: 24, keys: [[0, ...light.room]], build: (W, a, b) => room(W, a, b) }],
   kumi: [{ id: 'kumi', len: 24, keys: [[0, ...LOOM]], *build(W, a, b) { way(W, a, b, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, a + 10); for (let i = 0; i < 6; i++) W.at(a + 8 + i, () => k.userData.react()); } }],
   duo: [['noon', 'back', 'uniform', 'uniform'], ['gold', 'reach', 'night', 'dusk'], ['twilight', 'reach', 'night', 'dusk'], ['spring', 'turn', 'adult', 'suit'], ['hush', 'run', 'night', 'dusk'], ['noon', 'wave', 'uniform', 'uniform'], ['festival', 'up', 'yukata', 'boy'], ['winter', 'umbrella', 'coat', 'suit']].map(([l, pose, hers, his]) => ({ id: l + pose, len: 14, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 7); way(W, a, b, { kind: 'stone' }); const p = posAt(a + 5), at = (o, d, r, ry) => { o.scale.setScalar(2.1); W.add(o, p.x + d - r, p.z + d + r, { ry }); if (o.userData.step) W.each((q) => o.userData.step(q * 2)); }, face = pose === 'reach'; at(mitsuha({ look: hers, pose }), 7, 5, face ? -0.78 : 0.78); at(taki({ look: his, pose }), 7, -5, face ? 2.35 : 0.78); } })),
+  rig: ['noon', 'twilight'].map((l) => ({ id: 'rig' + l, len: 24, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 12); way(W, a, b, { kind: 'stone' });
+    const put = (live, at, d, r, ry) => { const o = alive(MANNEQUIN, { live: live.map(([u, ...q]) => [a + u, ...q]) }), p = posAt(at); o.scale.setScalar(2.1); W.add(o, p.x + d - r, p.z + d + r, { ry }); W.each((q) => o.userData.play(q)); return o; };
+    // one looks round, reaches out and waves; the other sets off, runs along the way and stops again
+    put([[0, 'stand'], [4, 'look', { over: 2 }], [8, 'reach', { over: 1.5 }], [12, 'wave', { over: 1.5 }], [17, 'stand', { over: 2 }]], a + 16, 6, 9, -2.35);
+    const o = put([[0, 'stand'], [2, 'walk'], [5, 'jog', { turns: 0.8, wind: [0, 0, -0.08] }], [12, 'sprint', { turns: 0.8, wind: [0, 0, -0.10] }], [19, 'idle', { over: 2 }]], a + 9, 0, -7, 0.785), f = o.position.clone();
+    W.each((q) => { const m = o.userData.gone(q) * 2.1 * Math.SQRT1_2; o.position.set(f.x + m, f.y, f.z + m); }); } })),
   crag: [['noon', 'grey', 11], ['gold', 'ochre', 14], ['hush', 'grey', 10], ['mist', 'dark', 16], ['twilight', 'brown', 12]].map(([l, stone, h], i) => ({ id: l + stone, len: 14, keys: [[0, ...light[l]]], *build(W, a, b) { lawn(W, a + 7, 0x6a7a4c); way(W, a - 2, b + 2, { kind: 'asphalt' }); const L = midline(a - 4, b + 4); crag(W, (u) => L.bank(u, -12.5), a - 4, b + 4, { h, stone, seed: i + 1 }); } })),
   long: [{ id: 'long', len: 94, keys: [[0, ...light.festival]], build: (W, a, b) => town(W, a, b, { time: 'festival', lake: b - 6 }) }],
 };
