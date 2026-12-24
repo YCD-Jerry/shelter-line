@@ -171,13 +171,13 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
 
 // ---------------------------------------------------------------- a sea of cloud, seen from above: heaps that catch the sun
-export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 0, 0, 0], bowl = null } = {}) {        // (bowl: { x, z, dx, dz, wide, long }: an oval, long along (dx, dz), that has no cloud over it)
+export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 0, 0, 0], bowl = null } = {}) {        // (bowl: { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it)
   const n = Math.round(size / step), q = bowl || { x: 0, z: 0, dx: 1, dz: 0, wide: 1, long: 1 }, g = new THREE.PlaneGeometry(size, size, n, n).rotateX(-Math.PI / 2);
   const m = new THREE.ShaderMaterial({ clipping: true, uniforms: { ...skyUniforms(), cH: { value: high }, cO: { value: new THREE.Vector4(...hole) }, cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector3(q.wide, q.long, bowl ? 1 : 0) } }, vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       varying vec3 vW; varying float vH; uniform sampler2D skN; uniform float skT, cH; uniform vec4 cO, cE; uniform vec3 cF;
       float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16; }
-      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) { float o = length((w.xz - cO.xy) / cO.z) + 0.10 * (vH - 0.5); w.y -= 34.0 * cO.w * (1.0 - smoothstep(0.52, 1.02, o)); } if (cF.z > 0.0) { vec2 d = w.xz - cE.xy; float a = (d.y * cE.z - d.x * cE.w) / cF.x, l = abs(dot(d, cE.zw)) / cF.y; w.y -= 70.0 * cF.z * (1.0 - smoothstep(0.86, 1.04, sqrt(a * a + l * l * l) + 0.10 * (vH - 0.5))); } vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      void main() { vec4 w = modelMatrix * vec4(position, 1.0); vH = H(w.xz); w.y += (vH - 0.55) * cH; if (cO.z > 0.0) { float o = length((w.xz - cO.xy) / cO.z) + 0.10 * (vH - 0.5); w.y -= 34.0 * cO.w * (1.0 - smoothstep(0.52, 1.02, o)); } if (cF.z > 0.0) { vec2 d = w.xz - cE.xy; float a = (d.y * cE.z - d.x * cE.w) / cF.x, l = max(0.0, abs(dot(d, cE.zw)) - cF.y + cF.x) / cF.x; w.y -= 70.0 * cF.z * (1.0 - smoothstep(0.86, 1.04, sqrt(a * a + l * l) + 0.10 * (vH - 0.5))); } vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>
