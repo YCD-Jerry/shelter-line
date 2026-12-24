@@ -6,7 +6,8 @@
 //     town   the beat its lights go out (-1e9: dark already)  worn   [from, to]: beats in which the asphalt is cracked open
 //     folk   [from, to]: people stand along the road and look up, some of them hold up a phone
 import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast } from './vista.js';
-import { corners, ring } from 'places/land.js';
+import { corners } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
@@ -39,10 +40,10 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
     if (town > -1e8) { const m = new THREE.MeshBasicMaterial({ color: 0xffa050, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, map: once('streak', streak) }), im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), m, l.length), n = new THREE.Object3D(); held(m);
       l.forEach(([x, , z], i) => { const p = L.loc(x, z), d = 15 + 13 * q2(), a = L.bank(p.b, s * (115 - d / 2)); n.position.set(a.x, LAKE + 0.12, a.z); n.rotation.set(0, a.ry + PI / 2, 0); n.scale.set(d, 1, 1.0 + q2()); n.updateMatrix(); im.setMatrixAt(i, n.matrix); }); im.name = 'lights in the lake'; im.renderOrder = 2; im.computeBoundingSphere(); W.add(im); W.each((b) => { im.visible = b < town + 0.3; }); } } yield;
   // people who have come out to look at it: along the rail and on the other side, in twos and threes, never in the way
-  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const p = L.bank(b + 0.21 * i, e * (q.r + 0.5 * r())); if (W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.4, H: 1.8 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
+  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const p = L.bank(b + 0.21 * i, e * (q.r + 0.5 * r())); if (W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.7, H: 3.1 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
     crowd(W, list, { seed: 5, wear: 'festival', fine: 30, do: ['photo', 'sky', 'photo', 'point', 'sky', 'talk', 'photo'] }); posts(W, list); } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] });
-  for (const q of corners(b0, b1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xa8d0ff, power: 0.45 }), p = q.ahead(2.6); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.5, p.z, 10); }); }
+  const lit = stretch(W, b0, b1, { colour: 0xa8d0ff, power: 0.7 }); for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { lit.go(q); air.burst(p.x, 0.5, p.z, 10); }); }
   yield; return C;
 }
 function streak() { const c = document.createElement('canvas'); c.width = 64; c.height = 16; const g = c.getContext('2d'), d = g.createImageData(64, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 64; x++) { const v = Math.sin(PI * (y + 0.5) / 16) ** 2 * (1 - x / 64) * (0.55 + 0.45 * Math.sin(x * 1.9 + Math.sin(x * 0.7) * 2)); const i = (y * 64 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255 * clamp(v); d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); }
@@ -59,6 +60,6 @@ function concrete(W, L, b0, b1, s, u0) {
       const hole = Math.min(Math.abs(f - 0.3), Math.abs(f - 0.72)), drip = smooth((0.045 - hole) / 0.04) * smooth((0.66 - t) / 0.03), run = smooth((wave(m, 0, 2.3, 5) - 0.52) * 6) * smooth((t - 0.25) / 0.6);
       c.copy(GREY).lerp(PALE, 0.5 * wave(m, y * 2, 0.35, 1)).multiplyScalar(shade); c.lerp(WET, clamp(0.75 * drip + 0.6 * run + 0.35 * smooth((0.14 - t) / 0.14))).lerp(MOSS, clamp(0.85 * smooth((t - 0.88 + 0.12 * wave(m, 1, 0.8, 2)) / 0.08))).multiplyScalar(1 - 0.6 * joint); C.push(c.r, c.g, c.b); }
     if (i) for (let j = 0; j < row; j++) { const a = (i - 1) * (row + 1) + j, d = i * (row + 1) + j; if (s < 0) I.push(a, d, a + 1, a + 1, d, d + 1); else I.push(a, a + 1, d, a + 1, d + 1, d); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
   const l = [], r = rng(29); for (let b = b0; b < b1; b += 0.3) { if (wave(b * 6, 2, 0.4, 3) < 0.42) continue; const q = L.bank(b, s * (u0 + 3.2 + 1.0 * r())), k = 0.6 + 0.7 * r(); if (seesPast(q.x, q.z, 1.6 * k)) l.push([q.x, 7.0 + 0.6 * r(), q.z, r() * TAU, k]); } W.many(makeBush({ seed: 3 }), l, { shadow: false });
 }
