@@ -22,6 +22,7 @@ import { crowd } from './folk.js';
 import { motes } from './air.js';
 import { way } from './way.js';
 import { southExit } from './southexit.js';
+import { sendagaya } from './sendagaya.js';
 
 const { max, abs, hypot, cos, sin } = Math, FONT = '"Noto Sans CJK JP", "Hiragino Sans", "Yu Gothic", sans-serif';
 export const PLACES = {
@@ -50,6 +51,7 @@ export const gateBody = (P) => once('gatebody' + P.body, () => { const k = new K
 
 export function* exit(W, B0, B1, { place = 'south', mid = 0.4, wet = 0.26, seed = 31 } = {}) {
   if (place === 'south') return yield* southExit(W, B0, B1, { seed });
+  if (place === 'sendagaya') return yield* sendagaya(W, B0, B1, { seed, spring: true });
   const P = PLACES[place], south = place === 'south', r = rng(seed), F = frame(W, B0, B1, { room: 3, least: 7 }), { at, put, len, RY, left, right } = F, A = -130, Z = len + 190, X = len * mid;
   let NEAR = 0, FAR = 0; for (let u = -70; u < len + 70; u += 3) { NEAR = max(NEAR, left(u)); FAR = max(FAR, right(u)); } const FACE = FAR + 4.5, KERB = NEAR + 3.5, E0 = X + P.half + 7, E1 = E0 + 62;      // FACE: the front of the station; KERB: where the pavement ends and the road begins; E0..E1: where the tracks go under (south only)
   const slab = (u0, u1, s0, s1, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(s1 - s0, u1 - u0).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, (u0 + u1) / 2, (s0 + s1) / 2, y); };
