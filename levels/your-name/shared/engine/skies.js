@@ -16,7 +16,7 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
+  ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   cPiece: { value: new THREE.Vector4(0, 0, 1, 0) },      // where the piece really is, if it goes to a place on the ground (comet.js falling()): radians round, radians up, how big; w 1: this counts, 0: it only hangs beside the comet
@@ -37,27 +37,6 @@ function noiseTex() {
     const t = new THREE.DataTexture(D, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   });
 }
-// The heaped clouds, piled up once from some thousands of balls and kept as a picture that runs round the sky: r, g which way
-// the surface faces (across, up), b how far up its own tower a place is, a how much cloud. The light is worked out in the
-// shader, so that one picture does for morning, dusk and night. It covers half the round and comes twice.
-function heapTex() {
-  return once('filmheaps', () => {
-    const W = 2048, H = 368, X = new Float32Array(W * H), Y = new Float32Array(W * H), B = new Float32Array(W * H), A = new Float32Array(W * H), r = rng(2016);
-    // where the towers stand (0..1 along the picture; the camera sees 0 to 0.5), how wide, how high
-    const T = [[0.03, 0.050, 0.50], [0.085, 0.040, 0.26], [0.14, 0.055, 0.15], [0.20, 0.05, 0.20], [0.255, 0.06, 0.13], [0.31, 0.05, 0.24], [0.365, 0.045, 0.40], [0.44, 0.075, 0.97], [0.52, 0.06, 0.62], [0.59, 0.06, 0.30], [0.66, 0.07, 0.72], [0.74, 0.06, 0.34], [0.81, 0.06, 0.52], [0.88, 0.07, 0.24], [0.95, 0.06, 0.62]], L = [];
-    for (const [u, w, h] of T) { const n = Math.round(70 + 420 * h), cx = u * W, w1 = w * W, h1 = h * H * 0.92; for (let i = 0; i < n; i++) { const t = Math.pow(r(), 0.8), half = w1 * Math.sqrt(Math.max(0.02, 1 - t * t * 0.96)) * (0.72 + 0.28 * Math.sin(t * 9 + u * 40)), s = (r() + r() + r()) / 1.5 - 1, x = cx + s * half * 1.05, y = t * h1, rim = Math.min(1, Math.abs(s)), R = (6 + 24 * r() * r() + 20 * (1 - rim)) * (0.55 + 0.6 * h) * (1.15 - 0.5 * t); L.push([x, y, R, (1 - rim) * 0.55 + (1 - t) * 0.35 + 0.25 * r(), s, t, h]); } }
-    L.sort((a, b) => a[3] - b[3]);
-    for (const [x, y, R, , s, t, h] of L) { const p1 = r() * 6.28, p2 = r() * 6.28; for (let j = Math.max(0, Math.floor(y - R)); j < Math.min(H, y + R); j++) for (let i = Math.floor(x - R); i < x + R; i++) { const dx = (i - x) / R, dy = (j - y) / R, a = Math.atan2(dy, dx), q = Math.hypot(dx, dy) * (1 + 0.07 * Math.sin(a * 5 + p1) + 0.05 * Math.sin(a * 11 + p2)); if (q >= 1) continue; const k = Math.min(1, (1 - q) * R / 2.2), o = j * W + ((i % W) + W) % W, e = 1 - A[o] * (1 - k), nx = 0.62 * dx + 0.5 * s, ny = 0.70 * dy + 0.42 * (t - 0.25); X[o] += (nx - X[o]) * k; Y[o] += (ny - Y[o]) * k; B[o] += (y / H - B[o]) * k; A[o] = Math.max(A[o], k); } }
-    // where there is no cloud the picture must hold what is next to it, or the edges go dark
-    for (let pass = 0; pass < 3; pass++) for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = j * W + i; if (A[o] > 0 || X[o]) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = Math.min(H - 1, Math.max(0, j + b)) * W + (i + a + W) % W; if (A[n] > 0 || X[n]) { X[o] = X[n]; Y[o] = Y[n]; B[o] = B[n]; break; } } }
-    // a heap is one body before it is many balls: most of the light and shade goes by the large form, a little by each ball,
-    // and the edge is torn finely, or it looks like a bunch of grapes
-    const soft = (F, R) => { const G = new Float32Array(W * H), T = new Float32Array(W * H), n = 2 * R + 1; for (let j = 0; j < H; j++) { let s = 0; for (let i = -R; i <= R; i++) s += F[j * W + (i + W) % W]; for (let i = 0; i < W; i++) { T[j * W + i] = s / n; s += F[j * W + (i + R + 1) % W] - F[j * W + (i - R + W) % W]; } } for (let i = 0; i < W; i++) { let s = 0; for (let j = -R; j <= R; j++) s += T[Math.min(H - 1, Math.max(0, j)) * W + i]; for (let j = 0; j < H; j++) { G[j * W + i] = s / n; s += T[Math.min(H - 1, j + R + 1) * W + i] - T[Math.max(0, j - R) * W + i]; } } return G; };
-    const X1 = soft(X, 13), Y1 = soft(Y, 13), X2 = soft(X, 4), Y2 = soft(Y, 4); for (let o = 0; o < W * H; o++) { X[o] = 0.62 * X1[o] + 0.24 * X2[o] + 0.14 * X[o]; Y[o] = 0.62 * Y1[o] + 0.24 * Y2[o] + 0.14 * Y[o]; }
-    const D = new Uint8Array(W * H * 4); for (let o = 0; o < W * H; o++) { D[o * 4] = 255 * clamp(X[o] * 0.45 + 0.5); D[o * 4 + 1] = 255 * clamp(Y[o] * 0.45 + 0.5); D[o * 4 + 2] = 255 * clamp(B[o]); D[o * 4 + 3] = 255 * A[o]; }
-    const x = new THREE.DataTexture(D, W, H); x.wrapS = THREE.RepeatWrapping; x.wrapT = THREE.ClampToEdgeWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 4; x.needsUpdate = true; return x;
-  });
-}
 // Torn cloud, a sheet of it that tiles: r the body, heaped out of balls of every size; g the same, finer, for its edges; b wide
 // soft fields that say where there is any; a small grain. Clouds that are cut out sharply and shaded in few tones look painted.
 function tornTex() {
@@ -74,10 +53,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon }; };
+export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo, skPc; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo, skPc; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

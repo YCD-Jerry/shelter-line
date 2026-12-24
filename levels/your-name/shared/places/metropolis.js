@@ -18,7 +18,7 @@ import { Blocks, instanced, cityMat, CITY_GLSL, SHADE_GLSL, WALLS, HOUSE, PUNCH,
 import { docomo, tocho, tokyoTower, moriTower, mitsui, sompo } from './landmarks.js';
 
 const { hypot, atan2, cos, sin, floor, ceil, min, max, abs, sign, exp, round } = Math;
-const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)), ex = x - a[0] - dx * t, ez = z - a[1] - dz * t; return Math.sqrt(ex * ex + ez * ez); };      // (asked some ten million times: hypot is ten times as slow)
 const inside = (x, z, P) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) k = !k; return k; };
 // a line through some points, its corners rounded off
 export const bent = (P, n = 5) => { if (P.length < 3) return P; const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[max(0, i - 1)], b = P[i], c = P[i + 1], d = P[min(P.length - 1, i + 2)]; for (let j = 0; j < n; j++) { const t = j / n, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3))); } } o.push(P[P.length - 1]); return o; };
