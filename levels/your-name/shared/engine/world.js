@@ -47,6 +47,7 @@ export class World {
     const n = this.places.length; let i = 0;
     for (const q of this.places) { this.cur = q; yield i++ / n; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
+    this.lamps?.make(); this.windows?.make();
     this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)

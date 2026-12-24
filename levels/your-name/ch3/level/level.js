@@ -51,9 +51,9 @@ export const VIEWS = [
   { b: 41, ease: 8, ...shot('above', { turn: -14, tilt: 24, far: 1.5 }) },                         // two lines in one cord, from above
   { b: 60, ease: 11, sky: 0.6, turn: -56, far: 0.98, line: 0.85, fov: 5, tall: -52, tallSky: 0.46, tallFar: 1.7, tallLine: 0.8 },          // the same two once more; and then she is by herself
   { b: 72, ease: 7, sky: 0.54, turn: 2, far: 1.15, fov: 8 },                                      // a thin comet, a moon; the place beside her is empty
-  { b: 89, ease: 9, ...shot('side', { turn: 40, sky: 0.36, far: 1.05 }) },                          // she runs down: the trunks go by
+  { b: 89, ease: 9, ...shot('side', { turn: 6, sky: 0.27, far: 1.1 }) },                          // she runs down: the trunks go by
   { b: 105, ease: 8, ...shot('low', { turn: -6, sky: 0.46, far: 0.95 }) },                         // where the wood opens: the comet
-  { b: 120, ease: 8, sky: 0.42, turn: -8, far: 1.05, line: 0.84, fov: 8, tall: -6, tallSky: 0.42, tallFar: 1.0 },      // low behind the motorbike, the lights of the town over the rail
+  { b: 122, ease: 7, sky: 0.36, turn: -9, far: 0.92, line: 0.80, fov: 2, tall: -15, tallSky: 0.38, tallFar: 0.95, tallLine: 0.8 },      // low behind the motorbike, the lights of the town over the rail
   { b: 137, ease: 9, ...shot('wide', { turn: -10, sky: 0.42, far: 1.45 }) },                        // the lake opens
   { b: 151, ease: 8, sky: -0.16, turn: -4, far: 1.7, line: 0.72, tallSky: -0.2, tallLine: 0.74, tallFar: 1.45 },                         // the festival from above, and it goes out
   { b: 167, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them: nobody moves
@@ -72,7 +72,7 @@ export const VIEWS = [
   { b: 397, ease: 8, sky: 0.36, turn: 28, tall: 26, tallSky: 0.36, far: 2.5, tallFar: 2.1, line: 0.86, tallLine: 0.8, fov: 12 },          // from high up the slope: the whole round lake, the town, and her small light in it
   { b: 412, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
   { b: 428, ease: 8, ...shot('low', { turn: -8, line: 0.8, far: 1 }) },                            // from below, up the long way
-  { b: 442, ease: 9, sky: 0.42, turn: 20, far: 1.45, fov: -20, line: 0.84 },                           // straight at the door: red light, and she before it
+  { b: 442, ease: 9, sky: 0.36, turn: 20, far: 1.45, fov: -20, line: 0.84 },                           // straight at the door: red light, and she before it
   { b: 459, ease: 2, sky: 0.46, turn: 92, far: 1.4, fov: 6 },                                     // and where it comes down
   { b: 463, ease: 2, sky: 0.42, turn: 96, far: 1.55, fov: 6 },                                     // over the lake
   { b: 468.4, ease: 2.5, sky: 0.42, turn: 34, far: 2.1, fov: 2, line: 0.78 },                        // the empty edge, he very small
