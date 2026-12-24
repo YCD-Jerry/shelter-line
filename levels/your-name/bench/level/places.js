@@ -16,6 +16,7 @@ import { shinjuku } from 'places/shinjuku.js';
 import { shibuya } from 'places/shibuya.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
 import { schoolroof } from 'places/schoolroof.js';
+import { cafe } from 'places/cafe.js';
 import { station } from 'places/station.js';
 import { town, gone } from 'places/town.js';
 import { crater } from 'places/crater.js';
@@ -50,6 +51,7 @@ const SHOW = {
   skyline: [['yard', 0], ['cityDawn', 0.3], ['magic', 0.6]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b), k = new Blocks({ seed: 5 }), at = (u, s, ry) => { const p = F.at(u, s); k.at(p.x, p.z, F.RY + ry, { s: 0.6 }); return k; }; lawn(W, a + 12, 0x6a7078);
     ['slab', 'notch', 'steps', 'twin', 'crown', 'cross', 'eight'].forEach((form, i) => { at(150 + (i % 2) * 16, -100 + i * 36, Math.PI + (i - 3) * 0.12).tower(42, 34, 130 + (i * 37 % 60), { form }); }); for (let i = 0; i < 14; i++) at(92 + (i % 3) * 7, -78 + i * 13, Math.PI + 0.1).mid(15 + i % 4 * 2, 16, 20 + (i * 7 % 5) * 5, { sign: 0.8 }); W.add(k.mesh('towers', { lit, shadow: true })); yield; } })),
   shinjukuday: [{ id: 'day', len: 14, keys: dayKeys(1, 13), build: (W, a, b) => shinjukuDay(W, a, b, { from: 1, to: 13 }) }],
+  cafe: [{ id: 'cafe', len: 12, keys: [[0, ...light.terrace]], build: (W, a, b) => cafe(W, a, b) }],
   schoolroof: [{ id: 'schoolroof', len: 16, keys: [[0, ...light.lunch]], *build(W, a, b) { yield* schoolroof(W, a, b); way(W, a, b + 1, { kind: 'asphalt', half: 0.7 }); } }],
   shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
   shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
