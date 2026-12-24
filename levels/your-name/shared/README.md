@@ -115,7 +115,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
-三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人 3.3 到 4.8 万个三角形，跑步的四倍（只画其中一张）。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
+三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
 
 ```js
 import { mitsuha, taki } from 'places/duo.js'; import { stand } from 'places/stand.js';

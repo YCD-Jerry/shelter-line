@@ -49,8 +49,11 @@ export class Ink {
   }
   // a lock of hair, a ribbon's end, a leaf: along points, w wide, thick deep, pointed at its end. up: which way its flat side looks
   lock(pts, w, thick, up, { col, start = 0.55, sway = 0, phase = 0, n = 7, tip = 0.02, fat = 0.35, ...o } = {}) {
+    return this.surf(this.lockShape(pts, w, thick, up, { start, tip, fat }, n), 6, n, { col, sway: sway ? (u, v) => sway * v * v : null, phase, ...o });
+  }
+  lockShape(pts, w, thick, up, { start = 0.55, tip = 0.02, fat = 0.35 } = {}, n = 7) {
     const C = new THREE.CatmullRomCurve3(pts), R = []; for (let i = 0; i <= n; i++) { const t = i / n, p = C.getPoint(t), d = C.getTangent(t), x = V().crossVectors(d, up).normalize(), z = V().crossVectors(x, d).normalize(), k = (t < fat ? start + (1 - start) * Math.sin(t / fat * Math.PI / 2) : Math.pow(Math.max(0, 1 - ((t - fat) / (1 - fat)) ** 1.7), 0.9)) * (1 - tip) + tip; R.push({ c: p, x: x.multiplyScalar(w / 2 * k), z: z.multiplyScalar(thick / 2 * k), e: 1.6 }); }
-    return this.surf(loft(R), 6, n, { col, sway: sway ? (u, v) => sway * v * v : null, phase, ...o });
+    return loft(R);
   }
   geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.P, 3], ['normal', this.N, 3], ['color', this.C, 3], ['aLit', this.L, 3], ['aSway', this.W, 2], ['aOut', this.O, 3], ['aEdge', this.E, 3], ...(this.X ? [['aTex', this.X, 3]] : [])]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex([...this.I, ...this.J]); g.userData.skin = this.I.length; g.computeBoundingSphere(); return g; }
   figure(name = 'figure') { return drawn(this.geometry(), name); }
@@ -77,12 +80,12 @@ const LEVEL = `vec3 sky_ = vec3(0.0), key_ = vec3(0.0), to_ = vec3(0.0, 0.0, 1.0
   #endif
   // under a low warm sun the shaded side goes violet and dark, the way the film paints an evening
   float warm_ = clamp(1.0 - key_.b / max(key_.r, 0.001), 0.0, 1.0) * smoothstep(0.02, 0.2, key_.r); vec3 all_ = sky_ * 1.25 + key_ * 0.34, glow_ = all_; all_ = mix(all_, dot(all_, vec3(0.3, 0.55, 0.15)) * vec3(0.88, 0.74, 1.24), 0.62 * warm_) * (1.0 - 0.22 * warm_);`;
-// x: what somebody else's figures add to it (folk.js): uniforms, head (declarations of the vertex shader), normal, begin and vertex (after three's own), decl and colour (of the pixel: own_ and lit_)
+// x: what somebody else's figures add to it (folk.js): uniforms, head (declarations of the vertex shader), normal, begin and vertex (after three's own), decl, front (how far the light may come round), bias (d_: how much a pixel faces it) and colour (own_ and lit_)
 export const SKIN = (key = '', x = {}) => once('ink skin' + key, () => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }); m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'ink skin' + (x.program || '');
   m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; Object.assign(s.uniforms, x.uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aLit; attribute vec2 aSway; varying vec3 vLit; uniform float skT;' + (x.head || '')).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (x.normal || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n vLit = aLit;' + (x.begin || '') + MOVE + (x.vertex || ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit;' + (x.decl || '')).replace('#include <opaque_fragment>', `{ ${LEVEL}
-        vec3 n_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0); vec2 side_ = to_.xy; float len_ = length(side_); side_ = len_ > 0.05 ? side_ / len_ : vec2(0.7, 0.7); vec3 l_ = normalize(vec3(side_ * 0.80, clamp(to_.z, -0.75, -0.30)));     // the light is always taken a little from behind: that is what leaves a band and not a half
+        vec3 n_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0); vec2 side_ = to_.xy; float len_ = length(side_); side_ = len_ > 0.05 ? side_ / len_ : vec2(0.7, 0.7); vec3 l_ = normalize(vec3(side_ * 0.80, clamp(to_.z, -0.75, ${(x.front ?? -0.30).toFixed(2)})));     // the light is always taken a little from behind: that leaves a band and not a half. front: how far it may come round to the viewer's side
         float d_ = dot(n_, l_), w_ = fwidth(d_) * 0.8 + 0.004; ${x.bias || ''} float on_ = smoothstep(0.16 - w_, 0.16 + w_, d_) * (gl_FrontFacing ? 1.0 : 0.0);
         vec3 own_ = vColor, lit_ = vLit; ${x.colour || ''}
         outgoingLight = mix(own_ * (gl_FrontFacing ? 1.0 : 0.62) * all_, lit_ * (glow_ * 0.85 + key_ * 0.42), on_); }
