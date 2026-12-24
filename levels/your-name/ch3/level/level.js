@@ -47,7 +47,8 @@ export const VIEWS = [
   { b: 11, sky: 0.33, turn: -16, far: 1.1, ease: 7 },
   { b: 30, sky: 0.5, turn: -5, far: 1.05, tallFar: 1.5, fov: 4, ease: 6 },       // 1: they see each other, the sun straight behind
   { b: 40, sky: 0.34, turn: 17, far: 1.12, ease: 8 },              // the other side of the ridge: the bowl, the first shade in it
-  { b: 57, sky: 0.3, turn: -12, far: 1.08, ease: 9 },
+  { b: 50, sky: 0.27, turn: -16, far: 1.12, ease: 8 },
+  { b: 62, sky: 0.5, turn: 3, far: 1.0, tallFar: 1.45, fov: 4, ease: 7 },      // the same two once more; and then she is by herself
   { b: 70.5, sky: 0.54, turn: 2, far: 1.15, fov: 8, ease: 8 },     // 2: the last light, a thin comet, a moon; the place beside her is empty
   { b: 88, sky: 0.36, turn: 20, far: 1.12, fov: 4, ease: 10 },     // down the steps: lake and lights on the right, the comet over them
   { b: 102, sky: 0.46, turn: 10, far: 1.1, fov: 6, ease: 8 },
@@ -71,5 +72,5 @@ export const VIEWS = [
   { b: 370, sky: 0.46, turn: -10, far: 1.12, ease: 12 },
   { b: 379, sky: 0.54, turn: 0, far: 1.2, fov: 6, ease: 9 },       // 5: and where it comes down
   { b: 387, sky: 0.38, turn: 17, far: 1.55, fov: 6, ease: 6 },     // 6: over the lake
-  { b: 397, sky: 0.44, turn: 0, far: 1.12, fov: 4, ease: 6 },
+  { b: 397, sky: 0.5, turn: 0, far: 1.12, tallFar: 1.5, fov: 4, ease: 6 },
 ];

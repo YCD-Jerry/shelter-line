@@ -44,6 +44,8 @@ export function roofs(W, list, { lit = true, out = 1e9, glow: g = 1 } = {}) {
 
 // what one can run into, though it is one of many: the line stops at it. It stays where it was put
 export const hard = (W, ...all) => { for (const o of all.flat()) W.solids.add(o, W.cur, { fix: true }); return all[0]; };
+// people are drawn by a shader that moves them, so what one runs into is a post for each: [[x, z], ...]. It is never seen
+export function posts(W, list, name = 'people', r = 0.42) { const o = W.many(mesh(once('personpost', () => new THREE.CylinderGeometry(1, 1, 2, 8).translate(0, 1, 0)), new THREE.MeshBasicMaterial(), 0, 0, 0, false), list.map(([x, z]) => [x, 0, z, 0, r]), { shadow: false }); for (const m of [o].flat()) { m.name = name; hard(W, m); m.material = once('unseen', () => new THREE.MeshBasicMaterial({ visible: false })); } }
 // where rows on both sides may stand: from r0 metres on outwards, the first place that leaves the way free
 export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0; a < max; a += 0.25) { const q = L.bank(b, s * a); if (W.gap(q.x, q.z) > room) return { ...q, r: a }; } return null; };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };

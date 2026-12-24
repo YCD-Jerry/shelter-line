@@ -1,20 +1,17 @@
 // The way up to the school on the hill, where nothing can reach them: the whole town is on its way there. They walk on both
 // sides, everyone with a paper lantern, and far ahead the same lights go on up the slope in long bends. She runs between them.
-import { THREE, country, beside, hard, EARTH, STONE, once, rng, smooth, lerp, clamp, wave, PI, TAU } from './vista.js';
+import { THREE, country, beside, posts, EARTH, STONE, once, rng, smooth, lerp, clamp, wave, PI, TAU } from './vista.js';
 import { corners, ring } from 'places/land.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
-import { crowd } from 'places/people.js';
+import { crowd } from 'places/folk.js';
 import { Kit, craft, box, PAINT, mesh, glow } from 'models/core.js';
 
-const YUKATA = [0xf0e8f4, 0x3a4a8c, 0xc84a5c, 0xe8a04c, 0x5c4a86, 0x7ab0c8, 0x2c3246, 0xd8d2c4];
-// a lantern in everybody's right hand: it moves as they do, being drawn with the same shader as they are
-function lanterns(W, people) {
-  for (const im of people) {
-    const a = new THREE.CylinderGeometry(0.17, 0.17, 0.42, 8).translate(0.66, 1.25, 0.42).toNonIndexed(), n = a.attributes.position.count, g = new THREE.BufferGeometry();
-    g.setAttribute('position', a.attributes.position); g.setAttribute('normal', a.attributes.normal); g.setAttribute('aK', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aS', new THREE.Float32BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aP', im.geometry.attributes.aP);
-    const o = new THREE.InstancedMesh(g, im.material, im.count), c = new THREE.Color(); o.instanceMatrix = im.instanceMatrix; for (let i = 0; i < im.count; i++) o.setColorAt(i, c.set([0xffa040, 0xffb458, 0xff8a34][i % 3]).multiplyScalar(9)); o.name = 'lanterns in their hands'; o.userData.hangs = 'in their hands'; o.boundingSphere = im.boundingSphere.clone(); W.add(o);
-  }
+// a lantern on a short stick in the hand of everyone who stands: [x, z, turn, walks, size]
+function lanterns(W, list) {
+  const g = once('handlantern', () => new THREE.SphereGeometry(0.2, 10, 8).scale(1, 1.25, 1)), m = once('handlanternm', () => new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })), o = new THREE.InstancedMesh(g, m, list.length), M = new THREE.Matrix4(), c = new THREE.Color();
+  list.forEach(([x, z, t, , s], i) => { const k = 2.1 * s, a = -0.27 * k, f = 0.24 * k; o.setMatrixAt(i, M.makeScale(s, s, s).setPosition(x + a * Math.cos(t) + f * Math.sin(t), 0.62 * k, z - a * Math.sin(t) + f * Math.cos(t))); o.setColorAt(i, c.set([0xffa040, 0xffb458, 0xff8a34][i % 3]).multiplyScalar(2.2)); });
+  o.name = 'lanterns in their hands'; o.userData.hangs = 'in their hands'; o.computeBoundingSphere(); W.add(o);
 }
 export function* climb(W, b0, b1, { seed = 8 } = {}) {
   const LAKE = -26, r0 = rng(seed), TOP = b1 + 13;                  // (the hill of the school lies to the left, past the end)
@@ -25,9 +22,9 @@ export function* climb(W, b0, b1, { seed = 8 } = {}) {
   way(W, b0 - 2.5, b1 + 6, { kind: 'earth', glow: 0.2 }); yield;
   // those near the way, in twos and threes, most of them looking where they go, some back at the sky
   { const list = []; for (let b = b0 - 2; b < b1 + 7; b += 0.5) { const s = r0() < 0.58 ? -1 : 1, q = beside(W, L, b, s, 5.4 + 4 * r0() ** 2, 2.3, 12); if (!q) continue; const n = r0() < 0.35 ? 3 : r0() < 0.6 ? 2 : 1; for (let i = 0; i < n; i++) { const e = L.bank(b + 0.24 * i, s * (q.r + 0.95 * i * (r0() + 0.3))); if (W.gap(e.x, e.z) > 2.25 && W.clear(e.x, e.z, { hw: 0.5, H: 3.2 }) && Math.abs(H(e.x, e.z)) < 0.5) list.push([e.x, e.z, e.ry + (r0() < 0.24 ? PI * (0.75 + 0.4 * r0()) : 0.35 * (r0() - 0.5)), 0, (r0() < 0.22 ? 0.56 : 0.78) + 0.12 * r0()]); } }
-    lanterns(W, hard(W, crowd(W, list, { seed: 5, coats: YUKATA })));
-    // further out they run: where the ground beside the way is level long enough
-    const fast = []; for (let b = b0 - 3; b < b1 + 6; b += 0.36) { const s = r0() < 0.5 ? -1 : 1, q = L.bank(b, s * (8.6 + 3.6 * r0())); if (Math.abs(H(q.x, q.z)) < 0.3 && W.gap(q.x, q.z) > 3) fast.push([q.x, q.z, q.ry + 0.12 * (r0() - 0.5), 2.1, 0.72 + 0.14 * r0()]); } lanterns(W, crowd(W, fast, { seed: 11, coats: YUKATA })); } yield;
+    crowd(W, list, { seed: 5, wear: 'festival', fine: 32, do: ['point', 'sky', 'turn', 'talk', 'sky', 'point', 'photo'] }); posts(W, list); lanterns(W, list.filter((_, i) => i % 5 < 3));
+    // further out they run to and fro, wherever the ground beside the way is level long enough
+    const fast = []; for (let b = b0 - 3; b < b1 + 6; b += 0.36) { const s = r0() < 0.5 ? -1 : 1, q = L.bank(b, s * (8.6 + 3.6 * r0())); if (Math.abs(H(q.x, q.z)) < 0.3 && W.gap(q.x, q.z) > 3) fast.push([q.x, q.z, q.ry + 0.12 * (r0() - 0.5), 2.1, 0.72 + 0.14 * r0()]); } crowd(W, fast, { seed: 11, wear: 'festival', hurry: true, fine: 26 }); } yield;
   // and those already far up: only their lights, in bends from the end of this road to the school ground
   { const P = [], c = new THREE.Color(), ball = once('farlantern', () => new THREE.IcosahedronGeometry(0.34, 1)); const path = []; for (let i = 0; i <= 5; i++) path.push([TOP - 12 + 11 * (i % 2), -9 - 6 * i]);
     for (let i = 0; i < 5; i++) for (let k = 0; k < 46; k++) { const t = k / 46, b = lerp(path[i][0], path[i + 1][0], smooth(t)), rr = lerp(path[i][1], path[i + 1][1], t), q = L.bank(b + 0.12 * (r0() - 0.5), rr + 1.6 * (r0() - 0.5)); P.push([q.x, H(q.x, q.z) + 1.5, q.z]); }

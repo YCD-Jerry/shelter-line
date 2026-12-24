@@ -1,7 +1,7 @@
 // Where chapter 3 goes, in the beats of the cut song (STORY.md). All of it stands in shared/places/; here is only
 // the order, the hour, and what only this chapter has.
 import * as THREE from 'three';
-import { glow, tween, ease } from 'models/core.js';
+import { glow, tween, ease, Kit, craft, PAINT, METAL } from 'models/core.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
@@ -10,7 +10,7 @@ import { forest } from 'places/forest.js';
 import { moon } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { way } from 'places/way.js';
-import { midline, rng } from 'places/land.js';
+import { midline, rng, smooth, clamp } from 'places/land.js';
 import { ribbon } from 'places/cord.js';
 import { motes } from 'places/air.js';
 import { OTHERS } from 'engine/two.js';
@@ -22,11 +22,15 @@ import { climb } from './climb.js';
 import { bridge } from './bridge.js';
 import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
+import { person } from 'places/folk.js';
+import { paintedTree } from 'places/woods.js';
 import { stand } from 'places/stand.js';
 import { strike } from './strike.js';
 import { runs } from './runner.js';
 import { night } from './sky.js';
 import { apart } from './apart.js';
+import { goes } from './away.js';
+import { hard } from './vista.js';
 import { MEET, DARK, SPLIT, FALL, FROM, STRIKE, BLANK, OVER } from './level.js';
 
 const DOWN = 80, IN = 118, STREET = 158.5, OUT = 186, UPHILL = 229, BRIDGE = 264, TOWN = 291, SQUARE = 332, CUT = 152, HALL = 364;                       // into the wood, into the festival, the lane, out of it again, the town in the dark
@@ -43,7 +47,7 @@ const BLUE = hour(NIGHT, { zen: 0x121d46, mid: 0x23437e, hor: 0x5578a4 }, { air:
   CLEARER = hour(NIGHT, { zen: 0x0c1a40, mid: 0x1a4a7c, hor: 0x5aa2b4, cum: 0.1, high: 0.1 }, { air: 0x2a5a78, top: 0x0e1c40 }),                                            // the bridge: clear
   TWOFOLD = hour(NIGHT, { zen: 0x140e2c, mid: 0x2a1c46, hor: 0x943c48, lit: 0xa05c68, sh: 0x342448, cum: 0, high: 0.5 }, { air: 0x4a2a48, top: 0x180f2c, sky: 0x5c90ff, ground: 0x3c2848, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xff6e60, k: 3.1, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
   LAST = hour(NIGHT, { zen: 0x161842, mid: 0x3c3474, hor: 0xa0647c, lit: 0xb07a90, sh: 0x443a70 }, { air: 0x54406c, top: 0x1c1a44, sky: 0xa08cd8 }),
-  BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0xa8c6ff, hemi: 0.6, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
+  BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0x86a8f0, hemi: 0.3, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
 
 // where it stands in every place: over the way, a little to the right, so that the lake has it too
 const COMET = { from: 65, split: SPLIT, hit: STRIKE - 1, gone: BLANK + 1, keys: [[65, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.98, 0.15, 0.55], [118, 0.96, 0.14, 0.7], [158, 0.8, 0.15, 0.95], [176, 0.84, 0.17, 1.15], [190, 0.96, 0.17, 1.2], [228, 0.96, 0.17, 1.3], [240, 0.72, 0.18, 1.35], [264, 0.86, 0.18, 1.4], [291, 0.86, 0.18, 1.5], [332, 0.8, 0.19, 1.6], [380, 0.86, 0.22, 1.9]] };
@@ -59,13 +63,6 @@ function clearView(W, name, b0, b1, hw = 1.5, H = 1.7) {
     for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); p.add(o.position); if (p.x + p.z < from || p.x + p.z > to || W.clear(p.x, p.z, { hw: s.x * hw, H: s.x * H, y: p.y })) continue; p.y -= 60; o.setMatrixAt(i, M.compose(p.sub(o.position), q, s)); } });
 }
 
-// he gives the cord back: it goes over from his line to hers, once, in the four beats in which nobody sings
-function givesBack(W, b) {
-  const L = OTHERS[1].pts, hers = (x) => { const i = Math.max(0, L.findIndex(q => q.beat > x) - 1), p = L[i], q = L[i + 1], k = (x - p.beat) / (q.beat - p.beat); return { x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k }; };
-  const o = posAt(b + 0.6), h = hers(b + 3.4), q = [0, 0.2, 0.4, 0.6, 0.8, 1].map(k => [o.x + (h.x - o.x) * k, 0.9 + 1.7 * Math.sin(Math.PI * k), o.z + (h.z - o.z) * k]), c = ribbon(q, { width: 0.17, sway: 0.25, name: 'the cord goes back' });
-  c.userData.hangs = 'in the air, from one to the other'; W.add(c, 0, 0); c.frustumCulled = false; const n = c.geometry.index.count, all = 36;
-  W.each((x) => { const a = Math.max(0, Math.min(1, (x - b) / 3.4)), z = Math.max(0, Math.min(1, (x - b - 3.0) / 1.8)), s = Math.floor(n * z / all) * all, e = Math.floor(n * a / all) * all; c.visible = e > s; c.geometry.setDrawRange(s, e - s); });
-}
 // where she fell: dust, stillness, and then a small warm light by her hand. It is the only one in the wood
 function inHerHand(W) {
   const p = posAt(FALL + 1.2), A = p.dir === 'A', x = p.x + (A ? 1.5 : 1.7), z = p.z + (A ? 1.7 : 1.5), g = glow(0xffb870, 1, 0), hot = glow(0xfff0d8, 1, 0), l = W.lamp(x, z, { colour: 0xffb870, reach: 6, k: 0.2, on: false }), dust = motes(W, { colour: 0xcbbfae, seed: 4, size: 0.1, n: 90, drift: [0.1, 0.05, 0.1] }), up = motes(W, { colour: 0xffd9a0, seed: 8, size: 0.09, n: 90, drift: [0.1, 0.5, 0.05] });
@@ -74,44 +71,61 @@ function inHerHand(W) {
 }
 
 // the picture of this chapter: he on the left and she on the right, each a hand out to the other, and the last of the sun between
-// them. When it is dark, the same place: her hand is still out, and there is nobody
+// them. The same picture again when the sun goes, the cord from his hand to hers: he comes apart into light, his end of it falls, and
+// she stands there with her hand out. When it is dark she is alone, and looks up
 function theTwo(W, R) {
   const ground = R?.H || (() => 0);
   theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 32, x: 0.22, head: 0.2, foot: 0.68, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 32, x: 0.84, head: 0.24, foot: 0.74, face: 'left', ground });
-  theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 78, x: 0.74, head: 0.26, foot: 0.7, face: 'left', ground });
+  const him = stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 64.4, x: 0.25, head: 0.18, foot: 0.78, face: 'right', ground }), her = stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 64.4, x: 0.76, head: 0.22, foot: 0.8, face: 'left', ground });
+  for (const o of [him, her]) W.solids.add(o, W.cur, { fix: true }); goes(W, him, { from: 61.7, to: 63.7, colour: 0xffd090, id: 'he' });
+  { const P = him.position, Q = her.position, dx = Q.x - P.x, dz = Q.z - P.z, l = Math.hypot(dx, dz), hand = (p, s, k) => [p.x + k * dx / l * s, p.y + 1.16 * s, p.z + k * dz / l * s], a = hand(P, him.scale.x, 0.36), h = hand(Q, her.scale.x, -0.58), at = (t, y) => [a[0] + (h[0] - a[0]) * t, y, a[2] + (h[2] - a[2]) * t], g = Q.y;
+    const over = ribbon([a, at(0.25, (a[1] * 3 + h[1]) / 4 - 0.5), at(0.5, (a[1] + h[1]) / 2 - 0.75), at(0.75, (a[1] + h[1] * 3) / 4 - 0.5), h], { width: 0.055, sway: 0.12, name: 'the cord between them' }), down = ribbon([h, at(0.985, h[1] - 0.5), at(0.95, g + 1.1), at(0.96, g + 0.2), at(0.87, g + 0.09), at(0.80, g + 0.12), at(0.74, g + 0.08)], { width: 0.055, sway: 0.05, name: 'the cord in her hand' });
+    for (const o of [over, down]) { o.userData.hangs = 'from her hand'; o.frustumCulled = false; W.add(o, 0, 0); } const part = (o, s, e) => { const n = o.geometry.index.count, m = 36; s = Math.floor(n * clamp(s) / m) * m; e = Math.floor(n * clamp(e) / m) * m; o.visible = e > s; o.geometry.setDrawRange(s, e - s); };
+    W.each((b) => { const u = (b - 62.6) / 1.3; part(over, smooth(u), b > 50 && u < 1 ? 1 : 0); part(down, 0, smooth(u - 0.2)); }); }
+  { const o = mitsuha({ look: 'night', pose: 'up' }); theyStand(W, o, { b: 78, x: 0.74, head: 0.26, foot: 0.7, face: 'away', ground }); W.each((b) => { o.visible = b > 65; }); }
 }
 
 // they are as solid as anybody
 const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
-// they left in a hurry: paper lanterns lie along the lane, on their sides, out
+// they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
+// where somebody put them down on the rail
 function fallen(W, b0, b1) {
-  const L = midline(b0, b1, { w: 5 }), r = rng(19), g = new THREE.SphereGeometry(0.44, 14, 10).scale(1, 0.8, 1), c = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), at = [];
-  for (let i = 0; i < 260 && at.length < 90; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.5 ? -1 : 1) * (3.5 + 4.5 * r())); if (W.gap(q.x, q.z) > 2.3) at.push(q); }
-  const o = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), at.length); at.forEach((q, i) => { const s = 0.7 + 0.6 * r(); o.setMatrixAt(i, M.compose(new THREE.Vector3(q.x, 0.34 * s, q.z), Q.setFromEuler(E.set(1.2 + 0.5 * r(), r() * 6, 0.3 * r())), new THREE.Vector3(s, s, s))); o.setColorAt(i, c.set([0xc84a3c, 0xe8d8c0, 0xd88a48][i % 3])); }); o.name = 'lanterns on the ground'; o.castShadow = true; o.computeBoundingSphere(); W.add(o); W.solids.add(o, W.cur, { fix: true });
+  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], room = (q) => W.gap(q.x, q.z) > 2.3 && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
+  for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.55 ? -1 : 1) * (4 + 3 * r() ** 0.6)); if (room(q)) flat.push(q); }
+  for (let i = 0; i < 400 && round.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.4 * r())); if (room(q)) round.push(q); }
+  for (let b = b0 + 1; b < b1; b += 1.4 + 2.6 * r()) hung.push(L.bank(b, 6.96));
+  // the paper body with its ribs, the two black rings, a wire to hold it by
+  const model = (h, lit) => { const k = new Kit(6), P = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.sin(Math.PI * (0.14 + 0.72 * t)); P.push(new THREE.Vector2(0.36 * a + 0.012 * (i % 2), (t - 0.5) * h)); } k.add(new THREE.LatheGeometry(P, 18), 0xffffff, PAINT); for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), 0x1c1a20, PAINT, 0, s * h * 0.5, 0); k.add(new THREE.TorusGeometry(0.15, 0.012, 5, 14, Math.PI), 0x1c1a20, METAL, 0, h * 0.5, 0); const o = craft(k.geo(0)); if (lit) o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff8a3c); m.material.emissiveIntensity = 0.9; } }); return o; };
+  const set = (o, list, put, name) => { o.updateMatrixWorld(true); const all = []; o.traverse(m => { if (!m.isMesh) return; const im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((q, i) => { put(q, i, n); n.updateMatrix(); im.setMatrixAt(i, n.matrix); im.setColorAt(i, c.set([0xd0523e, 0xf2e4cc, 0xe0954c, 0xf2e4cc][i % 4])); }); im.name = name; im.castShadow = true; im.computeBoundingSphere(); W.add(im); all.push(im); }); return all; };
+  hard(W, set(model(0.24, false), flat, (q, i, n) => { n.position.set(q.x, 0.1, q.z); n.rotation.set(0.16 * (r() - 0.5), r() * 6, 0.24 * (r() - 0.5)); n.scale.set(1.15 + 0.3 * r(), 0.7, 0.85 + 0.2 * r()); }, 'lanterns on the ground'));
+  hard(W, set(model(0.8, true), round, (q, i, n) => { n.position.set(q.x, 0.36, q.z); n.rotation.set(1.35 + 0.2 * r(), r() * 6, 0.2 * r(), 'YXZ'); n.scale.setScalar(1); }, 'lanterns still burning')); for (const q of round) W.lamp(q.x, q.z, { colour: 0xff9a4c, reach: 5, k: 0.8, on: true });
+  for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) m.userData.hangs = 'on the rail';
 }
 
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...light.gold], [23, ...light.gold], [30, ...light.twilight], [64, ...light.twilight], [69, ...LATE], [DARK + 5, ...CLEAR]],
-    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); theTwo(W, R); { const red = OTHERS[0].pts[0]; apart(W, { o: posAt(14.5), red, open: [1.5, 8.5], gone: red.beat + 0.5 }); } clearView(W, 'stones at the edge', 2, DOWN); givesBack(W, 61.4); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
+    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); theTwo(W, R); { const red = OTHERS[0].pts[0]; apart(W, { o: posAt(14.5), red, open: [1.5, 8.5], gone: red.beat + 0.5 }); } clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'steps', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 9, ...BLUE]],
-    *build(W) { const S = yield* steps(W, DOWN, IN); clearView(W, 'stone lantern', DOWN, IN, 0.7, 3); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 98, x: 0.84, head: 0.2, foot: 0.98, ground: S.H }); } },
+    *build(W) { const S = yield* steps(W, DOWN, IN); clearView(W, 'stone lantern', DOWN, IN, 0.7, 3);
+      { const t = paintedTree('maple', 5, 9.5); t.traverse(m => { m.castShadow = false; }); stand(W, t, { b: 109, x: 0.06, head: -0.5, foot: 0.86, tall: 9.5, ground: S.H }); W.solids.add(t, W.cur, { only: [1.2, 1.2], fix: true }); } theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 98, x: 0.84, head: 0.2, foot: 0.98, ground: S.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); clearView(W, 'people', STREET, OUT, 0.6, 3.6); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'lakeside', from: OUT, keys: [[OUT, ...STILL]],
     *build(W) { const S = yield* lakeside(W, OUT, UPHILL); inHerHand(W); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 200, x: 0.78, head: 0.18, foot: 0.8, ground: S.H }); } },
-  { id: 'climb', from: UPHILL, keys: [[UPHILL, ...LILAC]], *build(W) { const S = yield* climb(W, UPHILL, BRIDGE); runs(W, S.L, 231, 248, { r: -6, back: -1, gain: 6, H: S.H }); } },
+  { id: 'climb', from: UPHILL, keys: [[UPHILL, ...LILAC]], *build(W) { const S = yield* climb(W, UPHILL, BRIDGE); runs(W, S.L, 231, 248, { r: -6, back: -1, gain: 6, H: S.H });
+      [['yukataF', -8, 230, 243], ['kidYukata', -8.9, 230.6, 243.6], ['summerM', 7.4, 232, 246], ['yukataM', -9.6, 236, 250], ['summerF', 8.4, 239, 252], ['kidM', 7.2, 239.7, 252.6], ['yukataF', -7.6, 244, 258], ['summerM', -9.8, 246, 259], ['yukataM', 7.8, 249, 262], ['summerF', -8.6, 252, 264]].forEach(([who, r, a, z], i) => runs(W, S.L, a, z, { o: person({ who, pose: 'run', seed: i + 3 }), size: 2.1, r, back: -1.5, gain: 9, H: S.H, name: 'they run too' })); } },
   { id: 'bridge', from: BRIDGE, keys: [[BRIDGE, ...CLEARER]], *build(W) { yield* bridge(W, BRIDGE, TOWN); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 316 }); fallen(W, TOWN, SQUARE); runs(W, midline(TOWN, SQUARE, { w: 5 }), 298, 318, { r: 6, back: -0.5, gain: 7 }); further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [356, ...BLUE], [374, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: HALL - 2, stop: FROM }); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 373, x: 0.84, head: 0.2, foot: 0.97, face: 'away' });
       fall(W, { from: FROM, pierce: 383.3, lake: 385.3, hit: STRIKE - 0.6, to: STRIKE });
-      { const p = posAt(STRIKE + 1), a = 1.27; strike(W, { at: STRIKE - 0.2, till: BLANK + 1.5, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
+      { const p = posAt(STRIKE + 1), a = 1.27; strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
   { id: 'pale', from: BLANK, keys: [[BLANK, ...PALE]],
-    *build(W) { const her = stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 407, x: 0.5, head: 0.27, foot: 0.77, face: 'right' }), him = stand(W, taki({ look: 'dusk', pose: 'back' }), { b: 407, x: 0.31, head: 0.24, foot: 0.77, face: 'left' });
-      yield* pale(W, BLANK - 1, 424, { cord: { her, him, from: OVER + 0.6, there: 400, joined: 402, till: 404.6 } }); } },
+    *build(W) { const her = stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 403, x: 0.455, head: 0.315, foot: 0.735, face: 'right' }), him = stand(W, taki({ look: 'dusk', pose: 'back' }), { b: 403, x: 0.31, head: 0.285, foot: 0.735, face: 'left' });
+      yield* pale(W, BLANK - 1, 424, { cord: { her, him, from: OVER + 0.6, there: 398.6, joined: 400, till: 403.8 } }); goes(W, her, { from: 404.6, to: 406.4, colour: 0xffb8c8, id: 'she', add: false }); } },
 ];
