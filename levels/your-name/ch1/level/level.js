@@ -36,5 +36,11 @@ export const VIEWS = [
   { b: 143, turn: 6, tall: 2, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 5 },
   { b: 158, turn: 12, tall: 20, tilt: -21, far: 1.34, look: 7.2, fov: 16, ease: 2.4 },// ! up, to the comet
   { b: 163, turn: 0, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 3 },
-  { b: 179.4, turn: 0, tilt: -16, far: 0.98, look: 2.6, fov: 6, ease: 3.6 },
+  { b: 178.6, turn: 0, tilt: -12, far: 1.0, look: 2.4, fov: 6, ease: 3.4 },
+  { b: 182.6, turn: -4, tilt: -14, far: 1.02, look: 2.6, fov: 6, ease: 3 },
+  // the passage after the song
+  { b: 187.4, turn: -14, tall: -6, tilt: -19, far: 1.7, look: 4.6, fov: 12, ease: 4.4 },
+  { b: 193.4, turn: -11, tall: -6, tilt: -20, far: 2.1, look: 5.4, fov: 12, ease: 5 },
+  { b: 197.4, turn: -8, tilt: -13, far: 1.0, look: 2.6, fov: 6, ease: 3.4 },
+  { b: 203.6, turn: -8, tilt: -15, far: 0.92, look: 2.6, fov: 5, ease: 4.4 },
 ];

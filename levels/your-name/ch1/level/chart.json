@@ -193,6 +193,10 @@
    [
     180,
     124.211
+   ],
+   [
+    206,
+    141.676
    ]
   ]
  },
@@ -202,8 +206,8 @@
   "width_m": 0.8
  },
  "start_beat": -4,
- "end_beat": 180,
- "stop_beat": 180,
+ "end_beat": 206,
+ "stop_beat": 201.5,
  "sections": [
   {
    "id": "room",
@@ -461,6 +465,13 @@
    "at": 163.0
   }
  ],
+ "rests": [
+  {
+   "from": 188,
+   "to": 194.6
+  }
+ ],
+ "played_beat": 180,
  "taps": [
   {"beat": 0.1036, "on": "instrument"},
   {"beat": 1.117, "on": "instrument"},

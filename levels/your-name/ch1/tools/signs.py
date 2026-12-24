@@ -30,7 +30,7 @@ def rate(P, C, b, r, way):
 if __name__ == '__main__':
     f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'level', 'chart.json'); text = open(f, encoding='utf-8').read(); c = json.loads(text); P, C = path(c)
     for s in c['signs']:
-        lo, hi, reach, wide, *at = ROOM[s['percent']]; own = c['start_beat'] + (c['end_beat'] - c['start_beat']) * s['percent'] / 100; b0 = at[0] if at else own; best = None
+        lo, hi, reach, wide, *at = ROOM[s['percent']]; own = c['start_beat'] + (c.get('played_beat', c['end_beat']) - c['start_beat']) * s['percent'] / 100; b0 = at[0] if at else own; best = None
         for i in range(int(abs(reach) * 5) + 1):
             b = b0 + math.copysign(i / 5, reach)
             for j in range(int((hi - lo) * 5) + 1):

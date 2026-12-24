@@ -3,6 +3,8 @@
 //
 // from: the beat its front reaches the line. keys: [beat, light, finish] (places/lights.js); a place may have several, the
 // light goes over from one to the next.
+import { Color } from 'three';
+import { smooth } from 'places/land.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
 import { tokyo, stairs } from 'places/tokyo.js';
@@ -13,18 +15,29 @@ import { comet } from 'places/comet.js';
 import { room } from './p_room.js';
 import { flight } from './p_flight.js';
 import { cave } from './p_cave.js';
-import { door } from './p_door.js';
+import { room as home } from 'places/room.js';
+import { door as gate } from 'places/door.js';
+import { wish, FROM } from './p_wish.js';
 import { CHART } from 'engine/chart.js';
 import { wornLine, gone } from './story.js';
 
 // awake, before sunrise: the paper is the only light; then the sun is on it
-const DAWN = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, exposure: 0.96, sat: 1.05 };
-const SUNUP = { ...DAWN, sun: { ...DAWN.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12 };
+const DARK = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, film: { ...light.festival[0].film, star: 0.8 }, top: 0x141c3c, exposure: 0.96, sat: 1.05 };
+const SUNUP = { ...DARK, sun: { ...DARK.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } };
 
-const FINISH = light.room[1];
+const FINISH = light.room[1], SOFT = { ...light.twilight[1], rimK: 0.22 };
 
 // the ground a percent sign lies on stays free: nothing that looks for room of its own (lanterns, stalls, people) comes there
 const free = (W, percent) => { const s = CHART.signs.find(q => q.percent === percent), p = W.side(s.at, s.forward, s.right), z = s.way === 'z'; (W.taken || (W.taken = [])).push({ ...p, c: 1, s: 0, hw: z ? 2.8 : 4.4, hd: z ? 4.4 : 2.8, H: 9, low: 0, place: W.cur }); };
+
+// Her room by night: moonlight on the paper, no beams from the garden; then the day comes up behind all of it, last behind
+// the door she stands before. (Every place has its own copy of the paper once the world is built: they are looked up then)
+function nightfall(W, from, day) {
+  const moon = new Color(0x7f9cf0), lit = new Color(0xffe2b8), dim = new Color(0x8494c8), white = new Color(0xfff6e4), i = W.places.indexOf(W.cur), beams = []; let paper = null;
+  const look = () => { paper = new Set(); for (const c of W.root.children) if (c.userData.place === i) c.traverse(o => { const m = o.material; if (o.name === 'light shafts') beams.push(o); if (m && m.emissiveMap && m.emissive.getHex() === 0xffe2b8) paper.add(m); }); };
+  W.each((b) => { if (b < from) return; if (!paper) look(); const k = smooth((b - day) / 4.4);
+    for (const m of paper) { m.emissive.copy(moon).lerp(lit, k); m.color.copy(dim).lerp(white, k); m.emissiveIntensity = 0.3 + 0.2 * k; } for (const o of beams) o.visible = b > day + 1.5; });
+}
 
 export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, ...light.room]] },
@@ -37,5 +50,8 @@ export const PLACES = [
   { id: 'rim', from: 104, early: 1, *build(W) { yield* rim(W, 104, 140, { tree: 118 }); gone(W); }, frontColour: 0xffc070, keys: [[104, ...light.gold], [110, ...light.gold], [118, ...light.twilight], [128, ...light.twilight], [132, ...light.afterglow], [136.7, ...light.hush]] },
   { id: 'night', from: 140, early: true, *build(W) { free(W, 80); yield* town(W, 140, 160, { time: 'festival' }); comet(W, { come: 140.2, split: 155.2, gone: 159.6 }); }, frontColour: 0x9fc8ff, keys: [[140, ...light.festival]] },        // (it comes apart, and that is all we see of it: chapter 3 has the rest)
   { id: 'after', from: 160, early: 1.1, build: (W) => stairs(W, 160, 176, { time: 'spring' }), frontColour: 0xffffff, keys: [[160, ...light.spring], [173, ...light.spring]] },
-  { id: 'door', from: 176, early: 0.7, build: door, frontColour: 0xfff0d0, keys: [[176, DAWN, FINISH], [180.6, DAWN, FINISH], [184, SUNUP, FINISH]] },
+  { id: 'wake', from: 176, early: 0.7, *build(W) { yield* home(W, 176, 183, { stand: false }); gate(W, { at: 182.4, kind: 'paper', open: 181.2 }); }, frontColour: 0xfff0d0, keys: [[176, ...light.room], [181, ...light.room]] },
+  // ---- from here on nobody taps, and the song is over: the passage to chapter 2
+  { id: 'wish', from: FROM, early: 1, build: wish, frontColour: 0xffb070, keys: [[FROM, light.twilight[0], SOFT], [189, light.twilight[0], SOFT], [194, light.afterglow[0], SOFT]] },
+  { id: 'door', from: 194.2, early: 1, *build(W) { yield* home(W, 186, 206, { stand: 197 }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 192, 200); }, frontColour: 0x9fb4e8, keys: [[194.2, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
 ];
