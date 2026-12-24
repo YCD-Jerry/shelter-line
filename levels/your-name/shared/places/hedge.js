@@ -3,9 +3,17 @@
 //
 //   W.add(hedge([[x, z], ...], { h: 1.5, w: 1.6, seed: 3 }), 0, 0)      along these points (metres of the world, or of the group it is put in), its foot at 0
 //     leaf    four greens        thick   sprigs to a metre        ends    false: it runs on beyond both ends, they need no leaves
+//   bough([[x, y, z, R], ...], { colours, leaf, seed, even })      leaves without a tree, masses of R metres: what hangs into a picture from its edge
+//                                       even: 0.3 takes back the dark underside of each mass, where many of them are to look like one; plump: how much taller they are
+//                                       than the flat clouds of a crown: leaves that hang
+//   twigs([[from, to, R0, R1, n], ...], { ...the same, bark })       the same as it grows: along twigs that come from outside the picture, n tufts on each,
+//                                       R0 metres large where it begins, R1 at its tip
+//   inShade(o, { sun, sky, tint })      the green of a street mostly stands in the shade of its houses: how much of the sun reaches it, how much of
+//                                       the sky (numbers, or { value } where the hours pass)
 import * as THREE from 'three';
-import { mesh } from 'models/core.js';
+import { mesh, Kit, craft } from 'models/core.js';
 import { Acc, leafMat } from 'models/plants.js';
+import { crown, thrift } from 'models/crown.js';
 import { rng, lerp, smooth, clamp } from './land.js';
 
 const { sin, cos, floor, hypot, PI } = Math, GREENS = [0x35542f, 0x294527, 0x426638, 0x51773f];
@@ -27,4 +35,21 @@ export function hedge(line, { h = 1.5, w = 1.6, seed = 3, leaf = GREENS, thick =
   const X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(); for (let k = 0; k < L * thick; k++) { const i = Math.min(m - 1, floor(r() * m)), j = 1 + floor(r() * (N - 2)), p = P[i][j], q = normal(i, j), s = 0.40 + r() * 0.34, d = floor(r() * 4), u0 = (d % 2) * 0.5, v0 = floor(d / 2) * 0.5, t = SHAPE[j][2] * (0.90 + r() * 0.30);
     T.set(r() - 0.5, r() - 0.35, r() - 0.5); Z.copy(q).multiplyScalar(0.42 + r() * 0.35).addScaledVector(T, 1.3).normalize(); X.crossVectors(Z, q).normalize(); const c = A.count; for (const [f, g] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { A.p.push(p.x + X.x * f * s + Z.x * (g - 0.3) * s, Math.max(0.02, p.y + X.y * f * s + Z.y * (g - 0.3) * s), p.z + X.z * f * s + Z.z * (g - 0.3) * s); A.n.push(q.x * 0.7, q.y * 0.7 + 0.3, q.z * 0.7); A.c.push(t, t, t); A.u.push(10 + u0 + (f + 0.5) * 0.5, 10 + v0 + g * 0.5); } A.i.push(c, c + 1, c + 2, c, c + 2, c + 3); }
   const o = mesh(A.geo(true), leafMat(leaf, 'small', { seed: 5, wind: [0.025, 1.6] })); o.name = name; return o;
+}
+
+export function bough(pads, { colours = GREENS, leaf = 0.4, seed = 1, sway = 0.05, even = 0, plump = 1 } = {}) { const T = crown(plump === 1 ? pads : pads.map(([x, y, z, R]) => [x, y / plump, z, R]), { seed, leaf, span: [3, 2.6, 3], ...(even ? { tone: (x, y, z, R) => (v) => 1 - even * (v.y - y) / R } : {}) }), o = thrift(mesh(T.geo, leafMat(colours, 'fine', { seed: 5, wind: [sway, 2], near: true })), T.shade); o.scale.y = plump; o.name = 'bough'; return o; }
+
+export function twigs(list, { seed = 1, droop = 0.5, bark = 0x3a3230, ...how } = {}) {
+  const r = rng(seed * 17 + 3), pads = [], k = new Kit(6), A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3(), at = (a, b, l, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + droop * l * 0.8 * t * (1 - t), lerp(a[2], b[2], t)];
+  for (const [a, b, R0, R1, n = 5] of list) { const l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), q = []; for (let i = 0; i <= 6; i++) q.push(new THREE.Vector3(...at(a, b, l, i / 6))); k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(q), 8, 0.035 + l * 0.004, 5), bark, 0, 0, 0, 0);
+    for (let i = 0; i < n; i++) { const t = (i + 0.35 + r() * 0.4) / n, R = lerp(R0, R1, t) * (0.82 + 0.36 * r()), [x, y, z] = at(a, b, l, t); pads.push([x + (r() - 0.5) * R * 1.1, y + (r() - 0.35) * R * 1.2, z + (r() - 0.5) * R * 1.4, R]); } }
+  const o = new THREE.Group(); o.add(bough(pads, { seed, ...how })); const w = craft(k.geo(0)); w.name = 'twigs'; w.castShadow = false; o.add(w); return o;
+}
+
+// (one copy of a material for all that stand in the same shade)
+const made = [], num = (v) => typeof v === 'object' ? v : { value: v };
+export function inShade(o, { sun = 0.3, sky = 1, tint = 0xffffff } = {}) {
+  o.traverse((m) => { if (!m.isMesh) return; const a = m.material; let q = made.find((e) => e.a === a && e.sun === sun && e.sky === sky && e.tint === tint); if (!q) { const c = a.clone(), S = num(sun), K = num(sky); c.color.multiply(new THREE.Color(tint)); c.defines = { ...(a.defines || {}), LOOK_GROUND: '' };      // (and no sky on its edges, look.js)
+    c.customProgramCacheKey = () => a.customProgramCacheKey.call(a) + ' in shade'; made.push(q = { a, sun, sky, tint, c });
+    c.onBeforeCompile = function (s, r) { a.onBeforeCompile.call(this, s, r); s.uniforms.ihS = S; s.uniforms.ihK = K; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float ihS, ihK;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= ihS; reflectedLight.directSpecular *= ihS; reflectedLight.indirectDiffuse *= ihK;'); }; } m.material = q.c; }); return o;
 }
