@@ -46,7 +46,7 @@ export const PLACES = [
     yield* city(W, 112, 148, 'night'); const L = midline(112, 148, { w: 2 }); for (const [b, r] of [[119, 9.7], [128, -9.7], [137, 9.7]]) { const q = L.bank(b, r); someone(W, q.x, q.z, q.ry, b - 1.5); W.lamp(q.x, q.z, { colour: 0xffd0a0, reach: 5, k: 1.1, on: true }); }
   } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], build: (W) => trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }) },
-  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, city(W, 176, 200, 'spring'), { b: [178, 184], half: 0.8, tall: 0.03, row: [180.5, 214] }); lowCity(W, 180, { row: [180.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); } },
+  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, city(W, 176, 200, 'spring'), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
     yield* stairs(W, 200, STOP, { time: 'spring', w: 2 }); on(W, 200, STOP);
     const o = OTHERS[OTHERS.length - 1].pts, [p, q] = o.slice(-2), d = Math.hypot(q.x - p.x, q.z - p.z), blue = { x: q.x - (q.x - p.x) / d * 0.4, z: q.z - (q.z - p.z) / d * 0.4 };

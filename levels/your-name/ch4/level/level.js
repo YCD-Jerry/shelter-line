@@ -18,7 +18,7 @@ export const VIEWS = [
   { b: 74, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },
   { b: 98.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10, ease: 7 }, { b: 104.5, turn: 0, tilt: -22, far: 1.24, tallFar: 1.3, look: 9, fov: 10 }, { b: 111, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
   { b: 154, turn: 0, tilt: 0, far: 1.5, look: 0.5, fov: 4, ease: 7 },
-  { b: 177.5, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18, ease: 6.5 }, { b: 183, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18 }, { b: 190, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
+  { b: 177.5, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18, ease: 6.5 }, { b: 187, turn: 0, tilt: -26, far: 1.24, tallFar: 1.3, look: 9.4, fov: 18 }, { b: 194, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
   { b: 212, turn: 0, tilt: -20, far: 1.24, tallFar: 1.75, look: 6.0, fov: 13, ease: 9 },
   { b: 229, turn: -5, tilt: -30, far: 1.2, tallTilt: -27, tallFar: 1.68, tallSide: -2.6, look: 6.2, fov: 6, ease: 6 },                               // straight up the stairs, from low down
 ];
