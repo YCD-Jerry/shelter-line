@@ -7,7 +7,7 @@
 // A place gives its sky in its light (places.js, `film`): zen mid hor colours from top to horizon; lit, sh the clouds' light and
 // shade; sunC the sun's colour, sunE how high it is drawn (0 on the horizon, 1 overhead); beams broad
 // rosy shafts through gaps in the cloud, column the pillar of light through a low sun; cum heaped clouds along the horizon
-// 0..1, high the torn ones above, star, flare, band the pink belt over the horizon.
+// 0..1 (heapAt: turns them round, to bring a tall one where the camera looks; heapWide 1 or 2: each twice as wide), high the torn ones above, star, flare, band the pink belt over the horizon.
 import * as THREE from 'three';
 import { MIRROR, MIRROR_GLSL } from './mirror.js';
 import { held, rng, glowTex, once, clamp, lerp, smooth } from 'models/core.js';
@@ -16,13 +16,13 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
+  ho: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
 };
 const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC'];
-export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
+export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -73,10 +73,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
+export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skSq, skDk, skSC, skBe, skFi; uniform sampler2D skN, skP, skT2;
 // how much torn cloud there is at p, cover 0..1; about 0 at its edge
 float skTorn(vec2 p, float cover, float fine) {
   float any = texture2D(skT2, p * vec2(0.23, 0.31) + 0.21).b - 0.80 + 0.52 * cover, body = texture2D(skT2, p * 0.5).r - 0.5, puff = texture2D(skT2, p * 1.6 + 0.13).g - 0.55;
@@ -146,7 +146,7 @@ vec3 skyCol(vec3 d, float sharp) {
   }
   // heaps along the horizon: a lit side, a side in shade, and between them an edge one can see
   if (skAmt.x > 0.01) {
-    float az = atan(d.z, d.x); vec2 q = vec2(az / 3.14159 + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
+    float az = atan(d.z, d.x); vec2 q = vec2(az / 3.14159 * skHw + skHo + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
     if (q.y > -0.02 && q.y < 0.999) { vec4 h = texture2D(skP, vec2(q.x, max(q.y, 0.0))); vec2 n = (h.rg - 0.5) / 0.45, fq = q * vec2(11.0, 3.4); float puff = (texture2D(skT2, fq * 0.62).g - 0.55) * 0.62 + (texture2D(skT2, fq * 1.9 + 0.2).g - 0.55) * 0.40 + 0.04; float a = smoothstep(0.30, 0.62, h.a + puff * 1.1 * (1.0 - smoothstep(0.90, 1.0, h.a))) * smoothstep(-0.01, 0.03, d.y);
       if (a > 0.004) { float da = atan(skSunV.z, skSunV.x) - az; da = mod(da + 3.14159, 6.2832) - 3.14159; float dir = clamp(da * 2.2, -1.0, 1.0), k0 = n.x * dir * 0.75 + n.y * 0.85 + 0.12 + 0.9 * puff, l = 0.45 * smoothstep(-0.45, 0.85, k0) + 0.30 * smoothstep(-0.02, 0.10, k0) + 0.25 * smoothstep(0.34, 0.46, k0);
         float cz = 0.0; if (skCo.x > 0.01) { float de = skCh.x - az; cz = max(0.0, n.x * clamp(de * 3.0, -1.0, 1.0) * 0.9 + n.y * 0.35 + 0.05); }
@@ -188,7 +188,7 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
-    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.deck.value = m('deck'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
+    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 0.5 : 1; SKY.deck.value = m('deck'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });

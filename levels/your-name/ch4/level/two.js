@@ -29,13 +29,13 @@ export const TWO = {
   // the stairs. She comes down them, he goes up; they pass each other and do not look. He stops first, up there; she is down already.
   // He turns and calls; and then we see her face. Measured from where the line stops: l to the left, i into the picture
   stairs: (W, B0, stop, hill) => {
-    const s0 = posAt(stop), FL = 1.79, FI = 9.14, at = (l, i) => ({ x: s0.x + (i + l) * Math.SQRT1_2, z: s0.z + (i - l) * Math.SQRT1_2 }), ground = (i) => i > FI ? Math.min(hill.HT, Math.ceil((i - FI) / 0.62) * 0.40) : 0, UP = PI / 4, S = 2.4;
+    const s0 = posAt(stop), FL = 1.79, FI = 7.35, at = (l, i) => ({ x: s0.x + (i + l) * Math.SQRT1_2, z: s0.z + (i - l) * Math.SQRT1_2 }), ground = (i) => i > FI ? Math.min(hill.HT, Math.ceil((i - FI) / 0.62) * 0.40) : 0, UP = PI / 4, S = 2.4;
     const cast = (list) => list.map((o) => { o.scale.setScalar(S); return W.add(o, s0.x, s0.z); });
     // way: [[beat, l, i], ...], then they stand; from `turn` on they look round by `by`
     const act = ([run, wait, end], way, turn, look, by, face) => { const z = way[way.length - 1]; W.each((b) => { let n = 1; while (n < way.length - 1 && b > way[n][0]) n++; const [b0, l0, i0] = way[n - 1], [b1, l1, i1] = way[n], k = Math.max(0, Math.min(1, (b - b0) / (b1 - b0))), l = l0 + (l1 - l0) * k, i = i0 + (i1 - i0) * k, q = at(l, i), y = ground(i), go = b < z[0], t = Math.max(0, Math.min(1, (b - turn) / 1.4)), e = t * t * (3 - 2 * t);
       run.visible = go && b > way[0][0]; wait.visible = !go && b < turn; end.visible = !go && b >= turn; for (const o of [run, wait, end]) o.position.set(q.x, y, q.z); run.rotation.y = UP + Math.atan2(l1 - l0, i1 - i0); if (go) run.userData.step(b * 1.6); wait.rotation.y = look; end.rotation.y = look + by * e; face(end, b); }); };
-    act(cast([him('run'), him('back'), taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] })]), [[stop - 6, FL + 14, 1], [stop - 1.2, FL - 1.4, FI - 2.5], [stop + 6.4, FL - 2.0, FI + 8.2]], stop + 8, UP, PI - 0.05, (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b));
-    act(cast([her('run'), mitsuha({ look: 'adult', pose: 'stand', face: 'calm' }), mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] })]), [[stop - 7, FL + 2.0, FI + 24], [stop + 6.2, FL + 1.9, FI - 1.6]], stop + 9.4, UP + PI, 0.85, (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b));
-    const h = at(FL + 1.35, FI - 1.5), q = at(FL - 2.2, FI + 7.0); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 8.2) + 1.2 * S, q.z], across: [Math.SQRT1_2, -Math.SQRT1_2] };
+    act(cast([him('run'), him('back'), taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] })]), [[stop - 6, FL + 14, 1], [stop - 1.2, FL - 1.4, FI - 0.7], [stop + 6.4, FL - 2.7, FI + 9.9]], stop + 8, UP, PI - 0.05, (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b));
+    act(cast([her('run'), mitsuha({ look: 'adult', pose: 'stand', face: 'calm' }), mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] })]), [[stop - 7, FL + 2.0, FI + 25.8], [stop + 6.2, FL + 1.9, FI - 0.75]], stop + 9.4, UP + PI, 0.85, (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b));
+    const h = at(FL + 1.35, FI - 0.65), q = at(FL - 2.6, FI + 8.8); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 9.9) + 1.2 * S, q.z], across: [Math.SQRT1_2, -Math.SQRT1_2] };
   },
 };

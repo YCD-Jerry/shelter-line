@@ -1,0 +1,84 @@
+// The places, in the order of ../../SCRIPT.md: the film's opening titles, second by second. The city, the town and the rest stand
+// in shared/ and are the same in every chapter; what only this chapter needs is beside this file.
+//
+// from: the beat its front reaches the line. keys: [beat, light, finish] (places/lights.js); a place may have several, the
+// light goes over from one to the next.
+import { light } from 'places/lights.js';
+import { comet } from 'places/comet.js';
+import { roof } from './p_roof.js';
+import { hill } from './p_hill.js';
+import { empty } from './p_void.js';
+import { cityBelow, deck, lookout } from './p_city.js';
+import { footbridge } from 'places/footbridge.js';
+import { mist } from './p_mist.js';
+import { miko } from './p_miko.js';
+import { flight } from './p_flight.js';
+import { shinjuku } from 'places/shinjuku.js';
+import { hands } from './p_hands.js';
+import { home } from './p_home.js';
+import { door as gate } from 'places/door.js';
+import { Color } from 'three';
+import { smooth, corners, ring } from 'places/land.js';
+import { beside as loom, LOOM } from 'places/kumi.js';
+import { way } from 'places/way.js';
+import * as who from './people.js';
+import { title } from './story.js';
+
+// ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
+const F0 = light.festival[0].film;
+const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x1c2f3e, mid: 0x34505f, hor: 0x74528a, lit: 0x7d9cae, sh: 0x2c4256, squeeze: 4.2, star: 0.7, cum: 0.12, high: 0.66, deck: 0.35 } };
+const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x13212f, mid: 0x1f3a4c, hor: 0x35566c, lit: 0x86b0c4, sh: 0x35566a, star: 1, cum: 0.72, high: 0.5, deck: 0.12 } };
+
+// ---- the empty space: hardly a colour. The sky is white over violet, or blue over white; the floor is violet
+const VOID = { ...light.noon[0], con: 1.1, sat: 1.12, sun: { colour: 0xfff4ee, k: 2.7, line: 3.0, x: -8, z: 14, y: 30 }, sky: 0xe4dcff, ground: 0xc0a4f0, hemi: 0.9, air: 0xd6bcfa, top: 0xf8f2ff, exposure: 1.8, aces: 0.95, bloom: 0.2, fog: [300, 1600], film: { ...light.noon[0].film, zen: 0xfff6fc, mid: 0xf0dcff, hor: 0xc4a4f6, lit: 0xffffff, sh: 0xc8bce0, sunC: 0x000000, sunE: 0.6, cum: 0, high: 0, deck: 0, star: 0, disc: 0, flare: 0, beams: 0, column: 0 } };
+const VOIDF = { ...light.noon[1], shade: [0.90, 0.84, 1.14], rimK: 0.25, cloud: 0, leak: 0, pool: 0 };
+const CORD = { ...VOID, film: { ...VOID.film, zen: 0x5f95cc, mid: 0xb4cfe8, hor: 0xf4eef8, squeeze: 1.5 } }, VIOLET = { ...VOID, film: { ...VOID.film, zen: 0xf6ecfa, mid: 0xdccbf0, hor: 0xb49cdc } };
+
+// ---- Tokyo as the sun comes: slate blue, a rose edge; then the first ray; then the whole teal morning
+const BEFORE = { ...light.cityDawn[0], exposure: 1.0, sun: { colour: 0xffc09a, k: 1.4, line: 3, x: 26, z: 22, y: 9 }, fog: [300, 1500], film: { ...light.cityDawn[0].film, zen: 0x24405c, mid: 0x4a6c84, hor: 0xe8a894, lit: 0xc89a98, sh: 0x34485c, squeeze: 3.0, sunE: 0.02, cum: 0.1, high: 0.6, deck: 0.3 } };
+const FIRST = { ...BEFORE, exposure: 1.1, sun: { colour: 0xffd8a8, k: 4.2, line: 3, x: 26, z: 22, y: 10 }, film: { ...BEFORE.film, zen: 0x2f7490, mid: 0x74b8c4, hor: 0xffe0b4, lit: 0xffe8d0, sh: 0x5c8c9c, sunC: 0xffe0b0, sunE: 0.13, disc: 1, flare: 1, column: 0.4, star: 0, deck: 0.12, high: 0.5 } };
+const TEAL = { ...light.morning[0], con: 1.24, sat: 1.25, exposure: 1.0, air: 0x4f9fb0, sky: 0x7cc8dc, ground: 0x2c6c7c, hemi: 0.8, sun: { colour: 0xfff2d4, k: 4.6, x: 24, z: 14, y: 22 }, fog: [420, 2200], film: { ...light.morning[0].film, zen: 0x1a6a8c, mid: 0x4cb0be, hor: 0xc8f0e4, sunE: 0.26, cum: 0.35, high: 0.5, flare: 0.5, disc: 0.6 } };
+
+// ---- the shrine by night: one warm lamp from in front, everything behind her dark
+const DANCE = { ...light.festival[0], con: 1.2, sat: 1.12, sun: { colour: 0xffe0a0, k: 4.6, line: 3.4, x: -16, z: -6, y: 18 }, sky: 0x6a6488, ground: 0x4a3626, hemi: 0.5, air: 0x181420, top: 0x0c0a14, exposure: 1.1, bloom: 0.7, fog: [40, 190], film: { ...F0, zen: 0x0a0e16, mid: 0x101a22, hor: 0x1a2a2c, star: 0.4, cum: 0, high: 0.1 } };
+const BEAMS = { ...light.spring[0], exposure: 1.0, con: 1.3, fog: [300, 1500], leak: 0, bloom: 0.25, sun: { ...light.spring[0].sun, x: 6, z: 28, y: 36 }, film: { ...light.spring[0].film, zen: 0x1c6cb0, mid: 0x4a9ed4, hor: 0xb4dcf0, beams: 1, deck: 0.62, high: 0.2, cum: 0.35, sunE: 0.9, sunC: 0x807060 } };
+// a lake at sunrise, before the mist is off it
+const ROSE = { ...light.gold[0], con: 1.15, sun: { colour: 0xffb49a, k: 5.0, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb0a0e0, ground: 0xb06a70, hemi: 0.95, air: 0xd888ac, exposure: 1.24, bloom: 0.6, sat: 1.3, fog: [70, 520], film: { ...light.twilight[0].film, zen: 0x5a62a8, mid: 0x9a86c0, hor: 0xeea0ac, lit: 0xf4b8c0, sh: 0x7a6eac, sunC: 0xff8a90, sunE: 0.4, cum: 0.35, high: 0.6, star: 0, disc: 0, flare: 0.7 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
+const BLUE = { ...light.noon[0], exposure: 1.08, sat: 1.16, fog: [200, 1100], sun: { colour: 0xfff4dc, k: 4.4, x: -16, z: 10, y: 24 }, film: { ...light.noon[0].film, zen: 0x0f5cb8, mid: 0x3a92e0, hor: 0xa8dcf4, cum: 0.7, high: 0.42, deck: 0, flare: 0.2 } };
+
+const HIGHNOON = { ...light.noon[0], exposure: 1.08, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1c5cb0, mid: 0x5a9cd8, hor: 0xd0e8f4, cum: 0.45, high: 0.75, deck: 0.35 } };
+const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
+
+// ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
+const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 };
+const DARK = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, film: { ...light.festival[0].film, star: 0.8 }, top: 0x141c3c, exposure: 0.96, sat: 1.05 };
+const SUNUP = { ...DARK, sun: { ...DARK.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } };
+const EVE = { ...light.gold[0], sun: { colour: 0xff9a58, k: 5.2, line: 3, x: 13, z: 28, y: 7 }, sky: 0xb8a0d8, ground: 0x8a5a48, hemi: 0.55, exposure: 1.02, film: { ...light.twilight[0].film, beams: 0.35 } };
+// the door she stands before. (Every place has its own copy of the paper once the world is built: they are looked up then)
+function nightfall(W, from, day) {
+  const moon = new Color(0x7f9cf0), lit = new Color(0xffe2b8), dim = new Color(0x8494c8), white = new Color(0xfff6e4), i = W.places.indexOf(W.cur), beams = [], P = []; let paper = null;
+  const look = () => { paper = new Map(); for (const c of W.root.children) if (c.userData.place === i) c.traverse(o => { const m = o.material; if (o.name === 'light shafts') beams.push(o); if (m && m.emissive && m.emissive.getHex() === 0xffe2b8) paper.set(m, m.emissiveIntensity); }); };
+  W.each((b) => { if (b < from - 9) return; if (!paper) look(); const k = Math.min(1, 1 - smooth((b - from) / 3.4) + smooth((b - day) / 4.4));
+    for (const [m, e] of paper) { m.emissive.copy(moon).lerp(lit, k); m.color.copy(dim).lerp(white, k); m.emissiveIntensity = 0.3 + (e - 0.3) * k; } for (const o of beams) o.visible = b < from - 1 || b > day + 1.5; });
+}
+
+export const PLACES = [
+  { id: 'roof', from: -4, *build(W) { who.onTheRoof(W); yield* roof(W, -4, 14, { door: 4.6 }); comet(W, { come: -9, split: 1, gone: 13.6, size: 1.35, head: [0.62, 0.20], drift: [-0.05, -0.01], dir: [0.55, 0.83] }); }, keys: [[-4, ROOFTOP, light.cityNight[1]]] },
+  { id: 'hill', from: 14, early: true, *build(W) { who.onTheHill(W); yield* hill(W, 14, 43, { time: 'night' }); comet(W, { come: 14.6, split: 22, gone: 41.6, size: 1.6, head: [0.52, 0.24], drift: [-0.03, -0.02], dir: [0.72, 0.70] }); title(W, 36, 41); }, frontColour: 0x9fc8ff, keys: [[14, HILLNIGHT, light.festival[1]]] },
+  { id: 'empty', from: 42.7, early: 1, *build(W) { who.lookingRound(W); who.backToBack(W); who.running(W); yield* empty(W, 42.7, 74.6, { crowd: [[43.5, 56.6], [72.6, 75]], room: 3.0 }); }, frontColour: 0xffffff, keys: [[42.7, VOID, VOIDF], [55.5, VOID, VOIDF], [58.5, CORD, VOIDF], [70, CORD, VOIDF], [72, VIOLET, VOIDF]] },
+  { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, light.noon[1]]] },
+  { id: 'bridge', from: 80.6, early: 1, *build(W) { yield* footbridge(W, 80.6, 88, { time: 'dusk' }); }, frontColour: 0xffc098, keys: [[80.6, ...light.bridgeDusk]] },
+  { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, 91.4, { from: -8.6, to: 6.4 }); yield; for (const q of corners(88, 94.4)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffe2ac, power: 0.3 }); W.onTap(q.beat, () => { o.go(); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
+  { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, keys: [[94.4, DANCE, light.festival[1]]] },
+  { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5 }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 103.4, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, HILLNIGHT, light.festival[1]]] },
+  { id: 'beams', from: 105.6, early: 1, *build(W) { yield* deck(W, 105.6, 109.6, { ringC: 0xffc8d0 }); yield* cityBelow(W, lookout(105.6, 109.6), { seed: 9, clusters: [[-0.26, 300, 3], [0.24, 290, 3], [-0.5, 430, 6], [0.02, 520, 7], [0.55, 430, 6]], iron: [0.06, 420] }); }, frontColour: 0xffe0e4, keys: [[105.6, BEAMS, { ...light.spring[1], leak: 0 }]] },
+  { id: 'mist', from: 109.6, early: 1, *build(W) { yield* mist(W, 109.6, 113.6); }, frontColour: 0xffd0d8, keys: [[109.6, ROSE, ROSEF]] },
+  { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
+  { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { seed: 8 }); }, frontColour: 0xffffff, keys: [[118.9, VOID, VOIDF]] },
+  { id: 'flight', from: 130.7, early: 1, *build(W) { who.leaving(W); yield* flight(W, 130.7, 144); }, frontColour: 0xffffff, keys: [[130.7, HIGHNOON, light.noon[1]]] },
+  { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.noon]] },
+  { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
+  { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
+  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xc4dcff, far: 0xf6ccf6, seed: 12 }); }, frontColour: 0xffffff, keys: [[160.4, PINK, VOIDF]] },
+  { id: 'wake', from: 180, early: 0.7, *build(W) { who.door(W); yield* home(W, 180, 206, { stand: [195.6, -5.2], look: [184, 193], rooms: [181, 186.4, 191.8, 197.2], seed: 3, slant: false }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 191.6, 200); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183.5, ...light.room], [188, EVE, WARM], [191.4, EVE, WARM], [194.4, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
+];

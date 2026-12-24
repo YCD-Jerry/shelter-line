@@ -9,6 +9,7 @@
 //           office     suits, blouses with skirts      winter   long coats and scarves      school   uniforms
 //   do      what those who don't walk do, any of: sky (look up), talk (two together), phone, photo (hold one up), point, turn, stand
 //   hurry   true: whoever walks runs
+//   fine, tiny   metres: nearer than `fine` one is drawn in full, beyond `tiny` as a hundred triangles (for a big crowd in a wide view: 26 and 44)
 //   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`
 //   A single one can be told exactly: the sixth thing in its line is { who, pose, a, b, print }.
 //   person({ who: 'yukataF', pose: 'sky', a, b, print, hair })      one of them by itself, life-size like mitsuha()
@@ -190,7 +191,7 @@ const C3 = new THREE.Color(), rgb = (c) => { C3.set(c); return [C3.r, C3.g, C3.b
 // L: [{ x, y, z, ry, s, wide, who, pose, hair, a, b, print, tone, go, ph }]. Every cut is one draw and one for its outline: those near the
 // line are the fine kind, those further on the plain kind, and who is which is settled anew as the line comes along (W). The wet
 // ground shows the plain kind only: that is what comes back
-function meshes(L, W, fine = 40) {
+function meshes(L, W, fine = 40, tiny = 190) {
   const M = new Map(), all = [], wet = [], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = V(0, 1, 0), DYN = THREE.DynamicDrawUsage; for (const p of L) { const k = [p.who, p.pose, p.hair].join(); if (!M.has(k)) M.set(k, []); M.get(k).push(p); }
   for (const P of M.values()) { const { who, pose, hair } = P[0], q = shape(who, pose, hair), [skin, edge, depth] = parts(q), n = P.length, D = [16, 4, 4, 4].map(k => new Float32Array(n * k));
     P.forEach((p, i) => { m4.compose(V(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.ry), V(p.s * p.wide, p.s, p.s * p.wide)).toArray(D[0], i * 16); D[1].set([...rgb(p.a), p.print || 0], i * 4); D[2].set([...rgb(p.b), p.go || 0], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4); });
@@ -201,9 +202,21 @@ function meshes(L, W, fine = 40) {
     let was = null; a.onBeforeShadow = (r, s, c, d, g) => { if (g.drawRange.count === 0) return; was = g.drawRange; g.drawRange = q.plain; }; a.onAfterShadow = (r, s, c, d, g) => { if (was) { g.drawRange = was; was = null; } }; if (!W) continue;
     const B = set(false), f = make(q.g, skin, 'people far', B, q.plain), w = make(q.g, skin, 'people in the water', set(true), q.plain); w.userData.double = true; w.visible = false; wet.push(w); f.receiveShadow = true;
     const st = held({ near: '', far: '' }), put = (T, im, I) => { I.forEach((i, j) => T.forEach((t, e) => { const k = e ? 4 : 16; t.array.set(D[e].subarray(i * k, i * k + k), j * k); })); for (const t of T) t.needsUpdate = true; };
-    W.each((b, dt, t, h) => { const N = [], R = []; P.forEach((p, i) => { const d = Math.hypot(p.x - h.x - 6, p.z - h.z - 6); if (d < (W.low ? fine * 0.6 : fine)) N.push(i); else if (d < 190) R.push(i); }); const kn = N.join(), kr = R.join(); if (st.near !== kn || a.count !== N.length) { st.near = kn; put(A, a, N); a.count = o.count = N.length; } if (st.far !== kr || f.count !== R.length) { st.far = kr; put(B, f, R); f.count = R.length; } });
+    W.each((b, dt, t, h) => { const N = [], R = []; P.forEach((p, i) => { const d = Math.hypot(p.x - h.x - 6, p.z - h.z - 6); if (d < (W.low ? fine * 0.6 : fine)) N.push(i); else if (d < tiny) R.push(i); }); const kn = N.join(), kr = R.join(); if (st.near !== kn || a.count !== N.length) { st.near = kn; put(A, a, N); a.count = o.count = N.length; } if (st.far !== kr || f.count !== R.length) { st.far = kr; put(B, f, R); f.count = R.length; } });
   }
+  if (W && tiny < 190) all.push(specks(L, W, tiny));
   return { all, wet };
+}
+// Whoever is so far off that he is a few dots high: a hundred triangles, everyone of a crowd in one draw
+const SPECK = () => once('folk speck', () => {
+  const P = [], T = [], I = [], tube = (part, R, n = 6, x0 = 0) => { const b = P.length / 3; for (const [y, a, c, x = 0] of R) for (let i = 0; i < n; i++) { const t = i / n * TAU; P.push(x0 + x + Math.cos(t) * a, y, Math.sin(t) * c); T.push(part); } for (let j = 1; j < R.length; j++) for (let i = 0; i < n; i++) { const a = b + (j - 1) * n + i, d = b + (j - 1) * n + (i + 1) % n; I.push(a, a + n, d, d, a + n, d + n); } };
+  for (const e of [-1, 1]) { tube(B, [[0.02, 0.05, 0.10], [0.45, 0.05, 0.055], [0.86, 0.075, 0.085]], 4, e * 0.075); tube(A, [[0.84, 0.03, 0.035, e * 0.03], [1.12, 0.04, 0.045, e * 0.01], [1.36, 0.045, 0.05]], 4, e * 0.185); } tube(A, [[0.80, 0.150, 0.11], [1.05, 0.128, 0.095], [1.32, 0.165, 0.10], [1.42, 0.05, 0.05]]); tube(0, [[1.40, 0.045, 0.045], [1.47, 0.075, 0.085], [1.58, 0.085, 0.095], [1.66, 0.0, 0.0]]); tube(H, [[1.53, 0.100, 0.10], [1.64, 0.098, 0.11], [1.72, 0.055, 0.06], [1.735, 0, 0]]);
+  for (let i = 0; i < P.length / 3; i++) if (T[i] === H) P[i * 3 + 2] -= 0.022; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(T.flatMap(t => [t, 0, 0]), 3)); g.setIndex(I); g.computeVertexNormals(); return g; });
+const SPECKMAT = () => once('folk speckmat', () => { const m = new THREE.MeshStandardMaterial({ roughness: 0.9 }); m.onBeforeCompile = (s) => { s.uniforms.skT = SKY.t; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT; varying vec3 vSc;' + HEAD(1)).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n veer_(objectNormal);').replace('#include <begin_vertex>', '#include <begin_vertex>\n walk_(transformed); vSc = aPart.x < 0.5 ? vec3(0.90, 0.62, 0.50) : aPart.x < 1.5 ? iA.rgb : aPart.x < 2.5 ? iB.rgb : iH.rgb;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSc;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = vSc;'); }; m.customProgramCacheKey = () => 'folk speck'; return m; });
+function specks(L, W, tiny) {
+  const n = L.length, D = [16, 4, 4, 4].map(k => new Float32Array(n * k)), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = V(0, 1, 0); L.forEach((p, i) => { const s = p.s * (/^kid/.test(p.who) ? 0.69 : 1); m4.compose(V(p.x, p.y, p.z), q4.setFromAxisAngle(up, p.ry), V(s * p.wide, s, s * p.wide)).toArray(D[0], i * 16); D[1].set([...rgb(p.a), 0], i * 4); D[2].set([...rgb(p.b), p.go || 0], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4); });
+  const T = D.map((a, i) => new THREE.InstancedBufferAttribute(a.slice(), i ? 4 : 16).setUsage(THREE.DynamicDrawUsage)), g0 = SPECK(), g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g0.attributes)) g.setAttribute(k, a); g.setIndex(g0.index); g.computeBoundingSphere(); ['iA', 'iB', 'iH'].forEach((k, i) => g.setAttribute(k, T[i + 1])); const im = new THREE.InstancedMesh(g, SPECKMAT(), 0); im.instanceMatrix = T[0]; im.count = n; im.computeBoundingSphere(); im.boundingSphere.radius += 14; im.name = 'people far off'; im.receiveShadow = true;
+  const st = held({ on: '-' }); W.each((b, dt, t, h) => { const I = []; L.forEach((p, i) => { const d = Math.hypot(p.x - h.x - 6, p.z - h.z - 6); if (d >= tiny && d < 190) I.push(i); }); const k = I.join(); if (st.on === k && im.count === I.length) return; st.on = k; im.count = I.length; I.forEach((i, j) => T.forEach((a, e) => { const w = e ? 4 : 16; a.array.set(D[e].subarray(i * w, i * w + w), j * w); })); for (const a of T) a.needsUpdate = true; }); return im;
 }
 const pick = (r, L) => L[Math.floor(r() * L.length) % L.length];
 // (in turn, not by chance: two alike never stand side by side)
@@ -211,12 +224,12 @@ function dress(p, r, seen = {}) { const k = seen[p.who] = (seen[p.who] ?? Math.f
 
 export function person({ who = 'summerF', pose = 'stand', seed = 1, go = 0, ...o } = {}) { const g = new THREE.Group(), p = dress({ x: 0, y: 0, z: 0, ry: 0, s: 1, wide: 1, who, pose, go, ...o }, rng(seed * 37 + 5)); g.add(...meshes([p]).all); g.name = 'person'; return g; }
 
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 40, cuts = 9 } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 40, tiny = 190, cuts = 9 } = {}) {
   const r = rng(seed * 71 + 9), worn = {}, all = CAST[wear] || CAST.town, L = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99, over = (x, z, t, s) => { for (let d = -11; d <= 11; d++) if (gap(x + Math.sin(t) * d * s, z + Math.cos(t) * d * s) < 2.6) return true; return false; };
   // so few cuts to a crowd: each is a draw of its own. The same cut comes in other cloth, other hair colour, taller and broader
   const cut = (who, pose) => { const { hair } = dress({ who, pose }, r); return { who, pose, hair }; }, n = Math.max(2, Math.min(cuts, Math.ceil(list.length / 3))), idle = does || (wear === 'festival' ? ['sky', 'talk', 'photo', 'point', 'sky', 'turn'] : ['talk', 'stand', 'phone', 'talk', 'turn']), off = Math.floor(r() * 3), still = Array.from({ length: n }, (_, i) => cut(all[(i + off) % all.length], idle[i % idle.length])), moving = Array.from({ length: Math.min(4, n) }, (_, i) => cut(all[(i * 2 + off) % all.length], hurry ? 'run' : 'walk'));
   for (const [x, z, t, w = 1, s = 1, own] of list) { const go = w > 0 && !over(x, z, t, s), K = pick(r, go ? moving : still), k = s * LIFE * (0.95 + 0.10 * r()), p = dress({ who: K.who, pose: K.pose, hair: K.hair, ...own, x, y, z, ry: t, s: k }, r, worn); p.go = go && SPEED[p.pose] ? SPEED[/^yukata|^old/.test(p.who) && p.pose === 'walk' ? 'stroll' : p.pose] * (0.85 + 0.3 * r()) : 0; L.push(p);
     // whoever talks has someone to talk to, if there is room
     if (p.pose === 'talk' && !own) { const d = 0.86 * k, X = x + Math.sin(t) * d, Z = z + Math.cos(t) * d; if (gap(X, Z) > 2.4 && !list.some(q => Math.hypot(q[0] - X, q[1] - Z) < 1.3)) { const o = still.find(q => q.pose === 'talk' && q.who !== p.who) || K; L.push(dress({ who: o.who, pose: 'talk', hair: o.hair, x: X, y, z: Z, ry: t + PI + (r() - 0.5) * 0.3, s: s * LIFE * (0.95 + 0.10 * r()) }, r, worn)); } } }
-  const { all: M, wet } = meshes(L, W, fine); for (const m of M) W.add(m); wet.all = M; return wet;
+  const { all: M, wet } = meshes(L, W, fine, tiny); for (const m of M) W.add(m); wet.all = M; return wet;
 }

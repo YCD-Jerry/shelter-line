@@ -1,6 +1,7 @@
-// What they carry: the pack he goes up the mountain with. duo.js puts it on him: taki({ look: 'hike', pose: 'straps' | 'climb' }).
+// What they carry: the pack he goes up the mountain with, taki({ look: 'hike', pose: 'straps' | 'climb' }); and what they wear on the
+// motorbike (pose 'ride', cub.js): helmets, her skirt over the saddle. duo.js puts it on them.
 import { loft, limb, V, TAU } from './ink.js';
-import { S, mix } from './duo.js';
+import { S, mix, loftOf } from './duo.js';
 
 // [its own colour, in the light]
 const OLIVE = [0x5e5f4a, 0x9a9874], LOW = [0x5a453e, 0x94705c], STRAP = [0x4c4c3e, 0x7c7a60], DARK = 0x201f1c, TAPE = [0x33332e, 0x5a584c], BUCKLE = [0x9a9684, 0xe4dfcc];
@@ -26,4 +27,20 @@ export function pack(b, K) {
 function strapOf(P, mid, w, t) {
   const R = []; const n = P.length; for (let i = 0; i < n; i++) { const d = V().copy(P[Math.min(n - 1, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize(), o = V().copy(P[i]).sub(mid), z = o.addScaledVector(d, -o.dot(d)).normalize(), x = V().crossVectors(d, z).normalize(), k = mix(0.72, 1, S(0, 0.25, i / n) * S(1, 0.55, i / n)); R.push({ c: P[i], x: x.multiplyScalar(w * k), z: z.multiplyScalar(t), e: 3 }); }
   return loft(R);
+}
+
+// a helmet that leaves the face open: over the ears and down to the nape, a small peak, a strap under the chin
+export function helmet(b, K, col, { trim = 0x26242a, tape = null } = {}) {
+  const M = K.skull, o = V(0, 0.112, -0.016), rx = 0.124, ry = 0.139, rz = 0.141, low = (u) => { const d = Math.abs(((u - 0.25 + 1.5) % 1) - 0.5); return mix(1.16, 2.38, S(0.13, 0.20, d)) - 0.10 * S(0.3, 0.5, d); }, at = (u, t, k = 1) => V(o.x + Math.cos(u * TAU) * Math.sin(t) * rx * k, o.y + Math.cos(t) * ry * k, o.z + Math.sin(u * TAU) * Math.sin(t) * rz * k).applyMatrix4(M), f = (u, v) => at(u, Math.max(0.02, v * low(((u % 1) + 1) % 1)));
+  b.surf(f, 30, 13, { col }); const rim = (v0, k) => (u, v) => { const a = v * TAU, t = low(((u % 1) + 1) % 1), p = at(u, t - 0.02, 1), q = at(u, t - 0.02, 0.93), y = at(u, t + 0.04, 0.97).sub(at(u, t - 0.08, 0.97)).multiplyScalar(0.36), c = p.clone().lerp(q, 0.35); return c.addScaledVector(p.sub(q), Math.cos(a) * 0.62).addScaledVector(y, Math.sin(a)); }; b.surf(rim(), 30, 6, { col: [trim, 0x58545c] });
+  if (tape) for (const s of [-1, 1]) b.line(f, Array.from({ length: 9 }, (_, i) => [0.25 + s * (0.02 + i / 8 * 0.46), 0.60 + 0.05 * Math.sin(i)]), 0.010, { col: tape, blunt: true, n: 20 });
+  // the peak
+  b.surf((u, v) => { const a = mix(0.25 - 0.115, 0.25 + 0.115, u), p = at(a, 1.10), q = at(a, 1.10, 1.0).add(V(0, -0.004, 0.034 * Math.sin(Math.PI * u) ** 0.6).transformDirection(M).multiplyScalar(0.036 * Math.sin(Math.PI * u) ** 0.6)); return p.lerp(q, v); }, 12, 3, { col: [trim, 0x58545c], wrap: false });
+  for (const s of [-1, 1]) b.surf(limb([V(s * 0.108, 0.040, 0.004), V(s * 0.074, -0.004, 0.022), V(0, -0.020, 0.036)].map(p => p.applyMatrix4(M)), [[0, 0.0070, 0.0022], [1, 0.0070, 0.0022]], V(0, 0, 1), 7), 5, 7, { col: [trim, 0x58545c] });
+}
+// her skirt when she sits astride: round the hips, then over each thigh nearly to the knee
+export function astride(b, K, col) {
+  const D = K.D, mid = K.legL.hip.clone().add(K.legR.hip).multiplyScalar(0.5), y = D.waist, DARK = [0x15161f, 0x3c4158];
+  const f = loftOf(K, [[y + 0.006, 0.106, 0.084], [y - 0.05, 0.128, 0.106], [y - 0.12, 0.158, 0.134, -0.006], [y - 0.18, 0.172, 0.146, -0.008], [y - 0.215, 0.150, 0.128, -0.006], [y - 0.225, 0.06, 0.06, 0]], { e: 2.5 }); b.surf(f, 34, 10, { col }); for (let i = 0; i < 18; i++) b.line(f, [[(i + 0.5) / 18, 0.14], [(i + 0.5) / 18, 0.45], [(i + 0.5) / 18, 0.76]], 0.0024, { col: DARK, n: 6 });
+  for (const l of [K.legL, K.legR]) { const w = limb([l.hip.clone().addScaledVector(l.t, -0.03), l.hip.clone().addScaledVector(l.t, 0.12), l.hip.clone().addScaledVector(l.t, 0.215), l.hip.clone().addScaledVector(l.t, 0.300)], [[0, 0.080, 0.086], [0.4, 0.092, 0.094], [1, 0.098, 0.094]], l.front, 8); b.surf(w, 26, 8, { col, sway: (u, v) => 0.006 * v * v }); for (let i = 0; i < 12; i++) b.line(w, [[(i + 0.5) / 12, 0.05], [(i + 0.45) / 12, 0.5], [(i + 0.5) / 12, 0.99]], 0.0022, { col: DARK, n: 6 }); }
 }
