@@ -63,10 +63,10 @@ void main() {
   gl_FragColor = vec4(hlFar(c, vW), 1.0);
 }`;
 const mats = new WeakMap();
-const matOf = (air, kind) => { let m = mats.get(air); if (!m) mats.set(air, m = {}); return m[kind] ||= new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: kind === 'run' ? RUN : LAND, uniforms: kind === 'run' ? { ...air, deep: { value: new THREE.Color(0x1f7a6c) } } : air, defines: { [kind.toUpperCase()]: 1 }, clipping: true, side: kind === 'plain' ? THREE.DoubleSide : THREE.FrontSide }); };
+export const matOf = (air, kind) => { let m = mats.get(air); if (!m) mats.set(air, m = {}); return m[kind] ||= new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: kind === 'run' ? RUN : LAND, uniforms: kind === 'run' ? { ...air, deep: { value: new THREE.Color(0x1f7a6c) } } : air, defines: { [kind.toUpperCase()]: 1 }, clipping: true, side: kind === 'plain' ? THREE.DoubleSide : THREE.FrontSide }); };
 const B = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
 // a surface of rows: f(i, j) gives [x, y, z, colour, sun, sky, third, fourth] (and for water aQ); keep(i, j): is that cell there
-function skin(ni, nj, f, mat, keep = () => true, water = false) {
+export function skin(ni, nj, f, mat, keep = () => true, water = false) {
   const P = new Float32Array(ni * nj * 3), N = new Float32Array(ni * nj * 3), C = new Uint8Array(ni * nj * 4), G = new Uint8Array(ni * nj * 4), Q = water && new Float32Array(ni * nj * 3), I = [];
   for (let i = 0, k = 0; i < ni; i++) for (let j = 0; j < nj; j++, k++) { const q = f(i, j), c = q[3]; P[k * 3] = q[0]; P[k * 3 + 1] = q[1]; P[k * 3 + 2] = q[2]; if (water) Q.set(q[8], k * 3); C[k * 4] = B(Math.sqrt(c.r)); C[k * 4 + 1] = B(Math.sqrt(c.g)); C[k * 4 + 2] = B(Math.sqrt(c.b)); for (let a = 0; a < 4; a++) G[k * 4 + a] = B(q[4 + a] ?? 0); }
   for (let i = 0; i < ni - 1; i++) for (let j = 0; j < nj - 1; j++) if (keep(i, j)) { const a = i * nj + j, b = a + 1, c = a + nj, d = c + 1; I.push(a, b, c, b, d, c); }

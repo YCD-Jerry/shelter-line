@@ -63,7 +63,7 @@ const V = /* glsl */`#include <common>
 attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vUv; varying vec3 vR, vF, vW, vC, vZ; varying vec4 vG; varying float vFlip; 
 ${AIR}
 void main() {
-  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * 16.0, flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
+  float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * HIGHEST, flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
   vec3 foot = (modelMatrix * vec4(aP, 1.0)).xyz, c = foot + vec3(0.0, H * 0.5, 0.0), z = cameraPosition - c; z /= length(z);
   vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 18.0 ? 0.0 : g < 40.0 ? 1.0 : 2.0, th = (row < 0.5 ? 8.0 : row < 1.5 ? 28.0 : 52.0) * 0.0174533;
   vec2 q = position.xy; float S = H * 1.10, sway = sin(hlT * 1.3 + dot(foot.xz, vec2(0.21, 0.34))) * 0.006 * H * max(q.y + 0.3, 0.0);
@@ -97,16 +97,17 @@ void main() {
   gl_FragColor = vec4(hlFar(c, vW), al);
 }`;
 let QUAD = null;
-export const woodMat = (air) => { const m = new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, uniforms: { ...air, tA: { value: TREES[0] }, tN: { value: TREES[1] } }, side: THREE.DoubleSide, clipping: true }); m.alphaToCoverage = true; return m; };
+// (highest: the tallest tree there may be, the same as the Wood's own)
+export const woodMat = (air, highest = 16) => { const m = new THREE.ShaderMaterial({ defines: { HIGHEST: highest.toFixed(1) }, vertexShader: V, fragmentShader: F, uniforms: { ...air, tA: { value: TREES[0] }, tN: { value: TREES[1] } }, side: THREE.DoubleSide, clipping: true }); m.alphaToCoverage = true; return m; };
 const _c = new THREE.Color();
 export class Wood {
-  constructor(tile = 64) { this.tile = tile; this.T = new Map(); this.n = 0; }
+  constructor(tile = 64, highest = 16) { this.tile = tile; this.highest = highest; this.T = new Map(); this.n = 0; }
   // colour: the middle tone of its leaves; nx, nz: the way the slope leans; sun, sky: 0..1 how much of either reaches this spot
   add(kind, x, y, z, height, colour, { nx = 0, nz = 0, sun = 1, sky = 1, turn = 0.3, seed = 0.5 } = {}) {
     const k = Math.floor(x / this.tile) + ',' + Math.floor(z / this.tile); let t = this.T.get(k); if (!t) this.T.set(k, t = { p: [], k: [], g: [], c: [], h: 0 }); const b = (v) => Math.max(0, Math.min(255, Math.round(v * 255))), c = colour.isColor ? colour : _c.set(colour);
-    t.p.push(x, y, z); t.k.push(kind, b(height / 16), b(turn), b(seed)); t.g.push(b(nx * 0.5 + 0.5), b(nz * 0.5 + 0.5), b(sun), b(sky)); t.c.push(b(Math.sqrt(c.r)), b(Math.sqrt(c.g)), b(Math.sqrt(c.b)), 255); t.h = Math.max(t.h, height); this.n++;
+    t.p.push(x, y, z); t.k.push(kind, b(height / this.highest), b(turn), b(seed)); t.g.push(b(nx * 0.5 + 0.5), b(nz * 0.5 + 0.5), b(sun), b(sky)); t.c.push(b(Math.sqrt(c.r)), b(Math.sqrt(c.g)), b(Math.sqrt(c.b)), 255); t.h = Math.max(t.h, height); this.n++;
   }
-  group(air, { name = 'wood', mat = woodMat(air) } = {}) {
+  group(air, { name = 'wood', mat = woodMat(air, this.highest) } = {}) {
     const G = new THREE.Group(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
     for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
       for (const [k, A, s] of [['aP', new Float32Array(t.p), 3], ['aK', new Uint8Array(t.k), 4], ['aG', new Uint8Array(t.g), 4], ['aC', new Uint8Array(t.c), 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(A, s, s === 4));
