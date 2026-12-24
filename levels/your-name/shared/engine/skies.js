@@ -15,12 +15,13 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
-  sq: { value: 1 }, deck: { value: 0 }, t: { value: 0 }, noise: { value: null }, heap: { value: null },
+  sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, t: { value: 0 }, noise: { value: null }, heap: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
-  comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.62, 0.52) },
+  comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
+  moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
 };
 const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC'];
-export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
+export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -55,64 +56,103 @@ function heapTex() {
     const x = new THREE.DataTexture(D, W, H); x.wrapS = THREE.RepeatWrapping; x.wrapT = THREE.ClampToEdgeWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 4; x.needsUpdate = true; return x;
   });
 }
-// (the two pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); return { skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir }; };
+// Torn cloud, a sheet of it that tiles: r the body, heaped out of balls of every size; g the same, finer, for its edges; b wide
+// soft fields that say where there is any; a small grain. Clouds that are cut out sharply and shaded in few tones look painted.
+function tornTex() {
+  return once('filmtorn', () => {
+    const N = 512, D = new Uint8Array(N * N * 4), r = rng(411), S = new Float32Array(N * N), F = new Float32Array(N * N), G = new Float32Array(N * N), M = new Float32Array(N * N);
+    const fade = (f) => f * f * (3 - 2 * f), soft = (n, k, out, X, Y) => { const g = new Float32Array(n * n); for (let i = 0; i < g.length; i++) g[i] = r(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const o = y * N + x, u = (X ? x + X[o] : x) * n / N, v = (Y ? y + Y[o] : y) * n / N, i = Math.floor(u), j = Math.floor(v), f = fade(u - i), h = fade(v - j), a = ((i % n) + n) % n, b = (a + 1) % n, c = (((j % n) + n) % n) * n, d = ((((j + 1) % n) + n) % n) * n; out[o] += k * ((g[c + a] * (1 - f) + g[c + b] * f) * (1 - h) + (g[d + a] * (1 - f) + g[d + b] * f) * h); } };
+    // balls: each adds a round top to what is there, the smaller ones on the shoulders of the larger
+    const balls = (n, k, out) => { const c = N / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const cx = (i + r()) * c, cy = (j + r()) * c, R = c * (0.75 + 0.55 * r()), q = k * (0.55 + 0.45 * r()); for (let y = Math.ceil(cy - R); y < cy + R; y++) for (let x = Math.ceil(cx - R); x < cx + R; x++) { const d = ((x - cx) ** 2 + (y - cy) ** 2) / (R * R); if (d >= 1) continue; const o = ((y + N) % N) * N + (x + N) % N, h = q * Math.sqrt(1 - d); if (h > out[o]) out[o] = h; } } };
+    const X = new Float32Array(N * N), Y = new Float32Array(N * N); soft(9, 34, X); soft(9, 34, Y); soft(24, 12, X); soft(24, 12, Y);      // (pulled about, so that nothing lies in rows)
+    for (const [n, k] of [[5, 0.40], [11, 0.27], [23, 0.17], [47, 0.10]]) soft(n, k, S, X, Y); for (const [n, k] of [[4, 0.6], [8, 0.4]]) soft(n, k, M); soft(96, 0.6, G); soft(190, 0.4, G);
+    let T = new Float32Array(N * N); for (const [n, k] of [[13, 0.5], [29, 0.27], [61, 0.15], [120, 0.08]]) { T.fill(0); balls(n, k, T); for (let o = 0; o < N * N; o++) F[o] += T[o]; }
+    for (let o = 0; o < N * N; o++) { D[o * 4] = 255 * clamp(S[o]); D[o * 4 + 1] = 255 * clamp(F[o]); D[o * 4 + 2] = 255 * clamp(M[o]); D[o * 4 + 3] = 255 * clamp(G[o]); }
+    const x = new THREE.DataTexture(D, N, N); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = 4; x.needsUpdate = true; return x;
+  });
+}
+// (the pictures are only made if somewhere in the level such a sky is asked for)
+export const skyUniforms = () => { SKY.heap.value ||= heapTex(); SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skN: SKY.noise, skP: SKY.heap, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skMo: SKY.moon }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk; uniform sampler2D skN, skP;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo; uniform vec2 skCh, skCd; uniform float skT, skSq, skDk, skSC; uniform sampler2D skN, skP, skT2;
+// how much torn cloud there is at p, cover 0..1; about 0 at its edge
+float skTorn(vec2 p, float cover, float fine) {
+  float any = texture2D(skT2, p * vec2(0.23, 0.31) + 0.21).b - 0.80 + 0.52 * cover, body = texture2D(skT2, p * 0.5).r - 0.5, puff = texture2D(skT2, p * 1.6 + 0.13).g - 0.55;
+  return 1.7 * any + 0.85 * body + 0.34 * puff + (fine > 0.5 ? (texture2D(skT2, p * 5.3 + 0.4).g - 0.55) * 0.15 : 0.0);
+}
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
+// that widens slowly; blue threads stand off its upper edge like an aurora, a magenta band runs along under it, and behind the
+// head goes one thin straight line. The piece that breaks off is small and red and has a line of its own.
+void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open) {
+  float ca = cos(skCh.x), sa = sin(skCh.x), ce = cos(skCh.y), se = sin(skCh.y), h = dot(d, vec3(ca * ce, se, sa * ce)); if (h < 0.08) return;
+  vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * length(skCd)), u = normalize(skCd), v = vec2(-u.y, u.x) * sign(u.x);
+  float px = 0.0007 / length(skCd), s = dot(q, u), w = dot(q, v), sp = max(s, 0.0), L = skCo.w, k = clamp(s / L, 0.0, 1.0), e = w + 0.30 * sp * sp / (1.0 + 0.5 * sp), A = abs(e), I = skCo.x;
+  float on = smoothstep(-0.0015, 0.0015, s), end = 1.0 - smoothstep(0.30, 1.0, k); vec3 a = vec3(0.0);
+  float flow = texture2D(skN, vec2(e / (0.05 + 0.40 * k) * 0.35 + 0.1, s * 0.10)).b;
+  a += vec3(0.75, 1.15, 1.45) * exp(-A / max(px, 0.0011 + 0.011 * k)) * exp(-k * 3.0) * 2.0;
+  a += vec3(0.05, 0.42, 1.25) * exp(-A * A / (0.000012 + 0.0060 * k * k)) * (0.35 + 1.3 * flow) * (1.0 - 0.5 * k) * 1.25;
+  if (e > 0.0) { float s0 = s - e * 1.55, k0 = clamp(s0 / L, 0.0, 1.0), th = texture2D(skN, vec2(s0 * 0.75 + e * 0.02, 0.23)).b, co = texture2D(skN, vec2(s0 * 0.55, 0.61)).a, top = (0.004 + 0.62 * k0) * (0.30 + 1.2 * co);
+    float t = (0.25 + 1.0 * smoothstep(0.30, 0.80, th)) * exp(-e / top * 1.7) * smoothstep(0.02, 0.16, s0); a += mix(vec3(0.10, 0.62, 1.35), vec3(0.03, 0.17, 0.95), clamp(e / top, 0.0, 1.0)) * t * 1.7; }
+  float m0 = -(0.006 + 0.13 * k + 0.10 * k * k), mw = 0.004 + 0.060 * k, run = 0.35 + 1.3 * flow;
+  a += vec3(0.62, 0.12, 0.85) * exp(-(e - m0) * (e - m0) / (mw * mw)) * smoothstep(0.08, 0.32, k) * run * 0.95;
+  a += vec3(0.03, 0.42, 0.46) * exp(-(e - m0 * 0.48) * (e - m0 * 0.48) / (mw * mw * 0.5)) * smoothstep(0.10, 0.4, k) * run * 0.75;
+  a += vec3(0.16, 0.06, 0.55) * exp(-(e - m0 * 1.8) * (e - m0 * 1.8) / (mw * mw * 2.2)) * smoothstep(0.15, 0.5, k) * run * 0.7;
+  if (sharp > 0.5) { vec2 g = q * 150.0, i = floor(g), f = fract(g) - 0.5; float n = skHash(i + 5.0), r = length(f - (vec2(skHash(i + 1.7), skHash(i + 9.2)) - 0.5) * 0.6); a += mix(vec3(0.5, 0.8, 1.3), vec3(1.1, 0.5, 1.1), step(0.5, fract(n * 31.0))) * step(0.80, n) * (1.0 - smoothstep(0.05, 0.22, r)) * exp(-A / (0.03 + 0.22 * k)) * smoothstep(0.12, 0.45, k) * 1.1; }
+  a *= on * end; a += vec3(0.015, 0.060, 0.15) * exp(-A / (0.03 + 0.26 * k)) * smoothstep(-0.05, 0.16, s) * end * 1.6;
+  { vec2 u2 = vec2(0.955 * u.x - 0.296 * u.y * sign(u.x), 0.296 * u.x * sign(u.x) + 0.955 * u.y); float x = dot(q, u2), y = abs(dot(q, vec2(-u2.y, u2.x))); a += vec3(0.10, 0.45, 1.4) * step(0.0, x) * exp(-y / max(px, 0.0011)) * pow(1.0 - clamp(x / 0.15, 0.0, 1.0), 1.2) * 1.5; }
+  a += vec3(0.8, 1.2, 1.5) * (exp(-length(q) / 0.0026) * 2.6 + exp(-length(q) / 0.010) * 0.22);
+  coL = vec3(0.10, 0.46, 0.72) * I * exp(-A / (0.05 + 0.30 * k)) * smoothstep(-0.25, 0.10, s) * end; open = 0.5 * I * on * exp(-A / (0.012 + 0.05 * k)) * end;
+  if (skCo.y > 0.001) { vec2 p = vec2(0.085 * skCo.y + 0.10 * skCo.z, -0.012 * skCo.y - 0.13 * skCo.z - 0.12 * skCo.z * skCo.z), o = q - p, r1 = normalize(vec2(0.34, 0.94)); float x = dot(o, r1), y = abs(dot(o, vec2(-r1.y, r1.x))), T = 0.17 + 0.30 * skCo.z, g = min(1.0, skCo.y * 3.0), z = clamp(x / T, 0.0, 1.0);
+    a += g * step(0.0, x) * (mix(vec3(1.7, 0.30, 0.45), vec3(0.22, 0.30, 1.35), smoothstep(0.0, 0.30, z)) * exp(-y / max(px, 0.0013)) * pow(1.0 - z, 0.9) * 1.5 + vec3(1.0, 0.12, 0.10) * exp(-y / 0.006) * pow(1.0 - z, 3.0) * 0.7);
+    float cr = texture2D(skN, o * 9.0 + 0.4).b; a += g * (vec3(2.0, 0.42, 0.30) * exp(-length(o * vec2(1.3, 0.9)) / 0.0050) * (0.7 + 0.9 * cr) * 1.9 + vec3(0.75, 0.08, 0.07) * exp(-length(o) / 0.013) * 0.5);
+    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = o - vec2(0.010 * sin(n * 2.4 + 0.6), 0.008 + 0.0065 * n) * (0.6 + 0.9 * skCo.z); a += g * vec3(1.8, 0.35, 0.22) * exp(-length(f) / 0.0016) * 1.3; } }
+  c += a * I;
+}
+// a pillar of light that stands through a low sun, as a lens draws it: thin, and as tall as the picture
+vec3 skPillar(vec3 d) {
+  if (skSC < 0.01) return vec3(0.0); vec2 z = normalize(skSunV.xz); float f = dot(d.xz, z); if (f < 0.1) return vec3(0.0); float x = abs(d.x * z.y - d.z * z.x) / f, y = d.y / f - skSunV.y, up = y > 0.0 ? exp(-y * 1.1) : exp(y * 3.0);
+  return skSC * ((exp(-x / 0.0026) * 0.75 + exp(-x / 0.011) * 0.30) * up * mix(vec3(1.0, 0.45, 0.42), vec3(1.0, 0.82, 0.50), exp(-abs(y) * 5.0)) + vec3(1.0, 0.86, 0.62) * exp(-x / 0.006 - abs(y) / 0.05) * 0.8 + vec3(1.0, 0.62, 0.45) * exp(-abs(y) / 0.0030 - x / 0.16) * 0.55);
+}
 vec3 skyCol(vec3 d, float sharp) {
   float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0);
   float uq = up * skSq; vec3 c = mix(skHor, skMid, smoothstep(0.0, 0.26, uq)); c = mix(c, skZen, smoothstep(0.16, 0.8, uq));
   float s2 = sun * sun, s8 = s2 * s2; s8 *= s8;
-  c += skSunC * (0.10 * s2 * s2 + 0.30 * s8 * s8) * skAmt.w;
+  c += skSunC * (0.09 * s2 * s2 + 0.16 * s8 * s8) * skAmt.w;
   if (skAmt.z > 0.01 && sharp > 0.5) {
     vec2 g = vec2(atan(d.z, d.x) * 34.0, d.y * 46.0), i = floor(g), f = fract(g) - 0.5; float h = skHash(i), r = length(f - (vec2(skHash(i + 3.1), skHash(i + 7.7)) - 0.5) * 0.7);
     c += vec3(0.8, 0.88, 1.0) * skAmt.z * step(0.74, h) * (0.25 + 1.6 * fract(h * 57.0) * fract(h * 57.0)) * (1.0 - smoothstep(0.02, 0.075, r)) * smoothstep(0.02, 0.2, up);
   }
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
-  vec3 coL = vec3(0.0); float open = 0.0;
-  if (skCo.x > 0.001) {
-    float az = atan(d.z, d.x); vec2 q = vec2(az, asin(clamp(d.y, -1.0, 1.0))) - skCh, u = normalize(skCd), v = vec2(-u.y, u.x) * sign(u.x);
-    float s = dot(q, u), w = dot(q, v) - 0.11 * max(s, 0.0) * max(s, 0.0), L = skCo.w; coL = vec3(0.42, 0.74, 1.35) * skCo.x * exp(-abs(w) / (0.10 + 0.22 * clamp(s, 0.0, 1.0))) * smoothstep(-0.20, 0.05, s) * (1.0 - smoothstep(L * 0.5, L * 1.1, s));
-    open = skCo.x * exp(-abs(w) / (0.035 + 0.16 * clamp(s, 0.0, 1.0))) * smoothstep(-0.14, -0.02, s) * (1.0 - smoothstep(L * 0.6, L, s));      // the clouds are thin where it passes
-    if (s > -0.12) { float k = clamp(s / L, 0.0, 1.0), fan = 0.004 + 0.12 * k, on = smoothstep(-0.004, 0.004, s) * pow(1.0 - k, 1.4);
-      float st = 0.7 + 0.5 * texture2D(skN, vec2(w / fan * 0.05 + 0.3, s * 0.12)).r;
-      c += skCo.x * on * (vec3(0.25, 0.62, 1.5) * exp(-abs(w) / fan * 1.4) * st * 1.6 + vec3(1.2, 1.35, 1.5) * exp(-abs(w) / (0.0025 + 0.012 * k)) * exp(-k * 2.6) * 1.6);
-      c += skCo.x * smoothstep(-0.10, 0.22, s) * pow(1.0 - k, 1.4) * (vec3(0.05, 0.16, 0.34) * exp(-abs(w) / (0.05 + 0.3 * k)) + vec3(0.10, 0.04, 0.22) * exp(-abs(w + 0.16 * k) / (0.04 + 0.22 * k))); float w2 = w + 0.13 * k + 0.008; c += skCo.x * on * vec3(0.72, 0.28, 1.0) * exp(-abs(w2) / (0.004 + 0.05 * k) * 1.6) * 0.8 * smoothstep(0.02, 0.3, k) * st; }
-    c += skCo.x * vec3(0.9, 1.1, 1.4) * exp(-length(q) * 90.0) * 3.0;
-    if (skCo.y > 0.001 || skCo.z > 0.388) for (int i = 0; i < 4; i++) {   // and splinters beside it, thin and blue
-      float n = float(i), t = min(1.0, max(skCo.y, step(0.388, skCo.z)) * 1.6 - n * 0.2); if (t <= 0.0) continue; vec2 h = u * (0.10 + 0.17 * n) + v * (mod(n, 2.0) < 0.5 ? -1.0 : 0.7) * (0.045 + 0.02 * n) * t; float a = dot(q - h, u), b = dot(q - h, v) - 0.11 * max(a, 0.0) * max(a, 0.0), T = 0.16 + 0.05 * n;
-      c += skCo.x * t * step(0.0, a) * pow(1.0 - clamp(a / T, 0.0, 1.0), 1.7) * vec3(0.55, 0.95, 1.7) * exp(-abs(b) / (0.0018 + 0.012 * max(a, 0.0))) * 1.3 + skCo.x * t * vec3(0.7, 1.0, 1.5) * exp(-length(q - h) * 220.0); }
-    if (skCo.y > 0.001) {                               // the piece that broke off: red, and coming down
-      vec2 h = vec2(0.09 * skCo.y, -0.03 * skCo.y) + vec2(0.135 * skCo.z, -0.03 * skCo.z - 0.11 * skCo.z * skCo.z), e = q - h, ru = normalize(mix(vec2(-0.7, 0.45), vec2(-0.80, 0.60), skCo.z)); float a = dot(e, ru), b = dot(e, vec2(-ru.y, ru.x)), T = 0.20 + 0.50 * skCo.z;
-      if (a > -0.03) c += min(1.0, skCo.y * 3.0) * skCo.x * step(-0.002, a) * pow(1.0 - clamp(a / T, 0.0, 1.0), 1.6) * (vec3(1.9, 0.34, 0.16) * exp(-abs(b) / (0.007 + 0.045 * a)) + vec3(1.8, 1.1, 0.6) * exp(-abs(b) / (0.0028 + 0.007 * a))) * 2.0;
-      open = max(open, skCo.x * exp(-dot(e, e) * 160.0)); c += min(1.0, skCo.y * 3.0) * skCo.x * vec3(1.9, 0.7, 0.35) * exp(-length(e) * (46.0 - 22.0 * skCo.z)) * 3.4; }
+  vec3 coL = vec3(0.0); float open = 0.0; if (skCo.x > 0.001) skComet(d, sharp, c, coL, open);
+  if (skMo.w > 0.01) {                                  // the moon a few days old: a grey disc, its lower right edge lit
+    float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (max(h, 0.1) * skMo.z);
+    float r = length(q), on = step(0.1, h) * skMo.w, e = 0.0012 / skMo.z, lit = (1.0 - smoothstep(1.0 - e, 1.0 + e, r)) * smoothstep(0.96, 0.96 + 2.0 * e + 0.05, length(q - vec2(-0.20, 0.17))), disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c, vec3(0.34, 0.36, 0.46) * (0.8 + 0.4 * texture2D(skN, q * 0.13).r), 0.75 * disc * on); c += on * (vec3(1.5, 1.42, 1.15) * lit + vec3(0.30, 0.32, 0.40) * exp(-max(r - 0.6, 0.0) * 1.5) * 0.18);
   }
-  // torn clouds high up, drawn out by the wind
-  if (skAmt.y > 0.01 && up > 0.015) {
-    vec2 p = d.xz / (up + 0.13) * 0.105 + vec2(skT * 0.0012, skT * 0.0005); float n = texture2D(skN, p).r * 0.6 + texture2D(skN, p * vec2(2.7, 3.4) + 0.3).r * 0.28 + texture2D(skN, p * 8.0).b * 0.14, m = texture2D(skN, (p + skSunV.xz * 0.012) * vec2(1.0)).r * 0.6 + texture2D(skN, (p + skSunV.xz * 0.012) * vec2(2.7, 3.4) + 0.3).r * 0.42;
-    float a = smoothstep(0.66 - 0.24 * skAmt.y, 0.80 - 0.16 * skAmt.y, n) * smoothstep(0.02, 0.16, up), l = clamp(0.62 + (n - m) * 5.0, 0.0, 1.0);
-    c = mix(c, mix(skSh, skLit, l) + skSunC * s8 * 0.5 * (1.0 - a) + coL * (0.35 + 0.9 * l) * (1.3 - 0.6 * a), a * 0.92 * (1.0 - 0.7 * open));
-  }
-  // the deck: heavy flat-bottomed clouds that come over us, dark underneath, lit along the edge that faces the light
-  if (skDk > 0.01 && up > 0.02) {
-    vec2 p = d.xz / (up + 0.10) * 0.052 + vec2(skT * 0.0021, skT * 0.0009), g = normalize(skSunV.xz + 1e-3) * 0.016; if (skCo.x > 0.01) g = mix(g, normalize(vec2(cos(skCh.x), sin(skCh.x))) * 0.016, skCo.x);
-    float n = texture2D(skN, p).r * 0.62 + texture2D(skN, p * 2.6 + 0.4).g * 0.26 + texture2D(skN, p * 6.3).g * 0.12 + (texture2D(skN, p * 17.0).g - 0.4) * 0.07, m = texture2D(skN, p + g).r * 0.62 + texture2D(skN, (p + g) * 2.6 + 0.4).g * 0.26 + texture2D(skN, (p + g) * 6.3).g * 0.12 + (texture2D(skN, (p + g) * 17.0).g - 0.4) * 0.07, k0 = 0.62 - 0.22 * skDk;
-    float a = smoothstep(k0, k0 + 0.028, n) * smoothstep(0.03, 0.13, up), thick = smoothstep(k0 + 0.01, k0 + 0.20, n), l = clamp(0.35 + (n - m) * 7.0, 0.0, 1.0) * (1.0 - 0.6 * thick);
-    vec3 k = mix(skSh * mix(1.0, 0.62, thick), skLit, l); k = mix(k, skHor, 0.45 * (1.0 - smoothstep(0.03, 0.22, up))); k += skSunC * s8 * 0.35 * (1.0 - thick) + coL * (0.10 + 1.1 * l + 0.5 * (1.0 - thick));
-    c = mix(c, k, a * 0.96 * (1.0 - 0.85 * open));
+  // torn clouds, over the whole sky: in clumps, cut out sharply, a lit side and a side in shade. Two sheets of them: small high
+  // ones, and the deck, larger and lower, that comes over us
+  for (int lay = 0; lay < 2; lay++) {
+    float cover = lay == 0 ? skAmt.y : skDk; if (cover < 0.01 || up < 0.012) continue;
+    vec2 p = lay == 0 ? d.xz / (up + 0.16) * 0.42 + vec2(skT * 0.0022, skT * 0.0009) : d.xz / (up + 0.12) * 0.22 + vec2(skT * 0.0030 + 0.31, skT * 0.0012);
+    vec2 g = normalize(skSunV.xz / (max(skSunV.y, 0.0) + 0.16) - d.xz / (up + 0.16) + 1e-3); if (skCo.x > 0.01) g = mix(g, normalize(vec2(cos(skCh.x), sin(skCh.x)) / (skCh.y + 0.16) - d.xz / (up + 0.16) + 1e-3), skCo.x);
+    float n = skTorn(p, cover, sharp), a = smoothstep(0.0, 0.055, n) * smoothstep(0.012, 0.10, up); if (a < 0.004) continue;
+    float far = 1.0 - smoothstep(0.05, 0.30, up), n1 = skTorn(p + g * 0.028, cover, sharp), n2 = skTorn(p + g * 0.10, cover, 0.0), thick = smoothstep(0.04, 0.34, n);
+    float k0 = 0.60 + (n - n1) * 4.6 + (n - n2) * 1.7 - 0.62 * thick, l = 0.40 * smoothstep(0.10, 0.80, k0) + 0.34 * smoothstep(0.40, 0.52, k0) + 0.26 * smoothstep(0.66, 0.80, k0);
+    vec3 k = mix(skSh * (1.0 - 0.18 * thick), skLit, l); k = mix(k, skHor, 0.40 * far); float edge = 1.0 - smoothstep(0.0, 0.16, n);
+    k += skSunC * s8 * (0.15 + 0.55 * edge) * skAmt.w + coL * (0.16 + 0.75 * l + 0.5 * edge);
+    c = mix(c, k, a * (0.97 - 0.30 * edge) * (1.0 - 0.75 * open));
   }
   // heaps along the horizon: a lit side, a side in shade, and between them an edge one can see
   if (skAmt.x > 0.01) {
     float az = atan(d.z, d.x); vec2 q = vec2(az / 3.14159 + (skT - 420.0) * 0.00020, d.y / (0.60 * (0.25 + 0.75 * skAmt.x))); vec2 wob = vec2(texture2D(skN, q * vec2(26.0, 7.0)).b, texture2D(skN, q * vec2(26.0, 7.0) + 0.37).b) - 0.5; q += wob * vec2(0.0022, 0.012);
-    if (q.y > -0.02 && q.y < 0.999) { vec4 h = texture2D(skP, vec2(q.x, max(q.y, 0.0))); vec2 n = (h.rg - 0.5) / 0.45, fq = q * vec2(11.0, 3.4); float puff = texture2D(skN, fq).g * 0.5 + texture2D(skN, fq * 2.7 + 0.2).g * 0.3 + texture2D(skN, fq * 6.1 + 0.6).b * 0.2 - 0.45; float a = smoothstep(0.30, 0.62, h.a + puff * 1.1 * (1.0 - smoothstep(0.90, 1.0, h.a))) * smoothstep(-0.01, 0.03, d.y);
+    if (q.y > -0.02 && q.y < 0.999) { vec4 h = texture2D(skP, vec2(q.x, max(q.y, 0.0))); vec2 n = (h.rg - 0.5) / 0.45, fq = q * vec2(11.0, 3.4); float puff = (texture2D(skT2, fq * 0.62).g - 0.55) * 0.62 + (texture2D(skT2, fq * 1.9 + 0.2).g - 0.55) * 0.40 + 0.04; float a = smoothstep(0.30, 0.62, h.a + puff * 1.1 * (1.0 - smoothstep(0.90, 1.0, h.a))) * smoothstep(-0.01, 0.03, d.y);
       if (a > 0.004) { float da = atan(skSunV.z, skSunV.x) - az; da = mod(da + 3.14159, 6.2832) - 3.14159; float dir = clamp(da * 2.2, -1.0, 1.0), k0 = n.x * dir * 0.75 + n.y * 0.85 + 0.12 + 0.9 * puff, l = 0.45 * smoothstep(-0.45, 0.85, k0) + 0.30 * smoothstep(-0.02, 0.10, k0) + 0.25 * smoothstep(0.34, 0.46, k0);
         float cz = 0.0; if (skCo.x > 0.01) { float de = skCh.x - az; cz = max(0.0, n.x * clamp(de * 3.0, -1.0, 1.0) * 0.9 + n.y * 0.35 + 0.05); }
-        float rim = (1.0 - smoothstep(0.5, 1.0, h.a)) * (0.25 + 0.9 * s2); vec3 hs = mix(skSh, skLit * vec3(0.74, 0.60, 0.72), 0.7 * smoothstep(0.08, 0.35, skLit.r - skLit.b)), k = mix(hs * (0.86 + 0.22 * n.y), skLit, l); k = mix(k, skHor, 0.72 * (1.0 - smoothstep(0.0, 0.42, q.y))); k += skSunC * rim * 0.6 + vec3(0.42, 0.74, 1.35) * skCo.x * cz * exp(-abs(d.y - skCh.y) * 3.0) * 0.45 + coL * 0.12;
+        float rim = (1.0 - smoothstep(0.5, 1.0, h.a)) * (0.04 + 0.9 * s2); vec3 hs = mix(skSh, skLit * vec3(0.74, 0.60, 0.72), 0.7 * smoothstep(0.08, 0.35, skLit.r - skLit.b)), k = mix(hs * (0.86 + 0.22 * n.y), skLit, l); k = mix(k, skHor, 0.72 * (1.0 - smoothstep(0.0, 0.42, q.y))); k += skSunC * rim * 0.6 + vec3(0.42, 0.74, 1.35) * skCo.x * cz * exp(-abs(d.y - skCh.y) * 3.0) * 0.45 + coL * 0.12;
         c = mix(c, k, a * 0.98); } }
   }
-  c += skSunC * skAmt.w * (1.6 * smoothstep(0.9993, 0.9997, sun) + 0.5 * pow(sun, 420.0)) * 3.0;
+  c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) c += skPillar(d);
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
 }`;
@@ -134,7 +174,7 @@ export class FilmSky {
     m.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: skyUniforms(), vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 d;' + SKY_GLSL + 'void main() { gl_FragColor = vec4(skyCol(normalize(d), 1.0), 1.0); }' });
     // the sun in the lens: a row of soft spots across the picture, only while the sun is in it
     const g = this.flare = new THREE.Group(); g.userData.keep = true; g.frustumCulled = false; this.spots = [];
-    for (const [k, s, c, o] of [[0, 0.62, 0xffe2b0, 0.55], [0, 1.7, 0xffb070, 0.2], [0.42, 0.10, 0x9fe8c8, 0.20], [0.62, 0.05, 0xffd0a0, 0.3], [0.8, 0.16, 0x8fb8ff, 0.15], [1.25, 0.09, 0xffa0c0, 0.22], [1.5, 0.26, 0x9fd8ff, 0.13], [1.85, 0.13, 0xffe0a0, 0.16]]) {
+    for (const [k, s, c, o] of [[0, 0.42, 0xffe2b0, 0.42], [0, 1.5, 0xffb070, 0.10], [0.42, 0.10, 0x9fe8c8, 0.20], [0.62, 0.05, 0xffd0a0, 0.3], [0.8, 0.16, 0x8fb8ff, 0.15], [1.25, 0.09, 0xffa0c0, 0.22], [1.5, 0.26, 0x9fd8ff, 0.13], [1.85, 0.13, 0xffe0a0, 0.16]]) {
       const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: k ? discTex() : glowTex(), color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false })); p.renderOrder = 40; p.frustumCulled = false; g.add(p); this.spots.push([p, k, s, o]); }
     W.scene.add(g); this.k = 0; const v = new THREE.Vector3(), q = new THREE.Vector3();
     W.before((r, cam) => {
@@ -146,7 +186,7 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
-    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.deck.value = m('deck'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
+    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.deck.value = m('deck'); SKY.column.value = m('column'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });
@@ -183,14 +223,14 @@ export function cloudSea(size = 640, { step = 5.5, high = 9, y0 = 0, hole = [0, 
     fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
       varying vec3 vW; varying float vH; uniform float cH;` + SKY_GLSL + `
-      float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16 + texture2D(skN, p * 7.7).g * 0.05; }
+      float H(vec2 p) { p = p * 0.0042 + vec2(skT * 0.0011, 0.0); return texture2D(skN, p).g * 0.55 + texture2D(skN, p * 0.41 + 0.2).a * 0.6 + texture2D(skN, p * 2.9).g * 0.16 + texture2D(skT2, p * 3.1).g * 0.10 + texture2D(skT2, p * 9.7).g * 0.05 - 0.06; }
       void main() {
         #include <clipping_planes_fragment>
         float far = length(vW - cameraPosition), h = H(vW.xz); vec2 s = normalize(skSunV.xz + 1e-4); float a = H(vW.xz + s * 3.2), b = H(vW.xz + s * 11.0);
         float l = clamp(0.42 + (h - a) * 3.4 + (h - b) * 2.0, 0.0, 1.0), top = smoothstep(0.35, 0.85, h);
         vec3 v = normalize(vW - cameraPosition); float back = pow(max(dot(v, normalize(vec3(skSunV.x, -0.12, skSunV.z))), 0.0), 6.0);
-        vec3 c = mix(skSh * 0.92, skLit, l * (0.45 + 0.55 * top)); c += skSunC * back * (0.12 + 0.5 * l) * skAmt.w; c = mix(skSh * 0.7, c, smoothstep(0.12, 0.5, h));
-        gl_FragColor = vec4(mix(c, skHor + skSunC * back * 0.12, smoothstep(60.0, 330.0, far)), 1.0); }` });
+        vec3 c = mix(skSh * 0.92, skLit, l * (0.45 + 0.55 * top)); c += skSunC * back * (0.16 + 0.75 * l) * skAmt.w; c = mix(skSh * 0.7, c, smoothstep(0.12, 0.5, h));
+        gl_FragColor = vec4(mix(c, skHor + skSunC * back * 0.12, smoothstep(60.0, 330.0, far)) + skPillar(v), 1.0); }` });
   const o = new THREE.Mesh(g, m); o.name = 'cloud sea'; o.position.y = y0; o.frustumCulled = false; return o;
 }
 // light that falls in broad beams from gaps in the cloud: a few leaning sheets, brightest at the top. dir: where the sun is

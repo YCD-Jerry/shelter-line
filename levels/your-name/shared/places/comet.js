@@ -1,10 +1,13 @@
 // The comet, and what it does.
 //
-//   comet(W, { come, split, hit, gone, head: [0.66, 0.265], drift: 0.57 })
+//   comet(W, { come, split, hit, gone, head: [0.50, 0.30], drift: [-0.06, -0.03], dir: [0.62, 0.78], size: 1 })
 //     come   the beat it is first seen     split  it comes apart, and the red piece starts down (leave out: it stays whole)
 //     hit    the piece strikes             gone   what is left of it fades (leave out: it stays to the end of the place)
-//     head   where its head stands: radians round from +x toward +z (0.79 is the middle of the picture), and up; it drifts
-//            `drift` radians to the right between come and hit. The tail lies to the left behind it
+//     head   where its head stands: radians round from +x toward +z (0.79 is the middle of the picture, more is further right),
+//            and up. drift: how far it goes in that time, to the right and up (it goes the way its head points)
+//     dir    which way the tail goes from the head, right and up; it bows over to the right (or left, if it goes left)
+//     size   1 fills the sky, 0.25 is the thin small one beside the moon
+//   moon(W, { come, gone, head: [az, el], size })    a moon a few days old
 //   Any sky with a film in its light shows it (all in lights.js do), and water, glass and clouds take its light.
 //
 //   yield* drown(W, b0, b1, { hit, town })        what the piece does to the town: it comes down into the lake, the water gets
@@ -20,19 +23,28 @@ import { motes } from './air.js';
 import { HOMES } from './town.js';
 
 const AWAY = 1.06;                                              // so many steps before the hit the sky lets go of the piece
-export function comet(W, { come, split = 1e9, hit = 1e9, gone = 1e9, head = [0.66, 0.265], drift = 0.57 } = {}) {
-  const off = hit - AWAY * K, span = (Math.min(hit, gone, come + 20 * K) - AWAY * K) - come, end = gone + 1.1 * K; const own1 = held({ on: false });
+const HEAD = [0.50, 0.30], DRIFT = [-0.06, -0.03];
+// where the piece stands when the sky lets go of it: the same sum as in skies.js (skComet)
+const pieceAt = (head, drift, y = 1, z = 1) => [head[0] + drift[0] + (0.085 * y + 0.10 * z) / Math.cos(head[1]), head[1] + drift[1] - 0.012 * y - 0.13 * z - 0.12 * z * z];
+export function comet(W, { come, split = 1e9, hit = 1e9, gone = 1e9, head = HEAD, drift = DRIFT, dir = [0.62, 0.78], size = 1 } = {}) {
+  if (typeof drift === 'number') drift = [drift, 0];
+  const off = hit - AWAY * K, span = (Math.min(hit, gone, come + 20 * K) - AWAY * K) - come, end = gone + 1.1 * K, l = size / Math.hypot(...dir); const own1 = held({ on: false });
   W.each((b) => { const c = SKY.comet.value; if (b < come - 0.2 * K || b > end) { if (own1.on) { own1.on = false; c.set(0, 0, 0, 1); } return; } own1.on = true;
-    const S = smooth((b - split) / (3 * K)), F = clamp((b - split - 3.5 * K) / Math.max(0.1, off - split - 3.5 * K)), go = clamp((b - come) / span, 0, 1.3);
-    c.set(smooth((b - come) / (1.5 * K)) * (1 - smooth((b - gone) / (1.1 * K))), S * (1 - smooth((b - off) / 0.04)), 0.6 * F * F, 1.5 + 0.5 * smooth((b - come - 1.3 * K) / (10 * K))); SKY.cHead.value.set(head[0] + drift * go, head[1] - 0.015 * go); SKY.cDir.value.set(-0.99, 0.12); });
+    const S = smooth((b - split) / (3 * K)), F = clamp((b - split - 1.5 * K) / Math.max(0.1, off - split - 1.5 * K)), go = clamp((b - come) / span, 0, 1.3);
+    c.set(smooth((b - come) / (1.5 * K)) * (1 - smooth((b - gone) / (1.1 * K))), S * (1 - smooth((b - off) / 0.04)), F * (0.35 + 0.65 * F), 1.7 + 0.9 * smooth((b - come) / (10 * K))); SKY.cHead.value.set(head[0] + drift[0] * go, head[1] + drift[1] * go); SKY.cDir.value.set(dir[0] * l, dir[1] * l); });
+}
+export function moon(W, { come = -1e9, gone = 1e9, head = [1.15, 0.24], size = 0.022 } = {}) {
+  const st = held({ on: false });
+  W.each((b) => { const m = SKY.moon.value; if (b < come || b > gone + 1.5 * K) { if (st.on) { st.on = false; m.w = 0; } return; } st.on = true; m.set(head[0], head[1], size, smooth((b - come) / (1.5 * K)) * (1 - smooth((b - gone) / (1.5 * K)))); });
 }
 
 const placeOf = (o) => { while (o && o.userData.place === undefined) o = o.parent; return o ? o.userData.place : -1; };
 // (laid out on a clock whose hit is at 156)
-export function* drown(world, b0, b1, { hit, town, head = [0.66, 0.265], drift = 0.57 }) {
-  const O = own(world, b0, b1, 156 - (hit - b0) / K), { W } = O, L0 = midline(b0, b1, { w: 4 }), L = { bank: (b, r) => L0.bank(O.t(b), r) }, { K: C0, wat: lake, RL } = town, OUT = town.OUT.map(([b, ...q]) => [O.u(b), ...q]), AZ = head[0] + drift + 0.135;
+export function* drown(world, b0, b1, { hit, town, head = HEAD, drift = DRIFT }) {
+  if (typeof drift === 'number') drift = [drift, 0];
+  const O = own(world, b0, b1, 156 - (hit - b0) / K), { W } = O, L0 = midline(b0, b1, { w: 4 }), L = { bank: (b, r) => L0.bank(O.t(b), r) }, { K: C0, wat: lake, RL } = town, OUT = town.OUT.map(([b, ...q]) => [O.u(b), ...q]), [AZ, EL] = pieceAt(head, drift);
   // its last stretch is not in the sky any more: a streak that comes down over the hills into the water
-  const c1 = L.bank(154, -4), top = new THREE.Vector3(c1.x + Math.cos(AZ) * 230, 14 + 230 * Math.tan(0.14), c1.z + Math.sin(AZ) * 230)       // (where the sky let go of it: sky.js, at 154.94)
+  const c1 = L.bank(154, -4), top = new THREE.Vector3(c1.x + Math.cos(AZ) * 230, 14 + 230 * Math.tan(EL), c1.z + Math.sin(AZ) * 230)       // (where the sky let go of it: sky.js, at 154.94)
     , low = new THREE.Vector3(C0.x, -10, C0.z), D = low.clone().sub(top), sg = new THREE.CylinderGeometry(4.2, 0.6, 1, 14, 1, true).translate(0, 0.5, 0), streak = mesh(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float h; void main() { h = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying float h; void main() { float k = pow(1.0 - h, 1.8); gl_FragColor = vec4(mix(vec3(2.4, 0.42, 0.16), vec3(3.2, 2.1, 1.3), k * k) * k, k); }' }), 0, 0, 0, false); streak.name = 'the piece that falls'; streak.frustumCulled = false; streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().negate().normalize()); W.add(streak, 0, 0); streak.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().negate().normalize());
   const core = glow(0xffa070, 46, 1); core.name = 'the piece that falls'; core.material.fog = false; W.add(core, 0, 0); W.each((b) => { const t = (b - 154.94) / 1.06, on = t > 0 && t < 1.02; streak.visible = core.visible = on; if (!on) return; const e = t * t * 0.55 + t * 0.45; core.position.copy(top).addScaledVector(D, e); streak.position.copy(core.position); streak.scale.set(1, D.length() * Math.min(0.75, e + 0.36), 1); });
   // ---- 156: it falls. Light over the water, a ring that runs across the lake, a pillar; no tap, no drum
