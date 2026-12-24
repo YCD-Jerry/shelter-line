@@ -21,6 +21,9 @@ const CITYDAWN = { ...CITYDUSK, exposure: 1.1, sun: { colour: 0xffb48c, k: 2.2, 
 // over the footbridge: the sun goes down in front of us, at the end of the avenue; above it is night already
 const BRIDGEDUSK = { ...CITYDUSK, exposure: 1.12, sun: { colour: 0xff9a62, k: 3.0, line: 3.2, x: -20, z: 26, y: 9 }, sky: 0x7884b8, film: { ...CITYDUSK.film, zen: 0x22385e, mid: 0x5c6c9c, hor: 0xffa66e, lit: 0xf09a88, sh: 0x4c5680, squeeze: 2.0, sunE: 0.05, disc: 1, cum: 0.3, high: 0.55, star: 0.6, flare: 0.5, column: 0.3 } };
 const NOON = { ...MORNING, con: 1.42, exposure: 1.02, sat: 1.06, sun: { colour: 0xfff6e0, k: 4.2, x: 20, z: 24, y: 26 }, ground: 0x6f9a50, air: 0xdcf0fb, film: { ...MORNING.film, zen: 0x1f62c4, mid: 0x58a2ea, cum: 1.0, high: 0.35, sunE: 0.45, flare: 0.5 } };
+// a big crossing on a summer afternoon, the sun behind our left shoulder: whole fronts of houses stand in warm light, the shade of
+// others is cut across the road, and in front of us the sky is at its deepest, with a heaped white cloud over the hill
+export const CROSSING = { con: 1.16, sun: { colour: 0xffdfb0, k: 5.8, x: 7, z: -33, y: 27 }, sky: 0xaabce4, ground: 0xb09a8c, hemi: 0.92, air: 0xb4d4f2, top: 0x3f86dc, exposure: 1.02, bloom: 0.42, aces: 0.4, sat: 1.12, fog: [150, 900], film: { zen: 0x1552b8, mid: 0x4a9aec, hor: 0xb6dcf6, lit: 0xfffaf0, litK: 1.2, sh: 0x86a8dc, sunC: 0xfff0cc, sunE: 0.45, cum: 0.8, heapAt: 0.325, heapWide: 2, high: 0.36, flare: 0 } };
 const CAVE = { con: 1.12, sun: { colour: 0x9cc4e0, k: 1.9, line: 3, x: 16, z: 30, y: 30 }, sky: 0x5a7296, ground: 0x4a4038, hemi: 0.55, air: 0x10151f, top: 0x0a1020, exposure: 1.1, bloom: 0.75, aces: 0.4, sat: 1.08, fog: [22, 80], film: { zen: 0x05070e, mid: 0x0a0e1a, hor: 0x121a2a, lit: 0x2a5a80, sh: 0x0c1830, sunC: 0x000000, cum: 0, high: 0, star: 0, disc: 0 } };
 const FALL = { ...CAVE, air: 0x120f2c, sky: 0x6a70b8, hemi: 0.7, fog: [40, 160], film: { ...CAVE.film, zen: 0x070616, mid: 0x120f34, hor: 0x33245e, star: 1 } };
 // falling out of it: the dark goes violet, then rose, before there is a hill again
@@ -45,6 +48,7 @@ export const light = {
   room: [ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }],                // her room, the sun just over the hill
   morning: [MORNING, { ...DAY, cloudAt: [3.1, 2.2] }], flight: [FLIGHT, DAY], noon: [NOON, { ...DAY, cloud: 0.8 }],
   exit: [{ ...NOON, sun: { colour: 0xfff2d6, k: 4.4, x: 36, z: -4, y: 30 }, sat: 1.1 }, { ...DAY, cloud: 0.55 }],        // washed by the rain, the sun over our shoulder: the front of the stations in the last chapter
+  crossing: [CROSSING, { ...DAY, shade: [0.90, 0.88, 1.04], shadeK: 0.8, lift: 0.22, cloud: 0.0, rim: [1, 0.95, 0.85], rimK: 0.5, leak: 0.05, pool: 0.12 }],
   mist: [MIST, { ...SHADE, shade: [0.72, 0.92, 1.04], rim: [0.86, 1, 1], rimK: 0.5, pool: 0.3, wind: 0.6 }],         // rain in the hills
   cave: [CAVE, DARK], fall: [FALL, DARK], waking: [WAKING, DARK],                          // in the rock, out of time, and out again
   cityDawn: [CITYDAWN, { ...DUSK, shade: [0.80, 0.86, 1.12] }], bridgeDusk: [BRIDGEDUSK, { ...DUSK, shade: [0.80, 0.82, 1.10] }], bridgeSnow: [{ ...WINTER, fog: [150, 700], sun: { ...WINTER.sun, x: -12, z: 32 }, film: { ...WINTER.film, zen: 0x8a9cb8, mid: 0xb4c0d0, hor: 0xe8e8ea, cum: 0.2, high: 0.9, deck: 0.5 } }, { ...DAY, cloud: 0.1, pool: 0.2, leak: 0.04 }],

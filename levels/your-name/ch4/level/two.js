@@ -2,7 +2,8 @@
 // They are grown up now: he in his grey suit, looking for work; she in a pale coat, and in spring in a cardigan.
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
-import { midline } from 'places/land.js';
+import { PI } from 'places/land.js';
+import { posAt } from 'engine/path.js';
 
 const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back', look = 'adult') => mitsuha({ look, pose });
 // somebody who runs along with the line, on its far side: `lead` metres ahead of it
@@ -25,18 +26,16 @@ export const TWO = {
   trains: (W, T) => {
     T.near(mitsuha({ look: 'adult', pose: 'stand', face: 'wide' })); stand(W, him('reach'), { b: 164.3, x: 0.13, head: 0.20, foot: 1.6, face: -24 });
   },
-  // the stairs. Each comes running beside the line that is theirs, she with the red one, he from the left with the blue one; they pass
-  // each other at the foot, he goes on up the steps, she stops; and then, both at once, they turn round and hold out a hand. We have
-  // gone round to the side by then: the low sun stands between them (stop + 9)
+  // the stairs. She comes down them, he goes up; they pass each other and do not look. He stops first, up there; she is down already.
+  // He turns and calls; and then we see her face. Measured from where the line stops: l to the left, i into the picture
   stairs: (W, B0, stop, hill) => {
-    const L = midline(B0, stop, { w: 2 }), turn = stop + 7, RISE = 0.40 / 0.62, on = (into) => Math.max(0, Math.min(hill.HT, into * RISE)), o0 = hill.up(0, 0), into = (x, z) => ((x - o0.x) + (z - o0.z)) * Math.SQRT1_2, ground = (x, z) => { const u = into(x, z); return u > 0 ? Math.ceil(u / 0.62) * 0.40 : 0; };
-    const at = { b: stop + 15 }, hers = stand(W, her('reach'), { ...at, x: 0.25, head: 0.38, foot: 0.90, face: 'right' }), his = stand(W, him('reach'), { ...at, x: 0.655, head: 0.25, foot: 0.80, face: 'left', ground });
-    // way: [beat, x, z], ...; then `wait`, the back to the other, until `turn`
-    const act = (who, end, way) => { const s = end.scale.x, away = end.rotation.y + Math.PI, [run, wait] = ['run', 'back'].map(p => { const o = who(p); o.scale.setScalar(s); return W.add(o, way[0][1], way[0][2]); }), last = way[way.length - 1]; wait.position.copy(end.position); wait.rotation.y = away;
-      W.each((b) => { const go = b > way[0][0] && b < last[0]; run.visible = go; wait.visible = b >= last[0] && b < turn; end.visible = b >= turn; if (!go) return; let i = 1; while (b > way[i][0]) i++; const [b0, x0, z0] = way[i - 1], [b1, x1, z1] = way[i], k = (b - b0) / (b1 - b0), x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k; run.position.set(x, ground(x, z), z); run.rotation.y = Math.atan2(x1 - x0, z1 - z0); run.userData.step(b * 2); }); };
-    const a = L.bank(stop - 7.5, -8.8), c = L.bank(stop - 1.5, -44), p = hers.position, q = his.position;
-    act(her, hers, [[stop - 7.5, a.x, a.z], [stop + 1, p.x, p.z]]); act(him, his, [[stop - 4.5, c.x, c.z], [stop + 4, q.x, q.z]]);
-    // where the hand is that each holds out
-    const hand = (o, f, y) => { const s = o.scale.x, t = o.rotation.y; return [o.position.x + Math.sin(t) * f * s, o.position.y + y * s, o.position.z + Math.cos(t) * f * s]; }; return { hers: hand(hers, 0.43, 1.06), his: hand(his, 0.47, 1.20) };
+    const s0 = posAt(stop), FL = 1.79, FI = 7.35, at = (l, i) => ({ x: s0.x + (i + l) * Math.SQRT1_2, z: s0.z + (i - l) * Math.SQRT1_2 }), ground = (i) => i > FI ? Math.min(hill.HT, Math.ceil((i - FI) / 0.62) * 0.40) : 0, UP = PI / 4, S = 2.4;
+    const cast = (list) => list.map((o) => { o.scale.setScalar(S); return W.add(o, s0.x, s0.z); });
+    // way: [[beat, l, i], ...], then they stand; from `turn` on they look round by `by`
+    const act = ([run, wait, end], way, turn, look, by, face) => { const z = way[way.length - 1]; W.each((b) => { let n = 1; while (n < way.length - 1 && b > way[n][0]) n++; const [b0, l0, i0] = way[n - 1], [b1, l1, i1] = way[n], k = Math.max(0, Math.min(1, (b - b0) / (b1 - b0))), l = l0 + (l1 - l0) * k, i = i0 + (i1 - i0) * k, q = at(l, i), y = ground(i), go = b < z[0], t = Math.max(0, Math.min(1, (b - turn) / 1.4)), e = t * t * (3 - 2 * t);
+      run.visible = go && b > way[0][0]; wait.visible = !go && b < turn; end.visible = !go && b >= turn; for (const o of [run, wait, end]) o.position.set(q.x, y, q.z); run.rotation.y = UP + Math.atan2(l1 - l0, i1 - i0); if (go) run.userData.step(b * 1.6); wait.rotation.y = look; end.rotation.y = look + by * e; face(end, b); }); };
+    act(cast([him('run'), him('back'), taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] })]), [[stop - 6, FL + 14, 1], [stop - 1.2, FL - 1.4, FI - 0.7], [stop + 6.4, FL - 2.7, FI + 9.9]], stop + 8, UP, PI - 0.05, (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b));
+    act(cast([her('run'), mitsuha({ look: 'adult', pose: 'stand', face: 'calm' }), mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] })]), [[stop - 7, FL + 2.0, FI + 25.8], [stop + 6.2, FL + 1.9, FI - 0.75]], stop + 9.4, UP + PI, 0.85, (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b));
+    const h = at(FL + 1.35, FI - 0.65), q = at(FL - 2.6, FI + 8.8); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 9.9) + 1.2 * S, q.z], across: [Math.SQRT1_2, -Math.SQRT1_2] };
   },
 };
