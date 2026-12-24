@@ -21,4 +21,5 @@ if __name__ == '__main__':
     for q in sorted(taps, key=lambda q: q['t']):
         s = second(cut, q['t'])
         if s is not None: out.append({**q, 's': round(s, 4), 'beat': round(beat(cut, s), 3)})
+    out.sort(key=lambda q: q['s'])                                  # (a piece from later in the video may come first in the cut)
     json.dump(out, open(sys.argv[3], 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print(f'{len(out)} taps kept, {len(taps) - len(out)} were in what is cut away')
