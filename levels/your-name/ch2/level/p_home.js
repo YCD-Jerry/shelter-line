@@ -41,7 +41,7 @@ export function* home(W, b0, b1, { stand = null, look = null, rooms = [], seed =
   // ---- the floor: mats, a veranda of worn boards along the garden, the next rooms beyond the painted doors
   strip(LEFT - 0.1, RIGHT + 0.1, 0, groundMat(lay(TATAMI, 1.3), { colour: 0xd2c594, name: 'mats' }), 'floor'); strip(LEFT - 9, LEFT - 0.1, -0.03, groundMat(lay(TATAMI, 1.3), { colour: 0xb0a47c, name: 'mats' }), 'next room');
   { const c = L.bank(b0, RIGHT), k = new Kit(5), S = steps(3); S.forEach(([b], i) => { for (let j = 0; j < 5; j++) { const q = L.bank(b, RIGHT + 0.5 + j * 0.62); k.add(box(0.58, 0.2, 3.06, 0.02), [0xa87a4e, 0x9a6d43, 0xb58658][(i + j) % 3], WOOD, q.x - c.x, -0.08, q.z - c.z, { ry: q.ry }); } const q = L.bank(b, RIGHT + 3.2); if (i % 2) k.add(box(0.26, 1.2, 0.26, 0.02), DARK, WOOD, q.x - c.x, -0.75, q.z - c.z, { ry: q.ry }); }); const o = craft(k.geo(0.05)); o.name = 'veranda'; W.add(o, c.x, c.z); } yield;
-  way(W, b0 - 0.5, b1 + 1, { kind: 'boards', tint: 0x9c6a44, glow: 0.24 });
+  way(W, b0 - 0.5, b1 + 1, { kind: 'boards', tint: 0x9c6a44, glow: 0.24, inlay: false });
 
   // a bay of wall stays out only where the camera would stand in it, or where it would come between the camera and the way
   // (world.js clear also keeps walls out from in front of the camera: right for a street, wrong for a house one is inside of)
