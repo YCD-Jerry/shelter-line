@@ -19,31 +19,34 @@ export const LEVEL = {
   hero: { wide: { p: [2.3, 3.7, -7.9], t: [2.0, 3.0, 7.6], fov: 46 }, tall: { p: [1.7, 4.0, -8.1], t: [1.6, 3.0, 7.6], fov: 64 } },
 };
 
-// Where the camera stands (engine/camera.js). One steady view to a place, chosen so that the way is read; it goes over to
-// the next while the place changes. Only five times does it move for the story, where hardly anything is tapped: marked !
+// Where the camera stands (engine/camera.js): sky says how far down the horizon lies. Low, so that the sky is in every
+// picture; every place looks another way, so that what it is there for (a lake, a tree, the sun, the comet) stands in it.
+// It goes over to the next while the place changes; where hardly anything is tapped it moves for the story: marked !
 export const VIEWS = [
-  { b: 0, turn: 8, tall: 1, tilt: -12, tallTilt: -24, far: 1.14, look: 2.4, fov: 6 },
-  { b: 18, turn: 6, tall: 2, tilt: -10, far: 1.18, look: 2.4, fov: 6, ease: 5 },
-  { b: 33, turn: 0, tilt: -10, far: 1.18, look: 2.4, fov: 6, ease: 3 },
-  { b: 37.8, turn: -17, tall: -12, tilt: -6, tallTilt: -10, far: 2.1, look: 6.8, fov: 12, ease: 2.2 },          // ! the lake under the mist: the eyes go up from the path
-  { b: 42, turn: 0, tilt: -10, far: 1.18, look: 2.6, fov: 6, ease: 3 },
-  { b: 53.4, turn: -3, tilt: -31, far: 1.0, look: 6.3, fov: -7, ease: 1.7 },          // ! nobody taps: up to the footbridge, and the day is over
-  { b: 55.1, turn: 0, tilt: -10, far: 1.18, look: 2.6, fov: 6, ease: 1.5 },
-  { b: 62, turn: 0, tilt: -9, far: 1.16, look: 2.4, fov: 5, ease: 4 },
-  { b: 73, turn: 2, tilt: -12, far: 1.6, look: 4.8, fov: 13, ease: 3.2 },            // ! the crater opens
-  { b: 82, turn: 0, tilt: -10, far: 1.26, look: 3.0, fov: 8, ease: 6 },
-  { b: 91, turn: 2, tilt: -8, far: 1.06, look: 1.8, fov: 4, ease: 4 },
-  { b: 106, turn: 0, tilt: -11, far: 1.22, look: 3.0, fov: 7, ease: 4 },
-  { b: 122, turn: 0, tilt: -22, far: 1.3, look: 6.4, fov: 13, ease: 4 },             // ! the sun, and somebody coming out of it
-  { b: 135.6, turn: 0, tilt: 2, far: 1.75, look: 0, fov: 8, ease: 2 },               // ! dark, and nobody: seen from far off
-  { b: 143, turn: 6, tall: 2, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 5 },
-  { b: 157.9, turn: -3, tall: -3, tilt: -28, tallTilt: -34, far: 1.3, look: 11.5, fov: 18, ease: 2.4 },// ! up, to the comet
-  { b: 162.6, turn: 0, tilt: -17, far: 1.24, look: 5.6, fov: 14, ease: 3.2 },
-  { b: 178.6, turn: 0, tilt: -12, far: 1.0, look: 2.4, fov: 6, ease: 3.4 },
-  { b: 182.6, turn: -4, tilt: -14, far: 1.02, look: 2.6, fov: 6, ease: 3 },
-  // the passage after the song
-  { b: 187.4, turn: -14, tall: -6, tilt: -19, far: 1.7, look: 4.6, fov: 12, ease: 4.4 },
-  { b: 193.4, turn: -11, tall: -6, tilt: -20, far: 2.1, look: 5.4, fov: 12, ease: 5 },
-  { b: 197.4, turn: -8, tilt: -13, far: 1.0, look: 2.6, fov: 6, ease: 3.4 },
-  { b: 203.6, turn: -8, tilt: -15, far: 0.92, look: 2.6, fov: 5, ease: 4.4 },
+  { b: 0, sky: 0.33, turn: -26, tall: -22, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10 },
+  { b: 7.5, sky: 0.33, turn: 2, tall: 0, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 5 },
+  { b: 17.6, sky: 0.33, turn: -10, tall: -5, far: 1.12, fov: 8, ease: 4 },
+  { b: 25, sky: 0.36, turn: 7, tall: 3, far: 1.12, fov: 8, ease: 5 },
+  { b: 33.6, sky: 0.42, turn: -14, tall: -10, far: 1.3, fov: 10, ease: 3 },
+  { b: 37.8, sky: 0.45, turn: -18, tall: -13, far: 1.9, fov: 12, ease: 2.6 },          // ! the lake under the mist
+  { b: 42, sky: 0.31, turn: 10, tall: 4, far: 1.1, fov: 8, ease: 3 },
+  { b: 53.4, sky: 0.5, turn: -3, far: 1.05, fov: 6, ease: 1.9 },          // ! nobody taps: up to the footbridge, and the day is over
+  { b: 56, sky: 0.36, turn: -8, tall: -3, far: 1.1, fov: 8, ease: 2.4 },
+  { b: 62, sky: 0.3, turn: 6, tall: 2, far: 1.1, fov: 8, ease: 4 },
+  { b: 73, sky: 0.36, turn: -4, far: 1.5, fov: 13, ease: 3.2 },            // ! the crater opens
+  { b: 82, sky: 0.32, turn: -9, tall: -4, far: 1.15, fov: 8, ease: 6 },
+  { b: 91, sky: 0.26, turn: 8, tall: 3, far: 1.02, fov: 6, ease: 4 },
+  { b: 106, sky: 0.34, turn: -12, tall: -5, far: 1.2, fov: 9, ease: 4 },
+  { b: 121, sky: 0.46, turn: 2, far: 1.25, fov: 12, ease: 5 },             // ! the sun, and somebody coming out of it
+  { b: 135.6, sky: 0.4, turn: 14, tall: 6, far: 1.6, fov: 10, ease: 3 },               // ! dark, and nobody
+  { b: 143, sky: 0.33, turn: -8, tall: -4, far: 1.15, fov: 8, ease: 5 },
+  { b: 152, sky: 0.38, turn: 4, tall: 2, far: 1.15, fov: 9, ease: 6 },
+  { b: 157.9, sky: 0.6, turn: -3, tall: -3, far: 1.3, fov: 16, ease: 2.4 },// ! up, to the comet
+  { b: 162.6, sky: 0.38, turn: 5, tall: 2, far: 1.15, fov: 11, ease: 3.2 },
+  { b: 172, sky: 0.33, turn: -4, far: 1.15, fov: 9, ease: 5 },
+  { b: 178.4, sky: 0.33, turn: -8, tall: -10, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 3 },
+  // the passage after the song: one more day, along one floor, to the door
+  { b: 184.4, sky: 0.36, turn: -38, tall: -40, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 5 },
+  { b: 189.4, sky: 0.42, turn: 12, tall: 22, far: 0.8, tallSky: 0.45, tallFar: 0.66, fov: 10, ease: 4.4 },          // ! she stands and looks over the lake
+  { b: 198.6, sky: 0.36, turn: -40, tall: -42, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 4.4 },
 ];
