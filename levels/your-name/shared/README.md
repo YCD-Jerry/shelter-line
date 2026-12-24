@@ -50,7 +50,11 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
 | `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`mid`（0.4），`wet`（0.26） | 雨后的两个车站口。千驮谷：高架铁路下的小站、浅色长站名牌、开过的黄带电车、两边的树。新宿南口：一整排绿色闸机、绿色站牌、上面是百货楼；旁边地面断开，十条铁轨从脚下通向尖顶高楼。每点一下开一扇闸门。配 `light.exit`，机位 `shot('front')`。还回 `{ at, len, X, face }` |
-| `shibuya.js` `shibuya` | `time: 'day' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。配 `light.noon` 或 `light.cityNight`，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }` |
+| `shibuya.js` `shibuya` | `time: 'day' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }` |
+| `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上。图在 `tex/*.webp`，**打包可玩版时要一起带上** |
+| `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
+| `streetkit.js` | | 日本街上的东西：`signal`、`lamp`、`guard`、`car`、`lorry`、`vending`、`boxes` |
+| `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |

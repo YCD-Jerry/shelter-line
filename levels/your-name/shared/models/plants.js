@@ -378,12 +378,12 @@ const shiver = (o, a = 0.03) => tween(0.6, k => { o.rotation.z = sin(k * PI * 3)
 const swell = (o, a = 0.1) => tween(0.4, k => { const s = sin(PI * k) * (1 - 0.4 * k); o.scale.set(1 + a * 0.6 * s, 1 + a * s, 1 + a * 0.6 * s); });
 function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)), l = lightShade(mesh(T.leaves, leaves)), g = holder(w, l); l.name = 'crown'; g.scale.setScalar(k); return { g, l }; }
 
-// a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance.
+// a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance; leaves: a list of other greens.
 // The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, other trees share it)
 export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o, r) => {
-  if (o.style === 'wild') { const H = o.height ?? 8.4, { g, l } = standing(wildTreeGeo(o.seed ?? 1, { far: o.far }), 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / 8.4); return { g, react: () => shiver(l) }; }
+  if (o.style === 'wild') { const H = o.height ?? 8.4, { g, l } = standing(wildTreeGeo(o.seed ?? 1, { far: o.far }), 0xa07a62, leafMat(o.leaves ?? GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / 8.4); return { g, react: () => shiver(l) }; }
   const H = o.height ?? 7, big = H > 9, h0 = big ? 12.6 : 8.4, style = o.style ?? (!big && r() < 0.4 ? 'tall' : 'round'), T = broadTreeGeo((o.seed ?? 1) + (big ? 20 : 0), { H: h0, spread: big ? 5.4 : 3.2, style, far: o.far });
-  const { g, l } = standing(T, 0xa07a62, leafMat(GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
+  const { g, l } = standing(T, 0xa07a62, leafMat(o.leaves ?? GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
 // a small tree for gardens and walls
 export const makeGardenTree = model('gardenTree', { colors: { leaf: [0x5c8a4c, 0x4e7c46, 0x6a9656, 0x7aa462], bark: 0xa07a62 }, tags: ['plant', 'outdoor'] }, (o) => {
   const H = o.height ?? 4.2, T = broadTreeGeo((o.seed ?? 1) + 60, { H: 4.6, spread: 1.7, style: 'tall' }), { g, l } = standing(T, 0xa07a62, leafMat([0x5c8a4c, 0x4e7c46, 0x6a9656, 0x7aa462], 'small', { seed: 4, wind: [0.05, 5] }), H / 4.6); return { g, react: () => shiver(l) }; });
