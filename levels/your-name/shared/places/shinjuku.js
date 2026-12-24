@@ -19,6 +19,7 @@ import { reflects } from '../engine/mirror.js';
 import { corners, ring, rng, clock, K, PI, TAU, lerp, clamp } from './land.js';
 import { curved, sign, frame, arrow, manholes } from './tokyoparts.js';
 import { towers, train, wires, stripes } from './city.js';
+import { docomo, tocho, mitsui, sompo } from './landmarks.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, WIDE, TALL, PLATE, BANNER, PLAIN, TILE, PANEL, SHOP, LED } from './cityskin.js';
@@ -50,13 +51,6 @@ function drumHouse(dark) {
   const g = new THREE.Group(), say = (text, a, b, y, h, r, bg, fg, p) => { const q = curved([[a, b, y, y + h]], r, 32); q.deleteAttribute('aN'); g.add(mesh(q, sign(text, 1024, Math.round(1024 * h / ((b - a) * r)), bg, fg, p), 0, 0, 0, false)); };
   say('ひかり坂ビジョン　　HIKARIZAKA VISION　　ひかり坂ビジョン', -half, half, y0 - 2.0, 1.4, R + 1.07, '#0b1422', '#ffd873', 0.55 + 0.75 * dark); say('ひかり坂会館', -0.40, 0.40, H - 0.55, 2.7, R + 0.47, '#f3f3ef', '#c8372d', 0.10 + 0.6 * dark);
   return { k, g, w: R * 1.86, d: R * 1.86, H: H + 2.5 };
-}
-
-// ---------------------------------------------------------------- the woven tower: a tall egg wrapped in white bands
-function wovenTower(h, w, night) {
-  const pts = []; for (let i = 0; i <= 26; i++) { const t = i / 26; pts.push(new THREE.Vector2(Math.max(0.02, w * Math.pow(Math.sin(PI * (0.19 + 0.81 * t)), 0.62)), t * h)); }
-  const tex = once('woven' + night, () => { const t = canvasTex(256, 256, (c) => { c.fillStyle = night ? '#1b2a44' : '#456a90'; c.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 16) { c.fillStyle = night ? (y % 48 ? '#24385a' : '#d9a868') : (y % 32 ? '#5f86ac' : '#3a5b7e'); c.fillRect(0, y, 256, 8); } c.strokeStyle = night ? '#8a96b4' : '#f4f6f8'; c.lineWidth = 15; for (let i = -2; i < 4; i++) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(i * 128, s > 0 ? 0 : 256); c.lineTo(i * 128 + 256, s > 0 ? 256 : 0); c.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 4); return t; });
-  const o = mesh(new THREE.LatheGeometry(pts, 40), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: night ? 0.35 : 0.05 }), 0, 0, 0, false); o.name = 'the woven tower'; return o;
 }
 
 // ---------------------------------------------------------------- the bank of the railway: L long, its face to the street (+x)
@@ -106,16 +100,12 @@ export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun 
   const N = [], far = (u, s, w, d, h, t = 0) => { const q = at(u, s); N.push([q.x, q.z, w, d, h, RY + t]); };
   for (let u = -60; u < len + 230; u += 27) for (const s of [-74, -104]) { if (Math.abs(u - GATE) < 26) continue; far(u + r() * 8, s - r() * 10, 18 + r() * 8, 17 + r() * 6, (s < -90 ? 72 : 52) + r() * 30); }
   for (let u = 20; u < len + 280; u += 21) far(u, YARD + YW + 14 + r() * 8, 17 + r() * 5, 14 + r() * 6, 17 + r() * 16);          // the low houses along the other edge of the yard
-  for (const [u, s, w, d, h] of [[330, 150, 34, 24, 108], [310, 215, 30, 30, 118], [180, 235, 32, 28, 104], [60, 210, 34, 26, 96]]) far(u, s, w, d, h, 0.2); seen.push(towers(W, N, { lit: T.lit, seed, tone: T.tone, shadow: false, name: 'towers of Shinjuku' })); yield;
-  for (const [i, u, s, t] of [[0, 104, 146, 0.3], [1, 150, 182, 0.1], [3, 262, 140, 0.35], [2, 222, 196, 0.2], [4, 60, 160, 0.4]]) { const b = highRise(i), o = b.k.mesh('a tower of the west side', skin); put(o, u, YARD - 20 + s - 14, 0, PI / 2 + PI / 2 + t); seen.push(o); yield; }
+  for (const [u, s, w, d, h] of [[356, 128, 34, 24, 92], [300, 262, 30, 30, 104], [180, 235, 32, 28, 104], [60, 210, 34, 26, 96]]) far(u, s, w, d, h, 0.2); seen.push(towers(W, N, { lit: T.lit, seed, tone: T.tone, shadow: false, name: 'towers of Shinjuku' })); yield;
+  for (const [i, u, s, t] of [[0, 92, 142, 0.3], [4, 54, 160, 0.4]]) { const b = highRise(i), o = b.k.mesh('a tower of the west side', skin); put(o, u, YARD - 20 + s - 14, 0, PI / 2 + PI / 2 + t); seen.push(o); yield; }
   const col = (w, y, h, u, s, c, sd, kind = 0, d = w, t = 0) => { const q = at(u, s); return [q.x, y, q.z, w, h, d, RY + t, c, sd, kind]; };
-  // the twin one: a broad body, two heads, each a square with a smaller one turned on top of it
-  const tw = { u: 290, s: 178 }, own = [col(50, 0, 82, tw.u, tw.s, 0xd3d6da, 11, 0, 22)]; for (const e of [-16, 16]) own.push(col(18, 82, 34, tw.u, tw.s + e, 0xd3d6da, 12, 0, 19), col(13, 116, 12, tw.u, tw.s + e, 0xe2e4e6, 13, 0, 13, PI / 4), col(10, 128, 5, tw.u, tw.s + e, 0xc4c9cf, 14, 1));
-  // the stepped one: every storey-block a little narrower than the last, a clock near the top, a spire
-  const st = { u: len + 330, s: 8 }, steps = [[27, 0, 66], [23, 66, 15], [19.4, 81, 13], [15.6, 94, 10], [11.8, 104, 9], [8, 113, 8], [4.7, 121, 7]]; steps.forEach(([w, y, h], i) => own.push(col(w, y, h, st.u, st.s, i % 2 ? 0xe6dfd2 : 0xf1ebdf, i * 7 + 3, i ? 1 : 0)));
-  seen.push(towers(W, [], { list: own, lit: T.lit, seed: 3, tone: T.tone, shadow: false, name: 'the two everybody knows' }));
-  { const k = new Kit(3), c = night ? 0x9aa4bc : 0xe8ebee; k.add(new THREE.CylinderGeometry(0.12, 1.1, 30, 8), c, METAL, 0, 143, 0); for (const [w, y] of steps.slice(1)) for (const x of [-1, 1]) for (const z of [-1, 1]) k.add(new THREE.ConeGeometry(0.6, 5, 6), c, METAL, x * w * 0.5, y + 1.8, z * w * 0.5); k.add(new THREE.CylinderGeometry(4.6, 4.6, 0.5, 36).rotateX(PI / 2), 0xf7f7f3, night ? METAL : FLAT, 0, 99, -8.1); k.add(box(0.45, 3.8, 0.2, 0.02), 0x2a3448, FLAT, 0, 100.6, -8.5); k.add(box(2.9, 0.45, 0.2, 0.02), 0x2a3448, FLAT, -1.3, 99, -8.5); put(craft(k.geo(0)), st.u, st.s); }
-  put(wovenTower(112, 17, night), 196, YARD + YW + 44); yield;
+  // the ones everybody knows, from the real places: the city hall and two of its neighbours across the tracks, and where the street ends the stepped tower with the clock
+  for (const [make, u, s, t, k] of [[tocho, 236, YARD + YW + 56, -0.42, 0.42], [mitsui, 128, YARD + YW + 78, -0.5, 0.40], [sompo, 330, YARD + YW + 34, -0.5, 0.40]]) { const o = make({ lit: dark }); o.scale.setScalar(k); put(o, u, s, 0, PI + t); seen.push(o); } yield;
+  { const o = docomo({ lit: dark, air: 0.55 }); o.scale.setScalar(0.86); put(o, len + 330, 8, 0, PI); seen.push(o); } yield;
   // ---- the corners of the big road: lights on long arms, rails; wires along the houses
   const free = (u, s, o) => { const q = at(u, s); return Math.abs(u - GATE) > GAP + 1 && W.gap(q.x, q.z) > (o.room || 2.4) && W.clear(q.x, q.z, { y: 0.24, ...o }) ? q : null; };
   [[-1, -1, 1], [-1, 1, 0], [1, -1, 1], [1, 1, 0]].forEach(([a, e, b], i) => { const u = GATE + a * (GAP + 2), base = e < 0 ? left(u) : right(u); let s = e * (base + 1.8); for (let j = 0; j < 9 && !W.clear(at(u, s).x, at(u, s).z, { hw: 0.7, H: 13, y: 0.24 }); j++) s += e * 1.2; if (e > 0 && s > YARD - 0.8) return; const q = at(u, s); if (W.gap(q.x, q.z) < 2.2) return; const o = signal({ arm: i === 1 ? 11 : 9, board: i === 1, go: 0, flip: b, to: ['新宿駅', '靖国通り', '青梅街道'] }).clone(); put(o, u, s, 0.24, PI, { solid: [1, 1] }); seen.push(o); if (e < 0) for (const j of [0, 4.1]) put(guard().clone(), u + a * (13 + j), -(left(u + a * (13 + j)) + 0.8), 0.24, PI / 2, { solid: true }); });
