@@ -88,6 +88,21 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 - 路分两层：`road` 是一条有弯度、边缘圆滑的真路（石板、土、岩、木板），`track` 是正好压在路线下的窄亮条，拐角有标记。街上（`city`、`asphalt`）没有 road，东京是黄色盲道加拐角的圆点砖。`half` 现在是亮条的半宽，不用再写；`tint` 是路的颜色，`line` 是亮条的颜色。摆东西照旧用 `W.gap`，它已经把整条路让出来（`engine/road.js`）。
 - 夜里的光（festival、hush、cityNight）带 `moon`：树和草变成暗蓝绿。细东西边上的白线去掉了。杉树有树冠了。
 
+## 路上的人（places/folk.js，代替 people.js）
+
+和主角同一种画法，画得简单，不抢戏。换法：import 改成 `import { crowd } from 'places/folk.js';`，调用和名单不变，再加 `wear`。
+
+```js
+crowd(W, [[x, z, 朝向, 走不走 0..1, 大小], ...], { seed, y, wear: 'festival', do: ['sky', 'point', 'photo'], hurry: true })
+person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 'bun' })   // 单独一个人，真人大小，场景里乘 2.1
+```
+
+- `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服。
+- `do`（站着的人做什么）：sky 看天 · talk 两人说话（会自动配一个人） · phone 看手机 · photo 举手机拍 · point 指天 · turn 回头 · stand。`hurry: true` 时走的人都在跑。
+- 名单里第六项可以指定某一个人：`{ who, pose, a, b, print }`，都写在文件开头。
+- 离线头 40 米以内是细的（连描边约 4500 个三角形），更远的不到一千；一条街上几十个人一共约 20 万（含影子和倒影）。
+- 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`。不要再把它们的 `material` 换掉，颜色在每个人自己身上。
+
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
 三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
