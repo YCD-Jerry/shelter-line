@@ -15,8 +15,11 @@ const [D, DF] = light.bridgeDusk, EVENING = [{ ...D, exposure: 1.2, hemi: (D.hem
 const bright = ([a, b], k) => [{ ...a, exposure: a.exposure * k, bloom: (a.bloom ?? 0.5) * (1 + (k - 1) * 0.4) }, b];
 
 export const PLACES = [
-  { id: 'dawn', from: 0, keys: [[0, ...bright(MORNING, 3.4)], [0.5, ...MORNING], [12.4, ...MORNING], [13.9, ...bright(MORNING, 2.2)]], *build(W) {
+  { id: 'dawn', from: 0, keys: [[0, ...bright(MORNING, 2.2)], [1.1, ...MORNING], [12.4, ...MORNING], [13.9, ...bright(MORNING, 2.2)]], *build(W) {
     const R = yield* rim(W, -6, 13, { tree: 5 }); yield;
+    // the song before ended in white: out of it comes the morning, first where the sun stands
+    { const k = { value: 1 }, m = new THREE.ShaderMaterial({ uniforms: { k }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 v; uniform float k; void main() { gl_FragColor = vec4(vec3(1.7, 1.68, 1.62), clamp(k * 1.7 - 0.7 * smoothstep(0.2, 1.5, length(v - vec2(-0.3, 0.6))), 0.0, 1.0)); }' }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m);
+      o.frustumCulled = false; o.renderOrder = 50; o.name = 'the white of the song before'; W.add(o); W.each((b) => { k.value = 1 - smooth((b - 0.05) / 1.0); o.visible = k.value > 0.001; }); }
     const o = alive(HIM_AT_DAWN, { bind: 'rest', beat: 1, live: [[-1, 'lie'], [T.up, 'sit', { over: 2.6 }], [T.hand, 'palm', { over: 1.6 }]] }), g = R.H(HE.x, HE.z);
     o.userData.more = (s) => { s.P.y = 0.115; }; o.scale.setScalar(K); W.add(o, HE.x, HE.z, { y: g, ry: HE.ry }); W.each((b) => { o.visible = b < T.city + 0.3; o.userData.play(b); }); yield;
     // his right hand is the big one of chapter 3 (places/palm.js), at its true size, before his chest: his back hides it until the camera comes over his shoulder. Nothing is written in it

@@ -14,6 +14,7 @@ import { town } from './town.js';
 import { motes } from './air.js';
 import { slim, merge } from './rooftop.js';
 import { crowd } from './folk.js';
+import { MOVES } from './folkrig.js';
 import { PLAN, TOP, SEAT, spot, doing, pic, pics, lampRun } from './cafe.js';
 
 const Q = PI / 2, Y = 0.24, WING = 7.2, FRONT = 9.0;                  // Y: the terrace of cafe.js stands on a pavement as high; WING: the part to the left that is still being laid; FRONT: metres from the middle of the lane
@@ -40,10 +41,11 @@ const slab = () => once('slab', () => { const k = new Kit(6); block(k, 0.34, TOP
 // what stands on a table: a jar with flowers from the edge of the lane, mugs of enamel, a flask, persimmons
 const jar = (k, x, z, c, n = 5) => k.at(x, 0, z, {}, () => { k.add(lathe([[0, 0], [0.075, 0], [0.085, 0.03], [0.085, 0.15], [0.06, 0.18], [0.065, 0.21], [0.055, 0.21], [0, 0.10]], 14), 0xcfe3e0, GLAZE); for (let i = 0; i < n; i++) { const a = i * 2.4, q = 0.05 + 0.03 * (i % 3), h = 0.40 + 0.06 * (i % 3), x1 = Math.sin(a) * q * 2.4, z1 = Math.cos(a) * q * 2.4; k.add(tube([[0, 0.05, 0], [x1 * 0.4, h * 0.6, z1 * 0.4], [x1, h, z1]], 0.007, 5, 4), 0x5f8a48, FLAT); for (let j = 0; j < 7; j++) { const e = j / 7 * TAU; k.add(ball(6), c, CLOTH, x1 + Math.sin(e) * 0.045, h + 0.01, z1 + Math.cos(e) * 0.045, { sx: 0.030, sy: 0.010, sz: 0.030 }); } k.add(ball(6), 0xf2c53d, FLAT, x1, h + 0.018, z1, { s: 0.022 }); } });
 const mug = (k, x, z, c, ry = 0) => k.at(x, 0, z, { ry }, () => { k.add(lathe([[0, 0], [0.066, 0], [0.070, 0.02], [0.070, 0.15], [0.076, 0.155], [0.066, 0.152], [0.062, 0.03], [0, 0.12]], 16), c, GLAZE); k.add(tube([[0.068, 0.125, 0], [0.115, 0.115, 0], [0.115, 0.05, 0], [0.068, 0.035, 0]], 0.011, 10, 5), c, GLAZE); });
+// (own: whoever drinks there has the mug in his hand)
 const SET = [
   (k) => { jar(k, 0, -0.05, 0xf0a8c0); mug(k, 0.36, 0.14, 0xf4f0e6); mug(k, -0.34, 0.06, 0x3f6f9a, 2); }, (k) => { jar(k, 0.10, 0.12, 0xf6f2ea, 4); mug(k, -0.30, 0.12, 0xb8483a, 3); },
   (k) => { jar(k, 0, 0.02, 0xd8403a, 6); mug(k, 0.38, 0.10, 0xf4f0e6); mug(k, -0.38, 0.12, 0xf4f0e6, 3); mug(k, 0.10, -0.42, 0x3f6f9a, 1); }, (k) => { for (let i = 0; i < 4; i++) { const a = i * 1.6; k.add(ball(12), 0xe8792c, GLAZE, i < 3 ? Math.sin(a) * 0.09 : 0, i < 3 ? 0.075 : 0.20, i < 3 ? Math.cos(a) * 0.09 : 0, { sx: 0.088, sy: 0.070, sz: 0.088 }); k.add(ball(6), 0x6a8a44, CLOTH, i < 3 ? Math.sin(a) * 0.09 : 0, i < 3 ? 0.143 : 0.268, i < 3 ? Math.cos(a) * 0.09 : 0, { sx: 0.04, sy: 0.010, sz: 0.04 }); } mug(k, -0.34, -0.1, 0xf4f0e6, 2); },
-  (k) => { k.add(cyl(0.085, 0.085, 0.34, 16), 0x4f7f74, METAL, 0.05, 0.17, -0.2); k.add(cyl(0.075, 0.08, 0.12, 16), 0xe6e2d6, METAL, 0.05, 0.40, -0.2); mug(k, 0.36, 0.05, 0xf4f0e6); jar(k, -0.2, 0.2, 0xf0a8c0, 3); }, (k) => { mug(k, -0.36, 0.05, 0xf4f0e6, 3); mug(k, 0.36, 0.02, 0xb8483a); jar(k, 0.02, -0.18, 0xf6f2ea); },
+  (k, own) => { k.add(cyl(0.085, 0.085, 0.34, 16), 0x4f7f74, METAL, 0.05, 0.17, -0.2); k.add(cyl(0.075, 0.08, 0.12, 16), 0xe6e2d6, METAL, 0.05, 0.40, -0.2); if (!own) mug(k, 0.36, 0.05, 0xf4f0e6); jar(k, -0.2, 0.2, 0xf0a8c0, 3); }, (k, own) => { mug(k, -0.24, 0.28, 0xf4f0e6, 3); if (!own) mug(k, 0.36, 0.02, 0xb8483a); jar(k, 0.02, -0.18, 0xf6f2ea); },
   (k) => { jar(k, 0.05, -0.10, 0xd8403a, 4); mug(k, -0.34, 0.08, 0x3f6f9a, 3); }, (k) => { jar(k, 0, 0, 0xf0a8c0); mug(k, 0.36, 0.05, 0xf4f0e6); },
 ];
 
@@ -92,7 +94,7 @@ export function* cafelogs(W, b0, b1, { people = true, seed = 16, name = 'the caf
   const st = held({ n: 0 }), dust = motes(W, { n: 0, colour: 0xf2d49c, size: 0.10, seed: 8, add: false, op: 0.95, spread: 1.0, up: 0.9, drift: [0, -0.1, 0] }), q0 = local(SAW.x, SAW.z + 0.3), kerf = () => 0.05 * (st.n % 6);
   const stroke = () => { st.n++; const y1 = sy - kerf(); dust.burst(q0.x, Y + PLAN.y + 1.0, q0.z, 26); tween(0.46, (t) => { const s = Math.sin(t * TAU) * 0.62; saw.position.set(sx + DZ * s * -1, lerp(saw.position.y, y1, t), sz + DX * s); }); };
   // ---- tables and stumps. Two tables stand when we come; the others come in one after the other, dropped the last bit, with a thud
-  const sets = PLAN.tables.map((t, i) => { const L = [], tk = new Kit(60 + i); tk.at(0, TOP, 0, { s: 1.45 }, () => SET[i](tk)); const o = new THREE.Group(), tb = craft(slab()), on = craft(tk.geo(0)); on.name = 'what is on the table'; o.name = 'table of a slice'; o.add(tb, on); L.push(put(o, t[0], t[1], PLAN.y, i * 1.3)); on.rotation.y = -i * 1.3; for (const c of t[2]) { const q = spot(t, c), s = craft(stump((i + L.length) % 3 ? 1 : 0)); s.name = 'stump'; L.push(put(s, q.x + Math.sin(c) * 0.42, q.z + Math.cos(c) * 0.42, PLAN.y, r1() * TAU)); } return L; });
+  const sets = PLAN.tables.map((t, i) => { const L = [], tk = new Kit(60 + i); tk.at(0, TOP, 0, { s: 1.45 }, () => SET[i](tk, people && !!MOVES.sip)); const o = new THREE.Group(), tb = craft(slab()), on = craft(tk.geo(0)); on.name = 'what is on the table'; o.name = 'table of a slice'; o.add(tb, on); L.push(put(o, t[0], t[1], PLAN.y, i * 1.3)); on.rotation.y = -i * 1.3; for (const c of t[2]) { const q = spot(t, c), s = craft(stump((i + L.length) % 3 ? 1 : 0)); s.name = 'stump'; L.push(put(s, q.x + Math.sin(c) * 0.42, q.z + Math.cos(c) * 0.42, PLAN.y, r1() * TAU)); } return L; });
   const come = (L) => L.forEach((o, j) => tween(0.42, (t) => { const f = Math.min(1, t / 0.62), h = f < 1 ? 1.5 * (1 - f * f) : 0.12 * Math.sin((t - 0.62) / 0.38 * PI); o.visible = true; o.position.y = Y + PLAN.y + h; }, j * 0.07)); const HERE = [4, 5], LATER = [3, 2, 7, 6, 1, 0]; for (const i of LATER) for (const o of sets[i]) o.visible = false;
   { const T0 = corners(b0 + 0.3 * BEAT, b1); let i = 0; T0.forEach((q, n) => { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xfff0c8, power: 0.5 }), what = n % 3 === 0 || i >= LATER.length ? null : LATER[i++]; W.onTap(q.beat, () => { o.go(); if (what === null) stroke(); else come(sets[what]); }); }); } yield;
   // ---- who does it: people of the village, nobody one knows
