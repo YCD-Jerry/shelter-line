@@ -9,6 +9,8 @@ import { tokyo, stairs } from 'places/tokyo.js';
 import { footbridge } from 'places/footbridge.js';
 import { signals } from 'places/signals.js';
 import { exit } from 'places/exits.js';
+import * as LM from 'places/landmarks.js';
+import { frame } from 'places/tokyoparts.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { shibuya } from 'places/shibuya.js';
 import { station } from 'places/station.js';
@@ -35,9 +37,11 @@ const SHOW = {
   footbridge: ['dusk', 'snow'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dusk' ? 'bridgeDusk' : 'bridgeSnow']]], build: (W, a, b) => footbridge(W, a, b, { time }) })),
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
   signals: ['dawn', 'day'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dawn' ? 'cityDawn' : 'noon']]], build: (W, a, b) => signals(W, a, b, { time }) })),
-  shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.cityDusk]], build: (W, a, b) => shinjuku(W, a, b, { time: 'night' }) }],
-  shinjuku: [['day', 'noon'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
-  shibuya: [['day', 'crossing'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
+  landmarks: [['yard', 0], ['magic', 0.7]].map(([l, lit]) => ({ id: l, len: 24, keys: [[0, ...light[l]]], build: function* (W, a, b) { const F = frame(W, a, b); [LM.docomo, LM.tocho, LM.tokyoTower, LM.moriTower, LM.mitsui, LM.sompo].forEach((make, i) => { const o = make({ lit }); o.scale.setScalar(0.4); F.put(o, 150 + (i % 2) * 20, -130 + i * 56, 0, Math.PI + [0.35, 0.5, 0.2, 0.3, 0.6, 0.5][i]); }); } })),
+  shinjukudusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shinjuku(W, a, b, { time: 'dusk' }) }],
+  shinjuku: [['day', 'yard'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shinjuku(W, a, b, { time }) })),
+  shibuya: [['day', 'crossing'], ['dusk', 'magic'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 24, keys: [[0, ...light[l]]], build: (W, a, b) => shibuya(W, a, b, { time }) })),
+  shibuyadusk: [{ id: 'dusk', len: 24, keys: [[0, ...light.magic]], build: (W, a, b) => shibuya(W, a, b, { time: 'dusk' }) }],
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],

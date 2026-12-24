@@ -23,8 +23,10 @@ function painting() {
     stroke(tail(390, 700, 3.2), '#4f86c0', 34, 0.85); stroke(tail(335, 720, 2.8), '#9cc4e0', 28, 0.85); stroke(tail(285, 700, 2.4), '#e9e4d8', 24, 0.85); stroke(tail(235, 660, 2.2), '#b04a78', 24, 0.9); stroke(tail(192, 620, 2.0), '#c23a30', 22, 0.95); stroke(tail(330, 640, 1.2), '#f8f4ea', 10, 0.95);
     for (let i = 0; i < 5; i++) stroke((t) => { const a = -0.62 + i * 0.13; return [hx + Math.cos(a) * 190 * t, hy + Math.sin(a) * 190 * t, 0.4]; }, i % 2 ? '#c8472e' : '#f4ecd8', 7, 0.85);
     for (let i = 0; i < 90; i++) { const a = r() * TAU, q = 19 * Math.sqrt(r()); g.globalAlpha = 0.7; g.fillStyle = '#fbf4e2'; g.beginPath(); g.arc(hx + Math.cos(a) * q, hy + Math.sin(a) * q, 3 + r() * 5, 0, TAU); g.fill(); }
-    // the piece that comes away, and where it goes
-    const fx = FALLS[0] * PW, fy = FALLS[1] * PH; stroke((t) => [lerp(hx + 96, fx, t), lerp(hy - 84, fy - 24, Math.pow(t, 1.3)), 0.6], '#d8361e', 12, 1); g.globalAlpha = 0.95; g.fillStyle = '#d8361e'; g.beginPath(); g.arc(fx, fy - 24, 9, 0, TAU); g.fill();
+    // the piece that comes away: it leaves out of the middle of the tail, runs beside the head for a while, and bends down to the lake.
+    // One comet that forks (never a second one that crosses the first)
+    const fx = FALLS[0] * PW, fy = FALLS[1] * PH, [ax, ay] = tail(285, 700, 0)(0.34), cx = hx + 118, cy = hy - 34, fork = (t) => { const u = 1 - t; return [u * u * ax + 2 * u * t * cx + t * t * fx, u * u * ay + 2 * u * t * cy + t * t * (fy - 20), 0.25 + 0.9 * t]; };
+    stroke(fork, '#e98a5a', 20, 0.8, 1.25); stroke(fork, '#d8361e', 13, 1, 1.35); stroke(fork, '#fbe6cc', 4, 0.95, 1.35);
     for (const [R, c] of [[78, '#e9dcc4'], [70, '#5f8fb4']]) stroke((t) => { const a = t * TAU * 1.12 - 1.2; return [fx + Math.cos(a) * R, fy + 14 + Math.sin(a) * R * 0.34, 0.6]; }, c, 9, 0.9);
     for (let i = 0; i < 9; i++) { const x = fx + 118 + i * 22, y = fy + 6 + 8 * Math.sin(i * 1.7), c = i % 3 ? '#a8321f' : '#e9dcc4'; stroke((t) => [x, y - 14 + 24 * t, 0.4], c, 5, 0.9); stroke((t) => [x - 7 + 14 * t, y + 2, 0.4], c, 4, 0.8); }          // people, a row of them
     g.globalAlpha = 1;
