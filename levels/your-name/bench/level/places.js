@@ -9,6 +9,7 @@ import { tokyo, stairs } from 'places/tokyo.js';
 import { station } from 'places/station.js';
 import { town } from 'places/town.js';
 import { crater } from 'places/crater.js';
+import { rim } from 'places/rim.js';
 import { comet, drown } from 'places/comet.js';
 
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
@@ -19,6 +20,7 @@ const SHOW = {
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),
+  rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
 };
 const list = SHOW[new URLSearchParams(location.search).get('show') || 'tokyo'] || SHOW.tokyo; let at = 0;
 export const PLACES = list.map((q, i) => { const a = at, b = i === list.length - 1 ? a + (q.len || 20) : a + (q.len || 20); at = b; return { ...q, from: i ? a : -4, early: i ? true : undefined, keys: q.keys.map(([u, ...k]) => [i || u ? a + u : -4, ...k]), *build(W) { yield* q.build(W, a, b); } }; });
