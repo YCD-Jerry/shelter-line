@@ -8,7 +8,7 @@ import { PI } from './land.js';
 
 const box = (w, h, d) => once(`pb${w.toFixed(3)},${h.toFixed(3)},${d.toFixed(3)}`, () => new THREE.BoxGeometry(w, h, d));         // (plain boxes: twelve triangles; there are thousands)
 
-const WALLS = [0xf2efe8, 0xd9cfc0, 0xb9c6d2, 0xc98f74, 0xe6e9ec, 0x9fb0bd], SIGNS = [0xa86a68, 0xf1f2f2, 0x6f8fb2, 0xd2bb8c, 0x7a9e9a, 0xe9e8e4, 0x46546c], AWN = [[0x9c7070, 0xa87c7a], [0x5f7f84, 0x6b8b90], [0x566c88, 0x627894], [0xb8a486, 0xc4b092]];        // (dusty: the only clean colours in the street are the two lines)
+const WALLS = [0xf7efdc, 0xb0765e, 0xd3dade, 0xe0b27a, 0x6a5c54, 0x86a3a4], SIGNS = [0xa86a68, 0xf1f2f2, 0x6f8fb2, 0xd2bb8c, 0x7a9e9a, 0xe9e8e4, 0x46546c], AWN = [[0x9c7070, 0xa87c7a], [0x5f7f84, 0x6b8b90], [0x566c88, 0x627894], [0xb8a486, 0xc4b092]];        // (dusty: the only clean colours in the street are the two lines)
 // what thirty years of rain do to a front: fine tiles, a run of dirt under every ledge, darker toward the pavement
 const FRONT = (m0) => once('frontmat' + m0.uuid, () => { const m = m0.clone(), prev = m0.onBeforeCompile, key = m0.customProgramCacheKey.call(m0); m.onBeforeCompile = function (s, r) { prev.call(this, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFl, vFn, vFi;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vFl = position; vFn = normal; vFi = vec3(0.0);
