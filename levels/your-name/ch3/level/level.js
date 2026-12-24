@@ -51,7 +51,7 @@ export const VIEWS = [
   { b: 41, ease: 8, ...shot('above', { turn: -14, tilt: 24, far: 1.5 }) },                         // two lines in one cord, from above
   { b: 60, ease: 11, ...shot('low', { sky: 0.52, turn: 3, far: 0.95, fov: 5, line: 0.74, tallFar: 1.45, tall: 0 }) },      // the same two once more; and then she is by herself
   { b: 72, ease: 7, sky: 0.54, turn: 2, far: 1.15, fov: 8 },                                      // a thin comet, a moon; the place beside her is empty
-  { b: 92, ease: 9, ...shot('tele', { turn: 14, sky: 0.42, far: 1.8, fov: -14 }) },                                    // down the steps: the comet near and big over the lanterns
+  { b: 92, ease: 9, ...shot('tele', { turn: 6, sky: 0.42, far: 1.5, fov: -12 }) },                                    // down the steps: the comet near and big over the lanterns
   { b: 107, ease: 9, ...shot('side', { turn: 38, sky: 0.46 }) },                                  // along the lake, a red tree before it
   { b: 120, ease: 8, ...shot('low', { turn: -14, sky: 0.4, far: 0.9 }) },                          // in among the stalls
   { b: 137, ease: 9, ...shot('above', { turn: 4, tilt: 22, far: 1.75 }) },                         // all of the festival from above, and it goes out
