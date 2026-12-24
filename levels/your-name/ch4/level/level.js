@@ -17,5 +17,5 @@ export const VIEWS = [
   { b: 74, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },
   { b: 154, turn: 0, tilt: 0, far: 1.5, look: 0.5, fov: 4, ease: 7 },
   { b: 179, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
-  { b: 212, turn: 0, tilt: -20, far: 1.24, look: 6.0, fov: 13, ease: 9 },
+  { b: 212, turn: 0, tilt: -20, far: 1.24, tallFar: 1.75, look: 6.0, fov: 13, ease: 9 },
 ];
