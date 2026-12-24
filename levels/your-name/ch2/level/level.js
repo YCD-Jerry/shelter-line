@@ -30,9 +30,10 @@ const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1
 const GLASS = { turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
-  { b: -0.4, ...shot('low', { turn: -4, tall: -4, sky: 0.6, tallLine: 0.74, far: 0.95, fov: 14 }) },            // under the gate, the head put back; the day goes over it
-  { b: 10, turn: 8, sky: 0.44, far: 0.95, fov: 8, ease: 6 },
-  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
+  // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
+  { b: -0.6, turn: 0, tall: 0, sky: 0.645, line: 0.86, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
+  { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.80, line: 0.925, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
+  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 1.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
   { b: 46, ...shot('side', { turn: 38, tallSky: 0.44 }), ease: 5 },
   { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
