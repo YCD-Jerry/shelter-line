@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { midline } from 'places/land.js';
 import { towers, glassMat } from 'places/city.js';
 import { rng, held, Kit, craft, METAL } from 'models/core.js';
-import { makeCherry } from 'models/plants.js';
+import { makeCherry, makeTree } from 'models/plants.js';
 import { makeHouse } from 'models/street.js';
 import { focusAt, poseAt } from 'engine/camera.js';
 import { posAt } from 'engine/path.js';
@@ -45,16 +45,16 @@ export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = 
 
 // A cherry tree has some thirty thousand leaves' worth of triangles, and one can only tell from close by. So only those beside the line
 // are drawn whole; the others are the light one of the same tree. Wraps a place like `open`
-export function* lightTrees(W, build, b0, b1, { ahead = 5, behind = 6 } = {}) {
+export function* lightTrees(W, build, b0, b1, { ahead = 4, behind = 6 } = {}) {
   const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const L = midline(b0, b1, { w: 2 }), T = new Map(), full = [];
-  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && o.name === 'cherry' && o.castShadow && o.geometry.index?.count > 60000) full.push(o); });
+  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^(cherry|tree)$/.test(o.name) && o.castShadow && o.geometry.index?.count > 60000) full.push(o); });
   const at = new Set(); for (const o of full) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); at.add(p.x.toFixed(2) + ',' + p.z.toFixed(2)); }
   // both parts of such a tree, wood and crown, each as a mesh of its own that can be put away
-  const all = []; W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && o.name === 'cherry' && o.castShadow) all.push(o); });
-  for (const o of all) { let mine = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); const k = p.x.toFixed(2) + ',' + p.z.toFixed(2); if (!at.has(k)) continue; mine = true; const t = T.get(k) || { b: L.loc(p.x, p.z).b, x: p.x, y: p.y, z: p.z, ry: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, s: s.x, near: [], far: null }; T.set(k, t);
-      const m = new THREE.Mesh(o.geometry, o.material); for (const h of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(o, h)) m[h] = o[h]; m.castShadow = m.receiveShadow = true; m.name = 'cherry'; m.quaternion.copy(q); m.scale.copy(s); held(W.add(m, p.x, p.z, { y: p.y })); t.near.push(m); }
+  const all = []; W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^(cherry|tree)$/.test(o.name) && o.castShadow) all.push(o); });
+  for (const o of all) { let mine = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); const k = p.x.toFixed(2) + ',' + p.z.toFixed(2); if (!at.has(k)) continue; mine = true; const t = T.get(k) || { b: L.loc(p.x, p.z).b, x: p.x, y: p.y, z: p.z, ry: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, s: s.x, near: [], far: null, kind: o.name }; T.set(k, t);
+      const m = new THREE.Mesh(o.geometry, o.material); for (const h of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(o, h)) m[h] = o[h]; m.castShadow = m.receiveShadow = true; m.name = o.name; m.quaternion.copy(q); m.scale.copy(s); held(W.add(m, p.x, p.z, { y: p.y })); t.near.push(m); }
     if (mine) o.visible = false, o.count = 0; }
-  for (const t of T.values()) { t.far = makeCherry({ seed: 1, far: true }); t.far.scale.multiplyScalar(t.s); held(W.add(t.far, t.x, t.z, { y: t.y, ry: t.ry })); }
+  for (const t of T.values()) { t.far = t.kind === 'cherry' ? makeCherry({ seed: 1, far: true }) : makeTree({ seed: 4, height: 7.4, style: 'round', far: true }); t.far.scale.multiplyScalar(t.s); held(W.add(t.far, t.x, t.z, { y: t.y, ry: t.ry })); }
   const show = (b) => { for (const t of T.values()) { const near = t.b < b + ahead && t.b > b - behind; for (const m of t.near) m.visible = near; t.far.visible = !near; } }; show(b0); W.each(show); yield;
 }
 
