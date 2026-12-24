@@ -25,7 +25,7 @@ const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec
   // a place over the ground -> where it lies in the pictures, laid down as large as a heap (xy) and four times as large (zw)
   vec4 seaAt(vec2 w) { return vec4(w / seK.y + vec2(skT * 0.0009, 0.0), ASLANT * w / (seK.y * 4.3) + vec2(0.37, 0.61 + skT * 0.0002)); }
   // how high it stands there, in parts of high; l: how coarsely it is looked at
-  float seaTop(vec4 u, float l) { float low = textureLod(seA, u.xy, 6.0).r, h = 2.6 * (textureLod(seA, u.xy, l).r - low) + 1.3 * (low - 0.32) + 2.6 * (textureLod(seA, u.zw, max(l - 2.1, 0.0)).r - 0.32) + 0.7 * (textureLod(seA, u.xy * 5.3 + 0.37, l + 2.4).r - 0.32) + 0.17 * (textureLod(seA, u.xy * 26.0 + 0.71, l + 4.7).r - 0.32); return h < 0.0 ? 0.55 * h : h / (1.0 + 0.40 * h); }
+  float seaTop(vec4 u, float l) { float low = textureLod(seA, u.xy, 6.0).r, h = 1.5 * (textureLod(seA, u.xy, l).r - low) + 1.3 * (low - 0.32) + 2.6 * (textureLod(seA, u.zw, max(l - 2.1, 0.0)).r - 0.32) + 0.7 * (textureLod(seA, u.xy * 5.3 + 0.37, l + 2.4).r - 0.32) + 0.17 * (textureLod(seA, u.xy * 26.0 + 0.71, l + 4.7).r - 0.32); return h < 0.0 ? 0.55 * h : h / (1.0 + 0.40 * h); }
   float seaTall(vec2 p) { return seK.x * (1.0 + 1.2 * smoothstep(140.0, 1300.0, distance(p, cameraPosition.xz))); }
   // how far out of the hole a place lies: 1 at its edge, which is torn
   float seaHole(vec2 p, vec4 u) { return seO.w < 0.001 ? 9.0 : length(p - seO.xy) / (seO.z * seO.w) + 0.9 * (textureLod(seA, u.zw, 3.0).r - 0.32) + 0.55 * (textureLod(seA, u.xy, 3.0).r - 0.32); }
@@ -57,8 +57,10 @@ const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; unifo
   // s: where a light stands, seen from the picture: to its right, over it, behind it
   float puFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? b.x : b.y) + w.y * (s.y > 0.0 ? a.g : a.b) + w.z * (s.z > 0.0 ? b.z : 0.22 + 0.78 * max(max(b.x, b.y), a.g)); }
   uniform float puL; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
-    float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = mix(skSh * (0.34 + 0.70 * a.g), skLit, l);
-    float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.03 + 0.40 * edge + 0.30 * b.z + 0.40 * l) * skAmt.w;
+    float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0), wide = near * near * near;
+    // (the thick of a heap that stands before the sun is in its own shade)
+    float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)) * (1.0 - 0.50 * wide * smoothstep(0.45, 1.0, a.r) * skAmt.w), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = skTone(skSh * (0.34 + 0.70 * a.g), skLit, l);
+     near *= near; near *= near; near *= near; k += skSunC * (near * (0.03 + 0.55 * edge + 0.30 * b.z + 0.40 * l) + 0.30 * wide * edge * b.z) * skAmt.w;
     if (skCo.x > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * puFall(normalize(vC), a, b);
     float g = length(vM); if (g < seR * 5.0) k += seC * puFall(vM / g, a, b) * exp(-g / seR);
     k = mix(k, skHor + skSunC * near * 0.12, 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05, 0.85, a.r) * vA); }`;
@@ -133,7 +135,7 @@ function heads(U, big, many, clip) {
 //   land   cloudLand(): the ground it lies against      heads   how many heads stand in it: 0 none, 1 a crowd
 //   clip   true: where one place goes over into the next it is cut off with all the rest; else it stays until it is made invisible
 // What may be moved while it plays: userData.hole, a hole torn into it: x, z, how wide, how far open 0..1; userData.lamp, a light in it (cloudLamp)
-export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, bowl = null, land = null, heads: many = 0.55, hole = [0, 0, 1, 0], lamp = cloudLamp(), under = false, clip = false } = {}) {
+export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, bowl = null, land = null, heads: many = 0.9, hole = [0, 0, 1, 0], lamp = cloudLamp(), under = false, clip = false } = {}) {
   const q = bowl || { x: 0, z: 0, dx: 1, dz: 0, wide: 1, long: 1 }, [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[i], 'sea ' + n, { tall: true }); t.anisotropy = LOOKCFG.phone ? 4 : 8; return t; });
   const seO = held({ value: new THREE.Vector4(...hole) }), U = { ...skyUniforms(), seA: { value: a }, seB: { value: b }, seK: { value: new THREE.Vector2(high, high * WIDE * big) }, seO, ...lamp.u, ...(land || NOLAND()), cE: { value: new THREE.Vector4(q.x, q.z, q.dx, q.dz) }, cF: { value: new THREE.Vector2(bowl ? q.wide : -1, q.long) } };
   const m = new THREE.ShaderMaterial({ clipping: clip, transparent: true, side: THREE.DoubleSide, uniforms: U,
@@ -166,7 +168,8 @@ export function cloudSea({ high = 9, big = 1, haze = null, thick = 2.2 * high, b
         // (light from a sun that is almost down still falls a little from above)
         vec3 s = normalize(vec3(skSunV.x, ${under ? '0.10' : 'max(skSunV.y, 0.0) + 0.10'}, skSunV.z)), S = vec3(ASLANT * s.xz, s.y).xzy;
         float l = max(seaFall(s, a, b) - 0.10, 0.0) * (0.35 + 1.55 * seaFall(S, A, B)) * (0.55 + 1.05 * seaFall(s, c, d)) * mix(0.62 + 0.90 * seaFall(s, e, f), 1.0, smoothstep(1.5, 5.0, far / seK.x)); l = smoothstep(0.06, 0.50, l)${under ? ' * (1.0 - smoothstep(0.02, 0.35, skSunV.y))' : ''};
-        vec3 k = mix(skSh * (0.34 + 0.86 * open), skLit, l);
+        // (what is finer than a dot of the wide picture, once more by itself: so every lump on a heap is seen)
+        vec3 k = skTone(skSh * (0.34 + 0.86 * open), skLit, l) * clamp(1.0 + 1.6 * (seaFall(s, a, b) - seaFall(s, textureLod(seA, u.xy, 4.5).rgb, textureLod(seB, u.xy, 4.5).rgb)), 0.55, 1.5);
         float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.10, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.80 * l) * skAmt.w;
         if (skCo.x > 0.01) { vec3 m = normalize(vec3(cos(skCh.x), 0.45, sin(skCh.x))); k += vec3(0.20, 0.36, 0.66) * skCo.x * seaFall(m, a, b) * (0.3 + 1.2 * seaFall(vec3(ASLANT * m.xz, m.y).xzy, A, B)); }
         // (where a head turns away from us it is thin: there it goes over softly into what lies behind it, and lets light through)
