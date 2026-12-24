@@ -15,15 +15,15 @@ export const LEVEL = {
 // from another side, and what it is about lies in the picture
 export const VIEWS = [
   { b: 0, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4 },                 // chapter 3's last picture, the same numbers
-  { b: 6, sky: 0.36, turn: 14, tall: -7, far: 1.25, fov: 8, ease: 5 }, { b: 24, sky: 0.4, turn: 8, tall: -8, far: 1.3, fov: 8, ease: 12 },         // the first snow: the old moat on the right, the train across it
+  { b: 6, sky: 0.36, turn: 14, tall: -7, far: 1.25, fov: 8, ease: 5 }, { b: 14, sky: 0.46, turn: 12, tall: -8, far: 1.25, fov: 8, ease: 6 }, { b: 26, sky: 0.4, turn: 6, tall: -8, far: 1.3, fov: 8, ease: 9 },         // the first snow: the old moat on the right, the train across it
   { b: 35.5, sky: 0.5, turn: 0, far: 1.3, fov: 8, ease: 7 }, { b: 42, sky: 0.46, turn: 0, far: 1.3, fov: 8 },           // the footbridge across the evening
   { b: 52, sky: 0.3, turn: 14, far: 1.45, fov: 6, ease: 6 }, { b: 70, sky: 0.36, turn: 8, far: 1.4, fov: 6, ease: 8 },     // the years go by
   { b: 78, sky: 0.3, turn: -14, far: 1.2, fov: 8, ease: 6 },                  // the old papers
   { b: 98.5, sky: 0.56, turn: 0, far: 1.3, fov: 10, ease: 7 }, { b: 104.5, sky: 0.56, turn: 0, far: 1.3, fov: 10 },       // the comet over the school
-  { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 140, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 14 },  // the terrace: the tracks and that tower on the left
-  { b: 153, sky: 0.24, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 168, sky: 0.3, turn: -7, far: 1.4, fov: 6, ease: 12 },  // two trains side by side
+  { b: 117, sky: 0.4, turn: -16, far: 1.3, fov: 10, ease: 7 }, { b: 129, sky: 0.46, turn: -14, far: 1.3, fov: 10, ease: 9 }, { b: 142, sky: 0.36, turn: -6, far: 1.35, fov: 10, ease: 11 },  // the terrace: the tracks and that tower on the left
+  { b: 153, sky: 0.26, turn: 4, far: 1.4, fov: 6, ease: 6 }, { b: 163, sky: 0.46, turn: -15, far: 1.4, fov: 8, ease: 8 }, { b: 170, sky: 0.32, turn: -8, far: 1.4, fov: 6, ease: 6 },  // two trains side by side; they see each other at 164
   { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
   { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
   { b: 214, sky: 0.34, turn: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 9 },
-  { b: 229, turn: -5, tilt: -30, far: 1.2, tallTilt: -27, tallFar: 1.68, tallSide: -2.6, look: 6.2, fov: 6, ease: 6 },                               // straight up the stairs, from low down
+  { b: 229, turn: -5, tilt: -30, far: 1.2, tallTilt: -31, tallFar: 1.5, tallSide: -2.4, look: 6.2, fov: 6, ease: 6 },                               // straight up the stairs, from low down
 ];

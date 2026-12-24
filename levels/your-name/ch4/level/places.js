@@ -6,6 +6,7 @@ import { twin } from './twin.js';
 import { trains } from 'places/cars.js';
 import { school } from './school.js';
 import { gates } from './gates.js';
+import { TWO } from './two.js';
 import { open, lowCity, lightTrees, lens } from './sky.js';
 import { moat } from './moat.js';
 import { terrace } from './terrace.js';
@@ -42,7 +43,7 @@ const city = function* (W, b0, b1, time) {
 
 export const PLACES = [
   { id: 'pale', from: -4, keys: [[-4, ...PALE]], *build(W) { yield* pale(W, -4, 10); rings(W, -4, 3.4); } },
-  { id: 'winter', from: 3, early: true, keys: [[3, ...PALE], [7, ...white]], build: (W) => moat(W, 0, 28) },
+  { id: 'winter', from: 3, early: true, keys: [[3, ...PALE], [7, ...white]], *build(W) { yield* moat(W, 0, 28); TWO.moat(W); } },
   { id: 'bridge', from: 28, early: true, keys: [[28, ...white], [33, ...dusk]], build: (W) => footbridge(W, 28, 48) },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], *build(W) { yield* lens(W, open(W, twin(W, 48, 72), { b: [50, 56, 62, 68], half: 0.42, tall: 0.10, soft: 0.3 }), 48, 72); lowCity(W, 80, { from: 60, to: 360, n: 380, seed: 12, off: 14, wide: 0.5, stand: [[190, -34, 15, 52], [214, -12, 13, 38], [230, -60, 18, 46], [250, 20, 14, 60], [200, -90, 16, 34]] }); } },
   // he keeps going back to the old papers about that town (school.js): evening, then night, and what they say in lamps
@@ -50,12 +51,12 @@ export const PLACES = [
     yield* open(W, lens(W, city(W, 72, 112, 'winter'), 72, 112), { b: [99, 103], tall: 0.05, row: [102, 118], side: 1 }); lowCity(W, 101, { n: 0, row: [102.5, 117], side: 1, seed: 8 }); motes(W, { colour: 0xffffff, seed: 9, size: 0.15, op: 0.95, drift: [1.6, -1.9, 0.6], n: 620, store: 1, add: false }); comet(W, { come: 98.6, split: 100, hit: 103, gone: 103.3, head: [0.62, 0.25], drift: [-0.02, -0.02], dir: [0.46, 0.88] }); yield* school(W, 72, 112, { leave: 78, first: 89, full: 102, hit: 103 });
   } },
   // the terrace over the tracks: he still does not know whom he is looking for. Three times there is a red cord in the crowd, and three times it is somebody else
-  { id: 'night', from: 112, early: true, keys: [[112, ...hush], [117, ...late]], build: (W) => terrace(W, 112, 148) },
-  { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], *build(W) { yield* trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }); gates(W, 177, { from: 174.5 }); } },
-  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, lens(W, lightTrees(W, city(W, 176, 200, 'spring'), 176, 200), 176, 200), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); } },
+  { id: 'night', from: 112, early: true, keys: [[112, ...hush], [117, ...late]], *build(W) { yield* terrace(W, 112, 148); TWO.terrace(W); } },
+  { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], *build(W) { yield* trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }); gates(W, 177, { from: 174.5 }); TWO.trains(W); } },
+  { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, lens(W, lightTrees(W, city(W, 176, 200, 'spring'), 176, 200), 176, 200), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); TWO.light(W); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
     yield* lens(W, lightTrees(W, stairs(W, 200, STOP, { time: 'spring', w: 2 }), 200, STOP), 200, STOP); on(W, 200, STOP);
     const o = OTHERS[OTHERS.length - 1].pts, [p, q] = o.slice(-2), d = Math.hypot(q.x - p.x, q.z - p.z), blue = { x: q.x - (q.x - p.x) / d * 0.4, z: q.z - (q.z - p.z) / d * 0.4 };
-    tie(W, posAt(STOP), blue, STOP + 3, { right: 3.9, up: 3.5, size: 3.2 });
+    tie(W, posAt(STOP), blue, STOP + 3, { right: 3.9, up: 3.5, size: 3.2 }); TWO.stairs(W);
   } },
 ];
