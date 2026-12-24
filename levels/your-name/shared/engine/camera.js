@@ -6,7 +6,8 @@
 // of its own (level.js VIEWS), and between two views it turns slowly over, while you keep playing. Never a cut, never a
 // run-off to show something and back.
 import { lineAt, posAt, START } from './path.js';
-import { LEVEL, VIEWS } from 'level/level.js';
+import { LEVEL, VIEWS as OWN } from 'level/level.js';
+import { SIDE } from './side.js';
 
 const RAD = Math.PI / 180, S2 = Math.SQRT1_2, lerp = (a, b, t) => a + (b - a) * t;
 const quint = (k) => k * k * k * (k * (k * 6 - 15) + 10);          // (no jump in speed at either end of a move)
@@ -19,7 +20,9 @@ const quint = (k) => k * k * k * (k * (k * 6 - 15) + 10);          // (no jump i
 // the sky comes in); turn in degrees off the diagonal (+ looks more along +Z, - more along +X);
 // tilt in degrees up from the usual height; far times the usual distance; the move into it takes `ease` beats and ends at b. An upright phone
 // turns half as far; `tall` gives it a turn of its own, for a view that would else lose what it is there to show
+const seen = () => SIDE.now === 'hers' && LEVEL.hers || LEVEL;      // (one passage is seen from two sides: engine/side.js)
 export function viewAt(b, portrait) {
+  const VIEWS = seen().views || OWN;
   const q = portrait ? 0.5 : 1, w = portrait ? 0.4 : 1;             // a tall picture is narrow: turn half as far, or the way runs off its side
   const own = (V) => portrait && V.tall !== undefined ? V.tall : q * (V.turn || 0);
   const solved = (V) => {                                            // sky and line -> the height and where it looks
@@ -59,9 +62,9 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
   o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov;
   // a camera that stands still while the line runs away from it: LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall }], p and t as below, measured from where the line's middle is at `from` (`beat`, if given)
-  for (const c of LEVEL.still || []) { const e0 = c.ease ?? 3, k = Math.min(1, (b - c.from + e0) / e0, (c.to + (c.out ?? e0) - b) / (c.out ?? e0)); if (k <= 0) continue; const e = quint(k), T = portrait ? c.tall || c.wide : c.wide, s = mean((c.beat ?? c.from) - 0.9, (c.beat ?? c.from) + 0.9, {}), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
+  for (const c of seen().still || []) { const e0 = c.ease ?? 3, k = Math.min(1, (b - c.from + e0) / e0, (c.to + (c.out ?? e0) - b) / (c.out ?? e0)); if (k <= 0) continue; const e = quint(k), T = portrait ? c.tall || c.wide : c.wide, s = mean((c.beat ?? c.from) - 0.9, (c.beat ?? c.from) + 0.9, {}), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   // the last pictures, when the line stands still: places of their own, measured from where it stopped. LEVEL.close = [{ b, ease, wide: { p, t, fov }, tall }], p and t: [left, up, into the picture]
-  for (const c of LEVEL.close || []) { const k = (b - c.b + c.ease) / c.ease; if (k <= 0) break; const e = quint(Math.min(1, k)), T = portrait ? c.tall || c.wide : c.wide, s = posAt(c.from), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
+  for (const c of seen().close || []) { const k = (b - c.b + c.ease) / c.ease; if (k <= 0) break; const e = quint(Math.min(1, k)), T = portrait ? c.tall || c.wide : c.wide, s = posAt(c.from), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   return o;
 }
 // The title has a view of its own (level.js hero): low, among the things of the first place. It rises from there as the
