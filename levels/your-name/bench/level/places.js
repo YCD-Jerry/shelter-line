@@ -36,6 +36,7 @@ const SHOW = {
   autumn: [{ id: 'autumn', len: 18, keys: [[0, ...light.gold]], build: (W, a, b) => crater(W, a, b, { time: 'autumn' }) }],
   cut: [{ id: 'cut', len: 34, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: a + 10, hall: a + 24 }); W.at(a + 22, () => T.hall.userData.open()); } }],
   dark: [{ id: 'dark', len: 30, keys: [[0, ...light.hush]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival', out: 'already', hall: a + 20, people: false }); W.at(a + 18, () => T.hall.userData.open()); } }],
+  brink: [{ id: 'brink', len: 36, keys: [[0, ...light.brink]], build: (W, a, b) => rim(W, a, b) }],
   rim: [{ id: 'gold', len: 60, keys: [[0, ...light.gold], [22, ...light.gold], [32, ...light.twilight], [44, ...light.twilight], [52, ...light.festival]], build: (W, a, b) => rim(W, a, b) }],
   gone: [{ id: 'gone', len: 24, keys: [[0, ...light.mist]], build: (W, a, b) => gone(W, a, b) }],
   forest: [{ id: 'forest', len: 30, keys: [[0, ...light.festival]], build: (W, a, b) => forest(W, a, b, { clear: [a + 12, a + 20] }) }],
