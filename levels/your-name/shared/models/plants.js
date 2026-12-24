@@ -186,9 +186,10 @@ const NOISE = `
   float lfh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
   float lfn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(lfh(i), lfh(i + vec3(1, 0, 0)), f.x), mix(lfh(i + vec3(0, 1, 0)), lfh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(lfh(i + vec3(0, 0, 1)), lfh(i + vec3(1, 0, 1)), f.x), mix(lfh(i + vec3(0, 1, 1)), lfh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 const TINT = `#include <color_fragment>\n diffuseColor.rgb *= ${CMAX.toFixed(2)};\n { float sn = uSnow * smoothstep(0.40, 0.86, normalize(vMN).y + (lfn(vMP * 3.1) - 0.5) * 1.1); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.94, 1.0), sn); }`;
-// kind: 'broad' or 'small' leaves, 'blossom', 'needle'. o: snow 0..1 (how much lies on it), thin (light coming through petals), wind [metres, metres high]
+// kind: 'broad' or 'small' leaves, 'blossom', 'needle'. o: snow 0..1 (how much lies on it), thin (light coming through petals), wind [metres, metres high],
+// near: its sprigs stay whole close before the lens too: only for what can never come between the camera and the line
 export function leafMat(cols, kind = 'broad', o = {}) {
-  const seed = o.seed ?? 1, snow = o.snow ?? 0, wind = o.wind ?? [0.05, 5]; return once(['leaf', kind, key(cols), seed, snow, wind].join('|'), () => {
+  const seed = o.seed ?? 1, snow = o.snow ?? 0, wind = o.wind ?? [0.05, 5]; return once(['leaf', kind, key(cols), seed, snow, wind, !!o.near].join('|'), () => {
     const solid = kind !== 'needle', map = solid ? massTex(cols, kind, seed) : needleTex(cols, seed), thin = kind === 'blossom' ? 0.36 : 0;
     const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, vertexColors: true, roughness: solid ? 0.9 : 0.82, alphaTest: solid ? 0 : 0.42 });
     m.onBeforeCompile = (sh) => { sh.uniforms.uSnow = { value: snow }; sh.uniforms.uThin = { value: thin }; if (solid) sh.uniforms.uSprig = { value: map.userData.sprig };
@@ -197,11 +198,11 @@ export function leafMat(cols, kind = 'broad', o = {}) {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uThin;');      // (light comes through petals: their shaded side is never dull)
       if (solid) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `      // the skin is laid on from three sides (no seams, no pinch at the poles); uv over 5: a sprig
         vec3 tw = pow(abs(normalize(vMN)), vec3(4.0)); tw /= (tw.x + tw.y + tw.z); vec3 tp = vMP / ${TILE.toFixed(2)}; vec4 leafCol;
-        if (vMapUv.x > 5.0) { leafCol = texture2D(uSprig, vMapUv - 10.0); if (leafCol.a < 0.38 + 0.7 * smoothstep(12.5, 8.0, vViewPosition.z)) discard;      // (close before the lens the sprigs draw in, so none lies over the line)
+        if (vMapUv.x > 5.0) { leafCol = texture2D(uSprig, vMapUv - 10.0); if (leafCol.a < 0.38 + ${o.near ? '0.0' : '0.7'} * smoothstep(12.5, 8.0, vViewPosition.z)) discard;      // (close before the lens the sprigs draw in, so none lies over the line)
           leafCol = vec4(leafCol.rgb * 1.12, 1.0); }
         else leafCol = texture2D(map, tp.zy) * tw.x + texture2D(map, tp.xz) * tw.y + texture2D(map, tp.xy) * tw.z;
         diffuseColor *= leafCol;`); };
-    m.customProgramCacheKey = () => 'leaf' + solid; return setWind(m, wind[0], 2, wind[1]); });
+    m.customProgramCacheKey = () => 'leaf' + solid + !!o.near; return setWind(m, wind[0], 2, wind[1]); });
 }
 export const barkMat = (col = 0xa07a62) => once('barkMat' + paint(col), () => new THREE.MeshStandardMaterial({ map: barkTex(col), vertexColors: true, roughness: 0.95 }));
 
