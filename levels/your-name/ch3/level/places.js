@@ -1,22 +1,22 @@
 // Where chapter 3 goes, in the beats of the cut song (STORY.md). All of it stands in shared/places/; here is only
 // the order, the hour, and the white at the end.
 import * as THREE from 'three';
-import { mesh, glow, tween, ease } from 'models/core.js';
+import { mesh, glow, tween, ease, held } from 'models/core.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
 import { rim } from 'places/rim.js';
 import { forest } from 'places/forest.js';
-import { comet } from 'places/comet.js';
+import { comet, moon } from 'places/comet.js';
+import { fall } from 'places/fall.js';
+import { way } from 'places/way.js';
 import { ribbon } from 'places/cord.js';
 import { motes } from 'places/air.js';
-import { ring } from 'places/land.js';
 import { OTHERS } from 'engine/two.js';
 import { feast } from './feast.js';
-import { MEET, DARK, SPLIT, FALL, BLANK, OVER } from './level.js';
+import { MEET, DARK, SPLIT, FALL, FROM, BLANK, OVER } from './level.js';
 
-const DOWN = 80, IN = 144, LANE = 158.5, OUT = 186, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83, HIT = 380;       // into the wood, into the town, out of it again, the town in the dark; the comet: first seen, down
-const FALLS = 1.05;                                                     // the way it comes down, radians round from +x (0.79 is straight ahead)
+const DOWN = 80, IN = 144, LANE = 158.5, OUT = 186, TOWN = 291, CUT = 152, HALL = 364, SEEN = 83;                       // into the wood, into the festival, the lane, out of it again, the town in the dark; the comet fills the sky
 
 // the mist on the rim that chapter 2 ends in and this one begins in: the same place and hour, and one sees ten steps of it
 const [GOLD, GOLDLOOK] = light.gold, M = 0xf0dccb;
@@ -26,13 +26,25 @@ export const VEIL = [{ ...GOLD, con: 1.08, sun: { ...GOLD.sun, k: 2.6 }, sky: 0x
 const [NIGHT, NIGHTLOOK] = light.festival, W1 = 0xffffff;
 const WHITE = [{ ...NIGHT, con: 1, aces: 0, sun: { colour: 0xffffff, k: 3.2, line: 2.6, x: 22, y: 24, z: 26 }, sky: 0xffffff, ground: 0xffffff, hemi: 1.8, air: W1, top: W1, exposure: 3.2, bloom: 0.2, fog: [30, 70], film: { ...NIGHT.film, zen: W1, mid: W1, hor: W1, lit: W1, sh: W1, sunC: 0x000000, star: 0, cum: 0, high: 0, deck: 0 } }, { ...NIGHTLOOK, shade: [1, 1, 1], pool: 0 }];
 
-// the piece comes down ahead of us, where the sky has carried it: a light behind the last houses, and rings that run back to us
-function falls(W, b) {
-  const p = posAt(b), x = p.x + 150 * Math.cos(FALLS), z = p.z + 150 * Math.sin(FALLS);
-  const big = glow(0xbfd4ff, 60, 1), core = glow(0xffffff, 26, 1);
-  for (const g of [big, core]) { g.material.opacity = 0; g.material.fog = false; g.name = 'the light where it falls'; W.add(g, x, z, { y: 2 }); }
-  const rings = [0xffffff, 0xffb49a].map((colour, i) => ring(W, x, z, { R: 150, colour, power: 1.4 - i * 0.5, y: 0.1 + i * 0.1, secs: 3.2 + i * 0.8 }));
-  W.at(b, () => { rings.forEach(o => o.go()); tween(3.4, t => { const k = Math.min(1, t * 10); big.material.opacity = 0.9 * k; core.material.opacity = k; big.scale.setScalar(60 + 300 * ease.out(t)); core.scale.setScalar(26 + 150 * ease.out(t)); }); });
+// after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
+const clear = ([l, k]) => [{ ...l, film: { ...l.film, cum: 0, high: 0.1 } }, k], LATE = clear(light.afterglow), CLEAR = clear(light.festival);
+
+// one sees further than a place is long: its road goes on before and behind it
+const further = (W, a, b, a1, b1, o) => { if (a !== null) way(W, a, a1, o); if (b !== null) way(W, b1, b, o); };
+
+// where the camera is level with them, even a low stone at the edge can stand before the way: those few go
+function lowStones(W, b0, b1) {
+  const M = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), a = posAt(b0), z = posAt(b1), from = a.x + a.z, to = z.x + z.z;
+  const all = [], kinds = new Set(); W.root.traverse(o => { if (o.isInstancedMesh) { all.push(o); if (o.userData.hard?.name === 'stones at the edge') kinds.add(o.geometry); } });
+  all.forEach(o => { if (!kinds.has(o.geometry)) return;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); p.add(o.position); if (p.x + p.z < from || p.x + p.z > to || W.clear(p.x, p.z, { hw: s.x * 1.5, H: s.x * 1.7, y: p.y })) continue; p.y -= 60; o.setMatrixAt(i, M.compose(p.sub(o.position), q, s)); } });
+}
+
+// the last of the three pictures ends in white; out of that white the line comes slowly into sight again
+function outOfWhite(W, b0, b1) {
+  const k = held({ value: 0 }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthFunc: THREE.AlwaysDepth, depthWrite: false, fog: false, uniforms: { k }, vertexShader: 'void main() { gl_Position = vec4(position.xy, -0.999, 1.0); }', fragmentShader: 'uniform float k; void main() { gl_FragColor = vec4(vec3(3.0), k); }' }));
+  o.name = 'white'; o.frustumCulled = false; o.renderOrder = 61; o.castShadow = o.receiveShadow = false; o.userData.keep = true; W.add(o, 0, 0);
+  W.each((b) => { k.value = b < b0 ? 0 : Math.max(0, Math.min(1, (b1 - b) / (b1 - b0 - 0.3))); o.visible = k.value > 0; });
 }
 
 // he gives the cord back: it goes over from his line to hers, once, in the four beats in which nobody sings
@@ -50,18 +62,21 @@ function inHerHand(W) {
 }
 
 export const PLACES = [
-  { id: 'rim', from: -4, keys: [[-4, ...VEIL], [0.5, ...VEIL], [9, ...light.gold], [40, ...light.gold], [54, ...light.twilight], [64, ...light.twilight], [70, ...light.afterglow], [DARK + 4, ...light.festival]],
-    *build(W) { yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); givesBack(W, 61.4); } },
-  { id: 'down', from: DOWN, keys: [[DOWN, ...light.festival]],
-    *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); comet(W, { come: SEEN, gone: 100, head: [1.0, 0.27], drift: 0.05 }); comet(W, { come: 160, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.19], drift: 0.2 }); } },
+  { id: 'rim', from: -4, keys: [[-4, ...VEIL], [0.5, ...VEIL], [9, ...light.gold], [23, ...light.gold], [30, ...light.twilight], [64, ...light.twilight], [69, ...LATE], [DARK + 5, ...CLEAR]],
+    *build(W) { yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); lowStones(W, 2, DOWN); givesBack(W, 61.4); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
+      comet(W, { come: 65, gone: 80, head: [0.62, 0.235], drift: [0.02, -0.015], dir: [-0.5, 0.86], size: 0.22 }); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
+  { id: 'down', from: DOWN, keys: [[DOWN, ...CLEAR], [SEEN + 6, ...light.festival]],
+    *build(W) { yield* forest(W, DOWN, IN, { clear: [DOWN + 1, 94] }); further(W, DOWN - 2.5, IN + 6, DOWN - 1, IN + 1, { kind: 'earth', glow: 0.2 });
+      comet(W, { come: SEEN, gone: 100, head: [0.93, 0.21], size: 1.2 }); comet(W, { come: 160, split: SPLIT, hit: FROM + 2.5, gone: FROM + 5, head: [0.58, 0.20], size: 1.3 }); } },
   { id: 'feast', from: IN, keys: [[IN, ...light.festival]],
-    *build(W) { yield* feast(W, IN, LANE + 1, { cut: CUT }); } },
+    *build(W) { yield* feast(W, IN, LANE + 1, { cut: CUT }); further(W, IN - 2.5, LANE + 6, IN - 1, LANE + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: LANE, keys: [[LANE, ...light.festival]],
-    *build(W) { yield* town(W, LANE, OUT + 2, { time: 'festival', out: 'already' }); } },
+    *build(W) { yield* town(W, LANE, OUT + 2, { time: 'festival', out: 'already' }); further(W, LANE - 2.5, OUT + 6, LANE, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'alone', from: OUT, keys: [[OUT, ...light.hush], [212, ...light.hush], [260, ...light.festival]],
-    *build(W) { yield* forest(W, OUT, TOWN, { seed: 5, town: false, clear: [272, 289] }); inHerHand(W); } },
-  { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival], [HIT + 0.5, ...light.festival], [BLANK, ...WHITE]],
-    *build(W) { const T = yield* town(W, TOWN, BLANK + 2, { time: 'festival', out: 'already', people: false, hall: HALL, lake: HIT + 14 }); W.at(HALL - 2, () => T.hall.userData.open(2.4)); falls(W, HIT); } },
+    *build(W) { yield* forest(W, OUT, TOWN, { seed: 5, town: false, clear: [272, 289] }); inHerHand(W); further(W, OUT - 2.5, TOWN + 6, OUT - 1, TOWN + 1, { kind: 'earth', glow: 0.2 }); } },
+  { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival]],
+    *build(W) { const T = yield* town(W, TOWN, BLANK + 2, { time: 'festival', out: 'already', people: false, hall: HALL, lake: 394 }); W.at(HALL - 2, () => T.hall.userData.open(2.4)); further(W, TOWN - 2.5, null, TOWN, 0, { kind: 'asphalt', glow: 0.16 });
+      fall(W, { from: FROM, pierce: 384.6, lake: 387.8, hit: OVER, to: OVER + 3 }); } },
   { id: 'white', from: BLANK, frontColour: W1, keys: [[BLANK, ...WHITE]],
-    *build(W) { const p = posAt((BLANK + OVER) / 2 + 8), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: W1 }), 0, 0, 0, false); W.add(g, p.x, p.z, { y: -0.02 }); yield; } },
+    *build(W) { const p = posAt((BLANK + OVER) / 2 + 8), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: W1 }), 0, 0, 0, false); W.add(g, p.x, p.z, { y: -0.02 }); outOfWhite(W, OVER + 2.7, OVER + 7); yield; } },
 ];
