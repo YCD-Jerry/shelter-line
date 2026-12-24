@@ -1,5 +1,6 @@
 // The passers-by by themselves: ?show=class (a lesson: pupils at their desks, and a teacher who turns round at beat 8),
-// ?show=table (what people do at a table, two cooks at their counter, and those who wait at table)
+// ?show=table (what people do at a table, two cooks at their counter, and those who wait at table),
+// ?show=pairs (who is out with somebody: couples, friends, pupils, a grown-up with a child, two old people; on the right as told, on the left as a crowd does it by itself)
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
 import { groundMat, PAINT } from 'engine/ground.js';
@@ -28,4 +29,12 @@ export const TABLE = [{ id: 'table', len: 30, keys: [[0, ...light.noon]], *build
   // the kitchen's counter behind them; its edge is 0.17 before the cooks' feet
   box(steel, 5.2, 0.03, 0.62, 0, COUNTER - 0.015, 2.60); box(dark, 5.1, COUNTER - 0.03, 0.54, 0, (COUNTER - 0.03) / 2, 2.60); for (const [x, pose] of [[1.5, 'plate'], [-0.2, 'stir'], [-1.7, 'plate']]) { L.push([x0 + x * LIFE, z0 + (2.91 + 0.17) * LIFE, Math.PI, 0, 0, { who: 'cook', pose }]); if (pose === 'plate') for (const d of [-0.02, 0.34]) disc(top, 0.14, 0.014, x + d, COUNTER + 0.007, 2.72); }
   L.push([x0 - 3.3 * LIFE, z0 + 1.0 * LIFE, 2.6, 0, 0, { who: 'waiterF', pose: 'tray' }], [x0 + 1.4 * LIFE, z0 + 1.35 * LIFE, -Math.PI / 2, 1, 0, { who: 'waiterM' }], [x0 - 0.6 * LIFE, z0 - 1.6 * LIFE, Math.PI / 2, 1, 0, { who: 'waiterF' }]); yield; crowd(W, L, { seed: 8 });
+} }];
+export const PAIRS = [{ id: 'pairs', len: 40, keys: [[0, ...light.noon]], *build(W, a) {
+  const c = posAt(a + 10), floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.flags || PAINT.planks, { colour: 0xb9bcc2 }), 0, 0, 0, false); floor.receiveShadow = true; W.add(floor, c.x, c.z, { y: -0.01 });
+  // u along the line's way, s across it (above 0: to its right); they come towards who looks
+  const D = Math.SQRT1_2, at = (u, s, t = 0) => [c.x + (u - s) * D, c.z + (u + s) * D, -Math.PI * 0.75 + t], go = (u, s, who, w, how, pose) => [...at(u, s), pose ? 0 : 1, 0, { who, with: { who: w }, how, pose }];
+  const F = 'casualF', T = [[F, 'casualM', 'hand'], ['summerF', 'summerM', 'hand'], ['blouseF', 'kidF'], ['summerM', 'kidM'], ['schoolF', 'schoolF'], ['summerSchoolM', 'summerSchoolM'], ['oldF', 'oldM'], ['yukataF', 'yukataM', 'hand'], ['yukataF', 'kidYukata'], ['officeM', 'shirtM'], ['coatF', 'coatM', 'hand'], ['yukataF', 'yukataM', 'hand', 'sky'], ['summerM', 'kidF', 'lead', 'sky']];
+  crowd(W, T.map((q, i) => go((i % 5) * 7 - 10, 7 + Math.floor(i / 5) * 5, ...q)), { seed: 4 }); yield;
+  const L = []; for (let i = 0; i < 48; i++) L.push([...at((i % 8) * 4.2 - 10 + (i * 7 % 5) * 0.4, -7 - Math.floor(i / 8) * 3 - (i * 3 % 4) * 0.3, i % 11 === 5 ? Math.PI : 0), i % 6 === 4 ? 0 : 1]); crowd(W, L.slice(0, 16), { seed: 5, wear: 'school' }); crowd(W, L.slice(16, 32), { seed: 6 }); crowd(W, L.slice(32), { seed: 7, wear: 'festival' });
 } }];
