@@ -6,6 +6,8 @@
 import { MAP, ground, survey } from 'places/itomori.js';
 import { vale } from 'places/vale.js';
 import { Wood, woodMat, inThisAir, CEDAR, BROAD } from 'places/grove.js';
+import { puffs } from 'engine/cloudsea.js';
+import { rng } from 'places/land.js';
 import * as THREE from 'three';
 
 const { cos, sin, atan2, hypot, min, max } = Math, smooth = (t) => { t = min(1, max(0, t)); return t * t * (3 - 2 * t); }, TOP = MAP.peaks[0], K = MAP.lake;
@@ -39,4 +41,12 @@ export function* below(W, { x, z, look, y = -42, k = 0.2, from, to }) {
   }
   const base = new THREE.Mesh(new THREE.CircleGeometry(520, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x35582f, roughness: 1 })); base.name = 'the land under the clouds'; inThisAir(base, air); W.add(base, x, z, { y: y - 1.2 }); out[0].push(base); out[1].push(base);
   const show = (n) => { for (const l of out) for (const o of l) o.visible = false; if (n) for (const o of out[n - 1]) o.visible = true; }; show(0); return { show };
+}
+// The clouds outside of a rim open, and there it lies.      yield* opening(W, R, { rim, from, to, which })      R: what rim() gave back, made with sea: { edge: 60 }
+//   rim(f, y, l): metres along the edge and to its left, from the place where one looks out (plan.js)      which(beat): 0 the clouds are closed, 1 before, 2 after
+export function* opening(W, R, { rim, from, to, which }) {
+  const [x, , z] = rim(-58, 0, 335), [hx, , hz] = rim(6, 0, 262), hole = R.sea.userData.hole, lake = yield* below(W, { x, z, look: -Math.PI / 4, y: -60, k: 0.25, from, to }); hole.set(hx, hz, 258, 0);
+  // (on the right the land has a straight end: heaps of cloud lie on it)
+  const r = rng(12), lie = puffs(Array.from({ length: 16 }, (_, i) => ({ x: x - 190 + i * 27 + 14 * r(), y: -40 + 9 * r(), z: z + 262 + 26 * r(), size: 34 + 44 * r() ** 2, kind: Math.floor(r() * 4), flip: r() < 0.5 })), { near: [20, 45], name: 'cloud where the land ends' }); lie.renderOrder = -4.8; W.add(lie);
+  W.each((b) => { const n = which(b); lake.show(n); hole.w = n ? 1 : 0; lie.visible = n > 0; R.torn.visible = !n; }); yield;
 }

@@ -113,7 +113,7 @@ class Tufts {
   }
   geo(reach) { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex([...this.far, ...this.near]); g.computeBoundingSphere(); g.boundingSphere.radius += reach; g.userData.parts = { far: { start: 0, count: this.far.length }, near: { start: this.far.length, count: this.near.length } }; g.setDrawRange(this.far.length, this.near.length); return g; }
 }
-class Wood {
+export class Wood {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; this.j = []; }
   // a stem through pts, rad[k] thick at each: turns: how often the bark goes round, high: metres up of one picture; swell(a, k): its flutes; tint(a, k): [r, g, b]; fine: left out far off
   stem(pts, rad, { sides = 8, turns = 1, high = 3, swell = null, tint = null, v0 = 0, fine = false } = {}) {
@@ -126,21 +126,26 @@ class Wood {
 }
 // near, every tuft bends with its bough; further off it is a straight piece
 const BALL = new THREE.Sphere();
-function byDistance(o, near = 34) {
+export function byDistance(o, near = 34) {
   let was = null; const put = (g, q) => { was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };
   o.onBeforeRender = function (r, s, cam, g) { const P = g.userData.parts || o.geometry.userData.parts, b = this.isInstancedMesh ? this.boundingSphere : g.boundingSphere; if (!P || g.drawRange.count === 0) return; BALL.copy(b).applyMatrix4(this.matrixWorld); if (BALL.center.distanceTo(cam.position) - BALL.radius > near) put(g, P.far); };
   o.onAfterRender = (r, s, c, g) => back(g); o.onBeforeShadow = (r, q, c1, c2, g) => { const P = g.userData.parts || o.geometry.userData.parts; if (P && g.drawRange.count) put(g, P.far); }; o.onAfterShadow = (r, q, c1, c2, g) => back(g); return o;
 }
-function tree(G, kind, o) { const g = new THREE.Group(), w = byDistance(mesh(G.wood, barkMat(kind))), m = needleMat(kind, o), l = byDistance(mesh(G.leaves, m)); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = o.shade ?? false; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; return g; }
+function tree(G, kind, o) { const g = new THREE.Group(), w = byDistance(mesh(G.wood, barkMat(kind)), o.near), m = needleMat(kind, o), l = byDistance(mesh(G.leaves, m), o.near); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = o.shade ?? false; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; return g; }
 
 // ---------------------------------------------------------------- the cedar
+// where its stem runs, and how thick it is: mid(y), R(y); y0: where the living boughs begin
+export function stemLine({ seed = 1, height: H = 22, bole = 0.42, girth = H * 0.0185 } = {}) {
+  const r = rng(seed * 7 + 3), ph = r() * 6, top = H * 0.985, y0 = H * bole, bend = (0.10 + 0.16 * r()) * H / 22; return { r, ph, top, y0, mid: (y) => V3(bend * (sin(y * 0.16 + ph) - sin(ph)), y, bend * (cos(y * 0.13 + ph * 2) - cos(ph * 2))),
+    R: (y) => girth * (1 - 0.42 * clamp(y / H) - 0.56 * smooth((y - y0 * 0.8) / (top - y0 * 0.8)) * clamp(y / H + 0.2)) + 0.012 };
+}
+// from: its stem is drawn from so many metres up (what is below comes from somewhere else: models/oldcedar.js); near: nearer than so many metres to its crown every tuft bends with its bough (34)
 export function sugi(o = {}) {
-  const { seed = 1, height: H = 22, bole = 0.42, wide = H * 0.104, girth = H * 0.0185, rich = 1 } = o;
-  return tree(once(['sugi', seed, H, bole, wide, girth, rich].join(), () => {
-    const r = rng(seed * 7 + 3), T = new Tufts(), K = new Wood(), ph = r() * 6, top = H * 0.985, y0 = H * bole, bend = (0.10 + 0.16 * r()) * H / 22, mid = (y) => V3(bend * (sin(y * 0.16 + ph) - sin(ph)), y, bend * (cos(y * 0.13 + ph * 2) - cos(ph * 2)));
-    const R = (y) => girth * (1 - 0.42 * clamp(y / H) - 0.56 * smooth((y - y0 * 0.8) / (top - y0 * 0.8)) * clamp(y / H + 0.2)) + 0.012;
+  const { seed = 1, height: H = 22, bole = 0.42, wide = H * 0.104, girth = H * 0.0185, rich = 1, from = -0.6 } = o;
+  return tree(once(['sugi', seed, H, bole, wide, girth, rich, from].join(), () => {
+    const T = new Tufts(), K = new Wood(), { r, ph, top, y0, mid, R } = stemLine({ seed, height: H, bole, girth });
     // the stem: flutes at its foot that run out into roots, moss on them on one side
-    { const Y = [-0.6, 0, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2, 7.6]; while (Y[Y.length - 1] < top - 3.4) Y.push(Y[Y.length - 1] + 2.8); Y.push(top); const n = 5 + floor(r() * 2), a1 = r() * 6, a2 = r() * 6, wet = r() * 6, k0 = girth / 0.4;
+    { const Y = [-0.6, 0, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2, 7.6].filter(y => y > from + 0.05); if (from > -0.55) Y.unshift(from); else Y.unshift(-0.6); while (Y[Y.length - 1] < top - 3.4) Y.push(Y[Y.length - 1] + 2.8); Y.push(top); const n = 5 + floor(r() * 2), a1 = r() * 6, a2 = r() * 6, wet = r() * 6, k0 = girth / 0.4;
       const foot = (y) => 0.62 * Math.exp(-max(0, y + 0.1) / (0.42 * k0)) + 0.16 * Math.exp(-max(0, y) / (1.5 * k0)); K.stem(Y.map(mid), Y.map(R), { sides: 14, turns: max(1, round(TAU * girth)), high: 3, v0: r() * 3,
         swell: (a, k) => 1 + foot(Y[k]) * (0.55 + 0.62 * cos(a * n + a1 + 0.9 * sin(a + a2))) + 0.045 * sin(a * 3 + a2 + Y[k] * 0.5), tint: (a, k) => { const y = Y[k], low = clamp(0.42 + 0.58 * smooth((y + 0.1) / 0.8)), m = 0.75 * smooth((1.7 + 0.8 * sin(a * 2 + a1) - y) / 1.8) * (0.55 + 0.45 * cos(a - wet)), up = (0.95 + 0.10 * sin(y * 0.9 + a * 2 + ph)) * lerp(1, 0.26, smooth((y - y0 + 0.4) / 2.2)); return [low * up * lerp(0.92, 0.58, m), low * up * lerp(0.90, 0.92, m), low * up * lerp(0.90, 0.46, m)]; } }); }
     // boughs. f: how far up the crown, 0..1; s: how far out on the bough. Each ends in a clump of tufts, one ahead, some to both sides, some up, and low in the crown some that hang

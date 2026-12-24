@@ -14,13 +14,10 @@ import { pen } from 'places/touches.js';
 import { way } from 'places/way.js';
 import { SIDE } from 'engine/side.js';
 import { posAt } from 'engine/path.js';
-import { puffs } from 'engine/cloudsea.js';
-import { rng } from 'places/land.js';
-import { below } from './lake.js';
+import { opening } from './lake.js';
 import { K, T, rim, him, her, herLane, LANE, O } from './plan.js';
 
-const { min, max, floor, PI } = Math, clamp = (t) => min(1, max(0, t)), smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
-const LAKE = { f: -58, l: 335, y: -60, k: 0.25, hole: () => { const [x, , z] = rim(6, 0, 262); return [x, z, 258, 1]; } };
+const { min, max, PI } = Math, clamp = (t) => min(1, max(0, t)), smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 const AHEAD = PI / 4, BACK = PI / 4 - PI;                                    // along the rim, back along it
 
 // ---- the light: the sun stands low over the clouds, behind them for whoever looks out from the bowl
@@ -74,10 +71,7 @@ export const PLACES = [
     const R = yield* crest(W, T.rim, T.end, { tree: 22, sea: { edge: 60 } }), H = R.H; yield;
     way(W, T.rim, T.end, { kind: 'rock', tint: 0xe2d6c4 }); yield;
     // the lake lies out there under the clouds, one round water or two: whose time it is one sees by that. While both are there it is hers
-    const [lx, , lz] = rim(LAKE.f, 0, LAKE.l), lake = yield* below(W, { x: lx, z: lz, look: -PI / 4, y: LAKE.y, k: LAKE.k, from: T.rim, to: T.end }); R.sea.userData.hole.set(...LAKE.hole());
-    // (on the right the land has a straight end: heaps of cloud lie on it)
-    const r = rng(12), lie = puffs(Array.from({ length: 16 }, (_, i) => ({ x: lx - 190 + i * 27 + 14 * r(), y: -40 + 9 * r(), z: lz + 262 + 26 * r(), size: 34 + 44 * r() ** 2, kind: floor(r() * 4), flip: r() < 0.5 })), { near: [20, 45], name: 'cloud where the land ends' }); lie.renderOrder = -4.8; W.add(lie);
-    W.each((b) => { const on = b > T.rim - 0.2 && b < T.dark; lake.show(!on ? 0 : b >= T.him && b < T.swap ? 2 : 1); R.sea.userData.hole.w = on ? 1 : 0; lie.visible = on; R.torn.visible = !on; }); yield;      // (in the last picture the clouds are closed: chapter 3 begins with it)
+    yield* opening(W, R, { rim, from: T.rim, to: T.end, which: (b) => b <= T.rim - 0.2 || b >= T.dark ? 0 : b >= T.him && b < T.swap ? 2 : 1 });      // (in the last picture the clouds are closed: chapter 3 begins with it)
     both(W, H); writing(W, H); yield;
     night(W, { from: 37, split: 1e8, hit: 1e9, gone: T.dark, keys: [[37, -0.84, 0.80, 0.2], [60, -0.84, 0.80, 0.2]] }); moon(W, { come: 38, gone: T.dark, head: [-0.60, 0.62] });
     const [px, , pz] = rim(-1.0, 0, 2.2), p = pen(H(px, pz)); p.scale.setScalar(0.12); W.add(p, px, pz, { y: H(px, pz) }); const st = held({ on: false }); W.each((b) => { const on = b > T.dark + 0.35; if (on !== st.on) { st.on = on; if (on) p.userData.fall(); else p.visible = false; } });
