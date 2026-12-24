@@ -19,6 +19,8 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
+import { shafts, cloudSea } from 'engine/skies.js';
+import { smooth } from 'places/land.js';
 import { rockPainting, handsOver } from './story.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { apart } from './apart.js';
@@ -34,6 +36,9 @@ const NEARER = { ...light.mist[0], sat: 0.66, sky: 0x86b4c0, ground: 0x385c5e, e
 const [EV, EVLOOK] = light.evening, LILAC = [{ ...EV, con: 1.05, sun: { ...EV.sun, colour: 0xfff0f4, k: 2.6, line: 3 }, sky: 0xf4f0ff, ground: 0xd8c4ec, hemi: 1.15, air: 0xf0e2fa, top: 0xe4eef8, exposure: 1.12, bloom: 0.3, fog: [40, 110], film: { ...EV.film, zen: 0xd6e6f4, mid: 0xf6f2fb, hor: 0xecd6f8, lit: 0xffffff, sh: 0xe4dcf4, sunC: 0x000000, squeeze: 1, star: 0, cum: 0, high: 0 } }, { ...EVLOOK, shade: [0.94, 0.9, 1.1] }];
 // chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
 const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
+const AFTER = { ...NEARER, sat: 0.9, exposure: 1.05, sun: { ...NEARER.sun, colour: 0xffe6b8, k: 4 }, fog: [90, 560], film: { ...NEARER.film, zen: 0x4f86ae, mid: 0x93b8c8, hor: 0xdfe4d6, lit: 0xf4efe0, sh: 0x8aa6b2, sunC: 0xffeccc, cum: 0.7, high: 1, beams: 0.5 } };
+// falling: night over a sea of cloud
+const [DOWN, DOWNLOOK] = light.fall, FALLING = { ...DOWN, exposure: 1.1, hemi: 0.95, fog: [90, 600], film: { ...DOWN.film, zen: 0x0a1348, mid: 0x27348a, hor: 0x9a6cb4, lit: 0x9a94d8, sh: 0x2e3478, star: 1, cum: 0.9, high: 0.7, deck: 0.8 } };
 const HILL = 16;                                                            // every time the same town (seed)
 
 // a length of the cord on the way itself, beside the line, from beat a to beat b: it goes round the corners with it
@@ -50,13 +55,18 @@ function offering(W, at, side) {
   const g = new THREE.Group(); g.add(craft(k.geo(0.2, 0.5))); for (const x of [-0.75, 0.75]) { const b = bottle(); b.position.set(x, 0.83, 0); b.rotation.y = x + 2; g.add(b); } g.name = 'offering';
   W.add(g, p.x + (A ? f : side), p.z + (A ? side : f), { ry: -Math.PI * 0.75, solid: true });
 }
+// the rain leaves off, and the sun finds the tree
+function stops(W, at, from, to) {
+  const wet = W.root.children.filter(o => o.name === 'rain').pop(), op = wet.material.uniforms.op, all = op.value, sun = shafts([[at.x - 5, at.z - 4, 15, 80], [at.x + 4, at.z + 5, 9, 74], [at.x + 11, at.z - 7, 5, 70]], { colour: 0xfff0cc, op: 0.9, lean: [0.30, 0.42] }), m = sun.children[0].material;
+  sun.userData.hangs = 'light'; W.add(sun, 0, 0); W.each((b) => { const k = smooth((b - from) / (to - from)); op.value = all * (1 - k); m.opacity = 0.9 * k; sun.visible = k > 0.01; });
+}
 const place = (id, from, keys, build, more = {}) => ({ id, from, keys, build, ...more });
 
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
   // it. It slides open, and there is the morning
   place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
-  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); { const o = mitsuha({ pose: 'run' }); stand(W, o, { b: 8.4, x: 0.16, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); } stand(W, taki(), { b: 17.6, x: 0.16, head: 0.2, foot: 0.97 }); }),
+  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); { const o = mitsuha({ pose: 'run' }); stand(W, o, { b: 8.4, x: 0.16, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); } stand(W, taki(), { b: 18.6, x: 0.13, head: 0.2, foot: 0.97 }); stand(W, mitsuha({ pose: 'turn' }), { b: 18.6, x: 0.9, head: 0.24, foot: 0.93 }); }),
   // the other life, in one day: the street after the rain, the platform in the morning, the street again with the lamps on
   place('city', T.CITY, [[T.CITY, ...light.rain]], function* (W) { yield* tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' }); stand(W, mitsuha(), { b: 36, x: 0.2, head: 0.2, foot: 0.97 }); }),
   place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* station(W, T.BACK, T.EVENING + 2, { diary: false }); }),
@@ -66,20 +76,22 @@ export const PLACES = [
   place('city2', T.CITY2, [[T.CITY2, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY2, T.OFFER + 2, { time: 'night', seed: 41 }); comet(W, { come: T.CITY2 - 1, gone: T.OFFER, size: 0.22, head: [0.775, 0.21], drift: 0 }); stand(W, mitsuha(), { b: 100.6, x: 0.8, head: 0.2, foot: 0.97 }); }),        // (one comet over both of them, and nobody minds it)
   // autumn: over the stones in the water to the mouth in the rock, with what she made; the sun goes down meanwhile
   place('offer', T.OFFER, [[T.OFFER, ...light.gold], [T.OFFER + 6, ...light.gold], [T.MOUTH1 - 1, ...light.twilight]], function* (W) { yield* crater(W, T.OFFER, T.MOUTH1 + 1.3, { time: 'autumn', mouth: T.MOUTH1 }); mouth(W, T.MOUTH1); offering(W, T.MOUTH1, 4.6); }),
-  place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, gone: T.GONE - 1.9, size: 0.45, head: [0.62, 0.30], drift: 0.05 }); stand(W, mitsuha({ look: 'night' }), { b: 131, x: 0.14, head: 0.24, foot: 0.98 }); }),
+  place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, split: T.OUT + 1.6, gone: T.GONE - 1.2, size: 0.6, head: [0.36, 0.27], drift: 0.05 }); stand(W, mitsuha({ look: 'night', pose: 'up' }), { b: 131, x: 0.14, head: 0.24, foot: 0.98 }); }),
   // nobody; the same slope
   place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], function* (W) { yield* gone(W, T.GONE, T.WOOD + 2, { seed: HILL, lake: 164 }); stand(W, taki({ look: 'dusk' }), { b: 134.4, x: 0.18, head: 0.2, foot: 0.97 }); }),
   // he goes up all the same: through the cedars in the rain, over the bare rim
-  place('wood', T.WOOD, [[T.WOOD, ...light.mist]], function* (W) { yield* forest(W, T.WOOD, T.RIM + 2, { town: false }); rain(W); const o = taki({ look: 'dusk', pose: 'run' }); stand(W, o, { b: 160.4, x: 0.2, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); }),
-  place('rim', T.RIM, [[T.RIM, BREAK, light.mist[1]]], (W) => rim(W, T.RIM, T.BOWL + 2, { rain: true, tree: T.RIM + 8 })),
+  place('wood', T.WOOD, [[T.WOOD, ...light.mist]], function* (W) { yield* forest(W, T.WOOD, T.RIM + 2, { town: false }); rain(W); cord(W, 150, 156); cord(W, 163, 170); const o = taki({ look: 'dusk', pose: 'run' }); stand(W, o, { b: 160.4, x: 0.2, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); }),
+  place('rim', T.RIM, [[T.RIM, BREAK, light.mist[1]]], function* (W) { yield* rim(W, T.RIM, T.BOWL + 2, { rain: true, tree: T.RIM + 8 }); cord(W, 173, 178); cord(W, 185, 191); stand(W, taki({ look: 'dusk' }), { b: 188.4, x: 0.2, head: 0.24, foot: 0.96 }); }),
   // the same bowl in the rain, the same stones, the same mouth
-  place('bowl', T.BOWL, [[T.BOWL, NEARER, light.mist[1]]], function* (W) { yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 16.6, pond: 48, lush: 0.6 }); cord(W, T.THERE, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); }),
+  place('bowl', T.BOWL, [[T.BOWL, NEARER, light.mist[1]], [T.STONES + 1, NEARER, light.mist[1]], [T.THERE + 1, AFTER, light.mist[1]]], function* (W) { const c = yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 16.6, pond: 48, lush: 0.6 }); stops(W, c.C, T.STONES + 1, T.THERE + 1); cord(W, 200, 206); cord(W, T.THERE, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); }),
   // ---- the song is over; nobody taps
   place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 0.5, T.FALL - 2.2); }),
-  place('fall', T.FALL, [[T.FALL, ...light.fall]], (W) => fall(W, T.FALL, T.TRAIN)),
+  place('fall', T.FALL, [[T.FALL, FALLING, DOWNLOOK]], function* (W) { yield* fall(W, T.FALL, T.TRAIN); const p = posAt(T.FALL + 3), sea = cloudSea(700, { step: 8, high: 10 }); sea.material.clipping = false; W.add(sea, p.x + 60, p.z + 60, { y: -15 }); comet(W, { come: T.FALL - 0.6, split: T.FALL + 2, gone: T.TRAIN - 0.6, size: 1, head: [0.5, 0.3], drift: 0.08 }); }),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
-    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); stand(W, taki(), { b: 259, x: 0.13, head: 0.2, foot: 0.98, face: 'right' }); stand(W, mitsuha({ pose: 'reach' }), { b: 259, x: 0.87, head: 0.24, foot: 0.98, face: 'left' }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
-  place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }),
+    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); stand(W, taki(), { b: 258.6, x: 0.13, head: 0.27, foot: 0.93, face: 'right' }); stand(W, mitsuha({ pose: 'reach' }), { b: 258.6, x: 0.86, head: 0.30, foot: 0.93, face: 'left' }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
+  place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }, { early: 1 }),
   place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL })),
-  place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
+  place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } });
+    // both of them are up here, three years apart: each looks round for the other
+    stand(W, taki({ look: 'dusk', pose: 'turn' }), { b: 282.4, x: 0.16, head: 0.22, foot: 0.97 }); stand(W, mitsuha({ look: 'night', pose: 'turn' }), { b: 282.4, x: 0.78, head: 0.34, foot: 0.84 }); }),
 ];

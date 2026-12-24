@@ -38,7 +38,7 @@ export const VIEWS = [
   { b: 110, turn: -13, sky: 0.33, far: 1.1, fov: 4, ease: 5 },
   { b: 118.5, turn: -4, sky: 0.26, far: 1.15, fov: 6, ease: 7 },            // 2: arriving at the rock; seen as it will be seen again at 226
   { b: 125, turn: 8, sky: 0.34, far: 1.06, ease: 4 },
-  { b: 130.4, turn: 0, sky: 0.52, far: 1.15, fov: 10, ease: 2.4 },  // the music stops: up, to the comet
+  { b: 129.6, turn: -24, tall: -20, sky: 0.56, far: 1.3, fov: 10, ease: 3.2 },  // the music stops: up, to the comet
   { b: 134.2, turn: 12, sky: 0.48, far: 1.1, fov: 4, ease: 2.6 },             // he is here, and it is not
   { b: 141, turn: 38, tall: 30, tilt: -3, far: 2.3, look: 8, fov: 16, ease: 6 },          // 3: the place where the town was: up and round, till one sees two circles, one behind the other
   { b: 152, turn: -10, sky: 0.27, far: 1.0, ease: 8 },                      // into the wood, down behind the line: hard going
@@ -53,7 +53,7 @@ export const VIEWS = [
   // the passage: nobody taps, the camera may tell
   { b: 242.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 3 },
   { b: 246, turn: -38, tilt: -35, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },          // over on his back: what is painted on the roof
-  { b: 250, turn: -20, tilt: 16, far: 1.25, look: 0, fov: 14, ease: 3.4 },            // falling: from above, nothing under him
+  { b: 249, turn: -14, tall: -10, sky: 0.60, far: 1.2, fov: 12, ease: 2.6 },              // falling: only sky, and the comet over all of it
   { b: 254.5, turn: -34, tall: -34, sky: 0.3, far: 0.92, fov: 4, ease: 3.6 },              // the two of them, side by side
   { b: 258.6, turn: -33, tall: -33, sky: 0.42, far: 0.92, tallFar: 1.3, fov: 6, ease: 3 },            // the cord between them, an 8
   { b: 264.5, turn: -39, tall: -36, tilt: -14, far: 0.92, look: 2.2, fov: 6, ease: 3.5 },             // awake: down the length of her room, to the door
