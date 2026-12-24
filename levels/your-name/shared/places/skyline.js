@@ -106,6 +106,7 @@ const WALL = /* glsl */`{
     float zone = fH(vec2(floor(id.x / (2.0 + floor(5.0 * fH(vec2(id.y, sd))))), id.y) + sd * 1.9), desk = sort < 2.5 || sort > 6.5 && sort < 7.5 ? 1.0 : 0.0, burn = vT.y * uOn, on = min(1.0, step(1.0 - burn * 0.85, zone) * step(0.2 * (1.0 - desk), h3) + step(1.0 - burn * mix(0.30, 0.07, desk), h2)); if (sort > 4.5 && sort < 5.5 || sort > 13.5) on = step(1.0 - burn * 0.8, hId); on = mix(on, burn * 0.62, mean); vec3 lamp = mix(vec3(1.20, 0.74, 0.36), vec3(1.05, 0.98, 0.82), step(0.55, fH(vec2(floor(id.y / 3.0), sd + 5.0))));
     // (near enough one sees into the room: the tubes under the ceiling, the wall behind, what stands before it)
     float hy = clamp((f.y - o.z) / max(o.w - o.z, 0.01), 0.0, 1.0), wy = w.y / max(o.w - o.z, 0.01), lvl = 0.42 + 0.55 * mix(r2, fract(zone * 37.0), desk * 0.85), seen = 1.0 - smoothstep(0.10, 0.34, wm), within = mix(1.0, (0.50 + 0.50 * hy + 0.9 * fP(hy, 0.84, 0.91, wy)) * (1.0 - 0.50 * fP(hy, 0.0, 0.16 + 0.22 * fH(floor(vec2(c.x * 2.0, id.y)) + sd), wy)), seen);
+    on *= mix(1.0, fP(c.y, 0.30, 0.93, w.y), desk * step(1.5, sort));          // (behind a wall of glass every floor is a band of light, dark between two of them)
     glass = mix(glass, lamp * lvl * mix(0.70 + 0.45 * f.y, 1.0, seen) * within * (1.0 - 0.3 * bars), clamp(on * glassy * 0.92 * (1.0 - 0.75 * smoothstep(0.16, 0.38, dot(skMid, vec3(0.3333)))), 0.0, 0.95));          // (by day a lamp behind a window is hardly seen)
    
     fPane = pane; fGlass = glass; fRough = 0.86;
