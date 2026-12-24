@@ -59,14 +59,15 @@ const LAND = /* glsl */`uniform sampler2D seG; uniform vec3 seH; float seaGround
 // Single heaps of cloud (the first four pictures) and torn ones, blown thin (the last four), light sent through them from six sides, also from below:
 //   puffs-a   how much cloud, light from above, from below        puffs-b   light from the right, from the left, from behind
 // They always turn their face to us
+// s: where a light stands, seen from the picture: to its right, over it, behind it. a, b: what the two pictures hold there -> how much of it comes to us
+export const FALL = 'float puFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? b.x : b.y) + w.y * (s.y > 0.0 ? a.g : a.b) + w.z * (s.z > 0.0 ? b.z : 0.22 + 0.78 * max(max(b.x, b.y), a.g)); }';
 const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; uniform float seR; varying vec2 vU; varying vec3 vW, vS, vM, vC; varying float vA;
 `, FACE = /* glsl */`
   // corner q (-1..1) of a square of size metres round c, lying along r and u, seen along f; k: which picture; flip: 1, or -1 for its mirror image
   void puFace(vec3 c, vec3 r, vec3 u, vec3 f, vec2 q, float size, float k, float flip) {
     vW = c + (r * q.x + u * q.y) * size * 0.5; vU = (vec2(mod(k, 4.0), floor(k / 4.0)) + 0.5 + 0.496 * vec2(q.x * flip, -q.y)) * vec2(0.25, 0.5); r *= flip;
     vS = vec3(dot(skSunV, r) * 1.35, dot(skSunV, u) + 0.22, dot(skSunV, f) * 0.80); vec3 m = seL - vW; vM = vec3(dot(m, r), dot(m, u), dot(m, f)); m = vec3(cos(skCh.x), 0.45, sin(skCh.x)); vC = vec3(dot(m, r), dot(m, u), dot(m, f)); }`, LOOK = /* glsl */`
-  // s: where a light stands, seen from the picture: to its right, over it, behind it
-  float puFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? b.x : b.y) + w.y * (s.y > 0.0 ? a.g : a.b) + w.z * (s.z > 0.0 ? b.z : 0.22 + 0.78 * max(max(b.x, b.y), a.g)); }
+  ${FALL}
   uniform float puL, seCo, seGl; uniform vec2 seHz; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
     float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0), wide = near * near * near;
     // (the thick of a heap that stands before the sun is in its own shade)
@@ -75,7 +76,7 @@ const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; unifo
     if (skCo.x * seCo > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * puFall(normalize(vC), a, b);
     float g = length(vM); if (g < seR * 5.0) k += seC * puFall(vM / g, a, b) * exp(-g / seR);
     k = mix(k, skHor + skSunC * near * 0.12, seHz.y > 0.0 ? smoothstep(seHz.x, seHz.y, far) : 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05, 0.85, a.r) * vA); }`;
-const puffPics = () => { const [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[2 + i], 'puffs ' + n); t.anisotropy = 1; return { value: t }; }); return { puA: a, puB: b }; };
+export const puffPics = () => { const [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[2 + i], 'puffs ' + n); t.anisotropy = 1; return { value: t }; }); return { puA: a, puB: b }; };
 // A light in the cloud, to be moved and turned up while it plays: at, colour (as strong as it is), reach (metres). The same one can be given to a sea and to scraps
 export const cloudLamp = () => { const u = { seL: held({ value: new THREE.Vector3(0, -1e6, 0) }), seC: held({ value: new THREE.Color(0, 0, 0) }), seR: held({ value: 100 }) }; return { u, at: u.seL.value, colour: u.seC.value, get reach() { return u.seR.value; }, set reach(v) { u.seR.value = v; } }; };
 // Heaps and scraps one by one. list: { x, y, z, size (metres across), kind: 0..3 a heap, 4..7 torn, turn: radians, flip, a: how dense, 0..1 }

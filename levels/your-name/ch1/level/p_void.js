@@ -1,7 +1,7 @@
 // The empty space of the opening titles: pale ground, a pale sky, one line where they meet, and people. Four times in the
 // chapter: he and she among strangers; back to back with the cord between them; the years that go by; the last run.
 //
-//   yield* empty(W, b0, b1, { ground, far, crowd: [from, to], room })     ground, far: its colour near and at the horizon
+//   yield* empty(W, b0, b1, { ground, far, crowd: [from, to], room, dawn })     ground, far: its colour near and at the horizon; dawn: [from, to, colour] the ground turns slowly
 //   cord(W, a, b, { from, to, sag, loop })     a red cord between two things that move: a(b), b(b) give [x, y, z] at every beat
 //   beside(W, o, { from, to, f, r, s, turn })  a figure that keeps up with the line: f metres ahead of it, r to the right
 import * as THREE from 'three';
@@ -31,9 +31,10 @@ export function strangers(W, list, name = 'strangers') {        // list: [x, z, 
   const S = new THREE.InstancedMesh(once('footspot', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), once('footspotmat', () => new THREE.MeshBasicMaterial({ color: 0x6a5a9a, transparent: true, opacity: 0.5, depthWrite: false, fog: false, map: canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 2, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.8)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }) })), list.length), m = new THREE.Matrix4(); list.forEach(([x, z, , s], i) => S.setMatrixAt(i, m.makeScale(1.5 * s, 1, 1.0 * s).setPosition(x, 0.03, z))); S.name = 'spots'; S.renderOrder = 1; S.computeBoundingSphere(); W.add(S); return [...all, S];
 }
 
-export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0xffffff, crowd = [], dense = 1, room = 3.2, keep = null, seed = 5 } = {}) {
+export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0xffffff, crowd = [], dense = 1, room = 3.2, keep = null, seed = 5, dawn = null } = {}) {
   const r = rng(seed), L = midline(B0, B1, { w: 4 }), m0 = L.mid((B0 + B1) / 2), F = new THREE.Color(far);
   const g = mesh(new THREE.PlaneGeometry(1100, 1100, 8, 8).rotateX(-PI / 2), groundMat(`{ float d = length(vViewPosition); c = mix(c, vec3(${F.r.toFixed(3)}, ${F.g.toFixed(3)}, ${F.b.toFixed(3)}), smoothstep(14.0, 130.0, d)); rough = 0.95; }`, { colour: ground, name: 'empty' + ground + far }), 0, 0, 0, false); g.receiveShadow = true; g.name = 'the empty floor'; W.add(g, m0.x, m0.z);
+  if (dawn) { const a = new THREE.Color(ground), z = new THREE.Color(dawn[2]); W.each((b) => g.material.color.lerpColors(a, z, smooth((b - dawn[0]) / (dawn[1] - dawn[0])))); }
   way(W, B0 - 1, B1 + 2, { kind: 'light', line, glow: 0.35, half: 0.8 }); yield;
   // crowd: [[from, to], ...] in beats. They are there from a beat before to a beat after, then they thin out like smoke
   for (const [c0, c1] of crowd) { const P = []; for (let i = 0; i < 4200 && P.length < 20 * (c1 - c0 + 3) * dense; i++) { const q = L.bank(c0 - 1 + r() * (c1 - c0 + 6), (r() - 0.5) * 96 * Math.sqrt(r())), d = L.off(q.x, q.z), k = LIFE * (0.94 + r() * 0.12); if (d > 46 || W.gap(q.x, q.z) < room + 0.3 || (keep && keep(q.x, q.z)) || !W.clear(q.x, q.z, { hw: 0.7, H: 4 }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 4.4) || P.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.9)) continue; P.push([q.x, q.z, r() * TAU, k]); }
@@ -69,4 +70,10 @@ export function cord(W, a, b, { from, to = 1e9, breaks = 1e9, sag = () => 0.6, l
 export function beside(W, o, { from, to, f = 4, r = -5, s = 2.2, turn = 0, y = 0, drift = null, gait = 2 }) {
   const L = midline(from, to, { w: 3 }), at = (b) => { const d = drift ? drift(b) : [0, 0], m = L.mid(b), F = f + d[0], R = r + d[1]; return { x: m.x + m.dx * F - m.dz * R, z: m.z + m.dz * F + m.dx * R, ry: Math.atan2(m.dx, m.dz) + turn }; }; o.scale.setScalar(s); W.add(o, 0, 0);
   W.each((b) => { o.visible = b > from && b < to; if (!o.visible) return; const q = at(b); o.position.set(q.x, y, q.z); o.rotation.y = q.ry; if (o.userData.step) o.userData.step(b * gait); }); o.userData.at = at; return o;
+}
+
+// ---- white over the whole picture: it rises until beat `at` and lets go of what comes then
+export function white(W, at, { rise = 0.45, fall = 0.6 } = {}) {
+  const k = held({ value: 0 }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { k }, transparent: true, depthTest: false, depthWrite: false, fog: false, vertexShader: 'varying vec2 v; void main() { v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 v; uniform float k; void main() { gl_FragColor = vec4(vec3(1.75, 1.72, 1.68), clamp(k * 1.7 - 0.7 * smoothstep(0.1, 1.4, length(v - vec2(0.0, 0.2))), 0.0, 1.0)); }' }));
+  o.frustumCulled = false; o.renderOrder = 60; o.name = 'white over everything'; W.add(o, 0, 0); W.each((b) => { k.value = b < at ? smooth((b - at + rise) / rise) : 1 - smooth((b - at - 0.08) / fall); o.visible = k.value > 0.001; }); return o;
 }

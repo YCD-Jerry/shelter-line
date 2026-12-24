@@ -20,6 +20,7 @@ const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
 const FX = 0.633, FZ = 0.774, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 
 export class World {
@@ -74,7 +75,7 @@ export class World {
     return out;
   }
   // a thing belongs to the place being built: it comes in with that place's front and goes with the next one's
-  own(o) { const i = this.places.indexOf(this.cur), c = []; o.userData.place = i; if (i > 0) c.push(this.fronts[i - 1].pNew); if (i < this.fronts.length) c.push(this.fronts[i].pOld); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
+  own(o) { const i = this.places.indexOf(this.cur), c = []; o.userData.place = i; if (this.fronts.length) c.push(i > 0 ? this.fronts[i - 1].pNew : NEVER, i < this.fronts.length ? this.fronts[i].pOld : NEVER); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
   // the answer to the tap at beat b (the chart's beat, or the nearest corner's): fn(beat). A thing with userData.react can be passed as it is
   onTap(b, fn) { let k = 1; for (let i = 1; i < P.length - 1; i++) if (Math.abs(P[i].beat - b) < Math.abs(P[k].beat - b)) k = i; const L = this.answers.get(k) || []; L.push(fn.isObject3D ? () => fn.userData.react('tap', 1) : fn); this.answers.set(k, L); }
   // something that happens when the line passes beat b, tapped or not
