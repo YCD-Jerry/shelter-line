@@ -59,6 +59,6 @@ export const VIEWS = [
   { b: 254.8, turn: -14, tall: -22, sky: 0.42, line: 0.72, far: 0.6, tallFar: 1.0, fov: 6, ease: 3.6 },      // inside, under the roof: the two of them face to face, the city behind the glass
   { b: 264.6, turn: -39, tall: -41, sky: 0.36, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 3.6 },             // awake: down the length of her room, to the door
   { b: 273.5, turn: -4, sky: 0.44, line: 0.7, far: 1.2, fov: 4, ease: 5 },                                                      // the town on the day of the festival, the lake one circle
-  { b: 281.6, turn: -6, tall: -14, sky: 0.46, far: 1.15, fov: 4, ease: 5 },                    // the sun, and one of them on either side of it
+  { b: 281.6, turn: -6, tall: -14, sky: 0.60, far: 0.72, fov: 4, ease: 5 },                    // the sun, and one of them on either side of it
   { b: 287, turn: -10, tall: -22, tilt: -31, tallTilt: -35, far: 0.86, tallFar: 0.7, look: 3.9, fov: 2, ease: 4 },              // the rim, and far off a cloud: chapter 3 begins with this picture
 ];

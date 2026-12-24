@@ -58,7 +58,7 @@ function passing(W, K, model, list, name, S, back, cast = false) {
   return (head, go) => { list.forEach(([s, r, y, a = 0, k = 1], i) => { const u = (((s - go - head) % S) + S) % S - back + head, p = K.at(u, r); M.compose(V.set(p.x, y, p.z), Q.setFromAxisAngle(UP, p.ry + a), Z.setScalar(k)); for (const im of own) im.setMatrixAt(i, M); }); for (const im of own) im.instanceMatrix.needsUpdate = true; };
 }
 
-export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed = 0xb89f78, warm = [1.16, 1.03, 0.80], marks = null } = {}) {
+export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed = 0xb89f78, warm = [1.16, 1.03, 0.80], marks = null, posts = true } = {}) {
   const R = far + FIRST + NEXT * (rows - 1) + 8, mid = K.at(K.len / 2), D = [Math.sin(mid.ry), Math.cos(mid.ry)], u = { uGo: go, uRush: still, uShade: { value: day ? 1 : 0 }, uYd: { value: new THREE.Vector4(D[0], D[1], 0, 0) } }, out = [], r = rng(31);
   ground(W, K, far, day, u, R, bed); yield;
   // the rows: [track, how fast against the ground (metres a beat), its colours, where its trains begin and end (slots of 12)]
@@ -68,7 +68,7 @@ export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed =
   out.push((head, run, t) => { cars.forEach((L, kind) => { L.forEach((q, i) => { const w = (((q.s + q.v * t - run - head) % S) + S) % S - 90 + head, p = K.at(w, q.r); M.compose(V.set(p.x, BED + 1.13 * SC[1] + 0.12, p.z), Q.setFromAxisAngle(UP, p.ry + q.turn), Z.set(...SC)); ims[kind].setMatrixAt(i, M); }); ims[kind].instanceMatrix.needsUpdate = true; }); }); yield;
   // masts, wires, cabinets
   const step = 30, span = NEXT * 2, G = []; for (let k = 0; k + 1 < rows; k += 2) for (let i = 0; i < 9; i++) G.push([i * step + (k % 4) * 6, far + FIRST - NEXT / 2 + NEXT * k, BED, PI]); out.push(passing(W, K, gantry(span), G, 'gantry going by', 9 * step, 70));
-  out.push(passing(W, K, post(), Array.from({ length: 7 }, (_, i) => [i * 38.6, -11.6, BED, PI]), 'mast going by', 7 * 38.6, 70));
+  if (posts) out.push(passing(W, K, post(), Array.from({ length: 7 }, (_, i) => [i * 38.6, -11.6, BED, PI]), 'mast going by', 7 * 38.6, 70));
   const T = [[], [], []]; for (let i = 0; i < 46; i++) { const k = Math.floor(r() * (rows + 1)), x = k === 0 ? (r() < 0.4 ? -22.6 : far + FIRST - NEXT / 2 + 0.6) : far + FIRST + NEXT * (k - 0.5) + (r() - 0.5) * 1.2; T[r() < 0.42 ? 0 : r() < 0.6 ? 1 : 2].push([i / 46 * 270 + r() * 4, x, BED, r() < 0.5 ? 0 : PI / 2, 0.95]); } things().forEach((o, i) => { if (T[i].length) out.push(passing(W, K, o, T[i], 'by the track', 270, 80)); });
   { const P = [], I = [], w = 0.045, put = (r0, y, sag) => { for (let s = -80; s < K.len + 150; s += 10) { const k = P.length / 3; for (const [e, h] of [[0, -w], [0, w], [10, -w], [10, w]]) { const p = K.at(s + e, r0), f = ((s + e) % 30 + 30) % 30 / 30; P.push(p.x, y - sag * 4 * f * (1 - f) + h, p.z); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }; for (let k = 0; k < rows; k++) { const x = far + FIRST + NEXT * k; put(x, BED + 8.45, 0); put(x, BED + 10.3, 1.1); if (k % 2) put(x + NEXT / 2, BED + 12.2, 0.5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, new THREE.MeshBasicMaterial({ color: day ? 0x4a4640 : 0x0c0f18, side: THREE.DoubleSide }), 0, 0, 0, false); o.name = 'wires'; W.add(o); } yield;
