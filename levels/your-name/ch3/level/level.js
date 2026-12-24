@@ -41,7 +41,7 @@ export const VIEWS = [
   { b: 164, turn: 4, tilt: -9, far: 1.16, look: 1.6, ease: 16 },        // the sky takes more of the picture
   { b: 184, turn: 12, tilt: 3, far: 1.24, ease: 8 },                    // 2: the place beside her is empty
   { b: 204, turn: 3, tilt: -3, far: 1.04, ease: 12 },
-  { b: 262, turn: -6, tilt: -18, far: 1.16, look: 4.4, fov: 6, ease: 10 }, // 3: up to the comet
+  { b: 262, turn: 0, tilt: -21, far: 1.16, look: 4.4, fov: 8, ease: 10 }, // 3: up to the comet
   { b: 275, turn: 0, tilt: 3, far: 1.1, ease: 8 },
-  { b: 358, turn: 0, tilt: -14, far: 1.3, look: 3.4, ease: 12 },        // 4: where it comes down
+  { b: 358, turn: 6, tilt: -23, far: 1.25, look: 4.6, fov: 6, ease: 12 },        // 4: where it comes down
 ];
