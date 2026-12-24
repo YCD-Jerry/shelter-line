@@ -1,0 +1,21 @@
+// Chapter 4: the two of them look for each other in one city, for eight years, and find each other on the stairs.
+// Only data, no Three.js: scripts read it too. The places are in places.js, the beats in chart.json, the story in STORY.md.
+export const LEVEL = {
+  id: 'your-name-4', title: { zh: '没什么大不了', en: 'Nandemonaiya' }, sub: { zh: '寻', en: 'Seek' }, line: 0x2f8fff,
+  who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [164] },          // he until they see each other through the glass, she from then on
+  others: [
+    { from: 29.5, to: 47, gone: 48, pts: ({ way }) => way(27, 44.5).reverse().map(p => ({ beat: 74 - p.beat, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 37
+    { from: 49, to: 60, gone: 61, beside: -11.5, late: -4 }, { from: 62, to: 70, gone: 71.5, beside: -11.5, late: -2.5 },                                  // the next street: always a crossing ahead; nearer the second time, and still not there
+    { from: 149, to: 170, gone: 172.5, beside: -11.8 },                                                                                                    // the other train
+    { from: 212, to: 224, gone: 400, meet: 225, stop: 0.4 },                                                                                           // the last street, from the other end
+  ],
+  hero: { wide: { p: [-10, 5.2, -7.5], t: [9, 0.6, 8], fov: 40 }, tall: { p: [-11, 8.5, -8.5], t: [7, 0.4, 7], fov: 60 } },
+};
+export const VIEWS = [
+  { b: 0, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8 },
+  { b: 52, turn: 0, tilt: -6, far: 1.45, look: 2.0, fov: 6, ease: 6 },
+  { b: 74, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 5 },
+  { b: 154, turn: 0, tilt: 0, far: 1.5, look: 0.5, fov: 4, ease: 7 },
+  { b: 179, turn: 0, tilt: -16, far: 1.16, look: 4.0, fov: 8, ease: 6 },
+  { b: 212, turn: 0, tilt: -20, far: 1.24, look: 6.0, fov: 13, ease: 9 },
+];
