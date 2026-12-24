@@ -42,6 +42,8 @@ export function roofs(W, list, { lit = true, out = 1e9, glow: g = 1 } = {}) {
   if (out < 1e8) W.each((b) => { const u = b - out; m.color.copy(full).multiplyScalar(u < 0.06 ? 1 : u < 0.2 ? 0.3 : u < 0.32 ? 0.8 : 0.02); });
 }
 
+// what one can run into, though it is one of many: the line stops at it. It stays where it was put
+export const hard = (W, ...all) => { for (const o of all.flat()) W.solids.add(o, W.cur, { fix: true }); return all[0]; };
 // where rows on both sides may stand: from r0 metres on outwards, the first place that leaves the way free
 export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0; a < max; a += 0.25) { const q = L.bank(b, s * a); if (W.gap(q.x, q.z) > room) return { ...q, r: a }; } return null; };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
@@ -58,5 +60,5 @@ export function edge(b0, b1, s, off, every = 1.5) {
 export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 0xe6eaf0, thick = 0.1, tall = 0.2, y = 0, wide = 0.14, name = 'road rail' } = {}) {
   const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
   for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
-  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y, solid: { name } }); const q = craft(p.geo(0.2)); q.name = name; W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1]));
+  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y }); hard(W, m); const q = craft(p.geo(0.2)); q.name = name; hard(W, W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1])));
 }

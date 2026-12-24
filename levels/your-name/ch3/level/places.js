@@ -67,30 +67,33 @@ function inHerHand(W) {
 // them. When it is dark, the same place: her hand is still out, and there is nobody
 function theTwo(W, R) {
   const ground = R?.H || (() => 0);
-  stand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 32, x: 0.22, head: 0.2, foot: 0.68, face: 'right', ground }); stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 32, x: 0.84, head: 0.24, foot: 0.74, face: 'left', ground });
-  stand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 78, x: 0.74, head: 0.26, foot: 0.7, face: 'left', ground });
+  theyStand(W, taki({ look: 'dusk', pose: 'reach' }), { b: 32, x: 0.22, head: 0.2, foot: 0.68, face: 'right', ground }); theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 32, x: 0.84, head: 0.24, foot: 0.74, face: 'left', ground });
+  theyStand(W, mitsuha({ look: 'night', pose: 'reach' }), { b: 78, x: 0.74, head: 0.26, foot: 0.7, face: 'left', ground });
 }
+
+// they are as solid as anybody
+const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...light.gold], [23, ...light.gold], [30, ...light.twilight], [64, ...light.twilight], [69, ...LATE], [DARK + 5, ...CLEAR]],
     *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: MEET + 5 }); theTwo(W, R); { const red = OTHERS[0].pts[0]; apart(W, { o: posAt(14.5), red, open: [1.5, 8.5], gone: red.beat + 0.5 }); } clearView(W, 'stones at the edge', 2, DOWN); givesBack(W, 61.4); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 66, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'steps', from: DOWN, keys: [[DOWN, ...CLEAR], [DOWN + 9, ...BLUE]],
-    *build(W) { const S = yield* steps(W, DOWN, IN); clearView(W, 'stone lantern', DOWN, IN, 0.7, 3); stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 98, x: 0.84, head: 0.2, foot: 0.98, ground: S.H }); } },
+    *build(W) { const S = yield* steps(W, DOWN, IN); clearView(W, 'stone lantern', DOWN, IN, 0.7, 3); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 98, x: 0.84, head: 0.2, foot: 0.98, ground: S.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...light.festival]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...LANE]],
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); clearView(W, 'people', STREET, OUT, 0.6, 3.6); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'lakeside', from: OUT, keys: [[OUT, ...STILL]],
-    *build(W) { const S = yield* lakeside(W, OUT, UPHILL); inHerHand(W); stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 200, x: 0.78, head: 0.18, foot: 0.8, ground: S.H }); } },
+    *build(W) { const S = yield* lakeside(W, OUT, UPHILL); inHerHand(W); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 200, x: 0.78, head: 0.18, foot: 0.8, ground: S.H }); } },
   { id: 'climb', from: UPHILL, keys: [[UPHILL, ...LILAC]], *build(W) { yield* climb(W, UPHILL, BRIDGE); } },
   { id: 'bridge', from: BRIDGE, keys: [[BRIDGE, ...CLEARER]], *build(W) { yield* bridge(W, BRIDGE, TOWN); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...LANE]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 316 }); further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [356, ...BLUE], [374, ...LAST]],
-    *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: HALL - 2, stop: FROM }); stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 373, x: 0.84, head: 0.2, foot: 0.97, face: 'away' });
+    *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: HALL - 2, stop: FROM }); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 373, x: 0.84, head: 0.2, foot: 0.97, face: 'away' });
       fall(W, { from: FROM, pierce: 384.6, lake: 387.8, hit: OVER, to: OVER + 0.7 }); } },
   { id: 'pale', from: BLANK, keys: [[BLANK, ...PALE]],
     *build(W) { yield* pale(W, BLANK - 1, 424, { cord: { from: OVER + 0.4, takes: 5, till: 399 } });
-      stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 399, x: 0.3, head: 0.3, foot: 0.76, face: 'right' }); stand(W, taki({ look: 'dusk', pose: 'back' }), { b: 408, x: 0.17, head: 0.2, foot: 0.92, face: 'left' }); } },
+      theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 399, x: 0.3, head: 0.3, foot: 0.76, face: 'right' }); theyStand(W, taki({ look: 'dusk', pose: 'back' }), { b: 408, x: 0.17, head: 0.2, foot: 0.92, face: 'left' }); } },
 ];

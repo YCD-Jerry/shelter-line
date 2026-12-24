@@ -1,6 +1,6 @@
 // The way up to the school on the hill, where nothing can reach them: the whole town is on its way there. They walk on both
 // sides, everyone with a paper lantern, and far ahead the same lights go on up the slope in long bends. She runs between them.
-import { THREE, country, beside, EARTH, STONE, once, rng, smooth, lerp, clamp, wave, PI, TAU } from './vista.js';
+import { THREE, country, beside, hard, EARTH, STONE, once, rng, smooth, lerp, clamp, wave, PI, TAU } from './vista.js';
 import { corners, ring } from 'places/land.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
@@ -25,7 +25,7 @@ export function* climb(W, b0, b1, { seed = 8 } = {}) {
   way(W, b0 - 2.5, b1 + 6, { kind: 'earth', glow: 0.2 }); yield;
   // those near the way, in twos and threes, all of them going the same way as she is
   { const list = []; for (let b = b0 - 2; b < b1 + 7; b += 0.3) { const s = r0() < 0.58 ? -1 : 1, q = beside(W, L, b, s, 5.4 + 4 * r0() ** 2, 2.3, 12); if (!q) continue; const n = r0() < 0.35 ? 3 : r0() < 0.6 ? 2 : 1; for (let i = 0; i < n; i++) { const e = L.bank(b + 0.24 * i, s * (q.r + 0.95 * i * (r0() + 0.3))); if (W.gap(e.x, e.z) > 2.25 && W.clear(e.x, e.z, { hw: 0.5, H: 3.2 }) && Math.abs(H(e.x, e.z)) < 0.5) list.push([e.x, e.z, e.ry + 0.35 * (r0() - 0.5), 0, (r0() < 0.22 ? 0.56 : 0.78) + 0.12 * r0()]); } }
-    lanterns(W, crowd(W, list, { seed: 5, coats: YUKATA })); } yield;
+    lanterns(W, hard(W, crowd(W, list, { seed: 5, coats: YUKATA }))); } yield;
   // and those already far up: only their lights, in bends from the end of this road to the school ground
   { const P = [], c = new THREE.Color(), ball = once('farlantern', () => new THREE.IcosahedronGeometry(0.34, 1)); const path = []; for (let i = 0; i <= 5; i++) path.push([TOP - 12 + 11 * (i % 2), -9 - 6 * i]);
     for (let i = 0; i < 5; i++) for (let k = 0; k < 46; k++) { const t = k / 46, b = lerp(path[i][0], path[i + 1][0], smooth(t)), rr = lerp(path[i][1], path[i + 1][1], t), q = L.bank(b + 0.12 * (r0() - 0.5), rr + 1.6 * (r0() - 0.5)); P.push([q.x, H(q.x, q.z) + 1.5, q.z]); }
