@@ -34,7 +34,7 @@ export const VIEWS = [
   { b: 18.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
   { b: 46, ...shot('side', { turn: 38 }), ease: 5 },
-  { b: 59, ...shot('side', { tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
+  { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
   { b: 89, ...PAIR, ease: 4 }, { b: 107, ...PAIR },

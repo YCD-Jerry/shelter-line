@@ -13,7 +13,7 @@ import { footbridge } from 'places/footbridge.js';
 import { rim } from 'places/rim.js';
 import { crater } from 'places/crater.js';
 import { cave, bottle } from 'places/cave.js';
-import { station } from 'places/station.js';
+import { station, PLATFORM } from 'places/station.js';
 import { trains } from 'places/cars.js';
 import { forest } from 'places/forest.js';
 import { rain } from 'places/air.js';
@@ -93,7 +93,7 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...light.cityDawn], [36, ...light.cityDawn], [42, ...light.noon]], function* (W) { yield* signals(W, T.CITY, T.BACK + 2, { time: 'dawn', cross: 0.6 }); stand(W, taki({ pose: 'up' }), { b: 46, x: 0.2, foot: 1.04, face: 'right' }); }, { early: 1 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, { ...light.morning[0], fog: [45, 330], air: 0xd6e6f0 }, light.morning[1]]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2, { diary: false, leave: -4 }); W.root.children.filter(o => o.name === 'red cord' || o.name === 'cord').forEach(o => { o.visible = false; }); stand(W, taki({ pose: 'stand' }), { b: 62.4, x: 0.34, foot: 0.96, face: 'right' }); }),
+  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
   place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
@@ -127,7 +127,9 @@ export const PLACES = [
   place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 0.5, T.FALL - 2.2); }),
   place('fall', T.FALL, [[T.FALL, FALLING, DOWNLOOK]], function* (W) { yield* fall(W, T.FALL, T.TRAIN); const p = posAt(T.FALL + 3), sea = cloudSea(700, { step: 8, high: 10 }); sea.material.clipping = false; W.add(sea, p.x + 60, p.z + 60, { y: -15 }); comet(W, { come: T.FALL - 0.6, split: T.FALL - 1, hit: T.TRAIN + 1.6, gone: T.TRAIN - 0.6, size: 1, head: [0.5, 0.3], drift: 0.08 }); }),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
-    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); { const F = [], r = rng(12); for (let b = T.TRAIN + 1; b < T.ROOM + 3; b += 0.16) for (const s of [-6.3, -5.0, 5.0, 6.3]) { if (r() < 0.35 || s < 0 && b < 259.4 || b > 257.7 && b < 260.6 && s > 0) continue; const p = posAt(b + (r() - 0.5) * 0.1); F.push([p.x, p.z + s + (r() - 0.5) * 0.5, r() * 6.28, 0, 0.86 + r() * 0.12]); } crowd(W, F, { seed: 14, wear: 'office', do: ['stand', 'phone', 'stand'] }); }
+    function* (W) { // who rides along: on our side nobody till the two have passed, on the other nobody behind them
+      const where = (x, z) => { let d = 1e9, b = 0, s = 0; for (let t = T.TRAIN - 2; t < T.ROOM + 4; t += 0.1) { const p = posAt(t), q = (x - p.x) ** 2 + (z - p.z) ** 2; if (q < d) { d = q; b = t; s = z - p.z - x + p.x; } } return s < 0 ? b > 259.8 : b < 257.4 || b > 260.8; };
+      yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false, riders: 130, where, cut: -1, outside: { posts: false } });
       stand(W, taki(), { b: 258.6, x: 0.2, foot: 1.08, face: 'right' }); stand(W, mitsuha({ pose: 'reach' }), { b: 258.6, x: 0.82, foot: 0.86, face: 'left' }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
   place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* home(W, T.ROOM, T.TOWN + 1, { bed: [T.ROOM + 1.8, -6.2], rooms: [T.ROOM + 3.6], seed: 1, until: T.TOWN - 0.8 }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }, { early: 1 }),
   place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL }), { early: 1 }),
