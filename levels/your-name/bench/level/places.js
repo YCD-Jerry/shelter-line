@@ -32,7 +32,7 @@ import { cave } from 'places/cave.js';
 import { door } from 'places/door.js';
 import { rim } from 'places/rim.js';
 import { comet, drown } from 'places/comet.js';
-import { fall } from 'places/fall.js';
+import { fall, fallKeys } from 'places/fall.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { alive } from 'places/rig.js';
@@ -80,7 +80,7 @@ const SHOW = {
   station: [{ id: 'station', len: 16, keys: [[0, ...light.evening]], build: (W, a, b) => station(W, a, b, {}) }],
   town: [['morning', 'morning'], ['dusk', 'twilight'], ['night', 'hush']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => town(W, a, b, { time }) })),
   festival: [{ id: 'festival', len: 26, keys: [[0, ...light.festival]], *build(W, a, b) { const T = yield* town(W, a, b, { time: 'festival' }); comet(W, { come: a + 1, split: a + 9, hit: a + 20, gone: a + 23 }); yield* drown(W, a, b, { hit: a + 20, town: T }); } }],
-  fall: [{ id: 'fall', len: 30, keys: [[0, ...light.festival]], *build(W, a, b) { yield* town(W, a, b, { time: 'festival', out: 'already', people: false }); fall(W, { from: a + 6, pierce: a + 11, lake: a + 15, hit: a + 19, to: a + 21 }); } }],
+  fall: [{ id: 'fall', len: 30, keys: [[0, ...light.festival], [5.99, ...light.festival], ...fallKeys(6, 11, 15, 20.99), [21, ...light.festival]], *build(W, a, b) { yield* town(W, a, b, { time: 'festival', out: 'already', people: false }); yield* fall(W, { from: a + 6, pierce: a + 11, lake: a + 15, hit: a + 19, to: a + 21 }); } }],
   eight: [{ id: 'eight', len: 20, keys: [[0, ...light.morning]], *build(W, a, b) { lawn(W, a + 8, 0xd8d4e4); way(W, a - 2, b + 2, { kind: 'stone' }); const p = posAt(a + 9), q = posAt(a + 16); eight(W, [p.x + 3, 2.8, p.z + 3], { from: a + 2 }); knot(W, { x: q.x - 4, z: q.z + 4 }, { x: q.x + 4, z: q.z - 4 }, a + 8); } }],
   pond: [{ id: 'pond', len: 26, keys: [[0, ...light.mist]], build: (W, a, b) => crater(W, a, b, { time: 'rain', pond: 48, lush: 0.6 }) }],
   crater: [['noon', 'noon'], ['rain', 'mist'], ['dusk', 'twilight']].map(([time, l]) => ({ id: time, len: 18, keys: [[0, ...light[l]]], build: (W, a, b) => crater(W, a, b, { time }) })),

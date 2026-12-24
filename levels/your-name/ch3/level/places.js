@@ -10,7 +10,7 @@ import { forest } from 'places/forest.js';
 import { lean } from 'places/lean.js';
 import { fernFloor } from 'places/fern.js';
 import { moon } from 'places/comet.js';
-import { fall } from 'places/fall.js';
+import { fall, fallKeys } from 'places/fall.js';
 import { way } from 'places/way.js';
 import { midline, rng, smooth, clamp, K } from 'places/land.js';
 import { motes } from 'places/air.js';
@@ -37,6 +37,7 @@ import { night } from './sky.js';
 import { hard, thin, both, posts } from './vista.js';
 import { inhand } from './inhand.js';
 import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
+const PIERCE = 459.3, ROUND = 461.3;      // the three pictures of the fall: over the clouds from FROM on, under them from PIERCE, over the round lake from ROUND
 
 const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 206, BOATS = 246, LAKE = 262, ON = 304, STEEP = 334, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake; down by the boathouses; where she falls; on; the hamlet above it, and its steep end; the town in the dark; its hall
 
@@ -158,9 +159,9 @@ export const PLACES = [
   { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, STEEP + 1, TOWN + 6, h ? [h] : [], 9); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
     *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
-  { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
+  { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [FROM - 0.01, ...LAST], ...fallKeys(FROM, PIERCE, ROUND, STRIKE - 0.31), [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
-      fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
+      yield* fall(W, { from: FROM, pierce: PIERCE, lake: ROUND, hit: STRIKE - 0.6, to: STRIKE });
       strike(W, { at: STRIKE - 0.2, till: OVER + 2, change: BLANK, stay: true, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
 ];
 // one comet and one moon over all of it, whichever place is built first (?only= builds a few)
