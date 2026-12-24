@@ -115,7 +115,7 @@ function storey(W, place, L, st) {
     if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) { const all = [p, ...(p.mates || [])]; for (const q of all) { q.go = 0; q.with = null; st.stay(q); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; if (G.room[G.at(e.x, e.z)] < 0.5) step(G, line, L, e); done.push(e); G.post(e.x, e.z); } p.mates = null; continue; }
     p.x = best.x - w.ox; p.z = best.z - w.oz; w.x = best.x; w.z = best.z; p.way = st.next++; p.long = best.long; st.T.set(best.row, p.way * N * 4); phase(p, w.x, w.z); goes(w); done.push(w);
     for (const q of p.mates || []) { const d = q.side * p.s * p.wide; Object.assign(q, { x: p.x + d * cos(p.ry), z: p.z - d * sin(p.ry), way: p.way, long: p.long, ph: p.ph }); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
-  globalThis.__ways?.push({ W, G, go, still, place, line });            // (for tools/people/ways.cjs, which draws the plan)
+  globalThis.__ways?.push({ W, G, go, still, place, line });            // (for tools/ways.cjs, which draws the plan)
 }
 // where he is, second by second (four times a second), while the line comes by
 const TICK = 0.25, TICKS = 44; function goes(w) { const t0 = w.t0 = comesBy(w.x, w.z) - 8, T = w.T = new Float32Array(TICKS * 2); for (let i = 0; i < TICKS; i++) { where(w.p, t0 + i * TICK, at); T[i * 2] = at.x + w.ox; T[i * 2 + 1] = at.z + w.oz; } }
