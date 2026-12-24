@@ -36,7 +36,7 @@ export const LEVEL = {
 export const VIEWS = [
   { b: 0, turn: 0, tilt: -6, far: 1.05 },
   { b: 12, turn: 0, tilt: 2, far: 1.08, ease: 8 },
-  { b: 78, turn: -14, tilt: -14, far: 1.22, look: 2.6, ease: 10 },      // 1: they meet, the sun behind them
+  { b: 77, turn: 0, tilt: -21, far: 1.24, look: 4.8, fov: 6, ease: 9 },      // 1: they meet, the sun behind them
   { b: 92, turn: 0, tilt: 2, far: 1.16, ease: 10 },
   { b: 164, turn: 4, tilt: -9, far: 1.16, look: 1.6, ease: 16 },        // the sky takes more of the picture
   { b: 184, turn: 12, tilt: 3, far: 1.24, ease: 8 },                    // 2: the place beside her is empty
