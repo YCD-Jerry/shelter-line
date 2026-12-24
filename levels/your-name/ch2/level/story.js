@@ -33,7 +33,7 @@ function painting() {
 }
 export function rockPainting(W, at, wake) {
   const p = posAt(at), { rock, paint } = painting(), u = { rock: { value: rock }, paint: { value: paint }, k: { value: held(new THREE.Vector2(0, 0)) }, head: { value: new THREE.Vector2(HEAD[0], 1 - HEAD[1]) } };
-  const g = new THREE.PlaneGeometry(38, 23.75, 60, 38), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.5 * Math.sin(x * 0.7 + Math.sin(y * 0.5)) + 0.4 * Math.sin(y * 0.9 + x * 0.3) + 0.012 * x * x); }
+  const g = new THREE.PlaneGeometry(25, 15.6, 60, 38), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.5 * Math.sin(x * 0.7 + Math.sin(y * 0.5)) + 0.4 * Math.sin(y * 0.9 + x * 0.3) + 0.012 * x * x); }
   const m = new THREE.ShaderMaterial({ transparent: true, clipping: true, uniforms: u, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
     fragmentShader: `#include <common>
     #include <clipping_planes_pars_fragment>
@@ -43,14 +43,14 @@ export function rockPainting(W, at, wake) {
     float light = (0.30 + 0.75 * max(0.0, n.z * 0.6 + n.x * 0.5 - n.y * 0.4)) * k.x, a = q.a * (0.55 + 0.45 * smoothstep(0.02, 0.08, r.r));
     vec3 o = mix(r * light * vec3(0.42, 0.52, 0.80), c * light * 1.1, clamp(a, 0.0, 1.0)); o += c * a * (1.25 * run + 1.5 * edge) + r * vec3(0.55, 0.62, 0.95) * (0.8 * run + edge);
     vec2 e = (vU - 0.5) * 2.0; float w = 1.0 - smoothstep(0.35, 1.0, length(e * vec2(0.95, 1.0))); gl_FragColor = vec4(o * w, max(w, 0.0)); }` });
-  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z - 5, { y: 11.6, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
+  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z - 3.4, { y: 7.4, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
   W.each((b) => { u.k.value.set(smooth((b - wake + 5) / 4), clamp((b - wake) / 2.4)); });
 }
 
 // ---- in the train. Out of her hand the cord goes up, lies in the air as a great 8 round the two of them, comes down to him and
 // goes round the line; then it leaves her. It runs along with both of them. by: how far beside him she is
 export function handsOver(W, { from, by, leaves }) {
-  const p = posAt(from), Y = 0.55, R = [-0.60, 0.80], C = [-0.9, 2.75, by / 2], pts = [], at = (r, up, f = 0) => [C[0] + R[0] * r + R[1] * f, C[1] + up, C[2] + R[1] * r - R[0] * f];
+  const p = posAt(from), Y = 0.55, R = [-0.29, 0.96], C = [-0.9, 2.75, by / 2], pts = [], at = (r, up, f = 0) => [C[0] + R[0] * r + R[1] * f, C[1] + up, C[2] + R[1] * r - R[0] * f];
   const start = [-0.6, 0.95, by], add = (...q) => pts.push(q); add(...start); add(-0.8, 1.5, by + 0.4); { const N = 64; for (let i = 0; i <= N; i++) { const t = 0.35 + i / N * TAU * 1.02; pts.push(at(4.3 * Math.sin(t), 1.15 * Math.sin(2 * t) + 0.25 * Math.sin(t), 0.35 * Math.cos(t))); } }
   add(-0.9, 1.9, 0.5); for (let i = 0; i <= 22; i++) { const a = PI / 2 - i / 22 * TAU * 2; add(-1.0 - i * 0.012, Y - 0.12 + 0.62 * Math.sin(a), 0.62 * Math.cos(a)); }          // (twice round him)
   const c = ribbon(pts, { width: 0.085, sway: 0.10, name: 'the cord goes over' }), n = c.geometry.index.count, ring = 6 * 6, g = new THREE.Group(); c.frustumCulled = false; g.add(c); g.name = c.name; g.userData.hangs = 'between the two'; W.add(g, p.x, p.z);

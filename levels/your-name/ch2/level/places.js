@@ -13,6 +13,9 @@ import { cave, bottle } from 'places/cave.js';
 import { trains } from 'places/cars.js';
 import { forest } from 'places/forest.js';
 import { rain } from 'places/air.js';
+// who they are, seen from behind, at the moment the days change over: he where the line turns blue, she where it turns red
+import { mitsuha, taki } from 'places/duo.js';
+import { stand } from 'places/stand.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
 import { rockPainting, handsOver } from './story.js';
@@ -50,29 +53,29 @@ export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
   // it. It slides open, and there is the morning
   place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
-  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], (W) => town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 })),
+  place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); stand(W, taki(), { b: 17.6, x: 0.16, head: 0.2, foot: 0.97 }); }),
   // the other life, in one day: the street after the rain, the train, the street again with the lamps on
-  place('city', T.CITY, [[T.CITY, ...light.rain]], (W) => tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' })),
+  place('city', T.CITY, [[T.CITY, ...light.rain]], function* (W) { yield* tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' }); stand(W, mitsuha(), { b: 36, x: 0.2, head: 0.2, foot: 0.97 }); }),
   place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* trains(W, T.BACK, T.EVENING + 2, { open: T.DOORS, beside: false }); cord(W, 60, 64); }),
-  place('evening', T.EVENING, [[T.EVENING, ...light.evening]], function* (W) { yield* tokyo(W, T.EVENING, T.TOWN2 + 2, { time: 'rain', seed: 23 }); for (const [a, b] of [[74, 78], [82, 86]]) cord(W, a, b); }),
+  place('evening', T.EVENING, [[T.EVENING, ...light.evening]], function* (W) { yield* tokyo(W, T.EVENING, T.TOWN2 + 2, { time: 'rain', seed: 23 }); for (const [a, b] of [[74, 78], [82, 86]]) cord(W, a, b); stand(W, taki(), { b: 75.6, x: 0.2, head: 0.18, foot: 0.97 }); }),
   // the refrain: from day to day, quicker and quicker
   place('home2', T.TOWN2, [[T.TOWN2, ...light.twilight]], (W) => town(W, T.TOWN2, T.CITY2 + 2, { time: 'dusk', seed: HILL })),
-  place('city2', T.CITY2, [[T.CITY2, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY2, T.OFFER + 2, { time: 'night', seed: 41 }); comet(W, { come: T.CITY2 - 1, gone: T.OFFER, size: 0.22, head: [0.775, 0.21], drift: 0 }); }),        // (one comet over both of them, and nobody minds it)
+  place('city2', T.CITY2, [[T.CITY2, ...light.cityNight]], function* (W) { yield* tokyo(W, T.CITY2, T.OFFER + 2, { time: 'night', seed: 41 }); comet(W, { come: T.CITY2 - 1, gone: T.OFFER, size: 0.22, head: [0.775, 0.21], drift: 0 }); stand(W, mitsuha(), { b: 100.6, x: 0.8, head: 0.2, foot: 0.97 }); }),        // (one comet over both of them, and nobody minds it)
   // autumn: over the stones in the water to the mouth in the rock, with what she made; the sun goes down meanwhile
   place('offer', T.OFFER, [[T.OFFER, ...light.gold], [T.OFFER + 6, ...light.gold], [T.MOUTH1 - 1, ...light.twilight]], function* (W) { yield* crater(W, T.OFFER, T.MOUTH1 + 1.3, { time: 'autumn', mouth: T.MOUTH1 }); mouth(W, T.MOUTH1); offering(W, T.MOUTH1, 4.6); }),
-  place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, gone: T.GONE + 0.6, size: 0.45, head: [0.62, 0.30], drift: 0.05 }); }),
+  place('feast', T.FEAST, [[T.FEAST, ...light.festival], [T.OUT, ...light.festival], [T.OUT + 2, ...light.hush]], function* (W) { yield* town(W, T.FEAST, T.GONE + 2, { time: 'festival', seed: HILL, out: T.OUT + 2 }); comet(W, { come: T.FEAST, gone: T.GONE + 0.6, size: 0.45, head: [0.62, 0.30], drift: 0.05 }); stand(W, mitsuha({ look: 'night' }), { b: 131, x: 0.14, head: 0.24, foot: 0.98 }); }),
   // nobody; the same slope
-  place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], (W) => gone(W, T.GONE, T.WOOD + 2, { seed: HILL, lake: 164 })),
+  place('gone', T.GONE, [[T.GONE, CLEARER, light.mist[1]]], function* (W) { yield* gone(W, T.GONE, T.WOOD + 2, { seed: HILL, lake: 164 }); stand(W, taki({ look: 'dusk' }), { b: 134.4, x: 0.18, head: 0.2, foot: 0.97 }); }),
   // he goes up all the same: through the cedars in the rain, over the bare rim
   place('wood', T.WOOD, [[T.WOOD, ...light.mist]], function* (W) { yield* forest(W, T.WOOD, T.BAND + 2, { town: false }); rain(W); }),
   place('rim', T.BAND, [[T.BAND, ...light.mist]], (W) => rim(W, T.BAND, T.BOWL + 2, { rain: true, tree: T.BAND + 10 })),
   // the same bowl in the rain, the same stones, the same mouth
   place('bowl', T.BOWL, [[T.BOWL, NEARER, light.mist[1]]], function* (W) { yield* crater(W, T.BOWL, T.CAVE, { time: 'rain', mouth: T.MOUTH2, brook: 16.6, pond: 48, lush: 0.6 }); cord(W, T.THERE, T.MOUTH2 - 1.2); mouth(W, T.MOUTH2); }),
   // ---- the song is over; nobody taps
-  place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 1.6, T.FALL - 2.2); }),
+  place('cave', T.CAVE, [[T.CAVE, ...light.cave], [T.FALL - 1, ...light.cave]], function* (W) { yield* cave(W, T.CAVE, T.FALL + 1, { bottles: 243 }); rockPainting(W, T.FALL + 0.5, T.FALL - 2.2); }),
   place('fall', T.FALL, [[T.FALL, ...light.fall]], (W) => fall(W, T.FALL, T.TRAIN)),
   place('train', T.TRAIN, [[T.TRAIN, ...light.evening], [HER.gives - 1.6, ...light.evening], [HER.gives + 0.8, ...LILAC], [HER.leaves - 0.4, ...LILAC], [HER.leaves + 2, ...light.evening]],
-    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
+    function* (W) { yield* trains(W, T.TRAIN, T.ROOM + 1, { time: 'evening', beside: false }); stand(W, taki(), { b: 259, x: 0.13, head: 0.2, foot: 0.98, face: 'right' }); stand(W, mitsuha({ pose: 'reach' }), { b: 259, x: 0.87, head: 0.24, foot: 0.98, face: 'left' }); handsOver(W, { from: HER.gives, by: HER.by, leaves: HER.leaves - 0.6 }); }),
   place('waking', T.ROOM, [[T.ROOM, ...light.waking], [T.ROOM + 3, ...light.room]], function* (W) { yield* room(W, T.ROOM, T.TOWN + 1, { stand: false }); door(W, { at: T.TOWN - 0.8, kind: 'paper', open: T.TOWN - 2.6 }); }),
   place('eve', T.TOWN, [[T.TOWN, ...light.gold]], (W) => town(W, T.TOWN, T.LAST + 2, { time: 'festival', seed: HILL })),
   place('last', T.LAST, [[T.LAST, ...light.gold]], function* (W) { yield* rim(W, T.LAST, T.END + 6, { rain: false }); const h = posAt(T.STOP); apart(W, { o: { x: h.x + 54.2, z: h.z + 53.3 }, red: { x: h.x + 45.3, z: h.z + 69.7 } }); }),
