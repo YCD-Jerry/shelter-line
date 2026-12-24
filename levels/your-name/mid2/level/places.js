@@ -15,6 +15,7 @@ import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
 import { rockFinish } from 'models/rocks.js';
 import { maple, farMaple, softBough, falling } from 'models/maple.js';
+import { wake, MORNING } from './wake.js';
 import { K, T, ROOM, WOOD, CEDAR, POOL, wood, rim } from './plan.js';
 const at = (b, u = 0, v = 0) => { const p = posAt(b); return [p.x + u, p.z + v]; };
 
@@ -142,4 +143,4 @@ const GREEN = [{ ...A0, con: 1.16, exposure: 0.92, sat: 1.05, bloom: 0.6, sun: {
 const GOLD = [{ ...A0, con: 1.12, exposure: 1.0, sat: 1.1, bloom: 0.75, sun: { colour: 0xffe0a0, k: 3.6, x: 14, z: 26, y: 18 }, sky: 0xd8c8b8, ground: 0x9a7858, hemi: 0.9, fog: [60, 200] }, { ...AF, leak: 0.2 }];
 const STILL = [{ ...A0, con: 1.1, exposure: 1.0, sat: 1.05, bloom: 0.4, sun: { colour: 0xfff0dc, k: 2.6, x: 16, z: -10, y: 40 }, sky: 0xa8bcd0, ground: 0x5a5a48, hemi: 0.8, fog: [100, 400] }, { ...AF, leak: 0.02 }];
 const one = (id, from, L, build) => ({ id, from, keys: [[from, ...L]], build });
-export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top)];
+export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top), one('bed', T.wake, MORNING, wake)];
