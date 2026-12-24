@@ -4,7 +4,7 @@
 // blue again, and with that chapter 4 begins.
 import { shot } from 'engine/shots.js';
 
-export const HERS = 46, SPLIT = 176, FALL = 267.6, UP = 272.5, FROM = 456.8, STRIKE = 463.4, BLANK = 467, WAKE = 473.2, OVER = 467;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
+export const HERS = 46, SPLIT = 176, FALL = 267.6, HAND = 268.4, SIGNS = [272.666, 272.999, 273.332], AWAY = 280.4, FROM = 456.8, STRIKE = 463.4, BLANK = 467, WAKE = 473.2, OVER = 467;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
 
 export const LEVEL = {
   id: 'your-name-3', title: { zh: '火花', en: 'Sparkle', ja: 'スパークル' }, sub: { zh: '第三章', en: 'Chapter three', ja: '第三章' },
@@ -34,7 +34,10 @@ export const VIEWS = [
   { b: 212, ease: 8, ...shot('low', { turn: 8, sky: 0.56, line: 0.84 }) },
   { b: 229, ease: 9, ...shot('wide', { turn: 20, sky: 0.55, line: 0.8, fov: 4 }) },                                   // round the bend
   { b: 246, ease: 9, ...shot('side', { turn: 34, sky: 0.55, far: 1.05, line: 0.8, fov: 4 }) },
-  { b: 268.5, ease: 7, sky: 0.3, turn: 10, far: 0.62, line: 0.62, fov: 8, tallSky: 0.34, tallFar: 0.7 },                          // she has fallen: down to her
+  { b: 268.8, ease: 6, sky: 0.40, turn: -42, far: 0.72, line: 0.80, fov: 6, tall: -40, tallSky: 0.42, tallFar: 0.75, tallLine: 0.78 },      // she has fallen: down to the road, and before us a hand, shut
+  { b: 273, ease: 4, sky: 0.02, turn: -44, far: 1.35, line: 0.80, fov: 6, tall: -50, tallSky: 0.10, tallFar: 1.4, tallLine: 0.78 },         // over the open hand: what is written in it
+  { b: 276, ease: 1, sky: 0.02, turn: -44, far: 1.35, line: 0.80, fov: 6, tall: -50, tallSky: 0.10, tallFar: 1.4, tallLine: 0.78 },
+  { b: 281, ease: 5, sky: 0.5, turn: -20, far: 1.1, line: 0.82, fov: 4 },                          // out along her finger, and the head goes up
   { b: 290, ease: 12, sky: 0.5, turn: -14, far: 1.2, line: 0.82, fov: 4 },                                            // slowly back from her: the rock, the rail, the water
   { b: 320, ease: 8, ...shot('wide', { turn: 10, sky: 0.55, far: 1.6, line: 0.8, fov: 4 }) },                                    // and on
   { b: 332, ease: 9, ...shot('side', { turn: 24, sky: 0.55, far: 1.3, line: 0.8, fov: 4 }) },
