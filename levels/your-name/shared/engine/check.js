@@ -42,16 +42,16 @@ export async function check(V, every = 1, [from = START, to = END] = []) {
   }
   async function run(n) {
     const falls = n ? [START + 2, ...(CHART.saves || CHART.checkpoints || CHART.crowns || []).map(s => s.beat + 1)].filter(b => b < END - 2).sort((a, b) => a - b) : []; await go();
-    for (let b = START + 1; b <= END - 0.5; b += every) {
+    for (let b = START + 1; b <= Math.min(END - 0.5, to); b += every) {
       for (let k = 1; V.beat() < b - 1e-3 && V.state() === 'play'; k++) { step(Math.min(50, Math.max(1, (b - V.beat()) * SPB * 1000))); if (k % 8 === 0) await breath(); }
       if (b >= from && b <= to) look(n, b); note.textContent = `检查 ${n + 1} / 2 · ${Math.round(pctAt(b))}%`; await breath();
       if (!(falls[0] <= b)) continue; while (falls[0] <= b) falls.shift();
       V.fall(); while (at() !== 'card') { step(50); await rest(50); } step(300); await go(); while (b - every > V.beat()) b -= every;
     }
   }
-  step(0, false); await run(0); V.home(); await run(1);      // (one picture first: the streaming of models asks where the last one looked) performance.now = real; note.remove(); save('stopped', stood);
+  step(0, false); await run(0); V.home(); await run(1); performance.now = real; note.remove(); save('stopped', stood);      // (one picture first: the streaming of models asks where the last one looked)
   const bad = renderer.info.programs.filter(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map(p => p.name || p.type), x = gl.getExtension('WEBGL_debug_renderer_info'), faults = [];
-  const meant = (r) => (LEVEL.pale || []).some(([a, b, most = 0.8]) => r.b >= a && r.b <= b && r.white <= most), is = { white: (r) => r.white > SHEET.white && !meant(r), black: (r) => r.black > SHEET.black, broken: (r) => r.broken > 0, changed: (r) => r.changed > OTHER };
+  const meant = (r) => (LEVEL.pale || []).some(([a, b, most = 0.8]) => r.b >= a && r.b <= b && r.white <= most), is = { white: (r) => r.white > SHEET.white && !meant(r), black: (r) => r.black > SHEET.black, broken: (r) => r.broken > 0, changed: (r) => r.changed > OTHER * (r.b < START + 4 ? 2 : 1) };      // (at the very start the camera still sways as it did on the title, a hand's breadth)
   for (const what in is) { const had = new Set(); for (const n of [0, 1]) {      // (had: wrong in the first run already, said once)
     let q = null; for (const r of rows.filter(r => r.run === n).sort((a, c) => a.b - c.b)) {
       if (!is[what](r)) { if (q && r.b > q.to) q = null; continue; } (r.faults ||= []).push(what); if (!n) had.add(r.b); else if (had.has(r.b)) continue;
@@ -61,7 +61,7 @@ export async function check(V, every = 1, [from = START, to = END] = []) {
   if (bad.length) faults.push({ what: 'program', say: `有 ${bad.length} 种材质在这块显卡上没编译成功：${bad.join('、')}` }); const lost = gl.isContextLost() || gl.getError(); if (lost) faults.push({ what: 'lost', say: `显卡报错：${lost}` });
   return window.__check = { name: document.title, gpu: gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER), dots: `${post.W}×${post.H}`, seconds: Math.round((real() - t0) / 1000), faults, rows };
 }
-const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const clock = (s) => { s = Math.max(0, s); return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; };
 
 // the findings on the screen, and under them every picture of the second run; what was found has a red frame
 export function report(L) {
