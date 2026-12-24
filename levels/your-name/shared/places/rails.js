@@ -83,7 +83,8 @@ export class Glows {
       attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC;
       void main() { vQ = position.xy; vC = iC; vec4 mvPosition = modelViewMatrix * vec4(iP.xyz, 1.0);
       #include <clipping_planes_vertex>
-      mvPosition.xy += position.xy * iP.w; gl_Position = projectionMatrix * mvPosition; }`, fragmentShader: `#include <common>
+      float gk = 1.0 - min(0.6 * iP.w / max(length(mvPosition.xyz), 0.01), 0.5); mvPosition.xyz *= gk; mvPosition.xy += position.xy * iP.w * gk;      // (a little nearer than its lamp and as much smaller: what stands beside the lamp does not cut the glow in two)
+      gl_Position = projectionMatrix * mvPosition; }`, fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
       varying vec2 vQ; varying vec3 vC;
       void main() {
