@@ -39,9 +39,9 @@ export const light = {
   mist: [MIST, { ...SHADE, shade: [0.72, 0.92, 1.04], rim: [0.86, 1, 1], rimK: 0.5, pool: 0.3, wind: 0.6 }],         // rain in the hills
   cave: [CAVE, DARK], fall: [FALL, DARK], waking: [WAKING, DARK],                          // in the rock, out of time, and out again
   gold: [GOLD, DUSK], twilight: [TWILIGHT, DUSK], afterglow: [AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }],              // one evening, from the low sun to the first stars
-  festival: [NIGHT, DARK], hush: [HUSH, DARK],                                               // the night of the comet, and the minute after
+  festival: [NIGHT, { ...DARK, moon: 1 }], hush: [HUSH, { ...DARK, moon: 1 }],                                               // the night of the comet, and the minute after
   rain: [RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }],            // Tokyo, just after rain
   evening: [EVENING, { ...DARK, rim: [1, 0.72, 0.5], rimK: 0.8, pool: 0.2 }],             // Tokyo, the lamps come on
-  winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35 }],
+  winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35, moon: 0.7 }],
   spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, cloud: 0.2, leak: 0.05 }],
 };

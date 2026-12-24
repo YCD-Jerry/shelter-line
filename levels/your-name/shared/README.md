@@ -83,3 +83,21 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 - `line` 线头在画面多低（0.68），竖屏可以另给 `tallSky / tallLine`。
 - `turn` 每个地方换一个方向（正负 10 到 30 度），让太阳、彗星、湖这样的主角落在画面里，换的时候慢慢绕过去。
 
+
+## 路和夜（第二轮）
+- 路分两层：`road` 是一条有弯度、边缘圆滑的真路（石板、土、岩、木板），`track` 是正好压在路线下的窄亮条，拐角有标记。街上（`city`、`asphalt`）没有 road，东京是黄色盲道加拐角的圆点砖。`half` 现在是亮条的半宽，不用再写；`tint` 是路的颜色，`line` 是亮条的颜色。摆东西照旧用 `W.gap`，它已经把整条路让出来（`engine/road.js`）。
+- 夜里的光（festival、hush、cityNight）带 `moon`：树和草变成暗蓝绿。细东西边上的白线去掉了。杉树有树冠了。
+
+## 人站到画面前面（places/duo.js + places/stand.js）
+
+三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
+
+```js
+import { mitsuha, taki } from 'places/duo.js'; import { stand } from 'places/stand.js';
+stand(W, mitsuha({ look: 'uniform', pose: 'back' }), { b: 74, x: 0.8, head: 0.16, foot: 0.98, face: 'away' });
+```
+
+- `b` 是哪一拍看到这张画面；`x` 横向在哪（0 左 1 右）；`head`、`foot` 头和脚在画面的多高处（0 上 1 下）；`face`：`away / left / right / here`。挡路会自动往外挪；`ground: (x, z) => 高度`。
+- 那一拍的机位要 `sky: 0.45–0.55`，头才会衬着天空。人从远处小小的走到这么大，再从镜头边上滑过去，所以前后约 3 拍都看得见。
+- 竖屏位置会不一样（人小一点、靠中间），自己看一眼。
+- 一章 4 到 6 次，每次都是故事里的一刻；不要每个地方都站一个。
