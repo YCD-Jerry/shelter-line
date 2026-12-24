@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-# From the planes that clouds.cpp gives to the pictures the level loads:   pack.py heaps|deck RAW W H OUT
-# OUT-a.jpg holds how much cloud, light from above, how far away (deck: ice); OUT-b.jpg light from the right (+x), the left (-x), behind (+z).
+# From the planes that clouds.cpp gives to the pictures the level loads.
+#   pack.py heaps W OUT RAW H RAW H RAW H     the strips of heaps, one under the other: the great ones, the middle distance, the rows far off
+#   pack.py over W OUT RAW H                  the broken layer over us
+#   pack.py ice N OUT RAW N                   one grey picture, OUT.jpg
+# OUT-a.jpg holds how much cloud, light from above, its turn to come; OUT-b.jpg light from the right, from the left, from behind.
 # Light is only known where there is cloud; round it the picture goes on with what is next to it, or the edges would go dark.
 import sys
 import numpy as np
 from PIL import Image
 
-kind, raw, w, h, out = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
-P = np.fromfile(raw, np.uint8).reshape(7, h, w).astype(np.float32) / 255
+kind, w, out, GAP = sys.argv[1], int(sys.argv[2]), sys.argv[3], 8      # (GAP: empty rows between two strips, so that neither shows in the other from far off)
+strips = [(np.fromfile(sys.argv[i], np.uint8).reshape(7, int(sys.argv[i + 1]), w).astype(np.float32) / 255) for i in range(4, len(sys.argv), 2)]
 
 
 def spread(planes, cover, wrap_y):
@@ -21,14 +24,30 @@ def spread(planes, cover, wrap_y):
     g = f / np.maximum(c, 1e-6)
     for f, c in reversed(stack):
         up = np.repeat(np.repeat(g, 2, 1), 2, 2)[:, :c.shape[0], :c.shape[1]]
-        up = (up + np.roll(up, 1, 2) + np.roll(up, -1, 2)) / 3; k = np.clip(c * 1.02, 0, 1); own = f / np.maximum(c, 1e-6); g = own * k + up * (1 - k)
+        up = (up + np.roll(up, 1, 2) + np.roll(up, -1, 2)) / 3; up = (up + np.concatenate([up[:, :1], up[:, :-1]], 1) + np.concatenate([up[:, 1:], up[:, -1:]], 1)) / 3; k = np.clip(c * 1.02, 0, 1); own = f / np.maximum(c, 1e-6); g = own * k + up * (1 - k)
     return g
 
 
-if kind == 'heaps':
+def soften(x, n):
+    for ax, m in ((0, n), (1, n)):
+        x = np.concatenate([np.take(x, range(-m - 1, 0), ax) if ax else np.zeros((m + 1, w), x.dtype), x, np.take(x, range(m), ax) if ax else np.zeros((m, w), x.dtype)], ax).cumsum(ax)
+        x = (np.take(x, range(2 * m + 1, x.shape[ax]), ax) - np.take(x, range(x.shape[ax] - 2 * m - 1), ax)) / (2 * m + 1)
+    return x
+
+
+if kind == 'ice':
+    Image.fromarray((strips[0][0] * 255 + 0.5).astype(np.uint8)).save(f'{out}.jpg', quality=88); sys.exit()
+A, B, at = [], [], 0
+for P in strips:
     a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:]]), np.where(a > 0.02, a, 0), False)
-    A, B = np.stack([a, L[0], L[5]], -1), np.stack([L[1], L[2], L[3]], -1)
-else:
-    a = P[0]; L = spread(P[1:6], np.where(a > 0.02, a, 0), True); A, B = np.stack([a, L[0], P[6]], -1), np.stack([L[1], L[2], L[3]], -1)
-for n, x in (('a', A), ('b', B)):
+    # whose turn it is must be the same all over a cloud, thin edges too: known from its thick parts, softened, carried out over the edge
+    k, q = np.where(a > 0.35, a, 0).astype(np.float64), np.where(a > 0.35, P[6], 0).astype(np.float64)
+    for _ in range(3): k, q = soften(k, max(2, w // 340)), soften(q, max(2, w // 340))
+    turn = P[6] if kind == 'over' else spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]          # (the broken layer knows it everywhere)
+    A.append(np.stack([a, L[0], turn], -1)); B.append(np.stack([L[1], L[2], L[3]], -1)); print('strip', at, at + a.shape[0]); at += a.shape[0]
+    if P is not strips[-1]:
+        for X in (A, B): e = np.repeat(X[-1][-1:], GAP, 0).copy(); e[..., 0] *= X is B; X.append(e)
+        at += GAP
+for n, X in (('a', A), ('b', B)):
+    x = np.concatenate(X); print(n, x.shape[1], 'x', x.shape[0])
     Image.fromarray((x.clip(0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}-{n}.jpg', quality=92, subsampling=0)

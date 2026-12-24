@@ -10,18 +10,16 @@ import * as M from 'models/plants.js';
 import { makeStoneLantern } from 'models/shrine.js';
 import { own, CRAG, sheet, grass, ring, wave, rng, clamp, lerp, smooth, PI, TAU } from './land.js';
 import { swardMat } from './sward.js';
-import { paintedTree } from './woods.js';
+
+import { sugi, conifers, farConifer } from './conifers.js';
 import { water, shafts } from '../engine/skies.js';
+import { reflects } from '../engine/mirror.js';
+import { ranges } from './far.js';
 import { motes } from './air.js';
 import { way } from './way.js';
 
-// a cedar as one meets it: a trunk like a column, bark in long strips, feet of roots; its crown is up in the dark
-const trunk = (k) => { const H = 25, R = 0.62 + 0.12 * k, g = new THREE.CylinderGeometry(1, 1, H, 30, 18, true).translate(0, H / 2 - 0.4, 0), p = g.attributes.position, c = new THREE.Color(), col = [], r = rng(k * 9), ph = r() * 6;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), foot = Math.exp(-Math.max(0, y + 0.4) / 1.1), strip = 0.55 * Math.sin(a * 9 + 1.4 * Math.sin(y * 0.42 + ph)) + 0.45 * Math.sin(a * 21 + 2.2 * Math.sin(y * 0.8 + ph * 2)), q = R * (1 - 0.38 * y / H) * (1 - 0.93 * smooth((y - 9) / 15.5)) * (1 + 0.03 * strip + foot * (0.55 + 0.55 * Math.cos(a * 5 + ph))); p.setX(i, Math.cos(a) * q); p.setZ(i, Math.sin(a) * q); c.set(0x8a6650).lerp(new THREE.Color(0x5a4034), 0.5 - 0.5 * strip).lerp(new THREE.Color(0x55684a), 0.7 * smooth((1.6 - y) / 2)); col.push(c.r, c.g, c.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const o = mesh(g, once('cedarbark', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))); o.name = 'cedar trunk'; return o; };
-
-// and the crown: boughs that hang, tier over tier, from a third of the way up
-const crown = (k) => { const T = M.pineTreeGeo(20 + k, { H: 15, R: 3.3 + 0.4 * k }), o = mesh(T.leaves, M.leafMat([0x4c7a50, 0x3d6a48, 0x5d8a58, 0x34583f], 'needle', { wind: [0.03, 16] }), 0, 11.2, 0); o.castShadow = false; o.name = 'cedar crown'; const g = new THREE.Group(); g.add(o); return g; };
+// old cedars, tall and bare a long way up; their crowns are above the lens
+const OLD = [{ seed: 1, height: 27, bole: 0.46, girth: 0.62, wide: 2.9 }, { seed: 2, height: 25, bole: 0.50, girth: 0.52, wide: 2.6 }, { seed: 3, height: 29, bole: 0.44, girth: 0.74, wide: 3.1 }];
 
 export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } = {}) {
   const { W, B0, B1, midline, corners, t, u } = own(world, b0, b1, 0), r = rng(seed * 13), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
@@ -38,14 +36,15 @@ export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } =
 
   // ---- the trees. Near ones by the trunk, none where it would stand before the way; behind them the wood closes
   const T = [[], [], []], C = [[], []], put = []; for (let i = 0; i < 2600 * Math.max(1, len / 120); i++) { const b = B0 - 5 + r() * (B1 - B0 + 12), s = (r() < 0.55 ? -1 : 1) * (6.4 + 46 * r() ** 1.5), q = L.bank(b, s); if (glade(b, s) || s > 0 && r() < open(b) * smooth((s - 5) / 4) || W.gap(q.x, q.z) < 3.4) continue; const near = Math.abs(s) < 26; if (put.some(p => Math.abs(p[0] - q.x) < 5 && Math.abs(p[1] - q.z) < 5 && Math.hypot(p[0] - q.x, p[1] - q.z) < (near ? 5 : 3.6))) continue; const y = H(q.x, q.z), k = 0.8 + r() * 0.5; if (near && !W.clear(q.x, q.z, { hw: 0.9 * k, H: 24 * k, y })) continue; put.push([q.x, q.z]); if (near) T[i % 3].push([q.x, y, q.z, r() * TAU, k]); else C[i % 2].push([q.x, y - 0.4, q.z, r() * TAU, 1.0 + r() * 0.6]); if (i % 400 === 399) yield; }
-  T.forEach((l, k) => { for (const m of W.many(trunk(k), l)) m.userData.hard = { name: 'cedar' }; W.many(crown(k), l); }); C.forEach((l, k) => W.many(paintedTree('cedar', k + 1, 15), l, { shadow: false })); yield;
+  T.forEach((l, k) => conifers(W, sugi(OLD[k]), l)); C.forEach((l, k) => W.many(farConifer('sugi', k, 22, { bare: true }), l, { shadow: false })); yield;
   // under them: ferns and long grass at the edge of the light, bushes
   const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
   grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone, h: H, kinds: [[1.3, 1.1], [1.3, 2.0]], bright: 1.9, keep: (x, z) => { const q = L.loc(x, z); if (q.d > 22 || q.b < B0 - 3 || q.b > B1 + 3 || W.gap(x, z) < 2.2) return 0; const n = wave(x, z, 0.23, 2); return n < 0.4 ? 0 : n < 0.62 ? 1 : 2; } }); yield;
   { const l = []; for (let i = 0; i < 46 * Math.max(1, len / 120); i++) { const q = L.bank(B0 - 3 + r() * (B1 - B0 + 6), (r() < 0.5 ? -1 : 1) * (6 + r() * 12)), k = 0.6 + r() * 0.7; if (W.gap(q.x, q.z) > 2.4 + k && W.clear(q.x, q.z, { hw: k, H: 1.8 * k, y: H(q.x, q.z) })) l.push([q.x, H(q.x, q.z) - 0.05, q.z, r() * TAU, k]); } const dim = new THREE.Color(0.42, 0.5, 0.5); for (const m of W.many(M.makeBush({ seed: 3 }), l, { shadow: false })) for (let i = 0; i < m.count; i++) m.setColorAt(i, dim); } yield;
 
   // ---- far down on the right: the lake, and the town along it, every window a point of light
-  if (town) { const c = L.bank((B0 + B1) / 2, 150), wat = water(len + 260, 220, { deep: 0x0a1a44, clear: 0.1, ripple: 0.02, name: 'lake below' }); W.add(wat, c.x, c.z, { y: -33.5, ry: -c.ry + PI / 2 }); wat.rotation.y = c.ry + PI / 2;
+  if (town) { const wat = water(2600, 2600, { deep: 0x0c2030, clear: 0.12, ripple: 0.026, windy: 0.04, mirror: 0.94, name: 'lake below' }); W.add(wat, MID.x, MID.z, { y: -33.5 });      // (as far as the hills over there: no edge of it is seen from up here)
+    reflects(W, ranges(W, MID.x, MID.z, -34.5, B0, [[560, 54, 0.8, 3], [640, 84, 0.55, 6]], B1), b0, b1, -33.5);
     const n = Math.round(260 * Math.max(1, len / 120)), im = new THREE.InstancedMesh(once('farwindow', () => new THREE.BoxGeometry(0.9, 0.7, 0.9)), once('farwindowm', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.1, 0.55) })), n), m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { const q = L.bank(B0 - 8 + r() * (B1 - B0 + 24), 62 + 40 * r() ** 1.3 + 7 * Math.sin(i)); im.setMatrixAt(i, m.makeTranslation(q.x, Math.max(-32.6, H(q.x, q.z)) + 1.2 + r() * 2.2, q.z)); } im.name = 'lights of the town'; im.computeBoundingSphere(); W.add(im); }
   // moonlight in beams between the trunks
   { const l = []; for (let b = B0 + 1; b < B1; b += 3.4) { const q = L.bank(b + r() * 1.5, -9 + r() * 14); const w = 2.2 + r() * 1.6; if (!G || b < G[0] - 7) l.push([q.x, q.z, w, 17]); } W.add(shafts(l, { colour: 0xbcd0ff, op: 0.13, lean: [0.4, 0.3] }), 0, 0); } yield;

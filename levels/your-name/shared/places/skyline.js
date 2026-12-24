@@ -38,7 +38,7 @@ export const SHADE_GLSL = /* glsl */`
   vec3 cmSV() { return cmD.z > 0.0 ? normalize(vec3(cmD.x, cmD.z, cmD.y)) : skSunV; }`;        // (the light's own sun: the one painted in the sky may stand lower)
 const NOSHADE = () => once('citynoshade', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { cmT: { value: t }, cmO: { value: new THREE.Vector4(0, 0, 1, 1) }, cmV: { value: new THREE.Vector4(0, 0, 1e9, 0) }, cmD: { value: new THREE.Vector3(1, 0, 0) } }; });
 
-const HEAD = `varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa; uniform float uFar, uLow, uSun; ${CITY_GLSL} ${SHADE_GLSL}
+const HEAD = `varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa; uniform float uFar, uLow, uSun, uSnow; ${CITY_GLSL} ${SHADE_GLSL}
   float fPane = 0.0, fSun = 1.0, fRough = 0.85, fDim = 1.0; vec3 fGlass = vec3(0.0), fGlow = vec3(0.0), fMapP = vec3(0.0);`;
 const WALL = /* glsl */`{
   float kd = floor(vT.z + 0.5), k2 = floor(kd / 16.0), sort = mod(kd, 16.0), sc = vT.w, sd = vT.x, dist = length(vTw - cameraPosition); bool top = vTm.y > 0.3, side = abs(vTm.x) > 0.5; if (side && k2 > 0.5) sort = k2 - 1.0;
@@ -61,7 +61,8 @@ const WALL = /* glsl */`{
       vec3 flat_ = mem; fSun *= 1.0 - (1.0 - par) * max(in1 * 0.9, sm * b2 * (1.0 - b1) * 0.8); flat_ = mix(flat_, vec3(0.46, 0.48, 0.48) * (0.7 + 0.45 * fH(i + 8.0)) * (0.72 + 0.28 * step(0.5, fract(f.y * 5.0))), b1 * sm); flat_ *= 1.0 - 0.10 * (1.0 - sm);
       if (vTs.y * sc > 70.0 && big > 13.0) { float R = min(big * 0.52, 9.0), l = length(q), a = max(e, 0.05); float ringed = 1.0 - smoothstep(0.24, 0.24 + a, abs(l - R)), h_ = (1.0 - smoothstep(0.35, 0.35 + a, abs(abs(q.x) - R * 0.27))) * step(abs(q.y), R * 0.42) + (1.0 - smoothstep(0.35, 0.35 + a, abs(q.y))) * step(abs(q.x), R * 0.27); flat_ = mix(flat_, vec3(0.30, 0.33, 0.33), step(l, R + 0.5) * 0.7); flat_ = mix(flat_, vec3(0.75, 0.62, 0.22), clamp(ringed + h_, 0.0, 1.0) * step(l, R + 0.4) * (1.0 - smoothstep(0.8, 2.0, e))); }
       col = mix(flat_, col * 0.92, par); fRough = 0.72; }
-    { vec3 r = reflect(v, nw); float g = max(dot(r, skSunV), 0.0); g *= g; g *= g; fGlow += skSunC * skAmt.w * fSun * (0.10 + 0.22 * hr) * g * g * (0.5 + col); }
+    if (uSnow > 0.0) { float lies = uSnow * smoothstep(0.24, 0.42, texture2D(skN, q * 0.043 + sd * 0.21).r * 0.55 + rough * 0.45 + 0.10 * fH(vec2(sd, 31.0))); col = mix(col, vec3(0.80, 0.84, 0.92) * (0.93 + 0.12 * rough), lies); fRough = 0.95; }
+    { vec3 r = reflect(v, nw); float g = max(dot(r, skSunV), 0.0); g *= g; g *= g; fGlow += skSunC * skAmt.w * fSun * (0.10 + 0.22 * hr) * g * g * (0.5 + col) * (1.0 - uSnow); }
   }
   else {
     vec3 ac = side ? cross(nw, up) * sign(vTm.x) : cross(up, nw) * sign(vTm.z), sv = cmSV(), sl = vec3(dot(sv, ac), sv.y, dot(sv, nw)); vec2 S = vec2(side ? vTs.z : vTs.x, vTs.y) * sc, q = vec2((side ? vTl.z : vTl.x) * sc + S.x * 0.5, vTl.y * sc);
@@ -98,7 +99,10 @@ const WALL = /* glsl */`{
     if (deep > 0.8 && sort < 12.0) { vec3 back = col * amb * (0.20 + 0.10 * r1) + col * lit * 0.75; float door = fP(c.x * mu, 0.18, 0.82, w.x * mu) * (sort > 9.5 ? 0.4 : 0.85); glass = mix(back, glass * 0.8, door * (sort > 5.5 && sort < 6.5 ? 1.0 : 0.8)); if (sort < 5.5) { float wash = step(0.80, h2) * step(f.y, 0.56) * step(0.40, f.y) * step(0.3, f.x) * step(f.x, 0.62) * (1.0 - mean); glass = mix(glass, mix(vec3(0.7), vec3(0.45, 0.55, 0.68), h3) * (amb * 0.7 + lit * 0.6), wash); } }
     if (glassy < 0.1) glass = col * amb * 0.22;
     // ---- who is in: whole runs of a floor, now and then a window alone
-    float run = fH(vec2(floor(id.x / (2.0 + floor(5.0 * fH(vec2(id.y, sd))))), id.y) + sd * 1.9), on = min(1.0, step(1.0 - vT.y * 0.85, run) * step(0.2, h3) + step(1.0 - vT.y * 0.30, h2)); if (sort > 4.5 && sort < 5.5 || sort > 13.5) on = step(1.0 - vT.y * 0.8, hId); on = mix(on, vT.y * 0.62, mean); vec3 lamp = mix(vec3(1.20, 0.74, 0.36), vec3(1.05, 0.98, 0.82), step(0.55, fH(vec2(floor(id.y / 3.0), sd + 5.0)))); glass = mix(glass, lamp * (0.42 + 0.55 * r2) * (0.70 + 0.45 * f.y) * (1.0 - 0.3 * bars), clamp(on * glassy * 0.92 * (1.0 - 0.75 * smoothstep(0.16, 0.38, dot(skMid, vec3(0.3333)))), 0.0, 0.95));          // (by day a lamp behind a window is hardly seen)
+    float zone = fH(vec2(floor(id.x / (2.0 + floor(5.0 * fH(vec2(id.y, sd))))), id.y) + sd * 1.9), desk = sort < 2.5 || sort > 6.5 && sort < 7.5 ? 1.0 : 0.0, on = min(1.0, step(1.0 - vT.y * 0.85, zone) * step(0.2 * (1.0 - desk), h3) + step(1.0 - vT.y * mix(0.30, 0.07, desk), h2)); if (sort > 4.5 && sort < 5.5 || sort > 13.5) on = step(1.0 - vT.y * 0.8, hId); on = mix(on, vT.y * 0.62, mean); vec3 lamp = mix(vec3(1.20, 0.74, 0.36), vec3(1.05, 0.98, 0.82), step(0.55, fH(vec2(floor(id.y / 3.0), sd + 5.0))));
+    // (near enough one sees into the room: the tubes under the ceiling, the wall behind, what stands before it)
+    float hy = clamp((f.y - o.z) / max(o.w - o.z, 0.01), 0.0, 1.0), wy = w.y / max(o.w - o.z, 0.01), lvl = 0.42 + 0.55 * mix(r2, fract(zone * 37.0), desk * 0.85), seen = 1.0 - smoothstep(0.10, 0.34, wm), within = mix(1.0, (0.50 + 0.50 * hy + 0.9 * fP(hy, 0.84, 0.91, wy)) * (1.0 - 0.50 * fP(hy, 0.0, 0.16 + 0.22 * fH(floor(vec2(c.x * 2.0, id.y)) + sd), wy)), seen);
+    glass = mix(glass, lamp * lvl * mix(0.70 + 0.45 * f.y, 1.0, seen) * within * (1.0 - 0.3 * bars), clamp(on * glassy * 0.92 * (1.0 - 0.75 * smoothstep(0.16, 0.38, dot(skMid, vec3(0.3333)))), 0.0, 0.95));          // (by day a lamp behind a window is hardly seen)
    
     fPane = pane; fGlass = glass; fRough = 0.86;
     // ---- the wall itself: joints, courses, rails, rain
@@ -121,8 +125,8 @@ const WALL = /* glsl */`{
   diffuseColor.rgb = col; }`;
 const box = () => once('cityunit', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), half = () => once('cityhalf', () => { const g = box().clone(), I = [...g.index.array]; g.setIndex([...I.slice(0, 6), ...I.slice(12, 18), ...I.slice(24, 30)]); return g; }), gable = () => once('citygable', () => { const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0.5, 0, -0.5], d = [-0.5, 0, -0.5], e = [-0.5, 1, 0], f = [0.5, 1, 0], P = [a, b, f, a, f, e, c, d, e, c, e, f, b, c, f, d, a, e].flat(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; });
 
-export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, name = '' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground }, uSun: { value: gain } }; m.userData.city = U; m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'citywall';          // (no light round the edges: a wall seen aslant would go milky, and here most are)
+export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, snow = 0, name = '' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, fog: false }), U = { uFar: { value: air }, uLow: { value: ground }, uSun: { value: gain }, uSnow: { value: snow } }; m.userData.city = U; m.defines = { LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'citywall';          // (no light round the edges: a wall seen aslant would go milky, and here most are)
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), shade || NOSHADE(), m.userData.city);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT; varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix * instanceMatrix; vTw = (cm * vec4(position, 1.0)).xyz; vTs = vec3(length(cm[0].xyz), length(cm[1].xyz), length(cm[2].xyz)); vTl = position * vTs; vTm = normal; vTn = normalize(mat3(cm) * (normal / (vTs * vTs))); vT = aT; vTa = normalize(cm[0].xz); }`);
@@ -178,7 +182,7 @@ export function instanced(L, geo, mat, { lit = 0.04, tone = 1, shadow = false, n
 // ---------------------------------------------------------------- towers in a row: the older call, for every place that has a few of them behind it.
 // list: [x, z, w, d, h, turn, y0]: whole houses are made of them. own: [x, y0, z, w, h, d, turn, colour, seed, sort]: single boxes, put down as they are.
 // s: how large a metre is there (these places are built twice as large as life near the line, and towards the horizon less)
-export function towers(W, list, { lit = 0.04, seed = 1, name = 'towers', shadow = true, tone = 1, list: own = [], s = 0.92, air = 0.62, ground = 0 } = {}) {
+export function towers(W, list, { lit = 0.04, seed = 1, name = 'towers', shadow = true, tone = 1, list: own = [], s = 0.92, air = 0.62, ground = 0, snow = 0 } = {}) {
   const k = new Blocks({ seed }); for (const [x, z, w, d, h, t = 0, y0 = 0] of list) { k.at(x, z, t, { y: y0, s }); if (h / s > 42) k.tower(w / s, d / s, h / s); else k.mid(w / s, d / s, h / s, { sign: 0.25 }); }
   for (const [x, y, z, w, h, d, t, col, sd, sort] of own) k.B.push([x, y, z, w, h, d, t, col, sd, sort, 1 / s, 1]);
-  const im = instanced(k.B, box(), cityMat({ air, ground, name }), { lit, tone, shadow, name, seed }); im.receiveShadow = true; W.add(im); return im; }
+  const im = instanced(k.B, box(), cityMat({ air, ground, snow, name }), { lit, tone, shadow, name, seed }); im.receiveShadow = true; W.add(im); return im; }

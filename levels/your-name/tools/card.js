@@ -2,9 +2,12 @@
 // in cannot see the private pages, and the repository serves only its main branch. This fetches the files of one commit
 // from GitHub and runs the chapters in the page it is pasted into. No song is in them, and nothing sounds.
 //   In the Claude app's own browser: open https://ycd-jerry.github.io/shelter-line/game/v3/app.webmanifest (a page with nothing
-//   on it), then run this file's text with SHA set to the commit that was pushed. Then ask for __checks.said until it is done
+//   on it) and run this there, SHA being the whole name of the commit that was pushed:
+//     fetch('https://raw.githubusercontent.com/YCD-Jerry/shelter-line/SHA/levels/your-name/tools/card.js').then(r => r.text()).then(t => (0, eval)(t.replace("'COMMIT'", "'SHA'")))
+//   Then ask for __checks.said until it is 'done' (four chapters, every second beat: 5 minutes on a laptop's own graphics);
+//   __checks.all has the findings, and the page shows them with all the pictures. Close the tab at the end, it is heavy
 (() => {
-  const SHA = 'COMMIT', CHAPTERS = [1, 2, 3, 4], EVERY = 1, RAW = `https://raw.githubusercontent.com/YCD-Jerry/shelter-line/${SHA}/levels/your-name/`, texts = new Map(), R = window.__checks = { said: 'loading', all: [] };
+  const SHA = 'COMMIT', CHAPTERS = [1, 2, 3, 4], EVERY = 2, RAW = `https://raw.githubusercontent.com/YCD-Jerry/shelter-line/${SHA}/levels/your-name/`, texts = new Map(), R = window.__checks = { said: 'loading', all: [] };
   const text = (u) => { if (!texts.has(u)) texts.set(u, fetch(u).then(r => { if (!r.ok) throw new Error(`${r.status} ${u}`); return r.text(); })); return texts.get(u); };
   async function chapter(n) {
     const S = RAW + 'shared/', L = `${RAW}ch${n}/level/`, roots = { 'models/': S + 'models/', 'engine/': S + 'engine/', 'places/': S + 'places/', 'level/': L }, blobs = {}, asked = new Set();
