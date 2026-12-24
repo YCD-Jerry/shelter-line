@@ -204,6 +204,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 - `chart.json`：`"watch": true`；`"asks": [{ "beat": 37, "wait": 4 }]` 是这一拍前慢下来等一下点，不点过几秒自己发生；`"dead": true` 点了没有回应；`"rests"` 线停下来又走；`"stop_beat"` 线停在这里，画面还在。
 - `level.js`：`says: [[从, 到, { zh, en, ja }]]` 一行字；`lead: { till, pose(b, 竖屏, o) }` 自己定机位（改 `o.p o.t o.fov o.far`）；`who.turns: [拍]` 两根线换回颜色；`hers`、`unseen` 是另一边看到的。
+- **声音**（`engine/ambient.js`）：`level/music.js` 里导出 `ambient = { air, hits, room }`，现场的风、雨、电话、水滴就跟着画面的拍子边放边做；等玩家点的时候声音也一起等。`air` 是一层层的底声，`hits` 是一下一下的，`room` 是山洞那样的回声。能用的声音写在文件开头。
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
 
