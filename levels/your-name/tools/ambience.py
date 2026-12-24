@@ -23,7 +23,7 @@ def ch2():                       # the fall, the train, her room, out of doors, 
       ('birds',9.5,None,[(b2(269.4),OFF),(b2(270.6),0),(b2(275.5),-4),(b2(278.5),OFF)]),
       ('wind',34,None,[(b2(269.4),OFF),(b2(271),-12),(b2(276),-6),(b2(280),4),(b2(286),4),(b2(289),-8),(b2(291)+0.5,OFF)])]
 def ch3():                       # white, nearly silent
-    return 197.8,[('wind',8,900,[(187.6,OFF),(189.6,-8),(193,-10),(197.6,OFF)])]
+    return 234.56,[('wind',8,900,[(224.36,OFF),(226.36,-8),(229.76,-10),(234.36,OFF)])]
 def read(f,af=None):
     p=subprocess.run(['ffmpeg','-v','error','-i',f,*(['-af',af] if af else []),'-ac','1' if af else '2','-ar',str(SR),'-f','f32le','-'],capture_output=True,check=True); return np.frombuffer(p.stdout,'<f4')
 def make(n,rec,songs,out):
