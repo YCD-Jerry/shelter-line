@@ -46,10 +46,15 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 |---|---|---|
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手，两边石墙和老房子。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
+| `shinjuku.js` `shinjuku` | `time: 'day' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，右边一大片铁轨和来回的电车，铁桥下面过大路，对岸是西口高楼，尽头是带钟的尖顶高塔。招牌是自编的。每点一下，三块屏幕换一幅画。配 `light.noon` 或 `light.cityNight`；黄昏用 `light.cityDusk` 加 `time: 'night'`，机位 `{ sky: 0.40, turn: 2, far: 2.6, fov: 4, line: 0.80 }`。至少给 20 拍。还回 `{ at(往前, 往右), len, drum }` |
+| `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
+| `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
+| `shibuya.js` `shibuya` | `time: 'day' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。配 `light.noon` 或 `light.cityNight`，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }` |
+| `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `diary`，`leave`、`come`、`go`（第几拍开走、进站、再开走） | 站台和两列电车；`litTrain` 单独拿一列车 |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
-| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅满屏画面：云海上方、穿过云、倒影划过湖面，最后全白。线在画面后面，这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
@@ -88,6 +93,13 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 - 路分两层：`road` 是一条有弯度、边缘圆滑的真路（石板、土、岩、木板），`track` 是正好压在路线下的窄亮条，拐角有标记。街上（`city`、`asphalt`）没有 road，东京是黄色盲道加拐角的圆点砖。`half` 现在是亮条的半宽，不用再写；`tint` 是路的颜色，`line` 是亮条的颜色。摆东西照旧用 `W.gap`，它已经把整条路让出来（`engine/road.js`）。
 - 夜里的光（festival、hush、cityNight）带 `moon`：树和草变成暗蓝绿。细东西边上的白线去掉了。杉树有树冠了。
 
+## 糸守的房子（places/homes.js、spire.js、rubble.js；`town()` 里已经用上）
+
+- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处约 2500 个三角形，`plain: true` 给远处。
+- `clockTower()`：褐色木板墙、菱形铜瓦、钟形绿顶的钟楼，约 3700 个三角形。`town(..., { spire: 拍 })` 决定它立在第几拍旁边（湖边那一侧），默认在湖打开之前；`spire: false` 不要。`T.spire` 是它本身。
+- 参考图 `itomori` 的角度：镜头放在 `T.spire` 的 +x 15.6、+y 34、-z 28.6，看向它的 +x 6、+y 17、+z 26，视角 38 度（方向是世界坐标）。
+- `rubble(W, at, b0, b1, { h, skip, keep })`：乱石墙，每块石头都不一样，约二十个三角形一块。
+
 ## 路上的人（places/folk.js，代替 people.js）
 
 和主角同一种画法，画得简单，不抢戏。换法：import 改成 `import { crowd } from 'places/folk.js';`，调用和名单不变，再加 `wear`。
@@ -105,7 +117,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
-三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
+三葉和瀧：`mitsuha({ look: 'uniform' | 'night', pose: 'back' | 'reach' })`，`taki({ look: 'uniform' | 'dusk', pose })`。全部的衣服和姿势写在 `duo.js` 开头。头在 `heads.js`：脸是画上去的（眼睛有虹膜和高光），头发有发丝和一道亮带，正面、侧面、背面都能近看，头最大可以占画面的一半高。一个人约 3 万个三角形（最多 3.4 万），跑步的四倍（只画其中一张）。2026-12-24 起还有：`look: 'miko'` 配 `pose: 'dance'`（巫女舞：金冠、铃、白衣红裙，衣服在 `miko.js`）；`pose: 'grab'`（一只手张开伸向镜头：三葉从正面平视，瀧从上方约 20 度看，手离镜头约 1 米）。太阳在镜头这一侧时，人是大半边亮、一侧有影子，和电影一样；太阳在背后时只剩一道亮边。不要自己算位置和大小，用 `stand`，你只说画面要什么样：
 
 ```js
 import { mitsuha, taki } from 'places/duo.js'; import { stand } from 'places/stand.js';
