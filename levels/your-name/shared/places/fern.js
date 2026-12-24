@@ -24,8 +24,8 @@ export function ferns(W, list, { dim = 0xffffff, name = 'ferns', shadow = false 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), D = new THREE.Color(dim).multiplyScalar(1.45);
   for (const s of [0, 1]) { const L = list.filter((_, i) => i % 2 === s); if (!L.length) continue; const im = new THREE.InstancedMesh(fernGeo(s), stuff(), L.length); L.forEach(([x, h, z, a, k], i) => { im.setMatrixAt(i, m.compose(new THREE.Vector3(x, h, z), q.setFromAxisAngle(y, a), new THREE.Vector3(k, k * (0.85 + 0.3 * ((i * 7) % 10) / 10), k))); im.setColorAt(i, c.copy(D).multiplyScalar(lerp(0.75, 1.15, ((i * 13) % 17) / 17))); }); im.name = name; im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); }
 }
-// the floor between the trunks of forest.js: in drifts, thickest at the edge of the light, none on the way
-export function fernFloor(W, { L, H }, b0, b1, { n = 14, seed = 3, from = 3.4, to = 17, sides = [-1, 1], dim } = {}) {
-  const r = rng(seed * 31), list = []; for (let i = 0; i < n * (b1 - b0); i++) { const b = b0 + r() * (b1 - b0), s = sides[Math.floor(r() * sides.length)] * (from + (to - from) * r() ** 1.3), q = L.bank(b, s), k = 0.7 + 0.75 * r(); if (W.gap(q.x, q.z) < 1.7 + 0.9 * k || Math.sin(q.x * 0.31 + 1.7 * Math.sin(q.z * 0.23)) + 0.6 * Math.sin(q.z * 0.52) < -0.35 + 0.4 * r()) continue; list.push([q.x, H(q.x, q.z) - 0.03, q.z, r() * TAU, k]); }
+// the floor between the trunks of forest.js: in drifts, thickest at the edge of the light, none on the way; free(x, z, r): false where somebody walks
+export function fernFloor(W, { L, H }, b0, b1, { n = 14, seed = 3, from = 3.4, to = 17, sides = [-1, 1], free = () => true, dim } = {}) {
+  const r = rng(seed * 31), list = []; for (let i = 0; i < n * (b1 - b0); i++) { const b = b0 + r() * (b1 - b0), s = sides[Math.floor(r() * sides.length)] * (from + (to - from) * r() ** 1.3), q = L.bank(b, s), k = 0.7 + 0.75 * r(); if (W.gap(q.x, q.z) < 1.7 + 0.9 * k || !free(q.x, q.z, 0.9 * k) || Math.sin(q.x * 0.31 + 1.7 * Math.sin(q.z * 0.23)) + 0.6 * Math.sin(q.z * 0.52) < -0.35 + 0.4 * r()) continue; list.push([q.x, H(q.x, q.z) - 0.03, q.z, r() * TAU, k]); }
   ferns(W, list, { dim }); return list.length;
 }
