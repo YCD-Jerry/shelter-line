@@ -25,7 +25,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.08, ripple: 0.016, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); }
   if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) o.rotation.y = PI * 0.75;      // (the two ends of their ring don't meet: that spot goes behind us) yield;
   for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
-    for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * 0.2, H: h * s, y })) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
+    for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * (Math.abs(a) < 30 ? 0.36 : 0.2), H: h * s, y })) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
     W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false }); yield; }
   if (lawn) { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
     grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone: (x, z, c) => col(x, z, c), h: H, kinds: [[1.3, 0.9], [1.3, 1.6]], bright: 1.8, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < lawn[0] || a > lawn[1] || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2.4) return 0; const n = wave(x, z, 0.23, 2); return n < 0.36 ? 0 : n < 0.62 ? 1 : 2; } }); yield; }
@@ -63,4 +63,11 @@ export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 
   const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
   for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
   const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y }); hard(W, m); const q = craft(p.geo(0.2)); q.name = name; hard(W, W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1])));
+}
+// a country road under the way: smooth edges, worn, grass eating into it
+import { groundMat } from 'engine/ground.js';
+import { ASPHALT, wetMat } from 'places/city.js';
+export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0 } = {}) {
+  const S = sections(b0, b1), P = [], I = [], N = []; S.forEach((q, i) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5); for (const v of [q.lo - out - e, q.hi + out + e]) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = wet ? wetMat(paint, { colour, wet, name: 'tarmac' }) : groundMat(paint, { colour, name: 'tarmac' }); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, 0, 0, { y }); yield; return o;
 }
