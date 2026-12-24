@@ -17,7 +17,7 @@ export const TWO = {
   // the big crossing: she is in the crowd, going the other way
   shibuya: (W, F) => { const o = her('back'), u = F.len * 0.5 - 6, q = F.at(u, F.right ? F.right(u) + 1.6 : 10); o.scale.setScalar(2.3); W.add(o, q.x, q.z, { ry: F.RY + 0.6 }); },
   // the reading room: he sits at the end of the table, as big as a hill, over the book
-  album: (W, F) => { const o = him('stand'), q = F.at(F.Z + 5, 0); o.scale.setScalar(25); W.add(o, q.x, q.z, { y: -26, ry: F.RY + Math.PI }); },
+  album: (W, F) => { const o = taki({ look: 'suit', pose: 'read', face: 'closed' }), q = F.at(F.HE.u, F.HE.s); o.scale.setScalar(75); o.userData.big = true; W.add(o, q.x, q.z, { y: F.FLOOR - 34, ry: F.RY + Math.PI }); },
   // spring: he leans on the wall over the moat, and looks at a whole city full of flowers
   blossom: (W) => stand(W, him('back'), { b: 121.5, x: 0.91, head: 0.24, foot: 1.12, face: -14 }),
   // out of the station into the light, each at their own end of the city: they run beside the line, over there by the doors
