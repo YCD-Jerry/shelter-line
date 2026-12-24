@@ -16,8 +16,9 @@
       await Promise.all(deps.map(take)); blobs[u] = URL.createObjectURL(new Blob([s], { type: 'text/javascript' }));
     }
     await take(S + 'main.js'); const css = (await text(S + 'page.css')).replace(/url\((['"]?)(?!data:)([^)'"]+)\1\)/g, (_, q, f) => `url(${new URL(f, S + 'page.css').href})`);
-    // (a hidden page's timers sleep; the loading asks for many short ones)
-    const awake = `const st = setTimeout, ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; window.setTimeout = (f, d = 0, ...a) => d > 4 ? st(f, d, ...a) : (q.push(() => f(...a)), ch.port2.postMessage(0));`;
+    // (in a page nobody sees the timers sleep and no picture is ever asked for, sometimes without the page being told that it is
+    // hidden; the loading needs both)
+    const awake = `const st = setTimeout, raf = requestAnimationFrame, ch = new MessageChannel(), q = [], soon = (f) => { q.push(f); ch.port2.postMessage(0); return 0; }; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; window.setTimeout = (f, d = 0, ...a) => d > 4 ? st(f, d, ...a) : soon(() => f(...a)); window.requestAnimationFrame = (f) => { let on = true; const go = () => { if (on) { on = false; f(performance.now()); } }; if (document.hidden) return soon(go); raf(go); st(go, 200); return 0; };`;
     const page = document.createElement('iframe'); page.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99'; document.querySelectorAll('iframe').forEach(f => f.remove());
     page.srcdoc = `<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><base href="${RAW}ch${n}/"><script>${awake}</` + `script><script type="importmap">${JSON.stringify({ imports: { ...blobs, 'level/': L } })}</` + `script><style>${css}</style></head><body><script type="module">import ${JSON.stringify(S + 'main.js')};</` + `script></body></html>`; document.body.append(page);
     page.contentWindow.addEventListener('error', (e) => { R.said = 'broke: ' + e.message; });
