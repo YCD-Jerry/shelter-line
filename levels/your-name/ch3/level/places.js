@@ -104,7 +104,7 @@ function fallen(W, b0, b1) {
   const set = (o, list, put, name) => { o.updateMatrixWorld(true); const all = []; o.traverse(m => { if (!m.isMesh) return; const im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((q, i) => { put(q, i, n); n.updateMatrix(); im.setMatrixAt(i, n.matrix); im.setColorAt(i, c.set([0xd0523e, 0xf2e4cc, 0xe0954c, 0xf2e4cc][i % 4])); }); im.name = name; im.castShadow = true; im.computeBoundingSphere(); W.add(im); all.push(im); }); return all; };
   hard(W, set(model(0.24, false), flat, (q, i, n) => { n.position.set(q.x, 0.1, q.z); n.rotation.set(0.16 * (r() - 0.5), r() * 6, 0.24 * (r() - 0.5)); n.scale.set(1.15 + 0.3 * r(), 0.7, 0.85 + 0.2 * r()); }, 'lanterns on the ground'));
   hard(W, set(model(0.8, true), round, (q, i, n) => { n.position.set(q.x, 0.36, q.z); n.rotation.set(1.35 + 0.2 * r(), r() * 6, 0.2 * r(), 'YXZ'); n.scale.setScalar(1); }, 'lanterns still burning')); for (const q of round) W.lamp(q.x, q.z, { colour: 0xff9a4c, reach: 5, k: 0.8, on: true });
-  for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) m.userData.hangs = 'on the rail';
+  for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) { m.userData.hangs = 'on the rail'; m.castShadow = false; }
 }
 
 export const PLACES = [
@@ -132,7 +132,7 @@ export const PLACES = [
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });
       { const p = posAt(STRIKE + 1), a = 2.3; strike(W, { at: STRIKE - 0.2, till: BLANK + 0.5, change: BLANK, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
   // morning, the empty edge once more: he stands there far off, looks at his hand, and nothing is written in it
-  { id: 'dawn', from: BLANK, keys: [[BLANK, ...light.brink]],
+  { id: 'dawn', from: BLANK, early: 0.5, keys: [[BLANK, ...light.brink]],
     *build(W) { const R = yield* rim(W, BLANK - 1, WAKE + 1, { tree: WAKE + 4 }); clearView(W, 'stones at the edge', BLANK, WAKE); theyStand(W, taki({ look: 'dusk', pose: 'stand' }), { b: 470.6, x: 0.44, head: 0.52, foot: 0.68, face: 'left', ground: R?.H }); } },
   // the ground goes pale: people who know nobody, and only he. Chapter 4 begins here
   { id: 'pale', from: WAKE, keys: [[WAKE, ...PALE]],

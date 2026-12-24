@@ -41,10 +41,13 @@ function hand() {
 export function herPalm(W, { from, to, seen, x = 0.70, y = 0.62, size = 0.62, dist = 3.2 }) {
   const c = poseAt(focusAt(seen, false), 0, seen, false), d = [0, 1, 2].map(i => c.t[i] - c.p[i]), l = Math.hypot(...d), f = new THREE.Vector3(...d).divideScalar(l), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f), T = Math.tan(c.fov * Math.PI / 360) * dist;
   const o = new THREE.Group(), h = hand(), s = size * 2 * T / 0.20; h.scale.setScalar(s); h.rotation.set(-0.16, 0.10, -0.13); o.add(h); const g = glow(0xffa860, 4.4 * T, 0), core = glow(0xffd9a0, 2.0 * T, 0); for (const q of [g, core]) { q.name = 'the warmth of it'; q.position.set(0, 0.055 * s, -0.12 * s); q.material.fog = false; o.add(q); } o.userData.hangs = 'from her arm'; h.traverse(m => { m.frustumCulled = false; m.castShadow = false; });
-  const P = new THREE.Vector3(...c.p).addScaledVector(f, dist).addScaledVector(r, (2 * x - 1) * T * 16 / 9).addScaledVector(u, (1 - 2 * y) * T), M = new THREE.Matrix4().makeBasis(r, u, f.clone().negate()); W.add(o, P.x, P.z, { y: P.y }); o.quaternion.setFromRotationMatrix(M); const low = P.clone().addScaledVector(u, -2.4 * T);
+  const P = new THREE.Vector3(...c.p).addScaledVector(f, dist).addScaledVector(r, (2 * x - 1) * T * 16 / 9).addScaledVector(u, (1 - 2 * y) * T), M = new THREE.Matrix4().makeBasis(r, u, f.clone().negate()); W.add(o, P.x, P.z, { y: P.y }); o.quaternion.setFromRotationMatrix(M);
   const p0 = posAt(seen), lamp = W.lamp(p0.x + 1.6, p0.z + 1.6, { colour: 0xffa860, reach: 8, k: 0.9, on: false });
   W.at(from + 0.8, () => lamp.light(1.2));
-  W.each((b) => { const a = ease.out(clamp((b - from) / 1.5)), e = smooth((b - to) / 1.1), k = a * (1 - e); o.visible = b > from && b < to + 1.2; if (!o.visible) return; o.position.copy(low).lerp(P, k); g.material.opacity = 0.34 * k; core.material.opacity = 0.30 * k; });
+  W.each((b) => { const a = ease.out(clamp((b - from) / 1.5)), e = smooth((b - to) / 1.1), k = a * (1 - e); o.visible = b > from && b < to + 1.2; if (!o.visible) return; g.material.opacity = 0.34 * k; core.material.opacity = 0.30 * k; o.userData.k = k; });
+  // before our own eyes: it goes with the camera, and on an upright phone it stands smaller and lower, the sleeve running out of the picture
+  const low = new THREE.Vector3(), at = new THREE.Vector3();
+  W.before((_, cam) => { if (!o.visible) return; const p = cam.aspect < 1, t = Math.tan(cam.fov * Math.PI / 360) * dist, z = p ? 0.60 : 1, X = p ? 0.60 : x, Y = p ? 0.70 : y; at.set((2 * X - 1) * t * cam.aspect, (1 - 2 * Y) * t, -dist); low.copy(at); low.y -= 2.4 * t; low.lerp(at, o.userData.k); o.position.copy(low).applyQuaternion(cam.quaternion).add(cam.position); o.quaternion.copy(cam.quaternion); o.scale.setScalar(z * t / T); o.updateMatrixWorld(true); });
   return o;
 }
 

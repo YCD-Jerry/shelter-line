@@ -5,7 +5,7 @@
 //     lake   which side the water is on: 1 right, -1 left     wall   true: concrete, false: the slope with its trees
 //     town   the beat its lights go out (-1e9: dark already)  worn   [from, to]: beats in which the asphalt is cracked open
 //     folk   [from, to]: people stand along the road and look up, some of them hold up a phone
-import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac } from './vista.js';
+import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast } from './vista.js';
 import { corners, ring } from 'places/land.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
@@ -18,7 +18,7 @@ import { makeBush } from 'models/plants.js';
 export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, seed = 6, wet = 0, colour = 0x59606c } = {}) {
   const LAKE = -9, FACE = 14.6;
   // the land: level under the road, down to the water at once, wooded hills on the far shore; on the near side up behind the wall
-  const prof = (r, b, n, m) => { r *= s; if (r < 0) { const u = -r; return wall ? (u < FACE + 2.4 ? 0 : (6.4 + 1.6 * m) * smooth((u - FACE - 2.4) / 2.4) + 0.5 * Math.max(0, Math.min(u, 84) - FACE - 5) * (0.7 + 0.6 * n)) : (u < 11.5 ? 0 : 0.62 * Math.min(u - 11.5, 60) * smooth((u - 11.5) / 5) * (0.7 + 0.6 * n)); }
+  const prof = (r, b, n, m) => { r *= s; if (r < 0) { const u = -r; return wall ? (u < FACE + 2.4 ? 0 : (6.4 + 1.6 * m) * smooth((u - FACE - 2.4) / 2.4) + 0.5 * Math.max(0, Math.min(u, 84) - FACE - 5) * (0.7 + 0.6 * n)) : (u < 19 ? 0 : 0.62 * Math.min(u - 19, 60) * smooth((u - 19) / 6) * (0.7 + 0.6 * n)); }
     return r < 10.5 ? 0 : -11 * smooth((r - 10.5) / (5 + 5 * m)) - 5 * smooth((r - 22) / 20) + 17.5 * smooth((r - 118 - 10 * n) / 18) + 44 * smooth((r - 150) / 62) * (0.35 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15], close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 9) c.lerp(STONE, 0.4); if (y < LAKE + 1.4) c.lerp(STONE, 0.6); },
@@ -60,5 +60,5 @@ function concrete(W, L, b0, b1, s, u0) {
       c.copy(GREY).lerp(PALE, 0.5 * wave(m, y * 2, 0.35, 1)).multiplyScalar(shade); c.lerp(WET, clamp(0.75 * drip + 0.6 * run + 0.35 * smooth((0.14 - t) / 0.14))).lerp(MOSS, clamp(0.85 * smooth((t - 0.88 + 0.12 * wave(m, 1, 0.8, 2)) / 0.08))).multiplyScalar(1 - 0.6 * joint); C.push(c.r, c.g, c.b); }
     if (i) for (let j = 0; j < row; j++) { const a = (i - 1) * (row + 1) + j, d = i * (row + 1) + j; if (s < 0) I.push(a, d, a + 1, a + 1, d, d + 1); else I.push(a, a + 1, d, a + 1, d + 1, d); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
-  const l = [], r = rng(29); for (let b = b0; b < b1; b += 0.3) { if (wave(b * 6, 2, 0.4, 3) < 0.42) continue; const q = L.bank(b, s * (u0 + 3.2 + 1.0 * r())), k = 0.6 + 0.7 * r(); l.push([q.x, 7.0 + 0.6 * r(), q.z, r() * TAU, k]); } W.many(makeBush({ seed: 3 }), l, { shadow: false });
+  const l = [], r = rng(29); for (let b = b0; b < b1; b += 0.3) { if (wave(b * 6, 2, 0.4, 3) < 0.42) continue; const q = L.bank(b, s * (u0 + 3.2 + 1.0 * r())), k = 0.6 + 0.7 * r(); if (seesPast(q.x, q.z, 1.6 * k)) l.push([q.x, 7.0 + 0.6 * r(), q.z, r() * TAU, k]); } W.many(makeBush({ seed: 3 }), l, { shadow: false });
 }

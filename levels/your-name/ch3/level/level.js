@@ -54,11 +54,11 @@ export const VIEWS = [
   { b: 89, ease: 9, ...shot('side', { turn: 40, sky: 0.36, far: 1.05 }) },                          // she runs down: the trunks go by
   { b: 105, ease: 8, ...shot('low', { turn: -6, sky: 0.46, far: 0.95 }) },                         // where the wood opens: the comet
   { b: 120, ease: 8, sky: 0.42, turn: -8, far: 1.05, line: 0.84, fov: 8, tall: -6, tallSky: 0.42, tallFar: 1.0 },      // low behind the motorbike, the lights of the town over the rail
-  { b: 137, ease: 9, ...shot('wide', { turn: -26, sky: 0.42, far: 1.7 }) },                        // the lake opens
+  { b: 137, ease: 9, ...shot('wide', { turn: -10, sky: 0.42, far: 1.45 }) },                        // the lake opens
   { b: 151, ease: 8, ...shot('above', { turn: 4, tilt: 22, far: 1.75 }) },                         // the festival from above, and it goes out
   { b: 167, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them: nobody moves
-  { b: 177, ease: 6, sky: 0.6, turn: -2, far: 1.15, fov: 10, line: 0.86, tallSky: 0.55 },           // the head put back: it comes apart
-  { b: 193, ease: 8, ...shot('side', { turn: 40, sky: 0.46, far: 1.15 }) },                         // the chorus: beside her, the rail and the lake go by
+  { b: 177, ease: 6, sky: 0.6, turn: -2, far: 1.15, fov: 10, line: 0.86, tallSky: 0.55, tallFar: 0.92, tallLine: 0.8 },           // the head put back: it comes apart
+  { b: 193, ease: 8, ...shot('side', { turn: 27, sky: 0.46, far: 1.1 }) },                         // the chorus: beside her, the rail and the lake go by
   { b: 212, ease: 8, ...shot('low', { turn: 8, sky: 0.48 }) },
   { b: 229, ease: 9, ...shot('wide', { turn: 20, sky: 0.46 }) },                                   // round the bend
   { b: 246, ease: 9, ...shot('side', { turn: 34, sky: 0.44, far: 1.05 }) },
@@ -67,7 +67,7 @@ export const VIEWS = [
   { b: 320, ease: 8, ...shot('wide', { turn: 10, sky: 0.44, far: 1.6 }) },                                    // and on
   { b: 332, ease: 9, ...shot('side', { turn: 32, sky: 0.44, far: 1.3 }) },
   { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // into the dark town
-  { b: 373, ease: 8, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
+  { b: 376, ease: 7, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
   { b: 386, ease: 8, ...shot('follow', { turn: -22, sky: 0.42, far: 1.1 }) },                                               // and she runs along it
   { b: 414, ease: 9, ...shot('wide', { turn: -15 }) },                                             // the long way up to the town hall
   { b: 428, ease: 8, ...shot('low', { turn: -8, line: 0.8, far: 1 }) },                            // from below, up the long way
