@@ -45,7 +45,7 @@ import { MIRROR } from '../engine/mirror.js';
 import { LIFE } from './size.js';
 import { KIT } from './folkbody.js';
 import { WEAR, SPECK, figure, speck } from './folkwear.js';
-import { MOVES } from './folkrig.js';
+import { MOVES, laden } from './folkrig.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { LANE, NOW, paint } from './folkpaint.js';
 import { lanes, where, phase, shortest } from './folklanes.js';
@@ -103,14 +103,15 @@ function moveOf(p, r, seen) {
   const key = 'move ' + k + p.pose + !!p.go, i = seen[key] = (seen[key] ?? floor(r() * 7)) + 1; const m = L[i % L.length]; if (!MOVES[m]) throw new Error('folk: nobody can ' + m); return m;
 }
 function kitsOf(p, r, has) {
-  const K = new Set(), k = WEAR[p.who].size, old = /^old/.test(p.who), m = p.move, seated = MOVES[m].sit !== undefined, young = !old && k !== 'K', add = (n) => { n = (NOT[p.hand] || {})[n] ?? n; if (n && has.has(KIT[n])) K.add(KIT[n]); return !!n && K.has(KIT[n]); };
+  const K = new Set(), k = WEAR[p.who].size, old = /^old/.test(p.who), m = p.move, seated = MOVES[m].sit !== undefined, young = !old && k !== 'K', add = (n) => { n = (NOT[busy(p)] || {})[n] ?? n; if (n && has.has(KIT[n])) K.add(KIT[n]); return !!n && K.has(KIT[n]); };
   if (FITS[m]) add('phone'); if (m === 'fan') add('fan'); if (m === 'read') add('book'); if (m === 'hear' || m === 'sip') add('cup'); if (m === 'wine') add('glass'); if (m === 'dine') add('fork'); if (/^tray/.test(m)) add('tray'); if (m === 'stir') add('pan'); if (/^(write|chin|attend)$/.test(m)) add('pencil'); if (/^(board|lecture)$/.test(m)) { add('chalk'); add('text'); } if (m === 'carry' || m === 'bag' || m === 'strap') add('brief'); if (m === 'shoulder') add('shoulder'); const free = !K.has(KIT.brief) && !K.has(KIT.shoulder) && !K.has(KIT.text) && !seated && !p.hurry;
   if (free) { const w = r(); if (p.who === 'officeM' || p.who === 'coatM') { if (w < 0.25) add('pack'); } else if (/^(officeF|blouseF|coatF|summerF|casualF)$/.test(p.who)) { if (w < 0.42) add('tote'); else if (w < 0.80) add('shoulder'); else if (w < 0.92) add('pack'); } else if (UNIFORM.test(p.who)) add(w < 0.62 ? 'shoulder' : 'pack'); else if (/^(shirtM|summerM|casualM)$/.test(p.who)) { if (w < 0.38) add('pack'); else if (w < 0.62) add('shoulder'); } else if (k === 'K') { if (w < 0.45) add('pack'); } else if (old && w < 0.55) add('shoulder'); }
   const g = r(), h = r(), t = r(); if (g < (old ? 0.5 : k === 'M' ? 0.22 : 0.14)) add('glasses'); if (h < 0.11 && !/^(yukata|kid|teacher)/.test(p.who) && !AT_TABLE.test(m)) add('mask'); if (/^coat/.test(p.who) && t < 0.75) add('scarf');
   if (young && m !== 'call' && m !== 'calling') { if (t < 0.09 && !p.by) add('ears'); else if (t < 0.17) add('cap'); } else if (!young && t < 0.30) add('cap'); if (/^(yukataF|kidYukata)$/.test(p.who) && t < 0.72) add('flower'); return [...K].sort((a, b) => a - b);
 }
-// (a bag hangs from the right hip, a tote from the left shoulder: not where somebody holds that hand)
-const NOT = { L: { tote: 'shoulder' }, R: { shoulder: 'tote', brief: '' } };
+// (a bag hangs from the right hip, a tote from the left shoulder: not where somebody holds that hand, or it is in his pocket)
+const NOT = { L: { tote: 'shoulder' }, R: { shoulder: 'tote', brief: '' }, hip: { shoulder: 'pack' } }, busy = (p) => p.hand || (/ tell/.test(p.move) ? 'R' : /ockets$|^behind$|^back$/.test(p.move) ? 'hip' : '');
+const moved = (p) => p.kits.includes(KIT.shoulder) ? laden(p.move, 'bag') : p.kits.includes(KIT.tote) ? laden(p.move, 'tote') : p.move;          // (and his arm goes with it)
 const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
 const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
@@ -126,7 +127,7 @@ function dress(p, r, seen = {}) {
 const NAMES = ['iA', 'iB', 'iH', 'iK', 'iM'], SIZES = [16, 4, 4, 4, 4, 4], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 const place = (p, D, i) => { M4.compose(V1.set(p.x, p.y, p.z), Q4.setFromAxisAngle(UP, p.ry), V2.set(p.s * p.wide, p.s, p.s * p.wide)).toArray(D[0], i * 16); };
 function row(p, R, D, i, m = null) {
-  const hair = 1 << p.cut, per = !m && p.per; m ||= R.move(p.move); place(p, D, i); D[1].set([...rgb(p.a), p.print], i * 4); D[2].set([...rgb(p.b), p.go], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4);
+  const hair = 1 << p.cut, per = !m && p.per; m ||= R.move(moved(p)); place(p, D, i); D[1].set([...rgb(p.a), p.print], i * 4); D[2].set([...rgb(p.b), p.go], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4);
   D[4].set([p.face + 16 * p.skin + 128 * p.gaze, p.leather, p.kits.reduce((s, k) => s + (1 << (k - 1)), hair), p.look + (p.by ? 3 - p.by : 0)], i * 4); D[5].set([m.row + (p.way >= 0 ? 4096 * (p.way + 1) : 0), (m.n + (p.with ? 256 * (64 + Math.round(p.side * 50)) : 0)) * (m.back ? -1 : 1), m.far && p.go ? -1 / (per || m.far) : 1 / m.secs, p.trim], i * 4);
 }
 // far off, and in the shadow he throws: one plain shape on a man's bones for everybody. a, b and what hangs from the waist
@@ -167,7 +168,7 @@ function start(S) {
   for (const C of S.crowds) readBack(C); lanes(S, { stay, part }); for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // one who has no way to go stands about, with what he has in his hands
-function stay(p) { p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag'); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
+function stay(p) { p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag' && !(has('shoulder') && /ockets$|^back$/.test(m))); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
 // two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone)
 function part(p) {
   for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
@@ -241,7 +242,7 @@ export function acts(W, o, list) {
 }
 // the shape he has at one moment, as plain corners
 function posed(F, C, p) {
-  const M = F.R.at(p.move, 0), [from, count] = C.lods[1].skin, I = C.skin.array.subarray(from, from + count), to = new Map(), { position: P, normal: N, aBone: B, aWgt: w } = F.at, pos = [], nor = [], idx = []; for (const i of I) { let j = to.get(i); if (j === undefined) { to.set(i, j = to.size); const q = [0, 0, 0], n = [0, 0, 0], a = [P.getX(i), P.getY(i), P.getZ(i)], b = [N.getX(i), N.getY(i), N.getZ(i)]; for (let e = 0; e < 4; e++) { const k = w.getComponent(i, e); if (!k) continue; const o = B.getComponent(i, e) * 12; for (let c = 0; c < 3; c++) { const s = o + c * 4; q[c] += k * (M[s] * a[0] + M[s + 1] * a[1] + M[s + 2] * a[2] + M[s + 3]); n[c] += k * (M[s] * b[0] + M[s + 1] * b[1] + M[s + 2] * b[2]); } } const l = hypot(...n) || 1; pos.push(...q); nor.push(...n.map(v => v / l)); } idx.push(j); }
+  const M = F.R.at(moved(p), 0), [from, count] = C.lods[1].skin, I = C.skin.array.subarray(from, from + count), to = new Map(), { position: P, normal: N, aBone: B, aWgt: w } = F.at, pos = [], nor = [], idx = []; for (const i of I) { let j = to.get(i); if (j === undefined) { to.set(i, j = to.size); const q = [0, 0, 0], n = [0, 0, 0], a = [P.getX(i), P.getY(i), P.getZ(i)], b = [N.getX(i), N.getY(i), N.getZ(i)]; for (let e = 0; e < 4; e++) { const k = w.getComponent(i, e); if (!k) continue; const o = B.getComponent(i, e) * 12; for (let c = 0; c < 3; c++) { const s = o + c * 4; q[c] += k * (M[s] * a[0] + M[s + 1] * a[1] + M[s + 2] * a[2] + M[s + 3]); n[c] += k * (M[s] * b[0] + M[s + 1] * b[1] + M[s + 2] * b[2]); } } const l = hypot(...n) || 1; pos.push(...q); nor.push(...n.map(v => v / l)); } idx.push(j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingBox(); g.computeBoundingSphere(); const ball = g.boundingSphere.clone(); ball.radius += 0.15; return { g, box: g.boundingBox.clone(), ball };
 }
 
@@ -259,13 +260,13 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   const put = (x, z, t, { own = {}, y7, walks = false, told = false, pose, k, ...more }) => { const p = { x, y: y7 ?? y, z, ry: t, who: k.who, cut: k.cut, pose, own, told, hurry, go: walks ? 1 : 0, s: LIFE * (pose === 'strap' || MOVES[pose]?.sit !== undefined || MOVES[pose]?.exact ? (r(), 1) : 0.95 + 0.10 * r()), ...more }; dress(p, r, seen); if (walks) { p.go = pace(p) * (0.92 + 0.16 * r()); p.off = (p.ph - 0.5) * 2; p.lap = floor(p.ph * 4); phase(p, x, z); } else p.free = !MOVES[p.move].exact && MOVES[p.move].sit === undefined && pose !== 'strap'; P.push(p); return p; };
 
   // Two together (folkpairs.js): somebody else from the list who is near and goes the same way comes to his side; or, where there is nobody, one more than were asked for
-  const taken = new Set(), fellow = (i) => { const [x, z, t, , , , y7] = list[i]; let best = -1, b = 7; for (let j = i + 1; j < list.length; j++) { const q = list[j], d = hypot(q[0] - x, q[1] - z); if (d < b && !taken.has(j) && !q[5] && (q[3] ?? 1) > 0 && (q[6] ?? y) === (y7 ?? y) && cos(q[2] - t) > 0.85) { b = d; best = j; } } return best; };
+  const taken = new Set(), many = list.length > 60, fellow = (i) => { const [x, z, t, , , , y7] = list[i]; let best = -1, b = many ? 24 : 7; for (let j = i + 1; j < list.length; j++) { const q = list[j], d = hypot(q[0] - x, q[1] - z); if (d < b && !taken.has(j) && !q[5] && (q[3] ?? 1) > 0 && (q[6] ?? y) === (y7 ?? y) && cos(q[2] - t) > 0.85) { b = d; best = j; } } return best; };
   const crowded = (x, z, i) => gap(x, z) < 2.4 || list.some((q, j) => j !== i && !taken.has(j) && hypot(q[0] - x, q[1] - z) < 1.2) || P.some(q => hypot(q.x - x, q.z - z) < 1.1);
   // he is so far to the left of p (below 0: to the right) and goes p's way. (Who holds a hand is as tall as he should be beside the other; home: where he goes if there is no room for two)
   const join = (p, side, o, j = -1) => { taken.add(j); const q = put(p.x, p.z, p.ry, { ...o, s: o.hand ? p.s : p.s * (0.96 + 0.08 * r()) }), d = side * p.s * p.wide; q.wide = p.s * p.wide / q.s; q.x += d * cos(p.ry); q.z -= d * sin(p.ry); q.side = side; if (o.walks) { q.with = p; q.home = list[j]; q.later = o.hand ? 0 : 1 + floor(r() * 3); (p.mates ||= []).push(q); } else if (o.hand) { p.holds = q; q.holds = p; } };
   const pair = (i, o) => {
     const [x, z, t] = list[i], w = o.own.with, e = r() < 0.5 ? 1 : -1, k = one(w, x, z, null, (b) => odd(o.k.who, b)); if (!k) return false; const J = pairing(o.k.who, k.who, e, r, o.own.how, o.walks ? '' : o.pose), j = o.walks && !w ? fellow(i) : -1, d = J.side * LIFE;
-    if (o.walks ? j < 0 && !w && list.length > 60 : crowded(x + d * cos(t), z - d * sin(t), i)) return false;
+    if (o.walks ? j < 0 && !w && many : crowded(x + d * cos(t), z - d * sin(t), i)) return false;
     const p = put(x, z, t, { ...o, ...J.parts[0], by: e }); join(p, J.side, { ...o, own: w || {}, k, ...J.parts[1], by: -e }, j); if (!o.walks) return true;
     // now and then three from the same school, one between the others
     if (!w && /chool/.test(k.who) && r() < 0.3) { const c = fellow(i), k3 = c < 0 ? null : choose(x, z, null, (b) => odd(k.who, b)); if (k3) join(p, -J.side, { ...o, own: {}, k: k3, move: BESIDE[kindOf(k3.who)][0], by: e }, c); }
