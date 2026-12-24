@@ -6,7 +6,9 @@ import { posAt, P } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { home } from './p_home.js';
 import { town } from 'places/town.js';
-import { signals } from 'places/signals.js';
+import { crossing, CITYHOURS } from './crossing.js';
+import { cafe } from 'places/cafe.js';
+import { cafelogs } from 'places/cafelogs.js';
 import { person } from 'places/folk.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { crater } from 'places/crater.js';
@@ -63,7 +65,7 @@ export const PLACES = [
     yield* home(W, T.FIRST, T.CITY + 1, { bed: [17.6, -5.6], rooms: [23, 29], seed: 5, left: -10.6, right: 10.2, until: 31 });
     stand(W, mitsuha({ pose: 'stand' }), { b: 19.4, x: 0.8, foot: 0.97, face: 'left' }); stand(W, person({ who: 'kidF', pose: 'stand', a: 0xc25a78, b: 0x2f6a66, hair: 'tail' }), { b: 25.6, x: 0.24, foot: 0.93, face: 'right' }); }, { early: 1 }),
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
-  place('city', T.CITY, [[T.CITY, ...light.cityDawn], [36, ...light.cityDawn], [42, ...light.noon]], function* (W) { yield* signals(W, T.CITY, T.BACK + 2, { time: 'dawn', cross: 0.6 }); stand(W, taki({ pose: 'up' }), { b: 46, x: 0.2, foot: 1.04, face: 'right' }); }, { early: 1 }),
+  place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], function* (W) { yield* crossing(W); stand(W, taki({ pose: 'up' }), { b: 42, x: 0.2, foot: 1.04, face: 'away' }); }, { early: 1 }),
   // the train she takes is the wrong one
   place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
@@ -85,8 +87,9 @@ export const PLACES = [
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
   place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
   place('serve', T.SERVE, [[T.SERVE, ...light.magic]], (W) => shibuya(W, T.SERVE, T.LOGS + 2, { time: 'dusk' }), { early: 1 }),
-  place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => town(W, T.LOGS, T.CAFE + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
-  place('cafe', T.CAFE, [[T.CAFE, ...light.crossing]], (W) => shibuya(W, T.CAFE, T.SEW + 2, { time: 'day' }), { early: 1 }),
+  // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
+  place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CAFE + 2), { early: 1 }),
+  place('cafe', T.CAFE, [[T.CAFE, ...light.terrace]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
   place('sew', T.SEW, [[T.SEW, ...light.room]], (W) => room(W, T.SEW, T.MOON + 2, { stand: false }), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL }), { early: 1 }),
   place('comb', T.COMB, [[T.COMB, ...light.room]], (W) => room(W, T.COMB, T.TIE + 2, { stand: false }), { early: 1 }),

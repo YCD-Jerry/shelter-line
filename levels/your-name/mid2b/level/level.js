@@ -15,7 +15,5 @@ export const VIEWS = [
   { b: T.drink - 0.6, turn: -30, tilt: -16, far: 0.9, look: 2.4, fov: 6, ease: 4 },
   { b: T.drink + 4, turn: -38, tilt: -35, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },                 // over on his back: what is painted on the roof
   { b: T.room + 0.6, turn: -39, tall: -41, sky: 0.36, far: 0.86, tallSky: 0.43, tallFar: 0.66, fov: 10, ease: 1 },             // awake: down the length of her room, to the door
-  { b: T.town + 3.5, turn: 3, tall: 2, sky: 0.40, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4, ease: 5 },                         // one lake: the shot of the days they lived for one another (ch2)
-  { b: T.rim + 3.6, turn: -6, tall: -14, sky: 0.60, far: 0.72, fov: 4, ease: 5 },
-  { b: T.stop, turn: -10, tall: -22, tilt: -31, tallTilt: -35, far: 0.86, tallFar: 0.7, look: 3.9, fov: 2, ease: 4 },       // the rim, and far off a cloud: the next passage begins with this picture
+  { b: T.town + 4.6, turn: 26, tall: 22, sky: 0.36, line: 0.80, far: 2.5, tallSky: 0.34, tallLine: 0.78, tallFar: 1.7, fov: 0, ease: 5.4 },                         // one lake, the whole of it, and the town beside it; the line reaches out and stops
 ];
