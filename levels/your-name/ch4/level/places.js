@@ -19,7 +19,7 @@ import { tie } from './tie.js';
 import { way } from 'places/way.js';
 import { PALE, pale } from './pale.js';
 import { midline, corners, ring } from 'places/land.js';
-import { STOP } from 'engine/path.js';
+import { STOP, START } from 'engine/path.js';
 // the footbridge: a clear winter evening. Deep blue with stars overhead, the sun low between the towers, mauve clouds torn over it
 const [E, EF] = light.evening, dusk = [{ ...E, sun: { colour: 0xffb48a, k: 2.7, line: 3.6, x: 26, z: 22, y: 9 }, sky: 0x8aa0d8, ground: 0x5c5a78, hemi: 0.78, air: 0xb9a4b8, top: 0x3a5a90, exposure: 1.1, con: 1.22, fog: [90, 620], film: { ...E.film, zen: 0x15325c, mid: 0x3f78a8, hor: 0xffcf9c, lit: 0xf0a8a8, litK: 1.05, sh: 0x6c5c92, sunC: 0xffe2b0, squeeze: 1.15, sunE: 0.045, cum: 0.12, high: 0.3, star: 0.9, disc: 1, flare: 0.9 } }, EF];
 
@@ -38,7 +38,7 @@ const hush = [{ ...late[0], sun: { ...C.sun, colour: 0xa8c4f4, k: 1.9 }, sky: 0x
 const [H, HF] = light.home, last = [{ ...H, con: 1.24, sun: { colour: 0xffc890, k: 5.0, line: 3, x: 29, z: -17, y: 9 }, sky: 0xb4b4e8, ground: 0x9a7c8c, hemi: 0.86, air: 0xffd8c0, top: 0x7aa4dc, exposure: 1.1, bloom: 0.5, film: { ...H.film, zen: 0x3a78c8, mid: 0x9ab8e8, hor: 0xffd2a4, lit: 0xffe4d4, sh: 0xb49cc8, sunC: 0xffd89c, sunE: 0.10, squeeze: 1.3, disc: 1, flare: 0.8, cum: 0.6, high: 0.55 } }, HF];
 
 // two places meet in the middle of a street: the way goes on past the seam on both sides of it, so that it never ends in the picture
-const on = (W, b0, b1) => { if (b0 > -4) way(W, b0 - 2.5, b0, { kind: 'city', y: 0.03 }); if (b1 < STOP) way(W, b1, b1 + 6, { kind: 'city', y: 0.03 }); };
+const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city', y: 0.03 }); if (b1 < STOP) way(W, b1, b1 + 6, { kind: 'city', y: 0.03 }); };
 const [M, MF] = light.morning, ride = [{ ...M, exposure: 1.0, con: 1.36 }, MF];              // the morning of the two trains
 // (what stands against a wall throws its shadow on that wall: nobody misses it, and it costs a second drawing of the thing)
 const city = function* (W, b0, b1, time) {
@@ -47,7 +47,7 @@ const city = function* (W, b0, b1, time) {
 };
 
 export const PLACES = [
-  { id: 'pale', from: -4, keys: [[-4, ...PALE]], *build(W) { yield* pale(W, -4, 10); rings(W, -4, 3.4); } },
+  { id: 'pale', from: START, keys: [[START, ...PALE]], *build(W) { yield* pale(W, START, 10); rings(W, START, 3.4); } },
   { id: 'winter', from: 3, early: true, keys: [[3, ...PALE], [7, ...white]], *build(W) { yield* moat(W, 0, 28); TWO.moat(W); } },
   { id: 'bridge', from: 28, early: true, keys: [[28, ...white], [33, ...dusk]], *build(W) { yield* footbridge(W, 28, 48); TWO.bridge(W, 28, 48); } },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], *build(W) { yield* lens(W, open(W, twin(W, 48, 72), { b: [50, 56, 62, 68], half: 0.42, tall: 0.10, soft: 0.3 }), 48, 72); lowCity(W, 80, { from: 60, to: 360, n: 380, seed: 12, off: 14, wide: 0.5, stand: [[190, -34, 15, 52], [214, -12, 13, 38], [230, -60, 18, 46], [250, 20, 14, 60], [200, -90, 16, 34]] }); } },
