@@ -7,7 +7,7 @@ import { nightLand } from 'engine/nightland.js';
 import { START, posAt } from 'engine/path.js';
 import { spot, vale } from 'places/vale.js';
 import { MAP, homes, ground } from 'places/itomori.js';
-import { rng, TAU } from 'places/land.js';
+import { rng, wave, TAU } from 'places/land.js';
 import { UP, DAY, NIGHT, SPB, SECS, TURN, HIT, FROM, GONE, pieceAt } from './fall.js';
 
 const S2 = Math.SQRT1_2;
@@ -27,9 +27,11 @@ export function* falling(W) {
   const thru = pieceAt(10.4), [tx, tz] = at(thru.f, thru.r), [ox, oz] = at(thru.f + 12, thru.r - 20); under.userData.lean.set(ox - tx, oz - tz);
   // heaps the camera falls past: at the edge of the upper sea and under it, at the lower one, and thin ones over the shore of the lake
   const scraps = (n, seed, f0, f1, wide, y0, y1, s0, s1, kinds = [0, 7]) => { const r = rng(seed), L = []; for (let i = 0; i < n; i++) { const f = lerp(f0, f1, r()), [x, z] = at(f, (r() - 0.5) * wide * (0.4 + f / f1)); L.push({ x, z, y: lerp(y0, y1, r()), size: lerp(s0, s1, r()), kind: kinds[0] + Math.floor(r() * (kinds[1] - kinds[0] + 1)), turn: (r() - 0.5) * 0.5, flip: r() < 0.5 }); } return L; };
-  const upper = puffs([...scraps(10, 3, 110, 420, 460, DAY - 50, DAY + 10, 60, 150), ...scraps(5, 4, 500, 900, 700, DAY - 330, DAY - 190, 130, 240, [0, 3])], { near: [22, 90], lamp: sun }), lower = puffs(scraps(20, 5, 300, 760, 800, NIGHT - 46, NIGHT + 6, 60, 150), { near: [22, 90], lamp: low }); W.add(upper); W.add(lower); yield;
+  const upper = puffs(scraps(10, 3, 110, 420, 460, DAY - 50, DAY + 10, 60, 150), { near: [22, 90], lamp: sun }), lower = puffs(scraps(20, 5, 300, 760, 800, NIGHT - 46, NIGHT + 6, 60, 150), { near: [22, 90], lamp: low }); W.add(upper); W.add(lower); yield;
   // ---- thin cloud lying in the valleys round the lake, open over the water
-  const lake = F.rigid(MAP.lake.s, MAP.lake.r), ringY = MAP.lake.y - F.y0 + 66, hem = cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.5, thick: 16, hole: [lake.x - 60, lake.z - 130, 640, 1], haze: [900, 3600], land: cloudLand(lake.x, lake.z, 2400, F.h, ringY) }); W.add(hem, lake.x, lake.z, { y: ringY });
+  const lake = F.rigid(MAP.lake.s, MAP.lake.r), ringY = MAP.lake.y - F.y0 + 66,
+    // (further out the cloud lies over the woods too: that land has an end, and nobody is to see it)
+    sinks = (x, z) => { const d = Math.hypot(x - lake.x, z - lake.z) + 190 * (wave(x, z, 0.006, 4) - 0.5) + 60 * (wave(x, z, 0.02, 9) - 0.5); return F.h(x, z) - 260 * smooth((d - 700) / 260); }, hem = cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.5, thick: 16, hole: [lake.x - 60, lake.z - 130, 640, 1], haze: [900, 3600], land: cloudLand(lake.x, lake.z, 2400, sinks, ringY) }); W.add(hem, lake.x, lake.z, { y: ringY });
   // ---- the lower sea, night already, open here and there over the lights of towns and the roads between them
   const towns = [[-300, -700, 300, 0.8], [420, -320, 300, 0.9], [900, 60, 340, 1], [1250, 420, 320, 0.9], [1750, 240, 400, 1], [1900, -480, 360, 0.9], [2500, 700, 460, 1], [3300, -200, 520, 0.9]].map(([f, r, R, k]) => [...at(f, r), R, k]), night = cloudSea({ high: 30, big: 1.2, gaps: 0.5, wide: 1.4, towns, lamp: low, haze: [900, 4000] }), plain = nightLand(towns); W.add(night, 0, 0, { y: NIGHT }); W.add(plain, 0, 0, { y: -UP + 60 }); yield;
   // ---- shooting stars with it, thin and blue, all on one way
@@ -52,11 +54,12 @@ export function* falling(W) {
   W.each((b) => {
     const t = SECS + (b - START) * SPB, on = t < TURN; falls = on; for (const o of all) show(o, on); if (!on) return;
     pieceAt(t, p); const [x, z] = at(p.f, p.r); G.position.set(x, p.y, z); tail.position.copy(G.position); u.t.value = t; const e = cam.y;
-    show(day, e > DAY - 24); show(under, e <= DAY - 24 && e > NIGHT - 26); if (under.visible) { const k = smooth((t - 9.6) / 1.5) * (1 - 0.55 * smooth((t - 12.2) / 2.6)); under.userData.pull.set(tx, tz, 105, 118 * k); under.userData.hole.set(tx, tz, 60, smooth((t - 11.6) / 1.8)); } show(night, e < DAY && e > NIGHT - 26); show(hem, e < NIGHT - 30); show(lower, e > NIGHT - 60); show(plain, e < 130 && e > NIGHT - 30); for (const o of land) show(o, e <= NIGHT - 30);
+    show(day, e > DAY - 24); show(upper, e > DAY - 24); show(under, e <= DAY - 24 && e > NIGHT - 26); if (under.visible) { const k = smooth((t - 9.6) / 1.5) * (1 - 0.55 * smooth((t - 12.2) / 2.6)); under.userData.pull.set(tx, tz, 105, 118 * k); under.userData.hole.set(tx, tz, 60, smooth((t - 11.6) / 1.8)); } show(night, e < DAY && e > NIGHT - 26); show(hem, e < NIGHT - 30); show(lower, e > NIGHT - 60); show(plain, e < 130 && e > NIGHT - 30); for (const o of land) show(o, e <= NIGHT - 30);
     // where it goes in, the cloud is lit from within: rose in the upper one, stronger in the lower, and that stays for a while
     sun.at.set(x, Math.min(p.y, DAY - 30), z); sun.reach = 120; sun.colour.setRGB(2.2, 1.0, 0.9).multiplyScalar(bell(p.y - DAY, 70) + 0.35 * bell(p.y - DAY + 90, 80)); const w = smooth((t - GONE + 0.5) / 0.5) * (1 - 0.75 * smooth((t - GONE) / 2.4)); const [lx, lz] = at(pieceAt(GONE, q).f, q.r); low.at.set(lx, NIGHT - 12, lz); low.reach = 100; low.colour.setRGB(3.2, 0.55, 1.7).multiplyScalar(w);
     const near = Math.max(1, Math.hypot(x - cam.x, p.y - cam.y, z - cam.z) / 420), out = 1 - smooth((t - GONE) / 0.5); heart.scale.setScalar(7 * near); halo.scale.setScalar(34 * near); wide.scale.setScalar(130 * near + 200 * w); heart.material.opacity = out; halo.material.opacity = 0.85 * out; wide.material.opacity = 0.3 * out + 0.4 * w; u.k.value = 1 - 0.9 * smooth((t - GONE) / 1.8); show(G, t < GONE + 2.6); show(tail, t < GONE + 1.8);
-    const a = Math.max(smooth((t - 9.55) / 0.35) * (1 - smooth((t - 10.05) / 0.45)), 0.96 * smooth((t - 17.75) / 0.4) * (1 - smooth((t - 18.55) / 0.5))); dark.material.opacity = a; show(dark, a > 0.003);
+    // (inside a cloud it is not dark: its own grey, and the red of what fell through it)
+    const up = smooth((t - 9.6) / 0.35) * (1 - smooth((t - 10.1) / 0.45)), dn = smooth((t - 17.8) / 0.4) * (1 - smooth((t - 18.45) / 0.5)), a = Math.max(up, dn); dark.material.opacity = a; if (up > dn) dark.material.color.setRGB(0.27, 0.23, 0.29); else dark.material.color.setRGB(0.075 + 0.05 * w, 0.10, 0.20); show(dark, a > 0.003);
     for (const m of RAYS) { const w = t - m.at, on = w > 0 && t < 8.6; show(m.o, on); if (!on) continue; const y = m.y - m.v * w * 1.6, k = (y - m.y) / 2360, [X, Z] = at(m.f - 220 * k, m.r + 358 * k); m.o.position.set(X, y, Z); m.o.scale.y = m.len * Math.min(1, w * 1.2) * (1 - smooth((t - 7) / 1.5)); m.o.rotation.set(0, 0, 0); m.o.quaternion.copy(tilt); }
     D.forEach((c, i) => { const w = t - c.at; if (w < 0 || w > 3.5 || c.at > GONE) { P[i * 3 + 1] = -9e3; return; } pieceAt(c.at, q); const [X, Z] = at(q.f, q.r), g = w * c.v; P[i * 3] = X + Math.cos(c.a) * g; P[i * 3 + 1] = q.y - 46 * w - 6 * w * w; P[i * 3 + 2] = Z + Math.sin(c.a) * g; }); pg.attributes.position.needsUpdate = true;
   });

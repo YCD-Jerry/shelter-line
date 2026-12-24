@@ -1,15 +1,14 @@
 // Chapter 3, Sparkle: the light is gone and so is the other one. He calls, and the name slips from him; she runs down to the
 // town with it. (STORY.md; how they met is the quiet passage before this song, mid2c.)
-// The line in your hand is his (blue) up to beat 46 and hers (red) from there; in the pale place after the end it slowly turns
-// blue again, and with that chapter 4 begins.
+// The line in your hand is his (blue) up to beat 46 and hers (red) from there to the end.
 import { shot } from 'engine/shots.js';
 
-export const HERS = 46, SPLIT = 176, FALL = 267.6, HAND = 268.4, SIGNS = [272.666, 272.999, 273.332], AWAY = 280.4, FROM = 456.8, STRIKE = 463.4, BLANK = 467, WAKE = 473.2, OVER = 467;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
+export const HERS = 46, SPLIT = 176, TRIP = 266, FALL = 267.6, HAND = 268.4, SIGNS = [272.666, 272.999, 273.332], AWAY = 280.4, FROM = 456.8, STRIKE = 463.4, BLANK = 467, OVER = 470;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: all is white, and white it stays: the quiet passage after this song, mid3, begins in it)
 
 export const LEVEL = {
   id: 'your-name-3', title: { zh: '火花', en: 'Sparkle', ja: 'スパークル' }, sub: { zh: '第三章', en: 'Chapter three', ja: '第三章' },
-  line: 0x2f8fff, who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [[HERS - 1.5, HERS + 2.5], [OVER + 3, OVER + 14]] },
-  pale: [[STRIKE - 0.5, STRIKE + 0.2, 1], [BLANK - 0.4, BLANK + 0.5, 1]],      // two white flashes on purpose, a quarter of a second each: the check (shared/engine/check.js) lets these pass
+  line: 0x2f8fff, who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [[HERS - 1.5, HERS + 2.5]] },
+  pale: [[STRIKE - 0.5, STRIKE + 0.2, 1], [BLANK - 0.4, OVER + 1, 1]],      // a white flash on purpose, a quarter of a second, and the white it ends in: the check (shared/engine/check.js) lets these pass
   // the clear road over the clouds that chapter 2 ended on
   hero: { wide: { p: [-10, 2.6, -8.5], t: [9, 4.4, 4.5], fov: 46 }, tall: { p: [-13, 3.4, -7.5], t: [8, 5.2, 1.5], fov: 64 } },
 };
@@ -34,7 +33,7 @@ export const VIEWS = [
   { b: 212, ease: 8, ...shot('low', { turn: 8, sky: 0.56, line: 0.84 }) },
   { b: 229, ease: 9, ...shot('wide', { turn: 20, sky: 0.55, line: 0.8, fov: 4 }) },                                   // round the bend
   { b: 246, ease: 9, ...shot('side', { turn: 34, sky: 0.55, far: 1.05, line: 0.8, fov: 4 }) },
-  { b: 267.5, ease: 2, turn: 37, tilt: 12, far: 1.7, fov: -4, tall: 37, tallTilt: 8, tallFar: 1.6 },
+  { b: 267.5, ease: 2.6, turn: 37, tilt: 10, far: 0.92, line: 0.7, fov: -4, tall: 37, tallTilt: 8, tallFar: 0.95, tallLine: 0.7 },      // she falls, close by
   { b: 270.2, ease: 2.7, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },      // she has fallen: over her head, down at her hand
   { b: 278.8, ease: 1, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },
   { b: 283.6, ease: 4.8, sky: 0.5, turn: -20, far: 1.1, line: 0.82, fov: 4 },                          // out along her finger, and the head goes up
@@ -50,6 +49,4 @@ export const VIEWS = [
   { b: 442, ease: 9, sky: 0.56, turn: 40, far: 1.2, fov: 2, line: 0.88 },                           // straight at the door: red light, and she before it
   { b: 459, ease: 2, sky: 0.46, turn: 60, far: 1.4, fov: 6 },                                     // and where it comes down
   { b: 463, ease: 2, sky: 0.40, turn: 84, far: 3.4, fov: 8, line: 0.9, tall: 70, tallSky: 0.4, tallFar: 3.2, tallLine: 0.86 },                                     // over the lake
-  { b: 468.4, ease: 2.5, sky: 0.42, turn: 34, far: 2.1, fov: 2, line: 0.78 },                        // the empty edge, he very small
-  { b: 476, ease: 5, sky: 0.5, turn: 0, far: 1.12, tallFar: 1.5, fov: 4 },
 ];
