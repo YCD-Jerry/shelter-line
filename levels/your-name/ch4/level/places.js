@@ -44,7 +44,7 @@ const city = function* (W, b0, b1, time) {
 export const PLACES = [
   { id: 'pale', from: -4, keys: [[-4, ...PALE]], *build(W) { yield* pale(W, -4, 10); rings(W, -4, 3.4); } },
   { id: 'winter', from: 3, early: true, keys: [[3, ...PALE], [7, ...white]], *build(W) { yield* moat(W, 0, 28); TWO.moat(W); } },
-  { id: 'bridge', from: 28, early: true, keys: [[28, ...white], [33, ...dusk]], build: (W) => footbridge(W, 28, 48) },
+  { id: 'bridge', from: 28, early: true, keys: [[28, ...white], [33, ...dusk]], *build(W) { yield* footbridge(W, 28, 48); TWO.bridge(W, 28, 48); } },
   { id: 'twin', from: 48, early: true, keys: [[48, ...light.spring], [53, ...light.spring], [56, ...light.morning], [59, ...light.morning], [62, ...light.gold], [65, ...light.gold], [68, ...light.winter]], *build(W) { yield* lens(W, open(W, twin(W, 48, 72), { b: [50, 56, 62, 68], half: 0.42, tall: 0.10, soft: 0.3 }), 48, 72); lowCity(W, 80, { from: 60, to: 360, n: 380, seed: 12, off: 14, wide: 0.5, stand: [[190, -34, 15, 52], [214, -12, 13, 38], [230, -60, 18, 46], [250, 20, 14, 60], [200, -90, 16, 34]] }); } },
   // he keeps going back to the old papers about that town (school.js): evening, then night, and what they say in lamps
   { id: 'papers', from: 72, early: true, keys: [[72, ...light.evening], [77, ...light.evening], [83, ...light.afterglow], [90, ...hush]], *build(W) {

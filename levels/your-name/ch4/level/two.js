@@ -1,20 +1,26 @@
-// The two of them, five times in this chapter: each time one step nearer. Where they stand in the picture is said here and nowhere
-// else; how they look is one line (HIM, HER).
+// The two of them, in the front of the picture: each time one step nearer. Where they stand in it is said here and nowhere else.
+// They are grown up now: he in his grey suit, looking for work; she in a pale coat, and in spring in a cardigan.
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
+import { midline } from 'places/land.js';
 
-const HIM = { look: 'dusk' }, HER = { look: 'night' };                    // (until the clothes they wear eight years later are there)
-const him = (pose = 'back') => taki({ ...HIM, pose }), her = (pose = 'back') => mitsuha({ ...HER, pose });
+const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back', look = 'adult') => mitsuha({ look, pose });
+// somebody who walks along the way, slowly: k metres a beat (negative: toward us), through the place `stand` gave at beat b
+const strolls = (W, B0, B1, o, b, k) => { const x = o.position.x, z = o.position.z, q = midline(B0, B1, { w: 3 }).bank(b, 0), s = Math.sin(q.ry), c = Math.cos(q.ry); W.each((t) => { if (t < B0 - 6 || t > B1 + 6) return; const d = Math.max(-8, Math.min(8, t - b)) * k; o.position.x = x + s * d; o.position.z = z + c * d; }); };
+// somebody who runs, in the four drawings of it
+const runs = (W, o, pace = 2) => W.each((b) => o.userData.step?.(b * pace));
 
 export const TWO = {
   // the first winter: he stands at the wall over the moat and doesn't know what he is looking for
   moat: (W) => stand(W, him(), { b: 15, x: 0.25, head: 0.24, foot: 0.93, face: -16, ground: () => 0.2 }),
+  // the footbridge, snow in the air: they pass each other under their umbrellas, and neither looks up
+  bridge: (W, B0, B1) => { for (const [o, x, head, foot, face, k] of [[him('umbrella'), 0.13, 0.26, 0.92, 'away', 0.5], [her('umbrella', 'coat'), 0.245, 0.33, 0.82, 'here', -0.5]]) { stand(W, o, { b: 40, x, head, foot, face }); strolls(W, B0, B1, o, 40, k); } },
   // a winter later, on the terrace: she, at the railing, looks across the tracks at the same tower
-  terrace: (W) => stand(W, her(), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
+  terrace: (W) => stand(W, her('back', 'coat'), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
   // two trains, side by side: each sees the other through the glass
-  trains: (W) => { stand(W, him('reach'), { b: 164, x: 0.14, head: 0.20, foot: 0.98, face: 'right' }); stand(W, her('reach'), { b: 164, x: 0.86, head: 0.24, foot: 0.90, face: 'left' }); },
-  // out of the station: she looks up into the light, and then she runs
-  light: (W) => stand(W, her(), { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }),
+  trains: (W) => { stand(W, him('stand'), { b: 164, x: 0.14, head: 0.20, foot: 0.98, face: 'right' }); stand(W, her('reach'), { b: 164, x: 0.86, head: 0.24, foot: 0.90, face: 'left' }); },
+  // out of the station: she runs into the light
+  light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
   // the stairs. They have passed each other; both have turned round
-  stairs: (W) => { stand(W, her('reach'), { b: 236, x: 0.11, head: 0.26, foot: 1.0, face: 'right' }); stand(W, him('reach'), { b: 236, x: 0.735, head: 0.41, foot: 0.78, face: 'left' }); },
+  stairs: (W) => { stand(W, her('turn'), { b: 236, x: 0.11, head: 0.26, foot: 1.0, face: 'left' }); stand(W, him('turn'), { b: 236, x: 0.735, head: 0.41, foot: 0.78, face: 'right' }); },
 };

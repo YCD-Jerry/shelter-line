@@ -25,5 +25,5 @@ export const VIEWS = [
   { b: 177.5, sky: 0.52, turn: 0, far: 1.3, fov: 16, ease: 6.5 }, { b: 187, sky: 0.5, turn: 0, far: 1.3, fov: 16 },       // out of the station: the light over the city
   { b: 196, sky: 0.33, turn: 14, far: 1.25, fov: 8, ease: 7 },                // looking for each other
   { b: 214, sky: 0.34, turn: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 9 },
-  { b: 229, turn: -5, tilt: -30, far: 1.2, tallTilt: -31, tallFar: 1.5, tallSide: -2.4, look: 6.2, fov: 6, ease: 6 },                               // straight up the stairs, from low down
+  { b: 227, sky: 0.46, turn: 15, tall: 4, far: 1.15, tallFar: 1.4, look: 6.2, fov: 8, ease: 7 }, { b: 241, sky: 0.54, turn: 24, tall: 10, far: 1.05, tallFar: 1.3, look: 6.2, fov: 8, ease: 12 },      // up the stairs from their foot, a little from the side, and slowly on round them
 ];
