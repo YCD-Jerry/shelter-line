@@ -177,6 +177,15 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。
 
+## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
+
+一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
+
+- `chart.json`：`"watch": true`；`"asks": [{ "beat": 37, "wait": 4 }]` 是这一拍前慢下来等一下点，不点过几秒自己发生；`"dead": true` 点了没有回应；`"rests"` 线停下来又走；`"stop_beat"` 线停在这里，画面还在。
+- `level.js`：`says: [[从, 到, { zh, en, ja }]]` 一行字；`lead: { till, pose(b, 竖屏, o) }` 自己定机位（改 `o.p o.t o.fov o.far`）；`who.turns: [拍]` 两根线换回颜色；`hers`、`unseen` 是另一边看到的。
+- 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
+- **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
+
 ## 自动播放和倍速（Jerry 06:52，每章都有）
 标题页、暂停、设置里同一个控件：关 / 0.5 到 2 倍；玩的时候右上角显示速度，点一下换下一档；键盘 A 开关，左右键调速。歌、线、镜头、动画按同一个钟一起变快变慢。各章不用写任何东西，但动画的时间只能来自 `update(b, dt)`、`tween`，不能自己读 `performance.now()`。`?auto=2` 直接两倍速。自动播放的一局不记成绩。
 `chart.json` 里写 `tail_beats: 17`：开场时线身后已经有 17 拍长的线（接上一章最后一张）。`posAt(早于 START 的拍)` 往身后直着退。
