@@ -29,7 +29,8 @@ export const LEVEL = {
     { from: MEET - 7.9, to: MEET, gone: MEET + 6, fade: 2, pts: (T) => coming(T, MEET) },
     { from: MEET, to: DARK, gone: DARK + 3, fade: 0.01, pts: (T) => braid(T, MEET, DARK) },          // together, until the light goes
   ],
-  hero: { wide: { p: [-9, 5, -6.5], t: [6, 2.4, 11], fov: 42 }, tall: { p: [-9, 5, -6.5], t: [6, 3.2, 3.6], fov: 62 } },
+  // the stone door stands open over him, the sun over the bowl beside it
+  hero: { wide: { p: [-10, 2.6, -8.5], t: [9, 4.4, 4.5], fov: 46 }, tall: { p: [-13, 3.4, -7.5], t: [8, 5.2, 1.5], fov: 64 } },
 };
 
 // Four moves, each where the story turns and the hand has little to do; between them the camera only shows the way

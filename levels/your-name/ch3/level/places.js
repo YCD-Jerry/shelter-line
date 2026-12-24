@@ -1,21 +1,19 @@
-// Where chapter 3 goes, in the beats of the cut song (STORY.md). The path down is still a bare floor with the right
-// light and way: it gives way to the shared forest as soon as that stands in shared/places/.
+// Where chapter 3 goes, in the beats of the cut song (STORY.md). All of it stands in shared/places/; here is only
+// the order, the hour, and the white at the end.
 import * as THREE from 'three';
 import { mesh, glow, tween, ease } from 'models/core.js';
-import { groundMat, PAINT } from 'engine/ground.js';
-import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
 import { rim } from 'places/rim.js';
+import { door } from 'places/door.js';
+import { forest } from 'places/forest.js';
 import { comet } from 'places/comet.js';
 import { ring } from 'places/land.js';
 import { DARK, MEET } from './level.js';
 
 const LEAVE = 196, TOWN = 275, SEEN = 200, SPLIT = 262, HIT = 364, BLANK = 369;       // out of the bowl, into the town; the comet: first seen, apart, down; nothing left but the way
 const FALLS = 1.05;                                                     // the way it comes down, radians round from +x (0.79 is straight ahead)
-
-const floor = (W, b0, b1, paint, colour) => { const p = posAt(b0), q = posAt(b1), g = mesh(new THREE.PlaneGeometry(q.x - p.x + 900, q.z - p.z + 900).rotateX(-Math.PI / 2), groundMat(paint, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, (p.x + q.x) / 2, (p.z + q.z) / 2, { y: -0.01 }); };
 
 // the white that ends the chapter: the far things go first, then the front takes the street, and the way and the line are left
 const [NIGHT, NIGHTLOOK] = light.festival, W1 = 0xffffff;
@@ -32,9 +30,9 @@ function falls(W, b) {
 
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...light.gold], [64, ...light.gold], [84, ...light.twilight], [144, ...light.twilight], [172, ...light.afterglow], [DARK + 6, ...light.festival]],
-    *build(W) { yield* rim(W, -4, LEAVE + 2, { tree: MEET + 4 }); } },
+    *build(W) { yield* rim(W, -4, LEAVE + 2, { tree: MEET + 4 }); door(W, { at: -2.4, kind: 'stone', open: -5 }); } },
   { id: 'down', from: LEAVE, keys: [[LEAVE, ...light.festival]],
-    *build(W) { floor(W, LEAVE, TOWN, PAINT.grass, 0x24382f); yield; way(W, LEAVE - 1, TOWN + 3, { kind: 'earth', glow: 0.12 }); comet(W, { come: SEEN, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.17], drift: 0.2 }); } },
+    *build(W) { yield* forest(W, LEAVE, TOWN); comet(W, { come: SEEN, split: SPLIT, hit: HIT, gone: HIT + 1.5, head: [0.6, 0.17], drift: 0.2 }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...light.festival], [HIT + 0.5, ...light.festival], [BLANK, ...WHITE]],
     *build(W) { yield* town(W, TOWN, BLANK + 2, { time: 'festival' }); falls(W, HIT); } },
   { id: 'white', from: BLANK, frontColour: W1, keys: [[BLANK, ...WHITE]],
