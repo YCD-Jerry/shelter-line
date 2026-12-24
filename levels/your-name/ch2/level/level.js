@@ -2,7 +2,7 @@
 // there. He drinks what she left, and finds out where her cord came from. (STORY.md)
 // The colour of the line is whose mind it is, the place is whose body: red she, blue he.
 // The beats at which the story turns, up to the last tap (232.75) all of them at the start of a sung line or of the band:
-export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, DOORS: 70, EVENING: 72, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, WOOD: 148, BAND: 164, RIM: 172, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
+export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, EVENING: 72, TOWN2: 87, CITY2: 98, OFFER: 107, MOUTH1: 121.5, FEAST: 122.1, OUT: 128, GONE: 132, WOOD: 148, BAND: 164, RIM: 172, BOWL: 196, STONES: 212, THERE: 221, MOUTH2: 238.7,
   // after the song nobody taps, the line goes straight on: PLAN.md section 4, the passage from chapter 2 to 3
   CAVE: 239.2, FALL: 247, TRAIN: 252, ROOM: 264, TOWN: 270, LAST: 277, STOP: 287, END: 288 };
 
@@ -31,8 +31,7 @@ export const VIEWS = [
   { b: 26, turn: 12, sky: 0.36, far: 1.1, ease: 7 },
   { b: 36, turn: -7, sky: 0.52, far: 1.12, fov: 10, ease: 4.5 },            // 1: her first look at the city: up
   { b: 48, turn: 8, sky: 0.34, far: 1.05, ease: 8 },
-  { b: 59, turn: -5, sky: 0.24, far: 1.0, fov: 2, ease: 4 },                // in the train, from over the car
-  { b: 64, turn: -15, sky: 0.22, far: 1.0, fov: 2, ease: 4 },
+  { b: 60, turn: -8, sky: 0.36, far: 1.02, fov: 4, ease: 5 },               // the platform between two trains
   { b: 75.6, turn: -9, sky: 0.47, far: 1.08, fov: 4, ease: 6 },
   { b: 90, turn: 13, sky: 0.42, far: 1.12, fov: 4, ease: 4.5 },
   { b: 100, turn: 0, sky: 0.52, far: 1.1, fov: 8, ease: 4 },                // the comet at the end of the street

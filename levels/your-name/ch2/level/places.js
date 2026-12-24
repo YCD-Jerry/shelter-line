@@ -10,6 +10,7 @@ import { tokyo } from 'places/tokyo.js';
 import { rim } from 'places/rim.js';
 import { crater } from 'places/crater.js';
 import { cave, bottle } from 'places/cave.js';
+import { station } from 'places/station.js';
 import { trains } from 'places/cars.js';
 import { forest } from 'places/forest.js';
 import { rain } from 'places/air.js';
@@ -56,9 +57,9 @@ export const PLACES = [
   // it. It slides open, and there is the morning
   place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* room(W, at(186), at(206), { stand: at(197) }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
   place('home', T.OUTSIDE, [[T.OUTSIDE, ...light.morning]], function* (W) { yield* town(W, T.OUTSIDE, T.CITY + 2, { time: 'morning', seed: HILL, lake: 11 }); { const o = mitsuha({ pose: 'run' }); stand(W, o, { b: 8.4, x: 0.16, head: 0.24, foot: 0.97 }); W.each(b => o.userData.step(b * 2)); } stand(W, taki(), { b: 17.6, x: 0.16, head: 0.2, foot: 0.97 }); }),
-  // the other life, in one day: the street after the rain, the train, the street again with the lamps on
+  // the other life, in one day: the street after the rain, the platform in the morning, the street again with the lamps on
   place('city', T.CITY, [[T.CITY, ...light.rain]], function* (W) { yield* tokyo(W, T.CITY, T.BACK + 2, { time: 'rain' }); stand(W, mitsuha(), { b: 36, x: 0.2, head: 0.2, foot: 0.97 }); }),
-  place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* trains(W, T.BACK, T.EVENING + 2, { open: T.DOORS, beside: false }); cord(W, 60, 64); }),
+  place('commute', T.BACK, [[T.BACK, ...light.morning]], function* (W) { yield* station(W, T.BACK, T.EVENING + 2, { diary: false }); }),
   place('evening', T.EVENING, [[T.EVENING, ...light.evening]], function* (W) { yield* tokyo(W, T.EVENING, T.TOWN2 + 2, { time: 'rain', seed: 23 }); for (const [a, b] of [[74, 78], [82, 86]]) cord(W, a, b); stand(W, taki(), { b: 75.6, x: 0.2, head: 0.18, foot: 0.97 }); }),
   // the refrain: from day to day, quicker and quicker
   place('home2', T.TOWN2, [[T.TOWN2, ...light.twilight]], (W) => town(W, T.TOWN2, T.CITY2 + 2, { time: 'dusk', seed: HILL })),
