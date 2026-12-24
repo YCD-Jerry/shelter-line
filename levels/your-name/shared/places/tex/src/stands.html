@@ -1,12 +1,12 @@
 <!doctype html><meta charset="utf-8"><title>trees from afar</title>
-<!-- Takes the pictures of the trees that stand far off (?of=maple: models/maple.js, broad: models/broad.js): each seen from the side, the hue of its leaves,
+<!-- Takes the pictures of the trees that stand far off (?of=maple: models/maple.js, broad: models/broad.js, cherry: models/cherry.js): each seen from the side, the hue of its leaves,
      how much sky they see, how thin they are, and which way they face. No light in them. stands.cjs runs it, after every change to the near trees -->
 <script type="importmap">{ "imports": { "three": "../../../vendor/three.module.min.js", "models/": "../../../models/", "engine/": "../../../engine/", "places/": "../../" } }</script>
 <script type="module">
 import * as THREE from 'three';
 const OF = new URLSearchParams(location.search).get('of') || 'maple', TREES = await import(`models/${OF}.js`), { STANDS } = TREES;
 // (how far a leaf's hue lies from that of the tree, as the near trees read it, written so that the far ones read the same: leafMat of each)
-const HUE = { maple: '0.5 + ((vMp.y - 0.5) * 0.70 + (mpA.r - 0.50) * 0.54) / 0.70', broad: '0.46 + ((vMp.y - 0.5) * 0.46 + (mpA.r - 0.46) * 0.44) / 0.60' }[OF];
+const HUE = { maple: '0.5 + ((vMp.y - 0.5) * 0.70 + (mpA.r - 0.50) * 0.54) / 0.70', broad: '0.46 + ((vMp.y - 0.5) * 0.46 + (mpA.r - 0.46) * 0.44) / 0.60', cherry: '0.14 + (vMp.y - 0.5) * 0.30 + (mpA.r - 0.14) * 0.95' }[OF];
 const R = new THREE.WebGLRenderer({ antialias: false }), SS = 2, W = STANDS.w, H = STANDS.h, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const write = (m, code) => { const c = m.clone(), w = m.onBeforeCompile; c.defines = { ...m.defines }; c.alphaToCoverage = false; c.onBeforeCompile = (s, r) => { w.call(m, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + code + '\n}'; }; c.customProgramCacheKey = () => m.customProgramCacheKey() + code; return c; };
 // (red: how far its hue lies from that of the tree, a twig 1; as leafMat reads it for a tree on one picture)

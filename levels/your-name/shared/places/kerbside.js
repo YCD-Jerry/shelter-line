@@ -1,12 +1,15 @@
-// Traffic lights as they stand at a kerb in Japan: a slender pale pole, on a long arm three lamps side by side in a flat grey case, green to the
-// left; lower down the small ones for those who walk, a man in each. Cars and walkers never have green together. Twice life size like the people.
+// What stands at a kerb in Tokyo: traffic lights, lamps, bicycles that wait, rails of steel on granite or of white pipe, orange cones. Twice life
+// size like the people (size.js); shared by the places after real ones (southexit.js, sendagaya.js, chapter 4's offices).
 //
-//   put(stoplight({ arm: 9, go: 2, walk: [PI / 2] }), u, s, 0, turn)      looks toward +z, at the cars it is for; its arm reaches out toward +x
+//   put(stoplight({ arm: 9, go: 2, walk: [PI / 2] }), u, s, 0, turn)      a slender pale pole, on a long arm three lamps side by side in a flat grey case, green to
+//                 the left; lower down the small ones for those who walk, a man in each. Looks toward +z, at the cars it is for; its arm reaches out toward +x
 //     arm    metres          go     0 green, 1 amber, 2 red          pole   its colour (0x9a9c97)
-//     walk   which way each of the small lamps looks (turns round the pole): green when go is 2, otherwise red
+//     walk   which way each of the small lamps looks (turns round the pole): green when go is 2, otherwise red: cars and walkers never have green together
 //     name   a white plate over the arm with the crossing's name on it
+//   graniteKerb()  6 m of a low granite wall with a rail of steel tubes      whiteRail()  4 m of white pipe on posts      both along z
+//   lampPost()     tall and dark, two small heads that reach out toward +z    bicycle(colour)  looks toward +z    cone()
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, rod, tube, once, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, box, rod, tube, once, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 
 const { PI, sin, cos } = Math, LIT = [0x35f0c4, 0xffc040, 0xff4433], OUT = [0x2c4a45, 0x4d4529, 0x4a2723], CASE = 0xb4b8b4, HOOD = 0x8f9490, H = 13.0, ARM = 10.9;
 const flat = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), disc = (r) => once('lens ' + r, () => new THREE.CircleGeometry(r, 18)), stem = (a, b, h, n = 12) => once(`stem ${a},${b},${h}`, () => new THREE.CylinderGeometry(a, b, h, n));
@@ -31,3 +34,13 @@ export const stoplight = ({ arm = 9, go = 2, walk = [], pole = 0x9a9c97, name = 
   o.add(craft(k.geo(0))); return o;
 });
 const flat2 = () => once('small lens', () => new THREE.PlaneGeometry(0.74, 0.74));
+
+// the kerb: a wall of granite one could sit on, a rail of steel tubes on it. 6 m of it
+export const graniteKerb = () => once('granite kerb', () => { const k = new Kit(9), L = 6; k.add(box(0.62, 0.78, L - 0.03, 0.03), 0xa9a49c, FLAT, 0, 0.39, 0); k.add(box(0.74, 0.14, L - 0.02, 0.03), 0xbfbab1, FLAT, 0, 0.83, 0); for (const z of [-1.5, 1.5]) { k.add(new THREE.CylinderGeometry(0.10, 0.10, 1.45, 10), 0xa9a898, METAL, 0, 1.6, z); k.add(new THREE.SphereGeometry(0.115, 10, 6), 0xa9a898, METAL, 0, 2.33, z); k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 10), 0x8e8c80, METAL, 0, 0.93, z); } for (const y of [1.28, 1.72, 2.16]) k.add(new THREE.CylinderGeometry(0.062, 0.062, L, 8).rotateX(PI / 2), 0xa9a898, METAL, 0, y, 0); const o = craft(k.geo(0.2, 0.5)); o.name = 'granite kerb with a rail'; return o; });
+// a tall dark lamp with two small heads
+export const lampPost = () => once('dark mast', () => { const k = new Kit(3), H = 21, c = 0x504c49; k.add(new THREE.CylinderGeometry(0.12, 0.23, H, 12), c, METAL, 0, H / 2, 0); k.add(new THREE.CylinderGeometry(0.34, 0.38, 1.3, 12), c, METAL, 0, 0.65, 0); for (const [y, l] of [[H - 0.1, 3.0], [H - 4.6, 2.6]]) { rod(k, [0, y - 0.5, 0], [0, y, l - 0.6], 0.09, c); k.add(box(0.62, 0.26, 1.3, 0.08), c, METAL, 0, y + 0.02, l); k.add(flat(0.46, 0.05, 0.95), 0xe9ecea, GLAZE, 0, y - 0.13, l); } const o = craft(k.geo(0)); o.name = 'street lamp'; return o; });
+// a bicycle that waits for somebody, light enough to stand in rows
+export const bicycle = (c) => once('waiting bicycle' + c, () => { const k = new Kit(9), R = 0.60, y = R + 0.03, wheel = once('bicycle tyre', () => new THREE.TorusGeometry(R, 0.05, 5, 18).rotateY(PI / 2)), a = 0.98; for (const z of [-a, a]) { k.add(wheel, 0x24262a, FLAT, 0, y, z); for (let i = 0; i < 4; i++) { const t = i / 4 * PI; k.add(flat(0.012, R * 2, 0.02), 0xc8ced2, METAL, 0, y, z, { rx: t }); } k.add(flat(0.10, 0.03, 0.9), c, METAL, 0, y + R + 0.09, z); } const b = (p, q, w = 0.045) => rod(k, p, q, w, c); b([0, y, -a], [0, 0.55, -0.05]); b([0, 0.55, -0.05], [0, 1.52, -0.36]); b([0, 0.55, -0.05], [0, 1.30, 0.70]); b([0, y, -a], [0, 1.24, -0.28], 0.03); b([0, y, a], [0, 1.74, 0.66]); rod(k, [-0.46, 1.80, 0.38], [0.46, 1.80, 0.38], 0.035, 0xc8ced2); k.add(flat(0.30, 0.10, 0.5), 0x2a2320, FLAT, 0, 1.58, -0.40); for (const e of [-1, 1]) { k.add(flat(0.03, 0.46, 0.52), 0xb6bcbf, METAL, e * 0.35, 1.52, 1.08); k.add(flat(0.70, 0.46, 0.03), 0xb6bcbf, METAL, 0, 1.52, 1.08 + e * 0.25); } k.add(flat(0.68, 0.03, 0.50), 0x9ba1a4, METAL, 0, 1.31, 1.08); rod(k, [0.24, 0.02, -a - 0.12], [0.05, y, -a], 0.03, 0xaeb4b8); const o = craft(k.geo(0)); o.name = 'bicycle'; return o; });
+// 4 m of the white rail that stands between road and pavement all over the city
+export const whiteRail = () => once('white rail', () => { const k = new Kit(6), L = 4, c = 0xf4f5f2; for (const z of [-L / 2 + 0.5, L / 2 - 0.5]) { k.add(stem(0.10, 0.10, 1.62, 10), c, METAL, 0, 0.81, z); k.add(once('knob', () => new THREE.SphereGeometry(0.10, 10, 5, 0, PI * 2, 0, PI / 2)), c, METAL, 0, 1.62, z); k.add(flat(0.3, 0.05, 0.3), 0xc9cbc7, METAL, 0, 0.03, z); } for (const [y, r] of [[1.42, 0.095], [0.98, 0.06], [0.54, 0.06]]) k.add(once(`pipe ${r},${L}`, () => new THREE.CylinderGeometry(r, r, L, 9).rotateX(PI / 2)), c, METAL, 0, y, 0); const o = craft(k.geo(0)); o.name = 'white rail'; return o; });
+export const cone = () => once('road cone', () => { const k = new Kit(2); k.add(flat(0.78, 0.07, 0.78), 0x2c2e30, FLAT, 0, 0.035, 0); k.add(stem(0.07, 0.31, 1.24, 14), 0xf2571f, FLAT, 0, 0.69, 0); k.add(stem(0.137, 0.198, 0.32, 14), 0xf6f6f2, FLAT, 0, 0.83, 0); const o = craft(k.geo(0.15, 0.6)); o.name = 'cone'; return o; });
