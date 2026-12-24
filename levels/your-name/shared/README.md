@@ -144,6 +144,21 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
 - 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。
 - 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
+- 天上有彗星时，每一片湖自己就会映出那道光：平静处是清楚的倒影，起风处散成碎光，不用写。别的光（坠落的碎块、一排灯）要自己报：`const line = lightLine()`，`water({ line })`，每拍写 `line.a`（亮的一头）、`line.b`、`line.c`（颜色乘亮度，黑色是关）、`line.wide.value`。夜里从高处看湖用 `clear: 0.55, deep: 0x0e2c48`，水深一些，光才亮。
+
+**云海和单朵的云**（`engine/cloudsea.js`，样板间 `bench/?show=clouds`，要抄的写法都在 `bench/level/clouds.js`）：
+
+| 要什么 | 写法 |
+|---|---|
+| 云海 | `cloudSea({ high: 30 })`，`high` 云头多高（米）。没有边，跟着镜头走，**所以一定要写 `W.each(b => { sea.visible = … })`，只在自己那一段出现**，不然会盖住别的场景 |
+| 从下面看的云底 | `cloudSea({ under: true, … })`，放在云海下面约 58 米；镜头到了云下面才显示 |
+| 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
+| 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
+| 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |
+| 云缝和下面的灯火 | `cloudSea({ gaps: 0.5, towns })` 加 `nightLand(towns)`（`engine/nightland.js`），`towns = [[x, z, 半径, 多少灯 0..1], …]`，按公路经过的顺序；镜头往下看 15 度以上才看得进去 |
+| 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
+| 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
+| 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面 |
 
 ## 四章连着放
 
