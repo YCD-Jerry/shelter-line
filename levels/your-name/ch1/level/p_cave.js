@@ -50,7 +50,7 @@ const RIVER_F = `#include <common>
     float edge = 1.0 - smoothstep(0.70, 1.0, e + 0.10 * sin(s * 3.0) * sin(s * 1.3)); gl_FragColor = vec4(c, edge * lit * mix(1.0, red, 0.92 * hu) * (1.0 - smoothstep(38.0, 74.0, far))); }`;
 export function* cave(W) {
   const r = rng(88), L = midline(B0, B1, { w: 4 });
-  way(W, B0 - 2, EDGE, { kind: 'rock', y: 0.06, glow: 0.12 });
+  way(W, B0 - 2, EDGE - 0.4, { kind: 'rock', y: 0.06, glow: 0.12 }); way(W, EDGE - 0.4, B1 + 0.4, { kind: 'light', y: 0.06 });        // (over the edge there is no ground: only the light the steps stand on)
   // ---- the floor: wet rock, which breaks off where the river goes over the edge
   const brk = (x, z) => { const q = L.loc(x, z); return q.b + 0.5 * Math.sin(q.r * 0.7) + 0.3 * Math.sin(q.r * 1.9) + Math.abs(q.r) * 0.02 > EDGE; };
   const c0 = posAt(92), R1 = new THREE.Color(0x6e6a6c), R2 = new THREE.Color(0x3a3c4a), R3 = new THREE.Color(0x8c8074), MOSS = new THREE.Color(0x4c6a4a), tone = (x, z, c, y) => { const q = L.loc(x, z), n = wave(x, z, 0.35, 2); c.copy(R1).lerp(R2, n).lerp(R3, smooth((5 - q.d) / 3) * 0.45).lerp(MOSS, 0.5 * smooth(1 - Math.abs(y - 1.6) / 1.4) * smooth(wave(x, z, 0.5, 8) * 2 - 0.8)); return c; };

@@ -1,8 +1,8 @@
-// The places, in the order the line runs through them (docs/story.md says what each is for).
+// The places, in the order the line runs through them (../STORY.md says what each is for).
 //
 // from: the beat its front reaches the line. keys: [beat, light, finish]; a place may have several, the light goes over from
 // one to the next. The camera looks along +x +z, so a sun with x + z above 0 stands in front of us: everything here is lit
-// from behind, as the films do it. film: the sky (level/sky.js), which water, glass and cloud read too.
+// from behind, as the films do it. film: the sky (engine/skies.js), which water, glass and cloud read too.
 import { rim } from './p_rim.js';
 import { station } from './p_station.js';
 import { crater } from './p_crater.js';
@@ -11,6 +11,7 @@ import { flight } from './p_flight.js';
 import { tokyo, after } from './p_city.js';
 import { town, night } from './p_town.js';
 import { room } from './p_room.js';
+import { door } from './p_door.js';
 
 // the shade is blue in all of them, never grey and never black
 const SHADE = { shade: [0.76, 0.88, 1.18], shadeK: 0.95, lift: 0.12, grain: 0.08, air: 0.05 };
@@ -35,18 +36,20 @@ const NIGHT = { con: 1.16, sun: { colour: 0xa8c0f0, k: 2.3, line: 3, x: 22, z: 2
 // the minute after: colder and stiller than the festival
 const HUSH = { ...NIGHT, sun: { ...NIGHT.sun, colour: 0x86a4ff, k: 1.7 }, ground: 0x2e3a5c, hemi: 0.42, exposure: 1.0, sat: 0.8, film: { ...NIGHT.film, mid: 0x182a68, hor: 0x5f86d0, lit: 0x6f90cc, sh: 0x1c2c62, cum: 0.3, high: 0.28, deck: 0.25 } };
 const SPRING = { ...RAIN, hemi: 0.74, sat: 1.24, air: 0xeaf0fb, sun: { colour: 0xffecca, k: 5.6, x: -2, z: 34, y: 44 }, film: { ...RAIN.film, zen: 0x3a7cce, mid: 0x86b8ec, hor: 0xf4ecee, sunE: 0.3 } };
-// the last light: the same afternoon, later; warmer the nearer the stairs
-const HOME = { ...SPRING, sun: { colour: 0xffe4bc, k: 5.8, x: -8, z: 30, y: 30 }, sky: 0xbcc8ec, air: 0xf4eaf0, sat: 1.28, fog: [110, 560], exposure: 1.14, film: { ...SPRING.film, zen: 0x3f86d6, mid: 0x93c2ee, hor: 0xffeedd, sunC: 0xffe2b0, sunE: 0.34, cum: 0.95, high: 0.4 } };
+// awake, before sunrise: the paper is the only light; then the sun is on it
+const DAWN = { ...ROOM, sun: { colour: 0xffd2a8, k: 1.5, line: 2.6, x: -14, z: -22, y: 24 }, sky: 0x8ea4dc, ground: 0x6a6480, hemi: 0.62, air: 0x8c9cc8, exposure: 1.0, sat: 1.05 };
+const SUNUP = { ...DAWN, sun: { ...DAWN.sun, colour: 0xffd8a4, k: 2.6 }, sky: 0xb8c0ea, ground: 0x9a8066, hemi: 0.85, exposure: 1.12, sat: 1.12 };
 
 export const PLACES = [
   { id: 'room', from: -4, build: room, keys: [[-4, ROOM, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.7, pool: 0.3 }]] },
   { id: 'town', from: 16, early: true, build: town, frontColour: 0xfff4dc, keys: [[16, MORNING, { ...DAY, cloudAt: [3.1, 2.2] }]] },
-  { id: 'flight', from: 32, early: true, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, DAY]] },
+  { id: 'flight', from: 32, early: true, build: flight, frontColour: 0xffffff, keys: [[32, FLIGHT, { ...DAY, cloud: 0.15 }]] },
   { id: 'tokyo', from: 40, early: true, build: tokyo, frontColour: 0xf0f8ff, keys: [[40, RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }]] },
   { id: 'station', from: 60, early: 1, build: station, frontColour: 0xffc890, keys: [[60, EVENING, { ...DARK, rim: [1, 0.72, 0.5], rimK: 0.8, pool: 0.2 }]] },
   { id: 'crater', from: 72, early: true, build: crater, frontColour: 0xfffbe8, keys: [[72, NOON, { ...DAY, cloud: 0.8 }]] },
   { id: 'cave', from: 88, build: cave, frontColour: 0x6fe0e0, keys: [[88, CAVE, DARK], [94, CAVE, DARK], [98, FALL, DARK], [100.6, FALL, DARK], [102.6, WAKING, DARK]] },
   { id: 'rim', from: 104, early: 1, build: rim, frontColour: 0xffc070, keys: [[104, GOLD, DUSK], [110, GOLD, DUSK], [118, TWILIGHT, DUSK], [128, TWILIGHT, DUSK], [132, AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }], [136.7, HUSH, DARK]] },
   { id: 'night', from: 140, early: true, build: night, frontColour: 0x9fc8ff, keys: [[140, NIGHT, DARK]] },
-  { id: 'after', from: 160, early: 1.1, build: after, frontColour: 0xffffff, keys: [[160, SPRING, { ...DAY, cloud: 0.5, pool: 0.4 }], [173, SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], [178, HOME, { ...DAY, cloud: 0.2, leak: 0.05 }]] },
+  { id: 'after', from: 160, early: 1.1, build: after, frontColour: 0xffffff, keys: [[160, SPRING, { ...DAY, cloud: 0.5, pool: 0.4 }], [173, SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }]] },
+  { id: 'door', from: 176, early: 1.2, build: door, frontColour: 0xfff0d0, keys: [[176, DAWN, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.6, pool: 0.3 }], [180.6, DAWN, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.6, pool: 0.3 }], [184, SUNUP, { ...SHADE, rim: [1, 0.85, 0.6], rimK: 0.8, pool: 0.3 }]] },
 ];

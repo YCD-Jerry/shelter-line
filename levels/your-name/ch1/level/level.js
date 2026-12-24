@@ -11,7 +11,7 @@ export const LEVEL = {
   // the only two times the other one is there: it comes toward her along the rim and goes by; and years later it walks across the street
   others: [
     { from: 119, to: 134, gone: 136, pts: ({ way }) => toward(way, 128, 119, 134, 2.6) },
-    { from: 161, to: 179.4, gone: 999, beside: -4.2, fade: 1 },
+    { from: 161, to: 176, gone: 176.4, beside: -4.2, fade: 1 },
   ],
   // the title's own view, in metres from where the line starts: low on the mats, over the braiding stand, out of the window
   hero: { wide: { p: [-7.6, 3.1, -5.4], t: [5.0, 1.8, 11.0], fov: 48 }, tall: { p: [-9.6, 3.4, -7.0], t: [5.4, 2.0, 8.6], fov: 66 } },
@@ -35,4 +35,5 @@ export const VIEWS = [
   { b: 143, turn: 6, tall: 2, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 5 },
   { b: 158, turn: 12, tall: 20, tilt: -21, far: 1.34, look: 7.2, fov: 16, ease: 2.4 },// ! up, to the comet
   { b: 163, turn: 0, tilt: -10, far: 1.22, look: 2.6, fov: 7, ease: 3 },
+  { b: 179.4, turn: 0, tilt: -16, far: 0.98, look: 2.6, fov: 6, ease: 3.6 },
 ];
