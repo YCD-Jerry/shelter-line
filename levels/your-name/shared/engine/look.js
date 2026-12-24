@@ -86,6 +86,8 @@ uniform vec3 uLkSweep, uLkWipe;
 float lkWiped = 1e3;
 #ifdef LK_LAMPS
 uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
+// (no place needs more than 2.8 from its lamps, not even the feast; a mistake that lights far too many must not hide the picture)
+#define LK_LAMPMAX 4.0
 #endif
 #ifdef LK_WINDOWS
 uniform sampler2D uLkWinT; uniform vec3 uLkWinO; uniform vec2 uLkWinG;
@@ -170,7 +172,7 @@ if (uLkShadeK > 0.001) {
 if (uLkLampO.w > 0.0) {
   vec2 lkLu = (vLkW.xz - uLkLampO.xy) / uLkLampO.z + 0.5, lkLe = smoothstep(0.0, 0.04, lkLu) * smoothstep(0.0, 0.04, 1.0 - lkLu);
   float lkLy = dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);       // (what faces up gets most, what stands upright still a good part, the higher the less)
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * texture2D(uLkLampT, lkLu).rgb * (lkLe.x * lkLe.y * (0.62 + 0.38 * lkLy) * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y)));
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * min(texture2D(uLkLampT, lkLu).rgb, vec3(LK_LAMPMAX)) * (lkLe.x * lkLe.y * (0.62 + 0.38 * lkLy) * (1.0 - 0.9 * smoothstep(2.5, 9.5, vLkW.y)));
 }
 #endif
 `;

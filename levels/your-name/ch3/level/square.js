@@ -1,7 +1,8 @@
 // The long way up to the town hall: flagstones between two rows of golden trees, nobody there, every house below it dark; at the
 // end of it the one building that still has light. From the first beat one sees where she is going. At `open` its doors part.
 import { THREE, country, beside, hard, roofs, STONE, once, mesh, glow, smooth, clamp, lerp, wave, rng, PI } from './vista.js';
-import { corners, ring } from 'places/land.js';
+import { corners } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { hall } from 'places/hall.js';
@@ -30,6 +31,6 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1 } = {}) {
     const fire = new THREE.MeshBasicMaterial({ color: 0x0c1222, fog: false }), was = new THREE.Color(0x0c1222), red = new THREE.Color(1.7, 0.36, 0.10); held(fire.color); h.traverse(q => { if (q.isSprite) q.material.color.set(0xff5a24); }); h.add(mesh(new THREE.PlaneGeometry(4.2, 3.0), fire, 0, 1.6, 0.10, false)); W.at(open, () => tween(1.2, t => { fire.color.copy(was).lerp(red, ease.out(t)); }));
     W.at(open, () => { h.userData.open(2.4); st.forEach((l, i) => l.light(1.4 + 0.5 * i)); tween(2.6, t => { g.material.opacity = 0.7 * ease.out(t); }); }); } yield;
   const air = motes(W, { colour: 0xffd070, seed: 5, size: 0.12, n: 140, drift: [0.25, -0.35, 0.15] });
-  for (const q of corners(b0, b1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xffd890, power: 0.5 }), p = q.ahead(2.6); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.8, p.z, 14); }); }
+  const lit = stretch(W, b0, b1, { colour: 0xffd890, power: 0.7 }); for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { lit.go(q); air.burst(p.x, 0.8, p.z, 14); }); }
   yield; return { ...C, hall: h };
 }
