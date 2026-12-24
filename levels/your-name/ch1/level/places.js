@@ -24,28 +24,28 @@ import { title } from './story.js';
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
-const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x5a4c80, exposure: 1.12, fog: [160, 900], film: { ...F0, zen: 0x15273c, mid: 0x2a4a66, hor: 0x7a4f92, lit: 0x7d9cae, sh: 0x2c4256, squeeze: 4.2, star: 0.7, cum: 0.12, high: 0.66, deck: 0.35 } };
+const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x1c2f3e, mid: 0x34505f, hor: 0x74528a, lit: 0x7d9cae, sh: 0x2c4256, squeeze: 4.2, star: 0.7, cum: 0.12, high: 0.66, deck: 0.35 } };
 const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x13212f, mid: 0x1f3a4c, hor: 0x35566c, lit: 0x86b0c4, sh: 0x35566a, star: 1, cum: 0.72, high: 0.5, deck: 0.12 } };
 
 // ---- the empty space: hardly a colour. The sky is white over violet, or blue over white; the floor is violet
-const VOID = { ...light.noon[0], con: 1.1, sat: 1.12, sun: { colour: 0xfff4ee, k: 2.7, line: 3.0, x: -8, z: 14, y: 30 }, sky: 0xe4dcff, ground: 0xc8b4f0, hemi: 0.9, air: 0xdcc8fa, top: 0xf8f2ff, exposure: 1.8, aces: 0.95, bloom: 0.2, fog: [300, 1600], film: { ...light.noon[0].film, zen: 0xfffafc, mid: 0xfbf0ff, hor: 0xd9c4fb, lit: 0xffffff, sh: 0xc8bce0, sunC: 0x000000, sunE: 0.6, cum: 0, high: 0, deck: 0, star: 0, disc: 0, flare: 0, beams: 0, column: 0 } };
+const VOID = { ...light.noon[0], con: 1.1, sat: 1.12, sun: { colour: 0xfff4ee, k: 2.7, line: 3.0, x: -8, z: 14, y: 30 }, sky: 0xe4dcff, ground: 0xc0a4f0, hemi: 0.9, air: 0xd6bcfa, top: 0xf8f2ff, exposure: 1.8, aces: 0.95, bloom: 0.2, fog: [300, 1600], film: { ...light.noon[0].film, zen: 0xfffafc, mid: 0xfbf0ff, hor: 0xd9c4fb, lit: 0xffffff, sh: 0xc8bce0, sunC: 0x000000, sunE: 0.6, cum: 0, high: 0, deck: 0, star: 0, disc: 0, flare: 0, beams: 0, column: 0 } };
 const VOIDF = { ...light.noon[1], shade: [0.90, 0.84, 1.14], rimK: 0.25, cloud: 0, leak: 0, pool: 0 };
 const CORD = { ...VOID, film: { ...VOID.film, zen: 0x5f95cc, mid: 0xb4cfe8, hor: 0xf4eef8, squeeze: 1.5 } }, VIOLET = { ...VOID, film: { ...VOID.film, zen: 0xf6ecfa, mid: 0xdccbf0, hor: 0xb49cdc } };
 
 // ---- Tokyo as the sun comes: slate blue, a rose edge; then the first ray; then the whole teal morning
 const BEFORE = { ...light.cityDawn[0], exposure: 1.0, sun: { colour: 0xffc09a, k: 1.4, line: 3, x: 26, z: 22, y: 9 }, fog: [300, 1500], film: { ...light.cityDawn[0].film, zen: 0x24405c, mid: 0x4a6c84, hor: 0xe8a894, lit: 0xc89a98, sh: 0x34485c, squeeze: 3.0, sunE: 0.02, cum: 0.1, high: 0.6, deck: 0.3 } };
 const FIRST = { ...BEFORE, exposure: 1.1, sun: { colour: 0xffd8a8, k: 4.2, line: 3, x: 26, z: 22, y: 10 }, film: { ...BEFORE.film, zen: 0x2f7490, mid: 0x74b8c4, hor: 0xffe0b4, lit: 0xffe8d0, sh: 0x5c8c9c, sunC: 0xffe0b0, sunE: 0.13, disc: 1, flare: 1, column: 0.4, star: 0, deck: 0.12, high: 0.5 } };
-const TEAL = { ...light.morning[0], exposure: 1.12, sun: { colour: 0xfff2d4, k: 4.6, x: 24, z: 24, y: 18 }, fog: [300, 1500], film: { ...light.morning[0].film, zen: 0x1a6a8c, mid: 0x4cb0be, hor: 0xc8f0e4, sunE: 0.26, cum: 0.35, high: 0.5, flare: 0.8, disc: 1 } };
+const TEAL = { ...light.morning[0], con: 1.24, sat: 1.25, exposure: 1.0, air: 0x4f9fb0, sky: 0x7cc8dc, ground: 0x2c6c7c, hemi: 0.8, sun: { colour: 0xfff2d4, k: 4.6, x: 24, z: 14, y: 22 }, fog: [420, 2200], film: { ...light.morning[0].film, zen: 0x1a6a8c, mid: 0x4cb0be, hor: 0xc8f0e4, sunE: 0.26, cum: 0.35, high: 0.5, flare: 0.5, disc: 0.6 } };
 
 // ---- the shrine by night: one warm lamp from in front, everything behind her dark
 const DANCE = { ...light.festival[0], con: 1.2, sat: 1.12, sun: { colour: 0xffe0a0, k: 4.6, line: 3.4, x: -16, z: -6, y: 18 }, sky: 0x6a6488, ground: 0x4a3626, hemi: 0.5, air: 0x181420, top: 0x0c0a14, exposure: 1.1, bloom: 0.7, fog: [40, 190], film: { ...F0, zen: 0x0a0e16, mid: 0x101a22, hor: 0x1a2a2c, star: 0.4, cum: 0, high: 0.1 } };
 const BEAMS = { ...light.spring[0], exposure: 1.0, con: 1.3, fog: [300, 1500], leak: 0, bloom: 0.25, sun: { ...light.spring[0].sun, x: 6, z: 28, y: 36 }, film: { ...light.spring[0].film, zen: 0x1c6cb0, mid: 0x4a9ed4, hor: 0xb4dcf0, beams: 1, deck: 0.62, high: 0.2, cum: 0.35, sunE: 0.9, sunC: 0x807060 } };
 // a lake at sunrise, before the mist is off it
-const ROSE = { ...light.gold[0], con: 1.15, sun: { colour: 0xffb49a, k: 3.8, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb0a0e0, ground: 0x8a5a70, hemi: 0.72, air: 0xc890b4, exposure: 1.16, bloom: 0.6, sat: 1.14, fog: [70, 520], film: { ...light.twilight[0].film, zen: 0x5a62a8, mid: 0x9a86c0, hor: 0xeea0ac, lit: 0xf4b8c0, sh: 0x7a6eac, sunC: 0xff8a90, sunE: 0.4, cum: 0.35, high: 0.6, star: 0, disc: 0, flare: 0.7 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
+const ROSE = { ...light.gold[0], con: 1.15, sun: { colour: 0xffb49a, k: 5.0, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb0a0e0, ground: 0xb06a70, hemi: 0.95, air: 0xd888ac, exposure: 1.24, bloom: 0.6, sat: 1.3, fog: [70, 520], film: { ...light.twilight[0].film, zen: 0x5a62a8, mid: 0x9a86c0, hor: 0xeea0ac, lit: 0xf4b8c0, sh: 0x7a6eac, sunC: 0xff8a90, sunE: 0.4, cum: 0.35, high: 0.6, star: 0, disc: 0, flare: 0.7 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
 const BLUE = { ...light.noon[0], exposure: 1.08, sat: 1.16, fog: [200, 1100], sun: { colour: 0xfff4dc, k: 4.4, x: -16, z: 10, y: 24 }, film: { ...light.noon[0].film, zen: 0x0f5cb8, mid: 0x3a92e0, hor: 0xa8dcf4, cum: 0.7, high: 0.42, deck: 0, flare: 0.2 } };
 
 const HIGHNOON = { ...light.noon[0], exposure: 1.08, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1c5cb0, mid: 0x5a9cd8, hor: 0xd0e8f4, cum: 0.45, high: 0.75, deck: 0.35 } };
-const HAND = { ...light.noon[0], exposure: 1.12, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
+const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
 
 // ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
 const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 };
@@ -68,7 +68,7 @@ export const PLACES = [
   { id: 'bridge', from: 80.6, early: 1, *build(W) { yield* footbridge(W, 80.6, 88, { time: 'dusk' }); }, frontColour: 0xffc098, keys: [[80.6, ...light.bridgeDusk]] },
   { id: 'braid', from: 88, early: 0.8, *build(W) { who.braiding(W, 93.1, 6.2); yield* home(W, 88, 94.4, { stand: [92.3, 5.2], look: [0, 0], rooms: [92.6], seed: 8, plain: true }); }, frontColour: 0xffe8d0, keys: [[88, ...light.room]] },
   { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, keys: [[94.4, DANCE, light.festival[1]]] },
-  { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5 }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 105.2, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, HILLNIGHT, light.festival[1]]] },
+  { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5 }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 103.4, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, HILLNIGHT, light.festival[1]]] },
   { id: 'beams', from: 105.6, early: 1, *build(W) { yield* deck(W, 105.6, 109.6, { ringC: 0xffc8d0 }); yield* cityBelow(W, lookout(105.6, 109.6), { seed: 9, clusters: [[-0.26, 300, 3], [0.24, 290, 3], [-0.5, 430, 6], [0.02, 520, 7], [0.55, 430, 6]], iron: [0.06, 420] }); }, frontColour: 0xffe0e4, keys: [[105.6, BEAMS, { ...light.spring[1], leak: 0 }]] },
   { id: 'mist', from: 109.6, early: 1, *build(W) { yield* mist(W, 109.6, 113.6); }, frontColour: 0xffd0d8, keys: [[109.6, ROSE, ROSEF]] },
   { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
@@ -77,6 +77,6 @@ export const PLACES = [
   { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.noon]] },
   { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
-  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.8, 179.2); yield* empty(W, 160.4, 179.7, { ground: 0xc4dcff, far: 0xf6ccf6, seed: 12 }); }, frontColour: 0xffffff, keys: [[160.4, PINK, VOIDF]] },
+  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.2); yield* empty(W, 160.4, 179.7, { ground: 0xc4dcff, far: 0xf6ccf6, seed: 12 }); }, frontColour: 0xffffff, keys: [[160.4, PINK, VOIDF]] },
   { id: 'wake', from: 180, early: 0.7, *build(W) { yield* home(W, 180, 206, { stand: [195.6, -5.2], look: [184, 193], rooms: [181, 186.4, 191.8, 197.2], seed: 3, slant: false }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 191.6, 200); who.door(W); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183.5, ...light.room], [188, EVE, WARM], [191.4, EVE, WARM], [194.4, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
 ];

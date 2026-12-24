@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mesh, canvasTex, once, held } from 'models/core.js';
 import * as M from 'models/plants.js';
-import { water, shafts, skyUniforms, SKY_GLSL } from 'engine/skies.js';
+import { water, shafts } from 'engine/skies.js';
 import { sheet, ring, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
@@ -31,15 +31,11 @@ export function* mist(W, B0, B1) {
   { const [cx, cz] = at(4, 2); sheet(W, { x0: cx - 58, z0: cz - 58, w: 116, d: 116, step: 1.3, h: H, tone, mat: swardMat('', true), name: 'the hill' }); yield;
     const [fx, fz] = at(150, 0); sheet(W, { x0: fx - 260, z0: fz - 260, w: 520, d: 520, step: 6, h: (x, z) => H(x, z) - (Math.abs(x - cx) < 53 && Math.abs(z - cz) < 53 ? 2.2 : 0.1), tone, mat: swardMat(), name: 'hills' }); } yield;
   way(W, B0 - 2.5, B1 + 6, { kind: 'earth' });
-  W.add(water(520, 520, { deep: 0xb486b4, clear: 0.3, ripple: 0.03, name: 'round lake' }), K[0], K[1], { y: DEEP }); ranges(W, K[0], K[1], DEEP + 6, B0 + 0.2, [[250, 40, 0.5, 2], [300, 64, 0.32, 5], [350, 88, 0.2, 9]], B1); yield;
-  // ---- the sun on the water: short strokes of light, close in the middle and fewer outward, each going on and off by itself
-  { const g = new THREE.PlaneGeometry(170, 150).rotateX(-PI / 2), m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: skyUniforms(), vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-      fragmentShader: '#include <common>\n#include <clipping_planes_pars_fragment>\nvarying vec2 vU;' + SKY_GLSL + `
-      float strokes(vec2 p, vec2 s, float k) { p *= s; float row = floor(p.y); p.x += 0.7 * skHash(vec2(row, 3.0)) * 9.0; vec2 id = vec2(floor(p.x), row), f = fract(p) - 0.5; float h = skHash(id), on = step(k, skHash(id + floor(skT * 3.0 + h * 7.0))); return on * smoothstep(0.5, 0.15, abs(f.x) / (0.4 + 0.6 * h)) * smoothstep(0.5, 0.1, abs(f.y)); }
-      void main() {
-      #include <clipping_planes_fragment>
-      float d = length(vU * vec2(1.0, 0.85)), a = exp(-d * d * 5.0), b = exp(-d * d * 2.4), l = strokes(vU, vec2(11.0, 24.0), 1.0 - 0.98 * a) + 0.8 * strokes(vU + 0.37, vec2(9.0, 21.0), 1.0 - 0.5 * b) * b;
-      vec3 c = mix(vec3(1.0, 0.52, 0.86), vec3(1.0, 0.95, 0.96), a) * (l * 7.0 + 1.1 * a + 0.25 * b); gl_FragColor = vec4(c, 1.0) * smoothstep(1.0, 0.75, d); }` }), o = new THREE.Mesh(g, m), [x, z] = at(118, -56); o.name = 'sun on the water'; o.renderOrder = 2; W.add(o, x, z, { y: DEEP + 1.2, ry: -PI * 0.75 }); }
+  // the sun on the water: short strokes of light, close in the middle and fewer outward, each going on and off by itself
+  const SUN = at(150, -84), GLINT = `{ vec2 q = vW.xz - vec2(${SUN.map(v => v.toFixed(1)).join(', ')}), u = vec2(q.y - q.x, (q.x + q.y) * 0.8) * ${(S2 / 62).toFixed(5)}; float d = dot(u, u), a = exp(-d * 5.0), b = exp(-d * 1.7), on = 0.0;
+      for (int k = 0; k < 2; k++) { vec2 e = u * (k == 0 ? vec2(9.0, 30.0) : vec2(15.0, 46.0)) + float(k) * 0.37; e.x += 6.0 * skHash(vec2(floor(e.y), 3.0)); vec2 i = floor(e), f = abs(fract(e) - 0.5); float h = skHash(i); on += step(1.0 - 0.95 * a - 0.25 * b, skHash(i + floor(skT * 3.0 + h * 7.0))) * (1.0 - smoothstep(0.2 + 0.2 * h, 0.5, f.x)) * (1.0 - smoothstep(0.15, 0.5, f.y)); }
+      c = mix(c, vec3(1.0, 0.50, 0.66), 0.35 + 0.45 * b) + mix(vec3(1.5, 0.45, 1.0), vec3(1.6, 1.3, 1.4), a) * (on * 3.4 + 0.5 * a); }`;
+  W.add(water(520, 520, { deep: 0xb486b4, clear: 0.3, ripple: 0.03, extra: GLINT, name: 'round lake' }), K[0], K[1], { y: DEEP }); ranges(W, K[0], K[1], DEEP + 6, B0 + 0.2, [[250, 40, 0.5, 2], [300, 64, 0.32, 5], [350, 88, 0.2, 9]], B1); yield;
   // the lamps of the far shore, and of the villages up the slopes behind it
   { const V = [], q = rng(5); for (let i = 0; i < 520; i++) { const c = i % 9, a = (c / 8 - 0.5) * 2.1 + (q() - 0.5) * 0.24, R = RL + 12 + Math.pow(q(), 1.6) * 60, [x, z] = at(CU + Math.cos(a) * R / 1.12, CV + Math.sin(a) * R / 0.86); V.push(x, H(x, z) + 2.4, z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(1.5, 1.35, 1.25), size: 1.25, transparent: true, opacity: 0.95, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, map: once('lampdot', () => canvasTex(32, 32, (c) => { const l = c.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, '#fff'); l.addColorStop(0.35, 'rgba(255,255,255,.8)'); l.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = l; c.fillRect(0, 0, 32, 32); })) })); o.name = 'lamps over there'; W.add(o); } yield;
 
@@ -57,7 +53,7 @@ export function* mist(W, B0, B1) {
   W.many(dyed(M.makeBush({ seed: 2 }), [2.5, 0.52, 0.45]), A[0], { shadow: false }); W.many(dyed(M.makeBush({ seed: 3 }), [0.95, 0.62, 0.5]), A[1], { shadow: false }); W.many(M.makeSilverGrass({ seed: 1 }), A[2], { shadow: false }); yield;
 
   // ---- the mist: banks of it between one row of trees and the next, thickest at the foot of the hill, drifting to the right
-  { const L = [], q = rng(12); for (let i = 0; i < 60; i++) { const k = i / 46, u = 26 + 92 * Math.pow(q(), 0.8), v = -100 + 150 * q(), [x, z] = at(u, v), y = Math.max(H(x, z), DEEP), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heap(), color: new THREE.Color().setHSL(0.975 + 0.05 * q(), 0.72, 0.72 + 0.08 * q()), transparent: true, opacity: 0.8, depthWrite: false, fog: false })), w = 46 + 40 * q(); if (y > -9) continue; s.scale.set(w, w * 0.36, 1); s.name = 'mist'; s.renderOrder = 3; W.add(s, x, z, { y: y + 9 + 5 * q() }); L.push([s, x, z, q() * TAU]); }
+  { const L = [], q = rng(12); for (let i = 0; i < 60; i++) { const k = i / 46, u = 22 + 50 * q(), v = -100 + 150 * q(), [x, z] = at(u, v), y = Math.max(H(x, z), DEEP), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heap(), color: new THREE.Color().setHSL(0.955 + 0.04 * q(), 0.95, 0.70 + 0.08 * q()), transparent: true, opacity: 0.6, depthWrite: false, fog: false })), w = 46 + 40 * q(); if (y > -9) continue; s.scale.set(w, w * 0.22, 1); s.name = 'mist'; s.renderOrder = 3; W.add(s, x, z, { y: y + 3 + 4 * q() }); L.push([s, x, z, q() * TAU]); }
     W.each((b, dt, t) => { if (b < B0 - 2 || b > B1 + 2) return; for (const [s, x, z, a] of L) { const d = 5 * Math.sin(t * 0.09 + a); s.position.x = x - d * S2; s.position.z = z + d * S2; } }); }
   // beams from the upper right, wide and rosy
   { const l = [[84, 4, 7], [100, 22, 5], [112, 40, 13], [96, -14, 4], [124, 62, 9]].map(([u, v, w]) => [...at(u, v), w, 74]), o = shafts(l, { colour: 0xffc4c0, op: 0.34, lean: [-0.62, 0.62] }); W.add(o, 0, 0, { y: DEEP + 2 }); }

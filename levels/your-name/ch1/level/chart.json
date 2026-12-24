@@ -210,7 +210,7 @@
  "stop_beat": 201.5,
  "sections": [
   {
-   "id": "room",
+   "id": "roof",
    "bars": [
     1,
     4
@@ -218,71 +218,119 @@
    "difficulty": 1
   },
   {
-   "id": "town",
+   "id": "hill",
    "bars": [
-    5,
-    8
+    4,
+    11
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "strangers",
+   "bars": [
+    11,
+    15
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "cord",
+   "bars": [
+    15,
+    19
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "dawn",
+   "bars": [
+    19,
+    21
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "bridge",
+   "bars": [
+    21,
+    22
+   ],
+   "difficulty": 2
+  },
+  {
+   "id": "braid",
+   "bars": [
+    23,
+    24
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "dance",
+   "bars": [
+    24,
+    26
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "comet",
+   "bars": [
+    26,
+    27
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "beams",
+   "bars": [
+    27,
+    28
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "mist",
+   "bars": [
+    28,
+    29
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "sky",
+   "bars": [
+    29,
+    30
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "years",
+   "bars": [
+    30,
+    33
    ],
    "difficulty": 2
   },
   {
    "id": "flight",
    "bars": [
-    9,
-    10
+    33,
+    36
    ],
    "difficulty": 2
   },
   {
-   "id": "tokyo",
+   "id": "reach",
    "bars": [
-    11,
-    15
+    37,
+    41
    ],
    "difficulty": 2
   },
   {
-   "id": "station",
-   "bars": [
-    16,
-    18
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "crater",
-   "bars": [
-    19,
-    22
-   ],
-   "difficulty": 2
-  },
-  {
-   "id": "cave",
-   "bars": [
-    23,
-    26
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "rim",
-   "bars": [
-    27,
-    35
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "night",
-   "bars": [
-    36,
-    40
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "stairs",
+   "id": "apart",
    "bars": [
     41,
     45
@@ -299,10 +347,7 @@
    "beat": 26
   },
   {
-   "beat": 47
-  },
-  {
-   "beat": 57
+   "beat": 53
   },
   {
    "beat": 65
@@ -311,10 +356,13 @@
    "beat": 83
   },
   {
-   "beat": 93
+   "beat": 98
   },
   {
-   "beat": 114
+   "beat": 112
+  },
+  {
+   "beat": 127
   },
   {
    "beat": 146
@@ -334,8 +382,8 @@
    "up": 0.06
   },
   {
-   "beat": 104,
-   "respawn_beat": 100,
+   "beat": 105,
+   "respawn_beat": 101,
    "mark": [
     6,
     4.4
@@ -354,24 +402,28 @@
  ],
  "saves": [
   {
-   "beat": 16,
-   "respawn_beat": 12
+   "beat": 20,
+   "respawn_beat": 16
   },
   {
-   "beat": 60,
-   "respawn_beat": 56
+   "beat": 48,
+   "respawn_beat": 44
   },
   {
-   "beat": 72,
-   "respawn_beat": 68
+   "beat": 62,
+   "respawn_beat": 58
   },
   {
-   "beat": 88,
-   "respawn_beat": 84
+   "beat": 79,
+   "respawn_beat": 75
   },
   {
-   "beat": 120,
-   "respawn_beat": 116
+   "beat": 92,
+   "respawn_beat": 88
+  },
+  {
+   "beat": 123,
+   "respawn_beat": 119
   },
   {
    "beat": 160,
@@ -382,85 +434,81 @@
   {
    "percent": 10,
    "forward": 0,
-   "right": -6.4,
-   "way": "x",
-   "ink": "#5a3c28",
+   "right": 7.0,
+   "way": "z",
+   "ink": "#dfe8ff",
    "up": 0.05,
-   "at": 14.4
+   "at": 12.6
   },
   {
    "percent": 20,
    "forward": 0,
-   "right": 5.2,
+   "right": 6.2,
    "way": "z",
    "ink": "#ffffff",
    "up": 0.05,
-   "at": 30.2,
-   "from": 23,
-   "to": 32
+   "at": 35.0
   },
   {
    "percent": 30,
    "forward": 0,
-   "right": 6.8,
+   "right": 6.6,
    "way": "z",
-   "ink": "#ffffff",
+   "ink": "#8f7cc8",
    "up": 0.05,
    "at": 51.2
   },
   {
    "percent": 40,
    "forward": 0,
-   "right": 6.0,
+   "right": 6.2,
    "way": "z",
-   "ink": "#fff4e4",
-   "up": 0.06,
+   "ink": "#8f7cc8",
+   "up": 0.05,
    "at": 69.6
   },
   {
    "percent": 50,
    "forward": 0,
-   "right": 5.2,
+   "right": 5.6,
    "way": "z",
-   "ink": "#c8d6ea",
+   "ink": "#5a3c28",
    "up": 0.05,
-   "at": 90.2,
-   "from": 87.6,
-   "to": 94
+   "at": 90.2
   },
   {
    "percent": 60,
    "forward": 0,
-   "right": -5.6,
+   "right": -5.2,
    "way": "x",
-   "ink": "#fff4e0",
-   "up": 0.2,
+   "ink": "#44607e",
+   "up": 0.05,
    "at": 108.2
   },
   {
    "percent": 70,
    "forward": 0,
-   "right": 5.4,
-   "way": "z",
-   "ink": "#fff4e0",
-   "up": 0.2,
-   "at": 125.2
+   "right": -5.0,
+   "way": "x",
+   "ink": "#8f7cc8",
+   "up": 0.05,
+   "at": 125.0
   },
   {
    "percent": 80,
    "forward": 0,
-   "right": 5.2,
+   "right": 6.2,
    "way": "z",
-   "ink": "#ffe6c0",
-   "up": 0.06,
-   "at": 148.2
+   "ink": "#ffffff",
+   "up": 0.05,
+   "at": 145.4
   },
   {
    "percent": 90,
    "forward": 0,
    "right": -5.4,
    "way": "x",
-   "ink": "#ffffff",
+   "ink": "#8a90d4",
    "up": 0.05,
    "at": 163.0
   }

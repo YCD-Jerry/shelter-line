@@ -7,7 +7,7 @@ M, S, WORD, HIGH, LANE = 7.2, math.sqrt(0.5), 5.6, 2.2, 2.4       # metres a bea
 # how far to the side of the line to look (metres), how many beats earlier or later a sign may lie, how wide the open ground
 # is there (metres from the middle of the road to its edge), and the beat to look from, where the sign's own beat falls on a
 # seam between two places
-ROOM = {10: (4, 7, 1.4, 99), 20: (3.2, 7, -4, 6.6, 31), 30: (4, 8, 3, 9.4), 40: (3.6, 6, 2, 5.4), 50: (3.6, 5.2, 1, 8, 89.2), 60: (3.6, 7, 6, 7.4), 70: (3.6, 7, 4, 8.2), 80: (3.2, 7, 5, 6.8), 90: (4, 8, 3, 9)}
+ROOM = {10: (4, 7, -3, 6.4, 12.6), 20: (4, 7.4, 3, 8), 30: (4, 8, 3, 9), 40: (4, 8, 3, 9), 50: (3.8, 5.6, 1.4, 8, 89), 60: (3.6, 6, 1.6, 7, 106.6), 70: (4, 8, 3, 9), 80: (3.8, 7, 2, 8, 145.4), 90: (4, 8, 3, 9, 162)}
 
 def path(c):
     x = z = d = 0; b = c['start_beat']; P = [(b, x, z)]; C = []
