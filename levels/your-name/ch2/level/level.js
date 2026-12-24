@@ -25,11 +25,11 @@ export const HER = { by: 2.6, gives: 257.4, leaves: 260.6 };
 
 // Moves only where the story turns; in between the camera shows the way
 export const VIEWS = [
-  { b: 0, turn: 0, tilt: -4, far: 1.05 },
-  { b: 8, turn: 0, tilt: 1, far: 1.06, ease: 7 },
+  { b: -0.6, turn: 26, tall: 16, tilt: -12, far: 1.7, look: 5.5, fov: 14 },          // out of the door: the town, and the lake, one circle
+  { b: 6.5, turn: 0, tilt: 1, far: 1.06, ease: 6.5 },
   { b: 36, turn: 0, tilt: -20, far: 1.16, look: 4.2, fov: 8, ease: 5 },            // 1: her first look at the city: up
   { b: 47, turn: 0, tilt: 1, far: 1.06, ease: 7 },
-  { b: 100, turn: 0, tilt: -14, far: 1.12, look: 3.6, fov: 8, ease: 4 },
+  { b: 100, turn: 0, tilt: -21, far: 1.12, look: 5, fov: 10, ease: 4 },
   { b: 109, turn: 0, tilt: 1, far: 1.06, ease: 5 },
   { b: 118.5, turn: -4, tilt: -17, far: 1.15, look: 3.6, fov: 6, ease: 8 },            // 2: arriving at the rock; seen as it will be seen again at 226
   { b: 126, turn: 0, tilt: 1, far: 1.06, ease: 6 },

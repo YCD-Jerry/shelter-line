@@ -20,7 +20,7 @@ function painting() {
     const stroke = (P, col, w, a, dry = 1) => { const n = Math.ceil(w * 1.3); for (let i = 0; i < n; i++) { const o = (r() - 0.5) * w; g.strokeStyle = col; g.lineWidth = 1 + r() * 2.4; let on = false; g.beginPath(); const from = r() * 0.05, to = dry * (0.72 + 0.28 * r()); for (let j = 0; j <= 60; j++) { const t = j / 60; if (t < from || t > to || r() < 0.05) { on = false; continue; } const [x, y, k = 1] = P(t); const X = x + o * k * 0.5, Y = y + o * k; on ? g.lineTo(X, Y) : g.moveTo(X, Y); on = true; } g.globalAlpha = a * (0.35 + 0.65 * r()); g.stroke(); } g.globalAlpha = 1; };
     // the tail bends up and away to the right and opens like a fan
     const tail = (up, len, open) => (t) => [hx + len * t, hy - up * Math.pow(t, 0.72) + 46 * t * t, 0.18 + open * t];
-    stroke(tail(390, 700, 3.2), '#5f8fb4', 34, 0.75); stroke(tail(330, 720, 2.6), '#e9dcc4', 26, 0.8); stroke(tail(270, 700, 2.4), '#c8472e', 34, 0.95); stroke(tail(205, 640, 2.2), '#a8321f', 28, 0.9); stroke(tail(360, 640, 1.2), '#f4ecd8', 10, 0.95);
+    stroke(tail(390, 700, 3.2), '#4f86c0', 34, 0.85); stroke(tail(335, 720, 2.8), '#9cc4e0', 28, 0.85); stroke(tail(285, 700, 2.4), '#e9e4d8', 24, 0.85); stroke(tail(235, 660, 2.2), '#b04a78', 24, 0.9); stroke(tail(192, 620, 2.0), '#c23a30', 22, 0.95); stroke(tail(330, 640, 1.2), '#f8f4ea', 10, 0.95);
     for (let i = 0; i < 5; i++) stroke((t) => { const a = -0.62 + i * 0.13; return [hx + Math.cos(a) * 190 * t, hy + Math.sin(a) * 190 * t, 0.4]; }, i % 2 ? '#c8472e' : '#f4ecd8', 7, 0.85);
     for (let i = 0; i < 90; i++) { const a = r() * TAU, q = 19 * Math.sqrt(r()); g.globalAlpha = 0.7; g.fillStyle = '#fbf4e2'; g.beginPath(); g.arc(hx + Math.cos(a) * q, hy + Math.sin(a) * q, 3 + r() * 5, 0, TAU); g.fill(); }
     // the piece that comes away, and where it goes
@@ -33,17 +33,17 @@ function painting() {
 }
 export function rockPainting(W, at, wake) {
   const p = posAt(at), { rock, paint } = painting(), u = { rock: { value: rock }, paint: { value: paint }, k: { value: held(new THREE.Vector2(0, 0)) }, head: { value: new THREE.Vector2(HEAD[0], 1 - HEAD[1]) } };
-  const g = new THREE.PlaneGeometry(30, 18.75, 60, 38), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.5 * Math.sin(x * 0.7 + Math.sin(y * 0.5)) + 0.4 * Math.sin(y * 0.9 + x * 0.3) + 0.012 * x * x); }
+  const g = new THREE.PlaneGeometry(38, 23.75, 60, 38), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, 0.5 * Math.sin(x * 0.7 + Math.sin(y * 0.5)) + 0.4 * Math.sin(y * 0.9 + x * 0.3) + 0.012 * x * x); }
   const m = new THREE.ShaderMaterial({ transparent: true, clipping: true, uniforms: u, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; varying vec3 vP; void main() { vU = uv; vP = position; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
     fragmentShader: `#include <common>
     #include <clipping_planes_pars_fragment>
     varying vec2 vU; varying vec3 vP; uniform sampler2D rock, paint; uniform vec2 k, head; void main() {
     #include <clipping_planes_fragment>
-    vec3 r = pow(max(texture2D(rock, vU).rgb, vec3(0.0)), vec3(2.2)), n = normalize(cross(dFdx(vP), dFdy(vP))); vec4 q = texture2D(paint, vU); vec3 c = pow(max(q.rgb, vec3(0.0)), vec3(2.2)); float d = distance(vU * vec2(1.6, 1.0), head * vec2(1.6, 1.0)), run = smoothstep(k.y * 1.7, k.y * 1.7 - 0.30, d) * step(0.001, k.y), edge = exp(-pow((d - k.y * 1.7) * 6.0, 2.0)) * step(0.001, k.y) * (1.0 - k.y);
-    float light = (0.30 + 0.75 * max(0.0, n.z * 0.6 + n.x * 0.5 - n.y * 0.4)) * k.x, a = q.a * smoothstep(0.02, 0.075, r.r + 0.02);
-    vec3 o = mix(r * light * vec3(3.2, 3.6, 4.6), c * light * 1.1, clamp(a, 0.0, 1.0)); o += c * a * (1.25 * run + 1.5 * edge) + r * vec3(5.0, 3.0, 2.2) * (0.8 * run + edge);
-    vec2 e = (vU - 0.5) * 2.0; float w = 1.0 - smoothstep(0.62, 1.0, length(e * vec2(0.92, 1.0)) + 0.10 * sin(vU.x * 31.0) * sin(vU.y * 23.0)); gl_FragColor = vec4(o, w); }` });
-  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z, { y: 11.2, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
+    vec3 r = texture2D(rock, vU).rgb, n = normalize(cross(dFdx(vP), dFdy(vP))); vec4 q = texture2D(paint, vU); vec3 c = q.rgb; float d = distance(vU * vec2(1.6, 1.0), head * vec2(1.6, 1.0)), run = smoothstep(k.y * 1.7, k.y * 1.7 - 0.30, d) * step(0.001, k.y), edge = exp(-pow((d - k.y * 1.7) * 6.0, 2.0)) * step(0.001, k.y) * (1.0 - k.y);
+    float light = (0.30 + 0.75 * max(0.0, n.z * 0.6 + n.x * 0.5 - n.y * 0.4)) * k.x, a = q.a * (0.55 + 0.45 * smoothstep(0.02, 0.08, r.r));
+    vec3 o = mix(r * light * vec3(0.42, 0.52, 0.80), c * light * 1.1, clamp(a, 0.0, 1.0)); o += c * a * (1.25 * run + 1.5 * edge) + r * vec3(0.55, 0.62, 0.95) * (0.8 * run + edge);
+    vec2 e = (vU - 0.5) * 2.0; float w = 1.0 - smoothstep(0.35, 1.0, length(e * vec2(0.95, 1.0))); gl_FragColor = vec4(o * w, max(w, 0.0)); }` });
+  const o = new THREE.Mesh(g, m); o.name = 'the comet on the rock'; o.renderOrder = 2; o.userData.hangs = 'the roof of the cave'; const h = new THREE.Group(); h.add(o); o.rotation.x = 0.52; W.add(h, p.x, p.z - 5, { y: 11.6, ry: -PI / 2 }); h.name = o.name;           // (it looks back along the way, and down)
   W.each((b) => { u.k.value.set(smooth((b - wake + 5) / 4), clamp((b - wake) / 2.4)); });
 }
 

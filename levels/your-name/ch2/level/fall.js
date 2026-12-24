@@ -24,7 +24,7 @@ function streaks(W, n, from, to) {
 
 export function* fall(W, b0, b1) {
   const at = (b, right, y = 0) => { const p = posAt(b); return [p.x, y, p.z + right]; };                   // (the line goes along +x here, from its last corner to the end)
-  way(W, b0 - 1.2, b1 + 1.2, { kind: 'light', half: 1.3 }); streaks(W, W.low ? 260 : 620, b0 - 0.8, b1 + 0.4); yield;
+  way(W, b0 - 2.5, b1 + 6, { kind: 'light', half: 1.3 }); streaks(W, W.low ? 260 : 620, b0 - 0.8, b1 + 0.4); yield;
   // the cord: up out of the depth behind, round the line in wide turns, on into what comes next
   { const pts = []; for (let b = b0 - 1; b <= b1 + 2.5; b += 0.12) { const a = (b - b0) * 2.3, R = 4.6 - 1.1 * smooth((b - b1 + 1) / 3); pts.push(at(b, R * Math.cos(a), 1.6 + R * 0.62 * Math.sin(a) - 14 * smooth((b0 + 0.4 - b) / 1.4))); }
     const c = ribbon(pts, { width: 0.2, sway: 0.2, name: 'the cord in the fall' }); c.userData.hangs = 'in the air'; W.add(c, 0, 0); } yield;

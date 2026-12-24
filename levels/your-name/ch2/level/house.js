@@ -13,7 +13,7 @@ import { way } from 'places/way.js';
 const HIGH = 5.2, HALF = 7.9, RIGHT = 8.2;                                // the leaves; half of the doorway with its fixed leaves; how far the wall along the way is
 export function* house(W, b0, at) {
   const E = posAt(at), put = (d, e) => [E.x + d, E.z + e];                  // (the line runs along +x here: d ahead of the door, e to the right)
-  const fl = mesh(new THREE.PlaneGeometry(64, 60).rotateX(-PI / 2), groundMat(TATAMI, { colour: 0xd9cc9c, name: 'mats' }), 0, 0, 0, false); fl.name = 'floor'; fl.receiveShadow = true; W.add(fl, ...put(-31.6, -20)); way(W, b0, at + 0.4, { kind: 'boards', y: 0.03, tint: 0x9c6a44 }); yield;
+  const fl = mesh(new THREE.PlaneGeometry(64, 60).rotateX(-PI / 2), groundMat(TATAMI, { colour: 0xd9cc9c, name: 'mats' }), 0, 0, 0, false); fl.name = 'floor'; fl.receiveShadow = true; W.add(fl, ...put(-31.6, -20)); way(W, b0, at + 6, { kind: 'boards', y: 0.03, tint: 0x9c6a44 }); yield;
   door(W, { at, kind: 'paper', open: b0 });
   const leaves = (d, e, ry) => W.add(wallLeaves(4, HIGH), ...put(d, e), { ry }); for (let i = 0; i < 4; i++) leaves(0, -(HALF + 3.8 + 7.6 * i), -PI / 2); for (let i = 0; i < 6; i++) leaves(-3.8 - 7.6 * i, RIGHT, PI); yield;
   // over the doors clay and timber, going up into the dark. (No ceiling: on an upright phone the camera is where it would be)
