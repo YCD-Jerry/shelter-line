@@ -7,7 +7,9 @@
 # sim.py finds where a section comes back: a join is not heard where the music on both sides of it is alike.
 import sys,json,numpy as np,soundfile as sf
 SR=44100
-PLAN={2:[(32,296),(560,738),(818,826),(842,None)],3:[(59,131),(251,447),(876,964),(980,None)],4:[(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
+PLAN={2:[(32,296),(560,738),(818,826),(842,None)],3:[(59,131),(251,447),(876,964),(980,None)],4:[(5,None,33),(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
+# (song 5 opens with the voice alone: it sings LATE behind the beats found there, up to beat `until`, and the breath before the next line must not be heard: that line is cut away)
+LATE={5:dict(until=33,s=0.145,hush=1160.72)}
 START={2:126.9,3:407.0,4:939.0,5:1136.0}
 def steady(t):                      # the measured beats, with the jitter of the measuring taken out (a line through the nine nearest)
     r=t.copy()
@@ -19,7 +21,10 @@ def steady(t):                      # the measured beats, with the jitter of the
 def make(n,plan):
     src={}
     def song(k):
-        if k not in src: src[k]=(sf.read(f's{k}.wav')[0],steady(np.load(f'g{k}.npz')['beats']))
+        if k not in src:
+            y,t=sf.read(f's{k}.wav')[0],steady(np.load(f'g{k}.npz')['beats']); L=LATE.get(k)
+            if L: t[:L['until']+1]+=L['s']; h=int((L['hush']-START[k])*SR); f=int(0.06*SR); e=int((t[L['until']]+0.1)*SR); y=y.copy(); y[h-f:h]*=np.linspace(1,0,f)[:,None]; y[h:e]=0
+            src[k]=(y,t)
         return src[k]
     plan=[p if len(p)==3 else (n,*p) for p in plan]; X=int(0.035*SR); out=np.zeros((0,2)); B=[]; info=[]; beat=0
     for i,(k0,a,b) in enumerate(plan):
@@ -35,5 +40,6 @@ def make(n,plan):
     m=np.abs(out).max(1); last=np.nonzero(m>0.004)[0][-1]; end=min(len(out),last+int(0.6*SR)); out=out[:end]; k=int(0.4*SR); out[-k:]*=np.linspace(1,0,k)[:,None]
     B=[b for b in B if b<end/SR]; sf.write(f'out/ch{n}.wav',out,SR,subtype='PCM_16'); json.dump({'length_s':round(end/SR,3),'pieces':info,'beats_s':B},open(f'out/ch{n}.json','w'))
     d=np.diff(B); print(n,f'{end/SR//60:.0f}:{end/SR%60:04.1f}','pieces',[(p['from'],p['to'],p['at'],p['beats']) for p in info],'beat gaps at joins',[round(float(d[sum(q['beats'] for q in info[:j+1])-1]),3) for j in range(len(info)-1)],'usual',round(float(np.median(d)),3)); return end/SR
-if __name__=='__main__':
+if __name__=='__main__':                # (one chapter alone: python cut.py 4)
+    if len(sys.argv)>1: make(int(sys.argv[1]),PLAN[int(sys.argv[1])]); sys.exit()
     tot=126.9+sum(make(n,p) for n,p in PLAN.items()); print('all',f'{tot//60:.0f}:{tot%60:04.1f}')
