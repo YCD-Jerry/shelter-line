@@ -14,7 +14,7 @@ import { CRAG, own, sheet, grass, ring, wave, rng, clamp, smooth, lerp, PI, TAU 
 import { paintedTree } from './woods.js';
 import { farTree, farFir } from './far.js';
 import { water } from '../engine/skies.js';
-import { cloudSea } from '../engine/cloudsea.js';
+import { cloudSea, cloudLand } from '../engine/cloudsea.js';
 import { shintai } from './shintai.js';
 import { reflects } from '../engine/mirror.js';
 import { way } from './way.js';
@@ -36,7 +36,7 @@ export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth =
   const wat = water(210 * F, 210 * F, { deep: wet ? 0x3a6a6c : 0x2a6a80, clear: 0.35, ripple: wet ? 0.05 : 0.03, name: 'brook', mirror: 0.85 }); W.add(wat, m0.x, m0.z, { y: -0.34 });
   // over water the way goes on flat stones, else it is trodden earth
   { let a = B0, on = false; for (let b = B0; b <= B1 + 0.01; b += 0.1) { const p = posAt(b), w = pool(p.x, p.z) < 1.4; if (w !== on || b > B1 - 0.05) { if (b - a > 0.05) way(world, a === B0 ? b0 : t(a), t(b), { kind: on ? 'stones' : 'earth' }); a = b; on = w; } } }
-  const cs = cloudSea({ high: 12 }); W.add(cs, m0.x, m0.z, { y: -21 - 26 * (F - 1) }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
+  const low = -21 - 26 * (F - 1), cs = cloudSea({ high: 12, land: cloudLand(m0.x, m0.z, S, Hq, low) }); W.add(cs, m0.x, m0.z, { y: low }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
   // the walls of the bowl: crags where they are steep, thickets in the folds between, single trees along the edge
   { const K = [[], [], []], T = [[], [], []]; for (let i = 0; i < 4200; i++) { const a = r() * TAU, d = (59 + r() * 46) * F, x = m0.x + Math.cos(a) * d, z = m0.z + Math.sin(a) * d, q = L.loc(x, z); if (q.d < 30 || q.b < B0 + 4 && q.d < 60) continue; const y = Hq(x, z), sl = Math.hypot(Hq(x + 2, z) - y, Hq(x, z + 2) - y) / 2; if (sl > 0.62 && wave(x, z, 0.09, 3) > 0.6 && r() < 0.3) i < 1500 && K[i % 3].push([x, y - 1.2, z, r() * TAU, 0.5 + 1.3 * r() ** 2]); else if (wave(x, z, 0.07, 9) > 0.62 && d < 78 * F) T[i % 3].push([x, y - 0.5, z, r() * TAU, 0.36 + r() * 0.4]); }
