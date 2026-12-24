@@ -19,7 +19,7 @@ import { reflects } from '../engine/mirror.js';
 import { corners, ring, rng, clock, K, PI, TAU, lerp, clamp } from './land.js';
 import { curved, sign, frame, arrow, manholes } from './tokyoparts.js';
 import { towers, train, wires, stripes } from './city.js';
-import { docomo, tocho, mitsui, sompo } from './landmarks.js';
+import { docomo, tocho, mitsui, sompo, cocoon, COCOON } from './landmarks.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, WIDE, TALL, PLATE, BANNER, PLAIN, TILE, PANEL, SHOP, LED } from './cityskin.js';
@@ -104,7 +104,7 @@ export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun 
   for (const [i, u, s, t] of [[0, 92, 142, 0.3], [4, 54, 160, 0.4]]) { const b = highRise(i), o = b.k.mesh('a tower of the west side', skin); put(o, u, YARD - 20 + s - 14, 0, PI / 2 + PI / 2 + t); seen.push(o); yield; }
   const col = (w, y, h, u, s, c, sd, kind = 0, d = w, t = 0) => { const q = at(u, s); return [q.x, y, q.z, w, h, d, RY + t, c, sd, kind]; };
   // the ones everybody knows, from the real places: the city hall and two of its neighbours across the tracks, and where the street ends the stepped tower with the clock
-  for (const [make, u, s, t, k] of [[tocho, 236, YARD + YW + 56, -0.42, 0.42], [mitsui, 128, YARD + YW + 78, -0.5, 0.40], [sompo, 330, YARD + YW + 34, -0.5, 0.40]]) { const o = make({ lit: dark }); o.scale.setScalar(k); put(o, u, s, 0, PI + t); seen.push(o); } yield;
+  for (const [make, u, s, t, k] of [[tocho, 236, YARD + YW + 56, -0.42, 0.42], [mitsui, 128, YARD + YW + 78, -0.5, 0.40], [sompo, 330, YARD + YW + 34, -0.5, 0.40], ...(COCOON ? [[cocoon, 158, YARD + YW + 52, -0.1, 0.42]] : [])]) { const o = make({ lit: dark }); o.scale.setScalar(k); put(o, u, s, 0, PI + t); seen.push(o); } yield;
   { const o = docomo({ lit: dark, air: 0.55 }); o.scale.setScalar(0.86); put(o, len + 330, 8, 0, PI); seen.push(o); } yield;
   // ---- the corners of the big road: lights on long arms, rails; wires along the houses
   const free = (u, s, o) => { const q = at(u, s); return Math.abs(u - GATE) > GAP + 1 && W.gap(q.x, q.z) > (o.room || 2.4) && W.clear(q.x, q.z, { y: 0.24, ...o }) ? q : null; };

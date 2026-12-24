@@ -88,15 +88,15 @@ const warm = (o) => { const g = glow(0xffa860, 0.5, 0.9); g.position.set(-0.28, 
 const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
 // one lamp lights another: with every bar a few more of them come out and go up the road, each with a paper lantern
-function goingUp(W, L, b0, b1) {
+function goingUp(W, L, b0, b1, not = []) {
   const WHO = ['yukataF', 'kidYukata', 'summerM', 'yukataM', 'summerF', 'kidM', 'oldF'], r = rng(23);
-  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, name: 'they go up' }); }
+  for (let i = 0; i < 13; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / 13), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); const one = runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, not, name: 'they go up' }); if (one) not.push(one); }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
 // where somebody put them down on the rail
 function fallen(W, b0, b1) {
-  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], room = (q) => W.gap(q.x, q.z) > 2.3 && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
+  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall|steps of/.test(o.name)), room = (q) => W.gap(q.x, q.z) > 2.3 && !stand.some(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) < (o.name === 'stall' ? 3 : /steps/.test(o.name) ? 6 : 1.1)) && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
   for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.55 ? -1 : 1) * (4 + 3 * r() ** 0.6)); if (room(q)) flat.push(q); }
   for (let i = 0; i < 400 && round.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.4 * r())); if (room(q)) round.push(q); }
   for (let b = b0 + 1; b < b1; b += 1.4 + 2.6 * r()) hung.push(L.bank(b, 6.96));
@@ -127,7 +127,7 @@ export const PLACES = [
     *build(W) { const S = yield* lakeside(W, LAKE, ON); cracked(W, FALL + 0.4); herPalm(W, { from: FALL + 0.9, to: UP - 0.7, seen: 270.4 }); runs(W, S.L, 284, 304, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'on', from: ON, keys: [[ON, ...CLEARER]], *build(W) { const S = yield* lakeroad(W, ON, TOWN, { lake: 1, wall: false, town: -1e9, seed: 17 }); runs(W, S.L, ON + 2, ON + 22, { r: -6, back: -1, gain: 6, H: S.H, o: warm(mitsuha({ look: 'night', pose: 'run' })) }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [432, ...BLUE], [450, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM }); { const q = midline(SQUARE, BLANK, { w: 5 }).mid(FROM + 9.7), her = mitsuha({ look: 'night', pose: 'reach' }); her.scale.setScalar(LIFE); W.add(her, q.x, q.z, { ry: Math.atan2(q.dx, q.dz) }); W.each((b) => { her.visible = b > HALL; }); }
       fall(W, { from: FROM, pierce: 459.3, lake: 461.3, hit: STRIKE - 0.6, to: STRIKE });

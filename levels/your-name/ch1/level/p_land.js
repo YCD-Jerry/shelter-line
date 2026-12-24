@@ -10,6 +10,7 @@ import { rng, smooth, lerp, PI, TAU, S2 } from 'places/land.js';
 import { homestead } from 'places/homes.js';
 import { woodland } from 'places/woodland.js';
 import { aired, inThisAir } from 'places/grove.js';
+import { matsu } from 'places/conifers.js';
 
 export const LOW = -74, CITY = 700, LAKE = 1440, LR = 122, KV = -10, END = 1890, YARD = -0.6;
 export const loc = (u, v) => [(u - v) * S2, (u + v) * S2], uv = (x, z) => [(x + z) * S2, (z - x) * S2];
@@ -76,6 +77,6 @@ export function* land(W, { goes, hills }) {
   { const k = new Kit(6), q = rng(4), B = new THREE.BoxGeometry(1, 1, 1), len = 116; for (let j = 0; j < 9; j++) for (let x = -len / 2 + (j % 2) * 0.8; x < len / 2;) { const w = 1.3 + q() * 1.3; k.add(B.clone().scale(w * 0.96, 1.2, 1.0 + q() * 0.3), [0xa8a194, 0x958f84, 0xb8b1a2, 0x857f78, 0x9da08e][Math.floor(q() * 5)], FLAT, x + w / 2, YARD + 0.1 - j * 1.24, -j * 0.2, { rz: (q() - 0.5) * 0.05 }); x += w; } const o = craft(k.geo(0)); o.name = 'the wall of stones'; at(o, WALL, 12, 0, -PI * 0.75);
     const yard = mesh(new THREE.PlaneGeometry(118, 74).rotateX(-PI / 2), groundMat('{ float a = gN(p * 0.5) * 0.6 + gN(p * 1.7) * 0.4; c = mix(c, vec3(0.24, 0.40, 0.10) * (0.7 + 0.6 * gN(p * 3.0)), smoothstep(0.44, 0.60, a)); c *= 0.9 + 0.2 * gN(p * 7.0) * fine; }', { colour: 0xc9b896, name: 'the yard' }), 0, 0, 0, false); yard.receiveShadow = true; yard.name = 'the yard'; at(yard, WALL + 36, 12, YARD, PI / 4);
     const hs = homestead({ kind: 'long', seed: 5, roof: 0x3f8a68 }), two = homestead({ kind: 'low', seed: 2, roof: 0x4aa080 }); hs.scale.setScalar(2.3); two.scale.setScalar(2.1); at(hs, END + 27, 8, YARD, PI * 1.25); at(two, END + 29, 38, YARD, PI * 1.25);
-    const pine = M.makeGardenTree({ seed: 3 }); pine.scale.setScalar(2.4); at(pine, END + 8, 21, YARD); const bush = [M.makeBush({ seed: 2 }), M.makeAzalea({ seed: 1 })]; [[END - 10, 24, 1.7], [END - 8, 33, 1.5], [END + 12, 26, 2.0], [END - 2, -26, 1.6], [END + 4, -20, 1.9], [END + 12, -12, 2.0], [END - 11, 42, 1.8]].forEach(([u, v, s], i) => { const o = bush[i % 2].clone(); o.scale.setScalar(s); at(o, u, v, YARD, i); }); }
+    at(matsu({ seed: 3, height: 9, lean: 0.55, bole: 0.34, wide: 4.2 }), END + 8, 21, YARD, 1); const bush = [M.makeBush({ seed: 2 }), M.makeAzalea({ seed: 1 })]; [[END - 10, 24, 1.7], [END - 8, 33, 1.5], [END + 12, 26, 2.0], [END - 2, -26, 1.6], [END + 4, -20, 1.9], [END + 12, -12, 2.0], [END - 11, 42, 1.8]].forEach(([u, v, s], i) => { const o = bush[i % 2].clone(); o.scale.setScalar(s); at(o, u, v, YARD, i); }); }
   yield;
 }

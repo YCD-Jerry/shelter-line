@@ -54,6 +54,8 @@ export function posAt(beat) {
   const p = P[segAt(beat)], d = paced(beat) - paced(p.beat), s = (beat < START ? d : Math.max(0, d)) * MPB;      // (before the start: straight back, the way the line came)
   return p.dir === 'A' ? { x: p.x + s, z: p.z, dir: 'A' } : { x: p.x, z: p.z + s, dir: 'B' };
 }
+export const LEAD = CHART.lead_beats || 0, OPEN = START - LEAD;       // so many beats of pictures come before the line sets off and before the song: nobody taps there (level.js LEVEL.lead says what the camera does)
+export const WATCH = !!CHART.watch;                                   // a quiet passage between two songs: the line goes its way by itself, nobody taps, nothing is counted (it may be skipped)
 export const TAIL = CHART.tail_beats || 0;                            // so many beats of line already lie behind it when the chapter opens (the last picture of the chapter before goes on)
 export const lineAt = (b) => posAt(rest(b));                          // where the line itself is
 
