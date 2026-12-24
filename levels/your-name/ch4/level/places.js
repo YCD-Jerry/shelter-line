@@ -9,6 +9,7 @@ import { gates } from './gates.js';
 import { TWO } from './two.js';
 import { open, lowCity, lightTrees, lens } from './sky.js';
 import { moat } from './moat.js';
+import { carriage } from './carriage.js';
 import { slope } from './slope.js';
 import { terrace } from './terrace.js';
 import { comet } from 'places/comet.js';
@@ -55,8 +56,8 @@ export const PLACES = [
   { id: 'night', from: 112, early: true, keys: [[112, ...hush], [117, ...late]], *build(W) { yield* terrace(W, 112, 148); TWO.terrace(W); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...ride], [170, ...ride], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
-    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); yield* trains(W, 148, 176, { see: 164, open: 172.6, part: 169 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t; });
-    gates(W, 177, { from: 174.5 }); TWO.trains(W); } },
+    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169 })); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t; });
+    gates(W, 177, { from: 174.5 }); TWO.trains(W, T); } },
   { id: 'spring', from: 176, early: true, keys: [[176, ...light.spring]], *build(W) { yield* open(W, lens(W, lightTrees(W, city(W, 176, 200, 'spring'), 176, 200), 176, 200), { b: [178, 184], half: 0.8, tall: 0.03, row: [178.5, 214] }); lowCity(W, 180, { row: [178.5, 208], stand: [[150, -52, 21, 60], [168, 58, 13, 34], [176, 70, 14, 38], [230, 14, 12, 34], [240, -90, 18, 40], [210, -26, 13, 30]], round: [150, 36, 12.5, 60] }); TWO.light(W); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.spring], [220, ...light.home]], *build(W) {
     yield* lens(W, lightTrees(W, slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2 }), 200, STOP), 200, STOP), 200, STOP); on(W, 200, STOP);

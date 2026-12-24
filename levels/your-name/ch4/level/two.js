@@ -18,7 +18,10 @@ export const TWO = {
   // a winter later, on the terrace: she, at the railing, looks across the tracks at the same tower
   terrace: (W) => stand(W, her('back', 'coat'), { b: 125.2, x: 0.17, head: 0.27, foot: 0.86, face: 18 }),
   // two trains, side by side: each sees the other through the glass
-  trains: (W) => { stand(W, him('stand'), { b: 164, x: 0.14, head: 0.20, foot: 0.98, face: 'right' }); stand(W, her('reach'), { b: 164, x: 0.86, head: 0.24, foot: 0.90, face: 'left' }); },
+  trains: (W, T) => {
+    const s = T.sOf(164.3), at = (o, d, r, turn) => { const q = T.at(s + d, r); o.scale.setScalar(1.8); return W.add(o, q.x, q.z, { ry: q.ry + turn }); }, she = her('reach'); at(him('reach'), 0, 5.5, -Math.PI / 2); at(she, 3.5, 12.4 * Math.SQRT2 - 5.6, Math.PI / 2);
+    W.each((b) => { if (b < 150 || b > 180) return; const q = T.at(s + 3.5 - T.slip(b), 12.4 * Math.SQRT2 - 5.6); she.position.x = q.x; she.position.z = q.z; });            // (her train falls back)
+  },
   // out of the station: she runs into the light
   light: (W) => { const o = her('run'); stand(W, o, { b: 185.5, x: 0.83, head: 0.20, foot: 0.97, face: -8 }); runs(W, o); },
   // the stairs. Each comes running beside the line that is theirs, he from the left with the blue one, she on the near side of the
