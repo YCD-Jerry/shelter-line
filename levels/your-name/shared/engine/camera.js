@@ -11,17 +11,24 @@ import { LEVEL, VIEWS } from 'level/level.js';
 const RAD = Math.PI / 180, S2 = Math.SQRT1_2, lerp = (a, b, t) => a + (b - a) * t;
 const quint = (k) => k * k * k * (k * (k * 6 - 15) + 10);          // (no jump in speed at either end of a move)
 
-// VIEWS: [{ b, turn, tall, tilt, far, fov, look, ease }]: look: how many metres over the line the camera looks (the line moves down in the picture and
+// VIEWS: [{ b, sky, turn, far, fov, line, ease }]: say how much of the picture is sky, and the rest follows. sky: the
+// horizon lies that share down from the top (0.3: a third of sky, the everyday view; 0.45: the sky is what one looks at;
+// 0: only ground, for a rest from the sky, never two in a row); line: how far down the line's head runs (0.68); the
+// camera's height comes out of the two. tallSky, tallLine: an upright phone's own.
+// The older way, by hand, for a view of its own: { b, turn, tall, tilt, far, fov, look, ease }]: look: how many metres over the line the camera looks (the line moves down in the picture and
 // the sky comes in); turn in degrees off the diagonal (+ looks more along +Z, - more along +X);
 // tilt in degrees up from the usual height; far times the usual distance; the move into it takes `ease` beats and ends at b. An upright phone
 // turns half as far; `tall` gives it a turn of its own, for a view that would else lose what it is there to show
 export function viewAt(b, portrait) {
   const q = portrait ? 0.5 : 1, w = portrait ? 0.4 : 1;             // a tall picture is narrow: turn half as far, or the way runs off its side
   const own = (V) => portrait && V.tall !== undefined ? V.tall : q * (V.turn || 0);
-  const high = (V) => (portrait ? V.tallTilt : undefined) ?? V.tilt ?? 0;        // (tallTilt: its own height too, where there is a roof over the way)
+  const solved = (V) => {                                            // sky and line -> the height and where it looks
+    const s = (portrait ? V.tallSky : undefined) ?? V.sky, f = Math.tan(((portrait ? 70 : 44) + w * (V.fov || 0)) * RAD / 2), p = Math.atan((1 - 2 * s) * f), el = p + Math.atan((2 * ((portrait ? V.tallLine : undefined) ?? V.line ?? 0.68) - 1) * f), D = (portrait ? 26 : 19.5) * dist(V);
+    return { tilt: el / RAD - (portrait ? 46 : 40), look: D * (Math.sin(el) - Math.cos(el) * Math.tan(p)) }; };
+  const high = (V) => V.sky !== undefined ? solved(V).tilt : (portrait ? V.tallTilt : undefined) ?? V.tilt ?? 0, gaze = (V) => V.sky !== undefined ? solved(V).look : V.look || 0;        // (tallTilt: its own height too, where there is a roof over the way)
   const dist = (V) => (portrait ? V.tallFar : undefined) ?? V.far ?? 1;          // (tallFar: further off in a tall picture, where two lines run side by side)
   const side = (V) => (portrait && V.tallSide) || 0;       // (tallSide: metres the whole camera steps to the right in a tall picture: near things go left, far ones hardly)
-  const out = (A, B, t) => ({ side: lerp(side(A), side(B), t), turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(A.look || 0, B.look || 0, t) });
+  const out = (A, B, t) => ({ side: lerp(side(A), side(B), t), turn: lerp(own(A), own(B), t) * RAD, tilt: lerp(high(A), high(B), t), far: lerp(dist(A), dist(B), t), fov: w * lerp(A.fov || 0, B.fov || 0, t), look: lerp(gaze(A), gaze(B), t) });
   let A = VIEWS[0];
   for (let i = 1; i < VIEWS.length; i++) {
     const B = VIEWS[i]; if (b >= B.b) { A = B; continue; }

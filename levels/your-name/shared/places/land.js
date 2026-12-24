@@ -2,7 +2,7 @@
 // the way, and the ring that a tap sends over water, wet stone and light.
 import * as THREE from 'three';
 import { rng, tween, clamp, smooth, lerp, ease, held, once, mesh } from 'models/core.js';
-import { P, START, MPB, posAt, beatNear } from '../engine/path.js';
+import { P, START, TAIL, MPB, posAt, beatNear } from '../engine/path.js';
 import { groundMat } from '../engine/ground.js';
 
 // The places are measured in steps of 8.23 m (a beat of the first song). K: how many beats of this chapter's song one such
@@ -13,7 +13,7 @@ export const clock = (b0, b1, len = 20) => { const t = (u) => b0 + u * K, n = (b
 export const PI = Math.PI, TAU = PI * 2, S2 = Math.SQRT1_2;
 export const wave = (x, z, k, s = 0) => 0.5 + 0.25 * Math.sin(x * k + s + Math.sin(z * k * 0.7 + s) * 1.7) + 0.25 * Math.sin(z * k * 1.23 - s * 2 + Math.sin(x * k * 0.6) * 1.9);
 // where the way is at any beat, also before the start
-const at = (b) => { if (b >= START) return posAt(b); const p = posAt(START), d = (b - START) * MPB * S2 * S2 * 1.2; return { x: p.x + d, z: p.z + d }; };
+const S0 = START - TAIL, at = (b) => { if (b >= S0) return posAt(b); const p = posAt(S0), d = (b - S0) * MPB * S2 * S2 * 1.2; return { x: p.x + d, z: p.z + d }; };
 // The way without its corners, from beat b0 to b1 and a little further: ground, walls and rows follow this, never the corners.
 // (w, more: in steps)
 //   mid(b)      a point on it and its direction          bank(b, r)  r metres to its right, ry looking along the way
