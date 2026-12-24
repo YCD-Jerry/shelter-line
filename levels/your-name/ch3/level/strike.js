@@ -7,7 +7,9 @@ import { ring, smooth, clamp } from 'places/land.js';
 import { skyUniforms } from 'engine/skies.js';
 
 const CLIP = ['#include <clipping_planes_pars_vertex>', '#include <clipping_planes_vertex>', '#include <clipping_planes_pars_fragment>', '#include <clipping_planes_fragment>'];
-const VERT = `varying vec3 vN, vE, vL; varying vec2 vU; ${CLIP[0]}\nvoid main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vE = normalize(-mvPosition.xyz); vL = position; vU = uv; gl_Position = projectionMatrix * mvPosition;\n${CLIP[1]}\n}`;
+const VERT = `varying vec3 vN, vE, vL; varying vec2 vU;
+${CLIP[0]}
+void main() { vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vE = normalize(-mvPosition.xyz); vL = position; vU = uv; gl_Position = projectionMatrix * mvPosition;\n${CLIP[1]}\n}`;
 const lit = (frag, k, o = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, blending: THREE.AdditiveBlending, uniforms: { ...skyUniforms(), k: { value: k } }, vertexShader: VERT, fragmentShader: `varying vec3 vN, vE, vL; varying vec2 vU; uniform vec3 k; uniform sampler2D skN; uniform float skT;\n${CLIP[2]}\nvoid main() {\n${CLIP[3]}\n${frag} }`, ...o });
 
 export function strike(W, { at, till, x, z, y = 0, R = 120 }) {

@@ -38,12 +38,12 @@ const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0
 const BLUE = hour(NIGHT, { zen: 0x121d46, mid: 0x23437e, hor: 0x5578a4 }, { air: 0x2c4470, top: 0x141e44, sky: 0x8c9ce0 }),                                       // the way down: deep blue
   FEAST = hour(NIGHT, { zen: 0x1c1838, mid: 0x4a3050, hor: 0xb0704c, lit: 0xc08a68, sh: 0x4a3454, high: 0.3, cum: 0 }, { air: 0x5a4048, top: 0x201a38, sky: 0xc09cb0, ground: 0x7a5648 }),      // the festival: warm
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
-  STILL = hour(light.hush, { zen: 0x07201f, mid: 0x12463f, hor: 0x489a86, lit: 0x74aa9a, sh: 0x1e4a44, cum: 0, high: 0.42 }, { air: 0x1c4a46, top: 0x08201f, sky: 0x78c0b0, sat: 1.0 }),    // the lake: cold, green
-  LILAC = hour(NIGHT, { zen: 0x221440, mid: 0x5c2f70, hor: 0xc8688a, lit: 0xd08aa4, sh: 0x5a3464, cum: 0.5 }, { air: 0x5c3a62, top: 0x24163e, sky: 0xb48cd0, ground: 0x5c3c58 }),       // up with the others: violet and red
+  STILL = hour(light.hush, { zen: 0x0a1c26, mid: 0x173c44, hor: 0x4a7c80, lit: 0x7ba0a0, sh: 0x24444a, cum: 0, high: 0.34 }, { air: 0x1e4248, top: 0x0a1c26, sky: 0x84b4bc, sat: 0.92 }),    // the lake: cold, green
+  LILAC = hour(NIGHT, { zen: 0x19143a, mid: 0x3c2a62, hor: 0x8e5a80, lit: 0x9c7c9e, sh: 0x40305c, cum: 0.5 }, { air: 0x46345c, top: 0x1c1638, sky: 0xa48cd0, ground: 0x54405c }),       // up with the others: violet and red
   CLEARER = hour(NIGHT, { zen: 0x0c1a40, mid: 0x1a4a7c, hor: 0x5aa2b4, cum: 0.1, high: 0.1 }, { air: 0x2a5a78, top: 0x0e1c40 }),                                            // the bridge: clear
-  TWOFOLD = hour(NIGHT, { zen: 0x170f30, mid: 0x33204e, hor: 0xb8434a, lit: 0xc06a70, sh: 0x3c2850, cum: 0, high: 0.5 }, { air: 0x4a2a48, top: 0x180f2c, sky: 0x5c90ff, ground: 0x3c2848, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xff6e60, k: 3.1, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
+  TWOFOLD = hour(NIGHT, { zen: 0x140e2c, mid: 0x2a1c46, hor: 0x943c48, lit: 0xa05c68, sh: 0x342448, cum: 0, high: 0.5 }, { air: 0x4a2a48, top: 0x180f2c, sky: 0x5c90ff, ground: 0x3c2848, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xff6e60, k: 3.1, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
   LAST = hour(NIGHT, { zen: 0x161842, mid: 0x3c3474, hor: 0xa0647c, lit: 0xb07a90, sh: 0x443a70 }, { air: 0x54406c, top: 0x1c1a44, sky: 0xa08cd8 }),
-  BLAZE = hour(NIGHT, { zen: 0x1a2a6c, mid: 0x4a78c0, hor: 0xc8dcf4, lit: 0xffffff, sh: 0x6a86c0 }, { air: 0x86a8d8, top: 0x2a3c80, sky: 0xbcd4ff, hemi: 0.8, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 5, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
+  BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0xa8c6ff, hemi: 0.6, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
 
 // where it stands in every place: over the way, a little to the right, so that the lake has it too
 const COMET = { from: 65, split: SPLIT, hit: STRIKE - 1, gone: BLANK + 1, keys: [[65, 0.62, 0.24, 0.22], [78, 0.62, 0.22, 0.24], [90, 0.98, 0.15, 0.55], [118, 0.96, 0.14, 0.7], [158, 0.8, 0.15, 0.95], [176, 0.84, 0.17, 1.15], [190, 0.96, 0.17, 1.2], [228, 0.96, 0.17, 1.3], [240, 0.72, 0.18, 1.35], [264, 0.86, 0.18, 1.4], [291, 0.86, 0.18, 1.5], [332, 0.8, 0.19, 1.6], [380, 0.86, 0.22, 1.9]] };
@@ -103,15 +103,15 @@ export const PLACES = [
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); clearView(W, 'people', STREET, OUT, 0.6, 3.6); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'lakeside', from: OUT, keys: [[OUT, ...STILL]],
     *build(W) { const S = yield* lakeside(W, OUT, UPHILL); inHerHand(W); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 200, x: 0.78, head: 0.18, foot: 0.8, ground: S.H }); } },
-  { id: 'climb', from: UPHILL, keys: [[UPHILL, ...LILAC]], *build(W) { const S = yield* climb(W, UPHILL, BRIDGE); runs(W, S.L, 232, 247, { r: -8, H: S.H }); } },
+  { id: 'climb', from: UPHILL, keys: [[UPHILL, ...LILAC]], *build(W) { const S = yield* climb(W, UPHILL, BRIDGE); runs(W, S.L, 231, 248, { r: -6, back: -1, gain: 6, H: S.H }); } },
   { id: 'bridge', from: BRIDGE, keys: [[BRIDGE, ...CLEARER]], *build(W) { yield* bridge(W, BRIDGE, TOWN); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 316 }); fallen(W, TOWN, SQUARE); runs(W, midline(TOWN, SQUARE, { w: 5 }), 299, 315, { r: 7 }); further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 316 }); fallen(W, TOWN, SQUARE); runs(W, midline(TOWN, SQUARE, { w: 5 }), 298, 318, { r: 6, back: -0.5, gain: 7 }); further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...BLUE], [356, ...BLUE], [374, ...LAST], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = yield* square(W, SQUARE, BLANK, { open: HALL - 2, stop: FROM }); theyStand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 373, x: 0.84, head: 0.2, foot: 0.97, face: 'away' });
       fall(W, { from: FROM, pierce: 383.3, lake: 385.3, hit: STRIKE - 0.6, to: STRIKE });
       { const p = posAt(STRIKE + 1), a = 1.27; strike(W, { at: STRIKE - 0.2, till: BLANK + 1.5, x: p.x + 200 * Math.cos(a), z: p.z + 200 * Math.sin(a), y: -24, R: 120 }); } } },
   { id: 'pale', from: BLANK, keys: [[BLANK, ...PALE]],
-    *build(W) { const her = stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 407, x: 0.47, head: 0.27, foot: 0.77, face: 'right' }), him = stand(W, taki({ look: 'dusk', pose: 'back' }), { b: 407, x: 0.33, head: 0.24, foot: 0.77, face: 'left' });
+    *build(W) { const her = stand(W, mitsuha({ look: 'night', pose: 'back' }), { b: 407, x: 0.5, head: 0.27, foot: 0.77, face: 'right' }), him = stand(W, taki({ look: 'dusk', pose: 'back' }), { b: 407, x: 0.31, head: 0.24, foot: 0.77, face: 'left' });
       yield* pale(W, BLANK - 1, 424, { cord: { her, him, from: OVER + 0.6, there: 400, joined: 402, till: 404.6 } }); } },
 ];

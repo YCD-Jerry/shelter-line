@@ -21,7 +21,7 @@ export function* climb(W, b0, b1, { seed = 8 } = {}) {
   const hill = (b, r) => 21 * Math.exp(-(((b - TOP) / 12) ** 2)) * smooth((-r - 5) / 28);
   const prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 13 ? 0 : 0.2 * Math.min(u - 13, 60) * (0.7 + 0.6 * n) + hill(b, r); } return r < 12 ? 0 : -0.55 * Math.min(r - 12, 26) * (0.8 + 0.4 * n) - 24 * smooth((r - 34) / 34) + 44 * smooth((r - 180) / 60) * (0.35 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 190, lawn: [6.5, 22], tone: (r, b, c) => { if (Math.abs(r) < 10) c.lerp(EARTH, 0.4 * smooth((10 - Math.abs(r)) / 4)); },
-    wood: [['maple', -14, -30, 26, 7], ['broad', -20, -60, 120, 8], ['cedar', -34, -75, 150, 13], ['cedar', 26, 46, 40, 10], ['cedar', 184, 250, 900, 11, 0.9]] }), { L, H, r } = C;
+    wood: [['maple', -14, -30, 26, 7], ['broad', -20, -60, 120, 8], ['cedar', -34, -75, 150, 13], ['cedar', 26, 46, 40, 10], ['cedar', 184, 250, 900, 11, 0.9], ['cedar', 219, 256, 900, 7, 0.5]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'earth', glow: 0.2 }); yield;
   // those near the way, in twos and threes, most of them looking where they go, some back at the sky
   { const list = []; for (let b = b0 - 2; b < b1 + 7; b += 0.5) { const s = r0() < 0.58 ? -1 : 1, q = beside(W, L, b, s, 5.4 + 4 * r0() ** 2, 2.3, 12); if (!q) continue; const n = r0() < 0.35 ? 3 : r0() < 0.6 ? 2 : 1; for (let i = 0; i < n; i++) { const e = L.bank(b + 0.24 * i, s * (q.r + 0.95 * i * (r0() + 0.3))); if (W.gap(e.x, e.z) > 2.25 && W.clear(e.x, e.z, { hw: 0.5, H: 3.2 }) && Math.abs(H(e.x, e.z)) < 0.5) list.push([e.x, e.z, e.ry + (r0() < 0.24 ? PI * (0.75 + 0.4 * r0()) : 0.35 * (r0() - 0.5)), 0, (r0() < 0.22 ? 0.56 : 0.78) + 0.12 * r0()]); } }

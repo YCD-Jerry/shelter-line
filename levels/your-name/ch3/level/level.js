@@ -63,7 +63,7 @@ export const VIEWS = [
   { b: 233, sky: 0.32, turn: -14, far: 1.12, ease: 10 },           // up with the others
   { b: 250, sky: 0.46, turn: -4, far: 1.1, fov: 6, ease: 9 },
   { b: 268, sky: 0.35, turn: 5, far: 1.14, fov: 4, ease: 9 },     // over the bridge
-  { b: 279, sky: 0.52, turn: 12, far: 0.9, line: 0.76, ease: 7 },    // low, along the rail
+  { b: 279, sky: 0.47, turn: -3, far: 0.92, line: 0.72, ease: 7 },    // low, along the rail
   { b: 295, sky: 0.28, turn: -8, far: 1.05, ease: 8 },             // the dark lane
   { b: 314, sky: 0.33, turn: 14, far: 1.08, ease: 10 },
   { b: 337, sky: 0.36, turn: -15, far: 1.12, ease: 9 },             // the long way up to the town hall

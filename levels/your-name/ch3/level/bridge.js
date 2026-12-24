@@ -10,7 +10,7 @@ import { Kit, craft, box, PAINT, METAL, mesh, glow, tween, ease, once } from 'mo
 
 export function* bridge(W, b0, b1, { seed = 9 } = {}) {
   const LAKE = -6, prof = (r, b, n, m) => { const on = Math.max(smooth((b0 - 4 - b) / 5), smooth((b - b1 - 7) / 5)), u = Math.abs(r); return -13 + 11.5 * on * (1 - smooth((u - 16) / 26)) + 52 * smooth((u - 120 - 60 * m) / 70) * (0.35 + 0.8 * m); };
-  const C = yield* country(W, b0, b1, { prof: (r, b, n, m) => prof(r, b, n, m), lake: LAKE, seed, far: 210, lawn: null, close: 0.1, tone: (r, b, c, y) => { if (y < LAKE + 1.4) c.lerp(STONE, 0.5); }, wood: [['cedar', -125, -250, 1000, 11, 0.9], ['cedar', 125, 250, 1000, 11, 0.9]], bare: true }), { L, H, r } = C;
+  const C = yield* country(W, b0, b1, { prof: (r, b, n, m) => prof(r, b, n, m), lake: LAKE, seed, far: 210, lawn: null, close: 0.1, tone: (r, b, c, y) => { if (y < LAKE + 1.4) c.lerp(STONE, 0.5); }, wood: [['cedar', -125, -250, 1000, 11, 0.9], ['cedar', 125, 250, 1000, 11, 0.9], ['cedar', 160, 256, 900, 7, 0.5]], bare: true }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'boards', glow: 0.16 }); yield;
   // the deck: a thick band that carries the road, stone along its edges, piers under it
   const A = b0 - 5, B = b1 + 8, S = sections(A, B), P = [], I = [], prf = [[-1.75, 0.10], [-1.75, 0.34], [-1.15, 0.34], [-1.15, -0.01]], row = (q) => { const O = [[q.lo - 1.75, -1.2], ...prf.map(([d, y]) => [q.lo + d, y]), ...prf.slice().reverse().map(([d, y]) => [q.hi - d, y]), [q.hi + 1.75, -1.2]]; return O.map(([v, y]) => { const [x, z] = toXZ(q.u, v); return [x, y, z]; }); };
