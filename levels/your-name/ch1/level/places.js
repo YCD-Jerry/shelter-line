@@ -27,7 +27,7 @@ import { title } from './story.js';
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
-const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101828, mid: 0x1e2c44, hor: 0x4e4c68, lit: 0x56687c, sh: 0x182332, squeeze: 3.2, star: 0.6, cum: 0.30, high: 0.24, deck: 0.10 } };
+const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x565a70, lit: 0x40526a, sh: 0x162232, squeeze: 1.8, star: 0.8, cum: 0.45, high: 0.12, deck: 0 } };
 const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x0c1420, mid: 0x17273a, hor: 0x364b5e, lit: 0x4c667a, sh: 0x16232f, star: 1, cum: 0.72, high: 0.16, deck: 0 } };
 
 // ---- the empty space: hardly a colour. The sky is white over violet, or blue over white; the floor is violet
