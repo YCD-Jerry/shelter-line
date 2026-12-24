@@ -26,7 +26,7 @@ export const LOOK = {
   uLkSweep: { value: new THREE.Vector3(-1, 1, 0) },                // how far through its run (0..1), the run in seconds, on (0/1)
   uLkFrontC: { value: new THREE.Color(0x8ff0ff) },
   uLkSunD: { value: new THREE.Vector2(0.8, 0) }, uLkDap: { value: 0 },          // sun through leaves: how the sun slants (x/y, z/y), how deep the shade
-  uLkWipe: { value: held(new THREE.Vector3(0, 0, 0)) },           // everything that stands within this many metres (z) of a point (x, z) is gone, except the ground (0: nothing is)
+  uLkWipe: { value: held(new THREE.Vector3(0, 0, 0)) },           // (call useWipe() first) everything that stands within this many metres (z) of a point (x, z) is gone, except the ground (0: nothing is)
   uLkHead: { value: new THREE.Vector2(0, 0) }, uLkPool: { value: 0 }, uLkQuiet: { value: 0 }, uLkMoon: { value: 0 }, uLkLine: { value: new THREE.Color(1, 0.6, 0.75) },                              // where the line is; how far the light falls off away from it
 };
 // and for the whole picture (main.js hands it to post.js): its darks lean to this place's shade colour, its lights to
@@ -71,7 +71,25 @@ const WIND_V = /* glsl */`
     #endif
   }
   vLkW = lkWp;
+#ifdef USE_CLIP_DISTANCE
+  gl_ClipDistance[0] = clippingPlanes[0].w + dot(mvPosition.xyz, clippingPlanes[0].xyz);
+  #if NUM_CLIPPING_PLANES > 1
+    gl_ClipDistance[1] = clippingPlanes[1].w + dot(mvPosition.xyz, clippingPlanes[1].xyz);
+  #else
+    gl_ClipDistance[1] = 1.0;
+  #endif
+#endif
 }`;
+// A change of scene cuts things off at its front. three.js does that dot by dot (discard), all through the level, and a
+// shader that may throw a dot away keeps a phone's card from leaving out what is hidden before it is worked out. Where the
+// card can cut the triangles themselves it does so instead, and the shader never throws anything away
+const CUTS = new WeakSet(); let CUT = null, WIPE = false;
+// a level that uses uLkWipe says so while it is built (only then do the shaders carry it)
+export const useWipe = () => { WIPE = true; };
+export function cutByCard(renderer) {
+  CUT = renderer.extensions.get('WEBGL_clip_cull_distance'); if (!CUT) return; const gl = renderer.getContext(), direct = renderer.renderBufferDirect; let on = false;
+  renderer.renderBufferDirect = function (cam, scene, g, m, o, group) { const want = CUTS.has(m); if (want !== on) { on = want; for (const k of [CUT.CLIP_DISTANCE0_WEBGL, CUT.CLIP_DISTANCE1_WEBGL]) if (on) gl.enable(k); else gl.disable(k); } return direct.call(this, cam, scene, g, m, o, group); };
+}
 const COMMON_F = /* glsl */`
 varying vec3 vLkW;
 uniform vec3 uLkShade, uLkRim, uLkAir, uLkFrontC;
@@ -99,7 +117,7 @@ float lkNoise(vec2 p) {
 }`;
 // painted, not plastic: brush marks long one way and short the other, at two sizes, and a slow drift of warm and cool
 const GRAIN_F = /* glsl */`
-#ifndef LOOK_GROUND
+#if defined(LK_WIPE) && !defined(LOOK_GROUND)
 if (uLkWipe.z > 0.0) {                           // (not the place behind a front that is already coming in)
   float lkK0 = clamp(uLkSweep.x, 0.0, 1.0), lkNew = uLkSweep.z > 0.5 ? uLkFront.z + uLkFront.w * lkK0 * lkK0 * (3.0 - 2.0 * lkK0) - dot(vLkW.xz, uLkFront.xy) : -1.0;
   if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.15; if (lkWiped < 0.0) discard; }
@@ -219,7 +237,9 @@ const FINISH_F = /* glsl */`
     float lkFar = smoothstep(7.0, 34.0, length(vLkW.xz - uLkHead));
     outgoingLight *= mix(vec3(1.0), uLkShade * 0.42, lkFar * uLkPool);
   }
-  if (lkWiped < 40.0) outgoingLight += vec3(0.7, 1.25, 2.2) * exp(-lkWiped * 0.55);
+  #ifdef LK_WIPE
+    if (lkWiped < 40.0) outgoingLight += vec3(0.7, 1.25, 2.2) * exp(-lkWiped * 0.55);
+  #endif
   outgoingLight = mix(outgoingLight, uLkAir, uLkAirK * smoothstep(uLkAirR.x, uLkAirR.y, length(vViewPosition)));
 }`;
 
@@ -233,10 +253,13 @@ function patch(sh, m) {
   sh.uniforms.uLkWindP = windU(m);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + COMMON_V)
     .replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>' + WIND_V);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + (WINLIGHT.on ? '\n#define LK_WINDOWS' : '') + COMMON_F)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + (WINLIGHT.on ? '\n#define LK_WINDOWS' : '') + (WIPE ? '\n#define LK_WIPE' : '') + COMMON_F)
     .replace('#include <color_fragment>', '#include <color_fragment>' + GRAIN_F)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>' + SHADE_F)
     .replace('#include <opaque_fragment>', FINISH_F + '\n#include <opaque_fragment>');
+  if (CUT && sh.numClippingPlanes > 0 && sh.numClippingPlanes < 3 && !sh.numClipIntersection) {
+    CUTS.add(m); sh.extensionClipCullDistance = true; sh.vertexShader = sh.vertexShader.replace('#include <clipping_planes_pars_vertex>', '#include <clipping_planes_pars_vertex>\nuniform vec4 clippingPlanes[NUM_CLIPPING_PLANES];'); sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '');
+  }
 }
 // give one material the finish (keeping its own shader changes); wind: { a: metres, rigid } for plants
 const DONE = new WeakSet();          // (not a flag in userData: copies of a material carry that over, but not the hook)

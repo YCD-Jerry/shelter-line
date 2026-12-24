@@ -29,7 +29,7 @@ export const steps = () => { const n = 6, L = []; let [x, , z] = rim(-APART, 0, 
 // ---- cameras: from where, at what, how wide; w a wide screen
 const S = (p, t, f) => ({ p, t, f }), wood = (b, u, y, v) => { const p = { x: 0, z: 0 }; for (let i = -4; i <= 4; i++) { const q = at(min(T.rim, b + i * 0.25)); p.x += q.x / 9; p.z += q.z / 9; } return [p.x + S2 * (u + v), y, p.z + S2 * (u - v)]; };
 const F1 = him(12), H1 = her(12), MID = -0.95, SH = {
-  wood: (w, b) => S(wood(b, 3.5, 2.6, -8.5), wood(b, 0.8, 2.3, 2), w ? 40 : 58),
+  wood: (w, b) => { const k = quint((3.2 - b) / 2.6); return S(wood(b, 3.5, 2.6 + 0.5 * k, -8.5), wood(b, 0.8, 2.3 - 1.7 * k, 2), w ? 40 : 58); },      // (first a little lower: the name of the act stands in the lower middle)
   sheNear: (w, b) => S(rim(H1 - 2.7 + (b - 8) * 0.05, 3.0, -7.6), rim(H1 - (w ? 1.3 : 0.2), 2.75, -3.2), w ? 34 : 44),
   she: (w, b) => S(rim(H1 - (w ? 3 : -0.3) - (b - 10) * 0.06, 6.4, -15), rim(H1 - (w ? 2.8 : 1.4), w ? 4.3 : 3.6, -3.2), w ? 40 : 66),
   he: (w, b) => S(rim(F1 + (w ? 3 : 1.4) + (b - 13) * 0.06, 6.4, -11.5), rim(F1 + (w ? 2.8 : 2.7), w ? 4.1 : 3.4, 1.5), w ? 40 : 72),

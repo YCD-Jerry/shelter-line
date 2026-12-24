@@ -21,7 +21,8 @@ import { Music } from './engine/audio.js';
 import { Post } from './engine/post.js';
 import { SKY } from './engine/skies.js';
 import { Guide } from './engine/guide.js';
-import { LOOK, LOOKCFG, GRADE } from './engine/look.js';
+import { LOOK, LOOKCFG, GRADE, cutByCard } from './engine/look.js';
+import { sunShadow } from './engine/shadow.js';
 import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
 import { makeTwins } from './engine/twins.js';
@@ -109,7 +110,7 @@ function burst({ x, y, z }) {
 const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the guide line (settings; ?guide in the address): engine/guide.js. A corner within CLEAN of its beat lights the yellow square
 
 // ---------------------------------------------------------------- the run
-const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
+const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
@@ -221,11 +222,13 @@ function draw(b, dt) {
   renderer.shadowMap.needsUpdate = culler.shadowNow = true; for (const f of world.pre) f(renderer, cam, scene); culler.lines = LOOKCFG.phone ? 0 : canvas.height; culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
 const _leak = new THREE.Vector3();
+// was there anything to tap while the page was away? (a slow first picture, before the first tap of a song, stops nobody)
+const missed = (now) => { const b = beatNow(now) + 0.3; return b - R.beat > 8 || TAPS.some(t => t.beat > R.beat - 0.3 && t.beat < b); };
 // blind: everything goes on, but nothing is drawn (the check, between two pictures)
 function frame(now, blind = false) {
   if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
-  if (state === 'play' && gap > 700 && !SET.auto && !WATCH && R.beat >= START - 1) { pause(); return; }                // (the page was away: nobody can have played that)
+  if (state === 'play' && gap > 700 && !SET.auto && !WATCH && missed(now)) { pause(); return; }                // (the page was away: nobody can have played that)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); if (LEVEL.hers && !R.jump) met(); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
@@ -268,7 +271,7 @@ async function load() {
   document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, jump, where: () => R && R.cp.jump ? Math.round(pctAt(R.cp.own)) : 0, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
   let t = performance.now(); for (const k of world.build()) if (performance.now() - t > 24) { ui.loading(0.5 * k); await breathe(); t = performance.now(); }
   for (const _ of pack(world.root)) await breathe(); for (const _ of makeTwins(world.root)) await breathe();
-  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); for (const _ of rewind.take()) await breathe(); culler.mark();
+  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); for (const _ of rewind.take()) await breathe(); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
