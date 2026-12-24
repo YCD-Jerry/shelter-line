@@ -2,7 +2,8 @@
 // chapter is made of is in its own level/ folder (its index.html says where), how a level is put together in engine/world.js.
 //
 // For checking (scripts/README.md): ?mute no sound, ?auto plays itself (?auto=2: twice as fast), ?from=<bar> starts there, ?at=<beat> runs to that
-// beat and holds, ?fixed never lowers the sharpness, ?guide shows the guide line, ?debug reports shader errors. window.__review is what the scripts read.
+// beat and holds, ?fixed never lowers the sharpness, ?guide shows the guide line, ?debug reports shader errors, ?check looks through the whole chapter by
+// itself (engine/check.js). window.__review is what the scripts read.
 import './page.js';
 import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
@@ -30,7 +31,7 @@ import { PLACES } from 'level/places.js';
 
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) && Q.get(k) !== '' ? Number(Q.get(k)) : null;
 const GUIDE = Q.has('guide');
-const MUTE = Q.has('mute'), AT = num('at'), FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : START;
+const MUTE = Q.has('mute') || Q.has('check'), AT = num('at'), FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : START;
 const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats early or late; how long a tap may still arrive; two taps closer than this (s) are one finger bouncing
 // What ends a run is what is seen: the line touches something that is drawn (solids.js). Being off the way is no fall by
 // itself: only a line that has clearly left, with nothing there to stop it, is out at STRAY; up to BACK the right tap puts it on the way again
@@ -194,8 +195,9 @@ function draw(b, dt) {
   renderer.shadowMap.needsUpdate = culler.shadowNow = true; for (const f of world.pre) f(renderer, cam, scene); culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
 const _leak = new THREE.Vector3();
-function frame(now) {
-  requestAnimationFrame(frame); if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
+// blind: everything goes on, but nothing is drawn (the check, between two pictures)
+function frame(now, blind = false) {
+  if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
   if (state === 'play' && gap > 700 && !SET.auto) { pause(); return; }                // (the page was away: nobody can have played that)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; set('end'); } }
@@ -203,8 +205,16 @@ function frame(now) {
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { auto: R.auto, gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { auto: R.auto, gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
+}
+
+const turning = (now) => { if (checking) return; requestAnimationFrame(turning); frame(now); };
+// the check takes the clock over and never makes a sound; in the film the next chapter goes on with it
+let checking = false;
+async function inspect() {
+  if (checking || state !== 'title') return; checking = true; GOV.on = false; GOV.cap = 0; music.mute = true; music.ctx = music.buffer = null; SET.auto = 1; music.setRate(1);
+  const { check, report } = await import('./engine/check.js'), r = await check(window.__review, num('check') || 1), all = film('checked', r); if (all !== 'on') report(Array.isArray(all) ? all : [r]);
 }
 
 // ---------------------------------------------------------------- hands
@@ -220,6 +230,7 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyA' && !e.ctrlKey && !e.metaKey) { ui.setAuto(SET.auto ? 0 : 1); return; } if (SET.auto && state === 'play' && (k === 'ArrowLeft' || k === 'ArrowRight')) { const i = ui.SPEEDS.indexOf(SET.auto) + (k === 'ArrowRight' ? 1 : -1); if (ui.SPEEDS[i]) ui.setAuto(ui.SPEEDS[i]); return; }      // (A: auto play; left and right: slower and faster)
   if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
+let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).slice(-5); if (typed === 'check') inspect(); });
 addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
@@ -232,11 +243,11 @@ async function load() {
   stream = new Stream(renderer, culler, START, END); newRun(fresh()); scene.updateMatrixWorld();
   await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); stream.learn(); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   if (R.cp.b > START) reset(R.cp); else { world.update(START, 0, R.head); aim(START, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); await tune;
-  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready'); if (on) document.body.classList.add('film'); requestAnimationFrame(frame); if (SET.auto && (AT !== null || Q.has('go') || (on === 'go' && await music.can()))) play();      // (in the film, auto play goes on by itself into the next chapter)
+  set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready'); if (on) document.body.classList.add('film'); requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (SET.auto && (AT !== null || Q.has('go') || (on === 'go' && await music.can()))) play();      // (in the film, auto play goes on by itself into the next chapter)
 }
 
 window.__review = {
-  THREE, scene, camera: cam, renderer, world, music, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
+  THREE, scene, camera: cam, renderer, post, world, music, frame, fall, home, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
   beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = lineAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
   run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },
