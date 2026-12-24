@@ -181,7 +181,7 @@ const FINISH_F = /* glsl */`
   // from above at a slant, would otherwise go milky all over
   float lkUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
   float lkFa = 1.0 - clamp(dot(normal, lkV), 0.0, 1.0), lkF = smoothstep(0.5, 0.97, lkFa) * (1.0 - smoothstep(0.45, 0.8, lkUp));
-  lkF *= 1.0 - smoothstep(0.10, 0.34, fwidth(lkFa));          // (an edge narrower than a few points of the screen would be a white wire round every post and tree: none at all is better)
+  lkF *= 1.0 - smoothstep(0.10, 0.34, fwidth(lkFa)) * mix(1.0, 0.25, smoothstep(9.0, 34.0, length(vViewPosition)));          // (an edge narrower than a few points of the screen would be a white wire round every post and tree: none at all is better)
   #ifdef LOOK_ROCK
     lkF *= 0.22;                                   // (split rock: its clefts are all edges, and the sky's light in them read as white wire)
   #endif

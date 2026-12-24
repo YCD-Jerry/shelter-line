@@ -56,7 +56,7 @@ function massTex(cols, kind, seed) {
       }
       return;
     }
-    const n = kind === 'small' ? 1500 : 1000, L0 = kind === 'small' ? 22 : 32;
+    const n = kind === 'small' ? 2000 : 2600, L0 = kind === 'small' ? 17 : 15;
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < n / 3; i++) {
       const x = r() * W, y = r() * W, len = L0 + r() * L0 * 0.5, a = r() * 6.283, base = P[Math.floor(r() * P.length)], lit = (pass - 1) * 0.05 + (r() - 0.5) * 0.08;
       wrap((dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, shade(base, lit - 0.06), shade(base, lit + 0.06), pass === 2));
@@ -77,7 +77,11 @@ function sprigTex(cols, kind, seed) {
         g.strokeStyle = 'rgba(84,66,40,1)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + (r() - 0.5) * 40, h * 0.6, x1, y1); g.stroke();
         const L1 = []; for (let i = 0; i < n; i++) { const t = 0.08 + 0.9 * i / n, sd = i % 2 ? 1 : -1; L1.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, -Math.PI / 2 + sd * (0.62 + r() * 0.5) * (1.15 - t * 0.5), L * (0.75 + r() * 0.35) * (1.05 - t * 0.25)]); }
         L1.push([x1, y1 + 8, -Math.PI / 2 + (r() - 0.5) * 0.4, L * 0.85]); L1.sort(() => r() - 0.5);
-        for (const [x, y, a, len] of L1) { const base = P[Math.floor(r() * P.length)], lit = (r() - 0.45) * 0.1; leaf(g, x, y, len, len * 0.40, a, shade(base, lit - 0.05), shade(base, lit + 0.10)); } }
+        for (const [x, y, a, len] of L1) { const base = P[Math.floor(r() * P.length)], lit = (r() - 0.45) * 0.1;
+          if (kind === 'small') { leaf(g, x, y, len, len * 0.40, a, shade(base, lit - 0.05), shade(base, lit + 0.10)); continue; }
+          // (a shoot with small leaves down both sides, not one big leaf: a tree seen from ten metres is thousands of small ones)
+          const ex = Math.cos(a), ey = Math.sin(a), S = len * 1.12; g.strokeStyle = 'rgba(84,66,40,1)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + ex * S * 0.9, y + ey * S * 0.9); g.stroke();
+          for (let k = 0; k < 9; k++) { const t = 0.16 + 0.84 * k / 8, sd = k % 2 ? 1 : -1, l = h * (0.105 + 0.045 * r()) * (1.1 - 0.3 * t), li = lit + (r() - 0.5) * 0.08 + 0.05 * t; leaf(g, x + ex * S * t * 0.9, y + ey * S * t * 0.9, l, l * 0.42, a + (k === 8 ? 0 : sd * (0.6 + r() * 0.6)), shade(base, li - 0.05), shade(base, li + 0.09)); } } }
       g.restore(); } }));
 }
 // bark: long ridges and cracks running up the stem, a cool shadowy brown with warm and grey streaks
