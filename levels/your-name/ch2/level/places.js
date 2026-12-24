@@ -21,6 +21,7 @@ import { rain } from 'places/air.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { thin } from '../../ch3/level/vista.js';
+import { tidy } from './tidy.js';
 import { LIFE } from 'places/size.js';
 import { door } from 'places/door.js';
 import { ribbon } from 'places/cord.js';
@@ -58,7 +59,7 @@ function cord(W, a, b) {
 const mouth = (W, at) => door(W, { at, kind: 'stone', open: at - 3 });
 // what was made for the one who lives in the rock: two flasks on a cut stone beside the mouth
 function offering(W, at, side) {
-  const p = posAt(at), A = posAt(at - 0.02).dir === 'A', f = -3.2, k = new Kit(3); k.add(box(3.4, 0.9, 2.2, 0.08), 0x9a958c, FLAT, 0, 0.1, 0); k.add(box(2.9, 0.3, 1.8, 0.05), 0xb4aea2, FLAT, 0, 0.68, 0);
+  const p = posAt(at), A = posAt(at - 0.02).dir === 'A', f = -5, k = new Kit(3); k.add(box(3.4, 0.9, 2.2, 0.08), 0x9a958c, FLAT, 0, 0.1, 0); k.add(box(2.9, 0.3, 1.8, 0.05), 0xb4aea2, FLAT, 0, 0.68, 0);
   const g = new THREE.Group(); g.add(craft(k.geo(0.2, 0.5))); for (const x of [-0.75, 0.75]) { const b = bottle(); b.position.set(x, 0.83, 0); b.rotation.y = x + 2; g.add(b); } g.name = 'offering';
   W.add(g, p.x + (A ? f : side), p.z + (A ? side : f), { ry: -Math.PI * 0.75, solid: true });
 }
@@ -78,7 +79,8 @@ const BALL = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 1.6);
 const seen = (o) => { if (o.isInstancedMesh && !o.frustumCulled && o.parent?.parent?.name === 'flowers') { o.boundingSphere = BALL.clone(); o.frustumCulled = true; } };
 // the places in the little town: no tree there grows through a house or a pole, no flower through the drinks machine
 const TOWNS = new Set(['home', 'lake1', 'lake2', 'feast', 'gone', 'eve']);
-const place = (id, from, keys, build, more = {}) => ({ id, from, keys, ...more, build: function* (W) { const n = W.root.children.length, g = build(W); if (g?.next) yield* g; if (TOWNS.has(id)) { thin(W, { trees: /^(tree|far wood)$/, things: /house|lanternPole|utilityPole|stall|gate|torii/i }); thin(W, { trees: /^flowers$/, things: /vendingMachine|house|stoneLantern/, crown: 0.9 }); } W.root.children.slice(n).forEach(o => o.traverse(seen)); } });
+const ROOMS = new Set(['house', 'hers', 'waking']);       // (no chest in a wall, no books in a lamp: tidy.js)
+const place = (id, from, keys, build, more = {}) => ({ id, from, keys, ...more, build: function* (W) { const n = W.root.children.length, g = build(W); if (g?.next) yield* g; if (TOWNS.has(id)) { thin(W, { trees: /^(tree|far wood)$/, things: /house|lanternPole|utilityPole|stall|gate|torii/i }); thin(W, { trees: /^tree$/, things: /road rail|lanternString/, crown: 0.4 }); thin(W, { trees: /^flowers$/, things: /vendingMachine|house|stoneLantern/, crown: 0.9 }); } if (ROOMS.has(id)) tidy(W, { move: /lowTable|dresser|futon|chest|robe on its rack|books|folding screen|potFlower|floorCushion/, from: /paper wall|paper doors?$|painted doors|house wall|paperLamp/ }); W.root.children.slice(n).forEach(o => o.traverse(seen)); } });
 
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind

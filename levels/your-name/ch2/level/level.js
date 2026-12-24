@@ -31,9 +31,9 @@ export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   { b: -0.4, ...shot('low', { turn: -4, tall: -4, sky: 0.6, tallLine: 0.74, far: 0.95, fov: 14 }) },            // under the gate, the head put back; the day goes over it
   { b: 10, turn: 8, sky: 0.44, far: 0.95, fov: 8, ease: 6 },
-  { b: 18.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
+  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 3.4 },   // in her room, in her: near
   { b: 34.4, ...shot('signals', { tallLine: 0.76 }), ease: 3 },                                                      // the first look at the city: up
-  { b: 46, ...shot('side', { turn: 38 }), ease: 5 },
+  { b: 46, ...shot('side', { turn: 38, tallSky: 0.44 }), ease: 5 },
   { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
@@ -43,7 +43,7 @@ export const VIEWS = [
   { b: 125, ...shot('above', { far: 1.4 }), ease: 4 },                                         // the feast from over the lanterns
   { b: 130.4, turn: -24, tall: -20, sky: 0.56, far: 1.3, fov: 10, ease: 3.8 },                 // the music stops: up, to the comet
   { b: 136.5, ...shot('bridge'), ease: 4 },                                                    // alone, small, and nobody answers
-  { b: 153, ...shot('follow', { turn: -6, sky: 0.4 }), ease: 5 },                              // the way she went to school, and nothing on it
+  { b: 150, ...shot('follow', { turn: -6, sky: 0.4 }), ease: 3.4 },                              // the way she went to school, and nothing on it
   { b: 162, turn: 34, tall: 26, tilt: -1, far: 2.5, look: 9, fov: 18, ease: 8 },               // slowly up, till one sees two circles, one behind the other
   { b: 177, ...shot('low', { turn: -8, sky: 0.46 }), ease: 6 },                                // into the wood, close behind him
   { b: 187, turn: 14, tall: 8, sky: 0.36, far: 1.05, fov: 4, ease: 6 },
@@ -53,7 +53,7 @@ export const VIEWS = [
   { b: 234.4, turn: -12, tall: -27, tilt: -33, far: 1.1, look: 4.4, fov: 10, ease: 4 },                   // low over the water: the tree, and the tree in it
   { b: 237, turn: -27, tilt: -21, far: 1.0, look: 3.6, fov: 4, ease: 7 },
   // the passage: nobody taps, the camera may tell
-  { b: 242.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 3 },
+  { b: 242.6, turn: -24, tilt: -12, far: 0.95, look: 1.8, fov: 4, ease: 3, tallTilt: -20 },
   { b: 246, turn: -38, tilt: -35, far: 0.8, look: 7.2, fov: 18, ease: 3.2 },                   // over on his back: what is painted on the roof
   { b: 249, turn: -14, tall: -10, sky: 0.60, far: 1.2, fov: 12, ease: 2.6 },                   // falling: only sky, and the comet over all of it
   { b: 254.8, turn: -14, tall: -22, sky: 0.42, line: 0.72, far: 0.6, tallFar: 1.0, fov: 6, ease: 3.6 },      // inside, under the roof: the two of them face to face, the city behind the glass
