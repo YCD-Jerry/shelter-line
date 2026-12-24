@@ -3,7 +3,9 @@
 // rail, and behind it nothing but the city, a long way down, and the sky. Then it opens into the square at the foot of the stairs.
 import * as THREE from 'three';
 import { mesh, rng, Kit, craft, box, METAL, PAINT as FLAT } from 'models/core.js';
-import { makeCherry, makeBush, makeAzalea, makeTree } from 'models/plants.js';
+import { cherry, farCherry } from 'models/cherry.js';
+import { broad, farBroad } from 'models/broad.js';
+import { plantOut } from 'models/leaves.js';
 import { makeHouse } from 'models/street.js';
 import { midline, PI, TAU, S2 } from 'places/land.js';
 import { towers } from 'places/city.js';
@@ -25,6 +27,10 @@ export function* slope(W, build, B0, B1, { edge = B1 - 3.4 } = {}) {
   // ---- the rows of shops and the towers on the left are taken out
   for (const o of mine) { const shop = /shop|gable/.test(o.name + (o.parent?.name || '')), tower = /tower|tall one/.test(o.name); if (!shop && !tower) continue; if (!o.isInstancedMesh) { if (shop) o.visible = false; continue; }
     let n = 0; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const q = L.loc(M.elements[12], M.elements[14]); if (shop || (q.r < 10 && q.b < B1 + 8) || Math.abs(q.r) < 60) continue; o.setMatrixAt(n, M); if (o.instanceColor) { o.getColorAt(i, C); o.setColorAt(n, C); } for (const k in o.geometry.attributes) { const A = o.geometry.attributes[k]; if (A.isInstancedBufferAttribute) for (let c = 0; c < A.itemSize; c++) A.setComponent(n, c, A.getComponent(i, c)); } n++; } o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere(); }
+  // ---- its cherry trees too: others come in their places (below), each as large as the sight of the way allows
+  const HUE = 0.02, SEEDS = [1, 5, 9, 2], CH0 = [], fit = (x, y, z, want, least) => { for (let s = want; s >= least; s *= 0.93) if (W.clear(x, z, { hw: 4.1 * s, H: 7.4 * s, y, low: 2.3 * s })) return s; return 0; };
+  { const old = new Map(); for (const o of mine) if (o.isInstancedMesh && o.name === 'cherry') { if (!o.userData.double) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const e = M.elements, x = e[12], y = e[13], z = e[14]; old.set(x.toFixed(2) + ' ' + z.toFixed(2), [x, y, z, Math.atan2(-e[2], e[0]), Math.hypot(e[0], e[2])]); } o.removeFromParent(); W.clips.delete(o); }
+    for (const [x, y, z, ry, k] of old.values()) CH0.push([x, y, z, ry, fit(x, y, z, 1.02 * k, 0.62) || 0.62]); } yield;
   { const q = L.bank(B1 + 21 * 8.226 / 8.571, -34); for (const o of W.root.children) if (!was.has(o) && Math.hypot(o.position.x - q.x, o.position.z - q.z) < 6) o.visible = false; } yield;
   // ---- the ground: the lane as far as its rail; from `edge` on the square, wide
   const m = L.mid(edge), ry = Math.atan2(m.dx, m.dz), road = street.material, slab = left.material; street.visible = left.visible = false;
@@ -42,12 +48,19 @@ export function* slope(W, build, B0, B1, { edge = B1 - 3.4 } = {}) {
   for (let b = a + 1; b < B1 - 7; b += 0.6) { const q = L.bank(b, WALL + 0.9 + r() * 1.3); if (r() < 0.72) G[r() < 0.8 ? 0 : 1].push([q.x, top(b) - 0.05, q.z, r() * TAU, 0.7 + r() * 0.6]); }
   for (let b = a + 2; b < B1 - 7.5; b += 2.7 + r()) { const q = L.bank(b, WALL + 2.6 + r()), k = 1.0 + r() * 0.3; if (W.clear(q.x, q.z, { hw: 3.6 * k, H: 5.7 * k, y: top(b) })) T.push([q.x, top(b), q.z, r() * TAU, k]); }
   for (const q0 of [WALL + 9, WALL + 23]) for (let b = a + r(); b < B1 - 8; b += 2.0 + r() * 0.5) { const q = L.bank(b, q0 + r() * 1.5); H[Math.floor(r() * 3)].push([q.x, top(b), q.z, q.ry - PI / 2, 1.2 + r() * 0.2]); }
-  W.many(makeBush({ seed: 2 }), G[0], { shadow: false }); W.many(makeAzalea({ seed: 2 }), G[1], { shadow: false }); W.many(makeCherry({ seed: 1, far: true }), T); yield;
+  const by = (l, n, k = 1) => Array.from({ length: n }, (_, j) => l.filter((_, i) => i % n === j).map(([x, y, z, ry, s]) => [x, y, z, ry, s * k])), plant = (list, shapes, k, o) => by(list, shapes.length, k).flatMap((l, j) => l.length ? plantOut(W, shapes[j], l, { shadow: false, hard: false, ...o }) : []);      // (a few shapes by turns)
+  plant(G[0], [broad({ kind: 'bush', seed: 1, hue: 0.24 }), broad({ kind: 'bush', seed: 4, hue: 0.17 })], 1.35); plant(G[1], [broad({ kind: 'bush', seed: 3, hue: 0.33 })], 1.3); yield;
+  // ---- the cherry trees: those of the street, one here and there on the garden wall, and more of them, a few together, then a gap: on the wall, along the rail, and on the slope below
+  // it, where one looks down on their crowns. (Draws of their own: nothing else moves)
+  { const q2 = rng(91), more = (step, side, y, want, least, room, off = 0) => { for (let b = a + off; b < edge - 1; b += step * (0.75 + 0.5 * q2())) { const q = L.bank(b, side(q2())), t = q2() * TAU, w = want * (0.86 + 0.28 * q2()), h = y(b); if (h === 0.24 && W.gap(q.x, q.z) < 4 || CH0.some((c) => Math.hypot(c[0] - q.x, c[2] - q.z) < room * (Math.abs(c[1] - h) < 3 ? 1 : 0.55))) continue; const s = fit(q.x, h, q.z, w, least); if (s) CH0.push([q.x, h, q.z, t, s]); } };
+    for (const [x, y, z, ry, k] of T) { const s = fit(x, y, z, 1.1 * k, 0.7); if (s) CH0.push([x, y, z, ry, s]); }
+    more(1.1, (v) => WALL + 2.7 + 2.6 * v, top, 1.12, 0.78, 8.5); more(1.3, (v) => -11.2 - 0.5 * v, () => 0.24, 0.92, 0.70, 9.5, 0.6); more(0.9, (v) => -18.6 - 4.5 * v, () => DEEP, 1.62, 1.2, 9.0, 0.3);
+    S.seen.push(...plant(CH0, SEEDS.map((seed) => cherry({ seed, hue: HUE })), 1, { shadow: true, apart: true }), W.sun, W.sun.target, W.hemi); } yield;      // (the sun and the light of the sky too: what the wet street mirrors is lit as it is)
   // ---- the city below: roofs first, crooked and close, blossom between them; then flat blocks to the edge of the sky, a few towers, each by itself
   const c = L.bank(B0 + 4, -140), low = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xa9aca6, roughness: 1 }), 0, 0, 0, false); low.name = 'the city below'; W.add(low, c.x, c.z, { y: DEEP });
   const e = L.mid(B0 + 4), f = (on, right) => [e.x + S2 * (on - right), e.z + S2 * (on + right)], below = (on, right) => right < RAIL - 9 && on < (edge - B0 - 4) * 6.06 - 6 || right < -96, TR = [], F = [];
   for (let on = -30; on < 150; on += 15) for (let q = -27; q > -120; q -= 14) { const x = on + (r() - 0.5) * 3 + (q * 0.13), y = q + (r() - 0.5) * 3; if (!below(x, y)) continue; const [X, Z] = f(x, y); if (r() < 0.12) TR.push([X, DEEP, Z, r() * TAU, 1.2 + r() * 0.4]); else H[Math.floor(r() * 3)].push([X, DEEP, Z, PI / 4 + Math.floor(r() * 4) * PI / 2 + (r() - 0.5) * 0.2, 1.15 + r() * 0.35]); }
-  H.forEach((list, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0) }), list, { shadow: false })); W.many(makeCherry({ seed: 3, far: 2 }), TR.filter((_, i) => i % 2), { shadow: false }); W.many(makeTree({ seed: 2, height: 6, style: 'round', far: 2 }), TR.filter((_, i) => !(i % 2)), { shadow: false }); yield;
+  H.forEach((list, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0) }), list, { shadow: false })); plant(TR.filter((_, i) => i % 2), [9, 1].map((seed) => cherry({ seed, hue: HUE })), 0.86, { light: true }); plant(TR.filter((_, i) => !(i % 2)), [broad({ kind: 'oak', seed: 2, hue: 0.2 })], 0.76, { light: true }); yield;
   for (let i = 0; i < 420; i++) { const d = 90 + 330 * r() ** 0.8, t = -0.25 - r() * 1.25, x = Math.cos(t) * d, y = Math.sin(t) * d; if (!below(x, y) || y > -96 && x < 150) continue; const [X, Z] = f(x, y), w = 8 + r() * 10; F.push([X, Z, w, w * (0.7 + r() * 0.6), 5 + r() * 7 + (r() < 0.1 ? 10 : 0), PI / 4 + (r() - 0.5) * 0.4, DEEP]); }
   for (const [on, right, w, h] of [[250, -118, 15, 62], [272, -96, 12, 44], [290, -150, 17, 74], [238, -172, 13, 40], [310, -122, 14, 88], [200, -205, 16, 52], [330, -190, 20, 60]]) { const [X, Z] = f(on, right); F.push([X, Z, w, w, h, PI / 4, DEEP]); }
   for (let i = 0; i < 46; i++) { const [X, Z] = f(60 + r() * 260, 120 + r() * 190), w = 11 + r() * 9; F.push([X, Z, w, w * (0.8 + r() * 0.4), 14 + r() * 22 + (r() < 0.2 ? 34 : 0), PI / 4, 0]); }
@@ -58,6 +71,6 @@ export function* slope(W, build, B0, B1, { edge = B1 - 3.4 } = {}) {
   // ---- the hill on both sides of the stairs is lived in: houses on every ledge as far as one sees, trees between them, no bare wall
   { const J = [[], [], []], K = [[], []], CH = [], put = (l, y, i, s = 1.15) => { const q = S.up(i, l); J[Math.floor(r() * 3)].push([q.x, y, q.z, PI / 4 + PI + (r() - 0.5) * 0.12, s]); }, green = (l, y, i, s) => { const q = S.up(i, l); (r() < 0.24 ? CH : K[Math.floor(r() * 2)]).push([q.x, y, q.z, r() * TAU, s]); };
     for (const [y, i, a0, a1, step] of [[0, 0.6, 33, 82, 10.5], [5.2, 7, 31, 82, 11.5], [10.2, 15, 25, 82, 12], [S.HT, 26, 36, 84, 12.5], [0, 7.4, -57, -84, 10.5], [10.6, 18.2, -45, -84, 11.5], [S.HT, 27, -44, -84, 12.5]]) { const d = Math.sign(a1); for (let l = a0; Math.abs(l) < Math.abs(a1); l += d * step * (0.94 + r() * 0.12)) { put(l, y, i, 1.1 + r() * 0.15); green(l + d * step * 0.5, y, i - 2.2 - r(), 0.8 + r() * 0.35); if (r() < 0.6) green(l + d * step * 0.42, y, i + 2.5, 1 + r() * 0.3); } }
-    J.forEach((list, i) => W.many(makeHouse({ seed: 3 + i, floors: 1 + (i > 0) }), list, { shadow: false })); K.forEach((list, i) => W.many(makeTree({ seed: 4 + i * 3, height: 7, style: 'round', far: 2 }), list, { shadow: false })); W.many(makeCherry({ seed: 1, far: 2 }), CH, { shadow: false }); }
+    J.forEach((list, i) => W.many(makeHouse({ seed: 3 + i, floors: 1 + (i > 0) }), list, { shadow: false })); plant(K[0], [broad({ kind: 'oak', seed: 2, hue: 0.2 }), farBroad('oak', undefined, { hue: 0.22 })], 0.86, { light: true }); plant(K[1], [farBroad('keyaki', undefined, { hue: 0.42 }), farBroad('garden', undefined, { hue: 0.3 })], 0.8); plant(CH, [cherry({ seed: 1, hue: HUE }), cherry({ seed: 5, hue: HUE }), farCherry(2, undefined, { hue: HUE })], 0.96, { light: true }); }
   return S;
 }
