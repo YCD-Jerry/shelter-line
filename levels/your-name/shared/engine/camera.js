@@ -69,6 +69,8 @@ export function heroPose(o, b, portrait, drift = [0, 0, 0]) {
   const k = heroAt(b); if (k <= 0) return o; const T = LEVEL.hero[portrait ? 'tall' : 'wide'], e = quint(k), s = posAt(START), at = [s.x, 0, s.z];
   for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at[i] + T.p[i] + drift[i], e); o.t[i] = lerp(o.t[i], at[i] + T.t[i], e); } o.fov = lerp(o.fov, T.fov, e); return o;
 }
+// before the song, and as it comes in: the chapter's own pictures (level.js LEVEL.lead: { till: beats after the start, pose(b, tall, o, where the line starts) })
+export function leadPose(o, b, portrait) { const L = LEVEL.lead; if (L && b < START + L.till) L.pose(b - START, portrait, o, posAt(START)); return o; }
 // the camera breathes with the music: on every beat the view draws in a little and lets go, a little more on the first of
 // a bar. Under one degree: felt, not seen. Falls silent where the player rests
 export function breath(b, bar = 4) { const f = b - Math.floor(b), one = ((Math.floor(b) % bar) + bar) % bar === 0; return -(one ? 0.8 : 0.4) * Math.exp(-f * 3.2) * Math.min(1, f * 12); }

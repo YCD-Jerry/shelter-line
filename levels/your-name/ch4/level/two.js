@@ -11,7 +11,7 @@ const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 
 
 export const TWO = {
   // the morning: he stands between the table and the window, as big as a hill, and looks into his hand, and there is nothing in it
-  flat: (W, F) => { const o = him('reach'), q = F.at(34, F.BACK + 5.5); o.scale.setScalar(19); W.add(o, q.x, q.z, { y: -19, ry: F.RY + 1.35 }); },
+  flat: (W, F) => { const o = taki({ look: 'suit', pose: 'palm', faces: ['closed'] }), q = F.at(F.END + 5.5, 6); W.each((b) => o.userData.face('calm', b)); o.scale.setScalar(30); o.userData.big = true; W.add(o, q.x, q.z, { y: F.FLOOR - 9.6, ry: F.RY + Math.PI }); },
   // the footbridge, snow in the air: they pass each other under their umbrellas at the far rail; both slow down, neither looks round. F: what the bridge gives back
   bridge: (W, F, b) => { const u0 = F.len * 0.5; for (const [o, e, ry] of [[him('umbrella'), 1, 0], [her('umbrella', 'coat'), -1, Math.PI]]) { o.scale.setScalar(3.2); const s = Math.max(F.right(u0 - 15), F.right(u0), F.right(u0 + 15)) - 1.3 - (e > 0 ? 0.9 : 0), q = F.at(u0, s); W.add(o, q.x, q.z, { ry: F.RY + ry }); W.each((t) => { if (Math.abs(t - b) > 16) return; const d = t - b, k = Math.sign(d) * (Math.abs(d) < 3 ? 0.45 * Math.abs(d) : 1.35 + 0.9 * (Math.abs(d) - 3)), p = F.at(u0 + e * k, s); o.position.x = p.x; o.position.z = p.z; }); } },
   // the big crossing: she is in the crowd, going the other way

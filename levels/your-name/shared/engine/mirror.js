@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { held } from 'models/core.js';
 
 const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 0 }), vc = new THREE.PerspectiveCamera(), CLEAR = new THREE.Color(0, 0, 0);
+vc.userData.thin = 0.6;      // (woods by the ten thousand: in a picture this small, and moved by the waves, so many of their trees do)
 export const MIRROR = { mrT: { value: rt.texture }, mrM: { value: new THREE.Matrix4() }, mrK: held({ value: 0 }) };
 const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _n = new THREE.Vector4(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Matrix4(), _c = new THREE.Color();
 // these things are seen in the wet ground (or in the water at height y) from beat a to beat b. One with userData.double is seen nowhere else: a lighter copy
