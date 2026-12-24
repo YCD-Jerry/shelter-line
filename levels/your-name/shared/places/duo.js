@@ -12,6 +12,7 @@
 //                    coat      long hair, pale coat, scarf, the bag: the footbridge in the snow
 //          taki      uniform   white short sleeves edged in green, dark trousers, the red cord round his wrist
 //                    dusk      dark jacket with a hood, grey trousers: the rim at dusk
+//                    hike      that, with a square olive pack: up the mountain in the rain (tree.jpg), with pose straps or climb
 //                    boy       pale jacket with dark shoulders: on the roof, the night the comet came
 //                    suit      grey suit, blue tie, a bag across his back: the last stairs
 //   pose   back      stands and looks up at the sky, a little away from the other (day.jpg)       up   looks straight up, arms down
@@ -21,6 +22,7 @@
 //          dance     (miko) the bells beside her head, a braid from the other hand
 //          sit       (kimono) on the floor, the feet toward us, one hand behind her on the boards, the other in her lap
 //          phone     bends forward and shouts at a phone held up before the face (with face: 'shout'); made to be seen from the waist up
+//          straps    stands with both hands at the straps of a pack        climb   bent forward, a foot on the next step
 //          umbrella  walks slowly under one                       run    runs: o.userData.step(k) shows drawing k of four (W.each(b => o.userData.step(b * 2)))
 //   face   calm  wide (struck, the mouth a little open)  call (shouts)  smile  tears (smiles with wet eyes)  closed  shout (angry: they quarrel)
 //          to change it while it plays: mitsuha({ ..., face: 'wide', faces: ['tears', 'closed'] }), then W.each(b => o.userData.face(b < 120 ? 'wide' : 'tears', b)); with the beat given they blink
@@ -31,6 +33,7 @@ import { once, rng } from 'models/core.js';
 import { Ink, drawn, loft, limb, V, TAU } from './ink.js';
 import { hakama, robe, tabi, crown, bells, braidFrom } from './miko.js';
 import { kimono } from './kimono.js';
+import { pack } from './gear.js';
 import { head, tied, bob, low, long, his, skinOf, SKIN_M, SKIN_T, CORD } from './heads.js';
 
 const M4 = THREE.Matrix4, mix = (a, b, t) => a + (b - a) * t, S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -62,6 +65,7 @@ const POSES = {
 
 // the poses that are the same for both
 const down = (s, o = {}) => ({ u: [s * 0.12, -1, 0.0], f: [s * 0.03, -1, 0.16], h: [0, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), LEG = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
+const STRAP = (s) => ({ u: [s * 0.5, -1, -0.1], f: [0, 0, 1], to: [s * 0.112, 0.335, 0.200], pole: [s * 0.62, -1, -0.50], h: [-s * 0.42, 0.86, 0.10], n: [-s * 0.25, 0, -1], k: 'fist' });
 const both = (f) => ({ her: f(true), him: f(false) });
 Object.assign(POSES, {
   up: both((g) => ({ lean: -0.07, side: 0, twist: 0, head: [-0.52, g ? 0.10 : -0.08, 0], armL: down(1), armR: down(-1), ...rest(g ? 1 : -1, g) })),
@@ -76,6 +80,9 @@ Object.assign(POSES, {
   // on the floor: the hips down, the knees a little up, the heels on the mats, the soles toward us; she leans on her left hand and has turned her face away from it
   sit: both(() => ({ lean: -0.06, side: -0.07, twist: -0.05, head: [0.08, -0.13, 0.22], armR: { u: [-0.40, -0.92, 0.10], f: [0.70, 0.02, 0.70], h: [0.95, -0.10, 0.30], n: [0.10, 1, 0.28], k: 'soft', hang: 0.180, fall: [-0.45, 0, -0.05] }, armL: { u: [0.44, -1, -0.34], f: [0.36, -1, -0.22], h: [0.86, -0.06, 0.40], n: [0.05, -1, 0.05], k: 'flat', hang: 0.105, fall: [0.10, 0, -0.1] }, legL: { t: [0.08, 0.25, 1], s: [-0.04, -0.42, 0.86], way: [0.22, 1, -0.50], sole: [0.14, 0.42, 1] }, legR: { t: [0.03, 0.15, 1], s: [0.17, -0.31, 1.0], way: [-0.20, 1, -0.44], sole: [-0.10, 0.40, 1] } })),
   phone: both((g) => { const s = g ? 1 : -1, near = { u: [s * 0.22, -0.52, 0.80], f: [-s * 0.34, 0.86, 0.62], h: [-s * 0.24, 0.94, 0.16], n: [-s * 0.30, 0.10, -1], k: 'hold' }; return { lean: 0.26, side: -s * 0.05, twist: -s * 0.16, head: [-0.10, -s * 0.10, s * 0.10], armL: g ? near : down(1, { u: [0.42, -1, -0.10], f: [0.10, -0.70, 0.62], k: 'fist' }), armR: g ? down(-1, { u: [-0.42, -1, -0.10], f: [-0.10, -0.70, 0.62], k: 'fist' }) : near, phone: g ? 'armL' : 'armR', ...rest(s, g, 0.10) }; }),
+  // the hands at the straps of a pack; climb: the same, bent forward, one foot on the next step up
+  straps: both((g) => ({ lean: 0.03, side: 0, twist: 0, head: [-0.02, 0, 0], armL: STRAP(1), armR: STRAP(-1), legL: { t: [0.040, -1, 0.02], s: [0.030, -1, -0.03], toe: 0.16 }, legR: { t: [-0.045, -1, 0.05], s: [-0.030, -1, -0.10], toe: 0.20 } })),
+  climb: both((g) => ({ lean: 0.24, side: 0.03, twist: 0.06, tip: 0.05, head: [0.04, 0.05, 0.02], armL: STRAP(1), armR: STRAP(-1), legL: { t: [0.05, -0.62, 0.80], s: [0.01, -1, -0.10], toe: 0.08, lift: -0.02 }, legR: { t: [-0.03, -1, -0.16], s: [-0.01, -1, -0.34], toe: 0.10, lift: 0.34 } })),
   umbrella: both(() => ({ lean: 0.02, side: 0, twist: 0.02, head: [0.12, 0, 0], armR: { u: [-0.10, -0.95, 0.28], f: [0.16, 0.42, 0.90], h: [0.45, 0.55, 0.7], n: [0.8, 0, -0.5], k: 'fist' }, armL: down(1), legL: { t: [0.02, -1, 0.26], s: [0.01, -1, 0.02], toe: 0.06, lift: -0.06 }, legR: { t: [-0.02, -1, -0.16], s: [-0.01, -1, -0.42], toe: 0.08, lift: 0.40 }, umbrella: [0.10, 1, -0.16] })),
 });
 // the run, four drawings of it: one foot reaches out, the other swings through, and the same on the other side
@@ -85,12 +92,15 @@ for (let k = 0; k < 4; k++) POSES['run' + k] = both((g) => {
   return { tip: 0.10, lean: 0.14, side: 0, twist: far ? m * 0.20 : 0, head: [-0.16, far ? -m * 0.18 : 0, 0], armL: m > 0 ? ahead : behind, armR: m > 0 ? behind : ahead, legL: m > 0 ? back : front, legR: m > 0 ? front : back, wind: [0.01, far ? 0.03 : 0.045, -0.085], blow: 0.7, air: far ? 0.05 : 0 };
 });
 
+// a joint of two bones: el and wr so that the hand gets to `to` (metres from between the hips), the elbow toward `pole`
+function bend(sh, to, pole, a, c, el, wr, u, f) { const d = to.clone().sub(sh), l = Math.min(d.length(), (a + c) * 0.995), w = d.clone().normalize(), q = V(...pole).addScaledVector(w, -V(...pole).dot(w)).normalize(), x = (a * a - c * c + l * l) / (2 * l); el.copy(sh).addScaledVector(w, x).addScaledVector(q, Math.sqrt(Math.max(0, a * a - x * x))); wr.copy(sh).addScaledVector(w, l); u.copy(el).sub(sh).normalize(); f.copy(wr).sub(el).normalize(); }
+
 // the frames and joints of one of them in a pose
 function bones(D, p) {
   const eul = (x, y, z) => new M4().makeRotationFromEuler(new THREE.Euler(x, y, z, 'YXZ')), about = (o, m) => new M4().makeTranslation(o.x, o.y, o.z).multiply(m).multiply(new M4().makeTranslation(-o.x, -o.y, -o.z));
   const [roll, way = 0] = p.hips || [0], go = about(V(0, D.pel, 0), eul(p.tip || 0, (p.twist || 0) * -0.3, 0)), pel = go.clone().multiply(new M4().makeTranslation(way, 0, 0)).multiply(about(V(0, D.pel, 0), eul(0, 0, roll))), chest = pel.clone().multiply(about(V(0, D.waist, 0), eul(p.lean || 0, p.twist || 0, (p.side || 0) - roll))), [hx, hy, hz] = p.head || [0, 0, 0], skull = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx, hy, hz))).multiply(new M4().makeTranslation(0, D.chin, D.set ?? 0.012).scale(V(D.head, D.head, D.head)));
   const neck = chest.clone().multiply(about(V(0, D.neck, -0.01), eul(hx * 0.5, hy * 0.5, hz * 0.5))), at = (q) => { if (D.slim) q = D.slim(q.clone()); const s = S(D.waist - 0.05, D.chest, q.y); return q.clone().applyMatrix4(pel).lerp(q.clone().applyMatrix4(chest), s); }, dir = (m, d) => V(...d).transformDirection(m), K = { D, p, pel, chest, skull, neck, at, wind: V(...(p.wind || [0, 0, 0])) };
-  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k, hang: a.hang, fall: a.fall };
+  for (const [s, k] of [[1, 'L'], [-1, 'R']]) { const a = p['arm' + k], sh = V(s * D.sh, D.shY, -0.008).applyMatrix4(chest), u = dir(chest, a.u), f = dir(chest, a.f), el = sh.clone().addScaledVector(u, D.up), wr = el.clone().addScaledVector(f, D.fore); if (a.to) bend(sh, V(0, D.hipY, 0).add(V(...a.to)).applyMatrix4(chest), a.pole, D.up, D.fore, el, wr, u, f); K['arm' + k] = { s, sh, el, wr, u, f, h: dir(chest, a.h), n: dir(chest, a.n), k: a.k, hang: a.hang, fall: a.fall };
     const l = p['leg' + k], hip = V(s * D.hip, D.hipY, 0).applyMatrix4(pel), t = dir(go, l.t), z = dir(go, l.s), kn = hip.clone().addScaledVector(t, D.hipY - D.knee), an = kn.clone().addScaledVector(z, D.knee - D.ank); K['leg' + k] = { s, hip, kn, an, t, z, toe: l.toe || 0, lift: l.lift || 0, way: l.way, sole: l.sole, front: V(Math.sin(s * (l.toe || 0) * 0.5), 0, 1).addScaledVector(t, -t.z).normalize() }; }
   return K;
 }
@@ -277,6 +287,7 @@ const LOOKS = {
   him: {
     uniform(b, K) { trousers(b, K, BLACK); shoes(b, K, [0x1f1d20, 0x5a5656], [0x121114, 0x343234], { w: 0.046 }); shirt(b, K, WHITE_T, { trim: GREEN, badge: true }); arms(b, K); tie(b, K, TIE, undefined, STRIPE); cordAt(b, K.armR, 0.030); head(b, K, 'him'); his(b, K); },
     dusk(b, K) { trousers(b, K, JEANS, { wide: 0.070, low: 0.02 }); shoes(b, K, BOOT, [0x17151a, 0x3f3a3c], { w: 0.049, top: 0.12 }); jacket(b, K); arms(b, K, 0.85); cordAt(b, K.armR, 0.034); head(b, K, 'him'); his(b, K); },
+    hike(b, K) { LOOKS.him.dusk(b, K); pack(b, K); },
     boy(b, K) { trousers(b, K, BLACK, { wide: 0.066 }); shoes(b, K, WHITE_T, [0x8a8a90, 0xd8d8dc], { w: 0.047 }); jacket(b, K, { body: PALE, sleeve: SLATE, panel: null, hood: false }); arms(b, K, 0.85); head(b, K, 'him'); his(b, K); },
     suit(b, K) { trousers(b, K, SUIT, { wide: 0.058, folds: SUIT_F }); shoes(b, K, [0x33241f, 0x7c5c4a], [0x17120f, 0x3a302a], { w: 0.045 }); shirt(b, K, WHITE_T, { bare: true, collar: true }); tie(b, K, [0x2a3f78, 0x5b78b8], [0.955, 0.81, 0.60, 0.40, 0.25]);
       const c = coatOf(b, K, SUIT, [[0.835, 0.166, 0.126], [0.85, 0.168, 0.128], [0.95, 0.160, 0.122], [1.05, 0.150, 0.114], [1.17, 0.166, 0.122], [1.26, 0.182, 0.126], [1.325, 0.184, 0.114], [1.366, 0.172, 0.094], [1.396, 0.132, 0.076], [1.420, 0.090, 0.066]], { gap: 0.004, deep: 1.12, arm: [[0, 1.42, 1.75], [0.2, 1.62], [0.42, 1.48], [0.62, 1.42], [0.88, 1.18], [1, 1.16]], long: 0.94, lapel: SUIT, folds: SUIT_F }); arms(b, K, 0.85);
