@@ -148,7 +148,7 @@ vec3 skyCol(vec3 d, float sharp) {
   if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skDk > 0.01) skOver(d, skDk, coL, open, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
-    if (skBe > 0.01) { float az = atan(d.z, d.x), x = (az - 0.79) - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
+    if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
 }`;

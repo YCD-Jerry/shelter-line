@@ -18,7 +18,8 @@ import { hands } from './p_hands.js';
 import { home } from './p_home.js';
 import { door as gate } from 'places/door.js';
 import { Color } from 'three';
-import { smooth, corners, ring } from 'places/land.js';
+import { smooth, corners } from 'places/land.js';
+import { stretch } from 'places/stretch.js';
 import { beside as loom, LOOM } from 'places/kumi.js';
 import { way } from 'places/way.js';
 import * as who from './people.js';
@@ -46,7 +47,7 @@ const BEAMS = { ...light.spring[0], exposure: 1.0, con: 1.3, fog: [300, 1500], l
 const ROSE = { ...light.gold[0], con: 1.15, sun: { colour: 0xffb49a, k: 5.0, line: 3, x: 18, z: 26, y: 17 }, sky: 0xb4b4d4, ground: 0xa8786c, hemi: 0.9, air: 0xe4bca4, exposure: 1.18, bloom: 0.5, sat: 1.14, fog: [90, 640], film: { ...light.twilight[0].film, zen: 0x4a6c9c, mid: 0xa2b2be, hor: 0xffd0a2, lit: 0xffd8b8, sh: 0x7c869e, sunC: 0xffc090, sunE: 0.17, sunX: 26, sunZ: 12, cum: 0.5, high: 0.45, star: 0, disc: 1, flare: 0.5 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
 const BLUE = { ...light.noon[0], exposure: 1.08, sat: 1.16, fog: [200, 1100], sun: { colour: 0xfff4dc, k: 4.4, x: -16, z: 10, y: 24 }, film: { ...light.noon[0].film, zen: 0x0f5cb8, mid: 0x3a92e0, hor: 0xa8dcf4, cum: 0.7, high: 0.42, deck: 0, flare: 0.2 } };
 
-const HIGHNOON = { ...light.noon[0], exposure: 1.08, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1c5cb0, mid: 0x5a9cd8, hor: 0xd0e8f4, cum: 0.45, high: 0.75, deck: 0.35 } };
+const HIGHNOON = { ...light.noon[0], sun: { ...light.noon[0].sun, x: 0, z: -32, y: 25 }, exposure: 1.08, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1c5cb0, mid: 0x5a9cd8, hor: 0xd0e8f4, cum: 0.45, high: 0.75, deck: 0.35 } };
 const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
 
 // ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
@@ -66,19 +67,19 @@ export const PLACES = [
   { id: 'roof', from: -4, *build(W) { who.onTheRoof(W); yield* roof(W, -4, 14, { door: 4.6 }); comet(W, { come: -9, split: 1, gone: 13.6, size: 1.35, head: [0.62, 0.20], drift: [-0.05, -0.01], dir: [0.55, 0.83] }); }, keys: [[-4, ROOFTOP, light.cityNight[1]]] },
   { id: 'hill', from: 14, early: true, *build(W) { who.onTheHill(W); yield* hill(W, 14, 43, { time: 'night' }); comet(W, { come: 14.6, split: 22, gone: 41.6, size: 1.6, head: [0.52, 0.24], drift: [-0.03, -0.02], dir: [0.72, 0.70] }); title(W, 36, 41); }, frontColour: 0x9fc8ff, keys: [[14, HILLNIGHT, light.festival[1]]] },
   { id: 'empty', from: 42.7, early: 1, *build(W) { who.lookingRound(W); who.backToBack(W); who.running(W); yield* empty(W, 42.7, 74.6, { crowd: [[43.5, 56.6], [72.6, 75]], room: 3.0 }); }, frontColour: 0xffffff, keys: [[42.7, VOID, VOIDF], [55.5, VOID, VOIDF], [58.5, CORD, VOIDF], [70, CORD, VOIDF], [72, VIOLET, VOIDF]] },
-  { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, light.noon[1]]] },
+  { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
   { id: 'bridge', from: 80.6, early: 1, *build(W) { yield* footbridge(W, 80.6, 88, { time: 'dusk' }); }, frontColour: 0xffc098, keys: [[80.6, ...light.bridgeDusk]] },
-  { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, 91.4, { from: -8.6, to: 6.4 }); yield; for (const q of corners(88, 94.4)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffe2ac, power: 0.3 }); W.onTap(q.beat, () => { o.go(); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
+  { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, 91.4, { from: -8.6, to: 6.4 }); const lit = stretch(W, 88, 94.4, { colour: 0xfff6dc, power: 0.8 }); yield; for (const q of corners(88, 94.4)) { W.onTap(q.beat, () => { lit.go(q); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
   { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, keys: [[94.4, DANCE, light.festival[1]]] },
   { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5 }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 103.4, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, HILLNIGHT, light.festival[1]]] },
   { id: 'beams', from: 105.6, early: 1, *build(W) { yield* deck(W, 105.6, 109.6, { ringC: 0xffc8d0 }); yield* cityBelow(W, lookout(105.6, 109.6), { seed: 9, clusters: [[-0.26, 300, 3], [0.24, 290, 3], [-0.5, 430, 6], [0.02, 520, 7], [0.55, 430, 6]], iron: [0.06, 420] }); }, frontColour: 0xffe0e4, keys: [[105.6, BEAMS, { ...light.spring[1], leak: 0 }]] },
   { id: 'mist', from: 109.6, early: 1, *build(W) { yield* mist(W, 109.6, 113.6); }, frontColour: 0xffd0d8, keys: [[109.6, ROSE, ROSEF]] },
-  { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
+  { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
   { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { seed: 8 }); }, frontColour: 0xffffff, keys: [[118.9, VOID, VOIDF]] },
-  { id: 'flight', from: 130.7, early: 1, *build(W) { who.leaving(W); yield* flight(W, 130.7, 144); }, frontColour: 0xffffff, keys: [[130.7, HIGHNOON, light.noon[1]]] },
+  { id: 'flight', from: 130.7, early: 1, *build(W) { who.leaving(W); yield* flight(W, 130.7, 144); }, frontColour: 0xffffff, keys: [[130.7, HIGHNOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
   { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.noon]] },
-  { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
-  { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
+  { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
+  { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xc4dcff, far: 0xf6ccf6, seed: 12 }); }, frontColour: 0xffffff, keys: [[160.4, PINK, VOIDF]] },
   { id: 'wake', from: 180, early: 0.7, *build(W) { who.door(W); yield* home(W, 180, 206, { stand: [195.6, -5.2], look: [184, 193], rooms: [181, 186.4, 191.8, 197.2], seed: 3, slant: false }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 191.6, 200); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183.5, ...light.room], [188, EVE, WARM], [191.4, EVE, WARM], [194.4, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
 ];
