@@ -57,7 +57,7 @@ const GOV = { on: !Q.has('fixed') && AT === null, i: 0, cap: 0, ts: [], good: 0,
 function resize() {
   const w = innerWidth, h = innerHeight, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
   const pr = Math.min(devicePixelRatio, want) * STEPS[GOV.i], out = phone ? Math.max(pr, Math.min(devicePixelRatio, most(4.8e6))) : pr;
-  if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) renderer.setSize(w, h, false);        // (setting it empties the screen: only when it changes)
+  if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) { renderer.setSize(w, h, false); still = 0; }        // (setting it empties the screen: only when it changes; and a kept picture is shown again at once)
   post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 // An even step looks smoother than a high average: a picture shown for one turn of the screen, then two, then one is felt as
