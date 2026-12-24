@@ -21,11 +21,13 @@ export function* climb(W, b0, b1, { seed = 8 } = {}) {
   const hill = (b, r) => 21 * Math.exp(-(((b - TOP) / 12) ** 2)) * smooth((-r - 5) / 28);
   const prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 13 ? 0 : 0.2 * Math.min(u - 13, 60) * (0.7 + 0.6 * n) + hill(b, r); } return r < 12 ? 0 : -0.55 * Math.min(r - 12, 26) * (0.8 + 0.4 * n) - 24 * smooth((r - 34) / 34) + 44 * smooth((r - 180) / 60) * (0.35 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 190, lawn: [6.5, 22], tone: (r, b, c) => { if (Math.abs(r) < 10) c.lerp(EARTH, 0.4 * smooth((10 - Math.abs(r)) / 4)); },
-    wood: [['maple', -14, -30, 26, 7], ['broad', -20, -60, 120, 8], ['cedar', -34, -75, 150, 13], ['cedar', 26, 46, 40, 10], ['cedar', 186, 260, 300, 12, 2]] }), { L, H, r } = C;
+    wood: [['maple', -14, -30, 26, 7], ['broad', -20, -60, 120, 8], ['cedar', -34, -75, 150, 13], ['cedar', 26, 46, 40, 10], ['cedar', 184, 250, 900, 11, 0.9]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'earth', glow: 0.2 }); yield;
-  // those near the way, in twos and threes, all of them going the same way as she is
-  { const list = []; for (let b = b0 - 2; b < b1 + 7; b += 0.3) { const s = r0() < 0.58 ? -1 : 1, q = beside(W, L, b, s, 5.4 + 4 * r0() ** 2, 2.3, 12); if (!q) continue; const n = r0() < 0.35 ? 3 : r0() < 0.6 ? 2 : 1; for (let i = 0; i < n; i++) { const e = L.bank(b + 0.24 * i, s * (q.r + 0.95 * i * (r0() + 0.3))); if (W.gap(e.x, e.z) > 2.25 && W.clear(e.x, e.z, { hw: 0.5, H: 3.2 }) && Math.abs(H(e.x, e.z)) < 0.5) list.push([e.x, e.z, e.ry + 0.35 * (r0() - 0.5), 0, (r0() < 0.22 ? 0.56 : 0.78) + 0.12 * r0()]); } }
-    lanterns(W, hard(W, crowd(W, list, { seed: 5, coats: YUKATA }))); } yield;
+  // those near the way, in twos and threes, most of them looking where they go, some back at the sky
+  { const list = []; for (let b = b0 - 2; b < b1 + 7; b += 0.5) { const s = r0() < 0.58 ? -1 : 1, q = beside(W, L, b, s, 5.4 + 4 * r0() ** 2, 2.3, 12); if (!q) continue; const n = r0() < 0.35 ? 3 : r0() < 0.6 ? 2 : 1; for (let i = 0; i < n; i++) { const e = L.bank(b + 0.24 * i, s * (q.r + 0.95 * i * (r0() + 0.3))); if (W.gap(e.x, e.z) > 2.25 && W.clear(e.x, e.z, { hw: 0.5, H: 3.2 }) && Math.abs(H(e.x, e.z)) < 0.5) list.push([e.x, e.z, e.ry + (r0() < 0.24 ? PI * (0.75 + 0.4 * r0()) : 0.35 * (r0() - 0.5)), 0, (r0() < 0.22 ? 0.56 : 0.78) + 0.12 * r0()]); } }
+    lanterns(W, hard(W, crowd(W, list, { seed: 5, coats: YUKATA })));
+    // further out they run: where the ground beside the way is level long enough
+    const fast = []; for (let b = b0 - 3; b < b1 + 6; b += 0.36) { const s = r0() < 0.5 ? -1 : 1, q = L.bank(b, s * (8.6 + 3.6 * r0())); if (Math.abs(H(q.x, q.z)) < 0.3 && W.gap(q.x, q.z) > 3) fast.push([q.x, q.z, q.ry + 0.12 * (r0() - 0.5), 2.1, 0.72 + 0.14 * r0()]); } lanterns(W, crowd(W, fast, { seed: 11, coats: YUKATA })); } yield;
   // and those already far up: only their lights, in bends from the end of this road to the school ground
   { const P = [], c = new THREE.Color(), ball = once('farlantern', () => new THREE.IcosahedronGeometry(0.34, 1)); const path = []; for (let i = 0; i <= 5; i++) path.push([TOP - 12 + 11 * (i % 2), -9 - 6 * i]);
     for (let i = 0; i < 5; i++) for (let k = 0; k < 46; k++) { const t = k / 46, b = lerp(path[i][0], path[i + 1][0], smooth(t)), rr = lerp(path[i][1], path[i + 1][1], t), q = L.bank(b + 0.12 * (r0() - 0.5), rr + 1.6 * (r0() - 0.5)); P.push([q.x, H(q.x, q.z) + 1.5, q.z]); }

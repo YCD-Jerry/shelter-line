@@ -4,12 +4,13 @@ import { THREE, country, edge, hard, railing, STONE, smooth, clamp, wave, PI } f
 import { corners, ring } from 'places/land.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
+import { paintedTree } from 'places/woods.js';
 import { sections, toXZ } from 'engine/road.js';
 import { Kit, craft, box, PAINT, METAL, mesh, glow, tween, ease, once } from 'models/core.js';
 
 export function* bridge(W, b0, b1, { seed = 9 } = {}) {
   const LAKE = -6, prof = (r, b, n, m) => { const on = Math.max(smooth((b0 - 4 - b) / 5), smooth((b - b1 - 7) / 5)), u = Math.abs(r); return -13 + 11.5 * on * (1 - smooth((u - 16) / 26)) + 52 * smooth((u - 120 - 60 * m) / 70) * (0.35 + 0.8 * m); };
-  const C = yield* country(W, b0, b1, { prof: (r, b, n, m) => prof(r, b, n, m), lake: LAKE, seed, far: 210, lawn: null, close: 0.1, tone: (r, b, c, y) => { if (y < LAKE + 1.4) c.lerp(STONE, 0.5); }, wood: [['cedar', -130, -250, 420, 13, 2], ['cedar', 130, 250, 420, 13, 2], ['broad', -120, -170, 120, 8, 2]], bare: true }), { L, H, r } = C;
+  const C = yield* country(W, b0, b1, { prof: (r, b, n, m) => prof(r, b, n, m), lake: LAKE, seed, far: 210, lawn: null, close: 0.1, tone: (r, b, c, y) => { if (y < LAKE + 1.4) c.lerp(STONE, 0.5); }, wood: [['cedar', -125, -250, 1000, 11, 0.9], ['cedar', 125, 250, 1000, 11, 0.9]], bare: true }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'boards', glow: 0.16 }); yield;
   // the deck: a thick band that carries the road, stone along its edges, piers under it
   const A = b0 - 5, B = b1 + 8, S = sections(A, B), P = [], I = [], prf = [[-1.75, 0.10], [-1.75, 0.34], [-1.15, 0.34], [-1.15, -0.01]], row = (q) => { const O = [[q.lo - 1.75, -1.2], ...prf.map(([d, y]) => [q.lo + d, y]), ...prf.slice().reverse().map(([d, y]) => [q.hi - d, y]), [q.hi + 1.75, -1.2]]; return O.map(([v, y]) => { const [x, z] = toXZ(q.u, v); return [x, y, z]; }); };
@@ -22,6 +23,9 @@ export function* bridge(W, b0, b1, { seed = 9 } = {}) {
   // the lanterns on them: one draw; each has its own brightness
   { const g = once('bridgelantern', () => new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10)), m = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), im = new THREE.InstancedMesh(g, m, list.length), M = new THREE.Matrix4(), lit = new THREE.Color(2.4, 1.35, 0.55), off = new THREE.Color(0.10, 0.10, 0.13), c = new THREE.Color(), on = list.map(([x, z]) => (x + z)), S2 = Math.SQRT1_2; const h = list.map(([x, z], i) => { im.setMatrixAt(i, M.makeTranslation(x, 2.12, z)); im.setColorAt(i, off); const l = W.lamp(x, z, { colour: 0xffa858, reach: 7, k: 0.9, on: false }); return { l, b: L.loc(x, z).b }; });
     im.name = 'lanterns of the bridge'; im.userData.hangs = 'on the posts'; im.computeBoundingSphere(); W.add(im); W.each((b) => { if (b < b0 - 6 || b > b1 + 9) return; h.forEach((q, i) => { const k = smooth((b - q.b + 5) / 1.4); im.setColorAt(i, c.copy(off).lerp(lit, k)); q.l.st.k = k; }); im.instanceColor.needsUpdate = true; }); } yield;
+  // where it comes to land again: pines, and a few lights between them
+  { const l = [], f = []; for (let i = 0; i < 700 && l.length < 120; i++) { const b = b1 + 5 + 16 * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (7 + 30 * r())), y = H(q.x, q.z), k = 0.7 + 0.5 * r(); if (y < LAKE + 0.6 || W.gap(q.x, q.z) < 3.4 || !W.clear(q.x, q.z, { hw: 1.6, H: 9 * k, y })) continue; if (l.length % 9 === 4) f.push([q.x, y + 1.6, q.z]); l.push([q.x, y - 0.2, q.z, 0, k]); } W.many(paintedTree('cedar', 4, 9), l, { shadow: false });
+    const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.3, 0.5), fog: false }), Math.max(1, f.length)), M = new THREE.Matrix4(); f.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(...p))); im.count = f.length; im.name = 'lights on the shore'; im.userData.hangs = 'on their posts'; im.computeBoundingSphere(); W.add(im); } yield;
   const air = motes(W, { colour: 0xbfe0ff, seed: 3, size: 0.09, n: 110, op: 0.6, drift: [0.1, 0.1, 0.1] });
   for (const q of corners(b0, b1)) { const o = ring(W, q.x, q.z, { R: 5, colour: 0xffc890, power: 0.5 }), p = q.ahead(2.2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.5, p.z, 12); }); }
   yield; return C;

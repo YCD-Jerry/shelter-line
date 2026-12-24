@@ -13,7 +13,7 @@ import { tarmac } from './lakeside.js';
 export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1 } = {}) {
   const LAKE = -24, prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 14 ? 0 : 1.6 * smooth((u - 14) / 0.6) + 0.34 * Math.max(0, Math.min(u, 74) - 18) * (0.7 + 0.6 * n); } return r < 14 ? 0 : -1.2 * smooth((r - 14) / 0.8) - 0.3 * Math.min(r - 14, 46) * (0.8 + 0.4 * n) - 14 * smooth((r - 58) / 24) + 46 * smooth((r - 175) / 60) * (0.35 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (Math.abs(r) < 13.6) c.copy(STONE).multiplyScalar(0.8); else if (Math.abs(r) < 15.4) c.lerp(STONE, 0.8); },
-    wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 18, 28, 14, 8], ['broad', 180, 250, 420, 9, 1.4]] }), { L, H, r } = C;
+    wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 18, 28, 14, 8], ['cedar', 178, 245, 1000, 11, 0.9]] }), { L, H, r } = C;
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x7d818a, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.14 }); yield;
   // the trees in their stone boxes, a lamp post without light between every two
   { const T = [[], []], P = [], Q = []; for (let b = b0 - 2, i = 0; b < stop + 5; b += 2.5, i++) for (const s of [-1, 1]) { const q = beside(W, L, b, s, 8.2, 3.2, 13); if (!q || !W.clear(q.x, q.z, { hw: 2.2, H: 9 })) continue; P.push([q.x, 0, q.z, q.ry, 1]); T[i % 2].push([q.x, 0.4, q.z, 0, 0.9 + 0.25 * r()]); const e = L.bank(b + 1.25, s * q.r); if (W.gap(e.x, e.z) > 2.4 && W.clear(e.x, e.z, { hw: 0.4, H: 6 })) Q.push([e.x, 0, e.z, e.ry, 1]); }

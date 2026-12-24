@@ -13,7 +13,7 @@ export function* steps(W, b0, b1, { seed = 4 } = {}) {
   const LAKE = -21, prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 9.5 ? 0 : 1.7 * smooth((u - 9.5) / 0.7) + 0.42 * Math.max(0, Math.min(u, 70) - 13) * (0.8 + 0.5 * n); } return r < 9 ? 0 : -0.35 * (r - 9) * (0.7 + 0.6 * n) - 14.5 * smooth((r - 13) / 18) + (r > 40 ? 1.6 * (n - 0.5) : 0) - 9 * smooth((r - 72 - 16 * m) / 9) + 34 * smooth((r - 175) / 60) * (0.4 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, far: 190, lawn: [6.5, 19],
     tone: (r, b, c, y, x, z) => { if (r < -8.8 && r > -11.5) c.lerp(STONE, 0.55); if (Math.abs(r) < 9) c.lerp(EARTH, 0.35 * smooth((9 - Math.abs(r)) / 3)); },
-    wood: [['cedar', -13, -62, 420, 17], ['cedar', -15, -40, 90, 24], ['maple', -10.5, -14, 22, 8], ['maple', 11, 15, 7, 6], ['cedar', 20, 32, 14, 10], ['broad', 74, 84, 60, 7], ['cedar', 185, 260, 300, 12, 2]] }), { L, H, r } = C;
+    wood: [['cedar', -13, -62, 420, 17], ['cedar', -15, -40, 90, 24], ['maple', -10.5, -14, 22, 8], ['maple', 11, 15, 7, 6], ['cedar', 20, 32, 14, 10], ['broad', 74, 84, 60, 7], ['cedar', 183, 250, 900, 11, 0.9]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'stone', glow: 0.14 }); yield;
   // the town on the shore, all of its windows lit: it is a holiday
   { const T = []; for (let i = 0; i < 900 && T.length < 170; i++) { const q = L.bank(b0 - 14 + r() * (b1 - b0 + 34), 33 + 42 * r()), y = H(q.x, q.z); if (y < LAKE + 0.8 || T.some(t => Math.hypot(t[0] - q.x, t[2] - q.z) < 8.5)) continue; T.push([q.x, y - 0.3, q.z, q.ry + (r() < 0.5 ? 0 : PI / 2) + 0.2 * (r() - 0.5), 0.9 + 0.2 * r()]); } roofs(W, T, { glow: 1.25 }); } yield;

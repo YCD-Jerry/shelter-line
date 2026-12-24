@@ -1,7 +1,7 @@
 // Chapter 3, Sparkle: they meet at dusk; when it is dark only she is left, and she runs down to the town. (STORY.md)
 // The line in your hand is his (blue) up to beat 72, where the light goes, and hers (red) from there; in the pale place after
 // the end it slowly turns blue again, and with that chapter 4 begins.
-export const MEET = 28, DARK = 72, SPLIT = 176, FALL = 191.6, UP = 196.5, FROM = 380.8, BLANK = 390.2, OVER = 391;       // (FROM: the three pictures begin; BLANK: behind them the pale place comes)
+export const MEET = 28, DARK = 72, SPLIT = 176, FALL = 191.6, UP = 196.5, FROM = 380.8, STRIKE = 387.4, BLANK = 391, OVER = 391;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: the pale place comes)
 
 // Two lines in one cord: they set out from the same point and are together again after every third turn, crossing half-way.
 // Ours goes a, b, c (over, up, over); the other goes b/2, a + c, b/2 (up, over, up). Both are as long, so they arrive together.
@@ -45,7 +45,7 @@ export const LEVEL = {
 export const VIEWS = [
   { b: 0, sky: 0.46, turn: -4, far: 1.1, fov: 4 },                 // level with the clouds: one red light in them
   { b: 11, sky: 0.33, turn: -16, far: 1.1, ease: 7 },
-  { b: 30, sky: 0.5, turn: -5, far: 1.05, fov: 4, ease: 6 },       // 1: they see each other, the sun straight behind
+  { b: 30, sky: 0.5, turn: -5, far: 1.05, tallFar: 1.5, fov: 4, ease: 6 },       // 1: they see each other, the sun straight behind
   { b: 40, sky: 0.34, turn: 17, far: 1.12, ease: 8 },              // the other side of the ridge: the bowl, the first shade in it
   { b: 57, sky: 0.3, turn: -12, far: 1.08, ease: 9 },
   { b: 70.5, sky: 0.54, turn: 2, far: 1.15, fov: 8, ease: 8 },     // 2: the last light, a thin comet, a moon; the place beside her is empty
@@ -59,13 +59,17 @@ export const VIEWS = [
   { b: 188, sky: 0.38, turn: 10, far: 1.05, ease: 9 },             // along the lake
   { b: 194.5, sky: 0.46, turn: 12, far: 0.78, ease: 5 },            // 4: she has fallen: down to her
   { b: 214, sky: 0.34, turn: 10, far: 1.08, ease: 12 },
+  { b: 222, sky: 0.36, turn: -26, far: 1.2, ease: 7 },              // from the water's side: the rock over her
   { b: 233, sky: 0.32, turn: -14, far: 1.12, ease: 10 },           // up with the others
   { b: 250, sky: 0.46, turn: -4, far: 1.1, fov: 6, ease: 9 },
   { b: 268, sky: 0.35, turn: 5, far: 1.14, fov: 4, ease: 9 },     // over the bridge
+  { b: 279, sky: 0.52, turn: 12, far: 0.9, line: 0.76, ease: 7 },    // low, along the rail
   { b: 295, sky: 0.28, turn: -8, far: 1.05, ease: 8 },             // the dark lane
   { b: 314, sky: 0.33, turn: 14, far: 1.08, ease: 10 },
   { b: 337, sky: 0.36, turn: -15, far: 1.12, ease: 9 },             // the long way up to the town hall
+  { b: 350, sky: 0.56, turn: -8, far: 1.0, line: 0.8, ease: 8 },     // from below, up the long way
   { b: 370, sky: 0.46, turn: -10, far: 1.12, ease: 12 },
   { b: 379, sky: 0.54, turn: 0, far: 1.2, fov: 6, ease: 9 },       // 5: and where it comes down
-  { b: 389, sky: 0.44, turn: 0, far: 1.12, fov: 4, ease: 7 },
+  { b: 387, sky: 0.38, turn: 17, far: 1.55, fov: 6, ease: 6 },     // 6: over the lake
+  { b: 397, sky: 0.44, turn: 0, far: 1.12, fov: 4, ease: 6 },
 ];
