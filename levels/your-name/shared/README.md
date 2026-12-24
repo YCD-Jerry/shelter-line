@@ -210,7 +210,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -221,6 +221,9 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
+- **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。
+  指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
+- **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍 · sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
 - **车里：** `sit`、`phone`、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
@@ -230,7 +233,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有 25 种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪、一起藏可以）。
-- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
+- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
