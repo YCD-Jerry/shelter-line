@@ -1,8 +1,7 @@
 // Where chapter 2 goes, in the beats of the chart (STORY.md). The places themselves stand in shared/places/; here is only
 // the order, the hour, and the red cord, which lies nowhere but on the way one has to go.
 import * as THREE from 'three';
-import { held, Kit, craft, box, PAINT as FLAT } from 'models/core.js';
-import { posAt, P } from 'engine/path.js';
+import { held } from 'models/core.js';
 import { light } from 'places/lights.js';
 import { home } from './p_home.js';
 import { town } from 'places/town.js';
@@ -13,8 +12,6 @@ import { cafe } from 'places/cafe.js';
 import { cafelogs } from 'places/cafelogs.js';
 import { person } from 'places/folk.js';
 import { shinjuku } from 'places/shinjuku.js';
-import { crater } from 'places/crater.js';
-import { bottle } from 'places/cave.js';
 import { station, PLATFORM } from 'places/station.js';
 // who they are, seen from behind, at the moment the days change over: he where the line turns blue, she where it turns red
 import { mitsuha, taki } from 'places/duo.js';
@@ -23,8 +20,7 @@ import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { place } from './place.js';
 import { door } from 'places/door.js';
-import { ribbon } from 'places/cord.js';
-import { smooth, wave } from 'places/land.js';
+import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
@@ -32,7 +28,7 @@ import { glass } from './glass.js';
 import { lastsky } from './lastsky.js';
 import { sew } from './sew.js';
 import { gym } from './gym.js';
-import { notes } from './notes.js';
+import { notes, NOTED } from './notes.js';
 import { shinjukuDay, dayKeys } from 'places/day.js';
 import { schoolroof } from 'places/schoolroof.js';
 import { way } from 'places/way.js';
@@ -73,9 +69,9 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], crossing, { early: 1 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.70, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
+  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.75, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
-  place('notes', T.NOTES, [[T.NOTES, ...PAPER]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
+  place('notes', T.NOTES, [[T.NOTES, ...NOTED]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
     // (upright the picture is narrow: smaller, and closer together)
     const she = mitsuha({ pose: 'phone', faces: ['shout', 'closed'] }), he = taki({ pose: 'phone', faces: ['shout', 'closed'] }), lay = held({ tall: null });

@@ -19,7 +19,7 @@ const P = typeof window === 'undefined' ? [] : await Promise.all(['heaps-a', 'he
 export const picture = (b, key, { tall = false, one = false } = {}) => once('cloudpicture ' + key, () => {      // (tall: it goes on up and down too; one: grey)
   let t; if (!b) { t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return t; }
   const k = LOOKCFG.phone ? 0.5 : 1, c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.drawImage(b, 0, 0, c.width, c.height);
-  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = tall ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (one) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; return t;
+  t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = tall ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (one) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.userData.whole = true; return t;      // (whole: smaller.js is not to halve it once more)
 });
 const tex = (i) => picture(P[i], i, { tall: i === 4, one: i === 4 });
 const U = { skHA: { value: null }, skHB: { value: null }, skOA: { value: null }, skOB: { value: null }, skIc: { value: null } };

@@ -7,7 +7,7 @@ import { exit } from 'places/exits.js';
 import { town } from 'places/town.js';
 import { flat } from './flat.js';
 import { packed } from './packed.js';
-import { offices } from './offices.js';
+import { offices, AVENUELIGHT } from './offices.js';
 import { blossom } from './blossom.js';
 import { concourse, MORNING } from './concourse.js';
 import { trains } from 'places/cars.js';
@@ -40,12 +40,12 @@ export const PLACES = [
   { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...CROWD]], *build(W) { yield* packed(W, -18.2, -1); } },
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
-  { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...glassy]], *build(W) { yield* offices(W, 28, 48); } },
+  { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.noon]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
   { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
-  { id: 'blossom', from: 112, early: true, keys: [[112, ...clear]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
+  { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [0.98, 0.89, 1.02], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...YARD], [157, ...YARD], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)

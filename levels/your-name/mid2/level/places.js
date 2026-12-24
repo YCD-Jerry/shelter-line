@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { once, canvasTex, tileTex, mesh, rng, held } from 'models/core.js';
 import { kumi, LOOM } from 'places/kumi.js';
 import { light } from 'places/lights.js';
-import { crowd } from 'places/folk.js';
+import { crowd, person } from 'places/folk.js';
+import { LIFE } from 'places/size.js';
 import { Wood, country, BROAD, CEDAR as CED } from 'places/grove.js';
 import { sugi, conifers } from 'places/conifers.js';
 import { sheet, wave, smooth, lerp, TAU } from 'places/land.js';
@@ -13,6 +14,8 @@ import { opening } from '../../mid2c/level/lake.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
+import { woodFloor } from 'models/woodfloor.js';
+import { fern, undergrowth } from 'models/undergrowth.js';
 import { rockFinish } from 'models/rocks.js';
 import { maple, farMaple, softBough, falling } from 'models/maple.js';
 import { wake, MORNING } from './wake.js';
@@ -63,14 +66,21 @@ function rope(R, y, tilt = 0.04) {
 }
 function* cedars(W) {
   const r = rng(71), X = CEDAR.x, Z = CEDAR.z, H = (x, z) => 0.5 * (wave(x, z, 0.09, 2) - 0.5) * smooth((Math.abs(x - X) - 2) / 6) - 0.02;
-  sheet(W, { x0: X - 46, z0: Z - 74, w: 150, d: 148, step: 1.5, h: H, tone: (x, z, c) => c.set(0x4a4030).lerp(new THREE.Color(0x5c6a34), 0.75 * wave(x, z, 0.23, 5)).lerp(new THREE.Color(0x6e5038), 0.5 * smooth(1.6 - Math.abs(x - X) / 2.4)), mat: swardMat('', true), name: 'needles and moss' }); yield;
+  // moss, fallen twigs, two trodden ways: theirs, and behind it the line's
+  const way = (x) => Math.max(smooth(1.5 - Math.abs(x - X + 6.4) / 0.9), smooth(1.7 - Math.abs(x - X) / 1.4)), OLD = [[-18.6, -2.7, 1.12], [-13.6, 9.0, 1.05]], foot = (x, z) => Math.min(...OLD.map(([u, v, g]) => Math.hypot(x - X - u, z - Z - v) - g));
+  woodFloor(W, { x0: X - 46, z0: Z - 74, w: 150, d: 148, step: 1.5, h: H, litter: (x, z) => 0.05 + 0.6 * wave(x, z, 0.19, 5), moss: (x, z) => 0.55 + 0.45 * wave(x, z, 0.13, 9), path: (x, z) => 0.8 * way(x), light: (x, z) => 1 - 0.5 * smooth(1 - foot(x, z) / 1.2), size: LIFE, roof: 0.35, name: 'needles and moss' }); yield;
+  { const F = [], q = rng(93), beds = Array.from({ length: 74 }, () => [-24 + 40 * q(), -16 + 36 * q(), 1.2 + 2.6 * q()]), open = (u, v) => Math.abs(u + 6.0) > 2.8 && Math.abs(u) > 2.2 && foot(X + u, Z + v) > 0.7 && (u > -20 || Math.abs(v + 1) > 2.2) && u > -25.5;
+    for (const [u0, v0, R] of beds) for (let k = 0; k < 7; k++) { const a = q() * TAU, d = R * Math.sqrt(q()), u = u0 + d * Math.cos(a), v = v0 + d * Math.sin(a) * 1.3, z = 0.55 + 0.6 * q() - 0.18 * d / R; if (!open(u, v) || F.some(f => Math.hypot(f[0] - X - u, f[2] - Z - v) < 0.75)) continue; F.push([X + u, H(X + u, Z + v) - 0.03, Z + v, q() * TAU, z * LIFE, Math.floor(q() * 3)]); }
+    undergrowth(W, ['lacy', 'sword', 'crown'].map((kind, i) => fern({ seed: i + 1, kind, hue: 0.16, shade: 0.5 })), F, { shadow: true }); yield; }
   // the two old ones
   for (const [i, [u, v, girth, seed]] of [[-18.6, -2.7, 1.12, 5], [-13.6, 9.0, 1.05, 8]].entries()) { const o = sugi({ seed, height: 38, bole: 0.27, girth, wide: 5.2, rich: 1.1 }); W.add(o, X + u, Z + v, { y: H(X + u, Z + v) - 0.1 }); W.add(rope(girth * 0.99, 0, i ? -0.05 : 0.05), X + u, Z + v, { y: 3.5 - 0.25 * i }); } yield;
   // the wood
   const near = [[], [], []], far = [], D = new Wood(90, 26); for (let i = 0; i < 620; i++) { const u = -12 + 100 * r() ** 0.8, v = (r() - 0.5) * (46 + (u + 28) * 1.7); if (Math.abs(u) < 3.4 || u < -4 && Math.abs(v - 3) < 12) continue; const x = X + u, z = Z + v; if ([...near.flat(), ...far].some(p => Math.hypot(p[0] - x, p[2] - z) < 3.5 + u * 0.012)) continue; if (u < 34) near[i % 3].push([x, H(x, z) - 0.1, z, r() * 6, 0.85 + 0.35 * r()]); else far.push([x, 0, z]); }
   for (const [i, L] of near.entries()) { conifers(W, sugi({ seed: 21 + i, height: 27, bole: 0.40, girth: 0.52, wide: 3.1 }), L, { hard: false }); yield; } const air = country(W, { floor: -2, clear: 24, reach: 95, most: 0.92, deep: 6, shade: 0.1 }); for (const [x, , z] of far) D.add(CED + Math.floor(r() * 4), x, H(x, z) - 0.5, z, 26 + 6 * r(), [0x2f6a58, 0x387866, 0x2a5e54][Math.floor(r() * 3)], { sun: 0.6, sky: 0.9, turn: r(), seed: r() }); W.add(D.group(air, { name: 'cedars behind' }), 0, 0); yield;
   { const o = shafts([[X - 4, Z - 12, 3.0, 60], [X + 8, Z - 1, 2.0, 60], [X - 9, Z + 5, 1.6, 60], [X + 3, Z + 15, 2.6, 60]], { colour: 0xd8fff0, op: 0.30, lean: [0.1, 0.75] }); W.add(o, 0, 0, { y: -3 }); }
-  crowd(W, [[...at(15.2, 1.6, 1.2), 0, 1, 0, { who: 'schoolF', hair: 'cord', pose: 'walk', trim: 0xd23a26 }], [...at(15.2, 1.9, -1.4), 0, 1, 0, { who: 'kidF', hair: 'tail', pose: 'walk', a: 0xd86a3a }]], { seed: 5 }); yield;
+  // (she carries her grandmother; the little one comes after)
+  crowd(W, [[...at(15.2, -6.5, 1.6), 0, 1, 0, { who: 'schoolF', hair: 'cord', trim: 0xd23a26, with: { who: 'oldF', a: 0xb8a0b4, b: 0x6c6478 }, how: 'back', side: 1 }]], { seed: 5 });
+  { const o = person({ who: 'kidF', hair: 'tail', pose: 'walk', a: 0xd86a3a, seed: 5 }), y = (z) => H(X - 5.8, z); o.scale.setScalar(LIFE); W.add(o, X - 5.8, Z); W.each((b) => { o.position.z = Z - 2.9 + 1.0 * (b - 12) + 0.35 * Math.sin((b - 12) * 0.8); o.position.y = y(o.position.z); }); } yield;
 }
 
 // ---- cords, side by side, each braided its own way, and the light they run into

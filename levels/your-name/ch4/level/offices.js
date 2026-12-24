@@ -1,35 +1,26 @@
-// Looking for work: a street of glass. One wall of panes runs the whole length of it, the sky in the upper floors, and behind
-// the lowest one the same street once more, dimmer: he walks there too. Everybody wears the same black suit and comes the
-// other way. Every tap sends off another application: a white sheet flies up along the glass, turns over, and comes back.
+// Looking for work. He is grown up now and wears a suit; so does everybody else, and they all come the other way. The street is the real one at the foot of
+// the towers in the west of Shinjuku (shared/places/avenue.js): one wall of glass runs along it with the winter sky in it, and in that glass he runs too,
+// step for step with the line, one among many. Every tap sends off another application: a white sheet flies up along the glass, turns over, and comes back.
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, held, tween, once, rng, METAL, PAINT as FLAT } from 'models/core.js';
-import { makeTree } from 'models/plants.js';
-import { groundMat } from 'engine/ground.js';
-import { corners, ring, PI, TAU } from 'places/land.js';
-import { frame } from 'places/tokyoparts.js';
-import { PAVING, towers, glassMat } from 'places/city.js';
-import { crowd } from 'places/folk.js';
+import { Kit, mesh, box, held, tween, once, canvasTex, PAINT as FLAT } from 'models/core.js';
+import { corners, PI } from 'places/land.js';
+import { avenue } from 'places/avenue.js';
 import { taki } from 'places/duo.js';
-import { way } from 'places/way.js';
+export { AVENUELIGHT } from 'places/avenue.js';
+
+const { sin, cos, min, max, hypot } = Math, FONT = '"Noto Serif CJK JP", "Hiragino Mincho ProN", "Yu Mincho", serif';
+// the letter they all send back: thanks for the application, a few lines, a red seal
+const LETTER = () => once('the letter that comes back', () => canvasTex(512, 720, (g, w, h) => { g.fillStyle = '#fdfdfb'; g.fillRect(0, 0, w, h); g.fillStyle = '#23262b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 46px ${FONT}`; g.fillText('選考結果のご通知', w / 2, 146); g.fillStyle = '#6d737c'; for (let i = 0; i < 2; i++) g.fillRect(w - 214 + i * 30, 52 + i * 20, 160 - i * 30, 7); g.fillRect(52, 78, 170, 9); g.fillStyle = '#7d838c'; for (let i = 0; i < 11; i++) g.fillRect(52, 220 + i * 32, i === 3 || i === 7 || i === 10 ? 230 : 408, 9); g.fillRect(w - 250, 610, 150, 9); g.fillRect(w - 250, 634, 118, 9); g.strokeStyle = 'rgba(206,48,38,.86)'; g.lineWidth = 6; g.strokeRect(w - 112, 590, 62, 62); g.lineWidth = 5; for (const [a, b, c, d] of [[-98, 606, -66, 606], [-82, 600, -82, 640], [-100, 622, -62, 622], [-98, 638, -68, 638]]) { g.beginPath(); g.moveTo(w + a, b); g.lineTo(w + c, d); g.stroke(); } }));
+const SHEET = () => once('sheet of paper', () => { const g = new THREE.PlaneGeometry(1.42, 2.0, 5, 7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, 0.16 * sin(y * 1.7 + 0.4) + 0.10 * sin(x * 2.6 + y * 0.9)); } g.computeVertexNormals(); return g; });
+const PAPER = () => once('paper', () => new THREE.MeshStandardMaterial({ map: LETTER(), roughness: 0.85, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: LETTER(), emissiveIntensity: 0.10 }));
 
 export function* offices(W, B0, B1, { seed = 11 } = {}) {
-  const r = rng(seed), F = frame(W, B0, B1, { room: 3, least: 7 }), { at, put, len, RY, left, right } = F; let FAR = 0, NEAR = 0; for (let u = -60; u < len + 60; u += 3) { FAR = Math.max(FAR, right(u)); NEAR = Math.max(NEAR, left(u)); }
-  const WALL = FAR + 6.5, A = -110, Z = len + 130, LONG = Z - A, MID = (A + Z) / 2, H = 54, LOW = 7.4;
-  const flat = (u, s, w, l, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, l).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); }, pave = groundMat(PAVING, { colour: 0xb4b9be, name: 'office paving' }); flat(MID, (WALL - 90) / 2, WALL + 90, LONG, 0, pave, 'pavement'); way(W, B0, B1, { kind: 'city', y: 0.03 });
-  // the wall of glass: upper floors that hold the sky; at the foot a pane one can look through
-  const g = new THREE.Group(), k = new Kit(4); g.name = 'the glass'; g.add(mesh(new THREE.BoxGeometry(LONG, H - LOW, 20), glassMat(0x3f6484, 0.9), 0, LOW + (H - LOW) / 2, -10.2, false)); for (let y = LOW; y <= H; y += 5.2) k.add(box(LONG, 0.24, 0.3, 0.02), 0xcfd8de, METAL, 0, y, 0.02); k.add(box(LONG, 0.8, 1.5, 0.03), 0xdfe5e8, METAL, 0, LOW - 0.1, 0.4);
-  for (let x = -LONG / 2; x <= LONG / 2; x += 4.6) { k.add(box(0.14, H, 0.24, 0.02), 0xc2ccd4, METAL, x, H / 2, 0.02); } g.add(craft(k.geo(0)));
-  { const f = mesh(new THREE.PlaneGeometry(LONG, 26).rotateX(-PI / 2), groundMat(PAVING, { colour: 0x7f8c98, name: 'the floor in the glass' }), 0, 0.02, -13, false), b = mesh(new THREE.PlaneGeometry(LONG, LOW), new THREE.MeshBasicMaterial({ color: 0x9db4c6 }), 0, LOW / 2, -19, false), p = mesh(new THREE.PlaneGeometry(LONG, LOW), new THREE.MeshBasicMaterial({ color: 0x5c7c98, transparent: true, opacity: 0.42, depthWrite: false }), 0, LOW / 2, 0.0, false); f.name = 'the floor in the glass'; b.name = 'behind the glass'; p.name = 'the lowest pane'; g.add(f, b, p); } put(g, MID, WALL, 0, PI / 2); yield;
-  // the other side of the street and its end: more of them, pale and dark by turns
-  const T = [], own = []; for (let u = A; u < Z; u += 26) { const q = at(u, -NEAR - 34 - r() * 8); T.push([q.x, q.z, 22, 20, 40 + r() * 36, RY]); } for (let i = 0; i < 26; i++) { const q = at(Z + 10 + r() * 150, (r() - 0.62) * 170); T.push([q.x, q.z, 18 + r() * 12, 18 + r() * 8, 46 + r() * 70, RY]); } [[WALL + 26, 96], [-6, 118], [-34, 84]].forEach(([s, h], i) => { const q = at(Z + 34 + i * 26, s); own.push([q.x, 0, q.z, 26, h, 24, RY, [0x59636f, 0xdcd8ce, 0xb9c8d6][i], 5 + i, 0]); }); towers(W, T, { lit: 0.06, seed, shadow: false, name: 'offices' }); towers(W, [], { list: own, lit: 0.06, seed: 2, shadow: false, name: 'offices at the end' });
-  { const L = []; for (let u = -44; u < len + 90; u += 15) { const s = -NEAR - 2.5, q = at(u, s); if (W.gap(q.x, q.z) > 2.6 && W.clear(q.x, q.z, { hw: 2, H: 7, low: 2.4 })) L.push([q.x, 0, q.z, r() * TAU, 0.95]); } W.many(makeTree({ seed: 4, height: 6.6, leaf: 0x6f9a58, far: true }), L); } yield;
-  // everybody else: black suit, white shirt, a black bag, all of them against him; and the same people again in the glass
-  { const L = [], M = [], who = (u, s) => { const q = at(u, s); if (W.gap(q.x, q.z) < 2.0 || L.some((f) => Math.hypot(f[0] - q.x, f[1] - q.z) < 1.5)) return; const man = r() < 0.6, own = { who: man ? 'officeM' : 'officeF', a: man ? 0x34363f : 0x3a3a44, b: man ? 0x2f4468 : 0, print: 0, pose: 'walk', ph: r() }, size = 0.84 + r() * 0.08; L.push([q.x, q.z, RY + PI, 0.8, size, own]); if (s > 2) { const m = at(u, 2 * WALL - s); M.push([m.x, m.z, RY + PI, 0.8, size, own]); } };
-    for (let i = 0; i < 260 && L.length < 74; i++) { const u = -16 + r() * (len + 74), e = r() < 0.72 ? 1 : -1; who(u, e > 0 ? right(u) + 0.6 + r() * (WALL - right(u) - 1.6) : -left(u) - 0.8 - r() * 5); } crowd(W, L, { seed, wear: 'office' }); crowd(W, M.slice(0, 40), { seed: seed + 1, wear: 'office', fine: 0 }); }
-  // and he in the glass, step for step with the line
-  { const him = taki({ look: 'suit', pose: 'run' }); him.scale.setScalar(2.1); him.name = 'himself in the glass'; him.traverse((o) => { if (o.isMesh) o.castShadow = false; }); put(him, 0, WALL + 5); const o = at(0, 0); W.each((b, dt, t, h) => { const u = (h.x - o.x) * Math.sin(RY) + (h.z - o.z) * Math.cos(RY), q = at(u, WALL + 4.2); him.position.set(q.x, 0, q.z); him.visible = b > B0 - 1 && b < B1 + 1; him.userData.step?.(b * 1.5); }); } yield;
-  // the sheets: ten of them, one after the other
-  const sheets = Array.from({ length: 10 }, () => { const o = mesh(once('cv', () => { const G = new Kit(1); G.add(box(1.5, 2.05, 0.03, 0.01), 0xffffff, FLAT, 0, 0, 0); G.add(box(0.36, 0.46, 0.02, 0.005), 0x7c8fa4, FLAT, 0.42, 0.62, 0.02); for (let i = 0; i < 7; i++) G.add(box(i < 2 ? 0.6 : 1.15, 0.05, 0.02, 0.005), 0x8b949e, FLAT, i < 2 ? -0.3 : 0, 0.72 - i * 0.2, 0.02); return G.geo(0); }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.15 }), 0, 0, 0, false); o.name = 'an application'; o.visible = false; const G = new THREE.Group(); G.add(o); put(G, len / 2, 0); return held({ g: G, o, on: false }); });
-  corners(B0 + 0.3, B1).forEach((q, i) => { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffffff, power: 0.7, y: 0.05 }), s = sheets[i % 10], p = q.ahead(1.5), side = 0.6 + (i * 37 % 10) / 14; W.onTap(q.beat, () => { o.go(); s.o.visible = true; tween(3.0, (t) => { const up = Math.sin(Math.min(1, t * 1.15) * PI), f = t * 7; s.g.position.set(p.x + Math.sin(RY) * f - Math.cos(RY) * side * 8 * up, 0.4 + 10.5 * up, p.z + Math.cos(RY) * f + Math.sin(RY) * side * 8 * up); s.o.rotation.set(Math.sin(t * 8 + i) * 0.7, RY - PI / 2 + t * 5, 0.4 * Math.sin(t * 6)); if (t >= 1) s.o.visible = false; }); }); });
-  return { at, len, WALL };
+  const F = yield* avenue(W, B0, B1, { seed }), { at, put, len, RY, WALL, glass } = F;
+  // he in the glass, and nowhere else
+  { const him = taki({ look: 'suit', pose: 'run' }), o = at(0, 0); him.scale.setScalar(2.1); him.name = 'himself in the glass'; him.traverse((q) => { if (q.isMesh) q.castShadow = false; }); put(him, 0, WALL - 3.4, 0, 0, { solid: false }); glass.only(him); W.each((b, dt, t, h) => { const u = (h.x - o.x) * sin(RY) + (h.z - o.z) * cos(RY), q = at(u + 2.5, WALL - 4.9); him.position.set(q.x, 0, q.z); him.userData.step?.(b * 1.5); }); } yield;
+  // the sheets: one flies up along the glass at every tap, turns over up there and comes down again further on; two small gusts of others go with it
+  const pool = Array.from({ length: 16 }, () => { const o = mesh(SHEET(), PAPER(), 0, 0, 0), G = new THREE.Group(); o.name = 'an application'; o.visible = false; G.add(o); put(G, len / 2, 0, 0, 0, { solid: false }); glass.show(G); return held({ G, o, n: 0 }); });
+  const fly = (s, u0, s0, T, high, out, on, spin, k) => { const n = ++s.n; s.o.visible = true; s.o.scale.setScalar(k); tween(T, (t) => { if (s.n !== n) return; const up = sin(min(1, t * 1.06) * PI) ** 0.85, q = at(u0 + on * t * (1.25 - 0.25 * t), s0 + out * up); s.G.position.set(q.x, 0.55 + high * up, q.z); s.o.rotation.set(sin(t * 7 + spin) * 0.8 - 0.3, RY + PI - 0.5 + spin * 0.6 + t * 4.2, 0.5 * sin(t * 5.3 + spin * 2)); s.o.scale.setScalar(k * min(1, (1 - t) * 9)); if (t >= 1) s.o.visible = false; }); };
+  corners(B0 + 0.3, B1).forEach((q, i) => { const p = q.ahead(1.5), o = at(0, 0), u = (p.x - o.x) * sin(RY) + (p.z - o.z) * cos(RY), j = i * 37 % 10 / 10; const e = max(...[0, 4, 8, 12, 16].map((v) => F.right(u + v))) + 1.6; W.onTap(q.beat, () => { fly(pool[i * 2 % 16], u, e, 3.1, 8.5 + 3.5 * j, min(WALL - 5 - e, 4.5 + 4 * j), 19 + 6 * j, i * 1.3, 1.05); if (i % 2) fly(pool[(i * 2 + 1) % 16], u + 3, e + 1, 2.7, 5.5 + 3 * (1 - j), min(WALL - 6 - e, 4 + 5 * (1 - j)), 16, i * 2.1 + 1, 0.9); }); });
+  return F;
 }
