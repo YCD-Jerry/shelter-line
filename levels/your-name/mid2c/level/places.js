@@ -63,11 +63,11 @@ function writing(W, H) {
 }
 
 // in the wood the camera goes along the left of the way: no stone lantern so near to it that one sees only a corner of its roof
-const off = (W, n, name, l) => { const p = new THREE.Vector3(); for (const o of W.root.children.slice(n)) { let is = name.test(o.name); o.traverse(q => { is ||= name.test(q.name); }); if (!is) continue; p.setFromMatrixPosition(o.matrixWorld); const q = posAt(max(0, min(T.rim, ((p.x + p.z) - (posAt(0).x + posAt(0).z)) / 5.82))); if (S2 * ((p.x - q.x) - (p.z - q.z)) < l) o.visible = false; } };
+const off = (W, n, name, l) => { const p = new THREE.Vector3(); for (const o of W.root.children.slice(n)) { let is = name.test(o.name); o.traverse(q => { is ||= name.test(q.name); }); if (!is) continue; p.setFromMatrixPosition(o.matrixWorld); const q = posAt(max(0, min(T.rim, ((p.x + p.z) - (posAt(0).x + posAt(0).z)) / 5.82))); if (Math.SQRT1_2 * ((p.x - q.x) - (p.z - q.z)) < l) o.visible = false; } };
 
 export const PLACES = [
   { id: 'wood', from: 0, keys: [[0, ...WOOD]], *build(W) {
-    const n = W.root.children.length, S = yield* forest(W, -1, T.rim + 1, { seed: 4, town: false }); lean(W.root.children.slice(n), S.H); fernFloor(W, S, -2, T.rim + 1, { n: 50, to: 26, sides: [-1], dim: 0xc8d0bc }); off(W, n, /antern/, -4.5); yield;
+    const n = W.root.children.length, S = yield* forest(W, -1, T.rim + 1, { seed: 4, town: false }); lean(W.root.children.slice(n), S.H); fernFloor(W, S, -2, T.rim + 1, { n: 50, to: 26, sides: [-1] }); off(W, n, /antern/, -4.5); yield;
     const o = mitsuha({ look: 'night', pose: 'run' }); o.scale.setScalar(K); W.add(o, 0, 0); W.each((b) => { o.visible = b < T.rim; const p = posAt(max(0, b)), q = posAt(b + 0.8), r = posAt(max(0, b - 0.8)), x = (p.x + q.x + r.x) / 3 + 1.1, z = (p.z + q.z + r.z) / 3 - 1.1; o.position.set(x, S?.H ? S.H(x, z) : 0, z); o.rotation.y = AHEAD; o.userData.step(b * 6); });
   } },
   { id: 'rim', from: T.rim, keys: [[T.rim, ...GOLDEN], [T.cloud, ...GOLDEN], [T.swap + 1.6, ...AFTER], [T.up, ...AFTER], [T.hands, ...DUSK], [T.dark, ...DUSK], [T.dark + 0.35, ...NIGHT], [T.last - 0.1, ...NIGHT], [T.last, ...EMBER]], *build(W) {

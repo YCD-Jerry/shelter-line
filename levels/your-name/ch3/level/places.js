@@ -8,10 +8,11 @@ import { town } from 'places/town.js';
 import { rim } from 'places/rim.js';
 import { forest } from 'places/forest.js';
 import { lean } from 'places/lean.js';
+import { fernFloor } from 'places/fern.js';
 import { moon } from 'places/comet.js';
 import { fall } from 'places/fall.js';
 import { way } from 'places/way.js';
-import { midline, rng, smooth, clamp } from 'places/land.js';
+import { midline, rng, smooth, clamp, K } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { feast } from './feast.js';
 import { lakeroad } from './road.js';
@@ -103,12 +104,15 @@ function fallen(W, b0, b1) {
   for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) { m.userData.hangs = 'on the rail'; m.castShadow = false; }
 }
 
+// forest.js measures the way in steps from where it begins: the same by this song's beats
+const inBeats = (L, b0) => ({ mid: (b) => L.mid((b - b0) / K), bank: (b, r) => L.bank((b - b0) / K, r), loc: (x, z) => { const q = L.loc(x, z); return { ...q, b: b0 + q.b * K }; }, off: L.off });
+
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [44, ...VIOLET], [60, ...FIRST], [77, ...FIRST]],
     *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 });
       night(W, COMET); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 8, ...BLUE]],
-    *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); lean(W.root.children.slice(n), S.H); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
+    *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15 }); runs(W, S.L, 86, 108, { r: 6.4, back: -1, gain: 4.5, H: S.H }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, at: { round: -45 } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],

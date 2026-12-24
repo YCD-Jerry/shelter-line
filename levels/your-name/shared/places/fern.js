@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { once } from '../models/core.js';
 import { rng, TAU, lerp } from './land.js';
-const DEEP = new THREE.Color(0x2f5a34), YOUNG = new THREE.Color(0x639a40);
+const DEEP = new THREE.Color(0x3a6e3c), YOUNG = new THREE.Color(0x74b04a);
 const fernGeo = (seed) => once('fern' + seed, () => {
   const r = rng(700 + seed), P = [], C = [], N = [], I = [], c = new THREE.Color(), n = 7 + seed % 2, up = new THREE.Vector3();
   const put = (p, k, m) => { P.push(p.x, p.y, p.z); C.push(k.r, k.g, k.b); N.push(m.x, m.y, m.z); return P.length / 3 - 1; };
@@ -21,7 +21,7 @@ const fernGeo = (seed) => once('fern' + seed, () => {
 });
 const stuff = () => once('fern stuff', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, defines: { LOOK_GROUND: '' } }));      // (no light along the edges: every leaflet is one)
 export function ferns(W, list, { dim = 0xffffff, name = 'ferns', shadow = false } = {}) {
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), D = new THREE.Color(dim);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), y = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), D = new THREE.Color(dim).multiplyScalar(1.45);
   for (const s of [0, 1]) { const L = list.filter((_, i) => i % 2 === s); if (!L.length) continue; const im = new THREE.InstancedMesh(fernGeo(s), stuff(), L.length); L.forEach(([x, h, z, a, k], i) => { im.setMatrixAt(i, m.compose(new THREE.Vector3(x, h, z), q.setFromAxisAngle(y, a), new THREE.Vector3(k, k * (0.85 + 0.3 * ((i * 7) % 10) / 10), k))); im.setColorAt(i, c.copy(D).multiplyScalar(lerp(0.75, 1.15, ((i * 13) % 17) / 17))); }); im.name = name; im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); }
 }
 // the floor between the trunks of forest.js: in drifts, thickest at the edge of the light, none on the way
