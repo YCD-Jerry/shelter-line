@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { held, known, tick, stopTweens, clamp, lerp, smooth, canvasTex } from 'models/core.js';
 import { P, MPB, SPB, START, END, LINE_W, posAt, lineAt, yAt, distToPath, beatNear } from './path.js';
 import { focusAt, heroPose, poseAt } from './camera.js';
-import { lookScene, lookUpdate, setFinishes, finish } from './look.js';
+import { LOOKCFG, lookScene, lookUpdate, setFinishes, finish } from './look.js';
 import { Gems, Crowns, Pickups } from './pickups.js';
 import { Signs } from './signs.js';
 import { FilmSky, film } from './skies.js';
@@ -28,7 +28,7 @@ export class World {
     this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
     this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0]; Object.defineProperty(this, 'solids', { value: new Solids() });      // (hidden from rewind.js: it never changes in play)
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : LOOKCFG.big ? 4096 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
     c.left = c.bottom = -30; c.right = c.top = 30; c.near = 1; c.far = 110;
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); this.root.add(this.sun, this.sun.target, this.hemi);
     scene.fog = new THREE.Fog(0xffffff, 30, 95); scene.background = new THREE.Color();
