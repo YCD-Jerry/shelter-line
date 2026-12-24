@@ -21,8 +21,8 @@ const glassT = () => once('glassT', () => canvasTex(512, 256, (g) => { const r =
     if (n === 2) fold(x, 128); else { fold(x, wd); fold(x + 128 - wd, wd); if (n === 1) { g.fillStyle = 'rgba(255,206,130,.55)'; g.fillRect(x + wd, 60, 128 - 2 * wd, 196); } }
     g.fillStyle = 'rgba(226,240,255,.20)'; g.beginPath(); const s = 20 + r() * 40; g.moveTo(x + s, 0); g.lineTo(x + s + 44, 0); g.lineTo(x + s - 40, 256); g.lineTo(x + s - 84, 256); g.fill(); g.beginPath(); g.moveTo(x + s + 54, 0); g.lineTo(x + s + 64, 0); g.lineTo(x + s - 20, 256); g.lineTo(x + s - 30, 256); g.fill(); g.restore(); } }));
 const HUES = [      // walls above, below, roof, wood and trim; the kinds of the two walls
-  [0xf0e8d8, 0x7a5a44, 0x66707e, 0xe6dfd2, 'render', 'boards'], [0xe6e6e2, 0xbfd0d4, 0x4e5866, 0xf6f2ea, 'siding', 'siding'], [0xf4ead6, 0xa87c58, 0x9a5f48, 0xeae0d0, 'render', 'boards'],
-  [0xdcd6cc, 0x6a5346, 0x5f6c7a, 0xeee8dc, 'siding', 'boards'], [0xf8f2e8, 0xc2b49e, 0x6e5a50, 0xe2d8c8, 'render', 'siding'], [0xead8c0, 0xe0ddd4, 0x4a6470, 0xf2eadc, 'siding', 'render'] ];
+  [0xf4ead4, 0x9a7458, 0x55626f, 0x7c5c44, 'render', 'boards'], [0xb08a6a, 0x8a6a52, 0x4a5562, 0x6a4e3a, 'boards', 'boards'], [0xf6ecd8, 0xb08058, 0x9a5c42, 0xe6d8c2, 'render', 'boards'],
+  [0xdfd6c4, 0x8c6c54, 0x5c6a78, 0x74563f, 'render', 'boards'], [0xc8b69a, 0xa07c5e, 0x6a5148, 0x86684c, 'siding', 'boards'], [0xf0e2c8, 0x9c785c, 0x47606c, 0x7a5a42, 'render', 'boards'] ];
 const BX = new THREE.BoxGeometry(1, 1, 1);
 const mbox = (w, h, d, S = 1.4) => { const g = BX.clone(), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i) * w, y = p.getY(i) * h, z = p.getZ(i) * d; p.setXYZ(i, x, y, z); Math.abs(n.getY(i)) > 0.5 ? u.setXY(i, x / S, z / S) : u.setXY(i, (Math.abs(n.getX(i)) > 0.5 ? z : x) / S, y / S); } return g; };
 // a hip roof W x D at the eaves, h high: its tiles run down every face; caps on the ridge and hips
@@ -36,7 +36,7 @@ function hip(W, D, h, top) {
   return [[g, top], ...caps.map(([c, m]) => [c, top.clone().multiply(m)])];
 }
 function houseBuild(r, W, D, two, style) {      // its front faces +z
-  const g = new THREE.Group(), [cw, cl, cr, ct, kw, kl] = HUES[style ?? Math.floor(r() * HUES.length)], lower = r() < 0.55, H1 = 2.9, H2 = two ? 2.7 : 0, L = {};
+  const g = new THREE.Group(), [cw, cl, cr, ct, kw, kl] = HUES[style ?? Math.floor(r() * HUES.length)], lower = r() < 0.92, H1 = 2.9, H2 = two ? 2.7 : 0, L = {};
   const put = (k, geo, x, y, z, rx = 0, ry = 0, rz = 0) => (L[k] = L[k] || []).push([geo, at(x, y, z, rx, ry, rz)]), box = (k, w, h, d, x, y, z) => put(k, mbox(w, h, d), x, y + h / 2, z);
   box('foot', W + 0.08, 0.36, D + 0.08, 0, 0, 0); box(lower ? 'low' : 'wall', W, H1, D, 0, 0.35, 0); if (lower) box('trim', W + 0.05, 0.12, D + 0.05, 0, 0.35 + H1 - 0.55, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box('trim', 0.12, H1, 0.12, sx * W / 2, 0.35, sz * D / 2);
   let top = 0.35 + H1; const W2 = two ? W - 0.5 : W, D2 = two ? D - 0.6 : D, z2 = two ? -0.15 : 0;
