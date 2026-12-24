@@ -46,6 +46,10 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk'`，`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边坑底。时刻跟着光走：gold、twilight、afterglow、festival，雨天用 mist。多长都行 |
 | `comet.js` `comet`、`drown` | `come, split, hit, gone, head` | 彗星划过、裂开、落下；`drown` 是白光吞掉一切（还没检查完） |
+| `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | 三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
+| `forest.js` `forest` | `seed`，`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
+| `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
+| `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
 光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
