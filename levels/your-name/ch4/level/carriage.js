@@ -20,6 +20,8 @@ export const RIDE = [{ ...M, con: 1.26, exposure: 1.03, sat: 1.04, bloom: 0.36, 
 
 // before that, seen from above: the sun still low, it comes through the panes and lies in long warm squares on both floors
 export const YARD = [{ ...RIDE[0], exposure: 1.06, con: 1.30, sun: { colour: 0xffe6b8, k: 4.9, x: 26, z: -15, y: 15 }, sky: 0xaebbe6, ground: 0xa08a70, hemi: 0.80, air: 0xf0e4c4 }, { ...RIDE[1], leak: 0.14, leakC: 0xffe9b0 }];
+// the same morning before it has any warmth: the crowded train at the beginning of the chapter. Grey, and only the way and the line have a colour
+export const CROWD = [{ ...RIDE[0], exposure: 1.02, con: 1.24, sat: 0.92, sun: { colour: 0xf4efe6, k: 3.9, x: 26, z: -15, y: 21 }, sky: 0xb6c2d6, ground: 0x8c8a88, hemi: 0.92, air: 0xd2dae2, top: 0x8fa6c0, fog: [60, 360], film: { ...RIDE[0].film, zen: 0x6f8db0, mid: 0xa6bacd, hor: 0xdfe4e6, lit: 0xf2f3f2, sh: 0xa3aec0, sunC: 0xfff4e2, sunE: 0.3, cum: 0.3, high: 0.6, flare: 0 } }, { ...RIDE[1], shade: [0.93, 0.95, 1.05], shadeK: 0.7, leak: 0 }];
 
 // x: the middle of their pane, top and foot: its upper and lower edge     back: whoever is seen from behind: x, the top of the head, where 1.7 m further down lies, how far from the lens, turned by
 const SHOT = { wide: { x: 0.415, top: -0.012, foot: 0.562, back: { x: 0.905, head: 0.17, foot: 1.95, far: 7.5, turn: 0.50 } }, tall: { x: 0.37, top: 0.065, foot: 0.525, back: { x: 1.07, head: 0.41, foot: 1.42, far: 12, turn: 0.45 } } };
