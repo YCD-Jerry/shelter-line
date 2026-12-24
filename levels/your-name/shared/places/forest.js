@@ -16,9 +16,12 @@ import { motes } from './air.js';
 import { way } from './way.js';
 
 // a cedar as one meets it: a trunk like a column, bark in long strips, feet of roots; its crown is up in the dark
-const trunk = (k) => { const H = 25, R = 0.62 + 0.12 * k, g = new THREE.CylinderGeometry(1, 1, H, 26, 14, true).translate(0, H / 2 - 0.4, 0), p = g.attributes.position, c = new THREE.Color(), col = [], r = rng(k * 9), ph = r() * 6;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), foot = Math.exp(-Math.max(0, y + 0.4) / 1.1), strip = Math.sin(a * 13 + 0.7 * Math.sin(y * 0.35 + ph)), q = R * (1 - 0.38 * y / H) * (1 + 0.05 * strip + foot * (0.55 + 0.55 * Math.cos(a * 5 + ph))); p.setX(i, Math.cos(a) * q); p.setZ(i, Math.sin(a) * q); c.set(0x8a6650).lerp(new THREE.Color(0x5a4034), 0.5 - 0.5 * strip).lerp(new THREE.Color(0x55684a), 0.7 * smooth((1.6 - y) / 2)); col.push(c.r, c.g, c.b); }
+const trunk = (k) => { const H = 25, R = 0.62 + 0.12 * k, g = new THREE.CylinderGeometry(1, 1, H, 30, 18, true).translate(0, H / 2 - 0.4, 0), p = g.attributes.position, c = new THREE.Color(), col = [], r = rng(k * 9), ph = r() * 6;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), foot = Math.exp(-Math.max(0, y + 0.4) / 1.1), strip = 0.55 * Math.sin(a * 9 + 1.4 * Math.sin(y * 0.42 + ph)) + 0.45 * Math.sin(a * 21 + 2.2 * Math.sin(y * 0.8 + ph * 2)), q = R * (1 - 0.38 * y / H) * (1 + 0.03 * strip + foot * (0.55 + 0.55 * Math.cos(a * 5 + ph))); p.setX(i, Math.cos(a) * q); p.setZ(i, Math.sin(a) * q); c.set(0x8a6650).lerp(new THREE.Color(0x5a4034), 0.5 - 0.5 * strip).lerp(new THREE.Color(0x55684a), 0.7 * smooth((1.6 - y) / 2)); col.push(c.r, c.g, c.b); }
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const o = mesh(g, once('cedarbark', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }))); o.name = 'cedar trunk'; return o; };
+
+// and the crown: boughs that hang, tier over tier, from a third of the way up
+const crown = (k) => { const T = M.pineTreeGeo(20 + k, { H: 15, R: 3.3 + 0.4 * k }), o = mesh(T.leaves, M.leafMat([0x4c7a50, 0x3d6a48, 0x5d8a58, 0x34583f], 'needle', { wind: [0.03, 16] }), 0, 11.2, 0); o.castShadow = false; o.name = 'cedar crown'; const g = new THREE.Group(); g.add(o); return g; };
 
 export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } = {}) {
   const { W, B0, B1, midline, corners, t, u } = own(world, b0, b1, 0), r = rng(seed * 13), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
@@ -35,7 +38,7 @@ export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } =
 
   // ---- the trees. Near ones by the trunk, none where it would stand before the way; behind them the wood closes
   const T = [[], [], []], C = [[], []], put = []; for (let i = 0; i < 2600 * Math.max(1, len / 120); i++) { const b = B0 - 5 + r() * (B1 - B0 + 12), s = (r() < 0.55 ? -1 : 1) * (6.4 + 46 * r() ** 1.5), q = L.bank(b, s); if (glade(b, s) || s > 0 && r() < open(b) * smooth((s - 5) / 4) || W.gap(q.x, q.z) < 3.4) continue; const near = Math.abs(s) < 26; if (put.some(p => Math.abs(p[0] - q.x) < 5 && Math.abs(p[1] - q.z) < 5 && Math.hypot(p[0] - q.x, p[1] - q.z) < (near ? 5 : 3.6))) continue; const y = H(q.x, q.z), k = 0.8 + r() * 0.5; if (near && !W.clear(q.x, q.z, { hw: 0.9 * k, H: 24 * k, y })) continue; put.push([q.x, q.z]); if (near) T[i % 3].push([q.x, y, q.z, r() * TAU, k]); else C[i % 2].push([q.x, y - 0.4, q.z, r() * TAU, 1.0 + r() * 0.6]); if (i % 400 === 399) yield; }
-  T.forEach((l, k) => { for (const m of W.many(trunk(k), l)) m.userData.hard = { name: 'cedar' }; }); C.forEach((l, k) => W.many(paintedTree('cedar', k + 1, 15), l, { shadow: false })); yield;
+  T.forEach((l, k) => { for (const m of W.many(trunk(k), l)) m.userData.hard = { name: 'cedar' }; W.many(crown(k), l); }); C.forEach((l, k) => W.many(paintedTree('cedar', k + 1, 15), l, { shadow: false })); yield;
   // under them: ferns and long grass at the edge of the light, bushes
   const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 8 : 14 }).children[0]), half = len * 0.36 + 34;
   grass(W, src, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 2.5, tone, h: H, kinds: [[1.3, 1.1], [1.3, 2.0]], bright: 1.9, keep: (x, z) => { const q = L.loc(x, z); if (q.d > 22 || q.b < B0 - 3 || q.b > B1 + 3 || W.gap(x, z) < 2.2) return 0; const n = wave(x, z, 0.23, 2); return n < 0.4 ? 0 : n < 0.62 ? 1 : 2; } }); yield;
