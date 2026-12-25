@@ -150,7 +150,8 @@ function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R; ui.stopped(pct);
   busy = new Promise(done => setTimeout(() => { if (R !== run) return done(); result(pct, false); setTimeout(() => { if (R === run && state === 'card') { hold(); reset(run.last || fresh()); } done(); }, 350); }, 700));
 }
-function result(pct, end) { set('card'); const all = (CHART.gems || []).length; R.next = end ? fresh() : R.last || fresh(); ui.card({ pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && !R.auto && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: R.auto, jump: R.jump }); if (end) ui.stopped(0); }
+const tally = (pct, end) => { const all = (CHART.gems || []).length; return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && !R.auto && !R.jump && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: R.auto, jump: R.jump }; };
+function result(pct, end) { set('card'); R.next = end ? fresh() : R.last || fresh(); ui.card(tally(pct, end)); if (end) ui.stopped(0); }
 async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
 // To any place of the song (title, pause): the nearest stretch of the way that runs straight for a while, and a short run-up to
 // it that plays itself. What stands there is the same as for someone who came all the way (reset). It is a run of its own: no best, not perfect
@@ -159,6 +160,12 @@ const beatOf = (pct) => { let a = START, z = END; for (let i = 0; i < 40; i++) {
 function jump(pct) {
   if (state !== 'title' && state !== 'pause') return Math.round(pctAt(R.beat)); const to = pct > 0 ? straight(beatOf(pct)) : null, cp = to === null ? fresh() : { b: to - 4, own: to, crowns: 0, gems: 0, jump: true };
   hold(); reset(cp); if (cp.jump) R.last = cp; release(); if (state === 'pause') { holdB = null; R.moved = true; } C.f = null; return to === null ? 0 : Math.max(1, Math.min(99, Math.round(pctAt(to))));
+}
+// From the settings and the title: there, and at once on from there. of: which chapter of the film (0: the whole of it; null: this one)
+function leap(pct, of) {
+  if (state !== 'title' && state !== 'pause' || of !== null && film('leap', of, pct) !== 'here') return; const was = state;
+  if (WATCH) { hold(); reset(pct > 0 ? { b: beatOf(pct), crowns: 0, gems: 0, jump: true } : fresh()); release(); if (R.cp.jump) R.last = R.cp; holdB = null; } else jump(pct);
+  if (was === 'title') begin(R.cp); else { R.moved = true; resume(); }
 }
 const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
 function skip() { if (state === 'play' && R.beat < START) { opened = true; begin(fresh()); return; } if (WATCH && state === 'play' && !R.ended) { R.ended = R.told = true; music.stop(0.4); set('end'); over = true; } }      // (a quiet passage: straight on to the next song)
@@ -239,7 +246,7 @@ function frame(now, blind = false) {
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   if (ACTS) ui.ask(state === 'play' && acts.long); ui.passing(state === 'play' && (WATCH || b < START)); if (SCORE) { if (b < CUTB - 3) cutNow = false; music.score(state === 'play' && b >= SCORE.beat && b < CUTB && !cutNow ? (b - SCORE.beat) * SPB : null); } music.ambient(state === 'play' ? b : null); if (LEVEL.says) ui.say(state === 'play' ? (LEVEL.says.find(q => b >= q[0] && b < q[1]) || [])[2] || null : null);
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!film('next', canvas, { watch: WATCH, auto: R.auto, part: R.jump, gems: R.gems, all: (CHART.gems || []).length, crowns: R.crowns, falls: fails })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
@@ -271,14 +278,14 @@ addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('bl
 // ---------------------------------------------------------------- loading
 const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads the marks)
 async function load() {
-  mark('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, jump, where: () => R && R.cp.jump ? Math.round(pctAt(R.cp.own)) : 0, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
+  mark('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
   await walk(world.build(), (k) => ui.loading(0.5 * k));
   mark('pack'); await walk(pack(world.root)); await walk(makeTwins(world.root));
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   mark('programs'); await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); stream.hollow(scene, R.cp.b); mark('warm'); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   mark('send'); if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); mark('song'); await tune;
-  mark('ready'); set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
+  mark('ready'); set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
