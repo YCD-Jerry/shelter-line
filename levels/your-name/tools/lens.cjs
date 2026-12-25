@@ -8,7 +8,7 @@ const path = require('path'), fs = require('fs'), C = require(path.join(__dirnam
 
 const inPage = async ({ near, cols, rows }) => {
   const V = window.__review, T = V.THREE, W = V.world, { lineAt } = await import('engine/path.js'), M = new T.Matrix4(), inv = new T.Matrix4(), v = new T.Vector3(), p = new T.Vector3(), eye = new T.Vector3(), E = new T.Vector3(), AHEAD = [0, 0.5, 1, 1.5, 2, 2.5, 3];
-  const SOFT = /^people|outline$|shadow|its shade$|^motes|mist|light|way$|the way|the road|road paint|flower|grass|verge|petal|dust|rain|snow|star|cloud/i;
+  const SOFT = /^people|outline$|shadow|its shade$|^motes|\bmist|\bway$|\bthe way\b|\bthe road\b|road paint|flower|grass|verge|petal|\bdust|\brain\b|\bsnow|\bstars?\b|cloud|light (curtain|shafts)|^(the |round |columns )?(light |of light)(on|of|over|out|up|round|in|at)?\b|^lights?$/i;
   const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, up = (o, f) => { for (; o && o !== W.root; o = o.parent) { const k = f(o); if (k !== undefined && k !== '') return k; } }, named = (o) => up(o, (k) => k.name) || o.type, cast = (o) => up(o, (k) => / its shade$/.test(k.name) || undefined);      // (cast: a tree that is not drawn and only throws its shadow)
   const solid = (o) => o.isMesh && !o.isSkinnedMesh && o.geometry.attributes.position && !SOFT.test(o.name) && [].concat(o.material).some((k) => k.visible && k.depthWrite && k.blending !== T.AdditiveBlending && k.colorWrite !== false && !(k.transparent && k.opacity < 0.4) && !(k.alphaTest > 0));
   window.__lens = (b) => { const cam = V.camera; cam.updateMatrixWorld(true); cam.getWorldPosition(eye); const R = [];
