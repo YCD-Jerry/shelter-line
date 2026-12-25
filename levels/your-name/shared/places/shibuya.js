@@ -22,12 +22,13 @@ import { otherDist } from '../engine/two.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { frame, manholes } from './tokyoparts.js';
-import { Skin, skinMat, sunMap, WIDE, TALL, BANNER, PLATE, BOARD, PLAIN, TILE, PANEL, WINDOW, SHOP, CAFE } from './cityskin.js';
+import { Skin, skinMat, sunMap, WIDE, TALL, BANNER, PLATE, BOARD, PLAIN, TILE, PANEL, WINDOW, SHOP } from './cityskin.js';
 import { tenants, office, wall, roof, framed, hanging, FH, G0 } from './blocks.js';
 import { signal, lamp, guard, boxes } from './streetkit.js';
 import { sunOf, ground, ROAD, BRICK, worn, paint, row, parked, zelkovas, machines } from './streetside.js';
 import { centergai } from './centergai.js';
-import { STREET, CLAWS, openShop } from './shopfronts.js';
+import { STREET, CLAWS, CHEMIST, SHOES, openShop } from './shopfronts.js';
+import { ROOMS, cafe, books, back, end, guests } from './lookin.js';
 
 // metres. HALF: half the crossing along the street; SIDE: half the width of the streets that leave it left and right
 const HALF = 21, SIDE = 13;
@@ -38,14 +39,15 @@ const dog = () => once('bronzedog', () => { const k = new Kit(3), c = 0x7a6046, 
 
 
 // ---------------------------------------------------------------- the four that make the place. Each looks toward +z, its middle at 0
-// the house of glass, its front rounded at both ends: 27 m wide, nine floors
-function glassHouse(night) {
-  const k = new Skin(), w = 27, d = 25, R = 6.5, n = 8, H = G0 + n * FH, r = rng(12), steel = 0xb9c2c6, dark = 0x7d888f, F = w - 2 * R, zf = d / 2;
-  // a band of wall, all the way round: the front, two round corners, two flanks. f(k, middle, width) draws one bay
-  const round = (f, bays = 6) => { k.on(0, zf); for (let i = 0; i < bays; i++) f(((i + 0.5) / bays - 0.5) * F, F / bays); for (const e of [-1, 1]) { k.on(0, R, e * F / 2, zf - R); k.bend((i, cw) => f(0, cw), e < 0 ? -PI / 2 : 0, e < 0 ? 0 : PI / 2, 4); k.on(e * PI / 2, w / 2); for (let i = 0; i < 5; i++) f(e * ((i + 0.5) / 5 * (d - R) - (d / 2 - R)), (d - R) / 5); } };
-  round((a, c) => { k.pane(a, 0.5, -1.2, c, G0 - 2.2, SHOP); k.box(a, 0, -1.2, c, 0.5, 0.3, 0x55595d); k.box(a - c / 2 + 0.1, 0, -1.2, 0.3, G0 - 1.7, 0.4, 0xd5dadc); k.box(a, G0 - 1.8, -1.2, c, 1.8, 1.3, 0xe3e7e7, PANEL); }); k.on(0, zf); k.pic(0, G0 - 1.6, 0.13, 11, 1.37, BOARD(1), 0.35); for (const e of [-1, 1]) { k.on(e * PI / 2, w / 2); k.pic(e * 3.2, G0 - 1.6, 0.13, 11, 1.37, BOARD(1), 0.35); }
+// the house of glass, its front rounded at both ends: 27 m wide, nine floors. Its two lowest one can look into: a bookshop, over it a café whose guests look down on the crossing (lookin.js)
+function glassHouse(late) {
+  const k = new Skin(), g = new Skin(), seats = [], q = rng(31), lit = lerp(0.42, 0.92, late), DEEP = 6.3, w = 27, d = 25, R = 6.5, n = 8, H = G0 + n * FH, r = rng(12), steel = 0xb9c2c6, dark = 0x7d888f, F = w - 2 * R, zf = d / 2;
+  // a band of wall, all the way round: the front, two round corners, two flanks. f(middle, width, how wide it is o metres out, which one) draws one bay
+  const round = (f, bays = 6) => { const flat = (c) => () => c; k.on(0, zf); for (let i = 0; i < bays; i++) f(((i + 0.5) / bays - 0.5) * F, F / bays, flat(F / bays), i); for (const e of [-1, 1]) { k.on(0, R, e * F / 2, zf - R); k.bend((i, cw) => f(0, cw, (o) => cw * (R + o) / R, 6 + i), e < 0 ? -PI / 2 : 0, e < 0 ? 0 : PI / 2, 4); k.on(e * PI / 2, w / 2); for (let i = 0; i < 5; i++) f(e * ((i + 0.5) / 5 * (d - R) - (d / 2 - R)), (d - R) / 5, flat((d - R) / 5), 10 + i, e); } }, same = () => Object.assign(g, { c: k.c, s: k.s, o: k.o, x: k.x, z: k.z });
+  round((a, c, inner, i, e) => { same(); const door = i === 2 || i === 3; books(k, g, seats, a, c, inner, { top: G0 - 1.72, deep: -DEEP, lit, r: q, i, door, busy: e > 0 ? 0 : 0.5 }); if (!door) k.box(a, 0, -1.2, c, 0.5, 0.3, 0x55595d); k.box(a - c / 2 + 0.1, 0, -1.2, 0.3, G0 - 1.7, 0.4, 0xd5dadc); k.box(a, G0 - 1.8, -1.2, c, 1.8, 1.3, 0xe3e7e7, PANEL); }); k.on(0, zf); k.pic(0, G0 - 1.6, 0.13, 11, 1.37, BOARD(1), 0.35); for (const e of [-1, 1]) { k.on(e * PI / 2, w / 2); k.pic(e * 3.2, G0 - 1.6, 0.13, 11, 1.37, BOARD(1), 0.35); }
   // second floor: the long window
-  round((a, c) => { k.pane(a, G0 + 0.5, -0.5, c, FH - 0.9, CAFE); k.box(a, G0, -0.5, c, 0.5, 0.65, steel, PANEL); k.box(a, G0 + FH - 0.45, -0.5, c, 0.45, 0.9, steel, PANEL); k.box(a - c / 2, G0, -0.5, 0.12, FH, 0.4, 0x4c555c); });
+  round((a, c, inner, i, e) => { same(); cafe(k, g, seats, a, c, inner, { y: G0 + 0.2, top: G0 + FH - 0.42, deep: -DEEP, lit, r: q, busy: e > 0 ? 0 : 0.7 }); k.box(a, G0, -0.5, c, 0.5, 0.65, steel, PANEL); k.box(a, G0 + FH - 0.45, -0.5, c, 0.45, 0.9, steel, PANEL); k.box(a - c / 2, G0, -0.5, 0.12, FH, 0.4, 0x4c555c); });
+  for (const [kind, y, h, bright] of [['books', 0.07, G0 - 1.79, 0.72 * lit], ['cafe', G0 + 0.2, FH - 0.62, (0.72 + 0.3 * late) * lit]]) { k.on(0, zf); back(k, kind, 0, y, -DEEP, F + 0.4, h, bright); for (const e of [-1, 1]) { k.on(e * PI / 2, w / 2); back(k, kind, e * 3.15, y, -DEEP, 18.7, h, bright); end(k, e * (d / 2 - 0.4), y, 0, -DEEP, h, -e, lit); } }
   // above it glass behind a fine grid of steel, thin fins in front, no two bays quite alike
   for (let f = 1; f < n; f++) { const y = G0 + f * FH; round((a, c) => { const m = Math.max(1, Math.round(c / 1.5)); k.pane(a, y, -0.4, c, FH); k.box(a, y - 0.22, -0.4, c, 0.44, 0.6, steel); k.box(a, y + FH / 2 - 0.05, -0.4, c, 0.1, 0.42, dark); for (let i = 0; i < m; i++) k.box(a + ((i + 0.5) / m - 0.5) * c, y, -0.4, 0.09, FH, 0.75, i % 2 ? steel : 0xd9dfe1); if (f > 3) for (const q of [0.25, 0.75]) k.box(a, y + FH * q, 0.22, c, 0.06, 0.06, dark); }, 5); }
   round((a, c) => { k.box(a, H, -0.6, c, 1.9, 0.9, 0xdfe4e5, PANEL, { back: true }); });
@@ -53,13 +55,13 @@ function glassHouse(night) {
   k.on(0, zf); framed(k, 0, G0 + FH * 1.15, 0.35, 20.5, 11.53, null, { led: 0, lamps: false, deep: 0.7 }); // the screen
   // on its roof a frame with a picture as wide as the house, a lattice behind, a hut and fans
   k.on(0, 0); for (let i = 0; i < 9; i++) { const x = -11.2 + i * 2.8; k.box(x, H + 1.5, zf - 3.4, 0.28, 13, 0.28, 0x6b747a, PLAIN, { back: true }); k.box(x, H + 1.5, zf - 7.4, 0.22, 9, 0.22, 0x6b747a, PLAIN, { back: true }); for (const y of [4, 8]) k.box(x, H + y, zf - 7.3, 0.14, 0.14, 4, 0x6b747a); } for (const y of [3, 6.5, 10, 13]) k.box(0, H + y, zf - 3.5, 23, 0.16, 0.16, 0x6b747a, PLAIN, { back: true }); framed(k, 0, H + 3.2, zf - 3.0, 20, 11.25, WIDE(4), { power: 0.14 }); k.box(-4, H, -7, 9, 5.4, 8, 0xc7c9c6, PANEL, { back: true }); for (let i = 0; i < 4; i++) k.box(5 + i * 2.6, H + 0.3, -6, 2.2, 3, 3, 0xd6d9d7, PLAIN, { back: true });
-  return { k, w, d, H: H + 1.9 };
+  return { k, g, seats, w, d, H: H + 1.9 };
 }
 // the corner one: boards from the first floor to the sky. 19 m wide, looks at the crossing with its front and its right flank (+x)
 function boardHouse(night) {
-  const k = new Skin(), w = 19, d = 19, n = 7, r = rng(5), H = tenants(k, { w, d, n, seed: 9, kind: 'ribbon', col: 0xd8d2c6, side: 0, board: 0, cloth: 0x1c8a4e, bare: G0, top: { w: 17, h: 9.56, pic: WIDE(3), legs: 2.4 } }), y1 = G0 + 0.5;
+  const k = new Skin(), w = 19, d = 19, n = 7, r = rng(5), H = tenants(k, { w, d, n, seed: 9, kind: 'ribbon', col: 0xd8d2c6, side: 0, foot: false, bare: G0, top: { w: 17, h: 9.56, pic: WIDE(3), legs: 2.4 } }), y1 = G0 + 0.5;
   const face = (l, led, L) => { k.box(-l / 2 + 0.5, G0 - 0.1, 0, 1.0, H - G0, 0.9, 0xe9e6de, PANEL); framed(k, 0.5, y1 + 0.2, 0.2, l - 1.8, (l - 1.8) * 0.5625, WIDE(L[0]), { led, deep: 0.9, lamps: false }); const y2 = y1 + (l - 1.8) * 0.5625 + 1.0, tw = (l - 2.4) / 3; for (let i = 0; i < 3; i++) framed(k, 0.5 + (i - 1) * (tw + 0.3), y2, 0.25, tw - 0.3, (tw - 0.3) * 1.75, TALL(L[1] + i * L[2]), { deep: 0.4 + 0.25 * (i % 2), lamps: i !== 1 }); const y3 = y2 + tw * 1.75 + 0.9; for (let j = 0; y3 + j * 2.4 < H - 2.2; j++) for (let i = 0; i < 2; i++) k.pic(0.5 + (i - 0.5) * (l - 2) / 2, y3 + j * 2.4, 0.45, (l - 2.4) / 2, 2.1, PLATE(j * 5 + i * 3 + L[1]), 0.2); };
-  for (const [ry, o, l] of [[PI, d / 2, w], [-PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); k.box(0, 0, 0, l, G0, 0.42, 0x8a8781, TILE); } k.on(0, d / 2); face(w, 3, [0, 0, 1]); openShop(k.on(PI / 2, w / 2), d, r, { sort: CLAWS, night, lone: false }); k.on(PI / 2, w / 2); face(d, null, [5, 4, 1]); k.on(0, d / 2, 0, 0); hanging(k, w / 2 - 0.2, G0 + 1, 0.2, 3.0, 12, [BANNER(1)]); return { k, w, d, H };
+  for (const [ry, o, l] of [[PI, d / 2, w], [-PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); k.box(0, 0, 0, l, G0, 0.42, 0x8a8781, TILE); } k.on(0, d / 2); face(w, 3, [0, 0, 1]); openShop(k.on(PI / 2, w / 2), d, r, { sort: CLAWS, night, lone: false, open: -1 }); openShop(k.on(0, d / 2, -5.3, 0), 8.4, r, { sort: CHEMIST, night, name: BOARD(0), cloth: [0x1c8a4e, 0xf1eee6], out: 0 }); openShop(k.on(0, d / 2, 2.0, 0), 6.2, r, { sort: SHOES, night, out: 0 }); k.on(0, 0); k.on(PI / 2, w / 2); face(d, null, [5, 4, 1]); k.on(0, d / 2, 0, 0); hanging(k, w / 2 - 0.2, G0 + 1, 0.2, 3.0, 12, [BANNER(1)]); return { k, w, d, H };
 }
 // the round tower in the fork: a drum of pale panels, narrow windows in it here and there, a picture six floors high, its name round the top
 function cylinder() {
@@ -77,7 +79,7 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33, sun 
   const kl = Math.max(left(X - HALF), left(X), left(X + HALF)), kr = Math.max(right(X - HALF), right(X), right(X + HALF)), hill = (d) => HILL * (() => { const t = clamp(d / 130); return t * t * (3 - 2 * t); })(), up = (u, s) => Math.max(hill(u - Z), hill(Math.abs(s) - 62));
   // ---- where every house stands: [what, u, s, turn, ...]. The list first, for the shade of all of them has to be known before the ground is laid
   const H = [], stand = (b, u, s, ry, name) => { H.push({ ...b, u, s, ry, name, y: up(u, s) - 0.2 }); }, after = X + HALF + 4;
-  stand(glassHouse(night), after + 13, kr + 6 + 13.5, PI - 0.16, 'the glass house'); yield; stand(boardHouse(dark), after + 10, -(kl + 5.5 + 9.5), PI, 'the house of boards'); yield; stand(cylinder(), Z + 52, -5, PI, 'the cylinder'); yield; stand(wrapped(), X - HALF - 26, kr + 38, PI / 2, 'the tall one on the right'); stand(redHouse(), X - SIDE - 17, -(kl + 52), 0, 'the front on the left'); yield;
+  stand(glassHouse(dark), after + 13, kr + 6 + 13.5, PI - 0.16, 'the glass house'); yield; stand(boardHouse(dark), after + 10, -(kl + 5.5 + 9.5), PI, 'the house of boards'); yield; stand(cylinder(), Z + 52, -5, PI, 'the cylinder'); yield; stand(wrapped(), X - HALF - 26, kr + 38, PI / 2, 'the tall one on the right'); stand(redHouse(), X - SIDE - 17, -(kl + 52), 0, 'the front on the left'); yield;
   // rows: along this street after the crossing, up the streets left and right. Every one a house of its own making
   const along = function* (from, to, f, big, count = side) { for (const { u, s, ry, ...b } of yield* row(from, to, f, { count, big, night: dark })) stand(b, u, s, ry, 'house'); }, side = { n: time === 'day' ? 14 : 7 }, behind = { n: 0 };
   // the shopping street straight on: its shops stand in two lines, far enough apart for the route and whoever else runs there (two.js); behind them ordinary houses again
@@ -85,8 +87,8 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33, sun 
   yield* along(shops.ends[0], Z + 22, (d, h) => [d, -(Math.max(left(d - 6), left(d + 6), sL - 5) + 5 + h), -PI / 2], false, behind); yield* along(shops.ends[1], Z + 52, (d, h) => [d, Math.max(right(d - 6), right(d + 6)) + 5 + h, PI / 2], false, behind);
   yield* along(kl + 26, kl + 118, (d, h) => [X + SIDE + 6 + h, -d, PI], true); yield* along(kr + 36, kr + 62, (d, h) => [X + SIDE + 6 + h, d, PI], true); yield* along(kl + 70, kl + 130, (d, h) => [X - SIDE - 6 - h, -d, 0], true);
   // ---- the shade
-  const ce = at(X, 0), blocks = H.map(({ u, s, w, d, H: h, ry, y }) => { const q = at(u, s); return { x: q.x, z: q.z, w, d, ry: RY + ry, h: h + y }; }), sm = dark > 0.9 ? null : sunMap(blocks, sun, { x0: ce.x - 150, z0: ce.z - 150, size: 300, n: 640 }), skin = skinMat(sm, { night: dark, cut: uCut, beat: uBeat, name: time, own: STREET }); yield;
-  for (const { k, u, s, ry, name, y } of H) { const o = k.mesh(name, skin); put(o, u, s, y, ry, { solid: name !== 'the cylinder' }); if (Math.abs(s) < 60) seen.push(o); } yield;      // (what stands far up the side streets is in no puddle)
+  const ce = at(X, 0), blocks = H.map(({ u, s, w, d, H: h, ry, y }) => { const q = at(u, s); return { x: q.x, z: q.z, w, d, ry: RY + ry, h: h + y }; }), sm = dark > 0.9 ? null : sunMap(blocks, sun, { x0: ce.x - 150, z0: ce.z - 150, size: 300, n: 640 }), skin = skinMat(sm, { night: dark, cut: uCut, beat: uBeat, name: time, own: [...STREET, ROOMS] }), glass = skinMat(sm, { night: dark, sheer: true, name: time }); yield;
+  for (const { k, g, u, s, ry, name, y } of H) { const o = k.mesh(name, skin); put(o, u, s, y, ry, { solid: name !== 'the cylinder' }); if (Math.abs(s) < 60) seen.push(o); if (g) { const p = g.mesh('panes of ' + name, glass); p.castShadow = p.receiveShadow = false; put(p, u, s, y, ry); } } yield;      // (what stands far up the side streets is in no puddle)
   // ---- the ground. Out of the crossing every street climbs: up(u, s) is how high it is there
   const lay = ground({ sm, wet: T.wet }), road = lay(ROAD, { colour: T.road, wet: T.wet, name: 'shibuya' + time }), pave = lay(BRICK, { colour: T.paving, wet: T.wet * 0.6, name: 'shibuyapave' + time });
   { const g = new THREE.PlaneGeometry(400, 520, 80, 104).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, up(p.getZ(i) + 150, p.getX(i))); g.computeVertexNormals(); const o = mesh(g, road, 0, 0, 0, false); o.receiveShadow = true; o.name = 'street'; put(o, 150, 0); } way(W, B0, B1, { kind: 'city', y: 0.03 });
@@ -132,6 +134,7 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33, sun 
   { const z = rng(seed + 5), goes = (x, y, t) => { for (let d = -9.6; d <= 9.6; d += 1.2) if (W.gap(x + Math.sin(t) * d, y + Math.cos(t) * d) < 2.7) return false; return true; };
     for (const q of G) if (![0, PI / 2, -PI / 2].some((a) => goes(q[0], q[1], q[2] + a))) for (let i = 0; i < 60; i++) { const p = at(X - HALF - 4 + z() * (2 * HALF - 2), -(kl + 1 + z() * 8)), t = RY + (z() < 0.5 ? 0 : PI); if (!goes(p.x, p.z, t) || [...busy, ...G].some((f) => Math.hypot(f[0] - p.x, f[1] - p.z) < 1.25)) continue; q[0] = p.x; q[1] = p.z; q[2] = t; break; } }
   crowd(W, G, { seed: 9, y: 0.02, wear: 'town', scramble: true }); yield;
+  guests(W, H.filter((h) => h.seats).map(({ seats, u, s, ry, y }) => ({ seats, ...at(u, s), ry: RY + ry, y })), { wear, fine: 10, tiny }); yield;
   // ---- cars, on the left as everywhere in Japan: they wait at the stop lines of the streets left and right, their noses to the crossing, and stand along the kerbs where the route leaves room
   { const stood = parked(W, { at, RY }, skin, { up, seen, night: dark, route: ['渋66', '渋谷駅前'] });
     for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const s = e * ((e < 0 ? kl : kr) + 17 + i * 11.6); stood(X - e * 3.4, s, e * PI / 2, i + (e > 0 ? 3 : 0), false); stood(X - e * 8.8, s + e * (i === 1 ? 4 : 0), e * PI / 2, i * 3 + 1, i === 1); if (i % 2) stood(X + e * 4.4, s + e * 5, -e * PI / 2, i + 5, false); } for (const e of [-1, 1]) for (let u = -30, i = e + 2; u < X; i++) { const big = i % 5 === 3; if (Math.abs(u - X) < HALF + 12) { u += 5; continue; } if (r() < 0.6) stood(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
