@@ -2,7 +2,7 @@
 // either small train but our floor and its near edge, so that nothing stands between the camera, the line and the train beside us; that one is
 // close and big then (models/railcar.js): it comes up from behind, stays level with the line, and falls back again. A post flies past
 // the lens when that begins, at `swap`, and when it ends: the picture changes behind it.
-//   T = yield* carriage(W, trains(W, …), { look: [159.5, 167.5], swap: 164 })
+//   T = yield* carriage(W, trains(W, …), { look: [159.5, 167.25], swap: 164 })
 //   T.near(o, { from, until })    somebody behind the pane of its door, as long as those beats last; as tall as everybody else in there
 //   T.front(o, { from, until })   somebody of ours seen from behind, at the right edge of the picture; rides along with the camera. (Not on a
 //                                 phone held upright: there the line needs that place)
@@ -24,7 +24,7 @@ export const CROWD = [{ ...RIDE[0], exposure: 1.03, con: 1.22, sat: 1.04, bloom:
 
 // x: the middle of their pane, top and foot: its upper and lower edge     back: whoever is seen from behind: x, the top of the head, where 1.7 m further down lies, how far from the lens, turned by
 const SHOT = { wide: { x: 0.415, top: -0.012, foot: 0.562, back: { x: 0.905, head: 0.17, foot: 1.95, far: 7.5, turn: 0.50 } }, tall: { x: 0.37, top: 0.065, foot: 0.525, back: { x: 1.07, head: 0.41, foot: 1.42, far: 12, turn: 0.45 } } };
-const RIGHT = 9.4, DOOR = 2, LEAF = 1, PANE = [0.64, 1.79], YELLOW = 0xe9bd16, ORANGE = 0xec7a1c, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+const RIGHT = 9.4, DOOR = 2, LEAF = 1, FLY = 0.17, PANE = [0.64, 1.79], YELLOW = 0xe9bd16, ORANGE = 0xec7a1c, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 export function* carriage(W, build, { look = null, swap = null } = {}) {
   const T = yield* build; if (!look) return T; const [a, b] = look;
@@ -49,6 +49,6 @@ export function* carriage(W, build, { look = null, swap = null } = {}) {
   // the posts that go past the lens, dark columns of riveted steel, their edges soft with speed. They end where our floor begins, so that the way is never hidden: `foot`, a height in the picture (1 its upper
   // edge, -1 its lower one). At the swap one reaches lower at the right, where somebody stands before us, along that one's outline and just as soft. (Alone at its own depth: the picture's outlines and hazes, post.js, must not draw what is behind it on it)
   { const POST = [[a, -0.58, 9], ...(swap === null ? [] : [[swap, -0.46, 0.50]]), [b, -0.46, 9]], u = held({ x: { value: 9 }, cut: { value: 9 }, foot: { value: -0.46 } }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, depthTest: true, depthFunc: THREE.AlwaysDepth, uniforms: { x: u.x, cut: u.cut, foot: u.foot }, vertexShader: 'varying vec2 p; uniform float x; void main() { p = position.xy; gl_Position = vec4(position.x * 1.25 + x, position.y, 0.0, 1.0); }', fragmentShader: `varying vec2 p; uniform float x, cut, foot; void main() { float a = smoothstep(1.0, 0.86, abs(p.x)) * max(smoothstep(foot - 0.01, foot + 0.01, p.y), smoothstep(-0.035, 0.035, p.x * 1.25 + x - cut + 0.13 * max(0.0, foot - p.y))); if (a < 0.02) discard; float s = abs(p.x), web = smoothstep(0.44, 0.40, s), edge = smoothstep(0.05, 0.0, abs(s - 0.42)); vec3 c = mix(vec3(0.165, 0.152, 0.170), vec3(0.052, 0.050, 0.070), smoothstep(-1.0, 0.9, p.x)); c *= mix(1.0, 0.62, web) * (1.0 - 0.5 * edge); c += vec3(0.30, 0.27, 0.22) * smoothstep(0.10, 0.0, abs(p.x + 0.80)); gl_FragColor = vec4(c, a); }` });
-    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; o.renderOrder = 900; o.name = 'a post past the lens'; W.add(o, 0, 0); W.each((t) => { const p = POST.find(([at]) => Math.abs(t - at) < 0.30); o.userData.off = !p; o.visible = !!p; u.x.value = p ? (t - p[0]) / 0.30 * 2.4 : 9; if (!p) return; u.foot.value = p[1]; u.cut.value = innerHeight > innerWidth ? 9 : p[2]; }); }
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; o.renderOrder = 900; o.name = 'a post past the lens'; W.add(o, 0, 0); W.each((t) => { const p = POST.find(([at]) => Math.abs(t - at) < FLY); o.userData.off = !p; o.visible = !!p; u.x.value = p ? (t - p[0]) / FLY * 2.4 : 9; if (!p) return; u.foot.value = p[1]; u.cut.value = innerHeight > innerWidth ? 9 : p[2]; }); }
   return T;
 }
