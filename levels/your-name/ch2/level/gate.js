@@ -5,18 +5,17 @@
 // with the camera, all but an eighth of the way: they come a little nearer and no more. Only the stones underfoot pass by.
 //   yield* gate(W, b0, b1, { k })        k(beat): how much of the day is gone, 0..1 (ticks.js)
 import * as THREE from 'three';
-import { Kit, craft, box, mesh, once, rng, smooth, PAINT as FLAT } from 'models/core.js';
+import { rng, smooth } from 'models/core.js';
 import { oldTorii } from 'places/oldgate.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 import * as M from 'models/plants.js';
-import { groundMat } from 'engine/ground.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { leafy } from 'places/canopy.js';
 import { sugi } from 'places/conifers.js';
 import { swardMat } from 'places/sward.js';
 import { corners, sheet, wave, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
-import { way } from 'places/way.js';
+import { forecourt } from './forecourt.js';
 
 export const LOWSUN = { az: 54, e: 0.33 };                                // the evening's sun: its azimuth in degrees, the sine of its height
 const GOES = 0.88, FV = 1.109, FH = 1.97;                                 // how much of the way the stage goes along; the picture's height and width a metre before the lens
@@ -48,7 +47,7 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   const fern = [1, 2].map(n => M.makeBush({ seed: n, leaf: 0x46663a })); for (let i = 0; i < 34; i++) { const right = i > 22, sx = right ? 0.80 + (i - 22) * 0.030 : -0.16 + i * 0.0165, d = right ? 50 - (i - 22) * 0.9 + 3 * r() : 90 + 10 * r(); put(fern[i % 2].clone(), sx, d, right ? -0.5 : 0, i * 2.1, (right ? 2.6 : 3.4) * (0.7 + 0.6 * r())).name = 'fern'; } yield;
   // the light of the day. In the afternoon the sun comes past the beam; in the evening it sinks behind the cedars one sees through the gate (LOWSUN), and fine
   // rays fan out from it through the wood. At dusk the two stone lanterns are lit
-  const ev = { value: 0 }, panes = []; { const pane = (w, h, uniforms, frag, x, y, d) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: `#include <clipping_planes_pars_fragment>\nvarying vec2 v; uniform float a, t;
+  const ev = { value: 0 }, lamp = { a: { value: 0 }, t: { value: 0 } }, lamps = [], panes = []; { const pane = (w, h, uniforms, frag, x, y, d) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: `#include <clipping_planes_pars_fragment>\nvarying vec2 v; uniform float a, t;
       float H(float n) { return fract(sin(n * 12.9898) * 43758.5453); } float ray(float u) { float i = floor(u), f = fract(u); return mix(H(i), H(i + 1.0), f * f * (3.0 - 2.0 * f)); }\n void main() {\n#include <clipping_planes_fragment>\n ${frag} }` })); q.position.set(x, y, d); q.rotation.y = PI; q.name = 'light'; q.renderOrder = 6; q.userData.free = 1; S.add(q); panes.push([q, uniforms.a]); return q; };
     const noon = { a: { value: 0 }, t: { value: 0 } }, eve = { a: ev, t: { value: 0 } };
     const high1 = pane(150, 150, noon, 'float d = length(v), s = pow(max(0.0, 1.0 - d), 5.0) * 1.3 + 0.7 * smoothstep(0.045, 0.02, d) + 0.55 * pow(max(0.0, 1.0 - abs(v.x)), 3.0) * exp(-abs(v.y) * 110.0) + 0.25 * pow(max(0.0, 1.0 - abs(v.y) * 2.0), 3.0) * exp(-abs(v.x) * 120.0); gl_FragColor = vec4(vec3(1.0, 0.86, 0.58) * s * a, 1.0);', at(0.585, 128)[0], base + high * 1.02, 128);
@@ -57,23 +56,14 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
       float f = 0.46 * ray(w * 5.0 + 3.0 + t) + 0.32 * ray(w * 13.0 + 40.0 - t) + 0.22 * ray(w * 31.0 + 90.0 + t * 2.0); f = f * f * f * 5.0 * exp(-r / far) * smoothstep(3.0, 16.0, r) * (1.0 - smoothstep(1.3, 2.7, abs(w)));
       float g = 0.9 * exp(-r / 7.0) + 0.22 * exp(-r / 30.0), e = (1.0 - smoothstep(0.7, 1.0, abs(v.x))) * (1.0 - smoothstep(0.75, 1.0, v.y)); gl_FragColor = vec4((vec3(1.0, 0.80, 0.54) * f * 0.55 + vec3(1.0, 0.72, 0.42) * g) * a * e, 1.0);`, X, CY, D);
     // (the lanterns: a light that thins out far into the dark)
-    const lamp = { a: { value: 0 }, t: { value: 0 } }, lit = []; S.traverse(m => { if (m.userData.light) lit.push([m, m.children.find(q => q.isSprite)]); }); for (const [m] of lit) pane(56, 56, lamp, 'float r = length(v); gl_FragColor = vec4(vec3(1.0, 0.56, 0.24) * a * (0.26 * exp(-r * r * 42.0) + 0.12 * exp(-r * 5.0)) * (1.0 - smoothstep(0.6, 1.0, r)), 1.0);', ...[m.position.x, c.p[1] + (m.position.y + 1.39 / 2.1 * 2.0 * m.scale.x - c.p[1]), m.position.z].map((q, i) => (i === 1 ? c.p[1] : 0) + (q - (i === 1 ? c.p[1] : 0)) * (1 - 8 / m.position.z)));
+    const lit = []; S.traverse(m => { if (m.userData.light) lit.push([m, m.children.find(q => q.isSprite)]); }); for (const [m] of lit) lamps.push([m.position.x, m.position.y + 1.39 / 2.1 * 2.0 * m.scale.x, m.position.z]) && pane(56, 56, lamp, 'float r = length(v); gl_FragColor = vec4(vec3(1.0, 0.56, 0.24) * a * (0.26 * exp(-r * r * 42.0) + 0.12 * exp(-r * 5.0)) * (1.0 - smoothstep(0.6, 1.0, r)), 1.0);', ...[m.position.x, c.p[1] + (m.position.y + 1.39 / 2.1 * 2.0 * m.scale.x - c.p[1]), m.position.z].map((q, i) => (i === 1 ? c.p[1] : 0) + (q - (i === 1 ? c.p[1] : 0)) * (1 - 8 / m.position.z)));
     const hump = (v, a, b, c, d) => smooth((v - a) / (b - a)) * smooth((d - v) / (d - c));
     const x0 = high1.position.x, y0 = high1.position.y;
     W.each((b) => { const v = k(b), down = smooth((v - 0.35) / 0.14); high1.position.x = x0 + (X - x0) * down; high1.position.y = y0 + (Y - y0) * down; noon.a.value = hump(v, 0.10, 0.28, 0.46, 0.55); ev.value = hump(v, 0.44, 0.54, 0.60, 0.70); eve.t.value = b * 0.04; lamp.a.value = smooth((v - 0.68) / 0.09); for (const [m, halo] of lit) { m.userData.light(lamp.a.value); halo.visible = false; } for (const [q, a] of panes) q.visible = a.value > 0.002; }); }
   S.traverse(m => { if (m.isMesh) { m.castShadow = false; } });
   W.add(S, o.x, o.z, { ry: a }); W.each((b) => { const p = focusAt(Math.max(from, Math.min(b, B1)), false, {}); S.position.x = o.x + (p.x - f0.x) * GOES; S.position.z = o.z + (p.z - f0.z) * GOES; });
-  // ---- underfoot: large worn slabs, and beyond them the floor of the wood
-  // (in the evening the light falls through the gate and lies like a carpet on the way, between the long shadows of the two posts)
-  const p0 = focusAt((B0 + B1) / 2, false, {}), uK = { value: 0 }, uF = { value: new THREE.Vector4() }, e = [Math.sin(a), Math.cos(a)], SA = Math.sin(LOWSUN.az * PI / 180), CA = Math.cos(LOWSUN.az * PI / 180);
-  W.each((b) => { uK.value = k(b); const f = ([x, z]) => [S.position.x + x * e[1] + z * e[0], S.position.z - x * e[0] + z * e[1]]; uF.value.set(...f(R), ...f(Q)); });
-  const PAVED = `{ vec2 d = p - 500.0 - vec2(${p0.x.toFixed(2)}, ${p0.z.toFixed(2)}); vec2 e = vec2(${e[0].toFixed(5)}, ${e[1].toFixed(5)}), q = vec2(dot(d, e), dot(d, vec2(-e.y, e.x))) + 0.25 * vec2(gN(p * 0.7), gN(p * 0.7 + 8.0)); float H = 5.2, row = floor(q.x / H), w = 6.5 + 4.0 * gH(vec2(row, 3.0)), y = q.y + 9.0 * gH(vec2(row, 7.0)), id = gH(vec2(row, floor(y / w)) + 0.5); vec2 f = vec2(fract(q.x / H) * H, fract(y / w) * w), m = min(f, vec2(H, w) - f); float j = min(m.x, m.y);
-    vec3 st = c * mix(vec3(0.86, 0.84, 0.92), vec3(1.08, 1.05, 1.06), id) * (0.88 + 0.16 * gN(p * 1.3) + 0.08 * gN(p * 7.0) * fine); float moss = smoothstep(0.30, 0.06, j + 0.25 * gN(p * 2.0) - 0.05); st = mix(st, vec3(0.20, 0.27, 0.12) * (0.7 + 0.6 * gN(p * 6.0)), moss * 0.9);
-    vec3 fl = mix(vec3(0.16, 0.22, 0.09), vec3(0.30, 0.24, 0.15), smoothstep(0.4, 0.6, gN(p * 0.4))) * (0.75 + 0.5 * gN(p * 3.0)); c = mix(st, fl, smoothstep(24.0, 28.0, abs(q.y) + 3.0 * gN(p * 0.3)));
-    vec2 v = p * 0.16 + vec2(uK * 5.0, -uK * 3.0); float leaf = smoothstep(0.46, 0.60, gN(v) * 0.6 + gN(v * 2.7 + 3.0) * 0.4); c *= mix(mix(vec3(0.60, 0.66, 0.84), vec3(1.06), leaf), vec3(1.0), uEv);
-    if (uEv > 0.001) { vec2 n = vec2(${SA.toFixed(5)}, ${(-CA).toFixed(5)}), g = p - 500.0 - uF.xy; float s = dot(g, n), l = dot(g, vec2(n.y, -n.x)), wide = dot(uF.zw - uF.xy, n), lap = smoothstep(0.38, 0.62, gN(vec2(s * 0.16, l * 0.035) + 9.0) * 0.65 + gN(vec2(s * 0.45, l * 0.10)) * 0.35);
-      float in_ = smoothstep(2.5, 7.5, s) * (1.0 - smoothstep(wide - 8.5, wide - 3.5, s)), out_ = 1.0 - smoothstep(-9.0, -3.0, s) * (1.0 - smoothstep(wide + 3.5, wide + 9.5, s)); c *= mix(vec3(1.0), mix(vec3(0.46, 0.50, 0.78), vec3(1.62, 1.30, 0.94), in_ * (0.18 + 0.82 * lap) + out_ * 0.4 * lap), uEv); } rough = 0.85; }`;
-  const fl = mesh(new THREE.PlaneGeometry(620, 620).rotateX(-PI / 2), groundMat('', {}), p0.x, -0.02, p0.z, false); fl.material = groundMat(PAVED, { colour: 0xb6b0b6, uniforms: { uK, uEv: ev, uF }, name: 'before the gate' }); { const m = fl.material, was = m.onBeforeCompile; m.onBeforeCompile = (s, q) => { was(s, q); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uK, uEv; uniform vec4 uF;'); }; } fl.receiveShadow = true; fl.name = 'paving'; W.add(fl, p0.x, p0.z, { y: -0.02 });
-  way(W, B0, B1, { kind: 'stone' });
+  // ---- underfoot: old slabs that moss has taken half back, water in their hollows, and the pale way through them
+  const uK = { value: 0 }; W.each((b) => { uK.value = k(b); });
+  yield* forecourt(W, B0, B1, { a, stage: S, feet: [R, Q], gate: { base, up: high / 5, wide: m * 1.05 }, trees: L.map(([sx, d, s]) => [sx, s * 22 / (FV * d)]), fh: FH, fv: FV, lamps, day: uK, ev, lamp: lamp.a, low: LOWSUN, p0: focusAt((B0 + B1) / 2, false, {}) });
   const air = motes(W, { colour: 0xfff0c8, seed: 3, size: 0.09, op: 0.6 }); for (const q of corners(B0, B1)) W.onTap(q.beat, () => { const p = q.ahead(3); air.burst(p.x, 0.5, p.z, 7); });
 }
