@@ -9,7 +9,7 @@ export const LEVEL = {
   who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [164, 188, 200] },          // he, until they see each other through the glass; then she out of her station, he out of his, and she up to the stairs
   others: [
     { from: 0.5, to: 26, gone: 27.5, pts: ({ way }) => way(-2, 26).reverse().map(p => ({ beat: 24 - p.beat + 2.5, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 13
-    { from: 49, to: 70, gone: 71.5, beside: -7.5, late: -3 },                                  // the same crossing, a green light ahead of him
+    { from: 49, to: 70, gone: 71.5, beside: -5.2, late: -3 },                                  // the same crossing, a green light ahead of him
     { from: 149, to: 158, gone: 161, beside: -12.4 },                                          // the other train, as long as one looks at both from above
     { from: 211, to: 224, gone: 400, stop: 0.4, pts: ({ way }) => { const p = way(211, 224), e = p[p.length - 1], K = 0.38, S = 2.3; return p.map(q => ({ beat: q.beat, x: e.x + S - K * (q.z - e.z), z: e.z - S + K * (q.x - e.x) })); } },      // the last street, from the other end: he comes along the foot of the hill, her steps turned a quarter round and shorter; the two last ones run together at the foot of the stairs
   ],
@@ -25,7 +25,7 @@ export const VIEWS = [
   { b: START, ...shot('front', { turn: 50, tall: 42, far: 0.95, tallFar: 0.9, sky: 0.36 }) },      // close by: the head of the line is found at once
   { b: START + 3, ...shot('front', { turn: 58, tall: 50, far: 1.35, tallFar: 1.3, sky: 0.36 }), ease: 5 }, { b: -23.5, ...shot('front', { turn: 36, tall: 25, far: 1.35, tallFar: 1.3, sky: 0.40 }), ease: 5 },      // his room, open on our side
   { b: -17.5, sky: 0.32, line: 0.74, turn: 1, far: 0.70, fov: 10, tall: -3, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 1.5 }, { b: -8.5, sky: 0.32, line: 0.74, turn: -9, far: 0.70, fov: 10, tall: -13, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 7.5 }, { b: -4, sky: 0.32, line: 0.74, turn: -8, far: 0.70, fov: 10, tall: -12, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 4.5 },      // in the crowded train, a little over the heads
-  { b: 1.5, ...shot('bridge'), ease: 4.2 }, { b: 24, ...shot('bridge') },
+  { b: 1.5, sky: 0.62, line: 0.84, turn: 32, far: 1.8, fov: 14, tall: 24, tallSky: 0.5, tallLine: 0.78, tallFar: 1.7, ease: 4.2 }, { b: 13.6, sky: 0.62, line: 0.84, turn: 32, far: 1.8, fov: 14, tall: 24, tallSky: 0.5, tallLine: 0.78, tallFar: 1.7 }, { b: 19, ...shot('low', { turn: -14, tall: -14, sky: 0.46, far: 1.1 }), ease: 5 },
   { b: 30, ...shot('front', { turn: 40, tall: 34, sky: 0.50, far: 1.45 }), ease: 5 }, { b: 41, ...shot('low', { turn: 5, tall: -5, sky: 0.56 }), ease: 7 },
   { b: 50, sky: 0.42, turn: 2, far: 2.0, fov: 6, line: 0.78, ease: 5 }, { b: 59, ...shot('above', { turn: -14, tall: -8, far: 2.0 }), ease: 5 }, { b: 67, sky: 0.42, turn: 10, far: 1.8, fov: 6, ease: 5 },
   { b: 76, sky: 0.34, turn: 0, far: 1.25, fov: 8, ease: 5 }, { b: 86, sky: 0.34, turn: 5, far: 1.35, fov: 8, ease: 5 },                  // over the book, towards him

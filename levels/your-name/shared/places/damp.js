@@ -3,22 +3,50 @@
 //
 //   const wet = held({ value: 1 }); put(damp(lay(ROAD, { ... }), wet)); reflects(W, [what is seen in it], b0, b1)      (engine/mirror.js)
 //   inTheWet(W, [what is seen in it], b0, b1)      the same, but only from when the place itself has begun to come in (else what hangs in the wet of two places
-//                                                  that follow each other is drawn at once, though one of them is not to be seen yet)
+//                                                  that follow each other is drawn at once, though one of them is not to be seen yet); { y: how high the road lies, wet: nothing is drawn once it is dry }
+//   damp(material, wet, { mirror: false })         wet ground on another height than the one that has the mirror: it shows the sky only
+//   const st = new Strokes(W, n, y), f = st.next(); f(x, y, z, width, colour, power)      what a lamp draws on such a road by night: a long stroke toward whoever looks. y (of the first): how
+//                                                  high the road lies. Hundreds of them are one draw; call f again whenever the lamp moves
+import * as THREE from 'three';
 import { skyUniforms, SKY_GLSL } from '../engine/skies.js';
 import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
 
-export function inTheWet(W, list, b0, b1) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1); W.each(() => { now.length = 0; if (!away()) now.push(...list); }); }
+export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1, y); W.each(() => { now.length = 0; if ((!wet || wet.value > 0.01) && !away()) now.push(...list); }); }
 
-export function damp(m, wet) {
+export function damp(m, wet, { mirror = true } = {}) {
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dpW;\n' + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `if (dpW > 0.004) {
       vec2 p = vGp.xz; vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * 0.017).r * 0.6 + texture2D(skN, p * 0.061 + 0.3).r * 0.4, film = smoothstep(0.34, 0.50, n), pool = smoothstep(0.525, 0.56, n), coarse = mix(1.0, 0.12, pool);
       vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec2 h = (vec2(texture2D(skN, p * 0.09).r, texture2D(skN, p * 0.09 + 0.37).r) - 0.5) * 0.08 + g * 0.015; vec3 N = normalize(vec3(h.x * coarse, 1.0, h.y * coarse)), w = reflect(v, N);      // (the sky moves in it in long soft waves: with the grain of the tar a red cloud lay there in crumbs, like leaves)
       w.y = abs(w.y) + 0.05 * coarse;
       vec4 q = mrM * vec4(vGp, 1.0), s = vec4(0.0); vec2 uv = q.xy / q.w + vec2(g.x * 0.010 * coarse, 0.0); float all_ = 0.0;
-      if (mrK > 0.5) { for (int i = -4; i < 5; i++) { float k = float(i) + g.y * 1.6, a = exp(-k * k * 0.09); s += texture2D(mrT, uv + vec2(0.0, k * 0.017 * coarse)) * a; all_ += a; } s /= all_; }
+      if (${mirror ? 'mrK > 0.5' : 'false'}) { for (int i = -4; i < 5; i++) { float k = float(i) + g.y * 1.6, a = exp(-k * k * 0.09); s += texture2D(mrT, uv + vec2(0.0, k * 0.017 * coarse)) * a; all_ += a; } s /= all_; }
       vec3 seen = s.rgb; float k = (0.05 + 0.95 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix(0.42 + 0.30 * film, 1.0, pool) * dpW; if (s.a < 0.995 && k > 0.003) seen += skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0));
       outgoingLight = outgoingLight * mix(1.0, mix(0.70, 0.50, pool), dpW) * (1.0 - k) + seen * k; }
       #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => key + ' damp'; return m;
+  m.customProgramCacheKey = () => key + ' damp' + mirror; return m;
+}
+
+export class Strokes {
+  constructor(W, n, y) { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.n = 0; this.P = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.C = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.P); g.setAttribute('iC', this.C); g.instanceCount = n;
+    // the lamp's picture hangs as deep under the road as the lamp stands over it; seen from the eye it is drawn out up and down by the grain of the tar, hardly to the sides
+    const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { y0: { value: y + 0.05 } }, vertexShader: `#include <common>
+      #include <clipping_planes_pars_vertex>
+      uniform float y0; attribute vec4 iP; attribute vec3 iC; varying vec3 vQ, vC; varying vec2 vW;
+      void main() { vC = iC; vec2 d = iP.xz - cameraPosition.xz; float D = max(length(d), 0.1), H = max(cameraPosition.y - y0, 0.2), th = atan(H + max(iP.y - y0, 0.0), D), r0 = H / tan(th + 0.16), r1 = min(H / tan(max(th - 0.10, 0.012)), D * 0.985), r = mix(r0, max(r1, r0), position.y); d /= D;
+      vec2 p = cameraPosition.xz + d * r + vec2(-d.y, d.x) * position.x * iP.w * r / D; vQ = vec3(position.x, r, th); vW = p; vec4 mvPosition = viewMatrix * vec4(p.x, y0, p.y, 1.0); gl_Position = projectionMatrix * mvPosition;
+      #include <clipping_planes_vertex>
+      }`, fragmentShader: `#include <common>
+      #include <clipping_planes_pars_fragment>
+      uniform float y0; varying vec3 vQ, vC; varying vec2 vW;
+      float h2(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+      #include <clipping_planes_fragment>
+      float a = (atan(max(cameraPosition.y - y0, 0.2), max(vQ.y, 0.01)) - vQ.z) / (vQ.z < 0.0 ? 1.0 : 0.055), k = exp(-a * a * (a > 0.0 ? 0.32 : 0.9)) * exp(-vQ.x * vQ.x * 3.4) * (1.0 - smoothstep(0.8, 1.0, abs(vQ.x))); k *= 0.42 + 1.1 * n2(vW * 0.9) * n2(vW * 2.7 + 7.0) + 0.35 * n2(vW * 0.23);
+      gl_FragColor = vec4(vC * k, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` }); this.mesh = new THREE.Mesh(g, m); this.mesh.name = 'lights on the wet road'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 2; W.add(this.mesh); }
+  next() { const i = this.n++, c = new THREE.Color(); return (x, y, z, width, colour, power = 1) => { c.set(colour).multiplyScalar(power); this.P.setXYZW(i, x, y, z, width); this.C.setXYZ(i, c.r, c.g, c.b); this.P.needsUpdate = this.C.needsUpdate = true; }; }
 }

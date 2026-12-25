@@ -14,7 +14,6 @@ import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
 import { posts } from './vista.js';
 import { goods, lanternGeo } from './stalls.js';
-import * as M from 'models/plants.js';
 
 // (the warm ones first: they are taken more often)
 const CLOTH = [0xe8c040, 0xc8662a, 0xe2a030, 0x86c060, 0xb85a2a, 0xe04c9c, 0xd89038, 0xa4bcd8, 0xc84a30, 0x9aa848, 0xe8d8a8, 0x4f9a88];
@@ -74,7 +73,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
   { const T = [[], [], []], near = new Map(), key = (x, z) => Math.floor(x / 5) + ',' + Math.floor(z / 5), free = (x, z) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of near.get(key(x + i * 5, z + j * 5)) || []) if (Math.hypot(t[0] - x, t[1] - z) < 10.2) return false; return true; };
     for (let i = 0; i < 1700; i++) { const b = b0 - 9 + r() * (b1 - b0 + 17), s = (r() < 0.5 ? -1 : 1) * (13 + 38 * r() ** 1.2), q = L.bank(b, s), k = 1.05 + r() * 0.5, y = H(q.x, q.z); if (!free(q.x, q.z) || L.off(q.x, q.z) < front[s < 0 ? 0 : 1][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP + 3.4 * k || !W.clear(q.x, q.z, { hw: 2.6 * k, H: 8 * k, y })) continue; const id = key(q.x, q.z); near.set(id, [...(near.get(id) || []), [q.x, q.z]]); T[Math.floor(r() * 3)].push([q.x, y - 0.3, q.z, r() * TAU, k]); if (i % 200 === 199) yield; }
     T.forEach((l, i) => W.many(leafy({ seed: i + 2, height: 9 + i, wide: 1.0, far: true, colours: NIGHT }), l, { shadow: false })); }
-  { const src = [1, 2].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 5 : 7 }).children[0]), h = len / 2 + 26; grass(W, src, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.5, h: H, kinds: [[1.3, 1.2], [1.3, 2.0]], bright: 1.7, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
+  { const h = len / 2 + 26; grass(W, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.0, reach: 40, season: 'autumn', kinds: ['turf', 'low'], flowers: null, h: H, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
 
   // ---- the power goes: a flash over the hill on the left, one flicker, and dark
   const h = L.bank(cut + 7, -72), y = H(h.x, h.z) + 12, fl = glow(0x5c9cff, 90, 1), em = glow(0xff7a3c, 30, 1); for (const g of [fl, em]) { g.material.opacity = 0; g.material.fog = false; g.name = 'the substation'; W.add(g, h.x, h.z, { y }); }

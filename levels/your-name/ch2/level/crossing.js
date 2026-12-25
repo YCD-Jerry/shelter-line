@@ -1,20 +1,19 @@
-// The first look at the city: she, in him, stands under the round beam and puts her head back. The picture is held while deep night,
-// sunrise and noon go by over it, a step with every tap, and at every tap the lights change (places/signals.js does all of that, and
-// goes along with the line). Here he is put into it, and the hours are laid on the taps.
-import { signals, ringView, RINGHOURS } from 'places/signals.js';
+// The first look at the city: she, in him, stands at the corner under the round beam and puts his head back. Deep night, sunrise and noon go by while the line walks on through the crossing
+// (places/signals.js does all of that, and changes its lights once). Here he is put into it.
+import { signals, ringKeys } from 'places/signals.js';
 import { taki } from 'places/duo.js';
 import { LIFE } from 'places/size.js';
-import { ticks } from './ticks.js';
+import { smooth, clamp } from 'places/land.js';
 import { T } from './level.js';
 
 // (the way has to be read by night too: a little more of the sky's light on the road than the picture alone would ask for)
-const seen = ([k, L, F]) => k < 0.4 ? [k, { ...L, sun: { ...L.sun, k: L.sun.k + 0.3 }, hemi: L.hemi * 1.25, exposure: L.exposure * 1.05 }, F] : [k, L, F];
-export const CITYHOURS = ticks(T.CITY + 1, 47.5, { hours: RINGHOURS.map(seen) });
+const FROM = T.CITY + 1, TO = 47.5, seen = ([b, L, F]) => b < FROM + 0.4 * (TO - FROM) ? [b, { ...L, sun: { ...L.sun, k: L.sun.k + 0.3 }, hemi: L.hemi * 1.25, exposure: L.exposure * 1.05 }, F] : [b, L, F];
+export const CITYHOURS = ringKeys(FROM, TO).map(seen);
 
 export function* crossing(W) {
-  const B = yield* signals(W, T.CITY, T.BACK + 2, { ride: 1 });
-  // he stands at the left edge of the picture, as far as he can be seen: his back, his head laid back
-  const he = taki({ pose: 'up' }), [l, , z] = ringView(0).p; he.scale.setScalar(LIFE); he.position.set(l + 1.9, 1.0, z + 6.3); he.traverse((m) => { m.frustumCulled = false; }); B.set.add(he);
-  W.rush((b) => 300 * CITYHOURS.k(b));
+  const HE = [27.6, -9.6], B = yield* signals(W, T.CITY, T.BACK + 2, { change: 36.3, apart: [[...HE, 7]] });
+  // he stands alone at the corner beyond the way, his back to us, his head laid back
+  const he = taki({ pose: 'up' }); he.scale.setScalar(LIFE); he.traverse((m) => { m.frustumCulled = false; }); B.put(he, ...HE, 0, -0.42);
+  W.rush((b) => 300 * smooth(clamp((b - FROM) / (TO - FROM))));
   return B;
 }
