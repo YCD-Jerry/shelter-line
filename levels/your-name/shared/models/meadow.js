@@ -13,7 +13,7 @@
 //     flowers        { himejoon: 0.4, ... }  what blooms in it, in drifts, and how much of the ground each may take (0 .. 1). By season: spring: dandelion, clover; summer: himejoon (white,
 //                    along every road), nadeshiko, clover; autumn: cosmos, nokongiku, kikyo, waremoko, higanbana (red, late in September)
 // Where something tall would hide the line, or the way just ahead of it, lower grass grows (W.clear). Every tap sends a breath of wind through it, outward from the corner.
-//   W.add(posy('cosmos', { seed: 1 }), x, z, { y })      a handful of one flower, as wide as one's arms. closed: 0.45 it is still low in the grass and comes up with userData.react()
+//   W.add(posy('cosmos', { seed: 1, size: LIFE * fits(W, 'cosmos', x, z, y) }), x, z, { y })      a handful of one flower, as wide as one's arms, no higher than the line allows (fits). closed: 0.45 it is still low in the grass and comes up with userData.react()
 import * as THREE from 'three';
 import { once, held, tween, ease } from './core.js';
 import { pictures, cutout } from '../places/pictures.js';
@@ -99,6 +99,8 @@ function trodden(W) {
 const left = (X, x, z, blooms) => { let k = 1; for (const [a, b, dx, dz, l, low] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - 0.8) / 1.4))); } return k; };
 // (W.late.push(() => clearing(W, posies)): takes away those which would stand before somebody)
 export const clearing = (W, all) => { for (const o of all) if (left(trodden(W), o.position.x, o.position.z, true) < 1) o.removeFromParent(); };
+// how large such a handful may stand there, 1, 0.7 or half as high, so that it hides neither the line nor the way before it; 0: not at all
+export const fits = (W, f, x, z, y = 0, k0 = 1) => [1, 0.7, 0.5].find(k => W.clear(x, z, { hw: 0.6, H: BLOOM[f].top * LIFE * k0 * k, y })) || 0;
 const at = (keep, q) => [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => keep(q.x + x, q.z + z));
 function bunch(f, seed, room, size) { const { cells, petals } = BLOOM[f]; return clump(f, seed, cells.map(([i, y, high]) => [i / 4, y, 0.25, high > 1 ? 0.5 : 0.25, high]), petals.map(p => p / 6), room, size); }
 export function posy(f, { seed = 1, room = 1.6, size = LIFE, hue = 0.33, light = 1.3, closed = 1, sway = 1 } = {}) {
