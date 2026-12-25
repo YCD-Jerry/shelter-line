@@ -94,14 +94,16 @@ async function leap(which, pct) {
   $('door').removeAttribute('src'); document.body.classList.remove('pale'); $('door').classList.add('on'); go(n, true, { pct: p });
 }
 let act = null;      // what a tap in the interval sets going
+// behind the card after a song there may be a picture of its own (shared/rest.js): fetched while the song runs, left out if it is not here in time
+const REST = { ch1: 'lesson' }; let rest = null; const bring = () => { const n = REST[PARTS[now]]; if (n) setTimeout(() => import('./shared/rest.js').then(m => (rest = m).bring(n)).catch(() => {}), 6000); };
 // how light a picture is where the name and the line will stand on it (its lower half, the middle): 0..1
 const light = (img) => { try { const k = document.createElement('canvas'); k.width = k.height = 16; const g = k.getContext('2d'); g.drawImage(img, img.naturalWidth * 0.25, img.naturalHeight * 0.55, img.naturalWidth * 0.5, img.naturalHeight * 0.45, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return a / 256 / 255; } catch { return 0; } };
-const unveil = () => { $('door').classList.toggle('slow', !song(now) && !shown); act = null; shown = 0; $('sum').classList.remove('on'); $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); };
+const unveil = () => { $('door').classList.toggle('slow', !song(now) && !shown); act = null; shown = 0; $('sum').classList.remove('on'); $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); if (rest) rest.hide(); };
 // what a chapter calls (shared/main.js)
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
-  ready(play, auto, secs) { const on = goOn; left = secs || null; ahead(); clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (place) return 'go';
+  ready(play, auto, secs) { const on = goOn; left = secs || null; ahead(); bring(); clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (place) return 'go';
     if (shown || on && name(now) && !auto) { setTimeout(() => { act = play; if (!name(now) || shown) $('act').firstChild.textContent = ''; $('act').classList.add('on', 'go'); }, Math.max(0, shown + 1600 - performance.now())); return 'rest'; } if (on) return 'go'; unveil(); return true; },
   title() { unveil(); }, paused() {}, playing() { unveil(); },
   // for the jump in the settings: the chapters' names and which one this is; where a part that was jumped to begins
@@ -114,7 +116,7 @@ window.film = {
   checked(r) { checks.push(r); if (now === LASTP) return checks; $('door').removeAttribute('src'); $('door').classList.add('on'); go(now + 1); return 'on'; },
   next(canvas, got) {
     const k = song(now); if (k) { if (got.auto || got.part) delete S.got[k]; else S.got[k] = got; store.set(S); } const last = now === LASTP;
-    if (k && !got.jump) sum(k, got); else shown = 0;
+    if (k && !got.jump) { sum(k, got); if (rest && REST[PARTS[now]] && !last) rest.show(REST[PARTS[now]], $('sum'), $('door')); } else shown = 0;
     if (last) { const end = () => { unveil(); const all = Object.values(S.got); $('endSum').textContent = all.length < SAY.names.length ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; }; if (!shown) end(); else { focus(); $('sum').focus(); setTimeout(() => { act = end; $('act').firstChild.textContent = ''; $('act').classList.add('on', 'go'); }, 1600); } return; }
     blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } document.body.classList.toggle('pale', !shown && !!picture && light(d) > 0.62); d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
   },
