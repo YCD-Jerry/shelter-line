@@ -5,24 +5,30 @@
 import { shot } from 'engine/shots.js';
 import { TERRACE } from 'places/cafe.js';
 import { DAYVIEW } from 'places/day.js';
+import { climbViews } from './climbview.js';
 
-export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LAKE1: 87, CITY1: 92.5, LAKE2: 98, CITY2: 102.5,
+// The song stands here whole since 2026-12-25 (Jerry): 16 beats before beat 0, 132 after beat 132, 48 near the end. Beat 0 is
+// where it always was; what the shorter version called beat b is now b (up to 132), b + 132 (up to 221), b + 180 (from 225 on)
+export const T = { OPEN: -20, LESSON: -20, OUTSIDE: 0, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LAKE1: 87, CITY1: 92.5, LAKE2: 98, CITY2: 102.5,
   // each lives the other's life, and lives it well: always first the village, then the town, from the same side
-  GYM: 107, SERVE: 114.4, LOGS: 121.6, CAFE: 130,
+  GYM: 107, SERVE: 114.4, LOGS: 121.6,
+  // the second verse and its refrain: the walk up to the body of the god (climb.js)
+  // (each begins where the singing takes breath: the red valley, cedars, her cords, the leaf on the water; with the refrain the rim, and down into the bowl)
+  CLIMB: 130.5, CEDARS: 154.5, CORDS: 178.5, LEAF: 195.5, RIM: 211.3, BOWL: 230.2, CAFE: 262,
   // the band is quiet: what one does for the other at night, when nobody sees it
-  SEW: 139.6, MOON: 147.8,
+  SEW: 271.6, MOON: 279.8,
   // days of their own, and something is missing in them: the glass in the morning, the way to school
-  COMB: 155.7, TIE: 163.5, WAYI: 171.7, WAYT: 179.7,
+  COMB: 287.7, TIE: 295.5, WAYI: 303.7, WAYT: 311.7,
   // a whole day in a few seconds, the camera does not stir
-  LAKED: 187.7, CITYD: 195.7, ROOF: 203.5,
+  LAKED: 319.7, CITYD: 327.7, ROOF: 335.5,
   // the last refrain, the last day: evening comes to both of them, and it is the same sky
-  DUSKI: 211.6, DUSKT: 220.4, SKY: 230.4, STOP: 247, END: 249 };
+  DUSKI: 343.6, DUSKT: 352.4, SKY: 410.4, STOP: 427, END: 429 };
 
 // the day over the tracks of Shinjuku, from the hour before sunrise to late at night
 export const CITYDAY = [T.CITYD + 0.8, T.ROOF - 0.8];
 
 // where the line is when the camera halts for the last picture, and how many metres before it the lens then stands
-export const HALT = 236, LENS = 16.6;
+export const HALT = 416, LENS = 16.6;
 
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
@@ -31,8 +37,8 @@ export const LEVEL = {
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
   still: [{ from: T.CITYD, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
     // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
-    { from: HALT + 0.4, beat: HALT, to: 270, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
-    { from: 245, beat: HALT, to: 270, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
+    { from: HALT + 0.4, beat: HALT, to: 450, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
+    { from: 425, beat: HALT, to: 450, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
 };
 
 // up the street of the café, the way in the middle of the picture
@@ -64,14 +70,17 @@ export const VIEWS = [
   { b: 89, ...PAIR, ease: 4 }, { b: 96.4, ...PAIR }, { b: 99.4, ...LATE, ease: 3 }, { b: 106, ...LATE },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
+  // the climb (climb.js, climb2.js)
+  { b: 134, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6, ease: 4 }, { b: T.CORDS - 1, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6 },
+  ...climbViews({ cords: T.CORDS, leaf: T.LEAF, rim: T.RIM, bowl: T.BOWL, end: T.CAFE - 1 }),
   // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
-  { b: 130.2, ...STREET, ease: 3.8 }, { b: 133.4, ...STREET }, { b: 137.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
-  { b: 141, ...GLASS, ease: 3 }, { b: 146.6, ...GLASS }, { b: 149.8, ...GATEUP, ease: 3.2 }, { b: 154.6, ...GATEUP },
-  { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
-  { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 185.2, ...SCHOOL },
-  { b: 189.4, ...LAKESIDE, ease: 4.2 }, { b: 191.6, ...LAKESIDE }, { b: 195.2, ...DAY, ease: 3.6 }, { b: 202.6, ...DAY },
-  { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
-  { b: 213.4, ...VILLAGE, ease: 2.8 }, { b: 218.6, ...VILLAGE }, { b: 221.6, ...DUSK, ease: 3 }, { b: 229, ...DUSK },
-  // the last tap is at 232.75; from there on LEVEL.still
-  { b: 233.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
+  { b: 262.2, ...STREET, ease: 3.8 }, { b: 265.4, ...STREET }, { b: 269.4, ...TERRACE, ease: 4 }, { b: 270.6, ...TERRACE },
+  { b: 273, ...GLASS, ease: 3 }, { b: 278.6, ...GLASS }, { b: 281.8, ...GATEUP, ease: 3.2 }, { b: 286.6, ...GATEUP },
+  { b: 289.6, ...GLASS, ease: 3.4 }, { b: 302.6, ...GLASS },
+  { b: 305.6, ...SCHOOL, ease: 3.4 }, { b: 317.2, ...SCHOOL },
+  { b: 321.4, ...LAKESIDE, ease: 4.2 }, { b: 323.6, ...LAKESIDE }, { b: 327.2, ...DAY, ease: 3.6 }, { b: 334.6, ...DAY },
+  { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
+  { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...DUSK, ease: 3 }, { b: 409, ...DUSK },
+  // the last tap is at 412.75; from there on LEVEL.still
+  { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];
