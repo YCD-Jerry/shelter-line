@@ -88,11 +88,13 @@ function burning(W, S, b0, b1, lake) {
   const p = S.F.rigid(-300, -58), f = blaze(W, { x: p.x, y: S.F.h(p.x, p.z) + 13, z: p.z, from: b0, to: b1 + 1, size: 120, wind: [-0.35, -0.35] }); reflects(W, f.meshes, b0, b1 + 1, lake);
 }
 
+// it breaks in two: within two beats everybody out there stops, one after the other, and looks up at it (folk.js)
+const SEEN = { at: [SPLIT, SPLIT + 2], way: 0.96 };
 // the crossroads where the festival breaks up: all of them stand in the road with their heads back and their telephones up, only she runs
-function gazers(W, b0, b1) {
-  const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(41), P = [];
-  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 3.3 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.35; }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 1 + Math.max(t.hw, t.hd)) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + 0.5 * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
-  crowd(W, P, { seed: 12, wear: 'festival', do: ['photo', 'sky', 'photo', 'point', 'photo', 'sky'] }); posts(W, P);
+function gazers(W, b0, b1, { seed = 41, turned = 0.5, does = ['photo', 'stand', 'photo', 'turn', 'sky', 'stand'] } = {}) {
+  const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(seed), P = [];
+  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 3.3 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.35; }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 1 + Math.max(t.hw, t.hd)) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + turned * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
+  crowd(W, P, { seed: 12, wear: 'festival', do: does, up: SEEN, full: 3 }); posts(W, P);
 }
 
 // from here on she carries it closed in her hand: a little warmth that goes with her
@@ -141,11 +143,11 @@ export const PLACES = [
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
-    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already' }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.6, 3.6); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 177, 192, { seed: 43, turned: 3, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER], [234, ...CLEARER], [242, ...DEEP]],
-    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
+    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...DEEP]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS + 0.4, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
