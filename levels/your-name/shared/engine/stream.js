@@ -9,6 +9,7 @@
 // shown that was not foreseen, three.js sends it when it is drawn, as always: at worst a hitch, never a hole.
 import * as THREE from 'three';
 import { posAt } from './path.js';
+import { rest } from './steps.js';
 
 const REACH = 60, AHEAD = 40, BEHIND = 10;      // metres round the line; beats ahead that are sent; beats behind before a thing is given back
 const BAND = 4e5;                                // a picture of more dots than this could be felt as it goes over: so many dots a frame
@@ -175,7 +176,7 @@ export class Stream {
   flush(onStep = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
     return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(4e6); while (more && this.hot.length + this.queue.length && performance.now() - t < 14);
-      if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) setTimeout(step, 0); else done(); }; step(); });
+      if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) (this.hot.length + this.queue.length ? rest().then(step) : setTimeout(step, 4)); else done(); }; step(); });
   }
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)
   // once a frame, just after a picture is drawn (the culler's view is this picture's)
