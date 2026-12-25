@@ -87,6 +87,15 @@ node levels/your-name/tools/head.cjs --ch ch4 [--from -17 --to 0] [--all] [--set
 - `--set` 先试一组机位的数，不用改文件。
 - 线头永远不低于画面的 88%（竖屏）、92%（横屏）：`engine/camera.js` 的 `LOWEST`，近的、低的机位会自动多往下看一点，站的地方不变。左右跑出画面的不会自动改，用 `tallSide`（整个镜头往右挪几米）或把 `tallFar` 放远。
 
+### 路来不来得及看清：`tools/ahead.cjs`
+
+```
+node levels/your-name/tools/ahead.cjs --ch ch3 [--from 196 --to 240] [--tall]        # 每一下的拐角提前几秒进画面，不到 1 秒的列出来
+node levels/your-name/tools/ahead.cjs --ch ch3 --from 0 --to 84 --colour 12          # 每 12 拍量一次路和旁边地面的颜色差，不到 20 的列出来
+```
+
+颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，要看图。第 4 章很重，一次只跑这一章。
+
 ### 一闪一闪：`tools/blink.cjs`
 
 停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
@@ -279,6 +288,16 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **声音**（`engine/ambient.js`）：`level/music.js` 里导出 `ambient = { air, hits, room }`，现场的风、雨、电话、水滴就跟着画面的拍子边放边做；等玩家点的时候声音也一起等。`air` 是一层层的底声，`hits` 是一下一下的，`room` 是山洞那样的回声。能用的声音写在文件开头。
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
+
+## 等候画面（`wait/`，2026-12-25）
+
+歌在装的时候看到的：从山上看圆湖，黄昏慢慢变成星夜，红线和蓝线从两岸走向彼此，装好的那一刻碰上。点一下，两条线都拐弯，水上多一盏纸灯。
+
+- `wait.js` 是接口（总页面 `index.html` 用），`lake.js` 画会动的东西。它在 worker 里画，页面忙着建场景时照样动；浏览器没有 worker 就退回页面里画。
+- 倒计时：把这一章上次装到每个十分之一用了几秒记在浏览器里（`your-name.wait.chN`），和这次比着估。只减不增。两条线走多远用的是同一个数。进度只认 `ui.loading(k)`。
+- 成绩卡点一下就能走：下一首还没装好，就先到湖边等，碰上以后自己开始。
+- 四张底图重拍：`node levels/your-name/shared/rest/src/lesson.cjs --studio shared/wait/src --name lake --only dusk-wide,night-wide --at 17 --n 24 --scale 0.75 --out levels/your-name/shared/wait`。改了 `src/level/plan.js` 的机位，`lake.js` 开头的 `VIEW` 要一起改。
+- **发布时传 `shared/wait/*.js` 和四张 webp，`wait/src` 不用传。**
 
 ## 两首歌之间的那张画（`rest.js`，2026-12-25）
 第一首歌的结算卡后面，一秒以后换成放学后的教室：黑板上写着“黄昏時”，她的笔记本摊在桌上，十二秒里从下午慢慢变成黄昏。第二首歌照常在后面加载，不多等，也不多加载一次。
