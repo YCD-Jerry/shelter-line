@@ -15,6 +15,7 @@ import { makeUtilityPole, makeVendingMachine, makeStreetLamp, makeCornerMirror, 
 import { makeBench } from 'models/play.js';
 import { midline, corners, ring, rng, spread, wave, posAt, clock, K, PI, TAU, smooth, lerp, S2 } from './land.js';
 import { wetMat, ASPHALT, PAVING, towers, train, wires, stripes, umbrella, birds } from './city.js';
+import { farwest } from './farwest.js';
 import { motes } from './air.js';
 import { groundMat } from '../engine/ground.js';
 import { MPB, END } from '../engine/path.js';
@@ -34,7 +35,7 @@ const DAY = {
 
 // what both have: the wet road, its pavements, the front row of shops, towers in ranks behind them, haze between them
 const ROAD = 9.0, FRONT = 12.6;
-export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1, w = 5, wear = 'town' }) {
+export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, hill = 0, wet = 0.66, road = 0x636c7c, paving = 0xa9a7a6, tone = 1, w = 5, wear = 'town', city = true }) {
   const r = rng(seed), L = midline(B0, B1, { w }), c = L.mid((B0 + B1) / 2), seen = [];
   const g = mesh(new THREE.PlaneGeometry(520, 520).rotateX(-PI / 2), wetMat(ASPHALT, { colour: road, wet, name: 'street' + road + wet }), 0, 0, 0, false); g.name = 'street'; W.add(g, c.x, c.z); way(W, B0, B1, { kind: 'city', y: 0.03 }); yield;
   // the pavement: both sides, a kerb the light catches, a gutter
@@ -46,9 +47,9 @@ export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, h
   // towers: ranks behind, each hazier than the one before
   const T = []; for (const [q0, step, hmin, hmax] of [[30, 3.1, 26, 50], [50, 3.8, 40, 78], [82, 5, 54, 118]]) for (const s of [-1, 1]) for (let b = B0 - 9 * K; b < B1 + 18 * K; b += step * K * (0.8 + r() * 0.4)) { const w = 10 + r() * 6 + q0 * 0.07, h = lerp(hmin, hmax, Math.pow(r(), 1.5)), q = L.bank(b, s * (q0 + w / 2 + r() * 6)); if ((hill && b > B1 - 3 * K) || !W.clear(q.x, q.z, { hw: w * 0.75, H: h })) continue; T.push([q.x, q.z, w, w * (0.8 + r() * 0.5), h, L.bank(b, 0).ry]); }
   for (let i = 0; i < 34; i++) { const b = B1 + (13 + r() * 26) * K, s = (r() - 0.5) * 230, q = L.bank(b, s); if (Math.abs(s) < 21 || (hill && b < B1 + 20 * K)) continue; T.push([q.x, q.z, 13 + r() * 9, 13 + r() * 9, 36 + r() * 76, q.ry]); }
-  seen.push(towers(W, T, { lit, seed, tone, shadow: false })); yield;
+  if (city) seen.push(towers(W, T, { lit, seed, tone, shadow: false })); yield;
   // the one everybody knows the city by: stepped, with a spire, at the far end of the street
-  { const q = L.bank(B1 + 21 * K, hill ? -34 : -15), S = [[17, 0, 62], [13.5, 62, 16], [10, 78, 11], [6.5, 89, 9], [3, 98, 6]]; seen.push(towers(W, [], { list: S.map(([w, y, h], i) => [q.x, y, q.z, w, h, w, q.ry, i % 2 ? 0xe9e4da : 0xf3efe6, i * 7 + 3, i === 0 ? 0 : 1]), lit, tone, seed: 2, name: 'the tall one', shadow: false })); const k = new Kit(3); k.add(new THREE.CylinderGeometry(0.12, 0.5, 26, 8), 0xe8ebee, METAL, 0, 117, 0); k.add(new THREE.CylinderGeometry(2.0, 2.0, 0.4, 24).rotateX(PI / 2), 0xf7f7f3, FLAT, 0, 83, -5.1); W.add(craft(k.geo(0)), q.x, q.z, { ry: q.ry }); }
+  if (city) { const q = L.bank(B1 + 21 * K, hill ? -34 : -15), S = [[17, 0, 62], [13.5, 62, 16], [10, 78, 11], [6.5, 89, 9], [3, 98, 6]]; seen.push(towers(W, [], { list: S.map(([w, y, h], i) => [q.x, y, q.z, w, h, w, q.ry, i % 2 ? 0xe9e4da : 0xf3efe6, i * 7 + 3, i === 0 ? 0 : 1]), lit, tone, seed: 2, name: 'the tall one', shadow: false })); const k = new Kit(3); k.add(new THREE.CylinderGeometry(0.12, 0.5, 26, 8), 0xe8ebee, METAL, 0, 117, 0); k.add(new THREE.CylinderGeometry(2.0, 2.0, 0.4, 24).rotateX(PI / 2), 0xf7f7f3, FLAT, 0, 83, -5.1); W.add(craft(k.geo(0)), q.x, q.z, { ry: q.ry }); }
   // the people on the pavements: they go to work, and nobody looks up
   const F = []; for (let i = 0; i < folk * (B1 - B0) / K / 20; i++) { const b = B0 - 2 * K + r() * (B1 - B0 + 9 * K), s = (r() < 0.5 ? -1 : 1) * (10.4 + r() * 1.7), q = L.bank(b, s); if (W.gap(q.x, q.z) < 1.6 || (keep && !keep(b, s))) continue; F.push([q.x, q.z, q.ry + (r() < 0.5 ? 0 : PI), r() < 0.8 ? 0.7 + r() * 0.4 : 0, 0.8 + r() * 0.1]); if (b < B0 + 0.6 * K) F.pop(); }        // (none in the lower edge of the picture the street begins with)
   const people = crowd(W, F, { seed, y: 0.24, wear }); seen.push(...people); reflects(W, seen, B0, B1 >= END ? 1e9 : B1); return { r, L, seen };
@@ -103,12 +104,13 @@ export function* tokyo(W, B0, B1, { time = 'rain', rail = true, seed = 40, w = 5
 }
 
 export function* stairs(W, B0, B1, { time = 'spring', seed = 160, w = 5, roofs = 18 } = {}) {
-  const { r, L, seen } = yield* street(W, B0, B1, { seed, w, ...DAY[time], keep: (b, s) => b < B1 - Math.max(3.4, ([].concat(roofs)[s < 0 ? 0 : 1] ?? [].concat(roofs)[0]) / 5.1 - 0.4) * K, hill: 46 }), { every } = clock(B0, B1 - 4.5 * K);
+  const { r, L, seen } = yield* street(W, B0, B1, { seed, w, ...DAY[time], keep: (b, s) => b < B1 - Math.max(3.4, ([].concat(roofs)[s < 0 ? 0 : 1] ?? [].concat(roofs)[0]) / 5.1 - 0.4) * K, hill: 46, city: false }), { every } = clock(B0, B1 - 4.5 * K);
   yield* greenery(W, L, B0, B1, time, seen, true);
   W.add(stripes(every([[2.8], [9]], 0).flatMap(([b]) => crossing(L, b))), 0, 0, { y: 0.02 });
   const [a, b] = poles(W, L, [...every([[-0.6, -10.9], [3, -10.9], [6.8, -10.9], [10.6, -10.9], [14.4, -10.9]], 0), ...every([[1, 10.9], [5, 10.9], [9, 10.9], [13, 10.9]], 0)]); W.add(wires([a, b], { sag: 0.7 })); yield;
   // ---- the stairs at the end, red rails on both sides: the line comes to rest at the foot of them, a step short of the other
   const E = posAt(B1), up = Math.PI / 4, { HT, at } = yield* steps(W, { x: E.x + 5.2, z: E.z + 5.2, ry: up, roofs }, seen), f = (u, v) => { const q = at(v, u); return [q.x, q.z]; }; yield;
+  { const e = L.mid(B0 + 6); yield* farwest(W, { x: e.x, z: e.z, a: up - 0.70, d: 470, y: -10, k: 0.5, lit: 0.02, air: 0.8, gain: 1.2, wide: 0.76 }); }      // on the edge of the sky, left of the hill: what one sees from up here in life too
   const put = (o, b, s, opt = {}) => W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 1.2, reach: 3, y: () => 0.24, maybe: true, ...opt }); every([[2, 11.7], [7.6, -11.7]]).forEach(([b, s], i) => put(makeVendingMachine({ variant: i }), b, s)); every([[4.6, -11.7], [11.6, 11.7]]).forEach(([b, s]) => put(makeBench({ seed: 1 }), b, s)); every([[0.6, 10.9], [6, 10.2], [12, -10.2]]).forEach(([b, s]) => put(makeStreetLamp({}), b, s));
   every([[8.2, -10.4]]).slice(0, 1).forEach(([at, side]) => { const q = L.bank(at, side), b = makeBench({ seed: 2 }), w = bow(1.1); w.position.set(0.95, 1.05, 0.42); b.add(w); W.group([[b, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry - PI / 2, room: 0.8, reach: 2.5, y: () => 0.24, maybe: true }); });
   const air = answers(W, B0, B1, time, seen); return { up: (u, v = 0) => { const [x, z] = f(u, v); return { x, z }; }, foot: { x: E.x, z: E.z }, HT, air, L, seen };

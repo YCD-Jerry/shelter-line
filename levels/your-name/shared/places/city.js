@@ -22,40 +22,8 @@ export function wetMat(paint, { colour = 0x7c8694, wet = 0.5, name = 'wet', mask
 export const ASPHALT = '{ float n = gN(p * 3.0) * 0.4 + gN(p * 11.0) * 0.6 * fine + 0.3 * (1.0 - fine); c *= 0.86 + 0.24 * n; c *= 0.94 + 0.12 * gN(p * 0.13); rough = 0.8; }';
 export const PAVING = '{ vec2 q = vec2(p.x, p.y) / vec2(1.8, 0.9); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 f = fract(q), e = min(f, 1.0 - f) * vec2(1.8, 0.9); float id = gH(floor(q)); c *= 0.9 + 0.16 * id; c *= 1.0 - 0.28 * gLine(min(e.x, e.y), 0.03) * (0.3 + 0.7 * fine); rough = 0.75; }';
 
-// ---------------------------------------------------------------- towers
-// One box each; the face is worked out in metres from where it is: floors, posts, and in every pane the sky from its own
-// slightly different angle, as real glass does. lit: how many of its windows burn (a night city, or an early one)
-const FACE = `
-  { vec3 an = abs(vTn); float isTop = step(0.5, an.y), along = an.x > an.z ? vTw.z : vTw.x, half_ = 0.5 * (an.x > an.z ? vTs.z : vTs.x), edge = half_ - abs(an.x > an.z ? vTl.z : vTl.x), up = vTs.y - vTl.y, far = length(vTw - cameraPosition), shade = 0.5 + 0.5 * dot(vTn, skSunV);
-    // five sorts of house, each with a rhythm of its own: how wide a bay, how high a floor, how much of it is glass
-    float sort = floor(skHash(vec2(vSeed, 7.0)) * 4.99); if (vKind > 0.5) sort = 1.0; float fw = sort < 0.5 ? 1.6 : sort < 1.5 ? 2.6 : sort < 2.5 ? 3.0 : sort < 3.5 ? 1.25 : 3.6, fh = sort < 0.5 ? 3.3 : sort < 1.5 ? 3.0 : sort < 2.5 ? 2.9 : sort < 3.5 ? 3.4 : 2.9;
-    vec2 q = vec2(along / fw, vTl.y / fh), id = floor(q), f = fract(q); vec2 fq = fwidth(vec2(along / fw, vTl.y / fh)), aa = clamp(fq * 1.2, 0.004, 0.5); vec2 cr = smoothstep(vec2(0.22), vec2(0.65), fq); float one = max(cr.x, cr.y);
-    // the glass of one bay: 0 wall, 1 glass. From far off it runs together into its mean instead of flickering
-    vec4 b = sort < 0.5 ? vec4(0.05, 0.95, 0.12, 1.0) : sort < 1.5 ? vec4(-1.0, 2.0, 0.40, 0.92) : sort < 2.5 ? vec4(0.24, 0.76, 0.32, 0.80) : sort < 3.5 ? vec4(0.24, 0.76, 0.06, 1.0) : vec4(0.10, 0.90, 0.36, 0.98);
-    float gx = smoothstep(b.x - aa.x, b.x + aa.x, f.x) * (1.0 - smoothstep(b.y - aa.x, b.y + aa.x, f.x)), gy = smoothstep(b.z - aa.y, b.z + aa.y, f.y) * (1.0 - smoothstep(b.w - aa.y, b.w + aa.y, f.y)); gx = mix(gx, min(1.0, b.y - b.x), cr.x); gy = mix(gy, b.w - b.z, cr.y); float pane = gx * gy;
-    float rail = sort > 3.5 ? (1.0 - smoothstep(0.30, 0.34, f.y)) * (1.0 - cr.y) : 0.0, mull = sort > 0.5 && sort < 1.5 ? 1.0 - smoothstep(0.03, 0.03 + aa.x, abs(f.x - 0.5)) : sort > 2.2 && sort < 2.8 ? 0.0 : 1.0 - smoothstep(0.02, 0.02 + aa.x, abs(f.x - 0.5)); mull *= 1.0 - cr.x;
-    float foot = step(vTl.y, fh * 1.5), crown = 1.0 - smoothstep(0.9, 1.0, up), corner = 1.0 - smoothstep(0.55, 0.75, edge); pane *= (1.0 - crown) * (1.0 - corner * step(0.5, sort)) * (1.0 - isTop);
-    vec3 v = normalize(vTw - cameraPosition); float h1 = mix(skHash(id + vSeed), 0.5, one), h2 = mix(skHash(id * 1.7 + vSeed + 3.0), 0.5, one); vec3 n = normalize(vTn + vec3(h1 - 0.5, (h2 - 0.5) * 0.7, h1 - h2) * 0.05), r = reflect(v, n); r.y = r.y < 0.0 ? -r.y * 0.6 : r.y; vec3 dr = normalize(r);
-    vec3 sk = mix(mix(skHor, skMid, smoothstep(0.0, 0.3, dr.y)), skZen, smoothstep(0.2, 0.9, dr.y)); sk = mix(sk, skyCol(dr, 0.0), 0.25) * vec3(0.62, 0.74, 0.88) * (0.55 + 0.6 * shade);        // (the glass holds the sky's blue and only a breath of its clouds: whole clouds in it read as holes)
-    float fr = 0.42 + 0.58 * pow(clamp(1.0 + dot(v, n), 0.0, 1.0), 2.0); vec3 glass = mix(vCol * vec3(0.16, 0.26, 0.40), sk, fr) * (0.80 + 0.30 * h2); glass *= 1.0 - 0.35 * mull; glass *= 1.0 - 0.30 * (1.0 - cr.y) * smoothstep(b.w - 0.16, b.w - 0.04, f.y); glass += skSunC * skAmt.w * pow(max(dot(dr, skSunV), 0.0), 60.0) * 1.2;
-    // who is still at work: whole runs of a floor, seldom a window on its own; half the blinds are down
-    float run = skHash(vec2(floor(id.x / (3.0 + floor(4.0 * skHash(vec2(id.y, vSeed))))), id.y) + vSeed * 1.9), on = step(1.0 - vLit * 0.8, run) * step(0.22, skHash(id * 2.3 + vSeed)) + step(1.0 - vLit * 0.18, skHash(id * 3.1 + vSeed)); on = min(1.0, on) * (1.0 - one) + one * vLit * 0.55;
-    glass = mix(glass, mix(vec3(1.25, 0.86, 0.50), vec3(1.15, 1.02, 0.80), step(0.6, h1)) * (0.55 + 0.5 * h2) * (0.75 + 0.35 * f.y), on * 0.9);
-    vec3 wall = outgoingLight * mix(vec3(0.42, 0.54, 0.74), vec3(1.0), smoothstep(0.25, 0.75, shade)); wall *= 1.0 - 0.16 * (1.0 - cr.y) * (1.0 - smoothstep(0.0, 0.05 + aa.y, f.y)); wall *= 1.0 - 0.10 * rail; wall *= 1.0 + 0.10 * crown; if (sort > 2.5 && sort < 3.5) wall *= 0.92 + 0.16 * smoothstep(0.76, 0.98, f.x) * (1.0 - cr.x); wall *= 0.94 + 0.10 * skHash(vec2(id.y, vSeed)) * (1.0 - one);
-    outgoingLight = mix(wall, glass, pane); outgoingLight *= 1.0 - 0.25 * foot * (1.0 - isTop);
-    outgoingLight = mix(outgoingLight, mix(skHor, skHor * vec3(0.66, 0.84, 1.06), smoothstep(0.0, 46.0, vTw.y)), uFar * smoothstep(60.0, 420.0, far) * (1.0 - 0.45 * smoothstep(4.0, 60.0, vTw.y))); }
-  #include <opaque_fragment>`;
-const towerMat = () => once('towermat', () => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, fog: false });
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), { uFar: { value: 0.8 } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aT; varying vec3 vTw, vTn, vTl, vTs, vCol; flat varying float vSeed, vLit, vKind;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { vec4 w = modelMatrix * instanceMatrix * vec4(transformed, 1.0), o = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vTw = w.xyz; vTl = w.xyz - o.xyz; vTs = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vTn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)))); vSeed = aT.x; vLit = aT.y; vKind = aT.z; vCol = instanceColor; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTw, vTn, vTl, vTs, vCol; flat varying float vSeed, vLit, vKind; uniform float uFar;\n' + SKY_GLSL).replace('#include <opaque_fragment>', FACE); }; m.customProgramCacheKey = () => 'towers'; return m; });
-const TONES = [0xdfe6ee, 0xc4d0de, 0xeae4da, 0xb4c2d2, 0xd8d2cc, 0xa8b8cc];
-// list: [x, z, w, d, h, turn, y0]: all of them in one draw; a stair of smaller boxes on some, tanks and masts on the roofs
-export function towers(W, list, { lit = 0.04, seed = 1, name = 'towers', shadow = true, tone = 1, list: own = [] } = {}) {
-  const r = rng(seed * 57), B = own, c = new THREE.Color(); for (const [x, z, w, d, h, t = 0, y0 = 0] of list) { const k = r() < 0.4 ? 1 : 0, col = TONES[Math.floor(r() * 6)], s = r() * 90; B.push([x, y0, z, w, h, d, t, col, s, k]); if (r() < 0.55) B.push([x, y0 + h, z, w * 0.62, h * (0.08 + r() * 0.16), d * 0.62, t, col, s + 1, k]); else B.push([x + w * 0.2, y0 + h, z - d * 0.15, w * 0.3, 2.2, d * 0.35, t, 0x9aa6b4, s, 1]); if (r() < 0.6) B.push([x, y0, z, w * 1.14, 4.6 + r() * 2, d * 1.14, t, TONES[(col + 2) % 6] || col, s + 2, 0]); }
-  const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), im = new THREE.InstancedMesh(g, towerMat(), B.length), A = new Float32Array(B.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  B.forEach(([x, y, z, w, h, d, t, col, s, k], i) => { im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(up, t), new THREE.Vector3(w, h, d))); im.setColorAt(i, c.set(col).multiplyScalar(tone)); A.set([s, lit * (0.4 + r() * 1.2), k], i * 3); }); g.setAttribute('aT', new THREE.InstancedBufferAttribute(A, 3)); im.name = name; im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); return im;
-}
+// ---------------------------------------------------------------- towers: whole houses now, with real windows (skyline.js)
+export { towers } from './skyline.js';
 // ---------------------------------------------------------------- a train: silver cars with a green band, the sky in the windows
 export function train({ cars = 4, band = 0x4fae5c, seed = 1 } = {}) {
   const g = new THREE.Group(), L = 17, w = 3.1; g.name = 'train';
