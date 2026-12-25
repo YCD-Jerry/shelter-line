@@ -178,7 +178,11 @@ vec3 skyCol(vec3 d, float sharp) {
   if (up > 0.012) { if (skAmt.y > (skMi ? 0.08 : 0.01)) skIce(d, up, skAmt.y, c); if (skFl.x > 0.01) skFleece(d, up, coL, vec2(-0.30 * gap, 1.0), c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += disc * (1.0 - skBh); if (sharp > 0.5) { c += skPillar(d);
-    if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
+    // shafts: where the cloud has a gap the light comes down in one, and all of them run away from the sun's place. a goes round it, 0 straight down;
+    // they show a little way off it, and thin out again where they are far
+    if (skBe > 0.01) { vec3 lv = normalize(vec3(-skSunV.z, 0.0, skSunV.x)), dn = cross(lv, skSunV); float x = dot(d, lv), y = dot(d, dn), a = atan(x, y) + 0.010 * sin(skT * 0.05), e = length(vec2(x, y)) + step(dot(d, skSunV), 0.0),
+      n = texture2D(skN, vec2(a * 0.83 + 0.21, 0.37)).a, m = texture2D(skN, vec2(a * 2.6 + 0.4, 0.81)).r, b = smoothstep(0.40, 0.72, n) * (0.45 + 0.75 * smoothstep(0.32, 0.68, m));
+      c = mix(c, mix(skHor, vec3(1.10, 1.04, 0.94), 0.75), clamp(b * skBe * 0.42 * smoothstep(0.16, 0.50, e) * (1.0 - smoothstep(0.78, 1.0, e)) * smoothstep(-1.0, 0.1, y / max(e, 1e-3)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
 }`;

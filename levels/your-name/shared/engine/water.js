@@ -8,7 +8,7 @@
 //     across the water, broken by the waves, with sparks round it
 import * as THREE from 'three';
 import { once, rng, held } from 'models/core.js';
-import { SKY, skyUniforms, SKY_GLSL } from './skies.js';
+import { SKY, skyUniforms, SKY_GLSL, BACK } from './skies.js';
 import { MIRROR, MIRROR_GLSL } from './mirror.js';
 
 // the waves, a square that tiles: r, g how the water leans, b how much it leans in all (squared), a how high it stands
@@ -109,4 +109,5 @@ ${rain ? `      // Rain. Each square of the water has its own drop, again and ag
         c = mix(c, skHor, ${open ? `smoothstep(${(open * 0.35).toFixed(1)}, ${open.toFixed(1)}, far)` : haze ? `${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)` : '0.55 * (1.0 - exp(-far / 1900.0))'});
         gl_FragColor = vec4(c, ${shore ? 'cover' : '1.0'}); }` }); m.name = name; m.userData.opts = { deep, clear, ripple, scale, glint, name, extra, uniforms, mirror, open, haze, windy, line, ring, rain, shore }; if (shore) m.alphaToCoverage = true; return m;
 }
-export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; return m; };
+// (a sheet of water is wider than its lake, the ground lies over the rest of it: it is drawn when the ground is there, just before the sky, so that nothing is worked out twice)
+export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; m.renderOrder = BACK - 10; return m; };
