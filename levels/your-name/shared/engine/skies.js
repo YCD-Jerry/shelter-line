@@ -134,13 +134,13 @@ vec3 skyCol(vec3 d, float sharp) {
   c += skSunC * (0.09 * s2 * s2 + 0.16 * s8 * s8) * skAmt.w; if (d.y > skRf) return max(c, 0.0);
   if (skAmt.z > 0.01 && sharp > 0.5) c += skStars(d, up);
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
-  vec3 coL = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); }
+  vec3 coL = vec3(0.0), tail = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); tail = max(c - c0, 0.0); }
   if (skMo.w > 0.01) {                                  // the moon a few days old: a grey disc, its lower right edge lit
     float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (max(h, 0.1) * skMo.z);
     float r = length(q), on = step(0.1, h) * skMo.w, e = 0.0012 / skMo.z, lit = (1.0 - smoothstep(1.0 - e, 1.0 + e, r)) * smoothstep(0.96, 0.96 + 2.0 * e + 0.05, length(q - vec2(-0.20, 0.17))), disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c, vec3(0.34, 0.36, 0.46) * (0.8 + 0.4 * texture2D(skN, q * 0.13).r), 0.75 * disc * on); c += on * (vec3(1.5, 1.42, 1.15) * lit + vec3(0.30, 0.32, 0.40) * exp(-max(r - 0.6, 0.0) * 1.5) * 0.18);
   }
   // clouds: ice, the broken layer over us, and the heaps along the horizon (clouds.js)
-  if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skDk > 0.01) skOver(d, skDk, coL, open, c); }
+  if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
     if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }

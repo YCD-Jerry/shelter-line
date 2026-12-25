@@ -63,7 +63,7 @@ function screen() {
   return { m, u };
 }
 function* bridge(W) {
-  const F = yield* footbridge(W, T.bridge, T.lakes + 2, { time: 'dusk' }), s = SPOT.bridge = stands(F), he = taki({ pose: 'dial' }), { m, u } = screen(), g = new THREE.Group(); he.scale.setScalar(K); g.add(he); g.name = 'he, and his telephone';
+  const F = yield* footbridge(W, T.bridge, T.lakes + 2, { time: 'dusk', path: false }), s = SPOT.bridge = stands(F), he = taki({ pose: 'dial' }), { m, u } = screen(), g = new THREE.Group(); he.scale.setScalar(K); g.add(he); g.name = 'he, and his telephone';
   const lit = mesh(new THREE.PlaneGeometry(0.060, 0.126), m, 0, 0, 0, false); face(lit, palm('dial', 'armR', lowOf(he)), 0.0068); lit.name = 'its screen'; he.add(lit); W.add(g, s.x, s.z, { ry: s.ry });
   // it rings for a while; then the diary again, and one line after the other goes, from its end to its beginning
   W.each((b) => { u.k.value = smooth((b - T.dial) / 0.25) * (1 - smooth((b - T.dead) / 0.3)); for (let i = 0; i < 7; i++) u.wipe.value[i] = smooth((b - T.dead - 0.7 - i * 0.45) / 0.5); });

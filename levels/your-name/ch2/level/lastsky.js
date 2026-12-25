@@ -8,6 +8,7 @@ import { Kit, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, G
 import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat } from 'places/homes.js';
 import { groundMat } from 'engine/ground.js';
 import { SKY } from 'engine/skies.js';
+import { load, picture } from 'engine/clouds.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { corners, ring, smooth, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
@@ -84,25 +85,32 @@ const FAR = {
     for (const [x, t] of [[198, 128], [450, 38], [1224, 118], [860, 158], [1838, 138]]) { const q = g.createRadialGradient(x, t, 0, x, t, 13); q.addColorStop(0, 'rgba(255,120,110,1)'); q.addColorStop(0.3, 'rgba(255,60,60,.8)'); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 13, t - 13, 26, 26); } }),
   hills: () => canvasTex(2048, 512, (g, w, h) => { const r = rng(5); g.clearRect(0, 0, w, h); for (const [y, a, f, p, c, tree] of [[190, 90, 0.0032, 1, '#2c3f66', 0], [270, 70, 0.0046, 4, '#22335a', 3], [370, 50, 0.0062, 2, '#182748', 9]]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 4) { const e = y - a * (0.6 * Math.sin(x * f + p) + 0.4 * Math.sin(x * f * 2.7 + p * 3)) - tree * (0.4 + r()) * (Math.floor(x / 4) % 2 ? 1.6 : 0.2); g.lineTo(x, e); } g.lineTo(w, h); g.fill(); } for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,214,140,.9)'; g.fillRect(200 + r() * 1700, 430 + r() * 50, 5, 4); } }),
 };
+const MILKY = typeof window === 'undefined' ? null : await load('milky');      // (made by tools/clouds/milky.py)
 const CLIPV = '#include <clipping_planes_pars_vertex>', CLIPF = '#include <clipping_planes_pars_fragment>';
 // both skies on one sheet far behind everything. What it draws lies over the sky of the hour: on the left his, violet, with the glow
 // of the city in it, as long as uCut is 1; the band of the Milky Way right across, as uOne comes; and the stars, a few more at each tap
-const heaven = (uB, uIn, uCut, uOne) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uB, uIn, uCut, uOne, t: SKY.t },
+const heaven = (uB, uIn, uCut, uOne) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uB, uIn, uCut, uOne, t: SKY.t, uM: { value: picture(MILKY, 'milky') } },
   vertexShader: `${CLIPV}\nvarying vec2 q; void main() { q = position.xy / 330.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}`,
-  fragmentShader: `${CLIPF}\nvarying vec2 q; uniform float uB, uIn, uCut, uOne, t;
+  fragmentShader: `${CLIPF}\nvarying vec2 q; uniform float uB, uIn, uCut, uOne, t; uniform sampler2D uM;
   float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fb(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.0) * 0.27 + n(p * 4.3 + 3.0) * 0.15 + n(p * 9.0) * 0.08; }
-  // one layer of stars: a cell holds one, it comes at a beat of its own
-  float stars(vec2 p, float cell, float much, float first, float last, float big) { vec2 g = p * cell, i = floor(g), f = fract(g) - 0.5; float a = h(i + 0.5), b = h(i + 17.3), c = h(i + 41.7); if (a > much) return 0.0; vec2 o = (vec2(b, c) - 0.5) * 0.7; float px = fwidth(g.y), r = length(f - o), s = max(big * (0.5 + 0.8 * h(i + 71.0)) * cell, px * 0.75); float when = mix(first, last, h(i + 93.0)), k = uB - when, on = smoothstep(0.0, 0.35, k) * (1.0 + 2.2 * exp(-max(k, 0.0) * 1.6)); return on * smoothstep(s, s * 0.25, r) * (0.75 + 0.25 * sin(t * (1.5 + 3.0 * b) + 40.0 * c)); }
+  // where in the band a place lies: x along it, y across
+  vec2 band(vec2 p) { vec2 d = vec2(0.80, 0.60), w = p - vec2(-0.05, 0.60); return vec2(dot(w, d) + 0.30, dot(w, vec2(-d.y, d.x))); }
+  // one layer of stars: a cell holds one, it comes at a beat of its own, and there are more of them in the band. Few are bright, only
+  // those have a glow, and it ends before the cell does. What belongs to a star is asked of its cell, never of the single dot
+  vec3 stars(vec2 off, float cell, float much, float more, float first, float last, float big) {
+    vec2 g = (q + off) * cell, i = floor(g), f = fract(g) - 0.5; float a = h(i + 0.5), v = band((i + 0.5) / cell - off).y; if (a > much + more * exp(-14.0 * v * v)) return vec3(0.0);
+    float b = h(i + 17.3), c = h(i + 41.7), m = h(i + 71.0); m *= m; m *= m; vec2 o = (vec2(b, c) - 0.5) * 0.64 * (1.0 - 0.6 * m); float s = max(big * (0.60 + 1.2 * m) * cell, fwidth(g.y) * 0.66), l = length(f - o), r = l / s, e = 0.5 - max(abs(o.x), abs(o.y)), w = max(0.0, 1.0 - l * l / (e * e));
+    float k = uB - mix(first, last, h(i + 93.0)), on = smoothstep(0.0, 0.35, k) * (1.0 + 2.2 * exp(-max(k, 0.0) * 1.6)); return mix(vec3(0.72, 0.85, 1.0), vec3(1.0, 0.82, 0.62), smoothstep(0.45, 0.95, h(i + 11.3))) * (on * w * w * (exp(-1.4 * r * r) + 0.06 * m * exp(-0.45 * r)) * (0.20 + 1.6 * m) * (0.82 + 0.18 * sin(t * (1.0 + 2.4 * b) + 40.0 * c))); }
   void main() {\n#include <clipping_planes_fragment>\n
     float up = q.y, left = step(0.0, -q.x), cut = left * uCut; // (the sheet is seen from its front, so its left is our left)
     // his evening: the town throws its light up into the haze
     vec3 his = mix(vec3(0.42, 0.22, 0.34), vec3(0.15, 0.125, 0.30), smoothstep(0.0, 0.28, up)); his = mix(his, vec3(0.030, 0.050, 0.135), smoothstep(0.20, 0.85, up)); float c = fb(vec2(q.x * 2.2 + t * 0.004, up * 7.0) + 3.0 * n(q * 1.7)); c = smoothstep(0.50, 0.72, c) * smoothstep(0.04, 0.22, up) * smoothstep(1.3, 0.5, up); his = mix(his, mix(vec3(0.46, 0.25, 0.36), vec3(0.10, 0.11, 0.24), smoothstep(0.05, 0.6, up)), c * 0.8);
     // the band, from low on the left to high on the right
-    vec2 d = normalize(vec2(0.80, 0.60)); vec2 w = q - vec2(0.0, 0.62); float a = dot(w, d), v = dot(w, vec2(-d.y, d.x)); v += 0.09 * (fb(vec2(a * 2.0, 3.0)) - 0.5); float core = exp(-v * v * 26.0), wide = exp(-v * v * 7.0), cl = fb(q * 5.0 + 11.0), dust = smoothstep(0.44, 0.66, fb(vec2(a * 3.2, v * 9.0) + 20.0)) * exp(-v * v * 60.0); vec3 milk = (vec3(0.20, 0.30, 0.55) * wide * (0.35 + 0.9 * cl) + mix(vec3(0.40, 0.50, 0.85), vec3(0.86, 0.68, 0.78), smoothstep(0.35, 0.65, fb(q * 3.0 + 5.0))) * core * (0.12 + 0.75 * cl)) * (1.0 - 0.80 * dust) * uOne * 0.72;
+    vec2 w = band(q); vec3 mw = texture2D(uM, clamp(vec2(w.x / 3.4 + 0.5, 0.5 - w.y / 1.168), 0.0, 1.0)).rgb, milk = mw * mw * vec3(0.92, 0.94, 1.08) * uOne * 0.78;
     float hz = smoothstep(0.02, 0.25, up); milk *= hz;
-    float S = stars(q, 26.0, 0.30, 229.0, 246.5, 0.0030) * 1.5 + stars(q + 3.1, 52.0, 0.34, 231.0, 247.0, 0.0017) * 0.9 + stars(q + 7.7, 105.0, mix(0.06, 0.45, core), 236.0, 247.0, 0.0011) * 0.7 * uOne; S *= hz * (1.0 - cut * (0.55 + 0.45 * c)); vec3 sc = mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.86, 0.72), h(floor(q * 26.0)));
-    vec3 col = his * cut + milk * (1.0 - cut) + sc * S; gl_FragColor = vec4(col * uIn, cut * uIn); }` });
+    vec3 S = stars(vec2(0.0), 17.0, 0.42, 0.0, 229.0, 246.5, 0.0026) * 1.6 + stars(vec2(3.1), 41.0, 0.20, 0.22, 231.0, 247.0, 0.0017) + stars(vec2(7.7), 96.0, 0.10, 0.34, 236.0, 247.0, 0.0011) * 0.8 * uOne; S *= hz * (1.0 - cut * (0.55 + 0.45 * c));
+    vec3 col = his * cut + milk * (1.0 - cut) + S; gl_FragColor = vec4(col * uIn, cut * uIn); }` });
 
 export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   // the lane runs with the last leg of the way, which is straight: from the last tap to the end nobody has to do anything any more

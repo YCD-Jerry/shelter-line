@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { Kit, craft, mesh, box, rod, tube, once, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { farBroad } from 'models/broad.js';
 import { rng, PI, lerp } from './land.js';
-import { frame, arrow, bus } from './tokyoparts.js';
+import { frame, arrow } from './tokyoparts.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, PLAIN, TILE, PANEL, CAFE, OFFICE, WIDE } from './cityskin.js';
@@ -23,7 +23,7 @@ import { highrise, facade } from './highrise.js';
 import { glassWall, skyGlass } from './mirrorglass.js';
 import { sunOf, ground, ROAD, SLABS, worn, paint } from './streetside.js';
 import { car } from './streetkit.js';
-import { lampPost, stoplight, busStop, bicycle } from './kerbside.js';
+import { lampPost, stoplight, busStop, bicycle, strolls } from './kerbside.js';
 import { hedge } from './hedge.js';
 import { bareKeyaki } from './snow.js';
 import { farCar } from './rails.js';
@@ -145,8 +145,10 @@ export function* avenue(W, B0, B1, { seed = 11, people = 1 } = {}) {
     place(letterBox(), 134, KERB + 4.3, 0, PI - 0.5); if (see(72, KERB + 4.0, 6)) put(busStop('都庁第一本庁舎前').clone(), 72, KERB + 4.0, 0, PI, { solid: true });
     for (let i = 0, u = 98; i < 7; i++, u += 1.25 + r() * 0.3) if (see(u, KERB + 5.2, 2.4, 1)) put(bicycle([0x2f6fb0, 0xc93a34, 0xe8e6df, 0x2c2f33, 0x4c8a5a, 0xd9b23a, 0x8f9aa2][i]).clone(), u, KERB + 5.2 + r() * 0.3, 0, PI / 2 + 0.25 + (r() - 0.5) * 0.12, { solid: false }); place(roadSign(), 142, KERB + 1.2, 0, PI); for (const [u, s, t] of [[151, OVER - 1.2, 0], [169, KERB + 1.2, PI]]) place(stoplight({ arm: 9, go: 2, walk: [PI / 2] }).clone(), u, s, 0, t + PI); }
   // ---- everybody in a dark suit, nearly all of them coming the other way; a few sit in the hall
-  { const L = [], who = (u, s, t, go, y = 0) => { const q = at(u, s); if (W.gap(q.x, q.z) < 2.2 || troughs.some(([a, b]) => hypot(a - u, b - s) < 1.8) || beds.some(([a, b]) => hypot(a - u, b - s) < 3.2) || L.some((v) => hypot(v[0] - q.x, v[1] - q.z) < 1.5)) return; const d = r(), w = d < 0.46 ? 'officeM' : d < 0.74 ? 'officeF' : d < 0.88 ? 'coatM' : 'coatF', c = d < 0.74 ? { a: [0x2b2e38, 0x31333c, 0x262932, 0x3a3e4c][floor(r() * 4)] } : {}; L.push([q.x, q.z, RY + t, go, 0, { who: w, ph: r(), ...c }, y]); };
+  { const L = [], who = (u, s, t, go, y = 0) => { const q = at(u, s); if (W.gap(q.x, q.z) < 2.2 || troughs.some(([a, b]) => hypot(a - u, b - s) < 1.8) || beds.some(([a, b]) => hypot(a - u, b - s) < 3.2) || L.some((v) => hypot(v[0] - q.x, v[1] - q.z) < 1.5) || !strolls(W, q.x, q.z, RY + t, go)) return; const d = r(), w = d < 0.46 ? 'officeM' : d < 0.74 ? 'officeF' : d < 0.88 ? 'coatM' : 'coatF', c = d < 0.74 ? { a: [0x2b2e38, 0x31333c, 0x262932, 0x3a3e4c][floor(r() * 4)] } : {}; L.push([q.x, q.z, RY + t, go, 0, { who: w, ph: r(), ...c }, y]); };
     for (let i = 0; i < 420 && L.length < 78 * people; i++) { const u = -14 + r() ** 0.8 * 190, away = r() < 0.13; if (r() < 0.70) who(u, right(u) + 0.4 + r() * (WALL - 6.0 - right(u)), away ? 0 : PI, 1); else who(u, -left(u) - 0.2 - r() * max(0.5, -KERB - 3.6 - left(u)), away ? 0 : PI, 1); }
+    // (whoever walks keeps out of the view of the line, which leaves the near side of the pavement empty: there some stand, with a telephone or with each other)
+    { const q = rng(seed + 5), m = L.length; for (let i = 0; i < 500 && L.length < m + 20 * people; i++) { const u = -10 + q() * 175; who(u, -left(u) - 0.4 - q() * max(0.5, -KERB - 3.4 - left(u)), q() * TAU, 0); } }
     const n = L.length; for (let i = 0; i < 60 && L.length < n + 9; i++) who(152 + r() * 16, KERB - 2 - r() * (ROADW - 4), r() < 0.5 ? PI / 2 : -PI / 2, 1, LOW); const all = crowd(W, L, { seed, wear: 'office' }); if (all) glass.show([].concat(all).filter((o) => o?.isObject3D));
     const I = []; for (let i = 0; i < 26; i++) { const q = at(-20 + r() * 160, WALL + 3 + r() * 26); I.push([q.x, q.z, r() * TAU, r() < 0.5 ? 1 : 0, 0, { who: r() < 0.6 ? 'officeM' : 'officeF' }, 0.03]); } crowd(W, I, { seed: seed + 3, wear: 'office', fine: 0 }); } yield;
   glass.show(floor_);

@@ -29,7 +29,7 @@ import { title } from './story.js';
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
-const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x565a70, lit: 0x40526a, sh: 0x162232, squeeze: 1.8, star: 0.8, cum: 0.55, high: 0.20, deck: 0.5 } };
+const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x60566e, lit: 0x26364a, sh: 0x0c1622, squeeze: 1.8, star: 0.8, cum: 0.55, high: 0.20, deck: 0.40 } };
 // on the way down (fall.js): the stars; the last sun on a sea of cloud; under that sea it is dark, and between the two layers of cloud burns one
 // last strip of the day; it goes out; the night over the lower one; the lake
 const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x5c86c4, sh: 0x1a2c54, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35, deck: 0 } };
@@ -95,7 +95,7 @@ export const PLACES = [
   { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
   { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { seed: 8 }); }, frontColour: 0xffffff, keys: [[118.9, VOID, VOIDF]] },
   { id: 'flight', from: 130.7, early: 1, *build(W) { who.leaving(W); yield* flight(W, 130.7, 144); }, frontColour: 0xffffff, keys: [[130.7, HIGHNOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
-  { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.noon]] },
+  { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.yard]] },
   { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xb49af6, far: 0xc9a6f4, seed: 12, dawn: [163, 179, 0xcfc6ff] }); }, frontColour: 0xffffff, keys: [[160.4, VIOLET, VOIDF], [170, VIOLET, VOIDF], [177, PINK, VOIDF], [178.8, PINK, VOIDF], [179.9, { ...PINK, exposure: 2.3 }, VOIDF]] },

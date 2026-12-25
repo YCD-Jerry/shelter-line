@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Things that stick in each other, and a camera that sits in the ground, in a tree or in a wall. The chapter plays by
 // itself; at every beat the things the camera can see are tested against each other, triangle by triangle, as they are drawn.
-//   node pierce.cjs --url http://localhost:8765/levels/your-name/ch1/ --out shots/ch1_ [--beats 0-200] [--step 1] [--px 9] [--shots 40]
+//   node pierce.cjs --url http://localhost:8765/levels/your-name/ch1/ --out shots/ch1_ [--beats 0-200, or -34,2] [--step 1] [--px 9] [--shots 40]
 //   node pierce.cjs --again shots/ch1_list.json          writes the readable list once more
 // Writes OUTlist.json, OUTlist.md (in Chinese), and a picture for each find: left the game's own view with a ring round the place, right a close look.
 //   deep     how far one of them would have to be moved to be clear of the other: 0.08, 0.2, 0.45 metres and more
@@ -102,8 +102,8 @@ function readable(file) {
 
 (async () => {
   const f = flags(process.argv.slice(2), { step: '1', px: '9', shots: '40' }); if (f.again) return readable(f.again); if (!f.url || !f.out) { console.error('usage: node pierce.cjs --url URL --out PREFIX [--beats 0-200] [--step 1] [--px 9] [--shots 40]'); process.exit(2); }
-  ensureDir(f.out); const browser = await launch(), open = (from) => openGame(browser, f.url, { mute: true, auto: true, fixed: true, from }, { viewport: { width: 960, height: 540 }, clock: true }), first = f.beats ? +f.beats.split('-')[0] : null;
-  let { page, errors } = await open(first === null ? 1 : Math.max(1, Math.floor(first / 4) + 1)); await page.waitForFunction(() => window.__review.ready(), null, { timeout: 110000, polling: 100 }); const n = await page.evaluate(inPage), { start, end } = await page.evaluate(() => ({ start: __review.start, end: __review.end })), from = first ?? Math.ceil(start), to = f.beats ? +f.beats.split('-')[1] : end;
+  ensureDir(f.out); const browser = await launch(), open = (from) => openGame(browser, f.url, { mute: true, auto: true, fixed: true, from }, { viewport: { width: 960, height: 540 }, clock: true }), span = f.beats ? String(f.beats).match(/^(-?[\d.]+)[-,](-?[\d.]+)$/).slice(1).map(Number) : null, first = span ? span[0] : null;
+  let { page, errors } = await open(first === null ? 1 : Math.max(1, Math.floor(first / 4) + 1)); await page.waitForFunction(() => window.__review.ready(), null, { timeout: 110000, polling: 100 }); const n = await page.evaluate(inPage), { start, end } = await page.evaluate(() => ({ start: __review.start, end: __review.end })), from = first ?? Math.ceil(start), to = span ? span[1] : end;
   console.log(`${n} things, beats ${from} to ${to}`); await page.keyboard.press('f'); const t0 = Date.now(); let last = 0;
   for (let b = from; b <= to; b += +f.step) { const g = await advance(page, b); if (g.beat < b - 0.6) { console.log(`stopped at beat ${g.beat.toFixed(1)}: ${g.state}`); break; } const s = await page.evaluate((b) => window.__pierce.look(b), b); if (Date.now() - last > 20000) { last = Date.now(); console.log(`beat ${b}: ${s.near} near, ${s.pairs} pairs, ${s.fresh} new, ${s.finds} finds, ${Math.round((last - t0) / 1000)} s`); } }
   const all = (await page.evaluate(() => window.__pierce.finds())).filter(q => q.px >= +f.px), lens = await page.evaluate(() => window.__pierce.lens()), slow = await page.evaluate(() => window.__pierce.slow()); if (slow.length) console.log(`not finished (too many triangles): ${slow.join(', ')}`);
