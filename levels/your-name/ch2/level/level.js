@@ -56,7 +56,7 @@ const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine
 // the evening over the crossing of Shibuya: straight up the street behind it, the head back, so that the sky stands between the two round houses
 const EVENING = { turn: -4, tall: -8, sky: 0.635, line: 0.87, tallSky: 0.41, tallLine: 0.745, far: 1.45, tallFar: 1.36, fov: 8 };
 // the moat: over the railing to the water and the trains on the other bank, the lit house in the middle
-const MOAT = { turn: -8, tall: -4, sky: 0.50, line: 0.86, tallSky: 0.42, tallLine: 0.76, far: 1.42, tallFar: 1.36, fov: 8 };
+const MOAT = { turn: -8, tall: -13, sky: 0.50, line: 0.86, tallSky: 0.42, tallLine: 0.76, far: 1.42, tallFar: 1.50, fov: 8 };
 // evening in the valley: the head up a little, so that the pass and the sun over it stand in the picture; and the second pair of a day, the same shot with more sky, since the light is in it
 const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
 // low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
