@@ -31,6 +31,8 @@
 //           up at the sky; who has a telephone holds it up, a child or two point; from then on they stay like that (folkup.js). Without `at` they have
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
 //   cuts    at most so many kinds of clothes and hair in this crowd (each is a few draws)
+//   aboard  true: they ride in a train, which moves them along and shows them or not. (Everybody else who would hide the next corner from the player just before its tap, or stand where a lead runs
+//           (userData.where), is not there: that is seen to when the whole level stands)
 //   fine: 0 all of them plain, without a shadow (for their picture in a pane of glass)
 //   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`: to take them out
 //   of the picture for a while, `visible = false` on each (of all of them: a crowd is there or not)
@@ -64,10 +66,11 @@ import { MOVES, laden, onBack, under } from './folkrig.js';
 import { CLEAR, shelter } from './folkrain.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { FADE, LAG, LANE, NOW, ROUND, SCREEN, TALL, TICK, behind, changing, clockAt, paint } from './folkpaint.js';
-import { secAt } from '../engine/path.js';
+import { secAt, START, END } from '../engine/path.js';
 import { lanes, where, phase, shortest } from './folklanes.js';
 import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry, alone } from './folkpairs.js';
 import { lookUp, films } from './folkup.js';
+import { sight } from './folkroad.js';
 
 const { PI, sin, cos, abs, max, min, floor, ceil, hypot } = Math, TAU = PI * 2;
 const C3 = new THREE.Color(), rgb = (c) => { C3.set(c); return [C3.r, C3.g, C3.b]; };
@@ -199,9 +202,18 @@ function start(S) {
   for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { still, STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
   // Where a place keeps the view of its camera free (W.lens: [{ from, to, out(x, z, beat) }], chapter 4's last street), nobody comes before it: neither he nor those with him are there
   for (const { from, to, out } of S.W.lens || []) for (const C of S.crowds) { const o = C.all[0].position, sees = (p) => { if (!p.go) return out(p.x + o.x, p.z + o.z); for (let b = from; b <= to; b += 0.5) { where(p, clockAt(S.W, b), at); if (out(at.x + o.x, at.z + o.z, b)) return true; } return false; };
-    for (const p of C.P) if (!p.gone && !p.rides && sees(p)) for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
+    for (const p of C.P) if (!p.gone && !p.rides && sees(p)) leave(C, p); }
+  // Where somebody runs (userData.where(beat) -> { x, z }, or null while he is not there: chapter 3's runs(), the two in chapter 4 who run along the front of a station), whoever he would run through is not there either
+  const ran = []; S.W.root.traverse((o) => { if (!o.userData.where || o.userData.does) return; const L = []; for (let b = START; b <= END; b += 0.25) { const q = o.userData.where(b); if (q) L.push([b, q.x, q.z]); } if (L.length) ran.push([o.userData.place, L]); });
+  for (const [place, L] of ran) for (const C of S.crowds) if (C.all[0].userData.place === place) { const o = C.all[0].position, meets = (p) => { let b0 = -1e9, x0 = 0, z0 = 0; for (const [b, x, z] of L) { if (p.go) where(p, clockAt(S.W, b), at); else { at.x = p.x; at.z = p.z; } const x1 = at.x + o.x - x, z1 = at.z + o.z - z, dx = x1 - x0, dz = z1 - z0, t = b - b0 > 0.3 ? 1 : max(0, min(1, -(x0 * dx + z0 * dz) / (dx * dx + dz * dz || 1))); if (hypot(b - b0 > 0.3 ? x1 : x0 + dx * t, b - b0 > 0.3 ? z1 : z0 + dz * t) < 0.58 * p.s) return true; b0 = b; x0 = x1; z0 = z1; } return false; };
+    for (const p of C.P) if (!p.gone && !p.rides && meets(p)) leave(C, p); }
+  // Nor does anybody stand between the player and the corner he comes to next: whoever would hide one for 0.3 of the last 1.3 seconds before its tap is not there
+  const { blinds } = sight(S.W), L = S.W.places; for (const C of S.crowds) { if (C.aboard) continue; const o = C.all[0].position, i = C.all[0].userData.place, from = (L[i]?.from ?? START) - 0.5, to = L[i + 1]?.from ?? END, spot = (p) => (b) => { if (C.when && !C.when.some(([a, z]) => b > a && b < z)) return null; if (p.go) where(p, clockAt(S.W, b), at); else { at.x = p.x; at.y = 0; at.z = p.z; } return { x: at.x + o.x, y: p.y + at.y + o.y, z: at.z + o.z, tall: p.tall }; };
+    for (const p of C.P) if (!p.gone && !p.rides && blinds(spot(p), from, to, 18) > 0.3) leave(C, p); }
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet, G.film]) if (q) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
+// he is not there after all, nor are those who are with him
+function leave(C, p) { for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
 // one who has no way to go stands about, with what he has in his hands
 function stay(p) { if (p.bears) { [p.move, p.bears.move] = carry(p.who, p.bears.who, { ...p.carries, still: true }); p.go = 0; p.way = undefined; return; } p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag' && !(has('shoulder') && /ockets$|^back$/.test(m))); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') && !p.late ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
 // two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone; so is a child)
@@ -275,8 +287,8 @@ const some = (m, n) => { const k = n > 0 ? 1 : 0; if (m.layers.mask !== k) m.lay
 const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; return false; };
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
-function build(W, P, plain, up, shift, when, over) {
-  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+function build(W, P, plain, up, shift, when, over, aboard) {
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, aboard, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
   const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, cap, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
   // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
@@ -346,7 +358,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, when = null, over = 1, umbrellas = 0 } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, when = null, over = 1, umbrellas = 0, aboard = false } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -390,5 +402,5 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
   if (umbrellas || P.some(p => p.own.umbrella)) { shelter(P, umbrellas, { seed, snow: wear === 'winter' }); for (const p of P) if (p.roof) roofed(p); }
-  return build(W, P, fine === 0, up, shift, when, over);
+  return build(W, P, fine === 0, up, shift, when, over, aboard);
 }

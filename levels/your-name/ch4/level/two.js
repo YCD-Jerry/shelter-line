@@ -11,7 +11,9 @@ import { smooth } from 'models/core.js';
 
 const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back', look = 'adult') => mitsuha({ look, pose });
 // somebody who runs along with the line, on its far side: `lead` metres ahead of it
-const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6; o.scale.setScalar(LIFE); W.add(o, p0.x, p0.z, { ry: F.RY }); W.each((b, dt, t, h) => { o.visible = b > b0 - 1 && b < b1 + 1; if (!o.visible) return; const u = (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead, q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.ran(u); }); };
+const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6, on = (b) => b > b0 - 1 && b < b1 + 1, along = (h) => (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead; o.scale.setScalar(LIFE); W.add(o, p0.x, p0.z, { ry: F.RY });
+  o.userData.where = (b) => on(b) ? F.at(along(posAt(b)), s) : null;      // (so places/folk.js knows whom of the passers-by not to put there)
+  W.each((b, dt, t, h) => { o.visible = on(b); if (!o.visible) return; const u = along(h), q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.ran(u); }); };
 
 export const TWO = {
   // the morning: he stands between the table and the window, as big as a hill, and looks into his hand, and there is nothing in it
