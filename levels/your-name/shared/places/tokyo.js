@@ -11,11 +11,11 @@
 //     It returns { up(u, v) }: metres up the hill and to the right, and { foot, HT }
 //   What every street is made of, `street`, is here too, for a place of your own
 import * as THREE from 'three';
-import { tween, held, mesh, Kit, craft, box, METAL, PAINT as FLAT, tube, rbox } from 'models/core.js';
+import { mesh, Kit, craft, box, METAL, PAINT as FLAT, tube, rbox } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { makeUtilityPole, makeVendingMachine, makeStreetLamp, makeCornerMirror, makeHouse, makeTrafficCone } from 'models/street.js';
 import { makeBench } from 'models/play.js';
-import { midline, corners, ring, rng, spread, wave, posAt, clock, K, PI, TAU, smooth, lerp, S2 } from './land.js';
+import { midline, corners, rng, spread, wave, posAt, clock, K, PI, TAU, smooth, lerp, S2 } from './land.js';
 import { wetMat, ASPHALT, PAVING, towers, train, wires, stripes, umbrella, birds } from './city.js';
 import { farwest } from './farwest.js';
 import { motes } from './air.js';
@@ -60,13 +60,13 @@ export function* street(W, B0, B1, { seed, lit = 0.03, folk = 60, keep = null, h
 const crossing = (L, b, { n = 9, w = 0.62, len = 4.2, off = 0 } = {}) => { const m = L.mid(b), t = Math.atan2(m.dx, m.dz); return Array.from({ length: n }, (_, i) => { const q = L.bank(b, (i - (n - 1) / 2) * 1.35 * (w / 0.62)); return [q.x + m.dx * off, q.z + m.dz * off, w, len, t]; }); };
 const poles = (W, L, list, y0 = 0.24) => { const pts = [[], []]; for (const [b, s] of list) { const q = L.bank(b, s); if (W.gap(q.x, q.z) < 2 || !W.clear(q.x, q.z, { hw: 0.9, H: 9.2, y: y0 })) continue; const o = makeUtilityPole({ seed: 1 }); W.add(o, q.x, q.z, { y: y0, ry: q.ry, solid: [0.8, 0.8] }); pts[s < 0 ? 0 : 1].push([q.x, 8.1, q.z]); } return pts; };
 
-// ---- a tap: a ring runs out over the wet, and an umbrella turns, or birds go up, or blossom, or breath
+// ---- a tap: an umbrella turns, or birds go up, or blossom, or breath. Nothing on the ground lights up
 function answers(W, B0, B1, time, seen) {
   const col = [0xe8604c, 0x4c8fd8, 0xf2b84a, 0xf4f6fa, 0x5fae8c, 0xe88aa6], spring = time === 'spring', dry = time !== 'rain';
   const air = spring ? motes(W, { colour: 0xffd4e2, seed: 5, size: 0.17, op: 0.95, drift: [0.9, -0.5, 0.5], shape: 'petal', add: false, n: 190 }) : motes(W, time === 'winter' ? { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [0.5, -0.9, 0.2], n: 260, add: false } : { colour: time === 'night' ? 0xffd9a8 : 0xffffff, seed: 2, size: 0.07, op: 0.5, drift: [0.2, -0.1, 0.1] });
-  corners(B0 + 0.5 * K, B1).forEach((q, i) => { const o = ring(W, q.x, q.z, { R: 7, colour: spring ? 0xfff0f6 : time === 'night' ? 0xffc890 : 0xeaf4ff, power: 0.7, y: 0.05 }), p = q.ahead(3.1), fly = time !== 'night' && i % (dry ? 3 : 4) === (dry ? 1 : 3) && birds(W, p.x, p.z, { seed: i + 1, n: 8 }); let u = null;
+  corners(B0 + 0.5 * K, B1).forEach((q, i) => { const p = q.ahead(3.1), fly = time !== 'night' && i % (dry ? 3 : 4) === (dry ? 1 : 3) && birds(W, p.x, p.z, { seed: i + 1, n: 8 }); let u = null;
     if (!fly && !dry) { u = umbrella({ colour: col[i % 6], seed: i + 1 }); if (!W.group([[u, 0, 0, i]], 0, 0, 0, { spot: p, room: 1.1, reach: 1.6, maybe: true })) u = null; else seen.push(u); }
-    W.onTap(q.beat, () => { o.go(); air.burst(q.x, 0.3, q.z, spring ? 26 : 14); if (u) u.userData.react(); else if (fly) fly.fly(); }); });
+    W.onTap(q.beat, () => { air.burst(q.x, 0.3, q.z, spring ? 26 : 14); if (u) u.userData.react(); else if (fly) fly.fly(); }); });
   return air;
 }
 // ---- what grows along the pavements: round trees, cherry trees and what they have dropped, or bare ones with snow under them

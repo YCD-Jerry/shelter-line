@@ -62,7 +62,17 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 
 - 自己跑完一章，逐拍找两类问题：镜头钻进地面、树、房子或贴着东西（横竖屏都查）；看得见的两件东西互相穿插。出 `ch1_list.md` 和每处一张图（左边圈出位置，右边近看）。一章 2 到 10 分钟；只查一段加 `--beats 100-140`。
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
-- 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
+- 查不到：做成一整个网格的街、着色器里的摆动、人（人用下面的 `stuck.cjs`）。
+
+### 人穿进东西里：`tools/stuck.cjs`
+
+```
+node levels/your-name/tools/stuck.cjs --ch ch2 [--from 55 --to 73] [--step 2] [--portrait] --out /tmp/p/ch2_
+```
+
+- 查路人、乘客、客人：身体的中线碰没碰到墙、柱子、栏杆、车、座椅，人和人有没有叠在一起。走路的人在两次停拍之间也跟着查，穿过栏杆的那一下不会漏。
+- 列出哪一拍、谁、在什么里、离镜头多远，每处一张图（左边圈出位置，右边近看）。一百拍约两分钟，长的一章分成两半同时跑。
+- 花草、水、灯光不算，换景时已经扫掉的不算；两个走路的人在四十米外擦了一下肩，不用管。
 
 ### 一闪一闪：`tools/blink.cjs`
 
@@ -114,7 +124,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cafelogs.js` `cafelogs` | `people`，其余参数同 `town` | **糸守的原木咖啡馆**，和上一行是一对：同一张 `PLAN`、同一个机位 `TERRACE`，露台落在画面同一处。它自己把小镇（黄昏）带来，不用再叫 `town`。湖边架起来的半圆木平台、原木片桌子、树墩凳、手写的“カフェ”牌子、旧灯泡；每点一下锯一刀，或者落下一张桌子和它的凳子。配 `light.gold`。交回 `at(x, z)`、`turn`、`saw`（锯木人站哪、朝哪），放自己的人物用。看法：陈列室 `?show=cafelogs` |
 | `realtown.js` `realtown` | `eye`、`up`、`bearing`、`ahead`、`lit`、`on` | **真的东京**：把 `maps/*.js` 里的真楼放到背后，位置、高低都是真的，远处按视线收拢，看起来不变；有名的几栋自动换成 `landmarks.js`。换一个地方看：`maps/plateau.py view`，用法在它的文件头 |
 | `railyard.js` `bed` `rails` `trainsOn` | | 一片真铁轨：碎石、枕木、磨亮的轨面、草；`trainsOn` 是来回的电车，窗和车灯跟着 `glow` 亮。样子看 `shinjuku.js` |
-| `signals.js` `signals` | `ride`（1：四周的东西跟着线走，画面不动），`hour` | 新宿西口警察署后面的路口，照真的搭：一整圈白色圆梁挂着红绿灯，抬头看它横过整个画面，后面是实测的西新宿高楼。深夜、日出、正午在同一个画面里过去，夜里路是湿的，早上干；黄色的路夜里自己发一点光，天亮就收。写法 `place('city', B0, ringKeys(B0, 46), (W) => signals(W, B0, B1 + 2, { ride: 1 }))`，机位 `ringView(k, 竖屏)`。每点一下，灯换一种颜色 |
+| `signals.js` `signals` | `change`（第几拍变灯，整段只变这一次），`apart: [[u, s, 几米], …]` 不让路人靠近的地方，`hour` | 新宿西口警察署后面的路口，照真的搭：地块、路缘、标线、圆梁、树都量自实测图和航拍，1.9 倍大，**全都站住不动**，线从近处街角走上斑马线，从圆梁底下斜穿过去。深夜、日出、正午一路过去，夜里路是湿的，早上干。写法 `place('city', B0, ringKeys(B0 + 1, 47.5), (W) => signals(W, B0, B1 + 2, { change: 36.3 }))`，机位写在各章的 `VIEWS`（样子看第 2 章）。还回 `{ at, RY, put, home, beam }`。点一下什么都不闪 |
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（铁轨在这一段的几成处，0.5），`path: false`（没有点击的安静段，不画黄色的路），`south`（桥南头的远景，黄昏默认有，雪天默认不搭） | 信浓町站前的天桥，照真的搭：路就是桥面，桥栏外四条铁轨和首都高速并排伸向远处，尽头是带钟的尖塔和西新宿，左边是外苑的老树。落日或者下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。顺着桥面往南看（`aoyama.js`）：桥头的楼梯和电梯，外苑东通り两边的树，真的青山双塔和六本木，路的尽头是亮着灯的东京塔。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right, RY }` |
 | `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`hall`（闸机在前方几米），`wet`（0.7），`spring` | 雨刚停的两个车站口，照真实照片搭，四周是实测的真楼。`southexit.js` 新宿南口：一长排浅色站房、绿字站名、宽大的闸机厅、白色天桥，铺地像镜子。`sendagaya.js` 千驮谷：高架公路从头顶扫过，影子里亮着灯的小站房、方钟、黄带电车。每点一下开一扇闸门，脚下溅起水。配 `light.exit`。还回 `{ at, len, RY, X, face }` |
 | `avenue.js` `avenue` | `seed`，`people` | **西新宿的中央通り**，照真的搭（冬末，雪后第二天）：右边一整面玻璃大厅照出街景、行人和天，尽头过一座桥是都厅。配 `AVENUELIGHT`（同一个文件），机位先 `shot('front')` 再 `shot('low')`。`glass.show(东西)` 让它也照进玻璃，`glass.only(东西)` 只在玻璃里看得见。还回 `{ at, put, len, left, right, WALL, KERB, glass, trees }` |
@@ -124,7 +134,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `skyline.js` `towers` `Blocks` | `towers(W, [[x, z, 宽, 深, 高, 转角], …], { lit, name, s })` | 三十米外到十公里外的楼，全在一次绘制里：九种外墙，窗洞有深浅，楼顶有机房、水箱、招牌。`s` 是一米多大：近处 1，远处 0.5 到 0.7，窗子才不会太大。`Blocks` 用来一栋一栋自己搭 |
 | `realcity.js` `real`、`real/*.js` | `real(W, 一块, F, { but, keep, paint, high, k, y, lit, on, air })` | **真的街区**：政府实测的每栋楼，位置、高低、外墙颜色都是真的。已经切好六块：西新宿 `west`、中央通り `chuo`、新宿南口 `south`、千驮谷 `sendagaya`、四谷 `yotsuya`、青山到六本木 `aoyama`。要新的一块，用 `tools/plateau.mjs` 切，见 `real/README.md` |
 | `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱） |
-| 东京的零件 | | `kerbside.js` 细杆红绿灯、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
+| `crossroads.js` | | **宽马路和路口用这个铺**：`track` 顺着路中线的一条路（问哪里、朝哪边），`plate` `kerbs` 一块块人行道和路缘石，`Marks` 斑马线、停止线、车道线，`Pools` 一次把几十盏路灯照在地上的光画好（不跟着点击变）。地块从 `real/*-ground.js` 来。样子看 `signals.js`、`omekaido.js` |
+| 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
 | `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
@@ -178,7 +189,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `overhead.js` `overhead` `shadeBefore`，`petals.js` `flurry` `strewn` | `overhead(W, b0, b1, { make: (i) => cherryBough({…}), every, deep, low, side })`；`flurry(W, { wind, n })`，`.gust(1)`、`.burst(x, y, z)` 给点击用 | 画面上沿一枝接一枝垂下来的枝条（横屏竖屏各摆各的，看不到断头），地上跟着走的树影；空中的落樱，地面材质里的一条条花瓣 |
 | `cutting.js` `cutting` | `trains(W, b0, b1, { …, outside: { place: cutting } })`，光用同一个文件里的 `APRIL` | 车窗外四月的铁路边：开满油菜花的土坡，坡顶一条巷子、一棵接一棵的老樱花、后面是房子 |
 | `models/lanehouse.js` `laneHouse` | `laneHouse({ w, d, h, roof: 'gable' \| 'flat', tone, tile, door: 'f' \| 'b' \| 'l' \| 'r', boards, seed })` | 东京老街巷子里的小房子，四面都做全：门、窗、空调外机、电表、雨水管、墙脚的花盆。零件也能单独用：`sash entrance cooler meter gutter spout pots` |
-| `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、ominaeshi 女郎花、waremoko 地榆、clover、dandelion，数字是占多少地。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
+| `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种（1.5 是第 1 种但不开花，屋顶前面用）, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、higanbana 彼岸花、waremoko 地榆、clover、dandelion，数字是占多少地。`tone` 给红、金、紫，长出来的就是转红、转金的草和一片紫花（一种颜色一次 `grass`）；`silk: [1, 0.78, 0.5]` 芒草穗变金色，逆光时用；`edge: 1.2` 沿着石板地多一排短草；`reach` 是多少米以外不画。站在 `W.taken` 里的房子，里面不长草。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑）。草是 `kind: 'tuft'`：一丛一张画，脚站在地上 |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
@@ -199,6 +210,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
+- 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
@@ -287,10 +299,13 @@ crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed
 person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 'bun' })   // 单独一个人，真人大小，场景里乘 LIFE
 ```
 
-- **大小不用管：** 所有人都是自己身高的 1.8 倍（`size.js` 的 `LIFE`，和主角同一个数），上下差 5%。名单第五项不再起作用。
+- **大小不用管：** 所有人都是自己身高的 1.8 倍（`size.js` 的 `LIFE`，和主角同一个数），上下差 5%。名单第五项不再起作用。人旁边的东西也按这个数：车、自动售货机、站牌、护栏、桌椅都照真的尺寸做，再乘 `LIFE`，不然人就显得矮（“路人显得像小学生一样高”）。`?show=size` 把它们和人并排放着看。
 - **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
+- **只走人行道：** 沿街走的人放在人行道上，`y` 写人行道的高度，他就一直留在人行道上，街拐弯他也拐。过街的人放在车道上，`y` 写车道的高度，朝向横着过街。线正从那里来、过不去的人不出现，不会站在车道上。哪边都能过的大路口加 `scramble: true`，过不去的人先换个方向走。护栏立在路边往里 0.8 米，别往人行道中间挪。（Jerry 12-25：“有人物在路上走了，但已经在护栏外头了”。）
+- **栏杆不会隔开两个人：** 自动补上的同伴要是落在栏杆或墙的另一边，两个人一起往线这边挪，没地方就只留一个。你自己名单里写在栏杆外的人不会动，写之前先看清栏杆在哪。
+- **小孩不单独出现：** 旁边没有大人的小孩，看着就像把大人做小了，所以自动换成大人；有大人牵着、并排走着、正在说话的才留下（村里和祭典上，和别的孩子在一起也行）。一定要一个人的小孩，在第六项写明 `who: 'kidF'`。
 - **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。
   指定一对：`[x, z, 朝向, 1, 0, { who: 'yukataM', pose: 'walk', how: 'hand', with: { who: 'yukataF', hair: 'bun' } }]`。`how`：`hand` 牵手 · `lead` 大人牵小孩（先写谁都行）· `talk` 并排说话，不写就自己选。站着只有 `sky` 和 `stand` 能牵手。两个人要空出约 3 米宽，太窄的地方会自动分开走。
 - **背着人：** `how: 'back'`，前一个人背着后一个人，大人背孩子、年轻人背老人都行，走着站着都行：`[x, z, 朝向, 1, 0, { who: 'casualF', with: { who: 'oldF' }, how: 'back' }]`，`[x, z, 朝向, 0, 0, { who: 'yukataM', with: { who: 'kidYukata' }, how: 'back', pose: 'sky' }]`（站着一起抬头看天）。下面的人上身前倾，两手反托在身后，步子小而慢；上面的人两臂搭过肩、膝盖在腰两侧、脸靠在肩头，跟着每一步一起一落；背着的小孩有一半睡着了。`side: 1` 脸靠在他左肩，`-1` 右肩（镜头在哪边就写哪边）。背人的两位都不带包。位置和占地跟一个人一样。
@@ -308,7 +323,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **餐厅里干活的人：** `{ who: 'cook', pose: 'cook' }` 厨师站在 0.90 高的台子后面（`COUNTER`，台边在脚前 0.17），轮流是 `plate` 摆盘和 `stir` 端着平底锅翻炒；`{ who: 'waiterM' | 'waiterF', pose: 'tray' }` 托着盘子站，走动的自动托着盘子走，酒和菜在盘子上。a 是上衣或背心，b 是裤子和围裙，`trim` 是领巾。样子看 `?show=table`。
 - 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有 25 种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
-- 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪、一起藏可以）。
+- 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
 - **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
 - 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 

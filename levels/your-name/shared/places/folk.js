@@ -14,6 +14,7 @@
 //           (listens, both hands round a cup), sip, wine (raises a glass), dine (with a fork), glee (laughs). Cup, glass and fork they bring
 //           themselves, plates and dishes are the room's: the middle of a plate lies 0.235 before the feet
 //   hurry   true: whoever walks runs
+//   scramble  true: a crossing where one goes any way: who has no way across, because the line comes there, goes along beside it
 //   pairs   0..1: how many of those who walk have somebody with them (without it as many as is usual with these clothes): pupils and friends who talk,
 //           couples hand in hand, a grown-up with a child, two old people. They are taken from the list, whoever is near and goes the same way;
 //           in one's own words: { who: 'casualF', with: { who: 'casualM' }, how: 'hand' }      (how: hand, talk, lead; back: he carries the other on his back,
@@ -39,6 +40,9 @@
 //   trim    the colour of a tie, a ribbon, a scarf (without it: b)
 //
 // Whoever walks finds his own way round what stands there and round the others (folklanes.js; tools/ways.cjs counts and draws the ways).
+// Those who walk along a street are put on its pavement, with the pavement's height as y; they stay on it, round its bends too. Those who cross are put on the road, with the road's height, turned across
+// it: who finds no way over is not there. (So nobody walks or stands on the road beside a rail)
+// A child is only there with a grown-up who has it by the hand, walks beside it or talks to it; `kidF` in one's own words is put as told.
 // How big they are is not for the list to say: everybody is LIFE (size.js) times his own height, give or take five in a hundred.
 // How finely one is drawn is settled anew as the camera goes: over the whole level, the few who are biggest in the picture are
 // drawn in full, those behind them with half as much, then a few hundred triangles, and whoever is a finger's nail high a hundred
@@ -181,13 +185,16 @@ function start(S) {
   const ways = lanes(S, { stay, part, more: S.crowds.reduce((n, C) => n + (C.up?.at ? 2 * C.P.length : 0), 0) }); for (const C of S.crowds) for (const q of C.P) if (q.rides) for (const k of ['x', 'y', 'z', 'ry', 'go', 'ph', 'way', 'long']) q[k] = q.rides[k];
   const still = S.crowds.flatMap(C => C.P.filter(p => !p.gone && !p.go).map(p => [p.x + C.all[0].position.x, p.z + C.all[0].position.z, 0]));
   for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { still, STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
+  // Where a place keeps the view of its camera free (W.lens: [{ from, to, out(x, z, beat) }], chapter 4's last street), nobody comes before it: neither he nor those with him are there
+  for (const { from, to, out } of S.W.lens || []) for (const C of S.crowds) { const o = C.all[0].position, sees = (p) => { if (!p.go) return out(p.x + o.x, p.z + o.z); for (let b = from; b <= to; b += 0.5) { where(p, secAt(b), at); if (out(at.x + o.x, at.z + o.z, b)) return true; } return false; };
+    for (const p of C.P) if (!p.gone && !p.rides && sees(p)) for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // one who has no way to go stands about, with what he has in his hands
 function stay(p) { if (p.bears) { [p.move, p.bears.move] = carry(p.who, p.bears.who, { ...p.carries, still: true }); p.go = 0; p.way = undefined; return; } p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag' && !(has('shoulder') && /ockets$|^back$/.test(m))); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') && !p.late ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
-// two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone)
+// two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone; so is a child)
 function part(p) {
-  for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
+  for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (child(q.who)) q.gone = true; if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
 }
 const at = { x: 0, y: 0, z: 0 }, LIST = [], RANK = [];
 // the level of each on the LIST: the biggest get the finest, as many of each as there is room for (S.most: in full, with a line, in the middle altogether, plain). Whoever was drawn so finely a
@@ -278,24 +285,26 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
   // so many kinds of clothes and hair, in turn; whoever stands next to another is of another kind
   const n = max(2, min(cuts, ceil(list.length / 2.2))), off = floor(r() * all.length), worn = {}, kinds = Array.from({ length: n }, (_, i) => { const who = all[(i + off) % all.length], c = worn[who] = (worn[who] ?? floor(r() * 3)) + 1; return { who, cut: c % 3, used: 0 }; });
   if (up && !up.at) list = list.map(([x, z, t, w, ...q], i) => [x, z, PI / 2 - up.way + 0.6 * (rng(seed * 91 + i)() - 0.5), 0, ...q]);
+  if (scramble) list = list.map((q) => { const [x, z, t, w = 1, , own] = q, a = w > 0 && !own?.pose && [0, PI / 2, -PI / 2].find(a => clear(x, z, t + a, shortest({}) * LIFE + 1.7)); return a ? [x, z, t + a, ...q.slice(3)] : q; });
   const idle = does || (up?.at ? ['talk', 'stand', 'photo', 'talk', 'stand', 'sky', 'turn'] : up ? ['sky', 'photo', 'sky', 'point', 'sky', 'photo', 'sky'] : wear === 'festival' ? ['sky', 'talk', 'photo', 'point', 'sky', 'stand', 'turn'] : ['talk', 'stand', 'phone', 'stand', 'talk', 'phone', 'turn']); let turn = floor(r() * idle.length);
   const choose = (x, z, not = null, ill = () => 0) => { const by = P.filter(p => hypot(p.x - x, p.z - z) < 4.5); let best = null, b = 1e9; for (const k of kinds) { const s = k.used + 1.6 * r() + 4 * by.filter(p => p.who === k.who).length + 5 * by.filter(p => p.who === k.who && p.cut === k.cut).length + (k.who === not ? 6 : 0) + ill(k.who); if (s < b) { b = s; best = k; } } if (best) best.used++; return best; };
   const one = (own, ...near) => own?.who ? { who: own.who, cut: own.hair ? cutOf(own.who, own.hair) : floor(r() * 3) } : choose(...near);
   const pace = (p) => { const m = figure(p.who).R.move(p.move); return m.far / m.secs; };
-  const put = (x, z, t, { own = {}, y7, walks = false, told = false, pose, k, ...more }) => { const p = { x, y: y7 ?? y, z, ry: t, who: k.who, cut: k.cut, pose, own, told, hurry, go: walks ? 1 : 0, s: LIFE * (pose === 'strap' || MOVES[pose]?.sit !== undefined || MOVES[pose]?.exact ? (r(), 1) : 0.95 + 0.10 * r()), ...more }; dress(p, r, seen); if (walks) { p.go = pace(p) * (0.92 + 0.16 * r()); p.off = (p.ph - 0.5) * 2; p.lap = floor(p.ph * 4); phase(p, x, z); } else p.free = !MOVES[p.move].exact && MOVES[p.move].sit === undefined && pose !== 'strap'; P.push(p); return p; };
+  const ready = (p) => { dress(p, r, seen); if (p.go) { p.go = pace(p) * (0.92 + 0.16 * r()); p.off = (p.ph - 0.5) * 2; p.lap = floor(p.ph * 4); phase(p, p.x, p.z); } else p.free = !MOVES[p.move].exact && MOVES[p.move].sit === undefined && p.pose !== 'strap'; return p; };
+  const put = (x, z, t, { own = {}, y7, walks = false, told = false, pose, k, ...more }) => { const p = { x, y: y7 ?? y, z, ry: t, who: k.who, cut: k.cut, pose, own, told, hurry, go: walks ? 1 : 0, s: LIFE * (pose === 'strap' || MOVES[pose]?.sit !== undefined || MOVES[pose]?.exact ? (r(), 1) : 0.95 + 0.10 * r()), ...more }; P.push(ready(p)); return p; };
 
   // Two together (folkpairs.js): somebody else from the list who is near and goes the same way comes to his side; or, where there is nobody, one more than were asked for
   const taken = new Set(), many = list.length > 60, fellow = (i) => { const [x, z, t, , , , y7] = list[i]; let best = -1, b = many ? 24 : 7; for (let j = i + 1; j < list.length; j++) { const q = list[j], d = hypot(q[0] - x, q[1] - z); if (d < b && !taken.has(j) && !q[5] && (q[3] ?? 1) > 0 && (q[6] ?? y) === (y7 ?? y) && cos(q[2] - t) > 0.85) { b = d; best = j; } } return best; };
   const crowded = (x, z, i) => gap(x, z) < 2.4 || list.some((q, j) => j !== i && !taken.has(j) && hypot(q[0] - x, q[1] - z) < 1.2) || P.some(q => hypot(q.x - x, q.z - z) < 1.1);
   // he is so far to the left of p (below 0: to the right) and goes p's way. (Who holds a hand is as tall as he should be beside the other; home: where he goes if there is no room for two)
-  const join = (p, side, o, j = -1) => { taken.add(j); const q = put(p.x, p.z, p.ry, { ...o, s: o.hand ? p.s : p.s * (0.96 + 0.08 * r()) }), d = side * p.s * p.wide; q.wide = p.s * p.wide / q.s; q.x += d * cos(p.ry); q.z -= d * sin(p.ry); q.side = side; if (o.rides) { q.rides = p; p.bears = q; } else if (o.walks) { q.with = p; q.home = list[j]; q.later = o.hand ? 0 : 1 + floor(r() * 3); (p.mates ||= []).push(q); } else if (o.hand) { p.holds = q; q.holds = p; } };
+  const join = (p, side, o, j = -1) => { taken.add(j); const q = put(p.x, p.z, p.ry, { ...o, s: o.hand ? p.s : p.s * (0.96 + 0.08 * r()) }), d = side * p.s * p.wide; q.wide = p.s * p.wide / q.s; q.x += d * cos(p.ry); q.z -= d * sin(p.ry); q.side = side; if (o.rides) { q.rides = p; p.bears = q; } else if (o.walks) { q.with = p; q.home = list[j]; q.later = o.hand ? 0 : 1 + floor(r() * 3); (p.mates ||= []).push(q); } else { q.beside = p; if (o.hand) { p.holds = q; q.holds = p; } } };
   const pair = (i, o, how = o.own.how) => {
     const [x, z, t] = list[i], back = how === 'back', w = o.own.with, e0 = r() < 0.5 ? 1 : -1, e = o.own.side || e0, k = one(w, x, z, null, (b) => back ? (child(b) ? 0 : Infinity) : odd(o.k.who, b)); if (!k) return false; const J = pairing(o.k.who, k.who, e, r, how, o.walks ? '' : o.pose), j = o.walks && !w && !back ? fellow(i) : -1, d = J.side * LIFE;
     if (!back && (o.walks ? j < 0 && !w && many : crowded(x + d * cos(t), z - d * sin(t), i))) return false;
@@ -313,6 +322,10 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
     // whoever talks has someone to talk to, if there is room
     if (pose === 'talk' && !own) { const d = 0.86 * LIFE, X = x + sin(t) * d, Z = z + cos(t) * d; if (gap(X, Z) > 2.4 && !list.some(q => hypot(q[0] - X, q[1] - Z) < 1.3) && !P.some(q => q !== p && hypot(q.x - X, q.z - Z) < 1.3)) put(X, Z, t + PI + (r() - 0.5) * 0.3, { y7, pose: 'answer', k: choose(X, Z, p.who) }).talks = p; }
   });
+  // Nobody's child is out by itself: beside no grown-up it looks like a grown-up made too small. It stays where somebody has it by the hand, walks beside it or talks to it (in a village and at its
+  // festival that may be another child); in place of any other there is a grown-up. They are changed last, so that everybody else stays who he is
+  const home = wear === 'festival' || wear === 'summer', minds = (p) => [p.rides, p.holds, p.with, p.talks, p.beside, ...(p.mates || []), ...P.filter(q => q.talks === p || q.beside === p)].some(q => q && (home || !child(q.who)));
+  for (const p of P) { if (!child(p.who) || p.own.who || minds(p)) continue; const { go, wide, ph, off, lap } = p, two = p.with || p.mates, k = choose(p.x, p.z, null, (who) => child(who) ? Infinity : 0); ready(Object.assign(p, { who: k.who, cut: k.cut, move: two ? BESIDE[kindOf(k.who)][0] : undefined, look: undefined, gaze: undefined })); if (two) Object.assign(p, { go, wide, ph, off, lap }); }
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
   return build(W, P, fine === 0, up);

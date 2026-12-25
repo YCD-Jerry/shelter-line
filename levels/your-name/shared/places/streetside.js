@@ -5,9 +5,9 @@
 //   eyeAt(W, x, z)                                 how near the camera ever comes: keep trees 18 m off
 //   ROAD, BRICK, SLABS                             paints for lay(...)
 //   const lay = ground({ sm, wet })                lay(ROAD, { colour, name }): dry it takes the houses' shade, wet it mirrors (wet 0..1)
-//   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]
+//   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]; worn(sm, pools.lit(k)): with the lamps' light on them (crossroads.js)
 //   house(i, { big, night })                       house number i of a row: { k, w, d, H }, k a Skin
-//   row(from, to, place, { first, big, night })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]
+//   row(from, to, place, { count, big, night, flush })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]. The last one reaches a little over `to`; flush: it ends there (at a corner: or it stands on the side road), and the row begins that much earlier
 //   zelkovas(W, list, { seed, leaves })            street trees, list: [x, y, z, turn, scale]; back come the meshes
 //   const drinks = machines(W, lit)                drinks(): two machines side by side that sell them; lit { value } 0..1: the light in their windows, after dark
 //   parked(W, F, skin, { up, seen, night, route })  => stand(u, s, turn, i, big): a car, or nothing where the route needs the room. night: 0..1, lights in the bus; route: [its number, where it goes]
@@ -20,7 +20,8 @@ import { damp } from './damp.js';
 import { cityBus } from './citybus.js';
 import { Skin, shaded, WIDE, TALL } from './cityskin.js';
 import { tenants, FH, G0 } from './blocks.js';
-import { car, lorry, vending } from './streetkit.js';
+import { car, lorry, vending, SELLS } from './streetkit.js';
+import { LIT } from './crossroads.js';
 
 export const sunOf = (W, b = -1e9) => { const K = W.cur.keys, k = K.filter((q) => q[0] <= b).pop() || K[0]; return k[1].sun; };
 // how near the camera ever comes to (x, z), wide or upright; ask W.clear about the spot first. For crowns, which are soft and large: a leaf 5 m from the lens fills the picture
@@ -35,7 +36,7 @@ export const ROAD = `{ float g1 = gN(p * 6.0), g2 = gN(p * 17.0), g3 = gN(p * 41
 export const BRICK = `{ vec2 q0 = vec2(dot(p, vec2(0.7071)), dot(p, vec2(-0.7071, 0.7071))), q = q0 / vec2(1.05, 0.52); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 id = floor(q), f = fract(q), e = min(f, 1.0 - f) * vec2(1.05, 0.52); float h = gH(id); vec3 clay = h < 0.34 ? vec3(0.98, 0.80, 0.70) : h < 0.70 ? vec3(0.92, 0.88, 0.84) : vec3(0.80, 0.74, 0.74); clay = mix(clay, vec3(0.60, 0.52, 0.52), step(0.5, step(mod(floor(q0.x / 4.2), 1.0), 0.0) * step(0.875, fract(q0.x / 8.4))));
   c *= mix(vec3(0.89, 0.81, 0.76), clay, 0.35 + 0.65 * fine) * (0.90 + 0.18 * gN(p * 0.6)) * (1.0 + 0.16 * (gN(p * 13.0) - 0.5) * fine); c *= 1.0 - 0.34 * gLine(min(e.x, e.y), 0.035) * fine; vec2 g = p * 1.7, gi = floor(g); float gum = 1.0 - smoothstep(0.05, 0.08, length(fract(g) - 0.25 - 0.5 * vec2(gH(gi), gH(gi + 5.0)))); c *= 1.0 - 0.42 * gum * step(0.72, gH(gi + 11.0)) * fine; c *= 1.0 - 0.26 * smoothstep(0.58, 0.82, gN(p * 0.33 + 23.0)); rough = 0.8; }`;
 // white paint on it, driven thin: the tar shows through where the wheels go, in crumbs
-export const worn = (sun) => { const m = shaded(groundMat(`{ float w = gN(p * 2.3) * 0.45 + gN(p * 7.7) * 0.35 + gN(p * 23.0) * 0.20 * fine; float lane = smoothstep(0.35, 0.7, gN(p * 0.17 + 5.0)); c *= 0.90 + 0.13 * gN(p * 1.1); wearA = 0.93 * (1.0 - 0.75 * (1.0 - smoothstep(0.14 + 0.15 * lane, 0.34 + 0.15 * lane, w))); }`, { colour: 0xf2f1ea, name: 'wornpaint' }), sun), was = m.onBeforeCompile; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', 'float wearA = 1.0;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= wearA;\n#include <opaque_fragment>'); }; return m; };
+export const worn = (sun, lit = null) => { const m = shaded(groundMat(`{ float w = gN(p * 2.3) * 0.45 + gN(p * 7.7) * 0.35 + gN(p * 23.0) * 0.20 * fine; float lane = smoothstep(0.35, 0.7, gN(p * 0.17 + 5.0)); c *= 0.90 + 0.13 * gN(p * 1.1); wearA = 0.93 * (1.0 - 0.75 * (1.0 - smoothstep(0.14 + 0.15 * lane, 0.34 + 0.15 * lane, w))); }` + (lit ? LIT : ''), { colour: 0xf2f1ea, name: 'wornpaint' + (lit ? ' lit' : ''), ...lit }), sun), was = m.onBeforeCompile; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', 'float wearA = 1.0;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= wearA;\n#include <opaque_fragment>'); }; return m; };
 export const paint = (list, m) => { const P = [], I = []; for (const [x, z, w, d, t = 0] of list) { const b = P.length / 3, c = Math.cos(t), s = Math.sin(t); for (const [u, v] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]) P.push(x + c * u + s * v, 0, z - s * u + c * v); I.push(b, b + 2, b + 1, b, b + 3, b + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = 'road paint'; return o; };
 
 // large pale slabs, a dark joint, a row of small ones now and then
@@ -47,7 +48,7 @@ export function house(i, { big = false, night = 0, tall = 0 } = {}) {
   const k = new Skin(), w = [12.5, 15, 11, 17, 13.5, 14, 12, 16][i % 8], d = 14 + i % 3, n = (big ? 6 + i % 4 : 4 + (i * 5) % 5) + tall;
   return { k, w, d, H: tenants(k, { w, d, n, seed: i + 2, kind: KIND[i % 6], col: WALL[i % 8], side: i % 2 ? 1 : -1, board: i % 3, cloth: i % 3 === 1 ? [0xb8322a, 0x23507e, 0x2d7a50][i % 9 % 3] : null, top: i % 3 === 0 ? { w: w - 1.5, h: (w - 1.5) * 0.5625, pic: WIDE(i), legs: 2 } : null, cover: i % 4 === 2 ? [[0, G0 + FH * 1.2, w * 0.62, w * 0.62 * 1.75 * 0.8, TALL(i)]] : null, pw: 0.18 + 0.62 * night }) };
 }
-export function* row(from, to, place, { count, ...o }) { const L = []; for (let d = from; d < to;) { const b = house(count.n++, o), [u, s, ry] = place(d + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); d += b.w + 0.3; yield; } return L; }
+export function* row(from, to, place, { count, flush = false, ...o }) { const L = [], H = []; let d = from; for (; d < to; yield) { const b = house(count.n++, o); H.push([d, b]); d += b.w + 0.3; } const back = flush ? d - 0.3 - to : 0; for (const [at, b] of H) { const [u, s, ry] = place(at - back + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); } return L; }
 
 // ---------------------------------------------------------------- trees and machines on the pavement
 // one that is nearer to the camera than so many metres shows every leaf, the others are heaps of leaves (cull.js asks for each tree by itself)
@@ -56,7 +57,7 @@ export function zelkovas(W, list, { seed, leaves, height = 7.6, near = 15 }) { c
 const WINDOW = () => once('drinks window', () => canvasTex(256, 264, (g) => { const f = g.createLinearGradient(0, 0, 0, 264); f.addColorStop(0, '#ffffff'); f.addColorStop(1, '#cfe2f6'); g.fillStyle = f; g.fillRect(0, 0, 256, 264); for (const [j, v] of [0.677, 0.363, 0.049].entries()) { const y = 264 * (1 - v); g.fillStyle = '#b9c4cf'; g.fillRect(0, y - 9, 256, 15); for (let i = 0; i < 7; i++) { const x = 256 * (0.16 + i * 0.23) / 1.7; g.fillStyle = (i + j * 3) % 7 < 2 ? '#e0443a' : '#2f7fd6'; g.fillRect(x - 13, y - 7, 26, 8); g.fillStyle = '#7dffb0'; g.fillRect(x - 3, y + 2, 6, 4); } } }));
 export function machines(W, lit = null) {
   if (!lit) return () => vending().clone(); const m = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.4, emissive: 0xffffff, emissiveMap: WINDOW() }), pane = new THREE.PlaneGeometry(1.7, 1.75); W.each(() => { m.emissiveIntensity = 1.05 * lit.value; });
-  return () => { const o = vending().clone(); for (const x of [-1.1, 1.1]) { const w = mesh(pane, m, x, 2.75, 0.735, false); w.name = 'lit window'; o.add(w); } return o; };
+  return () => { const o = vending().clone(); for (const x of [-1.1, 1.1]) { const w = mesh(pane, m, x * SELLS, 2.75 * SELLS, 0.735 * SELLS, false); w.scale.setScalar(SELLS); w.name = 'lit window'; o.add(w); } return o; };
 }
 
 // ---------------------------------------------------------------- cars
