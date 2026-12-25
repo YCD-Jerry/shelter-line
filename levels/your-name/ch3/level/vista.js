@@ -60,6 +60,9 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   return { L, H, r, MID, side, S, seen, F, hit };
 }
 
+// low trees on a slope the shared woods had to leave (they would stand before the camera): x, z from .. to, one every `gap` metres
+export const thicket = (W, H, [x0, x1, z0, z1], gap = 6, h = 5, keep = () => true) => { const r = rng(246), l = [[], []]; let i = 0; for (let x = x0; x < x1; x += gap) for (let z = z0; z < z1; z += gap) { const X = x + (r() - 0.5) * gap, Z = z + (r() - 0.5) * gap, s = 0.75 + 0.6 * r(), t = r() * TAU; if (keep(X, Z)) l[i++ % 2].push([X, H(X, Z) - 0.4, Z, t, s]); } return l.flatMap((q, k) => W.many(paintedTree('broad', 4 + k, h), q, { shadow: false })); };
+
 // the houses of the town seen from above: tiled roofs, a warm window or two. list: [x, y, z, turn, scale]. `out`: the beat its lights go. Gives back its meshes
 export function roofs(W, list, { lit = true, out = 1e9, glow: g = 1 } = {}) {
   const o = once('smallhouse', () => { const k = new Kit(77); k.add(box(7, 3.2, 5, 0.05), 0x8f8a80, PAINT, 0, 1.6, 0); for (const s of [-1, 1]) k.add(box(8, 0.24, 3.7, 0.05), 0x3c4654, PAINT, 0, 4.1, s * 1.55, { rx: s * 0.52 }); k.add(box(8.1, 0.3, 0.4, 0.05), 0x2f3844, PAINT, 0, 5.02, 0); return craft(k.geo(0.1)); });

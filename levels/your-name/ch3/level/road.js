@@ -7,7 +7,7 @@
 //     more   [before, after]: so many beats further the road goes on at either end, for a camera that sees past them
 //     lane   she runs along there: so many metres to the side of the water nobody stands in her way
 //     folk   [from, to, way]: people stand along the road and look up toward `way` (radians from +x to +z), some of them hold up a phone
-import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast, clearPath, MOSS, DARK } from './vista.js';
+import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast, clearPath, thicket, MOSS, DARK } from './vista.js';
 import { corners, CRAG } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
@@ -32,7 +32,7 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
   const open = (h) => (W, l) => W.many(paintedTree('cedar', seed + h, h), l.filter(([x, , z]) => seesPast(x, z, 5, 60, -16)), { shadow: false });
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: s, warm: town > -1e8, ...(wall ? {} : { vale: { open: (x, z) => !seesPast(x, z, 5, 60, -16) } }), ...at }, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15, 45, 96], rim: [4.2, 4.2], green: (r) => r * s < QUAY - 1.6, close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 9) c.lerp(STONE, 0.4); if (y < LAKE + 1.4) c.lerp(STONE, 0.6); },
-    wood: [...(wall ? [['cedar', -s * (FACE + 6), -s * 34, 90, 12], ['cedar', -s * 30, -s * 70, 200, 14]] : [['cedar', -s * 15, -s * 30, 70, 13, 1, open(13)], ['broad', -s * 13, -s * 24, 34, 7], ['cedar', -s * 28, -s * 66, 230, 15, 1, open(15)]]), ['cedar', s * 156, s * 246, 900, 11, 0.9], ['cedar', s * 205, s * 251, 800, 7, 0.5]] }), { L, H, r } = C;
+    wood: [...(wall ? [['cedar', -s * (FACE + 6), -s * 34, 90, 12], ['cedar', -s * 30, -s * 70, 200, 14]] : [['cedar', -s * 15, -s * 30, 70, 13, 1, open(13)], ['broad', -s * 13, -s * 24, 34, 7], ['cedar', -s * 28, -s * 66, 230, 15, 1, open(15)]]), ['cedar', s * 156, s * 246, 900, 11, 0.9], ['cedar', s * 205, s * 251, 800, 7, 0.5]] }), { L, H, r } = C; if (at && !wall) C.seen.push(...thicket(W, H, [796, 900, 836, 922], 5.5, 6, (x, z) => L.off(x, z) > 40 && !seesPast(x, z, 5, 60, -16)));
   way(W, A + 1.5, B - 1, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, A, B, { out: 4.0, wet, colour }); yield;
   for (const e of [1, -1]) line(W, edge(A, B, e, 3.35, 1.2));
   let RAIL = [];
