@@ -8,7 +8,6 @@ import { light } from 'places/lights.js';
 import { comet } from 'places/comet.js';
 import { roof } from './p_roof.js';
 import { hill } from './p_hill.js';
-import { wish } from './p_wish.js';
 import { empty, white } from './p_void.js';
 import { cityBelow, deck, lookout } from './p_city.js';
 import { footbridge } from 'places/footbridge.js';
@@ -18,7 +17,6 @@ import { flight } from './p_flight.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { hands } from './p_hands.js';
 import { home } from './p_home.js';
-import { door as gate } from 'places/door.js';
 import { Color } from 'three';
 import { smooth, corners } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
@@ -63,19 +61,9 @@ const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2
 
 // ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
 const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 };
-const DARK = { ...light.room[0], sun: { colour: 0xffd2a8, k: 0.7, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0x7488d0, ground: 0x4a4668, hemi: 0.42, air: 0x3c4878, film: { ...light.festival[0].film, star: 0.8 }, top: 0x141c3c, exposure: 0.96, sat: 1.05 };
-const SUNUP = { ...DARK, sun: { ...DARK.sun, colour: 0xffd8a4, k: 1.8 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } };
 const EVE = { ...light.gold[0], sun: { colour: 0xff9a58, k: 5.2, line: 3, x: 13, z: 28, y: 7 }, sky: 0xb8a0d8, ground: 0x8a5a48, hemi: 0.55, exposure: 1.02, film: { ...light.twilight[0].film, beams: 0.35 } };
 // the sun going down straight ahead, over the round lake; and the red that stays when it has gone
-const SUNDOWN = { ...light.twilight[0], sun: { colour: 0xff9a58, k: 5.0, line: 3.4, x: 32, z: 7, y: 12 }, sky: 0x8796b4, ground: 0x7a5f4c, hemi: 0.72, air: 0xe6b288, exposure: 1.10, bloom: 0.5, sat: 1.06, fog: [120, 1500], film: { ...light.twilight[0].film, zen: 0x25406a, mid: 0x7f8f9c, hor: 0xffc080, lit: 0xffb888, sh: 0x5c6276, sunC: 0xffa050, sunE: 0.075, cum: 0.45, high: 0.5, flare: 0.35, column: 0.3 } };
-const EMBER = { ...SUNDOWN, sun: { ...SUNDOWN.sun, colour: 0xff7a50, k: 3.4 }, sky: 0x7280ac, hemi: 0.62, exposure: 1.0, film: { ...SUNDOWN.film, zen: 0x1c3052, mid: 0x66788c, hor: 0xffa066, lit: 0xf09c78, sh: 0x4a5268, sunE: 0.03, star: 0.3 } }, SUNDOWNF = { ...light.twilight[1], rim: [1, 0.68, 0.42], rimK: 0.7 };
 // the door she stands before. (Every place has its own copy of the paper once the world is built: they are looked up then)
-function nightfall(W, from, day) {
-  const moon = new Color(0x7f9cf0), lit = new Color(0xffe2b8), dim = new Color(0x8494c8), white = new Color(0xfff6e4), i = W.places.indexOf(W.cur), beams = [], P = []; let paper = null;
-  const look = () => { paper = new Map(); for (const c of W.root.children) if (c.userData.place === i) c.traverse(o => { const m = o.material; if (o.name === 'light shafts') beams.push(o); if (m && m.emissive && m.emissive.getHex() === 0xffe2b8) paper.set(m, m.emissiveIntensity); }); };
-  W.each((b) => { if (b < from - 9) return; if (!paper) look(); const k = Math.min(1, 1 - smooth((b - from) / 3.4) + smooth((b - day) / 4.4));
-    for (const [m, e] of paper) { m.emissive.copy(moon).lerp(lit, k); m.color.copy(dim).lerp(white, k); m.emissiveIntensity = 0.3 + (e - 0.3) * k; } for (const o of beams) o.visible = b < from - 1 || b > day + 1.5; });
-}
 
 // Whatever this makes is gone from beat b on: the last towers of a town would hang in the air over the new hills, and the town and
 // the new place together are too much to draw
@@ -100,7 +88,4 @@ export const PLACES = [
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xb49af6, far: 0xc9a6f4, seed: 12, dawn: [163, 179, 0xcfc6ff] }); }, frontColour: 0xffffff, keys: [[160.4, VIOLET, VOIDF], [170, VIOLET, VOIDF], [177, PINK, VOIDF], [178.8, PINK, VOIDF], [179.9, { ...PINK, exposure: 2.3 }, VOIDF]] },
   { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* home(W, 180, 190, { look: [180, 190], rooms: [181, 186.4], seed: 3, slant: false }); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183, ...light.room], [185.8, EVE, WARM]] },
-  // the evening of the same day: at the head of the steps, under the gate, she calls her wish out over the lake
-  { id: 'wish', from: 185.8, early: 1e-9, *build(W) { yield* wish(W, 185.8, 194.6, { shout: 190.4 }); }, frontColour: 0xffd0a0, keys: [[185.8, SUNDOWN, SUNDOWNF], [190.6, SUNDOWN, SUNDOWNF], [194.6, EMBER, SUNDOWNF]] },
-  { id: 'night', from: 194.6, early: 1e-9, *build(W) { who.door(W); yield* home(W, 192, 206, { stand: [197.0, -5.2], rooms: [192, 197.2], seed: 3, slant: false }); gate(W, { at: 201.5, ahead: 2.4, kind: 'paper', glow: 200 }); nightfall(W, 184, 200); }, frontColour: 0x8090d0, keys: [[194.6, DARK, FINISH], [199.4, DARK, FINISH], [204, SUNUP, FINISH]] },
 ];
