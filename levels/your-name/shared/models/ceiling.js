@@ -48,7 +48,7 @@ export const printed = (glow, sway = null) => once('car print' + glow + !!sway, 
       o = instanceMatrix * o;
     #endif
     if (h > 0.0) transformed.y = mix(${HANG.toFixed(2)}, transformed.y, smoothstep(2.4, 4.4, distance((modelMatrix * o).xyz, cameraPosition))); }`); }; return m; });
-export const posterMat = () => once('car poster', () => { const t = adSheet(), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.16, roughness: 0.45 }); m.customProgramCacheKey = () => 'car print' + false; return m; });
+export const posterMat = (glow = 0.16) => once('car poster' + glow, () => { const t = adSheet(), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.45 }); m.customProgramCacheKey = () => 'car print' + false; return m; });
 
 const M0 = new THREE.Matrix4(), E0 = new THREE.Euler(), Q0 = new THREE.Quaternion(), V0 = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
 const at = (x, y, z, rx = 0, ry = 0) => M0.compose(V0.set(x, y, z), Q0.setFromEuler(E0.set(rx, ry, 0, 'YXZ')), ONE);
@@ -90,8 +90,9 @@ export function lowGeo(long, stop = 0, kind = 0, doors = [], door = 2.5) {
 
 // the pleats over the step between two cars. a, b: where one ends and the next begins, { x, z, ry }
 export function foldsGeo(a, b) {
-  const V = [], C = [], I = [], F = 9, n = 14, on = (p, x) => [p.x + cos(p.ry) * x, p.z - sin(p.ry) * x]; for (let i = 0; i <= F; i++) for (let j = 0; j <= n; j++) { const o = i % 2 ? 0.0 : -0.24, t = j / n * PI, s = t > PI / 2 ? -1 : 1, [x, y] = curve(s < 0 ? PI - t : t, o - 0.05), p = on(a, s * x), q = on(b, s * x), k = i / F; V.push(p[0] + (q[0] - p[0]) * k, y, p[1] + (q[1] - p[1]) * k); const d = i % 2 ? 0.16 : 0.32; C.push(d, d * 1.02, d * 1.1); }
-  for (let i = 0; i < F; i++) for (let j = 0; j < n; j++) { const k = i * (n + 1) + j; I.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  // (every pleat has its own two rows of points: the bend between two of them is sharp, one side in the light and the other in shade)
+  const V = [], C = [], I = [], F = 9, n = 14, on = (p, x) => [p.x + cos(p.ry) * x, p.z - sin(p.ry) * x]; for (let r = 0; r < 2 * F; r++) for (let i = (r + 1) >> 1, j = 0; j <= n; j++) { const o = i % 2 ? 0.0 : -0.24, t = j / n * PI, s = t > PI / 2 ? -1 : 1, [x, y] = curve(s < 0 ? PI - t : t, o - 0.05), p = on(a, s * x), q = on(b, s * x), k = i / F; V.push(p[0] + (q[0] - p[0]) * k, y, p[1] + (q[1] - p[1]) * k); const d = i % 2 ? 0.16 : 0.32; C.push(d, d * 1.02, d * 1.1); }
+  for (let i = 0; i < F; i++) for (let j = 0; j < n; j++) { const k = 2 * i * (n + 1) + j; I.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 
 // the front of the first car, seen from inside: a door as wide as the way needs, a rail to hold on either side of it, a pane beside each; over it, from one end of the curve to the
