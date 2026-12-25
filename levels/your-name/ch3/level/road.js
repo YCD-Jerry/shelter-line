@@ -15,6 +15,9 @@ import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { wires } from 'places/city.js';
 import { verge } from 'places/verge.js';
+import { homes, MAP } from 'places/itomori.js';
+import { NEAR } from 'places/vale.js';
+import { reflects } from 'engine/mirror.js';
 import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
@@ -42,6 +45,7 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
     if (l.length) C.seen.push(...roofs(W, l, { lit: town > -1e8, out: town, glow: 1.7 }));
     // further up, one sees only their windows: single lights in the trees, thicker toward the water
     if (town > -1e8) { const im = new THREE.InstancedMesh(once('farlight', () => new THREE.BoxGeometry(0.8, 0.6, 0.8)), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.4, 0.7), fog: false }), 620), m = new THREE.Matrix4(), c = new THREE.Color(); for (let i = 0; i < 620; i++) { const q = L.bank(lerp(b0 - 4, b1 + 34, q2()), s * (116 + 74 * q2() ** 1.5 + 8 * Math.sin(i))), y = Math.max(LAKE + 1, H(q.x, q.z)); im.setMatrixAt(i, m.makeTranslation(q.x, y + 2 + 9 * q2() * smooth((y - LAKE - 6) / 12), q.z)); im.setColorAt(i, c.set([0xffffff, 0xffd8a0, 0xc8e8ff][i % 7 < 4 ? 0 : i % 7 < 6 ? 1 : 2])); } im.name = 'windows on the far shore'; im.userData.hangs = 'in the houses'; im.computeBoundingSphere(); C.seen.push(W.add(im)); W.each((b) => { im.visible = b < town; }); } } yield;
+  if (at && wall) evening(W, C.F, b0, b1);
   // people who have come out to look at it: along the rail and on the other side, in twos and threes, never in the way
   const off = (x, z) => { let d = 9; for (let i = 1; i < RAIL.length; i++) { const [a, b] = RAIL[i - 1], [c, e] = RAIL[i], l = Math.max(1e-6, (c - a) ** 2 + (e - b) ** 2), t = clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l); d = Math.min(d, Math.hypot(a + (c - a) * t - x, b + (e - b) * t - z)); } return d; };      // (nobody stands in the rail, and nobody behind it: `inside`)
   const inside = (x, z) => { const q = L.loc(x, z); if (q.r * s < 0) return true; let d = 1e9, k = 0; RAIL.forEach(([a, b], i) => { const e = Math.hypot(a - x, b - z); if (e < d) { d = e; k = i; } }); return L.loc(RAIL[k][0], RAIL[k][1]).r * s > q.r * s; };
@@ -94,4 +98,15 @@ function concrete(W, L, b0, b1, s, u0) {
     if (i) for (let j = 0; j < row; j++) { const a = (i - 1) * (row + 1) + j, d = i * (row + 1) + j; if (s < 0) I.push(a, d, a + 1, a + 1, d, d + 1); else I.push(a, a + 1, d, a + 1, d + 1, d); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8, joints: 0 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
   const l = [], r = rng(29); for (let b = b0; b < b1; b += 0.3) { if (wave(b * 6, 2, 0.4, 3) < 0.42) continue; const q = L.bank(b, s * (u0 + 3.2 + 1.0 * r())), k = 0.6 + 0.7 * r(); if (seesPast(q.x, q.z, 1.6 * k)) l.push([q.x, crown(b) - 0.6 + 0.3 * r(), q.z, r() * TAU, k]); } W.many(makeBush({ seed: 3 }), l, { shadow: false });
+}
+
+// the village on the other side is at home: light in its windows, on all four sides of every house, and it stands in the water too
+// (the houses are vale.js's; it lights one side of them, as they are seen from the lane)
+function evening(W, F, b0, b1) {
+  const P = [], C = [], I = [], r = rng(77), c = new THREE.Color(), HUE = [0xffb050, 0xffc878, 0xffa040, 0xffe0b0]; let i = 0;
+  for (const o of homes(false)) { i++; const two = i % 5 < 3, w = 10.5 + i % 3, d = 9 + i % 2, co = Math.cos(o.ry), si = Math.sin(o.ry), p = F.at(o.s, o.r), y0 = o.y - F.y0; if (F.L.off(p.x, p.z) < NEAR - 12 || r() < 0.12) continue;
+    for (const [far, across, n] of [[d / 2, 0, 3], [-d / 2, 0, 3], [w / 2, 1, 2], [-w / 2, 1, 2]]) for (let k = 0; k < n; k++) for (const v of two ? [2.5, 7.1] : [2.5]) { if (r() < 0.42) continue; const u = (k - (n - 1) / 2) * 3.3, h = 0.75 + 0.2 * r(), b = P.length / 3; c.set(HUE[Math.floor(r() * 4)]).multiplyScalar(1.5 + 1.1 * r());
+      for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = u + e * 1.15, z = far + Math.sign(far) * 0.16, a = across ? z : q, t = across ? q : z, S = o.s + co * t - si * a, R = o.r + si * t + co * a, g = F.at(S, R); P.push(g.x, y0 + v + f * h, g.z); C.push(c.r, c.g, c.b); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+  const o = mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }), 0, 0, 0, false); o.name = 'windows over the water'; o.userData.hangs = 'in the houses'; W.add(o); reflects(W, [o], b0, b1, MAP.lake.y - F.y0);
 }
