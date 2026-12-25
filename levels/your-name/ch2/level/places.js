@@ -23,6 +23,8 @@ import { door } from 'places/door.js';
 import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate } from './gate.js';
+import { lesson } from './lesson.js';
+import { climb } from './climb.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
 import { hersRoom, HERS } from './hers.js';
@@ -64,9 +66,11 @@ const HILL = 16;                                                            // e
 export const PLACES = [
   // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
   // it. It slides open, and there is the morning
-  place('house', -4, [[-4, SUNUP, light.room[1]]], function* (W) { const at = (b) => -4 + (b - 201.5) * K1; yield* home(W, at(176), at(204.5), { stand: [at(195.6), -5.2], look: [at(184), at(193)], rooms: [181, 186.4, 191.8, 197.2].map(at), seed: 3, until: -3.2 }); door(W, { at: -4, ahead: 2.4, kind: 'paper', open: -4, glow: -30 }); }),
+  place('house', T.OPEN, [[T.OPEN, SUNUP, light.room[1]]], function* (W) { const at = (b) => T.OPEN + (b - 201.5) * K1; yield* home(W, at(176), at(204.5), { stand: [at(195.6), -5.2], look: [at(184), at(193)], rooms: [181, 186.4, 191.8, 197.2].map(at), seed: 3, until: T.OPEN + 0.8 }); door(W, { at: T.OPEN, ahead: 2.4, kind: 'paper', open: T.OPEN, glow: -30 }); }),
+  // after the last lesson, an empty classroom, and the line on her exercise book: the last tap turns the page (lesson.js)
+  place('lesson', T.LESSON, [[T.LESSON, ...light.gold]], (W) => lesson(W, T.LESSON, T.OUTSIDE), { early: 1 }),
   // the old gate among the cedars before her house, and a whole day over it: noon, evening, deep night, a step with every tap
-  place('home', T.OUTSIDE, GATEDAY.keys, (W) => { W.rush((b) => 420 * GATEDAY.k(b)); return gate(W, T.OUTSIDE, T.FIRST + 2, { k: GATEDAY.k }); }, { early: 1 }),
+  place('home', T.OUTSIDE, GATEDAY.keys, (W) => { W.rush((b) => 420 * GATEDAY.k(b)); return gate(W, T.OUTSIDE, T.FIRST + 2, { k: GATEDAY.k }); }, { early: 1e-6 }),
   // the first time: he wakes up in her room and is her. Her little sister looks in at the door and says nothing
   place('hers', T.FIRST, [[T.FIRST, ...HERS]], (W) => hersRoom(W, T.FIRST, T.CITY), { early: 1 }),
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
@@ -95,6 +99,8 @@ export const PLACES = [
   place('serve', T.SERVE, [[T.SERVE, ...DINNER]], function* (W) { const H = yield* trattoria(W, T.SERVE, T.LOGS + 2); for (const [o, q] of [[taki({ pose: 'stand' }), H.taki], [person({ who: 'blouseF', pose: 'stand', a: 0xf4ead8, b: 0xc85a6a, hair: 'long' }), H.okudera]]) { o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: q.ry }); } }, { early: 1 }),
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CAFE + 2), { early: 1, inward: true }),
+  // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js)
+  place('climb', T.CLIMB, [[T.CLIMB, ...light.morning]], (W) => climb(W, T.CLIMB, T.CAFE + 1.9), { early: 1 }),
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
