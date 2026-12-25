@@ -4,10 +4,12 @@
 //     steep   how many degrees the lane climbs. The way itself is always level (the line runs on y = 0), so everything that
 //             stands upright leans forward instead, and the land beside it sinks away: that is how a steep street looks from in it
 //     top     the beat over which the town hall stands, high above the last roofs, with light in its windows
-import { THREE, country, hard, STONE, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, seesPast } from './vista.js';
+import { THREE, country, hard, STONE, DARK, MOSS, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, seesPast } from './vista.js';
 import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
 import { homestead } from 'places/homes.js';
-import { corners, midline } from 'places/land.js';
+import { corners, midline, grass } from 'places/land.js';
+import { matsu, conifers } from 'places/conifers.js';
+import { broad, broads } from 'models/broad.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
@@ -30,13 +32,16 @@ function terraces(W, m, y) {
   const st = Math.round(y / 0.42), q = paleSteps({ n: st, w: 6, rise: y / st, tread: 22.4 / st, moss: 0.2, seed: 4 }), [X, Z] = at(0, 29.4); q.name = 'steps of the town hall'; W.add(q, X, Z, { ry });
 }
 
+// old pines by the water, each leaning its own way
+const pines = (W, l) => [0, 1].flatMap(i => conifers(W, matsu({ seed: 6 + i, height: 8.6, kind: 'black', lean: 0.7, wide: 4.6, bole: 0.36 }), l.filter((_, j) => j % 2 === i).map(([x, y, z, , s], j) => [x, y, z, 2.1 * j + 1.3 * i, s]), { hard: false }).map(m => { m.castShadow = false; return m; }));
+
 // do two houses stand in each other, seen from above: { x, z, c, s: how it is turned, hw, hd: half as wide, half as deep }
 const into = (a, b, room = 0.4) => { const X = b.x - a.x, Z = b.z - a.z, half = (o, x, z) => o.hw * Math.abs(o.c * x - o.s * z) + o.hd * Math.abs(o.s * x + o.c * z); return [[a.c, -a.s], [a.s, a.c], [b.c, -b.s], [b.s, b.c]].every(([x, z]) => Math.abs(X * x + Z * z) < half(a, x, z) + half(b, x, z) + room); };
 
 export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null } = {}) {
   const M = midline(b0, b1, { w: 5 }), T = top === null ? null : M.mid(top), LAKE = -9, tan = Math.tan(steep * PI / 180), sink = (b) => tan * 5.82 * clamp(b - b0 + 2, 0, b1 - b0 + 14);
   const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -Math.min(6.6, 1.0 + 0.4 * sink(b)) * smooth((r - 9) / 7) - 9 * smooth((r - 30) / 14) - 5 * smooth((r - 44) / 16);
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at, vale: { open: (x, z) => { if (M.off(x, z) < 27) return true; if (!T) return false; const u = (x - T.x) * T.dx + (z - T.z) * T.dz, v = Math.abs((x - T.x) * T.dz - (z - T.z) * T.dx); return u > -75 && u < 40 && v < 40; } } }, step: 1.7, lawn: [6.5, 16, 0], rim: [2.9, 2.9], close: 2.6, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6]] }), { L, H, r } = C;
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at, vale: { open: (x, z) => { if (M.off(x, z) < 27) return true; if (!T) return false; const u = (x - T.x) * T.dx + (z - T.z) * T.dz, v = Math.abs((x - T.x) * T.dz - (z - T.z) * T.dx); return u > -75 && u < 40 && v < 40; } } }, step: 1.7, lawn: [6.5, 16, 0], rim: [2.9, 2.9], close: 2.6, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6, 1, pines]] }), { L, H, r } = C;
   const END = b1 + 14;      // (one sees further than a place is long)
   way(W, b0 - 2.5, END, { kind: 'stone', glow: 0.16 }); yield* tarmac(W, b0 - 4, END + 1, { out: 2.9, colour: 0x4e545e }); yield;
   // whatever stands beside a steep street stands upright: seen from the street it leans
@@ -50,6 +55,13 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
         upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }) }); }
       b += step; i++; if (i % 3 === 0) yield; } }
   for (const h of HOMES) if (h.pane) { h.e = 1.5; h.pane.emissive = new THREE.Color(0xffb866); h.c = h.pane.color.clone(); h.show = (k) => { h.on.k = k; }; } W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; for (const h of HOMES) if (h.pane) { h.pane.emissiveIntensity = h.e * h.on.k; h.pane.color.copy(h.c).multiplyScalar(0.3 + 0.7 * h.on.k); } });
+  // the bank behind the houses on the lake's side: autumn grass, silver grass further down, to the water's edge
+  { const A = L.mid(b0 - 9), E = L.mid(b1 + 8), x0 = Math.min(A.x, E.x) - 44, z0 = Math.min(A.z, E.z) - 44; grass(W, { x0, z0, w: Math.max(A.x, E.x) + 44 - x0, d: Math.max(A.z, E.z) + 44 - z0, S: 1.9, reach: 64, season: 'autumn', seed: 8, h: H, flowers: { nokongiku: 0.10 }, tone: (x, z, c) => c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)), name: 'the bank by the lake', keep: (x, z) => {
+    const q = L.loc(x, z); if (q.r < 15.6 || q.r > 42 || q.b < b0 - 9 || q.b > b1 + 7 || H(x, z) < LAKE + 0.3) return 0; const n = wave(x, z, 0.16, 5); return q.r > 21 && n > 0.46 ? 3 : n < 0.3 ? 1 : 2; } }); } yield;
+  // on the other side the land steps up a little: shrubs and ferny heaps along that step
+  { const q = rng(seed * 7 + 2), S = [[], []], put = []; for (let i = 0; i < 700 && put.length < 90; i++) { const b = lerp(b0 - 6, b1 + 6, q()), k = 0.55 + 0.75 * q() ** 2, p = L.bank(b, -(9.1 + 0.9 * q())); if (wave(b * 5.82, 3, 0.1, 6) < 0.40 || put.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < (o[2] + k) * 0.7) || taken.some(t => { const u = p.x - t.x, v = p.z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + k && Math.abs(u * t.s + v * t.c) < t.hd + k; })) continue; const y = H(p.x, p.z);
+    if (W.gap(p.x, p.z) < 3.4 + k || !W.clear(p.x, p.z, { hw: k, H: 1.2 * k, y })) continue; put.push([p.x, p.z, k]); S[put.length % 2].push([p.x, y - 0.15, p.z, q() * 6.28, k]); }
+    S.forEach((l, i) => { if (l.length) broads(W, broad({ kind: 'bush', seed: 3 + i, coarse: true, limbs: false, clump: 0.36, leaf: 0.78, clouds: 7, hue: 0.16 + 0.1 * i, own: 0.18 }), l, { shadow: false, hard: false }); }); } yield;
   // poles and wires, going up with the lane
   { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6) { const q = L.bank(b, 6.2), pole = makeUtilityPole({ seed: 1 }), a = W.group([[pole, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.8, reach: 1.6, maybe: true }); if (a) { upright(pole, b); run.push([a.x, 8.2, a.z]); } } 
     // (no wire where it would go through a roof)
