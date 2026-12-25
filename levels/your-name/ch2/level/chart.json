@@ -2021,6 +2021,17 @@
    "respawn_beat": 192
   }
  ],
+ "signs": [
+  {"percent": 10, "at": 20.3, "forward": 6, "right": 0.5, "way": "z", "up": 0.07, "ink": "#46603c"},
+  {"percent": 20, "at": 44.6, "forward": 5, "right": 6, "way": "z", "up": 0.07, "ink": "#ffffff"},
+  {"percent": 30, "at": 68.9, "forward": 6.5, "right": -2.5, "way": "x", "up": 0.07, "ink": "#ffffff"},
+  {"percent": 40, "at": 91.4, "forward": 7, "right": 3.2, "way": "z", "up": 0.07, "ink": "#ffffff"},
+  {"percent": 50, "at": 117.5, "forward": 5.5, "right": 3, "way": "z", "up": 0.07, "ink": "#ffffff"},
+  {"percent": 60, "at": 141.8, "forward": 8, "right": 4.5, "way": "x", "up": 0.07, "ink": "#f3e3b8"},
+  {"percent": 70, "at": 166.1, "forward": 6, "right": 3.2, "way": "x", "up": 0.07, "ink": "#3f7fae"},
+  {"percent": 80, "at": 190.4, "forward": 6, "right": 0.5, "way": "z", "up": 0.07, "ink": "#ffffff"},
+  {"percent": 90, "at": 214.7, "forward": 3, "right": -4.6, "way": "z", "up": 0.07, "ink": "#fff1dc"}
+ ],
  "tail_beats": 38, "rests": [{"from": -4, "to": -2.6, "down": 0.01, "up": 1.2}], "stop_beat": 247,
  "played_beat": 239
 }

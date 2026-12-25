@@ -31,6 +31,8 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 // 地面不平的地方写 h: (x, z) => 地面高度，路就贴着地走；换到这个地方之前那三拍也要铺，不然换景的那一下，新地面上没有路
 ```
 
+夜里只有一盏低低的月亮时写 `moon: [x, z]`（月亮在哪边）：那一侧的草影斜斜落在路边，另一侧亮，路的边也不再是锯齿。不写就和以前一样。
+
 路自己沿着谱面铺好，拐角上什么标记都没有（Jerry 2026-12-24：线上不要任何圆形的点），路自己转过去就看得见。共用的地方都已经铺好了路，只有自己另做地面的段落才要调用。
 
 ## 规矩
@@ -136,7 +138,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `farwest.js` `farwest` | `x z a`（从哪里往哪看），`d`（多远），`y`，`k`（一米多大），`lit on air snow tone`，`wide`，`only`，`feet` | **天边的西新宿**：带钟的尖塔、都厅双塔、蚕茧、三井、裙摆大楼，按从东边看过去的真实角度站着，脚下是真楼。白天、夜里、下雪都行，整套几万个三角形。任何看得见东京天边的画面都用它。用法看 `tokyo.js` 的 `stairs`、`ch1/level/p_roof.js` |
 | `skyline.js` `towers` `Blocks` | `towers(W, [[x, z, 宽, 深, 高, 转角], …], { lit, name, s })` | 三十米外到十公里外的楼，全在一次绘制里：九种外墙，窗洞有深浅，楼顶有机房、水箱、招牌。`s` 是一米多大：近处 1，远处 0.5 到 0.7，窗子才不会太大。`Blocks` 用来一栋一栋自己搭 |
 | `realcity.js` `real`、`real/*.js` | `real(W, 一块, F, { but, keep, paint, high, k, y, lit, on, air })` | **真的街区**：政府实测的每栋楼，位置、高低、外墙颜色都是真的。已经切好六块：西新宿 `west`、中央通り `chuo`、新宿南口 `south`、千驮谷 `sendagaya`、四谷 `yotsuya`、青山到六本木 `aoyama`。要新的一块，用 `tools/plateau.mjs` 切，见 `real/README.md` |
-| `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱） |
+| `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱）。`rooftop(…, { flats: { gate: [左, 右] }, wash: -1, wet: 0, lit: 0, hut: 0 })` 是公寓楼的屋顶：透空的栏杆，线从开口出去，晾着的床单和被子、花箱、躺椅，楼梯间在镜头后面投下影子。**从屋顶看城市要分三层**：近处屋顶有一片阴影，中间最亮，远处越远越淡：`metropolis` 的 `air` 写 2（大于 1 就是雾色从多近开始，2 就是近一倍），太阳低低地从侧后方来（y 大约是水平距离的六成），主角的塔两边各空出一栋楼的宽度，天上只留一大朵云。样子看第 1 章 131 拍 |
 | `crossroads.js` | | **宽马路和路口用这个铺**：`track` 顺着路中线的一条路（问哪里、朝哪边），`plate` `kerbs` 一块块人行道和路缘石，`Marks` 斑马线、停止线、车道线，`Pools` 一次把几十盏路灯照在地上的光画好（不跟着点击变）。地块从 `real/*-ground.js` 来。样子看 `signals.js`、`omekaido.js` |
 | 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
@@ -193,6 +195,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cutting.js` `cutting` | `trains(W, b0, b1, { …, outside: { place: cutting } })`，光用同一个文件里的 `APRIL` | 车窗外四月的铁路边：开满油菜花的土坡，坡顶一条巷子、一棵接一棵的老樱花、后面是房子 |
 | `models/lanehouse.js` `laneHouse` | `laneHouse({ w, d, h, roof: 'gable' \| 'flat', tone, tile, door: 'f' \| 'b' \| 'l' \| 'r', boards, seed })` | 东京老街巷子里的小房子，四面都做全：门、窗、空调外机、电表、雨水管、墙脚的花盆。零件也能单独用：`sash entrance cooler meter gutter spout pots` |
 | `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种（1.5 是第 1 种但不开花，屋顶前面用）, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、higanbana 彼岸花、waremoko 地榆、clover、dandelion，数字是占多少地。`tone` 给红、金、紫，长出来的就是转红、转金的草和一片紫花（一种颜色一次 `grass`）；`silk: [1, 0.78, 0.5]` 芒草穗变金色，逆光时用；`edge: 1.2` 沿着石板地多一排短草；`reach` 是多少米以外不画。站在 `W.taken` 里的房子，里面不长草。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
+| 草地盖过马路的换景 `surge.js` | `surge(W, { season, flowers, colours, seed })`，在新的草地那个地方的 `build` 里、铺好地以后叫一次；那一行要有 `early` | 换景前沿是一条直线，草地压在柏油上就像两张图拼在一起。它让一道高草带着花跟着前沿涌过去：前面有影子、草籽和从路缝里冒出来的草，路经过的地方留出缺口、撒一点土，后面的草地一直铺到最后几栋楼脚下，楼走了再淡掉。只在换景那一拍出现。样子：第 1 章 149 拍。前沿走到哪了：`W.reach(front, beat)` 给出 `[走完的比例, 沿 (FX, FZ) 的位置]` |
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑）。草是 `kind: 'tuft'`：一丛一张画，脚站在地上 |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
@@ -211,6 +214,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 一排排的鱼鳞云（秋天的白天、落日从下面照红的黄昏，抬头的镜头最好看）：`places.js` 顶上写 `await fleece()`（从 `engine/clouds.js` 引入，图只在用到它的章节里下载），`film` 里写 `fleece: 0.55`（0.4 是稀稀几排，0.7 几乎铺满）、`fleeceTo`（光从哪个方位来，从 +x 往 +z 转的弧度，写 `Math.atan2(z, x)`，一般是太阳那边）、`fleeceC`（被照亮的颜色，不写就是 `lit`）、`fleeceAt: [0, 0]`（整片挪一挪）。月亮旁边它自己会让开；天上有彗星时，靠近彗尾的几排会被照成蓝色和紫色，湖里也有。有它的时候 `high` 写 0.06（不然头顶的碎云也会来）。从它继承的光（`...film`）不要鱼鳞云，要写 `fleece: 0`。夜里天上想有云，用它，不要用 `deck`：夜里的碎云像浮着的石头。样子看第 1 章的天台（-4 到 13 拍）、第 3 章的山顶（-4 到 60 拍）和湖边（206 到 262 拍）。
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
+- **夜里只有月亮这一个光**（样子看第 1 章 14 到 42 拍，照抄 `ch1/level/places.js` 的 `MOONRISE`）：月亮放在一座大云后面，`film` 里写 `behind: 1`、`disc: 0.8`、`sunX sunZ sunE` 对着云的肩膀，云边和旁边的小云会自己亮，光晕收得很紧，不会糊成一片灰。`sun` 也放在同一个方位，`line: 0.1`（不然线的顶面会被照白）。地面写在后一个括号里：`glade: 0.85`，朝月亮的草和土发亮，两边暗下去。前后两段的 `film` 要写同一组方位（`SAME`），换景时月亮和云才不会滑动。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 - 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
