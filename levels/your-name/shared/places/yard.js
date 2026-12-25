@@ -6,6 +6,7 @@
 //     K      the track: at(s, r) -> { x, z, ry }, s metres along it, r to its right      head   how far along it one is
 //     go     { value } the metres the world has run back      still   { value } 1 at full speed, 0 when it stands
 //     far    where the second train runs (0: there is none)
+//     city   what towers() (skyline.js) is told about the houses beyond the wall: { tone, air }, lighter and further off
 import * as THREE from 'three';
 import { Kit, craft, box, tube, rod, mesh, once, rng, METAL, PAINT } from 'models/core.js';
 import { rowCar, rowMat, YARDSHADE } from 'models/railcar.js';
@@ -59,12 +60,12 @@ function passing(W, K, model, list, name, S, back, cast = false) {
 }
 
 // the city beyond the wall on either side, low in front, higher behind, and two houses everybody knows. R: where the wall on the right stands. (It stands still while all else runs back: it is far off)
-export function beyond(W, K, R, { day = true, marks = null, rows = [[14, 15, 7, 17], [34, 18, 14, 34], [66, 25, 26, 78]] } = {}) {
+export function beyond(W, K, R, { day = true, marks = null, city = {}, rows = [[14, 15, 7, 17], [34, 18, 14, 34], [66, 25, 26, 78]] } = {}) {
   const q = rng(5), L = []; for (const [d, st, lo, hi] of rows) for (const s of [-1, 1]) for (let x = -50; x < K.len + 190; x += st * (0.8 + q() * 0.4)) { const w = 11 + q() * 7, p = K.at(x, s < 0 ? -30 - d - q() * 7 : R + d + q() * 7); L.push([p.x, p.z, w, w * (0.8 + q() * 0.4), lo + (hi - lo) * Math.pow(q(), 1.6), p.ry, 3]); } for (let i = 0; i < 34; i++) { const p = K.at(K.len + 175 + q() * 90, (q() - 0.35) * 300); L.push([p.x, p.z, 13 + q() * 9, 13 + q() * 9, 16 + q() * 58, p.ry, -2]); } const M = marks || [[docomo, 0.98, 74, 0.50], [tocho, 0.30, 128, 0.52]], near = M.map(([, f, d, k]) => { const p = K.at(K.len * f, R + d); return [p.x, p.z, k * 46]; });
-  towers(W, L.filter(([x, z]) => !near.some(([X, Z, w]) => Math.hypot(x - X, z - Z) < w)), { lit: day ? 0.03 : 0.24, tone: day ? 1 : 0.34, seed: 61, name: 'city outside', shadow: false }); for (const [f, at, d, k] of M) { const o = f({ lit: day ? 0 : 0.6, air: 0.7 }), p = K.at(K.len * at, R + d); o.scale.setScalar(k); W.add(o, p.x, p.z, { y: -3, ry: p.ry - PI / 2 }); }
+  towers(W, L.filter(([x, z]) => !near.some(([X, Z, w]) => Math.hypot(x - X, z - Z) < w)), { lit: day ? 0.03 : 0.24, tone: day ? 1 : 0.34, seed: 61, name: 'city outside', shadow: false, ...city }); for (const [f, at, d, k] of M) { const o = f({ lit: day ? 0 : 0.6, air: 0.7 }), p = K.at(K.len * at, R + d); o.scale.setScalar(k); W.add(o, p.x, p.z, { y: -3, ry: p.ry - PI / 2 }); }
 }
 
-export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed = 0xb89f78, warm = [1.16, 1.03, 0.80], marks = null, posts = true } = {}) {
+export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed = 0xb89f78, warm = [1.16, 1.03, 0.80], marks = null, posts = true, city = {} } = {}) {
   const R = far + FIRST + NEXT * (rows - 1) + 8, mid = K.at(K.len / 2), D = [Math.sin(mid.ry), Math.cos(mid.ry)], u = { uGo: go, uRush: still, uShade: { value: day ? 1 : 0 }, uYd: { value: new THREE.Vector4(D[0], D[1], 0, 0) } }, out = [], r = rng(31);
   ground(W, K, far, day, u, R, bed); yield;
   // the rows: [track, how fast against the ground (metres a beat), its colours, where its trains begin and end (slots of 12)]
@@ -78,6 +79,6 @@ export function* yard(W, K, { go, still, far = 0, day = true, rows = ROWS, bed =
   const T = [[], [], []]; for (let i = 0; i < 46; i++) { const k = Math.floor(r() * (rows + 1)), x = k === 0 ? (r() < 0.4 ? -22.6 : far + FIRST - NEXT / 2 + 0.6) : far + FIRST + NEXT * (k - 0.5) + (r() - 0.5) * 1.2; T[r() < 0.42 ? 0 : r() < 0.6 ? 1 : 2].push([i / 46 * 270 + r() * 4, x, BED, r() < 0.5 ? 0 : PI / 2, 0.95]); } things().forEach((o, i) => { if (T[i].length) out.push(passing(W, K, o, T[i], 'by the track', 270, 80)); });
   { const P = [], I = [], w = 0.045, put = (r0, y, sag) => { for (let s = -80; s < K.len + 150; s += 10) { const k = P.length / 3; for (const [e, h] of [[0, -w], [0, w], [10, -w], [10, w]]) { const p = K.at(s + e, r0), f = ((s + e) % 30 + 30) % 30 / 30; P.push(p.x, y - sag * 4 * f * (1 - f) + h, p.z); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }; for (let k = 0; k < rows; k++) { const x = far + FIRST + NEXT * k; put(x, BED + 8.45, 0); put(x, BED + 10.3, 1.1); if (k % 2) put(x + NEXT / 2, BED + 12.2, 0.5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, new THREE.MeshBasicMaterial({ color: day ? 0x4a4640 : 0x0c0f18, side: THREE.DoubleSide }), 0, 0, 0, false); o.name = 'wires'; W.add(o); } yield;
-  beyond(W, K, R, { day, marks });
+  beyond(W, K, R, { day, marks, city });
   return (head, run, t) => { const p = K.at(head); u.uYd.value.set(D[0], D[1], run - (p.x * D[0] + p.z * D[1]) + head, -p.x * D[1] + p.z * D[0]); for (const f of out) f(head, run, t); };
 }
