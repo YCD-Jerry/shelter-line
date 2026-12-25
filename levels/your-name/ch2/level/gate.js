@@ -11,7 +11,8 @@ import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 import * as M from 'models/plants.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { leafy } from 'places/canopy.js';
-import { sugi } from 'places/conifers.js';
+import { sugi, farConifer } from 'places/conifers.js';
+import { LOOKCFG } from 'engine/look.js';
 import { swardMat } from 'places/sward.js';
 import { corners, sheet, wave, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
@@ -36,9 +37,10 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   { const e = new THREE.PlaneGeometry(700, 230, 90, 40).rotateX(-PI / 2).translate(0, 0, 200), p = e.attributes.position, C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), sx = 0.5 - x / (FH * z), right = smooth((sx - 0.63) / 0.05), side = smooth((0.20 - sx) / 0.06); p.setY(i, -0.6 + (base + 0.4 + 2.2 * side) * smooth((z - (side ? 92 : 97)) / 14) + 6.4 * right * smooth((z - 74 + 40 * Math.max(0, 1 - right)) / 6) + 0.5 * Math.sin(x * 0.21) * Math.sin(z * 0.17)); const v = 0.75 + 0.5 * wave(x, z, 0.12, 3); C[i * 3] = 0.12 * v; C[i * 3 + 1] = 0.22 * v; C[i * 3 + 2] = 0.075 * v; }
     e.setAttribute('color', new THREE.BufferAttribute(C, 3)); e.computeVertexNormals(); const q = new THREE.Mesh(e, swardMat('', false)); q.name = 'bank'; S.add(q); } yield;
   // ---- the wood: tall cedars at the left out of the picture, one behind the gate, lower ones through it, a mountain far off
-  const kinds = [1, 2, 3].map(n => sugi({ seed: n, height: 22, bole: 0.06, wide: 4.6, rich: 1.5, colour: 0x33604c })), L = [];
+  const kinds = [1, 2, 3].map(n => sugi({ seed: n, height: 22, bole: 0.06, wide: 4.6, rich: 1.5, colour: 0x33604c })), few = LOOKCFG.phone || LOOKCFG.low, back = [0, 1].map(n => farConifer('sugi', n, 22, { colour: 0x33604c, close: 0.8 })), L = [];
   for (const [sx, d, top] of [[0.14, 150, 0.80], [0.03, 135, 0.62], [0.245, 165, 0.60], [0.31, 200, 0.40], [0.40, 175, 0.62], [0.49, 210, 0.34], [0.565, 220, 0.33], [0.44, 220, 0.36], [0.355, 215, 0.36], [0.20, 190, 0.52], [0.09, 185, 0.66], [0.62, 230, 0.30], [0.70, 200, 0.38], [0.76, 190, 0.46], [0.83, 170, 0.52], [-0.05, 160, 0.72], [0.53, 240, 0.30], [0.27, 230, 0.44], [0.92, 160, 0.56], [1.02, 150, 0.60], [0.66, 215, 0.36], [-0.14, 170, 0.7], [1.12, 160, 0.6], [0.80, 118, 0.56], [0.90, 124, 0.66], [1.0, 116, 0.60], [0.08, 230, 0.56], [0.17, 250, 0.44], [-0.02, 240, 0.60], [0.35, 260, 0.34], [0.46, 270, 0.33], [0.59, 270, 0.30], [0.74, 250, 0.42], [0.88, 230, 0.50], [-0.10, 130, 0.78], [0.205, 210, 0.46]]) L.push([sx, d, top * FV * d / 22]);
-  L.forEach(([sx, d, s], i) => { put(kinds[i % 3].clone(), sx, d, base - 4, i * 1.9, s).name = 'cedar'; }); yield;
+  // (the rows at the back are one picture each: a dozen whole cedars one behind the other were half of all that a phone had to paint here)
+  L.forEach(([sx, d, s], i) => { put(d >= (few ? 170 : 195) ? back[i % 2].clone() : kinds[i % 3].clone(), sx, d, base - 4, i * 1.9, s).name = 'cedar'; }); yield;
   const low = [1, 2].map(n => M.makeTree({ seed: n, height: 7.6, style: 'round', far: true, leaves: [0x24462e, 0x2c5034, 0x203e2c] })); for (let i = 0; i < 26; i++) { const sx = -0.12 + i * 0.05 + (r() - 0.5) * 0.03, d = 148 + r() * 34; if (sx > 0.42 && sx < 0.60) continue; put(low[i % 2].clone(), sx, d, base - 2, i, (0.10 + 0.06 * r()) * FV * d / 7.6).name = 'undergrowth'; }
   { const n = 60, V = [], I = [], C = []; for (let i = 0; i <= n; i++) { const sx = -0.4 + 1.8 * i / n, h = (0.10 + 0.20 * Math.exp(-(((sx - 0.76) / 0.16) ** 2)) + 0.06 * Math.exp(-(((sx - 0.5) / 0.1) ** 2)) + 0.012 * Math.sin(i * 2.3)) * FV * 420, [x, z] = at(sx, 420); V.push(x, -10, z, x, h, z); C.push(0.20, 0.36, 0.42, 0.22, 0.42, 0.44); if (i < n) { const q = i * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setIndex(I); q.computeVertexNormals(); const h = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); h.name = 'mountain'; S.add(h); }
   // the broad crowns that hang into the upper right corner; long grass and fern before the wall and at the left foot of the bank
