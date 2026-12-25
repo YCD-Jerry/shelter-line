@@ -84,7 +84,7 @@ export function sow(W, { x0, z0, w, d, S = 1.5, keep, tone, h = () => 0, kinds =
   for (const [f, list] of Object.entries(bloom)) plant(bunch(f, 3, S * 1.1, size), leafMaterial(FLOWERS, { ...o, own: own / 2 }), list, f);
   for (const q of P.slice(1, -1)) if (q.x > x0 && q.x < x0 + w && q.z > z0 && q.z < z0 + d && at(keep, q)) W.onTap(q.beat, () => puff(q.x, q.z));
   // where somebody stands the grass is trodden down, and nothing tall between them and the eye; none on a percent sign, none in a house
-  W.late.push(() => { const T = (W.taken || []).filter(t => t.hw > 1 && t.hd > 1), inside = (x, z) => T.some(t => Math.abs(t.c * (x - t.x) - t.s * (z - t.z)) < t.hw + 0.2 && Math.abs(t.s * (x - t.x) + t.c * (z - t.z)) < t.hd + 0.2), X = trodden(W).filter(([x, z]) => x > x0 - 6 && x < x0 + w + 6 && z > z0 - 6 && z < z0 + d + 6); if (!X.length && !T.length) return;
+  W.late.push(() => { const T = (W.taken || []).filter(t => t.hw > 1 && t.hd > 1), inside = (x, z) => on(T, x, z, 0.2), X = trodden(W).filter(([x, z]) => x > x0 - 6 && x < x0 + w + 6 && z > z0 - 6 && z < z0 + d + 6); if (!X.length && !T.length) return;
     for (const [im, list, blooms] of all) { let any = false; list.forEach(([x, , z], j) => { const k = inside(x, z) ? 0 : left(X, x, z, blooms); if (k > 0.999) return; im.getMatrixAt(j, m); if (k < 0.05) m.scale(m0.set(0, 0, 0)); else for (let i = 4; i < 7; i++) m.elements[i] *= k; im.setMatrixAt(j, m); any = true; }); if (any) im.instanceMatrix.needsUpdate = true; } });
   return all.map(([im]) => im);
 }
@@ -99,8 +99,10 @@ function trodden(W) {
 const left = (X, x, z, blooms) => { let k = 1; for (const [a, b, dx, dz, l, low] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - 0.8) / 1.4))); } return k; };
 // (W.late.push(() => clearing(W, posies)): takes away those which would stand before somebody)
 export const clearing = (W, all) => { for (const o of all) if (left(trodden(W), o.position.x, o.position.z, true) < 1) o.removeFromParent(); };
-// how large such a handful may stand there, 1, 0.7 or half as high, so that it hides neither the line nor the way before it; 0: not at all
-export const fits = (W, f, x, z, y = 0, k0 = 1) => [1, 0.7, 0.5].find(k => W.clear(x, z, { hw: 0.6, H: BLOOM[f].top * LIFE * k0 * k, y })) || 0;
+// is this spot under, or closer than so many metres to, one of the things that stand here?
+const on = (T, x, z, room) => (T || []).some(t => Math.abs(t.c * (x - t.x) - t.s * (z - t.z)) < t.hw + room && Math.abs(t.s * (x - t.x) + t.c * (z - t.z)) < t.hd + room);
+// how large such a handful may stand there, 1, 0.7 or half as high, so that it hides neither the line nor the way before it, and goes through nothing; 0: not at all
+export const fits = (W, f, x, z, y = 0, k0 = 1) => on(W.taken, x, z, 0.7) ? 0 : [1, 0.7, 0.5].find(k => W.clear(x, z, { hw: 0.6, H: BLOOM[f].top * LIFE * k0 * k, y })) || 0;
 const at = (keep, q) => [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => keep(q.x + x, q.z + z));
 function bunch(f, seed, room, size) { const { cells, petals } = BLOOM[f]; return clump(f, seed, cells.map(([i, y, high]) => [i / 4, y, 0.25, high > 1 ? 0.5 : 0.25, high]), petals.map(p => p / 6), room, size); }
 export function posy(f, { seed = 1, room = 1.6, size = LIFE, hue = 0.33, light = 1.3, closed = 1, sway = 1 } = {}) {
