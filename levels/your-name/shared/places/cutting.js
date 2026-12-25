@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { Kit, craft, rod, tube, mesh, once, rng, METAL, PAINT } from 'models/core.js';
 import { cherry } from 'models/cherry.js';
+import { broad } from 'models/broad.js';
 import { nanohana, shokatsu, bed } from 'models/nanohana.js';
 import { DEPTH } from 'models/leaves.js';
 import { rowCar, rowMat } from 'models/railcar.js';
@@ -21,12 +22,14 @@ import { Blocks, HOUSE, FLATS, GALLERY, PUNCH } from './skyline.js';
 import { PETALS, strewn, flurry } from './petals.js';
 import { BED, beyond } from './yard.js';
 import { corners } from './land.js';
+import { farwest } from './farwest.js';
+import { light } from './lights.js';
 
 const { sin, cos, min, max, floor, round, abs, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const hash = (i, j) => { const s = sin(i * 127.1 + j * 311.7) * 43758.5453; return s - floor(s); }, noise = (x, z) => { const i = floor(x), j = floor(z), a = smooth(x - i), b = smooth(z - j); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
 
 // ---------------------------------------------------------------- the bank. x: metres from its foot, away from the trains; Z: along the line
-const LOW = -0.80, HIGH = 4.4, TREE = 10.6, FENCE = 12.0, LANE = [12.6, 18.2], SEG = 40, NEXT = 10, BACK = 60, AHEAD = 190;         // (NEXT: from tree to tree: what the world runs back in one beat)
+const LOW = -0.80, HIGH = 4.4, TREE = 10.6, FENCE = 12.0, LANE = [12.6, 18.2], SEG = 40, NEXT = 10, BACK = 60, AHEAD = 440;         // (NEXT: from tree to tree: what the world runs back in one beat; AHEAD: so far that no tree is seen to come into being)
 const rise = (x, Z) => x < -0.03 ? BED - 0.12 + 0.05 * smooth((x + 6) / 6) : x < 0.38 ? LOW : x < FENCE ? LOW - 0.05 + (HIGH - LOW) * (smooth((x - 0.4) / 11.2) * 0.55 + 0.45 * clamp((x - 0.4) / 11.2)) + 0.75 * (noise(Z * 0.13, x * 0.24) - 0.5) * sin(PI * clamp((x - 0.4) / 11.6)) : x < LANE[0] ? HIGH : x < LANE[1] ? HIGH - 0.10 : HIGH + 0.02;
 // how thick the flowers stand: long waves, thinner toward the trees' shade
 const much = (x, Z) => clamp(0.42 + 1.5 * (noise(Z * 0.045 + 3, 1.7) - 0.36) + 0.5 * (noise(Z * 0.16, x * 0.3 + 9) - 0.5) - 0.55 * smooth((x - 8.2) / 3), 0.05, 1);
@@ -79,16 +82,20 @@ const lines = () => once('bank lines', () => { const P = [], I = [], w = 0.032, 
 // ten metres of a green fence along the lane
 const fence = () => once('bank fence', () => { const k = new Kit(4), C = 0x5f8d74; for (let i = 0; i < 4; i++) k.add(new THREE.BoxGeometry(0.10, 2.1, 0.10), C, PAINT, 0, 1.05, (i - 1.5) * 2.5); for (const y of [0.35, 2.05]) k.add(new THREE.BoxGeometry(0.07, 0.07, 10), C, PAINT, 0, y, 0); for (let i = 0; i < 34; i++) k.add(new THREE.BoxGeometry(0.025, 1.7, 0.035), 0x79a58c, PAINT, 0, 1.2, (i + 0.5) / 34 * 10 - 5); const o = craft(k.geo(0)); o.name = 'fence'; return o; });
 
+// a clear morning in the first days of April: the sun low behind our left shoulder, on the whole face of the bank; the air blue white, nothing yellow in it but the flowers
+const [DAWN] = light.morning, [, NOON] = light.crossing;
+export const APRIL = [{ ...DAWN, con: 1.24, exposure: 1.05, sat: 1.13, bloom: 0.36, sun: { colour: 0xffeed0, k: 5.2, x: 26, z: -15, y: 17 }, sky: 0xaec4f0, ground: 0xa4947c, hemi: 0.84, air: 0xdbe7f4, top: 0x7fb0e4, fog: [90, 560], film: { ...DAWN.film, zen: 0x2f74ca, mid: 0x77b1ea, hor: 0xd6e8f6, lit: 0xffffff, litK: 1.12, sh: 0xa6b8dc, sunC: 0xfff0d2, sunE: 0.40, cum: 0.75, high: 0.35, flare: 0 } }, { ...NOON, shade: [0.89, 0.90, 1.07], shadeK: 0.85, lift: 0.18, leak: 0.035, leakC: 0xfff4de }];
+
 const M = new THREE.Matrix4();
 export function* cutting(W, K, { go, still, far = 0, day = true, end = 0, marks = null, seed = 1 } = {}) {
   // ---- the ground's own measures: X to the right of the line the last car stands on, Z along it, both 0 at its end
   const E = K.at(K.len), f = [sin(E.ry), cos(E.ry)], side = (s) => { const p = K.at(s); return (p.x - E.x) * -f[1] + (p.z - E.z) * f[0]; }; let most = 0; for (let s = -60; s <= K.len; s += 2) most = max(most, side(s)); const FOOT = most + far + 10, r = rng(seed * 53 + 7), out = [];      // (FOOT: the bank is as near as the second train lets it)
   const base = new THREE.Matrix4().makeRotationY(E.ry).setPosition(E.x, 0, E.z), from = -(K.len + end) - 20, to = 96;
   // many of one model, [X, y, Z, turn, size, lean]: those beside us are drawn, each moved as far as the world still has to run
-  const many = (model, list, name, { cast = false, light = false } = {}) => {
-    const L = list.map(([X, y, Z, a = 0, k = 1, lean = 0]) => ({ Z, m: base.clone().multiply(M.makeTranslation(-X, y, Z)).multiply(M.makeRotationZ(-lean)).multiply(M.makeRotationY(a)).multiply(M.makeScale(k, k, k)) })).sort((a, b) => a.Z - b.Z); let n = 1; for (let i = 0, j = 0; i < L.length; i++) { while (L[i].Z - L[j].Z > BACK + AHEAD) j++; n = max(n, i - j + 1); } const own = [];
+  const many = (model, list, name, { cast = false, light = false, ahead = AHEAD } = {}) => {
+    const L = list.map(([X, y, Z, a = 0, k = 1, lean = 0]) => ({ Z, m: base.clone().multiply(M.makeTranslation(-X, y, Z)).multiply(M.makeRotationZ(-lean)).multiply(M.makeRotationY(a)).multiply(M.makeScale(k, k, k)) })).sort((a, b) => a.Z - b.Z); let n = 1; for (let i = 0, j = 0; i < L.length; i++) { while (L[i].Z - L[j].Z > BACK + ahead) j++; n = max(n, i - j + 1); } const own = [];
     model.traverse((o) => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, o.material, n); for (let i = 0; i < n; i++) im.setMatrixAt(i, L[min(i, L.length - 1)].m); im.name = name; im.frustumCulled = false; im.castShadow = cast; im.receiveShadow = o.receiveShadow; if (DEPTH.has(o.material)) im.customDepthMaterial = DEPTH.get(o.material); const v = light && o.geometry.userData.levels?.at(-1), R = v && { start: v[0], count: v[1] }; if (R) im.onBeforeRender = (a, b, c, g) => { g.drawRange = R; }; W.add(im); own.push(im); });
-    out.push((head, d) => { const lo = head - K.len - d - BACK, hi = lo + BACK + AHEAD; let c = 0; for (const q of L) { if (q.Z < lo) continue; if (q.Z > hi || c >= n) break; M.copy(q.m); M.elements[12] += f[0] * d; M.elements[14] += f[1] * d; for (const im of own) im.setMatrixAt(c, M); c++; } for (const im of own) { im.count = c; im.instanceMatrix.needsUpdate = true; } }); return own;
+    out.push((head, d) => { const lo = head - K.len - d - BACK, hi = lo + BACK + ahead; let c = 0; for (const q of L) { if (q.Z < lo) continue; if (q.Z > hi || c >= n) break; M.copy(q.m); M.elements[12] += f[0] * d; M.elements[14] += f[1] * d; for (const im of own) im.setMatrixAt(c, M); c++; } for (const im of own) { im.count = c; im.instanceMatrix.needsUpdate = true; } }); return own;
   };
   // one thing of its own
   const one = (o, X, y, Z, name) => { const x = E.x - f[1] * X + f[0] * Z, z = E.z + f[0] * X + f[1] * Z; if (name) o.name = name; W.add(o, x, z, { y, ry: E.ry }); out.push((head, d) => { o.position.set(x + f[0] * d, y, z + f[1] * d); }); return o; };
@@ -104,22 +111,25 @@ export function* cutting(W, K, { go, still, far = 0, day = true, end = 0, marks 
   // ---- the cherries, one a beat, their boughs out over the slope
   const T = [[], [], []]; for (let Z = to - 4, i = 0; Z > from; Z -= NEXT, i++) { const X = TREE + (r() - 0.5) * 0.9, k = 1.78 + 0.26 * r(); T[(i * 2 + (i % 5 === 3 ? 1 : 0)) % 3].push([FOOT + X, rise(X, Z) - 0.1, Z + (r() - 0.5) * 0.9, r() * 6.28, k, 0.09 + 0.09 * r()]); } T.forEach((l, i) => many(cherry({ seed: [1, 5, 9][i], own: 0, hue: [0.12, 0.20, 0.28][i] }), l, 'cherries going by', { cast: true, light: true })); yield;
   // ---- fence, masts, lines
-  { const L = [], Q = []; for (let Z = to - 5; Z > from; Z -= 10) L.push([FOOT + FENCE, HIGH, Z]); for (let Z = to - 30; Z > from; Z -= SEG) Q.push([FOOT - 1.0, BED - 0.1, Z]); many(fence(), L, 'fence going by'); many(mast(), Q, 'mast going by', { cast: true }); many(lines(), Q, 'lines of a mast going by'); } yield;
+  { const L = [], Q = []; for (let Z = to - 5; Z > from; Z -= 10) L.push([FOOT + FENCE, HIGH, Z]); for (let Z = to - 30; Z > from; Z -= SEG) Q.push([FOOT - 1.0, BED - 0.1, Z]); many(fence(), L, 'fence going by', { ahead: 200 }); many(mast(), Q, 'mast going by', { cast: true }); many(lines(), Q, 'lines of a mast going by'); } yield;
   // ---- the quarter behind the lane: small houses with tiled roofs, between them blocks of flats
-  for (let Z1 = to; Z1 > from; Z1 -= 80) { const k = new Blocks({ seed: seed * 7 + round(Z1) }), q = rng(round(Z1) + 900); for (const [x0, st, tall] of [[19.4, 13.5, 0.30], [37, 16, 0.55], [57, 18, 0.72]]) for (let z = Z1 - st * q(); z > Z1 - 80; z -= st * (0.86 + 0.3 * q())) { const s = 1.42, big = q() < tall, w = (big ? 9 + 6 * q() : 6.4 + 2.6 * q()), d = big ? 9 + 3 * q() : 7 + 2 * q(), h = big ? 9 + 9 * q() * (0.6 + tall) : 5.6 + 0.8 * q(); k.at(-(x0 + d * s / 2 + 1.6 * q()), z - Z1 + 40, PI / 2 + (q() - 0.5) * 0.06, { y: HIGH - 0.1, s });
+  for (let Z1 = to; Z1 > from; Z1 -= 80) { const k = new Blocks({ seed: seed * 7 + round(Z1) }), q = rng(round(Z1) + 900); for (const [x0, st, tall] of [[19.4, 12.5, 0.12], [34, 14, 0.26], [50, 16, 0.45], [70, 19, 0.6]]) for (let z = Z1 - st * q(); z > Z1 - 80; z -= st * (0.86 + 0.3 * q())) { const s = 1.42, big = q() < tall, w = (big ? 9 + 6 * q() : 6.4 + 2.6 * q()), d = big ? 9 + 3 * q() : 7 + 2 * q(), h = big ? 7.5 + 7 * q() * (0.6 + tall) : 5.6 + 0.8 * q(); k.at(-(x0 + d * s / 2 + 1.6 * q()), z - Z1 + 40, PI / 2 + (q() - 0.5) * 0.06, { y: HIGH - 0.1, s });
       if (big) k.mid(w, d, h, { sort: q() < 0.6 ? FLATS : q() < 0.5 ? GALLERY : PUNCH, step: false }); else { k.box(0, 0, 0, w, h, d, [0xe9e4d8, 0xd9d2c4, 0xf1eee6, 0xcfc9bf, 0xe2d8c6][floor(q() * 5)], HOUSE); k.gable(0, h, 0, w + 1.1, 1.9 + 0.7 * q(), d + 1.1, 0x6a6f78, { turn: q() < 0.5 ? PI / 2 : 0 }); } }
     one(k.mesh('houses going by', { lit: 0.02, air: 0.5, ground: HIGH }), FOOT, 0, Z1 - 40, 'houses going by'); yield; }
+  // in the gardens between them a tree in its new leaves, here and there
+  { const A = [], B = []; for (let Z = to - 11, i = 0; Z > from; Z -= 13 + 17 * r(), i++) { const l = i % 3 === 1 ? B : A; l.push([FOOT + (i % 3 === 1 ? 20.6 : 22 + 9 * r()), HIGH - 0.1, Z, r() * 6.28, i % 3 === 1 ? 1.5 + 0.3 * r() : 1.35 + 0.35 * r()]); } many(broad({ kind: 'keyaki', seed: 4, own: 0, hue: 0.38 }), A, 'trees going by', { light: true }); many(broad({ kind: 'oak', seed: 2, own: 0, hue: 0.16 }), B, 'trees going by', { light: true }); } yield;
   // ---- the trains that wait at the station: one on our left, one before the bank
   { const SC = [2.55, 1.82, 1.62], SLOT = 19.7 * SC[2], OR = new THREE.Color(0xf08018), cars = [[], [], []], put = (X, Z, L) => [...L].forEach((q, i) => cars[q === '<' || q === '>' ? 2 : q === 'P' ? 1 : 0].push([X, Z - i * SLOT, q === '<' ? PI : 0, ((i * 7 + (X > 0 ? 3 : 0)) % 11) / 11])); put(-20.5, 60, '>=P==<'); put(33, 60, '>=P<');
     const mat = rowMat({ run: go, pane: [1.30, 1.20, 0.98], tone: [1.12, 1.04, 0.90] }), g = new THREE.Group(); cars.forEach((L, kind) => { const q = rowCar(kind).clone(), A = new Float32Array(L.length * 3), id = new Float32Array(L.length), im = new THREE.InstancedMesh(q, mat, L.length); L.forEach(([X, Z, a, n], i) => { OR.toArray(A, i * 3); id[i] = n; im.setMatrixAt(i, M.makeRotationY(a).scale(new THREE.Vector3(...SC)).setPosition(-X, BED + 1.13 * SC[1] + 0.12, Z)); }); q.setAttribute('aB', new THREE.InstancedBufferAttribute(A, 3)); q.setAttribute('aR', new THREE.InstancedBufferAttribute(id, 1)); im.name = 'trains at the station'; im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }); one(g, 0, 0, 0, 'trains at the station'); } yield;
   // ---- the yellow right beside us, on our left: it bends with the train
   { const A = []; for (let s = -100; s <= K.len + 160; s += 2) { let a = 0; for (let k = -3; k <= 3; k++) { let v = K.at(s + k * 2).ry - E.ry; v -= 2 * PI * round(v / (2 * PI)); a += v; } const p = K.at(s); A.push([p.x, p.z, E.ry + a / 7]); } const beside = (s, x) => { const t = clamp((s + 100) / 2, 0, A.length - 1.001), i = floor(t), k = t - i, p = A[i], q = A[i + 1], ry = lerp(p[2], q[2], k); return [lerp(p[0], q[0], k) - cos(ry) * x, lerp(p[1], q[1], k) + sin(ry) * x, ry]; };
-    const B = [1.1, 0.95, 0.8].map((k, i) => nanohana(bed(9, 10.6, { seed: seed * 5 + 20 + i, dense: 1.9, y: () => BED, much: (x, z) => k + 0.6 * (noise(z * 0.3 + i * 5, x * 0.35) - 0.5) - 0.4 * smooth((x - 2.6) / 1.6), on: (x, z) => x < 4.2 - 1.6 * noise(z * 0.5 + i * 9, 4.4) }), { seed: i + 7, own: 0, hue: 0.04 * i })), N = 24, L = []; for (let q = -90, i = 0; q < stop - 10; q += 9.8, i++) L.push([q, clamp(floor((1 - much(3, q + 77)) * 3.4), 0, 2)]);
+    const B = [1.1, 0.95, 0.8].map((k, i) => nanohana(bed(9, 10.6, { seed: seed * 5 + 20 + i, dense: 2.7, y: () => BED, much: (x, z) => k + 0.6 * (noise(z * 0.3 + i * 5, x * 0.35) - 0.5) - 0.4 * smooth((x - 2.6) / 1.6), on: (x, z) => x < 4.2 - 1.6 * noise(z * 0.5 + i * 9, 4.4) }), { seed: i + 7, own: 0, hue: 0.04 * i, size: 1.4 })), N = 24, L = []; for (let q = -90, i = 0; q < stop - 10; q += 9.8, i++) L.push([q, clamp(floor((1 - much(3, q + 77)) * 3.4), 0, 2)]);
     const own = B.map((b) => { const im = new THREE.InstancedMesh(b.geometry, b.material, N); im.name = 'flowers going by'; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; for (let i = 0; i < N; i++) im.setMatrixAt(i, M.makeTranslation(0, -99, 0)); W.add(im); return im; }); const c = [0, 0, 0];
     out.push((head, d, run) => { c.fill(0); for (const [q, k] of L) { const s = q - run; if (s < head - 40 || s > head + 170 || c[k] >= N) continue; const [x, z, ry] = beside(s, -16.0); own[k].setMatrixAt(c[k]++, M.makeRotationY(ry).setPosition(x, 0, z)); } own.forEach((im, k) => { im.count = c[k]; im.instanceMatrix.needsUpdate = true; }); }); } yield;
   // ---- petals: they come down from the trees over the slope and the two trains, and stay behind with the bank
   const ride = new THREE.Vector2(), air = flurry(W, { n: 1100, store: 1, box: [96, 17, 96], size: 0.17, most: 0.013, fall: 0.6, wind: [f[1] * 1.3 - f[0] * 0.5, -f[0] * 1.3 - f[1] * 0.5], ride, only: [-f[1], f[0], f[0] * E.z - f[1] * E.x + FOOT - 8, 6], seed: seed + 3 }); air.name = 'petals going by';
   out.push((head, d) => { ride.set(f[0] * d, f[1] * d); }); { const i = W.places.indexOf(W.cur); for (const q of corners(W.cur.from + 0.4, W.places[i + 1]?.from ?? W.cur.from + 28)) W.onTap(q.beat, () => air.gust(0.45)); }
-  beyond(W, K, far + 92.5, { day, marks });
+  // ---- far off the houses of the town, and over them the towers of Shinjuku, where our train is going
+  beyond(W, K, far + 92.5, { day, marks: marks || [], rows: [[14, 15, 9, 20], [36, 18, 11, 26], [70, 24, 14, 40]] }); { const c = K.at(K.len * 0.45); yield* farwest(W, { x: c.x, z: c.z, a: 98 * PI / 180, d: 470, y: HIGH, k: 0.29, lit: 0.02, air: 0.62, gain: 1.1 }); }
   return (head, run) => { const d = end - run; for (const q of out) q(head, d, run); };
 }
