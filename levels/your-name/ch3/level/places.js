@@ -21,7 +21,7 @@ import { shards } from './shards.js';
 import { cracked } from './hand.js';
 import { trips } from './trip.js';
 import { alone } from './alone.js';
-import { heath, ledge, grown, surge } from './crest.js';
+import { crest } from 'places/crest.js';
 import { lakeside } from './lakeside.js';
 import { boats } from './boats.js';
 import { hamlet } from './hamlet.js';
@@ -149,9 +149,13 @@ const inBeats = (L, b0) => ({ mid: (b) => L.mid((b - b0) / K), bank: (b, r) => L
 // bushes out of the way of whoever walks there
 const mown = (list, free) => { const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3(); for (const o of list) o.traverse(i => { if (!i.isInstancedMesh || !/bush/i.test(i.name + o.name)) return; for (let j = 0; j < i.count; j++) { i.getMatrixAt(j, m); m.decompose(p, q, k); if (!free(p.x + o.position.x * (i !== o), p.z + o.position.z * (i !== o), 1.1 * k.x)) i.setMatrixAt(j, m.compose(p, q, k.setScalar(0.0001))); } i.instanceMatrix.needsUpdate = true; }); };
 
+// Up on the crater's edge something else stands between the path and the sky every twenty beats or so: first the grass alone, then cairns, then the split rocks, then the clouds
+// that come over the edge
+const BESIDE = { cairns: [[13, -1, 1.25], [19.2, -1, 1.8], [20.6, -1, 0.95], [24.3, 1, 1.3], [27.6, -1, 1.55], [79.5, -1, 1.7]], rocks: [[34, -1, 0.9, 4, { long: 4.0, high: 1.9, deep: 3.0 }], [46.5, -1, 0.7, 2, { long: 6.4, high: 3.2, deep: 4.4 }], [50, -1, 2.4, 3, { long: 3.4, high: 1.5, deep: 2.7 }], [59.5, -1, 0.5, 1, { long: 5.0, high: 2.3, deep: 3.6 }]] };
+
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [42, ...VIOLET], [54, ...LINE], [62, ...LINE], [69, ...FIRST], [77, ...FIRST]],
-    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33, autumn: true, heath, lay: ledge }); yield* grown(W, -4, DOWN + 2, R); surge(W, R); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
+    *build(W) { const { heath, lay, grown, surge } = crest('dusk'), R = yield* rim(W, -4, DOWN + 2, { tree: 33, autumn: true, heath, lay }); yield* grown(W, -4, DOWN + 2, R, BESIDE); surge(W, R); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
       alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 4, ...BARE], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
