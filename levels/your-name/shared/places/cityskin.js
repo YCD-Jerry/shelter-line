@@ -209,6 +209,7 @@ export class Skin {
   led(a, y, o, w, h, n = 0) { return this.flat(a, y, o, w, h, [LED, n, w, h], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
   // the same things bent round a corner of radius R whose middle is this frame's own: a is an angle here
   bend(f, a0, a1, n) { const { c, s, o, x, z } = this, ry = Math.atan2(s, c); for (let i = 0; i < n; i++) { const m = a0 + (a1 - a0) * (i + 0.5) / n; this.on(ry + m, o, x, z); f(i, 2 * o * Math.tan((a1 - a0) / n / 2)); } this.c = c; this.s = s; return this; }
-  geo() { const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(this.P, 3)); g.setAttribute('normal', F(this.N, 3)); g.setAttribute('color', F(this.C, 3)); g.setAttribute('aK', F(this.K, 4)); g.setAttribute('aU', F(this.U, 2)); g.setIndex(this.I); g.computeBoundingSphere(); return g; }
+  // (then it lets go of what it was made from: a street of houses, each kept by whatever still moves on it, held 270 MB of plain numbers to the end of the chapter)
+  geo() { if (this.made && !this.P.length) return this.made; const g = this.made = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n); g.setAttribute('position', F(this.P, 3)); g.setAttribute('normal', F(this.N, 3)); g.setAttribute('color', F(this.C, 3)); g.setAttribute('aK', F(this.K, 4)); g.setAttribute('aU', F(this.U, 2)); g.setIndex(this.I); g.computeBoundingSphere(); this.P = []; this.N = []; this.C = []; this.K = []; this.U = []; this.I = []; return g; }
   mesh(name, m) { const o = mesh(this.geo(), m); o.name = name; return o; }
 }

@@ -150,7 +150,13 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 换幕少等：演这一段的时候，`index.html` 悄悄把下一段的文件先取好（一次两个，最低优先级，快演完就不再开始新的）。要取哪些写在 `files.json` 里，由 `node levels/your-name/tools/files.cjs` 生成。**每次更新页面前重新生成，和页面一起发**（`check.cjs` 查全部十段时会顺手生成）；平时改场景不用管它，也不用提交，免得互相冲突。漏了的文件到时候照旧现取，不会出错。自检：在页面里看 `film.ahead()`。
 - 画贴图时不要先写 `g.filter = 'blur(…)'` 再一笔一笔画：每一笔都会把整幅模糊一遍，350 笔就停六秒。用 `soften(g, 2, (g) => { … })`（`models/core.js`）画完只模糊一次；不写第三个参数，就是把画布上已经有的一起模糊。
 - 搭场景的生成器照常在段落之间写 `yield`；让出去用 `engine/steps.js` 的 `rest()` / `walk()`，不要用 `setTimeout(…, 0)`：浏览器每次至少拖 4 毫秒，几百次就是好几秒。
-- 大贴图切成几条、演的时候一点点送（`engine/stream.js`），开始前只送头 14 拍用得到的。场景代码不用管，只有一条：演的时候不要换上新的贴图。
+- **开始前整章彩排一遍**（`engine/rehearse.js`，Jerry 2026-12-25：“我愿意一开始的等候时间稍微长一点，以换取游戏进程的流畅”）：线按四分之一拍一步从头走到尾，镜头、影子、倒影、后期都照真的来，每一种画法只画一个三角形，然后全部退回开头。这样着色器、贴图、模型都在等候时准备好，演的时候不现编译、不送、不还。场景代码不用管，只要守四条：
+  - 演的时候才出现的东西，要由拍数或 `held()` 里的状态决定（彩排时也会出现）；不要用 `setTimeout`、不要等真的点击才造。
+  - 演的时候不要新建材质、几何、贴图，不要改 `material.needsUpdate`、灯的盏数、`castShadow` 的灯。倒影里要亮着的光就把 `W.sun, W.sun.target, W.hemi` 放进名单，别的灯不要加。
+  - 一章全部的模型和贴图：电脑一次送完；手机能用的约 420 MB（`main.js` 的 `ROOM`），超过的才边演边送，所以手机尽量别超。
+  - 进度由 `main.js` 报给 `ui.loading(k, secs)`：k 从 0 到 1，全好了才到 1；secs 是大约还剩几秒（`engine/progress.js` 记得这台设备上次每一步花了多久）。
+- 量卡顿：`tools/hitch.cjs --url …/ch2/ [--on pc,phone] [--beats 100-140] [--plain]` 逐帧录：哪一拍慢、慢在哪（现编译、送显卡、内存）。演的时候“programs”和“sent”应该是 0。改了共用材质或倒影就跑一遍。`--plain` 是不彩排的样子。带 `?fixed ?check ?at ?debug` 的页面不彩排，加 `?rehearse` 就彩排。
+- 同一种材质用在单件和成批的东西上没关系（`engine/kinds.js`）；透明的双面材质照常写 `DoubleSide`（`engine/faces.js` 自己分两遍画，不用管）。
 - 复制材质（`material.clone()`）会连它自己的着色器一起带走；要另外加东西，复制以后再写 `onBeforeCompile` 和 `customProgramCacheKey`。
 
 ## 地方（`places/`，做好的）
