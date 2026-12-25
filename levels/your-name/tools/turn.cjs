@@ -1,6 +1,7 @@
 // How fast does the camera turn? A run on its own (no sound); the turn is measured between pictures, in degrees a second.
 //   node levels/your-name/tools/turn.cjs --ch ch2 [--from 300] [--to 340] [--tall] [--most 45]
 // Named: every stretch in which it turns faster than --most, with its peak; and the whole angle of each turn of more than 25 degrees.
+// With --from and --to only the places of that stretch are built, so it is quick.
 // (the director's measure: at most 45 degrees a second while there is something to tap)
 const c = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const argv = process.argv.slice(2), tall = argv.includes('--tall'), o = c.flags(argv.filter(a => a !== '--tall'), { ch: 'ch2', from: '', to: '', most: '45', url: 'http://localhost:8765/levels/your-name/' });
@@ -13,7 +14,7 @@ const look = ({ to }) => {
 
 (async () => {
   const chart = require(`../${o.ch}/level/chart.json`), from = o.from === '' ? chart.start_beat ?? 0 : +o.from, to = o.to === '' ? chart.end_beat : +o.to;
-  const br = await c.launch(), { page } = await c.openGame(br, `${o.url}${o.ch}/`, { mute: true, auto: true, at: from, fixed: true }, { viewport: tall ? { width: 360, height: 720 } : { width: 960, height: 540 }, clock: true });
+  const br = await c.launch(), { page } = await c.openGame(br, `${o.url}${o.ch}/`, { mute: true, auto: true, at: from, fixed: true, ...(o.from !== '' && o.to !== '' ? { only: `${from - 2},${to + 6}` } : {}) }, { viewport: tall ? { width: 360, height: 720 } : { width: 960, height: 540 }, clock: true });
   let P = [], r; await page.evaluate(b => window.__review.hold(b), to);
   do { const was = r ? r.beat : -1e9; r = await page.evaluate(look, { to }); P.push(...r.out); if (r.beat <= was) break; } while (r.beat < to - 0.02);
   await br.close();
