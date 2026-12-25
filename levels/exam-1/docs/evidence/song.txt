@@ -1,0 +1,10 @@
+place  beat   sec   nearest strong onset   sound changes here (rank of 44 bar starts)
+town     16   12.21    +57 ms = +0.08 beat   2.83  rank 7
+flight   32   23.50     +1 ms = +0.00 beat   2.88  rank 5
+tokyo    40   29.09    -12 ms = -0.02 beat   1.29  rank 22
+white    60   43.05   +196 ms = +0.29 beat   1.60  rank 17
+crater   72   51.40    +10 ms = +0.01 beat   4.11  rank 2
+cave     88   62.20   -107 ms = -0.16 beat   4.63  rank 1
+rim     104   72.99   -338 ms = -0.50 beat   1.26  rank 24
+night   140   97.25    -39 ms = -0.06 beat   0.41  rank 44
+after   160  110.74   -189 ms = -0.28 beat   0.94  rank 32
