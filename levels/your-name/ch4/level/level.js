@@ -9,7 +9,7 @@ export const LEVEL = {
   who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [164, 188, 200] },          // he, until they see each other through the glass; then she out of her station, he out of his, and she up to the stairs
   others: [
     { from: 0.5, to: 26, gone: 27.5, pts: ({ way }) => way(-2, 26).reverse().map(p => ({ beat: 24 - p.beat + 2.5, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 13
-    { from: 49, to: 70, gone: 71.5, beside: -7.5, late: -3 },                                  // the same crossing, a green light ahead of him
+    { from: 49, to: 70, gone: 71.5, beside: -5.2, late: -3 },                                  // the same crossing, a green light ahead of him
     { from: 149, to: 158, gone: 161, beside: -12.4 },                                          // the other train, as long as one looks at both from above
     { from: 211, to: 224, gone: 400, stop: 0.4, pts: ({ way }) => { const p = way(211, 224), e = p[p.length - 1], K = 0.38, S = 2.3; return p.map(q => ({ beat: q.beat, x: e.x + S - K * (q.z - e.z), z: e.z - S + K * (q.x - e.x) })); } },      // the last street, from the other end: he comes along the foot of the hill, her steps turned a quarter round and shorter; the two last ones run together at the foot of the stairs
   ],
