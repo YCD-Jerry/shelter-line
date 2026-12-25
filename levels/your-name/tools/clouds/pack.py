@@ -65,14 +65,21 @@ if kind == 'puffs':
     sys.exit()
 if kind == 'over':          # a scrap that hung under its cloud like a lamp: taken out (left, top, right, bottom)
     for x0, y0, x1, y1 in [(1494, 630, 1562, 692)]: strips[0][:6, y0:y1, x0:x1] *= np.linspace(1, 0, 6)[np.minimum(np.arange(y1 - y0), 5)][None, :, None]
+if kind == 'heaps':          # one that comes early must not stand behind one that comes later: it would be seen with a bite out of it. (To move one nearer, make all its measures smaller with the distance: it looks the same)
+    LISTS = [[[0] + [float(x) for x in l.split()[1:]] for l in open(f'{f}.txt') if l[:1] not in ('\n', '#')] for f in ('great', 'middle', 'far')]; half = lambda h: np.degrees(np.arctan(0.56 * h[4] / h[2]))
+    for H in LISTS[:2]:
+        for a, b in [(a, b) for a in H for b in H if a[8] > b[8] and a[2] > b[2]]:
+            if abs((a[1] - b[1] + 60) % 120 - 60) < half(a) + half(b): print(f'the heap at {b[1]} degrees (turn {b[8]}) bites into the one at {a[1]} (turn {a[8]})')
 A, B, at = [], [], 0
 for P in strips:
     a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:5]]), np.where(a > 0.02, a, 0), False)
-    # whose turn it is must be the same all over a cloud, thin edges too: known from its thick parts, softened, carried out over the edge
-    k, q = np.where(a > 0.35, a, 0).astype(np.float64), np.where(a > 0.35, P[6], 0).astype(np.float64)
-    for _ in range(3): k, q = soften(k, max(2, w // 340)), soften(q, max(2, w // 340))
-    turn = spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]
+    # whose turn it is must be the same all over a cloud, thin edges too, and where two meet the later one keeps the border: nothing of it is to be seen before its turn
     if kind == 'over': turn, crumbs = turns(P, spread); a = closed(np.where(crumbs, 0, a))
+    else:
+        own = np.unique([h[8] for H in LISTS for h in H]); m = a > 0.35
+        t = np.where(m, own[np.abs((P[6] / np.maximum(a, 0.004))[..., None] - own).argmin(-1)], 9); a = closed(a, 80)
+        for _ in range(7): t = np.minimum.reduce([t, np.roll(t, 1, 1), np.roll(t, -1, 1), np.vstack([t[1:], t[-1:]]), np.vstack([t[:1], t[:-1]])])
+        k = (t < 9).astype(np.float32); turn = spread((soften(np.where(t < 9, t, 0).astype(np.float64), 1) / np.maximum(soften(k.astype(np.float64), 1), 1e-6))[None].astype(np.float32), k, False)[0]
     A.append(np.stack([a, L[0], turn], -1)); B.append(np.stack([L[1], L[2], L[3]], -1)); print('strip', at, at + a.shape[0]); at += a.shape[0]
     if P is not strips[-1]:
         for X in (A, B): e = np.repeat(X[-1][-1:], GAP, 0).copy(); e[..., 0] *= X is B; X.append(e)

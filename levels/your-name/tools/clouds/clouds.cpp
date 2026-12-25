@@ -152,6 +152,19 @@ struct Body {
     for (int z = 0; z < sdf.nz; z++) for (int y = 0; y < sdf.ny; y++) for (int x = 0; x < sdf.nx; x++) {
       V p = sdf.pos(x, y, z); p.x /= wide; p.z /= wide; F e = 1e9; for (auto& b : L) { F t = len(p - b.c) - b.r; if (t < e + k) { F h = max(k - fabsf(t - e), 0.0f) / k; e = min(t, e) - h * h * k * 0.25f; } } sdf.d[sdf.id(x, y, z)] = e;
     }
+    if (q.kind <= FAIR) whole();
+  }
+  // a lump that stands by itself beside its cloud looks like a stone that lies there: only the largest piece is left. (Every place belongs to
+  // the piece it is nearest to; what belongs to another one is sky)
+  void whole() {
+    const int X = sdf.nx, Y = sdf.ny, Z = sdf.nz; vector<int> of(sdf.d.size(), 0);
+#pragma omp parallel for schedule(dynamic)
+    for (int z = 0; z < Z; z++) for (int y = 0; y < Y; y++) for (int x = 0; x < X; x++) of[sdf.id(x, y, z)] = dens(sdf.pos(x, y, z), false) > 0.4f * sigma ? -1 : 0;
+    vector<size_t> go; int n = 0, main = 0; size_t most = 0; auto next = [&](size_t i, auto&& f) { const int x = i % X, y = i / X % Y, z = i / X / Y; if (x) f(i - 1); if (x < X - 1) f(i + 1); if (y) f(i - X); if (y < Y - 1) f(i + X); if (z) f(i - (size_t)X * Y); if (z < Z - 1) f(i + (size_t)X * Y); };
+    for (size_t i = 0; i < of.size(); i++) if (of[i] < 0) { const size_t from = go.size(); of[i] = ++n; go.push_back(i); for (size_t g = from; g < go.size(); g++) next(go[g], [&](size_t j) { if (of[j] < 0) { of[j] = n; go.push_back(j); } }); if (go.size() - from > most) { most = go.size() - from; main = n; } }
+    if (n < 2) return;
+    for (size_t g = 0; g < go.size(); g++) next(go[g], [&](size_t j) { if (!of[j]) { of[j] = of[go[g]]; go.push_back(j); } });
+    for (size_t i = 0; i < of.size(); i++) if (of[i] != main) sdf.d[i] = max(sdf.d[i], reach * 1.05f);
   }
   bool loose() const { return q.kind == HEAD || q.kind == WISP; }
   // how thick the cloud is at a place: 0 outside, sigma inside
