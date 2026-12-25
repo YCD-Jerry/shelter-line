@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { light } from 'places/lights.js';
-import { stairs } from 'places/tokyo.js';
+import { templeLane } from 'places/templelane.js';
 import { shintoshin, SNOWNIGHT } from 'places/shintoshin.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
@@ -15,9 +15,8 @@ import { cutting, APRIL } from 'places/cutting.js';
 import { READING } from './library.js';
 import { album } from './album.js';
 import { TWO } from './two.js';
-import { lightTrees, lens } from './sky.js';
+import { lens } from './sky.js';
 import { carriage, aboard, RIDE, ARRIVE, CROWD } from './carriage.js';
-import { slope } from './slope.js';
 import { tie } from './tie.js';
 import { way } from 'places/way.js';
 import { PALE } from './pale.js';
@@ -63,7 +62,7 @@ export const PLACES = [
   { id: 'hers', from: 176, early: true, keys: [[176, ...light.exit]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
-    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2, roofs: [0, 30], park: true }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
+    let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP);
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across, size: 1.5, up: -0.9, width: 0.055 });
   } },
 ];

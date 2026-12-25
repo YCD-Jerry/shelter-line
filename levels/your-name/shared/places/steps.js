@@ -7,6 +7,7 @@
 //   const hill = yield* steps(W, { x, z, ry, roofs: 18 }, seen);     x, z: the middle of the lowest step; ry: which way they climb (PI / 4: up the picture)
 //       roofs: how many metres of low houses stand along the way before the foot, or [left, right] (0 none); they keep off the way and out of its pictures
 //       lots: more of them, each where you say: [[left, into, quarter turns (0: its door looks at us, 1: to the right), height of the ground], ...]
+//       flats: false: no blocks of flats on the hilltop (whoever calls puts the city there)
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
@@ -146,7 +147,7 @@ export function home({ w = 8, d = 8, h = 8, tone = 0xc8ccc4, trim = 0xf0ece2, ro
 const ROOFS = [0x5f8fa6, 0xa8674a, 0x6b7886, 0x7da2ae, 0x8a5a44, 0x55616e, 0xb87a52], WALLS = [0xe6e2d8, 0xd2c6b0, 0xc3cfd2, 0xe9dcc2, 0xb9c4bc, 0xd9d4cc];
 const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], roof: i % 5 === 3 ? 'flat' : 'gable', tile: ROOFS[i % 7], boards: i % 2 ? 0.42 : 0, door, seed: 40 + i });
 
-export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [] }, seen = []) {
+export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flats = true }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
   put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; { const near = put(boulders(W.low), 0, 0, 0, 0, false), far = put(boulders(W.low, true), 0, 0, 0, 0, false); W.each((b, dt, t, head) => { near.visible = Math.hypot(head.x - X, head.z - Z) < 42; far.visible = !near.visible; }); } yield; for (const o of hanging()) { o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); yield; }
@@ -166,7 +167,7 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [] }, se
   // on the ledges and at the top: small houses and, behind them, blocks of flats that the light eats up
   put(home({ w: 9, d: 6, h: 5.8, tone: 0xdcd6ca, roof: 'gable', tile: 0x5c6c7c, wins: [['f', -2, 3.8, 2.2, 1.5, 'bars'], ['f', 2, 3.8, 1.6, 1.4]], seed: 8 }), 20.4, 5.2, 7.4, 0, false);
   put(home({ w: 6.6, d: 5.4, h: 5.4, tone: 0xd9e0e4, roof: 'gable', tile: 0x7a5648, boards: 0.34, wins: [['f', -1.8, 3.6, 2.0, 1.5], ['f', 1.8, 3.6, 1.5, 1.4, 'bars']], seed: 9 }), 16.4, 10.2, 14.6, 0, false); yield;
-  { const B = new Blocks({ seed: 8 }), S = 0.86; for (const [l, i, w, h, d, sort, col] of [[11, 52, 17, 20, 11, FLATS, 0xe4ddd0], [-9.5, 58, 14, 27, 12, PUNCH, 0xcfc4b6], [27, 60, 19, 24, 11, FLATS, 0xb98a72], [-26, 53, 20, 16, 10, FLATS, 0xe2e2de], [3, 80, 24, 33, 13, FLATS, 0xe9e4da], [-42, 62, 15, 24, 11, RIBBON, 0xd6d8d6], [45, 56, 14, 17, 11, PUNCH, 0xc9b8a6], [-59, 60, 22, 28, 12, FLATS, 0xd8c8b4], [-79, 54, 16, 18, 11, PUNCH, 0xe6e2da], [63, 62, 20, 30, 12, FLATS, 0xe0dcd4], [84, 58, 15, 19, 11, RIBBON, 0xc4bcb2], [-98, 64, 18, 26, 12, FLATS, 0xb79a86]]) { const p = at(l, i); B.at(p.x, p.z, ry + PI + (B.r() - 0.5) * 0.24, { y: HT, s: S }).mid(w / S, d / S, h / S, { sort, col }); }
+  if (flats) { const B = new Blocks({ seed: 8 }), S = 0.86; for (const [l, i, w, h, d, sort, col] of [[11, 52, 17, 20, 11, FLATS, 0xe4ddd0], [-9.5, 58, 14, 27, 12, PUNCH, 0xcfc4b6], [27, 60, 19, 24, 11, FLATS, 0xb98a72], [-26, 53, 20, 16, 10, FLATS, 0xe2e2de], [3, 80, 24, 33, 13, FLATS, 0xe9e4da], [-42, 62, 15, 24, 11, RIBBON, 0xd6d8d6], [45, 56, 14, 17, 11, PUNCH, 0xc9b8a6], [-59, 60, 22, 28, 12, FLATS, 0xd8c8b4], [-79, 54, 16, 18, 11, PUNCH, 0xe6e2da], [63, 62, 20, 30, 12, FLATS, 0xe0dcd4], [84, 58, 15, 19, 11, RIBBON, 0xc4bcb2], [-98, 64, 18, 26, 12, FLATS, 0xb79a86]]) { const p = at(l, i); B.at(p.x, p.z, ry + PI + (B.r() - 0.5) * 0.24, { y: HT, s: S }).mid(w / S, d / S, h / S, { sort, col }); }
     W.add(B.mesh('flats', { lit: 0.02, air: 0.9, gain: 1.28, ground: HT })); }
   [[8.4, 30.2, 1, 2], [-12.4, 33, 3, 1], [19, 30.4, 5, 2], [-22, 29, 4, 2], [-34, 28, 0, 2], [30, 28, 2, 1]].forEach(([l, i, k, fl]) => put(makeHouse({ seed: k + 1, style: k, floors: fl, far: true }), l, HT, i, PI, false)); yield;
 
