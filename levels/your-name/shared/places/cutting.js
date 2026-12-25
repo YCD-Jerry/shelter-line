@@ -13,13 +13,14 @@
 import * as THREE from 'three';
 import { Kit, craft, rod, tube, mesh, once, rng, METAL, PAINT } from 'models/core.js';
 import { cherry } from 'models/cherry.js';
-import { nanohana, bed } from 'models/nanohana.js';
+import { nanohana, shokatsu, bed } from 'models/nanohana.js';
 import { DEPTH } from 'models/leaves.js';
 import { rowCar, rowMat } from 'models/railcar.js';
 import { groundMat } from '../engine/ground.js';
 import { Blocks, HOUSE, FLATS, GALLERY, PUNCH } from './skyline.js';
-import { PETALS, strewn } from './petals.js';
+import { PETALS, strewn, flurry } from './petals.js';
 import { BED, beyond } from './yard.js';
+import { corners } from './land.js';
 
 const { sin, cos, min, max, floor, round, abs, PI } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const hash = (i, j) => { const s = sin(i * 127.1 + j * 311.7) * 43758.5453; return s - floor(s); }, noise = (x, z) => { const i = floor(x), j = floor(z), a = smooth(x - i), b = smooth(z - j); return lerp(lerp(hash(i, j), hash(i + 1, j), a), lerp(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
@@ -60,6 +61,7 @@ const BALLAST = `{ vec2 q = vec2(vAt.x + uGo + 400.0, vAt.y); float still = 1.0 
       c *= 1.0 - 0.62 * smoothstep(12.0, 7.2, abs(r)); c *= 1.0 - 0.62 * smoothstep(11.0, 7.2, abs(r - uFar));      // (dark under the two trains, and beside them)
       // left of us the green, with a ragged edge; at the right edge the lids of a cable duct
       float g = gN(q * vec2(mix(0.30, 1.1, still), 1.1)), on = smoothstep(-11.0, -11.9, r + 1.5 * (g - 0.5)) * (1.0 - here); c = mix(c, mix(vec3(0.10, 0.18, 0.05), vec3(0.27, 0.33, 0.07), gN(q * vec2(0.055, 0.2)) * 0.6 + 0.4 * g) * (0.62 + 0.75 * gN(q * vec2(mix(0.8, 4.0, still), 4.0))), on);
+      { vec2 k = vec2(q.x * mix(0.30, 5.0, still), q.y * 6.0); float m = smoothstep(0.80, 0.90, gN(k)) * smoothstep(0.35, 0.75, gN(q * vec2(0.06, 0.35) + 3.0)) * smoothstep(1.6, 4.0, a); c = mix(c, vec3(0.95, 0.74, 0.74), 0.55 * m); }
       float lid = smoothstep(uFar + 8.15, uFar + 8.2, r); c = mix(c, vec3(0.60, 0.585, 0.55) * (0.86 + 0.2 * g) * (1.0 - 0.4 * gLine(fract(q.x / 1.9) * 1.9, 0.07) * sharp), lid); } }`;
 function ballast(W, K, far, u) {
   const F = [[-150, 5.0], [-34, 3.2], [-27.4, 3.0], [-27, 2.9], [-27, BED], [-11, BED], [8, BED], [far + 8.9, BED], [far + 8.9, BED - 0.4]], G = [[100, 3.2], [far + 260, 5.0]], P = [], A = [], I = [], S = []; for (let s = -90; s <= K.len + 170; s += 4) S.push(s);
@@ -97,8 +99,10 @@ export function* cutting(W, K, { go, still, far = 0, day = true, end = 0, marks 
   const soil = told(bankMat(33 - FOOT), 'uniform float uRow;'); for (let Z = to - SEG / 2; Z > from - SEG / 2; Z -= SEG) { const o = mesh(bankGeo(Z), soil, 0, 0, 0, false); one(o, FOOT, 0, Z, 'bank going by'); } yield;
   // the flowers on it: ten metres at a time, five kinds of bed, from all yellow to nearly green
   { const B = [1, 0.8, 0.62, 0.42, 0.16].map((k, i) => nanohana(bed(10.4, 11.2, { seed: seed * 9 + i, dense: 1.55, y: (x, z) => rise(6.0 - x, 5e3 + z) , much: (x, z) => k - 0.5 * smooth((6.0 - x - 8.4) / 3) + 0.5 * (noise(z * 0.3 + i * 7, x * 0.3) - 0.5) }), { seed: i + 1, own: 0, hue: 0.06 * (i % 2) - 0.03 })), L = B.map(() => []); for (let Z = to - 5; Z > from; Z -= 10) { const k = much(5, Z), i = clamp(round((1 - k) * 4.6 + (r() - 0.5) * 0.8), 0, 4); L[i].push([FOOT + 6.0, 0, Z]); } L.forEach((l, i) => { if (l.length) many(B[i], l, 'flowers going by'); }); } yield;
+  // under the trees, where the yellow stops, the violet that grows along every line here in these weeks
+  { const B = [0.40, 0.52].map((k, i) => shokatsu(bed(4.4, 10.8, { seed: seed * 3 + 40 + i, dense: 3.4, y: (x, z) => rise(9.6 - x, 5e3 + z), much: () => 0.9, on: (x, z) => noise(z * 0.24 + i * 13, x * 0.34 + 5) > k + 0.16 * abs(x) / 2.2 }), { seed: i + 21, own: 0, hue: 0.10 * i - 0.05 })), L = [[], []]; for (let Z = to - 5, i = 0; Z > from; Z -= 10, i++) L[i % 5 === 2 || i % 5 === 4 ? 1 : 0].push([FOOT + 9.6, 0, Z]); L.forEach((l, i) => many(B[i], l, 'flowers going by')); } yield;
   // ---- the cherries, one a beat, their boughs out over the slope
-  const T = [[], [], []]; for (let Z = to - 4, i = 0; Z > from; Z -= NEXT, i++) { const X = TREE + (r() - 0.5) * 0.9, k = 1.78 + 0.26 * r(); T[(i * 2 + (i % 5 === 3 ? 1 : 0)) % 3].push([FOOT + X, rise(X, Z) - 0.1, Z + (r() - 0.5) * 0.9, r() * 6.28, k, 0.09 + 0.09 * r()]); } T.forEach((l, i) => many(cherry({ seed: [1, 5, 9][i], own: 0, hue: [0.02, 0.16, 0.30][i] }), l, 'cherries going by', { cast: true, light: true })); yield;
+  const T = [[], [], []]; for (let Z = to - 4, i = 0; Z > from; Z -= NEXT, i++) { const X = TREE + (r() - 0.5) * 0.9, k = 1.78 + 0.26 * r(); T[(i * 2 + (i % 5 === 3 ? 1 : 0)) % 3].push([FOOT + X, rise(X, Z) - 0.1, Z + (r() - 0.5) * 0.9, r() * 6.28, k, 0.09 + 0.09 * r()]); } T.forEach((l, i) => many(cherry({ seed: [1, 5, 9][i], own: 0, hue: [0.12, 0.20, 0.28][i] }), l, 'cherries going by', { cast: true, light: true })); yield;
   // ---- fence, masts, lines
   { const L = [], Q = []; for (let Z = to - 5; Z > from; Z -= 10) L.push([FOOT + FENCE, HIGH, Z]); for (let Z = to - 30; Z > from; Z -= SEG) Q.push([FOOT - 1.0, BED - 0.1, Z]); many(fence(), L, 'fence going by'); many(mast(), Q, 'mast going by', { cast: true }); many(lines(), Q, 'lines of a mast going by'); } yield;
   // ---- the quarter behind the lane: small houses with tiled roofs, between them blocks of flats
@@ -110,9 +114,12 @@ export function* cutting(W, K, { go, still, far = 0, day = true, end = 0, marks 
     const mat = rowMat({ run: go, pane: [1.30, 1.20, 0.98], tone: [1.12, 1.04, 0.90] }), g = new THREE.Group(); cars.forEach((L, kind) => { const q = rowCar(kind).clone(), A = new Float32Array(L.length * 3), id = new Float32Array(L.length), im = new THREE.InstancedMesh(q, mat, L.length); L.forEach(([X, Z, a, n], i) => { OR.toArray(A, i * 3); id[i] = n; im.setMatrixAt(i, M.makeRotationY(a).scale(new THREE.Vector3(...SC)).setPosition(-X, BED + 1.13 * SC[1] + 0.12, Z)); }); q.setAttribute('aB', new THREE.InstancedBufferAttribute(A, 3)); q.setAttribute('aR', new THREE.InstancedBufferAttribute(id, 1)); im.name = 'trains at the station'; im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }); one(g, 0, 0, 0, 'trains at the station'); } yield;
   // ---- the yellow right beside us, on our left: it bends with the train
   { const A = []; for (let s = -100; s <= K.len + 160; s += 2) { let a = 0; for (let k = -3; k <= 3; k++) { let v = K.at(s + k * 2).ry - E.ry; v -= 2 * PI * round(v / (2 * PI)); a += v; } const p = K.at(s); A.push([p.x, p.z, E.ry + a / 7]); } const beside = (s, x) => { const t = clamp((s + 100) / 2, 0, A.length - 1.001), i = floor(t), k = t - i, p = A[i], q = A[i + 1], ry = lerp(p[2], q[2], k); return [lerp(p[0], q[0], k) - cos(ry) * x, lerp(p[1], q[1], k) + sin(ry) * x, ry]; };
-    const B = [0.95, 0.7, 0.4].map((k, i) => nanohana(bed(9, 10.6, { seed: seed * 5 + 20 + i, dense: 1.6, y: () => BED, much: (x, z) => k + 0.6 * (noise(z * 0.3 + i * 5, x * 0.35) - 0.5) - 0.4 * smooth((x - 2.6) / 1.6), on: (x, z) => x < 4.2 - 1.6 * noise(z * 0.5 + i * 9, 4.4) }), { seed: i + 7, own: 0, hue: 0.05 * i - 0.05 })), N = 24, L = []; for (let q = -90, i = 0; q < stop - 10; q += 9.8, i++) L.push([q, clamp(floor((1 - much(3, q + 77)) * 3.4), 0, 2)]);
+    const B = [1.1, 0.95, 0.8].map((k, i) => nanohana(bed(9, 10.6, { seed: seed * 5 + 20 + i, dense: 1.9, y: () => BED, much: (x, z) => k + 0.6 * (noise(z * 0.3 + i * 5, x * 0.35) - 0.5) - 0.4 * smooth((x - 2.6) / 1.6), on: (x, z) => x < 4.2 - 1.6 * noise(z * 0.5 + i * 9, 4.4) }), { seed: i + 7, own: 0, hue: 0.04 * i })), N = 24, L = []; for (let q = -90, i = 0; q < stop - 10; q += 9.8, i++) L.push([q, clamp(floor((1 - much(3, q + 77)) * 3.4), 0, 2)]);
     const own = B.map((b) => { const im = new THREE.InstancedMesh(b.geometry, b.material, N); im.name = 'flowers going by'; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = true; for (let i = 0; i < N; i++) im.setMatrixAt(i, M.makeTranslation(0, -99, 0)); W.add(im); return im; }); const c = [0, 0, 0];
     out.push((head, d, run) => { c.fill(0); for (const [q, k] of L) { const s = q - run; if (s < head - 40 || s > head + 170 || c[k] >= N) continue; const [x, z, ry] = beside(s, -16.0); own[k].setMatrixAt(c[k]++, M.makeRotationY(ry).setPosition(x, 0, z)); } own.forEach((im, k) => { im.count = c[k]; im.instanceMatrix.needsUpdate = true; }); }); } yield;
+  // ---- petals: they come down from the trees over the slope and the two trains, and stay behind with the bank
+  const ride = new THREE.Vector2(), air = flurry(W, { n: 1100, store: 1, box: [96, 17, 96], size: 0.17, most: 0.013, fall: 0.6, wind: [f[1] * 1.3 - f[0] * 0.5, -f[0] * 1.3 - f[1] * 0.5], ride, only: [-f[1], f[0], f[0] * E.z - f[1] * E.x + FOOT - 8, 6], seed: seed + 3 }); air.name = 'petals going by';
+  out.push((head, d) => { ride.set(f[0] * d, f[1] * d); }); { const i = W.places.indexOf(W.cur); for (const q of corners(W.cur.from + 0.4, W.places[i + 1]?.from ?? W.cur.from + 28)) W.onTap(q.beat, () => air.gust(0.45)); }
   beyond(W, K, far + 92.5, { day, marks });
   return (head, run) => { const d = end - run; for (const q of out) q(head, d, run); };
 }

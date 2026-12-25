@@ -4,7 +4,8 @@
 //   W.add(nanohana([[x, y, z, much], ...], { seed: 1 }), x, z)        each place is one tuft, as wide as an arm is long. much: 1 full flower .. 0.5 just begun .. 0 grass alone
 //   nanohana(bed(10, 8, { seed: 2, much: (x, z) => 0.8, y: (x, z) => 0.3 * z }))        a bed 10 by 8 metres round its middle (x and z), as dense as they grow
 //     size     how large a metre is (LIFE, among people)        hue: -0.3 lemon and green .. 0.3 golden        own: how far one bed differs from the next (0 for one that travels: it is worked out from where it stands)
-// Two triangles a tuft: a bed of ten metres by ten has some six hundred.
+//   shokatsu(list, {})      the same for its violet cousin, that grows lower and stands in the half shade under the trees along every line in Tokyo in the same weeks
+// Two triangles a tuft: a bed of ten metres by ten has some three hundred and fifty.
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
 import { pictures, cutout } from '../places/pictures.js';
@@ -27,12 +28,16 @@ vec3 mpDim(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mi
   tree: () => `float mpPet = smoothstep(0.42, 0.60, mpA.r), mpHu = mpA.r + (uMpHue + vMp.z + (vMp.y - 0.5) * 0.9) * mix(0.17, 0.13, mpPet) - 0.05 * (1.0 - mpSky) * (1.0 - mpPet); mpSky = mix(mpSky, 1.0, 0.35 * mpPet); mpNw = normalize(mpNw + vec3(0.0, 0.55, 0.0));
         diffuseColor = vec4(mpHue(mpHu), mpAl); mpGlow = mpHue(mpHu + 0.10 * (1.0 - mpPet)) * mix(vec3(1.20, 1.28, 0.90), vec3(1.04, 1.02, 0.80), mpPet); mpDeep = mpDim(mpHu); mpLitC = mpHue(mpHu + mix(0.09, -0.03, mpPet)) * mix(1.10, 1.16, mpPet) + vec3(0.012, 0.016, 0.004);`,
 };
-export function nanohana(list, { seed = 1, hue = 0, own = 0.12, size = LIFE, sway = 1, shadow = false } = {}) {
+// shokatsusai, violet: the same shape of plant, with another colour from the buds on
+const VIOLET = { ...NANOHANA, name: 'shokatsusai', hues: NANOHANA.hues.replace('vec3(0.560, 0.620, 0.070), vec3(0.940, 0.830, 0.075), vec3(0.970, 0.720, 0.024), vec3(0.620, 0.360, 0.030)', 'vec3(0.440, 0.420, 0.420), vec3(0.660, 0.520, 0.900), vec3(0.560, 0.390, 0.830), vec3(0.360, 0.220, 0.580)').replace('vec3(0.270, 0.310, 0.064), vec3(0.560, 0.480, 0.085), vec3(0.560, 0.370, 0.046), vec3(0.300, 0.170, 0.050)', 'vec3(0.190, 0.185, 0.260), vec3(0.330, 0.270, 0.560), vec3(0.270, 0.190, 0.480), vec3(0.160, 0.100, 0.310)'),
+  tree: () => NANOHANA.tree().replace('vec3(1.04, 1.02, 0.80)', 'vec3(1.02, 0.97, 1.05)') };
+export const shokatsu = (list, { size = LIFE * 0.62, ...o } = {}) => nanohana(list, { size, ...o, F: VIOLET });
+export function nanohana(list, { seed = 1, hue = 0, own = 0.12, size = LIFE, sway = 1, shadow = false, F = NANOHANA } = {}) {
   const g = once(['nanohana', seed, size, list.length, list.flat().reduce((a, v, i) => (a * 31 + round(v * 1000) + i) % 1e9, 7)].join(), () => { const r = rng(seed * 41 + 3), L = new Leaves();
-    for (const [x, y, z, much = 1] of list) { const a = r(), cell = much > 0.62 ? floor(r() * 2) : much > 0.30 ? 2 : 3, k = size * (0.80 + 0.36 * a) * (cell === 3 ? 0.86 : 1), t = r() * 6.283, l = 0.10 + 0.16 * r(), p = V3(x, y - 0.06 * k, z);
+    for (const [x, y, z, much = 1] of list) { const a = r(), cell = much > 0.62 ? floor(r() * 2) : much > 0.30 ? 2 : 3, k = size * (0.70 + 0.30 * a + 0.26 * a * a * a) * (cell === 3 ? 0.86 : 1), t = r() * 6.283, l = 0.10 + 0.16 * r(), p = V3(x, y - 0.06 * k, z);
       L.add([p, p.clone().add(V3(Math.cos(t) * l, 1, Math.sin(t) * l).multiplyScalar(1.2 * k))], [cell / 4, 0, 1 / 4, 1], 0.33 * k, (r() - 0.5) * 2.4, clamp(0.5 + 0.8 * (r() - 0.5)), r() < 0.5); }
     return L.geo(0.6 * size); });
-  const m = leafMaterial(NANOHANA, { hue, own, tip: 0.6, sway }), o = mesh(g, m, 0, 0, 0, shadow); o.receiveShadow = true; o.customDepthMaterial = DEPTH.get(m); o.name = 'rape blossom'; return o;
+  const m = leafMaterial(F, { hue, own, tip: 0.6, sway }), o = mesh(g, m, 0, 0, 0, shadow); o.receiveShadow = true; o.customDepthMaterial = DEPTH.get(m); o.name = 'rape blossom'; return o;
 }
 // the places of a bed, x by z metres round its middle; not in rows, and none right behind another. dense: how many to a square metre (of the world, not of the plants)
 export function bed(wide, deep, { seed = 1, dense = 1.7, much = () => 1, y = () => 0, on = () => true } = {}) {
