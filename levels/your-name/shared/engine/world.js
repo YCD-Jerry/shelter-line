@@ -28,6 +28,7 @@ export class World {
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
     this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
+    this.late = [];      // (what waits until everything stands in its place: grass that makes room for people, meadow.js)
     this.haste = () => 0; this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0]; Object.defineProperty(this, 'solids', { value: new Solids() });      // (hidden from rewind.js: it never changes in play)
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : LOOKCFG.big ? 4096 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
@@ -49,7 +50,7 @@ export class World {
     for (const q of this.places) { this.cur = q; yield i++ / n; if (only.length > 1 && (q.from > only[1] || (this.places[i]?.from ?? 1e9) < only[0])) continue; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
     this.lamps?.make(); this.windows?.make();
-    this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
+    for (const f of this.late) f(); this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
     this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 9), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
