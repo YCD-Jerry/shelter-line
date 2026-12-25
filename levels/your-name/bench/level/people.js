@@ -1,6 +1,7 @@
 // The passers-by by themselves: ?show=class (a lesson: pupils at their desks, and a teacher who turns round at beat 8),
 // ?show=table (what people do at a table, two cooks at their counter, and those who wait at table),
 // ?show=pairs (who is out with somebody: couples, friends, pupils, a grown-up with a child, two old people; on the right as told, on the left as a crowd does it by itself)
+// ?show=size (a man, a woman and a child beside what stands in a street; the white post is two metres high, a band every half metre)
 // ?show=up (between beat 10 and beat 12 they stop, one after the other, and look up at the sky; on the right as told, one of each kind, on the left a crowd of a festival)
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
@@ -9,6 +10,10 @@ import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { crowd, person, acts, SEAT, DESK, COUNTER } from 'places/folk.js';
 import { LIFE } from 'places/size.js';
+import { car, vending, boxes, guard } from 'places/streetkit.js';
+import { bicycle, busStop, whiteRail, cone } from 'places/kerbside.js';
+import { cityBus } from 'places/citybus.js';
+import { makeVendingMachine } from 'models/street.js';
 
 const mat = (color, roughness = 0.8) => new THREE.MeshStandardMaterial({ color, roughness });
 export const CLASS = [{ id: 'class', len: 30, keys: [[0, ...light.noon]], *build(W, a) {
@@ -51,4 +56,14 @@ export const UP = [{ id: 'up', len: 40, keys: [[0, ...light.noon]], *build(W, a)
     [-1.4, 0, { who: 'yukataF', pose: 'stand', ...w('kidYukata', 'lead') }], [2.2, 0, { who: 'oldM', pose: 'stand' }], [-2.9, 0, { who: 'casualF', pose: 'talk' }], [0.3, 0, { who: 'casualM', pose: 'answer' }]];
   crowd(W, T.map(([t, go, own], i) => [...at((i % 4) * 5 - 6, 7 + Math.floor(i / 4) * 5, t), go, 0, own]), { seed: 4, up }); yield;
   const L = []; for (let i = 0; i < 26; i++) L.push([...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, -10 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, (i * 5 % 7) * 0.9), i % 5 < 3 ? 1 : 0]); crowd(W, L, { seed: 7, wear: 'festival', up });
+} }];
+export const SIZE = [{ id: 'size', len: 40, keys: [[0, ...light.noon]], *build(W, a) {
+  const c = posAt(a + 10), floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.flags || PAINT.planks, { colour: 0xb9bcc2 }), 0, 0, 0, false); floor.receiveShadow = true; W.add(floor, c.x, c.z, { y: -0.01 });
+  // u along the line's way, s across it (above 0: to its right); everything shows its side to who looks
+  const D = Math.SQRT1_2, at = (u, s, t = 0) => [c.x + (u - s) * D, c.z + (u + s) * D, -Math.PI * 0.75 + t], put = (o, u, s, t) => { const [x, z, ry] = at(u, s, t); W.add(o.clone(), x, z, { ry }); }, SIDE = Math.PI / 2, L = [];
+  const T = [[car('car', 0xe9ebea), 5.4], [car('taxi', 0x1c2340), 5.4], [car('van', 0xf1f2f0), 5.4], [cityBus({ band: 0x2f7f9a }), 11.2], [vending(), 3.2, 0], [makeVendingMachine({ variant: 1 }), 2.0, 0], [boxes(), 2.6, 0], [guard(), 3.4, 0], [whiteRail(), 3.4], [bicycle(0x3a6a9c), 2.6], [busStop('駅前'), 2.0, 0], [cone(), 1.6, 0]];
+  const post = new THREE.Group(); for (let i = 0; i < 4; i++) post.add(mesh(new THREE.BoxGeometry(0.12, 0.5 * LIFE, 0.12), mat(i % 2 ? 0xd8342a : 0xf6f6f2), 0, (i + 0.5) * 0.5 * LIFE, 0));
+  // (two rows: vehicles, and what stands on the pavement)
+  let u = -20, s = 24; T.forEach(([o, w, t = SIDE], i) => { if (i === 4) { u = 14; s = 11; } put(o, u, s - w / 2 - 1.6, t); put(post, u, s, 0); const who = [['casualM', 'summerF'], ['officeM', 'blouseF'], ['shirtM', 'casualF'], ['summerM', 'coatF']][i % 4]; L.push([...at(u, s + 1.3), 0, 0, { who: who[0], pose: 'stand' }], [...at(u, s + 2.6), 0, 0, { who: who[1], pose: 'stand' }]); if (i % 3 === 0) L.push([...at(u, s + 3.7), 0, 0, { who: 'kidF', pose: 'stand' }]); s -= w + 7.0; }); yield;
+  crowd(W, L, { seed: 4 });
 } }];
