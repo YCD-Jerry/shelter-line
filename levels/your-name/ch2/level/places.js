@@ -22,7 +22,7 @@ import { place } from './place.js';
 import { door } from 'places/door.js';
 import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
-import { gate } from './gate.js';
+import { gate, LOWSUN } from './gate.js';
 import { lesson } from './lesson.js';
 import { climb } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
@@ -51,15 +51,24 @@ const DAYHOURS = [
   [0.74, { ...DUSKL, con: 1.14, sun: gateSun(0xc08098, 0.8, 30, 18, 14, 3.2), sky: 0x7890b8, ground: 0x46545c, hemi: 0.72, fog: [220, 1400], air: 0x6c7898, film: { ...DUSKL.film, zen: 0x3c4a80, mid: 0x8c7ca8, hor: 0xe8a49c, lit: 0xa87c98, sh: 0x4c4878, sunE: -0.04, cum: 0.6, disc: 0, star: 0.35, flare: 0 } }, { ...light.magic[1], cloud: 0, rimK: 0.25, shade: [0.84, 0.94, 1.06] }],
   [0.80, { ...NIGHTL, sun: gateSun(0xa8c0f0, 1.1, 4, -28, 30, 3), hemi: 0.8, sky: 0x7c90c8, ground: 0x3c465c, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x182a4c, mid: 0x34487a, hor: 0x64688c, star: 0.8, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }],
   [1, { ...NIGHTL, sun: gateSun(0xa8c0f0, 2.0, 4, -28, 30, 3), hemi: 0.66, sky: 0x8494bc, ground: 0x46505c, exposure: 1.06, sat: 0.84, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x2a3648, mid: 0x3e4c60, hor: 0x586878, star: 1, cum: 0.6 } }, { ...light.festival[1], cloud: 0 }]];
-const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: DAYHOURS });
+// (the gate's own evening: the sun sinks behind the cedars one sees through it, the sky burns behind them, then the blue hour and the two lanterns)
+const lowSun = (colour, k, line, el = 18) => { const c = Math.cos(LOWSUN.az * Math.PI / 180), s = Math.sin(LOWSUN.az * Math.PI / 180), h = 40 * Math.cos(el * Math.PI / 180); return gateSun(colour, k, c * h, s * h, 40 * Math.sin(el * Math.PI / 180), line); };
+const NOON = [0, 1].map(i => ({ ...DAYHOURS[i][1], film: { ...DAYHOURS[i][1].film, heapAt: DUSKL.film.heapAt, heapWide: 2 } }));      // (one and the same great cloud on the left of the gate the whole day long)
+const SINKS = [{ ...NOON[1], sun: lowSun(0xffe0b0, 4.0, 1.6, 32), film: { ...NOON[1].film, zen: 0x1f5cc0, mid: 0x7cb0e4, hor: 0xfff0d0, lit: 0xfff0dc, high: 0.75, deck: 0.3, sunE: LOWSUN.e, disc: 0 } }, DAYHOURS[1][2]];
+const GOLD = [{ ...DUSKL, con: 1.16, exposure: 1.06, sun: lowSun(0xffa860, 2.6, 0.5), sky: 0x8c9cd0, ground: 0x5c5664, hemi: 0.95, fog: [220, 1500], air: 0xb49aa8, film: { ...DUSKL.film, zen: 0x2a4a9c, mid: 0xf0a888, hor: 0xffd090, squeeze: 0.9, lit: 0xffb890, litK: 1.1, sh: 0x5c5490, sunC: 0xffcc90, sunE: LOWSUN.e, high: 0.75, deck: 0.5, cum: 0.7, disc: 1, behind: 0, star: 0, flare: 0 } }, { ...light.magic[1], cloud: 0, rim: [1, 0.70, 0.44], rimK: 0.8, shade: [0.80, 0.86, 1.08] }];
+const HONEY = [{ ...GOLD[0], sun: lowSun(0xffc888, 3.4, 0.7, 24), sky: 0xa0b0dc, ground: 0x6c6460, film: { ...GOLD[0].film, zen: 0x3468bc, mid: 0xf4d2a4, hor: 0xffe4a8, lit: 0xffe2bc, sh: 0x8c8cb8 } }, { ...GOLD[1], rimK: 0.6, shade: [0.84, 0.88, 1.06] }];
+const ROSE = [{ ...GOLD[0], sun: lowSun(0xd88890, 1.0, 1.2), sky: 0x7484c4, ground: 0x484a60, hemi: 0.80, air: 0x6c6c94, film: { ...GOLD[0].film, zen: 0x1c2c68, mid: 0xd8806c, hor: 0xffa868, squeeze: 1.05, lit: 0xe08478, litK: 1, sh: 0x3c3c70, disc: 0, star: 0.35 } }, { ...GOLD[1], rimK: 0.4, shade: [0.80, 0.88, 1.08] }];
+const STARRY = [{ ...DAYHOURS[4][1], sun: gateSun(0xa8c0f0, 1.7, 4, -28, 30, 3), sky: 0x7c90d0, ground: 0x3c4660, hemi: 0.72, sat: 1, film: { ...DAYHOURS[4][1].film, heapAt: DUSKL.film.heapAt, heapWide: 2, zen: 0x071230, mid: 0x142a54, hor: 0x34507c, squeeze: 0.9, star: 1, cum: 0.6 } }, DAYHOURS[4][2]];
+const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: [[0, NOON[0], DAYHOURS[0][2]], [0.33, NOON[1], DAYHOURS[1][2]], [0.42, ...SINKS], [0.48, ...HONEY], [0.55, ...GOLD], [0.61, ...GOLD], [0.71, ...ROSE], [0.83, ...STARRY], [1, ...STARRY]] });
 // the same day over the lake
 // (seen from the water: the sun goes over behind us and sinks into the lake, so that its last light lies on the houses)
 const OVERLAKE = [[-2, 26, 32, 5.0], [-14, 26, 25, 5.0], [-26, 20, 12, 3.4], [-28, 16, 8, 1.0], [-10, 26, 28, 1.3], [-10, 26, 28, 2.2]];
 const LAKEDAY = ticks(T.LAKED, T.CITYD - 2.1, { hours: DAYHOURS.map(([k, a, b], i) => { const [x, z, y, s] = OVERLAKE[i]; return [k, { ...a, sun: { ...a.sun, x, z, y, k: s } }, b]; }) });
 // the sun over the lake, on our right: it comes in by the doors and lies on the boards
 const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
+const LASTEVENING = [{ ...light.valley[0], film: { ...light.valley[0].film, deck: 0.5 } }, light.valley[1]];      // the last evening in the town: the whole sky is on fire
 const EVENING = [{ ...NIGHTL, sun: gateSun(0xa8c0f0, 2.2, 2, -28, 26, 3), hemi: 0.75, sky: 0x8494c4, ground: 0x4c5068, exposure: 1.08, sat: 1.04, fog: [200, 1300], film: { ...NIGHTL.film, zen: 0x0b1834, mid: 0x182e58, hor: 0x3c5c88, star: 0, cum: 0, high: 0.15 } }, { ...light.festival[1], cloud: 0 }];      // the stars are lastsky.js's own
-const LAMP = [{ ...PAPER[0], sun: { ...PAPER[0].sun, colour: 0xffcf8c, k: 5.0, x: -7, z: -14, y: 24 }, sky: 0x6a7cb0, ground: 0x5a4a50, hemi: 0.42, air: 0x20264a, top: 0x141a34, exposure: 1.12, sat: 1.1, bloom: 0.7 }, { ...light.room[1], pool: 0.2 }];      // one lamp over the work, the rest of the room dark
+const LAMP = [{ ...PAPER[0], sun: { ...PAPER[0].sun, colour: 0xffcf8c, k: 5.0, x: -7, z: -14, y: 24 }, sky: 0x6a7cb0, ground: 0x5a4a50, hemi: 0.42, air: 0x20264a, top: 0x141a34, exposure: 1.12, sat: 1.1, bloom: 0.7, film: NIGHTL.film }, { ...light.room[1], pool: 0.2 }];      // one lamp over the work, the rest of the room dark, and outside it is night
 // the quiet street of the café toward evening: the sun low ahead of us on the left, the shade of the houses lies right across the road, and where a gap is it comes through
 const LATE = [{ ...light.terrace[0], sun: { ...light.terrace[0].sun, colour: 0xffd6a0, k: 8.4, y: 18 }, hemi: 1.5, sky: 0xc2c2e0, con: 1.16, sat: 1.12, exposure: 0.98 }, { ...light.terrace[1], shade: [0.98, 0.93, 1.0] }];
 // the last evening goes on from place to place: the sun is down and the first star out over her lane; blue hour in his city, every lamp on
@@ -80,7 +89,7 @@ export const PLACES = [
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...CITYHOURS[0].slice(1)], ...CITYHOURS], crossing, { early: 1, inward: true, light: 0.5 }),
   // the train she takes is the wrong one
-  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.75, face: 'here' }); }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
+  place('commute', T.BACK, [[T.BACK, ...PLATFORM]], function* (W) { yield* station(W, T.BACK, T.NOTES + 2); stand(W, taki({ pose: 'stand' }), { b: 63.4, x: 0.60, foot: 0.75, face: 'here' }); }, { soil: true }),      // (under the name of the wrong stop, beyond the way: nearer to us he would walk across the line's head)
   // what they write to each other
   place('notes', T.NOTES, [[T.NOTES, ...NOTED]], function* (W) { const { at, RY } = yield* notes(W, T.NOTES, T.LAKE1);
     // at the end of the desk the two of them, as large as the picture is, he before his books, she before her paper doors: first she shouts, then he, then both
@@ -91,12 +100,12 @@ export const PLACES = [
       o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); }
     W.each(b => { const up = smooth((b - T.NOTES - 0.7) / 1.1) * smooth((T.LAKE1 - 0.8 - b) / 1.1); she.visible = he.visible = up > 0.001; const tall = innerHeight > innerWidth; if (lay.tall !== tall) { lay.tall = tall; if (tall) { put(she, 41, -0.2, 72, -84); put(he, 1, 0.05, 66, -84); } else { put(she, 64, -0.3, 100, -115); put(he, -5, -0.1, 90, -116); } }
       for (const o of [she, he]) o.position.y = o.userData.top - 75 * (1 - up);      // they come up from behind the desk, and duck again before the picture changes: the cut would go right through them
-      if (b > 75 && b < 79.6 || b > 83.6) she.userData.face('shout'); else she.userData.face('calm', b); if (b > 79.6) he.userData.face('shout'); else he.userData.face('calm', b); }); }, { early: 1 }),
+      if (b > 75 && b < 79.6 || b > 83.6) she.userData.face('shout'); else she.userData.face('calm', b); if (b > 79.6) he.userData.face('shout'); else he.userData.face('calm', b); }); }, { early: 1, soil: true }),
   // the refrain: a day by her lake, a day in his city, and again, quicker and quicker, till evening comes to both
-  place('lake1', T.LAKE1, [[T.LAKE1, ...light.morning]], (W) => town(W, T.LAKE1, T.CITY1 + 2, { time: 'morning', seed: HILL, meadow: true }), { early: 1 }),
-  place('city1', T.CITY1, [[T.CITY1, ...light.yard]], (W) => shinjuku(W, T.CITY1, T.LAKE2 + 2, { time: 'day', gate: 0.95 }), { early: 1 }),
-  place('lake2', T.LAKE2, [[T.LAKE2, ...light.twilight]], (W) => town(W, T.LAKE2, T.CITY2 + 2, { time: 'dusk', seed: HILL, meadow: true, where: -66 }), { early: 1 }),
-  place('city2', T.CITY2, [[T.CITY2, ...light.cityDusk]], (W) => shinjuku(W, T.CITY2, T.GYM + 2, { time: 'night', gate: 0.95 }), { early: 1 }),
+  place('lake1', T.LAKE1, [[T.LAKE1, ...light.morning]], (W) => town(W, T.LAKE1, T.CITY1 + 2, { time: 'morning', seed: HILL, meadow: true }), { early: 1, inward: true }),
+  place('city1', T.CITY1, [[T.CITY1, ...light.yard]], (W) => shinjuku(W, T.CITY1, T.LAKE2 + 2, { time: 'day', gate: 0.95 }), { early: 1, soil: true }),
+  place('lake2', T.LAKE2, [[T.LAKE2, ...light.valley]], (W) => town(W, T.LAKE2, T.CITY2 + 2, { time: 'dusk', seed: HILL, meadow: true, where: -66 }), { early: 1, soil: true }),
+  place('city2', T.CITY2, [[T.CITY2, ...light.cityDusk]], (W) => shinjuku(W, T.CITY2, T.GYM + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
   place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
   // she, in him, carries plates; the elder colleague by the table looks round (trattoria.js: every tap lights a candle, every third the kitchen hands out a plate)
@@ -112,25 +121,25 @@ export const PLACES = [
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
-  place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL, where: -131 }), { early: 1 }),
+  place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL, where: -131 }), { early: 1, inward: true }),
   // the same glass in both mornings (glass.js): she and her red cord, he and his tie
-  place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1 }),
+  place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1, soil: true }),
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
-  place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1 }),
-  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1 }),
+  place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
+  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, soil: true }),
   place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, inward: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1, back: 78 }),
-  place('duski', T.DUSKI, [[T.DUSKI, ...light.twilight]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 1 }),
-  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1 }),
-  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1 }),
-  place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1 }),
+  place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 1, soil: true }),
+  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
+  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1, soil: true }),
+  place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1, soil: true }),
   // (past the steps of her own house: somebody has lit the lamp)
-  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1 }),
-  place('nightt', T.NIGHTT, [[T.NIGHTT, ...BLUE]], (W) => shibuya(W, T.NIGHTT, T.NIGHTI + 2, { time: 'night', cross: 0.6 }), { early: 1 }),
-  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1 }),
-  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1 }),
+  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
+  place('nightt', T.NIGHTT, [[T.NIGHTT, ...BLUE]], (W) => shibuya(W, T.NIGHTT, T.NIGHTI + 2, { time: 'night', cross: 0.6 }), { early: 1, soil: true }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1, soil: true }),
+  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];
