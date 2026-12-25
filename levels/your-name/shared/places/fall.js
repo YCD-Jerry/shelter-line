@@ -13,7 +13,7 @@
 // The camera goes there and comes back by itself (engine/camera.js TAKES).
 import * as THREE from 'three';
 import { glow, held, once, canvasTex, clamp, lerp, smooth } from 'models/core.js';
-import { cloudSea, puffs, cloudLamp, cloudLand, cloudRush } from '../engine/cloudsea.js';
+import { cloudSea, puffs, towers, cloudLamp, cloudLand, cloudRush } from '../engine/cloudsea.js';
 import { nightLand } from '../engine/nightland.js';
 import { SKY } from '../engine/skies.js';
 import { TAKES } from '../engine/camera.js';
@@ -50,14 +50,15 @@ export function* fall(W, { from, pierce, lake, hit, to }) {
     o.p = X(f, h, r); o.t = X(f + 20 * Math.cos(p) * Math.cos(w), h + 20 * Math.sin(p), r + 20 * Math.cos(p) * Math.sin(w)); o.fov = tall ? 72 : 52; o.far = 4600; } });
 
   // ---- one: the upper sea with the last sun on it
-  into = sets[0]; const sun = cloudLamp(), day = cloudSea({ high: 44, big: 1.2, haze: [500, 3600] }); W.add(day, 0, 0, { y: y(DAY) });
+  into = sets[0]; const sun = cloudLamp(), day = cloudSea({ high: 44, big: 1.2, aloft: 1, haze: [500, 3600] }); W.add(day, 0, 0, { y: y(DAY) });
   const scraps = (n, seed, f0, f1, wide, y0, y1, s0, s1) => { const r = rng(seed), L = []; for (let i = 0; i < n; i++) { const f = lerp(f0, f1, r()), [x, z] = at(f, (r() - 0.5) * wide * (0.4 + f / f1)); L.push({ x, z, y: lerp(y(y0), y(y1), r()), size: lerp(s0, s1, r()), kind: Math.floor(r() * 8), turn: (r() - 0.5) * 0.5, flip: r() < 0.5 }); } return L; };
   yield;
   // ---- two: its underside, that the piece has drawn down into a point; under it the second sea, night already, open here and there over the lights of towns
-  into = sets[1]; const under = cloudSea({ under: true, high: 44, big: 1.2, thick: 8, haze: [500, 3600], lamp: sun }), thru = along(500), [tx, tz] = at(thru.f, thru.r), [ox, oz] = at(thru.f + 12, thru.r - 20); W.add(under, 0, 0, { y: y(DAY - 58) }); under.userData.lean.set(ox - tx, oz - tz);
+  into = sets[1]; const under = cloudSea({ under: true, aloft: 1, high: 44, big: 1.2, thick: 8, haze: [500, 3600], lamp: sun }), thru = along(500), [tx, tz] = at(thru.f, thru.r), [ox, oz] = at(thru.f + 12, thru.r - 20); W.add(under, 0, 0, { y: y(DAY - 58) }); under.userData.lean.set(ox - tx, oz - tz);
   const wake = (() => { const r = rng(13); return puffs(Array.from({ length: 11 }, (_, i) => { const a = r() * TAU, d = 16 + 40 * Math.sqrt(r()), k = 1 - d / 60; return { x: tx + Math.cos(a) * d, y: y(DAY - 66 - 46 * k * r()), z: tz + Math.sin(a) * d, size: lerp(34, 78, r()), kind: 4 + (i % 4), turn: (r() - 0.5) * 1.4, flip: r() < 0.5, a: 0.8 }; }), { near: [22, 90], haze: [1800, 9000], lamp: sun, name: 'cloud drawn after it' }); })(); wake.userData.comet = 0; W.add(wake); yield;
   const towns = [[420, -320, 300, 0.9], [900, 60, 340, 1], [1250, 420, 320, 0.9], [1740, 870, 480, 1], [1750, 240, 400, 1], [1900, -480, 360, 0.9], [2500, 700, 460, 1], [3300, -200, 520, 0.9]].map(([f, r, R, k]) => [...at(f, r), R, k]);
-  const night = cloudSea({ high: 30, big: 1.2, gaps: 0.5, wide: 1.4, fill: [...at(320, -80), 130, 1.4], towns: towns.map(([a, b, R, k]) => [a, b, R, 0.8 * k]), haze: [700, 4000] }), lower = puffs(scraps(26, 5, 300, 760, 800, NIGHT - 95, NIGHT - 36, 60, 150).map((o) => ({ ...o, y: o.y - 0.4 * o.size })), { near: [22, 90], haze: [1800, 9000], glow: 0.1 }); lower.renderOrder = -5.5; night.userData.comet = lower.userData.comet = 0; W.add(night, 0, 0, { y: y(NIGHT) }); W.add(lower); W.add(nightLand(towns), 0, 0, { y: y(-UP + 60) }); yield;
+  const night = cloudSea({ high: 30, big: 1.2, aloft: 1, gaps: 0.5, wide: 1.4, fill: [...at(320, -80), 130, 1.4], towns: towns.map(([a, b, R, k]) => [a, b, R, 0.8 * k]), haze: [700, 4000] }), lower = puffs(scraps(26, 5, 300, 760, 800, NIGHT - 95, NIGHT - 36, 60, 150).map((o) => ({ ...o, y: o.y - 0.4 * o.size })), { near: [22, 90], haze: [1800, 9000], glow: 0.1 }); lower.renderOrder = -5.5; night.userData.comet = lower.userData.comet = 0; W.add(night, 0, 0, { y: y(NIGHT) }); W.add(lower); W.add(nightLand(towns), 0, 0, { y: y(-UP + 60) });
+  W.add(towers([[7200, 1500, 560, 0, 1], [6200, 3300, 620, 3, 0], [2350, -330, 760, 0, 1], [1900, 1950, 700, 3, 0], [4300, 1050, 380, 2, 1]].map(([f, r, tall, kind, flip]) => { const [x, z] = at(f, r); return { x, z, y: y(NIGHT - 40), tall, kind, flip }; }), { eye: at(80, 0), roof: y(DAY - 60) })); yield;      // (great towers between the two, as in the opening)
   // ---- three: the town as it stands on that evening round its lake, every window lit, thin cloud in the valleys round it
   into = sets[2]; const F = yield* spot(s.x, s.z, { s: -260, r: -760, up: UP - OVER }); yield* vale(W, F, { night: true, warm: true, span: [lake - 0.2, to], air: { clear: 780, reach: 460, most: 0.93, deep: 10, mist: 0.2, shade: 0.1 }, wat: { deep: 0x1d4a66, clear: 0.3, haze: [900, 2600, 0.35] } }); yield;
   { const P = [], C = [], q = rng(31), c = new THREE.Color(), put = (a, b, h, k) => { const o = F.rigid(a, b); P.push(o.x, h - F.y0, o.z); c.setHex([0xffb060, 0xffc27a, 0xffd9a0, 0xff9a4c][Math.floor(q() * 4)]).multiplyScalar(k); C.push(c.r, c.g, c.b); };
