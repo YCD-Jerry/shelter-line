@@ -56,5 +56,5 @@ export function* cords(W, b0, b1) {
 }
 
 export const SUMMIT = light.noon, BOWL = light.gold;      // (noon between two golden places: three alike would be one)
-export function* summit(W, b0, b1) { return yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, path: 0xe0cfb2, autumn: true }); }
+export function* summit(W, b0, b1) { return yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, path: 0x8f7a62, track: 0xfff3dc, autumn: true }); }
 export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'autumn', lush: 0.6 }); }
