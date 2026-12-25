@@ -53,8 +53,8 @@ const KINDS = {
       c *= 0.90 + 0.16 * gN(vec2(s * 0.9, d * 0.5)); c *= 1.0 + (1.0 - smoothstep(0.03, 0.12, px)) * (0.14 * sin(s * 95.0) * sin(d * 95.0)); float g1 = 1.0 - smoothstep(0.05, 0.08, abs(e - 0.40)), g2 = 1.0 - smoothstep(0.03, 0.05, abs(e - 0.62)); c = mix(c, vec3(0.80, 0.60, 0.26), max(g1, 0.8 * g2)); c *= 1.0 - 0.45 * smoothstep(0.12, 0.0, e); rough = 1.0; }`,
     track: `{ c *= 0.95 + 0.06 * gN(p * 1.2); c *= 1.0 - 0.10 * smoothstep(0.35, 0.5, abs(fract(s * 1.9) - 0.5)) * fine; c = mix(c, vec3(0.72, 0.34, 0.26), 0.85 * gLine(abs(e - 0.10), 0.035)); rough = 1.0; }` },
   // (a braided cord, laid exactly where one goes: three strands over and under each other, a gold thread in every third)
-  cord: { line: 0xf6ecd6, half: 0.95, cloth: true,
-    track: `{ float L = 1.5, t = s / L, r = abs(d) / w, u = t + (d > 0.0 ? 1.0 : -1.0) * r * 0.55, k = fract(u * 2.0), id = mod(floor(u * 2.0), 3.0); float ply = 0.5 + 0.5 * sin((s * (d > 0.0 ? 1.0 : -1.0) + d * 1.4) * 26.0); c *= (0.74 + 0.36 * sin(k * 3.14159)) * mix(1.0, 0.86 + 0.24 * ply, fine) * (1.0 - 0.42 * r * r * r); if (id < 0.5) c *= vec3(1.02, 0.80, 0.44); c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.10, abs(d))); rough = 0.9; }` },
+  cord: { line: 0xfff6e4, half: 1.05, cloth: true,
+    track: `{ float L = 1.5, t = s / L, r = abs(d) / w, u = t + (d > 0.0 ? 1.0 : -1.0) * r * 0.55, k = fract(u * 2.0), id = mod(floor(u * 2.0), 3.0); float ply = 0.5 + 0.5 * sin((s * (d > 0.0 ? 1.0 : -1.0) + d * 1.4) * 26.0); c *= (0.92 + 0.24 * sin(k * 3.14159)) * mix(1.0, 0.92 + 0.16 * ply, fine) * (1.0 - 0.22 * r * r * r); if (id < 0.5) c *= vec3(1.02, 0.86, 0.58); c *= 1.0 - 0.28 * (1.0 - smoothstep(0.0, 0.10, abs(d))); rough = 0.9; }` },
   stones: { tint: 0xb9bcb8 },
 };
 const head = { value: -1e9 };                                    // how far along the way the line is: x + z, in metres

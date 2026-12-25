@@ -16,7 +16,7 @@ import { miko } from './p_miko.js';
 import { flight } from './p_flight.js';
 import { shinjuku } from 'places/shinjuku.js';
 import { hands } from './p_hands.js';
-import { home } from './p_home.js';
+import { daybreak, daybreakLight } from 'places/daybreak.js';
 import { Color } from 'three';
 import { smooth, corners } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
@@ -68,12 +68,6 @@ const BLUE = { ...light.noon[0], exposure: 1.08, sat: 1.16, fog: [200, 1100], su
 const FORENOON = { ...light.noon[0], con: 1.22, sun: { colour: 0xffeacb, k: 5.2, line: 3.4, x: 13.5, z: -29, y: 18.5 }, sky: 0xa8c4f0, ground: 0x8a9484, hemi: 0.86, exposure: 1.06, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1a58b0, mid: 0x5298da, hor: 0xcfe6f4, sh: 0x86a8d8, cum: 0.55, heapAt: 0.275, heapWide: 2, high: 0.22, deck: 0 } };
 const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
 
-// ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
-const FINISH = light.room[1], WARM = { ...FINISH, shade: [1.06, 0.92, 0.76], shadeK: 0.8 };
-const EVE = { ...light.gold[0], sun: { colour: 0xff9a58, k: 5.2, line: 3, x: 13, z: 28, y: 7 }, sky: 0xb8a0d8, ground: 0x8a5a48, hemi: 0.55, exposure: 1.02, film: { ...light.twilight[0].film, beams: 0.35 } };
-// the sun going down straight ahead, over the round lake; and the red that stays when it has gone
-// the door she stands before. (Every place has its own copy of the paper once the world is built: they are looked up then)
-
 // Whatever this makes is gone from beat b on: the last towers of a town would hang in the air over the new hills, and the town and
 // the new place together are too much to draw
 function* until(W, b, making) { const add = W.add, L = []; W.add = function (o, ...a) { L.push(o); return add.call(this, o, ...a); }; yield* making; delete W.add; W.each((at) => { for (const o of L) o.visible = at < b; }); }
@@ -96,5 +90,6 @@ export const PLACES = [
   { id: 'meadow', from: 149.6, early: 1, seam: 0, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); surge(W); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xb49af6, far: 0xc9a6f4, seed: 12, dawn: [163, 179, 0xcfc6ff] }); }, frontColour: 0xffffff, keys: [[160.4, VIOLET, VOIDF], [170, VIOLET, VOIDF], [177, PINK, VOIDF], [178.8, PINK, VOIDF], [179.9, { ...PINK, exposure: 2.3 }, VOIDF]] },
-  { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* home(W, 180, 190, { look: [180, 190], rooms: [181, 186.4], seed: 3, slant: false }); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183, ...light.room], [185.8, EVE, WARM]] },
+  // the song is over, she wakes: her paper doors, shut, and behind them the sun comes up. The line stops before them (chart.json stop_beat)
+  { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* daybreak(W, { b: 183, dawn: [180, 185.4], seen: [180, 192] }); }, frontColour: 0xfff0d0, keys: [[180, ...daybreakLight(Math.PI / 2, 0)], [185.4, ...daybreakLight(Math.PI / 2, 1)]] },
 ];

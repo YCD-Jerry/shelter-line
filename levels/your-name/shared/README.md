@@ -199,7 +199,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
 | `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数），`after`（放学以后：桌面收干净，椅子推进去，只剩她的书包），`lake`（湖在哪一边，弧度），`trees: false`（窗前不要树），`mood`（换一个钟点的光） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
 | `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed`，`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
-| `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`） |
+| `daybreak.js` `daybreak` `daybreakLight` | `b`（线停下的那一拍，等于 `chart.json` 的 `stop_beat`），`ahead`（门在前面几米，5），`dawn: [起, 止]`（太阳从哪一拍升到哪一拍，不写就是已经升起），`k`（12），`seen` | 第一首歌的最后一幕：三叶家一楼关着的四扇纸门，天亮了，门缝里一线光落在榻榻米上，枝上两只麻雀。门横在线的正前方，线停在门缝前。配 `keys: [[起, ...daybreakLight(ry, 0)], [止, ...daybreakLight(ry, 1)]]`，`ry` 是线走的方向。例子：`ch1/level/places.js` 的 `wake` |
+| `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`），布料是 `herroom.js` 的 `bedding(名字)`；`lowTable(d, { c, leg })` 可以换木头的颜色 |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
@@ -245,7 +246,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
-光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。 **白天的街，太阳要在我们身后**：`light.crossing`（左后方）、`light.yard`（右后方）、`terrace`、`exit`；`light.noon` 的太阳在正前方，是给草地用的，放在街上整条街都落在蓝影子里。天黑的街靠 `W.lamp`：湿柏油上 `k` 要 2.4 以上才看得见。
+光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening valley winter cityNight spring home。 **白天的街，太阳要在我们身后**：`light.crossing`（左后方）、`light.yard`（右后方）、`terrace`、`exit`；`light.noon` 的太阳在正前方，是给草地用的，放在街上整条街都落在蓝影子里。天黑的街靠 `W.lamp`：湿柏油上 `k` 要 2.4 以上才看得见。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
 
 ## 天、云、水
@@ -257,6 +258,10 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - **夜里只有月亮这一个光**（样子看第 1 章 14 到 42 拍，照抄 `ch1/level/places.js` 的 `MOONRISE`）：月亮放在一座大云后面，`film` 里写 `behind: 1`、`disc: 0.8`、`sunX sunZ sunE` 对着云的肩膀，云边和旁边的小云会自己亮，光晕收得很紧，不会糊成一片灰。`sun` 也放在同一个方位，`line: 0.1`（不然线的顶面会被照白）。地面写在后一个括号里：`glade: 0.85`，朝月亮的草和土发亮，两边暗下去。前后两段的 `film` 要写同一组方位（`SAME`），换景时月亮和云才不会滑动。
+- **正对着落日**（样子看第 2 章 98 拍和 212 拍）：`light.valley`，太阳落在一朵大云的缺口里。`behind: 1` 对太阳也管用：日轮在云后面，云边烧亮。镜头朝 30 到 50 度看，天边放在画面中间或更低。`deck: 0.5` 是满天碎云从下面烧亮。对着太阳时 `sun.line` 写 0.5 到 1.2，不然线的顶面会被照白。`flare` 会画在山的前面，有山挡住太阳的地方写 0。
+- 太阳沉进树梢，光一道道散开，再穿过门铺到路上：抄 `ch2/level/gate.js`（`LOWSUN`、`pane`），地上一条条的光在 `ch2/level/forecourt.js` 的 `paint`。
+- 雨后的石板地（浅色的路、两边的青苔、映着天和树的水洼）：抄 `ch2/level/forecourt.js`。水洼里的树林、石阶和门是算出来的，不重画一遍场景，手机也用得起。
+- **彗星和它的碎片都画在天空里**，云、山、树、房子自然挡得住。不要拿网格或光点挂在镜头前几百米的地方：山比它远，就挡不住。碎片跟着红色那块一起走：`SKY.train.value.set(裂开后过了几拍, 1)`（样子看 `ch3/level/shards.js`，每一块多大、落后多少、多久灭在 `skies.js` 的 `skBits`）；要先用 `falling()` 说清红色那块去哪。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 - 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
