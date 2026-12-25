@@ -1,29 +1,23 @@
-// The cover of her bed as she threw it back, worked out once: a sheet, pushed off to the side, falls on the bed and over her crossed legs and settles in folds. (small balls held together by
+// The cover of her bed as she threw it back, worked out once: a sheet, pushed together from the pillow's side, falls on the bed and settles in folds. (small balls held together by
 // threads, moved until all threads are as long as they were: position based dynamics, with friction, and no ball inside another.)
 //   node cover.mjs            writes ../cover_data.js: the places of NX by NZ points, in decimetres from the middle of the cover, 16 bits each
 //   node cover.mjs look.obj   the same as an .obj, to look at
 import fs from 'fs';
-const NX = 90, NZ = 84, H = 0.185, N = NX * NZ, BED = { x0: -16.1, x1: 4.6, z0: -6.1, z1: 4.2, y: 1.0, r: 0.9 }, THICK = 0.15, DT = 1 / 60;
+const NX = 108, NZ = 82, H = 0.185, N = NX * NZ, BED = { x0: -16.1, x1: 4.6, z0: -6.1, z1: 4.2, y: 1.0, r: 0.9 }, THICK = 0.15, DT = 1 / 60;
 let s = 11; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-// her legs, as places/waking.js draws them (SEAT: where she sits in this measure, how far she is turned; herroom.js puts her there): [from, to, how thick at both ends]
-const SEAT = { x: -3.35, y: 0.92, z: -1.35, ry: 0.55 }, seat = ([x, y, z]) => [SEAT.x + x * Math.cos(SEAT.ry) + z * Math.sin(SEAT.ry), SEAT.y + y, SEAT.z - x * Math.sin(SEAT.ry) + z * Math.cos(SEAT.ry)];
-const LEGS = [[[0.68, 1.19, 0], [3.30, 1.56, 2.87], 1.02, 0.86], [[3.30, 1.56, 2.87], [-0.12, 0.93, 3.81], 0.86, 0.62], [[-0.68, 1.19, 0], [-3.48, 1.49, 2.69], 1.02, 0.86], [[-3.48, 1.49, 2.69], [0.03, 0.74, 2.49], 0.86, 0.62], [[-0.12, 0.93, 3.81], [-1.6, 0.60, 4.30], 0.42, 0.34], [[0.03, 0.74, 2.49], [1.52, 0.50, 2.66], 0.42, 0.34]].map(([a, b, r, q]) => [...seat(a), ...seat(b), r, q]);
 const P = new Float64Array(N * 3), Q = new Float64Array(N * 3), id = (i, j) => j * NX + i;
-// gathered where she pushed it off, over her shins, and spread further down the bed: six or seven folds that fan out from there, no two alike, each starting with its valley on the bed; a few lie across them
+// gathered at the end where she pushed it off, spread at her feet: six or seven folds that fan out from there, no two alike, each starting with its valley on the bed; a few lie across them
 const W = NX * H, L = NZ * H, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, wob = [0, 1, 2, 3, 4, 5].map(() => rnd() * 6.283);
-const gather = (u) => 0.40 + 0.46 * sm(-1, 1.1, u), CROSS = [[-3.2, 1.4, 0.5, 1.7], [-1.9, -1.6, -0.5, 1.7], [-0.5, 2.6, 0.9, 1.8], [0.6, -2.6, -0.75, 1.9], [1.9, 1.4, 0.3, 1.9], [3.1, -2.4, 0.7, 1.8], [4.1, 1.8, -0.4, 1.6]];
+const gather = (u) => 0.40 + 0.46 * sm(-1, 1.1, u), CROSS = [[-4.6, 1.6, 0.5, 1.4], [-2.6, -1.6, -0.5, 1.3], [0.6, 2.4, 0.9, 1.2], [2.6, -3.0, -0.75, 1.3], [4.6, 1.2, 0.3, 1.4], [6.6, -2.4, 0.7, 1.1], [-6.6, -0.6, 0.15, 1.0]];
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = id(i, j) * 3, u = i / (NX - 1) * 2 - 1, v = j / (NZ - 1) - 0.5, c = gather(u), n = 6.5, ph = 6.283 * n * (v + 0.050 * Math.sin(v * 9 + u * 1.7 + wob[0]) + 0.035 * Math.sin(u * 4.4 + v * 5 + wob[1])) + 0.8 * Math.sin(u * 2.3 + wob[2]), l = c * L / n, big = 0.72 + 0.5 * Math.sin(v * 13 + wob[3]) * Math.sin(u * 3.1 + v * 4 + wob[4]), A = 0.60 * l * Math.sqrt(1 / c - 1) * big;
-  let x = u * W * 0.5 * 0.575, y = A * (0.5 + 0.5 * Math.cos(ph)), z = v * L * c; for (const [cx, cz, a, h] of CROSS) { const p = (x - cx) * Math.cos(a) + (z - cz) * Math.sin(a), q = -(x - cx) * Math.sin(a) + (z - cz) * Math.cos(a); y += h * 0.8 * Math.exp(-p * p / 0.5 - q * q / 9); }
-  const swing = 0.16 * sm(1, -1, u), X = x * Math.cos(swing) - z * Math.sin(swing) + 3.0, Z = x * Math.sin(swing) + z * Math.cos(swing) - 0.2; P[k] = X; P[k + 2] = Z; P[k + 1] = y + 0.02 * rnd(); } 
+  let x = u * W * 0.5 * 0.83, y = A * (0.5 + 0.5 * Math.cos(ph)), z = v * L * c; for (const [cx, cz, a, h] of CROSS) { const p = (x - cx) * Math.cos(a) + (z - cz) * Math.sin(a), q = -(x - cx) * Math.sin(a) + (z - cz) * Math.cos(a); y += h * 0.8 * Math.exp(-p * p / 0.5 - q * q / 9); }
+  const swing = 0.16 * sm(1, -1, u), X = x * Math.cos(swing) - z * Math.sin(swing) + 0.2, Z = x * Math.sin(swing) + z * Math.cos(swing) - 0.7; P[k] = X; P[k + 2] = Z; P[k + 1] = y + 0.02 * rnd(); } 
 const C = []; const link = (a, b, k, l = null) => { const A = a * 3, B = b * 3; C.push(a, b, l ?? Math.hypot((a % NX - b % NX) * H, (Math.floor(a / NX) - Math.floor(b / NX)) * H), k); };
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { if (i + 1 < NX) link(id(i, j), id(i + 1, j), 1); if (j + 1 < NZ) link(id(i, j), id(i, j + 1), 1); if (i + 1 < NX && j + 1 < NZ) { link(id(i, j), id(i + 1, j + 1), 0.35); link(id(i + 1, j), id(i, j + 1), 0.35); } for (const n of [2, 4]) { const k = n === 2 ? 0.06 : 0.012; if (i + n < NX) link(id(i, j), id(i + n, j), k); if (j + n < NZ) link(id(i, j), id(i, j + n), k); } }
 const M = C.length / 4, order = Array.from({ length: M }, (_, i) => i); for (let i = M - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
 // how high the ground is there (the bed has round edges)
 const ground = (x, z) => { const d = Math.max(BED.x0 - x, x - BED.x1, BED.z0 - z, z - BED.z1); return THICK / 2 + BED.y * (d <= -BED.r ? 1 : d >= 0.05 ? 0 : Math.sqrt(Math.max(0, 1 - Math.pow((d + BED.r) / (BED.r + 0.05), 2)))); };
-// out of a leg by the shortest way: moves the ball k, says whether it had to
-const off = (k) => { let hit = false; for (const [ax, ay, az, bx, by, bz, r0, r1] of LEGS) { const dx = bx - ax, dy = by - ay, dz = bz - az, t = Math.max(0, Math.min(1, ((P[k] - ax) * dx + (P[k + 1] - ay) * dy + (P[k + 2] - az) * dz) / (dx * dx + dy * dy + dz * dz))), x = P[k] - ax - dx * t, y = P[k + 1] - ay - dy * t, z = P[k + 2] - az - dz * t, d = Math.sqrt(x * x + y * y + z * z) || 1e-9, r = r0 + (r1 - r0) * t + THICK / 2 + 0.03; if (d < r) { P[k] += x / d * (r - d); P[k + 1] += y / d * (r - d); P[k + 2] += z / d * (r - d); hit = true; } } return hit; };
-const over = (x, z) => { let h = ground(x, z); for (const [ax, ay, az, bx, by, bz, r0, r1] of LEGS) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - ax - dx * t, z - az - dz * t), r = r0 + (r1 - r0) * t + 0.25; if (d < r) h = Math.max(h, ay + (by - ay) * t + Math.sqrt(r * r - d * d)); } return h; };
-for (let k = 0; k < N * 3; k += 3) P[k + 1] += over(P[k], P[k + 2]); Q.set(P);
+for (let k = 0; k < N * 3; k += 3) P[k + 1] += ground(P[k], P[k + 2]); Q.set(P);
 // a hand that takes hold of a corner and lays it over: from where, how far around, over which steps, by how much
 const HANDS = [{ at: 'corner', i: NX - 5, j: NZ - 5, R: 1.0, a: 40, b: 230, by: [-3.0, 2.2, -2.0] }].map(h => { const L = [], c = id(h.i, h.j) * 3; for (let k = 0; k < N; k++) if (Math.hypot(P[k * 3] - P[c], P[k * 3 + 2] - P[c + 2]) < h.R) L.push(k); return { ...h, L }; });
 const cell = 0.30, STEPS = 620; let start = null;
@@ -35,7 +29,7 @@ for (let t = 0; t < STEPS; t++) {
   if (t % 2 === 0) { const G = new Map(), key = (x, y, z) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512; for (let k = 0; k < N; k++) { const q = key(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]); let L = G.get(q); if (!L) G.set(q, L = []); L.push(k); }
     for (let k = 0; k < N; k++) { const x = P[k * 3], y = P[k * 3 + 1], z = P[k * 3 + 2], i = k % NX, j = Math.floor(k / NX); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) { const L = G.get(key(x + a * cell, y + b * cell, z + c * cell)); if (L) for (const n of L) { if (n <= k || Math.abs(n % NX - i) < 3 && Math.abs(Math.floor(n / NX) - j) < 3) continue; const dx = P[n * 3] - P[k * 3], dy = P[n * 3 + 1] - P[k * 3 + 1], dz = P[n * 3 + 2] - P[k * 3 + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d < 0.29 && d > 1e-6) { const q = 0.5 * (0.29 - d) / d * 0.6; P[k * 3] -= dx * q; P[k * 3 + 1] -= dy * q; P[k * 3 + 2] -= dz * q; P[n * 3] += dx * q; P[n * 3 + 1] += dy * q; P[n * 3 + 2] += dz * q; } } } } }
   // the ground, and what holds on it
-  for (let k = 0; k < N * 3; k += 3) { const g = ground(P[k], P[k + 2]), on = off(k); if (P[k + 1] < g || on) { P[k + 1] = Math.max(P[k + 1], g); const f = on ? 0.6 : t < 330 ? 0.93 : 0.80; P[k] -= (P[k] - Q[k]) * f; P[k + 2] -= (P[k + 2] - Q[k + 2]) * f; } }
+  for (let k = 0; k < N * 3; k += 3) { const g = ground(P[k], P[k + 2]); if (P[k + 1] < g) { P[k + 1] = g; const f = t < 330 ? 0.93 : 0.80; P[k] -= (P[k] - Q[k]) * f; P[k + 2] -= (P[k + 2] - Q[k + 2]) * f; } }
   if (t % 100 === 0) { let hi = 0, v = 0; for (let k = 0; k < N * 3; k += 3) { hi = Math.max(hi, P[k + 1]); v += Math.abs(P[k] - Q[k]) + Math.abs(P[k + 1] - Q[k + 1]); } console.error(t, 'high', hi.toFixed(2), 'moves', (v / N).toFixed(5)); }
 }
 // two light strokes with the iron: what is sharper than the threads
