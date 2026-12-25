@@ -5,6 +5,10 @@
 | 文件 | 站在哪里 | 朝哪看 | 谁在用 |
 |---|---|---|---|
 | `west.js` | 新宿警察署后面的圆环信号灯路口 35.69263, 139.69449 | 罗盘 110° | `signals.js`、`farwest.js`（天边西新宿的脚下） |
+| `west-side.js` | 同上，右边那条路两旁再远一点的楼 | 110° | `signals.js` |
+| `west-ground.js` | 同上，只有地面：地块和路中间的岛（半米为单位），圆环的位置和大小 | 110° | `signals.js` |
+| `shintoshin.js` | 西新宿的新都心步道桥 35.693548, 139.697288 | 204.2° | `shintoshin.js` |
+| `shintoshin-ground.js` | 同上，只有地面：地块和路中间的岛 | 204.2° | `omekaido.js` |
 | `chuo.js` | 西新宿中央通り 35.69086, 139.69468 | 255.5°，正对都厅 | `avenue.js` |
 | `south.js` | 新宿站南口 35.68918, 139.70058 | 254° | `southexit.js` |
 | `sendagaya.js` | 千驮谷站前 35.68116, 139.71160 | 277° | `sendagaya.js` |
@@ -25,6 +29,6 @@ LIB=/tmp/plateau node levels/your-name/tools/plateau.mjs 名字 --at 纬度,经�
 
 ## 出处（必须写）
 
-数据来自国土交通省 Project PLATEAU 的 3D 城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容。可以改、可以用，要写出处，并说明加工过：每个文件开头有一行，游戏的“关于”里也有一行（`engine/i18n.js` 的 `credits`），不要删。
+数据来自国土交通省 Project PLATEAU 的 3D 城市模型（千代田区、港区、新宿区、涩谷区，2025 年度；地面用的是同一套数据里的道路），公共数据许可 1.0，和 CC BY 4.0 兼容。可以改、可以用，要写出处，并说明加工过：每个文件开头有一行，游戏的“关于”里也有一行（`engine/i18n.js` 的 `credits`），不要删。
 
 > 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成
