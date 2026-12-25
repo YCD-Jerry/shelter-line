@@ -84,7 +84,7 @@ $('lake').addEventListener('pointerdown', turn); addEventListener('keydown', tur
 function go(n, on = false, to = null) {
   place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('act').classList.remove('on', 'go'); if (W) W.begin(PARTS[n]); if (!shown) wait(true, !on); else early(); const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
-  clearInterval(tick); tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (!m || +m[1] === last) return; last = +m[1]; $('lake').setAttribute('aria-valuenow', Math.round(last * 100)); if (W) W.at(last); } catch { /* the frame is between two pages */ } }, 100);
+  clearInterval(tick); tick = setInterval(() => { try { const f = $('chapter').contentDocument.getElementById('loadFill'), m = /scaleX\(([\d.]+)\)/.exec(f.style.transform); if (!m || +m[1] === last) return; last = +m[1]; $('lake').setAttribute('aria-valuenow', Math.round(last * 100)); if (W) W.at(last, f.dataset.secs ? +f.dataset.secs : undefined); } catch { /* the frame is between two pages */ } }, 100);
   $('chapter').contentWindow.location.replace(new URL(`${PARTS[n]}/index.html${q ? '?' + q : ''}`, document.baseURI).href);      // (in full: a chapter that calls this would have it looked up from its own place)
 }
 // from the card one may go on at once: if the next song is not there yet, one waits for it at the lake
