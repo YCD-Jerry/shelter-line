@@ -58,7 +58,8 @@ const BEAMS = { ...light.spring[0], exposure: 1.0, con: 1.3, fog: [300, 1500], l
 const ROSE = { ...light.gold[0], con: 1.2, sun: { colour: 0xffb49a, k: 4.6, line: 0, x: 18, z: 26, y: 17 }, sky: 0xa4a4e0, ground: 0x8a6478, hemi: 0.75, air: 0xb898b8, exposure: 1.12, bloom: 0.5, sat: 1.2, fog: [90, 640], film: { ...light.twilight[0].film, column: 0, zen: 0x5a74a8, mid: 0x8088b4, hor: 0xb49ab4, lit: 0xffd0c0, sh: 0x78789c, sunC: 0xffb0a0, sunE: 0.3, cum: 0.3, high: 0.4, star: 0, disc: 0, flare: 0.4 } }, ROSEF = { ...light.twilight[1], rim: [1, 0.66, 0.7], rimK: 0.6 };
 const BLUE = { ...light.noon[0], exposure: 1.08, sat: 1.16, fog: [200, 1100], sun: { colour: 0xfff4dc, k: 4.4, x: -16, z: 10, y: 24 }, film: { ...light.noon[0].film, zen: 0x0f5cb8, mid: 0x3a92e0, hor: 0xa8dcf4, cum: 0.7, high: 0.42, deck: 0, flare: 0.2 } };
 
-const HIGHNOON = { ...light.noon[0], sun: { ...light.noon[0].sun, x: 0, z: -32, y: 25 }, exposure: 1.08, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1c5cb0, mid: 0x5a9cd8, hor: 0xd0e8f4, cum: 0.45, high: 0.75, deck: 0.35 } };
+// his roof in the forenoon, and the flight: the sun low on our left, a little behind us, so that every house has a bright side and a blue one; one great cloud over the middle of the town, else clear blue
+const FORENOON = { ...light.noon[0], con: 1.22, sun: { colour: 0xffeacb, k: 5.2, line: 3.4, x: 13.5, z: -29, y: 18.5 }, sky: 0xa8c4f0, ground: 0x8a9484, hemi: 0.86, exposure: 1.06, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1a58b0, mid: 0x5298da, hor: 0xcfe6f4, sh: 0x86a8d8, cum: 0.55, heapAt: 0.275, heapWide: 2, high: 0.22, deck: 0 } };
 const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, PINK = { ...VOID, film: { ...VOID.film, zen: 0xffffff, mid: 0xfffafe, hor: 0xf8dcf8 } };
 
 // ---- after the song, one floor to the door: her evening, the night, the sun coming up behind the paper
@@ -84,7 +85,7 @@ export const PLACES = [
   { id: 'mist', from: 109.6, early: 1, *build(W) { yield* mist(W, 109.6, 113.6); }, frontColour: 0xffd0d8, keys: [[109.6, ROSE, ROSEF]] },
   { id: 'sky', from: 113.6, early: 1, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7 }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
   { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { seed: 8 }); }, frontColour: 0xffffff, keys: [[118.9, VOID, VOIDF]] },
-  { id: 'flight', from: 130.7, early: 1, *build(W) { who.leaving(W); yield* flight(W, 130.7, 144); }, frontColour: 0xffffff, keys: [[130.7, HIGHNOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
+  { id: 'flight', from: 130.7, early: 1, *build(W) { yield* flight(W, 130.7, 144, { who: who.leaving }); }, frontColour: 0xffffff, keys: [[130.7, FORENOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
   { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.yard]] },
   { id: 'meadow', from: 149.6, early: 1, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },

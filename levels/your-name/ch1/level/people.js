@@ -99,7 +99,7 @@ export function apart(W, from, to) {
   cord(W, A, C, { from, to: HERS, sag: (b) => 1.8 * (1 - tight(b)), loop: (b) => (1.5 + 0.2 * Math.sin(b)) * (1 - tight(b)), wave: (b) => tight(b) ? 0.10 : 0.4, width: 0.13 });
   cord(W, A, C, { from: ABOVE, to: OVER, sag: () => 0, wave: () => 0.03, width: 0.10 });
 }
-// on his balcony, looking over the city to where he will fly
-export const leaving = (W) => only(W, put(W, him('uniform', 'back'), { b: 132.8, x: 0.70, foot: 0.98, tall: { b: 131.8, x: 0.30, foot: 0.72 } }), 128, 135.4);
+// on the roof of his house, looking over the city to where he will fly
+export const leaving = (W) => only(W, put(W, him('uniform', 'back'), { b: 131, x: 0.69, foot: 0.775, tall: { b: 131.8, x: 0.30, foot: 0.72 } }), 128, 135.4);
 // before the door, before it slides open
 export const door = (W) => put(W, her('winter', 'back'), { b: 203, x: 0.76, foot: 0.90, tall: { x: 0.70 } });

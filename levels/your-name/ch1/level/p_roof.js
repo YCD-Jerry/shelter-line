@@ -73,13 +73,3 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   for (const q of corners(B0 + 0.1, B1)) { W.onTap(q.beat, () => lit.go(q)); }
   yield; return { at, edges: R.edges };
 }
-
-// his balcony by day (p_flight.js): the same roof small, its railing painted brown; open(x, z): where the rail has a gap
-export function* balcony(W, b0, b1, { open = () => false } = {}) {
-  const R = steppedRoof(b0, b1, { room: 4.0, cell: 6 }), C = R.cell, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  const g = new THREE.InstancedMesh(once('roofcell', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), groundMat(ROOF, { colour: 0xb8b4b0, name: 'balcony' }), R.cells.length); R.cells.forEach(([x, z], i) => g.setMatrixAt(i, m.makeScale(C, 1, C).setPosition(x, 0, z))); g.receiveShadow = true; g.name = 'balcony'; g.computeBoundingSphere(); W.add(g);
-  const w = new THREE.InstancedMesh(once('roofwall', () => new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0)), new THREE.MeshStandardMaterial({ color: 0xc8c4be, roughness: 0.9 }), R.edges.length); R.edges.forEach((e, i) => w.setMatrixAt(i, m.compose(new THREE.Vector3(e.x, 0, e.z), q.setFromAxisAngle(up, e.ry), new THREE.Vector3(C, 80, 1)))); w.name = 'house below'; w.computeBoundingSphere(); W.add(w);
-  const rail = once('brownrail', () => { const k = new Kit(3), H = 2.1, c = 0x6a3a30; k.add(box(C, 0.14, 0.18, 0.02), c, METAL, 0, H, 0); k.add(box(C, 0.08, 0.08, 0.01), c, METAL, 0, 0.36, 0); for (let i = 0; i < 15; i++) k.add(box(0.07, H - 0.3, 0.07, 0.005), c, METAL, (i + 0.5) / 15 * C - C / 2, (H + 0.36) / 2, 0); for (const x of [-C / 2, 0, C / 2]) k.add(box(0.15, H, 0.15, 0.01), c, METAL, x, H / 2, 0); const o = craft(k.geo(0)); o.name = 'railing'; return o; });
-  const E = R.edges.filter(e => ![-0.5, -0.25, 0, 0.25, 0.5].some(t => open(e.x + Math.cos(e.ry) * C * t, e.z - Math.sin(e.ry) * C * t))); for (const o of W.many(rail, E.map(e => [e.x, 0, e.z, e.ry]))) o.userData.hard = { name: 'the railing', y: 1 };
-  const green = []; for (const e of E) if ((e.x * 7 + e.z * 3) % 5 < 2) green.push([e.x - Math.sin(e.ry) * 0.8, 0, e.z - Math.cos(e.ry) * 0.8, e.ry, 0.4]); W.many(M.makeBush({ seed: 3 }), green); yield;
-}
