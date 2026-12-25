@@ -22,7 +22,8 @@ export const T = { OPEN: -20, LESSON: -20, OUTSIDE: 0, FIRST: 15.5, CITY: 32, BA
   // a whole day in a few seconds, the camera does not stir
   LAKED: 319.7, CITYD: 327.7, ROOF: 335.5,
   // the last refrain, the last day: evening comes to both of them, and it is the same sky
-  DUSKI: 343.6, DUSKT: 352.4, SKY: 410.4, STOP: 427, END: 429 };
+  // (his city and her lane in turn, a sung line each, and every time the evening has gone on a little)
+  DUSKI: 343.6, DUSKT: 352.4, HALLWAY: 359.2, TRACKS: 367.6, HOMEWARD: 375.2, NIGHTT: 382.8, NIGHTI: 392.2, LATET: 401.2, SKY: 410.4, STOP: 427, END: 429 };
 
 // the day over the tracks of Shinjuku, from the hour before sunrise to late at night
 export const CITYDAY = [T.CITYD + 0.8, T.ROOF - 0.8];
@@ -32,10 +33,10 @@ export const HALT = 416, LENS = 16.6;
 
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
-  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
+  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT, T.HALLWAY, T.TRACKS, T.HOMEWARD, T.NIGHTT, T.NIGHTI, T.LATET] },
   // chapter 1's last camera, before the same shut door
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
-  still: [{ from: T.CITYD, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
+  still: [{ from: T.CITYD + 2.5, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 4.6, out: 2.2, ...DAYVIEW },
     // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
     { from: HALT + 0.4, beat: HALT, to: 450, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
     { from: 425, beat: HALT, to: 450, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
@@ -51,7 +52,7 @@ const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine
 // evening in the valley: the head up a little, so that the pass and the sun over it stand in the picture; and the second pair of a day, the same shot with more sky, since the light is in it
 const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
 // low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
-const GATEUP = { turn: -4, tall: -4, sky: 0.71, line: 0.885, tallSky: 0.68, tallLine: 0.82, far: 1.0, tallFar: 1.0, fov: 18 }, LAKESIDE = { turn: -62, tall: -50, sky: 0.36, line: 0.76, tallSky: 0.42, tallLine: 0.70, far: 1.9, tallFar: 1.7, tallSide: -5, fov: 4 };
+const GATEUP = { turn: -4, tall: -4, sky: 0.71, line: 0.885, tallSky: 0.68, tallLine: 0.82, far: 1.0, tallFar: 1.0, fov: 18 }, LAKESIDE = { turn: -36, tall: -30, sky: 0.36, line: 0.76, tallSky: 0.42, tallLine: 0.70, far: 1.9, tallFar: 1.7, tallSide: -5, fov: 4 };
 // up the red gully, a little from the right, the crowns over us; then the head goes back, to the top of the fall, and on the bridge we look round at it
 const GULLY = { turn: -6, tall: -6, sky: 0.36, tallSky: 0.32, line: 0.76, far: 1.15, fov: 10 }, FALL = { turn: -14, tall: -27, sky: 0.46, tallSky: 0.36, line: 0.80, far: 1.2, fov: 14 }, FOOT = { ...FALL, turn: -34, tall: -50, far: 1.1 };
 // low between the old stems, so that they go up out of the picture; to the oldest one, back to the way, and slowly round to the rope between the last two
@@ -83,9 +84,10 @@ export const VIEWS = [
   { b: 273, ...GLASS, ease: 3 }, { b: 278.6, ...GLASS }, { b: 281.8, ...GATEUP, ease: 3.2 }, { b: 286.6, ...GATEUP },
   { b: 289.6, ...GLASS, ease: 3.4 }, { b: 302.6, ...GLASS },
   { b: 305.6, ...SCHOOL, ease: 3.4 }, { b: 317.2, ...SCHOOL },
-  { b: 321.4, ...LAKESIDE, ease: 4.2 }, { b: 323.6, ...LAKESIDE }, { b: 327.2, ...DAY, ease: 3.6 }, { b: 334.6, ...DAY },
+  { b: 321.8, ...LAKESIDE, ease: 4.6 }, { b: 325.6, ...LAKESIDE }, { b: 330.2, ...DAY, ease: 4.6 }, { b: 334.6, ...DAY },      // (it rests while evening falls, and only then turns back)
   { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
-  { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...DUSK, ease: 3 }, { b: 409, ...DUSK },
+  { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...DUSK, ease: 3 }, { b: 366.4, ...DUSK },
+  { b: 370, ...PAIR, ease: 4.4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...NIGHT, ease: 4.4 }, { b: 409, ...NIGHT },
   // the last tap is at 412.75; from there on LEVEL.still
   { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];
