@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { Figure, head, SLOT, KIT } from 'places/folkbody.js';
 import { WEAR, figure } from 'places/folkwear.js';
 import { rig, MOVES, joined, passing, under } from 'places/folkrig.js';
-import { paint, NOW, HUES } from 'places/folkpaint.js';
+import { paint, NOW, HUES, HANG0, AIR } from 'places/folkpaint.js';
 import { moved } from 'places/folk.js';
 import { SKY } from 'engine/skies.js';
+import { LOOK } from 'engine/look.js';
 
 const { PI, sin, cos, abs, hypot, floor, min, max } = Math, RAD = PI / 180;
 // (some ways of moving are only made when somebody needs them: 'walk hand L 1.16', 'talk under B')
@@ -27,9 +28,11 @@ window.look = (list, { cols = 7, w = 270, h = 440, sun = [-50, 40], bg = '#a9c3d
     for (const [c, x, y, z, ...at] of SETS.find(([k]) => k.test(o.move))?.[1] || []) { const m = thing(new THREE.BoxGeometry(x, y, z), c); m.position.set(...at); m.castShadow = true; }
     // umbrella=navy,A,2: its colour (HUES), how he holds it (under in folkrig.js), how much snow lies on it (0..3).  walk_hand_L_1.16: together with somebody, as joined() in folkrig.js has it
     const U = (o.kits || []).find(k => /^umbrella/.test(k)), [hue = 'navy', hold = 'A', snow = 0] = (U?.split('=')[1] || '').split(',').filter(Boolean), roof = U ? { hue: Object.keys(HUES).indexOf(hue), hold, snow: +snow } : null; made(o.move);
+    // the wind (engine/look.js): how strong, where to (degrees from his front), at which second. A strip: the same one, so many seconds later from cell to cell
+    LOOK.uLkWindK.value = o.wind?.[0] || 0; LOOK.uLkWind.value.set(sin((o.wind?.[1] ?? 180) * RAD), cos((o.wind?.[1] ?? 180) * RAD)); LOOK.uLkT.value = (o.wind?.[2] || 0) + (o.later || 0);
     const F = figure(o.who), kits = [...(o.kits || []).filter(k => k !== U).map(k => KIT[k]), ...(U ? [KIT.umbrella, hue === 'clear' ? KIT.film : KIT.canopy] : [])], name = moved({ who: o.who, move: o.move, kits, roof }), mv = F.R.move(name), mat = paint(F.R), C = F.cut([1 + (o.cut || 0), ...kits.filter(k => !(U && k === KIT.film))]), L = C.lods[o.lod || 0], rgb = (c) => new THREE.Color(c).toArray();
     // (his own phase, so that he is at the moment asked for: at = 0..1 of one round)
-    const ph = ((((o.at || 0) + 0.01 / mv.n - NOW.value / mv.secs) % 1 + 1) % 1) / 7.3, on = [1 + (o.cut || 0), ...kits].reduce((a, k) => a + (1 << (k - 1)), 0);
+    const ph = ((((o.later !== undefined ? o.later / mv.secs : o.at || 0) + 0.01 / mv.n - NOW.value / mv.secs) % 1 + 1) % 1) / 7.3, on = [1 + (o.cut || 0), ...kits].reduce((a, k) => a + (1 << (k - 1)), 0);
     const inst = { iA: [...rgb(o.a || '#6f8fb8'), o.print || 0], iB: [...rgb(o.b || '#c98a3a'), 0], iH: [...rgb(o.hair || '#241c1c'), ph], iK: [(o.face ?? 4) + (roof ? 512 * roof.hue + 8192 * roof.snow : 0), o.leather ?? (/^gym/.test(o.who) ? 3 : 0), on, o.look || 0], iM: [mv.row, mv.n, 1 / mv.secs, new THREE.Color(o.trim || '#26304a').getHex()] };
     const V = U && hue === 'clear' ? F.cut([KIT.film], false) : null;
     for (const [normal, m, [from, count], index] of [[F.at.normal, mat.skin, L.skin, C.skin], [F.line, mat.edge, L.line, C.line], ...(V ? [[F.at.normal, mat.film, V.lods[1].skin, V.skin]] : [])]) { if (!count) continue; const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); g.setAttribute('normal', normal); g.setIndex(index); g.setDrawRange(from, count); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(inst[k]), 4)); const x = new THREE.InstancedMesh(g, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); x.frustumCulled = false; if (m === mat.skin) { x.castShadow = true; x.customDepthMaterial = mat.depth; } s.add(x); }
@@ -50,6 +53,12 @@ function build(who, lod) {
   const f = { b, n, of, pieces, T: own.filter(t => of[t[0]] >= 0 && !t.some(i => b.A[i * 4 + 2] === 0)), H: own.filter(t => of[t[0]] < 0), slot: (t) => b.A[t[0] * 4] }; BUILT.set(who + lod, f); return f;      // (what is folded in at a hem is left out)
 }
 function pose({ b, n }, M) { const O = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const [x, y, z] = [b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]]; for (let k = 0; k < 4; k++) { const w = b.W[i * 4 + k] / 255; if (!w) continue; const o = b.B[i * 4 + k] * 12; for (let c = 0; c < 3; c++) O[i * 3 + c] += w * (M[o + c * 4] * x + M[o + c * 4 + 1] * y + M[o + c * 4 + 2] * z + M[o + c * 4 + 3]); } } return O; }
+// the wind in it, as the card has it (folkpaint.js, fkBlow): g how strong, to: degrees from his front
+function blown({ b, n }, M, O, g, to) {
+  const d = [sin(to * RAD), 0, cos(to * RAD)]; for (let i = 0; i < n; i++) { let h = 0; const m = new Float32Array(12); for (let k = 0; k < 4; k++) { const w = b.W[i * 4 + k] / 255; if (!w) continue; const j = b.B[i * 4 + k], q = j - HANG0; for (let c = 0; c < 12; c++) m[c] += w * M[j * 12 + c]; if (q >= 0) h += w * (q < 36 ? (0.10 + 0.45 * (q % 3)) * (q < 24 ? AIR.hem : 1) : (0.25 + 0.55 * (q % 2)) * (q > 39 && q < 44 ? AIR.bag : 1)); } if (h < 0.02) continue;
+    const x = b.P[i * 3], z = b.P[i * 3 + 2] + 0.011, l = hypot(x, z) || 1, o = [0, 1, 2].map(r => (m[r * 4] * x + m[r * 4 + 2] * z) / l), k = AIR.reach * h * g, a = d.map(v => v * k), in_ = min(0, a[0] * o[0] + a[1] * o[1] + a[2] * o[2]) * 0.9; for (let r = 0; r < 3; r++) O[i * 3 + r] += a[r] - o[r] * in_; }
+  return O;
+}
 const flat = (P, t) => { const [A, B, C] = t.map(i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]), u = B.map((v, k) => v - A[k]), v = C.map((c, k) => c - A[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = hypot(...n) || 1; return { A, u, v, n: n.map(x => x / l), area: l / 2, c: A.map((a, k) => a + (u[k] + v[k]) / 3) }; };
 // how far along the line o + t d it goes through the triangle
 const through = ({ A, u, v }, o, d) => { const p = [d[1] * v[2] - d[2] * v[1], d[2] * v[0] - d[0] * v[2], d[0] * v[1] - d[1] * v[0]], det = u[0] * p[0] + u[1] * p[1] + u[2] * p[2]; if (abs(det) < 1e-12) return null; const t = o.map((x, k) => x - A[k]), a = (t[0] * p[0] + t[1] * p[1] + t[2] * p[2]) / det; if (a < -1e-6 || a > 1 + 1e-6) return null; const q = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], b = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det; return b < -1e-6 || a + b > 1 + 1e-6 ? null : (v[0] * q[0] + v[1] * q[1] + v[2] * q[2]) / det; };
@@ -73,10 +82,18 @@ function covered(f) {
   const v = shown([...f.T, ...f.H], (t, i) => [i + 1 & 255, i + 1 >> 8 & 255, i + 1 >> 16]); v.put(f.b.P); for (const el of [-20, 12, 45]) { const px = eightSides(v.s, el === 12 ? 0 : 22, () => el); for (let i = 0; i < px.length; i += 4) { const n = px[i] + (px[i + 1] << 8) + (px[i + 2] << 16); if (n && n <= D.length) D[n - 1] = 0; } }
   return f.hidden = D;
 }
-window.seen = (who, move, lod = 0, times = 4) => {
+// wind: [how strong a gust, degrees, ...]: also in a wind to all these sides (one of them at each of the times)
+window.seen = (who, move, lod = 0, times = 4, wind = null) => {
   const f = build(who, lod), D = covered(f), g = rig(WEAR[who].size), { n } = g.work(made(move)), out = new Map(), v = f.view ||= shown([...f.T, ...f.H], (t, i) => [f.of[t[0]] + 1, D[i] ? 255 : 0, max(0, min(255, (f.b.P[t[0] * 3 + 1] + f.b.P[t[1] * 3 + 1] + f.b.P[t[2] * 3 + 1]) / 6 * 255))]);
-  for (let q = 0; q < times; q++) { const row = floor((q + 0.5) * n / times), C = new Map(); v.put(pose(f, g.at(move, row))); const px = eightSides(v.s, 0, (v) => v % 2 ? 38 : 12);
+  for (let q = 0; q < times; q++) { const row = floor((q + 0.5) * n / times), C = new Map(); const M = g.at(move, row), P = pose(f, M); v.put(wind ? blown(f, M, P, wind[0], wind[1 + q % (wind.length - 1)]) : P); const px = eightSides(v.s, 0, (v) => v % 2 ? 38 : 12);
     for (let i = 0; i < px.length; i += 4) { if (px[i + 1] < 128 || !px[i]) continue; const k = (px[i] - 1) * 8 + floor(i / 4 % (VW * 8) / VW), c = C.get(k) || [0, 0]; c[0]++; c[1] += px[i + 2] / 255 * 2; C.set(k, c); }
     for (const [k, [m, y]] of C) { const p = f.pieces[k >> 3], key = `${p.by}:${NAME[f.b.A[p.from * 4]]}`, was = out.get(key); if (!was || m * CM2 > was.cm2) out.set(key, { piece: key, cm2: +(m * CM2).toFixed(1), row, side: (k & 7) * 45, y: +(y / m).toFixed(2) }); } }
   return [...out.values()].filter(o => o.cm2 >= 0.5).sort((a, b) => b.cm2 - a.cm2);
+};
+// where a simpler shape shows skin in the middle of cloth, and the finest does not: a corner of an arm that comes through its sleeve
+window.bare = (who, move, lod, times = 4) => {
+  const [F, f] = [0, lod].map(l => { const f = build(who, l); f.plain ||= shown([...f.T, ...f.H], (t, i) => [i >= f.T.length ? 200 : f.slot(t) === SLOT.skin ? 100 : 255, 0, max(0, min(255, (f.b.P[t[0] * 3 + 1] + f.b.P[t[1] * 3 + 1] + f.b.P[t[2] * 3 + 1]) / 6 * 255))]); return f; }), g = rig(WEAR[who].size), { n } = g.work(made(move)), out = new Map(), w = VW * 8, near = [-2, -1, 0, 1, 2];
+  for (let q = 0; q < times; q++) { const row = floor((q + 0.5) * n / times), M = g.at(move, row), up = (v) => v % 2 ? 38 : 12; F.plain.put(pose(F, M)); const A = eightSides(F.plain.s, 0, up).slice(); f.plain.put(pose(f, M)); const B = eightSides(f.plain.s, 0, up);
+    for (let y = 2; y < VH - 2; y++) for (let x = 2; x < w - 2; x++) { const i = (y * w + x) * 4; if (B[i] !== 100 || !near.every(a => near.every(b => A[i + (a * w + b) * 4] === 255))) continue; const k = floor(x / VW), c = out.get(k) || { cm2: 0, row, side: k * 45, y: 0, n: 0 }; if (c.row !== row) { if (c.cm2 > 2) continue; Object.assign(c, { cm2: 0, row, y: 0, n: 0 }); } c.cm2 += CM2; c.n++; c.y += B[i + 2] / 255 * 2; out.set(k, c); } }
+  return [...out.values()].filter(o => o.cm2 >= 1.5).sort((a, b) => b.cm2 - a.cm2).map(o => ({ piece: 'bare', cm2: +o.cm2.toFixed(1), row: o.row, side: o.side, y: +(o.y / o.n).toFixed(2) }));
 };

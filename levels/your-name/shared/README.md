@@ -43,7 +43,7 @@ way(W, 42, 74, { kind: 'light', edge: 0x33407e });     // edge 路的两边各�
 - 硬的东西用 `W.group` 放，或者 `W.add(…, { solid: true })`，离路至少 1.9 米。什么算硬的，看 `PLAN.md` 第二节的表。
 - 演的时候会变的数放进 `held({})`，动画用 `tween`，不用 `setTimeout`，不然复活时回不去。
 - 自己另开一个 `Scene` 画小图的（灯、窗、倒影），里面的东西要在搭关卡时就造好，不要等到第一次画才造。复活是退回搭好那一刻，后来才造的退不回去：2026-12-24 就因为这个，摔过一次以后有灯的地方全是一片白。
-- **屋里的太阳**：每扇窗写 `W.window(x, z, ry, { width, height: 上沿离地多高, sill })`，光就从那扇窗进来，不要在地上贴假光斑。外面是露天的车厢、广场上的大厅，再写 `W.roof(x, z, ry, { width, depth })`：只有屋顶下面归窗管，外面照常晒太阳。车厢会动的写 `of: 矩阵`，暂时不在的写 `when: () => false`。
+- **屋里的太阳**：每扇窗写 `W.window(x, z, ry, { width, height: 上沿离地多高, sill })`，光就从那扇窗进来，不要在地上贴假光斑。外面是露天的车厢、广场上的大厅，再写 `W.roof(x, z, ry, { width, depth })`：只有屋顶下面归窗管，外面照常晒太阳。车厢会动的写 `of: 矩阵`，暂时不在的写 `when: () => false`。磨亮的地板（`reflects`）要在墙边断开，不然天花板的灯会映到屋外的地上。
 - **不归任何一段、前沿不切的东西**（扫过镜头的柱子、横进来的电车）：`W.root.add(物体)`，在 `W.before((renderer, camera) => …)` 里跟着镜头放。换景可以藏在它后面：例子是 `ch4/level/packed.js` 的 `entry`。
 - **放大到像房子一样大的人**（`taki`、`mitsuha`、`person`，比平时大四倍以上）前沿不切，不然会看进他的头里：前沿碰到他，他整个人就走，完全扫过去以后才来。自动的，不用再按拍子藏（`engine/world.js` 的 `uncut`）。
 
@@ -199,15 +199,16 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `name`（默认四谷），`shut`（从第几拍起每点一下关一扇门），`goes`（第几拍开走），`seed` | 早高峰的四谷站：站台在旧护城河的沟里，两边石墙、草坡、树，红条的地铁从桥上过。右边停着橙条电车，每点一下开一扇门、挤出两个人，然后一扇一扇关上、开走。站台顺着整段折线放，路再折也在站台里。配 `keys: [[B0, ...PLATFORM]]`（同一个文件），机位 `shot('side', { sky: 0.38, line: 0.76, tall: 0 })`。`lay(B0, B1)` 给出站台的坐标 |
-| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
+| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`bright`（路自己发的光：车厢的阴影里 0.4 左右，黄色才是黄的），`shafts`（早晨从窗里斜进来的光束，0.1；太阳要低，17 到 20 度），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
 | `models/railcar.js` | `flank()` 近看的一侧，`stopped(n)` 停着的一列、每扇门单独开（`{ entry: true }` 只要一张脸，给镜头从门里走进去用），`aboard()` 窗里坐着站着的人（画的），`rowCar(0 \| 1 \| 2)` 加 `rowMat()` 远处的整节车（250 到 500 面，中间、带受电弓、车头） | 银色通勤电车的外形，真实米数，放大 1.8 倍用 |
 | `models/ceiling.js`、`models/onplatform.js` | `ceilingGeo overGeo lowGeo foldsGeo endGeo`；`new Stand(种子)`，往上放 `post vending bins notices hang clock name bench mark`，`eave(n)` 头顶的站台棚 | 车厢天花板那一套（灯、风口、扶手、吊着的广告、门上的显示屏、车头的长窗）；站台上的东西（售货机、告示板、挂牌、紧急按钮、长椅）。店和牌子都是编的，没有铁路公司的标志 |
+| `models/shop.js` | `new Goods(种子)`，往上放 `shop(b)` `stall(b)`，最后 `b.mesh(L, 名字)`；`KEEPER` 是店员站的地方 | 大厅里的小售货亭（饮料柜、报纸、杂志、饭团）和旁边的花摊，单位是真实的米，摆的时候放大 1.8 倍。店名、报刊、饮料都是编的，印的东西在 `places/tex/src/kiosk.cjs` 里画。摆法照 `ch4/level/concourse.js` |
 | `models/platform.js` | `canopy board nameSign seats bin kiosk stationHouse platformMat` | 站台上的东西：顶棚、电子屏、站名牌、椅子、垃圾桶、小卖部、带钟的站房；`platformMat` 是画着黄线、排队线和顶棚影子的地面 |
 | `indoor.js` `indoor` | `at ry wall`（窗在哪面墙）`pane`（窗洞）`sky k amb`，`lamps`（每盏灯是一个光锥）`boards`（挡在灯旁边的板），`rows`（一排同样的灯：`at` 第一盏、`step` 到下一盏、`n` 至少 2），`share: [天光, 太阳]`（这个地方自己的光有几成照到屋里的东西，默认都是 1） | 屋里的光：离窗越远越暗的天光、台灯、桌面上窗的倒影。`L.lit(材质)`、`L.mesh(kit.geo())` 让东西站进这种光里；人和线只认这个地方自己的光，不认屋里的灯：全靠灯照的大厅，把 `keys` 的光调到人好看，再用 `share` 让墙和东西少吃一点。摆完以后 `yield* L.settle(桌面, 东西)` 算出每件东西的软影子（地板也行，`rays: [14, 3]`）。`beams: { panes, colour, k, far }` 让空气里看得见斜光（每帧 `L.sun(LOOK.uLkSunD.value)`），`L.glass(几何)` 是窗玻璃，`L.dust(W, …)` 是光里的灰尘。太阳另由 `W.window` 照进来：`paint` 自己画窗格，小房间再给 `mid: [x, z], wide: 20`，影子边缘才清楚 |
 | `models/study.js` | `new Desk(种子)`，往上放 `books pile mug penCup armLamp cardModel fileBox roundClock laptop phone potPlant roll can …`，最后 `d.mesh(L)` | 桌上的东西，单位是分米。书名和印的字都是编的；用法照 `ch4/level/flat.js` |
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
 | `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数），`after`（放学以后：桌面收干净，椅子推进去，只剩她的书包），`lake`（湖在哪一边，弧度），`trees: false`（窗前不要树），`mood`（换一个钟点的光） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
-| `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed`，`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
+| `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed: [x, z, 转角]`（床在哪，单位分米；别放在线头要走的那一侧，被子有 1.5 米高，会挡路），`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
 | `daybreak.js` `daybreak` `daybreakLight` | `b`（线停下的那一拍，等于 `chart.json` 的 `stop_beat`），`ahead`（门在前面几米，5），`dawn: [起, 止]`（太阳从哪一拍升到哪一拍，不写就是已经升起），`k`（12），`seen` | 第一首歌的最后一幕：三叶家一楼关着的四扇纸门，天亮了，门缝里一线光落在榻榻米上，枝上两只麻雀。门横在线的正前方，线停在门缝前。配 `keys: [[起, ...daybreakLight(ry, 0)], [止, ...daybreakLight(ry, 1)]]`，`ry` 是线走的方向。例子：`ch1/level/places.js` 的 `wake` |
 | `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`），布料是 `herroom.js` 的 `bedding(名字)`；`lowTable(d, { c, leg })` 可以换木头的颜色 |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
@@ -329,6 +330,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 树、灌木、草丛和花不会被切成两半，前沿到了树根才整棵换（`engine/look.js` 的 `PLANT`，按材质的名字认）。自己做的新植物，材质名照 `models/leaves.js` 的样子以 ` spray`、` stand`、` tuft`、` bark` 结尾就行。
 - `东西.userData.entire = true`：这一件不切开，前沿碰到它就整件消失或出现，例如台灯，不然灯罩会悬在天上。
 - `W.whole(东西, …)`：远处的楼群、屋顶下面的城、整片地面，不让前沿切开，换景一开始就整个在那里，藏在旧场景后面。写在 `W.add` 后面。
+- **从城里换到乡下，永远 `inward: true`**（先来远山，近处最后换）；从乡下换到城里永远不写它（先来近处的街）。反过来，高楼就会立在老房子后面，看着像没做完（Jerry 2026-12-25）。`gone: 0.6`：前沿走到六成，旧地方剩下的远山一下收掉，不留一条悬在半空。
 - 地方那一行：`rush: 2.4` 前沿一下子冲到天边（默认 5，越小越快）；`light: 0.5` 天光在前半段就换好，免得夜景先被照成白天；`light: [0.55, 1]` 反过来，天光留到后半段才换，免得黑夜里的山林先被下一条街的灯照得翠绿；`back: 78` 前沿从身后多远的地方开始（默认 45 米）。镜头停着不动、线自己跑远的那几段（`LEVEL.still`），`back` 要盖过镜头脚下，新地方也要一直铺到镜头脚下，屋顶用 `schoolroof` 的 `before`。
 - 换景那一刻镜头正好会穿过的东西就别放，例如小镇的大鸟居：`town`、`lakeside` 写 `torii: false`。
 
@@ -391,7 +393,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 ```
 
 - **大小不用管：** 所有人都是自己身高的 1.8 倍（`size.js` 的 `LIFE`，和主角同一个数），上下差 5%。名单第五项不再起作用。人旁边的东西也按这个数：车、自动售货机、站牌、护栏、桌椅都照真的尺寸做，再乘 `LIFE`，不然人就显得矮（“路人显得像小学生一样高”）。`?show=size` 把它们和人并排放着看。
-- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。换粗细的那一下，旧的一点点淡出、新的一点点淡入（0.35 秒），看不出来；同一个人很少再换回去（一段里至多四五个）。
+- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细（走出画面的马上让出名额；屏幕的点越密，要占更多的点才算大），越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。换粗细的那一下，旧的一点点淡出、新的一点点淡入（0.35 秒），看不出来；同一个人很少再换回去（一段里至多四五个）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。花桶车、摊位、柱子也算，凡是名字带 `flower`、`grass`、`glow` 的才当作可以踩过去。站的地方正好在东西里面、旁边又没有空位的人，就不出现。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图；画面里有没有人卡在东西里：`node tools/stuck.cjs --ch ch4 --from 48 --to 72 --url 网址 --out 前缀`（一群人、单独放的人、跑步的主角都查；有人在跑就加 `--step 0.25`）；有没有人挡住下一个拐角：`node tools/hidden.cjs --ch ch4 --from 48 --to 72 --url 网址`，再加 `--portrait` 查一遍竖屏。
 - **不挡路，不挡人：** 世界建好以后，谁会在点之前的 1.3 秒里把那个拐角挡住 0.3 秒以上，谁就不出现；主角要跑过的地方也不会站着人，只要主角身上写了 `userData.where(拍) => { x, z }`（不在时给 `null`）。镜头改了也不用再管。坐在会开的车里的那群人写 `aboard: true`，这条就不管他们。
@@ -424,6 +426,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
   指定一个人写在第六项：`umbrella: 'red'`（颜色名在 `folkpaint.js` 的 `HUES`）或 `umbrella: false`；两个人同撑一把：`{ who: 'coatM', pose: 'walk', how: 'share', umbrella: 'red', with: { who: 'coatF' } }`。返回的那一份要交给 `inTheWet(W, [...])`，湿地面里才有他们的倒影。
 - **别站进别人身体里：** 自己挑地方摆人的时候，`whoIsThere(W)` 给出已经有人的位置 `[[x, z], ...]`（祭典的路上 `town()` 已经放了一批）。
 - **手机屏幕自己会亮：** 白天是一块浅色，天一黑就亮起来；举过头顶拍的时候，屏幕上是夜空。
+- **风不用管：** 头发、裙摆、宽袖子和围巾跟着这一处的风动，和树、草、花瓣是同一阵（`look.js` 每种光里的 `wind`：白天 1，室内和静的夜里 0，只剩一点点动静）。风只把衣服从身上掀开，不往身体里压。
 - **单独站着的人**（`pose`，不写就自己选）：`stand` · `easy` 重心放在一条腿上 · `front`、`hands` 一只手搭着另一只，放在身前 · `back` 手背在身后 · `folded` 抱着手臂 · `akimbo` 叉腰 · `inPockets` 两手插兜 · `listen` 听人说话 · `heed` 听人说话，一只手插兜 · `laugh` 笑，手挡在嘴前 · `bent` 腰有点弯的老人 · `glance` 听见有人来，从左肩回头看（`acts(W, 她, [[拍, 'toGlance']])` 从 `hands` 转过去）。
 - **车里：** `sit`（多半看手机，有人手放腿上）、`rest` 手放腿上看着前面、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
 - **教室里：** 学生 `{ who: 'summerSchoolF' | 'summerSchoolM', pose: 'write' }` 低头写字，`chin` 左手托腮看左边（`chinR` 看右边），`attend` 直着听课。那一点是脚，朝 +z；椅面中心在脚后 0.25 米，桌子中心在脚前 0.28 米、桌面高 0.70 米，本子中心在脚前 0.25 米。老师 `person({ who: 'teacher', pose: 'board' })` 右手写黑板、左手拿书，黑板面在她脚前 0.50 米；`acts(W, 老师, [[12, 'toClass'], [20, 'toBoard']])` 让她在第 12 拍迈步转过来讲课，第 20 拍转回去，摔倒、拖进度条以后也对。都是真人的米，再乘 1.8；照抄 `bench/level/people.js`。
@@ -434,7 +437,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **边跑边传球：** `goes(W, person({ who: 'gymF', pose: passing('L', 0) }), (拍) => [x, z, 朝向, 跑了多远, 动作名], 所有会用到的动作名)`，返回 `(拍) => [x, y, z]`，就是球在他手里的位置。动作是 `passing('L', 0..6)`（`folkrig.js`；L 是同伴在左边，0 等球，3 拿着，6 刚传出去），用 `grasped(-1..1)` 挑最近的一个；脚步按跑了多远来，不会打滑。球的半径是 `BALL × LIFE`。例子：`ch2/level/gym.js`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
-- **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
+- **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，还有远处简单的那几档里戳出来的胳膊和腿（`bare`），`--than` 和改之前的比，`--wind` 放在大风里量；`look --wind 1.6,90 --strip 0.3` 看同一个人在风里的一串动作；`near` 把一章里离镜头最近的人剪出来看。
 - 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkroad.js` 顺着线的路走的人 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkrain.js` 伞 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）

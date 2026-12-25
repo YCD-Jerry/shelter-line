@@ -3,7 +3,7 @@
 // lie the sheets he keeps drawing and cannot explain. Every tap draws one: always the same place, a round lake, a gate, a
 // school on a hill, and somebody with a red cord in her hair. Everything is pencil grey, only the red is a colour.
 import * as THREE from 'three';
-import { Kit, craftMat, mesh, box, rbox, rboxLite, held, tween, once, rng, glow, METAL, WOOD, PAINT as FLAT } from 'models/core.js';
+import { Kit, craftMat, mesh, box, rbox, rboxLite, held, tween, once, rng, glow, METAL, WOOD, PAPER, PAINT as FLAT } from 'models/core.js';
 import { Desk, Pics, armLamp, books, calendar, can, cardModel, fileBox, lying, mug, netChair, notes, penCup, phone, pile, potPlant, roll, roundClock, rubber, ruler, sharpener, speaker, triangle } from 'models/study.js';
 import { groundMat } from 'engine/ground.js';
 import { corners, PI } from 'places/land.js';
@@ -52,7 +52,7 @@ export function* flat(W, B0, B1, { seed = 6 } = {}) {
     W.onTap(q.beat, () => { const a = p.k.value, b = step >= p.steps ? 1 : step / p.steps; tween(0.9, (t) => { p.k.value = a + (b - a) * (1 - (1 - t) ** 3); }); }); }); yield;
   // ---- what stands on it. x runs along the wall to the right, z into the room, in decimetres; the way keeps 1.92 m clear of everything
   const shades = [], stand = (name, u, s, a, f, { y = 0, solid = false, seed = 1 } = {}) => { const d = new Desk(seed), extra = f(d), o = d.mesh(L, name); if (extra?.isObject3D) o.add(extra); o.scale.setScalar(DM); put(o, u, s, y, PI / 2 + a, { solid }); if (y === 0) { const c = Math.cos(a), n = Math.sin(a); for (const b of d.box) if (b.y < 0.3) shades.push({ u: u - DM * (b.x * c + b.z * n), s: s - DM * (b.z * c - b.x * n), a: -(a + b.a), w: b.w * DM, d: b.d * DM, h: b.h * DM, y: b.y * DM }); } return o; };
-  for (const _ of things(W, G, stand)) yield; pictures(G, put, L); curtains(W, G, set); yield;
+  for (const _ of things(W, G, stand)) yield; pictures(G, put, L); taped(G, put, L); curtains(W, G, set); yield;
   yield* L.settle({ u0: -24, u1: END, s0: -EDGE, s1: WALL }, shades);
   motes(W, { colour: 0xffeccc, seed: 4, size: 0.06, op: 0.6, drift: [0.1, 0.05, 0.05] }); return { at, len, WALL, BACK: WALL, RY, END, FLOOR, L };
 }
@@ -83,9 +83,17 @@ function* things(W, { L, WALL, WIN, HUT, END, SIDE, FLOOR }, stand) {
 // what he has pinned up: the towers of the city in the bare piece of wall between the lamp and the window, more of them behind him
 function pictures({ WALL, WIN, SIDE }, put, L) {
   const p = new Pics(1024, 716), sh = new Pics(128, 128), k = new Kit(51), r = rng(12), M = new THREE.Matrix4(), S = new THREE.Matrix4(), one = (x, y, w, rect, side = 0) => { const h = w * rect[3] / rect[2], a = (r() - 0.5) * 0.05, c = 0.25 + 0.55 * r(), d = r() < 0.5 ? 1 : -1, bend = (u, v) => 0.05 + c * Math.max(0, v - 0.55 + 0.35 * d * (u - 0.5)) ** 2 * 3 + 0.05 * Math.sin(u * PI); M.makeRotationZ(a).setPosition(x, y, 0.06 + side); p.add(M, w, h, rect, { nu: 8, nv: 8, bend }); S.makeRotationZ(a).setPosition(x + 0.28, y - 0.34, 0.03); sh.add(S, w + 1.1, h + 1.1, [0, 0, 128, 128]); k.add(new THREE.CylinderGeometry(0.17, 0.12, 0.3, 12).rotateX(PI / 2), 0xdfe3e6, METAL, x - Math.sin(a) * h * 0.46, y + Math.cos(a) * h * 0.46, 0.25); };
-  const u0 = (WIN[0] + 24) / 2; for (const [u, y, w, q] of [[-13.2, 24.6, 6.3, TOWER(0)], [-5.6, 25.4, 6.1, TOWER(1)], [5.6, 24.8, 12.4, VIEW(0)], [-9.6, 13.6, 12.6, VIEW(1)], [1.4, 14.4, 6.2, TOWER(2)], [9.4, 13.4, 6.4, TOWER(3)]]) one(-(u0 + u), y, w, q);
+  const u0 = (WIN[0] + 24) / 2; for (const [u, y, w, q] of [[-13.2, 24.6, 6.3, TOWER(0)], [-5.6, 25.4, 6.1, TOWER(1)], [5.6, 24.8, 12.4, VIEW(0)], [-9.6, 13.6, 12.6, VIEW(1)], [1.4, 14.4, 6.2, TOWER(2)], [9.4, 13.4, 6.4, TOWER(3)], [-20.5 - u0, 12.6, 12.0, VIEW(1)], [-33.5 - u0, 13.8, 6.2, TOWER(1)], [-19.6 - u0, 23.2, 6.0, TOWER(0)], [-27.6 - u0, 24.0, 6.2, TOWER(3)]]) one(-(u0 + u), y, w, q);      // (the last four: to the right of the shelf)
   const m = new THREE.MeshStandardMaterial({ map: PINNED, roughness: 0.95, side: THREE.DoubleSide }), soft = new THREE.MeshBasicMaterial({ color: 0x141a26, transparent: true, opacity: 0.34, depthWrite: false, alphaMap: once('a soft edge', () => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.filter = 'blur(6px)'; g.fillStyle = '#fff'; g.fillRect(12, 12, 104, 104); return new THREE.CanvasTexture(c); }) });
   const o = new THREE.Mesh(p.geo(), L.lit(m)), b = new THREE.Mesh(sh.geo(), soft), q = L.mesh(k.geo(0), false), g = new THREE.Group(); o.name = b.name = 'his pictures on the wall'; q.name = 'pins'; b.renderOrder = 0.05; g.add(o, b, q); put(g, 0, WALL, 0, PI / 2);
+}
+// On the side of the shelf, the first thing the song shows: the place he can't get out of his head, sheet over sheet, held by strips of tape. s: how far off the wall, y: how high
+function taped({ WALL, HUT }, put, L) {
+  const g = new THREE.Group(), k = new Kit(57), r = rng(41), u = HUT[0] - 0.47; g.name = 'taped to the shelf';
+  [[LAKE, 4.15, 9.7, 5.7, 0.045], [GATE, 5.35, 5.35, 5.0, -0.07], [GIRL, 2.55, 6.15, 3.9, 0.10], [TOWN, 3.35, 13.9, 5.2, -0.05], [ROAD, 6.05, 1.95, 4.2, 0.06], [FIELD, 2.2, 2.35, 4.0, -0.04]].forEach(([n, s, y, w, a], i) => { const h = w * 0.7, q = new THREE.PlaneGeometry(w, h, 6, 6), p = q.attributes.position, c = 0.10 + 0.16 * r(), d = r() < 0.5 ? 1 : -1; for (let j = 0; j < p.count; j++) p.setZ(j, 0.02 * i + c * Math.max(0, -p.getY(j) / h + 0.3 * d * p.getX(j) / w - 0.18) ** 2 * 3); q.computeVertexNormals();
+    const m = new THREE.MeshStandardMaterial({ map: SHEETS[n], roughness: 0.95, side: THREE.DoubleSide }), o = new THREE.Mesh(q, L.lit(m)); o.position.set(WALL - s, y, 0); o.rotation.z = a; o.receiveShadow = true; o.name = 'a sheet on the shelf'; g.add(o);
+    for (const e of i % 3 ? [0] : [-1, 1]) { const x = e * w * 0.42, yy = h * 0.5; k.add(box(1.25, 0.42, 0.012, 0.004), [0xe8d9a6, 0x8fb0c4, 0xd98a7c][(i + (e > 0 ? 1 : 0)) % 3], PAPER, WALL - s + x * Math.cos(a) - yy * Math.sin(a), y + x * Math.sin(a) + yy * Math.cos(a), 0.02 * i + 0.035, { rz: a + (r() - 0.5) * 0.35 + e * -0.5, v: 0.05 }); } });
+  const t = L.mesh(k.geo(0), false); t.name = 'tape'; g.add(t); g.position.y = 0; const o = new THREE.Group(); o.add(g); g.position.x = -WALL; put(o, u, WALL, 0, PI);
 }
 // the curtain rail, the light curtain that lets the morning through, and the heavy one drawn to the sides
 function curtains(W, { L, WALL, WIN, FLOOR }, set) {
@@ -114,8 +122,8 @@ function shell(W, { F, L, WALL, WIN, END, SIDE }, set) {
   for (const e of [-1, 1]) { const x = e * w / 4 * 0.98, z = e > 0 ? -2.0 : -3.0, sw = w / 2 + 0.6; for (const q of [-1, 1]) g.add(box(1.5, h - 2, 0.8, 0.08), AL2, METAL, x + q * (sw / 2 - 0.75), ym, z); for (const y of [WIN[2] + 1.8, WIN[3] - 1.6]) g.add(box(sw, y < ym ? 1.9 : 1.4, 0.8, 0.08), AL2, METAL, x, y, z); }
   g.add(rbox(0.7, 2.4, 0.6, 0.15), 0x2f3236, METAL, 0.9, ym - 1, -1.4); { const b = new Kit(36); b.add(rbox((w + 3) / DM, 0.27, 1.53, 0.04), 0xcdb48c, WOOD); const o = L.mesh(b.geo(0), false); o.scale.setScalar(DM); o.name = 'the sill'; set(o, um, WALL - 0.3, WIN[2] - 0.35); } o = L.mesh(g.geo(0), false); o.name = 'the window'; set(o, um, WALL);
   // the end of the room, the floor, the ceiling
-  const e = new Kit(33); e.add(new THREE.PlaneGeometry(120, CEIL - FLOOR, 20, 10), cream, FLAT, 0, (CEIL + FLOOR) / 2, 0, { v: 0, tint: (x, y) => 0.86 + 0.14 * Math.min(1, (60 - x) / 16) }); o = L.mesh(e.geo(0), false); o.name = 'end wall'; F.put(o, SIDE, WALL - 60, 0, PI);
-  const f = mesh(new THREE.PlaneGeometry(120, SIDE - RIGHT).rotateX(-PI / 2), L.lit(groundMat(TOP, { colour: 0xb7936e, name: 'his floor' })), 0, 0, 0, false); f.receiveShadow = true; f.name = 'floor'; F.put(f, (SIDE + RIGHT) / 2, WALL - 60, FLOOR); const c = new Kit(34); c.add(new THREE.PlaneGeometry(120, SIDE - RIGHT, 8, 8).rotateX(PI / 2), 0xd4cfc6, FLAT); o = L.mesh(c.geo(0), false); o.name = 'ceiling'; F.put(o, (SIDE + RIGHT) / 2, WALL - 60, CEIL);
+  const e = new Kit(33); e.add(new THREE.PlaneGeometry(230, CEIL - FLOOR, 38, 10), cream, FLAT, -55, (CEIL + FLOOR) / 2, 0, { v: 0, tint: (x, y) => 0.86 + 0.14 * Math.min(1, Math.max(0, 115 - x) / 16) }); o = L.mesh(e.geo(0), false); o.name = 'end wall'; F.put(o, SIDE, WALL - 60, 0, PI);
+  const f = mesh(new THREE.PlaneGeometry(230, SIDE - RIGHT).rotateX(-PI / 2), L.lit(groundMat(TOP, { colour: 0xb7936e, name: 'his floor' })), 0, 0, 0, false); f.receiveShadow = true; f.name = 'floor'; F.put(f, (SIDE + RIGHT) / 2, WALL - 115, FLOOR); const c = new Kit(34); c.add(new THREE.PlaneGeometry(230, SIDE - RIGHT, 14, 8).rotateX(PI / 2), 0xd4cfc6, FLAT); o = L.mesh(c.geo(0), false); o.name = 'ceiling'; F.put(o, (SIDE + RIGHT) / 2, WALL - 115, CEIL);
 }
 // ---------------------------------------------------------------- Tokyo in the first light, from the sixth floor. It goes along with the camera, so it lies as far off as a city does
 function* outside(W, { F, WALL, WIN }, seed) {
