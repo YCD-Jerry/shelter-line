@@ -45,7 +45,7 @@ const litBark = () => once('bark before the light', () => { const a = barkMat('s
 // how far the way itself goes to one side of its middle line round beat b: s -1 to the left, 1 to the right
 const swings = (L) => (b, s, over = 1.4) => { let m = 0; for (let i = -8; i <= 8; i++) { const p = posAt(b + i / 8 * over), q = L.loc(p.x, p.z); m = max(m, s * q.r); } return m; };
 // where a point lies by the way, as L.loc, but the middle line goes on straight past both ends
-const beside = (L, b0, b1) => { const ends = [[L.mid(b0 - 13), -1], [L.mid(b1 + 13), 1]]; return (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; }; };
+const sideOf = (L, b0, b1) => { const ends = [[L.mid(b0 - 13), -1], [L.mid(b1 + 13), 1]]; return (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; }; };
 // may something tall stand there? As W.clear, but what stands beyond the last beat is gone before the camera comes there: for that only the pictures up to then count
 const seenOver = (W, L, b1) => (x, z, { hw, H, y }) => { if (L.loc(x, z).b < b1 + 1.6) return W.clear(x, z, { hw, H, y }); for (const tall of [false, true]) for (let b = b1 - 14; b <= b1 + 1; b += 1) { const p = poseAt(focusAt(b, tall), 0, b, tall).p; if (hypot(x - p[0], z - p[2]) < hw + 8) return false; for (let a = 0; a < 4; a++) { const q = posAt(min(b + a, b1 + 1.5)), dx = q.x - p[0], dz = q.z - p[2], l = dx * dx + dz * dz, t = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / l), h = p[1] * (1 - t); if (hypot(p[0] + dx * t - x, p[2] + dz * t - z) < hw + 0.5 && h > y && h < y + H) return false; } } return true; };
 
@@ -55,7 +55,7 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
   // From there at(f, q): f metres on, q to the right as we look; on(t, u): t metres along that piece, u to the right of it
   const cs = corners(b1 - 9, b1 + 5), [c0, c1] = cs.slice(1).map((c, i) => [cs[i].beat, c.beat, c.dir]).filter(([a, b, d]) => d === 'A' && (a + b) / 2 < b1 - 0.5).sort((p, q) => q[1] - q[0] - p[1] + p[0])[0] || [b1 - 3.4, b1 - 0.6], bF = (c0 + c1) / 2;
   const O = { ...posAt(bF), dx: L.mid(bF).dx, dz: L.mid(bF).dz }, at = (f, q) => [O.x + O.dx * f - O.dz * q, O.z + O.dz * f + O.dx * q], on = (t, u) => [O.x + t, O.z + u], in0 = (x, z) => { const a = x - O.x, c = z - O.z; return [a * O.dx + c * O.dz, c * O.dx - a * O.dz]; };
-  const reach = swings(L), side = beside(L, b0, b1);
+  const reach = swings(L), side = sideOf(L, b0, b1);
 
   // ---- the wall at the head of the gully: it stands across our view, the water comes down where it bends, and it goes on beside the way
   const line = [at(-46, -52), at(-34, -43), at(-20, -34), at(-3, -29), at(3, -22), at(8.5, -15.5)], beside = []; for (let b = bF + 3.2; b < b1 + 13; b += 1.5) { const q = L.bank(b, -(reach(b, -1) + 9.5 + 26 * smooth((b - b1 - 1) / 11))); beside.push([q.x, q.z]); }
@@ -243,7 +243,7 @@ const stepStone = (i) => once('stepping stone' + i, () => {
 const stepMat = () => once('stepping stones', () => { const m = rockFinish(new THREE.MeshStandardMaterial({ color: 0xd4cec0, vertexColors: true, roughness: 0.90, emissive: 0x6a675c, emissiveIntensity: 0.12 }), { dust: 0x8c9068, dustK: 0.30, crack: 0x4c4840, bump: 1.0, size: 1.5, joints: 0 }); m.name = 'stepping stones'; return m; });
 
 export function* leaf(W, b0, b1, { seed = 3 } = {}) {
-  const r = rng(seed * 31 + 8), L = midline(b0, b1, { w: 5 }), M0 = L.mid((b0 + b1) / 2), len = (b1 - b0) * MPB * S2, side = beside(L, b0, b1), reach = swings(L), clear = seenOver(W, L, b1);
+  const r = rng(seed * 31 + 8), L = midline(b0, b1, { w: 5 }), M0 = L.mid((b0 + b1) / 2), len = (b1 - b0) * MPB * S2, side = sideOf(L, b0, b1), reach = swings(L), clear = seenOver(W, L, b1);
   // ---- the pond: from behind the first beat to the far shore, where the way goes up out of it, and a little island to the right of the way. land(x, z): metres on land (+) or out on the water (-)
   const tab = (f) => { const T = []; for (let b = b0 - 14; b <= b1 + 14; b += 0.5) T.push(f(b)); return (b) => { const t = clamp((b - b0 + 14) / 0.5, 0, T.length - 1.001), i = floor(t); return lerp(T[i], T[i + 1], t - i); }; };
   const lo = tab(b => reach(b, -1, 2) + 10 + 6 * wave(b * 6, 1, 0.11, seed)), hi = tab(b => reach(b, 1, 2) + 16 + 13 * wave(b * 6, 7, 0.09, seed)), bE = b1 - 1.05, bI = lerp(b0, b1, 0.58), I0 = L.bank(bI, reach(bI, 1) + 9);
