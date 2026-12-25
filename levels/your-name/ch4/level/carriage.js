@@ -25,13 +25,13 @@ export const CROWD = [{ ...RIDE[0], exposure: 1.02, con: 1.24, sat: 0.92, sun: {
 
 // x: the middle of their pane, top and foot: its upper and lower edge     back: whoever is seen from behind: x, the top of the head, where 1.7 m further down lies, how far from the lens, turned by
 const SHOT = { wide: { x: 0.415, top: -0.012, foot: 0.562, back: { x: 0.905, head: 0.17, foot: 1.95, far: 7.5, turn: 0.50 } }, tall: { x: 0.37, top: 0.065, foot: 0.525, back: { x: 1.07, head: 0.41, foot: 1.42, far: 12, turn: 0.45 } } };
-const RIGHT = 9.4, DOOR = 2, LEAF = 1, PANE = [0.64, 1.79], DOWN = 3.95, YELLOW = 0xe9bd16, ORANGE = 0xec7a1c, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+const RIGHT = 9.4, DOOR = 2, LEAF = 1, PANE = [0.64, 1.79], DOWN = 4.4, YELLOW = 0xe9bd16, ORANGE = 0xec7a1c, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 export function* carriage(W, build, { look = null, swap = null } = {}) {
   const T = yield* build; if (!look) return T; const [a, b] = look;
   // ours: down into the floor, and up again. (They go out of sight when they are down, and what cannot be seen nobody runs into: solids.js)
-  const low = (t) => sm((t - a + 1.6) / 1.7) * (1 - sm((t - b) / 1.5)), walls = T.ours.map((o) => [o, o.position.y]);
-  W.each((t) => { const k = low(t); for (const [o, y] of walls) { o.position.y = y - DOWN * k; o.userData.off = k > 0.985; o.visible = !o.userData.off; } for (const o of T.hers) { o.userData.off = t > a + 0.7; o.visible = !o.userData.off; } });
+  const low = (t) => sm((t - a + 1.6) / 1.7) * (1 - sm((t - b) / 1.5)), walls = T.ours.map((o) => [o, o.position.y]), gone = (o) => { o.userData.off = true; o.visible = false; };      // (cars.js says before this what is there at all)
+  W.each((t) => { const k = low(t); for (const [o, y] of walls) { o.position.y = y - DOWN * k - (o.userData.off ? 60 : 0); if (k > 0.985) gone(o); } if (t > a + 0.7) T.hers.forEach(gone); });
   // the small train we have seen so far ends where the big side begins: what lies behind its front edge, as the camera sees it, is cut off
   const EDGE = new THREE.Plane(new THREE.Vector3(1, 0, 0), 1e9); for (const o of T.hers) { let p = o; while (p && !W.clips.has(p)) p = p.parent; p ||= o; if (!(p.userData.clip ||= []).includes(EDGE)) p.userData.clip = [...p.userData.clip, EDGE]; W.clips.add(p); }
   // the camera of a beat: a ray through a point of the picture, and where it meets the side of the other train
