@@ -171,7 +171,7 @@ function speckRow(p, R, D, i) {
 // (folkpaint.js: FADE), and he does not go to and fro (rank). A mesh can throw the shadow of
 // a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
 //   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
-const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SWEEP = 4, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
 const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
   onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall), over = (least, l) => q * (u.now <= l ? KEEP : 1) >= least; was = g.drawRange; u.now = over(NEAR, 0) && !DOTS.low ? 0 : over(LINED, 1) ? 1 : over(MIDDLE, 2) ? 2 : 3; g.drawRange = u.line && u.now > 1 ? NONE : range(u.lods[[0, 1, 1, 2][u.now]]); }
@@ -229,22 +229,23 @@ function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, b = W.st.beat, now = W.st.t; LAG.value = behind(W, b); TICK.value = now % ROUND;
   // (after a fall, or a leap in the song, everybody is at once what he is)
   if (now < S.clock || now > S.clock + 0.6) { S.turn++; S.busy = 0; st.x = 1e9; } S.clock = now; const t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0, haze = W.scene.fog ? W.scene.fog.far : 1e9; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
-  let there = 7; for (const C of S.crowds) there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0;
-  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && haze <= st.fog * 1.03 && !(S.busy && now > S.busy) && !(S.turns && now > S.last + 0.08)) return;
+  // (while one place gives way to the next: how far its front has come. It takes people away, or brings them, by itself, in the shader; but whoever is behind it by more than a few steps need not be drawn)
+  let there = 7, swept = false; for (const C of S.crowds) { there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0; if (!C.away) (C.all[0].material.clippingPlanes || []).forEach((q, i) => { if (abs(q.constant - (C.front[i] ?? 1e12)) > SWEEP) swept = true; }); }
+  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && !swept && haze <= st.fog * 1.03 && !(S.busy && now > S.busy) && !(S.turns && now > S.last + 0.08)) return;
   Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there, fog: haze }); S.last = now; S.busy = 0; DOTS.n = SCREEN.value = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = haze * 1.03 + 4, head = W.seat || c, beat = secAt(b + 0.5) - secAt(b - 0.5);
   // how many metres beside the picture: below 0 it is in it
   const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
   LIST.length = 0;
   for (const C of S.crowds) {
-    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue;
+    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue; const cuts = C.all[0].material.clippingPlanes || []; C.front = cuts.map(q => q.constant);
     const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
-    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z;
-      const dx = x - c.x, dy = p.y + at.y + o.y + p.tall / 2 - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade) C.now[1].push(told(p, p.n)); continue; }
+    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z, y = p.y + at.y + o.y + p.tall / 2; p.cut = cuts.some(q => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -SWEEP - 2.5);
+      const dx = x - c.x, dy = y - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade && !p.cut) C.now[1].push(told(p, p.n)); continue; }
       p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far; LIST.push(p); } }
   rank(S);
   for (const p of LIST) {
-    const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
+    if (p.cut) continue; const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
     if (p.how) put(l, p.how); else if (a < 0) put(l, -1); else if (SHAPE[a] === SHAPE[l]) put(1, l === 1 ? 2 : 3); else { put(l, 0); put(a, 1); }
     if (wet && l < 4 && p.far < 48) G[4].push(told(p, p.i));
     // (the plastic of a clear umbrella is the same at every level but the last)
@@ -274,7 +275,7 @@ const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; ret
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
 function build(W, P, plain, up, shift, when, over) {
-  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, now: [[], []], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
   const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, cap, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
   // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
