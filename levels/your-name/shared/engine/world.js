@@ -185,7 +185,8 @@ export class World {
       const [t, f] = this.reach(F, beat);
       F.pNew.constant = f * F.way; F.pOld.constant = -f * F.way; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
-    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
+    // (where he is now: what isn't drawn has no fresh matrix, and he would stay away for a second after being put somewhere else)
+    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { o.updateWorldMatrix(true, false); const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
     const w = now.F.way, back = now.F.q.back ?? BACK, s0 = w < 0 ? -now.F.s0 - OUT - haste(now.F.q, 1 - now.t) : now.F.s0 - back + haste(now.F.q, now.t);

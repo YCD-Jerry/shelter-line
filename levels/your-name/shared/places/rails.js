@@ -78,7 +78,8 @@ export function gantries(W, L, { c0 = 84, c1 = 440, step = 34, time: { night = 0
 // ---------------------------------------------------------------- lights far off
 export class Glows {
   constructor(W, n) { this.n = 0; const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); q.setIndex([0, 1, 2, 0, 2, 3]); this.P = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.C = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); q.setAttribute('iP', this.P); q.setAttribute('iC', this.C); q.instanceCount = n;
-    const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `#include <common>
+    // (light is added and hides nothing: with additive blending each of them would write down its whole square as hiding the sky, and in a wet road it would stand as a black bar)
+    const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
       attribute vec4 iP; attribute vec3 iC; varying vec2 vQ; varying vec3 vC;
       void main() { vQ = position.xy; vC = iC; vec4 mvPosition = modelViewMatrix * vec4(iP.xyz, 1.0);
