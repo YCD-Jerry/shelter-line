@@ -46,10 +46,11 @@ export const VIEWS = [
   { b: 322, ease: 9, sky: 0.42, turn: 16, far: 1.7, line: 0.8, fov: 10, tallSky: 0.36, tallFar: 1.35 },                          // over the roofs: one light after another
   { b: 337, ease: 8, sky: 0.46, turn: -5, far: 1.0, line: 0.86, fov: 8, tallSky: 0.42, tallLine: 0.82 },                         // the steep end of it: the hall stands over the last roofs
   { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // into the dark town
-  { b: 376, ease: 7, ...shot('above', { turn: -14, tilt: 22, far: 1.4 }) },                        // the empty lane: lanterns on the ground
-  { b: 386, ease: 8, ...shot('follow', { turn: -22, sky: 0.42, far: 1.1 }) },                                               // and she runs along it
-  { b: 397, ease: 8, sky: 0.36, turn: 28, tall: 26, tallSky: 0.36, far: 2.5, tallFar: 2.1, line: 0.86, tallLine: 0.8, fov: 12 },          // from high up the slope: the whole round lake, the town, and her small light in it
-  { b: 412, ease: 7, sky: 0.42, turn: 8, far: 1.75, line: 0.8, fov: 8, tallSky: 0.4, tallFar: 1.6, tallLine: 0.78 },       // the long way up to the town hall, at its end the one lit house: from high up, and from here on lower and closer with every phrase
+  { b: 375, ease: 8, sky: 0.46, turn: -24, far: 0.7, line: 0.86, fov: 10, tall: -14, tallSky: 0.42, tallFar: 0.95, tallLine: 0.82 },        // the empty lane, by the rail: the lamps still burn close by, and nobody stands under them
+  { b: 386, ease: 9, sky: 0.44, turn: 12, far: 0.8, line: 0.84, fov: 8, tall: 8, tallSky: 0.42, tallFar: 0.98, tallLine: 0.8 },             // she runs along the other side, under the comet
+  { b: 398, ease: 9, sky: 0.3, turn: 2, far: 2.2, line: 0.84, fov: 10, tall: 2, tallSky: 0.32, tallFar: 1.9, tallLine: 0.8 },               // up over the roofs: all of the lane, down to its end
+  { b: 407, ease: 7, sky: 0.33, turn: 13, far: 2.4, line: 0.84, fov: 11, tall: 10, tallSky: 0.34, tallFar: 2.0, tallLine: 0.8 },            // still further up: her small light in all that dark
+  { b: 412, ease: 5, sky: 0.42, turn: 8, far: 1.75, line: 0.8, fov: 8, tallSky: 0.4, tallFar: 1.6, tallLine: 0.78 },       // the long way up to the town hall, at its end the one lit house: from high up, and from here on lower and closer with every phrase
   { b: 425, ease: 9, sky: 0.46, turn: 15, far: 1.3, line: 0.82, fov: 6, tallSky: 0.42, tallFar: 1.3, tallLine: 0.78 },
   { b: 439, ease: 10, sky: 0.51, turn: 18, far: 1.0, line: 0.84, fov: 5, tallSky: 0.44, tallFar: 1.1, tallLine: 0.8 },       // between the walls
   { b: 454, ease: 11, sky: 0.56, turn: 38, far: 0.78, line: 0.8, fov: 0, tallSky: 0.48, tallFar: 0.95, tallLine: 0.82 },    // straight at the door: red light, and she before it
