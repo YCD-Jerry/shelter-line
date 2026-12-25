@@ -66,15 +66,20 @@ export const SKY_GLSL = /* glsl */`
 uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
+// What several of them ask is worked out once for a dot (skyCol), or when the first one asks. skCs: where the comet's head stands, as cosine and sine round us and up; skW: the way of the
+// look, round us (1: a third of the circle) and up (radians), and how long it is along the ground; skLw, skLo: the comet as a lamp for the clouds (skLamp)
+// skMi: this sky is seen in a mirror (water, a pane)
+vec4 skCs, skLw; vec3 skW; float skLo; bool skLs = false, skMi = false;
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
 // that widens slowly; blue threads stand off its upper edge like an aurora, a magenta band runs along under it, and behind the
 // head goes one thin straight line. The piece that breaks off is small and red and has a line of its own.
 void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open) {
-  float ca = cos(skCh.x), sa = sin(skCh.x), ce = cos(skCh.y), se = sin(skCh.y), h = dot(d, vec3(ca * ce, se, sa * ce)); if (h < 0.08) return;
+  float ca = skCs.x, sa = skCs.y, ce = skCs.z, se = skCs.w, h = dot(d, vec3(ca * ce, se, sa * ce)); if (h < 0.08) return;
   vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * length(skCd)), u = normalize(skCd), v = vec2(-u.y, u.x) * sign(u.x);
-  float px = 0.0007 / length(skCd), s = dot(q, u), w = dot(q, v), sp = max(s, 0.0), L = skCo.w, k = clamp(s / L, 0.0, 1.0), e = w + 0.30 * sp * sp / (1.0 + 0.5 * sp), A = abs(e), I = skCo.x;
-  float on = smoothstep(-0.0015, 0.0015, s), end = 1.0 - smoothstep(0.30, 1.0, k); vec3 a = vec3(0.0);
+  float px = 0.0007 / length(skCd), s = dot(q, u), w = dot(q, v), sp = max(s, 0.0), L = skCo.w, k = clamp(s / L, 0.0, 1.0), e = w + 0.30 * sp * sp / (1.0 + 0.5 * sp), A = abs(e), I = skCo.x; vec3 a = vec3(0.0);
+  if (s > -0.25 && s < L) {      // (before its head and behind the end of its tail there is nothing of it)
+  float on = smoothstep(-0.0015, 0.0015, s), end = 1.0 - smoothstep(0.30, 1.0, k);
   float flow = texture2D(skN, vec2(e / (0.05 + 0.40 * k) * 0.35 + 0.1, s * 0.10)).b;
   a += vec3(0.75, 1.15, 1.45) * exp(-A / max(px, 0.0011 + 0.011 * k)) * exp(-k * 3.0) * 2.0;
   a += vec3(0.05, 0.42, 1.25) * exp(-A * A / (0.000012 + 0.0060 * k * k)) * (0.35 + 1.3 * flow) * (1.0 - 0.5 * k) * 1.25;
@@ -88,7 +93,7 @@ void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open
   a *= on * end; a += vec3(0.015, 0.060, 0.15) * exp(-A / (0.03 + 0.26 * k)) * smoothstep(-0.05, 0.16, s) * end * 1.6;
   { vec2 u2 = vec2(0.955 * u.x - 0.296 * u.y * sign(u.x), 0.296 * u.x * sign(u.x) + 0.955 * u.y); float x = dot(q, u2), y = abs(dot(q, vec2(-u2.y, u2.x))); a += vec3(0.10, 0.45, 1.4) * step(0.0, x) * exp(-y / max(px, 0.0011)) * pow(1.0 - clamp(x / 0.15, 0.0, 1.0), 1.2) * 1.5; }
   a += vec3(0.8, 1.2, 1.5) * (exp(-length(q) / 0.0026) * 2.6 + exp(-length(q) / 0.010) * 0.22);
-  coL = vec3(0.10, 0.46, 0.72) * I * exp(-A / (0.05 + 0.30 * k)) * smoothstep(-0.25, 0.10, s) * end; open = 0.5 * I * on * exp(-A / (0.012 + 0.05 * k)) * end;
+  coL = vec3(0.10, 0.46, 0.72) * I * exp(-A / (0.05 + 0.30 * k)) * smoothstep(-0.25, 0.10, s) * end; open = 0.5 * I * on * exp(-A / (0.012 + 0.05 * k)) * end; }
   // the piece: it came out of the comet itself. Its tail is the comet's own as far back as where the two came apart (sb), and only
   // from there it leaves, slowly first, bending down to the piece: one line that forks, never two that cross
   if (skCo.y > 0.001 && skPc.w > 0.5) {
@@ -98,12 +103,12 @@ void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open
     float px0 = max(P.x, 0.0), sb = max(0.05 + 0.18 * skCo.y + 0.30 * skCo.z, P.x + 0.30 * max(0.0, -0.30 * px0 * px0 / (1.0 + 0.5 * px0) - P.y)), bb = 1.0 + 0.5 * sb; vec2 X = vec2(s, w) - P, c0 = vec2(sb, -0.30 * sb * sb / bb) - P, m = normalize(vec2(1.0, -0.30 * (2.0 * sb + 0.5 * sb * sb) / (bb * bb))); float l = max(length(c0), 1e-4); c0 /= l;
     float t = dot(X, c0) / l, tn = clamp((c0.x * m.y - c0.y * m.x) / max(dot(c0, m), 0.30), -1.3, 1.3), y = abs(dot(X, vec2(-c0.y, c0.x)) - l * tn * (t * t * t - t * t)) / sqrt(1.0 + tn * tn * (3.0 * t * t - 2.0 * t) * (3.0 * t * t - 2.0 * t)), f1 = 1.0 - clamp(t, 0.0, 1.0), r = length(X), wd = (0.0012 + 0.0016 * f1) * z;
     a += g * step(0.0, t) * (1.0 - smoothstep(0.72, 1.0, t)) * (mix(vec3(0.16, 0.42, 1.35), vec3(1.9, 0.52, 0.46), smoothstep(0.45, 1.0, f1)) * exp(-y / max(px, wd)) * 1.5 + vec3(1.0, 0.14, 0.10) * exp(-y / (0.0055 * z)) * f1 * f1 * f1 * 0.8);
-    float cr = texture2D(skN, X * 9.0 / z + 0.4).b; a += g * (vec3(2.4, 0.95, 0.70) * exp(-r / (0.0040 * z)) * (0.8 + 0.8 * cr) * 2.2 + vec3(0.85, 0.12, 0.09) * exp(-r / (0.015 * z)) * 0.6);
-    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = X - (c0 * (0.010 + 0.009 * n) + vec2(-c0.y, c0.x) * 0.004 * sin(n * 2.4 + 0.6)) * z; a += g * vec3(1.8, 0.42, 0.24) * exp(-length(f) / (0.0015 * z)) * 1.2; }
+    if (r < 0.20 * z) { float cr = texture2D(skN, X * 9.0 / z + 0.4).b; a += g * (vec3(2.4, 0.95, 0.70) * exp(-r / (0.0040 * z)) * (0.8 + 0.8 * cr) * 2.2 + vec3(0.85, 0.12, 0.09) * exp(-r / (0.015 * z)) * 0.6);
+    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = X - (c0 * (0.010 + 0.009 * n) + vec2(-c0.y, c0.x) * 0.004 * sin(n * 2.4 + 0.6)) * z; a += g * vec3(1.8, 0.42, 0.24) * exp(-length(f) / (0.0015 * z)) * 1.2; } }
   } else if (skCo.y > 0.001) { vec2 p = vec2(0.085 * skCo.y + 0.10 * skCo.z, -0.012 * skCo.y - 0.13 * skCo.z - 0.12 * skCo.z * skCo.z), o = q - p; float s1 = dot(p, u), sb = s1 + 0.04 + 0.16 * skCo.y + 0.34 * skCo.z, sq = max(s1, 0.0), drop = dot(p, v) + 0.30 * sq * sq / (1.0 + 0.5 * sq), z = clamp((s - s1) / (sb - s1), 0.0, 1.0), f1 = 1.0 - z, lean = 2.0 * drop * f1 / (sb - s1), y = abs(e - drop * f1 * f1) / sqrt(1.0 + lean * lean), g = min(1.0, skCo.y * 3.0);
     a += g * step(s1, s) * (1.0 - smoothstep(0.80, 1.0, z)) * (mix(vec3(1.7, 0.34, 0.45), vec3(0.16, 0.42, 1.35), smoothstep(0.0, 0.38, z)) * exp(-y / max(px, 0.0013 + 0.0022 * z)) * 1.4 + vec3(1.0, 0.12, 0.10) * exp(-y / 0.006) * f1 * f1 * f1 * 0.7);
-    float cr = texture2D(skN, o * 9.0 + 0.4).b; a += g * (vec3(2.0, 0.42, 0.30) * exp(-length(o * vec2(1.3, 0.9)) / 0.0050) * (0.7 + 0.9 * cr) * 1.9 + vec3(0.75, 0.08, 0.07) * exp(-length(o) / 0.013) * 0.5);
-    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = o - vec2(0.010 * sin(n * 2.4 + 0.6), 0.008 + 0.0065 * n) * (0.6 + 0.9 * skCo.z); a += g * vec3(1.8, 0.35, 0.22) * exp(-length(f) / 0.0016) * 1.3; } }
+    if (dot(o, o) < 0.04) { float cr = texture2D(skN, o * 9.0 + 0.4).b; a += g * (vec3(2.0, 0.42, 0.30) * exp(-length(o * vec2(1.3, 0.9)) / 0.0050) * (0.7 + 0.9 * cr) * 1.9 + vec3(0.75, 0.08, 0.07) * exp(-length(o) / 0.013) * 0.5);
+    for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = o - vec2(0.010 * sin(n * 2.4 + 0.6), 0.008 + 0.0065 * n) * (0.6 + 0.9 * skCo.z); a += g * vec3(1.8, 0.35, 0.22) * exp(-length(f) / 0.0016) * 1.3; } } }
   c += a * I;
 }
 // Stars as they are: a few bright ones, some more of a middling kind, and most so faint that one sees them only together. Each
@@ -135,7 +140,8 @@ vec3 skyCol(vec3 d, float sharp) {
   vec3 c = mix(low, skMid, k1); c *= 1.0 + warm * 4.0 * k1 * (1.0 - k1) * vec3(-0.02, 0.10, -0.04); c = mix(c, skZen, k2);
   float s2 = sun * sun, s8 = s2 * s2; s8 *= s8;
   c += skSunC * (0.09 * s2 * s2 + 0.16 * s8 * s8) * skAmt.w; if (d.y > skRf) return max(c, 0.0);
-  if (skAmt.z > 0.01 && sharp > 0.5) c += skStars(d, up);
+  if (skAmt.z > 0.01 && sharp > 0.5 && up > 0.02) c += skStars(d, up);
+  skLs = false; skMi = sharp < 0.5; if (skCo.x > 0.001) skCs = vec4(cos(skCh.x), sin(skCh.x), cos(skCh.y), sin(skCh.y)); if (skAmt.x > 0.01 || skDk > 0.01) skW = vec3(atan(d.z, d.x) * 0.4774648, asin(clamp(d.y, -1.0, 1.0)), max(length(d.xz), 1e-4));
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
   vec3 coL = vec3(0.0), tail = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); tail = max(c - c0, 0.0); }
   // a moon a few days old, as thin as it is by then: its lower right edge is lit, the rest of it gets a little light back from the earth. (gap: how near the moon or the comet is; high clouds are thin there)
