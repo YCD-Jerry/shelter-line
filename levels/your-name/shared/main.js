@@ -227,11 +227,11 @@ function aim(b, dt) {
 let actsAt = 0, actB = 0, over = false, seen = performance.now(), fpsN = 0, fpsT = 0, fps = 0; const sunV = new THREE.Vector3();
 const beatNow = (now) => { let b = music.beatAt(now) - music.latency * music.rate / SPB; if (ACTS && holdB === null && !checking && b > R.cp.b) { if (now !== actsAt) { actsAt = now; actB = acts.at(b, !!SET.auto); } return Math.max(R.cp.b, actB); } if (holdB !== null) { if (b < holdB) return holdB; holdB = null; } b = Math.max(R.cp.b, b); return holdAt !== null ? Math.min(b, holdAt) : b; };
 function draw(b, dt) {
-  bar.at(b); const L = world.look; L.instead = world.instead; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004;
+  bar.at(b); const L = world.look; L.instead = world.instead; L.vig = 0.24; L.fail = 0; L.grade = GRADE.k; L.gradeS = GRADE.shade; L.gradeL = GRADE.light; L.leak = GRADE.leak; L.leakC = GRADE.leakC; L.grain = 0.004; L.rush = rushAt(b);
   cam.updateMatrixWorld(); sunV.set(world.sunX, 34, world.sunZ).transformDirection(cam.matrixWorldInverse); const l = Math.hypot(sunV.x, sunV.y) || 1; L.leakD = _leak.set(sunV.x / l, sunV.y / l, world.st.t);      // (which side of the picture the sun is on)
   renderer.shadowMap.needsUpdate = culler.shadowNow = true; for (const f of world.pre) f(renderer, cam, scene); culler.lines = LOOKCFG.phone ? 0 : canvas.height; culler.begin(cam); try { post.render(scene, cam, L); } finally { culler.end(); }
 }
-const _leak = new THREE.Vector3();
+const _leak = new THREE.Vector3(), RUSH = LEVEL.rush || [], ease = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, rushAt = (b) => { let k = 0; for (const [a, z, s, up = 0.8, down = 0.8] of RUSH) k = Math.max(k, s * ease((b - a) / up) * ease((z - b) / down)); return k; };      // (LEVEL.rush: [[from beat, to beat, how much, how long it takes to come, to go]]: great speed, the sides drawn out)
 // was there anything to tap while the page was away? (a slow first picture, before the first tap of a song, stops nobody)
 const missed = (now) => { const b = beatNow(now) + 0.3; return b - R.beat > 8 || TAPS.some(t => t.beat > R.beat - 0.3 && t.beat < b); };
 // blind: everything goes on, but nothing is drawn (the check, between two pictures)
