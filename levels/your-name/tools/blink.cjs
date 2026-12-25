@@ -5,7 +5,7 @@
 // this way: the passengers of a train that was hidden, set visible again every fifth picture by the code that settles who is drawn how finely.)
 const path = require('path'), C = require(path.join(__dirname, '../../../skills/dancing-line-fan-level/scripts/common.cjs'));
 (async () => {
-  const f = C.flags(process.argv.slice(2), { url: 'http://localhost:8765/levels/your-name/', ch: 'ch4', short: '3', fps: '60' }), b = await C.launch(), t = f.from !== undefined ? +f.from : (require(path.join(__dirname, '..', f.ch, 'level/chart.json')).start ?? 0);
+  const f = C.flags(process.argv.slice(2), { url: 'http://localhost:8765/levels/your-name/', ch: 'ch4', short: '3', fps: '60' }), b = await C.launch(), t = f.from !== undefined ? +f.from : (require(path.join(__dirname, '..', f.ch, 'level/chart.json')).start_beat ?? 0);
   const { page, errors } = await C.openGame(b, `${f.url}${f.ch}/`, { mute: true, auto: true, fixed: true, from: C.fromBar(t), at: t, ...Object.fromEntries(new URLSearchParams(f.q || '')) }, { viewport: f.portrait ? C.size('390x844') : C.size('640x360'), clock: true });
   await C.advance(page, t); await page.evaluate(() => window.__review.hold(null));
   await page.evaluate((SHORT) => {
