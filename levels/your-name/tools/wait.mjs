@@ -7,5 +7,5 @@ function run(name,K,total,past,secs){T=0;const L=new Lake({getContext:()=>g,widt
  if(bad||most>1||!met||out.some(w=>/NaN|undefined|Infinity/.test(w)))process.exitCode=1;
  console.log(name,'| wrong',bad,'longest stand',most.toFixed(1)+'s','met after',(met-total).toFixed(1),'\n  ',out.join('  '))}
 const past=[0,2,4,6,8,10,12,14,16,18,20];
-run('known, true',t=>t,20,past,t=>20-t); run('known, no secs',t=>t,20,past); run('first time',t=>t<.2?t*3:.6+(t-.2)*.5,60,null,t=>12);
+run('known, true',t=>t,20,past,t=>20-t); run('known, no secs',t=>t,20,past); run('first time',t=>t<.2?t*3:.6+(t-.2)*.46,60,null,t=>12);
 run('known but 3x longer',t=>Math.floor(t*6)/6,60,past,t=>Math.max(1,20-t)); run('busy 15 s',t=>t<.3?t:t<.8?.3:t,30,past,t=>30-t); run('NaN secs',t=>t,20,past,()=>NaN);
