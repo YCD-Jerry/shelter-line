@@ -5,8 +5,9 @@
 //     lake   which side the water is on: 1 right, -1 left     wall   true: concrete, false: the slope with its trees
 //     town   the beat its lights go out (-1e9: dark already)  worn   [from, to]: beats in which the asphalt is cracked open
 //     more   [before, after]: so many beats further the road goes on at either end, for a camera that sees past them
+//     lane   she runs along there: so many metres to the side of the water nobody stands in her way
 //     folk   [from, to, way]: people stand along the road and look up toward `way` (radians from +x to +z), some of them hold up a phone
-import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast, MOSS, DARK } from './vista.js';
+import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast, clearPath, MOSS, DARK } from './vista.js';
 import { corners, CRAG } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
@@ -17,7 +18,7 @@ import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
 
-export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, seed = 6, wet = 0, more = [4, 7], colour = 0x59606c, at = null } = {}) {
+export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, lane = 0, seed = 6, wet = 0, more = [4, 7], colour = 0x59606c, at = null } = {}) {
   const LAKE = -9, FACE = 14.6, A = b0 - more[0], B = b1 + more[1];
   // the land: level under the road, down to the water at once, wooded hills on the far shore; on the near side up behind the wall
   const prof = (r, b, n, m) => { r *= s; if (r < 0) { const u = -r; return wall ? (u < FACE + 3.2 ? 0 : (6.4 + 1.6 * m) * smooth((u - FACE - 3.2) / 2.4) + 0.5 * Math.max(0, Math.min(u, 84) - FACE - 5) * (0.7 + 0.6 * n)) : (u < 19 ? 0 : 0.62 * Math.min(u - 19, 60) * smooth((u - 19) / 6) * (0.7 + 0.6 * n)); }
@@ -41,7 +42,9 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
   // people who have come out to look at it: along the rail and on the other side, in twos and threes, never in the way
   const off = (x, z) => { let d = 9; for (let i = 1; i < RAIL.length; i++) { const [a, b] = RAIL[i - 1], [c, e] = RAIL[i], l = Math.max(1e-6, (c - a) ** 2 + (e - b) ** 2), t = clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l); d = Math.min(d, Math.hypot(a + (c - a) * t - x, b + (e - b) * t - z)); } return d; };      // (nobody stands in the rail, and nobody behind it: `inside`)
   const inside = (x, z) => { const q = L.loc(x, z); if (q.r * s < 0) return true; let d = 1e9, k = 0; RAIL.forEach(([a, b], i) => { const e = Math.hypot(a - x, b - z); if (e < d) { d = e; k = i; } }); return L.loc(RAIL[k][0], RAIL[k][1]).r * s > q.r * s; };
-  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const a = q.r + 0.5 * r(), p = [0, 0.3, -0.3, 0.6, -0.6, 0.9].map(d => L.bank(b + 0.21 * i, e * (a + d))).find(p => off(p.x, p.z) > 0.7 && inside(p.x, p.z) && W.gap(p.x, p.z) > 2.5); if (p && W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.7, H: 3.1 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
+  // (and nobody where she will run: lane, so many metres to the side of the water)
+  const run = lane && clearPath(W, L, b0, b1 + 4, { want: () => s * lane, wide: 0.76 }), path = []; if (run) for (let b = b0; b < b1 + 4; b += 0.1) path.push(L.bank(b, run(b))); const past = (x, z) => path.every(q => Math.hypot(q.x - x, q.z - z) > 1.7);
+  if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const a = q.r + 0.5 * r(), p = [0, 0.3, -0.3, 0.6, -0.6, 0.9].map(d => L.bank(b + 0.21 * i, e * (a + d))).find(p => off(p.x, p.z) > 0.7 && inside(p.x, p.z) && past(p.x, p.z) && W.gap(p.x, p.z) > 2.5); if (p && W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.7, H: 3.1 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
     crowd(W, list, { seed: 5, wear: 'festival', fine: 30, do: ['photo', 'sky', 'photo', 'point', 'sky', 'sky', 'photo'], up: { way: folk[2] } }); posts(W, list); } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] });
   for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => air.burst(p.x, 0.5, p.z, 10)); }
