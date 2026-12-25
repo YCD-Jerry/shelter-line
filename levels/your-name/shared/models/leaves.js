@@ -264,7 +264,7 @@ export class Wood {
 // drawn only while the camera is between so many metres from its crown (metres of the tree itself: a bigger one is seen from further off); its shadow always, and with less. ball: measured from there, not from its own
 const BALL = new THREE.Sphere(), NONE = { start: 0, count: 0 };
 export function onlyFrom(o, a, b, ball = null) {
-  let was = null; o.onBeforeRender = function (r, s, cam, g) { BALL.copy(ball || (this.isInstancedMesh ? this.boundingSphere : g.boundingSphere)).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); if (d < a || d >= b) { was = g.drawRange; g.drawRange = NONE; } }; o.onAfterRender = (r, s, c, g) => { if (was) { g.drawRange = was; was = null; } }; return o;
+  let was = null; o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : ball || g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); if (d < a || d >= b) { was = g.drawRange; g.drawRange = NONE; } }; o.onAfterRender = (r, s, c, g) => { if (was) { g.drawRange = was; was = null; } }; return o;
 }
 // several versions of one mesh, one behind the other: L: [[geometry, up to how many metres from the camera], ...], the fine one first. For levels()
 export function pile(L) {
