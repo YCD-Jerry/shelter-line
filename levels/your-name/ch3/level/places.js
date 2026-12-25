@@ -21,6 +21,7 @@ import { shards } from './shards.js';
 import { cracked } from './hand.js';
 import { trips } from './trip.js';
 import { alone } from './alone.js';
+import { heath, ledge, grown } from './crest.js';
 import { lakeside } from './lakeside.js';
 import { boats } from './boats.js';
 import { hamlet } from './hamlet.js';
@@ -146,7 +147,7 @@ const mown = (list, free) => { const m = new THREE.Matrix4(), p = new THREE.Vect
 
 export const PLACES = [
   { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [42, ...VIOLET], [54, ...LINE], [62, ...LINE], [69, ...FIRST], [77, ...FIRST]],
-    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33 }); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
+    *build(W) { const R = yield* rim(W, -4, DOWN + 2, { tree: 33, autumn: true, heath, lay: ledge }); yield* grown(W, -4, DOWN + 2, R); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
       alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 4, ...BARE], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
