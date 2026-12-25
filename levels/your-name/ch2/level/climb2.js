@@ -64,4 +64,4 @@ export function* summit(W, b0, b1) {
   yield* grown(W, b0, b1, R, { cairns: [[b0 + 5.2, -1, 1.7], [b0 + 6.4, -1, 0.95], [b0 + 11.6, 1, 1.2]], rocks: [[b0 + 9.4, -1, 0.7, 2, { long: 5.6, high: 2.8, deep: 4.0 }], [b0 + 15.5, -1, 0.5, 1, { long: 4.2, high: 1.9, deep: 3.2 }]] });
   surge(W, R, { rise: [b0 - 3, b0 + 9], brim: [b0 - 3, b0 + 16], round: -150, along: 72, heads: [24, 11, 25, 34], under: 80, scraps: 0.48 }); return R;
 }
-export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'autumn', lush: 0.6 }); }
+export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'autumn', lush: 0.6, moor: true }); }
