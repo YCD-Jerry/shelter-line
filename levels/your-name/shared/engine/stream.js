@@ -2,6 +2,7 @@
 // phone that runs out of memory closes the page. So:
 //  - before the start only what the first bars show is sent (prime);
 //  - as the line runs, what lies ahead goes over in small helpings, about 40 beats before the line gets there (tick);
+//  - a large picture goes in bands of rows, one band a frame (Bands), so none has to be sent before it is needed;
 //  - what is well behind the line, out of the picture, and not used again further on gives its memory back, but not what
 //    a fall would bring back (floor: the beat of the place to go back to).
 // It works from the balls cull.js keeps round each top-level thing, so a scene needs to do nothing for it. If a thing is
@@ -10,7 +11,7 @@ import * as THREE from 'three';
 import { posAt } from './path.js';
 
 const REACH = 60, AHEAD = 40, BEHIND = 10;      // metres round the line; beats ahead that are sent; beats behind before a thing is given back
-const BIG = 6e5;                                 // a picture of more dots than this could be felt as it goes over: sent before the start, and kept
+const BAND = 4e5;                                // a picture of more dots than this could be felt as it goes over: so many dots a frame
 const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and when something is needed soon
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
@@ -21,8 +22,51 @@ function pictures(o, out, prop) {
     for (const k in m) if (m[k] && m[k].isTexture) out.add(m[k]);
     // (once its program is there, the uniforms a material was given by its own hook are known too)
     const p = prop.has(m) ? prop.get(m).uniforms : null;
-    for (const U of [m.uniforms, p]) if (U) for (const k in U) { const v = U[k] && U[k].value; if (v && v.isTexture && !v.isRenderTargetTexture && !v.isDepthTexture) out.add(v); }
+    for (const U of [m.uniforms, p]) if (U) for (const k in U) { const u = U[k] && U[k].value; for (const v of Array.isArray(u) ? u : [u]) if (v && v.isTexture && !v.isRenderTargetTexture && !v.isDepthTexture) out.add(v); }
   }
+}
+
+// One large picture on its way to the card, a band of rows at a time. three.js makes the room for it and is told that what
+// it has is an old version: should the picture be drawn before it is whole, three.js sends all of it then, as it always would.
+const FILE = (i) => typeof HTMLImageElement !== 'undefined' && i instanceof HTMLImageElement;
+const KIND = (gl, t) => { const f = t.format === THREE.RGBAFormat ? [gl.RGBA, 4] : t.format === THREE.RedFormat ? [gl.RED, 1] : null, y = t.type === THREE.UnsignedByteType ? [gl.UNSIGNED_BYTE, 1] : t.type === THREE.HalfFloatType ? [gl.HALF_FLOAT, 2] : null; return f && y ? { f: f[0], n: f[1], y: y[0], b: y[1] } : null; };
+class Bands {
+  // which pictures can go this way: plain ones, whose rows lie in memory as they lie on the card
+  static can(renderer, t) {
+    const i = t.image, k = KIND(renderer.getContext(), t), max = renderer.capabilities.maxTextureSize; if (!k || !i || i.width > max || i.height > max || t.isCubeTexture || t.isCompressedTexture || t.isVideoTexture || t.isDataArrayTexture || t.isData3DTexture || t.isRenderTargetTexture) return false;
+    return !i.data || !t.flipY && !t.premultiplyAlpha && i.width * k.n * k.b % t.unpackAlignment === 0;
+  }
+  constructor(renderer, t, from = null) {
+    this.r = renderer; this.t = t; this.gl = renderer.getContext(); this.from = from; this.L = t.mipmaps.length ? t.mipmaps : [t.image]; this.k = 0; this.y = 0; this.slow = 1;       // (from: the same picture, unpacked beforehand)
+    const S = t.source; S.dataReady = false; try { renderer.initTexture(t); } finally { S.dataReady = true; } this.mark(-1, -1);
+  }
+  mark(a, b) { const P = this.r.properties; P.get(this.t).__version = a; P.get(this.t.source).__version = b; }
+  // sends so many dots; true when nothing is left to do
+  step(max) {
+    const { t, gl, L, from } = this, prop = this.r.properties, P = prop.has(t) ? prop.get(t) : null, k = KIND(gl, t); if (!P || P.__version === t.version) { this.end(); return true; }       // (given back, or drawn, meanwhile)
+    this.r.state.bindTexture(gl.TEXTURE_2D, P.__webglTexture, gl.TEXTURE0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !from && t.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !from && t.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    const t0 = performance.now(); max *= this.slow;
+    for (let n = 0; this.k < L.length && n < max;) {
+      const i = L[this.k], w = i.width, rows = Math.min(i.height - this.y, Math.max(1, Math.ceil((max - n) / w))), y = this.y;
+      if (i.data) gl.texSubImage2D(gl.TEXTURE_2D, this.k, 0, y, w, rows, k.f, k.y, i.data.subarray(y * w * k.n, (y + rows) * w * k.n));
+      else { gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, this.k, 0, y, w, rows, k.f, k.y, from || i); }
+      n += w * rows; this.y += rows; if (this.y >= i.height) { this.k++; this.y = 0; }
+    }
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); if (performance.now() - t0 > 5) this.slow *= 2;       // (a browser that has to fetch the whole picture for every band: fewer, larger ones)
+    if (this.k < L.length) return false;
+    if (t.generateMipmaps) gl.generateMipmap(gl.TEXTURE_2D); this.mark(t.version, t.source.version); this.end(); return true;
+  }
+  end() { if (this.from) this.from.close(); this.from = null; }
+}
+// Does this browser cut the bands from the right rows? Tried once, on a picture of four rows; if not, pictures go whole
+function cuts(renderer) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), gl = renderer.getContext(), out = new Uint8Array(16); c.width = 1; c.height = 4; [40, 100, 160, 220].forEach((v, y) => { g.fillStyle = `rgb(${v},0,0)`; g.fillRect(0, y, 1, 1); });
+  const t = new THREE.CanvasTexture(c), fb = gl.createFramebuffer(), S = renderer.state; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter; let ok = false;
+  try { const B = new Bands(renderer, t); while (!B.step(1)) { /* one row at a time */ }
+    S.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, renderer.properties.get(t).__webglTexture, 0); gl.readPixels(0, 0, 1, 4, gl.RGBA, gl.UNSIGNED_BYTE, out); ok = [220, 160, 100, 40].every((v, y) => Math.abs(out[y * 4] - v) < 3);
+  } catch (e) { console.warn('pictures go to the card whole', e); }
+  S.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); t.dispose(); return ok;
 }
 
 // a small scene of stand-ins: drawing it, none of their triangles, sends their buffers to the card
@@ -58,13 +102,16 @@ export class Stream {
   learn() {
     const texs = this.pics = new Map(), prop = this.renderer.properties;
     for (const it of this.items) { const T = new Set(); it.q.o.traverse(o => { if (o.material) pictures(o, T, prop); }); it.texs = [...T]; for (const t of T) this.use(texs, t, it); }
-    this.big = [...texs.keys()].filter(t => texBytes(t) > BIG * 4);
-    for (const [t, u] of texs) if (u.b < 1e8 && texBytes(t) <= BIG * 4) this.done.push({ b: u.b, its: u.its, t });
+    const shared = new Map(); for (const t of texs.keys()) shared.set(t.source, (shared.get(t.source) || 0) + 1);
+    this.part = new Map(); this.away = 0; this.run = 0;      // (the large pictures that are half over; how many are being unpacked, and for which try)
+    const ok = cuts(this.renderer); this.inBands = (t) => ok && shared.get(t.source) === 1 && (t.image.width * t.image.height > BAND || FILE(t.image)) && Bands.can(this.renderer, t);
+    for (const [t, u] of texs) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, t });
     this.all = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b); for (const d of this.all) { d.end = d.b; d.from = Math.min(...d.its.map(it => it.b0)); } this.done = this.all.slice();
   }
   // the line starts again at b, in the same level (rewind.js). What is on the card stays there, but for what lies far
   // ahead of the new place: on a long way back that would be held twice over.
   back(b) {
+    for (const [t, B] of this.part) { B.end(); const p = this.renderer.properties; if (p.has(t) && p.get(t).__version !== t.version) t.dispose(); } this.part.clear(); this.run++;
     this.hot = []; this.queue = []; this.at = 0; this.look = 0; for (const it of this.items) it.done = false;
     for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && this.has(d)) this.give(d); }
     this.done = this.all.slice(); this.start = b; this.advance(b, 14);
@@ -78,11 +125,21 @@ export class Stream {
     const by = new Map(); for (const s of it.inst) { const g = s.userData.forms ? s.userData.forms[0] : s.geometry; by.set(g, [...(by.get(g) || []), s]); }
     for (const g of new Set(it.geos)) add({ g, inst: by.get(g) || null });
     for (const t of it.texs) add({ t }); }
+  // a picture as it came over the net is unpacked first, beside the game: a browser would do it while the frame waits
+  unpack(e, L) {
+    const t = e.t, run = this.run; this.away++;
+    createImageBitmap(t.image, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: t.premultiplyAlpha ? 'premultiply' : 'none', colorSpaceConversion: 'none' })
+      .then((b) => { e.from = b; }, () => { e.whole = true; }).then(() => { this.away--; if (run === this.run) L.unshift(e); else if (e.from) e.from.close(); });
+  }
   // send up to so many bytes; true while there is more
   send(max) {
     let n = 0, pics = 0; const kids = [];
     while (this.hot.length || this.queue.length) {
       const L = this.hot.length ? this.hot : this.queue, e = L[0];
+      if (e.t && (this.part.has(e.t) || !this.renderer.properties.has(e.t) && e.t.version > 0 && !e.whole && this.inBands(e.t))) {
+        if (n) break; if (!this.part.has(e.t)) { if (FILE(e.t.image) && !e.from) { L.shift(); this.unpack(e, L); continue; } this.part.set(e.t, new Bands(this.renderer, e.t, e.from)); }
+        const B = this.part.get(e.t), all = max > MUCH, dots = all ? Infinity : BAND; n += Math.min(texBytes(e.t), dots * 4); if (B.step(dots)) { this.part.delete(e.t); L.shift(); } if (all) continue; break;
+      }
       if (e.t) {
         if (!this.renderer.properties.has(e.t) && e.t.version > 0 && !e.t.isRenderTargetTexture) {
           const by = texBytes(e.t); if (n && n + by > max * 4) break;
@@ -102,16 +159,22 @@ export class Stream {
       S.children = kids; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.setRenderTarget(DOT); r.render(S, EYE); r.setRenderTarget(prev); r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = need; S.children = [];
       for (let i = kids.length - 1; i >= 0; i--) kids[i].geometry.drawRange = was[i];
     }
-    this.sent += n; return this.hot.length + this.queue.length > 0;
+    this.sent += n; return this.hot.length + this.queue.length + this.away > 0;
   }
-  // the drawing of samples (warm.js) sends their pictures too, from all over the level: those not needed yet go back
-  trim(b) { for (const [t, u] of this.pics) if (texBytes(t) <= BIG * 4 && !u.its.some(it => it.done || it.b0 <= b + 14)) t.dispose(); }
+  // The drawing of samples (warm.js) would send their pictures too, from all over the level: before it, those the first bars
+  // do not show are emptied (three.js makes room for them, and sends nothing); after it, the room is given back
+  hollow(scene, b) {
+    const need = new Set(), R = this.culler.root, other = new Set(); for (const c of [...scene.children.filter(c => c !== R), ...R.children.filter(c => !this.culler.rec.has(c))]) c.traverse(o => { if (o.material) pictures(o, other, this.renderer.properties); });
+    for (const t of other) need.add(t.source); for (const [t, u] of this.pics) if (u.its.some(it => it.b0 <= b + 14)) need.add(t.source);
+    this.empty = [...this.pics.keys()].filter(t => !need.has(t.source)); for (const t of this.empty) t.source.dataReady = false;
+  }
+  trim() { for (const t of this.empty || []) { t.source.dataReady = true; t.dispose(); } this.empty = null; }
   // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
   prime(b, onStep = null) {
-    this.trim(b); this.advance(b, 14); for (const t of this.big) this.queue.push({ t }); return this.flush(onStep); }
+    this.trim(); this.advance(b, 14); return this.flush(onStep); }
   flush(onStep = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
-    return new Promise(done => { const step = () => { const t = performance.now(); let more = true; while (more && performance.now() - t < 14) more = this.send(4e6);
+    return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(4e6); while (more && this.hot.length + this.queue.length && performance.now() - t < 14);
       if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) setTimeout(step, 0); else done(); }; step(); });
   }
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)
