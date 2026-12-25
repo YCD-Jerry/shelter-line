@@ -74,8 +74,8 @@ ${rain ? `      // Rain. Each square of the water has its own drop, again and ag
         // and a slow swell carries strips of them to one side and the other
         float down = smoothstep(0.08, 0.40, -v.y) * smoothstep(80.0, 700.0, far), swell = down > 0.0 || skCo.x > 0.01 ? texture2D(skN, wq * vec2(0.0031, 0.029) + vec2(skT * 0.0016, 0.55)).r + 0.5 * texture2D(skN, wq * vec2(0.009, 0.083) + vec2(skT * 0.0021, 0.31)).b - 0.75 : 0.0;
         if (down > 0.0) r = normalize(r + vec3(side.x, 0.0, side.y) * swell * 0.75 * down);
-        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)) + 0.110 * down, 0.003 + rough * 1.5 + 0.080 * down); skTail = 1.0 - smoothstep(0.003, 0.018, rough); vec3 c = skyCol(r, 0.0);
-        ${mirror ? `{ vec4 l = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP) * (1.0 - 0.62 * ruffled); c = mix(c, c * (1.0 - l.a) + l.rgb * 0.86, ${mirror.toFixed(2)}); }` : ''}
+        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)) + 0.110 * down, 0.003 + rough * 1.5 + 0.080 * down); skTail = 1.0 - smoothstep(0.003, 0.018, rough);
+        ${mirror ? `vec4 hill = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP) * (1.0 - 0.62 * ruffled); vec3 c; if (hill.a > 0.97) c = skFew(r); else c = skyCol(r, 0.0); c = mix(c, c * (1.0 - hill.a) + hill.rgb * 0.86, ${mirror.toFixed(2)});` : 'vec3 c = skyCol(r, 0.0);'}
         c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), c, f);
         // the sun on it: first the light of all the sparks too small to be seen alone, then those one can see
         { vec3 h = normalize(skSunV + vec3(0.0, 0.02, 0.0) - v); vec2 sl = h.xz / max(h.y, 0.05)${ring ? ' + tilt' : ''}; float w = 0.030 + wP.y * 0.8 * mix(0.6, 1.3, wind), P = exp(-dot(sl, sl) / (2.0 * w * w)) * wP.w * skAmt.w * smoothstep(0.0, 0.10, skSunV.y + 0.06);
