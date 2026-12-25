@@ -18,6 +18,7 @@ import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { SOUTHLIGHT } from 'places/southexit.js';
+import { moatdeck, MOATLIGHT } from 'places/moatdeck.js';
 import { keyakizaka, KEYAKILIGHT } from 'places/keyakizaka.js';
 import { place } from './place.js';
 import { smooth } from 'places/land.js';
@@ -130,7 +131,7 @@ export const PLACES = [
   place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 0.6, inward: true, rush: 12 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
   place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72, entire: true }), { early: 1, inward: true }),
-  place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1, soil: true }),
+  place('tracks', T.TRACKS, [[T.TRACKS, ...MOATLIGHT]], (W) => moatdeck(W, T.TRACKS, T.HOMEWARD + 2), { early: 1, soil: true, gone: 0.6 }),
   // (past the steps of her own house: somebody has lit the lamp)
   place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, inward: true }),
   place('nightt', T.NIGHTT, [[T.NIGHTT, ...KEYAKILIGHT]], (W) => keyakizaka(W, T.NIGHTT, T.NIGHTI + 2), { early: 1, soil: true }),
