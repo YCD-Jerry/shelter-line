@@ -21,12 +21,18 @@ export const T = { OUTSIDE: -2.7, FIRST: 15.5, CITY: 32, BACK: 56, NOTES: 72, LA
 // the day over the tracks of Shinjuku, from the hour before sunrise to late at night
 export const CITYDAY = [T.CITYD + 0.8, T.ROOF - 0.8];
 
+// where the line is when the camera halts for the last picture, and how many metres before it the lens then stands
+export const HALT = 236, LENS = 16.6;
+
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
   line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
   // chapter 1's last camera, before the same shut door
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
-  still: [{ from: T.CITYD, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW }],
+  still: [{ from: T.CITYD, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
+    // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
+    { from: HALT + 0.4, beat: HALT, to: 270, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
+    { from: 245, beat: HALT, to: 270, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
 };
 
 // Moves only where the story turns; in between the camera shows the way
@@ -56,7 +62,6 @@ export const VIEWS = [
   { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },
   { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
   { b: 213.6, ...DUSK, ease: 3.4 }, { b: 229, ...DUSK },
-  // the last tap is at 232.75, from there on the way runs straight on between the two houses: we look along it, then the head goes back
-  { b: 233.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 }, { b: 237.4, turn: -52.8, tall: -52.8, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12 },
-  { b: 245, turn: -53, tall: -53, sky: 0.79, line: 0.90, tallSky: 0.76, tallLine: 0.87, far: 1.0, tallFar: 1.0, fov: 14, ease: 7.4 },      // one sky
+  // the last tap is at 232.75; from there on LEVEL.still
+  { b: 233.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];

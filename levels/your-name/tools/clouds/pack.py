@@ -6,10 +6,12 @@
 #   pack.py sea N OUT RAW N                   the sea of cloud: OUT-a.jpg how high it stands, light from above, from +x; OUT-b.jpg light from -x, +z, -z
 #   pack.py puffs W OUT RAW H                 heads and scraps by themselves: OUT-a.jpg how much cloud, light from above, from below; OUT-b.jpg light from the right, from the left, from behind
 # (heaps, over:) OUT-a.jpg holds how much cloud, light from above, its turn to come; OUT-b.jpg light from the right, from the left, from behind.
+# (over: whose turn it is belongs to whole clouds: whole.py)
 # Light is only known where there is cloud; round it the picture goes on with what is next to it, or the edges would go dark.
 import sys
 import numpy as np
 from PIL import Image
+from whole import turns
 
 kind, w, out, GAP = sys.argv[1], int(sys.argv[2]), sys.argv[3], 8      # (GAP: empty rows between two strips, so that neither shows in the other from far off)
 strips = [(np.fromfile(sys.argv[i], np.uint8).reshape(7, int(sys.argv[i + 1]), w).astype(np.float32) / 255) for i in range(4, len(sys.argv), 2)]
@@ -65,12 +67,12 @@ if kind == 'over':          # a scrap that hung under its cloud like a lamp: tak
     for x0, y0, x1, y1 in [(1494, 630, 1562, 692)]: strips[0][:6, y0:y1, x0:x1] *= np.linspace(1, 0, 6)[np.minimum(np.arange(y1 - y0), 5)][None, :, None]
 A, B, at = [], [], 0
 for P in strips:
-    a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:]]), np.where(a > 0.02, a, 0), False)
+    a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:5]]), np.where(a > 0.02, a, 0), False)
     # whose turn it is must be the same all over a cloud, thin edges too: known from its thick parts, softened, carried out over the edge
     k, q = np.where(a > 0.35, a, 0).astype(np.float64), np.where(a > 0.35, P[6], 0).astype(np.float64)
     for _ in range(3): k, q = soften(k, max(2, w // 340)), soften(q, max(2, w // 340))
-    turn = P[6] if kind == 'over' else spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]          # (the broken layer knows it everywhere)
-    if kind == 'over': a = closed(a)
+    turn = spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]
+    if kind == 'over': turn, crumbs = turns(P, spread); a = closed(np.where(crumbs, 0, a))
     A.append(np.stack([a, L[0], turn], -1)); B.append(np.stack([L[1], L[2], L[3]], -1)); print('strip', at, at + a.shape[0]); at += a.shape[0]
     if P is not strips[-1]:
         for X in (A, B): e = np.repeat(X[-1][-1:], GAP, 0).copy(); e[..., 0] *= X is B; X.append(e)
