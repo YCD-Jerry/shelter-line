@@ -45,7 +45,7 @@ const barkMat = () => once('cherry bark', () => { const m = new THREE.MeshStanda
         mpM = modelMatrix * instanceMatrix;
       #endif
       transformed -= normal * aThin * smoothstep(3.1, 1.9, distance((mpM * vec4(position, 1.0)).xyz, cameraPosition)); }`);
-  s.fragmentShader = '#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(3.6, 3.1, 3.5);'); }; m.customProgramCacheKey = () => 'cherry bark'; return m; });       // (among blossom light comes from all sides)
+  s.fragmentShader = '#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n { float mpSun = dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb, vec3(1.0)), 0.01), mpSide = 0.5;\n #if NUM_DIR_LIGHTS > 0\n mpSide += 0.5 * dot(normalize(vNormal), directionalLights[0].direction);\n #endif\n reflectedLight.indirectDiffuse *= mix(vec3(28.0, 23.5, 22.5) * (0.40 + 1.0 * mpSide * mpSide), vec3(5.0, 4.2, 4.8), smoothstep(0.02, 0.30, mpSun)); }'); }; m.customProgramCacheKey = () => 'cherry bark'; return m; });       // (among blossom light comes from all sides, off petals above and below, most of it from where the sun stands: a trunk in the shade is violet and round, not a black bar)
 
 // ---------------------------------------------------------------- how it grows: a whole tree, or one bough by itself
 // grow: a path that sets out from p toward w (round the stem) at the slant e0, goes over to e1 and bends down by `sag` at its end; crooked, as a cherry is

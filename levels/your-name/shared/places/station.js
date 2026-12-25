@@ -67,7 +67,7 @@ const bridge = (span, piers) => once('station bridge ' + span, () => { const k =
 
 export function* station(W, B0, B1, { name = '四谷', shut = B0 + (B1 - B0) * 0.4444, goes = B0 + (B1 - B0) * 0.6667, seed = 60 } = {}) {
   const r = rng(seed), L = lay(B0, B1 - 0.75), R = L.right + 3.4, LE = L.left - 10.5, MID = (R + LE) / 2, HALF = (R - LE) / 2, END = L.len, u0 = -110, u1 = END + 420, put = (o, u, s, ry = 0, opt = {}) => { const q = L.at(u, s); W.add(o, q.x, q.z, { ry: L.RY + ry, ...opt }); return o; }, free = (u, s) => { const q = L.at(u, s); return W.gap(q.x, q.z); };
-  way(W, B0, B1, { kind: 'city', y: 0.03 });
+  way(W, B0 - 1.2, B1, { kind: 'city', y: 0.03 });
   // ---- the train: its middle so that somebody can stand right before a door when the line comes in
   const N = 5, t = stopped(N, { band: 0xf08018, tone: 0.80 }), C = END / 2 + 4, X = R + 0.36; t.g.scale.setScalar(BIG); put(t.g, C, X); const doors = t.doors.map((z) => C + z * BIG), T = [X + HALFCAR, X + HALFCAR + NEXT, LE - 0.36 - HALFCAR]; t.g.traverse((o) => { if (o.name === 'the side of a train') W.solids.add(o, W.cur, { fix: true }); });
   const WIRE = 8.1; for (const i of [1, 3]) { const o = collector(+(WIRE / BIG - 2.645).toFixed(3)).clone(); o.position.set(-CAR.wide / 2, 2.645, (i - (N - 1) / 2) * CAR.long + 8); t.g.add(o); }      // (it reaches up to the wire)

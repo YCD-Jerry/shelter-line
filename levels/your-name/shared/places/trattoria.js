@@ -24,6 +24,7 @@ import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
 import { indoor } from './indoor.js';
 import { way } from './way.js';
 import { crowd } from './folk.js';
+import { Glows } from './rails.js';
 
 const { PI, sin, cos, abs, max, min, floor, hypot } = Math, C45 = Math.SQRT1_2, V = (...a) => new THREE.Vector3(...a);
 // in decimetres of a real room, X to the left of the aisle's middle, Y up, Z along it. The left wall, the right one, where one comes from, the end wall; the kitchen's
@@ -35,7 +36,7 @@ const plain = (L, g) => { L.plain ??= (() => { const m = craftMat({ hall: L.U.in
 const GLOBES = [56, 82, 108, 134, 160], PLASTER = 0x9e8872, ROSE = 0xb9725c, PANEL = 0x4c3024, MOSS = 0x2f5146, GOLD = 0xc79a4c, CREAM = 0xb99c78, MARBLE = 0xd9d6d2;
 // This light is the people's and the line's: soft and warm, from high up in front on the left, as if from all the chandeliers together. The hall takes little of it (share), its
 // light is worked out lamp by lamp; the sun here gives things their shadow on the floor
-export const DINNER = [{ con: 1.12, sun: { colour: 0xffdab4, k: 2.2, x: 12.7, z: 1.4, y: 24 }, sky: 0xc0b2d0, ground: 0xc4997a, hemi: 2.1, air: 0x232a5c, top: 0x141c48, exposure: 1.12, bloom: 0.62, aces: 0.35, sat: 1.1, fog: [400, 1500],
+export const DINNER = [{ con: 1.12, sun: { colour: 0xffdab4, k: 2.2, x: 12.7, z: 1.4, y: 24 }, sky: 0xc0b2d0, ground: 0xc4997a, hemi: 1.65, air: 0x232a5c, top: 0x141c48, exposure: 1.12, bloom: 0.62, aces: 0.35, sat: 1.1, fog: [400, 1500],
   film: { zen: 0x141d4c, mid: 0x24316e, hor: 0x4a4f8c, lit: 0x8088b8, litK: 0.5, sh: 0x2a3060, sunC: 0x9aa4d8, sunE: 0.3, sunX: -0.7, sunZ: 0.7, cum: 0.2, heapAt: 0.1, heapWide: 1.2, high: 0.2, flare: 0, disc: 0, star: 0.2 } },
 { shade: [0.90, 0.86, 1.14], shadeK: 0.7, lift: 0.16, grain: 0.04, air: 0, rim: [1, 0.8, 0.56], rimK: 0.35, cloud: 0, wind: 0.3, pool: 0.28, leak: 0, leakC: 0xffc080 }];
 
@@ -47,10 +48,11 @@ export function* trattoria(W, B0, B1, { k = 1.8, seed = 1, guests = true, staff 
   R.name = 'the restaurant'; R.scale.setScalar(s); W.add(R, ox, oz, { ry: PI / 4 }); const hard = (o) => { W.solids.add(o, W.cur, { fix: true }); return o; };
   // ---- the lamps, in rows; the blue of the evening through the windows on the right
   const row = (X, Y, Z, n, step, o) => ({ at: [Z * s, Y * s, -X * s], step: [(step[1] ?? step) * s, -(step[1] === undefined ? 0 : step[0]) * s], n, ...o, reach: o.reach * s }), ALL = -1.3;
-  const L = indoor({ at: [ox, oz], ry: PI / 4, wall: -RIGHT * s, pane: [Z0 * s, Z1 * s, 6 * s, 76 * s], post: [-9], sky: 0x5268c8, haze: 0x6c6ab4, k: 0.55, amb: 0.85, share: [0.085, 0.28],
-    lamps: [{ at: [216 * s, 21 * s, -45 * s], to: [150 * s, 2 * s, -22 * s], colour: 0xffb870, k: 2.4, reach: 34 * s, cone: 0.15 }, { at: [246 * s, 29 * s, 36 * s], to: [243 * s, 0, 38 * s], colour: 0xffc68c, k: 2.6, reach: 13 * s, cone: 0.0 }],
-    rows: [row(8, 61, 20, 3, 65, { colour: 0xffc68c, k: 1.9, reach: 38, cone: ALL }), row(52.4, 19.7, GLOBES[0], 5, 26, { colour: 0xffcf96, k: 2.2, reach: 11, cone: ALL }), row(-70, 28, WINS[1], 7, BAY, { colour: 0xffc68a, k: 1.7, reach: 12, cone: 0.0 }),
-      row(-75, 60, COLS[1], 7, BAY, { colour: 0xffc68a, k: 1.5, reach: 12, cone: ALL }), row(74, 69, COLS[0], 8, BAY, { colour: 0xffc68a, k: 1.5, reach: 11, cone: ALL }), row(14, 31, 231, 4, [18, 0], { colour: 0xfff0d6, k: 3.2, reach: 17, cone: -0.2 }), row(7.4, 67, 251, 4, [23, 0], { colour: 0xffc68a, k: 1.7, reach: 12, cone: ALL })] });
+  const L = indoor({ at: [ox, oz], ry: PI / 4, wall: -RIGHT * s, pane: [Z0 * s, Z1 * s, 6 * s, 76 * s], post: [-9], sky: 0x4a66d8, haze: 0x5f6ac8, k: 1.15, amb: 0.6, share: [0.05, 0.28],
+    lamps: [{ at: [216 * s, 21 * s, -45 * s], to: [150 * s, 2 * s, -22 * s], colour: 0xffb870, k: 4.2, reach: 34 * s, cone: 0.15 }, { at: [246 * s, 29 * s, 36 * s], to: [243 * s, 0, 38 * s], colour: 0xffc68c, k: 2.6, reach: 13 * s, cone: 0.0 }],
+    rows: [row(8, 61, 20, 3, 65, { colour: 0xffc68c, k: 3.4, reach: 34, cone: 0.6 }), row(52.4, 19.7, GLOBES[0], 5, 26, { colour: 0xffcf96, k: 3.4, reach: 7.5, cone: ALL }), row(-70, 28, WINS[1], 7, BAY, { colour: 0xffc68a, k: 8, reach: 10, cone: 0.6 }),
+      row(-75, 60, COLS[1], 7, BAY, { colour: 0xffc68a, k: 5, reach: 5.2, cone: ALL }), row(74, 69, COLS[0], 8, BAY, { colour: 0xffc68a, k: 5, reach: 5.2, cone: ALL }), row(14, 31, 231, 4, [18, 0], { colour: 0xfff0d6, k: 3.4, reach: 17, cone: -0.2 }), row(7.4, 67, 251, 4, [23, 0], { colour: 0xffc68a, k: 4.4, reach: 6, cone: ALL }),
+      row(61, 46, 44.5, 8, 17, { colour: 0xffb468, k: 3.6, reach: 12, cone: ALL })] });
   // ---- the hall
   put(floorOf(W, L, B0, B1, { ox, oz, s, at })); put(still(shell(L))).name = 'the walls'; yield; put(still(ceiling(L))).name = 'the ceiling'; const g = gallery(L); put(g.slab).name = 'the gallery'; hard(put(g.columns)); put(still(g.rails)); yield;
   put(still(windows(L))).name = 'the windows'; { const out = street(put); W.each((b) => { for (const o of out) o.visible = b < B1 - 2.7; }); } yield;      // (a picture must not be left standing in the open when the next place has taken the wall before it: it goes first)
@@ -63,9 +65,13 @@ export function* trattoria(W, B0, B1, { k = 1.8, seed = 1, guests = true, staff 
   // ---- lamps that hang
   { const d = new T.Goods(651); T.chandelier(d, CEIL - 54); put(still(d.set(L, 'chandeliers', [20, 85, 150].map(z => [8, 54, z])))); const e = new T.Goods(652); T.pendant(e, CEIL - 3 - 70, { c: 0x5a2f2a, R: 2.0 }); const f = new T.Goods(653); T.pendant(f, GAL - 3 - 27.5, { c: 0x2f5146, R: 1.9 }); put(still(e.set(L, 'lamps upstairs', WINS.slice(1).map(z => [-70, 70, z])))); put(still(f.set(L, 'lamps under the gallery', WINS.slice(1).map(z => [-70, 27.5, z])))); }
   yield;
+  // ---- the light that hangs in the air about each of them
+  const G = new Glows(W, 160), halo = (X, Y, Z, size, colour, k) => { const p = at(X, Z); G.next()(p.x, Y * s, p.z, size, colour, k); };
+  for (const z of [20, 85, 150]) for (let i = 0; i < 18; i++) { const up = i > 11, a = (up ? (i - 12) / 6 : i / 12) * 2 * PI, q = up ? 4.4 : 8.6; halo(8 + q * cos(a), 54 + (up ? 9 : 4.9), z + q * sin(a), 0.8, 0xffb25c, 0.7); }
+  for (const z of COLS) { halo(LEFT - 2.8, 70, z, 1.9, 0xffa850, 0.5); halo(RIGHT + 4, 62, z, 1.9, 0xffa850, 0.5); } for (const z of WINS.slice(1)) halo(-70, 27, z, 1.7, 0xffb868, 0.6); for (const z of GLOBES) for (const e of [-1, 1]) halo(52.4, 19.7, z + e * 2.3, 1.5, 0xffc27a, 0.45); for (let i = 0; i < 7; i++) halo(66.5 - i * 7, 18, FRONT - 0.8, 1.1, 0xffb060, 0.55);
   // ---- who is here, and what the taps do
-  if (guests || staff) people(W, at, s, F.seats, { guests, staff, seed }); yield; const lit = candles(W, L, put, at, F.lights), pass = plates(L, put); fire(W, put); yield;
-  const room = L.U.inRk.value, st = held({ n: 0 }), on = () => { const i = st.n++; lit[i % lit.length](); if (i % 3 === 1) pass[floor(i / 3) % pass.length](); tween(0.7, (q) => { room[0] = 1 + 0.16 * sin(q * PI) * (1 - q); }); };
+  if (guests || staff) people(W, at, s, F.seats, { guests, staff, seed }); yield; const lit = candles(W, G, put, at, s, F.lights, taps.slice(0, last + 1).map(b => { const p = posAt(b); return (p.x - ox + p.z - oz) * C45 / s; })), pass = plates(L, put); fire(W, put); yield;
+  const st = held({ n: 0 }), on = () => { const i = st.n++; lit[i]?.(); if (i % 3 === 1) pass[floor(i / 3) % pass.length](); };
   if (answers) for (const b of taps.slice(0, last + 1)) W.onTap(b, on);
   // ---- what the floor shows of it; how much of the light each spot of it sees past tables, chairs and the bar
   { const want = /^(the walls|the gallery|the street outside|the front of the kitchen|the kitchen|the bar|tables|over the kitchen|chandeliers|lamps)/, see = []; R.traverse(o => { if (o.isMesh && (want.test(o.name) || /, light$/.test(o.name)) && !/glass|printed/.test(o.name)) see.push(o); }); reflects(W, see, B0 - 1.5, B1); }
@@ -74,12 +80,12 @@ export function* trattoria(W, B0, B1, { k = 1.8, seed = 1, guests = true, staff 
 }
 
 // ---------------------------------------------------------------- the floor
-const polished = (m) => { const was = m.onBeforeCompile; m.onBeforeCompile = function (q, r) { was.call(this, q, r); q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', `{ float g = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); vec4 l = mirrorOf(vGp, tilt * vec2(0.010, 0.016), 0.010); outgoingLight = outgoingLight * (1.0 - 0.25 * l.a) + l.rgb * (0.07 + 0.75 * g * g * g) * dull; }\n#include <opaque_fragment>`); }; return m; };
+const polished = (m) => { const was = m.onBeforeCompile; m.onBeforeCompile = function (q, r) { was.call(this, q, r); q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', `{ float g = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); vec4 l = mirrorOf(vGp, tilt * vec2(0.010, 0.016), 0.010); outgoingLight = outgoingLight * (1.0 - 0.25 * l.a) + l.rgb * (0.10 + 0.95 * g * g) * dull; }\n#include <opaque_fragment>`); }; return m; };
 // square tiles laid along the way's own two directions, so the way is whole tiles; seen along the hall they stand on their corners. Black and cream by turns, some
 // of them sea green, every four in a frame of thin brass; polished: the lamps and the kitchen lie in it upside down
 function floorOf(W, L, B0, B1, { ox, oz, s }) {
   const o = P.find(q => q.beat > B0 + 0.2) ?? { x: 0, z: 0 }, c = MPB / 24, m = L.lit(polished(groundMat(`{ vec2 q = (p - vec2(${(500 + o.x).toFixed(4)}, ${(500 + o.z).toFixed(4)})) / ${c.toFixed(5)} + 600.0, i = floor(q), f = fract(q); float id = gH(i), kind = mod(i.x + i.y, 2.0), px = fwidth(q.x) + fwidth(q.y), near = 1.0 - smoothstep(0.25, 1.1, px);
-    vec3 dark = vec3(0.040, 0.040, 0.058), pale = vec3(0.30, 0.245, 0.19), sea = vec3(0.045, 0.125, 0.135); float t = step(0.5, mod(floor(i.x * 0.5) + floor(i.y * 0.5), 2.0));
+    vec3 dark = vec3(0.036, 0.036, 0.056), pale = vec3(0.225, 0.18, 0.14), sea = vec3(0.036, 0.100, 0.112); float t = step(0.5, mod(floor(i.x * 0.5) + floor(i.y * 0.5), 2.0));
     vec3 a = kind > 0.5 ? mix(dark, sea, t) : pale; a *= 0.80 + 0.34 * id + 0.12 * gN(p * 3.0) * near; vec3 far = mix(mix(dark, sea, 0.5), pale, 0.5); c = mix(far, a, 0.25 + 0.75 * near);
     float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)); c *= 1.0 - 0.6 * gLine(e, 0.035) * near; rough = 0.30 + 0.10 * id + 0.16 * gN(p * 0.9); bump += (vec2(id, fract(id * 9.1)) - 0.5) * 0.02 * near; tilt = (vec2(id, fract(id * 9.1)) - 0.5) * near; dull = 0.55 + 0.45 * gN(p * 0.5 + 7.0); }`, { colour: 0xffffff, name: `trattoria floor ${ox.toFixed(2)},${oz.toFixed(2)}`, tools: 'vec2 tilt; float dull; ' + MIRROR_GLSL, uniforms: MIRROR })), { gloss: 1.6 });
   for (const q of way(W, B0 - 2.5, B1, { kind: 'tile', half: c * 2, name: 'the way' })) q.material = L.lit(twin(q.material), { gloss: 1.2 });
@@ -240,7 +246,7 @@ const TABLES = Array.from({ length: 13 }, (_, j) => [-42, -51.5 + 19.5 * j]), BE
 function furnish(L, r) {
   const tables = [], chairs = [], seats = [], lights = [], kinds = [[], [], [], [], []], w = (a) => (r() - 0.5) * a, chair = (x, z, ry, y = 0) => { chairs.push([x + w(0.3), y, z + w(0.3), ry + w(0.24), 0xffffff]); return chairs[chairs.length - 1]; };
   // a table for two: what is on it says what they do there. along: they sit along the hall's own line, not across it
-  const two = (x, z, kind, { along = false, y = 0, bench = false } = {}) => { const ry = along ? 0 : PI / 2, sx = sin(ry), cz = cos(ry); tables.push([x, y, z, w(0.05)]); kinds[kind].push([x, y + T.TOP, z, ry + w(0.05)]); for (const [i, e] of [[0, -1], [1, 1]]) { const pose = T.EATS[kind][i], d = pose ? SIT + 0.15 : 6.9 + (r() < 0.2 ? 1.6 : 0), a = ry + (e > 0 ? PI : 0); if (e > 0 && bench) { if (pose) seats.push([71 + 2.6, 0, z, a, pose]); continue; } const c = chair(x + e * sx * d, z + e * cz * d, a, y); if (pose) seats.push([x + e * sx * SIT, y, z + e * cz * SIT, a, pose]); } lights.push([x, y + T.TOP, z, y === 0]); };
+  const two = (x, z, kind, { along = false, y = 0, bench = false } = {}) => { const ry = along ? 0 : PI / 2, sx = sin(ry), cz = cos(ry); tables.push([x, y, z, w(0.05)]); kinds[kind].push([x, y + T.TOP, z, ry + w(0.05)]); for (const [i, e] of [[0, -1], [1, 1]]) { const pose = T.EATS[kind][i], d = pose ? SIT + 0.15 : 6.9 + (r() < 0.2 ? 1.6 : 0), a = ry + (e > 0 ? PI : 0); if (e > 0 && bench) { if (pose) seats.push([71 + 2.6, 0, z, a, pose]); continue; } const c = chair(x + e * sx * d, z + e * cz * d, a, y); if (pose) seats.push([x + e * sx * SIT, y, z + e * cz * SIT, a, pose]); } lights.push([x, y + T.TOP, z, y === 0 || z > FRONT]); };
   TABLES.forEach(([x, z], j) => two(x, z, [1, 3, 0, 2, 1, 0, 4, 3, 1, 2, 0, 4, 1][j])); BENCH.forEach(([x, z], j) => two(x, z, [2, 0, 1, 4, 0][j], { bench: true }));
   [[-70, WINS[1], 1], [-70, WINS[2], 0], [-70, WINS[3], 4], [-70, WINS[4], 2], [-70, WINS[5], 0], [-70, WINS[6], 3], [18, 219, 2], [42, 219, 4], [65, 219, 1]].forEach(([x, z, k]) => two(x, z, k, { along: true, y: UP }));
   const round = WINS.slice(1, 7).map(z => [-70, 0, z, 0]), lamp = new T.Goods(661); round.forEach(([x, , z], i) => { const on = i % 3 !== 1; for (const e of [-1, 1]) { chair(x, z + e * (on ? 7.35 : 6.4), e > 0 ? PI : 0); if (on) seats.push([x, 0, z + e * 7.25, e > 0 ? PI : 0, [['chat', 'wine'], [], ['hear', 'glee'], ['dine', 'chat'], [], ['wine', 'chat']][i][(e + 1) / 2]]); } });
@@ -261,11 +267,14 @@ function people(W, at, s, seats, { guests, staff, seed }) {
   if (staff) crowd(W, [put(61.4, 0, 82, -PI / 2, { who: 'waiterM', pose: 'hands' }), put(61.4, 0, 131, -PI / 2 + 0.4, { who: 'waiterF', pose: 'back' }), put(-39, 0, 251.2, PI, { who: 'waiterF', pose: 'hands' }), put(26, 0, 198.6, 0.12, { who: 'waiterF', pose: 'tray' }), put(-54.4, 0, 70, 0, { who: 'waiterM' }, 1), put(-62.4, UP, 104, -PI / 2, { who: 'waiterM', pose: 'tray' }),
     put(48.6, 0, FRONT + 7.3, PI, { who: 'cook', pose: 'plate' }), put(33.6, 0, FRONT + 7.3, PI, { who: 'cook', pose: 'plate' }), put(41, 0, 232, PI, { who: 'cook', pose: 'plate' }), put(35.4, 0, 239.4, 0, { who: 'cook', pose: 'stir' })], { seed: seed + 30, wear: 'office', cuts: 6 });
 }
-// ---------------------------------------------------------------- candles: the ones the line passes are dark until a tap lights them, near ones first; all the others burn
-const FIRE = (c, k) => once('trattoria flame ' + c + k, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }));
-function candles(W, L, put, at, list) {
-  const m = FIRE(0xffc06a, 4.2), wait = list.filter(q => q[3]).sort((a, b) => a[2] - b[2]), burn = list.filter(q => !q[3]); const o = T.many(T.flame(), m, 'candles that burn', burn.map(([x, y, z]) => [x, y + T.FLAME - 0.42, z]), { shadow: false }); o.receiveShadow = false; put(o); for (const [x, y, z] of burn) if (y < 20) { const p = at(x, z); W.lamp(p.x, p.z, { colour: 0xffab66, reach: 3.6, k: 1.5, on: true }); }
-  return wait.map(([x, y, z], i) => { const f = new THREE.Mesh(T.flame(), m), p = at(x, z); f.name = 'a candle'; f.visible = false; put(f, x, y + T.FLAME - 0.42, z); W.each((b, dt, t) => { if (f.visible) f.rotation.z = 0.10 * sin(t * 5.1 + i * 2.3) + 0.06 * sin(t * 11.7 + i); }); return () => { if (f.visible) return; f.visible = true; tween(0.45, (q) => { f.scale.setScalar(max(0.01, 1.25 * ease.back(q))); }); }; });
+// ---------------------------------------------------------------- candles: where the line comes in they burn, and upstairs; the others are dark until a tap lights them, always the next one ahead of the line,
+// where one is looking, and at the end those over the kitchen. Z: how far along the hall the line is at each tap. CLOTHLIT: what one of them lights, the cloth round it, not as far as the way
+const CLOTHLIT = { colour: 0xff9a48, reach: 2.4, k: 1.7 }, FIRE = (c, k) => once('trattoria flame ' + c + k, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }));
+function candles(W, G, put, at, s, list, Z) {
+  const m = FIRE(0xffc06a, 4.2), left = list.filter(q => q[3]).sort((a, b) => a[2] - b[2]), wait = Z.map((z) => { const i = left.findIndex(q => q[2] > z + 8); return i < 0 ? null : left.splice(i, 1)[0]; }).filter(Boolean), burn = [...list.filter(q => !q[3]), ...left]; const o = T.many(T.flame(), m, 'candles that burn', burn.map(([x, y, z]) => [x, y + T.FLAME - 0.42, z]), { shadow: false }); o.receiveShadow = false; put(o); for (const [x, y, z] of burn) { const p = at(x, z); G.next()(p.x, (y + T.FLAME) * s, p.z, 1.3, 0xffa850, 0.8); if (y < 20) W.lamp(p.x, p.z, { ...CLOTHLIT, on: true }); }
+  return wait.map(([x, y, z], i) => { const f = new THREE.Mesh(T.flame(), m), p = at(x, z), lamp = W.lamp(p.x, p.z, CLOTHLIT), glow = G.next(), st = held({ k: 0 }); f.name = 'a candle'; f.visible = false; put(f, x, y + T.FLAME - 0.42, z);
+    W.each((b, dt, t) => { glow(p.x, (y + T.FLAME) * s, p.z, 1.6, 0xffa850, st.k * (0.9 + 0.07 * sin(t * 6.3 + i) + 0.04 * sin(t * 14.9 + i * 2))); if (f.visible) f.rotation.z = 0.10 * sin(t * 5.1 + i * 2.3) + 0.06 * sin(t * 11.7 + i); });
+    return () => { if (f.visible) return; f.visible = true; lamp.light(0.5); tween(0.45, (q) => { st.k = q; f.scale.setScalar(max(0.01, 1.25 * ease.back(q))); }); }; });
 }
 // ---------------------------------------------------------------- four plates the kitchen hands out: from the cook's side of the counter to the near edge
 function plates(L, put) {

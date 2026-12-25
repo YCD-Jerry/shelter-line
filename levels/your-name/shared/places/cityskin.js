@@ -14,7 +14,8 @@
 //     warm    how many of the rooms have warm lamps, the others white (0.30)
 //     under   how bright the horizon lights whatever looks down (0): much while the sun is low, little at noon
 //     ride    true for a thing that travels with the line: its dirt and its joints are then laid out on itself, not in the world
-//     own     a place's own two pictures (picture('center') and so on), for signs nobody else has: px(3, x, y, w, h) and px(4, ...) are pieces of them
+//     own     a place's own two or three pictures (picture('center') and so on), for signs nobody else has: px(3, x, y, w, h) and px(4, ...) are pieces of them
+//     sheer   true: real glass, for panes before a real room (lookin.js): k.pane(a, y, o, w, h, GLASS), and nothing else in that Skin
 //
 // Why it does not look like boxes: no face is one colour. Glass holds the sky and the roofs across the street, and behind it are
 // rooms with lamps, blinds and shelves; walls have joints, tiles and thirty years of rain; whatever is set back has the
@@ -23,7 +24,7 @@ import * as THREE from 'three';
 import { mesh, once, PAINT as FLAT } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
 
-export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9, RIB = 10;
+export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9, RIB = 10, GLASS = 11;
 // ---------------------------------------------------------------- the pictures
 export const picture = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
 const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(picture));
@@ -73,12 +74,18 @@ const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; f
   #ifdef OWN
   uniform sampler2D cT3, cT4;
   #endif
+  #ifdef OWN3
+  uniform sampler2D cT5;
+  #endif
   uniform float cCut, cNight, cOn, cBeat, cGlow, cClimb, cWarm, cUnder;
   ${sunGlsl(sun)}
   float cH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
   float cL(float d, float w, float e) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + max(e, 0.004) * 1.4, abs(d)); }
   vec3 cPic(float t, vec2 u, vec2 dx, vec2 dy) {
+  #ifdef OWN3
+    if (t > 4.5) return textureGrad(cT5, u, dx, dy).rgb;
+  #endif
   #ifdef OWN
     if (t > 2.5) return t < 3.5 ? textureGrad(cT3, u, dx, dy).rgb : textureGrad(cT4, u, dx, dy).rgb;
   #endif
@@ -90,7 +97,7 @@ const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; f
   float cSun = 1.0; vec3 cAdd = vec3(0.0), cOver = vec3(0.0); float cOverK = 0.0, cRough = 0.85;
   float cLow = 0.0, cLowS = 0.0; vec3 cLowC = vec3(0.0);      // at a low sun: how much of the bright quarter of the sky a wall sees, how low the sun is, the colour of that light`;
 // what a pane shows. q metres in from its lower left corner, s its size; t the view as (across, up, in)
-const GLASS = `
+const PANES = `
   vec3 cSkyIn(vec3 r) { float az = atan(r.z, r.x) * 7.0, id = floor(az), f = fract(az), h = 0.16 + 0.42 * cH(vec2(id, 3.0)) * step(0.12, f), up = max(r.y, 0.0);        // the roofs across the street
     vec3 sk = mix(mix(skHor, skMid, smoothstep(0.0, 0.35, up)), skZen, smoothstep(0.3, 1.0, up)); float free_ = smoothstep(h - 0.012, h + 0.012, up); if (free_ > 0.0) sk = mix(sk, skyCol(normalize(vec3(r.x, max(r.y, 0.03), r.z)), 0.0), 0.65);      // (the clouds are only worked out where no house stands in the pane)
     vec3 b = mix(skSh, skMid, 0.35) * mix(0.34, 0.62, cH(vec2(id, 9.0))); vec2 g = vec2(f * 9.0, up * 60.0); b *= 1.0 - 0.35 * step(0.45, fract(g.x)) * step(0.4, fract(g.y)); return mix(b, sk, free_); }
@@ -152,6 +159,10 @@ const PAINT = `
       cLowC = skHor * mix(vec3(0.62, 0.92, 1.02), vec3(1.02, 0.70, 0.98), exp(-110.0 * (1.0 - dot(gl, s2)))); }      // (rosy near the sunrise, greener away from it)
     #endif
     vec3 aq = normalize(vec3(vCq.z, 0.0, -vCq.x) + vec3(1e-5, 0.0, 0.0)), sl = vec3(dot(skSunV, ac), skSunV.y, dot(skSunV, n0)); vec2 dx = dFdx(vCu), dy = dFdy(vCu);
+    #ifdef SHEER
+      { float id = vCk.y * 7.31, w1 = fract((vCu.x * 0.72 + vCu.y) / 7.0 + cH(vec2(id, 6.0))), band = smoothstep(0.30, 0.31, w1) * (1.0 - smoothstep(0.52, 0.53, w1)) + smoothstep(0.58, 0.59, w1) * (1.0 - smoothstep(0.63, 0.64, w1)); vec3 nn = normalize(n0 + vec3(cH(vec2(id, 1.0)) - 0.5, (cH(vec2(id, 2.0)) - 0.5) * 0.6, cH(vec2(id, 4.0)) - 0.5) * 0.035); float fr = pow(clamp(1.0 - max(dot(-v, nn), 0.0), 0.0, 1.0), 2.5);
+        cOver = cSkyIn(reflect(v, nn)) * mix(vec3(0.80, 0.90, 1.0), vec3(1.0), 0.4); cOverK = 1.0; cRough = 0.2; diffuseColor.a = clamp(0.07 + 0.75 * fr + 0.07 * band * (1.0 - 0.6 * cNight), 0.0, 0.92); }
+    #else
     if (kd < 2.5 || (kd > 5.5 && kd < 6.5) || kd > 9.5) { vec3 c = diffuseColor.rgb; vec2 w = vCk.w > 0.5 ? vec2(vCu.x, vCw.y) : vec2(dot(vCp, aq) + dot(vCi, vec3(3.0)), vCw.y); bool side = n0.y < 0.5;
       if (kd > 0.5 && kd < 1.5 && side) { vec2 g = vCu / vec2(0.46, 0.23); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 f = fract(g), m = min(f, 1.0 - f) * vec2(0.46, 0.23); c *= 1.0 + fine * (0.16 * (cH(floor(g)) - 0.5) - 0.24 * (1.0 - smoothstep(0.006, 0.03, min(m.x, m.y)))); cRough = 0.55; }
       if (kd > 1.5 && kd < 2.5 && side) { vec2 g = vCu / vec2(2.4, 2.6), f = fract(g), m = min(f, 1.0 - f) * vec2(2.4, 2.6); float l = max(cL(m.x, 0.05, e), cL(m.y, 0.05, e)); c *= (0.95 + 0.09 * cH(floor(g) + seed)) * (1.0 - 0.45 * l * (1.0 - smoothstep(0.1, 0.5, e))); }
@@ -176,15 +187,16 @@ const PAINT = `
     else if (kd < 3.5 || (kd > 4.5 && kd < 5.5) || kd > 7.5) { bool shop = kd > 4.0; vec2 s = vCk.zw, q = vCu; vec3 t = vec3(dot(v, ac), v.y, -dot(v, n0));
       if (sl.z > 0.02) { float deep = kd > 7.5 ? 0.5 : shop ? 1.5 : 0.42; vec2 off = sl.xy / sl.z * deep; float e3 = 0.03 + e; cSun *= smoothstep(-e3, e3, s.y - off.y - q.y) * (off.x > 0.0 ? smoothstep(-e3, e3, s.x - off.x - q.x) : smoothstep(-e3, e3, q.x + off.x)); } else cSun = 0.0;
       cOver = cPane(q, s, t, n0, v, seed * 7.31, shop, kd > 7.5, cSun); cOver *= 1.0 + 0.14 * cSun; cOverK = 1.0; cRough = 0.2; }
-    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy); diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w * cGlow; cRough = 0.55; }
+    else if (kd < 4.5) { vec3 c = cPic(vCk.z, vCu, dx, dy) * vColor.rgb; diffuseColor.rgb = c * (0.93 + 0.07 * cN(vCw.xy * 0.8 + vCw.z)); cAdd = c * vCk.w * cGlow; cRough = 0.55; }
     else { float n = vCk.y + cCut, fr_ = fract(n + 0.001), i0 = floor(n + 0.001), go = step(vCu.x, smoothstep(0.0, 1.0, fr_)) * step(0.004, fr_), i = mod(i0 + go, 8.0); vec2 u = vCu, z = (u - 0.5) * (0.97 - 0.05 * (0.5 + 0.5 * sin(cBeat * 0.2 + i))) + 0.5; vec2 o = vec2(mod(i, 2.0) * 0.5, 1.0 - 0.28125 * (floor(mod(i, 4.0) / 2.0) + 1.0)), sc = vec2(0.5, 0.28125); vec3 c = cPic(floor(i / 4.0), o + clamp(z, 0.004, 0.996) * sc, dx * sc, dy * sc);
       vec2 g = fract(vCu * vCk.zw / 0.16) - 0.5; float dot_ = 1.0 - smoothstep(0.02, 0.09, e * 0.0 + max(length(dFdx(vCu * vCk.zw)), length(dFdy(vCu * vCk.zw)))); c *= mix(1.0, 1.35 * (1.0 - smoothstep(0.25, 0.5, length(g))), dot_ * 0.6);
       vec2 b = fract(vCu * vCk.zw / 2.56), m = min(b, 1.0 - b); c *= 1.0 - 0.10 * (1.0 - smoothstep(0.004, 0.02, min(m.x, m.y))); vec3 r = reflect(v, n0); cOver = c * c * mix(1.18, 1.5, cNight) + c * 0.12 + 0.04 * cSkyIn(r); cOverK = 1.0; }
+    #endif
   }`;
 const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
 const uniform = (v) => typeof v === 'object' ? v : { value: v };
-export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, climb = 0, warm = 0.30, under = 0, ride = false, own = null, name = 'day' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}), ...(own ? { OWN: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, ...(own ? { cT3: { value: own[0] }, cT4: { value: own[1] } } : {}), cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
+export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, climb = 0, warm = 0.30, under = 0, ride = false, own = null, sheer = false, name = 'day' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}), ...(own ? { OWN: '' } : {}), ...(own?.[2] ? { OWN3: '' } : {}), ...(sheer ? { SHEER: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, ...(own ? { cT3: { value: own[0] }, cT4: { value: own[1] } } : {}), ...(own?.[2] ? { cT5: { value: own[2] } } : {}), cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix;
       #ifdef USE_INSTANCING
@@ -199,9 +211,9 @@ export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? nig
         vCp = (cm * vec4(position, 1.0)).xyz; vCq = mat3(cm) * normal; vCi = cm[3].xyz;
       #endif
       }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD(sun) + GLASS).replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD(sun) + PANES).replace('#include <color_fragment>', '#include <color_fragment>\n' + PAINT).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = cRough;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= cSun; reflectedLight.directSpecular *= cSun;').replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, cOver, cOverK) + cAdd;\n#include <opaque_fragment>'); };
-  m.name = 'cityskin ' + name; return m;
+  if (sheer) { m.transparent = true; m.depthWrite = false; } m.name = (sheer ? 'glass ' : 'cityskin ') + name; return m;
 };
 
 // ---------------------------------------------------------------- the mesher

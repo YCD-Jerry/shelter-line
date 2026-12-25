@@ -20,7 +20,7 @@ export const PALE = [{ ...HOME, con: 1.04, aces: 1, sat: 1.06, sun: { colour: 0x
 export function* pale(W, b0, b1, { cord = null } = {}) {
   const p = posAt((b0 + b1) / 2), L = midline(b0, b1, { w: 4 }), r = rng(47);
   const floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd6bcf2, roughness: 1 }), 0, 0, 0, false); floor.receiveShadow = true; floor.name = 'the pale ground'; W.add(floor, p.x, p.z, { y: -0.02 });
-  way(W, b0, b1, { kind: 'asphalt', tint: 0xffffff, glow: 0.22 }); yield;
+  way(W, b0 - 1.2, b1, { kind: 'asphalt', tint: 0xffffff, glow: 0.22 }); yield;
   // they stand in loose knots, further apart near the road; never one on it, never one in front of it
   const A = []; for (let i = 0; i < 900 && A.length < 240; i++) { const b = b0 - 2 + r() * (b1 - b0 + 14), s = (r() < 0.5 ? -1 : 1) * (8 + 40 * r() ** 1.2), q = L.bank(b, s); if (W.gap(q.x, q.z) < 6 || A.some(o => Math.hypot(o[0] - q.x, o[1] - q.z) < 1.5) || !W.clear(q.x, q.z, { hw: 0.6, H: 3.6 })) continue; A.push([q.x, q.z, r() * TAU, 0, 0.95 + 0.1 * r()]); }
   const flat = new THREE.MeshLambertMaterial({ color: 0xffffff }); for (const o of crowd(W, A, { seed: 9, coats: [0xc6b6ee, 0xd2c2f4, 0xb9aee8, 0xdccdf6] })) { o.material = flat; o.customDepthMaterial = undefined; o.name = 'people who know nobody'; } yield;

@@ -45,7 +45,7 @@ export function* cords(W, b0, b1) {
     g.setAttribute('aAt', new THREE.BufferAttribute(aAt, 2)); g.computeVertexNormals(); const nn = g.attributes.normal; if (nn.getY(6) < 0) { const ix = g.index.array; for (let k = 0; k < ix.length; k += 3) [ix[k], ix[k + 1]] = [ix[k + 1], ix[k]]; g.computeVertexNormals(); }
     const o = mesh(g, stuff(kind, C, rep, w), 0, 0, 0, false); o.receiveShadow = true; o.name = 'cord ' + n; W.add(o, M.x, M.z, { solid: false }); s += w; n++; if (n % 4 === 0) yield; }
   { const under = mesh(new THREE.PlaneGeometry(LONG * 0.98, 210).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x24140f, roughness: 1 }), 0, 0, 0, false); under.name = 'under the cords'; W.add(under, M.x, M.z, { y: -13, solid: false }); }
-  way(W, b0 - 0.5, b1 + 1.5, { kind: 'cord', edge: 0x2a1016 }); yield;
+  way(W, b0 - 1.2, b1 + 1.5, { kind: 'cord', edge: 0x2a1016 }); yield;
   // the stand, as tall as a tower, where all of them come from: beyond the end of the way, a little to the left, the light behind it
   const stand = marudai(), Q = at(len + 46, 20), k = 165; stand.scale.setScalar(k); stand.name = 'braiding stand'; W.add(stand, Q.x, Q.z, { y: -7, ry: RY + 0.3, solid: false }); yield;
   // a few reels left lying between the cords, wound full
