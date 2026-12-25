@@ -2,7 +2,7 @@
 // back, a little lumpy where the shears went by, and single sprigs that have grown out of it since.
 //
 //   W.add(hedge([[x, z], ...], { h: 1.5, w: 1.6, seed: 3 }), 0, 0)      along these points (metres of the world, or of the group it is put in), its foot at 0
-//     leaf    four greens        thick   sprigs to a metre        ends    false: it runs on beyond both ends, they need no leaves
+//     leaf    four greens        thick   sprigs to a metre        fine    how large a sprig is (1: about 30 cm, its leaves as long as a finger)        ends    false: it runs on beyond both ends, they need no leaves
 //     bloom   four colours of an azalea in flower: heads of blossom in drifts all over it, green between them (then it is a group of two)        full  how much of it flowers (0.6)
 //   inShade(o, { sun, sky, tint })      the green of a street mostly stands in the shade of its houses: how much of the sun reaches it, how much of
 //                                       the sky (numbers, or { value } where the hours pass)
@@ -17,7 +17,7 @@ const noise = (x, y, z) => { const i = floor(x), j = floor(y), k = floor(z), f =
 // from the foot on the left over the back to the foot on the right: [across, up, how much light comes there]
 const SHAPE = [[-0.47, 0, 0.36], [-0.50, 0.34, 0.60], [-0.50, 0.72, 0.86], [-0.40, 0.94, 1.04], [-0.14, 1.0, 1.10], [0.14, 1.0, 1.10], [0.40, 0.94, 1.04], [0.50, 0.72, 0.86], [0.50, 0.34, 0.60], [0.47, 0, 0.36]], N = SHAPE.length;
 
-export function hedge(line, { h = 1.5, w = 1.6, seed = 3, leaf = GREENS, thick = 5, step = 0.62, ends = true, bloom = null, full = 0.6, name = 'hedge' } = {}) {
+export function hedge(line, { h = 1.5, w = 1.6, seed = 3, leaf = GREENS, thick = 12, fine = 1, step = 0.62, ends = true, bloom = null, full = 0.6, name = 'hedge' } = {}) {
   const r = rng(seed), A = new Acc(), S = []; let L = 0;
   for (let i = 1; i < line.length; i++) { const [x0, z0] = line[i - 1], [x1, z1] = line[i], l = hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / step)); for (let j = i > 1 ? 1 : 0; j <= n; j++) S.push([lerp(x0, x1, j / n), lerp(z0, z1, j / n), (x1 - x0) / l, (z1 - z0) / l]); L += l; }
   const at = (q, [a, b]) => { const [x, z, tx, tz] = q, X = x - tz * a * w, Z = z + tx * a * w, d = (noise(X * 1.15 + seed, b * 1.6, Z * 1.15) - 0.5) * 0.34 + (noise(X * 3.1, b * 4 + seed, Z * 3.1) - 0.5) * 0.16, o = Math.abs(a) > 0.3 ? Math.sign(a) : 0; return new THREE.Vector3(X - tz * o * d, Math.max(0, b * h + (b > 0.8 ? d * 0.8 : 0)), Z + tx * o * d); };
@@ -29,7 +29,7 @@ export function hedge(line, { h = 1.5, w = 1.6, seed = 3, leaf = GREENS, thick =
   // the sprigs: most of them on its back and along its shoulders, where the light is
   const X = new THREE.Vector3(), Z = new THREE.Vector3(), T = new THREE.Vector3(), sprig = (B, p, q, size, t, up, lean) => { const d = floor(r() * 4), u0 = (d % 2) * 0.5, v0 = floor(d / 2) * 0.5;
     T.set(r() - 0.5, r() - 0.35, r() - 0.5); Z.copy(q).multiplyScalar(up + r() * 0.35).addScaledVector(T, lean).normalize(); X.crossVectors(Z, q).normalize(); const c = B.count; for (const [f, g] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { B.p.push(p.x + X.x * f * size + Z.x * (g - 0.3) * size, Math.max(0.02, p.y + X.y * f * size + Z.y * (g - 0.3) * size), p.z + X.z * f * size + Z.z * (g - 0.3) * size); B.n.push(q.x * 0.7, q.y * 0.7 + 0.3, q.z * 0.7); B.c.push(t, t, t); B.u.push(10 + u0 + (f + 0.5) * 0.5, 10 + v0 + g * 0.5); } B.i.push(c, c + 1, c + 2, c, c + 2, c + 3); };
-  for (let k = 0; k < L * thick; k++) { const i = Math.min(m - 1, floor(r() * m)), j = 1 + floor(r() * (N - 2)), size = 0.40 + r() * 0.34; sprig(A, P[i][j], normal(i, j), size, SHAPE[j][2] * (0.90 + r() * 0.30), 0.42, 1.3); }
+  for (let k = 0; k < L * thick; k++) { const i = Math.min(m - 1, floor(r() * m)), j = 1 + floor(r() * (N - 2)), size = (0.22 + r() * 0.20) * fine; sprig(A, P[i][j], normal(i, j), size, SHAPE[j][2] * (0.90 + r() * 0.30), 0.42, 1.3); }
   const o = mesh(A.geo(true), leafMat(leaf, 'small', { seed: 5, wind: [0.025, 1.6] })); o.name = name; if (!bloom) return o;
   // heads of blossom, lying close on its back and its sides, many where a drift of them is, none beside it
   const F = new Acc(), v = new THREE.Vector3(); for (let k = 0; k < L * 26 * full; k++) { const x = r() * (m - 1), y = 1 + r() * (N - 3), i = floor(x), j = floor(y), p = v.copy(P[i][j]).lerp(P[i + 1][j], x - i).lerp(a.copy(P[i][j + 1]).lerp(P[i + 1][j + 1], x - i), y - j); if (noise(p.x * 0.55 + seed, p.y * 0.8, p.z * 0.55) < 0.62 - 0.45 * full) continue; const w = p.clone(), q = normal(i, j).clone(); sprig(F, w.addScaledVector(q, 0.05), q, 0.30 + r() * 0.26, SHAPE[j][2] * (0.88 + r() * 0.3), 0.10, 1.5); }
