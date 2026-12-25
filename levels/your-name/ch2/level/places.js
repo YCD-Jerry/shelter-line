@@ -41,8 +41,8 @@ import { T, CITYDAY } from './level.js';
 
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 const TILES = [{ ...PAPER[0], sky: 0xd0e2f0, ground: 0x9ab0c0, hemi: 0.9, sun: { ...PAPER[0].sun, colour: 0xf4f6ff, k: 2.9 }, exposure: 1.0 }, { ...light.room[1], shade: [0.86, 0.94, 1.08], pool: 0 }];      // a bathroom in a flat, daylight and white tiles
-// the same light with the sun behind a hill, a house, a rock: nothing of it in the lens
-const hidden = ([l, f]) => [{ ...l, film: { ...l.film, flare: 0 } }, f];
+// the same light with the sun behind a hill, a house, a rock: nothing of it in the lens (k: what still comes through the leaves of a tree)
+const hidden = ([l, f], k = 0) => [{ ...l, film: { ...l.film, flare: k * l.film.flare } }, f];
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
 const DAYL = light.morning[0], DUSKL = light.magic[0], NIGHTL = light.festival[0], gateSun = (colour, k, x, z, y, line) => ({ colour, k, x, z, y, line });
 const DAYHOURS = [
@@ -116,7 +116,7 @@ export const PLACES = [
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1, inward: true }),
   place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, inward: true, seam: 0 }),
-  place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
+  place('bowl', T.BOWL, [[T.BOWL, ...BOWL], [256.6, ...BOWL], [258.4, ...hidden(BOWL, 0.2)]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 0.6, soil: true, gone: 0.6, seam: 0 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
