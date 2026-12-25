@@ -2,7 +2,7 @@
 // other over the water (lake.js). They meet when the song is ready. A tap makes them turn, and sets a paper lantern on the water: whoever waits is already playing.
 //
 //   const w = await lake(box, words, KEY)      box: an element over the whole screen, clear when it is hidden; words: { left: '... {n} ...', soon, near };
-//   w.begin(id)      a song begins to be built (id: which, for how long it took the last time)      w.at(k)   how much of it is there, 0..1
+//   w.begin(id)      a song begins to be built (id: which, for how long it took the last time)      w.at(k, secs)   how much of it is there, 0..1, and the seconds still to go, if the song knows them (else they are reckoned from the last time)
 //   w.show(on)       to be seen or not. It goes on counting when it is not      w.tap()      await w.meet()   it is ready: resolves when the two have met
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: only not remembered */ } };
 
@@ -21,7 +21,7 @@ export async function lake(box, words, KEY) {
   addEventListener('resize', fit); const first = pictures(); fit();
   return {
     begin(which) { id = which; night.style.transition = 'none'; night.style.opacity = 0; void night.offsetWidth; night.style.transition = ''; const past = load(`${KEY}.${id}`); say({ begin: { past: Array.isArray(past) && past.length === 11 ? past : null } }); },
-    at: (k) => say({ k }), tap: () => say({ tap: true }), show(on) { shown = on; if (on) fit(); say({ show: on }); }, ready: first,
+    at: (k, secs) => say({ k, secs }), tap: () => say({ tap: true }), show(on) { shown = on; if (on) fit(); say({ show: on }); }, ready: first,
     meet: () => shown ? new Promise(r => { met = r; say({ done: true }); setTimeout(() => { if (met === r) { met = null; r(); } }, 3500); }) : Promise.resolve(),
   };
 }
