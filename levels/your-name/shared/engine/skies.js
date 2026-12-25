@@ -24,6 +24,7 @@ export const SKY = {
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   cPiece: { value: new THREE.Vector4(0, 0, 1, 0) },      // where the piece really is, if it goes to a place on the ground (comet.js falling()): radians round, radians up, how big; w 1: this counts, 0: it only hangs beside the comet
+  train: { value: new THREE.Vector2(0, 0) },      // the bits that came off with the piece: how many beats ago, and how much of them is there, 0..1 (only with cPiece.w 1)
   moon: { value: new THREE.Vector4(1.2, 0.2, 0.02, 0) },   // a thin moon: which way, how high, its radius, how much of it is there
   roof: { value: 2, next: 2 },      // under a sea of cloud: how high up (the sine of it) the sky is still seen, above that only its colour is worked out. Such a place says so in every frame: SKY.roof.next = 0.1
 };
@@ -61,10 +62,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skBh: SKY.behind, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
+export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skTn: SKY.train, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skBh: SKY.behind, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skBh, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd, skTn; uniform float skT, skHw, skHo, skOo, skSq, skBh, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 // What several of them ask is worked out once for a dot (skyCol), or when the first one asks. skCs: where the comet's head stands, as cosine and sine round us and up; skW: the way of the
@@ -72,6 +73,13 @@ float skTail = 1.0;            // how much of the comet is drawn (rough water sh
 // skMi: this sky is seen in a mirror (water, a pane)
 vec4 skCs, skLw; vec3 skW; float skLo; bool skLs = false, skMi = false;
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// What came off together with the piece. Whatever breaks up there strings out along its own way, not to the sides (Peekskill 1992: more than 20 km long, 1 km wide): all of it
+// goes where the piece goes, the smaller a bit the more it is held back and the sooner it is out, and each draws a thin trail of its own.
+// x: how far behind the piece it comes to hang, as a share of the piece's trail; y: how far to the side; z: how big; w: after how many beats it is out
+const int SK_BITS = 24; const vec4 skBits[SK_BITS] = vec4[SK_BITS](vec4(0.09, -0.52, 1.00, 62.0), vec4(0.17, 0.46, 0.80, 46.0), vec4(0.28, -0.24, 0.66, 36.0),
+  vec4(0.13, 0.98, 0.46, 27.0), vec4(0.21, -0.95, 0.50, 25.0), vec4(0.34, 0.66, 0.40, 22.0), vec4(0.40, -0.66, 0.44, 21.0), vec4(0.48, 0.24, 0.36, 19.0),
+  vec4(0.06, 0.62, 0.30, 17.0), vec4(0.11, -1.18, 0.24, 15.0), vec4(0.16, 0.16, 0.22, 16.0), vec4(0.19, 1.22, 0.20, 13.0), vec4(0.25, 0.86, 0.26, 15.5), vec4(0.27, -0.70, 0.18, 12.5), vec4(0.31, 0.30, 0.16, 12.0), vec4(0.36, -1.06, 0.22, 14.0),
+  vec4(0.42, 1.00, 0.15, 11.0), vec4(0.45, -0.14, 0.18, 13.5), vec4(0.52, -0.84, 0.14, 11.5), vec4(0.55, 0.56, 0.16, 12.8), vec4(0.60, -0.36, 0.13, 10.0), vec4(0.66, 0.90, 0.10, 9.5), vec4(0.70, 0.10, 0.12, 10.8), vec4(0.77, -0.60, 0.09, 9.0));
 // The comet, laid out flat round its head: s along the tail, e across it, measured from the bow it makes. A needle of light
 // that widens slowly; blue threads stand off its upper edge like an aurora, a magenta band runs along under it, and behind the
 // head goes one thin straight line. The piece that breaks off is small and red and has a line of its own.
@@ -105,6 +113,11 @@ void skComet(vec3 d, float sharp, inout vec3 c, inout vec3 coL, inout float open
     float t = dot(X, c0) / l, tn = clamp((c0.x * m.y - c0.y * m.x) / max(dot(c0, m), 0.30), -1.3, 1.3), y = abs(dot(X, vec2(-c0.y, c0.x)) - l * tn * (t * t * t - t * t)) / sqrt(1.0 + tn * tn * (3.0 * t * t - 2.0 * t) * (3.0 * t * t - 2.0 * t)), f1 = 1.0 - clamp(t, 0.0, 1.0), r = length(X), wd = (0.0012 + 0.0016 * f1) * z;
     a += g * step(0.0, t) * (1.0 - smoothstep(0.72, 1.0, t)) * (mix(vec3(0.16, 0.42, 1.35), vec3(1.9, 0.52, 0.46), smoothstep(0.45, 1.0, f1)) * exp(-y / max(px, wd)) * 1.5 + vec3(1.0, 0.14, 0.10) * exp(-y / (0.0055 * z)) * f1 * f1 * f1 * 0.8);
     if (r < 0.20 * z) { float cr = texture2D(skN, X * 9.0 / z + 0.4).b; a += g * (vec3(2.4, 0.95, 0.70) * exp(-r / (0.0040 * z)) * (0.8 + 0.8 * cr) * 2.2 + vec3(0.85, 0.12, 0.09) * exp(-r / (0.015 * z)) * 0.6);
+    // (in a mirror they would be less than a dot each. T: how long ago; far, side: how far they have come apart by now, one behind the other and sideways)
+    if (skTn.y > 0.001 && sharp > 0.5 && t > -0.03 && t < 1.0) { float T = skTn.x, q1 = dot(X, vec2(-c0.y, c0.x)) - l * tn * (t * t * t - t * t), wide = 0.13 * l * T / (T + 3.0), lag = T * T / (T * T + 30.0), born = min(T * 0.8, 1.0) * g * skTn.y;
+      if (abs(q1) < wide * 1.3 + 0.004) for (int i = 0; i < SK_BITS; i++) { vec4 F = skBits[i]; float left = 1.0 - T / F.w, at = F.x * lag, back = (t - at) * l, len = l * (0.035 + 0.30 * F.z); if (left <= 0.0 || back < -0.006 || back > len) continue;
+        float y1 = abs(q1 - F.y * wide * (1.0 - t) / (1.0 - at)), w1 = max(px, (0.0004 + 0.0009 * F.z) * z), v = 1.0 - max(back, 0.0) / len, B = born * (0.25 + 0.95 * F.z) * min(left * 1.6, 1.0);
+        a += B * (mix(vec3(1.10, 0.20, 0.14), vec3(2.1, 0.74, 0.48), v) * exp(-y1 / w1) * step(0.0, back) * v * v + mix(vec3(1.7, 0.50, 0.30), vec3(2.6, 1.35, 0.86), F.z) * exp(-length(vec2(back, y1)) / (w1 * 1.5)) * 1.3); } }
     for (int i = 0; i < 4; i++) { float n = float(i); vec2 f = X - (c0 * (0.010 + 0.009 * n) + vec2(-c0.y, c0.x) * 0.004 * sin(n * 2.4 + 0.6)) * z; a += g * vec3(1.8, 0.42, 0.24) * exp(-length(f) / (0.0015 * z)) * 1.2; } }
   } else if (skCo.y > 0.001) { vec2 p = vec2(0.085 * skCo.y + 0.10 * skCo.z, -0.012 * skCo.y - 0.13 * skCo.z - 0.12 * skCo.z * skCo.z), o = q - p; float s1 = dot(p, u), sb = s1 + 0.04 + 0.16 * skCo.y + 0.34 * skCo.z, sq = max(s1, 0.0), drop = dot(p, v) + 0.30 * sq * sq / (1.0 + 0.5 * sq), z = clamp((s - s1) / (sb - s1), 0.0, 1.0), f1 = 1.0 - z, lean = 2.0 * drop * f1 / (sb - s1), y = abs(e - drop * f1 * f1) / sqrt(1.0 + lean * lean), g = min(1.0, skCo.y * 3.0);
     a += g * step(s1, s) * (1.0 - smoothstep(0.80, 1.0, z)) * (mix(vec3(1.7, 0.34, 0.45), vec3(0.16, 0.42, 1.35), smoothstep(0.0, 0.38, z)) * exp(-y / max(px, 0.0013 + 0.0022 * z)) * 1.4 + vec3(1.0, 0.12, 0.10) * exp(-y / 0.006) * f1 * f1 * f1 * 0.7);
