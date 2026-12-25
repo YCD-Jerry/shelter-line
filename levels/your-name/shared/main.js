@@ -31,6 +31,7 @@ import { Stream } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
+import { walk } from './engine/steps.js';
 import * as ui from './engine/ui.js';
 import { LEVEL } from 'level/level.js';
 import { PLACES } from 'level/places.js';
@@ -268,12 +269,12 @@ let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).sli
 addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', () => { pause(); music.stop(0.05); music.score(null); music.ambient(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
-const breathe = () => new Promise(r => setTimeout(r, 0)), mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads the marks)
+const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads the marks)
 async function load() {
   mark('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, jump, where: () => R && R.cp.jump ? Math.round(pctAt(R.cp.own)) : 0, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
-  let t = performance.now(); for (const k of world.build()) if (performance.now() - t > 24) { ui.loading(0.5 * k); await breathe(); t = performance.now(); }
-  mark('pack'); for (const _ of pack(world.root)) await breathe(); for (const _ of makeTwins(world.root)) await breathe();
-  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); for (const _ of rewind.take()) await breathe(); culler.mark();
+  await walk(world.build(), (k) => ui.loading(0.5 * k));
+  mark('pack'); await walk(pack(world.root)); await walk(makeTwins(world.root));
+  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   mark('programs'); await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); stream.hollow(scene, R.cp.b); mark('warm'); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   mark('send'); if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); mark('song'); await tune;
