@@ -1,5 +1,5 @@
-// The upper hamlet with its power gone: a narrow lane between old houses, their eaves over the way, not a lamp anywhere. With
-// every tap one comes on: a paper lamp by a door, and with it the windows of the house behind it; people come out and go up.
+// The upper hamlet with its power gone: a narrow lane between old houses, their eaves over the way, every window dark. With
+// every tap a house wakes: its windows light up; the paper lamps by the way burn before the line gets there; people come out and go up.
 //   const C = yield* hamlet(W, b0, b1, { seed, at, steep, top })
 //     steep   how many degrees the lane climbs. The way itself is always level (the line runs on y = 0), so everything that
 //             stands upright leans forward instead, and the land beside it sinks away: that is how a steep street looks from in it
@@ -56,11 +56,12 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
     const free = (p, q) => { for (let k = 0.02; k < 1; k += 0.04) { const x = lerp(p[0], q[0], k), z = lerp(p[2], q[2], k), y = lerp(p[1], q[1], k) - 1.2; if (taken.some(t => { const u = x - t.x, v = z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + 1.1 && Math.abs(u * t.s + v * t.c) < t.hd + 1.1 && y < t.o.position.y + t.H + 0.3; })) return false; } return true; };
     const w = []; for (let i = 1; i < run.length; i++) if (free(run[i - 1], run[i])) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
   if (top !== null) { const m = T, h = hall({ seed: 3 }), y = 21; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
-  // a tap: the lamp by the corner, and the windows of whoever sleeps nearest
+  // the lamp by the corner; a tap: the windows of whoever sleeps nearest
   const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] });
   corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
-    const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6), st = held({ k: 0 });
-    W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; paper.material.color.copy(off).lerp(full, st.k); if (g) g.material.opacity = 0.75 * st.k; });
-    W.onTap(c.beat, () => { air.burst(p.x, 1.4, p.z, 12); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
+    const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6);
+    // (the lamp comes on slowly, before the line is there: its light lies on the road, and that never changes at a tap)
+    W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; const k = smooth((b - c.beat + 3.4) / 2.6); paper.material.color.copy(off).lerp(full, k); if (g) g.material.opacity = 0.75 * k; });
+    W.onTap(c.beat, () => { air.burst(p.x, 1.4, p.z, 12); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
   yield; return C;
 }
