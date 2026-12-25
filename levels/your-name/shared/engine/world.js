@@ -19,7 +19,7 @@ import { Solids } from './solids.js';
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
-const FX = 0.633, FZ = 0.774, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+export const FX = 0.633, FZ = 0.774; const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
 const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 
@@ -156,14 +156,16 @@ export class World {
       m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
     }
   }
+  // a front at this beat: [how much of its run is done, how far along (FX, FZ) it stands]. (At the end it runs out to the horizon: far land must not pop)
+  reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9)]; }
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
-      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9);       // (at the end it runs out to the horizon: far land must not pop)
+      const [t, f] = this.reach(F, beat);
       F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
     }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
-    const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * Math.sin(Math.PI * now.t);
+    const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
     return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
@@ -182,7 +184,7 @@ export class World {
     const a = K[i][1], b = K[i + 1][1], f = smooth((beat - K[i][0]) / (K[i + 1][0] - K[i][0])), { sun, hemi, scene, look } = this, mix = (k) => lerp(a[k], b[k], f);
     sun.color.copy(a.sun.c).lerp(b.sun.c, f); sun.intensity = lerp(a.sun.k, b.sun.k, f); LINESUN.value = lerp(a.sun.line ?? a.sun.k, b.sun.line ?? b.sun.k, f) / Math.max(0.01, sun.intensity); const sx = lerp(a.sun.x, b.sun.x, f), sz = lerp(a.sun.z, b.sun.z, f);
     const q = 60 / sun.shadow.mapSize.x * 4, hx = Math.round((head.x + 4) / q) * q, hz = Math.round((head.z + 4) / q) * q;        // (in whole steps of the shadow's grid, or its edges crawl)
-    const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, 52 / Math.hypot(sx, sy, sz));                                  // (a low sun stands further off, or tall things would be behind it)
+    const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, lerp(a.sun.off ?? 52, b.sun.off ?? 52, f) / Math.hypot(sx, sy, sz));      // (a low sun stands further off, or tall things would be behind it: their shade would come in while one looks. off: how far, in metres, up to 85)
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);

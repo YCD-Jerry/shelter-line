@@ -8,6 +8,7 @@
 // shade; sunC the sun's colour, sunE how high it is drawn (0 on the horizon, 1 overhead); beams broad
 // rosy shafts through gaps in the cloud, column the pillar of light through a low sun; cum heaped clouds along the horizon
 // 0..1 (heapAt: turns them round, to bring a tall one where the camera looks; heapWide 1 or 2: each twice as wide), high the torn ones above, star, flare.
+// behind 1: the sun, or a moon in its place, stands behind the clouds; its light is then close round it, the edges next to it burn, the night further off stays dark.
 // fleece little clouds in rows high over us, 0..1 (fleeceC the light on them, else lit; fleeceTo which way that light comes from, radians from +x to +z:
 // the sun's side; fleeceAt [x, y] another part of their field). A part that wants them says so once, at the top of its places.js: await fleece() (engine/clouds.js)
 import * as THREE from 'three';
@@ -19,7 +20,7 @@ export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
   fleece: { value: new THREE.Vector4(0, 0, 0, 0) }, fleeceC: { value: new THREE.Color() },      // little clouds in rows: how much, where their light comes from, which part of the field; the colour of that light
-  ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, torn: { value: null },
+  ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, behind: { value: 0 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
   cPiece: { value: new THREE.Vector4(0, 0, 1, 0) },      // where the piece really is, if it goes to a place on the ground (comet.js falling()): radians round, radians up, how big; w 1: this counts, 0: it only hangs beside the comet
@@ -30,7 +31,7 @@ export const SKY = {
 // before the sky (mountains at the horizon, land far below) and leaves no depth takes an order of BACK + 1 or more
 export const BACK = 900;
 const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'fleeceC'];
-export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, fleece: 0, fleeceTo: 0, fleeceAt: [0, 0], ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); if (f.fleeceC === undefined) o.fleeceC.copy(o.lit); return o; };
+export const film = (f) => { const o = { behind: 0, sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, fleece: 0, fleeceTo: 0, fleeceAt: [0, 0], ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); if (f.fleeceC === undefined) o.fleeceC.copy(o.lit); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -60,10 +61,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
+export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skBh: SKY.behind, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skBh, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 // What several of them ask is worked out once for a dot (skyCol), or when the first one asks. skCs: where the comet's head stands, as cosine and sine round us and up; skW: the way of the
@@ -138,8 +139,9 @@ vec3 skAir(vec3 d, float sun) {
   float uq = up * skSq, warm = clamp((skHor.r - skHor.b) * 2.2, 0.0, 1.0) * (1.0 - smoothstep(0.10, 0.45, skSunV.y)), to = 0.5 + 0.5 * dot(d.xz, skSunV.xz) / max(length(d.xz) * length(skSunV.xz), 1e-4); to *= to; to *= to;
   vec3 low = mix(skHor, mix(skHor * vec3(0.70, 0.72, 0.86), skMid, 0.35), warm * (1.0 - to) * 0.85); float k1 = smoothstep(0.0, 0.26, uq), k2 = smoothstep(0.16, 0.8, uq);
   vec3 c = mix(low, skMid, k1); c *= 1.0 + warm * 4.0 * k1 * (1.0 - k1) * vec3(-0.02, 0.10, -0.04); c = mix(c, skZen, k2);
-  float s2 = sun * sun, s8 = s2 * s2; s8 *= s8;
-  return c + skSunC * (0.09 * s2 * s2 + 0.16 * s8 * s8) * skAmt.w;
+  float s2 = sun * sun, s8 = s2 * s2; s8 *= s8; float s16 = s8 * s8, wide = 0.09 * s2 * s2 + 0.16 * s16;
+  if (skBh > 0.001) { float s = s16 * s16; s *= s; wide = mix(wide, 0.012 * s2 * s2 + 0.045 * s16 + 0.12 * s + 0.20 * s * s * s, skBh); }      // (a moon lights up no more of the night than lies close round it)
+  return c + skSunC * wide * skAmt.w;
 }
 // and the air with the comet in it but no cloud: enough for water in which a hill stands, where next to nothing of the sky is seen
 vec3 skFew(vec3 d) {
@@ -148,7 +150,7 @@ vec3 skFew(vec3 d) {
 vec3 skyCol(vec3 d, float sharp) {
   if (d.y < -0.03) return max(skHor, 0.0);
   if (sharp > 0.5) skSoft = vec2(clamp(length(fwidth(d)) * 0.7, 0.0003, 0.004)); float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0); vec3 c = skAir(d, sun); if (d.y > skRf) return max(c, 0.0);
-  if (skAmt.z > 0.01 && sharp > 0.5 && up > 0.02) c += skStars(d, up);
+  if (skAmt.z > 0.01 && sharp > 0.5 && up > 0.02) c += skStars(d, up) * (1.0 - 0.85 * skBh * smoothstep(0.80, 0.995, sun));
   skLs = false; skMi = sharp < 0.5; if (skCo.x > 0.001) skCs = vec4(cos(skCh.x), sin(skCh.x), cos(skCh.y), sin(skCh.y)); if (skAmt.x > 0.01 || skDk > 0.01) skW = vec3(atan(d.z, d.x) * 0.4774648, asin(clamp(d.y, -1.0, 1.0)), max(length(d.xz), 1e-4));
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
   vec3 coL = vec3(0.0), tail = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); tail = max(c - c0, 0.0); }
@@ -157,10 +159,12 @@ vec3 skyCol(vec3 d, float sharp) {
     float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); if (h > 0.5) {
       vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * skMo.z), s = vec2(dot(q, vec2(0.62, -0.785)), dot(q, vec2(0.785, 0.62))); float r = length(q), e = clamp(skSoft.y * 0.8, 0.0005, 0.02) / skMo.z, disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r), dark = 0.84 * sqrt(max(1.0 - s.y * s.y, 0.0));
       c += skMo.w * (disc * (vec3(0.015, 0.019, 0.028) * (0.45 + 1.1 * texture2D(skN, q * 0.16 + 0.3).r) + vec3(2.5, 2.25, 1.85) * smoothstep(dark - e, dark + e + 0.09, s.x)) + vec3(0.20, 0.19, 0.18) * exp(-1.5 * length(q - vec2(0.45, -0.57))) * (1.0 - 0.7 * disc)); gap = max(gap, skMo.w * exp(-r * r * 0.03)); } }
+  // the disc of the sun: over the clouds, as a lens sees it, or behind them (skBh), where it is only seen through a gap or a thin edge
+  vec3 disc = skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (skBh > 0.001) c += disc * skBh;
   // clouds: ice, the broken layer over us, and the heaps along the horizon (clouds.js)
   if (up > 0.012) { if (skAmt.y > (skMi ? 0.08 : 0.01)) skIce(d, up, skAmt.y, c); if (skFl.x > 0.01) skFleece(d, up, coL, vec2(-0.30 * gap, 1.0), c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
-  c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
+  c += disc * (1.0 - skBh); if (sharp > 0.5) { c += skPillar(d);
     if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
@@ -199,7 +203,8 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     SKY.roof.value = SKY.roof.next; SKY.roof.next = 2; for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
-    SKY.amt.value.set(lerp(heaps(a.cum), heaps(b.cum), f), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = lerp(steps(a), steps(b), f); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); { const A = a.fleece > 0 ? a : b, B = b.fleece > 0 ? b : a, x = (k) => lerp(A.fleeceAt[k], B.fleeceAt[k], f); SKY.fleece.value.set(m('fleece'), lerp(A.fleeceTo, B.fleeceTo, f), x(0), x(1)); } this.W.sky.position.set(head.x, -2, head.z);
+    const late = a.behind && b.behind ? smooth(a.disc < b.disc ? (f - 0.3) / 0.7 : f / 0.6) : f;      // (a moon behind clouds comes after them and goes before them, or it would hang there bare)
+    SKY.amt.value.set(lerp(heaps(a.cum), heaps(b.cum), f), m('high'), m('star'), lerp(a.disc, b.disc, late)); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.behind.value = m('behind'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = lerp(steps(a), steps(b), f); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); { const A = a.fleece > 0 ? a : b, B = b.fleece > 0 ? b : a, x = (k) => lerp(A.fleeceAt[k], B.fleeceAt[k], f); SKY.fleece.value.set(m('fleece'), lerp(A.fleeceTo, B.fleeceTo, f), x(0), x(1)); } this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });

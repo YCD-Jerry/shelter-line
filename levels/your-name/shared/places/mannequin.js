@@ -1,7 +1,7 @@
 // A dressmaker's dummy, to try rig.js with and to copy the way of doing it from: a plain figure without a face, a long plait
 // with a ribbon and a pleated skirt, so that everything that can swing is there.
 //
-//   const o = alive(MANNEQUIN, { live: [[0, 'stand'], [4, 'jog', { wind: [0, 0, -0.08] }]] }); W.add(o, x, z); W.each(b => o.userData.play(b));
+//   const o = alive(MANNEQUIN, { live: [[0, 'stand'], [4, 'run', { wind: [0, 0, -0.08] }]] }); W.add(o, x, z); W.each(b => o.userData.play(b));
 import { V, TAU, loft, limb } from './ink.js';
 import { MEASURES as D, loftOf, armF, legF, hand, shoe } from './body.js';
 import { fitted } from './pleats.js';
@@ -18,7 +18,7 @@ function draw(b, K) {
   b.surf(loftOf(K, [[D.hipY + 0.13, 0.104, 0.082], [D.hipY + 0.04, 0.134, 0.106], [D.hipY - 0.02, 0.140, 0.112, -0.004], [D.hipY - 0.07, 0.116, 0.094, -0.004], [D.hipY - 0.088, 0.03, 0.04]]), 18, 6, { col: DARK, line: false });
   // a sleeveless top and the arms
   b.surf(loftOf(K, [[D.waist - 0.035, 0.112, 0.088], [D.waist, 0.114, 0.089], [D.waist + 0.10, 0.128, 0.097], [D.chest, 0.142, 0.104], [D.chest + 0.055, 0.146, 0.095], [D.shY + 0.004, 0.136, 0.078], [D.shY + 0.032, 0.100, 0.062], [D.neck - 0.012, 0.062, 0.052]]), 28, 15, { col: TOP });
-  for (const a of [K.armL, K.armR]) b.as('arm' + side(a.s), () => { b.surf(armF(K, a, [[0, q * 1.30, q * 1.42], [0.2, q * 1.14], [0.42, q * 0.98], [0.62, q * 1.0], [0.85, q * 0.76], [1, q * 0.60, q * 0.56]]), 12, 14, { col: LINEN }); b.surf((u, v) => { const t = u * TAU, r = q * 1.36 * Math.sin(v * Math.PI); return V(Math.cos(t) * r, q * 1.36 * Math.cos(v * Math.PI), Math.sin(t) * r).add(a.sh); }, 12, 8, { col: LINEN }); hand(b, K, a, LINEN); });
+  for (const a of [K.armL, K.armR]) b.as('arm' + side(a.s), () => { b.surf(armF(K, a, [[0, q * 1.10, q * 1.20], [0.2, q * 0.98], [0.42, q * 0.86], [0.62, q * 0.88], [0.85, q * 0.68], [1, q * 0.56, q * 0.52]]), 12, 14, { col: LINEN }); b.surf((u, v) => { const t = u * TAU, r = q * 1.14 * Math.sin(v * Math.PI); return V(Math.cos(t) * r, q * 1.14 * Math.cos(v * Math.PI), Math.sin(t) * r).add(a.sh); }, 12, 8, { col: LINEN }); hand(b, K, a, LINEN); });
   // neck and head: an egg with a seam down the middle, like a dummy's
   const at = (x, y, z) => V(x, y, z).applyMatrix4(K.skull); b.as('neck', () => b.surf(limb([V(0, D.neck - 0.045, -0.006).applyMatrix4(K.chest), at(0, 0.055, -0.024)], [[0, D.neckR * 1.2], [0.4, D.neckR], [1, D.neckR]], V(0, 0, 1), 6), 14, 7, { col: LINEN }));
   b.as('skull', () => { const egg = loft([[-0.006, 0.002, 0.030, 0.002], [0.004, 0.026, 0.024, 0.026], [0.045, 0.058, 0.002, 0.066], [0.100, 0.071, -0.010, 0.086], [0.150, 0.066, -0.014, 0.080], [0.190, 0.038, -0.012, 0.048], [0.206, 0.002, -0.010, 0.003]].map(([y, w, z, d]) => ({ c: at(0, y, z), x: at(w, y, z).sub(at(0, y, z)), z: at(0, y, z + d).sub(at(0, y, z)) }))); b.surf(egg, 26, 18, { col: LINEN }); b.line(egg, [[0.25, 0.06], [0.25, 0.5], [0.25, 0.94]], 0.0026); b.surf((u, v) => { const t = u * TAU, r = 0.026 * Math.sin(v * Math.PI); return at(Math.cos(t) * r, 0.150 + Math.sin(t) * r, -0.098 - 0.022 * Math.cos(v * Math.PI)); }, 10, 6, { col: RIBBON }); });

@@ -18,7 +18,7 @@ const PAPER = () => once('paper', () => new THREE.MeshStandardMaterial({ map: LE
 export function* offices(W, B0, B1, { seed = 11 } = {}) {
   const F = yield* avenue(W, B0, B1, { seed }), { at, put, len, RY, WALL, glass } = F;
   // he in the glass, and nowhere else
-  { const him = taki({ look: 'suit', pose: 'run' }), o = at(0, 0); him.scale.setScalar(LIFE); him.name = 'himself in the glass'; him.traverse((q) => { if (q.isMesh) q.castShadow = false; }); put(him, 0, WALL - 3.4, 0, 0, { solid: false }); glass.only(him); W.each((b, dt, t, h) => { const u = (h.x - o.x) * sin(RY) + (h.z - o.z) * cos(RY), q = at(u + 2.5, WALL - 4.9); him.position.set(q.x, 0, q.z); him.userData.step?.(b * 1.5); }); } yield;
+  { const him = taki({ look: 'suit', pose: 'run' }), o = at(0, 0); him.scale.setScalar(LIFE); him.name = 'himself in the glass'; him.traverse((q) => { if (q.isMesh) q.castShadow = false; }); put(him, 0, WALL - 3.4, 0, 0, { solid: false }); glass.only(him); W.each((b, dt, t, h) => { const u = (h.x - o.x) * sin(RY) + (h.z - o.z) * cos(RY), q = at(u + 2.5, WALL - 4.9); him.position.set(q.x, 0, q.z); him.userData.ran(u); }); } yield;
   // the sheets: one flies up along the glass at every tap, turns over up there and comes down again further on; two small gusts of others go with it
   const pool = Array.from({ length: 16 }, () => { const o = mesh(SHEET(), PAPER(), 0, 0, 0), G = new THREE.Group(); o.name = 'an application'; o.visible = false; G.add(o); put(G, len / 2, 0, 0, 0, { solid: false }); glass.show(G); return held({ G, o, n: 0, x: 0, y: 0, z: 0 }); });
   const room = (u) => WALL - 5.2 - 8.6 * max(...F.trees.map(([a]) => exp(-(((u - a) / 6.4) ** 4))));      // (how far towards the glass there is air: round the boughs of each tree, not through them)
