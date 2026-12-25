@@ -7,7 +7,7 @@
 //     sort    CAPSULES, SHOES, VINTAGE, CHEMIST, BURGERS, CLAWS, FRUIT, FACES      what it sells; FRONTS[sort] is what usually belongs to it (its awning, what stands outside)
 //     from    the side one comes from, -1 or 1 along the front: the biggest things stand at the other end, so that one sees them past the smaller ones
 //     deep    how far in the back wall is (4.4)     night   0..1: how much brighter its lamps are than the street
-//     cloth   [colour, colour] of the awning, null for none      out    how far the goods may come out (1.9; 0: nothing stands outside)
+//     cloth   [colour, colour] of the awning, null for none      out    how far the goods may come out (1.9; 0: nothing stands outside)      lone   false: not the one machine at the near end either
 //   nobori(k, a, o, h, piece)        a tall flag on a pole, seen from both sides      standing(k, a, o, w, h, piece)     a board on the ground, seen from both sides
 //   awning(k, a, y, w, out, [c1, c2])   an awning of its own            shine(power, i)       what a lamp is made of: { own } for k.add; i: 0 white, 1 warm, 2 pink, 3 blue, 4 yellow
 //   SIGN       the pieces of tex/center.webp: signs, flags, cloths, prices
@@ -59,7 +59,7 @@ const bottles = (k, a, o, w, r) => { k.box(a, 0, o, w, 1.5, 0.9, 0xfff4f7); for 
 export const FRONTS = [
   { goods: capsules, take: 0.62, cloth: null, wall: 0x2c3040, face: 0x15161c }, { goods: cartons, take: 0.5, cloth: null, wall: 0xe6e6e2, face: 0x101216, board: SIGN.sale }, { goods: rail, take: 0.62, cloth: [0x3d5a3a, 0x3d5a3a], wall: 0x7c5238, face: 0x3d5a3a, board: SIGN.sale }, { goods: bins, take: 0.72, cloth: [0xffd800, 0xe3141c], wall: 0xf0efe8, face: 0xffe600 },
   { goods: null, take: 0, cloth: [0xd2302a, 0xfff1d0], wall: 0xb04a2c, face: 0xe8323a, board: SIGN.open }, { goods: claws, take: 0.6, cloth: null, wall: 0x2a1c5a, face: 0x1a1050 }, { goods: crates, take: 0.66, cloth: [0x0d5a3c, 0x0d5a3c], wall: 0xe6dcc6, face: 0xefe2c4, board: SIGN.sweet }, { goods: bottles, take: 0.4, cloth: [0xf6b8cc, 0xffffff], wall: 0xfafafa, face: 0xffffff }];
-export function openShop(k, w, r, { sort = 0, from = -1, deep = 4.4, night = 0, h = 5.2, cloth = FRONTS[sort].cloth, out = 1.9, name = NAME(sort) } = {}) {
+export function openShop(k, w, r, { sort = 0, from = -1, deep = 4.4, night = 0, h = 5.2, cloth = FRONTS[sort].cloth, out = 1.9, name = NAME(sort), lone = true } = {}) {
   const F = FRONTS[sort], p = 0.55, W = w - 2 * p, lit = 0.42 + 0.75 * night, dirt = k.dirt, room = ROOM(sort), [t, u0, v0, u1, v1] = room, part = (a, b) => [t, u0 + (u1 - u0) * a, v0, u0 + (u1 - u0) * b, v1];
   for (const e of [-1, 1]) k.box(e * ((w - p) / 2 - 0.02), 0, -deep, p, G0, deep, F.wall, TILE); k.dirt = 0.2; k.box(0, h, -deep, w - 0.08, G0 - h, deep + 0.3, F.face); { const b = min(w - 0.4, (G0 - h - 0.3) * 8); k.pic(0, h + (G0 - h - b / 8) / 2, 0.32, b, b / 8, name, 0.22 + 0.7 * night); }
   // the room: floor, ceiling with its lamps, shelves behind and on both sides
@@ -69,7 +69,7 @@ export function openShop(k, w, r, { sort = 0, from = -1, deep = 4.4, night = 0, 
   if (sort === BURGERS) { const l = W * 0.62, a = -from * (W - l) / 2; k.box(a, 0.06, -1.25, l, 1.9, 1.0, 0xf4efe4); k.box(a, 0.5, -0.24, l, 1.0, 0.03, 0xd2302a); k.box(a, 1.96, -1.35, l + 0.1, 0.10, 1.25, 0xe9e4da); for (let i = 0, n = round(l / 1.35); i < n; i++) { const x = a + ((i + 0.5) / n - 0.5) * l; if (i % 3 === 1) { k.box(x, 2.06, -0.85, 0.62, 0.52, 0.10, 0x23262a); k.box(x, 2.06, -0.78, 0.2, 0.12, 0.3, 0x23262a); } else { k.box(x, 2.06, -0.7, 0.7, 0.05, 0.5, 0xb8322a); for (const [u, c] of [[-0.18, 0xe0973e], [0.08, 0xffd23a], [0.24, 0xffffff]]) k.box(x + u, 2.11, -0.58, 0.16, 0.16 + 0.1 * (c === 0xffffff), 0.16, c); } } for (let i = 0; i < 3; i++) { const x = from * (W * 0.30 - i * 0.95); k.box(x, 0.06, -deep + 1.4, 0.5, 1.5, 0.5, 0xffcf3a); } }
   if (cloth) awning(k, 0, h + 0.2, w - 0.2, 1.7, cloth); k.dirt = dirt; if (!out) return;
   // outside, away from the side one comes from
-  if (F.goods) { const b = W * F.take, a = -from * (W - b) / 2; F.goods(k, a, 0.12, b, r); if (F.goods === capsules || F.goods === claws) F.goods(k, from * (W / 2 - 0.9), 0.12, 1.75, r); } if (F.board) standing(k, from * (W / 2 - 0.4), 0.5, 1.2, 1.4, F.board);
+  if (F.goods) { const b = W * F.take, a = -from * (W - b) / 2; F.goods(k, a, 0.12, b, r); if (lone && (F.goods === capsules || F.goods === claws)) F.goods(k, from * (W / 2 - 0.9), 0.12, 1.75, r); } if (F.board) standing(k, from * (W / 2 - 0.4), 0.5, 1.2, 1.4, F.board);
 }
 // a hamburger as tall as a floor, for the roof of whoever sells them; its foot at y
 export function burger(k, a, y, o, R) {
