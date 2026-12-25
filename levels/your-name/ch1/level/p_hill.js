@@ -7,7 +7,8 @@ import * as M from 'models/plants.js';
 import { sheet, grass, wave, rng, smooth, lerp, corners, midline, posAt, K, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { swardMat } from 'places/sward.js';
-import { farTree, farFir, ranges } from 'places/far.js';
+import { farTree, farFir } from 'places/far.js';
+import { horizon } from 'places/horizon.js';
 import { way } from 'places/way.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 
@@ -29,7 +30,7 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3 } = {}
     W.many(M.makeFlowers({ kind: night ? 'daisy' : 'cosmos', seed: 3, count: 3, open: true }), beds, { shadow: false }); W.many(M.makeSilverGrass({ seed: 2 }), tall, { shadow: false }); } yield;
   // woods far below, and ranges behind them
   { const F = [[], [], []]; for (let i = 0; i < 1500; i++) { const a = r() * TAU, d = S / 2 * (0.45 + 0.5 * r()), x = m0.x + Math.cos(a) * d, z = m0.z + Math.sin(a) * d; if (L.off(x, z) < 58 || (i & 1) && night || wave(x, z, 0.05, 5) < 0.42) continue; F[i % 3].push([x, H(x, z) - 0.6, z, r() * TAU, 0.8 + r() * 0.7]); } const h = night ? { hue: 0.44, sat: 0.24, light: 0.20 } : {}; [farTree(1, { ...h, tiny: true }), farTree(2, { ...h, tiny: true }), farFir(1, { ...h, tiny: true })].forEach((o, i) => W.many(o, F[i], { shadow: false })); }
-  ranges(W, m0.x, m0.z, -34, B0 + 0.2, night ? [[300, 46, 0.62, 2], [350, 62, 0.44, 5]] : [[300, 50, 0.62, 2], [345, 70, 0.44, 5], [385, 88, 0.28, 9]], B1); yield;
+  horizon(W, m0.x, m0.z, 4, B0 + 0.2, B1, { round: true, haze: night ? 1.25 : 1 }); yield;
   const lit = stretch(W, B0, B1, { colour: night ? 0xc4e6ff : 0xfffae0, power: 0.75, half: 0.55 });
   for (const q of corners(B0, B1)) { const bed = []; for (let j = 0; j < 3; j++) { const a = j * 2.4, R = 0.6 * Math.sqrt(j), x = q.ahead(2.8 + Math.sin(a) * R, Math.cos(a) * R * 1.4); if (W.gap(x.x, x.z) < 1.3) continue; const low = !W.clear(x.x, x.z, { hw: 0.6, H: 1.3, y: H(x.x, x.z) }), f = M.makeFlowers({ kind: 'daisy', seed: 1 + j % 7, count: low ? 3 : 5, scale: low ? 0.55 : 1.3 }); f.traverse(m => { m.castShadow = false; }); W.add(f, x.x, x.z, { y: H(x.x, x.z), ry: a }); bed.push(f); }
     W.onTap(q.beat, () => { lit.go(q); for (const f of bed) f.userData.react('tap', 1); }); }

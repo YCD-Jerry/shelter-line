@@ -35,17 +35,20 @@ export function motes(W, { n = 130, store = 340, colour = 0xffffff, size = 0.12,
 }
 const PI180 = Math.PI / 360;
 
-// Rain round the camera: thin streaks, a little aslant. n: how many
-export function rain(W, { n = 900, op = 0.34, lean = [0.12, 0.05], len = 0.9 } = {}) {
-  const r = rng(12), P = [], A = []; for (let i = 0; i < n; i++) { const q = [r() * 44, r() * 22, r() * 44], v = 0.8 + r() * 0.5; for (const e of [0, 1]) { P.push(...q); A.push(e, v); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(A, 2)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const u = { t: { value: 0 }, op: { value: op } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, uniforms: u, vertexShader: `#include <common>
+// Rain round the camera: thin streaks a little aslant, each with its own length, width and speed; bright where the drop is, fading out behind it. One is never drawn
+// thinner than a dot of the picture, it grows fainter instead, so that nothing glitters. n: how many; lean: how far they go aside for each metre down; len: how long, in metres
+export function rain(W, { n = 1500, op = 0.42, lean = [0.12, 0.05], len = 1.1 } = {}) {
+  const r = rng(12), P = [], A = [], I = []; for (let i = 0; i < n; i++) { const q = [r() * 44, r() * 22, r() * 44], v = 0.8 + r() * 0.5, L = 0.55 + 0.9 * r() * r(), w = 0.45 + 0.75 * r(); for (const e of [0, 1]) for (const s of [-1, 1]) { P.push(...q); A.push(e, v, s * w, L); } const o = i * 4; I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const u = { t: { value: 0 }, op: { value: op }, dot1: { value: 0.001 } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, clipping: true, uniforms: u, vertexShader: `#include <common>
     #include <clipping_planes_pars_vertex>
-    attribute vec2 aE; uniform float t; varying float vA; void main() { vec3 c = cameraPosition + vec3(13.0, 0.0, 13.0), p = position; float y = p.y - t * 26.0 * aE.y; vec2 l = vec2(${lean[0].toFixed(3)}, ${lean[1].toFixed(3)}); p.xz -= l * y; p.xz = c.xz + mod(p.xz - c.xz, 44.0) - 22.0; p.y = mod(y, 22.0); p += aE.x * ${len.toFixed(2)} * vec3(-l.x, 1.0, -l.y); vA = (0.35 + 0.65 * aE.x) * smoothstep(1.5, 6.0, distance(p, cameraPosition)); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
+    attribute vec4 aE; uniform float t, dot1; varying float vA; varying vec2 vS; void main() { vec3 c = cameraPosition + vec3(13.0, 0.0, 13.0), p = position; float y = p.y - t * 26.0 * aE.y; vec2 l = vec2(${lean[0].toFixed(3)}, ${lean[1].toFixed(3)}); p.xz -= l * y; p.xz = c.xz + mod(p.xz - c.xz, 44.0) - 22.0; p.y = mod(y, 22.0);
+      vec3 way = vec3(-l.x, 1.0, -l.y); p += aE.x * ${len.toFixed(2)} * aE.w * way; float d = distance(p, cameraPosition), w = 0.0085 * abs(aE.z), wide = max(w, dot1 * d * 0.75); p += normalize(cross(p - cameraPosition, way)) * sign(aE.z) * wide;
+      vS = vec2(sign(aE.z), aE.x); vA = smoothstep(1.5, 6.0, d) * min(1.0, 1.25 * w / wide) * (0.55 + 0.45 * abs(aE.z)); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
     #include <clipping_planes_vertex>
     }`, fragmentShader: `#include <clipping_planes_pars_fragment>
-    uniform float op; varying float vA; void main() {
+    uniform float op; varying float vA; varying vec2 vS; void main() {
     #include <clipping_planes_fragment>
-    gl_FragColor = vec4(vec3(0.86, 0.94, 0.96), vA * op); }` });
-  const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.name = 'rain'; o.renderOrder = 6; W.add(o, 0, 0); W.each((b, dt, t) => { u.t.value = t; }); return o;
+    gl_FragColor = vec4(vec3(0.84, 0.93, 0.98), vA * op * (1.0 - vS.x * vS.x) * smoothstep(1.0, 0.25, vS.y) * smoothstep(0.0, 0.05, vS.y)); }` });
+  const o = new THREE.Mesh(g, m), v = new THREE.Vector2(); o.frustumCulled = false; o.name = 'rain'; o.renderOrder = 6; W.add(o, 0, 0); W.before((R, cam) => { if (o.visible) u.dot1.value = 2 * Math.tan(cam.fov * PI180) / R.getDrawingBufferSize(v).y; }); W.each((b, dt, t) => { u.t.value = t; }); return o;
 }

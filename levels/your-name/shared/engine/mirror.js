@@ -30,7 +30,9 @@ function draw(W, S, r, cam, scene) {
 }
 // in a ground's shader: what the water at this point shows, over the sky it would show else
 export const MIRROR_GLSL = `uniform sampler2D mrT; uniform mat4 mrM; uniform float mrK; vec3 mirrored(vec3 w, vec2 rip, vec3 sky) { if (mrK < 0.5) return sky; vec4 q = mrM * vec4(w, 1.0); vec2 uv = q.xy / q.w + rip; vec4 c = texture2D(mrT, uv) * 0.5 + texture2D(mrT, uv + vec2(0.0, 0.004)) * 0.25 + texture2D(mrT, uv - vec2(0.0, 0.004)) * 0.25; return mix(sky, c.rgb / max(c.a, 0.001), clamp(c.a, 0.0, 1.0)); }
-// for a lake: the same, moved by its waves (move) and drawn out up and down; its light is already multiplied by how much of it there is (a)
-vec4 mirrorOf(vec3 w, vec2 move, float drawn) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0), s = vec4(0.0); vec2 uv = q.xy / q.w + move; for (int i = -2; i < 3; i++) { float k = float(i); s += texture2D(mrT, uv + vec2(0.0, k * 0.62 * drawn)) * (i == 0 ? 0.28 : abs(k) < 1.5 ? 0.23 : 0.13); } s.a = min(s.a, 1.0); return s; }`;
+// for a lake: the same, moved by its waves (move) and drawn out up and down; its light is already multiplied by how much of it there is (a).
+// The picture ends at the far shore. What a wave would look up beyond that line (+y) is not the sky: it takes what stands right before it
+vec4 mirrorOf(vec3 w, vec2 move, float drawn) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0); vec2 at = q.xy / q.w, uv = at + move; vec4 m = texture2D(mrT, uv); if (move.y > 0.0 && m.a < 0.5) { vec4 n = texture2D(mrT, at); if (n.a > m.a) m = n; }
+  vec4 s = m * 0.28; for (int i = -2; i < 3; i++) if (i != 0) { float k = float(i); vec4 n = texture2D(mrT, uv + vec2(0.0, k * 0.62 * drawn)); if (i > 0 && n.a < m.a) n = m; s += n * (abs(k) < 1.5 ? 0.23 : 0.13); } s.a = min(s.a, 1.0); return s; }`;
 // the light copies: the same places, another model
 export const double = (W, o, places) => W.many(o, places, { shadow: false }).map(m => { m.visible = false; m.userData.double = true; return m; });
