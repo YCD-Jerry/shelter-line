@@ -59,7 +59,7 @@ export const SETS = {
   parked: () => [[truck(0xb9c4c8, 0), 0, 0, 0.12]],
   tree: () => [[persimmon(1), 0, 0, 0], [crates(0), 1.9, 1.3, 0.4]],
   tree2: () => [[persimmon(2), 0, 0, 1]],
-  shed: () => [[homestead({ kind: 'shed', seed: 1 }), 0, 0, 0], [crates(1), 3.4, -0.6, 0], [tank(), -2.9, -1.4, 0]],
+  shed: () => [[homestead({ kind: 'shed', seed: 1 }), 0, 0, 0], [crates(1), 4.05, -0.4, 0], [tank(), -2.9, -1.4, 0]],
   bed: () => [[bed('leek', 2), 0, 0, 0]],
   washing: () => [[washing(0), 0, 0, 0]], washing2: () => [[washing(1), 0, 0, 0]],
   tub: () => [[tub(), 0, 0, 0]],
