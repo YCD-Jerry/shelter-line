@@ -187,8 +187,10 @@ function shirt(b, K, col, { long = false, trim = null, badge = false, from, bare
   if (neck) { const m = K.at(V(0, D.chest, 0)); collar(b, K, col, { r0: D.neckR * 1.16, y: D.neck + 0.018, drop: g ? 0.044 : 0.040, deep: g ? 0.058 : 0.064, on: (t, h, lift) => { const w = Math.min(1, vy(h)), p = f(t, w), c = f(t + 0.5, w); return p.add(p.clone().sub(c).setY(0).normalize().multiplyScalar(lift)); } }); } return f;
 }
 // over the shirt, open under the arms and at the throat
+// its hem lies over the skirt: half as wide, half as deep as this (astride the motorbike it is tucked in)
+const HEM = [0.1335, 0.1065];
 function vest(b, K, col) {
-  const D = K.D, rows = D.torso.slice(0, 9).map(([y, a, c], i) => [y - (i === 0 ? 0.062 : 0), a + (i < 5 ? 0.010 : i < 7 ? 0.004 : 0.008), c + 0.010]), f0 = trunk(K, rows), top = (u) => { const t = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.25 - 1), Math.abs(u - 0.25 + 1)); return t < 0.10 ? mix(0.52, 0.93, S(0, 0.10, t)) : 0.955; }, f = (u, v) => f0(u, v * top(((u % 1) + 1) % 1)); b.surf(f, 34, 16, { col });
+  const D = K.D, rows = [K.p.legL.foot ? [0.888, 0.108, 0.088] : [D.waist - 0.050, ...HEM], ...D.torso.slice(1, 9).map(([y, a, c], i) => [y, a + (i < 4 ? 0.010 : i < 6 ? 0.004 : 0.008), c + 0.010])], f0 = trunk(K, rows), top = (u) => { const t = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.25 - 1), Math.abs(u - 0.25 + 1)); return t < 0.10 ? mix(0.52, 0.93, S(0, 0.10, t)) : 0.955; }, f = (u, v) => f0(u, v * top(((u % 1) + 1) % 1)); b.surf(f, 34, 16, { col });
   b.line(f, Array.from({ length: 13 }, (_, i) => [i / 12, 0.075]), 0.003, { blunt: true, n: 30 }); for (const u of [0.70, 0.80]) b.line(f, [[u, 0.10], [u + 0.005, 0.2], [u - 0.005, 0.32]], 0.0026); b.line(f, [[0.60, 0.62], [0.65, 0.52], [0.70, 0.44]], 0.0034); b.line(f, [[0.90, 0.60], [0.855, 0.50], [0.82, 0.42]], 0.0034);
 }
 function bow(b, K, col) {
@@ -199,11 +201,11 @@ function tie(b, K, col, down = [0.905, 0.76, 0.53, 0.30, 0.12], stripe = null) {
   // the knot: broad above, drawn in below
   b.surf(loft([[0.0160, 0.0005, 0.0005], [0.0160, 0.0105, 0.0060], [0.014, 0.0145, 0.0080], [0.004, 0.0148, 0.0095], [-0.010, 0.0112, 0.0085], [-0.017, 0.0090, 0.0065], [-0.018, 0.004, 0.003]].map(([y, w, z]) => ({ c: P[0].clone().addScaledVector(Y, y - 0.006).addScaledVector(Z, 0.006), x: X.clone().multiplyScalar(w), z: Z.clone().multiplyScalar(z), e: 2.8 }))), 12, 8, { col }); }
 // the skirt: real cloth, let down over the pose (pleats.js); while she runs it is as it swings in the middle of the run, thrown open wider. Dark shorts under it
-function skirt(b, K, col, { len = 0.40, waist = [0.103, 0.081], hips = [0.140, 0.112] } = {}) {
-  const D = K.D, y = D.waist, h = D.hipY, q = D.leg, [w, d] = waist, [a, c] = hips, at = [0, 1, 2, 3].findIndex(k => POSES['run' + k].her === K.p), fit = fitted(D, { len, waist, hips, col, ...(at < 0 ? { flare: 0.06 } : { flare: 0.11, stiff: 0.7 }) }), dark = { col: SHORTS, line: false }; makeWay(K, fit);
+function skirt(b, K, col, { len = 0.40, waist = [0.103, 0.081], hips = [0.140, 0.112], over = null } = {}) {
+  const D = K.D, y = D.waist, h = D.hipY, q = D.leg, [w, d] = waist, [a, c] = hips, at = [0, 1, 2, 3].findIndex(k => POSES['run' + k].her === K.p), fit = fitted(D, { len, waist, hips, col, ...(at < 0 ? { flare: 0.06 } : { flare: 0.11, stiff: 0.7 }) }), dark = { col: SHORTS, line: false }, way = over ? { ...fit, seat: [...fit.seat.slice(0, 4), [y - 0.050, ...over.map(v => v - 0.018)], [y + 0.015, w, d]] } : fit; makeWay(K, way);
   b.surf(loftOf(K, [[y - 0.02, w - 0.006, d - 0.006], [y - 0.08, a * 0.86, c * 0.86], [h - 0.01, a * 0.955, c * 0.94], [h - 0.08, a * 0.87, c * 0.86], [h - 0.105, 0.05, 0.05]], { e: 2.4 }), 20, 8, dark);
   for (const l of [K.legL, K.legR]) { const f = legF(K, l, [[0, q * 1.13, q * 1.16], [0.2, q * 1.05, q * 1.07], [1, q * 0.9]]); b.surf((u, v) => f(u, v * 0.19), 12, 4, dark); }
-  drape(b, K, fit, at < 0 ? { sway: [K.legL, K.legR].every(l => l.hip.y - l.kn.y > 0.94 * l.hip.distanceTo(l.kn)) ? 0.009 : 0 } : { round: once('duo her run ' + w, () => [0, 1, 2, 3].map(k => { const q = bones(D, POSES['run' + k].her); makeWay(q, fit); return q; })), at, speed: 0 });
+  drape(b, K, fit, at < 0 ? { sway: [K.legL, K.legR].every(l => l.hip.y - l.kn.y > 0.94 * l.hip.distanceTo(l.kn)) ? 0.009 : 0 } : { round: once('duo her run ' + w, () => [0, 1, 2, 3].map(k => { const q = bones(D, POSES['run' + k].her); makeWay(q, way); return q; })), at, speed: 0 });
 }
 const bareLegs = (b, K, end = 0.72) => { const q = K.D.leg; for (const l of [K.legL, K.legR]) { const f = legF(K, l, [[0, q * 1.06, q * 1.1], [0.2, q * 0.92, q * 0.95], [0.4, q * 0.66, q * 0.68], [0.6, q * 0.60, q * 0.62], [0.74, q * 0.66, q * 0.74], [0.9, q * 0.44, q * 0.48], [1, q * 0.40, q * 0.46]]); b.surf((u, v) => f(u, v * end), 12, 10, { col: K.D.skin }); b.line(f, [[0.70, 0.46], [0.76, 0.485], [0.82, 0.47]], 0.0024, { col: 0x9a6250 }); } };
 const socks = (b, K, col, top = 0.66) => { const q = K.D.leg * 1.05; for (const l of [K.legL, K.legR]) { const f = legF(K, l, [[0, q], [0.6, q * 0.62, q * 0.64], [0.74, q * 0.68, q * 0.76], [0.9, q * 0.46, q * 0.50], [1, q * 0.43, q * 0.50]]); b.surf((u, v) => f(u, mix(top, 1.0, v)), 12, 6, { col }); } };
@@ -276,7 +278,7 @@ const aside = (K, d) => { for (const a of [K.armL, K.armR]) if (a.f.y < -0.75) {
 
 // ---------------------------------------------------------------- the two of them
 const WORK = [0x3c3430, 0x7a6858], HELMET = [0x7c5c62, 0xd0a4a4], REDBOW = [0x981c38, 0xd23e50], SOLE = [0x231413, 0x4c302a], shoes = (b, K, col, sole, o) => { for (const l of [K.legL, K.legR]) shoe(b, K, l, col, sole, o); };
-const school = (b, K, warm) => { bareLegs(b, K); socks(b, K, SOCK); shoes(b, K, LOAFER, SOLE); if (K.p.legL.foot) astride(b, K, NAVY); else skirt(b, K, NAVY, warm ? { waist: [0.097, 0.075] } : {}); shirt(b, K, WHITE, warm ? { long: true, from: 0.62 } : {}); if (warm) vest(b, K, VEST); arms(b, K, warm ? 0.8 : 0.1); bow(b, K, REDBOW); head(b, K, 'her'); };
+const school = (b, K, warm) => { bareLegs(b, K); socks(b, K, SOCK); shoes(b, K, LOAFER, SOLE); if (K.p.legL.foot) astride(b, K, NAVY); else skirt(b, K, NAVY, warm ? { waist: [0.097, 0.075], over: HEM } : {}); shirt(b, K, WHITE, warm ? { long: true, from: 0.62 } : {}); if (warm) vest(b, K, VEST); arms(b, K, warm ? 0.8 : 0.1); bow(b, K, REDBOW); head(b, K, 'her'); };
 // the grown-up's bag hangs at her left hip, its strap over the shoulder
 const herBag = (b, K) => bag(b, K, [0.200, 0.80, -0.02], [0.27, 0.24, 0.07], [[0.185, 0.91, 0.06], [0.165, 1.10, 0.085], [0.105, 1.292, 0.012], [0.165, 1.10, -0.095], [0.185, 0.91, -0.08]], BAG, Math.PI / 2);
 const LOOKS = {

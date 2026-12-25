@@ -141,11 +141,12 @@ export class Sheet {
     const { n, m } = s, R = down + 1; Object.assign(this, { s, R, band, thick, round });
     this.at = Array.from({ length: R }, (_, r) => { const t = r / down * (m - 1), j = min(m - 2, floor(t)); return { j, f: t - j, w: curve(t - j), v: mix(s.rows[j], s.rows[j + 1], t - j) }; });
     this.x = new Float64Array(n * R * 3); this.u = new Float64Array(n * R * 3); this.fold = new Float64Array(n * R * 4);
-    // the cloth and the band; then the lines: a shell round the outside, a line along every fold, one along the hem
+    // the cloth and the band; then the lines: a shell round the outside, a fin across the edge of every pleat (the outline where
+    // the pleats turn away from you), a line along every fold, one along the hem
     const A = n * R * ACROSS, B = (round + 1) * 5, C = n * R * LINES, D = n * 6, tri = this.tri = [], ink = this.ink = [];
     this.cloth = A; this.count = A + B; this.lines = C; this.count2 = C + D + B; this.pos = new Float32Array(this.count * 3); this.nor = new Float32Array(this.count * 3); this.pos2 = new Float32Array(this.count2 * 3); this.nor2 = new Float32Array(this.count2 * 3); this.dark = new Uint8Array(this.count);
     for (let i = 0; i < n; i++) for (let r = 0; r < R; r++) { const a = (i * R + r) * ACROSS, c = (i * R + r) * LINES; DARK.forEach((d, k) => { this.dark[a + k] = d; }); if (r === R - 1) continue;
-      for (const [p, q] of [[0, 1], [2, 3], [3, 4], [5, 6]]) tri.push(a + p, a + q, a + p + ACROSS, a + q, a + q + ACROSS, a + p + ACROSS); for (const [p, q] of [[0, 1], [1, 2], [4, 3]]) ink.push(c + p, c + q, c + p + LINES, c + q, c + q + LINES, c + p + LINES); }
+      for (const [p, q] of [[0, 1], [2, 3], [3, 4], [5, 6]]) tri.push(a + p, a + q, a + p + ACROSS, a + q, a + q + ACROSS, a + p + ACROSS); for (const [p, q] of [[0, 1], [1, 2], [2, 3], [4, 3]]) ink.push(c + p, c + q, c + p + LINES, c + q, c + q + LINES, c + p + LINES); }
     for (let i = 0; i < n; i++) for (const k of [0, 2]) { const c = C + i * 6 + k; ink.push(c, c + 2, c + 1, c + 1, c + 2, c + 3, c, c + 1, c + 2, c + 1, c + 3, c + 2); }
     for (let i = 0; i < round; i++) for (let k = 0; k < 4; k++) { const a = i * 5 + k; for (const [T, o] of [[tri, A], [ink, C + D]]) T.push(o + a, o + a + 1, o + a + 5, o + a + 5, o + a + 1, o + a + 6); }
   }
@@ -162,7 +163,7 @@ export class Sheet {
       this.put(r, tq, h, pos, nor, o); this.put(r, mix(tq, i + 1, a), h * (1 - a), pos, nor, o + 3); for (let k = 0; k < 3; k++) { pos[o + 6 + k] = pos[o + 3 + k]; nor[o + 6 + k] = nor[o + 3 + k]; } this.put(r, mix(tq, i + 1, (a + 1) / 2), h * (1 - a) / 2, pos, nor, o + 9); this.put(r, i + 1, 0, pos, nor, z); this.put(r, i, 0, pos, nor, o + 15); this.put(r, tq, h, pos, nor, o + 18);
       // the lines are kept apart from the light: first where they are and which way they grow (as wide as the picture needs them, EDGE), then the cloth's own slant
       const c = (i * R + r) * LINES * 3, tx = pos[z] - pos[o + 9], ty = pos[z + 1] - pos[o + 10], tz = pos[z + 2] - pos[o + 11], L = 1 / (hypot(tx, ty, tz) || 1), e = z, thin = mix(0.45, 1.05, S(0, 0.6, v));
-      for (let k = 0; k < 3; k++) { const T = k === 0 ? tx : k === 1 ? ty : tz, N = nor[e + k]; pos2[c + k] = pos[o + 6 + k]; nor2[c + k] = 0; pos2[c + 3 + k] = pos[o + 9 + k]; nor2[c + 3 + k] = nor[o + 9 + k] * 0.7; pos2[c + 6 + k] = pos[z + k]; nor2[c + 6 + k] = N; pos2[c + 9 + k] = pos[z + k] + N * 0.0007; nor2[c + 9 + k] = 0; pos2[c + 12 + k] = pos[z + k] + N * 0.0007; nor2[c + 12 + k] = -T * L * thin + N * 0.10; }
+      for (let k = 0; k < 3; k++) { const T = k === 0 ? tx : k === 1 ? ty : tz, N = nor[e + k]; pos2[c + k] = pos[o + 6 + k]; nor2[c + k] = 0; pos2[c + 3 + k] = pos[o + 9 + k]; nor2[c + 3 + k] = nor[o + 9 + k] * 0.7; pos2[c + 6 + k] = pos2[c + 9 + k] = pos2[c + 12 + k] = pos[z + k]; nor2[c + 6 + k] = N; nor2[c + 9 + k] = 0; nor2[c + 12 + k] = -T * L * thin + N * 0.45; }
       const lean = min(0.6, h * L / 2) * 0.9 * L; for (let q = o; q <= z; q += 3) { const nx = nor[q] - tx * lean, ny = nor[q + 1] - ty * lean, nz = nor[q + 2] - tz * lean, w = 1 / hypot(nx, ny, nz); nor[q] = nx * w; nor[q + 1] = ny * w; nor[q + 2] = nz * w; }
       if (r === R - 1) { const d = (this.lines + i * 6) * 3, y = o - ACROSS * 3; [6, 9, 12].forEach((q, g) => { const dx = pos[o + q] - pos[y + q], dy = pos[o + q + 1] - pos[y + q + 1], dz = pos[o + q + 2] - pos[y + q + 2], w = 0.95 / (hypot(dx, dy, dz) || 1), a = d + g * 6; for (let k = 0; k < 3; k++) { pos2[a + k] = pos2[a + 3 + k] = pos[o + q + k]; nor2[a + k] = 0; } nor2[a + 3] = dx * w; nor2[a + 4] = dy * w; nor2[a + 5] = dz * w; }); } }
     this.belt(); return this;
@@ -203,13 +204,18 @@ export function drape(b, K, fit, { round = null, at = 0, secs = 0.68, speed = 2.
   const p = new Pleats(fit), air = V(wind.x * 40, 0, wind.z * 40 - (round ? speed : 0));
   if (!round) p.rest(poseOf(K, true), { wind: air });
   else { let all = SWUNG.get(round); if (!all) { const poses = round.map(q => poseOf(q, true)), n = poses.length, N = Math.round(secs * 60); all = []; p.rest(poses[0], { quiet: 20, wind: air }); for (let i = 1; i <= N * 4; i++) { p.step(between(poses, i / N * n), 1 / 60, air, i / 60); const k = i / N * n - 3 * n, j = Math.round(k); if (j > 0 && abs(k - j) <= n / N * 0.501) all[j % n] = p.x.slice(); } SWUNG.set(round, all); } const q = poseOf(K); q.o.toArray(p.o); q.q.toArray(p.q); p.x.set(all[at]); }
-  const S_ = new Sheet(p, { ...fit, down: fit.down || 11 }).write(), { C, L, ink } = painted(S_, fit), base = b.P.length / 3, { cloth, count, lines, count2, tri } = S_, none = [0, 0, 0], O = new Float32Array(count * 3), high = p.o[1] + p.top, long = fit.waist[0] - fit.hem[0];
-  // the outline of the visible strips and of the band grows from the cloth itself; the lines along folds and hem are strips of their own, as broad as the picture wants them
-  for (let i = 0; i < cloth; i++) { const k = i % ACROSS; if (k > 1 && k < 5) for (let q = 0; q < 3; q++) O[i * 3 + q] = S_.nor2[(floor(i / ACROSS) * LINES + k - 2) * 3 + q]; } for (let i = cloth * 3; i < count * 3; i++) O[i] = S_.nor2[(count2 - count) * 3 + i];
+  const S_ = new Sheet(p, { ...fit, down: fit.down || 11 }).write(), { C, L, ink } = painted(S_, fit), base = b.P.length / 3, { cloth, count, count2, tri } = S_, none = [0, 0, 0], O = new Float32Array(count * 3), high = p.o[1] + p.top, long = fit.waist[0] - fit.hem[0];
+  // the outline of the visible strips and of the band grows from the cloth itself
+  for (let i = 0; i < cloth; i++) { const k = i % ACROSS; if (k > 1 && k < 5) for (let q = 0; q < 3; q++) O[i * 3 + q] = S_.nor2[(floor(i / ACROSS) * LINES + 2) * 3 + q]; } for (let i = cloth * 3; i < count * 3; i++) O[i] = S_.nor2[(count2 - count) * 3 + i];
   const put = (P, N, k, c, l, o, e) => { b.P.push(P[k], P[k + 1], P[k + 2]); b.N.push(N[k], N[k + 1], N[k + 2]); b.C.push(...c); b.L.push(...l); b.O.push(...o); b.E.push(e.r, e.g, e.b); if (sway) { const v = clamp((high - P[k + 1]) / long); b.W.push(sway * v * v, 0.7 * cos(Math.atan2(P[k + 2] - p.o[2], P[k] - p.o[0]) - 0.7) - 1.3 * v); } else b.W.push(0, 0); if (b.X) b.X.push(0, 0, 0); if (b.belongs) b.belongs.push(b.onto); };
   for (let i = 0; i < count; i++) put(S_.pos, S_.nor, i * 3, C.subarray(i * 3, i * 3 + 3), L.subarray(i * 3, i * 3 + 3), O.subarray(i * 3, i * 3 + 3), ink);
   for (let i = 0; i < tri.length; i += 3) { const k = tri[i] % ACROSS, hidden = tri[i] < cloth && (k < 2 || k > 4); (hidden ? b.J : b.I).push(base + tri[i], base + tri[i + 1], base + tri[i + 2]); }
-  const id = new Map(), own = (i) => { if (!id.has(i)) { id.set(i, b.P.length / 3); put(S_.pos2, S_.nor2, i * 3, none, none, S_.nor2.subarray(i * 3, i * 3 + 3), ink); } return id.get(i); }; for (let i = 0; i < S_.ink.length; i += 3) { const T = S_.ink.slice(i, i + 3); if (T[0] >= lines ? T[0] < lines + p.n * 6 : T[0] % LINES > 2) b.I.push(...T.map(own)); }
+  // The lines along folds and hem have a breadth of their own, like all lines of a drawing: the game keeps of a corner's direction only where it points, not how long it is (pack.js).
+  // And across every edge stands a fin, seen only where the pleat turns away: without it that side of the skirt would have no outline
+  const { R, pos, nor2 } = S_, M = ACROSS * 3, dye = ink.toArray(), pen = (x, y, z, N, out = 1) => { put([x, y, z], N, 0, dye, dye, [N[0] * out, N[1] * out, N[2] * out], ink); return b.P.length / 3 - 1; };
+  for (let i = 0; i < p.n; i++) { let was = null; for (let r = 0; r < R; r++) { const a = (i * R + r) * M, e = a + 12, c = ((i * R + r) * LINES + 2) * 3, N = [nor2[c], nor2[c + 1], nor2[c + 2]], [x, y, z] = [pos[e], pos[e + 1], pos[e + 2]], d = [x - pos[a + 9], y - pos[a + 10], z - pos[a + 11]], w = 0.0024 * mix(0.45, 1.05, S(0, 0.6, S_.at[r].v)) / (hypot(...d) || 1), t = [pen(x, y, z, N), pen(x, y, z, N, -1), pen(x - d[0] * w + N[0] * 0.001, y - d[1] * w + N[1] * 0.001, z - d[2] * w + N[2] * 0.001, N)];
+      if (was) { b.J.push(was[2], was[0], t[2], was[0], t[0], t[2]); b.I.push(was[0], was[1], t[0], was[1], t[1], t[0]); } was = t;
+      if (r === R - 1) { const h = [6, 9, 12].map(k => { const q = a + k, g = [0, 1, 2].map(j => pos[q + j] - pos[q - M + j]), l = 0.0023 / (hypot(...g) || 1); return [pen(pos[q], pos[q + 1], pos[q + 2], N), pen(pos[q] + g[0] * l, pos[q + 1] + g[1] * l, pos[q + 2] + g[2] * l, N)]; }); for (const k of [0, 1]) b.J.push(h[k][0], h[k + 1][0], h[k][1], h[k + 1][0], h[k + 1][1], h[k][1]); } } }
   return p;
 }
 
@@ -222,7 +228,7 @@ export function makeWay(K, { seat: T, legs: R, arms: A = [0.034, 0.026, 0.028, 0
   const hips = (p) => { const q = p.clone().applyMatrix4(back); if (q.y < T[0][0] || q.y > T[last][0]) return 1; let r = 0; while (T[r + 1][0] < q.y) r++; const f = (q.y - T[r][0]) / (T[r + 1][0] - T[r][0]), k = hypot(q.x / mix(T[r][1], T[r + 1][1], f), q.z / mix(T[r][2], T[r + 1][2], f)); return (1 - 1 / k) * hypot(q.x, q.z); };
   const thigh = (p, l) => { const d = l.kn.clone().sub(l.hip), t = clamp(p.clone().sub(l.hip).dot(d) / d.lengthSq()); return p.distanceTo(l.hip.clone().addScaledVector(d, t)) - mix(R[0], R[1], t); };
   for (const a of [K.armL, K.armR]) for (let i = 0; i < 24; i++) {
-    const [e, w, h] = armOf(K, a), at = [[e.clone().lerp(w, 0.5), (A[0] + A[1]) / 2], [w, A[2]], [w.clone().lerp(h, 0.5), (A[2] + A[3]) / 2], [h, A[3]]], short = max(...at.map(([p, r]) => room + r - min(hips(p), thigh(p, K.legL), thigh(p, K.legR)))); if (short <= 0.0005) break;
+    const [e, w, h] = armOf(K, a), at = [...[0.25, 0.5, 0.75].map(t => [e.clone().lerp(w, t), mix(A[0], A[1], t)]), [w, A[2]], [w.clone().lerp(h, 0.5), (A[2] + A[3]) / 2], [h, A[3]]], short = max(...at.map(([p, r]) => room + r - min(hips(p), thigh(p, K.legL), thigh(p, K.legR)))); if (short <= 0.0005) break;
     const out = V(a.wr.x - o.x, 0, a.wr.z - o.z).normalize().multiplyScalar(min(short, 0.006)); a.wr.add(out); a.el.addScaledVector(out, 0.4); a.u.copy(a.el).sub(a.sh).normalize(); a.f.copy(a.wr).sub(a.el).normalize(); }
 }
 // measures for a body of body.js (MEASURES): len: how long it is below the band, flare: how much wider than the hips its hem is,
