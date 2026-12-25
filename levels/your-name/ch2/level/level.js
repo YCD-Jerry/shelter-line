@@ -35,6 +35,8 @@ export const LEVEL = {
     { from: 245, beat: HALT, to: 270, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
 };
 
+// up the street of the café, the way in the middle of the picture
+const STREET = { turn: -4, tall: -5, sky: 0.31, tallSky: 0.35, line: 0.75, tallLine: 0.74, far: 1.0, tallFar: 1.05, fov: 8 };
 // Moves only where the story turns; in between the camera shows the way
 const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
@@ -48,15 +50,18 @@ export const VIEWS = [
   { b: 16.6, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.4 },   // in her room, in her: near
   // the first look at the city, the head back; the crossing stands still and the line walks through it (crossing.js). Then one looks down again and goes
   { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.71, line: 0.855, tallSky: 0.68, tallLine: 0.77, far: 1.289, tallFar: 1.368, tallSide: 1.6, fov: 23, ease: 2 },
-  { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.70, line: 0.86, tallSky: 0.67, tallLine: 0.78, far: 1.289, tallFar: 1.368, tallSide: 0.8, fov: 23, ease: 14 },
-  { b: 52.5, turn: 14, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 0, fov: 14, ease: 5.5 },
+  { b: 41.5, turn: 11, tall: 0.2, sky: 0.705, line: 0.86, tallSky: 0.675, tallLine: 0.775, far: 1.289, tallFar: 1.368, tallSide: 1.2, fov: 23, ease: 8 },
+  { b: 47, turn: -1, tall: 0.8, sky: 0.61, line: 0.86, tallSky: 0.66, tallLine: 0.78, far: 1.289, tallFar: 1.368, tallSide: 0.8, fov: 22, ease: 5.5 },            // before the quick run of taps: round to the left, so that the way goes up the middle over the stripes
+  { b: 52.5, turn: 5, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 0, fov: 14, ease: 5 },
   // along the platform, never square at it (then floor, train and slope lie across the picture like the bands of a flag): the way runs off into the depth, the train beside it
   { b: 59, turn: -8, tall: -8, sky: 0.42, line: 0.80, tallSky: 0.42, tallLine: 0.74, far: 0.90, tallFar: 1.0, fov: 8, ease: 3.4 },
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
-  { b: 124.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
+  { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
+  // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
+  { b: 130.2, ...STREET, ease: 3.8 }, { b: 133.4, ...STREET }, { b: 137.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
   { b: 141, ...GLASS, ease: 3 }, { b: 146.6, ...GLASS }, { b: 149.6, ...NIGHT, ease: 3 }, { b: 154.6, ...NIGHT },
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
   { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
