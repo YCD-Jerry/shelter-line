@@ -1,12 +1,13 @@
 // The buildings by which one knows Tokyo, built after the real ones, in real metres, each one draw. They look toward +z, their foot at 0.
 //
-//   import { docomo, tocho, tokyoTower, moriTower, mitsui, sompo, cocoon } from 'places/landmarks.js';
+//   import { docomo, tocho, tokyoTower, moriTower, mitsui, sompo, cocoon, parkTower } from 'places/landmarks.js';
 //   const o = docomo({ lit: 0.7 }); o.scale.setScalar(0.6); put(o, u, s, 0, PI);
 //   docomo      the stepped one with the clock beside the garden of Shinjuku: 240 m, its spire 272; the clock looks toward +z
 //   tocho       the city hall: two towers on one body, 243 m, 98 wide
 //   tokyoTower  333 m, orange and white ({ gold: true }: by night in its lamps, orange all over)        moriTower   Roppongi, 238 m, four shells round a glass core
 //   mitsui      black glass, 225 m, crosses on its narrow sides
 //   sompo       200 m, white shells whose feet swing out, a dark body between; its broad side looks toward +z
+//   parkTower   three square shafts in a row, 217, 196 and 174 m, a pyramid of glass on each, 115 wide; the tallest on the left as one looks at its front
 //   cocoon      204 m, three shells in a white web, slots of blue glass between them
 //   lit         { value }, or 0 by day .. 1 by night: how many windows burn (and for tokyoTower, how the lamps on it glow)
 //   air         how much of the sky's haze lies over it far away (0.8, like towers() in city.js)
@@ -15,7 +16,7 @@ import * as THREE from 'three';
 import { once } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
 
-const PI = Math.PI, { cos, sin, hypot, abs, max, min } = Math, _c = new THREE.Color();
+const PI = Math.PI, { cos, sin, hypot, abs, max, min, round } = Math, _c = new THREE.Color();
 // what a wall is made of: [width of a bay, height of a floor, part of the bay that is window, part of the floor, 1 glass or 0 a groove in the stone]
 const STONE = [1, 1, 0, 0, 0], RIBS = [2.0, 300, 0.30, 1, 0], SMALL = [2.0, 4.2, 0.46, 0.40, 1], GRID = [3.0, 4.2, 0.62, 0.52, 1], PAIR = [1.7, 4.2, 0.60, 0.60, 1], LONG = [40, 4.2, 0.985, 0.56, 1], GLASS = [1.6, 4.2, 0.93, 0.80, 1], SLOT = [1.7, 12.6, 0.52, 0.80, 1], TWIN = [1.7, 4.2, 0.60, 0.60, 0.86];
 
@@ -161,4 +162,19 @@ export const cocoon = ({ lit = 0, air = 0.8, web = true } = {}) => kept('the coc
   // the round hall: white scales, dark ones growing toward the ground
   k.at(38, 24); const E = (a, b) => [21 * cos(b) * sin(a), 17 * sin(b) + 2, 21 * cos(b) * cos(a)], A = 24, V = 8; for (let j = 0; j < V; j++) for (let a = 0; a < A; a++) { const s = 2 * PI / A, b0 = j * PI / 2 / V, b1 = (j + 1) * PI / 2 / V, o = (j % 2) * s / 2, p = E(a * s + o, b0), q = E((a + 1) * s + o, b0), u = E((a + 0.5) * s + o, b1), v = E((a + 1.5) * s + o, b1); k.quad([p, q, u, u], j * 7 + (a * 5 + j * 3) % 11 < 25 ? 0x23282d : 0xf0f1f1); k.quad([q, v, u, u], 0xf4f5f5); }
   k.at(0, 0); k.box(0, 0, 50, 50, 0, 3, 0xb9bcbd, GRID);
+});
+
+// ---------------------------------------------------------------- the one at the end of the western road: three square shafts side by side, each lower than the last and a step further back. Pale granite at the corners,
+// bands of glass between; near the top all is glass, ends in a gable on every side, and over that a pyramid of glass, in which the lamps of a bar burn by night. (Measures from the survey)
+export const parkTower = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with three roofs', lit, air, live(lit) ? { get value() { return min(0.62, lit.value); } } : min(0.62, lit), (k) => {
+  const S = 0xb4b9bd, T = 0xc6cbce, G = 0x7f97a6, R = 0xffdca8, PIER = [3.4, 4.2, 0.40, 0.42, 1], w = 34, e = 7.4, m = w - 2 * e;
+  for (const [x, z, H, mast] of [[-39, 10, 217, 1], [0, 0, 196, 0], [39, -9, 174, 0]]) {
+    k.box(x, z, w - 5, w - 5, 0, H - 2, 0x8d979f, STONE); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(x + a * (w - e) / 2, z + b * (w - e) / 2, e, e, 0, H, S, PIER, T);
+    for (let i = 0; i < 4; i++) { k.at(x, z, i * PI / 2); const h = w / 2 - 1.1, y = H - 50, q = (y0, y1, f, d = 0) => k.quad([[-m / 2, y0, h + d], [m / 2, y0, h + d], [m / 2, y1, h + d], [-m / 2, y1, h + d]], f === GLASS ? G : T, [m / round(m / f[0]), ...f.slice(1)]);
+      q(0, y, [m, 4.2, 0.985, 0.54, 1]); q(y, H - 6, GLASS, 0.5); k.quad([[-m / 2, H - 6, h + 0.5], [m / 2, H - 6, h + 0.5], [0, H + 4, h + 0.5], [0, H + 4, h + 0.5]], G, GLASS); k.bar([-m / 2, H - 6, h + 0.7], [0, H + 4, h + 0.7], 0.45, T, 0); k.bar([m / 2, H - 6, h + 0.7], [0, H + 4, h + 0.7], 0.45, T, 0);
+      // the roof: four panes that lean together, a bar on every edge and two across
+      const b = 12.5, t = H + 17; k.quad([[-b, H, b], [b, H, b], [0, t, 0], [0, t, 0]], R, STONE, 0, 0.55); k.bar([-b, H, b], [0, t, 0], 0.5, T, 0); for (const g of [0.36, 0.68]) k.bar([-b * (1 - g), H + (t - H) * g, b * (1 - g) + 0.2], [b * (1 - g), H + (t - H) * g, b * (1 - g) + 0.2], 0.28, T, 0); }
+    k.at(0, 0); if (mast) for (const [a, l] of [[-1.6, 20], [2.2, 14]]) k.bar([x + a, H + 14, z], [x + a, H + 14 + l, z], 0.5, 0xe6e8ea, 0); }
+  // between the shafts a dark bay of glass, lower than either; the long house at their feet
+  for (const [x, z, H] of [[-19.5, 5, 188], [19.5, -4.5, 168]]) k.box(x, z, 7, 22, 0, H, 0x5d6a74, [7, 4.2, 0.96, 0.6, 1]); k.box(0, 20, 128, 34, 0, 26, 0xa9a9a4, GRID);
 });

@@ -17,6 +17,7 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
+import { SOUTHLIGHT } from 'places/southexit.js';
 import { keyakizaka, KEYAKILIGHT } from 'places/keyakizaka.js';
 import { place } from './place.js';
 import { smooth } from 'places/land.js';
@@ -134,7 +135,7 @@ export const PLACES = [
   place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
   place('nightt', T.NIGHTT, [[T.NIGHTT, ...KEYAKILIGHT]], (W) => keyakizaka(W, T.NIGHTT, T.NIGHTI + 2), { early: 1, soil: true }),
   place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, soil: true }),
-  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
+  place('latet', T.LATET, [[T.LATET, ...SOUTHLIGHT]], (W) => exit(W, T.LATET, T.SKY + 2, { place: 'south', time: 'night', hall: 60 }), { early: 1, soil: true }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];
