@@ -1,9 +1,10 @@
 // The whole part once behind the curtain, before it is played. Building every program (warm.js) is not all a driver does: it
 // finishes each one the first time something is drawn with it, for that kind of corner data, that kind of target, those blends,
 // and on Windows that takes longest of all. And what a scene makes as it goes (a light that comes on, a cut, the same thing in a
-// mirror) no list of materials knows. So the line runs through the level in long strides (main.js through()), everything
-// happens as in play, and each draw that is the first of its kind is made, with one triangle of it and into a tiny target
-// like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
+// mirror) no list of materials knows. Windows, too, only brings a shape's corners to the card when they are first drawn, however
+// long ago they were handed over. So the line runs through the level in long strides (main.js through()), everything
+// happens as in play, and each draw that is the first of its kind, or of its shape, is made, with one triangle of it and into a tiny
+// target like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
 import * as THREE from 'three';
 import { rest } from './steps.js';
 
@@ -15,13 +16,13 @@ const ONE = { start: 0, count: 3 };
 
 export class Rehearsal {
   constructor(renderer, post) {
-    this.r = renderer; this.post = post; this.seen = new Map(); this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
+    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
     const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
     const direct = this.direct = renderer.renderBufferDirect, me = this;
     this.draw = function (cam, scene, g, m, o, group) {
       const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; me.calls++; me.tris += n / 3 * (o.isInstancedMesh ? o.count : 1);
       const k = ((((sign(g) * 4 + (scene === null ? 1 : this.getRenderTarget() === me.rt ? 0 : 2)) * 8 + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0) + (o.isSkinnedMesh ? 4 : 0)) * 4 + (m.clippingPlanes ? m.clippingPlanes.length : 0)) * 8 + (m.transparent ? 1 : 0) + (m.depthWrite ? 2 : 0) + (m.depthTest ? 4 : 0)) * 32 + m.side * 8 + m.blending;
-      let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); if (S.has(k)) return; S.add(k); me.made++;
+      let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); const own = scene === null ? false : o.isInstancedMesh && !me.shapes.has(o) || !me.shapes.has(g); if (S.has(k) && !own) return; S.add(k); if (own) { me.shapes.add(g); if (o.isInstancedMesh) me.shapes.add(o); } me.made++;
       const was = g.drawRange; ONE.start = group ? group.start : 0; g.drawRange = ONE; try { direct.call(this, cam, scene, g, m, o, group); } finally { g.drawRange = was; }
     };
   }
