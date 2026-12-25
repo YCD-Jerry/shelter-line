@@ -28,7 +28,8 @@ import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { LIFE } from 'places/size.js';
-import { person, crowd, whoIsThere } from 'places/folk.js';
+import { person, crowd, lantern, whoIsThere } from 'places/folk.js';
+import { alongRoad } from 'places/folkroad.js';
 import { blaze } from 'places/blaze.js';
 import { reflects } from 'engine/mirror.js';
 import { strike } from './strike.js';
@@ -121,10 +122,15 @@ const her = (W, L, b0, b1, o) => runs(W, L, b0, b1, { ...o, o: mitsuha({ look: '
 // they are as solid as anybody
 const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: true });
 
-// one lamp lights another: with every bar a few more of them come out and go up the road, each with a paper lantern
-function goingUp(W, L, b0, b1, not = [], n = 13) {
-  const WHO = ['yukataF', 'kidYukata', 'summerM', 'yukataM', 'summerF', 'kidM', 'oldF'], r = rng(23);
-  for (let i = 0; i < n; i++) { const a = b0 + (b1 - b0 - 8) * Math.sqrt(i / n), o = person({ who: WHO[i % 7], pose: 'run', seed: i + 3 }), g = glow(0xffa048, 1.0, 0.95), k = mesh(new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.25, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.1, 1.2, 0.5) }), 0.3, 0.72, 0.2, false); g.position.copy(k.position); o.add(k, g); const one = runs(W, L, a, a + 11, { o, r: (i % 2 ? 1 : -1) * (4.6 + 0.8 * r()), back: 0.4 + r(), gain: 8, most: 0.45, not, name: 'they go up' }); if (one) not.push(one); }
+// One lamp lights another: whoever lives there is on the way up by now, one family after another, with a paper lantern or two. They run as people run, so the line comes up with one after another and
+// leaves them behind; those ahead are a string of lights along the road. From place to place they are the same ones, and they make way for her (folkroad.js)
+//   at, first: at this beat the first of them are so many beats ahead of the line;  lit: from this beat on the lanterns come on, the nearest first (without it they all burn)
+const HOMES = [['yukataF', 'kidYukata'], ['summerM', 'oldF'], ['yukataM', 'summerF', 'kidM'], ['casualF'], ['oldM', 'summerF'], ['casualM', 'yukataF', 'kidF'], ['yukataM'], ['casualF', 'summerM']];
+function* goingUp(W, b0, b1, { at = b0, first = 6, every = 1.35, last = 13, lit = null, edge = 2.9, H, her } = {}) {
+  const F = alongRoad(W, Math.min(at, b0) - 6, b1 + 14, { edge, H, others: [her] });
+  for (let k = 0; ; k++) { const r = rng(23 + 7 * k), lead = first + every * (k + 0.7 * (r() - 0.5)); if (lead - 0.37 * (b1 - at) > last) break; if (lead - 0.37 * (b0 - at) < -1) continue;
+    let head = null; HOMES[k % HOMES.length].forEach((who, i) => { const back = 0.36 * i + 0.12 * r(), out = 0.9 + (i % 2 ? 1.2 : 0) + 0.4 * r(), size = LIFE * (0.96 + 0.08 * r()), lamp = i === 0 || (i === 1 && !/^kid/.test(who) && r() < 0.4); if (i && !head) return;      // (a child is there with somebody or not at all)
+      const one = F.add(person({ who, pose: lamp ? 'run' : 'jog', seed: 3 + 5 * k + i }), { at, lead: lead - back, side: k % 2 ? 1 : -1, from: b0 - 2.2, to: b1 + 2.2, out, size, beside: head, name: 'they go up' }); if (one && lamp) lantern(W, one, lit === null ? {} : { from: lit + every * k }); head ||= one; }); yield; }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
@@ -173,10 +179,10 @@ export const PLACES = [
   { id: 'again', from: AWAY, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
     *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8, bay: [293, ON + 1] })); her(W, S.L, 282, ON + 1, { r: -4.6, back: -1, gain: 2.6, H: S.H }); } },
   // no light in any house: with every tap one comes on, and those who live there go up with her. The last piece of it is the steepest
-  { id: 'hamlet', from: ON - 1, keys: [[ON - 1, ...byIt(CLEARER, 2.2, 2.2, 9)], [305, ...byIt(CLEARER, 2.2, 2.2, 9)], [313, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON - 0.92, STEEP, { r: 4, back: 2, gain: 4, H: S.H }); goingUp(W, S.L, ON + 9, STEEP, h ? [h] : [], 7); } },
-  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); goingUp(W, S.L, STEEP + 1, TOWN + 6, h ? [h] : [], 9); } },
+  { id: 'hamlet', from: ON - 1, keys: [[ON - 1, ...byIt(CLEARER, 2.2, 2.2, 9)], [305, ...byIt(CLEARER, 2.2, 2.2, 9)], [313, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON - 0.92, STEEP, { r: 4, back: 2, gain: 4, H: S.H }); yield* goingUp(W, ON, STEEP, { lit: ON + 9, H: S.H, her: h }); } },
+  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 4, back: 1, gain: 4, H: S.H }); yield* goingUp(W, STEEP, TOWN, { at: ON, last: 17, lit: ON + 9, H: S.H, her: h }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); goingUp(W, L, 372, 407, her ? [her] : []); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385 }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const L = midline(TOWN, SQUARE, { w: 5 }); const her = runs(W, L, 379, 396, { r: 5, back: -0.5, gain: 7 }); yield* goingUp(W, TOWN, SQUARE, { at: 372, first: 5, last: 15, edge: 4, her }); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...redder(0)], ...[416, 424, 432, 440, 448].flatMap((b, i) => [[b - 1, ...redder(i / 5)], [b + 1.5, ...redder((i + 1) / 5)]]), [FROM - 0.01, ...redder(1)], ...fallKeys(FROM, PIERCE, ROUND, STRIKE - 0.31), [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const L = midline(SQUARE, BLANK, { w: 5 }), m = L.mid(FROM + 9.7), run = her(W, L, SQUARE + 1.5, THERE, { r: 3.4, back: 2, gain: FROM + 9.7 - THERE }), q = run?.userData.where(THERE - 0.01) ?? m, o = mitsuha({ look: 'night', pose: 'reach' }); o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: Math.atan2(m.dx, m.dz) }); W.each((b) => { o.visible = b >= THERE; }); }
       yield* fall(W, { from: FROM, pierce: PIERCE, lake: ROUND, hit: STRIKE - 0.6, to: STRIKE });

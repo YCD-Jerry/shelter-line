@@ -216,6 +216,14 @@ function things(o, G, who) {
     if (r >= 0) { if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) one(M4.fromArray(o.instanceMatrix.array, i * 16).premultiply(o.matrixWorld)); else one(o.matrixWorld); } }
   for (const q of o.children) things(q, G, who);
 }
+// For whoever leads somebody through a place himself (folkroad.js, clearPath in chapter 3): what stands there by now, as he would knock against it anywhere from his knees to his head, and where the ground is
+// higher than the road (y). spots: [[x, z, r], ...], the pieces that matter. What comes back: near(x, z), how many metres it is to the nearest of it: up to 1.3, and 9 where it is more
+export function groundAt(W, spots, { place = W.places.indexOf(W.cur), y = 0 } = {}) {
+  const B = [1e9, 1e9, -1e9, -1e9]; for (const [x, z, r] of spots) { B[0] = min(B[0], x - r); B[1] = min(B[1], z - r); B[2] = max(B[2], x + r); B[3] = max(B[3], z + r); }
+  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of W.root.children) if ((o.userData.place ?? -1) === place && !o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
+  for (let k = 0; k < G.hard.length; k++) if (G.over[k] || (G.floor[k] > y + 0.16 && G.floor[k] < y + FOOT)) G.hard[k] = 1; G.measure(); const { room, nx, nz } = G, of = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 1 : min(1, room[j * nx + i]);
+  return (x, z) => { const u = (x - G.x0) / CELL - 0.5, v = (z - G.z0) / CELL - 0.5, i = floor(u), j = floor(v), a = u - i, b = v - j, d = (of(i, j) * (1 - a) + of(i + 1, j) * a) * (1 - b) + (of(i, j + 1) * (1 - a) + of(i + 1, j + 1) * a) * b; return d > 0.999 ? 9 : d + WIDTH; };
+}
 // how far the line's way is: looked up on squares of 0.8 m where it is near, of 3.2 m where it is not
 function lineOf(W, G) {
   const grid = (c) => { const nx = ceil(G.nx * CELL / c) + 1, D = new Float32Array(nx * (ceil(G.nz * CELL / c) + 1)).fill(-9); return (x, z) => { const i = floor((x - G.x0) / c), j = floor((z - G.z0) / c), k = j * nx + i; return D[k] > -9 ? D[k] : D[k] = max(-8, W.gap(G.x0 + (i + 0.5) * c, G.z0 + (j + 0.5) * c)); }; }, far = grid(CELL * 16), near = grid(CELL * 4);
