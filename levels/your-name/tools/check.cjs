@@ -1,12 +1,12 @@
-// Looks through the chapters and the quiet passages between them before a new version of a page goes out (shared/engine/check.js does the looking):
+// Looks through the chapters before a new version of a page goes out (shared/engine/check.js does the looking):
 //   python3 -m http.server 8765                                       in the repository's root, first
-//   node levels/your-name/tools/check.cjs [--ch 2,mid2] [--every 4] [--span 150,165] [--out /tmp/check_] [--url http://localhost:8765/levels/your-name/]
+//   node levels/your-name/tools/check.cjs [--ch 2,3] [--every 4] [--span 150,165] [--out /tmp/check_] [--url http://localhost:8765/levels/your-name/]
 // It names every passage that is one white or one black sheet, that has broken numbers in it, or that looks different after a
 // fall, and ends with 1 if there is one. out + chN.jpg: every picture of the run, what was found in red; chN.json: the numbers.
 // Run over all parts, it also brings files.json up to date (files.cjs): publish that with the page.
 const fs = require('fs'), c = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
-const o = c.flags(process.argv.slice(2), { ch: '1,mid1,2,mid2,mid2b,mid2d,mid2c,3,mid3,4', every: '4', out: '/tmp/check_', url: 'http://localhost:8765/levels/your-name/', size: '480x270' });
-const name = (n) => /^\d/.test(n) ? 'ch' + n : n;      // (3: chapter 3; mid2: the quiet passage of that name)
+const o = c.flags(process.argv.slice(2), { ch: '1,2,3,4', every: '4', out: '/tmp/check_', url: 'http://localhost:8765/levels/your-name/', size: '480x270' });
+const name = (n) => /^\d/.test(n) ? 'ch' + n : n;      // (3: chapter 3; another folder by its name)
 if (!process.argv.includes('--ch')) { require('child_process').execFileSync(process.execPath, [require('path').join(__dirname, 'files.cjs')]); console.log('files.json is up to date: publish it with the page'); }
 (async () => {
   c.ensureDir(o.out); const br = await c.launch(); let bad = 0;
