@@ -1,17 +1,19 @@
 // A skeleton for drawn figures: they stand and breathe, walk, run, reach out, turn round; hair, ribbons and skirts come after.
 // It knows nobody: who it is, is handed in. The shape is made once in a middling pose and then moved by its bones.
 //
-//   const o = alive(FIGURE, { live: [[60, 'stand'], [65.8, 'jog', { turns: 0.5 }], [71, 'reach']] });
+//   const o = alive(FIGURE, { live: [[60, 'stand'], [65.8, 'run', { turns: 0.8 }], [71, 'reach']] });
 //   W.add(o, x, z); W.each(b => o.userData.play(b));
 //   FIGURE  { id, D: measures (body.js), draw(b, K): draws it with an Ink, poses: { name: pose }, skin(face): what it is painted with (left out: plain ink), size }
 //           draw says what belongs to which part: b.as('armL', () => ...). Parts: trunk, neck, skull, armL/R, handL/R, legL/R, footL/R; hand() of body.js does its fingers itself.
 //           What hangs has a name of its own and its points from the root to the tip: b.as('tail', f, { on: 'skull', pts }), a skirt a ring of them: { on: 'pel', ring: [pts, ...] }
+//           Drawn as in the wind of its own running (blown: true): hair and ribbons come down when it stands
 //           A pleated skirt is not drawn but worn: FIGURE.skirt = fitted(D, { len, col }) (pleats.js), real cloth with pleats that open and close
-//   live    [beat, what, { over, ... }]   from that beat on. what: one of its poses, or walk, stroll, jog, sprint, idle (moves.js)
+//   live    [beat, what, { over, ... }]   from that beat on. what: one of its poses, or walk, stroll, jog, sprint, idle (moves.js), run, runMan (runs.js: how a young woman and a young man run)
 //           over   how many beats it takes to get there (1.2)      turns   how often a gait goes round in a beat (0.5: a foot comes down on every beat)
 //           more: whatever a pose has (head, lean, twist, wind ...) laid over it
 //   bind    the pose the shape is made in, rest or gait: the nearer to what it does, the better the elbows and folds
 //   beat    seconds a beat lasts (0.6): hair and cloth swing in seconds, not in beats
+//   more    (stance, beat) => ...: a last word on how it stands at that moment
 // o.userData.gone(b): how far it has walked by then, to be moved on by (times its scale).
 // o.userData.at(name, p): where a bone is just now, in the world (handL, fingerL20, skull ...).
 // What it does depends on the beat alone, so it can be entered anywhere and gone back to.
@@ -20,20 +22,22 @@ import { once, held } from 'models/core.js';
 import { Ink, SKIN, drawn, V } from './ink.js';
 import { CURL, bones, S, mix } from './body.js';
 import { BONES, PARENT, CLIPS } from './moves.js';
-import { Skirt as Pleated } from './pleats.js';
+import { RUNS } from './runs.js';
+import { Skirt as Pleated, yields } from './pleats.js';
 
+Object.assign(CLIPS, RUNS);
 const Q = (x = 0, y = 0, z = 0, w = 1) => new THREE.Quaternion(x, y, z, w), SIDES = [['L', 1], ['R', -1]], M4 = THREE.Matrix4, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), b1 = V(), b2 = V(), q1 = Q(), q2 = Q(), m1 = new M4(), UP = V(0, 1, 0);
 
 // ---------------------------------------------------------------- how somebody stands at one moment: turns of the trunk, directions of the limbs
 // poses and the clips of moves.js both come down to this, so one can pass into the other
 export class Stance {
-  constructor() { this.P = V(); this.pel = Q(); this.chest = Q(); this.head = Q(); this.wind = V(); for (const [k] of SIDES) { this['arm' + k] = { u: V(0, -1, 0), f: V(0, -1, 0), h: V(0, -1, 0), n: V(0, 0, 1), up: 0, curl: [0.32, 0.12, 0.35, 0.02] }; this['leg' + k] = { t: V(0, -1, 0), z: V(0, -1, 0), foot: Q(), toe: Q() }; } }
+  constructor() { this.P = V(); this.pel = Q(); this.chest = Q(); this.head = Q(); this.wind = V(); for (const [k] of SIDES) { this['arm' + k] = { u: V(0, -1, 0), f: V(0, -1, 0), h: V(0, -1, 0), n: V(0, 0, 1), up: 0, give: V(), curl: [0.32, 0.12, 0.35, 0.02] }; this['leg' + k] = { t: V(0, -1, 0), z: V(0, -1, 0), foot: Q(), toe: Q() }; } }
   copy(a) { return this.blend(a, a, 0); }
   // from a to b. head and arms may be ahead or behind: { head: t, arms: t }
   blend(a, b, t, { head = t, arms = t } = {}) {
     this.P.lerpVectors(a.P, b.P, t); this.wind.lerpVectors(a.wind, b.wind, t); this.pel.slerpQuaternions(a.pel, b.pel, t); this.chest.slerpQuaternions(a.chest, b.chest, t); this.head.slerpQuaternions(a.head, b.head, head);
-    for (const [k, s] of SIDES) { const A = a['arm' + k], B = b['arm' + k], C = this['arm' + k], L = a['leg' + k], M = b['leg' + k], N = this['leg' + k]; arc(C.u, A.u, B.u, arms, s); arc(C.f, A.f, B.f, arms, s); arc(C.h, A.h, B.h, arms, s); arc(C.n, A.n, B.n, arms, s); C.up = mix(A.up, B.up, arms); for (let i = 0; i < 4; i++) C.curl[i] = mix(A.curl[i], B.curl[i], arms); arc(N.t, L.t, M.t, t, s); arc(N.z, L.z, M.z, t, s); N.foot.slerpQuaternions(L.foot, M.foot, t); N.toe.slerpQuaternions(L.toe, M.toe, t); }
+    for (const [k, s] of SIDES) { const A = a['arm' + k], B = b['arm' + k], C = this['arm' + k], L = a['leg' + k], M = b['leg' + k], N = this['leg' + k]; arc(C.u, A.u, B.u, arms, s); arc(C.f, A.f, B.f, arms, s); arc(C.h, A.h, B.h, arms, s); arc(C.n, A.n, B.n, arms, s); C.up = mix(A.up, B.up, arms); C.give.lerpVectors(A.give, B.give, arms); for (let i = 0; i < 4; i++) C.curl[i] = mix(A.curl[i], B.curl[i], arms); arc(N.t, L.t, M.t, t, s); arc(N.z, L.z, M.z, t, s); N.foot.slerpQuaternions(L.foot, M.foot, t); N.toe.slerpQuaternions(L.toe, M.toe, t); }
     return this;
   }
   // the whole upper body turns with q (about the waist), the head by its own q
@@ -46,7 +50,7 @@ const turnOf = (m, q) => q.setFromRotationMatrix(m1.extractRotation(m)), basis =
 // out of a pose (body.js)
 export function posed(D, p, o = new Stance()) {
   const K = bones(D, p); o.P.set(0, D.pel, 0).applyMatrix4(K.pel); turnOf(K.pel, o.pel); turnOf(K.chest, o.chest); turnOf(K.skull, o.head); o.wind.copy(K.wind);
-  for (const [k, s] of SIDES) { const A = K['arm' + k], a = o['arm' + k]; a.u.copy(A.u).normalize(); a.f.copy(A.f).normalize(); a.h.copy(A.h).normalize(); a.n.copy(A.n).normalize(); a.up = 0; a.curl = [...(CURL[A.k] || CURL.soft)];
+  for (const [k, s] of SIDES) { const A = K['arm' + k], a = o['arm' + k]; a.u.copy(A.u).normalize(); a.f.copy(A.f).normalize(); a.h.copy(A.h).normalize(); a.n.copy(A.n).normalize(); a.up = 0; a.give.set(0, 0, 0); a.curl = [...(CURL[A.k] || CURL.soft)];
     const L = K['leg' + k], l = o['leg' + k], x = V(Math.cos(L.toe), 0, -Math.sin(s * L.toe)), g = V(Math.sin(s * L.toe), 0, Math.cos(L.toe)).multiplyScalar(Math.cos(L.lift)).addScaledVector(UP, -Math.sin(L.lift)); l.t.copy(L.t).normalize(); l.z.copy(L.z).normalize(); basis(x, V().crossVectors(g, x).normalize(), g, l.foot); l.toe.copy(l.foot); }
   o.P.y -= sole(D, o) - (p.air || 0); return o;
 }
@@ -57,7 +61,9 @@ export function stepped(D, name, round, o = new Stance(), still = false) {
   const C = clip(name), n = C.frames, x = ((round % 1) + 1) % 1 * n, i = Math.floor(x) % n, j = (i + 1) % n, f = x - Math.floor(x), N = BONES.length, T = C.turns, H = C.hips;
   for (let b = 0; b < N; b++) { q1.fromArray(T, (i * N + b) * 4); q2.fromArray(T, (j * N + b) * 4); if (q1.dot(q2) < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w); W_[b].set(mix(q1.x, q2.x, f), mix(q1.y, q2.y, f), mix(q1.z, q2.z, f), mix(q1.w, q2.w, f)).normalize(); if (PARENT[b] >= 0) W_[b].premultiply(W_[PARENT[b]]); }
   const h = (k) => mix(H[i * 3 + k], H[j * 3 + k], f) / 32767 * D.hipY; o.P.set(h(0), D.pel + h(1), h(2)); o.pel.copy(W_[AT.hips]); o.chest.copy(W_[AT.upperChest]); o.head.copy(W_[AT.head]); o.wind.set(0, 0, 0);
-  for (const [k, s] of SIDES) { const a = o['arm' + k], l = o['leg' + k], w = (b) => W_[AT[LONG[k] + b]]; a.u.set(s, 0, 0).applyQuaternion(w('UpperArm')); a.f.set(s, 0, 0).applyQuaternion(w('LowerArm')); a.h.set(s, 0, 0).applyQuaternion(w('Hand')); a.n.set(0, -1, 0).applyQuaternion(w('Hand')); a.up = 0; a.curl = [...CURL.soft]; l.t.set(0, -1, 0).applyQuaternion(w('UpperLeg')); l.z.set(0, -1, 0).applyQuaternion(w('LowerLeg')); l.foot.copy(w('Foot')); l.toe.copy(w('Toes')); }
+  for (const [k, s] of SIDES) { const a = o['arm' + k], l = o['leg' + k], w = (b) => W_[AT[LONG[k] + b]]; a.u.set(s, 0, 0).applyQuaternion(w('UpperArm')); a.f.set(s, 0, 0).applyQuaternion(w('LowerArm')); a.h.set(s, 0, 0).applyQuaternion(w('Hand')); a.n.set(0, -1, 0).applyQuaternion(w('Hand')); a.up = 0; a.curl = [...(CURL[C.hand] || CURL.soft)];
+    // the collar bone takes the shoulder along, if the clip says what it does
+    a.give.set(0, 0, 0); if (C.collar) { a1.set(s * D.sh * 0.85, 0, -0.02); a.give.copy(a1).applyQuaternion(q1.copy(o.chest).invert().multiply(w('Shoulder'))).sub(a1); } l.t.set(0, -1, 0).applyQuaternion(w('UpperLeg')); l.z.set(0, -1, 0).applyQuaternion(w('LowerLeg')); l.foot.copy(w('Foot')); l.toe.copy(w('Toes')); }
   if (!still) { if (!C.low.has(D)) { const t = new Stance(); let low = 9; for (let m = 0; m < 24; m++) low = Math.min(low, sole(D, stepped(D, name, m / 24, t, true))); C.low.set(D, low); stepped(D, name, round, o, true); } o.P.y -= C.low.get(D); }
   return o;
 }
@@ -70,7 +76,7 @@ function skeleton(D, st, F) {
   const at = (f, x, y, z) => a1.set(x, y, z).applyQuaternion(f.q).add(f.o), { pel, chest, neck, skull } = F;
   pel.o.copy(st.P); pel.q.copy(st.pel); chest.o.copy(at(pel, 0, D.waist - D.pel, 0)); chest.q.copy(st.chest); neck.o.copy(at(chest, 0, D.neck - D.waist, -0.01)); neck.q.slerpQuaternions(st.chest, st.head, 0.5); skull.o.copy(neck.o); skull.q.copy(st.head);
   for (const [k, s] of SIDES) { const a = st['arm' + k], U = F['up' + k], E = F['fore' + k], T = F['twist' + k], H = F['hand' + k];
-    U.o.copy(at(chest, s * D.sh, D.shY - D.waist + a.up, -0.008)); U.q.setFromUnitVectors(a2.copy(REST[k]).applyQuaternion(chest.q), a.u).multiply(chest.q); E.o.copy(U.o).addScaledVector(a.u, D.up); E.q.setFromUnitVectors(a.u, a.f).multiply(U.q);
+    U.o.copy(at(chest, s * D.sh + a.give.x, D.shY - D.waist + a.up + a.give.y, a.give.z - 0.008)); U.q.setFromUnitVectors(a2.copy(REST[k]).applyQuaternion(chest.q), a.u).multiply(chest.q); E.o.copy(U.o).addScaledVector(a.u, D.up); E.q.setFromUnitVectors(a.u, a.f).multiply(U.q);
     // the hand turned against the elbow: the forearm takes half of it
     a2.copy(PALM[k]).applyQuaternion(E.q); a2.addScaledVector(a.f, -a2.dot(a.f)).normalize(); a3.copy(a.n).addScaledVector(a.f, -a.n.dot(a.f)).normalize(); const w = Math.atan2(a4.crossVectors(a2, a3).dot(a.f), a2.dot(a3)); T.o.copy(E.o); T.q.setFromAxisAngle(a.f, w * 0.5).multiply(E.q);
     H.o.copy(E.o).addScaledVector(a.f, D.fore); const n = a3.copy(a.n).addScaledVector(a.h, -a.n.dot(a.h)).normalize(), side = a4.crossVectors(a.h, n).multiplyScalar(-s); basis(a.h, n, a2.crossVectors(a.h, n), H.q);
@@ -153,9 +159,10 @@ class Skirt {
       for (const R of rows) { if (R.al[j] < R.min[j]) { R.va[j] = Math.max(R.va[j], Math.min(5, (R.min[j] - R.al[j]) / dt * 0.35)); R.al[j] = R.min[j]; } a1.copy(g).multiplyScalar(Math.cos(R.al[j])).addScaledVector(R.e, Math.sin(R.al[j])).addScaledVector(R.s, R.be * (0.6 + 0.4 * j)).normalize(); R.x[j + 1].copy(R.x[j]).addScaledVector(a1, R.len[j]); } }
   }
 }
+const DOWN = V(0, -1, 0);
 class Hanging {
   constructor({ D, B, chains }) {
-    this.D = D; this.rows = []; this.skirts = [];
+    this.D = D; this.rows = []; this.skirts = []; this.calm = 0;
     const row = (name, on, pts, kind) => { const f = B[on], inv = f.q.clone().invert(), x = pts.map(p => p.clone()), R = { name, on, kind, root: pts[0].clone().sub(f.o).applyQuaternion(inv), dir: [], abs: [], len: [], x, was: pts.map(p => p.clone()), q: [], n: pts.length - 1 }; for (let i = 0; i < R.n; i++) { const d = pts[i + 1].clone().sub(pts[i]); R.len.push(d.length()); d.normalize(); R.abs.push(d); R.dir.push(d.clone().applyQuaternion(inv)); R.q.push(Q()); } this.rows.push(R); return R; };
     for (const k in chains) { const c = chains[k], kind = c.swing || HANG[Object.keys(HANG).find(n => k.startsWith(n)) || 'other']; if (c.ring) this.skirts.push(new Skirt(D, c, c.ring.map((P, i) => row(k + i, c.on, P, kind)), B)); else row(k, c.on, c.pts, kind); }
     this.body = this.solid(D); for (const R of this.rows) R.near = this.body.map(b => R.x.map(p => Math.min(1.12, this.deep(b, B, p) * 0.98)));
@@ -166,7 +173,7 @@ class Hanging {
   deep(b, F, p) { return a3.copy(p).sub(F[b.on].o).applyQuaternion(q1.copy(F[b.on].q).invert()).sub(b.c).multiply(b.i).length(); }
   out(R, F, i) { const p = R.x[i]; this.body.forEach((b, k) => { const l = this.deep(b, F, p), m = R.near[k][i]; if (l < m && l > 1e-4) { a3.multiplyScalar(m / l).divide(b.i).add(b.c).applyQuaternion(F[b.on].q).add(F[b.on].o); p.copy(a3); R.was[i].lerp(p, 0.5); } }); }
   lie(R, F) { R.x[0].copy(R.root).applyQuaternion(F[R.on].q).add(F[R.on].o); }
-  want(R, F, i) { return a1.copy(R.dir[i]).applyQuaternion(F[R.on].q).lerp(R.abs[i], R.kind.down).normalize(); }
+  want(R, F, i) { a1.copy(R.dir[i]).applyQuaternion(F[R.on].q).lerp(R.abs[i], R.kind.down).normalize(); return this.calm ? a1.lerp(DOWN, this.calm * 0.85).normalize() : a1; }
   step(F, dt, wind, time) {
     for (const R of this.rows) { this.lie(R, F); if (R.skirt) continue; const { stiff, air, damp } = R.kind, back = 1 - Math.exp(-stiff * dt), keep = Math.exp(-damp * dt);
       for (let i = 1; i <= R.n; i++) { const p = R.x[i], w = R.was[i], d = this.want(R, F, i - 1), vx = (p.x - w.x) * keep, vy = (p.y - w.y) * keep, vz = (p.z - w.z) * keep, g = 0.5 + 0.5 * Math.sin(time * 2.1 + R.root.x * 9 + i * 0.7) + 0.35 * Math.sin(time * 5.3 + R.root.x * 23 + i), k = air * dt * dt * (0.55 + 0.45 * g) * (0.4 + 0.6 * i / R.n);
@@ -182,25 +189,27 @@ class Hanging {
 class Skel { constructor(n) { const s = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4); this.bones = []; this.boneInverses = []; this.boneMatrices = new Float32Array(s * s * 4); this.boneTexture = new THREE.DataTexture(this.boneMatrices, s, s, THREE.RGBAFormat, THREE.FloatType); this.boneTexture.needsUpdate = true; this.frame = -1; } update() {} computeBoneTexture() { return this; } dispose() {} }
 const GAIT = new Set(Object.keys(CLIPS)), ONE = V(1, 1, 1), ROUGH = { rate: 120 }, ease = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
 
-export function alive(who, { live = [[0, 'stand']], bind, face, beat = 0.6, wind = [0, 0, 0] } = {}) {
+export function alive(who, { live = [[0, 'stand']], bind, face, beat = 0.6, wind = [0, 0, 0], more } = {}) {
   const D = who.D, runs = live.some(l => GAIT.has(l[1]) && l[1] !== 'idle'), g = shape(who, bind || (runs ? 'gait' : 'rest')), { B, chains, names } = g.userData.rig, sk = new Skel(names.length), paint = who.skin || (() => SKIN()), o = drawn(g, who.id, paint(face), sk);
-  o.userData.face = (m) => { o.children[0].material = paint(m); }; o.userData.size = who.size || [0.6, 1.7, 0.6]; o.userData.hip = D.hipY;
+  o.userData.face = (m) => { o.children[0].material = paint(m); }; o.userData.size = who.size || [0.6, 1.7, 0.6]; o.userData.hip = D.hipY; o.userData.more = more;
   const F = frames(FIXED), hang = new Hanging(g.userData.rig), st = held({ t: null }), now = new Stance(), A = new Stance(), C = new Stance(), poses = {}, blow = V(), inv = names.map(n => null), m = new M4(), qi = Q(), sc = ONE, t0 = V();
   hang.place(F); const B0 = { ...B }; { const h = new Hanging(g.userData.rig); h.place(B0); } names.forEach((n, i) => { inv[i] = { o: B0[n].o.clone(), q: B0[n].q.clone().invert() }; });
   const track = live.map(([b, what, q = {}], i) => ({ b, what, q, over: q.over ?? 1.2 }));
-  // the pleated skirt it wears: hung from the hips, with the thighs and shins under it. It feels the air of its own way forward, and when the whole figure is turned round it comes after
-  const worn = who.skirt ? new Pleated(who.skirt) : null, joints = { o: F.pel.o, q: F.pel.q, legs: SIDES.map(([k]) => ['thigh', 'shin', 'foot'].map(n => F[n + k].o)) }, air = V(), way = held({ y: null }); if (worn) o.add(worn.object);
+  // the pleated skirt it wears: hung from the hips, with the thighs and shins under it; hands and forearms press it in. It feels the air of its own way forward, and when the whole figure is turned round it comes after
+  const worn = who.skirt ? new Pleated(who.skirt) : null, joints = { o: F.pel.o, q: F.pel.q, legs: SIDES.map(([k]) => ['thigh', 'shin', 'foot'].map(n => F[n + k].o)), arms: SIDES.map(([k]) => ['fore' + k, 'hand' + k, `finger${k}12`].map(n => F[n].o)) }, arm = [V(), V(), V()], air = V(), way = held({ y: null }); if (worn) o.add(worn.object);
   const pace = (b) => (o.userData.gone(b) - o.userData.gone(b - 0.05)) / (0.05 * beat), turnedBy = () => { o.getWorldQuaternion(qi); const y = Math.atan2(2 * (qi.w * qi.y + qi.x * qi.z), 1 - 2 * (qi.x * qi.x + qi.y * qi.y)), d = way.y === null ? 0 : turned(y, way.y + Math.PI) - Math.PI; way.y = y; return Math.abs(d) < 0.6 ? d : 0; };
   // one entry of the track at beat b
   const one = (e, b, out) => { const q = e.q; if (GAIT.has(e.what)) { stepped(D, e.what, (q.from || 0) + (b - e.b) * (q.turns ?? 0.5), out); if (q.amp !== undefined) out.blend(poses.still || (poses.still = posed(D, who.poses.stand)), out, q.amp); } else { const key = e.what + track.indexOf(e); out.copy(poses[key] || (poses[key] = posed(D, { ...who.poses[e.what], ...q }))); }
     if (q.wind) out.wind.set(...q.wind); return out; };
-  const stance = (b) => { let i = track.length - 1; while (i > 0 && b < track[i].b) i--; const e = track[i], t = i ? (b - e.b) / e.over : 1; one(e, b, now); if (t < 1) { one(track[i - 1], b, A); C.copy(now); now.blend(A, C, ease(t), { head: ease(t * 1.35), arms: ease(t * 1.12 - 0.06) }); } if (o.userData.more) o.userData.more(now, b);
+  const stance = (b) => { let i = track.length - 1; while (i > 0 && b < track[i].b) i--; const e = track[i], t = i ? (b - e.b) / e.over : 1; one(e, b, now); if (who.blown) { const on = (e) => GAIT.has(e.what) ? 0 : 1; hang.calm = i ? mix(on(track[i - 1]), on(e), ease(t)) : on(e); } if (t < 1) { one(track[i - 1], b, A); C.copy(now); now.blend(A, C, ease(t), { head: ease(t * 1.35), arms: ease(t * 1.12 - 0.06) }); } if (o.userData.more) o.userData.more(now, b);
     // breath, and the weight that is never quite still
     const s = b * beat, k = GAIT.has(e.what) ? 0.25 : 1; now.top(q1.setFromAxisAngle(a1.set(1, 0, 0), -0.010 * k * Math.sin(s * 1.75)).multiply(q2.setFromAxisAngle(a1.set(0, 0, 1), 0.008 * k * Math.sin(s * 0.62))), qi.setFromAxisAngle(a1.set(1, 0, 0), 0.010 * k * Math.sin(s * 0.9 + 1)).multiply(q2.setFromAxisAngle(a1.set(0, 1, 0), 0.020 * k * Math.sin(s * 0.43)))); for (const [n] of SIDES) now['arm' + n].up += 0.003 * k * Math.sin(s * 1.75); return now; };
-  const step = (b, dt, cloth = dt, o) => { skeleton(D, stance(b), F); const s = b * beat; blow.set(...wind).addScaledVector(now.wind, 40); blow.x += 0.9 * (Math.sin(s * 1.3) + 0.4 * Math.sin(s * 3.1)); blow.z += 0.6 * Math.sin(s * 1.1 + 2); hang.step(F, dt, blow, s); if (worn && cloth) { air.copy(blow); air.z = Math.min(air.z, -pace(b)); worn.step(joints, cloth, air, s, o); } };
+  // the bones at beat b; arms that would hang in the skirt give it room
+  const stand = (b) => { const s = stance(b); skeleton(D, s, F); if (!worn) return; let moved = false; SIDES.forEach(([k], i) => { const a = s['arm' + k], [e, w, h] = arm.map((v, j) => v.copy(joints.arms[i][j])); if (yields(joints, arm, who.skirt)) { moved = true; a.u.copy(e).sub(F['up' + k].o).normalize(); a.f.copy(w).sub(e).normalize(); } }); if (moved) skeleton(D, s, F); };
+  const step = (b, dt, cloth = dt, o) => { stand(b); const s = b * beat; blow.set(...wind).addScaledVector(now.wind, 40); blow.x += 0.9 * (Math.sin(s * 1.3) + 0.4 * Math.sin(s * 3.1)); blow.z += 0.6 * Math.sin(s * 1.1 + 2); hang.step(F, dt, blow, s); if (worn && cloth) { air.copy(blow); air.z = Math.min(air.z, -pace(b)); worn.step(joints, cloth, air, s, o); } };
   o.userData.play = (b) => { if (!o.visible) { st.t = null; return; } const s = b * beat; let dt = st.t === null ? 9 : s - st.t; if (Math.abs(dt) < 1e-6) return;
     // entered from somewhere else: a little while is lived through first, so that hair and cloth already swing
-    if (dt < 0 || dt > 0.25) { skeleton(D, stance(b - 0.9 / beat), F); hang.rest(F); if (worn) { worn.rest(joints, { quiet: 10 }); way.y = null; turnedBy(); } for (let i = 1; i <= 54; i++) { const near = i > 48; step(b + (i - 54) / 60 / beat, 1 / 60, near ? 1 / 60 : i % 2 ? 0 : 1 / 30, near ? undefined : ROUGH); } } else { const n = Math.max(1, Math.round(dt * 60)), o = worn && { spin: turnedBy() / n }; for (let i = 1; i <= n; i++) step(b - (n - i) * dt / n / beat, dt / n, dt / n, o); }
+    if (dt < 0 || dt > 0.25) { stand(b - 0.9 / beat); hang.rest(F); if (worn) { worn.rest(joints, { quiet: 10 }); way.y = null; turnedBy(); } for (let i = 1; i <= 54; i++) { const near = i > 48; step(b + (i - 54) / 60 / beat, 1 / 60, near ? 1 / 60 : i % 2 ? 0 : 1 / 30, near ? undefined : ROUGH); } } else { const n = Math.max(1, Math.round(dt * 60)), o = worn && { spin: turnedBy() / n }; for (let i = 1; i <= n; i++) step(b - (n - i) * dt / n / beat, dt / n, dt / n, o); }
     st.t = s; if (worn) worn.show(); hang.place(F); const E = sk.boneMatrices; for (let i = 0; i < names.length; i++) { const f = F[names[i]], z = inv[i]; qi.multiplyQuaternions(f.q, z.q); t0.copy(z.o).applyQuaternion(qi).negate().add(f.o); m.compose(t0, qi, sc).toArray(E, i * 16); } sk.boneTexture.needsUpdate = true; };
   // how far its feet have carried it by beat b, in metres of its own size: moved on by this, straight ahead (+z), it does not slide
   const rate = track.map(e => GAIT.has(e.what) ? (CLIPS[e.what].way || 0) * D.hipY * (e.q.turns ?? 0.5) * (e.q.amp ?? 1) : 0);
