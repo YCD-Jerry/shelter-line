@@ -34,7 +34,9 @@ import { real } from './realcity.js';
 import west from './real/west.js';
 import { cocoon } from './landmarks.js';
 import { ground, ROAD, SLABS, worn, paint, parked } from './streetside.js';
-import { hedge, bough, twigs, inShade } from './hedge.js';
+import { hedge, inShade } from './hedge.js';
+import { heap } from 'models/broad.js';
+import { likeness } from 'models/leaves.js';
 import { damp } from './damp.js';
 import { reflects } from '../engine/mirror.js';
 import { Glows } from './rails.js';
@@ -55,10 +57,11 @@ const seenAt = (v, aspect, aside = 0) => { const f = v.t.map((q, i) => q - v.p[i
 export const RINGVIEW = { wide: ringView(0), tall: ringView(0, true) };
 const sun = (az, el, colour, k, line) => { const c = cos(el * RAD) * 40, a = cos(az * RAD) * c, r = sin(az * RAD) * c; return { colour, k, line, x: (a - r) * Math.SQRT1_2, z: (a + r) * Math.SQRT1_2, y: sin(el * RAD) * 40 }; };
 const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ...F, ...q }];
+// (it rises ahead of us, goes over our heads and stands behind the left shoulder by day: the fronts of the tall ones are light, and the shade of the beam lies on the road)
 export const RINGLIGHT = {
   night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
   dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 2.8), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.62, air: 0x66709a, fog: [160, 1100], exposure: 1.02, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.05, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
-  day: of(light.noon, { sun: sun(52, 55, 0xffeccc, 5.1, 4.2), sky: 0xb0bed8, ground: 0x8a8a8c, hemi: 1.7, air: 0xb4cade, fog: [220, 1500], exposure: 1.04, bloom: 0.45, con: 1.12, sat: 1.08 }, { zen: 0x24486c, mid: 0x587698, hor: 0xb0c4da, squeeze: 0.8, lit: 0xfff2e4, sh: 0xa8b0c4, sunC: 0xfff0d8, sunE: 0.55, disc: 0, cum: 1, heapAt: 0, heapWide: 2, high: 0.05 }, { shade: [0.96, 0.98, 1.02], lift: 0.2, rim: [1, 0.95, 0.88], rimK: 0.5, cloud: 0 }),
+  day: of(light.crossing, { sun: sun(-126, 40, 0xffe2b8, 6.1, 4.2), sky: 0xaabce0, ground: 0xa89c90, hemi: 0.88, air: 0xb8d0e6, fog: [220, 1500], bloom: 0.4, con: 1.14, sat: 1.08 }, { zen: 0x265a9c, mid: 0x68a0d2, hor: 0xc4daec, disc: 0, cum: 1, heapAt: 0, high: 0.12 }, {}),
 };
 export const RINGHOURS = [[0, ...RINGLIGHT.night], [0.30, ...RINGLIGHT.night], [0.52, ...RINGLIGHT.dawn], [0.66, ...RINGLIGHT.dawn], [1, ...RINGLIGHT.day]];
 export const ringKeys = (from, to) => RINGHOURS.map(([k, ...light]) => [from + (to - from) * k, ...light]);
@@ -103,14 +106,15 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, ride = 0 } = {}) {
     heads: [[0, PI], [0.36, PI, 0, 1], [PI - 0.42, PI], [PI + 0.30, PI], [0.40, 0], [-0.62, 0], [1.16, -PI / 2, 1], [1.42, PI / 2, 1], [-1.2, -PI / 2, 1], [-1.46, PI / 2, 1]], signs: [[0.078, 'ways'], [0.170, 'koshu'], [0.27, 'here'], [PI - 0.2, 'here', -1], [PI + 0.25, 'street', -1]] }); inC(beam.group, 0, 0); yield;
   // ---- the lamps of the avenue, trees at the feet of the towers, and one so near that its crown hangs into the corner of the picture
   const LEAF = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]], lamps = []; for (let u = 52; u < 260; u += 27) for (const e of [-1, 1]) lamps.push([u + (e > 0 ? 9 : 0), SIDE + e * 26]); for (const m of many(twin(), lamps.map(([u, s]) => [u, s, 0, 0]), { shadow: false })) m.name = 'lamp of the avenue';
-  // leaves that hang into the picture's corners, others for the upright picture than for the wide one
-  const GREEN = [0x3f5a45, 0x32493a, 0x4e6a4c, 0x647e58], frame = [new THREE.Group(), new THREE.Group()], corner = (n, leaves) => { const q = inShade(leaves, { sun: dim, sky: dusk }); q.traverse((m) => { m.castShadow = false; }); q.name = 'leaves in the corner'; frame[n].add(q); }; for (const f of frame) set.add(f);
+  // leaves that hang into the picture's corners (real ones, broad.js), others for the upright picture than for the wide one
+  const GREEN = [0x3f5a45, 0x32493a, 0x4e6a4c, 0x647e58], LEAVES = { ...likeness(GREEN), size: 0.95, all: true, near: 60 }, frame = [new THREE.Group(), new THREE.Group()], corner = (n, leaves) => { const q = inShade(leaves, { sun: dim, sky: dusk }); q.traverse((m) => { m.castShadow = false; }); q.name = 'leaves in the corner'; frame[n].add(q); }; for (const f of frame) set.add(f);
   // (they are set out by where they are seen: x and y of the picture, 0..1, d metres before the lens; a little beyond its edge too, for wider screens)
   { const wide = seenAt(ringView(0.5), 16 / 9), tall = seenAt(ringView(0.5, true), 0.462, NARROW), mass = (at, edge, y0, y1, x1, n, R, d) => { const L = []; for (let i = 0; i < n; i++) { let q = null, far = -1; for (let j = 0; j < 14; j++) { const y = lerp(y0, y1, r()), e = edge(y), x = lerp(e, x1, r() ** 1.5), l = L.reduce((v, p) => min(v, hypot((p[0] - x) * 1.8, p[1] - y)), 9); if (e < x1 && l > far) { far = l; q = [x, y, x - e]; } } if (q) L.push(q); } return L.map(([x, y, i]) => [...at(x, y, d + r() * 1.8), R * (0.66 + 0.6 * r()) * (i < 0.025 ? 0.74 : 1)]); };
-    corner(0, bough(mass(wide, (y) => 0.905 + 0.05 * sin(y * 19 + 0.6) ** 2 + 0.34 * abs(y - 0.28) ** 1.7, -0.02, 0.62, 1.12, 54, 0.40, 9.6), { seed: 3, leaf: 0.40, even: 0.3, plump: 1.5, colours: GREEN }));
-    corner(0, bough(mass(wide, (y) => 0.80 + 0.9 * (1 - y) + 0.02 * sin(y * 60), 0.89, 1.04, 1.12, 22, 0.34, 8.2), { seed: 7, leaf: 0.32, even: 0.25, plump: 1.4, colours: GREEN }));
-    const T = (x, y, d) => tall(x, y, d); corner(1, twigs([[T(-0.10, 0.00, 10), T(0.46, 0.02, 10.4), 0.85, 0.34, 7], [T(-0.10, 0.07, 10), T(0.36, 0.115, 10.2), 0.85, 0.34, 7], [T(-0.10, 0.13, 10), T(0.25, 0.165, 10), 0.75, 0.32, 5]], { seed: 5, leaf: 0.22, colours: GREEN }));
-    corner(1, bough(mass((x, y, d) => T(1 - (1 - x) * 2.2, y, d), (y) => 0.905 + 0.30 * (1 - y), 0.86, 1.03, 1.03, 14, 0.32, 8.4), { seed: 8, leaf: 0.32, even: 0.25, plump: 1.4, colours: GREEN })); }
+    corner(0, heap(mass(wide, (y) => 0.905 + 0.05 * sin(y * 19 + 0.6) ** 2 + 0.34 * abs(y - 0.28) ** 1.7, -0.02, 0.62, 1.12, 54, 0.40, 9.6), { seed: 3, ...LEAVES }));
+    corner(0, heap(mass(wide, (y) => 0.80 + 0.9 * (1 - y) + 0.02 * sin(y * 60), 0.89, 1.04, 1.12, 22, 0.34, 8.2), { seed: 7, ...LEAVES }));
+    const T = (x, y, d) => tall(x, y, d); { const q = rng(5), near = (v) => v + (q() - 0.5) * 0.5, L = [[T(-0.10, 0.00, 10), T(0.46, 0.02, 10.4), 0.80, 0.24, 9], [T(-0.10, 0.07, 10), T(0.36, 0.115, 10.2), 0.80, 0.24, 9], [T(-0.10, 0.13, 10), T(0.25, 0.165, 10), 0.72, 0.24, 7]];
+      corner(1, heap(L.flatMap(([a, b, R0, R1, n]) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [near(lerp(a[0], b[0], t)), near(lerp(a[1], b[1], t)), lerp(a[2], b[2], t), lerp(R0, R1, t) * (0.8 + 0.4 * q())]; })), { seed: 5, ...LEAVES })); }
+    corner(1, heap(mass((x, y, d) => T(1 - (1 - x) * 2.2, y, d), (y) => 0.905 + 0.30 * (1 - y), 0.86, 1.03, 1.03, 14, 0.32, 8.4), { seed: 8, ...LEAVES })); }
   W.before((r, cam) => { const up = cam.aspect < 1; frame[0].visible = !up; frame[1].visible = up; beam.upright(up); }); yield;
   { const air = country(W, { clear: 40, reach: 460, most: 0.5, floor: -6, mist: 0 }), wood = new Wood(90, 24), D = [0x3f5c3a, 0x35523a, 0x4c6a3c, 0x2f4a36, 0x58743f]; for (let i = 0; i < 300; i++) { const u = 62 + r() * 330, e = r() < 0.5 ? -1 : 1, s = SIDE + e * (36 + r() ** 1.5 * 70), h = 9 + r() * 7; wood.add(BROAD + floor(r() * 5), -s, -0.6, u, h, D[floor(r() * 5)], { seed: r() }); }
     const q = rng(seed + 31); for (let i = 0; i < 90; i++) { const u = -34 + q() * 98, e = q() < 0.72 ? 1 : -1, s = SIDE + e * (66 + q() ** 1.3 * 44), h = 8 + q() * 6; wood.add(BROAD + floor(q() * 5), -s, -0.4, u, h, D[floor(q() * 5)], { seed: q() }); } set.add(wood.group(air, { name: 'trees at their feet' })); } yield;

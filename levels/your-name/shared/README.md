@@ -119,7 +119,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
 | `landmarks.js` `docomo` `tocho` `tokyoTower` `moriTower` `mitsui` `sompo` `cocoon` | `lit`（0 白天 … 1 夜里，亮多少窗），`air`（远处的空气盖多少，0.8） | 东京一眼认得出的七栋楼，照实物的样子和高度做：代代木带钟的尖塔、都厅双塔、东京塔、六本木森大厦、带大斜撑的黑楼、下摆张开的楼（白壳夹深色楼体，常被说像 PS5）、蚕茧大厦（先放进了新宿，Jerry 还没看过；文件里 `COCOON = false` 就从所有街景里拿掉，别处要放也先看这个开关）。单位是米，原点在地面中心，正面朝 +z，每栋一个网格、不到 7000 个三角形，自己缩放。不带影子。看：陈列室 `?show=landmarks`；单看一栋、和照片比：`?show=building&one=cocoon&turn=0.5` |
-| `streetside.js` | | **新做一条东京的街从这里开始**：地面（柏油、两种铺地、旧标线，干的接楼影，湿的有倒影）、一排排楼 `row`、停着的车 `parked`、这个地方的太阳 `sunOf`、镜头离得多近 `eyeAt`（树冠至少留 18 米）。用法写在文件头，样子看 `shinjuku.js` |
+| `streetside.js` | | **新做一条东京的街从这里开始**：地面（柏油、两种铺地、旧标线，干的接楼影，湿的有倒影）、一排排楼 `row`、停着的车 `parked`、行道树 `zelkovas`、天黑后橱窗会亮的自动售货机 `machines`、这个地方的太阳 `sunOf`、镜头离得多近 `eyeAt`（树冠至少留 18 米）。用法写在文件头，样子看 `shinjuku.js`。湿地面用 `damp.js` 的 `damp(材质, { value })`：倒影拉成长条，不碎 |
 | `streetkit.js` | | 日本街上的东西：`signal`（`to: [直行, 左, 右]` 是蓝牌上的路名）、`lamp`、`guard`、`car`、`lorry`、`vending`、`boxes` |
 | `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
@@ -159,15 +159,21 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cedaravenue.js` `cedaravenue` | `girth`，`off: 树离路中线几米`，`trees` 亲手摆的树，`free: (x, z) => false` 要留空的地方 | 两排老杉夹着的山路，照真实的神社参道来，布置是自己的。光用同一个文件里的 `GROVE`：`[[b0, ...GROVE]]`。样子看 `bench/?show=avenue` |
 | `models/woodfloor.js` `woodFloor` | `woodFloor(W, { x0, z0, w, d, step, h: 地面高度, litter, moss, path, light, size: LIFE, roof })`，后四个都是 `(x, z) => 0–1` | 林子里的地：落下的杉枝、青苔、踩出来的路，一整块，自己分得开近看远看。`roof` 是头顶的树冠挡掉多少太阳（0.88 是密林），地上剩下几块会晃的光斑 |
 | `models/undergrowth.js` `fern` `sasa` `undergrowth` | `fern({ seed, kind: 'lacy' \| 'sword' \| 'crown', size, hue })`，`sasa({ seed, high, wide, hue })`，成片用 `undergrowth(W, [fern(…), sasa(…)], [[x, y, z, 转, 缩放, 第几种], …])` | 林下的蕨和竹草。`shade` 给和 `woodFloor` 的 `roof` 一样的数，光斑就落在同一处。机位贴得很近时竹草给 `near: 5` |
-| `models/broad.js` `broad` `broads` `farBroad` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE` |
-| `models/leaves.js` | `leafMaterial(家族, { kind, hue, … })`，`Leaves`、`Wood`、`settle`、`levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
+| `models/broad.js` `broad` `broads` `farBroad` `heap` `potted` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿 – 0.88 金黄, light: 一个数或 [红, 绿, 蓝], odd: 0–0.4 一边伸得更远更低, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE`。`heap([[x, y, z, 半径], …])` 只要叶子不要树（墙头、土坡、绿篱），`potted` 是花盆里的 |
+| `models/plants.js` `makeTree` `makeGardenTree` `makeBush` `makeCherry` `makeAzalea` | `makeTree({ seed, style: 'round' 橡树 \| 'wild' 榉树, height, hue, leaves: [几种颜色], far: true 站得远的、2 只要粗的 })`，单位是场景的米 | **各章一直在用的名字，里面就是 `broad` `cherry` `azalea` 这几种**，不要再写第二套树。整棵要暗一点、红一点，给名叫 `crown` 的网格换材质的颜色，或者写 `hue`、`leaves`。几棵放在一个 `W.many` 里时，每棵按自己离镜头多远换粗细。四十米以外成片的用 `woods.js` 的 `paintedTree(kind, seed, 高, { hue })`，一棵两个三角形 |
+| `models/cherry.js` `cherry` `cherries` `farCherry` `cherryBough` | `cherry({ seed, height, wide, bole, rich, hue: 0 白 – 0.1 淡粉 – 0.3 粉 })`；`cherryBough({ seed, reach, droop, hue, soft: true 贴着镜头虚掉 })` | 盛开的染井吉野：矮而黑的树干低低分叉，枝子平着伸开、末端下垂，花一团团长在枝上，透光 |
+| `models/azalea.js` `azalea`，`models/nanohana.js` `nanohana` `shokatsu` `bed` | `azalea({ seed, bloom: 0–1, hue: 0 白 – 0.4 粉 – 0.8 洋红 })`；`nanohana(bed(宽, 深, { seed, much, y }), { seed })` | 修剪成垫子的杜鹃；河堤和铁路边的油菜花，`shokatsu` 是树荫里的紫色二月兰，一丛两个三角形 |
+| `overhead.js` `overhead` `shadeBefore`，`petals.js` `flurry` `strewn` | `overhead(W, b0, b1, { make: (i) => cherryBough({…}), every, deep, low, side })`；`flurry(W, { wind, n })`，`.gust(1)`、`.burst(x, y, z)` 给点击用 | 画面上沿一枝接一枝垂下来的枝条（横屏竖屏各摆各的，看不到断头），地上跟着走的树影；空中的落樱，地面材质里的一条条花瓣 |
+| `cutting.js` `cutting` | `trains(W, b0, b1, { …, outside: { place: cutting } })`，光用同一个文件里的 `APRIL` | 车窗外四月的铁路边：开满油菜花的土坡，坡顶一条巷子、一棵接一棵的老樱花、后面是房子 |
+| `models/lanehouse.js` `laneHouse` | `laneHouse({ w, d, h, roof: 'gable' \| 'flat', tone, tile, door: 'f' \| 'b' \| 'l' \| 'r', boards, seed })` | 东京老街巷子里的小房子，四面都做全：门、窗、空调外机、电表、雨水管、墙脚的花盆。零件也能单独用：`sash entrance cooler meter gutter spout pots` |
+| `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
 | `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
-光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。
+光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。 **白天的街，太阳要在我们身后**：`light.crossing`（左后方）、`light.yard`（右后方）、`terrace`、`exit`；`light.noon` 的太阳在正前方，是给草地用的，放在街上整条街都落在蓝影子里。天黑的街靠 `W.lamp`：湿柏油上 `k` 要 2.4 以上才看得见。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
 
 ## 天、云、水
@@ -175,7 +181,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
 - 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
-- 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。
+- 一排排的鱼鳞云（秋天的白天、落日从下面照红的黄昏，抬头的镜头最好看）：`places.js` 顶上写 `await fleece()`（从 `engine/clouds.js` 引入，图只在用到它的章节里下载），`film` 里写 `fleece: 0.55`（0.4 是稀稀几排，0.7 几乎铺满）、`fleeceTo`（往哪个方位密过去，写 `Math.atan2(x, z)`，一般朝着太阳）、`fleeceC`（被照亮的颜色，不写就是 `lit`）、`fleeceAt: [0, 0]`（整片挪一挪）。彗星和月亮旁边它自己会让开。有它的时候 `cum`、`high` 写小（0.1 左右）。样子看 `mid2c` 的 42 拍、`mid2` 的 1 到 16 拍。
+- 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
+- 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
@@ -216,7 +224,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
 
-**硬切要写 `early: 0.04`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 0.04`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。改完看切点后 0.1 拍的图。
+**硬切要写 `early: 1e-9`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 1e-9`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。以前写的 0.04 也不行：旧地方比镜头早走一两帧，会闪一下空的海或蓝天。改完把切点前后各四帧（每秒 60 帧）都截下来看。
 
 一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
 

@@ -90,6 +90,7 @@ const PARS = 'varying vec2 vMpUv; varying vec3 vMp; varying vec3 vMpS, vMpT, vMp
 const LEAF_LIGHT = (F) => /* glsl */`
 float mpSky, mpThin, mpWood, mpVein, mpSun = 1.0, mpLow = 0.0, mpOpen = 1.0; vec3 mpGlow, mpDeep, mpLitC;
 vec3 mpNight(vec3 c) { return mix(c, mix(c, dot(c, vec3(0.299, 0.587, 0.114)) * vec3(0.52, 0.98, 1.02), 0.72) * 0.62, smoothstep(0.0, 0.05, c.g - max(c.r, c.b)) * uMpMoon); }      // (as look.js does it with the leaf's own colour)
+vec3 mpFade(vec3 c) { return mix(mpNight(c), mix(c, dot(c, vec3(0.299, 0.587, 0.114)) * vec3(1.04, 0.86, 0.90), 0.52) * 0.50, smoothstep(0.0, 0.05, c.r - c.g) * uMpMoon); }
 void RE_Direct_Maple(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
   float nl = dot(geometryNormal, directLight.direction), open = 0.12 + 1.02 * mpSky; vec3 E = directLight.color * (RECIPROCAL_PI * mpOpen);${F.calm ? ` E = mix(E, vec3(dot(E, vec3(0.299, 0.587, 0.114))), ${F.calm});` : ''}
   float k = nl * open, k1 = smoothstep(-0.05, 0.28, k), k2 = smoothstep(0.48, 0.84, k + 0.10 * mpVein) * (1.0 - mpWood);
@@ -153,7 +154,8 @@ export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = 
     // (on the ground: fresh ones over older ones, those brown, dry and dull)
     const FLOORED = /* glsl */`float mpOldV = ${rug ? 'mpOld' : 'vMp.z'}, mpLit = ${rug ? 'vMp.z' : 'vMp.x'}; mpWood = 0.0; mpThin = 0.0; mpLow = 1.0; mpGlow = vec3(0.0); mpSky = clamp(mpLit * (0.30 + 0.85 * mpA.g), 0.0, 1.0); ${F.ground || ''}`;
     // (diffuse, vColor: white, unless a scene has given its plants a colour)
-    const TINT = ' { vec3 q = diffuse * vColor; diffuseColor.rgb *= q; mpGlow *= mix(q, sqrt(q), 0.35); mpDeep *= q; mpLitC *= q; if (uMpMoon > 0.001) { mpGlow = mpNight(mpGlow); mpDeep = mpNight(mpDeep); mpLitC = mpNight(mpLitC); } }';
+    const night = (c) => `${c} = ${kind === 'stand' ? `mpFade(${c})` : `mpNight(${c})`};`;      // (a red or golden tree far off by moonlight is no lamp: it loses more of its colour than one we stand beside)
+    const TINT = ` { vec3 q = diffuse * vColor; diffuseColor.rgb *= q; mpGlow *= mix(q, sqrt(q), 0.35); mpDeep *= q; mpLitC *= q; if (uMpMoon > 0.001) { ${night('mpGlow')} ${night('mpDeep')} ${night('mpLitC')} } }`;
     m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform sampler2D tMp, tMpN; uniform float uMpHue, uMpMoon;${kind === 'plain' ? ROOF + ' uniform float uMpRoof, uMpT; uniform vec2 uMpSunD, uMpWind;' : ''} uniform vec2 uMpSoft; uniform float uMpClose;${F.hues}`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT(F))
       .replace('#include <map_fragment>', soft ? SOFT : (rug ? CARPET_F + FLOORED : CUT + READ + (kind === 'floor' ? FLOORED : TREE)) + TINT)

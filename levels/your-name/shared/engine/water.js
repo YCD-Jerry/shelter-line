@@ -61,7 +61,11 @@ export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale =
         float ruffled = wind * wind; r.y += 0.20 * ruffled * (1.0 - smoothstep(0.10, 0.60, -v.y)); r = normalize(r);
         // (seen flat, a rough lake is never quite a mirror: what leans away from us is hidden, what leans to us shows its depth)
         float cs = clamp(max(dot(-v, N), 0.0) + rough * 0.7, 0.0, 1.0), f = 1.0 - cs; f = f * f * f * (0.6 * f * f + 0.4); f = mix(max(0.04, 1.0 - wP.x), 1.0, f);
-        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)), 0.003 + rough * 1.5); skTail = 1.0 - smoothstep(0.003, 0.018, rough); vec3 c = skyCol(r, 0.0);
+        // From high above and far off there are countless small slopes in every dot of the picture: clouds lie in it as soft lights, without an outline,
+        // and a slow swell carries strips of them to one side and the other
+        float down = smoothstep(0.08, 0.40, -v.y) * smoothstep(80.0, 700.0, far);
+        if (down > 0.0) { float s = texture2D(skN, wq * vec2(0.0031, 0.029) + vec2(skT * 0.0016, 0.55)).r + 0.5 * texture2D(skN, wq * vec2(0.009, 0.083) + vec2(skT * 0.0021, 0.31)).b - 0.75; r = normalize(r + vec3(side.x, 0.0, side.y) * s * 0.75 * down); }
+        skSoft = vec2(0.0015 + rough * (0.3 + 1.4 * max(-v.y, 0.0)) + 0.110 * down, 0.003 + rough * 1.5 + 0.080 * down); skTail = 1.0 - smoothstep(0.003, 0.018, rough); vec3 c = skyCol(r, 0.0);
         ${mirror ? `{ vec4 l = mirrorOf(vW, vec2(dot(lean, side) * (0.35 + 1.6 * max(-v.y, 0.0)), dot(lean, along) * -2.0) * vP, (0.002 + rough * 0.8) * vP) * (1.0 - 0.62 * ruffled); c = mix(c, c * (1.0 - l.a) + l.rgb * 0.86, ${mirror.toFixed(2)}); }` : ''}
         c = mix(wDeep * (0.6 + 0.6 * (skMid + skHor) * 0.5), c, f);
         // the sun on it: first the light of all the sparks too small to be seen alone, then those one can see

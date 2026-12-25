@@ -8,20 +8,24 @@
 //   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]
 //   house(i, { big, night })                       house number i of a row: { k, w, d, H }, k a Skin
 //   row(from, to, place, { first, big, night })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]
+//   zelkovas(W, list, { seed, leaves })            street trees, list: [x, y, z, turn, scale]; back come the meshes
+//   const drinks = machines(W, lit)                drinks(): two machines side by side that sell them; lit { value } 0..1: the light in their windows, after dark
 //   parked(W, F, skin, { up, seen, night, route })  => stand(u, s, turn, i, big): a car, or nothing where the route needs the room. night: 0..1, lights in the bus; route: [its number, where it goes]
 import * as THREE from 'three';
-import { mesh } from 'models/core.js';
+import { mesh, once, canvasTex } from 'models/core.js';
+import { broad } from 'models/broad.js';
+import { likeness } from 'models/leaves.js';
 import { groundMat } from '../engine/ground.js';
-import { wetMat } from './tokyoparts.js';
+import { damp } from './damp.js';
 import { cityBus } from './citybus.js';
 import { Skin, shaded, WIDE, TALL } from './cityskin.js';
 import { tenants, FH, G0 } from './blocks.js';
-import { car, lorry } from './streetkit.js';
+import { car, lorry, vending } from './streetkit.js';
 
 export const sunOf = (W, b = -1e9) => { const K = W.cur.keys, k = K.filter((q) => q[0] <= b).pop() || K[0]; return k[1].sun; };
 // how near the camera ever comes to (x, z), wide or upright; ask W.clear about the spot first. For crowns, which are soft and large: a leaf 5 m from the lens fills the picture
 export const eyeAt = (W, x, z) => { let d = 1e9; for (const c of W.cams?.values() || []) d = Math.min(d, Math.hypot(c.p[0] - x, c.p[2] - z)); return d; };
-export const ground = ({ sm, wet = 0 }) => (p, o) => { const m = wet > 0.05 ? wetMat(p, { wet, ...o }) : groundMat(p, { colour: o.colour, name: o.name }); return sm ? shaded(m, sm) : m; };
+export const ground = ({ sm, wet = 0 }) => (p, o) => { const m = groundMat(p, { colour: o.colour, name: o.name }), g = sm ? shaded(m, sm) : m; return wet > 0.05 ? damp(g, { value: o.wet ?? wet }) : g; };
 
 // ---------------------------------------------------------------- the ground: tar of three ages, sewn up where somebody dug, cracked, polished by wheels
 export const ROAD = `{ float g1 = gN(p * 6.0), g2 = gN(p * 17.0), g3 = gN(p * 41.0), big = gN(p * 0.09) * 0.6 + gN(p * 0.31 + 4.0) * 0.4; c *= 0.84 + 0.22 * big; c *= 1.0 + (0.07 * (g1 - 0.5) + 0.12 * (g2 - 0.5) + 0.22 * (g3 - 0.5)) * fine;
@@ -44,6 +48,16 @@ export function house(i, { big = false, night = 0, tall = 0 } = {}) {
   return { k, w, d, H: tenants(k, { w, d, n, seed: i + 2, kind: KIND[i % 6], col: WALL[i % 8], side: i % 2 ? 1 : -1, board: i % 3, cloth: i % 3 === 1 ? [0xb8322a, 0x23507e, 0x2d7a50][i % 9 % 3] : null, top: i % 3 === 0 ? { w: w - 1.5, h: (w - 1.5) * 0.5625, pic: WIDE(i), legs: 2 } : null, cover: i % 4 === 2 ? [[0, G0 + FH * 1.2, w * 0.62, w * 0.62 * 1.75 * 0.8, TALL(i)]] : null, pw: 0.18 + 0.62 * night }) };
 }
 export function* row(from, to, place, { count, ...o }) { const L = []; for (let d = from; d < to;) { const b = house(count.n++, o), [u, s, ry] = place(d + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); d += b.w + 0.3; yield; } return L; }
+
+// ---------------------------------------------------------------- trees and machines on the pavement
+// one that is nearer to the camera than so many metres shows every leaf, the others are heaps of leaves (cull.js asks for each tree by itself)
+export function zelkovas(W, list, { seed, leaves, height = 7.6, near = 15 }) { const t = broad({ kind: 'keyaki', seed, height, from: 0.46, bole: 0.28, wide: 0.45 * height, odd: 0.35, near, ...likeness(leaves) }); t.name = 'tree'; return W.many(t, list); }
+// the window of such a machine from inside: white light, under every row of bottles its buttons, blue for cold and red for hot
+const WINDOW = () => once('drinks window', () => canvasTex(256, 264, (g) => { const f = g.createLinearGradient(0, 0, 0, 264); f.addColorStop(0, '#ffffff'); f.addColorStop(1, '#cfe2f6'); g.fillStyle = f; g.fillRect(0, 0, 256, 264); for (const [j, v] of [0.677, 0.363, 0.049].entries()) { const y = 264 * (1 - v); g.fillStyle = '#b9c4cf'; g.fillRect(0, y - 9, 256, 15); for (let i = 0; i < 7; i++) { const x = 256 * (0.16 + i * 0.23) / 1.7; g.fillStyle = (i + j * 3) % 7 < 2 ? '#e0443a' : '#2f7fd6'; g.fillRect(x - 13, y - 7, 26, 8); g.fillStyle = '#7dffb0'; g.fillRect(x - 3, y + 2, 6, 4); } } }));
+export function machines(W, lit = null) {
+  if (!lit) return () => vending().clone(); const m = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.4, emissive: 0xffffff, emissiveMap: WINDOW() }), pane = new THREE.PlaneGeometry(1.7, 1.75); W.each(() => { m.emissiveIntensity = 1.05 * lit.value; });
+  return () => { const o = vending().clone(); for (const x of [-1.1, 1.1]) { const w = mesh(pane, m, x, 2.75, 0.735, false); w.name = 'lit window'; o.add(w); } return o; };
+}
 
 // ---------------------------------------------------------------- cars
 export function parked(W, { at, RY }, skin, { up = () => 0, seen = [], only = null, night = 0, route = ['宿75', '新宿駅西口'] } = {}) {

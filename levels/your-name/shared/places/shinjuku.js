@@ -15,7 +15,6 @@
 // The shade of the houses is worked out for the sun of the place's own light.
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, rod, held, tween, canvasTex, once, METAL, PAINT as FLAT } from 'models/core.js';
-import * as M from 'models/plants.js';
 import { reflects } from '../engine/mirror.js';
 import { corners, ring, rng, clock, K, PI, TAU, lerp, clamp } from './land.js';
 import { curved, sign, frame, arrow, manholes } from './tokyoparts.js';
@@ -29,16 +28,16 @@ import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, sunRun, WIDE, TALL, PLATE, BANNER, PLAIN, TILE, PANEL, SHOP, LED } from './cityskin.js';
 import { wall, office, framed, hanging, FH, G0 } from './blocks.js';
-import { signal, lamp, guard, boxes, vending } from './streetkit.js';
-import { sunOf, eyeAt, ground, ROAD, SLABS, worn, paint, row, parked } from './streetside.js';
+import { signal, lamp, guard, boxes } from './streetkit.js';
+import { sunOf, eyeAt, ground, ROAD, SLABS, worn, paint, row, parked, zelkovas, machines } from './streetside.js';
 
 // metres. WIDE_: how wide the bank of the railway is, UP: how high; TRACK: from track to track; CAR: how much larger than life a train; GAP: half the big road
 const YW = 58, UP = 5.4, TRACKS = 7, TRACK = 7.6, CAR = 1.8, R = 19, GAP = 13;
 const TIMES = {
   day: { dark: 0, wet: 0, lit: 0.02, road: 0x74757f, paving: 0xb9b2aa, tone: 1 },
-  dusk: { dark: 0.75, wet: 0.45, lit: 0.42, road: 0x565a70, paving: 0x9088a0, tone: 0.62 },
+  dusk: { dark: 0.75, wet: 0.85, lit: 0.42, road: 0x565a70, paving: 0x9088a0, tone: 0.62 },
   run: { dark: 0, wet: 0, lit: 0.85, road: 0x74757f, paving: 0xb9b2aa, tone: 1 },
-  night: { dark: 1, wet: 0.62, lit: 0.55, road: 0x3a4154, paving: 0x5c6172, tone: 0.36 },
+  night: { dark: 1, wet: 0.95, lit: 0.55, road: 0x3a4154, paving: 0x5c6172, tone: 0.36 },
 };
 
 // ---------------------------------------------------------------- the round building: it looks toward +z
@@ -83,6 +82,8 @@ export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun 
   for (const { k, g, u, s, ry, name } of H) { const o = k.mesh(name, skin); if (g) { g.add(o); g.name = name; } put(g || o, u, s, 0.2, ry, { solid: true }); seen.push(g || o); } yield;
   const burn = (x, z, o) => { const l = W.lamp(x, z, { ...o, on: true }), k = l.k; if (hour) W.each(() => { l.k = k * hour.L.value; }); };
   if (night || hour) for (const e of [-14, 0, 14]) { const q = at(uD + e, -left(uD + e) - 1); burn(q.x, q.z, { colour: 0xa8ccff, reach: 13, k: 1.0 }); }
+  // the light of the shops lies on the pavement before them: warm, here and there white
+  if (night || hour) H.forEach(({ u, s, d, ry, name }, i) => { if (name !== 'house') return; const f = d / 2 + 3, q = at(u + Math.cos(ry) * f, s - Math.sin(ry) * f); burn(q.x, q.z, { colour: i % 4 === 2 ? 0xd4e4ff : 0xffb066, reach: 13, k: 2.8 }); });
   // ---- the ground: road, pavements, the big road across
   const lay = ground({ sm, wet: T.wet }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); };
   flat(620, LONG + 200, MID, 0, 0, lay(ROAD, { colour: T.road, name: 'shinjuku' + time }), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03, glow: night && !hour ? 0.2 : 0 });
@@ -123,11 +124,13 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
   [[-1, -1, 1], [-1, 1, 0], [1, -1, 1], [1, 1, 0]].forEach(([a, e, b], i) => { const u = GATE + a * (GAP + 2), base = e < 0 ? left(u) : right(u); let s = e * (base + 1.8); for (let j = 0; j < 9 && !W.clear(at(u, s).x, at(u, s).z, { hw: 0.7, H: 13, y: 0.24 }); j++) s += e * 1.2; if (e > 0 && s > YARD - 0.8) return; const q = at(u, s); if (W.gap(q.x, q.z) < 2.2) return; const o = signal({ arm: i === 1 ? 11 : 9, board: i === 1, go: 0, flip: b, to: ['新宿駅', '靖国通り', '青梅街道'] }).clone(); takes(put(o, u, s, 0.24, PI, { solid: [1, 1] }), 0.7); seen.push(o); if (hour) { const L = [o, ...[1, 2].map((go) => put(signal({ arm: i === 1 ? 11 : 9, board: i === 1, go, flip: b, to: ['新宿駅', '靖国通り', '青梅街道'] }).clone(), u, s, 0.24, PI))]; W.each((t) => { const q = (t - B0) % 2.6, on = q < 1.4 ? 0 : q < 1.6 ? 1 : 2; L.forEach((x, j) => { x.visible = j === on; }); }); } if (e < 0) for (const j of [0, 4.1]) put(guard().clone(), u + a * (13 + j), -(left(u + a * (13 + j)) + 0.8), 0.24, PI / 2, { solid: true }); });
   { const f = (u) => -(left(u) + 4.6), P = []; for (let u = uD + R + 4; u < len + 90; u += 30) { const q = at(u, f(u)); P.push([q.x, 19, q.z]); } if (P.length > 1) W.add(wires([P, P.map(([x, y, z]) => [x, y + 1.4, z])], { w: 0.035, sag: 1.0, colour: 0x23262e })); }
   // ---- the open square before the crossing: old trees; along the railway younger ones; lamps, machines, boxes
-  { const G = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]], P = []; for (let i = 0; i < 70 && P.length < 7; i++) { const u = GATE - GAP - 12 - r() * 84, s = -(LEFT + 10.5 + r() * 3.5), q = free(u, s, { hw: 4.4, H: 12, low: 5 }); if (q && eyeAt(W, q.x, q.z) > 19 && P.every((p) => Math.hypot(p[0] - q.x, p[2] - q.z) > 11)) P.push([q.x, 0.24, q.z, r() * TAU, 1.15 + r() * 0.25]); } [2, 4, 5].forEach((n, j) => { const L = P.filter((_, i) => i % 3 === j); if (L.length) seen.push(...W.many(M.makeTree({ style: 'wild', far: true, seed: n, height: 7.6, leaves: G[j] }), L)); });
-    const Q = []; for (let u = -34; u < len + 90; u += 21) { const s = YARD - 2.2, q = free(u, s, { hw: 3, H: 9, low: 4 }); if (q && eyeAt(W, q.x, q.z) > 14) Q.push([q.x, 0.24, q.z, r() * TAU, 0.92 + r() * 0.22]); } if (Q.length) seen.push(...W.many(M.makeTree({ style: 'wild', seed: 7, height: 7.4, leaves: [0x29482a, 0x213d26, 0x355630, 0x42653a], far: true }), Q)); }
+  // (after dark the crowns are a lighter green, or in the shade of the street they are black holes)
+  const green = night ? (L) => L.map((c) => new THREE.Color(c).multiplyScalar(1.8).getHex()) : (L) => L, drinks = machines(W, hour ? hour.L : night ? { value: 1 } : null);
+  { const G = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]].map(green), P = []; for (let i = 0; i < 70 && P.length < 7; i++) { const u = GATE - GAP - 12 - r() * 84, s = -(LEFT + 10.5 + r() * 3.5), q = free(u, s, { hw: 4.4, H: 12, low: 5 }); if (q && eyeAt(W, q.x, q.z) > 19 && P.every((p) => Math.hypot(p[0] - q.x, p[2] - q.z) > 11)) P.push([q.x, 0.24, q.z, r() * TAU, 1.15 + r() * 0.25]); } [2, 4, 5].forEach((n, j) => { const L = P.filter((_, i) => i % 3 === j); if (L.length) seen.push(...zelkovas(W, L, { seed: n, leaves: G[j] })); });
+    const Q = []; for (let u = -34; u < len + 90; u += 21) { const s = YARD - 2.2, q = free(u, s, { hw: 3, H: 9, low: 4 }); if (q && eyeAt(W, q.x, q.z) > 14) Q.push([q.x, 0.24, q.z, r() * TAU, 0.92 + r() * 0.22]); } if (Q.length) seen.push(...zelkovas(W, Q, { seed: 7, height: 7.4, leaves: green([0x29482a, 0x213d26, 0x355630, 0x42653a]) })); }
   const heads = [], halo = night || hour ? new Glows(W, 60) : null, pole = [lamp(skin, 0, night), lamp(skin, 4, night)]; let nl = 0; for (let u = -10; u < len + 40; u += 29) for (const e of [-1, 1]) { const s = e * ((e < 0 ? left(u) : right(u)) + 1.2), q = free(u + (e > 0 ? 14 : 0), s, { hw: 0.4, H: 17, room: 2.2 }); if (!q || !open(q, 0.5)) continue; takes(put(pole[nl++ % 2].clone(), u + (e > 0 ? 14 : 0), s, 0.24, PI / 2, { solid: [1, 1] }), 0.5); if (night || hour) { burn(q.x, q.z, { colour: 0xffc890, reach: hour ? 14 : 11, k: hour ? 1.6 : 1 }); for (const f of [-1, 1]) { const h = at(u + (e > 0 ? 14 : 0) + f * 2.9, s); heads.push([halo.next(), h.x, h.z]); } } }
   if (halo) W.each(() => { for (const [g, x, z] of heads) g(x, 16.5, z, 3.0, 0xffdca4, 0.9 * (hour ? hour.L.value : 1)); });
-  for (let u = -24, i = 0; u < len + 60; u += 17, i++) for (const e of [-1, 1]) { const v = i % 3 === 1, o = v ? vending() : i % 3 === 2 ? boxes() : null; if (!o) continue; const s = e > 0 ? (v ? YARD - 1.4 : right(u) + 2) : -(v ? (u < GATE - GAP - 4 ? LEFT + 17.6 : left(u) + 3.6) : left(u) + 2); for (const j of [0, 3, -3, 5.5]) { const q = free(u + j, s, { hw: 2.2, H: 4, room: 2.6 }); if (!q || !open(q, 0.9, 1.2)) continue; const c = o.clone(); if (v) c.scale.setScalar(0.92); takes(put(c, u + j, s, 0.24, e * (PI / 2 + (v ? 0.5 : 0)), { solid: true }), 0.9, 1.0); break; } } yield;
+  for (let u = -24, i = 0; u < len + 60; u += 17, i++) for (const e of [-1, 1]) { const v = i % 3 === 1, o = v ? drinks() : i % 3 === 2 ? boxes().clone() : null; if (!o) continue; const s = e > 0 ? (v ? YARD - 1.4 : right(u) + 2) : -(v ? (u < GATE - GAP - 4 ? LEFT + 17.6 : left(u) + 3.6) : left(u) + 2); for (const j of [0, 3, -3, 5.5]) { const q = free(u + j, s, { hw: 2.2, H: 4, room: 2.6 }); if (!q || !open(q, 0.9, 1.2)) continue; if (v) o.scale.setScalar(0.92); takes(put(o, u + j, s, 0.24, e * (PI / 2 + (v ? 0.5 : 0)), { solid: true }), 0.9, 1.0); if (v && (night || hour)) { const f = o.rotation.y; seen.push(o); burn(o.position.x + 2 * Math.sin(f), o.position.z + 2 * Math.cos(f), { colour: 0xd6e6ff, reach: 7.5, k: 2.2 }); } break; } } yield;
   // ---- the people: those who wait at the crossing and go over it, those before the shops, those who walk by the railway
   const folk = (nn, sd) => { const Q = [], P = [], who = (l, u, s, ry, walk) => { const q = at(u, s); if (W.gap(q.x, q.z) < 2 || !W.clear(q.x, q.z, { hw: 0.6, H: 3.6, y: 0.24 }) || l.some((f) => Math.hypot(f[0] - q.x, f[1] - q.z) < 1.15)) return; l.push([q.x, q.z, RY + ry, walk, 0.82 + r() * 0.1]); };
   for (let i = 0; i < 44 * nn; i++) who(P, GATE - GAP - 1.5 - r() * 7, -left(GATE - 16) - 1 - r() * 14, (r() - 0.5) * 0.7, r() < 0.2 ? 0.8 : 0); for (let i = 0; i < 26 * nn; i++) who(P, GATE + GAP + 1.5 + r() * 6, -left(GATE + 16) - 1 - r() * 9, PI + (r() - 0.5) * 0.7, 0); for (let i = 0; i < 14 * nn; i++) who(P, GATE + (r() < 0.5 ? -1 : 1) * (GAP + 2 + r() * 5), right(GATE) + 1 + r() * 4, (r() - 0.5) * 0.7, 0);
@@ -144,6 +147,6 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
     for (const e of [-1, 1]) for (let u = -40, i = e + 2; u < len + 130; i++) { const big = i % 5 === 3; if (Math.abs(u - GATE) < GAP + 16) { u += 5; continue; } if (r() < 0.75) stood(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
   // ---- a tap: a ring on the ground, and all three screens cut to their next picture
   let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: night ? 0xa8ccff : 0xffffff, power: 0.7, y: 0.05 }), to = ++n; W.onTap(q.beat, () => { o.go(); tween(0.28, (t) => { uCut.value = to - 1 + t; }); }); }
-  if (T.wet > 0.3) reflects(W, seen, B0, B1);
+  if (T.wet > 0.3) reflects(W, seen, B0 - 0.9, B1);
   return { at, len, drum: { u: uD, s: sD, H: D.H }, step };
 }
