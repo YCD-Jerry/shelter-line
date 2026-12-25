@@ -15,7 +15,7 @@
 //          sash     a woven sash laid over the mats of a room: violet with feathers of arrows in it, gold threads along the edge
 //   half   half the track's width in metres (its kind's own)      tint     the road's colour, if the kind's own will not do
 //   glow   0..1: how much light of its own it has: nothing by day, 0.2 in a night without lamps
-//   y      its height over the ground, 0.02
+//   y      its height over the ground, 0.02                       h(x, z)  the ground's height, where it isn't level
 import * as THREE from 'three';
 import { rng, once, mesh } from 'models/core.js';
 import { P, HOPS, MPB, START, posAt, paced } from '../engine/path.js';
@@ -73,19 +73,20 @@ function wayMat(paint, colour, glow, name, lift, cloth) {
 const flat = (pos, loc, ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aWay', new THREE.Float32BufferAttribute(loc, 4)); g.setIndex(ix); return g; };
 const TOLD = `float to = (vGp.x + vGp.z - wHead) / ${MPB.toFixed(3)};`;            // (beats until the line is there)
 
-export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, y = 0.02, name = 'the way' } = {}) {
+export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, y = 0.02, h: up = null, name = 'the way' } = {}) {
   const K = KINDS[kind], B0 = Math.max(START - 0, b0), out = [], g0 = glow ?? K.glow ?? 0; half ??= K.half; if (!W.wayHead) { W.wayHead = true; W.each((b, dt, t, h) => { head.value = h.x + h.z; }); }
-  const L = pieces(B0, b1), put = (g, m, h, n) => { const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = n; W.add(o, 0, 0, { y: h }); out.push(o); return o; }; if (kind === 'stones') { out.push(stones(W, L, 1.7, tint ?? K.tint, y)); return out; }
+  // (on ground that isn't level: short pieces, or the long ones would go through its rises)
+  const L = up ? pieces(B0, b1).flatMap(q => { const n = Math.ceil(q.l / 0.6), l = q.l / n; return Array.from({ length: n }, (_, i) => ({ ...q, x: q.x + (q.A ? i * l : 0), z: q.z + (q.A ? 0 : i * l), l, s: q.s + i * l })); }) : pieces(B0, b1), Y = up || (() => 0), put = (g, m, h, n) => { const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = n; W.add(o, 0, 0, { y: h }); out.push(o); return o; }; if (kind === 'stones') { out.push(stones(W, L, 1.7, tint ?? K.tint, y)); return out; }
   // the road, piece by piece between the leaps
   if (K.road) { const cuts = [B0 <= START ? START - 24 : B0, ...HOPS.flatMap(h => [h.a, h.b]).filter(b => b > B0 && b < b1), b1], pos = [], loc = [], ix = [];
     for (let i = 1; i < cuts.length; i++) { const a = cuts[i - 1], b = cuts[i], md = (a + b) / 2; if (b - a < 1e-3 || HOPS.some(h => md > h.a && md < h.b)) continue; const S = sections(a, b), k0 = pos.length / 3;
-      S.forEach(({ u, lo, hi }, n) => { const c = (lo + hi) / 2, h = (hi - lo) / 2, in1 = Math.min(1.2, h * 0.6); for (const v of [lo, lo + in1, c, hi - in1, hi]) { const [x, z] = toXZ(u, v); pos.push(x, 0, z); loc.push(u + 500, v + 500, h - Math.abs(v - c), v - c); } if (n) for (let q = 0; q < 4; q++) { const A = k0 + (n - 1) * 5 + q, B = A + 5; ix.push(A, A + 1, B, B, A + 1, B + 1); } }); }
+      S.forEach(({ u, lo, hi }, n) => { const c = (lo + hi) / 2, h = (hi - lo) / 2, in1 = Math.min(1.2, h * 0.6); for (const v of [lo, lo + in1, c, hi - in1, hi]) { const [x, z] = toXZ(u, v); pos.push(x, Y(x, z), z); loc.push(u + 500, v + 500, h - Math.abs(v - c), v - c); } if (n) for (let q = 0; q < 4; q++) { const A = k0 + (n - 1) * 5 + q, B = A + 5; ix.push(A, A + 1, B, B, A + 1, B + 1); } }); }
     if (ix.length) put(flat(pos, loc, ix), once(`road ${kind} ${tint} ${g0}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, e = vWay.z, m = vWay.w; ${K.ragged ? `if (e < ${K.ragged.toFixed(2)} * (0.65 * gN(p * 0.9) + 0.35 * gN(p * 3.7))) discard;` : ''} ${K.road} }`, tint ?? K.tint, g0 * 0.6, `road ${kind}`, 2, K.cloth)), y, name + ' road'); }
   // The track. Its left edge is the route itself moved by (half, -half), its right edge the route moved the other way: so it
   // never folds over itself, however close the corners are. Before the start it goes on straight, for the first picture
   const pos = [], loc = [], ix = []; if (B0 <= START && L.length) { const p = L[0]; L.unshift({ x: p.x - (p.A ? 26 : 0), z: p.z - (p.A ? 0 : 26), A: p.A, l: 26, s: p.s - 26 }); }
   for (const q of L) { const k = pos.length / 3, x1 = q.x + (q.A ? q.l : 0), z1 = q.z + (q.A ? 0 : q.l);
-    for (const [x, z] of [[q.x, q.z], [x1, z1]]) for (const e of [-1, 1]) { pos.push(x - e * half, 0, z + e * half); loc.push((q.A ? x - e * half : z + e * half) + 500, (q.A ? 1 : -1) * e * half, 0, 0); } ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+    for (const [x, z] of [[q.x, q.z], [x1, z1]]) for (const e of [-1, 1]) { pos.push(x - e * half, Y(x - e * half, z + e * half), z + e * half); loc.push((q.A ? x - e * half : z + e * half) + 500, (q.A ? 1 : -1) * e * half, 0, 0); } ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   const col = line ?? (K.road ? K.line : tint ?? K.line);
   put(flat(pos, loc, ix), once(`track ${kind} ${half} ${col} ${g0}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, w = ${half.toFixed(2)}, e = w - abs(d); ${K.soft ? `if (e < ${K.soft} * (0.5 * gN(p * 2.0) + 0.5 * gN(p * 6.0))) discard;` : ''} ${K.track}
       ${TOLD} c *= 1.0 + 0.26 * smoothstep(-0.1, 0.5, to) * (1.0 - smoothstep(2.5, 6.0, to)); }`, col, g0, `track ${kind} ${half}`, 4, K.cloth)), y + 0.006, name);
