@@ -4,9 +4,11 @@
 //
 //   node people.cjs look out.jpg 'coatM carry brief' 'yukataF yukata flower@205,38' ... [--cols 7] [--cell 270x440] [--at 0.2] [--lod 0..2] [--a 3a4152] [--b 6b5a4a]
 //        each: who, way of moving (joined with _ where it has several words), what he carries; behind the @ from where: azimuth (0 his front, 90 his left), height in degrees,
-//        distance, height he is looked at. 'all' instead of a list: every outfit with the things it can carry. The game's camera looks down at about 38 degrees: look from there, and from behind.
+//        distance, height he is looked at. umbrella=navy,A,2 is one with its colour, the way it is held and how much snow lies on it (0..3); walk_hand_L_1.16 a way of going with somebody.
+//        'all' instead of a list: every outfit with the things it can carry. The game's camera looks down at about 38 degrees: look from there, and from behind.
 //   node people.cjs seen out.json [--who coatM,officeM] [--moves walk,carry] [--lods 0,1,2] [--times 4] [--than before.json]
 //        how many cm2 of what lies well under his clothes at rest show while he moves (eight sides, the largest of them). All outfits and all ways of moving take about 3 minutes.
+//        (All: those that are always there. With an umbrella or with somebody they are asked for by name: --moves walk_under_A,talk_under_B,walk_share_L_1.16)
 //        --than: what has got worse or better since an earlier run. A few cm2 are a dot in the game; from 20 on look at it
 //   node people.cjs near 'http://localhost:8765/levels/your-name/ch4/?only=130,148' out.jpg [--from 130] [--to 148] [--top 14] [--portrait]
 //        plays the chapter without drawing and cuts out those who are drawn largest, each at his best moment, at double size (without a graphics card 10 seconds for each
@@ -24,7 +26,7 @@ const CLOTHES = [['#33384a', '#8a3b3b'], ['#6b7280', '#2d4a72'], ['#d8c3c9', '#4
 
 async function look([out, ...L]) {
   const b = await launch(), [p, has] = await open(b); if (L[0] === 'all') L = has.who.flatMap(w => (LOADS[w] || ['walk']).map(l => w + ' ' + l + (f.from ? '@' + f.from : '')));
-  const list = L.map((s, i) => { const [what, from = ''] = s.split('@'), [who, move = 'stand', ...kits] = what.trim().split(/\s+/), [az, el, dist, y] = from.split(',').map(v => v === '' || v === undefined ? undefined : +v), [a, c] = CLOTHES[i % CLOTHES.length]; for (const k of kits) if (!has.kits.includes(k)) throw new Error(`nobody carries ${k}. There are: ${has.kits.join(' ')}`); if (!has.who.includes(who)) throw new Error(`no ${who}. There are: ${has.who.join(' ')}`);
+  const list = L.map((s, i) => { const [what, from = ''] = s.split('@'), [who, move = 'stand', ...kits] = what.trim().split(/\s+/), [az, el, dist, y] = from.split(',').map(v => v === '' || v === undefined ? undefined : +v), [a, c] = CLOTHES[i % CLOTHES.length]; for (const k of kits) if (!has.kits.includes(k.split('=')[0])) throw new Error(`nobody carries ${k}. There are: ${has.kits.join(' ')}`); if (!has.who.includes(who)) throw new Error(`no ${who}. There are: ${has.who.join(' ')}`);
     return { who, move: move.replace(/_/g, ' '), kits, az, el, dist, y, lod: +(f.lod || 0), at: f.at ? +f.at : (i * 0.37) % 1, a: f.a ? '#' + f.a : a, b: f.b ? '#' + f.b : c, cut: i % 3, face: i % 8 }; });
   const [w, h] = (f.cell || '270x440').split('x').map(Number), r = await p.evaluate(([l, o]) => window.look(l, o), [list, { cols: +f.cols, w, h }]); save(out, r.url); if (r.errors.length) console.error(r.errors[0]); await b.close();
 }

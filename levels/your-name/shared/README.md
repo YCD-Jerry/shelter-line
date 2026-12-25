@@ -341,7 +341,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）、`?show=up`（一起抬头）。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）、`?show=up`（一起抬头）、`?show=rain`（撑伞）。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -367,6 +367,8 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
 - **到某一拍一起抬头：** `up: { at: [176, 178], way: 0.96 }`。这两拍之间，他们先是一两个，然后一片，先后停下、转向 `way`（弧度，从 +x 转向 +z）、抬头看天，之后一直看着，不再走动。手机在手里的接着拍，有人这时才掏出手机，有一两个孩子伸手指；牵着手的、背着孩子的一起停一起转。走的人只停在不挡线、旁边没有别人的地方，找不到这种地方的人就不出现。摔倒重来不用管：全由时间算出来，退回那一拍之前，他们又照旧走。不写 `at` 就是早已经在看了：都站着，朝着 `way`。样子看 `?show=up`。
+- **下雨下雪撑伞：** `crowd(W, 名单, { umbrellas: 0.8 })`，八成的人撑伞；`wear: 'winter'` 时伞顶有一点雪。黑、深蓝、灰和透明塑料伞最多，偶尔一把暗红或米色。左手举伞，右手照旧（插兜、提包、看手机）；站着说话的两个人各撑一把、站得开一点，情侣合撑一把。跑的、坐着的、牵着小孩的、背着人的不撑。走路让人按伞的宽度算（一把伞约 1.9 米宽），伞不碰伞、不碰树枝；放不下的地方那个人就没有伞。自己挑地方让两个撑伞的人站着，要隔开 1.9 米以上。
+  指定一个人写在第六项：`umbrella: 'red'`（颜色名在 `folkpaint.js` 的 `HUES`）或 `umbrella: false`；两个人同撑一把：`{ who: 'coatM', pose: 'walk', how: 'share', umbrella: 'red', with: { who: 'coatF' } }`。返回的那一份要交给 `inTheWet(W, [...])`，湿地面里才有他们的倒影。
 - **别站进别人身体里：** 自己挑地方摆人的时候，`whoIsThere(W)` 给出已经有人的位置 `[[x, z], ...]`（祭典的路上 `town()` 已经放了一批）。
 - **手机屏幕自己会亮：** 白天是一块浅色，天一黑就亮起来；举过头顶拍的时候，屏幕上是夜空。
 - **单独站着的人**（`pose`，不写就自己选）：`stand` · `easy` 重心放在一条腿上 · `front`、`hands` 一只手搭着另一只，放在身前 · `back` 手背在身后 · `folded` 抱着手臂 · `akimbo` 叉腰 · `inPockets` 两手插兜 · `listen` 听人说话 · `heed` 听人说话，一只手插兜 · `laugh` 笑，手挡在嘴前 · `bent` 腰有点弯的老人 · `glance` 听见有人来，从左肩回头看（`acts(W, 她, [[拍, 'toGlance']])` 从 `hands` 转过去）。
@@ -378,7 +380,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
 - **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
-- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
+- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkrain.js` 伞 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
