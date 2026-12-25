@@ -269,7 +269,9 @@ function patch(sh, m) {
 // three.js leaves a material's own shader behind when it is copied: a tree with a copied material would stand there as a black
 // board. Here a copy takes it along (who wants to add something of their own sets a hook after copying, as before)
 { const M = THREE.Material.prototype, copy = M.copy, hook = M.onBeforeCompile, key = M.customProgramCacheKey;
-  M.copy = function (q) { copy.call(this, q); if (q.onBeforeCompile !== hook) { this.onBeforeCompile = q.onBeforeCompile; if (q.customProgramCacheKey !== key) this.customProgramCacheKey = q.customProgramCacheKey; } return this; }; }
+  M.copy = function (q) { copy.call(this, q); if (q.onBeforeCompile !== hook) { this.onBeforeCompile = q.onBeforeCompile; if (q.customProgramCacheKey !== key) this.customProgramCacheKey = q.customProgramCacheKey; } return this; };
+  // three.js remembers for each material whether the last thing drawn with it takes shadows, though like materials share one program: a thing could be drawn with the word of the one before it. Here every thing says it anew
+  M.onBeforeRender = function (r) { r.properties.get(this).receiveShadow = null; }; }
 const DONE = new WeakSet();          // (not a flag in userData: copies of a material carry that over, but not the hook)
 export function lookify(m) {
   if (!m || !m.isMeshStandardMaterial || DONE.has(m)) return;

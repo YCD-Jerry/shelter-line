@@ -39,7 +39,7 @@ import { inhand } from './inhand.js';
 import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
 const PIERCE = 459.3, ROUND = 461.3;      // the three pictures of the fall: over the clouds from FROM on, under them from PIERCE, over the round lake from ROUND
 
-const DOWN = 80, ROAD = 118, IN = 151, CUT = 161, STREET = 171, OUT = 206, BOATS = 246, LAKE = 262, ON = 304, STEEP = 334, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake; down by the boathouses; where she falls; on; the hamlet above it, and its steep end; the town in the dark; its hall
+const DOWN = 80, ROAD = 118, IN = 151, CUT = 165.666, STREET = 171, OUT = 206, BOATS = 246, LAKE = 262, ON = 304, STEEP = 334, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake; down by the boathouses; where she falls; on; the hamlet above it, and its steep end; the town in the dark; its hall
 
 // after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
 // one night, and every place has its own blue: the sky is kept free for the comet, only a few clouds low down
@@ -50,7 +50,7 @@ const EMBER = light.ember,
   VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, high: 0.12, cum: 0.12, star: 0.7 }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
   FIRST = hour(NIGHT, { zen: 0x0f2038, mid: 0x28455f, hor: 0x607890, lit: 0x74899f, sh: 0x263a50, cum: 0, high: 0.1 }, { air: 0x344a62, top: 0x14223a, sky: 0x8c9cc8 });
 const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.08 }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
-  FEAST = hour(NIGHT, { zen: 0x1c1838, mid: 0x4a3050, hor: 0xb0704c, lit: 0xc08a68, sh: 0x4a3454, high: 0.3, cum: 0 }, { air: 0x5a4048, top: 0x201a38, sky: 0xc09cb0, ground: 0x7a5648 }),      // the festival: warm
+  FEAST = hour(NIGHT, { zen: 0x0f1630, mid: 0x22305a, hor: 0x5c5878, lit: 0x8a7a90, sh: 0x2c3050, high: 0.2, cum: 0 }, { air: 0x34344e, top: 0x141a34, sky: 0xa09cc4, ground: 0x7a5648 }),      // the festival: a cold blue night, so that all the warmth is the lamps
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e, cum: 0.35, high: 0.2 }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
   DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e, cum: 0.3 }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
@@ -141,7 +141,7 @@ export const PLACES = [
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, at: { round: -45 } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
-    *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14 }); } },
+    *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 177, 192, { seed: 43, turned: 3, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First

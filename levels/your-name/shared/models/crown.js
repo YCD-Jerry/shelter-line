@@ -28,7 +28,7 @@ export function crown(pads, { tone = () => () => 1, mid = null, span = [3, 3, 3]
   const A = new Acc(), r = rngOf(seed * 1207 + 5), cards = [], big = 1.5 * leaf;
   for (const [x, y, z, R] of pads) { const own = 0.93 + 0.14 * r(), lit = tone(x, y, z, R), c = V(x, y, z), rad = V(R * 1.2, R * 0.86, R * 1.2), m = V(x, y - R * 0.2, z), ao = (v) => clamp((0.64 + 0.56 * (v.y - m.y) / rad.y) * lit(v) * own, 0.34, 1.26);
     const bits = [[c, 0.80]]; for (let i = 0, k = R > big ? 4 : 2; i < k; i++) { const a = i / k * TAU + r() * 1.2, d = R * (0.62 + r() * 0.26); bits.push([V(x + cos(a) * d * 1.1, y - R * (0.02 + r() * 0.24), z + sin(a) * d), 0.42 + r() * 0.16]); }
-    bits.forEach(([q, f], i) => blob(A, q, R * f, m, rad, ao, r, 0.68, false, light ? (i ? 2 : 1) : i ? (R > 1.27 * big ? 1 : 2) : R < 1.9));
+    bits.forEach(([q, f], i) => blob(A, q, R * f, m, rad, ao, r, 0.68, light ? (i ? 2 : 1) : i ? (R > 1.27 * big ? 1 : 2) : R < 1.9));
     const n0 = A.i.length, C = mid ? mid(x, y, z, R) : [x, y - R, z]; bits.forEach(([q, f]) => heaps(A, q, R * f, m, rad, C, span, ao, r, leaf, light)); for (const q of A.i.splice(n0)) cards.push(q); }
   // shade is cool and the light warm: painted in, whatever the hour does on top of it
   for (let i = 0; i < A.count; i++) { const a = A.c[i * 3], s = smooth((0.86 - a) / 0.4), w = smooth((a - 0.9) / 0.3); A.c[i * 3] = a * (1 - 0.18 * s + 0.07 * w); A.c[i * 3 + 1] = a * (1 - 0.02 * s + 0.02 * w); A.c[i * 3 + 2] = a * (1 + 0.16 * s - 0.10 * w); }

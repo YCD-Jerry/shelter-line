@@ -70,7 +70,7 @@ export class World {
     o.updateMatrixWorld(true); const M = new THREE.Matrix4(), T = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), K = new THREE.Vector3(), out = [];
     if (places.length) o.traverse(m => { if (!m.isMesh) return; const k = m.isInstancedMesh ? m.count : 1, im = new THREE.InstancedMesh(m.geometry, m.material, places.length * k), I = new THREE.Matrix4(), c = new THREE.Color();
       places.forEach(([x, y, z, ry = 0, s = 1], i) => { M.compose(T.set(x, y, z), Q.setFromAxisAngle(up, ry), K.setScalar(s)).multiply(m.matrixWorld); for (let j = 0; j < k; j++) { if (k > 1) m.getMatrixAt(j, I); im.setMatrixAt(i * k + j, k > 1 ? I.premultiply(M) : M); if (m.instanceColor) { m.getColorAt(j, c); im.setColorAt(i * k + j, c); } } });
-      im.name = o.name; for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(m, k)) im[k] = m[k];      // (a crown throws a lighter shadow: plants.js lightShade)
+      im.name = o.name; for (const k of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(m, k)) im[k] = m[k];      // (a tree chooses its fine or its coarse version: leaves.js levels)
       im.castShadow = shadow && m.castShadow; im.receiveShadow = m.receiveShadow && (im.castShadow || !m.material.userData?.guess); if (m.customDepthMaterial) im.customDepthMaterial = m.customDepthMaterial; im.computeBoundingSphere(); out.push(this.add(im)); });
     return out;
   }

@@ -12,6 +12,7 @@
 //          boards   a landing stage, a bridge                     rock     worn ledge on bare rock
 //          stones   flat stones in water: the only way over it    light    where there is no ground at all
 //          tile     pale tiles laid into the floor of a hall, dark-edged
+//          sash     a woven sash laid over the mats of a room: violet with feathers of arrows in it, gold threads along the edge
 //   half   half the track's width in metres (its kind's own)      tint     the road's colour, if the kind's own will not do
 //   glow   0..1: how much light of its own it has: nothing by day, 0.2 in a night without lamps
 //   y      its height over the ground, 0.02
@@ -45,6 +46,10 @@ const KINDS = {
   // (a band of pale tiles laid into a floor, two abreast, a dark edge along both sides: half is one tile)
   tile: { line: 0xf2e8d4, half: 0.63,
     track: `{ float f = fract(s / w) * w, id = gH(vec2(floor(s / w), step(0.0, d) + 3.0)); c *= (0.93 + 0.10 * id) * (0.92 + 0.10 * gN(p * 1.6) + 0.05 * gN(p * 7.0) * fine); c *= 1.0 - 0.16 * smoothstep(0.62, 0.70, gN(p * vec2(1.3, 2.9) + 4.0)) * fine; c *= 1.0 - 0.30 * gLine(min(min(f, w - f), abs(d)), 0.022) * (0.3 + 0.7 * fine); c = mix(c, vec3(0.05, 0.06, 0.07), 0.9 * gLine(e, 0.075)); rough = 0.34; }` },
+  sash: { tint: 0x746f92, line: 0xf6ead2, half: 0.70,
+    road: `{ vec2 q = vec2(s, d) / vec2(2.6, 1.3); float col = floor(q.y), f = fract(q.y) - 0.5, up = mod(col, 2.0) < 0.5 ? 1.0 : -1.0, a = fract(q.x + up * abs(f) * 0.9 + col * 0.5), feather = smoothstep(0.47, 0.50, a) * (1.0 - smoothstep(0.97, 1.0, a)), px = fwidth(s) + fwidth(d); c = mix(c * 0.90, c * vec3(1.26, 1.20, 1.16), feather * 0.62); c *= 1.0 - 0.30 * gLine(abs(f), 0.03) * fine;
+      c *= 0.90 + 0.16 * gN(vec2(s * 0.9, d * 0.5)); c *= 1.0 + (1.0 - smoothstep(0.03, 0.12, px)) * (0.14 * sin(s * 95.0) * sin(d * 95.0)); float g1 = 1.0 - smoothstep(0.05, 0.08, abs(e - 0.40)), g2 = 1.0 - smoothstep(0.03, 0.05, abs(e - 0.62)); c = mix(c, vec3(0.80, 0.60, 0.26), max(g1, 0.8 * g2)); c *= 1.0 - 0.45 * smoothstep(0.12, 0.0, e); rough = 1.0; }`,
+    track: `{ c *= 0.95 + 0.06 * gN(p * 1.2); c *= 1.0 - 0.10 * smoothstep(0.35, 0.5, abs(fract(s * 1.9) - 0.5)) * fine; c = mix(c, vec3(0.72, 0.34, 0.26), 0.85 * gLine(abs(e - 0.10), 0.035)); rough = 1.0; }` },
   stones: { tint: 0xb9bcb8 },
 };
 const head = { value: -1e9 };                                    // how far along the way the line is: x + z, in metres
