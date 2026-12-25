@@ -15,8 +15,10 @@ import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
 import { hall } from 'places/hall.js';
 import { dryWall, paleSteps } from 'places/drystone.js';
+import { footing } from 'places/rubble.js';
 import { paintedTree } from 'places/woods.js';
 import { makeUtilityPole } from 'models/street.js';
+import { doors, lots, mown, panes } from 'places/dooryard.js';
 import { lights } from './square.js';
 
 const WARM = 0xffa452, AX = new THREE.Vector3(), Q = new THREE.Quaternion();
@@ -51,8 +53,8 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
   for (const s of [-1, 1]) { let i = s > 0 ? 3 : 0; for (let b = b0 - 1 + (s > 0 ? 0.9 : 0); b < END;) { const o = homestead({ kind: KIND[i % 8], seed: seed + i * 3 % 7, plain: b > b1 + 3 }), [w, , d] = o.userData.size, step = (w + 1.2 + 2 * r()) / 5.82, mid = b + step / 2; let put = null;
       for (let a = 6.4 + d / 2; a < 21 && !put; a += 0.6) { const q = L.bank(mid, s * a), ry = q.ry - s * -PI / 2; if (W.clear(q.x, q.z, { hw: w / 2, hd: d / 2, H: o.userData.size[1], ry }) && W.gap(q.x, q.z) > d / 2 + 2.6 && !taken.some(t => into(t, { x: q.x, z: q.z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2, hd: d / 2 }))) put = [q, ry, a]; }
       if (put && (s < 0 || i % 4 !== 1)) { const [q, ry] = put, h = o; W.add(h, q.x, q.z, { ry, y: Math.max(-0.5, Math.min(0.9, H(q.x, q.z))) }); { const t = { x: q.x, z: q.z, c: Math.cos(ry), s: Math.sin(ry), hw: w / 2, hd: d / 2, H: o.userData.size[1], low: 0, place: W.cur, o: h }; taken.push(t); (W.taken || (W.taken = [])).push(t); } let pane = null; h.traverse(m => { if (m.name === 'house panes') { m.material = pane = m.material.clone(); } if (m.isMesh) C.seen.push(m); }); { // (where the land falls away under it, it stands on a base of stone)
-          let low = 1e9; for (const u of [-0.42, 0.42]) for (const v of [-0.36, 0.36]) low = Math.min(low, H(q.x + Math.cos(ry) * u * w + Math.sin(ry) * v * d, q.z - Math.sin(ry) * u * w + Math.cos(ry) * v * d)); const deep = h.position.y - low; if (deep > 0.6) { const k = new Kit(70 + i), y = deep + 1; k.add(box(w * 0.86 - 0.3, y, d * 0.74 - 0.3, 0.05), 0x3a4048, PAINT, 0, -y / 2 - 0.2, -0.03 * d); const o = craft(k.geo(0)), f = dryWall({ L: w * 0.86, h: y, t: d * 0.74, size: 2, round: 0.3, moss: 0.3, grass: 0, seed: 40 + i % 5, colour: 0x8f9498 }); o.name = 'base of the house'; h.add(o); f.position.set(0, -y - 0.16, -0.03 * d); f.traverse(m => { m.castShadow = false; }); f.name = 'stones under the house'; h.add(f); } }
-        upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }) }); }
+          let low = 1e9; for (const u of [-0.42, 0.42]) for (const v of [-0.36, 0.36]) low = Math.min(low, H(q.x + Math.cos(ry) * u * w + Math.sin(ry) * v * d, q.z - Math.sin(ry) * u * w + Math.cos(ry) * v * d)); const deep = h.position.y - low; if (deep > 0.6) { const k = new Kit(70 + i), y = deep + 1; k.add(box(w * 0.86 - 0.3, y, d * 0.74 - 0.3, 0.05), 0x3a4048, PAINT, 0, -y / 2 - 0.2, -0.03 * d); const o = craft(k.geo(0)), f = footing({ w: w * 0.86, d: d * 0.74, h: y, seed: 40 + i, night: true }); o.name = 'base of the house'; h.add(o); f.position.set(0, -0.16, -0.03 * d); h.add(f); } }
+        upright(h, mid); hard(W, h); HOMES.push({ q, b: mid, pane, on: held({ k: 0 }), o: h, x: q.x, z: q.z, y: h.position.y, ry, s, kind: KIND[i % 8] }); }
       b += step; i++; if (i % 3 === 0) yield; } }
   for (const h of HOMES) if (h.pane) { h.e = 1.5; h.pane.emissive = new THREE.Color(0xffb866); h.c = h.pane.color.clone(); h.show = (k) => { h.on.k = k; }; } W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; for (const h of HOMES) if (h.pane) { h.pane.emissiveIntensity = h.e * h.on.k; h.pane.color.copy(h.c).multiplyScalar(0.3 + 0.7 * h.on.k); } });
   // (the wood was there before the houses: a tree whose boughs would stand in one of them goes)
@@ -61,7 +63,7 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
   { const A = L.mid(b0 - 9), E = L.mid(b1 + 8), x0 = Math.min(A.x, E.x) - 44, z0 = Math.min(A.z, E.z) - 44; grass(W, { x0, z0, w: Math.max(A.x, E.x) + 44 - x0, d: Math.max(A.z, E.z) + 44 - z0, S: 1.9, reach: 64, season: 'autumn', seed: 8, h: H, flowers: { nokongiku: 0.10 }, tone: (x, z, c) => c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)), name: 'the bank by the lake', keep: (x, z) => {
     const q = L.loc(x, z); if (q.r < 15.6 || q.r > 42 || q.b < b0 - 9 || q.b > b1 + 7 || H(x, z) < LAKE + 0.3) return 0; const n = wave(x, z, 0.16, 5); return q.r > 21 && n > 0.46 ? 3 : n < 0.3 ? 1 : 2; } }); } yield;
   // on the other side the land steps up a little: shrubs and ferny heaps along that step
-  { const q = rng(seed * 7 + 2), S = [[], []], put = []; for (let i = 0; i < 700 && put.length < 90; i++) { const b = lerp(b0 - 6, b1 + 6, q()), k = 0.55 + 0.75 * q() ** 2, p = L.bank(b, -(9.1 + 0.9 * q())); if (wave(b * 5.82, 3, 0.1, 6) < 0.40 || put.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < (o[2] + k) * 0.7) || taken.some(t => { const u = p.x - t.x, v = p.z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + k && Math.abs(u * t.s + v * t.c) < t.hd + k; })) continue; const y = H(p.x, p.z);
+  const shrubs = []; { const q = rng(seed * 7 + 2), S = [[], []], put = shrubs; for (let i = 0; i < 700 && put.length < 90; i++) { const b = lerp(b0 - 6, b1 + 6, q()), k = 0.55 + 0.75 * q() ** 2, p = L.bank(b, -(9.1 + 0.9 * q())); if (wave(b * 5.82, 3, 0.1, 6) < 0.40 || put.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < (o[2] + k) * 0.7) || taken.some(t => { const u = p.x - t.x, v = p.z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + k && Math.abs(u * t.s + v * t.c) < t.hd + k; })) continue; const y = H(p.x, p.z);
     if (W.gap(p.x, p.z) < 3.4 + k || !W.clear(p.x, p.z, { hw: k, H: 1.2 * k, y })) continue; put.push([p.x, p.z, k]); S[put.length % 2].push([p.x, y - 0.15, p.z, q() * 6.28, k]); }
     S.forEach((l, i) => { if (l.length) broads(W, broad({ kind: 'bush', seed: 3 + i, coarse: true, limbs: false, clump: 0.36, leaf: 0.78, clouds: 7, hue: 0.16 + 0.1 * i, own: 0.18 }), l, { shadow: false, hard: false }); }); } yield;
   // poles and wires, going up with the lane
@@ -79,6 +81,11 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
     const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6);
     // (the lamp comes on slowly, before the line is there: its light lies on the road, and that never changes at a tap)
     W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; const k = smooth((b - c.beat + 3.4) / 2.6); paper.material.color.copy(off).lerp(full, k); if (g) g.material.opacity = 0.75 * k; });
-    W.onTap(c.beat, () => { air.burst(p.x, 1.4, p.z, 12); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
+    W.onTap(c.beat, () => { air.burst(p.x, 1.4, p.z, 12); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); if (h?.out) h.out(0.8); }); });
+  // what people keep round their houses: stones to the door, gardens, a truck, rice hung up to dry; and the light that falls out of the windows, never as far as the way
+  { const near = HOMES.filter(h => h.b < b1 + 4), spots = []; panes(W, near, { reach: 3.2, k: 1.9 }).forEach((f, i) => { near[i].out = f; });
+    const kept = yield* doors(W, near.map(h => ({ ...h, y: Math.max(0, h.y) })), { room: 3.5, seed }), at = (b, a) => { const q = L.bank(b, a), s = Math.sign(a); spots.push({ x: q.x, z: q.z, ry: q.ry - s * -PI / 2 }); };
+    for (let b = b0 - 1.5, i = 0; b < b1 + 4.5; b += 1.05, i++) { at(b, i % 2 ? 6.4 : -6.2); at(b, i % 2 ? -13.6 : 8.2); }
+    kept.push(...yield* lots(W, spots, { room: 3.5, H, seed, reach: 2.5, keep: [...kept, ...shrubs.map(([x, z, k]) => ({ x, z, c: 1, s: 0, hw: k * 0.7, hd: k * 0.7 }))], name: 'hamlet' + b0 })); mown(W.root.children.filter(o => o.isInstancedMesh && /meadow|bank by the lake/.test(o.name)), kept); }
   yield; return C;
 }
