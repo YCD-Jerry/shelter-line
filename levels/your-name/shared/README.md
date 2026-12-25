@@ -183,7 +183,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
-- `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
+- `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`rain`（0 到 1）雨点打在水上，一圈圈荡开（天上的雨另外写 `rain(W)`）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
 - 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。
 - 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
 - 天上有彗星时，每一片湖自己就会映出那道光：平静处是清楚的倒影，起风处散成碎光，不用写。别的光（坠落的碎块、一排灯）要自己报：`const line = lightLine()`，`water({ line })`，每拍写 `line.a`（亮的一头）、`line.b`、`line.c`（颜色乘亮度，黑色是关）、`line.wide.value`。夜里从高处看湖用 `clear: 0.55, deep: 0x0e2c48`，水深一些，光才亮。
