@@ -23,10 +23,10 @@ float ptStreak(vec2 p, vec2 wind) { float u = dot(p, wind), v = dot(p, vec2(-win
 vec3 ptLay(vec2 k, float much, float e) { vec2 i = floor(k); if (ptH(i + 41.7) > much) return vec3(0.0); vec2 f = fract(k) - 0.5; float a = ptH(i + 3.1), b = ptH(i + 17.3), d = ptH(i + 71.9), s = sin(a * 6.283), o = cos(a * 6.283), z = 0.33 + 0.13 * d; mat2 R = mat2(o, -s, s, o); f -= (vec2(b, d) - 0.5) * 0.26;
   float slim = 0.62 + 0.38 * ptH(i + 5.7), g = 1.3 * e / z; return vec3(smoothstep(-g, g, ptShape(R * f / z, slim)), b, smoothstep(-g - 0.1, g + 0.1, ptShape(R * (f - 0.055) / z, slim))); }
 vec4 petals(vec2 p, float much) {
-  much = clamp(much, 0.0, 1.0); if (much < 0.004) return vec4(0.0); float e = sqrt(max(length(dFdx(p)) * length(dFdy(p)), 1e-7)), heap = smoothstep(0.38, 0.92, much), far = smoothstep(3.0, 4.2, log2(e / 0.027)); vec4 A = vec4(mix(vec3(0.78, 0.52, 0.62), vec3(1.10, 0.88, 0.95), heap), heap * 0.95);
+  much = clamp(much, 0.0, 1.0); if (much < 0.004) return vec4(0.0); float e = sqrt(max(length(dFdx(p)) * length(dFdy(p)), 1e-7)), heap = smoothstep(0.38, 0.92, much), far = smoothstep(3.0, 4.2, log2(e / 0.027)); vec4 A = vec4(mix(vec3(0.64, 0.42, 0.47), vec3(1.20, 0.88, 0.83), heap), heap * 0.95);
   // (three layers; further off each goes over to larger ones, a clump for a petal, so that they stay flecks that one sees and never melt into a wash)
   for (int l = 0; l < 3; l++) { float n = float(l), an = 0.7 + n * 1.9, c = cos(an), s = sin(an), L = clamp(log2(e / 0.027) + n * 0.33, 0.0, 3.0), o = floor(L), f = smoothstep(0.60, 1.0, L - o), w = 0.082 * exp2(o); vec2 q = mat2(c, s, -s, c) * p; float m = much * (1.10 - 0.10 * n); vec3 S = ptLay(q / w + n * 37.0, m, e / w); if (f > 0.01) S = mix(S, ptLay(q / (w * 2.0) + n * 37.0 + 11.0, m, 0.5 * e / w), f); float k = mix(S.x, much * 0.24, far);
-    A.rgb *= 1.0 - 0.32 * S.z; A.a = max(A.a, 0.45 * S.z * (1.0 - A.a)); vec3 col = mix(vec3(1.26, 1.15, 1.18), vec3(1.22, 0.86, 0.97), S.y * S.y); float a = k + A.a * (1.0 - k); A = vec4((col * k + A.rgb * A.a * (1.0 - k)) / max(a, 0.001), a); }
+    A.rgb *= 1.0 - 0.32 * S.z; A.a = max(A.a, 0.50 * S.z * (1.0 - A.a)); vec3 col = mix(vec3(1.42, 1.15, 1.05), vec3(1.38, 0.84, 0.82), S.y * S.y); float a = k + A.a * (1.0 - k); A = vec4((col * k + A.rgb * A.a * (1.0 - k)) / max(a, 0.001), a); }
   return A; }`;
 export const strewn = (much) => `{ vec4 pt = petals(p, ${much}); c = mix(c, pt.rgb, pt.a); rough = mix(rough, 1.0, pt.a); }`;
 

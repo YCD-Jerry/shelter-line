@@ -37,7 +37,7 @@ vec3 mpDim(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mi
   dim: 'vec3(0.42, 0.34, 0.47)', through: ['vec3(0.86, 0.66, 0.76)', 'vec3(1.04, 0.92, 0.95)'], behind: 'vec3(0.44, 0.33, 0.45)', within: ['vec3(0.62, 0.48, 0.72)', 'vec3(0.98, 0.86, 0.94)'], shade: '0.96', far: 'vec3(0.66, 0.58, 0.74)', bulge: '0.7',
   tree: (kind) => `float mpHu = uMpHue + vMp.z + ${kind === 'stand' ? '(mpA.r - 0.14)' : '(vMp.y - 0.5) * 0.30 + (mpA.r - 0.14) * 0.95'} + 0.05 * (1.0 - mpSky); diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.062, 0.040, 0.040), mpWood), mpAl); mpGlow = mpHue(mpHu + 0.04) * vec3(1.06, 0.96, 0.98); mpDeep = mix(mpDim(mpHu + 0.03), diffuseColor.rgb, mpWood); mpLitC = mpHue(mpHu - 0.09) * 1.26 + vec3(0.02);`,
   soft: 'float mpHu = uMpHue + (vMp.y - 0.5) * 0.30 + (mpA.r - 0.14) * 0.80; diffuseColor = vec4(mix(mpHue(mpHu), vec3(0.085, 0.050, 0.052), mpWood), mpA.a); mpGlow = mpHue(mpHu + 0.04) * vec3(1.06, 0.96, 0.98); mpDeep = mix(mpDim(mpHu + 0.03), diffuseColor.rgb, mpWood); mpLitC = mpHue(mpHu - 0.09) * 1.26 + vec3(0.02);',
-  veil: 'outgoingLight *= (0.55 + 0.55 * uMpSoft.x) * (0.72 + 0.42 * mpA.g);',
+  veil: 'outgoingLight *= vec3(1.04, 1.0, 1.10) * (0.62 + 0.60 * uMpSoft.x) * (0.70 + 0.46 * mpA.g);',
 };
 const barkMat = () => once('cherry bark', () => { const m = new THREE.MeshStandardMaterial({ color: 0xb0a8aa, map: surface(BARK, { colour: true }), normalMap: surface(BARK_N), normalScale: new THREE.Vector2(1.3, 1.3), vertexColors: true, roughness: 0.9 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aThin;').replace('#include <begin_vertex>', `vec3 transformed = position;
     { mat4 mpM = modelMatrix;
