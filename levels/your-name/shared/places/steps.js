@@ -6,6 +6,7 @@
 //
 //   const hill = yield* steps(W, { x, z, ry, roofs: 18 }, seen);     x, z: the middle of the lowest step; ry: which way they climb (PI / 4: up the picture)
 //       roofs: how many metres of low houses stand along the way before the foot, or [left, right] (0 none); they keep off the way and out of its pictures
+//       lots: more of them, each where you say: [[left, into, quarter turns (0: its door looks at us, 1: to the right), height of the ground], ...]
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
@@ -145,7 +146,7 @@ export function home({ w = 8, d = 8, h = 8, tone = 0xc8ccc4, trim = 0xf0ece2, ro
 const ROOFS = [0x5f8fa6, 0xa8674a, 0x6b7886, 0x7da2ae, 0x8a5a44, 0x55616e, 0xb87a52], WALLS = [0xe6e2d8, 0xd2c6b0, 0xc3cfd2, 0xe9dcc2, 0xb9c4bc, 0xd9d4cc];
 const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], roof: i % 5 === 3 ? 'flat' : 'gable', tile: ROOFS[i % 7], boards: i % 2 ? 0.42 : 0, door, seed: 40 + i });
 
-export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18 }, seen = []) {
+export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [] }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
   put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; { const near = put(boulders(W.low), 0, 0, 0, 0, false), far = put(boulders(W.low, true), 0, 0, 0, 0, false); W.each((b, dt, t, head) => { near.visible = Math.hypot(head.x - X, head.z - Z) < 42; far.visible = !near.visible; }); } yield; for (const o of hanging()) { o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); yield; }
@@ -160,14 +161,14 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18 }, seen = []) {
   { const k = new Kit(33), green = [], q = rng(71), Z = WHITE[1] - WHITE[3] / 2; k.at(WHITE[0], 0, Z, {}, () => { k.add(box(WHITE[2] + 0.2, 0.30, 1.4, 0.04), 0xb7b1a5, FLAT, 0, 0.15, -0.66); k.at(-1.75, 0, 0, {}, () => entrance(k, { tone: 0x5d7078, frame: 0xd8d6ce, cap: 0x7b98a6, y0: 0.3, lamp: -1 })); k.at(-3.12, 1.86, 0, {}, () => plate(k, { tone: 0x8f9498 })); k.at(2.42, 0, 0, {}, () => cooler(k, { y0: 0.3, up: 4.9 })); pots(k, -0.55, 1.5, { y0: 0.3, r: q, green }); });
     k.at(-HW - 2.0, 0, -3.5, {}, () => pots(k, -1.5, 0.85, { r: q, green, out: 0.4 })); const o = old(k.geo(0.18, 2.5), 0.75); o.name = 'front door'; put(o, 0, 0, 0); const g = potted(green, { seed: 4 }); put(g, 0, 0, 0); } yield;
   put(home({ w: 10.5, d: 8, h: 6.9, tone: 0xb9c6cc, trim: 0xf2efe8, roof: 'gable', tile: 0x5d6f86, boards: 0.36, wins: [['f', -2.6, 5.0, 2.6, 1.7, 'bars'], ['f', 2.4, 5.0, 1.7, 1.5], ['f', 2.6, 1.9, 2.4, 2.0], ['l', 0, 5, 1.5, 1.4]], pipe: [[5.2, -4.2]], seed: 4 }), -21.6, 0, 6.6);
-  put(home({ w: 10, d: 8, h: 6.6, tone: 0xe9dfcc, trim: 0xf6f2e8, roof: 'gable', tile: 0x8f5f4c, boards: 0.36, wins: [['f', 2.2, 4.8, 2.6, 1.7, 'bars'], ['f', -2.6, 4.8, 1.7, 1.5], ['f', -2, 1.9, 2.4, 2.0]], pipe: [[-4.9, -4.2]], seed: 6 }), 22.4, 0, 3.4); yield;
+  put(home({ w: 10, d: 5.6, h: 6.6, tone: 0xe9dfcc, trim: 0xf6f2e8, roof: 'gable', tile: 0x8f5f4c, boards: 0.36, wins: [['f', 2.2, 4.8, 2.6, 1.7, 'bars'], ['f', -2.6, 4.8, 1.7, 1.5], ['f', -2, 1.9, 2.4, 2.0]], pipe: [[-4.9, -3.0]], seed: 6 }), 22.4, 0, -0.5); yield;
   put(home({ w: 9, d: 8, h: 9.2, tone: 0xe2d8c8, trim: 0xf4f0e6, wins: [['f', -2.4, 7.0, 2.2, 1.7, 'bars'], ['f', 2.2, 7.0, 1.7, 1.5], ['f', -2.2, 3.4, 2.2, 1.7], ['f', 2.4, 3.2, 1.7, 1.5]], pipe: [[4.4, -4.2]], seed: 10 }), -33.4, 0, 6.8); put(home({ w: 11, d: 8, h: 6.8, tone: 0xc9b8a4, roof: 'gable', tile: 0x54647a, boards: 0.36, wins: [['f', -2.6, 4.9, 2.6, 1.7], ['f', 2.8, 4.9, 1.7, 1.5, 'bars'], ['f', 0, 1.9, 2.4, 2.0]], seed: 11 }), -46, 0, 6.8); put(home({ w: 10, d: 5, h: 6.0, tone: 0xdfe2de, roof: 'gable', tile: 0x84604e, wins: [['f', -2.4, 3.9, 2.4, 1.6], ['f', 2.4, 3.9, 1.7, 1.5]], seed: 12 }), -24, 10.6, 18.0, 0, false);
   // on the ledges and at the top: small houses and, behind them, blocks of flats that the light eats up
   put(home({ w: 9, d: 6, h: 5.8, tone: 0xdcd6ca, roof: 'gable', tile: 0x5c6c7c, wins: [['f', -2, 3.8, 2.2, 1.5, 'bars'], ['f', 2, 3.8, 1.6, 1.4]], seed: 8 }), 20.4, 5.2, 7.4, 0, false);
   put(home({ w: 8, d: 5.4, h: 5.4, tone: 0xd9e0e4, roof: 'gable', tile: 0x7a5648, boards: 0.34, wins: [['f', -1.8, 3.6, 2.0, 1.5], ['f', 1.8, 3.6, 1.5, 1.4, 'bars']], seed: 9 }), 19.2, 10.2, 15.0, 0, false); yield;
   { const B = new Blocks({ seed: 8 }), S = 0.86; for (const [l, i, w, h, d, sort, col] of [[11, 52, 17, 20, 11, FLATS, 0xe4ddd0], [-9.5, 58, 14, 27, 12, PUNCH, 0xcfc4b6], [27, 60, 19, 24, 11, FLATS, 0xb98a72], [-26, 53, 20, 16, 10, FLATS, 0xe2e2de], [3, 80, 24, 33, 13, FLATS, 0xe9e4da], [-42, 62, 15, 24, 11, RIBBON, 0xd6d8d6], [45, 56, 14, 17, 11, PUNCH, 0xc9b8a6], [-59, 60, 22, 28, 12, FLATS, 0xd8c8b4], [-79, 54, 16, 18, 11, PUNCH, 0xe6e2da], [63, 62, 20, 30, 12, FLATS, 0xe0dcd4], [84, 58, 15, 19, 11, RIBBON, 0xc4bcb2], [-98, 64, 18, 26, 12, FLATS, 0xb79a86]]) { const p = at(l, i); B.at(p.x, p.z, ry + PI + (B.r() - 0.5) * 0.24, { y: HT, s: S }).mid(w / S, d / S, h / S, { sort, col }); }
     W.add(B.mesh('flats', { lit: 0.02, air: 0.9, gain: 1.28, ground: HT })); }
-  [[8.4, 27, 1, 2], [-12.4, 33, 3, 1], [19, 27.5, 5, 2], [-22, 29, 4, 2], [-34, 28, 0, 2], [30, 28, 2, 1]].forEach(([l, i, k, fl]) => put(makeHouse({ seed: k + 1, style: k, floors: fl }), l, HT, i, PI, false)); yield;
+  [[8.4, 30.2, 1, 2], [-12.4, 33, 3, 1], [19, 30.4, 5, 2], [-22, 29, 4, 2], [-34, 28, 0, 2], [30, 28, 2, 1]].forEach(([l, i, k, fl]) => put(makeHouse({ seed: k + 1, style: k, floors: fl }), l, HT, i, PI, false)); yield;
 
   // ---- small things in front: the mirror, poles with their boards and a lamp, the barrier at the top
   const t = new Kit(16);
@@ -200,7 +201,11 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18 }, seen = []) {
   plant(cherry({ seed: 1, hue: 0.02 }), [[15.5, HT, 23.5, 0, 0.90], [-23.6, HT, 23.4, 2, 0.94]], { wet: false, light: true }); yield;
 
   // ---- behind whoever stands here: the low houses along the way that leads to the foot
-  if (back + backR) { const q = rng(61); let i = 0; for (let z = -11.5; z > -Math.max(back, backR) - 6; z -= 9.4) for (const e of [1, -1]) if (-z < (e > 0 ? back : backR) + 6) for (let n = 0; n < 4; n++) { const w = 6.6 + q() * 2.6, d = 6 + q() * 1.6, h = 4.6 + (q() < 0.5 ? 0 : 2.2) + q() * 0.8, x = e * (14.4 + n * 10.2 + q() * 1.6), v = z + (q() - 0.5) * 2, p = at(x, v), free = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => { const t = at(x + a * w / 2, v + b * d / 2); return W.gap(t.x, t.z) > 1.9; }); i++;
-      if (!free || !W.clear(p.x, p.z, { hw: w / 2 + 0.5, hd: d / 2 + 0.7, H: h + 1.2, ry })) { if (q() < 0.5 && W.gap(p.x, p.z) > 3) q(); continue; } put(lowHouse(i, w, d, h, e > 0 ? (i % 3 ? 'f' : 'l') : i % 3 ? 'b' : 'r'), x, 0, v, e > 0 ? (i % 3 ? 0 : PI / 2) : (i % 3 ? PI : -PI / 2), !n); yield; } }      // (every door looks at whoever comes up the lane)
-  return { at, HT, LEN };
+  const stood = [];      // (no two of them share a wall or an eave: whichever comes later is built a little smaller, or not at all)
+  const fit = (x, z, w, d, turned) => { for (let k = 1; k > 0.7; k -= 0.07) { const a = (turned ? d : w) * k / 2 + 0.62, b = (turned ? w : d) * k / 2 + 0.62; if (stood.every(([X, Z, A, B]) => Math.abs(X - x) > A + a || Math.abs(Z - z) > B + b)) { stood.push([x, z, a, b]); return k; } } return 0; };
+  const sides = [[1, back, rng(61)], [-1, backR, rng(62)]]; let i = 0;      // (each side draws its own numbers: change one and the other stays)
+  for (let z = -11.5; z > -Math.max(back, backR) - 6; z -= 9.4) for (const [e, deep, q] of sides) if (deep && -z < deep + 6) for (let n = 0; n < 4; n++) { const w = 6.6 + q() * 2.6, d = 6 + q() * 1.6, h = 4.6 + (q() < 0.5 ? 0 : 2.2) + q() * 0.8, x = e * (14.4 + n * 10.2 + q() * 1.6), v = z + (q() - 0.5) * 2, p = at(x, v), free = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => { const t = at(x + a * w / 2, v + b * d / 2); return W.gap(t.x, t.z) > 1.9; }); i++;
+    if (!free || !W.clear(p.x, p.z, { hw: w / 2 + 0.5, hd: d / 2 + 0.7, H: h + 1.2, ry })) continue; const k = fit(x, v, w, d, i % 3 === 0); if (!k) continue; put(lowHouse(i, w * k, d * k, h, e > 0 ? (i % 3 ? 'f' : 'l') : i % 3 ? 'b' : 'r'), x, 0, v, e > 0 ? (i % 3 ? 0 : PI / 2) : (i % 3 ? PI : -PI / 2), !n); yield; }      // (every door looks at whoever comes up the lane)
+  { const q = rng(67); for (const [l, z, turn = 1, y = 0] of lots) { const w = 6.8 + q() * 2.2, d = 6 + q() * 1.4, h = 4.6 + (q() < 0.4 ? 0 : 2.2) + q() * 0.8, k = fit(l, z, w, d, turn % 2 !== 0); i++; if (!k) continue; put(lowHouse(i, w * k, d * k, h, 'f'), l, y, z, turn * PI / 2, false); yield; } }
+  return { at, HT, LEN, inHouse: (x, z) => { const a = x - X, b = z - Z, l = c * a - s * b, i = s * a + c * b; return stood.some(([L, I, A, B]) => Math.abs(L - l) < A + 0.4 && Math.abs(I - i) < B + 0.4); } };
 }
