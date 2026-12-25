@@ -72,7 +72,7 @@ import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry
 import { lookUp, films } from './folkup.js';
 import { sight } from './folkroad.js';
 
-const { PI, sin, cos, abs, max, min, floor, ceil, hypot } = Math, TAU = PI * 2;
+const { PI, sin, cos, abs, max, min, floor, ceil, hypot, sqrt } = Math, TAU = PI * 2;
 const C3 = new THREE.Color(), rgb = (c) => { C3.set(c); return [C3.r, C3.g, C3.b]; };
 const pick = (r, L) => L[floor(r() * L.length) % L.length];
 
@@ -171,11 +171,12 @@ function speckRow(p, R, D, i) {
 
 // ---------------------------------------------------------------- their meshes
 // How finely somebody is drawn goes by how many dots high he is in the picture (its height is DOTS.n): from NEAR on in full, with a line round him
+// (on a screen with finer dots than SHARP the same person is not that much bigger to the eye: there the dots count for less, or a telephone would draw more than a big screen),
 // from LINED on, then with half as much, then a few hundred triangles, below FAR the plain shape. Nobody is seen to change: for a moment both shapes are there, dot by dot
 // (folkpaint.js: FADE), and he does not go to and fro (rank). A mesh can throw the shadow of
 // a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
 //   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
-const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SWEEP = 4, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SWEEP = 4, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, SHARP = 1080, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
 const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
   onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall), over = (least, l) => q * (u.now <= l ? KEEP : 1) >= least; was = g.drawRange; u.now = over(NEAR, 0) && !DOTS.low ? 0 : over(LINED, 1) ? 1 : over(MIDDLE, 2) ? 2 : 3; g.drawRange = u.line && u.now > 1 ? NONE : range(u.lods[[0, 1, 1, 2][u.now]]); }
@@ -192,7 +193,7 @@ const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 export const STAGES = new WeakMap(); const REACH = 34;                 // (shadows are drawn so far round the line)
 function stage(W) {
-  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], turn: 0, clock: 0, busy: 0, st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0, there: 0, fog: 0 }), most: W.low ? [3, 10, 18, 60] : [8, 24, 44, 150], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
+  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], turn: 0, clock: 0, busy: 0, st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0, there: 0, fog: 0 }), most: W.low ? [3, 10, 18, 60] : [8, 20, 40, 150], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
 }
 // the first time, when the whole level stands: each is given a way that is free (folklanes.js)
 function start(S) {
@@ -226,11 +227,11 @@ const at = { x: 0, y: 0, z: 0 }, LIST = [], RANK = [];
 // Who is just changing (p.from: out of which level, p.since: when he began) is left alone until he is through with it, and so is one who comes or goes (p.how)
 function rank(S) {
   const t = S.turn += 1, now = S.clock, [N0, N1, N2, N3] = S.most; let mid = 0; RANK.length = 0;
-  for (const p of LIST) { if (p.turn !== t - 1) { p.lv = p.best = 9; p.from = -1; } else if (p.from >= 0 && now - p.since >= FADE) p.from = -1; p.turn = t; p.was = p.lv; p.lv = p.crowd.plain ? 3 : 4; if (!p.crowd.plain) RANK.push(p); }
+  for (const p of LIST) { if (p.turn !== t - 1) { p.lv = p.best = 9; p.from = -1; } else if (p.from >= 0 && now - p.since >= FADE) p.from = -1; p.turn = t; p.was = p.lv; p.lv = p.crowd.plain || p.off ? 3 : 4; if (!p.crowd.plain && !p.off) RANK.push(p); }
   [[NEAR, N0], [LINED, N1], [MIDDLE, N2], [FAR, N3]].forEach(([least, room], l) => {
     if (l === 2) room -= mid; for (const p of RANK) p.k = p.was < 9 && (p.from >= 0 || p.how) ? (p.was === l ? 1e9 : 0) : p.was <= l ? p.q * KEEP : p.best <= l ? p.q / KEEP : p.q; RANK.sort((a, b) => b.k - a.k); let n = 0; while (n < room && n < RANK.length && RANK[n].k >= least) RANK[n++].lv = l; RANK.splice(0, n); if (l === 1) mid = n;
   });
-  for (const p of LIST) { if (p.lv !== p.was && p.was < 9) { p.from = p.was; p.since = now; } p.best = min(p.best, p.lv); if (p.from >= 0) S.busy = max(S.busy, p.since + FADE); }
+  for (const p of LIST) { if (p.lv !== p.was && p.was < 9) { p.from = p.was; p.since = now; } p.best = p.off ? 9 : min(p.best, p.lv); if (p.from >= 0) S.busy = max(S.busy, p.since + FADE); }
 }
 // of a crowd that takes turns with others (C.when): is he there at beat b, and is he just coming or going (p.how, p.since)? Whoever belongs together (p.kin) comes and goes together
 function isThere(C, p, b, a, now) {
@@ -241,21 +242,23 @@ function isThere(C, p, b, a, now) {
 function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, b = W.st.beat, now = W.st.t; LAG.value = behind(W, b); TICK.value = now % ROUND;
   // (after a fall, or a leap in the song, everybody is at once what he is)
-  if (now < S.clock || now > S.clock + 0.6) { S.turn++; S.busy = 0; st.x = 1e9; } S.clock = now; const t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0, haze = W.scene.fog ? W.scene.fog.far : 1e9; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
+  if (now < S.clock || now > S.clock + 0.6) { S.turn++; S.busy = 0; st.x = 1e9; } S.clock = now; const t = NOW.value, c = cam.position, rows = renderer.getDrawingBufferSize(S.size).y, dots = rows > SHARP ? sqrt(rows * SHARP) : rows, wet = MIRROR.mrK.value > 0.5 ? 1 : 0, haze = W.scene.fog ? W.scene.fog.far : 1e9; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
   // (while one place gives way to the next: how far its front has come. It takes people away, or brings them, by itself, in the shader; but whoever is behind it by more than a few steps need not be drawn)
   let there = 7, swept = false; for (const C of S.crowds) { there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0; if (!C.away) (C.all[0].material.clippingPlanes || []).forEach((q, i) => { if (abs(q.constant - (C.front[i] ?? 1e12)) > SWEEP) swept = true; }); }
   if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && !swept && haze <= st.fog * 1.03 && !(S.busy && now > S.busy) && !(S.turns && now > S.last + 0.08)) return;
   Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there, fog: haze }); S.last = now; S.busy = 0; DOTS.n = SCREEN.value = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = haze * 1.03 + 4, head = W.seat || c, beat = secAt(b + 0.5) - secAt(b - 0.5);
   // how many metres beside the picture: below 0 it is in it
-  const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
+  let beside = 0, above = 0; const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; beside = (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw; above = (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh; return max(-d, beside, above); };
   LIST.length = 0;
   for (const C of S.crowds) {
     for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue; const cuts = C.all[0].material.clippingPlanes || []; C.front = cuts.map(q => q.constant);
     const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
     for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z, y = p.y + at.y + o.y + p.tall / 2; p.cut = cuts.some(q => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -SWEEP - 2.5);
       const dx = x - c.x, dy = y - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade && !p.cut) C.now[1].push(told(p, p.n)); continue; }
-      p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far; LIST.push(p); } }
+      p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far;
+      // (who has left the picture and goes on leaving it is plain at once: his place is for somebody one can see)
+      p.off = (beside > (p.roof ? 0.62 : 0.30) * p.tall || above > 0.56 * p.tall) && p.turn === S.turn && (e > p.e + 0.01 || (p.off && e > p.e - 0.05)); p.e = e; LIST.push(p); } }
   rank(S);
   for (const p of LIST) {
     if (p.cut) continue; const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
@@ -264,7 +267,7 @@ function settle(S, renderer, cam) {
     // (the plastic of a clear umbrella is the same at every level but the last)
     if (p.film) { const c = p.how ? (l < 4 ? p.how : -2) : a < 0 || (a < 4 && l < 4) ? (l < 4 ? -1 : -2) : l < 4 ? 0 : 1; if (c > -2) G[6].push(marked(p.i, c, p.since)); }
     // his shadow is that of the middle shape: thrown by the middle ones where he is one of them (or just comes or goes there), else he is added to them; from far off it is the plain shape's
-    const is = (q) => l === q || a === q; if (is(1) || is(2)) continue; if (is(0)) G[5].push(told(p, p.i)); else if (p.shade) C.now[1].push(told(p, p.n));
+    const is = (q) => l === q || a === q; if (is(1) || is(2)) continue; if (is(0) || p.off) G[5].push(told(p, p.i)); else if (p.shade) C.now[1].push(told(p, p.n));
   }
   for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w, s, c], near: N, mid: M, few: F, wet: X, film: V } of C.groups) { if (V) fill(V, D, c.length, c); fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, s); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) { fill(X, D, w.length, w); X.m.position.copy(C.all[0].position); } } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
 }
