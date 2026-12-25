@@ -13,7 +13,7 @@ import { rig, J, V3, DOWN } from './folkrig.js';
 import { CELL } from './folkpaint.js';
 
 const { add, sub, dot, len, unit, cross, mix, rot, smooth } = V3, { PI, sin, cos, abs, max, min, sqrt, sign, pow, round, floor, hypot, atan2, asin } = Math, TAU = PI * 2, D = PI / 180, lerp = (a, b, k) => a + (b - a) * k;
-export const SLOT = { skin: 0, a: 1, b: 2, hair: 3, white: 4, dark: 5, leather: 6, shoe: 7, bag: 8, glass: 9, metal: 10, sole: 11, face: 12, straw: 13, sock: 14, trim: 15, wine: 16, clear: 17, coffee: 18 };
+export const SLOT = { skin: 0, a: 1, b: 2, hair: 3, white: 4, dark: 5, leather: 6, shoe: 7, bag: 8, glass: 9, metal: 10, sole: 11, face: 12, straw: 13, sock: 14, trim: 15, wine: 16, clear: 17, coffee: 18, screen: 19 };
 export const KIT = { hair1: 1, hair2: 2, hair3: 3, glasses: 4, shoulder: 5, pack: 6, phone: 7, tote: 8, cap: 9, mask: 10, ears: 11, scarf: 12, fan: 13, brief: 14, flower: 15, stick: 16, book: 17, pencil: 18, chalk: 19, text: 20, cup: 21, glass: 22, fork: 23, tray: 19, pan: 14 };        // (a tray has the number of the chalk, a pan that of the briefcase: nobody has both)
 const pw = (t, e) => sign(t) * pow(abs(t), e), cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // rows of numbers read at any height: smooth in between, straight on beyond the ends

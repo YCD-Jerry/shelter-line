@@ -28,8 +28,10 @@ function part(p) {
   }
   return [...all].map(rel);
 }
+// how long each part lasts, in seconds (a jump to so much of the whole film: index.html)
+const secs = {}; for (const p of PARTS) { const C = JSON.parse(text(path.join(root, p, 'level/chart.json'))), M = C.audio.map, at = (b) => { if (!M) return b * 60 / C.audio.bpm; let i = 0; while (i < M.length - 2 && b > M[i + 1][0]) i++; const [a, z] = [M[i], M[i + 1]]; return a[1] + (b - a[0]) * (z[1] - a[1]) / (z[0] - a[0]); }; secs[p] = Math.round(at(C.end_beat) - at(C.start_beat - (C.lead_beats || 0))); }
 const files = [], sizes = [], no = new Map(), parts = {};
 for (const p of PARTS) parts[p] = part(p).map(f => { if (!no.has(f)) { no.set(f, files.length); files.push(f); sizes.push(fs.statSync(path.join(root, f)).size); } return no.get(f); });
-const out = JSON.stringify({ note: 'made by tools/files.cjs; do not edit', parts, sizes, files }).replace('"parts":{', '"parts":{\n').replace(/\],"/g, '],\n"').replace(/("files":\[)/, '$1\n').replace(/","/g, '",\n"').replace(/\]\}$/, '\n]}\n'), to = path.join(root, 'files.json');
+const out = JSON.stringify({ note: 'made by tools/files.cjs; do not edit', secs, parts, sizes, files }).replace('"parts":{', '"parts":{\n').replace(/\],"/g, '],\n"').replace(/("files":\[)/, '$1\n').replace(/","/g, '",\n"').replace(/\]\}$/, '\n]}\n'), to = path.join(root, 'files.json');
 JSON.parse(out); if (process.argv.includes('--check')) { const same = is(to) && fs.readFileSync(to, 'utf8') === out; console.log(same ? 'files.json is right' : 'files.json is out of date: node tools/files.cjs'); process.exit(same ? 0 : 1); }
 fs.writeFileSync(to, out); for (const p of PARTS) console.log(p.padEnd(6), String(parts[p].length).padStart(4), 'files', (parts[p].reduce((a, i) => a + sizes[i], 0) / 1e6).toFixed(1), 'MB');

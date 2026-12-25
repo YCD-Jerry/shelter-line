@@ -4,7 +4,7 @@
 //   const C = yield* lakeroad(W, b0, b1, { lake: 1, wall: true, town: 1e9, seed })      gives what country() gives
 //     lake   which side the water is on: 1 right, -1 left     wall   true: concrete, false: the slope with its trees
 //     town   the beat its lights go out (-1e9: dark already)  worn   [from, to]: beats in which the asphalt is cracked open
-//     folk   [from, to]: people stand along the road and look up, some of them hold up a phone
+//     folk   [from, to, way]: people stand along the road and look up toward `way` (radians from +x to +z), some of them hold up a phone
 import { THREE, country, edge, railing, beside, hard, posts, roofs, STONE, once, held, mesh, rng, smooth, clamp, lerp, wave, PI, TAU, tarmac, seesPast } from './vista.js';
 import { corners } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
@@ -40,7 +40,7 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
   // people who have come out to look at it: along the rail and on the other side, in twos and threes, never in the way
   const off = (x, z) => { let d = 9; for (let i = 1; i < RAIL.length; i++) { const [a, b] = RAIL[i - 1], [c, e] = RAIL[i], l = Math.max(1e-6, (c - a) ** 2 + (e - b) ** 2), t = clamp(((x - a) * (c - a) + (z - b) * (e - b)) / l); d = Math.min(d, Math.hypot(a + (c - a) * t - x, b + (e - b) * t - z)); } return d; };      // (nobody stands in the rail: before it or behind it)
   if (folk) { const list = []; for (let b = folk[0]; b < folk[1]; b += 0.75) { const e = r() < 0.62 ? s : -s, q = beside(W, L, b, e, 6.0, 2.45, 10.4); if (!q || wave(b * 9, 3, 0.3, 4) < 0.42) continue; const n = 1 + Math.floor(r() * 2.6); for (let i = 0; i < n; i++) { const a = q.r + 0.5 * r(), p = [0, 0.3, -0.3, 0.6, -0.6, 0.9].map(d => L.bank(b + 0.21 * i, e * (a + d))).find(p => off(p.x, p.z) > 0.55 && W.gap(p.x, p.z) > 2.5); if (p && W.gap(p.x, p.z) > 2.2 && W.clear(p.x, p.z, { hw: 0.7, H: 3.1 })) list.push([p.x, p.z, p.ry + 0.7 * (r() - 0.5) + (r() < 0.2 ? PI * r() : 0), 0, (r() < 0.2 ? 0.58 : 0.8) + 0.1 * r()]); } }
-    crowd(W, list, { seed: 5, wear: 'festival', fine: 30, do: ['photo', 'sky', 'photo', 'point', 'sky', 'talk', 'photo'] }); posts(W, list); } yield;
+    crowd(W, list, { seed: 5, wear: 'festival', fine: 30, do: ['photo', 'sky', 'photo', 'point', 'sky', 'sky', 'photo'], up: { way: folk[2] } }); posts(W, list); } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] });
   const lit = stretch(W, b0, b1, { colour: 0xa8d0ff, power: 0.7 }); for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { lit.go(q); air.burst(p.x, 0.5, p.z, 10); }); }
   yield; return C;
