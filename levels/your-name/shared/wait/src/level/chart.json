@@ -1,0 +1,196 @@
+{
+ "format": "dancing-line-chart",
+ "version": 1,
+ "note": "The lane beside the lake, for the picture of the wait. Nobody plays it.",
+ "watch": true,
+ "audio": {
+  "file": null,
+  "bpm": 83.718,
+  "offset_s": 0,
+  "beats_per_bar": 4
+ },
+ "line": {
+  "speed_mps": 12,
+  "start_dir": "A",
+  "width_m": 0.8
+ },
+ "start_beat": 0,
+ "end_beat": 28,
+ "sections": [
+  {
+   "id": "lake",
+   "bars": [
+    1,
+    7
+   ],
+   "difficulty": 1
+  }
+ ],
+ "hops": [],
+ "gems": [],
+ "crowns": [],
+ "saves": [],
+ "signs": [],
+ "taps": [
+  {
+   "beat": 2.0,
+   "on": "lane"
+  },
+  {
+   "beat": 2.5,
+   "on": "lane"
+  },
+  {
+   "beat": 2.999,
+   "on": "lane"
+  },
+  {
+   "beat": 3.25,
+   "on": "lane"
+  },
+  {
+   "beat": 3.5,
+   "on": "lane"
+  },
+  {
+   "beat": 4.0,
+   "on": "lane"
+  },
+  {
+   "beat": 4.499,
+   "on": "lane"
+  },
+  {
+   "beat": 5.0,
+   "on": "lane"
+  },
+  {
+   "beat": 5.25,
+   "on": "lane"
+  },
+  {
+   "beat": 6.0,
+   "on": "lane"
+  },
+  {
+   "beat": 7.0,
+   "on": "lane"
+  },
+  {
+   "beat": 7.499,
+   "on": "lane"
+  },
+  {
+   "beat": 7.75,
+   "on": "lane"
+  },
+  {
+   "beat": 8.0,
+   "on": "lane"
+  },
+  {
+   "beat": 9.0,
+   "on": "lane"
+  },
+  {
+   "beat": 9.249,
+   "on": "lane"
+  },
+  {
+   "beat": 9.75,
+   "on": "lane"
+  },
+  {
+   "beat": 9.999,
+   "on": "lane"
+  },
+  {
+   "beat": 11.0,
+   "on": "lane"
+  },
+  {
+   "beat": 11.5,
+   "on": "lane"
+  },
+  {
+   "beat": 11.75,
+   "on": "lane"
+  },
+  {
+   "beat": 11.999,
+   "on": "lane"
+  },
+  {
+   "beat": 12.5,
+   "on": "lane"
+  },
+  {
+   "beat": 13.0,
+   "on": "lane"
+  },
+  {
+   "beat": 13.249,
+   "on": "lane"
+  },
+  {
+   "beat": 15.0,
+   "on": "lane"
+  },
+  {
+   "beat": 15.499,
+   "on": "lane"
+  },
+  {
+   "beat": 15.749,
+   "on": "lane"
+  },
+  {
+   "beat": 15.999,
+   "on": "lane"
+  },
+  {
+   "beat": 17.0,
+   "on": "lane"
+  },
+  {
+   "beat": 17.249,
+   "on": "lane"
+  },
+  {
+   "beat": 17.5,
+   "on": "lane"
+  },
+  {
+   "beat": 18.0,
+   "on": "lane"
+  },
+  {
+   "beat": 19.499,
+   "on": "lane"
+  },
+  {
+   "beat": 19.999,
+   "on": "lane"
+  },
+  {
+   "beat": 21.5,
+   "on": "lane"
+  },
+  {
+   "beat": 23.0,
+   "on": "lane"
+  },
+  {
+   "beat": 23.5,
+   "on": "lane"
+  },
+  {
+   "beat": 23.999,
+   "on": "lane"
+  },
+  {
+   "beat": 26.0,
+   "on": "lane"
+  }
+ ]
+}

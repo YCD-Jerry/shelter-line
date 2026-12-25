@@ -8,8 +8,8 @@
 //                             does: { still, STAY, STEP, kind(who), rig(who), plain, move(p, name), astride(p) }, see folk.js (still: [x, z, 0] of everybody
 //                             who stands, in all the crowds; whoever comes to a stop is added, with the second from which he stands there)
 //   films(p, has)             does he have a telephone with him that he gets out for it?  has: his clothes have one
-import { posAt, secAt } from '../engine/path.js';
-import { N, MORE, LANE } from './folkpaint.js';
+import { posAt } from '../engine/path.js';
+import { N, MORE, LANE, clockAt } from './folkpaint.js';
 import { MOVES, J, joined } from './folkrig.js';
 import { KIT } from './folkbody.js';
 import { carry } from './folkpairs.js';
@@ -30,7 +30,7 @@ function passes(R, name) {
 }
 
 export function lookUp(C, B, W, does) {
-  const { at: [from, to], way } = C.up, t0 = secAt(from), t1 = secAt(to), line = posAt(from), o = C.all[0].position, q = { x: 0, y: 0, z: 0 };
+  const { at: [from, to], way } = C.up, t0 = clockAt(W, from), t1 = clockAt(W, to), line = posAt(from), o = C.all[0].position, q = { x: 0, y: 0, z: 0 };
   const place = (p, t) => { if (p.go) where(p, t, q); else { q.x = p.x; q.z = p.z; } return [q.x + o.x, q.z + o.z]; }, turnOf = (p, now) => near(PI / 2 - way + (own(p, 1) - 0.5) * 0.6 - now);
   // each with those who do it together with him.  plain: how badly one sees him from the camera (best: some fifteen metres ahead of the line)
   const led = new Set(); for (const p of C.P) { for (const m of p.mates || []) led.add(m); if (p.bears) led.add(p.bears); if (p.holds && p.n < p.holds.n) led.add(p.holds); }

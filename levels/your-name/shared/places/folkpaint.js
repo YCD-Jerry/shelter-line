@@ -3,16 +3,16 @@
 // The light is the one all drawn people of this level have (ink.js): two tones with a hard edge between them.
 //
 //   CELL.shirt               where a drawing lies on the sheet: [left, bottom, width, height]
-//   paint(R)                 the materials for people on the skeleton R (folkrig.js): { skin, edge, depth }
+//   paint(R)                 the materials for people on the skeleton R (folkrig.js): { skin, edge, depth, film }      film: the clear plastic of an umbrella, laid over the picture
 //   VERT                     its head says what the card wants to know of each person
 import * as THREE from 'three';
 import { once, rng } from 'models/core.js';
 import { SKY } from '../engine/skies.js';
 import { SKIN, EDGE } from './ink.js';
-import { secAt } from '../engine/path.js';
+import { secAt, START, END } from '../engine/path.js';
 import { WIDE, J } from './folkrig.js';
 
-const W = 1024, H = 1536, { PI, sin, cos, abs, max, min, round } = Math;
+const W = 1024, H = 1536, { PI, sin, cos, abs, max, min, round, floor } = Math;
 // ---------------------------------------------------------------- where everything lies: x, y from the top left corner, width, height
 const AT = {}; ['tee', 'shirt', 'knit', 'blouse', 'hoodie', 'suit', 'blazer', 'coat', 'trench', 'cardi', 'robe', 'robelow', 'polo', 'vest', 'chef', 'apron'].forEach((k, i) => { AT[k] = [i % 4 * 256, floor4(i) * 192, 256, 192]; });
 function floor4(i) { return Math.floor(i / 4); }
@@ -114,8 +114,8 @@ export const sheet = () => once('folk sheet', () => {
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.name = 'folk sheet'; return t; });
 
 // ---------------------------------------------------------------- the card's side
-// Of each person:  iA cloth (rgb), pattern (10 more: on the second cloth)      iB second cloth (rgb), metres a second (0: stays)      iH hair (rgb), his own number 0..1
-//                  iK face + 16 x skin + 128 x gaze (0 ahead, 1 down, 2 smiling, 3 asleep), leather + 8 x how many hundredths he is smaller than the bones he is drawn on, kits as bits, how much he looks about (+ 2 or 4: at whom beside him)
+// Of each person:  iA cloth (rgb), pattern (10 more: on the second cloth; 32 x more: he is changing, see FADE)      iB second cloth (rgb), metres a second (0: stays)      iH hair (rgb), his own number 0..1
+//                  iK face + 16 x skin + 128 x gaze (0 ahead, 1 down, 2 smiling, 3 asleep) + 512 x the colour of his umbrella (HUES) + 8192 x how much snow lies on it (0..3), leather + 8 x how many hundredths he is smaller than the bones he is drawn on, kits as bits, how much he looks about (+ 2 or 4: at whom beside him)
 //                  iM first row of his movement, how many rows (below 0: as many again behind them, for the way back) + 256 x (64 + how many times 2 cm he goes beside the one whose way it is), rounds a second (or, below 0, rounds a metre), the colour of ties and ribbons as 0xrrggbb (0: the second cloth's)
 const JH = [J.head, ...J.back.flat(), ...J.tail, ...J.lock.flat()], J0 = min(...JH.slice(1)), J1 = max(...JH.slice(1));
 export const LANE = { L: 10.4, R: 0.34 };
@@ -125,9 +125,23 @@ export const LANE = { L: 10.4, R: 0.34 };
 //   sleeve only then), round what point beside him], [first row of what he does from then on, how many rows, rounds a second, 0], [the same of the steps he turns
 //   with: first row, how many, rounds in all, how much of them one sees]
 export const N = 48, MORE = 3, BENDS = { value: new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType) }; BENDS.value.needsUpdate = true;
-// their time: the second of the song, so that they walk as fast as people do in a slow song and in a quick one (the sky's own clock runs 1.4 a beat: world.js)
-export const NOW = { get value() { return secAt((SKY.t.value - 240) / 1.4); } };
-export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uniform highp sampler2D fkT, fkP; uniform vec3 fkC; vec4 fk0, fk1, fk2, fkA, fkB, fkD; float fkHid, fkL, fkU, fkK, fkH;
+// their time: the second of the song, so that they walk as fast as people do in a slow song and in a quick one (the sky's own clock runs 1.4 a beat: world.js).
+// Where a day flies past in a few beats (W.rush) they hurry with it, as in a film that runs too fast, but HURRY times as fast at most: at the pace of the clouds, forty times,
+// each was somewhere else in every picture, and what one saw was a flicker (Jerry, the end of chapter 2). LAG: by how much they are behind the sky then; folk.js sets it for each picture
+const HURRY = 3, HASTE = new WeakMap(), above = (W, b) => secAt(b + (W.haste ? W.haste(b) : 0) / 1.4);
+export const LAG = { value: 0 }, NOW = { get value() { return secAt((SKY.t.value - 240) / 1.4) - LAG.value; } };
+// the same clock at beat b (asked for the first time when the whole level stands): it runs ahead of the song wherever they had to hurry, and stays ahead
+export const clockAt = (W, b) => {
+  let T = HASTE.get(W.root); if (!T) { T = [0]; for (let i = 0; i < (END - START) * 8; i++) { const a = START + i / 8, z = a + 1 / 8; T.push(T[i] + min(HURRY - 1, ((W.haste ? W.haste(z) - W.haste(a) : 0) / 1.4) * 8) * (secAt(z) - secAt(a))); } HASTE.set(W.root, T); }
+  const u = max(0, min(T.length - 1.001, (b - START) * 8)), i = floor(u); return secAt(b) + T[i] + (T[i + 1] - T[i]) * (u - i); };
+export const behind = (W, b) => above(W, b) - clockAt(W, b);
+// Who is changing: over to a finer or a plainer shape, or because he comes or goes (folk.js). For FADE seconds both shapes are there, each with the dots that the other has not, more and more of the
+// new one; so nobody is seen to change. It is told with the pattern of his cloth, 32 x changing(how, since), since on TICK's clock, which begins anew every ROUND seconds.
+//   how   0 the new shape  1 the old one      2 only the line round him comes  3 it goes      4 he comes himself  5 he goes, with his shadow
+export const FADE = 0.35, TICK = { value: 0 }, ROUND = 125, changing = (how, since) => 1 + how + 8 * floor((((since % ROUND) + ROUND) % ROUND) * 32);
+export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uniform highp sampler2D fkT, fkP; uniform vec3 fkC; uniform float fkW; varying float vFkG; vec4 fk0, fk1, fk2, fkA, fkB, fkD; float fkHid, fkL, fkU, fkK, fkH;
+  // how much of him is there. 2: all of him; else he is changing: from 0 to 1 as he comes, from 0 to -1 as he goes (line: this is the line round him; shade: this is his shadow)
+  float fkGone(bool line, bool shade) { int c = int(iA.w) / 32 - 1; if (c < 0) return 2.0; int k = c & 7; if (shade ? k < 4 : !line && (k == 2 || k == 3)) return 2.0; float f = clamp(mod(fkW - float(c >> 3) / 32.0, ${ROUND}.0) / ${FADE.toFixed(2)}, 0.0, 1.0); return (k & 1) == 0 ? f : -f - 0.0001; }
   // what becomes of him at one moment: how far he is with it (fkU), and how much of him already is (fkK: his head is there first, his feet last)
   void fkThen() { int k = int(iM.x / 4096.0) - 1; fkA = k < 0 ? vec4(0.0) : texelFetch(fkP, ivec2(${N}, k), 0); fkU = fkK = 0.0; if (fkA.x <= 0.0 || skT <= fkA.x) return;
     fkU = min(1.0, (skT - fkA.x) / abs(fkA.y)); fkB = texelFetch(fkP, ivec2(${N + 1}, k), 0); fkD = texelFetch(fkP, ivec2(${N + 2}, k), 0); fkH = fkA.y < 0.0 ? 0.5 : clamp(position.y / 1.6, 0.0, 1.0); fkK = smoothstep(0.32 - 0.26 * fkH, 0.98 - 0.24 * fkH, fkU); }
@@ -140,7 +154,7 @@ export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uni
   // so much of the moment between these two rows. (Of two who hold hands the rows for the way back lie n further on; while he turns round he goes over from one to the other)
   void fkRows(int ra, int rb, float f, float k) { for (int i = 0; i < 4; i++) { float w = aWgt[i] * k; if (w <= 0.0) continue; int c = int(aBone[i] + 0.5) * 3; fk0 += w * mix(texelFetch(fkT, ivec2(c, ra), 0), texelFetch(fkT, ivec2(c, rb), 0), f); fk1 += w * mix(texelFetch(fkT, ivec2(c + 1, ra), 0), texelFetch(fkT, ivec2(c + 1, rb), 0), f); fk2 += w * mix(texelFetch(fkT, ivec2(c + 2, ra), 0), texelFetch(fkT, ivec2(c + 2, rb), 0), f); } }
   void fkRow(float r0, float n, float q, float w) { float f = fract(q) * n, a = floor(f); fkRows(int(r0 + a + 0.5), int(r0 + (a + 1.5 > n ? 0.0 : a + 1.0) + 0.5), f - a, w); }
-  void fkPose() { fkThen(); int k = int(aA.y + 0.5) & 31; fkHid = k > 0 && ((int(iK.z + 0.5) >> (k - 1)) & 1) == 0 || k == 7 && fkA.z > 50.0 && fkU < 0.42 ? 1.0 : 0.0; fk0 = fk1 = fk2 = vec4(0.0); if (fkHid > 0.5) return;
+  void fkPose() { fkThen(); int k = int(aA.y + 0.5) & 31; fkHid = k > 0 && ((int(iK.z) >> (k - 1)) & 1) == 0 || k == 7 && fkA.z > 50.0 && fkU < 0.42 ? 1.0 : 0.0; fk0 = fk1 = fk2 = vec4(0.0); if (fkHid > 0.5) return;
     float n = mod(abs(iM.y), 256.0), q = iM.z > 0.0 ? skT * iM.z + iH.w * 7.3 : (fkTime() * iB.w + iH.w * 97.0) * -iM.z + iH.w * 3.1, w = 1.0, f = fract(q) * n, a = floor(f), back = iM.y < 0.0 ? 0.5 - 0.5 * cos(fkWay().z) : 0.0; f -= a; float r0 = mod(iM.x, 4096.0); int ra = int(r0 + a + 0.5), rb = int(r0 + (a + 1.5 > n ? 0.0 : a + 1.0) + 0.5);
     if (fkU > 0.0) { float c = fkD.w * sin(3.14159265 * fkU); if (fkK > 0.002) fkRow(fkB.x, fkB.y, skT * fkB.z + iH.w * 7.3, fkK * (1.0 - c)); if (c > 0.002) fkRow(fkD.x, fkD.y, fkU * fkD.z, c); w = (1.0 - fkK) * (1.0 - c); if (w < 0.002) return; }
     if (back < 0.998) fkRows(ra, rb, f, back > 0.002 ? w - w * back : w); if (back > 0.002) fkRows(ra + int(n), rb + int(n), f, back < 0.998 ? w * back : w); }
@@ -150,20 +164,33 @@ export const VERT = `attribute vec4 aBone, aWgt, aA, aT, iA, iB, iH, iK, iM; uni
   vec3 fkBend(float z) { int k = int(iM.x / 4096.0) - 1; if (k < 0) return vec3(0.0); float u = clamp(z / fkL + 0.5, 0.0, 1.0) * ${N - 1}.0, a = min(floor(u), ${N - 2}.0); return mix(texelFetch(fkP, ivec2(int(a), k), 0), texelFetch(fkP, ivec2(int(a) + 1, k), 0), u - a).xyz; }
   void fkGo(inout vec3 p) { float y = fkSpin(); if (y != 0.0) { float c = cos(y), s = sin(y), o = fkA.w, x = p.x - o; p.x = o + x * c + p.z * s; p.z = p.z * c - x * s; } if (iB.w <= 0.0) return; vec4 w = fkWay(); vec3 b = fkBend(w.y); float c = cos(w.z + b.z), s = sin(w.z + b.z), e = floor(abs(iM.y) / 256.0); p = vec3(p.x * c + p.z * s + w.x + b.x, p.y + b.y, p.z * c - p.x * s + w.y); if (e > 0.5) { e = (e - 64.0) * 0.02; p.xz += e * vec2(cos(b.z) - 1.0, -sin(b.z)); } }
   void fkGoN(inout vec3 n) { float a = fkSpin(); if (iB.w > 0.0) { vec4 w = fkWay(); a += w.z + fkBend(w.y).z; } if (a != 0.0) { float c = cos(a), s = sin(a); n = vec3(n.x * c + n.z * s, n.y, n.z * c - n.x * s); } }`;
+// how high they are, in metres (LIFE and a little of everybody's own come on top), and how many dots high the picture is (folk.js keeps it). By that the line round somebody comes in slowly as he gets
+// bigger, from nothing to its full width: so one does not see it when he goes over from a shape without a line to one that has it
+export const TALL = { F: 1.58, M: 1.73, K: 1.15 }, SCREEN = { value: 1080 };
+const COMES = (size) => ` { float px_ = projectionMatrix[1][1] * 0.5 * fkN * ${TALL[size].toFixed(2)} * length(instanceMatrix[1].xyz) / max(0.5, -(viewMatrix * modelMatrix * instanceMatrix * vec4(transformed, 1.0)).z); objectNormal *= smoothstep(125.0, 185.0, px_); }`;
 const NORMAL = ` fkPose(); fkTurn(objectNormal, false); objectNormal = vec3(dot(fk0.xyz, objectNormal), dot(fk1.xyz, objectNormal), dot(fk2.xyz, objectNormal)); fkGoN(objectNormal);`;
 // (hair under a cap gives way to it, toward the middle of the head, fkC: KIT.cap is number 9, bit 8)
-const PLACE = ` { vec3 q = position; if (aA.y > 31.5 && ((int(iK.z + 0.5) >> 8) & 1) == 1) q += (fkC - q) * floor(aA.y / 32.0) * 0.026; fkTurn(q, true); transformed = fkHid > 0.5 ? vec3(0.0, -0.5, 0.0) : vec3(dot(fk0, vec4(q, 1.0)), dot(fk1, vec4(q, 1.0)), dot(fk2, vec4(q, 1.0))) * (1.0 - floor(iK.y / 8.0 + 0.01) * 0.01); fkGo(transformed); }`;
+const PLACE = ` { vec3 q = position; if (aA.y > 31.5 && ((int(iK.z) >> 8) & 1) == 1) q += (fkC - q) * floor(aA.y / 32.0) * 0.026; fkTurn(q, true); transformed = fkHid > 0.5 ? vec3(0.0, -0.5, 0.0) : vec3(dot(fk0, vec4(q, 1.0)), dot(fk1, vec4(q, 1.0)), dot(fk2, vec4(q, 1.0))) * (1.0 - floor(iK.y / 8.0 + 0.01) * 0.01); fkGo(transformed); }`;
 // the colours of a person's parts: [in the light, in the shade]
 const srgb = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
 const TONES = [[0xffe2d0, 0xe4aa96], [0xfddac2, 0xdca088], [0xf4caaa, 0xcc8e74], [0xe2b08a, 0xb27c62]], LEATHER = [[0x6b4a3c, 0x3a3034], [0x2e2c33, 0x2e2c33], [0xb98a5c, 0x8a5a40], [0xe9e3d8, 0xe9e3d8], [0x3c4a66, 0x2b3042], [0x9c3c3c, 0x5a2a30], [0x6d7a5a, 0x3a3034], [0xd9b9b0, 0xcfa79c]];             // [bag, shoes]
-const COLOURS = `vec3 fkShade(vec3 c) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return c * mix(vec3(0.50, 0.50, 0.57), vec3(0.68, 0.70, 0.775), smoothstep(0.02, 0.60, l)); }
+// umbrellas (folkrain.js): mostly black, navy, grey and clear plastic, now and then something with a colour. LINED_: these have a pale line round their edge
+export const HUES = { black: 0x25272f, navy: 0x27355a, grey: 0x565b69, steel: 0x7d8ba3, clear: 0xdfe9f2, red: 0x8c2d38, beige: 0xcbb694, green: 0x2f5348, ivory: 0xe8e2d6, rose: 0xb7838f, sky: 0x86a9c9, plum: 0x54395a };
+const CLEAR = Object.keys(HUES).indexOf('clear'), PIPED = ['navy', 'red', 'rose', 'plum'].map(k => Object.keys(HUES).indexOf(k));
+const COLOURS = `const vec3 HUE[${Object.keys(HUES).length}] = vec3[${Object.keys(HUES).length}](${Object.values(HUES).map(srgb).join(', ')});
+  vec3 fkShade(vec3 c) { float l = dot(c, vec3(0.3, 0.55, 0.15)); return c * mix(vec3(0.50, 0.50, 0.57), vec3(0.68, 0.70, 0.775), smoothstep(0.02, 0.60, l)); }
   vec3 fkTrim() { if (iM.w < 0.5) return iB.rgb; float c = iM.w; return pow(vec3(floor(c / 65536.0), floor(mod(c, 65536.0) / 256.0), mod(c, 256.0)) / 255.0, vec3(2.2)); }
   void fkColours(out vec3 lit, out vec3 own, out vec3 two) { int s = int(aA.x + 0.5), l = int(mod(iK.y + 0.5, 8.0)), t = int(mod(floor(iK.x / 16.0), 8.0)); two = vec3(0.86, 0.87, 0.90); lit = vec3(0.5);
+    if (s > 19) { int c = int(mod(floor(iK.x / 512.0), 16.0)); bool clear = c == ${CLEAR}; lit = s == 21 ? (clear ? vec3(0.66, 0.70, 0.75) : vec3(0.075, 0.078, 0.092)) : s == 23 ? (clear ? vec3(0.80, 0.83, 0.87) : c == 0 ? vec3(0.055, 0.050, 0.055) : vec3(0.25, 0.135, 0.070)) : HUE[c]; own = fkShade(lit); two = ${PIPED.map(k => `c == ${k}`).join(' || ')} ? lit * 0.35 + 0.42 : lit; return; }
     if (s == 0 || s == 12) { ${TONES.map((q, i) => `${i ? 'else ' : ''}if (t == ${i}) { lit = ${srgb(q[0])}; own = ${srgb(q[1])}; }`).join(' ')} two = vec3(0.40, 0.10, 0.09); return; }
     if (s == 1) { lit = iA.rgb; two = iB.rgb; } else if (s == 2) { lit = iB.rgb; two = iA.rgb; } else if (s == 3) { lit = iH.rgb; own = lit * vec3(0.50, 0.50, 0.56) + vec3(0.004, 0.005, 0.009); return; } else if (s == 4) { lit = vec3(0.90, 0.915, 0.94); two = iB.rgb; } else if (s == 19) lit = vec3(0.90, 0.915, 0.94); else if (s == 5) lit = vec3(0.045, 0.043, 0.055); else if (s == 11) { lit = vec3(0.84, 0.83, 0.81); two = iB.rgb; } else if (s == 9) lit = vec3(0.022, 0.024, 0.032); else if (s == 10) lit = vec3(0.62, 0.63, 0.66); else if (s == 13) lit = vec3(0.62, 0.46, 0.27); else if (s == 14) lit = vec3(0.80, 0.81, 0.84); else if (s == 15) lit = fkTrim(); else if (s == 16) lit = vec3(0.24, 0.020, 0.045); else if (s == 17) lit = vec3(0.78, 0.86, 0.90); else if (s == 18) lit = vec3(0.110, 0.052, 0.026);
     else if (s == 6 || s == 8) { ${LEATHER.map((q, i) => `${i ? 'else ' : ''}if (l == ${i}) lit = ${srgb(q[0])};`).join(' ')} two = vec3(0.72, 0.62, 0.36); } else if (s == 7) { ${LEATHER.map((q, i) => `${i ? 'else ' : ''}if (l == ${i}) lit = ${srgb(q[1])};`).join(' ')} }
     own = fkShade(lit); }`;
-const PASS = ` { vec3 l, o, t; fkColours(l, o, t); vL = l; vO = o; v2 = t; vS = vec4(aA.x, aA.z / 255.0 * 2.0 - 1.0, position.y, iA.w); vF = vec4(mod(iK.x, 16.0), fkU > 0.4 ? 0.0 : floor(iK.x / 128.0), iH.w, transformed.y); vT = aT; }`;
+const PASS = ` { vec3 l, o, t; fkColours(l, o, t); vL = l; vO = o; v2 = t; vS = vec4(aA.x, aA.z / 255.0 * 2.0 - 1.0, position.y, aA.x > 19.5 ? floor(iK.x / 8192.0) : mod(iA.w, 32.0)); vF = vec4(mod(iK.x, 16.0), fkU > 0.4 ? 0.0 : mod(floor(iK.x / 128.0), 4.0), iH.w, transformed.y); vT = aT; vFkG = fkGone(false, false); }`;
+// (which dots are his: by a noise in which one sees no pattern, another one sixty times a second, or he would seem to walk behind a net. That of his shadow stays as it is)
+const SOME = (still) => `#include <clipping_planes_fragment>
+  if (vFkG < 1.5) { float n_ = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy)${still ? '' : ' + 5.588238 * mod(floor(fkW * 60.0), 64.0)'}, vec2(0.06711056, 0.00583715)))); if (vFkG < 0.0 ? n_ < -vFkG : n_ >= vFkG) discard; }`;
+const some = (s, still = false) => { s.uniforms.fkW = TICK; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFkG; uniform float fkW;').replace('#include <clipping_planes_fragment>', SOME(still)); };
 const DECL = `\nvarying vec3 vColor; varying vec3 vL, vO, v2; varying vec4 vS, vF, vT;`;
 // ---- what a dot of them looks like
 const LOOKS = `
@@ -180,7 +207,24 @@ const LOOKS = `
     else if (id < 6.5) k = 0.9 * EDG(abs(fract(p.y / 0.062) - 0.5) * 0.062, 0.0125);
     else { vec2 g = p / 0.050; g.x += 0.5 * mod(floor(g.y), 2.0); k = 0.85 * EDG(length(fract(g) - 0.5) * 0.050, 0.0080); }
     return k * (1.0 - smoothstep(0.016, 0.05, e) * 0.7); }
-  vec3 fkMark = vec3(0.0), fkMore = vec3(0.0); float fkHair = 0.0;`;
+  vec3 fkMark = vec3(0.0), fkMore = vec3(0.0); float fkHair = 0.0, fkVeil = 1.0;
+  float fkDot(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float fkWool(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fkDot(i), fkDot(i + vec2(1.0, 0.0)), f.x), mix(fkDot(i + vec2(0.0, 1.0)), fkDot(i + vec2(1.0)), f.x), f.y); }
+  float fkLine(float d, float w, float e) { return clamp((w - d) / e + 0.5, 0.0, 1.0) * min(1.0, 2.0 * w / e); }
+  // snow on the roof of an umbrella: a cap round the middle that has begun to slide, on one side further than on the other, and single flakes below it. p, v: where, 1 is the edge; a: round it, 0..8
+  float fkSnow(vec2 p, float v, float a, float much, out float under) {
+    float i = floor(a * 2.0), f = fract(a * 2.0), s = floor(vF.z * 61.0 + 0.5);        // (s: his own number, the same at every dot)
+    f = f * f * (3.0 - 2.0 * f); float c = much * (0.10 + 0.19 * mix(fkDot(vec2(mod(i, 16.0), s)), fkDot(vec2(mod(i + 1.0, 16.0), s)), f)) + 0.09 * (fkWool(p * 13.0 + s) - 0.5) + 0.05 * (fkWool(p * 31.0 + s) - 0.5), w = fwidth(v) * 0.7 + 0.004;
+    under = (1.0 - smoothstep(c, c + 0.05, v)); vec2 g = p * 15.0 + s, n = floor(g); float h = fkDot(n), r = 0.10 + 0.24 * h * h, e = length(fwidth(g)) * 0.6 + 0.01, many = much * (0.17 - 0.10 * v); vec2 d = fract(g) - 0.5 - (vec2(fkDot(n + 5.0), fkDot(n + 9.0)) - 0.5) * 0.5;
+    return max(1.0 - smoothstep(c - w, c + w, v), mix((1.0 - smoothstep(r - e, r + e, length(d))) * step(fkDot(n + 13.0), many), many * 0.14, smoothstep(0.4, 1.0, e))) * step(0.5, much); }
+  // the roof of an umbrella, vT.z round it (eight pieces), vT.w from its middle to its edge: the seam or the rib between two pieces, the hem, and what lies on it.
+  // Of a clear one fkVeil says how much one sees of it: next to nothing where one looks straight through, more where it stands on edge
+  void fkRoof(bool film, float facing, inout vec3 own, inout vec3 lit) {
+    float v = vT.w, a = vT.z * 8.0, d = abs(fract(a + 0.5) - 0.5) * 0.40 * v, e = fwidth(d) + 1e-5, ev = fwidth(v) * 0.5 + 1e-5, rib = fkLine(d, film ? 0.0030 : 0.0022, e), hem = fkLine(abs(v - 0.975) * 0.5, film ? 0.0040 : 0.0026, ev), t = a * 0.785398, under = 0.0; vec2 p = vec2(cos(t), sin(t)) * v; bool above = gl_FrontFacing;
+    float snow = above || film ? fkSnow(p, v, a, vS.w, under) : 0.0;
+    if (film) { fkVeil = 0.13 + 0.30 * pow(1.0 - facing, 2.0) + 0.05 * v; float k = max(rib * 0.85, hem * 0.75); fkVeil = max(mix(fkVeil, 1.0, k), snow * 0.96); own = mix(own, vec3(0.62, 0.68, 0.76), k); lit = mix(lit, vec3(0.92, 0.95, 1.0), k); }
+    else { float k = above ? max(max(rib * 0.34, hem * 0.26), under * step(0.5, vS.w) * 0.22) : 0.0; own *= 1.0 - k; lit *= 1.0 - k; float b = fkLine(abs(v - 0.915) * 0.5, 0.0045, ev); own = mix(own, v2 * 0.72, b); lit = mix(lit, v2, b); if (!above) { own = mix(own, vec3(0.30, 0.31, 0.35), rib); } }
+    own = mix(own, vec3(0.60, 0.67, 0.83) * (above ? 1.0 : 0.80), snow); lit = mix(lit, vec3(0.93, 0.95, 1.0), snow); }`;
 // how far a dot faces the light, before the edge between the tones is drawn
 const BIAS = ` { int s_ = int(vS.x + 0.5); d_ += vS.y * (vS.y < 0.0 ? 1.6 : 0.5); vec2 dx_ = dFdx(vT.xy), dy_ = dFdy(vT.xy);
     if (s_ == 3) { float z_ = abs(fract(vT.x * 1.5 + vT.w * 7.0) - 0.5) * 2.0, h_ = vT.z + 0.055 * (z_ - 0.5) + 0.03 * sin(vT.w * 40.0), t_ = fwidth(h_) + 0.004; fkHair = smoothstep(0.690 - t_, 0.690 + t_, h_) * (1.0 - smoothstep(0.740 - t_, 0.740 + t_, h_ - 0.02 * z_)) * step(0.02, vT.x); d_ += 0.10 * (z_ - 0.5); }
@@ -198,14 +242,19 @@ const COLOUR = ` { int s_ = int(vS.x + 0.5); own_ = vO; lit_ = vL;
         float n = 1.0 - smoothstep(0.0009, 0.0021, length((f - vec2(0.0022, 0.0395)) * vec2(0.42, 1.0))); own_ = mix(own_, own_ * 0.62, n * 0.8); lit_ = mix(lit_, own_, n * 0.9); float b = exp(-dot(vec2(abs(f.x) - 0.041, f.y - 0.052) * vec2(1.0, 1.5), vec2(abs(f.x) - 0.041, f.y - 0.052) * vec2(1.0, 1.5)) / 0.00022); lit_ = mix(lit_, lit_ * vec3(1.0, 0.86, 0.84), 0.55 * b); own_ = mix(own_, own_ * vec3(1.0, 0.88, 0.88), 0.5 * b); }
     } else if (s_ == 3) { vec3 h_ = mix(vL, vec3(dot(vL, vec3(0.3, 0.55, 0.15))) * vec3(0.96, 1.0, 1.10), 0.30), g = mix(h_, vec3(0.80, 0.86, 1.0), 0.06) * 1.35 + 0.010; lit_ = mix(h_ * 1.12, g, fkHair); own_ = mix(vO, h_ * 1.02 + 0.006, fkHair * 0.7); }
     else { float gold = 0.0; if (vS.w > 0.5 && s_ == (vS.w > 9.5 ? 2 : 1)) { float k = fkPrint(mod(floor(vS.w + 0.5), 10.0), vT.zw * 2.0, gold); vec3 c2 = v2; lit_ = mix(lit_, c2, k); own_ = mix(own_, c2 * 0.62, k); lit_ = mix(lit_, vec3(0.86, 0.58, 0.18), gold); own_ = mix(own_, vec3(0.50, 0.34, 0.16), gold); }
-      own_ = mix(own_, v2 * vec3(0.62, 0.65, 0.72), fkMark.b); lit_ = mix(lit_, v2, fkMark.b); vec3 ln = own_ * 0.42; lit_ = mix(lit_, ln, fkMark.g * 0.82); own_ = mix(own_, ln, fkMark.g * 0.8); own_ *= 1.0 - 0.13 * fkMark.r; }
+      own_ = mix(own_, v2 * vec3(0.62, 0.65, 0.72), fkMark.b); lit_ = mix(lit_, v2, fkMark.b); vec3 ln = own_ * 0.42; lit_ = mix(lit_, ln, fkMark.g * 0.82); own_ = mix(own_, ln, fkMark.g * 0.8); own_ *= 1.0 - 0.13 * fkMark.r;
+      if (s_ == 20 || s_ == 22) { fkRoof(s_ == 22, abs(dot(n_, normalize(vViewPosition))), own_, lit_);
+        #ifndef FK_FILM      // (in a picture of it in water every other dot is enough)
+          if (s_ == 22 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > fkVeil + 0.25) discard;
+        #endif
+      } }
     // at night dark hair and cloth go navy and not black, and all skins come nearer to each other
     float dim_ = 1.0 - smoothstep(0.10, 0.45, dot(all_, vec3(0.3, 0.55, 0.15))); if (dim_ > 0.0) { if (s_ == 0 || s_ == 12) { vec3 k_ = vO; own_ += (vec3(0.70, 0.38, 0.33) - k_) * 0.70 * dim_ * clamp(own_ / k_, 0.0, 1.0); k_ = vL; lit_ += (vec3(0.95, 0.70, 0.58) - k_) * 0.65 * dim_ * clamp(lit_ / k_, 0.0, 1.0); }
       else { float k_ = dim_ * (s_ == 3 ? 1.0 : 0.6); own_ += k_ * vec3(0.042, 0.048, 0.052) * (1.0 - smoothstep(0.0, 0.16, own_)); lit_ += k_ * vec3(0.050, 0.058, 0.064) * (1.0 - smoothstep(0.0, 0.20, lit_)); } }
     // by day a black suit in the shade is a deep blue in which its folds can still be seen, and black hair not a hole
     if (s_ != 0 && s_ != 12) { float k_ = (1.0 - dim_) * (s_ == 3 ? 0.55 : 1.0); own_ += k_ * vec3(0.025, 0.029, 0.043) * (1.0 - smoothstep(0.0, 0.13, own_)); lit_ += k_ * vec3(0.014, 0.016, 0.022) * (1.0 - smoothstep(0.0, 0.13, lit_)); }
     // what is in the shade is a little lighter toward the sky, and darker near the ground
-    own_ *= 0.90 + 0.16 * smoothstep(0.1, 1.45, vS.z);
+    own_ *= s_ > 19 ? 1.06 : 0.90 + 0.16 * smoothstep(0.1, 1.45, vS.z);
     // whoever stands in the shade of a house or a tree has no edge of sun on him, only the sky's quiet light from above
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
       { DirectionalLightShadow q_ = directionalLightShadows[0]; float sun_ = getShadow(directionalShadowMap[0], q_.shadowMapSize, q_.shadowIntensity, q_.shadowBias, q_.shadowRadius, vDirectionalShadowCoord[0]), up_ = dot(n_, vec3(-0.42, 0.70, 0.578)) + (d_ - dot(n_, l_)) * 0.6, e_ = fwidth(up_) * 0.8 + 0.004;
@@ -231,10 +280,13 @@ const SELF = 1.5, SHADE = `#include <shadowmap_vertex>
   #endif`;
 
 const quiet = (s) => { s.vertexShader = s.vertexShader.replace('attribute vec3 aLit; attribute vec2 aSway;', 'const vec3 aLit = vec3(1.0); const vec2 aSway = vec2(0.0);').replace('attribute vec2 aSway;', 'const vec2 aSway = vec2(0.0);'); };
-const wrap = (m, more = '') => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); s.uniforms.skT = NOW; quiet(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', SHADE); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', more + '#include <opaque_fragment>'); }; return m; };
+const wrap = (m, more = '') => { if (m.userData.folk) return m; m.userData.folk = true; m.vertexColors = false; const old = m.onBeforeCompile; m.onBeforeCompile = function (s, r) { old.call(this, s, r); s.uniforms.skT = NOW; quiet(s); some(s); s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', SHADE); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', more + '#include <opaque_fragment>'); }; return m; };
 export const paint = (R) => once('folk paint ' + R.size, () => {
   const u = { fkT: { value: R.tex }, fkP: BENDS, fkS: { value: sheet() }, fkC: { value: new THREE.Vector3(...R.P[4]).add(new THREE.Vector3(0, 0.095, -0.012).multiplyScalar(R.S.head)) } }, key = ' folk ' + R.size, skin = wrap(SKIN(key, { program: ' folk', uniforms: u, head: VERT + COLOURS + DECL, normal: NORMAL, begin: PLACE, vertex: ' vColor = iH.rgb;' + PASS, decl: DECL + '\nuniform float skT;' + LOOKS, front: 0.42, bias: BIAS, colour: COLOUR }), 'outgoingLight += fkMore;\n');
-  const edge = wrap(EDGE(key, { program: ' folk', uniforms: { fkT: u.fkT, fkP: BENDS, fkC: u.fkC }, head: VERT + COLOURS + '\nvarying vec3 vColor;', normal: NORMAL + ' objectNormal *= aA.w / 100.0;', begin: PLACE, vertex: ' { vec3 l, o, t; fkColours(l, o, t); int s = int(aA.x + 0.5); vColor = s == 0 || s == 12 ? o * vec3(0.34, 0.26, 0.28) : o * 0.22 + vec3(0.006, 0.005, 0.009); }' })); { const f = edge.onBeforeCompile; edge.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vColor;'); }; }
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { s.uniforms.skT = NOW; s.uniforms.fkT = u.fkT; s.uniforms.fkP = BENDS; s.uniforms.fkC = u.fkC; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT;' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n fkPose();' + PLACE); }; depth.customProgramCacheKey = () => 'folk depth';
-  return { skin, edge, depth };
+  const edge = wrap(EDGE(key, { program: ' folk', uniforms: { fkT: u.fkT, fkP: BENDS, fkC: u.fkC, fkN: SCREEN }, head: VERT + COLOURS + '\nvarying vec3 vColor; uniform float fkN;', normal: NORMAL + ' objectNormal *= aA.w / 100.0;', begin: PLACE + COMES(R.size), vertex: ' { vec3 l, o, t; fkColours(l, o, t); int s = int(aA.x + 0.5); vColor = s == 0 || s == 12 ? o * vec3(0.34, 0.26, 0.28) : o * 0.22 + vec3(0.006, 0.005, 0.009); vFkG = fkGone(true, false); }' })); { const f = edge.onBeforeCompile; edge.onBeforeCompile = function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vColor;'); }; }
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { s.uniforms.skT = NOW; s.uniforms.fkT = u.fkT; s.uniforms.fkP = BENDS; s.uniforms.fkC = u.fkC; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float skT;' + VERT).replace('#include <begin_vertex>', '#include <begin_vertex>\n fkPose(); vFkG = fkGone(false, true);' + PLACE); some(s, true); }; depth.customProgramCacheKey = () => 'folk depth';
+  const film = wrap(SKIN(key + ' film', { program: ' folk film', uniforms: u, head: VERT + COLOURS + DECL, normal: NORMAL, begin: PLACE, vertex: ' vColor = iH.rgb;' + PASS, decl: '\n#define FK_FILM' + DECL + '\nuniform float skT;' + LOOKS, front: 0.42, bias: BIAS, colour: COLOUR }), 'outgoingLight += fkMore; diffuseColor.a = fkVeil;\n');
+  // (both of its sides are drawn at once: they are never seen one behind the other but near the edge)
+  film.transparent = true; film.depthWrite = false; film.forceSinglePass = true;
+  return { skin, edge, depth, film };
 });
