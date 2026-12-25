@@ -3,7 +3,7 @@
 //
 //   const wet = held({ value: 1 }); put(damp(lay(ROAD, { ... }), wet)); reflects(W, [what is seen in it], b0, b1)      (engine/mirror.js)
 //   inTheWet(W, [what is seen in it], b0, b1)      the same, but only from when the place itself has begun to come in (else what hangs in the wet of two places
-//                                                  that follow each other is drawn at once, though one of them is not to be seen yet)
+//                                                  that follow each other is drawn at once, though one of them is not to be seen yet); { y: how high the road lies, wet: nothing is drawn once it is dry }
 //   damp(material, wet, { mirror: false })         wet ground on another height than the one that has the mirror: it shows the sky only
 //   const st = new Strokes(W, n, y), f = st.next(); f(x, y, z, width, colour, power)      what a lamp draws on such a road by night: a long stroke toward whoever looks. y (of the first): how
 //                                                  high the road lies. Hundreds of them are one draw; call f again whenever the lamp moves
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { skyUniforms, SKY_GLSL } from '../engine/skies.js';
 import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
 
-export function inTheWet(W, list, b0, b1) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1); W.each(() => { now.length = 0; if (!away()) now.push(...list); }); }
+export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1, y); W.each(() => { now.length = 0; if ((!wet || wet.value > 0.01) && !away()) now.push(...list); }); }
 
 export function damp(m, wet, { mirror = true } = {}) {
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });

@@ -8,6 +8,7 @@
 //     name   a white plate over the arm with the crossing's name on it
 //   graniteKerb(far)  6 m of a low granite wall with a rail of steel tubes      whiteRail(far)  4 m of white pipe on posts      both along z; far: a lighter
 //                     one for the other side of a wide road
+//   walkLight(go)  only for those on foot, on a post of its own, red above (go 0), green below (1); looks toward +z
 //   lampPost()     tall and dark, two small heads that reach out toward +z    bicycle(colour)  looks toward +z    cone()
 //   busStop(words) a round head and the times under it, on a foot; looks toward +z and -z
 //   strolls(W, x, z, turn, walks)     may somebody stand here, or walk up and down here, without ever coming between the line and whoever looks?
@@ -37,6 +38,7 @@ export const stoplight = ({ arm = 9, go = 2, walk = [], pole = 0x9a9c97, name = 
   o.add(craft(k.geo(0))); return o;
 });
 const flat2 = () => once('small lens', () => new THREE.PlaneGeometry(0.74, 0.74));
+export const walkLight = (go) => once('light for those on foot ' + go, () => { const o = new THREE.Group(), k = new Kit(3), c = 0x9a9c97; k.add(stem(0.11, 0.14, 6.7), c, METAL, 0, 3.35, 0); k.add(stem(0.2, 0.24, 0.8), c, METAL, 0, 0.4, 0); k.add(flat(0.12, 0.12, 0.4), c, METAL, 0, 5.9, 0.2); k.add(box(0.94, 1.78, 0.42, 0.06), CASE, METAL, 0, 5.5, 0.42); for (const [dy, g] of [[0.43, 0], [-0.43, 1]]) { if (g === go) o.add(mesh(flat2(), glass(g), 0, 5.5 + dy, 0.642, false)); else k.add(flat2(), 0x161b1b, METAL, 0, 5.5 + dy, 0.642); k.add(flat(0.86, 0.05, 0.42), HOOD, METAL, 0, 5.5 + dy + 0.41, 0.83); } o.add(craft(k.geo(0))); o.name = 'light for those on foot'; return o; });
 
 // (pipes without ends, and the round heads of posts: rails stand by the hundred)
 const pipe = (r, l, n) => once(`open pipe ${r},${l},${n}`, () => new THREE.CylinderGeometry(r, r, l, n, 1, true)), lying = (r, l, n) => once(`lying pipe ${r},${l},${n}`, () => new THREE.CylinderGeometry(r, r, l, n, 1, true).rotateX(PI / 2)), head = (r) => once('head of a post ' + r, () => new THREE.SphereGeometry(r, 8, 2, 0, PI * 2, 0, PI / 2));
