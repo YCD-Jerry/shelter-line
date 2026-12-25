@@ -26,6 +26,8 @@ const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the f
 // rush: how soon it hurries out to the horizon, 5 (late) ... 2 (at once); 2.5 where the place before is a small room and beyond its wall there would be nothing for a moment
 // light: how much of the front's run the light needs to go over (1); 0.5 from a bright room into the night, or for a moment the night stands there in full sun
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
+// inward: true: the front comes the other way, from the sky line toward the camera. The new place shows its hills and its far ground first and
+// the old one stays whole under the line until the end, so no half beat of the change has a bare field in it. For two places in the open
 
 export class World {
   // places: places.js PLACES. low: a weak device
@@ -43,7 +45,7 @@ export class World {
       vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float h; uniform vec3 top, low; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, h)), 1.0); }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
-    this.fronts = places.slice(1).map(q => { const p = posAt(q.from); return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, pNew: new THREE.Plane(new THREE.Vector3(-FX, 0, -FZ), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9) }; });
+    this.fronts = places.slice(1).map(q => { const p = posAt(q.from), w = q.inward ? -1 : 1; return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, way: w, pNew: new THREE.Plane(new THREE.Vector3(-FX * w, 0, -FZ * w), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX * w, 0, FZ * w), 1e9) }; });
     this.look = { exposure: 1, fogCol: scene.background }; this.keys(); this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
   }
 
@@ -171,17 +173,22 @@ export class World {
       const g = new THREE.Group(); g.name = 'uncut'; o.parent.add(g); g.add(o); return { o, g, pNew, pOld, lo, hi }; });
   }
   // a front at this beat: [how much of its run is done, how far along (FX, FZ) it stands]. (At the end it runs out to the horizon: far land must not pop)
-  reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-(F.q.back ?? BACK), OUT, smooth(t)) + haste(F.q, t)]; }
+  reach(F, beat) {
+    const t = (beat - F.q.from + F.B) / (F.B + F.A), back = F.q.back ?? BACK;
+    if (F.way < 0) return [t, t <= 0 ? 1e9 : t >= 1 ? -1e9 : F.s0 + lerp(OUT, -back, smooth(t)) + haste(F.q, 1 - t)];
+    return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-back, OUT, smooth(t)) + haste(F.q, t)];
+  }
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
       const [t, f] = this.reach(F, beat);
-      F.pNew.constant = f; F.pOld.constant = -f; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
+      F.pNew.constant = f * F.way; F.pOld.constant = -f * F.way; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
-    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = s + hi <= pNew.constant && s + lo >= -pOld.constant; }
+    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
-    return { dx: FX, dz: FZ, s0: now.F.s0 - (now.F.q.back ?? BACK) + haste(now.F.q, now.t), run: (now.F.q.back ?? BACK) + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    const w = now.F.way, back = now.F.q.back ?? BACK, s0 = w < 0 ? -now.F.s0 - OUT - haste(now.F.q, 1 - now.t) : now.F.s0 - back + haste(now.F.q, now.t);
+    return { dx: FX * w, dz: FZ * w, s0, run: back + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
   // ---------------------------------------------------------------- light
