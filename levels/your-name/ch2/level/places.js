@@ -23,7 +23,7 @@ import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate, LOWSUN } from './gate.js';
 import { lesson, AFTER } from './lesson.js';
-import { climb, maples, MAPLES, cedars, CEDARS } from './climb.js';
+import { maples, MAPLES, cedars, CEDARS, leaf, LEAF } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -110,7 +110,7 @@ export const PLACES = [
   place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
   place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1 }),
-  place('leaf', T.LEAF, [[T.LEAF, ...light.morning]], (W) => climb(W, T.LEAF, T.RIM + 1.9), { early: 1 }),
+  place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1 }),
   place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
@@ -133,7 +133,7 @@ export const PLACES = [
   // (past the steps of her own house: somebody has lit the lamp)
   place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
   place('nightt', T.NIGHTT, [[T.NIGHTT, ...KEYAKILIGHT]], (W) => keyakizaka(W, T.NIGHTT, T.NIGHTI + 2), { early: 1, soil: true }),
-  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1, soil: true }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, soil: true }),
   place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
