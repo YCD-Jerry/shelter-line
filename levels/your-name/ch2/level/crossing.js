@@ -14,7 +14,7 @@ export const CITYHOURS = ticks(T.CITY + 1, 47.5, { hours: RINGHOURS.map(seen) })
 export function* crossing(W) {
   const B = yield* signals(W, T.CITY, T.BACK + 2, { ride: 1 });
   // he stands at the left edge of the picture, as far as he can be seen: his back, his head laid back
-  const he = taki({ pose: 'up' }), [l, , z] = ringView(0).p; he.scale.setScalar(LIFE); he.position.set(l + 1.9, 0, z + 6.3); he.traverse((m) => { m.frustumCulled = false; }); B.set.add(he);
+  const he = taki({ pose: 'up' }), [l, , z] = ringView(0).p; he.scale.setScalar(LIFE); he.position.set(l + 1.9, 1.0, z + 6.3); he.traverse((m) => { m.frustumCulled = false; }); B.set.add(he);
   W.rush((b) => 300 * CITYHOURS.k(b));
   return B;
 }
