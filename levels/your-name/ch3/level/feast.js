@@ -9,7 +9,6 @@ import { makeLanternPole } from 'models/market.js';
 import { midline, corners, sheet, grass, wave, rng, smooth, clamp, lerp, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { leafy, NIGHT } from 'places/canopy.js';
-import { stretch } from 'places/stretch.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
@@ -65,8 +64,8 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
 
   // ---- a tap: a lantern on its pole by the corner lights up. These burn oil: they do not go out with the rest
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
-  const flare = stretch(W, b0, b1, { colour: 0xffb070, power: 0.85, half: 0.78 }); corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), away = (p) => Math.min(...POSTS.map(t => Math.hypot(t[0] - p.x, t[1] - p.z))), spot = [2.6, 2.9, 2.3, 3.2, 2.0].map(d => q.ahead(d)).find(p => away(p) > 0.55), a = spot && W.group([[l, 0, 0, i]], 0, 0, 0, { spot, room: 0.8, reach: 0.5, maybe: true }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; let lm = null; if (a) { poles.push(a); W.add(g, a.x, a.z, { y: 2.4 }); lm = W.lamp(a.x, a.z, { colour: 0xff9a4c, reach: 7 }); }
-    W.onTap(q.beat, () => { flare.go(q); air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); lm.light(0.35); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
+  corners(b0 + 0.2, b1).forEach((q, i) => { const e = q.ahead(2.6), l = makeLanternPole({ seed: i + 1 }), away = (p) => Math.min(...POSTS.map(t => Math.hypot(t[0] - p.x, t[1] - p.z))), spot = [2.6, 2.9, 2.3, 3.2, 2.0].map(d => q.ahead(d)).find(p => away(p) > 0.55), a = spot && W.group([[l, 0, 0, i]], 0, 0, 0, { spot, room: 0.8, reach: 0.5, maybe: true }), g = glow(0xff9a4c, 5, 0); g.material.opacity = 0; if (a) { poles.push(a); W.add(g, a.x, a.z, { y: 2.4 }); }
+    W.onTap(q.beat, () => { air.burst(e.x, 1.6, e.z, 14); if (a) { l.userData.react('tap', 1); tween(0.5, t => { g.material.opacity = 0.75 * ease.out(t); }); } }); }); yield;
 
   // ---- the gate at the end, people between the rows, the wood
   { const q = L.bank(b1 - 1.4, 0), t = makeTorii({ seed: 1, width: 8.0, height: 5.9 }); t.scale.setScalar(2.25); t.userData.hangs = 'on its posts'; W.add(t, q.x, q.z, { ry: q.ry }); }

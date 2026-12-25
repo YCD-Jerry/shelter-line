@@ -72,7 +72,7 @@ const RING_F = `varying vec2 vU; uniform vec3 col; uniform vec2 k;
   #include <clipping_planes_fragment>
   float d = length(vU) , w = 0.05 + 0.05 * k.x, a = exp(-pow(abs(d - k.x) / w, 2.0)) + 0.5 * exp(-pow(abs(d - k.x * 0.62) / w, 2.0)); gl_FragColor = vec4(col * a * k.y, a * k.y); }`;
 export function ring(W, x, z, { y = 0.05, R = 6, colour = 0xffffff, power = 0.9, secs = 1.3, name = 'ring' } = {}) {
-  const c = P.slice(1, -1).find(q => Math.abs(q.x - x) + Math.abs(q.z - z) < 0.01); if (c) { const lit = stretch(W, c.beat, c.beat + 1e-6, { colour, power: Math.min(0.85, power + 0.25), y }); return { go: () => lit.go(c) }; }
+  const c = P.slice(1, -1).find(q => Math.abs(q.x - x) + Math.abs(q.z - z) < 0.01); if (c) return stretch();      // (a corner of the way: nothing, see there)
   const u = held({ k: new THREE.Vector2(0, 0) }), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, blending: THREE.AdditiveBlending, uniforms: { col: { value: new THREE.Color(colour) }, k: { value: u.k } }, vertexShader: '#include <common>\n#include <clipping_planes_pars_vertex>\nvarying vec2 vU; void main() { vU = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: RING_F });
   const o = new THREE.Mesh(once('ringplane', () => new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2)), m); o.scale.setScalar(R); o.renderOrder = 4; o.name = name; o.visible = false; const st = held({ o }); W.add(o, x, z, { y });
   o.go = () => { o.visible = true; tween(secs, (t) => { u.k.set(0.08 + 0.84 * ease.out(t), power * (1 - t) * (1 - t)); if (t >= 1) o.visible = false; }); }; o.st = st; return o;
