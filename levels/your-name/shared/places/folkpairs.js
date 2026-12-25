@@ -6,7 +6,9 @@
 //   pairing(a, b, e, r, how, pose) how they go: { side, go, parts: [a's, b's] }.  e: 1 if b is on a's left, -1 on his right;  pose: what they do if they
 //                                  stand;  side: how far b is to a's left, in metres of their own;  go: their pace, metres a second (0: that of the slower one)
 //                                  parts: { move, hand (the one that is held, or both), per (how many metres a round of steps carries him) }
-//                                  how: talk, hand, lead (a child by the hand), back (a carries b on his back, a child or somebody old; e: at which shoulder b's face is)
+//                                  how: talk, hand, lead (a child by the hand), back (a carries b on his back, a child or somebody old; e: at which shoulder b's face is),
+//                                  share (one umbrella for both: a man holds it, a woman has his arm).  roofs: how many of this crowd have an umbrella, 0..1: then couples share one, and
+//                                  friends who talk go further apart, each with his own (part.roof: he has one in any case; 'share': he holds it for both)
 //   carry(a, b, { left, asleep, still })  the last of these: [what a does, what b does]
 //   BESIDE[kind]                   the ways of walking that suit one who listens
 import { WEAR } from './folkwear.js';
@@ -28,10 +30,11 @@ export function odd(a, b) {
 
 export const carry = (a, b, o) => onBack(size(a), size(b), { ...o, robe: robe(a) });
 
-export function pairing(a, b, e, r, how = null, pose = '') {
+export function pairing(a, b, e, r, how = null, pose = '', roofs = 0) {
   const A = SORT(a), slow = [a, b].some(w => robe(w) || SORT(w) === 'old'), on = e > 0 ? ['L', 'R'] : ['R', 'L'], couple = size(a) !== size(b) && grown(a) && grown(b) && A !== 'pupil' && A !== 'old';
   how ||= grown(a) !== grown(b) ? 'lead' : couple && r() < (A === 'work' ? 0.15 : 0.6) ? 'hand' : 'talk';
   if (how === 'back') { const o = { left: e, asleep: !grown(b) && !/^(sky|point|photo)$/.test(pose) && r() < 0.6, still: /^(sky|point|photo)$/.test(pose) ? 'sky' : !!pose }, [m, n] = carry(a, b, o); return { side: 0, go: grown(b) ? 0.50 : robe(a) ? 0.52 : 0.72, parts: [{ move: m, hand: 'both', by: 0, carries: o }, { move: n, hand: 'both', by: 0, rides: true, look: o.asleep ? 0 : 0.10, gaze: o.asleep ? 3 : 0 }] }; }
+  if (roofs && how === 'hand' && couple && r() < roofs) how = 'share';
   // in a yukata, or with old people, one takes short steps
   const base = (w) => pose || (robe(w) ? (size(w) === 'M' ? 'yukataM' : 'yukata') : /^old/.test(w) ? 'old' : slow && grown(w) ? 'yukataM' : 'walk');
   if (how === 'lead' || how === 'hand') {
@@ -39,7 +42,8 @@ export function pairing(a, b, e, r, how = null, pose = '') {
     const part = (w, i) => { const b = base(w), move = joined(b, held(w, i), on[i], b !== 'walk' ? 0 : grown(w) ? walk : slow ? 0.56 : 0.70); return { move, hand: on[i], per: b === 'walk' && how === 'hand' ? walk : 0 }; };
     return { side: e * SIDE[how], go: how === 'lead' ? (slow ? 0.50 : 0.80) : slow ? 0.56 : 0.93, parts: [part(a, 0), part(b, 1)] };
   }
-  const first = r() < 0.5 ? 0 : 1, talks = r() < 0.7, say = (w, i) => ({ move: pose || (talks && i === first && grown(w) ? joined(base(w), 'tell') : pick(r, BESIDE[kindOf(w)])) });
-  return { side: e * (0.66 + 0.10 * r()), go: 0, parts: [say(a, 0), say(b, 1)] };
+  if (how === 'share') { const part = (w, i) => { const b = base(w), m = size(w) === 'M', per = b === 'walk' ? 1.10 : 0; return { move: joined(b, m ? 'share' : 'link', on[i], per), hand: 'both', per, ...(m && { roof: 'share' }) }; }; return { side: e * SIDE.share, go: slow ? 0.54 : 0.88, parts: [part(a, 0), part(b, 1)] }; }
+  const first = r() < 0.5 ? 0 : 1, talks = r() < 0.7, own = roofs && grown(a) && grown(b) && r() < roofs, say = (w, i) => ({ move: pose || (talks && i === first && grown(w) ? joined(base(w), 'tell') : pick(r, BESIDE[kindOf(w)])), ...(own && { roof: true }) });
+  return { side: e * (own ? 1.10 : 0.66 + 0.10 * r()), go: 0, parts: [say(a, 0), say(b, 1)] };
 }
 export const alone = (who, pose) => pose && MOVES[pose] ? pose : BESIDE[kindOf(who)][0];

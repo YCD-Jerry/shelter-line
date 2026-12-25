@@ -8,5 +8,5 @@ const [V0, VF] = light.evening, DUSK = [{ ...V0, fog: FAR, film: { ...V0.film, z
 const [N0, NF] = light.hush, NIGHT = [{ ...N0, fog: FAR }, NF];
 export const PLACES = [{ id: 'lake', from: 0, keys: [[0, ...(LIGHT === 'night' ? NIGHT : DUSK)]], *build(W) {
   yield* town(W, 4, 26, { time: 'dusk', lake: 17, people: false });
-  W.root.traverse(o => { if (/track|way|inlay/.test(o.name)) console.log('named', o.name); });
+  W.root.traverse(o => { if (o.isMesh && /^ground track/.test(o.material.customProgramCacheKey())) o.visible = false; });      // (nobody walks here: the lane without the inlay under a line)
 } }];

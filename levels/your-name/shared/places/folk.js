@@ -23,6 +23,8 @@
 //           in one's own words: { who: 'casualF', with: { who: 'casualM' }, how: 'hand' }      (how: hand, talk, lead; back: he carries the other on his back,
 //           a child or somebody old, walking or standing, with pose 'sky' both look up; without it as it suits the two.  side: 1 the other one is on his left, -1 on
 //           his right; on his back: at which shoulder the face lies)
+//   umbrellas  0..1: how many of them have one up, in rain or snow (folkrain.js): black, navy, grey, many of clear plastic, now and then one with a colour; with `wear: 'winter'` a little snow lies on it.
+//           Couples share one, friends who talk have one each and go further apart; who carries somebody, has a child by the hand, runs or sits has none. A single one: `umbrella: false`, or one of HUES
 //   tired   0..1: how many of the grown-ups have a child on their back (without it as many as is usual there: at a festival one in twelve)
 //   own     { who, pose, hair, a, b, print, trim, tone, ph, with, how, side }: a single one told exactly; what isn't told is chosen
 //   up      { at: [176, 178], way: 0.97 }: between these two beats of the song they stop, one after the other, turn toward `way` (radians from +x to +z) and look
@@ -58,7 +60,8 @@ import { MIRROR } from '../engine/mirror.js';
 import { LIFE } from './size.js';
 import { KIT } from './folkbody.js';
 import { WEAR, SPECK, figure, speck } from './folkwear.js';
-import { MOVES, laden, onBack } from './folkrig.js';
+import { MOVES, laden, onBack, under } from './folkrig.js';
+import { CLEAR, shelter } from './folkrain.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { FADE, LAG, LANE, NOW, ROUND, SCREEN, TALL, TICK, behind, changing, clockAt, paint } from './folkpaint.js';
 import { secAt } from '../engine/path.js';
@@ -129,7 +132,11 @@ function kitsOf(p, r, has) {
 }
 // (a bag hangs from the right hip, a tote from the left shoulder: not where somebody holds that hand, or it is in his pocket)
 const NOT = { L: { tote: 'shoulder' }, R: { shoulder: 'tote', brief: '' }, both: { tote: '', shoulder: '', pack: '', brief: '' }, hip: { shoulder: 'pack' } }, busy = (p) => p.hand || (/ tell/.test(p.move) ? 'R' : /ockets$|^behind$|^back$/.test(p.move) ? 'hip' : '');
-export const moved = (p) => p.kits.includes(KIT.shoulder) ? laden(p.move, 'bag') : p.kits.includes(KIT.tote) ? laden(p.move, 'tote') : p.kits.includes(KIT.brief) && /^coat/.test(p.who) ? laden(p.move, 'coat') : p.move;          // (and his arm goes with it)
+export const moved = (p, m = p.roof ? under(p.move, p.roof.hold) : p.move) => p.kits.includes(KIT.shoulder) ? laden(m, 'bag') : p.kits.includes(KIT.tote) ? laden(m, 'tote') : p.kits.includes(KIT.brief) && /^coat/.test(p.who) ? laden(m, 'coat') : m;          // (and his arm goes with it)
+// (an umbrella is in the left hand: what hung from that shoulder hangs at his side)
+const roofed = (p) => { const K = new Set(p.kits); if (K.delete(KIT.tote) && !K.has(KIT.brief) && figure(p.who).kits.has(KIT.shoulder)) K.add(KIT.shoulder); K.add(KIT.umbrella); K.add((p.film = p.roof.hue === CLEAR) ? KIT.film : KIT.canopy); p.kits = [...K].sort((a, b) => a - b); };
+// (there is no room for it where he stands: he has none. Who held one over two goes on without the other)
+function fold(p) { if (p.roof.hold === 'share') part(p); p.roof = null; p.film = false; p.kits = p.kits.filter(k => k !== KIT.umbrella && k !== KIT.canopy && k !== KIT.film); }
 const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
 const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
@@ -140,22 +147,22 @@ function dress(p, r, seen = {}) {
   p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
   if (given && UNIFORM.test(p.who)) { if (/^summer/.test(p.who)) p.a = s[0]; if (o.b && o.trim === undefined) { p.trim = o.b; p.b = o.a; } }                   // (of a uniform one tells the cloth and the ribbon)
   const f = seen['face' + size] = (seen['face' + size] ?? floor(r() * 5)) + 1; p.face = old ? 10 : FACES[size][f % FACES[size].length]; p.skin = [0, 1, 0, 1, 1, 0, 2, 1, 0, 1, 2, 3][floor(r() * 12)]; if (size === 'K') p.skin = min(p.skin, 1);
-  p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; return p;
+  p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; p.size = size; return p;
 }
 const NAMES = ['iA', 'iB', 'iH', 'iK', 'iM'], SIZES = [16, 4, 4, 4, 4, 4], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 const place = (p, D, i) => { M4.compose(V1.set(p.x, p.y, p.z), Q4.setFromAxisAngle(UP, p.ry), V2.set(p.s * p.wide, p.s, p.s * p.wide)).toArray(D[0], i * 16); };
 function row(p, R, D, i, m = null) {
   const hair = 1 << p.cut, per = !m && p.per, way = (p.slot === undefined ? p.way ?? -1 : p.slot + (m ? 1 : 0)) + 1; m ||= R.move(moved(p)); place(p, D, i); D[1].set([...rgb(p.a), p.print], i * 4); D[2].set([...rgb(p.b), p.go], i * 4); D[3].set([...rgb(p.tone), p.ph], i * 4);
-  D[4].set([p.face + 16 * p.skin + 128 * p.gaze, p.leather, p.kits.reduce((s, k) => s + (1 << (k - 1)), hair), p.look + (p.by ? 3 - p.by : 0)], i * 4); D[5].set([m.row + 4096 * way, (m.n + (p.with ? 256 * (64 + Math.round(p.side * 50)) : 0)) * (m.back ? -1 : 1), m.far && p.go ? -1 / (per || m.far) : 1 / m.secs, p.trim], i * 4);
+  D[4].set([p.face + 16 * p.skin + 128 * p.gaze + (p.roof ? 512 * p.roof.hue + 8192 * p.roof.snow : 0), p.leather, p.kits.reduce((s, k) => s + (1 << (k - 1)), hair), p.look + (p.by ? 3 - p.by : 0)], i * 4); D[5].set([m.row + 4096 * way, (m.n + (p.with ? 256 * (64 + Math.round(p.side * 50)) : 0)) * (m.back ? -1 : 1), m.far && p.go ? -1 / (per || m.far) : 1 / m.secs, p.trim], i * 4);
 }
 // far off, and in the shadow he throws: one plain shape on a man's bones for everybody. a, b and what hangs from the waist
 const HANGS = { officeF: 'a', summerF: 'a', schoolF: 'b', summerSchoolF: 'b', teacher: 'b', kidF: 'b', coatF: 'a', coatM: 'a', yukataF: 'a', yukataM: 'a', kidYukata: 'a', waiterM: 'b', waiterF: 'b', cook: 'a' }, ABOVE = { summerF: 'b' }, BELOW = { officeM: 'a' };
 const less = (who) => Math.round((1 - TALL[WEAR[who].size] / TALL.M) * 100), astride = (a, b, go, sky = false) => onBack('M', 'M', { still: sky ? 'sky' : !go, u: (1 - less(a.who) / 100) / (1 - less(b.who) / 100) });
-const PLAIN = (p) => p.bears ? astride(p, p.bears, p.go)[0] : p.rides ? astride(p.rides, p, p.go)[1] : p.go ? (/yukata/i.test(p.who) ? 'yukataM' : /^old/.test(p.who) ? 'old' : p.hurry ? 'jog' : p.ph < 0.5 ? 'walk' : 'brisk') : MOVES[p.move].sit !== undefined ? 'sit' : /^strap/.test(p.move) ? 'strap' : /^photo/.test(p.move) ? p.move : /^(phone|calling|read)/.test(p.move) ? 'phone' : p.ph < 0.6 ? 'stand' : 'easy';
+const PLAIN = (p) => p.roof ? (p.roof.hold === 'share' ? p.move : under(plainly(p), p.roof.hold)) : plainly(p), plainly = (p) => p.bears ? astride(p, p.bears, p.go)[0] : p.rides ? astride(p.rides, p, p.go)[1] : p.go ? (/yukata/i.test(p.who) ? 'yukataM' : /^old/.test(p.who) ? 'old' : p.hurry ? 'jog' : p.ph < 0.5 ? 'walk' : 'brisk') : MOVES[p.move].sit !== undefined ? 'sit' : /^strap/.test(p.move) ? 'strap' : /^photo/.test(p.move) ? p.move : /^(phone|calling|read)/.test(p.move) ? 'phone' : p.ph < 0.6 ? 'stand' : 'easy';
 function speckRow(p, R, D, i) {
   const robe = /yukata/i.test(p.who), coat = /^(coat|waiter|cook)/.test(p.who), hang = HANGS[p.who], on = (...L) => L.reduce((s, k) => s + (1 << (SPECK[k] - 1)), 0), k = less(p.who), m = R.move(PLAIN(p));
   row(p, R, D, i, m); D[4][i * 4 + 1] = 8 * k; if (p.go) D[5][i * 4 + 2] /= 1 - k / 100; D[1].set([...rgb(p[ABOVE[p.who] || 'a']), 0], i * 4); D[2].set([...rgb(p.who === 'coatF' ? 0x34333c : p[BELOW[p.who] || 'b']), p.go], i * 4); D[5][i * 4 + 3] = hang ? max(1, p[hang]) : 1;
-  D[4][i * 4 + 2] = (robe ? on('robe') : !hang ? on('trousers') : coat ? on('trousers', 'skirt') : on('bare', 'skirt')) + (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? on('long') : 0) + (p.kits.includes(KIT.phone) ? on('phone') : 0);
+  D[4][i * 4 + 2] = (robe ? on('robe') : !hang ? on('trousers') : coat ? on('trousers', 'skirt') : on('bare', 'skirt')) + (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? on('long') : 0) + (p.kits.includes(KIT.phone) ? on('phone') : 0) + (p.roof ? on(p.film ? 'film' : 'umbrella') : 0);
 }
 
 // ---------------------------------------------------------------- their meshes
@@ -164,7 +171,7 @@ function speckRow(p, R, D, i) {
 // (folkpaint.js: FADE), and he does not go to and fro (rank). A mesh can throw the shadow of
 // a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
 //   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
-const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, SWEEP = 4, SHAPE = [0, 1, 1, 2, 3], DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
 const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
   onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall), over = (least, l) => q * (u.now <= l ? KEEP : 1) >= least; was = g.drawRange; u.now = over(NEAR, 0) && !DOTS.low ? 0 : over(LINED, 1) ? 1 : over(MIDDLE, 2) ? 2 : 3; g.drawRange = u.line && u.now > 1 ? NONE : range(u.lods[[0, 1, 1, 2][u.now]]); }
@@ -176,7 +183,7 @@ const DYN = THREE.DynamicDrawUsage, fields = (n) => SIZES.map(k => new Float32Ar
 const shape = (F, index, line, [from, count], A) => { const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); if (line) g.setAttribute('normal', F.line); g.setIndex(index); g.setDrawRange(from, count); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.15); NAMES.forEach((k, i) => g.setAttribute(k, A[i + 1])); return g; };
 const mesh = (g, mat, A, n, name, { depth = null, shadow = false, ball = null } = {}) => { const o = new Folk(g, mat, 0); o.instanceMatrix = A[0]; o.count = n; o.name = name; o.castShadow = shadow; if (depth) o.customDepthMaterial = depth; if (ball) o.boundingSphere = ball; return o; };
 // the ball round some of them, wherever they walk
-const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w = p.go ? ((p.long ?? LANE.L) / 2 + LANE.R * 2) * p.s + 2 : 0.6 * p.s; b.expandByPoint(V1.set(p.x - w, p.y, p.z - w)); b.expandByPoint(V1.set(p.x + w, p.y + (p.rides ? p.rides.tall * 1.2 : p.tall * 1.15), p.z + w)); } return b.getBoundingSphere(new THREE.Sphere()); };
+const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w = p.go ? ((p.long ?? LANE.L) / 2 + LANE.R * 2) * p.s + 2 : (p.roof ? 1 : 0.6) * p.s; b.expandByPoint(V1.set(p.x - w, p.y, p.z - w)); b.expandByPoint(V1.set(p.x + w, p.y + (p.rides ? p.rides.tall * 1.2 : p.tall * 1.15), p.z + w)); } return b.getBoundingSphere(new THREE.Sphere()); };
 
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 export const STAGES = new WeakMap(); const REACH = 34;                 // (shadows are drawn so far round the line)
@@ -186,19 +193,19 @@ function stage(W) {
 // the first time, when the whole level stands: each is given a way that is free (folklanes.js)
 function start(S) {
   for (const C of S.crowds) { readBack(C); for (const q of C.P) if (q.rides) q.gone = q.rides.gone ||= q.gone; }
-  const ways = lanes(S, { stay, part, more: S.crowds.reduce((n, C) => n + (C.up?.at ? 2 * C.P.length : 0), 0) }); for (const C of S.crowds) for (const q of C.P) if (q.rides) for (const k of ['x', 'y', 'z', 'ry', 'go', 'ph', 'way', 'long']) q[k] = q.rides[k];
+  const ways = lanes(S, { stay, part, fold, more: S.crowds.reduce((n, C) => n + (C.up?.at ? 2 * C.P.length : 0), 0) }); for (const C of S.crowds) for (const q of C.P) if (q.rides) for (const k of ['x', 'y', 'z', 'ry', 'go', 'ph', 'way', 'long']) q[k] = q.rides[k];
   const still = S.crowds.flatMap(C => C.P.filter(p => !p.gone && !p.go).map(p => [p.x + C.all[0].position.x, p.z + C.all[0].position.z, 0]));
   for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { still, STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
   // Where a place keeps the view of its camera free (W.lens: [{ from, to, out(x, z, beat) }], chapter 4's last street), nobody comes before it: neither he nor those with him are there
   for (const { from, to, out } of S.W.lens || []) for (const C of S.crowds) { const o = C.all[0].position, sees = (p) => { if (!p.go) return out(p.x + o.x, p.z + o.z); for (let b = from; b <= to; b += 0.5) { where(p, clockAt(S.W, b), at); if (out(at.x + o.x, at.z + o.z, b)) return true; } return false; };
     for (const p of C.P) if (!p.gone && !p.rides && sees(p)) for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
-  for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
+  for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet, G.film]) if (q) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // one who has no way to go stands about, with what he has in his hands
 function stay(p) { if (p.bears) { [p.move, p.bears.move] = carry(p.who, p.bears.who, { ...p.carries, still: true }); p.go = 0; p.way = undefined; return; } p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag' && !(has('shoulder') && /ockets$|^back$/.test(m))); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') && !p.late ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
 // two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone; so is a child)
 function part(p) {
-  for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (child(q.who)) q.gone = true; if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
+  for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (child(q.who)) q.gone = true; if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } if (q.roof?.hold === 'share') q.roof.hold = 'A'; q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
 }
 const at = { x: 0, y: 0, z: 0 }, LIST = [], RANK = [];
 // the level of each on the LIST: the biggest get the finest, as many of each as there is room for (S.most: in full, with a line, in the middle altogether, plain). Whoever is drawn so finely
@@ -222,28 +229,31 @@ function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, b = W.st.beat, now = W.st.t; LAG.value = behind(W, b); TICK.value = now % ROUND;
   // (after a fall, or a leap in the song, everybody is at once what he is)
   if (now < S.clock || now > S.clock + 0.6) { S.turn++; S.busy = 0; st.x = 1e9; } S.clock = now; const t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0, haze = W.scene.fog ? W.scene.fog.far : 1e9; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
-  let there = 7; for (const C of S.crowds) there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0;
-  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && haze <= st.fog * 1.03 && !(S.busy && now > S.busy) && !(S.turns && now > S.last + 0.08)) return;
+  // (while one place gives way to the next: how far its front has come. It takes people away, or brings them, by itself, in the shader; but whoever is behind it by more than a few steps need not be drawn)
+  let there = 7, swept = false; for (const C of S.crowds) { there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0; if (!C.away) (C.all[0].material.clippingPlanes || []).forEach((q, i) => { if (abs(q.constant - (C.front[i] ?? 1e12)) > SWEEP) swept = true; }); }
+  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && !swept && haze <= st.fog * 1.03 && !(S.busy && now > S.busy) && !(S.turns && now > S.last + 0.08)) return;
   Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there, fog: haze }); S.last = now; S.busy = 0; DOTS.n = SCREEN.value = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = haze * 1.03 + 4, head = W.seat || c, beat = secAt(b + 0.5) - secAt(b - 0.5);
   // how many metres beside the picture: below 0 it is in it
   const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
   LIST.length = 0;
   for (const C of S.crowds) {
-    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue;
+    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue; const cuts = C.all[0].material.clippingPlanes || []; C.front = cuts.map(q => q.constant);
     const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
-    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z;
-      const dx = x - c.x, dy = p.y + at.y + o.y + p.tall / 2 - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade) C.now[1].push(told(p, p.n)); continue; }
+    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z, y = p.y + at.y + o.y + p.tall / 2; p.cut = cuts.some(q => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -SWEEP - 2.5);
+      const dx = x - c.x, dy = y - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade && !p.cut) C.now[1].push(told(p, p.n)); continue; }
       p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far; LIST.push(p); } }
   rank(S);
   for (const p of LIST) {
-    const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
+    if (p.cut) continue; const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
     if (p.how) put(l, p.how); else if (a < 0) put(l, -1); else if (SHAPE[a] === SHAPE[l]) put(1, l === 1 ? 2 : 3); else { put(l, 0); put(a, 1); }
     if (wet && l < 4 && p.far < 48) G[4].push(told(p, p.i));
+    // (the plastic of a clear umbrella is the same at every level but the last)
+    if (p.film) { const c = p.how ? (l < 4 ? p.how : -2) : a < 0 || (a < 4 && l < 4) ? (l < 4 ? -1 : -2) : l < 4 ? 0 : 1; if (c > -2) G[6].push(marked(p.i, c, p.since)); }
     // his shadow is that of the middle shape: thrown by the middle ones where he is one of them (or just comes or goes there), else he is added to them; from far off it is the plain shape's
     const is = (q) => l === q || a === q; if (is(1) || is(2)) continue; if (is(0)) G[5].push(told(p, p.i)); else if (p.shade) C.now[1].push(told(p, p.n));
   }
-  for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w, s], near: N, mid: M, few: F, wet: X } of C.groups) { fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, s); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) { fill(X, D, w.length, w); X.m.position.copy(C.all[0].position); } } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
+  for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w, s, c], near: N, mid: M, few: F, wet: X, film: V } of C.groups) { if (V) fill(V, D, c.length, c); fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, s); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) { fill(X, D, w.length, w); X.m.position.copy(C.all[0].position); } } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
 }
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
@@ -265,12 +275,12 @@ const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; ret
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
 function build(W, P, plain, up, shift, when, over) {
-  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, now: [[], []], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
   const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, cap, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
   // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
-    const { who, cut } = L[0], F = figure(who), n = L.length, D = fields(n), mat = paint(F.R), K = F.cut([1 + cut, ...L.flatMap(p => p.kits)]), ball = ballOf(L), sizes = [min(...L.map(p => p.s)), max(...L.map(p => p.s))]; L.forEach((p, i) => { p.i = i; row(p, F.R, D, i); });
-    const G = { P: L, D, now: [[], [], [], [], [], []], mid: make(F, K, 1, D, n, mat, 'people', { lined: true, count: n, ball, shade: plain ? null : K.lods[2].skin }), near: make(F, K, 0, D, min(n, 16), mat, 'people', { lined: true, ball }), few: make(F, K, 2, D, n, mat, 'people far', { ball }), wet: make(F, K, 2, D, n, mat, 'people in the water', { ball }) };
+    const { who, cut } = L[0], F = figure(who), n = L.length, D = fields(n), mat = paint(F.R), kits = [1 + cut, ...L.flatMap(p => p.kits)], clear = L.some(p => p.film), K = F.cut(clear ? kits.filter(k => k !== KIT.film) : kits), ball = ballOf(L), sizes = [min(...L.map(p => p.s)), max(...L.map(p => p.s))]; L.forEach((p, i) => { p.i = i; row(p, F.R, D, i); });
+    const G = { P: L, D, now: [[], [], [], [], [], [], []], mid: make(F, K, 1, D, n, mat, 'people', { lined: true, count: n, ball, shade: plain ? null : K.lods[2].skin }), near: make(F, K, 0, D, min(n, 16), mat, 'people', { lined: true, ball }), few: make(F, K, 2, D, n, mat, 'people far', { ball }), wet: make(F, clear ? F.cut(kits) : K, 2, D, n, mat, 'people in the water', { ball }), film: clear ? make(F, F.cut([KIT.film], false), 1, D, n, { skin: mat.film }, 'people: clear umbrellas', { ball }) : null };
     for (const q of [G.mid, G.near]) q.m.userData.sizes = sizes; G.wet.m.visible = false; G.wet.m.userData.double = true; wet.push(G.wet.m); for (const p of L) p.group = G; groups.push(G);
   }
   { const F = speck('M'), K = F.cut(Object.values(SPECK)), n = P.length, mat = paint(F.R); C.D = fields(n); P.forEach((p, i) => speckRow(p, F.R, C.D, i)); C.dots = make(F, K, 0, C.D, n, mat, 'people far off', { ball: C.ball }); if (!plain) C.cast = make(F, K, 0, C.D, n, mat, 'people: their shadows', { ball: C.ball, shade: K.lods[0].skin }); }
@@ -309,7 +319,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, when = null, over = 1 } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, when = null, over = 1, umbrellas = 0 } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -330,7 +340,7 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   // he is so far to the left of p (below 0: to the right) and goes p's way. (Who holds a hand is as tall as he should be beside the other; home: where he goes if there is no room for two)
   const join = (p, side, o, j = -1) => { taken.add(j); const q = put(p.x, p.z, p.ry, { ...o, s: o.hand ? p.s : p.s * (0.96 + 0.08 * r()) }), d = side * p.s * p.wide; q.wide = p.s * p.wide / q.s; q.x += d * cos(p.ry); q.z -= d * sin(p.ry); q.side = side; if (o.rides) { q.rides = p; p.bears = q; } else if (o.walks) { q.with = p; q.home = list[j]; q.later = o.hand ? 0 : 1 + floor(r() * 3); (p.mates ||= []).push(q); } else { q.beside = p; if (o.hand) { p.holds = q; q.holds = p; } } };
   const pair = (i, o, how = o.own.how) => {
-    const [x, z, t] = list[i], back = how === 'back', w = o.own.with, e0 = r() < 0.5 ? 1 : -1, e = o.own.side || e0, k = one(w, x, z, null, (b) => back ? (child(b) ? 0 : Infinity) : odd(o.k.who, b)); if (!k) return false; const J = pairing(o.k.who, k.who, e, r, how, o.walks ? '' : o.pose), j = o.walks && !w && !back ? fellow(i) : -1, d = J.side * LIFE;
+    const [x, z, t] = list[i], back = how === 'back', w = o.own.with, e0 = r() < 0.5 ? 1 : -1, e = o.own.side || e0, k = one(w, x, z, null, (b) => back ? (child(b) ? 0 : Infinity) : odd(o.k.who, b)); if (!k) return false; const J = pairing(o.k.who, k.who, e, r, how, o.walks ? '' : o.pose, umbrellas), j = o.walks && !w && !back ? fellow(i) : -1, d = J.side * LIFE;
     if (!back && (o.walks ? j < 0 && !w && many : crowded(x + d * cos(t), z - d * sin(t), i))) return false;
     const p = put(x, z, t, { ...o, by: e, ...J.parts[0] }); join(p, J.side, { ...o, own: w || {}, k, by: -e, ...J.parts[1] }, j); if (!o.walks) return true;
     // now and then three from the same school, one between the others
@@ -344,7 +354,7 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
     if (!own && !hurry && tired && bears(o.k.who) && /^(walk|sky|stand|turn)$/.test(pose) && (load += tired) >= 1 && pair(i, o, 'back')) { load -= 1; return; }
     if ((own ? own.with : !hurry && social(o.k.who) && r2() < (walks ? pairs : /^(sky|stand)$/.test(pose) ? pairs * 0.6 : 0)) && pair(i, o)) return; const p = put(x, z, t, o);
     // whoever talks has someone to talk to, if there is room
-    if (pose === 'talk' && !own) { const d = 0.86 * LIFE, X = x + sin(t) * d, Z = z + cos(t) * d; if (gap(X, Z) > 2.4 && !list.some(q => hypot(q[0] - X, q[1] - Z) < 1.3) && !P.some(q => q !== p && hypot(q.x - X, q.z - Z) < 1.3)) put(X, Z, t + PI + (r() - 0.5) * 0.3, { y7, pose: 'answer', k: choose(X, Z, p.who) }).talks = p; }
+    if (pose === 'talk' && !own) { const d = (umbrellas ? 1.05 : 0.86) * LIFE, X = x + sin(t) * d, Z = z + cos(t) * d; if (gap(X, Z) > 2.4 && !list.some(q => hypot(q[0] - X, q[1] - Z) < 1.3) && !P.some(q => q !== p && hypot(q.x - X, q.z - Z) < 1.3)) put(X, Z, t + PI + (r() - 0.5) * 0.3, { y7, pose: 'answer', k: choose(X, Z, p.who) }).talks = p; }
   });
   // Nobody's child is out by itself: beside no grown-up it looks like a grown-up made too small. It stays where somebody has it by the hand, walks beside it or talks to it (in a village and at its
   // festival that may be another child); in place of any other there is a grown-up. They are changed last, so that everybody else stays who he is
@@ -352,5 +362,6 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   for (const p of P) { if (!child(p.who) || p.own.who || minds(p)) continue; const { go, wide, ph, off, lap } = p, two = p.with || p.mates, k = choose(p.x, p.z, null, (who) => child(who) ? Infinity : 0); ready(Object.assign(p, { who: k.who, cut: k.cut, move: two ? BESIDE[kindOf(k.who)][0] : undefined, look: undefined, gaze: undefined })); if (two) Object.assign(p, { go, wide, ph, off, lap }); }
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
+  if (umbrellas || P.some(p => p.own.umbrella)) { shelter(P, umbrellas, { seed, snow: wear === 'winter' }); for (const p of P) if (p.roof) roofed(p); }
   return build(W, P, fine === 0, up, shift, when, over);
 }

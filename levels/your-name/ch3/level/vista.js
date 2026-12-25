@@ -46,9 +46,9 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   if (lake > -90) { const wat = water(S + 420, S + 420, { deep, clear: 0.12, ripple: 0.026, windy: 0.07, mirror: 0.94, name: 'the lake' }); W.add(wat, MID.x, MID.z, { y: lake }); reflects(W, seen, b0, to, lake); }
   if (hills) for (const o of ranges(W, MID.x, MID.z, lake, b0, [[S / 2 + 150, 34 * hills, 0.75, 2 + seed], [S / 2 + 200, 56 * hills, 0.5, 5 + seed]], to)) { o.rotation.y = PI * 0.75; seen.push(o); }      // (the two ends of their ring don't meet: that spot goes behind us) yield;
   }
-  for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
+  for (const [kind, a, b, n, h, k = 1, make] of wood) { const l = [], put = [];
     for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * (Math.abs(a) < 30 ? 0.36 : 0.2), H: h * s, y }) || Math.abs(L.loc(q.x, q.z).r) < 60 && !seesPast(q.x, q.z, h * s * 0.36)) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
-    seen.push(...W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false })); yield; }
+    seen.push(...(make ? make(W, l) : W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false }))); yield; }      // (make(W, places): trees of another kind on the places of these)
   // the bank beside the road: turf first, then autumn grass, and susuki further out (lawn: from, to, how many metres the tall ones go on, and from how far one sees them; rim: how wide the
   // paving is past the way, left and right: the grass begins right there, however the road bends, not `from` metres off its middle; green(r, x, z): where it may grow at all)
   if (lawn) { const [near, to2, more = 9, sight = 56] = lawn, half = len * 0.36 + 34 + Math.max(0, more - 9) * 0.7, out = (x, z, r) => rim ? offRoad(x, z) - rim[r < 0 ? 0 : 1] - 0.3 : Math.abs(r) - near;
