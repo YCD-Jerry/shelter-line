@@ -3913,11 +3913,11 @@
   {
    "percent": 10,
    "at": 23.9,
-   "forward": 6,
-   "right": 0.5,
+   "forward": 3,
+   "right": 5.2,
    "way": "z",
    "up": 0.07,
-   "ink": "#46603c"
+   "ink": "#1f3f24"
   },
   {
    "percent": 20,
@@ -3931,11 +3931,11 @@
   {
    "percent": 30,
    "at": 111.7,
-   "forward": 5.5,
-   "right": 3,
+   "forward": 6,
+   "right": 5.2,
    "way": "z",
    "up": 0.07,
-   "ink": "#ffffff"
+   "ink": "#6a3d1a"
   },
   {
    "percent": 40,
@@ -3959,17 +3959,17 @@
    "percent": 60,
    "at": 243.4,
    "forward": 1,
-   "right": 4.8,
+   "right": 4.4,
    "way": "z",
-   "up": 0.07,
-   "ink": "#ffffff"
+   "up": 0.55,
+   "ink": "#fff6dc"
   },
   {
    "percent": 70,
    "at": 287.3,
-   "forward": 8,
-   "right": 4.5,
-   "way": "x",
+   "forward": -4,
+   "right": 4.1,
+   "way": "z",
    "up": 0.07,
    "ink": "#f3e3b8"
   },
@@ -3984,12 +3984,14 @@
   },
   {
    "percent": 90,
-   "at": 375.1,
-   "forward": 3.2,
-   "right": -6.2,
+   "at": 375.3,
+   "forward": 6,
+   "right": -3.9,
    "way": "z",
    "up": 0.07,
-   "ink": "#fff1dc"
+   "ink": "#ffffff",
+   "from": 374.6,
+   "to": 381
   }
  ],
  "tail_beats": 0,
