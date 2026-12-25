@@ -145,6 +145,10 @@ export const MOVES = {
   doze:     { of: [['stand', 1]], sit: -14, pitch: [-8, 10, 38, 52], tilt: 7, nod: 2, L: INLAP(0.075, 0.185, 0, [-0.50, -0.06, 0.86], EASY), R: INLAP(-0.070, 0.175, 0, [-0.56, -0.06, 0.83], EASY) },
   rest:     { of: [['stand', 1]], sit: -11, pitch: [-6, 6, 20, 5], nod: 1, L: INLAP(0.004, 0.176, 0.030, [-0.92, -0.05, 0.38]), R: INLAP(0.008, 0.170, 0, [-0.90, -0.04, 0.42]) },        // hands in the lap, eyes open
   read:     { of: [['stand', 1]], sit: -9, pitch: [-4, 4, 22, 31], L: { to: [-0.20, -0.43, 0.55], el: [0.30, -1, -0.10], f: [-0.62, 0.62, 0.48], n: [-0.30, 0.42, -0.86], grip: CELL }, R: { to: [-0.20, -0.43, 0.55], el: [0.30, -1, -0.10], f: [-0.62, 0.62, 0.48], n: [-0.30, 0.42, -0.86], grip: CELL } },
+  // on a bench out of doors: he leans back and looks up into the blossom; of two side by side the one tells something and the other listens (his neighbour on his left; tellsR, harksR: on his right)
+  bask:     { of: [['stand', 1]], sit: -13, slide: 0.04, pitch: [-9, -3, -7, -27], turn: [0, 5], nod: 1.5, L: INLAP(0.004, 0.176, 0.030, [-0.92, -0.05, 0.38]), R: INLAP(0.008, 0.170, 0, [-0.90, -0.04, 0.42]) },
+  tells:    { of: [['stand', 1]], sit: -4, slide: 0.08, pitch: [-1, 5, 14, 3], turn: [18, 46], tilt: 3, nod: 5, beats: 2, L: INLAP(0.070, 0.180, 0, [-0.54, -0.06, 0.84], EASY), R: [{ to: [0.04, -0.50, 0.50], el: [0.70, -1, -0.30], f: [-0.45, 0.30, 0.84], n: [-0.50, 0.75, 0.10], grip: FLAT }, { to: [0.18, -0.36, 0.60], el: [0.80, -1, -0.15], f: [-0.05, 0.45, 0.89], n: [-0.55, 0.80, -0.10], grip: FLAT }] },
+  harks:    { of: [['stand', 1]], sit: -7, slide: 0.06, pitch: [-3, 6, 16, 5], turn: [14, 42], tilt: -6, nod: 6, L: INLAP(0.004, 0.176, 0.030, [-0.92, -0.05, 0.38]), R: INLAP(0.008, 0.170, 0, [-0.90, -0.04, 0.42]) },
   // ring: how high the ring hangs that this hand holds
   strap:    { of: [['stand', 1]], pitch: [0, 2, 12, 5], lean: 1, L: { ring: 1.80, el: [0.80, -0.55, 0.45], f: [0.02, 1, 0.10], n: [-0.25, -0.10, 1], grip: HOLD }, R: CARRY },
   strapPhone: { of: [['stand', 1]], pitch: [0, 4, 19, 29], lean: -1, L: { ring: 1.80, el: [0.80, -0.55, 0.45], f: [0.02, 1, 0.10], n: [-0.25, -0.10, 1], grip: HOLD }, R: LOOK },
@@ -177,7 +181,7 @@ export const MOVES = {
 export const SEAT = 0.42, SEATBACK = 0.45, DESK = 0.70, COUNTER = 0.90;
 // the same the other way round: what the left hand did does the right
 const mirror = (m) => { const f = (a) => a && [].concat(a).map(o => ({ ...o, ...(o.at && { at: [-o.at[0], o.at[1], o.at[2]] }), ...(o.path && { path: (...q) => { const p = o.path(...q); return [-p[0], p[1], p[2]]; } }) })), one = (a) => a && (a.length > 1 ? a : a[0]); return { ...m, L: one(f(m.R)), R: one(f(m.L)), ...(m.turn && { turn: m.turn.map(v => -v) }), ...(m.tilt && { tilt: -m.tilt }), ...(m.lean && { lean: -m.lean }) }; };
-MOVES.chinR = mirror(MOVES.chin);
+MOVES.chinR = mirror(MOVES.chin); MOVES.tellsR = mirror(MOVES.tells); MOVES.harksR = mirror(MOVES.harks);
 
 // Two together. base: any of the ways above. how: what he does besides, with the hand on the side (L, R) where the other one is:
 //   hand, held   hand in hand, a man and a woman side by side SIDE.hand apart: his palm looks back, hers ahead, and they touch

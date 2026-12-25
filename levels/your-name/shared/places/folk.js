@@ -144,7 +144,7 @@ const roofed = (p) => { const K = new Set(p.kits); if (K.delete(KIT.tote) && !K.
 // (there is no room for it where he stands: he has none. Who held one over two goes on without the other)
 function fold(p) { if (p.roof.hold === 'share') part(p); p.roof = null; p.film = false; p.kits = p.kits.filter(k => k !== KIT.umbrella && k !== KIT.canopy && k !== KIT.film); }
 const SLUNG = [KIT.shoulder, KIT.tote, KIT.pack], WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
-const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
+const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, bask: 0.05, tells: 0.10, tellsR: 0.10, harks: 0.10, harksR: 0.10, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
 
 // p gets all he needs. In turn, not by chance: two in the same colours never stand side by side
@@ -281,6 +281,8 @@ function settle(S, renderer, cam) {
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
 // where people are already, so that nobody is put inside another: [x, z] of each of all the crowds so far
+// Where one sits on a park bench (makeBench of models/play.js, once it stands in its place): e from -1, its end on the left of whoever looks at it, to 1; two sit at -0.75 and 0.75.  own: who, and pose: 'bask' | 'read' | 'rest' | 'sit' | 'doze', or for two 'tells' and 'harksR'
+export const onBench = ({ position: q, rotation: { y } }, e, own) => { const c = cos(y), s = sin(y), x = 0.44 * LIFE * e, z = 0.31 * LIFE; return [q.x + c * x + s * z, q.z - s * x + c * z, y, 0, 0, own]; };
 export const whoIsThere = (W) => (STAGES.get(W.root)?.crowds || []).flatMap(C => { readBack(C); const o = C.all[0].position; return C.P.filter(p => !p.gone).map(p => [p.x + o.x, p.z + o.z]); });
 // a row on a list: which one, and 65536 x how he is changing just now (folkpaint.js; how below 0: not at all). told: whether he himself comes or goes
 const marked = (i, how, since) => how < 0 ? i : i + 65536 * changing(how, since), told = (p, i) => marked(i, p.how || -1, p.since);
