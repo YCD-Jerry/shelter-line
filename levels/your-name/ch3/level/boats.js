@@ -6,7 +6,6 @@ import { THREE, country, edge, hard, STONE, held, mesh, rng, smooth, clamp, wave
 import { Kit, box, craft, tween, once, sheet, WOOD, PAINT, METAL } from 'models/core.js';
 import { Faces, wall, slope, ridge, band, win, wallMat, roofMat, paneMat } from 'places/homes.js';
 import { corners } from 'places/land.js';
-import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
@@ -53,11 +52,11 @@ export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const out = ([x, z, t], d, a = 0) => ({ x: x - Math.cos(t) * d + Math.sin(t) * a, z: z + Math.sin(t) * d + Math.cos(t) * a, t }), near = (b) => { const m = L.mid(b); let k = 0, e = 1e9; E.forEach(([x, z], i) => { const d = Math.hypot(x - m.x, z - m.z); if (d < e) { e = d; k = i; } }); return E[k]; };
   const ROW = 'hhphhph-hhphh', len = (b1 - b0 + 9) * 5.82, moored = [], gazers = [], piers = [], r2 = rng(seed * 7 + 1); let s = 0, n = 0;
   // (each keeps clear of the ones before it: the shore bends, and out over the water they come nearer to each other)
-  const stand = [], free = (x, z, R) => stand.every(q => Math.hypot(q.x - x, q.z - z) > q.R + R), room = (R, d) => { for (let k = 0; k < 40; k++, s += 0.5) { const e = near(b0 - 2 + s / 5.82), a = out(e, 1.5), c = out(e, d); if (free(a.x, a.z, R) && free(c.x, c.z, R)) return e; } return null; };
+  const stand = [], free = (x, z, R) => stand.every(q => Math.hypot(q.x - x, q.z - z) > q.R + R), room = (R, d) => { for (let k = 0; k < 40; k++, s += 0.5) { const e = near(b0 - 2 + s / 5.82); let all = true; for (let q = 1.5; q < d + 2.4 && all; q += 2.5) { const c = out(e, Math.min(q, d)); all = free(c.x, c.z, R); } if (all) return e; } return null; };
   const moor = (e, d, a, turn) => { const p = out(e, d, a); if (stand.every(q => q.pier || Math.hypot(q.x - p.x, q.z - p.z) > 7.4) && moored.every(([q]) => Math.hypot(q.x - p.x, q.z - p.z) > 5)) moored.push([p, turn]); };
   for (let i = 0; s < len; i++) { const w = ROW[i % ROW.length];
     if (w === '-') { s += 1.5 + 2.5 * r2(); continue; }
-    if (w === 'h') { const d = 1.4 + LONG * SIZE / 2 + 0.8 * r2(), e = room(4.75, d + LONG * SIZE / 2); if (!e) continue; const p = out(e, d), h = boathouse(n); W.add(h, p.x, p.z, { y: -0.15 - 0.3 * r2(), ry: Math.atan2(-Math.sin(p.t), -Math.cos(p.t)) + 0.03 * (r2() - 0.5) }); h.traverse(m => { if (m.isMesh) C.seen.push(m); }); hard(W, h); n++; for (const q of [1.5, d, d + LONG * SIZE / 2]) stand.push({ ...out(e, q), R: 4.75 }); s += 4; }
+    if (w === 'h') { const d = 1.8 + LONG * SIZE / 2 + 0.8 * r2(), e = room(4.75, d + LONG * SIZE / 2); if (!e) continue; const p = out(e, d), h = boathouse(n); W.add(h, p.x, p.z, { y: -0.15 - 0.3 * r2(), ry: Math.atan2(-Math.sin(p.t), -Math.cos(p.t)) + 0.03 * (r2() - 0.5) }); h.traverse(m => { if (m.isMesh) C.seen.push(m); }); hard(W, h); n++; for (let q = 1.5; q < d + LONG * SIZE / 2 + 1.2; q += 2.4) stand.push({ ...out(e, q), R: 4.75 }); s += 4; }
     else { const M = 21 + 5 * r2(), e = room(1.5, M), k = new Kit(60 + i); if (!e) continue; for (let j = 0; j < M / 0.42; j++) k.add(box(0.38, 0.09, 2.3 + 0.12 * k.r(), 0.015), 0x9a8c7c, WOOD, j * 0.42, 0.24, 0.06 * (k.r() - 0.5), { g: 2, v: 0.3 }); for (let j = 1; j < M; j += 3.4) for (const d of [-1.05, 1.05]) k.add(new THREE.CylinderGeometry(0.13, 0.15, 5.4 + 0.5 * k.r(), 8), 0x5a4c40, WOOD, j, -1.84, d); for (const d of [-0.9, 0.9]) k.add(box(M, 0.2, 0.16, 0.02), 0x6a5a4c, WOOD, M / 2, 0.08, d);
       const p = out(e, 0.75), m = craft(k.geo(0)); m.name = 'the pier'; W.add(m, p.x, p.z, { ry: Math.atan2(-Math.sin(p.t), -Math.cos(p.t)) }); C.seen.push(m); for (let q = 1; q < M; q += 2.5) stand.push({ ...out(e, q), R: 1.5, pier: true }); piers.push([e, M]); s += 1.5; }
     if (i % 4 === 3) yield; }
@@ -67,7 +66,7 @@ export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const B = moored.map(([p, t], i) => { const b = boat(i); W.add(b, p.x, p.z, { y: LAKE - 0.16, ry: p.t + t + 0.24 * (r2() - 0.5) }); b.userData.hangs = 'on the water'; C.seen.push(b); return { b, st: held({ k: 0 }), f: r2() * 6 }; });
   W.each((b, dt, t) => { if (b < b0 - 14 || b > b1 + 4) return; for (const { b: o, st, f } of B) { o.rotation.z = 0.03 * Math.sin(t * 1.1 + f) + st.k * Math.sin(t * 5 + f); o.position.y = LAKE - 0.16 + 0.05 * Math.sin(t * 0.9 + f * 2); } }); yield;
   if (folk && gazers.length) crowd(W, gazers, { seed: 8, wear: 'festival', do: ['photo', 'sky', 'point', 'sky'] }); yield;
-  const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] }), lit = stretch(W, b0, b1, { colour: 0xa8d0ff, power: 0.7 });
-  for (const c of corners(b0, b1)) { const p = c.ahead(2.6), by = [...B].sort((a, d) => Math.hypot(a.b.position.x - c.x, a.b.position.z - c.z) - Math.hypot(d.b.position.x - c.x, d.b.position.z - c.z))[0]; W.onTap(c.beat, () => { lit.go(c); air.burst(p.x, 0.5, p.z, 10); if (by) tween(1.8, t => { by.st.k = 0.09 * smooth(t * 8) * (1 - t) ** 1.5; }); }); }
+  const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 90, op: 0.5, drift: [0.1, 0.06, 0.1] });
+  for (const c of corners(b0, b1)) { const p = c.ahead(2.6), by = [...B].sort((a, d) => Math.hypot(a.b.position.x - c.x, a.b.position.z - c.z) - Math.hypot(d.b.position.x - c.x, d.b.position.z - c.z))[0]; W.onTap(c.beat, () => { air.burst(p.x, 0.5, p.z, 10); if (by) tween(1.8, t => { by.st.k = 0.09 * smooth(t * 8) * (1 - t) ** 1.5; }); }); }
   yield; return C;
 }
