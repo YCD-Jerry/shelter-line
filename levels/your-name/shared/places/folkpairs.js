@@ -44,6 +44,8 @@ export function pairing(a, b, e, r, how = null, pose = '', roofs = 0) {
   }
   if (how === 'share') { const part = (w, i) => { const b = base(w), m = size(w) === 'M', per = b === 'walk' ? 1.10 : 0; return { move: joined(b, m ? 'share' : 'link', on[i], per), hand: 'both', per, ...(m && { roof: 'share' }) }; }; return { side: e * SIDE.share, go: slow ? 0.54 : 0.88, parts: [part(a, 0), part(b, 1)] }; }
   const first = r() < 0.5 ? 0 : 1, talks = r() < 0.7, own = roofs && grown(a) && grown(b) && r() < roofs, say = (w, i) => ({ move: pose || (talks && i === first && grown(w) ? joined(base(w), 'tell') : pick(r, BESIDE[kindOf(w)])), ...(own && { roof: true }) });
-  return { side: e * (own ? 1.10 : 0.66 + 0.10 * r()), go: 0, parts: [say(a, 0), say(b, 1)] };
+  const side = e * (own ? 1.10 : 0.66 + 0.10 * r()), parts = [say(a, 0), say(b, 1)], [m, n] = parts.map(q => q.move);
+  if (m === n && !pose) parts[1].move = BESIDE[kindOf(b)].find(q => q !== m) ?? n;             // (or they march)
+  return { side, go: 0, parts };
 }
 export const alone = (who, pose) => pose && MOVES[pose] ? pose : BESIDE[kindOf(who)][0];

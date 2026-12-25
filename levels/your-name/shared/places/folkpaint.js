@@ -263,9 +263,10 @@ const COLOUR = ` { int s_ = int(vS.x + 0.5); own_ = vO; lit_ = vL;
           if (s_ == 22 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) > fkVeil + 0.25) discard;
         #endif
       } }
-    // at night dark hair and cloth go navy and not black, and all skins come nearer to each other
-    float dim_ = 1.0 - smoothstep(0.10, 0.45, dot(all_, vec3(0.3, 0.55, 0.15))); if (dim_ > 0.0) { if (s_ == 0 || s_ == 12) { vec3 k_ = vO; own_ += (vec3(0.70, 0.38, 0.33) - k_) * 0.70 * dim_ * clamp(own_ / k_, 0.0, 1.0); k_ = vL; lit_ += (vec3(0.95, 0.70, 0.58) - k_) * 0.65 * dim_ * clamp(lit_ / k_, 0.0, 1.0); }
-      else { float k_ = dim_ * (s_ == 3 ? 1.0 : 0.6); own_ += k_ * vec3(0.042, 0.048, 0.052) * (1.0 - smoothstep(0.0, 0.16, own_)); lit_ += k_ * vec3(0.050, 0.058, 0.064) * (1.0 - smoothstep(0.0, 0.20, lit_)); } }
+    // at night dark hair and cloth go navy and not black, and all skins come nearer to each other. Under a low sun (warm_) whoever comes out of it toward us has a face still, and not a dark red one, and his
+    // black coat is a violet one with folds
+    float dim_ = 1.0 - smoothstep(0.10, 0.45, dot(all_, vec3(0.3, 0.55, 0.15))); if (dim_ > 0.0) { if (s_ == 0 || s_ == 12) { vec3 k_ = vO; own_ += (mix(vec3(0.70, 0.38, 0.33), vec3(0.93, 0.70, 0.56), warm_) - k_) * mix(0.70, 0.95, warm_) * dim_ * clamp(own_ / k_, 0.0, 1.0); k_ = vL; lit_ += (vec3(0.95, 0.70, 0.58) - k_) * 0.65 * dim_ * clamp(lit_ / k_, 0.0, 1.0); }
+      else { float k_ = dim_ * (s_ == 3 ? 1.0 : 0.6); own_ += k_ * mix(vec3(0.042, 0.048, 0.052), vec3(0.105, 0.120, 0.135), warm_) * (1.0 - smoothstep(0.0, mix(0.16, 0.26, warm_), own_)); lit_ += k_ * vec3(0.050, 0.058, 0.064) * (1.0 - smoothstep(0.0, 0.20, lit_)); } }
     // by day a black suit in the shade is a deep blue in which its folds can still be seen, and black hair not a hole
     if (s_ != 0 && s_ != 12) { float k_ = (1.0 - dim_) * (s_ == 3 ? 0.55 : 1.0); own_ += k_ * vec3(0.025, 0.029, 0.043) * (1.0 - smoothstep(0.0, 0.13, own_)); lit_ += k_ * vec3(0.014, 0.016, 0.022) * (1.0 - smoothstep(0.0, 0.13, lit_)); }
     // what is in the shade is a little lighter toward the sky, and darker near the ground
