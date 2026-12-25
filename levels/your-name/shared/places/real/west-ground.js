@@ -1,7 +1,7 @@
 // The ground at the crossing with the round beam in Nishi-Shinjuku (新宿警察署裏), from the same survey as west.js and in its frame: every plot of land between the roads, its pavements
 // with it, and the green islands down the middle of the wide ones. Corners as [u, s, u, s, ...] in half metres, u along compass 110 degrees, s to its right; the first ring of a plot is its
 // edge, any others are holes in it. RING: the beam itself, measured on the aerial photograph: its middle and its radius, in metres.
-// 出典：国土交通省 Project PLATEAU 3D都市モデル（新宿区 2025）https://www.mlit.go.jp/plateau/ をもとに加工（PDL1.0 / CC BY 4.0）；国土地理院 空中写真（圆环的位置和大小）. Worked on: what is not carriageway put together, corners thinned out.
+// 出典：国土交通省 Project PLATEAU 3D都市モデル（新宿区 2025）https://www.mlit.go.jp/plateau/ をもとに加工（PDL1.0 / CC BY 4.0）；国土地理院 空中写真 (where the ring of lights stands and how large it is). Worked on: what is not carriageway put together, corners thinned out.
 export const RING = { u: -1.6, s: 8.8, r: 27.2 };
 export const land = [
   [[609,154,610,158,635,218,658,268,659,268,660,267,660,119,659,119,658,119,651,132,612,148,610,151]],
