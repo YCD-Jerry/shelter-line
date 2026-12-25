@@ -95,12 +95,7 @@ export const PLACES = [
   { id: 'screens', from: 143.5, early: 1e-9, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[143.5, ...light.yard]] },
   { id: 'meadow', from: 149.6, early: 1, seam: 0, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11, turn: 0.9 }); surge(W); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, LATE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
-<<<<<<< HEAD
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0x9478bc, far: 0xeca898, edge: 0x3c2466, seed: 12, dawn: [166, 179, 0xc8a0c8] }); }, frontColour: 0xffffff, keys: [[160.4, EVENING, VOIDF], [172, EVENING, VOIDF], [178.6, GLOW, VOIDF], [179.9, { ...GLOW, exposure: 2.3 }, VOIDF]] },
-  { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* home(W, 180, 190, { look: [180, 190], rooms: [181, 186.4], seed: 3, slant: false }); }, frontColour: 0xfff0d0, keys: [[180, ...light.room], [183, ...light.room], [185.8, EVE, WARM]] },
-=======
-  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xb49af6, far: 0xc9a6f4, seed: 12, dawn: [163, 179, 0xcfc6ff] }); }, frontColour: 0xffffff, keys: [[160.4, VIOLET, VOIDF], [170, VIOLET, VOIDF], [177, PINK, VOIDF], [178.8, PINK, VOIDF], [179.9, { ...PINK, exposure: 2.3 }, VOIDF]] },
   // the song is over, she wakes: her paper doors, shut, and behind them the sun comes up. The line stops before them (chart.json stop_beat)
   { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* daybreak(W, { b: 183, dawn: [180, 185.4], seen: [180, 192] }); }, frontColour: 0xfff0d0, keys: [[180, ...daybreakLight(Math.PI / 2, 0)], [185.4, ...daybreakLight(Math.PI / 2, 1)]] },
->>>>>>> 2e399a95117ad971129d4df7d56b958befe5d817
 ];
