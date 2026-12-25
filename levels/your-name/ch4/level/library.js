@@ -114,13 +114,14 @@ export function loupe(d, x, z, ry, under = null) {
 }
 
 // ---------------------------------------------------------------- the last sun behind somebody: a bright edge with a hard border on hair, shoulders and arms, on the side it comes from
+// (instead of the light of the sky that everything else has round its edges, engine/look.js: his hair is many locks, and it drew a row of white dots along each of them)
 export function rimmed(o, k = 1, fill = 1) {
   const made = new Map(); o.traverse((q) => { const m = q.material; if (!q.isMesh || !m.isMeshStandardMaterial || m.side === THREE.BackSide) return; if (!made.has(m)) made.set(m, amend(twin(m), `rim${k},${fill}`, ['#include <opaque_fragment>', `
     outgoingLight *= ${fill.toFixed(2)};
     #if NUM_DIR_LIGHTS > 0
     { vec3 n_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), v_ = normalize(vViewPosition), t_ = directionalLights[0].direction; float f_ = 1.0 - max(dot(n_, v_), 0.0), a_ = dot(n_.xy, normalize(t_.xy + 1e-4)), w_ = fwidth(f_) + 0.02; outgoingLight += directionalLights[0].color * RECIPROCAL_PI * ${k.toFixed(2)} * smoothstep(0.74 - w_, 0.74 + w_, f_) * smoothstep(0.30, 0.52, a_) * (0.09 + 0.80 * diffuseColor.rgb); }
     #endif
-    #include <opaque_fragment>`])); q.material = made.get(m); }); return o;
+    #include <opaque_fragment>`], ['#include <common>', '#include <common>\n#define uLkRimK 0.0'])); q.material = made.get(m); }); return o;
 }
 
 // ---------------------------------------------------------------- the hall round the table. put(object, X, Y, Z, turn): in decimetres, see ROOM; F: the way's frame (places/tokyoparts.js)

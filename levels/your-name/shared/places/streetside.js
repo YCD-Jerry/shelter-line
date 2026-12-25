@@ -26,7 +26,7 @@ import { LIT } from './crossroads.js';
 export const sunOf = (W, b = -1e9) => { const K = W.cur.keys, k = K.filter((q) => q[0] <= b).pop() || K[0]; return k[1].sun; };
 // how near the camera ever comes to (x, z), wide or upright; ask W.clear about the spot first. For crowns, which are soft and large: a leaf 5 m from the lens fills the picture
 export const eyeAt = (W, x, z) => { let d = 1e9; for (const c of W.cams?.values() || []) d = Math.min(d, Math.hypot(c.p[0] - x, c.p[2] - z)); return d; };
-export const ground = ({ sm, wet = 0 }) => (p, o) => { const m = groundMat(p, { colour: o.colour, name: o.name }), g = sm ? shaded(m, sm) : m; return wet > 0.05 ? damp(g, { value: o.wet ?? wet }) : g; };
+export const ground = ({ sm, wet = 0, dry = 0 }) => (p, o) => { const m = groundMat(p, { colour: o.colour, name: o.name }), g = sm ? shaded(m, sm) : m; return wet > 0.05 ? damp(g, { value: o.wet ?? wet }, { dry }) : g; };
 
 // ---------------------------------------------------------------- the ground: tar of three ages, sewn up where somebody dug, cracked, polished by wheels
 export const ROAD = `{ float g1 = gN(p * 6.0), g2 = gN(p * 17.0), g3 = gN(p * 41.0), big = gN(p * 0.09) * 0.6 + gN(p * 0.31 + 4.0) * 0.4; c *= 0.84 + 0.22 * big; c *= 1.0 + (0.07 * (g1 - 0.5) + 0.12 * (g2 - 0.5) + 0.22 * (g3 - 0.5)) * fine;

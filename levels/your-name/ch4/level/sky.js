@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { midline } from 'places/land.js';
 import { towers, glassMat } from 'places/city.js';
-import { rng, held, Kit, craft, METAL } from 'models/core.js';
-import { makeCherry, makeTree } from 'models/plants.js';
+import { rng, Kit, craft, METAL } from 'models/core.js';
 import { makeHouse } from 'models/street.js';
 import { focusAt, poseAt } from 'engine/camera.js';
 import { posAt } from 'engine/path.js';
@@ -43,29 +42,13 @@ export function lowCity(W, b, { from = 34, to = 330, n = 420, seed = 5, stand = 
   return T.length ? towers(W, T, { lit, seed, tone, name: 'roofs', shadow: false }) : null;
 }
 
-// A cherry tree has some thirty thousand leaves' worth of triangles, and one can only tell from close by. So only those beside the line
-// are drawn whole; the others are the light one of the same tree. Wraps a place like `open`
-export function* lightTrees(W, build, b0, b1, { ahead = 4, behind = 6 } = {}) {
-  const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const L = midline(b0, b1, { w: 2 }), T = new Map(), full = [];
-  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^(cherry|tree)$/.test(o.name) && o.castShadow && o.geometry.index?.count > 60000) full.push(o); });
-  const at = new Set(); for (const o of full) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); at.add(p.x.toFixed(2) + ',' + p.z.toFixed(2)); }
-  // both parts of such a tree, wood and crown, each as a mesh of its own that can be put away
-  const all = []; W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^(cherry|tree)$/.test(o.name) && o.castShadow) all.push(o); });
-  for (const o of all) { let mine = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(p, q, s); const k = p.x.toFixed(2) + ',' + p.z.toFixed(2); if (!at.has(k)) continue; mine = true; const t = T.get(k) || { b: L.loc(p.x, p.z).b, x: p.x, y: p.y, z: p.z, ry: new THREE.Euler().setFromQuaternion(q, 'YXZ').y, s: s.x, near: [], far: null, kind: o.name }; T.set(k, t);
-      const m = new THREE.Mesh(o.geometry, o.material); for (const h of ['onBeforeShadow', 'onAfterShadow', 'onBeforeRender', 'onAfterRender']) if (Object.hasOwn(o, h)) m[h] = o[h]; m.castShadow = m.receiveShadow = true; m.name = o.name; m.quaternion.copy(q); m.scale.copy(s); held(W.add(m, p.x, p.z, { y: p.y })); t.near.push(m); }
-    if (mine) o.visible = false, o.count = 0; }
-  for (const t of T.values()) { t.far = t.kind === 'cherry' ? makeCherry({ seed: 1, far: true }) : makeTree({ seed: 4, height: 7.4, style: 'round', far: true }); t.far.scale.multiplyScalar(t.s); held(W.add(t.far, t.x, t.z, { y: t.y, ry: t.ry })); }
-  const show = (b) => { for (const t of T.values()) { const near = t.b < b + ahead && t.b > b - behind; for (const m of t.near) m.visible = near; t.far.visible = !near; } }; show(b0); W.each(show); yield;
-}
-
-// The camera flies low behind the line, over the heads of the crowd: whoever would stand right before the lens is taken out, on a wide
-// screen and on an upright phone. near: metres round the camera's own way, and round the sight from it to the line
+// The camera flies behind the line, over the heads of the crowd: whoever would stand right before the lens is taken out, on a wide
+// screen and on an upright phone. near: metres round the camera's own way, and round the sight from it to the line. Where it flies higher, the sight passes over their heads (HEAD), and they stay
+const HEAD = 3.6;
 export function* lens(W, build, b0, b1, { near = 9.5, slim = 1.5 } = {}) {
   const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const E = [];
   for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const c = poseAt(focusAt(b, tall), 0, b, tall), l = posAt(b); E.push([c.p[0], c.p[2], l.x, l.z, c.p[1], b]); }
-  const out = (x, z, b) => E.some(([cx, cz, lx, lz, , at]) => { if (b !== undefined && Math.abs(at - b) > 0.3) return false; const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
-  // (a wire that passes the lens within a few metres is a dark bar across the sky: that bit of it is left out)
-  W.scene.traverse(o => { if (was.has(o) || !o.isMesh || o.name !== 'wires') return; const A = o.geometry.attributes.position, I = o.geometry.index, keep = [], far = (i) => !E.some(e => Math.hypot(A.getX(i) - e[0], A.getY(i) - e[4], A.getZ(i) - e[1]) < 8); for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (t.every(far)) keep.push(...t); } o.geometry.setIndex(keep); });
+  const out = (x, z, b) => E.some(([cx, cz, lx, lz, cy, at]) => { if (b !== undefined && Math.abs(at - b) > 0.3) return false; const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); if (cy + (0.4 - cy) * Math.max(0, t) > HEAD) return false; return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
   // Those who were put there are taken out now; the others find their ways only when the whole level stands, and then places/folk.js asks for each of them (W.lens): whoever would come before the lens at
   // some beat is not there. (Taken out picture by picture instead, they were back for one picture whenever the crowd was settled anew, and their shadows never left)
   W.scene.traverse(o => { if (was.has(o) || !o.isInstancedMesh || !/^people( far| in the water)?$/.test(o.name)) return; const I = o.instanceMatrix, a = I.array; for (let k = 0; k < o.count * 16; k += 16) if (a[k + 5] !== 0 && out(a[k + 12], a[k + 14])) { for (let e = 0; e < 11; e++) a[k + e] = 0; I.needsUpdate = true; } });

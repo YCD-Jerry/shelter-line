@@ -7,7 +7,7 @@ import { poseAt, focusAt } from 'engine/camera.js';
 import { stopped } from 'models/railcar.js';
 import { trains } from 'places/cars.js';
 import { carriage } from './carriage.js';
-import { crowd } from 'places/folk.js';
+import { crowd, STAGES } from 'places/folk.js';
 import { corners, ring, rng, PI } from 'places/land.js';
 
 // How one gets into it from the room before. There is no tap from -18.24 to -16.01: in that time a train comes in across the picture, stops with a door before us, the door opens, and
@@ -34,6 +34,10 @@ export function* packed(W, B0, B1, { seed = 44 } = {}) {
   for (const c of T.cars) { const S = Math.sin(c.ry), C = Math.cos(c.ry); for (let i = 0; i < 900; i++) { const x = Math.max(-5.36, Math.min(5.36, (r() * 2 - 1) * 5.5)), z = (r() - 0.5) * (T.long - 0.6), X = c.x + C * x + S * z, Z = c.z - S * x + C * z; if (W.gap(X, Z) < 2.3 || near(X, Z, 1.02) || words.some(([x, z]) => { const f = (X - x + Z - z) * Math.SQRT1_2, r = (Z - z - X + x) * Math.SQRT1_2; return Math.abs(r) < 3.2 && f > -7 && f < 3.8; }) || hides(X, Z)) continue;
     F.push([X, Z, c.ry + (r() < 0.68 ? 0 : PI) + (r() - 0.5) * 1.5, 0, 0, { who: r() < 0.62 ? 'officeM' : 'officeF', pose: r() < 0.55 ? 'phone' : 'stand' }]); } yield; }
   for (const m of crowd(W, F, { seed, y: 0.03, wear: 'office' }).all) if (m.name === 'people') W.solids.add(m, W.cur, { fix: true });      // (whoever runs off the way runs into somebody)
+  // Three hundred people in one picture: fewer of them than elsewhere are drawn in full. Those in front hide most of the others, and nobody sees which of the heads behind are plain. Fewest of all
+  // where the footbridge comes in, for then there are two places to draw
+  const S = STAGES.get(W.root), usual = S.most, some = (k) => W.low ? usual : usual.map((n, i) => Math.round(n * [0.75, 0.7, 0.65, 0.45][i] * k)), here = some(1), last = some(0.7);
+  W.before(() => { const b = W.st.beat; S.most = b < B0 - 2 || b > B1 + 1 ? usual : b > B1 - 3.5 ? last : here; });
   entry(W, ENTRY);
   // the white at the far end belongs to the inside of the car: whoever looks down on it from above, as in a tall picture, sees the yard and the town clearly
   W.before((q, cam, scene) => { const b = W.st.beat, k = sm((cam.position.y - 5.8) / 1.2); if (b < B0 || b > B1 + 1 || !k) return; const f = scene.fog; f.near += (70 - f.near) * k; f.far += (380 - f.far) * k; });

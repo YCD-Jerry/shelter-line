@@ -7,6 +7,7 @@
 //   const hill = yield* steps(W, { x, z, ry, roofs: 18 }, seen);     x, z: the middle of the lowest step; ry: which way they climb (PI / 4: up the picture)
 //       roofs: how many metres of low houses stand along the way before the foot, or [left, right] (0 none); they keep off the way and out of its pictures
 //       lots: more of them, each where you say: [[left, into, quarter turns (0: its door looks at us, 1: to the right), height of the ground], ...]
+//       flats: false: no blocks of flats on the hilltop (whoever calls puts the city there)
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
@@ -45,7 +46,7 @@ function flight() {
   for (let i = 0, n = 5; i < n; i++) { const L = LEN + 2.5 - BOLD, a = BOLD + i * L / n, b = BOLD + (i + 1) * L / n - 0.05, up = 1.75 + (i ? 0.25 * (i % 2) : -0.35); k.add(slab([[a, on(a) - 0.8], [a, on(a) + up], [b, on(b) + up], [b, on(b) - 0.8]], HW, HW + 0.9), 0x8b7c68, FLAT, 0, 0, 0, { v: 0.12 }); }
   // the parapet on the right: high, dark with age, in pieces that step up, a coping on each
   for (let i = 0; i < 3; i++) { const a = i * PARA / 3 - (i ? 0 : 0.7), b = (i + 1) * PARA / 3 - 0.04, up = 2.2 + 0.3 * (i % 2), y0 = on(a) + up, y1 = on(b) + up; k.add(slab([[a, -0.2], [a, y0], [b, y1], [b, -0.2]], -HW - 0.75, -HW - 0.02), 0x81766a, FLAT, 0, 0, 0, { v: 0.12 }); k.add(slab([[a - 0.06, y0], [a - 0.06, y0 + 0.16], [b, y1 + 0.16], [b, y1]], -HW - 0.85, -HW + 0.06), 0xaea08c, FLAT); k.add(slab([[a + 0.02, -0.2], [a + 0.02, y0 - 0.12], [b + 0.04, y1 - 0.12], [b + 0.04, -0.2]], -HW - 1.35, -HW - 0.70), 0x857a6c, FLAT, 0, 0, 0, { v: 0.10 }); }      // (and what lies between it and the plastered house: filled in, a hand below the coping)
-  const o = old(k.geo(0, 1), 0.9); o.name = 'stairs'; return o;
+  const o = old(k.geo(0, 1), 0.9); o.name = 'stairs'; o.userData.joins = true; return o;
 }
 // three rails: posts, a hand rail that turns down at both ends, two thinner bars below it; broken once, as they are
 function rails() {
@@ -53,7 +54,7 @@ function rails() {
   for (const x of [-HW + 0.30, 0, HW - 0.30]) for (const [a, b] of parts) {
     for (const [h, q] of bars) { const P = [[x, y(a) + (h === top ? 0.02 : h), a - (h === top ? 0.02 : 0)]]; if (h === top) P.push([x, y(a) + h * 0.86, a - 0.03], [x, y(a) + h + 0.02, a + 0.16]); const n = 4; for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; P.push([x, y(z) + h, z]); } if (h === top) P.push([x, y(b) + h, b - 0.16], [x, y(b) + h * 0.86, b + 0.03], [x, y(b), b + 0.02]); else P.push([x, y(b) + h, b]); k.add(tube(P, q, 34, 8), RED, FLAT, 0, 0, 0, { v: 0 }); }
     const n = Math.round((b - a) / 1.9); for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; k.add(post, 0xa85a58, FLAT, x, y(z) + top / 2, z, { sy: top, g: 1 }); k.add(thin(0.2, 0.05, 0.2), 0x8a8478, METAL, x, on(z) + RISE * 0.55, z); } }
-  const o = craft(k.geo(0, 1)); o.name = 'stair rails'; o.castShadow = false; return o;
+  const o = craft(k.geo(0, 1)); o.name = 'stair rails'; o.userData.joins = true; o.castShadow = false; return o;
 }
 
 // ---------------------------------------------------------------- the left side, close by the steps
@@ -69,7 +70,7 @@ function boulders(low, far = false) {
   const lay = (at, w, y0, y1, turn) => { const L = [], cell = new Map(), key = (u, y) => Math.floor(u / 1.5) + ',' + Math.floor(y / 1.5); for (let i = 0, n = Math.round(w * (low ? 90 : 170)); i < n; i++) { const R = 0.46 - 0.30 * Math.pow(i / n, 0.40) + 0.08 * r(), u = r() * w, lo = y0(u), hi = y1(u), y = lo + r() * (hi - lo); let ok = true; for (let a = -1; a < 2 && ok; a++) for (let b = -1; b < 2 && ok; b++) for (const [u1, y1, R1] of cell.get(key(u + a * 1.5, y + b * 1.5)) || []) if (Math.hypot(u - u1, (y - y1) * 1.22) < (R + R1) * 0.80) { ok = false; break; } if (!ok) continue; const c = key(u, y); if (!cell.has(c)) cell.set(c, []); cell.get(c).push([u, y, R]); L.push([u, y, R]); }
     for (const [u, y, R] of L) { const [x, z] = at(u), lean = (y - y0(u)) * 0.16 + r() * 0.05, q = 1.24 * R, d = 0.30 + R * 0.30, seg = low ? 9 : R > 0.42 ? 15 : 10; k.add(chunk(Math.floor(r() * 9), far ? 2 : low || seg < 11), TON[Math.floor(r() * 6)], FLAT, x + (turn ? 0 : lean), y, z + (turn ? lean : 0), { sx: turn ? q : d, sy: q * 0.98, sz: turn ? d : q, [turn ? 'rz' : 'rx']: (r() - 0.5) * 0.8, tint: dark, v: 0.26 }); } };
   lay((u) => [HW + 1.16, BOLD + 0.2 + u], LEN + 2.6 - BOLD, (u) => on(BOLD + u) + 1.6, (u) => ridge(BOLD + u) - 0.1, false); lay((u) => [HW + 1.2 + u, BOLD + 0.3], 8.8, () => 4.6, () => ridge(BOLD) - 0.1, true);
-  const o = new THREE.Mesh(k.geo(0, 1), once('steps boulders', () => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { dust: 0x7f8850, dustK: 0.42, crack: 0x4a4238, bump: 0.7, size: 2.6, gain: 1.12, low: 1.2, joints: 0 }))); o.castShadow = !far; o.receiveShadow = true; o.name = 'boulders'; return o;
+  const o = new THREE.Mesh(k.geo(0, 1), once('steps boulders', () => rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), { dust: 0x7f8850, dustK: 0.42, crack: 0x4a4238, bump: 0.7, size: 2.6, gain: 1.12, low: 1.2, joints: 0 }))); o.castShadow = !far; o.receiveShadow = true; o.name = 'boulders'; o.userData.joins = true; return o;
 }
 // the green that hangs over them: masses of leaves along the ridge, trailing down here and there, and a whole curtain at the lower end. In three pieces, so that only the nearest is drawn leaf by leaf
 function hanging() {
@@ -90,7 +91,7 @@ function gap() {
   k.add(slab([[-0.1, 0], [2.3, 1.9], [z1 + 0.02, 8.1], [z1 + 0.02, 0]], X - 0.09, X + 0.02), 0x59606c, FLAT); for (let z = 2.6; z < z1; z += 1.35) k.add(thin(0.05, 7, 0.06), 0x474e5a, FLAT, X - 0.1, Math.min(1.9 + (z - 2.3) * 1.08, 8.0) - 3.52, z);
   k.add(tube([[X - 0.16, 9.5, z1 - 0.12], [X - 0.16, 8.5, z1 - 0.12], [X - 0.16, 8.12, z1 - 0.24], [X - 0.16, 7.7, z1 - 0.62], [X - 0.16, 5.05, 5.2], [X - 0.16, 2.05, 2.42], [X - 0.16, 1.7, 2.22], [X - 0.16, 0.2, 2.2]], 0.085, 48, 8), 0xc9ccca, METAL); for (const z of [3.2, 5.2, 7.2]) k.add(box(0.2, 0.16, 0.12, 0.02), 0x9aa0a4, METAL, X - 0.13, 2.05 + (z - 2.42) * 1.08, z);
   k.add(box(X - HW - 0.55, 0.62, 0.30, 0.05), 0x9b9284, FLAT, (X + HW + 0.45) / 2, 0.31, -0.22);
-  const o = old(k.geo(0, 1), 0.8); o.name = 'by the white house'; return o;
+  const o = old(k.geo(0, 1), 0.8); o.name = 'by the white house'; o.userData.joins = true; return o;
 }
 
 // ---------------------------------------------------------------- the slope further out, in steps of its own; and the wall of blocks on the right, higher up
@@ -106,7 +107,7 @@ function walls() {
   k.add(slab([[PARA - 0.05, up(PARA) - 0.05], [PARA - 0.05, up(PARA) + 0.17], [LEN, up(LEN) + 0.17], [LEN + 2.7, up(LEN) + 0.17], [LEN + 2.7, up(LEN) - 0.05], [LEN, up(LEN) - 0.05]], X - 0.75, X + 0.22), 0x9a9684, FLAT); k.add(box(1.0, up(PARA) + 0.9, 0.9, 0.05), 0xb2a994, FLAT, X - 0.18, (up(PARA) + 0.9) / 2, PARA - 0.2); k.add(box(1.25, 0.16, 1.15, 0.03), 0xc6bda6, FLAT, X - 0.18, up(PARA) + 0.95, PARA - 0.2);
   // a net fence along the upper edges
   for (const [x0, x1, z, y] of [[OUT, 40, 18.9, HT], [-40, -14, 20.9, HT], [OUT, 30, 10.8, 10.2]]) { for (const h of [0.5, 1.0, 1.7]) k.add(thin(x1 - x0, 0.06, 0.06), IRON, METAL, (x0 + x1) / 2, y + h, z); for (let x = x0; x < x1; x += 2.2) k.add(thin(0.08, 1.8, 0.08), IRON, METAL, x, y + 0.9, z); }
-  const o = old(k.geo(0, 1), 0.9); o.name = 'stair walls'; return o;
+  const o = old(k.geo(0, 1), 0.9); o.name = 'stair walls'; o.userData.joins = true; return o;
 }
 // the garden gate of the plastered house: a post of crumbling plaster, a wall with a cap of tiles, a small roof over the door; a round lamp
 function gate() {
@@ -146,27 +147,27 @@ export function home({ w = 8, d = 8, h = 8, tone = 0xc8ccc4, trim = 0xf0ece2, ro
 const ROOFS = [0x5f8fa6, 0xa8674a, 0x6b7886, 0x7da2ae, 0x8a5a44, 0x55616e, 0xb87a52], WALLS = [0xe6e2d8, 0xd2c6b0, 0xc3cfd2, 0xe9dcc2, 0xb9c4bc, 0xd9d4cc];
 const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], roof: i % 5 === 3 ? 'flat' : 'gable', tile: ROOFS[i % 7], boards: i % 2 ? 0.42 : 0, door, seed: 40 + i });
 
-export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [] }, seen = []) {
+export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flats = true }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
   put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; { const near = put(boulders(W.low), 0, 0, 0, 0, false), far = put(boulders(W.low, true), 0, 0, 0, 0, false); W.each((b, dt, t, head) => { near.visible = Math.hypot(head.x - X, head.z - Z) < 42; far.visible = !near.visible; }); } yield; for (const o of hanging()) { o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); yield; }
   // the ground of every terrace, and of the hill's top
-  const lawn = groundMat(PAINT.grass, { colour: 0x7c9a4c }); for (const [l0, l1, y, i0, i1] of [[OUT, G, 5.2, 2.7, 10.8], [OUT, G, 10.2, 10.9, 19], [-G, -14, 10.6, 15.2, 21], [HW + 1.6, OUT + 0.1, HT + 1.02, 16.4, LEN + 3], [-14, -HW - 0.8, HT + 2.68, LEN, LEN + 2.6], [HW + 0.5, G, HT, 18.9, 90], [-G, -HW - 0.5, HT, 20.9, 90]]) { const g = mesh(new THREE.PlaneGeometry(l1 - l0, i1 - i0).rotateX(-PI / 2), lawn, 0, 0, 0, false); g.name = 'hill'; const p = at((l0 + l1) / 2, (i0 + i1) / 2); W.add(g, p.x, p.z, { y: y - 0.02, ry }); }
-  for (const [l0, l1, i0, y0, i1, y1] of [[HW + 1.9, OUT + 0.02, BOLD + 0.45, ridge(BOLD) - 0.36, 16.6, HT + 1.04], [-13.92, -HW - 0.85, PARA + 0.12, on(PARA) + 2.70, LEN, HT + 2.70]]) { const g = new THREE.PlaneGeometry(l1 - l0, Math.hypot(i1 - i0, y1 - y0)).rotateX(-PI / 2 - Math.atan2(y1 - y0, i1 - i0)), p = at((l0 + l1) / 2, (i0 + i1) / 2), o = mesh(g, lawn, 0, 0, 0, false); o.name = 'hill'; o.receiveShadow = true; W.add(o, p.x, p.z, { y: (y0 + y1) / 2, ry }); }
+  const lawn = groundMat(PAINT.grass, { colour: 0x7c9a4c }); for (const [l0, l1, y, i0, i1] of [[OUT, G, 5.2, 2.7, 10.8], [OUT, G, 10.2, 10.9, 19], [-G, -14, 10.6, 15.2, 21], [HW + 1.6, OUT + 0.1, HT + 1.02, 16.4, LEN + 3], [-14, -HW - 0.8, HT + 2.68, LEN, LEN + 2.6], [HW + 0.5, G, HT, 18.9, 90], [-G, -HW - 0.5, HT, 20.9, 90]]) { const g = mesh(new THREE.PlaneGeometry(l1 - l0, i1 - i0).rotateX(-PI / 2), lawn, 0, 0, 0, false); g.name = 'hill'; g.userData.joins = true; const p = at((l0 + l1) / 2, (i0 + i1) / 2); W.add(g, p.x, p.z, { y: y - 0.02, ry }); }
+  for (const [l0, l1, i0, y0, i1, y1] of [[HW + 1.9, OUT + 0.02, BOLD + 0.45, ridge(BOLD) - 0.36, 16.6, HT + 1.04], [-13.92, -HW - 0.85, PARA + 0.12, on(PARA) + 2.70, LEN, HT + 2.70]]) { const g = new THREE.PlaneGeometry(l1 - l0, Math.hypot(i1 - i0, y1 - y0)).rotateX(-PI / 2 - Math.atan2(y1 - y0, i1 - i0)), p = at((l0 + l1) / 2, (i0 + i1) / 2), o = mesh(g, lawn, 0, 0, 0, false); o.name = 'hill'; o.userData.joins = true; o.receiveShadow = true; W.add(o, p.x, p.z, { y: (y0 + y1) / 2, ry }); }
   { const g = mesh(new THREE.PlaneGeometry(HW * 2 + 1, 56).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0xcfc6b8, roughness: 1 }), 0, 0, 0, false), p = at(0, LEN + 42); g.name = 'hill path'; W.add(g, p.x, p.z, { y: HT - 0.01, ry }); } yield;
 
   // ---- at the foot. The plastered house on the right is what throws the slanting shadow; on the left the white one, boards from top to bottom
   put(home({ w: 9.6, d: 15, h: 11.4, tone: 0xded8cc, trim: 0xe9e4d8, joints: 2.7, wins: [['f', -2.4, 8.3, 1.9, 2.0], ['f', 2.6, 9.0, 0.9, 0.9], ['l', -4.4, 8.4, 1.6, 1.6], ['f', -2.8, 2.8, 1.7, 1.8, 'bars']], pipe: [[4.72, -7.67], [-4.72, -7.67]], box: [[1.2, 5.6]], seed: 3 }), -HW - 6.0, 0, 5.7); put(gate(), 0, 0, 0);
   put(home({ w: WHITE[2], d: WHITE[3], h: 9.6, tone: 0xeeede6, trim: 0xf8f6ee, roof: 'gable', tile: 0x6d8fa2, boards: 0.36, wins: [['f', 1.4, 7.2, 2.4, 1.6, 'bars'], ['f', -2.2, 7.2, 1.1, 1.4], ['f', 0.8, 2.6, 2.6, 1.8, 'bars'], ['r', -2.2, 7.6, 1.0, 1.2]], pipe: [[-3.45, -4.2]], seed: 5 }), WHITE[0], 0, WHITE[1]); yield;
   { const k = new Kit(33), green = [], q = rng(71), Z = WHITE[1] - WHITE[3] / 2; k.at(WHITE[0], 0, Z, {}, () => { k.add(box(WHITE[2] + 0.2, 0.30, 1.4, 0.04), 0xb7b1a5, FLAT, 0, 0.15, -0.66); k.at(-1.75, 0, 0, {}, () => entrance(k, { tone: 0x5d7078, frame: 0xd8d6ce, cap: 0x7b98a6, y0: 0.3, lamp: -1 })); k.at(-3.12, 1.86, 0, {}, () => plate(k, { tone: 0x8f9498 })); k.at(2.42, 0, 0, {}, () => cooler(k, { y0: 0.3, up: 4.9 })); pots(k, -0.55, 1.5, { y0: 0.3, r: q, green }); });
-    k.at(-HW - 2.0, 0, -3.5, {}, () => pots(k, -1.5, 0.85, { r: q, green, out: 0.4 })); const o = old(k.geo(0.18, 2.5), 0.75); o.name = 'front door'; put(o, 0, 0, 0); const g = potted(green, { seed: 4 }); put(g, 0, 0, 0); } yield;
+    k.at(-HW - 2.0, 0, -3.5, {}, () => pots(k, -1.5, 0.85, { r: q, green, out: 0.4 })); const o = old(k.geo(0.18, 2.5), 0.75); o.name = 'front door'; o.userData.joins = true; put(o, 0, 0, 0); const g = potted(green, { seed: 4 }); put(g, 0, 0, 0); } yield;
   put(home({ w: 10.5, d: 8, h: 6.9, tone: 0xb9c6cc, trim: 0xf2efe8, roof: 'gable', tile: 0x5d6f86, boards: 0.36, wins: [['f', -2.6, 5.0, 2.6, 1.7, 'bars'], ['f', 2.4, 5.0, 1.7, 1.5], ['f', 2.6, 1.9, 2.4, 2.0], ['l', 0, 5, 1.5, 1.4]], pipe: [[5.2, -4.2]], seed: 4 }), -21.6, 0, 6.6);
   put(home({ w: 10, d: 5.6, h: 6.6, tone: 0xe9dfcc, trim: 0xf6f2e8, roof: 'gable', tile: 0x8f5f4c, boards: 0.36, wins: [['f', 2.2, 4.8, 2.6, 1.7, 'bars'], ['f', -2.6, 4.8, 1.7, 1.5], ['f', -2, 1.9, 2.4, 2.0]], pipe: [[-4.9, -3.0]], seed: 6 }), 22.4, 0, -0.5); yield;
   put(home({ w: 9, d: 8, h: 9.2, tone: 0xe2d8c8, trim: 0xf4f0e6, wins: [['f', -2.4, 7.0, 2.2, 1.7, 'bars'], ['f', 2.2, 7.0, 1.7, 1.5], ['f', -2.2, 3.4, 2.2, 1.7], ['f', 2.4, 3.2, 1.7, 1.5]], pipe: [[4.4, -4.2]], seed: 10 }), -33.4, 0, 6.8); put(home({ w: 11, d: 8, h: 6.8, tone: 0xc9b8a4, roof: 'gable', tile: 0x54647a, boards: 0.36, wins: [['f', -2.6, 4.9, 2.6, 1.7], ['f', 2.8, 4.9, 1.7, 1.5, 'bars'], ['f', 0, 1.9, 2.4, 2.0]], seed: 11 }), -46, 0, 6.8); put(home({ w: 10, d: 5, h: 6.0, tone: 0xdfe2de, roof: 'gable', tile: 0x84604e, wins: [['f', -2.4, 3.9, 2.4, 1.6], ['f', 2.4, 3.9, 1.7, 1.5]], seed: 12 }), -24, 10.6, 18.0, 0, false);
   // on the ledges and at the top: small houses and, behind them, blocks of flats that the light eats up
   put(home({ w: 9, d: 6, h: 5.8, tone: 0xdcd6ca, roof: 'gable', tile: 0x5c6c7c, wins: [['f', -2, 3.8, 2.2, 1.5, 'bars'], ['f', 2, 3.8, 1.6, 1.4]], seed: 8 }), 20.4, 5.2, 7.4, 0, false);
   put(home({ w: 6.6, d: 5.4, h: 5.4, tone: 0xd9e0e4, roof: 'gable', tile: 0x7a5648, boards: 0.34, wins: [['f', -1.8, 3.6, 2.0, 1.5], ['f', 1.8, 3.6, 1.5, 1.4, 'bars']], seed: 9 }), 16.4, 10.2, 14.6, 0, false); yield;
-  { const B = new Blocks({ seed: 8 }), S = 0.86; for (const [l, i, w, h, d, sort, col] of [[11, 52, 17, 20, 11, FLATS, 0xe4ddd0], [-9.5, 58, 14, 27, 12, PUNCH, 0xcfc4b6], [27, 60, 19, 24, 11, FLATS, 0xb98a72], [-26, 53, 20, 16, 10, FLATS, 0xe2e2de], [3, 80, 24, 33, 13, FLATS, 0xe9e4da], [-42, 62, 15, 24, 11, RIBBON, 0xd6d8d6], [45, 56, 14, 17, 11, PUNCH, 0xc9b8a6], [-59, 60, 22, 28, 12, FLATS, 0xd8c8b4], [-79, 54, 16, 18, 11, PUNCH, 0xe6e2da], [63, 62, 20, 30, 12, FLATS, 0xe0dcd4], [84, 58, 15, 19, 11, RIBBON, 0xc4bcb2], [-98, 64, 18, 26, 12, FLATS, 0xb79a86]]) { const p = at(l, i); B.at(p.x, p.z, ry + PI + (B.r() - 0.5) * 0.24, { y: HT, s: S }).mid(w / S, d / S, h / S, { sort, col }); }
+  if (flats) { const B = new Blocks({ seed: 8 }), S = 0.86; for (const [l, i, w, h, d, sort, col] of [[11, 52, 17, 20, 11, FLATS, 0xe4ddd0], [-9.5, 58, 14, 27, 12, PUNCH, 0xcfc4b6], [27, 60, 19, 24, 11, FLATS, 0xb98a72], [-26, 53, 20, 16, 10, FLATS, 0xe2e2de], [3, 80, 24, 33, 13, FLATS, 0xe9e4da], [-42, 62, 15, 24, 11, RIBBON, 0xd6d8d6], [45, 56, 14, 17, 11, PUNCH, 0xc9b8a6], [-59, 60, 22, 28, 12, FLATS, 0xd8c8b4], [-79, 54, 16, 18, 11, PUNCH, 0xe6e2da], [63, 62, 20, 30, 12, FLATS, 0xe0dcd4], [84, 58, 15, 19, 11, RIBBON, 0xc4bcb2], [-98, 64, 18, 26, 12, FLATS, 0xb79a86]]) { const p = at(l, i); B.at(p.x, p.z, ry + PI + (B.r() - 0.5) * 0.24, { y: HT, s: S }).mid(w / S, d / S, h / S, { sort, col }); }
     W.add(B.mesh('flats', { lit: 0.02, air: 0.9, gain: 1.28, ground: HT })); }
   [[8.4, 30.2, 1, 2], [-12.4, 33, 3, 1], [19, 30.4, 5, 2], [-22, 29, 4, 2], [-34, 28, 0, 2], [30, 28, 2, 1]].forEach(([l, i, k, fl]) => put(makeHouse({ seed: k + 1, style: k, floors: fl, far: true }), l, HT, i, PI, false)); yield;
 
