@@ -5,6 +5,7 @@
 //   const k = kumi({});  W.add(k, x, z, { ry }).scale.setScalar(4);      k.userData.react() on a tap: the weights change places, the cord stirs
 //     life-size; x to the right, she sits at 0, z toward us: the boards end at z = 0, the paper doors stand at -0.87
 //     from, to    how far the room goes to the left and to the right (-5.8, 5)     deep    how far the mats come toward us (3.2)
+//     end         true: the left end is closed by paper doors too, for a camera that looks along the room
 //     cord        false: none; or [[x, z], ...] to lead its end somewhere else than off to the right
 //   marudai()     the stand alone, 0.32 high
 //   LOOM          the light for it, for `keys`: the sun behind the paper doors
@@ -79,7 +80,18 @@ export function marudai() {
 const CORD = [0x8c2c3c, 0xc84450], CREAM = [0xe0d0b4, 0xfff6de], ORANGE = [0xc4603c, 0xf6946a], RED = [0x943240, 0xc85054], PALE = [0xa8a0b8, 0xe8e2ec], RUST = [0x9a4a40, 0xe08a6c], BLUE = [0x50507a, 0x8488b2], mix = (a, b, t) => a + (b - a) * t;
 const figure = (g) => drawn(g, 'reel');
 
-export function kumi({ from = -5.8, to = 5.0, deep = 3.2, cord = null, her = true } = {}) {
+// a wall of paper doors by itself, as wide as n bays, from x = 0 to the right, facing z: the end of a room that is looked at along its length
+function doors(n) {
+  const g = new THREE.Group(), k = new Kit(3), q = new Kit(5), L = [], P = Array.from({ length: n }, (_, i) => bay(k, L, i * BAY)); k.add(box(n * BAY, 0.14, 0.16, 0.01), POST, WOOD, n * BAY / 2, TOP + 0.05, WALL); const w = mesh(k.geo(0.10), dimMat(), 0, 0, 0, false); w.name = 'wall'; w.receiveShadow = false; g.add(w);
+  for (const [x, y, z, a, h, d] of L) q.add(box(a, h, d, 0), LATTICE, WOOD, x, y, z); const o = mesh(q.geo(0), latticeMat(), 0, 0, 0, false); o.receiveShadow = false; o.name = 'lattice'; g.add(o, papers(P)); return g;
+}
+const latticeMat = () => once('kumi lattice', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0xb86a54, emissiveIntensity: 0.55 }));
+function papers(P) {
+  const V3 = [], U = [], I = []; P.forEach(([c, w], i) => { const b = V3.length / 3, f = i % 2; for (const [s, y] of [[-1, SILL], [1, SILL], [1, HIGH], [-1, HIGH]]) { V3.push(c + s * w / 2, y, WALL - 0.006); U.push((s * (f ? -1 : 1) + 1) / 2, (y - SILL) / (HIGH - SILL)); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V3, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const o = mesh(q, paperMat(), 0, 0, 0, false); o.receiveShadow = false; o.name = 'paper'; return o;
+}
+
+export function kumi({ from = -5.8, to = 5.0, deep = 3.2, cord = null, her = true, end = false } = {}) {
   const g = new THREE.Group(), k = new Kit(3), L = [], P = []; g.name = 'where she braids';
   // ---- the floor
   const flat = (z0, z1, kind) => { const q = new THREE.PlaneGeometry(to - from, z1 - z0).rotateX(-Math.PI / 2).translate((from + to) / 2, 0, (z0 + z1) / 2), o = mesh(q, floorMat(kind), 0, 0, 0, false); o.receiveShadow = false; o.name = kind; g.add(o); return o; }; flat(WALL - 0.1, 0, 'boards'); flat(0, deep, 'mats');
@@ -89,8 +101,10 @@ export function kumi({ from = -5.8, to = 5.0, deep = 3.2, cord = null, her = tru
   // the ceiling, for a tall screen: boards on thin battens, warm where the paper lights them
   k.add(box(to - from, 0.02, deep - WALL, 0), CLAY, PAINT, (from + to) / 2, TOP + 0.045, (deep + WALL) / 2); for (let x = Math.ceil(from / 0.39) * 0.39; x < to; x += 0.39) k.add(box(0.034, 0.040, deep - WALL, 0), RAIL, WOOD, x, TOP + 0.015, (deep + WALL) / 2);
   const w = mesh(k.geo(0.10), dimMat(), 0, 0, 0, false); w.name = 'wall'; w.receiveShadow = false; g.add(w);
-  { const q = new Kit(5); for (const [x, y, z, a, h, d] of L) q.add(box(a, h, d, 0), LATTICE, WOOD, x, y, z); const o = mesh(q.geo(0), once('kumi lattice', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: 0xb86a54, emissiveIntensity: 0.55 })), 0, 0, 0, false); o.receiveShadow = false; o.name = 'lattice'; g.add(o); }
-  { const V3 = [], U = [], I = []; P.forEach(([c, w], i) => { const b = V3.length / 3, f = i % 2; for (const [s, y] of [[-1, SILL], [1, SILL], [1, HIGH], [-1, HIGH]]) { V3.push(c + s * w / 2, y, WALL - 0.006); U.push((s * (f ? -1 : 1) + 1) / 2, (y - SILL) / (HIGH - SILL)); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V3, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const o = mesh(q, paperMat(), 0, 0, 0, false); o.receiveShadow = false; o.name = 'paper'; g.add(o); }
+  { const q = new Kit(5); for (const [x, y, z, a, h, d] of L) q.add(box(a, h, d, 0), LATTICE, WOOD, x, y, z); const o = mesh(q.geo(0), latticeMat(), 0, 0, 0, false); o.receiveShadow = false; o.name = 'lattice'; g.add(o); }
+  g.add(papers(P));
+  // the far end of the room, to the left: doors again, shut (where the long wall's first post stands, turned to face right)
+  if (end) { const n = Math.ceil((deep - WALL) / BAY), d = doors(n); d.rotation.y = Math.PI / 2; d.position.set(-0.97 + Math.ceil((from + 0.97) / BAY) * BAY - WALL, 0, WALL + n * BAY); d.name = 'the end of the room'; g.add(d); }
   // ---- the brightness of the paper runs over its edges, and a thin veil of light comes in over the boards
   { const q = once('kumi haloMat', () => new THREE.MeshBasicMaterial({ map: once('kumi halo', () => canvasTex(64, 64, (c) => { c.filter = 'blur(7px)'; c.fillStyle = '#fff'; c.fillRect(15, 12, 34, 40); })), color: 0xffcfb0, transparent: true, opacity: 0.085, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); for (const [c, w] of P) { const o = mesh(once('kumi quad', () => new THREE.PlaneGeometry(1, 1)), q, c, (SILL + HIGH) / 2 - 0.05, WALL + 0.075, false); o.scale.set(w * 1.9, (HIGH - SILL) * 1.55, 1); o.receiveShadow = false; o.name = 'halo'; g.add(o); }
     const v = once('kumi veilMat', () => new THREE.MeshBasicMaterial({ map: once('kumi veil', () => canvasTex(32, 128, (c, w, h) => { const l = c.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,.75)'); l.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = l; c.filter = 'blur(2px)'; c.fillRect(3, 0, w - 6, h); })), color: 0xffca98, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })), V4 = [], U = [], I = []; for (const [c, w] of P) for (const y of [0.50, 0.70, 0.92]) { const d = y / 0.8, b = V4.length / 3; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { V4.push(c + s * w / 2 + d * 0.13 * t, y * (1 - t), WALL + d * t); U.push((s + 1) / 2, 1 - t); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }

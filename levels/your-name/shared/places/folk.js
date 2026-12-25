@@ -92,6 +92,7 @@ const SCHEMES = {
   casualM: [[0x5f6a78, 0x33384a], [0x8a8f96, 0x4b5a78], [0x2f3a52, 0xb9a98a], [0xb9553f, 0x3b4152], [0x6f7f5a, 0x4a443e], [0xe4dfd4, 0x51607e], [0x3b3c44, 0x6b7688]],
   coatF: [[0xcdb592, 0x5a6f92], [0x56617a, 0xe9dccb], [0x8c4a50, 0x3a3f52], [0xe6dfd3, 0x8a9cc0], [0x3a3d49, 0xb84a4a], [0x7d7a86, 0xe0b8b8]],
   coatM: [[0x4a4d57, 0x4f525c, 0, 0xa84a40], [0x8a7a62, 0x3c4660, 0, 0x4a5a78], [0x2f3648, 0x44464e, 0, 0x9cacbc], [0x5c6456, 0x4a443c, 0, 0xc8a870], [0x6c6c78, 0x3a3f4e, 0, 0xd8d0c0], [0x33323a, 0x5a5c66, 0, 0x7a8ca8]],
+  gymF: [[0xfafaf7, 0x2c4076]], gymM: [[0xfafaf7, 0x2c4076]],
   schoolF: [[0x2c3650, 0x5a6684, 15, 0x9c3a44], [0x4a4e5a, 0x6c5a66, 15, 0x3f62a8], [0x2b2f3c, 0x3f4a66, 0, 0xc04a50], [0x6a5a4c, 0x3c4a44, 15, 0xc9a24c]],
   schoolM: [[0x2c3650, 0x5e636e, 0, 0x8a3440], [0x4a4e5a, 0x3b3f4a, 0, 0x3f62a8], [0x2b2f3c, 0x4a5060, 0, 0xb04a50]],
   summerSchoolF: [[0xf5f6f7, 0x3a4159, 0, 0xb5303a]], summerSchoolM: [[0xf5f6f7, 0x363b4b]], teacher: [[0x3b435c, 0x8b8378, 0, 0x6f8f86]], cook: [[0xf6f6f3, 0x3b414f, 0, 0x8a2c33]], waiterM: [[0x4b352a, 0x2b2b33, 0, 0x76813f]], waiterF: [[0x4b352a, 0x2b2b33, 0, 0x76813f]],
@@ -147,7 +148,7 @@ function dress(p, r, seen = {}) {
   p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
   if (given && UNIFORM.test(p.who)) { if (/^summer/.test(p.who)) p.a = s[0]; if (o.b && o.trim === undefined) { p.trim = o.b; p.b = o.a; } }                   // (of a uniform one tells the cloth and the ribbon)
   const f = seen['face' + size] = (seen['face' + size] ?? floor(r() * 5)) + 1; p.face = old ? 10 : FACES[size][f % FACES[size].length]; p.skin = [0, 1, 0, 1, 1, 0, 2, 1, 0, 1, 2, 3][floor(r() * 12)]; if (size === 'K') p.skin = min(p.skin, 1);
-  p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; p.size = size; return p;
+  p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^gym/.test(p.who) ? pick(r, [3]) : /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; p.size = size; return p;
 }
 const NAMES = ['iA', 'iB', 'iH', 'iK', 'iM'], SIZES = [16, 4, 4, 4, 4, 4], M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
 const place = (p, D, i) => { M4.compose(V1.set(p.x, p.y, p.z), Q4.setFromAxisAngle(UP, p.ry), V2.set(p.s * p.wide, p.s, p.s * p.wide)).toArray(D[0], i * 16); };
@@ -311,6 +312,13 @@ export function acts(W, o, list) {
     q += 4 - floor(q); for (const o of M) { const a = o.geometry.attributes.iM, e = a.array; e[0] = m.row; e[1] = m.n; e[2] = (3.1 * h - q) / (97 * h); a.needsUpdate = true; if (o.userData.round !== ry) { o.userData.round = ry; T.makeRotationY(ry).premultiply(still).toArray(o.instanceMatrix.array); o.instanceMatrix.needsUpdate = true; } }
   });
   return o;
+}
+// somebody by himself who goes a way of his own: way(beat) -> [x, z, turn, how far he has come (as far as the line would say: in its own metres), way of moving (one of `names`)]. His feet keep to the ground he covers.
+// What comes back says where the ball is that he has in his hands or waits for (passing in folkrig.js): at(beat) -> [x, y, z]
+export function goes(W, o, way, names) {
+  const R = figure(o.userData.does.who).R, M = []; for (const n of names) R.move(n); o.traverse(m => { if (m.userData.one) M.push(m); }); const h = max(0.05, M[0].geometry.attributes.iH.array[3]); for (const m of M) { m.geometry.attributes.iH.array[3] = h; m.geometry.attributes.iK.array[3] = 0; }
+  const round_ = (far, m) => far / (m.far * o.scale.x); W.before(() => { const [x, z, ry, far, name] = way(W.st.beat), m = R.move(name), q = round_(far, m), p = 4 + q - floor(q); o.position.x = x; o.position.z = z; o.rotation.y = ry; for (const g of M) { const a = g.geometry.attributes.iM, e = a.array; e[0] = m.row; e[1] = m.n; e[2] = (3.1 * h - p) / (97 * h); a.needsUpdate = true; } });
+  return (b) => { const [x, z, ry, far, name] = way(b), [u, v, w] = R.ball(name, round_(far, R.move(name))).map(k => k * o.scale.x); return [x + u * cos(ry) + w * sin(ry), o.position.y + v, z + w * cos(ry) - u * sin(ry)]; };
 }
 // the shape he has at one moment, as plain corners
 function posed(F, C, p) {

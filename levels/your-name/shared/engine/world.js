@@ -27,7 +27,10 @@ const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the f
 // light: how much of the front's run the light needs to go over (1); 0.5 from a bright room into the night, or for a moment the night stands there in full sun
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 // inward: true: the front comes the other way, from the sky line toward the camera. The new place shows its hills and its far ground first and
-// the old one stays whole under the line until the end, so no half beat of the change has a bare field in it. For two places in the open
+// the old one stays whole under the line until the end, so no half beat of the change has a bare field in it. For two places in the open,
+// and out of a closed room (its far wall opens first, and behind the table there is the new place already)
+// soil: a colour, or true for the `ground` of the light there: what one sees below the horizon where the front has cut a hill or a street open and there
+// would be white haze for a moment. inward has it always; the other fronts only when asked, because from a height, or over cloud, that haze is right
 
 export class World {
   // places: places.js PLACES. low: a weak device
@@ -45,7 +48,7 @@ export class World {
       vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying float h; uniform vec3 top, low; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, h)), 1.0); }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
-    this.fronts = places.slice(1).map(q => { const p = posAt(q.from), w = q.inward ? -1 : 1; return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, way: w, pNew: new THREE.Plane(new THREE.Vector3(-FX * w, 0, -FZ * w), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX * w, 0, FZ * w), 1e9) }; });
+    this.fronts = places.slice(1).map(q => { const p = posAt(q.from), w = q.inward ? -1 : 1; return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, way: w, soil: q.soil === undefined || q.soil === true ? null : new THREE.Color(q.soil), pNew: new THREE.Plane(new THREE.Vector3(-FX * w, 0, -FZ * w), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX * w, 0, FZ * w), 1e9) }; });
     this.look = { exposure: 1, fogCol: scene.background }; this.keys(); this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
   }
 
@@ -65,8 +68,9 @@ export class World {
   // puts a thing into the place being built. solid: the line can crash into it, just as it is drawn (solids.js; it is moved
   // aside a little if it stands too near the way): true, or [width, depth] round its middle, for a tree that is solid only
   // at its trunk. ry turns it; it looks toward +z by itself. Whatever stands within 5 m of the way and looks hard must be solid
-  add(o, x = 0, z = 0, { y = 0, ry = 0, solid = false } = {}) {
-    o.position.set(x, y, z); o.rotation.y = ry; this.root.add(o); this.own(o);
+  // s: its size (a tree in real metres: LIFE)
+  add(o, x = 0, z = 0, { y = 0, ry = 0, s = 0, solid = false } = {}) {
+    o.position.set(x, y, z); o.rotation.y = ry; if (s) o.scale.setScalar(s); this.root.add(o); this.own(o);
     if (solid) this.solids.add(o, this.cur, { only: solid === true ? null : solid });
     if (o.userData.update) this.movers.push({ o, b: beatNear(x, z) });
     return o;
@@ -184,11 +188,12 @@ export class World {
       const [t, f] = this.reach(F, beat);
       F.pNew.constant = f * F.way; F.pOld.constant = -f * F.way; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
-    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
+    // (where he is now: what isn't drawn has no fresh matrix, and he would stay away for a second after being put somewhere else)
+    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { o.updateWorldMatrix(true, false); const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
     const w = now.F.way, back = now.F.q.back ?? BACK, s0 = w < 0 ? -now.F.s0 - OUT - haste(now.F.q, 1 - now.t) : now.F.s0 - back + haste(now.F.q, now.t);
-    return { dx: FX * w, dz: FZ * w, s0, run: back + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    return { dx: FX * w, dz: FZ * w, s0, run: back + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6, soil: now.F.soil, earth: w < 0 || now.F.q.soil ? Math.min(1, now.t * 10, (1 - now.t) * 10) : 0 };
   }
 
   // ---------------------------------------------------------------- light
@@ -210,7 +215,7 @@ export class World {
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
-    if (this.film) this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4 + this.haste(beat), head); else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
+    if (this.film) { this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4 + this.haste(beat), head); this.film.earth(front?.soil ?? (front?.dx < 0 ? b : a).ground, front ? front.earth : 0); } else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
     // (at night the light that comes with the front is faint and blue, or it lies over the dark ground like a strip of fog)
     if (front) { const y = smooth((scene.background.r * 0.299 + scene.background.g * 0.587 + scene.background.b * 0.114 - 0.03) / 0.22), dim = (c) => { c.r *= lerp(0.10, 1, y); c.g *= lerp(0.14, 1, y); c.b *= lerp(0.26, 1, y); return c; }; front.col = dim(this.frontC.set(front.col)); dim(this.seam.material.color.set(0xfff6ec)); }
     for (const k of ['exposure', 'bloom', 'aces', 'sat', 'con']) look[k] = mix(k);

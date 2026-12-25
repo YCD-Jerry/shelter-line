@@ -48,8 +48,14 @@ const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, 
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
 const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
 const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95, tallSide: 0.8 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
+// evening in the valley: the head up a little, so that the pass and the sun over it stand in the picture; and the second pair of a day, the same shot with more sky, since the light is in it
+const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
 // low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
 const GATEUP = { turn: -4, tall: -4, sky: 0.71, line: 0.885, tallSky: 0.68, tallLine: 0.82, far: 1.0, tallFar: 1.0, fov: 18 }, LAKESIDE = { turn: -62, tall: -50, sky: 0.36, line: 0.76, tallSky: 0.42, tallLine: 0.70, far: 1.9, tallFar: 1.7, tallSide: -5, fov: 4 };
+// up the red gully, a little from the right, the crowns over us; then the head goes back, to the top of the fall, and on the bridge we look round at it
+const GULLY = { turn: -6, tall: -6, sky: 0.36, tallSky: 0.32, line: 0.76, far: 1.15, fov: 10 }, FALL = { turn: -14, tall: -27, sky: 0.46, tallSky: 0.36, line: 0.80, far: 1.2, fov: 14 }, FOOT = { ...FALL, turn: -34, tall: -50, far: 1.1 };
+// low between the old stems, so that they go up out of the picture; to the oldest one, back to the way, and slowly round to the rope between the last two
+const WOOD = { sky: 0.42, line: 0.80, far: 1.0, tallSky: 0.40, tallLine: 0.75, tallFar: 1.0, fov: 12 }, ROPE = { ...WOOD, sky: 0.46, tallSky: 0.43, far: 1.05 };
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   // over her desk; as the page rises, one looks up at it (lesson.js)
@@ -68,11 +74,12 @@ export const VIEWS = [
   { b: 59, turn: -8, tall: -8, sky: 0.42, line: 0.80, tallSky: 0.42, tallLine: 0.74, far: 0.90, tallFar: 1.0, fov: 8, ease: 3.4 },
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
-  { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
+  { b: 89, ...PAIR, ease: 4 }, { b: 96.4, ...PAIR }, { b: 99.4, ...LATE, ease: 3 }, { b: 106, ...LATE },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
   // the climb (climb.js, climb2.js)
-  { b: 134, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6, ease: 4 }, { b: T.CORDS - 1, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6 },
+  { b: T.CLIMB + 2.4, ...GULLY, ease: 3 }, { b: T.CLIMB + 11, ...GULLY }, { b: T.CEDARS - 6, ...FALL, ease: 6 }, { b: T.CEDARS - 1.8, ...FOOT, ease: 4 }, { b: T.CEDARS - 0.4, ...FOOT },
+  { b: T.CEDARS + 3, turn: -2, tall: -9, ...WOOD, ease: 3.4 }, { b: 161.4, turn: -18, tall: -23, ...WOOD, ease: 4 }, { b: 166.5, turn: 0, tall: 0, ...WOOD, ease: 4 }, { b: T.CORDS - 2.6, turn: -25, tall: -24, ...ROPE, ease: 7 }, { b: T.CORDS - 0.4, turn: -26, tall: -25, ...ROPE },
   ...climbViews({ cords: T.CORDS, leaf: T.LEAF, rim: T.RIM, bowl: T.BOWL, end: T.CAFE - 1 }),
   // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
   { b: 262.2, ...STREET, ease: 3.8 }, { b: 265.4, ...STREET }, { b: 269.4, ...TERRACE, ease: 4 }, { b: 270.6, ...TERRACE },
@@ -81,7 +88,7 @@ export const VIEWS = [
   { b: 305.6, ...SCHOOL, ease: 3.4 }, { b: 317.2, ...SCHOOL },
   { b: 321.4, ...LAKESIDE, ease: 4.2 }, { b: 323.6, ...LAKESIDE }, { b: 327.2, ...DAY, ease: 3.6 }, { b: 334.6, ...DAY },
   { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
-  { b: 345.6, ...DUSK, ease: 3.4 }, { b: 409, ...DUSK },
+  { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...DUSK, ease: 3 }, { b: 409, ...DUSK },
   // the last tap is at 412.75; from there on LEVEL.still
   { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];

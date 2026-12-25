@@ -27,7 +27,7 @@ export function* cityFlown(W, G, { loc, low, end = 690, seed = 14 }) {
 // somebody's washing hangs in the wind: every tap is a gust in it
 const EARLY = { wet: 0.85, lit: (b) => 1 - 0.85 * smooth((b - 76.6) / 1.6), seed: 2, hut: 1, crows: 7 }, NOON = { wet: 0, lit: 0, seed: 5, hut: 1, wash: true };
 export function* deck(W, B0, B1, { ringC = 0xffd0a0 } = {}) {
-  const R = yield* rooftop(W, B0, B1, B0 < 90 ? EARLY : NOON); way(W, B0, B1 + 1, { kind: 'asphalt', glow: 0.25, half: 0.7 });
+  const R = yield* rooftop(W, B0, B1, B0 < 90 ? EARLY : NOON); way(W, B0, B1 + 1, { kind: 'asphalt', glow: 0.25, half: 0.7, edge: 0x2c3a52 });
   const S = stretch(W, B0, B1, { colour: ringC, power: 0.7 }); corners(B0, B1).forEach((c, i) => W.onTap(c.beat, () => { S.go(c); R.gust(); if (i === 2) R.fly(); }));
   yield; return R;
 }
