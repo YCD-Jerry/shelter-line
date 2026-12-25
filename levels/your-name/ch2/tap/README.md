@@ -11,7 +11,7 @@
 7. **整首都放以后（836 下）：** 414 下跟着歌搬到新的秒数，误差不到 1 毫秒。新加 422 下由 `build4.py` 列出来，每下带理由：开头 34、第二段主歌到副歌 272、最后一段副歌 100、尾奏 16。打法照 Jerry 在第一段同一句里的样子。没把握的（单位是 `ch2.json` 里的半拍）：333.5、347.5、350.5、367、398.5、435、443、765.5、805.5、806.5。谱面的拍 = (半拍 − 32) / 2。
 
 在自己的文件夹里放好 `s2.wav`（`tools/cut.py` 开头写了怎么切）、`g2.npz`（`tools/grid.py`）、`ch2.json`、`midi/`、`carry.py`、`cutx.py`（就是 `tools/cut.py`），然后依次跑：
-`1_stems` → `2_words` → `3_syllables` → `shift`（核对拍数）→ `fuse` → `voc` → `quart` → `pick` → `build` → `build2`（他改过的点加新剪辑）→ `build3`（第二轮，尾奏）→ `build4`（整首）→ `mkpage`。
+`1_stems` → `2_words` → `3_syllables` → `shift`（核对拍数）→ `fuse` → `voc` → `quart` → `pick` → `build` → `build2`（他改过的点加新剪辑）→ `build3`（第二轮，尾奏）→ `build4`（整首）→ `mkpage3`（改谱面的页面，整首版；`mkpage` 是旧剪辑的）。
 
 **不要再从 Online Sequencer 用脚本下载：** 它的 robots.txt 点名不让 Claude 这类程序抓。这四份是之前下的，以后的歌请人下载，或者换别的来源。
 
