@@ -72,22 +72,23 @@ export function sharpener(k) {
 }
 // (each has another length and has sprung open by another measure: [turns, inner radius, how far the fan leans out, pitch, 1: it lies on its rim])
 const CURLS = [[0.92, 0.36, 1.14, 0.12, 0], [1.16, 0.30, 1.02, 0.26, 1], [1.55, 0.20, 0.80, 0.42, 1], [0.58, 0.55, 1.26, 0.05, 0], [1.05, 0.26, 0.92, 0.34, 0]];
-export const curlGeo = (i, c = 0xd23527) => once(`desk curl ${i} ${c}`, () => { const [T, r0, lean, pitch, over] = CURLS[i % CURLS.length], r = rng(i * 31 + 5), nu = Math.round(34 * T + 8), P = [], C = [], I = [], wood = new THREE.Color(0xe2b685), coat = new THREE.Color(c), V = [0, 0.3, 0.6, 0.86, 0.865, 1];
-  let low = 1e9; for (let a = 0; a <= nu; a++) { const u = a / nu, p = u * T * TAU, w = 0.86 * smooth(u / 0.07 + 0.12) * smooth((1 - u) / 0.05 + 0.2) * (1 + 0.055 * Math.abs(Math.cos(p * 2.4)) + 0.05 * Math.sin(p * 0.9)), rr = r0 * (1 + 0.22 * u), ln = lean * (1 + 0.16 * Math.sin(p * 1.3 + i)), streak = 0.90 + 0.16 * r();
-    for (const v of V) { const q = v * w, ro = rr + q * Math.sin(ln) + 0.035 * v * Math.sin(p * 5 + i), z = (over ? -1 : 1) * (q * Math.cos(ln) + 0.035 * v * Math.sin(p * 4 + 2 * i) + pitch * u * T); P.push(ro * Math.cos(p), z, ro * Math.sin(p)); low = Math.min(low, z); _c.copy(v > 0.862 ? coat : wood).multiplyScalar(streak * (v > 0.862 ? 1 : 0.86 + 0.16 * v)); C.push(_c.r, _c.g, _c.b); }
+// (its rim is scalloped, for the pencil has six sides; along it runs what was the lacquer, a hair wide)
+export const curlGeo = (i, c = 0xd23527) => once(`desk curl ${i} ${c}`, () => { const [T, r0, lean, pitch, over] = CURLS[i % CURLS.length], r = rng(i * 31 + 5), nu = Math.round(48 * T), P = [], C = [], I = [], wood = new THREE.Color(0xf0d2a6), coat = new THREE.Color(c), side = PI / 3;
+  let low = 1e9; for (let a = 0; a <= nu; a++) { const u = a / nu, p = a / 48 * TAU, w = 0.78 * smooth(u / 0.07 + 0.12) * smooth((1 - u) / 0.05 + 0.2) * (1 + 0.05 * Math.sin(p * 0.9)) * (0.88 + 0.12 * Math.cos((p % side) - side / 2) ** -3.2), rr = r0 * (1 + 0.22 * u), ln = lean * (1 + 0.16 * Math.sin(p * 1.3 + i)), streak = (a % 3 ? 0.94 : 0.80) + 0.16 * r(), rim = 1 - 0.075 / Math.max(w, 0.15);
+    for (const v of [0, 0.35, 0.7, rim, rim + 0.004, 1]) { const q = v * w, ro = rr + q * Math.sin(ln) + 0.035 * v * Math.sin(p * 5 + i), z = (over ? -1 : 1) * (q * Math.cos(ln) + 0.035 * v * Math.sin(p * 4 + 2 * i) + pitch * u * T); P.push(ro * Math.cos(p), z, ro * Math.sin(p)); low = Math.min(low, z); _c.copy(v > rim ? coat : wood).multiplyScalar(v > rim ? 1 : streak * (0.80 + 0.22 * v)); C.push(_c.r, _c.g, _c.b); }
     if (a) for (let j = 0; j < 5; j++) { if (j === 3) continue; const o = (a - 1) * 6 + j; I.push(o, o + 6, o + 1, o + 1, o + 6, o + 7); } }
   for (let j = 1; j < P.length; j += 3) P[j] -= low; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); g.computeBoundingSphere(); return g; });
 export const thin = (k = 0.30) => change(once('desk thin', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), 'desk thin ' + k, (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   #if NUM_DIR_LIGHTS > 0
-    reflectedLight.directDiffuse += diffuseColor.rgb * diffuseColor.rgb * directionalLights[0].color * (${k.toFixed(3)} * max(0.0, -dot(normal, directionalLights[0].direction)));
+    reflectedLight.directDiffuse += diffuseColor.rgb * sqrt(diffuseColor.rgb) * directionalLights[0].color * (${k.toFixed(3)} * max(0.0, -dot(normal, directionalLights[0].direction)));
   #endif`); });
 
 // ---------------------------------------------------------------- the textbook
-const BOOK = { w: 18.2, d: 25.7, h: 1.3 }, sag = (x, z) => { const e = smooth((x - 5.6) / 3.5) * smooth((z - 7.5) / 5.4); return 0.55 * e * e + 0.03 * Math.sin(x * 0.4 + z * 0.23); };      // (its front corner has been turned over many times)
+const BOOK = { w: 18.2, d: 25.7, h: 1.3 }, sag = (x, z) => { const e = smooth((-x - 5.6) / 3.5) * smooth((z - 7.5) / 5.4); return 0.55 * e * e + 0.03 * Math.sin(x * 0.4 + z * 0.23); };      // (what is written from top to bottom is bound on its right; the corner one turns it over by has been turned many times)
 export const coverSize = [BOOK.w, BOOK.d];
 export function textbook(k, { c = 0x2c4b45, back = 0x263f3b } = {}) {
-  const { w, d, h } = BOOK; k.add(box(w - 0.12, h - 0.18, d - 0.10, 0.02), 0xece2ce, PAPER, 0.04, h / 2 - 0.05, 0, { v: 0, g: 0 }); k.add(box(w, 0.045, d, 0.01), back, CLOTH, 0, 0.023, 0, { v: 0 });
-  k.add(sheet('desk book spine', 10, 1, (u, v) => { const a = (u - 0.5) * PI * 0.92; return [-w / 2 + 0.10 - 0.13 * Math.cos(a), h / 2 + Math.sin(a) * h / 2 * 0.995, (v - 0.5) * d]; }), c, CLOTH, 0, 0, 0, { v: 0 });
+  const { w, d, h } = BOOK; k.add(box(w - 0.12, h - 0.18, d - 0.10, 0.02), 0xece2ce, PAPER, -0.04, h / 2 - 0.05, 0, { v: 0, g: 0 }); k.add(box(w, 0.045, d, 0.01), back, CLOTH, 0, 0.023, 0, { v: 0 });
+  k.add(sheet('desk book spine', 10, 1, (u, v) => { const a = (u - 0.5) * PI * 0.92; return [w / 2 - 0.10 + 0.13 * Math.cos(a), h / 2 + Math.sin(a) * h / 2 * 0.995, (0.5 - v) * d]; }), c, CLOTH, 0, 0, 0, { v: 0 });
   k.add(sheet('desk book cover edge', 24, 24, (u, v) => { const x = (u - 0.5) * w, z = (v - 0.5) * d; return [x, h - 0.03 + sag(x, z), z]; }), c, CLOTH, 0, 0, 0, { v: 0 });
 }
 export const coverGeo = () => sheet('desk book cover', 24, 24, (u, v) => { const x = (u - 0.5) * BOOK.w, z = (0.5 - v) * BOOK.d; return [x, BOOK.h - 0.012 + sag(x, z), z]; });
@@ -96,11 +97,11 @@ export const coverGeo = () => sheet('desk book cover', 24, 24, (u, v) => { const
 export function pencilCase(k, { c = 0xd9cbb2, stripe = 0x3f5a7c, zip = 0x46607e, l = 19, w = 6.2, h = 5.4 } = {}) {
   const f = (v, p) => Math.sign(v) * Math.abs(v) ** p, at = (t, a, out = 0, cap = 1) => { const m = Math.min(1, Math.abs(t)), x = t * l / 2, full = (0.90 + 0.10 * Math.cos(t * 1.4)) * (1 - 0.10 * smooth((m - 0.86) / 0.14) ** 2), sn = Math.sin(a), cs = Math.cos(a), up = Math.max(0, sn);
     // (it sags between what lies in it; along the zip the cloth is gathered, and at the ends it pulls into folds)
-    const crease = (q, k) => 1 - Math.abs(Math.sin(q)) ** k, folds = 0.20 * lump(x * 0.42, a * 1.3, 2.0) + 0.12 * m ** 5 * crease(a * 3.5 + 1.2 * Math.sin(x * 0.8), 0.6) - 0.10 * crease(x * 0.62 + 1.1 * Math.sin(a * 2 + x * 0.21) + 0.4, 0.5) * (0.25 + 0.75 * up) - 0.07 * crease(x * 2.3 + Math.sin(a * 4) * 1.4, 0.55) * up ** 3;
+    const crease = (q, k) => 1 - Math.abs(Math.sin(q)) ** k, folds = 0.20 * lump(x * 0.42, 1.3 * sn, 1.3 * cs + 2.0) + 0.12 * m ** 5 * crease(a * 3.5 + 1.2 * Math.sin(x * 0.8), 0.6) - 0.10 * crease(x * 0.62 + 1.1 * Math.sin(a * 2 + x * 0.21) + 0.4, 0.5) * (0.25 + 0.75 * up) - 0.07 * crease(x * 2.3 + Math.sin(a * 4) * 1.4, 0.55) * up ** 3;
     const R = (1 + (folds + out) / (h / 2)) * full * cap, seam = 1 - 0.045 * Math.exp(-(((a - PI / 2) / 0.17) ** 2)); return [x, Math.max(0, h * 0.47 + f(sn, 0.74) * h * 0.53 * R * seam), f(cs, 0.62) * w / 2 * R]; }, ring = (t) => Array.from({ length: 30 }, (_, i) => at(t, i / 30 * TAU, 0.03));
   k.add(sheet('desk pencil case', 104, 60, (u, v) => { const q = u * 2.16 - 1.08, t = clamp(q, -1, 1), cap = Math.abs(q) > 1 ? 1 - (Math.abs(q) - 1) / 0.08 : 1; return at(t, v * TAU, 0, cap); }, true), c, CLOTH, 0, 0, 0, { v: 0, g: 0, tint: (x, y, z) => 0.95 + 0.09 * lump(x * 0.6, y, z * 0.7) });
   for (const t of [-1, 1]) k.add(tube(ring(t * 0.995), 0.085, 60, 6, true), stripe, CLOTH, 0, 0, 0, { v: 0 });
-  for (const [x0, x1] of [[-0.80, -0.71], [-0.66, -0.63]]) k.add(sheet('desk case stripe' + x0, 2, 60, (u, v) => at(lerp(x0, x1, u), v * TAU, 0.012), false), stripe, CLOTH, 0, 0, 0, { v: 0 });
+  for (const [x0, x1] of [[-0.80, -0.71], [-0.66, -0.63]]) k.add(sheet('desk case stripe' + x0, 10, 60, (u, v) => at(lerp(x0, x1, u), v * TAU, 0.022), false), stripe, CLOTH, 0, 0, 0, { v: 0 });
   // the zip: two tapes, stitched down, the teeth between them, the tab with its cord
   const A = (t) => at(t, PI / 2, 0.03), span = (q) => lerp(-0.90, 0.90, q); for (const s of [-1, 1]) { k.add(sheet('desk zip tape' + s, 60, 1, (u, v) => at(span(u), PI / 2 - s * (0.03 + v * 0.18), 0.05)), zip, CLOTH, 0, 0, 0, { v: 0 }); for (let i = 0; i < 62; i++) { const p = at(span((i + 0.5) / 62), PI / 2 - s * 0.175, 0.075); k.add(box(0.17, 0.03, 0.035, 0.008), 0xe9e0cc, CLOTH, ...p, { v: 0 }); } }
   const tooth = box(0.10, 0.09, 0.20, 0.02); for (let i = 0; i < 100; i++) { const p = A(span(i / 99)); k.add(tooth, 0xd2c498, GLAZE, p[0], p[1] + 0.06, p[2] + (i % 2 ? 0.05 : -0.05), { v: 0.05 }); }

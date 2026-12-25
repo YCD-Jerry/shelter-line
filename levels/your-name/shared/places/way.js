@@ -56,10 +56,10 @@ const KINDS = {
   // (a braided cord, laid exactly where one goes: three strands over and under each other, a gold thread in every third)
   cord: { line: 0xf6ecd6, half: 0.95, cloth: true,
     track: `{ float L = 1.5, t = s / L, r = abs(d) / w, u = t + (d > 0.0 ? 1.0 : -1.0) * r * 0.55, k = fract(u * 2.0), id = mod(floor(u * 2.0), 3.0); float ply = 0.5 + 0.5 * sin((s * (d > 0.0 ? 1.0 : -1.0) + d * 1.4) * 26.0); c *= (0.74 + 0.36 * sin(k * 3.14159)) * mix(1.0, 0.86 + 0.24 * ply, fine) * (1.0 - 0.42 * r * r * r); if (id < 0.5) c *= vec3(1.02, 0.80, 0.44); c *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.10, abs(d))); rough = 0.9; }` },
-  // (clear: what lies under it is seen between the strokes)
-  pencil: { tint: 0x2f5fdc, line: 0x10289a, half: 0.62, glow: 0.22, clear: true,
+  // (clear: what lies under it is seen between the strokes; dim: how much of the glow the track has, here little: dark against the strokes)
+  pencil: { tint: 0x5b90f8, line: 0x1630b4, half: 0.66, glow: 0.24, dim: 0.2, clear: true, cloth: true,
     road: `{ vec2 q = vec2(s * 0.62 + d * 0.785, d * 0.62 - s * 0.785); q.y += 0.30 * gN(q * vec2(0.22, 0.5)); float B = 0.42, row = floor(q.y / B), id = gH(vec2(row, 3.0)), k = abs(fract(q.y / B) - 0.5) * 2.0, hard = gN(vec2(q.x * 0.45 + id * 30.0, row * 3.7)), tooth = gN(p * 6.0) * 0.55 + gN(p * 15.0) * 0.45;
-      float on = 0.70 + 0.28 * id + 0.26 * (hard - 0.5) - 0.34 * smoothstep(0.55, 1.0, k); on = mix(0.68, on, 0.35 + 0.65 * fine); on *= mix(1.0, smoothstep(0.10, 0.55, tooth + 0.55 * on), fine); on *= smoothstep(0.0, 0.16, e - 0.55 * gH(vec2(row, 9.0)) + 0.12 * gN(p * 5.0)); c *= 0.90 + 0.20 * id; diffuseColor.a = clamp(on, 0.0, 0.94); rough = 0.85; }`,
+      float on = 0.46 + 0.26 * id + 0.26 * (hard - 0.5) - 0.30 * smoothstep(0.55, 1.0, k); on = mix(0.48, on, 0.35 + 0.65 * fine); on *= mix(1.0, smoothstep(0.10, 0.55, tooth + 0.55 * on), fine); on *= smoothstep(0.0, 0.16, e - 0.55 * gH(vec2(row, 9.0)) + 0.12 * gN(p * 5.0)); c *= 0.90 + 0.20 * id; diffuseColor.a = clamp(on, 0.0, 0.94); rough = 0.85; }`,
     track: `{ float tooth = gN(p * 7.0) * 0.6 + gN(p * 16.0) * 0.4; c *= 0.94 + 0.08 * gN(vec2(s * 0.8, d * 3.0)); diffuseColor.a = 0.94 * smoothstep(0.0, 0.10, e - 0.10 * gN(p * 4.0)) * mix(1.0, smoothstep(0.02, 0.36, tooth), fine); rough = 0.85; }` },
   stones: { tint: 0xb9bcb8 },
 };
@@ -105,7 +105,7 @@ export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, moon = 
     for (const [x, z] of [[q.x, q.z], [x1, z1]]) for (const e of [-1, 1]) { pos.push(x - e * half, Y(x - e * half, z + e * half), z + e * half); loc.push((q.A ? x - e * half : z + e * half) + 500, (q.A ? 1 : -1) * e * half, 0, 0); } ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   const col = line ?? (K.road ? K.line : tint ?? K.line);
   put(flat(pos, loc, ix), once(`track ${kind} ${half} ${col} ${g0} ${!!moon}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, w = ${half.toFixed(2)}, e = w - abs(d); ${K.soft && !moon ? `if (e < ${K.soft} * (0.5 * gN(p * 2.0) + 0.5 * gN(p * 6.0))) discard;` : ''} ${K.track} ${K.soft && moon ? fades(tint ?? K.tint) : ''}
-      ${TOLD} c *= 1.0 + 0.26 * smoothstep(-0.1, 0.5, to) * (1.0 - smoothstep(2.5, 6.0, to)); }`, col, g0, `track ${kind} ${half} ${!!moon}`, 4, K.cloth, K.clear)), y + 0.006, name).renderOrder = K.clear ? 0.2 : 0;
+      ${TOLD} c *= 1.0 + 0.26 * smoothstep(-0.1, 0.5, to) * (1.0 - smoothstep(2.5, 6.0, to)); }`, col, g0 * (K.dim ?? 1), `track ${kind} ${half} ${!!moon}`, 4, K.cloth, K.clear)), y + 0.006, name).renderOrder = K.clear ? 0.2 : 0;
   return out;
 }
 
