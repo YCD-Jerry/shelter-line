@@ -43,6 +43,7 @@ way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲�
 - 自己另开一个 `Scene` 画小图的（灯、窗、倒影），里面的东西要在搭关卡时就造好，不要等到第一次画才造。复活是退回搭好那一刻，后来才造的退不回去：2026-12-24 就因为这个，摔过一次以后有灯的地方全是一片白。
 - **屋里的太阳**：每扇窗写 `W.window(x, z, ry, { width, height: 上沿离地多高, sill })`，光就从那扇窗进来，不要在地上贴假光斑。外面是露天的车厢、广场上的大厅，再写 `W.roof(x, z, ry, { width, depth })`：只有屋顶下面归窗管，外面照常晒太阳。车厢会动的写 `of: 矩阵`，暂时不在的写 `when: () => false`。
 - **不归任何一段、前沿不切的东西**（扫过镜头的柱子、横进来的电车）：`W.root.add(物体)`，在 `W.before((renderer, camera) => …)` 里跟着镜头放。换景可以藏在它后面：例子是 `ch4/level/packed.js` 的 `entry`。
+- **放大到像房子一样大的人**（`taki`、`mitsuha`、`person`，比平时大四倍以上）前沿不切，不然会看进他的头里：前沿碰到他，他整个人就走，完全扫过去以后才来。自动的，不用再按拍子藏（`engine/world.js` 的 `uncut`）。
 
 ## 更新页面以前，先查一遍有没有发白、发黑
 
@@ -87,6 +88,16 @@ node levels/your-name/tools/head.cjs --ch ch4 [--from -17 --to 0] [--all] [--set
 - `--set` 先试一组机位的数，不用改文件。
 - 线头永远不低于画面的 88%（竖屏）、92%（横屏）：`engine/camera.js` 的 `LOWEST`，近的、低的机位会自动多往下看一点，站的地方不变。左右跑出画面的不会自动改，用 `tallSide`（整个镜头往右挪几米）或把 `tallFar` 放远。
 
+### 镜头和路中间隔着什么：`tools/lens.cjs`
+
+```
+node levels/your-name/tools/lens.cjs --ch ch2 [--from 88 --to 124] [--portrait] --out /tmp/p/ch2_
+```
+
+- 自己走一遍，每 0.2 拍看两件事：有没有硬东西贴着镜头、占掉画面四分之一以上（镜头从横梁、柱子里穿过去），线头和后面三拍的路有没有被挡住。写出从哪一拍到哪一拍、几秒、是什么，每处一张图。一百拍三到五分钟。
+- 电线、电线杆这样细的不算；叶子、花、人、灯光、玻璃不算。只闪一下（0.13 秒）的不用管，火车开过来遮住画面那种是有意的。
+- 村口的鸟居自己会让开（`town.js` 的 `BARS`）：镜头和横梁一样高的那一段，那种屏幕上就没有鸟居。
+
 ### 路来不来得及看清：`tools/ahead.cjs`
 
 ```
@@ -94,7 +105,17 @@ node levels/your-name/tools/ahead.cjs --ch ch3 [--from 196 --to 240] [--tall]   
 node levels/your-name/tools/ahead.cjs --ch ch3 --from 0 --to 84 --colour 12          # 每 12 拍量一次路和旁边地面的颜色差，不到 20 的列出来
 ```
 
-颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，要看图。第 4 章很重，一次只跑这一章。
+颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，用上面的 `lens.cjs` 查。第 4 章很重，一次只跑这一章。
+
+### 车靠左、百分号不压线：`tools/road.cjs`
+
+```
+node levels/your-name/tools/road.cjs --ch ch2 [--only 91,103]
+```
+
+- 日本靠左行驶：对面来的车应该在自己右手边。它量每一辆车，方向反了就列出来；停车场、两边都停着公交的站台岛本来就会列，看一眼就行。一章一分半。
+- 路面上画的箭头它量不到：顺着街看，左半边的箭头朝前，右半边的朝自己；停止线画在开过来的那半边。
+- 百分号离路不到 0.35 米也会列出来。改 `chart.json` 里 `signs` 的 `forward`（往前几米）和 `right`（往右几米）。
 
 ### 一闪一闪：`tools/blink.cjs`
 
@@ -141,7 +162,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`），左边远远看得见新宿（`farwest.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米。`park: true`：左边路口开阔处一个街角小公园（`pocketpark.js`）和围着它的几栋矮房 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
 | `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
-| `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
+| `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位），`before`（屋顶往身后铺多少米；超过 40 米就自己摆上长椅、花箱、太阳能板和学生，地上漆着给直升机看的校名） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
 | `cafe.js` `cafe` `TERRACE` `PLAN` | `at`（咖啡馆在街上的第几米），`people` | **东京街角的咖啡馆**：砖楼底层、绿白条的雨篷、折叠门推开，门前木露台、大理石小桌、遮阳伞、粉笔菜单；旁边是花店、旧书店、面包房（店名全是编的）。前四下点击撑开四把伞，之后每点一下端上一样东西。配 `light.terrace`，机位用 `TERRACE`。`PLAN` 是桌椅的平面图，`spot(桌, 椅)` 给出坐下的位置，`cafe()` 交回的 `at(x, z)` 换成世界坐标：要放自己的人物就用这两个。自己这一边有一处空着（小广场），低低的太阳从那里照进来，皇冠那个拐角就在光里；对面的房子只有一层，露台才晒得到。看法：陈列室 `?show=cafe` |
 | `littlesquare.js` `littleSquare` `crownsOf` | `from to`（街上的第几米到第几米），`front`（离路中间多远），`depth`，`lay`（街的地面，楼影才接得上），`crowns`，`rest`（谁坐着） | **一排房子中间空出来的小广场**：砖地、老榉树、绕着树干的一圈长椅、树篱、自行车挡、立钟、饮水台。先问 `crownsOf(W, F, [[u, s, 大小], …])` 哪几棵树能站（不挡路、不挡镜头），它们的 `.shade` 交给街的 `sunMap`。窄街里的太阳几乎都从这种空处进来：**想让哪一段路亮，就在它朝太阳的那边留一个空** |
 | 街上的小东西 | | `florist.js` 卖花的手推车 `flowerCart()`、铁皮桶里的一束 `bunch(k, r, x, y, z, { kind: 'daisy' / 'rose' / 'tulip' / 'spray' })`、花店门口的架子 `flowerRack`；`cloth.js` `canvas()` 太阳照过来会透亮的布（雨篷、伞、旗）；`hedge.js` `climber({ w, h, turn })` 爬满半面墙的藤；`streetside.js` `figures('30', …)` 写在路面上的限速数字。杜鹃用 `azalea({ bloom: 0.62 })`：花之间要看得见叶子，开满了像一团粉色的球 |
@@ -182,7 +203,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
-| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
+| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
@@ -281,6 +302,12 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **2026-12-25 起不再播放（Jerry 04:25）**，文件只留作参考。
 
+**换景要看半途那一眼。** 新场景是一道前沿从镜头后面扫过去的，切到一半时最容易露馅：新地方还没到的地方是空的，深的、远的东西被切开。每一次换景在半途截一张，横屏竖屏都看。能用的写法（`engine/world.js`）：
+
+- `W.whole(东西, …)`：远处的楼群、屋顶下面的城、整片地面，不让前沿切开，换景一开始就整个在那里，藏在旧场景后面。写在 `W.add` 后面。
+- 地方那一行：`rush: 2.4` 前沿一下子冲到天边（默认 5，越小越快）；`light: 0.5` 天光在前半段就换好，免得夜景先被照成白天；`back: 78` 前沿从身后多远的地方开始（默认 45 米）。镜头停着不动、线自己跑远的那几段（`LEVEL.still`），`back` 要盖过镜头脚下，新地方也要一直铺到镜头脚下，屋顶用 `schoolroof` 的 `before`。
+- 换景那一刻镜头正好会穿过的东西就别放，例如小镇的大鸟居：`town`、`lakeside` 写 `torii: false`。
+
 **硬切要写 `early: 1e-9`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 1e-9`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。以前写的 0.04 也不行：旧地方比镜头早走一两帧，会闪一下空的海或蓝天。改完把切点前后各四帧（每秒 60 帧）都截下来看。
 
 一拍就是一秒，线自己走。照 `mid2/` 抄一份，再把名字加进 `index.html` 的 `PARTS`、`tools/relay.cjs` 和 `tools/check.cjs`。每段最多一分钟左右，至少有一下是玩家点的。
@@ -290,6 +317,16 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **声音**（`engine/ambient.js`）：`level/music.js` 里导出 `ambient = { air, hits, room }`，现场的风、雨、电话、水滴就跟着画面的拍子边放边做；等玩家点的时候声音也一起等。`air` 是一层层的底声，`hits` 是一下一下的，`room` 是山洞那样的回声。能用的声音写在文件开头。
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
+
+## 等候画面（`wait/`，2026-12-25）
+
+歌在装的时候看到的：从山上看圆湖，黄昏慢慢变成星夜，红线和蓝线从两岸走向彼此，装好的那一刻碰上。点一下，两条线都拐弯，水上多一盏纸灯。
+
+- `wait.js` 是接口（总页面 `index.html` 用），`lake.js` 画会动的东西。它在 worker 里画，页面忙着建场景时照样动；浏览器没有 worker 就退回页面里画。
+- 倒计时：把这一章上次装到每个十分之一用了几秒记在浏览器里（`your-name.wait.chN`），和这次比着估。只减不增。两条线走多远用的是同一个数。进度只认 `ui.loading(k)`。
+- 成绩卡点一下就能走：下一首还没装好，就先到湖边等，碰上以后自己开始。
+- 四张底图重拍：`node levels/your-name/shared/rest/src/lesson.cjs --studio shared/wait/src --name lake --only dusk-wide,night-wide --at 17 --n 24 --scale 0.75 --out levels/your-name/shared/wait`。改了 `src/level/plan.js` 的机位，`lake.js` 开头的 `VIEW` 要一起改。
+- **发布时传 `shared/wait/*.js` 和四张 webp，`wait/src` 不用传。**
 
 ## 两首歌之间的那张画（`rest.js`，2026-12-25）
 第一首歌的结算卡后面，一秒以后换成放学后的教室：黑板上写着“黄昏時”，她的笔记本摊在桌上，十二秒里从下午慢慢变成黄昏。第二首歌照常在后面加载，不多等，也不多加载一次。
@@ -322,7 +359,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 路上的人（places/folk.js，代替 people.js）
 
-和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）、`?show=up`（一起抬头）。
+和主角同一种画法，画得简单，不抢戏。都是我们自己的普通人，不照任何真人做。看一眼：陈列室 `?show=shibuya`、`?show=festival`、`?show=class`、`?show=table`、`?show=pairs`（结伴的、背着人的）、`?show=up`（一起抬头）、`?show=rain`（撑伞）。
 
 ```js
 crowd(W, [[x, z, 朝向, 走不走 0..1, 0, { who, pose, ... }, y], ...], { seed, y, wear: 'festival', do: ['sky', 'talk'], hurry: true })
@@ -348,6 +385,8 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
 - **到某一拍一起抬头：** `up: { at: [176, 178], way: 0.96 }`。这两拍之间，他们先是一两个，然后一片，先后停下、转向 `way`（弧度，从 +x 转向 +z）、抬头看天，之后一直看着，不再走动。手机在手里的接着拍，有人这时才掏出手机，有一两个孩子伸手指；牵着手的、背着孩子的一起停一起转。走的人只停在不挡线、旁边没有别人的地方，找不到这种地方的人就不出现。摔倒重来不用管：全由时间算出来，退回那一拍之前，他们又照旧走。不写 `at` 就是早已经在看了：都站着，朝着 `way`。样子看 `?show=up`。
+- **下雨下雪撑伞：** `crowd(W, 名单, { umbrellas: 0.8 })`，八成的人撑伞；`wear: 'winter'` 时伞顶有一点雪。黑、深蓝、灰和透明塑料伞最多，偶尔一把暗红或米色。左手举伞，右手照旧（插兜、提包、看手机）；站着说话的两个人各撑一把、站得开一点，情侣合撑一把。跑的、坐着的、牵着小孩的、背着人的不撑。走路让人按伞的宽度算（一把伞约 1.9 米宽），伞不碰伞、不碰树枝；放不下的地方那个人就没有伞。自己挑地方让两个撑伞的人站着，要隔开 1.9 米以上。
+  指定一个人写在第六项：`umbrella: 'red'`（颜色名在 `folkpaint.js` 的 `HUES`）或 `umbrella: false`；两个人同撑一把：`{ who: 'coatM', pose: 'walk', how: 'share', umbrella: 'red', with: { who: 'coatF' } }`。返回的那一份要交给 `inTheWet(W, [...])`，湿地面里才有他们的倒影。
 - **别站进别人身体里：** 自己挑地方摆人的时候，`whoIsThere(W)` 给出已经有人的位置 `[[x, z], ...]`（祭典的路上 `town()` 已经放了一批）。
 - **手机屏幕自己会亮：** 白天是一块浅色，天一黑就亮起来；举过头顶拍的时候，屏幕上是夜空。
 - **单独站着的人**（`pose`，不写就自己选）：`stand` · `easy` 重心放在一条腿上 · `front`、`hands` 一只手搭着另一只，放在身前 · `back` 手背在身后 · `folded` 抱着手臂 · `akimbo` 叉腰 · `inPockets` 两手插兜 · `listen` 听人说话 · `heed` 听人说话，一只手插兜 · `laugh` 笑，手挡在嘴前 · `bent` 腰有点弯的老人 · `glance` 听见有人来，从左肩回头看（`acts(W, 她, [[拍, 'toGlance']])` 从 `hands` 转过去）。
@@ -359,7 +398,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
 - **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
-- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
+- 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkrain.js` 伞 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）
 
@@ -406,6 +445,21 @@ mitsuha({ look: 'adult', pose: 'run', then: [[T.end - 0.5, 'stand', { over: 1.2 
 
 - 一圈是两步。左脚踩实在 0.28 圈，右脚在 0.78 圈。她一圈跑 3.2 米，他 2.7 米（缩放是 1 的时候）。
 - 两个人背对背跑开时，留在后面的腿会伸到对方那里：让一个靠前一点、一个靠后一点（`ch1/level/people.js` 的 `ASIDE`）。
+
+## 会跟着镜头变的脸：places/face.js（通用件，不属于任何角色）
+
+正面、斜侧、侧面在动画里是三张对不上的画，所以一个头有三个形状，按**从哪边看过来**自动混合，画在脸上的眼、眉、鼻、口跟着一起变。照着 `xiaoman.js`（小满，我们自己设计的人）抄一份，换成自己的设计。样子看 `bench/face/`，三个开关可以一项一项关掉来比。
+
+```js
+import { xiaoman } from 'places/xiaoman.js';
+const s = xiaoman(); scene.add(s.group);          // 每帧画之前：s.see(camera, 太阳方向)
+```
+
+- 尺寸用“头”做单位：下巴 y = 0，头顶 y = 1，脸朝 +z，她的左边是 +x。
+- `nose.front / quarter / side`：同一个鼻子，侧面画得长，正面几乎没有。`far`：斜侧时远处脸颊的轮廓（眉骨、眼窝、颧骨）。`draw.front / near / far / side`：眼睛的七点上下眼睑、睫毛粗细、虹膜和眉。
+- `s.on.turn / flat / light` 分别是：脸跟着角度变、像长焦镜头那样画头、脸上的影子按画的来。`s.look.shut` 闭眼，`s.look.x / y` 看向哪里。
+- 改完要看九个角度（正面、左右 25、45、65、90 度），再从上往下看一次。斜侧先看远处那只眼和脸颊的边，侧面先看眼睛离鼻梁多远。
+- 连头发和肩膀约 3.4 万个三角形（加上描线 6.7 万），只给画面里最近的一两个人用。还没有接进任何一章，也没有在真手机上看过。
 
 ## 百褶裙：places/pleats.js（通用件，谁都能穿）
 
