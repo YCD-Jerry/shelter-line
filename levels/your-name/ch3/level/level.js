@@ -33,8 +33,8 @@ export const VIEWS = [
   { b: 195, ease: 8, sky: 0.5, turn: -12, far: 0.9, line: 0.84, fov: 6, tall: -8, tallSky: 0.44, tallFar: 0.9, tallLine: 0.8 },           // the chorus: through all those who stand and look up
   { b: 206.5, ease: 7.5, sky: 0.46, turn: 57, far: 0.78, line: 0.8, fov: 9, tall: 64, tallSky: 0.42, tallFar: 1.0, tallLine: 0.8 },          // low beside the rail, the lake and the comet behind it: the posts fly past
   { b: 224, ease: 9, sky: 0.4, turn: 126, far: 1.04, line: 0.71, fov: 10, tall: 122, tallSky: 0.36, tallFar: 1.1, tallLine: 0.74 },       // round before her: she comes at us along the rail, past all those who stand and look up, their shadows on the road
-  { b: 239, ease: 11, sky: 0.27, turn: 114, far: 3.1, line: 0.8, fov: 8, tall: 118, tallSky: 0.28, tallFar: 2.6, tallLine: 0.8 },           // high up: the round lake with the comet in it, she no bigger than a spark
-  { b: 251, ease: 11, sky: 0.5, turn: 38, far: 0.82, line: 0.84, fov: 10, tall: 28, tallSky: 0.44, tallFar: 0.95, tallLine: 0.8 },           // low, by the boathouses
+  { b: 236, ease: 9, sky: 0.27, turn: 114, far: 3.1, line: 0.8, fov: 8, tall: 118, tallSky: 0.28, tallFar: 2.6, tallLine: 0.8 },           // high up: the round lake with the comet in it, she no bigger than a spark
+  { b: 245.6, ease: 7.6, sky: 0.5, turn: 30, far: 0.82, line: 0.84, fov: 10, tall: 28, tallSky: 0.44, tallFar: 0.95, tallLine: 0.8 },           // low, by the boathouses
   { b: 267.5, ease: 2.6, turn: 37, tilt: 10, far: 0.92, line: 0.7, fov: -4, tall: 37, tallTilt: 8, tallFar: 0.95, tallLine: 0.7 },      // she falls, close by
   { b: 270.2, ease: 2.7, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },      // she has fallen: over her head, down at her hand
   { b: 278.8, ease: 1, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },

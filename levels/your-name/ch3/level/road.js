@@ -21,15 +21,18 @@ import { reflects } from 'engine/mirror.js';
 import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
+import { paintedTree } from 'places/woods.js';
 
 export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, folk = null, lane = 0, seed = 6, wet = 0, more = [4, 7], colour = 0x59606c, at = null } = {}) {
   const LAKE = -9, FACE = 14.6, A = b0 - more[0], B = b1 + more[1];
   // the land: level under the road, down to the water at once, wooded hills on the far shore; on the near side up behind the wall
   const prof = (r, b, n, m) => { r *= s; if (r < 0) { const u = -r; return wall ? (u < FACE + 3.2 ? 0 : (6.4 + 1.6 * m) * smooth((u - FACE - 3.2) / 2.4) + 0.5 * Math.max(0, Math.min(u, 84) - FACE - 5) * (0.7 + 0.6 * n)) : (u < 19 ? 0 : 0.62 * Math.min(u - 19, 60) * smooth((u - 19) / 6) * (0.7 + 0.6 * n)); }
     return r < QUAY - 0.2 ? 0 : -14 * smooth((r - QUAY + 0.2) / 3) - 2 * smooth((r - 22) / 20) + 17.5 * smooth((r - 118 - 10 * n) / 18) + 44 * smooth((r - 150) / 62) * (0.35 + m); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: s, warm: town > -1e8, ...at }, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15, 45, 96], rim: [4.2, 4.2], green: (r) => r * s < QUAY - 1.6, close: 3,
+  // (where the camera stands high above the road, no dark tree top comes up before it)
+  const open = (h) => (W, l) => W.many(paintedTree('cedar', seed + h, h), l.filter(([x, , z]) => seesPast(x, z, 5, 60, -16)), { shadow: false });
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: s, warm: town > -1e8, ...(wall ? {} : { vale: { open: (x, z) => !seesPast(x, z, 5, 60, -16) } }), ...at }, far: 200, step: 1.9, lawn: wall ? null : [6.5, 15, 45, 96], rim: [4.2, 4.2], green: (r) => r * s < QUAY - 1.6, close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 9) c.lerp(STONE, 0.4); if (y < LAKE + 1.4) c.lerp(STONE, 0.6); },
-    wood: [...(wall ? [['cedar', -s * (FACE + 6), -s * 34, 90, 12], ['cedar', -s * 30, -s * 70, 200, 14]] : [['cedar', -s * 15, -s * 30, 70, 13], ['broad', -s * 13, -s * 24, 34, 7], ['cedar', -s * 28, -s * 66, 230, 15]]), ['cedar', s * 156, s * 246, 900, 11, 0.9], ['cedar', s * 205, s * 251, 800, 7, 0.5]] }), { L, H, r } = C;
+    wood: [...(wall ? [['cedar', -s * (FACE + 6), -s * 34, 90, 12], ['cedar', -s * 30, -s * 70, 200, 14]] : [['cedar', -s * 15, -s * 30, 70, 13, 1, open(13)], ['broad', -s * 13, -s * 24, 34, 7], ['cedar', -s * 28, -s * 66, 230, 15, 1, open(15)]]), ['cedar', s * 156, s * 246, 900, 11, 0.9], ['cedar', s * 205, s * 251, 800, 7, 0.5]] }), { L, H, r } = C;
   way(W, A + 1.5, B - 1, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, A, B, { out: 4.0, wet, colour }); yield;
   for (const e of [1, -1]) line(W, edge(A, B, e, 3.35, 1.2));
   let RAIL = [];
