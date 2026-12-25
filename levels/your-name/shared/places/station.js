@@ -9,7 +9,7 @@
 // Measures: metres of the game, a person is 1.8 times life-size and so is the train; the platform at y = 0, the rails at RAIL.
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, once, rng, held, tween, canvasTex, METAL, PAINT } from 'models/core.js';
-import { makeBush, leafMat } from 'models/plants.js';
+import { makeBush } from 'models/plants.js';
 import { stopped, rowCar, rowMat, CAR } from 'models/railcar.js';
 import { platformMat, canopy } from 'models/platform.js';
 import { Stand, post, vending, bins, notices, name as nameBoard, bench, mark, hang, clock, eave, EAVE_LIT, RIDE } from 'models/onplatform.js';
@@ -95,7 +95,7 @@ export function* station(W, B0, B1, { name = '四谷', shut = B0 + (B1 - B0) * 0
     for (let u = -60; u < END + 210; u += 4.0 + r() * 3.8) for (const [a, w] of [[25, 5], [33, 6]]) { if (r() < 0.14) continue; const s = R + a + r() * w, x = u + r() * 3, p = L.at(x, s), k = 0.62 + r() * 0.58, y = Math.min(12, f(s)), T = A[Math.floor(r() * 3)], turn = r() * 6.28; if (a > 30 && Math.floor(u * 3.7) % 4) continue; T.push([p.x, y - 0.3, p.z, turn, k]); if (s < R + 34) { const q = L.at(x - 2.6 * k, s + 3.6 * k); S.push(M4.clone().compose(new THREE.Vector3(q.x, f(s + 3.6 * k) + 0.12, q.z), Q, new THREE.Vector3(8.6 * k, 1, 9.4 * k))); } }
     for (let u = -40; u < END + 200; u += 9 + r() * 7) { const s = LE - 24 - r() * 9, p = L.at(u, s); A[Math.floor(r() * 3)].push([p.x, 7, p.z, r() * 6.28, 0.8 + r() * 0.5]); } K.forEach((o, i) => W.many(o, A[i], { shadow: false }));
     const sh = new THREE.InstancedMesh(once('station blot plane', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), blot(), S.length); S.forEach((m, i) => sh.setMatrixAt(i, m)); sh.name = 'shade of the trees'; sh.renderOrder = 1; sh.frustumCulled = false; W.add(sh);
-    const B = [[], []]; for (let u = -50; u < END + 120; u += 2.2 + r() * 3.4) { const p = L.at(u, R + 20.4 + r() * 1.6); B[Math.floor(r() * 2)].push([p.x, 4.3, p.z, r() * 6.28, 0.62 + r() * 0.55]); } const dull = leafMat([0x3f6b30, 0x4d7c38, 0x5d8c42, 0x365e2b], 'small', { seed: 5, wind: [0.05, 1.6] }); B.forEach((l, i) => { const o = makeBush({ seed: 3 + i }); o.traverse((m) => { if (m.isMesh && m.geometry.attributes.position.count > 400) m.material = dull; }); W.many(o, l, { shadow: false }); }); } yield;
+    const B = [[], []]; for (let u = -50; u < END + 120; u += 2.2 + r() * 3.4) { const p = L.at(u, R + 20.4 + r() * 1.6); B[Math.floor(r() * 2)].push([p.x, 4.3, p.z, r() * 6.28, 0.62 + r() * 0.55]); } B.forEach((l, i) => W.many(makeBush({ seed: 3 + i, leaves: [0x3f6b30, 0x4d7c38, 0x5d8c42, 0x365e2b] }), l, { shadow: false })); } yield;
   yield* moat(W, L, { right: R + 62 }); yield;
   // ---- who waits: two lines beside every door, away from the way; and some who only walk by, further on
   const F = [], bay = CAR.bay * BIG; doors.forEach((d) => { if (d < -30 || d > END + 60) return; for (const e of [-1, 1]) { const n = 1 + Math.floor(r() * 3.2); for (let i = 0; i < n; i++) { const s = R - 3.55 - i * 1.25 - r() * 0.3, u = d + e * (1.75 + (r() - 0.5) * 0.3), p = L.at(u, s); if (W.gap(p.x, p.z) < 2.7) break; F.push([p.x, p.z, L.RY - PI / 2 + (r() < 0.62 ? 0 : e * 1.5) + (r() - 0.5) * 0.6, 0, 0.86]); } } });

@@ -7,7 +7,7 @@ import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { hall } from 'places/hall.js';
 import { PAVING } from 'places/city.js';
-import { paintedTree } from 'places/woods.js';
+import { makeTree } from 'models/plants.js';
 import { Kit, craft, box, rbox, PAINT, METAL, held, tween, ease } from 'models/core.js';
 import { tarmac } from './vista.js';
 
@@ -21,10 +21,10 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, at: at && { ...at, vale: { open: (x, z) => rightOf(x, z) > 0 && rightOf(x, z) < 88 * Math.hypot(E[1].x - E[0].x, E[1].z - E[0].z) } }, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (Math.abs(r) < 13.6) c.copy(STONE).multiplyScalar(0.8); else if (Math.abs(r) < 15.4) c.lerp(STONE, 0.8); },
     wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x7d818a, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.14 }); yield;
-  // the trees in their stone boxes, a lamp post without light between every two
+  // the zelkovas in their stone boxes, turning; a lamp post without light between every two
   { const T = [[], []], P = [], Q = []; for (let b = b0 - 2, i = 0; b < stop + 5; b += 2.5, i++) for (const s of [-1, 1]) { if (b > open - 3 && (s > 0 || b > open + 4)) continue;        // (nothing stands before the door)
     const q = beside(W, L, b, s, 8.2, 3.8, 13); if (!q || !W.clear(q.x, q.z, { hw: 2.2, H: 9 })) continue; P.push([q.x, 0, q.z, q.ry, 1]); T[i % 2].push([q.x, 0.4, q.z, 0, 0.9 + 0.25 * r()]); const e = L.bank(b + 1.25, s * q.r); if (W.gap(e.x, e.z) > 2.4 && W.clear(e.x, e.z, { hw: 0.4, H: 6 })) Q.push([e.x, 0, e.z, e.ry, 1]); }
-    T.forEach((l, i) => W.many(paintedTree('maple', i ? 4 : 2, 9.5), l)); const k = new Kit(2); k.add(rbox(2.5, 0.7, 2.5, 0.08), 0xa9a69d, PAINT, 0, 0.35, 0); k.add(box(2.1, 0.08, 2.1, 0.02), 0x4a4038, PAINT, 0, 0.71, 0); const p = craft(k.geo(0.12)); hard(W, W.many(p, P));
+    T.forEach((l, i) => W.many(makeTree({ style: 'wild', seed: 2 + 2 * i, height: 9.5, hue: 0.88, far: true }), l)); const k = new Kit(2); k.add(rbox(2.5, 0.7, 2.5, 0.08), 0xa9a69d, PAINT, 0, 0.35, 0); k.add(box(2.1, 0.08, 2.1, 0.02), 0x4a4038, PAINT, 0, 0.71, 0); const p = craft(k.geo(0.12)); hard(W, W.many(p, P));
     const l = new Kit(3); l.add(new THREE.CylinderGeometry(0.08, 0.12, 5.6, 10), 0x3c4650, METAL, 0, 2.8, 0); l.add(new THREE.CylinderGeometry(0.34, 0.24, 0.6, 12), 0xc9d2da, PAINT, 0, 5.8, 0); l.add(new THREE.CylinderGeometry(0.1, 0.42, 0.16, 12), 0x3c4650, METAL, 0, 6.18, 0); hard(W, W.many(craft(l.geo(0.1)), Q)); } yield;
   // the dark roofs under the wall on the right
   { const T = []; for (let i = 0; i < 500 && T.length < 80; i++) { const q = L.bank(b0 - 8 + r() * (b1 - b0 + 24), 21 + 34 * r()), y = H(q.x, q.z); if (T.some(t => Math.hypot(t[0] - q.x, t[2] - q.z) < 10) || !W.clear(q.x, q.z, { hw: 4, H: 5, y })) continue; T.push([q.x, y - 0.3, q.z, q.ry + (r() < 0.5 ? 0 : PI / 2), 1]); } C.seen.push(...roofs(W, T, { lit: false })); } yield;

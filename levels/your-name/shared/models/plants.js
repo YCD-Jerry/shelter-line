@@ -5,6 +5,11 @@
 // no card is seen as a card.
 // Shapes come from a seed and are kept: five seeds of one tree make a wood, and cost five trees.
 import * as THREE from 'three';
+import { broad } from './broad.js';
+import { azalea } from './azalea.js';
+import { cherry } from './cherry.js';
+import { likeness } from './leaves.js';
+import { LIFE } from '../places/size.js';
 import { mesh, mat, once, canvasTex, tileTex, tween, ease, held, model, paint, setWind, Strips, strips, bothSides, clamp, lerp, smooth, V3, TAU, rngOf, pick, place, lathe, bake, rboxLite, craft, Kit, GLAZE, PAINT, METAL } from './core.js';
 
 const { sin, cos, PI, floor, round, max, min, sqrt, abs } = Math, cl = (v, a, b) => max(a, min(b, v));
@@ -382,30 +387,29 @@ export function bareTreeGeo(r, H) {
 
 // ================================================================ the plants themselves
 const holder = (...kids) => { const g = new THREE.Group(); g.add(...kids); return g; };
-const GREEN = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c], BUSH = [0x6cad40, 0x80c24c, 0x5b9a38, 0x94cf5c, 0x74b548], FIR = [0x4a8068, 0x578c72, 0x417460, 0x66997a], SAKURA = [0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0];
+const GREEN = [0x6f9a4a, 0x7fae55, 0x5d8a40, 0x93bb62, 0x88b45c], GARDEN = [0x5c8a4c, 0x4e7c46, 0x6a9656, 0x7aa462], BUSH = [0x6cad40, 0x80c24c, 0x5b9a38, 0x94cf5c, 0x74b548], FIR = [0x4a8068, 0x578c72, 0x417460, 0x66997a], SAKURA = [0xf7c9da, 0xf0b0c8, 0xfbe0ea, 0xffeef4, 0xf4a6c0];
 // a crown shivers on the tap: one short shake that dies away. Leaves stir in the wind, trunks do not
 const shiver = (o, a = 0.03) => tween(0.6, k => { o.rotation.z = sin(k * PI * 3) * a * (1 - k); });
 const swell = (o, a = 0.1) => tween(0.4, k => { const s = sin(PI * k) * (1 - 0.4 * k); o.scale.set(1 + a * 0.6 * s, 1 + a * s, 1 + a * 0.6 * s); });
 function standing(T, bark, leaves, k = 1) { const w = mesh(T.wood, barkMat(bark)), l = lightShade(mesh(T.leaves, leaves)), g = holder(w, l); l.name = 'crown'; g.scale.setScalar(k); return { g, l }; }
 
-// a broad-leaved tree. height; style: round, tall (or left to the seed); far: a sixth of the triangles, for the distance; leaves: a list of other greens.
-// The crown is the mesh named 'crown': fade it when it stands before the lens (clone its material first, other trees share it)
-export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o, r) => {
-  if (o.style === 'wild') { const H = o.height ?? 8.4, { g, l } = standing(wildTreeGeo(o.seed ?? 1, { far: o.far }), 0xa07a62, leafMat(o.leaves ?? GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / 8.4); return { g, react: () => shiver(l) }; }
-  const H = o.height ?? 7, big = H > 9, h0 = big ? 12.6 : 8.4, style = o.style ?? (!big && r() < 0.4 ? 'tall' : 'round'), T = broadTreeGeo((o.seed ?? 1) + (big ? 20 : 0), { H: h0, spread: big ? 5.4 : 3.2, style, far: o.far });
-  const { g, l } = standing(T, 0xa07a62, leafMat(o.leaves ?? GREEN, 'broad', { wind: [0.07, 6], snow: o.snow }), H / h0); return { g, react: () => shiver(l) }; });
+// Trees and bushes as they grow in Japan's streets, gardens and hills: what broad.js, cherry.js and azalea.js grow, under the names and in the sizes that the scenes ask for (metres of the
+// scene). far: what stands further off: its fine version only quite near (far: 2: never). The crown is the mesh named 'crown'; what a scene wants dimmer or redder it gives a colour (material.color, or the colours of W.many's instances)
+const SUMMER = { hue: 0.27, light: [0.80, 1.08, 1.45] }, reach = (o, near) => o.far === 2 ? 0 : o.far ? near * 0.55 : near, crowned = (g) => ({ g, react: () => shiver(g.getObjectByName('crown')) });
+// height; style: 'round' (an evergreen oak: dense), 'tall' or 'wild' (a zelkova, its limbs like a fan), or left to the seed; leaves: a few colours that say how dark and how fresh its green is; hue: the same as a number (broad.js)
+export const makeTree = model('tree', { colors: { leaf: GREEN, bark: 0xa07a62 }, tags: ['plant', 'tall', 'outdoor'] }, (o) => {
+  const H = o.height ?? 7, seed = o.seed ?? 1, kind = H < 4 ? 'garden' : o.style === 'round' ? 'oak' : o.style || seed % 2 ? 'keyaki' : 'oak';      // (less than 4: one in a tub)
+  return crowned(broad({ kind, seed, height: H, near: reach(o, 11), odd: 0.35, ...{ oak: { from: 0.42, bole: 0.32, wide: 0.42 * H }, keyaki: { from: 0.46, bole: 0.28, wide: 0.45 * H }, garden: { from: 0.42, bole: 0.34, wide: 0.31 * H, odd: 0.12 } }[kind], ...(o.leaves ? likeness(o.leaves) : SUMMER), ...(o.hue !== undefined && { hue: o.hue }) })); });      // (one sees under the crown of a tree by a road)
 // a small tree for gardens and walls
-export const makeGardenTree = model('gardenTree', { colors: { leaf: [0x5c8a4c, 0x4e7c46, 0x6a9656, 0x7aa462], bark: 0xa07a62 }, tags: ['plant', 'outdoor'] }, (o) => {
-  const H = o.height ?? 4.2, T = broadTreeGeo((o.seed ?? 1) + 60, { H: 4.6, spread: 1.7, style: 'tall' }), { g, l } = standing(T, 0xa07a62, leafMat([0x5c8a4c, 0x4e7c46, 0x6a9656, 0x7aa462], 'small', { seed: 4, wind: [0.05, 5] }), H / 4.6); return { g, react: () => shiver(l) }; });
-// an old cherry: a leaning trunk that forks low, crooked limbs, clouds of blossom
-export const makeCherry = model('cherry', { colors: { blossom: SAKURA, bark: 0x4e3a34 }, tags: ['plant', 'tall', 'outdoor', 'blossom'] }, (o) => {
-  const H = o.height ?? 5.6, T = broadTreeGeo((o.seed ?? 1) + 40, { H: 5.6, spread: 3.3, style: 'weep', lean: 0.3, far: o.far }), { g, l } = standing(T, 0x4e3a34, leafMat(SAKURA, 'blossom', { wind: [0.05, 6] }), H / 5.6); return { g, react: () => shiver(l) }; });
+export const makeGardenTree = model('gardenTree', { colors: { leaf: GARDEN, bark: 0xa07a62 }, tags: ['plant', 'outdoor'] }, (o) => crowned(broad({ kind: 'garden', seed: o.seed ?? 1, height: o.height ?? 4.2, near: reach(o, 11), ...likeness(o.leaves || GARDEN) })));
+// an old cherry in flower: a short dark stem that forks low, limbs that lie level and hang down at their ends
+export const makeCherry = model('cherry', { colors: { blossom: SAKURA, bark: 0x4e3a34 }, tags: ['plant', 'tall', 'outdoor', 'blossom'] }, (o) => { const H = o.height ?? 5.6; return crowned(cherry({ seed: o.seed ?? 1, height: H, wide: H * 0.70, near: reach(o, 11), hue: o.hue ?? 0.14 })); });
 // a fir. snow: 0..1, how much lies on its boughs
 export const makeFir = model('fir', { colors: { needle: FIR, bark: 0x5b4537 }, tags: ['plant', 'tall', 'outdoor', 'winter'] }, (o) => {
   const H = o.height ?? 5, T = pineTreeGeo(o.seed ?? 1, { H: 4.6, far: o.far }), g = holder(mesh(T.wood, barkMat(0x5b4537)), mesh(T.leaves, leafMat(FIR, 'needle', { snow: o.snow ?? 0, wind: [0.05, 5] }))); g.scale.setScalar(H / 4.6); return { g: holder(g), react: () => shiver(g, 0.06) }; });
 export const makeBareTree = model('bareTree', { colors: { bark: 0x6a5548 }, tags: ['plant', 'tall', 'outdoor', 'winter'] }, (o, r) => { const H = o.height ?? 5.5, T = once('bare' + (o.seed ?? 1) + ',' + H, () => bareTreeGeo(r, H)); const g = holder(mesh(T.geo, barkMat(0x6a5548))); return { g: holder(g), react: () => shiver(g, 0.03) }; });
 
-// a bush. flowers: true strews open flowers over it
+// open flowers, and a bush. leaves: a few colours, as with a tree; size: 1 as high as a man's hip
 const petals = (n, len, wid, cup, K = 5) => once(`petals${n},${len},${wid},${cup}`, () => { const P = [], N = [], C = [], I = [];
   for (let i = 0; i < n; i++) { const a = i / n * TAU + (i % 2) * 0.09, ca = cos(a), sa = sin(a), b = P.length / 3; for (let k = 0; k <= K; k++) { const t = k / K, x = len * (0.08 + 0.92 * t), w = wid * Math.pow(sin(PI * (0.06 + 0.9 * t)), 0.7), y = cup * len * t * t, up = cup * 1.6 * t; for (const s of [-1, 0, 1]) { P.push(x * ca - w * s * sa, y + (s ? 0.18 * wid : 0) + 0.003 * (i % 2), x * sa + w * s * ca); const l = Math.hypot(up, 1); N.push(-ca * up / l, 1 / l, -sa * up / l); const q = (0.8 + 0.22 * t) * (s ? 1 : 0.93); C.push(q, q, q); } }
     for (let k = 0; k < K; k++) for (let s = 0; s < 2; s++) { const q = b + k * 3 + s; I.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); } }
@@ -413,14 +417,9 @@ const petals = (n, len, wid, cup, K = 5) => once(`petals${n},${len},${wid},${cup
 const petalMat = () => once('petalMat', () => setWind(bothSides(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })), 0.05, 2, 1.2)), heartGeo = () => once('heart', () => new THREE.SphereGeometry(1, 10, 6).scale(1, 0.55, 1)), heartMat = () => once('heartMat' + paint(0xffc02e), () => setWind(new THREE.MeshStandardMaterial({ color: paint(0xffc02e), roughness: 0.7 }), 0.05, 2, 1.2));
 // many of one shape, each placed by set(i, matrix) again whenever it moves
 function crowd(g, m, n, col) { const im = new THREE.InstancedMesh(g, m, n), c = new THREE.Color(); if (col) for (let i = 0; i < n; i++) im.setColorAt(i, c.set(col(i))); im.castShadow = im.receiveShadow = true; return im; }
-export const makeBush = model('bush', { colors: { leaf: BUSH, flower: [0xff8fbf, 0xffd0e2, 0xffffff], heart: 0xffc02e }, tags: ['plant', 'outdoor'] }, (o, r) => {
-  const B = bushGeo((o.seed ?? 1) + 10, { W: 1.2, H: 1.4 }), l = lightShade(mesh(B.leaves, leafMat(BUSH, 'small', { seed: 5, wind: [0.05, 1.6] }))), g = holder(mesh(B.wood, barkMat()), l);
-  if (o.flowers) { const at = [], up = V3(0, 1, 0), F = [0xff8fbf, 0xffd0e2, 0xffffff]; for (const c of B.clumps) for (let j = 0; j < 4; j++) { const n = V3(c.x + (r() - 0.5) * 1.6, c.y - 0.5 + r() * 0.8, c.z + (r() - 0.5) * 1.6).normalize(); if (n.y < -0.1) continue; at.push(new THREE.Matrix4().compose(V3(c.x, c.y, c.z).addScaledVector(n, c.R * 1.08), new THREE.Quaternion().setFromUnitVectors(up, n), V3(1, 1, 1).multiplyScalar(0.8 + r() * 0.5))); }
-    const a = crowd(petals(8, 0.15, 0.052, 0.35), petalMat(), at.length, () => paint(F[r() < 0.7 ? 0 : r() < 0.6 ? 1 : 2])), h = crowd(heartGeo(), heartMat(), at.length); at.forEach((m, i) => { a.setMatrixAt(i, m); h.setMatrixAt(i, m.clone().multiply(place(0, 0.016, 0, 0, 0, 0, 0.05))); }); g.add(a, h); }
-  g.scale.setScalar(o.size ?? 1); return { g: holder(g), react: () => swell(g, 0.12) }; });
-// an azalea in full flower: a low clipped cushion, more blossom than leaf
-export const makeAzalea = model('azalea', { colors: { blossom: [0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48] }, tags: ['plant', 'outdoor', 'blossom'] }, (o) => {
-  const C = [0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48], B = bushGeo((o.seed ?? 1) + 20, { W: 1.3, H: 0.95, bloom: true }), g = holder(mesh(B.wood, barkMat()), lightShade(mesh(B.leaves, leafMat(C, 'blossom', { seed: 11, wind: [0.03, 1.2] })))); return { g: holder(g), react: () => swell(g) }; });
+export const makeBush = model('bush', { colors: { leaf: BUSH }, tags: ['plant', 'outdoor'] }, (o) => { const g = broad({ kind: 'bush', seed: o.seed ?? 1, near: reach(o, 7), ...(o.leaves || o.leaf ? likeness(o.leaves || o.leaf) : { hue: 0.35, light: [1.0, 0.95, 1.5] }), ...(o.hue !== undefined && { hue: o.hue }) }); g.scale.setScalar(1.2 * (o.size ?? 1)); const t = holder(g); return { g: t, react: () => swell(t, 0.12) }; });
+// an azalea in full flower: a low clipped cushion, more blossom than leaf. hue: 0 white .. 0.4 pink .. 0.8 magenta (azalea.js); without one each seed has its own
+export const makeAzalea = model('azalea', { colors: { blossom: [0xf0559a, 0xff7fb8, 0xe84a90, 0xff9cc8, 0x6f9e48] }, tags: ['plant', 'outdoor', 'blossom'] }, (o) => { const seed = o.seed ?? 1, g = azalea({ seed, near: reach(o, 7), hue: o.hue ?? [0.34, 0.46, 0.60, 0.40][seed % 4] }); g.scale.setScalar(LIFE); const t = holder(g); return { g: t, react: () => swell(t) }; });
 
 // ---- grass
 const LAWN = [0x6cad40, 0x80c24c, 0x5b9a38, 0x94cf5c, 0x74b548];
