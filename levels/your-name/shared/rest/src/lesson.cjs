@@ -2,16 +2,17 @@
 // upright, into ../lesson-day-wide.webp and so on. Each is many pictures added up, each a part of a dot and a hair of the sun aside, so that no edge has steps
 // and shadows are as soft as the sun is wide. With a server in the repository's folder (python3 -m http.server 8765), from anywhere:
 //   node lesson.cjs [--only dusk-wide,day-tall] [--n 48] [--scale 1] [--q 0.82] [--out folder] [--url http://localhost:8765]        about four minutes a picture
+// Another studio, the lake of the wait (../../wait/src): node lesson.cjs --studio shared/wait/src --name lake --only dusk-wide,night-wide,dusk-tall,night-tall --at 17 --out ../../wait
 const fs = require('fs'), path = require('path'), C = require('../../../../../skills/dancing-line-fan-level/scripts/common.cjs');
-const f = C.flags(process.argv.slice(2), { only: 'day-wide,dusk-wide,day-tall,dusk-tall', n: '48', scale: '1', q: '0.82', out: path.join(__dirname, '..'), url: 'http://localhost:8765' });
+const f = C.flags(process.argv.slice(2), { only: 'day-wide,dusk-wide,day-tall,dusk-tall', n: '48', scale: '1', q: '0.82', out: path.join(__dirname, '..'), url: 'http://localhost:8765', studio: 'shared/rest/src', name: 'lesson', at: '6' });
 const SIZE = { wide: [2560, 1440], tall: [1080, 2160] }, SUN = 0.011;      // (dots; how far the sun is moved, in radians)
 const halton = (i, b) => { let r = 0, k = 1 / b; for (; i > 0; i = Math.floor(i / b), k /= b) r += k * (i % b); return r; };
 
 (async () => {
   const b = await C.launch();
   for (const name of f.only.split(',')) { const [light, way] = name.split('-'), [w, h] = SIZE[way].map(v => Math.round(v * f.scale)), t0 = Date.now();
-    const { page, errors } = await C.openGame(b, `${f.url}/levels/your-name/shared/rest/src/`, { mute: true, auto: true, at: 6, fixed: true, light }, { viewport: { width: w, height: h }, clock: true });
-    await page.evaluate(async (way) => { const V = window.__review, P = await import('level/plan.js'), v = P.VIEW[way]; V.camOverride({ pos: P.at(...v.eye), look: P.at(...v.look), fov: v.fov }); V.hold(6); }, way); await C.advance(page, 6);
+    const { page, errors } = await C.openGame(b, `${f.url}/levels/your-name/${f.studio}/`, { mute: true, auto: true, at: +f.at, fixed: true, light }, { viewport: { width: w, height: h }, clock: true });
+    await page.evaluate(async ([way, b]) => { const V = window.__review, P = await import('level/plan.js'), v = P.VIEW[way]; V.camOverride({ pos: P.at(...v.eye), look: P.at(...v.look), fov: v.fov }); V.hold(b); }, [way, +f.at]); await C.advance(page, +f.at);
     for (let i = 0; i < +f.n; i++) { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / f.n) * SUN;
       await page.evaluate(({ dx, dy, sun, first }) => {
         const V = window.__review, c = V.renderer.domElement, g = V.renderer.getContext(), W = c.width, H = c.height; window.__sun = sun; V.camera.setViewOffset(W, H, dx, dy, W, H); window.__clock.step(0.01, true);
@@ -23,6 +24,6 @@ const halton = (i, b) => { let r = 0, k = 1 / b; for (; i > 0; i = Math.floor(i 
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = ((H - 1 - y) * W + x) * 3; for (let k = 0; k < 3; k++) { const v = a[j + k] / n; d[i + k] = (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255 + rnd() - rnd() + 0.5; } d[i + 3] = 255; }      // (the noise of one step: a smooth sky shows no bands)
       g.putImageData(im, 0, 0); return o.toDataURL('image/webp', q);
     }, +f.q);
-    fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, `lesson-${name}.webp`); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(name, w + 'x' + h, Math.round(fs.statSync(file).size / 1024) + ' KB', Math.round((Date.now() - t0) / 1000) + ' s', errors.join(' | ')); await page.close(); }
+    fs.mkdirSync(f.out, { recursive: true }); const file = path.join(f.out, `${f.name}-${name}.webp`); fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64')); console.log(name, w + 'x' + h, Math.round(fs.statSync(file).size / 1024) + ' KB', Math.round((Date.now() - t0) / 1000) + ' s', errors.join(' | ')); await page.close(); }
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });

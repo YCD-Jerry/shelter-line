@@ -40,7 +40,9 @@ const HOURS = [
   [1.00, hour(NIGHT, { sun: sun(...HIGH, 0x9ab0ea, 1.9, 3), fog: [90, 520] }, { zen: 0x0c1636, mid: 0x20345a, hor: 0x5a5a80, star: 0.7, cum: 0.65, heapAt: 0.325, heapWide: 2, lit: 0x4c5c82, sh: 0x1a2546 }), NFINE],
 ];
 const EVEN = (k) => k;
-export const dayKeys = (from, to, { pace = EVEN } = {}) => { const back = (k) => { let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (pace(m) < k) a = m; else b = m; } return (a + b) / 2; }; return [HOURS[0], [0.004, HOURS[0][1], HOURS[0][2]], ...HOURS.slice(1)].map(([k, L, F]) => [from + (to - from) * (k <= 0 ? 0 : k >= 1 ? 1 : pace === EVEN ? k : back(k)), L, F]); };
+// how far between its first beat and its last the day has come to the hour k
+const back = (pace, k) => { if (pace === EVEN) return k; let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (pace(m) < k) a = m; else b = m; } return (a + b) / 2; };
+export const dayKeys = (from, to, { pace = EVEN } = {}) => { return [HOURS[0], [0.004, HOURS[0][1], HOURS[0][2]], ...HOURS.slice(1)].map(([k, L, F]) => [from + (to - from) * (k <= 0 ? 0 : k >= 1 ? 1 : back(pace, k)), L, F]); };
 
 const line = (k, P) => { let i = 0; while (i < P.length - 2 && P[i + 1][0] <= k) i++; const [a, u] = P[i], [b, v] = P[i + 1]; return u + (v - u) * clamp((k - a) / (b - a)); };
 export const day = (k) => ({
@@ -57,6 +59,6 @@ export const DAYVIEW = { wide: { p: [-7, 19, -26], t: [-19, 9, 50], fov: 54 }, t
 export function* shinjukuDay(W, B0, B1, { from = B0, to = B1, pace = EVEN, gate = null, seed = 21, clouds = 420 } = {}) {
   const H = held({ N: { value: 0 }, O: { value: 0 }, U: { value: 0 }, L: { value: 0 }, G: { value: 0 }, k: { value: 0 } }), at = (b) => pace(clamp((b - from) / (to - from))); W.each((b) => { const k = at(b), q = day(k); H.k.value = k; for (const i in q) H[i].value = q[i]; });
   W.rush((b) => clouds * at(b));
-  const F = yield* shinjuku(W, B0, B1, { time: 'run', seed, ...(gate === null ? {} : { gate }), hour: { ...H, trains: [[0, 1, 0x7fc342, 60, 60, 4], [1, -1, 0x7fc342, 150, 64, 4], [2, 1, 0x2f9ad0, 420, 52, 6], [3, -1, 0xf5cf3a, 20, 58, 4], [4, 1, 0xf5cf3a, 300, 66, 4], [5, -1, 0xf0862e, 380, 74, 6], [6, 1, 0xf0862e, 130, 70, 4]] } });
+  const F = yield* shinjuku(W, B0, B1, { time: 'run', seed, ...(gate === null ? {} : { gate }), hour: { ...H, when: (k) => from + (to - from) * back(pace, k), trains: [[0, 1, 0x7fc342, 60, 60, 4], [1, -1, 0x7fc342, 150, 64, 4], [2, 1, 0x2f9ad0, 420, 52, 6], [3, -1, 0xf5cf3a, 20, 58, 4], [4, 1, 0xf5cf3a, 300, 66, 4], [5, -1, 0xf0862e, 380, 74, 6], [6, 1, 0xf0862e, 130, 70, 4]] } });
   return { ...F, day: at };
 }

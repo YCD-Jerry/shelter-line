@@ -12,6 +12,7 @@ import { own, CRAG, sheet, grass, ring, wave, rng, clamp, lerp, smooth, PI, TAU 
 import { swardMat } from './sward.js';
 
 import { sugi, conifers, farConifer } from './conifers.js';
+import { farBroad } from 'models/broad.js';
 import { water, shafts } from '../engine/skies.js';
 import { reflects } from '../engine/mirror.js';
 import { ranges } from './far.js';
@@ -20,6 +21,24 @@ import { way } from './way.js';
 
 // old cedars, tall and bare a long way up; their crowns are above the lens
 const OLD = [{ seed: 1, height: 27, bole: 0.46, girth: 0.62, wide: 2.9 }, { seed: 2, height: 25, bole: 0.50, girth: 0.52, wide: 2.6 }, { seed: 3, height: 29, bole: 0.44, girth: 0.74, wide: 3.1 }];
+
+// past the glade the hill goes on, some eighty metres off and more: the wood along its crest, cedars behind and round crowns at its edge; out on the
+// spur over the lake a few trees by themselves, and silver grass between them. All of it pictures of trees
+function* beyond(W, { L, H, from, to, put, seed, silver, tone }) {
+  const r = rng(seed), F = new Map(), LOW = 3.4, tree = (key, x, z, k) => { put.push([x, z]); (F.get(key) || F.set(key, []).get(key)).push([x, H(x, z) - (/^garden/.test(key) ? 0.34 * LOW * k : 0.25), z, r() * TAU, k]); }, near = (x, z, d) => put.some(p => Math.abs(p[0] - x) < d && Math.abs(p[1] - z) < d && Math.hypot(p[0] - x, p[1] - z) < d);
+  const edge = (b) => 15 + 9 * wave(b * 5, 3, 0.16, 5);      // (how far up from the way the wood begins)
+  for (let i = 0; i < 5200; i++) { const b = lerp(from, to, r()), s = 12 + 50 * r(), q = L.bank(b, -s), e = s - edge(b); if (e < 0) continue; const deep = smooth((e - 2) / 6), conifer = r() < 0.10 + 0.82 * deep, k = lerp(1.2, 0.86, (b - from) / (to - from)); if (near(q.x, q.z, conifer ? 3.3 : 4.6)) continue; if (conifer) tree('sugi' + i % 2, q.x, q.z, k * (0.82 + 0.36 * r())); else tree((r() < 0.62 ? 'oak' : 'keyaki') + i % 2, q.x, q.z, k * (0.66 + 0.4 * r())); if (i % 900 === 899) yield; }
+  // the seam of the wood: low growth before its trunks
+  for (let i = 0; i < 700; i++) { const b = lerp(from, to, r()), s = edge(b) - 3.5 + 5 * r(), q = L.bank(b, -s); if (!near(q.x, q.z, 2.2)) tree('garden', q.x, q.z, 0.55 + 0.5 * r()); }
+  // out on the spur: small groups, one of them a pine that leans over the water
+  for (const [b, s, n, kind] of [[0.34, 15, 4, 'oak'], [0.52, 25, 3, 'keyaki'], [0.80, 12, 3, 'oak'], [0.88, 33, 1, 'matsu'], [0.70, 36, 1, 'keyaki']]) for (let i = 0, m = 0; i < 60 && m < n; i++) { const q = L.bank(lerp(from, to, b) + 1.4 * (r() - 0.5), s + 11 * (r() - 0.5)); if (near(q.x, q.z, 3.8)) continue; tree(kind + i % 2, q.x, q.z, 0.62 + 0.42 * r()); m++; }
+  for (let i = 0; i < 260; i++) { const b = lerp(from, to, r()), q = L.bank(b, 8 + 34 * r()); if (wave(q.x, q.z, 0.10, 6) > 0.60 && !near(q.x, q.z, 2.4)) tree('garden', q.x, q.z, 0.40 + 0.45 * r()); } yield;
+  const KIND = { sugi: (k) => farConifer('sugi', k, 17, { close: 0.55 }), oak: (k) => farBroad('oak', 9.5, { which: k, hue: 0.24 }), keyaki: (k) => farBroad('keyaki', 11, { which: k, hue: 0.30 }), garden: () => farBroad('garden', LOW, { hue: 0.25 }), matsu: (k) => farConifer('matsu', k, 11) };
+  for (const [key, l] of F) W.many(KIND[key.replace(/\d/, '')](+key.slice(-1) || 0), l, { shadow: false }).forEach(m => { m.name = 'the hill beyond, ' + key; }); yield;
+  // the open slope between them, seen from sixty metres and more: silver grass in broad patches
+  const at = [L.mid(from), L.mid((from + to) / 2), L.mid(to)], x0 = Math.min(...at.map(p => p.x)) - 46, z0 = Math.min(...at.map(p => p.z)) - 46, x1 = Math.max(...at.map(p => p.x)) + 46, z1 = Math.max(...at.map(p => p.z)) + 46;
+  grass(W, { x0, z0, w: x1 - x0, d: z1 - z0, S: 2.3, reach: 200, size: 1.9, season: 'autumn', flowers: {}, kinds: ['low', 'tall'], tone, h: H, name: 'the open hill', keep: (x, z) => { const q = L.loc(x, z); if (q.b < from - 3 || W.gap(x, z) < 3 || (q.r < 0 ? -q.r > edge(q.b) + 3 : q.r > 44) || near(x, z, 1.6)) return 0; return silver(x, z) > 0.50 ? 2 : 1; } }); yield;
+}
 
 export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } = {}) {
   const { W, B0, B1, midline, corners, t, u } = own(world, b0, b1, 0), r = rng(seed * 13), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
@@ -30,13 +49,16 @@ export function* forest(world, b0, b1, { seed = 3, town = true, clear = null } =
   // (past the two ends of the way there is no left and right by distance: the slope just goes on straight, or it would break off along a line)
   const ends = [[L.mid(B0 - 13), -1], [L.mid(B1 + 13), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
   const H = (x, z) => { const q = side(x, z), f = q.d < 28 ? smooth((W.gap(x, z) - 3) / 8) : 1; return f && f * Math.max(-34, lerp(-36, land(q, x, z), q.d < 28 ? 1 : brim(x, z))); };
-  const MOSS = new THREE.Color(0x5c7a48), DARK = new THREE.Color(0x3a5644), NEEDLE = new THREE.Color(0x7a6248), tone = (x, z, c) => { const q = L.loc(x, z); return c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)).lerp(NEEDLE, 0.85 * smooth((wave(x, z, 0.12, 8) - 0.5) * 5) + 0.3 * smooth((6 - q.d) / 4)); };
+  // (needles lie where cedars stand; out on the open hill there is grass, and paler patches of it where the silver grass grows)
+  const past = (b) => G ? smooth((b - G[0] + 1) / 3) : 0, bare = (q) => past(q.b) * (q.r < 0 ? smooth((17 + 14 * smooth((q.b - G[1] - 6) / 5) + q.r) / 5) : 1), silver = (x, z) => wave(x, z, 0.115, 2);
+  const MOSS = new THREE.Color(0x5c7a48), DARK = new THREE.Color(0x3a5644), NEEDLE = new THREE.Color(0x7a6248), PALE = new THREE.Color(0x8fa088), tone = (x, z, c) => { const q = L.loc(x, z), o = bare(q); return c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)).lerp(NEEDLE, 0.85 * (1 - o) * smooth((wave(x, z, 0.12, 8) - 0.5) * 5) + 0.3 * smooth((6 - q.d) / 4)).lerp(PALE, 0.5 * o * smooth((q.b - (G ? G[1] : 0) - 3) / 4) * smooth((silver(x, z) - 0.52) * 7)); };
   sheet(W, { x0, z0, w: S, d: S, step: 2.2, h: H, tone, mat: swardMat(CRAG), name: 'forest floor' }); yield;
-  way(world, b0 - 1, b1 + 1, { kind: 'earth', glow: 0.2 });
+  way(world, b0 - 1, b1 + (G ? 9 : 1), { kind: 'earth', glow: 0.2 });      // (from the glade one sees where it goes on)
 
   // ---- the trees. Near ones by the trunk, none where it would stand before the way; behind them the wood closes
   const T = [[], [], []], C = [[], []], put = []; for (let i = 0; i < 2600 * Math.max(1, len / 120); i++) { const b = B0 - 5 + r() * (B1 - B0 + 12), s = (r() < 0.55 ? -1 : 1) * (6.4 + 46 * r() ** 1.5), q = L.bank(b, s); if (glade(b, s) || s > 0 && r() < open(b) * smooth((s - 5) / 4) || W.gap(q.x, q.z) < 3.4) continue; const near = Math.abs(s) < 26; if (put.some(p => Math.abs(p[0] - q.x) < 5 && Math.abs(p[1] - q.z) < 5 && Math.hypot(p[0] - q.x, p[1] - q.z) < (near ? 5 : 3.6))) continue; const y = H(q.x, q.z), k = 0.8 + r() * 0.5; if (near && !W.clear(q.x, q.z, { hw: 0.9 * k, H: 24 * k, y })) continue; put.push([q.x, q.z]); if (near) T[i % 3].push([q.x, y, q.z, r() * TAU, k]); else C[i % 2].push([q.x, y - 0.4, q.z, r() * TAU, 1.0 + r() * 0.6]); if (i % 400 === 399) yield; }
   T.forEach((l, k) => conifers(W, sugi(OLD[k]), l)); C.forEach((l, k) => W.many(farConifer('sugi', k, 22, { bare: true }), l, { shadow: false })); yield;
+  if (G) yield* beyond(W, { L, H, from: G[1] + 5, to: B1 + 13.6, put, seed: seed * 13 + 7, silver, tone });
   // under them: ferns and long grass at the edge of the light, bushes
   const half = len * 0.36 + 34;
   // (thin turf in the shade; where the wood stands open, autumn grass and susuki in the moonlight)
