@@ -189,7 +189,7 @@ export class World {
     let now = null;
     for (const F of this.fronts) {
       const [t, f] = this.reach(F, beat);
-      F.pNew.constant = f * F.way; F.pOld.constant = -f * F.way; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
+      F.pNew.constant = f * F.way; F.pOld.constant = t > (F.q.gone ?? 2) ? -1e9 : -f * F.way; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
     // (where he is now: what isn't drawn has no fresh matrix, and he would stay away for a second after being put somewhere else)
     for (const { o, g, pNew, pOld, lo, hi } of this.giants) { o.updateWorldMatrix(true, false); const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = [pNew, pOld].every(p => p.normal.x < 0 ? s + hi <= p.constant : s + lo >= -p.constant); }
