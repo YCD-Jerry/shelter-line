@@ -15,6 +15,8 @@ import { matsu } from 'places/conifers.js';
 export const LOW = -74, CITY = 700, LAKE = 1440, LR = 122, KV = -10, END = 1890, YARD = -0.6;
 export const loc = (u, v) => [(u - v) * S2, (u + v) * S2], uv = (x, z) => [(x + z) * S2, (z - x) * S2];
 const WALL = END - 15;      // where the yard ends, towards us
+// how far a spot lies outside the earth that feet have worn bare: a path from the wall on, as wide as the house before its door
+export const trod = (u, v) => Math.abs(v - 3) - 6 - 2 * smooth((u - WALL) / 12) - 24 * smooth((u - END - 3) / 15);
 
 // ---------------------------------------------------------------- how high it lies
 const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -75,7 +77,10 @@ export function* land(W, { goes, hills }) {
       more: (put, q) => { for (const [u, v] of HOMES) for (let i = 0, n = 5 + q() * 5; i < n; i++) { const a = (q() - 0.5) * 2.6, d = 10 + q() * 7, x = u + Math.cos(a) * d, z = v + Math.sin(a) * d; if (byRoad(x, z) > 5 && !HOMES.some(h => Math.hypot(h[0] - x, h[1] - z) < 8.5)) put(x, z, 5 + q() * 5); } } }); W.add(w.group, 0, 0, { ry: -PI / 4 }); } yield;
   // ---- the end of the valley: the wall of stones, the yard on it, the old house with its green roofs, a pine, the wood behind
   { const k = new Kit(6), q = rng(4), B = new THREE.BoxGeometry(1, 1, 1), len = 116; for (let j = 0; j < 9; j++) for (let x = -len / 2 + (j % 2) * 0.8; x < len / 2;) { const w = 1.3 + q() * 1.3; k.add(B.clone().scale(w * 0.96, 1.2, 1.0 + q() * 0.3), [0xa8a194, 0x958f84, 0xb8b1a2, 0x857f78, 0x9da08e][Math.floor(q() * 5)], FLAT, x + w / 2, YARD + 0.1 - j * 1.24, -j * 0.2, { rz: (q() - 0.5) * 0.05 }); x += w; } const o = craft(k.geo(0)); o.name = 'the wall of stones'; at(o, WALL, 12, 0, -PI * 0.75);
-    const yard = mesh(new THREE.PlaneGeometry(118, 74).rotateX(-PI / 2), groundMat('{ float a = gN(p * 0.5) * 0.6 + gN(p * 1.7) * 0.4; c = mix(c, vec3(0.24, 0.40, 0.10) * (0.7 + 0.6 * gN(p * 3.0)), smoothstep(0.44, 0.60, a)); c *= 0.9 + 0.2 * gN(p * 7.0) * fine; }', { colour: 0xc9b896, name: 'the yard' }), 0, 0, 0, false); yard.receiveShadow = true; yard.name = 'the yard'; at(yard, WALL + 36, 12, YARD, PI / 4);
+    // (its colour carries how far a spot is from the trodden earth: the paint makes a ragged edge of it, and leaves the grass its own green; p_flight.js sows real grass there)
+    const G = new THREE.PlaneGeometry(118, 74, 59, 37).rotateX(-PI / 2), p = G.attributes.position, C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) C[3 * i] = C[3 * i + 1] = C[3 * i + 2] = Math.max(0, Math.min(1, trod(WALL + 36 + p.getZ(i), 12 - p.getX(i)) / 24 + 0.5)); G.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    const yard = mesh(G, groundMat(`{ float e = (c.r - 0.5) * 24.0 + 2.2 * (gN(p * 0.55) - 0.5) + 1.0 * (gN(p * 2.3) - 0.5); vec3 soil = vec3(0.60, 0.48, 0.30) * (0.90 + 0.14 * gN(p * 0.35) + 0.08 * gN(p * 5.0) * fine + 0.05 * gN(p * 17.0) * fine), turf = mix(vec3(0.16, 0.36, 0.06), vec3(0.30, 0.50, 0.10), gN(p * 0.21)) * (0.82 + 0.30 * gN(p * 3.0));
+      soil = mix(soil, soil * vec3(0.80, 0.84, 0.70), smoothstep(-2.6, -0.2, e)); c = mix(soil, turf, smoothstep(-0.25, 0.35, e)); }`, { name: 'the yard' }), 0, 0, 0, false); yard.receiveShadow = true; yard.name = 'the yard'; at(yard, WALL + 36, 12, YARD, PI / 4);
     const hs = homestead({ kind: 'long', seed: 5, roof: 0x3f8a68 }), two = homestead({ kind: 'low', seed: 2, roof: 0x4aa080 }); hs.scale.setScalar(2.3); two.scale.setScalar(2.1); at(hs, END + 27, 8, YARD, PI * 1.25); at(two, END + 29, 38, YARD, PI * 1.25);
     at(matsu({ seed: 3, height: 9, lean: 0.55, bole: 0.34, wide: 4.2 }), END + 8, 21, YARD, 1); const bush = [M.makeBush({ seed: 2 }), M.makeAzalea({ seed: 1 })]; [[END - 10, 24, 1.7], [END - 8, 33, 1.5], [END + 12, 26, 2.0], [END - 2, -26, 1.6], [END + 4, -20, 1.9], [END + 12, -12, 2.0], [END - 11, 42, 1.8]].forEach(([u, v, s], i) => { const o = bush[i % 2].clone(); o.scale.setScalar(s); at(o, u, v, YARD, i); }); }
   yield;

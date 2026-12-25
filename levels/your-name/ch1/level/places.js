@@ -92,7 +92,7 @@ export const PLACES = [
   { id: 'sky', from: 113.6, early: 0.7, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7, broad: true }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
   { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { seed: 8 }); }, frontColour: 0xffffff, keys: [[118.9, VOID, VOIDF]] },
   { id: 'flight', from: 130.7, early: 1, *build(W) { yield* flight(W, 130.7, 144, { who: who.leaving }); }, frontColour: 0xffffff, keys: [[130.7, FORENOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
-  { id: 'screens', from: 144, early: 1, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[144, ...light.yard]] },
+  { id: 'screens', from: 143.5, early: 1e-9, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24 }); }, frontColour: 0xffffff, keys: [[143.5, ...light.yard]] },
   { id: 'meadow', from: 149.6, early: 1, seam: 0, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11 }); surge(W); who.waving(W, h.H); }, frontColour: 0xffffff, keys: [[149.6, BLUE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
   { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0xb49af6, far: 0xc9a6f4, seed: 12, dawn: [163, 179, 0xcfc6ff] }); }, frontColour: 0xffffff, keys: [[160.4, VIOLET, VOIDF], [170, VIOLET, VOIDF], [177, PINK, VOIDF], [178.8, PINK, VOIDF], [179.9, { ...PINK, exposure: 2.3 }, VOIDF]] },
