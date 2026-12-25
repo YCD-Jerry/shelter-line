@@ -2,6 +2,7 @@
 // ?show=table (what people do at a table, two cooks at their counter, and those who wait at table),
 // ?show=pairs (who is out with somebody: couples, friends, pupils, a grown-up with a child, two old people; on the right as told, on the left as a crowd does it by itself)
 // ?show=size (a man, a woman and a child beside what stands in a street; the white post is two metres high, a band every half metre)
+// ?show=rain (umbrellas over a wet pavement: on the right one of each colour, walking, standing, talking, two under one; on the left a crowd in rain, and behind it one in snow)
 // ?show=up (between beat 10 and beat 12 they stop, one after the other, and look up at the sky; on the right as told, one of each kind, on the left a crowd of a festival)
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
@@ -10,6 +11,7 @@ import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { crowd, person, acts, SEAT, DESK, COUNTER } from 'places/folk.js';
 import { LIFE } from 'places/size.js';
+import { damp, inTheWet } from 'places/damp.js';
 import { car, vending, boxes, guard } from 'places/streetkit.js';
 import { bicycle, busStop, whiteRail, cone } from 'places/kerbside.js';
 import { cityBus } from 'places/citybus.js';
@@ -56,6 +58,16 @@ export const UP = [{ id: 'up', len: 40, keys: [[0, ...light.noon]], *build(W, a)
     [-1.4, 0, { who: 'yukataF', pose: 'stand', ...w('kidYukata', 'lead') }], [2.2, 0, { who: 'oldM', pose: 'stand' }], [-2.9, 0, { who: 'casualF', pose: 'talk' }], [0.3, 0, { who: 'casualM', pose: 'answer' }]];
   crowd(W, T.map(([t, go, own], i) => [...at((i % 4) * 5 - 6, 7 + Math.floor(i / 4) * 5, t), go, 0, own]), { seed: 4, up }); yield;
   const L = []; for (let i = 0; i < 26; i++) L.push([...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, -10 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, (i * 5 % 7) * 0.9), i % 5 < 3 ? 1 : 0]); crowd(W, L, { seed: 7, wear: 'festival', up });
+} }];
+export const RAIN = [{ id: 'rain', len: 40, keys: [[0, ...light.rain]], *build(W, a) {
+  const c = posAt(a + 10), floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), damp(groundMat(PAINT.flags || PAINT.planks, { colour: 0x868d98 }), { value: 1 }), 0, 0, 0, false); floor.receiveShadow = true; W.add(floor, c.x, c.z, { y: -0.01 });
+  // u along the line's way, s across it (above 0: to its right); they come towards who looks
+  const D = Math.SQRT1_2, at = (u, s, t = 0) => [c.x + (u - s) * D, c.z + (u + s) * D, -Math.PI * 0.75 + t], two = (who, how, side) => ({ with: { who }, how, side });
+  const T = [['coatF', 1, 'red'], ['coatM', 1, 'black'], ['officeM', 1, 'navy'], ['officeF', 1, 'clear'], ['casualF', 1, 'beige'], ['oldF', 1, 'plum'], ['oldM', 1, 'grey'], ['schoolF', 1, 'clear', two('schoolF')], ['coatM', 1, 'red', two('coatF', 'share')], ['casualM', 1, 'clear', two('summerF', 'share')],
+    ['blouseF', 0, 'rose', { pose: 'phone' }], ['shirtM', 0, 'steel', { pose: 'stand' }], ['casualF', 0, 'sky', { pose: 'talk' }], ['casualM', 0, 'green', { pose: 'answer' }], ['coatF', 0, 'ivory', { pose: 'stand' }], ['schoolM', 0, 'clear', { pose: 'phone' }], ['coatM', 0, 'navy', { pose: 'stand', ...two('coatF', 'share') }], ['officeM', 0, 'black', { pose: 'bag' }]];
+  const list = [...crowd(W, T.map(([who, go, umbrella, own], i) => [...at((i % 5) * 5 - 8, 7 + Math.floor(i / 5) * 5, go ? 0 : (i * 5 % 7) * 0.5 - 1.5), go, 0, { who, umbrella, ...own }]), { seed: 4 })]; yield;
+  const L = (n, s0) => Array.from({ length: n }, (_, i) => [...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, s0 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, i % 5 < 4 ? 0 : (i * 5 % 7) * 0.9), i % 5 < 4 ? 1 : 0]);
+  list.push(...crowd(W, L(24, -7), { seed: 7, umbrellas: 0.9 }), ...crowd(W, L(12, -25), { seed: 3, wear: 'winter', umbrellas: 0.8 })); inTheWet(W, list, a - 4, a + 40);
 } }];
 export const SIZE = [{ id: 'size', len: 40, keys: [[0, ...light.noon]], *build(W, a) {
   const c = posAt(a + 10), floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.flags || PAINT.planks, { colour: 0xb9bcc2 }), 0, 0, 0, false); floor.receiveShadow = true; W.add(floor, c.x, c.z, { y: -0.01 });

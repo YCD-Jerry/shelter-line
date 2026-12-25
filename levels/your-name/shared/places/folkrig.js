@@ -183,22 +183,36 @@ MOVES.chinR = mirror(MOVES.chin);
 //   hand, held   hand in hand, a man and a woman side by side SIDE.hand apart: his palm looks back, hers ahead, and they touch
 //   lead, led    a grown-up and a child, SIDE.lead apart: she reaches down, it reaches up
 //   tell         no hand for the other: his right one helps him talk, over three rounds of steps
+//   share, link  two under one umbrella, SIDE.share apart: he holds it between them, she has her hand on his arm
 // per: how many metres one round of steps carries (two who hold hands keep step: the same for both). On their way back the other one is on the
 // other side of him: the rows of that lie right behind these (rig.move: back)
-export const SIDE = { hand: 0.60, lead: 0.62 };
+export const SIDE = { hand: 0.60, lead: 0.62, share: 0.50 };
+// An umbrella, always in the left hand (folkrain.js). For each way of holding it: where the fist is, seen from the shoulder in arm lengths [out, up, ahead], and which way the shaft points, both as seen
+// in the room.  A before the chest, nearly upright   B at the shoulder, the shaft leaning on it   C a little forward, against the snow   share: between him and somebody on his left   cross: on his right
+const SHAFT = { A: [[-0.06, -0.36, 0.50], [-0.10, 1, -0.16]], B: [[0.02, -0.37, 0.31], [-0.145, 0.823, -0.549]], C: [[-0.08, -0.36, 0.44], [-0.06, 1, 0.18]], share: [[0.05, -0.38, 0.42], [0.10, 1, -0.10]], cross: [[-0.36, -0.38, 0.50], [-0.26, 1, -0.10]] };
+// (it goes to and fro a little with his steps)
+const pole = (hold, times = 1) => { const [to, lean] = SHAFT[hold], lie = (s) => { const d = unit([lean[0] + s, lean[1], lean[2]]), a = hold === 'cross' ? [-0.75, 0, 0.66] : [-0.30, 0, 0.95], f = unit(sub(a, d.map(v => v * dot(a, d)))); return { to, flat: 1, tip: [0.60, -0.028, 0], el: hold === 'cross' ? [0.35, -1, 0.10] : [0.32, -1, -0.28], f, n: cross(f, d), grip: [74, 80, 34] }; }; return [{ ...lie(-0.022), k: (t) => 0.5 + 0.5 * sin(t * 2 * PI * times) }, lie(0.022)]; };
+// what one does who needs both hands for it, when one of them has an umbrella
+const BOTH = { front: 'walk', behind: 'old', shoulder: 'walk', fan: 'yukata', hands: 'stand', folded: 'easy', akimbo: 'easy', back: 'easy', laugh: 'talk', skyHand: 'sky', listen: 'heed' };
+export function under(name, hold) {
+  if (/ (share|link) /.test(name)) return name; const base = BOTH[name] || name, M = MOVES[base], to = base + ' under ' + hold; if (MOVES[to]) return to; if (M.way || M.air || M.sit !== undefined) return name;
+  MOVES[to] = { ...M, L: pole(hold, M.times), ...(hold === 'C' && { pitch: M.pitch.map((v, i) => v + [1, 1, 3, 5][i]) }) }; return to;
+}
 const PALM = [0.50, -0.020, 0], swung = ([x, y, z], late, far) => ({ path: (t) => { const a = t * 2 * PI - 1.59 + late; return [x, y + (far ? 0.007 * (1 - cos(2 * a)) : 0), z + far * sin(a)]; }, tip: PALM, flat: 1 });
 const JOIN = {
   hand: (late, far) => ({ turn: [1, 2], L: { ...swung([0.300, 0.795, 0.020], late, far), el: [0.42, -0.80, -0.62], f: [0.22, -0.97, 0.10], n: [0.30, 0, -0.95], grip: [30, 38, 12] } }),
   held: (late, far) => ({ turn: [1, 2], L: { ...swung([0.300, 0.795, 0.020], late, far), el: [0.42, -0.80, -0.62], f: [0.36, -0.93, 0.06], n: [0.20, 0, 0.98], grip: [34, 44, 14] } }),
   lead: () => ({ turn: [3, 10], lower: [0, 1, 4, 9], L: { ...swung([0.255, 0.770, 0.040], 0, 0), el: [0.42, -0.80, -0.62], f: [0.26, -0.96, 0.10], n: [0.25, 0, -0.96], grip: [34, 44, 14] } }),
   led: () => ({ turn: [2, 6], lower: [0, 0, -2, -7], L: { ...swung([0.365, 0.770, 0.040], 0, 0), el: [0.30, -1, -0.45], f: [0.80, 0.58, 0.05], n: [-0.10, 0.10, 0.98], grip: [34, 40, 12] } }),
+  share: () => ({ turn: [2, 5], L: pole('share'), R: INTO(-1) }), cross: () => ({ turn: [-2, -5], L: pole('cross'), R: INTO(-1) }),
+  link: () => ({ turn: [2, 5], L: { to: [0.20, -0.27, 0.22], flat: 1, el: [0.25, -1, -0.50], f: [0.80, 0.02, 0.60], n: [0.05, -1, 0.10], grip: [34, 46, 12] } }),
   tell: () => ({ times: 3, R: [{ path: (t, f, S) => { const k = bump(0.06, 0.16, 0.52, 0.64, t), b = k * (0.5 - 0.5 * cos(t * 12 * PI)), q = S.arm[0] + S.arm[1], u = f.P[J.R.up], h = f.P[J.R.hand], w = [min(h[0], -S.clear - 0.02), h[1], h[2]], T = [u[0] - (0.10 + 0.13 * b) * q, u[1] - (0.50 - 0.11 * b) * q, u[2] + (0.50 + 0.06 * b) * q]; return mix3(w, T, k); }, k: (t) => bump(0.06, 0.16, 0.52, 0.64, t), flat: 1, el: [0.70, -0.85, -0.45], f: [-0.05, -0.90, 0.42], n: [-0.95, 0.05, 0.10], grip: FLAT }, { el: [0.75, -1, -0.30], f: [-0.22, 0.36, 0.90], n: [-0.50, 0.78, 0.10] }] }),
 };
 export function joined(base, how, side = 'L', per = 0) {
   if (how === 'tell') side = 'L'; const name = [base, how, side, per || ''].join(' ').trim(); if (MOVES[name]) return name; const B = MOVES[base], go = B.of[0][0] !== 'stand' && B.of[0][0] !== 'lookUp';
   // (they swing a little, as his arm would by itself: with his other foot)
-  const { lower, ...j } = JOIN[how]((how === 'hand') === (side === 'L') ? 0 : PI, go && per ? 0.045 : 0), m = { ...B, ...j, ...(per && { per }), ...(lower && { pitch: B.pitch.map((v, i) => v + lower[i]) }) };
-  MOVES[name] = side === 'R' ? mirror(m) : m; if (go && how !== 'tell') MOVES[name].back = [base, how, side === 'L' ? 'R' : 'L', per]; return name;
+  const { lower, ...j } = JOIN[how === 'share' && side === 'R' ? 'cross' : how]((how === 'hand') === (side === 'L') ? 0 : PI, go && per ? 0.045 : 0), m = { ...B, ...j, ...(per && { per }), ...(lower && { pitch: B.pitch.map((v, i) => v + lower[i]) }) };
+  MOVES[name] = side === 'R' && how !== 'share' ? mirror(m) : m; if (go && how !== 'tell') MOVES[name].back = [base, how, side === 'L' ? 'R' : 'L', per]; return name;
 }
 
 // With a bag at his side, any of the ways above whose arm there is free. bag: it hangs at his right hip, and that arm goes past it outside;
