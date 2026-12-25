@@ -48,11 +48,14 @@ vec4 skLamp(vec3 d, out float low) {
 // from shade to light: light that has gone a long way through cloud is redder than where it went in, so between the blue of the shade and a warm light lies rose, not grey
 vec3 skTone(vec3 sh, vec3 lit, float l) { return mix(sh, lit, l) + clamp((1.0 - lit.b / max(lit.r, 0.05)) * 1.4 - 0.25, 0.0, 1.0) * lit.r * l * (1.0 - l) * vec3(0.15, -0.08, 0.20); }
 // One strip of heaps, laid over c. at: where it lies in the picture (its first and its last row, 0..1); band: how high it reaches and how
-// low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up. (big: how much larger than they are)
-void skHeap(vec3 d, vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
+// low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up; foot: between which heights it melts into the haze, and how
+// far up from its own underside it hangs in shreds (a foot that ends in one straight line looks cut out of paper)
+void skHeap(vec3 d, vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 foot, vec3 coL, inout vec3 c) {
   float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(skW.x * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))); float w = smoothstep(th - 0.008, th + 0.012, textureLod(skHA, q, 2.5).b); if (w <= 0.0) return; vec2 gx = vec2(skSoft.x * 0.477 * skHw / skW.z, 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
-  vec4 a = skLook(skHA, q, gx, gy); // (a heap that is only half there is a smaller one: it has melted from its edges, one does not look through it)
-  float A = smoothstep(0.65 - 0.55 * w, 1.02 - 0.20 * w, a.r) * smoothstep(0.0, 0.25, w) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = skLook(skHB, q, gx, gy).rgb;
+  if (textureLod(skHA, q, 2.0).r < 0.008) return; vec4 a = skLook(skHA, q, gx, gy); // (a heap that is only half there is a smaller one: it has melted from its edges, one does not look through it)
+  float A = smoothstep(0.65 - 0.55 * w, 1.02 - 0.20 * w, a.r) * smoothstep(0.0, 0.25, w) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return;
+  float un = textureLod(skHA, q + vec2(0.0, foot.z), 3.0).r, lo = foot.y - foot.x; if (un < 0.88 || e < foot.y + 0.45 * lo) { vec2 p = vec2(q.x * 6.0, -e * 6.3); float n = textureLod(skN, p, 0.0).r * 0.6 + textureLod(skT2, p * (5.0 / 3.0), 1.0).g * 0.4 - 0.5; A *= smoothstep(0.06, 0.80, un + n * 1.1 * (1.0 - un)) * smoothstep(foot.x, foot.y, e + n * 0.9 * lo); if (A < 0.004) return; }
+  vec3 b = skLook(skHB, q, gx, gy).rgb;
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l0 = skFall(s, a.g, b), nt = skNight(), og = 0.0; vec3 ob = vec3(0.0); if (nt > 0.0 || skCo.x > 0.01) { og = textureLod(skHA, q, 4.5).g; ob = textureLod(skHB, q, 4.5).rgb; } float l = smoothstep(0.05, 0.66, mix(l0, skFall(s, og, ob), 0.5 * nt)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; float hem = 0.30 * edge + 0.55 * b.b; if (skBh > 0.001) { float n = near * near; n *= n; n *= n; hem = mix(hem, hem * (0.30 + 1.5 * n) + 1.6 * edge * edge * n * n, skBh); } k += skSunC * near * hem * skAmt.w;      // (a moon behind them: the edges close to it burn, the others only show)
@@ -62,9 +65,9 @@ void skHeap(vec3 d, vec2 f, float el, float drift, vec2 at, vec2 band, float th,
 // all of them. cum 0: none; a little: only the rows far off; the great heaps come last
 void skHeaps(vec3 d, float cum, vec3 coL, inout vec3 c) {
   float el = skW.y; if (el * skHw > 0.594 || el < -0.012) return; vec2 f = d.xz / skW.z;
-  skHeap(d, f, el, 0.00004, vec2(0.87667, 1.00000), vec2(0.10472, -0.01745), 0.85 - 10.0 * cum, vec2(0.90, 0.62), coL, c);
-  skHeap(d, f, el, 0.00010, vec2(0.62282, 0.86845), vec2(0.22689, -0.01745), 1.04 - cum, vec2(0.66, 0.30), coL, c);
-  skHeap(d, f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), coL, c);
+  skHeap(d, f, el, 0.00004, vec2(0.87667, 1.00000), vec2(0.10472, -0.01745), 0.85 - 10.0 * cum, vec2(0.90, 0.62), vec3(-0.02, -0.01, 0.007), coL, c);
+  skHeap(d, f, el, 0.00010, vec2(0.62282, 0.86845), vec2(0.22689, -0.01745), 1.04 - cum, vec2(0.66, 0.30), vec3(0.004, 0.040, 0.012), coL, c);
+  skHeap(d, f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), vec3(0.030, 0.105, 0.022), coL, c);
 }
 // the broken layer over us. cover: 0 none of it, 1 all, in ten steps: at each step some clouds come, and each of them whole (between two steps they
 // melt in from their thick parts; o: the same picture, coarse). Light that goes into a cloud spreads in it: so no hollow is much darker than what

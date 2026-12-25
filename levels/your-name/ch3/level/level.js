@@ -38,10 +38,10 @@ export const VIEWS = [
   { b: 267.5, ease: 2.6, turn: 37, tilt: 10, far: 0.92, line: 0.7, fov: -4, tall: 37, tallTilt: 8, tallFar: 0.95, tallLine: 0.7 },      // she falls, close by
   { b: 270.2, ease: 2.7, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },      // she has fallen: over her head, down at her hand
   { b: 278.8, ease: 1, turn: 40, tilt: 12, far: 4.6, fov: -20, tall: 40, tallTilt: 8, tallFar: 3.2 },
-  { b: 283.6, ease: 4.8, sky: 0.5, turn: -20, far: 1.1, line: 0.82, fov: 4 },                          // out along her finger, and the head goes up
-  { b: 290, ease: 12, sky: 0.5, turn: -14, far: 1.2, line: 0.82, fov: 4 },                                            // slowly back from her: the rock, the rail, the water
-  { b: 298, ease: 8, sky: 0.44, turn: 92, far: 0.88, line: 0.66, fov: 4, tall: 50, tallSky: 0.4, tallFar: 1.15, tallLine: 0.7 },         // beside her face
-  { b: 304, ease: 5, sky: 0.42, turn: 64, far: 0.86, line: 0.87, fov: 6, tall: 54, tallSky: 0.4, tallFar: 1.12, tallLine: 0.77 },         // the first lamp of the hamlet, near the lens, and the lake behind it
+  { b: 285.4, ease: 6.6, sky: 0.5, turn: -20, far: 1.1, line: 0.82, fov: 4 },                          // out along her finger, and the head goes up
+  { b: 289.4, ease: 4, sky: 0.5, turn: -14, far: 1.2, line: 0.82, fov: 4 },                                            // slowly back from her: the rock, the rail, the water
+  { b: 299, ease: 9.6, sky: 0.44, turn: 86, far: 0.92, line: 0.66, fov: 4, tall: 50, tallSky: 0.4, tallFar: 1.15, tallLine: 0.7 },         // beside her face
+  { b: 304, ease: 5, sky: 0.42, turn: 62, far: 0.98, line: 0.87, fov: 6, tall: 54, tallSky: 0.4, tallFar: 1.12, tallLine: 0.77 },         // the first lamp of the hamlet, near the lens, and the lake behind it
   { b: 312, ease: 7.5, sky: 0.42, turn: -4, far: 1.05, line: 0.82, fov: 6 },                          // into the dark hamlet, between its eaves
   { b: 322, ease: 9, sky: 0.42, turn: 16, far: 1.7, line: 0.8, fov: 10, tallSky: 0.36, tallFar: 1.35 },                          // over the roofs: one light after another
   { b: 337, ease: 8, sky: 0.46, turn: -5, far: 1.0, line: 0.86, fov: 8, tallSky: 0.42, tallLine: 0.82 },                         // the steep end of it: the hall stands over the last roofs

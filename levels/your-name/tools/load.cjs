@@ -5,12 +5,13 @@
 //   --net 50     the net brings so many Mbit a second (and answers after 40 ms: --lag); without it, as fast as this machine
 //   --again      opened a second time, with what the first left in the browser
 //   --top 12     every script's own share too, and the functions that take most (this makes it slower itself)
-// Stages: files (nothing can be built before the scripts and the pictures they ask for are here), build, pack, programs, warm
-// (each program drawn once), send (what the first beats show goes to the card), song (waiting for it to be decoded). (Without a card
+// Stages: files (nothing can be built before the scripts and the pictures they ask for are here), build, pack, programs, send
+// (shapes and pictures go to the card), warm (each program drawn once), rehearse (the whole part once, unseen: engine/rehearse.js),
+// fill (on a phone without room for all of it: what comes first), song (waiting for it to be decoded). (Without a card
 // the first picture after that takes long too, half a minute here; it is not counted.)
 // Seconds of this machine, one processor and no graphics card; compare them only with each other. Run nothing else beside it.
 const { flags, launch, withFlags } = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
-const STAGES = ['files', 'build', 'pack', 'programs', 'warm', 'send', 'song'], shown = () => window.__review && ['title', 'play', 'starting'].includes(window.__review.state());
+const STAGES = ['files', 'build', 'pack', 'programs', 'send', 'warm', 'rehearse', 'fill', 'song'], shown = () => window.__review && ['title', 'play', 'starting'].includes(window.__review.state());
 (async () => {
   const f = flags(process.argv.slice(2), { lag: '40', wait: '120' }); if (!f.url) { console.error('usage: node load.cjs --url URL [--net 50] [--again] [--top 12] [--from PART]'); process.exit(2); }
   const more = process.env.CHROME_ARGS, browser = more ? await require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...more.split(' ')] }) : await launch(), ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });

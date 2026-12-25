@@ -49,7 +49,7 @@ const MEADOW = {
 };
 // its flowers: petals 0 white, 1 pale pink, 2 pink, 3 a red nearly black, 4 the blue of kikyo, 5 pale violet, 6 scarlet; each strip has one of them
 const FLOWERS = {
-  ...MEADOW, name: 'wild flowers', pictures: () => sheet('wild flower sheet', BLOOMS, BLOOMS_N),
+  ...MEADOW, name: 'wild flowers', heads: true, pictures: () => sheet('wild flower sheet', BLOOMS, BLOOMS_N),
   hues: GREENS.hues + ` const vec3 PETAL[7] = vec3[7](vec3(0.880, 0.890, 0.930), vec3(0.920, 0.600, 0.770), vec3(0.880, 0.250, 0.530), vec3(0.300, 0.020, 0.070), vec3(0.250, 0.180, 0.720), vec3(0.600, 0.530, 0.880), vec3(0.820, 0.036, 0.022)); vec3 mpPetal(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(PETAL[i], PETAL[i + 1], h - float(i)); }`,
   tree() { return `mpNw = normalize(mpNw * vec3(0.8, 0.5, 0.8) + vec3(0.0, 0.70, 0.0)); mpWood = 0.0; float pet = smoothstep(0.46, 0.53, mpA.r), heart = smoothstep(0.88, 0.92, mpA.r), tp = smoothstep(0.54, 0.84, mpA.r), deep = clamp((mpA.r - 0.94) / 0.06, 0.0, 1.0); mpA.r = min(mpA.r, 0.45); ${GREENS.tree.call(this, 'spray').replaceAll('vMp.y', '0.5')}
         { vec3 un = mix(vec3(1.0), 1.0 / max(diffuse * vColor, vec3(0.04)), pet), s = mpPetal(vMp.y); s = mix(mix(s * s, s, 0.35), s, tp); s = mix(s, mix(vec3(0.930, 0.640, 0.045), vec3(0.560, 0.250, 0.020), deep), heart); ${MOONED('s', '0.62')}
