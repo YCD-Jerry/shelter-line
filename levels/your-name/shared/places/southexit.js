@@ -80,7 +80,7 @@ function gable(k, f, r, m, on, { wide = 18, out = 1.5, top = 28.6, door = true }
   // its foot: doors into the store, light behind them
   if (door) {
     k.box(a, 0, back, w * 2, 7.35, 0.5, 0x6b5f52); for (const e of [-1, 1]) { const x = a + e * (w - 1.75); k.box(x, 0, set - 0.5, 3.5, 7.35, 0.7, STONE, PANEL); k.box(x, 0, set - 0.4, 3.5, 0.95, 0.75, GRANITE, TILE); framed(k, x, 1.45, set + 0.2, 2.7, 4.7, TALL(e > 0 ? 3 : 6), { deep: 0.14, power: on.door, lamps: false, frame: 0x3a3d3c }); }
-    const g = w * 2 - 7; for (let i = 0; i < 3; i++) { const x = a + (i - 1) * g / 3; k.pane(x, 0.08, set - 0.35, g / 3 - 0.12, 5.4, SHOP); for (const e of [-1, 1]) k.box(x + e * g / 6, 0, set - 0.35, 0.13, 5.5, 0.18, 0x4b504e); k.box(x + (i === 1 ? 0 : (1 - i) * g / 6 * 0.72), 1.7, set - 0.2, 0.08, 1.5, 0.16, 0xd9dcd8); } k.box(a, 5.4, set - 0.5, g, 1.95, 0.55, 0x26303c); k.box(a, 5.35, set - 0.4, g + 0.6, 0.16, 2.0, 0xe8ebe8);
+    const g = w * 2 - 7; for (let i = 0; i < 3; i++) { const x = a + (i - 1) * g / 3; k.pane(x, 0.08, set - 0.35, g / 3 - 0.12, 5.4, SHOP); for (const e of [-1, 1]) k.box(x + e * g / 6, 0, set - 0.35, 0.13, 5.5, 0.18, 0x4b504e); k.box(x + (i === 1 ? 0 : (1 - i) * g / 6 * 0.72), 1.7, set - 0.2, 0.08, 1.5, 0.16, 0xd9dcd8); } k.box(a, 5.4, set - 0.5, g, 1.95, 0.55, 0x26303c); k.box(a, 5.35, set - 0.4, g + 0.3, 0.16, 0.7, 0xe8ebe8);
   } else { for (let i = 0; i < 4; i++) { const x = a + (i - 1.5) * w / 2; k.pane(x, 1.1, set, w / 2 - 0.16, 6.2, SHOP); } k.box(a, 0, back, w * 2, 1.1, -0.4 - back, GRANITE, TILE); }
   k.on(0, 0);
 }
