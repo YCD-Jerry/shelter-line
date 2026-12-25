@@ -33,6 +33,7 @@ import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
 import { Rehearsal, caughtUp } from './engine/rehearse.js';
 import { twoFaces } from './engine/faces.js';
+import { kinds } from './engine/kinds.js';
 import { Progress } from './engine/progress.js';
 import { walk, rest } from './engine/steps.js';
 import * as ui from './engine/ui.js';
@@ -127,7 +128,7 @@ function burst({ x, y, z }) {
 const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the guide line (settings; ?guide in the address): engine/guide.js. A corner within CLEAN of its beat lights the yellow square
 
 // ---------------------------------------------------------------- the run
-const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
+const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)

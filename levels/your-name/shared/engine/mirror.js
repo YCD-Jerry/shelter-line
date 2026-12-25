@@ -12,7 +12,8 @@ export const MIRROR = { mrT: { value: rt.texture }, mrM: { value: new THREE.Matr
 // and three.js, seeing the number of lamps change twice a frame, looks up the program of everything there is anew each time: a stop at the first sight of
 // every lake, and a fifth of a frame's work ever after. So the lamps are there, and black. (look.js knows this sun by its colour: a hair under nothing)
 const SUN0 = new THREE.DirectionalLight(new THREE.Color(-1e-6, -1e-6, -1e-6), 1), HEMI0 = new THREE.HemisphereLight(0, 0, 0); SUN0.position.set(0, 0, 0);
-export function unlit(W) { SUN0.shadow = W.sun.shadow; SUN0.castShadow = W.sun.castShadow; SUN0.visible = W.sun.visible; HEMI0.visible = W.hemi.visible; return [SUN0, HEMI0]; }
+// (a place may name the lamps themselves in its list, so that what its wet street mirrors is lit as it is: then the black ones stay out)
+export function unlit(W, list) { if (list.includes(W.sun)) return list; SUN0.shadow = W.sun.shadow; SUN0.castShadow = W.sun.castShadow; SUN0.visible = W.sun.visible; HEMI0.visible = W.hemi.visible; return list.concat(SUN0, HEMI0); }
 const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _n = new THREE.Vector4(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Matrix4(), _c = new THREE.Color();
 // these things are seen in the wet ground (or in the water at height y) from beat a to beat b. One with userData.double is seen nowhere else: a lighter copy
 // of something heavy, for the mirror alone (hide it: visible = false). a, b: the song's own beats (in a place that counts its own: O.t(b)).
@@ -30,7 +31,7 @@ function draw(W, S, r, cam, scene) {
   if (Y !== 0) {      // the picture begins at the water: the near side of what it takes in is laid along it
     _pl.setComponents(0, 1, 0, -Y - 0.02).applyMatrix4(vc.matrixWorldInverse); const e = vc.projectionMatrix.elements; _n.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant); _q.set((Math.sign(_n.x) + e[8]) / e[0], (Math.sign(_n.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); _n.multiplyScalar(2 / _n.dot(_q)); e[2] = _n.x; e[6] = _n.y; e[10] = _n.z + 1; e[14] = _n.w; }
   const root = W.root, all = root.children, need = r.shadowMap.needsUpdate, was = r.getRenderTarget(), bg = scene.background, al = r.getClearAlpha(); r.getClearColor(_c);
-  root.children = on.flatMap(s => s.list).filter(o => o.parent && (o.visible || o.userData.double)).concat(unlit(W)); for (const o of root.children) if (o.userData.double) o.visible = true; r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, vc);
+  root.children = unlit(W, on.flatMap(s => s.list).filter(o => o.parent && (o.visible || o.userData.double))); for (const o of root.children) if (o.userData.double) o.visible = true; r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, vc);
   for (const o of root.children) if (o.userData.double) o.visible = false; r.setRenderTarget(was); r.setClearColor(_c, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all;
 }
 // in a ground's shader: what the water at this point shows, over the sky it would show else
