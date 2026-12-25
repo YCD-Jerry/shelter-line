@@ -45,7 +45,7 @@ const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city',
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
   { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, { ...yield* flat(W, START, ENTRY.open), gone: ENTRY.stop }); } },      // (he is there until the train has come in before him)
-  { id: 'packed', from: ENTRY.open, early: 0.24, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },
+  { id: 'packed', from: ENTRY.open, early: 0.24, seam: 0, frontColour: 0, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },      // (no light at this front: it goes through the whole side of the train at one stroke, and that was a white flash)
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [0.7, ...SNOWNIGHT]], *build(W) { TWO.bridge(W, yield* shintoshin(W, -1, 28), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...BLUEHOUR], [29, ...SUNRISE], [29.3, ...SUNRISE], [31.5, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
