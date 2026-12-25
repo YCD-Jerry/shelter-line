@@ -39,7 +39,7 @@ export const VIEWS = [
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
   { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
   { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
-  { b: 16.6, turn: 6, tall: 0, sky: 0.36, line: 0.76, far: 0.6, tallSky: 0.43, tallLine: 0.68, tallFar: 0.62, fov: 14, ease: 1.4 },   // in her room, in her: near
+  { b: 16.6, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.4 },   // in her room, in her: near
   // the first look at the city, the head back: held like the gate, and sinking just as slowly (crossing.js). Then one looks down again and goes
   { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.731, line: 0.867, tallSky: 0.696, tallLine: 0.779, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 2 },
   { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.781, line: 0.924, tallSky: 0.737, tallLine: 0.824, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 14 },
