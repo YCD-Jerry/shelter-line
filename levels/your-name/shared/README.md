@@ -87,6 +87,15 @@ node levels/your-name/tools/head.cjs --ch ch4 [--from -17 --to 0] [--all] [--set
 - `--set` 先试一组机位的数，不用改文件。
 - 线头永远不低于画面的 88%（竖屏）、92%（横屏）：`engine/camera.js` 的 `LOWEST`，近的、低的机位会自动多往下看一点，站的地方不变。左右跑出画面的不会自动改，用 `tallSide`（整个镜头往右挪几米）或把 `tallFar` 放远。
 
+### 路来不来得及看清：`tools/ahead.cjs`
+
+```
+node levels/your-name/tools/ahead.cjs --ch ch3 [--from 196 --to 240] [--tall]        # 每一下的拐角提前几秒进画面，不到 1 秒的列出来
+node levels/your-name/tools/ahead.cjs --ch ch3 --from 0 --to 84 --colour 12          # 每 12 拍量一次路和旁边地面的颜色差，不到 20 的列出来
+```
+
+颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，要看图。第 4 章很重，一次只跑这一章。
+
 ### 一闪一闪：`tools/blink.cjs`
 
 停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
