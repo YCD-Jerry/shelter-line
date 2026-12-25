@@ -4,6 +4,7 @@
 // from: the beat its front reaches the line. keys: [beat, light, finish] (places/lights.js); a place may have several, the
 // light goes over from one to the next.
 import { falling } from './p_fall.js';
+import { TURN } from './fall.js';
 import { light } from 'places/lights.js';
 import { comet } from 'places/comet.js';
 import { roof } from './p_roof.js';
@@ -38,10 +39,12 @@ const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 
 const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x2a4470, sh: 0x101b34, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35, deck: 0.24, fleece: 0, sunX: undefined, sunZ: undefined, behind: 0 } };
 const SUNSEA = { ...STARS, exposure: 1.06, film: { ...STARS.film, deck: 0, zen: 0x2458ac, mid: 0x4a86d6, hor: 0xffa868, lit: 0xffcf98, sh: 0x6c5a88, sunC: 0xffc888, sunE: 0.035, squeeze: 3.2, star: 0.25, disc: 1, flare: 1, column: 0.7, high: 0.6 } };
 const UNDER = { ...STARS, exposure: 1.0, air: 0xa87860, top: 0x1c2a44, film: { ...STARS.film, deck: 0, zen: 0x16233a, mid: 0x4a4a5c, hor: 0xe07848, lit: 0xf0a078, sh: 0x2a3246, sunC: 0xffac58, sunE: -0.004, squeeze: 5, star: 0.1, high: 0.15, disc: 1.2, flare: 0.3, column: 0 } };
-const BLUENIGHT = { ...STARS, exposure: 1.0, air: 0x2a3e54, film: { ...STARS.film, deck: 0, zen: 0x0e1a2c, mid: 0x1c3048, hor: 0x4a6078, lit: 0x7c94ac, sh: 0x202c3c, squeeze: 1.6, sunE: 0.3, star: 0.8, high: 0.06, fleece: 0.62, fleeceTo: 1.6, fleeceAt: [0, 0], fleeceC: 0x4a6c94 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
+const BLUENIGHT = { ...STARS, exposure: 1.0, air: 0x2a3e54, film: { ...STARS.film, deck: 0, zen: 0x0e1a2c, mid: 0x1c3048, hor: 0x4a6078, lit: 0x7c94ac, sh: 0x202c3c, squeeze: 1.6, sunE: 0.3, star: 0.8, high: 0.06, fleece: 0.62, fleeceTo: 1.6, fleeceAt: [0.5, 0.5], fleeceC: 0x4a6c94 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
 const UNDER2 = { ...UNDER, film: { ...UNDER.film, hor: 0xd8683c, sunE: -0.014 } };
 const LASTGLOW = { ...UNDER, air: 0x3a4a60, film: { ...UNDER.film, zen: 0x0e1a2e, mid: 0x303a50, hor: 0xb8603c, lit: 0xa87868, sh: 0x20293a, sunC: 0xb06038, sunE: -0.036, squeeze: 6, star: 0.5, disc: 0.4, flare: 0 } };
-const LAKENIGHT = { ...BLUENIGHT, exposure: 1.0, air: 0x24405e, film: { ...BLUENIGHT.film, zen: 0x122438, mid: 0x1c3a58, hor: 0x35587a, lit: 0x86aace, sh: 0x263c58, squeeze: 1.4, star: 0.9 } }, fallB = (t) => -40 + t / 0.7205;
+const LAKENIGHT = { ...BLUENIGHT, exposure: 1.0, air: 0x24405e, film: { ...BLUENIGHT.film, zen: 0x122438, mid: 0x1c3a58, hor: 0x35587a, lit: 0x86aace, sh: 0x263c58, squeeze: 1.4, star: 0.9 } }, fallB = (t) => -40 + t / 0.7205, TURNB = fallB(TURN);
+// (the little clouds stand where they stand over the roof, and while one looks up and nothing but sky is in the picture, the light goes over to the roof's: the cut lies in the middle of one sky)
+const ALOFT = { ...ROOFTOP, fog: STARS.fog };
 const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x0c1420, mid: 0x17273a, hor: 0x364b5e, lit: 0x4c667a, sh: 0x16232f, star: 1, cum: 0.72, high: 0.16, deck: 0 } };
 // the first night on the hill (14-43): one light, a moon behind the tallest cloud. Its rims, the heads of the grass, the flowers and one side of the way have their light from there
 const MOONRISE = { ...HILLNIGHT, sun: { colour: 0xb4d2ff, k: 4.6, line: 0.1, x: 33.6, z: 5.1, y: 11 }, hemi: 0.50, film: { ...HILLNIGHT.film, zen: 0x0a1220, mid: 0x17283c, hor: 0x3a5268, lit: 0x5a748a, sh: 0x131e2a, ...SAME, disc: 0.8, cum: 1, high: 0.10, fleece: 0.42, fleeceTo: 0.15, fleeceAt: [0.5, 0.5], fleeceC: 0x90aecd } };
@@ -78,8 +81,8 @@ const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2
 // the new place together are too much to draw
 function* until(W, b, making) { const add = W.add, L = []; W.add = function (o, ...a) { L.push(o); return add.call(this, o, ...a); }; yield* making; delete W.add; W.each((at) => { for (const o of L) o.visible = at < b; }); }
 export const PLACES = [
-  { id: 'fall', from: -40, *build(W) { yield* falling(W); }, keys: [[0, STARS], [4.4, STARS], [7.4, SUNSEA], [9.7, SUNSEA], [10.3, UNDER], [13, UNDER2], [15.4, LASTGLOW], [17.8, BLUENIGHT], [18.8, LAKENIGHT]].map(([t, L]) => [fallB(t), L, light.cityNight[1]]) },
-  { id: 'roof', from: -5.7, early: 0.3, *build(W) { who.onTheRoof(W); yield* roof(W, -4, 14, { door: 4.6 }); comet(W, { come: -40, split: 1, gone: 13.0, size: 1.35, head: [0.62, 0.20], drift: [-0.05, -0.01], dir: [0.55, 0.83] }); }, keys: [[-5.7, ROOFTOP, light.cityNight[1]]] },
+  { id: 'fall', from: -40, *build(W) { yield* falling(W); }, keys: [[0, STARS], [4.4, STARS], [7.4, SUNSEA], [9.7, SUNSEA], [10.3, UNDER], [13, UNDER2], [15.4, LASTGLOW], [17.8, BLUENIGHT], [18.8, LAKENIGHT], [TURN - 1, LAKENIGHT], [TURN, ALOFT]].map(([t, L]) => [fallB(t), L, light.cityNight[1]]) },
+  { id: 'roof', from: TURNB, early: 1e-3, *build(W) { who.onTheRoof(W); yield* roof(W, -4, 14, { door: 4.6 }); comet(W, { come: -40, split: 1, gone: 13.0, size: 1.35, head: [0.62, 0.20], drift: [-0.05, -0.01], dir: [0.55, 0.83] }); }, keys: [[TURNB, ROOFTOP, light.cityNight[1]]] },
   { id: 'hill', from: 14, early: true, *build(W) { who.onTheHill(W); yield* hill(W, 14, 43, { time: 'night', moon: [33.6, 5.1] }); comet(W, { come: 18.4, split: 23.4, gone: 41.6, size: 1.6, head: [0.64, 0.33], drift: [-0.03, -0.02], dir: [0.72, 0.70] }); title(W, 36, 41); }, frontColour: 0x9fc8ff, keys: [[14, MOONRISE, MOONLIT]] },
   { id: 'empty', from: 42.7, early: 1, *build(W) { who.lookingRound(W); who.backToBack(W); who.running(W); yield* empty(W, 42.7, 74.6, { ground: 0x8aa2e0, far: 0xb4c8f0, edge: 0x33407e, crowd: [[43.5, 56.6], [72.6, 75]], room: 3.0 }); }, frontColour: 0xffffff, keys: [[42.7, { ...EARLY, film: { ...EARLY.film, ...SAME, sunC: 0x000000 } }, VOIDF], [55.5, EARLY, VOIDF], [58.5, CORD, VOIDF], [70, CORD, VOIDF], [72, EARLY, VOIDF]] },
   { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, light.noon[1]]] },
