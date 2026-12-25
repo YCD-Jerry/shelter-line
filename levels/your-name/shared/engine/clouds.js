@@ -30,42 +30,48 @@ export const fleece = async () => { if (typeof window !== 'undefined') { const b
 
 export const CLOUD_GLSL = /* glsl */`
 uniform sampler2D skHA, skHB, skOA, skOB, skIc, skFt;
+// a look at a picture of clouds: gx, gy how wide and how high a piece of it one dot shows. The graphics card can take in a long narrow piece by itself, but that is dear; in a mirror,
+// where the waves draw everything out anyway, one plain look does, or two, one above the other
+vec4 skLook(sampler2D t, vec2 q, vec2 gx, vec2 gy) {
+  if (!skMi) return textureGrad(t, q, gx, gy); vec2 n = vec2(textureSize(t, 0)); float a = length(gx * n), b = length(gy * n), m = max(a, b), s = min(a, b); if (m < 1.6 * s || m < 1.6) return textureLod(t, q, log2(max(m, 1.0)));
+  vec2 g = (b > a ? gy : gx) * 0.25; float l = log2(max(max(s, 0.5 * m), 1.0)); return 0.5 * (textureLod(t, q + g, l) + textureLod(t, q - g, l));
+}
 // how much of a light that comes from s (x to the right, y up, z from behind the cloud) a cloud sends on to us; side: the light from right, left, behind
 float skFall(vec3 s, float above, vec3 side) { vec3 w = s * s; float front = 0.22 + 0.78 * max(max(side.x, side.y), above); return w.x * (s.x > 0.0 ? side.x : side.y) + w.y * (s.y > 0.0 ? above : 0.5 * front) + w.z * (s.z > 0.0 ? side.z : front); }
 // by night a cloud shows only by the little light that goes through it: soft at its edges, and without the small lumps that a sun draws (else it hangs there like a rock)
 float skNight() { return 1.0 - smoothstep(0.17, 0.36, dot(skLit, vec3(0.30, 0.59, 0.11))); }
 // a comet as a lamp: its tail is a bow, and a cloud gets its light from the part that is nearest. xy: which way it lies (right, up), z: how far, w: how strong it is there; low: 1 under the bow, where its light is violet
 vec4 skLamp(vec3 d, out float low) {
-  float ca = cos(skCh.x), sa = sin(skCh.x), ce = cos(skCh.y), se = sin(skCh.y), h = max(dot(d, vec3(ca * ce, se, sa * ce)), 0.15), z = max(length(skCd), 0.05); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * z), u = skCd / z, v = vec2(-u.y, u.x) * sign(u.x);
-  float s = dot(q, u), L = max(skCo.w, 0.01), p = clamp(s, 0.0, L), e = dot(q, v) + 0.30 * p * p / (1.0 + 0.5 * p); vec2 o = u * (s - p) + v * e; float l = length(o); low = smoothstep(0.02, 0.30, -e) * smoothstep(0.10, 0.45, p / L); return vec4(-o / max(l, 1e-4), l * z, 1.0 - 0.55 * p / L);
+  if (skLs) { low = skLo; return skLw; } float ca = skCs.x, sa = skCs.y, ce = skCs.z, se = skCs.w, h = max(dot(d, vec3(ca * ce, se, sa * ce)), 0.15), z = max(length(skCd), 0.05); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * z), u = skCd / z, v = vec2(-u.y, u.x) * sign(u.x);
+  float s = dot(q, u), L = max(skCo.w, 0.01), p = clamp(s, 0.0, L), e = dot(q, v) + 0.30 * p * p / (1.0 + 0.5 * p); vec2 o = u * (s - p) + v * e; float l = length(o); low = smoothstep(0.02, 0.30, -e) * smoothstep(0.10, 0.45, p / L); skLw = vec4(-o / max(l, 1e-4), l * z, 1.0 - 0.55 * p / L); skLo = low; skLs = true; return skLw;
 }
 // from shade to light: light that has gone a long way through cloud is redder than where it went in, so between the blue of the shade and a warm light lies rose, not grey
 vec3 skTone(vec3 sh, vec3 lit, float l) { return mix(sh, lit, l) + clamp((1.0 - lit.b / max(lit.r, 0.05)) * 1.4 - 0.25, 0.0, 1.0) * lit.r * l * (1.0 - l) * vec3(0.15, -0.08, 0.20); }
 // One strip of heaps, laid over c. at: where it lies in the picture (its first and its last row, 0..1); band: how high it reaches and how
 // low; th: whose turn it is by now; air: how much of the horizon's colour lies over it at its foot, and further up. (big: how much larger than they are)
-void skHeap(vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
-  float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(atan(f.y, f.x) * 0.4774648 * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))), gx = vec2(skSoft.x * 0.477 * skHw / cos(el), 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
-  vec4 a = textureGrad(skHA, q, gx, gy); // (a heap that is only half there is a smaller one: it has melted from its edges, one does not look through it)
-  float w = smoothstep(th - 0.008, th + 0.012, textureLod(skHA, q, 2.5).b), A = smoothstep(0.65 - 0.55 * w, 1.02 - 0.20 * w, a.r) * smoothstep(0.0, 0.25, w) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = textureGrad(skHB, q, gx, gy).rgb;
+void skHeap(vec3 d, vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 air, vec3 coL, inout vec3 c) {
+  float e = el * skHw; if (e > band.x || el < -0.012) return; vec2 q = vec2(skW.x * skHw + skHo + (skT - 100.0) * drift, mix(at.x, at.y, (band.x - e) / (band.x - band.y))); float w = smoothstep(th - 0.008, th + 0.012, textureLod(skHA, q, 2.5).b); if (w <= 0.0) return; vec2 gx = vec2(skSoft.x * 0.477 * skHw / skW.z, 0.0), gy = vec2(0.0, skSoft.y * skHw * (at.y - at.x) / (band.x - band.y));
+  vec4 a = skLook(skHA, q, gx, gy); // (a heap that is only half there is a smaller one: it has melted from its edges, one does not look through it)
+  float A = smoothstep(0.65 - 0.55 * w, 1.02 - 0.20 * w, a.r) * smoothstep(0.0, 0.25, w) * smoothstep(-0.012, 0.004, el); if (A < 0.004) return; vec3 b = skLook(skHB, q, gx, gy).rgb;
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
-  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l0 = skFall(s, a.g, b), nt = skNight(), l = smoothstep(0.05, 0.66, mix(l0, skFall(s, textureLod(skHA, q, 4.5).g, textureLod(skHB, q, 4.5).rgb), 0.5 * nt)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
+  vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l0 = skFall(s, a.g, b), nt = skNight(), og = 0.0; vec3 ob = vec3(0.0); if (nt > 0.0 || skCo.x > 0.01) { og = textureLod(skHA, q, 4.5).g; ob = textureLod(skHB, q, 4.5).rgb; } float l = smoothstep(0.05, 0.66, mix(l0, skFall(s, og, ob), 0.5 * nt)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.30 * edge + 0.55 * b.b) * skAmt.w;
-  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); vec4 o = textureLod(skHA, q, 4.5); float l2 = skFall(m, a.g, b), lc = skFall(m, o.g, textureLod(skHB, q, 4.5).rgb), rim = 1.0 - smoothstep(0.35, 0.95, textureLod(skHA, q, 3.0).r); l2 = mix(max(l2, 0.70 * lc), lc, 0.25); k += mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.0) * (0.30 * edge + 1.5 * l2 * l2 + 0.8 * rim * l2) + coL * 0.12; }
+  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); float l2 = skFall(m, a.g, b), lc = skFall(m, og, ob), rim = 1.0 - smoothstep(0.35, 0.95, textureLod(skHA, q, 3.0).r); l2 = mix(max(l2, 0.70 * lc), lc, 0.25); k += mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.0) * (0.30 * edge + 1.5 * l2 * l2 + 0.8 * rim * l2) + coL * 0.12; }
   k = mix(k, skHor, mix(air.y, air.x, exp(-max(e, 0.0) * 16.0))); c = mix(c, k, A);
 }
 // all of them. cum 0: none; a little: only the rows far off; the great heaps come last
 void skHeaps(vec3 d, float cum, vec3 coL, inout vec3 c) {
-  float el = asin(clamp(d.y, -1.0, 1.0)); if (el * skHw > 0.594 || el < -0.012) return; vec2 f = d.xz / max(length(d.xz), 1e-4);
-  skHeap(f, el, 0.00004, vec2(0.87667, 1.00000), vec2(0.10472, -0.01745), 0.85 - 10.0 * cum, vec2(0.90, 0.62), coL, c);
-  skHeap(f, el, 0.00010, vec2(0.62282, 0.86845), vec2(0.22689, -0.01745), 1.04 - cum, vec2(0.66, 0.30), coL, c);
-  skHeap(f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), coL, c);
+  float el = skW.y; if (el * skHw > 0.594 || el < -0.012) return; vec2 f = d.xz / skW.z;
+  skHeap(d, f, el, 0.00004, vec2(0.87667, 1.00000), vec2(0.10472, -0.01745), 0.85 - 10.0 * cum, vec2(0.90, 0.62), coL, c);
+  skHeap(d, f, el, 0.00010, vec2(0.62282, 0.86845), vec2(0.22689, -0.01745), 1.04 - cum, vec2(0.66, 0.30), coL, c);
+  skHeap(d, f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), coL, c);
 }
 // the broken layer over us. cover: 0 none of it, 1 all, in ten steps: at each step some clouds come, and each of them whole (between two steps they
 // melt in from their thick parts; o: the same picture, coarse). Light that goes into a cloud spreads in it: so no hollow is much darker than what
 // lies round it (lc), or it would look like a hole, and the feet are a little darker than the heads from whatever side the sun shines. open: 1 where a comet shines through; tail: the light of its tail
 void skOver(vec3 d, float cover, vec3 coL, float open, vec3 tail, inout vec3 c) {
-  float el = asin(clamp(d.y, -1.0, 1.0)); if (el < 0.0524 || el > 1.0990) return; vec2 f = d.xz / length(d.xz), q = vec2(atan(f.y, f.x) * 0.4774648 + skOo + (skT - 100.0) * 0.00030, (1.0995574 - el) * 0.9549297), gx = vec2(skSoft.x * 0.477 / cos(el), 0.0), gy = vec2(0.0, skSoft.y * 0.955);
-  vec4 o = textureLod(skOA, q, 3.5), a = textureGrad(skOA, q, gx, gy); vec3 b = textureGrad(skOB, q, gx, gy).rgb; float g = clamp((textureLod(skOA, q, 1.5).b - 1.0 + cover) * 14.0 + 0.5, 0.0, 1.0), A = a.r * mix(smoothstep(1.0 - 0.95 * g, 1.3 - 0.95 * g, o.r), 1.0, g) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); vec4 oa = textureLod(skOA, q, 5.0); float nt = skNight(); A *= mix(1.0, smoothstep(0.42, 1.0, 0.5 * o.r + 0.5 * oa.r), nt); if (A < 0.004) return;
+  float el = skW.y; if (el < 0.0524 || el > 1.0990) return; vec2 f = d.xz / skW.z, q = vec2(skW.x + skOo + (skT - 100.0) * 0.00030, (1.0995574 - el) * 0.9549297), gx = vec2(skSoft.x * 0.477 / skW.z, 0.0), gy = vec2(0.0, skSoft.y * 0.955); float g = clamp((textureLod(skOA, q, 1.5).b - 1.0 + cover) * 14.0 + 0.5, 0.0, 1.0); if (g <= 0.0) return;
+  vec4 o = textureLod(skOA, q, 3.5), a = skLook(skOA, q, gx, gy); vec3 b = skLook(skOB, q, gx, gy).rgb; float A = a.r * mix(smoothstep(1.0 - 0.95 * g, 1.3 - 0.95 * g, o.r), 1.0, g) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); vec4 oa = textureLod(skOA, q, 5.0); float nt = skNight(); A *= mix(1.0, smoothstep(0.42, 1.0, 0.5 * o.r + 0.5 * oa.r), nt); if (A < 0.004) return;
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))), ob = textureLod(skOB, q, 5.0).rgb; float l = skFall(s, a.g, b), lc = skFall(s, oa.g, ob); l = mix(max(l, 0.62 * lc), lc, 0.15 + 0.35 * nt); l = smoothstep(0.08, 0.92, mix(l, max(l * (0.40 + 0.60 * smoothstep(0.14, 0.55, a.g)), a.g), smoothstep(0.02, 0.24, skSunV.y))); l *= mix(0.58, 1.0, smoothstep(0.16, 0.60, mix(a.g, o.g, 0.5))); l *= 1.0 - 0.70 * smoothstep(0.55, 0.85, cover) * (1.0 - smoothstep(0.18, 0.66, a.g)); float edge = 1.0 - smoothstep(0.20, 0.95, a.r * g);      // (a sun that has risen lights their tops, and their feet lie in shade)
   vec3 k = skTone(skSh * (0.72 + 0.50 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w;
@@ -80,12 +86,12 @@ void skOver(vec3 d, float cover, vec3 coL, float open, vec3 tail, inout vec3 c) 
 void skFleece(vec3 d, float up, vec3 coL, vec2 clear, inout vec3 c) {
   float ca = cos(skFl.y), sa = sin(skFl.y), r = max(length(d.xz), 1e-4), z = 1.0 / (up + 0.12); vec2 f = vec2(d.x * ca + d.z * sa, d.z * ca - d.x * sa) / r, q = f * r * z, at = q * 0.62 + skFl.zw + vec2(skT * 0.0005, 0.0);
   float m = 0.72 * texture2D(skN, q * 0.205 + skFl.wz * 0.37 + 0.13).r + 0.28 * texture2D(skN, q * 0.52 + skFl.zw * 0.61).r, th = 0.88 - 0.64 * smoothstep(0.66 - 0.42 * skFl.x, 0.90 - 0.42 * skFl.x, m + clear.x); if (th > 0.87) return;
-  vec3 o = textureGrad(skFt, at, vec2(-f.y, f.x) * 0.62 * skSoft.x * r * z, f * 0.62 * skSoft.y * (1.0 + 0.12 * up) * z * z).rgb; float A = smoothstep(th - 0.06, th + 0.34, o.r) * smoothstep(0.03, 0.16, up) * clear.y; if (A < 0.004) return;
+  vec3 o = skLook(skFt, at, vec2(-f.y, f.x) * 0.62 * skSoft.x * r * z, f * 0.62 * skSoft.y * (1.0 + 0.12 * up) * z * z).rgb; float A = smoothstep(th - 0.06, th + 0.34, o.r) * smoothstep(0.03, 0.16, up) * clear.y; if (A < 0.004) return;
   float body = smoothstep(th, th + 0.55, o.r), to = dot(d, skSunV), l = smoothstep(0.10, 0.80, o.g) * (0.42 + 0.58 * smoothstep(-0.2, 0.9, to)), day = smoothstep(0.15, 0.45, skSunV.y); l = mix(l, clamp(0.66 + 0.62 * smoothstep(0.1, 0.7, o.g) - 0.46 * o.b * body, 0.0, 1.1), day);
   vec3 k = skTone(skSh, skFc * mix(mix(vec3(0.70, 0.60, 1.05), vec3(1.0), smoothstep(0.35, 0.95, to)), vec3(1.0), day), l);      // (far from a low sun its last light is rose and violet)
   float near = max(to, 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * (1.0 - body)) * skAmt.w + coL * 0.22; if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); k += mix(vec3(0.16, 0.50, 1.00), vec3(0.46, 0.28, 0.90), low) * skCo.x * w.w * exp(-w.z * 3.0) * (0.20 + 1.6 * smoothstep(0.15, 0.85, o.g)); } k = mix(k, skHor, 0.80 * exp(-d.y * 9.0)); c = mix(c, k, A * (0.55 + 0.40 * body));
 }
 // threads of ice, far above all other cloud
 void skIce(vec3 d, float up, float much, inout vec3 c) { vec2 p = d.xz / (up + 0.22) * vec2(0.20) + vec2(skT * 0.0009, 0.0); p = vec2(p.y * 0.34 - p.x * 0.94, -p.y * 0.94 - p.x * 0.34);      // (they run across what we look at, a little aslant)
-   float a = texture2D(skIc, p).r; c = mix(c, mix(skLit, c * 1.25, 0.35), clamp(a * much * 1.5, 0.0, 0.85) * smoothstep(0.03, 0.22, up)); }
+   float a = skMi ? textureLod(skIc, p, log2(max(0.20 / (up + 0.22) * skSoft.y * float(textureSize(skIc, 0).x), 1.0))).r : texture2D(skIc, p).r; c = mix(c, mix(skLit, c * 1.25, 0.35), clamp(a * much * 1.5, 0.0, 0.85) * smoothstep(0.03, 0.22, up)); }
 `;

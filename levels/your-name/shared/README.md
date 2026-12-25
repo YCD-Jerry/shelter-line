@@ -28,6 +28,7 @@ others: [{ from: 40, to: 60, beside: 4.2 }]          // 另一根线：并排 4.
 import { way } from 'places/way.js';
 way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方
 // 换地方的地方，路要多铺：往前 2.5 拍、往后 6 拍，不然远处那一截没有路
+// 地面不平的地方写 h: (x, z) => 地面高度，路就贴着地走；换到这个地方之前那三拍也要铺，不然换景的那一下，新地面上没有路
 ```
 
 路自己沿着谱面铺好，拐角上什么标记都没有（Jerry 2026-12-24：线上不要任何圆形的点），路自己转过去就看得见。共用的地方都已经铺好了路，只有自己另做地面的段落才要调用。
@@ -62,7 +63,17 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 
 - 自己跑完一章，逐拍找两类问题：镜头钻进地面、树、房子或贴着东西（横竖屏都查）；看得见的两件东西互相穿插。出 `ch1_list.md` 和每处一张图（左边圈出位置，右边近看）。一章 2 到 10 分钟；只查一段加 `--beats 100-140`。
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
-- 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
+- 查不到：做成一整个网格的街、着色器里的摆动、人（人用下面的 `stuck.cjs`）。
+
+### 人穿进东西里：`tools/stuck.cjs`
+
+```
+node levels/your-name/tools/stuck.cjs --ch ch2 [--from 55 --to 73] [--step 2] [--portrait] --out /tmp/p/ch2_
+```
+
+- 查路人、乘客、客人：身体的中线碰没碰到墙、柱子、栏杆、车、座椅，人和人有没有叠在一起。走路的人在两次停拍之间也跟着查，穿过栏杆的那一下不会漏。
+- 列出哪一拍、谁、在什么里、离镜头多远，每处一张图（左边圈出位置，右边近看）。一百拍约两分钟，长的一章分成两半同时跑。
+- 花草、水、灯光不算，换景时已经扫掉的不算；两个走路的人在四十米外擦了一下肩，不用管。
 
 ### 一闪一闪：`tools/blink.cjs`
 
@@ -110,7 +121,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
 | `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
 | `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
-| `cafe.js` `cafe` `TERRACE` `PLAN` | `at`（咖啡馆在街上的第几米），`people` | **东京街角的咖啡馆**：砖楼底层、绿白条的雨篷、折叠门推开，门前木露台、大理石小桌、遮阳伞、粉笔菜单；旁边是花店、旧书店、面包房（店名全是编的）。前四下点击撑开四把伞，之后每点一下端上一样东西。配 `light.terrace`，机位用 `TERRACE`。`PLAN` 是桌椅的平面图，`spot(桌, 椅)` 给出坐下的位置，`cafe()` 交回的 `at(x, z)` 换成世界坐标：要放自己的人物就用这两个。看法：陈列室 `?show=cafe` |
+| `cafe.js` `cafe` `TERRACE` `PLAN` | `at`（咖啡馆在街上的第几米），`people` | **东京街角的咖啡馆**：砖楼底层、绿白条的雨篷、折叠门推开，门前木露台、大理石小桌、遮阳伞、粉笔菜单；旁边是花店、旧书店、面包房（店名全是编的）。前四下点击撑开四把伞，之后每点一下端上一样东西。配 `light.terrace`，机位用 `TERRACE`。`PLAN` 是桌椅的平面图，`spot(桌, 椅)` 给出坐下的位置，`cafe()` 交回的 `at(x, z)` 换成世界坐标：要放自己的人物就用这两个。自己这一边有一处空着（小广场），低低的太阳从那里照进来，皇冠那个拐角就在光里；对面的房子只有一层，露台才晒得到。看法：陈列室 `?show=cafe` |
+| `littlesquare.js` `littleSquare` `crownsOf` | `from to`（街上的第几米到第几米），`front`（离路中间多远），`depth`，`lay`（街的地面，楼影才接得上），`crowns`，`rest`（谁坐着） | **一排房子中间空出来的小广场**：砖地、老榉树、绕着树干的一圈长椅、树篱、自行车挡、立钟、饮水台。先问 `crownsOf(W, F, [[u, s, 大小], …])` 哪几棵树能站（不挡路、不挡镜头），它们的 `.shade` 交给街的 `sunMap`。窄街里的太阳几乎都从这种空处进来：**想让哪一段路亮，就在它朝太阳的那边留一个空** |
+| 街上的小东西 | | `florist.js` 卖花的手推车 `flowerCart()`、铁皮桶里的一束 `bunch(k, r, x, y, z, { kind: 'daisy' / 'rose' / 'tulip' / 'spray' })`、花店门口的架子 `flowerRack`；`cloth.js` `canvas()` 太阳照过来会透亮的布（雨篷、伞、旗）；`hedge.js` `climber({ w, h, turn })` 爬满半面墙的藤；`streetside.js` `figures('30', …)` 写在路面上的限速数字。杜鹃用 `azalea({ bloom: 0.62 })`：花之间要看得见叶子，开满了像一团粉色的球 |
 | `cafelogs.js` `cafelogs` | `people`，其余参数同 `town` | **糸守的原木咖啡馆**，和上一行是一对：同一张 `PLAN`、同一个机位 `TERRACE`，露台落在画面同一处。它自己把小镇（黄昏）带来，不用再叫 `town`。湖边架起来的半圆木平台、原木片桌子、树墩凳、手写的“カフェ”牌子、旧灯泡；每点一下锯一刀，或者落下一张桌子和它的凳子。配 `light.gold`。交回 `at(x, z)`、`turn`、`saw`（锯木人站哪、朝哪），放自己的人物用。看法：陈列室 `?show=cafelogs` |
 | `realtown.js` `realtown` | `eye`、`up`、`bearing`、`ahead`、`lit`、`on` | **真的东京**：把 `maps/*.js` 里的真楼放到背后，位置、高低都是真的，远处按视线收拢，看起来不变；有名的几栋自动换成 `landmarks.js`。换一个地方看：`maps/plateau.py view`，用法在它的文件头 |
 | `railyard.js` `bed` `rails` `trainsOn` | | 一片真铁轨：碎石、枕木、磨亮的轨面、草；`trainsOn` 是来回的电车，窗和车灯跟着 `glow` 亮。样子看 `shinjuku.js` |
@@ -127,7 +140,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `crossroads.js` | | **宽马路和路口用这个铺**：`track` 顺着路中线的一条路（问哪里、朝哪边），`plate` `kerbs` 一块块人行道和路缘石，`Marks` 斑马线、停止线、车道线，`Pools` 一次把几十盏路灯照在地上的光画好（不跟着点击变）。地块从 `real/*-ground.js` 来。样子看 `signals.js`、`omekaido.js` |
 | 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
-| `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
+| `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。影子的边是直的、干净的（12-25 改），地图粗一点（每米两点）也不会有锯齿。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
 | `landmarks.js` `docomo` `tocho` `tokyoTower` `moriTower` `mitsui` `sompo` `cocoon` | `lit`（0 白天 … 1 夜里，亮多少窗），`air`（远处的空气盖多少，0.8） | 东京一眼认得出的七栋楼，照实物的样子和高度做：代代木带钟的尖塔、都厅双塔、东京塔、六本木森大厦、带大斜撑的黑楼、下摆张开的楼（白壳夹深色楼体，常被说像 PS5）、蚕茧大厦（先放进了新宿，Jerry 还没看过；文件里 `COCOON = false` 就从所有街景里拿掉，别处要放也先看这个开关）。单位是米，原点在地面中心，正面朝 +z，每栋一个网格、不到 7000 个三角形，自己缩放。不带影子。看：陈列室 `?show=landmarks`；单看一栋、和照片比：`?show=building&one=cocoon&turn=0.5` |
 | `streetside.js` | | **新做一条东京的街从这里开始**：地面（柏油、两种铺地、旧标线，干的接楼影，湿的有倒影）、一排排楼 `row`、停着的车 `parked`、行道树 `zelkovas`、天黑后橱窗会亮的自动售货机 `machines`、这个地方的太阳 `sunOf`、镜头离得多近 `eyeAt`（树冠至少留 18 米）。用法写在文件头，样子看 `shinjuku.js`。湿地面用 `damp.js` 的 `damp(材质, { value })`：倒影拉成长条，不碎 |
@@ -164,7 +177,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `places/cub.js` `cub` | `riders: false` 只要车，`lamp` 车灯多亮（0–1） | 敕使河原的摩托，她坐在后面抱着他：从背后看是车灯前的两个黑影和一盏红尾灯，光晕和路上的光都带着。真实大小，朝 +z 开，放大 2.5–2.9 倍；`它.userData.roll(米)` 转轮子，`lean(角度)` 压弯，`lamp(k)` 调亮暗。两个人约 5.2 万个三角形，车 1.9 万；只从背后和侧面看，头盔里他的脸是借瀧的 |
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
 | `conifers.js` `sugi` `matsu` `farConifer` | `sugi({ seed, height, bole: 枝下高 0–1, wide: 树冠半径 })`；`matsu({ seed, height, kind: 'red' \| 'black', lean })`；成片用 `conifers(W, sugi({…}), [[x, y, z, 转, 缩放], …])`；30 米以外用 `farConifer('sugi', 0 或 1, 高, { bare: true 是林子里下半截没枝的，close 同枫树 })` | **杉树和松树都用这个**，不要再写第二套：枝条从树干长出来，先垂再翘，针叶一穗一穗，树皮是真的起伏。近处一棵约 4 千个三角形，远处两个。远树的图是给近树拍的，改了近树要重跑 `tex/src/conifers.cjs`。站在 `vale()` 的山前面，外面套一层 `inThisAir(树, V.air)`，空气才和后面的山一样 |
-| `models/maple.js` `maple` `maples` `middleMaple` `farMaple` | `maple({ seed, height, wide: 枝伸多远, stems: 1–4, bole: 从多高分叉, lean, rich, hue })`；`hue` 是红到哪里：0 还绿着、0.17 黄、0.33 金、0.5 橙、0.67 朱红、0.83 深红、1 带紫 | **秋天的枫树都用这个**：枝条一层层平着伸开，叶子看得清五裂，从下面看会透光。`seed` 3、9、12、13、14 树形最好。离树冠 9 米以内自动换成一片片叶子的那棵，树形不变；`middleMaple` 只要中景那棵，`farMaple(0 到 2, 高, { hue, close })` 两个三角形，30 米以外用；`close` 是旁边的树挨得多近：0 独自站着，0.7（默认）成片，下半截暗下去，满山的树才一棵一棵分得开。一面山怎么种看 `bench/?show=hillside`。成片用 `maples(W, maple({…}), [[x, y, z, 转, 缩放], …])`。改了近处的树要重跑 `tex/src/stands.cjs` |
+| `models/maple.js` `maple` `maples` `middleMaple` `farMaple` | `maple({ seed, height, wide: 枝伸多远, stems: 1–4, bole: 从多高分叉, lean, rich, hue })`；`hue` 是红到哪里：0 还绿着、0.17 黄、0.33 金、0.5 橙、0.67 朱红、0.83 深红、1 带紫 | **秋天的枫树都用这个**：枝条一层层平着伸开，叶子看得清五裂，从下面看会透光。`seed` 3、9、12、13、14 树形最好。离树冠 9 米以内自动换成一片片叶子的那棵，树形不变；`middleMaple` 只要中景那棵，`farMaple(0 到 2, 高, { hue, close })` 两个三角形，30 米以外用；`close` 是旁边的树挨得多近：0 独自站着，0.7（默认）成片，下半截暗下去，满山的树才一棵一棵分得开。一面山怎么种看 `bench/?show=hillside`。成片用 `maples(W, maple({…}), [[x, y, z, 转, 缩放], …])`。粉色的晨光、晚霞里，红色会糊成平平一片：写 `leaf: { own: 0.52（一枝一枝差多少）, light: [0.56, 1.15, 2.0] }`，例子在 `ch1/level/p_mist.js`。改了近处的树要重跑 `tex/src/stands.cjs` |
 | `models/maple.js` `softBough` `carpet` `falling` | `softBough({ seed, reach: 几米长, droop, hue, sun: 0–1, rich, until })`；`carpet(W, { x0, z0, w, d, h: 地面高度, much, hue, light, drift })`；`falling(W, x, z, { wide, high, n, hue })` | 镜头前虚掉的一枝（往 +x 伸，离镜头 2–7 米最好看）；铺满地面的落叶，给了 `drift` 就漂在水上；空中飘的落叶。`falling` **自己会放进世界**，不要再 `W.add` 一次 |
 | `maplewood.js` `maplewood` | `seed`，`hue`（−0.1 还绿，0.1 更红），`arch: true` 树可以长到路上方（自己有机位时才用），`brook: false` 不要溪水，`trees` 亲手摆的树，`near` 镜头前虚掉的枝叶，`free: (x, z) => false` 要留空的地方 | 秋天的山路：左边上坡，右边落到一条溪，对面整坡的颜色，后面是杉树。光用同一个文件里的 `AUTUMN`：`[[b0, ...AUTUMN]]`。站着不动的机位写在 `LEVEL.still`，样子看 `bench/?show=maples` |
 | `brook.js` `brookLine` `brook` | `const B = brookLine([[x, z], …], { y0, y1, step: 几米一跌 })`，`brook(W, B, { wide, trees: 岸上树的颜色, open })` | 山里的小溪：一跌一跌往下，跌的地方是一缕缕白水，中间清而深，照出岸上的树。地面自己挖低，水有多高问 `B.level(x, z)`，每一跌在哪问 `B.falls` |
@@ -179,7 +192,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `overhead.js` `overhead` `shadeBefore`，`petals.js` `flurry` `strewn` | `overhead(W, b0, b1, { make: (i) => cherryBough({…}), every, deep, low, side })`；`flurry(W, { wind, n })`，`.gust(1)`、`.burst(x, y, z)` 给点击用 | 画面上沿一枝接一枝垂下来的枝条（横屏竖屏各摆各的，看不到断头），地上跟着走的树影；空中的落樱，地面材质里的一条条花瓣 |
 | `cutting.js` `cutting` | `trains(W, b0, b1, { …, outside: { place: cutting } })`，光用同一个文件里的 `APRIL` | 车窗外四月的铁路边：开满油菜花的土坡，坡顶一条巷子、一棵接一棵的老樱花、后面是房子 |
 | `models/lanehouse.js` `laneHouse` | `laneHouse({ w, d, h, roof: 'gable' \| 'flat', tone, tile, door: 'f' \| 'b' \| 'l' \| 'r', boards, seed })` | 东京老街巷子里的小房子，四面都做全：门、窗、空调外机、电表、雨水管、墙脚的花盆。零件也能单独用：`sash entrance cooler meter gutter spout pots` |
-| `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、ominaeshi 女郎花、waremoko 地榆、clover、dandelion，数字是占多少地。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
+| `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种（1.5 是第 1 种但不开花，屋顶前面用）, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、higanbana 彼岸花、waremoko 地榆、clover、dandelion，数字是占多少地。`tone` 给红、金、紫，长出来的就是转红、转金的草和一片紫花（一种颜色一次 `grass`）；`silk: [1, 0.78, 0.5]` 芒草穗变金色，逆光时用；`edge: 1.2` 沿着石板地多一排短草；`reach` 是多少米以外不画。站在 `W.taken` 里的房子，里面不长草。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑）。草是 `kind: 'tuft'`：一丛一张画，脚站在地上 |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
@@ -200,6 +213,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
+- 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`

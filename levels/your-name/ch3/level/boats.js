@@ -41,7 +41,7 @@ function boat(seed) {
 
 export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 9.5 ? 0 : 0.42 * Math.min(u - 9.5, 60) * smooth((u - 9.5) / 6) * (0.7 + 0.6 * n) + 0.5 * m * smooth((u - 9.5) / 3); } return r < 8.5 ? 0 : -5.4 * smooth((r - 8.5) / 2.4) - 5 * smooth((r - 26) / 26); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 16], close: 2.6, tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.4); if (y < LAKE + 1) c.lerp(STONE, 0.75).multiplyScalar(0.7); },
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 16], rim: [3.6, 1e9], close: 2.6, tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.4); if (y < LAKE + 1) c.lerp(STONE, 0.75).multiplyScalar(0.7); },
     wood: [['cedar', -15, -34, 90, 13], ['broad', -11, -24, 26, 6], ['cedar', -30, -58, 170, 15]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, b0 - 4, b1 + 7, { out: 3.6, colour: 0x565c66 }); yield;
   // the quay: worn blocks along the edge, a wall under them down into the water, a bollard here and there
@@ -56,6 +56,8 @@ export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const moor = (e, d, a, turn) => { const p = out(e, d, a); if (stand.every(q => q.pier || Math.hypot(q.x - p.x, q.z - p.z) > 7.4) && moored.every(([q]) => Math.hypot(q.x - p.x, q.z - p.z) > 5)) moored.push([p, turn]); };
   for (let i = 0; s < len; i++) { const w = ROW[i % ROW.length];
     if (w === '-') { s += 1.5 + 2.5 * r2(); continue; }
+    // (the last of the row stand close together: at the change of place none is left over by itself)
+    if (w === 'h' && s < (b1 - b0 + 3.4) * 5.82 && s > (b1 - b0 - 3) * 5.82) s = (b1 - b0 + 3.4) * 5.82;
     if (w === 'h') { const d = 1.8 + LONG * SIZE / 2 + 0.8 * r2(), e = room(4.75, d + LONG * SIZE / 2); if (!e) continue; const p = out(e, d), h = boathouse(n); W.add(h, p.x, p.z, { y: -0.15 - 0.3 * r2(), ry: Math.atan2(-Math.sin(p.t), -Math.cos(p.t)) + 0.03 * (r2() - 0.5) }); h.traverse(m => { if (m.isMesh) C.seen.push(m); }); hard(W, h); n++; for (let q = 1.5; q < d + LONG * SIZE / 2 + 1.2; q += 2.4) stand.push({ ...out(e, q), R: 4.75 }); s += 4; }
     else { const M = 21 + 5 * r2(), e = room(1.5, M), k = new Kit(60 + i); if (!e) continue; for (let j = 0; j < M / 0.42; j++) k.add(box(0.38, 0.09, 2.3 + 0.12 * k.r(), 0.015), 0x9a8c7c, WOOD, j * 0.42, 0.24, 0.06 * (k.r() - 0.5), { g: 2, v: 0.3 }); for (let j = 1; j < M; j += 3.4) for (const d of [-1.05, 1.05]) k.add(new THREE.CylinderGeometry(0.13, 0.15, 5.4 + 0.5 * k.r(), 8), 0x5a4c40, WOOD, j, -1.84, d); for (const d of [-0.9, 0.9]) k.add(box(M, 0.2, 0.16, 0.02), 0x6a5a4c, WOOD, M / 2, 0.08, d);
       const p = out(e, 0.75), m = craft(k.geo(0)); m.name = 'the pier'; W.add(m, p.x, p.z, { ry: Math.atan2(-Math.sin(p.t), -Math.cos(p.t)) }); C.seen.push(m); for (let q = 1; q < M; q += 2.5) stand.push({ ...out(e, q), R: 1.5, pier: true }); piers.push([e, M]); s += 1.5; }
