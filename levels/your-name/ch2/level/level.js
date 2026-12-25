@@ -14,7 +14,7 @@ export const T = { OPEN: -20, LESSON: -20, OUTSIDE: 0, FIRST: 15.5, CITY: 32, BA
   GYM: 107, SERVE: 114.4, LOGS: 121.6,
   // the second verse and its refrain: the walk up to the body of the god (climb.js)
   // (each begins where the singing takes breath: the red valley, cedars, her cords, the leaf on the water; with the refrain the rim, and down into the bowl)
-  CLIMB: 130.5, CEDARS: 153.6, CORDS: 177.4, LEAF: 194.9, RIM: 202.9, BOWL: 230.2, CAFE: 262,
+  CLIMB: 130.5, CEDARS: 154.5, CORDS: 178.5, LEAF: 195.5, RIM: 211.3, BOWL: 230.2, CAFE: 262,
   // the band is quiet: what one does for the other at night, when nobody sees it
   SEW: 271.6, MOON: 279.8,
   // days of their own, and something is missing in them: the glass in the morning, the way to school
