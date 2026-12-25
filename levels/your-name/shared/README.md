@@ -98,6 +98,15 @@ node levels/your-name/tools/lens.cjs --ch ch2 [--from 88 --to 124] [--portrait] 
 - 电线、电线杆这样细的不算；叶子、花、人、灯光、玻璃不算。只闪一下（0.13 秒）的不用管，火车开过来遮住画面那种是有意的。
 - 村口的鸟居自己会让开（`town.js` 的 `BARS`）：镜头和横梁一样高的那一段，那种屏幕上就没有鸟居。
 
+### 路来不来得及看清：`tools/ahead.cjs`
+
+```
+node levels/your-name/tools/ahead.cjs --ch ch3 [--from 196 --to 240] [--tall]        # 每一下的拐角提前几秒进画面，不到 1 秒的列出来
+node levels/your-name/tools/ahead.cjs --ch ch3 --from 0 --to 84 --colour 12          # 每 12 拍量一次路和旁边地面的颜色差，不到 20 的列出来
+```
+
+颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，用上面的 `lens.cjs` 查。第 4 章很重，一次只跑这一章。
+
 ### 一闪一闪：`tools/blink.cjs`
 
 停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
@@ -208,7 +217,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cedaravenue.js` `cedaravenue` | `girth`，`off: 树离路中线几米`，`trees` 亲手摆的树，`free: (x, z) => false` 要留空的地方 | 两排老杉夹着的山路，照真实的神社参道来，布置是自己的。光用同一个文件里的 `GROVE`：`[[b0, ...GROVE]]`。样子看 `bench/?show=avenue` |
 | `models/woodfloor.js` `woodFloor` | `woodFloor(W, { x0, z0, w, d, step, h: 地面高度, litter, moss, path, light, size: LIFE, roof })`，后四个都是 `(x, z) => 0–1` | 林子里的地：落下的杉枝、青苔、踩出来的路，一整块，自己分得开近看远看。`roof` 是头顶的树冠挡掉多少太阳（0.88 是密林），地上剩下几块会晃的光斑 |
 | `models/undergrowth.js` `fern` `sasa` `undergrowth` | `fern({ seed, kind: 'lacy' \| 'sword' \| 'crown', size, hue })`，`sasa({ seed, high, wide, hue })`，成片用 `undergrowth(W, [fern(…), sasa(…)], [[x, y, z, 转, 缩放, 第几种], …])` | 林下的蕨和竹草。`shade` 给和 `woodFloor` 的 `roof` 一样的数，光斑就落在同一处。机位贴得很近时竹草给 `near: 5` |
-| `models/broad.js` `broad` `broads` `farBroad` `heap` `potted` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿 – 0.88 金黄, light: 一个数或 [红, 绿, 蓝], odd: 0–0.4 一边伸得更远更低, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE`。`heap([[x, y, z, 半径], …])` 只要叶子不要树（墙头、土坡、绿篱），`potted` 是花盆里的 |
+| `models/broad.js` `broad` `broads` `farBroad` `heap` `creeper` `potted` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿 – 0.88 金黄, light: 一个数或 [红, 绿, 蓝], odd: 0–0.4 一边伸得更远更低, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 ；从高处看下去的一大片（离镜头 12 米以外）写 `coarse: true, limbs: false`，再把 `clump`、`leaf` 放大，一棵只要几百个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE`。`heap([[x, y, z, 半径], …])` 只要叶子不要树（墙头、土坡、绿篱），`creeper([[x, y, z, 墙面朝向 x、z, 半径], …], { hue, near })` 贴在墙上的葛和常春藤，`potted` 是花盆里的 |
 | `models/plants.js` `makeTree` `makeGardenTree` `makeBush` `makeCherry` `makeAzalea` | `makeTree({ seed, style: 'round' 橡树 \| 'wild' 榉树, height, hue, leaves: [几种颜色], far: true 站得远的、2 只要粗的 })`，单位是场景的米 | **各章一直在用的名字，里面就是 `broad` `cherry` `azalea` 这几种**，不要再写第二套树。整棵要暗一点、红一点，给名叫 `crown` 的网格换材质的颜色，或者写 `hue`、`leaves`。几棵放在一个 `W.many` 里时，每棵按自己离镜头多远换粗细。四十米以外成片的用 `woods.js` 的 `paintedTree(kind, seed, 高, { hue })`，一棵两个三角形 |
 | `models/cherry.js` `cherry` `cherries` `farCherry` `cherryBough` | `cherry({ seed, height, wide, bole, rich, hue: 0 白 – 0.1 淡粉 – 0.3 粉 })`；`cherryBough({ seed, reach, droop, hue, soft: true 贴着镜头虚掉 })` | 盛开的染井吉野：矮而黑的树干低低分叉，枝子平着伸开、末端下垂，花一团团长在枝上，透光 |
 | `models/azalea.js` `azalea`，`models/nanohana.js` `nanohana` `shokatsu` `bed` | `azalea({ seed, bloom: 0–1, hue: 0 白 – 0.4 粉 – 0.8 洋红 })`；`nanohana(bed(宽, 深, { seed, much, y }), { seed })` | 修剪成垫子的杜鹃；河堤和铁路边的油菜花，`shokatsu` 是树荫里的紫色二月兰，一丛两个三角形 |
@@ -218,7 +227,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种（1.5 是第 1 种但不开花，屋顶前面用）, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、higanbana 彼岸花、waremoko 地榆、clover、dandelion，数字是占多少地。`tone` 给红、金、紫，长出来的就是转红、转金的草和一片紫花（一种颜色一次 `grass`）；`silk: [1, 0.78, 0.5]` 芒草穗变金色，逆光时用；`edge: 1.2` 沿着石板地多一排短草；`reach` 是多少米以外不画。站在 `W.taken` 里的房子，里面不长草。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
 | 草地盖过马路的换景 `surge.js` | `surge(W, { season, flowers, colours, seed })`，在新的草地那个地方的 `build` 里、铺好地以后叫一次；那一行要有 `early`，再写 `seam: 0`（换景前沿上那道淡光就不画了） | 换景前沿是一条直线，草地压在柏油上就像两张图拼在一起。它让一道高草带着花跟着前沿涌过去：前面有影子、草籽和从路缝里冒出来的草，路经过的地方留出缺口、撒一点土，后面的草地一直铺到最后几栋楼脚下，楼走了再淡掉。只在换景那一拍出现。样子：第 1 章 149 拍。前沿走到哪了：`W.reach(front, beat)` 给出 `[走完的比例, 沿 (FX, FZ) 的位置]` |
 | `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑）。草是 `kind: 'tuft'`：一丛一张画，脚站在地上 |
-| `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
+| `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开，前方看得到天，右边看得到小镇；山坡上是银色的芒草，路绕着前面有树的山脊走下去），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
+| `shrinewood.js` `shrineWood` | `lamps = yield* shrineWood(W, { L, H, b0, b1, from: (拍, 边) => 离路中线几米起, seed, deep: 32, lit: {} })` | 神社四周的老林子：橡树、樟树、榉树的树冠连成一片，树下有灌木。每棵只长到不挡路那么大。`lit` 是林边的灯，把近处的叶子照暖，返回 `[[拍, 灯], …]`，停电时一起关。样子：第 3 章 152–170 拍 |
+| `verge.js` `verge` | `yield* verge(W, { L, H, b0, b1, side: 墙在哪边, from: 柏油边离路几米, bank: 另一边长到几米, wall: { at, lean, top: (拍) => 高 }, silver: 0–1, seed })` | 乡间公路边长的东西：贴着柏油的短草、秋天的芒草和野花、墙脚的灌木、从墙头一条条垂下来的葛藤。电线杆要先摆，灌木才会让开。样子：第 3 章 118–150 拍 |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
 | `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
@@ -328,10 +339,14 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 ```
 
 - **大小不用管：** 所有人都是自己身高的 1.8 倍（`size.js` 的 `LIFE`，和主角同一个数），上下差 5%。名单第五项不再起作用。人旁边的东西也按这个数：车、自动售货机、站牌、护栏、桌椅都照真的尺寸做，再乘 `LIFE`，不然人就显得矮（“路人显得像小学生一样高”）。`?show=size` 把它们和人并排放着看。
-- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。
+- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。换粗细的那一下，旧的一点点淡出、新的一点点淡入（0.35 秒），看不出来；同一个人很少再换回去（一段里至多四五个）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
-- **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图。
+- **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。花桶车、摊位、柱子也算，凡是名字带 `flower`、`grass`、`glow` 的才当作可以踩过去。站的地方正好在东西里面、旁边又没有空位的人，就不出现。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图；画面里有没有人卡在东西里：`node tools/stuck.cjs --ch 4 --from 48 --to 72 --url 网址 --out 前缀`。
 - **只走人行道：** 沿街走的人放在人行道上，`y` 写人行道的高度，他就一直留在人行道上，街拐弯他也拐。过街的人放在车道上，`y` 写车道的高度，朝向横着过街。线正从那里来、过不去的人不出现，不会站在车道上。哪边都能过的大路口加 `scramble: true`，过不去的人先换个方向走。护栏立在路边往里 0.8 米，别往人行道中间挪。（Jerry 12-25：“有人物在路上走了，但已经在护栏外头了”。）
+- **轮流出现的人：** `when: [[195.7, 199]]`（拍）这一群只在这几拍里在，一个一个淡入淡出，前后错开 `over` 拍（默认 1）；一天快进的路口每个钟点一群，再各给一个号 `shift: 0、1、2`，说明他们不会同时在，不用互相让路。不要自己按拍改 `visible` 换人，整批一换就是闪（Jerry 12-25：“路人一直在闪”）。
+- **一天快进的地方**（`W.rush`）人只比平时快三倍，不跟着云快四十倍。要知道第几拍人走到哪一秒，用 `clockAt(W, 拍)`（`folkpaint.js`），不要用 `secAt`。
+- **镜头前要空着的地方：** `(W.lens ||= []).push({ from, to, out: (x, z, 拍) => 挡不挡 })`，这几拍里谁会走到那里，谁就不出现（第 4 章最后那条街）。
+- **不要逐帧改一群人的网格**（`setMatrixAt`、`instanceMatrix`）：每张画面都会重排谁画哪一档，改了就是闪、或者两个人换了身体。
 - **栏杆不会隔开两个人：** 自动补上的同伴要是落在栏杆或墙的另一边，两个人一起往线这边挪，没地方就只留一个。你自己名单里写在栏杆外的人不会动，写之前先看清栏杆在哪。
 - **小孩不单独出现：** 旁边没有大人的小孩，看着就像把大人做小了，所以自动换成大人；有大人牵着、并排走着、正在说话的才留下（村里和祭典上，和别的孩子在一起也行）。一定要一个人的小孩，在第六项写明 `who: 'kidF'`。
 - **结伴的人不用管：** 走的人里有一部分两三个人一起走：说话的朋友和同学、牵手的情侣、大人牵着小孩、慢慢走的老两口。脚步一致，时不时看对方一眼，掉头以后换另一只手。多少人结伴按 `wear` 来（校服最多，上班的最少，表在 `folkpairs.js` 的 `SHARE`），也可以自己写 `pairs: 0..1`，0 是人人都一个人走。总人数不变。

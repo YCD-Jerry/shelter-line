@@ -12,9 +12,11 @@
 //     height, wide (how far it reaches from its middle, metres), bole (0..1: where it forks), rich (0.5 thin .. 1), hue (0 blue green .. 0.17 dark .. 0.33 summer .. 0.5 fresh .. 0.67 light)
 //     odd      0 even all round .. 0.4 one side reaches further and hangs lower than the other, as beside a road
 //     near     metres from the camera up to which every spray is drawn
+//     coarse   true: only the version for the middle distance is made, for many that are never seen from nearer than some twelve metres; limbs: false: and a stem only, where crown stands against crown and no limb would be seen but as a black stroke
 //     light    less than 1: darker than any green on the scale (likeness(colours), leaves.js, finds hue and light for a few colours)
 //   broads(W, broad({ ... }), [[x, y, z, turn, scale], ...], { shadow, hard })      many of one shape
 //   heap([[x, y, z, R], ...], { hue, seed })      leaves without a tree: over a wall, on a bank, a hedge
+//   creeper([[x, y, z, nx, nz, R], ...], { hue, seed, near })      a skin of leaves over a wall: kudzu, ivy
 //   farBroad('keyaki', height, { hue, close })      one picture, two triangles, from some forty metres on; W.many(..., { shadow: false })
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
@@ -40,17 +42,17 @@ const dome = (v, m, a) => sqrt(max(0, 1 - ((v - m) / a) ** 2)), KINDS = {
 // the leaves of a list of clumps ({ p: its middle, n: the way it looks, s: half across, hue, in: 1 inside the crown }): on every one of them in rows, like tiles, from its crown down over its shoulders; each hangs over a little,
 // one here and there stands out. Gives the fine ones and the coarse ones (a clump is one picture of itself)
 // (which(c, q): which cell for a clump, q a number 0..1 drawn for it; clumps: the pictures of a whole clump, and half: how large one is beside a spray)
-function leavesOn(C, { seed, leaf, cells, clump, hang, level = 0, rich = 1, which = (c, q, L) => L[floor(q * L.length)], clumps = [CLUMP], half = cells === TUFT ? 1.0388 : 0.9964 }) {
+function leavesOn(C, { seed, leaf, cells, clump, hang, level = 0, rich = 1, coarse: only = false, which = (c, q, L) => L[floor(q * L.length)], clumps = [CLUMP], half = cells === TUFT ? 1.0388 : 0.9964 }) {
     const S = new Leaves(), B = new Leaves(), put = (L, c, th, ph, l, cell, coarse, r) => { const pole = V3().copy(c.n).multiplyScalar(0.62).add(V3(0, 0.62, 0)).normalize(), x = V3().crossVectors(pole, abs(pole.y) > 0.95 ? V3(1, 0, 0) : UP).normalize(), z = V3().crossVectors(x, pole), side = V3().addScaledVector(x, cos(ph)).addScaledVector(z, sin(ph)), d = V3().addScaledVector(pole, cos(th)).addScaledVector(side, sin(th)), t = V3().addScaledVector(pole, -sin(th)).addScaledVector(side, cos(th)), e = V3().addScaledVector(t, coarse ? 1 : 0.62).addScaledVector(d, coarse ? 0 : 0.62 + 0.40 * (r() - 0.4)).add(V3((r() - 0.5) * 0.4, (r() - 0.5) * 0.3, (r() - 0.5) * 0.4)), b = V3().copy(c.p).addScaledVector(d, c.s * (coarse ? 0.62 : r() < 0.10 ? 0.86 : 0.46 + 0.20 * r())), dip = coarse ? 0 : hang + (level ? 0.12 : 0.24) * r(); if (!coarse && e.y < 0) e.y *= 1 - level; e.normalize();
         const q = (coarse ? [0, 1] : [0, 0.5, 1]).map(s => V3().copy(b).addScaledVector(e, l * (s - (coarse ? 0.5 : 0.10))).add(V3(0, -dip * l * s * s, 0))); L.add(q, cell, l / 2, (r() - 0.5) * 0.9, clamp(c.hue + 0.15 * (r() - 0.5) + (c.in ? 0 : 0.05 * cos(th))), r() < 0.5); };
-    C.forEach((c, i) => { const r = rng(seed * 977 + i), l = 0.52 * leaf; for (const [j, th] of [0.22, 0.74, 1.24, 1.74].entries()) { const n = max(3, round(TAU * max(0.35, sin(th)) * c.s * 1.06 / (l * 0.60) * (j === 3 ? 0.72 : 1) * rich)), p0 = r() * TAU; for (let k = 0; k < n; k++) put(S, c, th + 0.24 * (r() - 0.5), p0 + (k + 0.5 * (r() - 0.5)) / n * TAU, l * (0.86 + 0.30 * r()), which(c, r(), cells), false, r); }
+    C.forEach((c, i) => { const r = rng(seed * 977 + i), l = 0.52 * leaf; for (const [j, th] of only ? [] : [0.22, 0.74, 1.24, 1.74].entries()) { const n = max(3, round(TAU * max(0.35, sin(th)) * c.s * 1.06 / (l * 0.60) * (j === 3 ? 0.72 : 1) * rich)), p0 = r() * TAU; for (let k = 0; k < n; k++) put(S, c, th + 0.24 * (r() - 0.5), p0 + (k + 0.5 * (r() - 0.5)) / n * TAU, l * (0.86 + 0.30 * r()), which(c, r(), cells), false, r); }
       const r2 = rng(seed * 977 + i + 5e5), L = half * leaf; for (const [th, n0] of [[0.25, 1], [1.10, 3.4]]) { const n = max(1, round(n0 * c.s / clump)), p0 = r2() * TAU; for (let k = 0; k < n; k++) put(B, c, th + 0.2 * (r2() - 0.5), p0 + (k + 0.4 * (r2() - 0.5)) / n * TAU, L * (0.86 + 0.28 * r2()), clumps.length > 1 ? which(c, r2(), clumps) : clumps[0], true, r2); } });
     return [S, B];
 }
 
 export function broad(o = {}) {
-  const { kind = 'keyaki', seed = 1 } = o, K0 = o.like || KINDS[kind], { height: H, bole, from, clouds, puff, clump, leaf, cells, hue, bark, form, hang, low = false, level = 0, fan = 0, rich = 1, near = low ? 7 : 11, odd = 0, own = 0.10, shade = true, light = 1, F = BROAD } = { ...K0, ...o }, wide = o.wide ?? H * K0.wide, girth = o.girth ?? H * K0.girth;
-  const G = once(['broad', kind, seed, H, wide, bole, from, clouds, puff, clump, leaf, rich, girth, near, odd].join(), () => {
+  const { kind = 'keyaki', seed = 1 } = o, K0 = o.like || KINDS[kind], { height: H, bole, from, clouds, puff, clump, leaf, cells, hue, bark, form, hang, low = false, level = 0, fan = 0, rich = 1, near = low ? 7 : 11, odd = 0, own = 0.10, shade = true, light = 1, coarse = false, limbs = true, F = BROAD } = { ...K0, ...o }, wide = o.wide ?? H * K0.wide, girth = o.girth ?? H * K0.girth;
+  const G = once(['broad', kind, seed, H, wide, bole, from, clouds, puff, clump, leaf, rich, girth, near, odd, coarse, limbs].join(), () => {
     const r = rng(seed * 19 + 4), n1 = r() * 6, n2 = r() * 6, n3 = r() * 6, foot = H * from, tall = H - foot, LEAN = V3((r() - 0.5) * 0.10 * H, 0, (r() - 0.5) * 0.10 * H), axis = (v) => V3(LEAN.x * v * v, foot + tall * v, LEAN.z * v * v);
     // ---- the round masses: one at the top, the others as far from one another as the outline lets them, none like the next
     const M = [], ball = (v, a, s) => { const q = max(0, wide * form(v) * (1 + odd * (0.75 * sin(a + n2) + 0.55 * sin(a * 2 + n1 + v * 2) + 0.35 * sin(a * 3 + n3 - v * 4))) - s * 0.92), p = axis(v).add(V3(cos(a) * q, 0, sin(a) * q)); p.y = min(p.y, H - s * (v > 0.8 ? 0.92 : 1.12)); p.y = max(p.y, foot + s * (low ? 0.10 : 0.45)) + odd * tall * (1 - v) * 0.55 * sin(a * 2 + n3); return { p, s, v }; }; M.push(ball(0.90, r() * TAU, wide * puff * 0.86));
@@ -72,11 +74,13 @@ export function broad(o = {}) {
     const all = Q[0].w || 1, kids = Q.map(() => []); Q.forEach((q, i) => q.up >= 0 && kids[q.up].push(i)); const R = (i) => max(low ? 0.0045 : 0.007, girth * 0.90 * (Q[i].w / all) ** 0.52), wet = r() * TAU;
     const bk = (l = 1) => (a, k, w) => { const lowly = low ? 1 : 0.52 + 0.48 * smooth((w.y + 0.05) / 0.8), m = low ? 0 : 0.7 * smooth((1.0 + 0.5 * sin(a * 2 + n1) - w.y) / 1.2) * (0.5 + 0.5 * cos(a - wet)), c = lowly * l * lerp(1, 0.62, smooth((w.y - foot - 0.12 * tall) / (0.35 * tall))); return [c * lerp(1, 0.62, m), c * lerp(0.98, 0.88, m), c * lerp(0.95, 0.46, m)]; };
     const wood = (coarse) => { const K = new Wood(); if (!low) { const top = H * bole, Y = coarse ? [-0.6, 0.02, 0.3, top * 0.6, top, top + girth * 1.2] : [-0.6, -0.06, 0.08, 0.24, 0.5, 0.9, top * 0.6, top * 0.85, top, top + girth * 0.7, top + girth * 1.3, top + girth * 1.7].filter((y, i, l) => !i || y > l[i - 1] + 0.05), k0 = girth / 0.25, ribs = 5 + floor(n3 / 3); K.stem(Y.map(y => V3(0.04 * H * bole * sin(y * 1.3 + n1) * clamp(y / top) * (1 - clamp(y / top)), y, 0)), Y.map(y => girth * (1.12 - 0.20 * clamp(y / top)) * sqrt(max(0.004, 1 - (max(0, y - top) / (1.74 * girth)) ** 2))), { sides: coarse ? 7 : 14, turns: max(1, round(TAU * girth / 0.8)), v0: n2, swell: (a, k) => { const y = max(0, Y[k]); return 1 + (coarse ? 0.30 : 0.62 * (0.45 + 0.55 * cos(a * ribs + n1 + 0.8 * sin(a + n2)))) * Math.exp(-y / (0.26 * k0)) + (coarse ? 0 : 0.07 * sin(a * 3 + n2) + 0.05 * sin(a * 5 + y * 1.2)); }, tint: bk() }); }
+      if (!limbs) return K;
       // (every fork: the thickest shoot goes on, the others leave it with a collar)
       const queue = kids[0].map(i => [0, i]); while (queue.length) { const [a, b] = queue.pop(), P = [], T = [], r0 = R(b); if (coarse && r0 < girth * (low ? 0.45 : 0.27)) continue; if (a || low) { P.push(Q[a].p); T.push(min(R(a) * 0.92, r0 * 1.35)); } else { const o = V3(Q[b].p.x - Q[0].p.x, 0, Q[b].p.z - Q[0].p.z), w = max(r0 * 1.05, girth * 0.42), far = max(0, girth * 0.96 - w); o.normalize().multiplyScalar(far); P.push(V3(o.x * 0.9, Q[0].p.y - girth * 2.6, o.z * 0.9), V3(o.x, Q[0].p.y - girth * 0.6, o.z)); T.push(w * 0.96, w); } let i = b, k = 0; for (;;) { const l = kids[i].slice().sort((x, y) => Q[y].w - Q[x].w); const end = !l.length || coarse && !low && R(l[0]) < girth * 0.20; if (!coarse || k % 2 === 1 || end) { P.push(Q[i].p); T.push(end ? R(i) * 0.6 : R(i)); } k++; for (const j of l.slice(1)) queue.push([i, j]); if (end) break; i = l[0]; } const sides = coarse ? (r0 > girth * 0.4 ? 5 : 3) : r0 > 0.09 ? 9 : r0 > 0.045 ? 6 : r0 > 0.02 ? 4 : 3; K.stem(P, T, { sides, turns: r0 > 0.1 ? 1 : 0.5, v0: k * 0.37, tint: bk(0.94) }); } return K; };
 
-    const [S, B] = leavesOn(C, { seed, leaf, cells, clump, hang, level, rich, ...K0.leaves });
-    settle([S], { top: H, foot, red: 0.16, dark: 0.06 }); settle([B], { top: H, foot, red: 0.16, dark: 0.06 }); B.shade(3, 1.35, (K0.leaves?.clumps || [CLUMP])[0]);
+    const [S, B] = leavesOn(C, { seed, leaf, cells, clump, hang, level, rich, coarse, ...K0.leaves });
+    if (!coarse) settle([S], { top: H, foot, red: 0.16, dark: 0.06 }); settle([B], { top: H, foot, red: 0.16, dark: 0.06 }); B.shade(3, 1.35, (K0.leaves?.clumps || [CLUMP])[0]);
+    if (coarse) return { leaves: pile([[B.geo(0.5), 1e9]]), wood: pile([[wood(true).geo(), 1e9]]), count: [N, C.length, 0, B.mid.length] };
     return { leaves: pile([[S.geo(0.5), near], [B.geo(0.5), 1e9]]), wood: pile([[wood(false).geo(), near + 6], [wood(true).geo(), 1e9]]), count: [N, C.length, S.mid.length, B.mid.length] };
   });
   const g = new THREE.Group(), m = leafMaterial(F, { hue, own, light }), w = levels(mesh(G.wood, barkMat(bark))), l = levels(mesh(G.leaves, m)); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = shade; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; g.userData.count = G.count; return g;
@@ -93,6 +97,15 @@ export function heap(list, { seed = 1, hue = 0.20, own = 0.08, size = 1.8, clump
     const [S, B] = leavesOn(C, { seed, leaf, cells, clump, hang, rich }), Y = M.flatMap(m => [m.p.y - m.s, m.p.y + m.s]), top = max(...Y), foot = min(...Y); settle([S], { top, foot, red: 0.16, dark: 0.06 }); settle([B], { top, foot, red: 0.16, dark: 0.06 }); B.shade(3, 1.2, CLUMP); return pile([[S.geo(0.4), near], [B.geo(0.4), 1e9]]);
   });
   const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'greenery'; return o;
+}
+// a skin of leaves over a wall or a face of rock, as kudzu and ivy make it: one clump lies on every place given. list: [[x, y, z, nx, nz, R, h], ...], (nx, nz): the way the wall looks there, R: half across
+//   near   metres up to which every spray is drawn; 0: it is never seen from nearer than some twelve metres, and the fine version isn't made at all
+export function creeper(list, { seed = 1, hue = 0.24, own = 0, leaf = 1.2, clump = 0.6, hang = 0.30, near = 12 } = {}) {
+  const G = once(['creeper', seed, leaf, clump, hang, near, list.length, list.flat().reduce((a, v, i) => (a * 31 + round(v * 1000) + i) % 1e9, 7)].join(), () => {
+    const C = list.map(([x, y, z, nx, nz, s, h = 0]) => ({ p: V3(x, y, z), n: V3(nx, 0.12, nz).normalize(), v: 0.5, s, hue: 0.5 + h, in: 0 })), [S, B] = leavesOn(C, { seed, leaf, cells: TUFT, clump, hang, rich: 0.8, coarse: !near }), Y = list.map(q => q[1]), o = { top: max(...Y) + clump, foot: min(...Y) - clump, red: 0.10, dark: 0.12, deep: 0.6 };
+    if (near) settle([S], o); settle([B], o); return pile([...(near ? [[S.geo(0.4), near]] : []), [B.geo(0.4), 1e9]]);
+  });
+  const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'creeper'; o.userData.joins = true; return o;
 }
 // what grows in pots along a wall, all of it one mesh: [[x, y, z, kind, size, hue], ...], x y z: where it comes out of the earth, in metres of the place it is put in
 // kind: 'round' (a clipped azalea), 'shrub' (leggy; y: the middle of its crown), 'trail' (hangs over the rim), 'low' (a cushion). For lanehouse.js and whoever sets out pots
