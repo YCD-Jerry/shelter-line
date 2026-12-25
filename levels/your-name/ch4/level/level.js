@@ -24,8 +24,8 @@ export const LEVEL = {
 export const VIEWS = [
   { b: START, ...shot('front', { turn: 50, tall: 42, far: 0.95, tallFar: 0.9, sky: 0.36 }) },      // close by: the head of the line is found at once
   { b: START + 3, ...shot('front', { turn: 58, tall: 50, far: 1.35, tallFar: 1.3, sky: 0.36 }), ease: 5 }, { b: -23.5, ...shot('front', { turn: 36, tall: 25, far: 1.35, tallFar: 1.3, sky: 0.40 }), ease: 5 },      // his room, open on our side
-  { b: -15.5, sky: 0.26, line: 0.80, turn: 1, far: 0.80, fov: 10, tall: -3, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 3.5 }, { b: -8.5, sky: 0.26, line: 0.80, turn: -9, far: 0.80, fov: 10, tall: -13, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 6 }, { b: -4, sky: 0.26, line: 0.80, turn: -8, far: 0.80, fov: 10, tall: -12, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 4.5 },
-  { b: 1.5, ...shot('bridge'), ease: 5 }, { b: 24, ...shot('bridge') },
+  { b: -17.5, sky: 0.32, line: 0.74, turn: 1, far: 0.70, fov: 10, tall: -3, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 1.5 }, { b: -8.5, sky: 0.32, line: 0.74, turn: -9, far: 0.70, fov: 10, tall: -13, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 7.5 }, { b: -4, sky: 0.32, line: 0.74, turn: -8, far: 0.70, fov: 10, tall: -12, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 4.5 },      // in the crowded train, a little over the heads
+  { b: 1.5, ...shot('bridge'), ease: 4.2 }, { b: 24, ...shot('bridge') },
   { b: 30, ...shot('front', { turn: 40, tall: 34, sky: 0.50, far: 1.45 }), ease: 5 }, { b: 41, ...shot('low', { turn: 5, tall: -5, sky: 0.56 }), ease: 7 },
   { b: 50, sky: 0.42, turn: 2, far: 2.0, fov: 6, line: 0.78, ease: 5 }, { b: 59, ...shot('above', { turn: -14, tall: -8, far: 2.0 }), ease: 5 }, { b: 67, sky: 0.42, turn: 10, far: 1.8, fov: 6, ease: 5 },
   { b: 76, sky: 0.34, turn: 0, far: 1.25, fov: 8, ease: 5 }, { b: 86, sky: 0.34, turn: 5, far: 1.35, fov: 8, ease: 5 },                  // over the book, towards him
