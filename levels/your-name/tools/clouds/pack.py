@@ -30,6 +30,20 @@ def spread(planes, cover, wrap_y):
     return g
 
 
+def closed(a, small=160):
+    """the same cloud without its smallest holes: a round spot of sky in the middle of a cloud looks punched"""
+    a, seen = a.copy(), a >= 0.6
+    for j, i in zip(*np.nonzero(~seen)):
+        if seen[j, i]: continue
+        seen[j, i] = True; hole = [(j, i)]
+        for y, x in hole:
+            for v, u in ((y, (x + 1) % w), (y, (x - 1) % w), (y + 1, x), (y - 1, x)):
+                if 0 <= v < len(a) and not seen[v, u]: seen[v, u] = True; hole.append((v, u))
+        if len(hole) < small:
+            for y, x in hole: a[max(0, y - 3):y + 4, max(0, x - 3):x + 4] = 1
+    return a
+
+
 def soften(x, n):
     for ax, m in ((0, n), (1, n)):
         x = np.concatenate([np.take(x, range(-m - 1, 0), ax) if ax else np.zeros((m + 1, w), x.dtype), x, np.take(x, range(m), ax) if ax else np.zeros((m, w), x.dtype)], ax).cumsum(ax)
@@ -47,6 +61,8 @@ if kind == 'puffs':
     P = strips[0]; a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:6]]), np.where(a > 0.02, a, 0), False)
     for n, X in (('a', (a, L[0], L[4])), ('b', (L[1], L[2], L[3]))): Image.fromarray((np.stack(X, -1).clip(0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}-{n}.jpg', quality=90, subsampling=0)
     sys.exit()
+if kind == 'over':          # a scrap that hung under its cloud like a lamp: taken out (left, top, right, bottom)
+    for x0, y0, x1, y1 in [(1494, 630, 1562, 692)]: strips[0][:6, y0:y1, x0:x1] *= np.linspace(1, 0, 6)[np.minimum(np.arange(y1 - y0), 5)][None, :, None]
 A, B, at = [], [], 0
 for P in strips:
     a = P[0]; L = spread(np.stack([np.where(a > 0.004, p / np.maximum(a, 0.004), 0).clip(0, 1) for p in P[1:]]), np.where(a > 0.02, a, 0), False)
@@ -54,6 +70,7 @@ for P in strips:
     k, q = np.where(a > 0.35, a, 0).astype(np.float64), np.where(a > 0.35, P[6], 0).astype(np.float64)
     for _ in range(3): k, q = soften(k, max(2, w // 340)), soften(q, max(2, w // 340))
     turn = P[6] if kind == 'over' else spread((q / np.maximum(k, 1e-6))[None].astype(np.float32), np.maximum(k, 0).astype(np.float32), False)[0]          # (the broken layer knows it everywhere)
+    if kind == 'over': a = closed(a)
     A.append(np.stack([a, L[0], turn], -1)); B.append(np.stack([L[1], L[2], L[3]], -1)); print('strip', at, at + a.shape[0]); at += a.shape[0]
     if P is not strips[-1]:
         for X in (A, B): e = np.repeat(X[-1][-1:], GAP, 0).copy(); e[..., 0] *= X is B; X.append(e)
