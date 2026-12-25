@@ -7,7 +7,7 @@
 //
 // THE SECONDS. `begin` brings what the same song took the last time: `past`, the seconds at which each tenth of it was there. How this time compares with it says
 // how long the rest will take. The number on the screen only ever goes down: it goes faster or slower toward the truth, and waits at the end. The lines go by the
-// same number, so the two never contradict each other.
+// share that is there, and so does the bar under the words: the two never contradict each other.
 const VIEW = { wide: { eye: [30, 128, -555], look: [-4, -56, 0], fov: 54, w: 16, h: 9 }, tall: { eye: [30, 140, -520], look: [0, -60, 0], fov: 80, w: 1, h: 2 } };
 const WATER = -24, W = 4.2, HIGH = 5, { min, max, abs, sqrt, sin, cos, exp, PI } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const RED = ['#ff5a48', '#c42a22', '255,90,72'], BLUE = ['#58b0ff', '#1f62c4', '88,176,255'];
@@ -15,7 +15,7 @@ const RED = ['#ff5a48', '#c42a22', '255,90,72'], BLUE = ['#58b0ff', '#1f62c4', '
 const USUAL = [0, 0.07, 0.14, 0.22, 0.31, 0.42, 0.54, 0.66, 0.78, 0.90, 1], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = sqrt(dot(a, a)); return a.map(v => v / l); };
 
 export class Lake {
-  constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.told = 0; this.size(1280, 720, 1); this.begin({}); }
+  constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.sent = 0; this.size(1280, 720, 1); this.begin({}); }
   say(m) {
     if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { soon, left (with {n}), x, y, size, font }
     if (m.begin) this.begin(m.begin); if ('k' in m) this.got(m.k, m.secs); if (m.tap) this.tap(); if (m.done) this.done = this.done || this.now();
@@ -29,10 +29,11 @@ export class Lake {
   // a point of the studio (metres from the lake's middle: s, height, r) on the screen
   at(s, y, r) { const d = sub([s, y, r], this.v.eye), z = max(1, dot(d, this.f)); return [this.w / 2 + dot(d, this.r) / z * this.zoom, this.h / 2 - dot(d, this.u) / z * this.zoom]; }
   begin({ past = null }) {
-    this.told = null; const U = USUAL; this.known = !!past; this.ref = past || U.map(v => v * 24); this.t0 = this.now(); this.k = 0; this.tk = 0; this.marks = [0]; this.left = this.ref[10]; this.x = 0; this.done = 0; this.metAt = 0; this.dir = 1; this.d = 0; this.vNow = -186; this.turns = [[0, -186]]; this.next = 26; this.hand = -9; this.rings = []; this.lamps = []; this.seed = 5;
+    this.told = null; this.wrong = false;      // (wrong: it takes much longer than was thought. Then no number at all, the bar says it)
+    const U = USUAL; this.known = !!past; this.ref = past || U.map(v => v * 24); this.t0 = this.now(); this.k = 0; this.tk = 0; this.marks = [0]; this.left = this.ref[10]; this.x = 0; this.done = 0; this.metAt = 0; this.dir = 1; this.d = 0; this.vNow = -186; this.turns = [[0, -186]]; this.next = 26; this.hand = -9; this.rings = []; this.lamps = []; this.seed = 5;
   }
   rnd() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647; }
-  got(k, secs) { this.told = secs >= 0 ? { secs, t: this.now() - this.t0 } : null; if (k <= this.k) return; const t = this.now() - this.t0; this.k = k; this.tk = t; while (this.marks.length <= 10 && k >= this.marks.length / 10 - 1e-6) this.marks.push(t); if (k >= 1) this.tell({ marks: this.marks.map(v => +v.toFixed(2)) }); }
+  got(k, secs) { this.told = Number.isFinite(secs) && secs >= 0 ? { secs, t: this.now() - this.t0 } : null; if (k <= this.k) return; const t = this.now() - this.t0; this.k = k; this.tk = t; while (this.marks.length <= 10 && k >= this.marks.length / 10 - 1e-6) this.marks.push(t); if (k >= 1) this.tell({ marks: this.marks.map(v => +v.toFixed(2)) }); }
   // the seconds still to go, as well as it can be told
   rest(t) { if (this.told) return max(0.6, this.told.secs - (t - this.told.t)); const R = this.ref, i = min(9, Math.floor(this.k * 10)), c = R[i] + (R[i + 1] - R[i]) * (this.k * 10 - i), T = R[10], sure = clamp(c / T / 0.25), pace = c > 0.3 ? 1 + (this.tk / c - 1) * sure : 1; return max(0.6, (T - c) * clamp(pace, 0.15, 8) - (t - this.tk) * 0.8); }
   // how far to this side and that the lines may go, `s` metres from the middle
@@ -45,8 +46,9 @@ export class Lake {
     const side = this.lamps.length % 2 ? -1 : 1; if (this.lamps.length < 80) this.lamps.push({ s: side * (this.U - this.d) + (this.rnd() - 0.5) * 16, r: this.vNow - this.dir * (13 + 12 * this.rnd()), t: this.hand, p: this.rnd() * 6, turn: this.rnd() * 1.5 });
   }
   step(t, dt) {
-    if (this.done) { this.left = max(0, this.left - dt * max(1.6, this.left / 0.35)); } else { const R = this.rest(t - this.t0); this.left = max(0.05, this.left - dt * clamp(this.left / R, 0.2, 5)); }
-    const e = t - this.t0, x = this.done && this.left < 0.03 ? 1 : min(this.done ? 1 : 0.985, e / (e + this.left)); if (x > this.x) this.x = x;
+    if (this.done) { this.left = max(0, this.left - dt * max(1.6, this.left / 0.35)); } else { const R = this.rest(t - this.t0); if (this.k > 0.1 && R > this.left * 1.5 + 3) this.wrong = true; this.left = max(0.05, this.left - dt * clamp(this.left / R, 0.2, 5)); }
+    // how much is there: after the true share, softly. Where that one stands still for a while (the page is busy) it goes on by itself, slower and slower, never far ahead of it
+    const k = this.done ? 1.02 : min(0.99, this.k), gap = k - this.x; this.x = min(this.done ? 1 : 0.99, this.x + dt * (gap > 0 ? max(0.012, gap * (this.done ? 5 : 1.3)) : 0.012 * max(0.15, 1 + gap / 0.07)));
     const goal = this.x * this.U; let go = goal - this.d; const n = Math.ceil(go / 2);
     for (let i = 0; i < n; i++) { const q = go / n; this.d += q; this.vNow += this.dir * q * 1.5; const [lo, hi] = this.room(this.U - this.d), out = this.dir > 0 ? this.vNow > min(hi, this.room(this.d - this.U)[1]) : this.vNow < lo; if (out) this.turn(); else if (this.d > this.next && t - this.hand > 2.5 && this.U - this.d > 8) { this.turn(); this.next = this.d + 26 + 34 * this.rnd(); } }
     if (this.done && this.x >= 1 && !this.metAt) { this.metAt = t; for (const [c, big, l] of [['255,255,255', 250, 0], ['255,214,170', 170, 0.12]]) this.rings.push({ s: 0, r: this.vNow, t: t + l, c, big, slow: 1.5 }); }
@@ -73,9 +75,14 @@ export class Lake {
     const g = this.g; g.setTransform(this.dots, 0, 0, this.dots, 0, 0); g.clearRect(0, 0, this.w, this.h); this.rings = this.rings.filter(q => t - q.t < (q.slow || 1.1)); g.lineCap = 'round';
     if (this.metAt) { const a = t - this.metAt, p = this.at(0, WATER, this.vNow), R = min(this.w, this.h) * 0.5, k = min(1, a / 0.18) * exp(-a * 1.6), f = g.createRadialGradient(...p, 0, ...p, R); f.addColorStop(0, `rgba(255,244,224,${0.75 * k})`); f.addColorStop(0.3, `rgba(255,214,176,${0.24 * k})`); f.addColorStop(1, 'rgba(255,200,160,0)'); g.fillStyle = f; g.beginPath(); g.ellipse(...p, R, R * 0.55, 0, 0, 2 * PI); g.fill(); }
     for (const q of this.rings) this.ring(q, t); for (const o of [...this.lamps].sort((a, b) => b.r - a.r)) if (o.r > this.vNow) this.lamp(o, t); this.line(1, RED); this.line(-1, BLUE); for (const o of this.lamps) if (o.r <= this.vNow) this.lamp(o, t);
-    const S = this.words; if (S) { const n = Math.ceil(this.left), sure = this.known || this.k > 0.12, say = this.done || this.left < 1.2 ? S.soon : sure ? S.left.replace('{n}', n) : S.near; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.textAlign = 'center'; g.shadowColor = 'rgba(10,16,40,.7)'; g.shadowBlur = 14 * this.dots; g.fillStyle = 'rgba(255,255,255,.94)'; g.fillText(say, S.x, S.y); g.shadowBlur = 0; g.shadowColor = 'transparent'; }
+    const S = this.words; if (S) { const n = Math.ceil(this.left), sure = this.known && !this.wrong, say = this.done || this.left < 1.2 && this.x > 0.9 ? S.soon : sure && this.left >= 1.2 && Number.isFinite(n) ? S.left.replace('{n}', n) : S.near; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.textAlign = 'center'; g.shadowColor = 'rgba(10,16,40,.7)'; g.shadowBlur = 14 * this.dots; g.fillStyle = 'rgba(255,255,255,.94)'; g.fillText(say, S.x, S.y); this.bar(S); g.shadowBlur = 0; g.shadowColor = 'transparent'; }
   }
-  frame() { const t = this.now(), dt = this.was ? min(0.1, t - this.was) : 0; this.was = t; this.step(t, dt); if (!this.on) return; this.draw(t); if (t - this.told > 0.25) { this.told = t; this.tell({ x: this.x }); } }
+  // how far it is, in plain sight: a thin line under the words that fills from the left, and the hundredths
+  bar(S) {
+    const g = this.g, w = min(this.w * 0.62, 340), x = S.x - w / 2, y = S.y + S.size * 1.35, h = 4, one = (l, f) => { g.fillStyle = f; g.beginPath(); g.roundRect ? g.roundRect(x, y, l, h, h / 2) : g.rect(x, y, l, h); g.fill(); };
+    one(w, 'rgba(255,255,255,.26)'); g.shadowBlur = 0; one(max(h, w * this.x), 'rgba(255,255,255,.96)'); g.shadowBlur = 14 * this.dots; g.font = `400 ${S.size * 0.92}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.06 + 'px'; g.fillText(`${Math.floor(this.x * 100 + 1e-6)}%`, S.x, y + S.size * 1.55);
+  }
+  frame() { const t = this.now(), dt = this.was ? min(0.1, t - this.was) : 0; this.was = t; this.step(t, dt); if (!this.on) return; this.draw(t); if (t - this.sent > 0.25) { this.sent = t; this.tell({ x: this.x }); } }
 }
 
 // in a worker: the page hands over the canvas, and then only says what happens
