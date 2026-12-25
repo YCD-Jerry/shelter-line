@@ -92,7 +92,7 @@ export function* fall(W, { from, pierce, lake, hit, to }) {
     // where it goes into the upper sea the cloud is lit from within
     { const a = c1.aspect < 1 ? 80 : 0; hem.userData.hole.set(a ? L.x + S2 * a : L.x - 60, a ? L.z + S2 * a : L.z - 130, 640, 1); }      // (upright one stands further back: the cloud then lies over the woods in front of the town)
     sun.at.set(x, y(Math.min(h, DAY - 30)), zz); sun.reach = 120; sun.colour.setRGB(2.2, 1.0, 0.9).multiplyScalar(Math.exp(-(((h - DAY) / 70) ** 2)) + 0.35 * Math.exp(-(((h - DAY + 90) / 80) ** 2)));
-    under.userData.pull.set(tx, tz, 150, 70 - 8 * q); under.userData.light = 1; wake.userData.on = 1 - 0.5 * q; wake.position.y = -10 - 6 * q; night.userData.light = 0.2; lower.userData.light = 0.08;
+    if (i === 1) SKY.roof.next = 0.1; under.userData.pull.set(tx, tz, 150, 70 - 8 * q); under.userData.light = 1; wake.userData.on = 1 - 0.5 * q; wake.position.y = -10 - 6 * q; night.userData.light = 0.2; lower.userData.light = 0.08;
     const near = Math.max(1, here.distanceTo(cam) / 420), end = i > 1 ? smooth((b - hit + 0.35) / 0.35) : 0; heart.scale.setScalar(7 * near * (1 + 3 * end)); halo.scale.setScalar(34 * near * (1 + 4 * end)); wide.scale.setScalar(110 * near * (1 + 3 * end)); wide.material.opacity = 0.22 + 0.55 * end;
     const g = 1 - smooth(Math.abs(b - pierce) / 0.34); inside.userData.on = g; show(inside, g > 0.003);
     const w = i > 1 ? smooth((b - hit) / (0.55 * (to - hit))) ** 1.6 : 0; white.h.value = w; show(over, w > 0.001);

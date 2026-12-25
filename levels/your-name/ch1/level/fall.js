@@ -23,6 +23,7 @@ export const GONE = 16.4;                                   // when it is in the
 const EYE = way([[0, 0, 0, 900, 58, 31], [2.5, 0, 0, 890, 50, 28], [5, 10, 0, 850, 33, 25], [6.6, 20, 0, 770, 14, 21], [8, 30, 0, 690, 2, 18], [9.2, 38, 0, 622, -5, 16], [10.2, 44, 0, 535, 3, 15], [11.0, 50, 0, 440, 9, 14], [12.6, 80, -5, 290, 3, 12], [14.6, 130, -15, 90, -9, 8], [16.6, 190, -30, -100, -14, 4], [18.2, 260, -50, -275, -19, -3], [19.4, 330, -70, -420, -25, -9], [21, 390, -88, -480, -26.5, -12], [24, 430, -100, -515, -25, -13]]);
 const norm = (v) => { const l = hypot(...v) || 1; return v.map(q => q / l); }, RAD = PI / 180;
 const tip = (d, a) => { const h = hypot(d[0], d[2]) || 1e-6, e = Math.atan2(d[1], h) + a, c = cos(e); return [d[0] / h * c, sin(e), d[2] / h * c]; };
+export const eyeAt = (t) => EYE(t)[2];                      // how high the camera is
 export const LAKE = [19.4, TURN - 2.2];                     // from when to when one looks at the lake
 // b: beats after the song's own start (negative before it). o: the pose the game would have by itself, changed here. s: where the line starts
 export function pose(b, tall, o, s) {

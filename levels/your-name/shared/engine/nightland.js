@@ -8,7 +8,7 @@
 // It is one flat sheet and has no end; no lamp is ever smaller than a dot of the picture (it would flicker), it grows paler instead.
 import * as THREE from 'three';
 import { once } from 'models/core.js';
-import { SKY_GLSL, skyUniforms } from './skies.js';
+import { SKY_GLSL, skyUniforms, BACK } from './skies.js';
 
 export const TOWNS = 8, townList = (towns) => ({ nlT: { value: Array.from({ length: TOWNS }, (_, i) => new THREE.Vector4(...(towns[i] || [0, 0, 1, 0]))) }, nlN: { value: Math.min(TOWNS, towns.length) } });
 export const TOWNS_GLSL = /* glsl */`uniform vec4 nlT[${TOWNS}]; uniform int nlN;
@@ -38,5 +38,5 @@ export function nightLand(towns, { y = -900, leave = null } = {}) {
         if (road < 40.0) { float r = max(1.9, 0.75 * px), z = (fract(along / 31.0) - 0.5) * 31.0, on = exp(-(road * road + z * z) / (r * r)) * min(1.0, 7.0 / (r * r) + 0.12); s += vec3(1.0, 0.44, 0.10) * (1.9 * on * (1.0 - smoothstep(0.35, 0.8, px / 31.0)) + 0.060 * exp(-road * road / (30.0 + px * px))); }
         c += s; // (the air between has the colour of the shade: down there it is night already, even while the foot of the sky still burns)
         vec3 air = mix(min(skHor * 0.8, skSh * 2.0), skSh, 0.6); c = mix(c, air, 0.60 * (1.0 - exp(-max(far - 500.0, 0.0) / 3200.0))); gl_FragColor = vec4(c, 1.0); }` });
-  const o = new THREE.Mesh(once('night land', () => { const g = new THREE.RingGeometry(1, 9000, 32, 10).rotateX(-Math.PI / 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; }), m); o.name = 'the land below by night'; o.frustumCulled = false; o.renderOrder = -6; o.position.y = y; return o;
+  const o = new THREE.Mesh(once('night land', () => { const g = new THREE.RingGeometry(1, 9000, 32, 10).rotateX(-Math.PI / 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); return g; }), m); o.name = 'the land below by night'; o.frustumCulled = false; o.renderOrder = BACK + 1; o.position.y = y; return o;
 }
