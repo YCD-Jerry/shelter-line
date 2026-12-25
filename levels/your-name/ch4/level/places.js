@@ -44,7 +44,7 @@ export const PLACES = [
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
-  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.noon]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
+  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
   { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },

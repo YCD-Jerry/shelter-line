@@ -8,11 +8,12 @@
 //   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]
 //   house(i, { big, night })                       house number i of a row: { k, w, d, H }, k a Skin
 //   row(from, to, place, { first, big, night })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]
-//   parked(W, F, skin, { up, seen })               => stand(u, s, turn, i, big): a car, or nothing where the route needs the room
+//   parked(W, F, skin, { up, seen, night, route })  => stand(u, s, turn, i, big): a car, or nothing where the route needs the room. night: 0..1, lights in the bus; route: [its number, where it goes]
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
 import { groundMat } from '../engine/ground.js';
-import { wetMat, bus } from './tokyoparts.js';
+import { wetMat } from './tokyoparts.js';
+import { cityBus } from './citybus.js';
 import { Skin, shaded, WIDE, TALL } from './cityskin.js';
 import { tenants, FH, G0 } from './blocks.js';
 import { car, lorry } from './streetkit.js';
@@ -45,7 +46,7 @@ export function house(i, { big = false, night = 0, tall = 0 } = {}) {
 export function* row(from, to, place, { count, ...o }) { const L = []; for (let d = from; d < to;) { const b = house(count.n++, o), [u, s, ry] = place(d + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); d += b.w + 0.3; yield; } return L; }
 
 // ---------------------------------------------------------------- cars
-export function parked(W, { at, RY }, skin, { up = () => 0, seen = [], only = null } = {}) {
-  const fleet = [() => car('taxi', 0x1c2340), () => car('car', 0xe9ebea), () => car('taxi', 0xf0b41c, { mark: 0xd8382a }), () => car('van', 0xf1f2f0), () => car('car', 0x20242a), () => car('taxi', 0x1c2340), () => car('car', 0x8d1f28), () => car('van', 0x9fb3bd)], bigs = [() => bus(0xf0f2f2, 0xc8403a), () => lorry(skin, 0xf2f2ee, WIDE(0)), () => lorry(skin, 0x2a5a9c, WIDE(7))];
+export function parked(W, { at, RY }, skin, { up = () => 0, seen = [], only = null, night = 0, route = ['宿75', '新宿駅西口'] } = {}) {
+  const fleet = [() => car('taxi', 0x1c2340), () => car('car', 0xe9ebea), () => car('taxi', 0xf0b41c, { mark: 0xd8382a }), () => car('van', 0xf1f2f0), () => car('car', 0x20242a), () => car('taxi', 0x1c2340), () => car('car', 0x8d1f28), () => car('van', 0x9fb3bd)], bigs = [() => cityBus({ band: 0xc8403a, night, no: route[0], to: route[1], ad: 'ナナホシ 24h' }), () => lorry(skin, 0xf2f2ee, WIDE(0)), () => lorry(skin, 0x2a5a9c, WIDE(7))];
   return (u, s, ry, i, big) => { const q = at(u, s), hd = big ? 9.6 : 4.7, c = Math.cos(RY + ry), n = Math.sin(RY + ry); if ([-1, -0.5, 0, 0.5, 1].some((e) => W.gap(q.x + n * hd * e, q.z + c * hd * e) < 3.9) || !W.clear(q.x, q.z, { hw: 2, hd, H: big ? 6.2 : 3.8, ry: RY + ry })) return null; const o = (big ? bigs[i % 3] : fleet[(only ? only[i % only.length] : i) % 8])().clone(); W.add(o, q.x, q.z, { ry: RY + ry, solid: true, y: up(u, s) }); seen.push(o); return o; };
 }

@@ -54,7 +54,7 @@ function bodyOf(size) {
   for (let j = 0; j < COUNT; j++) P[j] = UP[j] < 0 ? off[j].slice() : add(P[UP[j]], rot(T[UP[j]], off[j]));
   // the chains, in the shape the figure is built in: where each link begins, and where the last one ends
   const h = P[4], H = S.head, C = [], W = S.hip, w = size === 'K' ? 0.68 : size === 'M' ? 1.08 : 1; const link = (ids, root, pts, o) => { ids.forEach((j, i) => { P[j] = pts[i]; }); C.push({ ids, root, rest: ids.map((_, i) => sub(pts[i + 1], pts[i])), at: pts[0], ...o }); };
-  J.skirt.forEach((ids, i) => { const a = i * PI / 4, r = (x, z) => [cos(a) * x * w, 0, sin(a) * z * w]; link(ids, 0, [add([0, W + 0.075 * w, 0], r(0.140, 0.100)), add([0, W - 0.165 * w, 0], r(0.168, 0.128)), add([0, W - 0.42 * w, 0], r(0.174, 0.132)), add([0, W - 0.73 * w, 0], r(0.174, 0.132))], { stiff: 0.55, drag: 0.42, fall: 0.5, air: 0.30, legs: 0.030, out: [cos(a), 0, sin(a)], go: unit([cos(a) * 0.25, 0, sin(a)]) }); });
+  J.skirt.forEach((ids, i) => { const a = i * PI / 4, r = (x, z) => [cos(a) * x * w, 0, sin(a) * z * w]; link(ids, 0, [add([0, W + 0.075 * w, 0], r(0.140, 0.100)), add([0, W - 0.165 * w, 0], r(0.168, 0.128)), add([0, W - 0.42 * w, 0], r(0.174, 0.132)), add([0, W - 0.73 * w, 0], r(0.174, 0.132))], { stiff: 0.55, drag: 0.42, fall: 0.5, air: 0.30, legs: 0.017 + 0.013 * abs(sin(a)), out: [cos(a), 0, sin(a)], go: unit([cos(a) * 0.25, 0, sin(a)]) }); });
   J.back.forEach((ids, i) => { const x = (i - 1) * 0.056 * H, z = i === 1 ? -0.094 * H : -0.070 * H; link(ids, 4, [0.055, -0.045, -0.145, -0.245].map((y, k) => add(h, [x * (1 - 0.04 * k), y * H, z - 0.006 * k])), { stiff: 0.16, drag: 0.30, fall: 0.9, air: 0.14, back: 0.016 }); });
   link(J.tail, 4, [[0, 0.118, -0.108], [0, 0.082, -0.178], [0, -0.004, -0.196], [0, -0.092, -0.186]].map(p => add(h, p.map(v => v * H))), { stiff: 0.30, drag: 0.16, fall: 0.55, air: 0.16, back: 0.02 });
   J.lock.forEach((ids, i) => { const e = i ? -1 : 1; link(ids, 4, [[e * 0.078, 0.060, 0.020], [e * 0.080, -0.030, 0.030], [e * 0.074, -0.115, 0.044]].map(p => add(h, p.map(v => v * H))), { stiff: 0.25, drag: 0.30, fall: 0.8, air: 0.12, back: 0.012 }); });
@@ -399,7 +399,7 @@ function hang(B, F, secs, carry, n, seat, from = null) {
     }
     return { p, old };
   });
-  if (!seat) span(F, C.filter(c => c.out), (f) => [...caps.filter(c => c.on === 'legs').map(c => [place(f, c.a[0], c.a[1]), place(f, c.b[0], c.b[1]), c.r + 0.024 * k, 6]), ...[J.L, J.R].map(a => [place(f, a.foot, low(a.foot)), place(f, a.foot, add(low(a.foot), [0, -0.030 * k, S.foot[0] + 0.012 * k])), 0.054 * k, 2])], (f, c) => rel(f, c.root));
+  if (!seat) span(F, C.filter(c => c.out), (f) => [...caps.filter(c => c.on === 'legs').map(c => [place(f, c.a[0], c.a[1]), place(f, c.b[0], c.b[1]), c.r + 0.024 * k, 6, 0.007 * k]), ...[J.L, J.R].map(a => [place(f, a.foot, low(a.foot)), place(f, a.foot, add(low(a.foot), [0, -0.030 * k, S.foot[0] + 0.012 * k])), 0.054 * k, 2, 0])], (f, c) => rel(f, c.root));
   return state;
 }
 // the skirt as one piece of cloth: where a leg would come out BETWEEN two of the chains round it, the cloth from the one to the other goes along with the leg
@@ -407,13 +407,13 @@ function span(F, W, legsOf, base) {
   const N = W.length, M = W[0].ids.length, Q = new Float64Array(N * (M + 1) * 3), X = new Float64Array(N), Z = new Float64Array(N), T = new Float64Array(N), Jn = new Int32Array(N);
   for (const f of F) {
     W.forEach((c, i) => { c.ids.forEach((id, j) => Q.set(f.P[id], (i * (M + 1) + j) * 3)); const e = c.ids[M - 1]; Q.set(add(f.P[e], rot(f.G[e], c.rest[M - 1])), (i * (M + 1) + M) * 3); });
-    const legs = legsOf(f); let moved = false, again = true;
-    for (let round = 0; round < 3 && again; round++) { again = false; for (const [a, b, r, m] of legs) { if (m > 2 && a[1] - b[1] < 0.3 * len(sub(a, b))) continue; for (let s = 1; s <= m; s++) {
+    const legs = legsOf(f), [sx, , sz] = rot(base(f, W[0]), [1, 0, 0]); let moved = false, again = true;
+    for (let round = 0; round < 3 && again; round++) { again = false; for (const [a, b, wide, m, slim] of legs) { if (m > 2 && a[1] - b[1] < 0.3 * len(sub(a, b))) continue; for (let s = 1; s <= m; s++) {
       const x = a[0] + (b[0] - a[0]) * s / m, y = a[1] + (b[1] - a[1]) * s / m, z = a[2] + (b[2] - a[2]) * s / m; let all = true;
       // the ring of cloth at this height
       for (let i = 0; i < N && all; i++) { const o = i * (M + 1) * 3; let j = 0; while (j < M && !(Q[o + j * 3 + 1] >= y && Q[o + j * 3 + 4] < y)) j++; if (j === M) { if (Q[o + 1] < y || y < Q[o + M * 3 + 1] - 0.06) { all = false; break; } j--; } const t = (Q[o + j * 3 + 1] - y) / (Q[o + j * 3 + 1] - Q[o + j * 3 + 4]); Jn[i] = o + j * 3; T[i] = t; X[i] = Q[o + j * 3] + (Q[o + j * 3 + 3] - Q[o + j * 3]) * t; Z[i] = Q[o + j * 3 + 2] + (Q[o + j * 3 + 5] - Q[o + j * 3 + 2]) * t; }
       if (!all) continue;
-      for (let i = 0; i < N; i++) { const h = (i + 1) % N, dx = X[h] - X[i], dz = Z[h] - Z[i], l = sqrt(dx * dx + dz * dz); if (l < 1e-4) continue; const nx = dz / l, nz = -dx / l, out = (x - X[i]) * nx + (z - Z[i]) * nz + r; if (out <= 0) continue; const u = ((x + nx * r - X[i]) * dx + (z + nz * r - Z[i]) * dz) / (l * l); if (u < 0 || u > 1) continue;
+      for (let i = 0; i < N; i++) { const h = (i + 1) % N, dx = X[h] - X[i], dz = Z[h] - Z[i], l = sqrt(dx * dx + dz * dz); if (l < 1e-4) continue; const nx = dz / l, nz = -dx / l, side = nx * sx + nz * sz, r = wide - slim * side * side, out = (x - X[i]) * nx + (z - Z[i]) * nz + r; if (out <= 0) continue; const u = ((x + nx * r - X[i]) * dx + (z + nz * r - Z[i]) * dz) / (l * l); if (u < 0 || u > 1) continue;
         const w = out / ((1 - u) * (1 - u) + u * u); moved = again = true; for (const [e, v] of [[i, 1 - u], [h, u]]) { const t = T[e], g = w * v / ((1 - t) * (1 - t) + t * t), o = Jn[e]; if (o % ((M + 1) * 3)) { Q[o] += nx * g * (1 - t); Q[o + 2] += nz * g * (1 - t); } Q[o + 3] += nx * g * t; Q[o + 5] += nz * g * t; X[e] += nx * w * v; Z[e] += nz * w * v; } }
     } } }
     if (moved) W.forEach((c, i) => { let q = base(f, c); const at = (j) => { const o = (i * (M + 1) + j) * 3; return [Q[o], Q[o + 1], Q[o + 2]]; }; c.ids.forEach((id, j) => { const p = at(j); q = qm(between(unit(rot(q, c.rest[j])), unit(sub(at(j + 1), p))), q); f.G[id] = q; f.P[id] = p; }); });
