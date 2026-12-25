@@ -28,6 +28,8 @@ python3 pack.py sea   1024 $T/sea   /tmp/cl/sea.raw 1024
 python3 pack.py puffs 2048 $T/puffs /tmp/cl/puffs.raw 1024
 ```
 
+银河是 `milky.jpg`（第 2 章最后一幅用），由 `python3 milky.py` 画出来，只要 numpy 和 Pillow，约 5 秒。图里是远处看不清一颗一颗的光、尘埃带和最暗的星；看得清的星由 `ch2/level/lastsky.js` 画，跟着点击一颗颗亮。全是算出来的，不是照片。
+
 - 先看草稿：命令前加 `QUICK=1`，几秒钟就有。
 - 一行一朵云，改 `*.txt`：方位、距离、云底高度、宽、高、深、随机数、轮次（1 最先出现，0 最后）。图的宽高和角度改了，`clouds.js` 里取图的那几行也要跟着改。
 - 图里不能有噪点：“轮次”那一层会被一道很窄的门槛读，噪点会变成满天碎屑。
