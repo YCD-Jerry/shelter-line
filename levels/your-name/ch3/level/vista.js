@@ -8,12 +8,13 @@
 //              0: the bluff, 90: the far shore, 180: where it comes down), `side` 1 with the water on the right. Beyond some fifty metres
 //              everything is the town's own land then: hills, woods, houses, the round water. C.hit: where the piece comes down
 //              or { s, r, up, bear }: anywhere else on that map, `up` the height there of the way, `bear` 0 along the lane, 90 down to the lake
+//     firm     the land falls away only from where the paving ends (it needs `rim`): else a road on a bank hangs in the air at its bends
 //     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
 import * as THREE from 'three';
 import { mesh, once, held, glow, Kit, craft, box, PAINT } from 'models/core.js';
 import { midline, sheet, tiles, grass, rng, smooth, clamp, lerp, wave, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
-import { beatNear, yAt } from 'engine/path.js';
+import { beatNear, posAt, yAt } from 'engine/path.js';
 import { focusAt, heroPose, poseAt } from 'engine/camera.js';
 import { paintedTree } from 'places/woods.js';
 import { water } from 'engine/skies.js';
@@ -21,6 +22,8 @@ import { MAP } from 'places/itomori.js';
 import { spot, vale, NEAR, WOODS } from 'places/vale.js';
 import { reflects } from 'engine/mirror.js';
 import { ranges } from 'places/far.js';
+import { groundAt } from 'places/folklanes.js';
+import { sight } from 'places/folkroad.js';
 import * as M from 'models/plants.js';
 
 export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e), STONE = new THREE.Color(0x7d8086), EARTH = new THREE.Color(0x6d6257);
@@ -29,7 +32,7 @@ const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); 
 // does something R wide at (x, z) stand between the camera and (tx, tz), at any beat from b0 to b1?
 export const inFront = (x, z, R, { x: tx, z: tz }, b0, b1) => { for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const { p } = eyes(b, tall), dx = tx - p[0], dz = tz - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n; if (f > 0 && f < n && Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n < R) return true; } return false; };
 export const seesPast = (x, z, R, reach = 24, since = 4) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + since; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < reach && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], rim = null, green = null, far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, at = null } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], rim = null, green = null, far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, firm = false, at = null } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
@@ -37,7 +40,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   // on the real shore: the road is a rigid piece beside the round water, and from some thirty metres on its own bank goes over into the land there
   let F = null; const past = (x, z) => { for (const [m, s] of ends) { const a = ((x - m.x) * m.dx + (z - m.z) * m.dz) * s; if (a > 0) return a; } return 0; }, off = (x, z) => { const q = side(x, z); return Math.hypot(Math.min(Math.abs(q.r), q.d ?? 1e9), past(x, z)); };
   if (at) { const f = (at.round ?? 0) * PI / 180, R = MAP.lake.R + (at.out ?? 4), a = L.mid(b0), e = L.mid(b1), way = Math.atan2(e.z - a.z, e.x - a.x); F = yield* spot((a.x + e.x) / 2, (a.z + e.z) / 2, at.bear != null ? { s: at.s, r: at.r, up: at.up, way, bear: at.bear * PI / 180, off } : { s: MAP.lake.s + Math.cos(f) * R, r: MAP.lake.r + Math.sin(f) * R, up: MAP.lake.y - lake, way, bear: f + at.side * PI / 2, off }); yield; }
-  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
+  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth(firm ? (offRoad(x, z) - rim[q.r < 0 ? 0 : 1] - 0.4) / close : (W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
   let seen;
   if (F) {
@@ -81,16 +84,21 @@ export function posts(W, list, name = 'people', r = 0.42) { const o = W.many(mes
 export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0; a < max; a += 0.25) { const q = L.bank(b, s * a); if (W.gap(q.x, q.z) > room) return { ...q, r: a }; } return null; };
 // The path of somebody who runs or rides beside the way: as near as can be to `want(b)` metres (its sign says which side), off the way by
 // `room`, and with `wide` metres to everything solid that stands there by now (poles, stalls, the rail), bending round it in good time.
-// Gives r(b), and in its `tight` by how much it comes too near to something all the same. Call it when the place is furnished
-export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8 }) {
-  const G = new Map(), key = (x, z) => Math.floor(x) * 65536 + Math.floor(z), st = 0.2, dr = 0.2, n = Math.ceil((b1 - b0) / st), s = Math.sign(want((b0 + b1) / 2)), m = 32, a0 = 1.6;
+// Gives r(b), in its `tight` by how much it comes too near to something all the same, and in its `cost` how bad it is altogether. Call it when the place is furnished.
+// fine: for one who runs in between lamp posts: looked at twice as closely, from his knees to his head, and up to the middle of the road; with H, the height of the ground, he does not go down the side of a hill;
+// with when(b), the beat at which he comes by there, he keeps out of the player's sight of the next corners
+export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8, fine = false, H = null, when = null }) {
+  const G = new Map(), key = (x, z) => Math.floor(x) * 65536 + Math.floor(z), st = fine ? 0.1 : 0.2, dr = 0.2, n = Math.ceil((b1 - b0) / st), s = Math.sign(want((b0 + b1) / 2)), [m, a0, most, bend, wish, soft] = fine ? [56, 0.4, 1, 1, 0.025, 3] : [32, 1.6, 2, 0.5, 0.05, 2];
   const add = (P) => { for (let i = 0; i < P.length; i += 2) { const k = key(P[i], P[i + 1]), l = G.get(k); if (l) l.push(P[i], P[i + 1]); else G.set(k, [P[i], P[i + 1]]); } }, had = new Set(), pl = W.places.indexOf(W.cur);
   for (const q of W.solids.bodies) if (q.pts && q.place === W.cur) { add(q.pts); had.add(q.o); } for (const o of W.root.children) if (o.userData.place === pl && !had.has(o) && /rail|lantern|lamp|pole|stall|house|shop|steps/i.test(o.name) && !/lights/.test(o.name)) add(W.solids.cut(o, 0)); for (const o of W.root.children) if (o.userData.place === pl && o.name === 'stall') for (const y of [1.2, 1.9, 2.6]) add(W.solids.cut(o, y));      // (the line never gets to these, they do)
-  const far = (x, z) => { let d = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = G.get(key(x + i, z + j)); if (l) for (let k = 0; k < l.length; k += 2) d = Math.min(d, Math.hypot(l[k] - x, l[k + 1] - z)); } return d; };
-  let cost = new Float32Array(m), back = []; for (let i = 0; i <= n; i++) { const b = b0 + i * st, w = Math.abs(want(b)), next = new Float32Array(m), from = new Int16Array(m); for (let j = 0; j < m; j++) { const a = a0 + j * dr, q = L.bank(b, s * a), here = 0.05 * (a - w) ** 2 + 60 * Math.max(0, room - W.gap(q.x, q.z)) + 90 * Math.max(0, wide - far(q.x, q.z)); let c = 1e9, k = j; for (let d = -2; d <= 2; d++) { const o = j + d; if (o < 0 || o >= m) continue; const v = cost[o] + 0.5 * d * d; if (v < c) { c = v; k = o; } } next[j] = c + here; from[j] = k; } cost = next; back.push(from); }
-  let j = cost.indexOf(Math.min(...cost)); const R = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { R[i] = a0 + j * dr; j = back[i][j]; }
-  const S = R.map((_, i) => { let v = 0; for (let d = -2; d <= 2; d++) v += R[clamp(i + d, 0, n)]; return v / 5; }), f = (b) => { const t = clamp((b - b0) / st, 0, n - 1e-3), i = Math.floor(t); return s * lerp(S[i], S[i + 1], t - i); };
-  f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); return f;
+  const low = (x, z) => { let d = 9; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = G.get(key(x + i, z + j)); if (l) for (let k = 0; k < l.length; k += 2) d = Math.min(d, Math.hypot(l[k] - x, l[k + 1] - z)); } return d; };
+  // (fine: from the knees to the head, not only as high as the line; a roof over a shop front or a lantern on its pole is higher)
+  const high = fine ? groundAt(W, Array.from({ length: Math.ceil((b1 - b0) * 2) + 1 }, (_, i) => { const q = L.bank(b0 + i / 2, s * 4.4); return [q.x, q.z, 5.6]; })) : null, far = high ? (x, z) => Math.min(low(x, z), high(x, z)) : low;
+  const look = when && sight(W);
+  let cost = new Float32Array(m), back = []; for (let i = 0; i <= n; i++) { const b = b0 + i * st, w = Math.abs(want(b)), way = posAt(b), level = H ? H(way.x, way.z) : 0, t = when ? when(b) : 0, sees = look ? 2 * look.matters(b - t) : 0, next = new Float32Array(m), from = new Int16Array(m); for (let j = 0; j < m; j++) { const a = a0 + j * dr, q = L.bank(b, s * a), g = W.gap(q.x, q.z), o = far(q.x, q.z), here = wish * (a - w) ** 2 + (fine ? 8 * Math.max(0, room - g) + 60 * Math.max(0, room - 0.9 - g) + 600 * Math.max(0, 0.69 * wide - o) : 60 * Math.max(0, room - g)) + 90 * Math.max(0, wide - o) + (H ? 30 * Math.max(0, Math.abs(H(q.x, q.z) - level) - 0.6) : 0) + (sees ? sees * look.hides(t, q.x, q.z) : 0); let c = 1e9, k = j; for (let d = -most; d <= most; d++) { const o = j + d; if (o < 0 || o >= m) continue; const v = cost[o] + bend * d * d; if (v < c) { c = v; k = o; } } next[j] = c + here; from[j] = k; } cost = next; back.push(from); }
+  const least = Math.min(...cost); let j = cost.indexOf(least); const R = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { R[i] = a0 + j * dr; j = back[i][j]; }
+  const S = R.map((_, i) => { let v = 0; for (let d = -soft; d <= soft; d++) v += R[clamp(i + d, 0, n)]; return v / (2 * soft + 1); }), f = (b) => { const t = clamp((b - b0) / st, 0, n - 1e-3), i = Math.floor(t); return s * lerp(S[i], S[i + 1], t - i); };
+  f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); f.cost = least; return f;
 }
 // no tree grows through a house, a string of lanterns or a pole, nor over the way: those that do go. trees, things: names
 export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lantern|pole|stall|torii/i, crown = 4.2 } = {}) {

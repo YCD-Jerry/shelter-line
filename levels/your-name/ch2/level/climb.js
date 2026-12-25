@@ -63,7 +63,7 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
 
   // ---- the water: the pool at its foot, out of it under the bridge, over a dam of stones, round the bend and as a brook along the right side of the way, back down the gully
   const P0 = on(3.5, -14), mouth = on(1.5, -5), dam = on(-2.5, 7.5), OUT = []; for (let b = b0 - 10; b < bF - 3.4; b += 1.5) { const q = L.bank(b, reach(b, 1) + 12.5 + 2.5 * wave(b * 9, 3, 0.08, seed)); OUT.push([q.x, q.z]); } OUT.push(on(-15, 13), on(-7, 12.5), dam);
-  const y0 = pool - 0.030 * len - 0.7, B = brookLine(OUT, { y0, y1: pool, step: 9.5, last: 0.8 });
+  const y0 = pool - 0.030 * len - 0.7, B = brookLine(OUT, { y0, y1: pool - 0.02, step: 9.5, last: 3.4, fall: 0.44 }), lip = B.falls[B.falls.length - 1], before = (x, z) => (x - lip[0]) * lip[2] + (z - lip[1]) * lip[3];      // lip: where it runs over the dam; before(x, z): how many metres before it
   const seg = (x, z, a, c) => { const dx = c[0] - a[0], dz = c[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
   const shore = (x, z) => min(hypot(x - P0[0], z - P0[1]) - 9.8 - 1.8 * (wave(x, z, 0.33, 2) - 0.5), seg(x, z, mouth, dam) - 3.1, seg(x, z, mouth, P0) - 5, seg(x, z, P0, [F.foot.x, F.foot.z]) - 6.5), stream = (x, z) => { const q = B.at(x, z); return [q.d - 2.9 - 1.1 * (wave(x, z, 0.29, 6) - 0.5), B.yAt(q.s)]; };
 
@@ -100,9 +100,9 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
   // ---- the way: flagstones, over the water a bridge of logs
   const bA = bF - 0.85, bB = bF + 0.85; const FLAGS = { kind: 'stone', tint: 0x757474, line: 0xeae4d8, glow: 0.1 }; way(W, b0 - 3, bA, FLAGS); way(W, bA, bB, { kind: 'boards', tint: 0x745338, line: 0xf0c890, glow: 0.1 }); way(W, bB, b1 + 11, FLAGS); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
   // the brook, and the pool: what stands over them lies in them, and in the pool the white of the fall
-  brook(W, B, { wide: 5, trees: [0xb85a18, 0xa87c22, 0x8a2e14, 0x3c4a20], open: 0.40, deep: 0x14261e, clear: 0.55 }); const rip = still(W, { shore, y: pool, at: P0, to: dam, F }); yield;
+  brook(W, B, { wide: 5, trees: [0xb85a18, 0xa87c22, 0x8a2e14, 0x3c4a20], open: 0.40, deep: 0x14261e, clear: 0.55 }); const lake = (x, z) => min(shore(x, z), max(B.at(x, z).d - 2.9, before(x, z) - 9)), rip = still(W, { shore: lake, y: pool, at: P0, before: (x, z) => before(x, z) - 0.15, to: lip, F }); yield;
   // (leaves that have come down on it: they gather along its edge and before the dam, and turn slowly with it)
-  carpet(W, { x0: O.x - 12, z0: O.z - 30, w: 32, d: 40, step: 1, h: () => pool + 0.015, size: LIFE, drift: [-0.05, 0.09], hole: (x, z) => shore(x, z) > 0.6 || hypot(x - F.foot.x, z - F.foot.z) < 5.5, hue: (x, z) => 0.35 + 0.5 * wave(x, z, 0.21, 5), much: (x, z) => clamp(0.07 + 0.30 * smooth((shore(x, z) + 2.6) / 2.6) + 0.22 * smooth(1 - hypot(x - dam[0], z - dam[1]) / 7)) * smooth((hypot(x - F.foot.x, z - F.foot.z) - 6) / 5) }); yield;
+  carpet(W, { x0: O.x - 14, z0: O.z - 30, w: 34, d: 46, step: 1, h: () => pool + 0.015, size: LIFE, drift: [-0.05, 0.09], hole: (x, z) => lake(x, z) > 0.6 || before(x, z) < 0.6 || hypot(x - F.foot.x, z - F.foot.z) < 5.5, hue: (x, z) => 0.35 + 0.5 * wave(x, z, 0.21, 5), much: (x, z) => clamp(0.07 + 0.30 * smooth((lake(x, z) + 2.6) / 2.6) + 0.22 * smooth(1 - hypot(x - lip[0], z - lip[1]) / 8)) * smooth((before(x, z) - 0.6) / 1.4) * smooth((hypot(x - F.foot.x, z - F.foot.z) - 6) / 5) }); yield;
 
   // ---- the trees
   for (const [x, y, z, ry, k, h] of NEAR) { W.add(maple({ ...KINDS[floor(r() * 3)], hue: h }), x, z, { y, ry, s: k, solid: [0.4 * k, 0.4 * k] }); yield; }
@@ -119,7 +119,9 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
 
   // ---- stones: the dam, along the brook and where it falls, great ones round the pool under the wall
   { const l = [[], [], [], [], []], lay = (x, z, k, up = 0.1) => { if (W.gap(x, z) > 1.7 + k && put.every(p => hypot(p[0] - x, p[1] - z) > 1.2 + k)) l[k > 0.9 ? floor(r() * 3) : 3 + floor(r() * 2)].push([x, low(x, z, 0.7 * k) + up * k, z, r() * TAU, k]); };
-    for (const [x, z, dx, dz] of B.falls) { let u = -6; while (u < 6) { const k = 0.7 + 1.2 * r() ** 1.6; u += k * 0.8; if (abs(u) > 1.3 || r() < 0.35) { const a = (r() - 0.5) * 1.4; lay(x - dz * u + dx * a, z + dx * u + dz * a, k, 0.38); } u += k * (0.9 + 0.9 * r()); } }
+    // (the dam: boulders side by side across the water, one gap in the middle and small ones between them, where it slips through)
+    for (let u = -5.4; u < 5.4;) { const k = 0.60 + 0.55 * r(), a = 0.55 + 0.5 * (r() - 0.5); u += k * 0.78; if (abs(u - 0.4) > 0.55 + 0.5 * k) l[k > 0.9 ? floor(r() * 3) : 3 + floor(r() * 2)].push([lip[0] - lip[3] * u + lip[2] * a, pool - 0.34 * k, lip[1] + lip[2] * u + lip[3] * a, r() * TAU, k]); u += k * (0.62 + 0.5 * r()); }
+    for (const [x, z, dx, dz] of B.falls.slice(0, -1)) { let u = -6; while (u < 6) { const k = 0.7 + 1.2 * r() ** 1.6; u += k * 0.8; if (abs(u) > 1.3 || r() < 0.35) { const a = (r() - 0.5) * 1.4; lay(x - dz * u + dx * a, z + dx * u + dz * a, k, 0.38); } u += k * (0.9 + 0.9 * r()); } }
     for (let i = 0, n = round(B.long * 1.0); i < n; i++) { const [x, z, dx, dz] = B.point(r() * B.long), u = (r() < 0.5 ? -1 : 1) * (2.6 + 3.6 * r()), k = 0.32 + 1.4 * r() ** 2.4; lay(x - dz * u, z + dx * u, k, 0.15); }
     for (let i = 0; i < 260; i++) { const a = r() * TAU, d = 8 + 9 * r(), x = P0[0] + cos(a) * d, z = P0[1] + sin(a) * d, w = shore(x, z), back = F.behind(x, z); if (w > 3.5 || w < -1.6 || back > 1.5) continue; lay(x, z, (0.5 + 1.0 * r() ** 2) * (1 + 1.1 * smooth((back + 8) / 6)), 0.25); }
     for (let i = 0; i < 70; i++) { const q = L.bank(b0 - 5 + r() * (b1 - b0 + 12), r() < 0.6 ? -(7 + 20 * r()) : 7 + 7 * r()); if (F.behind(q.x, q.z) < -1) lay(q.x, q.z, 0.35 + 1.1 * r() ** 2); }
@@ -144,9 +146,11 @@ function* logs(W, a, b, { low = -2.5, seed = 1 } = {}) {
 }
 // the pool: a level sheet as far as its shore goes. What stands round it lies in it, the fall as a long white streak. Gives back rip(x, z): something drops into it there, and the
 // round wave runs through the mirror picture
-function still(W, { shore, y, at: [x0, z0], to, F }) {
-  const n = 44, step = 1.0, V = [], I = [], id = new Map(), v = (i, j) => { const k = i * 200 + j; if (!id.has(k)) { id.set(k, V.length / 3); V.push(x0 + i * step, y, z0 + j * step); } return id.get(k); }, end = [to[0], to[1]], a = [x0 - end[0], z0 - end[1]], l = hypot(...a);
-  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step; if (shore(x, z) > 2.6 || ((x - end[0]) * a[0] + (z - end[1]) * a[1]) / l < -0.4) continue; I.push(v(i, j), v(i, j + 1), v(i + 1, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1)); }
+function still(W, { shore, y, at: [x0, z0], before, to, F }) {
+  const n = 44, step = 1.0, V = [], I = [], id = new Map();
+  // (it ends in one straight line where it runs over the dam: the corners of the last squares are drawn back onto that line, or teeth stand out into the brook)
+  const v = (i, j) => { const k = i * 200 + j; if (!id.has(k)) { const x = x0 + i * step, z = z0 + j * step, t = max(0, -before(x, z)); id.set(k, V.length / 3); V.push(x + to[2] * t, y, z + to[3] * t); } return id.get(k); };
+  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step; if (shore(x, z) > 2.6 || before(x, z) < -0.7 * step) continue; I.push(v(i, j), v(i, j + 1), v(i + 1, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1)); }
   const L = { long: 1, falls: [], cuts: [], yAt: () => y, point: () => [x0, z0, 1, 0] }, o = brook(W, L, { wide: 2, trees: [0x7a2c14, 0xb8601a, 0x3a3230, 0x2c3a2c], open: 0.30, deep: 0x14322c, clear: 0.6, name: 'pool' }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g.computeBoundingSphere(); o.geometry = g; const m = o.material, R = held(Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, -99))), st = held({ n: 0 }); Object.assign(m.uniforms, { pfA: { value: new THREE.Vector4(F.foot.x, F.foot.z, F.n[0], F.n[1]) }, pfH: { value: F.high }, pfR: { value: R } });
   // the wall behind it is a dark mirror picture, and in it the fall hangs head down, broken by the waves; red shrubs glow along its foot. Where it strikes the water is white and runs out in arcs
   const KEY = 'gl_FragColor', i0 = m.fragmentShader.lastIndexOf(KEY); m.fragmentShader = (m.fragmentShader.slice(0, i0) + `{ vec2 d0 = pfA.xy - vW.xz; float dn = dot(r.xz, -pfA.zw), away = dot(d0, -pfA.zw), T0 = away / max(dn, 0.02), near0 = exp(-length(d0) / 7.0); vec2 wob = vec2(texture2D(skN, vW.xz * 0.060 + vec2(skT * 0.021, -skT * 0.030)).r, texture2D(skN, vW.xz * 0.27 + vec2(-skT * 0.050, skT * 0.036)).b) - 0.5;
@@ -154,7 +158,7 @@ function still(W, { shore, y, at: [x0, z0], to, F }) {
       if (dn > 0.02) { vec2 h = r.xz * T0 - d0; float hs = dot(h, vec2(pfA.w, -pfA.z)) + wob.x * 4.5 + wob.y * (2.6 + 3.0 * near0), hy = r.y * T0 * (1.0 + 0.5 * wob.y); float on = 1.0 - smoothstep(pfH * 0.9, pfH * 1.05, hy);
       vec3 rock = mix(mix(vec3(0.020, 0.030, 0.030), vec3(0.110, 0.115, 0.125), smoothstep(0.25, 0.75, texture2D(skN, vec2(hs * 0.031, hy * 0.044)).a + 0.25 * wob.y)), vec3(0.055, 0.065, 0.072), smoothstep(0.30, 0.75, r.y)); float shrub = smoothstep(0.40, 0.62, texture2D(skN, vec2(hs * 0.047 + 0.3, 0.2)).b + 0.35 * wob.x) * smoothstep(9.0, 2.0, hy); rock = mix(rock, vec3(0.36, 0.055, 0.020), shrub * 0.8);
       float w0 = mix(3.6, 1.2, smoothstep(0.0, pfH * 0.6, hy)), white = smoothstep(w0 + 1.4, w0 - 1.6, abs(hs)) * (0.55 + 0.9 * texture2D(skN, vec2(hs * 0.13, vW.x * 0.09 + vW.z * 0.09 + skT * 0.06)).b) * smoothstep(0.0, 0.22, 0.30 + wob.y + 0.6 * near0); c = mix(c, mix(rock, vec3(0.66, 0.76, 0.88), clamp(white * white, 0.0, 1.0) * 0.72), on * smoothstep(0.02, 0.10, dn)); }
-      c = mix(vec3(0.022, 0.066, 0.056) * (1.0 + 0.9 * wob.x + 0.6 * wob.y), c, clamp(f * 1.9 + 0.30, 0.0, 1.0));          // (looking straight down one sees into it, green and deep)
+      c = mix(c, bkBed(v, vec3(0.022, 0.066, 0.056)) * (1.0 + 0.9 * wob.x + 0.6 * wob.y), bkInto(v));          // (looking straight down one sees into it, green and deep)
       float ln = length(d0), arc = texture2D(skN, vec2(atan(d0.y, d0.x) * 1.3, ln * 0.16 - skT * 0.11)).b * 0.6 + texture2D(skN, vW.xz * 0.31 + skT * 0.05).r * 0.5, foam = smoothstep(0.62, 0.86, arc + 0.85 * exp(-ln / 3.0) - 0.022 * ln); c = mix(c, vec3(0.80, 0.88, 0.96), foam * (0.85 * exp(-ln / 4.0) + 0.04)); c = c * (1.0 + 0.55 * rise) + vec3(0.09, 0.11, 0.13) * max(rise, 0.0); }
     ` + m.fragmentShader.slice(i0)).replace('void main() {', 'uniform vec4 pfA; uniform float pfH; uniform vec3 pfR[5];\nvoid main() {'); return (x, z) => { R[st.n++ % 5].set(x, z, SKY.t.value); };
 }

@@ -15,6 +15,8 @@ import { HELD, KNOWN } from 'models/core.js';
 // never written down: what three.js and cull.js keep for themselves, what the line of parents already says, functions' own business
 const SKIP = new Set(['uuid', 'id', 'version', '_listeners', 'cullV', 'cullC', 'cullLive', 'onUploadCallback', 'parent', 'children', 'matrix', 'matrixWorld', 'modelViewMatrix', 'normalMatrix', 'matrixWorldNeedsUpdate',
   'position', 'quaternion', 'rotation', 'scale', 'up', 'shadow', 'boundingSphere', 'boundingBox', 'instanceMatrix', 'instanceColor']);
+// (a plain object's `up` or `scale` is no thing's: held({ up: 0 }) went unwritten, and flowers that had opened once stayed shut after a fall)
+const OWN = new Set(['cullV', 'cullC', 'cullLive']), skipOf = (o) => { const p = Object.getPrototypeOf(o); return p === Object.prototype || p === null ? OWN : SKIP; };
 const N3 = 13;                       // place 3, turn 4, the same turn as angles 3, size 3
 const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && !(a[i] !== a[i] && b[i] !== b[i])) return false; return true; };
 // numbers in a row: was anything written? (as whole words of memory: the same few steps for all of them, so it is quick)
@@ -31,7 +33,7 @@ export class Rewind {
     this.things = []; this.kids = []; this.bare = []; this.props = []; this.lists = []; this.maps = []; this.sets = []; this.rows = []; this.data = []; this.fixed = []; this.mats = []; this.open = new Set(); this.seen = seen;
     const go = (v) => { if (v !== null && typeof v === 'object' && !seen.has(v)) { seen.add(v); todo.push(v); } };
     const props = (o) => {                                  // every property of its own, as it is now
-      const all = Object.keys(o), ks = []; for (const k of all) if (!SKIP.has(k)) ks.push(k);
+      const all = Object.keys(o), ks = [], skip = skipOf(o); for (const k of all) if (!skip.has(k)) ks.push(k);
       const name = ks.join(), keys = shapes.get(name) || (shapes.set(name, ks), ks), vals = new Array(keys.length);
       for (let i = 0; i < keys.length; i++) go(vals[i] = o[keys[i]]); this.props.push(o, keys, vals);
     };
@@ -75,7 +77,7 @@ export class Rewind {
     for (let i = 0; i < Q.length; i += 3) {
       if (i % 24000 === 0) yield;
       const o = Q[i], keys = Q[i + 1], v = Q[i + 2]; for (let j = 0; j < keys.length; j++) if (o[keys[j]] !== v[j]) o[keys[j]] = v[j];
-      if (this.open.has(o)) continue; let n = 0; for (const k in o) if (!SKIP.has(k)) n++; if (n > keys.length) { const own = new Set(keys); for (const k of Object.keys(o)) if (!own.has(k) && !SKIP.has(k)) delete o[k]; }
+      if (this.open.has(o)) continue; const skip = skipOf(o); let n = 0; for (const k in o) if (!skip.has(k)) n++; if (n > keys.length) { const own = new Set(keys); for (const k of Object.keys(o)) if (!own.has(k) && !skip.has(k)) delete o[k]; }
     }
     for (let i = 0; i < C.length; i += 2) if (C[i].version !== C[i + 1]) { C[i].needsUpdate = true; C[i + 1] = C[i].version; }
     for (let i = 0; i < L.length; i += 2) { const o = L[i], v = L[i + 1]; if (o.length !== v.length || !same(o, v)) { o.length = v.length; for (let j = 0; j < v.length; j++) o[j] = v[j]; } }
