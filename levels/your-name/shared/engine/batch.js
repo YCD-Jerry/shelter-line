@@ -41,9 +41,12 @@ function joins(o) {
 export const swarm = (o) => o.isInstancedMesh && o.instanceMatrix.count <= SWARM && o.instanceMatrix.count > 1 && o.instanceMatrix.usage === THREE.StaticDrawUsage && twins(o.geometry).length > 0 && joins(o);
 // the same shape, but only a part of it
 const part = (g, range) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.groups = g.groups; h.userData = g.userData; h.name = g.name; h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; if (range) h.setDrawRange(range.start, range.count); return h; };
+// a conifer brings two versions of itself in one shape, for near and for far (places/conifers.js). Its own hook chooses between them, but a
+// clone of it has no hook, and was drawn in full however far it stood
+const partsOf = (g) => { const P = g.userData.parts; return P && P.near && P.far && P.far.count < g.drawRange.count ? P : null; };
 // the shapes a thing is drawn by, from the full one to the lightest, with what each leaves out (metres)
 function ladder(g, crown) {
-  const L = twins(g).map(t => ({ g: t.g, e: t.e })); if (!crown) return [{ g, e: 0 }, ...L];
+  const L = twins(g).map(t => ({ g: t.g, e: t.e })), P = partsOf(g); if (P) return [{ g, e: 0 }, { g: part(g, P.far), e: 0.018 }]; if (!crown) return [{ g, e: 0 }, ...L];
   const full = { g: crown.part.count < g.index.count ? part(g, crown.part) : g, e: 0 }; return L.length && L[0].e < 0.04 ? [full, ...L] : [full, { g: part(g, crown.half), e: 0.026 }, ...L];
 }
 
@@ -62,14 +65,14 @@ export class Batches {
     for (const G of by.values()) {
       if (G.all.length < 2 && !swarm(G.all[0][0]) && (!worth.has(G.m) || G.all[0][0].isInstancedMesh)) { solo(...G.all[0]); continue; }
       if (G.g.boundingSphere === null) G.g.computeBoundingSphere();
-      const n = G.all.reduce((s, [o]) => s + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), name = G.all[0][0].name || G.all[0][1].name, apart = twins(G.g).length > 0 || !!G.crown;
+      const n = G.all.reduce((s, [o]) => s + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), name = G.all[0][0].name || G.all[0][1].name, apart = twins(G.g).length > 0 || !!G.crown || !!partsOf(G.g);
       G.lv = ladder(G.g, G.crown); G.lv.forEach((q, i) => {
         const im = q.im = new THREE.InstancedMesh(q.g, G.m, 1); im.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setMatrixAt(0, new THREE.Matrix4());
         if (G.tint) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
         im.count = 1; im.castShadow = G.cast; im.receiveShadow = G.recv; if (G.d) im.customDepthMaterial = G.d; im.frustumCulled = false; im.matrixAutoUpdate = false; im.boundingSphere = new THREE.Sphere(); im.name = name; im.userData.batch = true;
         if (G.cw) { im.matrix.elements[0] = -1; im.matrixWorld.copy(im.matrix); }                  // (mirrored things: the whole group is mirrored, and each place back again)
         // a: in the view and throwing a shadow; b: in the view only; c: a shadow only (fill). (A crown throws a lighter shadow than itself: plants.js)
-        q.seen = q.shade = 1; const less = G.crown && q.g.index === G.g.index ? G.crown.shade : null; let was = null;
+        q.seen = q.shade = 1; const less = G.crown && q.g.index === G.g.index ? G.crown.shade : partsOf(G.g) ? G.g.userData.parts.few || G.g.userData.parts.far : null; let was = null;
         im.onBeforeShadow = () => { im.count = q.shade; if (less && q.g.drawRange.count !== 0) { was = q.g.drawRange; q.g.drawRange = less; } }; im.onAfterShadow = () => { if (was) { q.g.drawRange = was; was = null; } }; im.onBeforeRender = () => { im.count = q.seen; };
         q.a = []; q.b = []; q.c = []; q.was = []; q.stamps = []; q.near = Infinity; q.big = 0;
       });

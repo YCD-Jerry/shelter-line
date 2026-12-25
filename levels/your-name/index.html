@@ -10,12 +10,14 @@
 <style>
 @font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 html, body { margin: 0; height: 100%; background: #0b1024; color: #fff; overflow: hidden; font: 300 17px/1.5 Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.on { opacity: 1; visibility: visible; transition: none; }
+iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.slow { transition-duration: 1.8s, 0s; transition-delay: 0s, 1.8s; } #door.on { opacity: 1; visibility: visible; transition: none; }
 #wait { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); width: min(220px, 50vw); height: 2px; margin-left: calc(min(220px, 50vw) / -2); border-radius: 1px; background: rgba(255,255,255,.28); overflow: hidden; opacity: 0; transition: opacity .6s; } #wait.on { opacity: 1; transition-delay: 2.4s; } #wait i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform .4s ease-out; }
 #act { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); display: grid; justify-items: center; gap: 6px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 1.4s, visibility 0s 1.4s; text-shadow: 0 0 22px rgba(10,16,40,.75), 0 1px 3px rgba(10,16,40,.5); pointer-events: none; } #act.on { opacity: 1; visibility: visible; transition: opacity 1.4s .5s; } #act h2 { margin: 0 -.3em 0 0; font-weight: 200; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.2; letter-spacing: .3em; } #act p { margin: 0; letter-spacing: .12em; opacity: 0; transition: opacity .8s; } #act.go p { opacity: .92; animation: breathe 2.8s ease-in-out .8s infinite; } @keyframes breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { #act.go p { animation: none; } }
 nav { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); display: flex; opacity: 0; visibility: hidden; transition: opacity .5s; text-shadow: 0 1px 12px rgba(14,22,46,.9); } nav.on { opacity: 1; visibility: visible; }
 nav button { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; font: inherit; color: inherit; opacity: .8; cursor: pointer; } nav button[aria-current] { opacity: 1; font-weight: 500; } nav button[aria-current] span { border-bottom: 1.5px solid #ff5a45; padding-bottom: 4px; } nav button:disabled { opacity: .36; cursor: default; } nav button:focus-visible { outline: 1px solid #fff; border-radius: 8px; }
 #end { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; background: radial-gradient(ellipse, rgba(14,22,46,.6), rgba(14,22,46,.36) 80%); opacity: 0; visibility: hidden; transition: opacity 1.2s; } #end.on { opacity: 1; visibility: visible; } #end h1 { margin: 0; font-weight: 200; font-size: clamp(40px, 6vw, 76px); letter-spacing: .3em; margin-right: -.3em; } #end p { margin: 0; letter-spacing: .1em; } #end button { min-height: 48px; padding: 0 24px; border: 0; background: none; font: inherit; color: inherit; letter-spacing: .12em; cursor: pointer; }
+/* on a pale picture the name and the line are dark */
+body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 0 4px rgba(255,255,255,.6); } body.pale #act h2 { font-weight: 300; } body.pale #wait { background: rgba(20,34,74,.22); } body.pale #wait i { background: #14224a; }
 </style>
 </head>
 <body>
@@ -46,8 +48,32 @@ function sound() {
 }
 const blow = (on, s) => { if (!card || Q.has('mute')) return; let v = 0.9; try { v = JSON.parse(localStorage.getItem('your-name.vol')) ?? v; } catch { /* as it is */ } wind.gain.setTargetAtTime(on ? 0.12 * v : 0, card.currentTime, s); };
 
+// While a part plays, the files of the parts after it, up to the next song, are fetched, so that a change waits for none of
+// them (which files: files.json, made by tools/files.cjs). Two at a time, at the lowest priority, and none in a part's last
+// ten seconds: the picture that is running comes first. The browser keeps them, and finds them itself when the part is built.
+// Where the page's host forbids it to keep anything (no-store), pictures and songs are held here and handed over (shared/engine/handed.js)
+let list = null, round = 0, left = null, speed = 2.5e5, stores = true, state = { done: true, files: 0, bytes: 0 }; const had = new Set(), held = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms));
+async function ahead() {
+  const my = ++round, at = now, st = state = { done: false, files: 0, bytes: 0 }, on = () => my === round, full = (f) => new URL(f, document.baseURI).href;
+  for (const [u, h] of held) if (h.part <= at) { held.delete(u); had.delete(u); }      // (that part is built)
+  await nap(4000); if (!on()) return;
+  try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); } catch { st.done = true; return; }
+  const files = (i) => (list.parts[PARTS[i]] || []).map(k => [full(list.files[k]), list.sizes[k], i]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
+  for (let i = at + 1; i <= LASTP; i++) { line.push(...files(i).sort((a, b) => kind(a[0]) - kind(b[0]))); if (song(i)) break; }
+  const one = async () => { while (on() && line.length) {
+    const [u, size, i] = line[0], secs = left ? left() : Infinity; if (secs < 10 + 2 * size / speed) { await nap(1000); continue; }
+    line.shift(); const chart = u.endsWith('/chart.json'); if (had.has(u) || !stores && !kind(u) && !chart) continue; had.add(u); const t = performance.now();
+    try { const r = await fetch(u, { priority: 'low' }), b = await r.blob(), keeps = !/no-store/.test(r.headers.get('cache-control') || ''); if (!r.ok) continue; st.files++; st.bytes += b.size;
+      if (stores && !keeps) { stores = false; for (const [v] of files(at)) had.delete(v); } if (!stores && kind(u)) held.set(u, { b, part: i }); if (kind(u) && size > 5e4) speed += (b.size / Math.max(5, performance.now() - t) * 1000 - speed) * 0.4;
+      // (the song of a part, and what else it plays, are named in its chart)
+      if (chart && !Q.has('mute')) { const c = JSON.parse(await b.text()); for (const f of [c.audio && c.audio.file, c.score && c.score.file]) if (f) line.push([new URL(f, full(PARTS[i] + '/')).href, 5e6, i]); }
+    } catch { had.delete(u); }      // (fetched when the part is built, as ever)
+  } };
+  await Promise.all([one(), one()]); if (on()) st.done = true;
+}
+
 function go(n, on = false) {
-  now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && name(n)) { $('act').firstChild.textContent = name(n); $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
+  round++; left = null; now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && name(n)) { $('act').firstChild.textContent = name(n); $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
   $('wait').classList.add('on'); $('wait').firstChild.style.transform = 'scaleX(0)'; clearInterval(tick);
   tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (m) $('wait').firstChild.style.transform = `scaleX(${m[1]})`; } catch { /* the frame is between two pages */ } }, 200);
@@ -57,25 +83,29 @@ function nav(on) {
   $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; const to = PARTS.indexOf('ch' + (i + 1)); if (to === now || !song(now) && to === PARTS.findIndex((p, k) => k > now && song(k))) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (to !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(to); } }; return b; }));
 }
 let act = null;      // what a tap in the interval sets going
-const unveil = () => { act = null; $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); };
+// how light a picture is where the name and the line will stand on it (its lower half, the middle): 0..1
+const light = (img) => { try { const k = document.createElement('canvas'); k.width = k.height = 16; const g = k.getContext('2d'); g.drawImage(img, img.naturalWidth * 0.25, img.naturalHeight * 0.55, img.naturalWidth * 0.5, img.naturalHeight * 0.45, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return a / 256 / 255; } catch { return 0; } };
+const unveil = () => { $('door').classList.toggle('slow', !song(now)); act = null; $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); };
 // what a chapter calls (shared/main.js)
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
-  ready(play, auto) { const on = goOn; clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && name(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
+  ready(play, auto, secs) { const on = goOn; left = secs || null; ahead(); clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && name(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
   title() { unveil(); nav(true); }, paused() { nav(true); }, playing() { unveil(); nav(false); },
   sound,
+  // a file that was fetched beforehand and that the browser may not keep; how far the fetching is (tools/load.cjs)
+  handed: (u) => held.has(u) ? held.get(u).b : null, ahead: () => state,
   // (shared/engine/check.js: a chapter was looked through; the next one goes on with it, the last one shows what was found)
   checked(r) { checks.push(r); if (now === LASTP) return checks; $('door').removeAttribute('src'); $('door').classList.add('on'); go(now + 1); return 'on'; },
   next(canvas, got) {
     const k = song(now); if (k) { if (got.auto || got.part) delete S.got[k]; else S.got[k] = got; store.set(S); } const last = now === LASTP;
     if (last) { const all = Object.values(S.got); $('endSum').textContent = all.length < SAY.names.length ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
-    blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
+    blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } document.body.classList.toggle('pale', !!picture && light(d) > 0.62); d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
   },
 };
 const goOnNow = (e) => { if (!act || e.repeat || e.type === 'keydown' && !['KeyF', 'Space', 'Enter', 'ArrowUp'].includes(e.code)) return; e.preventDefault(); const f = act; act = null; sound().resume().catch(() => {}); f(); };
 $('door').addEventListener('pointerdown', goOnNow); addEventListener('keydown', goOnNow);
-$('endAgain').onclick = () => { $('door').removeAttribute('src'); $('door').classList.add('on'); go(0); };
+$('endAgain').onclick = () => { document.body.classList.remove('pale'); $('door').removeAttribute('src'); $('door').classList.add('on'); go(0); };
 $('door').classList.add('on'); go(Q.has('part') && PARTS.includes(Q.get('part')) ? PARTS.indexOf(Q.get('part')) : PARTS.indexOf('ch' + Math.min(4, Math.max(1, +Q.get('ch') || S.at))));
 </script>
 </body>

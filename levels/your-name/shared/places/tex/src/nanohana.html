@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>rape blossom</title>
+<!-- Grows a few stalks of nanohana, the rape blossom that turns the railway banks and river dikes of Japan yellow in the weeks of the cherry: a crooked green
+     stalk, blue green leaves that clasp it, the large ones at its foot, and at the end of every branch a dome of small flowers, four petals each, round a tuft
+     of green buds, with the thin young pods under it. Two groups in full flower, one that has only begun, and long spring grass with a few in it. Seen from the
+     side, 0.6 x 1.2 metres; it writes down what the light needs to know of them (models/nanohana.js). No light in the pictures: hue 0 .. 0.33 leaf to stalk,
+     0.5 a bud, 0.67 .. 0.83 petal. grow.cjs runs it -->
+<script type="importmap">{ "imports": { "three": "../../../vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { Heap, painter, rng, V, clamp, lerp, smooth, TAU, PI, sin, cos, min, max, round, floor, abs, hypot, sqrt } from './grow.js';
+
+const axes = (n) => { const X = V().crossVectors(n, abs(n.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(); return [X, V().crossVectors(n, X)]; };
+// a petal: a narrow claw that opens into a round blade. rows: how far out, how wide there (parts of the flower's radius)
+const PETAL = [[0.10, 0.10], [0.42, 0.30], [0.74, 0.44], [1.00, 0.22]];
+function flower(H, r, c, n, s, tone, open) {
+  const [X, Y] = axes(n), a0 = r() * TAU; for (let i = 0; i < 4; i++) { const a = a0 + (i + 0.12 * (r() - 0.5)) / 4 * TAU, d = V().addScaledVector(X, cos(a)).addScaledVector(Y, sin(a)), e = V().addScaledVector(X, -sin(a)).addScaledVector(Y, cos(a)), up = lerp(1.15, 0.10, open) + 0.2 * (r() - 0.5), cu = cos(up), su = sin(up), hue = tone + 0.05 * (r() - 0.5);
+    H.net(4, 3, (j, q) => { const [u, w] = PETAL[j], v = q - 1, lift = 0.16 * v * v * w - 0.10 * u * u; return [V().copy(c).addScaledVector(d, s * (u * cu - lift * su)).addScaledVector(e, s * v * w).addScaledVector(n, s * (u * su + lift * cu)), clamp(hue - 0.14 * (1 - smooth(u / 0.40)), 0.45, 0.86), 0, u, v]; }, n); H.leaves++; }
+  for (let i = 0; i < 4; i++) { const a = r() * TAU, e = V().copy(c).addScaledVector(X, cos(a) * s * 0.16).addScaledVector(Y, sin(a) * s * 0.16).addScaledVector(n, s * 0.34); H.stick(V().copy(c), e, 0.0005, 0.0008, 0.80, 0, 3); }
+}
+function bud(H, c, n, s, hue) { const [X, Y] = axes(n); H.net(4, 6, (j, q) => { const t = j / 3, a = q / 5 * TAU, w = s * 0.55 * sin(PI * clamp(0.12 + 0.80 * t)); return [V().copy(c).addScaledVector(X, cos(a) * w).addScaledVector(Y, sin(a) * w).addScaledVector(n, s * 2.0 * t), hue, 0, t, 0]; }, n); H.leaves++; }
+// the head of a branch: buds in the middle on top, a dome of open flowers round them, and below, where they have fallen, the pods. d: which way it grows; k: how large; full: how much of it is open
+const EDGE = 0.292, room = (x, dx) => (EDGE - Math.sign(dx || 1) * x) / max(0.12, abs(dx));      // (how far one can go from x before the picture ends)
+function head(H, r, p, d, k, full, tone) {
+  if (abs(p.x) > EDGE - 0.028) return;
+  const [X, Y] = axes(d), long = 0.050 * k, at = (t) => V().copy(p).addScaledVector(d, long * t), n = round(lerp(5, 19, full) * k), g = 2.39996, a0 = r() * TAU; H.stick(p, at(1), 0.0016, 0.0010, 0.36, 0, 4);
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = a0 + i * g, up = lerp(0.12, 1.05, t), o = V().addScaledVector(X, cos(a) * cos(up)).addScaledVector(Y, sin(a) * cos(up)).addScaledVector(d, sin(up)), l = lerp(0.024, 0.012, t) * (0.85 + 0.3 * r()) * k ** 0.5, c = at(lerp(0.15, 1.0, t)).addScaledVector(o, l), f = V().copy(o).multiplyScalar(0.8).add(V((r() - 0.5) * 0.5, 0.25 + (r() - 0.5) * 0.4, 0.42)).normalize(); H.stick(at(lerp(0.05, 0.95, t)), c, 0.0006, 0.0005, 0.40, 0, 3); flower(H, r, c, f, 0.0095 * (0.84 + 0.30 * r()), tone + 0.10 * (r() - 0.5) + 0.05 * (1 - t), 0.45 + 0.55 * r()); }
+  const m = round(9 * k * lerp(1.5, 1, full)); for (let i = 0; i < m; i++) { const a = a0 + i * g + 1, q = sqrt((i + 0.3) / m) * 0.011 * k, o = V().addScaledVector(X, cos(a) * q).addScaledVector(Y, sin(a) * q); bud(H, at(1.0).add(o).addScaledVector(d, 0.006 - q * 0.4), V().copy(d).addScaledVector(o, 40).normalize(), 0.0030 * (0.8 + 0.5 * r()), 0.50 + 0.08 * r()); }
+  const pods = round(7 * k * full); for (let i = 0; i < pods; i++) { const t = (i + r()) / pods, a = r() * TAU, b = V().copy(p).addScaledVector(d, -0.10 * k * t), o = V().addScaledVector(X, cos(a)).addScaledVector(Y, sin(a)).addScaledVector(d, 0.9).normalize(), l = lerp(0.018, 0.048, t) * (0.8 + 0.4 * r()); H.stick(b, V().copy(b).addScaledVector(o, l), 0.0011, 0.0006, 0.34 + 0.06 * r(), 0, 3); }
+}
+// a leaf that clasps the stalk: wavy, pointed, its rib pale; the large ones at the foot have lobes
+function leaf(H, r, p, a, len, big, hue) {
+  const out = V(cos(a), 0, sin(a)); len = min(len, room(p.x, out.x * 0.8) * 0.94); if (len < 0.045) return; const y = V().copy(out).multiplyScalar(0.75).add(V(0, 0.75 + 0.3 * r(), 0.10)).normalize(), z = V().copy(out).multiplyScalar(-0.6).add(V(0, 0.8, 0.5)).normalize(), ph = r() * 6;
+  H.blade(p, y, z, len, (u) => (big ? 0.21 : 0.17) * sin(PI * clamp(0.10 + 0.88 * u ** (big ? 1.15 : 0.75))) ** 0.8 * (1 + (big ? 0.34 : 0.10) * sin(u * (big ? 16 : 11) + ph)), { rows: big ? 11 : 7, cols: [-1, -0.5, 0, 0.5, 1], keel: 0.30, droop: 0.55 + 0.7 * r(), bend: (r() - 0.5) * 0.3, twist: (r() - 0.5) * 0.7, hue: (u, c) => hue + 0.10 * (1 - min(1, abs(c) / 0.25)) + 0.05 * (r() - 0.5), mark: (u, c) => 0.5 + 0.12 * (1 - abs(c)) });
+}
+// one plant: x: where it stands; tall: metres; full: how far it has opened
+function plant(H, r, x, z, tall, full, tone) {
+  const n = 9, lean = (x * 0.42 + (r() - 0.5) * 0.09), P = [], a0 = r() * TAU; for (let i = 0; i <= n; i++) { const t = i / n; P.push(V(x + lean * t * t * 0.9 + 0.010 * sin(t * 9 + a0), -0.595 + tall * t, z + 0.08 * t * t * (r() - 0.3))); } H.rod(P, 0.0050, 0.0022, 0.31, 0, 5);
+  const on = (t) => { const q = clamp(t) * n, i = min(n - 1, floor(q)); return V().lerpVectors(P[i], P[i + 1], q - i); }, d = V().subVectors(P[n], P[n - 1]).normalize(); head(H, r, P[n], d, 1.15, full, tone);
+  const m = 7 + floor(r() * 3); for (let i = 0; i < m; i++) { const t = lerp(0.46, 0.93, (i + 0.5 * r()) / m), a = a0 + i * 2.39996, s = on(t), side = V(cos(a), 0, sin(a) * 0.8 + 0.12), l = min(tall * lerp(0.38, 0.13, (t - 0.46) / 0.47) * (0.75 + 0.45 * r()), room(s.x, side.x * 0.42) * 0.86), Q = [s.clone()]; for (let k = 1; k <= 4; k++) { const u = k / 4, e = lerp(0.72, 0.16, u); Q.push(V().copy(Q[k - 1]).addScaledVector(side, sin(e) * l / 4).add(V(0, cos(e) * l / 4, 0))); } H.rod(Q, 0.0026, 0.0015, 0.33, 0, 4); head(H, r, Q[4], V().subVectors(Q[4], Q[3]).normalize(), 0.70 + 0.40 * r(), full * (0.75 + 0.35 * r()), tone + 0.03 * (r() - 0.5)); leaf(H, r, s, a, 0.07 + 0.05 * r(), false, 0.18 + 0.08 * r()); }
+  for (let i = 0; i < 7; i++) { const t = lerp(0.05, 0.50, (i + r()) / 7), a = a0 + 1 + i * 2.39996; leaf(H, r, on(t), a, lerp(0.24, 0.12, t / 0.5) * (0.8 + 0.4 * r()), t < 0.28, lerp(0.06, 0.18, t / 0.5) + 0.06 * r()); }
+}
+const blade = (H, r, x, z, l, hue) => { const a = (r() - 0.5) * 0.7 + x * 0.5; l = min(l, room(x, sin(a) * 1.5) * 0.9); const y = V(sin(a), cos(a), (r() - 0.5) * 0.3); H.blade(V(x, -0.60, z), y, V(-cos(a) * 0.3, 0.1, 1), l, (u) => 0.0095 * (1 - u) ** 0.6 + 0.0010, { rows: 9, cols: [-1, 0, 1], keel: 0.5, bend: (r() - 0.3) * Math.sign(a || 1) * 0.55, droop: 0.2 * r(), hue: (u) => clamp(hue + 0.10 * u, 0.02, 0.44) }); };
+const stand = (seed, many, tall, full, grass, tone = 0.70) => { const r = rng(seed), H = new Heap(); for (let i = 0; i < grass; i++) blade(H, r, (r() - 0.5) * 0.46, (r() - 0.5) * 0.3, 0.30 + 0.45 * r() ** 1.5, 0.10 + 0.20 * r()); for (let i = 0; i < many; i++) { const x = ((i + 0.5 + 0.7 * (r() - 0.5)) / many - 0.5) * 0.40; plant(H, r, x, (r() - 0.5) * 0.24, tall * (0.76 + 0.34 * r()), full * (0.85 + 0.2 * r()), tone + 0.05 * (r() - 0.5)); } return H; };
+window.HEAPS = { stand };
+
+const C = [256, 512], M = [0.6, 1.2], HOW = { K: 40, SS: 3, thin: 0.34, e: 0.0016, vein: 'float vein(vec2 g) { if (g.x < 0.0) return 0.5; return clamp(0.48 + 0.14 * exp(-pow(g.y / 0.10, 2.0)), 0.0, 1.0); }' };
+window.paint = painter({ nanohana: [1024, 512, [[0, 0, C, M, () => stand(3, 13, 1.00, 1, 10), HOW], [256, 0, C, M, () => stand(8, 14, 0.92, 1, 14), HOW], [512, 0, C, M, () => stand(5, 8, 0.86, 0.50, 40, 0.67), HOW], [768, 0, C, M, () => stand(12, 2, 0.74, 0.8, 130), HOW]]] }); window.ready = true;
+</script>
