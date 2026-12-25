@@ -31,6 +31,8 @@ function copies(im, solid) {
 }
 const grey = () => new THREE.DataTexture(new Uint8Array([128, 180, 128, 255]), 1, 1);
 const TREES = typeof window === 'undefined' ? [null, null] : await Promise.all([dots('trees').then(i => copies(i, false)), dots('trees_n').then(i => copies(i, true))]).catch(e => { console.warn('no pictures of trees', e); return [0, 1].map(() => { const t = grey(); t.needsUpdate = true; return t; }); });
+// one patch of sprays (tex/src/trees_near.py) for the trees one comes near to: r, g the cedar's, b, a the broad leaves': how light, and which lies uppermost
+const SPRAYS = typeof window === 'undefined' ? null : await dots('trees_near').then((i) => { const n = i.height, D = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = ((n - 1 - y) * n + x) * 4, a = (y * 2 * n + x) * 4, b = a + n * 4; D[d] = i.data[a]; D[d + 1] = i.data[a + 1]; D[d + 2] = i.data[b]; D[d + 3] = i.data[b + 1]; } const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }).catch(e => { console.warn('no sprays for the near trees', e); const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.needsUpdate = true; return t; });
 
 // ---------------------------------------------------------------- light and air
 // One air over a whole landscape. It takes nothing from what is near; then the darks go blue first, as they do outdoors, and the
@@ -77,15 +79,18 @@ export const inThisAir = (o, air) => { let m = COPIES.get(air); if (!m) COPIES.s
 // ---------------------------------------------------------------- the trees
 const V = /* glsl */`#include <common>
 #include <clipping_planes_pars_vertex>
-attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vUv; varying vec3 vR, vF, vW, vC, vZ; varying vec4 vG; varying float vFlip; 
+attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vNext; varying vec3 vUv, vR, vF, vW, vC, vZ, vD; varying vec4 vG; varying float vFlip;
 ${AIR}
 void main() {
   float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * HIGHEST * (1.0 + 0.40 * smoothstep(260.0, 620.0, distance(cameraPosition, (modelMatrix * vec4(aP, 1.0)).xyz))), flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
   vec3 foot = (modelMatrix * vec4(aP, 1.0)).xyz, c = foot + vec3(0.0, H * 0.5, 0.0), z = cameraPosition - c; z /= length(z);
-  vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 18.0 ? 0.0 : g < 40.0 ? 1.0 : 2.0, th = (row < 0.5 ? 8.0 : row < 1.5 ? 28.0 : 52.0) * 0.0174533;
+  vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 29.0 ? 0.0 : 1.0, th = (row < 0.5 ? 8.0 : 28.0) * 0.0174533, next = (row < 0.5 ? 28.0 : 52.0) * 0.0174533;
   vec2 q = position.xy; float S = H * 1.10, sway = sin(hlT * 1.3 + dot(foot.xz, vec2(0.21, 0.34))) * 0.006 * H * max(q.y + 0.3, 0.0);
   vec3 p = c + r * (q.x * S * w + sway) + u * (q.y * S + 0.5 * H * (cos(th) - cos(e)));
-  float x0 = kind < 3.5 ? kind * 0.0625 : 0.25 + (kind - 4.0) * 0.125; vUv = vec2(x0 + (flip * q.x + 0.5) * w * 0.125, 1.0 - (row + 0.5 - q.y) / 3.0);
+  float x0 = kind < 3.5 ? kind * 0.0625 : 0.25 + (kind - 4.0) * 0.125; 
+  // (it was painted from three heights: between two of them the one picture grows into the other, their feet in the same place. vUv.z: how high in the other one we are, 0.5 is its upper end)
+  float up = q.y + 0.5 * (cos(th) - cos(next)) / 1.10; vUv = vec3(x0 + (flip * q.x + 0.5) * w * 0.125, 1.0 - (row + 0.5 - q.y) / 3.0, up); vNext = vec2(1.0 - (row + 1.5 - up) / 3.0, row < 0.5 ? smoothstep(14.0, 22.0, g) : smoothstep(36.0, 44.0, g));
+  vD = vec3(vec2(flip * q.x * S * w, q.y * S) / clamp(H * 0.25, 1.6, 7.0) + vec2(aK.w * 7.0, aK.w * 3.0 + H), step(3.5, kind) * step(kind, 8.5));
   vFlip = flip; vR = r; vF = normalize(vec3(z.x, 0.0, z.z)); vW = p; vZ = z; vC = aC * aC;
   vec3 G = vec3(aG.x * 2.0 - 1.0, 0.0, aG.y * 2.0 - 1.0); G.y = sqrt(max(0.05, 1.0 - dot(G, G))); G = mat3(modelMatrix) * G; vG = vec4(dot(G, z), aG.z * hlCloud(aP.xz), aG.w, H);
   vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 n = projectionMatrix * viewMatrix * vec4(c + z * H * 0.26, 1.0); n = projectionMatrix * vec4(mvPosition.xyz * (n.w / max(-mvPosition.z, 0.01)), 1.0); gl_Position.z = n.z / n.w * gl_Position.w;      // (the whole picture as deep as its crown is: its foot does not cut into the slope, and no tree cuts into the next or into a bank of mist)
@@ -95,13 +100,22 @@ void main() {
 const F = /* glsl */`#undef ALPHA_TO_COVERAGE
 #include <common>
 #include <clipping_planes_pars_fragment>
-uniform sampler2D tA, tN; varying vec2 vUv; varying vec3 vR, vF, vW, vC, vZ; varying vec4 vG; varying float vFlip;
+uniform sampler2D tA, tN, tD; varying vec2 vNext; varying vec3 vUv, vR, vF, vW, vC, vZ, vD; varying vec4 vG; varying float vFlip;
 ${AIR}
+vec4 seen(sampler2D t, vec4 none) { vec4 a = texture2D(t, vUv.xy); if (vNext.y > 0.0) { vec4 b = texture2D(t, vec2(vUv.x, vNext.x)); a = mix(a, vUv.z < 0.5 ? b : none, vNext.y); } return a; }
+// the same as from further off, softer; by: a little to the side
+vec4 soft(vec2 by) { vec4 a = textureLod(tA, vUv.xy + by, 2.0); if (vNext.y > 0.0) { vec4 b = textureLod(tA, vec2(vUv.x, vNext.x) + by, 2.0); a = mix(a, vUv.z + by.y * 3.0 < 0.5 ? b : vec4(0.0), vNext.y); } return a; }
 void main() {
   #include <clipping_planes_fragment>
-  vec4 a = texture2D(tA, vUv); float al = clamp((a.a - 0.46) / max(fwidth(a.a), 0.03) + 0.5, 0.0, 1.0); if (al < 0.12) discard; a.rgb /= max(a.a, 0.02);
-  vec3 m = texture2D(tN, vUv).rgb * 2.0 - 1.0; vec3 n = normalize(vR * m.x * vFlip + vec3(0.0, m.y, 0.0) + vF * m.z);
-  float tone = a.r, sky = a.g, thin = a.b, wood = 1.0 - smoothstep(0.06, 0.17, tone), reach = vG.y, nl = dot(n, hlSun);
+  vec4 a = seen(tA, vec4(0.0)); float cover = a.a;
+  // drawn larger than it was painted, a tree gets the sprays it is made of: the uppermost reach out over its edge, and each is lighter at its tips than where it lies under the next
+  vec2 grain = fwidth(vUv.xy) * vec2(2048.0, 768.0), dx = dFdx(vD.xy), dy = dFdy(vD.xy); float near = 1.0 - smoothstep(0.35, 0.95, max(grain.x, grain.y)), leaf = 0.0, rim = 0.0;
+  if (near > 0.0) { vec4 t = textureGrad(tD, vD.xy, dx, dy), s = soft(vec2(0.0)); vec2 d = vD.z > 0.5 ? t.ba : t.rg; float stem = 1.0 - smoothstep(0.06, 0.17, s.r / max(s.a, 0.02)); near *= 1.0 - stem; cover = mix(a.a, s.a + (d.y - 0.5) * 0.75, near); a = mix(a, mix(s, a, smoothstep(0.2, 0.8, a.a)), near); leaf = (d.x - 0.5) * near * 1.35;
+    // (against the sun a crown is lit through along its edge on that side: where a step of a metre toward the light leaves it)
+    vec2 to = vec2(dot(hlSun, vR) * vFlip, hlSun.y); to *= 1.0 / max(length(to), 0.2) / (vG.w * 1.10); rim = clamp(s.a - soft(to * vec2(0.125, 0.3333)).a, 0.0, 1.0) * near * smoothstep(-0.1, 0.7, -dot(vZ, hlSun)); }
+  float al = clamp((cover - 0.46) / max(fwidth(cover), 0.03) + 0.5, 0.0, 1.0); if (al < 0.12) discard; a.rgb /= max(a.a, 0.02);
+  vec3 m = seen(tN, vec4(0.5, 0.5, 1.0, 1.0)).rgb * 2.0 - 1.0; vec3 n = normalize(vR * m.x * vFlip + vec3(0.0, m.y, 0.0) + vF * m.z);
+  float wood = 1.0 - smoothstep(0.06, 0.17, a.r), tone = a.r + 0.9 * leaf, sky = clamp(a.g * (1.0 + 1.5 * leaf), 0.0, 1.0), thin = a.b, reach = vG.y, nl = dot(n, hlSun);
   // the light falls in shapes, as one would paint it: shade, light, and on the lightest leaves a third tone
   float k = (nl * 0.85 + 0.30) * (0.20 + 1.10 * sky) + 0.55 * (tone - 0.52), k1 = smoothstep(0.20, 0.44, k) * reach, k2 = smoothstep(0.55, 0.88, k) * reach;
   vec3 mid = vC, dark = vC * vec3(0.60, 0.84, 1.10), lite = vC * vec3(1.46, 1.38, 0.82) + vec3(0.016, 0.022, 0.0);
@@ -109,6 +123,9 @@ void main() {
   vec3 c = mix(dark, mid, 0.35 + 0.5 * k1) * amb * (0.75 + 0.5 * tone) + mix(mid, lite, k2) * hlSunC * k1 * (0.62 + 0.62 * k2) * (0.80 + 0.40 * tone);
   // against the sun the thin edges of a crown are lit through
   float back = max(dot(-vZ, hlSun), 0.0); c += lite * vec3(1.15, 1.10, 0.5) * hlSunC * back * back * thin * thin * smoothstep(0.30, 0.85, sky) * reach * 0.55;
+  c += lite * vec3(1.9, 1.5, 0.7) * hlSunC * rim * smoothstep(0.25, 0.80, sky) * reach * (1.0 + 1.6 * leaf) * 4.0;
+  // the sky shines back from every needle and leaf, most in the shade of what stands close by, where no air lies before it
+  c += hlMid * (0.5 + 0.5 * n.y) * (0.55 + 0.45 * sky) * (1.0 + 2.6 * leaf) * (1.0 + 2.5 * uLkMoon) * exp(-distance(vW, cameraPosition) / 140.0) * 0.11;
   c = mix(c, vec3(0.16, 0.105, 0.075) * (amb * 1.2 + hlSunC * 0.30 * reach * sky), wood);
   // (by moonlight, and by the comet's, a leaf has hardly a colour of its own: no crown shines yellow green as it does by day)
   float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.46, 0.98, 0.88) * (0.98 - 0.46 * smoothstep(0.05, 0.42, gr)), 0.84 * uLkMoon);
@@ -116,7 +133,7 @@ void main() {
 }`;
 let QUAD = null;
 // (highest: the tallest tree there may be, the same as the Wood's own)
-export const woodMat = (air, highest = 16) => { const m = new THREE.ShaderMaterial({ defines: { HIGHEST: highest.toFixed(1) }, vertexShader: V, fragmentShader: F, uniforms: { ...air, tA: { value: TREES[0] }, tN: { value: TREES[1] } }, side: THREE.DoubleSide, clipping: true }); m.alphaToCoverage = true; return m; };
+export const woodMat = (air, highest = 16) => { const m = new THREE.ShaderMaterial({ defines: { HIGHEST: highest.toFixed(1) }, vertexShader: V, fragmentShader: F, uniforms: { ...air, tA: { value: TREES[0] }, tN: { value: TREES[1] }, tD: { value: SPRAYS } }, side: THREE.DoubleSide, clipping: true }); m.alphaToCoverage = true; return m; };
 const _c = new THREE.Color();
 export class Wood {
   constructor(tile = 64, highest = 16) { this.tile = tile; this.highest = highest; this.T = new Map(); this.n = 0; }

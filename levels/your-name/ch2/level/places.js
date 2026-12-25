@@ -107,7 +107,7 @@ export const PLACES = [
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
   place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
   // she, in him, carries plates; the elder colleague by the table looks round (trattoria.js: every tap lights a candle, every third the kitchen hands out a plate)
-  place('serve', T.SERVE, [[T.SERVE, ...DINNER]], function* (W) { const H = yield* trattoria(W, T.SERVE, T.LOGS + 2); for (const [o, q] of [[taki({ pose: 'stand' }), H.taki], [person({ who: 'blouseF', pose: 'stand', a: 0xf4ead8, b: 0xc85a6a, hair: 'long' }), H.okudera]]) { o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: q.ry }); } }, { early: 1 }),
+  place('serve', T.SERVE, [[T.SERVE, ...DINNER]], function* (W) { const H = yield* trattoria(W, T.SERVE, T.LOGS + 2); for (const [o, q] of [[taki({ pose: 'stand' }), H.taki], [person({ who: 'blouseF', pose: 'stand', a: 0xf4ead8, b: 0xc85a6a, hair: 'long' }), H.okudera]]) { o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: q.ry }); } }, { early: 1, inward: true }),
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CLIMB + 2, { torii: false }), { early: 1, inward: true }),
   // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js). At 151 the way comes out of the rock's shade, and the sun into the lens
@@ -129,7 +129,7 @@ export const PLACES = [
   place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true }),
   place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
-  place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),
+  place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF - 1.2, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 0.6, inward: true, rush: 12 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...hidden(light.magic)]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
   place('hallway', T.HALLWAY, [[T.HALLWAY, ...hidden(light.magic)]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72, entire: true }), { early: 1, inward: true }),

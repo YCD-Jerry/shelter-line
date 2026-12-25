@@ -16,6 +16,7 @@ import { crowd } from './folk.js';
 import { Skin, WIDE, TALL, BANNER, PLATE, PLAIN, TILE, PANEL, WINDOW, CAFE, SHOP, RIB, PICTURE } from './cityskin.js';
 import { tenants, wall, roof, framed, hanging, machine, pipe, FH, G0 } from './blocks.js';
 import { bicycle } from './kerbside.js';
+import { cafe, back, end } from './lookin.js';
 import { openShop, burger, shine, FRONTS, SIGN, CAPSULES, SHOES, VINTAGE, CHEMIST, BURGERS, CLAWS, FRUIT, FACES } from './shopfronts.js';
 
 const LANE = 10, { floor, round, max, min, abs, sin, cos, hypot } = Math, WHITE = 0xe6e9e4, STEEL = 0xb6beb9, BLACK = 0x23262a, V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
@@ -61,9 +62,9 @@ function lampPost(i, night, m = 0) {
 // ---------------------------------------------------------------- the houses. Each looks toward +z, its middle at 0. e: the side one comes from (-1 on the left of the street, 1 on its right); back comes { k, w, d, H, name }
 // a low one: two floors, and the sun comes over it into the street
 function burgers(e, night) {
-  const k = new Skin(), w = 14, d = 14, r = rng(3), y1 = G0, H = G0 + 6.4, red = 0xc92f28, b = (w - 1) / 4; k.seed = 3; openShop(k.on(0, d / 2), w, r, { sort: BURGERS, from: e, night });
-  k.on(0, d / 2 - 0.35); k.box(0, y1, 0, w, 0.9, 0.75, red, PANEL); for (let i = 0; i < 4; i++) k.pane((i - 1.5) * b, y1 + 0.9, 0, b - 0.14, 3.7, CAFE); for (let i = 0; i <= 4; i++) k.box((i - 2) * b, y1 + 0.9, 0, 0.14, 3.7, 0.3, 0xf4efe4); for (const s of [-1, 1]) k.box(s * (w / 2 - 0.25), y1, 0, 0.5, H - y1, 0.5, 0xf1e6d0, PANEL); k.box(0, y1 + 4.6, 0, w, 1.8, 0.8, red, PANEL); k.box(0, y1 + 4.6, 0, w + 0.04, 0.22, 0.86, 0xffcf3a);
-  blank(k, w, d, H, 0xe9dcc4); k.on(0, 0); roof(k, w, d, H, r, { tank: false }); k.on(0, 0); k.box(0, H, d / 2 - 4.8, 3.4, 1.3, 3.4, red, PANEL, { back: true }); burger(k, 0, H + 1.3, d / 2 - 3.1, 2.5); return { k, w, d, H, name: 'the low house', cloth: true };
+  const k = new Skin(), g = new Skin(), seats = [], w = 14, d = 14, r = rng(3), q = rng(43), y1 = G0, H = G0 + 6.4, red = 0xc92f28, b = (w - 1) / 4, lit = lerp(0.42, 0.92, night), DEEP = 5.4; k.seed = 3; openShop(k.on(0, d / 2), w, r, { sort: BURGERS, from: e, night });
+  k.on(0, d / 2 - 0.35); k.box(0, y1, 0, w, 0.9, 0.75, red, PANEL); Object.assign(g, { c: k.c, s: k.s, o: k.o, x: k.x, z: k.z }); for (let i = 0; i < 4; i++) cafe(k, g, seats, (i - 1.5) * b, b, () => b, { y: y1 + 0.55, top: y1 + 4.65, o: -0.02, deep: -DEEP, lit, r: q }); back(k, 'cafe', 0, y1 + 0.55, -DEEP, w - 0.8, 4.1, 0.72 * lit); for (const s of [-1, 1]) end(k, s * (w / 2 - 0.45), y1 + 0.55, 0, -DEEP, 4.1, -s, lit); for (let i = 0; i <= 4; i++) k.box((i - 2) * b, y1 + 0.9, 0, 0.14, 3.7, 0.3, 0xf4efe4); for (const s of [-1, 1]) k.box(s * (w / 2 - 0.25), y1, 0, 0.5, H - y1, 0.5, 0xf1e6d0, PANEL); k.box(0, y1 + 4.6, 0, w, 1.8, 0.8, red, PANEL); k.box(0, y1 + 4.6, 0, w + 0.04, 0.22, 0.86, 0xffcf3a);
+  blank(k, w, d, H, 0xe9dcc4); k.on(0, 0); roof(k, w, d, H, r, { tank: false }); k.on(0, 0); k.box(0, H, d / 2 - 4.8, 3.4, 1.3, 3.4, red, PANEL, { back: true }); burger(k, 0, H + 1.3, d / 2 - 3.1, 2.5); return { k, g, seats, w, d, H, name: 'the low house', cloth: true };
 }
 const blank = (k, w, d, H, col, skin = TILE, free = G0 + 1) => { for (const [ry, o, l] of [[PI / 2, w / 2, d], [-PI / 2, w / 2, d], [PI, d / 2, w]]) { k.on(ry, o); k.box(0, 0, -0.42, l, H, 0.42, col, skin); pipe(k, l / 2 - 0.9, 0, H); if (ry !== PI) for (let y = free; y < H - 3; y += FH) machine(k, -l * 0.2, y, 0); } };
 // the side wall that whoever comes down the street sees over a lower house or past a gap: one great picture on it

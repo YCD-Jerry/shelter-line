@@ -80,7 +80,7 @@ export function* schoolroof(W, B0, B1, { left = 13, right = 18, hut = 0.62, peop
   const free = (u, v, q) => { const p = at(u, v); return W.gap(p.x, p.z) > q + 2.0; }, hu = len * hut, hv = R - 5.2;
   // ---- the floor, and the house below it down to the yard
   { const P = [[U0, -L], [U1, -L], [U1, R], [U0, R]].map(([u, v]) => at(u, v)), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(p => [p.x, 0, p.z]), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.flatMap(() => [0, 1, 0]), 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
-    const o = mesh(g, groundMat(FLOOR({ th, O: a, a: [U0, U1, L, R], sun: S, court: [len * 0.42, 1] }), { colour: 0xa9a89f, tools: NET, name: 'schoolfloor' + B0 }), 0, 0, 0, false); o.receiveShadow = true; o.name = name + ' floor'; W.add(o); }
+    const o = mesh(g, groundMat(FLOOR({ th, O: a, a: [U0, U1, L, R], sun: S, court: [len * 0.42, 1] }), { colour: 0x7f9088, tools: NET, name: 'schoolfloor' + B0 }), 0, 0, 0, false); o.receiveShadow = true; o.name = name + ' floor'; W.add(o); }
   // ---- wall, posts, rails, netting. (x goes to the LEFT: x = -v)
   const K = new Kit(seed + 3), e = 0.3, side = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), t = Math.atan2(q[0] - p[0], q[1] - p[1]), n = Math.round(l / 6), m = Math.round(l / 4); K.at(p[0], 0, p[1], { ry: t }, () => {
     for (let i = 0; i < n; i++) K.add(slim(0.6, FOOT, l / n - 0.05), C.wall, FLAT, 0, FOOT / 2, (i + 0.5) / n * l, { v: 0.05 }); K.add(slim(0.5, FOOT - 0.05, l), 0x85837a, FLAT, 0, FOOT / 2 - 0.03, l / 2); K.add(box(0.82, 0.13, l + 0.3, 0.03), C.cap, METAL, 0, FOOT + 0.05, l / 2);

@@ -9,7 +9,7 @@ import { shafts } from 'engine/skies.js';
 import { sheet, grass, wave, midline, rng, smooth, lerp, posAt, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
-import { matsu } from 'places/conifers.js';
+import { matsu, farConifer } from 'places/conifers.js';
 import { spot, vale } from 'places/vale.js';
 import { homes, shore, ground, MAP } from 'places/itomori.js';
 import { birds } from 'places/city.js';
@@ -47,7 +47,8 @@ export function* mist(W, B0, B1) {
       for (int k = 0; k < 2; k++) { vec2 e = u * (k == 0 ? vec2(0.074, 0.23) : vec2(0.125, 0.38)) + float(k) * 0.37; e.x += 6.0 * skHash(vec2(floor(e.y), 3.0)); vec2 i = floor(e), f = abs(fract(e) - 0.5); float h = skHash(i); on += step(0.985 - 0.72 * a - 0.17 * b, skHash(i + floor(skT * 3.0 + h * 7.0))) * (1.0 - smoothstep(0.2 + 0.2 * h, 0.5, f.x)) * (1.0 - smoothstep(0.15, 0.5, f.y)); }
       c = mix(c, vec3(1.0, 0.46, 0.62), 0.32 + 0.28 * b) + mix(vec3(1.3, 0.42, 0.78), vec3(1.7, 1.20, 1.15), a) * on + vec3(0.30, 0.17, 0.18) * a; }`;
   W.each(() => { sun.value.set(...(upright() ? TALL : WIDE)); });
-  const V = yield* vale(W, F, { h: H, warm: true, span: [B0, B1], air: { clear: 90, reach: 900, most: 0.66, deep: 40, shade: 0.35 }, wat: { deep: 0x8a6cae, clear: 0.5, ripple: 0.03, haze: [300, 1200, 0.5], uniforms: { gSun: sun }, extra: GLINT } }); V.lake.material.fragmentShader = 'uniform vec3 gSun;\n' + V.lake.material.fragmentShader;
+  const BELOW = [];      // (the valley's own trees are painted for further off: those that stand within ninety metres are planted further down, finer)
+  const V = yield* vale(W, F, { h: H, warm: true, span: [B0, B1], open: (x, z) => off(x, z) < 92 && BELOW.push([x, z]) > 0, air: { clear: 90, reach: 900, most: 0.66, deep: 40, shade: 0.35 }, wat: { deep: 0x8a6cae, clear: 0.5, ripple: 0.03, haze: [300, 1200, 0.5], uniforms: { gSun: sun }, extra: GLINT } }); V.lake.material.fragmentShader = 'uniform vec3 gSun;\n' + V.lake.material.fragmentShader;
   // the lamps of the far shore, of the town below and of the villages up the slopes
   { const V = [], q = rng(5), put = (s, r, y) => { const p = F.rigid(s, r); V.push(p.x, y - F.y0, p.z); }; for (const h of homes()) if (q() < 0.8) put(h.s + (q() - 0.5) * 14, h.r + (q() - 0.5) * 14, h.y + 4); for (let i = 0; i < 260; i++) { const a = -0.1 + q() * 3.2, R = MAP.lake.R + 10 + Math.pow(q(), 1.8) * 90, s = Math.cos(a) * R, r = MAP.lake.r + Math.sin(a) * R; if (shore(s, r) > 4) put(s, r, ground(s, r) + 5); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(1.5, 1.35, 1.25), size: 5, transparent: true, opacity: 0.95, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, map: once('lampdot', () => canvasTex(32, 32, (c) => { const l = c.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, '#fff'); l.addColorStop(0.35, 'rgba(255,255,255,.8)'); l.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = l; c.fillRect(0, 0, 32, 32); })) })); o.name = 'lamps over there'; o.frustumCulled = false; W.add(o); } yield;
@@ -55,7 +56,9 @@ export function* mist(W, B0, B1) {
   // ---- firs in the mist below, dark against the water; over there only their heads
   const fir = [paintedTree('cedar', 1, 13), paintedTree('cedar', 2, 15)], T = [[], []];
   for (let i = 0; i < 900; i++) { const u = -34 + r() * 140, v = -84 + r() * 150, [x, z] = at(u, v), y = H(x, z), k = 0.7 + r() * 0.5; if (y > -7 || wave(x, z, 0.07, 5) < 0.42 || y + 14 * k > -3 - 0.10 * Math.max(0, u) && v < 26) continue; if (T.some(l => l.some(q => Math.hypot(q[0] - x, q[2] - z) < 4.6)) || !W.clear(x, z, { hw: 2.6, H: 12 * k, y })) continue; T[i % 2].push([x, y - 0.4, z, r() * TAU, k]); }
-  for (let i = 0; i < 2; i++) W.many(fir[i], T[i]); yield;
+  for (let i = 0; i < 2; i++) W.many(fir[i], T[i]);
+  // the wood round the foot of the spur: tall cedars, the nearest a frame on the left, none of them higher than the shine on the water
+  { const q = rng(17), kinds = [farConifer('sugi', 0, 26), farConifer('sugi', 1, 26)], S = [[], []]; for (const [X, Z] of BELOW) { const a = q(), t = q() * TAU, [w, v] = uv(X, Z), u = w - 7, [x, z] = at(u, v), y = H(x, z); let k = 0.84 + 0.40 * q(); if (y < DEEP + 1.5) continue; while (k > 0.45 && (y + 26 * k > (v > -20 ? -6 - 0.14 * Math.max(0, u) : 1.5 - 0.17 * Math.max(0, u - 14)) || !W.clear(x, z, { hw: 3.6, H: 26 * k, y }))) k *= 0.86; if (k > 0.45) S[a < 0.5 ? 0 : 1].push([x, y - 0.4, z, t, k]); } kinds.forEach((o, i) => W.many(o, S[i], { shadow: false })); } yield;
   // on the last rise a pine, bent toward the lake, dark before its light: the path leads the eye there
   { const [x, z] = at(41, -10.5); const pine = matsu({ seed: 4, height: 10, kind: 'red', lean: 0.7, wide: 5.4 }); pine.traverse(o => { o.castShadow = false; }); W.add(pine, x, z, { y: H(x, z) - 0.2, ry: 0.4 }); }
   // the maple, and its leaves on the turf round its foot and in the air
