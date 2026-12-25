@@ -3,7 +3,7 @@
 // hair with the red cord, he draws up his tie, a hold further with every tap; then they look at themselves, and don't know what for.
 //   yield* glass(W, b0, b1, { who: 'her' | 'him' })
 import * as THREE from 'three';
-import { Kit, craft, box, tube, lathe, ball, mesh, held, once, canvasTex, tween, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
+import { Kit, craft, box, tube, lathe, ball, mesh, held, once, canvasTex, soften, tween, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { mitsuha, taki, POSES } from 'places/duo.js';
 import { corners, ring, midline, PI } from 'places/land.js';
@@ -57,7 +57,7 @@ const WALL = {
 };
 // what the glass shows behind them: her paper doors full of morning, his narrow room and the window at its end
 const BEHIND = {
-  her: () => canvasTex(1024, 1024, (g, w) => { const l = g.createLinearGradient(0, 0, w, 0); l.addColorStop(0, '#fff2d6'); l.addColorStop(1, '#e9c79c'); g.fillStyle = l; g.fillRect(0, 0, w, w); g.fillStyle = '#7a5238'; g.fillRect(0, 60, w, 26); g.filter = 'blur(2px)'; for (let i = 0; i < 4; i++) { const x = i * 256; g.fillStyle = 'rgba(255,253,240,.95)'; g.fillRect(x + 16, 90, 224, 800); g.fillStyle = '#8d684a'; for (let j = 0; j <= 4; j++) g.fillRect(x + 14 + j * 56, 90, 6, 800); for (let j = 0; j <= 10; j++) g.fillRect(x + 14, 90 + j * 80, 230, 6); g.fillStyle = '#6a4630'; g.fillRect(x, 60, 16, w); } g.filter = 'blur(14px)'; g.fillStyle = 'rgba(120,150,96,.35)'; for (const [x, y, q] of [[150, 300, 90], [240, 420, 70], [700, 260, 110], [880, 380, 80]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } g.filter = 'none'; }),
+  her: () => canvasTex(1024, 1024, (g, w) => { const l = g.createLinearGradient(0, 0, w, 0); l.addColorStop(0, '#fff2d6'); l.addColorStop(1, '#e9c79c'); g.fillStyle = l; g.fillRect(0, 0, w, w); g.fillStyle = '#7a5238'; g.fillRect(0, 60, w, 26); for (let i = 0; i < 4; i++) { const x = i * 256; g.fillStyle = 'rgba(255,253,240,.95)'; g.fillRect(x + 16, 90, 224, 800); g.fillStyle = '#8d684a'; for (let j = 0; j <= 4; j++) g.fillRect(x + 14 + j * 56, 90, 6, 800); for (let j = 0; j <= 10; j++) g.fillRect(x + 14, 90 + j * 80, 230, 6); g.fillStyle = '#6a4630'; g.fillRect(x, 60, 16, w); } soften(g, 2); g.filter = 'blur(14px)'; g.fillStyle = 'rgba(120,150,96,.35)'; for (const [x, y, q] of [[150, 300, 90], [240, 420, 70], [700, 260, 110], [880, 380, 80]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } g.filter = 'none'; }),
   him: () => canvasTex(1024, 1024, (g, w) => { const l = g.createLinearGradient(0, 0, 0, w); l.addColorStop(0, '#7f93a6'); l.addColorStop(1, '#5c6c80'); g.fillStyle = l; g.fillRect(0, 0, w, w); g.filter = 'blur(3px)'; g.fillStyle = '#eef6fb'; g.fillRect(610, 150, 300, 460); g.fillStyle = '#bfe0f4'; g.fillRect(622, 162, 276, 210); g.fillStyle = '#a8bccb'; for (const [x, y, a] of [[630, 330, 50], [684, 280, 60], [750, 350, 44], [800, 300, 56], [860, 340, 40]]) g.fillRect(x, y, a, 610 - y - 10); g.fillStyle = '#5a6a7c'; g.fillRect(754, 150, 12, 460); g.fillRect(610, 372, 300, 10); g.fillStyle = '#8c6a50'; g.fillRect(120, 180, 250, 844); g.fillStyle = '#a37d60'; g.fillRect(140, 200, 210, 824); g.fillStyle = '#d8c070'; g.beginPath(); g.arc(328, 640, 13, 0, 7); g.fill(); g.filter = 'none'; }),
 };
 

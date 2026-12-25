@@ -6,7 +6,9 @@
 //     rail: false      no railway over the far end                seed       another row of houses
 //     w   how far the street follows the way's own bends, in beats (5; 2 where a long straight stretch would run it under the pavement)
 //   yield* stairs(W, b0, b1, { time: 'spring' })  the same street, that ends (at b1) at the foot of the long stairs with the
-//     red rails; roofs: how many metres of low houses stand before them (18, or [left, right]), so whoever looks back from up there sees roofs; returns { up(u, v) }: metres up the hill and to the right, and { foot, HT }
+//     red rails; roofs: how many metres of low houses stand before them (18, or [left, right]), so whoever looks back from up there sees roofs;
+//     park: true: a small park (pocketpark.js) and low houses round it where the way opens on the left, above the drop (ch4/level/slope.js).
+//     It returns { up(u, v) }: metres up the hill and to the right, and { foot, HT }
 //   What every street is made of, `street`, is here too, for a place of your own
 import * as THREE from 'three';
 import { tween, held, mesh, Kit, craft, box, METAL, PAINT as FLAT, tube, rbox } from 'models/core.js';
@@ -25,6 +27,7 @@ import { crowd } from './folk.js';
 import { someone, bow } from './touches.js';
 import { way } from './way.js';
 import { steps } from './steps.js';
+import { pocketPark } from './pocketpark.js';
 
 const DAY = {
   rain: { wet: 0.66, lit: 0.05, road: 0x636c7c, paving: 0xa9a7a6 },
@@ -103,15 +106,18 @@ export function* tokyo(W, B0, B1, { time = 'rain', rail = true, seed = 40, w = 5
   answers(W, B0, B1, time, seen);
 }
 
-export function* stairs(W, B0, B1, { time = 'spring', seed = 160, w = 5, roofs = 18 } = {}) {
+// the corner on the left, where the way opens: the park lies with its back to the drop, `edge` beats before the end; the houses stand round its far end ([left, into, turn]: steps.js)
+const CORNER = { edge: 3.4, right: -37, look: { w: 30, d: 12, hedge: [4, 9] }, lots: [[49.5, -13, 1], [50.5, -23.5, 1], [51.5, -34, 1], [60, -17, 0], [61.5, -28, 1], [62.5, -39, 1], [71, -20, 0], [73, -33, 1]] };
+export function* stairs(W, B0, B1, { time = 'spring', seed = 160, w = 5, roofs = 18, park = false } = {}) {
   const { r, L, seen } = yield* street(W, B0, B1, { seed, w, ...DAY[time], keep: (b, s) => b < B1 - Math.max(3.4, ([].concat(roofs)[s < 0 ? 0 : 1] ?? [].concat(roofs)[0]) / 5.1 - 0.4) * K, hill: 46, city: false }), { every } = clock(B0, B1 - 4.5 * K);
   yield* greenery(W, L, B0, B1, time, seen, true);
   W.add(stripes(every([[2.8], [9]], 0).flatMap(([b]) => crossing(L, b))), 0, 0, { y: 0.02 });
   const [a, b] = poles(W, L, [...every([[-0.6, -10.9], [3, -10.9], [6.8, -10.9], [10.6, -10.9], [14.4, -10.9]], 0), ...every([[1, 10.9], [5, 10.9], [9, 10.9], [13, 10.9]], 0)]); W.add(wires([a, b], { sag: 0.7 })); yield;
   // ---- the stairs at the end, red rails on both sides: the line comes to rest at the foot of them, a step short of the other
-  const E = posAt(B1), up = Math.PI / 4, { HT, at } = yield* steps(W, { x: E.x + 5.2, z: E.z + 5.2, ry: up, roofs }, seen), f = (u, v) => { const q = at(v, u); return [q.x, q.z]; }; yield;
+  const E = posAt(B1), up = Math.PI / 4, { HT, at, inHouse } = yield* steps(W, { x: E.x + 5.2, z: E.z + 5.2, ry: up, roofs, lots: park ? CORNER.lots : [] }, seen), f = (u, v) => { const q = at(v, u); return [q.x, q.z]; }; yield;
   { const e = L.mid(B0 + 6); yield* farwest(W, { x: e.x, z: e.z, a: up - 0.70, d: 470, y: -10, k: 0.5, lit: 0.02, air: 0.8, gain: 1.2, wide: 0.76 }); }      // on the edge of the sky, left of the hill: what one sees from up here in life too
-  const put = (o, b, s, opt = {}) => W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 1.2, reach: 3, y: () => 0.24, maybe: true, ...opt }); every([[2, 11.7], [7.6, -11.7]]).forEach(([b, s], i) => put(makeVendingMachine({ variant: i }), b, s)); every([[4.6, -11.7], [11.6, 11.7]]).forEach(([b, s]) => put(makeBench({ seed: 1 }), b, s)); every([[0.6, 10.9], [6, 10.2], [12, -10.2]]).forEach(([b, s]) => put(makeStreetLamp({}), b, s));
+  if (park) { const m = L.mid(B1 - CORNER.edge), q = L.bank(B1 - CORNER.edge, CORNER.right); yield* pocketPark(W, { x: q.x, z: q.z, ry: Math.atan2(m.dx, m.dz), ...CORNER.look }); }
+  const put = (o, b, s, opt = {}) => { const q = L.bank(b, s); if (inHouse(q.x, q.z)) return; W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 1.2, reach: 3, y: () => 0.24, maybe: true, ...opt }); }; every([[2, 11.7], [7.6, -11.7]]).forEach(([b, s], i) => put(makeVendingMachine({ variant: i }), b, s)); every([[4.6, -11.7], [11.6, 11.7]]).forEach(([b, s]) => put(makeBench({ seed: 1 }), b, s)); every([[0.6, 10.9], [6, 10.2], [12, -10.2]]).forEach(([b, s]) => put(makeStreetLamp({}), b, s));
   every([[8.2, -10.4]]).slice(0, 1).forEach(([at, side]) => { const q = L.bank(at, side), b = makeBench({ seed: 2 }), w = bow(1.1); w.position.set(0.95, 1.05, 0.42); b.add(w); W.group([[b, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry - PI / 2, room: 0.8, reach: 2.5, y: () => 0.24, maybe: true }); });
   const air = answers(W, B0, B1, time, seen); return { up: (u, v = 0) => { const [x, z] = f(u, v); return { x, z }; }, foot: { x: E.x, z: E.z }, HT, air, L, seen };
 }

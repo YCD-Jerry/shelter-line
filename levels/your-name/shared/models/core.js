@@ -230,6 +230,9 @@ export const strips = (wind = [0.06, 0.8], r = 0.8) => once('strips' + wind + r,
 
 // ---------------------------------------------------------------- pictures and light
 export function canvasTex(w, h, draw, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+// Out of focus, all of it once: what draw(g) draws on a sheet of its own, or without it what is on the canvas so far. (A filter
+// that is set while one draws is worked out for the whole canvas at every stroke: a room of 350 strokes, 2048 wide, took six seconds)
+export function soften(g, px, draw = null) { let c = g.canvas; if (draw) { c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; draw(c.getContext('2d')); } g.filter = `blur(${px}px)`; g.drawImage(c, 0, 0); g.filter = 'none'; }
 export const tileTex = (w, h, draw) => { const t = canvasTex(w, h, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 export const glowTex = () => once('glowTex', () => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(0.6, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }));
 // a soft halo round a light. It is the one thing here that is not a MeshStandardMaterial: light is added, not lit

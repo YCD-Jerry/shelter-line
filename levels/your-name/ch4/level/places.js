@@ -16,7 +16,7 @@ import { READING } from './library.js';
 import { album } from './album.js';
 import { TWO } from './two.js';
 import { lightTrees, lens } from './sky.js';
-import { carriage, RIDE, YARD, CROWD } from './carriage.js';
+import { carriage, RIDE, CROWD } from './carriage.js';
 import { slope } from './slope.js';
 import { tie } from './tie.js';
 import { way } from 'places/way.js';
@@ -52,13 +52,13 @@ export const PLACES = [
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...APRIL], [157, ...APRIL], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
-    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169, aside: 164, next: 0, next2: 1, dazzle: 0.02, outside: { place: cutting } }), { look: [160, 167.4], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 169.5); });            // (no mast flies through the picture while the two look at each other)
+    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 166.2, aside: 167.5, swap: 164, next: 0, next2: 1, stop: '千駄ヶ谷', dazzle: 0.02, outside: { place: cutting } }), { look: [159.5, 167.5], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 169.5); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
   // she out of her station, he out of his, in the same minute
   { id: 'hers', from: 176, early: true, keys: [[176, ...light.exit]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
-    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2, roofs: [70, 30] }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
+    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2, roofs: [0, 30], park: true }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across, size: 1.5, up: -0.9, width: 0.055 });
   } },
 ];

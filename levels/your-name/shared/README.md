@@ -80,7 +80,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
   - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
 - 手机的贴图（`engine/smaller.js`）：大于 512×512 的贴图在手机上自动减半，一章省 50 到 170 MB。场景代码不用管；要贴着镜头读的字，给那张贴图写 `texture.userData.whole = true`。自检：网址加 `?whole` 就不减。
-- 加载慢：`tools/load.cjs --url …` 列出从打开到标题页，时间花在哪个文件、哪个函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
+- 加载慢：`tools/load.cjs --url …/ch2/` 列出从打开到标题页每一步的秒数；`--url …/your-name/ --from mid1` 量换幕（从 mid1 换到下一段）；`--net 50` 按 50 Mbps 的网速算，`--top 12` 再列出最花时间的脚本和函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
+- 换幕少等：演这一段的时候，`index.html` 悄悄把下一段的文件先取好（一次两个，最低优先级，快演完就不再开始新的）。要取哪些写在 `files.json` 里，由 `node levels/your-name/tools/files.cjs` 生成。**每次更新页面前重新生成，和页面一起发**（`check.cjs` 查全部十段时会顺手生成）；平时改场景不用管它，也不用提交，免得互相冲突。漏了的文件到时候照旧现取，不会出错。自检：在页面里看 `film.ahead()`。
+- 画贴图时不要先写 `g.filter = 'blur(…)'` 再一笔一笔画：每一笔都会把整幅模糊一遍，350 笔就停六秒。用 `soften(g, 2, (g) => { … })`（`models/core.js`）画完只模糊一次；不写第三个参数，就是把画布上已经有的一起模糊。
+- 搭场景的生成器照常在段落之间写 `yield`；让出去用 `engine/steps.js` 的 `rest()` / `walk()`，不要用 `setTimeout(…, 0)`：浏览器每次至少拖 4 毫秒，几百次就是好几秒。
+- 大贴图切成几条、演的时候一点点送（`engine/stream.js`），开始前只送头 14 拍用得到的。场景代码不用管，只有一条：演的时候不要换上新的贴图。
 - 复制材质（`material.clone()`）会连它自己的着色器一起带走；要另外加东西，复制以后再写 `onBeforeCompile` 和 `customProgramCacheKey`。
 
 ## 地方（`places/`，做好的）
@@ -90,7 +94,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 地方 | 选项 | 说明 |
 |---|---|---|
 | `tokyo.js` `tokyo` | `time: 'rain' \| 'winter' \| 'spring' \| 'night'`，`rail`，`w`（路有长直线时给 2，街道跟得紧） | 大路，两边高楼，电线、信号灯；下雨地会反光，冬天积雪，春天落樱 |
-| `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米 |
+| `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`），左边远远看得见新宿（`farwest.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米。`park: true`：左边路口开阔处一个街角小公园（`pocketpark.js`）和围着它的几栋矮房 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
 | `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
 | `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
@@ -98,9 +102,17 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cafelogs.js` `cafelogs` | `people`，其余参数同 `town` | **糸守的原木咖啡馆**，和上一行是一对：同一张 `PLAN`、同一个机位 `TERRACE`，露台落在画面同一处。它自己把小镇（黄昏）带来，不用再叫 `town`。湖边架起来的半圆木平台、原木片桌子、树墩凳、手写的“カフェ”牌子、旧灯泡；每点一下锯一刀，或者落下一张桌子和它的凳子。配 `light.gold`。交回 `at(x, z)`、`turn`、`saw`（锯木人站哪、朝哪），放自己的人物用。看法：陈列室 `?show=cafelogs` |
 | `realtown.js` `realtown` | `eye`、`up`、`bearing`、`ahead`、`lit`、`on` | **真的东京**：把 `maps/*.js` 里的真楼放到背后，位置、高低都是真的，远处按视线收拢，看起来不变；有名的几栋自动换成 `landmarks.js`。换一个地方看：`maps/plateau.py view`，用法在它的文件头 |
 | `railyard.js` `bed` `rails` `trainsOn` | | 一片真铁轨：碎石、枕木、磨亮的轨面、草；`trainsOn` 是来回的电车，窗和车灯跟着 `glow` 亮。样子看 `shinjuku.js` |
-| `signals.js` `signals` | `time: 'dawn' \| 'day'`，`cross`（0.55） | 新宿西口、警察署后面的路口：一整圈白色弧形横梁挂着红绿灯，后面是西口高楼和都厅双塔。每点一下换一种灯。配 `light.cityDawn` 或 `light.noon`，机位 `shot('signals')`（低、仰头）。还回 `{ at, len, X }` |
-| `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（0.5） | 信浓町天桥：路就是桥面，桥横过画面，桥外大路两排树一直通到高楼，落日或下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right }` |
-| `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`mid`（0.4），`wet`（0.26） | 雨后的两个车站口。千驮谷：高架铁路下的小站、浅色长站名牌、开过的黄带电车、两边的树。新宿南口：一整排绿色闸机、绿色站牌、上面是百货楼；旁边地面断开，十条铁轨从脚下通向尖顶高楼。每点一下开一扇闸门。配 `light.exit`，机位 `shot('front')`。还回 `{ at, len, X, face }` |
+| `signals.js` `signals` | `ride`（1：四周的东西跟着线走，画面不动），`hour` | 新宿西口警察署后面的路口，照真的搭：一整圈白色圆梁挂着红绿灯，抬头看它横过整个画面，后面是实测的西新宿高楼。深夜、日出、正午在同一个画面里过去，夜里路是湿的，早上干。写法 `place('city', B0, ringKeys(B0, 46), (W) => signals(W, B0, B1 + 2, { ride: 1 }))`，机位 `ringView(k, 竖屏)`。每点一下，灯换一种颜色 |
+| `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（铁轨在这一段的几成处，0.5） | 信浓町站前的天桥，照真的搭：路就是桥面，桥栏外四条铁轨和首都高速并排伸向远处，尽头是带钟的尖塔和西新宿，左边是外苑的老树。落日或者下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right, RY }` |
+| `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`hall`（闸机在前方几米），`wet`（0.7），`spring` | 雨刚停的两个车站口，照真实照片搭，四周是实测的真楼。`southexit.js` 新宿南口：一长排浅色站房、绿字站名、宽大的闸机厅、白色天桥，铺地像镜子。`sendagaya.js` 千驮谷：高架公路从头顶扫过，影子里亮着灯的小站房、方钟、黄带电车。每点一下开一扇闸门，脚下溅起水。配 `light.exit`。还回 `{ at, len, RY, X, face }` |
+| `avenue.js` `avenue` | `seed`，`people` | **西新宿的中央通り**，照真的搭（冬末，雪后第二天）：右边一整面玻璃大厅照出街景、行人和天，尽头过一座桥是都厅。配 `AVENUELIGHT`（同一个文件），机位先 `shot('front')` 再 `shot('low')`。`glass.show(东西)` 让它也照进玻璃，`glass.only(东西)` 只在玻璃里看得见。还回 `{ at, put, len, left, right, WALL, KERB, glass, trees }` |
+| `moat.js` `moat` | `right`，`ground`，`lit`，`air` | 四谷的坡顶，从护城河沟里的站台抬头看：棕砖的椭圆教堂、旁边的尖钟塔、白色的大学楼，后面是实测的麹町。接在 `station.js` 后面：`yield* moat(W, lay(B0, B1), { right: 70 })` |
+| `pocketpark.js` `pocketPark` | `x z ry`（靠景的那一边的中点，往哪边进去），`w d`，`name`，`hedge`，`trees` | **街角小公园**：东京每个街区坡边都有的那种。踩实的沙地、秋千（一个座位还在晃）、滑梯、弹簧木马、沙坑、饮水台、立钟、朝着景的长椅、沿栏杆一道修过的树篱。离线五米以上，光跟着那一章走 |
+| `farwest.js` `farwest` | `x z a`（从哪里往哪看），`d`（多远），`y`，`k`（一米多大），`lit on air snow tone`，`wide`，`only`，`feet` | **天边的西新宿**：带钟的尖塔、都厅双塔、蚕茧、三井、裙摆大楼，按从东边看过去的真实角度站着，脚下是真楼。白天、夜里、下雪都行，整套几万个三角形。任何看得见东京天边的画面都用它。用法看 `tokyo.js` 的 `stairs`、`ch1/level/p_roof.js` |
+| `skyline.js` `towers` `Blocks` | `towers(W, [[x, z, 宽, 深, 高, 转角], …], { lit, name, s })` | 三十米外到十公里外的楼，全在一次绘制里：九种外墙，窗洞有深浅，楼顶有机房、水箱、招牌。`s` 是一米多大：近处 1，远处 0.5 到 0.7，窗子才不会太大。`Blocks` 用来一栋一栋自己搭 |
+| `realcity.js` `real`、`real/*.js` | `real(W, 一块, F, { but, keep, paint, high, k, y, lit, on, air })` | **真的街区**：政府实测的每栋楼，位置、高低、外墙颜色都是真的。已经切好五块：西新宿 `west`、中央通り `chuo`、新宿南口 `south`、千驮谷 `sendagaya`、四谷 `yotsuya`。要新的一块，用 `tools/plateau.mjs` 切，见 `real/README.md` |
+| `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱） |
+| 东京的零件 | | `kerbside.js` 细杆红绿灯、路灯、自行车、公交站牌、花岗岩路缘；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
 | `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
@@ -351,6 +363,6 @@ W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours:
 
 ## 用了别人的数据，要写出处
 
-`places/maps/` 里的楼来自国土交通省 PLATEAU 三维城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容：要写出处，并说明加工过。**凡是用了 `realtown.js` 或 `maps/` 的章节，游戏里的“关于”要有这一行：**
+`places/maps/` 和 `places/real/` 里的楼来自国土交通省 PLATEAU 三维城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容：要写出处，并说明加工过。**凡是用了 `realtown.js`、`realcity.js` 的章节，游戏里的“关于”要有这一行：**
 
 > 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成
