@@ -26,6 +26,8 @@ const fan = () => once('cloud fan', () => {
 });
 const MEAN = ['vec3(0.322, 0.731, 0.417)', 'vec3(0.417)'];      // (what the two pictures come to on the whole)
 const SENDS = 'float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }';
+// (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world)
+const NEARER = 'vec3 seaNear(vec3 w) { vec3 v = w - cameraPosition; float d = length(v); return cameraPosition + (d > 400.0 ? v * ((400.0 + 200.0 * (1.0 - exp((400.0 - d) / 200.0))) / d) : v); }';
 const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, seP, cE, seF; uniform vec2 seQ, cF, seV; uniform float seE; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
   // a place over the ground -> where it lies in the pictures, laid down as large as a heap (xy) and four times as large (zw)
   vec4 seaAt(vec2 w) { return vec4(w / seK.y + vec2(skT * 0.0009, 0.0), ASLANT * w / (seK.y * 4.3) + vec2(0.37, 0.61 + skT * 0.0002)); }
@@ -49,8 +51,7 @@ const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec
     q = max(1.0 - l * (1.0 + 0.9 * (textureLod(seA, u.xy * 2.1 + 0.2, 4.0).r - 0.32) + 0.15 * sin(a * 3.0 + 5.0 * q) + 0.05 * sin(a * 7.0 - 9.0 * q + 1.3)), 0.0); return q * q * (3.0 - 2.0 * q); }
   // and out of the bowl: 1 at its edge
   float seaBowl(vec2 p) { vec2 d = p - cE.xy; float c = (d.y * cE.z - d.x * cE.w) / cF.x, e = max(0.0, abs(dot(d, cE.zw)) - cF.y + cF.x) / cF.x; return cF.x < 0.0 ? 1e6 : sqrt(c * c + e * e); }
-  // (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world)
-  vec3 seaNear(vec3 w) { vec3 v = w - cameraPosition; float d = length(v); return cameraPosition + (d > 400.0 ? v * ((400.0 + 200.0 * (1.0 - exp((400.0 - d) / 200.0))) / d) : v); }`;
+  ${NEARER}`;
 // The ground that stands in the cloud: a square of size metres round (x, z); H(x, z): how high it is there. level: how high the cloud stands, only near it is it looked at closely.
 // Where it comes up to the cloud, the cloud thins out on it instead of being cut off. (outside of the square there must be none that high) n: into how many fields the square is cut, a multiple of 8
 export function cloudLand(x, z, size, H, level = 0, n = LOOKCFG.phone ? 112 : 192) {
@@ -129,10 +130,10 @@ export function towers(list, { eye = [0, 0], roof = 1e6, name = 'towers of cloud
   all.forEach((o, i) => { const [u0, v0, u1, v1] = CUTS[o.kind || 0], W = o.tall * LONG[o.kind || 0]; for (let c = 0; c < 4; c++) { const s = c % 2 ? 1 : -1, h = c > 1 ? 1 : 0; p.push(o.x, o.y, o.z); q.push(s * W / 2, h * o.tall, o.flip ? -1 : 1, h); w.push(s * (o.flip ? -1 : 1) > 0 ? u1 : u0, h ? v0 : v1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('tow', new THREE.Float32BufferAttribute(q, 4)); g.setAttribute('cut', new THREE.Float32BufferAttribute(w, 2)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...S, puA: S.skHA, puB: S.skHB, on, puL },
-    vertexShader: `attribute vec4 tow; attribute vec2 cut; uniform vec3 skSunV; uniform float on; varying vec2 vU, vAt; varying vec3 vW, vS; varying float vA;
+    vertexShader: `attribute vec4 tow; attribute vec2 cut; uniform vec3 skSunV; uniform float on; varying vec2 vU, vAt; varying vec3 vW, vS; varying float vA; ${NEARER}
       void main() { vec3 c = (modelMatrix * vec4(position, 1.0)).xyz, f = c - cameraPosition; f.y = 0.0; f = normalize(f); vec3 r = vec3(-f.z, 0.0, f.x); vW = c + r * tow.x + vec3(0.0, tow.y, 0.0); vU = cut; vAt = vec2(sign(tow.x), tow.w); vA = on; r *= tow.z;
         vS = vec3(dot(skSunV, r) * 2.0, skSunV.y + 0.30, dot(skSunV, f) * 0.70);
-        vec3 v = vW - cameraPosition; float d = length(v); gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + (d > 400.0 ? v * ((400.0 + 200.0 * (1.0 - exp((400.0 - d) / 200.0))) / d) : v), 1.0); }`,
+        gl_Position = projectionMatrix * viewMatrix * vec4(seaNear(vW), 1.0); }`,
     fragmentShader: `uniform sampler2D puA, puB; uniform float puL; varying vec2 vU, vAt; varying vec3 vW, vS; varying float vA; ${SKY_GLSL + FALL}
       void main() {
         vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float n = texture2D(skN, vW.xz * 0.0007 + vW.y * 0.0011).r, foot = vAt.y, al = smoothstep(0.10, 0.85, a.r) * smoothstep(0.02, 0.22, foot + 0.18 * (n - 0.5)) * smoothstep(1.0, 0.95, abs(vAt.x)) * (1.0 - smoothstep(${f1(roof - 110)}, ${f1(roof)}, vW.y + 90.0 * (n - 0.5))) * vA; if (al < 0.004) discard;
@@ -331,7 +332,7 @@ export function cloudSea({ high = 9, big = 1, haze = null, gaps = 0, wide = 1, t
         float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.10, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * ${aloft ? '(0.06 + 0.42 * l)' : '(0.10 + 0.80 * l)'} * skAmt.w;
         if (skCo.x * seCo > 0.01) { vec3 m = normalize(vec3(cos(skCh.x), 0.45, sin(skCh.x))); k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * seaFall(m, a, b) * (0.3 + 1.2 * seaFall(vec3(ASLANT * m.xz, m.y).xzy, A, B)); }
         // (where a head turns away from us it is thin: there it goes over softly into what lies behind it, and lets light through)
-        float turn = abs(dot(normalize(vN), v)) / (abs(v.y) + 0.03) + 0.9 * (c.r - 0.32), rim = 1.0 - smoothstep(0.10, 1.00, turn); k += (skLit * 0.12 * l + skSunC * near * 0.45 * skAmt.w) * rim${FOLDS ? ' * (1.0 - wide)' : ''};
+        float turn = abs(dot(normalize(vN), v)) / (abs(v.y) + 0.03) + 0.9 * (c.r - 0.32), rim = 1.0 - smoothstep(0.10, 1.00, turn); k += (skLit * 0.12 * l + skSunC * near * 0.45 * skAmt.w) * rim${FOLDS ? ' * (1.0 - smoothstep(300.0, 1000.0, far))' : ''};
         // a light in it: what is turned towards it takes it from there; from inside it comes out where the cloud is thinnest, in the hollows
         vec3 m = seL - vW; float g = length(m), t; m /= g; ${under ? 'm.y = -m.y;' : ''} if (g < seR * 5.0) { vec3 m0 = m; t = m.y > 0.0 ? seaFall(m, a, b) : seaFall(vec3(m.x, 0.0, m.z), a, b) + m.y * m.y * (0.85 - 0.75 * a.r - 0.35 * A.r); t = max(t, 0.0) * (0.5 + 1.0 * seaFall(vec3(m.x, max(m.y, 0.0), m.z), c, d)); if (hang > 0.0) { ${under ? 'm0.y = -m0.y; ' : ''}vec3 h = vec3(dot(m0, ht), dot(m0, hn), dot(m0, hb)); t = mix(t, h.y > 0.0 ? seaFall(h, a2, b2) : 0.5 * seaFall(vec3(h.x, 0.0, h.z), a2, b2) + h.y * h.y * (0.75 - 0.7 * a2.r), hang) * mix(1.0, 0.30 + 1.25 * smoothstep(0.28, 0.58, (a2.b + b2.r + b2.g + b2.b) * 0.25), hang); } k += seC * max(t, 0.0) * exp(-g / seR); }
         ${towns ? `// the towns under it: their light comes up through what is thin, most of all round the gaps, and warms the walls of those from below
