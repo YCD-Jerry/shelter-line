@@ -6,9 +6,10 @@
 //
 //   cloudSea({ high, ... })   the sea, heads standing in it      puffs(list, { ... })   heaps and torn scraps one by one, also close to the eye
 //   cloudLamp()               a light in the cloud, for both     cloudLand(...)         the ground both thin out on
+//   pour(at, { ... })         the sea runs over: down behind an edge, or up a slope
 //   cloudRush()               for the breath in which one falls or climbs through a cloud: its walls rush past close by, never a plain grey
 import * as THREE from 'three';
-import { once, held } from 'models/core.js';
+import { once, held, lerp } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from './skies.js';
 import { load, picture } from './clouds.js';
 import { LOOKCFG } from './look.js';
@@ -24,11 +25,12 @@ const fan = () => once('cloud fan', () => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e5, -1e5, -1e5), new THREE.Vector3(1e5, 1e5, 1e5)); return g;
 });
 const MEAN = ['vec3(0.322, 0.731, 0.417)', 'vec3(0.417)'];      // (what the two pictures come to on the whole)
+const SENDS = 'float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }';
 const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, seP, cE, seF; uniform vec2 seQ, cF, seV; uniform float seE; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
   // a place over the ground -> where it lies in the pictures, laid down as large as a heap (xy) and four times as large (zw)
   vec4 seaAt(vec2 w) { return vec4(w / seK.y + vec2(skT * 0.0009, 0.0), ASLANT * w / (seK.y * 4.3) + vec2(0.37, 0.61 + skT * 0.0002)); }
   // the part of a light from s that a place sends on: a, b its two pictures; of the sun; and how open it lies to the sky
-  float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }
+  ${SENDS}
   float seaSun(vec3 s, vec3 S, vec3 a, vec3 b, vec3 A, vec3 B) { return max(seaFall(s, a, b) - 0.10, 0.0) * (0.35 + 1.55 * seaFall(S, A, B)); }
   float seaOpen(vec3 a, vec3 b, vec3 A, vec3 B) { return clamp((a.b + b.r + b.g + b.b) * (0.42 + 0.34 * (A.b + B.r + B.g + B.b)) * 0.55, 0.0, 1.4); }
   // how high it stands there, in parts of high; l: how coarsely it is looked at
@@ -73,46 +75,90 @@ const PUFF = /* glsl */`uniform sampler2D puA, puB; uniform vec3 seL, seC; unifo
     vW = c + (r * q.x + u * q.y) * size * 0.5; vU = (vec2(mod(k, 4.0), floor(k / 4.0)) + 0.5 + 0.496 * vec2(q.x * flip, -q.y)) * vec2(0.25, 0.5); r *= flip;
     vS = vec3(dot(skSunV, r) * 1.35, dot(skSunV, u) + 0.22, dot(skSunV, f) * 0.80); vec3 m = seL - vW; vM = vec3(dot(m, r), dot(m, u), dot(m, f)); m = vec3(cos(skCh.x), 0.45, sin(skCh.x)); vC = vec3(dot(m, r), dot(m, u), dot(m, f)); }`, LOOK = /* glsl */`
   ${FALL}
-  uniform float puL, seCo, seGl; uniform vec2 seHz; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
+  uniform float puL, seCo, seGl; uniform vec2 seHz; float puThin = 0.0; vec4 puLook() { vec3 a = texture2D(puA, vU).rgb, b = texture2D(puB, vU).rgb, v = vW - cameraPosition; float far = length(v); v /= far;
     float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.05, skSunV.z))), 0.0), wide = near * near * near;
     // (the thick of a heap that stands before the sun is in its own shade)
     float l = puL * smoothstep(0.05, 0.62, puFall(normalize(vS), a, b)) * (1.0 - 0.50 * wide * smoothstep(0.45, 1.0, a.r) * skAmt.w), edge = 1.0 - smoothstep(0.30, 0.95, a.r); vec3 k = skTone(skSh * mix(0.28 + 1.40 * smoothstep(0.35, 0.95, a.g), 0.34 + 0.70 * a.g, puL), skLit, l) + vec3(1.20, 0.40, 0.10) * seGl * smoothstep(0.50, 1.0, a.b);
      near *= near; near *= near; near *= near; k += skSunC * (near * (0.03 + 0.55 * edge + 0.30 * b.z + 0.40 * l) + 0.30 * wide * edge * b.z) * skAmt.w;
     if (skCo.x * seCo > 0.01) k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * puFall(normalize(vC), a, b);
     float g = length(vM); if (g < seR * 5.0) k += seC * puFall(vM / g, a, b) * exp(-g / seR);
-    k = mix(k, skHor + skSunC * near * 0.12, seHz.y > 0.0 ? smoothstep(seHz.x, seHz.y, far) : 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05, 0.85, a.r) * vA); }`;
+    k = mix(k, skHor + skSunC * near * 0.12, seHz.y > 0.0 ? smoothstep(seHz.x, seHz.y, far) : 0.72 * (1.0 - exp(-far / 1300.0))); return vec4(k, smoothstep(0.05 + 0.90 * puThin, 0.85 + 0.35 * puThin, a.r) * vA); }`;      // (puThin: 0 all of it, 1 none: it dissolves from its edges inward, no ghost of the whole is left)
 export const puffPics = () => { const [a, b] = ['a', 'b'].map((n, i) => { const t = picture(P[2 + i], 'puffs ' + n); t.anisotropy = 1; return { value: t }; }); return { puA: a, puB: b }; };
 // A light in the cloud, to be moved and turned up while it plays: at, colour (as strong as it is), reach (metres). The same one can be given to a sea and to scraps
 export const cloudLamp = () => { const u = { seL: held({ value: new THREE.Vector3(0, -1e6, 0) }), seC: held({ value: new THREE.Color(0, 0, 0) }), seR: held({ value: 100 }) }; return { u, at: u.seL.value, colour: u.seC.value, get reach() { return u.seR.value; }, set reach(v) { u.seR.value = v; } }; };
-// Heaps and scraps one by one. list: { x, y, z, size (metres across), kind: 0..3 a heap, 4..7 torn, turn: radians, flip, a: how dense, 0..1 }
+// Heaps and scraps one by one. list: { x, y, z, size (metres across), kind: 0..3 a heap, 4..7 torn, turn: radians, flip, a: how dense, 0..1, go: [dx, dy, dz], since: 0..1 }
+//   go     one that travels (take a torn one, kind 4..7): it forms where it stands, drifts that far, dissolves there and forms anew. since: how much of its way lay behind it at userData.flow 0; flow counts whole ways (reckon it from the beat)
 //   near   [a, b]: closer than a one is not seen any more, from b on it is whole: so none ever fills the picture, and nobody is left in fog
 //   far    [a, b]: gone from b on.     lamp: cloudLamp()     land: cloudLand(): they thin out on the ground
-//   haze   [from, to] metres: as with the sea they stand in     glow: how much warm light of towns comes up to them from below, 0..1
+//   haze   [from, to] metres: as with the sea they stand in     glow: how much warm light of towns comes up to them from below, 0..1     dim: 0.6 torn ones that lie low, in the shade of the heads round them
 // To be moved while it plays: userData.on, how much of them is there, 0..1; userData.light and userData.comet, how much of the sun (or the moon) and of the comet reaches them (less inside a cloud and under it), 0..1
 const knobs = (o, K) => { for (const k in K) Object.defineProperty(o.userData, k, { get: () => K[k].value, set: (v) => { K[k].value = v; }, enumerable: true }); };
-export function puffs(list, { near = [16, 60], far = null, haze = null, glow = 0, lamp = cloudLamp(), land = null, name = 'scraps of cloud' } = {}) {
-  const p = [], q = [], ix = [], on = held({ value: 1 }), puL = held({ value: 1 }), seCo = held({ value: 1 }), C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4 + i % 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('puff', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += Math.max(0, ...list.map(o => o.size));
-  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on, puL, seCo, seGl: { value: glow }, seHz: { value: new THREE.Vector2(...(haze || [0, 0])) } },
+export function puffs(list, { near = [16, 60], far = null, haze = null, glow = 0, dim = 1, lamp = cloudLamp(), land = null, name = 'scraps of cloud' } = {}) {
+  const p = [], q = [], ix = [], on = held({ value: 1 }), puL = held({ value: 1 }), seCo = held({ value: 1 }), flow = held({ value: 0 }), goes = list.some(o => o.go), way = [], C = list.map(o => new THREE.Vector3(o.x, o.y, o.z)); list.forEach((o, i) => { if (goes) for (let c = 0; c < 4; c++) way.push(...(o.go || [0, 0, 0]), o.go ? o.since || 0 : -9); for (let c = 0; c < 4; c++) { p.push(o.x, o.y, o.z); q.push(c + 4 * (o.kind ?? 4 + i % 4) + (o.flip ? 32 : 0), o.size, o.turn || 0, o.a ?? 1); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('puff', new THREE.Float32BufferAttribute(q, 4)); if (goes) g.setAttribute('goes', new THREE.Float32BufferAttribute(way, 4)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += Math.max(0, ...list.map(o => o.size + (o.go ? Math.hypot(...o.go) : 0)));
+  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), ...puffPics(), ...lamp.u, ...(land || NOLAND()), on, flow, puL, seCo, seGl: { value: glow }, seHz: { value: new THREE.Vector2(...(haze || [0, 0])) } },
     vertexShader: `#include <common>
       #include <clipping_planes_pars_vertex>
-      attribute vec4 puff; uniform vec3 skSunV; uniform vec2 skCh; uniform float on; ${PUFF + FACE}
+      attribute vec4 puff;${goes ? ' attribute vec4 goes;' : ''} uniform vec3 skSunV; uniform vec2 skCh; uniform float on, flow; ${PUFF + FACE}${goes ? ' varying float vThin;' : ''}
       void main() {
-        vec3 c = (modelMatrix * vec4(position, 1.0)).xyz, f = c - cameraPosition; float d = length(f), t = puff.x; f /= max(d, 0.01); vec3 r = normalize(cross(f, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0)), u = cross(r, f); float cs = cos(puff.z), sn = sin(puff.z), flip = t > 31.5 ? -1.0 : 1.0; t = mod(t, 32.0);
+        ${goes ? 'float gone = goes.w < -1.0 ? 0.5 : fract(goes.w + flow); ' : ''}vec3 c = (modelMatrix * vec4(position${goes ? ' + goes.xyz * gone' : ''}, 1.0)).xyz, f = c - cameraPosition; float d = length(f), t = puff.x; f /= max(d, 0.01); vec3 r = normalize(cross(f, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0)), u = cross(r, f); float cs = cos(puff.z), sn = sin(puff.z), flip = t > 31.5 ? -1.0 : 1.0; t = mod(t, 32.0);
         puFace(c, r * cs + u * sn, u * cs - r * sn, f, vec2(mod(t, 2.0) > 0.5 ? 1.0 : -1.0, mod(t, 4.0) > 1.5 ? 1.0 : -1.0), puff.y, floor(t / 4.0), flip);
-        vA = on * puff.w * smoothstep(${f1(near[0])}, ${f1(near[1])}, d)${far ? ` * (1.0 - smoothstep(${f1(far[0])}, ${f1(far[1])}, d))` : ''}; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
+        ${goes ? 'vThin = 1.0 - smoothstep(0.0, 0.34, gone) * (1.0 - smoothstep(0.58, 1.0, gone)); ' : ''}vA = on * puff.w * smoothstep(${f1(near[0])}, ${f1(near[1])}, d)${far ? ` * (1.0 - smoothstep(${f1(far[0])}, ${f1(far[1])}, d))` : ''}; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = vA < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mvPosition;
         #include <clipping_planes_vertex>
       }`,
     fragmentShader: `#include <common>
       #include <clipping_planes_pars_fragment>
-      ${PUFF + SKY_GLSL + LAND + LOOK}
+      ${PUFF + SKY_GLSL + LAND + LOOK}${goes ? ' varying float vThin;' : ''}
       void main() {
         #include <clipping_planes_fragment>
-        vec4 c = puLook(); ${land ? 'c.a *= smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz));' : ''} if (c.a < 0.004) discard; gl_FragColor = c; }` });
+        ${goes ? 'puThin = vThin; ' : ''}vec4 c = puLook(); ${land ? 'c.a *= smoothstep(-0.3, 5.0, vW.y - seaGround(vW.xz));' : ''}${dim < 1 ? ` c.rgb *= ${dim.toFixed(2)};` : ''} if (c.a < 0.004) discard; gl_FragColor = c; }` });
   // (what is far off is drawn first)
-  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; knobs(o, { on, light: puL, comet: seCo });
+  const o = new THREE.Mesh(g, m), D = new Float32Array(list.length), O = list.map((_, i) => i), at = new THREE.Vector3(); let I0 = null, I = null; o.name = name; o.userData.lamp = lamp; knobs(o, { on, light: puL, comet: seCo, ...(goes && { flow }) });
   o.onBeforeRender = (_, __, cam, geo) => { if (!geo.index) return; if (I !== geo.index) { I = geo.index; I0 = I.array.slice(); } at.setFromMatrixPosition(cam.matrixWorld); o.worldToLocal(at); let ok = true; for (let i = 0; i < C.length; i++) D[i] = C[i].distanceToSquared(at); for (let i = 1; i < O.length; i++) if (D[O[i]] > D[O[i - 1]]) { ok = false; break; } if (ok) return; O.sort((a, b) => D[b] - D[a]); O.forEach((a, i) => { for (let k = 0; k < 6; k++) I.array[i * 6 + k] = I0[a * 6 + k]; }); I.needsUpdate = true; };
   o.renderOrder = 4; return o;
+}
+
+// ---------------------------------------------------------------- where the sea runs over
+// A sheet of the same cloud laid over the land: it brims over an edge and runs down behind it as slowly as cloud does, or climbs up a slope.
+//   at(u, v)       -> [x, y, z]: where it lies; u: metres across the way it runs, v: 0 (still in the sea) .. 1 (as far as it can ever come). Lay it a few metres over the ground: its heads need room
+//   u: [from, to, step], rows     how finely it is cut          reach(u)     0..1: how far it comes there when it is all out: tongues, bare ground between them
+//   high           metres: how far its heads stand out          wide     metres: how large the pictures lie on it          near         [a, b]: closer than a one never sees any of it
+// To be moved while it plays: userData.on, 0..1, how far out it is; userData.flow, how many metres it has run (reckon both from the beat); userData.light, userData.comet as above
+export function pour(at, { u: [u0, u1, du = 4], rows = 24, reach = () => 1, high = 4, wide = 90, near = [26, 44], name = 'cloud that runs over' }) {
+  const p = [], F = [], N = [], L = [], ix = [], n = Math.round((u1 - u0) / du), v3 = (q) => new THREE.Vector3(...q), d = new THREE.Vector3(), a = new THREE.Vector3(), e = 0.5 / rows; let hand = 1;
+  for (let i = 0; i <= n; i++) { const u = lerp(u0, u1, i / n), R = reach(u); let run = 0, was = null; for (let j = 0; j <= rows; j++) { const v = j / rows, q = v3(at(u, v)); d.copy(v3(at(u, Math.min(1, v + e)))).sub(v3(at(u, Math.max(0, v - e)))).normalize(); a.copy(v3(at(u + 2, v))).sub(v3(at(u - 2, v))).cross(d).normalize(); if (a.y < 0) { a.negate(); hand = -1; } if (was) run += was.distanceTo(q); was = q; p.push(q.x, q.y, q.z); F.push(u, run, v, R); N.push(a.x, a.y, a.z); L.push(d.x, d.y, d.z); if (i && j) { const k = i * (rows + 1) + j, l = k - rows - 1; ix.push(l - 1, k - 1, l, l, k - 1, k); } } }
+  const g = new THREE.BufferGeometry(); for (const [k, l, m] of [['position', p, 3], ['aF', F, 4], ['aN', N, 3], ['aL', L, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(l, m)); g.setIndex(ix); g.computeBoundingSphere(); g.boundingSphere.radius += high * 2;
+  const [A, B] = ['a', 'b'].map((n, i) => { const t = picture(P[i], 'sea ' + n, { tall: true }); t.anisotropy = LOOKCFG.phone ? 2 : 8; return { value: t }; }), on = held({ value: 1 }), flow = held({ value: 0 }), puL = held({ value: 1 }), seCo = held({ value: 1 });
+  const LAID = `uniform sampler2D seA, seB; uniform float flow, on; varying vec3 vW, vN, vL; varying vec4 vF; vec2 lie(vec4 f) { return vec2(f.x, f.y - flow) / vec2(${f1(wide)}, ${f1(wide * 2.1)}); }`;
+  const m = new THREE.ShaderMaterial({ clipping: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...skyUniforms(), seA: A, seB: B, flow, on, puL, seCo },
+    vertexShader: `#include <common>
+      #include <clipping_planes_pars_vertex>
+      attribute vec4 aF; attribute vec3 aN, aL; ${LAID}
+      // (its heads: high where it brims over, flatter the thinner it runs out)
+      float tall(vec4 f) { vec2 q = lie(f); return ${f1(high)} * (2.1 * (textureLod(seA, q, 3.5).r - 0.32) + 0.9 * (textureLod(seA, q * 3.1 + 0.37, 4.0).r - 0.32)) * mix(1.0, 0.45, f.z); }
+      void main() {
+        vF = aF; vL = aL; float h = tall(aF), x = tall(aF + vec4(2.0, 0.0, 0.0, 0.0)) - h, l = tall(aF + vec4(0.0, 2.0, 0.0, 0.0)) - h; vec3 X = ${f1(hand)} * cross(aL, aN); vN = normalize(aN * 2.0 - X * x - aL * l); vW = (modelMatrix * vec4(position + aN * h, 1.0)).xyz;
+        vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <clipping_planes_vertex>
+      }`,
+    fragmentShader: `#include <common>
+      #include <clipping_planes_pars_fragment>
+      ${SKY_GLSL}${LAID} uniform float puL, seCo; ${SENDS}
+      void main() {
+        #include <clipping_planes_fragment>
+        if (vF.w * on < 0.02) discard; vec3 v = vW - cameraPosition; float far = length(v); v /= far; vec2 q = lie(vF); vec3 a = texture2D(seA, q).rgb, b = texture2D(seB, q).rgb, c = texture2D(seA, q * 4.3 + 0.37).rgb, d = texture2D(seB, q * 4.3 + 0.37).rgb;
+        // how much of it there is: it comes out of the sea, ends in a torn front, and the further it has run the more holes it has
+        float n = 1.35 * (a.r - 0.32) + 0.40 * (c.r - 0.32), left = on * vF.w - vF.z, al = smoothstep(-0.02, 0.30, left + 0.40 * n) * smoothstep(0.02, 0.20, vF.w + 0.25 * n) * smoothstep(0.0, 0.14, vF.z) * mix(1.0, smoothstep(-0.34, 0.26, n + 0.60 * left), smoothstep(0.35, 0.8, vF.z));
+        vec3 N = normalize(vN), F = dot(N, v) > 0.0 ? -N : N, Y = normalize(vL - N * dot(vL, N)), X = ${f1(hand)} * cross(Y, N); float turn = -dot(F, v); al *= smoothstep(0.02, 0.42, turn + 0.9 * (c.r - 0.32)) * smoothstep(${f1(near[0])}, ${f1(near[1])}, far); if (al < 0.01) discard;
+        // the light, as the sheet lies
+        #define FRAME(s) vec3(dot(s, X), max(dot(s, normalize(N + vec3(0.0, 1.2, 0.0))), 0.0), dot(s, Y))
+        vec3 s = normalize(vec3(skSunV.x, max(skSunV.y, 0.0) + 0.10, skSunV.z)), t = FRAME(s); float open = clamp((a.b + b.r + b.g + b.b) * 0.55, 0.0, 1.4) * (0.75 + 0.35 * N.y), l = puL * smoothstep(0.04, 0.74, seaFall(t, a, b) * (0.55 + 1.05 * seaFall(t, c, d)));
+        vec3 k = skTone(skSh * (0.46 + 0.95 * open), skLit, l) * clamp(1.0 + 1.6 * (seaFall(t, c, d) - 0.42), 0.5, 1.45);
+        // (thin, and with the light behind it, it glows)
+        float near = max(dot(v, normalize(vec3(skSunV.x, max(skSunV.y, 0.0) - 0.10, skSunV.z))), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.55 * (1.0 - al)) * skAmt.w;
+        if (skCo.x * seCo > 0.01) { vec3 h = normalize(vec3(cos(skCh.x), 0.45, sin(skCh.x))), g = FRAME(h); k += vec3(0.20, 0.36, 0.66) * skCo.x * seCo * seaFall(g, a, b) * (0.35 + 2.0 * seaFall(g, c, d)); }
+        k = mix(k, skHor + skSunC * near * 0.12, 0.72 * (1.0 - exp(-far / 1300.0))); gl_FragColor = vec4(k, al); }` });
+  const o = new THREE.Mesh(g, m); o.name = name; o.renderOrder = 3; knobs(o, { on, flow, light: puL, comet: seCo }); return o;
 }
 
 // ---------------------------------------------------------------- inside a cloud
