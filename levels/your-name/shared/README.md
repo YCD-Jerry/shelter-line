@@ -348,17 +348,18 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 真的布：24 道褶子会开会合，跟着胯摆，搭在抬起的大腿上，停下来自己垂好。腿不会穿出来，褶子不会换位置。样子看 `bench/?show=rig`。
 
 ```js
-import { fitted, drape } from 'places/pleats.js';
+import { fitted, drape, makeWay } from 'places/pleats.js';
 const FIT = fitted(D, { len: 0.40, col: [0x4c4a66, 0x7a789c] });      // D：这个人的身体尺寸（body.js）；col：[影子里, 亮处]
 const GIRL = { ..., skirt: FIT };                                     // 骨架上的人（rig.js）：写这一行就穿上了，draw 里不要再画裙子
-drape(b, K, FIT);                                                     // 静止画里的人（duo.js 那种）：画身体时叫一下，布按这个姿势垂好
+makeWay(K, FIT); drape(b, K, FIT, { sway: 0.009 });                   // 静止画里的人（duo.js 那种）：先让垂着的手往外让一点，再按这个姿势把布垂好；sway：下摆在风里动几米
 drape(b, K, FIT, { round: [K0, K1, K2, K3], at: 1 });                 // 跑步的几张画：at 是第几张，布是真跑了几圈以后的样子
 ```
 
 - 尺寸：`len` 长短，`flare` 下摆张开多少，`waist`、`hips` 腰和胯的 `[半宽, 半深]`，`thigh` 大腿多粗，`belt` 腰头的颜色，`n` 和 `cloth` 几道褶子、一道用多少布，`lift: [52, 40]` 前面、后面最多飘起多少度。
 - 只有放在骨架上才会一直摆。静止画换得再快，也只是几张画。
 - 裙子里照样画一条深色短裤；上衣下摆收进腰头里。
-- 手压不住布，会陷进去：垂着的手往外放一点就好（人台 `mannequin.js` 的 `down`）。还不能坐着穿，下面没有椅子托着布。
+- 第 1 到 3 章里她的校服裙就是它（`duo.js` 的 `skirt`）。她跑步是四张画轮流换，所以裙摆是一张一张变，不是连续地摆。
+- 手：静止画里，手和前臂会把布压进去，`makeWay` 要在画手臂之前叫。骨架上的人还压不住布，垂着的手往外放一点就好（人台 `mannequin.js` 的 `down`）。还不能坐着穿，下面没有椅子托着布。
 - 花费：两次绘制，约 5500 个三角形；一张画面约 0.7 毫秒，从中间进场约 13 毫秒（没在手机上量过）。
 - **换了身材、尺寸或动作以后自己查：** `node tools/skirt.cjs check --figure places/文件.js:名字`。走、跑、急停、上台阶、转身、大风一共 18 种动作，逐张画面量腿有没有穿出来、褶子有没有乱，约半分钟。`look` 出图。
 

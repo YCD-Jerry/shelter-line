@@ -6,8 +6,10 @@
 //   on a skeleton (rig.js)   FIGURE.skirt = FIT; that is all
 //   in a drawing             drape(b, K, FIT) while the body is drawn with an Ink: it hangs over this pose, quiet
 //                            drape(b, K, FIT, { round: [K0, K1, K2, K3], at: 1 }): as it is at the second of these drawings, in the middle of the run they make
+//                            makeWay(K, FIT) before skirt, sleeves and arms are drawn: hands that hang at the hips move out a little, so that they lie on the cloth and not in it
 //   by itself                const s = new Skirt(FIT); o.add(s.object); s.rest(pose); then for every picture s.step(pose, dt, wind, time); s.show();
-//                            pose: { o, q: where the hips are and how they are turned, legs: [[hip, knee, ankle], [...]] }, poseOf(bones(D, p)) makes one
+//                            pose: { o, q: where the hips are and how they are turned, legs: [[hip, knee, ankle], [...]] }, poseOf(bones(D, p)) makes one;
+//                            with arms: [[elbow, wrist, finger-tips], [...]] these press the cloth in as well (drawings always have them)
 //
 // How the cloth works. One pleat is two flat strips: the broad one that is seen, and a narrow one folded back under it. Only the
 // outer edges are moved, as strings of small weights; how far two of them stand apart says how deep the fold between them lies.
@@ -15,6 +17,7 @@
 // than the pressed pleat is wide, so they never change places and the pleats stay in order.
 import * as THREE from 'three';
 import { SKIN, EDGE } from './ink.js';
+import { CURL } from './body.js';
 
 const TAU = Math.PI * 2, { sqrt, max, min, abs, sin, cos, hypot, floor, exp } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, t) => a + (b - a) * t, S = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = (...a) => new THREE.Quaternion(...a);
@@ -33,11 +36,11 @@ function even(n, a, c) {
 export class Pleats {
   // waist, hip, hem   [height, half width, half depth] in the wearer's own metres, standing straight, feet at 0. waist: the lower edge of the band
   // root   the height the hips turn about      n   pleats      cloth   metres of cloth in one of them
-  // legs   how thick a leg is: [at the hip, above the knee, under it, at the ankle]      seat   [[height, half width, half depth], ...] of the body under the skirt, from below
+  // legs   how thick a leg is: [at the hip, above the knee, under it, at the ankle]      arms   the same: [at the elbow, above the wrist, the hand, its finger-tips]      seat   [[height, half width, half depth], ...] of the body under the skirt, from below
   // bell   how firmly a pleat keeps the slant it was pressed into      stiff   of the folds      air   how much of the wind it takes      skin   the room between leg and cloth
   // lift   how far it may fly up in front and behind, in degrees      flat   no fold stands off the leg deeper than this: the cloth is pressed flat there
-  constructor({ waist, hip, hem, root, n = 24, cloth = 0.086, rows = [0, 0.09, 0.24, 0.40, 0.56, 0.71, 0.86, 1], legs = [0.076, 0.050, 0.050, 0.040], seat = [], air = 1, stiff = 1, bell = 600, skin = 0.008, lift = [52, 40], flat = 0.013 }) {
-    const m = rows.length, N = n * m, row = () => new Float64Array(m), all = (k = 3) => new Float64Array(N * k); Object.assign(this, { n, m, rows, cloth, legs, seat, root, air, stiff, bell, skin, flat, top: waist[0] - root });
+  constructor({ waist, hip, hem, root, n = 24, cloth = 0.086, rows = [0, 0.09, 0.24, 0.40, 0.56, 0.71, 0.86, 1], legs = [0.076, 0.050, 0.050, 0.040], arms = [0.034, 0.026, 0.028, 0.018], seat = [], air = 1, stiff = 1, bell = 600, skin = 0.008, lift = [52, 40], flat = 0.013 }) {
+    const m = rows.length, N = n * m, row = () => new Float64Array(m), all = (k = 3) => new Float64Array(N * k); Object.assign(this, { n, m, rows, cloth, legs, arms, seat, root, air, stiff, bell, skin, flat, top: waist[0] - root });
     // home: at rest; want: that, taken along by the hips; x, was, v: where it is, was, how fast; nor: which way it faces; deep: how far in the fold behind an edge is seen to go; room: what is left for it between cloth and body (it follows slowly: at once, and the two would push each other to and fro)
     this.home = all(); this.want = all(); this.x = all(); this.was = all(); this.v = all(); this.nor = all(); this.deep = all(1); this.room = all(1);
     // down: from one row to the next; gap, shut: between two edges at rest and pressed flat; wide, back: the strip that is seen, the one folded under it
@@ -48,17 +51,17 @@ export class Pleats {
     for (let j = 1; j < m; j++) { let l = 0; for (let i = 0; i < n; i++) l += this.far(this.home, i * m + j, i * m + j - 1); this.down[j] = l / n; }
     // hang: how far below its third row a pleat stays by itself (a share of its length): in front it may be flung up nearly level, at the sides less, behind least
     this.hang = new Float64Array(n); for (let i = 0; i < n; i++) { const x = this.home[(i * m + 1) * 3] / (a1 * a1), z = this.home[(i * m + 1) * 3 + 2] / (c1 * c1); this.hang[i] = cos(mix(lift[1], lift[0], (1 + z / hypot(x, z)) / 2) * Math.PI / 180); }
-    const J = () => new Float64Array(18); this.now = J(); this.before = J(); this.mid = J(); this.o = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.o0 = [0, 0, 0]; this.q0 = [0, 0, 0, 1]; this.o1 = [0, 0, 0]; this.q1 = [0, 0, 0, 1]; this.hung = false;
+    const J = () => new Float64Array(36); this.held = false; this.now = J(); this.before = J(); this.mid = J(); this.o = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.o0 = [0, 0, 0]; this.q0 = [0, 0, 0, 1]; this.o1 = [0, 0, 0]; this.q1 = [0, 0, 0, 1]; this.hung = false;
   }
   far(A, i, k) { i *= 3; k *= 3; return hypot(A[i] - A[k], A[i + 1] - A[k + 1], A[i + 2] - A[k + 2]); }
-  read(pose) { pose.o.toArray(this.o); pose.q.toArray(this.q); pose.legs.forEach((L, k) => L.forEach((p, i) => p.toArray(this.now, (k * 3 + i) * 3))); }
+  read(pose) { pose.o.toArray(this.o); pose.q.toArray(this.q); this.held = !!pose.arms; [...pose.legs, ...(pose.arms || [])].forEach((L, k) => L.forEach((p, i) => p.toArray(this.now, (k * 3 + i) * 3))); }
   // a point of the resting shape, when that is carried to o and turned by q
   lay(i, o, q, out) { const h = this.home, k = i * 3, x = h[k], y = h[k + 1], z = h[k + 2], a = q[0], b = q[1], c = q[2], w = q[3], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); out[k] = o[0] + x + w * tx + b * tz - c * ty; out[k + 1] = o[1] + y + w * ty + c * tx - a * tz; out[k + 2] = o[2] + z + w * tz + a * ty - b * tx; }
   // the bell it was pressed into goes with the hips, but when they tip only half as far: it hangs from them
   bellAt() { const l = hypot(this.q[1], this.q[3]) || 1, turn = Q(0, this.q[1] / l, 0, this.q[3] / l), q = Q(...this.q), half = Q().slerp(q.clone().multiply(turn.clone().invert()), 0.5).multiply(turn), c = V(0, this.top, 0).applyQuaternion(q).add(V(...this.o)).sub(V(0, this.top, 0).applyQuaternion(half)).toArray(), h = half.toArray(); for (let i = 0; i < this.n * this.m; i++) this.lay(i, c, h, this.want); }
-  // hung up anew over legs that hang straight down; then they go to where they are (all at once, they would throw it up), and it is left alone until it is quiet
+  // hung up anew over legs that hang straight down; then they go to where they are (all at once, they would throw it up), the hands come to it from outside, and it is left alone until it is quiet
   rest(pose, { quiet = 60, wind = null, time = 0 } = {}) {
-    this.read(pose); const { now } = this, J = now.slice(), down = V(0, -1, 0).applyQuaternion(Q(...this.q)).toArray(), legs = (t) => { for (const s of [0, 9]) for (const j of [0, 3]) { const a = s + j, d = [0, 1, 2].map(i => J[a + 3 + i] - J[a + i]), l = hypot(...d), e = d.map((v, i) => mix(down[i], v / l, t)), w = l / (hypot(...e) || 1); for (let i = 0; i < 3; i++) now[a + 3 + i] = now[a + i] + e[i] * w; } };
+    this.read(pose); const { now } = this, J = now.slice(), down = V(0, -1, 0).applyQuaternion(Q(...this.q)).toArray(), legs = (t) => { for (const s of [0, 9]) for (const j of [0, 3]) { const a = s + j, d = [0, 1, 2].map(i => J[a + 3 + i] - J[a + i]), l = hypot(...d), e = d.map((v, i) => mix(down[i], v / l, t)), w = l / (hypot(...e) || 1); for (let i = 0; i < 3; i++) now[a + 3 + i] = now[a + i] + e[i] * w; } if (this.held) for (const a of [18, 27]) { const x = J[a + 3] - this.o[0], z = J[a + 5] - this.o[2], w = 0.25 * (1 - t) / hypot(x, z); for (const k of [a, a + 3, a + 6]) { now[k] = J[k] + x * w; now[k + 2] = J[k + 2] + z * w; } } };
     for (let i = 0; i < this.n * this.m; i++) this.lay(i, this.o, this.q, this.x); this.was.set(this.x); this.v.fill(0); this.room.fill(this.skin + 0.006); legs(0); this.keep(); this.hung = true; for (let k = 1; k <= quiet; k++) { legs(S(0, max(10, quiet / 2), k)); this.go(1 / 60, wind, time, { damp: 6, rate: 120 }); } now.set(J); return this; }
   keep() { this.before.set(this.now); for (let i = 0; i < 3; i++) this.o0[i] = this.o[i]; for (let i = 0; i < 4; i++) this.q0[i] = this.q[i]; }
 
@@ -71,7 +74,7 @@ export class Pleats {
   go(dt, wind, time, { damp, rate }) {
     const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), along = 1 - exp(-h * 20), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const { deep, room } = this, more = 1 - exp(-dt * 24), less = 1 - exp(-dt * 6); for (let i = 0; i < room.length; i++) { const d = this.skin + deep[i] - room[i]; room[i] += d * (d > 0 ? more : less); } }
     for (let p = 1; p <= parts; p++) {
-      const t = p / parts; let l = 0; for (let i = 0; i < 3; i++) o[i] = mix(o0[i], o2[i], t); for (let i = 0; i < 4; i++) { q[i] = mix(q0[i], q2[i] * s, t); l += q[i] * q[i]; } l = 1 / sqrt(l); for (let i = 0; i < 4; i++) q[i] *= l; for (let i = 0; i < 18; i++) mid[i] = mix(before[i], now[i], t);
+      const t = p / parts; let l = 0; for (let i = 0; i < 3; i++) o[i] = mix(o0[i], o2[i], t); for (let i = 0; i < 4; i++) { q[i] = mix(q0[i], q2[i] * s, t); l += q[i] * q[i]; } l = 1 / sqrt(l); for (let i = 0; i < 4; i++) q[i] *= l; for (let i = 0; i < mid.length; i++) mid[i] = mix(before[i], now[i], t);
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, k = a * 3; was[k] = x[k]; was[k + 1] = x[k + 1]; was[k + 2] = x[k + 2]; if (j < 2) { this.lay(a, o, q, x); continue; }
         // the air: what comes at the cloth from outside presses it in; behind the body it is stiller
         const nx = nor[k], ny = nor[k + 1], nz = nor[k + 2], g = 0.75 + 0.35 * sin(time * 5.1 + i * 0.9 + j * 0.5) + 0.2 * sin(time * 11.7 + i * 2.3), un = (wx * g - v[k]) * nx + (wy * g - v[k + 1]) * ny + (wz * g - v[k + 2]) * nz, f = clamp(air * un * abs(un) * (un > 0 ? 0.45 : 1), -60, 60) + 1.2 * air * un;
@@ -105,16 +108,17 @@ export class Pleats {
   }
   // out of the body: the seat is a stack of ellipses, a leg two round bars that taper. The fold behind an edge needs its room as well
   out(J, o, q) {
-    const { n, m, x, was, nor, legs: R, skin, seat: T, root } = this, [a, b, c, w] = q, top = T.length ? T[T.length - 1][0] : 0;
+    const { n, m, x, was, nor, skin, seat: T, root } = this, [a, b, c, w] = q, top = T.length ? T[T.length - 1][0] : 0;
     if (T.length) for (let i = 0; i < n; i++) for (let j = 2; j < m; j++) { const k = (i * m + j) * 3, room = this.room[i * m + j], px = x[k] - o[0], py = x[k + 1] - o[1], pz = x[k + 2] - o[2], tx = 2 * (c * py - b * pz), ty = 2 * (a * pz - c * px), tz = 2 * (b * px - a * py), lx = px + w * tx + c * ty - b * tz, ly = py + w * ty + a * tz - c * tx + root, lz = pz + w * tz + b * tx - a * ty;
       if (ly <= T[0][0] || ly >= top) continue; let r = 0; while (T[r + 1][0] < ly) r++; const f = (ly - T[r][0]) / (T[r + 1][0] - T[r][0]), X = lx / (mix(T[r][1], T[r + 1][1], f) + room), Z = lz / (mix(T[r][2], T[r + 1][2], f) + room), rr = X * X + Z * Z; if (rr > 1.09 || rr < 1e-9) continue; const d = sqrt(rr) * (1 - 0.151 * X * X * Z * Z / (rr * rr)); if (d < 1) { const e = 1 / d - 1, gx = lx * e, gz = lz * e, ux = 2 * b * gz, uy = 2 * (c * gx - a * gz), uz = -2 * b * gx; x[k] += gx + w * ux + b * uz - c * uy; x[k + 1] += w * uy + c * ux - a * uz; x[k + 2] += gz + w * uz + a * uy - b * ux; } }
     // A leg meets the cloth between two edges, not only the edges: otherwise it would part them and step through. The nearest
-    // places of bar and cloth are found, and the cloth is pushed off to where it belongs: a thigh is always inside the skirt
-    for (let s = 0; s < 4; s++) { const thigh = !(s & 1), A = ((s >> 1) * 3 + (s & 1)) * 3, Ax = J[A], Ay = J[A + 1], Az = J[A + 2], bx = J[A + 3] - Ax, by = J[A + 4] - Ay, bz = J[A + 5] - Az, bb = bx * bx + by * by + bz * bz, r0 = R[(s & 1) * 2], r1 = R[(s & 1) * 2 + 1], big = max(r0, r1) + skin;
-      for (let i = 0; i < n; i++) for (let j = 2; j < m; j++) { const e = i * m + j, k = e * 3, l = (((i + 1) % n) * m + j) * 3, dx = x[l] - x[k], dy = x[l + 1] - x[k + 1], dz = x[l + 2] - x[k + 2], dd = dx * dx + dy * dy + dz * dz, room = this.room[e], hx = x[k] - Ax, hy = x[k + 1] - Ay, hz = x[k + 2] - Az, mx = hx + dx / 2, my = hy + dy / 2, mz = hz + dz / 2, tm = clamp((mx * bx + my * by + mz * bz) / bb), ex = mx - bx * tm, ey = my - by * tm, ez = mz - bz * tm, reach = big + room + sqrt(dd) / 2; if (ex * ex + ey * ey + ez * ez > reach * reach) continue;
+    // places of bar and cloth are found, and the cloth is pushed off to where it belongs: a thigh is always inside the skirt, a
+    // hand and a forearm always outside. (They come first: a hand presses the cloth onto the leg, not into it)
+    for (let t = this.held ? 0 : 4; t < 8; t++) { const s = (t + 4) % 8, arm = s > 3, side = arm ? -1 : s & 1 ? 0 : 1, R = arm ? this.arms : this.legs, A = ((s >> 1) * 3 + (s & 1)) * 3, Ax = J[A], Ay = J[A + 1], Az = J[A + 2], bx = J[A + 3] - Ax, by = J[A + 4] - Ay, bz = J[A + 5] - Az, bb = bx * bx + by * by + bz * bz, r0 = R[(s & 1) * 2], r1 = R[(s & 1) * 2 + 1], big = max(r0, r1) + skin;
+      for (let i = 0; i < n; i++) for (let j = 2; j < m; j++) { const e = i * m + j, k = e * 3, l = (((i + 1) % n) * m + j) * 3, dx = x[l] - x[k], dy = x[l + 1] - x[k + 1], dz = x[l + 2] - x[k + 2], dd = dx * dx + dy * dy + dz * dz, room = arm ? 0.003 : this.room[e], hx = x[k] - Ax, hy = x[k + 1] - Ay, hz = x[k + 2] - Az, mx = hx + dx / 2, my = hy + dy / 2, mz = hz + dz / 2, tm = clamp((mx * bx + my * by + mz * bz) / bb), ex = mx - bx * tm, ey = my - by * tm, ez = mz - bz * tm, reach = big + room + sqrt(dd) / 2; if (ex * ex + ey * ey + ez * ez > reach * reach) continue;
         const f = bx * hx + by * hy + bz * hz, g = dx * hx + dy * hy + dz * hz, y = dx * bx + dy * by + dz * bz, den = dd * bb - y * y; let u = den > 1e-12 ? clamp((y * f - g * bb) / den) : 0.5, t = (y * u + f) / bb; if (t < 0 || t > 1) { t = clamp(t); u = clamp((y * t - g) / (dd || 1e-12)); }
         let cx = hx + dx * u - bx * t, cy = hy + dy * u - by * t, cz = hz + dz * u - bz * t; const r = mix(r0, r1, t) + room, d = sqrt(cx * cx + cy * cy + cz * cz); let away = d;
-        if (thigh) { const nx = mix(nor[k], nor[l], u), ny = mix(nor[k + 1], nor[l + 1], u), nz = mix(nor[k + 2], nor[l + 2], u), v = cx * nx + cy * ny + cz * nz, low = 0.35 * r; if (d >= r) continue; if (v < low) { const px = cx, py = cy, pz = cz; cx += nx * (low - v); cy += ny * (low - v); cz += nz * (low - v); const q = 1 / (sqrt(cx * cx + cy * cy + cz * cz) || 1e-9); cx *= q; cy *= q; cz *= q; away = px * cx + py * cy + pz * cz; } else { cx /= d; cy /= d; cz /= d; } } else { if (d >= r || d < 1e-6) continue; cx /= d; cy /= d; cz /= d; }
+        if (side) { const nx = side * mix(nor[k], nor[l], u), ny = side * mix(nor[k + 1], nor[l + 1], u), nz = side * mix(nor[k + 2], nor[l + 2], u), v = cx * nx + cy * ny + cz * nz, low = 0.35 * r; if (d >= r) continue; if (v < low) { const px = cx, py = cy, pz = cz; cx += nx * (low - v); cy += ny * (low - v); cz += nz * (low - v); const q = 1 / (sqrt(cx * cx + cy * cy + cz * cz) || 1e-9); cx *= q; cy *= q; cz *= q; away = px * cx + py * cy + pz * cz; } else { cx /= d; cy /= d; cz /= d; } } else { if (d >= r || d < 1e-6) continue; cx /= d; cy /= d; cz /= d; }
         const p = (r - away) / ((1 - u) * (1 - u) + u * u), pa = p * (1 - u), pb = p * u; x[k] += cx * pa; x[k + 1] += cy * pa; x[k + 2] += cz * pa; x[l] += cx * pb; x[l + 1] += cy * pb; x[l + 2] += cz * pb;
         // (and it does not slide freely over the leg)
         const ra = 0.10 * (1 - u), rb = 0.10 * u; for (let q = 0; q < 3; q++) { x[k + q] -= (x[k + q] - was[k + q]) * ra; x[l + q] -= (x[l + q] - was[l + q]) * rb; } } }
@@ -192,24 +196,35 @@ export class Skirt {
 // ---- into a drawing: the cloth is let down over the pose, or run through a round of them until it swings with it, and drawn as it is then
 const SWUNG = new WeakMap(), limbs = (P) => P.legs.flatMap(([h, k, a]) => [h, k.clone().sub(h), a.clone().sub(k)]);
 // a round of poses as one movement: t from 0 (the first) to their number
-function between(poses, t) { const n = poses.length, i = floor(t), w = curve(t - i), P = [-1, 0, 1, 2].map(d => poses[((i + d) % n + n) % n]), L = P.map(limbs), sum = (f) => P.reduce((v, _, k) => v.addScaledVector(f(k), w[k]), V()), J = L[0].map((_, j) => { const v = sum(k => L[k][j]); return j % 3 ? v.setLength(L[1][j].length()) : v; }); return { o: sum(k => P[k].o), q: P[1].q.clone().slerp(P[2].q, t - i), legs: [0, 3].map(j => [J[j], J[j].clone().add(J[j + 1]), J[j].clone().add(J[j + 1]).add(J[j + 2])]) }; }
+function between(poses, t) { const n = poses.length, i = floor(t), w = curve(t - i), P = [-1, 0, 1, 2].map(d => poses[((i + d) % n + n) % n]), L = P.map(limbs), sum = (f) => P.reduce((v, _, k) => v.addScaledVector(f(k), w[k]), V()), J = L[0].map((_, j) => { const v = sum(k => L[k][j]); return j % 3 ? v.setLength(L[1][j].length()) : v; }); return { o: sum(k => P[k].o), q: P[1].q.clone().slerp(P[2].q, t - i), arms: P[1].arms.map((a, j) => a.map((_, e) => sum(k => P[k].arms[j][e]))), legs: [0, 3].map(j => [J[j], J[j].clone().add(J[j + 1]), J[j].clone().add(J[j + 1]).add(J[j + 2])]) }; }
 // round: the poses (bones() of body.js), at: which of them this drawing is, secs: how long one round takes, speed: metres a second against the air
-export function drape(b, K, fit, { round = null, at = 0, secs = 0.68, speed = 2.6, wind = K.wind } = {}) {
+// sway: metres the hem of the finished drawing still moves in the wind (the rest of it less, and each part a little after the one before it)
+export function drape(b, K, fit, { round = null, at = 0, secs = 0.68, speed = 2.6, wind = K.wind, sway = 0 } = {}) {
   const p = new Pleats(fit), air = V(wind.x * 40, 0, wind.z * 40 - (round ? speed : 0));
-  if (!round) p.rest(poseOf(K), { wind: air });
-  else { let all = SWUNG.get(round); if (!all) { const poses = round.map(poseOf), n = poses.length, N = Math.round(secs * 60); all = []; p.rest(poses[0], { quiet: 20, wind: air }); for (let i = 1; i <= N * 4; i++) { p.step(between(poses, i / N * n), 1 / 60, air, i / 60); const k = i / N * n - 3 * n, j = Math.round(k); if (j > 0 && abs(k - j) <= n / N * 0.501) all[j % n] = p.x.slice(); } SWUNG.set(round, all); } const q = poseOf(K); q.o.toArray(p.o); q.q.toArray(p.q); p.x.set(all[at]); }
-  const S_ = new Sheet(p, { ...fit, down: fit.down || 11 }).write(), { C, L, ink } = painted(S_, fit), base = b.P.length / 3, { cloth, count, lines, count2, tri } = S_, none = [0, 0, 0], O = new Float32Array(count * 3);
+  if (!round) p.rest(poseOf(K, true), { wind: air });
+  else { let all = SWUNG.get(round); if (!all) { const poses = round.map(q => poseOf(q, true)), n = poses.length, N = Math.round(secs * 60); all = []; p.rest(poses[0], { quiet: 20, wind: air }); for (let i = 1; i <= N * 4; i++) { p.step(between(poses, i / N * n), 1 / 60, air, i / 60); const k = i / N * n - 3 * n, j = Math.round(k); if (j > 0 && abs(k - j) <= n / N * 0.501) all[j % n] = p.x.slice(); } SWUNG.set(round, all); } const q = poseOf(K); q.o.toArray(p.o); q.q.toArray(p.q); p.x.set(all[at]); }
+  const S_ = new Sheet(p, { ...fit, down: fit.down || 11 }).write(), { C, L, ink } = painted(S_, fit), base = b.P.length / 3, { cloth, count, lines, count2, tri } = S_, none = [0, 0, 0], O = new Float32Array(count * 3), high = p.o[1] + p.top, long = fit.waist[0] - fit.hem[0];
   // the outline of the visible strips and of the band grows from the cloth itself; the lines along folds and hem are strips of their own, as broad as the picture wants them
   for (let i = 0; i < cloth; i++) { const k = i % ACROSS; if (k > 1 && k < 5) for (let q = 0; q < 3; q++) O[i * 3 + q] = S_.nor2[(floor(i / ACROSS) * LINES + k - 2) * 3 + q]; } for (let i = cloth * 3; i < count * 3; i++) O[i] = S_.nor2[(count2 - count) * 3 + i];
-  const put = (P, N, k, c, l, o, e) => { b.P.push(P[k], P[k + 1], P[k + 2]); b.N.push(N[k], N[k + 1], N[k + 2]); b.C.push(...c); b.L.push(...l); b.O.push(...o); b.E.push(e.r, e.g, e.b); b.W.push(0, 0); if (b.X) b.X.push(0, 0, 0); if (b.belongs) b.belongs.push(b.onto); };
+  const put = (P, N, k, c, l, o, e) => { b.P.push(P[k], P[k + 1], P[k + 2]); b.N.push(N[k], N[k + 1], N[k + 2]); b.C.push(...c); b.L.push(...l); b.O.push(...o); b.E.push(e.r, e.g, e.b); if (sway) { const v = clamp((high - P[k + 1]) / long); b.W.push(sway * v * v, 0.7 * cos(Math.atan2(P[k + 2] - p.o[2], P[k] - p.o[0]) - 0.7) - 1.3 * v); } else b.W.push(0, 0); if (b.X) b.X.push(0, 0, 0); if (b.belongs) b.belongs.push(b.onto); };
   for (let i = 0; i < count; i++) put(S_.pos, S_.nor, i * 3, C.subarray(i * 3, i * 3 + 3), L.subarray(i * 3, i * 3 + 3), O.subarray(i * 3, i * 3 + 3), ink);
   for (let i = 0; i < tri.length; i += 3) { const k = tri[i] % ACROSS, hidden = tri[i] < cloth && (k < 2 || k > 4); (hidden ? b.J : b.I).push(base + tri[i], base + tri[i + 1], base + tri[i + 2]); }
   const id = new Map(), own = (i) => { if (!id.has(i)) { id.set(i, b.P.length / 3); put(S_.pos2, S_.nor2, i * 3, none, none, S_.nor2.subarray(i * 3, i * 3 + 3), ink); } return id.get(i); }; for (let i = 0; i < S_.ink.length; i += 3) { const T = S_.ink.slice(i, i + 3); if (T[0] >= lines ? T[0] < lines + p.n * 6 : T[0] % LINES > 2) b.I.push(...T.map(own)); }
   return p;
 }
 
-// out of a body in a pose (bones() of body.js)
-export const poseOf = (K) => ({ o: V(0, K.D.pel, 0).applyMatrix4(K.pel), q: Q().setFromRotationMatrix(new THREE.Matrix4().extractRotation(K.pel)), legs: [K.legL, K.legR].map(l => [l.hip.clone(), l.kn.clone(), l.an.clone()]) });
+// out of a body in a pose (bones() of body.js). arms: with what lies on the cloth and presses it in, [elbow, wrist, finger-tips] (a hand is flat: its bar lies a little to the back of it)
+const armOf = (K, a) => { const [c0, c1] = CURL[a.k] || CURL.soft, c = c0 + c1 / 2, z = K.D.hand; return [a.el.clone(), a.wr.clone().addScaledVector(a.n, -0.008), a.wr.clone().addScaledVector(a.h, (0.080 + 0.055 * cos(c)) * z).addScaledVector(a.n, 0.05 * sin(c) * z - 0.008)]; };
+export const poseOf = (K, arms = false) => ({ o: V(0, K.D.pel, 0).applyMatrix4(K.pel), q: Q().setFromRotationMatrix(new THREE.Matrix4().extractRotation(K.pel)), legs: [K.legL, K.legR].map(l => [l.hip.clone(), l.kn.clone(), l.an.clone()]), arms: arms ? [armOf(K, K.armL), armOf(K, K.armR)] : null });
+// arms that hang against the hips or the thighs move out until the cloth has room under them. To be called before skirt and arms are drawn
+export function makeWay(K, { seat: T, legs: R, arms: A = [0.034, 0.026, 0.028, 0.018] }, room = 0.022) {
+  const back = K.pel.clone().invert(), o = V(0, K.D.pel, 0).applyMatrix4(K.pel), last = T.length - 1;
+  const hips = (p) => { const q = p.clone().applyMatrix4(back); if (q.y < T[0][0] || q.y > T[last][0]) return 1; let r = 0; while (T[r + 1][0] < q.y) r++; const f = (q.y - T[r][0]) / (T[r + 1][0] - T[r][0]), k = hypot(q.x / mix(T[r][1], T[r + 1][1], f), q.z / mix(T[r][2], T[r + 1][2], f)); return (1 - 1 / k) * hypot(q.x, q.z); };
+  const thigh = (p, l) => { const d = l.kn.clone().sub(l.hip), t = clamp(p.clone().sub(l.hip).dot(d) / d.lengthSq()); return p.distanceTo(l.hip.clone().addScaledVector(d, t)) - mix(R[0], R[1], t); };
+  for (const a of [K.armL, K.armR]) for (let i = 0; i < 24; i++) {
+    const [e, w, h] = armOf(K, a), at = [[e.clone().lerp(w, 0.5), (A[0] + A[1]) / 2], [w, A[2]], [w.clone().lerp(h, 0.5), (A[2] + A[3]) / 2], [h, A[3]]], short = max(...at.map(([p, r]) => room + r - min(hips(p), thigh(p, K.legL), thigh(p, K.legR)))); if (short <= 0.0005) break;
+    const out = V(a.wr.x - o.x, 0, a.wr.z - o.z).normalize().multiplyScalar(min(short, 0.006)); a.wr.add(out); a.el.addScaledVector(out, 0.4); a.u.copy(a.el).sub(a.sh).normalize(); a.f.copy(a.wr).sub(a.el).normalize(); }
+}
 // measures for a body of body.js (MEASURES): len: how long it is below the band, flare: how much wider than the hips its hem is,
 // waist, hips: [half width, half depth] of the body there, thigh: how thick its leg is (all of them bare, the skirt keeps its own distance)
 export function fitted(D, { len = 0.40, flare = 0.085, band = 0.030, waist = [0.112, 0.088], hips = [0.146, 0.118], thigh = D.leg, ...o } = {}) {
