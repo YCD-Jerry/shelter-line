@@ -14,7 +14,7 @@ export const LEVEL = {
     { from: 211, to: 224, gone: 400, stop: 0.4, pts: ({ way }) => { const p = way(211, 224), e = p[p.length - 1], K = 0.38, S = 2.3; return p.map(q => ({ beat: q.beat, x: e.x + S - K * (q.z - e.z), z: e.z - S + K * (q.x - e.x) })); } },      // the last street, from the other end: he comes along the foot of the hill, her steps turned a quarter round and shorter; the two last ones run together at the foot of the stairs
   ],
   close: [      // the stairs, after the last tap: they pass each other; then her face, and he up there behind her; and a little nearer
-    { b: 228, ease: 5.5, from: 224, wide: { p: [-5.4, 3.4, 4.2], t: [2.7, 4.7, 13.6], fov: 44 }, tall: { p: [-3.4, 4.2, -1.5], t: [2.4, 5.4, 13.4], fov: 56 } },
+    { b: 228, ease: 5.5, from: 224, wide: { p: [-5.4, 3.4, 4.2], t: [2.7, 4.7, 13.6], fov: 44 }, tall: { p: [-3.4, 4.3, -3.2], t: [2.0, 5.4, 13.4], fov: 63 } },
     { b: 233.5, ease: 4.2, from: 224, wide: { p: [2.7, 3.1, 2.8], t: [1.0, 4.9, 15.0], fov: 46 }, tall: { p: [2.9, 3.4, -1.2], t: [2.0, 5.3, 15.0], fov: 62 } },
     { b: 241, ease: 6, from: 224, wide: { p: [3.0, 3.1, 3.4], t: [1.3, 4.9, 15.0], fov: 44 }, tall: { p: [3.1, 3.3, -0.3], t: [2.1, 5.1, 15.0], fov: 60 } }],
   hero: { wide: { p: [-9.5, 7.2, -10.6], t: [9, 3.4, 0.9], fov: 42 }, tall: { p: [-9.5, 9.5, -10.2], t: [9, 3.6, 0.9], fov: 60 } },      // along his desk, the lamp, and him at the far end; the head of the line close by
