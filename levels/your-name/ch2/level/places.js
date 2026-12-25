@@ -99,7 +99,7 @@ export const PLACES = [
   // the refrain: a day by her lake, a day in his city, and again, quicker and quicker, till evening comes to both
   place('lake1', T.LAKE1, [[T.LAKE1, ...light.morning]], (W) => town(W, T.LAKE1, T.CITY1 + 2, { time: 'morning', seed: HILL, meadow: true }), { early: 1, inward: true }),
   place('city1', T.CITY1, [[T.CITY1, ...light.yard]], (W) => shinjuku(W, T.CITY1, T.LAKE2 + 2, { time: 'day', gate: 0.95 }), { early: 1, soil: true }),
-  place('lake2', T.LAKE2, [[T.LAKE2, ...light.valley]], (W) => town(W, T.LAKE2, T.CITY2 + 2, { time: 'dusk', seed: HILL, meadow: true, where: -66 }), { early: 1, soil: true }),
+  place('lake2', T.LAKE2, [[T.LAKE2, ...light.valley]], (W) => town(W, T.LAKE2, T.CITY2 + 2, { time: 'dusk', seed: HILL, meadow: true, where: -66 }), { early: 1, inward: true }),
   place('city2', T.CITY2, [[T.CITY2, ...light.cityDusk]], (W) => shinjuku(W, T.CITY2, T.GYM + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
   // ---- each in the other's life. He plays ball in her gymnasium, and the girls look round
   place('gym', T.GYM, [[T.GYM, ...GYM]], (W) => gym(W, T.GYM, T.SERVE + 2, { until: T.SERVE - 1.6 }), { early: 1 }),
@@ -114,7 +114,7 @@ export const PLACES = [
   place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, inward: true, seam: 0 }),
   place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
-  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1, inward: true }),
+  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 0.6, soil: true, gone: 0.6 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL, where: -131 }), { early: 1, inward: true }),
@@ -123,18 +123,18 @@ export const PLACES = [
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
   place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
-  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, soil: true }),
-  place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, inward: true }),
+  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true }),
+  place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),
-  place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 1, soil: true }),
+  place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 0.6, inward: true, rush: 12 }),
   place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
-  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1, soil: true }),
+  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1, inward: true }),
   place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1, soil: true }),
   // (past the steps of her own house: somebody has lit the lamp)
-  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
+  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, inward: true }),
   place('nightt', T.NIGHTT, [[T.NIGHTT, ...KEYAKILIGHT]], (W) => keyakizaka(W, T.NIGHTT, T.NIGHTI + 2), { early: 1, soil: true }),
-  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, soil: true }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, inward: true }),
   place('latet', T.LATET, [[T.LATET, ...SOUTHLIGHT]], (W) => exit(W, T.LATET, T.SKY + 2, { place: 'south', time: 'night', hall: 60 }), { early: 1, soil: true, light: [0.55, 1] }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
