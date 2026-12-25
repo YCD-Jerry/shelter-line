@@ -11,7 +11,7 @@ import { T } from './level.js';
 export const RY = Math.PI / 4, IN = posAt(T.FIRST), AT = { x: IN.x + 14.21, z: IN.z + 10.69 }, HERS = hers(RY);
 export function* hersRoom(W, b0, b1) {
   const H = yield* herroom(W, { ...AT, ry: RY, seen: [b0, b1], bed: [-12.2, -26.5, -Math.PI / 2] }), C = corners(b0, b1);      // (her bed lies along the left wall: across the room its cover hid the way for four beats)
-  way(W, b0 - 0.5, b1 + 0.2, { kind: 'sash', glow: 0.10 });
+  way(W, b0 - 1.2, b1 + 0.2, { kind: 'sash', glow: 0.10 });
   C.forEach((q, i) => W.onTap(q.beat, () => { if (!i) H.open(); H.pull(i % 3 ? 0.3 : 0.7); }));
   // three quick taps: the telephone by the pillow rings and rings
   C.slice(5, 8).forEach((q) => W.onTap(q.beat, H.ring));

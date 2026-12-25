@@ -70,6 +70,7 @@ import { secAt, START, END } from '../engine/path.js';
 import { lanes, where, phase, shortest } from './folklanes.js';
 import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry, alone } from './folkpairs.js';
 import { lookUp, films } from './folkup.js';
+import { close } from './folkclose.js';
 import { sight } from './folkroad.js';
 
 const { PI, sin, cos, abs, max, min, floor, ceil, hypot, sqrt } = Math, TAU = PI * 2;
@@ -211,10 +212,13 @@ function start(S) {
   // Nor does anybody stand between the player and the corner he comes to next: whoever would hide one for 0.3 of the last 1.3 seconds before its tap is not there
   const { blinds } = sight(S.W), L = S.W.places; for (const C of S.crowds) { if (C.aboard) continue; const o = C.all[0].position, i = C.all[0].userData.place, from = (L[i]?.from ?? START) - 0.5, to = L[i + 1]?.from ?? END, spot = (p) => (b) => { if (C.when && !C.when.some(([a, z]) => b > a && b < z)) return null; if (p.go) where(p, clockAt(S.W, b), at); else { at.x = p.x; at.y = 0; at.z = p.z; } return { x: at.x + o.x, y: p.y + at.y + o.y, z: at.z + o.z, tall: p.tall }; };
     for (const p of C.P) if (!p.gone && !p.rides && blinds(spot(p), from, to, 18) > 0.3) leave(C, p); }
+  // And of two who would reach into one another, if only with a hand or a bag, one is not there: first whoever does it with most of the others, and rather one who is out by himself
+  for (let L = close(S, moved); (L = L.filter(([p, q]) => !p.gone && !q.gone)).length;) { const n = new Map(); for (const [a, b] of L) for (const p of [a, b]) n.set(p, (n.get(p) ?? 0.3 - 0.3 * circle(p.crowd, p).length) + 1); const [p] = [...n].reduce((a, b) => (b[1] > a[1] ? b : a)); leave(p.crowd, p); }
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet, G.film]) if (q) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // he is not there after all, nor are those who are with him
-function leave(C, p) { for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
+const circle = (C, p) => C.P.filter(q => q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with));
+function leave(C, p) { for (const q of circle(C, p)) q.gone = true; }
 // one who has no way to go stands about, with what he has in his hands
 function stay(p) { if (p.bears) { [p.move, p.bears.move] = carry(p.who, p.bears.who, { ...p.carries, still: true }); p.go = 0; p.way = undefined; return; } p.by = p.per = 0; const k = kind(p.who), has = (n) => p.kits.includes(KIT[n]), L = STAY.stand[k].filter(m => m !== 'bag' && !(has('shoulder') && /ockets$|^back$/.test(m))); p.go = 0; p.way = undefined; p.move = k === 'waiter' ? 'trayStill' : has('brief') ? 'bag' : has('phone') && !p.late ? 'phone' : L[floor(p.ph * 97) % L.length]; p.gaze = GAZE[p.move] || 0; p.look = LOOKS[p.move] ?? 0.75; }
 // two who can't stay together after all: each goes, or stands, by himself. (Who was not on the list, but only there for the other, is gone; so is a child)

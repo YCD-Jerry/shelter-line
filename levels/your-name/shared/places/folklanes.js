@@ -113,16 +113,16 @@ const round = (p) => 2 * (long(p) + Math.PI * LANE.R);
 export const phase = (p, x, z) => { const L = long(p), all = round(p), k = (L / 2 - middle(p, x, z) * p.go) / all; p.ph = (k - floor(k) + p.lap) * all / 97; };
 // (who comes to a stop, folkup.js: he slows down for D seconds from T on)
 export const halted = ({ T, D }, t) => { const u = min(1, (t - T) / D); return u <= 0 ? t : T + D * (u - u * u / 2); };
-// Where the camera is while a place is there, twice a beat, on a wide screen and on an upright phone: [{ t: the second, d: until the next, eyes: [two of them] }, ...]
-function sights(W, place) {
+// Where the camera is while a place is there, twice a beat, on a wide screen and on an upright phone: [{ b: the beat, t: the second, d: until the next, eyes: [two of them] }, ...]
+export function sights(W, place) {
   const P = W.places || [], from = max(START, (P[place]?.from ?? START) - 1.6), to = min(END, (P[place + 1]?.from ?? END) + 1.2), out = [];
-  for (let b = from; b <= to; b += 0.5) out.push({ t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: [false, true].map((tall) => {
+  for (let b = from; b <= to; b += 0.5) out.push({ b, t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: [false, true].map((tall) => {
     const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
     return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; }) });
   return out;
 }
 // is this point in the picture of e, or no farther than m metres outside of it?
-const FARTHEST = 80, inIt = (e, x, y, z, m) => { const a = x - e.p[0], b = y - e.p[1], c = z - e.p[2], d = a * e.f[0] + b * e.f[1] + c * e.f[2]; return d > 0 && d < FARTHEST && abs(a * e.r[0] + c * e.r[1]) < d * e.w + m && abs(a * e.u[0] + b * e.u[1] + c * e.u[2]) < d * e.h + m; };
+const FARTHEST = 80; export const inIt = (e, x, y, z, m) => { const a = x - e.p[0], b = y - e.p[1], c = z - e.p[2], d = a * e.f[0] + b * e.f[1] + c * e.f[2]; return d > 0 && d < FARTHEST && abs(a * e.r[0] + c * e.r[1]) < d * e.w + m && abs(a * e.u[0] + b * e.u[1] + c * e.u[2]) < d * e.h + m; };
 // which way his feet point at the second t, beside the way he was turned: 0, or PI on his way back, and between them where he turns round
 export function heading(p, t) { const L = long(p), C = Math.PI * LANE.R; let d = ((p.then ? halted(p.then, t) : t) * p.go + p.ph * 97) % (2 * (L + C)); if (d < 0) d += 2 * (L + C); const e = d >= L + C ? 1 : 0; if (e) d -= L + C; const on = d < L; if (on) { if (p.way >= 0) bend(p, (e ? -1 : 1) * (d - L / 2), be); else be.z = 0; } return { on, back: !!e, a: e * Math.PI + (on ? be.z : -(d - L) / LANE.R) }; }
 // where he is at the second t, seen from the point he was put at (the card does the same sum: folkpaint.js fkWay)
