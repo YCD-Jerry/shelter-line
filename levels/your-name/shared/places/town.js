@@ -53,7 +53,7 @@ const UNLIT = new THREE.Color(0x2a3654);
 // The land is itomori.js, the same for all chapters; here is what stands within some sixty metres of the way.
 //   where   the metre of the lane that lies at b0 (itomori.js MAP: great gate -98, shrine -92, school -34, middle of the lake 0, town hall 66).
 //           at, hall, spire: instead, the beat beside which the lake's middle, the hall, the school lies
-export function* lakeside(O, { night, power = null, warm = night, seed = 16, gone = false, at = null, hall: HB = null, spire = null, where = null, spare = null, meadow = false, bank = false, evening = null, torii = true }) {
+export function* lakeside(O, { night, power = null, warm = night, seed = 16, gone = false, at = null, hall: HB = null, spire = null, where = null, spare = null, meadow = false, bank = false, evening = null, torii = true, entire = false }) {
   const { W, midline, B0, B1, t } = O, n16 = Math.max(1, (B1 - B0) / 18), r = rng(seed), L = yielding(midline(B0, B1, { w: 4 }), O.posAt, B0, B1), WH = where ?? (at !== null ? -(O.u(at) - B0) * STEP : HB !== null ? MAP.hall.s - (O.u(HB) - B0) * STEP : spire ? MAP.school.s - (O.u(spire) - B0) * STEP : -140);
   const F = yield* frame(O, L, WH, gone), site = (s, a = 1.5, b = 3) => { const q = F.beat(s); return q > B0 - a && q < B1 + b ? q : null; }, HU = gone ? 1e9 : site(MAP.hall.s) ?? 1e9, SB = gone || !torii ? 1e9 : site(MAP.shrine.s - 3.6, 4, 0) ?? 1e9, GATE = gone || !torii ? null : site(MAP.shrine.s - 8.6, 4, 0), SP = gone ? -1e9 : F.beat(MAP.school.s), RL = MAP.lake.R, K = F.rigid(MAP.lake.s, MAP.lake.r), K2 = F.rigid(MAP.second.s, MAP.second.r), LOW = MAP.lake.y;
   // the land, cut for the steps of the shrine and of the town hall and for the school's yard
@@ -143,7 +143,7 @@ export function* gone(world, b0, b1, { seed = 16, where = null } = {}) {
   return T;
 }
 export function* town(world, b0, b1, { time = 'morning', seed = 16, lake = null, out = null, hall = null, spire = null, where = null, people = true, up = null, spare = null, meadow = false, bank = false, evening = null, torii = true, entire = false } = {}) {
-  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', POWER = out === null ? null : new Map(), T = yield* lakeside(O, { night, power: POWER, warm: time !== 'morning', seed, at: lake, hall, spire, where, spare, meadow, bank, evening, torii }), { L, H } = T, OUT = [], CUT = out === null ? 1e9 : out === 'already' ? -1e6 : O.u(out), HT = T.hall ? T.F.beat(MAP.hall.s) : 1e9;
+  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', POWER = out === null ? null : new Map(), T = yield* lakeside(O, { night, power: POWER, warm: time !== 'morning', seed, at: lake, hall, spire, where, spare, meadow, bank, evening, torii, entire }), { L, H } = T, OUT = [], CUT = out === null ? 1e9 : out === 'already' ? -1e6 : O.u(out), HT = T.hall ? T.F.beat(MAP.hall.s) : 1e9;
   if (time === 'festival') {
   // ---- the festival: strings of lanterns over the way, stalls along the wall, poles with lanterns by the rail
   const LAMP = { colour: 0xff9a4c, k: 1 }, STALLS = [], GP = T.GATE === null ? [] : [-9.7, 8.3].map(r => L.bank(T.GATE, r)), steps = (q) => q.r < -7.8 && Math.abs(q.b - T.SB) * 5.82 < 3.2;
