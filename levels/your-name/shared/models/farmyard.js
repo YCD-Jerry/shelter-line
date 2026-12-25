@@ -5,6 +5,7 @@
 //   W.add(bed('cabbage', 1), x, z, { ry })      bed: 'cabbage' 'radish' 'leek' 'beans'      bed.size = [4.7, 6.6]
 //   rack(3)   n lengths of 2.4 m of rice on its poles      truck(0xf2f3f0)      persimmon(1)      fence()   2.4 m, along x
 //   paddy()   a rice field after the harvest, 9.6 m by 7.4
+//   stair(i)  eight steps of split stone up along a wall 2.36 m high, rising toward +x, the wall at z 0, with a rail of pipe
 //   steps(i)  one flat stone      tank()  oil for the winter      crates(i)  tub()      washing(i)      stand(i)  vegetables for whoever comes by
 import * as THREE from 'three';
 import { Kit, craft, box, ball, lathe, tube, sheet, blade, once, mesh, rngOf, canvasTex, PAINT, WOOD, METAL, CLOTH, GLAZE, LEAF } from './core.js';
@@ -22,7 +23,7 @@ const shaded = (o, w = 0, h, d, y, x = 0) => { o.castShadow = false; if (w) { co
 const wheel = (R, w, n = 16) => once(`fy wheel${R},${w},${n}`, () => { const g = new THREE.CylinderGeometry(R, R, w, n).rotateZ(PI / 2); g.deleteAttribute('uv'); return g; });
 
 // ---------------------------------------------------------------- the kitchen garden
-const EARTH = 0x86694f, ROWS = 4, STEP = 1.16, LONG = 6.2;
+const EARTH = 0x7e6a58, ROWS = 4, STEP = 1.16, LONG = 6.2;
 // a ridge of earth, rounded off at both ends, crumbly
 const RIDGE = (i) => sheet('fy ridge' + i, 12, 6, (u, v) => { const e = sqrt(max(0, 1 - (2 * u - 1) ** 8)), a = (v - 0.5) * 2, w = 0.47 * (0.35 + 0.65 * e) * (1 + 0.07 * sin(u * 31 + i * 2)); return [a * w, 0.27 * e * (1 - a * a * 0.9) * (0.92 + 0.10 * sin(u * 47 + v * 9 + i)) - 0.02, (0.5 - u) * LONG]; });
 const PLOT = () => sheet('fy plot', 6, 6, (u, v) => { const x = (u - 0.5) * 4.9, z = (0.5 - v) * 6.9, e = u && v && u < 1 && v < 1 ? 0.035 : -0.05; return [x * (1 + 0.02 * sin(v * 17)), e, z * (1 + 0.02 * sin(u * 13))]; });
@@ -31,7 +32,7 @@ const GROWS = {
   cabbage(k, r, z, x) { const s = 0.82 + 0.4 * r(), a = r() * 6; for (let i = 0; i < 6; i++) k.add(LEAFY(), i % 2 ? 0x7fa878 : 0x6d9a6c, LEAF, x, 0.20, z, { ry: a + i * 1.05, s: s * 1.12, v: 0.22 }); k.add(ball(6), 0xb4d09a, LEAF, x, 0.40 * s + 0.06, z, { sx: 0.20 * s, sy: 0.17 * s, sz: 0.20 * s, v: 0.1 }); return 0.62; },
   radish(k, r, z, x) { const a = r() * 6; for (let i = 0; i < 6; i++) k.add(blade(0.78, 0.20, 0.9, 0.35, 3), i % 2 ? 0x5f9440 : 0x4f8438, LEAF, x, 0.22, z, { ry: a + i * 1.05, rx: 0.42 + 0.3 * r(), s: 0.8 + 0.4 * r(), v: 0.25 }); return 0.50; },
   leek(k, r, z, x) { for (let i = 0; i < 4; i++) k.add(blade(1.12, 0.10, 0.5, 0.6, 3), i ? 0x5d8f68 : 0x78a67a, LEAF, x + (r() - 0.5) * 0.1, 0.18, z + (r() - 0.5) * 0.12, { ry: r() * 6, rx: 0.12 + 0.24 * r(), s: 0.8 + 0.35 * r(), v: 0.2 }); return 0.36; } };
-export const bed = (kind = 'cabbage', seed = 1) => once('fy bed' + kind + seed, () => { const k = new Kit(seed * 7 + 3), r = rngOf(seed * 31 + kind.length), other = { cabbage: 'leek', radish: 'cabbage', leek: 'radish', beans: 'radish' }[kind]; k.add(PLOT(), 0x8d745c, PAINT, 0, 0, 0, { v: 0 });
+export const bed = (kind = 'cabbage', seed = 1) => once('fy bed' + kind + seed, () => { const k = new Kit(seed * 7 + 3), r = rngOf(seed * 31 + kind.length), other = { cabbage: 'leek', radish: 'cabbage', leek: 'radish', beans: 'radish' }[kind]; k.add(PLOT(), 0x877564, PAINT, 0, 0, 0, { v: 0 });
   for (let i = 0; i < ROWS; i++) { const x = (i - (ROWS - 1) / 2) * STEP, what = kind === 'beans' ? (i === 1 ? null : other) : i < 2 + seed % 2 ? kind : other; k.add(RIDGE(i % 3), EARTH, PAINT, x, 0.02, 0, { v: 0.12 }); if (!what) { beans(k, r, x + STEP / 2); continue; } if (kind === 'beans' && i === 2) continue; const from = r() < 0.25 ? 0.9 + r() * 1.4 : 0; for (let z = -LONG / 2 + 0.35 + from; z < LONG / 2 - 0.25;) z += GROWS[what](k, r, z, x + (r() - 0.5) * 0.06); }
   const o = craft(k.geo(0.25, 0.5)); o.name = 'kitchen garden'; return kind === 'beans' ? shaded(o, 1.0, 2.4, LONG - 0.6, 1.3, (0.5) * STEP - STEP / 2) : shaded(o); });
 // two rows of bamboo leaning together over a pole, and what climbs up them, yellow already
@@ -87,6 +88,10 @@ export const fence = (seed = 1) => once('fy fence' + seed, () => { const k = new
 export const steps = (i = 0) => once('fy stone' + i, () => { const r = rngOf(i * 9 + 2), n = 9, P = [], I = [], R = Array.from({ length: n }, () => 0.42 + 0.15 * r()); P.push(0, 0.10, 0); for (const [f, y] of [[0.86, 0.095], [1, 0.045], [1.04, -0.08]]) for (let j = 0; j < n; j++) { const a = j / n * PI * 2; P.push(cos(a) * R[j] * f * 1.12, y, sin(a) * R[j] * f); } for (let j = 0; j < n; j++) { const q = (j + 1) % n; I.push(0, 1 + q, 1 + j); for (const o of [1, 1 + n]) I.push(o + j, o + q, o + n + j, o + q, o + n + q, o + n + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const k = new Kit(i); k.add(g, 0x8c8a84, PAINT, 0, 0, 0, { v: 0.1 }); const o = craft(k.geo(0)); o.name = 'stepping stone'; o.castShadow = false; return o; });
 // oil for the stoves, on four legs beside the wall (its back at z 0)
+export const stair = (seed = 1) => once('fy stair' + seed, () => { const k = new Kit(seed + 71), r = rngOf(seed * 19 + 3), N = 8, T = 0.46, Y = 0.295, tone = [0xb9b1a0, 0xa9a294, 0xc6bca6, 0x9d998f];
+  for (let i = 0; i < N; i++) for (let j = 0; j <= i; j++) { const top = j === i, d = 1.62 + (top ? 0.05 : (r() - 0.5) * 0.06); k.add(thin(top ? T + 0.05 : T - 0.015, Y - (top ? 0 : 0.012), 1), top ? 0xcbc3b0 : tone[floor(r() * 4)], PAINT, (i - (N - 1) / 2) * T - (top ? 0.02 : 0), (j + 0.5) * Y, 0.38 + (d - 1.62) / 2, { sz: d, v: top ? 0.06 : 0.12 }); }
+  const at = (i) => [(i - (N - 1) / 2) * T, (i + 1) * Y, 1.10], C = 0xb9c2bd; for (const i of [0, 3.5, 7]) { const [x, y, z] = at(i); stick(k, [x, y - 0.25, z], [x, y + 1.28, z], 0.036, C, PAINT, 6); } for (const h of [0.70, 1.28]) { const a = at(0), b = at(7); stick(k, [a[0] - 0.12, a[1] + h - 0.08, a[2]], [b[0] + 0.12, b[1] + h + 0.08, b[2]], 0.034, C, PAINT, 6); }
+  const o = craft(k.geo(0.3, 0.4)); o.name = 'stair up to a house'; return o; });
 export const tank = () => once('fy tank', () => { const k = new Kit(4), c = 0xdad6c8; for (const x of [-0.5, 0.5]) for (const z of [0.16, 0.52]) k.add(thin(0.06, 0.95, 0.06), 0x8a8f8c, METAL, x, 0.47, z); k.add(box(1.36, 1.28, 0.52, 0.12), c, PAINT, 0, 1.58, 0.34); k.add(thin(1.38, 0.03, 0.54), 0xb9b5a8, PAINT, 0, 1.58, 0.34); k.add(thin(0.16, 0.12, 0.16), 0x9a3a30, PAINT, 0.3, 2.28, 0.34); stick(k, [-0.4, 0.95, 0.34], [-0.4, 0.30, 0.1], 0.025, 0xa9744a, METAL, 4); k.add(thin(0.30, 0.24, 0.02), 0xf0ece0, PAINT, 0.2, 1.66, 0.61); k.add(thin(1.7, 0.08, 0.8), 0xa7a49b, PAINT, 0, 0.03, 0.34); const o = craft(k.geo(0.2, 0.8)); o.name = 'oil tank'; return o; });
 // crates one on the other, a bucket, a watering can, a hoe and a broom leaning there (the wall behind it at z 0)
 export const crates = (i = 0) => once('fy crates' + i, () => { const k = new Kit(i + 31), r = rngOf(i * 5 + 1), fill = [0xe8761f, null, 0x9ab87a][i % 3]; crate(k, 0, 0, 0.46, 0.05, 0xb08a5a, r); crate(k, 0.03, 0.40, 0.44, -0.06, i % 2 ? 0x3f6fa8 : 0xb08a5a, r, fill); if (i % 3 !== 1) crate(k, 1.02, 0, 0.50, 0.16, i % 2 ? 0xb08a5a : 0xc9a24a, r, i % 3 ? null : 0xd8c9a0);

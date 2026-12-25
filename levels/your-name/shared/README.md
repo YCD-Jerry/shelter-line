@@ -400,12 +400,18 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 路分两层：`road` 是一条有弯度、边缘圆滑的真路（石板、土、岩、木板），`track` 是正好压在路线下的窄亮条，拐角有标记。街上（`city`、`asphalt`）没有 road，东京是黄色盲道加拐角的圆点砖。`half` 现在是亮条的半宽，不用再写；`tint` 是路的颜色，`line` 是亮条的颜色。摆东西照旧用 `W.gap`，它已经把整条路让出来（`engine/road.js`）。
 - 夜里的光（festival、hush、cityNight）带 `moon`：树和草变成暗蓝绿。细东西边上的白线去掉了。杉树有树冠了。
 
-## 糸守的房子（places/homes.js、spire.js、rubble.js；`town()` 里已经用上）
+## 糸守的房子和院子（places/homes.js、dooryard.js、spire.js、rubble.js；`town()` 里已经用上）
 
-- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处约 2500 个三角形，`plain: true` 给远处。
+- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处 2300 到 5200 个三角形，影子由一个看不见的简单外壳来投（一两百个）；`plain: true` 给离镜头 30 米以外的，两三百个。瓦的起伏是一张法线贴图（`relief`），不要改回写在顶点里：远处每片瓦会变成一个闪的亮点。
 - `clockTower()`：褐色木板墙、菱形铜瓦、钟形绿顶的钟楼，约 3700 个三角形。`town(..., { spire: 拍 })` 决定它立在第几拍旁边（湖边那一侧），默认在湖打开之前；`spire: false` 不要。`T.spire` 是它本身。
 - 参考图 `itomori` 的角度：镜头放在 `T.spire` 的 +x 15.6、+y 34、-z 28.6，看向它的 +x 6、+y 17、+z 26，视角 38 度（方向是世界坐标）。
 - `rubble(W, at, b0, b1, { h, skip, keep })`：乱石墙，每块石头都不一样，约二十个三角形一块。
+- `footing({ w, d, h, seed, night })`：山坡上的房子脚下的石头基座，三面有石头。
+- 院子（`dooryard.js`，东西的模型在 `models/farmyard.js`）。每一样都先问 `W.fits`、`W.taken`，放不下就不放；用自己的随机数，不动别处的布局：
+  - `yield* doors(W, homes, { room, seed, not })`：门前的石板、箱子、水槽、花盆。`homes` 是 `[{ o, x, z, y, ry }]`。
+  - `yield* lots(W, spots, { room, H, seed, day, reach, not, what })`：菜地、晒稻架、收割完的稻田、小货车、柿子树、木棚、晾衣杆，`day` 才有衣服晾着。
+  - `stairs(W, homes, foot)`：从巷子沿石墙上到门口的一道石阶。 `panes(W, homes, { k, on })`：窗里的光落在地上，返回的灯可以 `.out(秒)`。
+  - 摆好以后用 `mown(草和花的网格, 位置清单)` 把压在院子下面的草去掉。
 
 ## 路上的人（places/folk.js，代替 people.js）
 

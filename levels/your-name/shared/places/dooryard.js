@@ -9,10 +9,11 @@
 //       not    (x, z) => true where nothing may lie or stand      most  how often each set may come, { garden: 2, ... }
 //       sight  metres from which on they are drawn, for a night in which nobody would see them further off (small things always go at 72 m)
 //     both give back the places they took, [{ x, z, c, s, hw, hd }, ...]: mown(meshes, places) takes the grass away there, taken(places, x, z, room) asks
+//   stairs(W, homes, foot, { room })      a stair of stone up the wall before each house; gives back the places too
 //   panes(W, homes, { reach, k })      -> [(seconds) => ...]     for each house the light that falls out of its windows onto the ground before it; dark until it is called (on: lit from the start)
 import * as THREE from 'three';
 import { Kit, craft, once, PAINT } from 'models/core.js';
-import { bed, rack, paddy, truck, persimmon, fence, steps, tank, crates, tub, washing, stand } from 'models/farmyard.js';
+import { bed, rack, paddy, truck, persimmon, fence, steps, tank, crates, tub, washing, stand, stair } from 'models/farmyard.js';
 import { pots } from 'models/lanehouse.js';
 import { potted } from 'models/broad.js';
 import { homestead } from './homes.js';
@@ -75,6 +76,10 @@ export function* lots(W, spots, { room = 3.5, H = () => 0, seed = 5, day = false
     yield; }
   if (globalThis.__yards) console.log('@yards', name, JSON.stringify(used), spots.length); return out;
 }
+
+// ---------------------------------------------------------------- up to a house that stands above a wall
+// a stair of stone along the wall's foot, its upper end beside the stones that lead to the door. foot(h) -> { x, z, ry }: the middle of the stair at the foot of the wall for house h, ry as for lots(), or null
+export function stairs(W, homes, foot, { room = 2.2 } = {}) { const T = W.taken || (W.taken = []), out = []; homes.forEach((h, i) => { const p = foot(h); if (!p) return; const q = { hw: 1.95, hd: 0.8, H: 2.7, low: 0, ry: p.ry, y: 0 }, c = cos(p.ry), s = sin(p.ry), x = p.x + s * 0.4, z = p.z + c * 0.4; if (!W.fits(q, x, z, room, T)) return; W.add(copy(stair(1 + i % 2)), p.x, p.z, { ry: p.ry, solid: true }); const t = { x, z, c, s, hw: 1.95, hd: 0.9, H: 2.7, low: 0, place: W.cur }; T.push(t); out.push(t); }); return out; }
 
 // ---------------------------------------------------------------- light out of the windows
 export const panes = (W, homes, { reach = 3.3, k = 0.9, colour = 0xffac5c, on = false } = {}) => homes.map(h => { const [w, , d] = h.o.userData.size, c = cos(h.ry), s = sin(h.ry), L = (w > 9 ? [-0.23, 0.23] : [0]).map(u => { const x = u * w, z = d / 2 + 0.35; return W.lamp(h.x + c * x + s * z, h.z - s * x + c * z, { colour, reach, k, on }); }); return (secs) => L.forEach(l => l.light(secs)); });
