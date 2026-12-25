@@ -10,6 +10,7 @@
 //   tall   how much higher (or lower) than life they stand                  haze    1: as painted; less is a clearer day
 import * as THREE from 'three';
 import { held, smooth } from 'models/core.js';
+import { BACK } from '../engine/skies.js';
 import { country, dots, AIR } from './grove.js';
 
 const HALF = 0.875, LOW = -0.075, HIGH = 0.175, R = 900;      // (as in tex/src/ranges.mjs)
@@ -43,8 +44,8 @@ export function horizon(W, x, z, y, from, to = 1e9, { way = Math.PI / 4, round =
   for (let c = 0; c < m; c++) for (let i = 0; i <= n; i++) for (const [e, v] of ROWS) { P.push((c * 2 - 1 + 2 * i / n) * wide, e * tall, c & 1 ? -1 : 1); U.push(c + i / n, v); }
   for (let i = 0; i < m * (n + 1) - 1; i++) if (i % (n + 1) !== n) for (let j = 0; j < 2; j++) { const a = i * 3 + j; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), R * 1.1); g.boundingBox = new THREE.Box3(new THREE.Vector3(-R, -R / 3, -R), new THREE.Vector3(R, R / 3, R));
-  // (drawn right after the sky and before all else, without asking how near anything is: hence blending in the opaque pass)
-  const k = held({ value: 0 }), o = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, uniforms: { ...country(W, { turn }), k, haze: { value: haze }, tA: { value: PIC }, tN: { value: NRM } }, side: THREE.DoubleSide, clipping: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
-  o.name = 'mountains at the horizon'; o.frustumCulled = o.castShadow = o.receiveShadow = false; o.renderOrder = -2; W.add(o, x, z, { y, ry: -way }); o.userData.sky = true; if (o.userData.clip) o.userData.clip = o.userData.clip.slice(1);      // (the front of a new place does not cut them)
+  // (drawn right after the sky, behind everything that stands: hence blending in the opaque pass)
+  const k = held({ value: 0 }), o = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: F, uniforms: { ...country(W, { turn }), k, haze: { value: haze }, tA: { value: PIC }, tN: { value: NRM } }, side: THREE.DoubleSide, clipping: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
+  o.name = 'mountains at the horizon'; o.frustumCulled = o.castShadow = o.receiveShadow = false; o.renderOrder = BACK + 2; W.add(o, x, z, { y, ry: -way }); o.userData.sky = true; if (o.userData.clip) o.userData.clip = o.userData.clip.slice(1);      // (the front of a new place does not cut them)
   W.each((b) => { k.value = smooth((b - from + 1) / 1.1) * (1 - smooth(b - to)); o.visible = k.value > 0.004; }); return o;
 }

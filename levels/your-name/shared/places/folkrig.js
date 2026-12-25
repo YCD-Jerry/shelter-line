@@ -37,7 +37,7 @@ for (const [s, n] of [['L', 'left'], ['R', 'right']]) { const g = (k) => N(n + k
   a.up0 = put(n + 'Up0', a.sh); a.lo1 = put(n + 'Lo1', a.lo); a.f1 = put(n + 'Fingers', a.hand); a.f2 = put(n + 'Tips', a.f1); a.th = put(n + 'Thumb', a.hand); J[s] = a; }
 // chains: what hangs. Eight round the hips, three down the back of the head, a pony tail, a lock before each ear, the bags of a yukata's sleeves, a scarf's end
 const chain = (n, k, p) => { const c = []; for (let i = 0; i < k; i++) c.push(put(n + i, i ? c[i - 1] : p)); return c; };
-for (let i = 0; i < 8; i++) J.skirt.push(chain('skirt' + i + '_', 2, 0)); for (let i = 0; i < 3; i++) J.back.push(chain('back' + i + '_', 3, 4)); J.tail = chain('tail', 3, 4); for (const s of 'LR') J.lock.push(chain('lock' + s, 2, 4)); for (const s of 'LR') J[s].bag = chain('bag' + s, 2, J[s].lo); J.scarf = chain('scarf', 2, 2);
+for (let i = 0; i < 8; i++) J.skirt.push(chain('skirt' + i + '_', 3, 0)); for (let i = 0; i < 3; i++) J.back.push(chain('back' + i + '_', 3, 4)); J.tail = chain('tail', 3, 4); for (const s of 'LR') J.lock.push(chain('lock' + s, 2, 4)); for (const s of 'LR') J[s].bag = chain('bag' + s, 2, J[s].lo); J.scarf = chain('scarf', 2, 2);
 export const COUNT = JOINTS.length, WIDE = COUNT * 3 + 1;
 
 // ---------------------------------------------------------------- their measures in metres. hip: how high the hip joints are; arm: upper, fore, how long the hand is; foot: heel and ball from the ankle
@@ -54,7 +54,7 @@ function bodyOf(size) {
   for (let j = 0; j < COUNT; j++) P[j] = UP[j] < 0 ? off[j].slice() : add(P[UP[j]], rot(T[UP[j]], off[j]));
   // the chains, in the shape the figure is built in: where each link begins, and where the last one ends
   const h = P[4], H = S.head, C = [], W = S.hip, w = size === 'K' ? 0.68 : size === 'M' ? 1.08 : 1; const link = (ids, root, pts, o) => { ids.forEach((j, i) => { P[j] = pts[i]; }); C.push({ ids, root, rest: ids.map((_, i) => sub(pts[i + 1], pts[i])), at: pts[0], ...o }); };
-  J.skirt.forEach((ids, i) => { const a = i * PI / 4, r = (x, z) => [cos(a) * x * w, 0, sin(a) * z * w]; link(ids, 0, [add([0, W + 0.075 * w, 0], r(0.140, 0.100)), add([0, W - 0.165 * w, 0], r(0.170, 0.135)), add([0, W - 0.42 * w, 0], r(0.180, 0.150))], { stiff: 0.55, drag: 0.42, fall: 0.5, air: 0.30, legs: 0.030 }); });
+  J.skirt.forEach((ids, i) => { const a = i * PI / 4, r = (x, z) => [cos(a) * x * w, 0, sin(a) * z * w]; link(ids, 0, [add([0, W + 0.075 * w, 0], r(0.140, 0.100)), add([0, W - 0.165 * w, 0], r(0.168, 0.128)), add([0, W - 0.42 * w, 0], r(0.174, 0.132)), add([0, W - 0.73 * w, 0], r(0.174, 0.132))], { stiff: 0.55, drag: 0.42, fall: 0.5, air: 0.30, legs: 0.030, out: [cos(a), 0, sin(a)] }); });
   J.back.forEach((ids, i) => { const x = (i - 1) * 0.056 * H, z = i === 1 ? -0.094 * H : -0.070 * H; link(ids, 4, [0.055, -0.045, -0.145, -0.245].map((y, k) => add(h, [x * (1 - 0.04 * k), y * H, z - 0.006 * k])), { stiff: 0.16, drag: 0.30, fall: 0.9, air: 0.14, back: 0.016 }); });
   link(J.tail, 4, [[0, 0.118, -0.108], [0, 0.082, -0.178], [0, -0.004, -0.196], [0, -0.092, -0.186]].map(p => add(h, p.map(v => v * H))), { stiff: 0.30, drag: 0.16, fall: 0.55, air: 0.16, back: 0.02 });
   J.lock.forEach((ids, i) => { const e = i ? -1 : 1; link(ids, 4, [[e * 0.078, 0.060, 0.020], [e * 0.080, -0.030, 0.030], [e * 0.074, -0.115, 0.044]].map(p => add(h, p.map(v => v * H))), { stiff: 0.25, drag: 0.30, fall: 0.8, air: 0.12, back: 0.012 }); });
@@ -250,7 +250,7 @@ function follow({ off }, f, a, e, [c1, c2, ct]) {
   const q = f.G[a.hand]; f.P[a.f1] = add(f.P[a.hand], rot(q, off[a.f1])); f.G[a.f1] = qm(q, turn(2, -e * c1 * D)); f.P[a.f2] = add(f.P[a.f1], rot(f.G[a.f1], off[a.f2])); f.G[a.f2] = qm(f.G[a.f1], turn(2, -e * c2 * D)); f.P[a.th] = add(f.P[a.hand], rot(q, off[a.th])); f.G[a.th] = qm(qm(q, turn(2, -e * ct * D)), turn(1, e * ct * 0.5 * D));
 }
 // as the card wants it: how each joint has moved from where it was when the figure was built
-const rows = (B, F) => { const n = F.length, X = new Float32Array(n * WIDE * 4); F.forEach((f, i) => { for (let j = 0; j < COUNT; j++) { const [x, y, z, w] = qm(f.G[j], qi(B.T[j])), r = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]], b = B.P[j]; for (let k = 0; k < 3; k++) { const o = (i * WIDE + j * 3 + k) * 4; X[o] = r[k][0]; X[o + 1] = r[k][1]; X[o + 2] = r[k][2]; X[o + 3] = f.P[j][k] - dot(r[k], b); } } }); if (X.some(v => v !== v)) throw new Error('folk: broken numbers in a movement'); return X; };
+const rows = (B, F) => { const n = F.length, X = new Float32Array(n * WIDE * 4); F.forEach((f, i) => { for (let j = 0; j < COUNT; j++) { const [x, y, z, w] = qm(f.G[j], qi(B.T[j])), r = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]], b = B.P[j], flat = f.flat?.[j]; for (let k = 0; k < 3; k++) { const o = (i * WIDE + j * 3 + k) * 4; if (flat) r[k][2] *= flat; X[o] = r[k][0]; X[o + 1] = r[k][1]; X[o + 2] = r[k][2]; X[o + 3] = f.P[j][k] - dot(r[k], b); } } }); if (X.some(v => v !== v)) throw new Error('folk: broken numbers in a movement'); return X; };
 function work(B, name) {
   const { S, off, size, ank } = B, M = MOVES[name], K = M.of.map(([c, w]) => [clip(c), w]), far = K[0][0].far > 0, times = far && M.times || 1, n = far ? 32 * times : M.n || (M.beats > 2 ? 60 : M.beats ? 40 : 24), sum = K.reduce((a, k) => a + k[1], 0), kid = size === 'K';
   const pick = (c, t) => { const u = ((t % 1) + 1) % 1 * c.n, i = floor(u) % c.n, j = (i + 1) % c.n, f = u - floor(u); return { q: (b) => { const g = (e) => [c.q[(e * BONES.length + b) * 4], c.q[(e * BONES.length + b) * 4 + 1], c.q[(e * BONES.length + b) * 4 + 2], c.q[(e * BONES.length + b) * 4 + 3]]; return mixq(g(i), g(j), f); }, x: [0, 1, 2].map(k => c.x[i * 3 + k] * (1 - f) + c.x[j * 3 + k] * f) }; };
@@ -335,7 +335,7 @@ function astride(B, name) {
       put(a.sh, qm(f.G[2], turn(2, e * 7 * D))); f.P[a.up] = add(f.P[a.sh], rot(f.G[a.sh], off[a.up])); const over = kid ? [e * 0.086, A.sh[1] * u + 0.036, 0.085] : [e * 0.020 + (e > 0 ? 0.012 : 0), A.sh[1] * u - (e > 0 ? 0.105 : 0.125), G.front * u + (e > 0 ? 0.066 : 0.044)], W = add(c.P[2].map(v => v * u), rot(Q, over)), fd = unit(rot(Q, kid ? [-e * 0.12, -0.92, 0.36] : [-e * 0.72, -0.68, 0.06])); let nn = rot(Q, kid ? [0, -0.6, -0.8] : [0, -0.10, -1]); nn = unit(sub(nn, fd.map(v => v * dot(nn, fd)))); const x = fd.map(v => v * e), y = nn.map(v => -v);
       armTo(B, f, a, e, W, rot(Q, [e * 0.45, 1, 0.05]), basis(x, y, cross(x, y))); follow(B, f, a, e, kid ? [18, 28, 10] : [38, 46, 18]); }
     return f; });
-  const secs = C.secs, far = C.far * u, hung = hang(B, F, secs, far, n, false);
+  const secs = C.secs, far = C.far * u, hung = hang(B, F, secs, far, n, true);
   return { X: rows(B, F), n, secs, far, F, hung, seat: false };
 }
 
@@ -350,12 +350,16 @@ function hang(B, F, secs, carry, n, seat, from = null) {
   const frames = F.map(f => ({ caps: caps.map(c => [place(f, c.a[0], c.a[1]), place(f, c.b[0], c.b[1])]), root: C.map(c => [place(f, c.root, c.at), rel(f, c.root)]) }));
   // where the capsules are at every step: [from, to - from, 1 / its length squared]
   const K = caps.length, CAP = new Float64Array(steps * K * 7); for (let i = 0, o = 0; i < steps; i++) { const f = frames[floor(i / SUB)], g = frames[(floor(i / SUB) + 1) % n], t = (i % SUB + 1) / SUB; for (let e = 0; e < K; e++, o += 7) { const a = mix3(f.caps[e][0], g.caps[e][0], t), d = sub(mix3(f.caps[e][1], g.caps[e][1], t), a); CAP.set(a, o); CAP.set(d, o + 3); CAP[o + 6] = 1 / dot(d, d); } }
-  return C.map((c, ci) => {
+  const state = C.map((c, ci) => {
+    // who sits: his skirt lies along his thighs, and from the knees down it hangs beside the shins. (Before and behind, in the middle, it is stretched from one leg to the other)
+    if (seat && c.out) { const q = [c.at]; c.rest.forEach((r, j) => q.push(add(q[j], r))); const l = smooth(-1, 1, c.at[0] / (0.045 * k)), kn = low(J.L.shin)[1];
+      const low_ = -0.092 * k, high = 0.120 * k, leg = (f, a, p, u) => add(f.P[a.shin], rot(mixq(rel(f, a.thigh), rel(f, a.shin), u), sub(p, low(a.shin)))), at = (f, p) => { const t = smooth(S.hip + 0.03 * k, S.hip - 0.13 * k, p[1]), u = smooth(kn + 0.05 * k, kn - 0.07 * k, p[1]), on = [p[0], p[1], max(low_, min(high, p[2]))]; return mix3(place(f, 0, p), mix3(leg(f, J.R, on, u), leg(f, J.L, on, u), l), t); };
+      F.forEach((f) => { const p = q.map(x => at(f, x)), e = at(f, add(q[1], c.rest[0], -0.2)); let g = rel(f, 0); f.flat ||= {}; c.ids.forEach((id, j) => { f.flat[id] = 0.45; g = qm(between(unit(rot(g, c.rest[j])), unit(sub(p[j + 1], j ? p[j] : e))), g); f.G[id] = g; f.P[id] = j ? p[j] : sub(p[1], rot(g, c.rest[0])); }); }); return { p: null, old: null }; }          // (the first link lies back from where it ends: that makes the crease of the lap)
     const m = c.ids.length, L = c.rest.map(len), R = Float64Array.from(c.rest.flat()), p = new Float64Array(m * 3 + 3), old = new Float64Array(m * 3 + 3), on = caps.map((_, e) => e).filter(e => c[caps[e].on]), near = on.length, wide = on.map(e => caps[e].r + c[caps[e].on]);
-    const stiff = 1 - Math.pow(1 - c.stiff, dt * 60 / 3 * 0.5), keep = Math.pow(1 - c.drag, dt * 60 / 2), fall = 9.8 * dt * dt * c.fall * 0.9, wind = carry / n / SUB * (1 - keep) * c.air, sits = seat && c.legs;             // (they walk on: seen from the body the air comes toward them)
+    const stiff = 1 - Math.pow(1 - c.stiff, dt * 60 / 3 * 0.5), keep = Math.pow(1 - c.drag, dt * 60 / 2), fall = 9.8 * dt * dt * c.fall * 0.9, wind = carry / n / SUB * (1 - keep) * c.air, sits = seat && c.legs, web = c.out && !seat ? on : [];             // (they walk on: seen from the body the air comes toward them)
     if (from) { p.set(from[ci].p); old.set(from[ci].old); } else { let [x, q] = frames[0].root[ci]; p.set(x); c.rest.forEach((r, j) => { x = add(x, rot(q, r)); p.set(x, j * 3 + 3); }); old.set(p); }
     for (let round = 0; round <= rounds; round++) for (let i = 0; i < steps; i++) {
-      const f = floor(i / SUB), g = (f + 1) % n, t = (i % SUB + 1) / SUB, [ra, qa] = frames[f].root[ci], [rb, qb] = frames[g].root[ci], q0 = mixq(qa, qb, t); let [qx, qy, qz, qw] = q0; p[0] = ra[0] + (rb[0] - ra[0]) * t; p[1] = ra[1] + (rb[1] - ra[1]) * t; p[2] = ra[2] + (rb[2] - ra[2]) * t;
+      const f = floor(i / SUB), g = (f + 1) % n, t = (i % SUB + 1) / SUB, [ra, qa] = frames[f].root[ci], [rb, qb] = frames[g].root[ci], q0 = mixq(qa, qb, t); let [qx, qy, qz, qw] = q0; p[0] = ra[0] + (rb[0] - ra[0]) * t; p[1] = ra[1] + (rb[1] - ra[1]) * t; p[2] = ra[2] + (rb[2] - ra[2]) * t; let ox = 0, oz = 0; if (web.length) { const o = rot(q0, c.out), l = Math.hypot(o[0], o[2]) || 1; ox = o[0] / l; oz = o[2] / l; }
       for (let j = 0; j < m; j++) {
         const a = j * 3, b = a + 3, l = L[j], hx = p[a], hy = p[a + 1], hz = p[a + 2], cx = p[b], cy = p[b + 1], cz = p[b + 2], rx = R[a], ry = R[a + 1], rz = R[a + 2];
         // where it would hang if it were stiff
@@ -365,6 +369,7 @@ function hang(B, F, secs, carry, n, seat, from = null) {
         ux = x - hx; uy = y - hy; uz = z - hz; d = l / (sqrt(ux * ux + uy * uy + uz * uz) || 1); x = hx + ux * d; y = hy + uy * d; z = hz + uz * d;
         for (let again = 0; again < 2; again++) {
           for (let e = 0; e < near; e++) { const o = (i * K + on[e]) * 7, X = x - CAP[o], Y = y - CAP[o + 1], Z = z - CAP[o + 2], dx = CAP[o + 3], dy = CAP[o + 4], dz = CAP[o + 5], r = wide[e]; let h = (X * dx + Y * dy + Z * dz) * CAP[o + 6]; h = h < 0 ? 0 : h > 1 ? 1 : h; const ex = X - dx * h, ey = Y - dy * h, ez = Z - dz * h, w = ex * ex + ey * ey + ez * ez; if (w < r * r) { const out = r / (sqrt(w) || 1) - 1; x += ex * out; y += ey * out; z += ez * out; } }
+          for (let e = 0; e < web.length; e++) { const o = (i * K + web[e]) * 7, dy = CAP[o + 4]; if (dy > -0.08 * k) continue; let h = (y - CAP[o + 1]) / dy; if (h < 0 || h > 1.12) continue; if (h > 1) h = 1; const X = CAP[o] + CAP[o + 3] * h, Z = CAP[o + 2] + CAP[o + 5] * h, need = X * ox + Z * oz + wide[e] - x * ox - z * oz; if (need > 0) { x += ox * need; z += oz * need; const side = ((X - x) * oz - (Z - z) * ox) * min(1, need / (0.06 * k)) * 0.5; x += oz * side; z -= ox * side; } }
           if (sits && z < -0.05 && y < SEAT + 0.012) { y = SEAT + 0.012; if (z < hz) z = hz + 0.02; }
           ux = x - hx; uy = y - hy; uz = z - hz; d = l / (sqrt(ux * ux + uy * uy + uz * uz) || 1); x = hx + ux * d; y = hy + uy * d; z = hz + uz * d;
         }
@@ -376,6 +381,25 @@ function hang(B, F, secs, carry, n, seat, from = null) {
     }
     return { p, old };
   });
+  if (!seat) span(F, C.filter(c => c.out), (f) => [...caps.filter(c => c.on === 'legs').map(c => [place(f, c.a[0], c.a[1]), place(f, c.b[0], c.b[1]), c.r + 0.024 * k, 6]), ...[J.L, J.R].map(a => [place(f, a.foot, low(a.foot)), place(f, a.foot, add(low(a.foot), [0, -0.030 * k, S.foot[0] + 0.012 * k])), 0.054 * k, 2])], (f, c) => rel(f, c.root));
+  return state;
+}
+// the skirt as one piece of cloth: where a leg would come out BETWEEN two of the chains round it, the cloth from the one to the other goes along with the leg
+function span(F, W, legsOf, base) {
+  const N = W.length, M = W[0].ids.length, Q = new Float64Array(N * (M + 1) * 3), X = new Float64Array(N), Z = new Float64Array(N), T = new Float64Array(N), Jn = new Int32Array(N);
+  for (const f of F) {
+    W.forEach((c, i) => { c.ids.forEach((id, j) => Q.set(f.P[id], (i * (M + 1) + j) * 3)); const e = c.ids[M - 1]; Q.set(add(f.P[e], rot(f.G[e], c.rest[M - 1])), (i * (M + 1) + M) * 3); });
+    const legs = legsOf(f); let moved = false, again = true;
+    for (let round = 0; round < 3 && again; round++) { again = false; for (const [a, b, r, m] of legs) { if (m > 2 && a[1] - b[1] < 0.3 * len(sub(a, b))) continue; for (let s = 1; s <= m; s++) {
+      const x = a[0] + (b[0] - a[0]) * s / m, y = a[1] + (b[1] - a[1]) * s / m, z = a[2] + (b[2] - a[2]) * s / m; let all = true;
+      // the ring of cloth at this height
+      for (let i = 0; i < N && all; i++) { const o = i * (M + 1) * 3; let j = 0; while (j < M && !(Q[o + j * 3 + 1] >= y && Q[o + j * 3 + 4] < y)) j++; if (j === M) { if (Q[o + 1] < y || y < Q[o + M * 3 + 1] - 0.06) { all = false; break; } j--; } const t = (Q[o + j * 3 + 1] - y) / (Q[o + j * 3 + 1] - Q[o + j * 3 + 4]); Jn[i] = o + j * 3; T[i] = t; X[i] = Q[o + j * 3] + (Q[o + j * 3 + 3] - Q[o + j * 3]) * t; Z[i] = Q[o + j * 3 + 2] + (Q[o + j * 3 + 5] - Q[o + j * 3 + 2]) * t; }
+      if (!all) continue;
+      for (let i = 0; i < N; i++) { const h = (i + 1) % N, dx = X[h] - X[i], dz = Z[h] - Z[i], l = sqrt(dx * dx + dz * dz); if (l < 1e-4) continue; const nx = dz / l, nz = -dx / l, out = (x - X[i]) * nx + (z - Z[i]) * nz + r; if (out <= 0) continue; const u = ((x + nx * r - X[i]) * dx + (z + nz * r - Z[i]) * dz) / (l * l); if (u < 0 || u > 1) continue;
+        const w = out / ((1 - u) * (1 - u) + u * u); moved = again = true; for (const [e, v] of [[i, 1 - u], [h, u]]) { const t = T[e], g = w * v / ((1 - t) * (1 - t) + t * t), o = Jn[e]; if (o % ((M + 1) * 3)) { Q[o] += nx * g * (1 - t); Q[o + 2] += nz * g * (1 - t); } Q[o + 3] += nx * g * t; Q[o + 5] += nz * g * t; X[e] += nx * w * v; Z[e] += nz * w * v; } }
+    } } }
+    if (moved) W.forEach((c, i) => { let q = base(f, c); const at = (j) => { const o = (i * (M + 1) + j) * 3; return [Q[o], Q[o + 1], Q[o + 2]]; }; c.ids.forEach((id, j) => { const p = at(j); q = qm(between(unit(rot(q, c.rest[j])), unit(sub(at(j + 1), p))), q); f.G[id] = q; f.P[id] = p; }); });
+  }
 }
 
 // ---------------------------------------------------------------- the rows of one size of body

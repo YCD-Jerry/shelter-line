@@ -34,8 +34,8 @@ export const LOOK = {
 export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1, 1, 1), k: 0, leak: 0, leakC: new THREE.Color(1, 1, 1) };
 // the light of many lamps (lamps.js): a picture from above. O: its middle (x, z), how many metres wide, is there any
 export const LAMPLIGHT = { on: false, uLkLampT: { value: null }, uLkLampO: { value: new THREE.Vector4(0, 0, 1, 0) } };
-// sun or moon that comes in by windows only (windows.js): the same kind of picture. O: middle and width; G: how much it holds in the place being left, and in the one behind a front
-export const WINLIGHT = { on: false, uLkWinT: { value: null }, uLkWinO: { value: new THREE.Vector3(0, 0, 1) }, uLkWinG: { value: new THREE.Vector2(0, 0) } };
+// sun or moon that comes in by windows only (windows.js): the same kind of picture. O: middle and width; G: how much it holds in the place being left, and in the one behind a front (2: only under its roofs, lower than H)
+export const WINLIGHT = { on: false, uLkWinT: { value: null }, uLkWinO: { value: new THREE.Vector3(0, 0, 1) }, uLkWinG: { value: new THREE.Vector2(0, 0) }, uLkWinH: { value: 6.6 } };
 export const LOOKCFG = { low: false, phone: false, big: false };     // phone: grass ends a little nearer, the sky's finest edges stay away; big: a computer with room to spare, shadows twice as fine
 //     // low quality: no painted grain (fine detail a small screen can't show anyway)
 
@@ -108,7 +108,7 @@ uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
 #define LK_LAMPMAX 4.0
 #endif
 #ifdef LK_WINDOWS
-uniform sampler2D uLkWinT; uniform vec3 uLkWinO; uniform vec2 uLkWinG;
+uniform sampler2D uLkWinT; uniform vec3 uLkWinO; uniform vec2 uLkWinG; uniform float uLkWinH;
 #endif
 float lkHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float lkNoise(vec2 p) {
@@ -148,7 +148,11 @@ const SHADE_F = /* glsl */`
   float lkWk = uLkSweep.x, lkWd = uLkFront.z + uLkFront.w * lkWk * lkWk * (3.0 - 2.0 * lkWk) - dot(vLkW.xz, uLkFront.xy), lkWg = uLkSweep.z > 0.5 && lkWd > 0.0 ? uLkWinG.y : uLkWinG.x;
   if (lkWg > 0.0) {                              // back along the sun's ray to the floor's height: is there glass on it?
     vec2 lkWu = (vLkW.xz - uLkSunD * vLkW.y - uLkWinO.xy) / uLkWinO.z + 0.5;
-    float lkWl = mix(1.0, 0.1 + 1.9 * texture2D(uLkWinT, lkWu).r, lkWg);
+    float lkWl = mix(1.0, 0.1 + 1.9 * texture2D(uLkWinT, lkWu).r, min(lkWg, 1.0));
+    if (lkWg > 1.5) {                            // (a roof here? Asked a hand's breadth off the surface: a wall is under it on its inner side only)
+      vec4 lkWr = texture2D(uLkWinT, (vLkW.xz + 0.22 * inverseTransformDirection(normal, viewMatrix).xz - uLkWinO.xy) / uLkWinO.z + 0.5); float lkWi = lkWr.g * step(vLkW.y, uLkWinH + 0.1);
+      lkWl = mix(1.0, lkWl, lkWi); reflectedLight.indirectDiffuse *= 1.0 - lkWr.b * lkWi;
+    }
     reflectedLight.directDiffuse *= lkWl; reflectedLight.directSpecular *= lkWl;
   }
 }
@@ -249,7 +253,7 @@ function patch(sh, m) {
   if (sh.vertexShader.includes('vLkW')) return;        // (a copy that took over the hook of one already done)
   for (const k in LOOK) sh.uniforms[k] = LOOK[k];
   if (LAMPLIGHT.on) { sh.uniforms.uLkLampT = LAMPLIGHT.uLkLampT; sh.uniforms.uLkLampO = LAMPLIGHT.uLkLampO; }
-  if (WINLIGHT.on) for (const k of ['uLkWinT', 'uLkWinO', 'uLkWinG']) sh.uniforms[k] = WINLIGHT[k];
+  if (WINLIGHT.on) for (const k of ['uLkWinT', 'uLkWinO', 'uLkWinG', 'uLkWinH']) sh.uniforms[k] = WINLIGHT[k];
   sh.uniforms.uLkWindP = windU(m);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + COMMON_V)
     .replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>' + WIND_V);
