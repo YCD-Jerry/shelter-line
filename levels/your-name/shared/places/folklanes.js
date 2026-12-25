@@ -128,21 +128,31 @@ function storey(W, place, L, st) {
   const who = []; for (const o of W.root.children) if ((o.userData.place ?? -1) === place) things(o, G, who); G.measure(); const line = lineOf(W, G);
   // whoever stands in something takes a step aside; whoever was put on the pavement's height and stands in the road comes down to it
   for (const w of loose) if (astray(G, w)) lift(G, line, L, w);
-  for (const w of loose) { if (w.p.gone) continue; if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); step(G, line, L, w); } const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
+  for (const w of loose) { if (w.p.gone) continue; if (boxed(G, w)) { out(G, line, L, w); if (w.p.gone) continue; } if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); step(G, line, L, w); } const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
   for (const w of loose) for (const q of w.p.gone ? [] : circle(L, w)) if (loose.includes(q) && !w.p.gone && G.parts(w.x, w.z, q.x, q.z)) unite(G, line, L, w, q, st);
   for (const w of still) { if (w.p.gone) continue; G.post(w.x, w.z); const m = w.p.talks; if (m) for (let i = 1; i < 4; i++) G.post(w.x + (m.x - w.p.x) * i / 4, w.z + (m.z - w.p.z) * i / 4); } for (const q of who) G.post(q[0], q[1]);
   // the nearest to the line choose first
   for (const w of go) w.near = W.gap(w.x, w.z); go.sort((a, b) => a.near - b.near); const done = [];
   for (const w of go) { const { p } = w; let best = null;
-    const well = (off, L, turn = 0) => { const r = through(G, line, w, w.x + sin(p.ry) * off, w.z + cos(p.ry) * off, done, L, p.ry + turn); r.long = L; r.cost += abs(off) * 0.3 + LANE.L - L + 12 * abs(turn); if (!best || r.bad < best.bad || (r.bad === best.bad && r.cost < best.cost)) best = r; return best.bad === 0 && best.cost < 40; };
+    const { x, z, ry, ph } = p, near = done.filter(q => q.T && abs(q.x - w.x) < 40 && abs(q.z - w.z) < 40), back = () => Object.assign(p, { x, z, ry, ph, way: undefined, long: undefined });
+    const well = (off, L, turn = 0) => { const r = through(G, line, w, w.x + sin(ry) * off, w.z + cos(ry) * off, done, L, ry + turn); r.long = L; r.cost += abs(off) * 0.3 + LANE.L - L + 12 * abs(turn); if (r.bad <= 2) { take(w, r, st); r.bad += min(9, 3 * bumps(G, w, near)); back(); } if (!best || r.bad < best.bad || (r.bad === best.bad && r.cost < best.cost)) best = r; return best.bad === 0 && best.cost < 40; };
     // (where the street bends he goes the way it goes on)
     if (![0, 2.5, -2.5, 5, -5].some(off => well(off, LANE.L)) && !(best.bad > 2 && [0.15, -0.15, 0.3, -0.3, 0.45, -0.45].some(turn => well(0, LANE.L, turn)))) for (const [off, L] of stretches(G, line, w)) if (well(off, L)) break;
     if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) {
       if (p.mates) { const all = [p, ...p.mates]; st.part(p); for (const q of all) if (!q.gone) go.push({ ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }); continue; }           // (no room for two: they come to it later, each by himself)
-      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (p.gone) continue; if (G.room[G.at(w.x, w.z)] < 0.5) step(G, line, L, w); done.push(w); G.post(w.x, w.z); continue; }
-    p.ry = best.ry; p.x = best.x - w.ox; p.z = best.z - w.oz; w.x = best.x; w.z = best.z; p.way = st.next++; p.long = best.long; st.T.set(best.row, p.way * WIDE * 4); phase(p, w.x, w.z); goes(w); done.push(w);
-    for (const q of p.mates || []) { const d = q.side * p.s * p.wide; Object.assign(q, { ry: p.ry, x: p.x + d * cos(p.ry), z: p.z - d * sin(p.ry), way: p.way, long: p.long, ph: p.ph + q.later * round(p) / 97 }); const e = { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
+      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (!p.gone && boxed(G, w)) out(G, line, L, w); if (p.gone) continue; if (G.room[G.at(w.x, w.z)] < 0.5) step(G, line, L, w); done.push(w); G.post(w.x, w.z); continue; }
+    take(w, best, st); st.next++; w.x = best.x; w.z = best.z; for (const q of [p, ...(p.mates || [])]) { const e = q === p ? w : { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
   globalThis.__ways?.push({ W, G, go, still, place, line });            // (for tools/ways.cjs, which draws the plan)
+}
+// this way is his, and that of those beside him
+function take({ p, ox, oz }, r, st) {
+  Object.assign(p, { ry: r.ry, x: r.x - ox, z: r.z - oz, way: st.next, long: r.long }); st.T.set(r.row, p.way * WIDE * 4); phase(p, r.x, r.z);
+  for (const q of p.mates || []) { const d = q.side * p.s * p.wide; Object.assign(q, { ry: p.ry, x: p.x + d * cos(p.ry), z: p.z - d * sin(p.ry), way: p.way, long: p.long, ph: p.ph + q.later * round(p) / 97 }); }
+}
+// Whoever goes up and down a short stretch is seen as he turns round and comes back, two steps beside the way that was looked over: how often he walks into something there, or into somebody
+function bumps(G, { p, ox, oz }, near) {
+  let n = 0; for (const q of [p, ...(p.mates || [])]) { const t0 = comesBy(q.x + ox, q.z + oz) - 8; for (let i = 0; i < 110; i++) { const t = t0 + i * 0.1; where(q, t, at); const x = at.x + ox, z = at.z + oz, k = G.at(x, z); if (k >= 0 && G.room[k] < 0.25) { n++; continue; } if (i % 5) continue;
+    for (const o of near) { const u = (t - o.t0) / TICK, j = floor(u) * 2; if (j >= 0 && j + 3 < TICKS * 2 && hypot(o.T[j] + (o.T[j + 2] - o.T[j]) * (u - floor(u)) - x, o.T[j + 1] + (o.T[j + 3] - o.T[j + 1]) * (u - floor(u)) - z) < 0.55) { n++; break; } } } } return n;
 }
 // where he is, second by second (four times a second), while the line comes by
 const TICK = 0.25, TICKS = 44; function goes(w) { const t0 = w.t0 = comesBy(w.x, w.z) - 8, T = w.T = new Float32Array(TICKS * 2); for (let i = 0; i < TICKS; i++) { where(w.p, t0 + i * TICK, at); T[i * 2] = at.x + w.ox; T[i * 2 + 1] = at.z + w.oz; } }
@@ -164,6 +174,14 @@ function lineOf(W, G) {
 function step(G, line, L, w) {
   const own = min(2, line(w.x, w.z)), at0 = G.at(w.x, w.z), f0 = G.floor[at0], blocked = (x, z, n) => { let out = !G.hard[at0]; for (let i = 1; i <= n; i++) { const h = G.stop(w.x + (x - w.x) * (i - 1) / n, w.z + (z - w.z) * (i - 1) / n, w.x + (x - w.x) * i / n, w.z + (z - w.z) * i / n); if (h && out) return true; if (!h) out = true; } return false; };
   for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < 1.0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
+}
+
+// Was he put into something hollow, or on top of something: a drinks machine, a cabinet, the back of a car? The ground under him is higher than he was put, it is not the pavement, and it ends all round him
+const boxed = (G, { x, z, y }) => { const f = G.floor[G.at(x, z)]; if (!(f > y + 0.06) || abs(f - G.top) < 0.07) return false; let low = 0; for (let a = 0; a < 12; a++) { const k = G.at(x + 1.7 * cos(a * 0.5236), z + 1.7 * sin(a * 0.5236)); if (k >= 0 && G.floor[k] < f - 0.06) low++; } return low >= 7; };
+// he comes out of it, to the nearest place as high as he was put; where there is none he is not there
+function out(G, line, L, w) {
+  for (let r = 0.4; r <= 3; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.5 || abs(G.floor[k] - w.y) > 0.06 || line(x, z) < 2 || L.some(q => q !== w && !q.p.gone && hypot(q.x - x, q.z - z) < 1.0)) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return; }
+  for (const q of [w, ...circle(L, w)]) if (q === w || q.p.holds || q.p.with) q.p.gone = true;
 }
 
 // Whoever stands on the road goes up on the pavement, with those he talks to; where there is none near enough he is not there. (On the road: he was put as high as the pavement, and there is none under
