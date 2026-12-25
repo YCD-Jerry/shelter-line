@@ -4,7 +4,7 @@
 // over ahead of the line. At the far end of the table he sits himself, over a small book, the last sun behind him.
 // The photographs are of our own town (photos/src/shoot.cjs takes them), not of the film. The room: library.js.
 import * as THREE from 'three';
-import { Kit, box, rbox, once, held, tween, smooth, rng, CLOTH, PAPER, WOOD, PAINT as FLAT } from 'models/core.js';
+import { Kit, box, rbox, once, held, smooth, rng, CLOTH, PAPER, WOOD, PAINT as FLAT } from 'models/core.js';
 import { lying, pile, bookFlat, bookUp, rubber } from 'models/study.js';
 import { groundMat } from 'engine/ground.js';
 import { posAt } from 'engine/path.js';
@@ -78,9 +78,11 @@ export function* album(W, B0, B1, { seed = 31 } = {}) {
   { body(shut, 0, U0, 0); const c = page(L, axis, 'cover', { side: 0, fold: false }); lie(c.o, U0, 0.012); c.o.name = 'the cover'; S.push({ u: U0, U: [c.U], off: 0 }); } yield;
   for (const [i, [l, r, a, b]] of [['lakeL', 'lakeR', 0, 1], ['street', 'two', 2, 3], ['comet', 'lanterns', 0, 1], ['duskL', 'duskR', 2, 3]].entries()) { const u = U0 + (i + 1) * STEP, under = page(L, axis, 'text', { side: -1, at: TEXT(a), lost: false }), R = page(L, axis, r, { side: 1 }), leaf = page(L, axis, l, { front: true, at: TEXT(b) }); body(open, [0x2f4a63, 0x5b2430, 0x2f4a63, 0x39523f][i], u, i + 1); lie(under.o, u, 0.010); lie(R.o, u, 0.010); lie(leaf.o, u); leaf.U.uSeed.value = R.U.uSeed.value; S.push({ u, U: [leaf.U, R.U] });
     let b1 = B0 - 1; while (along(b1) < u - PL / 2) b1 += 0.05; const t0 = b1 - 1.95, t1 = b1 - 0.25; W.each((t) => { leaf.U.uT.value = smooth((t - t0) / (t1 - t0)); }); yield; }
-  // ---- a tap: the colour comes back from where the line turns
+  // ---- the colour comes back before the line, slowly and by itself, from each of its bends (at a tap the page under it would jump: Jerry, 2026-12-25)
   const all = corners(B0 - 0.3, B1 + 2).map((q) => { const u = (q.x - p0.x) * Math.sin(RY) + (q.z - p0.z) * Math.cos(RY), s = -(q.x - p0.x) * Math.cos(RY) + (q.z - p0.z) * Math.sin(RY); let i = 0; while (i < S.length - 1 && u + 1.5 > (S[i].u + S[i + 1].u) / 2) i++; const g = S[i]; g.n = (g.n ?? 0) + 1; return { q, g, j: Math.min(SPOTS, g.n) - 1, k: g.n, x: s, y: u + 2.0 - g.u }; });
-  for (const { q, g, j, k, x, y } of all) { const R = k === g.n ? 40 : 8 + 19 * k / g.n, spots = g.U.map(v => v.uS.value[j]); for (const v of spots) v.set(x, y, 0); W.onTap(q.beat, () => { const r0 = spots[0].z, l0 = g.U[0].uLit.value, l1 = k / g.n; tween(1.25, (t) => { const e = 1 - (1 - t) ** 2.4; for (const v of spots) v.z = r0 + (R - r0) * e; for (const v of g.U) v.uLit.value = Math.max(v.uLit.value, l0 + (l1 - l0) * e); }); }); } yield;
+  for (const { g, j, x, y } of all) for (const v of g.U) v.uS.value[j].set(x, y, 0);
+  W.each((t) => { if (t < B0 - 8 || t > B1 + 8) return; for (const g of S) for (const v of g.U) { if (g.n) v.uLit.value = 0; for (const p of v.uS.value) p.z = 0; }
+    for (const { q, g, j, k } of all) { const e = smooth((t - q.beat + 3) / 4), R = k === g.n ? 40 : 8 + 19 * k / g.n; for (const v of g.U) { v.uLit.value = Math.max(v.uLit.value, k / g.n * e); v.uS.value[j].z = Math.max(v.uS.value[j].z, R * e); } } }); yield;
   // ---- what lies and stands on the table
   const stand = (name, X, Z, a, f, { y = 0, seed: n = 1, solid = false } = {}) => { const d = new Shelfmark(n), extra = f(d), o = d.mesh(L, name); if (extra?.isObject3D) o.add(extra); put(o, X, y, Z, a, { solid }); const c = Math.cos(a), v = Math.sin(a); for (const b of d.box) shades.push({ u: -(X + b.x * c + b.z * v) * DM, s: -(Z - b.x * v + b.z * c) * DM, a: -(a + b.a), w: b.w * DM, d: b.d * DM, h: b.h * DM, y: (b.y + y) * DM }); return o; };
   LAMPS.forEach(([X, Z, a], i) => { stand('green lamp', X, Z, a, (d) => banker(d, L), { seed: 60 + i }); const q = at(-Z * DM, X * DM); W.lamp(q.x, q.z, { colour: 0xffb870, reach: i === 3 ? 60 : 24, k: i === 3 ? 1.5 : 0.8, on: true }); }); yield;
