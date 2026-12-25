@@ -47,8 +47,8 @@ export const VIEWS = [
   { b: 337, ease: 8, sky: 0.46, turn: -5, far: 1.0, line: 0.86, fov: 8, tallSky: 0.42, tallLine: 0.82 },                         // the steep end of it: the hall stands over the last roofs
   { b: 356, ease: 8, ...shot('low', { sky: 0.47, turn: -3, far: 0.92, line: 0.72, fov: 4 }) },     // into the dark town
   { b: 375, ease: 8, sky: 0.46, turn: -24, far: 0.7, line: 0.86, fov: 10, tall: -14, tallSky: 0.42, tallFar: 0.95, tallLine: 0.82 },        // the empty lane, by the rail: the lamps still burn close by, and nobody stands under them
-  { b: 386, ease: 9, sky: 0.44, turn: 12, far: 0.8, line: 0.84, fov: 8, tall: 8, tallSky: 0.42, tallFar: 0.98, tallLine: 0.8 },             // she runs along the other side, under the comet
-  { b: 398, ease: 9, sky: 0.3, turn: 2, far: 2.2, line: 0.84, fov: 10, tall: 2, tallSky: 0.32, tallFar: 1.9, tallLine: 0.8 },               // up over the roofs: all of the lane, down to its end
+  { b: 386, ease: 9, sky: 0.44, turn: 0, far: 0.8, line: 0.84, fov: 8, tall: 8, tallSky: 0.42, tallFar: 0.98, tallLine: 0.8 },             // she runs along the other side, under the comet
+  { b: 398, ease: 9, sky: 0.3, turn: -4, far: 2.2, line: 0.84, fov: 10, tall: 2, tallSky: 0.32, tallFar: 1.9, tallLine: 0.8 },               // up over the roofs: all of the lane, down to its end
   { b: 407, ease: 7, sky: 0.33, turn: 13, far: 2.4, line: 0.84, fov: 11, tall: 10, tallSky: 0.34, tallFar: 2.0, tallLine: 0.8 },            // still further up: her small light in all that dark
   { b: 412, ease: 5, sky: 0.42, turn: 8, far: 1.75, line: 0.8, fov: 8, tallSky: 0.4, tallFar: 1.6, tallLine: 0.78 },       // the long way up to the town hall, at its end the one lit house: from high up, and from here on lower and closer with every phrase
   { b: 425, ease: 9, sky: 0.46, turn: 15, far: 1.3, line: 0.82, fov: 6, tallSky: 0.42, tallFar: 1.3, tallLine: 0.78 },
