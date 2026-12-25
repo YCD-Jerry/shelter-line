@@ -53,7 +53,7 @@ export class World {
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
     this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 9), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    this.seam.rotation.y = Math.atan2(FX, FZ); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
+    this.frontC = new THREE.Color(); this.seam.rotation.y = Math.atan2(FX, FZ); this.seam.visible = false; this.seam.renderOrder = 6; this.root.add(this.seam);
   }
   // puts a thing into the place being built. solid: the line can crash into it, just as it is drawn (solids.js; it is moved
   // aside a little if it stands too near the way): true, or [width, depth] round its middle, for a tree that is solid only
@@ -186,6 +186,8 @@ export class World {
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
     if (this.film) this.film.set(a.film, b.film, f, sx, sz, 240 + beat * 1.4 + this.haste(beat), head); else { this.sky.material.uniforms.top.value.copy(a.top).lerp(b.top, f); this.sky.position.set(head.x, 0, head.z); }
+    // (at night the light that comes with the front is faint and blue, or it lies over the dark ground like a strip of fog)
+    if (front) { const y = smooth((scene.background.r * 0.299 + scene.background.g * 0.587 + scene.background.b * 0.114 - 0.03) / 0.22), dim = (c) => { c.r *= lerp(0.10, 1, y); c.g *= lerp(0.14, 1, y); c.b *= lerp(0.26, 1, y); return c; }; front.col = dim(this.frontC.set(front.col)); dim(this.seam.material.color.set(0xfff6ec)); }
     for (const k of ['exposure', 'bloom', 'aces', 'sat', 'con']) look[k] = mix(k);
     this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
     lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);

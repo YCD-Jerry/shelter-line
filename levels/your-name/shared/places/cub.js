@@ -53,8 +53,8 @@ const body = () => once('cub body', () => {
 const RED = () => once('cub red', () => new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 0.30, 0.34) }));
 // a halo wider than high: white in the middle, then a pale yellow-green, gone before it meets the road
 const haloTex = () => once('cub haloTex', () => canvasTex(256, 256, (g, w) => { const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [t, c] of [[0, 'rgba(255,253,244,1)'], [0.16, 'rgba(255,253,242,.96)'], [0.30, 'rgba(248,249,224,.62)'], [0.48, 'rgba(214,226,188,.27)'], [0.72, 'rgba(164,190,168,.075)'], [1, 'rgba(120,150,140,0)']]) r.addColorStop(t, c); g.fillStyle = r; g.fillRect(0, 0, w, w); }));
-// the light on the road: narrow at the wheel, wider ahead, soft all round
-const roadTex = () => once('cub roadTex', () => canvasTex(128, 256, (g, w, h) => { g.filter = 'blur(13px)'; const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,250,226,.9)'); l.addColorStop(0.45, 'rgba(250,246,214,.55)'); l.addColorStop(1, 'rgba(220,230,206,0)'); g.fillStyle = l; g.beginPath(); g.moveTo(56, h - 30); g.lineTo(72, h - 30); g.lineTo(98, 40); g.lineTo(30, 40); g.fill(); g.filter = 'none'; }));
+// the light on the road: a long pool ahead of the wheel, brightest at its near end, soft all round
+const roadTex = () => once('cub roadTex', () => canvasTex(128, 256, (g, w, h) => { const r = g.createRadialGradient(0, 0.42, 0, 0, 0, 1); for (const [t, k] of [[0, 0.70], [0.20, 0.48], [0.45, 0.20], [0.72, 0.06], [1, 0]]) r.addColorStop(t, `rgba(255,${250 - 8 * t | 0},${226 - 22 * t | 0},${k})`); g.setTransform(56, 0, 0, 124, 64, 128); g.fillStyle = r; g.fillRect(-1, -1, 2, 2); }));
 const redTex = () => once('cub redTex', () => canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
 
 export function cub({ riders = true, lamp = 1 } = {}) {
