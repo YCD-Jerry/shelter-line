@@ -22,12 +22,12 @@ export const GONE = 16.4;                                   // when it is in the
 // ---- the camera:     second, f, r, y, how far up it looks (degrees), how far to the right
 const EYE = way([[0, 0, 0, 900, 58, 31], [2.5, 0, 0, 890, 50, 28], [5, 10, 0, 850, 33, 25], [6.6, 20, 0, 770, 14, 21], [8, 30, 0, 690, 2, 18], [9.2, 38, 0, 622, -5, 16], [10.2, 44, 0, 535, 3, 15], [11.0, 50, 0, 440, 9, 14], [12.6, 80, -5, 290, 3, 12], [14.6, 130, -15, 90, -9, 8], [16.6, 190, -30, -100, -14, 4], [18.2, 260, -50, -275, -19, -3], [19.4, 330, -70, -420, -25, -9], [21, 390, -88, -480, -26.5, -12], [24, 430, -100, -515, -25, -13]]);
 const norm = (v) => { const l = hypot(...v) || 1; return v.map(q => q / l); }, RAD = PI / 180;
-const tip = (d, a) => { const h = hypot(d[0], d[2]) || 1e-6, e = Math.atan2(d[1], h) + a, c = cos(e); return [d[0] / h * c, sin(e), d[2] / h * c]; };
 export const eyeAt = (t) => EYE(t)[2];                      // how high the camera is
+const TOP = 68, LENS = { wide: 52, tall: 72 };               // how far up one looks at the end, and the lens
 export const LAKE = [19.4, TURN - 2.2];                     // from when to when one looks at the lake
 // b: beats after the song's own start (negative before it). o: the pose the game would have by itself, changed here. s: where the line starts
 export function pose(b, tall, o, s) {
-  const t = SECS + b * SPB; if (t > TURN) { const a = 1.12 * (1 - quint((t - TURN) / 3.3)); if (a > 0.001) { const d = tip(norm(o.t.map((v, i) => v - o.p[i])), a); for (let i = 0; i < 3; i++) o.t[i] = o.p[i] + d[i] * 20; } return; }
-  const [f, r, y, p0, w0] = EYE(t), up = quint((t - LAKE[1]) / 2.1), p = (p0 + (68 - p0) * up) * RAD, w = (w0 + (tall ? 12 * (1 - quint((t - 14) / 4.5)) : 0)) * (1 - up) * RAD, d = [cos(p) * cos(w), sin(p), cos(p) * sin(w)], W = (f, y, r) => [s.x + S2 * (f - r), y, s.z + S2 * (f + r)];
-  o.p = W(f, y, r); o.t = W(f + d[0] * 20, y + d[1] * 20, r + d[2] * 20); o.fov = tall ? 72 : 52; o.far = 4600;
+  const t = SECS + b * SPB; if (t > TURN) { const k = 1 - quint((t - TURN) / 3.3); if (k > 0.001) { const v = norm(o.t.map((v, i) => v - o.p[i])), e = Math.asin(v[1]), a = Math.atan2(v[2], v[0]), p = e + (TOP * RAD - e) * k, w = a + (PI / 4 - a) * k; o.t[0] = o.p[0] + cos(p) * cos(w) * 20; o.t[1] = o.p[1] + sin(p) * 20; o.t[2] = o.p[2] + cos(p) * sin(w) * 20; o.fov += ((tall ? LENS.tall : LENS.wide) - o.fov) * k; } return; }      // (the roof takes the look over just as it is, height, side and lens: under one sky the cut cannot be seen)
+  const [f, r, y, p0, w0] = EYE(t), up = quint((t - LAKE[1]) / 2.1), p = (p0 + (TOP - p0) * up) * RAD, w = (w0 + (tall ? 12 * (1 - quint((t - 14) / 4.5)) : 0)) * (1 - up) * RAD, d = [cos(p) * cos(w), sin(p), cos(p) * sin(w)], W = (f, y, r) => [s.x + S2 * (f - r), y, s.z + S2 * (f + r)];
+  o.p = W(f, y, r); o.t = W(f + d[0] * 20, y + d[1] * 20, r + d[2] * 20); o.fov = tall ? LENS.tall : LENS.wide; o.far = 4600;
 }
