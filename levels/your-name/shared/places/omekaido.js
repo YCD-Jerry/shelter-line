@@ -13,6 +13,7 @@ import { rng, PI } from './land.js';
 import { sign } from './tokyoparts.js';
 import { ROAD, SLABS, house } from './streetside.js';
 import { damp, Strokes } from './damp.js';
+import { track, off, turn, plate, kerbs, Marks, Pools, LIT } from './crossroads.js';
 import { farCar } from './rails.js';
 import { cityBus } from './citybus.js';
 import { stoplight } from './kerbside.js';
@@ -22,47 +23,32 @@ import { Skin, skinMat, PLAIN, TILE, PANEL, SHOP, OFFICE, LOUVRE, WIDE, TALL, BA
 import { highrise } from './highrise.js';
 import { land, isles } from './real/shintoshin-ground.js';
 
-const { min, max, abs, sin, cos, atan2, hypot, round, floor, exp } = Math, AMBER = 0xffb45a, KERB = 0.26;
+const { min, max, abs, sin, cos, hypot, round, floor } = Math, AMBER = 0xffb45a, KERB = 0.26, flat = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 // the middle of each arm, from the crossing outward: to the west, to the north, to the station, to the south
 const WEST = [[92, 62], [76, 88], [28, 187], [-29, 274], [-70, 348]], NORTH = [[84, 11], [63, -60], [56, -137], [71, -256]], STATION = [[134, 28], [176, 0], [315, -90], [397, -113]], SOUTH = [[128, 70], [141, 83], [214, 121], [328, 187]];
 // where houses of our own stand along the north side of the western arm: the kerb there
 const ROW = [[49.6, 77], [46.6, 116], [33.5, 148.7], [-47, 274]];
 
-// a way through points: at(d) => [u, s, and which way it runs there], d metres along it
-function track(P, step = 3) { const c = new THREE.CatmullRomCurve3(P.map(([u, s]) => new THREE.Vector3(u, 0, s)), false, 'centripetal'), n = round(c.getLength() / step), Q = c.getSpacedPoints(n), L = c.getLength(); return { L, at(d) { const f = min(n - 1e-6, max(0, d / L * n)), i = floor(f), a = Q[i], b = Q[i + 1], l = hypot(b.x - a.x, b.z - a.z), t = f - i, e = Q[min(n, i + 2)], du = b.x - a.x + (e.x - b.x) * t, ds = b.z - a.z + (e.z - b.z) * t, m = hypot(du, ds) || l; return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, du / m, ds / m]; } }; }
-const off = ([u, s, hu, hs], left) => [u + hs * left, s - hu * left, hu, hs], turn = (hu, hs) => atan2(-hs, hu);
-
-// ---------------------------------------------------------------- the light on the ground: the sum of all lamps, one picture for the whole crossing
-const BOX = [-190, -300, 660], SIZE = 256;
-class Pools {
-  constructor() { this.L = []; this.D = new Float32Array(SIZE * SIZE * 3); this.t = new THREE.DataTexture(new Uint8Array(SIZE * SIZE * 4), SIZE, SIZE); this.t.magFilter = this.t.minFilter = THREE.LinearFilter; }
-  add(u, s, R, colour, k = 1) { const c = new THREE.Color(colour), e = BOX[2] / SIZE, x0 = (u - BOX[0]) / e, y0 = (s - BOX[1]) / e, n = 2.6 * R / e; for (let y = max(0, floor(y0 - n)); y <= min(SIZE - 1, y0 + n); y++) for (let x = max(0, floor(x0 - n)); x <= min(SIZE - 1, x0 + n); x++) { const q = hypot(x - x0, y - y0) * e / R, l = k * max(0, 1 / (1 + q * q * 1.6) ** 2 - 0.007), i = (y * SIZE + x) * 3; this.D[i] += c.r * l; this.D[i + 1] += c.g * l; this.D[i + 2] += c.b * l; } }
-  done() { const A = this.t.image.data; for (let i = 0; i < SIZE * SIZE; i++) { for (let j = 0; j < 3; j++) A[i * 4 + j] = 255 * (1 - exp(-this.D[i * 3 + j] * 0.9)); A[i * 4 + 3] = 255; } this.t.needsUpdate = true; }
-}
-const LIT = `{ vec2 w0 = vGp.xz - okO.xy, q = vec2(dot(w0, okO.zw), dot(w0, vec2(-okO.w, okO.z))); c *= okB + okK * texture2D(okT, (q - vec2(${BOX[0]}.0, ${BOX[1]}.0)) / ${BOX[2]}.0).rgb; }`;
 // snow where hardly anybody walks, thin, melting at its edges
 const SNOW = `{ float n = gN(p * 0.10) * 0.56 + gN(p * 0.31 + 40.0) * 0.30 + gN(p * 1.7) * 0.14, l = smoothstep(0.40, 0.62, n); c = mix(c, vec3(0.30, 0.325, 0.345) * (0.88 + 0.2 * gN(p * 3.0)), l * okS); rough = mix(rough, 0.95, l); }`;
 
 export function* omekaido(W, { at, put, RY }, { y: AV, glow, plot, dress, under, seed = 23 }) {
-  const r = rng(seed), o0 = at(0, 0), pools = new Pools(), list = [], okO = { value: new THREE.Vector4(o0.x, o0.z, sin(RY), cos(RY)) }, okT = { value: pools.t }, strokes = new Strokes(W, 260, AV);
-  const mat = (paint, colour, name, k, snow = 0, base = 1.1) => groundMat(paint + (snow ? SNOW : '') + LIT, { colour, name: 'omekaido ' + name, uniforms: { okO, okT, okK: { value: k }, okS: { value: snow }, okB: { value: base } }, tools: 'uniform vec4 okO; uniform sampler2D okT; uniform float okK, okS, okB;' });
+  const r = rng(seed), pools = new Pools({ at, RY }, [-190, -300, 660]), list = [], strokes = new Strokes(W, 260, AV);
+  const mat = (paint, colour, name, k, snow = 0, base = 1.1) => { const L = pools.lit(k, base); return groundMat(paint + (snow ? SNOW : '') + LIT, { colour, name: 'omekaido ' + name, uniforms: { ...L.uniforms, okS: { value: snow } }, tools: L.tools + ' uniform float okS;' }); };
   const lamp = (u, s, y, R, colour, k, size = 0, wide = 0) => { const q = at(u, s); pools.add(u, s, R, colour, k); if (size) { glow.next()(q.x, AV + y, q.z, size * 0.24, 0xffdca0, 1.7); glow.next()(q.x, AV + y, q.z, size, colour, 0.5); } if (wide) strokes.next()(q.x, AV + y, q.z, wide, colour, 1.0); };
 
   // ---- the ground: one wet sheet of road, the plots raised over it, kerbs, islands
-  const wet = held({ value: 0.85 }), road = damp(mat(ROAD, 0x4d525b, 'road', 6.0), wet, { mirror: false }), slabs = mat(SLABS, 0x666d70, 'plots', 4.6, 0.8, 1.35), sheet = (y, rings, m, name) => { const V = rings.map((q) => q.map(([u, s]) => new THREE.Vector2(u, s))), T = THREE.ShapeUtils.triangulateShape(V[0], V.slice(1)), P = [], I = []; for (const [u, s] of rings.flat()) { const q = at(u, s); P.push(q.x, y, q.z); } for (const [a, b, c] of T) { const f = (P[b * 3 + 2] - P[a * 3 + 2]) * (P[c * 3] - P[a * 3]) - (P[b * 3] - P[a * 3]) * (P[c * 3 + 2] - P[a * 3 + 2]) > 0; I.push(a, f ? b : c, f ? c : b); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o); };
-  const flat = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d)), k = new Kit(3), kerb = (a, b, w, h, col) => { const du = b[0] - a[0], ds = b[1] - a[1]; k.add(flat(w, h, 1), col, FLAT, -(a[1] + b[1]) / 2, h / 2, (a[0] + b[0]) / 2, { ry: atan2(-ds, du), sz: hypot(du, ds) + 0.2 }); };
-  sheet(AV, [[[-500, -700], [900, -700], [900, 1300], [-500, 1300]]], road, 'street'); for (const P of land) { const R = P.map(plot); sheet(AV + KERB, R, slabs, 'pavement'); for (const L of R) L.forEach((a, i) => { const b = L[(i + 1) % L.length]; if (hypot(a[0] - 120, a[1] - 60) < 330) kerb(a, b, 0.5, KERB + 0.03, 0x8f949b); }); }
-  const green = mat('c *= 0.7 + 0.5 * gN(p * 1.3);', 0x3a4438, 'islands', 3.0, 0.9, 1.7); for (const P of isles) { const L = plot(P[0]); sheet(AV + 0.42, [L], green, 'island'); L.forEach((a, i) => kerb(a, L[(i + 1) % L.length], 0.4, 0.46, 0x9a9fa6)); }
+  const wet = held({ value: 0.85 }), road = damp(mat(ROAD, 0x4d525b, 'road', 6.0), wet, { mirror: false }), slabs = mat(SLABS, 0x666d70, 'plots', 4.6, 0.8, 1.35), sheet = (y, rings, m, name) => { const o = mesh(plate(at, rings, y), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o); }, k = new Kit(3);
+  sheet(AV, [[[-500, -700], [900, -700], [900, 1300], [-500, 1300]]], road, 'street'); for (const P of land) { const R = P.map(plot); sheet(AV + KERB, R, slabs, 'pavement'); for (const L of R) kerbs(k, L, { h: KERB + 0.03, keep: (u, s) => hypot(u - 120, s - 60) < 330 }); }
+  const green = mat('c *= 0.7 + 0.5 * gN(p * 1.3);', 0x3a4438, 'islands', 3.0, 0.9, 1.7); for (const P of isles) { const L = plot(P[0]); sheet(AV + 0.42, [L], green, 'island'); kerbs(k, L, { w: 0.4, h: 0.46, colour: 0x9a9fa6 }); }
   { const o = craft(k.geo(0)); o.name = 'kerbs'; o.castShadow = false; put(dress(o), 0, 0, AV); } yield;
 
   // ---- paint on the road: the lanes, where to stop, two ways across, the hatching before an island
-  { const L = [], P = [], I = [], one = (u, s, w, d, hu, hs) => L.push([u, s, w, d, hu, hs]), arm = (Q, w, from, lanes, till = 1e9) => { const T = track(Q); for (let d = from + 14; d < min(T.L - 4, till); d += 9.5) for (const e of [-1, 1]) for (let j = 1; j < lanes; j++) { const [u, s, hu, hs] = off(T.at(d), e * (1.6 + (w - 1.6) / lanes * j)); one(u, s, 0.26, 5.2, hu, hs); } for (let d = from; d < min(T.L - 4, till); d += 6) for (const e of [-1, 1]) for (const x of [w - 0.7]) { const [u, s, hu, hs] = off(T.at(d + 3), e * x); one(u, s, 0.24, 6.1, hu, hs); }
+  { const L = new Marks(at, () => AV + 0.035), one = (...q) => L.bar(...q), arm = (Q, w, from, lanes, till = 1e9) => { const T = track(Q); for (let d = from + 14; d < min(T.L - 4, till); d += 9.5) for (const e of [-1, 1]) for (let j = 1; j < lanes; j++) { const [u, s, hu, hs] = off(T.at(d), e * (1.6 + (w - 1.6) / lanes * j)); one(u, s, 0.26, 5.2, hu, hs); } for (let d = from; d < min(T.L - 4, till); d += 6) for (const e of [-1, 1]) for (const x of [w - 0.7]) { const [u, s, hu, hs] = off(T.at(d + 3), e * x); one(u, s, 0.24, 6.1, hu, hs); }
       { const [u, s, hu, hs] = off(T.at(from + 11.5), -w / 2); one(u, s, w - 1.4, 0.8, hu, hs); } for (let x = -w + 1.6; x < w - 1; x += 1.9) { const [u, s, hu, hs] = off(T.at(from + 5), x); one(u, s, 0.95, 7.4, hu, hs); } return T; };
     arm(WEST, 16, 22, 3); arm(SOUTH, 15, 14, 2); arm(NORTH, 24, 56, 3); arm(STATION, 18, 72, 3, 260);
     { const T = track(STATION), c = cos(0.85), n = sin(0.85); for (let i = 0; i < 12; i++) { const [u, s, hu, hs] = T.at(48 + i * 1.7), w = 1.0 + i * 0.36; for (const e of [-1, 1]) { const a = hu * c + e * hs * n, b = hs * c - e * hu * n; one(u + a * w / 2, s + b * w / 2, 0.34, w, a, b); } } }
-    for (const [u, s, w, d, hu, hs] of L) { const b = P.length / 3, m = hypot(hu, hs), a = hu / m, c = hs / m; for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = at(u + a * z * d / 2 + c * x * w / 2, s + c * z * d / 2 - a * x * w / 2); P.push(q.x, AV + 0.035, q.z); } const f = (P[b * 3 + 5] - P[b * 3 + 2]) * (P[b * 3 + 6] - P[b * 3]) - (P[b * 3 + 3] - P[b * 3]) * (P[b * 3 + 8] - P[b * 3 + 2]) > 0; I.push(...(f ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2])); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const m = mat('{ float w = gN(p * 2.3) * 0.5 + gN(p * 7.7) * 0.5; c *= 0.50 + 0.55 * smoothstep(0.25, 0.55, w); rough = 0.6; }', 0x9aa0a8, 'paint', 5.0); m.polygonOffset = true; m.polygonOffsetFactor = -2; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = 'road paint'; W.add(o); } yield;
+    const m = mat('{ float w = gN(p * 2.3) * 0.5 + gN(p * 7.7) * 0.5; c *= 0.50 + 0.55 * smoothstep(0.25, 0.55, w); rough = 0.6; }', 0x9aa0a8, 'paint', 5.0); m.polygonOffset = true; m.polygonOffsetFactor = -2; W.add(L.mesh(m)); } yield;
 
   // ---- lamps along both kerbs, and trees between them
   { const post = once('lamp of ome-kaido', () => { const q = new Kit(5), c = 0xb9b8ae, L = [[0, 0, 0], [0, 6, 0], [0, 10.6, 0], [0, 12.6, 0.4], [0, 13.7, 1.6], [0, 14.0, 3.6]].map((p) => new THREE.Vector3(...p)); q.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 14, 0.13, 6), c, METAL); q.add(new THREE.CylinderGeometry(0.22, 0.26, 2.4, 8), c, METAL, 0, 1.2, 0); q.add(flat(0.6, 0.24, 1.5), c, METAL, 0, 13.98, 4.1); q.add(flat(0.46, 0.06, 1.2), 0xffe2b0, METAL, 0, 13.84, 4.1); const o = craft(q.geo(0)); o.name = 'street lamp'; return o; });
