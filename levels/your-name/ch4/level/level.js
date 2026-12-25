@@ -17,12 +17,12 @@ export const LEVEL = {
     { b: 228, ease: 5.5, from: 224, wide: { p: [-5.4, 3.4, 4.2], t: [2.7, 4.7, 13.6], fov: 44 }, tall: { p: [-3.4, 4.2, -1.5], t: [2.4, 5.4, 13.4], fov: 56 } },
     { b: 233.5, ease: 4.2, from: 224, wide: { p: [2.7, 3.1, 2.8], t: [1.0, 4.9, 15.0], fov: 46 }, tall: { p: [2.9, 3.4, -1.2], t: [2.0, 5.3, 15.0], fov: 62 } },
     { b: 241, ease: 6, from: 224, wide: { p: [3.0, 3.1, 3.4], t: [1.3, 4.9, 15.0], fov: 44 }, tall: { p: [3.1, 3.3, -0.3], t: [2.1, 5.1, 15.0], fov: 60 } }],
-  hero: { wide: { p: [-9.17, 9.48, -13.11], t: [3.88, 3.4, 2.47], fov: 48 }, tall: { p: [-7.76, 15.4, -17.53], t: [8.69, 3.4, 2.12], fov: 71.6 } },      // the first of VIEWS as it stands at the start: where chapter 3 left the camera
+  hero: { wide: { p: [-9.5, 7.2, -10.6], t: [9, 3.4, 0.9], fov: 42 }, tall: { p: [-9.5, 9.5, -10.2], t: [9, 3.6, 0.9], fov: 60 } },      // along his desk, the lamp, and him at the far end; the head of the line close by
 };
 // how much of the picture is sky (shared/README.md): a third as a rule, half where the sky is what one looks at. Every place is seen
 // from another side, and what it is about lies in the picture
 export const VIEWS = [
-  { b: START, turn: 0, tilt: -15, far: 1.15, look: 3.4, fov: 4 },                 // chapter 3's last picture, the same numbers
+  { b: START, ...shot('front', { turn: 50, tall: 42, far: 0.95, tallFar: 0.9, sky: 0.36 }) },      // close by: the head of the line is found at once
   { b: START + 3, ...shot('front', { turn: 58, tall: 50, far: 1.35, tallFar: 1.3, sky: 0.36 }), ease: 5 }, { b: -23.5, ...shot('front', { turn: 36, tall: 25, far: 1.35, tallFar: 1.3, sky: 0.40 }), ease: 5 },      // his room, open on our side
   { b: -15.5, sky: 0.26, line: 0.80, turn: 1, far: 0.80, fov: 10, tall: -3, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 3.5 }, { b: -8.5, sky: 0.26, line: 0.80, turn: -9, far: 0.80, fov: 10, tall: -13, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 6 }, { b: -4, sky: 0.26, line: 0.80, turn: -8, far: 0.80, fov: 10, tall: -12, tallSky: 0.24, tallFar: 0.92, tallLine: 0.76, ease: 4.5 },
   { b: 1.5, ...shot('bridge'), ease: 5 }, { b: 24, ...shot('bridge') },
@@ -37,6 +37,6 @@ export const VIEWS = [
   { b: 170.5, sky: 0.33, turn: -8, far: 1.4, fov: 6, ease: 4.5 },
   { b: 177.5, sky: 0.60, tallSky: 0.52, turn: 24, tall: 16, line: 0.86, tallLine: 0.80, far: 1.15, tallFar: 1.1, fov: 10, ease: 5 }, { b: 181.5, ...shot('low', { turn: 27, tall: 22, sky: 0.46, far: 1.15, tallFar: 1.1 }), ease: 4 }, { b: 187, ...shot('low', { turn: 37, tall: 30, sky: 0.45, far: 1.3, tallFar: 1.25 }), ease: 5 },       // the whole sky first, then down into the street
   { b: 190, ...shot('low', { turn: 14, tall: 8, sky: 0.47, far: 0.98, tallFar: 0.95 }), ease: 3 }, { b: 194, ...shot('low', { turn: 18, tall: 12, sky: 0.47, far: 1.05, tallFar: 1.0 }), ease: 4 }, { b: 198.5, ...shot('front', { turn: 48, tall: 40, sky: 0.42 }), ease: 4 },
-  { b: 205, sky: 0.42, turn: -20, tall: -12, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
+  { b: 205, sky: 0.42, turn: -20, tall: -30, far: 1.3, fov: 10, ease: 7 }, { b: 215, sky: 0.36, turn: -2, tall: 0, far: 1.3, tallFar: 1.75, fov: 12, ease: 8 },      // along the side of the hill: the city on the left, a long way down
   { b: 222, ...shot('low', { turn: -6, tall: -4, sky: 0.44, far: 1.25, fov: 0, line: 0.84, tallFar: 1.5 }), ease: 6 },      // from low down, straight up the long stairs
 ];
