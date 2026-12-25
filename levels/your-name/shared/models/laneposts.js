@@ -35,6 +35,10 @@ export const lanePole = ({ trafo = true, lamp = 1, sign = null } = {}) => once(`
   if (sign) { const w = 0.42, h = 1.9, t = sheetOf(upright(sign, w, h, { bg: '#1f6b50', fg: '#f4f6f0', font: GOTHIC, dots: 130, size: 0.62 }), w, h); t.position.set(0, 3.55, -R(3.5) - 0.045); G.add(t); }
   G.name = 'utility pole'; G.userData.wires = { high, low, tel: [0, 8.86, -R(9) - 0.30] }; return G; }).clone();
 
+// the pole as a pool in the street shows it: the post, its arms, the transformer, the lamp (onlyWet, places/lightshade.js)
+export const poleWet = (trafo = true) => once('lane pole in the wet ' + trafo, () => { const G = new THREE.Group(), k = new Kit(42), H = 15.6, C = 0xa9a59c, I = 0x6d7377; k.add(new THREE.CylinderGeometry(0.21, 0.34, H, 6, 1, true), C, FLAT, 0, H / 2, 0); k.add(thin(3.3, 0.15, 0.15), I, METAL, 0, H - 0.55, -0.26); k.add(thin(2.3, 0.13, 0.13), I, METAL, 0, H - 1.55, -0.24);
+  if (trafo) k.add(new THREE.CylinderGeometry(0.54, 0.54, 1.6, 8), 0xb4b7b4, FLAT, 0.92, 12.35, 0); k.add(thin(1.7, 0.10, 0.10), 0xb9bcba, METAL, 0.95, 7.95, 0); k.add(thin(1.05, 0.15, 0.36), 0xe4e6e4, FLAT, 2.1, 8.0, 0); const o = craft(k.geo(0)); o.name = 'utility pole in the wet'; G.add(o); G.name = 'utility pole in the wet'; return G; });
+
 export const slopePost = (name) => once('slope post ' + name, () => { const G = new THREE.Group(), k = new Kit(6); k.add(box(0.46, 3.5, 0.46, 0.03), 0x4a3a30, WOOD, 0, 1.75, 0, { g: 1 }); k.add(box(0.60, 0.10, 0.60, 0.03), 0x3d3028, WOOD, 0, 3.53, 0); k.add(new THREE.ConeGeometry(0.36, 0.26, 4).rotateY(PI / 4), 0x3d3028, WOOD, 0, 3.70, 0); k.add(box(0.86, 0.22, 0.86, 0.04), 0xa8a296, FLAT, 0, 0.11, 0); G.add(craft(k.geo(0.15, 0.8)));
   const w = 0.36, h = 2.5, t = sheetOf(upright(name, w, h, { bg: '#4a3a30', fg: '#f3ecd8', dots: 130, size: 0.86 }), w, h); t.position.set(0, 2.05, -0.236); G.add(t); G.name = 'slope post'; return G; }).clone();
 

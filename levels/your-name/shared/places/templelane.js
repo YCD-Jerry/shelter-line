@@ -19,7 +19,7 @@ import { plantOut } from 'models/leaves.js';
 import { laneHouse, aged } from 'models/lanehouse.js';
 import { cornerShop, postBox, lotBoard, wheelStop, blockWall, SHOP } from 'models/cornershop.js';
 import { hillHouse, KINDS } from 'models/hillhouse.js';
-import { lanePole, slopePost, notices, stoneLantern, stoneStub } from 'models/laneposts.js';
+import { lanePole, poleWet, slopePost, notices, stoneLantern, stoneStub } from 'models/laneposts.js';
 import { groundMat } from '../engine/ground.js';
 import { reflects, MIRROR, MIRROR_GLSL } from '../engine/mirror.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
@@ -32,7 +32,8 @@ import { sunMap, shaded } from './cityskin.js';
 import { sunOf, ROAD, eyeAt } from './streetside.js';
 import { matsu, conifers } from './conifers.js';
 import { PETALS, flurry } from './petals.js';
-import { BAY, earthWall, templeGate, templeHall, belfry } from './temple.js';
+import { BAY, earthWall, wallWet, templeGate, templeHall, belfry } from './temple.js';
+import { spare, onlyWet } from './lightshade.js';
 import { birds, wires } from './city.js';
 import { farwest } from './farwest.js';
 import { real } from './realcity.js';
@@ -126,7 +127,7 @@ const BANK = `{ float g = gN(p * 0.55) * 0.5 + gN(p * 2.3) * 0.3 + gN(p * 9.0) *
 const STONES = (len, hex) => `{ float u = fract(vL.x / ${len.toFixed(2)}) * ${len.toFixed(2)}, id = gH(vec2(floor(vL.x / ${len.toFixed(2)}), 5.0)); c = ${lin(hex)} * (0.84 + 0.22 * id + 0.20 * (gN(p * 9.0) - 0.5) + 0.16 * (gN(p * 27.0) - 0.5) * fine) * (1.0 - 0.55 * gLine(min(u, ${len.toFixed(2)} - u), 0.018) * fine); c *= 0.88 + 0.12 * smoothstep(0.0, 0.2, vGp.y); }`;
 
 export function* templeLane(W, B0, B1) {
-  const L = midline(B0, B1, { w: 2 }), A = B0 - 10, E = B1 - EDGE, r = rng(160), seen = [], sun = sunOf(W), P = posAt(B1), foot = { x: P.x + 5.2, z: P.z + 5.2 };
+  const L = midline(B0, B1, { w: 2 }), A = B0 - 10, E = B1 - EDGE, r = rng(160), seen = [], late = [], sun = sunOf(W), P = posAt(B1), foot = { x: P.x + 5.2, z: P.z + 5.2 };
   way(W, B0 - 1.2, B1, { kind: 'city', y: 0.03 }); yield;
   // metres along it, by the beat; and back
   const T = [0]; { let p = L.mid(A); for (let i = 1; i <= (B1 + 16 - A) / 0.05; i++) { const q = L.mid(A + i * 0.05); T.push(T[i - 1] + hypot(q.x - p.x, q.z - p.z)); p = q; } } const along = (b) => { const t = max(0, min(T.length - 1.001, (b - A) / 0.05)), i = floor(t); return lerp(T[i], T[i + 1], t - i); };
@@ -177,7 +178,7 @@ export function* templeLane(W, B0, B1) {
     const e = new Kit(3), w = 74, x = -RAIL + w / 2; for (const [y, q] of [[2.02, 0.085], [1.52, 0.05], [1.05, 0.05]]) e.add(new THREE.CylinderGeometry(q, q, w, 8, 1, true).rotateZ(PI / 2), 0xf1f3f0, METAL, x, y, 0); for (let i = 0; i <= w / 2.2; i++) e.add(new THREE.CylinderGeometry(0.085, 0.085, 1.5, 8), 0xf1f3f0, METAL, -RAIL + i * 2.2, 1.30, 0); e.add(box(w, 0.85, 0.7, 0.05), 0xc6c2b7, FLAT, x, 0.20, 0); const o = craft(e.geo(0)); o.name = 'railing'; W.add(o, m.x, m.z, { ry: ryE }); } yield;
 
   // ---- the temple stands
-  const facing = (q) => q.ry - PI / 2; seen.push(...W.many(earthWall(), bays.filter((q) => q.b > B0 - 2).map((q) => [q.x, 0, q.z, facing(q)]))); W.many(earthWall(true), [...bays.filter((q) => q.b <= B0 - 2).map((q) => [q.x, 0, q.z, facing(q)]), ...back.map((q) => [q.x, q.y, q.z, facing(q)])]); yield;
+  const facing = (q) => q.ry - PI / 2; { const near = bays.filter((q) => q.b > B0 - 2).map((q) => [q.x, 0, q.z, facing(q)]); W.many(earthWall(), near); seen.push(...onlyWet(W, wallWet(), near)); } W.many(earthWall(true), [...bays.filter((q) => q.b <= B0 - 2).map((q) => [q.x, 0, q.z, facing(q)]), ...back.map((q) => [q.x, q.y, q.z, facing(q)])]); yield;
   const door = templeGate().clone(); W.add(door, gate.x, gate.z, { ry: facing(gate) }); seen.push(door); { const t = canvasName('結縁院'); t.position.set(...door.userData.board); t.rotation.x = 0.10; door.add(t); } yield;
   W.add(templeHall().clone(), hall.x, hall.z, { ry: hall.ry, s: SMALL }); yield; const bellhouse = belfry().clone(), beam = bellhouse.getObjectByName('beam on ropes'); W.add(bellhouse, bell.x, bell.z, { ry: facing(bell) }); yield;
   for (const [b, q] of [[G - 0.42, 14.5], [G + 0.42, 14.5], [H - 1.72, 23.6], [H - 1.72, 30.4]]) { const p = at(b, q); W.add(stoneLantern(), p.x, p.z, { ry: p.ry }); }
@@ -193,7 +194,7 @@ export function* templeLane(W, B0, B1) {
     const O = []; for (let b = B0 - 5; b < side - 1.8; b += 1.15 + 0.5 * r()) { const p = at(b, 45 + 9 * r()); O.push([p.x, 0, p.z, r() * TAU, 1.0 + 0.35 * r()]); } for (const [b, q, k] of [[H + 0.9, 41.5, 1.15], [G - 3.6, 28, 1.0], [G - 5.0, 31, 1.1]]) { const p = at(b, q); O.push([p.x, 0, p.z, r() * TAU, k]); } plant(O, [broad({ kind: 'oak', seed: 2, hue: 0.06 }), broad({ kind: 'keyaki', seed: 4, hue: 0.24 }), broad({ kind: 'oak', seed: 8, hue: 0.03 })], { light: true, shadow: true }); } yield;
 
   // ---- the stairs and what stands round their foot
-  const hill = yield* steps(W, { ...foot, ry: PI / 4, roofs: [0, 30], lots: PARK.lots, flats: false }, seen), up = (u, v = 0) => hill.at(v, u), HT = hill.HT; yield;
+  const hill = yield* steps(W, { ...foot, ry: PI / 4, roofs: [0, 30], lots: PARK.lots, flats: false }, late), up = (u, v = 0) => hill.at(v, u), HT = hill.HT; yield;
   { const q = at(E, PARK.right); yield* pocketPark(W, { x: q.x, z: q.z, ry: ryE, ...PARK.look }); }
 
   // ---- the valley and the city: the survey's houses, their ground too; the towers of Shinjuku on the edge of the sky
@@ -209,7 +210,7 @@ export function* templeLane(W, B0, B1) {
     for (let n = 0; n < KINDS; n++) { const l = N.filter((q) => q[0] === n).map((q) => q[1]); if (l.length) W.many(hillHouse(n), l, { shadow: false }); } plant(K[0], [farBroad('oak', undefined, { hue: 0.05 })]); plant(K[1], [farBroad('keyaki', undefined, { hue: 0.20 })]); plant(K[2], [farCherry(2, undefined, { hue: HUE }), farCherry(0, undefined, { hue: HUE })]); } yield;
 
   // ---- the poles and what hangs between them: from the right side it goes over the lane to the left one, and away over the park
-  { const S = POLES.map((p) => { const o = lanePole({ trafo: p.trafo, lamp: 1, sign: '若葉一丁目' }), ry = p.ry - (p.e > 0 ? PI : 0); W.add(o, p.x, p.z, { y: p.q > 0 ? 0 : 0.1, ry, solid: [0.9, 0.9] }); seen.push(o); return { ...p, ry, w: o.userData.wires }; }), hang = (s, [x, y, z]) => [s.x + cos(s.ry) * x + sin(s.ry) * z, y, s.z - sin(s.ry) * x + cos(s.ry) * z];
+  { const S = POLES.map((p) => { const o = lanePole({ trafo: p.trafo, lamp: 1, sign: '若葉一丁目' }), ry = p.ry - (p.e > 0 ? PI : 0); W.add(o, p.x, p.z, { y: p.q > 0 ? 0 : 0.1, ry, solid: [0.9, 0.9] }); seen.push(...onlyWet(W, poleWet(!!p.trafo), [[p.x, p.q > 0 ? 0 : 0.1, p.z, ry]])); return { ...p, ry, w: o.userData.wires }; }), hang = (s, [x, y, z]) => [s.x + cos(s.ry) * x + sin(s.ry) * z, y, s.z - sin(s.ry) * x + cos(s.ry) * z];
     { const p = at(E + 1.3, -56), q = S[S.length - 1], ry = atan2(p.x - q.x, p.z - q.z), o = lanePole({ trafo: true, lamp: 1, sign: '若葉一丁目' }); W.add(o, p.x, p.z, { y: 0.1, ry }); S.push({ ...p, e: -1, ry, w: o.userData.wires }); }      // (the last one, at the far side of the square)
     const line = (k, i) => S.map((s) => hang(s, s.w[k][s.e > 0 ? i : 2 - i])); W.add(wires([0, 1, 2].flatMap((i) => [line('high', i), line('low', i)]), { sag: 0.8, w: 0.022, near: 6 })); W.add(wires([S.map((s) => hang(s, s.w.tel))], { sag: 0.7, w: 0.05, near: 6 })); } yield;
 
@@ -232,7 +233,7 @@ export function* templeLane(W, B0, B1) {
 
   // ---- things on the walk
   const rest = (o, b, q, ry = -PI / 2) => { const p = at(b, q); W.add(o, p.x, p.z, { y: 0.24, ry: p.ry + ry, solid: true }); return p; };
-  { const b = makeBench({ seed: 2 }), w = bow(1.1); w.position.set(0.95, 1.05, 0.42); b.add(w); rest(b, B1 - 13.6, -8.6, PI / 2); } rest(makeBench({ seed: 1 }), B1 - 17.2, -8.6, PI / 2); rest(makeBench({ seed: 1 }), B1 - 8.6, -8.6, PI / 2);
+  { const b = spare(makeBench({ seed: 2 })), w = bow(1.1); w.position.set(0.95, 1.05, 0.42); b.add(w); rest(b, B1 - 13.6, -8.6, PI / 2); } rest(spare(makeBench({ seed: 1 })), B1 - 17.2, -8.6, PI / 2); rest(spare(makeBench({ seed: 1 })), B1 - 8.6, -8.6, PI / 2);
 
   // the square: the round bench, stubs of granite where the pavement meets the tar, boxes with pansies between them
   { const p = sq(...ROUND); W.add(ringBench().clone(), p.x, p.z, { y: 0.24, solid: [2.4, 2.4] }); const S = [], P_ = []; [221.0, 221.55, 222.1, 222.65, 223.2].forEach((b, i) => { const a = at(B1 - 224 + b, -7.05), m = at(B1 - 224 + b + 0.27, -7.15); S.push([a.x, 0.24, a.z, i, 1]); if (i < 4 && i !== 2) P_.push([m.x, 0.24, m.z, m.ry + PI / 2]); }); W.many(stoneStub(), S); for (const [x, y, z, ry] of P_) W.add(makePlanter({ seed: 3 }), x, z, { y, ry, s: 1.15 }); }
@@ -251,9 +252,11 @@ export function* templeLane(W, B0, B1) {
 
   // ---- a tap: a gust goes through the trees and shakes the nearest one, pigeons go up, the beam swings against the bell
   const air = flurry(W, { wind: [1.0, 0.75], fall: 0.5, seed: 5, n: 520, size: 0.075, box: [46, 13, 46] });
-  corners(B0 + 0.5, B1).forEach((q, i) => { const t = CH.filter((k) => abs(k[1]) < 1).reduce((m, k) => { const d = hypot(k[0] - q.x, k[2] - q.z); return !m || d < m[0] ? [d, k] : m; }, null), p = q.ahead(3.4), fly = i % 5 === 2 && birds(W, p.x, p.z, { seed: i + 1, n: 7 }); W.onTap(q.beat, () => { air.gust(0.5); if (t && t[0] < 22) air.burst(t[1][0], 4.6 * t[1][4], t[1][2], { wide: 3.0 * t[1][4], up: -0.5, last: 4 }); air.burst(q.x, 0.3, q.z, { wide: 1.2, up: 1.9 }); if (fly) fly.fly(); if (i % 6 === 3) tween(2.6, (t) => { beam.rotation.x = 0.32 * sin(t * PI * 4) * (1 - t) ** 1.5; }); }); });
-  reflects(W, [...seen, W.sun, W.sun.target, W.hemi], B0, B1 >= END ? 1e9 : B1);
-  return { up, foot: { x: P.x, z: P.z }, HT, air, L, seen };
+  const flocks = []; corners(B0 + 0.5, B1).forEach((q, i) => { const t = CH.filter((k) => abs(k[1]) < 1).reduce((m, k) => { const d = hypot(k[0] - q.x, k[2] - q.z); return !m || d < m[0] ? [d, k] : m; }, null), p = q.ahead(3.4), fly = i % 5 === 2 && birds(W, p.x, p.z, { seed: i + 1, n: 7 }); if (fly) flocks.push([fly, q.beat]); W.onTap(q.beat, () => { air.gust(0.5); if (t && t[0] < 22) air.burst(t[1][0], 4.6 * t[1][4], t[1][2], { wide: 3.0 * t[1][4], up: -0.5, last: 4 }); air.burst(q.x, 0.3, q.z, { wide: 1.2, up: 1.9 }); if (fly) fly.fly(); if (i % 6 === 3) tween(2.6, (t) => { beam.rotation.x = 0.32 * sin(t * PI * 4) * (1 - t) ** 1.5; }); }); });
+  W.each((b) => { for (const [o, at] of flocks) { o.visible = b < at + 5; o.castShadow = b > at - 8 && b < at + 4; } });      // (flown is gone; and far off nobody sees what shadow a pigeon throws)
+  // (what stands by the stairs, a hundred metres off, no pool in the lane has room for: only those of the square show it. reflects() begins nine beats before it is told to)
+  { const end = B1 >= END ? 1e9 : B1; reflects(W, [...seen, W.sun, W.sun.target, W.hemi], B0, end); reflects(W, late, B1 - 2, end); }
+  return { up, foot: { x: P.x, z: P.z }, HT, air, L, seen: [...seen, ...late] };
 }
 
 // the name over the gate, gold on black, read from right to left as such boards are

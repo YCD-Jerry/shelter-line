@@ -5,6 +5,8 @@
 //   winterTree({ seed, height, snow })      a bare tree that forks up into fine twigs, for thirty metres off and more (some 700 triangles)
 //   bareKeyaki({ seed, height, bark })      a zelkova in winter to walk under: limbs fan out from a short stem like a vase and end in a haze of fine twigs (some 2,500
 //                                           triangles). W.many(bareKeyaki(...), [[x, y, z, turn, scale], ...]); its shadow is as fine as it is
+//   drift(points, { w, h, seed, worn })      snow that lies along the top of a rail or a wall: a low soft ridge, now higher, now lower, and here and there a hand has wiped it off (worn 0..1).
+//                                           points: [[x, y, z], ...], y: the top it lies on; w: how wide that is. Gives back a geometry (16 triangles a metre), for a Kit or a mesh of its own
 //   snowfall(W, { n, op, size, wind, fall, dim })      it snows round the camera, wherever that looks; dim: how bright a flake is where no lamp is near (by night less than 1)
 //   airy(object, { y, x, z, lamp, low, reach, far, high })      a street by night while it snows, for the houses along it (copies of their materials): the lamps' light climbs up the
 //                                           walls that look at it and dies out, and the farther and the higher something is, the more of the pale dark of the sky lies before it.
@@ -16,7 +18,7 @@ import { LAMPLIGHT } from '../engine/look.js';
 
 const COPY = new Map();
 export function snowed(m, k = 1) {
-  if (!m.isMeshStandardMaterial) return m; let c = COPY.get(m); if (c) return c; COPY.set(m, c = m.clone()); c.defines = { ...m.defines }; const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null, u = { value: k };
+  if (!m.isMeshStandardMaterial || m.userData.snowed) return m; let c = COPY.get(m); if (c) return c; COPY.set(m, c = m.clone()); c.userData = { ...m.userData, snowed: true }; c.defines = { ...m.defines }; const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null, u = { value: k };
   c.onBeforeCompile = function (s, r) { was.call(m, s, r); s.uniforms.uSnowK = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnW;').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 snw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -31,6 +33,16 @@ export function snowed(m, k = 1) {
   c.customProgramCacheKey = () => 'snowed ' + (base ?? key.call(m)); return c;
 }
 export function underSnow(o, k = 1) { o.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map((m) => snowed(m, k)) : snowed(q.material, k); }); return o; }
+
+export function drift(points, { w = 0.4, h = 0.15, seed = 1, worn = 0.25, step = 0.5 } = {}) {
+  const at = [0], P = [], N = [], I = [], wave = (d, k) => { const x = d * k, i = Math.floor(x), f = x - i, g = f * f * (3 - 2 * f), v = (j) => { const q = Math.sin((j + seed * 17.3) * 127.1) * 43758.5453; return q - Math.floor(q); }; return v(i) * (1 - g) + v(i + 1) * g; };
+  for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2])); const L = at[at.length - 1], n = Math.max(2, Math.round(L / step)), ACROSS = [[-1, 0], [-0.72, 0.7], [0, 1], [0.72, 0.7], [1, 0]];
+  for (let i = 0; i <= n; i++) { const d = L * i / n; let j = 1; while (j < at.length - 1 && at[j] < d) j++; const a = points[j - 1], b = points[j], l = at[j] - at[j - 1], t = (d - at[j - 1]) / l, nx = (b[2] - a[2]) / l, nz = (a[0] - b[0]) / l;
+    const here = Math.min(1, Math.max(0, (wave(d, 0.21) - worn) * 7)) * Math.min(1, d / 0.6, (L - d) / 0.6), H = h * here * (0.65 + 0.6 * wave(d, 0.9)), X = w / 2 * (here ? 0.80 + 0.24 * wave(d, 1.7) : 0.2);
+    for (const [x, y] of ACROSS) { P.push(a[0] + (b[0] - a[0]) * t + nx * x * X, a[1] + (b[1] - a[1]) * t + y * H - 0.01, a[2] + (b[2] - a[2]) * t + nz * x * X); const c = Math.abs(x) === 1 ? 0.9 : Math.abs(x) * 0.7, q = Math.hypot(c, 1); N.push(nx * Math.sign(x) * c / q, 1 / q, nz * Math.sign(x) * c / q); }
+    if (i) for (let k = 0; k < 4; k++) { const e = (i - 1) * 5 + k; I.push(e, e + 5, e + 1, e + 1, e + 5, e + 6); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
+}
 
 // (glass is left out of it: what a pane shows has light of its own)
 const AIRY = new Map(), TERMS = [['cOverK', '1.0 - cOverK'], ['fPane', '1.0 - fPane'], ['lmWin', '1.0 - lmWin']];
