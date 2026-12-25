@@ -8,7 +8,7 @@ import { makeTorii } from 'models/japan.js';
 import { makeLanternPole } from 'models/market.js';
 import { midline, corners, sheet, grass, wave, rng, smooth, clamp, lerp, CRAG, PI, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
-import { leafy, NIGHT } from 'places/canopy.js';
+import { shrineWood } from 'places/shrinewood.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { way } from 'places/way.js';
@@ -73,9 +73,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
     // nobody has his head in a paper lantern, nor whoever may come to stand at his side (folk.js puts that one 0.9 to 1.2 m to the left or right)
     for (const p of list) for (const [x, , z] of bulbs) for (const side of [0, -1, 1]) { const X = p[0] + side * 1.05 * Math.cos(p[2]) - x, Z = p[1] - side * 1.05 * Math.sin(p[2]) - z, d = Math.hypot(X, Z), k = 0.6 / (d || 1) - 1; if (d < 0.6 && W.gap(p[0] + X * k, p[1] + Z * k) > 2.2) { p[0] += X * k; p[1] += Z * k; } }
     crowd(W, sellers, { seed: 21, wear: 'festival', fine: 30, do: ['stand', 'talk', 'stand'] }); crowd(W, list, { seed: 9, wear: 'festival', fine: 30, do: ['talk', 'sky', 'stand', 'photo', 'talk', 'point', 'turn'] }); posts(W, list); } yield;
-  { const T = [[], [], []], near = new Map(), key = (x, z) => Math.floor(x / 5) + ',' + Math.floor(z / 5), free = (x, z) => { for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const t of near.get(key(x + i * 5, z + j * 5)) || []) if (Math.hypot(t[0] - x, t[1] - z) < 10.2) return false; return true; };
-    for (let i = 0; i < 1700; i++) { const b = b0 - 9 + r() * (b1 - b0 + 17), s = (r() < 0.5 ? -1 : 1) * (13 + 38 * r() ** 1.2), q = L.bank(b, s), k = 1.05 + r() * 0.5, y = H(q.x, q.z); if (!free(q.x, q.z) || L.off(q.x, q.z) < front[s < 0 ? 0 : 1][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP + 3.4 * k || !W.clear(q.x, q.z, { hw: 2.6 * k, H: 8 * k, y })) continue; const id = key(q.x, q.z); near.set(id, [...(near.get(id) || []), [q.x, q.z]]); T[Math.floor(r() * 3)].push([q.x, y - 0.3, q.z, r() * TAU, k]); if (i % 200 === 199) yield; }
-    T.forEach((l, i) => W.many(leafy({ seed: i + 2, height: 9 + i, wide: 1.0, far: true, colours: NIGHT }), l, { shadow: false })); }
+  lamps.push(...yield* shrineWood(W, { L, H, b0, b1, seed, from: (b, s) => front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP, lit: {} })); yield;
   { const h = len / 2 + 26; grass(W, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.0, reach: 40, season: 'autumn', kinds: ['turf', 'low'], flowers: null, h: H, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
 
   // ---- the power goes: a flash over the hill on the left, one flicker, and dark
