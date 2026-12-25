@@ -8,7 +8,7 @@
 // as long as it is among the gates, comes in from the left before that and goes out to the right after it. Life is LIFE times as big here (places/size.js).
 import * as THREE from 'three';
 import { Kit, box, held, tween, once, rng, mesh, canvasTex, GLAZE, PAINT as FLAT } from 'models/core.js';
-import { Board, SIGN, PITCH, HINGE, LANE, plate, gate, flap, plaque, stairs, step, machines, poster, hang, fascia, clock, hand, passer } from 'models/gates.js';
+import { Board, SIGN, PITCH, HINGE, LANE, plate, gate, flap, plaque, stairs, step, machines, poster, hang, fascia, clock, hand } from 'models/gates.js';
 import { Goods, KEEPER, shop, stall } from 'models/shop.js';
 import { makeCherry } from 'models/plants.js';
 import { corners, ring, K, PI, TAU, lerp } from 'places/land.js';
@@ -34,7 +34,9 @@ const piers = []; for (let u = -46; u <= HALL.END; u += HALL.BAY) piers.push(u);
 // the sun: forty degrees up, before us on the right, so that it comes in by the windows over the gates and meets us
 const RY0 = 46.68 * D, SUN = ((a, h) => ({ x: 30 * sin(a), z: 30 * cos(a), y: 30 * Math.tan(h) }))(RY0 + ASKEW - 50 * D, 40 * D);
 const [N, NF] = light.noon;
-export const MORNING = [{ ...N, con: 1.24, sat: 1.06, exposure: 1.0, bloom: 0.55, sun: { colour: 0xffdfae, k: 4.9, line: 3.2, ...SUN }, sky: 0xc2cbe0, ground: 0xb9a692, hemi: 0.86, air: 0xdfe7f3, fog: [55, 300], film: { ...N.film, zen: 0x3a80d0, mid: 0x8fc2ea, hor: 0xf2f0ea, lit: 0xfffaf0, sunC: 0xfff0d2, sunE: 0.3, cum: 0.5, high: 0.4, flare: 0 } }, { ...NF, shade: [0.90, 0.92, 1.07], grain: 0.035, cloud: 0, leak: 0, pool: 0.1 }];
+export const MORNING = [{ ...N, con: 1.32, sat: 1.18, exposure: 1.06, bloom: 0.55, sun: { colour: 0xffdfae, k: 4.2, line: 2.0, ...SUN }, sky: 0x8fabee, ground: 0xb9a692, hemi: 0.42, air: 0xdfe7f3, fog: [55, 300], film: { ...N.film, zen: 0x3a80d0, mid: 0x8fc2ea, hor: 0xf2f0ea, lit: 0xfffaf0, sunC: 0xfff0d2, sunE: 0.3, cum: 0.5, high: 0.4, flare: 0 } }, { ...NF, shade: [0.80, 0.90, 1.16], grain: 0.035, cloud: 0, leak: 0, pool: 0.1 }];
+// where the way turns off to the stairs we look toward the sun: with all of it on its smooth top the blue line was white there
+export const SUNWARD = [{ ...MORNING[0], sun: { ...MORNING[0].sun, line: 0.8 } }, MORNING[1]];
 
 const plain = () => once('hall plain', () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall plain'; return m; });
 // walls and ceilings of big plates with a fine joint between them; every plate a little lighter or darker than the next. (vInP: where in the hall, from places/indoor.js)
@@ -60,9 +62,10 @@ export function* concourse(W, B0, B1, { seed = 27 } = {}) {
   const { A, Z, LEFT, WALL, THICK, DOOR, SILL, TOP, CEIL, BACK, BAY, GATES, END, OPEN, DEEP, UP, WING, TURN, ROW } = HALL, zero = at(0, 0), REAL = (o) => { o.scale.setScalar(LIFE); return o; }, hung = (o, what) => { o.userData.hangs = what; return o; };
   const STAIRS = { u: 114.5, t: 14 }; let ride = null;
   // ---- the light: the band of windows on the right; lamps over the gates and along the ceiling
-  const bays = piers.slice(0, -1).map(u => u + BAY / 2), HW = 6.7, L = indoor({ at: [zero.x, zero.z], ry: RY, wall: WALL, pane: [A, END, SILL, TOP], post: [], sky: 0xdfe8fb, haze: 0xfff0da, k: 1.5, amb: 0.9, share: [0.86, 1],
-    rows: [{ at: [-58, DOOR - 0.4, 8.6], step: [9, 0], n: 18, colour: 0xf2fbff, k: 0.95, reach: 6.5, cone: 0.1 }, { at: [-58, CEIL - 0.6, -6], step: [15, 0], n: 14, colour: 0xf4f2ff, k: 0.42, reach: 17, cone: 0.05 }],
-    beams: { panes: bays.slice(1).map(u => [u - HW, u + HW, SILL, TOP]), colour: 0xffe9c6, k: 0.016, far: 40 } });
+  const bays = piers.slice(0, -1).map(u => u + BAY / 2), HW = 6.7, L = indoor({ at: [zero.x, zero.z], ry: RY, wall: WALL, pane: [A, END, SILL, TOP], post: [], sky: 0xbfdfff, haze: 0xfff0da, k: 0.8, amb: 0.45, share: [0.86, 1],
+    rows: [{ at: [-58, DOOR - 0.4, 8.6], step: [9, 0], n: 18, colour: 0xf2fbff, k: 0.52, reach: 6.5, cone: 0.1 }, { at: [-58, CEIL - 0.6, -6], step: [15, 0], n: 14, colour: 0xf4f2ff, k: 0.17, reach: 17, cone: 0.05 }],
+    // (the beam of a window is only half as wide as the window: with whole ones the air was bright all along the hall, and one saw no beam)
+    beams: { panes: bays.slice(1).map(u => [u - HW / 2, u + HW / 2, SILL, TOP]), colour: 0xffe9c6, k: 0.045, far: 34 } });
   W.before(() => L.sun(LOOK.uLkSunD.value));
   for (const u of bays) { const q = at(u, WALL); W.window(q.x, q.z, RY + PI / 2, { width: HW * 2, height: TOP, sill: SILL, cols: 4, rows: 2, bar: 0.07, curtain: 0, name: 'high window', wide: 150 }); }
   { const q = at((END + OPEN) / 2, DEEP); W.window(q.x, q.z, RY + PI / 2, { width: OPEN - END - 2, height: CEIL, sill: UP + 1, cols: 9, rows: 3, bar: 0.08, curtain: 0, name: 'the glass over the stairs', wide: 150 }); const p = at(OPEN, (14 + DEEP) / 2 - 0.5); W.window(p.x, p.z, RY + PI, { width: DEEP - 15, height: CEIL - 1.2, sill: 1.3, cols: 7, rows: 3, bar: 0.05, curtain: 0, name: 'the glass beside the stairs', wide: 150 }); const e = at(Z, -9.6); W.window(e.x, e.z, RY + PI, { width: 30, height: 15.6, sill: 0, cols: 6, rows: 3, bar: 0.05, curtain: 0, name: 'the great window', wide: 150 }); }
@@ -165,7 +168,6 @@ export function* concourse(W, B0, B1, { seed = 27 } = {}) {
   const all = crowd(W, who, { seed, wear: 'office' }); if (all) seen.push(...[].concat(all).filter(o => o?.isObject3D)); yield;
   // the girl with the red cord: the line comes straight up to her, she looks round, and it is somebody else
   const HER = { u: 60.5, t: 4.5, b: 138.3 }; { const o = person({ who: 'summerF', hair: 'cord', pose: 'hands', seed: 4, a: 0xe07a62, b: 0xf3ead6 }); o.name = 'somebody else'; put(REAL(o), HER.u, HER.t, 0, 0.2); acts(W, o, [[HER.b, 'toGlance']]); }
-  passer(W, 0, 134.4, 137.6); passer(W, 1, 141.2, 143.8, { into: 0.66 });
   reflects(W, seen, B0 - 2, B1 + 1);
   L.dust(W, { n: 460, box: [-10, 110, 0.3, 13, -12, 9], size: 0.055, colour: 0xfff0d2, op: 0.7, seed: 5 });
   return { at, put, RY, len: F.len, L, HER, STAIRS, ride };
