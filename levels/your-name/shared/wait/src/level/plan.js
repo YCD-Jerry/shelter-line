@@ -1,5 +1,6 @@
-// Where the picture is taken from (../lake.cjs), in metres of the studio: the lake's middle, and the two ways the screen is held.
-import { posAt, P } from 'engine/path.js';
-const p = posAt(17), MID = [p.x, p.z + 425];      // (itomori.js: the lake lies 425 m to the right of the lane, 24 below it)
-export const at = (x, y, z) => [MID[0] + x, y, MID[1] + z];
-export const VIEW = { wide: { eye: [0, 100, -540], look: [0, -60, 0], fov: 60 }, tall: { eye: [0, 150, -560], look: [0, -40, 0], fov: 70 } };
+// Where the picture is taken from (../lake.cjs): metres of the studio round the lake's middle. s goes along the lane to the school, r across the lake,
+// away from the town (itomori.js); y 0 is the lane, the water lies 24 below it.
+import { posAt } from 'engine/path.js';
+const p = posAt(17), q = Math.SQRT1_2, R = 425;
+export const at = (s, y, r) => [p.x + s * q - (r + R) * q, y, p.z + s * q + (r + R) * q];
+export const VIEW = { wide: { eye: [30, 128, -555], look: [-4, -56, 0], fov: 54 }, tall: { eye: [30, 140, -520], look: [0, -60, 0], fov: 80 } };

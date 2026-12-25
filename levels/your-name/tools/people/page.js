@@ -4,12 +4,14 @@
 import * as THREE from 'three';
 import { Figure, head, SLOT, KIT } from 'places/folkbody.js';
 import { WEAR, figure } from 'places/folkwear.js';
-import { rig, MOVES } from 'places/folkrig.js';
-import { paint, NOW } from 'places/folkpaint.js';
+import { rig, MOVES, joined, under } from 'places/folkrig.js';
+import { paint, NOW, HUES } from 'places/folkpaint.js';
 import { moved } from 'places/folk.js';
 import { SKY } from 'engine/skies.js';
 
 const { PI, sin, cos, abs, hypot, floor, min, max } = Math, RAD = PI / 180;
+// (some ways of moving are only made when somebody needs them: 'walk hand L 1.16', 'talk under B')
+const made = (m) => { if (!MOVES[m]) { const [, base, hold] = m.match(/^(.*) under (\w+)$/) || [], [b, how, side, per] = m.split(' '); if (base) under(base, hold); else joined(b, how, side, +per || 0); } return m; };
 window.LISTS = { who: Object.keys(WEAR), moves: Object.keys(MOVES), kits: Object.keys(KIT) };
 
 // ---------------------------------------------------------------- to look at them
@@ -23,11 +25,14 @@ window.look = (list, { cols = 7, w = 270, h = 440, sun = [-50, 40], bg = '#a9c3d
     const s = new THREE.Scene(), light = new THREE.DirectionalLight(0xfff2d8, 3.6), [az, el] = sun.map(v => v * RAD); s.background = new THREE.Color(bg); s.add(new THREE.HemisphereLight(0x9cc4fa, 0x8f8a84, 1.3), light, light.target); light.target.position.set(0, 0.9, 0); light.position.set(sin(az) * cos(el) * 6, sin(el) * 6 + 0.9, cos(az) * cos(el) * 6); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); light.shadow.normalBias = 0.02; Object.assign(light.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.1, far: 14 });
     const thing = (g, c) => { const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); m.receiveShadow = true; s.add(m); return m; }; thing(new THREE.CircleGeometry(9, 40).rotateX(-PI / 2), '#9a9c9e');
     for (const [c, x, y, z, ...at] of SETS.find(([k]) => k.test(o.move))?.[1] || []) { const m = thing(new THREE.BoxGeometry(x, y, z), c); m.position.set(...at); m.castShadow = true; }
-    const F = figure(o.who), kits = (o.kits || []).map(k => KIT[k]), name = moved({ who: o.who, move: o.move, kits }), mv = F.R.move(name), mat = paint(F.R), C = F.cut([1 + (o.cut || 0), ...kits]), L = C.lods[o.lod || 0], rgb = (c) => new THREE.Color(c).toArray();
+    // umbrella=navy,A,2: its colour (HUES), how he holds it (under in folkrig.js), how much snow lies on it (0..3).  walk_hand_L_1.16: together with somebody, as joined() in folkrig.js has it
+    const U = (o.kits || []).find(k => /^umbrella/.test(k)), [hue = 'navy', hold = 'A', snow = 0] = (U?.split('=')[1] || '').split(',').filter(Boolean), roof = U ? { hue: Object.keys(HUES).indexOf(hue), hold, snow: +snow } : null; made(o.move);
+    const F = figure(o.who), kits = [...(o.kits || []).filter(k => k !== U).map(k => KIT[k]), ...(U ? [KIT.umbrella, hue === 'clear' ? KIT.film : KIT.canopy] : [])], name = moved({ who: o.who, move: o.move, kits, roof }), mv = F.R.move(name), mat = paint(F.R), C = F.cut([1 + (o.cut || 0), ...kits.filter(k => !(U && k === KIT.film))]), L = C.lods[o.lod || 0], rgb = (c) => new THREE.Color(c).toArray();
     // (his own phase, so that he is at the moment asked for: at = 0..1 of one round)
     const ph = ((((o.at || 0) + 0.01 / mv.n - NOW.value / mv.secs) % 1 + 1) % 1) / 7.3, on = [1 + (o.cut || 0), ...kits].reduce((a, k) => a + (1 << (k - 1)), 0);
-    const inst = { iA: [...rgb(o.a || '#6f8fb8'), o.print || 0], iB: [...rgb(o.b || '#c98a3a'), 0], iH: [...rgb(o.hair || '#241c1c'), ph], iK: [o.face ?? 4, o.leather || 0, on, o.look || 0], iM: [mv.row, mv.n, 1 / mv.secs, new THREE.Color(o.trim || '#26304a').getHex()] };
-    for (const [normal, m, [from, count], index] of [[F.at.normal, mat.skin, L.skin, C.skin], [F.line, mat.edge, L.line, C.line]]) { if (!count) continue; const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); g.setAttribute('normal', normal); g.setIndex(index); g.setDrawRange(from, count); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(inst[k]), 4)); const x = new THREE.InstancedMesh(g, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); x.frustumCulled = false; if (m === mat.skin) { x.castShadow = true; x.customDepthMaterial = mat.depth; } s.add(x); }
+    const inst = { iA: [...rgb(o.a || '#6f8fb8'), o.print || 0], iB: [...rgb(o.b || '#c98a3a'), 0], iH: [...rgb(o.hair || '#241c1c'), ph], iK: [(o.face ?? 4) + (roof ? 512 * roof.hue + 8192 * roof.snow : 0), o.leather || 0, on, o.look || 0], iM: [mv.row, mv.n, 1 / mv.secs, new THREE.Color(o.trim || '#26304a').getHex()] };
+    const V = U && hue === 'clear' ? F.cut([KIT.film], false) : null;
+    for (const [normal, m, [from, count], index] of [[F.at.normal, mat.skin, L.skin, C.skin], [F.line, mat.edge, L.line, C.line], ...(V ? [[F.at.normal, mat.film, V.lods[1].skin, V.skin]] : [])]) { if (!count) continue; const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); g.setAttribute('normal', normal); g.setIndex(index); g.setDrawRange(from, count); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(inst[k]), 4)); const x = new THREE.InstancedMesh(g, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); x.frustumCulled = false; if (m === mat.skin) { x.castShadow = true; x.customDepthMaterial = mat.depth; } s.add(x); }
     const tall = WEAR[o.who].size === 'K' ? 0.62 : 1, cam = new THREE.PerspectiveCamera(26, w / h, 0.05, 100), a = (o.az ?? 25) * RAD, e = (o.el ?? 38) * RAD, d = o.dist || 4.2 * tall, y = o.y ?? 0.87 * tall; cam.position.set(sin(a) * cos(e) * d, y + sin(e) * d, cos(a) * cos(e) * d); cam.lookAt(0, y, 0);
     const X = i % cols * w, Y = (rows - 1 - floor(i / cols)) * h; R.setViewport(X, Y, w, h); R.setScissor(X, Y, w, h); R.render(s, cam); });
   const url = R.domElement.toDataURL('image/jpeg', 0.92); R.dispose(); return { url, errors };
@@ -69,7 +74,7 @@ function covered(f) {
   return f.hidden = D;
 }
 window.seen = (who, move, lod = 0, times = 4) => {
-  const f = build(who, lod), D = covered(f), g = rig(WEAR[who].size), { n } = g.work(move), out = new Map(), v = f.view ||= shown([...f.T, ...f.H], (t, i) => [f.of[t[0]] + 1, D[i] ? 255 : 0, max(0, min(255, (f.b.P[t[0] * 3 + 1] + f.b.P[t[1] * 3 + 1] + f.b.P[t[2] * 3 + 1]) / 6 * 255))]);
+  const f = build(who, lod), D = covered(f), g = rig(WEAR[who].size), { n } = g.work(made(move)), out = new Map(), v = f.view ||= shown([...f.T, ...f.H], (t, i) => [f.of[t[0]] + 1, D[i] ? 255 : 0, max(0, min(255, (f.b.P[t[0] * 3 + 1] + f.b.P[t[1] * 3 + 1] + f.b.P[t[2] * 3 + 1]) / 6 * 255))]);
   for (let q = 0; q < times; q++) { const row = floor((q + 0.5) * n / times), C = new Map(); v.put(pose(f, g.at(move, row))); const px = eightSides(v.s, 0, (v) => v % 2 ? 38 : 12);
     for (let i = 0; i < px.length; i += 4) { if (px[i + 1] < 128 || !px[i]) continue; const k = (px[i] - 1) * 8 + floor(i / 4 % (VW * 8) / VW), c = C.get(k) || [0, 0]; c[0]++; c[1] += px[i + 2] / 255 * 2; C.set(k, c); }
     for (const [k, [m, y]] of C) { const p = f.pieces[k >> 3], key = `${p.by}:${NAME[f.b.A[p.from * 4]]}`, was = out.get(key); if (!was || m * CM2 > was.cm2) out.set(key, { piece: key, cm2: +(m * CM2).toFixed(1), row, side: (k & 7) * 45, y: +(y / m).toFixed(2) }); } }
