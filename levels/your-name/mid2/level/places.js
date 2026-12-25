@@ -9,6 +9,7 @@ import { sugi, conifers } from 'places/conifers.js';
 import { sheet, wave, smooth, lerp, TAU } from 'places/land.js';
 import { swardMat } from 'places/sward.js';
 import { shafts, SKY } from 'engine/skies.js';
+import { fleece } from 'engine/clouds.js';
 import { rim as crest } from 'places/rim.js';
 import { opening } from '../../mid2c/level/lake.js';
 import { motes } from 'places/air.js';
@@ -150,10 +151,11 @@ function* top(W) {
   // back over the shoulder: the clouds have opened over the valley, and there it lies, one round lake (the same picture as at twilight, mid2c)
   yield* opening(W, R, { rim, from: T.back, to: T.end, which: (b) => b > T.back - 0.1 ? 1 : 0 });
 }
-const [A0, AF] = light.noon, RED = [{ ...A0, con: 1.2, exposure: 1.1, sat: 1.12, bloom: 0.55, sun: { colour: 0xffe0b0, k: 5.4, x: 22, z: 26, y: 25 }, sky: 0xb0b4dc, ground: 0xb07850, hemi: 0.9, fog: [120, 700] }, { ...AF, shade: [0.96, 0.84, 1.02], leak: 0.12 }];
+await fleece();
+const [A0, AF] = light.noon, RED = [{ ...A0, con: 1.2, exposure: 1.1, sat: 1.12, bloom: 0.55, sun: { colour: 0xffe0b0, k: 5.4, x: 22, z: 26, y: 25 }, sky: 0xb0b4dc, ground: 0xb07850, hemi: 0.9, fog: [120, 700], film: { ...A0.film, fleece: 0.62, fleeceTo: 0.87, fleeceAt: [0, 0], cum: 0.12, high: 0.1 } }, { ...AF, shade: [0.96, 0.84, 1.02], leak: 0.12 }];      // (the sky of autumn: small clouds in rows)
 const GREEN = [{ ...A0, con: 1.16, exposure: 0.92, sat: 1.05, bloom: 0.6, sun: { colour: 0xffe2b4, k: 3.2, x: 24, z: 14, y: 30 }, sky: 0x9cc4bc, ground: 0x5a5a40, hemi: 1.25, fog: [30, 130], film: { ...A0.film, zen: 0x6fb0a8, mid: 0x9cd2c4, hor: 0xdff2e4, cum: 0, high: 0, deck: 0 } }, { ...AF, shade: [0.74, 0.98, 1.02], leak: 0.06 }];
 const GOLD = [{ ...A0, con: 1.12, exposure: 1.0, sat: 1.1, bloom: 0.75, sun: { colour: 0xffe0a0, k: 3.6, x: 14, z: 26, y: 18 }, sky: 0xd8c8b8, ground: 0x9a7858, hemi: 0.9, fog: [60, 200] }, { ...AF, leak: 0.2 }];
 const STILL = [{ ...A0, con: 1.1, exposure: 1.0, sat: 1.05, bloom: 0.4, sun: { colour: 0xfff0dc, k: 2.6, x: 16, z: -10, y: 40 }, sky: 0xa8bcd0, ground: 0x5a5a48, hemi: 0.8, fog: [100, 400] }, { ...AF, leak: 0.02 }];
 // (a cut is a cut: the camera is somewhere else at once, so nothing may still be on its way in)
-const one = (id, from, L, build) => ({ id, from, early: 0.04, keys: [[from, ...L]], build });
+const one = (id, from, L, build) => ({ id, from, early: 1e-9, keys: [[from, ...L]], build });
 export const PLACES = [one('maples', 0, RED, maples), one('cedars', T.cedar, GREEN, cedars), one('cords', T.cords, GOLD, cords), one('hands', T.hands, LOOM, hands), one('leaf', T.leaf, STILL, pool), one('rim', T.rim, light.noon, top), one('bed', T.wake, MORNING, wake)];
