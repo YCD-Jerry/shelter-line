@@ -307,10 +307,3 @@ export function* leaf(W, b0, b1, { seed = 3 } = {}) {
   const one = held({ n: -99 }); W.each((b) => { const n = floor(b / 1.1); if (n === one.n || b < b0 - 1 || b > b1) return; one.n = n; const u = (n * 0.618) % 1, v = (n * 0.382) % 1, p = L.bank(b + 1.5 + 3 * u, (n % 2 ? 1 : -1) * (5 + 9 * v)); if (land(p.x, p.z) < -1.5) ring(p.x, p.z, 0.45); });
   reflects(W, [...seen, ...ground], b0 - 1, b1 + 1.9, LOW); horizon(W, M0.x, M0.z, 6, b0, b1); yield; return { L, H, land, NEAR, MIDDLE, FAR, CED, CFAR };
 }
-
-// A stand-in for the stretches that are not laid out yet, so that the chart can be played through: bare ground and the way.
-export function bare(W, b0, b1, colour, kind) {
-  const a = posAt(b0), b = posAt(b1), o = mesh(new THREE.PlaneGeometry(hypot(b.x - a.x, b.z - a.z) + 500, 500).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }), 0, 0, 0, false);
-  o.receiveShadow = true; o.name = 'bare ground'; W.add(o, (a.x + b.x) / 2, (a.z + b.z) / 2, { y: -0.02, ry: -Math.atan2(b.z - a.z, b.x - a.x) }); way(W, b0 - 1, b1, { kind });
-}
-export function* climb(W, b0, b1) { bare(W, b0, b1, 0x8a5a3a, 'earth'); }
