@@ -68,7 +68,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
   const FAR_LIT = [], c0 = CL, w0 = 78 + 41 * (n16 - 1) * 2.2;
   // near the way a fine sheet, further out a coarse one
   const near = (x, z, R = 0) => { const q = L.loc(x, z), e = Math.max(0, B0 - 8 - q.b, q.b - B1 - 8) * 5.82; return Math.max(q.d, e) < 56 + R && Math.abs(x - c0.x) < w0 - 6 + R && Math.abs(z - c0.z - 4) < w0 - 10 + R; };
-  yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
+  const land = yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
   way(W.raw, t(B0), t(B1), { kind: 'asphalt', glow: night ? 0.16 : 0 }); yield;
   const V = yield* vale(W, F, { h: H, night, warm, deep: night ? 0x0a1a44 : 0x1d5a86, thin: night ? 0.12 : 0.3, lamps: (m) => { if (power) FAR_LIT.push(m); } }), wat = V.lake; yield;
   // ---- woods near the way: real trees. Everything further off is vale()'s
@@ -124,7 +124,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
       for (let i = 0; i < 16; i++) { const q = L.bank(B1 + 10.5 + (i % 4) * 1.1 + r5() * 0.5, -15 + i * 2 + r5() * 1.4), y = H(q.x, q.z); if (lake(q.x, q.z) > 3 && !inHouse(q.x, q.z, y, 3)) T.push([q.x, y - 0.3, q.z, r5() * TAU, 1.0 + r5() * 0.5]); }
       for (const k of [0, 1]) W.many(M.makeTree({ seed: 4 + k, height: 7.6, style: 'round', far: true }), T.filter((_, i) => i % 2 === k)); }
     const D = [[], [], []], SOW = gone ? ['kikyo', 'himejoon', 'kikyo'] : warm && !night ? ['higanbana', 'higanbana', 'nokongiku'] : ['cosmos', 'himejoon', 'kikyo']; for (let b = B0 - 0.4; b < B1 + 2; b += 0.55) for (const s of [-1, 1]) { if (r() < (n16 > 2 ? 0.68 : 0.45)) continue; const q = L.bank(b, s < 0 ? -7.4 - r() * 0.9 : 6.3 + r() * 0.7); if (W.gap(q.x, q.z) > 1.2 && !spare?.(...F.map(q.x, q.z))) { const i = Math.floor(b / 3) % 3, t = r() * TAU, k = 0.72 + r() * 0.36, m = yard({ b, r: s * 7 - 0.7 }) || s > 0 && inHouse(q.x, q.z, H(q.x, q.z), 6) ? 0 : k * fits(W, SOW[i], q.x, q.z, H(q.x, q.z), k); if (m) D[i].push([q.x, 0, q.z, t, m]); } } D.forEach((l, i) => W.many(posy(SOW[i], { seed: 2 + i, room: 1.5 }), l.map(([x, y, z, t, k]) => [x, H(x, z), z, t, k]), { shadow: false })); } yield;
-  return { SB, GATE, r, L, H, verge, tone, K, K2, lake, wat, lamps, RL, c0, hall: office, spire: tower, FAR_LIT, F, inHouse, hills: V.group };
+  return { SB, GATE, r, L, H, verge, tone, K, K2, lake, wat, lamps, RL, c0, hall: office, spire: tower, FAR_LIT, F, inHouse, hills: V.group, land };
 }
 
 const STEPS = 16;

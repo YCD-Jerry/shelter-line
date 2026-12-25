@@ -77,7 +77,8 @@ const sawOf = () => once('frame saw', () => { const k = new Kit(3); k.add(slim(2
 // ================================================================ the café by the lake
 export function* cafelogs(W, b0, b1, { people = true, seed = 16, name = 'the café of logs', ...rest } = {}) {
   const half = PLAN.w / 2, ahead = ((b1 - b0) / 2 - BEAT) / BEAT * STEP + 22, spare = (s, r) => r > 5.6 && r < 8.5 ? s > SITE - half - 1.4 && s < SITE + half + WING + 1.4 : r >= 8.5 ? r < 70 && s > SITE - half - 40 && s < 110 : r > -7.35 && r < 0 || r > -16 && r < -9;       // (no rail before it; no tree on the lake side, one shall see the tower and the water; nothing between it and the camera)
-  const T = yield* town(W, b0, b1, { time: 'dusk', seed, where: SITE - ahead, ...rest, people: false, spare }); W.whole(T.hills, T.wat);      // (chapter 2 comes here out of a closed room: as soon as its wall is gone one sees the hills and the lake)
+  const T = yield* town(W, b0, b1, { time: 'dusk', seed, where: SITE - ahead, ...rest, people: false, spare }); const here = W.side(b0, 0, 0), off = (a, p) => Math.max(a - p, 0, p - a - 36.8);
+  W.whole(T.hills, T.wat, ...T.land.filter((o) => Math.hypot(off(o.position.x, here.x), off(o.position.z, here.z)) > 44));      // (chapter 2 comes here out of a closed room: as soon as its wall is gone one sees the slope, the hills and the lake. Nearer than 44 m the slope would come up through the floor of that room)
   const { L, F, H } = T, r = rng(seed * 7 + 3), r1 = rng(5);
   // straight, though the lane bends a little: as near as its nearest corner lets it
   const bc = F.beat(SITE), a = L.bank(bc - 1.6, 0), e = L.bank(bc + 2.0, 0), l = Math.hypot(e.x - a.x, e.z - a.z), DX = (e.x - a.x) / l, DZ = (e.z - a.z) / l, RY = Math.atan2(DX, DZ), m = L.mid(bc); let out = FRONT;
