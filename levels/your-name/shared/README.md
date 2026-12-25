@@ -203,7 +203,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `cave.js` `cave` | `seed`，`bottles`（两只酒瓶在第几拍旁边） | 石洞：路前面两拍的水晶先亮。配 `light.cave`。两头是空的，门另外放 |
 | `door.js` `door` | `at`，`kind: 'paper' \| 'stone' \| 'train'`，`open`（不写就一直关着），`past: false` 过去以后不沉下去 | 横在路上的门，章和章之间用；不是生成器，直接 `door(W, {…})`。开着时线从正中穿过 |
 
-光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening winter cityNight spring home。 **白天的街，太阳要在我们身后**：`light.crossing`（左后方）、`light.yard`（右后方）、`terrace`、`exit`；`light.noon` 的太阳在正前方，是给草地用的，放在街上整条街都落在蓝影子里。天黑的街靠 `W.lamp`：湿柏油上 `k` 要 2.4 以上才看得见。
+光在 `places/lights.js`：`keys: [[16, ...light.morning], [60, ...light.festival]]`。名字有 room morning flight noon mist cave fall waking gold twilight afterglow festival hush rain evening valley winter cityNight spring home。 **白天的街，太阳要在我们身后**：`light.crossing`（左后方）、`light.yard`（右后方）、`terrace`、`exit`；`light.noon` 的太阳在正前方，是给草地用的，放在街上整条街都落在蓝影子里。天黑的街靠 `W.lamp`：湿柏油上 `k` 要 2.4 以上才看得见。
 下雨、下雪、飞尘在 `places/air.js`（`rain(W)`、`motes(W, {…})`）。
 
 ## 天、云、水
@@ -215,6 +215,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - **夜里只有月亮这一个光**（样子看第 1 章 14 到 42 拍，照抄 `ch1/level/places.js` 的 `MOONRISE`）：月亮放在一座大云后面，`film` 里写 `behind: 1`、`disc: 0.8`、`sunX sunZ sunE` 对着云的肩膀，云边和旁边的小云会自己亮，光晕收得很紧，不会糊成一片灰。`sun` 也放在同一个方位，`line: 0.1`（不然线的顶面会被照白）。地面写在后一个括号里：`glade: 0.85`，朝月亮的草和土发亮，两边暗下去。前后两段的 `film` 要写同一组方位（`SAME`），换景时月亮和云才不会滑动。
+- **正对着落日**（样子看第 2 章 98 拍和 212 拍）：`light.valley`，太阳落在一朵大云的缺口里。`behind: 1` 对太阳也管用：日轮在云后面，云边烧亮。镜头朝 30 到 50 度看，天边放在画面中间或更低。`deck: 0.5` 是满天碎云从下面烧亮。对着太阳时 `sun.line` 写 0.5 到 1.2，不然线的顶面会被照白。`flare` 会画在山的前面，有山挡住太阳的地方写 0。
+- 太阳沉进树梢，光一道道散开，再穿过门铺到路上：抄 `ch2/level/gate.js`（`LOWSUN`、`pane`、`PAVED`）。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 - 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。

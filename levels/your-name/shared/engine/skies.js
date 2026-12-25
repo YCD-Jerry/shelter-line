@@ -125,10 +125,10 @@ vec3 skStars(vec3 d, float up) {
   vec3 c = skStarLay(p, 6.0, 0.34, px, vec2(1.1, 2.0), vec2(0.45, 1.9), 0.0) + skStarLay(p, 17.0, 0.25 + 0.45 * w, px, vec2(0.8, 1.2), vec2(0.16, 0.75), 3.0) * z; if (z > 0.5) c += skStarLay(p, 44.0, 0.9 * w * w + 0.12, px, vec2(0.6, 0.8), vec2(0.05, 0.26), 8.0) * (z * 2.0 - 1.0);
   return c * z * smoothstep(0.02, 0.24, up);
 }
-// a pillar of light that stands through a low sun, as a lens draws it: thin, and as tall as the picture
+// a pillar of light that stands over a low sun: about as wide as the sun, soft at its sides, gone long before the top of the picture; and the short glints of the lens
 vec3 skPillar(vec3 d) {
-  if (skSC < 0.01) return vec3(0.0); vec2 z = normalize(skSunV.xz); float f = dot(d.xz, z); if (f < 0.1) return vec3(0.0); float x = abs(d.x * z.y - d.z * z.x) / f, y = d.y / f - skSunV.y, up = y > 0.0 ? exp(-y * 1.1) : exp(y * 3.0);
-  return skSC * ((exp(-x / 0.0026) * 0.75 + exp(-x / 0.011) * 0.30) * up * mix(vec3(1.0, 0.45, 0.42), vec3(1.0, 0.82, 0.50), exp(-abs(y) * 5.0)) + vec3(1.0, 0.86, 0.62) * exp(-x / 0.006 - abs(y) / 0.05) * 0.8 + vec3(1.0, 0.62, 0.45) * exp(-abs(y) / 0.0030 - x / 0.16) * 0.55);
+  if (skSC < 0.01) return vec3(0.0); vec2 z = normalize(skSunV.xz); float f = dot(d.xz, z); if (f < 0.1) return vec3(0.0); float x = abs(d.x * z.y - d.z * z.x) / f, y = d.y / f - skSunV.y, up = y > 0.0 ? exp(-y * 5.0) : exp(y * 14.0), w = 0.0062 + 0.012 * max(y, 0.0);
+  return skSC * (0.52 * exp(-x * x / (w * w)) * up * mix(vec3(1.0, 0.52, 0.42), vec3(1.0, 0.82, 0.50), exp(-abs(y) * 5.0)) + vec3(1.0, 0.86, 0.62) * exp(-x / 0.006 - abs(y) / 0.05) * 0.8 + vec3(1.0, 0.62, 0.45) * exp(-abs(y) / 0.0030 - x / 0.16) * 0.55);
 }
 ${CLOUD_GLSL}
 // the air alone, without anything that stands in it (sun: how near the sun is)
