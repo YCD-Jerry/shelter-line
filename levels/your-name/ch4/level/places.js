@@ -29,6 +29,8 @@ const early = [{ ...grey[0], con: 1.22, exposure: 1.05, sun: { colour: 0xffe9cc,
 // a bright cool noon between walls of glass; spring over the old moat; the hall of a station, warm and even
 const [D0, DF] = light.noon, glassy = [{ ...D0, sat: 0.98, con: 1.34, sun: { colour: 0xfdf6ea, k: 4.2, x: 34, z: -6, y: 34 }, film: { ...D0.film, zen: 0x2f6cbc, mid: 0x74aee0, cum: 0.7, high: 0.6 } }, { ...DF, cloud: 0.3 }], clear = [{ ...D0, sat: 1.12, sun: { colour: 0xfff0d8, k: 4.4, x: 30, z: -10, y: 26 }, film: { ...D0.film, zen: 0x2a78d0, mid: 0x6cb8ea, hor: 0xd4eef6, cum: 0.8, high: 0.5 } }, { ...DF, cloud: 0.3 }], inside = [{ ...clear[0], con: 1.2, sun: { colour: 0xfff0d8, k: 2.6, x: 26, z: -12, y: 34 }, hemi: 1.05, sky: 0xe4ebf0, ground: 0xa89c8c }, { ...DF, cloud: 0 }];
 
+// the town that is no more, in the last light: gold on the tops of the clouds, their feet already blue
+const [V0, VF] = light.evening, lastLight = [{ ...V0, film: { ...V0.film, zen: 0x183254, mid: 0x58768e, lit: 0xffcca4, litK: 1, sh: 0x34456a, squeeze: 1.7, high: 0.34 } }, VF];
 // the end of that afternoon: the sun low over the city, exactly between the two of them
 const [H, HF] = light.home, last = [{ ...H, con: 1.22, exposure: 1.1, sun: { colour: 0xffe2b4, k: 4.6, line: 3, x: -8, z: -30, y: 27 }, film: { ...H.film, hor: 0xffe6c8, sunC: 0xffe2b0, flare: 0.5 } }, HF];
 
@@ -45,7 +47,7 @@ export const PLACES = [
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.noon]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
   { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
-  { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
+  { id: 'town', from: 90, early: true, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...APRIL], [157, ...APRIL], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {

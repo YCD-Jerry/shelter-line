@@ -29,6 +29,11 @@ export const CLOUD_GLSL = /* glsl */`
 uniform sampler2D skHA, skHB, skOA, skOB, skIc;
 // how much of a light that comes from s (x to the right, y up, z from behind the cloud) a cloud sends on to us; side: the light from right, left, behind
 float skFall(vec3 s, float above, vec3 side) { vec3 w = s * s; float front = 0.22 + 0.78 * max(max(side.x, side.y), above); return w.x * (s.x > 0.0 ? side.x : side.y) + w.y * (s.y > 0.0 ? above : 0.5 * front) + w.z * (s.z > 0.0 ? side.z : front); }
+// a comet as a lamp: its tail is a bow, and a cloud gets its light from the part that is nearest. xy: which way it lies (right, up), z: how far, w: how strong it is there; low: 1 under the bow, where its light is violet
+vec4 skLamp(vec3 d, out float low) {
+  float ca = cos(skCh.x), sa = sin(skCh.x), ce = cos(skCh.y), se = sin(skCh.y), h = max(dot(d, vec3(ca * ce, se, sa * ce)), 0.15), z = max(length(skCd), 0.05); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * z), u = skCd / z, v = vec2(-u.y, u.x) * sign(u.x);
+  float s = dot(q, u), L = max(skCo.w, 0.01), p = clamp(s, 0.0, L), e = dot(q, v) + 0.30 * p * p / (1.0 + 0.5 * p); vec2 o = u * (s - p) + v * e; float l = length(o); low = smoothstep(0.02, 0.30, -e) * smoothstep(0.10, 0.45, p / L); return vec4(-o / max(l, 1e-4), l * z, 1.0 - 0.55 * p / L);
+}
 // from shade to light: light that has gone a long way through cloud is redder than where it went in, so between the blue of the shade and a warm light lies rose, not grey
 vec3 skTone(vec3 sh, vec3 lit, float l) { return mix(sh, lit, l) + clamp((1.0 - lit.b / max(lit.r, 0.05)) * 1.4 - 0.25, 0.0, 1.0) * lit.r * l * (1.0 - l) * vec3(0.15, -0.08, 0.20); }
 // One strip of heaps, laid over c. at: where it lies in the picture (its first and its last row, 0..1); band: how high it reaches and how
@@ -40,7 +45,7 @@ void skHeap(vec2 f, float el, float drift, vec2 at, vec2 band, float th, vec2 ai
   // (a sun that stands right behind them would leave them all grey: its light comes a little from above and from the side)
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)) * 1.35, max(skSunV.y, 0.0) + 0.22, dot(skSunV.xz, f) * 0.80)); float l = smoothstep(0.05, 0.66, skFall(s, a.g, b)), edge = 1.0 - smoothstep(0.35, 0.95, a.r); vec3 d = vec3(f.x * cos(el), sin(el), f.y * cos(el)), k = skTone(skSh * (0.66 + 0.52 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.30 * edge + 0.55 * b.b) * skAmt.w;
-  if (skCo.x > 0.01) { float da = mod(skCh.x - atan(f.y, f.x) + 3.14159, 6.28318) - 3.14159; vec3 m = normalize(vec3(sin(da) * 1.2, skCh.y - 0.6 * el, 0.75)); k += vec3(0.20, 0.36, 0.66) * skCo.x * skFall(m, a.g, b) * exp(-length(vec2(da, skCh.y - el)) * 1.6) * 1.1 + coL * 0.12; }
+  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); float l2 = skFall(m, a.g, b); k += mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.0) * (0.30 * edge + 1.5 * l2 * l2) + coL * 0.12; }
   k = mix(k, skHor, mix(air.y, air.x, exp(-max(e, 0.0) * 16.0))); c = mix(c, k, A);
 }
 // all of them. cum 0: none; a little: only the rows far off; the great heaps come last
@@ -58,7 +63,7 @@ void skOver(vec3 d, float cover, vec3 coL, float open, inout vec3 c) {
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))); float l = skFall(s, a.g, b); l = smoothstep(0.08, 0.92, mix(l, max(l * (0.40 + 0.60 * smoothstep(0.14, 0.55, a.g)), a.g), smoothstep(0.02, 0.24, skSunV.y))); float edge = 1.0 - smoothstep(0.20, 0.95, a.r);      // (a sun that has risen lights their tops, and their feet lie in shade)
   vec3 k = skTone(skSh * (0.72 + 0.50 * a.g), skLit, l);
   float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w + coL * (0.06 + 0.40 * edge);
-  if (skCo.x > 0.01) { float da = mod(skCh.x - atan(f.y, f.x) + 3.14159, 6.28318) - 3.14159; vec3 m = normalize(vec3(sin(da) * 1.2, skCh.y - 0.6 * el, 0.75)); k += vec3(0.20, 0.36, 0.66) * skCo.x * skFall(m, a.g, b) * exp(-length(vec2(da, skCh.y - el)) * 1.8) * 0.9; }
+  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); float l2 = skFall(m, a.g, b), th = smoothstep(0.08, 0.70, o.r) * g * (1.0 - A); vec3 kl = mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.6); k += kl * (0.30 * edge + 1.5 * l2 * l2); c += kl * th * 0.30 * smoothstep(0.056, 0.130, el); }
   k = mix(k, skHor, 0.80 * exp(-d.y * 9.0)); c = mix(c, k, A * (1.0 - 0.75 * open));
 }
 // threads of ice, far above all other cloud
