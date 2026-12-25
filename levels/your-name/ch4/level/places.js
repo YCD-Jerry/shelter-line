@@ -45,7 +45,7 @@ export const PLACES = [
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [0.7, ...SNOWNIGHT]], *build(W) { TWO.bridge(W, yield* shintoshin(W, -1, 28), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...SNOWNIGHT], [30, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
-  { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
+  { id: 'papers', from: 72, early: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, inward: true, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
