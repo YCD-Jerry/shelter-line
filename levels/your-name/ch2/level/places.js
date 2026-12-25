@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { held } from 'models/core.js';
 import { light } from 'places/lights.js';
-import { home } from './p_home.js';
 import { town } from 'places/town.js';
 import { crossing, CITYHOURS } from './crossing.js';
 import { trattoria, DINNER } from 'places/trattoria.js';
@@ -19,11 +18,10 @@ import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { place } from './place.js';
-import { door } from 'places/door.js';
 import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate } from './gate.js';
-import { lesson } from './lesson.js';
+import { lesson, AFTER } from './lesson.js';
 import { climb } from './climb.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -37,8 +35,6 @@ import { schoolroof } from 'places/schoolroof.js';
 import { way } from 'places/way.js';
 import { T, CITYDAY } from './level.js';
 
-// chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
-const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 const TILES = [{ ...PAPER[0], sky: 0xd0e2f0, ground: 0x9ab0c0, hemi: 0.9, sun: { ...PAPER[0].sun, colour: 0xf4f6ff, k: 2.9 }, exposure: 1.0 }, { ...light.room[1], shade: [0.86, 0.94, 1.08], pool: 0 }];      // a bathroom in a flat, daylight and white tiles
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
@@ -64,11 +60,8 @@ const LATE = [{ ...light.terrace[0], sun: { ...light.terrace[0].sun, colour: 0xf
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
-  // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
-  // it. It slides open, and there is the morning
-  place('house', T.OPEN, [[T.OPEN, SUNUP, light.room[1]]], function* (W) { const at = (b) => T.OPEN + (b - 201.5) * K1; yield* home(W, at(176), at(204.5), { stand: [at(195.6), -5.2], look: [at(184), at(193)], rooms: [181, 186.4, 191.8, 197.2].map(at), seed: 3, until: T.OPEN + 0.8 }); door(W, { at: T.OPEN, ahead: 2.4, kind: 'paper', open: T.OPEN, glow: -30 }); }),
   // after the last lesson, an empty classroom, and the line on her exercise book: the last tap turns the page (lesson.js)
-  place('lesson', T.LESSON, [[T.LESSON, ...light.gold]], (W) => lesson(W, T.LESSON, T.OUTSIDE), { early: 1 }),
+  place('lesson', T.LESSON, AFTER(T.LESSON, T.OUTSIDE), (W) => lesson(W, T.LESSON, T.OUTSIDE)),
   // the old gate among the cedars before her house, and a whole day over it: noon, evening, deep night, a step with every tap
   place('home', T.OUTSIDE, GATEDAY.keys, (W) => { W.rush((b) => 420 * GATEDAY.k(b)); return gate(W, T.OUTSIDE, T.FIRST + 2, { k: GATEDAY.k }); }, { early: 1e-6 }),
   // the first time: he wakes up in her room and is her. Her little sister looks in at the door and says nothing
