@@ -18,6 +18,7 @@ const [ads, signs, blur] = await Promise.all([load('hall_ads'), load('hall_signs
 const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; t.userData.whole = n === 'hall_signs'; return t; });
 // printed things that are lit from behind: glow is how much light they have of their own
 const lamp = (n, im, glow) => once(`lit ${n} ${glow}`, () => { const t = tex(n, im), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.42 }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall print'; return m; });
+export const adSheet = () => tex('hall_ads', ads);
 export const AD = (i) => [i % 6 * 170, Math.floor(i / 6) * 240, 170, 240];
 export const SIGN = { exit: [0, 0, 512, 96], chuo: [512, 0, 512, 96], sobu: [0, 96, 512, 96], gates: [512, 96, 512, 96], map: [0, 192, 512, 160], led: [512, 192, 512, 160], machine: (i) => [i % 2 * 128, 352, 128, 160], clock: [256, 352, 160, 160], desk: [416, 352, 256, 160], no: [672, 352, 64, 64], go: [736, 352, 64, 64], ic: [800, 352, 64, 64], flowers: [864, 352, 160, 64], central: [672, 416, 352, 48], tracks: [672, 464, 352, 48] };
 const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), E0 = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1), V0 = new THREE.Vector3();
