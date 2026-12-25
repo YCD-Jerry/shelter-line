@@ -4,8 +4,11 @@
 import { herroom, hers } from 'places/herroom.js';
 import { corners } from 'places/land.js';
 import { way } from 'places/way.js';
+import { posAt } from 'engine/path.js';
+import { T } from './level.js';
 
-export const RY = Math.PI / 4, AT = { x: 99.42, z: 73.12 }, HERS = hers(RY);
+// (from where the line comes in: the room stands round the way, wherever the song puts it)
+export const RY = Math.PI / 4, IN = posAt(T.FIRST), AT = { x: IN.x + 14.21, z: IN.z + 10.69 }, HERS = hers(RY);
 export function* hersRoom(W, b0, b1) {
   const H = yield* herroom(W, { ...AT, ry: RY, seen: [b0, b1] }), C = corners(b0, b1);
   way(W, b0 - 0.5, b1 + 0.2, { kind: 'sash', glow: 0.10 });

@@ -135,3 +135,10 @@ function still(W, { shore, y, at: [x0, z0], to, F }) {
       float ln = length(d0), arc = texture2D(skN, vec2(atan(d0.y, d0.x) * 1.3, ln * 0.16 - skT * 0.11)).b * 0.6 + texture2D(skN, vW.xz * 0.31 + skT * 0.05).r * 0.5, foam = smoothstep(0.62, 0.86, arc + 0.85 * exp(-ln / 3.0) - 0.022 * ln); c = mix(c, vec3(0.80, 0.88, 0.96), foam * (0.85 * exp(-ln / 5.5) + 0.05)); }
     ` + m.fragmentShader.slice(i0)).replace('void main() {', 'uniform vec4 pfA; uniform float pfH;\nvoid main() {'); return o;
 }
+
+// A stand-in for the stretches that are not laid out yet, so that the chart can be played through: bare ground and the way.
+export function bare(W, b0, b1, colour, kind) {
+  const a = posAt(b0), b = posAt(b1), o = mesh(new THREE.PlaneGeometry(hypot(b.x - a.x, b.z - a.z) + 500, 500).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: colour, roughness: 1 }), 0, 0, 0, false);
+  o.receiveShadow = true; o.name = 'bare ground'; W.add(o, (a.x + b.x) / 2, (a.z + b.z) / 2, { y: -0.02, ry: -Math.atan2(b.z - a.z, b.x - a.x) }); way(W, b0 - 1, b1, { kind });
+}
+export function* climb(W, b0, b1) { bare(W, b0, b1, 0x8a5a3a, 'earth'); }

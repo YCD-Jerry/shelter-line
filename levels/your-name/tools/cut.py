@@ -7,7 +7,8 @@
 # sim.py finds where a section comes back: a join is not heard where the music on both sides of it is alike.
 import sys,json,numpy as np,soundfile as sf
 SR=44100
-PLAN={2:[(32,296),(560,738),(818,826),(842,None)],3:[(59,131),(251,447),(876,964),(980,None)],4:[(5,None,33),(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
+PLAN={2:[(None,None)],3:[(59,131),(251,447),(876,964),(980,None)],4:[(5,None,33),(4,73,101),(4,133,153),(5,281,None)]}        # chapter 4: a third number in front says out of which song, it is two versions of one song made into one
+# (chapter 2 is the whole song since 2026-12-25, without a join)
 # (song 5 opens with the voice alone: it sings LATE behind the beats found there, up to beat `until`, and the breath before the next line must not be heard: that line is cut away)
 LATE={5:dict(until=33,s=0.145,hush=1160.72)}
 START={2:126.9,3:407.0,4:939.0,5:1136.0}
