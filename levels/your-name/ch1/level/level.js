@@ -11,7 +11,7 @@ export const LEVEL = {
   lead: { till: 3.2, pose },      // before the song: the piece comes down through the clouds (fall.js, p_fall.js)
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章 梦', en: 'One. The dream' },
   line: BLUE,
-  rush: [[133.6, 141.2, 1, 1.4, 2.0]],      // the flight: the sides fly by too fast to be made out
+  rush: [[133.6, 140.2, 0.8, 1.4, 2.6]],      // the flight: the sides fly by too fast to be made out
   who: { a: BLUE, b: RED, swaps: [14, 71.4, 87.7, 118.9, 149.5] },
   others: [],
   pale: [[42.7, 74.6], [118.9, 130.7], [159.9, 179.6], [179.6, 180.6, 1]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
@@ -28,7 +28,7 @@ const EYE = { sky: 0.50, far: 0.80, fov: -4, line: 0.80, tallLine: 0.70, tallSky
 export const VIEWS = [
   { b: 0, ...LOOKUP, turn: 0, tall: 0 },                                     // the roof, he is small, the city and the sky are wide ...
   { b: 7, ...LOOKUP, sky: 0.62, turn: 18, tall: 6, far: 0.70, ease: 6 },     // ... close past him, the light of the comet over half the sky ...
-  { b: 17, ...LOOKUP, sky: 0.67, line: 0.88, turn: -62, tall: -34, far: 0.62, tallSky: 0.62, tallLine: 0.80, tallFar: 0.74, ease: 9 },      // ... on round, without a stop, to her side: the comet is not in the picture yet ...
+  { b: 17, ...LOOKUP, sky: 0.67, line: 0.88, turn: -62, tall: -34, far: 0.62, tallSky: 0.62, tallLine: 0.80, tallFar: 0.74, tallSide: -1.8, ease: 9 },      // ... on round, without a stop, to her side: the comet is not in the picture yet ...
   { b: 25.5, ...LOOKUP, sky: 0.68, line: 0.88, turn: 2, tall: 0, tallSky: 0.62, tallLine: 0.79, ease: 7.5 },                       // ... and it comes in as we go round behind her
   { b: 35, ...LOOKUP, sky: 0.74, far: 1.15, fov: 14, turn: 0, tall: 0, line: 0.90, ease: 6 },    // the whole sky, and the name in it
   { b: 45.6, ...EYE, turn: -8, tall: -4, ease: 3 },                          // among strangers, at the height of their eyes
