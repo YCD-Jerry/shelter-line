@@ -328,7 +328,9 @@ function through(G, line, w, x, z, done, L, ry = w.p.ry) {
   }
   let j = 0; for (let i = 1; i < K; i++) if (COST[(N - 1) * K + i] < COST[(N - 1) * K + j]) j = i; const cost = COST[(N - 1) * K + j], X = new Float32Array(N), Y = new Float32Array(N), row = new Float32Array(N * 4);
   for (let k = N - 1; k >= 0; k--) { const i = k * K + j; X[k] = (j - MID) * STEP; Y[k] = abs(UP[i]) < 0.7 ? UP[i] : 0; if (k > 1 && k < N - 2) bad += SAYS[i]; j += k ? FROM[i] : 0; }
-  { const past = (e, k) => { const l = e * (L / 2 + LANE.R) * s, a = X[k], q = G.at(x + n * l + c * a, z + c * l - n * a), h = q < 0 ? -1e9 : ground[q] - w.y; return abs(h) < 0.7 ? h : Y[k]; }; kerbs(Y, past(-1, 0), past(1, N - 1)); }
-  soft3(X, N, 7); soft3(Y, N, 2); if (Y.every(v => abs(v) < 0.025)) Y.fill(0);
+  // (how high he is comes from the ground under the way as it is in the end: where a kerb runs slantwise he is over it sooner or later than before the bends were evened out)
+  soft3(X, N, 7); const under = (l, a, was) => { const q = G.at(x + n * l + c * a, z + c * l - n * a), h = q < 0 ? -1e9 : ground[q] - w.y; return abs(h) < 0.7 ? h : was; };
+  if (known) for (let k = 0; k < N; k++) { let y = 9; for (const a of beside) y = min(y, under((k / (N - 1) - 0.5) * L * s, lane + a + X[k], Y[k])); Y[k] = y; }
+  { const past = (e, k) => under(e * (L / 2 + LANE.R) * s, X[k], Y[k]); kerbs(Y, past(-1, 0), past(1, N - 1)); } soft3(Y, N, 2); if (Y.every(v => abs(v) < 0.025)) Y.fill(0);
   for (let k = 0; k < N; k++) { row[k * 4] = X[k] / s; row[k * 4 + 1] = Y[k] / p.s; row[k * 4 + 2] = k && k < N - 1 ? atan2(X[k + 1] - X[k - 1], 2 * dz) : 0; row[k * 4 + 3] = L; } return { x, z, ry, cost, bad, row };
 }
