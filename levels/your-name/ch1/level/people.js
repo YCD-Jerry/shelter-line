@@ -78,7 +78,7 @@ const clampT = (T, b) => T.length ? Math.min(1, T.filter(t => t <= b).length / T
 export const dancing = (W) => {
   only(W, put(W, her('miko', 'dance'), { b: 97.2, x: 0.72, foot: 0.96, face: 'here', tall: { b: 98.4, x: 0.78 } }), 0, 98.9);
   only(W, put(W, her('miko', 'dance'), { b: 100.4, x: 0.30, foot: 0.94, face: -150, tall: { b: 100.2, x: 0.28 } }), 98.4); };
-export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 152.6, x: 0.72, foot: 0.98, ground: H, tall: { b: 153.0, x: 0.84 } });
+export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 153.4, x: 0.74, foot: 0.98, ground: H, tall: { b: 153.4, x: 0.80 } });
 export const reaching = (W) => put(W, him('uniform', 'wave'), { b: 147.8, x: 0.72, foot: 1.0, face: 5, tall: { b: 148.0, x: 0.76 } });
 // the last run, faster and faster: another picture every four or five beats, while the way stays where it is in the picture.
 // Their feet and the cord; the two from the side, the cord drawn tight; her face; his; from above, one straight line; and at

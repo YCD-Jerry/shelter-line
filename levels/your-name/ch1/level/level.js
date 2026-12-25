@@ -49,8 +49,8 @@ export const VIEWS = [
   { b: 141, sky: 0.30, turn: -6, tall: -4, far: 1.7, fov: 14, line: 0.70, tallSky: 0.30, tallFar: 1.4, ease: 3.6 },
   { b: 143.4, sky: 0.40, turn: -2, tall: -2, far: 0.95, fov: 2, line: 0.80, tallSky: 0.38, tallLine: 0.72, tallFar: 0.85, ease: 2.2 },   // ... to the old house
   { b: 146.4, sky: 0.56, turn: 2, tall: 2, far: 0.9, fov: 4, line: 0.84, tallSky: 0.48, tallLine: 0.74, tallFar: 0.85, ease: 2.6 },
-  { b: 151.6, ...LOOKUP, sky: 0.58, turn: -4, tall: -2, ease: 3 },
-  { b: 156.8, tilt: 10, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 8, tallFar: 0.9, ease: 3.5 },                  // the hands, from above
+  { b: 152.4, ...LOOKUP, sky: 0.58, turn: 24, tall: 12, ease: 4.6 },
+  { b: 157.4, tilt: 9, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 7, tallFar: 0.9, ease: 4.2 },                  // the hands, from above
   // the last run: a new picture every four or five beats (LAST), each reached in a beat and a half, the way always in the same place
   { b: 162.4, sky: 0.26, turn: 40, tall: 20, far: 1.0, fov: 6, line: 0.72, tallSky: 0.30, tallFar: 1.0, ease: 3.4 },     // only feet and the cord
   { b: LAST[0] + 0.9, sky: 0.50, turn: 26, tall: 10, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 1.8 },      // both of them, the cord drawn tight
