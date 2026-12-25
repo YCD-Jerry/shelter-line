@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#141d38">
 <title>你的名字</title>
-<!-- The four chapters as one film, with quiet passages between the songs (mid1, mid2 ...: one thing in each is done by hand). A chapter runs in the frame; when it ends, its last picture (a closed door) stays on the
+<!-- The four chapters as one film: the four songs, one straight after the other. A chapter runs in the frame; when it ends, its last picture and how it went (#sum) stay on the
      screen while the next one is built behind it. The old chapter is let go first: a phone cannot hold two. -->
 <style>
 @font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
@@ -34,10 +34,9 @@ const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new U
 const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
 const SAY = { zh: { names: ['梦', '换', '别', '寻'], film: '你的名字', go: '点一下继续', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream', 'Switch', 'Part', 'Search'], film: 'Your Name', go: 'Tap to go on', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢', '替', '別', '探'], film: '君の名は', go: 'タップして続ける', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
-const PARTS = ['ch1', 'mid1', 'ch2', 'mid2', 'mid2b', 'mid2d', 'mid2c', 'ch3', 'mid3', 'ch4'],
-   song = (i) => PARTS[i].startsWith('ch') ? +PARTS[i].slice(2) : 0, LASTP = PARTS.length - 1,
-   // the parts that begin after an interval, with a name of their own on the last picture; the others go on by themselves
-   ACTS = { mid2b: { zh: '糸守', en: 'Itomori', ja: '糸守' }, mid2c: { zh: '黄昏之时', en: 'Twilight', ja: 'かたわれ時' } }, name = (i) => song(i) ? SAY.names[song(i) - 1] : ACTS[PARTS[i]]?.[lang];
+const PARTS = ['ch1', 'ch2', 'ch3', 'ch4'],
+   song = (i) => +PARTS[i].slice(2), LASTP = PARTS.length - 1,
+   name = (i) => SAY.names[song(i) - 1];
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, place = null, shown = 0, picture = null, tick = 0, goOn = false; const checks = [];
 document.title = SAY.film; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go;
 
@@ -88,7 +87,7 @@ function sum(k, got) {
   shown = performance.now(); document.body.classList.remove('pale'); $('sumName').textContent = SAY.names[k - 1]; $('sumWord').textContent = got.word || ''; $('sumGems').textContent = `◆ ${got.gems} / ${got.all}`;
   $('sumRun').innerHTML = '<u></u>'; (got.marks || []).forEach((p, i) => { $('sumRun').insertAdjacentHTML('beforeend', CROWN); const c = $('sumRun').lastChild; c.style.left = p + '%'; if (i < got.crowns) c.classList.add('got'); }); void $('sumRun').offsetWidth; $('sum').classList.add('on');
 }
-// To any place (a chapter's settings): of one chapter, or, which = 0, of the whole film, the quiet parts and all
+// To any place (a chapter's settings): of one chapter, or, which = 0, of the whole film
 async function leap(which, pct) {
   let n = PARTS.indexOf('ch' + which), p = pct;
   if (!which) { try { list = list || await (await fetch('files.json')).json(); } catch { return; } const L = PARTS.map(q => list.secs[q]); let t = L.reduce((a, q) => a + q, 0) * pct / 100; n = 0; while (n < LASTP && t >= L[n]) t -= L[n++]; p = t / L[n] * 100; }

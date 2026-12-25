@@ -1,7 +1,6 @@
 // Two hands held out to us, one after the other: his over a crossing, the white bars under him; hers over the grass. Seen from
 // above, the hand nearest. Nobody taps: the line goes on below, straight past them.
 import * as THREE from 'three';
-import * as M from 'models/plants.js';
 import { mesh } from 'models/core.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { groundMat } from 'engine/ground.js';
@@ -20,7 +19,7 @@ export function* hands(W, B0, B1) {
   const kerb = mesh(new THREE.BoxGeometry(200, 0.3, 0.8), new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness: 0.9 }), 0, 0, 0, false); kerb.name = 'kerb'; W.add(kerb, m.x - m.dx * 0.4, m.z - m.dz * 0.4, { y: -0.1, ry: Math.atan2(m.dx, m.dz) }); yield;
   const C = [0x8abf4c, 0x5f9e44, 0xb8d468].map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4)).lerp(C[2], smooth((wave(x, z, 0.07, 1) - 0.5) * 4)), H = (x, z) => side(x, z) < 0 ? -0.6 : 0.02;
   sheet(W, { x0: m.x - S, z0: m.z - S, w: 2 * S, d: 2 * S, step: 1.5, h: H, tone, mat: swardMat(), name: 'grass', hole: (x, z) => side(x, z) < -1 }); way(W, B0, TURN, { kind: 'asphalt' }); way(W, TURN, B1 + 1, { kind: 'earth' });
-  const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]); grass(W, src, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, h: () => 0, kinds: [[1.5, 1.2], [1.5, 1.8]], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.8 || L.off(x, z) > 26 ? 0 : wave(x, z, 0.2, 9) > 0.55 ? 2 : 1, bright: 2.2 }); yield;
+  grass(W, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, kinds: ['turf', 'low'], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.1 || L.off(x, z) > 26 ? 0 : wave(x, z, 0.2, 9) > 0.48 ? 2 : 1 }); yield;
   // the two, held before the lens while the ground goes by under them: the hand nearest, the face behind it, the feet out of the
   // picture. He is seen from above, she level: tip says by how much
   for (const [o, b0, b1, tip, h0, sw, yaw, tallYaw = yaw] of [[taki({ look: 'uniform', pose: 'grab' }), B0 + 0.3, TURN, 0.38, 1.50, 0.50, -0.10], [mitsuha({ look: 'uniform', pose: 'grab' }), TURN, B1 - 0.3, 0.06, 1.38, 0.34, -0.42, -0.05]]) { const k = LIFE; o.scale.setScalar(k); W.add(o, 0, 0); o.userData.hangs = 'held out to the camera'; o.name = 'the hand held out'; o.traverse(q => { q.castShadow = false; });

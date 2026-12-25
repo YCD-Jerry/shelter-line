@@ -58,10 +58,7 @@ export const VIEWS = [
   { b: LAST[2] + 0.9, sky: 0.36, turn: -18, tall: -8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },    // him
   { b: LAST[3] + 0.8, tilt: 32, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 26, tallFar: 1.15, ease: 1.5 },                                      // from above
   { b: LAST[4] + 0.7, sky: 0.34, turn: 6, tall: 2, far: 0.78, fov: 12, line: 0.76, tallSky: 0.34, tallLine: 0.74, tallFar: 0.8, ease: 1.3 },       // down again: they run over us
-  // the passage after the song: one floor, to the door
+  // after the last tap: she wakes, four seconds of her room, and the card comes
   { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 2.8 },
-  { b: 185.8, sky: 0.36, turn: -47, tall: -47, far: 0.95, fov: 8, line: 0.86, tallSky: 0.36, tallLine: 0.82, tallFar: 0.90, deep: 2400, ease: 0.04 },          // ! toward the gate ...
-  { b: 190.6, sky: 0.17, turn: -46, tall: -46, far: 0.72, fov: 8, line: 0.84, tallSky: 0.24, tallLine: 0.80, tallFar: 0.54, deep: 2400, ease: 3.8 },          // ... up to her back, the steps and the lake below
-  { b: 194.6, ...IN, sky: 0.36, turn: -40, tall: -42, ease: 0.04 },
 ];
 
