@@ -44,7 +44,7 @@ export const COUNT = JOINTS.length, WIDE = COUNT * 3 + 1;
 export const DOWN = 68 * D;        // in the shape the figures are built in, the arms hang this far below the T
 const SIZES = {
   F: { hip: 0.850, hipX: 0.076, thigh: 0.400, shin: 0.380, back: [0.112, 0.170, 0.195, 0.070], sh: [0.028, 0.144, 0.115], arm: [0.255, 0.225, 0.160], foot: [-0.052, 0.120, 0.188], head: 1.00, track: 0.50, toe: 5, clear: 0.200 },
-  M: { hip: 0.940, hipX: 0.084, thigh: 0.440, shin: 0.420, back: [0.122, 0.185, 0.215, 0.080], sh: [0.032, 0.156, 0.140], arm: [0.285, 0.250, 0.182], foot: [-0.060, 0.140, 0.215], head: 1.06, track: 0.85, toe: 10, clear: 0.232 },
+  M: { hip: 0.940, hipX: 0.081, thigh: 0.440, shin: 0.420, back: [0.122, 0.185, 0.215, 0.080], sh: [0.030, 0.156, 0.128], arm: [0.285, 0.250, 0.182], foot: [-0.060, 0.140, 0.215], head: 1.06, track: 0.82, toe: 10, clear: 0.218 },
   K: { hip: 0.565, hipX: 0.058, thigh: 0.262, shin: 0.248, back: [0.080, 0.118, 0.135, 0.050], sh: [0.020, 0.100, 0.080], arm: [0.172, 0.152, 0.110], foot: [-0.040, 0.086, 0.136], head: 0.98, track: 0.60, toe: 5, clear: 0.150 },
 };
 function bodyOf(size) {
