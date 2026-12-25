@@ -25,7 +25,6 @@
 //           up at the sky; who has a telephone holds it up, a child or two point; from then on they stay like that (folkup.js). Without `at` they have
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
 //   cuts    at most so many kinds of clothes and hair in this crowd (each is a few draws)
-//   full    at most so many people are ever drawn in full in this level (8; each is 25 000 triangles): for a level whose places are heavy by themselves
 //   fine: 0 all of them plain, without a shadow (for their picture in a pane of glass)
 //   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`
 //   person({ who: 'yukataF', pose: 'sky', a, b, print, hair })      one of them by himself, life-size
@@ -179,7 +178,8 @@ function stage(W) {
 function start(S) {
   for (const C of S.crowds) { readBack(C); for (const q of C.P) if (q.rides) q.gone = q.rides.gone ||= q.gone; }
   const ways = lanes(S, { stay, part, more: S.crowds.reduce((n, C) => n + (C.up?.at ? 2 * C.P.length : 0), 0) }); for (const C of S.crowds) for (const q of C.P) if (q.rides) for (const k of ['x', 'y', 'z', 'ry', 'go', 'ph', 'way', 'long']) q[k] = q.rides[k];
-  for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
+  const still = S.crowds.flatMap(C => C.P.filter(p => !p.gone && !p.go).map(p => [p.x + C.all[0].position.x, p.z + C.all[0].position.z, 0]));
+  for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { still, STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
 // one who has no way to go stands about, with what he has in his hands
@@ -209,6 +209,8 @@ function settle(S, renderer, cam) {
 }
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
+// where people are already, so that nobody is put inside another: [x, z] of each of all the crowds so far
+export const whoIsThere = (W) => (STAGES.get(W.root)?.crowds || []).flatMap(C => { readBack(C); const o = C.all[0].position; return C.P.filter(p => !p.gone).map(p => [p.x + o.x, p.z + o.z]); });
 // the rows of these lists one after the other, if they are others than before; the first n are to be seen, all of them throw a shadow
 function fill(T, D, n, ...lists) {
   const u = T.m.userData; let all = 0, h = 7; for (const L of lists) { all += L.length; for (const i of L) h = (Math.imul(h, 31) + i + 1) | 0; }
@@ -262,7 +264,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, full = 8 } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -299,5 +301,5 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   });
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
-  const C = build(W, P, fine === 0, up), { most } = stage(W); most[0] = min(most[0], full); return C;
+  return build(W, P, fine === 0, up);
 }
