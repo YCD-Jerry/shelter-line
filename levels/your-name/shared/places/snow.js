@@ -5,13 +5,14 @@
 //   winterTree({ seed, height, snow })      a bare tree that forks up into fine twigs, for thirty metres off and more (some 700 triangles)
 //   bareKeyaki({ seed, height, bark })      a zelkova in winter to walk under: limbs fan out from a short stem like a vase and end in a haze of fine twigs (some 2,500
 //                                           triangles). W.many(bareKeyaki(...), [[x, y, z, turn, scale], ...]); its shadow is as fine as it is
-//   snowfall(W, { n, op, size, wind, fall })      it snows round the camera, wherever that looks
+//   snowfall(W, { n, op, size, wind, fall, dim })      it snows round the camera, wherever that looks; dim: how bright a flake is where no lamp is near (by night less than 1)
 //   airy(object, { y, x, z, lamp, low, reach, far, high })      a street by night while it snows, for the houses along it (copies of their materials): the lamps' light climbs up the
 //                                           walls that look at it and dies out, and the farther and the higher something is, the more of the pale dark of the sky lies before it.
 //                                           y: how high the street lies, x, z: the middle of its light, lamp: its colour, low: how strong, reach: how many metres up; far, high: how thick the air is, tone: how dark the walls themselves are (1)
 import * as THREE from 'three';
 import { once, rng, mesh, canvasTex } from 'models/core.js';
 import { SKY } from '../engine/skies.js';
+import { LAMPLIGHT } from '../engine/look.js';
 
 const COPY = new Map();
 export function snowed(m, k = 1) {
@@ -86,19 +87,21 @@ export function bareKeyaki({ seed = 1, height = 15, bark = 0x9a8f86 } = {}) {
 // ---------------------------------------------------------------- it snows
 // (n flakes in a box of air before the lens; what leaves it on one side comes in again on the other, so that they stay where they are when the camera moves)
 const flake = () => once('flake', () => canvasTex(64, 64, (g) => { const r = rng(5); for (let i = 0; i < 9; i++) { const x = 32 + (r() - 0.5) * 22, y = 32 + (r() - 0.5) * 22, R = 10 + r() * 9, q = g.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(0.5, 'rgba(255,255,255,.4)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); } }));
-export function snowfall(W, { n = 1600, op = 0.95, size = 0.13, wind = [0.9, 0.35], fall = 2.6 } = {}) {
+// (flakes near a lamp take its colour: W.lamp keeps a picture from above of what its lamps throw down, engine/lamps.js)
+export function snowfall(W, { n = 1600, op = 0.95, size = 0.13, wind = [0.9, 0.35], fall = 2.6, dim = 1 } = {}) {
   const r = rng(23), P = new Float32Array(n * 3), A = new Float32Array(n * 4); for (let i = 0; i < n * 3; i++) P[i] = r() * 64; for (let i = 0; i < n * 4; i++) A[i] = r();
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aR', new THREE.BufferAttribute(A, 4)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-  const u = { t: { value: 0 }, op: { value: op }, size: { value: size }, px: { value: 900 }, map: { value: flake() }, wind: { value: new THREE.Vector3(wind[0], fall, wind[1]) } }, v = new THREE.Vector2(), i0 = W.places.indexOf(W.cur), from = W.cur.from, to = W.places[i0 + 1]?.from ?? 1e9;
+  const u = { t: { value: 0 }, op: { value: op }, size: { value: size }, px: { value: 900 }, map: { value: flake() }, wind: { value: new THREE.Vector3(wind[0], fall, wind[1]) }, dim: { value: dim }, uLkLampT: LAMPLIGHT.uLkLampT, uLkLampO: LAMPLIGHT.uLkLampO }, v = new THREE.Vector2(), i0 = W.places.indexOf(W.cur), from = W.cur.from, to = W.places[i0 + 1]?.from ?? 1e9;
   const o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, uniforms: u, vertexShader: `#include <common>
     #include <clipping_planes_pars_vertex>
-    attribute vec4 aR; uniform float t, size, px; uniform vec3 wind; varying float vA;
+    attribute vec4 aR; uniform float t, size, px; uniform vec3 wind; varying float vA; varying vec3 vL; uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
     void main() { vec3 box = vec3(64.0, 36.0, 64.0), f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]), c = cameraPosition + normalize(f) * 27.0 + vec3(0.0, 1.5, 0.0), p = position; float k = 0.7 + 0.6 * aR.x; p += vec3(wind.x, -wind.y * k, wind.z) * t; p.xz += (0.35 + 0.4 * aR.y) * vec2(sin(t * (0.7 + aR.z) + aR.w * 6.3), cos(t * (0.6 + aR.w) + aR.z * 6.3));
-      p = c + mod(p - c, box) - box * 0.5; vec3 e = abs(p - c) / box * 2.0; float d = distance(p, cameraPosition); vA = smoothstep(1.6, 5.0, d) * smoothstep(1.0, 0.86, max(e.x, max(e.y, e.z))) * (0.65 + 0.35 * aR.z); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; float s = size * (0.55 + 0.9 * aR.y * aR.y) * px / max(-mvPosition.z, 0.1); vA *= min(1.0, s / 2.2); gl_PointSize = clamp(s, 2.2, 26.0);
+      p = c + mod(p - c, box) - box * 0.5; vec3 e = abs(p - c) / box * 2.0; float d = distance(p, cameraPosition); vA = smoothstep(1.6, 5.0, d) * smoothstep(1.0, 0.86, max(e.x, max(e.y, e.z))) * (0.65 + 0.35 * aR.z); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; float s = size * (0.55 + 0.9 * aR.y * aR.y) * px / max(-mvPosition.z, 0.1); vA *= min(1.0, s / 2.2); float far = px / 900.0; vA *= 1.0 - 0.5 * smoothstep(14.0 * far, 40.0 * far, s); gl_PointSize = clamp(s, 2.2, 44.0 * far);
+      vL = vec3(0.0); if (uLkLampO.w > 0.0) { vec2 q = (p.xz - uLkLampO.xy) / uLkLampO.z + 0.5, e2 = smoothstep(0.0, 0.05, q) * smoothstep(0.0, 0.05, 1.0 - q); vL = min(texture2D(uLkLampT, q).rgb, vec3(1.6)) * e2.x * e2.y * smoothstep(13.0, 6.0, p.y) * smoothstep(-3.0, 0.5, p.y); }
     #include <clipping_planes_vertex>
     }`, fragmentShader: `#include <clipping_planes_pars_fragment>
-    uniform float op; uniform sampler2D map; varying float vA; void main() {
+    uniform float op, dim; uniform sampler2D map; varying float vA; varying vec3 vL; void main() {
     #include <clipping_planes_fragment>
-    gl_FragColor = vec4(vec3(0.97, 0.985, 1.0), texture2D(map, gl_PointCoord).a * vA * op); }` })); o.frustumCulled = false; o.name = 'snow falling'; o.renderOrder = 6; W.add(o, 0, 0);
+    gl_FragColor = vec4(vec3(0.97, 0.985, 1.0) * dim + vL * 0.9, texture2D(map, gl_PointCoord).a * vA * op); }` })); o.frustumCulled = false; o.name = 'snow falling'; o.renderOrder = 6; W.add(o, 0, 0);
   W.before((R, cam) => { if (!o.visible) return; R.getDrawingBufferSize(v); u.px.value = v.y / (2 * Math.tan(cam.fov * Math.PI / 360)); }); W.each((b, dt, t) => { u.t.value = t + 20; o.visible = b > from - 1.5 && b < to + 1.5; }); return o;
 }
