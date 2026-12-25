@@ -48,6 +48,10 @@ const STREET = { turn: -4, tall: -5, sky: 0.31, tallSky: 0.35, line: 0.75, tallL
 const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, fov: 4 };
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
 const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
+// down the slope of Roppongi (keyakizaka.js): the head back so far that all of the tower at its end stands in the picture
+// before the south exit: the front with its letters on the right, the lights of the road on the left, the three glass roofs between them
+const EXIT = { turn: -16, tall: 7, sky: 0.45, line: 0.78, tallSky: 0.44, tallLine: 0.75, far: 0.95, tallFar: 0.95, fov: 8 };
+const SLOPE = { turn: -8, tall: -12, sky: 0.44, line: 0.78, tallSky: 0.42, tallLine: 0.75, far: 0.9, tallFar: 0.9, fov: 8 };
 const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95, tallSide: 0.8 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 // evening in the valley: the head up a little, so that the pass and the sun over it stand in the picture; and the second pair of a day, the same shot with more sky, since the light is in it
 const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
@@ -92,8 +96,8 @@ export const VIEWS = [
   { b: 321.8, ...LAKESIDE, ease: 4.6 }, { b: 325.6, ...LAKESIDE }, { b: 330.2, ...DAY, ease: 4.6 }, { b: 334.6, ...DAY },      // (it rests while evening falls, and only then turns back)
   { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
   { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...DUSK, ease: 3 }, { b: 366.4, ...DUSK },
-  { b: 370, ...PAIR, ease: 4.4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...NIGHT, ease: 4.4 }, { b: 390.6, ...NIGHT },
-  { b: 394.8, ...LAKENIGHT, ease: 4.4 }, { b: 399.4, ...LAKENIGHT }, { b: 403.6, ...NIGHT, ease: 4.4 }, { b: 409, ...NIGHT },      // (over the school and the dark water, then the street again)
+  { b: 370, ...PAIR, ease: 4.4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...SLOPE, ease: 4.4 }, { b: 390.6, ...SLOPE },
+  { b: 394.8, ...LAKENIGHT, ease: 4.4 }, { b: 399.4, ...LAKENIGHT }, { b: 403.6, ...EXIT, ease: 4.4 }, { b: 409, ...EXIT, turn: 2, tall: 10, ease: 5.4 },      // (over the school and the dark water, then a street again; it looks after the hall a little as we pass)
   // the last tap is at 412.75; from there on LEVEL.still
   { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];
