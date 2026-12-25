@@ -10,14 +10,15 @@ vc.userData.thin = 0.6;      // (woods by the ten thousand: in a picture this sm
 export const MIRROR = { mrT: { value: rt.texture }, mrM: { value: new THREE.Matrix4() }, mrK: held({ value: 0 }) };
 const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _n = new THREE.Vector4(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Matrix4(), _c = new THREE.Color();
 // these things are seen in the wet ground (or in the water at height y) from beat a to beat b. One with userData.double is seen nowhere else: a lighter copy
-// of something heavy, for the mirror alone (hide it: visible = false). a, b: the song's own beats (in a place that counts its own: O.t(b))
+// of something heavy, for the mirror alone (hide it: visible = false). a, b: the song's own beats (in a place that counts its own: O.t(b)).
+// Where two waters of different heights overlap in time, the one that began later has the mirror: let a street's begin when the scene goes over to it
 export function reflects(W, list, a, b, y = 0) {
   while (W.raw) W = W.raw; let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
   S.push({ list, a, b, y });
 }
 function draw(W, S, r, cam, scene) {
   const b = W.st.beat, near = S.filter(s => b > s.a - 9 && b < s.b + 1.5); MIRROR.mrK.value = near.length ? 1 : 0; if (!near.length) return;
-  const out = (s) => Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) ? s : m).y, on = near.filter(s => s.y === Y);
+  const out = (s) => Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) || out(s) === out(m) && s.a > m.a ? s : m).y, on = near.filter(s => s.y === Y);
   _p.setFromMatrixPosition(cam.matrixWorld); _r.extractRotation(cam.matrixWorld); _f.set(0, 0, -1).applyMatrix4(_r).add(_p); _t.set(_f.x, 2 * Y - _f.y, _f.z);
   vc.position.set(_p.x, 2 * Y - _p.y, _p.z); vc.up.set(0, 1, 0).applyMatrix4(_r); vc.up.y *= -1; vc.lookAt(_t); vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix); vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
   MIRROR.mrM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);

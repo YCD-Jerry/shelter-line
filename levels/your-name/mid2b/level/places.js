@@ -116,7 +116,7 @@ export const PLACES = [
   // he rings her up, and nobody is there. They never change places again
   place('bridge', T.bridge, [[T.bridge, ...DUSK]], bridge, { early: 1 }),
   // he comes all the same, and the slope is there, and nothing on it
-  place('gone', T.lakes, [[T.lakes, CLEARER, MISTF]], lakes, { early: 0.04 }),
-  place('bowl', T.tree, [[T.tree, NEARER, MISTF]], function* (W) { const n = W.root.children.length; yield* crater(W, T.tree, T.cave, { time: 'rain', mouth: T.mouth, brook: 6.6, pond: 48, lush: 0.6 }); bare(W, n, 0x6f8078, false); cord(W, T.tree + 6, T.mouth - 1.2); mouth(W, T.mouth); stand(W, taki({ look: 'hike', pose: 'straps' }), { b: 48, x: 0.4, foot: 1.22 }); }, { early: 0.04 }),
-  place('cave', T.cave, [[T.cave, ...light.cave]], inside, { early: 0.04 }),
+  place('gone', T.lakes, [[T.lakes, CLEARER, MISTF]], lakes, { early: 1e-9 }),
+  place('bowl', T.tree, [[T.tree, NEARER, MISTF]], function* (W) { const n = W.root.children.length; yield* crater(W, T.tree, T.cave, { time: 'rain', mouth: T.mouth, brook: 6.6, pond: 48, lush: 0.6 }); bare(W, n, 0x6f8078, false); cord(W, T.tree + 6, T.mouth - 1.2); mouth(W, T.mouth); stand(W, taki({ look: 'hike', pose: 'straps' }), { b: 48, x: 0.4, foot: 1.22 }); }, { early: 1e-9 }),
+  place('cave', T.cave, [[T.cave, ...light.cave]], inside, { early: 1e-9 }),
 ];

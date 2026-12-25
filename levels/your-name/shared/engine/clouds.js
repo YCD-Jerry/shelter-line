@@ -8,6 +8,8 @@
 //   over-a, over-b     the broken layer over us, as wide, from 3 degrees to 63
 //                      a, b: as above
 //   ice                threads of ice far above all that, a square that tiles in the plane of the ground
+//   fleece             little clouds in rows, the scales of a fish: r how much cloud, g the light of a low sun, b how thick it is all round
+//                      (only for a part that asks for it: await fleece() at the top of its places.js)
 // To make them again, or other ones: tools/clouds/README.md
 import * as THREE from 'three';
 import { once } from 'models/core.js';
@@ -22,11 +24,12 @@ export const picture = (b, key, { tall = false, one = false } = {}) => once('clo
   t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.wrapT = tall ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; if (one) t.format = THREE.RedFormat; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.userData.whole = true; return t;      // (whole: smaller.js is not to halve it once more)
 });
 const tex = (i) => picture(P[i], i, { tall: i === 4, one: i === 4 });
-const U = { skHA: { value: null }, skHB: { value: null }, skOA: { value: null }, skOB: { value: null }, skIc: { value: null } };
-export const cloudUniforms = () => { if (!U.skHA.value) Object.values(U).forEach((u, i) => { u.value = tex(i); }); return U; };
+const U = { skHA: { value: null }, skHB: { value: null }, skOA: { value: null }, skOB: { value: null }, skIc: { value: null } }, FL = { skFt: { value: null } };
+export const cloudUniforms = () => { if (!U.skHA.value) Object.values(U).forEach((u, i) => { u.value = tex(i); }); FL.skFt.value ||= picture(null, 'no fleece'); return { ...U, ...FL }; };
+export const fleece = async () => { if (typeof window !== 'undefined') { const b = await load('fleece'); if (b) FL.skFt.value = picture(b, 'fleece', { tall: true }); } };
 
 export const CLOUD_GLSL = /* glsl */`
-uniform sampler2D skHA, skHB, skOA, skOB, skIc;
+uniform sampler2D skHA, skHB, skOA, skOB, skIc, skFt;
 // how much of a light that comes from s (x to the right, y up, z from behind the cloud) a cloud sends on to us; side: the light from right, left, behind
 float skFall(vec3 s, float above, vec3 side) { vec3 w = s * s; float front = 0.22 + 0.78 * max(max(side.x, side.y), above); return w.x * (s.x > 0.0 ? side.x : side.y) + w.y * (s.y > 0.0 ? above : 0.5 * front) + w.z * (s.z > 0.0 ? side.z : front); }
 // a comet as a lamp: its tail is a bow, and a cloud gets its light from the part that is nearest. xy: which way it lies (right, up), z: how far, w: how strong it is there; low: 1 under the bow, where its light is violet
@@ -67,6 +70,17 @@ void skOver(vec3 d, float cover, vec3 coL, float open, vec3 tail, inout vec3 c) 
   k = mix(k, skHor, 0.80 * exp(-d.y * 9.0));
   // a tail that shines behind them comes through (tail: its light there): a little where they are thick, most of it at their edges
   float shine = smoothstep(0.08, 0.42, max(tail.r, max(tail.g, tail.b))); k = k * (1.0 - 0.55 * shine) + c * shine * (0.24 + 0.56 * edge); c = mix(c, k, A * (1.0 - 0.75 * open));
+}
+// little clouds in rows, higher than the broken layer: the scales of a fish, the sky of autumn. skFl: how much of the sky they fill (0..1), which way
+// their light comes from (radians from +x to +z; the rows lie across it), and what part of the field stands over us. They thin out towards the edge of
+// their field, each one growing smaller. A sun that has gone down still shines on them from below; one that stands high leaves them white with grey feet
+void skFleece(vec3 d, float up, vec3 coL, vec2 clear, inout vec3 c) {
+  float ca = cos(skFl.y), sa = sin(skFl.y), r = max(length(d.xz), 1e-4), z = 1.0 / (up + 0.12); vec2 f = vec2(d.x * ca + d.z * sa, d.z * ca - d.x * sa) / r, q = f * r * z, at = q * 0.62 + skFl.zw + vec2(skT * 0.0005, 0.0);
+  float m = 0.72 * texture2D(skN, q * 0.205 + skFl.wz * 0.37 + 0.13).r + 0.28 * texture2D(skN, q * 0.52 + skFl.zw * 0.61).r, th = 0.88 - 0.64 * smoothstep(0.66 - 0.42 * skFl.x, 0.90 - 0.42 * skFl.x, m + clear.x); if (th > 0.87) return;
+  vec3 o = textureGrad(skFt, at, vec2(-f.y, f.x) * 0.62 * skSoft.x * r * z, f * 0.62 * skSoft.y * (1.0 + 0.12 * up) * z * z).rgb; float A = smoothstep(th - 0.06, th + 0.34, o.r) * smoothstep(0.03, 0.16, up) * clear.y; if (A < 0.004) return;
+  float body = smoothstep(th, th + 0.55, o.r), to = dot(d, skSunV), l = smoothstep(0.10, 0.80, o.g) * (0.42 + 0.58 * smoothstep(-0.2, 0.9, to)), day = smoothstep(0.15, 0.45, skSunV.y); l = mix(l, clamp(0.66 + 0.62 * smoothstep(0.1, 0.7, o.g) - 0.46 * o.b * body, 0.0, 1.1), day);
+  vec3 k = skTone(skSh, skFc * mix(mix(vec3(0.70, 0.60, 1.05), vec3(1.0), smoothstep(0.35, 0.95, to)), vec3(1.0), day), l);      // (far from a low sun its last light is rose and violet)
+  float near = max(to, 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * (1.0 - body)) * skAmt.w + coL * 0.22; k = mix(k, skHor, 0.80 * exp(-d.y * 9.0)); c = mix(c, k, A * (0.55 + 0.40 * body));
 }
 // threads of ice, far above all other cloud
 void skIce(vec3 d, float up, float much, inout vec3 c) { vec2 p = d.xz / (up + 0.22) * vec2(0.20) + vec2(skT * 0.0009, 0.0); p = vec2(p.y * 0.34 - p.x * 0.94, -p.y * 0.94 - p.x * 0.34);      // (they run across what we look at, a little aslant)
