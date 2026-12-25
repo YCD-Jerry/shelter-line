@@ -193,7 +193,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
-- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云（按十步增加，每一步多几朵完整的云；0.5 以上是阴天，云底自己会暗下来），`high` 高空的丝状云（也带来几朵碎云）；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
 - 一排排的鱼鳞云（秋天的白天、落日从下面照红的黄昏，抬头的镜头最好看）：`places.js` 顶上写 `await fleece()`（从 `engine/clouds.js` 引入，图只在用到它的章节里下载），`film` 里写 `fleece: 0.55`（0.4 是稀稀几排，0.7 几乎铺满）、`fleeceTo`（往哪个方位密过去，写 `Math.atan2(x, z)`，一般朝着太阳）、`fleeceC`（被照亮的颜色，不写就是 `lit`）、`fleeceAt: [0, 0]`（整片挪一挪）。彗星和月亮旁边它自己会让开。有它的时候 `cum`、`high` 写小（0.1 左右）。样子看 `mid2c` 的 42 拍、`mid2` 的 1 到 16 拍。
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
