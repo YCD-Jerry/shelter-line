@@ -6,7 +6,7 @@ import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { town } from 'places/town.js';
 import { flat } from './flat.js';
-import { packed } from './packed.js';
+import { packed, ENTRY } from './packed.js';
 import { offices, AVENUELIGHT } from './offices.js';
 import { blossom } from './blossom.js';
 import { concourse, MORNING } from './concourse.js';
@@ -29,6 +29,8 @@ const early = [{ ...grey[0], con: 1.22, exposure: 1.05, sun: { colour: 0xffe9cc,
 // a bright cool noon between walls of glass; spring over the old moat; the hall of a station, warm and even
 const [D0, DF] = light.noon, glassy = [{ ...D0, sat: 0.98, con: 1.34, sun: { colour: 0xfdf6ea, k: 4.2, x: 34, z: -6, y: 34 }, film: { ...D0.film, zen: 0x2f6cbc, mid: 0x74aee0, cum: 0.7, high: 0.6 } }, { ...DF, cloud: 0.3 }], clear = [{ ...D0, sat: 1.12, sun: { colour: 0xfff0d8, k: 4.4, x: 30, z: -10, y: 26 }, film: { ...D0.film, zen: 0x2a78d0, mid: 0x6cb8ea, hor: 0xd4eef6, cum: 0.8, high: 0.5 } }, { ...DF, cloud: 0.3 }], inside = [{ ...clear[0], con: 1.2, sun: { colour: 0xfff0d8, k: 2.6, x: 26, z: -12, y: 34 }, hemi: 1.05, sky: 0xe4ebf0, ground: 0xa89c8c }, { ...DF, cloud: 0 }];
 
+// the town that is no more, in the last light: gold on the tops of the clouds, their feet already blue
+const [V0, VF] = light.evening, lastLight = [{ ...V0, film: { ...V0.film, zen: 0x183254, mid: 0x58768e, lit: 0xffcca4, litK: 1, sh: 0x34456a, squeeze: 1.7, high: 0.34 } }, VF];
 // the end of that afternoon: the sun low over the city, exactly between the two of them
 const [H, HF] = light.home, last = [{ ...H, con: 1.22, exposure: 1.1, sun: { colour: 0xffe2b4, k: 4.6, line: 3, x: -8, z: -30, y: 27 }, film: { ...H.film, hor: 0xffe6c8, sunC: 0xffe2b0, flare: 0.5 } }, HF];
 
@@ -37,15 +39,15 @@ const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city',
 
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
-  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, yield* flat(W, START, -18.2)); } },
-  { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...CROWD]], *build(W) { yield* packed(W, -18.2, -1); } },
+  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, { ...yield* flat(W, START, ENTRY.open), gone: ENTRY.stop }); } },      // (he is there until the train has come in before him)
+  { id: 'packed', from: ENTRY.open, early: 0.24, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.noon]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
   { id: 'papers', from: 72, early: true, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
-  { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
+  { id: 'town', from: 90, early: true, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, keys: [[148, ...APRIL], [157, ...APRIL], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {

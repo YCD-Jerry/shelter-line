@@ -81,20 +81,24 @@ const PUFF_V = /* glsl */`
   if (aAxis.w < 0.001) { vec3 v = normalize(cameraPosition - mpO); float l = dot(mpA0, v), q = sqrt(max(0.0, 1.0 - l * l)); mpU = normalize(v + normalize(mat3(mpM) * normal) * 0.30); mpT = mpA0 - mpU * dot(mpA0, mpU); mpT = length(mpT) > 0.05 ? normalize(mpT) : normalize(cross(mpU, vec3(1.0, 0.0, 0.0))); mpS = cross(mpT, mpU);
     mpC = fract(uv * uMpGrid) * 2.0 - 1.0; mpPh = dot(mpO, vec3(0.9, 0.5, 0.7)); mpW = mpO + v * (mpH * 0.40) + (mpS * mpC.x + mpT * (mpC.y * mix(0.70, 1.0, q))) * (mpH * smoothstep(1.5, 3.0, distance(mpO, cameraPosition))) + vec3(uMpWind.x, 0.0, uMpWind.y) * (uMpSway * (sin(uMpT * 1.3 + mpPh * 0.5) + 0.5 * sin(uMpT * 2.3 + mpPh)) * 0.030);
     mpLocal = transpose(mat3(mpM)) * (mpW - mpM[3].xyz) / mpK2; vMpS = mpS; vMpT = mpT; vMpU = mpU; }`;
-const PARS = 'varying vec2 vMpUv; varying vec3 vMp; varying vec3 vMpS, vMpT, vMpU;';
+// a crown that throws no shadow (W.many(..., { shadow: false })) has none on itself either: which of its leaves would the sun reach? Those that see the sky, and more on its own side
+const GUESS_V = /* glsl */`
+  { vec2 d = mpO.xz - mpM[3].xz; vMpE = smoothstep(0.14, 0.50, color.r + 0.30 * min(1.0, length(uMpSunD)) * dot(d, normalize(uMpSunD + 1e-4)) / (length(d) + 0.6 * mpK)); }`;
+const PARS = 'varying vec2 vMpUv; varying vec3 vMp; varying vec3 vMpS, vMpT, vMpU; varying float vMpE;';
 // ---------------------------------------------------------------- how the light falls on it
 // in shapes, as one would paint it; what falls on the far side comes through, in the colour that a leaf gives to the light. F: the family (below)
 const LEAF_LIGHT = (F) => /* glsl */`
 float mpSky, mpThin, mpWood, mpVein, mpSun = 1.0, mpLow = 0.0, mpOpen = 1.0; vec3 mpGlow, mpDeep, mpLitC;
+vec3 mpNight(vec3 c) { return mix(c, mix(c, dot(c, vec3(0.299, 0.587, 0.114)) * vec3(0.52, 0.98, 1.02), 0.72) * 0.62, smoothstep(0.0, 0.05, c.g - max(c.r, c.b)) * uMpMoon); }      // (as look.js does it with the leaf's own colour)
 void RE_Direct_Maple(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-  float nl = dot(geometryNormal, directLight.direction), open = 0.12 + 1.02 * mpSky; vec3 E = directLight.color * (RECIPROCAL_PI * mpOpen);
+  float nl = dot(geometryNormal, directLight.direction), open = 0.12 + 1.02 * mpSky; vec3 E = directLight.color * (RECIPROCAL_PI * mpOpen);${F.calm ? ` E = mix(E, vec3(dot(E, vec3(0.299, 0.587, 0.114))), ${F.calm});` : ''}
   float k = nl * open, k1 = smoothstep(-0.05, 0.28, k), k2 = smoothstep(0.48, 0.84, k + 0.10 * mpVein) * (1.0 - mpWood);
   reflectedLight.directDiffuse += E * mix(material.diffuseColor, mpLitC, k2) * k1 * (0.50 + 0.30 * k2) * mix(mix(${F.dim}, ${F.floor || F.dim}, mpLow), vec3(1.0 + 0.55 * mpLow), mpSun);        // (mpLow: on the ground)
   // (what comes through goes through several: a crown against the sun glows down to its lowest plate, the more so the nearer we look to the sun)
   float b = -nl * (0.42 + 0.70 * mpSky), b1 = smoothstep(-0.09, 0.28, b), b2 = smoothstep(0.32, 0.78, b), fw = smoothstep(-0.1, 0.95, dot(-geometryViewDir, directLight.direction));
   reflectedLight.directDiffuse += E * mpGlow * mix(${F.through[0]}, ${F.through[1]}, b2) * (0.36 * b1 + 0.60 * b2) * (1.0 + 0.18 * fw) * mpThin * (1.0 - mpWood) * (1.0 + 0.30 * mpVein) * mix(${F.behind} * (0.40 + 0.60 * mpSky), vec3(1.18), mpSun);
   // (within a crown light comes from everywhere, through other leaves, warmer with each: no leaf in there is black)
-  reflectedLight.directDiffuse += E * mpGlow * mix(${F.within[0]}, ${F.within[1]}, mpSky) * (0.09 + 0.24 * mpSky) * (0.88 + 0.12 * nl) * (0.50 + 0.50 * mpThin) * (1.0 + 0.35 * mpVein) * (1.0 - 0.8 * mpSun) * (1.0 - mpWood);
+  reflectedLight.directDiffuse += E * mpGlow * mix(${F.within[0]}, ${F.within[1]}, mpSky) * ${F.much || '(0.09 + 0.24 * mpSky)'} * (0.88 + 0.12 * nl) * (0.50 + 0.50 * mpThin) * (1.0 + 0.35 * mpVein) * (1.0 - 0.8 * mpSun) * (1.0 - mpWood);
 }
 // (the light from the ground and the sky on its far side; none where a picture is drawn without lamps)
 vec3 mpUnder(vec3 n) {
@@ -120,14 +124,19 @@ export const DEPTH = new WeakMap(); const CUT = 'vec4 mpA = texture2D(tMp, vMpUv
 //   clouds: true where Leaves.puff() is used
 //   soft, veil: GLSL for a bough out of focus: its colours as in `tree`, and what becomes of its light (uMpSoft.x: how much of the sun reaches it)
 //   bulge: how round a whole tree on a picture is lit, beside what its own clumps show
+//   calm: 0..1, how little an orange sun colours them (a green leaf in it would be brown; a painter leaves it green)
 //   dim, floor: how much of the sun is left where it does not reach; through, behind, within: the colour of the light that has gone through leaves; shade: how light a leaf stays in the shade; far: a crown's underside from far off
 // kind: 'spray' and 'one' (on a tree), 'plain' (a frond, a blade), 'stand' (a whole tree on a picture), 'floor', 'carpet', 'fall', 'soft' (out of focus; sun, until: see softBough, maple.js). hue: of the whole plant; own: how far one differs from the next;
+// light: 1, less for leaves darker than any on the scale, or [red, green, blue]; material.color and the colours of W.many's instances are laid over them as well (dim, dyed)
 // tip: how much a spray turns to us; high: how far a leaf falls (metres), or, for the carpet, how much larger than life its leaves are
-export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = kind === 'one' ? 0.9 : 0.5, sway = 1, high = 9, sun = 0.25, until = 9, drift = null, close = 0.7, roof = 0 } = {}) {
-  return once([F.name + ' leaves', kind, hue, own, tip, sway, high, sun, until, drift, close, roof].join(), () => {
-    const soft = kind === 'soft', rug = kind === 'carpet', T = F.pictures(kind), V = { spray: LEAF_V, one: LEAF_V, soft: LEAF_V, plain: PLAIN_V, stand: FLAT_V, floor: FLOOR_V, carpet: CARPET_V, fall: FALL_V }[kind].replace('/*EDGE*/', F.edge || '') + (F.clouds && kind === 'spray' ? PUFF_V : ''), U = { tMp: { value: T[0] }, tMpN: { value: T[1] }, uMpHue: { value: hue }, uMpOwn: { value: own }, uMpTip: { value: tip }, uMpSway: { value: sway }, uMpHigh: { value: high }, uMpSoft: { value: new THREE.Vector2(sun, until) }, uMpClose: { value: close }, uMpDrift: { value: new THREE.Vector2(...(drift || [0, 0])) }, uMpGrid: { value: new THREE.Vector2(...F.grid(kind)) }, uMpT: LOOK.uLkT, uMpWind: LOOK.uLkWind, uMpMoon: LOOK.uLkMoon, uMpRoof: { value: roof }, uMpSunD: LOOK.uLkSunD };
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: soft ? 0 : 0.01 }); if (soft) { m.transparent = true; m.depthWrite = false; } else m.alphaToCoverage = true; if (rug) { m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
-    const vert = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform float uMpOwn, uMpTip, uMpSway, uMpT, uMpHigh; uniform vec2 uMpWind, uMpGrid, uMpDrift; const float uMpSoftV = ${soft ? '1.0' : '0.0'}; ${kind === 'stand' || rug ? '' : 'attribute vec4 aAxis;'} ${kind === 'stand' || kind === 'floor' || kind === 'plain' || rug ? '' : 'attribute vec3 aMid;'}`).replace('#include <beginnormal_vertex>', V + `\n vec3 objectNormal = ${kind === 'floor' || rug ? 'normal' : 'vec3(0.0, 1.0, 0.0)'};`).replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;'); };
+export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = kind === 'one' ? 0.9 : 0.5, sway = 1, high = 9, sun = 0.25, until = 9, drift = null, close = 0.7, roof = 0, light = 1 } = {}) {
+  return once([F.name + ' leaves', kind, hue, own, tip, sway, high, sun, until, drift, close, roof, light].join(), () => {
+    const soft = kind === 'soft', rug = kind === 'carpet', guess = kind === 'spray' || kind === 'one', T = F.pictures(kind), V = { spray: LEAF_V, one: LEAF_V, soft: LEAF_V, plain: PLAIN_V, stand: FLAT_V, floor: FLOOR_V, carpet: CARPET_V, fall: FALL_V }[kind].replace('/*EDGE*/', F.edge || '') + (F.clouds && kind === 'spray' ? PUFF_V : '') + (guess ? GUESS_V : ' vMpE = 1.0;'), U = { tMp: { value: T[0] }, tMpN: { value: T[1] }, uMpHue: { value: hue }, uMpOwn: { value: own }, uMpTip: { value: tip }, uMpSway: { value: sway }, uMpHigh: { value: high }, uMpSoft: { value: new THREE.Vector2(sun, until) }, uMpClose: { value: close }, uMpDrift: { value: new THREE.Vector2(...(drift || [0, 0])) }, uMpGrid: { value: new THREE.Vector2(...F.grid(kind)) }, uMpT: LOOK.uLkT, uMpWind: LOOK.uLkWind, uMpMoon: LOOK.uLkMoon, uMpRoof: { value: roof }, uMpSunD: LOOK.uLkSunD };
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: soft ? 0 : 0.01 }); m.color.fromArray(Array.isArray(light) ? light : [light, light, light]); if (soft) { m.transparent = true; m.depthWrite = false; } else m.alphaToCoverage = true; if (rug) { m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
+    const vert = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform float uMpOwn, uMpTip, uMpSway, uMpT, uMpHigh; uniform vec2 uMpWind, uMpGrid, uMpDrift, uMpSunD; const float uMpSoftV = ${soft ? '1.0' : '0.0'}; ${kind === 'stand' || rug ? '' : 'attribute vec4 aAxis;'} ${kind === 'stand' || kind === 'floor' || kind === 'plain' || rug ? '' : 'attribute vec3 aMid;'}`).replace('#include <beginnormal_vertex>', V + `\n vec3 objectNormal = ${kind === 'floor' || rug ? 'normal' : 'vec3(0.0, 1.0, 0.0)'};`).replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;').replace('#include <color_vertex>', `vColor = vec3(1.0);
+      #ifdef USE_INSTANCING_COLOR
+        vColor = instanceColor;
+      #endif`); };
     // what a dot of the picture says: hue (or wood), sky, how thin, which way it faces, its veins
     const READ = /* glsl */`
         float mpAl = clamp((mpA.a - mpCut) / max(fwidth(mpA.a), 0.04) + 0.5, 0.0, 1.0); if (mpAl < 0.10) discard; mpA.rgb /= max(mpA.a, 0.02); vec3 mpN = texture2D(tMpN, vMpUv).rgb * 2.0 - 1.0;
@@ -136,24 +145,27 @@ export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = 
         ${kind === 'floor' ? '' : 'vec3 mpV = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz); if (dot(vMpU, mpV) < 0.0) mpNw = -mpNw;       // (its underside)'}`}
         mpWood = smoothstep(0.90, 0.97, mpA.r);`;
     const TREE = /* glsl */`${kind === 'stand' ? `float mpUp = mix(1.0, smoothstep(0.42, 0.84, vMp.y + 0.26 * (mpA.g - 0.5) - 0.10 * abs(mpB.x)), uMpClose); mpSun = smoothstep(0.20, 0.72, mpA.g) * mpUp; mpSky = mpA.g * mix(0.12, 1.0, mpUp); mpThin = (0.30 + 0.70 * mpA.b) * mix(1.0, 0.45, mpBz * mpBz);` : 'mpSky = clamp(vMp.x * (0.45 + 0.70 * mpA.g), 0.0, 1.0); mpThin = 0.30 + 0.70 * mpA.b;'}
-        ${F.tree(kind)}`;
+        ${F.tree(kind)}${guess ? '\n#ifndef USE_SHADOWMAP\n        mpSun = vMpE;\n#endif\n' : ''}`;
     // (out of focus: a wash of its colour with the twigs in it as darker streaks; it opens before the lens and is gone from afar)
     const SOFT = /* glsl */`bool mpT0 = vMpUv.x < -1.0; vec4 mpA = mpT0 ? vec4(0.5, 0.3, 1.0, 1.0) : texture2D(tMp, vMpUv); if (mpT0) { float x = abs(fract(vMpUv.x) * 2.0 - 1.0); mpA.a = 0.62 * exp(-3.2 * x * x) * (1.0 - smoothstep(0.75, 1.0, x)) * smoothstep(0.0, 0.5, vMp.x); } float mpZ = vViewPosition.z;
         mpA.a *= smoothstep(0.35, 0.9, mpZ) * (1.0 - smoothstep(uMpSoft.y * 0.7, uMpSoft.y, mpZ)) ; if (mpA.a < 0.01) discard; mpVein = 0.0; mpWood = mpA.b * 0.85; mpSky = 0.25 + 0.75 * mpA.g; mpThin = 0.62; mpSun = uMpSoft.x; vec3 mpNw = normalize((vec4(vViewPosition, 0.0) * viewMatrix).xyz); mpNw = normalize(mix(mpNw, vec3(0.0, 1.0, 0.0), 0.35));
         ${F.soft || ''}`;
     // (on the ground: fresh ones over older ones, those brown, dry and dull)
     const FLOORED = /* glsl */`float mpOldV = ${rug ? 'mpOld' : 'vMp.z'}, mpLit = ${rug ? 'vMp.z' : 'vMp.x'}; mpWood = 0.0; mpThin = 0.0; mpLow = 1.0; mpGlow = vec3(0.0); mpSky = clamp(mpLit * (0.30 + 0.85 * mpA.g), 0.0, 1.0); ${F.ground || ''}`;
+    // (diffuse, vColor: white, unless a scene has given its plants a colour)
+    const TINT = ' { vec3 q = diffuse * vColor; diffuseColor.rgb *= q; mpGlow *= mix(q, sqrt(q), 0.35); mpDeep *= q; mpLitC *= q; if (uMpMoon > 0.001) { mpGlow = mpNight(mpGlow); mpDeep = mpNight(mpDeep); mpLitC = mpNight(mpLitC); } }';
     m.onBeforeCompile = (s) => { vert(s); s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform sampler2D tMp, tMpN; uniform float uMpHue, uMpMoon;${kind === 'plain' ? ROOF + ' uniform float uMpRoof, uMpT; uniform vec2 uMpSunD, uMpWind;' : ''} uniform vec2 uMpSoft; uniform float uMpClose;${F.hues}`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT(F))
-      .replace('#include <map_fragment>', soft ? SOFT : rug ? CARPET_F + FLOORED : CUT + READ + (kind === 'floor' ? FLOORED : TREE))
+      .replace('#include <map_fragment>', soft ? SOFT : (rug ? CARPET_F + FLOORED : CUT + READ + (kind === 'floor' ? FLOORED : TREE)) + TINT)
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       // (what stands in the shade of other leaves still gets the light that came through them: see above)
-      .replace('#include <lights_fragment_begin>', soft ? '#include <lights_fragment_begin>' : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/, kind === 'fall' ? 'mpSun = max(0.7, $1);' : kind === 'plain' ? `mpSun = $1; if (uMpRoof > 0.001) { vec3 w = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; mpOpen = 1.0 - uMpRoof * 0.92 * (1.0 - roofed(w, uMpSunD, uMpWind, uMpT)); }` : 'mpSun = $1;'))
+      .replace('#include <lights_fragment_begin>', soft ? '#include <lights_fragment_begin>' : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*);/, (_, q) => ({
+        fall: `mpSun = max(0.7, ${q});`, plain: `mpSun = ${q}; if (uMpRoof > 0.001) { vec3 w = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; mpOpen = 1.0 - uMpRoof * 0.92 * (1.0 - roofed(w, uMpSunD, uMpWind, uMpT)); }` })[kind] || (guess ? `mpSun = ${q.replace(' && receiveShadow', '')}; if (!receiveShadow) mpSun *= vMpE;` : `mpSun = ${q};`)))
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(mpNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * mpDeep / max(diffuseColor.rgb, vec3(0.004)) * (0.35 + 0.80 * mpSky) + mpGlow * RECIPROCAL_PI * mpUnder(-geometryNormal) * 0.55 * mpThin * mpSky * (1.0 - mpWood)) * (1.0 + 0.25 * mpVein);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse = (reflectedLight.indirectDiffuse * mpDeep / max(diffuseColor.rgb, vec3(0.004)) * (0.35 + 0.80 * mpSky) + mpGlow * RECIPROCAL_PI * mpUnder(-geometryNormal) * 0.55 * mpThin * mpSky * (1.0 - mpWood)) * (1.0 + 0.25 * mpVein) * mix(vec3(1.0), vec3(1.8, 2.2, 2.7), uMpMoon * (1.0 - mpWood));      // (by moonlight what faces the sky is seen as well)')
       // (in the shade a leaf keeps its own colour and goes toward crimson, never grey)
-      .replace('#include <opaque_fragment>', '{ float l = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), e = dot(mpDeep, vec3(0.299, 0.587, 0.114)), f = clamp(1.0 - dot(reflectedLight.directDiffuse, vec3(0.6)) / max(l, 0.004), 0.0, 1.0); outgoingLight = mix(outgoingLight, mpDeep * (l * ' + F.shade + ' / max(e, 0.004)), 0.92 * f * (1.0 - mpWood)); }' + (soft ? ' ' + F.veil : kind === 'stand' ? ' outgoingLight *= mix(' + F.far + ', vec3(1.0), mpUp);' : '') + '\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => F.name + ' ' + kind; m.userData.leaf = !soft; if (kind === 'floor' || soft || rug) return m;
+      .replace('#include <opaque_fragment>', '{ float l = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), e = dot(mpDeep, vec3(0.299, 0.587, 0.114)), f = clamp(1.0 - dot(reflectedLight.directDiffuse, vec3(0.6)) / max(l, 0.004), 0.0, 1.0); outgoingLight = mix(outgoingLight, mpDeep * (l * ' + F.shade + ' / max(e, 0.004)), 0.92 * f * (1.0 - mpWood)); }' + (soft ? ' ' + F.veil : kind === 'stand' ? ' outgoingLight *= mix(' + F.far + ', vec3(1.0), mpUp);' : '') + (soft ? ' outgoingLight *= diffuse * vColor;' : '') + '\n#include <opaque_fragment>'); };
+    m.customProgramCacheKey = () => F.name + ' ' + kind; m.userData.leaf = !soft; m.userData.guess = guess; if (kind === 'floor' || soft || rug) return m;
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.vertexColors = true;
     d.onBeforeCompile = (s) => { vert(s); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;').replace('void main() {', 'void main() {\n' + V); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform sampler2D tMp;`).replace('#include <map_fragment>', 'if (texture2D(tMp, vMpUv).a < 0.46) discard;'); }; d.customProgramCacheKey = () => 'leaf depth ' + F.name + ' ' + kind;      // (each family has lines of its own in there: with one key for all, a cherry took the shader of a bush and threw no shadow)
     DEPTH.set(m, d); return m;
@@ -162,16 +174,30 @@ export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = 
 
 // The greens, for whatever is not a maple. hue: 0 the blue green of a camphor or a cedar's shade, 0.17 dark summer, 0.33 summer, 0.5 fresh, 0.67 yellow green, 0.83 gold, 1 rust. A family is made of them with
 // { ...GREENS, name, pictures, grid }; wood: the colour of its stalks; more: GLSL of its own, after the colours are made
+const SCALE = [[0.050, 0.120, 0.052], [0.090, 0.190, 0.046], [0.160, 0.290, 0.050], [0.270, 0.410, 0.056], [0.430, 0.500, 0.060], [0.690, 0.470, 0.046], [0.420, 0.165, 0.040]];
 export const GREENS = {
   hues: /* glsl */`
-const vec3 MPL[7] = vec3[7](vec3(0.050, 0.120, 0.052), vec3(0.090, 0.190, 0.046), vec3(0.160, 0.290, 0.050), vec3(0.270, 0.410, 0.056), vec3(0.430, 0.500, 0.060), vec3(0.690, 0.470, 0.046), vec3(0.420, 0.165, 0.040));
+const vec3 MPL[7] = vec3[7](${SCALE.map(c => `vec3(${c})`)});
 const vec3 MPD[7] = vec3[7](vec3(0.014, 0.050, 0.038), vec3(0.024, 0.076, 0.042), vec3(0.044, 0.118, 0.044), vec3(0.084, 0.176, 0.044), vec3(0.170, 0.250, 0.042), vec3(0.390, 0.240, 0.032), vec3(0.200, 0.074, 0.030));
+float mpAu = 0.0;       // 0 green .. 1 turned
 vec3 mpHue(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(MPL[i], MPL[i + 1], h - float(i)); }
 vec3 mpDim(float h) { h = clamp(h, 0.0, 0.9999) * 6.0; int i = int(h); return mix(MPD[i], MPD[i + 1], h - float(i)); }`,
   // (what comes through a green leaf is yellower than the leaf; what lies in the shade takes the sky's blue)
   dim: 'vec3(0.20, 0.27, 0.24)', through: ['vec3(0.62, 0.82, 0.40)', 'vec3(1.06, 1.14, 0.72)'], behind: 'vec3(0.20, 0.32, 0.13)', within: ['vec3(0.20, 0.42, 0.22)', 'vec3(0.70, 0.92, 0.50)'], shade: '0.92', far: 'vec3(0.34, 0.42, 0.46)', wood: 'vec3(0.120, 0.086, 0.056)', more: '',
-  tree(kind) { const far = kind === 'stand'; return `float mpHu = uMpHue + vMp.z + ${far ? '0.05 * (mpUp - 0.5)' : '(vMp.y - 0.5) * 0.46'} + (mpA.r - 0.46) * ${far ? '0.60' : '0.44'} - 0.05 * (1.0 - mpSky);${kind === 'plain' ? ' if (vMp.y > 0.97) mpHu = 0.88 + 0.12 * mpA.r;        // (last year\'s)\n       ' : ''} diffuseColor = vec4(mix(mpHue(mpHu), ${this.wood}, mpWood), mpAl); mpGlow = mpHue(min(mpHu + 0.10, max(mpHu, 0.68))) * vec3(1.20, 1.28, 0.90); mpDeep = mix(mpDim(mpHu - 0.02), diffuseColor.rgb, mpWood); mpLitC = mpHue(min(mpHu + 0.09, max(mpHu, 0.70))) * 1.10 + vec3(0.012, 0.016, 0.004); ${this.more}`; },
+  tree(kind) { const far = kind === 'stand'; return `float mpHu = uMpHue + vMp.z + ${far ? '0.05 * (mpUp - 0.5)' : '(vMp.y - 0.5) * 0.46'} + (mpA.r - 0.46) * ${far ? '0.60' : '0.44'} - 0.05 * (1.0 - mpSky);${kind === 'plain' ? ' if (vMp.y > 0.97) mpHu = 0.88 + 0.12 * mpA.r;        // (last year\'s)\n       ' : ''} diffuseColor = vec4(mix(mpHue(mpHu), ${this.wood}, mpWood), mpAl); mpAu = smoothstep(0.70, 0.84, mpHu); mpGlow = mpHue(min(mpHu + 0.10, max(mpHu, 0.68))) * mix(vec3(1.20, 1.28, 0.90), vec3(1.26, 1.06, 0.90), mpAu); mpDeep = mix(mpDim(mpHu - 0.02), diffuseColor.rgb, mpWood); mpLitC = mpHue(min(mpHu + 0.09, max(mpHu, 0.70))) * 1.10 + vec3(0.012, 0.016, 0.004); ${this.more}`; },
 };
+// the same for whole crowns, of trees and bushes: deeper and bluer within, so that a tree against the sun has a light and a dark side; a golden one stays gold in the shade and by moonlight
+export const CROWNS = {
+  ...GREENS,
+  calm: '0.45 + 0.27 * mpAu', dim: 'mix(vec3(0.20, 0.27, 0.24), vec3(0.42, 0.31, 0.27), mpAu)', through: ['mix(vec3(0.42, 0.76, 0.60), vec3(0.95, 0.68, 0.52), mpAu)', 'mix(vec3(0.76, 1.00, 0.86), vec3(1.06, 0.90, 0.70), mpAu)'], behind: 'mix(vec3(0.09, 0.17, 0.15), vec3(0.36, 0.20, 0.14), mpAu)',
+  within: ['mix(vec3(0.06, 0.17, 0.39), vec3(0.46, 0.22, 0.26), mpAu)', 'mix(vec3(0.22, 0.36, 0.54), vec3(0.80, 0.54, 0.46), mpAu)'], much: '(0.03 + 0.06 * mpSky + 0.20 * mpSky * mpSky)', far: 'vec3(0.47, 0.55, 0.58)',
+};
+
+// what comes nearest to a list of colours (0x5c8a4c, ...) on the scale of the greens: { hue, light }. For scenes that say with a few colours how their trees should look: hue is chosen by how light they are, `light` (red, green, blue) makes up for the rest
+export function likeness(list) {
+  const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b, all = [list].flat(), c = all.reduce((a, q) => new THREE.Color(q).toArray().map((v, i) => a[i] + v / all.length), [0, 0, 0]), l = lum(c); let i = 0; while (i < 3 && lum(SCALE[i + 1]) < l) i++;
+  const f = clamp((l - lum(SCALE[i])) / (lum(SCALE[i + 1]) - lum(SCALE[i])), i ? 0 : 0.12, i < 3 ? 1 : 0.7); const t = c.map((v, k) => v / lerp(SCALE[i][k], SCALE[i + 1][k], f)); return { hue: round((i + f) / 6 * 100) / 100, light: [t[1] * clamp(t[0] / t[1], 0.86, 1.25), t[1], t[1] * clamp(t[2] / t[1], 1.05, 2.6)].map(v => round(max(0.3, v) * 100) / 100) };      // (never greener than the scale)
+}
 
 // ---------------------------------------------------------------- building
 export class Leaves {
@@ -216,9 +242,12 @@ export function pile(L) {
   const g = new THREE.BufferGeometry(), I = [], at = []; let n = 0, S = null; for (const k in L[0][0].attributes) { const A = L.map(([q]) => q.attributes[k]), a = new A[0].array.constructor(A.reduce((s, x) => s + x.array.length, 0)); let o = 0; for (const x of A) { a.set(x.array, o); o += x.array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, A[0].itemSize, A[0].normalized)); }
   let R = 0; for (const [q, far] of L) { const i = q.index.array, d = q.userData.shade; at.push([I.length, d && d.start ? d.start : i.length, far]); if (d) S = { start: I.length + d.start, count: d.count }; for (let j = 0; j < i.length; j++) I.push(i[j] + n); n += q.attributes.position.count; R = max(R, q.boundingSphere.radius); } g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius = max(g.boundingSphere.radius, R); g.userData.levels = at; if (S) g.userData.shade = S; return g;
 }
+// a copy of it (clone()) keeps what three's own copies forget: the hooks that choose its version, and the shape of its shadow
+const HOOKS = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow', 'customDepthMaterial'];
+export function faithful(o) { o.clone = function (deep) { const c = THREE.Mesh.prototype.clone.call(this, deep); for (const k of HOOKS) if (Object.hasOwn(this, k)) c[k] = this[k]; return faithful(c); }; return o; }
 // one mesh with several versions in it, one behind the other in its index (g.userData.levels: [[first, how many, up to how many metres from the camera], ...], fine ones first). Its shadow is that of g.userData.shade ({ start, count }), or the last one's.
 // (it works with the geometry it is given: the engine cuts wide plantings into strips, each with one of its own, and asks for each strip: cull.js)
-export function levels(o) {
+export function levels(o) { faithful(o);
   const L = o.geometry.userData.levels, use = L.map(([start, count]) => ({ start, count })), last = o.geometry.userData.shade || use[use.length - 1]; o.geometry.setDrawRange(last.start, last.count);
   o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); let i = cam.userData.thin ? -1 : L.findIndex(l => d < l[2]); g.drawRange = use[i < 0 ? L.length - 1 : i]; }; o.onAfterRender = (r, s, c, g) => { g.drawRange = last; }; return o;      // (thin: the small picture a wet street or a lake mirrors, mirror.js)
 }

@@ -27,7 +27,7 @@ export const PLACES = [
     W.each((b) => { h.visible = b > T.up + 1.2 && b < T.city + 0.3; h.position.y = g + K * (0.30 + 0.12 * up(b)); h.rotation.set(0.06, -PI / 4 - 0.38, -0.42); h.userData.open(clamp((b - T.open) / 1.7)); });
   } },
   { id: 'bridge', from: T.city, early: 0.4, frontColour: 0xffc098, keys: [[T.city, ...bright(EVENING, 1.7)], [T.city + 0.9, ...EVENING], [38.4, ...EVENING], [39, ...bright(EVENING, 6)]], *build(W) {
-    yield* footbridge(W, T.city, 20.2, { time: 'dusk' }); yield;
+    yield* footbridge(W, T.city, 20.2, { time: 'dusk', path: false }); yield;
     const pace = 0.80, him = alive(HIM_LATER, { bind: 'gait', beat: 1, live: [[12, 'stroll', { turns: pace }], [T.stop, 'stand', { over: 1.0 }], [T.go + 1, 'after', { over: 3 }], [T.look, 'look', { over: 2.0 }]] });
     const her = alive(COLLEAGUE, { bind: 'gait', beat: 1, face: 'calm', live: [[12, 'stroll', { turns: pace * 0.90 / 0.835 }], [T.stop + 0.2, 'stand', { over: 1.0 }], [T.bye, 'bye', { over: 1.1 }], [T.down, 'stand', { over: 1.0 }], [T.go + 0.5, 'stroll', { over: 1.4, turns: pace * 0.96 }]] });
     for (const [o, s, ahead] of [[him, 2.6, 0], [her, 1.5, 1.5]]) { o.scale.setScalar(K); const g0 = o.userData.gone(T.stop + 1.2), q = on(U, s); W.add(o, q.x, q.z, { ry: RY });

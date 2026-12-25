@@ -17,7 +17,8 @@ import { broad, broads, farBroad } from 'models/broad.js';
 import { makeCherry } from 'models/plants.js';
 import { rowCar, rowMat } from 'models/railcar.js';
 import { corners, rng, K, PI, lerp } from './land.js';
-import { frame, manholes, arrow, bus } from './tokyoparts.js';
+import { frame, manholes, arrow } from './tokyoparts.js';
+import { cityBus } from './citybus.js';
 import { crowd } from './folk.js';
 import { motes } from './air.js';
 import { way } from './way.js';
@@ -170,7 +171,7 @@ export function* sendagaya(W, B0, B1, { hall: X = null, wet = 0.7, seed = 23, sp
     W.many(farBroad('oak', 26, { which, hue: 0.10 }), L, { shadow: false }).forEach((m) => { m.name = 'the great garden'; }); } yield;
   // ---- taxis in a row, cars on the road
   { const C = [[0xd13a2c], [0x2f8a4c, 0xf2c21c], [0x1c2340], [0xd13a2c], [0xf0b41c, 0xd8382a], [0x1c2340], [0x2f8a4c, 0xf2c21c]], stand = (c, u, s, t, y = 0, kind = 'taxi') => { const q = at(u, s); if (W.gap(q.x, q.z) < 4 || !W.clear(q.x, q.z, { hw: 2, hd: 4.7, H: 3.8, ry: RY + t })) return; const o = car(kind, c[0], c[1] ? { mark: c[1] } : {}).clone(); W.add(o, q.x, q.z, { ry: RY + t, solid: true, y }); seen.push(o); }; for (let i = 0; i < 6; i++) { stand(C[i], X + 36 + i * 11.6, FAR + 10.8, 0); if (i % 3 !== 1) stand(C[(i + 3) % 7], X + 41 + i * 11.6, FAR + 14.9, 0); }
-    for (const [c, u, s, t, kind] of [[[0xe9ebea], 42, 0.13, PI, 'car'], [[0x1c2340], 43, 0.38, PI], [[0xf1f2f0], 56, 0.38, PI, 'van'], [[0x8d1f28], 68, 0.38, PI, 'car'], [[0xf0b41c, 0xd8382a], 76, 0.13, PI], [[0x20242a], 82, 0.38, PI, 'car'], [[0x9fb3bd], 12, 0.62, 0, 'car'], [[0xd13a2c], 13.5, 0.87, 0], [[0xe9ebea], 0, 0.62, 0, 'van'], [[0x1c2340], -11, 0.87, 0]]) stand(c, X + u, KERB - ROADW * s, t, LOW, kind || 'taxi'); { const q = at(X + 58, KERB - 3.5); if (X + 48 > len + 12) { const o = bus(0xf3ecd8, 0xd6503c); W.add(o, q.x, q.z, { ry: RY + PI, y: LOW }); seen.push(o); } seen.push(put(busStop('千駄ケ谷駅'), X + 50, KERB + 1.5, 0, 0)); } const L = []; for (const u of [X + 26.2, X + 28.4, X + 30.6]) { const q = at(u, FAR + 7.6); L.push([q.x, 0, q.z, r()]); } W.many(cone(), L); } yield;
+    for (const [c, u, s, t, kind] of [[[0xe9ebea], 42, 0.13, PI, 'car'], [[0x1c2340], 43, 0.38, PI], [[0xf1f2f0], 56, 0.38, PI, 'van'], [[0x8d1f28], 68, 0.38, PI, 'car'], [[0xf0b41c, 0xd8382a], 76, 0.13, PI], [[0x20242a], 82, 0.38, PI, 'car'], [[0x9fb3bd], 12, 0.62, 0, 'car'], [[0xd13a2c], 13.5, 0.87, 0], [[0xe9ebea], 0, 0.62, 0, 'van'], [[0x1c2340], -11, 0.87, 0]]) stand(c, X + u, KERB - ROADW * s, t, LOW, kind || 'taxi'); { const q = at(X + 58, KERB - 3.5); if (X + 48 > len + 12) { const o = cityBus({ band: 0xd6503c, no: '早81', to: '渋谷駅東口', ad: 'さくら堂薬局' }).clone(); W.add(o, q.x, q.z, { ry: RY + PI, y: LOW }); seen.push(o); } seen.push(put(busStop('千駄ケ谷駅'), X + 50, KERB + 1.5, 0, 0)); } const L = []; for (const u of [X + 26.2, X + 28.4, X + 30.6]) { const q = at(u, FAR + 7.6); L.push([q.x, 0, q.z, r()]); } W.many(cone(), L); } yield;
   { const o = PYLON(); put(o, X + 26, FAR + 5.9, 0, PI - 0.25); seen.push(o); }
   // ---- people: out of the hall and into it, along the front, over the road. The strip where somebody runs beside the line stays free
   { const L = [], who = (u, s, t, go, y = 0) => { const q = at(u, s); if (s < FACE - 0.8 && s > KERB || W.gap(q.x, q.z) < 2.4 || !W.clear(q.x, q.z, { hw: 0.6, H: 3.6 }) || L.some((v) => hypot(v[0] - q.x, v[1] - q.z) < 1.3)) return; if (COLS.some((c) => abs(s - MID - c) < 2.4 && abs(((u - X) % BAY + BAY) % BAY - 13) < 2.4)) return; L.push([q.x, q.z, RY + t, go, 0, undefined, y]); };

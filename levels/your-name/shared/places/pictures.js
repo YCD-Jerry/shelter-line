@@ -8,7 +8,12 @@
 //   surface(im, { colour })          a skin that closes on itself both ways: bark, rock
 import * as THREE from 'three';
 
-export const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
+// (what is kept is the file as it came: the plain numbers, some four megabytes a sheet, are made each time somebody asks for `data` and are nobody's afterwards)
+class Dots {
+  constructor(i) { this.i = i; this.width = i.naturalWidth; this.height = i.naturalHeight; }
+  get data() { const c = document.createElement('canvas'); c.width = this.width; c.height = this.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(this.i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }
+}
+export const dots = (n) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(new Dots(i)); i.onerror = () => no(new Error(n)); i.src = new URL(`./tex/${n}.webp`, import.meta.url).href; });
 // several at once; a plain grey dot instead of what does not come
 export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => dots(n).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
 

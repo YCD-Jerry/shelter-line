@@ -55,13 +55,10 @@ export function* wish(W, B0, B1, { shout = (B0 + B1) / 2 } = {}) {
   { const A = [[], []]; for (let i = 0; i < 170; i++) { const u = -14 + r() * 50, s = r() < 0.5 ? -1 : 1, v = s * (WIDE / 2 + 2.6 + r() * 9), [x, z] = at(u, v); if (hides(x, z, 1.4) || i % 5 === 0 && u < 6) continue; A[i % 5 ? 1 : 0].push([x, H(x, z) - 0.15, z, r() * TAU, 0.6 + r() * 0.6]); } W.many(dim(M.makeBush({ seed: 2 }), [0.34, 0.36, 0.30]), A[0], { shadow: false }); W.many(M.makeSilverGrass({ seed: 1 }), A[1], { shadow: false }); }
   { const src = [1, 2, 3].map(k => M.makeLawn({ seed: k, width: 2.5, depth: 2.5, density: W.low ? 9 : 18 }).children[0]), [cx, cz] = at(8, 0); grass(W, src, { x0: cx - 30, z0: cz - 26, w: 60, d: 52, tone, h: H, kinds: [[1.4, 0.9], [1.5, 1.7]], bright: 1.9, keep: (x, z) => { const a = Math.abs(z - O.z); return a < WIDE / 2 + 1.9 || x - O.x < EDGE && a < WIDE / 2 + 2.2 ? 0 : a < 8 ? 1 : 2; } }); } yield;
 
-  // ---- the lake: the ring that runs out from the near shore when she has called
-  const ring = { value: -1 };
-  yield* vale(W, F, { h: H, warm: true, span: [B0, B1], open: (x, z) => hides(x, z, 25), air: { clear: 160, reach: 1300, most: 0.62, deep: 40, shade: 0.35 }, wat: { deep: 0x5a4a86, clear: 0.4, ripple: 0.03, haze: [500, 1500, 0.4] } });
-  { const [x, z] = at(MAP.lake.r + 250, 0), o = new THREE.Mesh(new THREE.CircleGeometry(MAP.lake.R * 0.97, 96).rotateX(-PI / 2), new THREE.ShaderMaterial({ uniforms: { t: ring }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true,
-      vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = position.xz; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-      fragmentShader: `#include <clipping_planes_pars_fragment>\nvarying vec2 v; uniform float t; void main() {\n#include <clipping_planes_fragment>\n float d = length(v - vec2(${(-MAP.lake.R * 0.72).toFixed(1)}, 0.0)), s = 0.0; for (int i = 0; i < 4; i++) { float R = (t - float(i) * 0.075) * 620.0; if (R > 0.0) s += smoothstep(9.0 + R * 0.02, 0.0, abs(d - R)) * (1.0 - 0.18 * float(i)); } gl_FragColor = vec4(vec3(1.0, 0.72, 0.48) * s * 0.85 * smoothstep(1.0, 0.45, t), 1.0); }` }));
-    o.name = 'the ring on the water'; o.renderOrder = 2; W.add(o, x, z, { y: DEEP + 0.5 }); W.each((b) => { ring.value = (b - shout - 0.5) / 3.6; o.visible = ring.value > 0 && ring.value < 1; }); } yield;
+  // ---- the lake: when she has called, a ring of waves runs out from the near shore, over the whole of it
+  const ring = { value: new THREE.Vector4(0, 0, 0, 0) }; { const [x, z] = at(MAP.lake.r + 250, 0); ring.value.x = x - MAP.lake.R * 0.72; ring.value.y = z; }
+  yield* vale(W, F, { h: H, warm: true, span: [B0, B1], open: (x, z) => hides(x, z, 25), air: { clear: 160, reach: 1300, most: 0.62, deep: 40, shade: 0.35 }, wat: { deep: 0x5a4a86, clear: 0.4, ripple: 0.03, haze: [500, 1500, 0.4], ring } });
+  W.each((b) => { const t = (b - shout - 0.5) / 3.6; ring.value.z = 620 * Math.max(t, 0); ring.value.w = t > 0 && t < 1.5 ? 0.24 * (1 - 0.55 * Math.min(t, 1)) * (1 - Math.max(t - 1, 0) / 0.5) : 0; }); yield;
 
   // ---- she and her sister, before their first step down; when she calls, she puts her hands round her mouth
   const calls = (b) => b > shout && b < shout + 2.4, be = (o, u, v, ry, when) => { const [x, z] = at(u, v); o.scale.setScalar(LIFE); W.add(o, x, z, { y: 0.03, ry }); if (when) W.each((b) => { o.visible = when(b); }); return o; };
