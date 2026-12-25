@@ -141,7 +141,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `indoor.js` `indoor` | `at ry wall`（窗在哪面墙）`pane`（窗洞）`sky k amb`，`lamps`（每盏灯是一个光锥）`boards`（挡在灯旁边的板），`rows`（一排同样的灯：`at` 第一盏、`step` 到下一盏、`n` 至少 2），`share: [天光, 太阳]`（这个地方自己的光有几成照到屋里的东西，默认都是 1） | 屋里的光：离窗越远越暗的天光、台灯、桌面上窗的倒影。`L.lit(材质)`、`L.mesh(kit.geo())` 让东西站进这种光里；人和线只认这个地方自己的光，不认屋里的灯：全靠灯照的大厅，把 `keys` 的光调到人好看，再用 `share` 让墙和东西少吃一点。摆完以后 `yield* L.settle(桌面, 东西)` 算出每件东西的软影子（地板也行，`rays: [14, 3]`）。`beams: { panes, colour, k, far }` 让空气里看得见斜光（每帧 `L.sun(LOOK.uLkSunD.value)`），`L.glass(几何)` 是窗玻璃，`L.dust(W, …)` 是光里的灰尘。太阳另由 `W.window` 照进来：`paint` 自己画窗格，小房间再给 `mid: [x, z], wide: 20`，影子边缘才清楚 |
 | `models/study.js` | `new Desk(种子)`，往上放 `books pile mug penCup armLamp cardModel fileBox roundClock laptop phone potPlant roll can …`，最后 `d.mesh(L)` | 桌上的东西，单位是分米。书名和印的字都是编的；用法照 `ch4/level/flat.js` |
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
-| `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
+| `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数），`after`（放学以后：桌面收干净，椅子推进去，只剩她的书包），`lake`（湖在哪一边，弧度），`trees: false`（窗前不要树），`mood`（换一个钟点的光） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
 | `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed`，`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
 | `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`） |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
@@ -248,6 +248,13 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **声音**（`engine/ambient.js`）：`level/music.js` 里导出 `ambient = { air, hits, room }`，现场的风、雨、电话、水滴就跟着画面的拍子边放边做；等玩家点的时候声音也一起等。`air` 是一层层的底声，`hits` 是一下一下的，`room` 是山洞那样的回声。能用的声音写在文件开头。
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
+
+## 两首歌之间的那张画（`rest.js`，2026-12-25）
+第一首歌的结算卡后面，一秒以后换成放学后的教室：黑板上写着“黄昏時”，她的笔记本摊在桌上，十二秒里从下午慢慢变成黄昏。第二首歌照常在后面加载，不多等，也不多加载一次。
+- 图在歌开始几秒后预取，自己留着（可玩页不许浏览器缓存）；没到或失败就留着原来的最后一张画面。从设置里跳转没有结算卡，所以也没有它。
+- 四张图：`rest/lesson-<day|dusk>-<wide|tall>.webp`，一次只取横屏或竖屏的两张，约 400 KB。**发布可玩页时连 `shared/rest.js` 和 `shared/rest/*.webp` 一起传，`rest/src/` 不用传。**
+- 重拍：开着 8765 的服务，运行 `node levels/your-name/shared/rest/src/lesson.cjs`（一张约三分钟）。场景在 `rest/src/level/places.js`，机位在 `plan.js`。构图要给结算卡让出中间，给“点一下继续”让出底下中间。
+- 别的歌后面也想要一张：拍好图，在 `index.html` 的 `REST` 里加一行。
 
 ## 自动播放和倍速（Jerry 06:52，每章都有）
 标题页、暂停、设置里同一个控件：关 / 0.5 到 2 倍；玩的时候右上角显示速度，点一下换下一档；键盘 A 开关，左右键调速。歌、线、镜头、动画按同一个钟一起变快变慢。各章不用写任何东西，但动画的时间只能来自 `update(b, dt)`、`tween`，不能自己读 `performance.now()`。`?auto=2` 直接两倍速。自动播放的一局不记成绩。

@@ -7,6 +7,9 @@
 //   The room is 7.4 by 9.2 real metres and 3.0 high, everything times k. Its middle is at (x, z); +z the board, +x the windows. It is never turned.
 //     empty          desks with nothing on them, [column from the window, row from the board]; the others are laid out for the lesson
 //     out: false     no valley behind the windows (another place shows it already);  seen: [from, to], the beats in which one is in here
+//     after: true    school is over: the desks are cleared, the chairs pushed in, all bags gone but hers
+//     lake           which way the lake lies: 0 straight out of the windows, PI / 4 half way round to the board; trees: false: no trees of the yard before it
+//     mood           what the light in here is changed to at another hour: { sky, haze, k, amb } (indoor.js), beams, bounce (off the floor onto the ceiling), cloth (what shines through the curtains): each [colour, k]; wax: how much of the windows the floor mirrors (1)
 //   C.seat(c, r)     { x, y, z } of the seat of a chair         C.desk(c, r)   { x, y, z, ry }: the middle of a desk top (its near edge is toward -z)
 //   C.L              the light in here (places/indoor.js): C.L.lit(material) for a notebook of your own
 //   C.board          the blackboard, a mesh       C.curtain.userData.blow.value   how strongly the wind goes into the curtains (1; 0: not at all)
@@ -35,33 +38,34 @@ const PARQUET = (x, z, s) => `{ vec2 q = (p - vec2(${(500 + x).toFixed(3)}, ${(5
 const twin = (m) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; const k = m.customProgramCacheKey(); c.customProgramCacheKey = () => k; return c; };
 const EMPTY = (list, c, r) => list.some(q => q[0] === c && q[1] === r);
 
-export function* classroom(W, { x = 0, z = 0, k = 1.8, empty = [[0, 3]], seed = 1, out = true, seen = [-1e6, 1e6] } = {}) {
+export function* classroom(W, { x = 0, z = 0, k = 1.8, empty = [[0, 3]], seed = 1, out = true, seen = [-1e6, 1e6], after = false, lake = 0, trees = true, mood = {} } = {}) {
   const s = k / 10, R = new THREE.Group(), r = rng(seed * 101 + 5), at = (X, Z) => ({ x: x + X * s, z: z + Z * s }); R.name = 'the classroom'; R.scale.setScalar(s); W.add(R, x, z);
   const bays = [-BAY, 0, BAY], u = (z) => -z * s, panes = bays.flatMap(b => [[-1, 0], [0, 1]].map(([a, e]) => { const p = [u(b + (e ? OPEN * 0.76 * e : 0.35)), u(b + (a ? OPEN * 0.76 * a : 0.35))]; if (a) p[0] = u(b - 0.35); return [Math.min(...p), Math.max(...p), SILL * s, HEAD * s]; }));
-  const L = indoor({ at: [x, z], ry: PI, wall: X * s, pane: [u(BAY + OPEN), u(-BAY - OPEN), SILL * s, HEAD * s], post: [0.3275, 0.6725], postW: 1.4 * s, sky: 0xc4d8f6, haze: 0xf4ecdc, k: 1.35, amb: 0.60,
-    lamps: [-24, 4, 30].map(q => ({ at: [u(q), 1.5 * s, 17 * s], to: [u(q), 30 * s, 6 * s], colour: 0xffd2a0, k: 0.62, reach: 26 * s, cone: -0.2 })), beams: { panes, colour: 0xffe3b4, k: 0.032, far: 60 * s } });
+  const BOUNCE = mood.bounce ?? [0xffd2a0, 0.62], BEAM = mood.beams ?? [0xffe3b4, 0.032];
+  const L = indoor({ at: [x, z], ry: PI, wall: X * s, pane: [u(BAY + OPEN), u(-BAY - OPEN), SILL * s, HEAD * s], post: [0.3275, 0.6725], postW: 1.4 * s, sky: mood.sky ?? 0xc4d8f6, haze: mood.haze ?? 0xf4ecdc, k: mood.k ?? 1.35, amb: mood.amb ?? 0.60,
+    lamps: [-24, 4, 30].map(q => ({ at: [u(q), 1.5 * s, 17 * s], to: [u(q), 30 * s, 6 * s], colour: BOUNCE[0], k: BOUNCE[1], reach: 26 * s, cone: -0.2 })), beams: { panes, colour: BEAM[0], k: BEAM[1], far: 60 * s } });
   const put = (o, X = 0, Y = 0, Z = 0, ry = 0) => { o.position.set(X, Y, Z); o.rotation.y = ry; R.add(o); return o; }, still = (o) => { o.traverse(q => { q.castShadow = false; }); return o; };
   W.before(() => L.sun(LOOK.uLkSunD.value));
   for (const b of bays) W.window(at(X, b).x, at(X, b).z, -PI / 2, { width: OPEN * 2 * s, height: HEAD * s, sill: SILL * s, name: 'a school window', mid: [x + 0.6 * k, z + 1.6 * k], wide: 11.6 * k, paint: sunlit });
   // ---- floor, platform, walls, ceiling
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-PI / 2), L.lit(groundMat(PARQUET(x, z, s), { colour: 0x8c7258, name: `school parquet ${x},${z},${s}` }))); f.receiveShadow = true; f.name = 'the floor'; put(f);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(X * 2, Z * 2).rotateX(-PI / 2), L.lit(groundMat(PARQUET(x, z, s), { colour: 0x8c7258, name: `school parquet ${x},${z},${s}` }), { gloss: mood.wax ?? 1 })); f.receiveShadow = true; f.name = 'the floor'; put(f);
   shell(L, put, still); yield; windows(L, put, still, bays); yield;
-  const curtain = curtains(W, L, put, bays); front(L, put, r); yield; corridor(L, put, still, r); yield;
+  const curtain = curtains(W, L, put, bays, mood.cloth); front(L, put, r); yield; corridor(L, put, still, r); yield;
   const back = new THREE.Group(); back.name = 'the back of the room'; R.add(back); rear(L, back, seed); yield;
   W.before((Q, cam) => { back.visible = cam.position.z > z - (Z - 1) * s || Math.abs(cam.position.x - x) > X * s; });
   // ---- thirty desks and chairs, set in rows by hand
   const N = 30, desks = new THREE.InstancedMesh(S.deskTop(), L.lit(S.topMat()), N), frames = new THREE.InstancedMesh(S.deskFrame(), L.kit, N), chairs = new THREE.InstancedMesh(S.chair(), L.kit, N), M = new THREE.Matrix4(), T = new THREE.Vector3(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), shades = [], where = (c, q) => [29.5 - 11.2 * c, 23.5 - 13.8 * q], D = new S.Things(seed + 3), G = new S.Things(seed + 4), B = new S.Things(seed + 6);
   for (let c = 0, i = 0; c < 6; c++) for (let q = 0; q < 5; q++, i++) { const [X0, Z0] = where(c, q), hers = EMPTY(empty, c, q), j = hers ? 0 : 1, a = (r() - 0.5) * 0.05 * j, dx = (r() - 0.5) * 0.5 * j, dz = (r() - 0.5) * 0.6 * j; M.compose(T.set(X0 + dx, 0, Z0 + dz), Q.setFromAxisAngle(up, a), one); desks.setMatrixAt(i, M); frames.setMatrixAt(i, M); desks.setColorAt(i, col.setScalar(0.92 + 0.16 * r())); frames.setColorAt(i, col.setScalar(0.94 + 0.12 * r()));
-    const ca = (r() - 0.5) * 0.10 * j, cz = Z0 - S.DESK.back + (r() - 0.5) * 0.5 * j; M.compose(T.set(X0 + dx * 0.6, 0, cz), Q.setFromAxisAngle(up, ca), one); chairs.setMatrixAt(i, M); chairs.setColorAt(i, col.setScalar(0.92 + 0.16 * r()));
+    const ca = (r() - 0.5) * 0.10 * j + (after && hers ? -0.30 : 0), cz = Z0 - S.DESK.back + (r() - 0.5) * 0.5 * j + (after ? hers ? -0.7 : 1.9 : 0); M.compose(T.set(X0 + dx * 0.6, 0, cz), Q.setFromAxisAngle(up, ca), one); chairs.setMatrixAt(i, M); chairs.setColorAt(i, col.setScalar(0.92 + 0.16 * r()));
     for (const [w, d, h, y, ox, oz] of [[6, 4.2, 1.5, 5.6, X0, Z0], [3.7, 3.7, 0.25, 4.1, X0, cz], [3.7, 0.5, 1.9, 6.1, X0, cz - 1.95]]) shades.push({ u: u(oz), s: ox * s, a: 0, w: d * s, d: w * s, h: h * s, y: y * s });
-    D.at(X0 + dx, 0, Z0 + dz, { ry: a }, () => tray(D, r)); if (!hers) for (const [d, i] of [[D, 0], [B, 1]]) d.at(X0 + dx, S.DESK.h, Z0 + dz, { ry: a + PI }, () => lesson(d, rng(seed * 911 + c * 5 + q), c * 5 + q, i));
+    if (!after || r() < 0.35) D.at(X0 + dx, 0, Z0 + dz, { ry: a }, () => tray(D, r)); if (!hers && !after) for (const [d, i] of [[D, 0], [B, 1]]) d.at(X0 + dx, S.DESK.h, Z0 + dz, { ry: a + PI }, () => lesson(d, rng(seed * 911 + c * 5 + q), c * 5 + q, i));
     // bags hang away from the aisle the line takes, between the first column and the second
-    if (hers || r() < 0.72) { const e = c === 0 ? 1 : -1; G.at(X0 + dx + e * 3.72, 6.05, Z0 + dz + 0.3, { ry: e > 0 ? 0 : PI }, () => S.bag(G, [0x3a5866, 0x2f4450, 0x476573, 0x3a5866, 0x54404a][Math.floor(r() * 5)], { charm: hers ? 0xc8473a : r() < 0.4 ? [0xe0b04a, 0x7fae9a, 0xd98a9a][Math.floor(r() * 3)] : 0 })); shades.push({ u: u(Z0 + 0.3), s: (X0 + e * 3.72) * s, a: 0, w: 3.7 * s, d: 1.2 * s, h: 2.6 * s, y: 2.2 * s }); } }
+    if (hers || !after && r() < 0.72) { const e = c === 0 ? 1 : -1; G.at(X0 + dx + e * 3.72, 6.05, Z0 + dz + 0.3, { ry: e > 0 ? 0 : PI }, () => S.bag(G, [0x3a5866, 0x2f4450, 0x476573, 0x3a5866, 0x54404a][Math.floor(r() * 5)], { charm: hers ? 0xc8473a : r() < 0.4 ? [0xe0b04a, 0x7fae9a, 0xd98a9a][Math.floor(r() * 3)] : 0 })); shades.push({ u: u(Z0 + 0.3), s: (X0 + e * 3.72) * s, a: 0, w: 3.7 * s, d: 1.2 * s, h: 2.6 * s, y: 2.2 * s }); } }
   for (const [o, n] of [[desks, 'desk tops'], [frames, 'desk frames'], [chairs, 'chairs']]) { o.name = n; o.castShadow = o.receiveShadow = true; o.computeBoundingSphere(); put(o); } put(D.mesh(L, 'on the desks', { shadow: false })); put(B.mesh(L, 'pencil cases')); put(G.mesh(L, 'school bags')); yield;
   // ---- how much of the windows each spot of the floor sees past all that; the light in the air, the dust in it
   shades.push({ u: u(38.6), s: 0, a: 0, w: 5.6 * s, d: 11.5 * s, h: 9.5 * s, y: 1.8 * s }); yield* L.settle({ u0: u(Z), u1: u(-Z), s0: -X * s, s1: X * s, cell: 1.25 * s, rays: [14, 3] }, shades);
   const g = L.glass(paneGeo(bays)); put(g, X + 0.6, 0, 0, PI / 2); L.dust(W, { box: [u(Z), u(-Z), 0.2 * s, 29 * s, -10 * s, X * s], n: 560, size: 0.009 * k, op: 0.6, seed }); yield;
-  if (out) yield* outside(W, { x, z, s, seen });
+  if (out) yield* outside(W, { x, z, s, seen, lake, trees });
   const seat = (c, q) => { const [a, b] = where(c, q), p = at(a, b - S.DESK.back); return { x: p.x, y: S.DESK.seat * s, z: p.z }; }, desk = (c, q) => { const [a, b] = where(c, q), p = at(a, b); return { x: p.x, y: S.DESK.h * s, z: p.z, ry: 0 }; };
   return { group: R, L, seat, desk, board: R.getObjectByName('the blackboard'), curtain, back, at, s };
 }
@@ -113,8 +117,8 @@ function sunlit(g, w, h) {
   g.filter = 'blur(2px)'; for (const e of [-1, 1]) for (let i = 0; i < 18; i++) { const u = OPEN - i * 0.16; g.fillStyle = `rgba(0,0,0,${0.80 + 0.13 * Math.sin(i * 1.9)})`; g.fillRect(X(e > 0 ? u - 0.18 : -u), 0, 0.19 / (2 * OPEN) * w, h); }
 }
 // ---------------------------------------------------------------- curtains: thin pale cloth pushed aside beside every window; it hangs free, and the air that comes in moves it. The last one is drawn half across
-function curtains(W, L, put, bays) {
-  const m = L.lit(once('school curtain' + L.U.inF.value.x + ',' + L.U.inF.value.y, () => { const m = new THREE.MeshStandardMaterial({ color: 0xefe8de, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, emissive: 0xffeacb, emissiveIntensity: 0.32 }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'school curtain';
+function curtains(W, L, put, bays, shine = [0xffeacb, 0.32]) {
+  const m = L.lit(once('school curtain' + L.U.inF.value.x + ',' + L.U.inF.value.y, () => { const m = new THREE.MeshStandardMaterial({ color: 0xefe8de, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, emissive: shine[0], emissiveIntensity: shine[1] }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'school curtain';
     m.onBeforeCompile = (q) => { Object.assign(q.uniforms, m.userData.u); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aFree; uniform float cT, cB;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float b = cB * aFree.x, p = aFree.y, g = 0.5 + 0.32 * sin(cT * 0.41 + p) + 0.18 * sin(cT * 0.73 + p * 2.3); transformed.z += b * (2.9 * g + 0.55 * sin(cT * 1.25 - position.y * 0.20 + position.x * 0.30 + p) + 0.18 * sin(cT * 2.6 + position.x * 0.9)); transformed.x += b * (0.9 * sin(cT * 0.66 + p - position.y * 0.10)); transformed.y += b * b * 0.30 * g; }`); q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor * vColor;'); }; m.userData.u = { cT: { value: 0 }, cB: held({ value: 1 }) }; return m; }));
   // w wide, h long, n folds; free: how much of the wind it takes at its hem
@@ -166,8 +170,8 @@ function rear(L, to, seed) {
 const one = (L) => { const m = twin(L.kit); m.side = THREE.FrontSide; return m; };      // (seen from inside only)
 // ---------------------------------------------------------------- out there: the round lake and the hills behind it, from the first floor of the school; trees of the yard, two floodlights over the sports ground
 const out = (m) => { const c = twin(m); c.defines = { ...c.defines, LOOK_OUT: '' }; return c; };
-function* outside(W, { x, z, s, seen }) {
-  const xw = x + X * s, F = yield* spot(xw, z, { s: -34, r: 40, up: 1.5, way: 0, bear: PI / 2 + 0.25, off: (a, b) => Math.hypot(a - xw, b - z) - 66 }), V = yield* vale(W, F, { clear: 230, span: seen }), P = new THREE.Vector3();
+function* outside(W, { x, z, s, seen, lake, trees }) {
+  const xw = x + X * s, F = yield* spot(xw, z, { s: -34, r: 40, up: 1.5, way: lake, bear: PI / 2 + 0.25, off: (a, b) => Math.hypot(a - xw, b - z) - 66 }), V = yield* vale(W, F, { clear: 230, span: seen }), P = new THREE.Vector3();
   // (nobody in here sees what lies behind the walls: it is taken away)
   const inView = (p, more = 0) => p.x - xw > -more && Math.abs(p.z - z) < 12 + more + 2.5 * Math.max(0, p.x - xw); V.group.updateMatrixWorld(true);
   for (const o of [...V.group.children].flatMap(q => q.isMesh ? [q] : [...q.children])) { for (const m of [].concat(o.material)) if (m.isMeshStandardMaterial) m.defines = { ...m.defines, LOOK_OUT: '' }; const g = o.geometry; if (!o.isMesh || !g) continue; if (!g.boundingSphere) g.computeBoundingSphere(); const S = (o.boundingSphere ?? g.boundingSphere).clone().applyMatrix4(o.matrixWorld); if (!inView(S.center, S.radius)) { o.removeFromParent(); continue; } if (o.isInstancedMesh || !g.index || g.isInstancedBufferGeometry) continue;
@@ -175,7 +179,7 @@ function* outside(W, { x, z, s, seen }) {
   yield;
   // crowns of the trees that stand along the yard: they reach up to the first floor
   const T = [2, 5].map(n => { const t = leafy({ seed: n, height: 12, wide: 1.1, far: n > 2, colours: [0x5f9440, 0x4a7f3c, 0x78ab4c, 0x96bd58] }); t.traverse(o => { if (o.isMesh) o.material = out(o.material); }); return t; }), Q = [[[17, 9.6, 0.4, 0.96], [25, -36, 1.9, 1.5]], [[24, 17.5, 1.1, 1.0], [27, 4.6, 3.0, 0.86], [34, -49, 0.3, 1.6], [19, -27, 2.2, 1.12]]];
-  T.forEach((t, i) => { for (const o of W.many(t, Q[i].map(([a, b, ry, q]) => [xw + a, -10.4, z + b, ry, q]), { shadow: false })) o.name = 'trees of the yard'; }); yield;
+  if (trees) T.forEach((t, i) => { for (const o of W.many(t, Q[i].map(([a, b, ry, q]) => [xw + a, -10.4, z + b, ry, q]), { shadow: false })) o.name = 'trees of the yard'; }); yield;
   // two white floodlights on an arm that is braced against the wall
   const k = new Kit(81), A = 0xaab3b8, B = 0xeef0ee; k.add(box(22, 0.5, 0.5, 0.05), A, METAL, 11, 0, 0); k.add(box(14.2, 0.4, 0.4, 0.05), A, METAL, 6.7, -3.0, 0, { rz: 0.44 }); k.add(box(0.3, 8, 1.8, 0.05), A, METAL, 0.15, -3.0, 0); k.add(box(0.6, 0.45, 7.4, 0.05), A, METAL, 20.6, 0.35, 0);
   for (const e of [-1, 1]) k.at(20.6, 2.3, e * 2.2, { ry: 0.25 * e, rz: -0.42 }, () => { k.add(once('floodlight', () => lathe([[0, -1.6], [0.70, -1.52], [0.98, -1.15], [1.04, -0.2], [1.42, 0.7], [1.56, 1.45], [1.66, 1.5], [1.66, 1.62], [1.5, 1.62], [1.36, 0.8], [0, 0.6]], 26).clone().rotateZ(-PI / 2)), B, GLAZE); for (const q of [-1, 1]) k.add(box(0.24, 2.2, 0.12, 0.04), A, METAL, 0, -1.05, q * 1.12); k.add(box(0.5, 0.14, 2.3, 0.04), A, METAL, 0, -2.0, 0); });
