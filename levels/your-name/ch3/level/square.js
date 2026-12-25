@@ -1,7 +1,8 @@
 // The long way up to the town hall: flagstones between two rows of golden trees, nobody there, every house below it dark; at the
 // end of it the one building that still has light. From the first beat one sees where she is going. At `open` its doors part.
 import { THREE, country, beside, hard, roofs, STONE, once, mesh, glow, smooth, clamp, lerp, wave, rng, PI } from './vista.js';
-import { corners, midline } from 'places/land.js';
+import { corners, midline, grass } from 'places/land.js';
+import { offRoad } from 'engine/road.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { hall } from 'places/hall.js';
@@ -18,7 +19,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
   // (to the right the town lies open, down to where the piece will fall: no wood stands before that)
   const E = [midline(b0, b1, { w: 5 }).mid(b0 - 4), midline(b0, b1, { w: 5 }).mid(b1 + 4)], rightOf = (x, z) => (z - E[0].z) * (E[1].x - E[0].x) - (x - E[0].x) * (E[1].z - E[0].z);
   const LAKE = -24, prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 14 ? 0 : 1.6 * smooth((u - 14) / 0.6) + 0.34 * Math.max(0, Math.min(u, 74) - 18) * (0.7 + 0.6 * n); } return r < 14 ? 0 : -1.2 * smooth((r - 14) / 0.8) - 0.3 * Math.min(r - 14, 46) * (0.8 + 0.4 * n) - 14 * smooth((r - 58) / 24) + 46 * smooth((r - 175) / 60) * (0.35 + m); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, at: at && { ...at, vale: { open: (x, z) => rightOf(x, z) > 0 && rightOf(x, z) < 88 * Math.hypot(E[1].x - E[0].x, E[1].z - E[0].z) } }, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (Math.abs(r) < 13.6) c.copy(STONE).multiplyScalar(0.8); else if (Math.abs(r) < 15.4) c.lerp(STONE, 0.8); },
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, at: at && { ...at, vale: { open: (x, z) => rightOf(x, z) > 0 && rightOf(x, z) < 88 * Math.hypot(E[1].x - E[0].x, E[1].z - E[0].z) } }, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (b > stop + 2 && Math.abs(r) < 15.4) c.lerp(STONE, 0.8 * smooth((b - stop - 2) / 2)); },
     wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.14 }); yield;
   // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the golden
@@ -31,7 +32,12 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
         if (W.gap(x, z) > 2.7) for (let j = n; j >= 0; j--) if (W.clear(x, z, { hw: 2.4, H: [1.4, 2.4, 3.5][j] })) { WALLS[j].push([x, -0.15, z, ry, 1]); break; }
         tree += d; if (tree < 12.5) continue; const e = L.bank(b, s * (R[i] + 2.6)), k = 1.05 + 0.3 * r(); if (W.gap(e.x, e.z) < 4 || !W.clear(e.x, e.z, { hw: 2.4 * k, H: 10 * k }) || inFront(e.x, e.z, 7, door, 426, 456)) continue; tree = 0; T[T[0].length > T[1].length ? 1 : 0].push([e.x, 0, e.z, r() * 6, k]); } }
     T.forEach((l, i) => W.many(makeTree({ style: 'wild', seed: 2 + 2 * i, height: 9.5, hue: 0.88, far: true }), l));
-    WALLS.forEach((l, i) => { if (l.length) hard(W, W.many(dryWall({ L: 5.0, h: [1.3, 2.3, 3.4][i], t: 0.8, size: 1.15, round: 0.3, moss: 0.3, grass: 0, seed: 5 + i }), l)); }); } yield;
+    WALLS.forEach((l, i) => { if (l.length) hard(W, W.many(dryWall({ L: 5.0, h: [1.3, 2.3, 3.4][i], t: 0.8, size: 1.15, round: 0.3, moss: 0.3, grass: 0, seed: 5 + i }), l)); });
+    // the flagstones lie in grass: turf up to the walls, and beyond the one on the hill's side it grows knee-high toward the wood
+    const stones = (x, z) => WALLS.some(l => l.some(([X, , Z, ry]) => { const dx = x - X, dz = z - Z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < 2.7 && Math.abs(dx * s + dz * c) < 0.75; }));
+    const M0 = L.mid(b0 - 3), M1 = L.mid(stop + 5), dark = new THREE.Color(0x2f4c3e), moss = new THREE.Color(0x4c6b44), x0 = Math.min(M0.x, M1.x) - 16, z0 = Math.min(M0.z, M1.z) - 16;
+    grass(W, { x0, z0, w: Math.max(M0.x, M1.x) + 16 - x0, d: Math.max(M0.z, M1.z) + 16 - z0, S: 1.6, reach: 60, season: 'autumn', h: H, flowers: { nokongiku: 0.12, himejoon: 0.10 }, tone: (x, z, c) => c.copy(dark).lerp(moss, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)), name: 'the green', keep: (x, z) => {
+      const e = offRoad(x, z) - 4.2; if (e < 0.25 || e > 12) return 0; const q = L.loc(x, z); if (Math.abs(q.r) > 13.6 || q.b < b0 - 2.5 || q.b > stop + 3.5 || stones(x, z)) return 0; const n = wave(x, z, 0.21, 8); return q.r > 0 || e < 1.2 ? 1 : n > 0.62 && q.r < -10 ? 3 : n + 0.06 * (-q.r - 7) > 0.46 ? 2 : 1; } }); } yield;
   // the dark roofs under the wall on the right
   { const T = []; for (let i = 0; i < 500 && T.length < 80; i++) { const q = L.bank(b0 - 8 + r() * (b1 - b0 + 24), 21 + 34 * r()), y = H(q.x, q.z); if (T.some(t => Math.hypot(t[0] - q.x, t[2] - q.z) < 10) || !W.clear(q.x, q.z, { hw: 4, H: 5, y })) continue; T.push([q.x, y - 0.3, q.z, q.ry + (r() < 0.5 ? 0 : PI / 2), 1]); } C.seen.push(...roofs(W, T, { lit: false })); } yield;
   // the town hall, straight ahead: its windows are lit from its own engine; the light in the door comes when somebody opens it
