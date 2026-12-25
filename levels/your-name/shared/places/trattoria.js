@@ -53,7 +53,7 @@ export function* trattoria(W, B0, B1, { k = 1.8, seed = 1, guests = true, staff 
       row(-75, 60, COLS[1], 7, BAY, { colour: 0xffc68a, k: 1.5, reach: 12, cone: ALL }), row(74, 69, COLS[0], 8, BAY, { colour: 0xffc68a, k: 1.5, reach: 11, cone: ALL }), row(14, 31, 231, 4, [18, 0], { colour: 0xfff0d6, k: 3.2, reach: 17, cone: -0.2 }), row(7.4, 67, 251, 4, [23, 0], { colour: 0xffc68a, k: 1.7, reach: 12, cone: ALL })] });
   // ---- the hall
   put(floorOf(W, L, B0, B1, { ox, oz, s, at })); put(still(shell(L))).name = 'the walls'; yield; put(still(ceiling(L))).name = 'the ceiling'; const g = gallery(L); put(g.slab).name = 'the gallery'; hard(put(g.columns)); put(still(g.rails)); yield;
-  put(still(windows(L))).name = 'the windows'; street(put); yield;
+  put(still(windows(L))).name = 'the windows'; { const out = street(put); W.each((b) => { for (const o of out) o.visible = b < B1 - 2.7; }); } yield;      // (a picture must not be left standing in the open when the next place has taken the wall before it: it goes first)
   // ---- the left side: the bar and the wall of wine behind it; the benches before one gets there
   put(winewall(L, r)).name = 'the wall of wine'; yield; { const b = bar(L, r); hard(put(b.counter)); put(b.on); } hard(put(T.many(T.stool(7.8), L.kit, 'bar stools', Array.from({ length: 14 }, (_, i) => [43.6 + (r() - 0.5) * 1.2, 0, 47 + i * 8.7, (r() - 0.5) * 0.5])))); yield; put(leftside(L, r)).name = 'the left wall'; yield;
   // ---- the end: the kitchen, a floor with tables over it, the stair
@@ -127,7 +127,7 @@ function windows(L) {
   const all = new THREE.Group(); all.add(o, e.mesh(L, 'between the windows', { shadow: false })); return all;
 }
 // the picture of the street behind them, twice round the corner: along the right side, and before the door
-function street(put) { const m = once('trattoria street', () => new THREE.MeshBasicMaterial({ map: T.night(), color: new THREE.Color(1.15, 1.12, 1.2) })), g = (w, n) => { const g = new THREE.PlaneGeometry(w, 153.6), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * n); return g; }; put(new THREE.Mesh(g(614, 2), m), RIGHT - 38, 55.8, 160, PI / 2).name = 'the street outside'; put(new THREE.Mesh(g(307, 1), m), -10, 55.8, Z1 + 45, PI).name = 'the street outside'; }
+function street(put) { const m = once('trattoria street', () => new THREE.MeshBasicMaterial({ map: T.night(), color: new THREE.Color(1.15, 1.12, 1.2) })), g = (w, n) => { const g = new THREE.PlaneGeometry(w, 153.6), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * n); return g; }; const all = [put(new THREE.Mesh(g(614, 2), m), RIGHT - 38, 55.8, 160, PI / 2), put(new THREE.Mesh(g(307, 1), m), -10, 55.8, Z1 + 45, PI)]; for (const o of all) o.name = 'the street outside'; return all; }
 
 // ---------------------------------------------------------------- a panel of wood with a raised field, x from its middle; a row of them
 const panel = (d, x, y, w, h, z = 0, c = MOSS) => { d.add(box(w - 0.5, h - 0.5, 0.3, 0.02), c, WOOD, x, y, z + 0.15, { g: 0 }); d.add(box(w - 2.4, h - 2.4, 0.5, 0.12), c, WOOD, x, y, z + 0.32, { g: 0, v: 0 }); };

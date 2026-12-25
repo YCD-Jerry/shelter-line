@@ -77,7 +77,8 @@ const sawOf = () => once('frame saw', () => { const k = new Kit(3); k.add(slim(2
 // ================================================================ the café by the lake
 export function* cafelogs(W, b0, b1, { people = true, seed = 16, name = 'the café of logs', ...rest } = {}) {
   const half = PLAN.w / 2, ahead = ((b1 - b0) / 2 - BEAT) / BEAT * STEP + 22, spare = (s, r) => r > 5.6 && r < 8.5 ? s > SITE - half - 1.4 && s < SITE + half + WING + 1.4 : r >= 8.5 ? r < 70 && s > SITE - half - 40 && s < 110 : r > -7.35 && r < 0 || r > -16 && r < -9;       // (no rail before it; no tree on the lake side, one shall see the tower and the water; nothing between it and the camera)
-  const T = yield* town(W, b0, b1, { time: 'dusk', seed, where: SITE - ahead, ...rest, people: false, spare }); const { L, F, H } = T, r = rng(seed * 7 + 3), r1 = rng(5);
+  const T = yield* town(W, b0, b1, { time: 'dusk', seed, where: SITE - ahead, ...rest, people: false, spare }); W.whole(T.hills, T.wat);      // (chapter 2 comes here out of a closed room: as soon as its wall is gone one sees the hills and the lake)
+  const { L, F, H } = T, r = rng(seed * 7 + 3), r1 = rng(5);
   // straight, though the lane bends a little: as near as its nearest corner lets it
   const bc = F.beat(SITE), a = L.bank(bc - 1.6, 0), e = L.bank(bc + 2.0, 0), l = Math.hypot(e.x - a.x, e.z - a.z), DX = (e.x - a.x) / l, DZ = (e.z - a.z) / l, RY = Math.atan2(DX, DZ), m = L.mid(bc); let out = FRONT;
   const local = (x, z) => { const s = out + PLAN.d - z; return { x: m.x - DX * x - DZ * s, z: m.z - DZ * x + DX * s }; }; for (let i = 0; i < 40; i++) { let ok = true; for (let x = -half - WING; x <= half; x += 1) { const q = local(x, PLAN.d + (Math.abs(x) < 3 ? 1.6 : 0.2)); if (W.gap(q.x, q.z) < 2.3) ok = false; } if (ok) break; out += 0.2; }
