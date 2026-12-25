@@ -2,7 +2,7 @@
 // railing with a round lamp on every post; tables under strings of lights, a canopy lit from below; and at its end, standing in the water, a long low house, all its windows lit.
 // On the other bank, at the foot of the trees, the trains go by with their lights on, and everything hangs in the water once more.
 //
-//   place('moat', b0, [[b0, ...MOATLIGHT]], (W) => moatdeck(W, b0, b1), { early: 1, soil: true })      seen with a camera that looks a little to the left, over the water (MOAT in ch2/level/level.js)
+//   place('moat', b0, [[b0, ...MOATLIGHT]], (W) => moatdeck(W, b0, b1), { early: 1, soil: true, gone: 0.6 })      seen with a camera that looks a little to the left, over the water (MOAT in ch2/level/level.js)
 //     seed     other people          people   false: nobody
 //   Every tap: the next lamp along the railing comes on, one after the other, ahead of the line and as far as the house.
 //   Gives back { at(u, s), put, RY, EDGE }      u metres along the deck from b0, s metres to the right of the line's middle; EDGE: how far to the left the railing stands
