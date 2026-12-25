@@ -55,6 +55,8 @@ const SLOPE = { turn: -8, tall: -12, sky: 0.44, line: 0.78, tallSky: 0.42, tallL
 const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95, tallSide: 0.8 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
 // the evening over the crossing of Shibuya: straight up the street behind it, the head back, so that the sky stands between the two round houses
 const EVENING = { turn: -4, tall: -8, sky: 0.635, line: 0.87, tallSky: 0.41, tallLine: 0.745, far: 1.45, tallFar: 1.36, fov: 8 };
+// the moat: over the railing to the water and the trains on the other bank, the lit house in the middle
+const MOAT = { turn: -8, tall: -4, sky: 0.50, line: 0.86, tallSky: 0.42, tallLine: 0.76, far: 1.42, tallFar: 1.36, fov: 8 };
 // evening in the valley: the head up a little, so that the pass and the sun over it stand in the picture; and the second pair of a day, the same shot with more sky, since the light is in it
 const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
 // low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
@@ -98,7 +100,7 @@ export const VIEWS = [
   { b: 321.8, ...LAKESIDE, ease: 4.6 }, { b: 325.6, ...LAKESIDE }, { b: 330.2, ...DAY, ease: 4.6 }, { b: 334.6, ...DAY },      // (it rests while evening falls, and only then turns back)
   { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
   { b: 345.4, ...VILLAGE, ease: 2.8 }, { b: 350.6, ...VILLAGE }, { b: 353.6, ...EVENING, ease: 3 }, { b: 357.6, ...EVENING }, { b: 361.6, ...DUSK, ease: 4 }, { b: 366.4, ...DUSK },
-  { b: 370, ...PAIR, ease: 4.4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...SLOPE, ease: 4.4 }, { b: 390.6, ...SLOPE },
+  { b: 370, ...MOAT, ease: 3.6 }, { b: 373.6, ...MOAT }, { b: 377.6, ...PAIR, ease: 4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...SLOPE, ease: 4.4 }, { b: 390.6, ...SLOPE },
   { b: 394.8, ...LAKENIGHT, ease: 4.4 }, { b: 399.4, ...LAKENIGHT }, { b: 403.6, ...EXIT, ease: 4.4 }, { b: 409, ...EXIT, turn: 2, tall: 10, ease: 5.4 },      // (over the school and the dark water, then a street again; it looks after the hall a little as we pass)
   // the last tap is at 412.75; from there on LEVEL.still
   { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
