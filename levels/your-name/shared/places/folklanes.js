@@ -114,11 +114,12 @@ export const phase = (p, x, z) => { const L = long(p), all = round(p), k = (L / 
 // (who comes to a stop, folkup.js: he slows down for D seconds from T on)
 export const halted = ({ T, D }, t) => { const u = min(1, (t - T) / D); return u <= 0 ? t : T + D * (u - u * u / 2); };
 // Where the camera is while a place is there, twice a beat, on a wide screen and on an upright phone: [{ b: the beat, t: the second, d: until the next, eyes: [two of them] }, ...]
+export const eyesAt = (b) => [false, true].map((tall) => {
+  const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
+  return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; });
 export function sights(W, place) {
   const P = W.places || [], from = max(START, (P[place]?.from ?? START) - 1.6), to = min(END, (P[place + 1]?.from ?? END) + 1.2), out = [];
-  for (let b = from; b <= to; b += 0.5) out.push({ b, t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: [false, true].map((tall) => {
-    const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
-    return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; }) });
+  for (let b = from; b <= to; b += 0.5) out.push({ b, t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: eyesAt(b) });
   return out;
 }
 // is this point in the picture of e, or no farther than m metres outside of it?
@@ -137,6 +138,10 @@ export function where(p, t, o) {
 const COST = new Float32Array(N * K), UP = new Float32Array(N * K), FROM = new Int8Array(N * K), SAYS = new Uint8Array(N * K), MID = (K - 1) / 2;
 const soft3 = (a, n, times, ends = true) => { for (let q = 0; q < times; q++) { let l = a[0]; for (let i = ends ? 0 : 1; i < n - (ends ? 0 : 1); i++) { const c = a[i], r = a[min(n - 1, i + 1)]; a[i] = (l + 2 * c + r) / 4; l = c; } } };
 
+// Up a kerb one goes with the foot that comes first: he is as high as the pavement as soon as that foot is on it, two places before the middle of his body, and down again only when both feet are past it. (Evened out like the
+// steps of a stair, for which it is right, half a shoe was in the kerb for a pace.) Y: how high the ground is at each place of his way; a, z: and beyond its two ends, where he turns round
+const kerbs = (Y, a, z) => { const n = Y.length, O = Y.slice(), y = (k) => k < 0 ? a : k >= n ? z : O[k], level = (k, d) => abs(y(k) - y(k + d)) < 0.04 && abs(y(k) - y(k + 2 * d)) < 0.04; for (let k = -1; k < n; k++) { const h = y(k + 1) - y(k); if (abs(h) > 0.05 && abs(h) < FOOT && level(k, -1) && level(k + 1, 1)) for (const q of h > 0 ? [k, k - 1] : [k + 1, k + 2]) if (q >= 0 && q < n) Y[q] = max(y(k), y(k + 1)); } };
+
 export function lanes(S, does) {
   const { W } = S, by = new Map(); let n = 0; CLOCK = (b) => clockAt(W, b); WAY = null;
   for (const C of S.crowds) for (const p of C.P) if ((p.mates || (p.holds ? [p.holds] : [])).some(q => q.gone !== p.gone)) does.part(p);           // (somebody took one of the two away)
@@ -154,7 +159,7 @@ function storey(W, place, L, st) {
   const along = (w, f) => { const h = reach(w), c = cos(w.p.ry), s = sin(w.p.ry); for (let d = -h; d <= h; d += 1.6) f(w.x + s * d, w.z + c * d, ACROSS + 0.4); }; for (const w of go) along(w, add); for (const w of loose) add(w.x, w.z, UPTO + 0.4);
   const G = new Ground(B[0], B[1], B[2], B[3], L[0].y, L[L.length - 1].y); G.rain = L.some(w => w.p.roof); for (const w of go) along(w, (x, z, r) => G.open(x, z, r)); for (const w of loose) G.open(w.x, w.z, UPTO + 0.4);
   { const by = new Map(), at = (w) => Math.round(w.y * 20) / 20; for (const w of L) by.set(at(w), (by.get(at(w)) || 0) + 1); G.top = max(...[...by].filter(q => q[1] >= 0.2 * L.length).map(q => q[0])); }
-  const who = []; for (const o of W.root.children) if ((o.userData.place ?? -1) === place) things(o, G, who); G.measure(); G.spread(); if (G.rain) G.canopy(); const line = lineOf(W, G), eyes = sights(W, place);
+  const who = []; for (const o of standing(W, place)) things(o, G, who); G.measure(); G.spread(); if (G.rain) G.canopy(); const line = lineOf(W, G), eyes = sights(W, place);
   // (crowds that take turns are never there together: they need not make room for each other)
   const shifts = [...new Set(L.map(w => w.shift))], bare = shifts.length > 1 ? G.room.slice() : null; for (const t of shifts) { if (bare) G.room.set(bare); const of = (l) => l.filter(w => w.shift === t); people(W, place, G, line, of(L), of(go), of(still), of(loose), who, st, t, eyes); }
 }
@@ -163,7 +168,7 @@ function people(W, place, G, line, L, go, still, loose, who, st, shift, eyes) {
   G.trod.fill(0);
   // whoever stands in something takes a step aside; whoever was put on the pavement's height and stands in the road comes down to it
   for (const w of loose) if (astray(G, w)) lift(G, line, L, w);
-  for (const w of loose) { if (w.p.gone) continue; if (boxed(G, w)) { out(G, line, L, w, st); if (w.p.gone) continue; } if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); if (!step(G, line, L, w) && stuck(G, w)) { away(L, w, st); continue; } } const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
+  for (const w of loose) { if (w.p.gone) continue; if (boxed(G, w)) { out(G, line, L, w, st); if (w.p.gone) continue; } if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); if (!step(G, line, L, w) && stuck(G, w)) { away(L, w, st); continue; } } stands(G, w); }
   for (const w of loose) if (!w.p.gone && w.p.pose !== 'strap' && G.hangs(w.p, G.at(w.x, w.z))) duck(G, line, L, w, st);
   for (const w of loose) for (const q of w.p.gone ? [] : circle(L, w)) if (loose.includes(q) && !w.p.gone && G.parts(w.x, w.z, q.x, q.z)) unite(G, line, L, w, q, st);
   for (const w of still) { if (w.p.gone) continue; G.post(w.x, w.z); const m = w.p.talks; if (m) for (let i = 1; i < 4; i++) G.post(w.x + (m.x - w.p.x) * i / 4, w.z + (m.z - w.p.z) * i / 4); } for (const q of who) G.post(q[0], q[1]);
@@ -178,7 +183,7 @@ function people(W, place, G, line, L, go, still, loose, who, st, shift, eyes) {
     if (![0, 2.5, -2.5, 5, -5].some(off => well(off, LANE.L)) && !(best.bad > 2 && [0.15, -0.15, 0.3, -0.3, 0.45, -0.45].some(turn => well(0, LANE.L, turn)))) for (const [off, L] of stretches(G, line, w)) if (well(off, L)) break;
     if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) {
       if (p.mates) { const all = [p, ...p.mates]; st.part(p); for (const q of all) if (!q.gone) go.push({ ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }); continue; }           // (no room for two: they come to it later, each by himself)
-      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (!p.gone && boxed(G, w)) out(G, line, L, w, st); if (p.gone) continue; { const k = G.at(w.x, w.z); if ((G.room[k] < 0.5 || G.trod[k]) && !step(G, line, L, w) && (G.trod[k] || stuck(G, w))) { p.gone = true; continue; } } if (G.hangs(p, G.at(w.x, w.z))) duck(G, line, L, w, st); if (G.rain && !p.gone) aside(w, done, st); if (p.gone) continue; if (G.rain) stays(w); done.push(w); G.post(w.x, w.z); continue; }
+      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (!p.gone && boxed(G, w)) out(G, line, L, w, st); if (p.gone) continue; { const k = G.at(w.x, w.z); if ((G.room[k] < 0.5 || G.trod[k]) && !step(G, line, L, w) && (G.trod[k] || stuck(G, w))) { p.gone = true; continue; } } if (G.hangs(p, G.at(w.x, w.z))) duck(G, line, L, w, st); if (G.rain && !p.gone) aside(w, done, st); if (p.gone) continue; stands(G, w); if (G.rain) stays(w); done.push(w); G.post(w.x, w.z); continue; }
     take(w, best, st); st.next++; w.bad = best.bad; w.x = best.x; w.z = best.z; for (const q of [p, ...(p.mates || [])]) { const e = q === p ? w : { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); if (e.T) G.tread(e.T); done.push(e); } }
   globalThis.__ways?.push({ W, G, go, still, place, line, shift });            // (for tools/ways.cjs, which draws the plan)
 }
@@ -207,7 +212,9 @@ function bumps(G, { p, ox, oz, y, when }, near) {
 const TICK = 0.25; function goes(w) { const L = w.when; if (!L.length) return; const t0 = w.t0 = L[0].t - 0.5, n = ceil((L[L.length - 1].t + 1 - t0) / TICK) + 1, T = w.T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { where(w.p, t0 + i * TICK, at); T[i * 2] = at.x + w.ox; T[i * 2 + 1] = at.z + w.oz; } }
 // the same for one who stands
 function stays(w) { const L = w.when; if (!L?.length) return; const t0 = w.t0 = L[0].t - 0.5, n = ceil((L[L.length - 1].t + 1 - t0) / TICK) + 1, T = w.T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { T[i * 2] = w.x; T[i * 2 + 1] = w.z; } }
-// what stands at this place (who: people by themselves)
+// what belongs to this place. (What comes and goes as a whole is in a group of its own by now, `uncut` in world.js, and the group does not say whose it is: four people walked through the posts of the traffic lights at Shibuya)
+const standing = (W, place) => W.root.children.map(o => o.name === 'uncut' && o.children[0] || o).filter(o => (o.userData.place ?? -1) === place);
+// what stands there (who: people by themselves)
 const M4 = new THREE.Matrix4(), seen = (m) => [].concat(m).some(t => t && t.visible !== false && t.colorWrite !== false && t.blending !== THREE.AdditiveBlending), solid = (m) => [].concat(m).some(t => t && t.depthWrite && !(t.transparent && t.opacity < 0.3));
 function things(o, G, who) {
   if (!o.visible || o.userData.soft) return; if (o.name === 'person') { const e = o.matrixWorld.elements; if (abs(e[13] - G.lo) < 1) who.push([e[12], e[14]]); return; } if (soft(o.name)) return;
@@ -220,7 +227,7 @@ function things(o, G, who) {
 // higher than the road (y). spots: [[x, z, r], ...], the pieces that matter. What comes back: near(x, z), how many metres it is to the nearest of it: up to 1.3, and 9 where it is more
 export function groundAt(W, spots, { place = W.places.indexOf(W.cur), y = 0 } = {}) {
   const B = [1e9, 1e9, -1e9, -1e9]; for (const [x, z, r] of spots) { B[0] = min(B[0], x - r); B[1] = min(B[1], z - r); B[2] = max(B[2], x + r); B[3] = max(B[3], z + r); }
-  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of W.root.children) if ((o.userData.place ?? -1) === place && !o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
+  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of standing(W, place)) if (!o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
   for (let k = 0; k < G.hard.length; k++) if (G.over[k] || (G.floor[k] > y + 0.16 && G.floor[k] < y + FOOT)) G.hard[k] = 1; G.measure(); const { room, nx, nz } = G, of = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 1 : min(1, room[j * nx + i]);
   return (x, z) => { const u = (x - G.x0) / CELL - 0.5, v = (z - G.z0) / CELL - 0.5, i = floor(u), j = floor(v), a = u - i, b = v - j, d = (of(i, j) * (1 - a) + of(i + 1, j) * a) * (1 - b) + (of(i, j + 1) * (1 - a) + of(i + 1, j + 1) * a) * b; return d > 0.999 ? 9 : d + WIDTH; };
 }
@@ -253,6 +260,8 @@ function out(G, line, L, w, st) {
   for (let r = 0.4; r <= 3; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.5 || abs(G.floor[k] - w.y) > 0.06 || line(x, z) < 2 || L.some(q => q !== w && !q.p.gone && hypot(q.x - x, q.z - z) < max(1.0, touch(q.p, w.p)))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return; }
   away(L, w, st);
 }
+// on the ground, that is: he was put a little above or below it
+const stands = (G, w) => { const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) { w.p.y += up; w.y += up; } };
 // in the middle of something, with no free place near enough
 const stuck = (G, w) => G.room[G.at(w.x, w.z)] < 0.15;
 // he is not there, nor is who has him by the hand; who talked to him stands by himself now
@@ -299,7 +308,7 @@ function through(G, line, w, x, z, done, L, ry = w.p.ry) {
   const wide = G.rain ? near.map(q => band.map(e => touch(e, q.p) || (q.p.go > 0 ? 0 : -1))) : null, FAR = G.rain ? 2.4 : PEER, like = (n) => n > 0 ? n + 0.3 : n < 0 ? 0 : PEER;
   for (let k = 0; k < N; k++) {
     const own = (k / (N - 1) - 0.5) * L, l = own * s, t = tm + own / p.go, by = others[k] = []; for (let m = 0; m < near.length; m++) { const q = near[m], u = (t - q.t0) / TICK, i = floor(u) * 2, f = u - floor(u); const T = q.T; if (i < 0 || i + 3 >= T.length) continue; const X = T[i] + (T[i + 2] - T[i]) * f - x, Z = T[i + 1] + (T[i + 3] - T[i + 1]) * f - z, b = n * X + c * Z - l; if (b > -FAR && b < FAR) { const a = c * X - n * Z - lane; if (a > -SIDE - 2.5 && a < SIDE + 2.5) { by.push(a, b, m); if (free) for (let i = 0; i < beside.length; i++) if (hypot(a - beside[i], b) < (wide ? like(wide[m][i]) : PEER)) free = false; } } }
-    if (free) for (const a of beside) { const X = lane + a, wx = x + c * X + n * l, wz = z - n * X + c * l, q = G.at(wx, wz), Y = a - lane, h = G.at(x + c * Y + n * l, z - n * Y + c * l); if (q < 0 || room[q] < EASY || (high && over[q]) || abs(ground[q] - f0) > 0.04 || (close && line(wx, wz) < LINE) || (h >= 0 && room[h] < BODY)) free = false; }
+    if (free) for (const a of beside) { const X = lane + a, e = k ? k < N - 1 ? 0 : 1 : -1, t = e && G.at(x + c * a + n * (l + e * lane), z - n * a + c * (l + e * lane)); if (t > 0 && abs(ground[t] - f0) > 0.04 && ground[t] > -1e8) { free = false; break; } const wx = x + c * X + n * l, wz = z - n * X + c * l, q = G.at(wx, wz), Y = a - lane, h = G.at(x + c * Y + n * l, z - n * Y + c * l); if (q < 0 || room[q] < EASY || (high && over[q]) || abs(ground[q] - f0) > 0.04 || (close && line(wx, wz) < LINE) || (h >= 0 && room[h] < BODY)) free = false; }
   }
   // at which steps the pavement goes on beside him, two metres before and behind them too: there the road is not for him. (Where he crosses a street there is none to either side)
   const low = free && !G.below(k0) ? null : besides(G, x + c * lane, z - n * lane, c, n, L * s); if (low && free && low.some(q => q)) free = false;
@@ -320,6 +329,9 @@ function through(G, line, w, x, z, done, L, ry = w.p.ry) {
   }
   let j = 0; for (let i = 1; i < K; i++) if (COST[(N - 1) * K + i] < COST[(N - 1) * K + j]) j = i; const cost = COST[(N - 1) * K + j], X = new Float32Array(N), Y = new Float32Array(N), row = new Float32Array(N * 4);
   for (let k = N - 1; k >= 0; k--) { const i = k * K + j; X[k] = (j - MID) * STEP; Y[k] = abs(UP[i]) < 0.7 ? UP[i] : 0; if (k > 1 && k < N - 2) bad += SAYS[i]; j += k ? FROM[i] : 0; }
-  soft3(X, N, 7); soft3(Y, N, 2); if (Y.every(v => abs(v) < 0.025)) Y.fill(0);
+  // (how high he is comes from the ground under the way as it is in the end: where a kerb runs slantwise he is over it sooner or later than before the bends were evened out)
+  soft3(X, N, 7); const under = (l, a, was) => { const q = G.at(x + n * l + c * a, z + c * l - n * a), h = q < 0 ? -1e9 : ground[q] - w.y; return abs(h) < 0.7 ? h : was; };
+  if (known) for (let k = 0; k < N; k++) { let y = 9; for (const a of beside) y = min(y, under((k / (N - 1) - 0.5) * L * s, lane + a + X[k], Y[k])); Y[k] = y; }
+  { const past = (e, k) => under(e * (L / 2 + LANE.R) * s, X[k], Y[k]); kerbs(Y, past(-1, 0), past(1, N - 1)); } soft3(Y, N, 2); if (Y.every(v => abs(v) < 0.025)) Y.fill(0);
   for (let k = 0; k < N; k++) { row[k * 4] = X[k] / s; row[k * 4 + 1] = Y[k] / p.s; row[k * 4 + 2] = k && k < N - 1 ? atan2(X[k + 1] - X[k - 1], 2 * dz) : 0; row[k * 4 + 3] = L; } return { x, z, ry, cost, bad, row };
 }

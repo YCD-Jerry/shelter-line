@@ -32,7 +32,7 @@ const inPage = async () => {
     const b = box(o), kids = o.children.filter(c => c.isGroup || c.children.length || c.isInstancedMesh); if (!o.isMesh && long(b) > 30 && kids.length > 1) { for (const c of o.children) add(c, place, top); return; }
     const parts = []; o.traverse(m => { if (m.isMesh && !m.isSkinnedMesh && m.geometry.attributes.position && !light(m) && !NOT.test(m.name)) { if (m.isInstancedMesh) { if (m.count < 400) for (let i = 0; i < m.count; i++) parts.push([m, i]); } else parts.push([m, -1]); } }); if (parts.length) things.push({ id: things.length, name, place, parts, top });
   };
-  for (const o of root.children) if (!SMALL.test(o.name)) add(o, o.userData.place ?? 0, o);
+  for (const o of root.children) if (!SMALL.test(o.name)) add(o, (o.name === 'uncut' && o.children[0] || o).userData.place ?? 0, o);
   const shown = (m) => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; };
   const matrix = (m, i, out) => { if (i < 0) return out.copy(m.matrixWorld); m.getMatrixAt(i, out); return out.premultiply(m.matrixWorld); };
   // where a thing is now: its parts' places, its box; the triangles only when somebody asks (nine numbers each, in the world)
