@@ -96,6 +96,16 @@ node levels/your-name/tools/ahead.cjs --ch ch3 --from 0 --to 84 --colour 12     
 
 颜色差 5 几乎分不开，20 看得清，东京街上是 50 到 80。拐角前面有没有东西挡着，它不管，要看图。第 4 章很重，一次只跑这一章。
 
+### 车靠左、百分号不压线：`tools/road.cjs`
+
+```
+node levels/your-name/tools/road.cjs --ch ch2 [--only 91,103]
+```
+
+- 日本靠左行驶：对面来的车应该在自己右手边。它量每一辆车，方向反了就列出来；停车场、两边都停着公交的站台岛本来就会列，看一眼就行。一章一分半。
+- 路面上画的箭头它量不到：顺着街看，左半边的箭头朝前，右半边的朝自己；停止线画在开过来的那半边。
+- 百分号离路不到 0.35 米也会列出来。改 `chart.json` 里 `signs` 的 `forward`（往前几米）和 `right`（往右几米）。
+
 ### 一闪一闪：`tools/blink.cjs`
 
 停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
@@ -141,7 +151,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `tokyo.js` `stairs` | `time`；光用 `light.home`（太阳从右后方来，台阶上才有那道斜影） | 最后的长台阶（`steps.js`），左边远远看得见新宿（`farwest.js`）：三道红扶手；左边白墙板房子、斜水管、垂下来的绿、乱石墙，右边旧矮墙、抹灰的房子和院门、上半截青苔石墙；`roofs` 是台阶前面那片矮房子有几米长（默认 18，也可以写 `[左, 右]`），从台阶上往下看就是一片屋顶。还回 `{ up(往前, 往左), foot, HT }`，HT 是台阶顶 14.4 米，台阶长 22.3 米。`park: true`：左边路口开阔处一个街角小公园（`pocketpark.js`）和围着它的几栋矮房 |
 | `shinjuku.js` `shinjuku` | `time: 'day' \| 'dusk' \| 'night'`，`gate`（大路口在这一段的几成处，默认 0.6） | 新宿，照真实地理搭：路口拐角的圆弧大屏幕楼，左边一排杂居楼，右边水泥高台上一大片铁轨和来回的电车，铁桥下面过大路，对岸是都厅双塔和西新宿的高楼，尽头是代代木带钟的尖塔（都来自 `landmarks.js`）。每点一下，三块屏幕换一幅画。白天配 `light.yard`，黄昏（雨后，路面有倒影）配 `light.magic`，夜里配 `light.cityNight`；从左前方照过来的光都行，`light.noon` 会让楼面背光。看法：陈列室 `?show=shinjuku`、`?show=shinjukudusk` |
 | `day.js` `shinjukuDay` `dayKeys` `day` `DAYVIEW` | `from`、`to`（从哪一拍过到哪一拍），`pace` 改快慢 | **新宿铁轨边的一整天**：镜头不动，十拍左右从清晨过到深夜。太阳和影子扫过街面，云跑，电车一趟接一趟，红绿灯换，傍晚窗子一扇扇亮。地方写 `place('day', T.DAY, dayKeys(from, to), (W) => shinjukuDay(W, T.DAY, T.NEXT + 2, { from, to }), { early: 1 })`，镜头写 `LEVEL.still = [{ from, to, ease: 3, ...DAYVIEW }]`（横竖屏各一个机位）。`day(k)`（k 从 0 到 1）给出这一刻各种灯亮多少，自己加的东西也能跟着走。看法：陈列室 `?show=shinjukuday` |
-| `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
+| `schoolroof.js` `schoolroof` | `left`、`right`（屋顶多宽），`hut`，`people`，`bearing`（287：正前方是哪个方位），`before`（屋顶往身后铺多少米；超过 40 米就自己摆上长椅、花箱、太阳能板和学生，地上漆着给直升机看的校名） | **学校屋顶的午饭时间**：水泥板、铁丝网和它的影子、楼梯间上的水箱、蓝长椅、便当、鸽子。学校是编的，景是真的：从新宿御苑东头越过树顶看代代木的钟楼、都厅和西新宿。配 `light.lunch`，机位用长焦 `{ sky: 0.4, turn: -8, far: 2, fov: -14 }`。看法：陈列室 `?show=schoolroof` |
 | `cafe.js` `cafe` `TERRACE` `PLAN` | `at`（咖啡馆在街上的第几米），`people` | **东京街角的咖啡馆**：砖楼底层、绿白条的雨篷、折叠门推开，门前木露台、大理石小桌、遮阳伞、粉笔菜单；旁边是花店、旧书店、面包房（店名全是编的）。前四下点击撑开四把伞，之后每点一下端上一样东西。配 `light.terrace`，机位用 `TERRACE`。`PLAN` 是桌椅的平面图，`spot(桌, 椅)` 给出坐下的位置，`cafe()` 交回的 `at(x, z)` 换成世界坐标：要放自己的人物就用这两个。自己这一边有一处空着（小广场），低低的太阳从那里照进来，皇冠那个拐角就在光里；对面的房子只有一层，露台才晒得到。看法：陈列室 `?show=cafe` |
 | `littlesquare.js` `littleSquare` `crownsOf` | `from to`（街上的第几米到第几米），`front`（离路中间多远），`depth`，`lay`（街的地面，楼影才接得上），`crowns`，`rest`（谁坐着） | **一排房子中间空出来的小广场**：砖地、老榉树、绕着树干的一圈长椅、树篱、自行车挡、立钟、饮水台。先问 `crownsOf(W, F, [[u, s, 大小], …])` 哪几棵树能站（不挡路、不挡镜头），它们的 `.shade` 交给街的 `sunMap`。窄街里的太阳几乎都从这种空处进来：**想让哪一段路亮，就在它朝太阳的那边留一个空** |
 | 街上的小东西 | | `florist.js` 卖花的手推车 `flowerCart()`、铁皮桶里的一束 `bunch(k, r, x, y, z, { kind: 'daisy' / 'rose' / 'tulip' / 'spray' })`、花店门口的架子 `flowerRack`；`cloth.js` `canvas()` 太阳照过来会透亮的布（雨篷、伞、旗）；`hedge.js` `climber({ w, h, turn })` 爬满半面墙的藤；`streetside.js` `figures('30', …)` 写在路面上的限速数字。杜鹃用 `azalea({ bloom: 0.62 })`：花之间要看得见叶子，开满了像一团粉色的球 |
@@ -182,7 +192,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
-| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
+| `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
@@ -278,6 +288,12 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 ## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
 
 **2026-12-25 起不再播放（Jerry 04:25）**，文件只留作参考。
+
+**换景要看半途那一眼。** 新场景是一道前沿从镜头后面扫过去的，切到一半时最容易露馅：新地方还没到的地方是空的，深的、远的东西被切开。每一次换景在半途截一张，横屏竖屏都看。能用的写法（`engine/world.js`）：
+
+- `W.whole(东西, …)`：远处的楼群、屋顶下面的城、整片地面，不让前沿切开，换景一开始就整个在那里，藏在旧场景后面。写在 `W.add` 后面。
+- 地方那一行：`rush: 2.4` 前沿一下子冲到天边（默认 5，越小越快）；`light: 0.5` 天光在前半段就换好，免得夜景先被照成白天；`back: 78` 前沿从身后多远的地方开始（默认 45 米）。镜头停着不动、线自己跑远的那几段（`LEVEL.still`），`back` 要盖过镜头脚下，新地方也要一直铺到镜头脚下，屋顶用 `schoolroof` 的 `before`。
+- 换景那一刻镜头正好会穿过的东西就别放，例如小镇的大鸟居：`town`、`lakeside` 写 `torii: false`。
 
 **硬切要写 `early: 1e-9`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 1e-9`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。以前写的 0.04 也不行：旧地方比镜头早走一两帧，会闪一下空的海或蓝天。改完把切点前后各四帧（每秒 60 帧）都截下来看。
 
