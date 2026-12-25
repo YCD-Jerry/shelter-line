@@ -158,7 +158,7 @@ function storey(W, place, L, st) {
   const along = (w, f) => { const h = reach(w), c = cos(w.p.ry), s = sin(w.p.ry); for (let d = -h; d <= h; d += 1.6) f(w.x + s * d, w.z + c * d, ACROSS + 0.4); }; for (const w of go) along(w, add); for (const w of loose) add(w.x, w.z, UPTO + 0.4);
   const G = new Ground(B[0], B[1], B[2], B[3], L[0].y, L[L.length - 1].y); G.rain = L.some(w => w.p.roof); for (const w of go) along(w, (x, z, r) => G.open(x, z, r)); for (const w of loose) G.open(w.x, w.z, UPTO + 0.4);
   { const by = new Map(), at = (w) => Math.round(w.y * 20) / 20; for (const w of L) by.set(at(w), (by.get(at(w)) || 0) + 1); G.top = max(...[...by].filter(q => q[1] >= 0.2 * L.length).map(q => q[0])); }
-  const who = []; for (const o of W.root.children) if ((o.userData.place ?? -1) === place) things(o, G, who); G.measure(); G.spread(); if (G.rain) G.canopy(); const line = lineOf(W, G), eyes = sights(W, place);
+  const who = []; for (const o of standing(W, place)) things(o, G, who); G.measure(); G.spread(); if (G.rain) G.canopy(); const line = lineOf(W, G), eyes = sights(W, place);
   // (crowds that take turns are never there together: they need not make room for each other)
   const shifts = [...new Set(L.map(w => w.shift))], bare = shifts.length > 1 ? G.room.slice() : null; for (const t of shifts) { if (bare) G.room.set(bare); const of = (l) => l.filter(w => w.shift === t); people(W, place, G, line, of(L), of(go), of(still), of(loose), who, st, t, eyes); }
 }
@@ -211,7 +211,9 @@ function bumps(G, { p, ox, oz, y, when }, near) {
 const TICK = 0.25; function goes(w) { const L = w.when; if (!L.length) return; const t0 = w.t0 = L[0].t - 0.5, n = ceil((L[L.length - 1].t + 1 - t0) / TICK) + 1, T = w.T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { where(w.p, t0 + i * TICK, at); T[i * 2] = at.x + w.ox; T[i * 2 + 1] = at.z + w.oz; } }
 // the same for one who stands
 function stays(w) { const L = w.when; if (!L?.length) return; const t0 = w.t0 = L[0].t - 0.5, n = ceil((L[L.length - 1].t + 1 - t0) / TICK) + 1, T = w.T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { T[i * 2] = w.x; T[i * 2 + 1] = w.z; } }
-// what stands at this place (who: people by themselves)
+// what belongs to this place. (What comes and goes as a whole is in a group of its own by now, `uncut` in world.js, and the group does not say whose it is: four people walked through the posts of the traffic lights at Shibuya)
+const standing = (W, place) => W.root.children.map(o => o.name === 'uncut' && o.children[0] || o).filter(o => (o.userData.place ?? -1) === place);
+// what stands there (who: people by themselves)
 const M4 = new THREE.Matrix4(), seen = (m) => [].concat(m).some(t => t && t.visible !== false && t.colorWrite !== false && t.blending !== THREE.AdditiveBlending), solid = (m) => [].concat(m).some(t => t && t.depthWrite && !(t.transparent && t.opacity < 0.3));
 function things(o, G, who) {
   if (!o.visible || o.userData.soft) return; if (o.name === 'person') { const e = o.matrixWorld.elements; if (abs(e[13] - G.lo) < 1) who.push([e[12], e[14]]); return; } if (soft(o.name)) return;
@@ -224,7 +226,7 @@ function things(o, G, who) {
 // higher than the road (y). spots: [[x, z, r], ...], the pieces that matter. What comes back: near(x, z), how many metres it is to the nearest of it: up to 1.3, and 9 where it is more
 export function groundAt(W, spots, { place = W.places.indexOf(W.cur), y = 0 } = {}) {
   const B = [1e9, 1e9, -1e9, -1e9]; for (const [x, z, r] of spots) { B[0] = min(B[0], x - r); B[1] = min(B[1], z - r); B[2] = max(B[2], x + r); B[3] = max(B[3], z + r); }
-  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of W.root.children) if ((o.userData.place ?? -1) === place && !o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
+  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of standing(W, place)) if (!o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
   for (let k = 0; k < G.hard.length; k++) if (G.over[k] || (G.floor[k] > y + 0.16 && G.floor[k] < y + FOOT)) G.hard[k] = 1; G.measure(); const { room, nx, nz } = G, of = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 1 : min(1, room[j * nx + i]);
   return (x, z) => { const u = (x - G.x0) / CELL - 0.5, v = (z - G.z0) / CELL - 0.5, i = floor(u), j = floor(v), a = u - i, b = v - j, d = (of(i, j) * (1 - a) + of(i + 1, j) * a) * (1 - b) + (of(i, j + 1) * (1 - a) + of(i + 1, j + 1) * a) * b; return d > 0.999 ? 9 : d + WIDTH; };
 }
