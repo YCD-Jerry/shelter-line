@@ -55,10 +55,11 @@ const seenAt = (v, aspect, aside = 0) => { const f = v.t.map((q, i) => q - v.p[i
 export const RINGVIEW = { wide: ringView(0), tall: ringView(0, true) };
 const sun = (az, el, colour, k, line) => { const c = cos(el * RAD) * 40, a = cos(az * RAD) * c, r = sin(az * RAD) * c; return { colour, k, line, x: (a - r) * Math.SQRT1_2, z: (a + r) * Math.SQRT1_2, y: sin(el * RAD) * 40 }; };
 const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ...F, ...q }];
+// (it rises ahead of us, goes over our heads and stands behind the left shoulder by day: the fronts of the tall ones are light, and the shade of the beam lies on the road)
 export const RINGLIGHT = {
   night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
   dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 2.8), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.62, air: 0x66709a, fog: [160, 1100], exposure: 1.02, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.05, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
-  day: of(light.noon, { sun: sun(52, 55, 0xffeccc, 5.1, 4.2), sky: 0xb0bed8, ground: 0x8a8a8c, hemi: 1.7, air: 0xb4cade, fog: [220, 1500], exposure: 1.04, bloom: 0.45, con: 1.12, sat: 1.08 }, { zen: 0x24486c, mid: 0x587698, hor: 0xb0c4da, squeeze: 0.8, lit: 0xfff2e4, sh: 0xa8b0c4, sunC: 0xfff0d8, sunE: 0.55, disc: 0, cum: 1, heapAt: 0, heapWide: 2, high: 0.05 }, { shade: [0.96, 0.98, 1.02], lift: 0.2, rim: [1, 0.95, 0.88], rimK: 0.5, cloud: 0 }),
+  day: of(light.crossing, { sun: sun(-126, 40, 0xffe2b8, 6.1, 4.2), sky: 0xaabce0, ground: 0xa89c90, hemi: 0.88, air: 0xb8d0e6, fog: [220, 1500], bloom: 0.4, con: 1.14, sat: 1.08 }, { zen: 0x265a9c, mid: 0x68a0d2, hor: 0xc4daec, disc: 0, cum: 1, heapAt: 0, high: 0.12 }, {}),
 };
 export const RINGHOURS = [[0, ...RINGLIGHT.night], [0.30, ...RINGLIGHT.night], [0.52, ...RINGLIGHT.dawn], [0.66, ...RINGLIGHT.dawn], [1, ...RINGLIGHT.day]];
 export const ringKeys = (from, to) => RINGHOURS.map(([k, ...light]) => [from + (to - from) * k, ...light]);
