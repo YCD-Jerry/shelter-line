@@ -4,6 +4,7 @@
 // For checking (scripts/README.md): ?mute no sound, ?auto plays itself (?auto=2: twice as fast), ?from=<bar> starts there, ?at=<beat> runs to that
 // beat and holds, ?fixed never lowers the sharpness, ?guide shows the guide line, ?debug reports shader errors, ?check looks through the whole chapter by
 // itself (engine/check.js). window.__review is what the scripts read.
+import './engine/handed.js';
 import './page.js';
 import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
@@ -276,7 +277,7 @@ async function load() {
   stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
   mark('programs'); await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); stream.hollow(scene, R.cp.b); mark('warm'); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
   mark('send'); if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); mark('song'); await tune;
-  mark('ready'); set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
+  mark('ready'); set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 

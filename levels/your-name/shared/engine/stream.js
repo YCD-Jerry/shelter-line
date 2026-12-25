@@ -174,7 +174,7 @@ export class Stream {
     this.trim(); this.advance(b, 14); return this.flush(onStep); }
   flush(onStep = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
-    return new Promise(done => { const step = () => { const t = performance.now(); let more = true; while (more && performance.now() - t < 14) more = this.send(4e6);
+    return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(4e6); while (more && this.hot.length + this.queue.length && performance.now() - t < 14);
       if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) setTimeout(step, 0); else done(); }; step(); });
   }
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)

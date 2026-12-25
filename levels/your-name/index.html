@@ -46,8 +46,32 @@ function sound() {
 }
 const blow = (on, s) => { if (!card || Q.has('mute')) return; let v = 0.9; try { v = JSON.parse(localStorage.getItem('your-name.vol')) ?? v; } catch { /* as it is */ } wind.gain.setTargetAtTime(on ? 0.12 * v : 0, card.currentTime, s); };
 
+// While a part plays, the files of the parts after it, up to the next song, are fetched, so that a change waits for none of
+// them (which files: files.json, made by tools/files.cjs). Two at a time, at the lowest priority, and none in a part's last
+// ten seconds: the picture that is running comes first. The browser keeps them, and finds them itself when the part is built.
+// Where the page's host forbids it to keep anything (no-store), pictures and songs are held here and handed over (shared/engine/handed.js)
+let list = null, round = 0, left = null, speed = 2.5e5, stores = true, state = { done: true, files: 0, bytes: 0 }; const had = new Set(), held = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms));
+async function ahead() {
+  const my = ++round, at = now, st = state = { done: false, files: 0, bytes: 0 }, on = () => my === round, full = (f) => new URL(f, document.baseURI).href;
+  for (const [u, h] of held) if (h.part <= at) { held.delete(u); had.delete(u); }      // (that part is built)
+  await nap(4000); if (!on()) return;
+  try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); } catch { st.done = true; return; }
+  const files = (i) => (list.parts[PARTS[i]] || []).map(k => [full(list.files[k]), list.sizes[k], i]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
+  for (let i = at + 1; i <= LASTP; i++) { line.push(...files(i).sort((a, b) => kind(a[0]) - kind(b[0]))); if (song(i)) break; }
+  const one = async () => { while (on() && line.length) {
+    const [u, size, i] = line[0], secs = left ? left() : Infinity; if (secs < 10 + 2 * size / speed) { await nap(1000); continue; }
+    line.shift(); const chart = u.endsWith('/chart.json'); if (had.has(u) || !stores && !kind(u) && !chart) continue; had.add(u); const t = performance.now();
+    try { const r = await fetch(u, { priority: 'low' }), b = await r.blob(), keeps = !/no-store/.test(r.headers.get('cache-control') || ''); if (!r.ok) continue; st.files++; st.bytes += b.size;
+      if (stores && !keeps) { stores = false; for (const [v] of files(at)) had.delete(v); } if (!stores && kind(u)) held.set(u, { b, part: i }); if (kind(u) && size > 5e4) speed += (b.size / Math.max(5, performance.now() - t) * 1000 - speed) * 0.4;
+      // (the song of a part, and what else it plays, are named in its chart)
+      if (chart && !Q.has('mute')) { const c = JSON.parse(await b.text()); for (const f of [c.audio && c.audio.file, c.score && c.score.file]) if (f) line.push([new URL(f, full(PARTS[i] + '/')).href, 5e6, i]); }
+    } catch { had.delete(u); }      // (fetched when the part is built, as ever)
+  } };
+  await Promise.all([one(), one()]); if (on()) st.done = true;
+}
+
 function go(n, on = false) {
-  now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && name(n)) { $('act').firstChild.textContent = name(n); $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
+  round++; left = null; now = n; goOn = on; act = null; $('act').classList.remove('on', 'go'); if (on && name(n)) { $('act').firstChild.textContent = name(n); $('act').classList.add('on'); } const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } nav(false); $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
   $('wait').classList.add('on'); $('wait').firstChild.style.transform = 'scaleX(0)'; clearInterval(tick);
   tick = setInterval(() => { try { const m = /scaleX\(([\d.]+)\)/.exec($('chapter').contentDocument.getElementById('loadFill').style.transform); if (m) $('wait').firstChild.style.transform = `scaleX(${m[1]})`; } catch { /* the frame is between two pages */ } }, 200);
@@ -62,9 +86,11 @@ const unveil = () => { act = null; $('act').classList.remove('on', 'go'); $('doo
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
-  ready(play, auto) { const on = goOn; clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && name(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
+  ready(play, auto, secs) { const on = goOn; left = secs || null; ahead(); clearInterval(tick); $('wait').classList.remove('on'); $('chapter').contentWindow.focus(); if (checks.length) { unveil(); return 'check'; } if (on && name(now) && !auto) { act = play; $('act').classList.add('on', 'go'); return 'rest'; } if (on) return 'go'; unveil(); nav(true); return true; },
   title() { unveil(); nav(true); }, paused() { nav(true); }, playing() { unveil(); nav(false); },
   sound,
+  // a file that was fetched beforehand and that the browser may not keep; how far the fetching is (tools/load.cjs)
+  handed: (u) => held.has(u) ? held.get(u).b : null, ahead: () => state,
   // (shared/engine/check.js: a chapter was looked through; the next one goes on with it, the last one shows what was found)
   checked(r) { checks.push(r); if (now === LASTP) return checks; $('door').removeAttribute('src'); $('door').classList.add('on'); go(now + 1); return 'on'; },
   next(canvas, got) {
