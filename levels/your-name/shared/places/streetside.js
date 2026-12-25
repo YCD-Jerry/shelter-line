@@ -7,7 +7,7 @@
 //   const lay = ground({ sm, wet })                lay(ROAD, { colour, name }): dry it takes the houses' shade, wet it mirrors (wet 0..1)
 //   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]; worn(sm, pools.lit(k)): with the lamps' light on them (crossroads.js)
 //   house(i, { big, night })                       house number i of a row: { k, w, d, H }, k a Skin
-//   row(from, to, place, { first, big, night })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]
+//   row(from, to, place, { count, big, night, flush })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]. The last one reaches a little over `to`; flush: it ends there (at a corner: or it stands on the side road), and the row begins that much earlier
 //   zelkovas(W, list, { seed, leaves })            street trees, list: [x, y, z, turn, scale]; back come the meshes
 //   const drinks = machines(W, lit)                drinks(): two machines side by side that sell them; lit { value } 0..1: the light in their windows, after dark
 //   parked(W, F, skin, { up, seen, night, route })  => stand(u, s, turn, i, big): a car, or nothing where the route needs the room. night: 0..1, lights in the bus; route: [its number, where it goes]
@@ -48,7 +48,7 @@ export function house(i, { big = false, night = 0, tall = 0 } = {}) {
   const k = new Skin(), w = [12.5, 15, 11, 17, 13.5, 14, 12, 16][i % 8], d = 14 + i % 3, n = (big ? 6 + i % 4 : 4 + (i * 5) % 5) + tall;
   return { k, w, d, H: tenants(k, { w, d, n, seed: i + 2, kind: KIND[i % 6], col: WALL[i % 8], side: i % 2 ? 1 : -1, board: i % 3, cloth: i % 3 === 1 ? [0xb8322a, 0x23507e, 0x2d7a50][i % 9 % 3] : null, top: i % 3 === 0 ? { w: w - 1.5, h: (w - 1.5) * 0.5625, pic: WIDE(i), legs: 2 } : null, cover: i % 4 === 2 ? [[0, G0 + FH * 1.2, w * 0.62, w * 0.62 * 1.75 * 0.8, TALL(i)]] : null, pw: 0.18 + 0.62 * night }) };
 }
-export function* row(from, to, place, { count, ...o }) { const L = []; for (let d = from; d < to;) { const b = house(count.n++, o), [u, s, ry] = place(d + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); d += b.w + 0.3; yield; } return L; }
+export function* row(from, to, place, { count, flush = false, ...o }) { const L = [], H = []; let d = from; for (; d < to; yield) { const b = house(count.n++, o); H.push([d, b]); d += b.w + 0.3; } const back = flush ? d - 0.3 - to : 0; for (const [at, b] of H) { const [u, s, ry] = place(at - back + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); } return L; }
 
 // ---------------------------------------------------------------- trees and machines on the pavement
 // one that is nearer to the camera than so many metres shows every leaf, the others are heaps of leaves (cull.js asks for each tree by itself)
