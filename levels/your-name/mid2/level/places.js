@@ -20,6 +20,7 @@ import { fern, undergrowth } from 'models/undergrowth.js';
 import { rockFinish } from 'models/rocks.js';
 import { maple, farMaple, softBough, falling } from 'models/maple.js';
 import { wake, MORNING } from './wake.js';
+import { pool } from './pool.js';
 import { K, T, ROOM, WOOD, CEDAR, POOL, wood, rim } from './plan.js';
 const at = (b, u = 0, v = 0) => { const p = posAt(b); return [p.x + u, p.z + v]; };
 
@@ -108,41 +109,6 @@ function* cords(W) {
   motes(W, { n: 80, colour: 0xffe6a8, size: 0.07, op: 0.7, seed: 3 }); yield;
 }
 function* hands(W) { const g = kumi({ from: -5.8, to: 6.5, deep: 3.4 }); g.scale.setScalar(K); W.add(g, ROOM.x, ROOM.z, { ry: Math.PI / 2 }); for (const b of [T.hands + 0.5, T.hands + 1.6, T.hands + 2.7]) W.at(b, () => g.userData.react()); yield; }
-
-// ---- a pool under trees, seen from straight above: their dark shapes and the sky between them lie in it, leaves float, one still comes down
-const LOBES = [[0, 1], [0.72, 0.86], [1.36, 0.66], [2.02, 0.40]];
-const leafTex = () => once('mid2 leaf', () => canvasTex(256, 256, (g, w) => { g.translate(w / 2, w * 0.60); const R = w * 0.55, P = []; const tip = (a, l, s) => [Math.sin(a) * l * R * s, -Math.cos(a) * l * R]; const L = [...LOBES.slice(1).reverse().map(([a, l]) => [-a, l]), ...LOBES];
-  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, R * 0.10); L.forEach(([a, l], i) => { const w0 = 0.17 + 0.05 * l, e = (q, d) => [Math.sin(a + d) * l * R * q, -Math.cos(a + d) * l * R * q]; g.lineTo(...e(0.30, -w0 * 1.7)); g.quadraticCurveTo(...e(0.60, -w0 * 1.15), ...e(0.68, -w0 * 0.80)); g.lineTo(...e(0.72, -w0 * 0.55)); g.quadraticCurveTo(...e(0.88, -w0 * 0.28), ...e(1, 0)); g.quadraticCurveTo(...e(0.88, w0 * 0.28), ...e(0.72, w0 * 0.55)); g.lineTo(...e(0.68, w0 * 0.80)); g.quadraticCurveTo(...e(0.60, w0 * 1.15), ...e(0.30, w0 * 1.7)); void i; }); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-atop';
-  { const q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, 'rgba(110,60,60,.55)'); q.addColorStop(0.45, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-w, -w, 2 * w, 2 * w); } g.strokeStyle = 'rgba(110,30,30,.55)'; for (const [a, l] of L) { g.lineWidth = 2.6; g.beginPath(); g.moveTo(0, 0); g.lineTo(...tip(a, l * 0.92, 1)); g.stroke(); } g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#d8b0a0'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(4, R * 0.35, -6, R * 0.68); g.stroke(); void P; }));
-function* pool(W) {
-  const r = rng(12), { x: X, z: Z, leaf: far } = POOL, U = held({ rip: { value: new THREE.Vector4(0, 0, -1, 0) } }), lx = X - far, lz = Z, drop = held({ b: -1 });
-  const wm = new THREE.ShaderMaterial({ clipping: true, uniforms: { t: SKY.t, rip: U.rip }, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 vP; void main() { vec4 w_ = modelMatrix * vec4(position, 1.0); vP = w_.xz; vec4 mvPosition = viewMatrix * w_; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
-    fragmentShader: `varying vec2 vP; uniform float t; uniform vec4 rip;\n#include <clipping_planes_pars_fragment>
-    float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
-    float fb(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.0) * 0.27 + n(p * 4.3 + 3.0) * 0.15 + n(p * 9.1) * 0.08; }
-    void main() {\n#include <clipping_planes_fragment>\n vec2 p = vP + 300.0, q = p; vec2 d = vP - rip.xy; float l = length(d), ring = 0.0, a = 0.0;
-      if (rip.z >= 0.0) for (int i = 0; i < 2; i++) { float R = (rip.z - float(i) * 0.55) * 1.85 , w = l - R; if (R > 0.0) { float e = exp(-w * w * 420.0) * exp(-R * 0.22); ring += e * (0.55 + 0.45 * smoothstep(0.25, 0.7, n(vec2(atan(d.y, d.x) * 2.2 + 9.0, float(i) * 5.0 + R * 0.3)))); a += sin(w * 9.0) * exp(-w * w * 4.0) * exp(-R * 0.2); } }
-      q += d / max(l, 0.01) * a * 0.10; q += 0.10 * vec2(sin(p.y * 1.7 + t * 0.6) + 0.5 * sin(p.x * 2.9 - t * 0.5), cos(p.x * 1.3 + t * 0.5));
-      // the crowns above are dark, the sky between them comes through in patches that run with the ripples; boughs lie across it as long dark strokes
-      vec2 s = q * vec2(0.34, 0.62) + vec2(0.35 * n(q * 0.8), 0.0); float f = fb(s * 1.1 + 4.0), g = fb(q * vec2(1.3, 2.4)), sky = smoothstep(0.50, 0.66, f * 0.70 + g * 0.30), hot = smoothstep(0.60, 0.80, f * 0.66 + g * 0.36); float bough = smoothstep(0.045, 0.0, abs(n(q * vec2(0.16, 0.30) + 11.0) - 0.5)) + 0.7 * smoothstep(0.03, 0.0, abs(n(q * vec2(0.42, 0.5) + 31.0) - 0.5));
-      vec3 deep = mix(vec3(0.018, 0.032, 0.034), vec3(0.060, 0.062, 0.040), fb(q * 0.7 + 20.0)); deep += vec3(0.06, 0.035, 0.012) * smoothstep(0.55, 0.8, n(q * 1.9 + 50.0));
-      vec3 c = mix(deep, mix(vec3(0.13, 0.19, 0.29), vec3(0.30, 0.25, 0.32), n(q * 0.25)), sky * 0.85); c = mix(c, vec3(0.95, 0.93, 1.0), hot * 0.62); c = mix(c, deep * 0.8, clamp(bough, 0.0, 1.0) * 0.75);
-      c += ring * vec3(0.55, 0.62, 0.70); gl_FragColor = vec4(c, 1.0); }` });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), wm); water.name = 'pool'; W.add(water, X - 29.2, Z, { y: -0.16 });
-  // the bank: worn stones along the way
-  { const m = rockFinish(new THREE.MeshStandardMaterial({ color: 0x575a58, roughness: 0.6 }), { dust: 0x4a5a34, dustK: 0.25, crack: 0x23241f, bump: 1, size: 3 }), g = [0, 1, 2, 3].map(i => { const q = rng(60 + i), s = new THREE.Shape(), n = 13; for (let k = 0; k < n; k++) { const a = k / n * TAU, R = 0.80 + 0.22 * q(); s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * R, Math.sin(a) * R * 0.86); } s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.14, bevelSegments: 3, curveSegments: 2 }).rotateX(-Math.PI / 2); });
-    for (let z = -16; z < 17; z += 1.55) for (let x = 0; x < 9; x += 1.62) { const o = mesh(g[Math.floor(r() * 4)], m); o.receiveShadow = true; o.rotation.y = r() * 6; o.scale.set(0.95 + 0.2 * r(), 0.8, 0.95 + 0.2 * r()); o.name = 'stone of the bank'; W.add(o, X - 0.55 + x + 0.35 * (r() - 0.5) + (Math.round(z / 1.55) % 2) * 0.35, Z + z + 0.3 * (r() - 0.5), { y: -0.49 + 0.03 * r() }); }
-    const e = mesh(new THREE.PlaneGeometry(14, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2c3220, roughness: 1 }), 0, 0, 0, false); e.receiveShadow = true; e.name = 'moss between'; W.add(e, X + 6.6, Z, { y: -0.13 }); } yield;
-  // leaves on the water: they turn a little and drift; a ring that goes by lifts them
-  const tex = leafTex(), G = new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), M = [0xd8372c, 0xe2562e, 0xe88a34, 0xecb04a, 0xc83a44, 0xe06a4a].map(c => new THREE.MeshBasicMaterial({ map: tex, color: c, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide })), all = [];
-  for (let i = 0; i < 260; i++) { const x = X - 1.6 - 14 * r(), z = Z + (r() - 0.5) * 17; if (Math.hypot(x - lx, z - lz) < 1.5 || all.some(a => Math.hypot(a.x - x, a.z - z) < 0.75 + 0.9 * wave(x, z, 0.5, 3))) continue; const o = new THREE.Mesh(G, M[Math.floor(r() * 6)]); o.name = 'leaf on the water'; o.scale.setScalar(0.72 + 0.4 * r()); W.add(o, x, z, { y: -0.12 }); all.push({ o, x, z, a: r() * 6, s: r() * 6 }); }
-  const one = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: tex, color: 0xe02a26, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide })), sh = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ map: tex, color: 0x05080a, transparent: true, opacity: 0.45, depthWrite: false })); one.name = 'the leaf'; sh.name = 'its shadow'; W.add(sh, lx, lz, { y: -0.13 }); W.add(one, lx, lz, { y: 2 });
-  W.each((b, dt, t) => {
-    if (b < T.leaf - 1 || b > T.rim + 1) return; const w = b - (T.ask + 0.18); U.rip.value.set(lx, lz, w, 0);
-    for (const a of all) { const d = Math.hypot(a.x - lx, a.z - lz), k = w > 0 ? Math.exp(-((d - w * 1.85) ** 2) * 2) : 0; a.o.position.set(a.x + 0.10 * Math.sin(t * 0.3 + a.s) + (a.x - lx) / d * k * 0.14, -0.12 + 0.05 * k, a.z + 0.08 * Math.cos(t * 0.27 + a.s) + (a.z - lz) / d * k * 0.14); a.o.rotation.y = a.a + 0.16 * Math.sin(t * 0.2 + a.s); }
-    const f = Math.max(0, Math.min(1, (b - T.leaf) / (T.ask - 1.2 - T.leaf))), y = lerp(3.4, 0.9, smooth(f)) * (b > T.ask ? Math.max(0, 1 - ((b - T.ask) / 0.18) ** 2) : 1), up = Math.min(1, y / 0.9), spin = t * 0.9 * (b > T.ask ? 0 : 1); one.position.set(lx + 0.35 * up * Math.sin(t * 1.1), y - 0.10, lz + 0.25 * up * Math.cos(t * 0.9)); if (b <= T.ask) drop.b = spin; one.rotation.set(0.28 * up * Math.sin(t * 1.7), drop.b, 0.28 * up * Math.cos(t * 1.4)); sh.position.set(one.position.x - 0.35 * y, -0.13, one.position.z - 0.25 * y); sh.rotation.y = drop.b; sh.scale.setScalar(1 + 0.25 * y); });
-  yield;
-}
 
 function* top(W) {
   const R = yield* crest(W, T.rim, T.end + 1, { tree: 47, sea: { edge: 60 }, path: 0xc8ab8a }); yield;
