@@ -206,7 +206,7 @@
   "width_m": 0.8
  },
  "start_beat": -4, "lead_beats": 36,
- "end_beat": 183,
+ "stop_beat": 183, "end_beat": 183,
  "sections": [
   {
    "id": "roof",
