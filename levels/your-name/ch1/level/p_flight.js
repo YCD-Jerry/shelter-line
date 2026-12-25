@@ -32,7 +32,7 @@ export function* flight(W, B0, B1) {
   // the land's own group; add and many put into it instead of into the world
   const G = new THREE.Group(); G.name = 'the land'; W.add(G, 0, 0); const LAND = new Proxy(W, { get: (o, k) => k === 'add' ? (q, x = 0, z = 0, { y = 0, ry = 0 } = {}) => { W.add(q, x, z, { y, ry }); G.add(q); return q; } : k === 'many' ? (...a) => { const l = W.many(...a); for (const q of l) G.add(q); return l; } : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
   // how far it has flown at beat b, and how high the land lies under the way then
-  const glide = through([[GO, 0], [134.6, 110], [135.9, 300], [136.7, 470], [137.3, 640], [138.2, 960], [139.0, 1240], [139.8, 1440], [140.7, 1640], [141.4, 1800], [142.0, 1872], [142.5, 1887], [ARR, END]]);
+  const glide = through([[GO, 0], [134.5, 70], [135.3, 230], [136.0, 500], [136.7, 830], [137.5, 1180], [138.3, 1460], [139.1, 1660], [139.9, 1800], [140.7, 1866], [141.6, 1887], [ARR, END]]);
   W.each((b) => { const c = Math.max(B0 - 6, Math.min(b, B1 + 4)), m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], s = glide(c), q = loc(a - s, v * smooth((c - OUT) / 5)); G.position.set(m0.x + q[0], 0, m0.z + q[1]); G.visible = b > B0 - 5 && b < B1 + 3; });
   // ---- the balcony: his roof by day, a railing of brown iron, a bicycle, pots
   const out = (x, z) => W.gap(x, z) < 2.3; yield* balcony(W, B0 - 1, OUT, { open: out }); { const p = W.side(132.2, 4.4, -6.2), o = bicycle().clone(); o.scale.setScalar(2.1); W.add(o, p.x, p.z, { ry: -0.6 }); }

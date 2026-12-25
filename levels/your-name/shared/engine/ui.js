@@ -19,7 +19,7 @@ export function init(calls, music) {
   go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings')); { const b = $('pSide'), say = () => { b.textContent = t(SIDE.now === 'hers' ? 'hers' : 'his'); }; b.hidden = !on.sides; b.onclick = (e) => { e.stopPropagation(); b.blur(); SIDE.now = SIDE.now === 'hers' ? 'his' : 'hers'; say(); }; say(); }
   go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
-  seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); songSay(); });
+  seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
   const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
@@ -29,14 +29,17 @@ export function init(calls, music) {
   const setLat = range('lat', Math.round(music.latency * 1000), (v) => music.setLatency(v), ' ms');
   songPick(music);
   measure(music, (ms) => { music.setLatency(ms); setLat(ms); });
-  seeks(); title();
+  leaps(); title();
 }
-// where to begin (page.js SEEK): moved by hand it only counts, let go it goes there (on.jump(pct) says where it came down)
-let seekAt = () => {};
-function seeks() {
-  const L = [...document.querySelectorAll('.seek')], put = (v) => { for (const e of L) { const i = e.querySelector('input'); i.value = v; i.style.setProperty('--p', i.value / 99); say(e); } }, say = (e) => { const i = e.querySelector('input'); e.querySelector('span').textContent = t(e.closest('#pause') ? 'goFrom' : 'from', { p: i.value }); i.setAttribute('aria-valuetext', i.value + '%'); };
-  for (const e of L) { const i = e.querySelector('input'), b = e.querySelector('button'); i.oninput = () => { i.style.setProperty('--p', i.value / 99); say(e); }; i.onchange = () => { i.blur(); put(on.jump(+i.value)); }; b.onclick = (q) => { q.stopPropagation(); b.blur(); b.hidden = true; put(on.jump(load('stopped', 0))); }; }
-  seekAt = (v) => { put(Math.min(99, v)); const s = load('stopped', 0); for (const e of L) { const b = e.querySelector('button'); b.hidden = !!e.closest('#pause') || s < 2 || v > 0; b.textContent = t('lastly', { p: s }); } };
+// to any place (settings): of this chapter; played as one film, of any chapter or of the whole (on.film: the chapters' names, and
+// which one this is; 0 is the whole). And, on the title, back to where one stopped the last time
+let lastly = () => {}, leapTo = () => {};
+function leaps() {
+  const at = $('leapAt'), box = $('leapOf'); let F = null, of = 0;
+  const say = () => { at.style.setProperty('--p', at.value / 99); $('leapSay').textContent = !F ? t('leap', { p: at.value }) : of ? t('leapIn', { n: F.names[of - 1], p: at.value }) : t('leapAll', { p: at.value }); at.setAttribute('aria-valuetext', at.value + '%'); for (const b of box.children) b.setAttribute('aria-pressed', String(+b.dataset.v === of)); };
+  leapTo = () => { F = on.film(); box.hidden = !F; if (F) { of = F.at; box.replaceChildren(...[t('all'), ...F.names].map((n, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = n; b.onclick = () => { of = i; say(); }; return b; })); } at.value = F && !of ? 0 : Math.min(99, on.where()); say(); };
+  at.oninput = say; $('leapGo').onclick = () => { $('leapGo').blur(); on.leap(+at.value, F ? of : null); };
+  $('lastly').onclick = (e) => { e.stopPropagation(); on.leap(load('stopped', 0), null); }; lastly = () => { const s = load('stopped', 0); $('lastly').hidden = s < 2; $('lastly').textContent = t('lastly', { p: s }); };
 }
 // how far this run has come, for the next time the page is opened
 export const stopped = (pct) => save('stopped', pct >= 99 ? 0 : pct);
@@ -79,17 +82,18 @@ let said = null; export function say(o) { if (o === said) return; said = o; if (
 // time stands still until the player taps: after a moment one word says so
 export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
-  if (name === 'settings') back = now; now = name; document.body.dataset.ui = name;
-  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); seekAt(on.where ? on.where() : 0); } songSay();
+  if (name === 'settings') { back = now; leapTo(); } now = name; document.body.dataset.ui = name;
+  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay();
 }
 export const at = () => now;
 // r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
+export const verdict = (r) => r.auto && r.end ? t('demoDone') : r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
 export function card(r) {
-  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = r.auto && r.end ? t('demoDone') : r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
+  $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = verdict(r);
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
   const b = load('best', { pct: 0, crowns: 0 }); if (!r.auto && !r.jump) save('best', { pct: Math.max(b.pct, r.pct), crowns: Math.max(b.crowns, r.crowns) }); show('card');
 }
-export const pauseAt = (pct) => { $('pWhere').textContent = pct + '%'; seekAt(pct); };
+export const pauseAt = (pct) => { $('pWhere').textContent = pct + '%'; };
 
 // the sound's delay, measured: eight clicks, a tap on each; the middle one of how late the taps were
 function measure(music, done) {

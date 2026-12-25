@@ -36,7 +36,7 @@ void main() {
   // each range has its own air, and more of it lies at its foot
   float foot = exp(-max(vE + 0.012 - 0.030 * far, 0.0) / 0.034), t = haze * (0.72 + 0.62 * far + 0.62 * foot); vec3 q = 1.0 - exp(-t * vec3(1.22, 1.0, 0.92));
   float s = max(dot(vA, hlSun), 0.0); vec3 air = mix(hlMid * vec3(0.90, 0.99, 1.07), hlHor, clamp(0.10 + 0.20 * far + 0.46 * foot, 0.0, 1.0)) + hlSunC * 0.05 * s * s * s;
-  c = mix(c, air, q); float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.62, 0.98, 1.05), 0.6 * uLkMoon);
+  c = mix(c, air, q); float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.46, 0.92, 1.50), 0.75 * uLkMoon);
   gl_FragColor = vec4(c, a.a * k);
 }`;
 export function horizon(W, x, z, y, from, to = 1e9, { way = Math.PI / 4, round = false, tall = 1, haze = 1, turn = 0 } = {}) {

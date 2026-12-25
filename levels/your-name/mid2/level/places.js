@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { once, canvasTex, tileTex, mesh, rng, held } from 'models/core.js';
+import { once, tileTex, mesh, rng, held } from 'models/core.js';
 import { kumi, LOOM } from 'places/kumi.js';
 import { light } from 'places/lights.js';
 import { crowd, person } from 'places/folk.js';
@@ -21,7 +21,7 @@ import { rockFinish } from 'models/rocks.js';
 import { maple, farMaple, softBough, falling } from 'models/maple.js';
 import { wake, MORNING } from './wake.js';
 import { pool } from './pool.js';
-import { K, T, ROOM, WOOD, CEDAR, POOL, wood, rim } from './plan.js';
+import { K, T, ROOM, WOOD, CEDAR, wood, rim } from './plan.js';
 const at = (b, u = 0, v = 0) => { const p = posAt(b); return [p.x + u, p.z + v]; };
 
 // ---- the red woods. Our eyes look along +x; u from the path into the picture, v along it
