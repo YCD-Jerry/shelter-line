@@ -1,0 +1,137 @@
+// The middle of the song, on the way up the mountain: places after what one meets on a real mountain of Japan in the last days of October. Each has its own light;
+// nobody is in them. They are laid out along the way from beat `from` to beat `to`, whatever the taps between are.
+//
+//   place('maples', from, [[from, ...MAPLES]], (W) => maples(W, from, to), { early: 1 })
+//     A gully full of maples: scarlet up the left bank, gold and orange on the other side of the brook, dark cedars above. At its head stands a wall of grey rock with a
+//     waterfall, and the way goes over the water at its foot, on a bridge of logs. Every tap lets more water over the edge, and one sees it come down
+import * as THREE from 'three';
+import { mesh, once, held } from 'models/core.js';
+import { MPB, posAt } from 'engine/path.js';
+import { sections, toXZ } from 'engine/road.js';
+import { poseAt, focusAt } from 'engine/camera.js';
+import { shafts } from 'engine/skies.js';
+import { rockFinish, crackGeo } from 'models/rocks.js';
+import { maple, middleMaple, maples as plant, farMaple, carpet, falling, flurry } from 'models/maple.js';
+import { fern, sasa, undergrowth } from 'models/undergrowth.js';
+import { woodFloor } from 'models/woodfloor.js';
+import { wave, rng, clamp, lerp, smooth, midline, corners, ring, TAU } from 'places/land.js';
+import { AUTUMN, stoneMat, KINDS, CEDAR } from 'places/maplewood.js';
+import { sugi, conifers, farConifer, barkMat } from 'places/conifers.js';
+import { waterfall } from 'places/waterfall.js';
+import { brook, brookLine } from 'places/brook.js';
+import { horizon } from 'places/horizon.js';
+import { way } from 'places/way.js';
+import { LIFE } from 'places/size.js';
+
+const { max, min, abs, hypot, floor, round, sin, cos, atan2, PI } = Math, S2 = Math.SQRT1_2;
+
+// ---------------------------------------------------------------- the maple gully
+// ten in the morning: the sun stands low over the rim on the left, before us. The rock lies in its own shade, blue and cool; the leaves have the light in them
+export const MAPLES = [{ ...AUTUMN[0], con: 1.24, exposure: 1.08, sat: 1.02, sky: 0xaec6f2, hemi: 1.0, fog: [120, 760] }, { ...AUTUMN[1] }];
+const YOUNG = { seed: 21, height: 3.0, wide: 1.75, bole: 0.10, girth: 0.05 }, OLD = [{ seed: 1, height: 26, bole: 0.42, girth: 0.55, wide: 2.9 }, { seed: 2, height: 23, bole: 0.46, girth: 0.46, wide: 2.6 }, { seed: 3, height: 28, bole: 0.40, girth: 0.66, wide: 3.1 }];
+
+export function* maples(W, b0, b1, { seed = 1 } = {}) {
+  const r = rng(seed * 29 + 6), L = midline(b0, b1, { w: 5 }), M0 = L.mid((b0 + b1) / 2), len = (b1 - b0) * MPB * S2;
+  // where the way comes to the water: the middle of the road there, f metres on, q to its right
+  const bF = b1 - 2.6, O = (() => { let x = 0, z = 0; for (let i = -6; i <= 6; i++) { const p = posAt(bF + i / 5); x += p.x / 13; z += p.z / 13; } const m = L.mid(bF - 0.6); return { x, z, dx: m.dx, dz: m.dz }; })(), at = (f, q) => [O.x + O.dx * f - O.dz * q, O.z + O.dz * f + O.dx * q], in0 = (x, z) => { const a = x - O.x, c = z - O.z; return [a * O.dx + c * O.dz, c * O.dx - a * O.dz]; };
+  // how far the way itself goes to one side of its middle line round beat b: s -1 to the left, 1 to the right
+  const reach = (b, s, over = 1.4) => { let m = 0; for (let i = -8; i <= 8; i++) { const p = posAt(b + i / 8 * over), q = L.loc(p.x, p.z); m = max(m, s * q.r); } return m; };
+  const ends = [[L.mid(b0 - 13), -1], [L.mid(b1 + 13), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
+
+  // ---- the wall at the head of the gully: it stands across our view, the water comes down where it bends, and it goes on beside the way
+  const line = [at(-46, -52), at(-34, -43), at(-20, -34), at(-3, -29), at(3, -22), at(8.5, -15.5)], beside = []; for (let b = bF + 3.2; b < b1 + 13; b += 1.5) { const q = L.bank(b, -(reach(b, -1) + 9.5 + 26 * smooth((b - b1 - 1) / 11))); beside.push([q.x, q.z]); }
+  const pool = -1.35, F = yield* waterfall(W, { line: [...line, ...beside], at: 0, foot: at(2.0, -23.5), high: 38, top: (s, s0) => 38 - 12 * smooth((s0 - s) / 34) - 27 * smooth((s - s0 - 10) / 66), pool, sun: 0.10, seed, spray: 0.17 }); yield;
+
+  // ---- the water: the pool at its foot, out of it under the bridge, over a dam of stones, and as a brook along the right side of the way, back down the gully
+  const P0 = at(-1.5, -13.5), dam = at(-11, 9.5), mouth = at(-5, -4), OUT = []; for (let b = b0 - 10; b < bF - 4.2; b += 1.5) { const q = L.bank(b, reach(b, 1) + 12.5 + 2.5 * wave(b * 9, 3, 0.08, seed)); OUT.push([q.x, q.z]); } OUT.push(at(-20, 14.5), dam);
+  const y0 = pool - 0.030 * len - 0.7, B = brookLine(OUT, { y0, y1: pool, step: 9.5, last: 0.8 });
+  const seg = (x, z, a, c) => { const dx = c[0] - a[0], dz = c[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)); return hypot(x - a[0] - dx * t, z - a[1] - dz * t); };
+  const shore = (x, z) => min(hypot(x - P0[0], z - P0[1]) - 10.5 - 1.6 * (wave(x, z, 0.33, 2) - 0.5), seg(x, z, mouth, dam) - 3.1, seg(x, z, mouth, P0) - 5, seg(x, z, P0, [F.foot.x, F.foot.z]) - 6.5), stream = (x, z) => { const q = B.at(x, z); return [q.d - 2.9 - 1.1 * (wave(x, z, 0.29, 6) - 0.5), B.yAt(q.s)]; };
+
+  // ---- the ground: a shelf for the way, the bank on the left, the brook's bed on the right, beyond it the other slope; toward the fall it opens into a bowl
+  const land = (q, x, z) => { const u = q.r, n = wave(x, z, 0.06, 3 + seed), m = wave(x, z, 0.19, 5), f = wave(x, z, 0.53, 2), rough = (v) => 0.9 * (m - 0.5) * smooth(v / 8) + 0.26 * (f - 0.5) * smooth(v / 4);
+    if (u < 0) { const v = min(-u, 90) - 7.5 - 17 * smooth((q.b - bF + 11) / 7) * (1 - smooth((q.b - bF - 1) / 4)); return 0.56 * max(0, v) * (0.72 + 0.56 * n) + rough(v); }
+    const v = min(u, 120) - (q.b < bF ? 21 : 13) - reach(q.b, 1); return 0.54 * max(0, v) * (0.74 + 0.52 * n) + rough(v + 6) - 0.5 * smooth(1 - abs(v + 6) / 6); };
+  const known = new Map(), H = (x, z) => { const key = round(x * 20) * 65536 + round(z * 20); let h = known.get(key); if (h !== undefined) return h; const q = side(x, z), g = q.d < 34 ? smooth((W.gap(x, z) - 2.2) / 7) : 1; h = g && g * land(q, x, z);
+    const [f, p] = in0(x, z), back = p < 4 ? F.behind(x, z) : -9; if (back > 3.6) h = max(h, lerp(h, F.top(x, z) - 0.35 + 0.30 * max(0, back - 7), smooth((back - 3.6) / 2.4)));
+    const [d, y] = stream(x, z); if (d < 9 && q.b < bF + 2) h = min(h, lerp(y - 0.75, max(h, y + 0.4), smooth((d + 1.6) / 5.2))); if (abs(f) < 40) { const w = shore(x, z); if (w < 6 && back < 3) h = lerp(pool - 1.15, h, smooth((w + 1.4) / 4.2)); } known.set(key, h); return h; };
+
+  // ---- from where the fall is seen: nothing tall may come between
+  const eyes = []; for (const tall of [false, true]) for (let b = b0; b <= bF + 0.4; b += 1) eyes.push({ b, p: poseAt(focusAt(b, tall), 0, b, tall).p }); const spots = [7, 14, 22].map(y => [F.foot.x, y, F.foot.z]);
+  const opens = (x, z, y, R, low, high) => eyes.every(({ b, p }) => { let n = 0; for (const s of spots) { const dx = s[0] - p[0], dz = s[2] - p[2], l = dx * dx + dz * dz, t = ((x - p[0]) * dx + (z - p[2]) * dz) / l; if (t < 0.02 || t > 0.97) continue; if (hypot(p[0] + dx * t - x, p[2] + dz * t - z) < R) { const h = p[1] + (s[1] - p[1]) * t; if (h > y + low && h < y + high) n++; } } if (b > bF - 7.5) { const dx = F.foot.x - p[0], dz = F.foot.z - p[2], l = dx * dx + dz * dz, t = ((x - p[0]) * dx + (z - p[2]) * dz) / l; if (t > 0.02 && t < 1.1 && hypot(p[0] + dx * t - x, p[2] + dz * t - z) < R + 4) { const h = p[1] * (1 - t); if (h > y + low - 1 && h < y + high) return false; } } return b > bF - 10 ? !n : n < 2; });
+  // (what stands beyond the last beat is gone before the camera comes there: only the pictures up to then count)
+  const clear = (x, z, { hw, H, y }) => { if (L.loc(x, z).b < b1 + 1.6) return W.clear(x, z, { hw, H, y }); for (const tall of [false, true]) for (let b = b1 - 14; b <= b1 + 1; b += 1) { const p = poseAt(focusAt(b, tall), 0, b, tall).p; if (hypot(x - p[0], z - p[2]) < hw + 8) return false; for (let a = 0; a < 4; a++) { const q = posAt(min(b + a, b1 + 1.5)), dx = q.x - p[0], dz = q.z - p[2], l = dx * dx + dz * dz, t = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / l), h = p[1] * (1 - t); if (hypot(p[0] + dx * t - x, p[2] + dz * t - z) < hw + 0.5 && h > y && h < y + H) return false; } } return true; };
+
+  // ---- where the trees stand: on the left from scarlet to wine, on the right gold and orange, never two of one colour side by side; cedars behind them, and closed before us where the gully ends
+  const NEAR = [], MIDDLE = [], FAR = [], SMALL = [], CED = [[], [], []], CFAR = [[], []], put = [], room = (x, z, d) => put.every(p => hypot(p[0] - x, p[1] - z) > (d + p[2]) / 2), LEFT = [0.46, 0.58, 0.66, 0.74, 0.82, 0.92], RIGHT = [0.06, 0.18, 0.26, 0.33, 0.40, 0.50, 0.70];
+  const low = (x, z, w) => min(H(x - w, z), H(x + w, z), H(x, z - w), H(x, z + w), H(x, z)), hueAt = (x, z, list) => { const near = put.filter(p => p[3] !== undefined && hypot(p[0] - x, p[1] - z) < 20).map(p => p[3]); let best = list[0], most = -9; for (let i = 0; i < 6; i++) { const h = list[floor(r() * list.length)], d = min(0.4, ...near.map(q => abs(q - h))) + 0.25 * r(); if (d > most) { most = d; best = h; } } return best; };
+  const wet = (x, z) => min(shore(x, z), stream(x, z)[0] + 1), onWall = (x, z) => { const [, p] = in0(x, z); return p < 5 || side(x, z).b > bF ? F.behind(x, z) : -99; };
+  for (let i = 0; i < 3200; i++) { const b = b0 - 8 + r() * (b1 - b0 + 20), s = r() < 0.55 ? -(5 + 58 * r() ** 1.25) : 5 + 84 * r(), q = L.bank(b, s), x = q.x, z = q.z, g = W.gap(x, z), d = abs(s); if (g < 3.6) continue; const back = onWall(x, z), top = back > 1.0, rim = top && back < 9; if (back > -3.5 && !top || !room(x, z, d < 20 && !top ? 10.5 : rim ? 6.0 : 7.4) || !top && wet(x, z) < 2.8) continue;
+    const y = rim ? F.top(x, z) + 0.2 : low(x, z, 0.7) - 0.08, k = LIFE * (rim ? 0.55 + 0.35 * r() : 0.78 + 0.42 * r()); if (d < 36 && !top && !clear(x, z, { hw: 2.6 * k, H: 7 * k, y })) continue; if (!opens(x, z, y, 3.0 * k, 1.6 * k, 7.6 * k)) continue; const h = hueAt(x, z, s < 0 || top ? LEFT : RIGHT); put.push([x, z, rim ? 7 : 10.5, h, 3.9 * k]); (d < 17 && !top ? NEAR : d < 30 || rim ? MIDDLE : FAR).push([x, y, z, r() * TAU, k, h]); if (i % 300 === 299) yield; }
+  // (young ones between them, no higher than a man or two)
+  for (let i = 0, n = 0; i < 900 && n < 64; i++) { const b = b0 - 5 + r() * (b1 - b0 + 12), s = (r() < 0.6 ? -1 : 1) * (4.5 + 24 * r() ** 1.2), q = L.bank(b, s), x = q.x, z = q.z, k = LIFE * (0.50 + 0.55 * r()); if (W.gap(x, z) < 1.4 + 1.5 * k || onWall(x, z) > -3 || wet(x, z) < 1.2 || !put.every(p => hypot(p[0] - x, p[1] - z) > 1.2 + 1.1 * k)) continue; const y = low(x, z, 0.4) - 0.06; if (!clear(x, z, { hw: 1.1 * k, H: 3 * k, y }) || !opens(x, z, y, 1.2 * k, 0, 3.2 * k)) continue; put.push([x, z, 2.4 * k]); SMALL.push([x, y, z, r() * TAU, k, hueAt(x, z, s < 0 ? [0.55, 0.72, 0.86] : [0.24, 0.42, 0.60])]); n++; }
+  for (let i = 0; i < 3400; i++) { const b = b0 - 8 + r() * (b1 - b0 + 24), end = smooth((b - b1 - 2) / 5), s = r() < 0.55 ? -(lerp(18, 7, end) + 60 * r()) : lerp(40, 7, end) + 80 * r(), q = L.bank(b, s), x = q.x, z = q.z, back = onWall(x, z), top = back > 1.0, dense = wave(x, z, 0.05, 31 + seed) + 0.4 * smooth((back - 12) / 14) * top + 0.45 * end; if (dense < (s < 0 ? 0.50 : 0.55) || W.gap(x, z) < 4.5 || !room(x, z, abs(s) < 40 ? 4.6 : 2.2) || back > -3 && back < 9 || wet(x, z) < 4) continue; const y = low(x, z, 0.9), k = 1.25 + 0.5 * r(); if (abs(s) < 36 && !top && !clear(x, z, { hw: 0.9 * k, H: 24 * k, y }) || !opens(x, z, y, 2.4 * k, 5 * k, 26 * k)) continue; put.push([x, z, 5]); if (abs(s) < 40 && b < b1 + 7) CED[i % 3].push([x, y, z, r() * TAU, k]); else CFAR[i % 2].push([x, y - 0.4, z, r() * TAU, k * 1.1]); if (i % 400 === 399) yield; }
+
+  // ---- the floor: moss where it is damp, brown litter, over it each tree's leaves in its own colour
+  const GRID = new Map(); put.filter(p => p[3] !== undefined).forEach(p => { const i = floor(p[0] / 16), j = floor(p[1] / 16); for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { const k = (i + a) + ',' + (j + c); GRID.has(k) ? GRID.get(k).push(p) : GRID.set(k, [p]); } });
+  const memo = new Map(), crown = (x, z) => { const key = x.toFixed(2) + ',' + z.toFixed(2); let v = memo.get(key); if (v) return v; let s = 0, h = 0, w = 1e-4; for (const p of GRID.get(floor(x / 16) + ',' + floor(z / 16)) || []) { const d = hypot(p[0] - x, p[1] - z) / p[4]; s = max(s, 1 - smooth((d - 0.55) / 1.05)); const e = Math.exp(-1.6 * d * d); h += p[3] * e; w += e; } memo.set(key, v = [s, w > 0.01 ? h / w : side(x, z).r < 0 ? 0.66 : 0.40, wet(x, z), F.shade(x, z)]); return v; };
+  const moss = (x, z) => { const q = crown(x, z); return clamp(1.1 * smooth((wave(x, z, 0.15, 4) - 0.40) * 3.2) * (1 - 0.5 * q[0]) + 0.9 * smooth((5 - q[2]) / 4)); }, litter = (x, z) => clamp(0.45 + 0.6 * crown(x, z)[0] - 0.3 * smooth((3 - crown(x, z)[2]) / 3)), dim = (x, z) => 1 - 0.55 * crown(x, z)[3];
+  const much = (x, z) => { const q = crown(x, z), g = W.gap(x, z); return (0.36 + 0.34 * wave(x, z, 0.21, 12) + 0.62 * q[0]) * (0.20 + 0.80 * smooth((g - 0.2) / 2.0)) * smooth((q[2] - 0.1) / 1.4); }, hueOf = (x, z) => 0.5 + 0.8 * (crown(x, z)[1] - 0.5), S = len * 0.72 + 270, x0 = M0.x - S / 2, z0 = M0.z - S / 2;
+  for (const [step, hole] of [[1.6, (x, z) => side(x, z).d > 46], [5.4, (x, z) => side(x, z).d < 40]]) { const G = { x0, z0, w: Math.ceil(S / 5.4) * 5.4, d: Math.ceil(S / 5.4) * 5.4, step, h: step < 2 ? H : (x, z) => H(x, z) - 0.25, hole }; woodFloor(W, { ...G, litter, moss, light: dim, size: LIFE }); yield; carpet(W, { ...G, size: LIFE, hue: hueOf, much, light: dim }); yield; }
+
+  // ---- the way: flagstones, over the water a bridge of logs
+  const bA = bF - 2.7, bB = bF + 0.3; way(W, b0 - 3, bA, { kind: 'stone', glow: 0.1 }); way(W, bA, bB, { kind: 'boards', glow: 0.1 }); way(W, bB, b1 + 1.2, { kind: 'stone', glow: 0.1 }); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
+  // the brook, and the pool: what stands over them lies in them, and in the pool the white of the fall
+  brook(W, B, { wide: 5, trees: [0xd0701c, 0xd6a02a, 0xa03a18, 0x4a5a26], open: 0.35 }); still(W, { shore, y: pool, at: P0, to: dam, F }); yield;
+
+  // ---- the trees
+  for (const [x, y, z, ry, k, h] of NEAR) { W.add(maple({ ...KINDS[floor(r() * 3)], hue: h }), x, z, { y, ry, s: k, solid: [0.4 * k, 0.4 * k] }); yield; }
+  { const by = new Map(), sort = (l, what, n) => l.forEach((p, i) => { const key = [what, i % n, p[5], what === 'far' ? 0 : floor(L.loc(p[0], p[2]).b / 9)].join(); by.has(key) ? by.get(key).push(p) : by.set(key, [p]); }); sort(MIDDLE, 'middle', 2); sort(FAR, 'far', 3); for (const [key, l] of by) { const [what, i, h] = key.split(','); if (what === 'far') W.many(farMaple(+i, 7, { hue: +h }), l, { shadow: false }); else plant(W, middleMaple({ ...KINDS[3 + +i], hue: +h }), l, { hard: false }); yield; } }
+  { const by = new Map(); SMALL.forEach(p => { const k = p[5]; by.has(k) ? by.get(k).push(p) : by.set(k, [p]); }); for (const [h, l] of by) plant(W, middleMaple({ ...YOUNG, hue: h }), l, { hard: false }); } yield;
+  // (on the ledges of the rock a few that a bird has sown, leaning out)
+  { const l = [], used = []; for (let i = 0; i < 400 && l.length < 11; i++) { const [s, y, d] = F.ledges[floor(r() * F.ledges.length)] || []; if (s === undefined || abs(s - F.at) < 6 || abs(s - F.at) > 52 || used.some(q => hypot(q[0] - s, q[1] - y) < 6.5)) continue; const p = F.spot(s, y, -0.5); used.push([s, y]); l.push([p[0], p[1] - 0.1, p[2], atan2(-F.n[1], F.n[0]) + (r() - 0.5), LIFE * (0.55 + 0.55 * r()), [0.34, 0.60, 0.72, 0.84][floor(r() * 4)]]); }
+    for (const h of [0.34, 0.60, 0.72, 0.84]) { const q = l.filter(p => p[5] === h); if (q.length) plant(W, middleMaple({ ...YOUNG, lean: 0.8, hue: h }), q, { hard: false, shadow: false }); } }
+  { const FERN = [fern({ seed: 1, kind: 'lacy', hue: 0.30 }), fern({ seed: 2, kind: 'sword', hue: 0.16 }), fern({ seed: 3, kind: 'lacy', hue: 0.80 })], A = [], G = [], free = (x, z, d) => put.every(p => hypot(p[0] - x, p[1] - z) > d + min(1, p[2] * 0.1)), set = (l, x, z, k, i) => l.push([x, low(x, z, 0.3) - 0.03, z, r() * TAU, k * LIFE, i]);
+    for (let i = 0; i < 420; i++) { const b = b0 - 5 + r() * (b1 - b0 + 11), q = L.bank(b, (r() < 0.55 ? -1 : 1) * (3.4 + 17 * r() ** 1.3)), k = floor(r() * 3); if (wave(q.x, q.z, 0.27, 17) < 0.46) continue; for (let j = 0, n = 1 + floor(3 * r()); j < n; j++) { const x = q.x + (r() - 0.5) * 3, z = q.z + (r() - 0.5) * 3; if (W.gap(x, z) > 2.7 && wet(x, z) > 0.8 && onWall(x, z) < -1.5 && free(x, z, 0.7)) set(A, x, z, 0.50 + 0.45 * r(), r() < 0.7 ? k : 1); } }
+    for (let i = 0; i < 2400; i++) { const q = L.bank(b0 - 6 + r() * (b1 - b0 + 14), (r() < 0.6 ? -1 : 1) * (7 + 34 * r())), m = wave(q.x, q.z, 0.10, 23); if (m < 0.60 || W.gap(q.x, q.z) < 5 || wet(q.x, q.z) < 1.5 || onWall(q.x, q.z) > -2 && onWall(q.x, q.z) < 9 || !free(q.x, q.z, 0.8) || G.some(p => hypot(p[0] - q.x, p[2] - q.z) < 1.3)) continue; set(G, q.x, q.z, 0.8 + 0.5 * r(), i % 2); } yield;
+    undergrowth(W, FERN, A, { shadow: true }); undergrowth(W, [1, 2].map(seed => sasa({ seed, hue: 0.17 })), G, { shadow: true }); } yield;
+  CED.forEach((l, k) => l.length && conifers(W, sugi({ ...OLD[k], colour: CEDAR }), l)); CFAR.forEach((l, k) => l.length && W.many(farConifer('sugi', k, 23, { colour: CEDAR }), l, { shadow: false })); yield;
+
+  // ---- stones: the dam, along the brook and where it falls, great ones round the pool under the wall
+  { const l = [[], [], [], [], []], lay = (x, z, k, up = 0.1) => { if (W.gap(x, z) > 1.7 + k && put.every(p => hypot(p[0] - x, p[1] - z) > 1.2 + k)) l[k > 0.9 ? floor(r() * 3) : 3 + floor(r() * 2)].push([x, low(x, z, 0.7 * k) + up * k, z, r() * TAU, k]); };
+    for (const [x, z, dx, dz] of B.falls) { let u = -6; while (u < 6) { const k = 0.7 + 1.2 * r() ** 1.6; u += k * 0.8; if (abs(u) > 1.3 || r() < 0.35) { const a = (r() - 0.5) * 1.4; lay(x - dz * u + dx * a, z + dx * u + dz * a, k, 0.38); } u += k * (0.9 + 0.9 * r()); } }
+    for (let i = 0, n = round(B.long * 1.2); i < n; i++) { const [x, z, dx, dz] = B.point(r() * B.long), u = (r() < 0.5 ? -1 : 1) * (2.6 + 3.6 * r()), k = 0.32 + 1.4 * r() ** 2.4; lay(x - dz * u, z + dx * u, k, 0.15); }
+    for (let i = 0; i < 260; i++) { const a = r() * TAU, d = 8 + 9 * r(), x = P0[0] + cos(a) * d, z = P0[1] + sin(a) * d, w = shore(x, z), back = F.behind(x, z); if (w > 3.5 || w < -1.6 || back > 1.5) continue; lay(x, z, (0.5 + 1.0 * r() ** 2) * (1 + 1.1 * smooth((back + 8) / 6)), 0.25); }
+    for (let i = 0; i < 70; i++) { const q = L.bank(b0 - 5 + r() * (b1 - b0 + 12), r() < 0.6 ? -(7 + 20 * r()) : 7 + 7 * r()); if (F.behind(q.x, q.z) < -1) lay(q.x, q.z, 0.35 + 1.1 * r() ** 2); }
+    l.forEach((p, i) => { if (!p.length) return; const m = mesh(once('brook stone shape' + i, () => crackGeo(31 + i * 5, i < 3 ? 18 : 10, 8)), stoneMat(i)), o = new THREE.Group(); m.name = 'stone'; o.add(m); o.name = 'stone'; W.many(o, p); }); } yield;
+
+  // ---- the air, and what answers a tap: more water over the edge, and a handful of leaves off the bough that hangs nearest before us
+  const s0 = MAPLES[0].sun; { const l = []; for (let b = b0; b < b1; b += 3.4) { const q = L.bank(b + r() * 2, -10 + r() * 17); l.push([q.x, q.z, 2.2 + r() * 2.6, 20]); } W.add(shafts(l, { colour: 0xffe0a8, op: 0.15, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); }
+  for (let b = b0 + 2; b < b1; b += 4.6) { const q = L.mid(b); falling(W, q.x, q.z, { wide: 34, high: 13, n: 26, hue: 0.5, size: LIFE, seed: b }); }
+  const drop = flurry(W, { n: 22, wide: 1.5 * LIFE, size: LIFE, seed }), RINGS = [0, 1, 2].map(i => ring(W, ...at(-3 - 3 * i, -7 - 2 * i), { y: pool + 0.02, R: 4.5, colour: 0xdfeaf4, power: 0.35, secs: 1.8, name: 'ring on the pool' }));
+  { const l = [[-9, -17, 4.5, 34], [-3, -13, 3.5, 32], [4, -11, 3.0, 26], [-18, -22, 5.0, 32], [-28, -24, 4.5, 30]].map(([f, q, w, h]) => [...at(f, q), w, h]); W.add(shafts(l, { colour: 0xffe6bc, op: 0.20, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); }
+  corners(b0, b1).forEach((c, i) => { let best = null, d1 = 1e9; for (const p of put) { if (p[3] === undefined) continue; const f = (p[0] - c.x) * S2 + (p[1] - c.z) * S2, d = hypot(p[0] - c.x, p[1] - c.z) + (f < 0 ? 12 : 0); if (d < d1) { d1 = d; best = p; } }
+    const l = best ? hypot(best[0] - c.x, best[1] - c.z) : 1, k = best ? max(0, l - best[4] * 0.75) / l : 0, x = c.x + (best ? (best[0] - c.x) * min(k, 7 / l) : 0), z = c.z + (best ? (best[1] - c.z) * min(k, 7 / l) : 0), y = 5.2 + 1.6 * ((i * 0.618) % 1); W.onTap(c.beat, () => { F.go(); drop(x, y, z, best ? best[3] : 0.5); if (c.beat > bA - 0.4 && c.beat < bB + 1.5) RINGS[i % 3].go(); }); });
+  horizon(W, M0.x, M0.z, 6, b0, b1); yield; return { L, H, F, NEAR, MIDDLE, FAR, SMALL, CED, CFAR };
+}
+// a bridge of logs under the way from beat a to b: two long ones carry it, a thinner one lies along each edge, posts stand in the water
+function* logs(W, a, b, { low = -2.5, seed = 1 } = {}) {
+  const S = sections(a, b), r = rng(seed * 7 + 3), wood = once('bridge logs', () => { const m = barkMat('sugi').clone(); m.name = 'bridge logs'; return m; }), tube = (pts, R, name, wob = 0.05) => { const n = 10, V = [], U = [], C = [], I = []; pts.forEach(([x, y, z], i) => { const p = pts[max(0, i - 1)], q = pts[min(pts.length - 1, i + 1)], l = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) || 1, t = [(q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l], up = abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], s = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]], sl = hypot(...s), u = s.map(v => v / sl), w = [u[1] * t[2] - u[2] * t[1], u[2] * t[0] - u[0] * t[2], u[0] * t[1] - u[1] * t[0]], k = R * (1 + wob * sin(i * 1.7 + R * 40)); for (let j = 0; j <= n; j++) { const e = j / n * TAU, c = cos(e) * k, d = sin(e) * k; V.push(x + u[0] * c + w[0] * d, y + u[1] * c + w[1] * d, z + u[2] * c + w[2] * d); U.push(j / n * 1.2, i * 0.25); const g = 0.62 + 0.3 * r(); C.push(g, g, g); } });
+    const m = n + 1; for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) { const p = i * m + j; I.push(p, p + m, p + 1, p + 1, p + m, p + m + 1); } for (const i of [0, pts.length - 1]) { const c = V.length / 3; V.push(...pts[i]); U.push(0.5, i * 0.25); C.push(1.1, 0.95, 0.78); for (let j = 0; j < n; j++) i ? I.push(c, i * m + j, i * m + j + 1) : I.push(c, j + 1, j); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, wood, 0, 0, 0, true); o.receiveShadow = true; o.name = name; W.add(o); };
+  for (const s of [-1, 1]) { const e = (q, w) => s < 0 ? q.lo + w : q.hi - w, pick = S.filter((_, i) => i % 2 === 0 || i === S.length - 1); tube(pick.map(q => { const [x, z] = toXZ(q.u, e(q, 0.34)); return [x, -0.30, z]; }), 0.30, 'bridge beam'); tube(pick.map(q => { const [x, z] = toXZ(q.u, e(q, 0.16)); return [x, 0.15, z]; }), 0.15, 'bridge edge');
+    for (let i = 3; i < S.length - 2; i += 7) { const [x, z] = toXZ(S[i].u, e(S[i], 0.30)); tube([low, low / 2, -0.12].map(y => [x, y, z]), 0.24, 'bridge post', 0.02); } }
+  for (let i = 1; i < S.length; i += 4) { const [x, z] = toXZ(S[i].u, S[i].lo - 0.12), [u, v] = toXZ(S[i].u, S[i].hi + 0.12); tube([[x, -0.16, z], [(x + u) / 2, -0.16, (z + v) / 2], [u, -0.16, v]], 0.13, 'bridge bearer', 0.02); } yield;
+}
+// the pool: a level sheet as far as its shore goes. What stands round it lies in it, the fall as a long white streak
+function still(W, { shore, y, at: [x0, z0], to, F }) {
+  const n = 44, step = 1.0, V = [], I = [], id = new Map(), v = (i, j) => { const k = i * 200 + j; if (!id.has(k)) { id.set(k, V.length / 3); V.push(x0 + i * step, y, z0 + j * step); } return id.get(k); }, end = [to[0], to[1]], a = [x0 - end[0], z0 - end[1]], l = hypot(...a);
+  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = x0 + (i + 0.5) * step, z = z0 + (j + 0.5) * step; if (shore(x, z) > 2.6 || ((x - end[0]) * a[0] + (z - end[1]) * a[1]) / l < -0.4) continue; I.push(v(i, j), v(i, j + 1), v(i + 1, j), v(i + 1, j), v(i, j + 1), v(i + 1, j + 1)); }
+  const L = { long: 1, falls: [], cuts: [], yAt: () => y, point: () => [x0, z0, 1, 0] }, o = brook(W, L, { wide: 2, trees: [0x7a2c14, 0xb8601a, 0x3a3230, 0x2c3a2c], open: 0.30, deep: 0x131f1c, name: 'pool' }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); g.computeBoundingSphere(); o.geometry = g; const m = o.material; Object.assign(m.uniforms, { pfA: { value: new THREE.Vector4(F.foot.x, F.foot.z, F.n[0], F.n[1]) }, pfH: { value: F.high } });
+  // the wall behind it is a dark mirror picture, and in it the fall hangs head down, broken by the waves; red shrubs glow along its foot. Where it strikes the water is white and runs out in arcs
+  const KEY = 'gl_FragColor', i0 = m.fragmentShader.lastIndexOf(KEY); m.fragmentShader = (m.fragmentShader.slice(0, i0) + `{ vec2 d0 = pfA.xy - vW.xz; float dn = dot(r.xz, -pfA.zw), away = dot(d0, -pfA.zw), T0 = away / max(dn, 0.02), near0 = exp(-length(d0) / 7.0); vec2 wob = vec2(texture2D(skN, vW.xz * 0.060 + vec2(skT * 0.021, -skT * 0.030)).r, texture2D(skN, vW.xz * 0.27 + vec2(-skT * 0.050, skT * 0.036)).b) - 0.5;
+      if (dn > 0.02) { vec2 h = r.xz * T0 - d0; float hs = dot(h, vec2(pfA.w, -pfA.z)) + wob.x * 4.5 + wob.y * (2.6 + 3.0 * near0), hy = r.y * T0 * (1.0 + 0.5 * wob.y); float on = 1.0 - smoothstep(pfH * 0.9, pfH * 1.05, hy);
+      vec3 rock = mix(vec3(0.020, 0.030, 0.030), vec3(0.110, 0.115, 0.125), smoothstep(0.25, 0.75, texture2D(skN, vec2(hs * 0.031, hy * 0.044)).a + 0.25 * wob.y)); float shrub = smoothstep(0.40, 0.62, texture2D(skN, vec2(hs * 0.047 + 0.3, 0.2)).b + 0.35 * wob.x) * smoothstep(9.0, 2.0, hy); rock = mix(rock, vec3(0.36, 0.055, 0.020), shrub * 0.8);
+      float w0 = mix(3.6, 1.2, smoothstep(0.0, pfH * 0.6, hy)), white = smoothstep(w0 + 1.4, w0 - 1.6, abs(hs)) * (0.55 + 0.9 * texture2D(skN, vec2(hs * 0.13, vW.x * 0.09 + vW.z * 0.09 + skT * 0.06)).b) * smoothstep(0.0, 0.22, 0.30 + wob.y + 0.6 * near0); c = mix(c, mix(rock, vec3(0.66, 0.76, 0.88), clamp(white, 0.0, 1.0) * 0.86), on * smoothstep(0.02, 0.10, dn)); }
+      float ln = length(d0), arc = texture2D(skN, vec2(atan(d0.y, d0.x) * 1.3, ln * 0.16 - skT * 0.11)).b * 0.6 + texture2D(skN, vW.xz * 0.31 + skT * 0.05).r * 0.5, foam = smoothstep(0.62, 0.86, arc + 0.85 * exp(-ln / 3.0) - 0.022 * ln); c = mix(c, vec3(0.80, 0.88, 0.96), foam * (0.85 * exp(-ln / 5.5) + 0.05)); }
+    ` + m.fragmentShader.slice(i0)).replace('void main() {', 'uniform vec4 pfA; uniform float pfH;\nvoid main() {'); return o;
+}
