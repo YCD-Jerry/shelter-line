@@ -256,13 +256,14 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
-| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩 |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩。`until: 拍`：下一个地方已经盖过来了，这里的云海从那一拍起收掉，不然云头会从下一处的地面里冒出来 |
 | `crest.js` `crest` | `crest('dusk')` 或 `crest('noon')`，给出 `{ heath, lay, grown, surge }` | **坑沿第 2、3 章是同一个地方，别再各做各的。** 三步：`const R = yield* rim(W, b0, b1, { tree, autumn: true, heath, lay })`（草地的颜色和一块块石板路），`yield* grown(W, b0, b1, R, { cairns: [[拍, 边, 大小], …], rocks: [[拍, 边, 转, seed, { long, high, deep }], …] })`（草、石堆、裂开的大石），`surge(W, R, { … })`（云从对面山沿翻过来往下流）。换个钟点就在 `HOURS` 里加一行颜色，形状不动 |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` `fallKeys` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅画，和全片开头是同一片云海、同一个圆湖（带半岛）：云海上方、两层云之间（头顶的云被带出一个尖）、从天上看湖，它落在湖边的镇上，最后全白。都是立体的，搭在这个地方上空 6000 米，镜头自己过去、自己回来（`camera.js` 的 `TAKES`）。写 `yield* fall(W, {…})`，光写在这个地方的 `keys` 里：`...fallKeys(from, pierce, lake, 结束)`。这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
 | `lights.js` 的 `film` | 见下面“天、云、水” | 这一刻的天、云、太阳 |
-| `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
+| `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1）、`moor: true` | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密；`moor` 是坑底一条弯弯的河和八个小水潭，岸边有莎草和芒草，像真的高山湿原（第 2 章 230–262 拍） |
+| `marsh.js` `marsh` | `const M = marsh({ x0, z0, size, river: [[x, z, 半宽], …], pools: [[x, z, 半径, 转], …], also: 已经有的水, seed })` | 草地里的水：岸线有小湾、草舌头、小岛，不是药片一样的圆。四步：地面高度加上 `M.bed(M.d(x, z))`（是负数：地面在水边低一手掌，岸线由水自己画，不由地面的网格切），水写 `water(…, { shore: { ...M.shore, bank: 1, colour: 岸上草的颜色, pads: 1 } })`，草和花躲开 `M.d(x, z) < 1`，岸边长草 `M.sedge(W, { h, keep, y, autumn })`；`M.spots(几处)` 给出岸边能摆石头、芒草的地方 |
 | `shintai.js` `shintai` | `hour: 'summer' \| 'autumn' \| 'rain'`，`light: true`（水里的倒影用） | 御神体，照电影：断成高低两截的巨石、贴着右端垂到地面的树干、右边几乎垂到草上的树冠。高 20 米、宽 32 米，正面朝着来的人；要看全它，镜头离开至少 45 米 |
 | `models/carve.js` `carve` | 一个“离石头多远”的函数 | 任何形状的石头：几块相加相减就有台阶、裂口、洞，棱是硬的。`plane / body / without / facets` 是零件 |
 | `models/crown.js` `crown` `thrift` | 一串 `[x, y, z, 半径]` 的叶团，`leaf` 叶子大小 | 成团的树叶，给树冠、灌木、垂在墙上的绿用；`thrift()` 让影子只画大块，不碎 |
@@ -312,7 +313,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - **夜里只有月亮这一个光**（样子看第 1 章 14 到 42 拍，照抄 `ch1/level/places.js` 的 `MOONRISE`）：月亮放在一座大云后面，`film` 里写 `behind: 1`、`disc: 0.8`、`sunX sunZ sunE` 对着云的肩膀，云边和旁边的小云会自己亮，光晕收得很紧，不会糊成一片灰。`sun` 也放在同一个方位，`line: 0.1`（不然线的顶面会被照白）。地面写在后一个括号里：`glade: 0.85`，朝月亮的草和土发亮，两边暗下去。前后两段的 `film` 要写同一组方位（`SAME`），换景时月亮和云才不会滑动。
-- **正对着落日**（样子看第 2 章 98 拍和 212 拍）：`light.valley`，太阳落在一朵大云的缺口里。`behind: 1` 对太阳也管用：日轮在云后面，云边烧亮。镜头朝 30 到 50 度看，天边放在画面中间或更低。`deck: 0.5` 是满天碎云从下面烧亮。对着太阳时 `sun.line` 写 0.5 到 1.2，不然线的顶面会被照白。`flare` 会画在山的前面，有山挡住太阳的地方写 0。
+- **正对着落日**（样子看第 2 章 98 拍和 212 拍）：`light.valley`，太阳落在一朵大云的缺口里。`behind: 1` 对太阳也管用：日轮在云后面，云边烧亮。镜头朝 30 到 50 度看，天边放在画面中间或更低。`deck: 0.5` 是满天碎云从下面烧亮。对着太阳时 `sun.line` 写 0.5 到 1.2，不然线的顶面会被照白。`flare` 会画在山和墙的前面，太阳被挡住的地方写 0；走着走着太阳才出来的，用 keys 在那一拍让它亮起来（第 2 章红叶谷 151 拍）。换景时太阳换到另一边，会自己在原处淡掉、到新的地方再亮，不用管。
 - 太阳沉进树梢，光一道道散开，再穿过门铺到路上：抄 `ch2/level/gate.js`（`LOWSUN`、`pane`），地上一条条的光在 `ch2/level/forecourt.js` 的 `paint`。
 - 雨后的石板地（浅色的路、两边的青苔、映着天和树的水洼）：抄 `ch2/level/forecourt.js`。水洼里的树林、石阶和门是算出来的，不重画一遍场景，手机也用得起。
 - **彗星和它的碎片都画在天空里**，云、山、树、房子自然挡得住。不要拿网格或光点挂在镜头前几百米的地方：山比它远，就挡不住。碎片跟着红色那块一起走：`SKY.train.value.set(裂开后过了几拍, 1)`（样子看 `ch3/level/shards.js`，每一块多大、落后多少、多久灭在 `skies.js` 的 `skBits`）；要先用 `falling()` 说清红色那块去哪。
@@ -323,9 +324,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
-- `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`rain`（0 到 1）雨点打在水上，一圈圈荡开（天上的雨另外写 `rain(W)`）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
+- `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`rain`（0 到 1）雨点打在水上，一圈圈荡开（天上的雨另外写 `rain(W)`）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里；彗星的两个头各自在水上拖一条碎光，一白一红，一直到对岸，不用写）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
 - 林子里的黑水（天只从一个口子照进来，树影比树更深）和「点一下荡开一圈、水上的叶子跟着起伏」，写法在 `ch2/level/climb.js` 的 `blackWater`、`afloat`、`RIPPLE`，样子看第 2 首 196–211 拍。
-- 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。
+- 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。换景的那一刻，倒影自己归镜头正前面的那一处，而且是完整的，不用提前写；从一片湖换到另一片湖，那一行写 `early: 1, inward: true`，新的岸在第一拍上就是全的。
 - 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
 - 天上有彗星时，每一片湖自己就会映出那道光：平静处是清楚的倒影，起风处散成碎光，不用写。别的光（坠落的碎块、一排灯）要自己报：`const line = lightLine()`，`water({ line })`，每拍写 `line.a`（亮的一头）、`line.b`、`line.c`（颜色乘亮度，黑色是关）、`line.wide.value`。夜里从高处看湖用 `clear: 0.55, deep: 0x0e2c48`，水深一些，光才亮。
 - 湖上荡开一圈水波：`const ring = { value: new THREE.Vector4(x, z, 0, 0) }`，`water({ ring })`（`vale` 的写进 `wat`），每拍写 `ring.value.z`（最前面一圈走了几米）和 `ring.value.w`（多陡，0.2 看得很清楚，0 是没有）。它自己不发光，只是把水里的倒影推斜，样子看第 1 章 192 拍；不要在水面上叠发光的圆环。
@@ -336,6 +337,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 |---|---|
 | 云海 | `cloudSea({ high: 30 })`，`high` 云头多高（米）。没有边，跟着镜头走，**所以一定要写 `W.each(b => { sea.visible = … })`，只在自己那一段出现**，不然会盖住别的场景 |
 | 从下面看的云底 | `cloudSea({ under: true, … })`，放在云海下面约 58 米；镜头到了云下面才显示 |
+| 从很高的地方看出去的云海 | 加 `aloft: 1`：一直到天边都站着大云头，不会变成一块灰毯子；头顶很远的那层云底也写它，云底就是一道一道往远处去的长褶（`aloft: { x, z }` 定褶往哪个方向去） |
+| 云海里竖起来的几座大云 | `towers([{ x, z, y: 脚的高度, tall: 高几米, kind: 0 到 4, flip }, …], { eye: [大概从哪里看], roof: 上面那层云多高 })`：几公里外，各站各的位置，镜头往下掉时它们会错开。样子：第 1 章 -31 到 -17 拍 |
 | 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
 | 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
 | 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |
@@ -417,12 +420,18 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 路分两层：`road` 是一条有弯度、边缘圆滑的真路（石板、土、岩、木板），`track` 是正好压在路线下的窄亮条，拐角有标记。街上（`city`、`asphalt`）没有 road，东京是黄色盲道加拐角的圆点砖。`half` 现在是亮条的半宽，不用再写；`tint` 是路的颜色，`line` 是亮条的颜色。摆东西照旧用 `W.gap`，它已经把整条路让出来（`engine/road.js`）。
 - 夜里的光（festival、hush、cityNight）带 `moon`：树和草变成暗蓝绿。细东西边上的白线去掉了。杉树有树冠了。
 
-## 糸守的房子（places/homes.js、spire.js、rubble.js；`town()` 里已经用上）
+## 糸守的房子和院子（places/homes.js、dooryard.js、spire.js、rubble.js；`town()` 里已经用上）
 
-- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处约 2500 个三角形，`plain: true` 给远处。
+- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处 2300 到 5200 个三角形，影子由一个看不见的简单外壳来投（一两百个）；`plain: true` 给离镜头 30 米以外的，两三百个。瓦的起伏是一张法线贴图（`relief`），不要改回写在顶点里：远处每片瓦会变成一个闪的亮点。
 - `clockTower()`：褐色木板墙、菱形铜瓦、钟形绿顶的钟楼，约 3700 个三角形。`town(..., { spire: 拍 })` 决定它立在第几拍旁边（湖边那一侧），默认在湖打开之前；`spire: false` 不要。`T.spire` 是它本身。
 - 参考图 `itomori` 的角度：镜头放在 `T.spire` 的 +x 15.6、+y 34、-z 28.6，看向它的 +x 6、+y 17、+z 26，视角 38 度（方向是世界坐标）。
 - `rubble(W, at, b0, b1, { h, skip, keep })`：乱石墙，每块石头都不一样，约二十个三角形一块。
+- `footing({ w, d, h, seed, night })`：山坡上的房子脚下的石头基座，三面有石头。
+- 院子（`dooryard.js`，东西的模型在 `models/farmyard.js`）。每一样都先问 `W.fits`、`W.taken`，放不下就不放；用自己的随机数，不动别处的布局：
+  - `yield* doors(W, homes, { room, seed, not })`：门前的石板、箱子、水槽、花盆。`homes` 是 `[{ o, x, z, y, ry }]`。
+  - `yield* lots(W, spots, { room, H, seed, day, reach, not, what })`：菜地、晒稻架、收割完的稻田、小货车、柿子树、木棚、晾衣杆，`day` 才有衣服晾着。
+  - `stairs(W, homes, foot)`：从巷子沿石墙上到门口的一道石阶。 `panes(W, homes, { k, on })`：窗里的光落在地上，返回的灯可以 `.out(秒)`。
+  - 摆好以后用 `mown(草和花的网格, 位置清单)` 把压在院子下面的草去掉。
 
 ## 路上的人（places/folk.js，代替 people.js）
 
