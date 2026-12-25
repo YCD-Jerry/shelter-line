@@ -105,11 +105,9 @@ function cairnOf(k, r) { const out = []; let h = 0, ox = 0, oz = 0; for (let j =
     while (a < end - 0.4 * s0 / R) { const s = s0 * (0.58 + 0.78 * r() ** 1.2), w = 1.62 * s / R, q = R * (0.88 + 0.26 * r()); out.push([Math.floor(r() * 5), ox + Math.cos(a + w / 2) * q, h + 0.30 * s + 0.26 * s0 * (r() - 0.4), oz + Math.sin(a + w / 2) * q, -(a + w / 2) + Math.PI / 2 + 1.3 * (r() - 0.5), s]); a += w; }
     h += 0.70 * s0; ox += 0.09 * k * (r() - 0.5); oz += 0.09 * k * (r() - 0.5); }
   out.push([2, ox, h + 0.02 * k, oz, r() * TAU, 0.21 * k], [5, ox + 0.02 * k, h + 0.21 * k, oz, r() * TAU, 0.19 * k]); return out; }
-// The grass. A tuft is one upright picture whose lower edge is level: on a slope that edge would hang in the air on the side where the ground goes down, so here it lies
-// along the slope (what the tuft's own matrix says of it)
-const rooted = (m, own) => { if (m.userData.rooted) return; m.userData.rooted = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = function () { return key.call(this) + ' rooted' + own; };
-  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = s.vertexShader.replace('vec3 mpS = vec3(mpF.z, 0.0, -mpF.x)', 'vec2 crS = vec2(mpF.z, -mpF.x); vec3 mpS = vec3(crS.x, clamp(mpM[0].y * dot(mpM[0].xz, crS) + mpM[2].y * dot(mpM[2].xz, crS), -0.85, 0.85), crS.y)');
-    if (own < 1) s.fragmentShader = s.fragmentShader.replace('(mix(vMp.y, 0.52, 0.7 * mpDown) - 0.5) * 0.46', '(mix(vMp.y, 0.52, 0.7 * mpDown) - 0.5) * ' + (0.46 * own).toFixed(3)); }; };
+// The grass: how far its colours lie apart from the foot of a blade to its tip, as a share of what they do elsewhere
+const evened = (m, own) => { if (m.userData.evened || own >= 1) return; m.userData.evened = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey, spread = '(mix(vMp.y, 0.52, 0.7 * mpDown) - 0.5) * '; m.customProgramCacheKey = function () { return key.call(this) + ' evened' + own; };
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace(spread + '0.46', spread + (0.46 * own).toFixed(3)); }; };
 function* grown(W, b0, b1, R, K, { cairns = [], rocks = [] } = {}) {
   const { L, H } = R, A = L.mid(b0), Z = L.mid(b1), x0 = Math.min(A.x, Z.x) - 14, z0 = Math.min(A.z, Z.z) - 14, w = Math.abs(Z.x - A.x) + 28, d = Math.abs(Z.z - A.z) + 28;
   const marks = (CHART.crowns || []).filter(c => c.beat > b0 && c.beat < b1).map(c => { const q = W.side(c.beat, ...(c.mark || [4.5, 3.2])); return [q.x, q.z, 2]; }), off = (x, z) => marks.every(([a, b, R]) => Math.hypot(a - x, b - z) > R);
@@ -123,7 +121,7 @@ function* grown(W, b0, b1, R, K, { cairns = [], rocks = [] } = {}) {
   // (a phone draws the turf only near the path: further off the ground's own paint is grass enough)
   const near = LOOKCFG.phone || LOOKCFG.low ? 4.6 : 99, [green, bright, silk, own] = K.tuft, heath = heathOf(K.heath), tint = (x, z, c) => { heath(x, z, c); c.g *= green; return c; };
   for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: near < 9 ? 33 : 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: tint, h: (x, z) => H(x, z) - 0.07, bright, silk, flowers: null, name: 'grass on the crest',
-    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? (g < near ? 1 : 0) : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material, own); yield;
+    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? (g < near ? 1 : 0) : n > 0.62 && g > 4.4 ? 3 : 2; } })) evened(m.material, own); yield;
 }
 
 // ---------------------------------------------------------------- the clouds that come over the edge
