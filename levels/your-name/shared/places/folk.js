@@ -313,10 +313,10 @@ export function acts(W, o, list) {
   });
   return o;
 }
-// somebody by himself who goes a way of his own: way(beat) -> [x, z, turn, how far he has come (as far as the line would say: in its own metres), way of moving]. His feet keep to the ground he covers.
+// somebody by himself who goes a way of his own: way(beat) -> [x, z, turn, how far he has come (as far as the line would say: in its own metres), way of moving (one of `names`)]. His feet keep to the ground he covers.
 // What comes back says where the ball is that he has in his hands or waits for (passing in folkrig.js): at(beat) -> [x, y, z]
-export function goes(W, o, way) {
-  const R = figure(o.userData.does.who).R, M = []; o.traverse(m => { if (m.userData.one) M.push(m); }); const h = max(0.05, M[0].geometry.attributes.iH.array[3]); for (const m of M) m.geometry.attributes.iH.array[3] = h;
+export function goes(W, o, way, names) {
+  const R = figure(o.userData.does.who).R, M = []; for (const n of names) R.move(n); o.traverse(m => { if (m.userData.one) M.push(m); }); const h = max(0.05, M[0].geometry.attributes.iH.array[3]); for (const m of M) { m.geometry.attributes.iH.array[3] = h; m.geometry.attributes.iK.array[3] = 0; }
   const round_ = (far, m) => far / (m.far * o.scale.x); W.before(() => { const [x, z, ry, far, name] = way(W.st.beat), m = R.move(name), q = round_(far, m), p = 4 + q - floor(q); o.position.x = x; o.position.z = z; o.rotation.y = ry; for (const g of M) { const a = g.geometry.attributes.iM, e = a.array; e[0] = m.row; e[1] = m.n; e[2] = (3.1 * h - p) / (97 * h); a.needsUpdate = true; } });
   return (b) => { const [x, z, ry, far, name] = way(b), [u, v, w] = R.ball(name, round_(far, R.move(name))).map(k => k * o.scale.x); return [x + u * cos(ry) + w * sin(ry), o.position.y + v, z + w * cos(ry) - u * sin(ry)]; };
 }

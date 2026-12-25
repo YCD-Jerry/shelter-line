@@ -224,12 +224,13 @@ export function laden(name, what) {
 }
 
 // Some run side by side, a few metres apart, and throw each other a ball (goes() in folk.js moves them).  passing('L', i)  ->  how the one runs whose friend is on his left, at step i of a catch and a throw:
-//   0 his hands are up before him and wait for it    CAUGHT it is between them, before his chest    THROWN his arms are stretched out after it
+//   0 his hands are up before him and wait for it    3 it is between them, before his chest    6 his arms are stretched out after it    (grasped(g) says which step)
 // The legs are the same in all of them: he may go from any step to any other at every moment of his stride.  rig(size).ball(name, t): where its middle is then (or would be), t in rounds
-export const BALL = 0.15, CAUGHT = 3, THROWN = 6;
+export const BALL = 0.15;
 const GRASP = [-1, -0.6, -0.25, 0, 0.35, 0.7, 1], from3 = (g, wait, held_, gone) => g < 0 ? mix3(held_, wait, -g) : mix3(held_, gone, g), ballOf = (f, g) => add(f.P[2], rot(f.G[2], from3(g, [0, 0.115, 0.385], [0, 0.010, 0.262], [0, 0.120, 0.600])));
 const grasp = (e, g) => { const o = unit(from3(g, [0.74, -0.10, -0.66], [0.84, -0.16, -0.52], [0.66, -0.16, -0.74])), r = BALL * from3(g, [1.22, 0, 0], [1, 0, 0], [0.86, 0, 0])[0]; return { path: (t, f) => add(ballOf(f, g), rot(f.G[2], [o[0] * e * r, o[1] * r, o[2] * r])), tip: [0.46, -0.020, 0], el: from3(g, [0.80, -0.80, -0.25], [0.95, -0.72, -0.35], [0.60, -0.95, -0.10]), f: from3(g, [-0.05, 0.96, 0.28], [-0.06, 0.86, 0.52], [-0.04, 0.52, 0.86]), n: o.map(v => -v), grip: from3(g, [12, 18, 4], [20, 26, 4], [8, 12, 0]) }; };
-export function passing(side, i) { const name = `pass ${side} ${i}`, e = side === 'L' ? 1 : -1, g = GRASP[i]; MOVES[name] ||= { of: [['run', 1]], pitch: [8, 8, 12, -4], air: 1, turn: [e * 30, e * 54], L: grasp(1, g), R: grasp(-1, g), ball: g }; return name; }
+export const grasped = (g) => GRASP.reduce((b, v, i) => (Math.abs(v - g) < Math.abs(GRASP[b] - g) ? i : b), 0);            // which step is nearest to g: -1 waits, 0 has it, 1 has thrown it
+export function passing(side, i) { const name = `pass ${side} ${i}`, e = side === 'L' ? 1 : -1, g = GRASP[i]; MOVES[name] ||= { of: [['sprint', 1]], pitch: [13, 14, 17, 0], air: 1, turn: [e * (32 + 10 * max(0, g)), e * (56 + 6 * max(0, g))], L: grasp(1, g), R: grasp(-1, g), ball: g }; return name; }
 
 // One carries another on his back.  onBack(a, b, { still, left, asleep, robe, u })  ->  [what a does, what b does], for sizes a and b; both stand at the same place, and where b sits is taken
 // from a's own steps (sits, astride).
