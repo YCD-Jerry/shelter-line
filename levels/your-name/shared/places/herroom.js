@@ -1,6 +1,6 @@
 // Her room, upstairs in the old house, early in the morning: twelve and a half mats, a wide paper window that is nothing but light, and next to it the glass one
-// over her desk, by which the sun comes in low and lies across the mats. Built fifteen times life size: the line is a thread on the mats, she and her sister are
-// as tall as houses. One comes along the dark passage, the door slides aside, and there she sits on her bed.
+// over her desk, by which the sun comes in low and lies across the mats. Built fifteen times life size: the line is a thread on the mats. One comes along the dark
+// passage, the door slides aside, and there is the bed she has just left: the cover thrown back, the telephone in front of it still ringing.
 //
 //   const H = yield* herroom(W, { x, z, ry, seen: [b0, b1] });      with the light `hers(ry)`:  keys: [[b0, ...hers(ry)]]
 //     x, z      the middle of the doorway, on its sill; ry: the way one looks in
@@ -10,10 +10,12 @@
 //     bed       where her bed lies [x, z] in the room's decimetres, or null
 //   Everything in here is measured in DECIMETRES from the middle of the doorway: x to the right, y up, -z into the room (54 deep), +z the passage.
 //   H.at(x, z)  that spot in the world      H.room, H.hall   the two lights (places/indoor.js): H.room.lit(material), H.room.mesh(kit.geo(0))
-//   H.put(o, x, y, z, ry)   sets a thing down      H.slide(t)   the door, 0 shut .. 1 open      H.ring()   the telephone by her pillow      H.pull()   the cord of the lamp swings
+//   H.put(o, x, y, z, ry)   sets a thing down      H.slide(t)   the door, 0 shut .. 1 open      H.ring()   her telephone on the mat, in front of the bed      H.pull()   the cord of the lamp swings
 import * as THREE from 'three';
-import { Kit, box, rbox, rboxLite, lathe, tube, held, once, tween, ease, rng, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT } from 'models/core.js';
-import { Hers, DESK, SHELF, CLOUDS, MONTH, CHART, ALARM, CLOTH1, CLOTH2, bear, chest, cushion, lowTable, herDesk, onDesk, pillow, spindleChair, telephone, cover, futon, uniform, violet, whiteShelf, COVER } from 'models/herthings.js';
+import { Kit, box, rbox, rboxLite, lathe, tube, rod, held, once, tween, ease, rng, glowTex, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT } from 'models/core.js';
+import { Hers, sheet, FAN, fanFoot, fanHead, fanBlades, fanCage, cageMat, DESK, SHELF, CLOUDS, MONTH, CHART, ALARM, CLOTH1, CLOTH2, bear, chest, cushion, lowTable, herDesk, onDesk, pillow, spindleChair, telephone, cover, futon, uniform, violet, whiteShelf, COVER } from 'models/herthings.js';
+import { Pics } from 'models/study.js';
+import { bag } from 'models/school.js';
 import { groundMat } from '../engine/ground.js';
 import { LOOK } from '../engine/look.js';
 import { indoor } from './indoor.js';
@@ -59,16 +61,16 @@ const paper = (key, { w, h, bar = 0.13, k = 1.5, leaves = 0, two = 0, wood = '',
     float pBar(float a, float every, float w, float px) { float f = abs(fract(a / every + 0.5) - 0.5) * every; return (1.0 - smoothstep(w * 0.5 - px * 0.5, w * 0.5 + px * 0.5, f)) * min(1.0, w / max(px, 1e-4) * 1.4); }`).replace('#include <color_fragment>', `{ vec2 q = vPp, px = fwidth(vPp) + 1e-4; float up = vSp.y, low = 1.0 - smoothstep(0.0, 0.62, up); vec3 lit = mix(vec3(1.0, 0.985, 0.97), vec3(0.93, 0.93, 1.0), 0.75 * low); lit = mix(lit, vec3(1.0, 0.955, 0.93), 0.6 * smoothstep(0.62, 1.0, up)); float fib = pN(q * vec2(3.0, 5.0)) * 0.5 + pN(q * vec2(11.0, 2.0)) * 0.5; lit *= 0.985 + 0.03 * fib;
       ${leaves ? `{ vec2 g = q + vec2(0.20, 0.08) * sin(uPt * 0.7 + q.y * 0.5) + vec2(0.07, 0.05) * sin(uPt * 1.9 + q.x); float s1 = pN(vec2(dot(g, vec2(0.80, 0.60)) * 0.34, dot(g, vec2(-0.60, 0.80)) * 0.95 + 20.0)), s2 = pN(vec2(dot(g, vec2(-0.72, 0.69)) * 0.30 + 40.0, dot(g, vec2(0.69, 0.72)) * 0.9)); float sh = smoothstep(0.50, 0.74, s1 * 0.62 + s2 * 0.5) * (1.0 - smoothstep(0.25, 0.80, up)); lit = mix(lit, vec3(0.70, 0.90, 0.85), ${leaves.toFixed(2)} * sh); }` : ''}
       float b = max(pBar(q.x, ${w.toFixed(4)}, ${bar.toFixed(3)}, px.x), ${two ? `max(pBar(q.y - ${two.toFixed(3)}, ${h.toFixed(4)}, ${(bar * 0.86).toFixed(3)}, px.y), pBar(q.y + ${two.toFixed(3)}, ${h.toFixed(4)}, ${(bar * 0.86).toFixed(3)}, px.y))` : `pBar(q.y, ${h.toFixed(4)}, ${(bar * 0.86).toFixed(3)}, px.y)`});
-      vec3 wood = ${wood || 'mix(mix(vec3(0.60, 0.56, 0.80), vec3(0.80, 0.62, 0.78), smoothstep(0.05, 0.55, up)), vec3(0.93, 0.66, 0.66), smoothstep(0.55, 1.0, up))'}; float glare = 0.75 * exp(-2.6 * dot((vSp - vec2(0.62, 0.66)) * vec2(1.0, 0.8), (vSp - vec2(0.62, 0.66)) * vec2(1.0, 0.8)) * 3.0); vec3 col = lit * uPk * (0.86 + 0.34 * glare); col = mix(col, wood * (0.80 + 0.42 * glare), b * (0.92 - 0.42 * glare)); diffuseColor.rgb = col; }`); }; return m; };
+      vec3 wood = ${wood || 'mix(mix(vec3(0.50, 0.46, 0.76), vec3(0.76, 0.54, 0.74), smoothstep(0.05, 0.55, up)), vec3(0.92, 0.56, 0.54), smoothstep(0.55, 1.0, up))'}; float glare = 0.75 * exp(-2.6 * dot((vSp - vec2(0.62, 0.66)) * vec2(1.0, 0.8), (vSp - vec2(0.62, 0.66)) * vec2(1.0, 0.8)) * 3.0); vec3 col = lit * uPk * (0.86 + 0.34 * glare); col = mix(col, wood * (0.80 + 0.42 * glare), b * (0.98 - 0.28 * glare)); diffuseColor.rgb = col; }`); }; return m; };
 // panes of it: [x0, x1, y0, y1, z], the bars counted from (ox, oy); one mesh. span: what counts as its whole width and height (0..1 for the glare)
 const sheets = (list, span) => { const P = [], U = [], S = [], N = [], I = []; for (const [x0, x1, y0, y1, z = 0, ox = x0, oy = y0] of list) { const b = P.length / 3; for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) { P.push(x, y, z); U.push(x - ox, y - oy); S.push((x - span[0]) / (span[1] - span[0]), (y - span[2]) / (span[3] - span[2])); N.push(0, 0, 1); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aSpan', new THREE.Float32BufferAttribute(S, 2)); g.setIndex(I); g.computeBoundingSphere(); return g; };
 
 // ---------------------------------------------------------------- the room
-const LILAC = 0x86809a, LILAC_D = 0x5d576e, WAINSCOT = 0x5a4550, CREAM = 0xeae3e2, TIMBER = 0x6a4a3a, TIMBER_D = 0x4c342a, CEIL = 0x86684f;
+const LILAC = 0x86809a, LILAC_D = 0x5d576e, WAINSCOT = 0x6a5064, CREAM = 0xeae3e2, TIMBER = 0x6a4a3a, TIMBER_D = 0x4c342a, CEIL = 0x86684f;
 // boards with a fine straight grain: what f adds to the kit has it n times as close
 const fine = (k, n, f) => { const a = k.G.length; f(); for (let i = a; i < k.G.length; i += 4) for (let j = 0; j < 3; j++) k.G[i + j] *= n; };
 const dark = (c, k) => new THREE.Color(c).multiplyScalar(k).getHex();
-export function* herroom(W, { x = 0, z = 0, ry = 0, k = 15, seed = 1, shut = 1, lit = 99, bed = BED, seen = [-1e6, 1e6], people = true } = {}) {
+export function* herroom(W, { x = 0, z = 0, ry = 0, k = 15, seed = 1, shut = 1, lit = 99, bed = BED, seen = [-1e6, 1e6] } = {}) {
   const s = k / 10, R = new THREE.Group(), S = Math.sin(ry), C = Math.cos(ry), at = (X, Z) => ({ x: x + (-C * X - S * Z) * s, z: z + (S * X - C * Z) * s }); R.name = 'her room'; R.scale.setScalar(s); R.userData.big = true; W.add(R, x, z, { ry: ry + PI });
   // two lights: in the room its windows, in the passage the doorway itself, as wide as it stands open. (indoor.js counts to our left: u = -x, and its s goes into the room)
   const rows = 4, cols = 8, gw = (GLASS.x1 - GLASS.x0 - 1.2) / cols, gh = (GLASS.y1 - GLASS.y0 - 0.9) / rows, pane = (i, j) => { const a = GLASS.x0 + 0.5 + i * gw + (i > 3 ? 0.2 : 0), b = GLASS.y0 + 0.45 + j * gh; return [a + 0.08, a + gw - 0.08, b + 0.07, b + gh - 0.07]; };
@@ -88,7 +90,7 @@ export function* herroom(W, { x = 0, z = 0, ry = 0, k = 15, seed = 1, shut = 1, 
   // (the light in the air: two bands by the left half; two by the right, as deep as there are panes for it)
   W.before(() => { for (let i = 0; i < 4; i++) { const a = pane(i * 2, 0), b = pane(i * 2 + 1, rows - 1), on = i < 2 ? rows : Math.max(0, Math.min(rows, (st.n - (3 - i) * 2) / half)); const c = (a[0] + b[1]) / 2 - 0.3 * Math.sin(i * 4), w = [1.15, 0.8, 1.3, 0.95][i]; L.U.inBp.value[i].set(-(c + w) * s, -(c - w) * s, (b[3] - (b[3] - a[2]) * on / rows) * s, b[3] * s); } });
   const g = L.glass(paneGeo(pane, rows, cols)); put(g, 0, 0, END + 0.7, 0); L.dust(W, { box: [-R0 * s, -L0 * s, 0.3 * s, 22 * s, 6 * s, -END * s], n: 620, size: 0.075, op: 0.75, seed }); yield;
-  const things = yield* herThings(W, L, P, put, still, name, { s, seed, bed }); yield;
+  const things = yield* herThings(W, L, P, put, still, name, { s, seed, bed, seen }); yield;
   yield* L.settle({ u0: -R0 * s, u1: -L0 * s, s0: 0, s1: -END * s, cell: 0.6 * s, rays: [12, 3] }, things.shades.map(b => ({ u: -b.x * s, s: -b.z * s, a: PI / 2 - (b.a || 0), w: b.w * s, d: b.d * s, h: b.h * s, y: (b.y || 0) * s })));
   const slide = (t) => { open.t = t; leaves.place(t); }; slide(1 - shut); W.before(() => { const v = P.U.inW.value; v.set(-DOOR[1] * s, -(DOOR[0] + 9 * (1 - open.t)) * s, 0, HEAD * s); });
   return { group: R, room: L, hall: P, at, put, s, slide, open: () => { if (open.t > 0.01) return; tween(0.62, t => slide(ease.inOut(t))); }, more: () => { if (st.n >= rows * half) return false; st.n++; return true; }, pull: lamp.swing, ring: things.ring, things, name };
@@ -100,7 +102,7 @@ const foot = (x, y) => (0.80 + 0.20 * Math.min(1, y / 5)) * (0.84 + 0.16 * Math.
 // ---------------------------------------------------------------- the wall one looks at: paper, the heavy post, glass
 function endWall(W, L, put, still, name, { s, seen }) {
   const u = { uPt: { value: 0 } }, { x0, x1, y0, y1 } = PAPER_, n = 3, sw = (x1 - x0) / n, st = 0.36, cw = (sw - 2 * st) / 3, ch = (y1 - y0 - 0.9) / 11, k = new Kit(71), W0 = GLASS;
-  const P = []; for (let i = 0; i < n; i++) { const a = x0 + i * sw + st, z = i % 2 ? 0.16 : 0.0; P.push([a, a + 3 * cw, y0 + 0.5, y1 - 0.4, END + 0.62 + z, a, y0 + 0.5]); } const big = new THREE.Mesh(sheets(P, [x0, x1, y0, y1]), paper('her window', { w: cw, h: ch, bar: 0.125, k: 2.1, leaves: 0.55, U: u })); big.name = 'the paper window'; put(big);
+  const P = []; for (let i = 0; i < n; i++) { const a = x0 + i * sw + st, z = i % 2 ? 0.16 : 0.0; P.push([a, a + 3 * cw, y0 + 0.5, y1 - 0.4, END + 0.62 + z, a, y0 + 0.5]); } const big = new THREE.Mesh(sheets(P, [x0, x1, y0, y1]), paper('her window', { w: cw, h: ch, bar: 0.155, k: 2.0, leaves: 0.55, U: u })); big.name = 'the paper window'; put(big);
   const small = []; for (const [a, b, m] of [[x0, x1, 4], [W0.x0, W0.x1, 4]]) for (let i = 0; i < m; i++) { const w = (b - a) / m; small.push([a + i * w + 0.2, a + (i + 1) * w - 0.2, SMALL.y0, SMALL.y1, END + 0.62, a + i * w + 0.2, SMALL.y0]); } put(new THREE.Mesh(sheets(small, [x0, W0.x1, SMALL.y0 - 6, SMALL.y1 + 2]), paper('her small windows', { w: 0.93, h: (SMALL.y1 - SMALL.y0) / 2, bar: 0.10, k: 1.8, U: u }))).name = 'the small paper windows';
   W.each((b, dt, t) => { if (b > seen[0] - 2 && b < seen[1] + 2) u.uPt.value = t; });
   k.at(0, 0, END, {}, () => {
@@ -173,7 +175,7 @@ function passage(W, P, L, put, still, name) {
 }
 
 // ---------------------------------------------------------------- what she has: placed by hand
-function* herThings(W, L, P, put, still, name, { s, seed, bed }) {
+function* herThings(W, L, P, put, still, name, { s, seed, bed, seen }) {
   const shades = [], keep = (d) => { shades.push(...d.box); return d; }, F = END + 0.75, solid = (o) => { W.solids.add(o, W.cur, { fix: true }); return o; };
   // the desk under the window, all that is on it; the shelf beside it; the chair a little askew
   let d = new Hers(101); const DX = 12.9, DZ = F + DESK.d / 2 + 0.1; d.at(DX, 0, DZ, {}, () => { herDesk(d); onDesk(d); }); solid(put(keep(d).mesh(L, 'her desk'))); yield;
@@ -184,9 +186,15 @@ function* herThings(W, L, P, put, still, name, { s, seed, bed }) {
   d = new Hers(105); d.at(R0 - 2.55, 0, -28.6, { ry: -PI / 2 }, () => chest(d)); solid(put(keep(d).mesh(L, 'the drawers'))); d = new Hers(106); d.at(R0 - 0.72, HEAD - 0.1, -31.0, { ry: -PI / 2 }, () => uniform(d)); d.at(19.4, 0, -14.4, { ry: 0.4 }, () => lowTable(d)); shades.push(...d.box); put(d.mesh(L, 'her uniform')); yield;
   // the passage: the violet, waiting to be watered
   d = new Hers(107); d.at(-12.6, 0, 3.6, { ry: 0.10 }, () => violet(d)); solid(put(d.mesh(P, 'the violet'))); yield;
-  const ring = held({ n: 0 }); let glow = null; if (bed) {
-    const [X, Z] = bed, m = L.lit(once('her bedding', () => new THREE.MeshStandardMaterial({ color: new THREE.Color(1.24, 1.22, 1.24), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }))); for (const [g, n] of [[futon(), 'her bed'], [cover(), 'the cover, thrown back']]) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.name = n; put(o, X + 5.75, 0, Z + 0.95); if (n === 'her bed') solid(o); } shades.push({ x: X, z: Z, w: 21, d: 10.4, h: 0.9, a: 0 }); const k = new Kit(108); k.add(pillow(), 0xfaf6fa, CLOTH, X - 8.2, 1.16, Z + 0.2, { ry: PI / 2 + 0.16 }); put(name(L.mesh(k.geo(0)), 'her pillow'));
-    d = new Hers(109); d.at(X - 6.0, 0, Z + 7.4, { ry: 0.5 }, () => telephone(d)); put(d.mesh(L, 'her telephone'));
+  // the electric fan by the wall, still going, looking to and fro; her school bag on its hook
+  d = new Hers(110); fanFoot(d); shades.push({ x: 24.6, z: -40.6, w: 2.9, d: 2.9, h: 0.3, a: 0 }); solid(put(d.mesh(L, 'the fan'), 24.6, 0, -40.6, -1.0)); { const h = new Hers(111), G = new THREE.Group(), wheel = L.mesh(fanBlades(), false), cage = new THREE.Mesh(fanCage(), L.lit(cageMat())); fanHead(h); cage.renderOrder = 2; cage.name = 'the wires of the fan'; wheel.name = 'the blades of the fan'; wheel.position.z = 0.16; G.add(h.mesh(L, 'the head of the fan'), wheel, cage); put(G, 24.6, FAN.y, -40.6, -1.0); W.each((b, dt, t) => { if (b < seen[0] - 1 || b > seen[1] + 1) return; wheel.rotation.z = -t * 9; G.rotation.y = -1.0 + 0.42 * Math.sin(t * 0.55); }); }
+  d = new Hers(112); d.at(R0 - 0.75, 11.6, -38.4, { ry: 0.04 }, () => { bag(d, 0x34476a, { charm: 0xe0607a }); rod(d, [-0.1, -0.02, 0], [0.75, 0.05, 0], 0.08, 0x8a5a3a, WOOD); }); put(d.mesh(L, 'her school bag')); yield;
+  const ring = held({ n: 0, k: 0, t: 0 }); if (bed) {
+    const [X, Z] = bed, m = L.lit(once('her bedding', () => { const q = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.24, 1.24, 1.28), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide, emissive: new THREE.Color(0.105, 0.150, 0.215) }); q.customProgramCacheKey = () => 'her bedding'; q.onBeforeCompile = (p) => { p.fragmentShader = p.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor * vColor;'); }; return q; }));        // (white cloth before a window: the light comes through it, blue where it is thick)
+    for (const [g, n] of [[futon(), 'her bed'], [cover(), 'the cover, thrown back']]) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.name = n; put(o, X + 5.75, 0, Z + 0.95); if (n === 'her bed') solid(o); } shades.push({ x: X, z: Z, w: 21, d: 10.4, h: 0.9, a: 0 }); const k = new Kit(108); k.add(pillow(), 0xfaf6fa, CLOTH, X - 8.2, 1.16, Z + 0.2, { ry: PI / 2 + 0.16 }); put(name(L.mesh(k.geo(0)), 'her pillow'));
+    // the telephone on the mat in front of the bed: dark, until it rings; then it shines on the mat and creeps about
+    d = new Hers(109); telephone(d); const tel = put(d.mesh(L, 'her telephone'), X + 2.6, 0, Z + 8.6, -0.42), face = new THREE.Mesh(once('its face', () => { const q = new Pics(); q.add(new THREE.Matrix4().makeRotationX(-PI / 2).setPosition(0, 0.108, 0), 0.62, 1.32, ALARM); return q.geo(); }), once('its light', () => new THREE.MeshBasicMaterial({ map: sheet(), fog: false }))), halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7).rotateX(-PI / 2), once('its light on the mat', () => new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffc4cc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
+    halo.position.y = 0.05; face.name = 'the alarm'; halo.name = 'the light of the alarm'; tel.add(face, halo); W.each((b, dt) => { ring.t += dt; ring.k *= Math.exp(-dt * 2.6); const on = ring.n ? 1 : 0; tel.rotation.y = -0.42 + 0.07 * ring.k * Math.sin(ring.t * 62) + 0.05 * ring.n; face.material.color.setScalar(on ? 0.95 + 1.0 * ring.k : 0.03); halo.material.opacity = on * (0.10 + 0.55 * ring.k); halo.visible = !!on; });
   } yield;
-  return { shades, ring: () => { ring.n++; }, glow };
+  return { shades, ring: () => { ring.n++; ring.k = 1; } };
 }
