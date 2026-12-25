@@ -1,7 +1,7 @@
 // Still water in a meadow, as it lies in a high moor: a river that winds through the grass, beside it small dark pools with
 // bays and islands in them, and sedge that leans over every shore and stands in the water upside down.
 //
-//   const M = marsh({ x0, z0, size, river: [[x, z, half], ...], pools: [[x, z, r, turn], ...], also, seed })
+//   const M = marsh({ x0, z0, size, river: [[x, z, half], ...], pools: [[x, z, r, turn], ...], also, rock: [x, z, r], seed })
 //      M.d(x, z)       metres to the nearest shore, below 0 in the water. also(x, z): water that is there already, measured the same way
 //      M.bed(d)        how much lower the ground lies there than the meadow round it: for the height of the sheet
 //      M.shore         for water({ shore: M.shore }): the edge is as fine as this picture of it, not as coarse as the ground's net
@@ -19,7 +19,7 @@ const val = (x, z, s) => { const i = Math.floor(x), j = Math.floor(z), f = x - i
 export const rough = (x, z, s = 0) => val(x, z, s) * 0.62 + val(x * 2.07 + 5.1, z * 2.07 - 3.3, s + 1) * 0.38;
 
 const REACH = 6;      // (further than so many metres from a shore the picture says no more)
-export function marsh({ x0, z0, size, river = [], pools = [], also = null, seed = 1, step = 0.5 }) {
+export function marsh({ x0, z0, size, river = [], pools = [], also = null, rock = null, seed = 1, step = 0.5 }) {
   const N = Math.round(size / step), F = new Float32Array(N * N).fill(REACH), B = 16, S = [];
   // the river: a smooth line through its points, wider and narrower on its way
   for (let i = 0; i < river.length - 1; i++) { const p = river[Math.max(0, i - 1)], a = river[i], b = river[i + 1], q = river[Math.min(river.length - 1, i + 2)], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.5)), at = (t) => a.map((_, k) => 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t)); for (let j = 0; j < n; j++) S.push([at(j / n), at((j + 1) / n)]); }
@@ -37,14 +37,17 @@ export function marsh({ x0, z0, size, river = [], pools = [], also = null, seed 
       F[j * N + i] = clamp(d + 2.2 * (rough(x / 5.2, z / 5.2, seed + 3) - 0.5) + 0.9 * (val(x / 1.7, z / 1.7, seed + 5) - 0.5), -REACH, REACH); } }
   for (let i = 0; i < N; i++) F[i] = F[(N - 1) * N + i] = F[i * N] = F[i * N + N - 1] = REACH;      // (nothing beyond the edge of the picture)
   const d = (x, z) => { const u = (x - x0) / step, v = (z - z0) / step, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return REACH; const o = j * N + i; return lerp(lerp(F[o], F[o + 1], u - i), lerp(F[o + N], F[o + N + 1], u - i), v - j); };
-  const D = new Uint8Array(N * N); for (let i = 0; i < D.length; i++) D[i] = Math.round((0.5 - F[i] / REACH * 0.5) * 255);
+  // (rock: an island without turf: for the water it is not there, the stone itself ends it)
+  const D = new Uint8Array(N * N); for (let i = 0; i < D.length; i++) D[i] = Math.round((0.5 - (rock && Math.hypot(x0 + (i % N) * step - rock[0], z0 + Math.floor(i / N) * step - rock[1]) < rock[2] ? -REACH : F[i]) / REACH * 0.5) * 255);
   const map = new THREE.DataTexture(D, N, N, THREE.RedFormat); map.magFilter = map.minFilter = THREE.LinearFilter; map.unpackAlignment = 1; map.needsUpdate = true;
   const bed = (e) => e > 4.6 ? 0 : -(0.42 + 0.5 * smooth((-e - 0.8) / 1.6)) * (1 - smooth((e - 1.9) / 2.7));
   // clumps of sedge on the shore, close together here, a gap there; some stand in the water
   const sedge = (W, { h, keep = () => true, y = -0.34, autumn = false, much = 1 }) => {
     const r = rng(seed + 90), L = [[], [], []]; for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const e = F[j * N + i]; if (e < -0.25 || e > 0.75) continue; const x = x0 + (i + r() - 0.5) * step, z = z0 + (j + r() - 0.5) * step, k = r(), t = r(), some = smooth((rough(x / 7, z / 7, seed + 21) - 0.36) * 5); if (k > (0.05 + 0.30 * some) * much || !keep(x, z)) continue; L[Math.floor(t * 3)].push([x, Math.max(h(x, z), y - 0.12), z, t * 40, 0.62 + 0.75 * some * (0.4 + r())]); }
     return L.flatMap((l, k) => l.length ? W.many(sedgeTuft(k + 1, autumn), l, { shadow: false }).map(m => { m.name = 'sedge on the shore'; return m; }) : []); };
-  return { d, bed, sedge, F, N, shore: { map, box: new THREE.Vector4(x0 - step / 2, z0 - step / 2, 1 / (N * step), 1 / (N * step)), reach: REACH } };
+  // a few taller plants and stones at the water's edge: n places on the shore, far from one another, each with a group round it. [[x, z, group], ...]
+  const spots = (n, { apart = 14, keep = () => true, from = 0.1, to = 0.9 } = {}) => { const r = rng(seed + 130), L = []; for (let t = 0; t < 40000 && L.length < n; t++) { const i = 1 + Math.floor(r() * (N - 2)), j = 1 + Math.floor(r() * (N - 2)), e = F[j * N + i], x = x0 + i * step, z = z0 + j * step; if (e > from && e < to && keep(x, z) && L.every(q => Math.hypot(q[0] - x, q[1] - z) > apart)) L.push([x, z, L.length]); } return L; };
+  return { d, bed, sedge, spots, F, N, shore: { map, box: new THREE.Vector4(x0 - step / 2, z0 - step / 2, 1 / (N * step), 1 / (N * step)), reach: REACH } };
 }
 
 // a clump: blades that stand close at the foot and bend outwards all round, dark below, straw at the tips in autumn
