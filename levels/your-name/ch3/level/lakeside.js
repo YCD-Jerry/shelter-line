@@ -15,7 +15,7 @@ export function* lakeside(W, b0, b1, { seed = 6, at = null, bay = null } = {}) {
   // (bay: [from, to], where the rock stands back and there is room beside the road)
   const wide = (b) => bay ? 13 * smooth((b - bay[0] + 3) / 3) * smooth((bay[1] + 3 - b) / 3) : 0;
   const LAKE = -7.5, prof = (r, b, n, m) => { if (r < 0) { const u = -r - wide(b); return u < 18.5 ? 0 : (8 + 3 * m) * smooth((u - 18.5) / 3) + 0.5 * Math.max(0, Math.min(u, 80) - 21) * (0.7 + 0.6 * n); } return r < 7.5 ? 0 : -9.5 * smooth((r - 7.5) / (6 + 7 * m)) - 5 * smooth((r - 20) / 20) + 46 * smooth((r - 165) / 60) * (0.35 + m); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, far: 200, step: 1.9, lawn: [5.5, 13], close: 3,
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, far: 200, step: 1.9, lawn: [5.5, 13], rim: [3.4, 3.4], close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.5); if (y < LAKE + 1.6) c.lerp(STONE, 0.6); }, wood: [['broad', -21.5, -30, 120, 8], ['cedar', -24, -62, 300, 14], ['maple', -20.5, -24, 18, 6], ['cedar', 172, 245, 1000, 11, 0.9], ['cedar', 207, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   rock(W, L, H, b0 - 6, b1 + 8, wide); way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield;
   // the road itself, grey and a little lighter than the land

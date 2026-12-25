@@ -42,7 +42,7 @@ function boat(seed) {
 
 export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 9.5 ? 0 : 0.42 * Math.min(u - 9.5, 60) * smooth((u - 9.5) / 6) * (0.7 + 0.6 * n) + 0.5 * m * smooth((u - 9.5) / 3); } return r < 8.5 ? 0 : -5.4 * smooth((r - 8.5) / 2.4) - 5 * smooth((r - 26) / 26); };
-  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 16], close: 2.6, tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.4); if (y < LAKE + 1) c.lerp(STONE, 0.75).multiplyScalar(0.7); },
+  const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 16], rim: [3.6, 1e9], close: 2.6, tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.4); if (y < LAKE + 1) c.lerp(STONE, 0.75).multiplyScalar(0.7); },
     wood: [['cedar', -15, -34, 90, 13], ['broad', -11, -24, 26, 6], ['cedar', -30, -58, 170, 15]] }), { L, H, r } = C;
   way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, b0 - 4, b1 + 7, { out: 3.6, colour: 0x565c66 }); yield;
   // the quay: worn blocks along the edge, a wall under them down into the water, a bollard here and there

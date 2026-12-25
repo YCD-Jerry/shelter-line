@@ -11,7 +11,7 @@
 //     silk: [1, 0.8, 0.52] plumes of gold (against a low sun) instead of silver ones
 //     edge: 1.2 a closer row of turf, as many metres wide, along whatever keep() leaves out (paving, a wall)
 //     flowers        { himejoon: 0.4, ... }  what blooms in it, in drifts, and how much of the ground each may take (0 .. 1). By season: spring: dandelion, clover; summer: himejoon (white,
-//                    along every road), nadeshiko, clover; autumn: cosmos, nokongiku, kikyo, waremoko, higanbana (red, late in September)
+//                    along every road), nadeshiko, clover; autumn: cosmos, nokongiku, kikyo, waremoko (dark red: by day only, at night its heads are black dots), higanbana (red, late in September)
 // Where something tall would hide the line, or the way just ahead of it, lower grass grows (W.clear). Every tap sends a breath of wind through it, outward from the corner.
 //   W.add(posy('cosmos', { seed: 1, size: LIFE * fits(W, 'cosmos', x, z, y) }), x, z, { y })      a handful of one flower, as wide as one's arms, no higher than the line allows (fits). closed: 0.45 it is still low in the grass and comes up with userData.react()
 import * as THREE from 'three';
@@ -76,10 +76,11 @@ export function sow(W, { x0, z0, w, d, S = 1.5, keep, tone, h = () => 0, kinds =
     put(grass, kind + floor(r() * 2), high * lerp(0.45, 1, smooth((gap - 0.9) / 2.6)));      // (beside the way it is trodden down)
     F.forEach(([f, much], i) => { const q = patch(px, pz, 8, seed + i * 5.7) - lerp(0.86, 0.36, much); if (r() < q * 5 && r() < 0.62 && n === n0 && gap > 1.6 && free(BLOOM[f].top * LIFE)) put(bloom, f, 0.86); }); }
   // (no bare hole in it where one sees it from near: short turf wherever the next tuft is more than a step off, and grass all round)
-  const cell = {}, key = (x, z) => floor((x - x0) / S) * 4096 + floor((z - z0) / S), note = (x, z) => (cell[key(x, z)] ||= []).push(x, z), bare = (x, z) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = cell[key(x + i * S, z + j * S)] || []; for (let k = 0; k < q.length; k += 2) if (Math.hypot(q[k] - x, q[k + 1] - z) < S * 0.58) return false; } return true; }, own2 = rng(seed + 991);
-  for (const list of Object.values(grass)) list.forEach(([x, , z]) => note(x, z));
-  for (let x = x0, s = S * 0.4; x < x0 + w; x += s) for (let z = z0; z < z0 + d; z += s) { if (!bare(x, z) || !keep(x, z) || W.gap(x, z) > 13 || ![[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => keep(x + a * S * 0.6, z + b * S * 0.6))) continue; const y = h(x, z); if (!W.clear(x, z, { hw: 0.5, H: TOP.turf * 1.2 * big, y })) continue;
-    tone(x, z, c, y); note(x, z); (grass['turf' + floor(own2() * 2)] ||= []).push([x, y, z, own2() * TAU, 0.85 + 0.35 * own2(), c.r, c.g, c.b, (h(x + e, z) - h(x - e, z)) / (2 * e), (h(x, z + e) - h(x, z - e)) / (2 * e)]); }
+  { const cell = new Map(), key = (x, z) => floor((x - x0) / S) * 4096 + floor((z - z0) / S), note = (x, z) => { const k = key(x, z); cell.has(k) ? cell.get(k).push([x, z]) : cell.set(k, [[x, z]]); }, ROUND = [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097], r2 = rng(seed + 991);
+    for (const list of Object.values(grass)) list.forEach(([x, , z]) => note(x, z)); const full = new Set(cell.keys()), look = new Set(full); for (const k of full) for (const d of ROUND) look.add(k + d);
+    for (const k of look) { if (ROUND.reduce((n, d) => n + full.has(k + d), 0) < 6) continue; const i = floor(k / 4096), j = k - i * 4096; for (let n = 0; n < 6; n++) { const x = x0 + (i + 0.25 + 0.5 * (n % 2)) * S, z = z0 + (j + 0.17 + 0.33 * floor(n / 2)) * S;
+      if ([0, ...ROUND].some(d => (cell.get(k + d) || []).some(([a, b]) => Math.hypot(a - x, b - z) < S * 0.58)) || !keep(x, z) || W.gap(x, z) > 13) continue; const y = h(x, z); if (!W.clear(x, z, { hw: 0.5, H: TOP.turf * 1.2 * big, y })) continue;
+      tone(x, z, c, y); note(x, z); (grass['turf' + floor(r2() * 2)] ||= []).push([x, y, z, r2() * TAU, 0.85 + 0.35 * r2(), c.r, c.g, c.b, (h(x + e, z) - h(x - e, z)) / (2 * e), (h(x, z + e) - h(x, z - e)) / (2 * e)]); } } }
   // (along a paved floor it stands closer: a row of turf, right up to the stone)
   if (edge) for (let x = x0, s = S * 0.55; x < x0 + w; x += s) for (let z = z0; z < z0 + d; z += s) { const px = x + (r() - 0.5) * s * 0.6, pz = z + (r() - 0.5) * s * 0.6; if (!keep(px, pz) || ![[edge, 0], [-edge, 0], [0, edge], [0, -edge]].some(([a, b]) => !keep(px + a, pz + b))) continue; const y = h(px, pz); tone(px, pz, c, y); (grass['turf' + floor(r() * 2)] ||= []).push([px, y, pz, r() * TAU, 0.45 + 0.4 * r(), c.r, c.g, c.b, (h(px + e, pz) - h(px - e, pz)) / (2 * e), (h(px, pz + e) - h(px, pz - e)) / (2 * e)]); }
   if (!N) return []; mean.multiplyScalar(1 / N); const L = mean.r > 1.35 * mean.g ? turned(mean) : likeness(mean), M = mean.toArray(), o = { kind: 'tuft', hue: L.hue, sway, high: W.low ? reach * 0.75 : reach }, all = [];

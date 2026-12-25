@@ -27,7 +27,7 @@ export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e),
 // the camera can stand further back than World.clear() looks (a side view from up in the wood): no tree there either, nor right before it
 const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
 export const seesPast = (x, z, R) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + 4; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < 24 && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, at = null } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], rim = null, far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, at = null } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
@@ -49,9 +49,10 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   for (const [kind, a, b, n, h, k = 1] of wood) { const l = [], put = [];
     for (let i = 0; i < n * 3 && l.length < n; i++) { const q = L.bank(b0 - 12 + r() * (b1 - b0 + 26), lerp(a, b, r())), y = H(q.x, q.z), s = 0.8 + r() * 0.5; if (y < lake + 0.4 || L.off(q.x, q.z) < Math.min(Math.abs(a), Math.abs(b)) - 0.5 || W.gap(q.x, q.z) < 3 || put.some(p => Math.abs(p[0] - q.x) + Math.abs(p[1] - q.z) < 3.6 * k) || Math.abs(L.loc(q.x, q.z).r) < 60 && !W.clear(q.x, q.z, { hw: h * (Math.abs(a) < 30 ? 0.36 : 0.2), H: h * s, y }) || Math.abs(L.loc(q.x, q.z).r) < 60 && !seesPast(q.x, q.z, h * s * 0.36)) continue; put.push([q.x, q.z]); l.push([q.x, y - 0.3, q.z, 0, s]); if (i % 250 === 249) yield; }
     seen.push(...W.many(paintedTree(kind, seed + Math.round(h), h), l, { shadow: false })); yield; }
-  // the bank beside the road: turf first, then autumn grass, and susuki further out (lawn: from, to, how many metres the tall ones go on, and from how far one sees them)
-  if (lawn) { const [near, to2, more = 9, sight = 56] = lawn, half = len * 0.36 + 34 + Math.max(0, more - 9) * 0.7;
-    grass(W, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 1.7, reach: sight, season: 'autumn', tone: (x, z, c) => col(x, z, c), h: H, flowers: { nokongiku: 0.16, waremoko: 0.14, himejoon: 0.10 }, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r); if (a < near || a > to2 + more || q.b < b0 - 3 || q.b > b1 + 5 || W.gap(x, z) < 2 || H(x, z) < lake + 0.4) return 0; const n = wave(x, z, 0.23, 2); return a < near + 0.8 || n < 0.38 ? 1 : more && n > 0.60 && a > near + 2 ? 3 : 2; } }); yield; }
+  // the bank beside the road: turf first, then autumn grass, and susuki further out (lawn: from, to, how many metres the tall ones go on, and from how far one sees them; rim: how wide the
+  // paving is past the way, left and right: the grass begins right there, however the road bends, not `from` metres off its middle)
+  if (lawn) { const [near, to2, more = 9, sight = 56] = lawn, half = len * 0.36 + 34 + Math.max(0, more - 9) * 0.7, out = (x, z, r) => rim ? offRoad(x, z) - rim[r < 0 ? 0 : 1] - 0.3 : Math.abs(r) - near;
+    grass(W, { x0: MID.x - half, z0: MID.z - half, w: half * 2, d: half * 2, S: 1.7, reach: sight, season: 'autumn', tone: (x, z, c) => col(x, z, c), h: H, flowers: { nokongiku: 0.18, himejoon: 0.14, kikyo: 0.06 }, keep: (x, z) => { const q = L.loc(x, z), a = Math.abs(q.r), e = out(x, z, q.r); if (e < 0 || W.gap(x, z) < 2 || a > to2 + more || q.b < b0 - 3 || q.b > b1 + 5 || H(x, z) < lake + 0.4) return 0; const n = wave(x, z, 0.23, 2); return e < 0.8 || n < 0.38 ? 1 : more && n > 0.60 && a > near + 2 ? 3 : 2; } }); yield; }
   // where the piece comes down, as high as the hills behind that place reach from here: over them it is always seen
   let hit = null; if (F) { const c = F.rigid(MAP.second.s, MAP.second.r); let y = 0; for (const b of [b0, (b0 + b1) / 2, b1]) { const m = L.mid(b), D = Math.hypot(c.x - m.x, c.z - m.z), a = Math.atan2(c.z - m.z, c.x - m.x); for (let d = 90; d < 1700; d += 14) for (const t of [-0.2, -0.1, 0, 0.1, 0.2]) y = Math.max(y, (F.h(m.x + Math.cos(a + t) * d, m.z + Math.sin(a + t) * d) + 24) / d * D * (b === b1 ? 0.7 : 0.85)); } hit = [c.x, y, c.z]; }
   return { L, H, r, MID, side, S, seen, F, hit };
@@ -97,7 +98,7 @@ export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lan
 // what one looks at from behind here and there (the top of the wall, the far end of a hill) has two sides
 export const both = (W, names = /stone wall|hills|the land/) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i) o.traverse(m => { if (m.isMesh && names.test(m.name || o.name)) for (const t of [m.material].flat()) t.side = THREE.DoubleSide; }); };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
-import { sections, toXZ } from 'engine/road.js';
+import { sections, toXZ, offRoad } from 'engine/road.js';
 import { METAL } from 'models/core.js';
 // a line that keeps `off` metres from the edge of the road, on its right (s 1) or its left (-1), a point every `every` metres: [x, z, turn]
 export function edge(b0, b1, s, off, every = 1.5) {
