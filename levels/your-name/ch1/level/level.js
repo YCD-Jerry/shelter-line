@@ -22,7 +22,6 @@ export const LEVEL = {
 // Where the camera stands (engine/camera.js), after the film's own pictures: ../../SCRIPT.md, "view".
 // People are as big as people (places/size.js: 3 m), so where someone is to be seen the camera comes down to the height of
 // their eyes and stands near, with a longer lens: they grow slowly and stay in the picture for some beats.
-const IN = { far: 0.86, fov: 10, tallSky: 0.43, tallFar: 0.66 };
 const LOOKUP = { sky: 0.66, far: 0.82, fov: 4, line: 0.855, tallLine: 0.74, tallSky: 0.54, tallFar: 0.84 };
 const EYE = { sky: 0.50, far: 0.80, fov: -4, line: 0.80, tallLine: 0.70, tallSky: 0.44, tallFar: 0.84 };
 export const VIEWS = [
@@ -55,10 +54,19 @@ export const VIEWS = [
   { b: 162.4, sky: 0.26, turn: 40, tall: 20, far: 1.0, fov: 6, line: 0.72, tallSky: 0.30, tallFar: 1.0, ease: 3.4 },     // only feet and the cord
   { b: LAST[0] + 0.9, sky: 0.50, turn: 26, tall: 10, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 1.8 },      // both of them, the cord drawn tight
   { b: LAST[1] + 0.9, sky: 0.36, turn: 22, tall: 8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },      // her
+<<<<<<< HEAD
   { b: LAST[2] + 1.1, sky: 0.36, turn: -10, tall: -4, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 2.4 },    // him
   { b: LAST[3] + 2.8, tilt: 10, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 4, tallFar: 1.15, ease: 3.2 },                                      // from above
   { b: LAST[4] + 1.6, sky: 0.22, turn: 0, tall: 0, far: 1.2, fov: 8, line: 0.76, tallSky: 0.24, tallLine: 0.74, tallFar: 1.0, ease: 2.6 },       // a little down again: they run away from us, one on each side of the way
   // after the last tap: she wakes, four seconds of her room, and the card comes
   { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 2.8 },
+=======
+  { b: LAST[2] + 0.9, sky: 0.36, turn: -18, tall: -8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },    // him
+  { b: LAST[3] + 0.8, tilt: 32, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 26, tallFar: 1.15, ease: 1.5 },                                      // from above
+  { b: LAST[4] + 0.7, sky: 0.34, turn: 6, tall: 2, far: 0.78, fov: 12, line: 0.76, tallSky: 0.34, tallLine: 0.74, tallFar: 0.8, ease: 1.3 },       // down again: they run over us
+  // after the last tap, under the white: she wakes, four seconds before her paper doors, and the card comes
+  { b: 180.7, turn: -38, tall: -43, sky: 0.36, line: 0.80, far: 1.55, fov: 10, tallSky: 0.43, tallLine: 0.745, tallFar: 1.2, ease: 1.1 },
+  { b: 183.6, turn: -38, tall: -43, sky: 0.38, line: 0.74, far: 2.15, fov: 10, tallSky: 0.43, tallLine: 0.70, tallFar: 1.5, ease: 2.9 },      // (it stays back while the line runs on to the doors)
+>>>>>>> 2e399a95117ad971129d4df7d56b958befe5d817
 ];
 
