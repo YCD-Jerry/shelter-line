@@ -17,7 +17,7 @@ export function damp(m, wet) {
       w.y = abs(w.y) + 0.05 * coarse;
       vec4 q = mrM * vec4(vGp, 1.0), s = vec4(0.0); vec2 uv = q.xy / q.w + vec2(g.x * 0.010 * coarse, 0.0); float all_ = 0.0;
       if (mrK > 0.5) { for (int i = -4; i < 5; i++) { float k = float(i) + g.y * 1.6, a = exp(-k * k * 0.09); s += texture2D(mrT, uv + vec2(0.0, k * 0.017 * coarse)) * a; all_ += a; } s /= all_; }
-      vec3 seen = skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0)) + s.rgb; float k = (0.05 + 0.95 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix(0.42 + 0.30 * film, 1.0, pool) * dpW;
+      vec3 seen = s.rgb; float k = (0.05 + 0.95 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix(0.42 + 0.30 * film, 1.0, pool) * dpW; if (s.a < 0.995 && k > 0.003) seen += skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0));
       outgoingLight = outgoingLight * mix(1.0, mix(0.70, 0.50, pool), dpW) * (1.0 - k) + seen * k; }
       #include <opaque_fragment>`); };
   m.customProgramCacheKey = () => key + ' damp'; return m;
