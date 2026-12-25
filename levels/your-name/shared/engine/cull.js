@@ -71,26 +71,26 @@ export class Culler {
     const d = Math.abs(q.x - q.px - ox) + Math.abs(q.y - q.py - oy) + Math.abs(q.z - q.pz - oz) + (q.r === or ? 0 : Math.abs(q.r - or));
     if (old && d > 0.02) q.moving = 40; else if (q.moving > 0) q.moving--;
   }
-  // a long field of still instances: strips of about 16 m along the way (x + z)
+  // a long field of still instances: strips of about 16 m along the way (x + z). A few trees that come in a fine and a coarse version (levels, models/leaves.js): each by itself, or one of them beside the camera would make all of them fine
   cut(q) {
-    const im = q.o, g = im.geometry, n = im.count, tri = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const im = q.o, g = im.geometry, n = im.count, tri = (g.index ? g.index.count : g.attributes.position.count) / 3, few = g.userData.levels && n > 1 && n <= 24, long = few ? 4 : 16, wide = few ? 5 : 22;
     q.count = n; q.ver = im.instanceMatrix.version;
-    if (!still(im) || n < 6 || n * tri < 5000 || Array.isArray(im.material) || im.material.transparent || !im.material.isMeshStandardMaterial || swarm(im)) return;
+    if (!still(im) || n < 6 && !few || n * tri < 5000 || Array.isArray(im.material) || im.material.transparent || !im.material.isMeshStandardMaterial || swarm(im)) return;
     im.updateMatrix(); if (!im.matrix.equals(ID)) return;
-    if (im.boundingSphere === null) im.computeBoundingSphere(); if (!(im.boundingSphere.radius > 26)) return;
+    if (im.boundingSphere === null) im.computeBoundingSphere(); if (!(im.boundingSphere.radius > (few ? 12 : 26))) return;
     const A = im.instanceMatrix.array, u = new Float32Array(n), idx = Array.from({ length: n }, (_, i) => i);
     for (let i = 0; i < n; i++) u[i] = (A[i * 16 + 12] + A[i * 16 + 14]) * Math.SQRT1_2;
     idx.sort((a, b) => u[a] - u[b] || a - b);
     const cuts = [0], extra = Object.entries(g.attributes).filter(([, a]) => a.isInstancedBufferAttribute);
-    for (let i = 1; i < n; i++) if (u[idx[i]] - u[idx[cuts[cuts.length - 1]]] > 16 && (i - cuts[cuts.length - 1]) * tri > 1200) cuts.push(i);
-    if (cuts.length < 3) return;
+    for (let i = 1; i < n; i++) if (u[idx[i]] - u[idx[cuts[cuts.length - 1]]] > long && (i - cuts[cuts.length - 1]) * tri > 1200) cuts.push(i);
+    if (cuts.length < 3 && !few) return;
     cuts.push(n); q.strips = [];
     // a heavy strip is cut across as well, into pieces about as wide as they are long
     const w = (i) => A[i * 16 + 12] - A[i * 16 + 14];
     for (let c = cuts.length - 2; c >= 0; c--) {
       const i0 = cuts[c], i1 = cuts[c + 1]; if ((i1 - i0) * tri < 14000) continue;
       const part = idx.slice(i0, i1).sort((a, b) => w(a) - w(b) || a - b), more = []; let k = 0;
-      for (let i = 1; i < part.length; i++) if (w(part[i]) - w(part[k]) > 22 && (i - k) * tri > 4000 && (part.length - i) * tri > 4000) { more.push(i0 + i); k = i; }
+      for (let i = 1; i < part.length; i++) if (w(part[i]) - w(part[k]) > wide && (i - k) * tri > 4000 && (part.length - i) * tri > 4000) { more.push(i0 + i); k = i; }
       for (let i = 0; i < part.length; i++) idx[i0 + i] = part[i];
       cuts.splice(c + 1, 0, ...more);
     }
