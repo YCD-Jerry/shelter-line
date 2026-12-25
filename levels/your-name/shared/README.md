@@ -179,7 +179,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `overhead.js` `overhead` `shadeBefore`，`petals.js` `flurry` `strewn` | `overhead(W, b0, b1, { make: (i) => cherryBough({…}), every, deep, low, side })`；`flurry(W, { wind, n })`，`.gust(1)`、`.burst(x, y, z)` 给点击用 | 画面上沿一枝接一枝垂下来的枝条（横屏竖屏各摆各的，看不到断头），地上跟着走的树影；空中的落樱，地面材质里的一条条花瓣 |
 | `cutting.js` `cutting` | `trains(W, b0, b1, { …, outside: { place: cutting } })`，光用同一个文件里的 `APRIL` | 车窗外四月的铁路边：开满油菜花的土坡，坡顶一条巷子、一棵接一棵的老樱花、后面是房子 |
 | `models/lanehouse.js` `laneHouse` | `laneHouse({ w, d, h, roof: 'gable' \| 'flat', tone, tile, door: 'f' \| 'b' \| 'l' \| 'r', boards, seed })` | 东京老街巷子里的小房子，四面都做全：门、窗、空调外机、电表、雨水管、墙脚的花盆。零件也能单独用：`sash entrance cooler meter gutter spout pots` |
-| `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑） |
+| `land.js` `grass`，`models/meadow.js` `posy` `clearing` | `grass(W, { x0, z0, w, d, tone: 和地面用同一个, h: 地面高度, keep: (x, z) => 0 不长、1、2、3 长 kinds 里第几种, kinds: ['turf' 到脚踝, 'low' 到膝盖, 'tall' 到胸口], season: 'summer' \| 'autumn' \| 'spring', flowers: { cosmos: 0.2 } 或 false })`；`posy('himejoon', { seed, closed: 0.45 })` | **近处的草坡和野花都用这个**，尺寸照真的（按 `LIFE`），贴着路边长（`W.gap` 从 1.1 米起）。挡住线、前面两拍的路、站着的人、百分号的地方，它自己会变矮、让开。风一浪一浪吹过；每点一下，从那个拐角荡开一圈风。花有九种：himejoon 一年蓬、cosmos 波斯菊、nadeshiko 瞿麦、kikyo 桔梗、nokongiku 野菊、ominaeshi 女郎花、waremoko 地榆、clover、dandelion，数字是占多少地。`posy` 是拐角上的一把花，点下去 `它.userData.react()` 就长高；摆完写 `W.late.push(() => clearing(W, [它们]))`，挡住人的那几把会拿掉 |
+| `models/leaves.js` | `leafMaterial(家族, { kind, hue, light, … })`，`GREENS`（蕨、草）、`CROWNS`（整棵的树冠），`likeness([颜色, …])` 换算成 `{ hue, light }`；`Leaves` `Wood` `settle` `levels` | 所有阔叶共用的部分：叶子怎么画、光怎么落上去、怎么透过来。要做一种新的植物就从这里开始，不要再写一套材质；画叶子的工具是 `tex/src/grow.js`（`node src/grow.cjs <页>`，在 `places/tex` 里跑）。草是 `kind: 'tuft'`：一丛一张画，脚站在地上 |
 | `forest.js` `forest` | `seed`，`clear: [从, 到]`（这几拍林子让开成空地，前方看得到天，右边看得到小镇），`town: false` 不要山下的灯火 | 夜里下山的林间土路：高杉树、月光、一盏盏先亮起来的石灯笼。配 `light.festival` 或 `hush` |
 | `room.js` `room` | `stand`（编绳台在第几拍旁边，`false` 不要） | 她的房间：榻榻米长厅，右边一排纸门，每点一下拉开一扇，早晨照进来；门外是花园和山下的圆湖。配 `light.room` 或 `waking` |
 | `blaze.js` `blaze` | `{ x, y, z, from, to, size: 烟柱高几米, wind: [往 x 偏, 往 z 偏]，按 size 的几成, start: 哪一拍起火（不写就是早已烧着）, thick, wide }` | 夜里远处的一场火和它的烟：下半截被火照成橘红，往上变成深蓝灰，挡住星星，慢慢翻动，不闪。离镜头是烟柱高的 3 到 10 倍时最好看；`y` 比树顶低一点，火苗的脚就藏在树后面。自己会放进世界；前面有水就写 `reflects(W, 它.meshes, 从, 到, 水面高度)` |
@@ -236,6 +237,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 绳结在 `places/touches.js`：`knot(W, 红线线头 {x, z}, 蓝线线头 {x, z}, 第几拍开始打)`，从两根线头各长出一段绳，在两人中间系成一个结，约 5 拍打完；用在 `stairs` 的台阶脚下。
 
 ## 安静段落：没有歌的几段（`mid1`、`mid2`、`mid2b`、`mid2d`、`mid2c`、`mid3`）
+
+**2026-12-25 起不再播放（Jerry 04:25）**，文件只留作参考。
 
 **硬切要写 `early: 1e-9`。** 镜头在某一拍直接换地方时，那个地方的一行要写 `early: 1e-9`，不然新场景是从镜头后面扫过来的，会有半秒是新旧各切一半的坏画面，自动检查查不出来。以前写的 0.04 也不行：旧地方比镜头早走一两帧，会闪一下空的海或蓝天。改完把切点前后各四帧（每秒 60 帧）都截下来看。
 

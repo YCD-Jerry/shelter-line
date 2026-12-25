@@ -35,13 +35,13 @@ const DUSK = [{ ...light.bridgeDusk[0], exposure: light.bridgeDusk[0].exposure *
 const V = (...a) => new THREE.Vector3(...a);
 Object.assign(POSES, {
   // the telephone before him in the right hand, he looks down at it
-  dial: { him: { lean: 0.02, side: 0, twist: -0.06, head: [0.30, -0.14, 0.02], armR: { u: [-0.1, -1, 0.2], f: [0, 0, 1], to: [-0.075, 0.375, 0.305], pole: [-0.8, -1, -0.3], h: [0.10, 0.88, 0.42], n: [0.05, 0.42, -0.90], k: 'hold' }, armL: { u: [0.14, -1, 0.02], f: [0.06, -1, 0.14], h: [0, -1, 0.1], n: [-1, 0, 0], k: 'soft' }, legL: { t: [0.05, -1, 0.05], s: [0.03, -1, -0.06], toe: 0.25 }, legR: { t: [-0.05, -1, 0.0], s: [-0.02, -1, -0.03], toe: 0.18 }, phone: 'armR' } },
+  dial: { him: { lean: 0.02, side: 0, twist: -0.06, head: [0.30, -0.14, 0.02], armR: { u: [-0.1, -1, 0.2], f: [0, 0, 1], to: [-0.075, 0.375, 0.305], pole: [-0.8, -1, -0.3], h: [0.10, 0.88, 0.42], n: [0.05, 0.42, -0.90], k: 'grip' }, armL: { u: [0.14, -1, 0.02], f: [0.06, -1, 0.14], h: [0, -1, 0.1], n: [-1, 0, 0], k: 'soft' }, legL: { t: [0.05, -1, 0.05], s: [0.03, -1, -0.06], toe: 0.25 }, legR: { t: [-0.05, -1, 0.0], s: [-0.02, -1, -0.03], toe: 0.18 }, phone: 'armR' } },
   // a sheet of paper in both hands, low; and before his eyes
   sheetLow: { him: { lean: 0.03, side: 0, twist: 0, head: [0.14, 0, 0], ...hands(0.10, 0.27, 0.50), ...legs() } }, sheetUp: { him: { lean: -0.01, side: 0, twist: 0, head: [0.0, 0, 0], ...hands(0.475, 0.37, 1), ...legs() } },
 });
 function hands(y, f, up) { const one = (s) => ({ u: [s * 0.4, -1, 0.2], f: [0, 0, 1], to: [s * 0.185, y, f], pole: [s * 1, -0.8, -0.3], h: [-s * 0.35, 0.5 * up + 0.2, 1 - 0.7 * up], n: [-s, 0.1, -0.2], k: 'hold' }); return { armL: one(1), armR: one(-1) }; }
 function legs() { return { legL: { t: [0.05, -1, 0.05], s: [0.03, -1, -0.06], toe: 0.25 }, legR: { t: [-0.05, -1, 0.0], s: [-0.02, -1, -0.03], toe: 0.18 } }; }
-const palm = (pose, arm, low) => { const a = bones(HE, POSES[pose].him)[arm], n = a.n.clone().normalize(), up = a.h.clone().addScaledVector(n, -a.h.dot(n)).normalize(); return { o: a.wr.clone().addScaledVector(up, 0.092).addScaledVector(n, 0.020).add(V(0, -low, 0)), up, n }; };
+const palm = (pose, arm, low) => { const a = bones(HE, POSES[pose].him)[arm], g = a.k === 'grip', n = a.n.clone().normalize(), up = a.h.clone().addScaledVector(n, -a.h.dot(n)).normalize(); return { o: a.wr.clone().addScaledVector(up, g ? 0.106 : 0.092).addScaledVector(n, g ? 0.030 : 0.020).add(V(0, -low, 0)), up, n }; };
 const lowOf = (o) => { let l = 0; o.traverse(m => { if (m.geometry?.userData.low !== undefined) l = m.geometry.userData.low; }); return l; };
 const face = (o, { o: p, up, n }, out = 0) => { const x = V().crossVectors(up, n).normalize(); o.matrixAutoUpdate = false; o.matrix.makeBasis(x, up, n).setPosition(p.clone().addScaledVector(n, out)); return o; };
 
