@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { once, mesh } from 'models/core.js';
 import { LOOK } from '../engine/look.js';
 import { SKY } from '../engine/skies.js';
-import { pictures, cutout, surface } from './pictures.js';
+import { pictures, cutout, surface, filled } from './pictures.js';
 
 const { sin, cos, PI, min, max, round, sqrt, hypot, floor } = Math, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const rng = (s) => { let a = (s * 2654435761 + 91) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -28,6 +28,7 @@ const [STAND, STAND_N] = await pictures(['conifers', 'conifers_n']);
 export const STANDS = { w: 1152, h: 512, at: [0, 128, 256, 448, 640, 896, 1152], high: [24.8, 24.8, 24.8, 24.8, 14.2, 14.2], of: [['sugi', { seed: 1, height: 24, bole: 0.44, wide: 2.2, rich: 1.8 }], ['sugi', { seed: 4, height: 24, bole: 0.50, wide: 2.1, rich: 1.8 }], ['sugi', { seed: 2, height: 24, bole: 0.05, wide: 3.5, rich: 1.8 }], ['sugi', { seed: 5, height: 24, bole: 0.08, wide: 3.2, rich: 1.8 }], ['matsu', { seed: 3, height: 14, wide: 2.9, lean: 0.12, bole: 0.50 }], ['matsu', { seed: 6, height: 14, wide: 2.7, lean: 0.14, bole: 0.44 }]] };
 const STAND_AT = (im) => ({ xs: STANDS.at.map(x => x / STANDS.w * im.width), ys: [0, im.height], least: 3 });
 const cells = (im) => ({ xs: [0, 1, 2, 3, 4].map(i => i * im.width / 4), ys: [0, im.height / 2, im.height] });
+const FILLED = filled(NEEDLES, 4, 2);      // (pines in the lower row, cedars in the upper)
 const TUFT = 1.40, BRUSH = 0.56;        // metres of a cedar's tuft and of a pine's that a picture shows, both ways
 
 // ---------------------------------------------------------------- the leaves
@@ -113,11 +114,11 @@ export const barkMat = (kind = 'sugi') => once('conifer bark ' + kind, () => { c
 // ---------------------------------------------------------------- building
 class Tufts {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.far = []; this.near = []; this.count = 0; }
-  // pts: four places along it. row 0: cedar, 1: pine; v 0 or 1: which of the two pictures; half: half as wide as the picture; sky, tone 0..1
+  // pts: four places along it. row 0: cedar, 1: pine; v 0 or 1: which of the two pictures; half: half as wide as the picture; sky, tone 0..1 (the card is only as wide as what is on it: its corners say in uv where they are on the picture, and the shader puts them there)
   add(pts, row, v, half, sky, tone) {
-    const b = this.p.length / 3, e = 0.012, y0 = row ? 0 : 0.5, t = V3(), put = (P, x, y, cell) => { this.p.push(P.x, P.y, P.z); this.n.push(t.x, t.y, t.z); this.u.push((cell + lerp(e, 1 - e, x)) * 0.25, y0 + lerp(e, 1 - e, y) * 0.5); this.c.push(clamp(sky), clamp(tone), half * 0.5); };
-    for (let k = 0; k < 4; k++) { t.subVectors(pts[min(3, k + 1)], pts[max(0, k - 1)]).normalize(); put(pts[k], 0, k / 3, v); put(pts[k], 1, k / 3, v); }
-    t.subVectors(pts[3], pts[0]).normalize(); const Q = V3().lerpVectors(pts[1], pts[2], 0.5); put(Q, 0, 0, v + 2); put(Q, 1, 0, v + 2); put(Q, 0, 1, v + 2); put(Q, 1, 1, v + 2);
+    const b = this.p.length / 3, e = 0.012, y0 = row ? 0 : 0.5, t = V3(), put = (P, x, y, cell) => { this.p.push(P.x, P.y, P.z); this.n.push(t.x, t.y, t.z); this.u.push((cell + clamp(x, e, 1 - e)) * 0.25, y0 + clamp(y, e, 1 - e) * 0.5); this.c.push(clamp(sky), clamp(tone), half * 0.5); }, box = (cell) => FILLED(cell * 0.25, y0, 0.25, 0.5);
+    const [l, r] = box(v); for (let k = 0; k < 4; k++) { t.subVectors(pts[min(3, k + 1)], pts[max(0, k - 1)]).normalize(); const y = lerp(e, 1 - e, k / 3); put(pts[k], l, y, v); put(pts[k], r, y, v); }
+    t.subVectors(pts[3], pts[0]).normalize(); const Q = V3().lerpVectors(pts[1], pts[2], 0.5), [l2, r2, b2, t2] = box(v + 2); put(Q, l2, b2, v + 2); put(Q, r2, b2, v + 2); put(Q, l2, t2, v + 2); put(Q, r2, t2, v + 2);
     const end = [b + 8, b + 9, b + 10, b + 9, b + 11, b + 10]; this.far.push(b, b + 1, b + 6, b + 1, b + 7, b + 6, ...end); for (let k = 0; k < 6; k += 2) this.near.push(b + k, b + k + 1, b + k + 2, b + k + 1, b + k + 3, b + k + 2); this.near.push(...end); this.count++;
   }
   // how much sky each sees among the others: what lies above it and further out takes light away, the more the nearer
