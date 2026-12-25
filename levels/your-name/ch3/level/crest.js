@@ -105,7 +105,7 @@ export function* grown(W, b0, b1, R) {
   // cairns: whoever came over the ridge in cloud put a stone on them
   const r = rng(97), S = BITS.map(() => []), cairn = (x, z, k) => { const y = H(x, z) - 0.10 * k; for (const [i, dx, dy, dz, turn, s] of cairnOf(k, r)) S[i].push([x + dx, y + dy, z + dz, turn, s]); (W.taken ||= []).push({ x, z, c: 1, s: 0, hw: 1.15 * k, hd: 1.15 * k, H: 1.6 * k, low: 0, place: W.cur }); };
   for (const [b, side, k] of CAIRNS) { let at = null; for (let e = 0; e < 5 && !at; e += 0.4) { const q = L.bank(b + 0.03 * e, side * (4.2 + e)); if (W.gap(q.x, q.z) > 1.4 + 1.3 * k && H(q.x, q.z) > -1.2 && off(q.x, q.z) && W.clear(q.x, q.z, { hw: 1.1 * k, H: 1.7 * k, y: H(q.x, q.z) })) at = q; } if (at) cairn(at.x, at.z, k); else console.info('no room for a cairn at beat ' + b); }
-  S.forEach((l, i) => { if (l.length) for (const m of W.many(bit(i), l)) { m.name = 'cairn'; m.userData.hard = { name: 'cairn' }; } }); yield;
+  S.forEach((l, i) => { if (l.length) for (const m of W.many(bit(i), l)) { m.name = 'cairn'; m.userData.hard = { name: 'cairn' }; m.userData.joins = true; } }); yield;
   // the split rocks: out on the shoulder, where the level ground ends, so that they stand against the clouds
   for (const [b, side, ry, seed, o] of ROCKS) { let q = null; for (let r = 12; r > 3.5 && !q; r -= 0.4) { const p = L.bank(b, side * r); if (H(p.x, p.z) > -0.28 * o.high && W.gap(p.x, p.z) > o.deep / 2 + 1.9) q = p; } W.group([[frost(seed, o), 0, 0, 0]], b, 0, side * 6, { ...(q && { spot: q, ry: q.ry + ry }), room: 1.5, reach: 2.5, y: (x, z) => H(x, z) - 0.2 }); } yield;
   // low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
