@@ -19,7 +19,7 @@ import { Solids } from './solids.js';
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
-const FX = 0.633, FZ = 0.774, BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+export const FX = 0.633, FZ = 0.774; const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
 const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 
@@ -156,14 +156,16 @@ export class World {
       m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
     }
   }
+  // a front at this beat: [how much of its run is done, how far along (FX, FZ) it stands]. (At the end it runs out to the horizon: far land must not pop)
+  reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9)]; }
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
-      const t = (beat - F.q.from + F.B) / (F.B + F.A), f = t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9);       // (at the end it runs out to the horizon: far land must not pop)
+      const [t, f] = this.reach(F, beat);
       F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
     }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
-    const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * Math.sin(Math.PI * now.t);
+    const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
     return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
