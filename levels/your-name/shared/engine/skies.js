@@ -165,8 +165,8 @@ export function withSky(m, glsl, key, uniforms = {}, where = '#include <opaque_f
 
 // how much of the broken layer a light asks for, in the ten steps of its clouds (clouds.js): so none of them ever stands there half torn
 const steps = (l) => Math.round((1 - (1 - 0.6 * l.high) * (1 - l.deck)) * 10) / 10;
-// and how much of the heaps: between these amounts one of them would stand there half torn (each comes at its own)
-const HEAPS = [0.09, 0.155, 0.21, 0.285, 0.34, 0.385, 0.475, 0.505, 0.585, 0.64], heaps = (x) => x <= 0.01 || x > 0.64 ? x : HEAPS.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+// and how much of the heaps: each of them comes at its own amount (tools/clouds, great.txt and middle.txt: 1.04 - its turn), and just there it would stand half torn
+const HEAPS = [0.09, 0.155, 0.215, 0.28, 0.345, 0.395, 0.465, 0.52, 0.58, 0.64], heaps = (x) => x <= 0.01 || x > 0.64 ? x : HEAPS.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
 export class FilmSky {
   constructor(W) {
     this.W = W; const m = W.sky; m.geometry = new THREE.SphereGeometry(400, 32, 20); m.renderOrder = BACK;

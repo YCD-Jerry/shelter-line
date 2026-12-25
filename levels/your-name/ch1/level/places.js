@@ -25,7 +25,7 @@ import { way } from 'places/way.js';
 import * as who from './people.js';
 import { title } from './story.js';
 import { fleece } from 'engine/clouds.js';
-await fleece();      // (little clouds in rows over the roof: skies.js)
+await fleece();      // (little clouds in rows over the lake and the roof: skies.js)
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
@@ -35,10 +35,10 @@ const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 
 const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x5c86c4, sh: 0x1a2c54, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35, deck: 0, fleece: 0 } };
 const SUNSEA = { ...STARS, exposure: 1.06, film: { ...STARS.film, zen: 0x2458ac, mid: 0x4a86d6, hor: 0xffa868, lit: 0xffcf98, sh: 0x6c5a88, sunC: 0xffc888, sunE: 0.035, squeeze: 3.2, star: 0.25, disc: 1, flare: 1, column: 0.7, high: 0.6 } };
 const UNDER = { ...STARS, exposure: 1.0, air: 0xa87860, top: 0x1c2a44, film: { ...STARS.film, zen: 0x16233a, mid: 0x4a4a5c, hor: 0xe07848, lit: 0xf0a078, sh: 0x2a3246, sunC: 0xffac58, sunE: -0.004, squeeze: 5, star: 0.1, high: 0.15, disc: 1.2, flare: 0.3, column: 0 } };
-const BLUENIGHT = { ...STARS, exposure: 1.0, air: 0x2a3e54, film: { ...STARS.film, zen: 0x0e1a2c, mid: 0x1c3048, hor: 0x4a6078, lit: 0x7c94ac, sh: 0x202c3c, squeeze: 1.6, sunE: 0.3, star: 0.8, high: 0.3 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
+const BLUENIGHT = { ...STARS, exposure: 1.0, air: 0x2a3e54, film: { ...STARS.film, zen: 0x0e1a2c, mid: 0x1c3048, hor: 0x4a6078, lit: 0x7c94ac, sh: 0x202c3c, squeeze: 1.6, sunE: 0.3, star: 0.8, high: 0.06, fleece: 0.62, fleeceTo: 1.6, fleeceAt: [0, 0], fleeceC: 0x4a6c94 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
 const UNDER2 = { ...UNDER, film: { ...UNDER.film, hor: 0xd8683c, sunE: -0.014 } };
 const LASTGLOW = { ...UNDER, air: 0x3a4a60, film: { ...UNDER.film, zen: 0x0e1a2e, mid: 0x303a50, hor: 0xb8603c, lit: 0xa87868, sh: 0x20293a, sunC: 0xb06038, sunE: -0.036, squeeze: 6, star: 0.5, disc: 0.4, flare: 0 } };
-const LAKENIGHT = { ...BLUENIGHT, exposure: 1.0, air: 0x24405e, film: { ...BLUENIGHT.film, zen: 0x122438, mid: 0x1c3a58, hor: 0x35587a, lit: 0x86aace, sh: 0x263c58, squeeze: 1.4, star: 0.9, high: 0.35 } }, fallB = (t) => -40 + t / 0.7205;
+const LAKENIGHT = { ...BLUENIGHT, exposure: 1.0, air: 0x24405e, film: { ...BLUENIGHT.film, zen: 0x122438, mid: 0x1c3a58, hor: 0x35587a, lit: 0x86aace, sh: 0x263c58, squeeze: 1.4, star: 0.9 } }, fallB = (t) => -40 + t / 0.7205;
 const HILLNIGHT = { ...light.festival[0], sun: { colour: 0x9cc8ff, k: 2.7, line: 3, x: 24, z: 22, y: 26 }, hemi: 0.62, fog: [120, 700], film: { ...F0, zen: 0x0c1420, mid: 0x17273a, hor: 0x364b5e, lit: 0x4c667a, sh: 0x16232f, star: 1, cum: 0.72, high: 0.16, deck: 0 } };
 
 // ---- the empty space: hardly a colour. The sky is white over violet, or blue over white; the floor is violet

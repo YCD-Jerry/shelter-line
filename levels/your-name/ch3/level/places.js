@@ -37,6 +37,8 @@ import { night } from './sky.js';
 import { hard, thin, both, posts } from './vista.js';
 import { inhand } from './inhand.js';
 import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
+import { fleece } from 'engine/clouds.js';
+await fleece();      // (little clouds in rows: skies.js)
 const PIERCE = 459.3, ROUND = 461.3;      // the three pictures of the fall: over the clouds from FROM on, under them from PIERCE, over the round lake from ROUND
 
 const DOWN = 80, ROAD = 118, IN = 151, CUT = 165.666, STREET = 171, OUT = 206, BOATS = 246, LAKE = 262, ON = 304, STEEP = 334, TOWN = 356, SQUARE = 408, HALL = 440;       // the wood; the motorbike; the festival, and its light gone; the lane; out along the lake; down by the boathouses; where she falls; on; the hamlet above it, and its steep end; the town in the dark; its hall
@@ -46,9 +48,10 @@ const DOWN = 80, ROAD = 118, IN = 151, CUT = 165.666, STREET = 171, OUT = 206, B
 const NIGHT = light.festival;
 const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.14, cum: 0.3, ...film } }, k];
 // the last of the evening goes out over the crater: an ember along the edge of the world, then violet, then the first dark
-const EMBER = light.ember,
-  VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, high: 0.12, cum: 0.12, star: 0.7 }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
-  FIRST = hour(NIGHT, { zen: 0x0f2038, mid: 0x28455f, hor: 0x607890, lit: 0x74899f, sh: 0x263a50, cum: 0, high: 0.1 }, { air: 0x344a62, top: 0x14223a, sky: 0x8c9cc8 });
+// (rows of little clouds high over the rim: the sun that has gone still shines on them from below, longer than on anything else)
+const ROWS = { high: 0.06, fleeceTo: 0.785, fleeceAt: [0, 0.4] }, EMBER = [{ ...light.ember[0], film: { ...light.ember[0].film, ...ROWS, fleece: 0.66, fleeceC: 0xffbe96 } }, light.ember[1]],
+  VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, cum: 0.12, star: 0.7, ...ROWS, fleece: 0.62, fleeceC: 0xdc9c9c }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
+  FIRST = hour(NIGHT, { zen: 0x0f2038, mid: 0x28455f, hor: 0x607890, lit: 0x74899f, sh: 0x263a50, cum: 0, ...ROWS, fleece: 0.36, fleeceC: 0x5c7490 }, { air: 0x344a62, top: 0x14223a, sky: 0x8c9cc8 });
 const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.08 }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
   FEAST = hour(NIGHT, { zen: 0x0f1630, mid: 0x22305a, hor: 0x5c5878, lit: 0x8a7a90, sh: 0x2c3050, high: 0.2, cum: 0 }, { air: 0x34344e, top: 0x141a34, sky: 0xa09cc4, ground: 0x7a5648 }),      // the festival: a cold blue night, so that all the warmth is the lamps
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, cum: 0.5 }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
@@ -59,6 +62,8 @@ const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e, cum: 0.0
   NEAR = [{ ...STILL[0], sun: light.hush[0].sun, sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
   LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, cum: 0.5 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
   CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c, cum: 0.1, high: 0.1 }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
+  // along the lake the same rows of little clouds as over the town that evening in chapter 1: the comet lights them, and the lake has them too
+  rows = ([l, k]) => [{ ...l, film: { ...l.film, high: 0.06, fleece: 0.62, fleeceTo: 2.6, fleeceAt: [0.5, 0.5], fleeceC: 0x3a5c84 } }, k],
   TWOFOLD = hour(NIGHT, { zen: 0x0a1224, mid: 0x16243c, hor: 0x5a4858, lit: 0x74606c, sh: 0x1e2a40, cum: 0, high: 0.4 }, { air: 0x242a40, top: 0x0c1426, sky: 0x6c94d4, ground: 0x3a3040, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xf08068, k: 1.6, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
   LAST = hour(NIGHT, { zen: 0x141e3a, mid: 0x34466c, hor: 0x94747c, lit: 0xa8888c, sh: 0x3c4664 }, { air: 0x4a4a60, top: 0x1a2038, sky: 0x949cc8 }),
   BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8 }, { air: 0x5c80b8, top: 0x202e68, sky: 0x86a8f0, hemi: 0.3, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
@@ -146,9 +151,9 @@ export const PLACES = [
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 177, 192, { seed: 50, turned: 3, wide: 6.5, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
-  { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER], [234, ...CLEARER], [242, ...DEEP]],
+  { id: 'shore', from: OUT, keys: [[OUT, ...rows(CLEARER)], [234, ...rows(CLEARER)], [242, ...rows(DEEP)]],
     *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT + 0.4, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
-  { id: 'boats', from: BOATS, keys: [[BOATS, ...DEEP]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS + 0.4, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
+  { id: 'boats', from: BOATS, keys: [[BOATS, ...rows(DEEP)]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS + 0.4, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
   { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
