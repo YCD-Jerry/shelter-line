@@ -71,7 +71,7 @@ export const VIEWS = [
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
   { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
   { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
-  { b: 16.6, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.4 },   // in her room, in her: near
+  { b: 17.1, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.9 },   // in her room, in her: near
   // the first look at the city, the head back; the crossing stands still and the line walks through it (crossing.js). Then one looks down again and goes
   { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.71, line: 0.855, tallSky: 0.68, tallLine: 0.77, far: 1.289, tallFar: 1.368, tallSide: 1.6, fov: 23, ease: 2 },
   { b: 41.5, turn: 11, tall: 0.2, sky: 0.705, line: 0.86, tallSky: 0.675, tallLine: 0.775, far: 1.289, tallFar: 1.368, tallSide: 1.2, fov: 23, ease: 8 },
