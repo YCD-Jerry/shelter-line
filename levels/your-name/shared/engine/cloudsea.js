@@ -6,6 +6,7 @@
 //
 //   cloudSea({ high, ... })   the sea, heads standing in it      puffs(list, { ... })   heaps and torn scraps one by one, also close to the eye
 //   cloudLamp()               a light in the cloud, for both     cloudLand(...)         the ground both thin out on
+//   towers(list, { ... })     great heaps that stand up out of the sea, kilometres off, each in a place of its own
 //   pour(at, { ... })         the sea runs over: down behind an edge, or up a slope
 //   cloudRush()               for the breath in which one falls or climbs through a cloud: its walls rush past close by, never a plain grey
 import * as THREE from 'three';
@@ -264,6 +265,9 @@ function heads(U, big, many, clip, round = 0, soft = false, K = NEAR) {
 //   bowl   { x, z, dx, dz, wide, long }: two straight sides and round ends, long along (dx, dz), that has no cloud over it
 //   land   cloudLand(): the ground it lies against      heads   how many heads stand in it: 0 none, 1 a crowd
 //   clip   true: where one place goes over into the next it is cut off with all the rest; else it stays until it is made invisible
+//   under  true: its foot, for a camera below it. A second one, some 58 metres under the sea, shown when the camera has come through
+//   aloft  for a sea one looks out over from high up, or for the foot of one that is far over us: great heads stand in it all the way to the horizon, the wide pictures
+//          stand for the fine ones far off; with under its foot lies in long folds, one behind the other. 1, or { x, z }: which way the folds go off
 // What may be moved while it plays: userData.hole, a hole torn into it: x, z, how wide, how far open 0..1; userData.pull, where something that went through it has drawn it
 // down to a tip: x, z, how wide, how many metres; userData.lean, x, z: how many metres aside that tip is; userData.lamp, a light in it (cloudLamp); userData.light and
 // userData.comet, how much of the sun (or the moon) and of the comet reaches it, 0..1 (under another cloud: none of the comet; from below one sees none of it anyway)

@@ -30,9 +30,11 @@ function draw(W, S, r, cam, scene) {
   MIRROR.mrM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
   if (Y !== 0) {      // the picture begins at the water: the near side of what it takes in is laid along it
     _pl.setComponents(0, 1, 0, -Y - 0.02).applyMatrix4(vc.matrixWorldInverse); const e = vc.projectionMatrix.elements; _n.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant); _q.set((Math.sign(_n.x) + e[8]) / e[0], (Math.sign(_n.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); _n.multiplyScalar(2 / _n.dot(_q)); e[2] = _n.x; e[6] = _n.y; e[10] = _n.z + 1; e[14] = _n.w; }
+  // (while a place comes in, its hills stand whole in its water from the start: cut off where its front has come to, they would end in the lake along a plumb line. Not where the last place is in the water too)
+  const P = (W.fronts || []).findIndex(F => Math.abs(F.pNew.constant) < 1e8), half = P >= 0 && on.every(s => s.list.every(o => o.userData.place !== P)) ? W.fronts[P].pNew : null, cut = half && half.constant; if (half) half.constant = 1e9;
   const root = W.root, all = root.children, need = r.shadowMap.needsUpdate, was = r.getRenderTarget(), bg = scene.background, al = r.getClearAlpha(); r.getClearColor(_c);
   root.children = unlit(W, on.flatMap(s => s.list).filter(o => o.parent && (o.visible || o.userData.double))); for (const o of root.children) if (o.userData.double) o.visible = true; r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, vc);
-  for (const o of root.children) if (o.userData.double) o.visible = false; r.setRenderTarget(was); r.setClearColor(_c, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all;
+  for (const o of root.children) if (o.userData.double) o.visible = false; r.setRenderTarget(was); r.setClearColor(_c, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all; if (half) half.constant = cut;
 }
 // in a ground's shader: what the water at this point shows, over the sky it would show else
 export const MIRROR_GLSL = `uniform sampler2D mrT; uniform mat4 mrM; uniform float mrK; vec4 mirrorAt(vec3 w, vec2 rip) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0); vec2 uv = q.xy / q.w + rip; return texture2D(mrT, uv) * 0.5 + texture2D(mrT, uv + vec2(0.0, 0.004)) * 0.25 + texture2D(mrT, uv - vec2(0.0, 0.004)) * 0.25; }      // (a: how much of the sky it hides there)

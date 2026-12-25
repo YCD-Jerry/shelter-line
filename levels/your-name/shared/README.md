@@ -217,13 +217,14 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
-| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩 |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩。`until: 拍`：下一个地方已经盖过来了，这里的云海从那一拍起收掉，不然云头会从下一处的地面里冒出来 |
 | `crest.js` `crest` | `crest('dusk')` 或 `crest('noon')`，给出 `{ heath, lay, grown, surge }` | **坑沿第 2、3 章是同一个地方，别再各做各的。** 三步：`const R = yield* rim(W, b0, b1, { tree, autumn: true, heath, lay })`（草地的颜色和一块块石板路），`yield* grown(W, b0, b1, R, { cairns: [[拍, 边, 大小], …], rocks: [[拍, 边, 转, seed, { long, high, deep }], …] })`（草、石堆、裂开的大石），`surge(W, R, { … })`（云从对面山沿翻过来往下流）。换个钟点就在 `HOURS` 里加一行颜色，形状不动 |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` `fallKeys` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅画，和全片开头是同一片云海、同一个圆湖（带半岛）：云海上方、两层云之间（头顶的云被带出一个尖）、从天上看湖，它落在湖边的镇上，最后全白。都是立体的，搭在这个地方上空 6000 米，镜头自己过去、自己回来（`camera.js` 的 `TAKES`）。写 `yield* fall(W, {…})`，光写在这个地方的 `keys` 里：`...fallKeys(from, pierce, lake, 结束)`。这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
 | `lights.js` 的 `film` | 见下面“天、云、水” | 这一刻的天、云、太阳 |
-| `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1） | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密 |
+| `crater.js` 新参数 | `pond`（米，默认 27）、`lush`（默认 1）、`moor: true` | 石头外圈静水的半径，48 能装下整棵树的倒影；远处草的疏密；`moor` 是坑底一条弯弯的河和八个小水潭，岸边有莎草和芒草，像真的高山湿原（第 2 章 230–262 拍） |
+| `marsh.js` `marsh` | `const M = marsh({ x0, z0, size, river: [[x, z, 半宽], …], pools: [[x, z, 半径, 转], …], also: 已经有的水, seed })` | 草地里的水：岸线有小湾、草舌头、小岛，不是药片一样的圆。四步：地面高度加上 `M.bed(M.d(x, z))`（是负数：地面在水边低一手掌，岸线由水自己画，不由地面的网格切），水写 `water(…, { shore: { ...M.shore, bank: 1, colour: 岸上草的颜色, pads: 1 } })`，草和花躲开 `M.d(x, z) < 1`，岸边长草 `M.sedge(W, { h, keep, y, autumn })`；`M.spots(几处)` 给出岸边能摆石头、芒草的地方 |
 | `shintai.js` `shintai` | `hour: 'summer' \| 'autumn' \| 'rain'`，`light: true`（水里的倒影用） | 御神体，照电影：断成高低两截的巨石、贴着右端垂到地面的树干、右边几乎垂到草上的树冠。高 20 米、宽 32 米，正面朝着来的人；要看全它，镜头离开至少 45 米 |
 | `models/carve.js` `carve` | 一个“离石头多远”的函数 | 任何形状的石头：几块相加相减就有台阶、裂口、洞，棱是硬的。`plane / body / without / facets` 是零件 |
 | `models/crown.js` `crown` `thrift` | 一串 `[x, y, z, 半径]` 的叶团，`leaf` 叶子大小 | 成团的树叶，给树冠、灌木、垂在墙上的绿用；`thrift()` 让影子只画大块，不碎 |
@@ -296,6 +297,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 |---|---|
 | 云海 | `cloudSea({ high: 30 })`，`high` 云头多高（米）。没有边，跟着镜头走，**所以一定要写 `W.each(b => { sea.visible = … })`，只在自己那一段出现**，不然会盖住别的场景 |
 | 从下面看的云底 | `cloudSea({ under: true, … })`，放在云海下面约 58 米；镜头到了云下面才显示 |
+| 从很高的地方看出去的云海 | 加 `aloft: 1`：一直到天边都站着大云头，不会变成一块灰毯子；头顶很远的那层云底也写它，云底就是一道一道往远处去的长褶（`aloft: { x, z }` 定褶往哪个方向去） |
+| 云海里竖起来的几座大云 | `towers([{ x, z, y: 脚的高度, tall: 高几米, kind: 0 到 4, flip }, …], { eye: [大概从哪里看], roof: 上面那层云多高 })`：几公里外，各站各的位置，镜头往下掉时它们会错开。样子：第 1 章 -31 到 -17 拍 |
 | 砸开的洞 | `sea.userData.hole.set(x, z, 半径, 开多少 0..1)` |
 | 倒挂下来的尖 | `userData.pull.set(x, z, 半径, 往下几米)`，`userData.lean.set(往 x 偏几米, 往 z 偏几米)` |
 | 云里的一团光 | `const lamp = cloudLamp()`，`cloudSea({ lamp })`，写 `lamp.at`、`lamp.colour`、`lamp.reach` |

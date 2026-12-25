@@ -3,7 +3,7 @@
 //
 //   const M = marsh({ x0, z0, size, river: [[x, z, half], ...], pools: [[x, z, r, turn], ...], also, rock: [x, z, r], seed })
 //      M.d(x, z)       metres to the nearest shore, below 0 in the water. also(x, z): water that is there already, measured the same way
-//      M.bed(d)        how much lower the ground lies there than the meadow round it: for the height of the sheet
+//      M.bed(d)        to be added to the height of the meadow there (0 or less): the ground lies lower round the water and in it
 //      M.shore         for water({ shore: M.shore }): the edge is as fine as this picture of it, not as coarse as the ground's net
 //      M.sedge(W, { h, keep, y, autumn })     what grows along it
 //
