@@ -32,7 +32,7 @@ export class World {
   constructor(scene, places, { low = false } = {}) {
     this.scene = scene; this.places = places; this.low = low; this.root = new THREE.Group(); scene.add(this.root);
     this.events = []; this.answers = new Map(); this.updaters = []; this.movers = []; this.clips = new Set(); this.missed = []; this.pre = [];
-    this.late = [];      // (what waits until everything stands in its place: grass that makes room for people, meadow.js)
+    this.giants = []; this.late = [];      // (what waits until everything stands in its place: grass that makes room for people, meadow.js)
     this.haste = () => 0; this.st = held({ ev: 0, beat: START, t: 0 }); known(() => this.answers);
     this.cur = places[0]; Object.defineProperty(this, 'solids', { value: new Solids() });      // (hidden from rewind.js: it never changes in play)
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = !low; const s = this.sun.shadow, c = s.camera; s.mapSize.setScalar(low ? 1024 : LOOKCFG.big ? 4096 : 2048); s.bias = -0.0006; s.normalBias = 0.02; s.radius = 4;
@@ -54,7 +54,7 @@ export class World {
     for (const q of this.places) { this.cur = q; yield i++ / n; if (only.length > 1 && (q.from > only[1] || (this.places[i]?.from ?? 1e9) < only[0])) continue; yield* q.build(this); }
     this.cur = null; this.gems = new Gems(this); this.crowns = new Crowns(this); this.pickups = new Pickups(this); this.signs = new Signs(this);
     this.lamps?.make(); this.windows?.make();
-    for (const f of this.late) f(); this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.cut(); yield 1; lookScene(this.root);
+    for (const f of this.late) f(); this.solids.close(); this.events.sort((a, b) => a.beat - b.beat); this.uncut(); this.cut(); yield 1; lookScene(this.root);
     const seam = canvasTex(64, 128, (g, w, h) => { const l = g.createLinearGradient(0, h, 0, 0); l.addColorStop(0, 'rgba(255,255,255,0)'); l.addColorStop(0.3, 'rgba(255,255,255,.3)'); l.addColorStop(0.5, 'rgba(255,255,255,1)'); l.addColorStop(0.57, 'rgba(255,255,255,.45)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });
     // a low band of light on the ground where the front stands. It goes on under the ground: where there is none (a cliff, a sea of cloud) it must not end in a hard edge. (Low: a tall curtain washes the whole picture pale as it passes the camera)
     this.seam = new THREE.Mesh(new THREE.PlaneGeometry(160, 9), new THREE.MeshBasicMaterial({ map: seam, color: 0xfff6ec, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -162,6 +162,13 @@ export class World {
       m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
     }
   }
+  // Somebody held as large as a house is not cut open by the front, or one would look into his head: he is there once it has gone all the way past him, and gone when it reaches him.
+  // (each in a group of his own: whether he himself is shown stays with the place)
+  uncut() {
+    const L = [], K = new THREE.Vector3(); this.root.updateMatrixWorld(true); for (const o of this.clips) o.traverse(q => { if (/^(taki|mitsuha|person)$/.test(q.name) && q.getWorldScale(K).y > 4) L.push([q, o.userData.clip]); });
+    this.giants = L.map(([o, [pNew, pOld]]) => { let lo = 1e9, hi = -1e9; const s0 = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; o.traverse(m => { if (!m.isMesh) return; const b = m.boundingBox || m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); for (let i = 0; i < 8; i++) { K.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld); const s = FX * K.x + FZ * K.z - s0; lo = Math.min(lo, s); hi = Math.max(hi, s); } });
+      const g = new THREE.Group(); g.name = 'uncut'; o.parent.add(g); g.add(o); return { o, g, pNew, pOld, lo, hi }; });
+  }
   // a front at this beat: [how much of its run is done, how far along (FX, FZ) it stands]. (At the end it runs out to the horizon: far land must not pop)
   reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-(F.q.back ?? BACK), OUT, smooth(t)) + haste(F.q, t)]; }
   sweep(beat, head) {
@@ -170,6 +177,7 @@ export class World {
       const [t, f] = this.reach(F, beat);
       F.pNew.constant = f; F.pOld.constant = -f; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
+    for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = s + hi <= pNew.constant && s + lo >= -pOld.constant; }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
     return { dx: FX, dz: FZ, s0: now.F.s0 - (now.F.q.back ?? BACK) + haste(now.F.q, now.t), run: (now.F.q.back ?? BACK) + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
