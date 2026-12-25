@@ -1,6 +1,7 @@
 // The passers-by by themselves: ?show=class (a lesson: pupils at their desks, and a teacher who turns round at beat 8),
 // ?show=table (what people do at a table, two cooks at their counter, and those who wait at table),
 // ?show=pairs (who is out with somebody: couples, friends, pupils, a grown-up with a child, two old people; on the right as told, on the left as a crowd does it by itself)
+// ?show=up (between beat 10 and beat 12 they stop, one after the other, and look up at the sky; on the right as told, one of each kind, on the left a crowd of a festival)
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
 import { groundMat, PAINT } from 'engine/ground.js';
@@ -40,4 +41,14 @@ export const PAIRS = [{ id: 'pairs', len: 40, keys: [[0, ...light.noon]], *build
   const B = [['casualF', 'oldF'], ['casualM', 'kidF'], ['summerM', 'oldM'], ['summerF', 'kidM'], ['yukataM', 'kidYukata'], ['officeM', 'oldF', 'stand'], ['summerM', 'kidF', 'sky'], ['yukataM', 'kidYukata', 'sky']];
   crowd(W, B.map(([a, b, pose], i) => go((i % 5) * 7 - 7, 22 + Math.floor(i / 5) * 5, a, b, 'back', pose)), { seed: 9 }); yield;
   const L = []; for (let i = 0; i < 48; i++) L.push([...at((i % 8) * 4.2 - 10 + (i * 7 % 5) * 0.4, -7 - Math.floor(i / 8) * 3 - (i * 3 % 4) * 0.3, i % 11 === 5 ? Math.PI : 0), i % 6 === 4 ? 0 : 1]); crowd(W, L.slice(0, 16), { seed: 5, wear: 'school' }); crowd(W, L.slice(16, 32), { seed: 6 }); crowd(W, L.slice(32), { seed: 7, wear: 'festival' });
+} }];
+export const UP = [{ id: 'up', len: 40, keys: [[0, ...light.noon]], *build(W, a) {
+  const c = posAt(a + 10), floor = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.flags || PAINT.planks, { colour: 0xb9bcc2 }), 0, 0, 0, false); floor.receiveShadow = true; W.add(floor, c.x, c.z, { y: -0.01 });
+  // u along the line's way, s across it (above 0: to its right), t: so far they are turned away from who looks; what there is to see is behind him
+  const D = Math.SQRT1_2, at = (u, s, t = 0) => [c.x + (u - s) * D, c.z + (u + s) * D, -Math.PI * 0.75 + t], up = { at: [a + 10, a + 12], way: -Math.PI * 0.75 }, w = (who, how) => ({ with: { who }, how });
+  const T = [[1.6, 1, { who: 'casualM' }], [3.1, 1, { who: 'casualF', ...w('casualM', 'hand') }], [0.2, 1, { who: 'summerF', ...w('kidF', 'lead') }], [2.4, 1, { who: 'yukataF', ...w('yukataM', 'hand') }], [3.0, 1, { who: 'summerM', ...w('kidM', 'back') }], [1.1, 1, { who: 'schoolF', ...w('schoolF', 'talk') }],
+    [2.8, 0, { who: 'officeM', pose: 'bag' }], [1.2, 0, { who: 'blouseF', pose: 'phone' }], [-2.2, 0, { who: 'summerF', pose: 'stand', ...w('summerM', 'hand') }], [3.1, 0, { who: 'casualM', pose: 'stand', ...w('kidF', 'back') }], [0.1, 0, { who: 'shirtM', pose: 'photo' }], [1.9, 0, { who: 'kidYukata', pose: 'stand' }],
+    [-1.4, 0, { who: 'yukataF', pose: 'stand', ...w('kidYukata', 'lead') }], [2.2, 0, { who: 'oldM', pose: 'stand' }], [-2.9, 0, { who: 'casualF', pose: 'talk' }], [0.3, 0, { who: 'casualM', pose: 'answer' }]];
+  crowd(W, T.map(([t, go, own], i) => [...at((i % 4) * 5 - 6, 7 + Math.floor(i / 4) * 5, t), go, 0, own]), { seed: 4, up }); yield;
+  const L = []; for (let i = 0; i < 26; i++) L.push([...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, -10 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, (i * 5 % 7) * 0.9), i % 5 < 3 ? 1 : 0]); crowd(W, L, { seed: 7, wear: 'festival', up });
 } }];

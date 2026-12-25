@@ -132,6 +132,7 @@ export const MOVES = {
   photoUp:  { of: [['stand', 1]], pitch: [-2, -3, 1, -16], lean: 1, R: { to: [-0.06, 0.52, 0.76], el: [0.75, -1, 0.05], f: [-0.90, 0.42, 0.06], n: [0.04, -0.12, -1], grip: CELL } },
   sky:      { of: [['lookUp', 0.5], ['stand', 0.5]], pitch: [-2, -4, -4, -30] },
   skyHand:  { of: [['lookUp', 0.5], ['monkStill', 0.5]], pitch: [-2, -4, -3, -26], turn: [0, 12], L: { to: [-0.34, -0.12, 0.42], el: [0.55, -1, 0.0], f: [-0.70, 0.62, -0.30], n: [0.1, -0.2, -1], grip: EASY } },
+  skyBag:   { of: [['lookUp', 0.5], ['stand', 0.5]], pitch: [-2, -4, -4, -30], R: CARRY, grip: { L: EASY, R: HOLD } },
   point:    { of: [['stand', 1]], pitch: [-3, -3, 0, -22], turn: [-8, -14], R: { to: [0.16, 0.42, 0.84], el: [0.8, -0.7, 0.1], f: [0.02, 0.50, 0.86], n: [-0.72, -0.62, 0.36], grip: [5, 12, 24] } },
   talk:     { of: [['stand', 0.7], ['easy', 0.3]].filter(([k]) => k !== 'easy'), pitch: [1, 2, 13, 2], lean: 1, R: TALK, beats: 2, nod: 5 },
   listen:   { of: [['monkStill', 0.6], ['stand', 0.4]], pitch: [1, 2, 13, 6], lean: -1, nod: 7, tilt: 5, L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) },
