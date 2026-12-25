@@ -167,6 +167,11 @@ export const futon = () => once('her futon', () => { const A = 72, B = 40, g = n
 export const pillow = () => once('her pillow', () => { const g = puff(0.42, 30).clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i); p.setXYZ(i, x * 2.7 * (1 - 0.05 * z * z), (y * 0.62) * (1 - 0.42 * Math.exp(-(x * x * 3 + z * z * 4)) * (y > 0 ? 1 : 0)) * (1 - 0.35 * Math.pow(Math.max(Math.abs(x), Math.abs(z)), 6)) + 0.03 * Math.sin(x * 9 + z * 5) * (y > 0 ? 1 : 0), z * 1.85 * (1 - 0.06 * x * x)); } g.computeVertexNormals(); return g; });
 
 // ---------------------------------------------------------------- small things on the mats
+// a book that lies: two boards, between them the leaves, a little smaller, its back toward -x. w wide, h from top to bottom (along z), t thick
+export function lying(d, w, h, t, c, title = 0xf4efe4) {
+  const b = 0.034; for (const y of [b / 2, t - b / 2]) d.add(rboxLite(w, b, h, 0.012), c, CLOTH, 0, y, 0); d.add(rboxLite(0.075, t, h, 0.03), c, CLOTH, -w / 2 + 0.03, t / 2, 0); d.add(box(w - 0.13, t - 2 * b, h - 0.12, 0.004), 0xe9dfca, PAPER, -0.012, t / 2, 0, { g: 0 });
+  d.add(box(0.006, t * 0.42, h * 0.46, 0.001), title, FLAT, -w / 2 - 0.009, t * 0.5, -h * 0.10); d.add(box(0.006, t * 0.42, h * 0.07, 0.001), title, FLAT, -w / 2 - 0.009, t * 0.5, h * 0.36);
+}
 // the bear that always sits there. 3.6 high, looks along +z
 export function bear(d, { c = 0xb8a898, paw = 0x9cc8d8 } = {}) {
   const P = (x, y, z, a, b, e, q = c, o = {}) => d.add(puff(0.86, 20), q, CLOTH, x, y, z, { sx: a, sy: b, sz: e, ...o }); P(0, 1.05, 0, 0.92, 1.05, 0.80); P(0, 0.95, 0.42, 0.62, 0.74, 0.46, 0xd6c9b8); P(0, 2.55, 0.05, 0.86, 0.78, 0.76); P(0, 2.34, 0.66, 0.36, 0.28, 0.26, 0xd6c9b8); d.add(puff(0.9, 12), 0x3a3034, GLAZE, 0, 2.46, 0.92, { sx: 0.12, sy: 0.085, sz: 0.07 }); for (const e of [-1, 1]) { P(e * 0.66, 3.16, -0.02, 0.31, 0.31, 0.17); P(e * 0.66, 3.14, 0.09, 0.19, 0.19, 0.11, paw); d.add(puff(0.95, 10), 0x2c2428, GLAZE, e * 0.31, 2.68, 0.72, { s: 0.075 }); P(e * 0.95, 1.36, 0.28, 0.30, 0.70, 0.31, c, { rz: e * 0.55, rx: -0.5 }); P(e * 0.62, 0.36, 0.98, 0.36, 0.36, 0.78, c, { ry: e * 0.28 }); P(e * 0.80, 0.42, 1.66, 0.34, 0.40, 0.15, paw, { ry: e * 0.28 }); }
