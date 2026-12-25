@@ -28,7 +28,7 @@ function draw(b, K) {
   for (const s of [1, -1]) { const P = [[s * 0.012, 0.148, -0.118], [s * 0.060, 0.120, -0.140], [s * 0.078, 0.060, -0.146], [s * 0.074, 0.000, -0.142]].map(p => at(...p)); b.as('ribbon' + side(s), () => b.lock(P, 0.026, 0.004, V(0, 0, -1).transformDirection(K.skull), { col: RIBBON, start: 0.5, fat: 0.8, n: 9 }), { on: 'skull', pts: P, swing: { stiff: 7, down: 0.7, air: 2.6, damp: 3.5 } }); }
 }
 
-const down = (s, o = {}) => ({ u: [s * 0.14, -1, 0], f: [s * 0.04, -1, 0.16], h: [0, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), leg = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
+const down = (s, o = {}) => ({ u: [s * 0.20, -1, 0], f: [s * 0.12, -1, 0.16], h: [s * 0.05, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), leg = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
 const pose = (o) => ({ lean: 0, side: 0, twist: 0, head: [0, 0, 0], armL: down(1), armR: down(-1), legL: leg(1), legR: leg(-1), ...o });
 export const POSES = {
   stand: pose({}),

@@ -68,7 +68,7 @@ export class Pleats {
     if (!this.hung) return this.rest(pose, { wind, time }); if (spin) this.spun(spin); this.read(pose); return this.go(dt, wind, time, { damp, rate });
   }
   go(dt, wind, time, { damp, rate }) {
-    const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const k = 1 - exp(-dt * 8), { deep, room } = this; for (let i = 0; i < room.length; i++) room[i] += (this.skin + deep[i] - room[i]) * k; }
+    const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const { deep, room } = this, more = 1 - exp(-dt * 24), less = 1 - exp(-dt * 6); for (let i = 0; i < room.length; i++) { const d = this.skin + deep[i] - room[i]; room[i] += d * (d > 0 ? more : less); } }
     for (let p = 1; p <= parts; p++) {
       const t = p / parts; let l = 0; for (let i = 0; i < 3; i++) o[i] = mix(o0[i], o2[i], t); for (let i = 0; i < 4; i++) { q[i] = mix(q0[i], q2[i] * s, t); l += q[i] * q[i]; } l = 1 / sqrt(l); for (let i = 0; i < 4; i++) q[i] *= l; for (let i = 0; i < 18; i++) mid[i] = mix(before[i], now[i], t);
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, k = a * 3; was[k] = x[k]; was[k + 1] = x[k + 1]; was[k + 2] = x[k + 2]; if (j < 2) { this.lay(a, o, q, x); continue; }
@@ -204,7 +204,7 @@ export function drape(b, K, fit, { round = null, at = 0, secs = 0.68, speed = 2.
 export const poseOf = (K) => ({ o: V(0, K.D.pel, 0).applyMatrix4(K.pel), q: Q().setFromRotationMatrix(new THREE.Matrix4().extractRotation(K.pel)), legs: [K.legL, K.legR].map(l => [l.hip.clone(), l.kn.clone(), l.an.clone()]) });
 // measures for a body of body.js (MEASURES): len: how long it is below the band, flare: how much wider than the hips its hem is,
 // waist, hips: [half width, half depth] of the body there, thigh: how thick its leg is (all of them bare, the skirt keeps its own distance)
-export function fitted(D, { len = 0.40, flare = 0.064, band = 0.030, waist = [0.112, 0.088], hips = [0.146, 0.118], thigh = D.leg, ...o } = {}) {
+export function fitted(D, { len = 0.40, flare = 0.085, band = 0.030, waist = [0.112, 0.088], hips = [0.146, 0.118], thigh = D.leg, ...o } = {}) {
   const top = D.waist - 0.004, [w, d] = waist, [a, c] = hips, y = D.hipY; return { root: D.pel, waist: [top, w + 0.007, d + 0.007], hip: [y - 0.012, a + 0.011, c + 0.011], hem: [top - len, a + flare, c + flare * 1.06], band, legs: [thigh * 1.235, thigh * 0.795, thigh * 0.765, thigh * 0.605],
     seat: [[y - 0.115, a * 0.62, c * 0.63], [y - 0.085, a * 0.92, c * 0.92], [y - 0.020, a, c * 0.99], [y + 0.040, a * 0.945, c * 0.93], [D.waist - 0.015, w - 0.004, d - 0.004]], ...o };
 }
