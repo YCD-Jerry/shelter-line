@@ -12,6 +12,7 @@
 //     sun     0..1: down to where the sun reaches it from above (0: only the edge, 1: all of it)
 //   F.foot { x, z }, F.n [x, z]: where it strikes the pool, and which way the wall looks there
 //   F.behind(x, z)      metres behind the foot of the wall (before it: less than 0); F.top(x, z): the height of the edge there
+//   F.within(x, z)      metres of rock before this place where the wall is hollowed out most (ground that rises behind it may begin at 1.5); F.edge(x, z): metres behind its upper edge
 //   F.ledges            [[s, y, how far the rock goes back there], ...]: where something may grow; F.spot(s, y, out): the point of the rock there, out metres before it
 //   F.shade(x, z)       1 at its foot .. 0: how much of its own shade lies on the ground there
 //   F.go()              a surge: more water leaves the edge at this moment, one sees it come down as a white band. For a tap
@@ -34,7 +35,7 @@ const blocks = (wide, high, seed) => (s, y) => { const i0 = floor(s / wide), j0 
 // ---------------------------------------------------------------- the water
 const NOISE = /* glsl */`float wfH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float wfN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wfH(i), wfH(i + vec2(1, 0)), f.x), mix(wfH(i + vec2(0, 1)), wfH(i + vec2(1, 1)), f.x), f.y); }`;
-const PULSES = 6;
+const PULSES = 10;
 // aW: metres across (measured at the edge, so that threads run apart as it spreads), seconds since it left the edge, 0..1 across, metres above the pool
 const FALL_V = '#include <common>\n#include <clipping_planes_pars_vertex>\nattribute vec4 aW; varying vec4 vW; varying float vFar; void main() { vW = aW; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vFar = -mvPosition.z; gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}';
 const FALL_F = /* glsl */`#include <common>
@@ -48,11 +49,12 @@ const FALL_F = /* glsl */`#include <common>
     float er = e + (0.42 * (wfN(vec2(5.0 + 40.0 * step(0.5, e), T * 2.3)) - 0.5) + 0.30 * (wfN(vec2(x * 1.7 + 9.0, T * 6.1)) - 0.5)) * abs(e * 2.0 - 1.0), edge = smoothstep(0.02, 0.20, er) * smoothstep(0.98, 0.80, er), body = 1.0 - pow(abs(e * 2.0 - 1.0), 2.2), k = rope * 0.52 + mix(thread * 0.32 + fine * 0.16, 0.24, far);
     // (over rock it keeps to its own runnels: thick in some places and thin in others, always the same ones)
     k += thin * 0.62 * (wfN(vec2(x * 1.35 + 2.0, tau * 0.22)) * 0.65 + wfN(vec2(x * 3.7 + 7.0, tau * 0.35)) * 0.35 - 0.44);
-    float surge = 0.0; for (int i = 0; i < ${PULSES}; i++) { float d = T - uP[i]; surge += exp(-pow((d - 0.10) / (0.13 + 0.05 * tau), 2.0)); } surge = min(surge, 1.0);
+    // (what a tap let over the edge: a short thick piece. Taps that follow quickly stay one below the other, the beat hangs in the water)
+    float surge = 0.0; for (int i = 0; i < ${PULSES}; i++) { float d = (T - uP[i] - 0.10) / (0.075 + 0.022 * tau); surge += exp(-d * d); } surge = min(surge, 1.0);
     // (the further down, the more it has come apart into threads and drops)
-    float apart = smoothstep(0.2, 2.2, tau) * thin, hole = mix(0.12, 0.42, apart) - 0.26 * body * full - 0.30 * surge, a = smoothstep(hole, hole + mix(0.34, 0.28, apart), k + 0.12 * (drop - 0.5) * apart) * edge * op * smoothstep(born, born + 0.30, tau) * (1.0 - smoothstep(dies - 0.22, dies, tau));
-    a *= mix(0.86, 1.0, surge); float light = 0.42 + 0.58 * smoothstep(0.26, 0.72, k + 0.35 * (thread - 0.5) + 0.10 * body); light = mix(light, 1.12, 0.75 * surge);
-    vec3 cool = mix(vec3(0.50, 0.63, 0.80), vec3(0.90, 0.95, 1.0), light) * (0.70 + 0.30 * hor), warm = mix(vec3(1.0, 0.88, 0.70), sunC, 0.35) * (0.62 + 0.62 * light);
+    float apart = smoothstep(0.2, 2.2, tau) * thin, hole = mix(0.12, 0.47, apart) - 0.20 * body * full - 0.20 * surge + 0.16 * thin * pow(abs(e * 2.0 - 1.0), 3.0), a = smoothstep(hole, hole + mix(0.34, 0.28, apart), k + 0.12 * (drop - 0.5) * apart) * edge * op * smoothstep(born, born + 0.30, tau) * (1.0 - smoothstep(dies - 0.22, dies, tau));
+    a *= mix(0.84, 1.0, surge); float light = smoothstep(0.24, 0.78, k + 0.55 * (thread - 0.5) + 0.35 * (fine - 0.5) * (1.0 - far) + 0.12 * body); light = mix(light * 0.92, 1.0, 0.70 * surge);
+    vec3 cool = mix(vec3(0.21, 0.31, 0.45), vec3(0.80, 0.88, 0.96), light) * (0.72 + 0.28 * hor), warm = mix(vec3(1.0, 0.88, 0.70), sunC, 0.35) * (0.45 + 0.70 * light);
     float sun = smoothstep(lit - 2.5, lit + 2.5, vW.w + 1.6 * (rope - 0.5)); gl_FragColor = vec4(mix(cool, warm, sun), a); }`;
 const fallMat = (U, full, thin, born = -1, dies = 99, op = 1) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, side: THREE.DoubleSide, uniforms: { t: SKY.t, hor: SKY.hor, sunC: SKY.sunC, ...U, full: { value: full }, thin: { value: thin }, born: { value: born }, dies: { value: dies }, op: { value: op } }, vertexShader: FALL_V, fragmentShader: FALL_F }); m.name = 'falling water'; return m; };
 // the spray where it strikes: soft puffs that go up and outward and are gone, each at its own time. aA: where across, its own number, how large, how high it goes; it never becomes a fog
@@ -70,6 +72,9 @@ const SPRAY_F = /* glsl */`#include <common>
     #include <clipping_planes_fragment>
     float d = dot(vU, vU); if (d > 1.0) discard; float s = (1.0 - d) * (1.0 - d) * (0.55 + 0.9 * wfN(vU * 2.6 + vK * 7.0)); gl_FragColor = vec4(mix(vec3(0.86, 0.92, 1.0), hor, 0.35), s * vK * op); }`;
 
+// (a side seen almost along its face is a line no wider than a point or two, and the sun on it made it a white cord: there the rock keeps less of the light)
+const blunt = (m) => { const f = m.onBeforeCompile, k = m.customProgramCacheKey(); m.customProgramCacheKey = () => k + ' blunt'; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.42, 1.0, smoothstep(0.06, 0.40, dot(normalize(vNormal), normalize(vViewPosition))));\n#include <opaque_fragment>'); }; return m; };
+
 export function* waterfall(W, { line, at, foot: by = null, high = 36, top = null, lip = 2.2, ledge = 0.60, wide = [2.6, 4.4, 8.0], pool = -1.35, sun = 0.35, seed = 1, spray = 0.20, moss = 0x62793a } = {}) {
   // ---- the foot of the wall: a smooth line through the points, and at every place the way it looks
   const C = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), N = 480, P = C.getSpacedPoints(N), long = C.getLength(), D = P.map((p, i) => { const a = P[max(0, i - 6)], b = P[min(N, i + 6)], l = hypot(b.x - a.x, b.z - a.z) || 1; return [(b.x - a.x) / l, (b.z - a.z) / l]; });
@@ -86,6 +91,7 @@ export function* waterfall(W, { line, at, foot: by = null, high = 36, top = null
   for (const s of S) { const t = topAt(s); for (let j = 0; j < rows; j++) { const y = pool - 1.6 + (t - pool + 1.6) * j / (rows - 1); F.push(face(s, y)); } }
   yield;
   // how much sky a place on it sees: what stands out around it takes it away. And ledges: where the rock goes back as it rises
+  const deepest = S.map((_, i) => { let o = 9; for (let k = max(0, i - 4); k <= min(S.length - 1, i + 4); k++) for (let j = 3; j < rows; j++) o = min(o, F[k * rows + j][0]); return o; }), rowAt = (s) => { let i = 0, k = S.length - 1; while (k - i > 1) { const m = (i + k) >> 1; S[m] <= s ? i = m : k = m; } return i; };
   const f = (i, j) => F[clamp(i, 0, S.length - 1) * rows + clamp(j, 0, rows - 1)][0], RAYS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]], STEP = [1, 2, 4, 8], base = new THREE.Color(0xa09c96), warmer = new THREE.Color(0xb3a48c), cold = new THREE.Color(0x868d99), dark = new THREE.Color(0x272d34), green = new THREE.Color(moss), leaf = new THREE.Color(0x9c3a1c), gold = new THREE.Color(0xb87a24);
   for (let i = 0; i < S.length; i++) { const s = S[i], t = topAt(s), dy = (t - pool + 1.6) / (rows - 1), ds = S[min(i + 1, S.length - 1)] - S[max(0, i - 1)] || 0.7, [px, pz, dx, dz] = point(s);
     for (let j = 0; j < rows; j++) { const y = pool - 1.6 + dy * j, [o, id, g] = F[i * rows + j]; let open = 0; for (const [a, b] of RAYS) { let h = 0; for (const n of STEP) h = max(h, (f(i + round(a * n), j + round(b * n)) - o) / (n * hypot(a * ds / 2, b * dy) + 0.05)); open += 1 / sqrt(1 + h * h * (b > 0 ? 1.8 : 0.9)); } open /= 8;
@@ -96,7 +102,7 @@ export function* waterfall(W, { line, at, foot: by = null, high = 36, top = null
     const o = F[i * rows + rows - 1][0]; for (const [back, up] of [[0.35, 0.22], [1.2, 0.42], [2.8, 0.55], [5.0, 0.45], [7.5, -1.2]]) { V.push(px - dz * (o - back), t + up, pz + dx * (o - back)); const c = lerp(0.9, 0.7, back / 7); K.push(green.r * c, green.g * c, green.b * c); } }
   for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < R - 1; j++) { const a = i * R + j, b = a + R; I.push(a, b, a + 1, b, b + 1, a + 1); } yield;
   // (its edges are sharp where it broke. It throws no shadow: the sun is behind it, and the dark at its foot is laid into the ground: shade(x, z))
-  { const n = I.length, P3 = new Float32Array(n * 3), C3 = new Float32Array(n * 3); I.forEach((k, i) => { for (let q = 0; q < 3; q++) { P3[i * 3 + q] = V[k * 3 + q]; C3[i * 3 + q] = K[k * 3 + q]; } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('color', new THREE.BufferAttribute(C3, 3)); yield; crease(g, 32); g.computeBoundingSphere(); const o = mesh(g, once('waterfall rock ' + moss, () => rockFinish(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92 }), { dust: moss, dustK: 0.55, crack: 0x262a30, bump: 1.5, size: 6.0 })), 0, 0, 0, false); o.receiveShadow = true; o.name = 'rock face'; W.add(o); } yield;
+  { const n = I.length, P3 = new Float32Array(n * 3), C3 = new Float32Array(n * 3); I.forEach((k, i) => { for (let q = 0; q < 3; q++) { P3[i * 3 + q] = V[k * 3 + q]; C3[i * 3 + q] = K[k * 3 + q]; } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P3, 3)); g.setAttribute('color', new THREE.BufferAttribute(C3, 3)); yield; crease(g, 32); g.computeBoundingSphere(); const o = mesh(g, once('waterfall rock ' + moss, () => blunt(rockFinish(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92 }), { dust: moss, dustK: 0.42, crack: 0x262a30, bump: 1.5, size: 6.0 }))), 0, 0, 0, false); o.receiveShadow = true; o.name = 'rock face'; W.add(o); } yield;
 
   // ---- the water: from the edge in one arc onto the ledge, from there down over the rock, thin threads to both sides of it
   const U = { uP: { value: held(Array(PULSES).fill(-99)) }, lit: { value: lerp(H, pool, sun) } }, st = held({ n: 0 }), G1 = [], G2 = [];
@@ -112,5 +118,5 @@ export function* waterfall(W, { line, at, foot: by = null, high = 36, top = null
   const [fx, fz, dx, dz] = point(at), oFoot = face(at, pool + 0.3)[0] + 0.5, oLedge = face(at, yLedge)[0] + 0.6, foot = { x: fx - dz * oFoot, z: fz + dx * oFoot }, puffs = (n, x, y, z, half, size, up, op) => { const V = [], A = [], C = [], I = []; for (let i = 0; i < n; i++) { const a = [(r() - 0.5) * 2 * half, r() * 9, size * (0.6 + 0.8 * r()), up * (0.5 + r())], q = V.length / 3; for (const c of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { V.push(x, y, z); A.push(...a); C.push(...c); } I.push(q, q + 1, q + 2, q, q + 2, q + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 4)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 2)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), 14);
     const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, uniforms: { t: SKY.t, hor: SKY.hor, op: { value: op }, out0: { value: new THREE.Vector3(-dz, 0, dx) }, side0: { value: new THREE.Vector3(dx, 0, dz) } }, vertexShader: SPRAY_V, fragmentShader: SPRAY_F })); o.name = 'spray'; o.renderOrder = 3; W.add(o); };
   puffs(34, foot.x, pool + 0.1, foot.z, wide[2] * 0.52, 1.7, 3.0, spray * 1.25); puffs(18, fx - dz * oLedge, yLedge + 0.2, fz + dx * oLedge, wide[1] * 0.42, 0.95, 1.5, spray * 1.6);
-  return { foot, at, n: [-dz, dx], along: [dx, dz], long, point, behind, high: H, top: (x, z) => topAt(near(x, z) / N * long), face, ledges, spot: (s, y, o = 0) => place(s, face(s, y)[0] + o, y), shade: (x, z) => { const d = -behind(x, z); return d < 0 ? 1 : 1 - smooth((d - 2) / 20); }, go: () => { U.uP.value[st.n++ % PULSES] = SKY.t.value; } };
+  return { foot, at, n: [-dz, dx], along: [dx, dz], long, point, behind, high: H, top: (x, z) => topAt(near(x, z) / N * long), within: (x, z) => behind(x, z) + deepest[rowAt(near(x, z) / N * long)], edge: (x, z) => behind(x, z) + F[rowAt(near(x, z) / N * long) * rows + rows - 1][0], face, ledges, spot: (s, y, o = 0) => place(s, face(s, y)[0] + o, y), shade: (x, z) => { const d = -behind(x, z); return d < 0 ? 1 : 1 - smooth((d - 2) / 20); }, go: () => { U.uP.value[st.n++ % PULSES] = SKY.t.value; } };
 }
