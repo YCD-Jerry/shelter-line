@@ -6,12 +6,16 @@
 //   bareKeyaki({ seed, height, bark })      a zelkova in winter to walk under: limbs fan out from a short stem like a vase and end in a haze of fine twigs (some 2,500
 //                                           triangles). W.many(bareKeyaki(...), [[x, y, z, turn, scale], ...]); its shadow is as fine as it is
 //   snowfall(W, { n, op, size, wind, fall })      it snows round the camera, wherever that looks
+//   airy(object, { y, x, z, lamp, low, reach, far, high })      a street by night while it snows, for the houses along it (copies of their materials): the lamps' light climbs up the
+//                                           walls that look at it and dies out, and the farther and the higher something is, the more of the pale dark of the sky lies before it.
+//                                           y: how high the street lies, x, z: the middle of its light, lamp: its colour, low: how strong, reach: how many metres up; far, high: how thick the air is, tone: how dark the walls themselves are (1)
 import * as THREE from 'three';
 import { once, rng, mesh, canvasTex } from 'models/core.js';
+import { SKY } from '../engine/skies.js';
 
 const COPY = new Map();
 export function snowed(m, k = 1) {
-  if (!m.isMeshStandardMaterial) return m; let c = COPY.get(m); if (c) return c; COPY.set(m, c = m.clone()); const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null, u = { value: k };
+  if (!m.isMeshStandardMaterial) return m; let c = COPY.get(m); if (c) return c; COPY.set(m, c = m.clone()); c.defines = { ...m.defines }; const was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null, u = { value: k };
   c.onBeforeCompile = function (s, r) { was.call(m, s, r); s.uniforms.uSnowK = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnW;').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 snw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -26,6 +30,26 @@ export function snowed(m, k = 1) {
   c.customProgramCacheKey = () => 'snowed ' + (base ?? key.call(m)); return c;
 }
 export function underSnow(o, k = 1) { o.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map((m) => snowed(m, k)) : snowed(q.material, k); }); return o; }
+
+// (glass is left out of it: what a pane shows has light of its own)
+const AIRY = new Map(), TERMS = [['cOverK', '1.0 - cOverK'], ['fPane', '1.0 - fPane'], ['lmWin', '1.0 - lmWin']];
+export function airy(o, { y = 0, x = 0, z = 0, lamp = 0xffb872, low = 0.4, reach = 26, far = 0.0011, high = 0.0030, tone = 1 } = {}) {
+  const u = { aiO: { value: new THREE.Vector3(x, y, z) }, aiL: { value: new THREE.Color(lamp).multiplyScalar(low) }, aiK: { value: new THREE.Vector3(reach, far, high) }, aiHor: SKY.hor, aiMid: SKY.mid, aiZen: SKY.zen }, id = [x, y, z, lamp, low, reach, far, high, tone].map((v) => (+v).toFixed(4)).join();
+  const copy = (m) => { if (!m.isMeshStandardMaterial) return m; const at = m.uuid + id; if (AIRY.has(at)) return AIRY.get(at); const c = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey, base = key === THREE.Material.prototype.customProgramCacheKey ? was.toString() : null; AIRY.set(at, c); c.userData = m.userData; c.defines = { ...m.defines }; c.color.multiplyScalar(tone);
+    c.onBeforeCompile = function (s, r) { was.call(m, s, r); Object.assign(s.uniforms, u); const wall = TERMS.find(([w]) => s.fragmentShader.includes(w))?.[1] ?? '1.0';
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAiW;').replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 aiw = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          aiw = instanceMatrix * aiw;
+        #endif
+        vAiW = (modelMatrix * aiw).xyz; }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAiW; uniform vec3 aiO, aiL, aiK, aiHor, aiMid, aiZen;').replace('#include <opaque_fragment>', `{ vec3 v = vAiW - cameraPosition, n = normalize(cross(dFdx(vAiW), dFdy(vAiW)) + 1e-12); float d = length(v), h = max(vAiW.y - aiO.y, 0.0), up = max(v.y / d, 0.0), wall = ${wall}, to = dot(n.xz, normalize(aiO.xz - vAiW.xz + 1e-3));
+        outgoingLight *= mix(1.0, 0.72 + 0.34 * to, wall); outgoingLight += diffuseColor.rgb * aiL * exp(-h / aiK.x) * wall * max(0.62 + 0.62 * to - 0.35 * n.y, 0.12);
+        vec3 sky = mix(mix(aiHor, aiMid, smoothstep(0.0, 0.26, up)), aiZen, smoothstep(0.16, 0.8, up)) + aiL * 0.10 * exp(-h / (aiK.x * 1.6)); outgoingLight = mix(outgoingLight, sky, 1.0 - exp(-max(d - 60.0, 0.0) * aiK.y - max(h - 50.0, 0.0) * aiK.z)); }
+        #include <opaque_fragment>`); };
+    c.customProgramCacheKey = () => 'airy ' + (base ?? key.call(m)); return c; };
+  o.traverse((q) => { if (q.isMesh) q.material = Array.isArray(q.material) ? q.material.map(copy) : copy(q.material); }); return o;
+}
 
 // ---------------------------------------------------------------- a tree without its leaves
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

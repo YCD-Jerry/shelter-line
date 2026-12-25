@@ -15,13 +15,13 @@ import { sompo } from './landmarks.js';
 import { crowd } from './folk.js';
 import { motes } from './air.js';
 import { way } from './way.js';
-import { ROAD, SLABS } from './streetside.js';
+import { omekaido } from './omekaido.js';
 import { Glows } from './rails.js';
 import { damp, inTheWet } from './damp.js';
-import { snowfall } from './snow.js';
+import { snowfall, airy } from './snow.js';
+import { roundHouse, stripeTower } from './westtowers.js';
 import { real } from './realcity.js';
 import quarter from './real/shintoshin.js';
-import { land, isles } from './real/shintoshin-ground.js';
 import { light } from './lights.js';
 
 const { min, max, abs, sin, cos, atan2, hypot, round } = Math, plain = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
@@ -34,7 +34,7 @@ const CREAM = 0xe4dcc4, BLUE = 0x7fb0cc, CONCRETE = 0x9db9c8, AMBER = 0xffb45a;
 
 // late on a night in winter; the snow over the city throws its light back
 const [CITY, FINISH] = light.cityNight;
-export const SNOWNIGHT = [{ ...CITY, con: 1.08, sat: 1.0, exposure: 1.06, bloom: 0.8, sun: { ...CITY.sun, colour: 0xa8bcdc, k: 0.8, line: 2.4, x: 10, z: 34, y: 30 }, sky: 0x64748c, ground: 0x5a5048, hemi: 0.9, air: 0x5a6672, top: 0x2e3843, fog: [160, 900], film: { ...CITY.film, zen: 0x2b343f, mid: 0x3e4a56, hor: 0x5c6872, lit: 0x5c6872, sh: 0x3c4650, star: 0, cum: 0, high: 0, deck: 0 } }, { ...FINISH, lift: 0.14, cloud: 0, pool: 0, moon: 0 }];
+export const SNOWNIGHT = [{ ...CITY, con: 1.06, sat: 0.94, exposure: 1.10, bloom: 0.8, sun: { ...CITY.sun, colour: 0xb6c2d0, k: 0.45, line: 3.6, x: 15, z: -30, y: 34 }, sky: 0x707c8a, ground: 0x5c5450, hemi: 0.95, air: 0x5e6870, top: 0x3a434b, fog: [160, 900], film: { ...CITY.film, zen: 0x39434b, mid: 0x4b565e, hor: 0x646e74, lit: 0x646e74, sh: 0x424c54, star: 0, cum: 0, high: 0, deck: 0 } }, { ...FINISH, lift: 0.14, cloud: 0, pool: 0, moon: 0 }];
 
 // ---------------------------------------------------------------- the deck: a grey coat with sand in it, thirty years of feet; steel combs where two spans meet. Wet, and along both walls slush that nobody treads on
 // q: metres along the deck and across it; e: how far it is to the nearest wall
@@ -62,13 +62,12 @@ export function* shintoshin(W, B0, B1, { seed = 17, path = true } = {}) {
   const r = rng(seed), F = frame(W, B0, B1, { room: 2.6, least: 6 }), { at, put, len, RY, left, right } = F, C = cos(TURN), S = sin(TURN), o0 = at(0, 0);
   // the survey's own directions on this deck, and the plots, which are measured along the bridge
   const old = { at: (a, b) => at(U0 + a * C - b * S, a * S + b * C), RY: RY - TURN }, plot = (L) => { const q = []; for (let i = 0; i < L.length; i += 2) q.push([U0 + L[i] / 2 * M, L[i + 1] / 2 * M]); return q; };
-  // ---- the crossing: one sheet of wet road, the plots raised over it with their kerbs, the green islands
-  const wet = held({ value: 0.9 }), flat = (paint, colour, name) => groundMat(paint, { colour, name }), road = damp(flat(ROAD, 0x4b4f59, 'crossing'), wet), slabs = flat(SLABS, 0x72767f, 'plots');
-  W.add(sheet(at, AV, [[[-500, -700], [900, -700], [900, 1300], [-500, 1300]]], road, 'street')); { const k = new Kit(3); for (const P of land) { const R = P.map(plot); W.add(sheet(at, AV + KERB, R, slabs, 'pavement')); for (const L of R) L.forEach((a, i) => { const b = L[(i + 1) % L.length]; if (hypot(a[0] - 120, a[1] - 60) < 420) bar(k, a, b, 0.5, KERB + 0.03, KERB / 2, 0xa9adb4, FLAT, 0.2); }); } for (const P of isles) { const L = plot(P[0]); W.add(sheet(at, AV + 0.5, [L], flat(ROAD, 0x3b4a3c, 'islands'), 'island')); L.forEach((a, i) => bar(k, a, L[(i + 1) % L.length], 0.4, 0.55, 0.27, 0xa9adb4, FLAT, 0.2)); }
-    const o = craft(k.geo(0)); o.name = 'kerbs'; o.castShadow = false; put(o, 0, 0, AV); } yield;
-  // ---- the houses
-  const gone = new Set([74, 86, 93, 95, 97, 99]), city = real(W, quarter, old, { k: M, y: AV, but: ['SOMPO美術館', '損保ジャパン本社ビル'], keep: (b) => { if (gone.has(b.i)) return false; const u = U0 + b.u * M * C - b.s * M * S, s = b.u * M * S + b.s * M * C; return !(u < 140 && u > -120 && s > -75 && s < 44); }, lit: 0.34, on: 0.62, air: 0.8, tone: 0.42, seed: 4, name: 'west of Shinjuku' }); yield;
-  const big = sompo({ lit: 0.45, air: 0.5 }); big.scale.setScalar(M); put(big, U0 + 127, 229, AV, 1.07); yield;
+  // ---- what lies under it: the big road, its lamps and its cars, the houses along it
+  const heart = at(U0 + 60, 90), night = (o, more) => airy(o, { x: heart.x, z: heart.z, y: AV, lamp: 0xffd2a0, ...more }), glow = new Glows(W, 640), wet = held({ value: 0.9 }), street = yield* omekaido(W, F, { y: AV, glow, plot, dress: night }); yield;
+  // ---- the houses. Three of them are made by hand; the striped tower stands farther back than it does, or the way on would run into it
+  const gone = new Set([57, 69, 70, 73, 74, 86, 93, 94, 95, 97, 99]), city = real(W, quarter, old, { k: M, y: AV, but: ['SOMPO美術館', '損保ジャパン本社ビル'], keep: (b) => { if (gone.has(b.i)) return false; const u = U0 + b.u * M * C - b.s * M * S, s = b.u * M * S + b.s * M * C; return !(u < 140 && u > -120 && s > -75 && s < 44) && !street.near(u, s); }, lit: 0.34, on: 0.62, air: 0.8, tone: 0.42, seed: 4, name: 'west of Shinjuku' }); night(city.group); yield;
+  const big = night(sompo({ lit: 0.45, air: 0 }).clone(), { tone: 0.42 }); big.scale.setScalar(M); put(big, U0 + 127, 229, AV, 1.07); yield;
+  const bent = night(roundHouse()), high = night(stripeTower()); put(bent, U0 + bent.userData.at[0], bent.userData.at[1], AV, 0); put(high, U0 + high.userData.at[0] + 60, high.userData.at[1] + 30, AV, 0); yield;
   // ---- the bridge: the deck, its walls and bars, the girders, what it stands on, its lamps
   const { u: au, s: as, du, ds, half, long } = ARM, side = (e, t) => [au + e * half * ds + t * du, as - e * half * du + t * ds], tA = (SLIM - side(1, 0)[1]) / ds, tB = (WIDE - side(-1, 0)[1]) / ds, A0 = side(1, tA), B0_ = side(-1, tB), A1 = side(1, long), B1_ = side(-1, long);
   const outline = [[FROM, LEFT], [TO, LEFT], [TO, SLIM], A0, A1, B1_, B0_, [FROM, WIDE]], dkO = { value: new THREE.Vector4(o0.x, o0.z, sin(RY), cos(RY)) }, dkS = { value: new THREE.Vector4(LEFT, WIDE, SLIM, A0[0]) };
@@ -77,11 +76,12 @@ export function* shintoshin(W, B0, B1, { seed = 17, path = true } = {}) {
     for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = off([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], 0.16), q = at(...p); slats.push([q.x, foot, q.z, RY + atan2(-(b[1] - a[1]), b[0] - a[0]), 1, H - foot]); } bar(k, off(a, 0.0), off(b, 0.0), 0.42, 2.1, -1.06, BLUE, METAL, 0.2); bar(k, off(a, 0.0), off(b, 0.0), 0.95, 0.14, -2.1, BLUE, METAL, 0.2); };
   fence([FROM, LEFT], [TO, LEFT], 1.45, -1); fence([FROM, WIDE], B0_, 2.4, 1); fence(B0_, B1_, 2.4, 1); fence(A0, A1, 2.4, -1); fence(A0, [TO, SLIM], 2.4, 1); fence([TO, LEFT], [TO, SLIM], 2.4, -1); fence(A1, B1_, 2.4, 1);
   { const o = craft(k.geo(0)); o.name = 'rails'; put(o, 0, 0); const slat = craft((() => { const q = new Kit(1); q.add(plain(0.05, 1, 0.17), CREAM, METAL, 0, 0.5, 0); return q.geo(0); })()), im = new THREE.InstancedMesh(slat.geometry, slat.material, slats.length), X = new THREE.Matrix4(); slats.forEach(([x, y, z, ry, , h], i) => im.setMatrixAt(i, X.makeRotationY(ry).scale(new THREE.Vector3(1, h, 1)).setPosition(x, y, z))); im.name = 'bars of the rail'; im.castShadow = false; W.add(im); rails.push(o, im); } yield;
-  const glow = new Glows(W, 260), lamps = [], stand = (u, s, ry) => lamps.push([u, s, ry]); for (let u = -44; u < 112; u += 24) stand(u, WIDE + 0.15, PI / 2); for (let u = 136; u < TO; u += 24) stand(u, SLIM + 0.15, PI / 2); for (const t of [16, 38, 58]) stand(...side(-1, t), atan2(du, ds));
+  const lamps = [], stand = (u, s, ry) => lamps.push([u, s, ry]); for (let u = -44; u < 112; u += 24) stand(u, WIDE + 0.15, PI / 2); for (let u = 136; u < TO; u += 24) stand(u, SLIM + 0.15, PI / 2); for (const t of [16, 38, 58]) stand(...side(-1, t), atan2(du, ds));
   const posts = W.many(gooseneck(), lamps.map(([u, s, ry]) => { const q = at(u, s); return [q.x, 0, q.z, RY + ry]; }), { shadow: false }), lit = lamps.map(([u, s, ry]) => { const q = at(u + cos(ry) * (OUT + 0.4), s - sin(ry) * (OUT + 0.4)), l = W.lamp(q.x, q.z, { colour: AMBER, reach: 11, k: 2.4, on: true }), a = glow.next(), b = glow.next(); a(q.x, HEAD, q.z, 1.6, 0xffdca0, 2.2); b(q.x, HEAD, q.z, 9, 0xff9a3c, 0.55); return { u, s, l, a, b, x: q.x, z: q.z }; }); yield;
   // ---- who is about
   { const P = [], one = (l, u, s, ry, walk, near = 1.4) => { const q = at(u, s); if (l.some((f) => hypot(f[0] - q.x, f[1] - q.z) < near)) return; l.push([q.x, q.z, RY + ry, walk, 0.86]); }; for (let i = 0; i < 80 && P.length < 16; i++) { const u = r() * (len + 90) - 45, s = (u < 112 ? WIDE : SLIM) - 1.4 - r() * 1.6, q = at(u, s); if (W.gap(q.x, q.z) >= 2.6) one(P, u, s, r() < 0.5 ? 0 : PI, 0.8, 8); } crowd(W, P, { seed, wear: 'winter', umbrellas: 0.8 }); } yield;
-  inTheWet(W, [...rails, ...posts, glow.mesh, city.group, big], B0 - 0.9, B1);
+  { const [bu, bs] = bent.userData.at; for (const [x, y, z, size, colour, power] of bent.userData.lamps) { const q = at(U0 + bu + z, bs - x); glow.next()(q.x, AV + y, q.z, size, colour, power); } }
+  inTheWet(W, [...rails, ...posts, glow.mesh, city.group, big, bent, high, ...street.list], B0 - 0.9, B1);
   snowfall(W, { n: 2600, size: 0.15 }); const air = motes(W, { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [0.7, -1.3, 0.3], n: 0, add: false });
   corners(B0 + 0.3, B1).forEach((q) => { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffe2b8, power: 0.6, y: 0.05 }), p = q.ahead(2); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.3, p.z, 18); }); });
   yield; return { at, len, left, right, RY };
