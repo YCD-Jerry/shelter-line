@@ -196,7 +196,11 @@ const COLOUR = ` { int s_ = int(vS.x + 0.5); own_ = vO; lit_ = vL;
     own_ *= 0.90 + 0.16 * smoothstep(0.1, 1.45, vS.z);
     // whoever stands in the shade of a house or a tree has no edge of sun on him, only the sky's quiet light from above
     #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-      { DirectionalLightShadow q_ = directionalLightShadows[0]; float sun_ = getShadow(directionalShadowMap[0], q_.shadowMapSize, q_.shadowIntensity, q_.shadowBias, q_.shadowRadius, vDirectionalShadowCoord[0]), up_ = dot(n_, vec3(-0.42, 0.70, 0.578)) + (d_ - dot(n_, l_)) * 0.6, e_ = fwidth(up_) * 0.8 + 0.004; up_ = smoothstep(0.42 - e_, 0.42 + e_, up_); own_ = mix(mix(own_, lit_, (s_ == 0 || s_ == 12 ? 0.42 : 0.28) + 0.48 * up_) * (1.0 + 0.10 * up_), own_, sun_); on_ *= sun_; }
+      { DirectionalLightShadow q_ = directionalLightShadows[0]; float sun_ = getShadow(directionalShadowMap[0], q_.shadowMapSize, q_.shadowIntensity, q_.shadowBias, q_.shadowRadius, vDirectionalShadowCoord[0]), up_ = dot(n_, vec3(-0.42, 0.70, 0.578)) + (d_ - dot(n_, l_)) * 0.6, e_ = fwidth(up_) * 0.8 + 0.004;
+      #ifdef LK_WINDOWS      // (in a carriage, under its roof: the sun reaches him by the windows only. Rooms, where windows light everything, stay as they are: windows.js)
+        if (max(uLkWinG.x, uLkWinG.y) > 1.5) sun_ *= mix(1.0, smoothstep(0.3, 0.7, texture2D(uLkWinT, (vLkW.xz - uLkSunD * vLkW.y - uLkWinO.xy) / uLkWinO.z + 0.5).r), texture2D(uLkWinT, (vLkW.xz - uLkWinO.xy) / uLkWinO.z + 0.5).g * step(vLkW.y, uLkWinH));
+      #endif
+      up_ = smoothstep(0.42 - e_, 0.42 + e_, up_); own_ = mix(mix(own_, lit_, (s_ == 0 || s_ == 12 ? 0.42 : 0.28) + 0.48 * up_) * (1.0 + 0.10 * up_), own_, sun_); on_ *= sun_; }
     #endif
     // the warm light of lanterns and stalls (lamps.js), with an edge of its own toward where it comes from
     #ifdef LK_LAMPS

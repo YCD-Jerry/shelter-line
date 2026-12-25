@@ -6,7 +6,7 @@
 // The models are made in decimetres, as in life (models/study.js). The room is set up 75 times as big as that of a person who
 // is one metre to a metre: the line runs over the table as small as a fly (level/album.js).
 import * as THREE from 'three';
-import { Kit, box, rbox, rboxLite, lathe, tube, held, once, rng, canvasTex, METAL, GLAZE, WOOD, CLOTH, PAPER, PAINT as FLAT } from 'models/core.js';
+import { Kit, box, rbox, rboxLite, lathe, tube, held, once, rng, canvasTex, soften, METAL, GLAZE, WOOD, CLOTH, PAPER, PAINT as FLAT } from 'models/core.js';
 import { Desk, Pics, SPINE, spineColour, print, printMat, potPlant, bookUp } from 'models/study.js';
 import { groundMat } from 'engine/ground.js';
 import { PI, TAU } from 'places/land.js';
@@ -163,7 +163,7 @@ const branch = (g, r, x, y, a, l, t, thin = 0.7, room = null) => { if (t < 0.55 
 export const sunlit = (him) => (g, w, h) => {
   const { SILL, HIGH, UP, TOP, BAYS } = ROOM, x0 = BAYS[0][0], x1 = BAYS[2][1], X = (x) => (x - x0) / (x1 - x0) * w, Y = (y) => (TOP - y) / (TOP - SILL) * h, sx = w / (x1 - x0), sy = h / (TOP - SILL); g.fillStyle = '#fff'; for (const [a, b] of BAYS) for (const [y0, y1] of [[SILL, HIGH], [UP, TOP]]) g.fillRect(X(a + 0.3), Y(y1 - 0.3), (b - a - 0.6) * sx, (y1 - y0 - 0.6) * sy);
   g.fillStyle = '#000'; for (const [a, b] of BAYS) { for (const t of [1 / 3, 2 / 3]) g.fillRect(X(a + (b - a) * t - 0.14), 0, 0.28 * sx, h); g.fillRect(X(a), Y(SILL + (HIGH - SILL) * 0.46 + 0.16), (b - a) * sx, 0.32 * sy); }
-  g.filter = 'blur(1.5px)'; g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.62)'; const r = rng(17); for (const [x, y, a, l, t] of [[-19, 3, -1.15, 34, 7], [-7, 1, -1.9, 38, 6], [9, 2, -1.3, 34, 6]]) branch(g, r, X(x), Y(y), a, l, t);
+  soften(g, 1.5, (g) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.62)'; const r = rng(17); for (const [x, y, a, l, t] of [[-19, 3, -1.15, 34, 7], [-7, 1, -1.9, 38, 6], [9, 2, -1.3, 34, 6]]) branch(g, r, X(x), Y(y), a, l, t); });
   g.filter = 'blur(2px)'; g.fillStyle = '#000'; if (him) { const [x, y, a, t] = him; g.beginPath(); g.ellipse(X(x), Y(y + t * 0.76), a * 0.36 * sx, t * 0.25 * sy, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(X(x), Y(y + t * 0.12), a * 0.9 * sx, t * 0.42 * sy, 0, 0, TAU); g.fill(); g.fillRect(X(x - a * 0.9), Y(y + t * 0.1), a * 1.8 * sx, t * 0.5 * sy); }
 };
 const tree = () => once('the bare tree', () => { const t = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineCap = 'round'; const r = rng(9); branch(g, r, w * 0.42, h + 6, -PI / 2 + 0.06, h * 0.235, 24, 0.72, w); }, false); t.anisotropy = 4; return t; });

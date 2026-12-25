@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { glow, held, once, canvasTex, clamp, lerp, smooth } from 'models/core.js';
 import { cloudSea, puffs, cloudLamp, cloudLand, cloudRush } from 'engine/cloudsea.js';
 import { nightLand } from 'engine/nightland.js';
+import { SKY } from 'engine/skies.js';
 import { START, posAt } from 'engine/path.js';
 import { spot, vale } from 'places/vale.js';
 import { MAP, homes, ground } from 'places/itomori.js';
 import { rng, wave, TAU } from 'places/land.js';
-import { UP, DAY, NIGHT, SPB, SECS, TURN, HIT, FROM, GONE, pieceAt } from './fall.js';
+import { UP, DAY, NIGHT, SPB, SECS, TURN, HIT, FROM, GONE, pieceAt, eyeAt } from './fall.js';
 
 const S2 = Math.SQRT1_2;
 const dotTex = () => once('falldot', () => canvasTex(32, 32, (g) => { const l = g.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, '#fff'); l.addColorStop(0.18, 'rgba(255,255,255,.75)'); l.addColorStop(0.45, 'rgba(255,255,255,.16)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 32, 32); }));
@@ -58,8 +59,8 @@ export function* falling(W) {
   W.before((_, c) => { cam.copy(c.position); if (G.visible) { const k = nearer(here.distanceTo(cam)); G.position.copy(cam).addScaledVector(dir.copy(here).sub(cam), k); G.scale.setScalar(k); G.updateMatrixWorld(); } if (falls) { W.sky.position.copy(cam); W.sky.updateMatrixWorld(); } });
   W.each((b) => {
     const t = SECS + (b - START) * SPB, on = t < TURN; falls = on; for (const o of all) show(o, on); if (!on) return;
-    pieceAt(t, p); const [x, z] = at(p.f, p.r); here.set(x, p.y, z); tail.position.copy(here); u.t.value = t; const e = cam.y;
-    show(day, e > DAY - 24); show(upper, e > DAY - 24); show(under, e <= DAY - 24 && e > NIGHT - 26); if (under.visible) { const k = smooth((t - 9.6) / 1.5) * (1 - 0.55 * smooth((t - 12.2) / 2.6)); under.userData.pull.set(tx, tz, 130, 26 * k); under.userData.hole.set(tx, tz, 48, smooth((t - 10.4) / 1.8)); under.userData.light = 1 - 0.8 * smooth((t - 14.2) / 2.4); } { const on = smooth((t - 9.9) / 0.7) * (1 - smooth((t - 12.4) / 2.6)); show(wake, under.visible && on > 0.01); wake.userData.on = on; wake.position.y = -22 * smooth((t - 9.9) / 4.5); } show(night, e < DAY && e > NIGHT - 26); show(hem, e < NIGHT - 30); show(lower, e > NIGHT - 20); night.userData.light = 0.34 - 0.18 * smooth((t - 10.6) / 3.4); lower.userData.light = 0.4 * night.userData.light; show(plain, e < DAY - 24 && e > NIGHT - 30); for (const o of land) show(o, e <= NIGHT - 30);
+    pieceAt(t, p); const [x, z] = at(p.f, p.r); here.set(x, p.y, z); tail.position.copy(here); u.t.value = t; const e = eyeAt(t);
+    show(day, e > DAY - 24); show(upper, e > DAY - 24); show(under, e <= DAY - 24 && e > NIGHT - 26); if (under.visible) { SKY.roof.next = 0.1; const k = smooth((t - 9.6) / 1.5) * (1 - 0.55 * smooth((t - 12.2) / 2.6)); under.userData.pull.set(tx, tz, 130, 26 * k); under.userData.hole.set(tx, tz, 48, smooth((t - 10.4) / 1.8)); under.userData.light = 1 - 0.8 * smooth((t - 14.2) / 2.4); } { const on = smooth((t - 9.9) / 0.7) * (1 - smooth((t - 12.4) / 2.6)); show(wake, under.visible && on > 0.01); wake.userData.on = on; wake.position.y = -22 * smooth((t - 9.9) / 4.5); } show(night, e < DAY && e > NIGHT - 26); show(hem, e < NIGHT - 30); show(lower, e > NIGHT - 20); night.userData.light = 0.34 - 0.18 * smooth((t - 10.6) / 3.4); lower.userData.light = 0.4 * night.userData.light; show(plain, e < DAY - 24 && e > NIGHT - 30); for (const o of land) show(o, e <= NIGHT - 30);
     // where it goes in, the cloud is lit from within: rose in the upper one, stronger in the lower, and that stays for a while
     sun.at.set(x, Math.min(p.y, DAY - 30), z); sun.reach = 120; sun.colour.setRGB(2.2, 1.0, 0.9).multiplyScalar(bell(p.y - DAY, 70) + 0.35 * bell(p.y - DAY + 90, 80)); const w = smooth((t - GONE + 0.5) / 0.5) * (1 - 0.75 * smooth((t - GONE) / 2.4)); const [lx, lz] = at(pieceAt(GONE, q).f, q.r); low.at.set(lx, NIGHT - 12, lz); low.reach = 100; low.colour.setRGB(3.2, 0.72, 1.15).multiplyScalar(w);
     const near = Math.max(1, Math.hypot(x - cam.x, p.y - cam.y, z - cam.z) / 420), out = 1 - smooth((t - GONE) / 0.5); heart.scale.setScalar(7 * near); halo.scale.setScalar(34 * near); wide.scale.setScalar(130 * near + 200 * w); heart.material.opacity = out; halo.material.opacity = 0.85 * out; wide.material.opacity = 0.3 * out + 0.4 * w; u.k.value = 1 - 0.9 * smooth((t - GONE) / 1.8); show(G, t < GONE + 2.6); show(tail, t < GONE + 1.8);
