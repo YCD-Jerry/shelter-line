@@ -59,7 +59,7 @@ export const light = {
   mist: [MIST, { ...SHADE, shade: [0.72, 0.92, 1.04], rim: [0.86, 1, 1], rimK: 0.5, pool: 0.3, wind: 0.6 }],         // rain in the hills
   cave: [CAVE, DARK], fall: [FALL, DARK], waking: [WAKING, DARK],                          // in the rock, out of time, and out again
   cityDawn: [CITYDAWN, { ...DUSK, shade: [0.82, 0.90, 1.09] }], bridgeDusk: [BRIDGEDUSK, { ...DUSK, shade: [0.84, 0.88, 1.06] }], bridgeSnow: [{ ...WINTER, fog: [150, 700], sun: { ...WINTER.sun, x: -12, z: 32 }, film: { ...WINTER.film, zen: 0x8a9cb8, mid: 0xb4c0d0, hor: 0xe8e8ea, cum: 0.2, high: 0.9, deck: 0.5 } }, { ...DAY, cloud: 0.1, pool: 0.2, leak: 0.04 }],
-  cityDusk: [CITYDUSK, { ...DUSK, shade: [0.84, 0.88, 1.05] }],
+  cityDusk: [{ ...CITYDUSK, hemi: 1.06 }, { ...DUSK, shade: [0.84, 0.88, 1.05] }],
   brink: [BRINK, { ...DUSK, shade: [0.86, 0.88, 1.06], leak: 0.03 }], gold: [GOLD, DUSK], twilight: [TWILIGHT, DUSK], afterglow: [AFTERGLOW, { ...DUSK, rim: [1, 0.6, 0.7] }],              // one evening, from the low sun to the first stars
   festival: [NIGHT, { ...DARK, moon: 1 }], hush: [HUSH, { ...DARK, moon: 1 }],                                               // the night of the comet, and the minute after
   rain: [RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }],            // Tokyo, just after rain
