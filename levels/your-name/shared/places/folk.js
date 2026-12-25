@@ -26,7 +26,8 @@
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
 //   cuts    at most so many kinds of clothes and hair in this crowd (each is a few draws)
 //   fine: 0 all of them plain, without a shadow (for their picture in a pane of glass)
-//   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`
+//   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`: to take them out
+//   of the picture for a while, `visible = false` on each (of all of them: a crowd is there or not)
 //   person({ who: 'yukataF', pose: 'sky', a, b, print, hair })      one of them by himself, life-size
 //   acts(W, her, [[12, 'toClass']])     and what she does at which beat: a teacher made with pose 'board' (she writes on a blackboard whose face is 0.50 before
 //           her feet, a book in her left hand) turns round to the class at beat 12, steps and all, and goes on with 'lecture'; 'toBoard' brings her back
@@ -155,10 +156,10 @@ function speckRow(p, R, D, i) {
 // from LINED on, then with half as much, then a few hundred triangles, below FAR the plain shape. A mesh can throw the shadow of
 // a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
 //   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
-const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 36, DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 36, KEEP = 1.16, DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
 const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
-  onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall); was = g.drawRange; g.drawRange = u.line && q < LINED ? NONE : range(u.lods[q >= NEAR && !DOTS.low ? 0 : q >= MIDDLE ? 1 : 2]); }
+  onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall), over = (least, l) => q * (u.now <= l ? KEEP : 1) >= least; was = g.drawRange; u.now = over(NEAR, 0) && !DOTS.low ? 0 : over(LINED, 1) ? 1 : over(MIDDLE, 2) ? 2 : 3; g.drawRange = u.line && u.now > 1 ? NONE : range(u.lods[[0, 1, 1, 2][u.now]]); }
   onAfterRender(r, s, cam, g) { if (this.userData.one) g.drawRange = was; }
   onBeforeShadow(r, o, cam, sh, g) { const u = this.userData; was = g.drawRange; many = this.count; if (u.one) g.drawRange = range(u.one.lods[2]); else { if (u.shade) g.drawRange = range(u.shade); if (u.throws !== undefined) this.count = u.throws; } }
   onAfterShadow(r, o, cam, sh, g) { g.drawRange = was; this.count = many; }
@@ -172,7 +173,7 @@ const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 export const STAGES = new WeakMap(); const REACH = 34;                 // (shadows are drawn so far round the line)
 function stage(W) {
-  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0 }), most: W.low ? [3, 10, 18, 50] : [8, 24, 44, 110], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
+  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0, there: 0 }), most: W.low ? [3, 10, 18, 50] : [8, 24, 44, 110], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
 }
 // the first time, when the whole level stands: each is given a way that is free (folklanes.js)
 function start(S) {
@@ -188,24 +189,33 @@ function stay(p) { if (p.bears) { [p.move, p.bears.move] = carry(p.who, p.bears.
 function part(p) {
   for (const q of [p, ...(p.mates || (p.holds ? [p.holds] : []))]) { if (q.with) { if (q.home) [q.x, q.z, q.ry] = q.home; else q.gone = true; } q.move = alone(q.who, q.go ? '' : q.pose); q.look = LOOKS[q.move] ?? (q.go ? 0.32 : 0.75); if (q.go) { const m = figure(q.who).R.move(q.move), u = q.ph * 31; q.go = m.far / m.secs * (0.92 + 0.16 * (u - floor(u))); q.off = (u - floor(u) - 0.5) * 2; q.lap = floor(u) % 4; } q.with = q.mates = q.holds = null; q.by = q.per = 0; }
 }
-const at = { x: 0, y: 0, z: 0 }, LIST = [];
+const at = { x: 0, y: 0, z: 0 }, LIST = [], RANK = [];
+// the level of each on the LIST: the biggest get the finest, as many of each as there is room for (S.most: in full, with a line, in the middle altogether, plain). Whoever was drawn so finely a
+// moment ago counts for more than he is: else those at a limit go to and fro between two shapes as the camera sways
+function rank(S) {
+  const t = S.turn = (S.turn || 0) + 1, [N0, N1, N2, N3] = S.most; let mid = 0; RANK.length = 0; for (const p of LIST) { p.was = p.turn === t - 1 ? p.lv : 9; p.turn = t; p.lv = p.crowd.plain ? 3 : 4; if (!p.crowd.plain) RANK.push(p); }
+  [[NEAR, N0], [LINED, N1], [MIDDLE, N2], [FAR, N3]].forEach(([least, room], l) => {
+    if (l === 2) room -= mid; for (const p of RANK) p.k = p.was <= l ? p.q * KEEP : p.q; RANK.sort((a, b) => b.k - a.k); let n = 0; while (n < room && n < RANK.length && RANK[n].k >= least) RANK[n++].lv = l; RANK.splice(0, n); if (l === 1) mid = n;
+  });
+}
 function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
-  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots) return;
-  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots }); DOTS.n = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  let there = 7; for (const C of S.crowds) there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0;
+  if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there) return;
+  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there }); DOTS.n = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = W.scene.fog ? W.scene.fog.far + 4 : 1e9, head = W.seat || c;
   // how many metres beside the picture: below 0 it is in it
   const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
   LIST.length = 0;
   for (const C of S.crowds) {
-    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0;
+    for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue;
     const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
     for (const p of C.P) { if (p.gone) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z;
       const dx = x - c.x, dy = p.y + at.y + o.y + p.tall / 2 - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade) C.now[1].push(p.n); continue; }
       p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far; LIST.push(p); } }
-  LIST.sort((a, b) => b.q - a.q); let near = 0, middle = 0, few = 0; const [N0, N1, N2, N3] = S.most;
-  for (const p of LIST) { const C = p.crowd, G = p.group.now, l = C.plain ? 3 : p.q >= NEAR && near < N0 ? 0 : p.q >= LINED && middle < N1 ? 1 : p.q >= MIDDLE && middle < N2 ? 2 : p.q >= FAR && few < N3 ? 3 : 4; if (l === 0) near++; else if (l < 3) middle++; else if (l === 3) few++; if (l < 4) { G[l].push(p.i); if (wet && p.far < 48) G[4].push(p.i); } else C.now[0].push(p.n); if (l > 2 && p.shade) C.now[1].push(p.n); }
-  for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w], near: N, mid: M, few: F, wet: X } of C.groups) { fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, a); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) fill(X, D, w.length, w); } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
+  rank(S);
+  for (const p of LIST) { const C = p.crowd, G = p.group.now, l = p.lv; if (l < 4) { G[l].push(p.i); if (wet && p.far < 48) G[4].push(p.i); } else C.now[0].push(p.n); if (l > 2 && p.shade) C.now[1].push(p.n); }
+  for (const C of S.crowds) { for (const { D, now: [a, b, m, d, w], near: N, mid: M, few: F, wet: X } of C.groups) { fill(N, D, a.length, a); fill(M, D, b.length + m.length, b, m, a); lines(N, a.length); lines(M, b.length); fill(F, D, d.length, d); if (wet) { fill(X, D, w.length, w); X.m.position.copy(C.all[0].position); } } const [a, b] = C.now; fill(C.dots, C.D, a.length, a); if (C.cast) fill(C.cast, C.D, 0, b); }
 }
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
@@ -215,9 +225,13 @@ export const whoIsThere = (W) => (STAGES.get(W.root)?.crowds || []).flatMap(C =>
 function fill(T, D, n, ...lists) {
   const u = T.m.userData; let all = 0, h = 7; for (const L of lists) { all += L.length; for (const i of L) h = (Math.imul(h, 31) + i + 1) | 0; }
   if (u.is !== h || u.all !== all) { u.is = h; u.all = all; let j = 0; for (const L of lists) for (const i of L) { SIZES.forEach((k, e) => { const a = T.A[e].array, d = D[e]; for (let q = 0, s = i * k, z = j * k; q < k; q++) a[z + q] = d[s + q]; }); j++; } for (const a of T.A) a.needsUpdate = true; }
-  T.m.count = n; if (T.m.castShadow) u.throws = all; if (!u.double) T.m.visible = all > 0;
+  T.m.count = n; if (T.m.castShadow) u.throws = all; if (!u.double) some(T.m, all);
 }
-const lines = (T, n) => { T.o.count = n; T.o.visible = n > 0; };
+const lines = (T, n) => { T.o.count = n; some(T.o, n); };
+// that nobody is drawn at this level just now is said by a mesh's layer. Its `visible` belongs to whoever placed the crowd: written here as well, a crowd that a
+// place had hidden was back for one picture with every new settling (the riders of the two trains, seen flickering by Jerry, 2026-12-25)
+const some = (m, n) => { const k = n > 0 ? 1 : 0; if (m.layers.mask !== k) m.layers.mask = k; };
+const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; return false; };
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
 function build(W, P, plain, up) {
@@ -230,7 +244,7 @@ function build(W, P, plain, up) {
     for (const q of [G.mid, G.near]) q.m.userData.sizes = sizes; G.wet.m.visible = false; G.wet.m.userData.double = true; wet.push(G.wet.m); for (const p of L) p.group = G; groups.push(G);
   }
   { const F = speck('M'), K = F.cut(Object.values(SPECK)), n = P.length, mat = paint(F.R); C.D = fields(n); P.forEach((p, i) => speckRow(p, F.R, C.D, i)); C.dots = make(F, K, 0, C.D, n, mat, 'people far off', { ball: C.ball }); if (!plain) C.cast = make(F, K, 0, C.D, n, mat, 'people: their shadows', { ball: C.ball, shade: K.lods[0].skin }); }
-  stage(W).crowds.push(C); for (const m of all) W.add(m); wet.all = all; return wet;
+  stage(W).crowds.push(C); for (const m of all) W.add(m); wet.all = all.filter(m => !m.userData.double); return wet;
 }
 
 // ---------------------------------------------------------------- one of them by himself
