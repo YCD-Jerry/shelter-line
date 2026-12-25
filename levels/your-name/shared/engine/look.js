@@ -157,7 +157,7 @@ if (uLkGrain > 0.0) {
 // clouds over the sun, and the colour of what is out of it
 const SHADE_F = /* glsl */`
 #if NUM_DIR_LIGHTS > 0
-  float lkSunL = max(dot(directionalLights[0].color, vec3(0.299, 0.587, 0.114)), 0.05);
+  float lkSunL = directionalLights[0].color.r < 0.0 ? 1.0 : max(dot(directionalLights[0].color, vec3(0.299, 0.587, 0.114)), 0.05);      // (the black sun of a mirror: mirror.js)
 #else
   float lkSunL = 1.0;
 #endif

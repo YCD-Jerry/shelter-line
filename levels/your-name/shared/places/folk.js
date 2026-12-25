@@ -26,7 +26,7 @@
 //   umbrellas  0..1: how many of them have one up, in rain or snow (folkrain.js): black, navy, grey, many of clear plastic, now and then one with a colour; with `wear: 'winter'` a little snow lies on it.
 //           Couples share one, friends who talk have one each and go further apart; who carries somebody, has a child by the hand, runs or sits has none. A single one: `umbrella: false`, or one of HUES
 //   tired   0..1: how many of the grown-ups have a child on their back (without it as many as is usual there: at a festival one in twelve)
-//   own     { who, pose, hair, a, b, print, trim, tone, ph, with, how, side }: a single one told exactly; what isn't told is chosen
+//   own     { who, pose, hair, a, b, print, trim, tone, ph, with, how, side, kits, lacks }: a single one told exactly; what isn't told is chosen. kits: ['scarf', 'glasses']: these things and no others (KIT in folkbody.js); lacks: ['ears']: whatever he gets, but not these
 //   up      { at: [176, 178], way: 0.97 }: between these two beats of the song they stop, one after the other, turn toward `way` (radians from +x to +z) and look
 //           up at the sky; who has a telephone holds it up, a child or two point; from then on they stay like that (folkup.js). Without `at` they have
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
@@ -55,7 +55,7 @@
 // Everybody has a movement of his own: he walks, waits, looks about, carries something. (Skeleton and movements: folkrig.js,
 // bodies and clothes: folkbody.js, folkhair.js, folkwear.js, paint: folkpaint.js.)
 import * as THREE from 'three';
-import { once, rng, held } from 'models/core.js';
+import { glow, once, rng, held } from 'models/core.js';
 import { MIRROR } from '../engine/mirror.js';
 import { LIFE } from './size.js';
 import { KIT } from './folkbody.js';
@@ -145,7 +145,7 @@ const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strap
 // p gets all he needs. In turn, not by chance: two in the same colours never stand side by side
 function dress(p, r, seen = {}) {
   const S = SCHEMES[p.who], k = seen[p.who] = (seen[p.who] ?? floor(r() * 8)) + 1, s = S[k % S.length], size = WEAR[p.who].size, old = /^old/.test(p.who), F = figure(p.who), o = p.own || {}, given = o.a !== undefined;
-  p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
+  p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); if (o.kits) p.kits = o.kits.map(k => KIT[k]).filter(k => F.kits.has(k)).sort((a, b) => a - b); if (o.lacks) p.kits = p.kits.filter(k => !o.lacks.some(n => KIT[n] === k)); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
   if (given && UNIFORM.test(p.who)) { if (/^summer/.test(p.who)) p.a = s[0]; if (o.b && o.trim === undefined) { p.trim = o.b; p.b = o.a; } }                   // (of a uniform one tells the cloth and the ribbon)
   const f = seen['face' + size] = (seen['face' + size] ?? floor(r() * 5)) + 1; p.face = old ? 10 : FACES[size][f % FACES[size].length]; p.skin = [0, 1, 0, 1, 1, 0, 2, 1, 0, 1, 2, 3][floor(r() * 12)]; if (size === 'K') p.skin = min(p.skin, 1);
   p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^gym/.test(p.who) ? pick(r, [3]) : /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; p.size = size; return p;
@@ -296,7 +296,21 @@ export function person({ who = 'summerF', pose = 'stand', seed = 1, go = 0, hair
   // (never drawn: his shape as he stands there, for whoever measures him or wants his outline)
   const still = new THREE.Mesh(g, once('folk shape', () => new THREE.MeshBasicMaterial({ color: 0x808080 }))); still.name = 'people'; still.visible = false; G.add(still);
   for (const line of [false, true]) { const A = attrs(1, D), o = mesh(shape(F, line ? C.line : C.skin, line, C.lods[1][line ? 'line' : 'skin'], A), line ? mat.edge : mat.skin, A, 1, line ? 'people outline' : 'people', { depth: line ? null : mat.depth, shadow: !line, ball: ball.clone() }); o.boundingBox = box.clone(); o.userData.one = { tall: TALL[WEAR[who].size], line, lods: C.lods.map(l => l[line ? 'line' : 'skin']) }; G.add(o); }
+  // (whoever is moved along by somebody else: ran(metres he has come), as the leads have it, and his feet stay on the ground)
+  const legs = F.R.move(p.move); if (legs.far > 0) { let step = null; G.userData.ran = (m) => { step ||= tread(G); step(legs, G.userData.rounds = p.ph + m / legs.far / G.scale.x); }; }
   G.userData.does = { who, move: p.move }; return G;
+}
+// A paper lantern in the hand of one who runs (person({ pose: 'run' }), his left hand is held out for it): ribs, two black rings, a loop of wire. It swings with his steps, and its light goes along with
+// him: on himself, on the ground, on whoever runs beside him.  from: the beat it is lit at
+export function lantern(W, o, { from = -1e9, colour = 0xffa04c, reach = 4.6, k = 0.9 } = {}) {
+  const [x, y, z] = [0.30, 0.90, 0.15], hangs = new THREE.Group(), body = new THREE.Mesh(once('hand lantern', () => {
+    const n = 15, R = (t) => 0.052 + 0.062 * sin(PI * (0.10 + 0.80 * t)) ** 0.6, P = [], C = [], I = [], ring = (r, h, c) => { for (let j = 0; j <= n; j++) { const a = j / n * TAU; P.push(r * cos(a), h, r * sin(a)); C.push(...c); } }, top = -0.055, tall = 0.27, black = [0.016, 0.014, 0.018];
+    ring(0.001, top, black); ring(0.066, top, black); ring(0.066, top - 0.022, black); for (let i = 0; i <= 22; i++) { const t = i / 22, h = 1 - (2 * t - 1) ** 2, rib = i % 2 ? 1 : 0.86; ring(R(t) * (i % 2 ? 1 : 0.955), top - 0.022 - tall * t, [rib * (1.15 + 1.25 * h), rib * (0.50 + 0.92 * h), rib * (0.14 + 0.42 * h)]); } ring(0.066, top - 0.022 - tall, black); ring(0.066, top - 0.044 - tall, black); ring(0.001, top - 0.044 - tall, black);
+    const rows = P.length / 3 / (n + 1); for (let i = 0; i + 1 < rows; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+    const w = P.length / 3; for (let j = 0; j <= 6; j++) { const a = PI * j / 6; for (const e of [-1, 1]) { P.push(0.062 * cos(a), top + 0.055 * sin(a), 0.004 * e); C.push(...black); } } for (let j = 0; j < 6; j++) { const a = w + 2 * j; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g; }), once('hand lantern paper', () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  body.name = 'people: a paper lantern'; const g = glow(colour, 1.0, 0.9); g.position.y = -0.21; hangs.position.set(x, y, z); hangs.add(body, g); o.add(hangs); const l = W.lamp(0, 0, { colour, reach, k });
+  W.each((b) => { const on = o.visible ? min(1, max(0, (b - from) / 0.6)) : 0, S = o.scale.x, c = cos(o.rotation.y), s = sin(o.rotation.y), a = TAU * (o.userData.rounds || 0); l.st.k = on; if (!on) return; g.scale.setScalar(0.3 + 0.7 * on); hangs.rotation.set(0.17 * sin(2 * a + 1.1), 0, 0.10 * sin(a)); l.x = o.position.x + (x * c + z * s) * S; l.z = o.position.z + (z * c - x * s) * S; });
 }
 // what somebody by himself does in the course of a scene: [[beat, way of moving], ...]. Before the first he goes on with what he was made with. One that is done once (`way` in
 // folkrig.js) leads over into the next by itself, and leaves him turned as he has turned; any other is just taken up. It follows from the beat alone, so it is right after a fall too
@@ -313,12 +327,17 @@ export function acts(W, o, list) {
   });
   return o;
 }
+// his feet by the ground he covers: tread(o)  ->  (way of moving, rounds of it so far)
+const tread = (o) => {
+  const M = []; o.traverse(m => { if (m.userData.one) M.push(m.geometry.attributes); }); const h = max(0.05, M[0].iH.array[3]); for (const a of M) a.iH.array[3] = h;
+  return (m, q) => { const p = 4 + q - floor(q); for (const { iM } of M) { const e = iM.array; e[0] = m.row; e[1] = m.n; e[2] = (3.1 * h - p) / (97 * h); iM.needsUpdate = true; } };
+};
 // somebody by himself who goes a way of his own: way(beat) -> [x, z, turn, how far he has come (as far as the line would say: in its own metres), way of moving (one of `names`)]. His feet keep to the ground he covers.
 // What comes back says where the ball is that he has in his hands or waits for (passing in folkrig.js): at(beat) -> [x, y, z]
 export function goes(W, o, way, names) {
-  const R = figure(o.userData.does.who).R, M = []; for (const n of names) R.move(n); o.traverse(m => { if (m.userData.one) M.push(m); }); const h = max(0.05, M[0].geometry.attributes.iH.array[3]); for (const m of M) { m.geometry.attributes.iH.array[3] = h; m.geometry.attributes.iK.array[3] = 0; }
-  const round_ = (far, m) => far / (m.far * o.scale.x); W.before(() => { const [x, z, ry, far, name] = way(W.st.beat), m = R.move(name), q = round_(far, m), p = 4 + q - floor(q); o.position.x = x; o.position.z = z; o.rotation.y = ry; for (const g of M) { const a = g.geometry.attributes.iM, e = a.array; e[0] = m.row; e[1] = m.n; e[2] = (3.1 * h - p) / (97 * h); a.needsUpdate = true; } });
-  return (b) => { const [x, z, ry, far, name] = way(b), [u, v, w] = R.ball(name, round_(far, R.move(name))).map(k => k * o.scale.x); return [x + u * cos(ry) + w * sin(ry), o.position.y + v, z + w * cos(ry) - u * sin(ry)]; };
+  const R = figure(o.userData.does.who).R, step = tread(o), rounds = (far, m) => far / (m.far * o.scale.x); for (const n of names) R.move(n); o.traverse(m => { if (m.userData.one) m.geometry.attributes.iK.array[3] = 0; });
+  W.before(() => { const [x, z, ry, far, name] = way(W.st.beat), m = R.move(name); o.position.x = x; o.position.z = z; o.rotation.y = ry; step(m, rounds(far, m)); });
+  return (b) => { const [x, z, ry, far, name] = way(b), [u, v, w] = R.ball(name, rounds(far, R.move(name))).map(k => k * o.scale.x); return [x + u * cos(ry) + w * sin(ry), o.position.y + v, z + w * cos(ry) - u * sin(ry)]; };
 }
 // the shape he has at one moment, as plain corners
 function posed(F, C, p) {
