@@ -45,7 +45,10 @@ const COMMON_V = /* glsl */`
 varying vec3 vLkW;
 uniform float uLkT, uLkWindK;
 uniform vec3 uLkWindP;
-uniform vec2 uLkWind;`;
+uniform vec2 uLkWind;
+#ifdef LOOK_PLANT
+varying vec2 vLkFoot;
+#endif`;
 // world position (after anything else moved the vertex: the fronts that raise things out of the ground), then the wind
 const WIND_V = /* glsl */`
 {
@@ -72,10 +75,18 @@ const WIND_V = /* glsl */`
     #endif
   }
   vLkW = lkWp;
+  // a tree or a tuft comes and goes whole, when the front is at its foot, and is lit whole by the light of its place: cut open it is a heap of slats
+  vec3 lkCut = mvPosition.xyz;
+  #ifdef LOOK_PLANT
+    vLkFoot = lkWp.xz;
+    #ifdef USE_INSTANCING
+      { vec4 f = modelMatrix * vec4(instanceMatrix[3].xyz, 1.0); vLkFoot = f.xz; lkCut = (viewMatrix * f).xyz; }
+    #endif
+  #endif
 #ifdef USE_CLIP_DISTANCE
-  gl_ClipDistance[0] = clippingPlanes[0].w + dot(mvPosition.xyz, clippingPlanes[0].xyz);
+  gl_ClipDistance[0] = clippingPlanes[0].w + dot(lkCut, clippingPlanes[0].xyz);
   #if NUM_CLIPPING_PLANES > 1
-    gl_ClipDistance[1] = clippingPlanes[1].w + dot(mvPosition.xyz, clippingPlanes[1].xyz);
+    gl_ClipDistance[1] = clippingPlanes[1].w + dot(lkCut, clippingPlanes[1].xyz);
   #else
     gl_ClipDistance[1] = 1.0;
   #endif
@@ -103,6 +114,12 @@ uniform vec2 uLkAirR, uLkWind;
 uniform vec4 uLkFront;
 uniform vec3 uLkSweep, uLkWipe;
 float lkWiped = 1e3;
+#ifdef LOOK_PLANT
+varying vec2 vLkFoot;
+#define LK_AT vLkFoot
+#else
+#define LK_AT vLkW.xz
+#endif
 #ifdef LK_LAMPS
 uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
 // (no place needs more than 2.8 from its lamps, not even the feast; a mistake that lights far too many must not hide the picture)
@@ -120,7 +137,7 @@ float lkNoise(vec2 p) {
 const GRAIN_F = /* glsl */`
 #if defined(LK_WIPE) && !defined(LOOK_GROUND)
 if (uLkWipe.z > 0.0) {                           // (not the place behind a front that is already coming in)
-  float lkK0 = clamp(uLkSweep.x, 0.0, 1.0), lkNew = uLkSweep.z > 0.5 ? uLkFront.z + uLkFront.w * lkK0 * lkK0 * (3.0 - 2.0 * lkK0) - dot(vLkW.xz, uLkFront.xy) : -1.0;
+  float lkK0 = clamp(uLkSweep.x, 0.0, 1.0), lkNew = uLkSweep.z > 0.5 ? uLkFront.z + uLkFront.w * lkK0 * lkK0 * (3.0 - 2.0 * lkK0) - dot(LK_AT, uLkFront.xy) : -1.0;
   if (lkNew < 0.0) { lkWiped = length(vLkW.xz - uLkWipe.xy) - uLkWipe.z + 5.0 * lkNoise(vec2(vLkW.x + vLkW.y * 2.3, vLkW.z - vLkW.y * 1.7) * 0.9) + vLkW.y * 0.15; if (lkWiped < 0.0) discard; }
 }
 #endif
@@ -146,7 +163,7 @@ const SHADE_F = /* glsl */`
 #endif
 #if defined(LK_WINDOWS) && !defined(LOOK_OUT)       // (LOOK_OUT: what lies outside the window, the town over there, has the whole sun)
 {
-  float lkWk = uLkSweep.x, lkWd = uLkFront.z + uLkFront.w * lkWk * lkWk * (3.0 - 2.0 * lkWk) - dot(vLkW.xz, uLkFront.xy), lkWg = uLkSweep.z > 0.5 && lkWd > 0.0 ? uLkWinG.y : uLkWinG.x;
+  float lkWk = uLkSweep.x, lkWd = uLkFront.z + uLkFront.w * lkWk * lkWk * (3.0 - 2.0 * lkWk) - dot(LK_AT, uLkFront.xy), lkWg = uLkSweep.z > 0.5 && lkWd > 0.0 ? uLkWinG.y : uLkWinG.x;
   if (lkWg > 0.0) {                              // back along the sun's ray to the floor's height: is there glass on it?
     vec2 lkWu = (vLkW.xz - uLkSunD * vLkW.y - uLkWinO.xy) / uLkWinO.z + 0.5;
     float lkWl = mix(1.0, 0.1 + 1.9 * texture2D(uLkWinT, lkWu).r, min(lkWg, 1.0));
@@ -228,7 +245,7 @@ const FINISH_F = /* glsl */`
   if (uLkSweep.z > 0.5 && uLkSweep.x < 1.0) {
     // just behind the front (the side where the new place already is) things still glow a little, and cool down in a few metres
     float lkK = clamp(uLkSweep.x, 0.0, 1.0);
-    float lkD = uLkFront.z + uLkFront.w * lkK * lkK * (3.0 - 2.0 * lkK) - dot(vLkW.xz, uLkFront.xy);   // metres behind the front
+    float lkD = uLkFront.z + uLkFront.w * lkK * lkK * (3.0 - 2.0 * lkK) - dot(LK_AT, uLkFront.xy);   // metres behind the front
     outgoingLight += uLkFrontC * (0.45 * exp(-max(lkD, 0.0) * 0.9) * step(0.0, lkD)) * (0.35 + diffuseColor.rgb);
   }
   if (uLkQuiet > 0.001) {
@@ -277,12 +294,14 @@ function patch(sh, m) {
   // three.js remembers for each material whether the last thing drawn with it takes shadows, though like materials share one program: a thing could be drawn with the word of the one before it. Here every thing says it anew
   M.onBeforeRender = function (r) { r.properties.get(this).receiveShadow = null; }; }
 const DONE = new WeakSet();          // (not a flag in userData: copies of a material carry that over, but not the hook)
+const PLANT = /^(?!ground).*(^needles| (spray|one|plain|tuft|stand|bark)(aired)?\b)/;      // what stands on a foot of its own, by the names models/leaves.js, places/conifers.js and the stems have (a carpet of leaves does not)
 export function lookify(m) {
   if (!m || !m.isMeshStandardMaterial || DONE.has(m)) return;
   DONE.add(m);
   const prev = m.onBeforeCompile, own = prev !== THREE.Material.prototype.onBeforeCompile;
   const pk = m.customProgramCacheKey, base = pk === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : null;   // (the default key is the hook's own source: take it before the hook changes)
   if (own && String(pk.call(m)).startsWith('rock')) (m.defines ||= {}).LOOK_ROCK = '';   // (models/rocks.js rockFinish)
+  if (own && PLANT.test(String(pk.call(m)))) (m.defines ||= {}).LOOK_PLANT = '';
   m.onBeforeCompile = function (sh, r) { if (own) prev.call(this, sh, r); patch(sh, this); };
   m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : '') + (WINLIGHT.on ? 'w' : ''); };
   m.needsUpdate = true;

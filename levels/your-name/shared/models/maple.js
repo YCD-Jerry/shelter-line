@@ -11,7 +11,8 @@
 //   maples(W, maple({ seed: 2 }), [[x, y, z, turn, scale], ...], { shadow, hard })    many of one kind
 //   seed, height (metres), wide (how far its boughs reach), stems (1..4), bole (0..1: where it forks), lean (0..1) toward +x, rich (how full of leaves: 0.5 thin, 1 thick), hue (0 the last green, 0.17 yellow, 0.33 gold, 0.5 orange, 0.67 scarlet, 0.83 crimson, 1 wine)
 import * as THREE from 'three';
-import { once, mesh } from './core.js';
+import { once, mesh, held, tween } from './core.js';
+import { LOOK } from '../engine/look.js';
 import { pictures, cutout, surface } from '../places/pictures.js';
 import { Leaves, Wood, settle, lighter, nearAndFar, plantOut, leafMaterial, outOfFocus, softSprays, DEPTH, rng, V3, TAU, PI, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
 
@@ -105,7 +106,8 @@ export const middleMaple = (o = {}) => maple({ ...o, coarse: true });
 // further than that: one picture each, two triangles. which 0..2
 export function farMaple(which = 0, height = 7, { hue = 0.55, close = 0.7 } = {}) {
   const c = which % 3, tall = STANDS.high[c], k = height / 7, h = tall * k, w = h * (STANDS.at[c + 1] - STANDS.at[c]) / STANDS.h, e = 0.004;
-  const g = once(['farmaple', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
+  // (it begins just at the ground: the whole picture has one depth, and what it showed of the stem below would lie on the slope before it)
+  const g = once(['farmaple', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h - 0.32 * k).translate(0, h / 2 - 0.24 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i) || 0.32 * k / h); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
   const o = new THREE.Group(), m = mesh(g, leafMat({ kind: 'stand', hue, own: 0.15, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far maple'; o.add(m); o.name = 'far maple'; return o;
 }
 
@@ -136,4 +138,15 @@ export function falling(W, x, z, { wide = 22, high = 8, n = 60, y = 0, hue = 0.5
   const r = rng(seed * 3 + 7), P = [], N = [], U = [], C = [], M = [], A = [], I = []; for (let i = 0; i < n; i++) { const c = ONE[floor(r() * 4)], h = c[4] * (0.9 + 0.5 * r()) / 2 * size, m = [(r() - 0.5) * wide, r() * high, (r() - 0.5) * wide], a = [0, 1, 2].map(() => round((r() * 2 - 1) * 127)), hu = clamp(0.5 + 0.34 * (r() - 0.5)), o = P.length / 3; for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) { P.push(k * 2 - 1, j * 2 - 1, 0); N.push(0, 1, 0); U.push(c[0] + c[2] * k, c[1] + c[3] * j); C.push((y + 100) / 200, hu, h); M.push(...m); A.push(...a, 0); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
   const g = new THREE.BufferGeometry(); for (const [k, a, q] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3], ['aMid', M, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, q)); g.setAttribute('aAxis', new THREE.BufferAttribute(new Int8Array(A), 4, true)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(V3(0, y + high / 2, 0), hypot(wide * 0.75, high / 2) + 3);
   const o = mesh(g, leafMat({ kind: 'fall', hue, high }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'falling leaves'; W.add(o, x, z); return o;
+}
+// a handful that comes off a bough at one moment, for a tap: const F = flurry(W, { n: 22 }); F(x, y, z, hue). They are thrown apart a little, then come down slowly, turning over,
+// lie on the ground for a moment and are gone. ground: how high that is; pool: how many such handfuls may be in the air at once
+export function flurry(W, { n = 22, wide = 1.5, size = 1, ground = 0.04, pool = 6, seed = 1, name = 'a handful of leaves' } = {}) {
+  const r = rng(seed * 5 + 2), P = [], N = [], U = [], C = [], M = [], A = [], I = []; for (let i = 0; i < n; i++) { const c = ONE[floor(r() * 4)], h = c[4] * (0.95 + 0.5 * r()) / 2 * size, a = r() * TAU, q = wide * sqrt(r()), m = [cos(a) * q, (r() - 0.4) * wide, sin(a) * q], ax = [0, 1, 2].map(() => round((r() * 2 - 1) * 127)), hu = clamp(0.5 + 0.40 * (r() - 0.5)), o = P.length / 3; for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) { P.push(k * 2 - 1, j * 2 - 1, 0); N.push(0, 1, 0); U.push(c[0] + c[2] * k, c[1] + c[3] * j); C.push(0.5, hu, h); M.push(...m); A.push(...ax, 0); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  const g = new THREE.BufferGeometry(); for (const [k, a, q] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['color', C, 3], ['aMid', M, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, q)); g.setAttribute('aAxis', new THREE.BufferAttribute(new Int8Array(A), 4, true)); g.setIndex(I); g.boundingSphere = new THREE.Sphere(V3(0, -3, 0), wide + 8);
+  const all = Array.from({ length: pool }, () => { const m = leafMat({ kind: 'fall', hue: 0.55, high: 9 }).clone(), was = m.onBeforeCompile, U = { uFlT: { value: -99 }, uMpHue: { value: 0.55 } }; m.onBeforeCompile = (s, q) => { was.call(m, s, q); Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlT;')
+    .replace('mpY = mod(mpO.y - uMpT * (0.42 + 0.30 * mpA), uMpHigh)', `mpV0 = 0.95 + 0.75 * mpA, mpAge = uMpT - uFlT, mpLong = max(0.0, mpO.y - ${ground.toFixed(3)}) / mpV0, mpAt = min(max(mpAge, 0.0), mpLong), mpY = mpO.y - mpAt * mpV0`).replace('mpP1 = uMpT * (0.7 + 0.6 * mpB)', 'mpP1 = mpAt * (1.7 + 1.4 * mpB)')
+    .replace(/mpO = vec3\(mpO\.x \+ sin\(mpP1\)[^;]*;/, 'mpO = vec3(mpO.x + sin(mpP1) * (0.22 + 0.25 * mpA) + aAxis.x * 1.5 * (1.0 - exp(-1.8 * mpAt)) + uMpWind.x * mpAt * 0.35, mpY, mpO.z + cos(mpP1 * 0.8 + mpA * 6.0) * 0.26 + aAxis.z * 1.5 * (1.0 - exp(-1.8 * mpAt)) + uMpWind.y * mpAt * 0.35);').replace(/mpH \*= smoothstep\(0\.0, 0\.5, mpY\)[^;]*;/, 'mpH *= smoothstep(0.0, 0.16, mpAge) * (1.0 - smoothstep(0.5, 1.6, mpAge - mpLong));').replace('mpG = uMpT * (0.9 + 1.4 * mpC1)', 'mpG = mpAt * (1.6 + 2.2 * mpC1)'); }; m.customProgramCacheKey = () => 'maple flurry ' + ground;
+    const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.visible = false; o.name = name; W.add(o); o.userData.U = U; return o; }), st = held({ n: 0, of: Array(pool).fill(0) });
+  return (x, y, z, hue = 0.55) => { const i = st.n++ % pool, o = all[i], k = st.of[i] = st.n; o.position.set(x, y, z); o.userData.U.uFlT.value = LOOK.uLkT.value; o.userData.U.uMpHue.value = hue; o.visible = true; tween((y + wide) / 0.95 + 1.8, (t) => { if (t >= 1 && st.of[i] === k) o.visible = false; }); };
 }

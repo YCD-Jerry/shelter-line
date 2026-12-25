@@ -1,7 +1,7 @@
 // A brook between its stones: it comes down in short steps, white where it falls, clear and dark in between, and what is seen in it are the
 // trees that stand over it, not only the sky. Its bed is the ground's; ask level() for the height of the water.
 //
-//   const B = brookLine([[x, z], ...], { y0, y1, step })          its middle from where it leaves us to where it comes from; y0, y1: how high the water stands at both ends; step: metres between two falls
+//   const B = brookLine([[x, z], ...], { y0, y1, step })          its middle from where it leaves us to where it comes from; y0, y1: how high the water stands at both ends; step: metres between two falls; last: one more so many metres from its upper end
 //   B.level(x, z)      the water's height there          B.at(x, z)  { d: metres from its middle, s: metres along }          B.falls  [[x, z, along x, along z, how high], ...]
 //   brook(W, B, { wide, trees: [colours of what stands over it], open, deep, name })     the water itself, `wide` metres to both sides (the banks cover what is too much)
 //      open   how much sky there is over it, 0..1
@@ -10,9 +10,9 @@ import { waterMat } from '../engine/water.js';
 
 const { max, min, hypot, floor, round, sqrt } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, hash = (i) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
 
-export function brookLine(pts, { y0 = 0, y1 = 0, step = 11 } = {}) {
+export function brookLine(pts, { y0 = 0, y1 = 0, step = 11, last = 0 } = {}) {
   const P = [], S = [0]; for (let i = 0; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], n = max(1, round(hypot(c - a, d - b) / 2)); for (let k = 0; k < n; k++) P.push([a + (c - a) * k / n, b + (d - b) * k / n]); } P.push(pts[pts.length - 1]); for (let i = 1; i < P.length; i++) S.push(S[i - 1] + hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const long = S[S.length - 1];
-  const cuts = []; for (let s = step * 0.6, i = 0; s < long - step * 0.4; i++) { cuts.push(s); s += step * (0.65 + 0.8 * hash(i)); } const share = cuts.map((c, i) => (i + 1 < cuts.length ? cuts[i + 1] : long) - c), all = share.reduce((a, b) => a + b, 0) || 1, high = share.map(q => (y1 - y0) * q / all), FALL = 0.55;
+  const cuts = []; for (let s = step * 0.6, i = 0; s < long - step * 0.4; i++) { cuts.push(s); s += step * (0.65 + 0.8 * hash(i)); } if (last) { while (cuts.length && cuts[cuts.length - 1] > long - last - 4) cuts.pop(); cuts.push(long - last); } const share = cuts.map((c, i) => (i + 1 < cuts.length ? cuts[i + 1] : long) - c), all = share.reduce((a, b) => a + b, 0) || 1, high = share.map(q => (y1 - y0) * q / all), FALL = 0.55;
   const yAt = (s) => { let y = y0; for (let i = 0; i < cuts.length; i++) { if (s < cuts[i] - FALL) break; y += high[i] * smooth((s - cuts[i] + FALL) / (2 * FALL)); } return y; };
   const at = (x, z) => { let best = 1e9, s = 0; for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], dx = P[i + 1][0] - a, dz = P[i + 1][1] - b, l = dx * dx + dz * dz, t = clamp(((x - a) * dx + (z - b) * dz) / l), d = hypot(x - a - dx * t, z - b - dz * t); if (d < best) { best = d; s = S[i] + sqrt(l) * t; } } return { d: best, s }; };
   const point = (s) => { let i = 0; while (i < S.length - 2 && S[i + 1] < s) i++; const t = clamp((s - S[i]) / (S[i + 1] - S[i])), dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], l = hypot(dx, dz); return [P[i][0] + dx * t, P[i][1] + dz * t, dx / l, dz / l]; };
