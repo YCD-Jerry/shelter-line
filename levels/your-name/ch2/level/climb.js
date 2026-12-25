@@ -4,9 +4,13 @@
 //   place('maples', from, [[from, ...MAPLES]], (W) => maples(W, from, to), { early: 1 })
 //     A gully full of maples: scarlet up the left bank, gold and orange on the other side of the brook, dark cedars above. At its head stands a wall of grey rock with a
 //     waterfall, and the way goes over the water at its foot, on a bridge of logs. Every tap lets more water over the edge, and one sees it come down
+//   place('cedars', from, [[from, ...CEDARS]], (W) => cedars(W, from, to), { early: 1 })
+//     The old wood above it, four hundred years old. The way runs right up to the foot of the oldest tree and turns off there; at the end it goes through between two giants, under
+//     a rope of rice straw that hangs from the one to the other. Every tap lets one more beam of the low sun down through the crowns
 import * as THREE from 'three';
 import { mesh, once, held } from 'models/core.js';
 import { MPB, posAt } from 'engine/path.js';
+import { CHART } from 'engine/chart.js';
 import { sections, toXZ } from 'engine/road.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { SKY, shafts } from 'engine/skies.js';
@@ -22,6 +26,9 @@ import { brook, brookLine } from 'places/brook.js';
 import { horizon } from 'places/horizon.js';
 import { way } from 'places/way.js';
 import { LIFE } from 'places/size.js';
+import { cedaravenue, GROVE } from 'places/cedaravenue.js';
+import { strawRope, strawRing, stemAt } from 'models/strawrope.js';
+import { motes } from 'places/air.js';
 
 const { max, min, abs, hypot, floor, round, sin, cos, atan2, PI } = Math, S2 = Math.SQRT1_2;
 
@@ -85,7 +92,7 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
   for (const [step, hole] of [[1.6, (x, z) => side(x, z).d > 46], [5.4, (x, z) => side(x, z).d < 40]]) { const G = { x0, z0, w: Math.ceil(S / 5.4) * 5.4, d: Math.ceil(S / 5.4) * 5.4, step, h: step < 2 ? H : (x, z) => H(x, z) - 0.25, hole }; woodFloor(W, { ...G, litter, moss, light: dim, size: LIFE }); yield; carpet(W, { ...G, size: LIFE, hue: hueOf, much, light: dim }); yield; }
 
   // ---- the way: flagstones, over the water a bridge of logs
-  const bA = bF - 0.85, bB = bF + 0.85; const FLAGS = { kind: 'stone', tint: 0x7d7c7c, line: 0xeae4d8, glow: 0.1 }; way(W, b0 - 3, bA, FLAGS); way(W, bA, bB, { kind: 'boards', tint: 0x745338, line: 0xf0c890, glow: 0.1 }); way(W, bB, b1 + 11, FLAGS); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
+  const bA = bF - 0.85, bB = bF + 0.85; const FLAGS = { kind: 'stone', tint: 0x757474, line: 0xeae4d8, glow: 0.1 }; way(W, b0 - 3, bA, FLAGS); way(W, bA, bB, { kind: 'boards', tint: 0x745338, line: 0xf0c890, glow: 0.1 }); way(W, bB, b1 + 11, FLAGS); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
   // the brook, and the pool: what stands over them lies in them, and in the pool the white of the fall
   brook(W, B, { wide: 5, trees: [0xb85a18, 0xa87c22, 0x8a2e14, 0x3c4a20], open: 0.40, deep: 0x14261e, clear: 0.55 }); const rip = still(W, { shore, y: pool, at: P0, to: dam, F }); yield;
   // (leaves that have come down on it: they gather along its edge and before the dam, and turn slowly with it)
@@ -99,8 +106,8 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
   { const l = [], used = []; for (let i = 0; i < 400 && l.length < 11; i++) { const [s, y, d] = F.ledges[floor(r() * F.ledges.length)] || []; if (s === undefined || abs(s - F.at) < 6 || abs(s - F.at) > 52 || used.some(q => hypot(q[0] - s, q[1] - y) < 6.5)) continue; const p = F.spot(s, y, -0.5); used.push([s, y]); l.push([p[0], p[1] - 0.1, p[2], atan2(-F.n[1], F.n[0]) + (r() - 0.5), LIFE * (0.55 + 0.55 * r()), [0.34, 0.60, 0.72, 0.84][floor(r() * 4)]]); }
     for (const h of [0.34, 0.60, 0.72, 0.84]) { const q = l.filter(p => p[5] === h); if (q.length) plant(W, middleMaple({ ...YOUNG, lean: 0.8, hue: h }), q, { hard: false, shadow: false }); } }
   { const FERN = [fern({ seed: 1, kind: 'lacy', hue: 0.30 }), fern({ seed: 2, kind: 'sword', hue: 0.16 }), fern({ seed: 3, kind: 'lacy', hue: 0.80 })], A = [], G = [], free = (x, z, d) => put.every(p => hypot(p[0] - x, p[1] - z) > d + min(1, p[2] * 0.1)), set = (l, x, z, k, i) => l.push([x, low(x, z, 0.3) - 0.03, z, r() * TAU, k * LIFE, i]);
-    for (let i = 0; i < 640; i++) { const b = b0 - 5 + r() * (b1 - b0 + 11), q = L.bank(b, r() < 0.42 ? -(3.4 + 17 * r() ** 1.3) : 3.4 + 40 * r() ** 1.1), k = floor(r() * 3); if (wave(q.x, q.z, 0.27, 17) < 0.46) continue; for (let j = 0, n = 1 + floor(3 * r()); j < n; j++) { const x = q.x + (r() - 0.5) * 3, z = q.z + (r() - 0.5) * 3; if (W.gap(x, z) > 2.7 && wet(x, z) > 0.8 && onWall(x, z) < -1.5 && free(x, z, 0.7)) set(A, x, z, 0.50 + 0.45 * r(), r() < 0.7 ? k : 1); } }
-    for (let i = 0; i < 2400; i++) { const q = L.bank(b0 - 6 + r() * (b1 - b0 + 14), (r() < 0.6 ? -1 : 1) * (7 + 34 * r())), m = wave(q.x, q.z, 0.10, 23); if (m < 0.60 || W.gap(q.x, q.z) < 5 || wet(q.x, q.z) < 1.5 || onWall(q.x, q.z) > -2 && onWall(q.x, q.z) < 9 || !free(q.x, q.z, 0.8) || G.some(p => hypot(p[0] - q.x, p[2] - q.z) < 1.5)) continue; set(G, q.x, q.z, 0.8 + 0.5 * r(), i % 2); } yield;
+    for (let i = 0; i < 540; i++) { const b = b0 - 5 + r() * (b1 - b0 + 11), q = L.bank(b, r() < 0.42 ? -(3.4 + 17 * r() ** 1.3) : 3.4 + 40 * r() ** 1.1), k = floor(r() * 3); if (wave(q.x, q.z, 0.27, 17) < 0.46) continue; for (let j = 0, n = 1 + floor(3 * r()); j < n; j++) { const x = q.x + (r() - 0.5) * 3, z = q.z + (r() - 0.5) * 3; if (W.gap(x, z) > 2.7 && wet(x, z) > 0.8 && onWall(x, z) < -1.5 && free(x, z, 0.7)) set(A, x, z, 0.50 + 0.45 * r(), r() < 0.7 ? k : 1); } }
+    for (let i = 0; i < 2000; i++) { const q = L.bank(b0 - 6 + r() * (b1 - b0 + 14), (r() < 0.6 ? -1 : 1) * (7 + 34 * r())), m = wave(q.x, q.z, 0.10, 23); if (m < 0.60 || W.gap(q.x, q.z) < 5 || wet(q.x, q.z) < 1.5 || onWall(q.x, q.z) > -2 && onWall(q.x, q.z) < 9 || !free(q.x, q.z, 0.8) || G.some(p => hypot(p[0] - q.x, p[2] - q.z) < 1.5)) continue; set(G, q.x, q.z, 0.8 + 0.5 * r(), i % 2); } yield;
     undergrowth(W, FERN, A, { shadow: false }); undergrowth(W, [1, 2].map(seed => sasa({ seed, hue: 0.17 })), G, { shadow: false }); } yield;
   CED.forEach((l, k) => { if (!l.length) return; const t = sugi({ ...OLD[k], colour: CEDAR }); t.getObjectByName('stem').material = litBark(); conifers(W, t, l); }); CFAR.forEach((l, k) => l.length && W.many(farConifer('sugi', k, 23, { colour: CEDAR }), l, { shadow: false })); yield;
 
@@ -110,7 +117,7 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
     for (let i = 0, n = round(B.long * 1.0); i < n; i++) { const [x, z, dx, dz] = B.point(r() * B.long), u = (r() < 0.5 ? -1 : 1) * (2.6 + 3.6 * r()), k = 0.32 + 1.4 * r() ** 2.4; lay(x - dz * u, z + dx * u, k, 0.15); }
     for (let i = 0; i < 260; i++) { const a = r() * TAU, d = 8 + 9 * r(), x = P0[0] + cos(a) * d, z = P0[1] + sin(a) * d, w = shore(x, z), back = F.behind(x, z); if (w > 3.5 || w < -1.6 || back > 1.5) continue; lay(x, z, (0.5 + 1.0 * r() ** 2) * (1 + 1.1 * smooth((back + 8) / 6)), 0.25); }
     for (let i = 0; i < 70; i++) { const q = L.bank(b0 - 5 + r() * (b1 - b0 + 12), r() < 0.6 ? -(7 + 20 * r()) : 7 + 7 * r()); if (F.behind(q.x, q.z) < -1) lay(q.x, q.z, 0.35 + 1.1 * r() ** 2); }
-    l.forEach((p, i) => { if (!p.length) return; const m = mesh(once('brook stone shape' + i, () => crackGeo(31 + i * 5, i < 3 ? 14 : 9, i < 3 ? 7 : 6)), stoneMat(i)), o = new THREE.Group(); m.name = 'stone'; o.add(m); o.name = 'stone'; W.many(o, p, { shadow: i < 3 }); }); } yield;
+    l.forEach((p, i) => { if (!p.length) return; const m = mesh(once('brook stone shape' + i, () => crackGeo(31 + i * 5, i < 3 ? 14 : 9, i < 3 ? 7 : 6)), stoneMat(i)), o = new THREE.Group(); m.name = 'stone'; o.add(m); o.name = 'stone'; W.many(o, p, { shadow: i < 2 }); }); } yield;
 
   // ---- the air, and what answers a tap: more water over the edge, and a handful of leaves off the bough that hangs nearest before us
   const s0 = MAPLES[0].sun; { const l = []; for (let b = b0; b < b1; b += 3.4) { const q = L.bank(b + r() * 2, -10 + r() * 17); l.push([q.x, q.z, 2.2 + r() * 2.6, 20]); } W.add(shafts(l, { colour: 0xffe0a8, op: 0.15, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); }
@@ -144,6 +151,52 @@ function still(W, { shore, y, at: [x0, z0], to, F }) {
       c = mix(vec3(0.022, 0.066, 0.056) * (1.0 + 0.9 * wob.x + 0.6 * wob.y), c, clamp(f * 1.9 + 0.30, 0.0, 1.0));          // (looking straight down one sees into it, green and deep)
       float ln = length(d0), arc = texture2D(skN, vec2(atan(d0.y, d0.x) * 1.3, ln * 0.16 - skT * 0.11)).b * 0.6 + texture2D(skN, vW.xz * 0.31 + skT * 0.05).r * 0.5, foam = smoothstep(0.62, 0.86, arc + 0.85 * exp(-ln / 3.0) - 0.022 * ln); c = mix(c, vec3(0.80, 0.88, 0.96), foam * (0.85 * exp(-ln / 4.0) + 0.04)); c = c * (1.0 + 0.55 * rise) + vec3(0.09, 0.11, 0.13) * max(rise, 0.0); }
     ` + m.fragmentShader.slice(i0)).replace('void main() {', 'uniform vec4 pfA; uniform float pfH; uniform vec3 pfR[5];\nvoid main() {'); return (x, z) => { R[st.n++ % 5].set(x, z, SKY.t.value); };
+}
+
+// ---------------------------------------------------------------- the old cedars
+// under the crowns it is still early: cool and green; the low sun stands where the way is going, in thin golden mist, and comes in between the stems in long beams
+const [G0, G1] = GROVE;
+export const CEDARS = [{ ...G0, con: 1.22, exposure: 1.14, sun: { ...G0.sun, colour: 0xffdfa8, k: 6.0 }, bloom: 0.5, film: { ...G0.film, zen: 0x78b0c4, mid: 0xb9d6cc, hor: 0xfff0cc, lit: 0xfffdf4, sh: 0xcfe0d4, sunC: 0xffe2a4, cum: 0.0, high: 0.25, flare: 0.5 } }, { ...G1 }];
+
+// Beams of light. list: [x, z, how wide, how high, how strong, how much of that from the beginning on (0..1), the direction of its breadth in degrees], ...; lean: as for shafts().
+// lit(i): that one comes down, bright at first, and some of it stays. (A beam that runs through stems would end at each in a hard line: each one lies as deep in the picture as its foot)
+function rays(W, list, { colour = 0xffe6b0, lean }) {
+  const n = list.length, V = [], U = [], J = [], F = [], I = [], own = list.map(([, , , , k, o = 0]) => k * o), K = held(new Float32Array(own)), on = held(new Float32Array(n).fill(1e6)), now = held({ b: 0 });
+  list.forEach(([x, z, w, h, , , a = 135], j) => { const e = a * PI / 180, rx = cos(e) * w / 2, rz = sin(e) * w / 2, dx = lean[0] * h, dz = lean[1] * h, m = j % 2; V.push(x - rx, 0, z - rz, x + rx, 0, z + rz, x + rx * 0.8 + dx, h, z + rz * 0.8 + dz, x - rx * 0.8 + dx, h, z - rz * 0.8 + dz); U.push(m, 0, 1 - m, 0, 1 - m, 1, m, 1); for (let i = 0; i < 4; i++) { J.push(j); F.push(x + lean[0] * 2, 2, z + lean[1] * 2); } I.push(j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aJ', new THREE.Float32BufferAttribute(J, 1)); g.setAttribute('aFoot', new THREE.Float32BufferAttribute(F, 3)); g.setIndex(I); g.computeVertexNormals();
+  const m = new THREE.MeshBasicMaterial({ map: shafts([[0, 0, 1, 1]]).children[0].material.map, color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); m.name = 'beams'; m.customProgramCacheKey = () => 'beams' + n;
+  m.onBeforeCompile = (s) => { s.uniforms.uK = { value: K }; s.vertexShader = `attribute float aJ; attribute vec3 aFoot; uniform float uK[${n}]; varying float vK;\n` + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vK = uK[int(aJ + 0.5)];').replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 f = projectionMatrix * modelViewMatrix * vec4(aFoot, 1.0); if (f.w > 1.0) gl_Position.z = f.z / f.w * gl_Position.w; }'); s.fragmentShader = 'varying float vK;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'if (vK < 0.002) discard; outgoingLight *= vK;\n#include <opaque_fragment>'); };
+  const o = new THREE.Mesh(g, m); o.name = 'beams'; o.renderOrder = 7; W.add(o); W.each((b) => { now.b = b; for (let i = 0; i < n; i++) { const t = b - on[i]; K[i] = max(own[i], t < 0 ? 0 : list[i][4] * smooth(t / 0.55) * (0.42 + 0.58 * Math.exp(-t / 2.6))); } });
+  return (i) => { if (on[i] > now.b) on[i] = now.b; };
+}
+
+export function* cedars(W, b0, b1, { seed = 2 } = {}) {
+  const r = rng(seed * 17 + 4), L = midline(b0, b1, { w: 5 }), M0 = L.mid((b0 + b1) / 2), cs = corners(b0 + 1, b1 + 3), runs = cs.slice(1).map((c, i) => ({ c, b: cs[i].beat, long: c.beat - cs[i].beat })).filter(q => q.c.dir === 'A').sort((p, q) => q.long - p.long);
+  // Two things one comes to. The oldest tree of the wood: the longest straight piece to the left runs right at its foot, and there the way turns off. And at the end two giants
+  // with a rope of straw between them, across the last straight piece, the sun behind it: who goes through under it is on the god's side, and there the next place begins
+  const c = runs.find(q => q.c.beat < b1 - 6).c, bG = b1 - 0.9, G = posAt(bG), tree = { x: c.x + 8.6, z: c.z - 2.6 }, fine = 40, half = (s, w) => { let q = 5.6; while (q < 11 && W.gap(G.x, G.z + s * q) < w * 1.32 + 0.5) q += 0.1; return G.z + s * q; };
+  const OLDEST = [tree.x, tree.z, { seed: 6, girth: 1.6, height: 42, moss: 1.4, roots: 0.62, fine }, 1.0, LIFE], LEFT = [G.x + 0.5, half(-1, 1.25 * LIFE), { seed: 4, girth: 1.25, height: 40, moss: 1.3, roots: 0.7, fine }, 2.1, LIFE], RIGHT = [G.x - 0.3, half(1, 1.15 * LIFE), { seed: 1, girth: 1.15, height: 38, moss: 1.2, roots: 0.7, fine }, 0.7, LIFE];
+  // (nothing else may stand between us and them, and no bamboo grass before the oldest one's foot)
+  const eyes = []; for (const tall of [false, true]) { for (let b = c.beat + 3; b < bG; b += 0.5) eyes.push([poseAt(focusAt(b, tall), 0, b, tall).p, G.x, G.z, 9]); for (let b = c.beat - 6; b < c.beat; b += 0.5) eyes.push([poseAt(focusAt(b, tall), 0, b, tall).p, tree.x, tree.z, 5]); }
+  const free = (x, z, w) => !w ? hypot(x - tree.x, z - tree.z) > 11 || (x - tree.x) + (z - tree.z) > 2 : eyes.every(([p, X, Z, wide]) => { const dx = X - p[0], dz = Z - p[2], l = hypot(dx, dz), t = ((x - p[0]) * dx + (z - p[2]) * dz) / (l * l), d = abs((x - p[0]) * dz - (z - p[2]) * dx) / l; return t < 0.03 || t > 1.02 || d > wide * t + w + 0.6; });
+  const level = (CHART.signs || []).filter(q => q.at > b0 - 2 && q.at < b1 + 2).map(q => { const p = posAt(q.at); return [p.x + S2 * (q.forward - q.right), p.z + S2 * (q.forward + q.right), 2.4]; });
+  const { H, old } = yield* cedaravenue(W, b0, b1, { seed, girth: 0.95, off: 9.4, free, level, beams: 0, stand: [OLDEST, LEFT, RIGHT] });
+  // (the flagstones the pilgrims laid, sunk in and gone green)
+  way(W, b0 - 3, b1 + 11, { kind: 'stone', tint: 0x676a56, line: 0xe9dfc2, glow: 0.10 }); horizon(W, M0.x, M0.z, 6, b0, b1 + 1.5, { haze: 1.2 }); yield;
+
+  // ---- the ropes. Whoever goes by below stirs them
+  const ring = strawRing({ at: stemAt(old[0], 5.4), y: 5.4, face: [-0.86, -0.51], thick: 0.30, papers: 5, size: 1.05, seed }), rope = strawRope({ a: stemAt(old[1], 9.2), b: stemAt(old[2], 9.2), y: 9.2, sag: 1.9, thick: 0.50, papers: 5, tassels: 4, seed: seed + 1 });
+  W.add(ring); W.add(rope); const gust = (b, at) => Math.exp(-(((b - at) / 0.9) ** 2)); W.each((b, dt, t) => { ring.userData.move(t, 0.6 * gust(b, c.beat + 0.3)); rope.userData.move(t, gust(b, bG + 0.2)); }); yield;
+
+  // ---- what answers a tap: one beam after the other comes down through the crowns ahead, first beside the way and round the old tree, at the end all of them about the rope.
+  // A few faint ones are there from the beginning
+  const s0 = CEDARS[0].sun, lean = [s0.x / s0.y, s0.z / s0.y], taps = corners(b0, b1 - 1).filter(q => q.beat > b0 + 0.3), air = motes(W, { colour: 0xfff0c0, seed: 6, size: 0.06, n: 30, op: 0.8, drift: [0.10, 0.03, 0.06] });
+  const spots = taps.map((q, i) => { const u = (i * 0.618) % 1, v = (i * 0.382 + 0.2) % 1; if (q.beat > c.beat + 5) { const s = i % 2 ? 1 : -1; return [G.x - 8 + 26 * v, G.z + s * (4.6 + 6.5 * u), 2.0 + 2.6 * v, 26, 0.15, 0, 112]; } if (q.beat > c.beat - 4.5 && q.beat < c.beat + 0.5) return [tree.x - 5 + 12 * v, tree.z - 5 - 9 * u, 2.4 + 2.4 * u, 26, 0.22, 0, 122]; const p = L.bank(min(q.beat + 2.8, b1), -(6.5 + 9 * u)); return [p.x, p.z, 1.8 + 2.4 * v, 26, 0.20, 0, 130]; });
+  for (let b = b0; b < b1; b += 3.1) { const p = L.bank(b + 1.4 * r(), -8 + 15 * r()); spots.push([p.x, p.z, 1.6 + 2.6 * r(), 26, 0.10, 1, 135]); }
+  const lit = rays(W, spots, { colour: 0xffe2a8, lean }); taps.forEach((q, i) => { const [x, z] = spots[i], y = H(x, z); W.onTap(q.beat, () => { lit(i); air.burst(x + lean[0] * 1.5, y + 1.6, z + lean[1] * 1.5, 7); }); });
+  // a few red leaves have come along from the valley below
+  { const q = L.mid(b0 + 1); falling(W, q.x, q.z, { wide: 26, high: 12, n: 14, hue: 0.8, size: LIFE, seed: 5 }); }
+  yield; return { L, H, G, tree, rope, old };
 }
 
 // A stand-in for the stretches that are not laid out yet, so that the chart can be played through: bare ground and the way.

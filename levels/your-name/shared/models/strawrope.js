@@ -89,11 +89,11 @@ export function strawRing({ at: q, y = 5, face = [0, 1], thick = 0.28, turns = 2
 
 // how far an old cedar's bark is from its middle, all round, at height y of the world. tree: what oldCedar() gave, already standing where it stands. A rope spans the furrows: only the ribs count
 export function stemAt(tree, y) {
-  tree.updateMatrixWorld(true); let o = null; tree.traverse(m => { if (m.isMesh && m.name === 'old stem') o = m; }); const g = o.geometry, p = g.attributes.position, v = V3(), n = 48, D = new Float32Array(n), ix = g.index, { start, count } = g.userData.parts.near, k = tree.scale.y, seen = new Set(), L = [];
-  // (the two rows of its bark that lie next to that height, above and below)
-  let up = 1e9, low = -1e9; const V = []; for (let i = start; i < start + count; i++) { const j = ix.getX(i); if (seen.has(j)) continue; seen.add(j); v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); if (v.y >= y) up = min(up, v.y); else low = max(low, v.y); V.push([v.x, v.y, v.z]); }
-  for (const [x, h, z] of V) if (h > low - 0.12 * k && h < up + 0.12 * k) L.push([x, z]); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of L) { x0 = min(x0, x); x1 = max(x1, x); z0 = min(z0, z); z1 = max(z1, z); } const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  tree.updateMatrixWorld(true); let o = null; tree.traverse(m => { if (m.isMesh && m.name === 'old stem') o = m; }); const g = o.geometry, p = g.attributes.position, n = 48, D = new Float32Array(n), ix = g.index, { start, count } = g.userData.parts.near, T = [V3(), V3(), V3()], L = [];
+  // (the stem cut through level at that height: where the sides of its triangles go through the plane)
+  for (let i = start; i < start + count; i += 3) { for (let j = 0; j < 3; j++) T[j].fromBufferAttribute(p, ix.getX(i + j)).applyMatrix4(o.matrixWorld); for (let j = 0; j < 3; j++) { const a = T[j], b = T[(j + 1) % 3]; if (a.y > y === b.y > y) continue; const t = (y - a.y) / (b.y - a.y); L.push([lerp(a.x, b.x, t), lerp(a.z, b.z, t)]); } }
+  const X = L.map(q => q[0]), Z = L.map(q => q[1]), cx = (min(...X) + max(...X)) / 2, cz = (min(...Z) + max(...Z)) / 2;
   for (const [x, z] of L) { const i = (round(atan2(z - cz, x - cx) / TAU * n) + n) % n; D[i] = max(D[i], hypot(x - cx, z - cz)); }
-  const mean = D.reduce((s, d) => s + d, 0) / n, H = Array.from(D, (_, i) => { let w = 0; for (let j = -4; j <= 4; j++) { const e = D[(i + j + n) % n] || mean, a = j / n * TAU; w = max(w, e * cos(a)); } return w; });
+  const H = Array.from(D, (_, i) => { let w = 0; for (let j = -5; j <= 5; j++) w = max(w, D[(i + j + n) % n] * cos(j / n * TAU)); return w; });
   return { x: cx, z: cz, r: (a) => { const t = ((a / TAU * n) % n + n) % n, i = floor(t); return lerp(H[i], H[(i + 1) % n], t - i); } };
 }
