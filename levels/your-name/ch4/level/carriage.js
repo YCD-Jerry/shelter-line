@@ -19,6 +19,11 @@ import { light } from 'places/lights.js';
 // the light for it: a clear morning with haze in it, the sun high behind our left shoulder, so that it falls on the side of the train across from us and on whoever stands behind its glass
 const [M, MF] = light.morning;
 export const RIDE = [{ ...M, con: 1.26, exposure: 1.03, sat: 1.04, bloom: 0.36, sun: { colour: 0xffeccb, k: 5.0, x: 26, z: -15, y: 17 }, sky: 0xb9c4ea, ground: 0x9a8c80, hemi: 0.86, air: 0xe6e2cc, top: 0x9db8dc, fog: [70, 420], film: { ...M.film, zen: 0x5f8cc4, mid: 0xa9c4d8, hor: 0xf2ecd8, lit: 0xfffaf0, sh: 0xb4bcd8, sunC: 0xffeccc, sunE: 0.5, cum: 0.5, high: 0.5, flare: 0.3 } }, { ...MF, shade: [0.94, 0.90, 1.08], shadeK: 0.8, lift: 0.16, cloud: 0, leak: 0.1, leakC: 0xfff2cc, rim: [1, 0.95, 0.88], rimK: 0.5 }];
+// what an open car asks of a light that was made for the fields beside it: less sky in the shade, so that its floor goes blue under the patches of sun; under the whole sky it was all one pale grey
+export const aboard = ([L, F]) => [{ ...L, con: 1.30, sat: 1.15, sun: { ...L.sun, colour: 0xffe8c0, k: 6.2 }, sky: 0x94b2f2, hemi: 0.62 }, { ...F, shade: [0.84, 0.90, 1.14], shadeK: 0.8, lift: 0.10 }];
+// the last stretch, into her station: the same, and the sky of the avenue that comes next, already deep blue over the cherries
+const [A, AF] = aboard(RIDE);
+export const ARRIVE = [{ ...A, exposure: 1.05, air: 0xd3e4f6, top: 0x6aa4e0, fog: [90, 620], film: { ...A.film, zen: 0x2468c4, mid: 0x6cace8, hor: 0xe0ecf5, lit: 0xffffff, litK: 1.1, sh: 0x9db2dc, cum: 0.8, high: 0.3 } }, { ...AF, leak: 0.05 }];
 
 // the same morning at half past seven: the crowded train at the beginning of the chapter. Deep blue in the shade, the far end of the car goes over into white, and from one side the first warm light lies on it
 export const CROWD = [{ ...RIDE[0], exposure: 1.16, con: 1.34, sat: 1.14, bloom: 0.46, sun: { colour: 0xffdfae, k: 12, x: 26, z: -15, y: 10 }, sky: 0x7fb8e6, ground: 0x909090, hemi: 0.55, air: 0xcfeaf6, top: 0x8fb0c4, fog: [40, 320], film: { ...RIDE[0].film, zen: 0x5a93d2, mid: 0xa6cde8, hor: 0xfbeeda, lit: 0xfff8ec, sh: 0xaebfdc, sunC: 0xffeccb, sunE: 0.4, cum: 0.4, high: 0.6, flare: 0 } }, { ...RIDE[1], shade: [0.82, 0.99, 1.09], shadeK: 0.8, lift: 0.06, rim: [0.8, 1.0, 1.15], rimK: 1.6, leak: 0.38, leakC: 0xffc08a }];
