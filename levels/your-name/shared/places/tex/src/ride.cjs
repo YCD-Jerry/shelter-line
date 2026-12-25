@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 
 const draw = async () => {
   const rnd = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, PI = Math.PI, TAU = PI * 2, SA = '"Noto Sans JP"', INK = '#1d2230', ORANGE = '#ee7a1e';
-  const all = '四ツ谷よつやしんじゅくおちゃのみず快速東京新宿高尾方面中央線特番線まもなく参ります黄色い点字ブロックの内側でお待ちください出口麹町赤坂のりかえ地下鉄丸ノ内線南北線次は通勤時刻表平日土休日停車駅ご案内各駅神田御茶ノ水中野高円寺阿佐ヶ谷荻窪西窪吉祥寺三鷹武蔵境東小金井国分立川日野豊八王子非常停止ボタン線路に人が落ちたらためらわず強く押してつめたいあたたかいそらいろ飲料みどり茶取り出し口売切ゆびにご注意優先席号車乗車位置歩きスマホやめましょう0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz(・、。:)→←↑麦緑烏龍珈琲水炭酸檸檬蜜柑葡萄林檎円硬貨紙幣';
+  const all = '消火器四ツ谷よつやしんじゅくおちゃのみず快速東京新宿高尾方面中央線特番線まもなく参ります黄色い点字ブロックの内側でお待ちください出口麹町赤坂のりかえ地下鉄丸ノ内線南北線次は通勤時刻表平日土休日停車駅ご案内各駅神田御茶ノ水中野高円寺阿佐ヶ谷荻窪西窪吉祥寺三鷹武蔵境東小金井国分立川日野豊八王子非常停止ボタン線路に人が落ちたらためらわず強く押してつめたいあたたかいそらいろ飲料みどり茶取り出し口売切ゆびにご注意優先席号車乗車位置歩きスマホやめましょう0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz(・、。:)→←↑麦緑烏龍珈琲水炭酸檸檬蜜柑葡萄林檎円硬貨紙幣';
   await Promise.all([300, 400, 500, 700, 900].map((w) => document.fonts.load(`${w} 30px ${SA}`, all)));
   const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.scale(2, 2);
   const txt = (t, x, y, w, px, col, al = 'left', sp = 0, wide = 1) => { g.save(); g.translate(x, y); g.scale(wide, 1); g.font = `${w} ${px}px ${SA}`; g.fillStyle = col; g.textAlign = al; g.textBaseline = 'alphabetic'; g.letterSpacing = sp + 'px'; g.fillText(t, 0, 0); g.restore(); };
@@ -53,7 +53,12 @@ const draw = async () => {
 
   // ---- on the floor: where the doors come, and what one had better not do there
   box(0, 704, 256, 128, (w, h) => { R(0, 0, w, h, '#f1efe8'); R(0, 0, w, 12, ORANGE); txt('4', 62, 104, 700, 96, INK, 'center'); txt('号車', 122, 72, 700, 34, INK); txt('Car No.4', 123, 98, 500, 18, '#4a5162'); disc(224, 74, 22, ORANGE); txt('3', 224, 87, 700, 34, '#fff', 'center'); });
-  box(256, 704, 256, 128, (w, h) => { R(0, 0, w, h, '#2f7fc4'); txt('歩きスマホは', 128, 48, 900, 33, '#fff', 'center', 1, 0.98); txt('やめましょう', 128, 88, 900, 33, '#fff', 'center', 1, 0.98); txt('Please look where you walk', 128, 114, 500, 14, '#dcecf8', 'center'); });
+  // ---- two plates for the posts under the roof, written downwards and drawn here lying on their left side (print them with rz: -PI / 2): the stop's name in its three letters, where the
+  // fire extinguisher is; and the number of the track, upright
+  const plate = (x, y, h, f) => { g.save(); g.beginPath(); g.rect(x, y, h, 64); g.clip(); g.translate(x, y + 64); g.rotate(-PI / 2); f(64, h); g.restore(); };
+  plate(256, 704, 256, (w, h) => { R(0, 0, w, h, '#fbfaf5'); R(0, 0, w, 16, ORANGE); [...'よつや'].forEach((t, i) => txt(t, 32, 70 + i * 56, 700, 48, INK, 'center')); txt('Yotsuya', 32, 210, 700, 14.5, INK, 'center'); R(0, 224, w, 32, ORANGE); });
+  plate(256, 768, 160, (w, h) => { R(0, 0, w, h, '#d5281f'); R(4, 4, w - 8, h - 8, '#fff'); R(6, 6, w - 12, h - 12, '#d5281f'); [...'消火器'].forEach((t, i) => txt(t, 32, 47 + i * 45, 900, 40, '#fff', 'center')); });
+  box(416, 768, 64, 64, (w, h) => { R(0, 0, w, h, ORANGE); txt('2', 32, 52, 700, 56, '#fff', 'center'); }); R(480, 768, 32, 64, ORANGE);
   // ---- a clock
   box(512, 704, 160, 160, () => { R(0, 0, 160, 160, '#fdfdfa'); for (let i = 0; i < 60; i++) { g.save(); g.translate(80, 80); g.rotate(i * TAU / 60); g.fillStyle = INK; if (i % 5) g.fillRect(-0.9, -74, 1.8, 6); else g.fillRect(-2.8, -74, 5.6, 15); g.restore(); } for (const [a, l, wd] of [[(8 + 11 / 60) / 12, 40, 8], [11 / 60, 62, 5.4]]) { g.save(); g.translate(80, 80); g.rotate(a * TAU); g.fillStyle = INK; g.beginPath(); g.moveTo(-wd / 2, 12); g.lineTo(-wd / 2, -l + 4); g.lineTo(0, -l); g.lineTo(wd / 2, -l + 4); g.lineTo(wd / 2, 12); g.fill(); g.restore(); } disc(80, 80, 6, INK); });
   // ---- a green lamp over the stairs, a plate with the number of a car, where to change
