@@ -142,7 +142,7 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
 
   // ---- the two houses, laid out as the halted camera sees them
   const G = stage(W, { mid: HALT + 0.4, from: b0, to: b1, goes: 0 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
-  const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) o.scale.setScalar(BIG);
+  const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) { o.scale.setScalar(BIG); o.userData.entire = true; }      // (as the city goes they come as whole houses, or a piece of roof hangs in the sky)
   // the two of them, before their lit windows. They have come out, and each looks up on the same tap
   for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = one[0] - 2.2; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
   const pine = set(matsu({ seed: 4, height: 9, kind: 'black', lean: 0.5, wide: 5 }), 'pine');
