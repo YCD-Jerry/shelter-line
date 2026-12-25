@@ -7,6 +7,7 @@
 //   node skirt.cjs look out.jpg [--figure ...] [--do jog] [--at 8,8.2,8.4,8.6] [--from 75,8] [--cell 420x520] [--cols 4]
 //        what it does at which beats, from where: azimuth (0 the front, 90 its left side), height in degrees. Several: --from "75,8 180,8"
 //   both: [--url http://localhost:8765/levels/your-name/]
+//         [--figure places/duo.js:figure:her,uniform]  a figure made by a function: what it is called with, after a second colon
 const fs = require('fs'), path = require('path'), { flags, launch } = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const f = flags(process.argv.slice(2), { url: 'http://localhost:8765/levels/your-name/', figure: 'places/mannequin.js:MANNEQUIN', do: 'jog', at: '8,8.2,8.4,8.6', from: '75,8', cell: '420x520', cols: '4' }), [job, out] = f._;
 
@@ -14,14 +15,14 @@ const PAGE = `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0}canvas{d
 
 // ---------------------------------------------------------------- in the page
 const inPage = async (figure) => {
-  const THREE = window.THREE = await import('three'), { alive } = await import('places/rig.js'), [file, name] = figure.split(':'), who = (await import(file))[name], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, abs, hypot, max, min, PI } = Math, FPS = 30, BEAT = 0.6;
+  const THREE = window.THREE = await import('three'), { alive } = await import('places/rig.js'), [file, name, given] = figure.split(':'), made = (await import(file))[name], who = given === undefined ? made : made?.(...given.split(',')), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, abs, hypot, max, min, PI } = Math, FPS = 30, BEAT = 0.6;
   if (!who) throw new Error(`no ${name} in ${file}`); if (!who.skirt) throw new Error(`${name} wears no pleated skirt (FIGURE.skirt)`);
   const D = who.D, base = who.poses.stand, up = (s, a, b) => ({ t: [s * 0.03, -cos(a), sin(a)], s: [s * 0.01, -cos(a - b), sin(a - b)], toe: 0.1 });
   const her = { ...who, id: who.id + ' in the skirt check', poses: { ...who.poses, stepL: { ...base, lean: 0.16, legL: up(1, 1.15, 1.25), legR: up(-1, -0.05, 0.05) }, stepR: { ...base, lean: 0.16, legR: up(-1, 1.15, 1.25), legL: up(1, -0.05, 0.05) }, wide: { ...base, legL: { t: [0.62, -1, 0.1], s: [0.5, -1, 0], toe: 0.4 }, legR: { t: [-0.62, -1, 0.1], s: [-0.5, -1, 0], toe: 0.4 } }, bow: { ...base, tip: 0.5, lean: 0.7 } } };
   const part = (b, a, l) => min(1, max(0, (b - a) / l)), stairs = (n) => Array.from({ length: 18 }, (_, i) => [i * n, i % 2 ? 'stepL' : 'stepR', { over: n * 0.9 }]);
   // [what it does, how it is turned at a beat, the wind]
   const DO = window.DO = {
-    stand: [[[0, 'stand']]], walk: [[[0, 'walk']]], stroll: [[[0, 'stroll']]], jog: [[[0, 'jog']]], sprint: [[[0, 'sprint']]], fastjog: [[[0, 'jog', { turns: 1, wind: [0, 0, -0.08] }]]], fastsprint: [[[0, 'sprint', { turns: 1, wind: [0, 0, -0.1] }]]],
+    stand: [[[0, 'stand']]], walk: [[[0, 'walk']]], stroll: [[[0, 'stroll']]], jog: [[[0, 'jog']]], sprint: [[[0, 'sprint']]], run: [[[0, 'run']]], fastrun: [[[0, 'run', { turns: 1, wind: [0, 0, -0.08] }]]], runstop: [[[0, 'run'], [9, 'stand', { over: 0.8 }]]], fastjog: [[[0, 'jog', { turns: 1, wind: [0, 0, -0.08] }]]], fastsprint: [[[0, 'sprint', { turns: 1, wind: [0, 0, -0.1] }]]],
     start: [[[0, 'stand'], [9, 'sprint', { over: 0.6 }]]], stop: [[[0, 'sprint'], [9, 'stand', { over: 0.8 }]]], stairs: [stairs(1)], quickstairs: [stairs(0.5)], wide: [[[0, 'stand'], [9, 'wide']]], bow: [[[0, 'stand'], [9, 'bow']]],
     turn: [[[0, 'stand']], (b) => PI * part(b, 9, 0.7)], runturn: [[[0, 'sprint']], (b) => PI / 2 * part(b, 9, 0.4)], spin: [[[0, 'stand']], (b) => max(0, b - 8.5) * 5.4], gale: [[[0, 'stand']], null, [7, 0, 5]], tailwind: [[[0, 'walk']], null, [0, 2.5, 9]] };
   const make = window.make = (what) => { const [live, turn, wind] = DO[what] || (() => { throw new Error(`it can't ${what}. There are: ${Object.keys(DO).join(' ')}`); })(), o = alive(her, { live, wind }); return { o, play: (b) => { if (turn) o.rotation.y = turn(b); o.userData.play(b); } }; };

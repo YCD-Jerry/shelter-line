@@ -328,16 +328,21 @@ const RUNS = both((g) => { const arm = (s) => ({ u: [s * 0.22, -0.95, -0.22], f:
 const PLEATS = { uniform: SKIRT, winter: WARM, night: WARM };
 // the hand on the side of the bag holds its strap in front of the shoulder (directions as seen from the chest), only the other arm swings
 const HELD = { u: V(0.438, -0.807, -0.396), f: V(-0.003, 0.288, 0.958), h: V(-0.679, 0.723, 0.131), n: V(-0.264, -0.073, -0.962) }, strap = (now, k) => { const a = now.armL; for (const d in HELD) a[d].lerp(q0.copy(HELD[d]).applyQuaternion(now.chest), k).normalize(); a.give.multiplyScalar(1 - k); }, q0 = V();
-function runner(who, D, look, face, faces, then) {
-  const L = LOOKS[who][look], how = who === 'her' ? 'run' : 'runMan', kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, pleats = who === 'her' && PLEATS[look]; if (!L) throw new Error(`duo.js: nobody runs as ${look}`);
-  const end = then[0] || [1e9, '', {}], under = { f: null }, more = (now, r) => { under.f?.(now, r); if (kind === 'grown') strap(now, 1 - S(end[0], end[0] + (end[2]?.over ?? 1.2), r)); };
-  const o = alive({ id: `duo ${who} ${look} runs`, D, draw: (b, K) => { K.worn = true; L(b, K); }, poses: { bound: RUNS[who], ...Object.fromEntries(then.map(([, p]) => [p, POSES[p][who]])) }, pictures: true, blown: true, skin: (m) => skinOf(kind, m), size: [0.6, who === 'her' ? 1.60 : 1.73, 0.6], ...(pleats && { skirt: fitted(D, { ...pleats, col: NAVY }) }) }, { live: [[0, how, { turns: 1 }], ...then], bind: 'bound', face, beat: CLIPS[how].seconds, more }); o.userData.under = (f) => { under.f = f; };      // (what is under the feet: treads.js)
+const kindOf = (who, look) => who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, gait = (who) => who === 'her' ? 'run' : 'runMan';
+// who it is, for rig.js: what they wear on their bones. then: the poses they come to afterwards
+export function figure(who, look, then = []) {
+  const D = who === 'her' ? SHE : HE, L = LOOKS[who][look], pleats = who === 'her' && PLEATS[look]; if (!L) throw new Error(`duo.js: nobody runs as ${look}`);
+  return { id: `duo ${who} ${look} runs`, D, draw: (b, K) => { K.worn = true; L(b, K); }, poses: { stand: POSES.stand[who], bound: RUNS[who], ...Object.fromEntries(then.map(([, p]) => [p, POSES[p][who]])) }, pictures: true, blown: true, skin: (m) => skinOf(kindOf(who, look), m), size: [0.6, who === 'her' ? 1.60 : 1.73, 0.6], ...(pleats && { skirt: fitted(D, { ...pleats, col: NAVY }) }) };
+}
+function runner(who, look, face, faces, then) {
+  const how = gait(who), kind = kindOf(who, look), end = then[0] || [1e9, '', {}], under = { f: null }, more = (now, r) => { under.f?.(now, r); if (kind === 'grown') strap(now, 1 - S(end[0], end[0] + (end[2]?.over ?? 1.2), r)); };
+  const o = alive(figure(who, look, then), { live: [[0, how, { turns: 1 }], ...then], bind: 'bound', face, beat: CLIPS[how].seconds, more }); o.userData.under = (f) => { under.f = f; };      // (what is under the feet: treads.js)
   o.name = who === 'her' ? 'mitsuha' : 'taki'; o.userData.step = (k) => o.userData.play(k / 4); const pace = o.userData.pace = o.userData.gone(1) - o.userData.gone(0); o.userData.ran = (m, size = o.scale.x) => o.userData.play(m / pace / size); return looking(o, who, kind, faces, false);
 }
 function one(who, D, look, pose, face, faces = [], then = []) {
-  if (pose === 'run') return runner(who, D, look, face, faces, then);
+  if (pose === 'run') return runner(who, look, face, faces, then);
   const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who], who === 'taki' ? 0.98 : 0.80); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.userData.low = q.boundingBox.min.y - (P[who].air || 0); q.translate(0, -q.userData.low, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
-  const back = look === 'kimono' || pose === 'ride', kind = who === 'her' && (look === 'adult' || look === 'coat') ? 'grown' : who, o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6]; o.userData.hip = D.hipY - g.userData.low; return looking(o, who, kind, faces, back);
+  const back = look === 'kimono' || pose === 'ride', kind = kindOf(who, look), o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6]; o.userData.hip = D.hipY - g.userData.low; return looking(o, who, kind, faces, back);
 }
 // what lets a figure change its face
 function looking(o, who, kind, faces, back) {
