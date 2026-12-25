@@ -63,7 +63,7 @@ function run(e, pct, got, grow = false) {
   e.className = 'run'; e.innerHTML = '<div class="fill"></div>' + (CHART.crowns || []).map((c, i) => `<i class="${i < got ? 'got' : ''}" style="left:${pctAt(c.beat)}%">${CROWN}</i>`).join('');
   const f = e.firstChild; if (grow) { f.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = pct + '%'; })); } else { f.style.transition = 'none'; f.style.width = pct + '%'; }
 }
-export function loading(k) { $('loadFill').style.transform = `scaleX(${k})`; if (k >= 1) $('title').classList.add('ready'); }
+export function loading(k, secs) { $('loadFill').style.transform = `scaleX(${k})`; if (secs >= 0) $('loadFill').dataset.secs = secs; if (k >= 1) $('title').classList.add('ready'); }
 // the bar at the lower edge: where we are, and dragged, where to go on from. a, z: the beats at its two ends; sec: the second a beat falls on
 let barOn = false, barOff = 0, dragging = false;
 export function bar(a, z, sec, go, said) {
