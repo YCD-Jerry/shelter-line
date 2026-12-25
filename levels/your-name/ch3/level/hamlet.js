@@ -4,11 +4,10 @@
 //     steep   how many degrees the lane climbs. The way itself is always level (the line runs on y = 0), so everything that
 //             stands upright leans forward instead, and the land beside it sinks away: that is how a steep street looks from in it
 //     top     the beat over which the town hall stands, high above the last roofs, with light in its windows
-import { THREE, country, hard, STONE, held, mesh, glow, rng, smooth, clamp, wave, PI, tarmac, seesPast } from './vista.js';
+import { THREE, country, hard, STONE, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, seesPast } from './vista.js';
 import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
 import { homestead } from 'places/homes.js';
 import { corners, midline } from 'places/land.js';
-import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
@@ -52,13 +51,16 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
       b += step; i++; if (i % 3 === 0) yield; } }
   for (const h of HOMES) if (h.pane) { h.e = 1.5; h.pane.emissive = new THREE.Color(0xffb866); h.c = h.pane.color.clone(); h.show = (k) => { h.on.k = k; }; } W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; for (const h of HOMES) if (h.pane) { h.pane.emissiveIntensity = h.e * h.on.k; h.pane.color.copy(h.c).multiplyScalar(0.3 + 0.7 * h.on.k); } });
   // poles and wires, going up with the lane
-  { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6) { const q = L.bank(b, 6.2), pole = makeUtilityPole({ seed: 1 }), a = W.group([[pole, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.8, reach: 1.6, maybe: true }); if (a) { upright(pole, b); run.push([a.x, 8.2, a.z]); } } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
+  { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6) { const q = L.bank(b, 6.2), pole = makeUtilityPole({ seed: 1 }), a = W.group([[pole, 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.8, reach: 1.6, maybe: true }); if (a) { upright(pole, b); run.push([a.x, 8.2, a.z]); } } 
+    // (no wire where it would go through a roof)
+    const free = (p, q) => { for (let k = 0.02; k < 1; k += 0.04) { const x = lerp(p[0], q[0], k), z = lerp(p[2], q[2], k), y = lerp(p[1], q[1], k) - 1.2; if (taken.some(t => { const u = x - t.x, v = z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + 1.1 && Math.abs(u * t.s + v * t.c) < t.hd + 1.1 && y < t.o.position.y + t.H + 0.3; })) return false; } return true; };
+    const w = []; for (let i = 1; i < run.length; i++) if (free(run[i - 1], run[i])) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
   if (top !== null) { const m = T, h = hall({ seed: 3 }), y = 21; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
   // a tap: the lamp by the corner, and the windows of whoever sleeps nearest
-  const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] }), lit = stretch(W, b0, b1, { colour: 0xffc890, power: 0.55 });
+  const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] });
   corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
     const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6), st = held({ k: 0 });
     W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; paper.material.color.copy(off).lerp(full, st.k); if (g) g.material.opacity = 0.75 * st.k; });
-    W.onTap(c.beat, () => { lit.go(c); air.burst(p.x, 1.4, p.z, 12); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
+    W.onTap(c.beat, () => { air.burst(p.x, 1.4, p.z, 12); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
   yield; return C;
 }
