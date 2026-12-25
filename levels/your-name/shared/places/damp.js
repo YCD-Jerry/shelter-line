@@ -13,7 +13,8 @@ export function damp(m, wet) {
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dpW;\n' + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `if (dpW > 0.004) {
       vec2 p = vGp.xz; vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * 0.017).r * 0.6 + texture2D(skN, p * 0.061 + 0.3).r * 0.4, film = smoothstep(0.34, 0.50, n), pool = smoothstep(0.525, 0.56, n), coarse = mix(1.0, 0.12, pool);
-      vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec3 N = normalize(vec3(g.x * 0.10 * coarse, 1.0, g.y * 0.10 * coarse)), w = reflect(v, N); w.y = abs(w.y) + 0.05 * coarse;
+      vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec2 h = (vec2(texture2D(skN, p * 0.09).r, texture2D(skN, p * 0.09 + 0.37).r) - 0.5) * 0.08 + g * 0.015; vec3 N = normalize(vec3(h.x * coarse, 1.0, h.y * coarse)), w = reflect(v, N);      // (the sky moves in it in long soft waves: with the grain of the tar a red cloud lay there in crumbs, like leaves)
+      w.y = abs(w.y) + 0.05 * coarse;
       vec4 q = mrM * vec4(vGp, 1.0), s = vec4(0.0); vec2 uv = q.xy / q.w + vec2(g.x * 0.010 * coarse, 0.0); float all_ = 0.0;
       if (mrK > 0.5) { for (int i = -4; i < 5; i++) { float k = float(i) + g.y * 1.6, a = exp(-k * k * 0.09); s += texture2D(mrT, uv + vec2(0.0, k * 0.017 * coarse)) * a; all_ += a; } s /= all_; }
       vec3 seen = skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0)) + s.rgb; float k = (0.05 + 0.95 * pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix(0.42 + 0.30 * film, 1.0, pool) * dpW;

@@ -7,7 +7,9 @@
 // A place gives its sky in its light (places.js, `film`): zen mid hor colours from top to horizon; lit, sh the clouds' light and
 // shade; sunC the sun's colour, sunE how high it is drawn (0 on the horizon, 1 overhead); beams broad
 // rosy shafts through gaps in the cloud, column the pillar of light through a low sun; cum heaped clouds along the horizon
-// 0..1 (heapAt: turns them round, to bring a tall one where the camera looks; heapWide 1 or 2: each twice as wide), high the torn ones above, star, flare, band the pink belt over the horizon.
+// 0..1 (heapAt: turns them round, to bring a tall one where the camera looks; heapWide 1 or 2: each twice as wide), high the torn ones above, star, flare.
+// fleece little clouds in rows high over us, 0..1 (fleeceC the light on them, else lit; fleeceTo which way that light comes from, radians from +x to +z:
+// the sun's side; fleeceAt [x, y] another part of their field). A part that wants them says so once, at the top of its places.js: await fleece() (engine/clouds.js)
 import * as THREE from 'three';
 import { held, rng, glowTex, once, clamp, lerp, smooth } from 'models/core.js';
 import { cloudUniforms, CLOUD_GLSL } from './clouds.js';
@@ -16,6 +18,7 @@ const TAU = Math.PI * 2;
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
+  fleece: { value: new THREE.Vector4(0, 0, 0, 0) }, fleeceC: { value: new THREE.Color() },      // little clouds in rows: how much, where their light comes from, which part of the field; the colour of that light
   ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, torn: { value: null },
   // the comet: a how much of it is there, b how far it has split, c how far the piece has fallen (0..1), d the tail's length
   comet: { value: new THREE.Vector4(0, 0, 0, 1) }, cHead: { value: new THREE.Vector2(0.72, 0.34) }, cDir: { value: new THREE.Vector2(0.75, 0.66) },      // (its length is the comet's size)
@@ -26,8 +29,8 @@ export const SKY = {
 // The sky is drawn after everything that stands, and only where nothing does: so a room or a street pays for no sky. What lies behind all that stands but
 // before the sky (mountains at the horizon, land far below) and leaves no depth takes an order of BACK + 1 or more
 export const BACK = 900;
-const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC'];
-export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); return o; };
+const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'fleeceC'];
+export const film = (f) => { const o = { sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, fleece: 0, fleeceTo: 0, fleeceAt: [0, 0], ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); if (f.fleeceC === undefined) o.fleeceC.copy(o.lit); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -57,10 +60,10 @@ function tornTex() {
   });
 }
 // (the pictures are only made if somewhere in the level such a sky is asked for)
-export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof }; };
+export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV; uniform vec4 skAmt, skCo, skMo, skPc; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd; uniform float skT, skHw, skHo, skOo, skSq, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -135,12 +138,13 @@ vec3 skyCol(vec3 d, float sharp) {
   if (skAmt.z > 0.01 && sharp > 0.5) c += skStars(d, up);
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
   vec3 coL = vec3(0.0), tail = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); tail = max(c - c0, 0.0); }
-  if (skMo.w > 0.01) {                                  // the moon a few days old: a grey disc, its lower right edge lit
-    float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (max(h, 0.1) * skMo.z);
-    float r = length(q), on = step(0.1, h) * skMo.w, e = 0.0012 / skMo.z, lit = (1.0 - smoothstep(1.0 - e, 1.0 + e, r)) * smoothstep(0.96, 0.96 + 2.0 * e + 0.05, length(q - vec2(-0.20, 0.17))), disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r); c = mix(c, vec3(0.34, 0.36, 0.46) * (0.8 + 0.4 * texture2D(skN, q * 0.13).r), 0.75 * disc * on); c += on * (vec3(1.5, 1.42, 1.15) * lit + vec3(0.30, 0.32, 0.40) * exp(-max(r - 0.6, 0.0) * 1.5) * 0.18);
-  }
+  // a moon a few days old, as thin as it is by then: its lower right edge is lit, the rest of it gets a little light back from the earth. (gap: how near the moon or the comet is; high clouds are thin there)
+  float gap = min(coL.b * 1.2, 1.0); if (skMo.w > 0.01) {
+    float ca = cos(skMo.x), sa = sin(skMo.x), ce = cos(skMo.y), se = sin(skMo.y), h = dot(d, vec3(ca * ce, se, sa * ce)); if (h > 0.5) {
+      vec2 q = vec2(d.z * ca - d.x * sa, d.y * ce - (d.x * ca + d.z * sa) * se) / (h * skMo.z), s = vec2(dot(q, vec2(0.62, -0.785)), dot(q, vec2(0.785, 0.62))); float r = length(q), e = clamp(skSoft.y * 0.8, 0.0005, 0.02) / skMo.z, disc = 1.0 - smoothstep(1.0 - e, 1.0 + e, r), dark = 0.84 * sqrt(max(1.0 - s.y * s.y, 0.0));
+      c += skMo.w * (disc * (vec3(0.015, 0.019, 0.028) * (0.45 + 1.1 * texture2D(skN, q * 0.16 + 0.3).r) + vec3(2.5, 2.25, 1.85) * smoothstep(dark - e, dark + e + 0.09, s.x)) + vec3(0.20, 0.19, 0.18) * exp(-1.5 * length(q - vec2(0.45, -0.57))) * (1.0 - 0.7 * disc)); gap = max(gap, skMo.w * exp(-r * r * 0.03)); } }
   // clouds: ice, the broken layer over us, and the heaps along the horizon (clouds.js)
-  if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
+  if (up > 0.012) { if (skAmt.y > 0.01) skIce(d, up, skAmt.y, c); if (skFl.x > 0.01) skFleece(d, up, coL, vec2(-0.30 * gap, 1.0), c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += skSunC * skAmt.w * (4.5 * smoothstep(0.99945, 0.9997, sun) + 0.9 * pow(sun, 900.0)); if (sharp > 0.5) { c += skPillar(d);
     if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
@@ -177,7 +181,7 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     SKY.roof.value = SKY.roof.next; SKY.roof.next = 2; for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
-    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = 1 - (1 - 0.6 * m('high')) * (1 - m('deck')); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); this.W.sky.position.set(head.x, -2, head.z);
+    SKY.amt.value.set(m('cum'), m('high'), m('star'), m('disc')); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = 1 - (1 - 0.6 * m('high')) * (1 - m('deck')); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); { const A = a.fleece > 0 ? a : b, B = b.fleece > 0 ? b : a, x = (k) => lerp(A.fleeceAt[k], B.fleeceAt[k], f); SKY.fleece.value.set(m('fleece'), lerp(A.fleeceTo, B.fleeceTo, f), x(0), x(1)); } this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });
@@ -187,11 +191,16 @@ export { water, waterMat } from './water.js';
 
 // (a sea of cloud, seen from above: cloudsea.js)
 
-// light that falls in broad beams from gaps in the cloud: a few leaning sheets, brightest at the top. dir: where the sun is
+// light that falls in beams through gaps in the cloud or between leaves. list: [x, z, how wide, how high]; lean: how far they lean for each metre up,
+// towards the sun. A beam is a bundle of fine rays, and none of them has an end one could point at: each comes out of the air at its own height and is lost in it at another
 export function shafts(list, { colour = 0xfff0d0, op = 0.16, lean = [0.5, 0.5] } = {}) {
-  const tex = once('shaft', () => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'), I = g.createImageData(64, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) { const u = x / 63 * 2 - 1, k = Math.pow(Math.max(0, 1 - u * u), 1.6) * Math.pow(1 - y / 127, 0.8) * Math.min(1, y / 10); const i = (y * 64 + x) * 4; I.data[i] = I.data[i + 1] = I.data[i + 2] = 255; I.data[i + 3] = 255 * k; } g.putImageData(I, 0, 0); return new THREE.CanvasTexture(c); });
+  const tex = once('shaft', () => {
+    const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), I = g.createImageData(N, N), r = rng(31), n = 12;
+    const R = Array.from({ length: n }, (_, i) => ({ u: -0.74 + 1.48 * (i + 0.5 + 0.8 * (r() - 0.5)) / n, w: 0.035 + 0.15 * r() ** 2, k: 0.25 + 0.75 * r(), a: 0.34 * r(), b: 0.70 + 0.30 * r() }));
+    for (let y = 0; y < N; y++) { const v = 1 - (y + 0.5) / N, all = smooth(v / 0.5) * smooth((1 - v) / 0.55), L = R.map(q => q.k * smooth((v - q.a) / 0.42) * smooth((q.b - v) / 0.46)); for (let x = 0; x < N; x++) { const u = (x + 0.5) / N * 2 - 1; let k = 0.34 * all; for (let i = 0; i < n; i++) { const d = (u - R[i].u) / R[i].w; if (d * d < 9) k += 0.62 * L[i] * Math.exp(-d * d); } const o = (y * N + x) * 4; I.data[o] = I.data[o + 1] = I.data[o + 2] = 255; I.data[o + 3] = 255 * Math.min(1, k * (1 - u * u) ** 1.5); } }
+    g.putImageData(I, 0, 0); return new THREE.CanvasTexture(c); });
   const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ map: tex, color: colour, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }); g.name = 'light shafts';
-  for (const [x, z, w, h] of list) { const P = [], T = [0, 0, 1, 0, 1, 1, 0, 1], dx = lean[0] * h, dz = lean[1] * h, rx = -0.7071 * w / 2, rz = 0.7071 * w / 2; P.push(x - rx, 0, z - rz, x + rx, 0, z + rz, x + rx * 0.8 + dx, h, z + rz * 0.8 + dz, x - rx * 0.8 + dx, h, z - rz * 0.8 + dz); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); q.setIndex([0, 1, 2, 0, 2, 3]); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.renderOrder = 7; g.add(o); }
+  for (const [j, [x, z, w, h]] of list.entries()) { const P = [], T = j % 2 ? [1, 0, 0, 0, 0, 1, 1, 1] : [0, 0, 1, 0, 1, 1, 0, 1], dx = lean[0] * h, dz = lean[1] * h, rx = -0.7071 * w / 2, rz = 0.7071 * w / 2; P.push(x - rx, 0, z - rz, x + rx, 0, z + rz, x + rx * 0.8 + dx, h, z + rz * 0.8 + dz, x - rx * 0.8 + dx, h, z - rz * 0.8 + dz); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); q.setIndex([0, 1, 2, 0, 2, 3]); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.renderOrder = 7; g.add(o); }
   return g;
 }
 // worn away in patches: what is left of paint or thread on a ground after years
