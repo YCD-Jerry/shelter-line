@@ -56,7 +56,7 @@ export const PLACES = [
   { id: 'hers', from: 176, early: true, keys: [[176, ...light.exit]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
-    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2, roofs: [70, 30] }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
+    let hill; yield* lens(W, lightTrees(W, (function* () { hill = yield* slope(W, stairs(W, 200, STOP, { time: 'spring', w: 2, roofs: [0, 30], park: true }), 200, STOP); })(), 200, STOP), 200, STOP); on(W, 200, STOP);
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across, size: 1.5, up: -0.9, width: 0.055 });
   } },
 ];
