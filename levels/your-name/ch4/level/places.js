@@ -11,7 +11,7 @@ import { offices, AVENUELIGHT } from './offices.js';
 import { blossom } from './blossom.js';
 import { concourse, MORNING } from './concourse.js';
 import { trains } from 'places/cars.js';
-import { cutting } from 'places/cutting.js';
+import { cutting, APRIL } from 'places/cutting.js';
 import { READING } from './library.js';
 import { album } from './album.js';
 import { TWO } from './two.js';
@@ -48,7 +48,7 @@ export const PLACES = [
   { id: 'town', from: 90, early: true, keys: [[90, ...light.dusk ?? light.evening]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103 }); } },
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
-  { id: 'trains', from: 148, early: true, keys: [[148, ...YARD], [157, ...YARD], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
+  { id: 'trains', from: 148, early: true, keys: [[148, ...APRIL], [157, ...APRIL], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
     const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 169, dazzle: 0.02, riders: 74, outside: { place: cutting } }), { look: [160, 167.4], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 169.5); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
