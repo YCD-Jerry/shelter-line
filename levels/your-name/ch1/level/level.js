@@ -6,7 +6,7 @@ import { pose } from './fall.js';
 // red is she, blue is he: the colour says whose mind it is, the place whose body
 const RED = 0xe62a2a, BLUE = 0x2f8fff;
 // the last run: when the next picture comes (people.js, apart): both from the side, her face, his, from above, away from us
-export const LAST = [164.5, 169, 172.5, 175.4, 178];
+export const LAST = [164.5, 169, 172.5, 174.1, 178];
 export const LEVEL = {
   lead: { till: 3.2, pose },      // before the song: the piece comes down through the clouds (fall.js, p_fall.js)
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章 梦', en: 'One. The dream' },
@@ -56,7 +56,7 @@ export const VIEWS = [
   { b: LAST[0] + 0.9, sky: 0.50, turn: 26, tall: 10, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 1.8 },      // both of them, the cord drawn tight
   { b: LAST[1] + 0.9, sky: 0.36, turn: 22, tall: 8, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 1.8 },      // her
   { b: LAST[2] + 1.1, sky: 0.36, turn: -10, tall: -4, far: 1.0, fov: 0, line: 0.71, tallSky: 0.44, tallLine: 0.76, tallFar: 0.95, ease: 2.4 },    // him
-  { b: LAST[3] + 1.5, tilt: 10, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 4, tallFar: 1.15, ease: 3.2 },                                      // from above
+  { b: LAST[3] + 2.8, tilt: 10, turn: 0, tall: 0, far: 1.35, fov: 4, tallTilt: 4, tallFar: 1.15, ease: 3.2 },                                      // from above
   { b: LAST[4] + 1.6, sky: 0.22, turn: 0, tall: 0, far: 1.2, fov: 8, line: 0.76, tallSky: 0.24, tallLine: 0.74, tallFar: 1.0, ease: 2.6 },       // a little down again: they run away from us, one on each side of the way
   // after the last tap: she wakes, four seconds of her room, and the card comes
   { b: 182.8, ...IN, sky: 0.36, turn: -38, tall: -40, ease: 2.8 },
