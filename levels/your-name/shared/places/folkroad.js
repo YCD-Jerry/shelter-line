@@ -34,16 +34,18 @@ function strips(b0, b1, edge) {
 
 // What somebody hides from the player:  hides(beat, x, z)  how much of the line's last beat and of the next three beats of its way, on a wide screen and on an upright one, corners counting most;
 // matters(ahead)  how much that matters if he is so many beats ahead of the line;  blinds(spot, from, to)  the corner that he hides for longest in the last seconds before its tap: how many seconds
-// of them (spot(beat) -> { x, z }, where he is then)
+// of them (spot(beat) -> { x, z } where he is then, and perhaps { y, tall }: how high he stands, how tall he is; within: only corners so near to him)
 export function sight(W) {
   const cams = W.cams || (W.cams = new Map()), next = new Map(), soon = (b) => { let l = next.get(b); if (!l) next.set(b, l = TAPS.filter(t => t > b && t < b + 3)); return l; };
   const eye = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = cams.get(k); if (!c) cams.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c.p; };
   // does somebody who stands there hide that point of the line's way from the lens?
-  const hits = (c, b, x, z, half) => { const s = posAt(b), y = yAt(b) + 0.4, t0 = c[1] > TALL ? (c[1] - TALL) / max(1e-6, c[1] - y) : 0, px = c[0] + (s.x - c[0]) * t0, pz = c[2] + (s.z - c[2]) * t0, dx = s.x - px, dz = s.z - pz, t = max(0, min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz || 1))); return hypot(px + dx * t - x, pz + dz * t - z) < half; };
+  // (the look goes down to the line from t0, where it is as high as his crown, to t1, his feet: foot, how high he stands; tall, how much higher his crown is)
+  const hits = (c, b, x, z, half, foot = yAt(b), tall = TALL) => { const s = posAt(b), y = yAt(b) + 0.4, h = max(1e-6, c[1] - y), t0 = max(0, (c[1] - foot - tall) / h), t1 = min(1, (c[1] - foot) / h); if (t0 >= t1) return false;
+    const px = c[0] + (s.x - c[0]) * t0, pz = c[2] + (s.z - c[2]) * t0, dx = (s.x - c[0]) * (t1 - t0), dz = (s.z - c[2]) * (t1 - t0), t = max(0, min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz || 1))); return hypot(px + dx * t - x, pz + dz * t - z) < half; };
   return {
     matters: (ahead) => ahead > -2.5 && ahead < FAR ? min(1, (FAR - ahead) / (FAR - NEAR)) : 0,
     hides: (b, x, z) => { let n = 0; const B = round(b * 2) / 2; for (const tall of [false, true]) { const c = eye(B, tall); for (let a = -1; a <= 3; a += 0.5) if (hits(c, B + a, x, z, HALF)) n++; for (const t of soon(B)) if (hits(c, t, x, z, HALF)) n += 2; } return n; },
-    blinds: (spot, from, to) => { let most = 0; for (const t of TAPS) if (t > from && t < to + 4) for (const tall of [false, true]) { let s = 0; for (let b = max(from, beatAtSec(secAt(t) - SOON)); b < min(t, to); b += 0.125) { const p = spot(b), i = floor(b * 2) / 2, k = (b - i) * 2, u = eye(i, tall), v = eye(i + 0.5, tall); if (p && hits([0, 1, 2].map(a => u[a] + (v[a] - u[a]) * k), t, p.x, p.z, 0.55)) s += secAt(b + 0.125) - secAt(b); } most = max(most, s); } return most; },
+    blinds: (spot, from, to, within = 0) => { let most = 0; for (const t of TAPS) if (t > from && t < to + 4) { if (within) { const p = spot(t), q = posAt(t); if (!p || hypot(p.x - q.x, p.z - q.z) > within) continue; } for (const tall of [false, true]) { let s = 0; for (let b = max(from, beatAtSec(secAt(t) - SOON)); b < min(t, to); b += 0.125) { const p = spot(b), i = floor(b * 2) / 2, k = (b - i) * 2, u = eye(i, tall), v = eye(i + 0.5, tall); if (p && hits([0, 1, 2].map(a => u[a] + (v[a] - u[a]) * k), t, p.x, p.z, 0.55, p.y, p.tall)) s += secAt(b + 0.125) - secAt(b); } most = max(most, s); } } return most; },
   };
 }
 
