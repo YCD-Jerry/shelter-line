@@ -58,14 +58,17 @@ const FLAT_V = /* glsl */`
 const LEAF_PARS = 'varying vec2 vLfUv; varying vec4 vLf; varying vec3 vLfS, vLfT, vLfF, vLfO, vLfC;';
 const CUT = /* glsl */`
   vec4 lfA = texture2D(tLf, vLfUv, -0.6); float lfG = sqrt(clamp(vLf.z, 0.0, 1.0)), lfCut = vLf.w > 0.5 ? mix(1.25, 0.42, smoothstep(0.40, 0.76, lfG)) : mix(0.46, 1.25, smoothstep(0.74, 0.95, lfG));`;
-// how the light falls on leaves: in shapes, as one would paint it: shade, light, and on the lightest a third tone; and through them from behind
-const LEAF_LIGHT = /* glsl */`
-float lfTone, lfSky, lfThin, lfWood;
+// how the light falls on leaves: in shapes, as one would paint it: shade, light, and on the lightest a third tone, that is nearly yellow; and through them from behind.
+// The crown as a whole comes first and its tufts after it: they say which way out of the crown they lie (lfOut), and a low sun behind a tree makes one side of it gold and draws its edge. (A flat picture
+// knows only its tufts: flat)
+const LEAF_LIGHT = (flat) => /* glsl */`
+float lfTone, lfSky, lfThin, lfWood; vec3 lfOut;
 void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
-  float nl = dot(geometryNormal, directLight.direction), k = (nl * 0.85 + 0.30) * (0.20 + 1.10 * lfSky) + 0.55 * (lfTone - 0.52), k1 = smoothstep(0.18, 0.46, k), k2 = smoothstep(0.55, 0.90, k) * (1.0 - lfWood); k1 = mix(k1, smoothstep(-0.05, 0.85, nl) * (0.35 + 0.65 * lfSky), lfWood);
-  vec3 mid = material.diffuseColor, lite = mid * vec3(1.50, 1.36, 0.78) + vec3(0.012, 0.016, 0.0);
+  float nl = dot(geometryNormal, directLight.direction), ${flat ? 'k = (nl * 0.85 + 0.30) * (0.20 + 1.10 * lfSky) + 0.55 * (lfTone - 0.52), k1 = smoothstep(0.18, 0.46, k), k2 = smoothstep(0.55, 0.90, k) * (1.0 - lfWood), rim = 1.0' : 'form = smoothstep(-0.34, 0.30, dot(lfOut, directLight.direction)), k = form * (0.30 + 0.95 * lfSky) * (0.60 + 0.40 * smoothstep(-0.6, 0.5, nl)) + 0.55 * (lfTone - 0.52), k1 = smoothstep(0.22, 0.54, k), k2 = smoothstep(0.62, 0.95, k) * (1.0 - lfWood), rim = 1.0 - abs(dot(lfOut, geometryViewDir))'}; k1 = mix(k1, smoothstep(-0.05, 0.85, nl) * (0.35 + 0.65 * lfSky), lfWood);
+  vec3 mid = material.diffuseColor, lite = mid * vec3(2.60, 1.62, 0.78) + vec3(0.034, 0.034, 0.0);
   reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * mix(mid, lite, k2) * k1 * (0.60 + 0.62 * k2) * (0.80 + 0.40 * lfTone);
-  float back = max(dot(-geometryViewDir, directLight.direction), 0.0); reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * lite * vec3(1.15, 1.10, 0.5) * back * back * lfThin * smoothstep(0.20, 0.75, lfSky) * (0.95 + 0.3 * uLfMoon) * (1.0 - lfWood);
+  float back = max(dot(-geometryViewDir, directLight.direction), 0.0); reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * lite * vec3(1.15, 1.10, 0.5) * back * back * lfThin * smoothstep(0.20, 0.75, lfSky) * (0.95 + 0.3 * uLfMoon) * (1.0 - lfWood)${flat ? '' : ' * (0.35 + 0.65 * rim)'};${flat ? '' : `
+  reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * lite * vec3(2.10, 1.80, 0.80) * form * rim * rim * rim * lfThin * smoothstep(0.35, 0.90, lfSky) * smoothstep(-0.3, 0.6, dot(-geometryViewDir, directLight.direction)) * (1.0 - lfWood);`}
 }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Leaf`;
@@ -78,15 +81,15 @@ export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 
     // (written into the shader, not into the material's defines: those a copy of the material would lose. LOOK_ROCK: next to none of the bright edge that look.js gives to things)
     m.onBeforeCompile = (s) => { vert(s); if (flat) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n { vec4 n = projectionMatrix * viewMatrix * vec4(lfM[3].xyz + (lfU * 5.0 + lfF) * lfK, 1.0); n = projectionMatrix * vec4(mvPosition.xyz * (n.w / max(-mvPosition.z, 0.01)), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; }');      // (one depth for the whole picture: no tree cuts into the next or into a bank of mist. It is taken on each dot's own line of sight, or it is wrong in a lake's mirror, whose picture is cut off along the water)
       s.fragmentShader = '#undef ALPHA_TO_COVERAGE\n#define LOOK_ROCK\n' + s.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_PARS}\nuniform sampler2D tLf, tLfN; uniform float uLfSnow, uLfMoon, uLfClose;`)
-      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT)
+      .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LEAF_LIGHT(flat))
       .replace('#include <map_fragment>', CUT + (flat ? '' : 'lfCut += 0.9 * smoothstep(7.5, 3.5, vViewPosition.z);') + /* glsl */`      // (close before the lens the tufts draw in, so that none lies over the line)
         float lfAl = clamp((lfA.a - lfCut) / max(fwidth(lfA.a), 0.04) + 0.5, 0.0, 1.0); if (lfAl < 0.10) discard; lfA.rgb /= max(lfA.a, 0.02);
         vec3 lfN = texture2D(tLfN, vLfUv).rgb * 2.0 - 1.0; lfTone = clamp(lfA.r + (vLf.y - 0.5) * 0.7, 0.0, 1.0); float lfFar = clamp(log2(max(length(fwidth(vLfUv * vec2(1024.0, 512.0))), 1.0)) * 0.4, 0.0, 1.0); lfSky = ${flat ? 'lfA.g * 1.30' : 'mix(lfA.g * 1.30, 0.68, 0.35 * lfFar) * (0.20 + 0.80 * vLf.x)'}; lfThin = lfA.b; lfWood = 1.0 - smoothstep(0.10, 0.24, lfA.r);${flat ? ' float lfIn = mix(1.0, smoothstep(0.30, 0.92, vLfUv.y + 0.22 * (lfA.g - 0.45)), uLfClose); lfSky *= mix(0.30, 1.0, lfIn);      // (others stand round it: only its head is in the open)\n        float lfBark = 1.0; if (lfWood > 0.1) { vec2 q = vLfUv * vec2(1152.0, 512.0) * vec2(1.35, 0.10); q.x += 0.7 * sin(q.y * 0.9); vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1, 0), vec2(12.99, 78.23)), dot(i + vec2(0, 1), vec2(12.99, 78.23)), dot(i + vec2(1, 1), vec2(12.99, 78.23)))) * 43758.5); lfBark = 0.55 + 0.90 * mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }' : ''}
-        vec3 lfNw = normalize(normalize(vLfS * lfN.x + vLfT * lfN.y + vLfF * lfN.z) * 0.70 + vLfO * 0.45); float lfOn = uLfSnow * smoothstep(0.15, 0.75, lfNw.y + (lfTone - 0.5) * 0.8) * smoothstep(0.2, 0.6, lfSky);
+        vec3 lfNw = normalize(normalize(vLfS * lfN.x + vLfT * lfN.y + vLfF * lfN.z) * 0.70 + vLfO * 0.45); ${flat ? '' : 'lfOut = normalize((viewMatrix * vec4(vLfO, 0.0)).xyz);'} float lfOn = uLfSnow * smoothstep(0.15, 0.75, lfNw.y + (lfTone - 0.5) * 0.8) * smoothstep(0.2, 0.6, lfSky);
         diffuseColor = vec4(mix(mix(mix(vLfC * vec3(0.60, 0.84, 1.10), vLfC, 0.45 + 0.40 * lfTone), vec3(0.150, 0.116, 0.096)${flat ? ' * lfBark' : ''}, lfWood), vec3(0.86, 0.91, 1.0), lfOn), lfAl);`)
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(lfNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= mix(0.72, 1.50, smoothstep(-0.25, 0.85, lfNw.y)) * (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));      // (by moonlight what faces the sky is seen as well)')
       .replace('#include <opaque_fragment>', (flat ? 'outgoingLight *= mix(vec3(0.30, 0.38, 0.48), vec3(1.0), lfIn);' : '') + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => flat ? 'needles far' : 'needles'; m.userData.leaf = true;
     // (what it gives to the shadow map turns toward the sun the same way)
