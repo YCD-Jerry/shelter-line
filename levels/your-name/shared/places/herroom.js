@@ -15,9 +15,10 @@
 //   H.at(x, z)  that spot in the world      H.room, H.hall   the two lights (places/indoor.js): H.room.lit(material), H.room.mesh(kit.geo(0))
 //   H.put(o, x, y, z, ry)   sets a thing down      H.slide(t)   the door, 0 shut .. 1 open      H.ring()   her telephone on the mat, in front of the bed      H.pull()   the cord of the lamp swings
 import * as THREE from 'three';
-import { Kit, box, rbox, rboxLite, lathe, tube, held, once, tween, ease, rng, glowTex, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT } from 'models/core.js';
-import { Hers, sheet, DESK, SHELF, CLOUDS, MONTH, CHART, ALARM, CLOTH1, CLOTH2, bear, chest, cushion, lowTable, herDesk, onDesk, pillow, spindleChair, telephone, cover, futon, uniform, violet, whiteShelf, COVER } from 'models/herthings.js';
+import { Kit, box, rbox, rboxLite, lathe, tube, rod, held, once, tween, ease, rng, glowTex, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT } from 'models/core.js';
+import { Hers, sheet, FAN, fanFoot, fanHead, fanBlades, fanCage, cageMat, DESK, SHELF, CLOUDS, MONTH, CHART, ALARM, CLOTH1, CLOTH2, bear, chest, cushion, lowTable, herDesk, onDesk, pillow, spindleChair, telephone, cover, futon, uniform, violet, whiteShelf, COVER } from 'models/herthings.js';
 import { Pics } from 'models/study.js';
+import { bag } from 'models/school.js';
 import { groundMat } from '../engine/ground.js';
 import { LOOK } from '../engine/look.js';
 import { indoor } from './indoor.js';
@@ -93,7 +94,7 @@ export function* herroom(W, { x = 0, z = 0, ry = 0, k = 15, seed = 1, shut = 1, 
   // (the light in the air: two bands by the left half; two by the right, as deep as there are panes for it)
   W.before(() => { for (let i = 0; i < 4; i++) { const a = pane(i * 2, 0), b = pane(i * 2 + 1, rows - 1), on = i < 2 ? rows : Math.max(0, Math.min(rows, (st.n - (3 - i) * 2) / half)); const c = (a[0] + b[1]) / 2 - 0.3 * Math.sin(i * 4), w = [1.15, 0.8, 1.3, 0.95][i]; L.U.inBp.value[i].set(-(c + w) * s, -(c - w) * s, (b[3] - (b[3] - a[2]) * on / rows) * s, b[3] * s); } });
   const g = L.glass(paneGeo(pane, rows, cols)); put(g, 0, 0, END + 0.7, 0); L.dust(W, { box: [-R0 * s, -L0 * s, 0.3 * s, 22 * s, 6 * s, -END * s], n: 620, size: 0.075, op: 0.75, seed }); yield;
-  const things = yield* herThings(W, L, P, put, still, name, { s, seed, bed, her, sister }); yield;
+  const things = yield* herThings(W, L, P, put, still, name, { s, seed, bed, her, sister, seen }); yield;
   yield* L.settle({ u0: -R0 * s, u1: -L0 * s, s0: 0, s1: -END * s, cell: 0.6 * s, rays: [12, 3] }, things.shades.map(b => ({ u: -b.x * s, s: -b.z * s, a: PI / 2 - (b.a || 0), w: b.w * s, d: b.d * s, h: b.h * s, y: (b.y || 0) * s })));
   const slide = (t) => { open.t = t; leaves.place(t); }; slide(1 - shut); W.before(() => { const v = P.U.inW.value; v.set(-DOOR[1] * s, -(DOOR[0] + 9 * (1 - open.t)) * s, 0, HEAD * s); });
   return { group: R, room: L, hall: P, at, put, s, slide, open: () => { if (open.t > 0.01) return; tween(0.62, t => slide(ease.inOut(t))); }, more: () => { if (st.n >= rows * half) return false; st.n++; return true; }, pull: lamp.swing, ring: things.ring, her: things.her, sister: things.sister, things, name };
@@ -178,7 +179,7 @@ function passage(W, P, L, put, still, name) {
 }
 
 // ---------------------------------------------------------------- what she has: placed by hand
-function* herThings(W, L, P, put, still, name, { s, seed, bed, her, sister }) {
+function* herThings(W, L, P, put, still, name, { s, seed, bed, her, sister, seen }) {
   const shades = [], keep = (d) => { shades.push(...d.box); return d; }, F = END + 0.75, solid = (o) => { W.solids.add(o, W.cur, { fix: true }); return o; };
   // the desk under the window, all that is on it; the shelf beside it; the chair a little askew
   let d = new Hers(101); const DX = 12.9, DZ = F + DESK.d / 2 + 0.1; d.at(DX, 0, DZ, {}, () => { herDesk(d); onDesk(d); }); solid(put(keep(d).mesh(L, 'her desk'))); yield;
@@ -189,6 +190,9 @@ function* herThings(W, L, P, put, still, name, { s, seed, bed, her, sister }) {
   d = new Hers(105); d.at(R0 - 2.55, 0, -28.6, { ry: -PI / 2 }, () => chest(d)); solid(put(keep(d).mesh(L, 'the drawers'))); d = new Hers(106); d.at(R0 - 0.72, HEAD - 0.1, -31.0, { ry: -PI / 2 }, () => uniform(d)); d.at(19.4, 0, -14.4, { ry: 0.4 }, () => lowTable(d)); shades.push(...d.box); put(d.mesh(L, 'her uniform')); yield;
   // the passage: the violet, waiting to be watered
   d = new Hers(107); d.at(-12.6, 0, 3.6, { ry: 0.10 }, () => violet(d)); solid(put(d.mesh(P, 'the violet'))); yield;
+  // the electric fan by the wall, still going, looking to and fro; her school bag on its hook
+  d = new Hers(110); fanFoot(d); shades.push({ x: 24.6, z: -40.6, w: 2.9, d: 2.9, h: 0.3, a: 0 }); solid(put(d.mesh(L, 'the fan'), 24.6, 0, -40.6, -1.0)); { const h = new Hers(111), G = new THREE.Group(), wheel = L.mesh(fanBlades(), false), cage = new THREE.Mesh(fanCage(), L.lit(cageMat())); fanHead(h); cage.renderOrder = 2; cage.name = 'the wires of the fan'; wheel.name = 'the blades of the fan'; wheel.position.z = 0.16; G.add(h.mesh(L, 'the head of the fan'), wheel, cage); put(G, 24.6, FAN.y, -40.6, -1.0); W.each((b, dt, t) => { if (b < seen[0] - 1 || b > seen[1] + 1) return; wheel.rotation.z = -t * 9; G.rotation.y = -1.0 + 0.42 * Math.sin(t * 0.55); }); }
+  d = new Hers(112); d.at(R0 - 0.75, 11.6, -38.4, { ry: 0.04 }, () => { bag(d, 0x34476a, { charm: 0xe0607a }); rod(d, [-0.1, -0.02, 0], [0.75, 0.05, 0], 0.08, 0x8a5a3a, WOOD); }); put(d.mesh(L, 'her school bag')); yield;
   const ring = held({ n: 0, k: 0, t: 0 }); if (bed) {
     const [X, Z] = bed, m = L.lit(once('her bedding', () => { const q = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.24, 1.24, 1.28), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide, emissive: new THREE.Color(0.105, 0.150, 0.215) }); q.customProgramCacheKey = () => 'her bedding'; q.onBeforeCompile = (p) => { p.fragmentShader = p.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor * vColor;'); }; return q; }));        // (white cloth before a window: the light comes through it, blue where it is thick)
      for (const [g, n] of [[futon(), 'her bed'], [cover(), 'the cover, thrown back']]) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.name = n; put(o, X + 5.75, 0, Z + 0.95); if (n === 'her bed') solid(o); } shades.push({ x: X, z: Z, w: 21, d: 10.4, h: 0.9, a: 0 }); const k = new Kit(108); k.add(pillow(), 0xfaf6fa, CLOTH, X - 8.2, 1.16, Z + 0.2, { ry: PI / 2 + 0.16 }); put(name(L.mesh(k.geo(0)), 'her pillow'));
