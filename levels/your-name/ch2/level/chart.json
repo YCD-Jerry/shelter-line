@@ -3922,8 +3922,8 @@
   {
    "percent": 20,
    "at": 67.8,
-   "forward": 6.5,
-   "right": -2.5,
+   "forward": 3.8,
+   "right": -8.2,
    "way": "x",
    "up": 0.07,
    "ink": "#ffffff"
@@ -3940,8 +3940,8 @@
   {
    "percent": 40,
    "at": 155.6,
-   "forward": 7,
-   "right": 3.2,
+   "forward": 1,
+   "right": 4.8,
    "way": "z",
    "up": 0.07,
    "ink": "#ffffff"
@@ -3949,8 +3949,8 @@
   {
    "percent": 50,
    "at": 199.5,
-   "forward": 7,
-   "right": 3.2,
+   "forward": 1,
+   "right": 4.8,
    "way": "z",
    "up": 0.07,
    "ink": "#ffffff"
@@ -3958,8 +3958,8 @@
   {
    "percent": 60,
    "at": 243.4,
-   "forward": 7,
-   "right": 3.2,
+   "forward": 1,
+   "right": 4.8,
    "way": "z",
    "up": 0.07,
    "ink": "#ffffff"
@@ -3985,8 +3985,8 @@
   {
    "percent": 90,
    "at": 375.1,
-   "forward": 3,
-   "right": -4.6,
+   "forward": 3.2,
+   "right": -6.2,
    "way": "z",
    "up": 0.07,
    "ink": "#fff1dc"
