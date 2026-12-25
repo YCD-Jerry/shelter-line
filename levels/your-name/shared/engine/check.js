@@ -12,7 +12,7 @@
 // behind every save point. The clock is in its hands, so a run takes as long as its pictures take to draw.
 // White on purpose is written down in the chapter's level.js: pale: [[from, to], ...] in beats, [from, to, 1] for a flash that
 // covers the whole picture.
-import { START, END, SPB, secAt, pctAt } from './path.js';
+import { START, OPEN, END, SPB, secAt, pctAt } from './path.js';
 import { CHART } from './chart.js';
 import { at } from './ui.js';
 import { load, save } from './store.js';
@@ -23,7 +23,7 @@ const SAY = { white: '发白', black: '发黑', broken: '画面里有坏点', ch
 const quiet = new MessageChannel(), breath = () => new Promise(r => { quiet.port1.onmessage = r; quiet.port2.postMessage(0); }), rest = (ms) => new Promise(r => setTimeout(r, ms));      // (breath: a hidden page is let go on too, its timers would sleep)
 
 // V: window.__review. every: beats between two pictures. from, to: pictures only between these beats
-export async function check(V, every = 1, [from = START, to = END] = []) {
+export async function check(V, every = 1, [from = OPEN, to = END] = []) {
   const { renderer, post } = V, gl = renderer.getContext(), H = 72, W = Math.round(H * innerWidth / innerHeight), t0 = performance.now(), real = performance.now.bind(performance), rows = [], first = new Map();
   let vt = t0; performance.now = () => vt; addEventListener('visibilitychange', (e) => e.stopImmediatePropagation(), true);
   const step = (ms, blind = true) => { vt += ms; V.frame(vt, blind); }, go = async () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyF' })); while (V.state() !== 'play') await breath(); };
@@ -42,7 +42,7 @@ export async function check(V, every = 1, [from = START, to = END] = []) {
   }
   async function run(n) {
     const falls = n ? [START + 2, ...(CHART.saves || CHART.checkpoints || CHART.crowns || []).map(s => s.beat + 1)].filter(b => b < END - 2).sort((a, b) => a - b) : []; await go();
-    for (let b = START + 1; b <= Math.min(END - 0.5, to); b += every) {
+    for (let b = OPEN + 1; b <= Math.min(END - 0.5, to); b += every) {
       for (let k = 1; V.beat() < b - 1e-3 && V.state() === 'play'; k++) { step(Math.min(50, Math.max(1, (b - V.beat()) * SPB * 1000))); if (k % 8 === 0) await breath(); }
       if (b >= from && b <= to) look(n, b); note.textContent = `检查 ${n + 1} / 2 · ${Math.round(pctAt(b))}%`; await breath();
       if (!(falls[0] <= b)) continue; while (falls[0] <= b) falls.shift();

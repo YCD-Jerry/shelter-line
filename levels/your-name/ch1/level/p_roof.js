@@ -8,6 +8,7 @@ import { groundMat } from 'engine/ground.js';
 import { corners, posAt, rng, lerp, PI, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { towers, wires, PAVING } from 'places/city.js';
+import { farwest } from 'places/farwest.js';
 import { way } from 'places/way.js';
 
 // The roof itself: every square of it that has the way nearer than `room` metres. The outline comes out in steps, as houses
@@ -54,16 +55,16 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   // picture and one with a spire; red lamps on the roofs, coloured boards between them
   const O = posAt(lerp(B0, B1, 0.35)), at = (a, d) => ({ x: O.x + Math.cos(a) * d, z: O.z + Math.sin(a) * d }), MID = 0.86, N = [], DOWN = -40;
   const far = (a, d, w, h) => { const p = at(a, d); N.push([p.x, p.z, w, w * (0.7 + r() * 0.6), h, a + (r() - 0.5) * 0.5, DOWN]); };
-  for (let i = 0; i < 230; i++) { const a = MID + (r() - 0.5) * 2.7, d = 96 + r() ** 1.3 * 150; far(a, d, 9 + r() * 9, 15 + r() * 14 + d * 0.035); }
-  for (let i = 0; i < 90; i++) far(MID + (r() - 0.5) * 2.6, 250 + r() * 120, 12 + r() * 12, 34 + r() * 26);
-  for (const [a, d, w, h] of [[-0.20, 330, 20, 88], [-0.14, 350, 24, 104], [-0.09, 322, 17, 82], [-0.04, 356, 22, 118], [0.02, 340, 26, 96], [0.07, 366, 20, 124], [0.115, 330, 18, 90], [0.17, 352, 24, 108], [0.26, 340, 20, 78], [-0.34, 340, 22, 74], [0.42, 330, 26, 80], [-0.52, 330, 20, 70], [0.60, 340, 22, 72]]) far(MID + a, d, w, h);
-  towers(W, N, { lit: 0.66, seed, tone: 0.34, shadow: false, name: 'the city' }); yield;
-  { const own = [], a = MID - 0.285, p = at(a, 318); [[17, 0, 66], [13, 66, 14], [9.5, 80, 11], [6, 91, 9], [3.2, 100, 8]].forEach(([w, y, h], i) => own.push([p.x, DOWN + y, p.z, w, h, w, a, 0xcfd6e4, i * 7 + 3, i ? 1 : 0])); towers(W, [], { list: own, lit: 0.6, seed: 3, tone: 0.55, shadow: false, name: 'the one with the spire' }); W.add(mesh(new THREE.CylinderGeometry(0.15, 0.9, 22, 8), new THREE.MeshStandardMaterial({ color: 0x9aa6c8 }), 0, 0, 0, false), p.x, p.z, { y: DOWN + 119 }); }
+  for (let i = 0; i < 230; i++) { const a = MID + (r() - 0.5) * 2.7, d = 96 + r() ** 1.3 * 150; far(a, d, 9 + r() * 9, 15 + r() * 14 + d * 0.035); } const near = N.length;
+  for (let i = 0; i < 90; i++) { const t = (r() - 0.5) * 2.6, d = 250 + r() * 120, w = 12 + r() * 12, h = 26 + r() * 20; far(MID + t, d, w, Math.abs(t) < 0.34 ? h * 0.55 : h); }
+  for (const [list, s] of [[N.slice(0, near), 0.9], [N.slice(near), 0.7]]) towers(W, list, { lit: 0.62, seed, tone: 0.34, shadow: false, name: 'the city', s }); yield;
+  const S = yield* farwest(W, { x: O.x, z: O.z, a: MID, d: 345, y: DOWN, k: 0.52, lit: 0.55, air: 0.35, tone: 0.42 });
   // (its own light over it: soft heaps of rose and violet between the houses, and the lamps of the streets)
   { const dot = once('cityglow', () => canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(0.25, 'rgba(255,255,255,.4)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }));
     const pts = (n, size, op, fn, name) => { const V = [], K = []; for (let i = 0; i < n; i++) { const [a, d, y, c] = fn(i), p = at(a, d); V.push(p.x, y, p.z); K.push(c.r, c.g, c.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const o = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dot, vertexColors: true, transparent: true, opacity: op, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); o.name = name; W.add(o); return o; }, c = new THREE.Color();
     pts(60, 80, 0.10, (i) => [MID + (r() - 0.5) * (i < 40 ? 0.7 : 1.9), 215 + r() * 90, DOWN + 18 + r() * 26, c.setHSL(0.80 + r() * 0.14, 0.75, 0.55).clone()], 'its glow');
     pts(900, 2.6, 0.95, () => { const h = r(); return [MID + (r() - 0.5) * 2.4, 90 + r() * 230, DOWN + 3 + r() * 24, (h < 0.5 ? c.setHSL(0.09, 0.9, 0.62) : h < 0.72 ? c.setHSL(0.88, 0.9, 0.6) : h < 0.86 ? c.setHSL(0.55, 0.8, 0.6) : c.setHSL(0.12, 0.5, 0.8)).clone()]; }, 'its lamps');
+    { const T = S.tops, L = T.flatMap((q) => [-1, 1].map((e) => [q.x + Math.cos(q.ry) * q.w * e * 0.9 - O.x, q.z - Math.sin(q.ry) * q.w * e * 0.9 - O.z, q.y])); pts(L.length, 5, 1, (i) => [Math.atan2(L[i][1], L[i][0]), Math.hypot(L[i][0], L[i][1]) - 4, L[i][2] + 1, c.setRGB(1, 0.14, 0.12).clone()], 'red lamps on the towers'); }
     pts(60, 4.6, 0.95, (i) => { const q = N[(i * 7) % N.length]; const dx = q[0] - O.x, dz = q[1] - O.z; return [Math.atan2(dz, dx), Math.hypot(dx, dz) - 3, DOWN + q[4] + 1.5, c.setRGB(1, 0.16, 0.18).clone()]; }, 'red lamps on the roofs'); }
   // wires from the aerials to the next house
   { const p = W.side(door, 3, 14), q = W.side(door - 4, 12, -34); W.add(wires([[[p.x, 9, p.z], [q.x, 6, q.z]], [[p.x, 8.2, p.z], [q.x + 3, 5.4, q.z]]], { colour: 0x1a2030 }), 0, 0); }
