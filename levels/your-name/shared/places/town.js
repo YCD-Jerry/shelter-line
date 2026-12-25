@@ -13,6 +13,7 @@
 //     meadow  the slope over the wall as nobody mows it: a trodden path winds through high grass, single trees throw their shadows over it, and the lane ends in a wood
 //     bank    grass on the steep bank under the rail too, for a camera that looks up from the lake's side
 //     evening (beat) => 0..1: how far the lamps in the houses are lit, for a day that goes by in one passage (chapter 2)
+//     torii   false: without the great gate over the lane, where it would stand just behind b0: the camera would come in through its beams
 //     seed    other people and flowers       OUT, K, RL, L, F ... come back
 import * as THREE from 'three';
 import { swardMat } from './sward.js';
@@ -51,9 +52,9 @@ const UNLIT = new THREE.Color(0x2a3654);
 // The land is itomori.js, the same for all chapters; here is what stands within some sixty metres of the way.
 //   where   the metre of the lane that lies at b0 (itomori.js MAP: great gate -98, shrine -92, school -34, middle of the lake 0, town hall 66).
 //           at, hall, spire: instead, the beat beside which the lake's middle, the hall, the school lies
-export function* lakeside(O, { night, power = null, warm = night, seed = 16, gone = false, at = null, hall: HB = null, spire = null, where = null, spare = null, meadow = false, bank = false, evening = null }) {
+export function* lakeside(O, { night, power = null, warm = night, seed = 16, gone = false, at = null, hall: HB = null, spire = null, where = null, spare = null, meadow = false, bank = false, evening = null, torii = true }) {
   const { W, midline, B0, B1, t } = O, n16 = Math.max(1, (B1 - B0) / 18), r = rng(seed), L = yielding(midline(B0, B1, { w: 4 }), O.posAt, B0, B1), WH = where ?? (at !== null ? -(O.u(at) - B0) * STEP : HB !== null ? MAP.hall.s - (O.u(HB) - B0) * STEP : spire ? MAP.school.s - (O.u(spire) - B0) * STEP : -140);
-  const F = yield* frame(O, L, WH, gone), site = (s, a = 1.5, b = 3) => { const q = F.beat(s); return q > B0 - a && q < B1 + b ? q : null; }, HU = gone ? 1e9 : site(MAP.hall.s) ?? 1e9, SB = gone ? 1e9 : site(MAP.shrine.s - 3.6, 4, 0) ?? 1e9, GATE = gone ? null : site(MAP.shrine.s - 8.6, 4, 0), SP = gone ? -1e9 : F.beat(MAP.school.s), RL = MAP.lake.R, K = F.rigid(MAP.lake.s, MAP.lake.r), K2 = F.rigid(MAP.second.s, MAP.second.r), LOW = MAP.lake.y;
+  const F = yield* frame(O, L, WH, gone), site = (s, a = 1.5, b = 3) => { const q = F.beat(s); return q > B0 - a && q < B1 + b ? q : null; }, HU = gone ? 1e9 : site(MAP.hall.s) ?? 1e9, SB = gone ? 1e9 : site(MAP.shrine.s - 3.6, 4, 0) ?? 1e9, GATE = gone || !torii ? null : site(MAP.shrine.s - 8.6, 4, 0), SP = gone ? -1e9 : F.beat(MAP.school.s), RL = MAP.lake.R, K = F.rigid(MAP.lake.s, MAP.lake.r), K2 = F.rigid(MAP.second.s, MAP.second.r), LOW = MAP.lake.y;
   // the land, cut for the steps of the shrine and of the town hall and for the school's yard
   const lakeAt = (x, z) => { const [s, r] = F.map(x, z); return shore(s, r, gone); }, H = (x, z) => { const [s, rr, q] = F.map(x, z); let y = ground(s, rr, gone); if (q.d > 60) return y; const u = -q.r;
     if (u > 0) { if (u < 14.5 && Math.abs(q.b - HU) < 0.6) y = Math.min(y, Math.max(-0.1, (u - 8.6) * 0.48 - 0.45)); else if (u < 30 && Math.abs(q.b - HU) < 1.5) y = Math.min(y, 2.2); if (u > 8.6) y = lerp(y, Math.min(6.6, (u - 8.6) * 0.472) - 0.2, 1 - smooth((Math.abs(q.b - SB) * 5.82 - 3) / 3.4)); }
@@ -67,7 +68,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
   const FAR_LIT = [], c0 = CL, w0 = 78 + 41 * (n16 - 1) * 2.2;
   // near the way a fine sheet, further out a coarse one
   const near = (x, z, R = 0) => { const q = L.loc(x, z), e = Math.max(0, B0 - 8 - q.b, q.b - B1 - 8) * 5.82; return Math.max(q.d, e) < 56 + R && Math.abs(x - c0.x) < w0 - 6 + R && Math.abs(z - c0.z - 4) < w0 - 10 + R; };
-  yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
+  const land = yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
   way(W.raw, t(B0), t(B1), { kind: 'asphalt', glow: night ? 0.16 : 0 }); yield;
   const V = yield* vale(W, F, { h: H, night, warm, deep: night ? 0x0a1a44 : 0x1d5a86, thin: night ? 0.12 : 0.3, lamps: (m) => { if (power) FAR_LIT.push(m); } }), wat = V.lake; yield;
   // ---- woods near the way: real trees. Everything further off is vale()'s
@@ -123,7 +124,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
       for (let i = 0; i < 16; i++) { const q = L.bank(B1 + 10.5 + (i % 4) * 1.1 + r5() * 0.5, -15 + i * 2 + r5() * 1.4), y = H(q.x, q.z); if (lake(q.x, q.z) > 3 && !inHouse(q.x, q.z, y, 3)) T.push([q.x, y - 0.3, q.z, r5() * TAU, 1.0 + r5() * 0.5]); }
       for (const k of [0, 1]) W.many(M.makeTree({ seed: 4 + k, height: 7.6, style: 'round', far: true }), T.filter((_, i) => i % 2 === k)); }
     const D = [[], [], []], SOW = gone ? ['kikyo', 'himejoon', 'kikyo'] : warm && !night ? ['higanbana', 'higanbana', 'nokongiku'] : ['cosmos', 'himejoon', 'kikyo']; for (let b = B0 - 0.4; b < B1 + 2; b += 0.55) for (const s of [-1, 1]) { if (r() < (n16 > 2 ? 0.68 : 0.45)) continue; const q = L.bank(b, s < 0 ? -7.4 - r() * 0.9 : 6.3 + r() * 0.7); if (W.gap(q.x, q.z) > 1.2 && !spare?.(...F.map(q.x, q.z))) { const i = Math.floor(b / 3) % 3, t = r() * TAU, k = 0.72 + r() * 0.36, m = yard({ b, r: s * 7 - 0.7 }) || s > 0 && inHouse(q.x, q.z, H(q.x, q.z), 6) ? 0 : k * fits(W, SOW[i], q.x, q.z, H(q.x, q.z), k); if (m) D[i].push([q.x, 0, q.z, t, m]); } } D.forEach((l, i) => W.many(posy(SOW[i], { seed: 2 + i, room: 1.5 }), l.map(([x, y, z, t, k]) => [x, H(x, z), z, t, k]), { shadow: false })); } yield;
-  return { SB, GATE, r, L, H, verge, tone, K, K2, lake, wat, lamps, RL, c0, hall: office, spire: tower, FAR_LIT, F, inHouse };
+  return { SB, GATE, r, L, H, verge, tone, K, K2, lake, wat, lamps, RL, c0, hall: office, spire: tower, FAR_LIT, F, inHouse, hills: V.group, land };
 }
 
 const STEPS = 16;
@@ -140,8 +141,8 @@ export function* gone(world, b0, b1, { seed = 16, where = null } = {}) {
   const air = motes(W, { colour: 0xe8f0ff, seed: 5, size: 0.08, drift: [0.6, 0.1, -0.3] }); for (const q of corners(B0, B1 + 0.5)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0xdce8ff, power: 0.35 }), p = q.ahead(3); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.4, p.z, 10); }); }
   return T;
 }
-export function* town(world, b0, b1, { time = 'morning', seed = 16, lake = null, out = null, hall = null, spire = null, where = null, people = true, up = null, spare = null, meadow = false, bank = false, evening = null } = {}) {
-  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', POWER = out === null ? null : new Map(), T = yield* lakeside(O, { night, power: POWER, warm: time !== 'morning', seed, at: lake, hall, spire, where, spare, meadow, bank, evening }), { L, H } = T, OUT = [], CUT = out === null ? 1e9 : out === 'already' ? -1e6 : O.u(out), HT = T.hall ? T.F.beat(MAP.hall.s) : 1e9;
+export function* town(world, b0, b1, { time = 'morning', seed = 16, lake = null, out = null, hall = null, spire = null, where = null, people = true, up = null, spare = null, meadow = false, bank = false, evening = null, torii = true } = {}) {
+  const O = own(world, b0, b1, STEPS), { W, B0, B1, corners, every } = O, night = time === 'festival' || time === 'night', POWER = out === null ? null : new Map(), T = yield* lakeside(O, { night, power: POWER, warm: time !== 'morning', seed, at: lake, hall, spire, where, spare, meadow, bank, evening, torii }), { L, H } = T, OUT = [], CUT = out === null ? 1e9 : out === 'already' ? -1e6 : O.u(out), HT = T.hall ? T.F.beat(MAP.hall.s) : 1e9;
   if (time === 'festival') {
   // ---- the festival: strings of lanterns over the way, stalls along the wall, poles with lanterns by the rail
   const LAMP = { colour: 0xff9a4c, k: 1 }, STALLS = [], GP = T.GATE === null ? [] : [-9.7, 8.3].map(r => L.bank(T.GATE, r)), steps = (q) => q.r < -7.8 && Math.abs(q.b - T.SB) * 5.82 < 3.2;

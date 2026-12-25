@@ -20,7 +20,11 @@ const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
 export const FX = 0.633, FZ = 0.774; const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+const haste = (q, t) => 330 * t ** (q.rush ?? (q.early ? 5 : 9));
 const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
+// back: how far behind the cut the front starts (45 m); more where the camera stands still and the line has run away from it
+// rush: how soon it hurries out to the horizon, 5 (late) ... 2 (at once); 2.5 where the place before is a small room and beyond its wall there would be nothing for a moment
+// light: how much of the front's run the light needs to go over (1); 0.5 from a bright room into the night, or for a moment the night stands there in full sun
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 
 export class World {
@@ -77,6 +81,8 @@ export class World {
   }
   // a thing belongs to the place being built: it comes in with that place's front and goes with the next one's
   own(o) { const i = this.places.indexOf(this.cur), c = []; o.userData.place = i; if (this.fronts.length) c.push(i > 0 ? this.fronts[i - 1].pNew : NEVER, i < this.fronts.length ? this.fronts[i].pOld : NEVER); if (c.length) { o.userData.clip = c; this.clips.add(o); } }
+  // (whole: what lies far off or deep below a place, a skyline, the town under a roof. The front that comes in does not cut it, or one would look through a gap into nothing: it is there from the first moment of the change, behind and below what is still standing. After add())
+  whole(...list) { for (const o of list) { const F = this.fronts[o.userData.place - 1]; if (F) o.userData.clip[0] = F.pFar || (F.pFar = new THREE.Plane(new THREE.Vector3(-FX, 0, -FZ), -1e9)); } }
   // the answer to the tap at beat b (the chart's beat, or the nearest corner's): fn(beat). A thing with userData.react can be passed as it is
   onTap(b, fn) { let k = 1; for (let i = 1; i < P.length - 1; i++) if (Math.abs(P[i].beat - b) < Math.abs(P[k].beat - b)) k = i; const L = this.answers.get(k) || []; L.push(fn.isObject3D ? () => fn.userData.react('tap', 1) : fn); this.answers.set(k, L); }
   // something that happens when the line passes beat b, tapped or not
@@ -159,22 +165,23 @@ export class World {
   // Somebody held as large as a house is not cut open by the front, or one would look into his head: he is there once it has gone all the way past him, and gone when it reaches him.
   // (each in a group of his own: whether he himself is shown stays with the place)
   uncut() {
-    const L = [], K = new THREE.Vector3(); this.root.updateMatrixWorld(true); for (const o of this.clips) o.traverse(q => { if (/^(taki|mitsuha|person)$/.test(q.name) && q.getWorldScale(K).y > 4) L.push([q, o.userData.clip]); });
+    const L = [], K = new THREE.Vector3(), find = (q, c) => { if (/^(taki|mitsuha|person)$/.test(q.name) && q.getWorldScale(K).y > 4) L.push([q, c]); else for (const k of q.children) find(k, c); };       // (the figure as a whole, not also the body in it, which has the same name: duo.js changes the face on the figure's first part, and with the body gone from there that is the outline: he turns black)
+    this.root.updateMatrixWorld(true); for (const o of this.clips) find(o, o.userData.clip);
     this.giants = L.map(([o, [pNew, pOld]]) => { let lo = 1e9, hi = -1e9; const s0 = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; o.traverse(m => { if (!m.isMesh) return; const b = m.boundingBox || m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); for (let i = 0; i < 8; i++) { K.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld); const s = FX * K.x + FZ * K.z - s0; lo = Math.min(lo, s); hi = Math.max(hi, s); } });
       const g = new THREE.Group(); g.name = 'uncut'; o.parent.add(g); g.add(o); return { o, g, pNew, pOld, lo, hi }; });
   }
   // a front at this beat: [how much of its run is done, how far along (FX, FZ) it stands]. (At the end it runs out to the horizon: far land must not pop)
-  reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-BACK, OUT, smooth(t)) + 330 * t ** (F.q.early ? 5 : 9)]; }
+  reach(F, beat) { const t = (beat - F.q.from + F.B) / (F.B + F.A); return [t, t <= 0 ? -1e9 : t >= 1 ? 1e9 : F.s0 + lerp(-(F.q.back ?? BACK), OUT, smooth(t)) + haste(F.q, t)]; }
   sweep(beat, head) {
     let now = null;
     for (const F of this.fronts) {
       const [t, f] = this.reach(F, beat);
-      F.pNew.constant = f; F.pOld.constant = -f; if (t > 0 && t < 1) now = { F, t, f };
+      F.pNew.constant = f; F.pOld.constant = -f; if (F.pFar) F.pFar.constant = t > 0 ? 1e9 : -1e9; if (t > 0 && t < 1) now = { F, t, f };
     }
     for (const { o, g, pNew, pOld, lo, hi } of this.giants) { const s = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; g.visible = s + hi <= pNew.constant && s + lo >= -pOld.constant; }
     if (this.seam.visible !== !!now) this.seam.visible = !!now; if (!now) return null;
     const d = now.f - (FX * head.x + FZ * head.z); this.seam.position.set(head.x + FX * d, (head.y || 0) - 0.05, head.z + FZ * d); this.seam.material.opacity = 0.22 * (now.F.q.seam ?? 1) * Math.sin(Math.PI * now.t);
-    return { dx: FX, dz: FZ, s0: now.F.s0 - BACK + 330 * now.t ** (now.F.q.early ? 5 : 9), run: BACK + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
+    return { dx: FX, dz: FZ, s0: now.F.s0 - (now.F.q.back ?? BACK) + haste(now.F.q, now.t), run: (now.F.q.back ?? BACK) + OUT, k: now.t, secs: (now.F.B + now.F.A) * SPB, col: now.F.q.frontColour ?? 0xfff2e6 };
   }
 
   // ---------------------------------------------------------------- light
@@ -183,7 +190,7 @@ export class World {
     const K = this.K = [], col = (c) => new THREE.Color(c);
     this.places.forEach((q, i) => q.keys.forEach(([b, L, f], j) => {
       const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95], film: film({ hor: L.air, mid: L.top ?? L.air, zen: L.top ?? L.air, ...(L.film || { cum: 0, high: 0, disc: 0 }) }), con: L.con ?? 1 }, F = finish(f);
-      if (i && !j) { const w = K[K.length - 1]; K.push([at - this.fronts[i - 1].B, w[1], w[2]], [at + this.fronts[i - 1].A, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
+      if (i && !j) { const w = K[K.length - 1], { B, A } = this.fronts[i - 1]; K.push([at - B, w[1], w[2]], [at - B + (B + A) * (q.light ?? 1), l, F]); } else K.push([i || j ? at : -1e9, l, F]);
     }));
     const e = K[K.length - 1]; K.push([1e9, e[1], e[2]]); setFinishes(K.map(k => [k[0], k[2]]));
   }
