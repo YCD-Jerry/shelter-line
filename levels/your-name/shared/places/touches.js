@@ -18,16 +18,17 @@ export function braid(W, b0, b1) {
 }
 // The cord in the air, laid in a wide figure of eight, thin and light, both ends free with a small tuft on each: the first
 // picture of the film. at: [x, y, z] its middle (metres); from: the beat it begins to draw itself, over `takes` beats; till:
-// from there it comes undone again over as many (leave out: it stays). size: how far a loop goes to the side
-export function eight(W, at, { from, takes = 3.2, till = 1e9, size = 3.4, width = 0.085, ends = null, turn = [-S2, S2] } = {}) {
+// from there it comes undone again over as many (leave out: it stays). size: how far a loop goes to the side;
+// deep: how far it passes before and behind its middle (round somebody: more than half a body)
+export function eight(W, at, { from, takes = 3.2, till = 1e9, size = 3.4, width = 0.085, ends = null, turn = [-S2, S2], deep = 0.34 } = {}) {
   const R = turn, F = [R[1], -R[0]], P = (r, u, f) => [at[0] + R[0] * r + F[0] * f, at[1] + u, at[2] + R[1] * r + F[1] * f], s = size, pts = [];
   // (one end comes in from the left, up and over; two loops, the right one a little higher; and out to the right)
-  if (ends) pts.push(ends[0], [ends[0][0] * 0.6 + P(-s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[0][2] * 0.6 + P(-s * 0.7, 0, 0)[2] * 0.4]); else pts.push(P(-s * 0.18, s * 0.62, 0.3), P(-s * 0.05, s * 0.52, 0.32), P(-s * 0.10, s * 0.36, 0.3));
-  for (let i = 0; i <= 72; i++) { const t = -0.62 * PI + i / 72 * TAU * 1.06; pts.push(P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.34 * Math.cos(t))); }
-  if (ends) pts.push([ends[1][0] * 0.6 + P(s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[1][2] * 0.6 + P(s * 0.7, 0, 0)[2] * 0.4], ends[1]); else pts.push(P(-s * 0.62, s * 0.14, -0.32), P(-s * 0.36, s * 0.40, -0.34), P(-s * 0.44, s * 0.58, -0.3));
+  if (ends) pts.push(ends[0], [ends[0][0] * 0.6 + P(-s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[0][2] * 0.6 + P(-s * 0.7, 0, 0)[2] * 0.4]); else pts.push(P(-s * 0.18, s * 0.62, 0.88 * deep), P(-s * 0.05, s * 0.52, 0.94 * deep), P(-s * 0.10, s * 0.36, 0.88 * deep));
+  for (let i = 0; i <= 72; i++) { const t = -0.62 * PI + i / 72 * TAU * 1.06; pts.push(P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), deep * Math.cos(t))); }
+  if (ends) pts.push([ends[1][0] * 0.6 + P(s * 0.7, 0, 0)[0] * 0.4, at[1] * 0.45, ends[1][2] * 0.6 + P(s * 0.7, 0, 0)[2] * 0.4], ends[1]); else pts.push(P(-s * 0.62, s * 0.14, -0.94 * deep), P(-s * 0.36, s * 0.40, -deep), P(-s * 0.44, s * 0.58, -0.88 * deep));
   const c = growing(W, pts, { width, sway: 0.07, name: 'the eight' }, (b) => b < till ? smooth((b - from) / takes) : 1 - smooth((b - till) / takes)); c.userData.hangs = 'between the two';
   if (!ends) for (const [q, b] of [[pts[0], from], [pts[pts.length - 1], from + takes]]) { const o = mesh(new THREE.SphereGeometry(width * 1.7, 10, 8), once('eighttuft', () => new THREE.MeshStandardMaterial({ color: 0xc83a24, roughness: 0.8 })), 0, 0, 0, false); o.name = 'the eight'; o.userData.hangs = 'between the two'; W.add(o, q[0], q[2], { y: q[1] }); W.each((x) => { const k = smooth((x - b) / 0.4) * (1 - smooth((x - till) / 0.4)); o.visible = k > 0; o.scale.setScalar(Math.max(0.01, k)); }); }
-  return { c, on: (t) => P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), 0.34 * Math.cos(t)) };
+  return { c, on: (t) => P(s * Math.sin(t), s * (0.27 * Math.sin(2 * t) + 0.05 * Math.sin(t)), deep * Math.cos(t)) };
 }
 // the end: the cord goes from one head to the other and lies between them in an eight. Eight beads were lost along the way;
 // every one that was found gives it one more light
