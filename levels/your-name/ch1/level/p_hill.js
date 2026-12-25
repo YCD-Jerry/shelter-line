@@ -3,7 +3,7 @@
 //
 //   yield* hill(W, b0, b1, { time: 'night' | 'day', crest: beat })     crest: the hill goes up ahead of that beat and has its edge there
 import * as THREE from 'three';
-import { posy } from 'models/meadow.js';
+import { posy, clearing } from 'models/meadow.js';
 import { sheet, grass, wave, rng, smooth, lerp, corners, midline, K, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
 import { swardMat } from 'places/sward.js';
@@ -26,7 +26,7 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3 } = {}
   horizon(W, m0.x, m0.z, 4, B0 + 0.2, B1, { round: true, haze: night ? 1.25 : 1 }); yield;
   const lit = stretch(W, B0, B1, { colour: night ? 0xc4e6ff : 0xfffae0, power: 0.75, half: 0.55 });
   // on every corner a handful of flowers comes up out of the grass
-  corners(B0, B1).forEach((q, i) => { const kinds = night ? ['nokongiku', 'cosmos', 'waremoko'] : ['himejoon', 'nadeshiko', 'cosmos'], up = []; for (let j = 0; j < 2; j++) { const p = q.ahead(3.0 + 0.6 * j, (j - 0.5) * 2.2), f = kinds[(i + j) % 3]; if (W.gap(p.x, p.z) < 1.5 || !W.clear(p.x, p.z, { hw: 0.8, H: 1.7, y: H(p.x, p.z) })) continue; const o = posy(f, { seed: 1 + (i + j) % 4, closed: 0.45, light: night ? 0.8 : 1.4 }); W.add(o, p.x, p.z, { y: H(p.x, p.z) - 0.04, ry: i }); up.push(o); }
-    W.onTap(q.beat, () => { lit.go(q); for (const o of up) o.userData.react(); }); });
+  const all = []; corners(B0, B1).forEach((q, i) => { const kinds = night ? ['nokongiku', 'cosmos', 'waremoko'] : ['himejoon', 'nadeshiko', 'cosmos'], up = []; for (let j = 0; j < 2; j++) { const p = q.ahead(3.0 + 0.6 * j, (j - 0.5) * 2.2), f = kinds[(i + j) % 3]; if (W.gap(p.x, p.z) < 1.5 || !W.clear(p.x, p.z, { hw: 0.8, H: 1.7, y: H(p.x, p.z) })) continue; const o = posy(f, { seed: 1 + (i + j) % 4, closed: 0.45, light: night ? 0.8 : 1.4 }); W.add(o, p.x, p.z, { y: H(p.x, p.z) - 0.04, ry: i }); up.push(o); all.push(o); }
+    W.onTap(q.beat, () => { lit.go(q); for (const o of up) o.userData.react(); }); }); W.late.push(() => clearing(W, all));
   yield; return { H, L, P };
 }

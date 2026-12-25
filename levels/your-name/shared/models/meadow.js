@@ -51,7 +51,7 @@ const FLOWERS = {
   hues: GREENS.hues + ` const vec3 PETAL[6] = vec3[6](vec3(0.880, 0.890, 0.930), vec3(0.920, 0.600, 0.770), vec3(0.880, 0.250, 0.530), vec3(0.300, 0.020, 0.070), vec3(0.250, 0.180, 0.720), vec3(0.600, 0.530, 0.880)); vec3 mpPetal(float h) { h = clamp(h, 0.0, 0.9999) * 5.0; int i = int(h); return mix(PETAL[i], PETAL[i + 1], h - float(i)); }`,
   tree() { return `mpNw = normalize(mpNw * vec3(0.8, 0.5, 0.8) + vec3(0.0, 0.70, 0.0)); mpWood = 0.0; float pet = smoothstep(0.46, 0.53, mpA.r), heart = smoothstep(0.88, 0.92, mpA.r), tp = smoothstep(0.54, 0.84, mpA.r), deep = clamp((mpA.r - 0.94) / 0.06, 0.0, 1.0); mpA.r = min(mpA.r, 0.45); ${GREENS.tree.call(this, 'spray').replaceAll('vMp.y', '0.5')}
         { vec3 un = mix(vec3(1.0), 1.0 / max(diffuse * vColor, vec3(0.04)), pet), s = mpPetal(vMp.y); s = mix(mix(s * s, s, 0.35), s, tp); s = mix(s, mix(vec3(0.930, 0.640, 0.045), vec3(0.560, 0.250, 0.020), deep), heart); ${MOONED('s', '0.62')}
-          float day = mix(1.32, 0.80, uMpMoon); diffuseColor.rgb = mix(diffuseColor.rgb, s * day, pet) * un; mpGlow = mix(mpGlow, s * day, pet) * un; mpDeep = mix(mpDeep, s * vec3(0.52, 0.53, 0.64) * mix(1.0, 0.7, uMpMoon), pet) * un; mpLitC = mix(mpLitC, s * day * 1.04, pet) * un; mpThin = mix(mpThin, 0.9, pet); }`; },
+          float day = mix(1.32, 0.80, uMpMoon); diffuseColor.rgb = mix(diffuseColor.rgb, s * day, pet) * un; mpGlow = mix(mpGlow, s * day, pet) * un; mpDeep = mix(mpDeep, s * vec3(0.60, 0.60, 0.67) * mix(1.0, 0.6, uMpMoon), pet) * un; mpLitC = mix(mpLitC, s * day * 1.04, pet) * un; mpThin = mix(mpThin, 0.9, pet); }`; },
 };
 
 // one clump, `room` metres across, in three versions: all its tufts, fewer and wider ones, two. seed; mix: a row of MIX; size: units to a metre
@@ -79,12 +79,21 @@ export function sow(W, { x0, z0, w, d, S = 1.5, keep, tone, h = () => 0, kinds =
   for (const [f, list] of Object.entries(bloom)) plant(bunch(f, 3, S * 1.1, size), leafMaterial(FLOWERS, { ...o, own: own / 2 }), list, f);
   for (const q of P.slice(1, -1)) if (q.x > x0 && q.x < x0 + w && q.z > z0 && q.z < z0 + d && at(keep, q)) W.onTap(q.beat, () => puff(q.x, q.z));
   // where somebody stands the grass is trodden down, and nothing tall between them and the eye; none on a percent sign
-  W.late.push(() => { const S = []; for (const o of W.root.children) { let on = false; o.traverse(q => { on = on || /^(taki|mitsuha|person)$/.test(q.name); }); if (on) S.push([o.position.x, o.position.z, 4, 0.42]); } for (const q of W.taken || []) if (q.H > 5) S.push([q.x, q.z, 4, 0.42]);
-    for (const { g } of W.signs.list) { g.updateMatrixWorld(); const l = (g.geometry.userData.w || 3) * 0.36, v = new THREE.Vector3(); for (const a of [-l, 0, l]) { g.localToWorld(v.set(a, 0, 0)); S.push([v.x, v.z, 1.2, 0]); } }
-    const X = S.map(([x, z, l, k]) => { const b = beatNear(x, z) - 1.5, p = poseAt(focusAt(b, false), 0, b, false).p, d = Math.hypot(p[0] - x, p[2] - z) || 1; return [x, z, (p[0] - x) / d, (p[2] - z) / d, l, k]; }).filter(([x, z]) => x > x0 - 6 && x < x0 + w + 6 && z > z0 - 6 && z < z0 + d + 6); if (!X.length) return;
-    for (const [im, list, blooms] of all) { let any = false; list.forEach(([x, , z], j) => { let k = 1; for (const [a, b, dx, dz, l, low] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - 0.8) / 1.4))); } if (k > 0.999) return; im.getMatrixAt(j, m); if (k < 0.05) m.scale(m0.set(0, 0, 0)); else for (let i = 4; i < 7; i++) m.elements[i] *= k; im.setMatrixAt(j, m); any = true; }); if (any) im.instanceMatrix.needsUpdate = true; } });
+  W.late.push(() => { const X = trodden(W).filter(([x, z]) => x > x0 - 6 && x < x0 + w + 6 && z > z0 - 6 && z < z0 + d + 6); if (!X.length) return;
+    for (const [im, list, blooms] of all) { let any = false; list.forEach(([x, , z], j) => { const k = left(X, x, z, blooms); if (k > 0.999) return; im.getMatrixAt(j, m); if (k < 0.05) m.scale(m0.set(0, 0, 0)); else for (let i = 4; i < 7; i++) m.elements[i] *= k; im.setMatrixAt(j, m); any = true; }); if (any) im.instanceMatrix.needsUpdate = true; } });
   return all.map(([im]) => im);
 }
+// everybody who stands in the world, as stretches of ground from their feet toward the eye (it comes along the way: from four places), and the percent signs: [x, z, dx, dz, how long, how much of the height is left there]
+const LAID = new WeakMap(), v0 = new THREE.Vector3();
+function trodden(W) {
+  if (LAID.has(W)) return LAID.get(W); const S = [], X = []; for (const o of W.root.children) { let on = false; o.traverse(q => { on = on || /^(taki|mitsuha|person)$/.test(q.name); }); if (on) S.push([o.position.x, o.position.z]); } for (const q of W.taken || []) if (q.H > 5) S.push([q.x, q.z]);
+  for (const [x, z] of S) for (const back of [4, 3, 2, 1]) { const b = beatNear(x, z) - back, p = poseAt(focusAt(b, false), 0, b, false).p, d = Math.hypot(p[0] - x, p[2] - z) || 1; X.push([x, z, (p[0] - x) / d, (p[2] - z) / d, 4, 0.42]); }
+  for (const { g } of W.signs.list) { g.updateMatrixWorld(); const l = (g.geometry.userData.w || 3) * 0.36; for (const a of [-l, 0, l]) { g.localToWorld(v0.set(a, 0, 0)); X.push([v0.x, v0.z, 0, 0, 0, 0]); } }
+  LAID.set(W, X); return X;
+}
+const left = (X, x, z, blooms) => { let k = 1; for (const [a, b, dx, dz, l, low] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - 0.8) / 1.4))); } return k; };
+// (W.late.push(() => clearing(W, posies)): takes away those which would stand before somebody)
+export const clearing = (W, all) => { for (const o of all) if (left(trodden(W), o.position.x, o.position.z, true) < 1) o.removeFromParent(); };
 const at = (keep, q) => [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => keep(q.x + x, q.z + z));
 function bunch(f, seed, room, size) { const { cell: [i, y, high], petals } = BLOOM[f]; return clump(f, seed, [[i / 4, y, 0.25, high > 1 ? 0.5 : 0.25, high]], petals, room, size); }
 export function posy(f, { seed = 1, room = 1.6, size = LIFE, hue = 0.33, light = 1.3, closed = 1, sway = 1 } = {}) {
