@@ -293,6 +293,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
 | 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来；从上面看、在云海下面的那些，写 `renderOrder = -5.5`，先于云海画 |
+| 会飘走、散掉、又重新长出来的碎云 | `puffs` 里的碎片（`kind` 4 到 7）可以再写 `go: [dx, dy, dz]`（飘多远）和 `since`（0 到 1，错开），每拍写 `userData.flow`（走了几趟，**按拍算**）。它从边上开始化掉，不会变成半透明的影子。`dim: 0.6` 给背光低处的碎云 |
+| 云翻过山沿往下淌 | `pour((u, v) => [x, y, z], { u: [从, 到], reach: u => 0..1, high: 4, wide: 90 })`：一层云贴着地面铺过去，`v` 0 在云海里、1 是淌得最远的地方，`reach` 让它分成一条条舌头。每拍写 `userData.on`（盖过来多少）和 `flow`（淌了几米）。样子见 `ch3/level/crest.js` 的 `surge`；山沿后面要站几朵 `puffs`，不然看着像积雪 |
 | 云海中间一个干净的大口子 | `cloudSea({ hole: [x, z, 半径, 1], edge: 几米, … })`：口子四周站一圈云头，壁是陡的。山顶看见湖的那种，直接用 `mid2c/level/lake.js` 的 `opening()` |
 | 镜头从云里穿过去 | `const inside = cloudRush()`，每拍写 `inside.userData.on`（0 到 1，到 1 时后面可以换景），`glow` 是云里的颜色。**不要用一片平色顶替**，那就是看不清画面的雾 |
 | 天黑下来，云要暗一点 | `sea.userData.light`、`puffs(…).userData.light`（1 到 0）；不想让彗星照到它：`userData.comet = 0` |
