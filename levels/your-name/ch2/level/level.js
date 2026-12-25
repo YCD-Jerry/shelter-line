@@ -52,6 +52,10 @@ const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine
 const VILLAGE = { turn: -8, tall: -6, sky: 0.60, line: 0.85, tallSky: 0.55, tallLine: 0.80, far: 0.95, tallFar: 0.95, fov: 8 }, LATE = { ...PAIR, sky: 0.50, line: 0.78, tallSky: 0.48 };
 // low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
 const GATEUP = { turn: -4, tall: -4, sky: 0.71, line: 0.885, tallSky: 0.68, tallLine: 0.82, far: 1.0, tallFar: 1.0, fov: 18 }, LAKESIDE = { turn: -62, tall: -50, sky: 0.36, line: 0.76, tallSky: 0.42, tallLine: 0.70, far: 1.9, tallFar: 1.7, tallSide: -5, fov: 4 };
+// up the red gully, a little from the right, the crowns over us; then the head goes back, to the top of the fall, and on the bridge we look round at it
+const GULLY = { turn: -6, tall: -6, sky: 0.36, tallSky: 0.32, line: 0.76, far: 1.15, fov: 10 }, FALL = { turn: -14, tall: -27, sky: 0.46, tallSky: 0.36, line: 0.80, far: 1.2, fov: 14 }, FOOT = { ...FALL, turn: -34, tall: -50, far: 1.1 };
+// low between the old stems, so that they go up out of the picture; to the oldest one, back to the way, and slowly round to the rope between the last two
+const WOOD = { sky: 0.42, line: 0.80, far: 1.0, tallSky: 0.40, tallLine: 0.75, tallFar: 1.0, fov: 12 }, ROPE = { ...WOOD, sky: 0.46, tallSky: 0.43, far: 1.05 };
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
@@ -71,7 +75,8 @@ export const VIEWS = [
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
   // the climb (climb.js, climb2.js)
-  { b: 134, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6, ease: 4 }, { b: T.CORDS - 1, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6 },
+  { b: T.CLIMB + 2.4, ...GULLY, ease: 3 }, { b: T.CLIMB + 11, ...GULLY }, { b: T.CEDARS - 6, ...FALL, ease: 6 }, { b: T.CEDARS - 1.8, ...FOOT, ease: 4 }, { b: T.CEDARS - 0.4, ...FOOT },
+  { b: T.CEDARS + 3, turn: -2, tall: -9, ...WOOD, ease: 3.4 }, { b: 161.4, turn: -18, tall: -23, ...WOOD, ease: 4 }, { b: 166.5, turn: 0, tall: 0, ...WOOD, ease: 4 }, { b: T.CORDS - 2.6, turn: -25, tall: -24, ...ROPE, ease: 7 }, { b: T.CORDS - 0.4, turn: -26, tall: -25, ...ROPE },
   ...climbViews({ cords: T.CORDS, leaf: T.LEAF, rim: T.RIM, bowl: T.BOWL, end: T.CAFE - 1 }),
   // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
   { b: 262.2, ...STREET, ease: 3.8 }, { b: 265.4, ...STREET }, { b: 269.4, ...TERRACE, ease: 4 }, { b: 270.6, ...TERRACE },

@@ -24,7 +24,7 @@ import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate, LOWSUN } from './gate.js';
 import { lesson } from './lesson.js';
-import { climb } from './climb.js';
+import { climb, maples, MAPLES, cedars, CEDARS } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -110,7 +110,8 @@ export const PLACES = [
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CLIMB + 2, { torii: false }), { early: 1, inward: true }),
   // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js)
-  place('climb', T.CLIMB, [[T.CLIMB, ...light.morning]], (W) => climb(W, T.CLIMB, T.CORDS + 1.9), { early: 1 }),
+  place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
+  place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1 }),
   place('leaf', T.LEAF, [[T.LEAF, ...light.morning]], (W) => climb(W, T.LEAF, T.RIM + 1.9), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1 }),

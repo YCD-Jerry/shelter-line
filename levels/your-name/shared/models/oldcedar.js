@@ -9,13 +9,16 @@
 //     girth    how thick it is: half across, breast high (0.6 a tall old one, 1.0 a sacred one, 1.6 one of the oldest)
 //     moss     0 dry .. 1 damp .. 1.6 all over
 //     roots    0 none to be seen, 1
+//     without  [which, ...]: these of its roots are left out
+//     fine     how many metres off it still has every furrow and root (18); more for a tree one walks towards
 //   conifers(W, oldCedar({ ... }), [[x, y, z, turn, scale], ...])      many of one shape
+//   what it gives has userData.roots: [[x, z, how thick, which], ...], where its roots lie (so that one can turn it until none of them crosses a way)
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
 import { pictures, surface } from '../places/pictures.js';
 import { sugi, stemLine, Wood, byDistance } from '../places/conifers.js';
 
-const { sin, cos, PI, min, max, round, floor, abs, exp, hypot } = Math, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+const { sin, cos, PI, min, max, round, floor, abs, exp, hypot, atan2 } = Math, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const rng = (s) => { let a = (s * 2654435761 + 91) >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const [BARK, BARK_N] = await pictures(['bark_old', 'bark_old_n']);      // 1.6 m round, 3.2 m up (tex/src/bark.py)
 
@@ -47,8 +50,8 @@ float ocNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 
 });
 
 export function oldCedar(o = {}) {
-  const { seed = 1, height = 36, bole = 0.36, girth: g = 1.0, wide = 6.2, rich = 1.7, moss = 1, roots = 1 } = o, base = { seed, height, bole, girth: g, wide, rich }, L = stemLine(base), upTo = min(L.y0 + 1.6, height * 0.6);
-  const geo = once(['old cedar', seed, height, bole, g, roots].join(), () => {
+  const { seed = 1, height = 36, bole = 0.36, girth: g = 1.0, wide = 6.2, rich = 1.7, moss = 1, roots = 1, without = [], fine = 18 } = o, base = { seed, height, bole, girth: g, wide, rich }, L = stemLine(base), upTo = min(L.y0 + 1.6, height * 0.6);
+  const geo = once(['old cedar', seed, height, bole, g, roots, ...without].join(), () => {
     const r = rng(seed * 5 + 1), { mid, R } = L, k = g / 0.75, n = 6 + floor(r() * 3), wrap = (a) => a - TAU * round(a / TAU), wet = r() * TAU, p1 = r() * 6, p2 = r() * 6, p3 = r() * 6, twist = (r() < 0.5 ? -1 : 1) * (0.02 + 0.03 * r());
     // the ribs: none like the next, some close together, some far apart
     const RIB = Array.from({ length: n }, (_, i) => ({ a: (i + 0.62 * (r() - 0.5)) / n * TAU + p1, s: 0.42 + 0.62 * r(), w: 0.20 + 0.17 * r() })), rib = (a, w = 1) => { let s = 0; for (const q of RIB) s += q.s * exp(-((wrap(a - q.a) / (q.w * w)) ** 2)); return min(1.15, s); };
@@ -60,17 +63,19 @@ export function oldCedar(o = {}) {
       return [clamp(lerp(0.42, 1, low) * (1 - 0.62 * in1) * (1 - 0.92 * hole(a, y)) * lerp(1, 0.30, smooth((y - L.y0 + 0.9) / 2.4))), clamp(damp * (1 - 0.8 * hole(a, y))), clamp(0.35 + 0.35 * cos(a - wet + PI) + 0.25 * sin(y * 0.7 + a * 2 + p2))]; };
     const K = new Wood(), turns = max(1, round(TAU * g * 1.12 / 1.6));
     const stem = (Y, sides) => K.stem(Y.map(mid), Y.map(y => R(max(0, y))), { sides, turns, high: 3.2, v0: r() * 0, swell: (a, i) => wall(a, Y[i]) / R(max(0, Y[i])), tint: (a, i) => tint(a, Y[i]) });
-    // a root comes out of its rib high up inside the stem, slides down it, and runs out half under the ground; it bends, it forks
-    const root = (sides, few) => { if (!roots) return; const q = rng(seed * 9 + 4); for (const b of RIB) { const long = g * (1.5 + 2.8 * b.s * q()) * roots, th = g * 0.27 * (0.55 + 0.55 * b.s), w0 = wall(b.a, 0.45 * k), z = q() * 6;
-        const run = (a0, from, long, th, bend, start, forks) => { const N = few ? 5 : 11, z1 = q() * 6, z2 = q() * 6, at = (s) => { const a = a0 + bend * s * s + 0.26 * (sin(s * 5.5 + z1) - sin(z1)) * s, t = from.clone().add(V3(cos(a) * long * s, 0, sin(a) * long * s)); t.y = start * exp(-s * long / (0.42 * k)) + th * (-0.10 + 0.16 * sin(s * 9 + z2) * (1 - s) - 1.05 * smooth((s - 0.45) / 0.55)); return t; }, S = Array.from({ length: N }, (_, i) => (i / (N - 1)) ** 1.15), P = S.map(at), rad = S.map(s => th * (1 - 0.70 * s ** 1.1) + 0.010);
-          K.stem(P, rad, { sides, turns: 1, high: 3.2, v0: z + z1, swell: (a, i) => 1 + 0.10 * sin(a * 2 + i * 0.7 + z1) + 0.07 * sin(a * 3 + i * 1.3 + z2), tint: (a, i) => { const y = P[i].y + rad[i] * 0.3, d = smooth((y + 0.02) / (0.24 * k)); return [clamp(0.34 + 0.66 * d), 0.34 + 0.16 * sin(i * 0.8 + z1), 0.45]; } });
-          for (let m = 0; m < (few ? 0 : forks); m++) { const s = 0.26 + 0.36 * q(), p = at(s), side = m & 1 ? -1 : 1; run(a0 + bend * s + side * (0.50 + 0.5 * q()), V3(p.x, 0, p.z), long * (0.36 + 0.3 * q()), th * (0.44 + 0.16 * q()), (q() - 0.5) * 1.2, p.y, 0); } };
-        run(b.a, mid(0.3).setY(0).add(V3(cos(b.a) * w0 * 0.60, 0, sin(b.a) * w0 * 0.60)), long + w0 * 0.4, th, (q() - 0.5) * 1.1, 0.80 * k, b.s > 0.7 ? 2 : 1); } };
+    // a root comes out of its rib and slides down on the spread foot, half inside it, till it lies on the ground; there it runs out, half under it; it bends, it forks
+    const skin = (a, d) => { let y0 = 0, y1 = 3 * k; if (wall(a, 0) < d) return 0; for (let i = 0; i < 14; i++) { const m = (y0 + y1) / 2; if (wall(a, m) > d) y0 = m; else y1 = m; } return y0; };
+    const run1 = [];      // where its roots lie: [x, z, how thick, which], ...
+    const root = (sides, few) => { if (!roots) return; const q = rng(seed * 9 + 4), o = mid(0.3); for (const [nr, b] of RIB.entries()) { const long = g * (1.5 + 2.8 * b.s * q()) * roots, th = g * 0.27 * (0.55 + 0.55 * b.s), w0 = wall(b.a, 0.45 * k), z = q() * 6, gone = without.includes(nr);
+        const run = (a0, from, long, th, bend, forks) => { const N = few ? 6 : 12, z1 = q() * 6, z2 = q() * 6, at = (s) => { const a = a0 + bend * s * s + 0.26 * (sin(s * 5.5 + z1) - sin(z1)) * s, t = from.clone().add(V3(cos(a) * long * s, 0, sin(a) * long * s)), X = t.x - o.x, Z = t.z - o.z; t.y = skin(atan2(Z, X), hypot(X, Z) + lerp(0.80, 0.42, smooth(s / 0.3)) * th) + th * (-0.16 + 0.20 * sin(s * 9 + z2) * (1 - s) - 1.05 * smooth((s - 0.45) / 0.55)); return t; }, S = Array.from({ length: N }, (_, i) => (i / (N - 1)) ** 1.15), P = S.map(at), rad = S.map(s => th * (1 - 0.70 * s ** 1.1) * (0.30 + 0.70 * smooth(s / 0.26)) + 0.010); if (!few && !gone) P.forEach((p, i) => run1.push([p.x, p.z, rad[i], nr]));
+          if (!gone) K.stem(P, rad, { sides, turns: 1, high: 3.2, v0: z + z1, swell: (a, i) => 1 + 0.10 * sin(a * 2 + i * 0.7 + z1) + 0.07 * sin(a * 3 + i * 1.3 + z2), tint: (a, i) => { const y = P[i].y + rad[i] * 0.3, d = smooth((y + 0.02) / (0.24 * k)), X = P[i].x - o.x, Z = P[i].z - o.z, up = smooth((y - 0.10 * k) / (0.30 * k)); return [lerp(1.35, 1, up) * clamp(0.62 + 0.38 * d), lerp(0.30 + 0.16 * sin(i * 0.8 + z1), tint(atan2(Z, X), y)[1], up), 0.45]; } });      // (on the foot it is as damp as the foot; on the ground there is light on it)
+          for (let m = 0; m < (few ? 0 : forks); m++) { const s = 0.30 + 0.34 * q(), p = at(s), side = m & 1 ? -1 : 1; run(a0 + bend * s + side * (0.50 + 0.5 * q()), V3(p.x, 0, p.z), long * (0.36 + 0.3 * q()), th * (0.44 + 0.16 * q()), (q() - 0.5) * 1.2, 0); } };
+        const d0 = wall(b.a, 0.9 * k) - 0.80 * th; run(b.a, V3(o.x + cos(b.a) * d0, 0, o.z + sin(b.a) * d0), long + w0 - d0 + 0.4 * w0, th, (q() - 0.5) * 1.1, b.s > 0.7 ? 2 : 1); } };
     // far off: fewer sides, and no small roots
     const rows = (l) => { const Y = l.map(y => y * k); while (Y[Y.length - 1] < upTo - 2.2) Y.push(Y[Y.length - 1] + 1.9); return [...Y, upTo]; };
-    stem(rows([-0.9, 0, 0.35, 0.9, 1.9, 3.6]), 20); root(5, true); const farN = K.i.length;
+    stem(rows([-0.9, 0, 0.20, 0.45, 0.85, 1.4, 2.2, 3.4]), 26); root(5, true); const farN = K.i.length;
     stem(rows([-0.9, -0.4, -0.14, 0, 0.07, 0.15, 0.24, 0.34, 0.46, 0.60, 0.77, 0.97, 1.21, 1.50, 1.85, 2.27, 2.77, 3.36, 4.05, 4.85, 5.8, 6.9, 8.2]), 96); root(10, false);
-    const G = K.geo(); G.userData.parts = { far: { start: 0, count: farN }, near: { start: farN, count: K.i.length - farN } }; G.setDrawRange(farN, K.i.length - farN); return G;
+    const G = K.geo(); G.userData.parts = { far: { start: 0, count: farN }, near: { start: farN, count: K.i.length - farN } }; G.userData.roots = run1; G.setDrawRange(farN, K.i.length - farN); return G;
   });
-  const t = sugi({ near: 16, ...o, ...base, from: upTo - 0.4 }), s = byDistance(mesh(geo, oldBark({ moss })), 18); s.name = 'old stem'; t.add(s); t.name = 'old cedar'; return t;
+  const t = sugi({ near: 16, ...o, ...base, from: upTo - 0.4 }), s = byDistance(mesh(geo, oldBark({ moss })), fine); s.name = 'old stem'; t.add(s); t.name = 'old cedar'; t.userData.roots = geo.userData.roots; return t;
 }
