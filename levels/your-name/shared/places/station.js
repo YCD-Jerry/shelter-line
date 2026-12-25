@@ -18,6 +18,7 @@ import { way } from './way.js';
 import { crowd } from './folk.js';
 import { leafy } from './canopy.js';
 import { moat } from './moat.js';
+import { secAt } from '../engine/path.js';
 import { groundMat } from '../engine/ground.js';
 import { birds } from './city.js';
 import { light } from './lights.js';
@@ -113,12 +114,15 @@ export function* station(W, B0, B1, { name = '四谷', shut = B0 + (B1 - B0) * 0
   const ride = crowd(W, inside, { seed: 63, wear: 'office', do: ['stand', 'phone'], fine: 13, tiny: 90, cuts: 6 }).all; yield;
   // ---- the taps. Till `shut` one opens a door, the next lets two people out of it; then they are pushed in again, one a tap; then the doors close,
   // from behind us on, and it goes. (What is out of the picture opens and closes by itself)
-  const st = held({ open: doors.map(() => 0), pop: {} }), slide = (i, to, wait = 0, secs = 0.36) => { let from = null; tween(secs, (k) => { from ??= st.open[i]; st.open[i] = from + (to - from) * smooth(k); }, wait); }, step = (i, j, to) => tween(0.42, (k) => { st.pop[i + '/' + j] = to ? k : 1 - k; });
+  const st = held({ open: doors.map(() => 0), pop: {} }), slide = (i, to, wait = 0, secs = 0.36) => { let from = null; tween(secs, (k) => { from ??= st.open[i]; st.open[i] = from + (to - from) * smooth(k); }, wait); }, step = (i, j, to, wait = 0) => tween(0.42, (k) => { st.pop[i + '/' + j] = to ? k : 1 - k; }, wait);
   const push = taps.filter((q) => q.beat >= shut - 0.01 && q.beat < (shut + goes) / 2 - 0.01), close = taps.filter((q) => q.beat >= (shut + goes) / 2 - 0.01 && q.beat < goes - 0.01), far = doors.map((d, i) => i).filter((i) => !used.has(i));
-  opens.forEach((q, n) => { const [i, second] = plan[n]; if (i < doors.length) W.onTap(q.beat, second ? () => { step(i, 0, 1); step(i, 1, 1); } : () => slide(i, 1)); }); W.at(shut - 1.6, () => far.forEach((i, k) => slide(i, 1, k * 0.09)));
+  // (nobody walks through a door that is only half open: it opens fast, and who gets out waits for what is left of that)
+  opens.forEach((q, n) => { const [i, second] = plan[n], wait = second ? Math.max(0, 0.17 - secAt(q.beat) + secAt(opens[n - 1].beat)) : 0; if (i < doors.length) W.onTap(q.beat, second ? () => { step(i, 0, 1, wait); step(i, 1, 1, wait); } : () => slide(i, 1, 0, 0.22)); }); W.at(shut - 1.6, () => far.forEach((i, k) => slide(i, 1, k * 0.09)));
   { const u = L.u((shut + goes) / 2), who = [...used].filter((i) => doors[i] > u - 26).flatMap((i) => [[i, 0], [i, 1]]); push.forEach((q, n) => { if (who[n]) W.onTap(q.beat, () => step(...who[n], 0)); }); const seen = doors.map((d, i) => i).filter((i) => doors[i] > u - 14).slice(0, close.length), rest = doors.map((d, i) => i).filter((i) => !seen.includes(i));
     close.forEach((q, n) => W.onTap(q.beat, () => { if (seen[n] !== undefined) slide(seen[n], 0, 0, 0.30); if (n === 0) rest.forEach((i, k) => slide(i, 0, k * 0.05)); })); }
-  taps.filter((q) => q.beat >= goes - 0.01).forEach((q, n) => { const p = L.at(L.u(q.beat) + 8 + (n % 2) * 9, R + 27), f = birds(W, p.x, p.z, { n: 9, seed: 4 + n, y: 15, colour: 0xf6f8fc }); f.scale.setScalar(1.5); f.castShadow = false; W.onTap(q.beat, () => f.fly()); });
+  // (birds sit in a row on the wire over the far track, and at a tap they are up and over the trees)
+  taps.filter((q) => q.beat >= goes - 0.01).forEach((q, n) => { const u = L.u(q.beat) + 8 + (n % 2) * 9, p = L.at(u, T[1]), list = []; for (let i = 0, d = 0; i < 7; i++, d += 0.62 + (i * 37 % 11) * 0.09) { const k = L.at(u + d, T[1]), f = ((u + d + 84) / 32) % 1; list.push([(k.x - p.x) / 1.5, (9.9 - 4 * f * (1 - f) + 0.12) / 1.5, (k.z - p.z) / 1.5]); }
+    const f = birds(W, p.x, p.z, { list, seed: 4 + n, y: 0, colour: 0xf6f8fc }); f.scale.setScalar(1.5); f.castShadow = false; W.onTap(q.beat, () => f.fly()); });
   const back = (k) => { const x = k - 1; return 1 + 2.4 * x * x * x + 1.4 * x * x; }, D = L.D;
   W.each((b) => { const w = Math.max(0, b - goes), go = Math.min(3.2 * w * w, 400); t.g.visible = go < 330; if (t.g.visible) { doors.forEach((d, i) => t.open(i, b > goes + 0.4 ? 0 : st.open[i])); t.show(); } const p = L.at(C + go, X); t.g.position.set(p.x, 0, p.z); t.run.value = -go / BIG;
     const along = (m, s, y, g) => { m.position.set(D[0] * g - D[1] * s, y, D[1] * g + D[0] * s); m.updateMatrix(); }; for (const m of ride) along(m, 0, 0, go);

@@ -5,7 +5,7 @@
 //   eyeAt(W, x, z)                                 how near the camera ever comes: keep trees 18 m off
 //   ROAD, BRICK, SLABS                             paints for lay(...)
 //   const lay = ground({ sm, wet })                lay(ROAD, { colour, name }): dry it takes the houses' shade, wet it mirrors (wet 0..1)
-//   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]
+//   paint(list, worn(sm))                          stripes and lines on the road; list: [x, z, width, length, turn]; worn(sm, pools.lit(k)): with the lamps' light on them (crossroads.js)
 //   house(i, { big, night })                       house number i of a row: { k, w, d, H }, k a Skin
 //   row(from, to, place, { first, big, night })    houses side by side from `from` to `to`; place(d, half depth) => [u, s, turn]
 //   zelkovas(W, list, { seed, leaves })            street trees, list: [x, y, z, turn, scale]; back come the meshes
@@ -21,6 +21,7 @@ import { cityBus } from './citybus.js';
 import { Skin, shaded, WIDE, TALL } from './cityskin.js';
 import { tenants, FH, G0 } from './blocks.js';
 import { car, lorry, vending, SELLS } from './streetkit.js';
+import { LIT } from './crossroads.js';
 
 export const sunOf = (W, b = -1e9) => { const K = W.cur.keys, k = K.filter((q) => q[0] <= b).pop() || K[0]; return k[1].sun; };
 // how near the camera ever comes to (x, z), wide or upright; ask W.clear about the spot first. For crowns, which are soft and large: a leaf 5 m from the lens fills the picture
@@ -35,7 +36,7 @@ export const ROAD = `{ float g1 = gN(p * 6.0), g2 = gN(p * 17.0), g3 = gN(p * 41
 export const BRICK = `{ vec2 q0 = vec2(dot(p, vec2(0.7071)), dot(p, vec2(-0.7071, 0.7071))), q = q0 / vec2(1.05, 0.52); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 id = floor(q), f = fract(q), e = min(f, 1.0 - f) * vec2(1.05, 0.52); float h = gH(id); vec3 clay = h < 0.34 ? vec3(0.98, 0.80, 0.70) : h < 0.70 ? vec3(0.92, 0.88, 0.84) : vec3(0.80, 0.74, 0.74); clay = mix(clay, vec3(0.60, 0.52, 0.52), step(0.5, step(mod(floor(q0.x / 4.2), 1.0), 0.0) * step(0.875, fract(q0.x / 8.4))));
   c *= mix(vec3(0.89, 0.81, 0.76), clay, 0.35 + 0.65 * fine) * (0.90 + 0.18 * gN(p * 0.6)) * (1.0 + 0.16 * (gN(p * 13.0) - 0.5) * fine); c *= 1.0 - 0.34 * gLine(min(e.x, e.y), 0.035) * fine; vec2 g = p * 1.7, gi = floor(g); float gum = 1.0 - smoothstep(0.05, 0.08, length(fract(g) - 0.25 - 0.5 * vec2(gH(gi), gH(gi + 5.0)))); c *= 1.0 - 0.42 * gum * step(0.72, gH(gi + 11.0)) * fine; c *= 1.0 - 0.26 * smoothstep(0.58, 0.82, gN(p * 0.33 + 23.0)); rough = 0.8; }`;
 // white paint on it, driven thin: the tar shows through where the wheels go, in crumbs
-export const worn = (sun) => { const m = shaded(groundMat(`{ float w = gN(p * 2.3) * 0.45 + gN(p * 7.7) * 0.35 + gN(p * 23.0) * 0.20 * fine; float lane = smoothstep(0.35, 0.7, gN(p * 0.17 + 5.0)); c *= 0.90 + 0.13 * gN(p * 1.1); wearA = 0.93 * (1.0 - 0.75 * (1.0 - smoothstep(0.14 + 0.15 * lane, 0.34 + 0.15 * lane, w))); }`, { colour: 0xf2f1ea, name: 'wornpaint' }), sun), was = m.onBeforeCompile; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', 'float wearA = 1.0;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= wearA;\n#include <opaque_fragment>'); }; return m; };
+export const worn = (sun, lit = null) => { const m = shaded(groundMat(`{ float w = gN(p * 2.3) * 0.45 + gN(p * 7.7) * 0.35 + gN(p * 23.0) * 0.20 * fine; float lane = smoothstep(0.35, 0.7, gN(p * 0.17 + 5.0)); c *= 0.90 + 0.13 * gN(p * 1.1); wearA = 0.93 * (1.0 - 0.75 * (1.0 - smoothstep(0.14 + 0.15 * lane, 0.34 + 0.15 * lane, w))); }` + (lit ? LIT : ''), { colour: 0xf2f1ea, name: 'wornpaint' + (lit ? ' lit' : ''), ...lit }), sun), was = m.onBeforeCompile; m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', 'float wearA = 1.0;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= wearA;\n#include <opaque_fragment>'); }; return m; };
 export const paint = (list, m) => { const P = [], I = []; for (const [x, z, w, d, t = 0] of list) { const b = P.length / 3, c = Math.cos(t), s = Math.sin(t); for (const [u, v] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]) P.push(x + c * u + s * v, 0, z - s * u + c * v); I.push(b, b + 2, b + 1, b, b + 3, b + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(I); const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = 'road paint'; return o; };
 
 // large pale slabs, a dark joint, a row of small ones now and then
