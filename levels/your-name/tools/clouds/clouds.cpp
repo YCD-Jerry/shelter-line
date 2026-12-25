@@ -271,10 +271,10 @@ struct Over {
   void lay() { for (auto& f : L) for (int k = -1; k < 2; k++) { const F a = f.az + k * AROUND_, t = f.turn + k * AROUND_, big = max(f.along, f.across) * 1.6f + 2300; all.push_back({f.dist * sinf(a), f.dist * cosf(a), sinf(t), cosf(t), f.along, f.across, f.rank, a, big < f.dist ? asinf(big / f.dist) : PI}); } }
   Met met(F az) const { Met m; for (auto& q : all) if (fabsf(q.az - az) < q.half) m.push_back(&q); return m; }          // (what a direction can meet)
   // how much of a field lies over a spot, 0 none, 1 its middle; and whose turn it is there: each field's own over its middle, going over into the next one's
-  F cover(const Met& M, V p, F& rank) const {
-    F best = 0, sum = 1e-20f, rk = 0, wx = 0, wz = 0; bool warped = false;
+  F cover(const Met& M, F az, F r, F& rank) const {
+    const V p = spot(az, r); F best = 0, sum = 1e-20f, rk = 0, wx = 0, wz = 0; bool warped = false;
     for (auto q : M) { const F X0 = p.x - q->x, Z0 = p.z - q->z, R = max(q->along, q->across) * 1.6f + 2300; if (X0 * X0 + Z0 * Z0 > R * R) continue;
-      if (!warped) { warped = true; wx = 1500 * S1.at({p.x / 21000, 0.3f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.7f, p.z / 9000}); wz = 1500 * S1.at({p.x / 21000, 0.8f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.1f, p.z / 9000}); }
+      if (!warped) { warped = true; auto bend = [](V p, F& x, F& z) { x = 1500 * S1.at({p.x / 21000, 0.3f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.7f, p.z / 9000}); z = 1500 * S1.at({p.x / 21000, 0.8f, p.z / 21000}) + 500 * S2.at({p.x / 9000, 0.1f, p.z / 9000}); }; bend(p, wx, wz); if (const F k = join(az); k > 0) { F x, z; bend(spot(az - AROUND_, r), x, z); const F sn = sinf(AROUND_), cs = cosf(AROUND_); wx = mixf(wx, x * cs + z * sn, k); wz = mixf(wz, z * cs - x * sn, k); } }
       const F X = X0 + wx, Z = Z0 + wz, u = (X * q->s + Z * q->c) / q->along, v = (X * q->c - Z * q->s) / q->across, e = u * u + v * v, w = expf(-2.5f * e); sum += w; rk += w * q->rank; if (e < 1) best = max(best, 1 - sqrtf(e)); }
     rank = rk / sum; return best;
   }
@@ -287,7 +287,7 @@ struct Over {
   static F join(F az) { return smooth(AROUND_ * 0.84f, AROUND_, az); }
   static V spot(F az, F r) { return {r * sinf(az), 0, r * cosf(az)}; }
   Spot at(const Met& M, F az, F r) const {
-    Spot s{-1, 0, 0}; const F c = cover(M, spot(az, r), s.rank); if (c <= 0) return s; const F k = join(az); auto q = cells(spot(az, r)); if (k > 0) { const auto e = cells(spot(az - AROUND_, r)); for (int i = 0; i < 2; i++) q[i] = mixf(q[i], e[i], k); }
+    Spot s{-1, 0, 0}; const F c = cover(M, az, r, s.rank); if (c <= 0) return s; const F k = join(az); auto q = cells(spot(az, r)); if (k > 0) { const auto e = cells(spot(az - AROUND_, r)); for (int i = 0; i < 2; i++) q[i] = mixf(q[i], e[i], k); }
     const F up = 1.30f * smooth(0, 0.85f, c) - 0.70f; s.h = (q[0] - 0.755f) * 2.9f + up; s.tall = smooth(-0.35f, 0.45f, (q[1] - 0.74f) * 2.4f + up); return s;          // (a scrap by itself stays flat)
   }
   static F edge(F r) { return max(20.0f, r * 0.0026f); }          // over how many metres a cloud begins
@@ -329,7 +329,7 @@ static void over(const char* list, int W, int H, const char* out) {
   Pic P(W, H); const F px = AROUND / W, py = (OTOP - OLOW) / H; const int SS = quick ? 1 : 2;
 #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < W; i++) { const Over::Met Me = O.met((i + 0.5f) * px); for (int j = 0; j < H; j++) {
-    F A = 0, C[4] = {0, 0, 0, 0}, K = 0, Z = 0; { const F el = OTOP - (j + 0.5f) * py; O.cover(Me, Over::spot((i + 0.5f) * px, min(Over::R1, (Over::FOOT + 250) / tanf(el))), K); }
+    F A = 0, C[4] = {0, 0, 0, 0}, K = 0, Z = 0; { const F el = OTOP - (j + 0.5f) * py; O.cover(Me, (i + 0.5f) * px, min(Over::R1, (Over::FOOT + 250) / tanf(el)), K); }
     for (int k = 0; k < SS * SS; k++) {
       const F az = (i + (k % SS + 0.5f) / SS) * px, el = OTOP - (j + (k / SS + 0.5f) / SS) * py, ct = 1 / tanf(el), sn = 1 / sinf(el), step = clampf(py * Over::FOOT * sn * 1.4f, 9, 60), n = ceilf(Over::HIGH * sn / step), hy = Over::HIGH / n; F t = 1, y = hy * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; Over::Spot s{-1, 0, 0}; F last = -1e9;
       for (; y < Over::HIGH && t > 0.004f; y += hy) { const F r = (Over::FOOT + y) * ct; if (r > Over::R1) break; if (r - last > 5) { s = O.at(Me, az, r); last = r; } if (s.h <= -0.7f) continue; const F E = Over::edge(r), m = O.full(s, az, r, y, E, r < 9000 ? 4 : 3); if (m <= 0) continue;
