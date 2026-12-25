@@ -18,7 +18,7 @@ export class Lake {
   constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.told = 0; this.size(1280, 720, 1); this.begin({}); }
   say(m) {
     if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { soon, left (with {n}), x, y, size, font }
-    if (m.begin) this.begin(m.begin); if ('k' in m) this.got(m.k); if (m.tap) this.tap(); if (m.done) this.done = this.done || this.now();
+    if (m.begin) this.begin(m.begin); if ('k' in m) this.got(m.k, m.secs); if (m.tap) this.tap(); if (m.done) this.done = this.done || this.now();
     if ('show' in m && m.show !== this.on) { this.on = m.show; if (m.show) this.was = 0; else this.g.clearRect(0, 0, this.c.width, this.c.height); }
   }
   now() { return performance.now() / 1000; }
@@ -29,12 +29,12 @@ export class Lake {
   // a point of the studio (metres from the lake's middle: s, height, r) on the screen
   at(s, y, r) { const d = sub([s, y, r], this.v.eye), z = max(1, dot(d, this.f)); return [this.w / 2 + dot(d, this.r) / z * this.zoom, this.h / 2 - dot(d, this.u) / z * this.zoom]; }
   begin({ past = null }) {
-    const U = USUAL; this.known = !!past; this.ref = past || U.map(v => v * 24); this.t0 = this.now(); this.k = 0; this.tk = 0; this.marks = [0]; this.left = this.ref[10]; this.x = 0; this.done = 0; this.metAt = 0; this.dir = 1; this.d = 0; this.vNow = -186; this.turns = [[0, -186]]; this.next = 26; this.hand = -9; this.rings = []; this.lamps = []; this.seed = 5;
+    this.told = null; const U = USUAL; this.known = !!past; this.ref = past || U.map(v => v * 24); this.t0 = this.now(); this.k = 0; this.tk = 0; this.marks = [0]; this.left = this.ref[10]; this.x = 0; this.done = 0; this.metAt = 0; this.dir = 1; this.d = 0; this.vNow = -186; this.turns = [[0, -186]]; this.next = 26; this.hand = -9; this.rings = []; this.lamps = []; this.seed = 5;
   }
   rnd() { return (this.seed = this.seed * 16807 % 2147483647) / 2147483647; }
-  got(k) { if (k <= this.k) return; const t = this.now() - this.t0; this.k = k; this.tk = t; while (this.marks.length <= 10 && k >= this.marks.length / 10 - 1e-6) this.marks.push(t); if (k >= 1) this.tell({ marks: this.marks.map(v => +v.toFixed(2)) }); }
+  got(k, secs) { this.told = secs >= 0 ? { secs, t: this.now() - this.t0 } : null; if (k <= this.k) return; const t = this.now() - this.t0; this.k = k; this.tk = t; while (this.marks.length <= 10 && k >= this.marks.length / 10 - 1e-6) this.marks.push(t); if (k >= 1) this.tell({ marks: this.marks.map(v => +v.toFixed(2)) }); }
   // the seconds still to go, as well as it can be told
-  rest(t) { const R = this.ref, i = min(9, Math.floor(this.k * 10)), c = R[i] + (R[i + 1] - R[i]) * (this.k * 10 - i), T = R[10], sure = clamp(c / T / 0.25), pace = c > 0.3 ? 1 + (this.tk / c - 1) * sure : 1; return max(0.6, (T - c) * clamp(pace, 0.15, 8) - (t - this.tk) * 0.8); }
+  rest(t) { if (this.told) return max(0.6, this.told.secs - (t - this.told.t)); const R = this.ref, i = min(9, Math.floor(this.k * 10)), c = R[i] + (R[i + 1] - R[i]) * (this.k * 10 - i), T = R[10], sure = clamp(c / T / 0.25), pace = c > 0.3 ? 1 + (this.tk / c - 1) * sure : 1; return max(0.6, (T - c) * clamp(pace, 0.15, 8) - (t - this.tk) * 0.8); }
   // how far to this side and that the lines may go, `s` metres from the middle
   room(s) { return [-sqrt(max(0, 352 * 352 - s * s)) + (abs(s) > 200 ? 16 : 58), s > 110 ? -164 : -112]; }
   turn() { if (this.d - this.turns[this.turns.length - 1][0] < 4) return false; this.turns.push([this.d, this.vNow]); this.dir *= -1; return true; }
