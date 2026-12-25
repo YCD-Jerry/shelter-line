@@ -9,7 +9,7 @@
 //                            makeWay(K, FIT) before skirt, sleeves and arms are drawn: hands that hang at the hips move out a little, so that they lie on the cloth and not in it
 //   by itself                const s = new Skirt(FIT); o.add(s.object); s.rest(pose); then for every picture s.step(pose, dt, wind, time); s.show();
 //                            pose: { o, q: where the hips are and how they are turned, legs: [[hip, knee, ankle], [...]] }, poseOf(bones(D, p)) makes one;
-//                            with arms: [[elbow, wrist, finger-tips], [...]] these press the cloth in as well (drawings always have them)
+//                            with arms: [[elbow, wrist, finger-tips], [...]] these press the cloth in as well (drawings and the figures of rig.js always have them)
 //
 // How the cloth works. One pleat is two flat strips: the broad one that is seen, and a narrow one folded back under it. Only the
 // outer edges are moved, as strings of small weights; how far two of them stand apart says how deep the fold between them lies.
