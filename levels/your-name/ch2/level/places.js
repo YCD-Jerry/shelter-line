@@ -24,7 +24,7 @@ import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate, LOWSUN } from './gate.js';
 import { lesson } from './lesson.js';
-import { climb, maples, MAPLES, cedars, CEDARS } from './climb.js';
+import { maples, MAPLES, cedars, CEDARS, leaf, LEAF } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -113,7 +113,7 @@ export const PLACES = [
   place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
   place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1 }),
-  place('leaf', T.LEAF, [[T.LEAF, ...light.morning]], (W) => climb(W, T.LEAF, T.RIM + 1.9), { early: 1 }),
+  place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1 }),
   place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),

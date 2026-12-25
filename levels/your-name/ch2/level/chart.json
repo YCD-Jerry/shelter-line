@@ -3949,10 +3949,10 @@
   {
    "percent": 50,
    "at": 199.5,
-   "forward": 1,
-   "right": 4.8,
+   "forward": 0.6,
+   "right": -5.9,
    "way": "z",
-   "up": 0.07,
+   "up": -0.37,
    "ink": "#ffffff"
   },
   {

@@ -19,7 +19,8 @@ import { Solids } from './solids.js';
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
-export const FX = 0.633, FZ = 0.774; const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+const FL = Math.hypot(0.633, 0.774); export const FX = 0.633 / FL, FZ = 0.774 / FL;      // (exactly 1 long: three.js takes a plane's distance along it twice, and a kilometre from the start the old place would stand 30 cm past the front, a pale bar on every tree)
+const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
 const haste = (q, t) => 330 * t ** (q.rush ?? (q.early ? 5 : 9));
 const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
 // back: how far behind the cut the front starts (45 m); more where the camera stands still and the line has run away from it

@@ -88,7 +88,7 @@ void main() {
   float x0 = kind < 3.5 ? kind * 0.0625 : 0.25 + (kind - 4.0) * 0.125; vUv = vec2(x0 + (flip * q.x + 0.5) * w * 0.125, 1.0 - (row + 0.5 - q.y) / 3.0);
   vFlip = flip; vR = r; vF = normalize(vec3(z.x, 0.0, z.z)); vW = p; vZ = z; vC = aC * aC;
   vec3 G = vec3(aG.x * 2.0 - 1.0, 0.0, aG.y * 2.0 - 1.0); G.y = sqrt(max(0.05, 1.0 - dot(G, G))); G = mat3(modelMatrix) * G; vG = vec4(dot(G, z), aG.z * hlCloud(aP.xz), aG.w, H);
-  vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 n = projectionMatrix * viewMatrix * vec4(c + z * H * 0.26, 1.0); gl_Position.z = n.z / n.w * gl_Position.w;      // (the whole picture as deep as its crown is: its foot does not cut into the slope, and no tree cuts into the next or into a bank of mist)
+  vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; vec4 n = projectionMatrix * viewMatrix * vec4(c + z * H * 0.26, 1.0); n = projectionMatrix * vec4(mvPosition.xyz * (n.w / max(-mvPosition.z, 0.01)), 1.0); gl_Position.z = n.z / n.w * gl_Position.w;      // (the whole picture as deep as its crown is: its foot does not cut into the slope, and no tree cuts into the next or into a bank of mist)
   #include <clipping_planes_vertex>
 }`;
 // (three's own soft edge at a clipping plane divides by zero on a picture that faces us: the plain one is used)
