@@ -64,6 +64,16 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
 - 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
 
+### 一闪一闪：`tools/blink.cjs`
+
+停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
+
+```
+node levels/your-name/tools/blink.cjs --ch ch4 [--from 157 --to 168] [--portrait]
+```
+
+让时钟按每秒 60 张走，什么都不画，只问每个网格“现在画不画、在不在画面里”。不到 3 张就变回去的，列出名字、拍数和次数；十拍约 40 秒。改了谁什么时候出现、消失，就跑一遍。同一个东西换一档粗细，会列出一两次，不要紧；几十次以上才是真的在闪。
+
 ### 轻重：`tools/weight.cjs`
 
 ```
@@ -132,6 +142,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/study.js` | `new Desk(种子)`，往上放 `books pile mug penCup armLamp cardModel fileBox roundClock laptop phone potPlant roll can …`，最后 `d.mesh(L)` | 桌上的东西，单位是分米。书名和印的字都是编的；用法照 `ch4/level/flat.js` |
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
 | `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
+| `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed`，`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
+| `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`） |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
