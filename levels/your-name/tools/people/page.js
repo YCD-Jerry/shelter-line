@@ -4,14 +4,14 @@
 import * as THREE from 'three';
 import { Figure, head, SLOT, KIT } from 'places/folkbody.js';
 import { WEAR, figure } from 'places/folkwear.js';
-import { rig, MOVES, joined, under } from 'places/folkrig.js';
+import { rig, MOVES, joined, passing, under } from 'places/folkrig.js';
 import { paint, NOW, HUES } from 'places/folkpaint.js';
 import { moved } from 'places/folk.js';
 import { SKY } from 'engine/skies.js';
 
 const { PI, sin, cos, abs, hypot, floor, min, max } = Math, RAD = PI / 180;
 // (some ways of moving are only made when somebody needs them: 'walk hand L 1.16', 'talk under B')
-const made = (m) => { if (!MOVES[m]) { const [, base, hold] = m.match(/^(.*) under (\w+)$/) || [], [b, how, side, per] = m.split(' '); if (base) under(base, hold); else joined(b, how, side, +per || 0); } return m; };
+const made = (m) => { if (!MOVES[m]) { if (/^pass [LR] \d$/.test(m)) return passing(m[5], +m[7]); const [, base, hold] = m.match(/^(.*) under (\w+)$/) || [], [b, how, side, per] = m.split(' '); if (base) under(base, hold); else joined(b, how, side, +per || 0); } return m; };
 window.LISTS = { who: Object.keys(WEAR), moves: Object.keys(MOVES), kits: Object.keys(KIT) };
 
 // ---------------------------------------------------------------- to look at them
@@ -30,7 +30,7 @@ window.look = (list, { cols = 7, w = 270, h = 440, sun = [-50, 40], bg = '#a9c3d
     const F = figure(o.who), kits = [...(o.kits || []).filter(k => k !== U).map(k => KIT[k]), ...(U ? [KIT.umbrella, hue === 'clear' ? KIT.film : KIT.canopy] : [])], name = moved({ who: o.who, move: o.move, kits, roof }), mv = F.R.move(name), mat = paint(F.R), C = F.cut([1 + (o.cut || 0), ...kits.filter(k => !(U && k === KIT.film))]), L = C.lods[o.lod || 0], rgb = (c) => new THREE.Color(c).toArray();
     // (his own phase, so that he is at the moment asked for: at = 0..1 of one round)
     const ph = ((((o.at || 0) + 0.01 / mv.n - NOW.value / mv.secs) % 1 + 1) % 1) / 7.3, on = [1 + (o.cut || 0), ...kits].reduce((a, k) => a + (1 << (k - 1)), 0);
-    const inst = { iA: [...rgb(o.a || '#6f8fb8'), o.print || 0], iB: [...rgb(o.b || '#c98a3a'), 0], iH: [...rgb(o.hair || '#241c1c'), ph], iK: [(o.face ?? 4) + (roof ? 512 * roof.hue + 8192 * roof.snow : 0), o.leather || 0, on, o.look || 0], iM: [mv.row, mv.n, 1 / mv.secs, new THREE.Color(o.trim || '#26304a').getHex()] };
+    const inst = { iA: [...rgb(o.a || '#6f8fb8'), o.print || 0], iB: [...rgb(o.b || '#c98a3a'), 0], iH: [...rgb(o.hair || '#241c1c'), ph], iK: [(o.face ?? 4) + (roof ? 512 * roof.hue + 8192 * roof.snow : 0), o.leather ?? (/^gym/.test(o.who) ? 3 : 0), on, o.look || 0], iM: [mv.row, mv.n, 1 / mv.secs, new THREE.Color(o.trim || '#26304a').getHex()] };
     const V = U && hue === 'clear' ? F.cut([KIT.film], false) : null;
     for (const [normal, m, [from, count], index] of [[F.at.normal, mat.skin, L.skin, C.skin], [F.line, mat.edge, L.line, C.line], ...(V ? [[F.at.normal, mat.film, V.lods[1].skin, V.skin]] : [])]) { if (!count) continue; const g = new THREE.BufferGeometry(); for (const k in F.at) g.setAttribute(k, F.at[k]); g.setAttribute('normal', normal); g.setIndex(index); g.setDrawRange(from, count); for (const k in inst) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(inst[k]), 4)); const x = new THREE.InstancedMesh(g, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); x.frustumCulled = false; if (m === mat.skin) { x.castShadow = true; x.customDepthMaterial = mat.depth; } s.add(x); }
     const tall = WEAR[o.who].size === 'K' ? 0.62 : 1, cam = new THREE.PerspectiveCamera(26, w / h, 0.05, 100), a = (o.az ?? 25) * RAD, e = (o.el ?? 38) * RAD, d = o.dist || 4.2 * tall, y = o.y ?? 0.87 * tall; cam.position.set(sin(a) * cos(e) * d, y + sin(e) * d, cos(a) * cos(e) * d); cam.lookAt(0, y, 0);

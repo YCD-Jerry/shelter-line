@@ -3931,8 +3931,8 @@
   {
    "percent": 30,
    "at": 111.7,
-   "forward": 5.5,
-   "right": 3,
+   "forward": 6,
+   "right": -5,
    "way": "z",
    "up": 0.07,
    "ink": "#ffffff"
@@ -3958,10 +3958,10 @@
   {
    "percent": 60,
    "at": 243.4,
-   "forward": 1,
-   "right": 4.8,
+   "forward": 4,
+   "right": -5.5,
    "way": "z",
-   "up": 0.07,
+   "up": 0.35,
    "ink": "#ffffff"
   },
   {

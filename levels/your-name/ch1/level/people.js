@@ -78,11 +78,11 @@ const clampT = (T, b) => T.length ? Math.min(1, T.filter(t => t <= b).length / T
 export const dancing = (W) => {
   only(W, put(W, her('miko', 'dance'), { b: 97.2, x: 0.72, foot: 0.96, face: 'here', tall: { b: 98.4, x: 0.78 } }), 0, 98.9);
   only(W, put(W, her('miko', 'dance'), { b: 100.4, x: 0.30, foot: 0.94, face: -150, tall: { b: 100.2, x: 0.28 } }), 98.4); };
-export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 152.6, x: 0.72, foot: 0.98, ground: H, tall: { b: 153.0, x: 0.84 } });
+export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 153.4, x: 0.74, foot: 0.98, ground: H, tall: { b: 153.4, x: 0.80 } });
 export const reaching = (W) => put(W, him('uniform', 'wave'), { b: 147.8, x: 0.72, foot: 1.0, face: 5, tall: { b: 148.0, x: 0.76 } });
 // the last run, faster and faster: another picture every four or five beats, while the way stays where it is in the picture.
 // Their feet and the cord; the two from the side, the cord drawn tight; her face; his; from above, one straight line; and at
-// last they run past us, over the lens, out into the white
+// last they run away from us, one on each side of the way, out into the white
 // a place in the picture: x to the right and y down, as parts of it, d metres in front of the camera
 const lens = (b) => { const T = tall(), c = poseAt(focusAt(b, T), 0, b, T), f = [0, 1, 2].map(i => c.t[i] - c.p[i]), l = Math.hypot(...f), F = f.map(v => v / l), n = Math.hypot(F[0], F[2]), R = [-F[2] / n, 0, F[0] / n], U = [-R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1]], h = Math.tan(c.fov * Math.PI / 360), w = h * innerWidth / innerHeight;
   return { right: Math.atan2(R[0], R[2]), away: Math.atan2(F[0], F[2]), at: (x, y, d) => [0, 1, 2].map(i => c.p[i] + d * (F[i] + R[i] * (2 * x - 1) * w + U[i] * (1 - 2 * y) * h)) }; };
@@ -96,11 +96,11 @@ export function apart(W, from, to) {
     if (b < HERS) { const u = t(b, SIDE, HERS); return [...on(0.5 + side * (P ? 0.16 + 0.16 * u : 0.10 + 0.24 * u), 0.5, P ? 46 : 40), run, P ? 9 : 10]; }
     if (b < ABOVE) { if ((b < HIS) !== (side < 0)) return null; const u = b < HIS ? t(b, HERS, HIS) : t(b, HIS, ABOVE), z = P ? 50 : 8, q = P ? c.at(0.5 + side * (0.10 * u - 0.05), 0.24, 70) : c.at(0.5 + side * (0.08 * u - 0.36), 0.32, 6); return [q[0], q[1] - 1.50 * z, q[2], run + side * 0.22, z]; }        // (upright: far off and huge, the floor hides them from the waist down)
     if (b < OVER) { const u = t(b, ABOVE, OVER); return [...on(0.5 + side * (0.16 + 0.24 * u), P ? 0.30 : 0.34, 30), run, 3.4]; }
-    const u = t(b, OVER, to), q = c.at(0.5 + side * (P ? 0.52 - 0.24 * u : 0.42 - 0.22 * u), 0.5, 5 + 60 * u ** 1.6); return [q[0], 0, q[2], c.away + side * 0.30, 15]; };
+    const u = t(b, OVER, to); return [...on(0.5 + side * (P ? 0.27 : 0.20), 0.5, 27 + 26 * u), c.away + side * 0.30, 5.2]; };        // (whole from head to foot, from the first moment: never a body right before the lens)
   const make = (f, side) => { const o = giant(f('uniform', 'run'), k), S = []; W.add(o, 0, 0); o.traverse(m => { if (m.isMesh && m.castShadow) S.push(m); });
     W.each((b) => { const q = b > from && b < to && where(b, side); if (!(o.visible = !!q)) return; o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[4]); const near = b >= HERS && b < ABOVE; for (const m of S) m.castShadow = !near; o.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return tied(o); };
   // upright, face by face: where the floor cuts them off, a low band of light, as far away as they are
-  const low = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main() { gl_FragColor = vec4(0.72, 0.61, 0.88, smoothstep(1.0, 0.45, v.y) * smoothstep(0.0, 0.2, v.x) * smoothstep(1.0, 0.8, v.x)); }' }));
+  const low = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main() { gl_FragColor = vec4(mix(vec3(0.56, 0.22, 0.34), vec3(0.65, 0.29, 0.25), smoothstep(0.05, 0.75, v.y)), smoothstep(1.0, 0.45, v.y) * smoothstep(0.0, 0.10, v.y) * smoothstep(0.0, 0.2, v.x) * smoothstep(1.0, 0.8, v.x)); }' }));
   low.frustumCulled = false; low.renderOrder = 3; low.name = 'light at the edge of the floor'; W.add(low, 0, 0);
   W.each((b) => { if (!(low.visible = tall() && b >= HERS && b < ABOVE)) return; const c = lens(b), q = c.at(0.5, 0.52, 60), l = c.at(0, 0.52, 60), t0 = c.at(0.5, 0.44, 60); low.position.set(q[0], q[1], q[2]); low.rotation.y = c.away + Math.PI; low.scale.set(2 * Math.hypot(l[0] - q[0], l[2] - q[2]), 2 * Math.abs(t0[1] - q[1]), 1); });
   const A = make(her, -1), C = make(him, 1), tight = (b) => b >= SIDE ? 1 : 0;

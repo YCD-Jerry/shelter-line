@@ -1,7 +1,7 @@
-// The empty space of the opening titles: pale ground, a pale sky, one line where they meet, and people. Four times in the
+// The empty space of the opening titles: open ground, an open sky, one line where they meet, and people. Four times in the
 // chapter: he and she among strangers; back to back with the cord between them; the years that go by; the last run.
 //
-//   yield* empty(W, b0, b1, { ground, far, crowd: [from, to], room, dawn })     ground, far: its colour near and at the horizon; dawn: [from, to, colour] the ground turns slowly
+//   yield* empty(W, b0, b1, { ground, far, edge, crowd: [from, to], room, dawn })     ground, far: its colour near and at the horizon; edge: the dark band along the way; dawn: [from, to, colour] the ground turns slowly
 //   cord(W, a, b, { from, to, sag, loop })     a red cord between two things that move: a(b), b(b) give [x, y, z] at every beat
 //   beside(W, o, { from, to, f, r, s, turn })  a figure that keeps up with the line: f metres ahead of it, r to the right
 import * as THREE from 'three';
@@ -31,11 +31,11 @@ export function strangers(W, list, name = 'strangers') {        // list: [x, z, 
   const S = new THREE.InstancedMesh(once('footspot', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), once('footspotmat', () => new THREE.MeshBasicMaterial({ color: 0x6a5a9a, transparent: true, opacity: 0.5, depthWrite: false, fog: false, map: canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 2, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.8)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }) })), list.length), m = new THREE.Matrix4(); list.forEach(([x, z, , s], i) => S.setMatrixAt(i, m.makeScale(1.5 * s, 1, 1.0 * s).setPosition(x, 0.03, z))); S.name = 'spots'; S.renderOrder = 1; S.computeBoundingSphere(); W.add(S); return [...all, S];
 }
 
-export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0xffffff, crowd = [], dense = 1, room = 3.2, keep = null, seed = 5, dawn = null } = {}) {
+export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0xffffff, edge = 0x4a3c8c, crowd = [], dense = 1, room = 3.2, keep = null, seed = 5, dawn = null } = {}) {
   const r = rng(seed), L = midline(B0, B1, { w: 4 }), m0 = L.mid((B0 + B1) / 2), F = new THREE.Color(far);
   const g = mesh(new THREE.PlaneGeometry(1100, 1100, 8, 8).rotateX(-PI / 2), groundMat(`{ float d = length(vViewPosition); c = mix(c, vec3(${F.r.toFixed(3)}, ${F.g.toFixed(3)}, ${F.b.toFixed(3)}), smoothstep(14.0, 130.0, d)); rough = 0.95; }`, { colour: ground, name: 'empty' + ground + far }), 0, 0, 0, false); g.receiveShadow = true; g.name = 'the empty floor'; W.add(g, m0.x, m0.z);
   if (dawn) { const a = new THREE.Color(ground), z = new THREE.Color(dawn[2]); W.each((b) => g.material.color.lerpColors(a, z, smooth((b - dawn[0]) / (dawn[1] - dawn[0])))); }
-  way(W, B0 - 1, B1 + 2, { kind: 'light', line, glow: 0.35, half: 0.8 }); yield;
+  way(W, B0 - 1, B1 + 2, { kind: 'light', line, edge, glow: 0.35, half: 0.92 }); yield;
   // crowd: [[from, to], ...] in beats. They are there from a beat before to a beat after, then they thin out like smoke
   for (const [c0, c1] of crowd) { const P = []; for (let i = 0; i < 4200 && P.length < 20 * (c1 - c0 + 3) * dense; i++) { const q = L.bank(c0 - 1 + r() * (c1 - c0 + 6), (r() - 0.5) * 96 * Math.sqrt(r())), d = L.off(q.x, q.z), k = LIFE * (0.94 + r() * 0.12); if (d > 46 || W.gap(q.x, q.z) < room + 0.3 || (keep && keep(q.x, q.z)) || !W.clear(q.x, q.z, { hw: 0.7, H: 4 }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 4.4) || P.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.9)) continue; P.push([q.x, q.z, r() * TAU, k]); }
     for (const o of strangers(W, P)) W.each((b) => { o.visible = b > c0 - 4 && b < c1 + 1.5; }); yield; }

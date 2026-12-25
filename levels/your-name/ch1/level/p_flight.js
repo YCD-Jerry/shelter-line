@@ -39,14 +39,14 @@ export function* flight(W, B0, B1, { who = null } = {}) {
   // ---- the roof of the house he lives in: sheets hang there to dry, the railing has a gate where the way goes out over the town; a bicycle leans beside it.
   // Once the line has left it, the house goes back with the town it stands in
   const HOME = new THREE.Group(), AT = riding(HOME), gone = through([[134.2, 0], [134.6, 14], [135.1, 120], [135.7, 380]]); HOME.name = 'his house'; W.add(HOME, 0, 0); W.each((b) => { const s = gone(b); HOME.position.set(-D[0] * s, 0, -D[1] * s); HOME.visible = b > B0 - 5 && b < 135.7; });
-  if (who) who(AT); const roof = yield* rooftop(AT, B0, OUT, { half: 12, wet: 0, lit: 0, seed: 5, hut: 0, wash: -1, flats: { gate: [-0.95, 5.85] }, colour: 0x9ec2b3, after: 4.25, name: 'his roof' }); { const p = roof.at(17.3, -4.2), o = bicycle().clone(); o.scale.setScalar(1.75); AT.add(o, p.x, p.z, { ry: PI / 4 + 0.06 }); } for (const c of corners(B0, OUT)) W.onTap(c.beat, roof.gust);
+  if (who) who(AT); const roof = yield* rooftop(AT, B0, OUT, { half: 12, wet: 0, lit: 0, seed: 5, hut: 0, wash: -1, flats: { gate: [-0.95, 5.85] }, colour: 0x9ec2b3, after: 4.25, name: 'his roof' }); { const p = roof.at(17.3, -4.2), o = bicycle().clone(); o.scale.setScalar(1.52); AT.add(o, p.x, p.z, { ry: PI / 4 + 0.06 }); } for (const c of corners(B0, OUT)) W.onTap(c.beat, roof.gust);
   way(W, B0 - 1, B1 + 2, { kind: 'light', line: 0xffffff, glow: 0.7, half: 0.85 }); yield;
   // ---- Tokyo as it really lies, from Tokyo Tower to the city hall, and in between the city hall's two towers
   const PAST = yield* cityFlown(LAND, G, { loc, low: LOW, end: CITY - 10 }); yield;
   // ---- the land (p_land.js): what lies behind us is not drawn any more
   const hl = yield* highlands(W, { from: CITY, to: 1300, low: LOW, sun: [-10.9, 18.5, -30], join: { h: height, long: 30, lake: { u: LAKE, v: KV, r: LR + 16, y: LOW + 8.5 } }, air: { clear: 110, reach: 430, most: 0.84 } }); LAND.add(hl.group, 0, 0, { ry: -PI / 4 }); PAST.push([1340, [hl.group]]);
   W.each((b) => { hl.air.hlAir.value.y = lerp(430, 860, smooth((b - 133.8) / 1.6)); });       // (seen from the roof they are the palest thing of all; in the air we have them close by)
-  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); G.visible = b > B0 - 5 && b < 143.58; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
+  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); G.visible = b > B0 - 5 && b < B1 + 1; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
   // she, at the end of it, as he stood at its beginning: near us, turned round
   { const c = 142.5, m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], q = loc(a - glide(c), v * smooth((c - OUT) / 5)), here = new Proxy(LAND, { get: (o, k) => k === 'add' ? (p, x, z, t) => o.add(p, x - m0.x - q[0], z - m0.z - q[1], t) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
     const she = stand(here, mitsuha({ look: 'uniform', pose: 'turn' }), { b: c, x: 0.24, head: 0.24, foot: 1.0, face: 'here', y: YARD }); W.each((b) => { she.visible = b > 141; }); } yield;
