@@ -5,6 +5,7 @@
 import { shot } from 'engine/shots.js';
 import { TERRACE } from 'places/cafe.js';
 import { DAYVIEW } from 'places/day.js';
+import { climbViews } from './climbview.js';
 
 // The song stands here whole since 2026-12-25 (Jerry): 16 beats before beat 0, 132 after beat 132, 48 near the end. Beat 0 is
 // where it always was; what the shorter version called beat b is now b (up to 132), b + 132 (up to 221), b + 180 (from 225 on)
@@ -12,7 +13,8 @@ export const T = { OPEN: -20, LESSON: -20, OUTSIDE: 0, FIRST: 15.5, CITY: 32, BA
   // each lives the other's life, and lives it well: always first the village, then the town, from the same side
   GYM: 107, SERVE: 114.4, LOGS: 121.6,
   // the second verse and its refrain: the walk up to the body of the god (climb.js)
-  CLIMB: 130.5, CAFE: 262,
+  // (each begins where the singing takes breath: the red valley, cedars, her cords, the leaf on the water; with the refrain the rim, and down into the bowl)
+  CLIMB: 130.5, CEDARS: 153.6, CORDS: 177.4, LEAF: 194.9, RIM: 202.9, BOWL: 230.2, CAFE: 262,
   // the band is quiet: what one does for the other at night, when nobody sees it
   SEW: 271.6, MOON: 279.8,
   // days of their own, and something is missing in them: the glass in the morning, the way to school
@@ -66,8 +68,9 @@ export const VIEWS = [
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
   { b: 109.6, ...HALL, ease: 4 }, { b: 121, ...HALL },
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
-  // the climb, 130.5 to 262 (climb.js, the lead thread's; a stand-in)
-  { b: 134, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6, ease: 4 }, { b: 258.4, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6 },
+  // the climb (climb.js, climb2.js)
+  { b: 134, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6, ease: 4 }, { b: T.CORDS - 1, turn: 0, tall: 0, sky: 0.40, line: 0.76, far: 1.2, tallFar: 1.1, fov: 6 },
+  ...climbViews({ cords: T.CORDS, leaf: T.LEAF, rim: T.RIM, bowl: T.BOWL, end: T.CAFE - 1 }),
   // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
   { b: 262.2, ...STREET, ease: 3.8 }, { b: 265.4, ...STREET }, { b: 269.4, ...TERRACE, ease: 4 }, { b: 270.6, ...TERRACE },
   { b: 273, ...GLASS, ease: 3 }, { b: 278.6, ...GLASS }, { b: 281.8, ...GATEUP, ease: 3.2 }, { b: 286.6, ...GATEUP },
