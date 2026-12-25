@@ -200,6 +200,7 @@ export function conifers(W, o, places, { shadow = false, hard = true } = {}) {
 // and lit the same way. which 0..1; bare: a cedar out of a wood, no boughs on its lower half; close: how closely others stand round it (0 it stands alone, 1 a thick wood: dark up to the head). Give it to W.many(..., { shadow: false })
 export function farConifer(kind = 'sugi', which = 0, height = 20, { bare = false, colour = HUE[kind], snow = 0, close = bare ? 0 : 0.7 } = {}) {
   const c = (kind === 'sugi' ? (bare ? 0 : 2) : 4) + which % 2, tall = STANDS.high[c], k = height / (tall - 0.8), h = tall * k, x0 = STANDS.at[c], x1 = STANDS.at[c + 1], w = h * (x1 - x0) / STANDS.h, e = 0.004;
-  const g = once(['farconifer', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(x0, x1, lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
+  // (it begins just at the ground: the whole picture has one depth, and what it showed of the stem below would lie on the slope before it)
+  const g = once(['farconifer', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h - 0.32 * k).translate(0, h / 2 - 0.24 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(x0, x1, lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i) || 0.32 * k / h); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
   const o = new THREE.Group(), m = mesh(g, needleMat(kind, { colour, snow, flat: true, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far ' + kind; o.add(m); o.name = 'far ' + kind; return o;
 }

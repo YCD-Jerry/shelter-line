@@ -26,7 +26,7 @@ others: [{ from: 40, to: 60, beside: 4.2 }]          // 另一根线：并排 4.
 
 ```js
 import { way } from 'places/way.js';
-way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方
+way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方 pencil 桌面和纸上的蓝铅笔（来回涂的一条淡色，折线是用力压深的）
 way(W, 42, 74, { kind: 'light', edge: 0x33407e });     // edge 路的两边各加一道深色：浅色的地配浅色的路时用
 // 换地方的地方，路要多铺：往前 2.5 拍、往后 6 拍，不然远处那一截没有路
 // 地面不平的地方写 h: (x, z) => 地面高度，路就贴着地走；换到这个地方之前那三拍也要铺，不然换景的那一下，新地面上没有路
@@ -203,6 +203,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `daybreak.js` `daybreak` `daybreakLight` | `b`（线停下的那一拍，等于 `chart.json` 的 `stop_beat`），`ahead`（门在前面几米，5），`dawn: [起, 止]`（太阳从哪一拍升到哪一拍，不写就是已经升起），`k`（12），`seen` | 第一首歌的最后一幕：三叶家一楼关着的四扇纸门，天亮了，门缝里一线光落在榻榻米上，枝上两只麻雀。门横在线的正前方，线停在门缝前。配 `keys: [[起, ...daybreakLight(ry, 0)], [止, ...daybreakLight(ry, 1)]]`，`ry` 是线走的方向。例子：`ch1/level/places.js` 的 `wake` |
 | `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`），布料是 `herroom.js` 的 `bedding(名字)`；`lowTable(d, { c, leg })` 可以换木头的颜色 |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
+| `models/ondesk.js` | `pencil`（一头红一头蓝）`leadPencil rubber sharpener textbook pencilCase rulerGeo flagGeo`，铅笔屑 `curlGeo(第几种, 漆的颜色)`，橡皮屑 `crumbGeo` | 课桌上的东西，近到能看见木纹，单位是厘米，放大 3 倍用。料子：`linen()` 麻布，`thin()` 透得过阳光的薄片。用在第 2 章开头（`ch2/level/lesson.js`）；书和橡皮上的字是自己画的（`ch2/level/tex/src/prints.cjs`） |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
@@ -311,6 +312,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **首选 `inward: true`**（写在地方那一行，和 `early: 1` 一起）：前沿反过来，从天边往镜头走。新地方先露出山和远处的楼，旧地方在线脚下留到最后，哪一帧停下来都是完整的画。从屋里出去最好看：墙先打开，桌子后面已经是新地方。样子：第 2 章 32、87、121、279、303 拍，第 4 章 89 拍。屋里那一段的光要写对外面的天（`film`）：夜里的屋子写成白天的天，墙一开会闪一下大白天。
 - `soil: true`：从后往前扫的换景，切开的地面、山坡下面会露出一片白，写上它就补成这个时辰 `ground` 的颜色，不合适就直接写颜色 `soil: 0x6a5c34`。`inward` 自带。从高处看、脚下是云海的地方不要写。
 - 树、灌木、草丛和花不会被切成两半，前沿到了树根才整棵换（`engine/look.js` 的 `PLANT`，按材质的名字认）。自己做的新植物，材质名照 `models/leaves.js` 的样子以 ` spray`、` stand`、` tuft`、` bark` 结尾就行。
+- `东西.userData.entire = true`：这一件不切开，前沿碰到它就整件消失或出现，例如台灯，不然灯罩会悬在天上。
 - `W.whole(东西, …)`：远处的楼群、屋顶下面的城、整片地面，不让前沿切开，换景一开始就整个在那里，藏在旧场景后面。写在 `W.add` 后面。
 - 地方那一行：`rush: 2.4` 前沿一下子冲到天边（默认 5，越小越快）；`light: 0.5` 天光在前半段就换好，免得夜景先被照成白天；`back: 78` 前沿从身后多远的地方开始（默认 45 米）。镜头停着不动、线自己跑远的那几段（`LEVEL.still`），`back` 要盖过镜头脚下，新地方也要一直铺到镜头脚下，屋顶用 `schoolroof` 的 `before`。
 - 换景那一刻镜头正好会穿过的东西就别放，例如小镇的大鸟居：`town`、`lakeside` 写 `torii: false`。

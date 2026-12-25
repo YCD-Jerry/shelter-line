@@ -109,6 +109,7 @@ export const cherries = plantOut;
 // further than that: one picture each, two triangles. which 0..2: one of three trees
 export function farCherry(which = 0, height = 7.5, { hue = 0.10, close = 0.4 } = {}) {
   const c = which % 3, k = height / 7.5, h = STANDS.high[c] * k, w = h * (STANDS.at[c + 1] - STANDS.at[c]) / STANDS.h, e = 0.004;
-  const g = once(['farcherry', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
+  // (it begins just at the ground: the whole picture has one depth, and what it showed of the stem below would lie on the slope before it)
+  const g = once(['farcherry', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h - 0.32 * k).translate(0, h / 2 - 0.24 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i) || 0.32 * k / h); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
   const o = new THREE.Group(), m = mesh(g, leafMaterial(BLOSSOM, { kind: 'stand', hue, own: 0.06, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far cherry'; o.add(m); o.name = 'far cherry'; return o;
 }

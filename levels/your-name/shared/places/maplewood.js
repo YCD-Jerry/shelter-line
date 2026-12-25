@@ -33,12 +33,12 @@ const [N0, F0] = light.noon;
 export const AUTUMN = [{ ...N0, con: 1.26, exposure: 1.10, sat: 1.10, sun: { colour: 0xffe6bc, k: 5.4, line: 4.2, x: 34, z: 11, y: 25 }, sky: 0xa4bff0, ground: 0x8c6c4c, hemi: 0.95, air: 0xc9d8ea, top: 0x3f7cc8, bloom: 0.45, fog: [110, 720], film: { ...N0.film, zen: 0x2460b4, mid: 0x5f9cdc, hor: 0xd4e4ee, cum: 0.35, high: 0.5, sunC: 0xffe4b4, sunE: 0.36, flare: 0.5 } }, { ...F0, shade: [0.93, 0.92, 1.05], shadeK: 0.80, lift: 0.22, cloud: 0.0, rim: [1, 0.90, 0.72], rimK: 0.7 }];
 
 // the near ones and those in the middle distance: some broad and low, some that went up first
-const KINDS = [{ seed: 12 }, { seed: 9, height: 8.4, wide: 4.0, bole: 0.24 }, { seed: 3, height: 7.6 }, { seed: 14, height: 8.8, wide: 4.2, bole: 0.20 }, { seed: 13, height: 7.2 }];
-const CEDAR = 0x24584a, HUES = [0.10, 0.27, 0.40, 0.50, 0.60, 0.74], OLD = [{ seed: 1, height: 26, bole: 0.42, girth: 0.55, wide: 2.9 }, { seed: 2, height: 23, bole: 0.46, girth: 0.46, wide: 2.6 }, { seed: 3, height: 28, bole: 0.40, girth: 0.66, wide: 3.1 }];
+export const KINDS = [{ seed: 12 }, { seed: 9, height: 8.4, wide: 4.0, bole: 0.24 }, { seed: 3, height: 7.6 }, { seed: 14, height: 8.8, wide: 4.2, bole: 0.20 }, { seed: 13, height: 7.2 }];
+export const CEDAR = 0x24584a, HUES = [0.10, 0.27, 0.40, 0.50, 0.60, 0.74], OLD = [{ seed: 1, height: 26, bole: 0.42, girth: 0.55, wide: 2.9 }, { seed: 2, height: 23, bole: 0.46, girth: 0.46, wide: 2.6 }, { seed: 3, height: 28, bole: 0.40, girth: 0.66, wide: 3.1 }];
 // (red and gold all round: what lies in the shade here is lit warmly, and more than under other trees)
 const under = (m, k, name) => { const was = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m); m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= vec3(${k.map(v => v.toFixed(2))});`); }; m.customProgramCacheKey = () => 'under maples ' + name + key(); return m; };
-const stoneMat = (i) => once('brook stone' + i, () => under(rockFinish(new THREE.MeshStandardMaterial({ color: [0xa89f92, 0xb0a698, 0x9a9488][i % 3], vertexColors: true, roughness: 0.94 }), { dust: 0x66752f, dustK: 0.92, crack: 0x34302a, bump: 1.3, size: 1.7 }), [1.30, 1.08, 0.80], 'stone'));
-const floorMat = () => once('maple forest floor', () => under(swardMat('c = c * 0.72 + vec3(0.046, 0.058, 0.020);'), [1.75, 1.60, 1.05], 'floor'));
+export const stoneMat = (i) => once('brook stone' + i, () => under(rockFinish(new THREE.MeshStandardMaterial({ color: [0xa89f92, 0xb0a698, 0x9a9488][i % 3], vertexColors: true, roughness: 0.94 }), { dust: 0x66752f, dustK: 0.92, crack: 0x34302a, bump: 1.3, size: 1.7 }), [1.30, 1.08, 0.80], 'stone'));
+export const floorMat = () => once('maple forest floor', () => under(swardMat('c = c * 0.72 + vec3(0.046, 0.058, 0.020);'), [1.75, 1.60, 1.05], 'floor'));
 
 export function* maplewood(world, b0, b1, { seed = 1, arch = false, hue = 0, brook = true, trees = [], frame = [], near = null, free: open = () => true } = {}) {
   const { W, B0, B1, midline } = own(world, b0, b1, 0), r = rng(seed * 19 + 4), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
