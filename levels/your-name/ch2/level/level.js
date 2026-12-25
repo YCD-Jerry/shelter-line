@@ -55,7 +55,8 @@ export const VIEWS = [
   { b: 41.5, turn: 11, tall: 0.2, sky: 0.705, line: 0.86, tallSky: 0.675, tallLine: 0.775, far: 1.289, tallFar: 1.368, tallSide: 1.2, fov: 23, ease: 8 },
   { b: 47, turn: -1, tall: 0.8, sky: 0.61, line: 0.86, tallSky: 0.66, tallLine: 0.78, far: 1.289, tallFar: 1.368, tallSide: 0.8, fov: 22, ease: 5.5 },            // before the quick run of taps: round to the left, so that the way goes up the middle over the stripes
   { b: 52.5, turn: 5, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 0, fov: 14, ease: 5 },
-  { b: 59, ...shot('side', { sky: 0.45, line: 0.80, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
+  // along the platform, never square at it (then floor, train and slope lie across the picture like the bands of a flag): the way runs off into the depth, the train beside it
+  { b: 59, turn: -8, tall: -8, sky: 0.42, line: 0.80, tallSky: 0.42, tallLine: 0.74, far: 0.90, tallFar: 1.0, fov: 8, ease: 3.4 },
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },

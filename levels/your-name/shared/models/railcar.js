@@ -198,6 +198,17 @@ export function stopped(n, { band = 0xf08018, thin = band, day = true, tone = 1,
   return { g, doors, riders, long: n * L, open: (i, k) => { own[i] = k; }, show, run };
 }
 
+// ---------------------------------------------------------------- what takes the current from the wire, as the newer trains have it: one arm with its knee to the back, on four insulators
+// (0, 0, 0): on the roof, in the middle of it; up: how high the wire hangs over that. In real metres, along z
+export const collector = (up = 1.85) => once('railcar collector ' + up, () => {
+  const k = new Kit(17), F = 0x6d747b, A = 0x868e95, R = (a, b, r, c) => { const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), l = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), 'YXZ'); p.addScaledVector(d, l / 2); k.add(new THREE.CylinderGeometry(r, r, l, 7), c, PAINT, p.x, p.y, p.z, { rx: e.x, ry: e.y, rz: e.z, v: 0 }); };
+  for (const x of [-0.52, 0.52]) { for (const z of [-0.72, 0.72]) for (let i = 0; i < 3; i++) k.add(new THREE.CylinderGeometry(0.062, 0.086, 0.055, 10), 0xe2ddd0, PAINT, x, 0.03 + i * 0.058, z, { v: 0 }); R([x, 0.215, -0.92], [x, 0.215, 0.92], 0.032, F); } for (const z of [-0.80, 0.10, 0.80]) R([-0.60, 0.215, z], [0.60, 0.215, z], 0.030, F);
+  k.add(box(0.44, 0.15, 0.40, 0.02), F, PAINT, 0, 0.27, 0.36, { v: 0 }); const J = [0, 0.27, 0.66], K = [0, 0.27 + (up - 0.27) * 0.47, -0.70], H = up - 0.055, Z = 0.24;
+  R(J, K, 0.050, A); R([0.10, 0.22, 0.30], [0.05, K[1] - 0.13, K[2] + 0.02], 0.018, F); R([-0.13, K[1], K[2]], [0.13, K[1], K[2]], 0.045, F);                    // (the lower arm, the thin rod that steers it, the knee)
+  for (const s of [-1, 1]) { R([s * 0.07, K[1], K[2]], [s * 0.30, H - 0.10, Z - 0.02], 0.026, A); R([s * 0.30, H - 0.12, Z], [s * 0.30, H, Z - 0.14], 0.016, F); R([s * 0.30, H - 0.12, Z], [s * 0.30, H, Z + 0.14], 0.016, F); } R([-0.30, H - 0.11, Z], [0.30, H - 0.11, Z], 0.020, A);
+  for (const z of [Z - 0.14, Z + 0.14]) { k.add(box(1.06, 0.055, 0.055, 0.01), 0x4a4038, PAINT, 0, H + 0.028, z, { v: 0 }); for (const s of [-1, 1]) { const P = [[0.52, H + 0.03], [0.66, H + 0.01], [0.78, H - 0.06], [0.86, H - 0.17]]; for (let i = 1; i < P.length; i++) R([s * P[i - 1][0], P[i - 1][1], z], [s * P[i][0], P[i][1], z], 0.015, F); } }      // (two strips of carbon, their ends bent down so that no wire is caught)
+  const o = craft(k.geo(0)); o.name = 'the arm to the wire'; o.castShadow = true; return o; });
+
 // ---------------------------------------------------------------- a car for the rows in a yard: closed, its sides painted by the shader
 // kind   0 between two others   1 with the bow on its roof that takes the current   2 the first one, with the driver's window (toward +z)
 const PROF = [[1.475, 0], [1.475, 2.02], [1.40, 2.30], [1.16, 2.50], [0.72, 2.61], [0, 2.645]];

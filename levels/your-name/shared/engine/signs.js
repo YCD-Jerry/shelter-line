@@ -2,7 +2,8 @@
 // floor. No board, no texture, no effect, nothing on it moves: a sign is a glance, not a set piece. All signs of a level
 // are one design; only the ink changes.
 // chart.json signs: [{ percent, at, forward, right, way, up, ink, from, to }]: metres ahead and to the right of the line at
-// its beat (or at `at`), as the picture sees it; way: how the words run, 'z' up to the right or 'x' down to the right.
+// its beat (or at `at`), as the picture sees it; way: how the words run, 'z' up to the right or 'x' down to the right;
+// '-z', '-x' the other way about, where the camera looks back at the line.
 import * as THREE from 'three';
 import { posAt, beatOf } from './path.js';
 import { CHART } from './chart.js';
@@ -43,7 +44,7 @@ function wordGeo(text) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.userData.w = cx * 2; return g;
 }
 
-const WAY = { z: [[0, 1], [1, 0]], x: [[-1, 0], [0, 1]] };          // along the words, up the words (on the ground)
+const WAY = { z: [[0, 1], [1, 0]], x: [[-1, 0], [0, 1]], '-z': [[0, -1], [-1, 0]], '-x': [[1, 0], [0, -1]] };          // along the words, up the words (on the ground)
 
 export class Signs {
   constructor(W) {
