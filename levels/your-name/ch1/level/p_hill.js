@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { posy, clearing } from 'models/meadow.js';
 import { poseAt, focusAt } from 'engine/camera.js';
-import { lineAt } from 'engine/path.js';
+import { lineAt, posAt, beatOf } from 'engine/path.js';
+import { CHART } from 'engine/chart.js';
 import { LIFE } from 'places/size.js';
 import { sheet, grass, wave, rng, smooth, lerp, corners, midline, K, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
@@ -17,23 +18,29 @@ import { way } from 'places/way.js';
 
 // where the camera comes by at beats b0 to b1, on a wide screen and on an upright one: near(x, z): is this spot in its picture and only a few metres off? each(f): f(the pose, its way, how wide it sees)
 function lens(b0, b1) {
-  const C = []; for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.25) { const c = poseAt(focusAt(b, tall), 0, b, tall), dx = c.t[0] - c.p[0], dz = c.t[2] - c.p[2], l = Math.hypot(dx, dz), f = c.fov * Math.PI / 360; const low = Math.tan(Math.atan2(c.p[1] - c.t[1], l) + f); C.push({ b, x: c.p[0], y: c.p[1], z: c.p[2], dx: dx / l, dz: dz / l, low, foot: c.p[1] / low, wide: Math.tan(f) * (tall ? 9 / 19.5 : 16 / 9) }); }
+  const C = []; for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.25) { const c = poseAt(focusAt(b, tall), 0, b, tall), dx = c.t[0] - c.p[0], dz = c.t[2] - c.p[2], l = Math.hypot(dx, dz), f = c.fov * Math.PI / 360; const low = Math.tan(Math.atan2(c.p[1] - c.t[1], l) + f); C.push({ b, tall, x: c.p[0], y: c.p[1], z: c.p[2], dx: dx / l, dz: dz / l, low, foot: c.p[1] / low, wide: Math.tan(f) * (tall ? 9 / 19.5 : 16 / 9) }); }
   // the line as it lies in each of these pictures, its last beats: how far along the look and to the side
   for (const c of C) c.line = [0, 0.4, 0.8, 1.2, 1.7, 2.2, 2.8, 3.5].map(k => { const p = lineAt(c.b - k), a = p.x - c.x, b = p.z - c.z; return [a * c.dx + b * c.dz, b * c.dx - a * c.dz]; });
   const hides = (x, z, r, top) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 0.5 && c.line.some(([D, S]) => d < D && Math.abs(s / d - S / D) < (r + 0.5) / d && top > c.y * (1 - d / D) - 0.05); });
+  // the percent sign on the ground: read from these pictures, up to two dozen metres off, it is not to stand behind a flower
+  const signs = (CHART.signs || []).map(({ percent, at, forward: f, right: r, way }) => { const a = posAt(at ?? beatOf(percent)), h = Math.SQRT1_2, mid = [a.x + h * (f - r), a.z + h * (f + r)], [u, v] = way === 'x' ? [[-1, 0], [0, 1]] : [[0, 1], [1, 0]], dots = [-2.9, -2.2, -1.5, -0.7, 0, 0.7, 1.5, 2.2, 2.9].flatMap(i => [-0.9, 0.9].map(j => [mid[0] + u[0] * i + v[0] * j, mid[1] + u[1] * i + v[1] * j]));
+    return { mid, dots, S: C.map(c => ({ c, to: dots.map(([X, Z]) => [(X - c.x) * c.dx + (Z - c.z) * c.dz, (Z - c.z) * c.dx - (X - c.x) * c.dz]).filter(([D, S]) => D > 3 && D < 24 && Math.abs(S) < D * c.wide) })).filter(q => q.to.length) }; }).filter(n => n.S.length);
+  const bars = (x, z, r, top) => signs.some(n => Math.hypot(x - n.mid[0], z - n.mid[1]) < 20 && (n.dots.some(([X, Z]) => Math.hypot(x - X, z - Z) < r + 0.3) || n.S.some(({ c, to }) => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 0.5 && to.some(([D, S]) => d < D && Math.abs(s / d - S / D) < r / d && top > c.y * (1 - d / D)); })));
   // and somebody who stands there: nothing comes before them from the knees up
-  const people = (W) => W.root.children.filter(o => { let on = false; o.traverse(q => { on = on || /^(taki|mitsuha|person)$/.test(q.name); }); return on && Math.hypot(o.position.x - C[0].x, o.position.z - C[0].z) < 260; }).map(o => [o.position.x, o.position.z]);
+  const people = (W) => [...(W.taken || []).filter(q => q.H > 5).map(q => [q.x, q.z]), ...W.root.children.filter(o => { let on = false; o.traverse(q => { on = on || /^(taki|mitsuha|person)$/.test(q.name); }); return on; }).map(o => [o.position.x, o.position.z])].filter(([x, z]) => Math.hypot(x - C[0].x, z - C[0].z) < 260);
   const before = (S, x, z, r, top) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 0.5 && S.some(([X, Z]) => { const A = X - c.x, B = Z - c.z, D = A * c.dx + B * c.dz, q = B * c.dx - A * c.dz; return D > d && D < 34 && Math.abs(q) < D * c.wide && Math.abs(s / d - q / D) < (r + 0.2) / d + 0.8 / D && top > c.y + (0.9 - c.y) * d / D; }); });
-  return { C, hides, people, before, near: (x, z) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 1.8 && d < Math.max(8, c.foot * 1.3) && Math.abs(s) < d * c.wide * 1.15; }) };
+  return { C, hides, bars, people, before, near: (x, z) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 1.8 && d < Math.max(8, c.foot * 1.3) && Math.abs(s) < d * c.wide * 1.15; }) };
 }
 const drift = (x, z) => wave(x, z, 0.16, 2) + 0.5 * wave(x, z, 0.43, 7);
-// flowers in front of everything: a handful wherever the lens comes close, as high as the line and the way before it let them stand
+// flowers in front of everything: a handful wherever the lens comes close, as high as the line and the way before it let them stand. Gives back where: no grass grows in there
 function* nearest(W, V, H, r, B0) {
-  const at = [], F = [['cosmos', 1.05], ['nokongiku', 0.76]], L = [[[], []], [[], []]], room = W.low ? 1.7 : 1.25;
-  for (const c of V.C) { for (let i = 0; i < 5; i++) { const d = Math.max(2.3, c.foot * (0.34 + 0.86 * r())), s = (2 * r() - 1) * 1.05 * c.wide * d, j = r() < 0.62 ? 0 : 1, v = r() < 0.5 ? 0 : 1, a = r() * TAU, x = c.x + c.dx * d - c.dz * s, z = c.z + c.dz * d + c.dx * s, y = H(x, z); if (W.gap(x, z) < 1.7 || at.some(q => Math.hypot(q[0] - x, q[1] - z) < room) || c.b > B0 + 7 && d > 4.5 && drift(x, z) < 0.80) continue;      // (at first a whole corner of them, then in drifts with dark grass between)
-      const top = F[j][1] * LIFE, k = [1.2, 1.05, 0.9, 0.75, 0.6, 0.48, 0.38].find(k => (c.y - y - top * k) / d < c.low - 0.02 && !V.hides(x, z, 0.8, y + top * k * 1.15) && W.clear(x, z, { hw: 0.7, H: top * k * 1.1, y })); if (!k) continue; at.push([x, z]); L[j][v].push([x, y - 0.04, z, a, k]); } yield; }
+  const at = [], F = [['cosmos', 1.05], ['nokongiku', 0.76]], L = [[[], []], [[], []]], room = W.low ? 1.7 : 1.25, S0 = V.people(W);
+  const first = V.C.filter(c => c.tall && c.b < B0 + 4.5);      // (an upright picture is narrow: its lower corner on the open side is planted on purpose, the first thing one sees)
+  for (const [n, c] of [...V.C.map(c => [5, c]), ...first.map(c => [6, c])]) { for (let i = 0; i < n; i++) { const own = n === 6, d = own ? c.foot * (1.0 + 0.5 * r()) : Math.max(2.3, c.foot * (0.34 + 0.86 * r())), s = (own ? 0.45 + 0.55 * r() : (2 * r() - 1) * 1.05) * c.wide * d, j = r() < 0.62 ? 0 : 1, v = r() < 0.5 ? 0 : 1, a = r() * TAU, x = c.x + c.dx * d - c.dz * s, z = c.z + c.dz * d + c.dx * s, y = H(x, z); if (W.gap(x, z) < 1.7 || at.some(q => Math.hypot(q[0] - x, q[1] - z) < room) || c.b > B0 + 7 && d > 4.5 && drift(x, z) < 0.80) continue;      // (at first a whole corner of them, then in drifts with dark grass between)
+      const top = F[j][1] * LIFE, k = [1.2, 1.05, 0.9, 0.75, 0.6, 0.48, 0.38].find(k => (c.y - y - top * k) / d < c.low - 0.02 && !V.hides(x, z, 0.8, y + top * k * 1.15) && !V.bars(x, z, 0.9, y + top * k * 1.1) && W.clear(x, z, { hw: 0.7, H: top * k * 1.1, y })); if (!k || V.before(S0, x, z, 0.8, y + top * k * 1.15)) continue; at.push([x, z]); L[j][v].push([x, y - 0.04, z, a, k]); } yield; }
   L.forEach((q, j) => q.forEach((list, v) => { if (!list.length) return; const [im] = W.many(posy(F[j][0], { seed: 2 + v, light: 1.0 }), list, { shadow: false });
     W.late.push(() => { const none = new THREE.Matrix4().makeScale(0, 0, 0), S = V.people(W); list.forEach(([x, y, z, , k], i) => { if (!V.before(S, x, z, 0.8, y + F[j][1] * LIFE * k * 1.15)) return; im.setMatrixAt(i, none); im.instanceMatrix.needsUpdate = true; }); }); }));
+  return at;
 }
 
 export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, moon = null } = {}) {
@@ -43,10 +50,11 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, moon 
   const H = (x, z) => { const q = L.loc(x, z), out = Math.max(0, q.d - 9), past = Math.max(0, (x - m0.x) * D[0] + (z - m0.z) * D[1] - (B1 - B0) * 3.6 - 12), n = wave(x, z, 0.06, seed), roll = 1.5 * (wave(x, z, 0.09, 2) - 0.45) * smooth((q.d - 5) / 12); let y = roll - 30 * smooth((out - 13) / 75) - 26 * smooth(past / 80) + 1.6 * n * smooth(out / 14);
     if (P) { const e = Math.hypot(x - P.x, z - P.z) / 22; y += 6.0 * Math.exp(-e * e) * smooth((q.d - 5) / 12); } return y; };
   const V = moon && lens(B0, B1);
-  const C = (moon ? [0x233f40, 0x1a3540, 0x345750, 0x0c1a22] : night ? [0x33573f, 0x264a40, 0x4a7450, 0x1f3a3c] : [0x6faa3c, 0x3f8a4c, 0xa6c24e, 0x4c8a50]).map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(C[2], smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(C[3], smooth((L.off(x, z) - (moon ? 14 : 40)) / (moon ? 34 : 60)));
+  const C = (moon ? [0x233f40, 0x1a3540, 0x345750, 0x0c1a22, 0x55706e] : night ? [0x33573f, 0x264a40, 0x4a7450, 0x1f3a3c] : [0x6faa3c, 0x3f8a4c, 0xa6c24e, 0x4c8a50]).map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4) * 0.8).lerp(C[2], smooth((wave(x, z, 0.09, 0.6) - 0.5) * 4)).lerp(C[3], smooth((L.off(x, z) - (moon ? 14 : 40)) / (moon ? 34 : 60))).lerp(C[4] || c, moon && L.off(x, z) < 14 ? 0.7 * smooth((3.4 - W.gap(x, z)) / 2.4) : 0);      // (by moonlight the trodden edge of the way is paler)
   sheet(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, step: 2, h: H, tone, mat: swardMat(), name: 'the hill' }); yield;
+  const near = V ? yield* nearest(W, V, H, rng(seed * 29), B0) : [], covered = (x, z) => near.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.95);
   way(W, B0, B1 + 1, { kind: 'earth', ...(moon ? { tint: 0x5c6874, line: 0xb8cce2, glow: 0.07, moon } : night ? { tint: 0x6f7c86, line: 0xc8d8ea, glow: 0.10 } : {}) });
-  grass(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, tone, h: H, kinds: ['turf', 'low', 'tall'], season: night ? 'autumn' : 'summer', ...(moon ? { flowers: { cosmos: 0.20, nokongiku: 0.24, kikyo: 0.05 } } : {}), keep: (x, z) => { const q = L.loc(x, z); if (W.gap(x, z) < 1.1 || q.d > 25 || q.b < B0 - 3 || q.b > B1 + 4) return 0; if (V && q.b > 20 && q.d > 3 && drift(x, z) > 0.86 && V.near(x, z)) return 3; return q.d < 3.4 + 2.4 * wave(x, z, 0.5, 3) ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); } }); yield;
+  grass(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, tone, h: H, kinds: ['turf', 'low', 'tall'], season: night ? 'autumn' : 'summer', ...(moon ? { flowers: { cosmos: 0.20, nokongiku: 0.24, kikyo: 0.05 } } : {}), keep: (x, z) => { const q = L.loc(x, z); if (W.gap(x, z) < 1.1 || q.d > 25 || q.b < B0 - 3 || q.b > B1 + 4 || covered(x, z)) return 0; if (V && V.bars(x, z, 0.9, H(x, z) + 0.9)) return 1.5; if (V && q.b > 20 && q.d > 3 && drift(x, z) > 0.86 && V.near(x, z)) return 3; return q.d < 3.4 + 2.4 * wave(x, z, 0.5, 3) ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); } }); yield;
   // woods far below, and ranges behind them
   { const F = [[], [], []]; for (let i = 0; i < 1500; i++) { const a = r() * TAU, d = S / 2 * (0.45 + 0.5 * r()), x = m0.x + Math.cos(a) * d, z = m0.z + Math.sin(a) * d; if (L.off(x, z) < 58 || (i & 1) && night || wave(x, z, 0.05, 5) < 0.42) continue; F[i % 3].push([x, H(x, z) - 0.6, z, r() * TAU, 0.8 + r() * 0.7]); } const h = night ? { hue: 0.44, sat: 0.24, light: 0.20 } : {}; [farTree(1, { ...h, tiny: true }), farTree(2, { ...h, tiny: true }), farFir(1, { ...h, tiny: true })].forEach((o, i) => W.many(o, F[i], { shadow: false })); }
   horizon(W, m0.x, m0.z, 4, B0 + 0.2, B1, { round: true, haze: night ? 1.25 : 1 }); yield;
@@ -54,6 +62,5 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, moon 
   // on every corner a handful of flowers comes up out of the grass
   const all = []; corners(B0, B1).forEach((q, i) => { const kinds = night ? ['nokongiku', 'cosmos', 'waremoko'] : ['himejoon', 'nadeshiko', 'cosmos'], up = []; for (let j = 0; j < 2; j++) { const p = q.ahead(3.0 + 0.6 * j, (j - 0.5) * 2.2), f = kinds[(i + j) % 3]; if (W.gap(p.x, p.z) < 1.5 || !W.clear(p.x, p.z, { hw: 0.8, H: 1.7, y: H(p.x, p.z) })) continue; const o = posy(f, { seed: 1 + (i + j) % 4, closed: 0.45, light: night ? 0.8 : 1.4 }); W.add(o, p.x, p.z, { y: H(p.x, p.z) - 0.04, ry: i }); up.push(o); all.push(o); }
     W.onTap(q.beat, () => { lit.go(q); for (const o of up) o.userData.react(); }); }); W.late.push(() => clearing(W, all));
-  if (V) yield* nearest(W, V, H, rng(seed * 29), B0);
   yield; return { H, L, P };
 }
