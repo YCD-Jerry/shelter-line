@@ -12,12 +12,12 @@
 import * as THREE from 'three';
 import { posAt, secAt, yAt, START, END } from '../engine/path.js';
 import { focusAt, heroPose, leadPose, poseAt } from '../engine/camera.js';
-import { LANE, BENDS, N, MORE } from './folkpaint.js';
+import { LANE, BENDS, N, MORE, clockAt } from './folkpaint.js';
 
 const { abs, sin, cos, min, max, floor, ceil, hypot, atan2, sqrt } = Math;
 const CELL = 0.2, SIDE = 3.2, STEP = 0.2, K = 2 * Math.round(SIDE / STEP) + 1, TILE = 8;      // (the looking is done on squares of 0.2 m; he may go so far to either side)
 const FOOT = 0.45, HEAD = 2.6, HAT = 3.25;                // what is between the first two is in the way; below it is ground, or a kerb he steps on; above it hang straps and leaves, and up to the last a grown-up has them in his face
-const BODY = 0.52, EASY = 0.95, PEER = 1.1, LINE = 2.6;              // half as wide as he is; how much room he likes, from things, from others; how far he stays from the line's way
+const WIDTH = 0.3, BODY = 0.52, EASY = 0.95, PEER = 1.1, LINE = 2.6;              // half as wide as he is; how much room he likes, from things, from others; how far he stays from the line's way
 const KERB = 0.13, ACROSS = 7, UPTO = 4.6;                  // so much lower is no longer the pavement; so far to the side one still sees it from the road; so far one who stands on the road steps to get up on it
 const SHORT = 6, TOLD = 3.5;                              // the shortest stretch one walks up and down, in his own metres; and one who was told to walk
 const SOFT = /^people|^person|flower|grass|verge|petal|glow|beam|haze|mist|smoke|dust/i;
@@ -33,7 +33,7 @@ export function bend(p, z, o) {
 class Ground {
   constructor(x0, z0, x1, z1, lo, hi) {
     this.x0 = x0; this.z0 = z0; this.nx = ceil((x1 - x0) / CELL) + 1; this.nz = ceil((z1 - z0) / CELL) + 1; this.lo = lo; this.hi = this.top = hi; const n = this.nx * this.nz;
-    this.floor = new Float32Array(n).fill(-1e9); this.hard = new Uint8Array(n); this.over = new Uint8Array(n); this.room = new Float32Array(n).fill(9);
+    this.floor = new Float32Array(n).fill(-1e9); this.hard = new Uint8Array(n); this.over = new Uint8Array(n); this.trod = new Uint8Array(n); this.room = new Float32Array(n).fill(9);
     this.tx = ceil(this.nx / TILE) + 1; this.tz = ceil(this.nz / TILE) + 1; this.near = new Uint8Array(this.tx * this.tz);
   }
   at(x, z) { const i = floor((x - this.x0) / CELL), j = floor((z - this.z0) / CELL); return i < 0 || j < 0 || i >= this.nx || j >= this.nz ? -1 : j * this.nx + i; }
@@ -75,7 +75,7 @@ class Ground {
   }
   // a head is wider than one square: what hangs there is as good as over the squares beside it
   spread() { const { nx, nz, over: o } = this, was = o.slice(); for (let k = nx; k < was.length - nx; k++) if (was[k]) for (const i of [k - 1, k + 1, k - nx, k + nx]) if (o[i] < was[k]) o[i] = was[k]; }
-  press(x, z) { const { nx, nz, room } = this; for (let i = 0; i < ROUND_IT.length; i += 3) { const a = x + ROUND_IT[i], b = z + ROUND_IT[i + 1]; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const k = b * nx + a; if (ROUND_IT[i + 2] < room[k]) room[k] = ROUND_IT[i + 2]; } }
+  press(x, z) { const { nx, nz, room } = this; for (let i = 0; i < ROUND_IT.length; i += 3) { const a = x + ROUND_IT[i], b = z + ROUND_IT[i + 1]; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const k = b * nx + a; const d = max(0, ROUND_IT[i + 2] - WIDTH); if (d < room[k]) room[k] = d; } }
   // the pavement (as high as `top`), and what lies a kerb lower: the road, a ditch, the bank of a lake
   paved(x, z) { const k = this.at(x, z); return k >= 0 && abs(this.floor[k] - this.top) < 0.07; }
   below(k) { const f = this.floor[k]; return f < this.top - KERB && f > this.top - 0.5; }
@@ -85,15 +85,17 @@ class Ground {
   parts(x, z, X, Z) { const n = ceil(hypot(X - x, Z - z) / 0.1); for (let i = 1; i <= n; i++) if (this.stop(x + (X - x) * (i - 1) / n, z + (Z - z) * (i - 1) / n, x + (X - x) * i / n, z + (Z - z) * i / n)) return true; return false; }
   // is a pavement to be seen to the left or right of here, across the direction (c, n)
   sees(x, z, c, n) { for (let d = 0; d <= ACROSS; d += 0.6) if (this.paved(x + c * d, z - n * d) || this.paved(x - c * d, z + n * d)) return true; return false; }
-  // somebody stands here (or between here and there two are talking)
+  // somebody walks here while one can see it: nobody is to stand there
+  tread(T) { const r = 3; for (let q = 0; q < T.length; q += 2) { const i = floor((T[q] - this.x0) / CELL), j = floor((T[q + 1] - this.z0) / CELL); for (let b = max(0, j - r); b <= min(this.nz - 1, j + r); b++) for (let a = max(0, i - r); a <= min(this.nx - 1, i + r); a++) if ((a - i) ** 2 + (b - j) ** 2 <= r * r + 1) this.trod[b * this.nx + a] = 1; } }
+  // somebody stands here (or between here and there two are talking): he is WIDTH wide to either side
   post(x, z) { const i = floor((x - this.x0) / CELL), j = floor((z - this.z0) / CELL); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) this.press(i + a, j + b); }
 }
 const ROUND_IT = []; for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const d = hypot(i, j) * CELL; if (d <= 1.01) ROUND_IT.push(i, j, d); }
 let V = new Float32Array(0);
 
 // ---------------------------------------------------------------- when and where
-// the second at which the line comes by a place (its way smoothed over three beats to either side)
-let WAY = null; export const comesBy = (x, z) => { WAY ||= Array.from({ length: ceil((END - START) * 2) + 1 }, (_, i) => { const b = START + i / 2, q = [0, 0, secAt(b)]; for (let k = -3; k <= 3; k++) { const p = posAt(b + k); q[0] += p.x / 7; q[1] += p.z / 7; } return q; }); let d = 1e9, t = 0; for (const q of WAY) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; t = q[2]; } } return t; };
+// the second at which the line comes by a place (its way smoothed over three beats to either side), by the clock the passers-by go by
+let WAY = null, CLOCK = secAt; export const comesBy = (x, z) => { WAY ||= Array.from({ length: ceil((END - START) * 2) + 1 }, (_, i) => { const b = START + i / 2, q = [0, 0, CLOCK(b)]; for (let k = -3; k <= 3; k++) { const p = posAt(b + k); q[0] += p.x / 7; q[1] += p.z / 7; } return q; }); let d = 1e9, t = 0; for (const q of WAY) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; t = q[2]; } } return t; };
 // while one can see him he goes the way he was turned, and is about where he was put: he turns round before or after. (p.off: metres of his own he is ahead of the others; p.seen: from when to when
 // the spot is in the picture. Where that is long before or after the line comes by, as with a camera that stands aside, he comes by it earlier or later, so that he does not turn round in sight)
 const middle = (p, x, z, L = long(p)) => { const m = comesBy(x, z) - 2 - p.off / p.go; if (!p.seen) return m; const [a, b] = p.seen, h = L / 2 / p.go; return b - a > 2 * h ? (a + b) / 2 : a < m - h ? a + h : b > m + h ? b - h : m; };
@@ -104,7 +106,7 @@ export const halted = ({ T, D }, t) => { const u = min(1, (t - T) / D); return u
 // Where the camera is while a place is there, twice a beat, on a wide screen and on an upright phone: [{ t: the second, d: until the next, eyes: [two of them] }, ...]
 function sights(W, place) {
   const P = W.places || [], from = max(START, (P[place]?.from ?? START) - 1.6), to = min(END, (P[place + 1]?.from ?? END) + 1.2), out = [];
-  for (let b = from; b <= to; b += 0.5) out.push({ t: secAt(b), d: secAt(b + 0.5) - secAt(b), eyes: [false, true].map((tall) => {
+  for (let b = from; b <= to; b += 0.5) out.push({ t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: [false, true].map((tall) => {
     const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
     return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; }) });
   return out;
@@ -126,7 +128,7 @@ const COST = new Float32Array(N * K), UP = new Float32Array(N * K), FROM = new I
 const soft3 = (a, n, times, ends = true) => { for (let q = 0; q < times; q++) { let l = a[0]; for (let i = ends ? 0 : 1; i < n - (ends ? 0 : 1); i++) { const c = a[i], r = a[min(n - 1, i + 1)]; a[i] = (l + 2 * c + r) / 4; l = c; } } };
 
 export function lanes(S, does) {
-  const { W } = S, by = new Map(); let n = 0;
+  const { W } = S, by = new Map(); let n = 0; CLOCK = (b) => clockAt(W, b); WAY = null;
   for (const C of S.crowds) for (const p of C.P) if ((p.mates || (p.holds ? [p.holds] : [])).some(q => q.gone !== p.gone)) does.part(p);           // (somebody took one of the two away)
   for (const C of S.crowds) { const o = C.all[0], e = (o.updateWorldMatrix(true, false), o.matrixWorld.elements); if (abs(e[0] - 1) + abs(e[5] - 1) + abs(e[10] - 1) > 1e-4) continue;      // (a crowd that is carried about, turned: left as it is)
     const k = o.userData.place ?? -1, fixed = W.solids.bodies.some(b => C.all.includes(b.o)); if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone && !p.rides) { by.get(k).push({ p, x: p.x + e[12], y: p.y + e[13], z: p.z + e[14], ox: e[12], oy: e[13], oz: e[14], fixed, shift: C.shift }); if (p.go > 0) n++; } }
@@ -148,6 +150,7 @@ function storey(W, place, L, st) {
 }
 
 function people(W, place, G, line, L, go, still, loose, who, st, shift, eyes) {
+  G.trod.fill(0);
   // whoever stands in something takes a step aside; whoever was put on the pavement's height and stands in the road comes down to it
   for (const w of loose) if (astray(G, w)) lift(G, line, L, w);
   for (const w of loose) { if (w.p.gone) continue; if (boxed(G, w)) { out(G, line, L, w); if (w.p.gone) continue; } if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); step(G, line, L, w); } const up = G.floor[G.at(w.x, w.z)] - w.y; if (abs(up) > 0.03 && abs(up) < 0.45) w.p.y += up; }
@@ -163,8 +166,8 @@ function people(W, place, G, line, L, go, still, loose, who, st, shift, eyes) {
     if (![0, 2.5, -2.5, 5, -5].some(off => well(off, LANE.L)) && !(best.bad > 2 && [0.15, -0.15, 0.3, -0.3, 0.45, -0.45].some(turn => well(0, LANE.L, turn)))) for (const [off, L] of stretches(G, line, w)) if (well(off, L)) break;
     if (best.bad > 2 && !(p.own && p.own.pose === 'walk')) {
       if (p.mates) { const all = [p, ...p.mates]; st.part(p); for (const q of all) if (!q.gone) go.push({ ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }); continue; }           // (no room for two: they come to it later, each by himself)
-      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (!p.gone && boxed(G, w)) out(G, line, L, w); if (p.gone) continue; if (G.room[G.at(w.x, w.z)] < 0.5) step(G, line, L, w); if (tall(p) && G.over[G.at(w.x, w.z)]) duck(G, line, L, w); if (p.gone) continue; done.push(w); G.post(w.x, w.z); continue; }
-    take(w, best, st); st.next++; w.x = best.x; w.z = best.z; for (const q of [p, ...(p.mates || [])]) { const e = q === p ? w : { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); done.push(e); } }
+      p.go = 0; st.stay(p); if (astray(G, w)) lift(G, line, L, w); if (!p.gone && boxed(G, w)) out(G, line, L, w); if (p.gone) continue; { const k = G.at(w.x, w.z); if ((G.room[k] < 0.5 || G.trod[k]) && !step(G, line, L, w) && G.trod[k]) { p.gone = true; continue; } } if (tall(p) && G.over[G.at(w.x, w.z)]) duck(G, line, L, w); if (p.gone) continue; done.push(w); G.post(w.x, w.z); continue; }
+    take(w, best, st); st.next++; w.bad = best.bad; w.x = best.x; w.z = best.z; for (const q of [p, ...(p.mates || [])]) { const e = q === p ? w : { ...w, p: q, x: q.x + w.ox, z: q.z + w.oz }; goes(e); if (e.T) G.tread(e.T); done.push(e); } }
   globalThis.__ways?.push({ W, G, go, still, place, line, shift });            // (for tools/ways.cjs, which draws the plan)
 }
 // this way is his, and that of those beside him
@@ -177,11 +180,16 @@ function watched(w, eyes) {
   const { p, x, y, z } = w, h = (LANE.L / 2 + LANE.R) * p.s * p.wide, c = h * cos(p.ry), n = h * sin(p.ry); w.when = eyes.filter(({ eyes: E }) => E.some(e => [-1, -0.5, 0, 0.5, 1].some(k => inIt(e, x + n * k, y + 1.5, z + c * k, 4))));
   const here = w.when.filter(({ eyes: E }) => E.some(e => inIt(e, x, y + 1.5, z, 2))); p.seen = here.length ? [here[0].t, here[here.length - 1].t] : undefined;
 }
-// Who is still seen as he turns round and comes back does so two steps beside the way that was looked over: how often he walks into something in the picture, or into somebody
+// Who is still seen as he turns round and comes back does so two steps beside the way that was looked over: how often he walks into something in the picture, or through somebody (0.34: he brushes past)
 function bumps(G, { p, ox, oz, y, when }, near) {
-  let n = 0; for (const q of [p, ...(p.mates || [])]) for (const { t: t0, d, eyes } of when) for (let i = 0; i < 3; i++) { const t = t0 + i * d / 3; where(q, t, at); const x = at.x + ox, z = at.z + oz, k = G.at(x, z); let bad = k >= 0 && (G.room[k] < 0.25 || (G.over[k] && tall(q)));
-    if (!bad && !i) for (const o of near) { const u = (t - o.t0) / TICK, j = floor(u) * 2; if (j >= 0 && j + 3 < o.T.length && hypot(o.T[j] + (o.T[j + 2] - o.T[j]) * (u - floor(u)) - x, o.T[j + 1] + (o.T[j + 3] - o.T[j + 1]) * (u - floor(u)) - z) < 0.55) { bad = true; break; } }
-    if (bad && eyes.some(e => inIt(e, x, y + at.y + 1.5, z, 0.8))) n++; } return n;
+  let n = 0; const m = when.length, X = new Float32Array(m), Z = new Float32Array(m), shown = (k, x, z, up) => when[k].eyes.some(e => inIt(e, x, y + up + 1.5, z, 0.8));
+  for (const q of [p, ...(p.mates || [])]) {
+    for (let k = 0; k < m; k++) for (let i = 0; i < 3; i++) { where(q, when[k].t + i * when[k].d / 3, at); const x = at.x + ox, z = at.z + oz, g = G.at(x, z); if (!i) { X[k] = x; Z[k] = z; } if (g >= 0 && (G.room[g] < 0.25 || (G.over[g] && tall(q))) && shown(k, x, z, at.y)) n++; }
+    // (how near two come to each other between two looks. Where the day flies past nobody sees it)
+    for (const o of near) for (let k = 0, on = false, a = 0, b = 0; k < m; k++) { const u = (when[k].t - o.t0) / TICK, i = floor(u) * 2; if (i < 0 || i + 3 >= o.T.length) { on = false; continue; } const f = u - floor(u), c = o.T[i] + (o.T[i + 2] - o.T[i]) * f - X[k], d = o.T[i + 1] + (o.T[i + 3] - o.T[i + 1]) * f - Z[k];
+      if (on && when[k - 1].d < 1) { const e = c - a, g = d - b, l = e * e + g * g, s = l ? min(1, max(0, -(a * e + b * g) / l)) : 0, h = hypot(a + e * s, b + g * s); if (h < 0.7 && shown(k, X[k], Z[k], 0)) n += h < 0.55 ? 1 : 0.34; } on = true; a = c; b = d; }
+  }
+  return n;
 }
 // where he is, four times a second, as long as he can be seen
 const TICK = 0.25; function goes(w) { const L = w.when; if (!L.length) return; const t0 = w.t0 = L[0].t - 0.5, n = ceil((L[L.length - 1].t + 1 - t0) / TICK) + 1, T = w.T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { where(w.p, t0 + i * TICK, at); T[i * 2] = at.x + w.ox; T[i * 2 + 1] = at.z + w.oz; } }
@@ -202,14 +210,14 @@ function lineOf(W, G) {
 // a step aside, to the nearest free spot: out of what he stands in, but not through anything else (he does not leave a train by its wall)
 function step(G, line, L, w) {
   const own = min(2, line(w.x, w.z)), at0 = G.at(w.x, w.z), f0 = G.floor[at0], blocked = (x, z, n) => { let out = !G.hard[at0]; for (let i = 1; i <= n; i++) { const h = G.stop(w.x + (x - w.x) * (i - 1) / n, w.z + (z - w.z) * (i - 1) / n, w.x + (x - w.x) * i / n, w.z + (z - w.z) * i / n); if (h && out) return true; if (!h) out = true; } return false; };
-  for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < 1.0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
+  for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || G.trod[k] || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < 1.0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
 }
 
 // what hangs so low that a grown-up has it in his face (a strap in a train, a paper lamp, the lowest branches of a cherry tree): he stands a little beside it. Where there is nothing but leaves for
 // three metres around he is not there: from above one would see somebody without a head
 const tall = (p) => p.tall > HEAD;
 function duck(G, line, L, w) {
-  const f = G.floor[G.at(w.x, w.z)], own = min(2, line(w.x, w.z)), leaves = G.over[G.at(w.x, w.z)] > 1; for (let r = 0.1; r <= (leaves ? 3 : 0.8); r += r < 0.8 ? 0.1 : 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.45 || abs(G.floor[k] - f) > 0.06 || line(x, z) < own || G.over[k] || G.parts(w.x, w.z, x, z) || L.some(q => q !== w && !q.p.gone && hypot(q.x - x, q.z - z) < 0.85)) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; return; }
+  const f = G.floor[G.at(w.x, w.z)], own = min(2, line(w.x, w.z)), leaves = G.over[G.at(w.x, w.z)] > 1; for (let r = 0.1; r <= (leaves ? 3 : 0.8); r += r < 0.8 ? 0.1 : 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.45 || G.trod[k] || abs(G.floor[k] - f) > 0.06 || line(x, z) < own || G.over[k] || G.parts(w.x, w.z, x, z) || L.some(q => q !== w && !q.p.gone && hypot(q.x - x, q.z - z) < 0.85)) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; return; }
   if (leaves) for (const q of [w, ...circle(L, w)]) if (q === w || q.p.holds || q.p.with) q.p.gone = true;
 }
 

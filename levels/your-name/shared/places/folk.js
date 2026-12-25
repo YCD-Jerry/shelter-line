@@ -52,19 +52,18 @@
 // bodies and clothes: folkbody.js, folkhair.js, folkwear.js, paint: folkpaint.js.)
 import * as THREE from 'three';
 import { once, rng, held } from 'models/core.js';
-import { secAt } from '../engine/path.js';
 import { MIRROR } from '../engine/mirror.js';
 import { LIFE } from './size.js';
 import { KIT } from './folkbody.js';
 import { WEAR, SPECK, figure, speck } from './folkwear.js';
 import { MOVES, laden, onBack } from './folkrig.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
-import { LANE, NOW, paint } from './folkpaint.js';
+import { LANE, NOW, SCREEN, TALL, clockAt, paint } from './folkpaint.js';
 import { lanes, where, phase, shortest } from './folklanes.js';
 import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry, alone } from './folkpairs.js';
 import { lookUp, films } from './folkup.js';
 
-const { PI, sin, cos, abs, max, min, floor, ceil, hypot } = Math, TAU = PI * 2, TALL = { F: 1.58, M: 1.73, K: 1.15 };
+const { PI, sin, cos, abs, max, min, floor, ceil, hypot } = Math, TAU = PI * 2;
 const C3 = new THREE.Color(), rgb = (c) => { C3.set(c); return [C3.r, C3.g, C3.b]; };
 const pick = (r, L) => L[floor(r() * L.length) % L.length];
 
@@ -161,7 +160,7 @@ function speckRow(p, R, D, i) {
 // from LINED on, then with half as much, then a few hundred triangles, below FAR the plain shape. A mesh can throw the shadow of
 // a plainer shape than it has, and of others than it shows. What it needs to know lies in userData as plain numbers, so that a clone() has it too:
 //   shade: [from, count] of the index, throws: of how many of the instances       one: { tall, line, lods: [[from, count], ...] }: somebody by himself, settled as he is drawn
-const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 36, KEEP = 1.16, DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
+const NEAR = 215, LINED = 120, MIDDLE = 62, FAR = 28, KEEP = 1.5, DOTS = { n: 1080, low: false }, NONE = { start: 0, count: 0 }, range = ([start, count]) => ({ start, count }); let was = null, many = 0;
 const high = (cam, o, tall) => { const e = o.matrixWorld.elements, c = cam.matrixWorld.elements, d = max(1, hypot(e[12] - c[12], e[13] + 1.5 - c[13], e[14] - c[14])); return DOTS.n * tall * hypot(e[4], e[5], e[6]) / (2 * d * Math.tan((cam.fov || 50) * PI / 360)); };
 class Folk extends THREE.InstancedMesh {
   onBeforeRender(r, s, cam, g) { const u = this.userData.one; if (!u) return; const q = high(cam, this, u.tall), over = (least, l) => q * (u.now <= l ? KEEP : 1) >= least; was = g.drawRange; u.now = over(NEAR, 0) && !DOTS.low ? 0 : over(LINED, 1) ? 1 : over(MIDDLE, 2) ? 2 : 3; g.drawRange = u.line && u.now > 1 ? NONE : range(u.lods[[0, 1, 1, 2][u.now]]); }
@@ -178,7 +177,7 @@ const ballOf = (P) => { const b = new THREE.Box3(); for (const p of P) { const w
 // ---------------------------------------------------------------- who is drawn how finely: settled for the whole level at once
 export const STAGES = new WeakMap(); const REACH = 34;                 // (shadows are drawn so far round the line)
 function stage(W) {
-  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0, there: 0, fog: 0 }), most: W.low ? [3, 10, 18, 50] : [8, 24, 44, 110], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
+  let S = STAGES.get(W.root); if (S) return S; DOTS.low = W.low; S = { W, crowds: [], st: held({ x: 1e9, y: 0, z: 0, fx: 0, fy: 0, fz: 0, fov: 0, t: 0, wet: 0, dots: 0, there: 0, fog: 0 }), most: W.low ? [3, 10, 18, 60] : [8, 24, 44, 150], f: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), size: new THREE.Vector2() }; STAGES.set(W.root, S); W.before((r, cam) => settle(S, r, cam)); return S;
 }
 // the first time, when the whole level stands: each is given a way that is free (folklanes.js)
 function start(S) {
@@ -187,7 +186,7 @@ function start(S) {
   const still = S.crowds.flatMap(C => C.P.filter(p => !p.gone && !p.go).map(p => [p.x + C.all[0].position.x, p.z + C.all[0].position.z, 0]));
   for (const C of S.crowds) if (C.up?.at) lookUp(C, ways, S.W, { still, STAY, STEP: { F: 'walk', M: 'walk', K: 'walk', old: 'old', robeF: 'yukata', robeM: 'yukataM' }, kind, rig: (who) => figure(who).R, plain: speck('M').R, move: (p, move) => moved({ ...p, move }), astride: (p) => astride(p, p.bears, 0, true) });
   // Where a place keeps the view of its camera free (W.lens: [{ from, to, out(x, z, beat) }], chapter 4's last street), nobody comes before it: neither he nor those with him are there
-  for (const { from, to, out } of S.W.lens || []) for (const C of S.crowds) { const o = C.all[0].position, sees = (p) => { if (!p.go) return out(p.x + o.x, p.z + o.z); for (let b = from; b <= to; b += 0.5) { where(p, secAt(b), at); if (out(at.x + o.x, at.z + o.z, b)) return true; } return false; };
+  for (const { from, to, out } of S.W.lens || []) for (const C of S.crowds) { const o = C.all[0].position, sees = (p) => { if (!p.go) return out(p.x + o.x, p.z + o.z); for (let b = from; b <= to; b += 0.5) { where(p, clockAt(S.W, b), at); if (out(at.x + o.x, at.z + o.z, b)) return true; } return false; };
     for (const p of C.P) if (!p.gone && !p.rides && sees(p)) for (const q of C.P) if (q === p || [q.rides, q.holds, q.with, q.talks, q.beside].includes(p) || [p.holds, p.with, p.talks, p.beside].includes(q) || (p.with && p.with === q.with)) q.gone = true; }
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet]) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
 }
@@ -210,7 +209,7 @@ function settle(S, renderer, cam) {
   if (!S.set) { S.set = true; start(S); } const { W, st, f, r, u } = S, t = NOW.value, c = cam.position, dots = renderer.getDrawingBufferSize(S.size).y, wet = MIRROR.mrK.value > 0.5 ? 1 : 0, haze = W.scene.fog ? W.scene.fog.far : 1e9; f.set(0, 0, -1).applyQuaternion(cam.quaternion);
   let there = 7; for (const C of S.crowds) there = (Math.imul(there, 31) + ((C.away = hidden(C.all[0])) ? 1 : 2)) | 0;
   if (hypot(c.x - st.x, c.y - st.y, c.z - st.z) < 0.7 && f.x * st.fx + f.y * st.fy + f.z * st.fz > 0.99978 && abs(cam.fov - st.fov) < 3 && t >= st.t && t < st.t + 0.4 && wet === st.wet && dots === st.dots && there === st.there && haze <= st.fog * 1.03) return;
-  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there, fog: haze }); DOTS.n = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  Object.assign(st, { x: c.x, y: c.y, z: c.z, fx: f.x, fy: f.y, fz: f.z, fov: cam.fov, t, wet, dots, there, fog: haze }); DOTS.n = SCREEN.value = dots; r.set(1, 0, 0).applyQuaternion(cam.quaternion); u.set(0, 1, 0).applyQuaternion(cam.quaternion);
   const th = Math.tan(cam.fov * PI / 360), tw = th * cam.aspect, sh = hypot(1, th), sw = hypot(1, tw), fog = haze * 1.03 + 4, head = W.seat || c;
   // how many metres beside the picture: below 0 it is in it
   const out = (x, y, z) => { const d = x * f.x + y * f.y + z * f.z; return max(-d, (abs(x * r.x + y * r.y + z * r.z) - d * tw) / sw, (abs(x * u.x + y * u.y + z * u.z) - d * th) / sh); };
@@ -267,10 +266,10 @@ export function person({ who = 'summerF', pose = 'stand', seed = 1, go = 0, hair
 // what somebody by himself does in the course of a scene: [[beat, way of moving], ...]. Before the first he goes on with what he was made with. One that is done once (`way` in
 // folkrig.js) leads over into the next by itself, and leaves him turned as he has turned; any other is just taken up. It follows from the beat alone, so it is right after a fall too
 export function acts(W, o, list) {
-  const { who, move } = o.userData.does, R = figure(who).R, first = R.move(move), M = [], L = list.map(([b, name]) => { const m = R.move(name); return { at: secAt(b), m, lasts: m.then ? m.secs : 0, then: m.then ? R.move(m.then) : m, round: m.round || 0 }; }); o.traverse(m => { if (m.userData.one) M.push(m); });
+  const { who, move } = o.userData.does, R = figure(who).R, first = R.move(move), M = [], L = list.map(([b, name]) => { const m = R.move(name); return { at: null, b, m, lasts: m.then ? m.secs : 0, then: m.then ? R.move(m.then) : m, round: m.round || 0 }; }); o.traverse(m => { if (m.userData.one) M.push(m); });
   const h = max(0.05, M[0].geometry.attributes.iH.array[3]), still = new THREE.Matrix4().fromArray(M[0].instanceMatrix.array), T = new THREE.Matrix4(); for (const m of M) m.geometry.attributes.iH.array[3] = h;
   W.before(() => {
-    const t = NOW.value; let i = 0, ry = 0, m = first, q; while (i < L.length && t >= L[i].at) ry += L[i++].round; const c = L[i - 1], z = L[i];
+    for (const l of L) l.at ??= clockAt(W, l.b); const t = NOW.value; let i = 0, ry = 0, m = first, q; while (i < L.length && t >= L[i].at) ry += L[i++].round; const c = L[i - 1], z = L[i];
     if (c && t < c.at + c.lasts) { ry -= c.round; m = c.m; q = (t - c.at) / c.lasts * (m.n - 1) / m.n; }
     // (in step: he is at the beginning of it when he comes into it, and again when he leaves it)
     else { if (c) m = c.then; const a = c ? c.at + c.lasts : 0; q = !z ? (t - a) / m.secs : !c ? (t - z.at) / m.secs : (t - a) / (z.at - a) * Math.round((z.at - a) / m.secs); }
