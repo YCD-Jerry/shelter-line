@@ -257,7 +257,7 @@ const astray = (G, w) => !w.p.gone && G.below(G.at(w.x, w.z)) && (w.y > G.top - 
 const circle = (L, { p }) => L.filter(({ p: q }) => q !== p && !q.gone && !(q.go > 0) && (q.talks === p || p.talks === q || q.holds === p || q.beside === p || p.beside === q || (q.with && q.with === p) || (p.with && p.with === q)));
 function lift(G, line, L, w) {
   const all = [w, ...circle(L, w)], fits = (x, z, q) => { const k = G.at(x, z); return k >= 0 && G.paved(x, z) && G.room[k] >= 0.6 && line(x, z) >= 2 && !L.some(o => !all.includes(o) && !o.p.gone && hypot(o.x - x, o.z - z) < max(1.0, touch(o.p, q.p))); };
-  for (let r = 0.4; r <= UPTO; r += 0.4) for (let a = 0; a < 16; a++) { const dx = r * cos(a * 0.3927), dz = r * sin(a * 0.3927); if (!all.every(q => fits(q.x + dx, q.z + dz))) continue; for (const q of all) { q.p.x += dx; q.p.z += dz; q.x += dx; q.z += dz; q.p.y += G.top - q.y; q.y = G.top; q.aside = true; } return; }
+  for (let r = 0.4; r <= UPTO; r += 0.4) for (let a = 0; a < 16; a++) { const dx = r * cos(a * 0.3927), dz = r * sin(a * 0.3927); if (!all.every(q => fits(q.x + dx, q.z + dz, q))) continue; for (const q of all) { q.p.x += dx; q.p.z += dz; q.x += dx; q.z += dz; q.p.y += G.top - q.y; q.y = G.top; q.aside = true; } return; }
   for (const q of all) q.p.gone = true;
 }
 
