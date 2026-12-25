@@ -129,6 +129,16 @@ node levels/your-name/tools/blink.cjs --ch ch4 [--from 157 --to 168] [--portrait
 
 让时钟按每秒 60 张走，什么都不画，只问每个网格“现在画不画、在不在画面里”。不到 3 张就变回去的，列出名字、拍数和次数；十拍约 40 秒。改了谁什么时候出现、消失，就跑一遍。同一个东西换一档粗细，会列出一两次，不要紧；几十次以上才是真的在闪。
 
+### 整个画面白一下：`tools/flash.cjs`
+
+某一张画面忽然比前后都亮（或暗）一大片。停着拍看不出来，`blink.cjs` 也查不到，因为东西都在，跳的是光。
+
+```
+node levels/your-name/tools/flash.cjs --ch ch4 [--from -19 --to -17] [--portrait] [--out 文件夹]
+```
+
+不给 `--from`、`--to` 就查这一章每一次换景（每次约一分钟）。最常见的原因：换景前沿带着一道光，正对着它的一整面墙、一整列车会在同一张画面里全亮。在那个地方的那一行写 `frontColour: 0, seam: 0` 就没有了（例子：第 4 章的 `packed`）。
+
 ### 轻重：`tools/weight.cjs`
 
 ```
@@ -181,6 +191,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `footbridge.js` `footbridge` | `time: 'dusk' \| 'snow'`，`avenue`（铁轨在这一段的几成处，0.5），`path: false`（没有点击的安静段，不画黄色的路），`south`（桥南头的远景，黄昏默认有，雪天默认不搭） | 信浓町站前的天桥，照真的搭：路就是桥面，桥栏外四条铁轨和首都高速并排伸向远处，尽头是带钟的尖塔和西新宿，左边是外苑的老树。落日或者下雪。配 `light.bridgeDusk` 或 `light.bridgeSnow`，机位 `shot('bridge')`。顺着桥面往南看（`aoyama.js`）：桥头的楼梯和电梯，外苑东通り两边的树，真的青山双塔和六本木，路的尽头是亮着灯的东京塔。人放在桥的远侧（`right(u) - 1.5`），近侧会挡线。还回 `{ at, len, left, right, RY }` |
 | `exits.js` `exit` | `place: 'sendagaya' \| 'south'`，`hall`（闸机在前方几米），`wet`（0.7），`spring` | 雨刚停的两个车站口，照真实照片搭，四周是实测的真楼。`southexit.js` 新宿南口：一长排浅色站房、绿字站名、宽大的闸机厅、白色天桥，铺地像镜子。`sendagaya.js` 千驮谷：高架公路从头顶扫过，影子里亮着灯的小站房、方钟、黄带电车。每点一下开一扇闸门，脚下溅起水。配 `light.exit`。还回 `{ at, len, RY, X, face }`。**南口的夜里**：`place: 'south', time: 'night', hall: 60`，光用 `southexit.js` 里的 `SOUTHLIGHT`：绿色站名、海报、检票大厅都亮着，马路对面是照实物搭的巴士总站，路尽头是新宿公园塔，车靠左走。样子：第 2 章 402 到 410 拍 |
 | `keyakizaka.js` `keyakizaka` | `seed` | **六本木榉树坂的夜里**：雨后的坡道，两排被路灯照亮的榉树、街旗、店面，尽头是橙金色的东京塔，天桥上站着看塔的人，灯光都倒映在路上。天桥往后是实测的真楼。配同一个文件里的 `KEYAKILIGHT`，那一行写 `{ early: 1, soil: true }`。样子：第 2 章 383 到 392 拍。还回 `{ at, put, len, RY, KERB, BRIDGE }` |
+| `moatdeck.js` `moatdeck` | `seed`，`people` | **外濠，夏末的傍晚**（饭田桥到市谷之间，照真的搭，店是编的）：水边的木栈道，白栏杆上一盏盏圆灯，灯串底下坐着吃饭的人，尽头是立在水里、亮着灯的老船屋咖啡馆；对岸树脚下黄色和橙色的电车开过，全都倒映在水里。**每点一下，栏杆上往前亮一盏灯。** 配同一个文件里的 `MOATLIGHT`，那一行写 `{ early: 1, soil: true, gone: 0.6 }`；机位要稍微偏左，看着水（第 2 章 `level.js` 的 `MOAT`）。样子：第 2 章 368 到 375 拍。还回 `{ at, put, RY, EDGE }` |
 | `avenue.js` `avenue` | `seed`，`people` | **西新宿的中央通り**，照真的搭（冬末，雪后第二天）：右边一整面玻璃大厅照出街景、行人和天，尽头过一座桥是都厅。配 `AVENUELIGHT`（同一个文件），机位先 `shot('front')` 再 `shot('low')`。`glass.show(东西)` 让它也照进玻璃，`glass.only(东西)` 只在玻璃里看得见。还回 `{ at, put, len, left, right, WALL, KERB, glass, trees }` |
 | `moat.js` `moat` | `right`，`ground`，`lit`，`air` | 四谷的坡顶，从护城河沟里的站台抬头看：棕砖的椭圆教堂、旁边的尖钟塔、白色的大学楼，后面是实测的麹町。接在 `station.js` 后面：`yield* moat(W, lay(B0, B1), { right: 70 })` |
 | `pocketpark.js` `pocketPark` | `x z ry`（靠景的那一边的中点，往哪边进去），`w d`，`name`，`hedge`，`trees` | **街角小公园**：东京每个街区坡边都有的那种。踩实的沙地、秋千（一个座位还在晃）、滑梯、弹簧木马、沙坑、饮水台、立钟、朝着景的长椅、沿栏杆一道修过的树篱。离线五米以上，光跟着那一章走 |
@@ -189,17 +200,18 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `realcity.js` `real`、`real/*.js` | `real(W, 一块, F, { but, keep, paint, high, k, y, lit, on, air })` | **真的街区**：政府实测的每栋楼，位置、高低、外墙颜色都是真的。已经切好六块：西新宿 `west`、中央通り `chuo`、新宿南口 `south`、千驮谷 `sendagaya`、四谷 `yotsuya`、青山到六本木 `aoyama`。要新的一块，用 `tools/plateau.mjs` 切，见 `real/README.md` |
 | `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱）。`rooftop(…, { flats: { gate: [左, 右] }, wash: -1, wet: 0, lit: 0, hut: 0 })` 是公寓楼的屋顶：透空的栏杆，线从开口出去，晾着的床单和被子、花箱、躺椅，楼梯间在镜头后面投下影子。**从屋顶看城市要分三层**：近处屋顶有一片阴影，中间最亮，远处越远越淡：`metropolis` 的 `air` 写 2（大于 1 就是雾色从多近开始，2 就是近一倍），太阳低低地从侧后方来（y 大约是水平距离的六成），主角的塔两边各空出一栋楼的宽度，天上只留一大朵云。样子看第 1 章 131 拍 |
 | `crossroads.js` | | **宽马路和路口用这个铺**：`track` 顺着路中线的一条路（问哪里、朝哪边），`plate` `kerbs` 一块块人行道和路缘石，`Marks` 斑马线、停止线、车道线，`Pools` 一次把几十盏路灯照在地上的光画好（不跟着点击变）。地块从 `real/*-ground.js` 来。样子看 `signals.js`、`omekaido.js` |
-| 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
-| `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
+| 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流（`trains` 的 `tracks` 写每条轨道离中线几米、`rail` 写轨面多高，就能放到别的铁路上）；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
+| `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。玻璃楼和广告楼之间是**中心街**（`centergai.js`，照真的搭）：白管子弯成的门、写着街名的灯柱、一整条砖路、敞着门的店，最后是岔路口那栋切角的石头楼；路过了路口就直接走进去。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
 | `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。影子的边是直的、干净的（12-25 改），地图粗一点（每米两点）也不会有锯齿。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭 |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
+| `shopfronts.js` `openShop` | `sort`（`CAPSULES` 扭蛋 `SHOES` 鞋 `VINTAGE` 旧衣 `CHEMIST` 药妆 `BURGERS` 汉堡 `CLAWS` 娃娃机 `FRUIT` 水果 `FACES` 大头贴），`from`，`cloth`，`out` | **敞着门的店**：没有玻璃，里面三面货架、一排灯，货摆到街上来（扭蛋机、衣架、水果箱、写着价钱的花车）。画在房子自己的 `Skin` 里，不多花一次绘制。同一个文件里还有招幌旗 `nobori`、立牌 `standing`、雨篷 `awning`。材质要写 `skinMat(sm, { own: STREET })`。样子：第 4 章 62 到 71 拍 |
 | `landmarks.js` `docomo` `tocho` `tokyoTower` `moriTower` `mitsui` `sompo` `cocoon` `parkTower` | `lit`（0 白天 … 1 夜里，亮多少窗），`air`（远处的空气盖多少，0.8） | 东京一眼认得出的八栋楼，照实物的样子和高度做：代代木带钟的尖塔、都厅双塔、东京塔（`gold: true` 是夜里从塔里透出来的橙金色灯光）、新宿公园塔（三座尖顶是玻璃的，夜里从里面亮）、六本木森大厦、带大斜撑的黑楼、下摆张开的楼（白壳夹深色楼体，常被说像 PS5）、蚕茧大厦（先放进了新宿，Jerry 还没看过；文件里 `COCOON = false` 就从所有街景里拿掉，别处要放也先看这个开关）。单位是米，原点在地面中心，正面朝 +z，每栋一个网格、不到 7000 个三角形，自己缩放。不带影子。看：陈列室 `?show=landmarks`；单看一栋、和照片比：`?show=building&one=cocoon&turn=0.5` |
 | `streetside.js` | | **新做一条东京的街从这里开始**：地面（柏油、两种铺地、旧标线，干的接楼影，湿的有倒影）、一排排楼 `row`、停着的车 `parked`、行道树 `zelkovas`、天黑后橱窗会亮的自动售货机 `machines`、这个地方的太阳 `sunOf`、镜头离得多近 `eyeAt`（树冠至少留 18 米）。用法写在文件头，样子看 `shinjuku.js`。湿地面用 `damp.js` 的 `damp(材质, { value })`：倒影拉成长条，不碎 |
 | `streetkit.js` | | 日本街上的东西：`signal`（`to: [直行, 左, 右]` 是蓝牌上的路名）、`lamp`、`guard`、`car`、`lorry`、`vending`、`boxes` |
 | `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `name`（默认四谷），`shut`（从第几拍起每点一下关一扇门），`goes`（第几拍开走），`seed` | 早高峰的四谷站：站台在旧护城河的沟里，两边石墙、草坡、树，红条的地铁从桥上过。右边停着橙条电车，每点一下开一扇门、挤出两个人，然后一扇一扇关上、开走。站台顺着整段折线放，路再折也在站台里。配 `keys: [[B0, ...PLATFORM]]`（同一个文件），机位 `shot('side', { sky: 0.38, line: 0.76, tall: 0 })`。`lay(B0, B1)` 给出站台的坐标 |
-| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`bright`（路自己发的光：车厢的阴影里 0.4 左右，黄色才是黄的），`shafts`（早晨从窗里斜进来的光束，0.1；太阳要低，17 到 20 度），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
+| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`prints`（广告自己有多亮：1 是平常，太阳很强的车厢里 0.3，不然满墙广告比路还抢眼），`bright`（路自己发的光：车厢的阴影里 0.4 左右，黄色才是黄的），`shafts`（早晨从窗里斜进来的光束，0.1；太阳要低，17 到 20 度），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
 | `models/railcar.js` | `flank()` 近看的一侧，`stopped(n)` 停着的一列、每扇门单独开（`{ entry: true }` 只要一张脸，给镜头从门里走进去用），`aboard()` 窗里坐着站着的人（画的），`rowCar(0 \| 1 \| 2)` 加 `rowMat()` 远处的整节车（250 到 500 面，中间、带受电弓、车头） | 银色通勤电车的外形，真实米数，放大 1.8 倍用 |
 | `models/ceiling.js`、`models/onplatform.js` | `ceilingGeo overGeo lowGeo foldsGeo endGeo`；`new Stand(种子)`，往上放 `post vending bins notices hang clock name bench mark`，`eave(n)` 头顶的站台棚 | 车厢天花板那一套（灯、风口、扶手、吊着的广告、门上的显示屏、车头的长窗）；站台上的东西（售货机、告示板、挂牌、紧急按钮、长椅）。店和牌子都是编的，没有铁路公司的标志 |
 | `models/shop.js` | `new Goods(种子)`，往上放 `shop(b)` `stall(b)`，最后 `b.mesh(L, 名字)`；`KEEPER` 是店员站的地方 | 大厅里的小售货亭（饮料柜、报纸、杂志、饭团）和旁边的花摊，单位是真实的米，摆的时候放大 1.8 倍。店名、报刊、饮料都是编的，印的东西在 `places/tex/src/kiosk.cjs` 里画。摆法照 `ch4/level/concourse.js` |
@@ -394,7 +406,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 ```
 
 - **大小不用管：** 所有人都是自己身高的 1.8 倍（`size.js` 的 `LIFE`，和主角同一个数），上下差 5%。名单第五项不再起作用。人旁边的东西也按这个数：车、自动售货机、站牌、护栏、桌椅都照真的尺寸做，再乘 `LIFE`，不然人就显得矮（“路人显得像小学生一样高”）。`?show=size` 把它们和人并排放着看。
-- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细，越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。换粗细的那一下，旧的一点点淡出、新的一点点淡入（0.35 秒），看不出来；同一个人很少再换回去（一段里至多四五个）。
+- **精细度不用管：** 全关一起算，画面里最高的几个人画得最细（走出画面的马上让出名额；屏幕的点越密，要占更多的点才算大），越小越省，手指甲那么高的人一百多个三角形。涩谷路口四百多人同屏，25 万到 39 万个三角形（含影子）。`fine`、`tiny` 不用写了；只有 `fine: 0` 还有用：全都画简单的、没有影子（玻璃里的倒影）。换粗细的那一下，旧的一点点淡出、新的一点点淡入（0.35 秒），看不出来；同一个人很少再换回去（一段里至多四五个）。
 - **走的人自己走：** 顺着你给的朝向走，步速是真人的，线经过的时候正好在你放的地方附近，看得见时不掉头。不要再逐帧挪他们，脚会打滑（整列电车带着人一起动没关系）。离线太近的地方，他就在空着的那一段里来回走；连几步路都没有的，自动改成站着。
 - **走的人自己绕开东西：** 建世界时给每个人算好这十米怎么走，桌椅、柱子、墙、别的行人都绕过去，台阶和坡跟着上下；实在没有路就站着。不用再替他们躲。花桶车、摊位、柱子也算，凡是名字带 `flower`、`grass`、`glow` 的才当作可以踩过去。站的地方正好在东西里面、旁边又没有空位的人，就不出现。想知道哪一处有多少人走得动：`node tools/ways.cjs 网址 --out 前缀`，会数出来并画一张俯视图；画面里有没有人卡在东西里：`node tools/stuck.cjs --ch ch4 --from 48 --to 72 --url 网址 --out 前缀`（一群人、单独放的人、跑步的主角都查；有人在跑就加 `--step 0.25`）；有没有人挡住下一个拐角：`node tools/hidden.cjs --ch ch4 --from 48 --to 72 --url 网址`，再加 `--portrait` 查一遍竖屏。
 - **不挡路，不挡人：** 世界建好以后，谁会在点之前的 1.3 秒里把那个拐角挡住 0.3 秒以上，谁就不出现；主角要跑过的地方也不会站着人，只要主角身上写了 `userData.where(拍) => { x, z }`（不在时给 `null`）。镜头改了也不用再管。坐在会开的车里的那群人写 `aboard: true`，这条就不管他们。
@@ -427,6 +439,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
   指定一个人写在第六项：`umbrella: 'red'`（颜色名在 `folkpaint.js` 的 `HUES`）或 `umbrella: false`；两个人同撑一把：`{ who: 'coatM', pose: 'walk', how: 'share', umbrella: 'red', with: { who: 'coatF' } }`。返回的那一份要交给 `inTheWet(W, [...])`，湿地面里才有他们的倒影。
 - **别站进别人身体里：** 自己挑地方摆人的时候，`whoIsThere(W)` 给出已经有人的位置 `[[x, z], ...]`（祭典的路上 `town()` 已经放了一批）。
 - **手机屏幕自己会亮：** 白天是一块浅色，天一黑就亮起来；举过头顶拍的时候，屏幕上是夜空。
+- **风不用管：** 头发、裙摆、宽袖子和围巾跟着这一处的风动，和树、草、花瓣是同一阵（`look.js` 每种光里的 `wind`：白天 1，室内和静的夜里 0，只剩一点点动静）。风只把衣服从身上掀开，不往身体里压。
 - **单独站着的人**（`pose`，不写就自己选）：`stand` · `easy` 重心放在一条腿上 · `front`、`hands` 一只手搭着另一只，放在身前 · `back` 手背在身后 · `folded` 抱着手臂 · `akimbo` 叉腰 · `inPockets` 两手插兜 · `listen` 听人说话 · `heed` 听人说话，一只手插兜 · `laugh` 笑，手挡在嘴前 · `bent` 腰有点弯的老人 · `glance` 听见有人来，从左肩回头看（`acts(W, 她, [[拍, 'toGlance']])` 从 `hands` 转过去）。
 - **车里：** `sit`（多半看手机，有人手放腿上）、`rest` 手放腿上看着前面、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
 - **教室里：** 学生 `{ who: 'summerSchoolF' | 'summerSchoolM', pose: 'write' }` 低头写字，`chin` 左手托腮看左边（`chinR` 看右边），`attend` 直着听课。那一点是脚，朝 +z；椅面中心在脚后 0.25 米，桌子中心在脚前 0.28 米、桌面高 0.70 米，本子中心在脚前 0.25 米。老师 `person({ who: 'teacher', pose: 'board' })` 右手写黑板、左手拿书，黑板面在她脚前 0.50 米；`acts(W, 老师, [[12, 'toClass'], [20, 'toBoard']])` 让她在第 12 拍迈步转过来讲课，第 20 拍转回去，摔倒、拖进度条以后也对。都是真人的米，再乘 1.8；照抄 `bench/level/people.js`。
@@ -437,7 +450,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **边跑边传球：** `goes(W, person({ who: 'gymF', pose: passing('L', 0) }), (拍) => [x, z, 朝向, 跑了多远, 动作名], 所有会用到的动作名)`，返回 `(拍) => [x, y, z]`，就是球在他手里的位置。动作是 `passing('L', 0..6)`（`folkrig.js`；L 是同伴在左边，0 等球，3 拿着，6 刚传出去），用 `grasped(-1..1)` 挑最近的一个；脚步按跑了多远来，不会打滑。球的半径是 `BALL × LIFE`。例子：`ch2/level/gym.js`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
-- **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
+- **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，还有远处简单的那几档里戳出来的胳膊和腿（`bare`），`--than` 和改之前的比，`--wind` 放在大风里量；`look --wind 1.6,90 --strip 0.3` 看同一个人在风里的一串动作；`near` 把一章里离镜头最近的人剪出来看。
 - 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkroad.js` 顺着线的路走的人 · `folkpairs.js` 谁和谁结伴 · `folkup.js` 一起抬头 · `folkrain.js` 伞 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）

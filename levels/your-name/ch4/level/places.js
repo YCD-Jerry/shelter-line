@@ -9,14 +9,14 @@ import { flat } from './flat.js';
 import { packed, ENTRY } from './packed.js';
 import { offices, AVENUELIGHT } from './offices.js';
 import { blossom } from './blossom.js';
-import { concourse, MORNING } from './concourse.js';
+import { concourse, MORNING, SUNWARD } from './concourse.js';
 import { trains } from 'places/cars.js';
 import { cutting, APRIL } from 'places/cutting.js';
 import { READING } from './library.js';
 import { album } from './album.js';
 import { TWO } from './two.js';
 import { lightTrees, lens } from './sky.js';
-import { carriage, RIDE, CROWD } from './carriage.js';
+import { carriage, aboard, RIDE, ARRIVE, CROWD } from './carriage.js';
 import { slope } from './slope.js';
 import { tie } from './tie.js';
 import { way } from 'places/way.js';
@@ -45,17 +45,17 @@ const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city',
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
   { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, { ...yield* flat(W, START, ENTRY.open), gone: ENTRY.stop }); } },      // (he is there until the train has come in before him)
-  { id: 'packed', from: ENTRY.open, early: 0.24, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },
+  { id: 'packed', from: ENTRY.open, early: 0.24, seam: 0, frontColour: 0, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },      // (no light at this front: it goes through the whole side of the train at one stroke, and that was a white flash)
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [0.7, ...SNOWNIGHT]], *build(W) { TWO.bridge(W, yield* shintoshin(W, -1, 28), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...BLUEHOUR], [29, ...SUNRISE], [29.3, ...SUNRISE], [31.5, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
-  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
-  { id: 'papers', from: 72, early: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
+  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); way(W, 72, 75, { kind: 'city', y: 0.03 }); } },      // (the way goes on past the end: the books come from the far end of the street, and until they are here one still sees the next corners)
+  { id: 'papers', from: 72, early: true, inward: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, inward: true, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
-  { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [147, ...MORNING]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
-  { id: 'trains', from: 148, early: true, keys: [[148, ...APRIL], [157, ...APRIL], [160, ...RIDE], [170, ...RIDE], [175, ...light.spring]], *build(W) {
+  { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [141, ...MORNING], [143, ...SUNWARD], [147, ...SUNWARD]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
+  { id: 'trains', from: 148, early: true, keys: [[148, ...aboard(APRIL)], [157, ...aboard(APRIL)], [160, ...RIDE], [167.2, ...RIDE], [168.2, ...ARRIVE], [175, ...ARRIVE]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
     const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, part: 166.2, aside: 167.5, swap: 164, next: 0, next2: 1, stop: '千駄ヶ谷', dazzle: 0.02, bright: 0.4, outside: { place: cutting } }), { look: [159.5, 167.5], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
