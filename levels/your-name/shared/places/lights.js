@@ -14,6 +14,9 @@ const MORNING = { con: 1.3, sun: { colour: 0xfff0cc, k: 4.7, x: 30, z: 20, y: 25
 const FLIGHT = { ...MORNING, sun: { ...MORNING.sun, x: 34, z: 6, y: 20 }, exposure: 1.12, sat: 1.2, fog: [160, 900], film: { ...MORNING.film, zen: 0x1c5fc0, mid: 0x4f9ae4, hor: 0xb9dcf6, sunE: 0.3, flare: 0.7, cum: 1.0 } };
 const RAIN = { con: 1.32, sun: { colour: 0xfff0d2, k: 6.4, x: -6, z: 34, y: 40 }, sky: 0xb8cdea, ground: 0x8a909c, hemi: 0.58, air: 0xe4f0fb, top: 0x5c9ae0, exposure: 1.16, bloom: 0.4, aces: 0.35, sat: 1.16, fog: [130, 760], film: { zen: 0x2c66b4, mid: 0x5c9cd6, hor: 0xcfe8f4, lit: 0xffffff, litK: 1.12, sh: 0x7c9ecc, sunC: 0xfff2d0, sunE: 0.36, cum: 0.7, high: 0.55, flare: 0.6 } };
 const EVENING = { con: 1.2, sun: { colour: 0xffa070, k: 2.2, line: 3.2, x: 26, z: 20, y: 12 }, sky: 0x8296c0, ground: 0x5e5a66, hemi: 0.75, air: 0x8c8ca4, top: 0x3a4aa0, exposure: 1.12, bloom: 0.6, aces: 0.35, sat: 1.14, fog: [120, 620], film: { zen: 0x132c54, mid: 0x48688e, hor: 0xffb27c, lit: 0xffa884, litK: 1.2, sh: 0x3c4e70, sunC: 0xff8a50, squeeze: 1.5, sunE: 0.06, cum: 0.6, high: 0.45, star: 0.35, disc: 0, flare: 0, deck: 0.15 } };
+// evening down in the valley, where the hills hide the low sky: the sun stands in the notch of a tall cloud over the pass, the hems of the cloud burn, and the street lies in its light. For a camera
+// that looks along 30 to 50 degrees and has the horizon at half its height or lower (the sun is 21 degrees up)
+const VALLEY = { ...EVENING, exposure: 1.10, sun: { colour: 0xffa060, k: 3.6, line: 3.2, x: 28.1, z: 27.7, y: 14.4 }, sky: 0x8496cc, ground: 0x64566a, hemi: 0.88, air: 0x9a86a0, fog: [170, 800], film: { ...EVENING.film, zen: 0x1a4088, mid: 0x7f7cb4, hor: 0xff9e60, lit: 0xffb888, litK: 1.1, sh: 0x4e4a80, sunC: 0xffc88c, sunE: 0.362, squeeze: 0.72, cum: 0.64, heapAt: 0.12, high: 0.7, star: 0.12, disc: 1, behind: 1, deck: 0 } };
 // the city when the sun has just gone behind the towers: a violet sky with burning edges on the cloud, windows already lit
 const CITYDUSK = { ...EVENING, con: 1.18, sat: 1.0, sun: { colour: 0xffa478, k: 2.4, line: 3.2, x: 26, z: 22, y: 11 }, sky: 0x8694bc, ground: 0x605c6c, hemi: 0.78, air: 0xa8908e, top: 0x4c5a90, exposure: 1.1, bloom: 0.62, fog: [140, 700], film: { ...EVENING.film, zen: 0x22406e, mid: 0x6a86a2, hor: 0xffb878, lit: 0xffa676, litK: 1.15, sh: 0x46587a, squeeze: 1.7, cum: 0.5, high: 0.4, star: 0.1, deck: 0.2 } };
 // the city before the sun is up: a steel blue street, a rose edge under the cloud
@@ -64,6 +67,7 @@ export const light = {
   festival: [NIGHT, { ...DARK, moon: 1 }], hush: [HUSH, { ...DARK, moon: 1 }],                                               // the night of the comet, and the minute after
   rain: [RAIN, { ...DAY, cloud: 0.5, pool: 0.55, shade: [0.76, 0.84, 1.08] }],            // Tokyo, just after rain
   evening: [EVENING, { ...DARK, shade: [0.80, 0.87, 1.10], rim: [1, 0.72, 0.5], rimK: 0.8, pool: 0.2 }],             // Tokyo, the lamps come on
+  valley: [VALLEY, { ...DARK, shade: [0.80, 0.87, 1.10], rim: [1, 0.72, 0.5], rimK: 0.8, pool: 0.2 }],               // Itomori, the same hour
   winter: [WINTER, { ...DAY, cloud: 0.2, pool: 0.3, rim: [1, 0.93, 0.84], leak: 0.08 }], cityNight: [CITYNIGHT, { ...DARK, pool: 0.35, moon: 0.7 }],
   spring: [SPRING, { ...DAY, cloud: 0.4, pool: 0.35, leak: 0.1 }], home: [HOME, { ...DAY, shade: [0.92, 0.91, 1.03], cloud: 0.1, leak: 0.05 }],
 };
