@@ -56,15 +56,17 @@ void skHeaps(vec3 d, float cum, vec3 coL, inout vec3 c) {
   skHeap(f, el, 0.00016, vec2(0.00000, 0.61459), vec2(0.59341, -0.01745), 1.04 - cum, vec2(0.58, 0.10), coL, c);
 }
 // the broken layer over us. cover: 0 none of it, 1 all; it fills field by field, the middle of the picture last, each field with its thick
-// parts first (o: the same picture, coarse: whose turn it is has no grain there). open: 1 where a comet shines through
-void skOver(vec3 d, float cover, vec3 coL, float open, inout vec3 c) {
+// parts first (o: the same picture, coarse: whose turn it is has no grain there). open: 1 where a comet shines through; tail: the light of its tail
+void skOver(vec3 d, float cover, vec3 coL, float open, vec3 tail, inout vec3 c) {
   float el = asin(clamp(d.y, -1.0, 1.0)); if (el < 0.0524 || el > 1.0990) return; vec2 f = d.xz / length(d.xz), q = vec2(atan(f.y, f.x) * 0.4774648 + skOo + (skT - 100.0) * 0.00030, (1.0995574 - el) * 0.9549297), gx = vec2(skSoft.x * 0.477 / cos(el), 0.0), gy = vec2(0.0, skSoft.y * 0.955);
   vec4 o = textureLod(skOA, q, 3.5), a = textureGrad(skOA, q, gx, gy); vec3 b = textureGrad(skOB, q, gx, gy).rgb; float g = clamp((o.b - 1.0 + cover * 1.06 + 0.08 * ((1.9 - a.g - b.z) * a.r - 1.0)) * 11.0, 0.0, 1.0), A = a.r * mix(smoothstep(1.0 - 0.95 * g, 1.3 - 0.95 * g, o.r), 1.0, g) * smoothstep(0.056, 0.130, el) * (1.0 - smoothstep(0.90, 1.08, el)); if (A < 0.004) return;
   vec3 s = normalize(vec3(dot(skSunV.xz, vec2(-f.y, f.x)), max(skSunV.y, 0.0) + 0.02, dot(skSunV.xz, f))); float l = skFall(s, a.g, b); l = smoothstep(0.08, 0.92, mix(l, max(l * (0.40 + 0.60 * smoothstep(0.14, 0.55, a.g)), a.g), smoothstep(0.02, 0.24, skSunV.y))); float edge = 1.0 - smoothstep(0.20, 0.95, a.r);      // (a sun that has risen lights their tops, and their feet lie in shade)
   vec3 k = skTone(skSh * (0.72 + 0.50 * a.g), skLit, l);
-  float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w + coL * (0.06 + 0.40 * edge);
-  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); float l2 = skFall(m, a.g, b), th = smoothstep(0.08, 0.70, o.r) * g * (1.0 - A); vec3 kl = mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.6); k += kl * (0.30 * edge + 1.5 * l2 * l2); c += kl * th * 0.30 * smoothstep(0.056, 0.130, el); }
-  k = mix(k, skHor, 0.80 * exp(-d.y * 9.0)); c = mix(c, k, A * (1.0 - 0.75 * open));
+  float near = max(dot(d, skSunV), 0.0); near *= near; near *= near; near *= near; k += skSunC * near * (0.10 + 0.50 * edge) * skAmt.w;
+  if (skCo.x > 0.01) { float low; vec4 w = skLamp(d, low); k += mix(coL, coL.b * vec3(0.60, 0.30, 0.86), low) * (0.06 + 0.40 * edge); vec3 m = normalize(vec3(w.xy * min(w.z * 4.0, 1.0) * 1.5, 0.55)); float l2 = skFall(m, a.g, b), th = smoothstep(0.08, 0.70, o.r) * g * (1.0 - A); vec3 kl = mix(vec3(0.10, 0.30, 0.72), vec3(0.28, 0.20, 0.66), low) * skCo.x * w.w * exp(-w.z * 2.6); k += kl * (0.30 * edge + 1.5 * l2 * l2); c += kl * th * 0.30 * smoothstep(0.056, 0.130, el); }
+  k = mix(k, skHor, 0.80 * exp(-d.y * 9.0));
+  // a tail that shines behind them comes through (tail: its light there): a little where they are thick, most of it at their edges
+  float shine = smoothstep(0.08, 0.42, max(tail.r, max(tail.g, tail.b))); k = k * (1.0 - 0.55 * shine) + c * shine * (0.24 + 0.56 * edge); c = mix(c, k, A * (1.0 - 0.75 * open));
 }
 // threads of ice, far above all other cloud
 void skIce(vec3 d, float up, float much, inout vec3 c) { vec2 p = d.xz / (up + 0.22) * vec2(0.20) + vec2(skT * 0.0009, 0.0); p = vec2(p.y * 0.34 - p.x * 0.94, -p.y * 0.94 - p.x * 0.34);      // (they run across what we look at, a little aslant)
