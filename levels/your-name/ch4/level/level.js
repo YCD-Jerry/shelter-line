@@ -5,7 +5,7 @@ import { shot } from '../../shared/engine/shots.js';
 const START = -36;
 
 export const LEVEL = {
-  id: 'your-name-4', title: { zh: '没什么大不了', en: 'Nandemonaiya' }, sub: { zh: '寻', en: 'Seek' }, line: 0x2f8fff,
+  id: 'your-name-4', title: { zh: '没什么大不了', en: 'Nandemonaiya' }, sub: { zh: '第四章', en: 'Chapter four', ja: '第四章' }, line: 0x2f8fff,
   who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [164, 188, 200] },          // he, until they see each other through the glass; then she out of her station, he out of his, and she up to the stairs
   others: [
     { from: 0.5, to: 26, gone: 27.5, pts: ({ way }) => way(-2, 26).reverse().map(p => ({ beat: 24 - p.beat + 2.5, x: p.x - 2.7, z: p.z + 2.7 })) },      // she comes toward him over the bridge: they pass at 13

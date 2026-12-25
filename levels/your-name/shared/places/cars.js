@@ -23,6 +23,7 @@
 //     ceiling [1, 1, 1] its paint, as a factor of red, green and blue: darker and bluer early in the morning
 //     sunny   true: whoever looks into it from above, where its roof is away, sees it in the full sun, not in the shade of a roof that is not there: for a car full of people, whose
 //             shadows lie on the floor then. (Two empty floors side by side look better with the squares of light from their windows)
+//     bright  0..1: how much light of its own the way has: in the shade of the car its yellow is brown (0.4 in chapter 4)
 //     wide    how many metres round the line the light from the windows is worked out for (120); less: sharper
 //     outside  what the place outside is told (yard.js); place: another one than the yard: cutting (cutting.js), a bank in April with rape blossom and cherries
 //     seat, stripe      the colours of this one (blue, orange)      seat2, stripe2   of the other (red, yellow)
@@ -262,7 +263,7 @@ function night(W, K, inner, outer, headOf) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.name = 'lamps going by'; o.renderOrder = 3; W.add(o); return (head) => { const p = K.at(head); u.at.value.set(p.x, p.z, Math.sin(p.ry), Math.cos(p.ry)); };
 }
 
-export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, dazzle = 1, riders = 1, where = null, outside = {}, hold = null, aside = null, swap = null, next = 0, next2 = 1, stop: name = '新宿', wide = 120, ceiling = [1, 1, 1], sunny = false } = {}) {
+export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, part = B1, beside = 12.4, seat = 0x5b7796, stripe = 0xe8862a, seat2 = 0xb0575a, stripe2 = 0xe6c21e, dazzle = 1, riders = 1, where = null, outside = {}, hold = null, aside = null, swap = null, next = 0, next2 = 1, stop: name = '新宿', wide = 120, ceiling = [1, 1, 1], sunny = false, bright = 0 } = {}) {
   const day = time !== 'evening', BY = beside || 0, far = BY / S2, out = open === null ? B1 + 6 : open + 0.7, C = lay(B0 - 7, out, open !== null, hold), K = track(C), sOf = (b) => { const p = posAt(Math.max(START, b)); return K.near(p.x, p.z); };
   const sw = held({ v: new THREE.Vector3(0, 0, 0) }), sway = { value: sw.v }, heads = []; for (let b = B0 - 3; b <= B1 + 3; b += 0.25) heads.push(sOf(b)); for (let i = 1; i < heads.length; i++) heads[i] = Math.max(heads[i], heads[i - 1]);
   const headAt = (b) => { const t = clamp((b - B0 + 3) * 4, 0, heads.length - 1.001), i = Math.floor(t); return heads[i] + (heads[i + 1] - heads[i]) * (t - i); };
@@ -276,7 +277,7 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
     uniform vec3 col; uniform vec2 at; uniform float k, wave, uGo; varying vec3 vP, vQ; void main() {
     #include <clipping_planes_fragment>
     float u = (vQ.z + uGo) * 0.055 + vQ.y * 0.16, s = smoothstep(0.30, 0.42, abs(fract(u) - 0.5)) + 0.6 * smoothstep(0.42, 0.48, abs(fract(u * 0.61 + 0.3) - 0.5)), d = length(vP.xz - at), f = smoothstep(wave, wave - 9.0, d) * exp(-d * 0.028); gl_FragColor = vec4(col * (k * (0.35 + 0.9 * s) + f * 1.15 * (0.75 + 0.25 * s)), 1.0); }` }) }; };
-  const mine = pane(0xcfe2ff), hers = pane(0xffe2c4); { const L = way(W, B0 - 2.5, open === null ? B1 + 6 : out, { kind: 'city', y: 0.03 }); if (!day) for (const o of L) o.traverse((m) => { m.receiveShadow = false; }); } yield;      // (the sun is so low that heads would throw round spots on the way)
+  const mine = pane(0xcfe2ff), hers = pane(0xffe2c4); { const L = way(W, B0 - 2.5, open === null ? B1 + 6 : out, { kind: 'city', y: 0.03, glow: bright }); if (!day) for (const o of L) o.traverse((m) => { m.receiveShadow = false; }); } yield;      // (the sun is so low that heads would throw round spots on the way)
   const near = held({ on: false }), across = () => near.on ? Math.min(wide, 64) : wide;      // (once one looks at them from close by, the squares of sun are drawn finer)
   const own = yield* train(W, C, K, { seat, seatB: swap === null ? null : seat2, stripe, sway, glass: mine.m, day, exit: open !== null, next, nextB: next2, aside, wide: across, ceiling, sunny }), other = beside ? yield* train(W, C, K, { from: [-BY, BY], seat: seat2, seatB: swap === null ? null : seat, stripe: stripe2, sway, glass: hers.m, day, exit: false, next: next2, nextB: next, aside: aside === null ? null : Infinity, wide: across }) : null;
   // ---- whoever rides along: on the benches, before them with a hand on a strap, by the doors; never where the way needs the room, nor with a strap in their hair. (A strap hangs to the left of whoever holds it, and a little before him)
