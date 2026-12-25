@@ -80,7 +80,7 @@ const slabGeo = (kind, fine) => { const r = rng(900 + kind * 17), [h, w, d, lean
 // (old: grey, with lichen on it, as stones are that lie in grass)
 export const slab = (kind, fine, old = false) => { const o = mesh(once('rimslab' + kind + '.' + fine, () => slabGeo(kind, fine)), once('rimslabmat' + kind % 3 + old, () => rockFinish(new THREE.MeshStandardMaterial({ color: (old ? [0x968a8a, 0x82787c, 0xa3978f] : [0xd2b594, 0xbca188, 0xdcc2a0])[kind % 3], vertexColors: true, roughness: 0.92 }), { dust: old ? 0x8d8a6c : 0xd6bda2, dustK: old ? 0.45 : 0.30, crack: 0x4a3a3c, bump: old ? 0.8 : 0.45, size: 4.6, low: 1.2 }))); o.name = 'stone'; return o; };
 
-export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {}, path = 0xf2d9bc, track, autumn = false, heath = null, lay = null, tilt = 1 } = {}) {
+export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {}, path = 0xf2d9bc, track, autumn = false, heath = null, lay = null, tilt = 1, until = null } = {}) {
   const O = own(world, b0, b1, 0), { W, B0, B1, midline, corners, t, u } = O, r = rng(31), L = midline(B0, B1, { w: 5, more: 34 }), MID = (B0 + B1) / 2, RATE = 5.8167, half = (B1 - B0) / 2 * RATE;
   // The bowl is a ring: two straight sides and a round end each, WIDE across to the middle, the middle OFF metres right of the
   // way. Whatever is on the ground is measured along the ring (s, 0 beside the way's middle) and across it (w, 0 at the inner
@@ -146,7 +146,8 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, s
   const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, ...clouds, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
   const far = ranges(W, c0.x, c0.z, -10, B0, [[640, 14, 1.3, 2], [700, 22, 1.0, 5], [760, 34, 0.7, 9]], B1, 0.85); for (const o of far) o.renderOrder -= 5;      // (before the clouds: these stand in front of them)
   const skyline = [sea, ...far]; let torn;
-  W.each((b) => { sea.visible = b > B0 - 2.4 && b < B1 + 1.5; if (!sea.visible) return; const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
+  const gone = until === null ? B1 + 1.5 : u(until); W.each((b) => { sea.visible = b > B0 - 2.4 && b < gone; if (!sea.visible) return;      // (until: the beat from which the next place hides all of it: this sea has no end, and its heads would come up through the ground there)
+    const m = L.mid(clamp(b, B0, B1)), g = 9; sea.position.set(Math.round((m.x + 60) / g) * g, -19 - 60 * (1 - clamp((b - B0 + 2.4) / 2.4)) ** 2, Math.round((m.z + 60) / g) * g); for (const o of far) { o.position.x = m.x + 40; o.position.z = m.z + 40; } });
 
   for (let i = 5 * (Math.round((B1 - B0) / 5) + 1); i--;) r();      // (random numbers that something here once took: without them every stone on the crest would lie somewhere else)
   // torn pieces of the same cloud drift up the outer slope below the way: never over the way itself, and gone before one could stand in them

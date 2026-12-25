@@ -173,10 +173,10 @@ export const PLACES = [
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); gazers(W, 177, 192, { seed: 50, turned: 3, wide: 6.5, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 205.95, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
-  { id: 'shore', from: OUT, keys: [[OUT, ...byIt(CLEARER, 2.05)], [214, ...byIt(CLEARER, 2.05)], [223, ...byIt(CLEARER, 3.05)], [230, ...byIt(CLEARER, 3.05)], [239, ...byIt(DEEP, 2.85)]],
+  { id: 'shore', from: OUT, early: 1, inward: true, keys: [[OUT, ...byIt(CLEARER, 2.05)], [214, ...byIt(CLEARER, 2.05)], [223, ...byIt(CLEARER, 3.05)], [230, ...byIt(CLEARER, 3.05)], [239, ...byIt(DEEP, 2.85)]],
     *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], lane: 4.2, more: [28, 7], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT - 0.65, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...byIt(DEEP, 2.0, 2, 8, 0.45)], [251, ...byIt(DEEP, 1.75, 2, 8, 0.45)], [LAKE, ...byIt(DEEP, 1.75, 2, 8, 0.45)]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS - 0.65, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
-  { id: 'lakeside', from: LAKE, keys: [[LAKE, ...STILL]],
+  { id: 'lakeside', from: LAKE, early: 1, inward: true, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
   { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },

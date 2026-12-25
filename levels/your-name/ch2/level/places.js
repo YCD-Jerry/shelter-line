@@ -41,6 +41,8 @@ import { T, CITYDAY } from './level.js';
 
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 const TILES = [{ ...PAPER[0], sky: 0xd0e2f0, ground: 0x9ab0c0, hemi: 0.9, sun: { ...PAPER[0].sun, colour: 0xf4f6ff, k: 2.9 }, exposure: 1.0 }, { ...light.room[1], shade: [0.86, 0.94, 1.08], pool: 0 }];      // a bathroom in a flat, daylight and white tiles
+// the same light with the sun behind a hill, a house, a rock: nothing of it in the lens (k: what still comes through the leaves of a tree)
+const hidden = ([l, f], k = 0) => [{ ...l, film: { ...l.film, flare: k * l.film.flare } }, f];
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
 const DAYL = light.morning[0], DUSKL = light.magic[0], NIGHTL = light.festival[0], gateSun = (colour, k, x, z, y, line) => ({ colour, k, x, z, y, line });
 const DAYHOURS = [
@@ -108,14 +110,14 @@ export const PLACES = [
   place('serve', T.SERVE, [[T.SERVE, ...DINNER]], function* (W) { const H = yield* trattoria(W, T.SERVE, T.LOGS + 2); for (const [o, q] of [[taki({ pose: 'stand' }), H.taki], [person({ who: 'blouseF', pose: 'stand', a: 0xf4ead8, b: 0xc85a6a, hair: 'long' }), H.okudera]]) { o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: q.ry }); } }, { early: 1, inward: true }),
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CLIMB + 2, { torii: false }), { early: 1, inward: true }),
-  // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js)
-  place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
+  // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js). At 151 the way comes out of the rock's shade, and the sun into the lens
+  place('maples', T.CLIMB, [[T.CLIMB, ...hidden(MAPLES)], [150.2, ...hidden(MAPLES)], [151.2, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
   place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1, inward: true }),
   place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, inward: true, seam: 0 }),
-  place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
-  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 0.6, soil: true, gone: 0.6 }),
+  place('bowl', T.BOWL, [[T.BOWL, ...BOWL], [256.6, ...BOWL], [258.4, ...hidden(BOWL, 0.2)]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
+  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 0.6, soil: true, gone: 0.6, seam: 0 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL, where: -131 }), { early: 1, inward: true }),
@@ -129,8 +131,8 @@ export const PLACES = [
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF - 1.2, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 0.6, inward: true, rush: 12 }),
-  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
-  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72, entire: true }), { early: 1, inward: true }),
+  place('duskt', T.DUSKT, [[T.DUSKT, ...hidden(light.magic)]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
+  place('hallway', T.HALLWAY, [[T.HALLWAY, ...hidden(light.magic)]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72, entire: true }), { early: 1, inward: true }),
   place('tracks', T.TRACKS, [[T.TRACKS, ...MOATLIGHT]], (W) => moatdeck(W, T.TRACKS, T.HOMEWARD + 2), { early: 1, soil: true, gone: 0.6 }),
   // (past the steps of her own house: somebody has lit the lamp)
   place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 0.6, inward: true, rush: 12 }),
@@ -138,5 +140,5 @@ export const PLACES = [
   place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, inward: true }),
   place('latet', T.LATET, [[T.LATET, ...SOUTHLIGHT]], (W) => exit(W, T.LATET, T.SKY + 2, { place: 'south', time: 'night', hall: 60 }), { early: 1, soil: true, light: [0.55, 1] }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
-  place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
+  place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1, inward: true }),
 ];

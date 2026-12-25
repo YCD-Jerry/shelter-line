@@ -115,7 +115,7 @@ const heaven = (uB, uIn, uCut, uOne) => new THREE.ShaderMaterial({ transparent: 
     // the band, from low on the left to high on the right
     vec2 w = band(q); vec3 mw = texture2D(uM, clamp(vec2(w.x / 3.4 + 0.5, 0.5 - w.y / 1.168), 0.0, 1.0)).rgb, milk = mw * mw * vec3(0.92, 0.94, 1.08) * uOne * 0.78;
     float hz = smoothstep(0.02, 0.25, up); milk *= hz;
-    vec3 S = stars(vec2(0.0), 17.0, 0.42, 0.0, 229.0, 246.5, 0.0026) * 1.6 + stars(vec2(3.1), 41.0, 0.20, 0.22, 231.0, 247.0, 0.0017) + stars(vec2(7.7), 96.0, 0.10, 0.34, 236.0, 247.0, 0.0011) * 0.8 * uOne; S *= hz * (1.0 - cut * (0.55 + 0.45 * c));
+    vec3 S = stars(vec2(0.0), 17.0, 0.42, 0.0, 229.0, 246.5, 0.0026) * 1.6 + stars(vec2(3.1), 41.0, 0.20, 0.22, 231.0, 247.0, 0.0017) + stars(vec2(7.7), 96.0, 0.10, 0.34, 236.0, 247.0, 0.0011) * 0.8 * uOne; S *= hz * (1.0 - cut * (0.55 + 0.45 * c)) * smoothstep(3.7, 1.9, abs(q.x));      // (fewer towards the ends of the sheet: while the camera comes round one looks past its right end)
     vec3 col = his * cut + milk * (1.0 - cut) + S; gl_FragColor = vec4(col * uIn, cut * uIn); }` });
 
 export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
@@ -142,14 +142,14 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
 
   // ---- the two houses, laid out as the halted camera sees them
   const G = stage(W, { mid: HALT + 0.4, from: b0, to: b1, goes: 0 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
-  const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) o.scale.setScalar(BIG);
+  const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) { o.scale.setScalar(BIG); o.userData.entire = true; }      // (as the city goes they come as whole houses, or a piece of roof hangs in the sky)
   // the two of them, before their lit windows. They have come out, and each looks up on the same tap
   for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = one[0] - 2.2; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
   const pine = set(matsu({ seed: 4, height: 9, kind: 'black', lean: 0.5, wide: 5 }), 'pine');
   G.on((tall) => { const spot = (o, sx, d, ry, y = 0) => { const [x, z] = G.at(sx, d, tall); o.position.set(x, y, z); o.rotation.y = PI + ry; };
     if (tall) { spot(H1, 0.06, 36, 0.62); spot(H2, 0.98, 37, -0.62); spot(pine, 1.75, 23, 0); } else { spot(H1, 0.235, 27, 0.5); spot(H2, 0.785, 28, -0.5); spot(pine, 1.36, 19, 0); } });
   // the far things and both skies
-  const uB = { value: 0 }, uIn = { value: 0 }, uCut = { value: 1 }, uOne = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000), heaven(uB, uIn, uCut, uOne)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
+  const uB = { value: 0 }, uIn = { value: 0 }, uCut = { value: 1 }, uOne = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2000), heaven(uB, uIn, uCut, uOne)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
   const far = Object.entries(FAR).map(([k, f], i) => { const g = new THREE.PlaneGeometry(840, 105), t = f(); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.position.set(i ? -420 : 420, 38, 300 + i); o.rotation.y = PI; o.renderOrder = -1; o.name = 'far ' + k; return set(o, k); }); yield;
   const f_ = {}; W.each((b) => { uB.value = b; uIn.value = smooth((b - b0 + 0.2) / 1.6); uOne.value = smooth((b - one[0]) / (one[1] - one[0])); uCut.value = 1 - uOne.value; for (const o of far) o.material.opacity = uIn.value; sky.visible = b > b0 - 0.4;
     // (the cut between the two skies, and between the town and the hills, always stands behind the gap between the houses, also while the camera still comes round)

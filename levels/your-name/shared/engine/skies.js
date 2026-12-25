@@ -178,7 +178,11 @@ vec3 skyCol(vec3 d, float sharp) {
   if (up > 0.012) { if (skAmt.y > (skMi ? 0.08 : 0.01)) skIce(d, up, skAmt.y, c); if (skFl.x > 0.01) skFleece(d, up, coL, vec2(-0.30 * gap, 1.0), c); if (skDk > 0.01) skOver(d, skDk, coL, open, tail, c); }
   if (skAmt.x > 0.01) skHeaps(d, skAmt.x, coL, c);
   c += disc * (1.0 - skBh); if (sharp > 0.5) { c += skPillar(d);
-    if (skBe > 0.01) { float az = mod(atan(d.z, d.x) - 0.79 + 3.14159, 6.28318) - 3.14159, x = az - 0.52 * d.y + 0.012 * sin(skT * 0.05), n = texture2D(skN, vec2(x * 0.62 + 0.13, 0.37)).a, m = texture2D(skN, vec2(x * 1.7 + 0.4, 0.81)).r, b = smoothstep(0.50, 0.66, n) * (0.55 + 0.9 * smoothstep(0.35, 0.65, m)) + 0.5 * smoothstep(0.60, 0.70, m); c = mix(c, vec3(1.18, 0.86, 0.84), clamp(b * skBe * 0.62 * smoothstep(0.02, 0.20, up) * (1.0 - smoothstep(0.45, 0.95, up)), 0.0, 1.0)); } }
+    // shafts: where the cloud has a gap the light comes down in one, and all of them run away from the sun's place. a goes round it, 0 straight down;
+    // they show a little way off it, and thin out again where they are far
+    if (skBe > 0.01) { vec3 lv = normalize(vec3(-skSunV.z, 0.0, skSunV.x)), dn = cross(lv, skSunV); float x = dot(d, lv), y = dot(d, dn), a = atan(x, y) + 0.010 * sin(skT * 0.05), e = length(vec2(x, y)) + step(dot(d, skSunV), 0.0),
+      n = texture2D(skN, vec2(a * 0.83 + 0.21, 0.37)).a, m = texture2D(skN, vec2(a * 2.6 + 0.4, 0.81)).r, b = smoothstep(0.40, 0.72, n) * (0.45 + 0.75 * smoothstep(0.32, 0.68, m));
+      c = mix(c, mix(skHor, vec3(1.10, 1.04, 0.94), 0.75), clamp(b * skBe * 0.42 * smoothstep(0.16, 0.50, e) * (1.0 - smoothstep(0.78, 1.0, e)) * smoothstep(-1.0, 0.1, y / max(e, 1e-3)), 0.0, 1.0)); } }
   if (d.y < 0.0) c = mix(c, skHor, smoothstep(0.0, 0.03, -d.y));
   return max(c, 0.0);
 }`;
@@ -200,6 +204,9 @@ const steps = (l) => Math.round((1 - (1 - 0.6 * l.high) * (1 - l.deck)) * 10) / 
 const HEAPS = [0.09, 0.155, 0.215, 0.28, 0.345, 0.395, 0.465, 0.52, 0.58, 0.64], heaps = (x) => x <= 0.01 || x > 0.64 ? x : HEAPS.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
 export class FilmSky {
   constructor(W) {
+    // the first light of a place whose sun stands elsewhere than the last one's: see `set`
+    const side = ([, { film: q, sun }]) => { const x = q.sunX ?? sun.x, z = q.sunZ ?? sun.z, c = Math.sqrt(Math.max(0, 1 - q.sunE * q.sunE)) / (Math.hypot(x, z) || 1); return new THREE.Vector3(x * c, q.sunE, z * c); }, K = W.K;
+    for (let i = 2; i < K.length; i++) if (K[i][1] !== K[i - 1][1] && K[i - 1][1] === K[i - 2][1]) { const from = side(K[i - 1]), to = side(K[i]); if (from.angleTo(to) > 0.07) K[i][1].film.turns = { from, to }; }
     this.W = W; const m = W.sky; m.geometry = new THREE.SphereGeometry(400, 32, 20); m.renderOrder = BACK;
     m.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...skyUniforms(), earth: this.ground = { value: new THREE.Vector4() } }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', fragmentShader: 'varying vec3 d; uniform vec4 earth;' + SKY_GLSL + 'void main() { vec3 n = normalize(d); gl_FragColor = vec4(mix(skyCol(n, 1.0), earth.rgb, earth.a * smoothstep(0.012, -0.012, n.y)), 1.0); }' });
     // the sun in the lens: a row of soft spots across the picture, only while the sun is in it
@@ -218,8 +225,10 @@ export class FilmSky {
   set(a, b, f, sx, sz, t, head) {
     SKY.roof.value = SKY.roof.next; SKY.roof.next = 2; for (const k of COLS) SKY[k].value.copy(a[k]).lerp(b[k], f); const m = (k) => lerp(a[k], b[k], f), e = m('sunE'), l = Math.hypot(sx, sz) || 1, c = Math.sqrt(Math.max(0, 1 - e * e));
     const A = Math.atan2(a.sunZ ?? sz, a.sunX ?? sx), B = Math.atan2(b.sunZ ?? sz, b.sunX ?? sx), az = lerp(A, B, f); SKY.sunV.value.set(Math.cos(az) * c, e, Math.sin(az) * c);
+    // The light turns to the new place's side while the front runs, half a circle in a few pictures. The sun is not seen to race across the sky with it: it goes out where it stood, and comes where it is to stand
+    const turns = a !== b && b.turns, still = (v) => 1 - smooth((SKY.sunV.value.angleTo(v) - 0.01) / 0.08), out = turns && still(turns.from) * (1 - smooth(f / 0.45)), come = turns && still(turns.to) * smooth((f - 0.55) / 0.45), sun = (k) => turns ? a[k] * out + b[k] * come : m(k);
     const late = a.behind && b.behind ? smooth(a.disc < b.disc ? (f - 0.3) / 0.7 : f / 0.6) : f;      // (a moon behind clouds comes after them and goes before them, or it would hang there bare)
-    SKY.amt.value.set(lerp(heaps(a.cum), heaps(b.cum), f), m('high'), m('star'), lerp(a.disc, b.disc, late)); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.behind.value = m('behind'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = lerp(steps(a), steps(b), f); SKY.oo.value = m('overAt'); SKY.column.value = m('column'); SKY.beams.value = m('beams'); this.k = m('flare'); { const A = a.fleece > 0 ? a : b, B = b.fleece > 0 ? b : a, x = (k) => lerp(A.fleeceAt[k], B.fleeceAt[k], f); SKY.fleece.value.set(m('fleece'), lerp(A.fleeceTo, B.fleeceTo, f), x(0), x(1)); } this.W.sky.position.set(head.x, -2, head.z);
+    SKY.amt.value.set(lerp(heaps(a.cum), heaps(b.cum), f), m('high'), m('star'), turns ? sun('disc') : lerp(a.disc, b.disc, late)); SKY.t.value = t; SKY.sq.value = m('squeeze'); SKY.behind.value = m('behind'); SKY.ho.value = m('heapAt'); SKY.hw.value = m('heapWide') === 2 ? 2 / 3 : 1; SKY.deck.value = lerp(steps(a), steps(b), f); SKY.oo.value = m('overAt'); SKY.column.value = sun('column'); SKY.beams.value = sun('beams'); this.k = sun('flare'); { const A = a.fleece > 0 ? a : b, B = b.fleece > 0 ? b : a, x = (k) => lerp(A.fleeceAt[k], B.fleeceAt[k], f); SKY.fleece.value.set(m('fleece'), lerp(A.fleeceTo, B.fleeceTo, f), x(0), x(1)); } this.W.sky.position.set(head.x, -2, head.z);
   }
 }
 const discTex = () => once('discTex', () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.35)'); r.addColorStop(0.8, 'rgba(255,255,255,.6)'); r.addColorStop(0.92, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); });

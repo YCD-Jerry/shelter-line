@@ -1,11 +1,11 @@
-// Which places to show: ?show=tokyo (level.js lists them). Each stands on its own stretch of the made-up run.
+// Which places to show: ?show=lane (level.js lists them). Each stands on its own stretch of the made-up run.
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
 import { groundMat, PAINT } from 'engine/ground.js';
 import { way } from 'places/way.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
-import { tokyo, stairs } from 'places/tokyo.js';
+import { templeLane } from 'places/templelane.js';
 import { footbridge } from 'places/footbridge.js';
 import { signals, ringKeys } from 'places/signals.js';
 import { exit } from 'places/exits.js';
@@ -54,7 +54,7 @@ import { CLOUDS } from './clouds.js';
 const lawn = (W, b, colour = 0x5c8a3c) => { const c = posAt(b), g = mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), groundMat(PAINT.grass, { colour }), 0, 0, 0, false); g.receiveShadow = true; W.add(g, c.x, c.z, { y: -0.01 }); };
 const SHOW = {
   way: [{ id: 'ways', keys: [[0, ...light.morning]], *build(W) { lawn(W, 30); ['stone', 'asphalt', 'city', 'earth', 'rock', 'boards', 'stones', 'light'].forEach((kind, i) => way(W, i ? i * 8 : -4, i * 8 + 8 + (i === 7 ? 46 : 0), { kind })); } }],
-  tokyo: [['rain', 'rain'], ['winter', 'winter'], ['night', 'cityNight']].map(([time, l]) => ({ id: time, len: 20, keys: [[0, ...light[l]]], build: (W, a, b) => tokyo(W, a, b, { time }) })).concat([{ id: 'stairs', len: 30, keys: [[0, ...light.spring], [22, ...light.home]], build: (W, a, b) => stairs(W, a, b, {}) }]),
+  lane: [{ id: 'lane', len: 24, keys: [[0, ...light.home]], build: (W, a, b) => templeLane(W, a, b) }],
   footbridge: ['dusk', 'snow'].map((time) => ({ id: time, len: 24, keys: [[0, ...light[time === 'dusk' ? 'bridgeDusk' : 'bridgeSnow']]], build: (W, a, b) => footbridge(W, a, b, { time }) })),
   exits: ['sendagaya', 'south'].map((place) => ({ id: place, len: 24, keys: [[0, ...light.exit]], build: (W, a, b) => exit(W, a, b, { place }) })),
   // from deep night to noon
