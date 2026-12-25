@@ -3,6 +3,7 @@
 //
 //   yield* hill(W, b0, b1, { time: 'night' | 'day', crest: beat, broad, moon })     crest: the hill goes up ahead of that beat and has its edge there
 //   broad: no round top but a wide down that rolls on to both sides, for a camera that comes in from high above it
+//   turn: other mountains before the camera: the ring of them turned by so much
 //   moon: [x, z]   the way to a low moon: the one light of that night. The ground is dark but for what lies toward it, one side of the way lies in the shade of its grass, and flowers stand close to the lens
 import * as THREE from 'three';
 import { posy, clearing } from 'models/meadow.js';
@@ -45,7 +46,7 @@ function* nearest(W, V, H, r, B0) {
   return at;
 }
 
-export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, broad = false, moon = null } = {}) {
+export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, broad = false, moon = null, turn = 0 } = {}) {
   const night = time === 'night', r = rng(seed * 13), L = midline(B0, B1, { w: 4 }), m0 = L.mid((B0 + B1) / 2), D = [m0.dx, m0.dz], S = broad ? 336 : Math.max(240, (B1 - B0) * 7.2 + 170);
   const c0 = crest === null ? null : L.mid(crest), P = c0 && { x: c0.x + c0.dx * 27 - c0.dz * 19, z: c0.z + c0.dz * 27 + c0.dx * 19 };
   // level round the way, then over the edge and down on every side; the crest, if there is one, stands before the sky
@@ -65,7 +66,7 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, broad
   if (broad) { const T = [[], [], [], []], ahead = (x, z) => { const { r } = L.loc(x, z), on = (x - m0.x) * D[0] + (z - m0.z) * D[1]; return on > -20 && r > -46 && r < 40; }; for (let i = 0; i < 2600; i++) { const x = m0.x + (r() - 0.5) * (S - 16), z = m0.z + (r() - 0.5) * (S - 16), y = H(x, z), k = 0.75 + 0.5 * r(); if (L.off(x, z) < 40 || wave(x, z, 0.055, 5) < 0.50 || ahead(x, z) && y + 11 * k > -3 || T.some(l => l.some(q => Math.hypot(q[0] - x, q[2] - z) < 4.4)) || !W.clear(x, z, { hw: 4, H: 10 * k, y })) continue; T[i % 7 === 0 ? 3 : i % 3].push([x, y - 0.4, z, r() * TAU, k]); }
     [paintedTree('broad', 1, 10), paintedTree('broad', 2, 9), paintedTree('broad', 4, 11), paintedTree('cedar', 1, 13)].forEach((o, i) => W.many(o, T[i], { shadow: false })); }
   else { const F = [[], [], []]; for (let i = 0; i < 1500; i++) { const a = r() * TAU, d = S / 2 * (0.45 + 0.5 * r()), x = m0.x + Math.cos(a) * d, z = m0.z + Math.sin(a) * d; if (L.off(x, z) < 58 || (i & 1) && night || wave(x, z, 0.05, 5) < 0.42) continue; F[i % 3].push([x, H(x, z) - 0.6, z, r() * TAU, 0.8 + r() * 0.7]); } const h = night ? { hue: 0.44, sat: 0.24, light: 0.20 } : {}; [farTree(1, { ...h, tiny: true }), farTree(2, { ...h, tiny: true }), farFir(1, { ...h, tiny: true })].forEach((o, i) => W.many(o, F[i], { shadow: false })); }
-  horizon(W, m0.x, m0.z, 4, B0 + 0.2, B1, { round: true, haze: night ? 1.25 : 1 }); yield;
+  horizon(W, m0.x, m0.z, 4, B0 + 0.2, B1, { round: true, haze: night ? 1.25 : 1, turn }); yield;
   const lit = stretch(W, B0, B1, { colour: night ? 0xc4e6ff : 0xfffae0, power: 0.75, half: 0.55 });
   // on every corner a handful of flowers comes up out of the grass
   const all = []; corners(B0, B1).forEach((q, i) => { const kinds = moon ? ['nokongiku', 'cosmos', 'nokongiku'] : night ? ['nokongiku', 'cosmos', 'waremoko'] : ['himejoon', 'nadeshiko', 'cosmos'], up = []; for (let j = 0; j < 2; j++) { const p = q.ahead(3.0 + 0.6 * j, (j - 0.5) * 2.2), f = kinds[(i + j) % 3]; if (W.gap(p.x, p.z) < 1.5 || !W.clear(p.x, p.z, { hw: 0.8, H: 1.7, y: H(p.x, p.z) })) continue; const o = posy(f, { seed: 1 + (i + j) % 4, closed: 0.45, light: night ? 0.8 : 1.4 }); W.add(o, p.x, p.z, { y: H(p.x, p.z) - 0.04, ry: i }); up.push(o); all.push(o); }
