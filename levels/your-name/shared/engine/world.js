@@ -68,8 +68,9 @@ export class World {
   // puts a thing into the place being built. solid: the line can crash into it, just as it is drawn (solids.js; it is moved
   // aside a little if it stands too near the way): true, or [width, depth] round its middle, for a tree that is solid only
   // at its trunk. ry turns it; it looks toward +z by itself. Whatever stands within 5 m of the way and looks hard must be solid
-  add(o, x = 0, z = 0, { y = 0, ry = 0, solid = false } = {}) {
-    o.position.set(x, y, z); o.rotation.y = ry; this.root.add(o); this.own(o);
+  // s: its size (a tree in real metres: LIFE)
+  add(o, x = 0, z = 0, { y = 0, ry = 0, s = 0, solid = false } = {}) {
+    o.position.set(x, y, z); o.rotation.y = ry; if (s) o.scale.setScalar(s); this.root.add(o); this.own(o);
     if (solid) this.solids.add(o, this.cur, { only: solid === true ? null : solid });
     if (o.userData.update) this.movers.push({ o, b: beatNear(x, z) });
     return o;
@@ -168,9 +169,10 @@ export class World {
     }
   }
   // Somebody held as large as a house is not cut open by the front, or one would look into his head: he is there once it has gone all the way past him, and gone when it reaches him.
+  // The same for anything with userData.entire: of a lamp cut through its arm the shade hangs in the sky.
   // (each in a group of his own: whether he himself is shown stays with the place)
   uncut() {
-    const L = [], K = new THREE.Vector3(), find = (q, c) => { if (/^(taki|mitsuha|person)$/.test(q.name) && q.getWorldScale(K).y > 4) L.push([q, c]); else for (const k of q.children) find(k, c); };       // (the figure as a whole, not also the body in it, which has the same name: duo.js changes the face on the figure's first part, and with the body gone from there that is the outline: he turns black)
+    const L = [], K = new THREE.Vector3(), find = (q, c) => { if (q.userData.entire || (/^(taki|mitsuha|person)$/.test(q.name) && q.getWorldScale(K).y > 4)) L.push([q, c]); else for (const k of q.children) find(k, c); };       // (the figure as a whole, not also the body in it, which has the same name: duo.js changes the face on the figure's first part, and with the body gone from there that is the outline: he turns black)
     this.root.updateMatrixWorld(true); for (const o of this.clips) find(o, o.userData.clip);
     this.giants = L.map(([o, [pNew, pOld]]) => { let lo = 1e9, hi = -1e9; const s0 = FX * o.matrixWorld.elements[12] + FZ * o.matrixWorld.elements[14]; o.traverse(m => { if (!m.isMesh) return; const b = m.boundingBox || m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); for (let i = 0; i < 8; i++) { K.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld); const s = FX * K.x + FZ * K.z - s0; lo = Math.min(lo, s); hi = Math.max(hi, s); } });
       const g = new THREE.Group(); g.name = 'uncut'; o.parent.add(g); g.add(o); return { o, g, pNew, pOld, lo, hi }; });

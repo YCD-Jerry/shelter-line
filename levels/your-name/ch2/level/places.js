@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { held } from 'models/core.js';
 import { light } from 'places/lights.js';
-import { home } from './p_home.js';
 import { town } from 'places/town.js';
 import { crossing, CITYHOURS } from './crossing.js';
 import { trattoria, DINNER } from 'places/trattoria.js';
@@ -19,12 +18,11 @@ import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { place } from './place.js';
-import { door } from 'places/door.js';
 import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate, LOWSUN } from './gate.js';
-import { lesson } from './lesson.js';
-import { climb } from './climb.js';
+import { lesson, AFTER } from './lesson.js';
+import { climb, maples, MAPLES, cedars, CEDARS } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -38,8 +36,6 @@ import { schoolroof } from 'places/schoolroof.js';
 import { way } from 'places/way.js';
 import { T, CITYDAY } from './level.js';
 
-// chapter 1's last light: awake, the sun just up behind the paper (its level/places.js, SUNUP). K1: a beat of its song in beats of this one
-const ROOM = light.room[0], SUNUP = { ...ROOM, sun: { colour: 0xffd8a4, k: 1.8, line: 2.4, x: -14, z: -22, y: 24 }, sky: 0xc0b8d8, ground: 0x9a8066, hemi: 0.7, air: 0x3c4878, top: 0x141c3c, exposure: 1.12, sat: 1.12, film: { ...light.festival[0].film, zen: 0x1c3a80, mid: 0x6a78bc, hor: 0xf0b48c, lit: 0xf0c4b0, sh: 0x5a669c, star: 0.15 } }, K1 = 8.226 / 7.571;
 const PAPER = [{ ...light.room[0], fog: [200, 900], exposure: 1.05, sun: { ...light.room[0].sun, colour: 0xffe6c4, k: 3.4, x: -5, z: -22, y: 20 } }, light.room[1]];      // the desk: lamplight and morning at once
 const TILES = [{ ...PAPER[0], sky: 0xd0e2f0, ground: 0x9ab0c0, hemi: 0.9, sun: { ...PAPER[0].sun, colour: 0xf4f6ff, k: 2.9 }, exposure: 1.0 }, { ...light.room[1], shade: [0.86, 0.94, 1.08], pool: 0 }];      // a bathroom in a flat, daylight and white tiles
 // one day over the gate: the sun behind our left shoulder, then low behind the wood on the right, then the moon
@@ -63,7 +59,7 @@ const GATEDAY = ticks(T.OUTSIDE, T.FIRST - 0.9, { hours: [[0, NOON[0], DAYHOURS[
 // the same day over the lake
 // (seen from the water: the sun goes over behind us and sinks into the lake, so that its last light lies on the houses)
 const OVERLAKE = [[-2, 26, 32, 5.0], [-14, 26, 25, 5.0], [-26, 20, 12, 3.4], [-28, 16, 8, 1.0], [-10, 26, 28, 1.3], [-10, 26, 28, 2.2]];
-const LAKEDAY = ticks(T.LAKED, T.CITYD - 0.9, { hours: DAYHOURS.map(([k, a, b], i) => { const [x, z, y, s] = OVERLAKE[i]; return [k, { ...a, sun: { ...a.sun, x, z, y, k: s } }, b]; }) });
+const LAKEDAY = ticks(T.LAKED, T.CITYD - 2.1, { hours: DAYHOURS.map(([k, a, b], i) => { const [x, z, y, s] = OVERLAKE[i]; return [k, { ...a, sun: { ...a.sun, x, z, y, k: s } }, b]; }) });
 // the sun over the lake, on our right: it comes in by the doors and lies on the boards
 const GYM = [{ ...light.noon[0], sun: { ...light.noon[0].sun, colour: 0xfff0d2, k: 5.6, x: -20, z: 24, y: 25 }, hemi: 1.1, sky: 0xdfe8f6, ground: 0xc09868, exposure: 1.04, bloom: 0.5 }, { ...light.room[1], pool: 0.2 }];
 const LASTEVENING = [{ ...light.valley[0], film: { ...light.valley[0].film, deck: 0.5 } }, light.valley[1]];      // the last evening in the town: the whole sky is on fire
@@ -71,14 +67,14 @@ const EVENING = [{ ...NIGHTL, sun: gateSun(0xa8c0f0, 2.2, 2, -28, 26, 3), hemi: 
 const LAMP = [{ ...PAPER[0], sun: { ...PAPER[0].sun, colour: 0xffcf8c, k: 5.0, x: -7, z: -14, y: 24 }, sky: 0x6a7cb0, ground: 0x5a4a50, hemi: 0.42, air: 0x20264a, top: 0x141a34, exposure: 1.12, sat: 1.1, bloom: 0.7, film: NIGHTL.film }, { ...light.room[1], pool: 0.2 }];      // one lamp over the work, the rest of the room dark, and outside it is night
 // the quiet street of the café toward evening: the sun low ahead of us on the left, the shade of the houses lies right across the road, and where a gap is it comes through
 const LATE = [{ ...light.terrace[0], sun: { ...light.terrace[0].sun, colour: 0xffd6a0, k: 8.4, y: 18 }, hemi: 1.5, sky: 0xc2c2e0, con: 1.16, sat: 1.12, exposure: 0.98 }, { ...light.terrace[1], shade: [0.98, 0.93, 1.0] }];
+// the last evening goes on from place to place: the sun is down and the first star out over her lane; blue hour in his city, every lamp on
+const FIRSTSTAR = [{ ...DAYHOURS[3][1], sun: { ...DUSKL.sun, colour: 0xd890a0, k: 1.8 }, hemi: 0.86 }, light.magic[1]];
+const BLUE = [{ ...light.evening[0], sun: { ...light.evening[0].sun, colour: 0x98a0e0, k: 1.4 }, sky: 0x7c8cd0, air: 0x5c6494, top: 0x24347c, bloom: 0.72, film: { ...light.evening[0].film, zen: 0x122458, mid: 0x3c4c8c, hor: 0xc08094, lit: 0x84749c, sh: 0x2c3868, sunE: -0.05, star: 0.5 } }, light.evening[1]];
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
-  // the room chapter 1 ended in, the very same picture (its level/places.js, 'door'): she stands before the paper door, the sun behind
-  // it. It slides open, and there is the morning
-  place('house', T.OPEN, [[T.OPEN, SUNUP, light.room[1]]], function* (W) { const at = (b) => T.OPEN + (b - 201.5) * K1; yield* home(W, at(176), at(204.5), { stand: [at(195.6), -5.2], look: [at(184), at(193)], rooms: [181, 186.4, 191.8, 197.2].map(at), seed: 3, until: T.OPEN + 0.8 }); door(W, { at: T.OPEN, ahead: 2.4, kind: 'paper', open: T.OPEN, glow: -30 }); }),
   // after the last lesson, an empty classroom, and the line on her exercise book: the last tap turns the page (lesson.js)
-  place('lesson', T.LESSON, [[T.LESSON, ...light.gold]], (W) => lesson(W, T.LESSON, T.OUTSIDE), { early: 1 }),
+  place('lesson', T.LESSON, AFTER(T.LESSON, T.OUTSIDE), (W) => lesson(W, T.LESSON, T.OUTSIDE)),
   // the old gate among the cedars before her house, and a whole day over it: noon, evening, deep night, a step with every tap
   place('home', T.OUTSIDE, GATEDAY.keys, (W) => { W.rush((b) => 420 * GATEDAY.k(b)); return gate(W, T.OUTSIDE, T.FIRST + 2, { k: GATEDAY.k }); }, { early: 1e-6 }),
   // the first time: he wakes up in her room and is her. Her little sister looks in at the door and says nothing
@@ -110,7 +106,8 @@ export const PLACES = [
   // two cafés, the tables on the same spot in both (cafe.js): the one the village lacks, sawn by themselves; and the one he is taken to
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CLIMB + 2, { torii: false }), { early: 1, inward: true }),
   // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js)
-  place('climb', T.CLIMB, [[T.CLIMB, ...light.morning]], (W) => climb(W, T.CLIMB, T.CORDS + 1.9), { early: 1 }),
+  place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
+  place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1 }),
   place('leaf', T.LEAF, [[T.LEAF, ...light.morning]], (W) => climb(W, T.LEAF, T.RIM + 1.9), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1 }),
@@ -124,12 +121,19 @@ export const PLACES = [
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
   place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
-  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, soil: true }),
+  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, soil: true }),
   place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, inward: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1, back: 78 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 1, soil: true }),
-  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.SKY + 2, { time: 'dusk' }), { early: 1, soil: true }),
+  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1, soil: true }),
+  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1, soil: true }),
+  place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1, soil: true }),
+  // (past the steps of her own house: somebody has lit the lamp)
+  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
+  place('nightt', T.NIGHTT, [[T.NIGHTT, ...BLUE]], (W) => shibuya(W, T.NIGHTT, T.NIGHTI + 2, { time: 'night', cross: 0.6 }), { early: 1, soil: true }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1, soil: true }),
+  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];
