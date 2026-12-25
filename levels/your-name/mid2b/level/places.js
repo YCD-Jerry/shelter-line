@@ -17,7 +17,6 @@ import * as M_ from 'models/plants.js';
 import { spot, vale } from 'places/vale.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
-import { paintedTree } from 'places/woods.js';
 import { inThisAir } from 'places/grove.js';
 import { SHEETS, LAKE } from 'places/sketches.js';
 import { rockPainting } from './story.js';
@@ -84,7 +83,7 @@ function* lakes(W) {
   const F = yield* spot(s.x, s.z, { s: 470, r: -90, up: 270, way: Math.PI * 0.75, bear: Math.atan2(352, -701), off: (x, z) => Math.hypot(x - s.x, z - s.z), gone: true }), V = yield* vale(W, F, { h: () => -120, span: [T.lakes, T.tree], air: { clear: 300, reach: 1500, most: 0.80, deep: 60, mist: 0.12, shade: 0.35 }, wat: { deep: 0x3a6a80, clear: 0.4, ripple: 0.05, haze: [900, 2800, 0.45] } }); yield;
   sheet(W, { x0: s.x - 130, z0: s.z - 130, w: 260, d: 260, step: 2.2, h: H, tone: (x, z, c) => c.set(0x4c6a36).lerp(new THREE.Color(0x8a8a4e), 0.7 * wave(x, z, 0.12, 5)), mat: swardMat('', true), name: 'the slope' }); way(W, T.lakes - 0.6, T.tree + 0.6, { kind: 'earth' }); yield;
   { const P = [[], [], []]; for (let i = 0; i < 620; i++) { const x = s.x + (r() - 0.5) * 120, z = s.z + (r() - 0.5) * 120, u = over(x, z); if (u > 40 || wave(x, z, 0.15, 3) < 0.45 || !W.clear(x, z, { hw: 0.6, H: 2, y: H(x, z) }) || Math.hypot(x - s.x, z - s.z) < 6 || u < -1 && u > -7 && Math.abs(x + z - s.x - s.z) < 6) continue; P[i % 3].push([x, H(x, z) - 0.05, z, r() * 6, 0.7 + 0.5 * r()]); } P.forEach((l, i) => W.many(M_.makeSilverGrass({ seed: 1 + i }), l, { shadow: false })); }
-  for (const [a, b, k, m] of [[-19, 9, 9, 'broad'], [-26, 4, 11, 'broad'], [22, 12, 9, 'broad'], [31, 3, 12, 'broad']]) { const x = s.x + n[1] * a + n[0] * b, z = s.z - n[0] * a + n[1] * b; W.add(inThisAir(paintedTree(m, 1 + Math.abs(a) % 3, k), V.air), x, z, { y: H(x, z) - 0.3, ry: a }); }
+  for (const [a, b, k] of [[-19, 9, 9], [-26, 4, 11], [22, 12, 9], [31, 3, 12]]) { const x = s.x + n[1] * a + n[0] * b, z = s.z - n[0] * a + n[1] * b; W.add(inThisAir(M_.makeTree({ style: 'wild', seed: 1 + Math.abs(a) % 3, height: k, far: true }), V.air), x, z, { y: H(x, z) - 0.3, ry: a }); }
   const low = taki({ look: 'hike', pose: 'sheetLow' }), up = taki({ look: 'hike', pose: 'sheetUp' }), g = new THREE.Group(), drawing = mesh(new THREE.PlaneGeometry(0.40, 0.28), new THREE.MeshStandardMaterial({ map: SHEETS[LAKE], roughness: 0.9, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: SHEETS[LAKE], emissiveIntensity: 0.16 }), 0, 0, 0, false); drawing.name = 'his drawing';
   for (const o of [low, up]) { o.scale.setScalar(K); g.add(o); } const paper = new THREE.Group(); paper.scale.setScalar(K); paper.add(drawing); g.add(paper); g.name = 'he, and his drawing'; W.add(g, s.x, s.z, { y: s.y, ry });
   W.each((b) => { const k = smooth((b - T.lift) / 0.7), on = k > 0.5; low.visible = !on; up.visible = on; drawing.position.set(0, 0.90 + 0.10 + 0.375 * k + 0.06, 0.29 + 0.10 * k); drawing.rotation.set(-0.95 + 0.90 * k, PIY, 0); });
