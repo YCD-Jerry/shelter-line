@@ -44,10 +44,13 @@ const rightward = (b) => { const c = poseAt(focusAt(b, false), 0, b, false), x =
 // (Both run in step, like somebody and his mirror image: a foot comes down on every beat and between two)
 // back to back, the cord round both of them; then each goes, and it is drawn out straight and gives. They keep up with the
 // line: on an empty floor that is seen by nobody
+// (as they run off from each other the leg each leaves behind swings to where the other's is: so one runs a little nearer to us, the other a little farther off)
+const ASIDE = 0.10;
 export function backToBack(W) {
   const L = midline(57, 74, { w: 3 }), RT = rightward(63), k = 9.0, spot = (b, d) => { const q = tall() ? L.bank(b + 2.9, 6.6) : L.bank(b + 1.4, 9.8); return { x: q.x + Math.sin(RT) * d * k, z: q.z + Math.cos(RT) * d * k }; };
   const make = (f, side) => { const one = f('stand'), two = f('run'), st = { p: [0, 0, 0] }; for (const o of [one, two]) { giant(o, k); W.add(o, spot(60, 0).x, spot(60, 0).z, { ry: RT + (side < 0 ? Math.PI : 0) }); }
-    W.each((b) => { const go = Math.max(0, b - 65.8), q = spot(b, side * (0.17 + go * 0.36)); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return (b, h) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)); return [q.x, h * k, q.z]; }; };
+    const at = (b) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)), d = b > 65.8 ? side * ASIDE * k : 0; return { x: q.x + Math.cos(RT) * d, z: q.z - Math.sin(RT) * d }; };
+    W.each((b) => { const q = at(b); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return (b, h) => { const q = at(b); return [q.x, h * k, q.z]; }; };
   const A = make((s) => him('uniform', s), -1), C = make((s) => her('uniform', s), 1), e = new THREE.Group(); W.add(e, 0, 0);
   const o0 = spot(62, 0), E = eight(W, [o0.x, 1.0 * k, o0.z], { from: 59, takes: 2.6, till: 64.4, size: 1.12 * k, width: 0.026 * k, deep: 0.27 * k, turn: [Math.sin(RT), Math.cos(RT)] }); const parts = W.root.children.filter(q => q.name === 'the eight' && q.userData.place === W.places.indexOf(W.cur)), home = parts.map(q => q.position.clone());
   W.each((b) => { if (b < 56 || b > 69) return; const q = spot(b, 0); parts.forEach((o, i) => { o.position.x = home[i].x + q.x - o0.x; o.position.z = home[i].z + q.z - o0.z; }); });
@@ -84,7 +87,7 @@ export function apart(W, from, to) {
   const feet = (b, d) => { const q = tall() ? L.bank(b + 3.0, 4.6) : L.bank(b + 1.8, 7.0); if (tall()) d *= 0.56; return [q.x + Math.sin(RT) * d, 0, q.z + Math.cos(RT) * d]; }, t = (b, a, e) => Math.min(1, Math.max(0, (b - a) / (e - a)));
   // side: -1 she, who runs to the left, 1 he, to the right. Where each is at beat b: [x, y, z, turn, size]
   const where = (b, side) => { const P = tall();
-    if (b < SIDE) return [...feet(b, side * D(b)), RT + (side < 0 ? Math.PI : 0), k];
+    if (b < SIDE) { const q = feet(b, side * D(b)), d = side * ASIDE * k; return [q[0] + Math.cos(RT) * d, 0, q[2] - Math.sin(RT) * d, RT + (side < 0 ? Math.PI : 0), k]; }
     const c = lens(b), run = c.right + (side < 0 ? Math.PI : 0), on = (x, y, d) => { const q = c.at(x, y, d); return [q[0], 0, q[2]]; };
     if (b < HERS) { const u = t(b, SIDE, HERS); return [...on(0.5 + side * (P ? 0.16 + 0.16 * u : 0.10 + 0.24 * u), 0.5, P ? 46 : 40), run, P ? 9 : 10]; }
     if (b < ABOVE) { if ((b < HIS) !== (side < 0)) return null; const u = b < HIS ? t(b, HERS, HIS) : t(b, HIS, ABOVE), z = P ? 50 : 8, q = P ? c.at(0.5 + side * (0.10 * u - 0.05), 0.24, 70) : c.at(0.5 + side * (0.08 * u - 0.36), 0.32, 6); return [q[0], q[1] - 1.50 * z, q[2], run + side * 0.22, z]; }        // (upright: far off and huge, the floor hides them from the waist down)

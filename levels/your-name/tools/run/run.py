@@ -8,10 +8,10 @@ from record import cycle, mul, inv, norm, turn
 # the measures of duo.js (SHE, HE)
 SHE = dict(pel=0.86, hip=0.068, hipY=0.835, knee=0.445, ank=0.085, waist=0.985, chest=1.17, sh=0.112, shY=1.210, neck=1.315, up=0.25, fore=0.225, foot=0.225)
 HE = dict(pel=0.93, hip=0.082, hipY=0.90, knee=0.485, ank=0.092, waist=1.045, chest=1.26, sh=0.147, shY=1.309, neck=1.425, up=0.282, fore=0.25, foot=0.262)
-# arms: [behind, in front], degrees: swing: the upper arm; out: how far the elbow stands off; elbow: how far it is bent; inward: how far the forearm turns to the middle;
+# arms: [behind, in front], degrees: swing: the upper arm; out: how far the elbow stands off; elbow: its angle, 180 would be a straight arm; inward: how far the forearm turns to the middle;
 # wrist: how far the hand comes after. The timing is that of the recording. (left out: the arms as they were recorded.) clavicle, twist: how much is kept of what the collar bones do, of the ribs' turning from side to side; look: how much higher the head is held, apart: how much further out the arms are, degrees
 RUNS = {
-    'run': dict(file='Female1_C03_Run.bvh', still='Female1_A01_Stand.bvh', body=SHE, clavicle=0.7, twist=0.7, arms=dict(swing=(-56, 20), out=(18, 9), elbow=(92, 77), inward=(-3, 20), wrist=8)),
+    'run': dict(file='Female1_C03_Run.bvh', still='Female1_A01_Stand.bvh', body=SHE, clavicle=0.7, twist=0.7, arms=dict(swing=(-52, 22), out=(22, 10), elbow=(80, 74), inward=(-10, 20), wrist=8)),
     'runMan': dict(file='Male2_C3_Run.bvh', still='Male2_A1_Stand.bvh', body=HE, clavicle=0.7, look=8, apart=6),
 }
 N = 32

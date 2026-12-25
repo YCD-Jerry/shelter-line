@@ -172,6 +172,8 @@ const cordOf = (b, K, h, back = V(0, 0, -1)) => (pts, w = 0.0045, sway = 0, ph =
 // on bones (rig.js) it goes with the head; what hangs and swings from it has a name of its own
 const onHead = (f) => (b, K, ...a) => b.as('skull', () => f(b, K, ...a));
 
+// the ends of the cord round her hair: light, but they hang and stream behind her, they don't stand up when she comes down on her foot
+export const CORDS = { stiff: 9, down: 0.65, air: 3, damp: 6 };
 // school: a fringe, a long lock before each ear, everything else drawn back in braids to a knot with the red cord round it
 export const tied = onHead((b, K) => {
   const r = rng(4), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.140, 0.100], [0.190, 0.100], [0.225, 0.112], [0.262, 0.104], [0.300, 0.050], [0.40, 0.040], [0.5, 0.036]])), T = h.to;
@@ -193,7 +195,7 @@ export const tied = onHead((b, K) => {
   h.loose([[T(0.024, 0.040, -0.088), T(0.030, 0.012, -0.090), T(0.036, -0.020, -0.084)], [T(-0.020, 0.040, -0.090), T(-0.024, 0.010, -0.094), T(-0.020, -0.018, -0.090)], [T(0.004, 0.038, -0.092), T(0.002, 0.012, -0.098), T(0.008, -0.010, -0.098)], [T(0.070, 0.120, 0.004), T(0.079, 0.078, 0.000), T(0.077, 0.036, 0.006)], [T(-0.070, 0.120, 0.004), T(-0.079, 0.080, 0.002), T(-0.080, 0.040, 0.012)]]);
   // the cord: twice round the knot, one loop at each side, two ends with their little tassels
   const cord = cordOf(b, K, h); for (const k of [0, 1]) cord(Array.from({ length: 13 }, (_, i) => { const t = i / 12 * TAU; return [0.0275 * Math.cos(t), 0.150 + 0.0265 * Math.sin(t) + k * 0.007, -0.126 + 0.006 * Math.sin(t) - k * 0.004]; }), 0.0042); for (const s of [1, -1]) cord([[s * 0.010, 0.172, -0.136], [s * 0.036, 0.168, -0.144], [s * 0.046, 0.146, -0.150], [s * 0.034, 0.128, -0.146], [s * 0.012, 0.130, -0.140]], 0.0042);
-  for (const [s, L, ph] of [[-1, 0.150, 0.4], [1, 0.128, 2.1]]) { const e = [s * 0.066, 0.146 - L, -0.168], P = [[s * 0.012, 0.128, -0.142], [s * 0.034, 0.108, -0.164], [s * 0.054, 0.078, -0.172], [s * 0.060, 0.044, -0.166], e], c = T(...e).addScaledVector(K.wind, 1.25); b.as(s > 0 ? 'cordL' : 'cordR', () => { cord(P, 0.0036, 0.022, ph); b.surf((u, v) => { const th = u * TAU, p = v * Math.PI, k = Math.sin(p) * (v > 0.6 ? 1 - 0.75 * (v - 0.6) / 0.4 : 1); return c.clone().add(V(k * Math.cos(th) * 0.0110, Math.cos(p) * 0.0145 - 0.011, k * Math.sin(th) * 0.0110)); }, 8, 7, { col: CORD, sway: () => 0.022, phase: ph }); }, { on: 'skull', pts: P.map((p, i) => T(...p).addScaledVector(K.wind, (i / 4) ** 1.5 * 1.25)) }); }
+  for (const [s, L, ph] of [[-1, 0.150, 0.4], [1, 0.128, 2.1]]) { const e = [s * 0.066, 0.146 - L, -0.168], P = [[s * 0.012, 0.128, -0.142], [s * 0.034, 0.108, -0.164], [s * 0.054, 0.078, -0.172], [s * 0.060, 0.044, -0.166], e], c = T(...e).addScaledVector(K.wind, 1.25); b.as(s > 0 ? 'cordL' : 'cordR', () => { cord(P, 0.0036, 0.022, ph); b.surf((u, v) => { const th = u * TAU, p = v * Math.PI, k = Math.sin(p) * (v > 0.6 ? 1 - 0.75 * (v - 0.6) / 0.4 : 1); return c.clone().add(V(k * Math.cos(th) * 0.0110, Math.cos(p) * 0.0145 - 0.011, k * Math.sin(th) * 0.0110)); }, 8, 7, { col: CORD, sway: () => 0.022, phase: ph }); }, { on: 'skull', pts: P.map((p, i) => T(...p).addScaledVector(K.wind, (i / 4) ** 1.5 * 1.25)), swing: CORDS }); }
 });
 // cut short: to the jaw, the ends turned a little, no two as long
 export const bob = onHead((b, K, under = false) => {      // (under: a helmet goes over it, only what looks out below is drawn)

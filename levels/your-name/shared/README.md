@@ -347,16 +347,31 @@ stand(W, mitsuha({ look: 'uniform', pose: 'back' }), { b: 74, x: 0.8, head: 0.16
 
 ```js
 import { alive } from 'places/rig.js'; import { MANNEQUIN } from 'places/mannequin.js';
-const o = alive(MANNEQUIN, { live: [[60, 'stand'], [64, 'walk'], [68, 'jog', { turns: 0.8 }], [76, 'reach', { over: 1.5 }]] });
+const o = alive(MANNEQUIN, { live: [[60, 'stand'], [64, 'walk'], [68, 'run', { turns: 0.8 }], [76, 'reach', { over: 1.5 }]] });
 W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 ```
 
-- `live` 是动作表：`[第几拍, 做什么, { over: 用几拍过渡, … }]`。`walk stroll jog sprint idle` 来自 `moves.js`，其他是这个人自己的 `poses`。`turns` 是一拍走几圈（0.5 = 每拍落一只脚）。
-- 往前走的距离用 `o.userData.gone(b)`（米，乘上缩放），脚才不打滑。
+- `live` 是动作表：`[第几拍, 做什么, { over: 用几拍过渡, … }]`。`run`（女生）、`runMan`（男生）来自 `runs.js`，`walk stroll idle` 来自 `moves.js`，其他是这个人自己的 `poses`。跑步不要用 `jog`、`sprint`：那是动作游戏里的跑法，弓着背，像大猩猩。`turns` 是一拍走几圈（0.5 = 每拍落一只脚）。
+- 往前走的距离用 `o.userData.gone(b)`（米，乘上缩放），脚才不打滑。反过来也行：先定人怎么走，再按走过的米数去 `play`（`duo.js` 的 `ran`）。
+- 每一块画的东西都要用 `as` 说清楚属于哪根骨头，没说的跟着躯干走。不要让程序按远近去猜：袖口、包带会猜错，跑起来就散了。
+- `more: (stance, beat) => …` 最后再改一下姿势（一只手扶着包带、脚踩台阶）；`blown: true` 是说头发按跑着的样子画的，站定以后会自己垂下来。
 - 只由拍数决定，跳到哪一拍、复活都一样，不用 `held`。
 - 画的时候用 `b.as('armL', () => …)` 说明哪一块属于哪根骨头；会荡的东西给一串点（`{ on: 'skull', pts }`），裙子给一圈（`{ on: 'pel', ring }`）。头发和飘带不会穿过身体。
 - 一个人两次绘制，人台约 1.7 万个三角形。骨头最多 255 根。
-- 走路跑步的动作来自 Quaternius 的 Universal Animation Library（CC0，公有领域），由 `tools/motion.py` 转成 `moves.js`。
+- 走路的动作来自 Quaternius 的 Universal Animation Library（CC0，公有领域），由 `tools/motion.py` 转成 `moves.js`。跑步来自真人的动作记录（ACCAD，CC BY 3.0），在 Blender 里用 Rigify 绑骨后做成 `runs.js`，见 `tools/run/README.md`。
+
+### 跑步的两个人，和台阶上的脚：duo.js 的 `run`、places/treads.js
+
+```js
+const o = mitsuha({ look: 'uniform', pose: 'run' });                  // 七套衣服都行；瀧也一样
+W.each((b) => o.userData.ran(走过多少米));                              // 步子跟着路走，脚不打滑。没有路的地方用 step(b * 4)：一拍一圈，两只脚都落在拍子上
+const T = treads(SHE, [[s, y], …], { r: 10.28, side: 1, up: true });    // 一只脚接一只脚踩在哪；s 往前几米，y 多高，都除以人的缩放
+o.userData.under((st, r) => T.feet(st, r, 1)); const [s, y] = T.root(r); // 人跟着脚走，T.end 是到的那一圈
+mitsuha({ look: 'adult', pose: 'run', then: [[T.end - 0.5, 'stand', { over: 1.2 }]] });      // 跑完站住
+```
+
+- 一圈是两步。左脚踩实在 0.28 圈，右脚在 0.78 圈。她一圈跑 3.2 米，他 2.7 米（缩放是 1 的时候）。
+- 两个人背对背跑开时，留在后面的腿会伸到对方那里：让一个靠前一点、一个靠后一点（`ch1/level/people.js` 的 `ASIDE`）。
 
 ## 百褶裙：places/pleats.js（通用件，谁都能穿）
 
@@ -374,10 +389,10 @@ drape(b, K, FIT, { round: [K0, K1, K2, K3], at: 1 });                 // 跑步�
 - 只有放在骨架上才会一直摆。静止画换得再快，也只是几张画。
 - 裙子里照样画一条深色短裤；上衣下摆收进腰头里，背心下摆要盖在裙子外面（`duo.js` 的 `HEM`）。
 - 静止画里的线要自己有宽度：进了关卡，`pack.js` 只留每个角的方向，不留长短，靠“往外推多远”画出来的线会消失。样子要在关卡里看，只在自己的小页面里看不出来。
-- 第 1 到 3 章里她的校服裙就是它（`duo.js` 的 `skirt`）。她跑步是四张画轮流换，所以裙摆是一张一张变，不是连续地摆。
+- 第 1 到 3 章里她的校服裙就是它：站着是垂好的（`duo.js` 的 `skirt`），跑起来在骨架上，一直连着摆。
 - 手：静止画里，手和前臂会把布压进去，`makeWay` 要在画手臂之前叫。骨架上的人还压不住布，垂着的手往外放一点就好（人台 `mannequin.js` 的 `down`）。还不能坐着穿，下面没有椅子托着布。
 - 花费：两次绘制，约 6200 个三角形；一张画面约 0.7 毫秒，从中间进场约 13 毫秒（没在手机上量过）。
-- **换了身材、尺寸或动作以后自己查：** `node tools/skirt.cjs check --figure places/文件.js:名字`。走、跑、急停、上台阶、转身、大风一共 18 种动作，逐张画面量腿有没有穿出来、褶子有没有乱，约半分钟。`look` 出图。
+- **换了身材、尺寸或动作以后自己查：** `node tools/skirt.cjs check --figure places/文件.js:名字`（她自己：`--figure places/duo.js:figure:her,uniform`）。走、跑、急停、上台阶、转身、大风一共 21 种动作，逐张画面量腿有没有穿出来、褶子有没有乱，约半分钟。`look` 出图。
 
 ## 旧鸟居和旧石头：places/oldgate.js、drystone.js（通用件，不照任何一座真的或电影里的）
 
@@ -439,3 +454,5 @@ W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours:
 `places/maps/` 和 `places/real/` 里的楼来自国土交通省 PLATEAU 三维城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容：要写出处，并说明加工过。**凡是用了 `realtown.js`、`realcity.js` 的章节，游戏里的“关于”要有这一行：**
 
 > 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成
+
+跑步和走路的真人动作记录也要写作者：ACCAD, The Ohio State University（CC BY 3.0，`runs.js`）和 100STYLE（CC BY 4.0，`folkmoves.js`）。都写在 `shared/engine/i18n.js` 的 `credits` 里。
