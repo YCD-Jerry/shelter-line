@@ -29,7 +29,7 @@ export const LEVEL = {
   line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
   // chapter 1's last camera, before the same shut door
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
-  still: [{ from: T.CITYD, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
+  still: [{ from: T.CITYD, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
     // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
     { from: HALT + 0.4, beat: HALT, to: 270, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
     { from: 245, beat: HALT, to: 270, ease: 7.4, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 13.5, 11.2], fov: 58 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 19.3, 10.1], fov: 76 } }],
@@ -42,6 +42,8 @@ const PAIR = { turn: 3, tall: 2, sky: 0.36, line: 0.74, far: 2.0, tallFar: 1.4, 
 // the two halves of a pair are seen from the same side, at the same height: only what stands there is another life
 const HALL = { turn: 12, tall: -16, sky: 0.36, line: 0.74, far: 1.25, tallFar: 1.05, fov: 10 }, NIGHT = { turn: -8, tall: -6, sky: 0.40, line: 0.76, far: 0.9, tallFar: 0.9, fov: 8 };
 const GLASS = { turn: 0, tall: 0, sky: 0.54, line: 0.82, tallSky: 0.46, tallLine: 0.7, far: 0.95, fov: 10 }, SCHOOL = shot('low', { turn: 10, tall: 4, sky: 0.46, far: 0.95 }), DAY = { turn: 20, tall: 12, sky: 0.44, line: 0.76, far: 2.3, tallFar: 1.6, fov: 2 }, NOON = { turn: -8, tall: -4, sky: 0.40, line: 0.76, far: 2, tallFar: 1.7, fov: -14 }, DUSK = shot('tele', { turn: -12, tall: -8 });
+// low on the road, the head back: the great gate against the stars; and from the lake's side back up at the town, the whole day going over it
+const GATEUP = { turn: -4, tall: -4, sky: 0.71, line: 0.885, tallSky: 0.68, tallLine: 0.82, far: 1.0, tallFar: 1.0, fov: 18 }, LAKESIDE = { turn: -62, tall: -50, sky: 0.36, line: 0.76, tallSky: 0.42, tallLine: 0.70, far: 1.9, tallFar: 1.7, tallSide: -5, fov: 4 };
 export const VIEWS = [
   // one place, one picture (../STORY.md): never the same shot twice running
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
@@ -53,7 +55,8 @@ export const VIEWS = [
   { b: 41.5, turn: 11, tall: 0.2, sky: 0.705, line: 0.86, tallSky: 0.675, tallLine: 0.775, far: 1.289, tallFar: 1.368, tallSide: 1.2, fov: 23, ease: 8 },
   { b: 47, turn: -1, tall: 0.8, sky: 0.61, line: 0.86, tallSky: 0.66, tallLine: 0.78, far: 1.289, tallFar: 1.368, tallSide: 0.8, fov: 22, ease: 5.5 },            // before the quick run of taps: round to the left, so that the way goes up the middle over the stripes
   { b: 52.5, turn: 5, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 0, fov: 14, ease: 5 },
-  { b: 59, ...shot('side', { sky: 0.45, line: 0.80, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
+  // along the platform, never square at it (then floor, train and slope lie across the picture like the bands of a flag): the way runs off into the depth, the train beside it
+  { b: 59, turn: -8, tall: -8, sky: 0.42, line: 0.80, tallSky: 0.42, tallLine: 0.74, far: 0.90, tallFar: 1.0, fov: 8, ease: 3.4 },
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },
@@ -61,10 +64,10 @@ export const VIEWS = [
   { b: 124.4, ...TERRACE, ease: 4 }, { b: 126.4, ...TERRACE },
   // to the crown the line crosses the whole street without a tap: meanwhile the picture turns to look up the street, so that one sees where it goes on
   { b: 130.2, ...STREET, ease: 3.8 }, { b: 133.4, ...STREET }, { b: 137.4, ...TERRACE, ease: 4 }, { b: 138.6, ...TERRACE },
-  { b: 141, ...GLASS, ease: 3 }, { b: 146.6, ...GLASS }, { b: 149.6, ...NIGHT, ease: 3 }, { b: 154.6, ...NIGHT },
+  { b: 141, ...GLASS, ease: 3 }, { b: 146.6, ...GLASS }, { b: 149.8, ...GATEUP, ease: 3.2 }, { b: 154.6, ...GATEUP },
   { b: 157.6, ...GLASS, ease: 3.4 }, { b: 170.6, ...GLASS },
-  { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 186.6, ...SCHOOL },
-  { b: 189.4, ...DAY, ease: 3.2 }, { b: 202.6, ...DAY },
+  { b: 173.6, ...SCHOOL, ease: 3.4 }, { b: 185.2, ...SCHOOL },
+  { b: 189.4, ...LAKESIDE, ease: 4.2 }, { b: 191.6, ...LAKESIDE }, { b: 195.2, ...DAY, ease: 3.6 }, { b: 202.6, ...DAY },
   { b: 205.6, ...NOON, ease: 2.4 }, { b: 210.6, ...NOON },
   { b: 213.6, ...DUSK, ease: 3.4 }, { b: 229, ...DUSK },
   // the last tap is at 232.75; from there on LEVEL.still

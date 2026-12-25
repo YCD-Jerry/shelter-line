@@ -182,7 +182,7 @@ export class World {
     const a = K[i][1], b = K[i + 1][1], f = smooth((beat - K[i][0]) / (K[i + 1][0] - K[i][0])), { sun, hemi, scene, look } = this, mix = (k) => lerp(a[k], b[k], f);
     sun.color.copy(a.sun.c).lerp(b.sun.c, f); sun.intensity = lerp(a.sun.k, b.sun.k, f); LINESUN.value = lerp(a.sun.line ?? a.sun.k, b.sun.line ?? b.sun.k, f) / Math.max(0.01, sun.intensity); const sx = lerp(a.sun.x, b.sun.x, f), sz = lerp(a.sun.z, b.sun.z, f);
     const q = 60 / sun.shadow.mapSize.x * 4, hx = Math.round((head.x + 4) / q) * q, hz = Math.round((head.z + 4) / q) * q;        // (in whole steps of the shadow's grid, or its edges crawl)
-    const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, 52 / Math.hypot(sx, sy, sz));                                  // (a low sun stands further off, or tall things would be behind it)
+    const sy = lerp(a.sun.y ?? 34, b.sun.y ?? 34, f), far = Math.max(1, lerp(a.sun.off ?? 52, b.sun.off ?? 52, f) / Math.hypot(sx, sy, sz));      // (a low sun stands further off, or tall things would be behind it: their shade would come in while one looks. off: how far, in metres, up to 85)
     sun.target.position.set(hx, 0, hz); sun.position.set(hx + sx * far, sy * far, hz + sz * far);
     hemi.color.copy(a.sky).lerp(b.sky, f); hemi.groundColor.copy(a.ground).lerp(b.ground, f); hemi.intensity = mix('hemi');
     scene.background.copy(a.air).lerp(b.air, f); scene.fog.color.copy(scene.background); scene.fog.near = lerp(a.fog[0], b.fog[0], f); scene.fog.far = lerp(a.fog[1], b.fog[1], f);
