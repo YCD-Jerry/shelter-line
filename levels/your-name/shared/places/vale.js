@@ -24,7 +24,9 @@ export function* frame(O, L, where, gone = false) {
   yield* survey(); homes(); yield; const { B0, B1 } = O, bm = (B0 + B1) / 2, p = L.mid(bm), a = L.mid(B0), e = L.mid(B1), l = hypot(e.x - a.x, e.z - a.z) || 1, fx = (e.x - a.x) / l, fz = (e.z - a.z) / l, sc = where + (bm - B0) * STEP, beat = (s) => B0 + (s - where) / STEP;
   const rigid = (s, r) => ({ x: p.x + (s - sc) * fx - r * fz, z: p.z + (s - sc) * fz + r * fx, ry: atan2(fx, fz) });
   // (near the way the lane's own bends count, further off the land keeps its shape)
-  const map = (x, z) => { const dx = x - p.x, dz = z - p.z, q = L.loc(x, z); let s = sc + dx * fx + dz * fz, r = -dx * fz + dz * fx; const w = 1 - smooth((q.d - 42) / 34); if (w > 0) { s = lerp(s, where + (q.b - B0) * STEP, w); r = lerp(r, q.r, w); } return [s, r, q]; };
+  // (beyond the two ends of the lane it goes straight on: what lies ahead of the end is measured along and across. Its distance alone, taken for how far to the side it is, would be a hill on the left and a cut on the right of one line)
+  const map = (x, z) => { const dx = x - p.x, dz = z - p.z, q = L.loc(x, z); let s = sc + dx * fx + dz * fz, r = -dx * fz + dz * fx; const w = 1 - smooth((q.d - 42) / 34); if (w > 0) { let on = 0, side = q.r; if (q.b < B0 - 13 || q.b > B1 + 13) { const m = L.mid(q.b); on = (x - m.x) * m.dx + (z - m.z) * m.dz; side = (z - m.z) * m.dx - (x - m.x) * m.dz; }
+    s = lerp(s, where + (q.b - B0) * STEP + on, w); r = lerp(r, side, w); } return [s, r, q]; };
   const at = (s, r) => { const b = beat(s); return abs(r) < 66 && b > B0 - 12 && b < B1 + 12 ? L.bank(b, r) : rigid(s, r); };
   return { where, gone, B0, B1, t: O.t, L, beat, rigid, map, at, on: (s) => beat(s) > B0 - 3 && beat(s) < B1 + 5, yaw: atan2(-fz, fx), origin: rigid(0, 0), h: (x, z) => { const [s, r] = map(x, z); return ground(s, r, gone); } };
 }

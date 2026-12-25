@@ -6,6 +6,7 @@
 // 2. --colour N: every N beats a picture is taken, and the strip of the way is held against the ground 1.6 m beside it, for
 //    the next half to three beats. The number is the distance of the two colours (CIE Lab): 5 can hardly be told apart, 20 is
 //    clear, the streets of Tokyo have 50 to 80. Named: every beat under 20.
+// With --from and --to only the places of that stretch are built, so it is quick.
 // tools/head.cjs asks where in the picture the head of the line is; this one asks what lies before it.
 const c = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const argv = process.argv.slice(2), tall = argv.includes('--tall'), o = c.flags(argv.filter(a => a !== '--tall'), { ch: 'ch1', from: '', to: '', least: '1', colour: '0', url: 'http://localhost:8765/levels/your-name/' });
@@ -50,7 +51,7 @@ const colour = () => {
 (async () => {
   const chart = require(`../${o.ch}/level/chart.json`), first = Math.min(...chart.taps.map(t => typeof t === 'number' ? t : t.b ?? t.beat ?? t[0]));
   const from = o.from === '' ? Math.min(0, first - 1) : +o.from, to = o.to === '' ? chart.end_beat : +o.to, every = +o.colour;
-  const br = await c.launch(), { page } = await c.openGame(br, `${o.url}${o.ch}/`, { mute: true, auto: true, at: from, fixed: true }, { viewport: tall ? { width: 360, height: 720 } : { width: 960, height: 540 }, clock: true });
+  const br = await c.launch(), { page } = await c.openGame(br, `${o.url}${o.ch}/`, { mute: true, auto: true, at: from, fixed: true, ...(o.from !== '' && o.to !== '' ? { only: `${from - 2},${to + 6}` } : {}) }, { viewport: tall ? { width: 360, height: 720 } : { width: 960, height: 540 }, clock: true });
   let r, faint = [];
   if (every) for (let b = from; b <= to; b += every) {
     await page.evaluate(b => window.__review.hold(b), b); await c.advance(page, b); await c.wait(page, 100);

@@ -26,7 +26,7 @@ others: [{ from: 40, to: 60, beside: 4.2 }]          // 另一根线：并排 4.
 
 ```js
 import { way } from 'places/way.js';
-way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方
+way(W, 16, 32, { kind: 'stone' });     // stone 石板 asphalt 柏油 city 盲道 earth 土路 rock 岩脊 boards 木栈道 stones 水里的平石头 light 没有地面的地方 pencil 桌面和纸上的蓝铅笔（来回涂的一条淡色，折线是用力压深的）
 way(W, 42, 74, { kind: 'light', edge: 0x33407e });     // edge 路的两边各加一道深色：浅色的地配浅色的路时用
 // 换地方的地方，路要多铺：往前 2.5 拍、往后 6 拍，不然远处那一截没有路
 // 地面不平的地方写 h: (x, z) => 地面高度，路就贴着地走；换到这个地方之前那三拍也要铺，不然换景的那一下，新地面上没有路
@@ -39,6 +39,7 @@ way(W, 42, 74, { kind: 'light', edge: 0x33407e });     // edge 路的两边各�
 ## 规矩
 
 - 坐标一律从谱面来：`posAt(拍)`、`midline(b0, b1).bank(拍, 向右几米)`。换了谱，布景自己跟着走。不写死坐标。
+- `W.add(东西, x, z, { y, ry, s })`：`s` 是放大几倍，查穿模、挡镜头时按放大后的算；自己改 `scale` 它不知道。
 - 硬的东西用 `W.group` 放，或者 `W.add(…, { solid: true })`，离路至少 1.9 米。什么算硬的，看 `PLAN.md` 第二节的表。
 - 演的时候会变的数放进 `held({})`，动画用 `tween`，不用 `setTimeout`，不然复活时回不去。
 - 自己另开一个 `Scene` 画小图的（灯、窗、倒影），里面的东西要在搭关卡时就造好，不要等到第一次画才造。复活是退回搭好那一刻，后来才造的退不回去：2026-12-24 就因为这个，摔过一次以后有灯的地方全是一片白。
@@ -203,6 +204,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `daybreak.js` `daybreak` `daybreakLight` | `b`（线停下的那一拍，等于 `chart.json` 的 `stop_beat`），`ahead`（门在前面几米，5），`dawn: [起, 止]`（太阳从哪一拍升到哪一拍，不写就是已经升起），`k`（12），`seen` | 第一首歌的最后一幕：三叶家一楼关着的四扇纸门，天亮了，门缝里一线光落在榻榻米上，枝上两只麻雀。门横在线的正前方，线停在门缝前。配 `keys: [[起, ...daybreakLight(ry, 0)], [止, ...daybreakLight(ry, 1)]]`，`ry` 是线走的方向。例子：`ch1/level/places.js` 的 `wake` |
 | `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`），布料是 `herroom.js` 的 `bedding(名字)`；`lowTable(d, { c, leg })` 可以换木头的颜色 |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
+| `models/ondesk.js` | `pencil`（一头红一头蓝）`leadPencil rubber sharpener textbook pencilCase rulerGeo flagGeo`，铅笔屑 `curlGeo(第几种, 漆的颜色)`，橡皮屑 `crumbGeo` | 课桌上的东西，近到能看见木纹，单位是厘米，放大 3 倍用。料子：`linen()` 麻布，`thin()` 透得过阳光的薄片。用在第 2 章开头（`ch2/level/lesson.js`）；书和橡皮上的字是自己画的（`ch2/level/tex/src/prints.cjs`） |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
@@ -222,11 +224,13 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `town.js` `gone` | `seed`（和前面的 `town` 用同一个） | `lake`（湖心在第几拍旁边）；三年后的同一条坡路：房子没了，湖成了两个叠在一起的圆，墙和栏杆断断续续，铁轨悬在半空。配 `light.mist` |
 | `conifers.js` `sugi` `matsu` `farConifer` | `sugi({ seed, height, bole: 枝下高 0–1, wide: 树冠半径 })`；`matsu({ seed, height, kind: 'red' \| 'black', lean })`；成片用 `conifers(W, sugi({…}), [[x, y, z, 转, 缩放], …])`；30 米以外用 `farConifer('sugi', 0 或 1, 高, { bare: true 是林子里下半截没枝的，close 同枫树 })` | **杉树和松树都用这个**，不要再写第二套：枝条从树干长出来，先垂再翘，针叶一穗一穗，树皮是真的起伏。近处一棵约 4 千个三角形，远处两个。远树的图是给近树拍的，改了近树要重跑 `tex/src/conifers.cjs`。站在 `vale()` 的山前面，外面套一层 `inThisAir(树, V.air)`，空气才和后面的山一样 |
 | `models/maple.js` `maple` `maples` `middleMaple` `farMaple` | `maple({ seed, height, wide: 枝伸多远, stems: 1–4, bole: 从多高分叉, lean, rich, hue })`；`hue` 是红到哪里：0 还绿着、0.17 黄、0.33 金、0.5 橙、0.67 朱红、0.83 深红、1 带紫 | **秋天的枫树都用这个**：枝条一层层平着伸开，叶子看得清五裂，从下面看会透光。`seed` 3、9、12、13、14 树形最好。离树冠 9 米以内自动换成一片片叶子的那棵，树形不变；`middleMaple` 只要中景那棵，`farMaple(0 到 2, 高, { hue, close })` 两个三角形，30 米以外用；`close` 是旁边的树挨得多近：0 独自站着，0.7（默认）成片，下半截暗下去，满山的树才一棵一棵分得开。一面山怎么种看 `bench/?show=hillside`。成片用 `maples(W, maple({…}), [[x, y, z, 转, 缩放], …])`。粉色的晨光、晚霞里，红色会糊成平平一片：写 `leaf: { own: 0.52（一枝一枝差多少）, light: [0.56, 1.15, 2.0] }`，例子在 `ch1/level/p_mist.js`。改了近处的树要重跑 `tex/src/stands.cjs` |
-| `models/maple.js` `softBough` `carpet` `falling` | `softBough({ seed, reach: 几米长, droop, hue, sun: 0–1, rich, until })`；`carpet(W, { x0, z0, w, d, h: 地面高度, much, hue, light, drift })`；`falling(W, x, z, { wide, high, n, hue })` | 镜头前虚掉的一枝（往 +x 伸，离镜头 2–7 米最好看）；铺满地面的落叶，给了 `drift` 就漂在水上；空中飘的落叶。`falling` **自己会放进世界**，不要再 `W.add` 一次 |
+| `models/maple.js` `softBough` `carpet` `falling` | `softBough({ seed, reach: 几米长, droop, hue, sun: 0–1, rich, until })`；`carpet(W, { x0, z0, w, d, h: 地面高度, much, hue, light, drift })`；`falling(W, x, z, { wide, high, n, hue })` | 镜头前虚掉的一枝（往 +x 伸，离镜头 2–7 米最好看）；铺满地面的落叶，给了 `drift` 就漂在水上；空中飘的落叶。`falling` **自己会放进世界**，不要再 `W.add` 一次。同一个文件里的 `flurry(W, { n, wide, size, ground, pool })` 给点击用：`const F = flurry(W, {…})`，点一下写 `F(x, y, z, hue)`，枝头就松开一把叶子，慢慢落地再淡掉 |
 | `maplewood.js` `maplewood` | `seed`，`hue`（−0.1 还绿，0.1 更红），`arch: true` 树可以长到路上方（自己有机位时才用），`brook: false` 不要溪水，`trees` 亲手摆的树，`near` 镜头前虚掉的枝叶，`free: (x, z) => false` 要留空的地方 | 秋天的山路：左边上坡，右边落到一条溪，对面整坡的颜色，后面是杉树。光用同一个文件里的 `AUTUMN`：`[[b0, ...AUTUMN]]`。站着不动的机位写在 `LEVEL.still`，样子看 `bench/?show=maples` |
-| `brook.js` `brookLine` `brook` | `const B = brookLine([[x, z], …], { y0, y1, step: 几米一跌 })`，`brook(W, B, { wide, trees: 岸上树的颜色, open })` | 山里的小溪：一跌一跌往下，跌的地方是一缕缕白水，中间清而深，照出岸上的树。地面自己挖低，水有多高问 `B.level(x, z)`，每一跌在哪问 `B.falls` |
-| `models/oldcedar.js` `oldCedar` | `oldCedar({ seed: 1、2、4、6, girth: 齐胸处的半径（0.6 高大，1 是神木，1.6 最老的）, height, bole: 枝下高, wide, moss: 0–1.6 })` | 几百年的老杉：竖沟很深的树皮，树脚撑开成一道道棱，棱再变成爬在地上的根，根上和背阴面有青苔。单棵用 `W.add(oldCedar({…}), x, z, { y, s: LIFE, solid: [1.35 * girth * LIFE, 1.35 * girth * LIFE] })`，地不平时 `y` 取树脚四周最低的那一点 |
-| `cedaravenue.js` `cedaravenue` | `girth`，`off: 树离路中线几米`，`trees` 亲手摆的树，`free: (x, z) => false` 要留空的地方 | 两排老杉夹着的山路，照真实的神社参道来，布置是自己的。光用同一个文件里的 `GROVE`：`[[b0, ...GROVE]]`。样子看 `bench/?show=avenue` |
+| `brook.js` `brookLine` `brook` | `const B = brookLine([[x, z], …], { y0, y1, step: 几米一跌 })`，`brook(W, B, { wide, trees: 岸上树的颜色, open })` | 山里的小溪：一跌一跌往下，跌的地方是一缕缕白水，中间清而深，照出岸上的树。地面自己挖低，水有多高问 `B.level(x, z)`，每一跌在哪问 `B.falls`；`last` 是最后一跌以后再平流几米 |
+| `waterfall.js` `waterfall` | `const F = yield* waterfall(W, { line: 岩壁脚下的一串 [x, z]（面对着它从左到右）, foot: [x, z] 水落在哪, high, pool: 潭面高度, wide: [上沿, 石台, 脚下], sun: 0–1 太阳照到多低, seed })` | 山谷尽头的岩壁和瀑布：水从石槽冲出来，砸在一级石台上，再散成一层纱，后面露出湿的石头。每点一下 `F.go()` 放下一股水。岩壁后面的坡从 `F.within(x, z)` 起往上长，不然会从石缝里穿出来；`F.ledges` 是能长东西的台阶。样子：第 2 首 140–154 拍 |
+| `models/oldcedar.js` `oldCedar` | `oldCedar({ seed: 1、2、4、6, girth: 齐胸处的半径（0.6 高大，1 是神木，1.6 最老的）, height, bole: 枝下高, wide, moss: 0–1.6 })` | 几百年的老杉：竖沟很深的树皮，树脚撑开成一道道棱，棱再变成爬在地上的根，根上和背阴面有青苔。单棵用 `W.add(oldCedar({…}), x, z, { y, s: LIFE, solid: [1.35 * girth * LIFE, 1.35 * girth * LIFE] })`，地不平时 `y` 取树脚四周最低的那一点。贴着镜头的那棵写 `fine: 40`；根会爬到路上就写 `roots: 0.6`，或者 `without: [第几条]`（`它.userData.roots` 列出每一条根往哪爬、爬多远） |
+| `models/strawrope.js` `strawRope` `strawRing` `stemAt` | `strawRope({ a: stemAt(左边的树, 高), b: stemAt(右边的树, 高), y: 绑多高, sag: 中间垂下几米, thick, papers, tassels })`；`strawRing({ at: stemAt(树, 高), y, face: [从哪边看], thick })` | 三股稻草绞成的注连绳，带折纸和草穗：一根横在两棵老树中间的路上，或者一圈围在树干上。坐标都是世界的米，`W.add(绳, 0, 0)`；每帧写 `绳.userData.move(t, 0–1 有人经过)`，它会跟着荡一下 |
+| `cedaravenue.js` `cedaravenue` | `girth`，`off: 树离路中线几米`，`trees`、`stand` 亲手摆的树（`stand` 不再问挡不挡，自己负责），`free: (x, z, 树有多宽) => false` 要留空的地方，`level: [[x, z, 半径]]` 要平的地（百分号），`beams: 0` 不要自带的光柱 | 两排老杉夹着的山路，照真实的神社参道来，布置是自己的。光用同一个文件里的 `GROVE`：`[[b0, ...GROVE]]`。样子看 `bench/?show=avenue` |
 | `models/woodfloor.js` `woodFloor` | `woodFloor(W, { x0, z0, w, d, step, h: 地面高度, litter, moss, path, light, size: LIFE, roof })`，后四个都是 `(x, z) => 0–1` | 林子里的地：落下的杉枝、青苔、踩出来的路，一整块，自己分得开近看远看。`roof` 是头顶的树冠挡掉多少太阳（0.88 是密林），地上剩下几块会晃的光斑 |
 | `models/undergrowth.js` `fern` `sasa` `undergrowth` | `fern({ seed, kind: 'lacy' \| 'sword' \| 'crown', size, hue })`，`sasa({ seed, high, wide, hue })`，成片用 `undergrowth(W, [fern(…), sasa(…)], [[x, y, z, 转, 缩放, 第几种], …])` | 林下的蕨和竹草。`shade` 给和 `woodFloor` 的 `roof` 一样的数，光斑就落在同一处。机位贴得很近时竹草给 `near: 5` |
 | `models/broad.js` `broad` `broads` `farBroad` `heap` `creeper` `potted` | `broad({ kind: 'keyaki' \| 'oak' \| 'garden' \| 'bush', seed, height, wide, hue: 0.15 深绿 – 0.5 嫩绿 – 0.88 金黄, light: 一个数或 [红, 绿, 蓝], odd: 0–0.4 一边伸得更远更低, rich })`，成片用 `broads(W, broad({…}), [[x, y, z, 转, 缩放], …], { shadow, hard })`；四十米以外用 `farBroad('keyaki', 高, { which: 0–1, hue, close })`，一棵两个三角形 ；从高处看下去的一大片（离镜头 12 米以外）写 `coarse: true, limbs: false`，再把 `clump`、`leaf` 放大，一棵只要几百个三角形 | 夏天的阔叶树和灌木，照真实树种：榉树（枝干像花瓶一样散开）、常绿的橡树、庭院小树、灌木。近处看得清一片片叶子，走远自动换成粗的，再远用图。尺寸是真实的米，和人放在一起时缩放 `LIFE`。`heap([[x, y, z, 半径], …])` 只要叶子不要树（墙头、土坡、绿篱），`creeper([[x, y, z, 墙面朝向 x、z, 半径], …], { hue, near })` 贴在墙上的葛和常春藤，`potted` 是花盆里的 |
@@ -270,6 +274,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
 - `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`rain`（0 到 1）雨点打在水上，一圈圈荡开（天上的雨另外写 `rain(W)`）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
+- 林子里的黑水（天只从一个口子照进来，树影比树更深）和「点一下荡开一圈、水上的叶子跟着起伏」，写法在 `ch2/level/climb.js` 的 `blackWater`、`afloat`、`RIPPLE`，样子看第 2 首 196–211 拍。
 - 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。
 - 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
 - 天上有彗星时，每一片湖自己就会映出那道光：平静处是清楚的倒影，起风处散成碎光，不用写。别的光（坠落的碎块、一排灯）要自己报：`const line = lightLine()`，`water({ line })`，每拍写 `line.a`（亮的一头）、`line.b`、`line.c`（颜色乘亮度，黑色是关）、`line.wide.value`。夜里从高处看湖用 `clear: 0.55, deep: 0x0e2c48`，水深一些，光才亮。
@@ -288,6 +293,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | 圆湖四周的薄云 | `cloudSea({ high: 15, big: 1.8, thin: 1, gaps: 0.35, thick: 16, hole: [湖心 x, 湖心 z, 400, 1], land })` |
 | 贴着山坡薄下去 | `land: cloudLand(x, z, 边长, (x, z) => 地面高度, 云面高度)`，给云海和云片都行 |
 | 单朵的云、撕碎的云片 | `puffs([{ x, y, z, size, kind, turn, flip }, …], { near: [16, 60] })`，`kind` 0 到 3 是云朵，4 到 7 是碎片；`near` 让贴到镜头的那几片自己消失，不会糊住画面。`haze` 写得和它们旁边那片云海一样，不然像剪下来的纸片；`glow` 是下面的灯火从底下照上来；从上面看、在云海下面的那些，写 `renderOrder = -5.5`，先于云海画 |
+| 会飘走、散掉、又重新长出来的碎云 | `puffs` 里的碎片（`kind` 4 到 7）可以再写 `go: [dx, dy, dz]`（飘多远）和 `since`（0 到 1，错开），每拍写 `userData.flow`（走了几趟，**按拍算**）。它从边上开始化掉，不会变成半透明的影子。`dim: 0.6` 给背光低处的碎云 |
+| 云翻过山沿往下淌 | `pour((u, v) => [x, y, z], { u: [从, 到], reach: u => 0..1, high: 4, wide: 90 })`：一层云贴着地面铺过去，`v` 0 在云海里、1 是淌得最远的地方，`reach` 让它分成一条条舌头。每拍写 `userData.on`（盖过来多少）和 `flow`（淌了几米）。样子见 `ch3/level/crest.js` 的 `surge`；山沿后面要站几朵 `puffs`，不然看着像积雪 |
 | 云海中间一个干净的大口子 | `cloudSea({ hole: [x, z, 半径, 1], edge: 几米, … })`：口子四周站一圈云头，壁是陡的。山顶看见湖的那种，直接用 `mid2c/level/lake.js` 的 `opening()` |
 | 镜头从云里穿过去 | `const inside = cloudRush()`，每拍写 `inside.userData.on`（0 到 1，到 1 时后面可以换景），`glow` 是云里的颜色。**不要用一片平色顶替**，那就是看不清画面的雾 |
 | 天黑下来，云要暗一点 | `sea.userData.light`、`puffs(…).userData.light`（1 到 0）；不想让彗星照到它：`userData.comet = 0` |
