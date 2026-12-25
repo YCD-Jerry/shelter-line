@@ -260,10 +260,10 @@ export class Wood {
   }
   geo() { const g = new THREE.BufferGeometry(); if (this.mark) g.userData.shade = { start: 0, count: this.mark }; for (const [k, a, s] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3], ['aThin', this.r, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
-// drawn only while the camera is between so many metres from its crown (metres of the tree itself: a bigger one is seen from further off); its shadow always, and with less
+// drawn only while the camera is between so many metres from its crown (metres of the tree itself: a bigger one is seen from further off); its shadow always, and with less. ball: measured from there, not from its own
 const BALL = new THREE.Sphere(), NONE = { start: 0, count: 0 };
-export function onlyFrom(o, a, b) {
-  let was = null; o.onBeforeRender = function (r, s, cam, g) { BALL.copy(this.isInstancedMesh ? this.boundingSphere : g.boundingSphere).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); if (d < a || d >= b) { was = g.drawRange; g.drawRange = NONE; } }; o.onAfterRender = (r, s, c, g) => { if (was) { g.drawRange = was; was = null; } }; return o;
+export function onlyFrom(o, a, b, ball = null) {
+  let was = null; o.onBeforeRender = function (r, s, cam, g) { BALL.copy(ball || (this.isInstancedMesh ? this.boundingSphere : g.boundingSphere)).applyMatrix4(this.matrixWorld); const d = (BALL.center.distanceTo(cam.position) - BALL.radius) / (this.isInstancedMesh ? 1 : this.matrixWorld.getMaxScaleOnAxis()); if (d < a || d >= b) { was = g.drawRange; g.drawRange = NONE; } }; o.onAfterRender = (r, s, c, g) => { if (was) { g.drawRange = was; was = null; } }; return o;
 }
 // several versions of one mesh, one behind the other: L: [[geometry, up to how many metres from the camera], ...], the fine one first. For levels()
 export function pile(L) {
@@ -286,7 +286,11 @@ export function shadeOnly(o, level = 0) {
     const n = new THREE.Mesh(q, m.material); let was = null; n.name = m.name; n.castShadow = true; n.receiveShadow = false; if (m.customDepthMaterial) n.customDepthMaterial = m.customDepthMaterial; n.onBeforeRender = (r, s, c, g) => { was = g.drawRange; g.drawRange = NONE; }; n.onAfterRender = (r, s, c, g) => { g.drawRange = was; }; g.add(n); } return g;
 }
 // a tree in two versions, `near` (its groups' children) and `far`: the fine one from the lens up to `at` metres, the coarse one from there on and for the shadow of both
-export function nearAndFar(g, near, far, at) { for (const m of near) { onlyFrom(m, -1e9, at); m.castShadow = false; g.add(m); } for (const m of far) { onlyFrom(m, at, 1e9); g.add(m); } return g; }
+// (all its parts measure from one ball, the widest of theirs: each from its own, and for some frames the fine crown is gone already and the coarse one not yet there, a bare tree)
+export function nearAndFar(g, near, far, at) {
+  const ball = [...near, ...far].map(m => m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere)).reduce((a, b) => b.radius > a.radius ? b : a).clone();
+  for (const m of near) { onlyFrom(m, -1e9, at, ball); m.castShadow = false; g.add(m); } for (const m of far) { onlyFrom(m, at, 1e9, ball); g.add(m); } return g;
+}
 // the sprays of a sheet (two by two) as a lens shows them that looks at something further off: soft all over (hue of the leaves, sky, how much of it is twig, cover)
 export const outOfFocus = (name, im) => once(name + ' out of focus', () => { const { width: W0, height: H0, data: D } = im, W = 512, k = max(1, W0 / W), H = round(H0 / k), N = W * H; let A = new Float32Array(N * 5); const O = new Uint8Array(N * 4), S = 2.7, K = Array.from({ length: 17 }, (_, i) => Math.exp(-((i - 8) ** 2) / (2 * S * S))), all = K.reduce((a, b) => a + b, 0), half = W / 2, tall = H / 2; if (W0 < W) return new THREE.DataTexture(new Uint8Array(4), 1, 1);
   for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const s = ((H0 - 1 - y) * W0 + x) * 4, o = (floor(y / k) * W + floor(x / k)) * 5, a = D[s + 3] / 255 / (k * k), w = clamp((D[s] / 255 - 0.90) / 0.07); A[o] += D[s] / 255 * a * (1 - w); A[o + 1] += a * (1 - w); A[o + 2] += D[s + 1] / 255 * a; A[o + 3] += a * w; A[o + 4] += a; }
