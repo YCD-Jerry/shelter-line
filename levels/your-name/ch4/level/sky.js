@@ -62,12 +62,12 @@ export function* lightTrees(W, build, b0, b1, { ahead = 4, behind = 6 } = {}) {
 // screen and on an upright phone. near: metres round the camera's own way, and round the sight from it to the line
 export function* lens(W, build, b0, b1, { near = 9.5, slim = 1.5 } = {}) {
   const was = new Set(); W.scene.traverse(o => { was.add(o); }); yield* build; const E = [];
-  for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const c = poseAt(focusAt(b, tall), 0, b, tall), l = posAt(b); E.push([c.p[0], c.p[2], l.x, l.z, c.p[1]]); }
-  const out = (x, z) => E.some(([cx, cz, lx, lz]) => { const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
+  for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const c = poseAt(focusAt(b, tall), 0, b, tall), l = posAt(b); E.push([c.p[0], c.p[2], l.x, l.z, c.p[1], b]); }
+  const out = (x, z, b) => E.some(([cx, cz, lx, lz, , at]) => { if (b !== undefined && Math.abs(at - b) > 0.3) return false; const dx = lx - cx, dz = lz - cz, t = ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz), side = Math.hypot(cx + dx * t - x, cz + dz * t - z); return Math.hypot(x - cx, z - cz) < near && t > -0.1 || t > 0 && t < 0.86 && side < slim; });
   // (a wire that passes the lens within a few metres is a dark bar across the sky: that bit of it is left out)
   W.scene.traverse(o => { if (was.has(o) || !o.isMesh || o.name !== 'wires') return; const A = o.geometry.attributes.position, I = o.geometry.index, keep = [], far = (i) => !E.some(e => Math.hypot(A.getX(i) - e[0], A.getY(i) - e[4], A.getZ(i) - e[1]) < 8); for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (t.every(far)) keep.push(...t); } o.geometry.setIndex(keep); });
-  // (places/folk.js settles anew as the line comes along who is drawn finely and who plainly: so this looks again whenever it has)
-  const L = [], seen = new Map(), gone = (x, z) => { const k = x.toFixed(2) + ' ' + z.toFixed(2); if (!seen.has(k)) seen.set(k, out(x, z)); return seen.get(k); };
-  W.scene.traverse(o => { if (!was.has(o) && o.isInstancedMesh && /^people( far| in the water)?$/.test(o.name)) L.push(o); });
-  const clear = () => { for (const o of L) { const I = o.instanceMatrix, a = I.array; let any = false; for (let i = 0; i < o.count; i++) { const k = i * 16; if (a[k + 5] === 0 || !gone(a[k + 12], a[k + 14])) continue; for (let e = 0; e < 11; e++) a[k + e] = 0; any = true; } if (any) I.needsUpdate = true; } }; clear(); W.each(clear);
+  // Those who were put there are taken out now; the others find their ways only when the whole level stands, and then places/folk.js asks for each of them (W.lens): whoever would come before the lens at
+  // some beat is not there. (Taken out picture by picture instead, they were back for one picture whenever the crowd was settled anew, and their shadows never left)
+  W.scene.traverse(o => { if (was.has(o) || !o.isInstancedMesh || !/^people( far| in the water)?$/.test(o.name)) return; const I = o.instanceMatrix, a = I.array; for (let k = 0; k < o.count * 16; k += 16) if (a[k + 5] !== 0 && out(a[k + 12], a[k + 14])) { for (let e = 0; e < 11; e++) a[k + e] = 0; I.needsUpdate = true; } });
+  (W.lens ||= []).push({ from: b0, to: b1, out });
 }

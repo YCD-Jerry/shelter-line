@@ -64,7 +64,7 @@ export function* omekaido(W, { at, put, RY }, { y: AV, glow, plot, dress, under,
   { const G = (u, s, hu, hs, go, name) => { const o = dress(stoplight({ arm: 10, go, name }).clone()); put(o, u, s, AV + KERB, turn(hu, hs)); list.push(o); const q = at(u - hs * 7.9, s + hu * 7.9), c = go === 2 ? 0x46ffc0 : 0xff3a28, p = at(u - hs * 7.9 + hu * 0.8, s + hu * 7.9 + hs * 0.8); glow.next()(p.x, AV + 10.4, p.z, 5, c, 0.8); strokes.next()(q.x, AV + 10, q.z, 0.9, c, 0.9); }; G(100, 101, 0.45, -0.89, 2, '新都心歩道橋下'); G(121, 93, -0.25, -0.97, 0, null); G(196, -31, -0.86, 0.5, 2, '青梅街道'); G(52, 52, 0.9, 0.44, 0, null); } yield;
 
   // ---- cars. Two streams along the big road, each on two lanes; before the red light in the south a queue with its lamps toward us
-  { const KINDS = ['car', 'van'], WIDE_ = 1.25, FRONT = 4.3, TAIL = 4.4, cars = [], PAINTS = [0xc9cdd1, 0x1c1f26, 0xe9ebea, 0x2a3f6a, 0x8d1f28, 0x50565e, 0x9fb3bd, 0xf0b41c, 0xdfe0dc, 0x20242a];
+  { const KINDS = ['car', 'van'], WIDE_ = 1.12, FRONT = 3.87, TAIL = 3.96, cars = [], PAINTS = [0xc9cdd1, 0x1c1f26, 0xe9ebea, 0x2a3f6a, 0x8d1f28, 0x50565e, 0x9fb3bd, 0xf0b41c, 0xdfe0dc, 0x20242a];
     const A = [...STATION.slice(0, 3)].reverse().concat(WEST.slice(1, 4)), B = [...A].reverse(), dir = [track(A), track(B)];
     dir.forEach((T, j) => { for (const [lane, v] of [[5.2, 6.4], [11.2, 5.6]]) { const n = round(T.L / 46); for (let i = 0; i < n; i++) { cars.push({ T, lane, v, d: (i + 0.2 + 0.6 * r()) * T.L / n, K: r() < 0.74 ? 0 : 1, bus: lane > 6 && i === 1 + j * 4 }); } } });
     { const T = track([...SOUTH].reverse()); for (const lane of [4.6, 10.2]) for (let i = 0, d = T.L - 26 - r() * 2; i < 5; i++, d -= 11.5 + r() * 3) cars.push({ T, lane, v: 0, d, K: r() < 0.75 ? 0 : 1, wait: true }); }
@@ -73,7 +73,7 @@ export function* omekaido(W, { at, put, RY }, { y: AV, glow, plot, dress, under,
     for (const c of cars) { c.f = [glow.next(), glow.next()]; c.g = strokes.next(); c.h = strokes.next(); } 
     W.each((b, dt, now, head) => { for (const c of cars) { const d = ((c.d + b * c.v) % c.T.L + c.T.L) % c.T.L, [u, s, hu, hs] = off(c.T.at(d), c.lane), q = at(u, s), ry = RY + turn(hu, hs), fx = sin(ry), fz = cos(ry); if (c.bus) { c.o.position.set(q.x, AV, q.z); c.o.rotation.y = ry; } else ims[c.K].setMatrixAt(c.i, M.compose(V.set(q.x, AV, q.z), Q.setFromAxisAngle(UP, ry), ONE));
         // (its white lamps if it comes toward us, the red ones if it drives away)
-        const w = c.bus ? 1.8 : WIDE_, away = (head.x - q.x) * fx + (head.z - q.z) * fz < 0, z = away ? -(c.bus ? 10.4 : TAIL + 0.1) : c.bus ? 10.4 : FRONT + 0.15, y = AV + (c.bus ? 1.9 : 1.55);
+        const w = c.bus ? 1.8 : WIDE_, away = (head.x - q.x) * fx + (head.z - q.z) * fz < 0, z = away ? -(c.bus ? 10.4 : TAIL + 0.1) : c.bus ? 10.4 : FRONT + 0.15, y = AV + (c.bus ? 1.9 : 1.4);
         [-w, w].forEach((x, i) => { const X = q.x + fx * z + fz * x, Z = q.z + fz * z - fx * x; c.f[i](X, y, Z, away ? 1.7 : 3.4, away ? 0xff2214 : 0xffedd2, away ? 1.0 : 1.5); (i ? c.g : c.h)(X, y, Z, away ? 0.55 : 0.8, away ? 0xff2a18 : 0xffe6c0, away ? 0.75 : 0.9); }); } for (const im of ims) im.instanceMatrix.needsUpdate = true; }); } yield;
 
   // ---- the row of small houses, their shops open, on the north side of the western arm
