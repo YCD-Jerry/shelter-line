@@ -27,7 +27,7 @@ import { signal, lamp, guard, boxes } from './streetkit.js';
 import { sunOf, ground, ROAD, BRICK, worn, paint, row, parked, zelkovas, machines } from './streetside.js';
 
 // metres. HALF: half the crossing along the street; SIDE: half the width of the streets that leave it left and right
-const HALF = 21, SIDE = 13;
+const HALF = 21, SIDE = 13, ALLEY = 2.4;
 const TIMES = { day: { dark: 0, wet: 0, lit: 0.02, road: 0x74757f, paving: 0xb3a298, tone: 1 }, dusk: { dark: 0.75, wet: 0.85, lit: 0.42, road: 0x565a70, paving: 0x8c8090, tone: 0.62 }, night: { dark: 1, wet: 0.95, lit: 0.55, road: 0x3a4154, paving: 0x5c6172, tone: 0.36 } };
 
 // a sitting dog in bronze on a stone, where people wait for each other
@@ -77,7 +77,7 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33, sun 
   stand(glassHouse(night), after + 13, kr + 6 + 13.5, PI - 0.16, 'the glass house'); yield; stand(boardHouse(), after + 10, -(kl + 5.5 + 9.5), PI, 'the house of boards'); yield; stand(cylinder(), Z + 52, -5, PI, 'the cylinder'); yield; stand(wrapped(), X - HALF - 26, kr + 38, PI / 2, 'the tall one on the right'); stand(redHouse(), X - SIDE - 17, -(kl + 52), 0, 'the front on the left'); yield;
   // rows: along this street after the crossing, up the streets left and right. Every one a house of its own making
   const count = { n: 0 }, along = function* (from, to, f, big) { for (const { u, s, ry, ...b } of yield* row(from, to, f, { count, big, night: dark })) stand(b, u, s, ry, 'house'); };
-  yield* along(after + 20.5, Z + 22, (d, h) => [d, -(Math.max(left(d - 6), left(d + 6)) + 5 + h), -PI / 2]); yield* along(after + 27, Z + 52, (d, h) => [d, Math.max(right(d - 6), right(d + 6)) + 5 + h, PI / 2]);
+  yield* along(after + 20.5, Z + 22, (d, h) => [d, -(Math.max(left(d - 6), left(d + 6)) + 5 + h), -PI / 2]); yield* along(after + 27, Z + 52, (d, h) => [d + ALLEY, Math.max(right(d + ALLEY - 6), right(d + ALLEY + 6)) + 5 + h, PI / 2]);      // (a narrow alley beside the glass house, for the stairs on the wall of the next one)
   yield* along(kl + 26, kl + 118, (d, h) => [X + SIDE + 6 + h, -d, PI], true); yield* along(kr + 36, kr + 62, (d, h) => [X + SIDE + 6 + h, d, PI], true); yield* along(kl + 70, kl + 130, (d, h) => [X - SIDE - 6 - h, -d, 0], true);
   // ---- the shade
   const ce = at(X, 0), blocks = H.map(({ u, s, w, d, H: h, ry, y }) => { const q = at(u, s); return { x: q.x, z: q.z, w, d, ry: RY + ry, h: h + y }; }), sm = dark > 0.9 ? null : sunMap(blocks, sun, { x0: ce.x - 150, z0: ce.z - 150, size: 300, n: 640 }), skin = skinMat(sm, { night: dark, cut: uCut, beat: uBeat, name: time }); yield;
