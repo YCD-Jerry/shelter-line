@@ -55,12 +55,20 @@ export function focusAt(b, portrait, o = {}) {
   const lead = (portrait ? 3 : 3.5) * S2; o.x += lead; o.z += lead;          // the line sits a little below the middle: most of the picture is the way ahead
   return o;
 }
+// The head of the line never runs lower in the picture than this (0 the upper edge, 1 the lower): a phone lays its own bar over the last of it, and from close by the point the picture is
+// built round is well ahead of the head. Where a view would put it lower, the camera looks down a little more; where it stands does not change, so nothing that keeps out of its sight has to move.
+const LOWEST = { wide: 0.92, tall: 0.88 }, _h = {};
+function down(o, focus, y, b, portrait, yaw) {
+  const h = mean(b - 0.9, b + 0.9, _h), c = Math.cos(yaw), s = Math.sin(yaw), up = o.p[1] - y, ahead = (x, z) => (x - o.p[0]) * c + (z - o.p[2]) * s, far = ahead(o.t[0], o.t[2]), now = Math.atan2(o.p[1] - o.t[1], far);
+  const over = Math.atan2(up, ahead(h.x, h.z)) - now - Math.atan((2 * (portrait ? LOWEST.tall : LOWEST.wide) - 1) * Math.tan(o.fov * RAD / 2)), w = 2 * RAD, k = over <= -w ? 0 : over >= w ? over : (over + w) ** 2 / (4 * w);      // (it sets in softly: no jerk)
+  if (k > 0) o.t[1] = o.p[1] - Math.tan(now + k) * far;
+}
 // the camera round that point: { p: [x, y, z], t: [x, y, z], fov }
 export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], fov: 44 }) {
   const V = viewAt(b, portrait), D = (portrait ? 26 : 19.5) * V.far, pitch = ((portrait ? 46 : 40) + V.tilt) * RAD;
   const yaw = Math.PI / 4 + 0.1 + Math.sin(b * 0.06) * 0.05 + V.turn;      // a little off the diagonal, drifting slowly: never a flat plan view
   o.p[0] = focus.x - Math.cos(pitch) * D * Math.cos(yaw); o.p[1] = y + Math.sin(pitch) * D; o.p[2] = focus.z - Math.cos(pitch) * D * Math.sin(yaw);
-  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov; if (V.deep) o.far = V.deep;
+  o.t[0] = focus.x; o.t[1] = y + V.look; o.t[2] = focus.z; if (V.side) { const x = -Math.sin(yaw) * V.side, z = Math.cos(yaw) * V.side; o.p[0] += x; o.t[0] += x; o.p[2] += z; o.t[2] += z; } o.fov = (portrait ? 70 : 44) + V.fov; if (V.deep) o.far = V.deep; down(o, focus, y, b, portrait, yaw);
   // a camera that stands still while the line runs away from it: LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall }], p and t as below, measured from where the line's middle is at `from` (`beat`, if given)
   for (const c of seen().still || []) { const e0 = c.ease ?? 3, k = Math.min(1, (b - c.from + e0) / e0, (c.to + (c.out ?? e0) - b) / (c.out ?? e0)); if (k <= 0) continue; const e = quint(k), T = portrait ? c.tall || c.wide : c.wide, s = mean((c.beat ?? c.from) - 0.9, (c.beat ?? c.from) + 0.9, {}), at = (v, i) => i === 1 ? v[1] : i ? s.z + (v[2] - v[0]) * S2 : s.x + (v[2] + v[0]) * S2; for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at(T.p, i), e); o.t[i] = lerp(o.t[i], at(T.t, i), e); } o.fov = lerp(o.fov, T.fov, e); }
   // the last pictures, when the line stands still: places of their own, measured from where it stopped. LEVEL.close = [{ b, ease, wide: { p, t, fov }, tall }], p and t: [left, up, into the picture]

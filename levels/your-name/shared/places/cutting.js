@@ -77,6 +77,9 @@ const BALLAST = `{ vec2 q = vec2(vAt.x + uGo + 400.0, vAt.y); float still = 1.0 
       c *= 1.0 - 0.62 * smoothstep(12.0, 7.2, abs(r)); c *= 1.0 - 0.62 * smoothstep(11.0, 7.2, abs(r - uFar));      // (dark under the two trains, and beside them)
       // left of us the green, with a ragged edge; at the right edge the lids of a cable duct
       float g = gN(q * vec2(mix(0.30, 1.1, still), 1.1)), on = smoothstep(-11.0, -11.9, r + 1.5 * (g - 0.5)) * (1.0 - here); c = mix(c, mix(vec3(0.10, 0.18, 0.05), vec3(0.27, 0.33, 0.07), gN(q * vec2(0.055, 0.2)) * 0.6 + 0.4 * g) * (0.62 + 0.75 * gN(q * vec2(mix(0.8, 4.0, still), 4.0))), on);
+      // beside us, while we run: stones drawn out into streaks, and between them and the green the lids of a trough. What lies along the track stays sharp at any speed
+      if (r < -4.0 && here < 1.0) { float z1 = gN(q * vec2(mix(0.45, 6.0, still), 7.0)), z2 = gN(q * vec2(mix(0.9, 13.0, still), 19.0)), o = abs(r + 9.9), duct = smoothstep(0.47, 0.43, o); vec3 st = mix(vec3(0.41, 0.395, 0.375), vec3(0.56, 0.535, 0.49), z1 * 0.62 + z2 * 0.38) * (0.88 + 0.24 * wide); st *= 1.0 - 0.50 * smoothstep(0.86, 0.47, o);
+        st = mix(st, vec3(0.70, 0.69, 0.655) * (0.90 + 0.14 * z1) * (1.0 - 0.32 * smoothstep(0.27, 0.30, o) * smoothstep(0.37, 0.34, o)) * (1.0 - 0.4 * gLine(fract(q.x / 1.4) * 1.4, 0.06) * sharp * still), duct); c = mix(mix(st * (1.0 - 0.58 * smoothstep(-9.6, -6.8, r)), c, on), c, here); }
       if (r < -4.0) ${YARD}
       { vec2 k = vec2(q.x * mix(0.30, 5.0, still), q.y * 6.0); float m = smoothstep(0.80, 0.90, gN(k)) * smoothstep(0.35, 0.75, gN(q * vec2(0.06, 0.35) + 3.0)) * smoothstep(1.6, 4.0, a); c = mix(c, vec3(0.95, 0.74, 0.74), 0.55 * m); }
       float lid = smoothstep(uFar + 8.15, uFar + 8.2, r); c = mix(c, vec3(0.60, 0.585, 0.55) * (0.86 + 0.2 * g) * (1.0 - 0.4 * gLine(fract(q.x / 1.9) * 1.9, 0.07) * sharp), lid); } }`;

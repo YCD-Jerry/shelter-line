@@ -110,7 +110,8 @@ void main() {
   // against the sun the thin edges of a crown are lit through
   float back = max(dot(-vZ, hlSun), 0.0); c += lite * vec3(1.15, 1.10, 0.5) * hlSunC * back * back * thin * thin * smoothstep(0.30, 0.85, sky) * reach * 0.55;
   c = mix(c, vec3(0.16, 0.105, 0.075) * (amb * 1.2 + hlSunC * 0.30 * reach * sky), wood);
-  float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.62, 0.98, 1.05), 0.6 * uLkMoon);
+  // (by moonlight, and by the comet's, a leaf has hardly a colour of its own: no crown shines yellow green as it does by day)
+  float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.46, 0.98, 0.88) * (0.98 - 0.46 * smoothstep(0.05, 0.42, gr)), 0.84 * uLkMoon);
   gl_FragColor = vec4(hlFar(c, vW), al);
 }`;
 let QUAD = null;

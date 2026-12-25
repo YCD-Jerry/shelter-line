@@ -14,6 +14,7 @@ import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { crowd } from 'places/folk.js';
 import { wires } from 'places/city.js';
+import { verge } from 'places/verge.js';
 import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
@@ -34,6 +35,8 @@ export function* lakeroad(W, b0, b1, { lake: s = 1, wall = true, town = 1e9, fol
   { const a = Math.max(A - 2, b0 - 19), e = Math.min(B + 6, b1 + 19); quay(W, L, a, e, s, LAKE); if (wall) { concrete(W, L, a, e, -s, FACE); shelf(W, L, H, a, e, -s, FACE); } } yield;
   // poles and wires on the side of the hill, a mirror on the bend
   { const run = []; for (let b = b0 + 1; b < B; b += 7) { const q = L.bank(b, -s * (FACE - 2.4)), at = W.group([[makeUtilityPole({ seed: 1 }), 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.9, reach: 1.6, maybe: true }); if (at) run.push([at.x, 8.2, at.z]); } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
+  // what grows between the road and the wall, and over the wall
+  if (wall) yield* verge(W, { L, H, b0: Math.max(A - 2, b0 - 19), b1: Math.min(B + 6, b1 + 19), side: -s, from: 4.2, bank: QUAY - 1.6, wall: { at: FACE, lean: 0.32, top: crown }, seed });
   // over the water: the town
   if (!at) { const l = [], q2 = rng(seed + 40), len = b1 - b0; for (let i = 0; i < 26 * len && l.length < 6.5 * len; i++) { const b = lerp(b0 - 10, b1 + 26, q2()), q = L.bank(b, s * (118 + 52 * q2() ** 1.35)), y = H(q.x, q.z); if (y < LAKE + 1 || y > LAKE + 34 || l.some(p => Math.hypot(p[0] - q.x, p[2] - q.z) < 6.4)) continue; l.push([q.x, y - 0.4, q.z, q.ry + PI / 2 * Math.floor(q2() * 4) + 0.3 * (q2() - 0.5), 0.95 + 0.4 * q2()]); }
     if (l.length) C.seen.push(...roofs(W, l, { lit: town > -1e8, out: town, glow: 1.7 }));
@@ -82,12 +85,13 @@ function quay(W, L, b0, b1, s, lake) {
 
 // the wall: slabs poured side by side, leaning back, a joint between two of them, holes for the water with dark streaks below, moss on top
 function concrete(W, L, b0, b1, s, u0) {
-  const P = [], C = [], I = [], c = new THREE.Color(), GREY = new THREE.Color(0x7d848c), PALE = new THREE.Color(0x9aa0a2), WET = new THREE.Color(0x3f4850), MOSS = new THREE.Color(0x4c6246), st = 0.055, n = Math.ceil((b1 - b0) / st), row = 18, SLAB = 3.4;
-  for (let i = 0; i <= n; i++) { const b = b0 + i * st, m = b * 5.82, k = Math.floor(m / SLAB), f = m / SLAB - k, top = crown(b), joint = 1 - smooth(Math.min(f, 1 - f) / 0.045), shade = 0.86 + 0.24 * wave(k * 7.3, 2, 1, 4);
-    for (let j = 0; j <= row; j++) { const t = j / row, y = -0.3 + t * (top + 0.3), rib = 0.05 * Math.max(0, Math.sin(f * PI * 14)), cap = t > 0.95 ? 0.22 : 0, q = L.bank(b, s * (u0 + 0.32 * y - rib - cap + 0.14 * joint)); P.push(q.x, y, q.z);
+  // (its columns lie where something is to be seen on a slab: the joint, the two holes; its rows likewise)
+  const P = [], C = [], I = [], c = new THREE.Color(), GREY = new THREE.Color(0x7d848c), PALE = new THREE.Color(0x9aa0a2), WET = new THREE.Color(0x3f4850), MOSS = new THREE.Color(0x4c6246), SLAB = 3.4, ACROSS = [0, 0.018, 0.045, 0.15, 0.255, 0.3, 0.345, 0.44, 0.58, 0.675, 0.72, 0.765, 0.87, 0.955, 0.982], UP = [0, 0.07, 0.14, 0.3, 0.46, 0.6, 0.645, 0.67, 0.8, 0.88, 0.945, 0.955, 1], row = UP.length - 1, n = Math.ceil((b1 - b0) * 5.82 / SLAB) * ACROSS.length, k0 = Math.ceil(b0 * 5.82 / SLAB);
+  for (let i = 0; i <= n; i++) { const k = k0 + Math.floor(i / ACROSS.length), f = ACROSS[i % ACROSS.length], m = (k + f) * SLAB, b = m / 5.82, top = crown(b), joint = 1 - smooth(Math.min(f, 1 - f) / 0.045), shade = 0.86 + 0.24 * wave(k * 7.3, 2, 1, 4);
+    for (let j = 0; j <= row; j++) { const t = UP[j], y = -0.3 + t * (top + 0.3), cap = t > 0.95 ? 0.22 : 0, q = L.bank(b, s * (u0 + 0.32 * y - cap)); P.push(q.x, y, q.z);
       const hole = Math.min(Math.abs(f - 0.3), Math.abs(f - 0.72)), drip = smooth((0.045 - hole) / 0.04) * smooth((0.66 - t) / 0.03), run = smooth((wave(m, 0, 2.3, 5) - 0.52) * 6) * smooth((t - 0.25) / 0.6);
       c.copy(GREY).lerp(PALE, 0.5 * wave(m, y * 2, 0.35, 1)).multiplyScalar(shade); c.lerp(WET, clamp(0.75 * drip + 0.6 * run + 0.35 * smooth((0.14 - t) / 0.14))).lerp(MOSS, clamp(0.85 * smooth((t - 0.88 + 0.12 * wave(m, 1, 0.8, 2)) / 0.08))).multiplyScalar(1 - 0.6 * joint); C.push(c.r, c.g, c.b); }
     if (i) for (let j = 0; j < row; j++) { const a = (i - 1) * (row + 1) + j, d = i * (row + 1) + j; if (s < 0) I.push(a, d, a + 1, a + 1, d, d + 1); else I.push(a, a + 1, d, a + 1, d + 1, d); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, rockFinish(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { dust: 0x6a7276, dustK: 0.12, crack: 0x23282e, size: 9, bump: 0.35, low: 0.8, joints: 0 }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'the concrete wall'; W.add(o);
   const l = [], r = rng(29); for (let b = b0; b < b1; b += 0.3) { if (wave(b * 6, 2, 0.4, 3) < 0.42) continue; const q = L.bank(b, s * (u0 + 3.2 + 1.0 * r())), k = 0.6 + 0.7 * r(); if (seesPast(q.x, q.z, 1.6 * k)) l.push([q.x, crown(b) - 0.6 + 0.3 * r(), q.z, r() * TAU, k]); } W.many(makeBush({ seed: 3 }), l, { shadow: false });
 }
