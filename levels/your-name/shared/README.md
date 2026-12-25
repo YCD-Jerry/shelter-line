@@ -64,6 +64,16 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
 - 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
 
+### 一闪一闪：`tools/blink.cjs`
+
+停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
+
+```
+node levels/your-name/tools/blink.cjs --ch ch4 [--from 157 --to 168] [--portrait]
+```
+
+让时钟按每秒 60 张走，什么都不画，只问每个网格“现在画不画、在不在画面里”。不到 3 张就变回去的，列出名字、拍数和次数；十拍约 40 秒。改了谁什么时候出现、消失，就跑一遍。同一个东西换一档粗细，会列出一两次，不要紧；几十次以上才是真的在闪。
+
 ### 轻重：`tools/weight.cjs`
 
 ```
@@ -131,7 +141,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `indoor.js` `indoor` | `at ry wall`（窗在哪面墙）`pane`（窗洞）`sky k amb`，`lamps`（每盏灯是一个光锥）`boards`（挡在灯旁边的板），`rows`（一排同样的灯：`at` 第一盏、`step` 到下一盏、`n` 至少 2），`share: [天光, 太阳]`（这个地方自己的光有几成照到屋里的东西，默认都是 1） | 屋里的光：离窗越远越暗的天光、台灯、桌面上窗的倒影。`L.lit(材质)`、`L.mesh(kit.geo())` 让东西站进这种光里；人和线只认这个地方自己的光，不认屋里的灯：全靠灯照的大厅，把 `keys` 的光调到人好看，再用 `share` 让墙和东西少吃一点。摆完以后 `yield* L.settle(桌面, 东西)` 算出每件东西的软影子（地板也行，`rays: [14, 3]`）。`beams: { panes, colour, k, far }` 让空气里看得见斜光（每帧 `L.sun(LOOK.uLkSunD.value)`），`L.glass(几何)` 是窗玻璃，`L.dust(W, …)` 是光里的灰尘。太阳另由 `W.window` 照进来：`paint` 自己画窗格，小房间再给 `mid: [x, z], wide: 20`，影子边缘才清楚 |
 | `models/study.js` | `new Desk(种子)`，往上放 `books pile mug penCup armLamp cardModel fileBox roundClock laptop phone potPlant roll can …`，最后 `d.mesh(L)` | 桌上的东西，单位是分米。书名和印的字都是编的；用法照 `ch4/level/flat.js` |
 | `sketches.js` | `SHEETS[n]`（湖、鸟居、小镇、梯田、系红绳的背影、湖边的路），`PINNED` 里的几座高楼 | 泷的铅笔画，由我们自己的场景转成（`tex/src/pencil.py`）。场景大改以后重拍一遍再跑 |
-| `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
+| `classroom.js` `classroom` `LESSON` | `x z`（地板正中），`k`（1.8），`empty`（桌面留空的座位 `[列, 排]`），`out: false`（窗外不要湖和山），`seen`（在屋里的拍数），`after`（放学以后：桌面收干净，椅子推进去，只剩她的书包），`lake`（湖在哪一边，弧度），`trees: false`（窗前不要树），`mood`（换一个钟点的光） | 糸守高中的教室，九月下午三点四十三分：三扇大窗、斜光、窗格的影子、会动的窗帘、光里的灰尘，窗外是同一个圆湖。黑板上是“黄昏時、誰そ彼、かたわれ時”。+z 朝黑板，+x 是窗，不能转。配 `keys: [[0, ...LESSON]]`。还回 `seat(列, 排)`、`desk(列, 排)`、`board`、`curtain`、`L`（自己的东西用 `L.lit(材质)` 站进这里的光）；镜头退到后墙外面时后墙自己消失。看：陈列室 `?show=classroom`，或直接看 `mid1` |
+| `herroom.js` `herroom` `hers` | `x z ry`（门口正中、往里看的方向），`k`（15），`shut`（纸门先关多少），`lit`（右半扇窗先透进几格阳光），`bed`，`seen`（在屋里的拍数） | 三叶的房间，清晨：十二张半榻榻米、整面纸窗、窗下的书桌、挂着的制服、转着的电风扇、床边的手机。放大 15 倍，线是榻榻米上的一根细线，路用 `kind: 'sash'`。屋里的东西按分米摆，`H.at(X, Z)` 换成场景里的位置。配 `keys: [[B0, ...hers(ry)]]`，`hers(ry, { cool: 0–1 })` 更清冷。还回 `open()` 拉门、`more()` 多透一格阳光、`ring()` 手机响、`pull()` 灯绳晃。例子：`ch2/level/hers.js` |
+| `models/herthings.js` | `new Hers(种子)`，往上放 `herDesk onDesk whiteShelf chest lowTable cushion uniform violet spindleChair bear telephone fanFoot fanHead …`；床上的东西是 `futon pillow cover` | 她屋里的东西，单位是分米。被子是当布算出来的（`src/cover.mjs`） |
 | `models/school.js` | `new Things(种子)`，往上放 `openBook openNote shutBook pencilCase pen bag lectern bellBox wallClock framed chalk readers cosmos cubbies broomLocker`，`pin(…)` 贴纸；桌椅是 `deskTop deskFrame chair` 加 `topMat`，成排放用 InstancedMesh | 教室里的东西，单位是分米。课本、告示、黑板都是自己画的（`tex/src/school.cjs`），书页上是《万叶集》的和歌 |
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
@@ -181,7 +193,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 **天和云**（`engine/skies.js`、`clouds.js`）只看光里的 `film`，各章在 `places.js` 里 `{ ...l, film: { ...l.film, 要改的 } }`：
 - 颜色：`zen` 头顶，`mid` 半空，`hor` 天边；`lit` 云的亮面，`sh` 云的暗面。**照真的天调**：黄昏是天边金、半空灰蓝，夜里是深蓝；不要粉紫、荧光青，画完还要过一遍调色，会更艳。
-- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云，`high` 高空的丝状云；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
+- 云（0 到 1）：`cum` 天边的大云，`deck` 头顶的碎云（按十步增加，每一步多几朵完整的云；0.5 以上是阴天，云底自己会暗下来），`high` 高空的丝状云（也带来几朵碎云）；`heapAt` 大云在哪个方位，`heapWide` 占多宽。大云是一朵一朵出现的：`cum` 停在某朵刚要出现的地方，它的边会碎，左右挪 0.05 就好。
 - 一排排的鱼鳞云（秋天的白天、落日从下面照红的黄昏，抬头的镜头最好看）：`places.js` 顶上写 `await fleece()`（从 `engine/clouds.js` 引入，图只在用到它的章节里下载），`film` 里写 `fleece: 0.55`（0.4 是稀稀几排，0.7 几乎铺满）、`fleeceTo`（往哪个方位密过去，写 `Math.atan2(x, z)`，一般朝着太阳）、`fleeceC`（被照亮的颜色，不写就是 `lit`）、`fleeceAt: [0, 0]`（整片挪一挪）。彗星和月亮旁边它自己会让开。有它的时候 `cum`、`high` 写小（0.1 左右）。样子看 `mid2c` 的 42 拍、`mid2` 的 1 到 16 拍。
 - 一束束照下来的光（云缝、树缝、鸟居）：`shafts([[x, z, 宽, 高], …], { colour, op, lean: [每高一米往 x 偏多少, 往 z 偏多少] })`（`engine/skies.js`）。一片里有十二道细光，长短不一、两头自己散掉。一处两三片就够，不要再用一根根实心的光柱。
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
@@ -236,6 +248,13 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **声音**（`engine/ambient.js`）：`level/music.js` 里导出 `ambient = { air, hits, room }`，现场的风、雨、电话、水滴就跟着画面的拍子边放边做；等玩家点的时候声音也一起等。`air` 是一层层的底声，`hits` 是一下一下的，`room` 是山洞那样的回声。能用的声音写在文件开头。
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
+
+## 两首歌之间的那张画（`rest.js`，2026-12-25）
+第一首歌的结算卡后面，一秒以后换成放学后的教室：黑板上写着“黄昏時”，她的笔记本摊在桌上，十二秒里从下午慢慢变成黄昏。第二首歌照常在后面加载，不多等，也不多加载一次。
+- 图在歌开始几秒后预取，自己留着（可玩页不许浏览器缓存）；没到或失败就留着原来的最后一张画面。从设置里跳转没有结算卡，所以也没有它。
+- 四张图：`rest/lesson-<day|dusk>-<wide|tall>.webp`，一次只取横屏或竖屏的两张，约 400 KB。**发布可玩页时连 `shared/rest.js` 和 `shared/rest/*.webp` 一起传，`rest/src/` 不用传。**
+- 重拍：开着 8765 的服务，运行 `node levels/your-name/shared/rest/src/lesson.cjs`（一张约三分钟）。场景在 `rest/src/level/places.js`，机位在 `plan.js`。构图要给结算卡让出中间，给“点一下继续”让出底下中间。
+- 别的歌后面也想要一张：拍好图，在 `index.html` 的 `REST` 里加一行。
 
 ## 自动播放和倍速（Jerry 06:52，每章都有）
 标题页、暂停、设置里同一个控件：关 / 0.5 到 2 倍；玩的时候右上角显示速度，点一下换下一档；键盘 A 开关，左右键调速。歌、线、镜头、动画按同一个钟一起变快变慢。各章不用写任何东西，但动画的时间只能来自 `update(b, dt)`、`tween`，不能自己读 `performance.now()`。`?auto=2` 直接两倍速。自动播放的一局不记成绩。
@@ -326,6 +345,25 @@ W.add(o, x, z, { ry }); W.each((b) => o.userData.play(b));
 - 画的时候用 `b.as('armL', () => …)` 说明哪一块属于哪根骨头；会荡的东西给一串点（`{ on: 'skull', pts }`），裙子给一圈（`{ on: 'pel', ring }`）。头发和飘带不会穿过身体。
 - 一个人两次绘制，人台约 1.7 万个三角形。骨头最多 255 根。
 - 走路跑步的动作来自 Quaternius 的 Universal Animation Library（CC0，公有领域），由 `tools/motion.py` 转成 `moves.js`。
+
+## 百褶裙：places/pleats.js（通用件，谁都能穿）
+
+真的布：24 道褶子会开会合，跟着胯摆，搭在抬起的大腿上，停下来自己垂好。腿不会穿出来，褶子不会换位置。样子看 `bench/?show=rig`。
+
+```js
+import { fitted, drape } from 'places/pleats.js';
+const FIT = fitted(D, { len: 0.40, col: [0x4c4a66, 0x7a789c] });      // D：这个人的身体尺寸（body.js）；col：[影子里, 亮处]
+const GIRL = { ..., skirt: FIT };                                     // 骨架上的人（rig.js）：写这一行就穿上了，draw 里不要再画裙子
+drape(b, K, FIT);                                                     // 静止画里的人（duo.js 那种）：画身体时叫一下，布按这个姿势垂好
+drape(b, K, FIT, { round: [K0, K1, K2, K3], at: 1 });                 // 跑步的几张画：at 是第几张，布是真跑了几圈以后的样子
+```
+
+- 尺寸：`len` 长短，`flare` 下摆张开多少，`waist`、`hips` 腰和胯的 `[半宽, 半深]`，`thigh` 大腿多粗，`belt` 腰头的颜色，`n` 和 `cloth` 几道褶子、一道用多少布，`lift: [52, 40]` 前面、后面最多飘起多少度。
+- 只有放在骨架上才会一直摆。静止画换得再快，也只是几张画。
+- 裙子里照样画一条深色短裤；上衣下摆收进腰头里。
+- 手压不住布，会陷进去：垂着的手往外放一点就好（人台 `mannequin.js` 的 `down`）。还不能坐着穿，下面没有椅子托着布。
+- 花费：两次绘制，约 5500 个三角形；一张画面约 0.7 毫秒，从中间进场约 13 毫秒（没在手机上量过）。
+- **换了身材、尺寸或动作以后自己查：** `node tools/skirt.cjs check --figure places/文件.js:名字`。走、跑、急停、上台阶、转身、大风一共 18 种动作，逐张画面量腿有没有穿出来、褶子有没有乱，约半分钟。`look` 出图。
 
 ## 旧鸟居和旧石头：places/oldgate.js、drystone.js（通用件，不照任何一座真的或电影里的）
 

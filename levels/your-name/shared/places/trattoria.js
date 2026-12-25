@@ -265,7 +265,7 @@ function people(W, at, s, seats, { guests, staff, seed }) {
 const FIRE = (c, k) => once('trattoria flame ' + c + k, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) }));
 function candles(W, L, put, at, list) {
   const m = FIRE(0xffc06a, 4.2), wait = list.filter(q => q[3]).sort((a, b) => a[2] - b[2]), burn = list.filter(q => !q[3]); const o = T.many(T.flame(), m, 'candles that burn', burn.map(([x, y, z]) => [x, y + T.FLAME - 0.42, z]), { shadow: false }); o.receiveShadow = false; put(o); for (const [x, y, z] of burn) if (y < 20) { const p = at(x, z); W.lamp(p.x, p.z, { colour: 0xffab66, reach: 3.6, k: 1.5, on: true }); }
-  return wait.map(([x, y, z], i) => { const f = new THREE.Mesh(T.flame(), m), p = at(x, z), l = W.lamp(p.x, p.z, { colour: 0xffab66, reach: 3.8, k: 2.0 }); f.name = 'a candle'; f.visible = false; put(f, x, y + T.FLAME - 0.42, z); W.each((b, dt, t) => { if (f.visible) f.rotation.z = 0.10 * sin(t * 5.1 + i * 2.3) + 0.06 * sin(t * 11.7 + i); }); return () => { if (f.visible) return; f.visible = true; l.light(0.5); tween(0.45, (q) => { f.scale.setScalar(max(0.01, 1.25 * ease.back(q))); }); }; });
+  return wait.map(([x, y, z], i) => { const f = new THREE.Mesh(T.flame(), m), p = at(x, z); f.name = 'a candle'; f.visible = false; put(f, x, y + T.FLAME - 0.42, z); W.each((b, dt, t) => { if (f.visible) f.rotation.z = 0.10 * sin(t * 5.1 + i * 2.3) + 0.06 * sin(t * 11.7 + i); }); return () => { if (f.visible) return; f.visible = true; tween(0.45, (q) => { f.scale.setScalar(max(0.01, 1.25 * ease.back(q))); }); }; });
 }
 // ---------------------------------------------------------------- four plates the kitchen hands out: from the cook's side of the counter to the near edge
 function plates(L, put) {

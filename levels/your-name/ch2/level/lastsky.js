@@ -2,7 +2,8 @@
 // window in each, and over each its own sky, cut off from the other along the middle of the picture. Each of them has stepped
 // outside and looks up. Then the camera puts its head back, the cut is gone, and it is one sky, with more stars at every tap.
 //   yield* lastsky(W, b0, b1, { one: [238, 243] })      one: the beats in which the two skies become one
-// The houses go along with the camera (stage.js) and stand behind the walls of the lane, which don't: so nobody sees them glide.
+// Everything stands where it stands: once the last tap is over the camera halts before the two houses (level.js `still`), and the
+// line runs on between them, away from us. (They went along with the camera before, and poles and walls passed through their rooms.)
 import * as THREE from 'three';
 import { Kit, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat } from 'places/homes.js';
@@ -17,8 +18,10 @@ import { matsu } from 'places/conifers.js';
 import { oldLantern, dryWall } from 'places/drystone.js';
 import { makeUtilityPole } from 'models/street.js';
 import { posAt } from 'engine/path.js';
+import { poseAt, focusAt } from 'engine/camera.js';
 import { way } from 'places/way.js';
 import { stage } from './stage.js';
+import { HALT, LENS } from './level.js';
 
 const BIG = 1.8, frame = (a, e) => `vec2 d = p - 500.0 - vec2(${a[0].toFixed(2)}, ${a[1].toFixed(2)}); vec2 e = vec2(${e[0].toFixed(5)}, ${e[1].toFixed(5)}); float u = dot(d, e), s = dot(d, vec2(-e.y, e.x));`;
 // ---- the lane: asphalt as far as the middle, from there on raked gravel with grass at its edge
@@ -115,26 +118,28 @@ const heaven = (uB, uIn, uCut, uOne) => new THREE.ShaderMaterial({ transparent: 
 export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   // the lane runs with the last leg of the way, which is straight: from the last tap to the end nobody has to do anything any more
   const last = corners(b0, b1).pop().beat, A = posAt(last + 0.01), B = posAt(b1), len = Math.hypot(B.x - A.x, B.z - A.z), E = [(B.x - A.x) / len, (B.z - A.z) / len], RY = Math.atan2(E[0], E[1]), per = len / (b1 - last);
-  const at = (b, s) => ({ x: A.x + E[0] * (b - last) * per - E[1] * s, z: A.z + E[1] * (b - last) * per + E[0] * s }), put = (o, b, s, { ry = 0, y = 0, solid = true } = {}) => { const q = at(b, s); return W.add(o, q.x, q.z, { ry: RY + ry, y, solid }); }, m = at((b0 + b1) / 2, 0);
+  const at = (b, s) => ({ x: A.x + E[0] * (b - last) * per - E[1] * s, z: A.z + E[1] * (b - last) * per + E[0] * s }), deep = (d) => HALT + (d - LENS) / per, put = (o, b, s, { ry = 0, y = 0, solid = true } = {}) => { const q = at(b, s); return W.add(o, q.x, q.z, { ry: RY + ry, y, solid }); }, m = at((b0 + b1) / 2, 0);
   const top = mesh(new THREE.PlaneGeometry(460, 460).rotateX(-PI / 2), groundMat(LANE([A.x, A.z], E), { colour: 0xffffff, name: 'lane of two' }), 0, -0.02, 0, false); top.receiveShadow = true; top.name = 'lane'; W.add(top, m.x, m.z); way(W, b0 - 0.5, b1 + 1, { kind: 'light', tint: 0x7ab4ff, inlay: false }); yield;
   // ---- the walls of the lane. They stand still, we go by: blocks and a grating on his side, a hedge over old stones on hers
-  const f0 = last - 0.6, Lm = (b1 - f0 + 13) * per, N = Math.ceil(Lm / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); } } yield;
-  { const P = []; for (let b = f0; b < f0 + Lm / per; b += 1.2) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.ceil(Lm / 8.2); i < n; i++) put(i ? w.clone() : w, f0 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
+  const f0 = last - 0.6, N = Math.round((deep(16.6) - f0) * per / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); } } yield;
+  { const P = []; for (let b = f0, z = deep(18.6); b <= z + 1e-6; b += (z - f0) / 3) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.round((deep(19.2) - f0) * per / 8.2); i < n; i++) put(i ? w.clone() : w, f0 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
   // what one goes past: poles with their lamps on his side, stone lanterns with a flame on hers
-  for (let b = last + 1.6, i = 0; b < b1 + 9; b += 4.6, i++) { put(makeUtilityPole({ seed: 1 }), b, SL + 1.0, { ry: PI / 2 }).scale.multiplyScalar(1.7); const l = put(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 + i }), b + 2.1, SR - 1.6); l.name = 'lantern'; } yield;
+  put(makeUtilityPole({ seed: 1 }), deep(4), SL + 1.0, { ry: PI / 2 }).scale.multiplyScalar(1.7); for (const [d, i] of [[-4, 0], [12.5, 1]]) { const l = put(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 + i }), deep(d), SR - 1.6); l.name = 'lantern'; } yield;
 
-  // ---- what goes with us
-  const G = stage(W, { mid: (one[0] + one[1]) / 2, from: b0 - 3, to: b1 + 6, goes: 0.93 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
+  // ---- the two houses, laid out as the halted camera sees them
+  const G = stage(W, { mid: HALT + 0.4, from: b0, to: b1, goes: 0 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
   const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) o.scale.setScalar(BIG);
   // the two of them, before their lit windows. They have come out, and each looks up on the same tap
   for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = one[0] - 2.2; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
   const pine = set(matsu({ seed: 4, height: 9, kind: 'black', lean: 0.5, wide: 5 }), 'pine');
   G.on((tall) => { const spot = (o, sx, d, ry, y = 0) => { const [x, z] = G.at(sx, d, tall); o.position.set(x, y, z); o.rotation.y = PI + ry; };
-    if (tall) { spot(H1, 0.06, 36, 0.62); spot(H2, 0.98, 37, -0.62); spot(pine, 1.3, 24, 0); } else { spot(H1, 0.235, 27, 0.5); spot(H2, 0.785, 28, -0.5); spot(pine, 1.06, 18, 0); } });
+    if (tall) { spot(H1, 0.06, 36, 0.62); spot(H2, 0.98, 37, -0.62); spot(pine, 1.75, 23, 0); } else { spot(H1, 0.235, 27, 0.5); spot(H2, 0.785, 28, -0.5); spot(pine, 1.36, 19, 0); } });
   // the far things and both skies
   const uB = { value: 0 }, uIn = { value: 0 }, uCut = { value: 1 }, uOne = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2000), heaven(uB, uIn, uCut, uOne)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
   const far = Object.entries(FAR).map(([k, f], i) => { const g = new THREE.PlaneGeometry(840, 105), t = f(); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.position.set(i ? -420 : 420, 38, 300 + i); o.rotation.y = PI; o.renderOrder = -1; o.name = 'far ' + k; return set(o, k); }); yield;
-  W.each((b) => { uB.value = b; uIn.value = smooth((b - b0 + 0.2) / 1.6); uOne.value = smooth((b - one[0]) / (one[1] - one[0])); uCut.value = 1 - uOne.value; for (const o of far) o.material.opacity = uIn.value; sky.visible = b > b0 - 0.4; });
+  const f_ = {}; W.each((b) => { uB.value = b; uIn.value = smooth((b - b0 + 0.2) / 1.6); uOne.value = smooth((b - one[0]) / (one[1] - one[0])); uCut.value = 1 - uOne.value; for (const o of far) o.material.opacity = uIn.value; sky.visible = b > b0 - 0.4;
+    // (the cut between the two skies, and between the town and the hills, always stands behind the gap between the houses, also while the camera still comes round)
+    const tall = G.tall, q = G.k(tall), p = poseAt(focusAt(b, tall, f_), 0, b, tall).p, dx = p[0] - G.S.position.x, dz = p[2] - G.S.position.z, x = dx * Math.cos(q.a) - dz * Math.sin(q.a), z = dx * Math.sin(q.a) + dz * Math.cos(q.a), [gx, gz] = G.at(tall ? 0.52 : 0.5, 28, tall), cut = (d) => x + (gx - x) * (d - z) / (gz - z); sky.position.x = cut(330); far.forEach((o, i) => { o.position.x = cut(300 + i) + (i ? -420 : 420); }); });
 
   const air = motes(W, { colour: 0xd8e6ff, seed: 6, size: 0.09 }); for (const q of corners(b0 + 0.3, b1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0x9cc8ff, power: 0.5 }), p = q.ahead(2.6); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.5, p.z, 8); }); }
   return { at, RY };

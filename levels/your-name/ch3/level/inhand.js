@@ -9,7 +9,6 @@ import { P, MPB, posAt } from 'engine/path.js';
 import { groundMat } from 'engine/ground.js';
 import { smooth, clamp, wave, corners } from 'places/land.js';
 import { mesh } from 'models/core.js';
-import { stretch } from 'places/stretch.js';
 
 export const S = 280;            // so many times as big as it is
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -59,6 +58,5 @@ export function* inhand(W, b0, b1, { signs = [272.666, 272.999, 273.332], leaves
     head.traverse(o => { if (o.isMesh) o.renderOrder = o.material === hair ? 8 : 9; }); head.scale.setScalar(S); head.name = 'her head, out of focus'; head.userData.hangs = 'before the lens'; const at = O.z - 0.182 * S; W.add(head, O.x + 0.022 * S, at, { y: 0.056 * S }); W.each((b) => { head.position.z = at - 0.11 * S * (1 - smooth((b - b0 + 0.3) / 2.2)); }); }
   // ---- what happens. By the beat, so it opens for one who misses a tap as well
   const go = (b, at, d) => clamp((b - at) / d), [s0, s1, s2] = signs; W.each((b) => { h.userData.fingers(go(b, s0 - 0.12, 0.9), go(b, s0 - 0.12, 1.0), go(b, s1 - 0.14, 1.0), go(b, s2 - 0.16, 1.0), go(b, s2 - 0.10, 1.1)); signs.forEach((s, i) => h.userData.sign(i, smooth((b - s + 0.10) / 0.14))); });
-  const lit = stretch(W, b0, b1, { colour: 0xd4ecff, power: 0.5, half: 0.42 }); for (const q of corners(b0, b1)) W.onTap(q.beat, () => lit.go(q));
   yield; return { h, O };
 }

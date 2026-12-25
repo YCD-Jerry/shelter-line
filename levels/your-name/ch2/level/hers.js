@@ -1,13 +1,16 @@
-// The first time: he wakes up in her room and is her. The door slides aside, her little sister looks in and says nothing; on the bed sits somebody who looks at
-// a pair of hands and does not know them. Then on over the mats, and with every tap one more pane of the window lets the sun in.
+// The first time: he wakes up in her room and does not know it. The door slides aside; the bed is still warm, its cover thrown back, a telephone he has never
+// seen lies on the mat and rings. Then on over the mats.
+// The sun lies in the room from the start: when every tap let it through one more pane, the way flashed (Jerry, 2026-12-25).
 import { herroom, hers } from 'places/herroom.js';
 import { corners } from 'places/land.js';
 import { way } from 'places/way.js';
 
 export const RY = Math.PI / 4, AT = { x: 99.42, z: 73.12 }, HERS = hers(RY);
 export function* hersRoom(W, b0, b1) {
-  const H = yield* herroom(W, { ...AT, ry: RY, seen: [b0, b1], lit: 0 }), C = corners(b0, b1);
+  const H = yield* herroom(W, { ...AT, ry: RY, seen: [b0, b1] }), C = corners(b0, b1);
   way(W, b0 - 0.5, b1 + 0.2, { kind: 'sash', glow: 0.10 });
-  C.forEach((q, i) => W.onTap(q.beat, () => { if (!i) H.open(); if (q.beat > 22.5) H.more(); H.pull(i % 3 ? 0.3 : 0.7); }));
+  C.forEach((q, i) => W.onTap(q.beat, () => { if (!i) H.open(); H.pull(i % 3 ? 0.3 : 0.7); }));
+  // three quick taps: the telephone by the pillow rings and rings
+  C.slice(5, 8).forEach((q) => W.onTap(q.beat, H.ring));
   return H;
 }

@@ -3,7 +3,8 @@
 //
 //   const o = alive(MANNEQUIN, { live: [[0, 'stand'], [4, 'jog', { wind: [0, 0, -0.08] }]] }); W.add(o, x, z); W.each(b => o.userData.play(b));
 import { V, TAU, loft, limb } from './ink.js';
-import { MEASURES as D, S, mix, loftOf, armF, legF, hand, shoe } from './body.js';
+import { MEASURES as D, loftOf, armF, legF, hand, shoe } from './body.js';
+import { fitted } from './pleats.js';
 
 const LINEN = [0xb7a184, 0xe9d8ba], TOP = [0x2c6f78, 0x57aab0], SKIRT = [0x4c4a66, 0x7a789c], PLAIT = [0xa8733c, 0xe0ac66], RIBBON = [0xc7b23a, 0xf4e27a], SHOE = [0x2f4a44, 0x5a8478], SOLE = [0x1c2a28, 0x36504a], DARK = [0x23222e, 0x2c2b3a];
 const side = (s) => s > 0 ? 'L' : 'R', q = D.arm, l0 = D.leg;
@@ -15,10 +16,6 @@ function draw(b, K) {
     b.as('foot' + side(l.s), () => shoe(b, K, l, SHOE, SOLE));
   }
   b.surf(loftOf(K, [[D.hipY + 0.13, 0.104, 0.082], [D.hipY + 0.04, 0.134, 0.106], [D.hipY - 0.02, 0.140, 0.112, -0.004], [D.hipY - 0.07, 0.116, 0.094, -0.004], [D.hipY - 0.088, 0.03, 0.04]]), 18, 6, { col: DARK, line: false });
-  // the skirt: a ring of sixteen strings
-  const n = 24, len = 0.40, y0 = D.waist + 0.006, saw = (u) => { const t = ((u * n) % 1 + 1) % 1; return t < 0.75 ? t / 0.75 : 1 - (t - 0.75) / 0.25; };
-  const skirt = (u, v) => { const th = u * TAU, p = 0.011 * S(0.05, 0.9, v) * (saw(u) - 0.5); return V(Math.cos(th) * (mix(0.112, 0.158, S(0, 0.42, v)) + 0.040 * v * v + p), y0 - v * len, Math.sin(th) * (mix(0.090, 0.130, S(0, 0.42, v)) + 0.044 * v * v + p)).applyMatrix4(K.pel); };
-  b.as('skirt', () => { b.surf(skirt, n * 4, 6, { col: SKIRT }); for (let i = 0; i < n; i++) b.line(skirt, [[(i + 0.88) / n, 0.1], [(i + 0.88) / n, 0.5], [(i + 0.88) / n, 0.99]], 0.0022, { col: DARK, n: 8, lift: 0.0012 }); }, { on: 'pel', ring: Array.from({ length: 16 }, (_, i) => [0.12, 0.42, 0.72, 1].map(v => skirt(i / 16, v))) });
   // a sleeveless top and the arms
   b.surf(loftOf(K, [[D.waist - 0.035, 0.112, 0.088], [D.waist, 0.114, 0.089], [D.waist + 0.10, 0.128, 0.097], [D.chest, 0.142, 0.104], [D.chest + 0.055, 0.146, 0.095], [D.shY + 0.004, 0.136, 0.078], [D.shY + 0.032, 0.100, 0.062], [D.neck - 0.012, 0.062, 0.052]]), 28, 15, { col: TOP });
   for (const a of [K.armL, K.armR]) b.as('arm' + side(a.s), () => { b.surf(armF(K, a, [[0, q * 1.30, q * 1.42], [0.2, q * 1.14], [0.42, q * 0.98], [0.62, q * 1.0], [0.85, q * 0.76], [1, q * 0.60, q * 0.56]]), 12, 14, { col: LINEN }); b.surf((u, v) => { const t = u * TAU, r = q * 1.36 * Math.sin(v * Math.PI); return V(Math.cos(t) * r, q * 1.36 * Math.cos(v * Math.PI), Math.sin(t) * r).add(a.sh); }, 12, 8, { col: LINEN }); hand(b, K, a, LINEN); });
@@ -31,7 +28,7 @@ function draw(b, K) {
   for (const s of [1, -1]) { const P = [[s * 0.012, 0.148, -0.118], [s * 0.060, 0.120, -0.140], [s * 0.078, 0.060, -0.146], [s * 0.074, 0.000, -0.142]].map(p => at(...p)); b.as('ribbon' + side(s), () => b.lock(P, 0.026, 0.004, V(0, 0, -1).transformDirection(K.skull), { col: RIBBON, start: 0.5, fat: 0.8, n: 9 }), { on: 'skull', pts: P, swing: { stiff: 7, down: 0.7, air: 2.6, damp: 3.5 } }); }
 }
 
-const down = (s, o = {}) => ({ u: [s * 0.14, -1, 0], f: [s * 0.04, -1, 0.16], h: [0, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), leg = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
+const down = (s, o = {}) => ({ u: [s * 0.20, -1, 0], f: [s * 0.12, -1, 0.16], h: [s * 0.05, -1, 0.1], n: [-s, 0, 0], k: 'soft', ...o }), leg = (s, z = 0, toe = 0.1) => ({ t: [s * 0.03, -1, 0.02 + z], s: [s * 0.01, -1, -0.03 + z * 0.4], toe });
 const pose = (o) => ({ lean: 0, side: 0, twist: 0, head: [0, 0, 0], armL: down(1), armR: down(-1), legL: leg(1), legR: leg(-1), ...o });
 export const POSES = {
   stand: pose({}),
@@ -39,4 +36,4 @@ export const POSES = {
   reach: pose({ lean: 0.05, twist: -0.14, armR: { u: [-0.10, -0.70, 0.70], f: [0.06, -0.05, 1], h: [0.06, 0.08, 1], n: [0.3, -1, 0], k: 'reach' }, legR: leg(-1, 0.10) }),
   wave: pose({ side: -0.07, head: [-0.12, 0.2, 0.05], armL: { u: [0.45, 1, 0.12], f: [0.10, 1, 0.20], h: [0.06, 1, 0.05], n: [0.1, 0, 1], k: 'open' } }),
 };
-export const MANNEQUIN = { id: 'mannequin', D, draw, poses: POSES, size: [0.6, 1.66, 0.6] };
+export const MANNEQUIN = { id: 'mannequin', D, draw, poses: POSES, skirt: fitted(D, { col: SKIRT }), size: [0.6, 1.66, 0.6] };

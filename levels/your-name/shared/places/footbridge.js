@@ -11,10 +11,10 @@
 //     path      false: no yellow way on the deck, for a passage without taps
 //   Gives back { at(u, s), len, left(u), right(u), RY }: u metres along the deck from b0, s metres to its right (away from the camera)
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, once, held, tween, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, box, once, held, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { groundMat } from '../engine/ground.js';
-import { corners, ring, rng, K, PI, TAU, clamp } from './land.js';
+import { corners, rng, K, PI, TAU, clamp } from './land.js';
 import { frame, sign } from './tokyoparts.js';
 import { towers } from './skyline.js';
 import { docomo, tocho, mitsui, sompo, cocoon, COCOON } from './landmarks.js';
@@ -163,9 +163,9 @@ export function* footbridge(W, B0, B1, { time = 'dusk', avenue = 0.5, seed = 17,
   { const P = [], Q = [], one = (l, u, s, ry, walk, near = 1.2) => { const q = at(u, s); if (l.some((f) => hypot(f[0] - q.x, f[1] - q.z) < near)) return; l.push([q.x, q.z, RY + ry, walk, 0.86]); }; for (let i = 0; i < 60 && P.length < 11; i++) { const u = r() * (len + 90) - 45, s = FAR - 1.2 - r() * 1.4, q = at(u, s); if (W.gap(q.x, q.z) >= 2.6) one(P, u, s, r() < 0.5 ? 0 : PI, 0.8, 9); } crowd(W, P, { seed, wear: T.wear });
     for (let i = 0; i < 46; i++) one(Q, uL + r() * (uR - uL), KERB_ + 1.8 + r() * 3.4, r() < 0.5 ? 0 : PI, r() < 0.8 ? 0.8 : 0); for (let i = 0; i < 22; i++) one(Q, U0 - HALF - 8 - r() * 34, KERB_ + 1.6 + r() * 4, (r() - 0.5) * 3, 0); for (let i = 0; i < 34; i++) one(Q, US - 40 + r() * 110, -18 + r() * 12, r() < 0.5 ? 0 : PI, r() < 0.6 ? 0.8 : 0); for (let i = 0; i < 40; i++) { const u = uL + 20 + r() * (uR - uL - 40), s = 9 + r() * 20; if (abs(u - US) > 9) one(Q, u, s, r() < 0.5 ? 0 : PI, 0.8); } for (let i = 0; i < 16; i++) one(Q, US + (r() < 0.5 ? -1 : 1) * (8.5 + r() * 6), KERB - 1.4 - r() * 4, (r() - 0.5) - PI / 2, 0); for (let i = 0; i < 40; i++) one(Q, Z - 70 + r() * 170, -56.6 + r() * 6, r() < 0.5 ? 0 : PI, r() < 0.75 ? 0.8 : 0); for (const u of [Z - 34, Z - 10, Z + 14]) for (let i = 0; i < 4; i++) one(Q, u - 4 + i * 2.5 + r(), i % 2 ? -34.6 : -31.2, i % 2 ? -PI / 2 : PI / 2, 0);
     crowd(W, Q, { seed: seed + 3, y: y0, wear: T.wear, fine: 18, tiny: 26, cuts: 5 }); }
-  // ---- a tap lights the way ahead and, at dusk, the next lamp
-  if (snow) snowfall(W, { n: 2400, size: 0.15 }); const air = motes(W, snow ? { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [0.7, -1.3, 0.3], n: 0, add: false } : { colour: 0xffc890, seed: 2, size: 0.07, op: 0.5, drift: [0.3, 0.05, 0.1] }), due = lit.filter((q) => q.u > -6);
-  const C = corners(B0 + 0.3 * K, B1); if (night > 0.4) for (const q of lit) if (q.u <= -6) { q.st.k = 1; q.l.st.k = 1; }
-  C.forEach((q, i) => { const o = ring(W, q.x, q.z, { R: 6, colour: snow ? 0xffffff : 0xffc8a0, power: 0.7, y: 0.05 }), p = q.ahead(2), uq = (q.x - o0.x) * sin(RY) + (q.z - o0.z) * cos(RY), next = night > 0.4 ? due.filter((l) => l.u < uq + 26 && !l.used)[0] : null; if (next) next.used = true; W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.3, p.z, snow ? 22 : 6); if (next) { next.l.light(0.35); tween(0.35, (t) => { next.st.k = max(next.st.k, t); }); } }); });
+  // ---- at dusk the lamps burn already: a light that came on with a tap made the road flash (Jerry, 2026-12-25)
+  if (snow) snowfall(W, { n: 2400, size: 0.15 }); const air = motes(W, snow ? { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [0.7, -1.3, 0.3], n: 0, add: false } : { colour: 0xffc890, seed: 2, size: 0.07, op: 0.5, drift: [0.3, 0.05, 0.1] });
+  const C = corners(B0 + 0.3 * K, B1); if (night > 0.4) for (const q of lit) { q.st.k = 1; q.l.st.k = 1; }
+  C.forEach((q) => { const p = q.ahead(2); W.onTap(q.beat, () => air.burst(p.x, 0.3, p.z, snow ? 22 : 6)); });
   yield; return { at, len, left, right, RY };
 }
