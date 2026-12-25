@@ -49,7 +49,7 @@ export const PLACES = [
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [0.7, ...SNOWNIGHT]], *build(W) { TWO.bridge(W, yield* shintoshin(W, -1, 28), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...BLUEHOUR], [29, ...SUNRISE], [29.3, ...SUNRISE], [31.5, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
-  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); } },
+  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); way(W, 72, 75, { kind: 'city', y: 0.03 }); } },      // (the way goes on past the end: the books come from the far end of the street, and until they are here one still sees the next corners)
   { id: 'papers', from: 72, early: true, inward: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
   { id: 'town', from: 90, early: true, inward: true, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)

@@ -6,12 +6,15 @@
 //     k.pane(a, y, o, w, h, colour, WINDOW|SHOP)    glass, seen into
 //     k.pic(a, y, o, w, h, AD(3), power)            a piece of one of the pictures in tex/ (their list: src/ads.html)
 //     k.led(a, y, o, w, h, n)                       a screen: runs through the wide pictures, starting with n; uCut + 1 cuts to the next
+//     k.add(shape, a, y, o, colour, { rx, ry, rz, s | sx, sy, sz, kind })     any other shape (a ball, a tube, a turned post). Instead of a kind: pic: [AD(3), power], a picture laid round it by its own uv; own: [K, u, v], all of it
+//                                                   one spot of a picture; K: [WINDOW, seed, w, h] glass, its lower left corner at the shape's own 0
 //     k.pane(a, y, o, w, h, OFFICE, floor)          an office high up: `floor` names a run of rooms whose lamps go on and off together
 //   k.mesh('name', skinMat(sun, { night, on }))     sun: sunMap(...), or sunRun(...) where the sun moves; night, on, glow (how bright the pictures shine, 1): numbers, or { value } for a place where the hours pass
 //     climb   how much of the street's own light climbs up the walls by night (0; a number or { value })
 //     warm    how many of the rooms have warm lamps, the others white (0.30)
 //     under   how bright the horizon lights whatever looks down (0): much while the sun is low, little at noon
 //     ride    true for a thing that travels with the line: its dirt and its joints are then laid out on itself, not in the world
+//     own     a place's own two pictures (picture('center') and so on), for signs nobody else has: px(3, x, y, w, h) and px(4, ...) are pieces of them
 //
 // Why it does not look like boxes: no face is one colour. Glass holds the sky and the roofs across the street, and behind it are
 // rooms with lamps, blinds and shelves; walls have joints, tiles and thirty years of rain; whatever is set back has the
@@ -24,7 +27,7 @@ export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, 
 // ---------------------------------------------------------------- the pictures
 export const picture = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
 const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(picture));
-const px = (t, x, y, w, h) => [t, (x + 1) / 1024, 1 - (y + h - 1) / 1024, (x + w - 1) / 1024, 1 - (y + 1) / 1024];
+export const px = (t, x, y, w, h) => [t, (x + 1) / 1024, 1 - (y + h - 1) / 1024, (x + w - 1) / 1024, 1 - (y + 1) / 1024];
 export const WIDE = (n) => px(Math.floor(n % 8 / 4), n % 2 * 512, Math.floor(n % 4 / 2) * 288, 512, 288);                   // 8 wide ones, 16 : 9
 export const TALL = (n) => px(Math.floor(n % 8 / 4), n % 4 * 256, 576, 256, 448);                                           // 8 upright ones, 4 : 7
 export const BANNER = (n) => px(2, n % 8 * 128, 0, 128, 512);                                                               // 8 signs written downward, 1 : 4
@@ -66,12 +69,20 @@ export function shaded(m, sun, name) {
 }
 
 // ---------------------------------------------------------------- the material
-const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2; uniform float cCut, cNight, cOn, cBeat, cGlow, cClimb, cWarm, cUnder;
+const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2;
+  #ifdef OWN
+  uniform sampler2D cT3, cT4;
+  #endif
+  uniform float cCut, cNight, cOn, cBeat, cGlow, cClimb, cWarm, cUnder;
   ${sunGlsl(sun)}
   float cH(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
   float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
   float cL(float d, float w, float e) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + max(e, 0.004) * 1.4, abs(d)); }
-  vec3 cPic(float t, vec2 u, vec2 dx, vec2 dy) { return t < 0.5 ? textureGrad(cT0, u, dx, dy).rgb : t < 1.5 ? textureGrad(cT1, u, dx, dy).rgb : textureGrad(cT2, u, dx, dy).rgb; }
+  vec3 cPic(float t, vec2 u, vec2 dx, vec2 dy) {
+  #ifdef OWN
+    if (t > 2.5) return t < 3.5 ? textureGrad(cT3, u, dx, dy).rgb : textureGrad(cT4, u, dx, dy).rgb;
+  #endif
+    return t < 0.5 ? textureGrad(cT0, u, dx, dy).rgb : t < 1.5 ? textureGrad(cT1, u, dx, dy).rgb : textureGrad(cT2, u, dx, dy).rgb; }
   #ifndef RIDE
   #define vCp vCw
   #define vCq vCn
@@ -93,13 +104,18 @@ const GLASS = `
       vec3 light = mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.96, 0.88), step(0.5, c)); if (min(ceil_, floor_) < D) { float z = min(ceil_, floor_); vec2 p = q + t.xy / k * z; col = ceil_ < floor_ ? light * (0.35 + 1.6 * step(0.40, fract(z * 0.7)) * step(0.55, fract(p.x * 0.55))) : vec3(0.42, 0.34, 0.27) * (0.6 + 0.5 * cN(vec2(p.x, z) * 2.0)); }
       else { float sort = cafe ? 3.0 : floor(cH(vec2(id, 21.0)) * 2.99); col = light * vec3(0.50, 0.42, 0.35) * (0.7 + 0.3 * smoothstep(0.0, 4.0, back.y));
         if (sort < 0.5) { vec2 g = vec2(back.x / 1.15, back.y / 0.95), i2 = floor(g), f = fract(g); float h1 = cH(i2 + id), w = fract(f.x * (3.0 + floor(4.0 * h1))); vec3 th = mix(mix(vec3(0.62, 0.30, 0.24), vec3(0.78, 0.70, 0.52), step(0.35, h1)), mix(vec3(0.30, 0.40, 0.48), vec3(0.82, 0.80, 0.74), step(0.78, h1)), step(0.6, h1)); col = mix(col * 0.75, th * light * 0.8, step(f.y, 0.55 + 0.3 * h1) * step(0.10, w) * step(0.04, f.x)); col *= 0.6 + 0.4 * smoothstep(0.0, 0.10, f.y); }        // shelves
-        else if (sort < 1.5) { float x = back.x / 1.7, ix = floor(x), hx = cH(vec2(ix, id)); vec2 b = vec2((fract(x) - 0.5) * 1.7, back.y); float body = 1.0 - smoothstep(0.30, 0.34, length(vec2(b.x, max(0.0, abs(b.y - 1.9) - 0.75)) )); float hd = 1.0 - smoothstep(0.17, 0.20, length(b - vec2(0.0, 3.25))); col = mix(col * 1.25, mix(vec3(0.20, 0.23, 0.32), mix(vec3(0.80, 0.42, 0.32), vec3(0.86, 0.83, 0.76), step(0.6, hx)), step(0.35, hx)), max(body, hd) * step(0.25, hx)); }        // clothes on stands
+        else if (sort < 1.5) { float x = back.x / 1.7, ix = floor(x), hx = cH(vec2(ix, id)), hy = cH(vec2(ix, id + 3.0)), y = back.y; vec2 b = vec2((fract(x) - 0.5) * 1.7, y); float ax = abs(b.x), skirt = step(hy, 0.5), form = mix(0.78, 1.06, smoothstep(-0.32, 0.30, b.x));
+          float w1 = y > 2.62 ? 0.37 * sqrt(max(0.0, 1.0 - pow((y - 2.62) / 0.24, 2.0))) : mix(0.26, 0.37, smoothstep(2.08, 2.62, y)) + 0.07 * smoothstep(2.08, 1.70, y), w2 = skirt > 0.5 ? mix(0.50, 0.27, clamp((y - 0.95) / 0.85, 0.0, 1.0)) : 0.30; vec3 pale = vec3(0.88, 0.84, 0.78), t1 = hx < 0.40 ? vec3(0.92, 0.90, 0.85) : hx < 0.55 ? vec3(0.20, 0.26, 0.42) : hx < 0.70 ? vec3(0.78, 0.36, 0.28) : hx < 0.85 ? vec3(0.44, 0.52, 0.40) : vec3(0.88, 0.68, 0.34), t2 = fract(hy * 7.0) < 0.4 ? vec3(0.17, 0.19, 0.25) : fract(hy * 7.0) < 0.7 ? vec3(0.55, 0.45, 0.34) : vec3(0.80, 0.78, 0.74);
+          float there = step(0.25, hx), head = max(1.0 - smoothstep(0.94, 1.06, length((b - vec2(0.0, 3.14)) / vec2(0.165, 0.225))), step(ax, 0.075) * step(y, 3.0) * step(2.6, y)), leg = step(0.055, ax) * step(ax, 0.16) * step(0.1, y) * step(y, 1.0), low = step(ax, w2) * step(y, 1.86) * (skirt > 0.5 ? step(0.95, y) : step(0.14, y) * step(0.03 + 0.05 * (1.86 - y), ax));
+          col *= 1.25; col = mix(col, pale * form, max(head, leg) * there); col = mix(col, t2 * form, low * there); col = mix(col, t1 * form, step(ax, w1) * step(1.68, y) * step(y, 2.86) * there); col = mix(col, vec3(0.9), step(y, 0.12) * step(ax, 0.5) * there); }        // clothes on dolls
         else if (sort < 2.5) { col *= 0.8; float band = step(2.9, back.y) * step(back.y, 4.0); vec2 g = vec2(back.x / 1.3, 0.0); col = mix(col, mix(vec3(0.95, 0.90, 0.80), vec3(0.9, 0.55, 0.3), step(0.5, cH(vec2(floor(g.x), id)))) * (0.8 + 0.2 * step(0.3, fract(back.y * 5.0))), band * step(0.08, fract(g.x))); col = mix(col, vec3(0.30, 0.20, 0.14), step(back.y, 1.6)); }        // a counter under a lit menu
         else { col = mix(vec3(0.40, 0.24, 0.14), vec3(0.78, 0.52, 0.30), smoothstep(0.0, 3.6, back.y)); col = mix(col, vec3(0.20, 0.13, 0.10), step(0.9, fract(back.x / 2.2)) * 0.6); }
         if (sort < 2.5) col = mix(col, light * 0.95, step(4.3, back.y)); }
-      if (cafe) { // near the glass a long counter with people at it; lamps hang over them
-        vec2 p1 = q + t.xy / k * 0.9; float x = p1.x / 1.25 + id, ix = floor(x), h1 = cH(vec2(ix, 5.0)), h2 = cH(vec2(ix, 8.0)); vec2 b = vec2((fract(x) - 0.5) * 1.25 - 0.12 * (h1 - 0.5), p1.y - 0.35 - 0.16 * h2); float on2 = step(0.24, h1), sh = 1.0 - smoothstep(0.98, 1.06, length(vec2(b.x / 0.44, max(0.0, b.y - 0.75) / 0.72))), hd = 1.0 - smoothstep(0.21, 0.24, length((b - vec2(0.0, 1.72)) * vec2(1.0, 0.86))), hair = hd * step(0.02 - 0.12 * h2, b.y - 1.72 + abs(b.x) * 0.5); vec3 cl = h2 < 0.3 ? vec3(0.86, 0.85, 0.82) : h2 < 0.55 ? vec3(0.20, 0.25, 0.38) : h2 < 0.8 ? vec3(0.52, 0.27, 0.23) : vec3(0.62, 0.66, 0.60);
-        col = mix(col, cl * 0.72, sh * on2); col = mix(col, vec3(0.80, 0.60, 0.48), hd * on2); col = mix(col, vec3(0.10, 0.075, 0.07), hair * on2); col = mix(col, vec3(0.30, 0.18, 0.11), step(p1.y, 0.72)); vec2 lp = vec2((fract(q.x / 1.9 + t.x / k * 0.8) - 0.5) * 1.9, q.y + t.y / k * 1.5 - (s.y - 0.75)); col += vec3(1.3, 0.9, 0.5) * (1.0 - smoothstep(0.12, 0.17, length(lp))) + vec3(0.5, 0.3, 0.12) * exp(-dot(lp, lp) * 5.0); }
+      if (cafe) { // near the glass a long counter with people at it: shoulders, neck, a head with short or long hair, a cup; lamps hang over them
+        vec2 p1 = q + t.xy / k * 0.9; float x = p1.x / 1.25 + id, ix = floor(x), h1 = cH(vec2(ix, 5.0)), h2 = cH(vec2(ix, 8.0)), h3 = cH(vec2(ix, 13.0)), on2 = step(0.24, h1), long_ = step(0.55, fract(h1 * 9.0)); vec2 b = vec2((fract(x) - 0.5) * 1.25 - 0.12 * (h1 - 0.5), p1.y - 0.35 - 0.16 * h2), hp = b - vec2(0.12 * (h3 - 0.5), 1.72 - 0.09 * step(0.7, h3));
+        float ax = abs(b.x), w1 = max(b.y < 1.12 ? mix(0.48, 0.38, clamp((b.y - 0.35) / 0.77, 0.0, 1.0)) : 0.38 * sqrt(max(0.0, 1.0 - pow((b.y - 1.12) / 0.34, 2.0))), 0.085 * step(b.y, 1.60)), sh = 1.0 - smoothstep(w1 - 0.02, w1 + 0.02, ax), hd = 1.0 - smoothstep(0.94, 1.06, length(hp / vec2(0.180, 0.230))), mane = 1.0 - smoothstep(0.95, 1.05, length((hp + vec2(0.0, 0.15 * long_ - 0.03)) / vec2(0.222, mix(0.245, 0.42, long_)))), brow = smoothstep(0.05, 0.08, hp.y + 0.10 * abs(hp.x + 0.08) - 0.02 * h2), form = mix(0.74, 1.04, smoothstep(-0.34, 0.30, b.x));
+        vec3 cl = h2 < 0.3 ? vec3(0.86, 0.85, 0.82) : h2 < 0.55 ? vec3(0.20, 0.25, 0.38) : h2 < 0.8 ? vec3(0.52, 0.27, 0.23) : vec3(0.62, 0.66, 0.60), hair = mix(vec3(0.085, 0.065, 0.065), vec3(0.27, 0.16, 0.10), step(0.62, h3)), skin = vec3(0.86, 0.65, 0.53);
+        col = mix(col, hair, mane * on2); col = mix(col, mix(cl * 0.80, skin * 0.82, step(1.42, b.y)) * form, sh * on2); col = mix(col, skin * mix(0.86, 1.04, smoothstep(-0.14, 0.14, hp.x)), hd * on2); col = mix(col, hair, mane * brow * on2); col = mix(col, vec3(0.30, 0.18, 0.11), step(p1.y, 0.72)); vec2 cup = vec2((fract(x) - 0.88) * 1.25, p1.y - 0.81); col = mix(col, vec3(0.90, 0.89, 0.86), step(abs(cup.x), 0.06) * step(abs(cup.y), 0.10) * step(0.4, h3)); vec2 lp = vec2((fract(q.x / 1.9 + t.x / k * 0.8) - 0.5) * 1.9, q.y + t.y / k * 1.5 - (s.y - 0.75)); col += vec3(1.3, 0.9, 0.5) * (1.0 - smoothstep(0.12, 0.17, length(lp))) + vec3(0.5, 0.3, 0.12) * exp(-dot(lp, lp) * 5.0); }
       col *= mix(0.62, 1.15, cNight); fr = 0.10 + 0.75 * fr; }
     else { // an office, a class, somebody's shop upstairs: lamps along the ceiling, half a blind, boxes on the sill
       vec3 light = mix(vec3(0.95, 1.0, 1.02), vec3(1.05, 0.80, 0.50), step(0.6, c)); col = vec3(0.055, 0.070, 0.095) + 0.03 * cH(floor(back * 0.7) + id); if (ceil_ < D) { vec2 p = q + t.xy / k * ceil_; float tube_ = step(0.42, fract(p.x * 0.42)) * step(fract(p.x * 0.42), 0.62) * step(0.25, fract(ceil_ * 0.36)); col = vec3(0.16, 0.18, 0.21) + light * on * (0.25 + 1.6 * tube_); } else if (floor_ < D) col = vec3(0.06, 0.065, 0.075); else col += light * on * 0.26 * smoothstep(-1.0, 3.5, back.y);
@@ -167,8 +183,8 @@ const PAINT = `
   }`;
 const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
 const uniform = (v) => typeof v === 'object' ? v : { value: v };
-export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, climb = 0, warm = 0.30, under = 0, ride = false, name = 'day' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
+export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, climb = 0, warm = 0.30, under = 0, ride = false, own = null, name = 'day' } = {}) => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}), ...(own ? { OWN: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, ...(own ? { cT3: { value: own[0] }, cT4: { value: own[1] } } : {}), cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix;
       #ifdef USE_INSTANCING
@@ -189,7 +205,7 @@ export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? nig
 };
 
 // ---------------------------------------------------------------- the mesher
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _M = new THREE.Matrix4(), _N = new THREE.Matrix3(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 export class Skin {
   constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.U = []; this.I = []; this.seed = 1; this.dirt = 1; this.on(0, 0); }
   on(ry, out, x = 0, z = 0) { this.c = Math.cos(ry); this.s = Math.sin(ry); this.o = out; this.x = x; this.z = z; return this; }
@@ -207,6 +223,11 @@ export class Skin {
   pane(a, y, o, w, h, kind = WINDOW, run = null, tint = 0xffffff) { this.seed = (this.seed * 16807 + 11) % 9973 * 0.37 % 97 + 1; return this.flat(a, y, o, w, h, [kind, run === null ? this.seed : Math.floor(run) + (Math.floor(this.seed * 13) % 64 + 0.3) / 64, w, h], [[0, 0], [w, 0], [w, h], [0, h]], _c.set(tint)); }
   pic(a, y, o, w, h, [t, u0, v0, u1, v1], power = 0.1) { return this.flat(a, y, o, w, h, [PICTURE, 0, t, power], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]); }
   led(a, y, o, w, h, n = 0) { return this.flat(a, y, o, w, h, [LED, n, w, h], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
+  add(g, a, y, o, col, { rx = 0, ry = 0, rz = 0, s = 1, sx = s, sy = s, sz = s, kind = PLAIN, dirt = this.dirt, own = null, pic = null, K = own ? own[0] : pic ? [PICTURE, 0, pic[0][0], pic[1]] : [kind, this.seed, dirt, 0] } = {}) {
+    const { c, s: n, x, z } = this, p = g.attributes.position, q = g.attributes.normal, w = pic && g.attributes.uv, C = _c.set(col).clone(), b = this.P.length / 3, uv = (i) => own ? own.slice(1) : pic ? [pic[0][1] + (pic[0][3] - pic[0][1]) * w.getX(i), pic[0][2] + (pic[0][4] - pic[0][2]) * w.getY(i)] : [p.getX(i) * sx, p.getY(i) * sy]; _M.compose(_v.set(a, y, o + this.o), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz)); _N.getNormalMatrix(_M);
+    for (let i = 0; i < p.count; i++) { _v.fromBufferAttribute(p, i).applyMatrix4(_M); this.P.push(x + c * _v.x + n * _v.z, _v.y, z - n * _v.x + c * _v.z); this.U.push(...uv(i)); _v.fromBufferAttribute(q, i).applyMatrix3(_N).normalize(); this.N.push(c * _v.x + n * _v.z, _v.y, -n * _v.x + c * _v.z); this.C.push(C.r, C.g, C.b); this.K.push(...K); }
+    const I = g.index, m = I ? I.count : p.count; for (let i = 0; i < m; i++) this.I.push(b + (I ? I.getX(i) : i)); return this;
+  }
   // the same things bent round a corner of radius R whose middle is this frame's own: a is an angle here
   bend(f, a0, a1, n) { const { c, s, o, x, z } = this, ry = Math.atan2(s, c); for (let i = 0; i < n; i++) { const m = a0 + (a1 - a0) * (i + 0.5) / n; this.on(ry + m, o, x, z); f(i, 2 * o * Math.tan((a1 - a0) / n / 2)); } this.c = c; this.s = s; return this; }
   // (then it lets go of what it was made from: a street of houses, each kept by whatever still moves on it, held 270 MB of plain numbers to the end of the chapter)
