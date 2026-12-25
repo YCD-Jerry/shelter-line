@@ -85,7 +85,10 @@ export class World {
   // a lamp that lights what stands round it (lamps.js): { light(seconds) }
   lamp(x, z, o) { if (!this.lamps) { this.lamps = new Lamps(this); this.before((r) => this.lamps.draw(r, this.seat, this.st.beat)); } return this.lamps.add(x, z, o); }
   // a window the sun comes in by, looking into the room along ry (windows.js). From the first one on, the sun of this place comes in by its windows only
-  window(x, z, ry, o) { if (!this.windows) { this.windows = new Windows(this); this.before((r) => this.windows.draw(r, this.seat, this.st.beat)); } this.windows.add(x, z, ry, o); }
+  window(x, z, ry, o) { this.lit().add(x, z, ry, o); }
+  // or only under a roof that stands in the open, a carriage say: over what floor it lies (windows.js)
+  roof(x, z, ry, o) { this.lit().roof(x, z, ry, o); }
+  lit() { if (!this.windows) { this.windows = new Windows(this); this.before((r) => this.windows.draw(r, this.seat, this.st.beat)); } return this.windows; }
   // a picture the place needs before the real one is drawn (a mirror for wet ground, say): fn(renderer, camera, scene). Draw it
   // into a target of your own, at half size, put the renderer back as it was, and draw nothing that is not near
   before(fn) { this.pre.push(fn); }
