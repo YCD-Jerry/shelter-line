@@ -3,7 +3,6 @@
 // she falls: a bare road, so that one sees her and what she holds.
 import { THREE, mesh, country, edge, railing, beside, hard, glow, STONE, rng, smooth, clamp, wave, PI, tarmac } from './vista.js';
 import { corners } from 'places/land.js';
-import { stretch } from 'places/stretch.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
@@ -23,7 +22,7 @@ export function* lakeside(W, b0, b1, { seed = 6, at = null, bay = null } = {}) {
   railing(W, edge(b0 - 4, b1 + 7, 1, 3.7, 2.0), { heights: [0.62, 0.84], tall: 0.15, thick: 0.09, post: 0.98, colour: 0xe4eaf2 }); yield;
   { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6.5) { const q = L.bank(b, -9.4), at = W.group([[makeUtilityPole({ seed: 1 }), 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.9, reach: 2, maybe: true }); if (at) run.push([at.x, 8.2, at.z]); } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) { const o = wires(w); W.add(o); } } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 110, op: 0.6, drift: [0.1, 0.06, 0.1] });
-  const lit = stretch(W, b0, b1, { colour: 0xa8d0ff, power: 0.7 }); for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => { lit.go(q); air.burst(p.x, 0.5, p.z, 10); }); }
+  for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => air.burst(p.x, 0.5, p.z, 10)); }
   yield; return C;
 }
 // the cut face of the hill: great blocks lying in beds, each set back or forward and leaning its own way, black clefts between
