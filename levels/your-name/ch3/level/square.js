@@ -32,7 +32,8 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
         if (W.gap(x, z) > 2.7) for (let j = n; j >= 0; j--) if (W.clear(x, z, { hw: 2.4, H: [1.4, 2.4, 3.5][j] })) { WALLS[j].push([x, -0.15, z, ry, 1]); break; }
         tree += d; if (tree < 12.5) continue; const e = L.bank(b, s * (R[i] + 3.3)), k = 1.05 + 0.3 * r(); if (W.gap(e.x, e.z) < 4 || !W.clear(e.x, e.z, { hw: 2.4 * k, H: 10 * k }) || inFront(e.x, e.z, 7, door, 426, 456)) continue; tree = 0; T[T[0].length > T[1].length ? 1 : 0].push([e.x, 0, e.z, r() * 6, k]); } }
     T.forEach((l, i) => W.many(makeTree({ style: 'wild', seed: 2 + 2 * i, height: 9.5, hue: 0.88, far: true }), l));
-    WALLS.forEach((l, i) => { if (l.length) hard(W, W.many(dryWall({ L: 5.0, h: [1.3, 2.3, 3.4][i], t: 0.8, size: 1.15, round: 0.3, moss: 0.3, grass: 0, seed: 5 + i }), l)); });
+    // (their shadow is thrown by a plain block inside the stones: it looks the same and costs next to nothing)
+    WALLS.forEach((l, i) => { const h = [1.3, 2.3, 3.4][i]; if (!l.length) return; hard(W, W.many(dryWall({ L: 5.0, h, t: 0.8, size: 1.15, round: 0.3, moss: 0.3, grass: 0, seed: 5 + i }), l, { shadow: false })); W.many(mesh(new THREE.BoxGeometry(4.96, h - 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 1 }), 0, h / 2 - 0.06, 0), l); });
     // the flagstones lie in grass: turf up to the walls, and beyond the one on the hill's side it grows knee-high toward the wood
     const stones = (x, z) => WALLS.some(l => l.some(([X, , Z, ry]) => { const dx = x - X, dz = z - Z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < 2.7 && Math.abs(dx * s + dz * c) < 0.75; }));
     const M0 = L.mid(b0 - 3), M1 = L.mid(stop + 5), dark = new THREE.Color(0x2f4c3e), moss = new THREE.Color(0x4c6b44), x0 = Math.min(M0.x, M1.x) - 16, z0 = Math.min(M0.z, M1.z) - 16;
