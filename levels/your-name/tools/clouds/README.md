@@ -10,7 +10,7 @@ g++ -O3 -march=native -ffast-math -fopenmp clouds.cpp -o /tmp/cl/clouds
 /tmp/cl/clouds heaps great.txt  2048 598 -1 34 /tmp/cl/great.raw     # 天边的大云：一条 120 度宽的带子，绕天空三遍
 /tmp/cl/clouds heaps middle.txt 2048 239 -1 13 /tmp/cl/middle.raw    # 中间距离的
 /tmp/cl/clouds heaps far.txt    2048 120 -1 6  /tmp/cl/far.raw       # 最远的一排
-/tmp/cl/clouds over  over.txt   2048 1024      /tmp/cl/over.raw      # 头顶的碎云，约一分钟
+/tmp/cl/clouds over  over.txt   2048 1024      /tmp/cl/over.raw      # 头顶的碎云，约三分钟
 /tmp/cl/clouds ice   1024                      /tmp/cl/ice.raw       # 高空的丝状云
 T=../../shared/places/tex
 python3 pack.py heaps 2048 $T/heaps /tmp/cl/great.raw 598 /tmp/cl/middle.raw 239 /tmp/cl/far.raw 120
@@ -35,3 +35,5 @@ python3 pack.py puffs 2048 $T/puffs /tmp/cl/puffs.raw 1024
 - 先看草稿：命令前加 `QUICK=1`，几秒钟就有。
 - 一行一朵云，改 `*.txt`：方位、距离、云底高度、宽、高、深、随机数、轮次（1 最先出现，0 最后）。图的宽高和角度改了，`clouds.js` 里取图的那几行也要跟着改。
 - 图里不能有噪点：“轮次”那一层会被一道很窄的门槛读，噪点会变成满天碎屑。
+- 头顶的碎云（`over`）按十步增加，**每一步多出几朵完整的云，绝不出半朵**，不然天上全是撕开的纸片。谁在第几步来由 `whole.py` 定：先把一朵一朵分开（按厚薄和远近），再照 `over.txt` 的轮次取整；`pack.py over` 会把每一步来的云列出来。看着不对的，在 `whole.py` 顶上的 `CHOSEN` 里写“这个方位、这个高度的云第几步来”；换了 `over.txt`，这张表要重新挑。
+- 一个方向的光要取好几条路的平均（`clouds.cpp` 里的 `ways`）：只走一条路，每个小鼓包都会在云壁上拖下一道竖影子，像滴下来的蜡。

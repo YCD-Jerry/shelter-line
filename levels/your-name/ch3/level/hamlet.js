@@ -56,9 +56,9 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
   if (top !== null) { const m = T, h = hall({ seed: 3 }), y = 21; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h; } yield;
   // a tap: the lamp by the corner, and the windows of whoever sleeps nearest
   const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] }), lit = stretch(W, b0, b1, { colour: 0xffc890, power: 0.55 });
-  corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), l = a ? W.lamp(a.x, a.z, { colour: WARM, reach: 7 }) : null, g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
+  corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }
     const h = HOMES.filter(h => h.pane && !h.told && h.b > c.beat - 0.8 && h.b < c.beat + 5).sort((u, v) => Math.hypot(u.q.x - c.x, u.q.z - c.z) - Math.hypot(v.q.x - c.x, v.q.z - c.z))[0]; if (h) h.told = true; const off = paper.material.color.clone(), full = new THREE.Color(2.3, 1.35, 0.6), st = held({ k: 0 });
     W.each((b) => { if (b < b0 - 8 || b > b1 + 4) return; paper.material.color.copy(off).lerp(full, st.k); if (g) g.material.opacity = 0.75 * st.k; });
-    W.onTap(c.beat, () => { lit.go(c); air.burst(p.x, 1.4, p.z, 12); l?.light(1.1); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
+    W.onTap(c.beat, () => { lit.go(c); air.burst(p.x, 1.4, p.z, 12); tween(0.35, t => { st.k = ease.out(t); }); if (h) tween(0.7, t => { h.show(ease.out(t)); }, 0.12); }); });
   yield; return C;
 }

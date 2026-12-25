@@ -13,7 +13,7 @@
 // LIST for over, one field a line: azimuth  distance  half its length  half its width  how it lies  turn           degrees and metres
 // (turn: 1 the first to come when a clear sky fills, 0 the last)
 // OUT: raw bytes, seven planes one after the other, top row first: how much cloud, light from above, from the right, from the
-// left, from behind it, from the viewer's side (over: empty; puffs: from below), its turn. QUICK=1 before the command: a coarse draft
+// left, from behind it, from the viewer's side (over: how far off it is, by which whole.py tells one cloud from the next; puffs: from below), its turn. QUICK=1 before the command: a coarse draft
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -289,46 +289,43 @@ struct Over {
 static void over(const char* list, int W, int H, const char* out) {
   Over O; { ifstream f(list); string l; while (getline(f, l)) { if (l.empty() || l[0] == '#') continue; stringstream s(l); Field q; s >> q.az >> q.dist >> q.along >> q.across >> q.turn >> q.rank; q.az *= PI / 180; q.turn *= PI / 180; O.L.push_back(q); } O.lay(); }
   // the light: a grid of angle, distance (each ring wider than the last by the same part) and height
-  const bool quick = getenv("QUICK"); const int NA = quick ? 640 : 1152, NR = quick ? 260 : 460, NY = quick ? 20 : 30; const F da = AROUND / NA, lr = logf(Over::R1 / Over::R0) / NR, dy = Over::HIGH / NY, thick = 0.030f; auto id = [&](int a, int r, int y) { return ((size_t)y * NR + r) * NA + a; }; auto rad = [&](F r) { return Over::R0 * expf((r + 0.5f) * lr); }; vector<F> D((size_t)NA * NR * NY);
+  const bool quick = getenv("QUICK"); const int NA = quick ? 640 : 1152, NR = quick ? 260 : 460, NY = quick ? 20 : 90; const F da = AROUND / NA, lr = logf(Over::R1 / Over::R0) / NR, dy = Over::HIGH / NY, thick = 0.030f; auto id = [&](int a, int r, int y) { return ((size_t)y * NR + r) * NA + a; }; auto rad = [&](F r) { return Over::R0 * expf((r + 0.5f) * lr); }; vector<F> D((size_t)NA * NR * NY);
 #pragma omp parallel for schedule(dynamic)
   for (int a = 0; a < NA; a++) { const F az = (a + 0.5f) * da; const Over::Met M = O.met(az); for (int r = 0; r < NR; r++) { const F R = rad(r); const Over::Spot s = O.at(M, az, R); if (s.h > -0.7f) for (int y = 0; y < NY; y++) D[id(a, r, y)] = thick * O.full(s, az, R, (y + 0.5f) * dy, max(40.0f, Over::edge(R)), 3); } }
-  // light from the sides comes a little from below, as a low sun gives it: one metre up for every five along
-  vector<vector<F>> T(4, vector<F>(D.size())); const F go = 5.0f;
-#pragma omp parallel for
-  for (int r = 0; r < NR; r++) for (int a = 0; a < NA; a++) { F t = 0; for (int y = NY - 1; y >= 0; y--) { t += D[id(a, r, y)] * dy; T[0][id(a, r, y)] = t; } }
-  for (int c = 0; c < 3; c++) for (int y = 0; y < NY; y++) {
-#pragma omp parallel for
-    for (int r = 0; r < NR; r++) { const F R = rad(r), s = c < 2 ? go * dy / (R * da) * (c ? -1 : 1) : logf(1 + go * dy / R) / lr; const int m = max(1, (int)ceilf(fabsf(s) / 1.5f)); const F path = dy * sqrtf(1 + go * go) / m;
-      auto get = [&](const vector<F>& f, F a, F q, int Y) { if (c < 2) { const F x = a + 4 * NA, i = floorf(x); const int k = (int)i; return mixf(f[id(k % NA, r, Y)], f[id((k + 1) % NA, r, Y)], x - i); } const F x = min(q, NR - 1.01f); const int k = (int)x; return mixf(f[id((int)a, k, Y)], f[id((int)a, k + 1, Y)], x - k); };
-      for (int a = 0; a < NA; a++) { F t = 0; for (int i = 0; i < m; i++) { const F e = (i + 0.5f) / m * s; t += get(D, c < 2 ? a + e : a, c < 2 ? r : r + e, max(0, y - (i >= m / 2))) * path; } T[c + 1][id(a, r, y)] = t + (y ? get(T[c + 1], c < 2 ? a + s : a, c < 2 ? r : r + s, y - 1) : 0); } }
-  }
+  // light from above comes from all the sky, light from a side from a low sun: one metre up for every five along (so a little from below).
+  // Each is the mean of several ways: along one way alone every small bulge would draw a line of shade down the wall under it
+  struct Way { F a, r, k; }; const vector<Way> ways[4] = {{{0, 0, 0.11f}, {0.6f, 0, 0.11f}, {-0.6f, 0, 0.11f}, {0, 0.6f, 0.11f}, {0, -0.6f, 0.11f}, {1.1f, 1.1f, 0.14f}, {-1.1f, 1.1f, 0.14f}, {1.1f, -1.1f, 0.14f}, {-1.1f, -1.1f, 0.14f}}, {{5, 0, 0.4f}, {4.6f, 2, 0.3f}, {4.6f, -2, 0.3f}}, {{-5, 0, 0.4f}, {-4.6f, 2, 0.3f}, {-4.6f, -2, 0.3f}}, {{0, 5, 0.4f}, {2, 4.6f, 0.3f}, {-2, 4.6f, 0.3f}}};
   // what gets through straight on, and what has been thrown about inside and comes out softly some way further on
-  vector<F> M(D.size()), Q(D.size()); const F far = 130;
-  for (auto& t : T) {
+  vector<vector<F>> T(4, vector<F>(D.size())); vector<F> t(D.size()), M(D.size()), Q(D.size()); const F far = 130;
+  for (int c = 0; c < 4; c++) { fill(M.begin(), M.end(), 0.0f);
+    for (const Way& g : ways[c]) { const F path = dy * sqrtf(1 + g.a * g.a + g.r * g.r); const int from = c ? 0 : NY - 1, to = c ? NY : -1, on = c ? 1 : -1;      // (the light from the sides goes up from the foot, that from above comes down from the top)
+      for (int y = from; y != to; y += on) {
 #pragma omp parallel for
-    for (size_t i = 0; i < D.size(); i++) M[i] = 0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i]);
+        for (int r = 0; r < NR; r++) { const F R = rad(r), sa = g.a * dy / (R * da), sr = logf(max(0.05f, 1 + g.r * dy / R)) / lr; const int m = max(1, (int)ceilf(max(fabsf(sa), fabsf(sr)) / 1.5f));
+          auto get = [&](const vector<F>& f, F a, F q, int Y) { const F x = a + 4 * NA, i = floorf(x), z = clampf(q, 0, NR - 1.01f); const int k = (int)i, l = (int)z; const F u = x - i, v = z - l; return mixf(mixf(f[id(k % NA, l, Y)], f[id((k + 1) % NA, l, Y)], u), mixf(f[id(k % NA, l + 1, Y)], f[id((k + 1) % NA, l + 1, Y)], u), v); };
+          for (int a = 0; a < NA; a++) { F s = 0; for (int i = 0; i < m; i++) { const F e = (i + 0.5f) / m; s += get(D, a + e * sa, r + e * sr, clampf(c ? y - (i >= m / 2) : y + (i >= m / 2 && m > 1), 0, NY - 1)) * path / m; } const int Y = y - on; t[id(a, r, y)] = s + (Y >= 0 && Y < NY ? get(t, a + sa, r + sr, Y) : 0); } } }
+#pragma omp parallel for
+      for (size_t i = 0; i < D.size(); i++) { T[c][i] += g.k * (0.66f * expf(-t[i]) + 0.14f * expf(-0.32f * t[i])); M[i] += g.k * (0.62f * expf(-0.10f * t[i]) + 0.38f * expf(-0.025f * t[i])); } }
 #pragma omp parallel for
     for (int y = 0; y < NY; y++) for (int r = 0; r < NR; r++) { const int R = min(NA / 3, (int)(far / (rad(r) * da) + 0.5f)); F sum = 0; for (int w = -R; w <= R; w++) sum += M[id((w + NA) % NA, r, y)]; for (int a = 0; a < NA; a++) { Q[id(a, r, y)] = sum / (2 * R + 1); sum += M[id((a + R + 1) % NA, r, y)] - M[id((a - R + NA) % NA, r, y)]; } }
 #pragma omp parallel for
     for (int y = 0; y < NY; y++) for (int r = 0; r < NR; r++) { const int R = (int)(far / (rad(r) * lr) + 0.5f); for (int a = 0; a < NA; a++) { F sum = 0; for (int w = -R; w <= R; w++) sum += Q[id(a, min(NR - 1, max(0, r + w)), y)]; M[id(a, r, y)] = sum / (2 * R + 1); } }
 #pragma omp parallel for
-    for (int y = 0; y < NY; y++) { const int R = (int)(far / dy + 0.5f); for (int r = 0; r < NR; r++) for (int a = 0; a < NA; a++) { F sum = 0; for (int w = -R; w <= R; w++) sum += M[id(a, r, min(NY - 1, max(0, y + w)))]; const size_t o = id(a, r, y); Q[o] = sum / (2 * R + 1); } }
-#pragma omp parallel for
-    for (size_t i = 0; i < D.size(); i++) t[i] = 0.66f * expf(-t[i]) + 0.14f * expf(-0.32f * t[i]) + 0.42f * Q[i];
+    for (int y = 0; y < NY; y++) { const int R = (int)(far / dy + 0.5f); for (int r = 0; r < NR; r++) for (int a = 0; a < NA; a++) { F sum = 0; for (int w = -R; w <= R; w++) sum += M[id(a, r, min(NY - 1, max(0, y + w)))]; const size_t o = id(a, r, y); T[c][o] += 0.42f * sum / (2 * R + 1); } }
   }
   Pic P(W, H); const F px = AROUND / W, py = (OTOP - OLOW) / H; const int SS = quick ? 1 : 2;
 #pragma omp parallel for schedule(dynamic)
   for (int i = 0; i < W; i++) { const Over::Met Me = O.met((i + 0.5f) * px); for (int j = 0; j < H; j++) {
-    F A = 0, C[4] = {0, 0, 0, 0}, K = 0; { const F el = OTOP - (j + 0.5f) * py; O.cover(Me, Over::spot((i + 0.5f) * px, min(Over::R1, (Over::FOOT + 250) / tanf(el))), K); }
+    F A = 0, C[4] = {0, 0, 0, 0}, K = 0, Z = 0; { const F el = OTOP - (j + 0.5f) * py; O.cover(Me, Over::spot((i + 0.5f) * px, min(Over::R1, (Over::FOOT + 250) / tanf(el))), K); }
     for (int k = 0; k < SS * SS; k++) {
       const F az = (i + (k % SS + 0.5f) / SS) * px, el = OTOP - (j + (k / SS + 0.5f) / SS) * py, ct = 1 / tanf(el), sn = 1 / sinf(el), step = clampf(py * Over::FOOT * sn * 1.4f, 9, 60), n = ceilf(Over::HIGH * sn / step), hy = Over::HIGH / n; F t = 1, y = hy * ((i * 7 + j * 13 + k * 5) % 11) / 11.0f; Over::Spot s{-1, 0, 0}; F last = -1e9;
-      for (; y < Over::HIGH && t > 0.004f; y += hy) { const F r = (Over::FOOT + y) * ct; if (r > Over::R1) break; if (r - last > 22) { s = O.at(Me, az, r); last = r; } if (s.h <= -0.7f) continue; const F E = Over::edge(r), m = O.full(s, az, r, y, E, r < 9000 ? 4 : 3); if (m <= 0) continue;
+      for (; y < Over::HIGH && t > 0.004f; y += hy) { const F r = (Over::FOOT + y) * ct; if (r > Over::R1) break; if (r - last > 5) { s = O.at(Me, az, r); last = r; } if (s.h <= -0.7f) continue; const F E = Over::edge(r), m = O.full(s, az, r, y, E, r < 9000 ? 4 : 3); if (m <= 0) continue;
         const F w = t * (1 - expf(-m * hy * sn * 1.3f / E)), a = az / da - 0.5f + NA, q = clampf(logf(r / Over::R0) / lr - 0.5f, 0, NR - 1.01f), v = clampf(y / dy - 0.5f, 0, NY - 1.01f); const int a0 = (int)a, q0 = (int)q, v0 = (int)v;
         for (int c = 0; c < 4; c++) { auto g = [&](int da_, int dq, int dv) { return T[c][id((a0 + da_) % NA, q0 + dq, v0 + dv)]; }; C[c] += w * mixf(mixf(mixf(g(0, 0, 0), g(1, 0, 0), a - a0), mixf(g(0, 1, 0), g(1, 1, 0), a - a0), q - q0), mixf(mixf(g(0, 0, 1), g(1, 0, 1), a - a0), mixf(g(0, 1, 1), g(1, 1, 1), a - a0), q - q0), v - v0); }
-        t -= w; }
+        Z += w * logf(r / Over::R0); t -= w; }
       A += 1 - t;
     }
-    auto& o = P.p[(size_t)j * W + i]; o[0] = A / (SS * SS); for (int c = 0; c < 4; c++) o[c + 1] = C[c] / (SS * SS); o[6] = K;
+    auto& o = P.p[(size_t)j * W + i]; o[0] = A / (SS * SS); for (int c = 0; c < 4; c++) o[c + 1] = C[c] / (SS * SS); o[5] = A > 0 ? Z / A / logf(Over::R1 / Over::R0) : 0; o[6] = K;
   } }
   P.save(out);
 }
