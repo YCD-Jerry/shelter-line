@@ -9,7 +9,7 @@ import { sheet, grass, wave, rng, smooth, lerp, corners, posAt, PI, TAU } from '
 import { stretch } from 'places/stretch.js';
 import { swardMat } from 'places/sward.js';
 import { paintedTree } from 'places/woods.js';
-import { sugi } from 'places/conifers.js';
+import { broad } from 'models/broad.js';
 import { spot, vale } from 'places/vale.js';
 import { homes, shore, ground, MAP } from 'places/itomori.js';
 import { birds } from 'places/city.js';
@@ -53,7 +53,7 @@ export function* mist(W, B0, B1) {
   for (let i = 0; i < 700; i++) { const u = -30 + r() * 118, v = -84 + r() * 150, [x, z] = at(u, v), y = H(x, z), k = 0.7 + r() * 0.5; if (y > -5 || wave(x, z, 0.07, 5) < 0.42 || y + 14 * k > -3 && v < 22) continue; if (T.some(l => l.some(q => Math.hypot(q[0] - x, q[2] - z) < 4.6)) || !W.clear(x, z, { hw: 2.6, H: 12 * k, y })) continue; T[i % 2].push([x, y - 0.4, z, r() * TAU, k]); }
   for (let i = 0; i < 2; i++) W.many(fir[i], T[i]); yield;
   // the tall one on the right, violet and rose where the light comes through it, and what stands round its foot
-  for (const [u, v, h, wide, colour, seed] of [[23, 27, 23, 8.6, 0x5a3a78, 3], [36, 23, 14, 5.6, 0x7a4474, 2]]) { const [x, z] = at(u, v); W.add(sugi({ seed, height: h, bole: 0.04, wide, colour }), x, z, { y: H(x, z) - 0.5, ry: seed }); } yield;
+  for (const [u, v, h, wide, light, seed] of [[23, 27, 17, 8.4, [0.54, 0.42, 4.4], 5], [38, 23, 13, 6.4, [0.80, 0.42, 2.2], 6]]) { const [x, z] = at(u, v); W.add(broad({ kind: 'keyaki', seed, height: h, wide, hue: 0.98, light, own: 0.16, odd: 0.3 }), x, z, { y: H(x, z) - 0.5, ry: seed }); } yield;
   const dyed = (o, c) => { o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.setRGB(...c); } }); return o; };
   // the slope on the right: heather, red and rust, with gold grass before it
   const A = [[], [], []], put = (n, k, one) => { for (let c = 0; c < n; c++) { const u0 = -12 + r() * 58, v0 = 4 + Math.pow(r(), 0.8) * 26, R = 1.6 + r() * 2.6; for (let i = 0; i < one; i++) { const a = r() * TAU, q = Math.sqrt(r()) * R, [x, z] = at(u0 + Math.cos(a) * q * 1.6, v0 + Math.sin(a) * q); if (W.gap(x, z) < 4.6 || !W.clear(x, z, { hw: 0.5, H: 1 })) continue; A[k].push([x, H(x, z) - 0.12, z, r() * TAU, k < 2 ? 0.55 - 0.3 * q / R + r() * 0.12 : 0.8 + r() * 0.5]); } } };
