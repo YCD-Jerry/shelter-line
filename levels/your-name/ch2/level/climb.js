@@ -80,7 +80,7 @@ export function* maples(W, b0, b1, { seed = 1 } = {}) {
   for (const [step, hole] of [[1.6, (x, z) => side(x, z).d > 46], [5.4, (x, z) => side(x, z).d < 40]]) { const G = { x0, z0, w: Math.ceil(S / 5.4) * 5.4, d: Math.ceil(S / 5.4) * 5.4, step, h: step < 2 ? H : (x, z) => H(x, z) - 0.25, hole }; woodFloor(W, { ...G, litter, moss, light: dim, size: LIFE }); yield; carpet(W, { ...G, size: LIFE, hue: hueOf, much, light: dim }); yield; }
 
   // ---- the way: flagstones, over the water a bridge of logs
-  const bA = bF - 2.7, bB = bF + 0.3; way(W, b0 - 3, bA, { kind: 'stone', glow: 0.1 }); way(W, bA, bB, { kind: 'boards', glow: 0.1 }); way(W, bB, b1 + 1.2, { kind: 'stone', glow: 0.1 }); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
+  const bA = bF - 2.7, bB = bF + 0.3; way(W, b0 - 3, bA, { kind: 'stone', glow: 0.1 }); way(W, bA, bB, { kind: 'boards', glow: 0.1 }); way(W, bB, b1 + 11, { kind: 'stone', glow: 0.1 }); yield* logs(W, bA, bB, { low: pool - 1.4, seed }); yield;
   // the brook, and the pool: what stands over them lies in them, and in the pool the white of the fall
   brook(W, B, { wide: 5, trees: [0xd0701c, 0xd6a02a, 0xa03a18, 0x4a5a26], open: 0.35 }); still(W, { shore, y: pool, at: P0, to: dam, F }); yield;
 
