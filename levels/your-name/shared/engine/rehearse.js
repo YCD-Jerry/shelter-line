@@ -1,0 +1,40 @@
+// The whole part once behind the curtain, before it is played. Building every program (warm.js) is not all a driver does: it
+// finishes each one the first time something is drawn with it, for that kind of corner data, that kind of target, those blends,
+// and on Windows that takes longest of all. And what a scene makes as it goes (a light that comes on, a cut, the same thing in a
+// mirror) no list of materials knows. So the line runs through the level in long strides (main.js through()), everything
+// happens as in play, and each draw that is the first of its kind is made, with one triangle of it and into a tiny target
+// like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
+import * as THREE from 'three';
+import { rest } from './steps.js';
+
+// what a shape's numbers look like to the card
+const SIGN = new WeakMap(), ids = new Map(), sign = (g) => { let s = SIGN.get(g); if (s === undefined) {
+  let k = g.index ? g.index.array.BYTES_PER_ELEMENT + '' : '0'; for (const n of Object.keys(g.attributes).sort()) { const a = g.attributes[n], d = a.isInterleavedBufferAttribute ? a.data : a; k += `|${n}${a.itemSize}${d.array.constructor.name}${+a.normalized}.${d.stride || 0}.${a.offset || 0}.${d.isInstancedInterleavedBuffer || a.isInstancedBufferAttribute ? d.meshPerAttribute : 0}`; }
+  if (!ids.has(k)) ids.set(k, ids.size + 1); SIGN.set(g, s = ids.get(k)); } return s; };
+const ONE = { start: 0, count: 3 };
+
+export class Rehearsal {
+  constructor(renderer, post) {
+    this.r = renderer; this.post = post; this.seen = new Map(); this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
+    const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
+    const direct = this.direct = renderer.renderBufferDirect, me = this;
+    this.draw = function (cam, scene, g, m, o, group) {
+      const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; me.calls++; me.tris += n / 3 * (o.isInstancedMesh ? o.count : 1);
+      const k = ((((sign(g) * 4 + (scene === null ? 1 : this.getRenderTarget() === me.rt ? 0 : 2)) * 8 + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0) + (o.isSkinnedMesh ? 4 : 0)) * 4 + (m.clippingPlanes ? m.clippingPlanes.length : 0)) * 8 + (m.transparent ? 1 : 0) + (m.depthWrite ? 2 : 0) + (m.depthTest ? 4 : 0)) * 32 + m.side * 8 + m.blending;
+      let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); if (S.has(k)) return; S.add(k); me.made++;
+      const was = g.drawRange; ONE.start = group ? group.start : 0; g.drawRange = ONE; try { direct.call(this, cam, scene, g, m, o, group); } finally { g.drawRange = was; }
+    };
+  }
+  // one stride's picture: before: what is drawn ahead of it (mirrors, lamps)
+  picture(scene, cam, culler, before) {
+    const r = this.r; this.calls = this.tris = 0; r.renderBufferDirect = this.draw; r.shadowMap.needsUpdate = culler.shadowNow = true;
+    try { for (const f of before) f(r, cam, scene); culler.begin(cam); try { r.setRenderTarget(this.rt); r.render(scene, cam); } finally { culler.end(); } } finally { r.renderBufferDirect = this.direct; r.setRenderTarget(null); }
+  }
+  end() { this.rt.dispose(); this.seen.clear(); }
+}
+
+// until the card has done all it was asked to, without holding up the page
+export async function caughtUp(gl) {
+  const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return;
+  for (let i = 0; i < 4000; i++) { await (i < 4 ? rest() : new Promise(r => setTimeout(r, 4))); if (gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s);
+}

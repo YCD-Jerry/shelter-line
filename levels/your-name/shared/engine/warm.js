@@ -59,11 +59,11 @@ function samples(renderer, scene, culler) {
   }
   return [...by.values()].map(e => e[0]);
 }
-export function warmUp(renderer, scene, culler = null, per = 260, onStep = null) {   // (onStep(k): how far it is, 0-1, for the loading bar)
+export function warmUp(renderer, scene, culler = null, per = 260, onStep = null, T = null) {   // (onStep(k): how far it is, 0-1, for the loading bar; T: a rehearsal that follows, rehearse.js: its target, and one triangle of each)
   return new Promise((done) => {
     const L = 31, all = samples(renderer, scene, culler), lights = [], root = culler ? culler.root : null;
     scene.traverse(o => { if (o.isLight) lights.push(o); });
-    const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }), cam = new THREE.PerspectiveCamera(50, 1, 0.1, 5000); cam.layers.set(L); cam.position.set(0, 50, 0); cam.lookAt(0, 0, 0);
+    const rt = T ? T.rt : new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: 4 }), direct = renderer.renderBufferDirect, cam = new THREE.PerspectiveCamera(50, 1, 0.1, 5000); cam.layers.set(L); cam.position.set(0, 50, 0); cam.lookAt(0, 0, 0);
     let i = 0;
     const step = () => {
       const kids = root ? root.children : null;
@@ -74,14 +74,14 @@ export function warmUp(renderer, scene, culler = null, per = 260, onStep = null)
           for (let q = o; q; q = q.parent) { if (root && q.parent === root) tops.add(q); if (seen.has(q)) break; seen.add(q); saved.push([q, q.visible, q.frustumCulled]); q.visible = true; q.frustumCulled = false; } }
         if (root) root.children = [...tops];                        // (only what is being drawn is walked over)
         const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
-        renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = true; renderer.setRenderTarget(rt); if (T) renderer.renderBufferDirect = T.draw; try { renderer.render(scene, cam); } finally { renderer.renderBufferDirect = direct; } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
         if (root) root.children = kids;
         for (const [q, v, f] of saved) { q.visible = v; q.frustumCulled = f; }
         for (const o of part) o.layers.disable(L);
         for (const o of lights) o.layers.disable(L);
       } catch (e) { if (root) root.children = kids; console.warn('warm-up step failed', e); }
       i += per; if (onStep) onStep(Math.min(1, i / Math.max(1, all.length)));
-      if (i < all.length) rest().then(step); else { rt.dispose(); done(); }
+      if (i < all.length) rest().then(step); else { if (!T) rt.dispose(); done(); }
     };
     step();
   });

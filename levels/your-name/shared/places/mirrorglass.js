@@ -14,6 +14,7 @@
 // show it little, and light things. One wall at a time for the whole level.
 import * as THREE from 'three';
 import { held } from 'models/core.js';
+import { unlit } from '../engine/mirror.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
 
 const DOTS = 480000, rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 0 }), eye = new THREE.PerspectiveCamera(), CLEAR = new THREE.Color(0, 0, 0), sets = new WeakMap();
@@ -29,7 +30,7 @@ function draw(W, S, r, cam, scene) {
   eye.projectionMatrix.copy(cam.projectionMatrix); eye.projectionMatrixInverse.copy(cam.projectionMatrixInverse); GLASS.mgM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
   const root = W.root, all = root.children, need = r.shadowMap.needsUpdate, to = r.getRenderTarget(), bg = scene.background, al = r.getClearAlpha(); r.getClearColor(was);
   const seen = w.list.filter((o) => o.parent && (o.visible || o.userData.inGlass)); for (const o of seen) if (o.userData.inGlass) o.visible = true;
-  root.children = seen; r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, eye);
+  root.children = seen.concat(unlit(W)); r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, eye);
   for (const o of seen) if (o.userData.inGlass) o.visible = false; r.setRenderTarget(to); r.setClearColor(was, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all;
 }
 

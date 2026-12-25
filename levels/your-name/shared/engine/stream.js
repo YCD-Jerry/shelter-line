@@ -1,6 +1,7 @@
-// The level goes to the graphics card a little at a time. Sending all of it before the start makes a long wait, and a
-// phone that runs out of memory closes the page. So:
-//  - before the start only what the first bars show is sent (prime);
+// How the level gets to the graphics card. All of it before the start, where there is room (room, in bytes: main.js): then
+// nothing is sent and nothing given back while the line runs, and no picture is ever late for it. A phone that runs out of
+// memory closes the page; there, and in a level larger than the room, it goes a little at a time:
+//  - before the start as much is sent as there is room for, what comes first first (prime);
 //  - as the line runs, what lies ahead goes over in small helpings, about 40 beats before the line gets there (tick);
 //  - a large picture goes in bands of rows, one band a frame (Bands), so none has to be sent before it is needed;
 //  - what is well behind the line, out of the picture, and not used again further on gives its memory back, but not what
@@ -74,7 +75,8 @@ function cuts(renderer) {
 const STAND = new THREE.Scene(), EYE = new THREE.PerspectiveCamera(), NONE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false }), DOT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), NOTHING = { start: 0, count: 0 };
 
 export class Stream {
-  constructor(renderer, culler, start, end) {
+  constructor(renderer, culler, start, end, room = 0) {
+    this.room = room; this.whole = false; this.fit = 0;      // (whole: all of it is over there before the start; fit: how many of the items are)
     this.renderer = renderer; this.culler = culler; this.at = 0; this.look = 0; this.hot = []; this.queue = []; this.sent = 0; this.given = 0; this.start = start;
     const way = []; for (let b = start; b <= end; b += 1) { const p = posAt(b); way.push([b, p.x, p.z]); }
     const items = this.items = [], geos = new Map(), kin = new Map(); this.up = new Set();   /* fields of instances that were sent */ this.floor = start;        // (geos: the last beat each is needed at, and by whom)
@@ -107,11 +109,21 @@ export class Stream {
     this.part = new Map(); this.away = 0; this.run = 0;      // (the large pictures that are half over; how many are being unpacked, and for which try)
     const ok = cuts(this.renderer); this.inBands = (t) => ok && shared.get(t.source) === 1 && (t.image.width * t.image.height > BAND || FILE(t.image)) && Bands.can(this.renderer, t);
     for (const [t, u] of texs) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, t });
-    this.all = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b); for (const d of this.all) { d.end = d.b; d.from = Math.min(...d.its.map(it => it.b0)); } this.done = this.all.slice();
+    this.measure(); this.all = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b); for (const d of this.all) { d.end = d.b; d.from = Math.min(...d.its.map(it => it.b0)); } this.done = this.all.slice();
+  }
+  // how many of the things, in the order they come, go into the room there is (what several share counts once)
+  measure() {
+    const seen = new Set(), add = (a) => { const d = a.isInterleavedBufferAttribute ? a.data : a; if (seen.has(d.array)) return 0; seen.add(d.array); return d.array.byteLength; }; let n = 0; this.fit = 0;
+    for (const it of this.items) {
+      for (const g of it.geos) { if (g.index) n += add(g.index); for (const k in g.attributes) n += add(g.attributes[k]); } for (const s of it.inst) n += add(s.instanceMatrix) + (s.instanceColor ? add(s.instanceColor) : 0);
+      for (const t of it.texs) if (!seen.has(t.source)) { seen.add(t.source); n += texBytes(t) * (t.generateMipmaps ? 4 / 3 : 1); }
+      if (n > this.room) break; this.fit++; }
+    this.bytes = n; this.whole = this.fit === this.items.length;
   }
   // the line starts again at b, in the same level (rewind.js). What is on the card stays there, but for what lies far
   // ahead of the new place: on a long way back that would be held twice over.
   back(b) {
+    if (this.whole && this.at >= this.items.length) { this.start = b; return; }
     for (const [t, B] of this.part) { B.end(); const p = this.renderer.properties; if (p.has(t) && p.get(t).__version !== t.version) t.dispose(); } this.part.clear(); this.run++;
     this.hot = []; this.queue = []; this.at = 0; this.look = 0; for (const it of this.items) it.done = false;
     for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && this.has(d)) this.give(d); }
@@ -172,7 +184,9 @@ export class Stream {
   trim() { for (const t of this.empty || []) { t.source.dataReady = true; t.dispose(); } this.empty = null; }
   // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
   prime(b, onStep = null) {
-    this.trim(); this.advance(b, 14); return this.flush(onStep); }
+    this.trim(); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
+  // (rehearse.js goes through all of it: where there is no room, what it has passed is given back at once; from: the place the line will start at)
+  shed(b, from) { for (const d of this.all) { if (d.end + BEHIND > b) break; if (d.g && d.from > from + 14 && this.has(d)) this.give(d); } }
   flush(onStep = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
     return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(4e6); while (more && this.hot.length + this.queue.length && performance.now() - t < 14);
@@ -181,13 +195,13 @@ export class Stream {
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)
   // once a frame, just after a picture is drawn (the culler's view is this picture's)
   tick(b) {
-    if (!this.pics) return;          // (its programs are still being built)
+    if (!this.pics || this.whole && !this.hot.length && !this.queue.length && this.at >= this.items.length) return;          // (its programs are still being built; or all of it is there)
     this.advance(b, AHEAD);
     // the camera may look further than that (the sky shots, the high views): whatever is nearly in the picture is wanted at once
     const I = this.items, C = this.culler, on = C.shadeOn; C.shadeOn = false;
     for (let n = Math.min(I.length, 1 + (I.length >> 4)); n > 0; n--) { const it = I[this.look = (this.look + 1) % I.length], q = it.q; if (!it.done && q.o.visible && C.sees(q.x, q.y, q.z, q.r + 40)) this.want(it, !(q.clip && C.gone(q.clip, q.x, q.y, q.z, q.r))); }
     if (this.hot.length || this.queue.length) this.send(this.hot.length ? MUCH : HELP);
-    else for (let n = 0; n < 6 && this.done.length && this.done[0].b + BEHIND < Math.min(b, this.floor); n++) {
+    else if (this.at < this.items.length) for (let n = 0; n < 6 && this.done.length && this.done[0].b + BEHIND < Math.min(b, this.floor); n++) {
       const d = this.done.shift();
       if (!this.has(d)) continue;
       if (d.its.some(it => C.sees(it.q.x, it.q.y, it.q.z, it.q.r + 20))) { d.b = b - BEHIND + 4; const i = this.done.findIndex(e => e.b > d.b); this.done.splice(i < 0 ? this.done.length : i, 0, d); continue; }   // (still in the picture: asked again in a while)

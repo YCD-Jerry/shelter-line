@@ -2,7 +2,7 @@
 // chapter is made of is in its own level/ folder (its index.html says where), how a level is put together in engine/world.js.
 //
 // For checking (scripts/README.md): ?mute no sound, ?auto plays itself (?auto=2: twice as fast), ?from=<bar> starts there, ?at=<beat> runs to that
-// beat and holds, ?fixed never lowers the sharpness, ?guide shows the guide line, ?debug reports shader errors, ?check looks through the whole chapter by
+// beat and holds, ?fixed never lowers the sharpness and leaves out the rehearsal (?rehearse: with it all the same), ?guide shows the guide line, ?debug reports shader errors, ?check looks through the whole chapter by
 // itself (engine/check.js). window.__review is what the scripts read.
 import './engine/handed.js';
 import './page.js';
@@ -31,7 +31,10 @@ import { Stream } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
-import { walk } from './engine/steps.js';
+import { Rehearsal, caughtUp } from './engine/rehearse.js';
+import { twoFaces } from './engine/faces.js';
+import { Progress } from './engine/progress.js';
+import { walk, rest } from './engine/steps.js';
 import * as ui from './engine/ui.js';
 import { LEVEL } from 'level/level.js';
 import { PLACES } from 'level/places.js';
@@ -83,6 +86,17 @@ function govern(ms) {
   if (T && T.up) GOV.top = GOV.i + 1;                                                       // (the step up was too much: not again)
   if (T && T.down && late > T.late * 0.7) { if (GOV.i < STEPS.length - 1) { dots(STEPS.length - 1); GOV.trial = T; } else { GOV.shut = true; dots(T.from); } return; }
   if (GOV.i < STEPS.length - 1 && !GOV.shut) { const from = GOV.i; dots(Math.min(STEPS.length - 1, from + (late > 0.6 ? 2 : 1))); GOV.trial = { down: true, late, from }; } else if (late > 0.5 && GOV.cap < E30) { GOV.cap = E30; GOV.skip = 12; }
+}
+// Before the start: what the heaviest pictures of the part take on this card (rehearse below), so that the sharpness is right
+// from the first beat on and need not be changed in the middle of the song, which is felt
+const gauge = { load: 0, ms: 0, js: 0 };
+async function weigh(b) {
+  const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl); const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl); const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
+  if (best > gauge.ms) { gauge.ms = best; gauge.js = js; }
+}
+function suit() {
+  if (!GOV.on || SET.quality !== 'auto' || gauge.ms < 19) return; const at = (i) => gauge.js + (gauge.ms - gauge.js) * (0.35 + 0.65 * STEPS[i] ** 2);      // (about a third of the card's work does not depend on the dots)
+  let i = STEPS.findIndex((_, i) => at(i) < 15.5); if (i < 0 && at(STEPS.length - 1) > 20) { GOV.cap = E30; i = STEPS.findIndex((_, i) => at(i) < 28); } dots(i < 0 ? STEPS.length - 1 : i);
 }
 function freshRun() { GOV.shut = false; if (GOV.on && GOV.good >= 5 && GOV.i > GOV.top) { dots(GOV.i - 1); GOV.trial = { up: true }; } GOV.good = 0; GOV.ts.length = 0; GOV.skip = 40; }
 
@@ -144,7 +158,7 @@ function auto() {
   music.setRate(SET.auto || 1);
 }
 async function play() { film('playing'); set('starting'); holdB = null; acts.back(R.cp.b); ui.show('play'); await music.start(R.cp.b); set('play'); }
-function pause() { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
+function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; if (R.moved) { R.moved = false; freshRun(); return play(); } const b = holdB; set('starting'); ui.show('play'); acts.back(b); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
 function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R; ui.stopped(pct);
@@ -238,7 +252,7 @@ const missed = (now) => { const b = beatNow(now) + 0.3; return b - R.beat > 8 ||
 function frame(now, blind = false) {
   if (!due(now)) return; const gap = now - seen; seen = now; const dt = Math.min(0.1, Math.max(0, gap / 1000)) * music.rate; fpsN++; if (now - fpsT > 1000) { fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; }
   if (state === 'load') return; if (held) { if (still++ < 4 || still % 30 === 0) post.show(post.kept); return; }      // (fallen: nothing moves, and the device rests)
-  if (state === 'play' && gap > 700 && !SET.auto && !WATCH && missed(now)) { pause(); return; }                // (the page was away: nobody can have played that)
+  if (state === 'play' && gap > 700 && !SET.auto && !WATCH && missed(now)) { const here = !document.hidden && document.hasFocus(); pause(!here); if (here) resume(); return; }                // (the page was away: nobody can have played that. If only the device stood still for a moment, it goes on by itself from where the picture stopped)
   music.sync(now); let b = R.beat; if (state === 'play') { b = beatNow(now); stepLine(b); if (R.alive) collect(b); if (b >= END && R.alive && !R.ended) { R.ended = true; if (!WATCH) music.stop(3 * SPB + 2.5); set('end'); if (LEVEL.hers && !R.jump) met(); } }
   else if (state === 'end') { if (!R.told && beatNow(now) >= END + 3) { R.told = true; over = true; }      // (the last picture is the player's for a moment, then come the numbers)
     b = Math.min(END + 9, Math.max(R.beat, beatNow(now))); R.steer.head(b, R.head); R.beat = b; }
@@ -273,19 +287,42 @@ addEventListener('keydown', (e) => {
   if (k === 'KeyF' || k === 'Space' || k === 'ArrowUp' || (k === 'Enter' && document.activeElement === document.body)) { if (k === 'Space' && document.activeElement !== document.body && state !== 'play') return; e.preventDefault(); press(e, true); }
 });
 let typed = ''; addEventListener('keydown', (e) => { typed = (typed + e.key).slice(-5); if (typed === 'check') inspect(); });
-addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) pause(); }); addEventListener('pagehide', () => { pause(); music.stop(0.05); music.score(null); music.ambient(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
+addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { if (!SET.auto) setTimeout(() => { if (!document.hasFocus()) pause(); }, 120); }); addEventListener('pagehide', () => { pause(); music.stop(0.05); music.score(null); music.ambient(null); }); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); addEventListener('resize', resize);
 
 // ---------------------------------------------------------------- loading
 const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads the marks)
+// How much of a part may lie on the graphics card at once, in bytes. A computer takes all of it before the start; so does a
+// large phone, nearly; a browser that does not say how much memory there is (an iPhone) is taken for a small one
+const ROOM = coarse ? (navigator.deviceMemory >= 8 ? 420e6 : 200e6) : (navigator.deviceMemory || 8) >= 8 ? 1.5e9 : 450e6;
+const REHEARSE = Q.has('rehearse') || !(Q.has('fixed') || Q.has('check') || AT !== null || Q.has('debug')), STRIDE = 0.25;      // (the tools look at single pictures, and the check wants a first run that is one)
+const progress = new Progress([['build', 9], ['pack', 1.5], ['programs', 6], ['send', 2], ['warm', 2], ['rehearse', REHEARSE ? 8 : 0.1], ['song', 0.3]], (k, secs) => ui.loading(k, secs));
+// The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
+async function rehearse(T, onStep) {
+  const gl = renderer.getContext(), auto = SET.auto, was = opened, from = R.cp.b, to = END + 6; SET.auto = 1; newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height;
+  for (let b = OPEN; b < to; b += STRIDE) {
+    const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
+    lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); drawLine(); drawOther(b); aim(b, dt);
+    if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre);
+    const load = T.tris + T.calls * 600; if (stream.whole && GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
+    if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
+    const now = performance.now(); if (now - t > 24) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
+  }
+  SET.auto = auto; opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made };
+}
 async function load() {
-  mark('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
-  await walk(world.build(), (k) => ui.loading(0.5 * k));
-  mark('pack'); await walk(pack(world.root)); await walk(makeTwins(world.root));
-  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
-  stream = new Stream(renderer, culler, OPEN, END); newRun(fresh()); scene.updateMatrixWorld();
-  mark('programs'); await compileAll(renderer, scene, cam, culler, (k) => ui.loading(0.5 + 0.3 * k)); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn(); stream.hollow(scene, R.cp.b); mark('warm'); await warmUp(renderer, scene, culler, 260, (k) => ui.loading(0.8 + 0.1 * k));
-  mark('send'); if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); } await stream.prime(R.cp.b, (k) => ui.loading(0.9 + 0.1 * k)); mark('song'); await tune;
-  mark('ready'); set('title'); ui.loading(1); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
+  const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
+  at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
+  await walk(world.build(), step('build'));
+  at('pack'); await walk(pack(world.root)); await walk(makeTwins(world.root));
+  world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
+  stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(fresh()); scene.updateMatrixWorld();
+  at('programs'); await compileAll(renderer, scene, cam, culler, step('programs')); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
+  at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
+  const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, 260, step('warm'), T);
+  at('rehearse'); if (T) { await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; reset(fresh()); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
+  if (!stream.whole) await stream.prime(R.cp.b); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
+  at('song'); await tune; progress.end();
+  mark('ready'); set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
