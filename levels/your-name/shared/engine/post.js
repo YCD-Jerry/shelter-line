@@ -64,7 +64,7 @@ export class Post {
         gl_FragColor = vec4(vec3(occ / wsum), 1.0); }`, { tD: { value: null }, px: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 500 }, p11: { value: 1 }, rad: { value: 0.7 } });
     this.final = this.pass(SAFE + AGX + `
       uniform sampler2D tAO; uniform float ao;
-      uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, fade, fail, aces, con, grade, leak, grain;
+      uniform sampler2D tS, tB1, tB2, tB3; uniform float exposure, bloom, vig, sat, fade, fail, aces, con, grade, leak, grain, rush;
       uniform vec2 px; uniform vec3 fadeCol, gradeS, gradeL, leakC, leakD; varying vec2 vUv;
       ${SIDESHADE}
       vec3 acesT(vec3 x){ vec3 c = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -73,6 +73,10 @@ export class Post {
       void main(){
         vec2 uv = vUv; vec3 c = texture2D(tS, uv).rgb;
         if (isnan(c.r + c.g + c.b) || isinf(c.r + c.g + c.b)) c = safe(texture2D(tS, uv + vec2(px.x * 2.0, 0.0)).rgb);   // (a broken pixel takes its neighbour's colour)
+        if (rush > 0.001) {        // great speed: both sides are drawn out away from the middle, where the way is; there it stays sharp
+          vec2 mid = vec2(0.5, 0.56), q = uv - mid; float far = smoothstep(0.13, 0.46, abs(q.x)) * rush; vec3 a = c; float n = 1.0, j = h2(floor(vUv / px));
+          if (far > 0.01) { for (int i = 0; i < 10; i++) { vec3 e = texture2D(tS, mid + q * (1.0 - 0.34 * far * (float(i) + j) / 10.0)).rgb; if (!isnan(e.r + e.g + e.b)) { a += min(e, vec3(4.0)); n += 1.0; } } c = a / n; }
+        }
         c = max(c, 0.0);
         if (ao > 0.001) { float k = texture2D(tAO, uv).r * ao * (1.0 - smoothstep(0.9, 1.7, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // (not on things that give light)
           c *= mix(vec3(1.0), mix(vec3(0.34, 0.32, 0.42), gradeS * 0.5, 0.35 * grade), clamp(k, 0.0, 1.0)); }
@@ -108,7 +112,7 @@ export class Post {
       tS: { value: null }, tB1: { value: null }, tB2: { value: null }, tB3: { value: null },
       exposure: { value: 1 }, bloom: { value: 0.6 }, vig: { value: 0.25 }, sat: { value: 1.05 }, con: { value: 1 }, aces: { value: 0 }, fade: { value: 0 }, fail: { value: 0 }, fadeCol: { value: new THREE.Color(1, 1, 1) },
       px: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, grade: { value: 0 }, gradeS: { value: new THREE.Color(1, 1, 1) }, gradeL: { value: new THREE.Color(1, 1, 1) },
-      leak: { value: 0 }, leakC: { value: new THREE.Color(1, 1, 1) }, leakD: { value: new THREE.Vector3(1, 0, 0) }, grain: { value: 0 },
+      leak: { value: 0 }, leakC: { value: new THREE.Color(1, 1, 1) }, leakD: { value: new THREE.Vector3(1, 0, 0) }, grain: { value: 0 }, rush: { value: 0 },
     });
     // The finished picture put on the screen. A phone's screen has three times as many dots each way as it has room to work
     // out, so the picture is made smaller and enlarged here; smooth enlarging alone looks soft, so the crispness of its edges
@@ -173,7 +177,7 @@ export class Post {
     this.final.u.tAO.value = this.ao ? this.ao.texture : null; this.final.u.ao.value = aoK;
     const u = this.final.u;
     u.tS.value = this.scene.texture; u.tB1.value = this.b2.texture; u.tB2.value = this.b8.texture; u.tB3.value = this.b16.texture;
-    for (const k of ['exposure', 'bloom', 'vig', 'sat', 'con', 'aces', 'fade', 'fail', 'grade', 'leak', 'grain']) if (look[k] !== undefined) u[k].value = look[k];
+    for (const k of ['exposure', 'bloom', 'vig', 'sat', 'con', 'aces', 'fade', 'fail', 'grade', 'leak', 'grain', 'rush']) if (look[k] !== undefined) u[k].value = look[k];
     for (const k of ['fadeCol', 'gradeS', 'gradeL', 'leakC', 'leakD']) if (look[k]) u[k].value.copy(look[k]);
     u.px.value.set(1 / this.W, 1 / this.H);
     this.run(this.final, this.ldr); if (this.ldr) this.show(this.ldr);
