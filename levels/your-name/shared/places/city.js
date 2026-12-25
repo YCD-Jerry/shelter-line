@@ -34,10 +34,16 @@ export function train({ cars = 4, band = 0x4fae5c, seed = 1 } = {}) {
   const nose = new Kit(4); nose.add(rbox(2.5, 1.25, 0.12, 0.05), 0x20283a, GLAZE, 0, 2.75, -0.18); for (const s of [-1, 1]) nose.add(new THREE.SphereGeometry(0.17, 12, 8), 0xfff6d8, GLAZE, s * 0.95, 1.5, -0.2); g.add(craft(nose.geo(0))); g.userData.length = cars * L; return g;
 }
 export const glassMat = (tint = 0x2c4a6c, k = 0.7) => once('skyglass' + tint + k, () => withSky(new THREE.MeshStandardMaterial({ color: tint, roughness: 0.2 }), `{ vec3 v = normalize(vSkW - cameraPosition), n = normalize(inverseTransformDirection(normal, viewMatrix)), r = reflect(v, n); r.y = abs(r.y); vec3 sk = skyCol(normalize(r), 0.0); float f = ${k.toFixed(2)} * (0.45 + 0.55 * pow(clamp(1.0 + dot(v, n), 0.0, 1.0), 2.0)); outgoingLight = mix(outgoingLight, sk, clamp(f, 0.0, 1.0)); }`, 'glass' + k));
-// wires hanging between points, dark against the sky: runs: [[ [x, y, z], ... ], ...]
-export function wires(runs, { w = 0.035, sag = 0.5, colour = 0x2a3448 } = {}) {
+// wires hanging between points, dark against the sky: runs: [[ [x, y, z], ... ], ...]. near: from twice so many metres before the lens they grow thin in the air and are gone at `near` (a wire that passes close
+// to the camera is a dark bar across the picture; cut off it hangs in the air at every other beat)
+const wireMat = (colour, near) => once(`wiremat${colour},${near}`, () => {
+  const m = new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, transparent: near > 0 }); if (!near) return m; m.depthWrite = false; m.customProgramCacheKey = () => 'wires, thin before the lens';
+  m.onBeforeCompile = (sh) => { sh.uniforms.uNear = { value: near }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFar;').replace('#include <project_vertex>', '#include <project_vertex>\nvFar = length(mvPosition.xyz);'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFar; uniform float uNear;').replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(uNear, uNear * 2.0, vFar);\n#include <opaque_fragment>'); };
+  return m;
+});
+export function wires(runs, { w = 0.035, sag = 0.5, colour = 0x2a3448, near = 0 } = {}) {
   const S = new Strips(); for (const run of runs) for (let i = 1; i < run.length; i++) { const a = run[i - 1], b = run[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, pts = []; for (let j = 0; j <= 8; j++) { const t = j / 8; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } S.strip(pts, w, [0, 1, 0], colour, colour, 0); S.strip(pts, w, [-(b[2] - a[2]) / L, 0, (b[0] - a[0]) / L], colour, colour, 0); }
-  const o = mesh(S.geo(), once('wiremat' + colour, () => new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide })), 0, 0, 0, false); o.name = 'wires'; o.userData.hangs = 'between poles'; return o;
+  const o = mesh(S.geo(), wireMat(colour, near), 0, 0, 0, false); o.name = 'wires'; o.userData.hangs = 'between poles'; return o;
 }
 // paint on the road: bars, all in one mesh. list: [x, z, w, d, turn]
 export function stripes(list, { colour = 0xf4f6f8, y = 0.02, op = 0.92, name = 'road paint' } = {}) {
