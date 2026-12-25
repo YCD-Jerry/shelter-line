@@ -65,8 +65,9 @@ export class World {
   // puts a thing into the place being built. solid: the line can crash into it, just as it is drawn (solids.js; it is moved
   // aside a little if it stands too near the way): true, or [width, depth] round its middle, for a tree that is solid only
   // at its trunk. ry turns it; it looks toward +z by itself. Whatever stands within 5 m of the way and looks hard must be solid
-  add(o, x = 0, z = 0, { y = 0, ry = 0, solid = false } = {}) {
-    o.position.set(x, y, z); o.rotation.y = ry; this.root.add(o); this.own(o);
+  // s: its size (a tree in real metres: LIFE)
+  add(o, x = 0, z = 0, { y = 0, ry = 0, s = 0, solid = false } = {}) {
+    o.position.set(x, y, z); o.rotation.y = ry; if (s) o.scale.setScalar(s); this.root.add(o); this.own(o);
     if (solid) this.solids.add(o, this.cur, { only: solid === true ? null : solid });
     if (o.userData.update) this.movers.push({ o, b: beatNear(x, z) });
     return o;

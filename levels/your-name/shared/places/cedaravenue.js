@@ -7,8 +7,10 @@
 //     girth    how thick the old ones are (half across, breast high, real metres)
 //     off      metres from the way's middle line to the middle of a stem
 //     trees    set by hand: [[beat, metres to the right of the middle line, { seed, girth, ... } (oldcedar.js), turn, scale], ...]; the others keep clear of them
-//     free     (x, z) => false where none of the others may stand
-// Returns { L, H }: the middle line and the height of the ground
+//     stand    the same by spots of the world: [[x, z, { seed, girth, ... }, turn, scale], ...]
+//     free     (x, z, w) => false where none of the others may stand (w: half as wide as its foot)
+//     beams    how strong the light between the stems is (0: none)
+// Returns { L, H, old }: the middle line, the height of the ground, and the old trees as they stand there (first those of `stand`, then `trees`)
 import * as THREE from 'three';
 import { oldCedar } from 'models/oldcedar.js';
 import { own, wave, rng, clamp, smooth, TAU } from './land.js';
@@ -25,7 +27,7 @@ const [N0, F0] = light.noon;
 export const GROVE = [{ ...N0, con: 1.20, exposure: 1.16, sat: 1.04, sun: { colour: 0xffe9bc, k: 5.6, line: 4.2, x: 34, z: 15, y: 24 }, sky: 0xb2d2cc, ground: 0x6a6038, hemi: 1.08, air: 0xa9cfc4, top: 0x5f9cb4, bloom: 0.45, fog: [34, 330] }, { ...F0, shade: [0.97, 1.0, 0.94], shadeK: 0.7, lift: 0.32, cloud: 0.0, dap: 1.0, rim: [1, 0.93, 0.74], rimK: 0.8 }];
 const YOUNG = [{ seed: 1, height: 27, bole: 0.46, girth: 0.42, wide: 2.9 }, { seed: 2, height: 25, bole: 0.50, girth: 0.36, wide: 2.6 }, { seed: 3, height: 29, bole: 0.44, girth: 0.50, wide: 3.1 }], OLD = [1, 2, 4, 6], ROOFED = 0.88;
 
-export function* cedaravenue(world, b0, b1, { seed = 1, girth = 0.95, off = 9.4, trees = [], free: open = () => true } = {}) {
+export function* cedaravenue(world, b0, b1, { seed = 1, girth = 0.95, off = 9.4, trees = [], stand = [], free: open = () => true, beams = 1 } = {}) {
   const { W, B0, B1, midline } = own(world, b0, b1, 0), r = rng(seed * 23 + 8), L = midline(B0, B1, { w: 5 }), MID = L.mid((B0 + B1) / 2), len = (B1 - B0) * 5.82;
   const S = len * 0.72 + 240, x0 = MID.x - S / 2, z0 = MID.z - S / 2, ends = [[L.mid(B0 - 13), -1], [L.mid(B1 + 13), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
   // the path has been worn down by feet; the wood stands a step higher on both sides; on the left it goes on up, on the right it dips and rises again further off
@@ -33,9 +35,9 @@ export function* cedaravenue(world, b0, b1, { seed = 1, girth = 0.95, off = 9.4,
 
   // ---- where they stand
   const put = [], GIANT = [], far = (x, z, d) => put.every(p => Math.hypot(p[0] - x, p[1] - z) > d + p[2]), low = (x, z, w) => Math.min(H(x - w, z), H(x + w, z), H(x, z - w), H(x, z + w));
-  for (const [b, s, o, turn = 0, k = LIFE] of trees) { const q = L.bank(b, s), w = (o.girth ?? girth) * k; put.push([q.x, q.z, w * 1.6]); GIANT.push([q.x, low(q.x, q.z, w * 1.3), q.z, turn, k, o]); }
-  for (const s of [-1, 1]) for (let b = B0 - 6 + (s > 0 ? 0.9 : 0); b < B1 + 9; b += 1.55 + 0.75 * r()) { const k = LIFE * (0.82 + 0.34 * r()), w = girth * k, q = [0, 0.35, -0.35, 0.7, -0.7].flatMap(db => [0, 1.2, 2.6, 4.2].map(dr => [db, dr])).map(([db, dr]) => L.bank(b + db, s * (off + dr + 1.2 * r()))).find(p => W.gap(p.x, p.z) > w * 1.75 + 1.6 && far(p.x, p.z, w * 1.6) && open(p.x, p.z) && W.clear(p.x, p.z, { hw: w * 1.25, H: 40, y: H(p.x, p.z) })); if (!q || r() < 0.06) continue; put.push([q.x, q.z, w * 1.6]); GIANT.push([q.x, low(q.x, q.z, w * 1.3), q.z, r() * TAU, k, { seed: OLD[Math.floor(r() * 4)] }]); } yield;
-  const T = [[], [], [], [], [], []], C = [[], []]; for (let i = 0; i < 1500 * Math.max(1, len / 110); i++) { const b = B0 - 8 + r() * (B1 - B0 + 20), d = off + 7 + 62 * r() ** 1.25, s = r() < 0.5 ? -d : d, q = L.bank(b, s); if (!open(q.x, q.z) || !far(q.x, q.z, d < 30 ? 2.6 : 1.5)) continue; const k = LIFE * (0.72 + 0.4 * r()), y = low(q.x, q.z, 0.9) - 0.1; if (d < 30 && !W.clear(q.x, q.z, { hw: 0.9 * k, H: 24 * k, y })) continue; put.push([q.x, q.z, 1.6]); if (d < 30) T[i % 3 + (d < 21 ? 0 : 3)].push([q.x, y, q.z, r() * TAU, k]); else C[i % 2].push([q.x, y - 0.3, q.z, r() * TAU, k * 1.05]); if (i % 300 === 299) yield; }
+  for (const [x, z, o, turn = 0, k = LIFE] of [...stand, ...trees.map(([b, s, ...q]) => { const p = L.bank(b, s); return [p.x, p.z, ...q]; })]) { const w = (o.girth ?? girth) * k; put.push([x, z, w * 1.6]); GIANT.push([x, low(x, z, w * 1.3), z, turn, k, o]); }
+  for (const s of [-1, 1]) for (let b = B0 - 6 + (s > 0 ? 0.9 : 0); b < B1 + 9; b += 1.55 + 0.75 * r()) { const k = LIFE * (0.82 + 0.34 * r()), w = girth * k, q = [0, 0.35, -0.35, 0.7, -0.7].flatMap(db => [0, 1.2, 2.6, 4.2].map(dr => [db, dr])).map(([db, dr]) => L.bank(b + db, s * (off + dr + 1.2 * r()))).find(p => W.gap(p.x, p.z) > w * 1.75 + 1.6 && far(p.x, p.z, w * 1.6) && open(p.x, p.z, w * 1.3) && W.clear(p.x, p.z, { hw: w * 1.25, H: 40, y: H(p.x, p.z) })); if (!q || r() < 0.06) continue; put.push([q.x, q.z, w * 1.6]); GIANT.push([q.x, low(q.x, q.z, w * 1.3), q.z, r() * TAU, k, { seed: OLD[Math.floor(r() * 4)] }]); } yield;
+  const T = [[], [], [], [], [], []], C = [[], []]; for (let i = 0; i < 1500 * Math.max(1, len / 110); i++) { const b = B0 - 8 + r() * (B1 - B0 + 20), d = off + 7 + 62 * r() ** 1.25, s = r() < 0.5 ? -d : d, q = L.bank(b, s); if (!open(q.x, q.z, 0.8) || !far(q.x, q.z, d < 30 ? 2.6 : 1.5)) continue; const k = LIFE * (0.72 + 0.4 * r()), y = low(q.x, q.z, 0.9) - 0.1; if (d < 30 && !W.clear(q.x, q.z, { hw: 0.9 * k, H: 24 * k, y })) continue; put.push([q.x, q.z, 1.6]); if (d < 30) T[i % 3 + (d < 21 ? 0 : 3)].push([q.x, y, q.z, r() * TAU, k]); else C[i % 2].push([q.x, y - 0.3, q.z, r() * TAU, k * 1.05]); if (i % 300 === 299) yield; }
 
   // ---- the floor: fallen twigs, brown and red, thickest under the trees; moss where nobody walks and the old stems keep it damp; the way trodden bare between
   const stems = new Map(); for (const p of GIANT) { const i = Math.floor(p[0] / 12), j = Math.floor(p[2] / 12); for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { const k = (i + a) + ',' + (j + c); stems.has(k) ? stems.get(k).push(p) : stems.set(k, [p]); } }
@@ -51,10 +53,10 @@ export function* cedaravenue(world, b0, b1, { seed = 1, girth = 0.95, off = 9.4,
     undergrowth(W, FERN, F, { shadow: true }); undergrowth(W, [1, 2].map(seed => sasa({ seed, shade: ROOFED })), B); } yield;
 
   // ---- the trees
-  for (const [x, y, z, ry, k, o] of GIANT) { const g = (o.girth ?? girth) * k * 1.35; W.add(oldCedar({ girth, colour: 0x24573f, ...o }), x, z, { y: y - 0.05, ry, s: k, solid: [g, g] }); yield; }
+  const old = []; for (const [x, y, z, ry, k, o] of GIANT) { const g = (o.girth ?? girth) * k * 1.35; old.push(W.add(oldCedar({ girth, colour: 0x24573f, ...o }), x, z, { y: y - 0.05, ry, s: k, solid: [g, g] })); yield; }
   T.forEach((l, k) => l.length && conifers(W, sugi({ ...YOUNG[k % 3], colour: 0x2a6048, rich: k < 3 ? 1 : 0.55, near: k < 3 ? 34 : 14 }), l)); C.forEach((l, k) => W.many(farConifer('sugi', k, 24, { bare: true, colour: 0x2f6650 }), l, { shadow: false })); yield;
 
   // ---- light between the stems, and dust in it
-  const s0 = GROVE[0].sun, l = []; for (let b = B0; b < B1; b += 2.6) { const q = L.bank(b + r() * 1.4, -8 + r() * 15); l.push([q.x, q.z, 1.6 + r() * 2.6, 26]); } W.add(shafts(l, { colour: 0xfff0c0, op: 0.17, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); motes(W, { colour: 0xfff4c8, seed: 4, size: 0.05, n: 90, op: 0.7, drift: [0.10, 0.03, 0.06] });
-  yield; return { L, H };
+  const s0 = GROVE[0].sun, l = []; for (let b = B0; b < B1; b += 2.6) { const q = L.bank(b + r() * 1.4, -8 + r() * 15); l.push([q.x, q.z, 1.6 + r() * 2.6, 26]); } if (beams) W.add(shafts(l, { colour: 0xfff0c0, op: 0.17 * beams, lean: [s0.x / s0.y, s0.z / s0.y] }), 0, 0); motes(W, { colour: 0xfff4c8, seed: 4, size: 0.05, n: 90, op: 0.7, drift: [0.10, 0.03, 0.06] });
+  yield; return { L, H, old };
 }

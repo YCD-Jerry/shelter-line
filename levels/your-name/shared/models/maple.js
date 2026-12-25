@@ -106,7 +106,8 @@ export const middleMaple = (o = {}) => maple({ ...o, coarse: true });
 // further than that: one picture each, two triangles. which 0..2
 export function farMaple(which = 0, height = 7, { hue = 0.55, close = 0.7 } = {}) {
   const c = which % 3, tall = STANDS.high[c], k = height / 7, h = tall * k, w = h * (STANDS.at[c + 1] - STANDS.at[c]) / STANDS.h, e = 0.004;
-  const g = once(['farmaple', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h).translate(0, h / 2 - 0.4 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i)); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
+  // (it begins just at the ground: the whole picture has one depth, and what it showed of the stem below would lie on the slope before it)
+  const g = once(['farmaple', c, height].join(), () => { const g = new THREE.PlaneGeometry(w, h - 0.32 * k).translate(0, h / 2 - 0.24 * k, 0), u = g.attributes.uv; for (let i = 0; i < 4; i++) u.setXY(i, lerp(STANDS.at[c], STANDS.at[c + 1], lerp(e, 1 - e, u.getX(i))) / STANDS.w, u.getY(i) || 0.32 * k / h); g.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 1], 3)); g.computeBoundingSphere(); g.boundingSphere.radius += w; return g; });
   const o = new THREE.Group(), m = mesh(g, leafMat({ kind: 'stand', hue, own: 0.15, close }), 0, 0, 0, false); m.receiveShadow = false; m.name = 'far maple'; o.add(m); o.name = 'far maple'; return o;
 }
 
