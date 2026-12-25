@@ -6,12 +6,14 @@
 //   heath(x, z, c)                  the colour of what grows up there: the ground asks it (rim's `heath`), and the grass that stands on it
 //   ledge(W, b0, b1)                the path (rim's `lay`)
 //   yield* grown(W, b0, b1, R)      the grass, the cairns, the rocks that frost has split      R: what rim() gave back
+//   surge(W, R)                     the sea of cloud rises: from beat 30 on it brims over the far edge of the bowl and runs down inside, and all the while it climbs our own slope
 import * as THREE from 'three';
 import { mesh, once, rng, smooth, clamp, lerp } from 'models/core.js';
 import { P, HOPS, MPB, START, posAt, paced } from 'engine/path.js';
 import { CHART } from 'engine/chart.js';
 import { sections, toXZ } from 'engine/road.js';
 import { groundMat } from 'engine/ground.js';
+import { pour, puffs } from 'engine/cloudsea.js';
 import { SKY } from 'engine/skies.js';
 import { grass, wave, TAU } from 'places/land.js';
 import { slab } from 'places/rim.js';
@@ -68,29 +70,66 @@ export function ledge(W, b0, b1) {
 }
 
 // ---------------------------------------------------------------- what stands beside it
-// A boulder that lay there whole once: water went into it, froze, and opened it a little more every winter. Two halves that lean away from each other, their inner
-// faces flat and paler, and at their foot what broke off
-const ROCK = () => once('frost rock', () => rockFinish(new THREE.MeshStandardMaterial({ color: 0x9a8c90, vertexColors: true, roughness: 0.95 }), { dust: 0x8d8a6c, dustK: 0.5, crack: 0x2e2630, size: 5.5, bump: 1.2, low: 1.3 }));
-function frost(seed, { long = 5.6, high = 4.4, deep = 3.8, open = 0.13 } = {}) {
-  const g = new THREE.Group(), r = rng(seed * 53 + 7), pl = [[0, 1, 0, 0.80], [0, -1, 0, 0.55]]; for (let i = 0, n = 8; i < n; i++) { const a = (i + 0.7 * (r() - 0.5)) / n * TAU, y = 0.10 + 0.50 * r() * (i % 2), k = Math.hypot(1, y); pl.push([Math.cos(a) / k, y / k, Math.sin(a) / k, 0.74 + 0.20 * r()]); }
-  const tilt = 0.34 * (r() - 0.5), n0 = [Math.cos(tilt), 0.10, Math.sin(tilt)], l0 = Math.hypot(...n0), N = n0.map(v => v / l0);
-  for (const s of [-1, 1]) { const c = N.map(v => s * 0.42 * v), own = [...pl, [-s * N[0], -s * N[1], -s * N[2], 0]].map(([x, y, z, q]) => [x, y, z, q - x * c[0] - y * c[1] - z * c[2]]), geo = once(['frost', seed, s].join(), () => { const q = planesGeo(own, 34, 22, 22), C = q.attributes.color, U = q.attributes.normal; for (let i = 0; i < C.count; i++) if (U.getX(i) * -s * N[0] + U.getZ(i) * -s * N[2] > 0.86) C.setXYZ(i, 1.12, 1.06, 1.04); return q.translate(...c); });
-    const m = mesh(geo, ROCK()), h = new THREE.Group(); m.scale.set(long / 2, high / 1.35, deep / 2); m.position.y = high * 0.30; m.name = 'frost rock'; h.add(m); h.rotation.z = -s * open * (0.7 + 0.6 * r()); h.position.set(s * long * 0.04, -0.1, 0); g.add(h); }
-  for (let i = 0; i < 9; i++) { const a = r() * TAU, s = 0.22 + 0.55 * r() ** 2, m = mesh(once('frost bit' + i % 3, () => crackGeo(60 + (i % 3) * 7, 16)), ROCK()), R = 1 + 0.35 * r(); m.scale.set(s * 1.3, s * 0.8, s); m.position.set(Math.cos(a) * long * 0.52 * R, 0.24 * s, Math.sin(a) * deep * 0.56 * R); m.rotation.set(0.5 * (r() - 0.5), r() * TAU, 0.5 * (r() - 0.5)); m.name = 'frost bit'; g.add(m); }
+// A boulder that lay there whole once: water went into it, froze, and opened it a little more every winter. The one half has sunk away from the other; the faces of
+// the crack are flat and paler, and at the foot lies what broke off
+const STONE = (color, size) => once(['crest stone', color, size].join(), () => rockFinish(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.95 }), { dust: 0x8d8a6c, dustK: 0.45, crack: 0x2e2630, size, bump: 1.0, low: 1.7, joints: 0.45 }));
+function frost(seed, { long = 5.6, high = 2.5, deep = 4.0, open = 0.07 } = {}) {
+  const g = new THREE.Group(), r = rng(seed * 53 + 7), pl = [[0, -1, 0, 0.5]], add = (a, up, q) => { const l = Math.hypot(1, up); pl.push([Math.cos(a) / l, up / l, Math.sin(a) / l, q]); };
+  for (let i = 0; i < 3; i++) add(i * 2.1 + r(), 5 + 3 * r(), 0.62 + 0.05 * r()); for (let i = 0; i < 6; i++) add((i + 0.8 * r()) / 6 * TAU, 0.85 + 0.9 * r(), 0.76 + 0.09 * r()); for (let i = 0; i < 9; i++) add((i + 0.8 * r()) / 9 * TAU, 0.05 + 0.35 * r(), 0.84 + 0.15 * r());
+  const turn = 0.5 * (r() - 0.5), N = [Math.cos(turn) * 0.985, 0.17, Math.sin(turn) * 0.985], at = 0.16 * (r() - 0.5);
+  // (the net of each half has its pole in the middle of the crack, so that the crack's edge runs along the net and not across it)
+  for (const s of [-1, 1]) { const c = [s * 0.40 + at, 0, 0], F = N.map(v => -s * v), geo = once(['frost', seed, s].join(), () => { const Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...F), new THREE.Vector3(0, 1, 0)), v = new THREE.Vector3(); const own = [...pl, [...F, 0.004 + F[0] * at]].map(([x, y, z, q]) => { q = Math.max(0.02, q - x * c[0]); v.set(x, y, z).applyQuaternion(Q); return [v.x, v.y, v.z, q]; });
+      const q = planesGeo(own, 40, 28, 30), P = q.attributes.position, C = q.attributes.color, U = q.attributes.normal; for (let i = 0; i < P.count; i++) { const in_ = U.getY(i) > 0.9; v.fromBufferAttribute(P, i).applyQuaternion(Q.clone().invert()); const t = in_ ? 1.12 : 0.66 + 0.40 * clamp(v.y * 0.7 + 0.4); C.setXYZ(i, t, t * 0.98, t * 0.97); } return q.applyQuaternion(Q.invert()).translate(...c); });
+    const m = mesh(geo, STONE(0xa2949a, 5.5)), h = new THREE.Group(), k = s > 0 ? 1 : 0.35; m.scale.set(long / 2, high / 0.9, deep / 2); m.position.y = high * 0.26; m.name = 'frost rock'; h.add(m); h.rotation.set(0.05 * k * (r() - 0.3), 0, -s * open * k * (0.8 + 0.5 * r())); h.position.set(s * long * 0.012, -0.16 * k, 0.03 * long * k * (r() - 0.5)); g.add(h); }
+  for (let i = 0; i < 9; i++) { const a = r() * TAU, s = 0.16 + 0.42 * r() ** 2, m = mesh(once('frost bit' + i % 3, () => crackGeo(60 + (i % 3) * 7, 14)), STONE(0xa2949a, 5.5)), R = 1 + 0.35 * r(); m.scale.set(s * 1.3, s * 0.8, s); m.position.set(Math.cos(a) * long * 0.50 * R, 0.2 * s, Math.sin(a) * deep * 0.50 * R); m.rotation.set(0.5 * (r() - 0.5), r() * TAU, 0.5 * (r() - 0.5)); m.name = 'frost bit'; g.add(m); }
   g.name = 'frost rock'; return g;
 }
-// [beat, side: -1 left, 1 right, how large]          [beat, metres to the right (left: less than 0), turned, which one]
-const CAIRNS = [[-6.6, 1, 1.7], [12.5, -1], [15.5, 1, 1.35], [19, -1, 1.7], [22.5, 1, 1.5], [25.5, -1, 1.4], [28.5, 1, 1.6], [48.5, -1, 1.5], [52, 1, 1.6], [55, -1, 1.5], [71, -1, 1.6], [75, 1, 1.4], [79, -1, 1.7]], ROCKS = [[31.5, -9.5, 1.2, 1], [45, -9.5, 0.9, 2], [57, -9.5, 1.1, 3], [69, -9.5, 1.0, 4]];
+// The stones of a cairn, flat ones and blocks; the last one is stood upright on top by whoever came by. How a cairn is built of them: rubble in rings, each a little further
+// in than the one it lies on and never quite over its middle, big ones below, no two alike
+const BITS = [[1.30, 0.58, 0.90, 0.10], [1.05, 0.74, 0.92, -0.16], [1.40, 0.44, 0.85, 0.07], [0.92, 0.84, 0.88, 0.22], [1.18, 0.62, 1.05, -0.09], [0.66, 1.25, 0.46, 0.13]];
+const bit = (i) => { const [w, h, d, lean] = BITS[i], o = mesh(once('cairn stone' + i, () => crackGeo(83 + i * 9, 11, 15).scale(w, h, d).rotateZ(lean).rotateX(lean * (i % 2 ? 0.7 : -0.6))), once('cairn stones' + i % 3, () => rockFinish(new THREE.MeshStandardMaterial({ color: [0xb6a8a8, 0x9d9194, 0xc4b5ab][i % 3], vertexColors: true, roughness: 0.95 }), { dust: 0x9a9678, dustK: 0.4, crack: 0x2e2630, size: 1.7, bump: 0.9, joints: 0.25 }))); o.name = 'cairn'; return o; };
+function cairnOf(k, r) { const out = []; let h = 0, ox = 0, oz = 0; for (let j = 0; j < 6; j++) { const t = j / 6, R = k * (0.70 * (1 - t) ** 0.72 + 0.04), s0 = k * (0.31 - 0.11 * t); let a = r() * TAU; const end = a + TAU; out.push([3, ox, h + 0.10 * k, oz, r() * TAU, R * 0.95]);
+    while (a < end - 0.4 * s0 / R) { const s = s0 * (0.58 + 0.78 * r() ** 1.2), w = 1.62 * s / R, q = R * (0.88 + 0.26 * r()); out.push([Math.floor(r() * 5), ox + Math.cos(a + w / 2) * q, h + 0.30 * s + 0.26 * s0 * (r() - 0.4), oz + Math.sin(a + w / 2) * q, -(a + w / 2) + Math.PI / 2 + 1.3 * (r() - 0.5), s]); a += w; }
+    h += 0.70 * s0; ox += 0.09 * k * (r() - 0.5); oz += 0.09 * k * (r() - 0.5); }
+  out.push([2, ox, h + 0.02 * k, oz, r() * TAU, 0.21 * k], [5, ox + 0.02 * k, h + 0.21 * k, oz, r() * TAU, 0.19 * k]); return out; }
+// The grass. A tuft is one upright picture whose lower edge is level: on a slope that edge would hang in the air on the side where the ground goes down, so here it lies
+// along the slope (what the tuft's own matrix says of it)
+const rooted = (m) => { if (m.userData.rooted) return; m.userData.rooted = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = function () { return key.call(this) + ' rooted'; };
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = s.vertexShader.replace('vec3 mpS = vec3(mpF.z, 0.0, -mpF.x)', 'vec2 crS = vec2(mpF.z, -mpF.x); vec3 mpS = vec3(crS.x, mpM[0].y * dot(mpM[0].xz, crS) + mpM[2].y * dot(mpM[2].xz, crS), crS.y)'); }; };
+// Every twenty beats or so something else stands between the path and the sky: first the grass alone, then cairns, then the split rocks, then the clouds that come over the edge.
+// [beat, side: -1 left, 1 right, how large]          [beat, side, turned, which one, its measures]
+const CAIRNS = [[13, -1, 1.25], [19.2, -1, 1.8], [20.6, -1, 0.95], [24.3, 1, 1.3], [27.6, -1, 1.55], [79.5, -1, 1.7]], ROCKS = [[34, -1, 0.9, 4, { long: 4.0, high: 1.9, deep: 3.0 }], [46.5, -1, 0.7, 2, { long: 6.4, high: 3.2, deep: 4.4 }], [50, -1, 2.4, 3, { long: 3.4, high: 1.5, deep: 2.7 }], [59.5, -1, 0.5, 1, { long: 5.0, high: 2.3, deep: 3.6 }]];
 export function* grown(W, b0, b1, R) {
   const { L, H } = R, A = L.mid(b0), Z = L.mid(b1), x0 = Math.min(A.x, Z.x) - 14, z0 = Math.min(A.z, Z.z) - 14, w = Math.abs(Z.x - A.x) + 28, d = Math.abs(Z.z - A.z) + 28;
   const marks = (CHART.crowns || []).filter(c => c.beat > b0 && c.beat < b1).map(c => { const q = W.side(c.beat, ...(c.mark || [4.5, 3.2])); return [q.x, q.z, 2]; }), off = (x, z) => marks.every(([a, b, R]) => Math.hypot(a - x, b - z) > R);
-  // cairns: whoever came over the ridge in cloud put a stone on them. They stand along the path as far as one sees, now on this side, now on that
-  const r = rng(97), S = [0, 1, 2, 3, 4, 5].map(() => []), cairn = (x, z, k) => { let h = H(x, z) - 0.06 * k; const n = 9; for (let j = 0; j < n; j++) { const t = j / (n - 1), R = 0.80 * (1 - t) ** 0.85 * k, s = k * (0.52 - 0.24 * t), m = Math.max(1, Math.round(TAU * R / (1.45 * s))); for (let i = 0; i < m; i++) { const a = (i + 0.5 * (j % 2) + 0.4 * (r() - 0.5)) / m * TAU, q = m > 1 ? R * (0.94 + 0.12 * r()) : 0; S[Math.floor(r() * 6)].push([x + Math.cos(a) * q, h + 0.17 * s, z + Math.sin(a) * q, r() * TAU, s * (0.86 + 0.28 * r())]); } h += 0.47 * s; }
-    (W.taken ||= []).push({ x, z, c: 1, s: 0, hw: 1.25 * k, hd: 1.25 * k, H: 1.75 * k, low: 0, place: W.cur }); };
-  for (const [b, side, k = 1.5] of CAIRNS) { let at = null; for (let e = 0; e < 5 && !at; e += 0.4) { const q = L.bank(b + 0.03 * e, side * (4.4 + e)); if (W.gap(q.x, q.z) > 1.4 + 1.3 * k && H(q.x, q.z) > -1.2 && off(q.x, q.z) && W.clear(q.x, q.z, { hw: 1.1 * k, H: 1.9 * k, y: H(q.x, q.z) })) at = q; } if (at) cairn(at.x, at.z, k); else console.info('no room for a cairn at beat ' + b); }
-  for (let i = 0; i < 6; i++) if (S[i].length) for (const m of W.many(slab(i, 14, true), S[i])) { m.name = 'cairn'; m.userData.hard = { name: 'cairn' }; } yield;
-  for (const [b, side, ry, seed, o] of ROCKS) { const q = L.bank(b, side); W.group([[frost(seed, o), 0, 0, 0]], b, 0, side, { spot: q, ry: q.ry + ry, room: 1.6, reach: 3.5, y: (x, z) => H(x, z) - 0.25 }); } yield;
-  // the grass: low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
-  grass(W, { x0, z0, w, d, S: 1.35, reach: 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: heath, h: H, bright: 1.35, silk: [1, 0.78, 0.56], flowers: null, name: 'grass on the crest',
-    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z); if (y < -2.6 || !off(x, z)) return 0; const n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (m < 0.16) return 0; return g < 3.6 || n < 0.36 ? 1 : n > 0.62 && g > 4.4 ? 3 : 2; } }); yield;
+  // cairns: whoever came over the ridge in cloud put a stone on them
+  const r = rng(97), S = BITS.map(() => []), cairn = (x, z, k) => { const y = H(x, z) - 0.10 * k; for (const [i, dx, dy, dz, turn, s] of cairnOf(k, r)) S[i].push([x + dx, y + dy, z + dz, turn, s]); (W.taken ||= []).push({ x, z, c: 1, s: 0, hw: 1.15 * k, hd: 1.15 * k, H: 1.6 * k, low: 0, place: W.cur }); };
+  for (const [b, side, k] of CAIRNS) { let at = null; for (let e = 0; e < 5 && !at; e += 0.4) { const q = L.bank(b + 0.03 * e, side * (4.2 + e)); if (W.gap(q.x, q.z) > 1.4 + 1.3 * k && H(q.x, q.z) > -1.2 && off(q.x, q.z) && W.clear(q.x, q.z, { hw: 1.1 * k, H: 1.7 * k, y: H(q.x, q.z) })) at = q; } if (at) cairn(at.x, at.z, k); else console.info('no room for a cairn at beat ' + b); }
+  S.forEach((l, i) => { if (l.length) for (const m of W.many(bit(i), l)) { m.name = 'cairn'; m.userData.hard = { name: 'cairn' }; } }); yield;
+  // the split rocks: out on the shoulder, where the level ground ends, so that they stand against the clouds
+  for (const [b, side, ry, seed, o] of ROCKS) { let q = null; for (let r = 12; r > 3.5 && !q; r -= 0.4) { const p = L.bank(b, side * r); if (H(p.x, p.z) > -0.28 * o.high && W.gap(p.x, p.z) > o.deep / 2 + 1.9) q = p; } W.group([[frost(seed, o), 0, 0, 0]], b, 0, side * 6, { ...(q && { spot: q, ry: q.ry + ry }), room: 1.5, reach: 2.5, y: (x, z) => H(x, z) - 0.2 }); } yield;
+  // low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
+  const red = (x, z, c) => { heath(x, z, c); c.g *= 0.84; return c; };
+  for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: red, h: (x, z) => H(x, z) - 0.07, bright: 1.12, silk: [1, 0.78, 0.56], flowers: null, name: 'grass on the crest',
+    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; return g < 3.6 || y < -2.6 || n < 0.36 ? 1 : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material); yield;
+}
+
+// ---------------------------------------------------------------- the clouds that come over the edge
+// tongues: [where along the edge (metres), half as wide as, how far each comes, 0..1]
+const tongues = (T) => (u) => T.reduce((m, [c, w, r]) => Math.max(m, r * Math.sqrt(clamp(1 - ((u - c) / w) ** 2))), 0);
+export function surge(W, { crest, H, sea, skyline }) {
+  // (over the land as it is on the whole, not over every rib of it, but over its highest places)
+  const over = (s, w) => { let y = 0, m = -1e9; for (const a of [-6, 0, 6]) for (const b of [-4, 0, 4]) { const [x, z] = crest(s + a, w + b), h = H(x, z); y += h / 9; m = Math.max(m, h); } return lerp(y, m, 0.5); };
+  const reach = tongues([[288, 17, 0.92], [322, 13, 0.74], [357, 25, 1.0], [398, 15, 0.80], [432, 22, 0.97], [470, 14, 0.72], [505, 26, 0.95], [540, 14, 0.7]]);
+  // the far edge, where the ridge we walk on comes round: out of the sea (52 metres outside of it), over the edge and down
+  const far = pour((s, v) => { const w = 52 - 98 * v, [x, z] = crest(s, w), up = lerp(-14, 3.6, smooth(v / 0.46)), y = over(s, w); return [x, Math.max(y + lerp(3.6, 2.4, v), v < 0.5 ? up : -1e9), z]; },
+    { u: [262, 560, 3.6], rows: 32, high: 3.6, wide: 95, name: 'cloud over the far edge', reach });
+  // behind the edge its heads heave up
+  const r = rng(61), heads = (from, to, n, w0, w1, s0, s1, low) => Array.from({ length: n }, (_, i) => { const [x, z] = crest(lerp(from, to, (i + 0.8 * r()) / n), lerp(w0, w1, r())), size = lerp(s0, s1, r() ** 2); return { x, z, y: low(x, z) + 0.10 * size, size, kind: Math.floor(r() * 4), flip: r() < 0.5, a: 1 }; });
+  const land = sea.userData.opts.land, heave = puffs(heads(270, 555, 17, 15, 27, 20, 37, () => -1), { near: [40, 70], name: 'heads behind the far edge' });
+  // and they press against our own slope, and scraps of them climb the gullies towards the path; none comes nearer than a stone's throw
+  const press = puffs(heads(-250, 250, 34, 27, 44, 13, 27, (x, z) => Math.max(H(x, z), -19) + 1), { near: [16, 34], land, dim: 0.86, name: 'heads against the slope' });
+  const climb = puffs(Array.from({ length: 34 }, (_, i) => { const u = -246 + 492 * (i + r()) / 34, w = 30 + 8 * r(), A = crest(u, w), Z = crest(u + 5 * (r() - 0.5), w - 10 - 9 * r()), size = 9 + 9 * r(), y = Math.max(H(...A), -20) + 0.2 * size; return { x: A[0], y, z: A[1], size, kind: 4 + Math.floor(r() * 4), turn: 0.7 * (r() - 0.5), flip: r() < 0.5, a: 0.7 + 0.3 * r(), go: [Z[0] - A[0], Math.max(H(...Z), -20) + 0.24 * size - y, Z[1] - A[1]], since: r() }; }), { near: [15, 32], dim: 0.68, land, name: 'cloud that climbs the slope' });
+  // (skyline: the place tells all that lies out there how much of the comet's light it gets)
+  for (const o of [heave, far, press, climb]) { W.add(o); o.renderOrder = 3; skyline.push(o); } W.each((b) => { const k = clamp((b - 30) / 43), l = smooth((b - 4) / 52); far.visible = heave.visible = k > 0.02; heave.position.y = -17 * (1 - smooth(k / 0.8)); far.userData.on = 0.46 * smooth(k / 0.35) + 0.54 * smooth((k - 0.2) / 0.8); far.userData.flow = 1.5 * (b - 30); press.position.y = -7 * (1 - l); climb.userData.on = 0.5 + 0.5 * l; climb.userData.flow = b / 34; });
 }
