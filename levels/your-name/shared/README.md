@@ -129,6 +129,16 @@ node levels/your-name/tools/blink.cjs --ch ch4 [--from 157 --to 168] [--portrait
 
 让时钟按每秒 60 张走，什么都不画，只问每个网格“现在画不画、在不在画面里”。不到 3 张就变回去的，列出名字、拍数和次数；十拍约 40 秒。改了谁什么时候出现、消失，就跑一遍。同一个东西换一档粗细，会列出一两次，不要紧；几十次以上才是真的在闪。
 
+### 整个画面白一下：`tools/flash.cjs`
+
+某一张画面忽然比前后都亮（或暗）一大片。停着拍看不出来，`blink.cjs` 也查不到，因为东西都在，跳的是光。
+
+```
+node levels/your-name/tools/flash.cjs --ch ch4 [--from -19 --to -17] [--portrait] [--out 文件夹]
+```
+
+不给 `--from`、`--to` 就查这一章每一次换景（每次约一分钟）。最常见的原因：换景前沿带着一道光，正对着它的一整面墙、一整列车会在同一张画面里全亮。在那个地方的那一行写 `frontColour: 0, seam: 0` 就没有了（例子：第 4 章的 `packed`）。
+
 ### 轻重：`tools/weight.cjs`
 
 ```
@@ -201,7 +211,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `tex/src/` | | 广告和招牌的画法，牌子全是编的。改了就跑 `node make.cjs 字体文件夹`（@fontsource 的开源字体） |
 | `tokyoparts.js` | | 东京几处共用的零件：大屏幕、出租车、公交车、招牌、路面箭头、井盖、行道树，还有跟着路线宽窄变化的街道 `frame()` |
 | `station.js` `station` | `name`（默认四谷），`shut`（从第几拍起每点一下关一扇门），`goes`（第几拍开走），`seed` | 早高峰的四谷站：站台在旧护城河的沟里，两边石墙、草坡、树，红条的地铁从桥上过。右边停着橙条电车，每点一下开一扇门、挤出两个人，然后一扇一扇关上、开走。站台顺着整段折线放，路再折也在站台里。配 `keys: [[B0, ...PLATFORM]]`（同一个文件），机位 `shot('side', { sky: 0.38, line: 0.76, tall: 0 })`。`lay(B0, B1)` 给出站台的坐标 |
-| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`bright`（路自己发的光：车厢的阴影里 0.4 左右，黄色才是黄的），`shafts`（早晨从窗里斜进来的光束，0.1；太阳要低，17 到 20 度），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
+| `cars.js` `trains` | `time`，`beside`（旁边再来一列），`see`（两边隔窗看见），`open` `stop`（第几拍到哪一站开门），`aside`（到这拍为止左墙拿掉，从左边往里看），`swap`（换成对面那列车里），`riders`，`next`（下一站的字），`hold: [从, 到]`（路离墙 1.9 米以上的一段），`ceiling`（天花板的明暗），`prints`（广告自己有多亮：1 是平常，太阳很强的车厢里 0.3，不然满墙广告比路还抢眼），`bright`（路自己发的光：车厢的阴影里 0.4 左右，黄色才是黄的），`shafts`（早晨从窗里斜进来的光束，0.1；太阳要低，17 到 20 度），`outside`，`seat` `stripe`。全部写在文件头 | 电车车厢，用两种看法都成立：镜头低于 6.5 米就在天花板下面，看得见灯、风口、吊着的广告；更高就像看玩具屋，天花板自己不见。太阳只从窗进来，照在地上、座位、人身上，外面经过的柱子和树会挡一下。路要大致朝一个方向走，左右各 4 米以内。例子：第 4 章 `level.js` 146 到 178 拍（两列车并排）、`ch4/level/packed.js`（早高峰，挤满人） |
 | `models/railcar.js` | `flank()` 近看的一侧，`stopped(n)` 停着的一列、每扇门单独开（`{ entry: true }` 只要一张脸，给镜头从门里走进去用），`aboard()` 窗里坐着站着的人（画的），`rowCar(0 \| 1 \| 2)` 加 `rowMat()` 远处的整节车（250 到 500 面，中间、带受电弓、车头） | 银色通勤电车的外形，真实米数，放大 1.8 倍用 |
 | `models/ceiling.js`、`models/onplatform.js` | `ceilingGeo overGeo lowGeo foldsGeo endGeo`；`new Stand(种子)`，往上放 `post vending bins notices hang clock name bench mark`，`eave(n)` 头顶的站台棚 | 车厢天花板那一套（灯、风口、扶手、吊着的广告、门上的显示屏、车头的长窗）；站台上的东西（售货机、告示板、挂牌、紧急按钮、长椅）。店和牌子都是编的，没有铁路公司的标志 |
 | `models/shop.js` | `new Goods(种子)`，往上放 `shop(b)` `stall(b)`，最后 `b.mesh(L, 名字)`；`KEEPER` 是店员站的地方 | 大厅里的小售货亭（饮料柜、报纸、杂志、饭团）和旁边的花摊，单位是真实的米，摆的时候放大 1.8 倍。店名、报刊、饮料都是编的，印的东西在 `places/tex/src/kiosk.cjs` 里画。摆法照 `ch4/level/concourse.js` |
