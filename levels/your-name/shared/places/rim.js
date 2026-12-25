@@ -2,7 +2,7 @@
 // goes down in gullies into a sea of cloud, on the right into the bowl, green at the bottom, water winding round the rock
 // with the tree. The sun stands straight ahead. Nothing grows up here: worn slabs of stone, heaped to both sides, are the edge.
 //
-//   yield* rim(W, b0, b1, { tree, rain, path, autumn })     tree: which beat the rock with the tree lies beside (the middle)     rain: true     path: the colour of the trodden way     autumn: the bowl gold and brown (as in crater.js)
+//   yield* rim(W, b0, b1, { tree, rain, path, autumn })     tree: which beat the rock with the tree lies beside (the middle)     rain: true     path, track: the colour of the trodden way and of the line's own track on it     autumn: the bowl gold and brown (as in crater.js)
 //   The hour comes from the light: gold, twilight, afterglow, festival; with rain: mist (lights.js). Any length: a longer stay, a longer bowl.
 //   Gives back { L, H(x, z), C, sea, skyline, crest }: L.bank(b, r) for things of your own, how high the ground, where the tree is, the clouds; skyline: all that lies
 //   outside, the clouds and the far mountains, for a place that shows something else there; crest(s, w) -> [x, z]: s metres
@@ -68,7 +68,7 @@ const slabGeo = (kind, fine) => { const r = rng(900 + kind * 17), [h, w, d, lean
   const g = planesGeo(pl.map(([x, y, z, q]) => { const l = hypot(x, y, z); return [x / l, y / l, z / l, q / (l > 1.05 || l < 0.95 ? l : 1)]; }), fine, Math.round(fine * 0.6), 20); g.rotateZ(lean).rotateX(lean * 0.6 * (kind % 2 ? 1 : -1)); return g; };
 const slab = (kind, fine) => { const o = mesh(once('rimslab' + kind + '.' + fine, () => slabGeo(kind, fine)), once('rimslabmat' + kind % 3, () => rockFinish(new THREE.MeshStandardMaterial({ color: [0xd2b594, 0xbca188, 0xdcc2a0][kind % 3], vertexColors: true, roughness: 0.92 }), { dust: 0xd6bda2, dustK: 0.30, crack: 0x4a3a3c, bump: 0.45, size: 4.6, low: 1.2 }))); o.name = 'stone'; return o; };
 
-export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {}, path = 0xf2d9bc, autumn = false } = {}) {
+export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, sea: clouds = {}, path = 0xf2d9bc, track, autumn = false } = {}) {
   const O = own(world, b0, b1, 0), { W, B0, B1, midline, corners, t, u } = O, r = rng(31), L = midline(B0, B1, { w: 5, more: 34 }), MID = (B0 + B1) / 2, RATE = 5.8167, half = (B1 - B0) / 2 * RATE;
   // The bowl is a ring: two straight sides and a round end each, WIDE across to the middle, the middle OFF metres right of the
   // way. Whatever is on the ground is measured along the ring (s, 0 beside the way's middle) and across it (w, 0 at the inner
@@ -127,7 +127,7 @@ export function* rim(world, b0, b1, { tree = (b0 + b1) / 2, rain: wet = false, s
   { const A = [], q0 = OFF - WIDE + FOOT - 5, q1 = OFF + WIDE - FOOT + 5, Q = Array.from({ length: Math.ceil((q1 - q0) / 2) + 1 }, (_, i) => q0 + i * 2), end = SEG + WIDE - FOOT + 5; for (let a = -end; a < end;) { A.push(a); a += lerp(2, 4, smooth((abs(a - ta) - 110) / 60)); } A.push(end); const P = [], C = [], U = [], I = [], m = Q.length;
     for (const a of A) for (const q of Q) { const [x, z] = place(a, q), [s, w] = toRing(a, q), o = {}, y = lay(s, w, a, q, x, z, o); P.push(x, y, z); tone(s, w, a, q, o).toArray(C, C.length); U.push(a, q); }
     const inn = (i, j) => { const [, w] = toRing(A[i], Q[j]); return w < 1.4 - FOOT; }; for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < m - 1; j++) if (inn(i, j) || inn(i + 1, j) || inn(i, j + 1) || inn(i + 1, j + 1)) { const a = i * m + j, b = a + m; I.push(a, b + 1, b, a, a + 1, b + 1); } const o = net(P, C, U, I); o.name = 'crater floor'; W.add(o); } yield;
-  way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: path });
+  way(world, b0 - 2, b1 + 1, { kind: 'rock', tint: path, line: track });
 
   // clouds and far mountains go along with whoever walks here: they have no end
   const [cx, cz] = place(0, OFF), lean = hypot(1, k1), ax = [(1 - k1) * S2 / lean, (1 + k1) * S2 / lean], land = cloudLand(cx, cz, 2 * (SEG * S2 + WIDE + 85), H, -19), sea = cloudSea({ high: 11, ...clouds, land, bowl: { x: cx, z: cz, dx: ax[0], dz: ax[1], wide: WIDE + 3, long: (SEG + WIDE) * lean + 3 } }); sea.material.clipping = false; W.add(sea, c0.x, c0.z, { y: -19 });
