@@ -11,7 +11,8 @@ import { figure } from './folkwear.js';
 import { halted, heading, inIt, sights, where } from './folklanes.js';
 
 const { abs, ceil, cos, floor, hypot, max, min, sin } = Math;
-const LEAST = 0.02, SEEN = 2, NEAR = 0.68;                // from how deep on, and from how many dots on a screen 1080 high; and only who comes nearer than that: metres of their own
+const LEAST = 0.02, SEEN = 2;                             // from how deep on (metres of their own), and from how many dots on a screen 1080 high
+const REACH = (kits) => kits.includes(KIT.brief) || kits.includes(KIT.tote) ? 0.45 : 0.36;      // how far a hand or a foot gets from the middle of the body, half a step taken; and what one carries in the hand. Two who are farther apart than both together need no look
 const THINGS = [KIT.pack, KIT.shoulder, KIT.tote, KIT.brief, KIT.phone];
 
 // a stick: [joint, place, joint, place, how thick], the places in the shape the figure is built in
@@ -48,13 +49,13 @@ function deep(A, na, B, nb) {
 
 const together = (p, q) => [p.with, p.holds, p.rides, p.bears, p.talks, ...(p.mates || [])].includes(q) || [q.with, q.holds, q.rides, q.bears, q.talks, ...(q.mates || [])].includes(p) || (p.with && p.with === q.with);
 export function close(S, name) {
-  const by = new Map(), out = []; for (const C of S.crowds) { const k = C.all[0].userData.place ?? -1; if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone) by.get(k).push({ p, C, o: C.all[0].position, sits: MOVES[p.move].sit !== undefined, name: name(p), met: new Set(), L: [...sticks(figure(p.who).R.size), ...THINGS.filter(k => p.kits.includes(k)).flatMap(k => things(p.who, k))] }); }
+  const by = new Map(), out = []; for (const C of S.crowds) { const k = C.all[0].userData.place ?? -1; if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone) by.get(k).push({ p, C, o: C.all[0].position, sits: MOVES[p.move].sit !== undefined, name: name(p), met: new Set(), reach: REACH(p.kits), L: [...sticks(figure(p.who).R.size), ...THINGS.filter(k => p.kits.includes(k)).flatMap(k => things(p.who, k))] }); }
   const spot = ({ p, o }, t) => { if (!p.go) return [p.x + o.x, p.y + o.y, p.z + o.z]; where(p, t, at); return [at.x + o.x, p.y + at.y + o.y, at.z + o.z]; };
   for (const [place, L] of by) if (L.length > 1) for (const { b, t, d, eyes } of sights(S.W, place)) {
     // who is in the picture for these moments: where he is, by how much he goes on, and how many dots a metre has there. (Who has looked up does something else by then: folkup.js saw to it that he has room)
     const N = L.filter((w) => { const { p, C } = w; if ((p.then && t > p.then.T) || (C.when && !C.when.some(([a, z]) => b > a && b < z))) return false; const [x, y, z] = w.at = spot(w, t); w.dots = max(...eyes.map(e => inIt(e, x, y + 1.5, z, 0.4) ? 540 / (e.h * max(1, hypot(x - e.p[0], y + 1.5 - e.p[1], z - e.p[2]))) : 0)); if (w.dots) w.to = p.go ? spot(w, t + d) : w.at; return w.dots > 0; });
-    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const A = N[i], B = N[j], s = (A.p.s + B.p.s) / 2, x = A.at[0] - B.at[0], z = A.at[2] - B.at[2], on = hypot(A.to[0] - B.to[0] - x, A.to[2] - B.to[2] - z), go = A.p.go || B.p.go; if (hypot(x, z) > NEAR * s + on || abs(A.at[1] - B.at[1]) > s || (A.sits && B.sits) || A.C.shift !== B.C.shift || A.met.has(B) || together(A.p, B.p)) continue;
+    for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) { const A = N[i], B = N[j], s = (A.p.s + B.p.s) / 2, near = (A.reach + B.reach) * s, x = A.at[0] - B.at[0], z = A.at[2] - B.at[2], on = hypot(A.to[0] - B.to[0] - x, A.to[2] - B.to[2] - z), go = A.p.go || B.p.go; if (hypot(x, z) > near + on || abs(A.at[1] - B.at[1]) > s || (A.sits && B.sits) || A.C.shift !== B.C.shift || A.met.has(B) || together(A.p, B.p)) continue;
       // (two who pass each other are looked at every hand's breadth, two who go the same way often enough to see their arms swing)
-      for (let k = 0, n = go ? ceil(max(d / 0.15, on / 0.2)) : 1; k < n; k++) { const u = t + d * k / n; if (go) { const a = spot(A, u), b = spot(B, u); if (hypot(a[0] - b[0], a[2] - b[2]) > NEAR * s) continue; } const h = deep(OA, posed(A, u, OA), OB, posed(B, u, OB)); if (h > LEAST * s && h * max(A.dots, B.dots) > SEEN) { A.met.add(B); out.push([A.p, B.p, h / s]); break; } } } }
+      for (let k = 0, n = go ? ceil(max(d / 0.15, on / 0.2)) : 1; k < n; k++) { const u = t + d * k / n; if (go) { const a = spot(A, u), b = spot(B, u); if (hypot(a[0] - b[0], a[2] - b[2]) > near) continue; } const h = deep(OA, posed(A, u, OA), OB, posed(B, u, OB)); if (h > LEAST * s && h * max(A.dots, B.dots) > SEEN) { A.met.add(B); out.push([A.p, B.p, h / s]); break; } } } }
   return out;
 }
