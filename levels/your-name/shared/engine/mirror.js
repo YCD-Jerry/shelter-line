@@ -24,14 +24,16 @@ export function reflects(W, list, a, b, y = 0) {
 }
 function draw(W, S, r, cam, scene) {
   const b = W.st.beat, near = S.filter(s => b > s.a - 9 && b < s.b + 1.5); MIRROR.mrK.value = near.length ? 1 : 0; if (!near.length) return;
-  const out = (s) => Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) || out(s) === out(m) && s.a > m.a ? s : m).y, on = near.filter(s => s.y === Y);
+  // (while one place goes over into the next, P into P + 1, the mirror belongs to the one that lies before the camera: with a front that comes from the horizon that is the old one till late)
+  const P = (W.fronts || []).findIndex(F => Math.abs(F.pNew.constant) < 1e8), own = P < 0 ? -1 : W.reach(W.fronts[P], b)[0] > (W.fronts[P].way < 0 ? 0.62 : 0.42) ? P + 1 : P, at = (s) => s.list.find(o => o.userData.place !== undefined)?.userData.place ?? -1;
+  const out = (s) => P >= 0 && (at(s) === P || at(s) === P + 1) ? (at(s) === own ? 0 : 1) : Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) || out(s) === out(m) && s.a > m.a ? s : m).y, on = near.filter(s => s.y === Y);
   _p.setFromMatrixPosition(cam.matrixWorld); _r.extractRotation(cam.matrixWorld); _f.set(0, 0, -1).applyMatrix4(_r).add(_p); _t.set(_f.x, 2 * Y - _f.y, _f.z);
   vc.position.set(_p.x, 2 * Y - _p.y, _p.z); vc.up.set(0, 1, 0).applyMatrix4(_r); vc.up.y *= -1; vc.lookAt(_t); vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix); vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
   MIRROR.mrM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
   if (Y !== 0) {      // the picture begins at the water: the near side of what it takes in is laid along it
     _pl.setComponents(0, 1, 0, -Y - 0.02).applyMatrix4(vc.matrixWorldInverse); const e = vc.projectionMatrix.elements; _n.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant); _q.set((Math.sign(_n.x) + e[8]) / e[0], (Math.sign(_n.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); _n.multiplyScalar(2 / _n.dot(_q)); e[2] = _n.x; e[6] = _n.y; e[10] = _n.z + 1; e[14] = _n.w; }
-  // (while a place comes in, its hills stand whole in its water from the start: cut off where its front has come to, they would end in the lake along a plumb line. Not where the last place is in the water too)
-  const P = (W.fronts || []).findIndex(F => Math.abs(F.pNew.constant) < 1e8), half = P >= 0 && on.every(s => s.list.every(o => o.userData.place !== P)) ? W.fronts[P].pNew : null, cut = half && half.constant; if (half) half.constant = 1e9;
+  // (and it stands whole in it: cut off where the front has come to, its hills would end in the lake along a plumb line. Not where both are in it)
+  const has = (i) => on.some(s => s.list.some(o => o.userData.place === i)), half = P < 0 ? null : !has(P) ? W.fronts[P].pNew : !has(P + 1) ? W.fronts[P].pOld : null, cut = half && half.constant; if (half) half.constant = 1e9;
   const root = W.root, all = root.children, need = r.shadowMap.needsUpdate, was = r.getRenderTarget(), bg = scene.background, al = r.getClearAlpha(); r.getClearColor(_c);
   root.children = unlit(W, on.flatMap(s => s.list).filter(o => o.parent && (o.visible || o.userData.double))); for (const o of root.children) if (o.userData.double) o.visible = true; r.shadowMap.needsUpdate = false; scene.background = null; r.setClearColor(CLEAR, 0); r.setRenderTarget(rt); r.clear(); r.render(scene, vc);
   for (const o of root.children) if (o.userData.double) o.visible = false; r.setRenderTarget(was); r.setClearColor(_c, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all; if (half) half.constant = cut;
