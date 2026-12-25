@@ -1,15 +1,17 @@
 // The two of them, in the front of the picture: each time one step nearer. Where they stand in it is said here and nowhere else.
 // They are grown up now: he in his grey suit, looking for work; she in a pale coat, and in spring in a cardigan.
-import { mitsuha, taki } from 'places/duo.js';
+import { mitsuha, taki, SHE, HE } from 'places/duo.js';
+import { treads } from 'places/treads.js';
 import { stand } from 'places/stand.js';
 import { PI } from 'places/land.js';
 import { posAt } from 'engine/path.js';
 import { LIFE } from 'places/size.js';
 import { rimmed } from './library.js';
+import { smooth } from 'models/core.js';
 
 const him = (pose = 'back') => taki({ look: 'suit', pose }), her = (pose = 'back', look = 'adult') => mitsuha({ look, pose });
 // somebody who runs along with the line, on its far side: `lead` metres ahead of it
-const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6; o.scale.setScalar(LIFE); W.add(o, p0.x, p0.z, { ry: F.RY }); W.each((b, dt, t, h) => { o.visible = b > b0 - 1 && b < b1 + 1; if (!o.visible) return; const u = (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead, q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.step?.(b * 2); }); };
+const beside = (W, F, o, b0, b1, lead) => { const p0 = F.at(0, 0), s = F.face - 2.6; o.scale.setScalar(LIFE); W.add(o, p0.x, p0.z, { ry: F.RY }); W.each((b, dt, t, h) => { o.visible = b > b0 - 1 && b < b1 + 1; if (!o.visible) return; const u = (h.x - p0.x) * Math.sin(F.RY) + (h.z - p0.z) * Math.cos(F.RY) + lead, q = F.at(u, s); o.position.x = q.x; o.position.z = q.z; o.userData.ran(u); }); };
 
 export const TWO = {
   // the morning: he stands between the table and the window, as big as a hill, and looks into his hand, and there is nothing in it
@@ -34,13 +36,22 @@ const her = mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['calm'
   // the stairs. She comes down them, he goes up; they pass each other and do not look. He stops first, up there; she is down already.
   // He turns and calls; and then we see her face. Measured from where the line stops: l to the left, i into the picture
   stairs: (W, B0, stop, hill) => {
-    const s0 = posAt(stop), FL = 1.79, FI = 7.35, at = (l, i) => ({ x: s0.x + (i + l) * Math.SQRT1_2, z: s0.z + (i - l) * Math.SQRT1_2 }), ground = (i) => i > FI ? Math.min(hill.HT, Math.ceil((i - FI) / 0.62) * 0.40) : 0, UP = PI / 4, S = 2.4;
-    const cast = (list) => list.map((o) => { o.scale.setScalar(S); return W.add(o, s0.x, s0.z); });
-    // way: [[beat, l, i], ...], then they stand; from `turn` on they look round by `by`
-    const act = ([run, wait, end], way, turn, look, by, face) => { const z = way[way.length - 1]; W.each((b) => { let n = 1; while (n < way.length - 1 && b > way[n][0]) n++; const [b0, l0, i0] = way[n - 1], [b1, l1, i1] = way[n], k = Math.max(0, Math.min(1, (b - b0) / (b1 - b0))), l = l0 + (l1 - l0) * k, i = i0 + (i1 - i0) * k, q = at(l, i), y = ground(i), go = b < z[0], t = Math.max(0, Math.min(1, (b - turn) / 1.4)), e = t * t * (3 - 2 * t);
-      run.visible = go && b > way[0][0]; wait.visible = !go && b < turn; end.visible = !go && b >= turn; for (const o of [run, wait, end]) o.position.set(q.x, y, q.z); run.rotation.y = UP + Math.atan2(l1 - l0, i1 - i0); if (go) run.userData.step(b * 1.6); wait.rotation.y = look; end.rotation.y = look + by * e; face(end, b); }); };
-    act(cast([him('run'), him('back'), taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] })]), [[stop - 6, FL + 14, 1], [stop - 1.7, FL - 2.85, FI - 2.0], [stop + 6.4, FL - 2.85, FI + 9.9]], stop + 8, UP, PI - 0.05, (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b));
-    act(cast([her('run'), mitsuha({ look: 'adult', pose: 'stand', face: 'calm' }), mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] })]), [[stop - 7, FL + 2.0, FI + 25.8], [stop + 6.2, FL + 1.9, FI - 0.75]], stop + 9.4, UP + PI, 0.85, (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b));
+    const s0 = posAt(stop), FL = 1.79, FI = 7.35, DEEP = 0.62, HIGH = 0.40, at = (l, i) => ({ x: s0.x + (i + l) * Math.SQRT1_2, z: s0.z + (i - l) * Math.SQRT1_2 }), step = (n) => FI + (n + 0.5) * DEEP, high = (n) => Math.min(hill.HT, Math.max(0, n + 1) * HIGH), ground = (i) => i > FI ? Math.min(hill.HT, Math.ceil((i - FI) / DEEP) * HIGH) : 0, UP = PI / 4, S = 2.4;
+    // feet: [[i, y], ...] where one foot after the other comes down (treads.js); round(b): how far the run has gone round; before(b): [l, i, turn] on the flat, until the first of them.
+    // Having arrived it stands; from `turn` on they look round by `by` (the drawing `end`, at i1)
+    const act = (make, D, end, { feet, up, l, first, turn, look, by, i1, round, before, since, face }) => {
+      const e = up ? 1 : -1, T = treads(D, feet.map(([i, y]) => [e * i / S, y / S]), { r: 10.28, side: 1, up }), run = make([[T.end - 0.5, 'stand', { over: 1.2 }]]), on = (r) => smooth((r - 10) / 0.28) * (1 - smooth((r - T.end) / 0.6));
+      for (const o of [run, end]) { o.scale.setScalar(S); W.add(o, s0.x, s0.z); } run.userData.under((st, r) => T.feet(st, r, on(r)));
+      const r1 = round(T.end), q1 = at(l, i1), y1 = ground(i1); end.position.set(q1.x, y1, q1.z);
+      W.each((b) => { run.visible = b > since && b < turn; end.visible = b >= turn; if (run.visible) { const r = r1(b), w = before?.(b, run.userData.pace * S), [s, y] = T.root(w ? 0 : r), q = w ? at(w[0], w[1]) : at(l, e * s * S); run.position.set(q.x, w ? 0 : y * S, q.z); run.rotation.y = w ? UP + w[2] : look; run.userData.play(w ? 10.28 - w[3] : r); } const t = smooth((b - turn) / 1.4); end.rotation.y = look + by * t; face(end, b); }); };
+    // so many rounds from beat b0 to b1, at first a in a beat and at last z, slowing down over the last `over` beats; after that at the pace of somebody who stands and breathes
+    const going = (b0, b1, z, over) => (end) => { const n = end - 10.28, a = (n - z * over / 2) / (b1 - b0 - over / 2); return (b) => { const x = b - b0, x1 = b1 - b0, k = Math.max(0, x - x1 + over); return 10.28 + (x < x1 ? a * x - (a - z) * k * k / 2 / over : n + 0.93 * (x - x1)); }; };
+    // he: out of the street in a bend, and up the steps, slower and slower
+    { const l = FL - 2.85, t0 = stop - 6, t1 = stop - 1.6, P = [[FL + 14, 1], [l, 2.2], [l, FI - 0.3]], bend = (u) => [0, 1].map(k => (1 - u) ** 2 * P[0][k] + 2 * u * (1 - u) * P[1][k] + u * u * P[2][k]), far = [0]; for (let i = 1; i <= 80; i++) { const a = bend((i - 1) / 80), b = bend(i / 80); far.push(far[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+      const before = (b, pace) => { if (b >= t1) return null; const s = far[80] * Math.max(0, (b - t0) / (t1 - t0)); let i = 0; while (i < 79 && far[i + 1] < s) i++; const u = (i + (s - far[i]) / (far[i + 1] - far[i])) / 80, p = bend(u), q = bend(u + 0.002); return [p[0], p[1], Math.atan2(q[0] - p[0], q[1] - p[1]), (far[80] - s) / pace]; };
+      act((then) => taki({ look: 'suit', pose: 'run', then }), HE, taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] }), { feet: [...Array.from({ length: 17 }, (_, j) => [step(j - 1), high(j - 1)]), [step(15), high(15)]], up: true, l, since: t0, before, round: going(t1, stop + 6.4, 0.6, 8), turn: stop + 8, look: UP, by: PI - 0.05, i1: FI + 9.72, face: (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b) }); }
+    // she: down the whole flight, lightly
+    act((then) => mitsuha({ look: 'adult', pose: 'run', then }), SHE, mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] }), { feet: [...Array.from({ length: 42 }, (_, j) => [step(41 - j), high(41 - j)]), [FI - 0.38, 0], [FI - 0.87, 0], [FI - 0.87, 0]], up: false, l: FL + 1.95, since: stop - 7, round: going(stop - 7, stop + 6.2, 0.7, 2), turn: stop + 9.4, look: UP + PI, by: 0.85, i1: FI - 0.75, face: (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b) });
     const h = at(FL + 1.35, FI - 0.65), q = at(FL - 2.75, FI + 8.8); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 9.9) + 1.2 * S, q.z], across: [Math.SQRT1_2, -Math.SQRT1_2] };
   },
 };

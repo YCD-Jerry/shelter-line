@@ -41,19 +41,20 @@ export const lookingRound = (W) => {
   only(W, put(W, her('uniform', 'turn'), { b: 55.0, x: 0.26, foot: 1.0, face: 'here', tall: { b: 54.4, x: 0.26, foot: 0.76 } }), 48, 56.2); };
 // which way the picture's right side lies at beat b: a figure turned so looks to the right edge (and + PI: to the left)
 const rightward = (b) => { const c = poseAt(focusAt(b, false), 0, b, false), x = c.t[0] - c.p[0], z = c.t[2] - c.p[2]; return Math.atan2(-z, x); };
+// (Both run in step, like somebody and his mirror image: a foot comes down on every beat and between two)
 // back to back, the cord round both of them; then each goes, and it is drawn out straight and gives. They keep up with the
 // line: on an empty floor that is seen by nobody
 export function backToBack(W) {
   const L = midline(57, 74, { w: 3 }), RT = rightward(63), k = 9.0, spot = (b, d) => { const q = tall() ? L.bank(b + 2.9, 6.6) : L.bank(b + 1.4, 9.8); return { x: q.x + Math.sin(RT) * d * k, z: q.z + Math.cos(RT) * d * k }; };
   const make = (f, side) => { const one = f('stand'), two = f('run'), st = { p: [0, 0, 0] }; for (const o of [one, two]) { giant(o, k); W.add(o, spot(60, 0).x, spot(60, 0).z, { ry: RT + (side < 0 ? Math.PI : 0) }); }
-    W.each((b) => { const go = Math.max(0, b - 65.8), q = spot(b, side * (0.17 + go * 0.36)); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(go * 1.7); }); return (b, h) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)); return [q.x, h * k, q.z]; }; };
+    W.each((b) => { const go = Math.max(0, b - 65.8), q = spot(b, side * (0.17 + go * 0.36)); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return (b, h) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)); return [q.x, h * k, q.z]; }; };
   const A = make((s) => him('uniform', s), -1), C = make((s) => her('uniform', s), 1), e = new THREE.Group(); W.add(e, 0, 0);
   const o0 = spot(62, 0), E = eight(W, [o0.x, 1.0 * k, o0.z], { from: 59, takes: 2.6, till: 64.4, size: 1.12 * k, width: 0.026 * k, deep: 0.27 * k, turn: [Math.sin(RT), Math.cos(RT)] }); const parts = W.root.children.filter(q => q.name === 'the eight' && q.userData.place === W.places.indexOf(W.cur)), home = parts.map(q => q.position.clone());
   W.each((b) => { if (b < 56 || b > 69) return; const q = spot(b, 0); parts.forEach((o, i) => { o.position.x = home[i].x + q.x - o0.x; o.position.z = home[i].z + q.z - o0.z; }); });
   cord(W, (b) => A(b, 0.84), (b) => C(b, 0.84), { from: 65.6, to: 71.7, breaks: 69.8, sag: (b) => 3.4 * Math.max(0, 1 - (b - 65.6) / 4), loop: (b) => 2.0 * Math.max(0, 1 - (b - 65.6) / 3.6), wave: () => 0.2, width: 0.13 });
 }
 // he runs, the line beside him
-export const running = (W) => beside(W, him('uniform', 'run'), { from: 71.6, to: 75.4, f: 3.4, r: 3.4, s: LIFE, gait: 2.6 });
+export const running = (W) => beside(W, him('uniform', 'run'), { from: 71.6, to: 75.4, f: 3.4, r: 3.4, s: LIFE, gait: 4.3 });      // (4.3: as fast as the ground goes by)
 // two small people on the edge of the hill, under the comet
 export const small = (W, P, H) => { [[her('yukata', 'up'), -2.6], [him('boy', 'up'), 4.2]].forEach(([o, d]) => { const x = P.x - d * Math.SQRT1_2, z = P.z + d * Math.SQRT1_2; o.scale.setScalar(LIFE); W.add(o, x, z, { y: H(x, z) - 0.05, ry: 0.2 }); }); };
 // both look up into the same blue: she left, he right, nothing between them
@@ -64,7 +65,7 @@ export const oneSky = (W, H) => {
 export function years(W, from, to) {
   const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 10.0, HIS = [['uniform', 'stand'], ['dusk', 'stand'], ['suit', 'stand'], ['suit', 'turn']], HERS = [['uniform', 'stand'], ['winter', 'stand'], ['night', 'stand'], ['coat', 'stand'], ['adult', 'stand']];
   const T = corners(from, to).map(q => q.beat), set = (f, list, d, off) => { const all = list.map(([l, s]) => { const o = giant(f(l, s), k); W.add(o, 0, 0); return o; }); W.each((b) => { const i = b < from - 2 || b > to + 2 ? -1 : Math.min(all.length - 1, Math.floor(clampT(T, b) * (all.length - 0.001) + off)); const q = tall() ? L.bank(b + 3.0, 7.0) : L.bank(b + 1.8, 10.5); all.forEach((o, j) => { o.visible = j === i; if (o.visible) { o.position.set(q.x + Math.sin(RT) * d * k, 0, q.z + Math.cos(RT) * d * k); o.rotation.y = RT + ((f === him) === (b < (from + to) / 2) ? -Math.PI / 2 : Math.PI / 2) + (f === him ? 0.35 : -0.35); } }); }); };
-  set(him, HIS, 0.20, 0); set(her, HERS, -0.22, 0.12);
+  set(him, HIS, 0.20, 0); set(her, HERS, -0.28, 0.12);
 }
 const clampT = (T, b) => T.length ? Math.min(1, T.filter(t => t <= b).length / T.length) : 0;
 export const dancing = (W) => {
@@ -90,7 +91,7 @@ export function apart(W, from, to) {
     if (b < OVER) { const u = t(b, ABOVE, OVER); return [...on(0.5 + side * (0.16 + 0.24 * u), P ? 0.30 : 0.34, 30), run, 3.4]; }
     const u = t(b, OVER, to), q = c.at(0.5 + side * (P ? 0.52 - 0.24 * u : 0.42 - 0.22 * u), 0.5, 5 + 60 * u ** 1.6); return [q[0], 0, q[2], c.away + side * 0.30, 15]; };
   const make = (f, side) => { const o = giant(f('uniform', 'run'), k), S = []; W.add(o, 0, 0); o.traverse(m => { if (m.isMesh && m.castShadow) S.push(m); });
-    W.each((b) => { const q = b > from && b < to && where(b, side); if (!(o.visible = !!q)) return; o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[4]); const near = b >= HERS && b < ABOVE; for (const m of S) m.castShadow = !near; o.userData.step(b * 2 + (side > 0 ? 1 : 0)); }); return (b) => { const q = where(b, side) || [0, -50, 0, 0, 1]; return [q[0], q[1] + (b < SIDE ? 0.56 : 0.92) * q[4], q[2]]; }; };
+    W.each((b) => { const q = b > from && b < to && where(b, side); if (!(o.visible = !!q)) return; o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[4]); const near = b >= HERS && b < ABOVE; for (const m of S) m.castShadow = !near; o.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return (b) => { const q = where(b, side) || [0, -50, 0, 0, 1], a = b < SIDE ? lens(b).away : 0, d = b < SIDE ? 0.17 * q[4] : 0; return [q[0] + Math.sin(a) * d, q[1] + (b < SIDE ? 0.56 : 0.92) * q[4], q[2] + Math.cos(a) * d]; }; };        // (at first the cord goes by behind the feet that swing up to it)
   // upright, face by face: where the floor cuts them off, a low band of light, as far away as they are
   const low = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main() { gl_FragColor = vec4(0.72, 0.61, 0.88, smoothstep(1.0, 0.45, v.y) * smoothstep(0.0, 0.2, v.x) * smoothstep(1.0, 0.8, v.x)); }' }));
   low.frustumCulled = false; low.renderOrder = 3; low.name = 'light at the edge of the floor'; W.add(low, 0, 0);

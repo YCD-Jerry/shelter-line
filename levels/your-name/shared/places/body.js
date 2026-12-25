@@ -33,7 +33,7 @@ export const legF = (K, l, r, n = 16) => limb(bent(l.hip, l.kn, l.an), r, l.fron
 
 
 // how the fingers are bent: at the knuckle, the middle, the tip; how far apart
-export const CURL = { soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0], hold: [0.34, 0.50, 0.40, 0.03], flat: [0.06, 0.04, 0.02, 0.13] };
+export const CURL = { soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0], loose: [0.70, 0.95, 0.60, 0], hold: [0.34, 0.50, 0.40, 0.03], flat: [0.06, 0.04, 0.02, 0.13] };
 export function hand(b, K, a, col) {
   const S_ = a.s > 0 ? 'L' : 'R';
   const q = K.D.hand, d = a.h.clone().normalize(), n = a.n.clone().addScaledVector(d, -a.n.dot(d)).normalize(), side = V().crossVectors(d, n).normalize().multiplyScalar(-a.s), at = (f, s, u) => a.wr.clone().addScaledVector(d, f * q).addScaledVector(side, s * q).addScaledVector(n, u * q), [c0, c1, c2, fan] = CURL[a.k] || CURL.soft;      // (side: toward the thumb)

@@ -105,14 +105,19 @@ function shape(who) {
 }
 // how far round for a step of the mesh: the front has most of them
 const turn = (t) => { const q = ((t - 0.25 + 0.5) % 1 + 1) % 1 - 0.5, a = Math.abs(q) * 2; return 0.25 + Math.sign(q) * 0.5 * (0.42 * a + 0.58 * Math.pow(a, 2.3)); };
-export function head(b, K, who, { lips } = {}) {
+export function head(b, K, who, o) { b.as('skull', () => skull(b, K, who, o)); b.as('neck', () => neck(b, K, who)); b.as('skull', () => ears(b, K, who)); }
+function skull(b, K, who, { lips } = {}) {
   const col = K.D.skin, at = shape(who), f = (u, v) => at(u, v).applyMatrix4(K.skull), mid = V(0, 0.085, -0.03).applyMatrix4(K.skull), face = (u, v) => { const p = at(turn(u), v); return p.z > 0.0 ? [p.x / 0.16 + 0.5, (p.y + 0.01) / 0.16, 1] : [0.02, 0.02, 0]; };
-  const skull = (t, v) => { const q = Math.floor(t); return f(turn(t - q) + q, v); }; b.surf(skull, 36, 20, { col, mid, soft: 0.66, tex: face, v1: 0.74 }); b.surf(skull, 24, 4, { col, mid, soft: 0.66, v0: 0.74, line: false });
+  const ball = (t, v) => { const q = Math.floor(t); return f(turn(t - q) + q, v); }; b.surf(ball, 36, 20, { col, mid, soft: 0.66, tex: face, v1: 0.74 }); b.surf(ball, 24, 4, { col, mid, soft: 0.66, v0: 0.74, line: false });
   if (lips) { const l = LIPS[who]; for (const [y, w, x] of [[l + 0.0016, 0.0034, 0.0112], [l - 0.0024, 0.0044, 0.0090]]) { const P = (u) => { const q = (u - 0.5) * 2 * x; return [q, y - 0.0016 * (y > l ? 1 - Math.abs(u - 0.5) * 2 : -Math.abs(u - 0.5) * 2)]; }, on = (px, py) => { const v = vOf(FACES[who], py); let a = 0.25; for (let i = 0; i < 6; i++) { const p = at(a, v); a += (p.x - px) * 2.2; } return at(a, v).add(V(0, 0, 0.0010)).applyMatrix4(K.skull); }; b.surf((u, v) => { const [px, py] = P(u), k = Math.pow(Math.max(0, Math.sin(Math.PI * u)), 0.7); return on(px, py + (v - 0.5) * w * k); }, 8, 2, { col: lips, wrap: false, line: false, out: V(0, 0, 1).transformDirection(K.skull) }); } }
-  // the neck: short, it leans forward out of the collar; the chin's shadow on the upper part of it
-  const q = K.D.neckR, girl = who !== 'him', nb = V(0, K.D.neck - 0.045, girl ? -0.010 : -0.006).applyMatrix4(K.chest), nt = V(0, 0.050, -0.027).applyMatrix4(K.skull), dark = UNDER[girl ? 'her' : 'him']; b.surf(limb([nb, nb.clone().lerp(nt, 0.4), nt], [[0, q * 1.22, q * 1.30], [0.22, q * 1.10, q * 1.16], [0.5, q, q * 1.04], [1, q * 1.06]], V(0, 0, 1).transformDirection(K.chest), 8), 16, 9, { col: (u, v) => v > 0.14 + 0.08 * Math.sin(u * TAU) ? dark : col });
-  // the ears: a rim, the fold under it and the hollow, each with its own hard edge. In millimetres [toward the face, up] from its middle
-  const big = girl ? 0.86 : 0.98, pit_ = PIT[girl ? 'her' : 'him'], ring = (P) => { const C = new THREE.CatmullRomCurve3(P.map(([z, y]) => V(0, y, z)), true, 'centripetal'); return (u) => { const p = C.getPoint(((u % 1) + 1) % 1); return [p.z, p.y]; }; };
+}
+// short, it leans forward out of the collar; the chin's shadow on the upper part of it
+function neck(b, K, who) {
+  const col = K.D.skin, q = K.D.neckR, girl = who !== 'him', nb = V(0, K.D.neck - 0.045, girl ? -0.010 : -0.006).applyMatrix4(K.chest), nt = V(0, 0.050, -0.027).applyMatrix4(K.skull), dark = UNDER[girl ? 'her' : 'him']; b.surf(limb([nb, nb.clone().lerp(nt, 0.4), nt], [[0, q * 1.22, q * 1.30], [0.22, q * 1.10, q * 1.16], [0.5, q, q * 1.04], [1, q * 1.06]], V(0, 0, 1).transformDirection(K.chest), 8), 16, 9, { col: (u, v) => v > 0.14 + 0.08 * Math.sin(u * TAU) ? dark : col });
+}
+// a rim, the fold under it and the hollow, each with its own hard edge. In millimetres [toward the face, up] from its middle
+function ears(b, K, who) {
+  const col = K.D.skin, girl = who !== 'him', big = girl ? 0.86 : 0.98, pit_ = PIT[girl ? 'her' : 'him'], ring = (P) => { const C = new THREE.CatmullRomCurve3(P.map(([z, y]) => V(0, y, z)), true, 'centripetal'); return (u) => { const p = C.getPoint(((u % 1) + 1) % 1); return [p.z, p.y]; }; };
   const RIM = ring([[8, 8], [6, 19], [0, 26], [-9, 26.5], [-15.5, 20], [-17, 9], [-14, -4], [-8.5, -15], [-2.5, -23], [3.5, -23], [6.5, -15], [7, -4]]), HOLLOW = ring([[4.4, 7.6], [0, 3.6], [-3.4, -4.4], [-2.2, -11.6], [0.8, -16.4], [3.4, -15.4], [2.8, -9.8], [4.6, -5.5], [6.6, -1.6], [6.6, 3.6]]);
   for (const s of [1, -1]) { const o = V(s, 0, 0).transformDirection(K.skull), at = (z, y, lift = 0) => V(s * ((girl ? 0.0668 : 0.0664) + 0.00034 * (8 - z) * big + lift), 0.080 + y * 0.001 * big, -0.021 + z * 0.001 * big).applyMatrix4(K.skull), to = (R, cz, cy) => (u, v) => { const [z, y] = R(u); return [mix(cz, z, v), mix(cy, y, v)]; }, disc = to(RIM, -3, 2), pit = to(HOLLOW, 1.5, -4);
     b.surf((u, v) => at(...disc(u, v), 0.0016 * Math.sin(Math.PI * Math.min(1, v * 0.9))), 22, 3, { col, out: o }); b.surf((u, v) => { const [z, y] = disc(u, 1 - 0.30 * v); return at(z, y, -0.0125 * v); }, 22, 1, { col, out: o.clone().negate() });
@@ -164,8 +169,11 @@ function fringe(b, h, r, who, col) {
 // a ribbon of cord along points of the head's own frame
 const cordOf = (b, K, h, back = V(0, 0, -1)) => (pts, w = 0.0045, sway = 0, ph = 0, n = 12) => b.surf(limb(pts.map((p, i) => h.to(...p).addScaledVector(K.wind, sway ? (i / (pts.length - 1)) ** 1.5 * 1.25 : 0)), [[0, w], [1, w]], back, 18), 5, n, { col: CORD, sway: sway ? (u, v) => sway * v * v : null, phase: ph });
 
+// on bones (rig.js) it goes with the head; what hangs and swings from it has a name of its own
+const onHead = (f) => (b, K, ...a) => b.as('skull', () => f(b, K, ...a));
+
 // school: a fringe, a long lock before each ear, everything else drawn back in braids to a knot with the red cord round it
-export function tied(b, K) {
+export const tied = onHead((b, K) => {
   const r = rng(4), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.140, 0.100], [0.190, 0.100], [0.225, 0.112], [0.262, 0.104], [0.300, 0.050], [0.40, 0.040], [0.5, 0.036]])), T = h.to;
   fringe(b, h, r, 'her', HAIR_M);
   // before each ear a long lock, straight and pointed, down past the chin; a strand over the top of the ear; short ends that stand out
@@ -185,16 +193,16 @@ export function tied(b, K) {
   h.loose([[T(0.024, 0.040, -0.088), T(0.030, 0.012, -0.090), T(0.036, -0.020, -0.084)], [T(-0.020, 0.040, -0.090), T(-0.024, 0.010, -0.094), T(-0.020, -0.018, -0.090)], [T(0.004, 0.038, -0.092), T(0.002, 0.012, -0.098), T(0.008, -0.010, -0.098)], [T(0.070, 0.120, 0.004), T(0.079, 0.078, 0.000), T(0.077, 0.036, 0.006)], [T(-0.070, 0.120, 0.004), T(-0.079, 0.080, 0.002), T(-0.080, 0.040, 0.012)]]);
   // the cord: twice round the knot, one loop at each side, two ends with their little tassels
   const cord = cordOf(b, K, h); for (const k of [0, 1]) cord(Array.from({ length: 13 }, (_, i) => { const t = i / 12 * TAU; return [0.0275 * Math.cos(t), 0.150 + 0.0265 * Math.sin(t) + k * 0.007, -0.126 + 0.006 * Math.sin(t) - k * 0.004]; }), 0.0042); for (const s of [1, -1]) cord([[s * 0.010, 0.172, -0.136], [s * 0.036, 0.168, -0.144], [s * 0.046, 0.146, -0.150], [s * 0.034, 0.128, -0.146], [s * 0.012, 0.130, -0.140]], 0.0042);
-  for (const [s, L, ph] of [[-1, 0.150, 0.4], [1, 0.128, 2.1]]) { const e = [s * 0.066, 0.146 - L, -0.168]; cord([[s * 0.012, 0.128, -0.142], [s * 0.034, 0.108, -0.164], [s * 0.054, 0.078, -0.172], [s * 0.060, 0.044, -0.166], e], 0.0036, 0.022, ph); const c = T(...e).addScaledVector(K.wind, 1.25); b.surf((u, v) => { const th = u * TAU, p = v * Math.PI, k = Math.sin(p) * (v > 0.6 ? 1 - 0.75 * (v - 0.6) / 0.4 : 1); return c.clone().add(V(k * Math.cos(th) * 0.0110, Math.cos(p) * 0.0145 - 0.011, k * Math.sin(th) * 0.0110)); }, 8, 7, { col: CORD, sway: () => 0.022, phase: ph }); }
-}
+  for (const [s, L, ph] of [[-1, 0.150, 0.4], [1, 0.128, 2.1]]) { const e = [s * 0.066, 0.146 - L, -0.168], P = [[s * 0.012, 0.128, -0.142], [s * 0.034, 0.108, -0.164], [s * 0.054, 0.078, -0.172], [s * 0.060, 0.044, -0.166], e], c = T(...e).addScaledVector(K.wind, 1.25); b.as(s > 0 ? 'cordL' : 'cordR', () => { cord(P, 0.0036, 0.022, ph); b.surf((u, v) => { const th = u * TAU, p = v * Math.PI, k = Math.sin(p) * (v > 0.6 ? 1 - 0.75 * (v - 0.6) / 0.4 : 1); return c.clone().add(V(k * Math.cos(th) * 0.0110, Math.cos(p) * 0.0145 - 0.011, k * Math.sin(th) * 0.0110)); }, 8, 7, { col: CORD, sway: () => 0.022, phase: ph }); }, { on: 'skull', pts: P.map((p, i) => T(...p).addScaledVector(K.wind, (i / 4) ** 1.5 * 1.25)) }); }
+});
 // cut short: to the jaw, the ends turned a little, no two as long
-export function bob(b, K, under = false) {      // (under: a helmet goes over it, only what looks out below is drawn)
+export const bob = onHead((b, K, under = false) => {      // (under: a helmet goes over it, only what looks out below is drawn)
   const r = rng(9), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.145, 0.096], [0.190, 0.104], [0.232, 0.114], [0.262, 0.106], [0.300, 0.050], [0.5, 0.034]]));
   if (!under) fringe(b, h, r, 'her', HAIR_M);
   // a lock before each ear, to the chin; behind the ears all round to the same height, turned in a little
   for (const s of [1, -1]) { const u = (d) => 0.25 - s * d; h.lay([[u(0.140), 0.195, -0.004], [u(0.172), 0.130, 0.001], [u(0.184), 0.060, 0.003], [u(0.176), -0.004, 0.002]], 0.038, { thick: 0.012, sway: 0.010, phase: s, fat: 0.62, start: 0.5, n: 9 }); h.lay([[u(0.165), 0.18, -0.003], [u(0.202), 0.115, 0.002], [u(0.206), 0.055, 0.004], [u(0.198), 0.012, 0.002]], 0.020, { sway: 0.008, phase: s + 1, fat: 0.5 }); h.lay([[u(0.215), 0.185, -0.006], [u(0.262), 0.140, -0.001], [u(0.296), 0.100, 0.004], [u(0.304), 0.060, 0.006]], 0.042, { thick: 0.012, sway: 0.004, phase: s + 3, fat: 0.5, n: 8 }); }
   for (let i = 0; i < 22; i++) { const d = 0.292 + i / 21 * 0.416, u = 0.25 + d, back = S(0.29, 0.44, Math.min(d, 1 - d)), end = mix(0.012, 0.000, back) + 0.016 * (r() - 0.5), j = (r() - 0.5) * 0.03; h.lay([[u, 0.185, -0.008], [u + j * 0.2, 0.130, 0.000], [u + j * 0.4, 0.082, 0.011], [u + j * 0.7, 0.040, 0.014], [u + j, end, 0.004 + 0.007 * r()]], 0.036 + 0.012 * r(), { sway: 0.010, phase: d * 9, start: 0.8, fat: 0.74, thick: 0.014, n: 10 }); }
-}
+});
 // the shrine maiden: drawn back over the ears, tied low at the nape in white paper, a long tail with a red cord wound into it down her back
 export function low(b, K) {
   const r = rng(14), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.140, 0.100], [0.190, 0.106], [0.232, 0.116], [0.270, 0.100], [0.310, 0.046], [0.40, 0.022], [0.5, 0.016]])), T = h.to, hang = K.chest.clone().multiply(new M4().makeTranslation(0, K.D.chin, 0)), fall = (x, y, z) => T(x, y, z).lerp(V(x, y, z).applyMatrix4(hang), S(0.03, -0.10, y)).addScaledVector(K.wind, S(0.0, -0.5, y) * 1.6);
@@ -210,24 +218,25 @@ export function low(b, K) {
   const C = Array.from({ length: 15 }, (_, i) => { const t = i / 14, y = mix(-0.05, -0.44, t), a = t * 9; return fall(Math.sin(a) * 0.027, y, -0.156 - Math.cos(a) * 0.020); }); b.surf(limb(C, [[0, 0.0036], [1, 0.0036]], V(0, 0, -1), 34), 4, 34, { col: CORD, sway, line: false });
 }
 // grown up: down to the shoulder blades, a braid from each temple drawn back and tied with the red cord
-export function long(b, K) {
+export const long = onHead((b, K) => {
   const r = rng(31), h = mane(b, K, HAIR_M, edge([[0, 0.158], [0.095, 0.150], [0.140, 0.090], [0.20, 0.040], [0.25, 0.0], [0.5, 0.0]])), T = h.to, hang = K.chest.clone().multiply(new M4().makeTranslation(0, K.D.chin, 0)), fall = (x, y, z) => T(x, y, z).lerp(V(x, y, z).applyMatrix4(hang), S(0.0, -0.14, y)).addScaledVector(K.wind, S(0.0, -0.34, y) * 1.3), inv = hang.clone().invert();
   const strip = (c) => (u, v, p) => [c + u * 0.16, 0.66 - 0.60 * v, 2];
-  const sheet = loft([[0.10, 0.084, -0.050, 0.056], [0.03, 0.082, -0.066, 0.044], [-0.05, 0.078, -0.080, 0.036], [-0.13, 0.077, -0.098, 0.030], [-0.22, 0.070, -0.108, 0.026], [-0.285, 0.054, -0.108, 0.020], [-0.31, 0.030, -0.106, 0.010]].map(([y, w, z, d]) => { const c = fall(0, y, z); return { c, x: fall(w, y, z).sub(c), z: fall(0, y, z + d).sub(c), e: 2.4 }; })); b.surf(sheet, 20, 9, { col: HAIR_M, sway: (u, v) => 0.016 * v * v, mid: h.mid, soft: 0.3, tex: (u, v) => [u * 3, 0.66 - 0.60 * v, 2] });
+  const sheet = loft([[0.10, 0.084, -0.050, 0.056], [0.03, 0.082, -0.066, 0.044], [-0.05, 0.078, -0.080, 0.036], [-0.13, 0.077, -0.098, 0.030], [-0.22, 0.070, -0.108, 0.026], [-0.285, 0.054, -0.108, 0.020], [-0.31, 0.030, -0.106, 0.010]].map(([y, w, z, d]) => { const c = fall(0, y, z); return { c, x: fall(w, y, z).sub(c), z: fall(0, y, z + d).sub(c), e: 2.4 }; }));
   const strand = (P, w, o = {}) => b.lock(P.map(p => fall(...p)), w, w * 0.4, V(P[1][0] * 2, 0, P[1][2]).normalize().transformDirection(K.chest), { col: HAIR_M, sway: 0.018, phase: r() * 6, start: 0.7, fat: 0.6, n: 8, mid: h.mid, soft: 0.4, line: false, tex: strip(r()), ...o });
-  for (let i = 0; i < 12; i++) { const a = (i - 5.5) / 5.5; strand([[a * 0.064, 0.045, -0.094 + a * a * 0.03], [a * 0.074, -0.09, -0.122 + a * a * 0.03], [a * 0.077, -0.20, -0.136 + a * a * 0.02], [a * 0.066 + (r() - 0.5) * 0.024, -0.305 - r() * 0.055 + a * a * 0.03, -0.128]], 0.024 + 0.012 * r()); }
-  for (let i = 0; i < 7; i++) { const a = r() * 2 - 1; strand([[a * 0.066, -0.05, -0.104 + a * a * 0.03], [a * 0.080, -0.16, -0.142 + a * a * 0.02], [a * 0.084 + (r() - 0.5) * 0.02, -0.27 - 0.05 * r(), -0.146]], 0.007, { fat: 0.4 }); }
+  b.as('hair', () => { b.surf(sheet, 20, 9, { col: HAIR_M, sway: (u, v) => 0.016 * v * v, mid: h.mid, soft: 0.3, tex: (u, v) => [u * 3, 0.66 - 0.60 * v, 2] });
+    for (let i = 0; i < 12; i++) { const a = (i - 5.5) / 5.5; strand([[a * 0.064, 0.045, -0.094 + a * a * 0.03], [a * 0.074, -0.09, -0.122 + a * a * 0.03], [a * 0.077, -0.20, -0.136 + a * a * 0.02], [a * 0.066 + (r() - 0.5) * 0.024, -0.305 - r() * 0.055 + a * a * 0.03, -0.128]], 0.024 + 0.012 * r()); }
+    for (let i = 0; i < 7; i++) { const a = r() * 2 - 1; strand([[a * 0.066, -0.05, -0.104 + a * a * 0.03], [a * 0.080, -0.16, -0.142 + a * a * 0.02], [a * 0.084 + (r() - 0.5) * 0.02, -0.27 - 0.05 * r(), -0.146]], 0.007, { fat: 0.4 }); } }, { on: 'skull', pts: [[0, 0.05, -0.096], [0, -0.06, -0.120], [0, -0.18, -0.134], [0, -0.31, -0.128]].map(p => fall(...p)) });
   // the locks that fall in front of the shoulders
-  for (const s of [1, -1]) { strand([[s * 0.060, 0.175, 0.008], [s * 0.079, 0.09, 0.004], [s * 0.086, 0.0, 0.012], [s * 0.090, -0.10, 0.058], [s * 0.078, -0.225, 0.080]], 0.046, { edge: 0x1c181c, line: true }); strand([[s * 0.064, 0.165, -0.020], [s * 0.082, 0.06, -0.018], [s * 0.093, -0.03, -0.010], [s * 0.106, -0.10, 0.018], [s * 0.099, -0.195, 0.040]], 0.040, { edge: 0x1c181c, line: true }); strand([[s * 0.058, 0.165, 0.024], [s * 0.076, 0.08, 0.020], [s * 0.080, 0.0, 0.030], [s * 0.076, -0.09, 0.070], [s * 0.066, -0.185, 0.092]], 0.010); strand([[s * 0.088, 0.02, -0.004], [s * 0.100, -0.08, 0.026], [s * 0.094, -0.16, 0.056], [s * 0.096, -0.245, 0.062]], 0.010); }
+  for (const s of [1, -1]) b.as(s > 0 ? 'lockL' : 'lockR', () => { strand([[s * 0.060, 0.175, 0.008], [s * 0.079, 0.09, 0.004], [s * 0.086, 0.0, 0.012], [s * 0.090, -0.10, 0.058], [s * 0.078, -0.225, 0.080]], 0.046, { edge: 0x1c181c, line: true }); strand([[s * 0.064, 0.165, -0.020], [s * 0.082, 0.06, -0.018], [s * 0.093, -0.03, -0.010], [s * 0.106, -0.10, 0.018], [s * 0.099, -0.195, 0.040]], 0.040, { edge: 0x1c181c, line: true }); strand([[s * 0.058, 0.165, 0.024], [s * 0.076, 0.08, 0.020], [s * 0.080, 0.0, 0.030], [s * 0.076, -0.09, 0.070], [s * 0.066, -0.185, 0.092]], 0.010); strand([[s * 0.088, 0.02, -0.004], [s * 0.100, -0.08, 0.026], [s * 0.094, -0.16, 0.056], [s * 0.096, -0.245, 0.062]], 0.010); }, { on: 'skull', pts: [[0.079, 0.09, 0.004], [0.086, 0, 0.012], [0.090, -0.10, 0.058], [0.078, -0.235, 0.080]].map(([x, y, z]) => fall(s * x, y, z)) });
   // the same fringe as at school, a little longer: out of a parting on one side, over the brow to the other temple
   fringe(b, h, r, 'grown', HAIR_M);
   for (const s of [1, -1]) { const u = (d) => 0.25 - s * d; h.lay([[u(0.140), 0.196, -0.004], [u(0.172), 0.140, 0.004], [u(0.184), 0.085, 0.007], [u(0.182), 0.020, 0.007]], 0.044, { sway: 0.006, phase: s, start: 0.7, fat: 0.6, n: 9 }); }
   // the braid from each temple to the cord
   for (const s of [1, -1]) { const C = new THREE.CatmullRomCurve3([T(s * 0.0745, 0.134, 0.000), T(s * 0.0800, 0.112, -0.036), T(s * 0.0700, 0.082, -0.080), T(s * 0.038, 0.050, -0.117), T(0, 0.036, -0.127)]); for (let i = 0; i < 11; i++) { const t = (i + 0.5) / 11, p = C.getPoint(t), d = C.getTangent(t), out = p.clone().sub(h.mid).normalize(), x = V().crossVectors(d, out), tw = (i % 2 ? 1 : -1) * 0.55, a = d.clone().multiplyScalar(0.0125).addScaledVector(x, tw * 0.010), q = x.clone().multiplyScalar(0.0130).addScaledVector(d, -tw * 0.006); b.surf((u, v) => { const th = u * TAU, ph = v * Math.PI; return p.clone().addScaledVector(a, Math.cos(ph)).addScaledVector(q, Math.sin(ph) * Math.cos(th)).addScaledVector(out, Math.sin(ph) * Math.sin(th) * 0.0075 + 0.001); }, 6, 4, { col: HAIR_M, edge: 0x4a4044, mid: h.mid, soft: 0.4, tex: (u, v) => [u * 0.2 + i * 0.13, 0.30 + 0.12 * v, 2] }); } }
   const cord = cordOf(b, K, h); for (const s of [1, -1]) { cord([[0, 0.038, -0.134], [s * 0.020, 0.054, -0.139], [s * 0.028, 0.036, -0.138], [0, 0.034, -0.136]], 0.0034, 0.004); cord([[0, 0.036, -0.136], [s * 0.008, 0.014, -0.142], [s * 0.016, -0.016, -0.146], [s * 0.012, -0.050, -0.150]], 0.0030, 0.008); }
-}
+});
 // his: thick locks that lie down from the whorl, layer over layer, their points standing off all round; a fringe down to the brows
-export function his(b, K) {
+export const his = onHead((b, K) => {
   const r = rng(21), h = mane(b, K, HAIR_T, edge([[0, 0.140], [0.060, 0.140], [0.080, 0.146], [0.110, 0.130], [0.150, 0.090], [0.190, 0.086], [0.225, 0.110], [0.262, 0.104], [0.300, 0.050], [0.5, 0.026]]), { form: HAIR_HIM }), T = h.to, up = V(0, 1, 0).transformDirection(K.skull);
   const band = (n, a, z, y0, y1, w, off, drift) => { for (let i = 0; i < n; i++) { const u = mix(a, z, (i + 0.5) / n) + (r() - 0.5) * 0.024, d = (r() - 0.5) * drift, e = y1 + (r() - 0.5) * 0.026, k = 0.6 + 0.8 * r(); h.lay([[u, y0, -0.008], [u + d * 0.25, mix(y0, e, 0.35), 0.003], [u + d * 0.6, mix(y0, e, 0.70), 0.003 + off * 0.45 * k], [u + d, e, off * k]], w * (0.85 + 0.3 * r()), { start: 0.6, fat: 0.46, thick: w * 0.30, n: 6, sway: 0.003, phase: u * 20 }); } };
   // the nape, down to the collar; the back of the head; under the crown, where they stand off most
@@ -239,6 +248,6 @@ export function his(b, K) {
   // the great pointed lock before the ear, in three ends; the hair over the top of the ear; what comes down behind it
   for (const s of [1, -1]) { const u = (d) => 0.25 - s * d; h.lay([[u(0.160), 0.188, 0.000], [u(0.196), 0.140, 0.006], [u(0.210), 0.095, 0.006], [u(0.206), 0.050, 0.003]], 0.044, { sway: 0.003, fat: 0.55, n: 8 }); h.lay([[u(0.135), 0.185, 0.000], [u(0.150), 0.140, 0.006], [u(0.152), 0.100, 0.006], [u(0.146), 0.062, 0.004]], 0.030, { sway: 0.003, fat: 0.5, n: 7 });
     h.lay([[u(0.205), 0.188, 0.000], [u(0.240), 0.150, 0.007], [u(0.262), 0.120, 0.012], [u(0.276), 0.092, 0.014]], 0.048, { sway: 0.003, fat: 0.5, n: 7 }); h.lay([[u(0.265), 0.170, 0.000], [u(0.300), 0.120, 0.006], [u(0.312), 0.068, 0.010], [u(0.308), 0.012, 0.008]], 0.044, { sway: 0.003, fat: 0.5, n: 8 }); h.lay([[u(0.300), 0.120, 0.000], [u(0.330), 0.070, 0.006], [u(0.340), 0.030, 0.008], [u(0.338), -0.012, 0.006]], 0.036, { sway: 0.003, n: 7 }); }
-}
+});
 // for a head of hair that is told elsewhere (mid3/level/cast.js)
 export { mane, fringe, edge };
