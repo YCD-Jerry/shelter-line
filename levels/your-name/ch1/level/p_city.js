@@ -16,7 +16,7 @@ export function* cityBelow(W, O, { down = 74, seed = 6, tone = 1, lit = 0.05 } =
 // the same town for the flight (p_flight.js): from the foot of Tokyo Tower to the hills, along the line u of p_land.js. Gives back what has to go once it lies behind us: [u, things]
 export function* cityFlown(W, G, { loc, low, end = 690, seed = 14 }) {
   const uv = (x, z) => [(x + z) * Math.SQRT1_2, (z - x) * Math.SQRT1_2], at = loc(end / 2 - 20, 0), H = 660, map = flightMap({ loc, end });
-  const c = yield* metropolis(W, { x: 0, z: 0 }, map, { low, k: 0.5, bend: 0, yaw: PI / 4, seed, lit: 0, air: 0.8, cast: 0.45, gain: 1.35, name: 'Tokyo below', reach: 1300,
+  const c = yield* metropolis(W, { x: 0, z: 0 }, map, { low, k: 0.5, bend: 0, yaw: PI / 4, seed, lit: 0, air: 2.0, cast: 0.45, gain: 1.35, name: 'Tokyo below', reach: 1300,
     field: { x0: at[0] - H, z0: at[1] - H, size: 2 * H, n: 1024 }, shade: { x: at[0], z: at[1], half: 520 }, plate: [[-90, -1100], [end + 80, -1100], [end + 80, 1100], [-90, 1100]].map(q => loc(...q)),
     sight: (x, z) => { const [u, v] = uv(x, z); return u > -40 && u < end && Math.abs(v) < 260 + u * 1.15 && Math.abs(v) < 900; },
     lod: (x, z, near) => { const [u, v] = uv(x, z), a = Math.abs(v); return near && a < 60 ? -1 : a < 130 ? 0 : a < 290 ? 1 : a < 540 ? 2 : 3; }, slice: (x, z) => { const [u, v] = uv(x, z); return Math.max(0, Math.floor(u / 85)) * 2 + (v > 0 ? 1 : 0); } });
