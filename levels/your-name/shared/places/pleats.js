@@ -34,9 +34,10 @@ export class Pleats {
   // waist, hip, hem   [height, half width, half depth] in the wearer's own metres, standing straight, feet at 0. waist: the lower edge of the band
   // root   the height the hips turn about      n   pleats      cloth   metres of cloth in one of them
   // legs   how thick a leg is: [at the hip, above the knee, under it, at the ankle]      seat   [[height, half width, half depth], ...] of the body under the skirt, from below
-  // bell   how firmly it keeps the shape it was pressed into      stiff   of the folds      air   how much of the wind it takes      skin   the room between leg and cloth
-  constructor({ waist, hip, hem, root, n = 24, cloth = 0.086, rows = [0, 0.09, 0.24, 0.40, 0.56, 0.71, 0.86, 1], legs = [0.076, 0.050, 0.050, 0.040], seat = [], air = 1, stiff = 1, bell = 90, skin = 0.008, lift = [52, 40] }) {
-    const m = rows.length, N = n * m, row = () => new Float64Array(m), all = (k = 3) => new Float64Array(N * k); Object.assign(this, { n, m, rows, cloth, legs, seat, root, air, stiff, bell, skin, top: waist[0] - root });
+  // bell   how firmly a pleat keeps the slant it was pressed into      stiff   of the folds      air   how much of the wind it takes      skin   the room between leg and cloth
+  // lift   how far it may fly up in front and behind, in degrees      flat   no fold stands off the leg deeper than this: the cloth is pressed flat there
+  constructor({ waist, hip, hem, root, n = 24, cloth = 0.086, rows = [0, 0.09, 0.24, 0.40, 0.56, 0.71, 0.86, 1], legs = [0.076, 0.050, 0.050, 0.040], seat = [], air = 1, stiff = 1, bell = 600, skin = 0.008, lift = [52, 40], flat = 0.013 }) {
+    const m = rows.length, N = n * m, row = () => new Float64Array(m), all = (k = 3) => new Float64Array(N * k); Object.assign(this, { n, m, rows, cloth, legs, seat, root, air, stiff, bell, skin, flat, top: waist[0] - root });
     // home: at rest; want: that, taken along by the hips; x, was, v: where it is, was, how fast; nor: which way it faces; deep: how far in the fold behind an edge is seen to go; room: what is left for it between cloth and body (it follows slowly: at once, and the two would push each other to and fro)
     this.home = all(); this.want = all(); this.x = all(); this.was = all(); this.v = all(); this.nor = all(); this.deep = all(1); this.room = all(1);
     // down: from one row to the next; gap, shut: between two edges at rest and pressed flat; wide, back: the strip that is seen, the one folded under it
@@ -68,30 +69,37 @@ export class Pleats {
     if (!this.hung) return this.rest(pose, { wind, time }); if (spin) this.spun(spin); this.read(pose); return this.go(dt, wind, time, { damp, rate });
   }
   go(dt, wind, time, { damp, rate }) {
-    const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const { deep, room } = this, more = 1 - exp(-dt * 24), less = 1 - exp(-dt * 6); for (let i = 0; i < room.length; i++) { const d = this.skin + deep[i] - room[i]; room[i] += d * (d > 0 ? more : less); } }
+    const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), along = 1 - exp(-h * 20), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const { deep, room } = this, more = 1 - exp(-dt * 24), less = 1 - exp(-dt * 6); for (let i = 0; i < room.length; i++) { const d = this.skin + deep[i] - room[i]; room[i] += d * (d > 0 ? more : less); } }
     for (let p = 1; p <= parts; p++) {
       const t = p / parts; let l = 0; for (let i = 0; i < 3; i++) o[i] = mix(o0[i], o2[i], t); for (let i = 0; i < 4; i++) { q[i] = mix(q0[i], q2[i] * s, t); l += q[i] * q[i]; } l = 1 / sqrt(l); for (let i = 0; i < 4; i++) q[i] *= l; for (let i = 0; i < 18; i++) mid[i] = mix(before[i], now[i], t);
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * m + j, k = a * 3; was[k] = x[k]; was[k + 1] = x[k + 1]; was[k + 2] = x[k + 2]; if (j < 2) { this.lay(a, o, q, x); continue; }
         // the air: what comes at the cloth from outside presses it in; behind the body it is stiller
         const nx = nor[k], ny = nor[k + 1], nz = nor[k + 2], g = 0.75 + 0.35 * sin(time * 5.1 + i * 0.9 + j * 0.5) + 0.2 * sin(time * 11.7 + i * 2.3), un = (wx * g - v[k]) * nx + (wy * g - v[k + 1]) * ny + (wz * g - v[k + 2]) * nz, f = clamp(air * un * abs(un) * (un > 0 ? 0.45 : 1), -60, 60) + 1.2 * air * un;
-        v[k] = (v[k] + h * (f * nx + bell * (want[k] - x[k]))) * slow; v[k + 1] = (v[k + 1] + h * (f * ny - 9.81)) * slow; v[k + 2] = (v[k + 2] + h * (f * nz + bell * (want[k + 2] - x[k + 2]))) * slow; x[k] += h * v[k]; x[k + 1] += h * v[k + 1]; x[k + 2] += h * v[k + 2]; }
+        // and every piece of a pleat turns back to the slant it was pressed into, seen from the piece above it
+        v[k] = (v[k] + h * (f * nx + bell * (x[k - 3] - x[k] + want[k] - want[k - 3]))) * slow; v[k + 1] = (v[k + 1] + h * (f * ny - 9.81 + bell * (x[k - 2] - x[k + 1] + want[k + 1] - want[k - 2]))) * slow; v[k + 2] = (v[k + 2] + h * (f * nz + bell * (x[k - 1] - x[k + 2] + want[k + 2] - want[k - 1]))) * slow; x[k] += h * v[k]; x[k + 1] += h * v[k + 1]; x[k + 2] += h * v[k + 2]; }
       this.hold(h); this.out(mid, o, q); for (let i = 0; i < x.length; i++) v[i] = (x[i] - was[i]) / h;
+      // neighbours take each other along: the cloth swings as one piece
+      for (let i = 0; i < n; i++) { const c = i * m * 3, l = ((i + n - 1) % n) * m * 3, r = ((i + 1) % n) * m * 3; for (let j = 2; j < m; j++) for (let e = j * 3; e < j * 3 + 3; e++) v[c + e] += ((v[l + e] + v[r + e] + v[c + e - 3] + v[c + e + (j < m - 1 ? 3 : 0)]) / 4 - v[c + e]) * along; }
     }
     this.keep(); return this;
   }
   // two weights are to be `want` apart: k of the way there; ga, gb: how freely each of them moves
   pull(a, b, want, k, ga, gb) { const x = this.x; a *= 3; b *= 3; const dx = x[b] - x[a], dy = x[b + 1] - x[a + 1], dz = x[b + 2] - x[a + 2], l = sqrt(dx * dx + dy * dy + dz * dz) || 1e-9, f = (l - want) / l * k / (ga + gb); x[a] += dx * f * ga; x[a + 1] += dy * f * ga; x[a + 2] += dz * f * ga; x[b] -= dx * f * gb; x[b + 1] -= dy * f * gb; x[b + 2] -= dz * f * gb; }
   hold(h) {
-    const { n, m, x, down, gap, shut, stiff } = this, open = this.cloth * 0.97, press = 1 - exp(-h * 25 * stiff), bend = 1 - exp(-h * 160 * stiff), shear = 1 - exp(-h * 60 * stiff), heavy = 1 - exp(-h * 60);
+    const { n, m, x, down, gap, shut, stiff } = this, open = this.cloth * 0.96, press = 1 - exp(-h * 25 * stiff), bend = 1 - exp(-h * 160 * stiff), shear = 1 - exp(-h * 60 * stiff), line = 1 - exp(-h * 100 * stiff), heavy = 1 - exp(-h * 60);
     for (let i = 0; i < n; i++) { const c = i * m, e = ((i + 1) % n) * m, r = ((i + 2) % n) * m;
       for (let j = 2; j < m; j++) { const a = c + j, b = e + j, d = this.far(x, a, b), g = j > 2 ? 1 : 0;
         // a pleat opens as far as its cloth goes, shuts until it lies flat, and in between it wants to lie as it was pressed
         if (d > open) this.pull(a, b, open, 1, 1, 1); else if (d < shut[j]) this.pull(a, b, shut[j], 1, 1, 1); else this.pull(a, b, gap[j], press, 1, 1);
-        // it does not lean over to the side, and round the ring there are no sharp corners
-        const w = hypot(down[j], (gap[j] + gap[j - 1]) / 2); this.pull(c + j - 1, b, w, shear, g, 1); this.pull(e + j - 1, a, w, shear, g, 1);
+        // it does not lean over to the side (from corner to corner it is as far one way as the other), and round the ring there are no sharp corners
+        const w = (this.far(x, c + j - 1, b) + this.far(x, e + j - 1, a)) / 2; this.pull(c + j - 1, b, w, shear, g, 1); this.pull(e + j - 1, a, w, shear, g, 1);
         if (this.far(x, a, r + j) < gap[j] * 1.72) this.pull(a, r + j, gap[j] * 1.72, bend, 1, 1);
-        // a pressed fold is stiff along its length
+        // a pressed fold is stiff along its length: it does not fold up
         const L = (down[j] + down[j - 1]) * 0.995; if (this.far(x, a, a - 2) < L) this.pull(a - 2, a, L, bend * 0.6, j > 3 ? 1 : 0, 1); } }
+    // (no pleat gives more cloth than it has: once more, the other way round)
+    for (let i = n - 1; i >= 0; i--) for (let j = 4; j < m; j++) { const a = i * m + j, b = ((i + 1) % n) * m + j; if (this.far(x, a, b) > open) this.pull(a, b, open, 1, 1, 1); }
+    // and it hangs straight: a bend in it spreads out up and down
+    for (let i = 0; i < n; i++) for (let j = 3; j < m - 1; j++) { const k = (i * m + j) * 3; for (let e = k; e < k + 3; e++) { const d = ((x[e - 3] + x[e + 3]) / 2 - x[e]) * line / 2; x[e] += d; x[e - 3] -= d / 2; x[e + 3] -= d / 2; } }
     // it never turns over; then from the waist down, once more each: the length of a pleat does not change
     for (let i = 0; i < n; i++) { const y = x[(i * m + 2) * 3 + 1]; let l = 0; for (let j = 3; j < m; j++) { l += down[j]; const k = (i * m + j) * 3 + 1, d = x[k] - y + l * this.hang[i]; if (d > 0) x[k] -= d * heavy; } for (let j = 2; j < m; j++) this.pull(i * m + j - 1, i * m + j, down[j], 1, j > 2 ? 0.35 : 0, 1); }
   }
@@ -114,7 +122,7 @@ export class Pleats {
   // which way the cloth faces at every weight, and how deep the fold behind it is
   faces() {
     const { n, m, x, nor } = this; for (let i = 0; i < n; i++) { const l = ((i + n - 1) % n) * m, r = ((i + 1) % n) * m, c = i * m; for (let j = 0; j < m; j++) { const a = (l + j) * 3, b = (r + j) * 3, u = (c + max(0, j - 1)) * 3, d = (c + min(m - 1, j + 1)) * 3, k = (c + j) * 3, ax = x[b] - x[a], ay = x[b + 1] - x[a + 1], az = x[b + 2] - x[a + 2], bx = x[d] - x[u], by = x[d + 1] - x[u + 1], bz = x[d + 2] - x[u + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, w = 1 / (hypot(nx, ny, nz) || 1); nor[k] = nx * w; nor[k + 1] = ny * w; nor[k + 2] = nz * w;
-      const g = this.far(x, c + j, r + j), B = this.back[j], t = (B * B - this.wide[j] ** 2 + g * g) / (2 * g), h = sqrt(max(0, B * B - t * t)); this.deep[c + j] = t < 0 ? h / (1 - t / g) : h; } }
+      const g = this.far(x, c + j, r + j), B = this.back[j], t = (B * B - this.wide[j] ** 2 + g * g) / (2 * g), h = sqrt(max(0, B * B - t * t)); this.deep[c + j] = min(this.flat, t < 0 ? h / (1 - t / g) : h); } }
   }
 }
 
@@ -144,7 +152,7 @@ export class Sheet {
     for (let i = 0; i < n; i++) for (let r = 0; r < R; r++) { const { j, w, f } = at[r], c = i * m, k = (i * R + r) * 3, a = (c + max(0, j - 1)) * 3, b = (c + j) * 3, d = b + 3, e = (c + min(m - 1, j + 2)) * 3; for (let q = 0; q < 3; q++) { x[k + q] = X[a + q] * w[0] + X[b + q] * w[1] + X[d + q] * w[2] + X[e + q] * w[3]; u[k + q] = mix(U[b + q], U[d + q], f); } }
     // the inner edge of every fold, as far as it is seen: [round the ring, how deep, how broad the shadow is there (a share of the strip)]
     for (let r = 0; r < R; r++) { const { j, f, v } = at[r], B = mix(back[j], back[j + 1], f), W = mix(wide[j], wide[j + 1], f); for (let i = 0; i < n; i++) { const o = (i * R + r) * 4, k = (i * R + r) * 3, l = (((i + 1) % n) * R + r) * 3, p = (((i + n - 1) % n) * R + r) * 3, g = hypot(x[l] - x[k], x[l + 1] - x[k + 1], x[l + 2] - x[k + 2]) || 1e-6, g0 = hypot(x[p] - x[k], x[p + 1] - x[k + 1], x[p + 2] - x[k + 2]) || 1e-6, t = clamp((B * B - W * W + g * g) / (2 * g), -B, B), h = sqrt(max(0, B * B - t * t)), q = t < 0 ? t / g0 : t / g;
-      F[o] = i + (q < 0 ? max(q, -0.06) : q); F[o + 1] = max(mix(0.0022, 0.0045, v), q < 0 ? h / (1 - q) : h); F[o + 2] = clamp(0.9 * h / W + 0.05, 0.10, 0.62); } }
+      F[o] = i + (q < 0 ? max(q, -0.06) : q); F[o + 1] = max(mix(0.0022, 0.0045, v), min(s.flat, q < 0 ? h / (1 - q) : h)); F[o + 2] = clamp(0.9 * h / W + 0.05, 0.10, 0.62); } }
     for (let i = 0; i < n; i++) for (let r = 0; r < R; r++) {
       const o4 = (i * R + r) * 4, tq = F[o4], h = F[o4 + 1], a = F[o4 + 2], o = (i * R + r) * ACROSS * 3, z = o + 12, v = at[r].v;
       this.put(r, tq, h, pos, nor, o); this.put(r, mix(tq, i + 1, a), h * (1 - a), pos, nor, o + 3); for (let k = 0; k < 3; k++) { pos[o + 6 + k] = pos[o + 3 + k]; nor[o + 6 + k] = nor[o + 3 + k]; } this.put(r, mix(tq, i + 1, (a + 1) / 2), h * (1 - a) / 2, pos, nor, o + 9); this.put(r, i + 1, 0, pos, nor, z); this.put(r, i, 0, pos, nor, o + 15); this.put(r, tq, h, pos, nor, o + 18);
@@ -205,6 +213,6 @@ export const poseOf = (K) => ({ o: V(0, K.D.pel, 0).applyMatrix4(K.pel), q: Q().
 // measures for a body of body.js (MEASURES): len: how long it is below the band, flare: how much wider than the hips its hem is,
 // waist, hips: [half width, half depth] of the body there, thigh: how thick its leg is (all of them bare, the skirt keeps its own distance)
 export function fitted(D, { len = 0.40, flare = 0.085, band = 0.030, waist = [0.112, 0.088], hips = [0.146, 0.118], thigh = D.leg, ...o } = {}) {
-  const top = D.waist - 0.004, [w, d] = waist, [a, c] = hips, y = D.hipY; return { root: D.pel, waist: [top, w + 0.007, d + 0.007], hip: [y - 0.012, a + 0.011, c + 0.011], hem: [top - len, a + flare, c + flare * 1.06], band, legs: [thigh * 1.235, thigh * 0.795, thigh * 0.765, thigh * 0.605],
+  const top = D.waist - 0.004, [w, d] = waist, [a, c] = hips, y = D.hipY; return { root: D.pel, waist: [top, w + 0.007, d + 0.007], hip: [y - 0.012, a + 0.011, c + 0.011], hem: [top - len, a + flare, c + flare * 1.06], band, skin: 0.008 * max(1, len / 0.40), legs: [thigh * 1.235, thigh * 0.795, thigh * 0.765, thigh * 0.605],
     seat: [[y - 0.115, a * 0.62, c * 0.63], [y - 0.085, a * 0.92, c * 0.92], [y - 0.020, a, c * 0.99], [y + 0.040, a * 0.945, c * 0.93], [D.waist - 0.015, w - 0.004, d - 0.004]], ...o };
 }

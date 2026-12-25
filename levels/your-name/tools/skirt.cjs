@@ -21,7 +21,7 @@ const inPage = async (figure) => {
   const part = (b, a, l) => min(1, max(0, (b - a) / l)), stairs = (n) => Array.from({ length: 18 }, (_, i) => [i * n, i % 2 ? 'stepL' : 'stepR', { over: n * 0.9 }]);
   // [what it does, how it is turned at a beat, the wind]
   const DO = window.DO = {
-    stand: [[[0, 'stand']]], walk: [[[0, 'walk']]], stroll: [[[0, 'stroll']]], jog: [[[0, 'jog']]], sprint: [[[0, 'sprint']]], fastjog: [[[0, 'jog', { turns: 0.8, wind: [0, 0, -0.08] }]]], fastsprint: [[[0, 'sprint', { turns: 0.8, wind: [0, 0, -0.1] }]]],
+    stand: [[[0, 'stand']]], walk: [[[0, 'walk']]], stroll: [[[0, 'stroll']]], jog: [[[0, 'jog']]], sprint: [[[0, 'sprint']]], fastjog: [[[0, 'jog', { turns: 1, wind: [0, 0, -0.08] }]]], fastsprint: [[[0, 'sprint', { turns: 1, wind: [0, 0, -0.1] }]]],
     start: [[[0, 'stand'], [9, 'sprint', { over: 0.6 }]]], stop: [[[0, 'sprint'], [9, 'stand', { over: 0.8 }]]], stairs: [stairs(1)], quickstairs: [stairs(0.5)], wide: [[[0, 'stand'], [9, 'wide']]], bow: [[[0, 'stand'], [9, 'bow']]],
     turn: [[[0, 'stand']], (b) => PI * part(b, 9, 0.7)], runturn: [[[0, 'sprint']], (b) => PI / 2 * part(b, 9, 0.4)], spin: [[[0, 'stand']], (b) => max(0, b - 8.5) * 5.4], gale: [[[0, 'stand']], null, [7, 0, 5]], tailwind: [[[0, 'walk']], null, [0, 2.5, 9]] };
   const make = window.make = (what) => { const [live, turn, wind] = DO[what] || (() => { throw new Error(`it can't ${what}. There are: ${Object.keys(DO).join(' ')}`); })(), o = alive(her, { live, wind }); return { o, play: (b) => { if (turn) o.rotation.y = turn(b); o.userData.play(b); } }; };
