@@ -114,11 +114,12 @@ export const phase = (p, x, z) => { const L = long(p), all = round(p), k = (L / 
 // (who comes to a stop, folkup.js: he slows down for D seconds from T on)
 export const halted = ({ T, D }, t) => { const u = min(1, (t - T) / D); return u <= 0 ? t : T + D * (u - u * u / 2); };
 // Where the camera is while a place is there, twice a beat, on a wide screen and on an upright phone: [{ b: the beat, t: the second, d: until the next, eyes: [two of them] }, ...]
+export const eyesAt = (b) => [false, true].map((tall) => {
+  const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
+  return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; });
 export function sights(W, place) {
   const P = W.places || [], from = max(START, (P[place]?.from ?? START) - 1.6), to = min(END, (P[place + 1]?.from ?? END) + 1.2), out = [];
-  for (let b = from; b <= to; b += 0.5) out.push({ b, t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: [false, true].map((tall) => {
-    const { p, t, fov } = leadPose(heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall), b, tall), f = [t[0] - p[0], t[1] - p[1], t[2] - p[2]], l = hypot(...f) || 1, [x, y, z] = f.map(v => v / l), n = hypot(x, z) || 1e-6, h = Math.tan(fov * Math.PI / 360);
-    return { p: [...p], f: [x, y, z], r: [-z / n, x / n], u: [-x * y / n, n, -z * y / n], w: h * (tall ? 0.6 : 2.2), h }; }) });
+  for (let b = from; b <= to; b += 0.5) out.push({ b, t: CLOCK(b), d: CLOCK(b + 0.5) - CLOCK(b), eyes: eyesAt(b) });
   return out;
 }
 // is this point in the picture of e, or no farther than m metres outside of it?
