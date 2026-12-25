@@ -50,7 +50,7 @@ const KINDS = {
   // (a band of pale tiles laid into a floor, two abreast, a dark edge along both sides: half is one tile)
   tile: { line: 0xf2e8d4, half: 0.63,
     track: `{ float f = fract(s / w) * w, id = gH(vec2(floor(s / w), step(0.0, d) + 3.0)); c *= (0.93 + 0.10 * id) * (0.92 + 0.10 * gN(p * 1.6) + 0.05 * gN(p * 7.0) * fine); c *= 1.0 - 0.16 * smoothstep(0.62, 0.70, gN(p * vec2(1.3, 2.9) + 4.0)) * fine; c *= 1.0 - 0.30 * gLine(min(min(f, w - f), abs(d)), 0.022) * (0.3 + 0.7 * fine); c = mix(c, vec3(0.05, 0.06, 0.07), 0.9 * gLine(e, 0.075)); rough = 0.34; }` },
-  sash: { tint: 0x746f92, line: 0xf6ead2, half: 0.70, cloth: true,
+  sash: { tint: 0x746f92, line: 0xf6ead2, half: 0.70, cloth: true, deep: 0.35,
     road: `{ vec2 q = vec2(s, d) / vec2(2.6, 1.3); float col = floor(q.y), f = fract(q.y) - 0.5, up = mod(col, 2.0) < 0.5 ? 1.0 : -1.0, a = fract(q.x + up * abs(f) * 0.9 + col * 0.5), feather = smoothstep(0.47, 0.50, a) * (1.0 - smoothstep(0.97, 1.0, a)), px = fwidth(s) + fwidth(d); c = mix(c * 0.90, c * vec3(1.26, 1.20, 1.16), feather * 0.62); c *= 1.0 - 0.30 * gLine(abs(f), 0.03) * fine;
       c *= 0.90 + 0.16 * gN(vec2(s * 0.9, d * 0.5)); c *= 1.0 + (1.0 - smoothstep(0.03, 0.12, px)) * (0.14 * sin(s * 95.0) * sin(d * 95.0)); float g1 = 1.0 - smoothstep(0.05, 0.08, abs(e - 0.40)), g2 = 1.0 - smoothstep(0.03, 0.05, abs(e - 0.62)); c = mix(c, vec3(0.80, 0.60, 0.26), max(g1, 0.8 * g2)); c *= 1.0 - 0.45 * smoothstep(0.12, 0.0, e); rough = 1.0; }`,
     track: `{ c *= 0.95 + 0.06 * gN(p * 1.2); c *= 1.0 - 0.10 * smoothstep(0.35, 0.5, abs(fract(s * 1.9) - 0.5)) * fine; c = mix(c, vec3(0.72, 0.34, 0.26), 0.85 * gLine(abs(e - 0.10), 0.035)); rough = 1.0; }` },
@@ -73,14 +73,15 @@ function pieces(b0, b1) {
   return L;
 }
 // cloth has no mirror in it, not even when one looks along it towards the sun; and where the sun lies on it, its colours have to
-// stay what they are: white zigzags on a white patch would be no way at all. So it takes strong light more softly than the floor
+// stay what they are: white zigzags on a white patch would be no way at all. So it takes strong light more softly than the floor;
+// deep: and its ground only so much of it, for a deep colour that has to stay deep beside the pale track
 const CLOTH = '#include <lights_physical_fragment>\n material.specularF90 = 0.0; material.specularColor = vec3(0.0);';
-const SUNLIT = '#include <lights_fragment_end>\n { vec3 d = reflectedLight.directDiffuse; reflectedLight.directDiffuse = d / (1.0 + 0.9 * max(d.r, max(d.g, d.b))); }';
+const SUNLIT = (deep) => `#include <lights_fragment_end>\n { vec3 d = reflectedLight.directDiffuse * ${deep.toFixed(2)}; reflectedLight.directDiffuse = d / (1.0 + 0.9 * max(d.r, max(d.g, d.b))); }`;
 // a ground material that knows where it is on the way. attr: the attribute that says so; lift: over what it lies
-function wayMat(paint, colour, glow, name, lift, cloth, clear, edge) {
+function wayMat(paint, colour, glow, name, lift, cloth, clear, edge, deep = 1) {
   const t = groundMat(paint, { colour, uniforms: { wHead: head }, name, tools: edge ? 'float wDark = 1.0;' : '' }), was = t.onBeforeCompile; if (glow) { t.emissive = new THREE.Color(colour); t.emissiveIntensity = glow; }
   t.polygonOffset = true; t.polygonOffsetFactor = t.polygonOffsetUnits = -lift; t.side = THREE.DoubleSide; if (clear) { t.transparent = true; t.depthWrite = false; }
-  t.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.vertexShader = 'attribute vec4 aWay; varying vec4 vWay;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWay = aWay;'); sh.fragmentShader = 'varying vec4 vWay; uniform float wHead;\n' + (cloth ? sh.fragmentShader.replace('#include <lights_physical_fragment>', CLOTH).replace('#include <lights_fragment_end>', SUNLIT) : sh.fragmentShader); if (edge) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= wDark;'); }; return t;      // (its dark edge has no light of its own)
+  t.onBeforeCompile = function (sh, r) { was.call(this, sh, r); sh.vertexShader = 'attribute vec4 aWay; varying vec4 vWay;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWay = aWay;'); sh.fragmentShader = 'varying vec4 vWay; uniform float wHead;\n' + (cloth ? sh.fragmentShader.replace('#include <lights_physical_fragment>', CLOTH).replace('#include <lights_fragment_end>', SUNLIT(deep)) : sh.fragmentShader); if (edge) sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= wDark;'); }; return t;      // (its dark edge has no light of its own)
 }
 const flat = (pos, loc, ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aWay', new THREE.Float32BufferAttribute(loc, 4)); g.setIndex(ix); return g; };
 const TOLD = `float to = (vGp.x + vGp.z - wHead) / ${MPB.toFixed(3)};`;            // (beats until the line is there)
@@ -99,7 +100,7 @@ export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, moon = 
   if (K.road) { const cuts = [B0 <= START ? START - 24 : B0, ...HOPS.flatMap(h => [h.a, h.b]).filter(b => b > B0 && b < b1), b1], pos = [], loc = [], ix = [];
     for (let i = 1; i < cuts.length; i++) { const a = cuts[i - 1], b = cuts[i], md = (a + b) / 2; if (b - a < 1e-3 || HOPS.some(h => md > h.a && md < h.b)) continue; const S = sections(a, b), k0 = pos.length / 3;
       S.forEach(({ u, lo, hi }, n) => { const c = (lo + hi) / 2, h = (hi - lo) / 2, in1 = Math.min(1.2, h * 0.6); for (const v of [lo, lo + in1, c, hi - in1, hi]) { const [x, z] = toXZ(u, v); pos.push(x, Y(x, z), z); loc.push(u + 500, v + 500, h - Math.abs(v - c), v - c); } if (n) for (let q = 0; q < 4; q++) { const A = k0 + (n - 1) * 5 + q, B = A + 5; ix.push(A, A + 1, B, B, A + 1, B + 1); } }); }
-    if (ix.length) put(flat(pos, loc, ix), once(`road ${kind} ${tint} ${g0} ${moon}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, e = vWay.z, m = vWay.w; ${K.ragged ? `if (e < ${K.ragged.toFixed(2)} * (0.65 * gN(p * 0.9) + 0.35 * gN(p * 3.7))) discard;` : ''} ${K.road} ${moon ? lee(moon) : ''} }`, tint ?? K.tint, g0 * 0.6, `road ${kind} ${moon || ''}`, 2, K.cloth, K.clear)), y, name + ' road').renderOrder = K.clear ? 0.1 : 0; }
+    if (ix.length) put(flat(pos, loc, ix), once(`road ${kind} ${tint} ${g0} ${moon}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, e = vWay.z, m = vWay.w; ${K.ragged ? `if (e < ${K.ragged.toFixed(2)} * (0.65 * gN(p * 0.9) + 0.35 * gN(p * 3.7))) discard;` : ''} ${K.road} ${moon ? lee(moon) : ''} }`, tint ?? K.tint, g0 * 0.6, `road ${kind} ${moon || ''}`, 2, K.cloth, K.clear, false, K.deep)), y, name + ' road').renderOrder = K.clear ? 0.1 : 0; }
   // The track. Its left edge is the route itself moved by (half, -half), its right edge the route moved the other way: so it
   // never folds over itself, however close the corners are. Before the start it goes on straight, for the first picture
   const pos = [], loc = [], ix = []; if (B0 <= START && L.length) { const p = L[0]; L.unshift({ x: p.x - (p.A ? 26 : 0), z: p.z - (p.A ? 0 : 26), A: p.A, l: 26, s: p.s - 26 }); }
