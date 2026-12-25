@@ -22,7 +22,8 @@ export const T = { OPEN: -20, LESSON: -20, OUTSIDE: 0, FIRST: 15.5, CITY: 32, BA
   // a whole day in a few seconds, the camera does not stir
   LAKED: 319.7, CITYD: 327.7, ROOF: 335.5,
   // the last refrain, the last day: evening comes to both of them, and it is the same sky
-  DUSKI: 343.6, DUSKT: 352.4, SKY: 410.4, STOP: 427, END: 429 };
+  // (his city and her lane in turn, a sung line each, and every time the evening has gone on a little)
+  DUSKI: 343.6, DUSKT: 352.4, HALLWAY: 359.2, TRACKS: 367.6, HOMEWARD: 375.2, NIGHTT: 382.8, NIGHTI: 392.2, LATET: 401.2, SKY: 410.4, STOP: 427, END: 429 };
 
 // the day over the tracks of Shinjuku, from the hour before sunrise to late at night
 export const CITYDAY = [T.CITYD + 0.8, T.ROOF - 0.8];
@@ -32,7 +33,7 @@ export const HALT = 416, LENS = 16.6;
 
 export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
-  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
+  line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT, T.HALLWAY, T.TRACKS, T.HOMEWARD, T.NIGHTT, T.NIGHTI, T.LATET] },
   // chapter 1's last camera, before the same shut door
   hero: { wide: { p: [-13.18, 5.32, -0.33], t: [2.47, 3.06, 2.47], fov: 54 }, tall: { p: [-13.72, 6.21, -0.14], t: [2.12, 4.52, 2.12], fov: 74 } },
   still: [{ from: T.CITYD, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
@@ -78,7 +79,8 @@ export const VIEWS = [
   { b: 305.6, ...SCHOOL, ease: 3.4 }, { b: 317.2, ...SCHOOL },
   { b: 321.4, ...LAKESIDE, ease: 4.2 }, { b: 323.6, ...LAKESIDE }, { b: 327.2, ...DAY, ease: 3.6 }, { b: 334.6, ...DAY },
   { b: 337.6, ...NOON, ease: 2.4 }, { b: 342.6, ...NOON },
-  { b: 345.6, ...DUSK, ease: 3.4 }, { b: 409, ...DUSK },
+  { b: 345.6, ...DUSK, ease: 3.4 }, { b: 366.4, ...DUSK },
+  { b: 370, ...PAIR, ease: 4.4 }, { b: 381.4, ...PAIR }, { b: 385.4, ...NIGHT, ease: 4.4 }, { b: 409, ...NIGHT },
   // the last tap is at 412.75; from there on LEVEL.still
   { b: 413.6, turn: -52.5, tall: -52.5, sky: 0.60, line: 0.80, far: 1.0, tallFar: 1.0, fov: 12, ease: 4.4 },
 ];

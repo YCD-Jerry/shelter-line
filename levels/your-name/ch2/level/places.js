@@ -62,6 +62,9 @@ const EVENING = [{ ...NIGHTL, sun: gateSun(0xa8c0f0, 2.2, 2, -28, 26, 3), hemi: 
 const LAMP = [{ ...PAPER[0], sun: { ...PAPER[0].sun, colour: 0xffcf8c, k: 5.0, x: -7, z: -14, y: 24 }, sky: 0x6a7cb0, ground: 0x5a4a50, hemi: 0.42, air: 0x20264a, top: 0x141a34, exposure: 1.12, sat: 1.1, bloom: 0.7 }, { ...light.room[1], pool: 0.2 }];      // one lamp over the work, the rest of the room dark
 // the quiet street of the café toward evening: the sun low ahead of us on the left, the shade of the houses lies right across the road, and where a gap is it comes through
 const LATE = [{ ...light.terrace[0], sun: { ...light.terrace[0].sun, colour: 0xffd6a0, k: 8.4, y: 18 }, hemi: 1.5, sky: 0xc2c2e0, con: 1.16, sat: 1.12, exposure: 0.98 }, { ...light.terrace[1], shade: [0.98, 0.93, 1.0] }];
+// the last evening goes on from place to place: the sun is down and the first star out over her lane; blue hour in his city, every lamp on
+const FIRSTSTAR = [{ ...DAYHOURS[3][1], sun: { ...DUSKL.sun, colour: 0xd890a0, k: 1.8 }, hemi: 0.86 }, light.magic[1]];
+const BLUE = [{ ...light.evening[0], sun: { ...light.evening[0].sun, colour: 0x98a0e0, k: 1.4 }, sky: 0x7c8cd0, air: 0x5c6494, top: 0x24347c, bloom: 0.72, film: { ...light.evening[0].film, zen: 0x122458, mid: 0x3c4c8c, hor: 0xc08094, lit: 0x84749c, sh: 0x2c3868, sunE: -0.05, star: 0.5 } }, light.evening[1]];
 const HILL = 16;                                                            // every time the same town (seed)
 
 export const PLACES = [
@@ -120,7 +123,14 @@ export const PLACES = [
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF, T.DUSKI + 3, { kind: 'asphalt', half: 0.7 }); }, { early: 1, back: 78 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...light.twilight]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 1 }),
-  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.SKY + 2, { time: 'dusk' }), { early: 1 }),
+  place('duskt', T.DUSKT, [[T.DUSKT, ...light.magic]], (W) => shibuya(W, T.DUSKT, T.HALLWAY + 2, { time: 'dusk', cross: 0.6 }), { early: 1 }),
+  place('hallway', T.HALLWAY, [[T.HALLWAY, ...light.magic]], (W) => town(W, T.HALLWAY, T.TRACKS + 2, { time: 'dusk', seed: HILL, where: 72 }), { early: 1 }),
+  place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1 }),
+  // (past the steps of her own house: somebody has lit the lamp)
+  place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1 }),
+  place('nightt', T.NIGHTT, [[T.NIGHTT, ...BLUE]], (W) => shibuya(W, T.NIGHTT, T.NIGHTI + 2, { time: 'night', cross: 0.6 }), { early: 1 }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1 }),
+  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1 }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];
