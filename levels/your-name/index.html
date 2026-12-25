@@ -10,12 +10,14 @@
 <style>
 @font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 html, body { margin: 0; height: 100%; background: #0b1024; color: #fff; overflow: hidden; font: 300 17px/1.5 Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.on { opacity: 1; visibility: visible; transition: none; }
+iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.slow { transition-duration: 1.8s, 0s; transition-delay: 0s, 1.8s; } #door.on { opacity: 1; visibility: visible; transition: none; }
 #wait { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 56px); width: min(220px, 50vw); height: 2px; margin-left: calc(min(220px, 50vw) / -2); border-radius: 1px; background: rgba(255,255,255,.28); overflow: hidden; opacity: 0; transition: opacity .6s; } #wait.on { opacity: 1; transition-delay: 2.4s; } #wait i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform .4s ease-out; }
 #act { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); display: grid; justify-items: center; gap: 6px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 1.4s, visibility 0s 1.4s; text-shadow: 0 0 22px rgba(10,16,40,.75), 0 1px 3px rgba(10,16,40,.5); pointer-events: none; } #act.on { opacity: 1; visibility: visible; transition: opacity 1.4s .5s; } #act h2 { margin: 0 -.3em 0 0; font-weight: 200; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.2; letter-spacing: .3em; } #act p { margin: 0; letter-spacing: .12em; opacity: 0; transition: opacity .8s; } #act.go p { opacity: .92; animation: breathe 2.8s ease-in-out .8s infinite; } @keyframes breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { #act.go p { animation: none; } }
 nav { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); display: flex; opacity: 0; visibility: hidden; transition: opacity .5s; text-shadow: 0 1px 12px rgba(14,22,46,.9); } nav.on { opacity: 1; visibility: visible; }
 nav button { min-width: 48px; min-height: 48px; padding: 0; border: 0; background: none; font: inherit; color: inherit; opacity: .8; cursor: pointer; } nav button[aria-current] { opacity: 1; font-weight: 500; } nav button[aria-current] span { border-bottom: 1.5px solid #ff5a45; padding-bottom: 4px; } nav button:disabled { opacity: .36; cursor: default; } nav button:focus-visible { outline: 1px solid #fff; border-radius: 8px; }
 #end { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; background: radial-gradient(ellipse, rgba(14,22,46,.6), rgba(14,22,46,.36) 80%); opacity: 0; visibility: hidden; transition: opacity 1.2s; } #end.on { opacity: 1; visibility: visible; } #end h1 { margin: 0; font-weight: 200; font-size: clamp(40px, 6vw, 76px); letter-spacing: .3em; margin-right: -.3em; } #end p { margin: 0; letter-spacing: .1em; } #end button { min-height: 48px; padding: 0 24px; border: 0; background: none; font: inherit; color: inherit; letter-spacing: .12em; cursor: pointer; }
+/* on a pale picture the name and the line are dark */
+body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 0 4px rgba(255,255,255,.6); } body.pale #act h2 { font-weight: 300; } body.pale #wait { background: rgba(20,34,74,.22); } body.pale #wait i { background: #14224a; }
 </style>
 </head>
 <body>
@@ -81,7 +83,9 @@ function nav(on) {
   $('nav').classList.toggle('on', on); if (!on) return; $('nav').replaceChildren(...SAY.names.map((t, i) => { const b = document.createElement('button'), s = document.createElement('span'); s.textContent = i + 1; b.append(s); b.setAttribute('aria-label', t); b.title = t; const to = PARTS.indexOf('ch' + (i + 1)); if (to === now || !song(now) && to === PARTS.findIndex((p, k) => k > now && song(k))) b.setAttribute('aria-current', 'true'); b.onclick = () => { if (to !== now) { $('door').removeAttribute('src'); $('door').classList.add('on'); go(to); } }; return b; }));
 }
 let act = null;      // what a tap in the interval sets going
-const unveil = () => { act = null; $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); };
+// how light a picture is where the name and the line will stand on it (its lower half, the middle): 0..1
+const light = (img) => { try { const k = document.createElement('canvas'); k.width = k.height = 16; const g = k.getContext('2d'); g.drawImage(img, img.naturalWidth * 0.25, img.naturalHeight * 0.55, img.naturalWidth * 0.5, img.naturalHeight * 0.45, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return a / 256 / 255; } catch { return 0; } };
+const unveil = () => { $('door').classList.toggle('slow', !song(now)); act = null; $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); };
 // what a chapter calls (shared/main.js)
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
@@ -96,12 +100,12 @@ window.film = {
   next(canvas, got) {
     const k = song(now); if (k) { if (got.auto || got.part) delete S.got[k]; else S.got[k] = got; store.set(S); } const last = now === LASTP;
     if (last) { const all = Object.values(S.got); $('endSum').textContent = all.length < SAY.names.length ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; return; }
-    blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
+    blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } document.body.classList.toggle('pale', !!picture && light(d) > 0.62); d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
   },
 };
 const goOnNow = (e) => { if (!act || e.repeat || e.type === 'keydown' && !['KeyF', 'Space', 'Enter', 'ArrowUp'].includes(e.code)) return; e.preventDefault(); const f = act; act = null; sound().resume().catch(() => {}); f(); };
 $('door').addEventListener('pointerdown', goOnNow); addEventListener('keydown', goOnNow);
-$('endAgain').onclick = () => { $('door').removeAttribute('src'); $('door').classList.add('on'); go(0); };
+$('endAgain').onclick = () => { document.body.classList.remove('pale'); $('door').removeAttribute('src'); $('door').classList.add('on'); go(0); };
 $('door').classList.add('on'); go(Q.has('part') && PARTS.includes(Q.get('part')) ? PARTS.indexOf(Q.get('part')) : PARTS.indexOf('ch' + Math.min(4, Math.max(1, +Q.get('ch') || S.at))));
 </script>
 </body>
