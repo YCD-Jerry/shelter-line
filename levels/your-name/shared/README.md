@@ -209,7 +209,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
-| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide |
+| `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩 |
+| `crest.js` `crest` | `crest('dusk')` 或 `crest('noon')`，给出 `{ heath, lay, grown, surge }` | **坑沿第 2、3 章是同一个地方，别再各做各的。** 三步：`const R = yield* rim(W, b0, b1, { tree, autumn: true, heath, lay })`（草地的颜色和一块块石板路），`yield* grown(W, b0, b1, R, { cairns: [[拍, 边, 大小], …], rocks: [[拍, 边, 转, seed, { long, high, deep }], …] })`（草、石堆、裂开的大石），`surge(W, R, { … })`（云从对面山沿翻过来往下流）。换个钟点就在 `HOURS` 里加一行颜色，形状不动 |
 | `comet.js` `comet`、`moon`、`drown` | `come, split, hit, gone, head, drift, dir, size` | 彗星照电影重画：头朝左下，尾巴往右上弯。`head` 方位和高低，`dir` 尾巴的方向，`size` 1 占满天空、0.25 是月亮旁边那颗小的；`moon` 是一弯月亮；`drown` 是白光吞掉一切 |
 | `fall.js` `fall` `fallKeys` | `from, pierce, lake, hit, to`（拍） | 碎块落下的三幅画，和全片开头是同一片云海、同一个圆湖（带半岛）：云海上方、两层云之间（头顶的云被带出一个尖）、从天上看湖，它落在湖边的镇上，最后全白。都是立体的，搭在这个地方上空 6000 米，镜头自己过去、自己回来（`camera.js` 的 `TAKES`）。写 `yield* fall(W, {…})`，光写在这个地方的 `keys` 里：`...fallKeys(from, pierce, lake, 结束)`。这一段不能有点 |
 | `touches.js` `eight`、`knot` | `eight(W, [x, y, z], { from, takes, till, size, ends })` | 空中绕成 8 字的红绳，照电影片头；`till` 起慢慢松开。`knot` 是结尾两根线之间的那一根，现在也是 8 字 |
@@ -268,6 +269,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 雨后的石板地（浅色的路、两边的青苔、映着天和树的水洼）：抄 `ch2/level/forecourt.js`。水洼里的树林、石阶和门是算出来的，不重画一遍场景，手机也用得起。
 - **彗星和它的碎片都画在天空里**，云、山、树、房子自然挡得住。不要拿网格或光点挂在镜头前几百米的地方：山比它远，就挡不住。碎片跟着红色那块一起走：`SKY.train.value.set(裂开后过了几拍, 1)`（样子看 `ch3/level/shards.js`，每一块多大、落后多少、多久灭在 `skies.js` 的 `skBits`）；要先用 `falling()` 说清红色那块去哪。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
+- 大积云的底不是一条线：往下挂成一缕一缕，贴着天边的那几朵化进空气里（`clouds.js` 里 `skHeap` 的 `foot`：从哪个仰角起、到哪个仰角变实、往下挂多长）。不要给云加一颗颗亮的小疙瘩，试过，像石头。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
 - 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
