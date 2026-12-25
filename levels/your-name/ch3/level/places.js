@@ -131,7 +131,7 @@ function* goingUp(W, b0, b1, { at = b0, first = 6, every = 1.35, last = 13, lit 
   const F = alongRoad(W, Math.min(at, b0) - 6, b1 + 14, { edge, H, others: [her] });
   for (let k = 0; ; k++) { const r = rng(23 + 7 * k), lead = first + every * (k + 0.7 * (r() - 0.5)); if (lead - 0.37 * (b1 - at) > last) break; if (lead - 0.37 * (b0 - at) < -1) continue;
     let head = null; HOMES[k % HOMES.length].forEach((who, i) => { const back = 0.36 * i + 0.12 * r(), out = 0.9 + (i % 2 ? 1.2 : 0) + 0.4 * r(), size = LIFE * (0.96 + 0.08 * r()), lamp = i === 0 || (i === 1 && !/^kid/.test(who) && r() < 0.4); if (i && !head) return;      // (a child is there with somebody or not at all)
-      const one = F.add(person({ who, pose: lamp ? 'run' : 'jog', seed: 3 + 5 * k + i }), { at, lead: lead - back, side: k % 2 ? 1 : -1, from: b0 - 2.2, to: b1 + 2.2, out, size, beside: head, name: 'they go up' }); if (one && lamp) lantern(W, one, lit === null ? {} : { from: lit + every * k }); head ||= one; }); yield; }
+      const one = F.add(person({ who, pose: lamp ? 'run' : 'jog', seed: 3 + 5 * k + i, lacks: ['ears', 'mask'] }), { at, lead: lead - back, side: k % 2 ? 1 : -1, from: b0 - 2.2, to: b1 + 2.2, out, size, beside: head, name: 'they go up' }); if (one && lamp) lantern(W, one, lit === null ? {} : { from: lit + every * k }); head ||= one; }); yield; }
 }
 
 // they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang

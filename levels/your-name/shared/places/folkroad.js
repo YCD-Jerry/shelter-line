@@ -32,18 +32,25 @@ function strips(b0, b1, edge) {
   });
 }
 
-export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = {}) {
-  const T = strips(b0, b1, edge), all = others.filter(Boolean), cams = W.cams || (W.cams = new Map()), S2 = Math.SQRT1_2, along = (b) => { const p = posAt(b); return (p.x + p.z) * S2; };
-  // (what stood at the place before this one is not looked at: nobody sees him there)
-  const here = along(max(b0, W.cur.from - 4)), near = groundAt(W, T.flatMap(q => q.X.filter((_, i) => !(i % 4) && q.U[i] > here).map(([x, z]) => [x, z, 5]))); for (const q of T) for (let i = 0; i < q.n; i++) for (let j = 0; j < M; j++) { const e = E0 + j * DE; q.room[i * M + j] = near(q.X[i][0] + q.out[i][0] * e, q.X[i][1] + q.out[i][1] * e); }
-  const next = new Map(), soon = (b) => { let l = next.get(b); if (!l) next.set(b, l = TAPS.filter(t => t > b && t < b + 3)); return l; };
+// What somebody hides from the player:  hides(beat, x, z)  how much of the line's last beat and of the next three beats of its way, on a wide screen and on an upright one, corners counting most;
+// matters(ahead)  how much that matters if he is so many beats ahead of the line;  blinds(spot, from, to)  the corner that he hides for longest in the last seconds before its tap: how many seconds
+// of them (spot(beat) -> { x, z }, where he is then)
+export function sight(W) {
+  const cams = W.cams || (W.cams = new Map()), next = new Map(), soon = (b) => { let l = next.get(b); if (!l) next.set(b, l = TAPS.filter(t => t > b && t < b + 3)); return l; };
   const eye = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = cams.get(k); if (!c) cams.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c.p; };
   // does somebody who stands there hide that point of the line's way from the lens?
   const hits = (c, b, x, z, half) => { const s = posAt(b), y = yAt(b) + 0.4, t0 = c[1] > TALL ? (c[1] - TALL) / max(1e-6, c[1] - y) : 0, px = c[0] + (s.x - c[0]) * t0, pz = c[2] + (s.z - c[2]) * t0, dx = s.x - px, dz = s.z - pz, t = max(0, min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz || 1))); return hypot(px + dx * t - x, pz + dz * t - z) < half; };
-  // how much of the line's last beat and of the next three beats of its way he hides, on a wide screen and on an upright one; corners count most
-  const hides = (b, x, z) => { let n = 0; const B = round(b * 2) / 2; for (const tall of [false, true]) { const c = eye(B, tall); for (let a = -1; a <= 3; a += 0.5) if (hits(c, B + a, x, z, HALF)) n++; for (const t of soon(B)) if (hits(c, t, x, z, HALF)) n += 2; } return n; };
-  // the corner that he hides for longest in the last seconds before its tap: how many seconds of them
-  const blinds = (spot, from, to) => { let most = 0; for (const t of TAPS) if (t > from && t < to + 4) for (const tall of [false, true]) { let s = 0; for (let b = max(from, beatAtSec(secAt(t) - SOON)); b < min(t, to); b += 0.125) { const p = spot(b), i = floor(b * 2) / 2, k = (b - i) * 2, u = eye(i, tall), v = eye(i + 0.5, tall); if (hits([0, 1, 2].map(a => u[a] + (v[a] - u[a]) * k), t, p.x, p.z, 0.55)) s += secAt(b + 0.125) - secAt(b); } most = max(most, s); } return most; };
+  return {
+    matters: (ahead) => ahead > -2.5 && ahead < FAR ? min(1, (FAR - ahead) / (FAR - NEAR)) : 0,
+    hides: (b, x, z) => { let n = 0; const B = round(b * 2) / 2; for (const tall of [false, true]) { const c = eye(B, tall); for (let a = -1; a <= 3; a += 0.5) if (hits(c, B + a, x, z, HALF)) n++; for (const t of soon(B)) if (hits(c, t, x, z, HALF)) n += 2; } return n; },
+    blinds: (spot, from, to) => { let most = 0; for (const t of TAPS) if (t > from && t < to + 4) for (const tall of [false, true]) { let s = 0; for (let b = max(from, beatAtSec(secAt(t) - SOON)); b < min(t, to); b += 0.125) { const p = spot(b), i = floor(b * 2) / 2, k = (b - i) * 2, u = eye(i, tall), v = eye(i + 0.5, tall); if (p && hits([0, 1, 2].map(a => u[a] + (v[a] - u[a]) * k), t, p.x, p.z, 0.55)) s += secAt(b + 0.125) - secAt(b); } most = max(most, s); } return most; },
+  };
+}
+
+export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = {}) {
+  const T = strips(b0, b1, edge), all = others.filter(Boolean), { hides, matters, blinds } = sight(W), S2 = Math.SQRT1_2, along = (b) => { const p = posAt(b); return (p.x + p.z) * S2; };
+  // (what stood at the place before this one is not looked at: nobody sees him there)
+  const here = along(max(b0, W.cur.from - 4)), near = groundAt(W, T.flatMap(q => q.X.filter((_, i) => !(i % 4) && q.U[i] > here).map(([x, z]) => [x, z, 5]))); for (const q of T) for (let i = 0; i < q.n; i++) for (let j = 0; j < M; j++) { const e = E0 + j * DE; q.room[i * M + j] = near(q.X[i][0] + q.out[i][0] * e, q.X[i][1] + q.out[i][1] * e); }
 
   // his way along one side: e(i), how far from the stones he is at each half metre, and by when he comes by there
   function plan(q, { at, lead, pace, from, to, out, size }) {
@@ -52,7 +59,7 @@ export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = 
     lay(); let ia = 0, iz = n - 1;
     for (let round = 0; round < 2; round++) {
       ia = 0; while (ia < n - 2 && when[ia + 1] < from) ia++; iz = n - 1; while (iz > ia + 1 && when[iz - 1] > to) iz--; const m = iz - ia + 1; if (m < 6) return null; let cost = new Float32Array(M); const back = [], Q = [];
-      for (let i = ia; i <= iz; i++) { const b = when[i], ahead = (U[i] - along(b)) / (along(b + 1) - along(b)), sees = ahead > -2.5 && ahead < FAR ? 2 * min(1, (FAR - ahead) / (FAR - NEAR)) : 0, about = all.map(o => o.userData.where(b)).filter(p => p && hypot(p.x - x[i], p.z - z[i]) < 6), next = new Float32Array(M), prev = new Int8Array(M); Q.push(about);
+      for (let i = ia; i <= iz; i++) { const b = when[i], ahead = (U[i] - along(b)) / (along(b + 1) - along(b)), sees = 2 * matters(ahead), about = all.map(o => o.userData.where(b)).filter(p => p && hypot(p.x - x[i], p.z - z[i]) < 6), next = new Float32Array(M), prev = new Int8Array(M); Q.push(about);
         for (let j = 0; j < M; j++) { const e = E0 + j * DE, px = X[i][0] + N[i][0] * e, pz = X[i][1] + N[i][1] * e; let c = 0.12 * (e - out) ** 2 + 40 * max(0, 0.3 - e) + 14 * max(0, e - wide[i] + 0.35) + 90 * max(0, 0.42 * size - room[i * M + j]) + 600 * max(0, 0.29 * size - room[i * M + j]); for (const p of about) c += 60 * max(0, 0.9 * size - hypot(p.x - px, p.z - pz)); if (sees && !(i % 2)) c += sees * hides(b, px, pz);
           let v = 1e9, k = j; for (let d = -1; d <= 1; d++) { const o = j + d; if (o < 0 || o >= M) continue; const w = cost[o] + abs(d); if (w < v) { v = w; k = o; } } next[j] = v + c; prev[j] = k; } cost = next; back.push(prev); }
       let j = cost.indexOf(min(...cost)); const R = new Float32Array(m); for (let i = m - 1; i >= 0; i--) { R[i] = E0 + j * DE; j = back[i][j]; }
@@ -64,7 +71,7 @@ export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = 
     const spot = (b) => { const a = (secAt(b) - s0) * pace; let lo = 0, hi = n - 2; while (lo < hi) { const c = (lo + hi + 1) >> 1; if (A[c] <= a) lo = c; else hi = c - 1; } const t = max(0, min(1, (a - A[lo]) / max(1e-6, A[lo + 1] - A[lo]))); return { x: x[lo] + (x[lo + 1] - x[lo]) * t, z: z[lo] + (z[lo + 1] - z[lo]) * t, u: U[lo] + (U[lo + 1] - U[lo]) * t }; };
     // (till the line has left him three beats behind)
     let end = to; for (let b = from; b < to; b += 0.25) if (spot(b).u < along(b) - 3 * (along(b + 1) - along(b))) { end = b; break; }
-    let hidden = 0; for (let b = max(from, end - 14); b < end; b += 0.5) { const p = spot(b), ahead = (p.u - along(b)) / (along(b + 1) - along(b)); if (ahead < FAR) hidden += hides(b, p.x, p.z) * min(1, (FAR - ahead) / (FAR - NEAR)); }
+    let hidden = 0; for (let b = max(from, end - 14); b < end; b += 0.5) { const p = spot(b), ahead = (p.u - along(b)) / (along(b + 1) - along(b)); hidden += hides(b, p.x, p.z) * matters(ahead); }
     let tight = 9, met = 9; for (let b = from; b < end; b += 0.1) { const p = spot(b); tight = min(tight, near(p.x, p.z)); for (const o of all) { const w = o.userData.where(b); if (w) met = min(met, hypot(w.x - p.x, w.z - p.z)); } }
     return { spot, from, to: end, tight, hidden, good: tight > 0.27 * size && met > 0.72 * size && blinds(spot, from, end) < BLIND };
   }

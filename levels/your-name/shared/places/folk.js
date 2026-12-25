@@ -26,7 +26,7 @@
 //   umbrellas  0..1: how many of them have one up, in rain or snow (folkrain.js): black, navy, grey, many of clear plastic, now and then one with a colour; with `wear: 'winter'` a little snow lies on it.
 //           Couples share one, friends who talk have one each and go further apart; who carries somebody, has a child by the hand, runs or sits has none. A single one: `umbrella: false`, or one of HUES
 //   tired   0..1: how many of the grown-ups have a child on their back (without it as many as is usual there: at a festival one in twelve)
-//   own     { who, pose, hair, a, b, print, trim, tone, ph, with, how, side }: a single one told exactly; what isn't told is chosen
+//   own     { who, pose, hair, a, b, print, trim, tone, ph, with, how, side, kits, lacks }: a single one told exactly; what isn't told is chosen. kits: ['scarf', 'glasses']: these things and no others (KIT in folkbody.js); lacks: ['ears']: whatever he gets, but not these
 //   up      { at: [176, 178], way: 0.97 }: between these two beats of the song they stop, one after the other, turn toward `way` (radians from +x to +z) and look
 //           up at the sky; who has a telephone holds it up, a child or two point; from then on they stay like that (folkup.js). Without `at` they have
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
@@ -145,7 +145,7 @@ const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strap
 // p gets all he needs. In turn, not by chance: two in the same colours never stand side by side
 function dress(p, r, seen = {}) {
   const S = SCHEMES[p.who], k = seen[p.who] = (seen[p.who] ?? floor(r() * 8)) + 1, s = S[k % S.length], size = WEAR[p.who].size, old = /^old/.test(p.who), F = figure(p.who), o = p.own || {}, given = o.a !== undefined;
-  p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
+  p.move ??= moveOf(p, r, seen); p.kits = kitsOf(p, r, F.kits); if (o.kits) p.kits = o.kits.map(k => KIT[k]).filter(k => F.kits.has(k)).sort((a, b) => a - b); if (o.lacks) p.kits = p.kits.filter(k => !o.lacks.some(n => KIT[n] === k)); p.a = o.a ?? s[0]; p.b = o.b || (given && UNIFORM.test(p.who) ? o.a : s[1]); p.print = o.print ?? s[2] ?? 0; p.trim = o.trim ?? (o.hair === 'cord' ? 0xd23a26 : given ? 0 : s[3] ?? 0);
   if (given && UNIFORM.test(p.who)) { if (/^summer/.test(p.who)) p.a = s[0]; if (o.b && o.trim === undefined) { p.trim = o.b; p.b = o.a; } }                   // (of a uniform one tells the cloth and the ribbon)
   const f = seen['face' + size] = (seen['face' + size] ?? floor(r() * 5)) + 1; p.face = old ? 10 : FACES[size][f % FACES[size].length]; p.skin = [0, 1, 0, 1, 1, 0, 2, 1, 0, 1, 2, 3][floor(r() * 12)]; if (size === 'K') p.skin = min(p.skin, 1);
   p.tone = o.tone ?? pick(r, old ? GREY : /^(casual|summer[FM]|blouse)/.test(p.who) && r() < 0.3 ? DYED : HAIRS); p.leather = /^gym/.test(p.who) ? pick(r, [3]) : /^(office|shirt)M|coatM|[sS]chool|teacher/.test(p.who) ? pick(r, [1, 1, 0, 4]) : pick(r, [0, 2, 3, 5, 1, 6, 7, 4]); p.ph = o.ph ?? r(); p.wide = o.wide ? 1 : 0.97 + 0.06 * r(); p.gaze ??= GAZE[p.move] || 0; p.look ??= LOOKS[p.move] ?? (p.by ? 0.14 : p.go ? 0.32 : 0.75); p.tall = TALL[size] * p.s; p.size = size; return p;
