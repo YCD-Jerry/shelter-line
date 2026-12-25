@@ -44,7 +44,7 @@ export const VIEWS = [
   { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.731, line: 0.867, tallSky: 0.696, tallLine: 0.779, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 2 },
   { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.781, line: 0.924, tallSky: 0.737, tallLine: 0.824, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 14 },
   { b: 52.5, turn: 14, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 2, fov: 14, ease: 5.5 },
-  { b: 59, ...shot('side', { sky: 0.38, line: 0.76, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
+  { b: 59, ...shot('side', { sky: 0.45, line: 0.80, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
   { b: 89, ...PAIR, ease: 4 }, { b: 106, ...PAIR },

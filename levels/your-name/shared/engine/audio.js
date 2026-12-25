@@ -1,5 +1,6 @@
 // The music and the beat clock. One rule holds the game together: the picture is drawn from the time the player HEARS,
 // never by adding up frames. beatAt(now) is the only clock there is.
+import { Ambient } from './ambient.js';
 import { CHART } from './chart.js';
 import { SPB, secAt, beatAtSec } from './path.js';
 import { load, save, loadFile } from './store.js';
@@ -23,7 +24,7 @@ export class Music {
     if (this.mute) return;
     const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return;       // (the song this player chose last time)
     try { const f = CHART.audio.file, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
-      this.buffer = f ? await C.decodeAudioData(await (await fetch(f)).arrayBuffer()) : await (await import('level/music.js')).render(OFFSET); } catch (e) { console.warn('no music, the clock runs without it', e); }
+      if (f) this.buffer = await C.decodeAudioData(await (await fetch(f)).arrayBuffer()); else { const m = await import('level/music.js'); if (m.ambient) this.place = new Ambient(m.ambient); this.buffer = await m.render(OFFSET); } } catch (e) { console.warn('no music, the clock runs without it', e); }
   }
   // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
   async use(bytes) {
@@ -93,6 +94,8 @@ export class Music {
     if (want === null) { if (!this.bedSrc) return; const { bedSrc: s, bedGain: g } = this, t = c.currentTime; this.bedSrc = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.004); s.stop(t + 0.01); return; }
     if (this.bedSrc || want >= this.bedBuf.duration) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; s.buffer = this.bedBuf; s.connect(g).connect(c.destination); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.vol, t + (want < 1 ? 2.5 : 0.5)); s.start(t, want); this.bedSrc = s; this.bedGain = g;
   }
+  // the sounds of the place (level/music.js `ambient`): the picture is at beat b; null: silence
+  ambient(b) { if (this.place && !this.mute) this.place.at(this.ctx, this.vol, b); }
   // one short click (measuring the sound's delay)
   click(at) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = 1200; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(this.vol * 0.6, at + 0.002); g.gain.exponentialRampToValueAtTime(0.001, at + 0.07); o.connect(g).connect(c.destination); o.start(at); o.stop(at + 0.1); }
 }
