@@ -27,7 +27,7 @@ export const VIEWS = [
   { b: 122, ease: 7, sky: 0.50, turn: -9, far: 0.92, line: 0.84, fov: 4, tall: -15, tallSky: 0.44, tallFar: 0.95, tallLine: 0.8 },      // low behind the motorbike, the lights of the town over the rail
   { b: 137, ease: 9, ...shot('wide', { turn: -10, sky: 0.54, far: 1.45, line: 0.8, fov: 4 }) },                        // the lake opens
   { b: 151, ease: 8, sky: -0.16, turn: -4, far: 1.7, line: 0.72, tallSky: -0.2, tallLine: 0.74, tallFar: 1.45 },                         // the festival from above, and it goes out
-  { b: 167, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them: nobody moves
+  { b: 162, ease: 7, ...shot('low', { turn: -8, sky: 0.42, far: 0.9 }) },                          // down among them while the lamps still burn; then they go out
   { b: 177, ease: 6, sky: 0.6, turn: -2, far: 1.15, fov: 10, line: 0.86, tallSky: 0.55, tallFar: 0.92, tallLine: 0.8 },           // the head put back: it comes apart
   { b: 195, ease: 8, sky: 0.5, turn: -12, far: 0.9, line: 0.84, fov: 6, tall: -8, tallSky: 0.44, tallFar: 0.9, tallLine: 0.8 },           // the chorus: through all those who stand and look up
   { b: 209, ease: 9, sky: 0.46, turn: 78, far: 1.05, line: 0.76, fov: 8, tall: 52, tallSky: 0.42, tallFar: 1.2, tallLine: 0.74 },          // right beside her: the posts of the rail fly past, behind them the whole lake
