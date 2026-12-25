@@ -95,7 +95,7 @@ function cairnOf(k, r) { const out = []; let h = 0, ox = 0, oz = 0; for (let j =
 // The grass. A tuft is one upright picture whose lower edge is level: on a slope that edge would hang in the air on the side where the ground goes down, so here it lies
 // along the slope (what the tuft's own matrix says of it)
 const rooted = (m) => { if (m.userData.rooted) return; m.userData.rooted = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey; m.customProgramCacheKey = function () { return key.call(this) + ' rooted'; };
-  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = s.vertexShader.replace('vec3 mpS = vec3(mpF.z, 0.0, -mpF.x)', 'vec2 crS = vec2(mpF.z, -mpF.x); vec3 mpS = vec3(crS.x, mpM[0].y * dot(mpM[0].xz, crS) + mpM[2].y * dot(mpM[2].xz, crS), crS.y)'); }; };
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = s.vertexShader.replace('vec3 mpS = vec3(mpF.z, 0.0, -mpF.x)', 'vec2 crS = vec2(mpF.z, -mpF.x); vec3 mpS = vec3(crS.x, clamp(mpM[0].y * dot(mpM[0].xz, crS) + mpM[2].y * dot(mpM[2].xz, crS), -0.85, 0.85), crS.y)'); }; };
 // Every twenty beats or so something else stands between the path and the sky: first the grass alone, then cairns, then the split rocks, then the clouds that come over the edge.
 // [beat, side: -1 left, 1 right, how large]          [beat, side, turned, which one, its measures]
 const CAIRNS = [[13, -1, 1.25], [19.2, -1, 1.8], [20.6, -1, 0.95], [24.3, 1, 1.3], [27.6, -1, 1.55], [79.5, -1, 1.7]], ROCKS = [[34, -1, 0.9, 4, { long: 4.0, high: 1.9, deep: 3.0 }], [46.5, -1, 0.7, 2, { long: 6.4, high: 3.2, deep: 4.4 }], [50, -1, 2.4, 3, { long: 3.4, high: 1.5, deep: 2.7 }], [59.5, -1, 0.5, 1, { long: 5.0, high: 2.3, deep: 3.6 }]];
@@ -111,7 +111,7 @@ export function* grown(W, b0, b1, R) {
   // low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
   const red = (x, z, c) => { heath(x, z, c); c.g *= 0.84; return c; };
   for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: red, h: (x, z) => H(x, z) - 0.07, bright: 1.12, silk: [1, 0.78, 0.56], flowers: null, name: 'grass on the crest',
-    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; return g < 3.6 || y < -2.6 || n < 0.36 ? 1 : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material); yield;
+    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? 1 : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material); yield;
 }
 
 // ---------------------------------------------------------------- the clouds that come over the edge
