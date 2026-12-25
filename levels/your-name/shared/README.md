@@ -80,7 +80,11 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
   - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
 - 手机的贴图（`engine/smaller.js`）：大于 512×512 的贴图在手机上自动减半，一章省 50 到 170 MB。场景代码不用管；要贴着镜头读的字，给那张贴图写 `texture.userData.whole = true`。自检：网址加 `?whole` 就不减。
-- 加载慢：`tools/load.cjs --url …` 列出从打开到标题页，时间花在哪个文件、哪个函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
+- 加载慢：`tools/load.cjs --url …/ch2/` 列出从打开到标题页每一步的秒数；`--url …/your-name/ --from mid1` 量换幕（从 mid1 换到下一段）；`--net 50` 按 50 Mbps 的网速算，`--top 12` 再列出最花时间的脚本和函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
+- 换幕少等：演这一段的时候，`index.html` 悄悄把下一段的文件先取好（一次两个，最低优先级，快演完就不再开始新的）。要取哪些写在 `files.json` 里，由 `node levels/your-name/tools/files.cjs` 生成。**每次更新页面前重新生成，和页面一起发**（`check.cjs` 查全部十段时会顺手生成）；平时改场景不用管它，也不用提交，免得互相冲突。漏了的文件到时候照旧现取，不会出错。自检：在页面里看 `film.ahead()`。
+- 画贴图时不要先写 `g.filter = 'blur(…)'` 再一笔一笔画：每一笔都会把整幅模糊一遍，350 笔就停六秒。用 `soften(g, 2, (g) => { … })`（`models/core.js`）画完只模糊一次；不写第三个参数，就是把画布上已经有的一起模糊。
+- 搭场景的生成器照常在段落之间写 `yield`；让出去用 `engine/steps.js` 的 `rest()` / `walk()`，不要用 `setTimeout(…, 0)`：浏览器每次至少拖 4 毫秒，几百次就是好几秒。
+- 大贴图切成几条、演的时候一点点送（`engine/stream.js`），开始前只送头 14 拍用得到的。场景代码不用管，只有一条：演的时候不要换上新的贴图。
 - 复制材质（`material.clone()`）会连它自己的着色器一起带走；要另外加东西，复制以后再写 `onBeforeCompile` 和 `customProgramCacheKey`。
 
 ## 地方（`places/`，做好的）

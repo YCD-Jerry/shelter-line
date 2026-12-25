@@ -4,6 +4,7 @@
 // builds it again. So compileAll asks for every program the way it will be used, all at once (the driver builds them
 // side by side), and warmUp draws one thing of each kind once.
 import * as THREE from 'three';
+import { rest } from './steps.js';
 
 // everything the picture is made of, one of each kind: the same shape in the same material needs doing only once
 function kinds(scene, culler) {
@@ -80,7 +81,7 @@ export function warmUp(renderer, scene, culler = null, per = 260, onStep = null)
         for (const o of lights) o.layers.disable(L);
       } catch (e) { if (root) root.children = kids; console.warn('warm-up step failed', e); }
       i += per; if (onStep) onStep(Math.min(1, i / Math.max(1, all.length)));
-      if (i < all.length) requestAnimationFrame(step); else { rt.dispose(); done(); }
+      if (i < all.length) rest().then(step); else { rt.dispose(); done(); }
     };
     step();
   });

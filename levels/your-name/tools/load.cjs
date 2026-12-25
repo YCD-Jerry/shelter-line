@@ -6,7 +6,8 @@
 //   --again      opened a second time, with what the first left in the browser
 //   --top 12     every script's own share too, and the functions that take most (this makes it slower itself)
 // Stages: files (nothing can be built before the scripts and the pictures they ask for are here), build, pack, programs, warm
-// (each program drawn once), send (what the first beats show goes to the card), song (waiting for it to be decoded).
+// (each program drawn once), send (what the first beats show goes to the card), song (waiting for it to be decoded). (Without a card
+// the first picture after that takes long too, half a minute here; it is not counted.)
 // Seconds of this machine, one processor and no graphics card; compare them only with each other. Run nothing else beside it.
 const { flags, launch, withFlags } = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const STAGES = ['files', 'build', 'pack', 'programs', 'warm', 'send', 'song'], shown = () => window.__review && ['title', 'play', 'starting'].includes(window.__review.state());
@@ -22,13 +23,15 @@ const STAGES = ['files', 'build', 'pack', 'programs', 'warm', 'send', 'song'], s
     if (f.from) {
       const u = new URL(f.url); u.searchParams.set('part', f.from); if (!f.sound) u.searchParams.set('mute', ''); await page.goto(u.href); const at = () => page.frames().find(q => q !== page.mainFrame());
       await page.waitForFunction(() => { const w = document.getElementById('chapter').contentWindow; return w.__review && ['title', 'play'].includes(w.__review.state()); }, null, { timeout: 600000, polling: 100 });
-      // the part runs, and what it can fetch of the next one meanwhile is fetched
-      const t = Date.now(); await page.waitForFunction(() => !window.film.ahead || window.film.ahead().done, null, { timeout: f.wait * 1000, polling: 200 }).catch(() => {}); ready = `; ${files} files fetched ahead by then (${((Date.now() - t) / 1000).toFixed(1)} s after its title)`;
-      await profile(true); files = bytes = 0; last = 0; t0 = Date.now(); const was = at().url();
-      await page.evaluate(() => { const w = document.getElementById('chapter').contentWindow; w.film = undefined; window.film.next(w.document.querySelector('canvas'), { part: true }); });
+      // The part runs to its end (a quiet one does by itself; a song is broken off once the next part's files are here). Its pictures are not
+      // drawn: on a machine with a graphics card this thread is free while it plays, here every picture would hold up the fetching
+      const alone = await page.evaluate(() => { const w = document.getElementById('chapter').contentWindow, own = window.film.next; w.__review.renderer.render = () => {}; window.film.next = (...a) => { window.__left = Date.now(); return own(...a); }; return w.__review.state() === 'play'; }), t = Date.now(), had = files, was = at().url();
+      await page.waitForFunction((alone) => window.__left || !alone && (!window.film.ahead || window.film.ahead().done), alone, { timeout: f.wait * 1000, polling: 200 }).catch(() => {}); const st = await page.evaluate(() => window.film.ahead ? { ...window.film.ahead() } : null);
+      ready = `; ${files - had} files (${st ? (st.bytes / 1e6).toFixed(1) : 0} MB) fetched ahead in the ${((Date.now() - t) / 1000).toFixed(0)} s before${st && !st.done ? ', not all' : ''}`; await profile(true); files = bytes = 0; last = 0;
+      t0 = await page.evaluate(() => { if (!window.__left) { const w = document.getElementById('chapter').contentWindow; w.film = undefined; window.film.next(w.document.querySelector('canvas'), { part: true }); } return window.__left; });
       await page.waitForFunction((was) => { const w = document.getElementById('chapter').contentWindow; try { return w.location.href !== was && w.__review && ['title', 'play', 'starting'].includes(w.__review.state()); } catch { return false; } }, was, { timeout: 600000, polling: 50 }); frame = at(); name = `from ${f.from} to ${new URL(frame.url()).pathname.split('/').slice(-2)[0]}: `;
     } else { await profile(true); t0 = Date.now(); await page.goto(f.sound ? f.url : withFlags(f.url, { mute: true })); await page.waitForFunction(shown, null, { timeout: 600000, polling: 50 }); name = new URL(f.url).pathname.split('/').slice(-2)[0] + ': '; }
-    const all = (Date.now() - t0) / 1000, P = await profile(false), M = await frame.evaluate(() => performance.getEntriesByType('mark').filter(m => m.name.startsWith('load ')).map(m => [m.name.slice(5), (performance.timeOrigin + m.startTime)])); await page.close(); if (!loud) return;
+    const P = await profile(false), M = await frame.evaluate(() => performance.getEntriesByType('mark').filter(m => m.name.startsWith('load ')).map(m => [m.name.slice(5), (performance.timeOrigin + m.startTime)])); await page.close(); if (!loud) return; const all = ((M.find(m => m[0] === 'ready') || [])[1] - t0) / 1000;
     const S = STAGES.map((n, i) => { const a = n === 'files' ? t0 : (M.find(m => m[0] === n) || [])[1], z = (M.find(m => m[0] === (STAGES[i + 1] || 'ready')) || [])[1]; return `${n} ${a && z ? ((z - a) / 1000).toFixed(1) : '?'}`; });
     console.log(`${name}${all.toFixed(1)} s${f.net ? ` at ${f.net} Mbit/s` : ''}${f.again ? ', the second time' : ''}${ready}\n  ${S.join(', ')}\n  over the net: ${files} files, ${(bytes / 1e6).toFixed(1)} MB${last ? `, the last after ${((last - t0) / 1000).toFixed(1)} s` : ''}`);
     if (!P) return;
