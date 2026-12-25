@@ -9,7 +9,7 @@ import { hall } from 'places/hall.js';
 import { PAVING } from 'places/city.js';
 import { makeTree } from 'models/plants.js';
 import { Kit, craft, box, rbox, PAINT, METAL, held, tween, ease } from 'models/core.js';
-import { tarmac, inFront } from './vista.js';
+import { tarmac, inFront, thicket } from './vista.js';
 import { dryWall } from 'places/drystone.js';
 
 // its windows with light in them, from its own engine
@@ -21,6 +21,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
   const LAKE = -24, prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 14 ? 0 : 1.6 * smooth((u - 14) / 0.6) + 0.34 * Math.max(0, Math.min(u, 74) - 18) * (0.7 + 0.6 * n); } return r < 14 ? 0 : -1.2 * smooth((r - 14) / 0.8) - 0.3 * Math.min(r - 14, 46) * (0.8 + 0.4 * n) - 14 * smooth((r - 58) / 24) + 46 * smooth((r - 175) / 60) * (0.35 + m); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, at: at && { ...at, vale: { open: (x, z) => rightOf(x, z) > 0 && rightOf(x, z) < 88 * Math.hypot(E[1].x - E[0].x, E[1].z - E[0].z) } }, seed, far: 190, step: 2, lawn: [13, 24], tone: (r, b, c) => { if (b > stop + 2 && Math.abs(r) < 15.4) c.lerp(STONE, 0.8 * smooth((b - stop - 2) / 2)); },
     wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
+  C.seen.push(...thicket(W, H, [1140, 1226, 1246, 1306], 6, 8, (x, z) => H(x, z) > 2.5 && L.off(x, z) > 40));      // (the slope over the lower town, bare since the woods leave the view of the hall open)
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.18, tint: 0x6c6764 }); yield;
   // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the golden
   // trees behind them lean over it. Only before the door is there room again. (No tree stands before the one lit house)
