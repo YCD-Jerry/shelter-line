@@ -86,6 +86,10 @@ const DRINK = (to, f, n, low = 0.034) => [{ path: (t, b, S) => { const k = SIP(t
 const TRAY = { to: [0.34, 0.02, 0.44], flat: 1, el: [0.35, -1, -0.10], f: [0.72, 0.06, -0.69], n: [0.02, 1, 0.08], grip: [4, 8, 2] };
 // one hand in the other behind the back, clear of a jacket and of a sash's knot (e: 1 the left one, which lies against the back, -1 the right one in it)
 const CLASP = (e, grip) => ({ path: (t, f, S) => { const k = 0.6 + 0.4 * S.hip / 0.94; return add(f.P[0], rot(f.G[0], [0.006 * e, (e > 0 ? -0.030 : -0.018) * k, -(e > 0 ? 0.180 : 0.207) * k])); }, tip: [0.50, -0.020, 0], flat: 1, el: [0.80, -0.25, -0.95], f: [-0.88, -0.44, -0.06], n: [0, 0.10, -1], grip });
+// one hand laid over the other before the body, low: how somebody stands who waits (e: 1 the left one, which lies over the right one's back)
+const BEFORE = (e, grip) => ({ path: (t, f, S) => { const k = 0.6 + 0.4 * S.hip / 0.94; return add(f.P[0], rot(f.G[0], [(e > 0 ? 0.008 : 0.004) * k, (e > 0 ? -0.058 : -0.068) * k, (e > 0 ? 0.186 : 0.158) * k])); }, tip: [0.50, -0.014, 0], flat: 1, el: [0.75, -0.80, -0.30], f: [-0.80, -0.58, e > 0 ? 0.10 : 0.06], n: [0.06, 0.10, -1], grip });
+// a hand on the hip, its fingers ahead
+const ONHIP = (e) => ({ path: (t, f, S) => { const k = S.hip / 0.94; return add(f.P[0], rot(f.G[0], [0.174 * e * k, 0.070 * k, 0.022 * k])); }, tip: [0.42, -0.012, 0], flat: 1, el: [1, -0.30, -0.55], f: [-0.22, -0.42, 0.88], n: [-0.96, 0.10, -0.24], grip: [16, 20, 4] });
 // a hand in the pocket of his trousers, or of the jacket over them: the hand is in there and goes with the leg, the wrist is at the opening
 const INTO = (e) => ({ path: (t, f, S) => { const a = e > 0 ? J.L : J.R, k = S.hip / 0.94; return add(f.P[a.thigh], rot(mixq(f.G[0], f.G[a.thigh], 0.5), [0.024 * e * k, -0.036 * k, 0.004 * k])); }, tip: [0.40, 0, 0], flat: 1, el: [0.80, -0.30, -0.95], f: [-0.26, -0.95, -0.14], n: [-0.80, 0.30, -0.50], grip: [70, 80, 34] });
 const M_ = {}; export const NOTES = M_;
@@ -98,7 +102,7 @@ export const MOVES = {
   call:     { of: [['phone', 0.8], ['rush', 0.2]], pitch: [3, 2, 12, 5], phoneR: 1, R: EAR },
   texting:  { of: [['walk', 0.8], ['rush', 0.2]], pitch: [2, 4, 18, 27], step: 0.92, R: LOOK },
   shoulder: { of: [['walk', 0.70], ['rush', 0.30]], pitch: [4, 3, 12, 3], L: { to: [-0.12, -0.20, 0.36], el: [0.50, -1, -0.10], f: [-0.60, 0.78, 0.0], n: [-0.10, -0.10, -1], grip: HOLD } },        // one hand on the strap of a bag
-  front:    { of: [['monk', 0.75], ['walk', 0.25]], pitch: [1, 1, 11, 6], grip: HOLD },
+  front:    { of: [['monk', 0.75], ['walk', 0.25]], pitch: [1, 1, 11, 6], L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) },
   behind:   { of: [['behind', 0.75], ['old', 0.25]], pitch: [9, 14, 24, 6], step: 0.8, L: CLASP(1, [42, 52, 14]), R: CLASP(-1, [24, 34, 10]) },
   old:      { of: [['old', 0.45], ['walk', 0.55]], pitch: [12, 18, 28, 8], step: 0.9, track: 1.1 },
   yukata:   { of: [['walk', 0.8], ['monk', 0.2]], pitch: [1, 1, 11, 5], step: 0.62, track: 0.55, toe: -4 },
@@ -111,13 +115,13 @@ export const MOVES = {
   lantern:  { of: [['run', 0.45], ['sprint', 0.55]], pitch: [8, 8, 16, 1], air: 1, L: { at: [0.30, 0.925, 0.135], el: [0.55, -1, -0.45], f: [0.05, -0.05, 1], n: [-1, -0.15, 0.05], grip: HOLD }, grip: HOLD },
   stand:    { of: [['stand', 1]], pitch: [0, 1, 11, 4] },
   easy:     { of: [['stand', 0.6], ['pocketsStill', 0.4]], pitch: [0, 1, 12, 5], lean: 1, L: { swing: 0.5 }, R: { swing: 0.5 } },        // his weight on one leg
-  hands:    { of: [['monkStill', 1]], pitch: [0, 1, 10, 7], grip: HOLD },                          // hers before her, on the handle of a bag
+  hands:    { of: [['monkStill', 1]], pitch: [0, 1, 10, 7], L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) },
   inPockets: { of: [['pocketsStill', 1]], pitch: [-1, 3, 14, 6], lean: -1, L: INTO(1), R: INTO(-1) },
   folded:   { of: [['folded', 1]], pitch: [-2, 3, 12, 5], lean: 1, grip: EASY },
-  akimbo:   { of: [['akimbo', 1]], pitch: [-2, 0, 10, -4], grip: EASY },
+  akimbo:   { of: [['akimbo', 1]], pitch: [-2, 0, 10, -4], L: ONHIP(1), R: ONHIP(-1) },
   back:     { of: [['behindStill', 1]], pitch: [-1, 1, 10, 2], L: CLASP(1, [42, 52, 14]), R: CLASP(-1, [24, 34, 10]) },
   bag:      { of: [['stand', 1]], pitch: [0, 1, 12, 5], lean: 1, R: CARRY, grip: { L: EASY, R: HOLD } },          // he stands with a bag in his hand
-  bent:     { of: [['oldStill', 0.45], ['behindStill', 0.55]], pitch: [10, 18, 26, 6], grip: HOLD },
+  bent:     { of: [['oldStill', 0.45], ['behindStill', 0.55]], pitch: [10, 18, 26, 6], L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) },
   phone:    { of: [['stand', 1]], pitch: [0, 5, 20, 31], lean: 1, R: LOOK, phoneR: 1 },
   phone2:   { of: [['pocketsStill', 0.5], ['stand', 0.5]], pitch: [0, 6, 21, 33], lean: -1, L: INTO(1), R: { ...LOOK, to: [-0.16, -0.46, 0.52] } },
   calling:  { of: [['phoneStill', 1]], pitch: [0, 2, 12, 5], lean: 1, R: EAR },
@@ -126,10 +130,11 @@ export const MOVES = {
   photoUp:  { of: [['stand', 1]], pitch: [-2, -3, 1, -16], lean: 1, R: { to: [-0.06, 0.52, 0.76], el: [0.75, -1, 0.05], f: [-0.90, 0.42, 0.06], n: [0.04, -0.12, -1], grip: CELL } },
   sky:      { of: [['lookUp', 0.5], ['stand', 0.5]], pitch: [-2, -4, -4, -30] },
   skyHand:  { of: [['lookUp', 0.5], ['monkStill', 0.5]], pitch: [-2, -4, -3, -26], turn: [0, 12], L: { to: [-0.34, -0.12, 0.42], el: [0.55, -1, 0.0], f: [-0.70, 0.62, -0.30], n: [0.1, -0.2, -1], grip: EASY } },
-  point:    { of: [['stand', 1]], pitch: [-3, -3, 0, -22], turn: [-8, -14], R: { to: [0.16, 0.42, 0.84], el: [0.8, -0.7, 0.1], f: [0.04, 0.58, 0.80], n: [-0.55, -0.70, 0.35], grip: [30, 40, 20] } },
+  point:    { of: [['stand', 1]], pitch: [-3, -3, 0, -22], turn: [-8, -14], R: { to: [0.16, 0.42, 0.84], el: [0.8, -0.7, 0.1], f: [0.02, 0.50, 0.86], n: [-0.72, -0.62, 0.36], grip: [5, 12, 24] } },
   talk:     { of: [['stand', 0.7], ['easy', 0.3]].filter(([k]) => k !== 'easy'), pitch: [1, 2, 13, 2], lean: 1, R: TALK, beats: 2, nod: 5 },
-  listen:   { of: [['monkStill', 0.6], ['stand', 0.4]], pitch: [1, 2, 13, 6], lean: -1, nod: 7, tilt: 5, grip: HOLD },
-  laugh:    { of: [['stand', 1]], pitch: [4, 6, 10, -2], nod: 9, L: { to: [-0.30, 0.02, 0.34], el: [0.45, -1, 0.1], f: [-0.55, 0.78, -0.30], n: [0.1, -0.1, -1], grip: EASY }, tilt: -4 },
+  listen:   { of: [['monkStill', 0.6], ['stand', 0.4]], pitch: [1, 2, 13, 6], lean: -1, nod: 7, tilt: 5, L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) },
+  heed:     { of: [['stand', 1]], pitch: [1, 2, 13, 6], lean: 1, nod: 6, tilt: -4, L: INTO(1) },                    // so listens a man: one hand in his pocket
+  laugh:    { of: [['stand', 1]], pitch: [4, 6, 10, -2], nod: 9, L: { to: [-0.17, 0.06, 0.33], el: [0.45, -1, 0.1], f: [-0.62, 0.77, -0.12], n: [0.1, -0.1, -1], grip: [12, 18, 8] }, tilt: -4 },
   turn:     { of: [['stand', 1]], pitch: [0, 0, 8, 1], turn: [26, 42], lean: -1 },
   wave:     { of: [['waving', 0.3], ['stand', 0.7]], pitch: [0, 0, 8, -3], L: { swing: 0 }, R: [{ to: [0.22, 0.46, 0.46], el: [0.9, -0.5, 0.0], f: [0.30, 0.95, 0.05], n: [0.1, 0.05, 1], grip: FLAT }, { to: [0.06, 0.50, 0.46], el: [0.9, -0.5, 0.0], f: [-0.32, 0.94, 0.05], n: [-0.1, 0.05, 1], grip: FLAT }], beats: 8 },
   // in a train. sit: the feet are where he is put, the seat is SEAT high and its back SEATBACK behind them; the number is how far his hips lean
@@ -162,8 +167,8 @@ export const MOVES = {
   // before a blackboard (its face 0.50 before her feet): she writes from above to below with her right hand, a book open on her left; then she turns round to the class, and goes on with that
   board:    { of: [['stand', 1]], pitch: [-1, -1, 6, -7], turn: [-7, -13], lean: 1, n: 72, R: { path: (t) => column(t, [-0.215, 1.470, 0.385], [0, -0.20, 0], [0.018, 0.016, 0.0], 13, [0, 0.010, -0.035]), flat: 1, el: [0.85, -0.85, -0.10], f: [-0.28, 0.72, 0.62], n: [-0.55, -0.30, 0.78], grip: PEN }, L: { to: [-0.12, -0.44, 0.50], el: [0.55, -1, -0.35], f: [-0.62, 0.10, 0.78], n: [0.02, 0.95, -0.32], grip: OPEN } },
   lecture:  { of: [['stand', 0.7], ['easy', 0.3]].filter(([k]) => k !== 'easy'), pitch: [0, 0, 9, 3], lean: -1, nod: 3, L: { to: [-0.12, -0.44, 0.50], el: [0.55, -1, -0.35], f: [-0.62, 0.10, 0.78], n: [0.02, 0.95, -0.32], grip: OPEN }, R: [{ to: [0.02, -0.58, 0.42], el: [0.70, -1, -0.35], f: [-0.45, 0.20, 0.87], n: [-0.70, -0.10, 0.30], grip: PEN }, { to: [0.14, -0.46, 0.52], el: [0.80, -1, -0.25], f: [-0.10, 0.36, 0.92], n: [-0.75, 0.10, 0.20], grip: PEN }], beats: 2 },
-  // she stands with her hands on the handle of a bag; somebody comes up behind her, and she looks round over her left shoulder
-  glance:   { of: [['monkStill', 1]], pitch: [0, 1, 9, 3], turn: [36, 78], lean: -1, grip: HOLD }, toGlance: { way: ['hands', 'glance'], secs: 0.85, round: 0 },
+  // she stands with one hand in the other; somebody comes up behind her, and she looks round over her left shoulder
+  glance:   { of: [['monkStill', 1]], pitch: [0, 1, 9, 3], turn: [36, 78], lean: -1, L: BEFORE(1, [20, 26, 16]), R: BEFORE(-1, [14, 22, 20]) }, toGlance: { way: ['hands', 'glance'], secs: 0.85, round: 0 },
   toClass:  { way: ['board', 'lecture'], secs: 1.7, round: 180 }, toBoard: { way: ['lecture', 'board'], secs: 1.7, round: 180 },
 };
 export const SEAT = 0.42, SEATBACK = 0.45, DESK = 0.70, COUNTER = 0.90;

@@ -13,6 +13,7 @@
 //     riders  how many ride along in each of them, standing by the doors and under the handles (20)      where   (x, z) => false: nobody there
 //     cut     -1 | 1: this one has no wall, no seats and no handles on its left | right, so that a camera may come in from there
 //     hold    [from, to]: only between these beats must the way keep its distance from the walls; the cars follow it more closely there
+//     outside  what the place outside is told (yard.js); place: another one than the yard: cutting (cutting.js), a bank in April with rape blossom and cherries
 //     seat, stripe      the colours of this one (blue, orange)      seat2, stripe2   of the other (red, yellow)
 //   Gives back { at(s, r), sOf(b), slip(b) }: a point s metres along the track and r to its right; where on it the line is; how far the second train has fallen back
 // Give the place a light of its own: light.morning by day, light.evening after dark.
@@ -250,7 +251,7 @@ export function* trains(W, B0, B1, { time = 'morning', see = null, open = null, 
     const o = crowd(W, F, { seed, y: 0.03, wear: 'office', do: ['stand', 'phone', 'stand', 'phone', 'turn'], cuts: 6, fine: 30, tiny: 90 }); t.parts.push(...o.all); };
   if (riders) { ride(own, 0, 0, 21); yield; if (other) { ride(other, -BY, BY, 35); for (const o of other.parts) o.frustumCulled = false; yield; } }
   // ---- outside
-  const world = yield* yard(W, K, { go, still: rush, far, day, ...outside }), lamps = day ? null : night(W, K, -11, far + 11); yield;
+  const world = yield* (outside.place || yard)(W, K, { go, still: rush, far, day, end: run(1e8), ...outside }), lamps = day ? null : night(W, K, -11, far + 11); yield;
   // ---- the door at the far end, and the platform that comes up to it
   const arrive = [];
   if (open !== null) {
