@@ -19,7 +19,7 @@ const near = (a) => a - 2 * PI * round(a / (2 * PI)), ease = (x) => { const t = 
 const own = (p, k) => { const x = sin(p.ph * 971.3 + p.n * 12.9898 + k * 37.719) * 43758.5453; return x - floor(x); };        // (a number of his own, 0..1)
 const HELD = /^\S+ (hand|held|lead|led) ([LR])/, IN_HAND = [KIT.phone, KIT.brief, KIT.fan, KIT.text, KIT.tray, KIT.book, KIT.cup];
 const looks = (p) => !p.go && (/^(sky|skyHand|point|photo|photoUp)( |$)/.test(p.move) || !!p.bears && / sky/.test(p.move));
-export const films = (p, has) => has && !p.hand && !p.bears && !p.rides && !looks(p) && MOVES[p.move].sit === undefined && !/^(old|kid)/.test(p.who) && !IN_HAND.some(k => p.kits.includes(k)) && own(p, 6) < 0.45;
+export const films = (p, has) => has && !p.hand && !p.bears && !p.rides && !looks(p) && MOVES[p.move].sit === undefined && !/^(old|kid)/.test(p.who) && !IN_HAND.some(k => p.kits.includes(k)) && own(p, 6) < 0.6;
 
 // when his feet pass each other in the course of one round of steps: twice, 0..1
 const PASS = new Map();
@@ -60,12 +60,12 @@ export function lookUp(C, B, W, does) {
       const G = does.rig(m.who), M = does.plain, kind = does.kind(m.who), one = (L) => { const l = L[kind] || L[''] || L.F; return l[floor(own(m, 5) * l.length)]; }, held = !onBack && HELD.exec(m.move), mate = held && w.all.find(v => v !== m && HELD.test(v.move));
       let what = 'sky', then, steps = m.go ? m.move : does.STEP[kind] || 'walk';
       if (onBack) [then, steps, what] = onBack.map(l => l[i]);
-      else { if (m.kits.includes(KIT.phone)) what = one(does.STAY.photo); else if (/^kid/.test(m.who) && points < 2) { points++; what = 'point'; } else if (!held) what = m.kits.includes(KIT.brief) ? 'skyBag' : one(does.STAY.sky); then = held ? joined(what, held[1], w.back === (held[2] === 'L') ? 'R' : 'L') : what; if (held && !m.go) steps = joined(steps, held[1], held[2]); }
+      else { if (m.kits.includes(KIT.phone)) what = one(does.STAY.film); else if (/^kid/.test(m.who) && points < 2) { points++; what = 'point'; } else if (!held) what = m.kits.includes(KIT.brief) ? 'skyBag' : one(does.STAY.sky); then = held ? joined(what, held[1], w.back === (held[2] === 'L') ? 'R' : 'L') : what; if (held && !m.go) steps = joined(steps, held[1], held[2]); }
       const now = G.move(does.move(m, m.move)), a = G.move(does.move(m, then)), b = G.move(does.move(m, steps)), A = M.move(/^sky/.test(what) ? 'sky' : what), Z = M.move('walk'), mid = mate ? (m === p ? mate.side : -m.side) / 2 * (w.back ? -1 : 1) : 0;
       const when = [w.T, held || onBack ? -D : D, w.a + (m.late ? 100 : 0), mid], round = [far > 1.7 ? 1.5 : 1, 0.6 * ease((far - 0.35) / 0.9) * (m.go ? 0.7 : 1)];
       m.then = { T: w.T, D }; m.slot = B.next; B.next += 2;
       for (const [k, v, s, on] of [[0, a, b, w.back && now.back ? now.n : 0], [1, A, Z, 0]]) { const e = (m.slot + k) * WIDE; if (m.way >= 0) B.T.copyWithin(e, m.way * WIDE, m.way * WIDE + N * 4); else B.T[e + 3] = LANE.L; B.T.set([...when, v.row, v.n, 1 / v.secs, 0, s.row + on, s.n, ...round], e + N * 4); }
     });
   }
-  globalThis.__up?.push({ C, L, free, t0, t1 });            // (for whoever checks it)
+  globalThis.__up?.push({ C, W, L, free, t0, t1 });            // (for whoever checks it)
 }

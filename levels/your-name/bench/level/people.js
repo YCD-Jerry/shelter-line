@@ -50,5 +50,5 @@ export const UP = [{ id: 'up', len: 40, keys: [[0, ...light.noon]], *build(W, a)
     [2.8, 0, { who: 'officeM', pose: 'bag' }], [1.2, 0, { who: 'blouseF', pose: 'phone' }], [-2.2, 0, { who: 'summerF', pose: 'stand', ...w('summerM', 'hand') }], [3.1, 0, { who: 'casualM', pose: 'stand', ...w('kidF', 'back') }], [0.1, 0, { who: 'shirtM', pose: 'photo' }], [1.9, 0, { who: 'kidYukata', pose: 'stand' }],
     [-1.4, 0, { who: 'yukataF', pose: 'stand', ...w('kidYukata', 'lead') }], [2.2, 0, { who: 'oldM', pose: 'stand' }], [-2.9, 0, { who: 'casualF', pose: 'talk' }], [0.3, 0, { who: 'casualM', pose: 'answer' }]];
   crowd(W, T.map(([t, go, own], i) => [...at((i % 4) * 5 - 6, 7 + Math.floor(i / 4) * 5, t), go, 0, own]), { seed: 4, up }); yield;
-  const L = []; for (let i = 0; i < 26; i++) L.push([...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, -7 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, (i * 5 % 7) * 0.9), i % 5 < 3 ? 1 : 0]); crowd(W, L, { seed: 7, wear: 'festival', up });
+  const L = []; for (let i = 0; i < 26; i++) L.push([...at((i % 6) * 5 - 10 + (i * 7 % 5) * 0.4, -10 - Math.floor(i / 6) * 4 - (i * 3 % 4) * 0.3, (i * 5 % 7) * 0.9), i % 5 < 3 ? 1 : 0]); crowd(W, L, { seed: 7, wear: 'festival', up });
 } }];

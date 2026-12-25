@@ -25,6 +25,7 @@
 //           up at the sky; who has a telephone holds it up, a child or two point; from then on they stay like that (folkup.js). Without `at` they have
 //           been looking for long: nobody walks, and `turn` in the list doesn't count
 //   cuts    at most so many kinds of clothes and hair in this crowd (each is a few draws)
+//   full    at most so many people are ever drawn in full in this level (8; each is 25 000 triangles): for a level whose places are heavy by themselves
 //   fine: 0 all of them plain, without a shadow (for their picture in a pane of glass)
 //   What comes back is what a wet road shows of them (reflects(W, [...]), or `seen` in tokyo.js); all their meshes are in its `all`
 //   person({ who: 'yukataF', pose: 'sky', a, b, print, hair })      one of them by himself, life-size
@@ -103,6 +104,7 @@ const STAY = {
   stand: { waiter: ['back', 'trayStill', 'hands'], cook: ['back', 'folded'], F: ['stand', 'hands', 'easy', 'stand', 'hands'], M: ['stand', 'inPockets', 'easy', 'bag', 'folded', 'back', 'inPockets'], K: ['stand', 'easy'], old: ['bent', 'back', 'bent'], robeF: ['stand', 'hands'], robeM: ['stand', 'folded', 'back'] },
   phone: { F: ['phone', 'phone', 'calling'], M: ['phone', 'phone2', 'calling'] }, sky: { F: ['sky', 'skyHand', 'sky'], robeF: ['sky', 'skyHand', 'sky'], '': ['sky'] }, talk: { '': ['talk', 'laugh', 'talk'] }, answer: { M: ['heed', 'laugh', 'heed'], '': ['listen', 'laugh', 'listen'] }, strap: { M: ['strap', 'strapPhone'], F: ['strapPhone', 'strap'], '': ['strap'] },
   sit: { F: ['sit', 'rest', 'sit'], M: ['sit', 'sit', 'rest'], '': ['rest'] }, photo: { F: ['photo', 'photoUp', 'photo'], M: ['photoUp', 'photo', 'photo'], robeF: ['photo', 'photoUp', 'photo'], robeM: ['photoUp', 'photo'], K: ['point', 'sky'], old: ['sky', 'point'] },
+  film: { F: ['photoUp', 'photo', 'photoUp'], M: ['photoUp', 'photo'], robeF: ['photoUp', 'photo', 'photoUp'], robeM: ['photoUp', 'photoUp', 'photo'], K: ['point', 'sky'], old: ['sky', 'point'] },          // (something high up: mostly over their heads)
   glee: { M: ['gleeM'], '': ['glee'] }, cook: { '': ['plate', 'stir'] }, tray: { '': ['trayStill'] },
 };
 const FITS = { photo: 1, photoUp: 1, sit: 1, strapPhone: 1, texting: 1, call: 1, phone: 1, phone2: 1, calling: 1 };        // (a phone in the right hand; who has none, a child or somebody old, does something else)
@@ -142,11 +144,11 @@ function row(p, R, D, i, m = null) {
 // far off, and in the shadow he throws: one plain shape on a man's bones for everybody. a, b and what hangs from the waist
 const HANGS = { officeF: 'a', summerF: 'a', schoolF: 'b', summerSchoolF: 'b', teacher: 'b', kidF: 'b', coatF: 'a', coatM: 'a', yukataF: 'a', yukataM: 'a', kidYukata: 'a', waiterM: 'b', waiterF: 'b', cook: 'a' }, ABOVE = { summerF: 'b' }, BELOW = { officeM: 'a' };
 const less = (who) => Math.round((1 - TALL[WEAR[who].size] / TALL.M) * 100), astride = (a, b, go, sky = false) => onBack('M', 'M', { still: sky ? 'sky' : !go, u: (1 - less(a.who) / 100) / (1 - less(b.who) / 100) });
-const PLAIN = (p) => p.bears ? astride(p, p.bears, p.go)[0] : p.rides ? astride(p.rides, p, p.go)[1] : p.go ? (/yukata/i.test(p.who) ? 'yukataM' : /^old/.test(p.who) ? 'old' : p.hurry ? 'jog' : p.ph < 0.5 ? 'walk' : 'brisk') : MOVES[p.move].sit !== undefined ? 'sit' : /^strap/.test(p.move) ? 'strap' : /^(phone|calling|photo|read)/.test(p.move) ? 'phone' : p.ph < 0.6 ? 'stand' : 'easy';
+const PLAIN = (p) => p.bears ? astride(p, p.bears, p.go)[0] : p.rides ? astride(p.rides, p, p.go)[1] : p.go ? (/yukata/i.test(p.who) ? 'yukataM' : /^old/.test(p.who) ? 'old' : p.hurry ? 'jog' : p.ph < 0.5 ? 'walk' : 'brisk') : MOVES[p.move].sit !== undefined ? 'sit' : /^strap/.test(p.move) ? 'strap' : /^photo/.test(p.move) ? p.move : /^(phone|calling|read)/.test(p.move) ? 'phone' : p.ph < 0.6 ? 'stand' : 'easy';
 function speckRow(p, R, D, i) {
   const robe = /yukata/i.test(p.who), coat = /^(coat|waiter|cook)/.test(p.who), hang = HANGS[p.who], on = (...L) => L.reduce((s, k) => s + (1 << (SPECK[k] - 1)), 0), k = less(p.who), m = R.move(PLAIN(p));
   row(p, R, D, i, m); D[4][i * 4 + 1] = 8 * k; if (p.go) D[5][i * 4 + 2] /= 1 - k / 100; D[1].set([...rgb(p[ABOVE[p.who] || 'a']), 0], i * 4); D[2].set([...rgb(p.who === 'coatF' ? 0x34333c : p[BELOW[p.who] || 'b']), p.go], i * 4); D[5][i * 4 + 3] = hang ? max(1, p[hang]) : 1;
-  D[4][i * 4 + 2] = (robe ? on('robe') : !hang ? on('trousers') : coat ? on('trousers', 'skirt') : on('bare', 'skirt')) + (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? on('long') : 0);
+  D[4][i * 4 + 2] = (robe ? on('robe') : !hang ? on('trousers') : coat ? on('trousers', 'skirt') : on('bare', 'skirt')) + (/^(long|longf|mid|tail|girl)$/.test(WEAR[p.who].hair[p.cut]) ? on('long') : 0) + (p.kits.includes(KIT.phone) ? on('phone') : 0);
 }
 
 // ---------------------------------------------------------------- their meshes
@@ -260,7 +262,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, full = 8 } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -297,5 +299,5 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   });
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
-  return build(W, P, fine === 0, up);
+  const C = build(W, P, fine === 0, up), { most } = stage(W); most[0] = min(most[0], full); return C;
 }
