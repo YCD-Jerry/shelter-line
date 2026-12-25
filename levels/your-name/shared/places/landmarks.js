@@ -4,7 +4,7 @@
 //   const o = docomo({ lit: 0.7 }); o.scale.setScalar(0.6); put(o, u, s, 0, PI);
 //   docomo      the stepped one with the clock beside the garden of Shinjuku: 240 m, its spire 272; the clock looks toward +z
 //   tocho       the city hall: two towers on one body, 243 m, 98 wide
-//   tokyoTower  333 m, orange and white        moriTower   Roppongi, 238 m, four shells round a glass core
+//   tokyoTower  333 m, orange and white ({ gold: true }: by night in its lamps, orange all over)        moriTower   Roppongi, 238 m, four shells round a glass core
 //   mitsui      black glass, 225 m, crosses on its narrow sides
 //   sompo       200 m, white shells whose feet swing out, a dark body between; its broad side looks toward +z
 //   cocoon      204 m, three shells in a white web, slots of blue glass between them
@@ -104,7 +104,9 @@ export const tocho = ({ lit = 0, air = 0.8 } = {}) => kept('the city hall', lit,
 });
 
 // ---------------------------------------------------------------- Tokyo Tower: four legs that lean together, bands of orange and white above the lower deck
-export const tokyoTower = ({ lit = 0, air = 0.8 } = {}) => kept('Tokyo Tower', lit, air, live(lit) ? { get value() { return 0.10 + 0.75 * lit.value; } } : 0.10 + 0.75 * lit, (k) => {
+// (gold: seen near by night, in its winter lamps: they stand in the legs and shine up, so every bar burns orange, the thick ones nearly yellow, and the paint is not to be told any more)
+export const tokyoTower = ({ lit = 0, air = 0.8, gold = false } = {}) => kept('Tokyo Tower' + (gold ? ' in gold' : ''), lit, air, live(lit) ? { get value() { return 0.10 + 0.75 * lit.value; } } : 0.10 + 0.75 * lit, (k) => {
+  if (gold) { const bar = k.bar.bind(k), box = k.box.bind(k); k.bar = (a, b, r, col) => bar(a, b, r, r > 0.5 ? 0xff9a30 : r > 0.36 ? 0xff7a1c : 0xf05a12); k.box = (x, z, w, d, y, h, col, f, top) => y > 30 && y < 143 || w === 6 ? box(x, z, w, d, y, h, 0x7a3410, f, top) : box(x, z, w, d, y, h, y > 100 ? 0xc87838 : 0x8a6a50, f, top); }
   const O = 0xe8482a, W = 0xf6f2ec, R = [[0, 42], [20, 34], [45, 26], [75, 18.6], [105, 13.4], [145, 9.2], [200, 6.0], [250, 3.6]], half = (y) => { for (let i = 1; i < R.length; i++) if (y <= R[i][0]) { const [a, b] = [R[i - 1], R[i]], t = (y - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; } return 3; };
   const Q = [[1, 1], [-1, 1], [-1, -1], [1, -1]], paint = (y) => y < 145 ? O : [O, W, O, W, O, W][min(5, Math.floor((y - 158) / 16))] || O;
   // the legs: each a lattice of its own as far as the arch
