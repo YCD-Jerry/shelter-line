@@ -11,9 +11,9 @@ const FROM = T.CITY + 1, TO = 47.5, seen = ([b, L, F]) => b < FROM + 0.4 * (TO -
 export const CITYHOURS = ringKeys(FROM, TO).map(seen);
 
 export function* crossing(W) {
-  const B = yield* signals(W, T.CITY, T.BACK + 2, { change: 36.3 });
-  // he stands at the kerb beyond the way, his back to us, his head laid back
-  const he = taki({ pose: 'up' }); he.scale.setScalar(LIFE); he.traverse((m) => { m.frustumCulled = false; }); B.put(he, 15.4, 0.8, 0, 0.1);
+  const HE = [27.6, -9.6], B = yield* signals(W, T.CITY, T.BACK + 2, { change: 36.3, apart: [[...HE, 7]] });
+  // he stands alone at the corner beyond the way, his back to us, his head laid back
+  const he = taki({ pose: 'up' }); he.scale.setScalar(LIFE); he.traverse((m) => { m.frustumCulled = false; }); B.put(he, ...HE, 0, -0.42);
   W.rush((b) => 300 * smooth(clamp((b - FROM) / (TO - FROM))));
   return B;
 }

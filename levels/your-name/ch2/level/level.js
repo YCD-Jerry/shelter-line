@@ -40,10 +40,10 @@ export const VIEWS = [
   { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
   { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
   { b: 16.6, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.4 },   // in her room, in her: near
-  // the first look at the city, the head back: held like the gate, and sinking just as slowly (crossing.js). Then one looks down again and goes
-  { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.731, line: 0.867, tallSky: 0.696, tallLine: 0.779, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 2 },
-  { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.781, line: 0.924, tallSky: 0.737, tallLine: 0.824, far: 1.289, tallFar: 1.368, tallSide: 4.46, fov: 23, ease: 14 },
-  { b: 52.5, turn: 14, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 2, fov: 14, ease: 5.5 },
+  // the first look at the city, the head back; the crossing stands still and the line walks through it (crossing.js). Then one looks down again and goes
+  { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.71, line: 0.855, tallSky: 0.68, tallLine: 0.77, far: 1.289, tallFar: 1.368, tallSide: 1.6, fov: 23, ease: 2 },
+  { b: 47.5, turn: 11.6, tall: 0.8, sky: 0.70, line: 0.86, tallSky: 0.67, tallLine: 0.78, far: 1.289, tallFar: 1.368, tallSide: 0.8, fov: 23, ease: 14 },
+  { b: 52.5, turn: 14, tall: 4, sky: 0.52, line: 0.78, tallSky: 0.5, tallLine: 0.74, far: 1.35, tallFar: 1.0, tallSide: 0, fov: 14, ease: 5.5 },
   { b: 59, ...shot('side', { sky: 0.45, line: 0.80, far: 0.98, fov: 4, tall: 0, tallFar: 1.35 }), ease: 3.4 },                                                       // the platform, a train the whole width of the picture
   { b: 76, turn: 0, tall: 0, sky: 0.46, line: 0.78, tallLine: 0.7, far: 0.95, fov: 10, ease: 5 },   // over the page, between the telephones
   // the refrain, from day to day: her lake and his city, always the same shot
