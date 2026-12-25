@@ -2,7 +2,9 @@
 // Her own hand: the lesson on the hour of dusk, small, one row to a line. The other hand: six large signs over a whole page.
 export const NOTES = {
   left: ['黄昏時　たそがれどき', '夕方、昼でも夜でもない時間。', '人の輪郭がぼやけて、', 'この世のものではないものに', '出会うかもしれない時間。', '誰そ彼　＝　あれは誰？'],
-  right: ['かれたそ時　彼は誰時', 'かたわれ時　糸守の古い言葉', '誰そ彼とわれをな問ひそ九月の', '露に濡れつつ君待つわれそ', '万葉集　巻十'] };
+  right: ['かれたそ時　彼は誰時', 'かたわれ時　糸守の古い言葉'],
+  // (what a marker went over: column, row, from which sign to which)
+  marked: [['left', 0, 0, 3], ['left', 5, 0, 3], ['right', 1, 0, 5]] };
 export const WHO = ['お前は', '誰だ？'];
 export const SMALL = [...new Set([...NOTES.left, ...NOTES.right].join('').replace(/　/g, ''))].join('') + '0123456789', BIG = WHO.join('');
 // the picture: 1024 by 384 dots. The six large ones in the upper row, 168 dots each; below them the small ones, 21 to a row, 48 dots each

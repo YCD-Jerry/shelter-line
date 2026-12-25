@@ -34,7 +34,7 @@ export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
   line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT] },
   // from behind the red pencil's end over the whole desk (lesson.js)
-  hero: { wide: { p: [-31.0, 40, -45.3], t: [79.3, 0, 42.4], fov: 52 }, tall: { p: [-31.0, 52, -45.3], t: [70, 0, 38], fov: 70 } },
+  hero: { wide: { p: [-56, 98, -76], t: [66, 0, 34], fov: 46 }, tall: { p: [-60, 128, -84], t: [62, 0, 32], fov: 62 } },
   still: [{ from: T.CITYD, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 2.4, out: 2.2, ...DAYVIEW },
     // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
     { from: HALT + 0.4, beat: HALT, to: 450, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
