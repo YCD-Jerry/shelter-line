@@ -13,6 +13,7 @@ export function* hersRoom(W, b0, b1) {
   C.slice(3, 5).forEach((q, i) => W.onTap(q.beat, () => { H.her.userData.look(1 + i); if (i) H.her.userData.face('startled'); })); W.onTap(C[1].beat, () => H.sister.userData.look(1));
   // three quick taps: the telephone by the pillow rings and rings
   C.slice(5, 8).forEach((q) => W.onTap(q.beat, H.ring));
-  W.each((b) => { H.her.visible = b > b0 - 0.3 && b < 25; H.sister.visible = b > b0 - 0.3 && b < 23.5; });
+  // (the sister is gone as soon as she is out of the picture: a tall one passes right by her elbow)
+  W.each((b) => { H.her.visible = b > b0 - 0.3 && b < 25; H.sister.visible = b > b0 - 0.3 && b < (innerHeight > innerWidth ? 20.7 : 21.6); });
   return H;
 }
