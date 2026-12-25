@@ -11,7 +11,7 @@ export const LEVEL = {
   lead: { till: 3.2, pose },      // before the song: the piece comes down through the clouds (fall.js, p_fall.js)
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章 梦', en: 'One. The dream' },
   line: BLUE,
-  rush: [[133.6, 141.2, 1, 1.4, 2.0]],      // the flight: the sides fly by too fast to be made out
+  rush: [[133.6, 140.2, 0.8, 1.4, 2.6]],      // the flight: the sides fly by too fast to be made out
   who: { a: BLUE, b: RED, swaps: [14, 71.4, 87.7, 118.9, 149.5] },
   others: [],
   pale: [[42.7, 74.6], [118.9, 130.7], [159.9, 179.6], [179.6, 180.6, 1]],      // white ground on purpose, as in the film's opening: the check (shared/engine/check.js) lets these pass
