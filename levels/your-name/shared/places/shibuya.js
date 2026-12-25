@@ -13,9 +13,9 @@
 //   Gives back { at(u, s), len, cross }: u metres along the street from b0, s metres to the right of it; cross: its middle, in u
 // The shade of the houses is worked out for the sun of the place's own light.
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, held, tween, once, ball, METAL, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, box, held, once, ball, METAL, PAINT as FLAT } from 'models/core.js';
 import { reflects } from '../engine/mirror.js';
-import { corners, ring, rng, K, PI, TAU, lerp, clamp } from './land.js';
+import { corners, rng, K, PI, TAU, lerp, clamp } from './land.js';
 import { towers, train, wires } from './city.js';
 import { otherDist } from '../engine/two.js';
 import { crowd } from './folk.js';
@@ -118,7 +118,7 @@ export function* shibuya(W, B0, B1, { time = 'day', cross = 0.5, seed = 33, sun 
   // ---- cars: they wait at the stop lines of the streets left and right, and stand along the kerbs where the route leaves room
   { const stood = parked(W, { at, RY }, skin, { up, seen, night: dark, route: ['渋66', '渋谷駅前'] });
     for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const s = e * ((e < 0 ? kl : kr) + 17 + i * 11.6); stood(X - e * 3.4, s, -e * PI / 2, i + (e > 0 ? 3 : 0), false); stood(X - e * 8.8, s + e * (i === 1 ? 4 : 0), -e * PI / 2, i * 3 + 1, i === 1); if (i % 2) stood(X + e * 4.4, s + e * 5, e * PI / 2, i + 5, false); } for (const e of [-1, 1]) for (let u = -30, i = e + 2; u < Z + 20; i++) { const big = i % 5 === 3; if (Math.abs(u - X) < HALF + 12) { u += 5; continue; } if (r() < 0.6) stood(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
-  // ---- a tap: a ring on the ground, and every screen round the crossing cuts to its next picture
-  let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: night ? 0xa8ccff : 0xffffff, power: 0.7, y: 0.05 }), to = ++n; W.onTap(q.beat, () => { o.go(); tween(0.28, (t) => { uCut.value = to - 1 + t; }); }); }
+  // ---- the screens round the crossing cut to their next picture every eight beats, by the song and not by the tap; the road never flashes
+  W.each((b) => { const k = Math.max(0, (b - B0) / 8), n = Math.floor(k); uCut.value = n + clamp((k - n) * 8 / 0.8); });
   if (T.wet > 0.3) reflects(W, seen, B0 - 0.9, B1); return { at, len, cross: X, RY, right };
 }

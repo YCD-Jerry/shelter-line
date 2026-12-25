@@ -7,9 +7,9 @@
 //   place('bridge', -1, [[-1, ...], [2, ...SNOWNIGHT]], (W) => shintoshin(W, -1, 28))      laid for just this stretch: the deck is as wide as the way swings there
 //   Gives back { at(u, s), len, left(u), right(u), RY }: u metres along the deck from b0 (to the south), s metres to its right (to the west, where the towers are)
 import * as THREE from 'three';
-import { Kit, craft, mesh, once, held, tween, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, once, held, canvasTex, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { groundMat } from '../engine/ground.js';
-import { corners, ring, rng, PI, TAU } from './land.js';
+import { corners, rng, PI } from './land.js';
 import { frame, sign } from './tokyoparts.js';
 import { sompo } from './landmarks.js';
 import { crowd } from './folk.js';
@@ -88,8 +88,7 @@ export function* shintoshin(W, B0, B1, { seed = 17, path = true } = {}) {
   { const [bu, bs] = bent.userData.at; for (const [x, y, z, size, colour, power] of bent.userData.lamps) { const q = at(U0 + bu + z, bs - x); glow.next()(q.x, AV + y, q.z, size, colour, power); } }
   inTheWet(W, [...rails, ...posts, glow.mesh, city.group, big, bent, high, ...street.list], B0 - 0.9, B1);
   snowfall(W, { n: 3800, size: 0.15, dim: 0.62 }); const air = motes(W, { colour: 0xffffff, seed: 2, size: 0.10, op: 0.9, drift: [0.7, -1.3, 0.3], n: 0, add: false });
-  // a turn: a ring in the wet, snow flies up, and the nearest lamp flares for a moment, on the deck and in the flakes under it
-  corners(B0 + 0.3, B1).forEach((q) => { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffe2b8, power: 0.6, y: 0.05 }), p = q.ahead(2), { st } = lit.reduce((a, l) => hypot(l.x - p.x, l.z - p.z) < hypot(a.x - p.x, a.z - p.z) ? l : a).l; W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.3, p.z, 18); tween(0.9, (t) => { st.k = 1 + 0.75 * min(1, t * 9) * (1 - t) ** 2; }); }); });
-  W.each(() => { for (const e of lit) if (e.k !== e.l.st.k) { e.k = e.l.st.k; e.b(e.x, HEAD, e.z, 7 + 2 * e.k, 0xff9a3c, 0.55 * e.k); } });
+  // a tap: a little snow flies up. Nothing on the ground lights up, and the lamps burn on as they are
+  for (const q of corners(B0 + 0.3, B1)) { const p = q.ahead(2); W.onTap(q.beat, () => air.burst(p.x, 0.3, p.z, 18)); }
   yield; return { at, len, left, right, RY };
 }
