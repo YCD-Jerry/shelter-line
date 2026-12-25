@@ -15,6 +15,7 @@
 //           themselves, plates and dishes are the room's: the middle of a plate lies 0.235 before the feet
 //   hurry   true: whoever walks runs
 //   scramble  true: a crossing where one goes any way: who has no way across, because the line comes there, goes along beside it
+//   shift     crowds that take turns at one place (one for each hour, only one of them visible) get a number each: they need not make room for each other
 //   pairs   0..1: how many of those who walk have somebody with them (without it as many as is usual with these clothes): pupils and friends who talk,
 //           couples hand in hand, a grown-up with a child, two old people. They are taken from the list, whoever is near and goes the same way;
 //           in one's own words: { who: 'casualF', with: { who: 'casualM' }, how: 'hand' }      (how: hand, talk, lead; back: he carries the other on his back,
@@ -241,8 +242,8 @@ const some = (m, n) => { const k = n > 0 ? 1 : 0; if (m.layers.mask !== k) m.lay
 const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; return false; };
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
-function build(W, P, plain, up) {
-  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, now: [[], []], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+function build(W, P, plain, up, shift) {
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, now: [[], []], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
   const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
   // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
@@ -285,7 +286,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0 } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -328,5 +329,5 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   for (const p of P) { if (!child(p.who) || p.own.who || minds(p)) continue; const { go, wide, ph, off, lap } = p, two = p.with || p.mates, k = choose(p.x, p.z, null, (who) => child(who) ? Infinity : 0); ready(Object.assign(p, { who: k.who, cut: k.cut, move: two ? BESIDE[kindOf(k.who)][0] : undefined, look: undefined, gaze: undefined })); if (two) Object.assign(p, { go, wide, ph, off, lap }); }
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
-  return build(W, P, fine === 0, up);
+  return build(W, P, fine === 0, up, shift);
 }
