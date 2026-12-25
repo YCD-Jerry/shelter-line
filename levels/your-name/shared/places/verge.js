@@ -17,7 +17,7 @@ export function* verge(W, { L, H, b0, b1, side = 1, from = 4.2, bank = 0, wall =
   const r = rng(seed * 57 + 9), foot = wall ? wall.at : 1e9, bed = [], S = [[], []];
   if (wall) {
     // ---- shrubs at its foot, in heaps, with room between one heap and the next
-    for (let i = 0; i < 1400 && bed.length < (b1 - b0) * 2.4; i++) { const b = lerp(b0, b1, r()); if (wave(b * M, 7, 0.07, seed) < 0.5) continue; const k = 0.9 + 1.0 * r() ** 2, q = L.bank(b, side * (foot - 0.55 * k - 2.2 * r() ** 2.2)); if (offRoad(q.x, q.z) < from + 1.1 * k || bed.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < (p[2] + k) * 0.6)) continue; const y = H(q.x, q.z); if (!W.clear(q.x, q.z, { hw: k, H: 1.2 * k, y })) continue;
+    for (let i = 0; i < 1400 && bed.length < (b1 - b0) * 2.4; i++) { const b = lerp(b0, b1, r()); if (wave(b * M, 7, 0.07, seed) < 0.5) continue; const k = 0.9 + 1.0 * r() ** 2, q = L.bank(b, side * (foot - 0.98 * k - 2.0 * r() ** 2.2)); if (offRoad(q.x, q.z) < from + 1.1 * k || bed.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < (p[2] + k) * 0.6)) continue; const y = H(q.x, q.z); if (!W.clear(q.x, q.z, { hw: k, H: 1.2 * k, y }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < k + 0.5)) continue;
       bed.push([q.x, q.z, k]); S[i % 2].push([q.x, y - 0.08, q.z, r() * TAU, k]); if (i % 200 === 199) yield; }
     S.forEach((l, j) => { if (l.length) broads(W, broad({ kind: 'bush', seed: seed + j, coarse: true, limbs: false, clump: 0.36, leaf: 0.78, clouds: 7, hue: 0.18 + 0.12 * j, own: 0.18 }), l, { shadow: false, hard: false }); }); yield;
     // ---- over its top: every plant has its own stretch of wall, and its shoots hang as far as they have come

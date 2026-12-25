@@ -105,7 +105,7 @@ export function creeper(list, { seed = 1, hue = 0.24, own = 0, leaf = 1.2, clump
     const C = list.map(([x, y, z, nx, nz, s, h = 0]) => ({ p: V3(x, y, z), n: V3(nx, 0.12, nz).normalize(), v: 0.5, s, hue: 0.5 + h, in: 0 })), [S, B] = leavesOn(C, { seed, leaf, cells: TUFT, clump, hang, rich: 0.8, coarse: !near }), Y = list.map(q => q[1]), o = { top: max(...Y) + clump, foot: min(...Y) - clump, red: 0.10, dark: 0.12, deep: 0.6 };
     if (near) settle([S], o); settle([B], o); return pile([...(near ? [[S.geo(0.4), near]] : []), [B.geo(0.4), 1e9]]);
   });
-  const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'creeper'; return o;
+  const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'creeper'; o.userData.joins = true; return o;
 }
 // what grows in pots along a wall, all of it one mesh: [[x, y, z, kind, size, hue], ...], x y z: where it comes out of the earth, in metres of the place it is put in
 // kind: 'round' (a clipped azalea), 'shrub' (leggy; y: the middle of its crown), 'trail' (hangs over the rim), 'low' (a cushion). For lanehouse.js and whoever sets out pots
