@@ -41,7 +41,7 @@ const MEADOW = {
   pictures: () => sheet('meadow sheet', SHEET, SHEET_N),
   dim: 'vec3(0.30, 0.36, 0.32)', shade: '0.90',
   // (a meadow is lit from above, as a whole; silk and straw keep a colour of their own, whatever the ground's is)
-  tree() { return `mpNw = normalize(mpNw * vec3(0.8, 0.4, 0.8) + vec3(0.0, 0.85, 0.0)); mpWood = 0.0; float straw = smoothstep(0.51, 0.59, mpA.r), silk = smoothstep(0.71, 0.80, mpA.r), pale = smoothstep(0.84, 0.98, mpA.r); mpA.r = min(mpA.r, 0.5); ${GREENS.tree.call(this, 'spray')}
+  tree() { return `mpNw = normalize(mpNw * vec3(0.8, 0.4, 0.8) + vec3(0.0, 0.85, 0.0)); mpWood = 0.0; float straw = smoothstep(0.51, 0.59, mpA.r), silk = smoothstep(0.71, 0.80, mpA.r), pale = smoothstep(0.84, 0.98, mpA.r); mpA.r = min(mpA.r, 0.5); ${GREENS.tree.call(this, 'spray').replaceAll('vMp.y', 'mix(vMp.y, 0.52, 0.7 * mpDown)')}
         { vec3 un = mix(vec3(1.0), 1.0 / max(diffuse * vColor, vec3(0.04)), straw), s = mix(${STRAW} * (0.8 + 0.4 * vMp.y), mix(vec3(0.560, 0.480, 0.420), vec3(0.880, 0.830, 0.760), pale), silk); ${MOONED('s', '0.80')}
           diffuseColor.rgb = mix(diffuseColor.rgb, s, straw) * un; mpGlow = mix(mpGlow, mix(s * 1.25, vec3(1.060, 0.960, 0.820), silk), straw) * un; mpDeep = mix(mpDeep, s * mix(vec3(0.42, 0.42, 0.44), vec3(0.50, 0.54, 0.70), silk), straw) * un; mpLitC = mix(mpLitC, s * 1.12 + 0.01, straw) * un; }`; },
 };
