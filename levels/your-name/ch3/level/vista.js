@@ -8,6 +8,7 @@
 //              0: the bluff, 90: the far shore, 180: where it comes down), `side` 1 with the water on the right. Beyond some fifty metres
 //              everything is the town's own land then: hills, woods, houses, the round water. C.hit: where the piece comes down
 //              or { s, r, up, bear }: anywhere else on that map, `up` the height there of the way, `bear` 0 along the lane, 90 down to the lake
+//     firm     the land falls away only from where the paving ends (it needs `rim`): else a road on a bank hangs in the air at its bends
 //     lake     how high the water lies          wood: [[kind, from r, to r, how many, height], ...]  painted trees
 import * as THREE from 'three';
 import { mesh, once, held, glow, Kit, craft, box, PAINT } from 'models/core.js';
@@ -29,7 +30,7 @@ const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); 
 // does something R wide at (x, z) stand between the camera and (tx, tz), at any beat from b0 to b1?
 export const inFront = (x, z, R, { x: tx, z: tz }, b0, b1) => { for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const { p } = eyes(b, tall), dx = tx - p[0], dz = tz - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n; if (f > 0 && f < n && Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n < R) return true; } return false; };
 export const seesPast = (x, z, R, reach = 24, since = 4) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + since; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < reach && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
-export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], rim = null, green = null, far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, at = null } = {}) {
+export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], seed = 5, step = 2.2, hills = 1, w = 5, lawn = [6, 20], rim = null, green = null, far = 160, deep = 0x0c2030, close = 5, to = b1 + 1, bare = false, firm = false, at = null } = {}) {
   const L = midline(b0, b1, { w }), r = rng(seed * 31), MID = L.mid((b0 + b1) / 2), len = (b1 - b0) * 5.81, S = len * 0.72 + far * 2, x0 = MID.x - S / 2, z0 = MID.z - S / 2;
   // (past the two ends there is no left and right by distance: the land goes on straight, or it would break off along a line)
   const ends = [[L.mid(b0 - 17), -1], [L.mid(b1 + 17), 1]], side = (x, z) => { const q = L.loc(x, z); for (const [m, s] of ends) if (((x - m.x) * m.dx + (z - m.z) * m.dz) * s > 0 && q.d > 1) return { ...q, r: (z - m.z) * m.dx - (x - m.x) * m.dz }; return q; };
@@ -37,7 +38,7 @@ export function* country(W, b0, b1, { prof, tone = null, lake = -20, wood = [], 
   // on the real shore: the road is a rigid piece beside the round water, and from some thirty metres on its own bank goes over into the land there
   let F = null; const past = (x, z) => { for (const [m, s] of ends) { const a = ((x - m.x) * m.dx + (z - m.z) * m.dz) * s; if (a > 0) return a; } return 0; }, off = (x, z) => { const q = side(x, z); return Math.hypot(Math.min(Math.abs(q.r), q.d ?? 1e9), past(x, z)); };
   if (at) { const f = (at.round ?? 0) * PI / 180, R = MAP.lake.R + (at.out ?? 4), a = L.mid(b0), e = L.mid(b1), way = Math.atan2(e.z - a.z, e.x - a.x); F = yield* spot((a.x + e.x) / 2, (a.z + e.z) / 2, at.bear != null ? { s: at.s, r: at.r, up: at.up, way, bear: at.bear * PI / 180, off } : { s: MAP.lake.s + Math.cos(f) * R, r: MAP.lake.r + Math.sin(f) * R, up: MAP.lake.y - lake, way, bear: f + at.side * PI / 2, off }); yield; }
-  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth((W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
+  const H = (x, z) => { const q = side(x, z), f = bare ? 1 : q.d < 30 ? smooth(firm ? (offRoad(x, z) - rim[q.r < 0 ? 0 : 1] - 0.4) / close : (W.gap(x, z) - 2.4) / close) : 1; if (!f) return 0; const own = prof(q.r, q.b, wave(x, z, 0.09, 3), wave(x, z, 0.031, 6)); if (F) { const d = off(x, z), k = smooth((d - 30) / 24); return f * (k ? lerp(own, F.h(x, z), k) : own); } return f * lerp(lake - 6, own, q.d < 30 ? 1 : brim(x, z)); };
   const col = (x, z, c, y) => { const q = side(x, z); c.copy(DARK).lerp(MOSS, smooth((wave(x, z, 0.17, 4) - 0.35) * 3)); if (tone) tone(q.r, q.b, c, y ?? 0, x, z); return c; };
   let seen;
   if (F) {
