@@ -15,6 +15,7 @@ import { sections, toXZ } from 'engine/road.js';
 import { groundMat } from 'engine/ground.js';
 import { pour, puffs } from 'engine/cloudsea.js';
 import { SKY } from 'engine/skies.js';
+import { LOOKCFG } from 'engine/look.js';
 import { grass, wave, TAU } from 'places/land.js';
 import { slab } from 'places/rim.js';
 import { planesGeo, crackGeo, rockFinish } from 'models/rocks.js';
@@ -109,9 +110,10 @@ export function* grown(W, b0, b1, R) {
   // the split rocks: out on the shoulder, where the level ground ends, so that they stand against the clouds
   for (const [b, side, ry, seed, o] of ROCKS) { let q = null; for (let r = 12; r > 3.5 && !q; r -= 0.4) { const p = L.bank(b, side * r); if (H(p.x, p.z) > -0.28 * o.high && W.gap(p.x, p.z) > o.deep / 2 + 1.9) q = p; } W.group([[frost(seed, o), 0, 0, 0]], b, 0, side * 6, { ...(q && { spot: q, ry: q.ry + ry }), room: 1.5, reach: 2.5, y: (x, z) => H(x, z) - 0.2 }); } yield;
   // low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
-  const red = (x, z, c) => { heath(x, z, c); c.g *= 0.84; return c; };
-  for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: red, h: (x, z) => H(x, z) - 0.07, bright: 1.12, silk: [1, 0.78, 0.56], flowers: null, name: 'grass on the crest',
-    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? 1 : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material); yield;
+  // (a phone draws the turf only near the path: further off the ground's own paint is grass enough)
+  const near = LOOKCFG.phone || LOOKCFG.low ? 5.4 : 99, red = (x, z, c) => { heath(x, z, c); c.g *= 0.84; return c; };
+  for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: near < 9 ? 40 : 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: red, h: (x, z) => H(x, z) - 0.07, bright: 1.12, silk: [1, 0.78, 0.56], flowers: null, name: 'grass on the crest',
+    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? (g < near ? 1 : 0) : n > 0.62 && g > 4.4 ? 3 : 2; } })) rooted(m.material); yield;
 }
 
 // ---------------------------------------------------------------- the clouds that come over the edge
@@ -126,10 +128,10 @@ export function surge(W, { crest, H, sea, skyline }) {
     { u: [262, 560, 3.6], rows: 32, high: 3.6, wide: 95, name: 'cloud over the far edge', reach });
   // behind the edge its heads heave up
   const r = rng(61), heads = (from, to, n, w0, w1, s0, s1, low) => Array.from({ length: n }, (_, i) => { const [x, z] = crest(lerp(from, to, (i + 0.8 * r()) / n), lerp(w0, w1, r())), size = lerp(s0, s1, r() ** 2); return { x, z, y: low(x, z) + 0.10 * size, size, kind: Math.floor(r() * 4), flip: r() < 0.5, a: 1 }; });
-  const land = sea.userData.opts.land, heave = puffs(heads(270, 555, 17, 15, 27, 20, 37, () => -1), { near: [40, 70], name: 'heads behind the far edge' });
+  const few = LOOKCFG.phone || LOOKCFG.low, land = sea.userData.opts.land, heave = puffs(heads(270, 555, 17, 15, 27, 20, 37, () => -1), { near: [40, 70], name: 'heads behind the far edge' });
   // and they press against our own slope, and scraps of them climb the gullies towards the path; none comes nearer than a stone's throw
   const press = puffs(heads(-250, 250, 34, 27, 44, 13, 27, (x, z) => Math.max(H(x, z), -19) + 1), { near: [16, 34], land, dim: 0.86, name: 'heads against the slope' });
-  const climb = puffs(Array.from({ length: 34 }, (_, i) => { const u = -246 + 492 * (i + r()) / 34, w = 30 + 8 * r(), A = crest(u, w), Z = crest(u + 5 * (r() - 0.5), w - 10 - 9 * r()), size = 9 + 9 * r(), y = Math.max(H(...A), -20) + 0.2 * size; return { x: A[0], y, z: A[1], size, kind: 4 + Math.floor(r() * 4), turn: 0.7 * (r() - 0.5), flip: r() < 0.5, a: 0.7 + 0.3 * r(), go: [Z[0] - A[0], Math.max(H(...Z), -20) + 0.24 * size - y, Z[1] - A[1]], since: r() }; }), { near: [15, 32], dim: 0.68, land, name: 'cloud that climbs the slope' });
+  const climb = puffs(Array.from({ length: 34 }, (_, i) => { const u = -246 + 492 * (i + r()) / 34, w = 30 + 8 * r(), A = crest(u, w), Z = crest(u + 5 * (r() - 0.5), w - 10 - 9 * r()), size = 9 + 9 * r(), y = Math.max(H(...A), -20) + 0.2 * size; return { x: A[0], y, z: A[1], size, kind: 4 + Math.floor(r() * 4), turn: 0.7 * (r() - 0.5), flip: r() < 0.5, a: 0.7 + 0.3 * r(), go: [Z[0] - A[0], Math.max(H(...Z), -20) + 0.24 * size - y, Z[1] - A[1]], since: r() }; }).filter((_, i) => !few || i % 2), { near: [15, 32], dim: 0.68, land, name: 'cloud that climbs the slope' });
   // (skyline: the place tells all that lies out there how much of the comet's light it gets)
   for (const o of [heave, far, press, climb]) { W.add(o); o.renderOrder = 3; skyline.push(o); } W.each((b) => { const k = clamp((b - 30) / 43), l = smooth((b - 4) / 52); far.visible = heave.visible = k > 0.02; heave.position.y = -17 * (1 - smooth(k / 0.8)); far.userData.on = 0.46 * smooth(k / 0.35) + 0.54 * smooth((k - 0.2) / 0.8); far.userData.flow = 1.5 * (b - 30); press.position.y = -7 * (1 - l); climb.userData.on = 0.5 + 0.5 * l; climb.userData.flow = b / 34; });
 }
