@@ -89,7 +89,7 @@ const CLASP = (e, grip) => ({ path: (t, f, S) => { const k = 0.6 + 0.4 * S.hip /
 // one hand laid over the other before the body, low: how somebody stands who waits (e: 1 the left one, which lies over the right one's back)
 const BEFORE = (e, grip) => ({ path: (t, f, S) => { const k = 0.6 + 0.4 * S.hip / 0.94; return add(f.P[0], rot(f.G[0], [(e > 0 ? 0.008 : 0.004) * k, (e > 0 ? -0.058 : -0.068) * k, (e > 0 ? 0.186 : 0.158) * k])); }, tip: [0.50, -0.014, 0], flat: 1, el: [0.75, -0.80, -0.30], f: [-0.80, -0.58, e > 0 ? 0.10 : 0.06], n: [0.06, 0.10, -1], grip });
 // a hand in the lap of somebody who sits, its palm on what he wears (LAP: how high that is above his hips; up: over the other hand): x to his own side, z ahead of the hips
-const LAP = { F: 0.074, M: 0.080, K: 0.080 }, INLAP = (x, z, up, f, grip = [14, 24, 10]) => ({ path: (t, b, S) => { const k = S.hip / 0.94, size = S === SIZES.F ? 'F' : S === SIZES.M ? 'M' : 'K', h = b.P[0]; return [x * k, h[1] + LAP[size] + up * k, h[2] + z * k]; }, tip: [0.50, -0.013, 0], flat: 1, el: [0.80, -0.80, -0.35], f, n: [-0.06, -1, -0.04], grip });
+const LAP = { F: 0.074, M: 0.080, K: 0.080 }, INLAP = (x, z, up, f, grip = [14, 24, 10]) => ({ path: (t, b, S) => { const k = S.hip / 0.94, size = S === SIZES.F ? 'F' : S === SIZES.M ? 'M' : 'K', h = b.P[0]; return [x * k, h[1] + LAP[size] + up * k, h[2] + z * k]; }, tip: [0.50, -0.013, 0], flat: 1, el: [0.38, -1, -0.34], f, n: [-0.06, -1, -0.04], grip });
 // a hand on the hip, its fingers ahead
 const ONHIP = (e) => ({ path: (t, f, S) => { const k = S.hip / 0.94; return add(f.P[0], rot(f.G[0], [0.174 * e * k, 0.070 * k, 0.022 * k])); }, tip: [0.42, -0.012, 0], flat: 1, el: [1, -0.30, -0.55], f: [-0.22, -0.42, 0.88], n: [-0.96, 0.10, -0.24], grip: [16, 20, 4] });
 // a hand in the pocket of his trousers, or of the jacket over them: the hand is in there and goes with the leg, the wrist is at the opening
@@ -201,11 +201,11 @@ export function joined(base, how, side = 'L', per = 0) {
 }
 
 // With a bag at his side, any of the ways above whose arm there is free. bag: it hangs at his right hip, and that arm goes past it outside;
-// tote: from the left shoulder, the hand on its handles
+// tote: from the left shoulder, the hand on its handles; coat: what he carries in his hand is kept clear of a long coat
 const HANDLE = { to: [0.067, -0.146, 0.238], el: [0.50, -1, -0.30], f: [-0.50, 0.80, 0.10], n: [-0.24, -0.16, -0.96], tip: [0.50, -0.022, 0], grip: HOLD }, FREE = /^(walk|proud|rush|old|stand|lookUp|phone|phoneStill)$/;
 export function laden(name, what) {
-  const M = MOVES[name], k = what === 'bag' ? 'R' : 'L', to = name + ' ' + what; if (MOVES[to]) return to;
-  if (M.way || M.sit !== undefined || (M[k] && M[k].swing === undefined) || !FREE.test(M.of[0][0])) return name; MOVES[to] = { ...M, ...(what === 'bag' ? { past: k } : { L: HANDLE }) }; return to;
+  const M = MOVES[name], k = what === 'tote' ? 'L' : 'R', to = name + ' ' + what; if (MOVES[to]) return to;
+  if (M.way || M.sit !== undefined || (M[k] && M[k].swing === undefined) || !FREE.test(M.of[0][0])) return name; MOVES[to] = { ...M, ...(what === 'bag' ? { past: k } : what === 'coat' ? { wide: 1 } : { L: HANDLE }) }; return to;
 }
 
 // One carries another on his back.  onBack(a, b, { still, left, asleep, robe, u })  ->  [what a does, what b does], for sizes a and b; both stand at the same place, and where b sits is taken
@@ -313,7 +313,9 @@ function work(B, name) {
       let W = null, el = null, hq = null; const C = f.G[2], from = f.P[a.up];
       if (m && (m.to || m.ring || m.at || m.path || m.cheek)) { const L = two, hd = m.cheek ? f.G[4] : C, u = m.k ? m.k(f.t) : L.length > 1 ? 0.5 - 0.5 * cos(f.t * 2 * PI * M.beats + 0.4 * sin(f.t * 2 * PI)) : 0, g = (key) => L.length > 1 ? mix3(L[0][key], L[1][key], u) : L[0][key], out = (v) => m.flat ? [v[0] * e, v[1], v[2]] : rot(hd, [v[0] * e, v[1], v[2]]); W = m.path ? m.path(f.t, f, S) : m.at || (m.cheek ? add(f.P[4], out(m.cheek), S.head) : m.ring ? [from[0] + e * 0.02, m.ring - S.arm[2] * 0.52, from[2] + 0.13] : add(from, out(g('to')), reach)); el = out(g('el')); const fd = unit(out(g('f'))); let nn = out(g('n')); nn = unit(sub(nn, fd.map(v => v * dot(nn, fd)))); const x = fd.map(v => v * e), y = nn.map(v => -v); hq = basis(x, y, cross(x, y)); if (m.tip) { const h = S.arm[2]; W = sub(W, rot(hq, [e * m.tip[0] * h, m.tip[1] * h / 0.16, m.tip[2] * h / 0.16])); } }
       else { // clear of the hips, also in a coat; and of the bag there
-        const w = f.P[a.hand], o = w[0] * e - f.P[0][0] * e, past = M.past === k, lim = past ? S.clear * 1.27 : S.clear * (1 - smooth(0.10, 0.26, abs(w[2] - f.P[0][2] - 0.02)) * 0.45); if (!/pocket|monk|behind|folded|akimbo/i.test(M.of[0][0]) && o < lim + 0.03) { const k2 = lim + 0.03 - o, push = k2 > 0.06 ? k2 - 0.03 : k2 * k2 / 0.12; W = [w[0] + e * push, w[1], w[2]]; el = sub(f.P[a.lo], mix3(from, w, 0.5)); if (past) el[0] += e * 0.05; hq = f.G[a.hand]; } }
+        const w = f.P[a.hand], o = w[0] * e - f.P[0][0] * e, past = M.past === k, lim = past ? S.clear * (S === SIZES.F ? 1.40 : 1.30) : m?.still ? S.clear * (M.wide ? 1.46 : 1.22) : S.clear * (1 - smooth(0.10, 0.26, abs(w[2] - f.P[0][2] - 0.02)) * 0.45); if (!/pocket|monk|behind|folded|akimbo/i.test(M.of[0][0]) && o < lim + 0.03) { const k2 = lim + 0.03 - o, push = k2 > 0.06 ? k2 - 0.03 : k2 * k2 / 0.12; W = [w[0] + e * push, w[1], w[2]]; el = sub(f.P[a.lo], mix3(from, w, 0.5)); if (past) el[0] += e * 0.05; hq = f.G[a.hand]; }
+        // (what hangs from a hand hangs straight down, its long side the way he looks; it swings half as far as the arm)
+        if (m?.still) { const t = atan2(w[2] - from[2], from[1] - w[1]) * 0.5, fd = unit([M.wide ? e * 0.15 : 0, -cos(t), sin(t)]); let nn = [-e, 0, 0]; nn = unit(sub(nn, fd.map(v => v * dot(nn, fd)))); if (!W) { W = w; el = sub(f.P[a.lo], mix3(from, w, 0.5)); } const x = fd.map(v => v * e), y = nn.map(v => -v); hq = basis(x, y, cross(x, y)); } }
       if (W) armTo(B, f, a, e, W, el, hq); follow(B, f, a, e, grip); } }
 
   const hung = hang(B, F, secs, carry, n, !!sit);
