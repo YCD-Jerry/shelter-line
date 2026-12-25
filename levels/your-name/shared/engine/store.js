@@ -1,7 +1,7 @@
 // What the page remembers between visits, under the level's own name (a private window may refuse: then it just forgets)
 import { LEVEL } from 'level/level.js';
 // (the player's own settings are one and the same in all the chapters)
-const ALL = new Set(['lang', 'vol', 'lat', 'quality', 'guide', 'calm', 'auto']), key = (k) => (ALL.has(k) ? 'your-name' : LEVEL.id) + '.' + k;
+const ALL = new Set(['lang', 'vol', 'lat', 'quality', 'guide', 'calm', 'auto', 'tookAny']), key = (k) => (ALL.has(k) ? 'your-name' : LEVEL.id) + '.' + k;
 export const load = (k, d) => { try { const v = localStorage.getItem(key(k)); return v === null ? d : JSON.parse(v); } catch { return d; } };
 // a big thing (the player's own song) in the browser's store for files; only ever on this machine
 const db = (mode, f) => new Promise((done) => { try { const q = indexedDB.open(LEVEL.id, 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onerror = () => done(null); q.onsuccess = () => { try { const r = f(q.result.transaction('f', mode).objectStore('f')); r.onsuccess = () => done(r.result ?? null); r.onerror = () => done(null); } catch { done(null); } }; } catch { done(null); } });

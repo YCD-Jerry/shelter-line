@@ -35,7 +35,7 @@ export const LEVEL = {
   id: 'your-name-2', title: { zh: '前前前世', en: 'Zenzenzense', ja: '前前前世' }, sub: { zh: '第二章', en: 'Chapter two', ja: '第二章' },
   line: 0xe62a2a, who: { a: 0xe62a2a, b: 0x2f8fff, swaps: [T.FIRST, T.CITY, T.NOTES, 76, 80, 84, T.LAKE1, T.CITY1, T.LAKE2, T.CITY2, T.GYM, T.SERVE, T.LOGS, T.CAFE, T.MOON, T.COMB, T.TIE, T.WAYI, T.WAYT, T.CITYD, T.ROOF, T.DUSKI, T.DUSKT, T.HALLWAY, T.TRACKS, T.HOMEWARD, T.NIGHTT, T.NIGHTI, T.LATET] },
   // from behind the red pencil's end over the whole desk (lesson.js)
-  hero: { wide: { p: [-16, 150, -46], t: [52, 0, 33], fov: 47 }, tall: { p: [-40, 158, -62], t: [58, 0, 28], fov: 60 } },
+  hero: { beats: 4.7, wide: { p: [-16, 150, -46], t: [52, 0, 33], fov: 47 }, tall: { p: [-40, 158, -62], t: [58, 0, 28], fov: 60 } },
   still: [{ from: T.CITYD + 2.5, beat: T.CITYD - 1.7, to: T.ROOF - 0.3, ease: 4.6, out: 4.6, ...DAYVIEW },
     // the last picture (lastsky.js): after the last tap the camera halts, the line runs on between the two houses; then the head goes back
     { from: HALT + 0.4, beat: HALT, to: 450, ease: 4.2, wide: { p: [-13.5, 3.9, -10.0], t: [7.7, 7.1, 11.2], fov: 56 }, tall: { p: [-14.1, 7.2, -11.1], t: [7.1, 11.8, 10.1], fov: 75 } },
@@ -73,7 +73,7 @@ export const VIEWS = [
   // the gate: the picture doesn't change, only the head goes back, a sixth of the picture in the whole day. (turn: takes back the camera's own drift)
   { b: -0.6, turn: 0, tall: 0, sky: 0.61, line: 0.83, tallSky: 0.56, tallLine: 0.80, far: 0.95, tallFar: 0.9, fov: 14 },
   { b: 15.2, turn: -2.3, tall: -2.3, sky: 0.755, line: 0.885, tallSky: 0.68, tallLine: 0.86, far: 0.95, tallFar: 0.9, fov: 14, ease: 15.8 },
-  { b: 16.6, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 1.4 },   // in her room, in her: near
+  { b: 17, turn: -2, tall: -3, sky: 0.33, line: 0.80, far: 1.2, tallSky: 0.42, tallLine: 0.72, tallFar: 1.1, fov: 12, ease: 2.6 },   // in her room, in her: near
   // the first look at the city, the head back; the crossing stands still and the line walks through it (crossing.js). Then one looks down again and goes
   { b: 33.4, turn: 10.4, tall: -0.4, sky: 0.71, line: 0.855, tallSky: 0.68, tallLine: 0.77, far: 1.289, tallFar: 1.368, tallSide: 1.6, fov: 23, ease: 2 },
   { b: 41.5, turn: 11, tall: 0.2, sky: 0.705, line: 0.86, tallSky: 0.675, tallLine: 0.775, far: 1.289, tallFar: 1.368, tallSide: 1.2, fov: 23, ease: 8 },

@@ -296,7 +296,7 @@ const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads
 // large phone, nearly; a browser that does not say how much memory there is (an iPhone) is taken for a small one
 const ROOM = coarse ? (navigator.deviceMemory >= 8 ? 420e6 : 200e6) : (navigator.deviceMemory || 8) >= 8 ? 1.5e9 : 450e6;
 const REHEARSE = Q.has('rehearse') || !(Q.has('fixed') || Q.has('check') || AT !== null || Q.has('debug')), STRIDE = 0.25;      // (the tools look at single pictures, and the check wants a first run that is one)
-const progress = new Progress([['build', 9], ['pack', 1.5], ['programs', 6], ['send', 2], ['warm', 2], ['rehearse', REHEARSE ? 8 : 0.1], ['fill', 0.5], ['song', 0.3]], (k, secs) => ui.loading(k, secs));
+const progress = new Progress([['build', 9], ['pack', 1.5], ['programs', 6], ['send', 2], ['warm', 4], ['rehearse', REHEARSE ? 24 : 0.1], ['fill', 0.5], ['song', 0.3]], (k, secs) => ui.loading(k, secs));
 // The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
 async function rehearse(T, onStep) {
   const gl = renderer.getContext(), auto = SET.auto, was = opened, from = R.cp.b, to = END + 6; SET.auto = 1; newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height;

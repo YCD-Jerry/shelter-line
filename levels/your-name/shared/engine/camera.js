@@ -77,7 +77,7 @@ export function poseAt(focus, y, b, portrait, o = { p: [0, 0, 0], t: [0, 0, 0], 
 }
 // The title has a view of its own (level.js hero): low, among the things of the first place. It rises from there as the
 // line sets off: how much of it is left at beat b, and the pose with that much of it mixed in
-export const heroAt = (b) => Math.max(0, Math.min(1, 1 - (b - START) / 5.5));
+export const heroAt = (b) => Math.max(0, Math.min(1, 1 - (b - START) / (LEVEL.hero?.beats ?? 5.5)));      // (beats: how long the way down from the title picture takes; over before the first tap)
 export function heroPose(o, b, portrait, drift = [0, 0, 0]) {
   const k = heroAt(b); if (k <= 0) return o; const T = LEVEL.hero[portrait ? 'tall' : 'wide'], e = quint(k), s = posAt(START), at = [s.x, 0, s.z];
   for (let i = 0; i < 3; i++) { o.p[i] = lerp(o.p[i], at[i] + T.p[i] + drift[i], e); o.t[i] = lerp(o.t[i], at[i] + T.t[i], e); } o.fov = lerp(o.fov, T.fov, e); return o;
