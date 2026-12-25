@@ -398,7 +398,9 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - **教室里：** 学生 `{ who: 'summerSchoolF' | 'summerSchoolM', pose: 'write' }` 低头写字，`chin` 左手托腮看左边（`chinR` 看右边），`attend` 直着听课。那一点是脚，朝 +z；椅面中心在脚后 0.25 米，桌子中心在脚前 0.28 米、桌面高 0.70 米，本子中心在脚前 0.25 米。老师 `person({ who: 'teacher', pose: 'board' })` 右手写黑板、左手拿书，黑板面在她脚前 0.50 米；`acts(W, 老师, [[12, 'toClass'], [20, 'toBoard']])` 让她在第 12 拍迈步转过来讲课，第 20 拍转回去，摔倒、拖进度条以后也对。都是真人的米，再乘 1.8；照抄 `bench/level/people.js`。
 - **桌边：** 坐着 `chat` 说话（一只手比划）· `hear` 两手捧着杯子听 · `sip` 端起来喝一口 · `wine` 举酒杯 · `dine` 用叉子吃 · `glee` 笑。那一点是脚，朝 +z 对着桌子；椅面高 0.42、椅背在脚后 0.45，桌面高 0.70、桌边离脚不超过 0.10（`SEAT`、`SEATBACK`、`DESK` 可以从 `folk.js` 引）。杯子、酒杯、叉子是他们自己带的，桌上别再给他们摆一份；盘子和菜由场景摆，盘心在脚前 0.235。街角咖啡馆 `cafe.js` 就是这么用的。
 - **餐厅里干活的人：** `{ who: 'cook', pose: 'cook' }` 厨师站在 0.90 高的台子后面（`COUNTER`，台边在脚前 0.17），轮流是 `plate` 摆盘和 `stir` 端着平底锅翻炒；`{ who: 'waiterM' | 'waiterF', pose: 'tray' }` 托着盘子站，走动的自动托着盘子走，酒和菜在盘子上。a 是上衣或背心，b 是裤子和围裙，`trim` 是领巾。样子看 `?show=table`。
-- 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有 25 种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
+- 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有近三十种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
+- **体育课：** `who: 'gymF' | 'gymM'`，白 T 恤带深蓝边、深蓝长裤带一道白条、白球鞋；b 是裤子和边的颜色。
+- **边跑边传球：** `goes(W, person({ who: 'gymF', pose: passing('L', 0) }), (拍) => [x, z, 朝向, 跑了多远, 动作名], 所有会用到的动作名)`，返回 `(拍) => [x, y, z]`，就是球在他手里的位置。动作是 `passing('L', 0..6)`（`folkrig.js`；L 是同伴在左边，0 等球，3 拿着，6 刚传出去），用 `grasped(-1..1)` 挑最近的一个；脚步按跑了多远来，不会打滑。球的半径是 `BALL × LIFE`。例子：`ch2/level/gym.js`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪可以；要藏就把 `.all` 里每一个的 `visible` 设成 `false`，它自己不会再去动这一项，不会闪）。
 - **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
