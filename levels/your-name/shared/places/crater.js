@@ -35,7 +35,7 @@ export function* crater(world, b0, b1, { time = 'noon', brook: over = 5, mouth =
   const S = 330 * (0.35 + 0.65 * F), x0 = m0.x - S / 2, z0 = m0.z - S / 2, bowl = sheet(W, { x0, z0, w: S, d: S, step: 1.7 * Math.sqrt(F), h: Hq, tone, mat: swardMat(CRAG), name: 'crater floor' }); yield;
   const wat = water(210 * F, 210 * F, { deep: wet ? 0x3a6a6c : 0x2a6a80, clear: 0.35, ripple: 0.03, rain: wet ? 1 : 0, name: 'brook', mirror: 0.85 }); W.add(wat, m0.x, m0.z, { y: -0.34 });
   // over water the way goes on flat stones, else it is trodden earth
-  { let a = B0, on = false; for (let b = B0; b <= B1 + 0.01; b += 0.1) { const p = posAt(b), w = pool(p.x, p.z) < 1.4; if (w !== on || b > B1 - 0.05) { if (b - a > 0.05) way(world, a === B0 ? b0 : t(a), t(b), { kind: on ? 'stones' : 'earth' }); a = b; on = w; } } }
+  { let a = B0, on = false; for (let b = B0; b <= B1 + 0.01; b += 0.1) { const p = posAt(b), w = pool(p.x, p.z) < 1.4; if (w !== on || b > B1 - 0.05) { if (b - a > 0.05) way(world, a === B0 ? b0 : t(a), t(b), on ? { kind: 'stones' } : { kind: 'earth', line: fall ? 0xffe9bf : undefined }); a = b; on = w; } } }
   const low = -21 - 26 * (F - 1), cs = cloudSea({ high: 12, clip: true, land: cloudLand(m0.x, m0.z, S, Hq, low) }); W.add(cs, m0.x, m0.z, { y: low }); W.each((b) => { cs.visible = b > B0 - 2 && b < B1 + 2; }); yield;
 
   // the walls of the bowl: crags where they are steep, thickets in the folds between, single trees along the edge

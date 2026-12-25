@@ -11,9 +11,11 @@ import { corners, midline, sheet, smooth, PI, TAU } from 'places/land.js';
 import { paintedTree } from 'places/woods.js';
 import { inThisAir } from 'places/grove.js';
 import { mitsuha, POSES, rest } from 'places/duo.js';
-import { crowd } from 'places/folk.js';
+import { crowd, goes, person } from 'places/folk.js';
+import { BALL, grasped, passing } from 'places/folkrig.js';
 import { LIFE as M } from 'places/size.js';
 import { way } from 'places/way.js';
+import { beatAtSec, secAt } from 'engine/path.js';
 import { motes } from 'places/air.js';
 
 // a throw from the jump: both arms up, the right hand behind the ball
@@ -31,7 +33,7 @@ const FLOOR = (o, e, len) => `{ vec2 d = p - 500.0 - vec2(${o[0].toFixed(3)}, ${
   g = max(LN(abs(a.x - 7.0) - 5.4), LN(a.y - 5.5) * step(abs(a.x - 7.0), 5.4)) * step(a.y, 5.5); r = max(LN(a.x - 16.2), LN(a.y - 8.1)) * step(a.x, 16.3) * step(a.y, 8.2); r = max(r, LN(a.x - 5.4) * step(a.y, 8.1));
   c = mix(c, vec3(0.20, 0.50, 0.36), 0.75 * g); c = mix(c, vec3(0.80, 0.26, 0.22), 0.75 * r); c = mix(c, vec3(0.97, 0.96, 0.92), 0.94 * l); rough = 0.34 + 0.16 * grain; }`;
 
-const ball = () => once('gym ball', () => { const g = new THREE.Group(); g.add(craft(once('gym ball g', () => { const k = new Kit(3), R = 0.123 * M * 1.3; k.add(new THREE.SphereGeometry(R, 20, 14), 0xd8702c, FLAT); for (const o of [{}, { rx: PI / 2 }, { rz: PI / 2 }]) k.add(new THREE.TorusGeometry(R * 1.0, 0.012, 5, 30), 0x3a2620, FLAT, 0, 0, 0, o); return k.geo(0); }))); g.name = 'ball'; return g; });
+const ball = () => once('gym ball', () => { const g = new THREE.Group(); g.add(craft(once('gym ball g', () => { const k = new Kit(3), R = BALL * M; k.add(new THREE.SphereGeometry(R, 20, 14), 0xd8702c, FLAT); for (const o of [{}, { rx: PI / 2 }, { rz: PI / 2 }]) k.add(new THREE.TorusGeometry(R * 1.0, 0.012, 5, 30), 0x3a2620, FLAT, 0, 0, 0, o); return k.geo(0); }))); g.name = 'ball'; return g; });
 function hoop() {
   const g = new THREE.Group(), k = new Kit(9), Y = 3.05 * M; g.name = 'hoop';
   k.add(box(1.8 * M, 1.05 * M, 0.08, 0.02), 0xf6f7f8, FLAT, 0, Y + 0.38 * M, 0); for (const [w, h, y] of [[1.8 * M, 0.09, 0.90 * M], [1.8 * M, 0.09, -0.14 * M], [0.62 * M, 0.08, 0.50 * M], [0.62 * M, 0.08, 0.05 * M]]) k.add(box(w, h, 0.03, 0.01), 0xc8382c, FLAT, 0, Y + y, 0.05);
@@ -87,17 +89,37 @@ export function* gym(W, B0, B1, { until = B1 - 3 } = {}) {
   { const a = at((A + E) / 2, SR + 20), o = sheet(W, { x0: a.x - 110, z0: a.z - 110, w: 220, d: 220, step: 4, h: (X, Z) => { const s = sOf(X, Z); return s > -SL - 1 && s < SR - 1 ? -3 : h(X, Z); }, tone: (X, Z, c) => { const s = sOf(X, Z); c.copy(YARD).lerp(GR, smooth((s - SR - 14) / 5)); }, mat: groundMat('{ c *= 0.92 + 0.14 * gN(p * 0.6) + 0.05 * gN(p * 5.0); }', { name: 'school yard' }), name: 'yard' }); o.castShadow = false;
     const k = K(12); for (let u = A; u <= E + 20; u += 4.2) k.add(new THREE.CylinderGeometry(0.09, 0.09, 4.4, 7), 0x5c8a76, METAL, -(SR + 23), 1.9, u); for (const y of [0.2, 1.5, 2.8, 4.0]) k.add(box(0.06, 0.06, E + 20 - A, 0.01), 0x5c8a76, METAL, -(SR + 23), y, (A + E + 20) / 2); const f = craft(k.geo(0)); f.name = 'fence'; W.add(f, p0.x, p0.z, { ry: RY });
     const TR = [[], []]; for (let u = A + 6, i = 0; u < E + 24; u += 11 + (i * 7 % 5), i++) { const q = at(u, SR + 27 + (i * 5 % 4)); TR[i % 2].push([q.x, h(q.x, q.z), q.z, i * 1.7, 0.9 + (i % 3) * 0.12]); } [1, 2].forEach((n, i) => W.many(inThisAir(paintedTree('broad', n, 9), T.air), TR[i], { shadow: false })); } yield;
-  // ---- who is there. They sit along the wall and look round; five of them play
-  const PE = (a, i) => ({ who: 'summerM', a: 0xf8f8f6, b: 0x2c4a86, print: 0, hair: ['bob', 'tail', 'short', 'bob', 'short'][i % 5], pose: a }), look = (u, s, U, S) => { const a = at(u, s), b = at(U, S); return Math.atan2(b.x - a.x, b.z - a.z); }, LIST = [];
+  // ---- who is there. The others stand along the wall and look on; three wait by the stage, five play
+  const PE = (a, i) => ({ who: 'gymF', print: 0, hair: ['tail', 'bob', 'pixie'][i % 3], pose: a }), look = (u, s, U, S) => { const a = at(u, s), b = at(U, S); return Math.atan2(b.x - a.x, b.z - a.z); }, LIST = [];
   for (let i = 0; i < 26; i++) { const u = -12 + i * (E + 8) / 26 + (i * 13 % 5) * 0.24, s = -(SL - 1.7 - (i % 3 === 1 ? 1.3 : 0)), a = at(u, s); if (i % 6 === 5) continue; LIST.push([a.x, a.z, look(u, s, u + 7, 0), 0, 1, i % 3 ? { who: 'schoolF', pose: ['talk', 'stand', 'point', 'photo'][i % 4] } : { who: 'schoolM', pose: ['stand', 'talk'][i % 2] }]); }
   for (const [u, s, p] of [[E - 2.2, -8, 'stand'], [E - 2.0, -6.4, 'talk'], [E - 2.4, 9, 'point']]) { const a = at(u, s); LIST.push([a.x, a.z, look(u, s, u - 9, 0), 0, 1, PE(p, LIST.length)]); }
-  const PLAY = [[9, -1], [15, 1], [21, -1], [28, 1], [34, -1]].map(([u, s], i) => { const S = s * ((s < 0 ? F.left(u) : F.right(u)) + 1.2), a = at(u, S); LIST.push([a.x, a.z, look(u, S, u + 6, -S), 0, 1, PE('run', i)]); return [a.x, 1.35 * M, a.z]; });
   crowd(W, LIST, { seed: 12, wear: 'school' });
   // ---- she: under the hoop, off the ground
   const she = mitsuha({ pose: 'shoot', face: 'smile', faces: ['wide'] }), HUu = HU - 11.5, S = -Math.max(F.left(HUu) + 0.6, 5.4), sp = at(HUu, S); she.scale.setScalar(M); W.add(she, sp.x, sp.z, { ry: Math.atan2(RING[0] - sp.x, RING[2] - sp.z) });
-  const HAND = [sp.x, 2.28 * M, sp.z], b = ball().clone(), st = held({ i: 0, k: 1, up: 0, net: 0 }), Q = corners(B0 + 0.2, until + 0.1), path = [PLAY[0]]; W.add(b, 0, 0);
-  // each tap one pass: ahead of the line, from side to side; the last but one is hers, then the throw
-  Q.forEach((q, i) => { const n = Q.length; path.push(i === n - 1 ? RING : i >= n - 2 ? HAND : PLAY[Math.min(PLAY.length - 1, Math.floor((i + 1) / (n - 1) * PLAY.length + (i % 2)))]); W.onTap(q.beat, () => { st.i = i + 1; st.k = 0; const last = i === n - 1; tween(last ? 0.95 : 0.3, (t) => { st.k = t; if (last && t >= 1) tween(0.5, (v) => { st.net = Math.sin(v * PI); }); }); if (i >= n - 2) tween(last ? 0.9 : 0.34, (t) => { st.up = last ? 1 - t * t : Math.sin(t * PI / 2); }); }); });
+  const HAND = [sp.x, 2.28 * M, sp.z], b = ball().clone(), Q = corners(B0 + 0.2, until + 0.1), n = Q.length, st = held({ i: 0, k: 1, up: 0, net: 0, at: Q.map(() => 1e9), from: [0, 0, 0] }); W.add(b, 0, 0);
+  const wake = new THREE.CylinderGeometry(0.012, BALL * M * 0.62, 1, 10, 6, true).rotateX(-PI / 2).translate(0, 0, -0.5), Z = wake.attributes.position, thin = new Float32Array(Z.count * 4); for (let i = 0; i < Z.count; i++) thin.set([1, 0.93, 0.80, 0.55 * (1 + Z.getZ(i)) ** 1.6], i * 4); wake.setAttribute('color', new THREE.BufferAttribute(thin, 4));
+  const trail = new THREE.Mesh(wake, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); trail.name = 'a streak behind the ball'; trail.visible = false; b.add(trail);
+  // Five of them run up the hall beside the line, not as fast as it, and pass each other the ball over it: at every tap it flies to the one on the other side who is nearest to where it has to be by
+  // then, always ahead of the line. The last but one is hers, then the throw. [how far before her he is when she throws, how far from the middle of the way]
+  const TEAM = [[-14.2, 5.8, 'tail'], [-12.4, -4.7, 'bob'], [-8.6, 9.0, 'pixie'], [-6.0, -7.1, 'tail'], [0.7, 7.0, 'bob']], PACE = 5.1, due = Q.map(q => secAt(q.beat)), end = due[n - 1], fly = due.map((t, i) => Math.min(0.30, 0.85 * ((due[i + 1] ?? t + 1) - t)));
+  const who = due.slice(0, -1).map((_, i) => { const e = (n - i) % 2 ? -1 : 1, g = TEAM[0][0] + (TEAM.at(-1)[0] - TEAM[0][0]) * i / (n - 2); let k = -1; TEAM.forEach(([u, s], j) => { if (s * e > 0 && (k < 0 || Math.abs(u - g) < Math.abs(TEAM[k][0] - g))) k = j; }); return k; });
+  // what his hands do, second t: they wait (-1), have it (0), have thrown it (1) and come back
+  const hands = (j, t) => { let g0 = j === who[0] ? 0 : -1, t0 = -1e9, does = () => g0; const next = (t1, f) => { const g = does(t1 - t0); g0 = g; t0 = t1; does = f; }, caught = (x) => g0 * (1 - smooth(x / 0.10)), thrown = (x) => x < 0.07 ? g0 + (1 - g0) * x / 0.07 : 1 - 2 * smooth((x - 0.16) / 0.28);
+    for (let i = 0; i < who.length; i++) { if (who[i] !== j) continue; const a = i ? st.at[i - 1] + fly[i - 1] : 1e9, c = st.at[i]; if (i && a < Math.min(t, c)) next(a, caught); if (c > t) break; next(c, thrown); } return does(t - t0); };
+  const plays = TEAM.map(([u, s, hair], j) => { const side = s > 0 ? 'L' : 'R', names = [0, 1, 2, 3, 4, 5, 6].map(i => passing(side, i)), o = person({ who: 'gymF', hair, seed: 11 + j * 3, pose: names[0] }), at0 = at(HUu, s); o.scale.setScalar(M * (0.97 + 0.02 * (j * 3 % 4))); W.add(o, at0.x, at0.z);
+    return goes(W, o, (beat) => { const t = secAt(beat) - end, d = Math.min(t, 2.2), run = PACE * (d < 0 ? d : d - d * d / 4.4), w = 0.9 * t + j * 2.1, p = at(HUu + u + run, s + 0.35 * Math.sin(w)), turn = Math.atan2(0.315 * Math.cos(w), PACE); return [p.x, p.z, RY - turn, run + 60 + j * 1.1, names[grasped(hands(j, t + end))]]; }, names); }); yield;
+  Q.forEach((q, i) => W.onTap(q.beat, () => { const last = i === n - 1, live = Math.abs(W.st.beat - q.beat) < 0.5, now = live ? W.st.beat : q.beat; if (!last) { const h = plays[who[i]](now); st.from = live ? [b.position.x - h[0], b.position.y - h[1], b.position.z - h[2]] : [0, 0, 0]; } st.at[i] = secAt(now); st.i = i + 1;
+    if (last) { st.k = 0; tween(0.95, (t) => { st.k = t; if (t >= 1) tween(0.5, (v) => { st.net = Math.sin(v * PI); }); }); } if (i >= n - 2) tween(last ? 0.9 : 0.34, (t) => { st.up = last ? 1 - t * t : Math.sin(t * PI / 2); }); }));
   const dust = motes(W, { colour: 0xfff4dc, seed: 6, size: 0.07, op: 0.55 }); W.onTap(Q.at(-1).beat, () => dust.burst(RING[0], RING[1], RING[2], 26));
-  W.each((beat, dt, secs) => { const p = path[Math.max(0, st.i - 1)], q = path[st.i], last = st.i === path.length - 1, t = st.i ? st.k : 1, k = st.i ? t : 0, far = Math.hypot(q[0] - p[0], q[2] - p[2]); b.position.set(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k + Math.sin(k * PI) * (last ? 3.4 : 0.25 + far * 0.06), p[2] + (q[2] - p[2]) * k); if (last && t >= 1) { const d = Math.max(0, beat - until - 1.4); b.position.y = Math.max(0.25, RING[1] - 9 * d * d); } b.rotation.set(secs * 6, secs * 2, 0); she.position.y = st.up * 0.62 * M; goal.userData.net.scale.set(1 + 0.16 * st.net, 1 + 0.22 * st.net, 1 + 0.16 * st.net); she.userData.face(st.i >= path.length - 2 ? 'wide' : 'smile', beat); });
+  const mix = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k), go = new THREE.Vector3(), ahead = new THREE.Vector3(0, 0, 1);
+  W.each((beat) => {
+    const i = st.i - 1, t = secAt(beat); let k = 1, turns = 0, p, q; b.scale.setScalar(1);
+    if (i === n - 1) { k = st.k; p = HAND; q = RING; const f = mix(p, q, k); f[1] += Math.sin(k * PI) * 3.4; if (k >= 1) { const d = Math.max(0, beat - until - 1.4); f[1] = Math.max(0.25, RING[1] - 9 * d * d); } b.position.set(...f); turns = n + k * 2; }
+    else if (i < 0) b.position.set(...plays[who[0]](beat));
+    else { const to = i === n - 2 ? null : plays[who[i + 1]], t1 = st.at[i] + fly[i]; k = Math.min(1, Math.max(0, (t - st.at[i]) / fly[i])); turns = i + k;
+      if (k >= 1) b.position.set(...(to ? to(beat) : HAND)); else { p = plays[who[i]](beatAtSec(st.at[i])).map((v, a) => v + st.from[a]); q = to ? to(beatAtSec(t1)) : HAND; const f = mix(p, q, k); f[1] += Math.sin(k * PI) * 0.7; b.position.set(...f); } }
+    // (in the air it turns backwards about its own way, and is drawn a little longer than it is)
+    if (k < 1) { go.set(q[0] - p[0], 0, q[2] - p[2]).normalize(); b.quaternion.setFromUnitVectors(ahead, go); if (i < n - 1) b.scale.set(0.94, 0.94, 1 + 0.45 * Math.sin(k * PI)); } trail.visible = i >= 0 && i < n - 1; trail.scale.z = 0.1 + 4.6 * Math.sin(k * PI);          // (as short as that it lies in the ball)
+    b.children[0].rotation.x = -turns * 4.2;
+    she.position.y = st.up * 0.62 * M; goal.userData.net.scale.set(1 + 0.16 * st.net, 1 + 0.22 * st.net, 1 + 0.16 * st.net); she.userData.face(st.i >= n - 1 ? 'wide' : 'smile', beat); });
 }
