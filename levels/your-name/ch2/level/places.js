@@ -17,12 +17,14 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
+import { SOUTHLIGHT } from 'places/southexit.js';
+import { keyakizaka, KEYAKILIGHT } from 'places/keyakizaka.js';
 import { place } from './place.js';
 import { smooth } from 'places/land.js';
 // the last picture is the first one of chapter 3 (its level/apart.js, copied): clear, and far off a cloud with a red light in it
 import { gate, LOWSUN } from './gate.js';
 import { lesson, AFTER } from './lesson.js';
-import { climb, maples, MAPLES, cedars, CEDARS } from './climb.js';
+import { maples, MAPLES, cedars, CEDARS, leaf, LEAF } from './climb.js';
 import { cords, summit, bowl, CORDS, SUMMIT, BOWL } from './climb2.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
@@ -109,8 +111,8 @@ export const PLACES = [
   place('maples', T.CLIMB, [[T.CLIMB, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
   place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1 }),
-  place('leaf', T.LEAF, [[T.LEAF, ...light.morning]], (W) => climb(W, T.LEAF, T.RIM + 1.9), { early: 1 }),
-  place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1 }),
+  place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
+  place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, seam: 0 }),
   place('bowl', T.BOWL, [[T.BOWL, ...BOWL]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
   place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 1 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
@@ -131,9 +133,9 @@ export const PLACES = [
   place('tracks', T.TRACKS, [[T.TRACKS, ...light.cityDusk]], (W) => shinjuku(W, T.TRACKS, T.HOMEWARD + 2, { time: 'dusk', gate: 0.95 }), { early: 1, soil: true }),
   // (past the steps of her own house: somebody has lit the lamp)
   place('homeward', T.HOMEWARD, [[T.HOMEWARD, ...FIRSTSTAR]], (W) => town(W, T.HOMEWARD, T.NIGHTT + 2, { time: 'dusk', seed: HILL, where: -200 }), { early: 1, soil: true }),
-  place('nightt', T.NIGHTT, [[T.NIGHTT, ...BLUE]], (W) => shibuya(W, T.NIGHTT, T.NIGHTI + 2, { time: 'night', cross: 0.6 }), { early: 1, soil: true }),
-  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -20 }), { early: 1, soil: true }),
-  place('latet', T.LATET, [[T.LATET, ...light.cityNight]], (W) => shinjuku(W, T.LATET, T.SKY + 2, { time: 'night', gate: 0.95 }), { early: 1, soil: true }),
+  place('nightt', T.NIGHTT, [[T.NIGHTT, ...KEYAKILIGHT]], (W) => keyakizaka(W, T.NIGHTT, T.NIGHTI + 2), { early: 1, soil: true }),
+  place('nighti', T.NIGHTI, [[T.NIGHTI, ...light.festival]], (W) => town(W, T.NIGHTI, T.LATET + 2, { time: 'night', seed: HILL, where: -78, torii: false }), { early: 1, soil: true }),
+  place('latet', T.LATET, [[T.LATET, ...SOUTHLIGHT]], (W) => exit(W, T.LATET, T.SKY + 2, { place: 'south', time: 'night', hall: 60 }), { early: 1, soil: true, light: [0.55, 1] }),
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1 }),
 ];

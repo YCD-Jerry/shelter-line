@@ -19,12 +19,14 @@ import { Solids } from './solids.js';
 const S2 = Math.SQRT1_2;
 // The front of a change of scene runs along (FX, FZ), a little off the diagonal like the view, from behind the camera out
 // into the fog: 0.7 beats before the cut to 1 beat after it, reaching the line about on the cut's beat
-export const FX = 0.633, FZ = 0.774; const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
+const FL = Math.hypot(0.633, 0.774); export const FX = 0.633 / FL, FZ = 0.774 / FL;      // (exactly 1 long: three.js takes a plane's distance along it twice, and a kilometre from the start the old place would stand 30 cm past the front, a pale bar on every tree)
+const BEFORE = 0.7, AFTER = 1.0, BACK = 45, OUT = 90;
 const haste = (q, t) => 330 * t ** (q.rush ?? (q.early ? 5 : 9));
 const NEVER = new THREE.Plane(new THREE.Vector3(FX, 0, FZ), 1e9);      // (the first place and the last have only one front: every shader gets two planes all the same, or it would be built twice)
 // back: how far behind the cut the front starts (45 m); more where the camera stands still and the line has run away from it
 // rush: how soon it hurries out to the horizon, 5 (late) ... 2 (at once); 2.5 where the place before is a small room and beyond its wall there would be nothing for a moment
 // light: how much of the front's run the light needs to go over (1); 0.5 from a bright room into the night, or for a moment the night stands there in full sun
+//        or two numbers, where in that run it sets out and where it is there: [0.55, 1] from dark woods into a lit street, or for a moment the woods shine bright green in the light of the street
 // early: true in a place's row (or a number of beats, 1.6 for true): its front has gone all the way on the cut's own beat, so the first picture on the new phrase is the whole new place
 // inward: true: the front comes the other way, from the sky line toward the camera. The new place shows its hills and its far ground first and
 // the old one stays whole under the line until the end, so no half beat of the change has a bare field in it. For two places in the open,
@@ -203,7 +205,7 @@ export class World {
     const K = this.K = [], col = (c) => new THREE.Color(c);
     this.places.forEach((q, i) => q.keys.forEach(([b, L, f], j) => {
       const at = Math.max(b, q.from), l = { ...L, sun: { ...L.sun, c: col(L.sun.colour) }, sky: col(L.sky), ground: col(L.ground), air: col(L.air).multiplyScalar(L.airK || 1), top: col(L.top ?? L.air), fog: L.fog || [30, 95], film: film({ hor: L.air, mid: L.top ?? L.air, zen: L.top ?? L.air, ...(L.film || { cum: 0, high: 0, disc: 0 }) }), con: L.con ?? 1 }, F = finish(f);
-      if (i && !j) { const w = K[K.length - 1], { B, A } = this.fronts[i - 1]; K.push([at - B, w[1], w[2]], [at - B + (B + A) * (q.light ?? 1), l, F]); } else K.push([i || j ? at : -1e9, l, F]);
+      if (i && !j) { const w = K[K.length - 1], { B, A } = this.fronts[i - 1], [u, v] = Array.isArray(q.light) ? q.light : [0, q.light ?? 1]; K.push([at - B + (B + A) * u, w[1], w[2]], [at - B + (B + A) * v, l, F]); } else K.push([i || j ? at : -1e9, l, F]);
     }));
     const e = K[K.length - 1]; K.push([1e9, e[1], e[2]]); setFinishes(K.map(k => [k[0], k[2]]));
   }
