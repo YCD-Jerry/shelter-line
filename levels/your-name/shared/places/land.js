@@ -5,6 +5,7 @@ import { rng, tween, clamp, smooth, lerp, ease, held, once, mesh } from 'models/
 import { P, START, TAIL, MPB, posAt, beatNear } from '../engine/path.js';
 import { groundMat } from '../engine/ground.js';
 import { stretch } from './stretch.js';
+import { sow } from 'models/meadow.js';
 
 // The places are measured in steps of 8.23 m (a beat of the first song). K: how many beats of this chapter's song one such
 // step is; clock(b0, b1): t(u) the beat u steps into a place, every(list): a list of [step, ...] set out again each 20 steps
@@ -56,7 +57,10 @@ export function* tiles(W, { x0, z0, w, d, step = 1.15, n = 32, h, tone, mat, nam
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); const o = mesh(g, mat, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, X, Z); all.push(o); if (++made % 4 === 0) yield; }
   return all;
 }
-export function grass(W, src, { x0, z0, w, d, S = 3.5, keep, tone, h = () => 0, kinds = [[1.5, 1.6]], bright = 2.6, reach = 40, seed = 5, name = 'lawn' }) {
+// The grass on it: grass(W, { x0, z0, w, d, keep, tone, h, kinds, season, ... }) is a meadow of models/meadow.js, where keep(x, z) says which of `kinds` grows (1, 2, ..; 0: none), in the colours
+// of the ground (tone, the same as the sheet's). With meshes of makeLawn in the second place, grass(W, src, { ... }), it is the short lawn that lay here before
+export function grass(W, src, o) { return o ? lawn(W, src, o) : sow(W, src); }
+function lawn(W, src, { x0, z0, w, d, S = 3.5, keep, tone, h = () => 0, kinds = [[1.5, 1.6]], bright = 2.6, reach = 40, seed = 5, name = 'lawn' }) {
   const r = rng(seed), at = kinds.map(() => []), c = new THREE.Color(), m = new THREE.Matrix4(), t = new THREE.Vector3(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), k = new THREE.Vector3();
   for (let x = x0; x < x0 + w; x += S) for (let z = z0; z < z0 + d; z += S) { const n = keep(x, z); if (n) at[Math.min(kinds.length, n) - 1].push([x + (r() - 0.5) * S * 0.3, z + (r() - 0.5) * S * 0.3]); }
   kinds.forEach(([wide, tall], i) => { if (!at[i].length) return; const s = src[i % src.length], im = new THREE.InstancedMesh(s.geometry, s.material, at[i].length); at[i].forEach(([x, z], j) => { im.setMatrixAt(j, m.compose(t.set(x, h(x, z), z), q.setFromAxisAngle(up, Math.floor(r() * 4) * PI / 2), k.set(wide, tall * (0.8 + r() * 0.4), wide))); tone(x, z, c, h(x, z)); im.setColorAt(j, c.multiplyScalar(bright)); }); im.name = name; im.userData.reach = reach; im.receiveShadow = true; im.computeBoundingSphere(); W.add(im); });

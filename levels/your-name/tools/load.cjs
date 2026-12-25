@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Where the time goes between opening a chapter and its title, or from the end of one part to the beginning of the next.
 //   node load.cjs --url http://localhost:8765/levels/your-name/ch2/ [--net 50] [--again] [--top 12]
-//   node load.cjs --url http://localhost:8765/levels/your-name/ --from mid1 [--net 50]         the change from mid1 to the part after it, in the film page
+//   node load.cjs --url http://localhost:8765/levels/your-name/ --from ch1 [--net 50]          the change from ch1 to the part after it, in the film page
 //   --net 50     the net brings so many Mbit a second (and answers after 40 ms: --lag); without it, as fast as this machine
 //   --again      opened a second time, with what the first left in the browser
 //   --top 12     every script's own share too, and the functions that take most (this makes it slower itself)
