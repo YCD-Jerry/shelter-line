@@ -9,6 +9,7 @@
 | `south.js` | 新宿站南口 35.68918, 139.70058 | 254° | `southexit.js` |
 | `sendagaya.js` | 千驮谷站前 35.68116, 139.71160 | 277° | `sendagaya.js` |
 | `yotsuya.js` | 四谷站 35.68487, 139.73057 | 10° | `moat.js` |
+| `aoyama.js` | 信浓町天桥 35.67975, 139.72050 | 157°，顺着外苑东通り往南，到六本木 | `aoyama.js` |
 
 ## 切一块新的
 
@@ -24,6 +25,6 @@ LIB=/tmp/plateau node levels/your-name/tools/plateau.mjs 名字 --at 纬度,经�
 
 ## 出处（必须写）
 
-数据来自国土交通省 Project PLATEAU 的 3D 城市模型（千代田区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容。可以改、可以用，要写出处，并说明加工过：每个文件开头有一行，游戏的“关于”里也有一行（`engine/i18n.js` 的 `credits`），不要删。
+数据来自国土交通省 Project PLATEAU 的 3D 城市模型（千代田区、港区、新宿区、涩谷区，2025 年度），公共数据许可 1.0，和 CC BY 4.0 兼容。可以改、可以用，要写出处，并说明加工过：每个文件开头有一行，游戏的“关于”里也有一行（`engine/i18n.js` 的 `credits`），不要删。
 
 > 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成
