@@ -25,5 +25,5 @@ export function alone(W, R) {
   from(beside(acts('him', { look: 'dusk', id: 'he forgets', keys: [[0, CALL, 'call'], [26.5, BREATH, 'wide', 2], [29.5, PALM(false), 'calm', 3]] }), 39, HIS, 1), 21, 50);
   { const p = pen(0), q = R.L.bank(41, HIS * 0.72); p.userData.pen = true; p.scale.setScalar(LIFE * 0.10); W.add(p, q.x, q.z, { ry: 1.1, y: ground(q.x, q.z) + 0.06 }); W.each((b) => { p.visible = b > 18 && b < 50; }); }
   from(beside(acts('her', { look: 'night', id: 'she keeps it', keys: [[0, PALM(true), 'calm'], [58, HEART, 'tears', 2.4]] }), 63.5, HERS, -1), 50, 68);
-  runs(W, R.L, 65, 80, { r: 3.6, back: -2, gain: 5, H: ground, o: mitsuha({ look: 'night', pose: 'run', face: 'call' }) });
+  runs(W, R.L, 65, 80, { r: 3.6, back: -2, gain: 6.5, stay: true, H: ground, o: mitsuha({ look: 'night', pose: 'run', face: 'call' }) });
 }
