@@ -6,7 +6,7 @@ import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
 import { town } from 'places/town.js';
 import { flat } from './flat.js';
-import { packed } from './packed.js';
+import { packed, ENTRY } from './packed.js';
 import { offices, AVENUELIGHT } from './offices.js';
 import { blossom } from './blossom.js';
 import { concourse, MORNING } from './concourse.js';
@@ -39,8 +39,8 @@ const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city',
 
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
-  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, yield* flat(W, START, -18.2)); } },
-  { id: 'packed', from: -18.2, early: true, keys: [[-18.2, ...CROWD]], *build(W) { yield* packed(W, -18.2, -1); } },
+  { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, { ...yield* flat(W, START, ENTRY.open), gone: ENTRY.stop }); } },      // (he is there until the train has come in before him)
+  { id: 'packed', from: ENTRY.open, early: 0.24, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [2, ...light.bridgeSnow]], *build(W) { TWO.bridge(W, yield* footbridge(W, -1, 28, { time: 'snow' }), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...light.bridgeSnow], [30, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
