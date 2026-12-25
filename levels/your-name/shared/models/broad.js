@@ -16,6 +16,7 @@
 //     light    less than 1: darker than any green on the scale (likeness(colours), leaves.js, finds hue and light for a few colours)
 //   broads(W, broad({ ... }), [[x, y, z, turn, scale], ...], { shadow, hard })      many of one shape
 //   heap([[x, y, z, R], ...], { hue, seed })      leaves without a tree: over a wall, on a bank, a hedge
+//   creeper([[x, y, z, nx, nz, R], ...], { hue, seed, near })      a skin of leaves over a wall: kudzu, ivy
 //   farBroad('keyaki', height, { hue, close })      one picture, two triangles, from some forty metres on; W.many(..., { shadow: false })
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
@@ -96,6 +97,15 @@ export function heap(list, { seed = 1, hue = 0.20, own = 0.08, size = 1.8, clump
     const [S, B] = leavesOn(C, { seed, leaf, cells, clump, hang, rich }), Y = M.flatMap(m => [m.p.y - m.s, m.p.y + m.s]), top = max(...Y), foot = min(...Y); settle([S], { top, foot, red: 0.16, dark: 0.06 }); settle([B], { top, foot, red: 0.16, dark: 0.06 }); B.shade(3, 1.2, CLUMP); return pile([[S.geo(0.4), near], [B.geo(0.4), 1e9]]);
   });
   const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'greenery'; return o;
+}
+// a skin of leaves over a wall or a face of rock, as kudzu and ivy make it: one clump lies on every place given. list: [[x, y, z, nx, nz, R, h], ...], (nx, nz): the way the wall looks there, R: half across
+//   near   metres up to which every spray is drawn; 0: it is never seen from nearer than some twelve metres, and the fine version isn't made at all
+export function creeper(list, { seed = 1, hue = 0.24, own = 0, leaf = 1.2, clump = 0.6, hang = 0.30, near = 12 } = {}) {
+  const G = once(['creeper', seed, leaf, clump, hang, near, list.length, list.flat().reduce((a, v, i) => (a * 31 + round(v * 1000) + i) % 1e9, 7)].join(), () => {
+    const C = list.map(([x, y, z, nx, nz, s, h = 0]) => ({ p: V3(x, y, z), n: V3(nx, 0.12, nz).normalize(), v: 0.5, s, hue: 0.5 + h, in: 0 })), [S, B] = leavesOn(C, { seed, leaf, cells: TUFT, clump, hang, rich: 0.8, coarse: !near }), Y = list.map(q => q[1]), o = { top: max(...Y) + clump, foot: min(...Y) - clump, red: 0.10, dark: 0.12, deep: 0.6 };
+    if (near) settle([S], o); settle([B], o); return pile([...(near ? [[S.geo(0.4), near]] : []), [B.geo(0.4), 1e9]]);
+  });
+  const m = leafMaterial(BROAD, { hue, own }), o = levels(mesh(G, m)); o.customDepthMaterial = DEPTH.get(m); o.name = 'creeper'; return o;
 }
 // what grows in pots along a wall, all of it one mesh: [[x, y, z, kind, size, hue], ...], x y z: where it comes out of the earth, in metres of the place it is put in
 // kind: 'round' (a clipped azalea), 'shrub' (leggy; y: the middle of its crown), 'trail' (hangs over the rim), 'low' (a cushion). For lanehouse.js and whoever sets out pots
