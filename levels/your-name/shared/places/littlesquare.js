@@ -23,8 +23,8 @@ const { sin, cos } = Math, STONE = 0xc2bdb0, HIGH = 13, WIDE = 6.0, GREENS = [[0
 
 export const crownsOf = (W, { at }, list, { y = 0.24 } = {}) => list.map(([u, s, k = 1], i) => { const q = at(u, s); return { x: q.x, z: q.z, u, s, k, i, shade: [q.x, q.z, WIDE * k * 0.76, HIGH * k * 0.68] }; }).filter(({ x, z, k }) => W.clear(x, z, { hw: WIDE * k * 0.86, H: HIGH * k, low: HIGH * k * 0.36, y }) && W.clear(x, z, { hw: 0.6, H: HIGH * k * 0.4, y }));
 
-// a bench that runs round a trunk: slats on iron feet, and within it the stone rim of the bed
-const ringBench = () => once('bench round a tree', () => { const k = new Kit(31), n = 22, h = 0.80; k.add(lathe([[1.62, 0], [1.62, 0.46], [1.34, 0.50], [1.30, 0.40], [1.30, 0]], 36), STONE, FLAT); k.add(cyl(1.32, 1.32, 0.06, 30), 0x4c3d2e, FLAT, 0, 0.38, 0);
+// a bench that runs round a trunk: slats on iron feet, and within it the stone rim of the bed. Whoever sits on it has his feet 2.62 m from its middle
+export const ringBench = () => once('bench round a tree', () => { const k = new Kit(31), n = 22, h = 0.80; k.add(lathe([[1.62, 0], [1.62, 0.46], [1.34, 0.50], [1.30, 0.40], [1.30, 0]], 36), STONE, FLAT); k.add(cyl(1.32, 1.32, 0.06, 30), 0x4c3d2e, FLAT, 0, 0.38, 0);
   for (const [r, w] of [[1.92, 0.20], [2.16, 0.20], [2.40, 0.20]]) for (let i = 0; i < n; i++) { const a = i / n * TAU; k.add(box(TAU * r / n - 0.012, 0.07, w, 0.012), 0xa8743f, WOOD, sin(a) * r, h, cos(a) * r, { ry: a, v: 0.22 }); }
   for (let i = 0; i < 11; i++) { const a = (i + 0.5) / 11 * TAU; k.add(box(0.07, h - 0.05, 0.60, 0.015), 0x37423f, FLAT, sin(a) * 2.15, (h - 0.05) / 2, cos(a) * 2.15, { ry: a }); } const o = craft(k.geo(0.2)); o.name = 'bench round a tree'; return o; });
 

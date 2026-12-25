@@ -183,6 +183,6 @@
 | 聊天 | 只改 |
 |---|---|
 | 总负责 | `PLAN.md`、`SCRIPT.md`、`shared/engine/`、坑和坑沿、天空和光、彗星、接缝、连播页面 |
-| 东京 | `shared/places/` 里的 `tokyo*.js`、`city.js`、`shops.js`、`cars.js`、`station.js`，以及新的 `shinjuku.js`、`shibuya.js`、`shinano.js` |
+| 东京 | `shared/places/` 里的 `city.js`、`cars.js`、`station.js`、`templelane.js`，以及新的 `shinjuku.js`、`shibuya.js`、`shinano.js` |
 | 建模 | `heads.js`、`duo.js`、`folk.js`、`shintai.js`、`steps.js`、摊位和近处的岩石 |
 | 第 1 到 4 章 | 自己的 `chN/` |
