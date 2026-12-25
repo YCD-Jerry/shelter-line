@@ -4,7 +4,7 @@
 // A leaf is a strip with the picture of a spray that was grown leaf by leaf (places/tex/src/, grow.js); the picture holds no light, only what the light has to know: hue, how
 // much sky a dot sees, how thin it is there, which way it faces, its veins. Sun, shade and colour come from the place in the plant and from the hour.
 import * as THREE from 'three';
-import { once } from './core.js';
+import { once, held } from './core.js';
 import { LOOK } from '../engine/look.js';
 
 export const { sin, cos, PI, min, max, round, sqrt, hypot, floor, abs, atan2 } = Math, TAU = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => max(a, min(b, v)), lerp = (a, b, t) => a + (b - a) * t, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, UP = V3(0, 1, 0);
@@ -54,6 +54,23 @@ const PLAIN_V = /* glsl */`
   { float ph = dot(mpM[3].xz, vec2(0.9, 0.7)) + dot(aAxis.xz, vec2(1.7, 2.3)); mpW += (vec3(uMpWind.x, 0.0, uMpWind.y) * (sin(uMpT * 1.2 + ph) + 0.45 * sin(uMpT * 2.7 + ph * 2.1)) * 0.05 + mpU * sin(uMpT * 2.1 + ph * 3.0) * 0.012) * (uMpSway * mpK * color.b);
     mpW = mix(mpM[3].xyz, mpW, smoothstep(0.9, 1.9, distance(mpM[3].xyz + mpM[1].xyz * 0.3, cameraPosition))); }      // (what comes too near to the lens draws in)
   vec3 mpLocal = transpose(mat3(mpM)) * (mpW - mpM[3].xyz) / mpK2; vMpUv = uv; vMpS = mpS; vMpT = mpT; vMpU = mpU; { vec2 q = fract(mpM[3].xz * vec2(0.1731, 0.2917)); vMp = vec3(color.r, color.g, (fract(q.x * 7.13 + q.y * 3.71) - 0.5) * uMpOwn); }`;
+// a tuft of grass on a picture: it stands on its foot (aMid; position.y: how high up) and turns toward us; seen from above it leans back; the gusts that run over the whole land (look.js) lay it over and show its paler side.
+// color = sky, hue, half its width and its lean in one. Its matrix may stretch it and lay it on a slope. uMpHigh: from how many metres on there is none
+const PUFFS = 3; export const PUFF = held({ value: Array.from({ length: PUFFS }, () => new THREE.Vector4(0, 0, -1e3, 0)), n: 0 });
+export const puff = (x, z, k = 1) => { PUFF.value[PUFF.n].set(x, z, LOOK.uLkT.value, k); PUFF.n = (PUFF.n + 1) % PUFFS; };      // a breath of wind that runs outward through the grass from there
+const TUFT_V = /* glsl */`
+  mat4 mpM = modelMatrix;
+  #ifdef USE_INSTANCING
+    mpM = modelMatrix * instanceMatrix;
+  #endif
+  float mpQ = floor(color.b * 65535.0 + 0.5), mpH = floor(mpQ / 256.0) / 255.0 * length(mpM[0].xyz), mpY = position.y * length(mpM[1].xyz); vec2 mpC = fract(uv * uMpGrid) * 2.0 - 1.0;
+  vec3 mpO = (mpM * vec4(aMid, 1.0)).xyz, mpF = cameraPosition - mpO; float mpD = length(mpF), mpLay = 0.50 * clamp(mpF.y / mpD, 0.0, 1.0); mpF = normalize(vec3(mpF.x, 0.0, mpF.z) + vec3(1e-4, 0.0, 0.0));
+  vec3 mpS = vec3(mpF.z, 0.0, -mpF.x), mpT = normalize(vec3(0.0, 1.0, 0.0) - mpF * mpLay + mpS * ((mod(mpQ, 256.0) / 255.0 - 0.5) * 0.36)), mpU = normalize(mpF + vec3(0.0, mpLay, 0.0));
+  float mpA1 = dot(mpO.xz, uMpWind), mpB1 = dot(mpO.xz, vec2(-uMpWind.y, uMpWind.x)), mpG = smoothstep(0.0, 1.0, sin(mpA1 * 0.2244 - uMpT * 2.468 + 1.1 * sin(mpB1 * 0.09 + 0.6) + 0.5 * sin(mpB1 * 0.21 + mpA1 * 0.05))) * (0.55 + 0.45 * sin(mpB1 * 0.055 - uMpT * 0.31 + mpA1 * 0.02)) * uMpSway;
+  vec2 mpP1 = vec2(0.0); for (int i = 0; i < 3; i++) { vec4 q = uMpPuff[i]; float a = uMpT - q.z; if (a > 0.0 && a < 3.0) { vec2 e = mpO.xz - q.xy; float l = length(e), w = exp(-pow((l - a * 11.0) / 2.2, 2.0)) * exp(-a * 1.4) * q.w; mpG += w; mpP1 += e / max(l, 0.1) * w; } }
+  float mpL1 = mpY * (0.05 * uMpSway + 0.26 * mpG + 0.025 * uMpSway * sin(uMpT * 3.1 + dot(mpO.xz, vec2(1.7, 2.3))));
+  vec3 mpW = mpO + mpS * (mpC.x * mpH) + mpT * mpY; vec2 mpB2 = uMpWind * mpL1 + mpP1 * (mpY * 0.42); mpW.xz += mpB2; mpW.y -= dot(mpB2, mpB2) / max(mpY, 0.05) * 0.6; mpW = mix(mpO, mpW, smoothstep(1.0, 2.2, mpD) * (1.0 - smoothstep(uMpHigh * 0.78, uMpHigh, mpD)));
+  vec3 mpLocal = inverse(mat3(mpM)) * (mpW - mpM[3].xyz); vMpUv = uv; vMpS = mpS; vMpT = mpT; vMpU = mpU; { vec2 q = fract(mpM[3].xz * vec2(0.1731, 0.2917)); vMp = vec3(color.rg, (fract(q.x * 7.13 + q.y * 3.71) - 0.5) * uMpOwn + 0.075 * mpG * color.r); }`;
 // on the ground: where it was laid, drawn a hand's breadth nearer than it is, or the ground's own facets would cut through it
 const FLOOR_V = /* glsl */`
   vec3 mpW = (modelMatrix * vec4(position, 1.0)).xyz; mpW += normalize(cameraPosition - mpW) * 0.05; vec3 mpU = normalize(normal), mpT = normalize(aAxis.xyz), mpS = normalize(cross(mpT, mpU)); mpT = cross(mpU, mpS);
@@ -127,14 +144,14 @@ export const DEPTH = new WeakMap(); const CUT = 'vec4 mpA = texture2D(tMp, vMpUv
 //   bulge: how round a whole tree on a picture is lit, beside what its own clumps show
 //   calm: 0..1, how little an orange sun colours them (a green leaf in it would be brown; a painter leaves it green)
 //   dim, floor: how much of the sun is left where it does not reach; through, behind, within: the colour of the light that has gone through leaves; shade: how light a leaf stays in the shade; far: a crown's underside from far off
-// kind: 'spray' and 'one' (on a tree), 'plain' (a frond, a blade), 'stand' (a whole tree on a picture), 'floor', 'carpet', 'fall', 'soft' (out of focus; sun, until: see softBough, maple.js). hue: of the whole plant; own: how far one differs from the next;
+// kind: 'spray' and 'one' (on a tree), 'plain' (a frond, a blade), 'tuft' (grass, meadow.js), 'stand' (a whole tree on a picture), 'floor', 'carpet', 'fall', 'soft' (out of focus; sun, until: see softBough, maple.js). hue: of the whole plant; own: how far one differs from the next;
 // light: 1, less for leaves darker than any on the scale, or [red, green, blue]; material.color and the colours of W.many's instances are laid over them as well (dim, dyed)
-// tip: how much a spray turns to us; high: how far a leaf falls (metres), or, for the carpet, how much larger than life its leaves are
+// tip: how much a spray turns to us; high: how far a leaf falls (metres), or, for the carpet, how much larger than life its leaves are, or, for grass, from how many metres on there is none
 export function leafMaterial(F, { kind = 'spray', hue = 0.55, own = 0.11, tip = kind === 'one' ? 0.9 : 0.5, sway = 1, high = 9, sun = 0.25, until = 9, drift = null, close = 0.7, roof = 0, light = 1 } = {}) {
   return once([F.name + ' leaves', kind, hue, own, tip, sway, high, sun, until, drift, close, roof, light].join(), () => {
-    const soft = kind === 'soft', rug = kind === 'carpet', guess = kind === 'spray' || kind === 'one', T = F.pictures(kind), V = { spray: LEAF_V, one: LEAF_V, soft: LEAF_V, plain: PLAIN_V, stand: FLAT_V, floor: FLOOR_V, carpet: CARPET_V, fall: FALL_V }[kind].replace('/*EDGE*/', F.edge || '') + (F.clouds && kind === 'spray' ? PUFF_V : '') + (guess ? GUESS_V : ' vMpE = 1.0;'), U = { tMp: { value: T[0] }, tMpN: { value: T[1] }, uMpHue: { value: hue }, uMpOwn: { value: own }, uMpTip: { value: tip }, uMpSway: { value: sway }, uMpHigh: { value: high }, uMpSoft: { value: new THREE.Vector2(sun, until) }, uMpClose: { value: close }, uMpDrift: { value: new THREE.Vector2(...(drift || [0, 0])) }, uMpGrid: { value: new THREE.Vector2(...F.grid(kind)) }, uMpT: LOOK.uLkT, uMpWind: LOOK.uLkWind, uMpMoon: LOOK.uLkMoon, uMpRoof: { value: roof }, uMpSunD: LOOK.uLkSunD };
+    const soft = kind === 'soft', rug = kind === 'carpet', guess = kind === 'spray' || kind === 'one', T = F.pictures(kind), V = { spray: LEAF_V, one: LEAF_V, soft: LEAF_V, plain: PLAIN_V, stand: FLAT_V, floor: FLOOR_V, carpet: CARPET_V, fall: FALL_V, tuft: TUFT_V }[kind].replace('/*EDGE*/', F.edge || '') + (F.clouds && kind === 'spray' ? PUFF_V : '') + (guess ? GUESS_V : ' vMpE = 1.0;'), U = { tMp: { value: T[0] }, tMpN: { value: T[1] }, uMpHue: { value: hue }, uMpOwn: { value: own }, uMpTip: { value: tip }, uMpSway: { value: sway }, uMpHigh: { value: high }, uMpSoft: { value: new THREE.Vector2(sun, until) }, uMpClose: { value: close }, uMpDrift: { value: new THREE.Vector2(...(drift || [0, 0])) }, uMpGrid: { value: new THREE.Vector2(...F.grid(kind)) }, uMpT: LOOK.uLkT, uMpWind: LOOK.uLkWind, uMpMoon: LOOK.uLkMoon, uMpRoof: { value: roof }, uMpSunD: LOOK.uLkSunD, ...(kind === 'tuft' ? { uMpPuff: PUFF } : {}) };
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, alphaTest: soft ? 0 : 0.01 }); m.color.fromArray(Array.isArray(light) ? light : [light, light, light]); if (soft) { m.transparent = true; m.depthWrite = false; } else m.alphaToCoverage = true; if (rug) { m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
-    const vert = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform float uMpOwn, uMpTip, uMpSway, uMpT, uMpHigh; uniform vec2 uMpWind, uMpGrid, uMpDrift, uMpSunD; const float uMpSoftV = ${soft ? '1.0' : '0.0'}; ${kind === 'stand' || rug ? '' : 'attribute vec4 aAxis;'} ${kind === 'stand' || kind === 'floor' || kind === 'plain' || rug ? '' : 'attribute vec3 aMid;'}`).replace('#include <beginnormal_vertex>', V + `\n vec3 objectNormal = ${kind === 'floor' || rug ? 'normal' : 'vec3(0.0, 1.0, 0.0)'};`).replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;').replace('#include <color_vertex>', `vColor = vec3(1.0);
+    const vert = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform float uMpOwn, uMpTip, uMpSway, uMpT, uMpHigh;${kind === 'tuft' ? ` uniform vec4 uMpPuff[${PUFFS}];` : ''} uniform vec2 uMpWind, uMpGrid, uMpDrift, uMpSunD; const float uMpSoftV = ${soft ? '1.0' : '0.0'}; ${kind === 'stand' || kind === 'tuft' || rug ? '' : 'attribute vec4 aAxis;'} ${kind === 'stand' || kind === 'floor' || kind === 'plain' || rug ? '' : 'attribute vec3 aMid;'}`).replace('#include <beginnormal_vertex>', V + `\n vec3 objectNormal = ${kind === 'floor' || rug ? 'normal' : 'vec3(0.0, 1.0, 0.0)'};`).replace('#include <begin_vertex>', 'vec3 transformed = mpLocal;').replace('#include <color_vertex>', `vColor = vec3(1.0);
       #ifdef USE_INSTANCING_COLOR
         vColor = instanceColor;
       #endif`); };
