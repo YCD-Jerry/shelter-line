@@ -6,6 +6,7 @@
 //   FIGURE  { id, D: measures (body.js), draw(b, K): draws it with an Ink, poses: { name: pose }, skin(face): what it is painted with (left out: plain ink), size }
 //           draw says what belongs to which part: b.as('armL', () => ...). Parts: trunk, neck, skull, armL/R, handL/R, legL/R, footL/R; hand() of body.js does its fingers itself.
 //           What hangs has a name of its own and its points from the root to the tip: b.as('tail', f, { on: 'skull', pts }), a skirt a ring of them: { on: 'pel', ring: [pts, ...] }
+//           A pleated skirt is not drawn but worn: FIGURE.skirt = fitted(D, { len, col }) (pleats.js), real cloth with pleats that open and close
 //   live    [beat, what, { over, ... }]   from that beat on. what: one of its poses, or walk, stroll, jog, sprint, idle (moves.js)
 //           over   how many beats it takes to get there (1.2)      turns   how often a gait goes round in a beat (0.5: a foot comes down on every beat)
 //           more: whatever a pose has (head, lean, twist, wind ...) laid over it
@@ -19,6 +20,7 @@ import { once, held } from 'models/core.js';
 import { Ink, SKIN, drawn, V } from './ink.js';
 import { CURL, bones, S, mix } from './body.js';
 import { BONES, PARENT, CLIPS } from './moves.js';
+import { Skirt as Pleated } from './pleats.js';
 
 const Q = (x = 0, y = 0, z = 0, w = 1) => new THREE.Quaternion(x, y, z, w), SIDES = [['L', 1], ['R', -1]], M4 = THREE.Matrix4, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), b1 = V(), b2 = V(), q1 = Q(), q2 = Q(), m1 = new M4(), UP = V(0, 1, 0);
@@ -178,7 +180,7 @@ class Hanging {
 
 // ---------------------------------------------------------------- somebody
 class Skel { constructor(n) { const s = Math.max(4, Math.ceil(Math.sqrt(n * 4) / 4) * 4); this.bones = []; this.boneInverses = []; this.boneMatrices = new Float32Array(s * s * 4); this.boneTexture = new THREE.DataTexture(this.boneMatrices, s, s, THREE.RGBAFormat, THREE.FloatType); this.boneTexture.needsUpdate = true; this.frame = -1; } update() {} computeBoneTexture() { return this; } dispose() {} }
-const GAIT = new Set(Object.keys(CLIPS)), ONE = V(1, 1, 1), ease = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
+const GAIT = new Set(Object.keys(CLIPS)), ONE = V(1, 1, 1), ROUGH = { rate: 120 }, ease = (t) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
 
 export function alive(who, { live = [[0, 'stand']], bind, face, beat = 0.6, wind = [0, 0, 0] } = {}) {
   const D = who.D, runs = live.some(l => GAIT.has(l[1]) && l[1] !== 'idle'), g = shape(who, bind || (runs ? 'gait' : 'rest')), { B, chains, names } = g.userData.rig, sk = new Skel(names.length), paint = who.skin || (() => SKIN()), o = drawn(g, who.id, paint(face), sk);
@@ -186,17 +188,20 @@ export function alive(who, { live = [[0, 'stand']], bind, face, beat = 0.6, wind
   const F = frames(FIXED), hang = new Hanging(g.userData.rig), st = held({ t: null }), now = new Stance(), A = new Stance(), C = new Stance(), poses = {}, blow = V(), inv = names.map(n => null), m = new M4(), qi = Q(), sc = ONE, t0 = V();
   hang.place(F); const B0 = { ...B }; { const h = new Hanging(g.userData.rig); h.place(B0); } names.forEach((n, i) => { inv[i] = { o: B0[n].o.clone(), q: B0[n].q.clone().invert() }; });
   const track = live.map(([b, what, q = {}], i) => ({ b, what, q, over: q.over ?? 1.2 }));
+  // the pleated skirt it wears: hung from the hips, with the thighs and shins under it. It feels the air of its own way forward, and when the whole figure is turned round it comes after
+  const worn = who.skirt ? new Pleated(who.skirt) : null, joints = { o: F.pel.o, q: F.pel.q, legs: SIDES.map(([k]) => ['thigh', 'shin', 'foot'].map(n => F[n + k].o)) }, air = V(), way = held({ y: null }); if (worn) o.add(worn.object);
+  const pace = (b) => (o.userData.gone(b) - o.userData.gone(b - 0.05)) / (0.05 * beat), turnedBy = () => { o.getWorldQuaternion(qi); const y = Math.atan2(2 * (qi.w * qi.y + qi.x * qi.z), 1 - 2 * (qi.x * qi.x + qi.y * qi.y)), d = way.y === null ? 0 : turned(y, way.y + Math.PI) - Math.PI; way.y = y; return Math.abs(d) < 0.6 ? d : 0; };
   // one entry of the track at beat b
   const one = (e, b, out) => { const q = e.q; if (GAIT.has(e.what)) { stepped(D, e.what, (q.from || 0) + (b - e.b) * (q.turns ?? 0.5), out); if (q.amp !== undefined) out.blend(poses.still || (poses.still = posed(D, who.poses.stand)), out, q.amp); } else { const key = e.what + track.indexOf(e); out.copy(poses[key] || (poses[key] = posed(D, { ...who.poses[e.what], ...q }))); }
     if (q.wind) out.wind.set(...q.wind); return out; };
   const stance = (b) => { let i = track.length - 1; while (i > 0 && b < track[i].b) i--; const e = track[i], t = i ? (b - e.b) / e.over : 1; one(e, b, now); if (t < 1) { one(track[i - 1], b, A); C.copy(now); now.blend(A, C, ease(t), { head: ease(t * 1.35), arms: ease(t * 1.12 - 0.06) }); } if (o.userData.more) o.userData.more(now, b);
     // breath, and the weight that is never quite still
     const s = b * beat, k = GAIT.has(e.what) ? 0.25 : 1; now.top(q1.setFromAxisAngle(a1.set(1, 0, 0), -0.010 * k * Math.sin(s * 1.75)).multiply(q2.setFromAxisAngle(a1.set(0, 0, 1), 0.008 * k * Math.sin(s * 0.62))), qi.setFromAxisAngle(a1.set(1, 0, 0), 0.010 * k * Math.sin(s * 0.9 + 1)).multiply(q2.setFromAxisAngle(a1.set(0, 1, 0), 0.020 * k * Math.sin(s * 0.43)))); for (const [n] of SIDES) now['arm' + n].up += 0.003 * k * Math.sin(s * 1.75); return now; };
-  const step = (b, dt) => { skeleton(D, stance(b), F); const s = b * beat; blow.set(...wind).addScaledVector(now.wind, 40); blow.x += 0.9 * (Math.sin(s * 1.3) + 0.4 * Math.sin(s * 3.1)); blow.z += 0.6 * Math.sin(s * 1.1 + 2); hang.step(F, dt, blow, s); };
+  const step = (b, dt, cloth = dt, o) => { skeleton(D, stance(b), F); const s = b * beat; blow.set(...wind).addScaledVector(now.wind, 40); blow.x += 0.9 * (Math.sin(s * 1.3) + 0.4 * Math.sin(s * 3.1)); blow.z += 0.6 * Math.sin(s * 1.1 + 2); hang.step(F, dt, blow, s); if (worn && cloth) { air.copy(blow); air.z = Math.min(air.z, -pace(b)); worn.step(joints, cloth, air, s, o); } };
   o.userData.play = (b) => { if (!o.visible) { st.t = null; return; } const s = b * beat; let dt = st.t === null ? 9 : s - st.t; if (Math.abs(dt) < 1e-6) return;
     // entered from somewhere else: a little while is lived through first, so that hair and cloth already swing
-    if (dt < 0 || dt > 0.25) { skeleton(D, stance(b - 0.9 / beat), F); hang.rest(F); for (let i = 1; i <= 54; i++) step(b + (i - 54) / 60 / beat, 1 / 60); } else { const n = Math.max(1, Math.round(dt * 60)); for (let i = 1; i <= n; i++) step(b - (n - i) * dt / n / beat, dt / n); }
-    st.t = s; hang.place(F); const E = sk.boneMatrices; for (let i = 0; i < names.length; i++) { const f = F[names[i]], z = inv[i]; qi.multiplyQuaternions(f.q, z.q); t0.copy(z.o).applyQuaternion(qi).negate().add(f.o); m.compose(t0, qi, sc).toArray(E, i * 16); } sk.boneTexture.needsUpdate = true; };
+    if (dt < 0 || dt > 0.25) { skeleton(D, stance(b - 0.9 / beat), F); hang.rest(F); if (worn) { worn.rest(joints, { quiet: 10 }); way.y = null; turnedBy(); } for (let i = 1; i <= 54; i++) { const near = i > 48; step(b + (i - 54) / 60 / beat, 1 / 60, near ? 1 / 60 : i % 2 ? 0 : 1 / 30, near ? undefined : ROUGH); } } else { const n = Math.max(1, Math.round(dt * 60)), o = worn && { spin: turnedBy() / n }; for (let i = 1; i <= n; i++) step(b - (n - i) * dt / n / beat, dt / n, dt / n, o); }
+    st.t = s; if (worn) worn.show(); hang.place(F); const E = sk.boneMatrices; for (let i = 0; i < names.length; i++) { const f = F[names[i]], z = inv[i]; qi.multiplyQuaternions(f.q, z.q); t0.copy(z.o).applyQuaternion(qi).negate().add(f.o); m.compose(t0, qi, sc).toArray(E, i * 16); } sk.boneTexture.needsUpdate = true; };
   // how far its feet have carried it by beat b, in metres of its own size: moved on by this, straight ahead (+z), it does not slide
   const rate = track.map(e => GAIT.has(e.what) ? (CLIPS[e.what].way || 0) * D.hipY * (e.q.turns ?? 0.5) * (e.q.amp ?? 1) : 0);
   o.userData.gone = (b) => { let m = 0; track.forEach((e, i) => { const x = Math.min(b, track[i + 1] ? track[i + 1].b : b) - e.b; if (x <= 0) return; const t = i ? clamp(x / e.over) : 1; m += rate[i] * x; if (i) m += (rate[i - 1] - rate[i]) * e.over * (t - t ** 4 * (t * (t - 3) + 2.5)); }); return m; };
