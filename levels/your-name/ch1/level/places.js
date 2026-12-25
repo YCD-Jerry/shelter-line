@@ -24,13 +24,15 @@ import { beside as loom, LOOM } from 'places/kumi.js';
 import { way } from 'places/way.js';
 import * as who from './people.js';
 import { title } from './story.js';
+import { fleece } from 'engine/clouds.js';
+await fleece();      // (little clouds in rows over the roof: skies.js)
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
 const F0 = light.festival[0].film;
-const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x60566e, lit: 0x26364a, sh: 0x0c1622, squeeze: 1.8, star: 0.8, cum: 0.55, high: 0.20, deck: 0.40 } };
+const ROOFTOP = { ...light.cityNight[0], sun: { colour: 0x9fc4ff, k: 2.6, line: 3, x: 26, z: 14, y: 26 }, sky: 0x8ea0dc, ground: 0x5a5c86, hemi: 0.66, air: 0x4a4a78, exposure: 1.0, sat: 0.92, fog: [160, 900], film: { ...F0, zen: 0x101c30, mid: 0x22364f, hor: 0x60566e, lit: 0x26364a, sh: 0x0c1622, squeeze: 1.8, star: 0.8, cum: 0.55, high: 0.10, deck: 0, fleece: 0.62, fleeceTo: 0.9, fleeceAt: [0.5, 0.5], fleeceC: 0x34527c } };      // (little clouds in rows, that take the light of the comet)
 // on the way down (fall.js): the stars; the last sun on a sea of cloud; under that sea it is dark, and between the two layers of cloud burns one
 // last strip of the day; it goes out; the night over the lower one; the lake
-const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x5c86c4, sh: 0x1a2c54, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35, deck: 0 } };
+const STARS = { ...ROOFTOP, exposure: 1.04, bloom: 0.6, fog: [1500, 5200], hemi: 0.5, sun: { ...ROOFTOP.sun, k: 1.0, x: 15.5, z: 29, y: 8 }, film: { ...ROOFTOP.film, zen: 0x080d18, mid: 0x10264e, hor: 0x3a70c0, lit: 0x5c86c4, sh: 0x1a2c54, squeeze: 1.2, sunE: -0.10, star: 1, cum: 0, high: 0.35, deck: 0, fleece: 0 } };
 const SUNSEA = { ...STARS, exposure: 1.06, film: { ...STARS.film, zen: 0x2458ac, mid: 0x4a86d6, hor: 0xffa868, lit: 0xffcf98, sh: 0x6c5a88, sunC: 0xffc888, sunE: 0.035, squeeze: 3.2, star: 0.25, disc: 1, flare: 1, column: 0.7, high: 0.6 } };
 const UNDER = { ...STARS, exposure: 1.0, air: 0xa87860, top: 0x1c2a44, film: { ...STARS.film, zen: 0x16233a, mid: 0x4a4a5c, hor: 0xe07848, lit: 0xf0a078, sh: 0x2a3246, sunC: 0xffac58, sunE: -0.004, squeeze: 5, star: 0.1, high: 0.15, disc: 1.2, flare: 0.3, column: 0 } };
 const BLUENIGHT = { ...STARS, exposure: 1.0, air: 0x2a3e54, film: { ...STARS.film, zen: 0x0e1a2c, mid: 0x1c3048, hor: 0x4a6078, lit: 0x7c94ac, sh: 0x202c3c, squeeze: 1.6, sunE: 0.3, star: 0.8, high: 0.3 }, sun: { ...STARS.sun, x: -10, z: 26, y: 24, k: 1.1 } };
