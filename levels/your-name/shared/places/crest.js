@@ -11,7 +11,8 @@
 //   surge(W, R, { rise: [a, b], brim: [c, d], round, along, heads, under })
 //                                   the sea of cloud rises: between beats c and d it brims over the far edge of the bowl and runs down inside, and from a to b it climbs
 //                                   our own slope. For another length of way than song 3's: along: half of it, metres; round: how much further round the ring the far edge begins; heads: [how many heave
-//                                   up behind that edge, how large, up to, how many metres on the first]; under: over the first so many metres what pours in does not show before the very edge
+//                                   up behind that edge, how large, up to, how many metres on the first]; under: over the first so many metres what pours in does not show before the very edge;
+//                                   scraps: over how much of our own slope (0..1, from where we begin) small scraps climb: one alone on a bare slope looks like a ball of smoke
 import * as THREE from 'three';
 import { mesh, once, rng, smooth, clamp, lerp } from 'models/core.js';
 import { P, HOPS, MPB, START, posAt, paced } from 'engine/path.js';
@@ -128,7 +129,7 @@ function* grown(W, b0, b1, R, K, { cairns = [], rocks = [] } = {}) {
 // ---------------------------------------------------------------- the clouds that come over the edge
 // tongues: [where along the edge (metres), half as wide as, how far each comes, 0..1]
 const tongues = (T) => (u) => T.reduce((m, [c, w, r]) => Math.max(m, r * Math.sqrt(clamp(1 - ((u - c) / w) ** 2))), 0);
-function surge(W, { crest, H, sea, skyline }, { rise = [4, 56], brim = [30, 73], round = 0, along = 250, heads: [many, small, large, skip] = [17, 20, 37, 0], under = 0 } = {}) {
+function surge(W, { crest, H, sea, skyline }, { rise = [4, 56], brim = [30, 73], round = 0, along = 250, heads: [many, small, large, skip] = [17, 20, 37, 0], under = 0, scraps = 1 } = {}) {
   // (over the land as it is on the whole, not over every rib of it, but over its highest places)
   const over = (s, w) => { let y = 0, m = -1e9; for (const a of [-6, 0, 6]) for (const b of [-4, 0, 4]) { const [x, z] = crest(s + a, w + b), h = H(x, z); y += h / 9; m = Math.max(m, h); } return lerp(y, m, 0.5); };
   const reach = tongues([[288, 17, 0.92], [322, 13, 0.74], [357, 25, 1.0], [398, 15, 0.80], [432, 22, 0.97], [470, 14, 0.72], [505, 26, 0.95], [540, 14, 0.7]].map(([c, w, k]) => [c + round, w, k]));
@@ -140,7 +141,7 @@ function surge(W, { crest, H, sea, skyline }, { rise = [4, 56], brim = [30, 73],
   const few = LOOKCFG.phone || LOOKCFG.low, land = sea.userData.opts.land, heave = puffs(heads(270 + round + skip, 555 + round, many, 15, 27, small, large, () => -1), { near: [40, 70], name: 'heads behind the far edge' });
   // and they press against our own slope, and scraps of them climb the gullies towards the path; none comes nearer than a stone's throw
   const n = Math.round(34 * along / 250), press = puffs(heads(-along, along, n, 27, 44, 13, 27, (x, z) => Math.max(H(x, z), -19) + 1), { near: [16, 34], land, dim: 0.86, name: 'heads against the slope' });
-  const climb = puffs(Array.from({ length: n }, (_, i) => { const u = (along - 4) * (2 * (i + r()) / n - 1), w = 30 + 8 * r(), A = crest(u, w), Z = crest(u + 5 * (r() - 0.5), w - 10 - 9 * r()), size = 9 + 9 * r(), y = Math.max(H(...A), -20) + 0.2 * size; return { x: A[0], y, z: A[1], size, kind: 4 + Math.floor(r() * 4), turn: 0.7 * (r() - 0.5), flip: r() < 0.5, a: 0.7 + 0.3 * r(), go: [Z[0] - A[0], Math.max(H(...Z), -20) + 0.24 * size - y, Z[1] - A[1]], since: r() }; }).filter((_, i) => !few || i % 2), { near: [15, 32], dim: 0.68, land, name: 'cloud that climbs the slope' });
+  const climb = puffs(Array.from({ length: n }, (_, i) => { const u = (along - 4) * (2 * (i + r()) / n - 1), w = 30 + 8 * r(), A = crest(u, w), Z = crest(u + 5 * (r() - 0.5), w - 10 - 9 * r()), size = 9 + 9 * r(), y = Math.max(H(...A), -20) + 0.2 * size; return { x: A[0], y, z: A[1], size, kind: 4 + Math.floor(r() * 4), turn: 0.7 * (r() - 0.5), flip: r() < 0.5, a: 0.7 + 0.3 * r(), go: [Z[0] - A[0], Math.max(H(...Z), -20) + 0.24 * size - y, Z[1] - A[1]], since: r() }; }).filter((_, i) => i < scraps * n && (!few || i % 2)), { near: [15, 32], dim: 0.68, land, name: 'cloud that climbs the slope' });
   // (skyline: the place tells all that lies out there how much of the comet's light it gets)
   for (const o of [heave, far, press, climb]) { W.add(o); o.renderOrder = 3; skyline.push(o); } W.each((b) => { const k = clamp((b - brim[0]) / (brim[1] - brim[0])), l = smooth((b - rise[0]) / (rise[1] - rise[0])); far.visible = heave.visible = k > 0.02; heave.position.y = -17 * (1 - smooth(k / 0.8)); far.userData.on = 0.46 * smooth(k / 0.35) + 0.54 * smooth((k - 0.2) / 0.8); far.userData.flow = 1.5 * (b - brim[0]); press.position.y = -7 * (1 - l); climb.userData.on = 0.5 + 0.5 * l; climb.userData.flow = b / 34; });
 }
