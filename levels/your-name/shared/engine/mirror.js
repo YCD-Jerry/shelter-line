@@ -29,7 +29,8 @@ function draw(W, S, r, cam, scene) {
   for (const o of root.children) if (o.userData.double) o.visible = false; r.setRenderTarget(was); r.setClearColor(_c, al); scene.background = bg; r.shadowMap.needsUpdate = need; root.children = all;
 }
 // in a ground's shader: what the water at this point shows, over the sky it would show else
-export const MIRROR_GLSL = `uniform sampler2D mrT; uniform mat4 mrM; uniform float mrK; vec3 mirrored(vec3 w, vec2 rip, vec3 sky) { if (mrK < 0.5) return sky; vec4 q = mrM * vec4(w, 1.0); vec2 uv = q.xy / q.w + rip; vec4 c = texture2D(mrT, uv) * 0.5 + texture2D(mrT, uv + vec2(0.0, 0.004)) * 0.25 + texture2D(mrT, uv - vec2(0.0, 0.004)) * 0.25; return mix(sky, c.rgb / max(c.a, 0.001), clamp(c.a, 0.0, 1.0)); }
+export const MIRROR_GLSL = `uniform sampler2D mrT; uniform mat4 mrM; uniform float mrK; vec4 mirrorAt(vec3 w, vec2 rip) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0); vec2 uv = q.xy / q.w + rip; return texture2D(mrT, uv) * 0.5 + texture2D(mrT, uv + vec2(0.0, 0.004)) * 0.25 + texture2D(mrT, uv - vec2(0.0, 0.004)) * 0.25; }      // (a: how much of the sky it hides there)
+vec3 mirrored(vec3 w, vec2 rip, vec3 sky) { vec4 c = mirrorAt(w, rip); return mix(sky, c.rgb / max(c.a, 0.001), clamp(c.a, 0.0, 1.0)); }
 // for a lake: the same, moved by its waves (move) and drawn out up and down; its light is already multiplied by how much of it there is (a).
 // The picture ends at the far shore. What a wave would look up beyond that line (+y) is not the sky: it takes what stands right before it
 vec4 mirrorOf(vec3 w, vec2 move, float drawn) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0); vec2 at = q.xy / q.w, uv = at + move; vec4 m = texture2D(mrT, uv); if (move.y > 0.0 && m.a < 0.5) { vec4 n = texture2D(mrT, at); if (n.a > m.a) m = n; }

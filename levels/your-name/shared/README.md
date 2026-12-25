@@ -62,7 +62,17 @@ node levels/your-name/tools/pierce.cjs --url http://localhost:8765/levels/your-n
 
 - 自己跑完一章，逐拍找两类问题：镜头钻进地面、树、房子或贴着东西（横竖屏都查）；看得见的两件东西互相穿插。出 `ch1_list.md` 和每处一张图（左边圈出位置，右边近看）。一章 2 到 10 分钟；只查一段加 `--beats 100-140`。
 - 只是碰着、立在地里、树叶和树叶、石头和石头不算；木工接头排在最后。本来就该插在一起的，写 `userData.joins = true`。
-- 查不到：做成一整个网格的街、着色器里的摆动、`rig.js` 的人。
+- 查不到：做成一整个网格的街、着色器里的摆动、人（人用下面的 `stuck.cjs`）。
+
+### 人穿进东西里：`tools/stuck.cjs`
+
+```
+node levels/your-name/tools/stuck.cjs --ch ch2 [--from 55 --to 73] [--step 2] [--portrait] --out /tmp/p/ch2_
+```
+
+- 查路人、乘客、客人：身体的中线碰没碰到墙、柱子、栏杆、车、座椅，人和人有没有叠在一起。走路的人在两次停拍之间也跟着查，穿过栏杆的那一下不会漏。
+- 列出哪一拍、谁、在什么里、离镜头多远，每处一张图（左边圈出位置，右边近看）。一百拍约两分钟，长的一章分成两半同时跑。
+- 花草、水、灯光不算，换景时已经扫掉的不算；两个走路的人在四十米外擦了一下肩，不用管。
 
 ### 一闪一闪：`tools/blink.cjs`
 
@@ -202,6 +212,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 太阳：`sunE` 高度，`sunX sunZ` 方位，`sunC` 颜色，`disc` 日轮，`flare` 光晕，`column` 光柱，`beams` 云缝里的光；`star` 星星多亮。弯月用 `moon(W, { come, gone, head: [方位, 仰角], size })`（`places/comet.js`），细细一弯，看得见暗的那一面。
 - 有彗星的夜里，云自己会被照亮：朝着尾巴最近的那一段的一面是蓝的，尾巴下面偏紫。所以 `lit`、`sh` 要写得暗，不然云是一片匀的灰。
 - 云的形状是算出来的图，想换形状看 `tools/clouds/README.md`。
+- 自己写的材质要映出天（玻璃、湿路）：`SKY_GLSL` 里的 `skyCol(方向, 0.0)`，云在这里只粗看一眼，比画在天上的省一半；只要空气的颜色和彗星、不要云，用 `skFew(方向)`，几乎不花力气，被别的东西盖住大半的地方用它就够。
 - **天最后画**，只画没被挡住的地方，手机省一整屏。平时不用管。自己写的不透明东西如果不写深度（`depthWrite: false`），要排在天后面：`renderOrder = BACK + 1` 以上（`BACK` 从 `engine/skies.js` 引入），不然会被天盖掉。头顶整片被云盖住时，每拍写一句 `SKY.roof.next = 0.1`：天从这个高度往上不细画。
 
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
