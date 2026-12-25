@@ -28,7 +28,7 @@ import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { LIFE } from 'places/size.js';
-import { person, crowd } from 'places/folk.js';
+import { person, crowd, whoIsThere } from 'places/folk.js';
 import { blaze } from 'places/blaze.js';
 import { reflects } from 'engine/mirror.js';
 import { strike } from './strike.js';
@@ -91,10 +91,10 @@ function burning(W, S, b0, b1, lake) {
 // it breaks in two: within two beats everybody out there stops, one after the other, and looks up at it (folk.js)
 const SEEN = { at: [SPLIT, SPLIT + 2], way: 0.96 };
 // the crossroads where the festival breaks up: all of them stand in the road with their heads back and their telephones up, only she runs
-function gazers(W, b0, b1, { seed = 41, turned = 0.5, does = ['photo', 'stand', 'photo', 'turn', 'sky', 'stand'] } = {}) {
-  const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(seed), P = [];
-  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + 3.3 * r())); if (W.gap(q.x, q.z) < 2.5 || P.some(p => { const d = Math.hypot(p[0] - q.x, p[1] - q.z); return d < 1.35; }) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 1 + Math.max(t.hw, t.hd)) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + turned * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
-  crowd(W, P, { seed: 12, wear: 'festival', do: does, up: SEEN, full: 3 }); posts(W, P);
+function gazers(W, b0, b1, { seed = 41, turned = 0.5, wide = 5.9, does = ['photo', 'stand', 'photo', 'turn', 'sky', 'stand'] } = {}) {
+  const L = midline(b0 - 2, b1 + 2, { w: 5 }), r = rng(seed), P = [], there = whoIsThere(W);
+  for (let i = 0; i < 900 && P.length < 46; i++) { const b = b0 + (b1 - b0) * r(), q = L.bank(b, (r() < 0.5 ? -1 : 1) * (2.6 + (wide - 2.6) * r())); if (W.gap(q.x, q.z) < 2.5 || [...there, ...P].some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 1.35) || (W.taken || []).some(t => t.place === W.cur && Math.hypot(t.x - q.x, t.z - q.z) < 1 + Math.max(t.hw, t.hd)) || !W.clear(q.x, q.z, { hw: 0.7, H: 3.1 })) continue; P.push([q.x, q.z, q.ry + turned * (r() - 0.5) + (r() < 0.12 ? 2 : 0), 0]); }
+  crowd(W, P, { seed: 12, wear: 'festival', do: does, up: SEEN }); posts(W, P);
 }
 
 // from here on she carries it closed in her hand: a little warmth that goes with her
@@ -143,7 +143,7 @@ export const PLACES = [
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
-    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 177, 192, { seed: 43, turned: 3, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); shards(W, SPLIT, 191, [0.99, 0.325]); gazers(W, 177, 192, { seed: 50, turned: 3, wide: 6.5, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, midline(STREET, OUT, { w: 5 }), 192, 207, { r: 4.6, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
   { id: 'shore', from: OUT, keys: [[OUT, ...CLEARER], [234, ...CLEARER], [242, ...DEEP]],
