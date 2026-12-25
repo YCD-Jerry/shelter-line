@@ -36,9 +36,9 @@ import { sunOf, eyeAt, ground, ROAD, SLABS, worn, paint, row, parked } from './s
 const YW = 58, UP = 5.4, TRACKS = 7, TRACK = 7.6, CAR = 1.8, R = 19, GAP = 13;
 const TIMES = {
   day: { dark: 0, wet: 0, lit: 0.02, road: 0x74757f, paving: 0xb9b2aa, tone: 1 },
-  dusk: { dark: 0.75, wet: 0.45, lit: 0.42, road: 0x565a70, paving: 0x9088a0, tone: 0.62 },
+  dusk: { dark: 0.75, wet: 0.85, lit: 0.42, road: 0x565a70, paving: 0x9088a0, tone: 0.62 },
   run: { dark: 0, wet: 0, lit: 0.85, road: 0x74757f, paving: 0xb9b2aa, tone: 1 },
-  night: { dark: 1, wet: 0.62, lit: 0.55, road: 0x3a4154, paving: 0x5c6172, tone: 0.36 },
+  night: { dark: 1, wet: 0.95, lit: 0.55, road: 0x3a4154, paving: 0x5c6172, tone: 0.36 },
 };
 
 // ---------------------------------------------------------------- the round building: it looks toward +z
@@ -83,6 +83,8 @@ export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun 
   for (const { k, g, u, s, ry, name } of H) { const o = k.mesh(name, skin); if (g) { g.add(o); g.name = name; } put(g || o, u, s, 0.2, ry, { solid: true }); seen.push(g || o); } yield;
   const burn = (x, z, o) => { const l = W.lamp(x, z, { ...o, on: true }), k = l.k; if (hour) W.each(() => { l.k = k * hour.L.value; }); };
   if (night || hour) for (const e of [-14, 0, 14]) { const q = at(uD + e, -left(uD + e) - 1); burn(q.x, q.z, { colour: 0xa8ccff, reach: 13, k: 1.0 }); }
+  // the light of the shops lies on the pavement before them: warm, here and there white
+  if (night || hour) H.forEach(({ u, s, d, ry, name }, i) => { if (name !== 'house') return; const f = d / 2 + 3, q = at(u + Math.cos(ry) * f, s - Math.sin(ry) * f); burn(q.x, q.z, { colour: i % 4 === 2 ? 0xd4e4ff : 0xffb066, reach: 13, k: 2.8 }); });
   // ---- the ground: road, pavements, the big road across
   const lay = ground({ sm, wet: T.wet }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); };
   flat(620, LONG + 200, MID, 0, 0, lay(ROAD, { colour: T.road, name: 'shinjuku' + time }), 'street'); way(W, B0, B1, { kind: 'city', y: 0.03, glow: night && !hour ? 0.2 : 0 });
@@ -144,6 +146,6 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
     for (const e of [-1, 1]) for (let u = -40, i = e + 2; u < len + 130; i++) { const big = i % 5 === 3; if (Math.abs(u - GATE) < GAP + 16) { u += 5; continue; } if (r() < 0.75) stood(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
   // ---- a tap: a ring on the ground, and all three screens cut to their next picture
   let n = 0; for (const q of corners(B0 + 0.3 * K, B1)) { const o = ring(W, q.x, q.z, { R: 7, colour: night ? 0xa8ccff : 0xffffff, power: 0.7, y: 0.05 }), to = ++n; W.onTap(q.beat, () => { o.go(); tween(0.28, (t) => { uCut.value = to - 1 + t; }); }); }
-  if (T.wet > 0.3) reflects(W, seen, B0, B1);
+  if (T.wet > 0.3) reflects(W, seen, B0 - 0.9, B1);
   return { at, len, drum: { u: uD, s: sD, H: D.H }, step };
 }
