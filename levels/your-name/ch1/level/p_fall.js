@@ -17,7 +17,7 @@ const dotTex = () => once('falldot', () => canvasTex(32, 32, (g) => { const l = 
 export function* falling(W) {
   const s = posAt(START), at = (f, r) => [s.x + S2 * (f - r), s.z + S2 * (f + r)], all = [], add = W.add; W.add = function (o, ...a) { all.push(o); return add.call(this, o, ...a); };
   // ---- the land far below: the town as it stands on that evening, every window lit
-  const F = yield* spot(s.x, s.z, { s: -260, r: -760, up: UP }); yield* vale(W, F, { night: true, warm: true, span: [-14, -5.7], air: { clear: 780, reach: 460, most: 0.93, deep: 10, mist: 0.2, shade: 0.1 }, wat: { deep: 0x1d4a66, clear: 0.3, haze: [900, 2600, 0.35] } }); yield;
+  const F = yield* spot(s.x, s.z, { s: -260, r: -760, up: UP }); yield* vale(W, F, { night: true, warm: true, span: [-14, -5.7], air: { clear: 780, reach: 460, most: 0.985, deep: 10, mist: 0.2, shade: 0.1 }, wat: { deep: 0x1d4a66, clear: 0.3, haze: [900, 2600, 0.35] } }); yield;
   // the lamps of the town: from up here every house is one warm point, and the lane a string of them
   { const P = [], C = [], q = rng(31), c = new THREE.Color(), put = (a, b, y, k) => { const o = F.rigid(a, b); P.push(o.x, y - F.y0, o.z); c.setHex([0xffb060, 0xffc27a, 0xffd9a0, 0xff9a4c][Math.floor(q() * 4)]).multiplyScalar(k); C.push(c.r, c.g, c.b); };
     for (const h of homes(false)) for (let i = 0; i < 3; i++) put(h.s + (q() - 0.5) * 16, h.r + (q() - 0.5) * 14, h.y + 6, 0.7 + 1.1 * q()); for (let a = MAP.lane.from; a < MAP.lane.to; a += 26) put(a, 8, ground(a, 8) + 9, 1.1); for (let i = 0; i < 90; i++) put(MAP.shrine.s + (q() - 0.5) * 70, -20 - q() * 46, ground(MAP.shrine.s, -40) + 8, 1.9);
