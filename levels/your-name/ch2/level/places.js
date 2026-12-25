@@ -25,6 +25,7 @@ import { smooth } from 'places/land.js';
 import { gate } from './gate.js';
 import { ticks } from './ticks.js';
 import { glass } from './glass.js';
+import { hersRoom, HERS } from './hers.js';
 import { lastsky } from './lastsky.js';
 import { sew } from './sew.js';
 import { gym } from './gym.js';
@@ -63,9 +64,7 @@ export const PLACES = [
   // the old gate among the cedars before her house, and a whole day over it: noon, evening, deep night, a step with every tap
   place('home', T.OUTSIDE, GATEDAY.keys, (W) => { W.rush((b) => 420 * GATEDAY.k(b)); return gate(W, T.OUTSIDE, T.FIRST + 2, { k: GATEDAY.k }); }, { early: 1 }),
   // the first time: he wakes up in her room and is her. Her little sister looks in at the door and says nothing
-  place('hers', T.FIRST, [[T.FIRST, ...light.room]], function* (W) {
-    yield* home(W, T.FIRST, T.CITY + 1, { bed: [17.6, -5.6], rooms: [23, 29], seed: 5, left: -10.6, right: 10.2, until: 31 });
-    stand(W, mitsuha({ pose: 'stand' }), { b: 19.4, x: 0.8, foot: 0.97, face: 'left' }); stand(W, person({ who: 'kidF', pose: 'stand', a: 0xc25a78, b: 0x2f6a66, hair: 'tail' }), { b: 25.6, x: 0.24, foot: 0.93, face: 'right' }); }, { early: 1 }),
+  place('hers', T.FIRST, [[T.FIRST, ...HERS]], (W) => hersRoom(W, T.FIRST, T.CITY), { early: 1 }),
   // and she, in him, stands in a street and puts her head back: from the night into the day, under the round beam
   place('city', T.CITY, [[T.CITY, ...CITYHOURS.keys[0].slice(1)], ...CITYHOURS.keys], crossing, { early: 1 }),
   // the train she takes is the wrong one
