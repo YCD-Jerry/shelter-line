@@ -267,6 +267,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
 - 单独指定一个人写在第六项：`{ who, pose, hair, a, b, print, trim, tone }`，衣服有 25 种（`who`），`a`、`b` 是什么写在 `folkwear.js`；领带、蝴蝶结、围巾的颜色是 `trim`。
 - **光自己会到身上：** 站在楼影、树影里会暗下来，灯笼和摊位（`W.lamp`）的暖光会照到身上。不要换他们的 `material`。
 - 返回的是湿地面里该看到的那一份，直接 `seen.push(...crowd(...))`；要拿全部网格用返回值的 `.all`（整群一起挪、一起藏可以）。
+- **改了衣服或动作以后自己查：** `node tools/people/people.cjs`（用法写在文件开头）。`look` 从任何一边看任何一种衣服和动作，一定要从上面和背后也看；`seen` 量出走路、坐下时该盖住却露出来的地方，`--than` 和改之前的比；`near` 把一章里离镜头最近的人剪出来看。
 - 文件：`folk.js` 人群 · `folkrig.js` 骨架和六十来种动作 · `folklanes.js` 走的人的路 · `folkpairs.js` 谁和谁结伴 · `folkbody.js folkhair.js folkwear.js` 身体、15 种头发、衣服 · `folkpaint.js` 上色 · `folkmoves.js` 动作数据（真人动作记录 100STYLE，CC BY 4.0，骨头用 VRM 的名字，别的骨架也能用；怎么来的见 `tools/moves/README.md`）。
 
 ## 人站到画面前面（places/duo.js + places/stand.js）

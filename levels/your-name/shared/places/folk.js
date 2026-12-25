@@ -116,7 +116,7 @@ function kitsOf(p, r, has) {
 }
 // (a bag hangs from the right hip, a tote from the left shoulder: not where somebody holds that hand, or it is in his pocket)
 const NOT = { L: { tote: 'shoulder' }, R: { shoulder: 'tote', brief: '' }, both: { tote: '', shoulder: '', pack: '', brief: '' }, hip: { shoulder: 'pack' } }, busy = (p) => p.hand || (/ tell/.test(p.move) ? 'R' : /ockets$|^behind$|^back$/.test(p.move) ? 'hip' : '');
-const moved = (p) => p.kits.includes(KIT.shoulder) ? laden(p.move, 'bag') : p.kits.includes(KIT.tote) ? laden(p.move, 'tote') : p.kits.includes(KIT.brief) && /^coat/.test(p.who) ? laden(p.move, 'coat') : p.move;          // (and his arm goes with it)
+export const moved = (p) => p.kits.includes(KIT.shoulder) ? laden(p.move, 'bag') : p.kits.includes(KIT.tote) ? laden(p.move, 'tote') : p.kits.includes(KIT.brief) && /^coat/.test(p.who) ? laden(p.move, 'coat') : p.move;          // (and his arm goes with it)
 const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
 const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
