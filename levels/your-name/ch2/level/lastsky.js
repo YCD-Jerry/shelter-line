@@ -6,17 +6,18 @@
 // line runs on between them, away from us. (They went along with the camera before, and poles and walls passed through their rooms.)
 import * as THREE from 'three';
 import { Kit, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
-import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat } from 'places/homes.js';
+import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat, homestead } from 'places/homes.js';
 import { groundMat } from 'engine/ground.js';
 import { SKY } from 'engine/skies.js';
 import { load, picture } from 'engine/clouds.js';
 import { mitsuha, taki } from 'places/duo.js';
-import { corners, ring, smooth, PI } from 'places/land.js';
+import { corners, ring, smooth, grass, wave, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { hedge } from 'places/hedge.js';
-import { matsu } from 'places/conifers.js';
+import { matsu, farConifer } from 'places/conifers.js';
 import { oldLantern, dryWall } from 'places/drystone.js';
-import { makeUtilityPole } from 'models/street.js';
+import { makeUtilityPole, makeHouse } from 'models/street.js';
+import { farBroad } from 'models/broad.js';
 import { posAt } from 'engine/path.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { way } from 'places/way.js';
@@ -121,10 +122,21 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   const at = (b, s) => ({ x: A.x + E[0] * (b - last) * per - E[1] * s, z: A.z + E[1] * (b - last) * per + E[0] * s }), deep = (d) => HALT + (d - LENS) / per, put = (o, b, s, { ry = 0, y = 0, solid = true } = {}) => { const q = at(b, s); return W.add(o, q.x, q.z, { ry: RY + ry, y, solid }); }, m = at((b0 + b1) / 2, 0);
   const top = mesh(new THREE.PlaneGeometry(460, 460).rotateX(-PI / 2), groundMat(LANE([A.x, A.z], E), { colour: 0xffffff, name: 'lane of two' }), 0, -0.02, 0, false); top.receiveShadow = true; top.name = 'lane'; W.add(top, m.x, m.z); way(W, b0 - 0.5, b1 + 1, { kind: 'light', tint: 0x7ab4ff, inlay: false }); yield;
   // ---- the walls of the lane. They stand still, we go by: blocks and a grating on his side, a hedge over old stones on hers
-  const f0 = last - 0.6, N = Math.round((deep(16.6) - f0) * per / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); } } yield;
-  { const P = []; for (let b = f0, z = deep(18.6); b <= z + 1e-6; b += (z - f0) / 3) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.round((deep(19.2) - f0) * per / 8.2); i < n; i++) put(i ? w.clone() : w, f0 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
+  const f0 = last - 0.6, N = Math.round((deep(16.6) - f0) * per / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); }
+    for (let i = 0; i < 6; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + 0.1 / per, SL - 3.7 - i * 7.2); } } yield;      // (at its near end it turns the corner, round the plots behind it)
+  { const f1 = f0 - 26 / per, P = []; for (let b = f1, z = deep(18.6); b <= z + 1e-6; b += (z - f1) / 6) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.round((deep(19.2) - f1) * per / 8.2); i < n; i++) put(i ? w.clone() : w, f1 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
   // what one goes past: poles with their lamps on his side, stone lanterns with a flame on hers
   put(makeUtilityPole({ seed: 1 }), deep(4), SL + 1.0, { ry: PI / 2 }).scale.multiplyScalar(1.7); for (const [d, i] of [[-4, 0], [12.5, 1]]) { const l = put(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 + i }), deep(d), SR - 1.6); l.name = 'lantern'; } yield;
+
+  // ---- what lies round them, so that neither house stands on an empty field: behind his wall roof after roof of the same small houses,
+  // behind her hedge the grass of a garden, then fields as far as the wood, with a farm here and there
+  { const r = rng(31), on = (u, s) => { const q = at(last + u / per, s); return [q.x, 0, q.z]; }, T = [[], [], [], []], V = [[], []], C1 = [], C2 = [], B1 = [];
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 9; i++) { const s = -27 - i * 13.5 + (r() - 0.5) * 2.4, u = 12 + row * 17 + (r() - 0.5) * 2; if (row > 0 && row < 3 && i < 1) continue; T[(i * 3 + row * 5 + (r() < 0.3 ? 1 : 0)) % 4].push([...on(u, s), RY + PI + (r() < 0.25 ? PI / 2 : 0), 1.5 + 0.22 * r()]); }
+    T.forEach((L, i) => W.many(makeHouse({ seed: 2 + i, floors: 1 + (i > 0), far: i > 1 }), L, { shadow: false })); yield;
+    for (const [i, u, s, ry] of [[0, 52, 52, 0.5], [1, 66, 74, -0.3], [0, 84, 40, 0.2], [1, 40, 96, 0.8]]) V[i].push([...on(u, s), RY + PI + ry, 1]); V.forEach((L, i) => W.many(homestead({ kind: i ? 'low' : 'long', seed: 3 + i, plain: true }), L, { shadow: false })); yield;
+    for (let i = 0; i < 46; i++) { const a = i / 45; (i % 2 ? C1 : C2).push([...on(104 - 74 * a * a + r() * 10, 26 + 104 * a + r() * 8), r() * 6, 0.8 + 0.5 * r()]); } for (let i = 0; i < 9; i++) B1.push([...on(30 + r() * 44, 30 + i * 9 + r() * 5), r() * 6, 0.8 + 0.4 * r()]);
+    W.many(farConifer('sugi', 0, 20), C1, { shadow: false }); W.many(farConifer('sugi', 0.6, 20), C2, { shadow: false }); W.many(farBroad('oak'), B1, { shadow: false }); yield;
+    const L = (x, z) => { const dx = x - A.x, dz = z - A.z; return [dx * E[0] + dz * E[1], dz * E[0] - dx * E[1]]; }, c = at(deep(8), 24); grass(W, { x0: c.x - 42, z0: c.z - 42, w: 84, d: 84, kinds: ['turf', 'low', 'tall'], season: 'autumn', flowers: { cosmos: 0.3, nokongiku: 0.3 }, name: 'her garden', tone: (x, z, q) => q.setRGB(0.10, 0.19, 0.13).multiplyScalar(0.75 + 0.5 * wave(x, z, 0.4, 3)), keep: (x, z) => { const [u, s] = L(x, z); if (s > 6.9 && s < 8.6) return 1; if (s < 13.6 || u > 60) return 0; return wave(x, z, 0.22, 5) > 0.52 ? 3 : 2; } }); } yield;
 
   // ---- the two houses, laid out as the halted camera sees them
   const G = stage(W, { mid: HALT + 0.4, from: b0, to: b1, goes: 0 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
