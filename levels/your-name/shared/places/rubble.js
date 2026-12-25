@@ -6,13 +6,13 @@
 import * as THREE from 'three';
 import { mesh } from 'models/core.js';
 import { rng, smooth } from './land.js';
-import { wallMat } from './homes.js';
+import { wallMat, PLAIN } from './homes.js';
 
 export function rubble(W, at, b0, b1, { h = 2.35, size = 0.78, back = 1.2, lean = 0.14, side = -1, skip = () => false, keep = null, night = false, seed = 9, name = 'stone wall' } = {}) {
   const r = rng(seed), N = Math.ceil((b1 - b0) / 0.05), pts = []; let s = 0; for (let i = 0; i <= N; i++) { const b = b0 + (b1 - b0) * i / N, q = at(b); if (i) s += Math.hypot(q.x - pts[i - 1].x, q.z - pts[i - 1].z); pts.push({ b, s, x: q.x, z: q.z, ry: q.ry }); }
   const total = s, find = (u) => { let a = 0, c = pts.length - 1; while (c - a > 1) { const m = (a + c) >> 1; pts[m].s <= u ? a = m : c = m; } const p = pts[a], q = pts[c], k = Math.min(1, Math.max(0, (u - p.s) / (q.s - p.s || 1))); return { b: p.b + (q.b - p.b) * k, x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k, ry: p.ry + (q.ry - p.ry) * k }; };
   const PIECE = 40, parts = Array.from({ length: Math.max(1, Math.round(total / PIECE)) }, (_, i, a = Math.max(1, Math.round(total / PIECE))) => ({ mid: find((i + 0.5) * total / a), P: [], C: [], U: [], I: [] })); let mid, P, C, U, I; const here = (u) => { ({ mid, P, C, U, I } = parts[Math.min(parts.length - 1, Math.max(0, Math.floor(u / total * parts.length)))]); }, col = new THREE.Color(), v3 = (u, y, d) => { const q = find(u), o = side * (y * lean - d), n = [-Math.cos(q.ry), Math.sin(q.ry)]; return [q.x + n[0] * o - mid.x, y, q.z + n[1] * o - mid.z]; };
-  const put = (p, c, k = 1) => { P.push(...p); C.push(c.r * k, c.g * k, c.b * k); U.push(0.5, 0.94); return P.length / 3 - 1; }, quad = (a, b, c, d, k, l = 1, m = l) => { const i = put(a, k, l); put(b, k, l); put(c, k, m); put(d, k, m); side < 0 ? I.push(i, i + 1, i + 2, i, i + 2, i + 3) : I.push(i, i + 2, i + 1, i, i + 3, i + 2); };
+  const put = (p, c, k = 1) => { P.push(...p); C.push(c.r * k, c.g * k, c.b * k); U.push(...PLAIN); return P.length / 3 - 1; }, quad = (a, b, c, d, k, l = 1, m = l) => { const i = put(a, k, l); put(b, k, l); put(c, k, m); put(d, k, m); side < 0 ? I.push(i, i + 1, i + 2, i, i + 2, i + 3) : I.push(i, i + 2, i + 1, i, i + 3, i + 2); };
   // where the stones lie: rows, each shifted against the next, everything pushed about; then every stone takes the ground nearer to it than to any other
   const nx = Math.round(total / size), rows = Math.max(2, Math.round(h / (size * 0.74))), dx = total / nx, dy = h / rows, S = []; for (let i = 0; i < nx; i++) for (let j = 0; j < rows; j++) S.push([(i + 0.5 + (j % 2 ? 0.25 : -0.25) + (r() - 0.5) * 0.55) * dx, (j + 0.5 + (r() - 0.5) * 0.5) * dy, r(), r(), r()]);
   const tones = (night ? [0x8c8880, 0x7c7a78, 0x969084, 0x82807e] : [0xd8cdb6, 0xc4bca9, 0xe6dcc4, 0xbab4a8, 0xd2c3a2, 0xb0aca6]).map(c => new THREE.Color(c)), MOSS = new THREE.Color(night ? 0x56664a : 0x8fa65a), JOINT = new THREE.Color(night ? 0x23262e : 0x5a5a50);

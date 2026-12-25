@@ -6,7 +6,7 @@
 // line runs on between them, away from us. (They went along with the camera before, and poles and walls passed through their rooms.)
 import * as THREE from 'three';
 import { Kit, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
-import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat, homestead } from 'places/homes.js';
+import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat, homestead, PLAIN } from 'places/homes.js';
 import { groundMat } from 'engine/ground.js';
 import { SKY } from 'engine/skies.js';
 import { load, picture } from 'engine/clouds.js';
@@ -38,7 +38,7 @@ const PANES = {
   hers: () => canvasTex(1024, 512, (g, w, h) => { for (let b = 0; b < 4; b++) { const x = b * 256, q = g.createRadialGradient(x + 128 + (1.5 - b) * 40, 210, 20, x + 128, 230, 330); q.addColorStop(0, '#fff0c4'); q.addColorStop(0.5, '#ffd48c'); q.addColorStop(1, '#d08a48'); g.fillStyle = q; g.fillRect(x, 0, 256, 512); g.fillStyle = 'rgba(92,52,24,.88)'; for (let i = 1; i < 5; i++) g.fillRect(x + i * 51 - 2, 0, 5, 420); for (let j = 1; j < 7; j++) g.fillRect(x, j * 60, 256, 5); g.fillStyle = '#4a2c1a'; g.fillRect(x, 420, 256, 92); g.fillStyle = '#6a4226'; g.fillRect(x + 16, 434, 224, 64); g.fillStyle = '#3a2216'; g.fillRect(x, 0, 14, 512); g.fillRect(x + 242, 0, 14, 512); g.fillRect(x, 0, 256, 12); } }),
 };
 const paneMat = (who, k) => once('lastsky pane ' + who, () => { const t = PANES[who](); return new THREE.MeshStandardMaterial({ color: 0x30261c, map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k, roughness: 0.7 }); });
-const PATCH = [0.5, 0.94, 0.5, 0.94];      // (no pattern: a plain spot in the picture of the walls)
+const PATCH = [...PLAIN, ...PLAIN];      // (no pattern: a plain spot in the picture of the walls)
 const parts = (F, R, tint) => { const o = new THREE.Group(); for (const [f, m, n] of [[F, wallMat(), 'walls'], [R, roofMat('tile'), 'roof']]) { const q = mesh(f.geo(), m, 0, 0, 0, true); q.name = n; q.receiveShadow = true; o.add(q); } return o; };
 
 // his: grey rendering, a panel of dark tiles, a roof of blue glazed ones with a dish on it; upstairs a glass door with the curtain drawn
