@@ -7,7 +7,7 @@ import { held, once } from 'models/core.js';
 import { skyUniforms, SKY_GLSL, BACK } from './skies.js';
 import { LOOKCFG } from './look.js';
 
-const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 0 }), vc = new THREE.PerspectiveCamera(), CLEAR = new THREE.Color(0, 0, 0);
+const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 4 }), vc = new THREE.PerspectiveCamera(), CLEAR = new THREE.Color(0, 0, 0);      // (smooth edges, or a lamp in a polished floor has steps like a staircase; a phone goes without: they cost it 11 MB)
 vc.userData.thin = 0.6;      // (woods by the ten thousand: in a picture this small, and moved by the waves, so many of their trees do)
 export const MIRROR = { mrT: { value: rt.texture }, mrM: { value: new THREE.Matrix4() }, mrK: held({ value: 0 }) };
 // What is drawn in a mirror is drawn without lamps (its shade alone). But a picture with no lamp at all needs a second program for every material in it,
@@ -22,7 +22,7 @@ const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _
 // Where two waters of different heights overlap in time, the one that began later has the mirror: let a street's begin when the scene goes over to it.
 // ahead, after: how much longer it is drawn, for a water that is seen from the place before and the place after its own (0: it is out of sight then)
 export function reflects(W, list, a, b, y = 0, { ahead = 9, after = 1.5 } = {}) {
-  while (W.raw) W = W.raw; let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
+  while (W.raw) W = W.raw; if (W.low || LOOKCFG.phone) rt.samples = 0; let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
   S.push({ list, a, b, y, ahead, after });
 }
 function draw(W, S, r, cam, scene) {
