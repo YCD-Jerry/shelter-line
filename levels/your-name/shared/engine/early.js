@@ -39,7 +39,10 @@ export function early(gl, url, kind) {
   };
   own.createProgram = P.createProgram; own.isContextLost = P.isContextLost;
   gl.canvas.addEventListener('webglcontextlost', () => { over = true; ready.clear(); });
-  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => D && feed(D)).catch(() => {});
-  // the start: what nobody asked for is thrown away
-  return { end() { over = true; COUNT.left = ready.size; for (const p of ready.values()) own.deleteProgram.call(gl, p); ready.clear(); } };
+  // news: the strides of the rehearsal that bring something new (engine/rehearse.js); heard: they are written down
+  const me = { news: null, heard(L) { if (!url) COUNT.news = L; },
+    // the start: what nobody asked for is thrown away
+    end() { over = true; COUNT.left = ready.size; for (const p of ready.values()) own.deleteProgram.call(gl, p); ready.clear(); } };
+  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; return feed(D); }).catch(() => {});
+  return me;
 }

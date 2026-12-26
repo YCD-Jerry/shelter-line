@@ -71,10 +71,12 @@ export function distToPath(x, z, b0 = -1e9, b1 = 1e9, square = false) {   // squ
 }
 // the beat at which the line is nearest to (x, z): which part of the level a spot belongs to
 export function beatNear(x, z) {
-  let best = 1e9, beat = 0;
-  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], cx = Math.min(Math.max(x, a.x), b.x), cz = Math.min(Math.max(z, a.z), b.z), d = Math.hypot(x - cx, z - cz);
-    if (d < best) { best = d; beat = unpaced(paced(a.beat) + (cx - a.x + cz - a.z) / MPB); } }
-  return beat;
+  // (from the piece nearest along x + z both ways, as in distToPath; of two just as near the earlier one counts)
+  const n = P.length - 1, u = x + z; let best = 1e9, k = 0, s = 0, lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].x + P[m].z <= u) lo = m; else hi = m - 1; }
+  const look = (i, back) => { const a = P[i], b = P[i + 1], cx = Math.min(Math.max(x, a.x), b.x), cz = Math.min(Math.max(z, a.z), b.z), d = Math.hypot(x - cx, z - cz); if (d < best || back && d === best) { best = d; k = i; s = cx - a.x + cz - a.z; } };
+  for (let i = lo; i < n; i++) { if (P[i].x - x > best || P[i].z - z > best) break; look(i, false); }
+  for (let i = lo - 1; i >= 0; i--) { if (x - P[i + 1].x > best || z - P[i + 1].z > best) break; look(i, true); }
+  return unpaced(paced(P[k].beat) + s / MPB);
 }
 // how far through the level a beat is, in percent, and back (the result card, the top line, the signs)
 // (chart.played_beat: where the taps and the song are over and only the passage into the next chapter is left: 100 % is there)

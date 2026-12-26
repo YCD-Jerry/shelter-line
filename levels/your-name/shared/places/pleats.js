@@ -15,6 +15,7 @@
 // outer edges are moved, as strings of small weights; how far two of them stand apart says how deep the fold between them lies.
 // So the cloth cannot stretch: it gives by opening its pleats, and closes them again. Two edges come no nearer to each other
 // than the pressed pleat is wide, so they never change places and the pleats stay in order.
+import { CURTAIN } from '../engine/rehearse.js';
 import * as THREE from 'three';
 import { SKIN, EDGE } from './ink.js';
 import { CURL } from './body.js';
@@ -69,7 +70,8 @@ export class Pleats {
   spun(a) { const c = cos(a), s = sin(a), go = (A) => { for (let k = 0; k < A.length; k += 3) { const x = A[k], z = A[k + 2]; A[k] = x * c - z * s; A[k + 2] = x * s + z * c; } }; for (const A of [this.x, this.v, this.before, this.o0]) go(A); Q(0, sin(-a / 2), 0, cos(a / 2)).multiply(Q(...this.q0)).toArray(this.q0); }
   // spin: how far the wearer has turned in this step; rate: small steps a second (half as many will do while nobody looks)
   step(pose, dt, wind = null, time = 0, { spin = 0, damp = 1.1, rate = 240 } = {}) {
-    if (!this.hung) return this.rest(pose, { wind, time }); if (spin) this.spun(spin); this.read(pose); return this.go(dt, wind, time, { damp, rate });
+    if (!this.hung) return this.rest(pose, { wind, time }); if (CURTAIN.down) { this.read(pose); this.keep(); return this; }      // (rehearsed: nobody sees how it swings)
+    if (spin) this.spun(spin); this.read(pose); return this.go(dt, wind, time, { damp, rate });
   }
   go(dt, wind, time, { damp, rate }) {
     const { n, m, x, was, v, nor, now, before, mid, want, air, bell, o1: o, q1: q, o0, q0, q: q2, o: o2 } = this, parts = max(1, Math.round(dt * rate)), h = dt / parts, slow = exp(-damp * h), along = 1 - exp(-h * 20), wx = wind ? wind.x : 0, wy = wind ? wind.y : 0, wz = wind ? wind.z : 0, s = q0[0] * q2[0] + q0[1] * q2[1] + q0[2] * q2[2] + q0[3] * q2[3] < 0 ? -1 : 1; this.faces(); this.bellAt(); { const { deep, room } = this, more = 1 - exp(-dt * 24), less = 1 - exp(-dt * 6); for (let i = 0; i < room.length; i++) { const d = this.skin + deep[i] - room[i]; room[i] += d * (d > 0 ? more : less); } }

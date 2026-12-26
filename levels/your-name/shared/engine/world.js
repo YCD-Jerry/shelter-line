@@ -120,19 +120,22 @@ export class World {
   // wide screen and on an upright phone. Ask it for everything taller than about 1.1 m; what is lower hides nothing.
   // low: how high above the ground its lowest point hangs, for a string of lamps or of flags: one may look under it
   clear(x, z, { hw, hd = hw, H, ry = 0, y = 0, low = 0 }) {
-    const C = this.cams || (this.cams = new Map()), bn = beatNear(x, z), co = Math.cos(ry), si = Math.sin(ry), top = y + H;
-    const to = (px, pz) => { const dx = px - x, dz = pz - z; return [co * dx - si * dz, si * dx + co * dz]; };                       // into the thing's own axes
-    for (const tall of [false, true]) for (let b = Math.max(START, Math.floor(bn) - 14); b <= bn + 6; b += 0.5) {
-      const k = b + (tall ? 'p' : 'w'); let c = C.get(k); if (!c) C.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall));
-      const [cx, cz] = to(c.p[0], c.p[2]), away = Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cz) - hd)), front = (x - c.p[0]) * (c.t[0] - c.p[0]) + (z - c.p[2]) * (c.t[2] - c.p[2]) > 0;
-      if (away < 1.5 && c.p[1] < top + 1 || front && H > 3 && away < 7 && c.p[1] < top + 7) return false;
-      for (const a of [0, 1, 2, 3]) {                                                       // the part of the sight line that is lower than its top: does it go through?
-        const s = lineAt(b + a), sy = yAt(b + a) + 0.4, [lx, lz] = to(s.x, s.z); let t0 = c.p[1] > top ? (c.p[1] - top) / Math.max(1e-6, c.p[1] - sy) : 0, t1 = low > 0 ? Math.min(0.985, (c.p[1] - y - low) / Math.max(1e-6, c.p[1] - sy)) : 0.985;
-        for (const [p, q, h] of [[cx, lx, hw + 0.4], [cz, lz, hd + 0.4]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (Math.abs(p) > h) t1 = -1; continue; } const u = (-h - p) / d, v = (h - p) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+    const bn = beatNear(x, z), co = Math.cos(ry), si = Math.sin(ry), top = y + H, h0 = hw + 0.4, h1 = hd + 0.4;                       // (dx, dz -> co dx - si dz, si dx + co dz: into the thing's own axes)
+    for (let tall = 0; tall < 2; tall++) for (let b = Math.max(START, Math.floor(bn) - 14); b <= bn + 6; b += 0.5) {
+      const E = this.eyes(b), p = E.c[tall].p, t = E.c[tall].t, S = E.s, ex = p[0] - x, ez = p[2] - z, cx = co * ex - si * ez, cz = si * ex + co * ez, away = Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cz) - hd)), front = (x - p[0]) * (t[0] - p[0]) + (z - p[2]) * (t[2] - p[2]) > 0;
+      if (away < 1.5 && p[1] < top + 1 || front && H > 3 && away < 7 && p[1] < top + 7) return false;
+      for (let a = 0; a < 12; a += 3) {                                                     // the part of the sight line that is lower than its top: does it go through?
+        const sx = S[a] - x, sz = S[a + 1] - z, sy = S[a + 2], lx = co * sx - si * sz, lz = si * sx + co * sz; let t0 = p[1] > top ? (p[1] - top) / Math.max(1e-6, p[1] - sy) : 0, t1 = low > 0 ? Math.min(0.985, (p[1] - y - low) / Math.max(1e-6, p[1] - sy)) : 0.985;
+        for (let k = 0; k < 2; k++) { const q = k ? cz : cx, d = (k ? lz : lx) - q, h = k ? h1 : h0; if (Math.abs(d) < 1e-6) { if (Math.abs(q) > h) t1 = -1; continue; } const u = (-h - q) / d, v = (h - q) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
         if (t0 < t1) return false;
       }
     }
     return true;
+  }
+  // at beat b: where the camera is, on a wide screen and on an upright one, and the next three beats of the way, [x, z, height] four times over. (Kept: a level asks for the same few hundred beats a hundred thousand times)
+  eyes(b) {
+    const M = this.eyed || (this.eyed = new Map()); let e = M.get(b); if (e) return e; const C = this.cams || (this.cams = new Map()), s = [], c = [false, true].map(tall => { const k = b + (tall ? 'p' : 'w'); let c = C.get(k); if (!c) C.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; });
+    for (const a of [0, 1, 2, 3]) { const q = lineAt(b + a); s.push(q.x, q.z, yAt(b + a) + 0.4); } M.set(b, e = { c, s }); return e;
   }
 
   // Puts a set of things down as one: things: [[object, x, z, ry, solid?], ...] in metres round the set's middle, looking

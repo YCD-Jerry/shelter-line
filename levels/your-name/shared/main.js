@@ -33,7 +33,7 @@ import { Stream } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
-import { Rehearsal, caughtUp } from './engine/rehearse.js';
+import { Rehearsal, CURTAIN, caughtUp } from './engine/rehearse.js';
 import { twoFaces } from './engine/faces.js';
 import { kinds } from './engine/kinds.js';
 import { Progress } from './engine/progress.js';
@@ -303,16 +303,17 @@ const REHEARSE = Q.has('rehearse') || !(Q.has('fixed') || Q.has('check') || AT !
 const progress = new Progress([['build', 9], ['pack', 1.5], ['programs', 6], ['send', 2], ['warm', 4], ['rehearse', REHEARSE ? 24 : 0.1], ['fill', 0.5], ['song', 0.3]], (k, secs) => ui.loading(k, secs));
 // The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
 async function rehearse(T, onStep) {
-  const gl = renderer.getContext(), auto = SET.auto, was = opened, from = R.cp.b, to = END + 6; SET.auto = 1; newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height;
-  for (let b = OPEN; b < to; b += STRIDE) {
+  const gl = renderer.getContext(), auto = SET.auto, was = opened, from = R.cp.b, to = END + 6; SET.auto = 1; newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height; CURTAIN.down = true;
+  const known = ahead && ahead.news && new Set(ahead.news); let i = -1;      // (the strides that bring something new, engine/early.js; not known: all are looked at)
+  for (let b = OPEN; b < to; b += STRIDE) { const look = !known || ++i % 4 === 0 || known.has(i);
     const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
-    lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); drawLine(); drawOther(b); aim(b, dt);
-    if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre);
-    const load = T.tris + T.calls * 600; if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
+    lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); if (look) { drawLine(); drawOther(b); aim(b, dt); const n = T.made;
+    if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre); if (T.made > n) T.news.push(Math.round((b - OPEN) / STRIDE)); }
+    const load = look ? T.tris + T.calls * 600 : 0; if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
     const now = performance.now(); if (now - t > 24) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
-  SET.auto = auto; opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made };
+  CURTAIN.down = false; if (ahead) ahead.heard(T.news); SET.auto = auto; opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made };
 }
 async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);

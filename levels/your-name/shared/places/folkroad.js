@@ -51,9 +51,13 @@ export function sight(W) {
   // (the look goes down to the line from t0, where it is as high as his crown, to t1, his feet: foot, how high he stands; tall, how much higher his crown is)
   const hits = (c, b, x, z, half, foot = yAt(b), tall = TALL) => { const s = posAt(b), y = yAt(b) + 0.4, h = max(1e-6, c[1] - y), t0 = max(0, (c[1] - foot - tall) / h), t1 = min(1, (c[1] - foot) / h); if (t0 >= t1) return false;
     const px = c[0] + (s.x - c[0]) * t0, pz = c[2] + (s.z - c[2]) * t0, dx = (s.x - c[0]) * (t1 - t0), dz = (s.z - c[2]) * (t1 - t0), t = max(0, min(1, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz || 1))); return hypot(px + dx * t - x, pz + dz * t - z) < half; };
+  // (hides() is asked some hundred thousand times for the same few hundred half beats: all the looks from the lens to the way at each, once. [how much it counts, and as in hits: where it begins, how far it goes, that squared] one after another)
+  const rays = new Map(), looks = (B) => { const R = []; for (const tall of [false, true]) { const c = eye(B, tall), add = (b, w) => { const s = posAt(b), y = yAt(b) + 0.4, h = max(1e-6, c[1] - y), foot = yAt(b), t0 = max(0, (c[1] - foot - TALL) / h), t1 = min(1, (c[1] - foot) / h); if (t0 >= t1) return;
+    const dx = (s.x - c[0]) * (t1 - t0), dz = (s.z - c[2]) * (t1 - t0); R.push(w, c[0] + (s.x - c[0]) * t0, c[2] + (s.z - c[2]) * t0, dx, dz, dx * dx + dz * dz || 1); }; for (let a = -1; a <= 3; a += 0.5) add(B + a, 1); for (const t of soon(B)) add(t, 2); } return Float64Array.from(R); };
   return {
     matters: (ahead) => ahead > -2.5 && ahead < FAR ? min(1, (FAR - ahead) / (FAR - NEAR)) : 0,
-    hides: (b, x, z) => { let n = 0; const B = round(b * 2) / 2; for (const tall of [false, true]) { const c = eye(B, tall); for (let a = -1; a <= 3; a += 0.5) if (hits(c, B + a, x, z, HALF)) n++; for (const t of soon(B)) if (hits(c, t, x, z, HALF)) n += 2; } return n; },
+    hides: (b, x, z) => { const B = round(b * 2) / 2; let R = rays.get(B), n = 0; if (!R) rays.set(B, R = looks(B));
+      for (let i = 0; i < R.length; i += 6) { const X = R[i + 1], Z = R[i + 2], dx = R[i + 3], dz = R[i + 4], t = max(0, min(1, ((x - X) * dx + (z - Z) * dz) / R[i + 5])); if (hypot(X + dx * t - x, Z + dz * t - z) < HALF) n += R[i]; } return n; },
     blinds: (spot, from, to, within = 0) => { let most = 0; for (const t of TAPS) if (t > from && t < to + 4) { if (within) { const p = spot(t), q = posAt(t); if (!p || hypot(p.x - q.x, p.z - q.z) > within) continue; } for (const tall of [false, true]) { let s = 0; for (let b = max(from, beatAtSec(secAt(t) - SOON)); b < min(t, to); b += 0.125) { const p = spot(b), i = floor(b * 2) / 2, k = (b - i) * 2, u = eye(i, tall), v = eye(i + 0.5, tall); if (p && hits([0, 1, 2].map(a => u[a] + (v[a] - u[a]) * k), t, p.x, p.z, 0.55, p.y, p.tall)) s += secAt(b + 0.125) - secAt(b); } most = max(most, s); } } return most; },
   };
 }

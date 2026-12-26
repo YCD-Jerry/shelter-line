@@ -5,6 +5,8 @@
 // long ago they were handed over. So the line runs through the level in long strides (main.js through()), everything
 // happens as in play, and each draw that is the first of its kind, or of its shape, is made, with one triangle of it and into a tiny
 // target like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
+// Few strides bring anything new. Which ones do is written down once (news; tools/programs.cjs puts it into programs.json), and the player's
+// device lays out only those, and one at every whole beat besides, in case something has been changed since.
 import * as THREE from 'three';
 import { rest } from './steps.js';
 
@@ -13,10 +15,12 @@ const SIGN = new WeakMap(), ids = new Map(), sign = (g) => { let s = SIGN.get(g)
   let k = g.index ? g.index.array.BYTES_PER_ELEMENT + '' : '0'; for (const n of Object.keys(g.attributes).sort()) { const a = g.attributes[n], d = a.isInterleavedBufferAttribute ? a.data : a; k += `|${n}${a.itemSize}${d.array.constructor.name}${+a.normalized}.${d.stride || 0}.${a.offset || 0}.${d.isInstancedInterleavedBuffer || a.isInstancedBufferAttribute ? d.meshPerAttribute : 0}`; }
   if (!ids.has(k)) ids.set(k, ids.size + 1); SIGN.set(g, s = ids.get(k)); } return s; };
 const ONE = { start: 0, count: 3 };
+// down: it is being rehearsed. What moves by itself from picture to picture and is drawn alike however it hangs (cloth) may stand still meanwhile
+export const CURTAIN = { down: false };
 
 export class Rehearsal {
   constructor(renderer, post) {
-    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
+    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0; this.news = [];
     const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
     const direct = this.direct = renderer.renderBufferDirect, me = this;
     this.draw = function (cam, scene, g, m, o, group) {
