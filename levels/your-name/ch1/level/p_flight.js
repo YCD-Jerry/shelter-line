@@ -6,6 +6,7 @@ import { Kit, craft, mesh, box, tube, once, METAL, PAINT as FLAT } from 'models/
 import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
 import { water } from 'engine/skies.js';
+import { reflects } from 'engine/mirror.js';
 import { sheet, corners, ring, midline, posAt, wave, rng, smooth, lerp, PI, TAU, S2 } from 'places/land.js';
 import { farTree, farFir } from 'places/far.js';
 import { homestead } from 'places/homes.js';
@@ -35,7 +36,7 @@ export function* flight(W, B0, B1, { who = null } = {}) {
   const G = new THREE.Group(); G.name = 'the land'; W.add(G, 0, 0); const LAND = riding(G);
   // how far it has flown at beat b, and how high the land lies under the way then
   const glide = through([[GO, 0], [134.5, 70], [135.3, 230], [136.0, 500], [136.7, 830], [137.5, 1180], [138.3, 1460], [139.1, 1660], [139.9, 1800], [140.7, 1866], [141.6, 1887], [ARR, END]]);
-  W.each((b) => { const c = Math.max(B0 - 6, Math.min(b, B1 + 4)), m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], s = glide(c), q = loc(a - s, v * smooth((c - OUT) / 5)); G.position.set(m0.x + q[0], 0, m0.z + q[1]); G.visible = b > B0 - 5 && b < B1 + 3; });
+  W.each((b) => { const c = Math.max(B0 - 6, Math.min(b, B1 + 4)), m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], s = glide(c), q = loc(a - s, v * smooth((c - OUT) / 5)); G.position.set(m0.x + q[0], 0, m0.z + q[1]); G.updateWorldMatrix(false, false); G.visible = b > B0 - 5 && b < B1 + 3; });
   // ---- the roof of the house he lives in: sheets hang there to dry, the railing has a gate where the way goes out over the town; a bicycle leans beside it.
   // Once the line has left it, the house goes back with the town it stands in
   const HOME = new THREE.Group(), AT = riding(HOME), gone = through([[134.2, 0], [134.6, 14], [135.1, 120], [135.7, 380]]); HOME.name = 'his house'; W.add(HOME, 0, 0); W.each((b) => { const s = gone(b); HOME.position.set(-D[0] * s, 0, -D[1] * s); HOME.visible = b > B0 - 5 && b < 135.7; });
@@ -46,7 +47,8 @@ export function* flight(W, B0, B1, { who = null } = {}) {
   // ---- the land (p_land.js): what lies behind us is not drawn any more
   const hl = yield* highlands(W, { from: CITY, to: 1300, low: LOW, sun: [-10.9, 18.5, -30], join: { h: height, long: 30, lake: { u: LAKE, v: KV, r: LR + 16, y: LOW + 8.5 } }, air: { clear: 110, reach: 430, most: 0.84 } }); LAND.add(hl.group, 0, 0, { ry: -PI / 4 }); PAST.push([1340, [hl.group]]);
   W.each((b) => { hl.air.hlAir.value.y = lerp(430, 860, smooth((b - 133.8) / 1.6)); });       // (seen from the roof they are the palest thing of all; in the air we have them close by)
-  yield* land(LAND, { goes: (l, u) => PAST.push([u, l]), hills: hl }); W.each((b) => { const s = glide(b); G.visible = b > B0 - 5 && b < B1 + 1; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
+  // (what the round lake shows: its hills, their woods and the houses above it. It is in the picture for less than two beats)
+  const SHORES = new THREE.Group(); SHORES.name = 'round the lake'; LAND.add(SHORES, 0, 0); yield* land(riding(SHORES), { goes: (l, u) => PAST.push([u, l]), hills: hl }); for (const o of [...SHORES.children]) if (!['mountains', 'woods', 'house'].includes(o.name)) G.add(o); reflects(W, [SHORES], 136.8, 138.6, LOW + 8.5, { ahead: 0, after: 0 }); W.each((b) => { const s = glide(b); G.visible = b > B0 - 5 && b < B1 + 1; for (const [u, l] of PAST) for (const q of l) q.visible = u > s - 40; });
   // she, at the end of it, as he stood at its beginning: near us, turned round
   { const c = 142.5, m = L.mid(c), a = (m.x - m0.x) * D[0] + (m.z - m0.z) * D[1], v = (m.x - m0.x) * N[0] + (m.z - m0.z) * N[1], q = loc(a - glide(c), v * smooth((c - OUT) / 5)), here = new Proxy(LAND, { get: (o, k) => k === 'add' ? (p, x, z, t) => o.add(p, x - m0.x - q[0], z - m0.z - q[1], t) : typeof o[k] === 'function' ? o[k].bind(o) : o[k] });
     const she = stand(here, mitsuha({ look: 'uniform', pose: 'turn' }), { b: c, x: 0.24, head: 0.24, foot: 1.0, face: 'here', y: YARD }); W.each((b) => { she.visible = b > 141; }); } yield;
