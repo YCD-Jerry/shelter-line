@@ -48,6 +48,7 @@ export const lightLine = () => held({ a: new THREE.Vector3(0, 100, 0), b: new TH
 // rain: 0..1: how hard it rains on it: no wind patches any more, everywhere small rings, each round a drop, that open and die away
 // bare: ['comet', 'moon', 'fleece']: what the sky over it never has in it. All that belongs to it is left out of its shader, which a phone feels
 // skyIn: true: on a phone the clouds over it are taken from the mirror's small picture (give reflects() mirrorSky(W) in its list), not worked out once more for every dot of the water. For a wide, still water that fills half of the picture
+// stars: 0..2: how brightly the stars lie in it, by night, where no breath of wind goes over it and no hill stands in it. For a big calm lake one looks down on, which is else one plain blue
 // rides: true: the water goes along with a land that slides by under us: its waves and winds are laid out in its own metres, not in the world's
 // shore: { map, box, reach, bank, colour, pads } (places/marsh.js makes it): where the water ends, as a picture of how far the shore is. Its edge then frays like turf, however coarse the net
 // of the ground is (which must lie lower than the water some way round), it is dark and brown right at the shore, and what grows there, bank metres high and of that colour, stands in it upside down. pads: 0..1, the small round leaves of a pond weed, in drifts near the shore
@@ -60,7 +61,7 @@ export function alongWay(b0, b1, n = 512) {
   const map = new THREE.DataTexture(D, n, 1, THREE.RGFormat, THREE.HalfFloatType); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true; return { map, box: new THREE.Vector4(from, 1 / long, mid, 14 / long) };
 }
 export const tapRings = (n = 8) => { const at = held(Array.from({ length: n }, () => new THREE.Vector4(0, 0, -99, 0))), st = held({ n: 0 }); return { n, uniform: { value: at }, tap(x, z, k = 1) { at[st.n++ % n].set(x, z, SKY.t.value, k); } }; };
-export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null, windy = 0, line = null, ring = null, taps = null, way = null, rain = 0, shore = null, rides = false, bare = [], skyIn = false } = {}) {
+export function waterMat({ deep = 0x1c4a6a, clear = 0.45, ripple = 0.05, scale = 0.09, glint = 1, name = 'lake', extra = '', uniforms = {}, mirror = 0, open = 0, haze = null, windy = 0, line = null, ring = null, taps = null, way = null, rain = 0, shore = null, rides = false, bare = [], skyIn = false, stars = 0 } = {}) {
   skyIn &&= LOOKCFG.phone && !!mirror;
   WAVES.value ||= waveTex(); const on = rides ? 'vL' : 'vW.xz', own = rides ? ' varying vec2 vL;' : '';
   const m = new THREE.ShaderMaterial({ clipping: true, fog: false, uniforms: { ...skyUniforms(), wW: WAVES, wTail: TAIL, wHeads: HEADS, wDeep: { value: new THREE.Color(deep) }, wP: { value: new THREE.Vector4(clear, ripple, scale, glint) }, ...(mirror ? MIRROR : {}), ...(line ? { wlA: { value: line.a }, wlB: { value: line.b }, wlC: { value: line.c }, wlW: line.wide } : {}), ...(ring ? { wRing: ring } : {}), ...(taps ? { wTaps: taps.uniform } : {}), ...(way ? { wyT: { value: way.map }, wyB: { value: way.box } } : {}), ...(shore ? { wsT: { value: shore.map }, wsB: { value: shore.box }, wsC: { value: new THREE.Color(shore.colour ?? 0x3c3a1c) } } : {}), ...uniforms },
@@ -139,9 +140,11 @@ ${taps ? `      // the rings that taps have left: how they lean the water here
         ${line ? `if (wlC.r + wlC.g + wlC.b > 0.001) { vec2 o = vec2(9.0, 0.0), f0 = vec2(9.0, 0.0), n0 = vec2(0.0), at = -lean * 1.6; float k0 = 0.0; for (int i = 0; i < 6; i++) { float kk = float(i) / 5.0; vec3 to = mix(wlA, wlB, kk) - vW; vec2 n = leanFor(normalize(to), v); if (i > 0) { leaning(vec2(0.0), n0, n, k0, kk, o); leaning(at, n0, n, k0, kk, f0); } n0 = n; k0 = kk; }
           float thin = wlW * 0.25 / length(mix(wlA, wlB, o.y) - vW), fw = sqrt(fine * fine + thin * thin); c += wlC * (1.0 - 0.85 * o.y) * (min(1.6, 2.4 * thin / fw + 0.22) * exp(-f0.x * f0.x / (2.0 * fw * fw)) + 0.05 * exp(-o.x * o.x / (2.0 * wide * wide)) + 1.4 * sparks(v, far, exp(-o.x * o.x / (2.0 * ws * ws)) * some)); }` : ''}
         ${rain ? 'c += vec3(0.24, 0.28, 0.30) * min(struck, 1.0);' : ''}
+        ${stars ? `// (drawn long by the little waves; none in what the hills cover, none where a wind goes over it)
+        { float calm = (1.0 - smoothstep(0.05, 0.45, wind)) * smoothstep(0.05, 0.22, -v.y)${mirror ? ' * (1.0 - hill.a * mrK)' : ''}; if (calm > 0.01) { vec3 q = reflect(v, normalize(vec3(-lean.x * 0.45, 1.0, -lean.y * 0.45))); q.y = max(q.y, 0.05); c += skStars(normalize(q), 1.0) * calm * ${stars.toFixed(2)}; } }` : ''}
         ${extra}
         c = mix(c, skHor, ${open ? `smoothstep(${(open * 0.35).toFixed(1)}, ${open.toFixed(1)}, far)` : haze ? `${haze[2].toFixed(2)} * smoothstep(${haze[0].toFixed(1)}, ${haze[1].toFixed(1)}, far)` : '0.55 * (1.0 - exp(-far / 1900.0))'});
-        gl_FragColor = vec4(c, ${shore ? 'cover' : '1.0'}); }` }); m.name = name; m.userData.opts = { deep, clear, ripple, scale, glint, name, extra, uniforms, mirror, open, haze, windy, line, ring, taps, way, rain, shore, rides, bare, skyIn }; if (shore) m.alphaToCoverage = true; return m;
+        gl_FragColor = vec4(c, ${shore ? 'cover' : '1.0'}); }` }); m.name = name; m.userData.opts = { deep, clear, ripple, scale, glint, name, extra, uniforms, mirror, open, haze, windy, line, ring, taps, way, rain, shore, rides, bare, skyIn, stars }; if (shore) m.alphaToCoverage = true; return m;
 }
 // (a sheet of water is wider than its lake, the ground lies over the rest of it: it is drawn when the ground is there, just before the sky, so that nothing is worked out twice)
 export const water = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), waterMat(o)); m.name = 'water'; m.renderOrder = BACK - 10; return m; };
