@@ -25,6 +25,7 @@ const W = {
   files: ['取文件', 'files'], build: ['搭场景', 'scenes'], pack: ['整理', 'tidying'], programs: ['光影', 'light'], send: ['装进显卡', 'to the card'], warm: ['试画', 'first strokes'], rehearse: ['预演', 'rehearsal'], fill: ['补齐', 'the rest'], tune: ['音乐', 'music'],
   demo:    ['自动播放', 'Auto play'], off: ['关', 'Off'], speed: ['速度', 'Speed'], demoDone: ['自动播放完了，这次不记成绩', 'Played by itself, so this run does not count'],
   credits: ['非商业同人作品。原作是新海诚的电影《你的名字。》，歌曲来自 RADWIMPS。一部分街道用国土交通省的城市模型加工而成。出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成。人物走路、跑步的动作来自真人动作记录，有改动：ACCAD, The Ohio State University（CC BY 3.0）；100STYLE, Ian Mason 等（CC BY 4.0）', 'A non-commercial fan work after the film Your Name. by Makoto Shinkai, with songs by RADWIMPS. Some streets are made from the city models of the Japanese land ministry. 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成. Walking and running are adapted from recorded people: ACCAD, The Ohio State University (CC BY 3.0); 100STYLE by Ian Mason and others (CC BY 4.0)'],
+  skin:    ['皮肤', 'Skin'], plain: ['朴素', 'Plain'], shine: ['发光', 'Glow'], flow: ['流光', 'Flow'], phones: ['耳机', 'Headphones'], skinNote: ['流光、耳机：任意一首完美通关后解锁', 'Flow and Headphones: unlock with one perfect song'],
   guide:   ['引导线', 'Guide line'], calm: ['减少闪光', 'Fewer flashes'],
 };
 export let LANG = load('lang', null) || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en');
