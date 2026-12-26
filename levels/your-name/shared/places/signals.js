@@ -1,6 +1,7 @@
 // The crossing behind the police station, on the west side of Shinjuku, where all the lights hang on one round beam (roundbeam.js). The line walks through it: along the pavement of the near
 // corner, over the zebra of the arm on the left, on under the beam through the middle, and out over the far zebra; the lamps draw near, pass overhead, and stand in a circle all round.
-// Everything stands where it stands. For whoever has never seen a city like it. Deep night, sunrise and noon pass over it on the way.
+// Everything stands where it stands. For whoever has never seen a city like it. Deep night, sunrise and a clear morning pass over it on the way: the rain of the night still lies on the
+// road in puddles, and the sun stands at the end of the avenue, between two towers, so that the whole of it glitters.
 //
 // After the real one, 1.9 times life size like all that is near the line: the plots, their kerbs and the houses are the government's survey (real/west-ground.js, real/west.js), the beam, the
 // paint on the road and the trees were measured on its photograph from the air; the nearest towers are drawn by hand. The pavements lie at height 0, the road a kerb lower, and where one
@@ -11,9 +12,9 @@
 //             changes a light, and what the lamps throw on the road never changes but with the hour
 //     apart   [[u, s, metres], ...]: where no passer-by comes, round whoever the chapter puts there
 //     hour    { N, O, U, L, G }: { value } each, how far the shops, the rooms, the far towers, the street lamps and the signs burn (day.js).
-//             Left out, it is read off the sky, so that the keys of the light are enough. So is the rain: the road is wet at night and dries
+//             Left out, it is read off the sky, so that the keys of the light are enough. So is the rain: the road is wet at night and dries, but for the puddles
 //   Gives back { at(u, s), RY, put(o, u, s, y, ry), home, beam, hours }      u: metres along the street from the line's middle at b0, s to its right; ry 0 looks along u
-//   RINGHOURS            [[k, light, finish], ...], k 0..1 from deep night to noon; ringKeys(from, to): the same in beats; RINGLIGHT: { night, dawn, day } one by one
+//   RINGHOURS            [[k, light, finish], ...], k 0..1 from deep night to a clear morning; ringKeys(from, to): the same in beats; RINGLIGHT: { night, dawn, day } one by one
 import * as THREE from 'three';
 import { Kit, craft, mesh, held, once, METAL, GLAZE, PAINT } from 'models/core.js';
 import { skyUniforms } from '../engine/skies.js';
@@ -40,6 +41,7 @@ import { Glows, farCar } from './rails.js';
 import { car, guard } from './streetkit.js';
 import { cityBus } from './citybus.js';
 import { walkLight, busStop, strolls } from './kerbside.js';
+import { birds } from './city.js';
 import { country, Wood, BROAD } from './grove.js';
 import { roundBeam, ringAt, RING } from './roundbeam.js';
 import { light } from './lights.js';
@@ -72,11 +74,12 @@ const within = (P, u, s) => { let c = false; for (let i = 0, j = P.length - 1; i
 // ---------------------------------------------------------------- the three hours
 const sun = (az, el, colour, k, line) => { const c = cos(el * RAD) * 40, a = cos(az * RAD) * c, r = sin(az * RAD) * c; return { colour, k, line, x: (a - r) * Math.SQRT1_2, z: (a + r) * Math.SQRT1_2, y: sin(el * RAD) * 40 }; };
 const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ...F, ...q }];
-// (it rises ahead of us, goes over our heads and stands behind the left shoulder by day: the fronts of the tall ones are light, and the shade of the beam lies on the road)
+// (it rises ahead of us and climbs into the gap between the two towers at the end of the avenue: anywhere else at this height a tower would stand before it. The road shines, and all that
+// stands on it throws its shade toward us)
 export const RINGLIGHT = {
-  night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
-  dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 2.8), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.95, air: 0x66709a, fog: [160, 1100], exposure: 1.08, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.12, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
-  day: of(light.crossing, { sun: sun(-126, 40, 0xffe2b8, 6.1, 4.2), sky: 0xaabce0, ground: 0xa89c90, hemi: 0.88, air: 0xb8d0e6, fog: [220, 1500], bloom: 0.4, con: 1.14, sat: 1.08 }, { zen: 0x265a9c, mid: 0x68a0d2, hor: 0xc4daec, disc: 0, cum: 1, heapAt: 0, high: 0.12 }, {}),
+  night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, heapAt: 0.325, heapWide: 2, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
+  dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 1.3), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.95, air: 0x66709a, fog: [160, 1100], exposure: 1.08, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, heapAt: 0.325, heapWide: 2, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.12, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
+  day: of(light.crossing, { sun: sun(0.4, 17, 0xffd9a8, 6.6, 0.6), sky: 0xa8c0f0, ground: 0x9a94a0, hemi: 1.12, air: 0xc8d6ea, fog: [220, 1500], bloom: 0.5, con: 1.14, sat: 1.10 }, { zen: 0x1f5fb8, mid: 0x74b0e6, hor: 0xe6ecf4, disc: 1, flare: 0.5, cum: 1, heapAt: 0.325, heapWide: 2, high: 0.2 }, {}),
 };
 export const RINGHOURS = [[0, ...RINGLIGHT.night], [0.30, ...RINGLIGHT.night], [0.52, ...RINGLIGHT.dawn], [0.66, ...RINGLIGHT.dawn], [1, ...RINGLIGHT.day]];
 export const ringKeys = (from, to) => RINGHOURS.map(([k, ...light]) => [from + (to - from) * k, ...light]);
@@ -112,9 +115,9 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
   // ---- what stands far above the street: in it x counts to the left, z ahead (home is its 0)
   const set = new THREE.Group(), hang = (o, u, s, y = 0, ry = 0) => { o.position.set(-s, y, u); o.rotation.y = ry; set.add(o); return o; }, inSet = { at: (u, s) => { const [a, b] = E([0, 0]); return { x: -(b + s), z: a + u }; }, RY: 0 }; set.name = 'the crossing'; W.whole(W.add(set, home.x, home.z, { ry: RY }));      // (the towers are there before the front comes to them, or there would be nothing behind the first metres of the pavement)
   // ---- the hour
-  const H = hour || held({ N: { value: 1 }, O: { value: 0.12 }, U: { value: 0.7 }, L: { value: 1 }, G: { value: 1 } }), climb = held({ value: 0 }), wet = held({ value: 1 }), dim = held({ value: 0.5 }), dusk = held({ value: 1.2 }), bark = held({ value: 0.5 }), onRoad = held({ value: 1 }), onSlabs = held({ value: 1 }), { skHor: low, skMid: over, skSunV: way0 } = skyUniforms();
+  const H = hour || held({ N: { value: 1 }, O: { value: 0.12 }, U: { value: 0.7 }, L: { value: 1 }, G: { value: 1 } }), climb = held({ value: 0 }), wet = held({ value: 1 }), dry = held({ value: 0 }), dim = held({ value: 0.5 }), dusk = held({ value: 1.2 }), bark = held({ value: 0.5 }), onRoad = held({ value: 1 }), onSlabs = held({ value: 1 }), { skHor: low, skMid: over, skSunV: way0 } = skyUniforms();
   if (!hour) W.each(() => { const c = low.value, d = smooth(clamp(((c.r + c.g + c.b) / 3 - 0.07) / 0.36)); H.L.value = 1 - smooth(clamp(d * 1.8 - 0.4)); H.O.value = lerp(0.12, 0.010, d); H.U.value = lerp(0.8, 0.03, d); H.G.value = H.N.value = lerp(1, 0.1, d); });      // (how light the horizon is: the city goes by that too)
-  W.each(() => { const c = over.value; wet.value = 1 - smooth(clamp(((c.r + c.g + c.b) / 3 - 0.09) / 0.09)); dusk.value = lerp(1.2, 3, wet.value); bark.value = 0.42 * dusk.value; dim.value = lerp(0.12, 0.86, smooth(clamp((way0.value.y - 0.06) / 0.3))); climb.value = 0.36 * H.L.value; onRoad.value = 4.6 * H.L.value; onSlabs.value = 3.4 * H.L.value; });      // (rain fell at night and dries in the morning; a low sun does not get down between the houses)
+  W.each(() => { const c = over.value; dry.value = smooth(clamp(((c.r + c.g + c.b) / 3 - 0.09) / 0.09)); wet.value = 1 - dry.value; dusk.value = lerp(1.2, 3, wet.value); bark.value = 0.42 * dusk.value; dim.value = lerp(0.12, 0.86, smooth(clamp((way0.value.y - 0.06) / 0.3))); climb.value = 0.36 * H.L.value; onRoad.value = 4.6 * H.L.value; onSlabs.value = 3.4 * H.L.value; });      // (rain fell at night and dries in the morning; a low sun does not get down between the houses)
   // ---- the tall ones first, for their shade
   const shade = [], stand = [], red = [], tower = (T, k, p, ry, name, tops) => { const [u, s] = E(p), q = at(u, s); stand.push([k, u, s, ry, name]); shade.push({ x: q.x, z: q.z, w: T.w * M, d: T.d * M, ry: RY + ry, h: T.H * M }); for (const [a, b] of tops) red.push([...E([a, b]), (T.H + 1) * M]); };
   { const k = new Skin(); tower(nomura(k, TALL), k, [60.3, -66.2], PI, 'the tower on the left', [[42, -40], [42, -92]]); } yield; { const k = new Skin(); tower(center(k, TALL), k, [117, 66], 2.053, 'the tower in the middle', [[79, 62.5], [134, 33], [99, 98]]); } yield;
@@ -142,11 +145,11 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
   // ---- the ground: tar that is wet by night, plots of pale slabs a kerb higher, green islands down the middle of the wide arms
   const lay = (p, colour, name, k, base = 1) => shaded(groundMat(p + LIT, { colour, name: 'beam ' + name, ...pools.lit(k, base) }), R), flat = (g, m, name) => { const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o); return o; };
   const soil = lay('c *= 0.72 + 0.5 * gN(p * 1.3);', 0x4c5a40, 'under the green', onSlabs);
-  W.whole(flat(carpet(at, ruler(-60, 200, 1.6, [-500, -220, -100, 260, 420, 900]), ruler(-60, 62, 1.6, [-700, -260, -110, 110, 260, 900]), high), damp(lay(ROAD, 0x686a70, 'road', onRoad), wet), 'street')); yield;
+  W.whole(flat(carpet(at, ruler(-60, 200, 1.6, [-500, -220, -100, 260, 420, 900]), ruler(-60, 62, 1.6, [-700, -260, -110, 110, 260, 900]), high), damp(lay(ROAD, 0x686a70, 'road', onRoad), { value: 1 }, { dry }), 'street')); yield;
   { const slabs = lay(SLABS, 0xaaa19f, 'slabs', onSlabs), k = new Kit(8), short = (P) => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], n = near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) < 60 ? ceil(hypot(b[0] - a[0], b[1] - a[1]) / 2) : 1; return Array.from({ length: n }, (_, j) => [lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]); });
     for (const P of land) { const Q = P.map(half); flat(plate(at, Q), slabs, 'pavement'); for (const q of Q) kerbs(k, short(q), { w: 0.42, h: KERB + 0.04, colour: 0xb9b4b2, y: -KERB, keep: (u, s) => near(u, s) > 3.4 && hypot(u - 70, s - 13) < 260 }); }
     for (const P of isles) { const q = half(P[0]); flat(plate(at, [q], -0.06), soil, 'island'); kerbs(k, short(q), { w: 0.34, h: KERB, colour: 0xb9b4b2, y: -KERB }); } const o = craft(k.geo(0)); o.name = 'kerbs'; put(o, 0, 0); } yield;
-  { const lit = way(W, B0 - 1.2, B1, { kind: 'city', y: 0.03, glow: 0.26 }); W.each(() => { for (const o of lit) o.material.emissiveIntensity = 0.26 * max(H.L.value, H.N.value); }); }   // (on a wet road at night the yellow line would be as dark as the road: it has a little light of its own until morning)
+  { const lit = way(W, B0 - 1.2, B1, { kind: 'city', y: 0.03, glow: 0.26, matte: true }); W.each(() => { for (const o of lit) o.material.emissiveIntensity = 0.26 * max(H.L.value, H.N.value); }); }   // (on a wet road at night the yellow line would be as dark as the road: it has a little light of its own until morning)
   // the paint: four zebras, where to stop, the lanes
   { const P = new Marks(at, (u, s) => high(u, s) + 0.035), stop = ({ T }, d, a, b) => { const [u, s, hu, hs] = off(T.at(d), -(a + b) / 2); P.bar(u, s, b - a, 0.85, hu, hs); }, lanes = ({ T }, list, from) => { for (const [o, dash] of list) P.along(T, o, dash ? { from, dash: 5.7, gap: 5.7 } : { from, dash: 6, gap: 0, w: 0.28 }); };
     P.zebra(E([-19.2, -9.05]), E([10.6, -9.05]), 14.4); P.zebra(E([19.45, -4.4]), E([19.45, 11.8]), 11.4); P.zebra(E([16.9, 20.8]), E([-5.2, 28.8]), 13); P.zebra(E([-23.4, 2.0]), E([-14.2, 22.2]), 10.6);
@@ -192,11 +195,13 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
   // ---- what stands at the kerbs: rails between the zebras, small lights for those on foot, where the bus stops
   { const rails = [], rail = (P, solid = false) => { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], l = hypot(b[0] - a[0], b[1] - a[1]), n = floor(l / 4), hu = (b[0] - a[0]) / l, hs = (b[1] - a[1]) / l; for (let j = 0; j < n; j++) { const d = (l - n * 4) / 2 + j * 4 + 2, u = a[0] + hu * d, s = a[1] + hs * d; if (near(u, s) < 4.2 || !W.clear(at(u, s).x, at(u, s).z, { hw: 2, H: 1.9 })) continue; if (near(u, s) < 7) put(guard().clone(), u, s, 0, turn(hu, hs) + PI / 2, true); else { const q = at(u, s); rails.push([q.x, 0, q.z, RY + turn(hu, hs) + PI / 2]); } } } }, side = ({ T, left, right }, e, from, till) => { const P = []; for (let d = from; d <= min(till, T.L); d += 12) P.push(off(T.at(d), e > 0 ? left + 0.9 : -right - 0.9).slice(0, 2)); rail(P); };
     rail([[24.2, -1.6], [27.8, -6.2]]); rail([[107.2, 32], [113.8, 23.4]]); rail([[49, 42.4], [58, 48.2]]); side(NEAR, -1, 16, 90); side(NEAR, 1, 14, 100); side(LEFT, 1, 20, 90); side(LEFT, -1, 88, 130); side(RIGHT, -1, 30, 54); side(RIGHT, 1, 30, 140); side(AHEAD, 1, 96, 170); side(AHEAD, -1, 138, 190); W.many(guard(), rails, { shadow: false });
-    const small = (u, s, hu, hs, free_) => { lights.push([u, s]); const [a, b] = [walkLight(0), walkLight(1)].map((o) => put(o.clone(), u, s, 0, turn(hu, hs))); W.each((t) => { const go = free_ || t > change + 1.2; a.visible = !go; b.visible = go; }); };
-    small(33.6, -10.4, 1, 0, 1); small(98.6, -15.4, -1, 0, 1); small(107.6, 38.6, -0.94, 0.34, 1); small(58.8, 51.4, 0.94, -0.34, 1); small(21.6, 2.8, 0.41, 0.91, 0); small(47.6, 41.6, -0.41, -0.91, 0); small(117.4, -13.4, 0, 1, 0); small(118.4, 22.4, 0, -1, 0); put(busStop('警察署裏').clone(), 83.7, -52, 0, PI / 2); lights.push([83.7, -52]); W.add(manholes(at, RY, r, -30, 190, () => 6), 0, 0, { y: 0.03 - KERB }); } yield;
+    const small = (u, s, hu, hs, free_) => { lights.push([u, s]); const [a, b] = [walkLight(0), walkLight(1)].map((o) => put(o.clone(), u, s, 0, turn(hu, hs))); W.each((t) => { const go = free_ === 1 || !free_ && t > change + 1.2; a.visible = !go; b.visible = go; }); };
+    small(33.6, -10.4, 1, 0, 1); small(98.6, -15.4, -1, 0, 1); small(107.6, 38.6, -0.94, 0.34, 1); small(58.8, 51.4, 0.94, -0.34, 1); small(21.6, 2.8, 0.41, 0.91, 0); small(47.6, 41.6, -0.41, -0.91, 0); small(117.4, -13.4, 0, 1, 2); small(118.4, 22.4, 0, -1, 2); put(busStop('警察署裏').clone(), 83.7, -52, 0, PI / 2); lights.push([83.7, -52]); const lids = manholes(at, RY, r, -30, 190, () => 6); lids.material.roughness = 1; lids.material.metalness = 0; W.add(lids, 0, 0, { y: 0.03 - KERB }); } yield;
   // ---- who is out at this hour: some wait at the kerb, some walk over the two zebras where one may, some along the pavements. Nobody comes between the line and whoever looks, and nobody
   // walks through a rail, a hedge or a tree: whoever is on foot stays on his plot, on the road only between two kerbs
-  let folk = []; { const P = [], q = rng(seed + 9), lands = land.map((p) => half(p[0])), border = lands.map((p) => nearTo([...p, p[0]])), posts_ = [...trunks.map((p) => [...p, 1.6]), ...lampAt.map(([u, s]) => [u, s, 1.3]), ...POSTS.map((a) => [RU - (RING.R + RING.POST) * cos(a), RS + (RING.R + RING.POST) * sin(a), 2.2]), ...lights.map((p) => [...p, 1.2]), ...apart];
+  // (pigeons on the pavement: [u, s, how many, when they rise, from B0 to B1]. They fly up into the light, down the road)
+  const FLOCKS = [[101, -21, 10, 0.64], [131, -19.5, 8, 0.73]]; FLOCKS.forEach(([u, s, n, when], i) => { const p = at(u, s), o = birds(W, p.x, p.z, { n, seed: seed + i, y: 0.02 }); o.scale.setScalar(0.85); W.onTap(lerp(B0, B1, when), () => o.fly()); });
+  let folk = []; { const P = [], q = rng(seed + 9), lands = land.map((p) => half(p[0])), border = lands.map((p) => nearTo([...p, p[0]])), posts_ = [...trunks.map((p) => [...p, 1.6]), ...lampAt.map(([u, s]) => [u, s, 1.3]), ...POSTS.map((a) => [RU - (RING.R + RING.POST) * cos(a), RS + (RING.R + RING.POST) * sin(a), 2.2]), ...lights.map((p) => [...p, 1.2]), ...FLOCKS.map(([u, s]) => [u, s, 2.8]), ...apart];
     const clearOf = (u, s, road, room) => { const i = lands.findIndex((p) => within(p, u, s)); return near(u, s) > 2.4 && (road || i >= 0 && border[i](u, s) > room) && !beds.some((p) => within(p, u, s)) && hedges.every(([d, w]) => d(u, s) > w + 0.8) && posts_.every(([a, b, w]) => hypot(u - a, s - b) > w); };
     const one = (u, s, hu, hs, go, road = 0) => { const p = at(u, s), t = RY + turn(hu, hs); if (near(u, s) < 2.6 || !(go ? [-9.4, -7, -4.7, -2.3, 0, 2.3, 4.7, 7, 9.4] : [0]).every((l) => clearOf(u + hu * l, s + hs * l, road, go ? 1.7 : 0.8)) || !strolls(W, p.x, p.z, t, go) || P.some((f) => hypot(f[0] - p.x, f[1] - p.z) < 1.5)) return 0; P.push([p.x, p.z, t, go, 0.86, undefined, road ? -0.015 : 0]); return 1; }, some = (n, tries, f) => { for (let i = 0, k = 0; i < tries && k < n; i++) k += f(i); };
     for (const [u, s] of [[21.6, 0.4], [23.2, -1.8], [18.8, 1.4], [21.2, 2.4], [20.6, -2.8]]) one(u, s, 0.41 + 0.3 * (q() - 0.5), 0.91, 0); for (const [u, s] of [[41, 41.2], [43.6, 42.4], [39.4, 42.8], [45, 41.2]]) one(u, s, -0.41, -0.91 + 0.3 * q(), 0);
@@ -204,6 +209,6 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
     some(6, 60, () => one(46 + q() * 6, -22.4 + q() * 8, q() < 0.5 ? 1 : -1, 0, 1, 1)); some(8, 90, () => one(75 + q() * 10, -28.2 + q() * 12, q() < 0.5 ? 1 : -1, 0, 1, 1)); some(11, 60, () => { const t = 0.24 + 0.52 * q(), o = (q() - 0.5) * 11, f = q() < 0.5 ? 1 : -1; return one(lerp(104.6, 62.6, t) + 0.34 * o, lerp(35.5, 50.7, t) + 0.94 * o, -0.94 * f, 0.34 * f, 1, 1); });
     some(34, 260, (i) => { const [A, e] = [[LEFT, -1], [RIGHT, -1], [RIGHT, 1], [AHEAD, 1], [AHEAD, -1], [AHEAD, 1]][i % 6], [u, s, hu, hs] = off(A.T.at(18 + q() * 120), e > 0 ? A.left + 2 + q() * 9 : -A.right - 2 - q() * 9), f = q() < 0.5 ? 1 : -1; return one(u, s, hu * f, hs * f, 1); });
     folk = crowd(W, P, { seed, wear: 'office' }); } yield;
-  inTheWet(W, [set, ...cars.map((c) => c.o), ...folk], B0 - 1, B1 + 1, { y: -KERB, wet });
+  inTheWet(W, [set, ...cars.map((c) => c.o), ...folk], B0 - 1, B1 + 1, { y: -KERB });
   return { at, RY, put, home, beam, hours: H };
 }

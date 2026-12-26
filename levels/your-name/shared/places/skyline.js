@@ -32,12 +32,17 @@ export const CITY_GLSL = /* glsl */`
 // what else stands between a place and the sun, for a whole city: r how high it is, g how far off (metropolis.js makes the picture).
 // cmO: how the picture lies on the ground: its corner, one step of it along the sun; cmD: the way to the sun, and how steep; cmV: round which point the far city is drawn in, from where on, how much
 export const SHADE_GLSL = /* glsl */`
-  uniform sampler2D cmT; uniform vec4 cmO, cmV; uniform vec3 cmD;
+  uniform sampler2D cmT; uniform vec4 cmO, cmV, cmC; uniform vec3 cmD;
   // where something stands on the map: xz, and y over the ground, true size again (g: where the ground is)
   vec3 cmAt(vec3 w, float g) { vec2 q = w.xz - cmV.xy; float d = length(q); if (d <= cmV.z || cmV.w <= 0.0) return vec3(w.x, w.y - g, w.z); float D = cmV.z - cmV.w * log(max(1e-3, 1.0 - (d - cmV.z) / cmV.w)), s = d / D; return vec3(cmV.x + q.x / s, w.y / s - g, cmV.y + q.y / s); }
-  float cmSun(vec3 p) { vec2 q = p.xz - cmO.xy, u = vec2(dot(q, cmD.xy), dot(q, vec2(-cmD.y, cmD.x))) / cmO.zw; if (cmD.z <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return 1.0; vec2 b = texture2D(cmT, u).rg; return smoothstep(-1.5, -0.3, p.y + b.g * cmD.z - b.r); }
+  // (cmC: the shade of the clouds on it: how dark, one over how far apart, where they have drifted to; nothing of it at 0. A spot high on a tower lies in the shade that falls on the ground further on)
+  float cmGap(vec2 q, float y) { vec2 g = (q - cmD.xy * (max(y, 0.0) / cmD.z)) * cmC.y + cmC.zw; return 1.0 - smoothstep(0.47, 0.56, texture2D(skN, g).r * 0.68 + texture2D(skN, g * 3.1 + 0.37).r * 0.32); }
+  float cmSun(vec3 p) { if (cmD.z <= 0.0) return 1.0; vec2 q = p.xz - cmO.xy; float c = cmC.x > 0.0 ? mix(1.0, cmGap(q, p.y), cmC.x) : 1.0;
+    vec2 u = vec2(dot(q, cmD.xy), dot(q, vec2(-cmD.y, cmD.x))) / cmO.zw; if (u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) return c; vec2 b = texture2D(cmT, u).rg; return c * smoothstep(-1.5, -0.3, p.y + b.g * cmD.z - b.r); }
+  // the air before it. Where the sun comes through between the clouds its light hangs in the haze all the way down: slanting shafts (g: where the ground is)
+  vec3 cmAir(vec3 c, vec3 w, float y, float k, float g) { vec3 o = fAir(c, w, y, k); if (cmC.x <= 0.0 || cmD.z <= 0.0) return o; float s = 0.0; for (int i = 0; i < 4; i++) { vec3 p = cmAt(mix(cameraPosition, w, 0.30 + 0.21 * float(i)), g); s += 0.25 * cmGap(p.xz - cmO.xy, p.y); } return o * (1.0 + cmC.x * (1.0 - exp(-max(length(w - cameraPosition) - 60.0, 0.0) / 420.0)) * (s - 0.40) * vec3(1.0, 0.80, 0.74)); }
   vec3 cmSV() { return cmD.z > 0.0 ? normalize(vec3(cmD.x, cmD.z, cmD.y)) : skSunV; }`;        // (the light's own sun: the one painted in the sky may stand lower)
-const NOSHADE = () => once('citynoshade', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { cmT: { value: t }, cmO: { value: new THREE.Vector4(0, 0, 1, 1) }, cmV: { value: new THREE.Vector4(0, 0, 1e9, 0) }, cmD: { value: new THREE.Vector3(1, 0, 0) } }; });
+const NOSHADE = () => once('citynoshade', () => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); t.needsUpdate = true; return { cmT: { value: t }, cmO: { value: new THREE.Vector4(0, 0, 1, 1) }, cmV: { value: new THREE.Vector4(0, 0, 1e9, 0) }, cmD: { value: new THREE.Vector3(1, 0, 0) }, cmC: { value: new THREE.Vector4(0, 1, 0, 0) } }; });
 
 const HEAD = `varying vec3 vTw, vTl; flat varying vec3 vTs, vTm, vTn; flat varying vec4 vT; flat varying vec2 vTa; uniform float uFar, uLow, uSun, uSnow, uOn; ${CITY_GLSL} ${SHADE_GLSL}
   float fPane = 0.0, fSun = 1.0, fRough = 0.85, fDim = 1.0; vec3 fGlass = vec3(0.0), fGlow = vec3(0.0), fMapP = vec3(0.0);`;
@@ -146,7 +151,7 @@ export const cityMat = ({ air = 0.8, ground = 0, shade = null, gain = 1.15, snow
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SKY_GLSL + HEAD).replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef RIDE\n diffuseColor.rgb = diffuse * vColor.rgb;\n#endif\n' + WALL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fRough;')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse *= fSun * uSun; reflectedLight.directSpecular *= fSun; { vec3 i = reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse = mix(vec3(dot(i, vec3(0.299, 0.587, 0.114))), i, 0.68) * fDim; }')
-      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, fGlass, fPane) + fGlow;\n outgoingLight = fAir(outgoingLight, vTw, fMapP.y, uFar);\n#include <opaque_fragment>'); };
+      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, fGlass, fPane) + fGlow;\n outgoingLight = cmAir(outgoingLight, vTw, fMapP.y, uFar, uLow);\n#include <opaque_fragment>'); };
   m.name = 'city wall ' + name; return m; };
 
 // ---------------------------------------------------------------- the houses
