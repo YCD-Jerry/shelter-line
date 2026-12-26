@@ -74,7 +74,9 @@ async function ahead() {
   for (const [u, h] of held) if (h.part <= at) { held.delete(u); had.delete(u); }      // (that part is built)
   await nap(4000); if (!on()) return;
   try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); } catch { st.done = true; return; }
-  const files = (i) => (list.parts[PARTS[i]] || []).map(k => [full(list.files[k]), list.sizes[k], i, (list.marks || [])[k]]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
+  // (a chapter that is played while it is being built, shared/two, needs two files instead of all its scripts)
+  const two = (() => { try { return !!$('chapter').contentWindow.__two; } catch { return false; } })(), needs = (p) => { const L = list.parts[p] || [], m = two && (list.made || {})[p]; return m ? [...L.filter(k => !/\.js$/.test(list.files[k]) || /work\.js$/.test(list.files[k])), list.files.indexOf(m.play), list.files.indexOf(m.shell)] : L; };
+  const files = (i) => needs(PARTS[i]).map(k => [full(list.files[k]), list.sizes[k], i, (list.marks || [])[k]]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
   for (let i = at + 1; i <= LASTP; i++) { line.push(...files(i).sort((a, b) => kind(a[0]) - kind(b[0]))); if (song(i)) break; }
   const one = async () => { while (on() && line.length) {
     const [u, size, i, mark] = line[0], secs = left ? left() : Infinity; if (secs < 10 + 2 * size / speed) { await nap(1000); continue; }

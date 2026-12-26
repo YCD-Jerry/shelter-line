@@ -20,21 +20,24 @@ function kinds(scene, culler) {
 }
 
 // build every program, with the number of clipping planes it is going to be drawn with
-export function compileAll(renderer, scene, cam, culler = null, onStep = null) {
+// (gently: another part is being played meanwhile: so few at a time, and what to wait for in between)
+export async function compileAll(renderer, scene, cam, culler = null, onStep = null, gently = null) {
   const by = new Map(), all = kinds(scene, culler), one = new Set();
   for (const o of all) for (const m of [].concat(o.material)) {
     const n = m.clippingPlanes && (!m.isShaderMaterial || m.clipping) ? m.clippingPlanes.length : 0, k = m.id + '|' + (o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0);
     if (one.has(k)) continue; one.add(k);
     if (!by.has(n)) by.set(n, []); by.get(n).push(o);
   }
+  const lamps = []; scene.traverseVisible(o => { if (o.isLight) lamps.push(o); }); scene.traverseVisible = (f) => lamps.forEach(f);      // (three.js looks for the lamps in all of it at every call)
   const none = new THREE.Scene(), was = renderer.clippingPlanes, rt = new THREE.WebGLRenderTarget(4, 4), prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate;
   renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt);
   for (const [n, list] of by) {
     // (three.js counts a program's planes from the last picture drawn: draw an empty one with that many)
     renderer.clippingPlanes = Array.from({ length: n }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6)); renderer.render(none, cam);
-    renderer.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, scene);
+    if (!gently) { renderer.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, scene); continue; }
+    for (let i = 0; i < list.length; i += gently.few) { const part = list.slice(i, i + gently.few); renderer.compile({ traverse: f => part.forEach(f), traverseVisible() {} }, cam, scene); await gently.rest(); }
   }
-  renderer.clippingPlanes = was; renderer.render(none, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; rt.dispose();
+  delete scene.traverseVisible; renderer.clippingPlanes = was; renderer.render(none, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; rt.dispose();
   return new Promise(done => {
     if (!renderer.extensions.get('KHR_parallel_shader_compile')) return done();
     const t0 = performance.now(), P = renderer.info.programs.slice(), wait = () => {

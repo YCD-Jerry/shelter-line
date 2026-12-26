@@ -74,6 +74,16 @@ function cuts(renderer) {
   S.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); t.dispose(); return ok;
 }
 
+// a picture whose numbers are given up (release): what its owner sees of it stays the same. Asked for again, it is as it was, if its numbers are still to be found
+function given(S, L, drawn, own, stub) {
+  for (const t of L) {
+    const M = t.mipmaps.length > 1 ? t.mipmaps.map(m => ({ width: m.width, height: m.height, own: new WeakRef(m.data) })) : null; if (M) t.mipmaps = M.map(({ width, height }) => ({ width, height, data: null }));
+    Object.defineProperty(t, 'needsUpdate', { configurable: true, set(v) {
+      if (v !== true) return; if (S.data === stub) { const had = own.deref(); if (!had) { console.warn('a picture that was given up is asked for again:', t.name || t.uuid); return; } S.data = drawn ? had : { ...stub, data: had }; }
+      if (M && t.mipmaps[0] && !t.mipmaps[0].data) t.mipmaps = M.map(({ width, height, own }) => ({ width, height, data: own.deref() })); delete t.needsUpdate; t.needsUpdate = true; } });
+  }
+}
+
 // a small scene of stand-ins: drawing it, none of their triangles, sends their buffers to the card
 const STAND = new THREE.Scene(), EYE = new THREE.PerspectiveCamera(), NONE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false }), DOT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), NOTHING = { start: 0, count: 0 };
 
@@ -146,6 +156,16 @@ export class Stream {
     const [had, src] = list || [used, this.worn(worn)]; used = had; this.every = this.items;
     for (const it of this.items) { it.had = [it.geos, it.texs]; const G = new Set(); for (const F of it.fams) { const a = F.findIndex(g => used.has(g)), z = F.findLastIndex(g => used.has(g)); if (a >= 0) for (const g of F.slice(Math.max(0, a - 1), z + 2)) G.add(g); } it.geos = [...G]; it.texs = it.texs.filter(t => src.has(t.source)); }
     this.items = this.every.filter(it => it.geos.length || it.texs.length); this.at = this.look = 0; this.measure();
+  }
+  // What the card has it has: the page's own copy of a picture that stays there to the end is given up (a phone's memory: a third of all that is kept). It
+  // is only let go, not wiped out: if whoever painted it still holds it and paints on, it is found again and sent as ever
+  release() {
+    if (!this.album || this.hot.length || this.queue.length || this.away || this.part.size) return 0; const prop = this.renderer.properties, by = new Map(); let won = 0; for (const t of this.pics.keys()) { const L = by.get(t.source); if (L) L.push(t); else by.set(t.source, [t]); }
+    for (const [S, L] of by) {
+      const i = S.data, p = prop.has(S) ? prop.get(S) : null, drawn = !!i && typeof i.getContext === 'function'; if (!i || !(i.data || drawn) || !p || p.__version !== S.version || L.some(t => t.isRenderTargetTexture || !prop.has(t) || prop.get(t).__version !== t.version || texBytes(t) < 6e4)) continue;
+      won += texBytes(L[0]); given(S, L, drawn, new WeakRef(drawn ? i : i.data), S.data = { width: i.width, height: i.height, depth: i.depth, data: null });
+    }
+    return won;
   }
   // the screen was turned: another view, in which other things may show. Everything counts again, and goes over as the line gets near it
   wider() {
@@ -226,7 +246,7 @@ export class Stream {
   shed(b, from) { for (const d of this.all) { if (d.end + BEHIND > b) break; if (d.g && d.from > from + 14 && this.has(d)) this.give(d); } }
   flush(onStep = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
-    return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(4e6); while (more && this.hot.length + this.queue.length && performance.now() - t < 14);
+    return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(this.gentle ? 1.5e6 : 4e6); while (more && !this.gentle && this.hot.length + this.queue.length && performance.now() - t < 14);
       if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) (this.hot.length + this.queue.length ? rest().then(step) : setTimeout(step, 4)); else done(); }; step(); });
   }
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)

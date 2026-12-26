@@ -51,6 +51,11 @@ function swapOf(names, over) {
 // what has been built once is kept (a second chest costs no memory); a repainted one is kept apart
 const ONCE = new Map();
 export const once = (k, f) => { k = SIG + k; let v = ONCE.get(k); if (v === undefined) ONCE.set(k, v = f()); return v; };
+// The level stands: the patterns its things were made from (shapes and lists of numbers, nothing else: a colour, a light or a picture may still be
+// turned by somebody) are not needed any more, and a phone needs the room. Whoever asks for one after all gets it made anew
+const PLAIN = (v) => v === null || typeof v !== 'object' && typeof v !== 'function' || v.isBufferGeometry || ArrayBuffer.isView(v) || v.isVector3 || v.isVector2 || v.isBox3 || v.isMatrix4;
+const pattern = (v, deep = 3) => PLAIN(v) || deep > 0 && (Array.isArray(v) || !!v && Object.getPrototypeOf(v) === Object.prototype) && Object.values(v).every(q => pattern(q, deep - 1));
+export function forget() { let n = 0; for (const [k, v] of ONCE) if (v !== null && typeof v === 'object' && pattern(v)) { ONCE.delete(k); n++; } return n; }
 
 // ---------------------------------------------------------------- the wrapper round every builder
 // build(opts, r) returns an Object3D, or { g, react(kind, strength), update(dt, t) }. What comes out stands on y = 0, looks

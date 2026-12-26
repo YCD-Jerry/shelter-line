@@ -6,7 +6,7 @@ import { load, save, saveFile } from './store.js';
 import { SIDE } from './side.js';
 import { pctAt } from './path.js';
 import { CHART } from './chart.js';
-import { skin, pick, locked } from './skins.js';
+import { skin, pick, locked } from './skinset.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
@@ -48,7 +48,6 @@ export const stopped = (pct) => save('stopped', pct >= 99 ? 0 : pct);
 // how long this opening took, step by step, and how much came over the net: a picture of this row says where a device is slow (../bring.js)
 function opened() {
   const T = window.__bring && window.__bring.took; $('openedRow').hidden = !T; if (!T) return; const n = (v) => v < 10 ? v.toFixed(1) : Math.round(v); $('openedIn').textContent = t('openedIn', { s: Math.round(T.secs), m: n(T.down) });
-  $('openedOf').textContent = [...T.steps.filter(([, s]) => s >= 0.05).map(([k, s]) => `${t(k === 'song' ? 'tune' : k)} ${n(s)}`), ...(T.had >= 0.05 ? [t('openedHad', { m: n(T.had) })] : [])].join(' · ');
 }
 // auto play on, off or at another speed, at any moment
 let markAuto = () => {};
