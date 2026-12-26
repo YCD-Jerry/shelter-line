@@ -42,8 +42,14 @@ void main() {
   c = mix(c, c * vec3(1.32, 1.10, 0.72), smoothstep(0.46, 0.74, e) * vG.z * 0.8); c *= 1.0 - 0.42 * vG.w;
   vec2 g = vec2(hlN(vL * 1.7 + vec2(0.5, 0.0)) - hlN(vL * 1.7 - vec2(0.5, 0.0)), hlN(vL * 1.7 + vec2(0.0, 0.5)) - hlN(vL * 1.7 - vec2(0.0, 0.5))); n = normalize(n - vec3(g.x, 0.0, g.y) * (0.22 + 0.5 * vG.z) * near);
   #endif
-  float nl = max(dot(n, hlSun), 0.0) * vG.x * hlCloud(vL); vec3 amb = (mix(hlLow, hlSky, 0.5 + 0.5 * n.y) + uLkLift * 0.5) * (0.24 + 0.90 * vG.y) * uLkShade;
-  c *= amb + hlSunC * nl; float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.62, 0.98, 1.05), 0.6 * uLkMoon);
+  #ifdef PLAIN
+  // (a dry wall, footings() in vale.js: field stones in uneven courses with dark joints, moss in the lowest; far off only their colours)
+  if (vG.w > 0.9) { vec2 t = normalize(vec2(-n.z, n.x) + 1e-5), p = vec2(dot(vW.xz, t), vW.y) + (vec2(hlN(vW.xz * 0.9 + vW.y), hlN(vW.xz * 0.9 - vW.y + 9.0)) - 0.5) * vec2(0.5, 0.34); float px = fwidth(p.x) + fwidth(p.y), ro = floor(p.y / 0.72), x = p.x / (0.95 + 0.4 * hlH(vec2(ro, 3.0))) + 9.0 * hlH(vec2(ro, 7.0)), ce = floor(x); vec2 id = vec2(ce, ro + floor(vL.x * 0.05) * 13.0), f = vec2(fract(x), fract(p.y / 0.72));
+    float e = min(min(f.x, 1.0 - f.x) * 1.15, min(f.y, 1.0 - f.y) * 0.72), k = 1.0 - smoothstep(0.25, 1.1, px); c *= mix(1.0, 0.70 + 0.52 * hlH(id), 0.35 + 0.65 * k); c = mix(c, c * vec3(1.10, 1.0, 0.84), hlH(id + 5.0) * k); c = mix(c, vec3(0.115, 0.165, 0.050), 0.7 * smoothstep(0.55, 0.95, hlN(vW.xz * 0.35 + 4.0) * 0.5 + 0.75 * (1.0 - smoothstep(0.7, 2.3, vG.z * 8.0)))); c *= mix(0.88, 0.46 + 0.54 * smoothstep(0.02, 0.10 + 0.5 * px, e), k);
+    n = normalize(n + (vec3(t.x, 0.0, t.y) * (hlH(id + 2.0) - 0.5) + vec3(0.0, hlH(id + 3.0) - 0.3, 0.0)) * 0.5 * k); }
+  #endif
+  float nl = max(dot(n, hlSun), 0.0) * vG.x * hlCloud(vL); vec3 amb = mix(hlLow, hlSky, 0.5 + 0.5 * n.y) * (0.24 + 0.90 * vG.y) * uLkShade, up = mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), 0.25) * uLkLift * (0.30 + 0.70 * vG.y) * uLkShade;      // (up: raised in the shade as everything near is, look.js)
+  c = c * (amb + hlSunC * nl) + up; float gr = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(gr) * vec3(0.62, 0.98, 1.05), 0.6 * uLkMoon);
   gl_FragColor = vec4(hlFar(c, vW), 1.0);
 }`;
 // running water: green where it is deep, clear at its edges, white where it falls over stones; it shows the sky, and the sun in splinters

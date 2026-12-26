@@ -140,7 +140,7 @@ export const sompo = ({ lit = 0, air = 0.8 } = {}) => kept('the tower with the s
       for (const s of [-1, 1]) { k.quad([[s * L, a, 0], [s * L, a, oa - 0.2], [s * L, b, ob - 0.2], [s * L, b, 0]], B); k.quad([[s * (L + 0.9), a, oa - 1.6], [s * (L + 0.9), a, oa + 1.1], [s * (L + 0.9), b, ob + 1.1], [s * (L + 0.9), b, ob - 1.6]], W); k.quad([[s * L, a, oa - 1.6], [s * (L + 0.9), a, oa - 1.6], [s * (L + 0.9), b, ob - 1.6], [s * L, b, ob - 1.6]], W); } }                // the dark end between the shells, and the white edge of each
     k.box(0, 12.3, 2 * L + 2, 2.8, H, 5, W, [L * 2 / n, 5, 0.5, 0.35, 1]); }
   k.at(0, 0); k.box(0, 0, 2 * L, 24, H, 4, D, STONE, 0x8a8580); k.box(0, 0, 34, 14, H + 4, 5, 0xc9c4bc, RIBS);
-  for (const e of [-1, 1]) { const x = e * (L + 4.5); for (const s of [-1, 1]) k.box(x, s * 6.0, 9, 6.6, 0, 200, W, [9, 8.4, 0.985, 0.985, 0], 0xd9d6cf); k.box(x - e * 0.8, 0, 7.6, 5, 0, 196, D, [5, 4.2, 0.9, 0.42, 1]); for (let y = 8; y < 194; y += 4.2) k.box(x + e * 3.2, 0, 1.2, 4.4, y, 0.5, 0x7a6a62); k.box(x, 0, 9, 18.6, 195, 5.4, W); }
+  for (const e of [-1, 1]) { const x = e * (L + 4.5); for (const s of [-1, 1]) k.box(x, s * 6.0, 9, 6.6, 0, 195, W, [9, 8.4, 0.985, 0.985, 0], 0xd9d6cf); k.box(x - e * 0.8, 0, 7.6, 5, 0, 196, D, [5, 4.2, 0.9, 0.42, 1]); for (let y = 8; y < 194; y += 4.2) k.box(x + e * 3.2, 0, 1.2, 4.4, y, 0.5, 0x7a6a62); k.box(x, 0, 9, 18.6, 195, 5.4, W); }          // (the cap stands on the shafts, not round them: two walls in one plane shimmer)
   k.box(0, 0, 74, 54, 0, 2.5, 0xb4afa6);
 });
 
