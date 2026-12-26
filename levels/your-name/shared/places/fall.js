@@ -13,7 +13,7 @@
 // The camera goes there and comes back by itself (engine/camera.js TAKES).
 import * as THREE from 'three';
 import { glow, held, once, canvasTex, clamp, lerp, smooth } from 'models/core.js';
-import { cloudSea, puffs, towers, cloudLamp, cloudLand, cloudRush } from '../engine/cloudsea.js';
+import { cloudSea, puffs, towers, cloudLamp, cloudLand, cloudRush, NEARER, seaNear } from '../engine/cloudsea.js';
 import { nightLand } from '../engine/nightland.js';
 import { SKY } from '../engine/skies.js';
 import { TAKES } from '../engine/camera.js';
@@ -72,7 +72,7 @@ export function* fall(W, { from, pierce, lake, hit, to }) {
   into = any; const G = new THREE.Group(), heart = glow(0xffffff, 9, 1), halo = glow(0xff6a5a, 46, 0.85), wide = glow(0xff4a58, 170, 0.32); for (const o of [heart, halo, wide]) { o.material.fog = false; o.renderOrder = 8; G.add(o); } wide.material.depthTest = false; G.name = 'the piece'; W.add(G);
   const a = along(1500), z = along(-UP), [ax, az] = at(a.f, a.r), [bx, bz] = at(z.f, z.r), back = new THREE.Vector3(ax - bx, 1500 + UP, az - bz).normalize(), u = held({ t: { value: 0 }, dir: { value: back }, k: { value: 1 } });
   const tail = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 60).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, uniforms: u,
-    vertexShader: 'uniform vec3 dir; varying vec2 v; void main() { v = vec2(position.x * 2.0, position.y); vec4 w = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); float l = position.y * 1500.0; w.xyz += dir * l; vec3 side = normalize(cross(dir, w.xyz - cameraPosition)); float far = length(w.xyz - cameraPosition); w.xyz += side * position.x * (3.0 + 0.012 * l + far * 0.010); vec3 v3 = w.xyz - cameraPosition; float d = length(v3); if (d > 400.0) w.xyz = cameraPosition + v3 * ((600.0 - 200.0 * exp((400.0 - d) / 200.0)) / d); gl_Position = projectionMatrix * viewMatrix * w; }',
+    vertexShader: NEARER + 'uniform vec3 dir; varying vec2 v; void main() { v = vec2(position.x * 2.0, position.y); vec4 w = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0); float l = position.y * 1500.0; w.xyz += dir * l; vec3 side = normalize(cross(dir, w.xyz - cameraPosition)); float far = length(w.xyz - cameraPosition); w.xyz += side * position.x * (3.0 + 0.012 * l + far * 0.010); gl_Position = projectionMatrix * viewMatrix * vec4(seaNear(w.xyz), 1.0); }',
     fragmentShader: 'uniform float t, k; varying vec2 v; float h(float x) { return fract(sin(x * 91.7) * 4375.5); } void main() { float a = abs(v.x), core = exp(-a * a * 22.0), skirt = exp(-a * a * 4.5), q = 1.0 - v.y, beads = 0.75 + 0.25 * h(floor(v.y * 160.0 + t * 26.0)); vec3 c = vec3(2.6, 2.3, 2.4) * core * beads * pow(q, 1.6) + vec3(1.9, 0.52, 0.55) * skirt * pow(q, 3.4) * 0.75 + vec3(0.35, 0.55, 1.1) * skirt * q * q * 0.35; gl_FragColor = vec4(c * smoothstep(1.0, 0.8, a) * k, 1.0); }' })); tail.frustumCulled = false; tail.renderOrder = 7; tail.name = 'its way'; W.add(tail);
   const N = 60, r = rng(8), SP = new Float32Array(N * 3), SK = new Float32Array(N * 3), D = Array.from({ length: N }, () => ({ at: r(), a: r() * TAU, v: 6 + r() * 14, k: r() })), chips = points(SP, SK, 4.4, 'chips'); chips.renderOrder = 7; W.add(chips);
   // the cloud it goes through on the first cut; and the white, that spreads from where it came down
@@ -82,9 +82,9 @@ export function* fall(W, { from, pierce, lake, hit, to }) {
 
   const cam = held(new THREE.Vector3()), here = held(new THREE.Vector3()), dir = new THREE.Vector3(), v = new THREE.Vector3(), p = {}, show = (o, k) => { if (o.visible !== k) o.visible = k; };
   // (the seas draw what is more than 400 metres off less than 600 off, in its place in the picture: cloudsea.js. So must whatever goes in and out of them)
-  const nearer = (d) => d > 400 ? (600 - 200 * Math.exp((400 - d) / 200)) / d : 1, high = (i, b) => { const [c, e] = FALLS[i]; return lerp(c, e, clamp((b - cuts[i]) / ((i > 1 ? hit : cuts[i + 1]) - cuts[i]))); };
+  const high = (i, b) => { const [c, e] = FALLS[i]; return lerp(c, e, clamp((b - cuts[i]) / ((i > 1 ? hit : cuts[i + 1]) - cuts[i]))); };
   const st = held({ on: false }), c1 = held({ aspect: 1.78 });
-  W.before((_, c) => { if (!st.on) return; c1.aspect = c.aspect; cam.copy(c.position); const k = nearer(here.distanceTo(cam)); G.position.copy(cam).addScaledVector(dir.copy(here).sub(cam), k); G.scale.setScalar(k); G.updateMatrixWorld(); W.sky.position.copy(cam); W.sky.updateMatrixWorld(); if (over.visible) { v.copy(here).project(c); white.P.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); white.wide.value = c.aspect; } });
+  W.before((_, c) => { if (!st.on) return; c1.aspect = c.aspect; cam.copy(c.position); const k = seaNear(here.distanceTo(cam)); G.position.copy(cam).addScaledVector(dir.copy(here).sub(cam), k); G.scale.setScalar(k); G.updateMatrixWorld(); W.sky.position.copy(cam); W.sky.updateMatrixWorld(); if (over.visible) { v.copy(here).project(c); white.P.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); white.wide.value = c.aspect; } });
   W.each((b, dt, t) => {
     const on = st.on = b >= from && b < to, i = part(b); sets.forEach((l, j) => { for (const o of l) show(o, on && i === j); }); for (const o of any) show(o, on); if (!on) return;
     // (the comet hangs whole over the lake, as it did in the opening: its red piece is the one that falls here)
@@ -97,6 +97,6 @@ export function* fall(W, { from, pierce, lake, hit, to }) {
     const near = Math.max(1, here.distanceTo(cam) / 420), end = i > 1 ? smooth((b - hit + 0.35) / 0.35) : 0; heart.scale.setScalar(7 * near * (1 + 3 * end)); halo.scale.setScalar(34 * near * (1 + 4 * end)); wide.scale.setScalar(110 * near * (1 + 3 * end)); wide.material.opacity = 0.22 + 0.55 * end;
     const g = 1 - smooth(Math.abs(b - pierce) / 0.34); inside.userData.on = g; show(inside, g > 0.003);
     const w = i > 1 ? smooth((b - hit) / (0.55 * (to - hit))) ** 1.6 : 0; white.h.value = w; show(over, w > 0.001);
-    D.forEach((c, j) => { const age = q - lerp(-0.7, 1, c.at), life = 0.5 + 0.6 * c.k; if (age < 0 || age > life) { SP[j * 3 + 1] = -9e3; return; } const e = (1 - age / life) ** 1.5; SK[j * 3] = 2.6 * e; SK[j * 3 + 1] = 1.5 * e * e; SK[j * 3 + 2] = 1.1 * e ** 3; const [c0, c1] = FALLS[i], hh = lerp(c0, c1, q - age); along(hh, p); const [X, Z] = at(p.f, p.r); dir.set(X + Math.cos(c.a) * age * c.v, y(hh - 46 * age), Z + Math.sin(c.a) * age * c.v).sub(cam); dir.multiplyScalar(nearer(dir.length())).add(cam).toArray(SP, j * 3); }); chips.geometry.attributes.position.needsUpdate = chips.geometry.attributes.color.needsUpdate = true;
+    D.forEach((c, j) => { const age = q - lerp(-0.7, 1, c.at), life = 0.5 + 0.6 * c.k; if (age < 0 || age > life) { SP[j * 3 + 1] = -9e3; return; } const e = (1 - age / life) ** 1.5; SK[j * 3] = 2.6 * e; SK[j * 3 + 1] = 1.5 * e * e; SK[j * 3 + 2] = 1.1 * e ** 3; const [c0, c1] = FALLS[i], hh = lerp(c0, c1, q - age); along(hh, p); const [X, Z] = at(p.f, p.r); dir.set(X + Math.cos(c.a) * age * c.v, y(hh - 46 * age), Z + Math.sin(c.a) * age * c.v).sub(cam); dir.multiplyScalar(seaNear(dir.length())).add(cam).toArray(SP, j * 3); }); chips.geometry.attributes.position.needsUpdate = chips.geometry.attributes.color.needsUpdate = true;
   });
 }
