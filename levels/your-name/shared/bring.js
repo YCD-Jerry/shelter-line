@@ -6,10 +6,10 @@
 //   - where the page's host forbids the browser to keep files (no-store), or has it ask again every time, the pictures are laid by on the device
 //     here, each with its mark from files.json: a picture that has been changed has another mark, and the old one is thrown away.
 // Whatever fails (no files.json, no room on the device, a private window): then it is fetched as ever, and nobody notices.
-// ?one: without all this, for comparing. ?times: how long the opening took and how much was really downloaded, on the title.
+// ?one: without all this, for comparing. ?times: how long the opening took and how much was really downloaded, on the title (the settings say it too, in the player's words).
 (() => {
   const Q = new URLSearchParams(location.search), root = new URL('..', document.baseURI), part = document.baseURI.split(/[?#]/)[0].split('/').slice(-2)[0], own = window.fetch.bind(window), PICTURE = /\.(?:webp|jpe?g|png)$/;
-  const me = window.__bring = { kept: 0, handed: 0, laid: 0, bytes: 0, end() { got.clear(); done = true; tidy(); }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
+  const me = window.__bring = { kept: 0, handed: 0, laid: 0, bytes: 0, took: null, end() { got.clear(); done = true; tidy(); const L = steps(); me.took = { secs: L.reduce((a, q) => a + q[1], 0), steps: L, ...sum() }; }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
   try { performance.setResourceTimingBufferSize(2000); } catch { /* counted as far as it goes */ }
   if (Q.has('one')) return; me.on = true;
   const film = (() => { try { return parent !== window && parent.film && parent.film.handed ? parent.film : null; } catch { return null; } })();       // (null: somebody else's page around this one)
@@ -43,8 +43,10 @@
 
   // what this opening took: files asked for, megabytes really downloaded (a file the browser had itself counts nothing), megabytes that lay on the device
   function sum() { const R = performance.getEntriesByType('resource'); return { files: R.length, down: R.reduce((a, r) => a + r.transferSize, 0) / 1e6, had: (me.bytes + R.reduce((a, r) => a + (r.transferSize ? 0 : r.encodedBodySize), 0)) / 1e6, laid: me.laid, handed: me.handed }; }
+  // the steps (main.js mark) and how many seconds each took: [['files', 1.2], ...]
+  function steps() { const M = performance.getEntriesByType('mark').filter(m => m.name.startsWith('load ')); return M.map((m, i) => [i ? M[i - 1].name.slice(5) : 'files', (m.startTime - (i ? M[i - 1].startTime : 0)) / 1000]); }
   function show() {
-    const M = performance.getEntriesByType('mark').filter(m => m.name.startsWith('load ')), s = sum(), box = document.createElement('div'); let t = 0; const L = [`${s.files} files, downloaded ${s.down.toFixed(1)} MB, from the device ${s.had.toFixed(1)} MB, laid by ${s.laid}, handed ${s.handed}`]; M.forEach((m, i) => { L.push(`${(i ? M[i - 1].name.slice(5) : 'files').padEnd(9)} ${((m.startTime - t) / 1000).toFixed(1)}`); t = m.startTime; }); L.push(`${'all'.padEnd(9)} ${(t / 1000).toFixed(1)} s`);
+    const s = me.took, box = document.createElement('div'), L = [`${s.files} files, downloaded ${s.down.toFixed(1)} MB, from the device ${s.had.toFixed(1)} MB, laid by ${s.laid}, handed ${s.handed}`, ...s.steps.map(([n, t]) => `${n.padEnd(9)} ${t.toFixed(1)}`), `${'all'.padEnd(9)} ${s.secs.toFixed(1)} s`];
     box.id = 'times'; box.textContent = L.join('\n'); box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;white-space:pre-wrap;font:12px/1.35 monospace;color:#fff;background:rgba(0,0,0,.6);padding:8px;pointer-events:none;max-width:92vw'; document.body.append(box); console.log(L.join('\n')); addEventListener('pointerdown', () => box.remove(), { once: true });
   }
 })();

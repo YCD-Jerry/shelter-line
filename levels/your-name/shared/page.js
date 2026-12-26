@@ -30,6 +30,7 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
   <div class="slide"><div><label for="vol" data-t="volume"></label><span id="volV"></span></div><input id="vol" type="range" min="0" max="100"></div>
   <div class="slide"><div><label for="lat" data-t="delay"></label><span id="latV"></span></div><input id="lat" type="range" min="-100" max="400" step="5"><p class="note" data-t="delayNote"></p><button id="measure" class="wide" data-t="measure"></button></div>
   <div class="row"><span data-t="quality"></span><div class="seg" id="quality"><button data-v="auto" data-t="auto"></button><button data-v="high" data-t="high"></button><button data-v="low" data-t="low"></button></div></div>
+  <div id="openedRow" hidden><div class="row"><span data-t="opened"></span><span id="openedIn"></span></div><p class="note" id="openedOf"></p></div>
   <div class="row"><span data-t="guide"></span><button id="guide" class="tog" data-label="guide"></button></div>
   <div class="row"><span data-t="calm"></span><button id="calm" class="tog" data-label="calm"></button></div>
   <p class="note credits" data-t="credits"></p>

@@ -226,7 +226,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 着色器边搭边翻译（`engine/early.js`）：清单是 `chN/programs.json`，由 `node levels/your-name/tools/programs.cjs [--ch 2]` 录，一章一两分钟，**和页面一起发**。清单旧了不会错，只是新的那几个照旧现等；材质改得多了，或 `--check` 说缺得多，就重录。同一份清单还记着彩排里哪些步会带来新画法，其余的步跳过，每拍仍摆一张。
   - 一章的文件一次全部要来，图片存在玩家的设备上（`bring.js`，写在每一章的 `index.html` 里）：主机不许浏览器留文件的时候才存，认 `files.json` 里的内容标记，图换了旧的就作废。所以**发页面前一定要重新生成 `files.json`**，不然玩家还看见旧图。
   - 远处用的简单模型在页面旁边算（`engine/twinwork.js`，最多三个帮手）；不许开帮手的地方照旧自己算。
-  - 量：`tools/load.cjs --on phone`，网址加 `?times` 会在标题页左下角列出每一步的秒数、真下载了多少（真手机上看这个）。对照：`?one` 不用 `bring.js`，`?late` 不用清单。
+  - 量：`tools/load.cjs --on phone`，网址加 `?times` 会在标题页左下角列出每一步的秒数、真下载了多少；玩家在设置的“这次打开”那一行也看得到，真手机上请他截这一行。对照：`?one` 不用 `bring.js`，`?late` 不用清单。
 - 换幕少等：演这一段的时候，`index.html` 悄悄把下一段的文件先取好（一次两个，最低优先级，快演完就不再开始新的）。要取哪些写在 `files.json` 里，由 `node levels/your-name/tools/files.cjs` 生成。**每次更新页面前重新生成，和页面一起发**（`check.cjs` 查全部十段时会顺手生成）；平时改场景不用管它，也不用提交，免得互相冲突。漏了的文件到时候照旧现取，不会出错。自检：在页面里看 `film.ahead()`。
 - 画贴图时不要先写 `g.filter = 'blur(…)'` 再一笔一笔画：每一笔都会把整幅模糊一遍，350 笔就停六秒。用 `soften(g, 2, (g) => { … })`（`models/core.js`）画完只模糊一次；不写第三个参数，就是把画布上已经有的一起模糊。
 - 搭场景的生成器照常在段落之间写 `yield`；让出去用 `engine/steps.js` 的 `rest()` / `walk()`，不要用 `setTimeout(…, 0)`：浏览器每次至少拖 4 毫秒，几百次就是好几秒。

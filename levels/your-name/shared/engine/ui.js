@@ -19,7 +19,7 @@ export function init(calls, music) {
   go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings')); { const b = $('pSide'), say = () => { b.textContent = t(SIDE.now === 'hers' ? 'hers' : 'his'); }; b.hidden = !on.sides; b.onclick = (e) => { e.stopPropagation(); b.blur(); SIDE.now = SIDE.now === 'hers' ? 'his' : 'hers'; say(); }; say(); }
   go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
-  seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); });
+  seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); opened(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
   const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
@@ -43,6 +43,11 @@ function leaps() {
 }
 // how far this run has come, for the next time the page is opened
 export const stopped = (pct) => save('stopped', pct >= 99 ? 0 : pct);
+// how long this opening took, step by step, and how much came over the net: a picture of this row says where a device is slow (../bring.js)
+function opened() {
+  const T = window.__bring && window.__bring.took; $('openedRow').hidden = !T; if (!T) return; const n = (v) => v < 10 ? v.toFixed(1) : Math.round(v); $('openedIn').textContent = t('openedIn', { s: Math.round(T.secs), m: n(T.down) });
+  $('openedOf').textContent = [...T.steps.filter(([, s]) => s >= 0.05).map(([k, s]) => `${t(k === 'song' ? 'tune' : k)} ${n(s)}`), ...(T.had >= 0.05 ? [t('openedHad', { m: n(T.had) })] : [])].join(' · ');
+}
 // auto play on, off or at another speed, at any moment
 let markAuto = () => {};
 export function setAuto(v) { SET.auto = v; save('auto', v); markAuto(); on.auto(); }
@@ -82,7 +87,7 @@ let said = null; export function say(o) { if (o === said) return; said = o; if (
 // time stands still until the player taps: after a moment one word says so
 export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
-  if (name === 'settings') { back = now; leapTo(); } now = name; document.body.dataset.ui = name;
+  if (name === 'settings') { back = now; leapTo(); opened(); } now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay();
 }
 export const at = () => now;
