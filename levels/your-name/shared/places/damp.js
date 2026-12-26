@@ -5,7 +5,7 @@
 //   inTheWet(W, [what is seen in it], b0, b1)      the same, but only from when the place itself has begun to come in (else what hangs in the wet of two places
 //                                                  that follow each other is drawn at once, though one of them is not to be seen yet); { y: how high the road lies, wet: nothing is drawn once it is dry }
 //   damp(material, wet, { mirror: false })         wet ground on another height than the one that has the mirror: it shows the sky only
-//   damp(material, wet, { dry: 1 })                the shower is over and the sun has dried the road: only the puddles are left, with a dark rim of damp round each
+//   damp(material, wet, { dry: 1 })                the shower is over and the sun has dried the road: only the puddles are left, with a dark rim of damp round each. A { value } where one sees it dry
 //   damp(material, wet, { dry: 1, rim: 0.3, clear: 0.4 })      rim: how broad that rim is (1); clear: how much of the sky the puddles hold for one who looks down on them (0.05, as water does; more
 //                                                  as a painter would have it: blue holes in a pale square)
 //   damp(material, wet, { size: 0.5, where: 'GLSL' })     size: how big the puddles are (1: some twenty metres); where: 0..1 at p (metres, x and z), how much rain fell there: under a roof none
@@ -21,9 +21,9 @@ const smoothstep = (x) => { const t = Math.min(1, Math.max(0, x / 0.4)); return 
 export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1, y); W.each(() => { now.length = 0; if ((!wet || wet.value > 0.01) && !away()) now.push(...list); }); }
 
 export function damp(m, wet, { mirror = true, dry = 0, slush = false, rim = 1, clear = 0.05, size = 1, where = '1.0' } = {}) {
-  const D = dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (0.50 - 0.16 * smoothstep(clear - 0.05)).toFixed(3);
-  const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dpW;\n' + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
+  const runs = typeof dry === 'object', D = runs ? 'dpD' : dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (0.50 - 0.16 * smoothstep(clear - 0.05)).toFixed(3);
+  const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet }, runs ? { dpD: dry } : {});
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float dpW${runs ? ', dpD' : ''};\n` + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
       vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * ${G} * 0.017).r * 0.6 + texture2D(skN, p * ${G} * 0.061 + 0.3).r * 0.4, film = smoothstep(${LOW}, 0.50, n), pool = smoothstep(0.525, 0.56, n), coarse = mix(1.0, 0.12, pool);
       vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec2 h = (vec2(texture2D(skN, p * 0.09).r, texture2D(skN, p * 0.09 + 0.37).r) - 0.5) * 0.08 + g * 0.015; vec3 N = normalize(vec3(h.x * coarse, 1.0, h.y * coarse)), w = reflect(v, N);      // (the sky moves in it in long soft waves: with the grain of the tar a red cloud lay there in crumbs, like leaves)
       w.y = abs(w.y) + 0.05 * coarse;

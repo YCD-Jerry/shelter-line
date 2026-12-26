@@ -18,6 +18,7 @@
 //   half   half the track's width in metres (its kind's own)      tint     the road's colour, if the kind's own will not do
 //   glow   0..1: how much light of its own it has: nothing by day, 0.2 in a night without lamps
 //   edge   a dark colour: a band of it along both sides of the track, for a pale floor under a pale way
+//   matte  no gloss in it, whatever its kind: for a road one looks along toward a low sun, where a yellow line would turn white
 //   moon   [x, z] the way to a low moon or sun beside the road: the grass on that side throws its shade over the road's edge, the other side lies in the light
 //   y      its height over the ground, 0.02                       h(x, z)  the ground's height, where it isn't level
 import * as THREE from 'three';
@@ -92,8 +93,8 @@ const lee = ([x, z]) => { const l = Math.hypot(x, z), a = (x + z) / l * Math.SQR
 // (beside a low light every notch in the track's edge would stand out: there it goes over softly into the road)
 const fades = (tint) => { const c = new THREE.Color(tint); return `c = mix(vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4))}) * (0.86 + 0.20 * gN(p * 0.7)), c, smoothstep(0.02, 0.34, e - 0.22 * gN(p * 1.7)));`; };
 const rim = (edge) => { const c = new THREE.Color(edge); return `wDark = smoothstep(0.13, 0.17, e); c = mix(vec3(${[c.r, c.g, c.b].map(v => v.toFixed(4))}), c, wDark);`; };
-export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, moon = null, edge = null, y = 0.02, h: up = null, name = 'the way' } = {}) {
-  const K = KINDS[kind], B0 = Math.max(START - 0, b0), out = [], g0 = glow ?? K.glow ?? 0; half ??= K.half; if (!W.wayHead) { W.wayHead = true; W.each((b, dt, t, h) => { head.value = h.x + h.z; }); }
+export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, moon = null, edge = null, matte = false, y = 0.02, h: up = null, name = 'the way' } = {}) {
+  const K = KINDS[kind], dull = matte ? ' matte' : '', B0 = Math.max(START - 0, b0), out = [], g0 = glow ?? K.glow ?? 0; half ??= K.half; if (!W.wayHead) { W.wayHead = true; W.each((b, dt, t, h) => { head.value = h.x + h.z; }); }
   // (on ground that isn't level: short pieces, or the long ones would go through its rises)
   const L = up ? pieces(B0, b1).flatMap(q => { const n = Math.ceil(q.l / 0.6), l = q.l / n; return Array.from({ length: n }, (_, i) => ({ ...q, x: q.x + (q.A ? i * l : 0), z: q.z + (q.A ? 0 : i * l), l, s: q.s + i * l })); }) : pieces(B0, b1), Y = up || (() => 0), put = (g, m, h, n) => { const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = n; W.add(o, 0, 0, { y: h }); out.push(o); return o; }; if (kind === 'stones') { out.push(stones(W, L, 1.7, tint ?? K.tint, y, g0)); return out; }
   // the road, piece by piece between the leaps
@@ -107,8 +108,8 @@ export function way(W, b0, b1, { kind = 'stone', half, tint, line, glow, moon = 
   for (const q of L) { const k = pos.length / 3, x1 = q.x + (q.A ? q.l : 0), z1 = q.z + (q.A ? 0 : q.l);
     for (const [x, z] of [[q.x, q.z], [x1, z1]]) for (const e of [-1, 1]) { pos.push(x - e * half, Y(x - e * half, z + e * half), z + e * half); loc.push((q.A ? x - e * half : z + e * half) + 500, (q.A ? 1 : -1) * e * half, 0, 0); } ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   const col = line ?? (K.road ? K.line : tint ?? K.line);
-  put(flat(pos, loc, ix), once(`track ${kind} ${half} ${col} ${g0} ${!!moon} ${edge}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, w = ${half.toFixed(2)}, e = w - abs(d); ${K.soft && !moon ? `if (e < ${K.soft} * (0.5 * gN(p * 2.0) + 0.5 * gN(p * 6.0))) discard;` : ''} ${K.track} ${K.soft && moon ? fades(tint ?? K.tint) : ''} ${edge !== null ? rim(edge) : ''}
-      ${TOLD} c *= 1.0 + 0.26 * smoothstep(-0.1, 0.5, to) * (1.0 - smoothstep(2.5, 6.0, to)); }`, col, g0 * (K.dim ?? 1), `track ${kind} ${half} ${!!moon} ${edge}`, 4, K.cloth, K.clear, edge !== null)), y + 0.006, name).renderOrder = K.clear ? 0.2 : 0;
+  put(flat(pos, loc, ix), once(`track ${kind} ${half} ${col} ${g0} ${!!moon} ${edge}${dull}`, () => wayMat(`{ float s = vWay.x, d = vWay.y, w = ${half.toFixed(2)}, e = w - abs(d); ${K.soft && !moon ? `if (e < ${K.soft} * (0.5 * gN(p * 2.0) + 0.5 * gN(p * 6.0))) discard;` : ''} ${K.track} ${K.soft && moon ? fades(tint ?? K.tint) : ''} ${edge !== null ? rim(edge) : ''}
+      ${TOLD} c *= 1.0 + 0.26 * smoothstep(-0.1, 0.5, to) * (1.0 - smoothstep(2.5, 6.0, to)); }`, col, g0 * (K.dim ?? 1), `track ${kind} ${half} ${!!moon} ${edge}${dull}`, 4, matte || K.cloth, K.clear, edge !== null)), y + 0.006, name).renderOrder = K.clear ? 0.2 : 0;
   return out;
 }
 
