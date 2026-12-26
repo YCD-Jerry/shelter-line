@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>口嚼酒之后</title>
+<!-- The painted passage by itself (shared/vision). It plays from the start; ?at=12.5 holds one second; window.at(t) draws one. -->
+<script type="importmap">{ "imports": { "three": "../shared/vendor/three.module.min.js", "models/": "../shared/models/", "engine/": "../shared/engine/", "places/": "../shared/places/" } }</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#16141c}canvas{display:block;width:100%;height:100%}</style></head><body>
+<script type="module">
+import * as THREE from 'three'; import { load } from '../shared/vision/vision.js';
+const Q = new URLSearchParams(location.search), R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.outputColorSpace = THREE.LinearSRGBColorSpace; document.body.append(R.domElement);
+const V = await load(); const size = () => R.setSize(innerWidth, innerHeight, false); addEventListener('resize', size); size();
+window.at = (t) => { V.at(t, innerWidth / innerHeight).render(R, null); return t; }; window.long = V.long;
+if (Q.has('at')) at(+Q.get('at')); else { const t0 = performance.now(); (function go(n) { at(((n - t0) / 1000) % V.long); requestAnimationFrame(go); })(t0); }
+window.ready = true;
+</script></body></html>
