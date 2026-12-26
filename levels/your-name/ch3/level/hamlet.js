@@ -14,12 +14,11 @@ import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
 import { wires } from 'places/city.js';
 import { hall } from 'places/hall.js';
-import { dryWall, paleSteps } from 'places/drystone.js';
+import { paleSteps } from 'places/drystone.js';
 import { footing } from 'places/rubble.js';
 import { paintedTree } from 'places/woods.js';
 import { makeUtilityPole } from 'models/street.js';
 import { doors, lots, mown, panes } from 'places/dooryard.js';
-import { lights } from './square.js';
 
 const WARM = 0xffa452, AX = new THREE.Vector3(), Q = new THREE.Quaternion();
 // a paper lamp on a post, as they stand beside a door: its paper has a material of its own
@@ -28,9 +27,9 @@ const andon = (seed) => { const k = new Kit(seed + 9); k.add(box(0.5, 0.16, 0.5,
 
 // the hill under the town hall: three walls of old stone one above the other, bushes along them, and a long stair up the middle
 function terraces(W, m, y) {
-  const ry = Math.atan2(-m.dx, -m.dz), c = Math.cos(ry), s = Math.sin(ry), at = (x, z) => [m.x + c * x + s * z, m.z - s * x + c * z], n = 4, h = y / n, walls = [], green = [], r = rng(31), k = new Kit(3);
-  for (let i = 0; i < n; i++) { const z = 7 + (n - 1 - i) * 5.6; for (const x of [-34, -20.5, 20.5, 34, -9.4, 9.4]) { const [X, Z] = at(x * (Math.abs(x) < 12 ? 1.04 : 1), z); walls.push([X, i * h - 0.4, Z, ry, 1]); } k.add(box(82, h + (i ? 0 : 14), 40, 0.1), 0x3c4a40, PAINT, 0, i * h + h / 2 - 0.12 - (i ? 0 : 7), z - 20.4); for (let x = -38; x < 38; x += 1.3 + 1.6 * r()) if (Math.abs(x) > 5) { const [X, Z] = at(x, z - 1.8 - 1.2 * r()); green.push([X, (i + 1) * h - 0.3, Z, r() * 6, 0.8 + 0.6 * r()]); } }
-  const o = craft(k.geo(0)); o.name = 'the hill of the town hall'; W.add(o, m.x, m.z, { ry }); W.many(dryWall({ L: 13.8, h: h + 0.7, t: 1.1, size: 3, round: 0.3, moss: 0.35, grass: 0, seed: 5, colour: 0x8f9498 }), walls, { shadow: false }); W.many(paintedTree('broad', 3, 2.6), green, { shadow: false });
+  const ry = Math.atan2(-m.dx, -m.dz), c = Math.cos(ry), s = Math.sin(ry), at = (x, z) => [m.x + c * x + s * z, m.z - s * x + c * z], n = 4, h = y / n, walls = [[], []], green = [], r = rng(31), k = new Kit(3);
+  for (let i = 0; i < n; i++) { const z = 7 + (n - 1 - i) * 5.6; for (const e of [-1, 1]) { const [X, Z] = at(e * 21.4, z); walls[(i + (e > 0)) % 2].push([X, (i + 1) * h + 0.3, Z, ry, 1]); } k.add(box(82, h + (i ? 0 : 14), 40, 0.1), 0x3c4a40, PAINT, 0, i * h + h / 2 - 0.12 - (i ? 0 : 7), z - 20.4); for (let x = -38; x < 38; x += 1.3 + 1.6 * r()) if (Math.abs(x) > 5) { const [X, Z] = at(x, z - 1.8 - 1.2 * r()); green.push([X, (i + 1) * h - 0.3, Z, r() * 6, 0.8 + 0.6 * r()]); } }
+  const o = craft(k.geo(0)); o.name = 'the hill of the town hall'; W.add(o, m.x, m.z, { ry }); walls.forEach((l, i) => { const w = footing({ w: 37, d: 1.1, h: h + 0.7, size: 1.9, seed: 5 + i, night: true }); w.name = 'stone wall'; W.many(w, l, { shadow: false }); }); W.many(paintedTree('broad', 3, 2.6), green, { shadow: false });
   const st = Math.round(y / 0.42), q = paleSteps({ n: st, w: 6, rise: y / st, tread: 22.4 / st, moss: 0.2, seed: 4 }), [X, Z] = at(0, 29.4); q.name = 'steps of the town hall'; W.add(q, X, Z, { ry });
 }
 
@@ -71,10 +70,10 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
     // (no wire where it would go through a roof)
     const free = (p, q) => { for (let k = 0.02; k < 1; k += 0.04) { const x = lerp(p[0], q[0], k), z = lerp(p[2], q[2], k), y = lerp(p[1], q[1], k) - 1.2; if (taken.some(t => { const u = x - t.x, v = z - t.z; return Math.abs(u * t.c - v * t.s) < t.hw + 1.1 && Math.abs(u * t.s + v * t.c) < t.hd + 1.1 && y < t.o.position.y + t.H + 0.3; })) return false; } return true; };
     const w = []; for (let i = 1; i < run.length; i++) if (free(run[i - 1], run[i])) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) W.add(wires(w)); } yield;
-  if (top !== null) { const n0 = W.root.children.length, m = T, h = hall({ seed: 3 }), y = 21; h.scale.setScalar(2.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); lights(h); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h;
+  if (top !== null) { const n0 = W.root.children.length, m = T, h = hall({ seed: 3, bays: 9, floors: 3, lit: 0.9, waits: 0.5, time: [8, 20] }), y = 21; h.scale.setScalar(1.4); h.userData.hangs = 'on the hill'; W.add(h, m.x, m.z, { ry: Math.atan2(-m.dx, -m.dz), y }); terraces(W, m, y); const g = glow(0xffb468, 46, 0.32); g.material.fog = false; g.name = 'light over the hall'; W.add(g, m.x, m.z, { y: y + 9 }); C.top = h;
     // where the next place comes, its windows go out, and it leaves as a whole: a house of this size cut open shows that there is nothing in it
-    const all = W.root.children.slice(n0), win = h.children.find(q => q.name === 'its windows').material, lit = win.color.clone(), dark = new THREE.Color(0x141c30); held(win.color);
-    W.each((b) => { const u = smooth((b - b1 + 0.5) / 0.75); win.color.copy(lit).lerp(dark, u); g.material.opacity = 0.32 * (1 - u); for (const o of all) o.visible = b < b1 + 0.4; }); } yield;
+    const all = W.root.children.slice(n0);
+    W.each((b) => { const u = smooth((b - b1 + 0.5) / 0.75); h.userData.light(0.9 * (1 - u)); g.material.opacity = 0.32 * (1 - u); for (const o of all) o.visible = b < b1 + 0.4; }); } yield;
   // the lamp by the corner; a tap: the windows of whoever sleeps nearest
   const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] });
   corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }

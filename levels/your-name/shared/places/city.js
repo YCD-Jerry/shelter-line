@@ -38,7 +38,7 @@ export const glassMat = (tint = 0x2c4a6c, k = 0.7) => once('skyglass' + tint + k
 // to the camera is a dark bar across the picture; cut off it hangs in the air at every other beat)
 const wireMat = (colour, near) => once(`wiremat${colour},${near}`, () => {
   const m = new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, transparent: near > 0 }); if (!near) return m; m.depthWrite = false; m.customProgramCacheKey = () => 'wires, thin before the lens';
-  m.onBeforeCompile = (sh) => { sh.uniforms.uNear = { value: near }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFar;').replace('#include <project_vertex>', '#include <project_vertex>\nvFar = length(mvPosition.xyz);'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFar; uniform float uNear;').replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(uNear, uNear * 2.0, vFar);\n#include <opaque_fragment>'); };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uNear = { value: near }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFar;').replace('#include <project_vertex>', '#include <project_vertex>\nvFar = length(mvPosition.xyz) / (1.0 + 4.0 * smoothstep(0.3, 2.5, cameraPosition.y - (modelMatrix * vec4(transformed, 1.0)).y));'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFar; uniform float uNear;').replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(uNear, uNear * 2.0, vFar);\n#include <opaque_fragment>'); };
   return m;
 });
 export function wires(runs, { w = 0.035, sag = 0.5, colour = 0x2a3448, near = 0 } = {}) {
