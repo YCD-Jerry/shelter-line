@@ -6,21 +6,23 @@ import { load, save, saveFile } from './store.js';
 import { SIDE } from './side.js';
 import { pctAt } from './path.js';
 import { CHART } from './chart.js';
+import { skin, pick, locked } from './skins.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
 export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches), auto: load('auto', 0) };      // (auto: 0, or the speed at which the level plays itself)
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-let on = {}, back = 'title', now = 'title';
+let on = {}, skins = () => {}, back = 'title', now = 'title';
 
 export function init(calls, music) {
   on = calls; apply(); $('hint').textContent = t(coarse ? 'touch' : 'key');
   const go = (id, f) => { $(id).onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); f(); }; };
   go('skipBtn', () => on.skip()); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', () => show('settings')); { const b = $('pSide'), say = () => { b.textContent = t(SIDE.now === 'hers' ? 'hers' : 'his'); }; b.hidden = !on.sides; b.onclick = (e) => { e.stopPropagation(); b.blur(); SIDE.now = SIDE.now === 'hers' ? 'his' : 'hers'; say(); }; say(); }
   go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', () => show('settings')); go('sBack', () => show(back));
-  const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); };
+  const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); return mark; };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); opened(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
+  { const mark = seg('skin', () => skin, pick); skins = () => { mark(); for (const b of $('skin').children) b.disabled = locked(b.dataset.v); $('skinNote').hidden = !locked('phones'); }; }
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
   const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
   demos.forEach(b => { b.onclick = (e) => { e.stopPropagation(); b.blur(); setAuto(+b.dataset.v); }; }); go('demoTag', () => setAuto(SPEEDS[(SPEEDS.indexOf(SET.auto) + 1) % SPEEDS.length])); markAuto();
@@ -87,7 +89,7 @@ let said = null; export function say(o) { if (o === said) return; said = o; if (
 // time stands still until the player taps: after a moment one word says so
 export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
-  if (name === 'settings') { back = now; leapTo(); opened(); } now = name; document.body.dataset.ui = name;
+  if (name === 'settings') { back = now; leapTo(); opened(); skins(); } now = name; document.body.dataset.ui = name;
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay();
 }
 export const at = () => now;
