@@ -689,7 +689,16 @@ W.add(cords({ n: 5, L: 60, w: 5, kinds: [{ pattern: 'arrow', across: 6, colours:
 
 ## 镜头停住不动
 
-`LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 倍数)` 让云在这几拍里跑得快。例子在 `places/day.js`。
+`LEVEL.still = [{ from, to, ease, wide: { p, t, fov }, tall: { p, t, fov } }]`：第 from 到 to 拍镜头站着不动，前后用 ease 拍平滑过去。p 和 t 是 [往左, 往上, 往画面里]，单位米，从这段路的中间量起。`W.rush((拍) => 到这一拍为止云一共多走了多远)` 让云和星星在这几拍里跑得快，水不跟着快：1000 大约是远处大云走 20 度。例子在 `places/day.js`。
+
+**延时镜头**（Jerry 2026-12-26：“光芒可是一直在变的，云也是在飞速移动的”“太阳是要真的落下去，不是消失掉”），用 `places/lapse.js`：
+- `lapse(from, to, [[k, 光, 收尾], …], { path, wind })` 把几个钟点连成一条不停也不跳的线，返回 `{ keys, wind, k }`：`keys` 给 `place()`，`wind` 给 `W.rush()`。`path(k)` 是天上太阳的 [方位, 高度]。
+- 太阳要走完全程：从山脊、楼缝里出来，或一点点沉到山后面。不许原地淡出，也不许一拍一格地换天色。落山的例子是 `ch2/level/gate.js`（太阳是一张放在山后面的圆，山自己挡住它），日出是 `signals.js` 的 `ringDay`。
+- 低太阳的光束用 `places/rays.js` 的 `sunRays(W, { path, k, strength })`，镜头动也对得准。
+- 主光换边（太阳换成月亮）要在最暗的时候、从头顶上绕过去，不然树会突然变亮。
+- 查：每 0.1 拍截一张，看整幅亮度的曲线有没有折。
+
+**两位主角的远景**（Jerry 2026-12-26：不怼着脸拍）：`places/silhouette.js` 的 `silhouette(人, { dark, pale, edge })` 给出逆光的剪影，衣服和边光还看得出。两人之间的红绳永远是一条弯度连续的线（像苹果那样），有惯性，不许有折角：`ch1/level/p_void.js` 的 `cord()`、`ch4/level/tie.js`。
 
 ## 看图快一点
 
