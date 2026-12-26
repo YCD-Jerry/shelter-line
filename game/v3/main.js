@@ -47,7 +47,8 @@ let AT = Q.has('at') ? Number(Q.get('at')) : null;   // self-check freeze (see t
 let AUTO = (Q.has('auto') && (MUTE || cleared())) || AT !== null;      // (auto play is earned; the silent self-checks always have it)
 // the player's settings (Jerry 2026-12-21 13:11: a settings page, picture quality and the like), kept between visits
 const SET_KEY = 'shelter.settings';
-const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, buzz: false, fps: false, skin: 'glow', bars: 'hover' }, s); })();   // (buzz: Jerry 2026-12-22, off until it is turned on. It has a new name: the old one, vib, was on by itself and was kept along with every other setting, so it says nothing about what the player wants)
+const SET = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(SET_KEY) || '{}') || {}; } catch {} return Object.assign({ q: 'auto', calm: false, buzz: false, fps: false, skin: 'plain', bars: 'hover' }, s, s.skin === 'glow' && { skin: 'plain' }); })();   // ('glow' was the plain default until 2026-12-26 and is stored with everybody's settings; the one that glows is 'shine')
+// (buzz: Jerry 2026-12-22, off until it is turned on. It has a new name: the old one, vib, was on by itself and was kept along with every other setting, so it says nothing about what the player wants)
 const saveSet = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch {} };
 const COARSE = matchMedia('(pointer: coarse)').matches;
 const LOW = Q.has('low') || SET.q === 'low' || (SET.q === 'auto' && COARSE && Math.min(innerWidth, innerHeight) < 500);
@@ -125,7 +126,7 @@ const live = new THREE.Mesh(UNIT, lineMat); live.castShadow = true;
 // `live` runs to the very front, so the head block is drawn only while it flies alone (path.js HOPS); it still carries the headphones
 const UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 const head = new THREE.Mesh(UNIT, headMat); head.castShadow = true; head.scale.setScalar(LINE_W);
-// the flow skin only: the air round the head glows a little, wide and faint, with no edge to it
+// the two skins that glow: the air round the head glows a little, wide and faint, with no edge to it
 const HALO = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), d = x.createImageData(128, 128);
   for (let i = 0; i < 128 * 128; i++) { const u = (i % 128 - 63.5) / 63.5, v = (Math.floor(i / 128) - 63.5) / 63.5, r = Math.min(1, Math.hypot(u, v)), a = Math.pow(1 - r * r, 3) * (0.35 + 0.65 * Math.exp(-r * 4)); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = Math.round(255 * a + Math.random() * 0.9 * Math.min(1, a * 40)); }
   x.putImageData(d, 0, 0); return new THREE.CanvasTexture(c); })();
@@ -210,10 +211,10 @@ function placeSeg(m, ax, az, bx, bz, ay = 0, by = 0, on = false) {
 // top bar was used in it, so it sets no record; skipped: crowns dragged past, not taken
 let origin = START, dragged = false; const skipped = new Set(), gotCrown = c => c.taken && !skipped.has(c.beat);
 let world = null, R = null, culler = null, stream = null, asBuilt = null, making = false;    // (making: the world is being put together, or put back)
-// the flow skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
+// a glowing skin's line lights what it passes, a little more on a tap; and the sun's haze comes in from the side the sun is on (look.js, post.js)
 const sunV = new THREE.Vector3();
 function lineLight(b, L) {
-  const A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive && SET.skin === 'flow' ? GRADE.head : 0;
+  const A = LOOK.uLkHead.value, B = LOOK.uLkHead2.value, k = R.alive && LINEU.uLnG.value ? GRADE.head : 0;
   const pt = LINEU.uLnP.value, pulse = pt.y * Math.exp(-pt.x * 7);
   headGlow.material.opacity = HALOP * (1 + 0.9 * pulse); LINEU.uLnH.value.copy(head.position);
   if (COMPL.g.visible) LINEU.uLnH2.value.copy(COMPL.head.position); else if (AMBERHEAD.visible) LINEU.uLnH2.value.copy(AMBERHEAD.position); else LINEU.uLnH2.value.set(0, -999, 0);
@@ -644,7 +645,7 @@ function lockSkins() {
   // auto play too (Jerry 2026-12-22 12:38)
   $('autoBtn').classList.toggle('locked', !ok && !MUTE); $('autoNote').textContent = t(ok || MUTE ? 'autoNote' : 'au_locked');
   for (const k of EARNED) { const b = $('skinSeg').querySelector(`[data-v="${k}"]`); if (!b) continue; b.classList.toggle('locked', !ok); b.title = ok ? '' : t('sk_locked'); }
-  if (!ok && EARNED.includes(SET.skin)) { SET.skin = 'glow'; saveSet(); applySkin(); }
+  if (!ok && EARNED.includes(SET.skin)) { SET.skin = 'plain'; saveSet(); applySkin(); }
 }
 function showSettings() {
   lockSkins(); seg('qSeg', SET.q); seg('skinSeg', SET.skin);
@@ -862,11 +863,11 @@ function notesAt(x, y0, z, col, n) {
   }
 }
 function applySkin() {
-  const sk = SET.skin, flow = sk === 'flow', glowy = flow || sk === 'glow';       // (flow: the round line with the light running back along it, linelook.js)
-  LINEU.uLnG.value = glowy ? 1 : 0; LINEU.uLnS.value = flow ? 1 : 0;
-  lineMat.emissiveIntensity = glowy ? 0.45 : 0.14; sideMat.emissiveIntensity = lineMat.emissiveIntensity; LINEU.uLnAE.value.setHex(0xff9a2a).multiplyScalar(glowy ? 0.5 : 0.14);
-  headMat.emissiveIntensity = lineMat.emissiveIntensity;   // the head always matches the body
-  for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.material.visible = flow;
+  const sk = SET.skin, flow = sk === 'flow', lit = flow || sk === 'shine', e = sk === 'phones' ? 0.14 : 0.45;       // (shine: the plain line with a head that shines; flow: the round line with the light running back along it, linelook.js)
+  LINEU.uLnG.value = lit ? 1 : 0; LINEU.uLnS.value = flow ? 1 : 0;
+  for (const m of [lineMat, sideMat, headMat]) m.emissiveIntensity = e;   // the head always matches the body
+  LINEU.uLnAE.value.setHex(0xff9a2a).multiplyScalar(sk === 'phones' ? 0.14 : 0.5);
+  for (const s of [headGlow, COMPL.glow, AMBERGLOW]) s.material.visible = lit;
   for (const m of lineGroup.children) if (m.userData.lay) placeSeg(m, ...m.userData.lay);             // (the pieces already there, in the new skin's way)
   feel.on = flow; feel.reset(); for (const o of EARS) o.visible = sk === 'phones';
 }
