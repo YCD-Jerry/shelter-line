@@ -273,6 +273,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 
 - **测试时绝对不能出声音。** 页面要支持 `?mute`；看视频先静音；听音乐用离线分析。
 - 不放歌词原文（文件、网页、代码里都不行），不把原片画面放进仓库或游戏。
+- **例外：单独发布的《前前前世》带歌**（Jerry 2026-12-26：权利方明确说属于使用范围，要公开；自动播放不上锁）。只有 `zenzenzense/ch2/song.mp3` 这一个文件，《Shelter》的歌仍然不进仓库。
 - GitHub 仓库 `YCD-Jerry/shelter-line` 是公开的，这是 Jerry 私下用的账号（对外公开的账号是 ycdjry），所以项目里的东西都可以推上去当云端备份；只有音频和原片画面不推（版权；GitHub Releases 上的安装包也不带歌，见三点七）。git 用户名 `YCD-Jerry`，邮箱 `heliex626@gmail.com`。只有总指挥提交和推送。
 - Jerry 一直开着 VPN。连不上网时，试本地代理 `http://127.0.0.1:10090`；永远不要改他的 VPN 或网络设置。
 - 回复 Jerry 用中文，结果给他能在浏览器里打开的链接。
@@ -285,6 +286,7 @@ Jerry 说这个 Claude Code 聊天到此为止，以后在 Claude 的 Shelter pr
 | `game/demo/` | 最早的节奏检查 demo（节奏已经验证过） |
 | `game/engine/`、`game/index.html` | 实时 3D 引擎和总入口：时钟、判定、相机、后期、段落串接（可以复用） |
 | `game/v3/` | **可玩版**（现在的主线，第 1–64 小节）：`path.js` 路线和判定数据，`world.js` 场景，`look.js` 统一的短片质感，`main.js` 流程和镜头 |
+| `zenzenzense/` | 单独上线的《前前前世》：https://ycd-jerry.github.io/shelter-line/zenzenzense/ 。**是生成的，不要在这里改**：源头在分支 `claude/project-thread-f5vu10` 的 `levels/your-name`，用 `tools/single.cjs` 重新生成整个文件夹，`version.json` 写着来自哪个提交。要退回上一版，就撤销 main 上最近那次更新它的合并 |
 | `docs/prd.md` | 返工检查表：每次改完逐条对照 |
 | `game/intro/`、`game/sections/` | 上一轮的段落（废料和参考） |
 | `art/blender/`、`art/models/` | Blender 脚本和导出的模型（大多是上一轮的废料） |
