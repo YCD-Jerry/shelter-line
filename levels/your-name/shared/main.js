@@ -38,7 +38,7 @@ import { Rehearsal, CURTAIN, caughtUp } from './engine/rehearse.js';
 import { twoFaces } from './engine/faces.js';
 import { kinds } from './engine/kinds.js';
 import { Progress } from './engine/progress.js';
-import { walk, rest, gated, tidy } from './engine/steps.js';
+import { walk, rest, breath as breather, gated, tidy } from './engine/steps.js';
 import * as ui from './engine/ui.js';
 import { save } from './engine/store.js';
 import { LEVEL } from 'level/level.js';
@@ -334,7 +334,7 @@ async function rehearse(T, onStep) {
     if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre); T.note(i, made, kinds); }
     const load = look ? T.tris + T.calls * 600 : 0; if (BEHIND) gauge.most = Math.max(gauge.most || 0, load); else if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
-    const now = performance.now(); if (now - t > (BEHIND ? 8 : 24)) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
+    const now = performance.now(); if (now - t > (BEHIND && !alone ? 8 : 24)) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
   CURTAIN.down = false; if (Q.has('record')) { T.news.view = cam.aspect; T.news.used = stream.tell(T.used, T.worn); } if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made, sure }; return told;
 }
@@ -353,7 +353,7 @@ async function load() {
   at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); progress.at('pack', 0.25); { const T = new Twins(world.root); await walk(pack(world.root, (was, is) => T.of(was, is))); progress.at('pack', 0.5); await T.end(walk); } forget(); if (BEHIND) tidy(); progress.at('pack', 0.75);
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(fresh()); scene.updateMatrixWorld();
-  at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
+  at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { if (alone) return breather(); await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
   await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 260, step('warm'), T);
@@ -371,8 +371,8 @@ async function steady() { let good = 0, last = 0, over = false; far.on('all fed'
 // carry: how the run stands, as plain numbers. adopt: the whole level is put where the first stretch is now, the last beats before it played once more
 // unseen, so that what answered a tap or was set going there is on its way here too. take: only the run itself, a moment before the page shows this one instead
 let asleep = BEHIND, drawn = 0, saidAt = 0;
-// (BEHIND: what is being played goes first. played: whether anything is; quiet: until when this one leaves the card alone)
-let played = false, quiet = 0, gaveAt = 0; const calm = async () => { gaveAt = performance.now(); while (performance.now() < quiet) await new Promise(r => setTimeout(r, 16)); }; if (BEHIND) { far.on('played', ({ v }) => { played = v; }); far.on('quiet', ({ ms }) => { const n = performance.now(); if (n - gaveAt < 120) quiet = n + ms; }); }      // (what this one has not caused it need not mend)
+// (BEHIND: what is being played goes first. played: whether anything is; quiet: until when this one leaves the card alone; alone: the other one sleeps, everybody waits for this one)
+let alone = false, played = false, quiet = 0, gaveAt = 0; const calm = async () => { gaveAt = performance.now(); while (performance.now() < quiet) await new Promise(r => setTimeout(r, 16)); }; if (BEHIND) { far.on('played', ({ v }) => { played = v; }); far.on('alone', ({ v }) => { alone = v; }); far.on('quiet', ({ ms }) => { const n = performance.now(); if (n - gaveAt < 120) quiet = n + ms; }); }      // (what this one has not caused it need not mend)
 function told(frame = false) { const now = performance.now(); if (frame) drawn++; if (frame && now - saidAt < 80 && drawn > 12) return; saidAt = now; far.say('at', { state, b: R ? R.beat : OPEN, alive: !R || R.alive && !R.steer.free, drawn, late }); }
 const carry = () => ({ R: { ...R, steer: null, head: { ...R.head } }, steer: { ...R.steer }, state, fails, opened, holdB, lean: judge.lean, gov: { i: GOV.i, cap: GOV.cap, top: GOV.top }, gauge: { ...gauge } });
 function take(S) {
@@ -388,6 +388,8 @@ function adopt(S) {
 if (far) {
   const answer = (k, f) => far.on(k, (d) => far.say('answer', { id: d.id, v: f(d) }));
   answer('carry', carry); answer('adopt', (d) => { adopt(d.S); }); answer('take', (d) => { take(d.S); }); far.on('sleep', () => { asleep = true; });
+  // (the first stretch is over and the whole not there yet: its last picture stays, and is drawn no more. Drawn on, it took a weak card from the one that is waited for. wake: somebody went back to where it can be played)
+  far.on('wake', () => { if (!asleep) return; asleep = false; seen = performance.now(); turnedAt = 0; requestAnimationFrame(turning); }); if (FIRST) addEventListener('resize', () => { if (asleep) requestAnimationFrame(() => draw(R.beat, 0)); });
   // (t: when the finger came down, by the page's clock. What was tapped while this one was being put in its place is done at its own beat)
   far.on('tap', ({ t, key }) => { t -= music.D; if (state !== 'play' || SET.auto || WATCH || R.beat < START) return press({ timeStamp: t }, key); const b = music.beatAt(t) - music.latency / SPB; if (b - R.beat > 0.3) { stepLine(b); if (R.alive) collect(b); } when(t); });
   far.on('key', ({ code, body, ...e }) => { document.activeElement = body ? document.body : null; typing({ ...e, code, timeStamp: performance.now(), preventDefault() {} }); }); far.on('go', () => play());
