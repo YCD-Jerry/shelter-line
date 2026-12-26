@@ -203,6 +203,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 一片东西放在一个 `InstancedMesh` 里、不超过 1500 个时，会拆开一棵一棵算，不在画面里的那几棵也不画了；矩阵不要每帧改写。
   - 哪件东西远看不对，就给它写 `userData.whole = true`，它就一直画全的。自检：`__twinsOff = true` 全用原来的，画面应该看不出差别。
   - 自动省不下来的形状（人的衣服、脸）可以自己带轻的几份：`geometry.userData.twins = [{ g: 轻的几何, e: 省掉的东西有几米 }, …]`，从细到粗，引擎就用这几份。样子看 `ch1/level/p_void.js` 的 `coarse`。
+  - `models/leaves.js` 里会换粗细、换影子的树（`levels()`、`lighter()`）也合起来画。自己另写 `onBeforeRender`、`onBeforeShadow` 的东西合不起来，一件就要画一次：成片的东西不要这样写。
+- 远处的树林（`places/grove.js`）世界建好以后由 `engine/woods.js` 接手：所有树林的树存在一张表里，每片树林按远近分三次画完，不再一格一次。场景代码照旧种、照旧藏；建好以后只能整片移动，不能单独挪其中一格。自检：网址加 `?tiles` 是一格一格画的老样子，画面应该一样。
+- 退回复活点（`engine/rewind.js`）时，矩阵一律由 `numbers()` 写回。不要把矩阵的 `elements` 当普通的列表整个换掉或写进别的东西：浏览器会从此把它存成慢的那种，全关每张画面都要多花几毫秒。
 - 涂色也要力气。`tools/paint.cjs --url … [--beats 40-100]` 按手机的画面，逐拍数每个点平均算了几遍、哪几样最费。
   - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
   - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
