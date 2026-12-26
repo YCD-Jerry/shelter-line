@@ -112,7 +112,6 @@ export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lan
 export const both = (W, names = /stone wall|hills|the land/) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i) o.traverse(m => { if (m.isMesh && names.test(m.name || o.name)) for (const t of [m.material].flat()) t.side = THREE.DoubleSide; }); };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
 import { sections, toXZ, offRoad } from 'engine/road.js';
-import { METAL } from 'models/core.js';
 // a line that keeps `off` metres from the edge of the road, on its right (s 1) or its left (-1), a point every `every` metres: [x, z, turn]
 export function edge(b0, b1, s, off, every = 1.5) {
   const L = sections(b0, b1).map(q => toXZ(q.u, s > 0 ? q.hi + off : q.lo - off)), out = [], n = 4; let left = 0;
@@ -120,11 +119,10 @@ export function edge(b0, b1, s, off, every = 1.5) {
   for (let i = 1; i < S.length; i++) { const [a, b] = S[i - 1], [x, z] = S[i], l = Math.hypot(x - a, z - b); while (left <= l) { const t = left / Math.max(l, 1e-6); out.push([a + (x - a) * t, b + (z - b) * t, Math.atan2(x - a, z - b)]); left += every; } left -= l; }
   return out;
 }
-// a rail along such a line: posts, and bars at the heights given
-export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 0xe6eaf0, thick = 0.1, tall = 0.2, y = 0, wide = 0.14, name = 'road rail' } = {}) {
-  const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
-  for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
-  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y }); hard(W, m); const q = craft(p.geo(0.2)); q.name = name; hard(W, W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1])));
+// the guard rail along such a line (places/guardrail.js), s as it was for edge(). Answers where its posts stand: [[x, y, z, turn, 1], ...]
+import { guardrail } from 'places/guardrail.js';
+export function railing(W, pts, s = 1) {
+  const G = guardrail([pts], { side: s }); W.add(G.ribbon, G.x, G.z); hard(W, G.ribbon); W.many(G.posts, G.at); return G.at;
 }
 // a country road under the way: smooth edges, worn, grass eating into it
 import { groundMat } from 'engine/ground.js';

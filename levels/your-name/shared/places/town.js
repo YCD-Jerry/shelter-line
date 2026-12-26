@@ -38,6 +38,8 @@ import { paintedTree } from './woods.js';
 import { inThisAir } from './grove.js';
 import { sugi, conifers } from './conifers.js';
 import { way } from './way.js';
+import { oldRoad } from './lane.js';
+import { guardrail } from './guardrail.js';
 import { hall as townHall } from './hall.js';
 import { homestead } from './homes.js';
 import { frame, vale, WOODS, STEP } from './vale.js';
@@ -65,14 +67,15 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
     else y = lerp(y, -8, smooth((3.9 - Math.abs(q.b - SP)) / 0.5) * smooth((q.r - 19) / 3) * (1 - smooth((q.r - 46) / 6))); return y; }, lake = lakeAt, CL = L.mid((B0 + B1) / 2);
   // the lane has soft edges: grass grows in from both sides (verge > 0), more here, less there
   const verge = (x, z, q) => (gone ? 1.6 : 0) + Math.max(-5.7 - q.r, q.r - 5.0) + 1.5 * (wave(x, z, 0.16, 7) - 0.5) + 0.5 * (wave(x, z, 0.7, 2) - 0.5) - (q.r < -4 ? 4 * smooth((0.70 - Math.abs(q.b - SB)) / 0.16) : 0);       // (bare before the steps of the shrine)
-  const ROAD = new THREE.Color(night ? 0x4e525c : 0x74777e), GR = new THREE.Color(night ? 0x5a7a44 : 0x6f9c44), GD = new THREE.Color(night ? 0x3c6442 : 0x3f7a44), SUN = new THREE.Color(night ? 0x788a4c : 0xa8b850), WALL = new THREE.Color(night ? 0x8c887e : 0xa7a298), SHORE = new THREE.Color(0x9a9a86);
+  const ROAD = new THREE.Color(night ? 0x4e525c : 0x74777e), GR = new THREE.Color(night ? 0x5a7a44 : 0x6f9c44), GD = new THREE.Color(night ? 0x3c6442 : 0x3f7a44), SUN = new THREE.Color(night ? 0x788a4c : 0xa8b850), WALL = new THREE.Color(night ? 0x8c887e : 0xa7a298), SHORE = new THREE.Color(0x9a9a86), SOIL = new THREE.Color(night ? 0x47473c : 0x7b7252);
   // (metres from the middle of the trodden path)
   const trail = (q) => Math.abs(q.r + 14.6 + 2.7 * Math.sin(q.b * 0.62 + 0.8) + 0.8 * Math.sin(q.b * 1.7)) * 0.9, EARTH = new THREE.Color(night ? 0x5c5848 : 0xa8966c);
-  const tone = (x, z, c, y) => { const q = L.loc(x, z), n = wave(x, z, 0.13, 4); c.copy(GD).lerp(GR, smooth((n - 0.3) * 2.4)).lerp(SUN, smooth((wave(x, z, 0.21, 1) - 0.62) * 5)); if (q.r > -9 && q.r < 7.7) { const e = verge(x, z, q); if (e < 0) c.copy(ROAD); else c.lerp(ROAD, 0.85 * (1 - smooth(e / 0.5))); } else if (q.r <= -8.9 && q.r > -9.9) c.copy(WALL); else if (q.r > 7.7 && q.r < 9.4) c.copy(WALL).lerp(GD, 0.4); else if (meadow && q.r < -10 && q.r > -28 && Math.abs(q.b - SB) > 0.7) c.lerp(EARTH, 0.8 * (1 - smooth((trail(q) - 0.5) / 0.9))); const d = lake(x, z); if (Math.abs(d) < 3) c.lerp(SHORE, 0.7); return c; };
+  const tone = (x, z, c, y) => { const q = L.loc(x, z), n = wave(x, z, 0.13, 4); c.copy(GD).lerp(GR, smooth((n - 0.3) * 2.4)).lerp(SUN, smooth((wave(x, z, 0.21, 1) - 0.62) * 5)); if (q.r > -9 && q.r < 7.7) { const e = verge(x, z, q); if (gone ? e < 0 : e < -0.7) c.copy(ROAD); else if (gone) c.lerp(ROAD, 0.85 * (1 - smooth(e / 0.5))); else c.lerp(SOIL, 0.8 * (1 - smooth(e / 0.8))); } else if (q.r <= -8.9 && q.r > -9.9) c.copy(WALL); else if (q.r > 7.7 && q.r < 9.4) c.copy(WALL).lerp(GD, 0.4); else if (meadow && q.r < -10 && q.r > -28 && Math.abs(q.b - SB) > 0.7) c.lerp(EARTH, 0.8 * (1 - smooth((trail(q) - 0.5) / 0.9))); const d = lake(x, z); if (Math.abs(d) < 3) c.lerp(SHORE, 0.7); return c; };
   const FAR_LIT = [], c0 = CL, w0 = 78 + 41 * (n16 - 1) * 2.2;
   // near the way a fine sheet, further out a coarse one
   const near = (x, z, R = 0) => { const q = L.loc(x, z), e = Math.max(0, B0 - 8 - q.b, q.b - B1 - 8) * 5.82; return Math.max(q.d, e) < 56 + R && Math.abs(x - c0.x) < w0 - 6 + R && Math.abs(z - c0.z - 4) < w0 - 10 + R; };
   const land = yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
+  if (!gone) W.add(oldRoad(L, B0 - 12, B1 + 13, { edge: verge, colour: ROAD.getHex() }), 0, 0, { y: 0.012 });
   way(W.raw, t(B0) - 1.2, t(B1), { kind: 'asphalt', glow: night ? 0.16 : 0 }); yield;      // (it lies there before the line comes: the change of place runs a beat ahead of it)
   const V = yield* vale(W, F, { h: H, night, warm, deep: night ? 0x0a1a44 : 0x1d5a86, thin: night ? 0.12 : 0.3, lamps: (m) => { if (power) FAR_LIT.push(m); } }), wat = V.lake; yield;
   // ---- woods near the way: real trees. Everything further off is vale()'s
@@ -84,8 +87,8 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
     [2, 5].forEach((seed, i) => woods.push([T[6 + i], 2, l => conifers(W, inThisAir(sugi({ seed, height: 15, bole: 0.05, wide: 2.5 - 0.3 * i, rich: 1.7 }), V.air), l, { hard: false })])); }
   yield;
   // ---- the wall on the left: courses of stone; the rail on the right
-  const wallK = [], rail = new Kit(4), rp = []; for (let b = B0 - 5; b < B1 + 5; b += 0.34) { if (gone && wave(b * 9, 7, 0.17, 2) < 0.62 || spare?.(WH + (b - B0) * STEP, 7.1)) continue; const q = L.bank(b, 7.1), u = L.bank(b + 0.34, 7.1); rp.push([q.x, 0, q.z, q.ry, 1]); for (const y of [0.62, 1.0]) { const l = Math.hypot(u.x - q.x, u.z - q.z); rail.add(box(0.09, 0.2, l + 0.05, 0.02), 0xf2f4f6, METAL, (q.x + u.x) / 2 - c0.x, y, (q.z + u.z) / 2 - c0.z, { ry: Math.atan2(u.x - q.x, u.z - q.z) }); } }
-  const rg = craft(rail.geo(0)); rg.name = 'road rail'; W.add(rg, c0.x, c0.z); const pk = new Kit(5); pk.add(box(0.14, 1.2, 0.14, 0.02), 0xe4e8ec, METAL, 0, 0.6, 0); const po = craft(pk.geo(0.2)); po.name = 'road rail'; W.many(po, rp);
+  const RAILS = [[]]; for (let b = B0 - 5; b < B1 + 5; b += 0.17) { if (gone && wave(Math.floor(b / 0.34) * 3.06, 7, 0.17, 2) < 0.62 || spare?.(WH + (b - B0) * STEP, 7.1)) { if (RAILS.at(-1).length) RAILS.push([]); continue; } const q = L.bank(b, 7.1); RAILS.at(-1).push([q.x, q.z]); }
+  { const R = RAILS.filter(l => l.length > 4), G = R.length && guardrail(R); if (G) { W.add(G.ribbon, G.x, G.z); W.many(G.posts, G.at); } }
   rubble(W, (b) => L.bank(b, -8.4), B0 - 5, B1 + 5, { h: 2.36, night, skip: (b) => Math.abs(b - HS) < 0.72 || !gone && Math.abs(b - SB) < 0.52, keep: gone ? (b, y) => 1.9 * wave(b * 9, 3, 0.21, 4) - y / 2.4 * 0.7 : null }); yield;
   // ---- the houses: which one stands where is written in itomori.js, so that a house one has passed is there again the next time
   // (cams: where the camera flies)
@@ -123,7 +126,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
   const runs = [[]]; for (const p of pts) p ? runs.at(-1).push(p) : runs.push([]); if (!gone) W.add(wires(runs.flatMap(R => [R, R.map(p => [p[0], p[1] - 0.6, p[2]]), R.map(p => [p[0], p[1] - 1.1, p[2]])]), { sag: 0.8, w: 0.022, colour: night ? 0x10183a : 0x2a3448 }));
   // (the only cafe in the village: a vending machine, a bench, a paper parasol)
   if (!night && !gone) W.group([[makeVendingMachine({ variant: 0 }), -2.3, 0.2, 0], [makeBench({}), 1.3, 0.5, 0], [makeParasol({}), 4.0, 0.7, 0.3]], 0, 0, 0, { spot: L.bank(B0 + 12.6, 5.6), ry: L.bank(B0 + 12.6, 5.6).ry + PI / 2, room: 0.6, reach: 3, maybe: true });
-  if (!gone) for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, night ? makeCornerMirror({}) : mirrorShows(makeCornerMirror({}))]]) if (!spare?.(WH + (b - B0) * STEP, s)) W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); yield;
+  if (!gone) for (const [b, s, o] of [[B0 + 2.6, -7.2, makeVendingMachine({ variant: 0 })], [B0 + 10.4, 6.2, night ? makeCornerMirror({}) : mirrorShows(makeCornerMirror({}))]]) if (!spare?.(WH + (b - B0) * STEP, s)) { if (power) { wired(o, power); o.traverse(m => { if (m.isSprite) FAR_LIT.push(m.material); }); } W.group([[o, 0, 0, 0]], 0, 0, 0, { spot: L.bank(b, s), ry: L.bank(b, s).ry + (s < 0 ? -PI / 2 : PI / 2), room: 0.8, reach: 2, maybe: true }); } yield;      // (it hangs on the town's power as well)
   
   const yard = (q) => q.r < -7.6 && q.r > -29 && Math.abs(q.b - HU) < (q.r > -13.6 ? 0.92 : 1.5) || q.r < -5.5 && q.r > -24 && Math.abs(q.b - SB) < 0.60;        // (paved, and the steps of the shrine)
   // a crown keeps off walls, roofs and poles. A tree by the lane that would stand in a house, or lean into one, moves along into the gap between two houses (step), stays smaller there, or is left out; one in the wood behind is only smaller or left out
