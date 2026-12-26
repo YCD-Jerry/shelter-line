@@ -5,6 +5,7 @@
 //     L       the middle of the lane (land.js midline)
 //     edge    (x, z, { b, r }) => metres to the edge of the road, less than 0 on it: what the turf beside it asks as well
 //     colour  of the asphalt      from, to   how far to the left and right of the middle it may reach
+//   strip(rows, colour)      the same surface for any other road. rows: [x, z of its left edge, x, z of its right edge, r of the left, r of the right], one after the other
 import * as THREE from 'three';
 import { once, rng, mesh, smooth } from 'models/core.js';
 import { groundMat } from '../engine/ground.js';
@@ -39,11 +40,13 @@ const mat = (colour) => once('old road ' + colour, () => { const m = groundMat(P
   m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = 'attribute vec4 aLn; varying vec4 vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLn = aLn;'); }; return m; });
 
 export function oldRoad(L, b0, b1, { edge, colour = 0x74777e, from = -8.3, to = 7.4, step = 0.1 } = {}) {
-  const P = [], M = [], A = [], I = [], sd = (b, r) => { const q = L.bank(b, r); return edge(q.x, q.z, { b, r }); };
+  const rows = [], sd = (b, r) => { const q = L.bank(b, r); return edge(q.x, q.z, { b, r }); };
   // how far it goes on one side of the middle at beat b: outward in steps until the turf begins, then to where it does
   const reach = (b, s, end) => { let r = s * 2, e = sd(b, r); while (Math.abs(r) < Math.abs(end)) { const n = r + s * 0.25, f = sd(b, n); if (f >= 0) return r + s * 0.25 * e / (e - f); r = n; e = f; } return end; };
-  const n = Math.ceil((b1 - b0) / step); let S = 0, was = null; for (let i = 0; i <= n; i++) { const b = b0 + i * step, m = L.bank(b, 0); S += was ? Math.hypot(m.x - was.x, m.z - was.z) : 0; was = m; const l = reach(b, -1, from), h = reach(b, 1, to), a = L.bank(b, l), c = L.bank(b, h);
-    P.push(a.x, 0, a.z, c.x, 0, c.z); M.push(0, 1, 0, 0, 1, 0); A.push(S + 200, l, 0, h - l, S + 200, h, h - l, 0); if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('aLn', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere();
-  const o = mesh(g, mat(colour), 0, 0, 0, false); o.name = 'the lane'; return o;
+  const n = Math.ceil((b1 - b0) / step); for (let i = 0; i <= n; i++) { const b = b0 + i * step, l = reach(b, -1, from), h = reach(b, 1, to), a = L.bank(b, l), c = L.bank(b, h); rows.push([a.x, a.z, c.x, c.z, l, h]); }
+  const o = strip(rows, colour); o.name = 'the lane'; return o;
+}
+export function strip(rows, colour = 0x74777e) {
+  const P = [], M = [], A = [], I = []; let S = 0, was = null; rows.forEach(([x, z, u, w, l, h], i) => { const t = -l / (h - l), m = [x + (u - x) * t, z + (w - z) * t]; S += was ? Math.hypot(m[0] - was[0], m[1] - was[1]) : 0; was = m; P.push(x, 0, z, u, 0, w); M.push(0, 1, 0, 0, 1, 0); A.push(S + 200, l, 0, h - l, S + 200, h, h - l, 0); if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('aLn', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); return mesh(g, mat(colour), 0, 0, 0, false);
 }

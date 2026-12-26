@@ -88,7 +88,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
   yield;
   // ---- the wall on the left: courses of stone; the rail on the right
   const RAILS = [[]]; for (let b = B0 - 5; b < B1 + 5; b += 0.17) { if (gone && wave(Math.floor(b / 0.34) * 3.06, 7, 0.17, 2) < 0.62 || spare?.(WH + (b - B0) * STEP, 7.1)) { if (RAILS.at(-1).length) RAILS.push([]); continue; } const q = L.bank(b, 7.1); RAILS.at(-1).push([q.x, q.z]); }
-  { const R = RAILS.filter(l => l.length > 4), G = R.length && guardrail(R); if (G) { W.add(G.ribbon, G.x, G.z); W.many(G.posts, G.at); } }
+  { const R = RAILS.filter(l => l.length > 4), G = R.length && guardrail(R, { ends: !gone }); if (G) { W.add(G.ribbon, G.x, G.z); W.many(G.posts, G.at); } }
   rubble(W, (b) => L.bank(b, -8.4), B0 - 5, B1 + 5, { h: 2.36, night, skip: (b) => Math.abs(b - HS) < 0.72 || !gone && Math.abs(b - SB) < 0.52, keep: gone ? (b, y) => 1.9 * wave(b * 9, 3, 0.21, 4) - y / 2.4 * 0.7 : null }); yield;
   // ---- the houses: which one stands where is written in itomori.js, so that a house one has passed is there again the next time
   // (cams: where the camera flies)
