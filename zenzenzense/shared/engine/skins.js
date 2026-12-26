@@ -4,18 +4,9 @@
 import * as THREE from 'three';
 import { tween } from 'models/core.js';
 import { SKINU, THICK } from './linelook.js';
-import { load, save } from './store.js';
 
-export const SKINS = ['plain', 'shine', 'flow', 'phones'];
-// (every song keeps its own record)
-export const earned = () => { try { return [1, 2, 3, 4].some(i => localStorage.getItem(`your-name-${i}.perfect`) === 'true'); } catch { return false; } };
-export const locked = (k) => SKINS.indexOf(k) > 1 && !earned();
-const read = () => { const k = load('skin', 'plain'); return SKINS.includes(k) && !locked(k) ? k : 'plain'; };
-export let skin = read();
-let wear = () => {};
-export const pick = (k) => { skin = k; save('skin', k); wear(); };
-addEventListener('storage', () => { skin = read(); wear(); });      // (chosen in another chapter of the film)
-
+import { skin, skinned } from './skinset.js';
+export { SKINS, earned, locked, skin, pick } from './skinset.js';
 // what the lines wear. group: where notes fly, swept out at every new run; heads: how many; colours: all that a line may have
 export class Skins {
   constructor(scene, group, heads, colours) {
@@ -23,7 +14,7 @@ export class Skins {
     this.on = Array.from({ length: heads }, () => { const g = new THREE.Group(), phones = makePhones(), halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO(), blending: THREE.AdditiveBlending, opacity: 0.34, depthWrite: false, fog: false }));
       phones.scale.setScalar(THICK); halo.scale.setScalar(THICK * 6.5); halo.position.y = THICK; g.add(phones, halo); g.visible = false; scene.add(g); return { g, phones, halo }; });
     this.kit = new THREE.Group(); this.kit.visible = false; this.kit.add(...this.geos.map(g => new THREE.Mesh(g, this.mats.get(colours[0])))); scene.add(this.kit);      // (never seen: so that their programs are built with all the others)
-    wear = () => { SKINU.uSkG.value = { shine: 1, flow: 0.45 }[skin] || 0; SKINU.uSkR.value = skin === 'flow' ? 1 : 0; SKINU.uSkP.value.set(9, 0); for (const o of this.on) { o.phones.visible = skin === 'phones'; o.halo.visible = skin === 'shine' || skin === 'flow'; } }; wear();
+    const wear = () => { SKINU.uSkG.value = { shine: 1, flow: 0.45 }[skin] || 0; SKINU.uSkR.value = skin === 'flow' ? 1 : 0; SKINU.uSkP.value.set(9, 0); for (const o of this.on) { o.phones.visible = skin === 'phones'; o.halo.visible = skin === 'shine' || skin === 'flow'; } }; wear(); skinned(wear);
   }
   // head i stands at x, y, z (its underside), looking along x or not; k: how much of that line is there
   at(i, x, y, z, alongX, colour, k = 1) {

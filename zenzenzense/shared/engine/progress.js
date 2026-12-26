@@ -17,8 +17,10 @@ class Lane {
 }
 
 export class Progress {
-  constructor(stages, show) {
-    const mine = load('pace', null), any = load('paceAny', null), usual = USUAL[NAME] || {}, there = any && (USUAL[any.of] || {}); this.known = !!(mine || any); this.show = show; this.names = ['files', ...stages]; this.took = {};
+  // kind: 'First', if only the first stretch of a chapter is built before the start, 'Behind', if the whole of it is built meanwhile (two/shell.js): these have times of their own
+  // (show's third: the seconds as well as they can be guessed, for those who decide by them and do not show them)
+  constructor(stages, show, kind = '') {
+    this.kind = kind; const mine = load('pace' + kind, null), any = load('paceAny' + kind, null), usual = USUAL[NAME] || {}, there = any && (USUAL[any.of] || {}); this.known = !!(mine || any); this.show = show; this.names = ['files', ...stages]; this.took = {};
     // (as fast as the last one was: stage by stage, and what that one says nothing about as the whole of it)
     const whole = any ? Object.keys(any.pace).reduce(([a, b], n) => there[n] ? [a + any.pace[n].secs, b + there[n].secs] : [a, b], [0, 0]) : [1, 1], all = whole[1] > 0 ? whole[0] / whole[1] : 1;
     const lane = (n) => { if (mine && mine[n]) return new Lane(mine[n].secs, mine[n].curve); const u = usual[n] || { secs: 0.3 }, r = any && any.pace[n] && there[n] && there[n].secs > 0.2 ? any.pace[n].secs / there[n].secs : all; return new Lane(u.secs * r, u.curve); };
@@ -38,11 +40,11 @@ export class Progress {
     // the seconds: what is left of this stage, as much faster or slower as this stage goes; and of those after it, as the whole has gone until now. Both begin with "as the last time" and believe
     // the new only as it comes to weigh something: one stage that is ten times as long today says little about the others
     const l = this.lanes[this.i], own = l.done(), pace = (took, want, all) => (took + all) / (want + all), here = (l.secs - own) * pace(t - this.t, own, l.secs), then = (rest - l.secs + own) * pace(t, done, this.sum), tune = more * pace(t - this.ts, this.tune.done(), this.tune.secs);
-    this.show(this.top, this.known ? Math.max(here + then, tune) : -1);
+    const guess = Math.max(here + then, tune); this.show(this.top, this.known ? guess : -1, guess);
   }
   // keep: false, if the page was opened by a tool and left something out: that says nothing about the next time
   end(keep = true) {
     const t = this.now(); this.took[this.names[this.i]] = this.lanes[this.i].took(t - this.t); this.took.song = this.sung || { secs: 0.02, curve: STRAIGHT };
-    if (keep && !this.hidden) { save('pace', this.took); save('paceAny', { of: NAME, pace: this.took }); save('share', +(this.took.files.secs / t).toFixed(3)); } this.show(1, 0);      // (a page nobody looked at is slowed down by the browser: that says nothing)
+    if (keep && !this.hidden) { save('pace' + this.kind, this.took); save('paceAny' + this.kind, { of: NAME, pace: this.took }); if (this.kind !== 'Behind') save('share', +(this.took.files.secs / t).toFixed(3)); } this.show(1, 0);      // (a page nobody looked at is slowed down by the browser: that says nothing)
   }
 }

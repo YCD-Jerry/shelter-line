@@ -9,7 +9,7 @@
 // it into programs.json), and the player's device lays out only those; and one at every whole beat besides, if anything at all in the part has been
 // changed since (files.json, code). A phone needs the new kinds alone: its shapes are on the card already, or, where there is no room for all of them, which ones will be drawn is written down as well (stream.js, tell).
 import * as THREE from 'three';
-import { rest } from './steps.js';
+import { breath } from './steps.js';
 
 // what a shape's numbers look like to the card
 const SIGN = new WeakMap(), ids = new Map(), sign = (g) => { let s = SIGN.get(g); if (s === undefined) {
@@ -45,5 +45,5 @@ export class Rehearsal {
 // until the card has done all it was asked to, without holding up the page
 export async function caughtUp(gl) {
   const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return;
-  for (let i = 0; i < 4000; i++) { await (i < 4 ? rest() : new Promise(r => setTimeout(r, 4))); if (gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s);
+  for (let i = 0; i < 4000; i++) { await (i < 4 ? breath() : new Promise(r => setTimeout(r, 4))); if (gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s);
 }
