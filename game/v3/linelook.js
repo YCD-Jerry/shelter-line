@@ -7,6 +7,7 @@
 // Later that day Jerry asked for the first line back (square edges, one clean colour) and for this one to stay as a skin
 // to be earned ('flow', main.js): uLnS says which of the two is drawn. The first line keeps the one repair: its head is
 // the same size and colour as its body, so it is one piece. Nothing on it ever changes (Jerry 02:47: the plainest line).
+// With uLnG the first line's head shines, steadily: the skin 'shine' (Jerry 2026-12-26: it looked no different from the plain one).
 import * as THREE from 'three';
 
 const R = 0.13, N = 2;                    // the rounding of the edges in metres, and its steps
@@ -47,7 +48,8 @@ export function lineLook(m, key = 'a', turns = false) {        // turns: it take
       vec3 lnE = emissive;
       ${turns ? 'float lnK = smoothstep(0.0, 1.0, (vLnW.x + vLnW.z - uLnA.x) / uLnA.z) * (1.0 - smoothstep(0.0, 1.0, (vLnW.x + vLnW.z - uLnA.y) / uLnA.z)); diffuseColor.rgb = mix(diffuseColor.rgb, uLnAC, lnK); lnE = mix(lnE, uLnAE, lnK); totalEmissiveRadiance = lnE;' : ''}
       if (uLnS < 0.5) { float tl = smoothstep(0.3, 0.8, normalize(vLnN).y);
-        totalEmissiveRadiance *= mix(0.32, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }
+        totalEmissiveRadiance *= mix(0.32, 1.0, tl); diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl);
+        totalEmissiveRadiance += uLnG * exp(-min(length(vLnW - uLnH), length(vLnW - uLnH2)) * 0.7) * (lnE * 4.0 + 1.0); }
       else { float tl = smoothstep(-0.1, 0.85, normalize(vLnN).y);
         float dh = min(length(vLnW - uLnH), length(vLnW - uLnH2));
         float gl = exp(-dh * 0.42), pw = (dh - uLnP.x * 26.0) / (1.0 + uLnP.x * 4.0), pu = exp(-pw * pw) * exp(-uLnP.x * 3.2) * uLnP.y;
@@ -57,5 +59,5 @@ export function lineLook(m, key = 'a', turns = false) {        // turns: it take
         diffuseColor.rgb *= mix(vec3(0.84, 0.7, 0.8), vec3(1.0), tl); }`)
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = -4.0;');      // the picture's own effects leave it alone (models_phones.js, marked)
   };
-  m.customProgramCacheKey = () => 'lineLook6' + key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => 'lineLook7' + key; m.needsUpdate = true; return m;
 }
