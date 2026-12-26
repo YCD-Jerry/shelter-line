@@ -27,7 +27,8 @@ export function midline(b0, b1, { w = 4, more = 14 } = {}) {
   const bank = (b, r) => { const m = mid(b); return { x: m.x - m.dz * r, z: m.z + m.dx * r, ry: Math.atan2(m.dx, m.dz) }; };
   // (asked a million times: from a point far off no nearer one can come for as many steps as it is farther than the nearest so far)
   const LX = Float64Array.from(L, p => p[0]), LZ = Float64Array.from(L, p => p[1]); let gap = 1e-6; for (let i = 1; i < L.length; i++) gap = Math.max(gap, Math.hypot(LX[i] - LX[i - 1], LZ[i] - LZ[i - 1])); gap = 1 / (gap * 1.0001);
-  const loc = (x, z) => { let d = 1e9, r = 31622.8, k = 0; for (let i = 0; i < LX.length;) { const a = LX[i] - x, b = LZ[i] - z, q = a * a + b * b; if (q < d) { d = q; r = Math.sqrt(q); k = i++; } else i += Math.max(1, (Math.sqrt(q) - r) * gap | 0); } const m = mid(A + k * H), s = -(x - m.x) * m.dz + (z - m.z) * m.dx; return { b: A + k * H, r: Math.sign(s) * Math.sqrt(d), d: Math.sqrt(d) }; };
+  // (and one asks for places side by side: the nearest point of the last one is a good first guess, and sets the bound. A hair more than its distance, so that the same point is found as without)
+  let near = 0; const loc = (x, z) => { const u = LX[near] - x, v = LZ[near] - z; let d = Math.min(1e9, (u * u + v * v) * 1.000001 + 1e-9), r = Math.sqrt(d), k = 0; for (let i = 0; i < LX.length;) { const a = LX[i] - x, b = LZ[i] - z, q = a * a + b * b; if (q < d) { d = q; r = Math.sqrt(q); k = i++; } else i += Math.max(1, (Math.sqrt(q) - r) * gap | 0); } near = k; const m = mid(A + k * H), s = -(x - m.x) * m.dz + (z - m.z) * m.dx; return { b: A + k * H, r: Math.sign(s) * Math.sqrt(d), d: Math.sqrt(d) }; };
   return { mid, bank, loc, off: (x, z) => loc(x, z).d, L, A, B };
 }
 // the corners between two beats: { beat, x, z, dir: where the line was going, ahead(f, s): f metres straight on, s to the side it turns to }

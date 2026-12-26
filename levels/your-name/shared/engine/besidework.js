@@ -6,8 +6,8 @@ import { blades } from '../places/swardmath.js';
 const bytes = (L) => L.map(q => q.data.buffer);
 const WORK = {
   twins: (g) => { const F = family(g); return [F, F.flatMap(t => [t.P.buffer, t.I.buffer, ...Object.values(t.at).map(a => a.buffer)])]; },
-  copies: ({ bitmap, ...how }) => { const L = copies(dotsOf(bitmap), bitmap.width, bitmap.height, how); return [L, bytes(L)]; },
-  upright: ({ bitmap }) => { const D = upright(dotsOf(bitmap), bitmap.width, bitmap.height); return [D, [D.buffer]]; },
+  copies: async ({ blob, ...how }) => { const bitmap = await createImageBitmap(blob), L = copies(dotsOf(bitmap), bitmap.width, bitmap.height, how); return [L, bytes(L)]; },
+  upright: async ({ blob }) => { const bitmap = await createImageBitmap(blob), D = upright(dotsOf(bitmap), bitmap.width, bitmap.height); return [D, [D.buffer]]; },
   file: async ({ blob, kind, how }) => { const L = await fromFile(blob, kind, how); return [L, bytes(L)]; },
   blades: ({ n }) => { const c = new OffscreenCanvas(n, n); blades(c.getContext('2d'), n); const b = c.transferToImageBitmap(); return [b, [b]]; },
 };

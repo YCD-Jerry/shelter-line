@@ -14,19 +14,23 @@ import { copies, fromFile, sizes, upright } from './picturemath.js';
 
 // (what is kept is the file as it came: the plain numbers, some four megabytes a sheet, are made each time somebody asks for `data` and are nobody's afterwards)
 class Dots {
-  constructor(i) { this.i = i; this.width = i.naturalWidth; this.height = i.naturalHeight; }
+  constructor(i, blob = null) { this.i = i; this.blob = blob; this.width = i.naturalWidth; this.height = i.naturalHeight; }
   get data() { const c = document.createElement('canvas'); c.width = this.width; c.height = this.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(this.i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }
 }
-export const dots = (n) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(new Dots(i)); i.onerror = () => no(new Error(n)); i.src = new URL(`./tex/${n}.webp`, import.meta.url).href; });
+// (the file itself is kept beside the picture: whoever works it out beside the page unpacks it there too. Handing over the picture would unpack it here first)
+export async function dots(n) { const u = new URL(`./tex/${n}.webp`, import.meta.url).href;
+  const blob = await fetch(u).then(r => r.ok ? r.blob() : null).catch(() => null), show = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error(n)); i.src = src; });
+  if (blob) { const a = URL.createObjectURL(blob); try { return new Dots(await show(a), blob); } catch { /* a page that may not show it so: from its own address */ } finally { URL.revokeObjectURL(a); } } return new Dots(await show(u));
+}
 // several at once; a plain grey dot instead of what does not come
 export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => dots(n).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
 
 // (the page goes on at once: somebody beside it makes the copies meanwhile, and they are laid in when they are there, long before the first picture is drawn)
-const bitmapOf = (im) => { if (!im.i || typeof OffscreenCanvas === 'undefined') throw new Error('not here'); return createImageBitmap(im.i); };
+const fileOf = (im) => { if (!im.blob || typeof OffscreenCanvas === 'undefined') throw new Error('not here'); return im.blob; };
 export function cutout(im, { xs = [0, im.width], ys = [0, im.height], solid = false, least = 4 } = {}) {
   const { width: W, height: H } = im, how = { xs, ys, solid, least }, out = sizes(W, H, how).map(([width, height]) => ({ data: null, width, height }));
   const t = new THREE.DataTexture(null, W, H); if (out.length > 1) t.mipmaps = out; t.generateMipmaps = false; t.magFilter = THREE.LinearFilter; t.minFilter = out.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 4;
-  beside('copies', async () => { const bitmap = await bitmapOf(im); return { data: { bitmap, ...how }, give: [bitmap] }; }, () => copies(im.data, W, H, how)).then(L => { L.forEach((q, i) => { out[i].data = q.data; }); t.image.data = L[0].data; t.needsUpdate = true; }); return t;
+  beside('copies', () => ({ data: { blob: fileOf(im), ...how } }), () => copies(im.data, W, H, how)).then(L => { L.forEach((q, i) => { out[i].data = q.data; }); t.image.data = L[0].data; t.needsUpdate = true; }); return t;
 }
 // How much of a cell is filled: filled(im, across, up) looks at the sheet once and gives (x, y, w, h) => [left, right, bottom, top], all in parts of that cell; the cell itself as
 // everywhere in parts of the sheet, from below. A tuft of needles covers a fifth of its cell, and on a phone a dot of a card where nothing is costs nearly as much as one with a
@@ -47,5 +51,5 @@ export async function sheet(n, t, kind, how = {}) { const r = await fetch(new UR
 const SKINS = new WeakMap();          // (every kind of tree asks for its bark: the same picture goes to the card once)
 export function surface(im, { colour = false } = {}) {
   let S = SKINS.get(im); if (!S) SKINS.set(im, S = {}); if (S[colour]) return S[colour];
-  const { width: W, height: H } = im, t = new THREE.DataTexture(null, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; beside('upright', async () => { const bitmap = await bitmapOf(im); return { data: { bitmap }, give: [bitmap] }; }, () => upright(im.data, W, H)).then(D => { t.image.data = D; t.needsUpdate = true; }); return S[colour] = t;
+  const { width: W, height: H } = im, t = new THREE.DataTexture(null, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; beside('upright', () => ({ data: { blob: fileOf(im) } }), () => upright(im.data, W, H)).then(D => { t.image.data = D; t.needsUpdate = true; }); return S[colour] = t;
 }
