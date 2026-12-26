@@ -138,7 +138,7 @@ const noticeGeo = (long) => once('car notices' + long.toFixed(2), () => { const 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; });
 
 // the wall across the end of a car, open in the middle: open metres to each side. With no roof there is no beam over the way either
-const portal = (open) => once(`car end ${open}`, () => { const W = HALF + T, up = 4.06, L = [], side = () => { const s = new THREE.Shape(); s.moveTo(open, -0.42); s.lineTo(W, -0.42); s.lineTo(W, TOP - 0.1); s.quadraticCurveTo(W, up, W - 0.72, up); if (open < W - 1.2) { s.lineTo(open + 0.5, up); s.quadraticCurveTo(open, up, open, up - 0.5); } else s.lineTo(open, up - 0.12); s.lineTo(open, -0.42); return s; };
+const portal = (open) => once(`car end ${open}`, () => { const W = HALF + T - 0.03, up = 4.06, L = [], side = () => { const s = new THREE.Shape(); s.moveTo(open, -0.42); s.lineTo(W, -0.42); s.lineTo(W, TOP - 0.1); s.quadraticCurveTo(W, up, W - 0.72, up); if (open < W - 1.2) { s.lineTo(open + 0.5, up); s.quadraticCurveTo(open, up, open, up - 0.5); } else s.lineTo(open, up - 0.12); s.lineTo(open, -0.42); return s; };
   if (open < 1) { const s = new THREE.Shape(); s.moveTo(-W, -0.42); s.lineTo(W, -0.42); s.lineTo(W, TOP - 0.1); s.quadraticCurveTo(W, up, W - 0.72, up); s.lineTo(-W + 0.72, up); s.quadraticCurveTo(-W, up, -W, TOP - 0.1); s.lineTo(-W, -0.42); for (const [a, b, y] of [[-6.9, -2.6, 1.3], [-1.7, 1.7, 0.9], [2.6, 6.9, 1.3]]) s.holes.push(rect(THREE.Path, a, y, b, 3.1, 0.25)); L.push(new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -0.08)); }
   else { const g = new THREE.ExtrudeGeometry(side(), { depth: 0.16, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -0.08); L.push(g, g.clone().rotateY(PI)); }
   const P = [], N = []; for (const g of L) { const q = g.index ? g.toNonIndexed() : g; P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; });
@@ -148,7 +148,7 @@ const edgeGeo = (long) => once('car edge' + long.toFixed(2), () => { const k = n
 // everything that stands still in a car and is not wall or bench: ends, racks and what lies on them, pipes
 function fittings(long, ends) {
   return once(`car fittings ${long.toFixed(2)} ${ends}`, () => { const k = new Kit(3), Z = long / 2, { bay, benches } = panes(long), CREAM = 0xe6e4dd, STEEL = 0xc4cfdc, r = rng(41);
-    ends.forEach((open, i) => { if (open !== null) k.add(portal(open), CREAM, PAINT, 0, 0, (i ? -1 : 1) * (Z - 0.08)); });
+    ends.forEach((open, i) => { if (open !== null) k.add(portal(open), CREAM, PAINT, 0, 0, (i ? -1 : 1) * (Z - 0.11)); });
     for (const s of [1, -1]) { k.add(box(0.11, 0.11, long - 0.4, 0.04), STEEL, PAINT, s * (HALF - 1.78), PIPE, 0);
       for (const [z, w] of benches) { for (let i = 0; i < 4; i++) k.add(new THREE.BoxGeometry(0.05, 0.05, w + 0.3), STEEL, PAINT, s * (HALF - 0.2 - i * 0.24), 3.32, z); for (const e of [-1, 1]) k.add(new THREE.BoxGeometry(1.0, 0.09, 0.05), STEEL, PAINT, s * (HALF - 0.5), 3.28, z + e * (w / 2 + 0.05));
         // bags on the rack: a satchel, a rucksack, a box in brown paper, a paper bag with handles

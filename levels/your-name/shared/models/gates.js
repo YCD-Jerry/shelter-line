@@ -10,7 +10,7 @@
 //   machines(b, n), clock(b), hang(b, i, w, h), departures(b), poster(b, i, x, y, z, w, ry), fascia(b, w)
 // A Board is a Kit (b.k) with a second list for what is printed (b.ad, b.sg): b.mesh(L, name) makes the meshes, lit by the hall (places/indoor.js)
 import * as THREE from 'three';
-import { Kit, craft, box, rboxLite, lathe, once, canvasTex, GLAZE, CLOTH, PAINT as FLAT } from './core.js';
+import { Kit, craft, box, rboxLite, lathe, once, canvasTex, GLAZE, CLOTH, PAINT as FLAT, stuckOn } from './core.js';
 import { Pics } from './study.js';
 import { LOOKCFG } from 'engine/look.js';
 
@@ -21,7 +21,7 @@ const [ads, signs, spring] = await Promise.all([load('hall_ads'), load('hall_sig
 const LESS = { hall_signs: 0.75, hall_spring: 0.5 }, fit = (n, im) => { if (!im || !LESS[n] || !(LOOKCFG.phone || LOOKCFG.low)) return im; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(im.width * LESS[n]); c.height = Math.round(im.height * LESS[n]); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c; };
 const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(fit(n, im)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; t.userData.whole = n === 'hall_signs'; return t; });
 // printed things that are lit from behind: glow is how much light they have of their own
-export const lamp = (n, im, glow) => once(`lit ${n} ${glow}`, () => { const t = tex(n, im), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.42 }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall print'; return m; });
+export const lamp = (n, im, glow) => once(`lit ${n} ${glow}`, () => { const t = tex(n, im), m = stuckOn(new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.42 })); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall print'; return m; });
 export const adSheet = () => tex('hall_ads', ads);
 export const AD = (i) => [i % 6 * 170, Math.floor(i / 6) * 240, 170, 240];
 export const SIGN = { exit: [0, 0, 512, 96], chuo: [512, 0, 512, 96], sobu: [0, 96, 512, 96], gates: [512, 96, 512, 96], map: [0, 192, 512, 160], led: [512, 192, 512, 160], machine: (i) => [i % 2 * 128, 352, 128, 160], clock: [256, 352, 160, 160], desk: [416, 352, 256, 160], no: [672, 352, 64, 64], go: [736, 352, 64, 64], ic: [800, 352, 64, 64], flowers: [864, 352, 160, 64], central: [672, 416, 352, 48], tracks: [672, 464, 352, 48] };

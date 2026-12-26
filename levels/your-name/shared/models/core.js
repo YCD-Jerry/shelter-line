@@ -165,6 +165,9 @@ export const kitBook = (k, w, h, d, col, x, y, z, o = {}) => k.at(x, y, z, o, ()
 
 
 // ---------------------------------------------------------------- things made of several materials
+// what is printed or stuck on something lies a hair in front of it: said to the card, or far off the two would be on top by turns and shimmer (tools/fight.cjs).
+// Less than the way is lifted (places/way.js), so it never comes through that
+export const stuckOn = (m, k = 1) => { m.polygonOffset = true; m.polygonOffsetFactor = -k; m.polygonOffsetUnits = -2 * k; return m; };      // (k 1.5: on something that is stuck on itself)
 export const mesh = (g, m, x = 0, y = 0, z = 0, shadow = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; return o; };
 // o: r roughness, m metalness, e emissive, ei its strength, op opacity, side, map, vc vertex colours, unique a material of its own (whatever a tap lights up needs one)
 export function mat(color, o = {}) {

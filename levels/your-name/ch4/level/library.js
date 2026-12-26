@@ -6,7 +6,7 @@
 // The models are made in decimetres, as in life (models/study.js). The room is set up 75 times as big as that of a person who
 // is one metre to a metre: the line runs over the table as small as a fly (level/album.js).
 import * as THREE from 'three';
-import { Kit, box, rbox, rboxLite, lathe, tube, held, once, rng, canvasTex, soften, METAL, GLAZE, WOOD, CLOTH, PAPER, PAINT as FLAT } from 'models/core.js';
+import { Kit, box, rbox, rboxLite, lathe, tube, held, once, rng, canvasTex, soften, METAL, GLAZE, WOOD, CLOTH, PAPER, PAINT as FLAT, stuckOn } from 'models/core.js';
 import { Desk, Pics, SPINE, spineColour, print, printMat, potPlant, bookUp } from 'models/study.js';
 import { groundMat } from 'engine/ground.js';
 import { PI, TAU } from 'places/land.js';
@@ -27,7 +27,7 @@ const load = (n) => new Promise((ok) => { const im = new Image(); im.onload = ()
 const sheet = await load('things');
 export const THINGS = { news: [0, 0, 512, 384], map: [512, 0, 512, 384], cutting: [0, 384, 256, 320], notes: [256, 384, 256, 320], sign: (i) => [512, 384 + i * 64, 256, 64], slip: [768, 384, 256, 128], call: (i) => [768 + i % 8 * 32, 512, 32, 48], bars: (i) => [768 + i % 2 * 128, 560, 128, 80], novel: [0, 704, 512, 320], sky: [512, 704, 256, 320] };
 export const thingsTex = () => once('library things', () => { const t = new THREE.Texture(sheet); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!sheet; return t; });
-export const thingsMat = () => once('library things mat', () => { const m = new THREE.MeshStandardMaterial({ map: thingsTex(), roughness: 0.78, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'library things'; return m; });
+export const thingsMat = () => once('library things mat', () => { const m = stuckOn(new THREE.MeshStandardMaterial({ map: thingsTex(), roughness: 0.78, side: THREE.DoubleSide }), 1.5); m.customProgramCacheKey = () => 'library things'; return m; });
 // a desk that knows these too: d.label(x, y, z, w, h, rect, o), the same as d.pic
 const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1);
 export class Shelfmark extends Desk {
@@ -65,7 +65,7 @@ const glows = (m, L, key, body) => { mirrors(m, L, key, body); const was = m.onB
 const GLASS = (L) => L.green ??= L.lit(glows(new THREE.MeshStandardMaterial({ color: 0x06442c, vertexColors: true, roughness: 0.12, emissive: 0x2fd488 }), L, 'library glass', 'totalEmissiveRadiance *= 0.030 + 0.40 * vColor.r * vColor.r; totalEmissiveRadiance += vec3(0.62, 1.0, 0.34) * 0.20 * pow(vColor.r, 6.0) + hallSeen(w) * (0.17 + 0.80 * fr);'), { gloss: 0.15 });
 const MILK = (L) => L.milk ??= L.lit(glows(new THREE.MeshStandardMaterial({ color: 0xfff4de, vertexColors: true, roughness: 0.5, emissive: 0xffd59a }), L, 'library milk', 'totalEmissiveRadiance *= vColor.r * 1.55;')), WIRE = () => once('the light in it', () => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe6bc, emissiveIntensity: 3.4 }));
 export function banker(d, L) {
-  d.brass(lathe([[0, 0.34], [0.12, 0.34], [0.17, 0.29], [0.40, 0.245], [0.58, 0.18], [0.63, 0.115], [0.72, 0.10], [0.76, 0.06], [0.76, 0.02], [0.72, 0], [0, 0]], 44).clone().scale(1.24, 1, 0.94));
+  d.brass(lathe([[0, 0.34], [0.12, 0.34], [0.17, 0.29], [0.40, 0.245], [0.58, 0.18], [0.63, 0.115], [0.72, 0.10], [0.76, 0.06], [0.76, 0.02], [0.74, -0.02], [0, -0.02]], 44).clone().scale(1.24, 1, 0.94));
   d.brass(lathe([[0.048, 2.50], [0.050, 2.18], [0.10, 2.12], [0.115, 2.05], [0.075, 1.98], [0.050, 1.92], [0.050, 0.72], [0.085, 0.64], [0.125, 0.55], [0.085, 0.45], [0.10, 0.38], [0.15, 0.32]], 22));
   for (const e of [-1, 1]) { d.brass(tube([[0, 2.30, 0], [e * 0.30, 2.36, 0], [e * 0.95, 2.37, 0.02], [e * 1.38, 2.42, 0.05], [e * 1.50, 2.56, 0.08], [e * 1.50, 2.78, 0.10]], 0.036, 26, 8)); d.brass(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 16).rotateZ(PI / 2), e * 1.525, 2.78, 0.10); d.brass(new THREE.SphereGeometry(0.062, 14, 10), e * 1.585, 2.78, 0.10); }
   for (let i = 0; i < 17; i++) d.brass(new THREE.SphereGeometry(0.018, 6, 5), 0.62, 2.58 - i * 0.042, 0.42); d.brass(lathe([[0, 0.16], [0.018, 0.15], [0.026, 0.09], [0.040, 0.03], [0.036, 0], [0, 0]], 12), 0.62, 1.73, 0.42);
@@ -88,7 +88,7 @@ const OAK = 0x96704e, OAK2 = 0x835f42, DEEP = 0x4e3628;
 export function stack(d, bays, { sign = [0, 2], from = 0 } = {}) {
   const H = 21.4, D0 = 2.7, W0 = 9, r = d.r, w = bays * W0, rows = 7, y0 = 1.0, step = 2.86;
   // the end: a frame round a panel, the sign on it, a list of what stands here in a small holder
-  d.add(rbox(0.36, H, D0 * 2 + 0.5, 0.05), OAK, WOOD, -0.18, H / 2, -D0, { g: 1 }); for (const [y, h] of [[H * 0.33, H * 0.50], [H * 0.80, H * 0.30]]) { d.add(box(0.05, h, D0 * 2 - 0.5, 0.012), OAK2, WOOD, -0.372, y, -D0, { g: 1 }); for (const e of [-1, 1]) { d.add(box(0.07, h, 0.05, 0.01), DEEP, WOOD, -0.375, y, -D0 + e * (D0 - 0.25), { g: 1 }); d.add(box(0.07, 0.05, D0 * 2 - 0.5, 0.01), DEEP, WOOD, -0.375, y + e * h / 2, -D0, { g: 2 }); } }
+  d.add(rbox(0.36, H, D0 * 2 + 0.5, 0.05), OAK, WOOD, -0.18, H / 2, -D0, { g: 1 }); for (const [y, h] of [[H * 0.33, H * 0.50], [H * 0.80, H * 0.30]]) { d.add(box(0.05, h, D0 * 2 - 0.5, 0.012), OAK2, WOOD, -0.372, y, -D0, { g: 1 }); for (const e of [-1, 1]) { d.add(box(0.07, h, 0.1, 0.01), DEEP, WOOD, -0.375, y, -D0 + e * (D0 - 0.25), { g: 1 }); d.add(box(0.07, 0.1, D0 * 2 - 0.5, 0.01), DEEP, WOOD, -0.375, y + e * h / 2, -D0, { g: 2 }); } }
   d.add(box(0.06, 1.16, 4.3, 0.02), 0xe9e3d4, FLAT, -0.42, H * 0.80, -D0); d.label(-0.452, H * 0.80 + 0.0, -D0, 4.16, 1.04, THINGS.sign(sign[0]), { ry: -PI / 2 }); d.add(box(0.05, 1.7, 1.3, 0.02), 0xf0ece0, PAPER, -0.41, H * 0.60 + 0.3, -D0 + 1.1); d.label(-0.437, H * 0.60 + 0.72, -D0 + 1.1, 1.1, 0.275, THINGS.sign(sign[1]), { ry: -PI / 2 });
   d.add(rbox(w + 0.9, 0.42, D0 * 2 + 0.8, 0.06), OAK, WOOD, w / 2 - 0.05, H + 0.1, -D0); d.add(box(w, y0 - 0.1, D0 * 2 - 0.1, 0.02), DEEP, WOOD, w / 2, (y0 - 0.1) / 2, -D0); d.add(box(w, H, 0.1, 0.01), 0x6e4a32, WOOD, w / 2, H / 2, -D0);
   for (let i = 0; i <= bays; i++) d.add(box(0.26, H, D0, 0.03), OAK, WOOD, Math.min(w - 0.13, Math.max(0.13, i * W0)), H / 2, -D0 / 2, { g: 1 }); for (let j = 0; j < rows; j++) for (let i = 0; i < bays; i++) { d.add(box(W0 - 0.26, 0.22, D0 - 0.05, 0.02), OAK2, WOOD, (i + 0.5) * W0, y0 + j * step - 0.11, -D0 / 2, { g: 0 }); d.add(box(1.3, 0.15, 0.02, 0.004), 0xf1ede1, PAPER, i * W0 + 1.4, y0 + j * step - 0.11, 0.0); }

@@ -7,7 +7,7 @@
 //
 // Whatever is printed is drawn here: made-up titles, no real book, no real brand.
 import * as THREE from 'three';
-import { Kit, craft, box, rbox, rboxLite, lathe, tube, rod, once, canvasTex, rng, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT, TAU } from './core.js';
+import { Kit, craft, box, rbox, rboxLite, lathe, tube, rod, once, canvasTex, rng, METAL, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT, TAU, stuckOn } from './core.js';
 
 const PI = Math.PI, SANS = '"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","Yu Gothic","Microsoft YaHei",sans-serif', MIN = '"Noto Serif JP","Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho","Songti SC",serif';
 // ---------------------------------------------------------------- the print: one sheet of 1024 by 1024 for every desk
@@ -30,7 +30,7 @@ export const print = () => once('the print of a desk', () => { const t = canvasT
   { const [x, y, w, h] = LABEL; g.fillStyle = '#efe9da'; g.fillRect(x, y, w, h); g.fillStyle = '#33415a'; g.font = `600 20px ${SANS}`; g.fillText('課題　図面', x + w / 2, y + h / 2); g.strokeStyle = '#33415a'; g.lineWidth = 2; g.strokeRect(x + 6, y + 6, w - 12, h - 12); }
   { const [x, y, w, h] = PLAN; g.fillStyle = '#f3f0e7'; g.fillRect(x, y, w, h); g.strokeStyle = '#59657a'; g.lineWidth = 3; g.strokeRect(x + 60, y + 50, 390, 214); g.beginPath(); g.moveTo(x + 200, y + 50); g.lineTo(x + 200, y + 180); g.moveTo(x + 60, y + 180); g.lineTo(x + 300, y + 180); g.moveTo(x + 300, y + 120); g.lineTo(x + 300, y + 264); g.stroke(); g.lineWidth = 1; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(x + 320 + i * 10, y + 200); g.lineTo(x + 320 + i * 10, y + 264); g.stroke(); } g.beginPath(); g.arc(x + 200, y + 180, 34, -PI / 2, 0); g.stroke(); g.beginPath(); g.moveTo(x + 60, y + 284); g.lineTo(x + 450, y + 284); g.stroke(); g.font = `500 12px ${SANS}`; g.fillStyle = '#59657a'; g.fillText('7,280', x + 255, y + 296); }
 }); t.anisotropy = 8; return t; });
-export const printMat = () => once('printed', () => { const m = new THREE.MeshStandardMaterial({ map: print(), roughness: 0.72 }); m.customProgramCacheKey = () => 'printed'; return m; });
+export const printMat = () => once('printed', () => { const m = stuckOn(new THREE.MeshStandardMaterial({ map: print(), roughness: 0.72 })); m.customProgramCacheKey = () => 'printed'; return m; });
 
 // ---------------------------------------------------------------- pictures stuck onto things, all cut out of one texture
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Matrix3(), _m = new THREE.Matrix4(), _o = new THREE.Matrix4();
