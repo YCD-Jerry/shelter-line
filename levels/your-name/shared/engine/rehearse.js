@@ -5,8 +5,9 @@
 // long ago they were handed over. So the line runs through the level in long strides (main.js through()), everything
 // happens as in play, and each draw that is the first of its kind, or of its shape, is made, with one triangle of it and into a tiny
 // target like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
-// Few strides bring anything new. Which ones do is written down once (news; tools/programs.cjs puts it into programs.json), and the player's
-// device lays out only those, and one at every whole beat besides, in case something has been changed since.
+// Few strides bring anything new. Which ones do is written down once (news: a new kind of draw, or only another shape; tools/programs.cjs puts
+// it into programs.json), and the player's device lays out only those, and one at every whole beat besides, in case something has been changed
+// since. A phone with room for the whole part needs the new kinds alone: its shapes are on the card already.
 import * as THREE from 'three';
 import { rest } from './steps.js';
 
@@ -20,17 +21,19 @@ export const CURTAIN = { down: false };
 
 export class Rehearsal {
   constructor(renderer, post) {
-    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0; this.news = [];
+    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0; this.kinds = 0; this.news = { kinds: [], shapes: [] };
     const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
     const direct = this.direct = renderer.renderBufferDirect, me = this;
     this.draw = function (cam, scene, g, m, o, group) {
       if (me.on) { me.used.add(g); me.worn.add(m); }
       const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; me.calls++; me.tris += n / 3 * (o.isInstancedMesh ? o.count : 1);
       const k = ((((sign(g) * 4 + (scene === null ? 1 : this.getRenderTarget() === me.rt ? 0 : 2)) * 8 + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0) + (o.isSkinnedMesh ? 4 : 0)) * 4 + (m.clippingPlanes ? m.clippingPlanes.length : 0)) * 8 + (m.transparent ? 1 : 0) + (m.depthWrite ? 2 : 0) + (m.depthTest ? 4 : 0)) * 32 + m.side * 8 + m.blending;
-      let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); const own = scene === null ? false : o.isInstancedMesh && !me.shapes.has(o) || !me.shapes.has(g); if (S.has(k) && !own) return; S.add(k); if (own) { me.shapes.add(g); if (o.isInstancedMesh) me.shapes.add(o); } me.made++;
+      let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); const own = scene === null ? false : o.isInstancedMesh && !me.shapes.has(o) || !me.shapes.has(g); if (S.has(k)) { if (!own) return; } else { S.add(k); me.kinds++; } if (own) { me.shapes.add(g); if (o.isInstancedMesh) me.shapes.add(o); } me.made++;
       const was = g.drawRange; ONE.start = group ? group.start : 0; g.drawRange = ONE; try { direct.call(this, cam, scene, g, m, o, group); } finally { g.drawRange = was; }
     };
   }
+  // stride i has been laid out; made, kinds: what there was before it
+  note(i, made, kinds) { if (this.kinds > kinds) this.news.kinds.push(i); else if (this.made > made) this.news.shapes.push(i); }
   // one stride's picture: before: what is drawn ahead of it (mirrors, lamps)
   picture(scene, cam, culler, before) {
     const r = this.r; this.calls = this.tris = 0; this.on = true; r.renderBufferDirect = this.draw; r.shadowMap.needsUpdate = culler.shadowNow = true;
