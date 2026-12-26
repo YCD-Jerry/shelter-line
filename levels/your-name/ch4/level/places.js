@@ -4,6 +4,7 @@ import { templeLane } from 'places/templelane.js';
 import { shintoshin, SNOWNIGHT } from 'places/shintoshin.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
+import { STATIONSPRING } from 'places/sendagaya.js';
 import { town } from 'places/town.js';
 import { flat } from './flat.js';
 import { packed, ENTRY } from './packed.js';
@@ -59,7 +60,7 @@ export const PLACES = [
     const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, come: 157.5, part: 166.2, aside: 167.5, swap: 164, next: 0, next2: 1, stop: '千駄ヶ谷', dazzle: 0.02, bright: 0.4, outside: { place: cutting } }), { look: [159.5, 167.5], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
   // she out of her station, he out of his, in the same minute
-  { id: 'hers', from: 176, early: true, keys: [[176, ...light.exit]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
+  { id: 'hers', from: 176, early: true, keys: [[176, ...STATIONSPRING]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
     let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP);
