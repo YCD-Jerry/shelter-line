@@ -12,6 +12,7 @@
 //    faces: rather it stays as it is;
 //  - a crown of leaves (plants.js) keeps its heaps, drawn together, and one flower or sprig in two, four or eight, larger.
 // A twin that does not save much is not kept. userData.whole = true on a thing: it is always drawn in full.
+// A shape may bring its own, lighter and lighter: geometry.userData.twins = [{ g, e: metres of what it leaves out }, ...].
 // To see the level without twins: window.__twinsOff = true.
 import * as THREE from 'three';
 import { LOOKCFG } from './look.js';
@@ -170,7 +171,7 @@ export function* makeTwins(root) {
   const use = new Map(), kept = new Map(), t0 = performance.now(); let done = 0, made = 0;
   root.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || !g || !g.attributes.position || g.isInstancedBufferGeometry || Object.keys(g.morphAttributes).length || Array.isArray(o.material) || !o.material.isMeshStandardMaterial && !o.material.isMeshBasicMaterial) return; if (g.attributes.position.isInterleavedBufferAttribute || !(g.attributes.position.array instanceof Float32Array)) return; if (o.material.transparent || o.material.alphaTest > 0 && !g.userData.crown || o.userData.whole || !o.onBeforeRender.crown && o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
     const T = (g.index ? g.index.count : g.attributes.position.count) / 3; if (T < LEAST || g.drawRange.count !== Infinity) return; let u = use.get(g); if (!u) use.set(g, u = { T, n: 0 }); u.n += o.isInstancedMesh ? o.instanceMatrix.count : 1; });
-  for (const [g, u] of use) { if (u.n * u.T < MUCH || FAMILY.has(g)) continue; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) continue; const P = g.attributes.position, L = kept.get(P) || [], like = g.userData.crown ? null : L.find(h => alike(g, h)); if (like) { if (FAMILY.has(like)) FAMILY.set(g, FAMILY.get(like)); continue; }      // (the same numbers as another shape's, pack.js: the same twins)
+  for (const [g, u] of use) { if (g.userData.twins) FAMILY.set(g, g.userData.twins); if (u.n * u.T < MUCH || FAMILY.has(g)) continue; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) continue; const P = g.attributes.position, L = kept.get(P) || [], like = g.userData.crown ? null : L.find(h => alike(g, h)); if (like) { if (FAMILY.has(like)) FAMILY.set(g, FAMILY.get(like)); continue; }      // (the same numbers as another shape's, pack.js: the same twins)
     const F = family(g); if (F.length) FAMILY.set(g, F); if (!g.userData.crown) kept.set(P, [...L, g]); made += F.length; done += u.T; if (done > 9000) { done = 0; yield; } }
   if (window.__twinLog) console.log(`twins: ${made} of ${use.size} shapes in ${Math.round(performance.now() - t0)} ms`);
 }
