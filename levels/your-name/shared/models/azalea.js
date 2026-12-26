@@ -7,13 +7,13 @@
 //     hue      of the petals: 0 white .. 0.2 a breath of pink .. 0.4 pink .. 0.6 rose .. 0.8 magenta .. 1 crimson
 //   the rest as with broad(): rich, near, own, shade
 import { once } from './core.js';
-import { pictures, cutout } from '../places/pictures.js';
+import { pictures, cutout, filled } from '../places/pictures.js';
 import { broad } from './broad.js';
 import { CROWNS, clamp } from './leaves.js';
 
 const [SHEET, SHEET_N] = await pictures(['azalea', 'azalea_n']);
 // cells of the sheet: [left, bottom, wide, high] in parts of it, metres shown: a tuft in full flower, one with few; a whole clump of each
-const FULL = [0, 0.5, 0.5, 0.5, 0.29], FEW = [0.5, 0.5, 0.5, 0.5, 0.29], CLUMPS = [[0, 0, 0.5, 0.5, 0.58], [0.5, 0, 0.5, 0.5, 0.58]];
+const FULL = [0, 0.5, 0.5, 0.5, 0.29], FEW = [0.5, 0.5, 0.5, 0.5, 0.29], CLUMPS = [[0, 0, 0.5, 0.5, 0.58], [0.5, 0, 0.5, 0.5, 0.58]], FILLED = filled(SHEET, 2, 2);
 // the third number of a dot says petal or leaf, so each keeps its own scale however small the picture gets
 const AZALEA = {
   ...CROWNS, name: 'azalea', bulge: '0.55', grid: () => [2, 2], edge: ' if (uv.y < 0.5) { float f = smoothstep(0.10, 0.34, abs(dot(mpU, v))); mpP = mix(mpO, mpP, f); mpH *= f; }',
@@ -32,6 +32,6 @@ vec3 azDim(float h) { h = clamp(h, 0.0, 0.9999) * 5.0; int i = int(h); return mi
 };
 const KIND = (bloom) => ({
   height: 1.05, wide: 1.07, bole: 0.02, from: 0, girth: 0.024, clouds: 9, puff: 0.42, clump: 0.25, leaf: 0.56, cells: [FULL, FEW], bark: 0x8c8078, hang: 0.06, low: true, form: (v) => (1 - clamp(v) ** 2.4) ** 0.5,
-  leaves: { clumps: CLUMPS, half: 1.036, which: (c, q, L) => L[q < (c.in ? 0.2 : clamp(0.46 + 0.62 * c.n.y + 0.8 * (c.v - 0.2))) * bloom ? 0 : 1] },
+  leaves: { clumps: CLUMPS, half: 1.036, on: FILLED, which: (c, q, L) => L[q < (c.in ? 0.2 : clamp(0.46 + 0.62 * c.n.y + 0.8 * (c.v - 0.2))) * bloom ? 0 : 1] },
 });
 export function azalea({ hue = 0.44, bloom = 1, own = 0.12, ...o } = {}) { const g = broad({ ...o, hue, own, F: AZALEA, kind: `azalea ${bloom}`, like: once(`azalea kind ${bloom}`, () => KIND(bloom)) }); g.name = 'azalea'; return g; }

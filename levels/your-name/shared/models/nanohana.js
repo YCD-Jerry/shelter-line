@@ -8,11 +8,12 @@
 // Two triangles a tuft: a bed of ten metres by ten has some three hundred and fifty.
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
-import { pictures, cutout } from '../places/pictures.js';
+import { pictures, cutout, filled } from '../places/pictures.js';
 import { LIFE } from '../places/size.js';
 import { Leaves, leafMaterial, GREENS, DEPTH, rng, V3, floor, round, clamp } from './leaves.js';
 
 const [SHEET, SHEET_N] = await pictures(['nanohana', 'nanohana_n']);       // four tufts side by side, 0.6 by 1.2 m: two in full flower, one that begins, grass (tex/src/nanohana.html)
+const FILLED = filled(SHEET, 4, 1);
 
 // the picture's hue: 0 the lowest leaves .. 0.33 a stalk .. 0.5 a bud .. 0.67 a petal in the light .. 0.83 one deep in the head
 const NANOHANA = {
@@ -33,7 +34,7 @@ const VIOLET = { ...NANOHANA, name: 'shokatsusai', hues: NANOHANA.hues.replace('
   tree: () => NANOHANA.tree().replace('vec3(1.04, 1.02, 0.80)', 'vec3(1.02, 0.97, 1.05)') };
 export const shokatsu = (list, { size = LIFE * 0.62, ...o } = {}) => nanohana(list, { size, ...o, F: VIOLET });
 export function nanohana(list, { seed = 1, hue = 0, own = 0.12, size = LIFE, sway = 1, shadow = false, F = NANOHANA } = {}) {
-  const g = once(['nanohana', seed, size, list.length, list.flat().reduce((a, v, i) => (a * 31 + round(v * 1000) + i) % 1e9, 7)].join(), () => { const r = rng(seed * 41 + 3), L = new Leaves();
+  const g = once(['nanohana', seed, size, list.length, list.flat().reduce((a, v, i) => (a * 31 + round(v * 1000) + i) % 1e9, 7)].join(), () => { const r = rng(seed * 41 + 3), L = new Leaves(FILLED);
     for (const [x, y, z, much = 1] of list) { const a = r(), cell = much > 0.62 ? floor(r() * 2) : much > 0.30 ? 2 : 3, k = size * (0.70 + 0.30 * a + 0.26 * a * a * a) * (cell === 3 ? 0.86 : 1), t = r() * 6.283, l = 0.10 + 0.16 * r(), p = V3(x, y - 0.06 * k, z);
       L.add([p, p.clone().add(V3(Math.cos(t) * l, 1, Math.sin(t) * l).multiplyScalar(1.2 * k))], [cell / 4, 0, 1 / 4, 1], 0.33 * k, (r() - 0.5) * 2.4, clamp(0.5 + 0.8 * (r() - 0.5)), r() < 0.5); }
     return L.geo(0.6 * size); });

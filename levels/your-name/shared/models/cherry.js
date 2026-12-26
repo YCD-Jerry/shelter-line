@@ -15,14 +15,14 @@
 //   cherryBough({ seed, reach, droop, slope, hue })      one bough by itself, for the upper edge of a picture (it grows along +x); soft: true: out of focus, right before the lens
 import * as THREE from 'three';
 import { once, mesh } from './core.js';
-import { pictures, cutout, surface } from '../places/pictures.js';
+import { pictures, cutout, surface, filled } from '../places/pictures.js';
 import { Leaves, Wood, settle, pile, levels, plantOut, leafMaterial, outOfFocus, softSprays, DEPTH, rng, V3, TAU, PI, UP, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
 
 const [SHEET, SHEET_N, BARK, BARK_N, STAND, STAND_N] = await pictures(['cherry', 'cherry_n', 'bark_sakura', 'bark_sakura_n', 'cherrys', 'cherrys_n']);
 // whole trees seen from the side, for those far off (tex/src/stands.html): at: where they stand in the picture (dots); high: how many metres of each it shows
 export const STANDS = { w: 2016, h: 440, at: [0, 672, 1344, 2016], high: [8.6, 8.6, 8.6], of: [1, 5, 9].map(seed => ['cherry', { seed, near: 1e9 }]) };
 // a cell of the sheet: [left, bottom, wide, high] in parts of it, and how many metres it shows
-const FULL = [0, 0.5, 0.5, 0.5, 0.52], LOOSE = [0.5, 0.5, 0.5, 0.5, 0.52], CLOUD = [[0, 0, 0.5, 0.5, 1.06], [0.5, 0, 0.5, 0.5, 1.06]];
+const FULL = [0, 0.5, 0.5, 0.5, 0.52], LOOSE = [0.5, 0.5, 0.5, 0.5, 0.52], CLOUD = [[0, 0, 0.5, 0.5, 1.06], [0.5, 0, 0.5, 0.5, 1.06]], FILLED = filled(SHEET, 2, 2);
 
 // from white over a breath of pink to the pink of a bud, the red of calyx and stalk, and bark: in the light, and in the shade of other flowers
 const BLOSSOM = {
@@ -85,7 +85,7 @@ export function cherry(o = {}) {
       K.stem(Y.map(y => V3().copy(tilt).multiplyScalar(y).add(V3(0.05 * sin(y * 2.2 + n1), 0, 0.05 * sin(y * 2.6 + n2)).multiplyScalar(clamp(y / foot) * (1 - clamp(y / foot)) * 4))), Y.map(y => girth * (0.98 + 0.30 * Math.exp(-max(0, y) / 0.35) + 0.16 * smooth((y / foot - 0.55) / 0.45) + 0.05 * sin(y * 5 + n2)) * sqrt(max(0.004, 1 - (max(0, y - foot) / (1.5 * girth)) ** 2))), { sides: coarse ? 7 : 16, turns: max(1, round(TAU * girth / 0.8)), v0: n2, swell: (a, k) => { const y = max(0, Y[k]); return 1 + (coarse ? 0.28 : 0.55 * (0.5 + 0.5 * cos(a * ribs + n1 + 0.8 * sin(a + n2)))) * Math.exp(-y / 0.24) + (coarse ? 0 : 0.11 * sin(a * 2 + n2 + y * 1.4) + 0.06 * sin(a * 5 + y * 3) + 0.05 * sin(a * 3 - y * 4 + n1)); }, tint: bk() });
       for (const b of B) { if (coarse && (b.order === 2 || b.order === 1 && b.R(0) < 0.021)) continue; const t = b.P.map((_, i, l) => i / (l.length - 1)), at = t.map((_, i) => i).filter(i => !coarse || (i % (b.order ? 4 : 3) === 0 || i === t.length - 1) && (i < 4 || b.R(t[i]) > 0.030)), P = at.map(i => b.P[i]); if (P.length < 2) continue; K.stem(P, at.map(i => b.R(t[i])), { sides: coarse ? (b.order ? 3 : 4) : b.order === 0 ? 9 : b.order === 1 ? 5 : 3, turns: b.order ? 0.5 : 1, v0: b.L * 3.1, tint: bk(b.order ? 0.8 : 0.95), thin: true }); } return K; };
     // ---- the flowers: round every twig and bough sprays that point outward and on, like the hairs of a brush; from further off a cloud each
-    const S = new Leaves(), C = new Leaves(), top = max(...B.map(b => b.P[b.P.length - 1].y)) + 0.3, x = V3(), z = V3(), n = V3(), e = V3();
+    const S = new Leaves(FILLED), C = new Leaves(FILLED), top = max(...B.map(b => b.P[b.P.length - 1].y)) + 0.3, x = V3(), z = V3(), n = V3(), e = V3();
     B.forEach((b, i) => { const from = b.from, l = b.L * (1 - from), hu = flowers(S, b, rng(seed * 991 + i), rich);
       const r2 = rng(seed * 991 + i + 7e5), m = b.order === 2 && i % 3 === 0 ? 0 : max(1, round(l / 0.62 * rich)); for (let k = 0; k < m; k++) { const t = lerp(from, 1, (k + 0.3 + 0.4 * r2()) / m), p = on(b.P, t), d = dir(b.P, t); n.set(p.x, 0.6 * (p.y - H * 0.42), p.z).normalize(); if (r2() < 0.5) d.negate(); C.puff(p.add(V3((r2() - 0.5) * 0.14, (r2() - 0.4) * 0.14 + [0.24, 0.10, 0][b.order], (r2() - 0.5) * 0.14)), d, n, CLOUD[floor(r2() * 2)], b.order === 2 ? 0.34 + 0.12 * r2() + 0.16 * b.L : 0.44 + 0.14 * r2(), clamp(hu + 0.12 * (r2() - 0.5)), r2() < 0.5); } });
     settle([S], { top, foot: H * 0.3, red: -0.10, dark: 0.10 }); settle([C], { top, foot: H * 0.3, red: -0.10, dark: 0.10 }); { const N = C.mid.length; C.mark = C.i.length; const r3 = rng(seed + 5); for (let i = 0; i < N; i += 3) { const o = i * 16; C.puff(C.mid[i], V3(C.x[o], C.x[o + 1], C.x[o + 2]).normalize(), UP, CLOUD[i & 1], min(0.95, C.size[i][0] * 1.45), 0.5, r3() < 0.5); } }
@@ -98,7 +98,7 @@ export function cherry(o = {}) {
 export function cherryBough({ seed = 1, reach = 2.4, droop = 0.30, slope = 0, hue = 0.06, own = 0.04, rich = 1, soft = false, sun = 0.8, until = 9 } = {}) {
   if (soft) { const o = new THREE.Group(), m = mesh(softSprays('cherry', [FULL, LOOSE], { seed, reach, droop, rich }), leafMaterial(BLOSSOM, { kind: 'soft', hue, own: 0, tip: 1.0, sun, until }), 0, 0, 0, false); m.receiveShadow = false; m.renderOrder = 6; m.name = 'soft bough'; o.add(m); o.name = 'cherry bough'; o.userData.tip = [reach, -droop * reach, 0]; return o; }
   const G = once(['cherry bough', seed, reach, droop, slope, rich].join(), () => {
-    const r = rng(seed * 37 + 11), B = [], K = new Wood(), S = new Leaves(), P = grow(r, V3(), 0, 0.14 - slope, -0.04 - 0.6 * slope, reach, droop * 1.7, 0.26, 0.24), m = bough(B, P, 0, 0.012 + 0.012 * reach, 0.007, reach, 0.16); twigsOn(r, B, m); let side = r() < 0.5 ? 1 : -1; const n = round(reach / 0.36);
+    const r = rng(seed * 37 + 11), B = [], K = new Wood(), S = new Leaves(FILLED), P = grow(r, V3(), 0, 0.14 - slope, -0.04 - 0.6 * slope, reach, droop * 1.7, 0.26, 0.24), m = bough(B, P, 0, 0.012 + 0.012 * reach, 0.007, reach, 0.16); twigsOn(r, B, m); let side = r() < 0.5 ? 1 : -1; const n = round(reach / 0.36);
     for (let i = 0; i < n; i++) { const t = lerp(0.12, 0.93, (i + 0.6 * r()) / n), p = on(P, t), d = dir(P, t), l = (0.38 + 0.30 * reach * (1 - t) ** 0.8) * (0.7 + 0.6 * r()); side = -side; twigsOn(r, B, bough(B, grow(r, p, atan2(d.z, d.x) + side * (0.50 + 0.55 * r()), 0.34 * (r() - 0.25), -0.12, l, droop * (0.9 + r()), 0.30, 0.22), 1, thick(m, t, l), 0.006, l, 0.10)); }
     B.forEach((b, i) => { const T = b.P.map((_, i, l) => i / (l.length - 1)), c = b.order ? 0.8 : 0.95; K.stem(b.P, T.map(b.R), { sides: [9, 5, 3][b.order], turns: b.order ? 0.5 : 1, v0: b.L * 3.1, tint: () => [c, c, c], thin: true }); flowers(S, b, rng(seed * 991 + i + 3e5), rich); });
     settle([S], { top: 0.4 * reach, foot: -0.8 * reach, red: -0.10, dark: 0.10 }); return { wood: K.geo(), leaves: S.geo(0.4), tip: on(P, 1).toArray() }; });

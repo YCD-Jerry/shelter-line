@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { once, mesh, held, tween } from './core.js';
 import { LOOK } from '../engine/look.js';
-import { pictures, cutout, surface } from '../places/pictures.js';
+import { pictures, cutout, surface, filled } from '../places/pictures.js';
 import { Leaves, Wood, settle, lighter, nearAndFar, plantOut, leafMaterial, outOfFocus, softSprays, DEPTH, rng, V3, TAU, PI, clamp, lerp, smooth, sin, cos, min, max, round, sqrt, hypot, floor, abs, atan2 } from './leaves.js';
 
 // ---------------------------------------------------------------- the pictures
@@ -21,7 +21,7 @@ const [SPRAYS, SPRAYS_N, FLOOR, FLOOR_N, BARK, BARK_N, STAND, STAND_N, RUG, RUG_
 // whole trees seen from the side, for those far off (tex/src/stands.html): at: where they stand in the picture (dots); high: how many metres of each it shows
 export const STANDS = { w: 1920, h: 560, at: [0, 640, 1280, 1920], high: [8.2, 8.2, 8.2], of: [3, 14, 12].map(seed => ['maple', { seed, height: 7 }]) };
 // a cell of a sheet: [left, bottom, wide] in parts of the sheet's width and height, and how many metres it shows
-const SPRAY = [[0, 0.5, 0.5, 0.5, 0.52], [0.5, 0.5, 0.5, 0.5, 0.52], [0, 0, 0.5, 0.5, 0.52]], BOUGH = [0.5, 0, 0.5, 0.5, 1.06], HEAP = [0, 0, 0.5, 1, 1.0], ONE = [[0.5, 0.5, 0.25, 0.5, 0.104], [0.75, 0.5, 0.25, 0.5, 0.104], [0.5, 0, 0.25, 0.5, 0.104], [0.75, 0, 0.25, 0.5, 0.104]];
+const SPRAY = [[0, 0.5, 0.5, 0.5, 0.52], [0.5, 0.5, 0.5, 0.5, 0.52], [0, 0, 0.5, 0.5, 0.52]], BOUGH = [0.5, 0, 0.5, 0.5, 1.06], HEAP = [0, 0, 0.5, 1, 1.0], ONE = [[0.5, 0.5, 0.25, 0.5, 0.104], [0.75, 0.5, 0.25, 0.5, 0.104], [0.5, 0, 0.25, 0.5, 0.104], [0.75, 0, 0.25, 0.5, 0.104]], FILLED = filled(SPRAYS, 2, 2), FULL = filled(FLOOR, 4, 2);
 const at = (im, xs, ys) => ({ xs: xs.map(x => x * im.width), ys: ys.map(y => y * im.height) });
 const sprays = () => once('maple sprays', () => { const c = (im) => at(im, [0, 0.5, 1], [0, 0.5, 1]); return [cutout(SPRAYS, c(SPRAYS)), cutout(SPRAYS_N, { ...c(SPRAYS_N), solid: true })]; }), ground = () => once('maple floor', () => { const c = (im) => at(im, [0, 0.5, 0.75, 1], [0, 0.5, 1]); return [cutout(FLOOR, c(FLOOR)), cutout(FLOOR_N, { ...c(FLOOR_N), solid: true })]; }), stands = () => once('maple stands', () => { const c = (im) => ({ ...at(im, STANDS.at.map(x => x / STANDS.w), [0, 1]), least: 3 }); return [cutout(STAND, c(STAND)), cutout(STAND_N, { ...c(STAND_N), solid: true })]; });
 
@@ -66,7 +66,7 @@ const NEAR = 9;        // (from so many metres before its crown on the coarse on
 export function maple(o = {}) {
   const { seed = 1, height: H = 7, wide = H * 0.56, stems = 3, bole = 0.17, lean = 0.25, girth = 0.05 + H * 0.0165, rich = 0.72, hue = 0.55, shade = true, coarse = false } = o;
   const G = once(['maple', seed, H, wide, stems, bole, lean, girth, rich, coarse].join(), () => {
-    const r = rng(seed * 11 + 3), K = new Wood(), S = new Leaves(), O = new Leaves(), n1 = r() * 6, n2 = r() * 6, foot = H * bole, curl = (V) => V, wet = r() * TAU;
+    const r = rng(seed * 11 + 3), K = new Wood(), S = new Leaves(FILLED), O = new Leaves(FULL), n1 = r() * 6, n2 = r() * 6, foot = H * bole, curl = (V) => V, wet = r() * TAU;
     const bark = (l = 1) => (a, k, w) => { const low = 0.50 + 0.50 * smooth((w.y + 0.05) / 0.7), m = 0.85 * smooth((0.9 + 0.5 * sin(a * 2 + n1) - w.y) / 1.1) * (0.5 + 0.5 * cos(a - wet)), c = low * l; return [c * lerp(1, 0.62, m), c * lerp(0.97, 0.86, m), c * lerp(0.94, 0.42, m)]; };
     // the foot, and the stems it forks into: each goes out first, then up, then bends over at the top
     const tilt = V3(0.30 * lean, 1, 0).normalize(), F = V3().copy(tilt).multiplyScalar(foot), roots = 5 + floor(r() * 2), top = [];
@@ -126,7 +126,7 @@ export function fallen(W, { heaps = [], singles = [], y = () => 0, hue = 0.57, s
 export function carpet(W, { x0, z0, w, d, step = 2, h = () => 0, much, hue = () => 0.55, light = () => 1, size = 1, hole = null, drift = null } = {}) {
   const nx = round(w / step), nz = round(d / step), g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2).translate(x0 + w / 2, 0, z0 + d / 2), p = g.attributes.position, c = new Float32Array(p.count * 3), I = g.index.array, K = []; g.deleteAttribute('uv');
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, h(x, z)); c[i * 3] = clamp(much(x, z)); c[i * 3 + 1] = clamp(0.5 + (hue(x, z) - 0.5) / 0.7); c[i * 3 + 2] = light(x, z); } g.computeVertexNormals();
-  for (let i = 0; i < I.length; i += 3) if (c[I[i] * 3] + c[I[i + 1] * 3] + c[I[i + 2] * 3] > 0.03 && !(hole && hole((p.getX(I[i]) + p.getX(I[i + 1]) + p.getX(I[i + 2])) / 3, (p.getZ(I[i]) + p.getZ(I[i + 1]) + p.getZ(I[i + 2])) / 3))) K.push(I[i], I[i + 1], I[i + 2]); g.setIndex(K); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeBoundingSphere(); const o = mesh(g, leafMat({ kind: 'carpet', hue: 0.5, high: size, drift }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'floor of leaves'; W.add(o); return o;
+  for (let i = 0; i < I.length; i += 3) if (c[I[i] * 3] + c[I[i + 1] * 3] + c[I[i + 2] * 3] > 0.03 && !(hole && hole((p.getX(I[i]) + p.getX(I[i + 1]) + p.getX(I[i + 2])) / 3, (p.getZ(I[i]) + p.getZ(I[i + 1]) + p.getZ(I[i + 2])) / 3))) K.push(I[i], I[i + 1], I[i + 2]); g.setIndex(K); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeBoundingSphere(); const o = mesh(g, leafMat({ kind: 'carpet', hue: 0.5, high: size, drift }), 0, 0, 0, false); o.receiveShadow = true; o.name = 'floor of leaves'; o.userData.over = true; W.add(o); return o;
 }
 // where leaves lie under trees: thick below the crown, thinner outward. trees: [[x, z, reach], ...]; keep(x, z): 0..1, how much of them stays there (less where people walk)
 export function under(trees, { seed = 1, thick = 1, size = 1, keep = () => 1 } = {}) {
