@@ -5,6 +5,7 @@
 //   - what the film page has fetched beforehand, while the part before was played, is taken from there (../index.html, handed);
 //   - where the page's host forbids the browser to keep files (no-store), or has it ask again every time, the pictures are laid by on the device
 //     here, each with its mark from files.json: a picture that has been changed has another mark, and the old one is thrown away.
+//   - if the chapter is to be played while it is being built (two/shell.js), two files take the place of all the scripts: two, for boot.js.
 // Whatever fails (no files.json, no room on the device, a private window): then it is fetched as ever, and nobody notices.
 // ?one: without all this, for comparing. ?times: how long the opening took and how much was really downloaded, on the title (the settings say it too, in the player's words).
 (() => {
@@ -12,12 +13,19 @@
   const share = (() => { try { return JSON.parse(localStorage.getItem(`${part.replace('ch', 'your-name-')}.share`)) || 0.06; } catch { return 0.06; } })(), me = window.__bring = { k: 0, kept: 0, handed: 0, laid: 0, bytes: 0, took: null, end() { got.clear(); done = true; tidy(); const L = steps(); me.took = { secs: L.reduce((a, q) => a + q[1], 0), steps: L, ...sum() }; }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
   try { performance.setResourceTimingBufferSize(2000); } catch { /* counted as far as it goes */ }
   if (Q.has('one')) return; me.on = true;
+  // may this chapter be played while it is being built? Not where the address asks for something (a tool that looks at the page's own scene), where memory is short, or where it went wrong before
+  const may = () => { if (Q.has('two')) return true; for (const k of Q.keys()) if (!/^(?:ch|part|go|times|claude.*)$/.test(k)) return false; const coarse = matchMedia('(pointer: coarse)').matches; if ((navigator.deviceMemory || (coarse ? 4 : 8)) < 8 || (navigator.hardwareConcurrency || 4) < 4) return false;
+    try { const t = +localStorage.getItem('your-name.twice') || 0; if (t >= 2) return false; } catch { /* a private window: it is tried */ } return true; };
+  let chosen, not; if (may() && window.Worker && window.OffscreenCanvas && HTMLCanvasElement.prototype.transferControlToOffscreen) { me.two = new Promise((yes, no) => { chosen = yes; not = no; }); me.two.catch(() => {}); }
   const film = (() => { try { return parent !== window && parent.film && parent.film.handed ? parent.film : null; } catch { return null; } })();       // (null: somebody else's page around this one)
-  const list = own(new URL('files.json', root), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(begin).catch(() => { marks = marks || new Map(); });
+  const list = own(new URL('files.json', root), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(begin).catch(() => { marks = marks || new Map(); if (not) not('no list'); });
 
   function begin(L) {
     const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), pictures = mine.filter(([u]) => PICTURE.test(u)); marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]])); me.code = (L.code || {})[part] || null;      // (code: what the part is made of now: engine/early.js, sure)
+    const made = (L.made || {})[part], plain = (() => { try { return localStorage.getItem('your-name.plain') === me.code; } catch { return false; } })(); if (not && (!made || plain && !Q.has('two'))) { not('no such file'); not = null; }
     let here = 0, going = false; const line = pictures.slice(), go = () => { if (going) return; going = true; for (let i = 0; i < 8; i++) one(); }, one = () => { const q = line.shift(); if (q) take(q[0]).then(one, one); };
+    if (not) { own(new URL(made.play, root), { priority: 'high' }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(t => { me.k = share; go(); try { localStorage.setItem('your-name.twice', (+localStorage.getItem('your-name.twice') || 0) + 1); } catch { /* a private window */ }
+      const base = `self.__base=${JSON.stringify(root.href)};`; window.__base = root.href; window.__level = made.level; chosen({ shell: new URL(made.shell, root).href, play: URL.createObjectURL(new Blob([base, t], { type: 'text/javascript' })), until: made.until, page: new URL('.', document.baseURI).href, code: me.code }); }).catch(not); return; }
     if (!document.createElement('link').relList.supports('modulepreload')) return go();
     for (const [u] of code) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.onload = l.onerror = () => { l.remove(); me.k = Math.max(me.k, share * (here + 1) / code.length); if (++here > code.length * 0.85) go(); }; document.head.append(l); } setTimeout(go, 2500);
   }

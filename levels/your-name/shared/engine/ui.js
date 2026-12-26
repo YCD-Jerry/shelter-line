@@ -6,7 +6,7 @@ import { load, save, saveFile } from './store.js';
 import { SIDE } from './side.js';
 import { pctAt } from './path.js';
 import { CHART } from './chart.js';
-import { skin, pick, locked } from './skins.js';
+import { skin, pick, locked } from './skinset.js';
 
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
