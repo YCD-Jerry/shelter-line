@@ -6,6 +6,8 @@ audio/
 *.ogg
 *.m4a
 *.aac
+# 唯一的例外：单独发布的《前前前世》带歌（Jerry 2026-12-26：权利方明确说在使用范围内，要公开）
+!zenzenzense/ch2/song.mp3
 # Blender 备份文件
 *.blend1
 *.blend2
