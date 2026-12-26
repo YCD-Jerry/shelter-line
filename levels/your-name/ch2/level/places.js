@@ -17,6 +17,7 @@ import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { shibuya } from 'places/shibuya.js';
 import { exit } from 'places/exits.js';
+import { STATIONSUMMER } from 'places/sendagaya.js';
 import { SOUTHLIGHT } from 'places/southexit.js';
 import { moatdeck, MOATLIGHT } from 'places/moatdeck.js';
 import { keyakizaka, KEYAKILIGHT } from 'places/keyakizaka.js';
@@ -125,7 +126,7 @@ export const PLACES = [
   place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1, soil: true }),
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
-  place('wayt', T.WAYT, [[T.WAYT, ...light.exit]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
+  place('wayt', T.WAYT, [[T.WAYT, ...STATIONSUMMER]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
   place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush((b) => 420 * LAKEDAY.k(b)); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true }),
   place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
