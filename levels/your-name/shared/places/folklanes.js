@@ -245,11 +245,11 @@ function lineOf(W, G) {
   const grid = (c) => { const nx = ceil(G.nx * CELL / c) + 1, D = new Float32Array(nx * (ceil(G.nz * CELL / c) + 1)).fill(-9); return (x, z) => { const i = floor((x - G.x0) / c), j = floor((z - G.z0) / c), k = j * nx + i; return D[k] > -9 ? D[k] : D[k] = max(-8, W.gap(G.x0 + (i + 0.5) * c, G.z0 + (j + 0.5) * c)); }; }, far = grid(CELL * 16), near = grid(CELL * 4);
   return (x, z) => { if (G.at(x, z) < 0) return 0; const d = far(x, z); return d > LINE + 2.4 ? d : near(x, z); };
 }
-// a step aside, to the nearest free spot: out of what he stands in, but not through anything else (he does not leave a train by its wall)
+// a step aside, to the nearest free spot: out of what he stands in, but not through anything else (he does not leave a train by its wall), and out from under what hangs in his face, if there is such a spot (under)
 const TALK = 1.4;      // so far apart at least are two who talk: a hand goes up now and then
 function step(G, line, L, w) {
   const own = min(2, line(w.x, w.z)), at0 = G.at(w.x, w.z), f0 = G.floor[at0], blocked = (x, z, n) => { let out = !G.hard[at0]; for (let i = 1; i <= n; i++) { const h = G.stop(w.x + (x - w.x) * (i - 1) / n, w.z + (z - w.z) * (i - 1) / n, w.x + (x - w.x) * i / n, w.z + (z - w.z) * i / n); if (h && out) return true; if (!h) out = true; } return false; };
-  for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || G.trod[k] || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < max(q.p.talks === w.p || w.p.talks === q.p ? TALK : 1.0, touch(q.p, w.p))) || G.hangs(w.p, k) && !G.hangs(w.p, at0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
+  for (const under of G.hangs(w.p, at0) ? [false, true] : [false]) for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || G.trod[k] || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < max(q.p.talks === w.p || w.p.talks === q.p ? TALK : 1.0, touch(q.p, w.p))) || !under && G.hangs(w.p, k) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
 }
 
 // what hangs so low that a grown-up has it in his face (a strap in a train, a paper lamp, the lowest branches of a cherry tree): he stands a little beside it. Where there is nothing but leaves for
@@ -289,10 +289,10 @@ function lift(G, line, L, w) {
 }
 
 // Two who stand together with a rail or a wall between them (the second was put beside the first without looking): the one who is further from the line's way is on the wrong side of it. Both move,
-// as little as need be, until they stand on the side of the other; where there is no room for two only that one is there. (A chapter's list may put people behind a rail: they stay)
+// as little as need be, until they stand on the side of the other, with nothing hanging in their faces if there is such a spot (under); where there is no room for two only that one is there. (A chapter's list may put people behind a rail: they stay)
 function unite(G, line, L, a, b, st) {
-  if (line(b.x, b.z) < line(a.x, a.z)) [a, b] = [b, a]; const f = G.floor[G.at(a.x, a.z)], own = min(2, line(a.x, a.z)), fits = (x, z) => { const k = G.at(x, z); return k >= 0 && G.room[k] >= 0.5 && abs(G.floor[k] - f) < 0.12 && line(x, z) >= own && !L.some(q => q !== a && q !== b && !q.p.gone && hypot(q.x - x, q.z - z) < max(0.95, touch(q.p, a.p), touch(q.p, b.p))); };
-  for (let r = 0.2; r <= 3; r += 0.2) for (let i = 0; i < 24; i++) { const dx = r * cos(i * 0.2618), dz = r * sin(i * 0.2618), X = a.x + dx, Z = a.z + dz; if (!fits(X, Z) || !fits(b.x + dx, b.z + dz) || G.parts(a.x, a.z, X, Z) || G.parts(X, Z, b.x + dx, b.z + dz)) continue; for (const q of [a, b]) { q.p.x += dx; q.p.z += dz; q.p.y += a.y - q.y; q.y = a.y; q.x += dx; q.z += dz; q.aside = true; } return; }
+  if (line(b.x, b.z) < line(a.x, a.z)) [a, b] = [b, a]; const f = G.floor[G.at(a.x, a.z)], own = min(2, line(a.x, a.z)), fits = (w, x, z) => { const k = G.at(x, z); return k >= 0 && G.room[k] >= 0.5 && (under || !G.hangs(w.p, k)) && abs(G.floor[k] - f) < 0.12 && line(x, z) >= own && !L.some(q => q !== a && q !== b && !q.p.gone && hypot(q.x - x, q.z - z) < max(0.95, touch(q.p, a.p), touch(q.p, b.p))); };
+  let under = false; for (const u of [false, true]) for (let r = 0.2; r <= 3; r += 0.2) for (let i = 0; i < 24; i++) { under = u; const dx = r * cos(i * 0.2618), dz = r * sin(i * 0.2618), X = a.x + dx, Z = a.z + dz; if (!fits(a, X, Z) || !fits(b, b.x + dx, b.z + dz) || G.parts(a.x, a.z, X, Z) || G.parts(X, Z, b.x + dx, b.z + dz)) continue; for (const q of [a, b]) { q.p.x += dx; q.p.z += dz; q.p.y += a.y - q.y; q.y = a.y; q.x += dx; q.z += dz; q.aside = true; } return; }
   if (a.p.holds || a.p.mates) st.part(a.p); b.p.gone = true; st.stay(a.p);
 }
 
