@@ -10,7 +10,7 @@ const hash = (t) => { let a = 2166136261, b = 5381; for (let i = 0; i < t.length
 
 // url: the file (none: nothing is handed over, and every text three.js asks for is written down in __early.texts); kind(): which of its lists this device draws with
 export function early(gl, url, kind) {
-  const P = WebGL2RenderingContext.prototype, KHR = gl.getExtension('KHR_parallel_shader_compile'), ready = new Map(), wanted = new Set(); let queue = [], over = false;
+  const P = Object.getPrototypeOf(gl), KHR = gl.getExtension('KHR_parallel_shader_compile'), ready = new Map(), wanted = new Set(); let queue = [], over = false;
   // three.js holds a program and its two texts before anybody knows which text it will be: only when it asks for the two to be linked is
   // it known, and from then on its program stands for ours (p.early)
   const own = {}, wrap = (n, f) => { const o = own[n] = P[n]; P[n] = function (...a) { return this === gl ? f.apply(this, a) : o.apply(this, a); }; };
