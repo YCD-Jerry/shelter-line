@@ -6,11 +6,14 @@
 import { corners } from 'places/land.js';
 
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, lerp = (a, b, f) => a + (b - a) * f;
-const COLOURS = new Set(['colour', 'sky', 'ground', 'air', 'top', 'zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'leakC']);
+const COLOURS = new Set(['colour', 'sky', 'ground', 'air', 'top', 'zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'leakC', 'far', 'foot']);
+// (an hour that says nothing of the far hills gives them the sky's own colours: see SKY.far)
+const hills = (L) => L.film ? { ...L, film: { ...L.film, far: L.film.far ?? L.film.mid, foot: L.film.foot ?? L.film.hor } } : L;
 const hue = (a, b, f) => [16, 8, 0].reduce((v, s) => v | Math.round(lerp(a >> s & 255, b >> s & 255, f)) << s, 0);
 const blend = (a, b, f, key = '') => Array.isArray(a) ? a.map((v, i) => blend(v, b[i], f)) : a && typeof a === 'object' ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, a[k] === undefined ? b[k] : b[k] === undefined ? a[k] : k === 'air' && a[k] < 1 && b[k] < 1 ? lerp(a[k], b[k], f) : blend(a[k], b[k], f, k)])) : typeof a === 'number' ? COLOURS.has(key) ? hue(a, b, f) : lerp(a, b, f) : f < 0.5 ? a : b;
 
 export function ticks(from, to, { hours, soft = 0.42 } = {}) {
+  hours = hours.map(([k, L, F]) => [k, hills(L), F]);
   // as many steps as there are taps, all of one size; where nothing is tapped for more than a beat the day goes on by itself
   const T = corners(from, to).map(q => q.beat), L = []; let was = from; for (const b of [...T, to]) { for (let t = was + 1; b - t > 0.6; t += 1) L.push(t); if (b < to) L.push(b); was = b; } L.sort((a, b) => a - b);
   const n = L.length, S = L.map((b, i) => [b, Math.min(soft, ((L[i + 1] ?? b + 1) - b) * 0.92)]);
