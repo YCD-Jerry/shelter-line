@@ -30,7 +30,11 @@ function unaware(m) {
 }
 
 const KNOWN = new WeakMap(), fits = (m) => { let k = KNOWN.get(m); if (k === undefined) KNOWN.set(m, k = !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshDepthMaterial) && !m.transparent && !unaware(m)); return k; };
-const crownOf = (o) => o.onBeforeRender.crown || null, hooked = (o) => !crownOf(o) && ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'].some(k => o[k] !== PLAIN[k]);      // (plants.js lightShade: the one hook round a thing's drawing that is known here)
+// The hooks round a thing's drawing that are known here. crown (plants.js lightShade); tiers (models/leaves.js levels): several versions
+// in one shape, [first corner, how many, up to how many metres], a single thing takes the one for how far it stands, its shadow the one
+// the shape is set to; shade (leaves.js lighter): a part of it throws its shadow. What has any other is drawn by itself
+const crownOf = (o) => o.onBeforeRender.crown || null, tiersOf = (o) => !o.isInstancedMesh && o.onBeforeRender.levels || null, shadeOf = (o) => o.onBeforeShadow.shade || null, own = (o, ...K) => K.some(k => o[k] !== PLAIN[k]);
+const hooked = (o) => !crownOf(o) && (!tiersOf(o) && own(o, 'onBeforeRender', 'onAfterRender') || !shadeOf(o) && own(o, 'onBeforeShadow', 'onAfterShadow'));
 // may it be drawn with others like it, as instances of a list?
 function joins(o) {
   if (!o.isMesh || o.isSkinnedMesh || o.isBatchedMesh || (o.morphTargetInfluences && o.morphTargetInfluences.length) || o.isInstancedMesh && o.morphTexture) return false;
@@ -38,14 +42,15 @@ function joins(o) {
   return !Object.values(o.geometry.attributes).some(a => a.isInstancedBufferAttribute);
 }
 // a field that is taken apart, each of its things by itself (cull.js asks: then it need not cut it into strips)
-export const swarm = (o) => o.isInstancedMesh && o.instanceMatrix.count <= SWARM && o.instanceMatrix.count > 1 && o.instanceMatrix.usage === THREE.StaticDrawUsage && twins(o.geometry).length > 0 && joins(o);
+export const swarm = (o) => o.isInstancedMesh && o.instanceMatrix.count <= SWARM && o.instanceMatrix.count > 1 && o.instanceMatrix.usage === THREE.StaticDrawUsage && twins(o.geometry).length > 0 && !shadeOf(o) && joins(o);
 // the same shape, but only a part of it
 const part = (g, range) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.groups = g.groups; h.userData = g.userData; h.name = g.name; h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox; if (range) h.setDrawRange(range.start, range.count); return h; };
 // a conifer brings two versions of itself in one shape, for near and for far (places/conifers.js). Its own hook chooses between them, but a
 // clone of it has no hook, and was drawn in full however far it stood
 const partsOf = (g) => { const P = g.userData.parts; return P && P.near && P.far && P.far.count < g.drawRange.count ? P : null; };
 // the shapes a thing is drawn by, from the full one to the lightest, with what each leaves out (metres)
-function ladder(g, crown) {
+function ladder(g, crown, tiers, shade) {
+  if (tiers) return tiers.map(([start, count, upto], i) => ({ g: part(g, { start, count }), e: 0, upto: i < tiers.length - 1 ? upto : Infinity })); if (shade) return [{ g, e: 0 }];
   const L = twins(g).map(t => ({ g: t.g, e: t.e })), P = partsOf(g); if (P) return [{ g, e: 0 }, { g: part(g, P.far), e: 0.018 }]; if (!crown) return [{ g, e: 0 }, ...L];
   const full = { g: crown.part.count < g.index.count ? part(g, crown.part) : g, e: 0 }; return L.length && L[0].e < 0.04 ? [full, ...L] : [full, { g: part(g, crown.half), e: 0.026 }, ...L];
 }
@@ -53,26 +58,26 @@ function ladder(g, crown) {
 export class Batches {
   constructor(culler) {
     this.culler = culler; this.groups = []; this.of = new Map(); this.tops = new Map(); this.alone = new Map(); this.off = []; this.swapped = []; this.stats = { calls: 0, things: 0, strays: 0 };
-    const root = culler.root, by = new Map(), solo = (o, top) => { if (!o.isMesh || Array.isArray(o.material) || !twins(o.geometry).length || hooked(o) || o.material.transparent) return; let L = this.alone.get(top); if (!L) this.alone.set(top, L = []); L.push({ o, at: 0 }); };
+    const root = culler.root, by = new Map(), solo = (o, top) => { if (!o.isMesh || Array.isArray(o.material) || !twins(o.geometry).length || hooked(o) || tiersOf(o) || shadeOf(o) || o.material.transparent) return; let L = this.alone.get(top); if (!L) this.alone.set(top, L = []); L.push({ o, at: 0 }); };
     root.updateMatrixWorld();
     for (const top of root.children) top.traverse(o => {
       if (!o.isMesh || o === top && culler.rec.get(o)?.strips) return; if (!joins(o) || o.isInstancedMesh && o.instanceMatrix.count > FEW && !swarm(o)) { solo(o, top); return; }
-      const g = o.geometry, cw = o.matrixWorld.determinant() < 0, tint = !!(o.isInstancedMesh && o.instanceColor), crown = crownOf(o), k = `${g.id}|${o.material.id}|${o.castShadow}|${o.receiveShadow}|${cw}|${tint}|${o.customDepthMaterial ? o.customDepthMaterial.id : ''}|${crown ? crown.part.count : ''}`;
-      let G = by.get(k); if (!G) by.set(k, G = { g, m: o.material, d: o.customDepthMaterial, cast: o.castShadow, recv: o.receiveShadow, cw, tint, crown, all: [] }); G.all.push([o, top]);
+      const g = o.geometry, cw = o.matrixWorld.determinant() < 0, tint = !!(o.isInstancedMesh && o.instanceColor), crown = crownOf(o), tiers = tiersOf(o), shade = shadeOf(o), k = `${g.id}|${o.material.id}|${o.castShadow}|${o.receiveShadow}|${cw}|${tint}|${o.customDepthMaterial ? o.customDepthMaterial.id : ''}|${crown ? crown.part.count : ''}|${tiers ? 'T' : ''}|${shade ? shade.start : ''}`;
+      let G = by.get(k); if (!G) by.set(k, G = { g, m: o.material, d: o.customDepthMaterial, cast: o.castShadow, recv: o.receiveShadow, cw, tint, crown, tiers, shade, all: [] }); G.all.push([o, top]);
     });
     // a material goes over as a whole: drawn both ways it would need two programs
     const worth = new Set(); for (const G of by.values()) if (G.all.length > 1 || swarm(G.all[0][0])) worth.add(G.m);
     for (const G of by.values()) {
       if (G.all.length < 2 && !swarm(G.all[0][0]) && (!worth.has(G.m) || G.all[0][0].isInstancedMesh)) { solo(...G.all[0]); continue; }
       if (G.g.boundingSphere === null) G.g.computeBoundingSphere();
-      const n = G.all.reduce((s, [o]) => s + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), name = G.all[0][0].name || G.all[0][1].name, apart = twins(G.g).length > 0 || !!G.crown || !!partsOf(G.g);
-      G.lv = ladder(G.g, G.crown); G.lv.forEach((q, i) => {
+      const n = G.all.reduce((s, [o]) => s + (o.isInstancedMesh ? o.instanceMatrix.count : 1), 0), name = G.all[0][0].name || G.all[0][1].name, apart = !G.shade && twins(G.g).length > 0 || !!G.crown || !!G.tiers || !!partsOf(G.g);
+      G.lv = ladder(G.g, G.crown, G.tiers, G.shade); G.lv.forEach((q, i) => {
         const im = q.im = new THREE.InstancedMesh(q.g, G.m, 1); im.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.setMatrixAt(0, new THREE.Matrix4());
         if (G.tint) { im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
         im.count = 1; im.castShadow = G.cast; im.receiveShadow = G.recv; if (G.d) im.customDepthMaterial = G.d; im.frustumCulled = false; im.matrixAutoUpdate = false; im.boundingSphere = new THREE.Sphere(); im.name = name; im.userData.batch = true;
         if (G.cw) { im.matrix.elements[0] = -1; im.matrixWorld.copy(im.matrix); }                  // (mirrored things: the whole group is mirrored, and each place back again)
         // a: in the view and throwing a shadow; b: in the view only; c: a shadow only (fill). (A crown throws a lighter shadow than itself: plants.js)
-        q.seen = q.shade = 1; const less = G.crown && q.g.index === G.g.index ? G.crown.shade : partsOf(G.g) ? G.g.userData.parts.few || G.g.userData.parts.far : null; let was = null;
+        q.seen = q.shade = 1; const less = G.shade ? G.shade : G.tiers ? G.g.drawRange : G.crown && q.g.index === G.g.index ? G.crown.shade : partsOf(G.g) ? G.g.userData.parts.few || G.g.userData.parts.far : null; let was = null;
         im.onBeforeShadow = () => { im.count = q.shade; if (less && q.g.drawRange.count !== 0) { was = q.g.drawRange; q.g.drawRange = less; } }; im.onAfterShadow = () => { if (was) { q.g.drawRange = was; was = null; } }; im.onBeforeRender = () => { im.count = q.seen; };
         q.a = []; q.b = []; q.c = []; q.was = []; q.stamps = []; q.near = Infinity; q.big = 0;
       });
@@ -119,7 +124,7 @@ export class Batches {
         const seen = r === Infinity || !out(view, V.x, V.y, V.z, r), dark = shadeOn && G.cast && (r === Infinity || !out(shade, V.x, V.y, V.z, r)); if (!seen && !dark) continue;
         this.sync(e); if (!e.one) { const q = G.lv[0]; if (seen) note(q, e, r === Infinity ? 0 : Math.hypot(V.x - ex, V.y - ey, V.z - ez) - r, r); (seen ? dark ? q.a : q.b : q.c).push(e); continue; }
         // each by itself: is it in the picture, and which of its twins is right for it?
-        for (let k = 0; k < e.n; k++) { const s = e.one[k], S = seen && (!many || !out(view, s.x, s.y, s.z, s.r)), D = dark && (!many || !out(shade, s.x, s.y, s.z, s.r)); if (!S && !D) continue; const d = Math.sqrt((s.x - ex) ** 2 + (s.y - ey) ** 2 + (s.z - ez) ** 2) - s.r; s.at = level(G.up || (G.up = G.lv.slice(1)), d, s.k, dot, s.at); const q = G.lv[s.at]; if (S) note(q, s, d, s.r); (S ? D ? q.a : q.b : q.c).push(s); }
+        for (let k = 0; k < e.n; k++) { const s = e.one[k], S = seen && (!many || !out(view, s.x, s.y, s.z, s.r)), D = dark && (!many || !out(shade, s.x, s.y, s.z, s.r)); if (!S && !D) continue; const d = Math.sqrt((s.x - ex) ** 2 + (s.y - ey) ** 2 + (s.z - ez) ** 2) - s.r; if (G.tiers) { s.at = S ? 0 : G.lv.length - 1; while (d / s.k >= G.lv[s.at].upto) s.at++; } else s.at = level(G.up || (G.up = G.lv.slice(1)), d, s.k, dot, s.at); const q = G.lv[s.at]; if (S) note(q, s, d, s.r); (S ? D ? q.a : q.b : q.c).push(s); }
       }
     }
     for (const g of this.groups) for (const G of g.lv) {
