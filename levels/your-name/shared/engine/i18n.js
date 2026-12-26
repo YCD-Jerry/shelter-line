@@ -14,8 +14,9 @@ const W = {
   paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], skip: ['跳过', 'Skip'], ask: ['点一下', 'Tap'], his: ['看：他这边', 'Seen from: his side'], hers: ['看：她这边', 'Seen from: her side'], where: ['进度', 'Position'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
   leap:    ['跳到这一章的 {p}%', 'Go to {p}% of this chapter'], leapIn: ['跳到《{n}》的 {p}%', 'Go to {p}% of “{n}”'], leapAll: ['跳到整部的 {p}%', 'Go to {p}% of the whole'], all: ['整部', 'Whole'], leapGo: ['从这里开始', 'Start here'], lastly: ['接着上次，{p}%', 'Where you stopped, {p}%'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
-  done:    ['走完了', 'You made it'], perfect: ['一次走完，什么都没落下', 'In one go, nothing missed'],
+  done:    ['走完了', 'You made it'], perfect: ['完美', 'Perfect'],
   nearly:  ['走完了，中途复活过，不算完美', 'You made it. Coming back on the way keeps it from being perfect'],
+  strayed: ['离路线最远 {off} 米，{ROAD} 米以内才算完美', 'Up to {off} m off the way. Perfect stays within {ROAD} m'], slips: ['点的次数差了 {slips} 下，{SLIPS} 下以内才算完美', '{slips} taps too many or too few. Perfect allows {SLIPS}'],
   settings: ['设置', 'Settings'], back: ['返回', 'Back'], lang: ['语言', 'Language'],
   volume:  ['音量', 'Volume'], delay: ['声音延迟', 'Sound delay'],
   delayNote: ['用蓝牙耳机，或者总觉得点了却算晚，就往右调。', 'With wireless headphones, or if your taps keep counting as late, move it right.'],
@@ -25,6 +26,7 @@ const W = {
   files: ['取文件', 'files'], build: ['搭场景', 'scenes'], pack: ['整理', 'tidying'], programs: ['光影', 'light'], send: ['装进显卡', 'to the card'], warm: ['试画', 'first strokes'], rehearse: ['预演', 'rehearsal'], fill: ['补齐', 'the rest'], tune: ['音乐', 'music'],
   demo:    ['自动播放', 'Auto play'], off: ['关', 'Off'], speed: ['速度', 'Speed'], demoDone: ['自动播放完了，这次不记成绩', 'Played by itself, so this run does not count'],
   credits: ['非商业同人作品。原作是新海诚的电影《你的名字。》，歌曲来自 RADWIMPS。一部分街道用国土交通省的城市模型加工而成。出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成。人物走路、跑步的动作来自真人动作记录，有改动：ACCAD, The Ohio State University（CC BY 3.0）；100STYLE, Ian Mason 等（CC BY 4.0）', 'A non-commercial fan work after the film Your Name. by Makoto Shinkai, with songs by RADWIMPS. Some streets are made from the city models of the Japanese land ministry. 出典：国土交通省 PLATEAU（https://www.mlit.go.jp/plateau/）3D都市モデルを加工して作成. Walking and running are adapted from recorded people: ACCAD, The Ohio State University (CC BY 3.0); 100STYLE by Ian Mason and others (CC BY 4.0)'],
+  skin:    ['皮肤', 'Skin'], plain: ['朴素', 'Plain'], shine: ['发光', 'Glow'], flow: ['流光', 'Flow'], phones: ['耳机', 'Headphones'], skinNote: ['流光、耳机：任意一首完美通关后解锁', 'Flow and Headphones: unlock with one perfect song'],
   guide:   ['引导线', 'Guide line'], calm: ['减少闪光', 'Fewer flashes'],
 };
 export let LANG = load('lang', null) || ((navigator.language || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en');

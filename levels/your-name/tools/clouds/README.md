@@ -28,7 +28,6 @@ python3 pack.py sea   1024 $T/sea   /tmp/cl/sea.raw 1024
 python3 pack.py puffs 2048 $T/puffs /tmp/cl/puffs.raw 1024
 ```
 
-银河是 `milky.jpg`（第 2 章最后一幅用），由 `python3 milky.py` 画出来，只要 numpy 和 Pillow，约 5 秒。图里是远处看不清一颗一颗的光、尘埃带和最暗的星；看得清的星由 `ch2/level/lastsky.js` 画，跟着点击一颗颗亮。全是算出来的，不是照片。
 
 鱼鳞云是 `fleece.jpg`：`python3 fleece.py ../../shared/places/tex/fleece.jpg [随机数]`，约十秒。一块能无缝拼接的小云，一排一排；红是哪里有云，绿是从一边照过来的光，蓝是云有多厚。随机数换一个，排法就换一种；要先拼成 2×2 看一眼有没有哪一朵特别显眼，不然天上会重复。
 

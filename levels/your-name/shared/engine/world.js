@@ -246,7 +246,9 @@ export class World {
     this.gems.skipTo(b); this.crowns.skipTo(b);
   }
   // does the line, going on from (x0, z0) to (x, z), touch anything that is drawn? (solids.js)
-  hits(x0, z0, x, z, beat) { return this.solids.hit(x0, z0, x, z, yAt(beat), this.placeAt(beat)); }
+  hits(x0, z0, x, z, beat) { return this.solids.hit(x0, z0, x, z, yAt(beat), this.shownAt(x, z, beat)); }
+  // the place that is seen at (x, z): behind the front the new one, before it still the old one. What it has cleared away stops nobody any more
+  shownAt(x, z, beat) { let q = this.places[0]; for (const F of this.fronts) if ((this.reach(F, beat)[1] - FX * x - FZ * z) * F.way > 0) q = F.q; return q; }
   placeAt(beat) { let q = this.places[0]; for (const o of this.places) if (o.from <= beat) q = o; return q; }
   // things that stand in the way on the beat: must be empty (scripts/tapcheck.cjs asks)
   // for layout.cjs: what lies flat on the ground (the crowns' marks, the percent signs) with a few points of each, [x, z]
