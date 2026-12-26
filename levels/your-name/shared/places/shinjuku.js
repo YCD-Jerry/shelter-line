@@ -11,11 +11,12 @@
 //           'run': a whole day while the line goes by, with hour: the hours of day.js, which calls it
 //     gate      how far along the stretch the big road crosses, 0..1 (0.6); the round building stands on its far corner
 //     seed      other people, other cars
+//     puddles   0..1 (0): by day, what a shower has left on the dry road, with the sky, the houses and the people in it
+//     until     the last beat anything has to be seen in the wet (b1); for a stretch that is laid out longer than one stays
 //   Gives back { at(u, s), len, drum }: u metres along the street from b0, s metres to the right of it
 // The shade of the houses is worked out for the sun of the place's own light.
 import * as THREE from 'three';
 import { Kit, craft, mesh, box, rod, held, canvasTex, once, METAL, PAINT as FLAT } from 'models/core.js';
-import { reflects } from '../engine/mirror.js';
 import { corners, rng, clock, K, PI, TAU, lerp, clamp } from './land.js';
 import { curved, sign, frame, arrow, manholes } from './tokyoparts.js';
 import { towers, wires } from './city.js';
@@ -24,6 +25,7 @@ import { bed, rails, trainsOn } from './railyard.js';
 import { Glows } from './rails.js';
 import { docomo, tocho, mitsui, sompo, cocoon, COCOON } from './landmarks.js';
 import { dimmed } from './farwest.js';
+import { inTheWet } from './damp.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, sunRun, WIDE, TALL, PLATE, BANNER, PLAIN, TILE, PANEL, SHOP, LED } from './cityskin.js';
@@ -44,7 +46,7 @@ const TIMES = {
 function drumHouse(dark) {
   const k = new Skin(), F = 8, H = G0 + F * FH, n = 36, all = (f, a = -PI, b = PI, m = n) => k.bend(f, a, b, m), white = 0xf1f2f0; k.on(0, R);
   // the shops at its foot, set back under a lip; a post before every other bay
-  all((i, c) => { k.pane(0, 0.5, -1.7, c * 0.93, G0 - 2.4, SHOP); k.box(0, 0, -1.7, c, 0.5, 0.35, 0x565b60); k.box(0, G0 - 1.9, -1.9, c + 0.05, 1.9, 2.3, 0xe4e8e8, PANEL); k.box(c / 2, 0, -1.7, 0.16, G0 - 1.8, 0.3, 0xc6cdd0); if (i % 3 === 0) k.box(0, 0, -0.5, 0.75, G0 - 1.8, 0.75, 0xd9dcda, PANEL); else if (i % 3 === 1) k.pic(0, G0 - 1.62, 0.43, c * 0.94, 0.8, PLATE(i * 5 + 1), 0.3 + 0.4 * dark); });
+  all((i, c) => { k.pane(0, 0.5, -1.7, c * 0.93, G0 - 2.4, SHOP); k.box(0, 0, -1.7, c, 0.5, 0.35, 0x565b60); k.box(0, G0 - 1.9, -1.9, c + 0.05, 1.9, 2.3, 0xe4e8e8, PANEL); k.box(c / 2, 0, -1.7, 0.16, G0 - 1.8, 0.3, 0xc6cdd0); if (i % 3 === 0) k.box(0, 0, -0.5, 0.75, G0 - 1.8, 0.75, 0xd9dcda, PANEL); else if (i % 3 === 1) k.pic(0, G0 - 1.62, 0.43, c * 0.94, 0.8, PLATE(i * 5 + 1), 0.3 + 0.4 * dark); else k.pic(0, 0.95, -1.62, 1.9, 3.32, TALL(i * 5 % 8), 0.12 + 0.3 * dark); });
   // above it glass, and a white band at every floor with a thin shadow line; fine posts between
   for (let f = 0; f < F; f++) { const y = G0 + f * FH; all((i, c) => { k.pane(0, y + 1.55, -0.55, c * 0.985, FH - 1.55); k.box(0, y, -0.55, c + 0.05, 1.42, 0.75, white, PANEL); k.box(0, y + 1.42, -0.55, c + 0.06, 0.13, 0.95, 0xcdd3d6); k.box(c / 2, y + 1.55, -0.55, 0.12, FH - 1.55, 0.36, 0xb7c0c5); if (i % 4 === 0) k.box(0, y + 1.55, -0.5, 0.34, FH - 1.55, 0.6, white, PANEL); }); }
   all((i, c) => { k.box(0, H, -0.7, c + 0.06, 2.4, 1.1, white, PANEL, { back: true }); k.box(0, H + 2.4, -0.75, c + 0.08, 0.2, 1.3, 0xc4cacd, PLAIN, { back: true }); });
@@ -67,8 +69,8 @@ function bank(L, sd) {
 // a tower of the other side, close enough for its windows: floors of one long window each
 function highRise(i) { const k = new Skin(), [w, d, n, kind, col] = [[30, 24, 19, 'ribbon', 0xd8d2c8], [26, 26, 23, 'curtain', 0x8fa3b0], [34, 20, 17, 'grid', 0xb39c86], [24, 28, 21, 'ribbon', 0x7d8891], [32, 22, 18, 'curtain', 0xa9b8bf]][i % 5], fh = 5.2; k.seed = i * 7 + 2; for (const [ry, o, l] of [[0, d / 2, w], [-PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); wall(k, l, 0, n, rng(i + 3), { kind, col, skin: PANEL, bay: kind === 'grid' ? 4.2 : 6.4, junk: 0, fh }); } for (const [ry, o, l] of [[PI, d / 2, w], [PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); k.box(0, 0, 0, l, n * fh, 0.42, col, PANEL); } k.on(0, 0); k.box(0, n * fh, -d / 2, w, 1.6, d, col, PANEL); k.box(-2, n * fh + 1.6, -d * 0.3, w * 0.5, 5, d * 0.5, 0xbfc4c4, PANEL); return { k, w, d, H: n * fh }; }
 
-export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun = sunOf(W), hour = null } = {}) {
-  const T = TIMES[time], dark = T.dark, shine = hour ? 1 : dark, night = dark > 0.5, r = rng(seed), seen = [], { t: step } = clock(B0, B1), uCut = held({ value: 0 }), uBeat = { value: 0 }; W.each((b) => { uBeat.value = b; });
+export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun = sunOf(W), hour = null, puddles = 0, until = B1 } = {}) {
+  const T = puddles ? { ...TIMES[time], wet: puddles, dry: 1 } : TIMES[time], dark = T.dark, shine = hour ? 1 : dark, night = dark > 0.5, r = rng(seed), seen = [], { t: step } = clock(B0, B1), uCut = held({ value: 0 }), uBeat = { value: 0 }; W.each((b) => { uBeat.value = b; });
   // a straight street: u metres along it, s to the right; its kerbs (left, right) keep three metres off the route
   const F0 = frame(W, B0, B1), { at, put, len, RY, left, right, pavement } = F0; let KERB = 0, LEFT = 0; for (let u = -100; u < len + 60; u += 3) { KERB = Math.max(KERB, right(u)); LEFT = Math.max(LEFT, left(u)); } const YARD = KERB + 7;        // (KERB, LEFT: at their widest)
   const A = -110, Z = len + 330, MID = (A + Z) / 2, LONG = Z - A, GATE = len * gate, sC = YARD + YW / 2, c0 = (a, b) => [(a + b) / 2, b - a];         // GATE: where the big road goes through under the railway
@@ -85,7 +87,7 @@ export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun 
   // the light of the shops lies on the pavement before them: warm, here and there white
   if (night || hour) H.forEach(({ u, s, d, ry, name }, i) => { if (name !== 'house') return; const f = d / 2 + 3, q = at(u + Math.cos(ry) * f, s - Math.sin(ry) * f); burn(q.x, q.z, { colour: i % 4 === 2 ? 0xd4e4ff : 0xffb066, reach: 13, k: 2.8 }); });
   // ---- the ground: road, pavements, the big road across
-  const lay = ground({ sm, wet: T.wet }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); };
+  const lay = ground({ sm, wet: T.wet, dry: T.dry }), flat = (w, d, u, s, y, m, name) => { const o = mesh(new THREE.PlaneGeometry(w, d).rotateX(-PI / 2), m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; return put(o, u, s, y); };
   flat(620, LONG + 200, MID, 0, 0, lay(ROAD, { colour: T.road, name: 'shinjuku' + time }), 'street'); way(W, B0 - 1.2, B1, { kind: 'city', y: 0.03, glow: night && !hour ? 0.2 : 0 });
   const pave = lay(SLABS, { colour: T.paving, wet: T.wet * 0.7, name: 'shinjukupave' + time }); for (const [u0, u1] of [[A, GATE - GAP], [GATE + GAP, Z]]) { pavement(u0, u1, 1, YARD + 1, pave); pavement(u0, u1, -1, 92, pave); } yield;
   { const S = [], bar = (u, s, w, d) => { const q = at(u, s); S.push([q.x, q.z, w, d, RY]); }; for (const e of [-1, 1]) { const u0 = GATE + e * (GAP + 5); for (let s = -left(u0) + 1; s <= right(u0) - 1; s += 1.8) bar(u0, s, 0.92, 7.5); const s1 = (e < 0 ? -left(GATE) : right(GATE)) * 1 + e * 5; for (let q = -GAP + 1; q < GAP; q += 1.8) bar(GATE + q, s1, 7.5, 0.92); { const half = (e < 0 ? left : right)(GATE + e * 24); bar(GATE + e * (GAP + 11), e * half / 2, half - 1, 0.7); } }
@@ -128,7 +130,7 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
   const green = night ? (L) => L.map((c) => new THREE.Color(c).multiplyScalar(1.8).getHex()) : (L) => L, drinks = machines(W, hour ? hour.L : night ? { value: 1 } : null);
   // (off: as far from the road as a crown may stand and still keep clear of the balconies)
   { const G = [[0x27452a, 0x1f3b26, 0x335430, 0x40633a], [0x24402b, 0x1d3627, 0x2e4e30, 0x3b5d38], [0x2d4b29, 0x243f25, 0x3a592f, 0x476a38]].map(green), P = []; for (let i = 0; i < 70 && P.length < 7; i++) { const u = GATE - GAP - 12 - r() * 84, s = -(LEFT + 10.5 + r() * 3.5), q = free(u, s, { hw: 4.4, H: 12, low: 5 }); if (q && eyeAt(W, q.x, q.z) > 19 && P.every((p) => Math.hypot(p[0] - q.x, p[2] - q.z) > 11)) { const ry = r() * TAU, k = 1.15 + r() * 0.25, off = LEFT + 17 - 4.4 * k, p = -s > off && free(u, -off, { hw: 4.4, H: 12, low: 5 }) || q; P.push([p.x, 0.24, p.z, ry, k]); } } [2, 4, 5].forEach((n, j) => { const L = P.filter((_, i) => i % 3 === j); if (L.length) seen.push(...zelkovas(W, L, { seed: n, leaves: G[j] })); });
-    const Q = []; for (let u = -34; u < len + 90; u += 21) { const s = YARD - 2.2, q = free(u, s, { hw: 3, H: 9, low: 4 }); if (q && eyeAt(W, q.x, q.z) > 14) Q.push([q.x, 0.24, q.z, r() * TAU, 0.92 + r() * 0.22]); } if (Q.length) seen.push(...zelkovas(W, Q, { seed: 7, height: 7.4, leaves: green([0x29482a, 0x213d26, 0x355630, 0x42653a]) })); }
+    const Q = []; for (let u = -34; u < len + 90; u += 21) { const s = YARD - 2.2, q = free(u, s, { hw: 3, H: 9, low: 4 }); if (q && eyeAt(W, q.x, q.z) > 14) Q.push([q.x, 0.24, q.z, r() * TAU, 0.92 + r() * 0.22]); } if (Q.length) seen.push(...zelkovas(W, Q, { seed: 7, height: 7.4, leaves: night ? green([0x29482a, 0x213d26, 0x355630, 0x42653a]) : [0x5c8c3c, 0x487431, 0x74a348] })); }
   const heads = [], halo = night || hour ? new Glows(W, 60) : null, pole = [lamp(skin, 0, night), lamp(skin, 4, night)]; let nl = 0; for (let u = -10; u < len + 40; u += 29) for (const e of [-1, 1]) { const s = e * ((e < 0 ? left(u) : right(u)) + 1.2), q = free(u + (e > 0 ? 14 : 0), s, { hw: 0.4, H: 17, room: 2.2 }); if (!q || !open(q, 0.5)) continue; takes(put(pole[nl++ % 2].clone(), u + (e > 0 ? 14 : 0), s, 0.24, PI / 2, { solid: [1, 1] }), 0.5); if (night || hour) { burn(q.x, q.z, { colour: 0xffc890, reach: hour ? 14 : 11, k: hour ? 1.6 : 1 }); for (const f of [-1, 1]) { const h = at(u + (e > 0 ? 14 : 0) + f * 2.9, s); heads.push([halo.next(), h.x, h.z]); } } }
   if (halo) W.each(() => { for (const [g, x, z] of heads) g(x, 16.5, z, 3.0, 0xffdca4, 0.9 * (hour ? hour.L.value : 1)); });
   for (let u = -24, i = 0; u < len + 60; u += 17, i++) for (const e of [-1, 1]) { const v = i % 3 === 1, o = v ? drinks() : i % 3 === 2 ? boxes().clone() : null; if (!o) continue; const s = e > 0 ? (v ? YARD - 1.4 : right(u) + 2) : -(v ? (u < GATE - GAP - 4 ? LEFT + 17.6 : left(u) + 3.6) : left(u) + 2); for (const j of [0, 3, -3, 5.5]) { const q = free(u + j, s, { hw: 2.2, H: 4, room: 2.6 }); if (!q || !open(q, 0.9, 1.2)) continue; if (v) o.scale.setScalar(0.92); takes(put(o, u + j, s, 0.24, e * (PI / 2 + (v ? 0.5 : 0)), { solid: true }), 0.9, 1.0); if (v && (night || hour)) { const f = o.rotation.y; seen.push(o); burn(o.position.x + 2 * Math.sin(f), o.position.z + 2 * Math.cos(f), { colour: 0xd6e6ff, reach: 7.5, k: 2.2 }); } break; } } yield;
@@ -137,7 +139,7 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
   for (let i = 0; i < 44 * nn; i++) who(P, GATE - GAP - 1.5 - r() * 7, -left(GATE - 16) - 1 - r() * 14, (r() - 0.5) * 0.7, r() < 0.2 ? 0.8 : 0); for (let i = 0; i < 26 * nn; i++) who(P, GATE + GAP + 1.5 + r() * 6, -left(GATE + 16) - 1 - r() * 9, PI + (r() - 0.5) * 0.7, 0); for (let i = 0; i < 14 * nn; i++) who(P, GATE + (r() < 0.5 ? -1 : 1) * (GAP + 2 + r() * 5), right(GATE) + 1 + r() * 4, (r() - 0.5) * 0.7, 0);
   for (let i = 0; i < 30 * nn; i++) { const e = r() < 0.5 ? -1 : 1, u = GATE - GAP + 1 + r() * (2 * GAP - 2), s = (e < 0 ? -left(GATE) : right(GATE)) + e * (1.6 + r() * 6.4); who(Q, u, s, r() < 0.5 ? 0 : PI, 0.9); } for (let i = 0; i < 40 * nn; i++) { const e = r() < 0.5 ? -1 : 1, u = GATE + e * (GAP + 1.8 + r() * 6.4), s = lerp(-left(u) + 0.8, right(u) - 0.8, r()); who(Q, u, s, (r() < 0.5 ? 1 : -1) * PI / 2, 0.9); }
   for (let i = 0; i < 120 * nn; i++) { const u = r() * (len + 90) - 24, e = r() < 0.76 ? -1 : 1; if (Math.abs(u - GATE) > GAP + 2) who(P, u, e < 0 ? -(left(u) + 1 + r() * (u < GATE ? 15 : 3)) : right(u) + 1 + r() * 4, r() < 0.5 ? 0 : PI, r() < 0.75 ? 0.8 : 0); }
-  if (when?.length === 0) return; crowd(W, P, { seed: sd, y: 0.24, wear: night ? 'office' : 'town', shift, when }); crowd(W, Q, { seed: sd + 4, y: 0.02, wear: 'office', cuts: 6, shift, when }); };
+  if (when?.length === 0) return; const all = [crowd(W, P, { seed: sd, y: 0.24, wear: night ? 'office' : 'town', shift, when }), crowd(W, Q, { seed: sd + 4, y: 0.02, wear: 'office', cuts: 6, shift, when })]; if (T.dry) seen.push(...all.flat().filter((o) => o?.isObject3D)); };
   // (where the hours pass nobody stands for long: a few before dawn and late at night, and by day two crowds one after the other. One by one they fade in and out, over a third of the day: when whole
   // crowds were changed at once, three times a second, one saw a flicker. Those with [] are only counted, so that all that comes after them stays where it was)
   if (hour) { const t = hour.when; for (const [i, [n, when]] of [[0.16, [[-1e9, t(0.02)], [t(0.86), 1e9]]], [0.5, []], [0.62, [[t(0.04), t(0.42)]]], [0.55, [[t(0.42), t(0.84)]]], [0.42, []]].entries()) { folk(n, seed + i * 9, i, when); yield; } } else folk(night ? 0.45 : 0.72, seed);
@@ -148,6 +150,6 @@ flat(YW - 1, LONG, MID, sC, UP + 0.02, bed(ground({ sm }), { at, tracks: Array.f
     for (const e of [-1, 1]) for (let u = -40, i = e + 2; u < len + 130; i++) { const big = i % 5 === 3; if (Math.abs(u - GATE) < GAP + 16) { u += 5; continue; } if (r() < 0.75) stood(u, e * ((e < 0 ? left(u) : right(u)) - 2.3), e < 0 ? 0 : PI, i, big); u += big ? 23 : 13 + r() * 6; } } yield;
   // ---- the screens round the crossing cut to their next picture every eight beats, by the song and not by the tap; the road never flashes
   W.each((b) => { const k = Math.max(0, (b - B0) / 8), n = Math.floor(k); uCut.value = n + clamp((k - n) * 8 / 0.8); });
-  if (T.wet > 0.3) reflects(W, seen, B0 - 0.9, B1);
+  if (T.wet > 0.3) inTheWet(W, seen, B0 - 0.9, until);
   return { at, len, drum: { u: uD, s: sD, H: D.H }, step };
 }

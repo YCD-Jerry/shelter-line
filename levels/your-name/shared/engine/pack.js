@@ -3,7 +3,9 @@
 //  - normals in 8 bits, colours in 16, texture places in 16 where they lie between 0 and 1;
 //  - corners that are the same in everything are kept once (an index says who shares them). The card also has that much
 //    less to work out: a floor's corners were worked out six times over;
-//  - a corner without a direction gets one.
+//  - a corner without a direction gets one;
+//  - the same numbers in two shapes are kept once: a street built twice, houses made by the same recipe. Each shape stays
+//    itself (its own part of them to draw), only what goes to the card is shared (stream.js keeps it till the last is passed).
 // and, when the programs are there, strip(...) drops what no program reads (texture places of things without a texture:
 // a seventh of everything).
 // Each shape in the level is replaced by its own light copy; the shape it was made from stays as it was. That matters:
@@ -63,12 +65,23 @@ function weld(at, index, n) {
   return { at: out, index: new THREE.BufferAttribute(I, 1) };
 }
 
+// the numbers of one shape that another has too. Not those the code will write anew, nor lists that are all one number (they may
+// be waiting to be written)
+let KEPT = null;
+function shared(a) {
+  const D = a && data(a), A = D && D.array; if (!a || a.isInstancedBufferAttribute || D.usage !== THREE.StaticDrawUsage || A.byteLength < 512 || A.byteLength % 4 || A.byteOffset % 4) return a;
+  const W = new Uint32Array(A.buffer, A.byteOffset, A.byteLength / 4); let h = 2166136261, one = true; for (let i = 0; i < W.length; i++) { h = Math.imul(h ^ W[i], 16777619); h ^= h >>> 15; if (W[i] !== W[0]) one = false; } if (one) return a;
+  const key = `${A.constructor.name} ${W.length} ${a.itemSize} ${a.normalized} ${a.isInterleavedBufferAttribute ? D.stride + '.' + a.offset : ''} ${!!(a.isFloat16BufferAttribute || D.isFloat16BufferAttribute)} ${h}`; let L = KEPT.get(key); if (!L) KEPT.set(key, L = []);
+  for (const b of L) { if (b === a) return a; const B = data(b).array, V = new Uint32Array(B.buffer, B.byteOffset, W.length); let i = 0; while (i < W.length && V[i] === W[i]) i++; if (i === W.length) return b; }
+  L.push(a); return a;
+}
+
 function light(g) {
   let h = LIGHT.get(g), d = DONE.get(g);
   if (!d) {
     const at = {}; for (const k in g.attributes) { const a = g.attributes[k]; at[k] = k === 'normal' && plain(a, 3) ? normals(a) : k === 'color' && plain(a, 3) ? colours(a) : k === 'uv' && plain(a, 2) ? places(a) : a; }
     mend(at, g.index);
-    d = weld(at, g.index, g.attributes.position.count) || { at, index: g.index }; DONE.set(g, d);
+    d = weld(at, g.index, g.attributes.position.count) || { at, index: g.index }; for (const k in d.at) d.at[k] = shared(d.at[k]); d.index = shared(d.index); DONE.set(g, d);
   }
   if (!h) { h = new THREE.BufferGeometry(); h.name = g.name; h.groups = g.groups; h.drawRange = g.drawRange; h.userData = g.userData; LIGHT.set(g, h); LIGHT.set(h, h); DONE.set(h, d); }
   h.attributes = { ...d.at }; h.index = d.index;                               // (whole again, after a strip() in an earlier run)
@@ -77,8 +90,9 @@ function light(g) {
 }
 // every mesh under root gets its light shape; a generator, so that the page can breathe in between
 export function* pack(root) {
-  const L = []; root.traverse(o => { const g = o.geometry; if (o.isMesh && g && g.attributes.position && !g.isInstancedBufferGeometry && !Object.keys(g.morphAttributes).length && g.attributes.position.isBufferAttribute) L.push(o); });
+  KEPT = new Map(); const L = []; root.traverse(o => { const g = o.geometry; if (o.isMesh && g && g.attributes.position && !g.isInstancedBufferGeometry && !Object.keys(g.morphAttributes).length && g.attributes.position.isBufferAttribute) L.push(o); });
   let n = 0; for (const o of L) { n += DONE.has(o.geometry) ? 0 : o.geometry.attributes.position.count; o.geometry = light(o.geometry); if (n > 30000) { n = 0; yield; } }
+  KEPT = null;
 }
 // what no program reads is not kept. (each: calls back with every object that draws, the strips of cull.js too)
 export function strip(renderer, each) {

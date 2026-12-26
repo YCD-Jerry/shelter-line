@@ -44,7 +44,9 @@ export function filled(im, across, up, room = 0.025) {
   return (x, y, w, h) => { let l = 2, r = -1, b = 2, t = -1; for (let j = Math.round(y * up); j < Math.round((y + h) * up); j++) for (let i = Math.round(x * across); i < Math.round((x + w) * across); i++) { const q = cell(i, j); l = Math.min(l, q[0]); r = Math.max(r, q[1]); b = Math.min(b, q[2]); t = Math.max(t, q[3]); }
     return r > l ? [(l - x) / w - room, (r - x) / w + room, (b - y) / h - room, (t - y) / h + room].map(v => Math.max(0, Math.min(1, v))) : [0, 1, 0, 1]; };
 }
+const SKINS = new WeakMap();          // (every kind of tree asks for its bark: the same picture goes to the card once)
 export function surface(im, { colour = false } = {}) {
+  let S = SKINS.get(im); if (!S) SKINS.set(im, S = {}); if (S[colour]) return S[colour];
   const { width: W, height: H, data: A } = im, D = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) D.set(A.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-  const t = new THREE.DataTexture(D, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(D, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return S[colour] = t;
 }
