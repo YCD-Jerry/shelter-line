@@ -28,6 +28,7 @@ export function roadside(b0, b1) {
 const E0 = -0.8, DE = 0.2, M = 24;                          // the lanes he may take: metres beyond the edge of the stones
 const FAR = 4.2, NEAR = 2.6;                                // so many beats ahead of the line it no longer matters if he hides something; from so near on it matters most
 const TALL = 3.2, HALF = 0.75;                              // how high and how (half as) wide he is for whoever looks past him
+const PASS = 0.285;                                         // so much room (of his size) beside his middle is enough for him to get past a pole
 const SOON = 1.3, BLIND = 0.2;                              // in the last SOON seconds before its tap a corner may be hidden for BLIND seconds and no longer
 
 // both strips, every half metre along the road: where its edge is, which way is out, how far the road goes on, how near the next thing is
@@ -60,7 +61,7 @@ export function sight(W) {
 export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = {}) {
   const T = strips(b0, b1, edge), all = others.filter(Boolean), { hides, matters, blinds } = sight(W), S2 = Math.SQRT1_2, along = (b) => { const p = posAt(b); return (p.x + p.z) * S2; };
   // (what stood at the place before this one is not looked at: nobody sees him there)
-  const here = along(max(b0, W.cur.from - 4)), near = groundAt(W, T.flatMap(q => q.X.filter((_, i) => !(i % 4) && q.U[i] > here).map(([x, z]) => [x, z, 5]))); for (const q of T) for (let i = 0; i < q.n; i++) for (let j = 0; j < M; j++) { const e = E0 + j * DE; q.room[i * M + j] = near(q.X[i][0] + q.out[i][0] * e, q.X[i][1] + q.out[i][1] * e); }
+  const here = along(max(b0, W.cur.from - 4)), near = groundAt(W, T.flatMap(q => q.X.filter((_, i) => !(i % 4) && q.U[i] > here).map(([x, z]) => [x, z, 5])), { soft: /^(meadow|verge)/ }); for (const q of T) for (let i = 0; i < q.n; i++) for (let j = 0; j < M; j++) { const e = E0 + j * DE; q.room[i * M + j] = near(q.X[i][0] + q.out[i][0] * e, q.X[i][1] + q.out[i][1] * e); }
 
   // his way along one side: e(i), how far from the stones he is at each half metre, and by when he comes by there
   function plan(q, { at, lead, pace, from, to, out, size }) {
@@ -70,12 +71,14 @@ export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = 
     for (let round = 0; round < 2; round++) {
       ia = 0; while (ia < n - 2 && when[ia + 1] < from) ia++; iz = n - 1; while (iz > ia + 1 && when[iz - 1] > to) iz--; const m = iz - ia + 1; if (m < 6) return null; let cost = new Float32Array(M); const back = [], Q = [];
       for (let i = ia; i <= iz; i++) { const b = when[i], ahead = (U[i] - along(b)) / (along(b + 1) - along(b)), sees = 2 * matters(ahead), about = all.map(o => o.userData.where(b)).filter(p => p && hypot(p.x - x[i], p.z - z[i]) < 6), next = new Float32Array(M), prev = new Int8Array(M); Q.push(about);
-        for (let j = 0; j < M; j++) { const e = E0 + j * DE, px = X[i][0] + N[i][0] * e, pz = X[i][1] + N[i][1] * e; let c = 0.12 * (e - out) ** 2 + 40 * max(0, 0.3 - e) + 14 * max(0, e - wide[i] + 0.35) + 90 * max(0, 0.42 * size - room[i * M + j]) + 600 * max(0, 0.29 * size - room[i * M + j]); for (const p of about) c += 60 * max(0, 0.9 * size - hypot(p.x - px, p.z - pz)); if (sees && !(i % 2)) c += sees * hides(b, px, pz);
+        for (let j = 0; j < M; j++) { const e = E0 + j * DE, px = X[i][0] + N[i][0] * e, pz = X[i][1] + N[i][1] * e; let c = 0.12 * (e - out) ** 2 + 40 * max(0, 0.3 - e) + 14 * max(0, e - wide[i] + 0.35) + 90 * max(0, 0.42 * size - room[i * M + j]) + 3000 * max(0, PASS * size - room[i * M + j]); for (const p of about) c += 60 * max(0, 0.9 * size - hypot(p.x - px, p.z - pz)); if (sees && !(i % 2)) c += sees * hides(b, px, pz);
           let v = 1e9, k = j; for (let d = -1; d <= 1; d++) { const o = j + d; if (o < 0 || o >= M) continue; const w = cost[o] + abs(d); if (w < v) { v = w; k = o; } } next[j] = v + c; prev[j] = k; } cost = next; back.push(prev); }
-      let j = cost.indexOf(min(...cost)); const R = new Float32Array(m); for (let i = m - 1; i >= 0; i--) { R[i] = E0 + j * DE; j = back[i][j]; }
-      // (that way goes by steps: now it is drawn tight like a string, and whatever stands beside it holds it off)
+      let j = cost.indexOf(min(...cost)); const R = new Float32Array(m), J = new Int8Array(m); for (let i = m - 1; i >= 0; i--) { R[i] = E0 + j * DE; J[i] = j; j = back[i][j]; }
+      // (that way goes by steps: now it is drawn tight like a string, and whatever stands beside it holds it off; but it stays on the side of every pole on which it found its way: LO to HI, the lanes that are free there)
+      const free = (i, j) => { const k = i + ia, e = E0 + j * DE, x = X[k][0] + N[k][0] * e, z = X[k][1] + N[k][1] * e; let v = room[k * M + j] - PASS * size; for (const p of Q[i]) v = min(v, hypot(p.x - x, p.z - z) - 0.78 * size); return v; };
+      const LO = new Float32Array(m), HI = new Float32Array(m); for (let i = 0; i < m; i++) { const least = min(0, free(i, J[i])); let a = J[i], b = a; while (a > 0 && free(i, a - 1) >= least) a--; while (b < M - 1 && free(i, b + 1) >= least) b++; LO[i] = E0 + a * DE; HI[i] = E0 + b * DE; }
       const wall = (i, e) => { const t = max(0, min(M - 1.001, (e - E0) / DE)), j = floor(t), k = (i + ia) * M + j; let v = room[k] + (room[k + 1] - room[k]) * (t - j) - 0.44 * size; const x = X[i + ia][0] + N[i + ia][0] * e, z = X[i + ia][1] + N[i + ia][1] * e; for (const p of Q[i]) v = min(v, hypot(p.x - x, p.z - z) - 0.9 * size); return v; };
-      for (let k = 0; k < 90; k++) for (let i = 0; i < m; i++) { let e = R[i]; e += 0.5 * ((R[max(0, i - 1)] + R[min(m - 1, i + 1)]) / 2 - e) + 0.004 * (out - e); const v = wall(i, e); if (v < 0) e += 0.4 * min(0.5, -v) * (wall(i, e + 0.1) >= wall(i, e - 0.1) ? 1 : -1); R[i] = max(-0.7, min(E0 + (M - 1) * DE, e)); }
+      for (let k = 0; k < 90; k++) for (let i = 0; i < m; i++) { let e = R[i]; e += 0.5 * ((R[max(0, i - 1)] + R[min(m - 1, i + 1)]) / 2 - e) + 0.004 * (out - e); const v = wall(i, e); if (v < 0) e += 0.4 * min(0.5, -v) * (wall(i, e + 0.1) >= wall(i, e - 0.1) ? 1 : -1); R[i] = max(LO[i], min(HI[i], e)); }
       for (let i = 0; i < n; i++) E[i] = R[max(0, min(m - 1, i - ia))]; lay();
     }
     const spot = (b) => { const a = (secAt(b) - s0) * pace; let lo = 0, hi = n - 2; while (lo < hi) { const c = (lo + hi + 1) >> 1; if (A[c] <= a) lo = c; else hi = c - 1; } const t = max(0, min(1, (a - A[lo]) / max(1e-6, A[lo + 1] - A[lo]))); return { x: x[lo] + (x[lo + 1] - x[lo]) * t, z: z[lo] + (z[lo + 1] - z[lo]) * t, u: U[lo] + (U[lo + 1] - U[lo]) * t }; };
@@ -83,7 +86,7 @@ export function alongRoad(W, b0, b1, { edge = 2.9, H = () => 0, others = [] } = 
     let end = to; for (let b = from; b < to; b += 0.25) if (spot(b).u < along(b) - 3 * (along(b + 1) - along(b))) { end = b; break; }
     let hidden = 0; for (let b = max(from, end - 14); b < end; b += 0.5) { const p = spot(b), ahead = (p.u - along(b)) / (along(b + 1) - along(b)); hidden += hides(b, p.x, p.z) * matters(ahead); }
     let tight = 9, met = 9; for (let b = from; b < end; b += 0.1) { const p = spot(b); tight = min(tight, near(p.x, p.z)); for (const o of all) { const w = o.userData.where(b); if (w) met = min(met, hypot(w.x - p.x, w.z - p.z)); } }
-    return { spot, from, to: end, tight, hidden, good: tight > 0.27 * size && met > 0.72 * size && blinds(spot, from, end) < BLIND };
+    return { spot, from, to: end, tight, hidden, good: tight > 0.25 * size && met > 0.72 * size && blinds(spot, from, end) < BLIND };
   }
 
   return { all, add(o, { at = b0, lead = 6, side = 1, pace = 4.2, from = b0, to = b1, out = 1.3, size = LIFE, name = 'they go along', beside = null } = {}) {
