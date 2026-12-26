@@ -16,6 +16,7 @@ import { rest } from './steps.js';
 
 const REACH = 60, AHEAD = 40, BEHIND = 10;      // metres round the line; beats ahead that are sent; beats behind before a thing is given back
 const BAND = 4e5;                                // a picture of more dots than this could be felt as it goes over: so many dots a frame
+const HEAVY = 1.2e6;                             // bytes of one shape that would be felt too
 const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and when something is needed soon
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
@@ -122,8 +123,11 @@ export class Stream {
   measure() {
     const seen = new Set(), add = (a) => { const d = a.isInterleavedBufferAttribute ? a.data : a; if (seen.has(d.array)) return 0; seen.add(d.array); return d.array.byteLength; }, V = this.views(this.items); this.album = V.n < this.room * 0.85; let n = this.album ? V.n : 0; this.fit = 0;
     if (this.album) for (const t of V.L) seen.add(t.source);
+    // (and the few things with a very large shape in them, which cannot go over in small helpings)
+    const take = (it) => { let m = 0; for (const g of it.geos) { if (g.index) m += add(g.index); for (const k in g.attributes) m += add(g.attributes[k]); } for (const s of it.inst) m += add(s.instanceMatrix) + (s.instanceColor ? add(s.instanceColor) : 0); return m; };
+    this.heavy = this.album ? this.items.filter(it => it.geos.some(g => geoBytes(g) > HEAVY)) : []; const was = new Set(seen), h = this.heavy.reduce((m, it) => m + take(it), 0); if (h < (this.room - n) / 2) n += h; else { this.heavy = []; seen.clear(); for (const q of was) seen.add(q); } for (const it of this.items) it.keep = false; for (const it of this.heavy) it.keep = true;
     for (const it of this.items) {
-      for (const g of it.geos) { if (g.index) n += add(g.index); for (const k in g.attributes) n += add(g.attributes[k]); } for (const s of it.inst) n += add(s.instanceMatrix) + (s.instanceColor ? add(s.instanceColor) : 0);
+      n += take(it);
       for (const t of it.texs) if (!seen.has(t.source)) { seen.add(t.source); n += texBytes(t) * (t.generateMipmaps || t.mipmaps.length > 1 ? 4 / 3 : 1); }
       if (n > this.room) break; this.fit++; }
     this.bytes = n; this.whole = this.fit === this.items.length;
@@ -138,7 +142,7 @@ export class Stream {
   }
   // the screen was turned: another view, in which other things may show. Everything counts again, and goes over as the line gets near it
   wider() {
-    if (!this.every) return; for (const it of this.every) { [it.geos, it.texs] = it.had; it.had = null; it.done = false; } this.items = this.every; this.every = null; this.whole = false; this.album = false; this.at = this.look = 0;
+    if (!this.every) return; for (const it of this.every) { [it.geos, it.texs] = it.had; it.had = null; it.done = false; } this.items = this.every; this.every = null; this.whole = false; this.at = this.look = 0;
   }
   // the line starts again at b, in the same level (rewind.js). What is on the card stays there, but for what lies far
   // ahead of the new place: on a long way back that would be held twice over.
@@ -146,9 +150,10 @@ export class Stream {
     if (this.whole) { this.start = b; return; }
     for (const [t, B] of this.part) { B.end(); const p = this.renderer.properties; if (p.has(t) && p.get(t).__version !== t.version) t.dispose(); } this.part.clear(); this.run++;
     this.hot = []; this.queue = []; this.at = 0; this.look = 0; for (const it of this.items) it.done = false;
-    for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && !(d.t && this.album) && this.has(d)) this.give(d); }
+    for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && !this.stays(d) && this.has(d)) this.give(d); }
     this.done = this.all.slice(); this.start = b; this.advance(b, 14);
   }
+  stays(d) { return d.t ? this.album : d.its.some(it => it.keep); }         // (sent before the start, and there to the end)
   has(d) { return d.g ? onCard(d.g) || !!(d.kin && [...d.kin].some(onCard)) || !!(d.strips && d.strips.some(s => s.userData.forms.some(onCard))) : this.renderer.properties.has(d.t); }
   // a shape leaves the card, but not the numbers that another one there draws with
   off(g) {
@@ -209,7 +214,7 @@ export class Stream {
   trim() { for (const t of this.empty || []) { t.source.dataReady = true; t.dispose(); } this.empty = null; }
   // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
   prime(b, onStep = null) {
-    this.trim(); if (this.album) for (const t of this.views(this.items).L) this.queue.push({ t }); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
+    this.trim(); if (this.album) for (const t of this.views(this.items).L) this.queue.push({ t }); for (const it of this.heavy) this.want(it, false); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
   // (rehearse.js goes through all of it: where there is no room, what it has passed is given back at once; from: the place the line will start at)
   shed(b, from) { for (const d of this.all) { if (d.end + BEHIND > b) break; if (d.g && d.from > from + 14 && this.has(d)) this.give(d); } }
   flush(onStep = null) {
@@ -228,7 +233,7 @@ export class Stream {
     if (this.hot.length || this.queue.length) this.send(this.hot.length ? MUCH : HELP);
     else if (this.at < this.items.length) for (let n = 0; n < 6 && this.done.length && this.done[0].b + BEHIND < Math.min(b, this.floor); n++) {
       const d = this.done.shift();
-      if (d.t && this.album || !this.has(d)) continue;
+      if (this.stays(d) || !this.has(d)) continue;
       if (d.its.some(it => C.sees(it.q.x, it.q.y, it.q.z, it.q.r + 20))) { d.b = b - BEHIND + 4; const i = this.done.findIndex(e => e.b > d.b); this.done.splice(i < 0 ? this.done.length : i, 0, d); continue; }   // (still in the picture: asked again in a while)
       this.give(d);
     }
