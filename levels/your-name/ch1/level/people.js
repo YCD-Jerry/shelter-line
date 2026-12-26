@@ -54,7 +54,7 @@ const tied = (o) => { const p = new THREE.Vector3(); return () => o.userData.at(
 export function backToBack(W) {
   const L = midline(57, 74, { w: 3 }), RT = rightward(63), k = 9.0, spot = (b, d) => { const q = tall() ? L.bank(b + 2.9, 6.6) : L.bank(b + 1.4, 9.8); return { x: q.x + Math.sin(RT) * d * k, z: q.z + Math.cos(RT) * d * k }; };
   const make = (f, side) => { const one = f('stand'), two = f('run'), st = { p: [0, 0, 0] }; for (const o of [one, two]) { giant(o, k); W.add(o, spot(60, 0).x, spot(60, 0).z, { ry: RT + (side < 0 ? Math.PI : 0) }); }
-    const at = (b) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)), d = b > 65.8 ? side * ASIDE * k : 0; return { x: q.x + Math.cos(RT) * d, z: q.z - Math.sin(RT) * d }; };
+    const at = (b) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36 + Math.max(0, b - 69.8) ** 2 * 0.6)), d = b > 65.8 ? side * ASIDE * k : 0; return { x: q.x + Math.cos(RT) * d, z: q.z - Math.sin(RT) * d }; };
     W.each((b) => { const q = at(b); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return tied(two); };
   const A = make((s) => him('uniform', s), -1), C = make((s) => her('uniform', s), 1), e = new THREE.Group(); W.add(e, 0, 0);
   const o0 = spot(62, 0), E = eight(W, [o0.x, 1.0 * k, o0.z], { from: 59, takes: 2.6, till: 64.4, size: 1.12 * k, width: 0.026 * k, deep: 0.27 * k, turn: [Math.sin(RT), Math.cos(RT)] }); const parts = W.root.children.filter(q => q.name === 'the eight' && q.userData.place === W.places.indexOf(W.cur)), home = parts.map(q => q.position.clone());
