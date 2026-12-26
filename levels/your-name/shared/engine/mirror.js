@@ -17,13 +17,14 @@ export function unlit(W, list) { if (list.includes(W.sun)) return list; SUN0.sha
 const sets = new WeakMap(), _pl = new THREE.Plane(), _q = new THREE.Vector4(), _n = new THREE.Vector4(), _p = new THREE.Vector3(), _t = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Matrix4(), _c = new THREE.Color();
 // these things are seen in the wet ground (or in the water at height y) from beat a to beat b. One with userData.double is seen nowhere else: a lighter copy
 // of something heavy, for the mirror alone (hide it: visible = false). a, b: the song's own beats (in a place that counts its own: O.t(b)).
-// Where two waters of different heights overlap in time, the one that began later has the mirror: let a street's begin when the scene goes over to it
-export function reflects(W, list, a, b, y = 0) {
+// Where two waters of different heights overlap in time, the one that began later has the mirror: let a street's begin when the scene goes over to it.
+// ahead, after: how much longer it is drawn, for a water that is seen from the place before and the place after its own (0: it is out of sight then)
+export function reflects(W, list, a, b, y = 0, { ahead = 9, after = 1.5 } = {}) {
   while (W.raw) W = W.raw; let S = sets.get(W); if (!S) { S = []; sets.set(W, S); W.before((r, cam, scene) => draw(W, S, r, cam, scene)); }
-  S.push({ list, a, b, y });
+  S.push({ list, a, b, y, ahead, after });
 }
 function draw(W, S, r, cam, scene) {
-  const b = W.st.beat, near = S.filter(s => b > s.a - 9 && b < s.b + 1.5); MIRROR.mrK.value = near.length ? 1 : 0; if (!near.length) return;
+  const b = W.st.beat, near = S.filter(s => b > s.a - s.ahead && b < s.b + s.after); MIRROR.mrK.value = near.length ? 1 : 0; if (!near.length) return;
   // (while one place goes over into the next, P into P + 1, the mirror belongs to the one that lies before the camera: with a front that comes from the horizon that is the old one till late)
   const P = (W.fronts || []).findIndex(F => Math.abs(F.pNew.constant) < 1e8), own = P < 0 ? -1 : W.reach(W.fronts[P], b)[0] > (W.fronts[P].way < 0 ? 0.62 : 0.42) ? P + 1 : P, at = (s) => s.list.find(o => o.userData.place !== undefined)?.userData.place ?? -1;
   const out = (s) => P >= 0 && (at(s) === P || at(s) === P + 1) ? (at(s) === own ? 0 : 1) : Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) || out(s) === out(m) && s.a > m.a ? s : m).y, on = near.filter(s => s.y === Y);

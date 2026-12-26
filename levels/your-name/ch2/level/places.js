@@ -113,7 +113,7 @@ export const PLACES = [
   place('logs', T.LOGS, [[T.LOGS, ...light.gold]], (W) => cafelogs(W, T.LOGS, T.CLIMB + 2, { torii: false }), { early: 1, inward: true }),
   // up through the red leaves, the cedars and the bare rocks to the rim of the crater (climb.js). At 151 the way comes out of the rock's shade, and the sun into the lens
   place('maples', T.CLIMB, [[T.CLIMB, ...hidden(MAPLES)], [150.2, ...hidden(MAPLES)], [151.2, ...MAPLES]], (W) => maples(W, T.CLIMB, T.CEDARS), { early: 1 }),
-  place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1 }),
+  place('cedars', T.CEDARS, [[T.CEDARS, ...CEDARS]], (W) => cedars(W, T.CEDARS, T.CORDS), { early: 1, inward: true }),
   place('cords', T.CORDS, [[T.CORDS, ...CORDS]], (W) => cords(W, T.CORDS, T.LEAF + 1.9), { early: 1, inward: true }),
   place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, inward: true, seam: 0 }),

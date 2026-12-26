@@ -28,7 +28,7 @@ import * as M from 'models/plants.js';
 
 export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e), STONE = new THREE.Color(0x7d8086), EARTH = new THREE.Color(0x6d6257);
 // the camera can stand further back than World.clear() looks (a side view from up in the wood): no tree there either, nor right before it
-const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
+const EYES = new Map(); export const eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
 // does something R wide at (x, z) stand between the camera and (tx, tz), at any beat from b0 to b1?
 export const inFront = (x, z, R, { x: tx, z: tz }, b0, b1) => { for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const { p } = eyes(b, tall), dx = tx - p[0], dz = tz - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n; if (f > 0 && f < n && Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n < R) return true; } return false; };
 export const seesPast = (x, z, R, reach = 24, since = 4) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + since; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < reach && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
@@ -86,8 +86,8 @@ export const beside = (W, L, b, s, r0, room = 2, max = 16) => { for (let a = r0;
 // `room`, and with `wide` metres to everything solid that stands there by now (poles, stalls, the rail), bending round it in good time.
 // Gives r(b), in its `tight` by how much it comes too near to something all the same, and in its `cost` how bad it is altogether. Call it when the place is furnished.
 // fine: for one who runs in between lamp posts: looked at twice as closely, from his knees to his head, and up to the middle of the road; with H, the height of the ground, he does not go down the side of a hill;
-// with when(b), the beat at which he comes by there, he keeps out of the player's sight of the next corners
-export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8, fine = false, H = null, when = null }) {
+// with when(b), the beat at which he comes by there, he keeps out of the player's sight of the next corners;  upTo: further out than this he had better not go (there the road ends)
+export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8, fine = false, H = null, when = null, upTo = 99 }) {
   const G = new Map(), key = (x, z) => Math.floor(x) * 65536 + Math.floor(z), st = fine ? 0.1 : 0.2, dr = 0.2, n = Math.ceil((b1 - b0) / st), s = Math.sign(want((b0 + b1) / 2)), [m, a0, most, bend, wish, soft] = fine ? [56, 0.4, 1, 1, 0.025, 3] : [32, 1.6, 2, 0.5, 0.05, 2];
   const add = (P) => { for (let i = 0; i < P.length; i += 2) { const k = key(P[i], P[i + 1]), l = G.get(k); if (l) l.push(P[i], P[i + 1]); else G.set(k, [P[i], P[i + 1]]); } }, had = new Set(), pl = W.places.indexOf(W.cur);
   for (const q of W.solids.bodies) if (q.pts && q.place === W.cur) { add(q.pts); had.add(q.o); } for (const o of W.root.children) if (o.userData.place === pl && !had.has(o) && /rail|lantern|lamp|pole|stall|house|shop|steps/i.test(o.name) && !/lights/.test(o.name)) add(W.solids.cut(o, 0)); for (const o of W.root.children) if (o.userData.place === pl && o.name === 'stall') for (const y of [1.2, 1.9, 2.6]) add(W.solids.cut(o, y));      // (the line never gets to these, they do)
@@ -95,7 +95,7 @@ export function clearPath(W, L, b0, b1, { want, room = 1.9, wide = 0.8, fine = f
   // (fine: from the knees to the head, not only as high as the line; a roof over a shop front or a lantern on its pole is higher)
   const high = fine ? groundAt(W, Array.from({ length: Math.ceil((b1 - b0) * 2) + 1 }, (_, i) => { const q = L.bank(b0 + i / 2, s * 4.4); return [q.x, q.z, 5.6]; })) : null, far = high ? (x, z) => Math.min(low(x, z), high(x, z)) : low;
   const look = when && sight(W);
-  let cost = new Float32Array(m), back = []; for (let i = 0; i <= n; i++) { const b = b0 + i * st, w = Math.abs(want(b)), way = posAt(b), level = H ? H(way.x, way.z) : 0, t = when ? when(b) : 0, sees = look ? 2 * look.matters(b - t) : 0, next = new Float32Array(m), from = new Int16Array(m); for (let j = 0; j < m; j++) { const a = a0 + j * dr, q = L.bank(b, s * a), g = W.gap(q.x, q.z), o = far(q.x, q.z), here = wish * (a - w) ** 2 + (fine ? 8 * Math.max(0, room - g) + 60 * Math.max(0, room - 0.9 - g) + 600 * Math.max(0, 0.69 * wide - o) : 60 * Math.max(0, room - g)) + 90 * Math.max(0, wide - o) + (H ? 30 * Math.max(0, Math.abs(H(q.x, q.z) - level) - 0.6) : 0) + (sees ? sees * look.hides(t, q.x, q.z) : 0); let c = 1e9, k = j; for (let d = -most; d <= most; d++) { const o = j + d; if (o < 0 || o >= m) continue; const v = cost[o] + bend * d * d; if (v < c) { c = v; k = o; } } next[j] = c + here; from[j] = k; } cost = next; back.push(from); }
+  let cost = new Float32Array(m), back = []; for (let i = 0; i <= n; i++) { const b = b0 + i * st, w = Math.abs(want(b)), way = posAt(b), level = H ? H(way.x, way.z) : 0, t = when ? when(b) : 0, sees = look ? 2 * look.matters(b - t) : 0, next = new Float32Array(m), from = new Int16Array(m); for (let j = 0; j < m; j++) { const a = a0 + j * dr, q = L.bank(b, s * a), g = W.gap(q.x, q.z), o = far(q.x, q.z), here = wish * (a - w) ** 2 + (fine ? 8 * Math.max(0, room - g) + 60 * Math.max(0, room - 0.9 - g) + 600 * Math.max(0, 0.69 * wide - o) : 60 * Math.max(0, room - g)) + 90 * Math.max(0, wide - o) + 14 * Math.max(0, a + 0.35 - upTo) + (H ? 30 * Math.max(0, Math.abs(H(q.x, q.z) - level) - 0.6) : 0) + (sees ? sees * look.hides(t, q.x, q.z) : 0); let c = 1e9, k = j; for (let d = -most; d <= most; d++) { const o = j + d; if (o < 0 || o >= m) continue; const v = cost[o] + bend * d * d; if (v < c) { c = v; k = o; } } next[j] = c + here; from[j] = k; } cost = next; back.push(from); }
   const least = Math.min(...cost); let j = cost.indexOf(least); const R = new Float32Array(n + 1); for (let i = n; i >= 0; i--) { R[i] = a0 + j * dr; j = back[i][j]; }
   const S = R.map((_, i) => { let v = 0; for (let d = -soft; d <= soft; d++) v += R[clamp(i + d, 0, n)]; return v / (2 * soft + 1); }), f = (b) => { const t = clamp((b - b0) / st, 0, n - 1e-3), i = Math.floor(t); return s * lerp(S[i], S[i + 1], t - i); };
   f.tight = Math.max(...Array.from(S, (a, i) => { const q = L.bank(b0 + i * st, s * a); return wide - far(q.x, q.z); })); f.cost = least; return f;
@@ -112,7 +112,6 @@ export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lan
 export const both = (W, names = /stone wall|hills|the land/) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i) o.traverse(m => { if (m.isMesh && names.test(m.name || o.name)) for (const t of [m.material].flat()) t.side = THREE.DoubleSide; }); };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
 import { sections, toXZ, offRoad } from 'engine/road.js';
-import { METAL } from 'models/core.js';
 // a line that keeps `off` metres from the edge of the road, on its right (s 1) or its left (-1), a point every `every` metres: [x, z, turn]
 export function edge(b0, b1, s, off, every = 1.5) {
   const L = sections(b0, b1).map(q => toXZ(q.u, s > 0 ? q.hi + off : q.lo - off)), out = [], n = 4; let left = 0;
@@ -120,16 +119,18 @@ export function edge(b0, b1, s, off, every = 1.5) {
   for (let i = 1; i < S.length; i++) { const [a, b] = S[i - 1], [x, z] = S[i], l = Math.hypot(x - a, z - b); while (left <= l) { const t = left / Math.max(l, 1e-6); out.push([a + (x - a) * t, b + (z - b) * t, Math.atan2(x - a, z - b)]); left += every; } left -= l; }
   return out;
 }
-// a rail along such a line: posts, and bars at the heights given
-export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 0xe6eaf0, thick = 0.1, tall = 0.2, y = 0, wide = 0.14, name = 'road rail' } = {}) {
-  const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
-  for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
-  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y }); hard(W, m); const q = craft(p.geo(0.2)); q.name = name; hard(W, W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1])));
+// the guard rail along such a line (places/guardrail.js), s as it was for edge(). Answers where its posts stand: [[x, y, z, turn, 1], ...]
+import { guardrail } from 'places/guardrail.js';
+export function railing(W, pts, s = 1) {
+  const G = guardrail([pts], { side: s }); W.add(G.ribbon, G.x, G.z); hard(W, G.ribbon); W.many(G.posts, G.at); return G.at;
 }
-// a country road under the way: smooth edges, worn, grass eating into it
+// a country road under the way: smooth edges, worn, grass eating into it. Dry, it is the old asphalt of the village lane (places/lane.js)
 import { groundMat } from 'engine/ground.js';
 import { ASPHALT, wetMat } from 'places/city.js';
+import { strip } from 'places/lane.js';
 export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0 } = {}) {
-  const S = sections(b0, b1), P = [], I = [], N = []; S.forEach((q, i) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5); for (const v of [q.lo - out - e, q.hi + out + e]) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
+  const S = sections(b0, b1), P = [], I = [], N = [], sides = (q, m = 0) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5) + m; return [q.lo - out - e, q.hi + out + e]; };
+  if (!wet && paint === ASPHALT) { const o = strip(S.map(q => { const [l, h] = sides(q, 0.25); return [...toXZ(q.u, l), ...toXZ(q.u, h), l, h]; }), colour); o.name = name; W.add(o, 0, 0, { y }); yield; return o; }
+  S.forEach((q, i) => { for (const v of sides(q)) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = wet ? wetMat(paint, { colour, wet, name: 'tarmac' }) : groundMat(paint, { colour, name: 'tarmac' }); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, 0, 0, { y }); yield; return o;
 }

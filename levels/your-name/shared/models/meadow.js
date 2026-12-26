@@ -16,13 +16,14 @@
 //   W.add(posy('cosmos', { seed: 1, size: LIFE * fits(W, 'cosmos', x, z, y) }), x, z, { y })      a handful of one flower, as wide as one's arms, no higher than the line allows (fits). closed: 0.45 it is still low in the grass and comes up with userData.react()
 import * as THREE from 'three';
 import { once, held, tween, ease } from './core.js';
-import { pictures, cutout } from '../places/pictures.js';
+import { pictures, cutout, filled } from '../places/pictures.js';
 import { LIFE } from '../places/size.js';
 import { P, beatNear } from '../engine/path.js';
 import { poseAt, focusAt } from '../engine/camera.js';
 import { leafMaterial, likeness, turned, levels, pile, puff, GREENS, rng, clamp, lerp, smooth, floor, round, min, max, sin, cos, TAU } from './leaves.js';
 
 const [SHEET, SHEET_N, BLOOMS, BLOOMS_N] = await pictures(['meadow', 'meadow_n', 'wildflowers', 'wildflowers_n']);
+const GRASS = filled(SHEET, 4, 4), BLOWS = filled(BLOOMS, 4, 4);
 // [left, bottom, wide, high] in parts of the sheet, metres high
 const CELL = Object.fromEntries([['susuki', 0, 0.5], ['plume', 1, 0.5], ['fine', 2, 0.5], ['chigaya', 3, 0.5], ['low', 0, 0.25], ['low2', 1, 0.25], ['tails', 2, 0.25], ['dry', 3, 0.25], ['turf', 0, 0], ['turf2', 1, 0], ['mugwort', 2, 0], ['lush', 3, 0]].map(([k, i, y]) => [k, [i / 4, y, 0.25, y === 0.5 ? 0.5 : 0.25, y === 0.5 ? 1.2 : 0.6]]));
 // what grows together: the first ones are what is left of it from afar
@@ -59,11 +60,13 @@ const FLOWERS = {
 // one clump, `room` metres across, in three versions: all its tufts, fewer and wider ones, two. seed; mix: a row of MIX; size: units to a metre
 const STEP = [8, 4, 2], WIDE = [1, 1.35, 1.8], FAR = [14, 30, 1e9];
 // (cells: what stands in it; hues: null, or the petals of each tuft)
-function clump(key, seed, cells, hues, room, size) {
-  return once(['clump of grass', key, seed, room, size].join(), () => pile(STEP.map((n, l) => { const r = rng(seed * 71 + 13), P = [], U = [], C = [], M = [], I = [], a0 = r(), b0 = r();
+function clump(key, seed, cells, hues, room, size, on = GRASS) {
+  return once(['clump of grass', key, seed, room, size].join(), () => { const cut = [], G = pile(STEP.map((n, l) => { const r = rng(seed * 71 + 13), P = [], U = [], C = [], M = [], I = [], a0 = r(), b0 = r();
     for (let i = 0; i < STEP[0]; i++) { const x = ((a0 + 0.7549 * i) % 1 - 0.5 + 0.14 * (r() - 0.5)) * room, z = ((b0 + 0.5698 * i) % 1 - 0.5 + 0.14 * (r() - 0.5)) * room, [u, v, uw, vh, high] = cells[(i + seed) % (cells.length > 2 && (l || i < 2) ? 2 : cells.length)], k = size * (0.82 + 0.36 * r()), H = high * k * lerp(0.92, 1.08, r()), half = 0.3 * k * (hues ? 1 : WIDE[l]), h0 = r(), hue = hues ? hues[floor(h0 * hues.length)] : clamp(0.5 + 0.9 * (h0 - 0.5)), flip = r() < 0.5, lean = r(); if (i >= n) continue;
-      const q = (round(clamp(half) * 255) * 256 + round(lean * 255)) / 65535, e = 0.006, o = P.length / 3; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { P.push(x, b * H, z); M.push(x, 0, z); U.push(u + uw * lerp(e, 1 - e, flip ? 1 - a : a), v + vh * lerp(e, 1 - e, b)); C.push(b ? 1 : 0.30, hue, q); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
-    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['uv', U, 2], ['color', C, 3], ['aMid', M, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 0.6; return [g, FAR[l]]; })));
+      const q = (round(clamp(half) * 255) * 256 + round(lean * 255)) / 65535, e = 0.006, o = P.length / 3, [l0, r0, , t0] = on(u, v, uw, vh), t = clamp((t0 - e) / (1 - 2 * e)); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { P.push(x, b * H, z); cut.push(x, b * t * H, z); M.push(x, 0, z); U.push(u + uw * clamp((flip ? 1 - a : a) ? r0 : l0, e, 1 - e), v + vh * lerp(e, 1 - e, b * t)); C.push(lerp(0.30, 1, b * t), hue, q); }       // (no card is larger than what is on it: pictures.js, filled)
+      I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['uv', U, 2], ['color', C, 3], ['aMid', M, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 0.6; return [g, FAR[l]]; }));
+    G.setAttribute('position', new THREE.Float32BufferAttribute(cut, 3)); return G; });      // (the ball round it, and with it from where on which version is drawn, is that of the whole cards)
 }
 
 const m0 = new THREE.Vector3(), TOP = { turf: 0.45, low: 0.95, tall: 2.3 }, LESS = { tall: 'low', low: 'turf' }, IN_BLOOM = { spring: { dandelion: 0.3, clover: 0.3 }, summer: { himejoon: 0.30, nadeshiko: 0.14, clover: 0.20 }, autumn: { cosmos: 0.18, nokongiku: 0.22, waremoko: 0.16, kikyo: 0.05 } };        // (TOP: how high it stands, in the world)
@@ -110,7 +113,7 @@ const on = (T, x, z, room) => (T || []).some(t => Math.abs(t.c * (x - t.x) - t.s
 // how large such a handful may stand there, 1, 0.7 or half as high, so that it hides neither the line nor the way before it, and goes through nothing; 0: not at all
 export const fits = (W, f, x, z, y = 0, k0 = 1) => on(W.taken, x, z, 0.7) ? 0 : [1, 0.7, 0.5].find(k => W.clear(x, z, { hw: 0.6, H: BLOOM[f].top * LIFE * k0 * k, y })) || 0;
 const at = (keep, q) => [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => keep(q.x + x, q.z + z));
-function bunch(f, seed, room, size) { const { cells, petals } = BLOOM[f]; return clump(f, seed, cells.map(([i, y, high]) => [i / 4, y, 0.25, high > 1 ? 0.5 : 0.25, high]), petals.map(p => p / 6), room, size); }
+function bunch(f, seed, room, size) { const { cells, petals } = BLOOM[f]; return clump(f, seed, cells.map(([i, y, high]) => [i / 4, y, 0.25, high > 1 ? 0.5 : 0.25, high]), petals.map(p => p / 6), room, size, BLOWS); }
 export function posy(f, { seed = 1, room = 1.6, size = LIFE, hue = 0.33, light = 1.3, closed = 1, sway = 1 } = {}) {
   const o = levels(new THREE.Mesh(bunch(f, seed, room, size), leafMaterial(FLOWERS, { kind: 'tuft', hue, own: 0, sway, high: 60, light }))), st = held({ up: closed }); o.scale.y = closed; o.receiveShadow = true; o.name = f; o.userData.react = () => { if (st.up >= 1) return; st.up = 1; tween(0.9, (k) => { o.scale.y = lerp(closed, 1, ease.back(k)); }); }; return o;
 }

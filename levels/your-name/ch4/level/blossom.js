@@ -13,7 +13,7 @@ import { water } from 'engine/skies.js';
 import { corners, ring, K, PI, TAU, lerp } from 'places/land.js';
 import { frame } from 'places/tokyoparts.js';
 import { PAVING, towers, train, stripes } from 'places/city.js';
-import { crowd } from 'places/folk.js';
+import { crowd, onBench } from 'places/folk.js';
 import { PETALS, strewn, flurry } from 'places/petals.js';
 import { overhead, shadeBefore } from 'places/overhead.js';
 import { way } from 'places/way.js';
@@ -58,8 +58,11 @@ export function* blossom(W, B0, B1, { seed = 19 } = {}) {
   { const T = [], far = (u, s, w, h) => { const q = at(u, s); T.push([q.x, q.z, w, w * 0.9, h - LOW, RY, LOW]); }; for (let u = A - 40; u < Z + 60; u += 13) far(u + r() * 5, W1 + 64 + r() * 10, 11 + r() * 8, 5 + r() * 7); for (let i = 0; i < 90; i++) far(A - 80 + r() * (LONG + 200), W1 + 84 + r() * 40, 13 + r() * 9, 7 + r() * 9); towers(W, T, { lit: 0.02, seed, shadow: false, name: 'the city over the trees' }); }
   { const mb = (B0 + B1) / 2, P = poseAt(focusAt(mb, false), yAt(mb), mb, false).p, o = at(0, 0), q = at(0, 1); realtown(W, HOUSES, { eye: { x: P[0], y: P[1], z: P[2] }, up: 24, bearing: 283, ahead: [q.x - o.x, q.z - o.z], lit: 0.02, air: 0.6, seed }); } yield;
   // on the walk: lamps, benches, boxes with flowers, few people
-  const free = (u, s, o) => { const q = at(u, s); return W.gap(q.x, q.z) > 2.6 && W.clear(q.x, q.z, o) ? q : null; }; for (let u = -30, i = 0; u < len + 80; u += 24, i++) { if (free(u, -NEAR - 1.2, { hw: 0.5, H: 6 })) put(makeStreetLamp({}), u, -NEAR - 1.2, 0, -PI / 2, { solid: true }); if (free(u + 11, WALL - 2.2, { hw: 1.6, hd: 0.8, H: 2 })) put(makeBench({ seed: i }), u + 11, WALL - 1.9, 0, PI / 2, { solid: true }); }
+  const free = (u, s, o) => { const q = at(u, s); return W.gap(q.x, q.z) > 2.6 && W.clear(q.x, q.z, o) ? q : null; }, benches = []; for (let u = -30, i = 0; u < len + 80; u += 24, i++) { if (free(u, -NEAR - 1.2, { hw: 0.5, H: 6 })) put(makeStreetLamp({}), u, -NEAR - 1.2, 0, -PI / 2, { solid: true }); if (free(u + 11, WALL - 2.2, { hw: 1.6, hd: 0.8, H: 2 })) benches[i] = put(makeBench({ seed: i }), u + 11, WALL - 1.9, -0.045, PI / 2, { solid: true }); }          // (its feet are let into the stones: so it is as high as one sits)
   { const L = []; for (let i = 0; i < 60 && L.length < 13; i++) { const u = -30 + r() * (len + 90), s = r() < 0.6 ? WALL - 1.5 : -NEAR - 1 - r() * 3, q = free(u, s, { hw: 0.6, H: 3.4 }); if (q && !L.some((f) => Math.hypot(f[0] - q.x, f[1] - q.z) < 5)) L.push([q.x, q.z, s > 0 ? RY - PI / 2 + (r() - 0.5) : RY + (r() < 0.5 ? 0 : PI), s > 0 ? 0 : 0.8, 0.86]); } crowd(W, L, { seed, wear: 'town' }); }
+  // and on the benches: two old people who look up into the blossom, somebody with a book, two friends; between them one stays free
+  { const SITS = { 1: [[-0.75, { who: 'oldM', pose: 'bask' }], [0.75, { who: 'oldF', pose: 'bask' }]], 2: [[-0.6, { who: 'casualF', pose: 'read', a: 0xf4eee4, b: 0x53617c }]], 4: [[-0.75, { who: 'blouseF', pose: 'tells', a: 0xe6ecf6, b: 0x3c4660 }], [0.75, { who: 'casualF', pose: 'harksR', a: 0x8fb09c, b: 0x5e5460 }]] };          // (nobody in yellow: that is the way's own colour)
+    crowd(W, Object.entries(SITS).flatMap(([i, l]) => benches[i] ? l.map(([e, own]) => onBench(benches[i], e, own)) : []), { seed: seed + 1, wear: 'town' }); }
   // petals in the air, aslant from the trees towards us; at every corner the line whirls some up, the next tree lets go a shower, and for a while all of them fly faster
   const air = flurry(W, { n: 900, wind: [WIND[0] * 1.5, WIND[1] * 1.5], seed: 6 }); for (const q of corners(B0 + 0.3, B1)) { const o = ring(W, q.x, q.z, { R: 6, colour: 0xffe4ec, power: 0.7, y: 0.05 }), p = q.ahead(1.6), t = at((q.x + q.z - at(0, 0).x - at(0, 0).z) * Math.SQRT1_2 + 5, WALL - 2.5); W.onTap(q.beat, () => { o.go(); air.gust(1); air.burst(p.x, 0.3, p.z, { wide: 1.3, up: 2.4 }); air.burst(t.x, 5.4, t.z, { wide: 3.6, up: -0.75, last: 4.2 }); }); }
   return { at, len, WALL, RY };

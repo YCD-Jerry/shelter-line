@@ -190,7 +190,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **开始前整章彩排一遍**（`engine/rehearse.js`，Jerry 2026-12-25：“我愿意一开始的等候时间稍微长一点，以换取游戏进程的流畅”）：线按四分之一拍一步从头走到尾，镜头、影子、倒影、后期都照真的来，每一种画法只画一个三角形，然后全部退回开头。这样着色器、贴图、模型都在等候时准备好，演的时候不现编译、不送、不还。场景代码不用管，只要守四条：
   - 演的时候才出现的东西，要由拍数或 `held()` 里的状态决定（彩排时也会出现）；不要用 `setTimeout`、不要等真的点击才造。
   - 演的时候不要新建材质、几何、贴图，不要改 `material.needsUpdate`、灯的盏数、`castShadow` 的灯。倒影里要亮着的光就把 `W.sun, W.sun.target, W.hemi` 放进名单，别的灯不要加。
-  - 一章全部的模型和贴图：电脑一次送完；手机能用的约 420 MB（`main.js` 的 `ROOM`），超过的才边演边送，所以手机尽量别超。
+  - 一章全部的模型和贴图：电脑一次送完；手机能用的约 480 MB（`main.js` 的 `ROOM`）。手机装不下时（`stream.js` 的 `only`），彩排里从没画到的不送，贴图和特别大的模型全部先送，剩下的边演边送小块；玩到一半转屏，会改成边演边送全部。所以画什么、画哪一种精细程度，要由拍数和远近决定，不能看帧率。
+  - 同样的数字在两个模型里只送一次（`pack.js`），同一张树皮也是（`pictures.js` 的 `surface`），所以同一种东西尽量用同一个种子、同一份做法。
   - 进度由 `main.js` 报给 `ui.loading(k, secs)`：k 从 0 到 1，全好了才到 1；secs 是大约还剩几秒（`engine/progress.js` 记得这台设备上次每一步花了多久）。
 - 量卡顿：`tools/hitch.cjs --url …/ch2/ [--on pc,phone] [--beats 100-140] [--plain]` 逐帧录：哪一拍慢、慢在哪（现编译、送显卡、内存）。演的时候“programs”和“sent”应该是 0。改了共用材质或倒影就跑一遍。`--plain` 是不彩排的样子。带 `?fixed ?check ?at ?debug` 的页面不彩排，加 `?rehearse` 就彩排。
 - 同一种材质用在单件和成批的东西上没关系（`engine/kinds.js`）；透明的双面材质照常写 `DoubleSide`（`engine/faces.js` 自己分两遍画，不用管）。
@@ -255,6 +256,9 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `trattoria.js` `trattoria` `DINNER` | `k`（1.8），`seed`，`guests: false` `staff: false`（自己放人），`answers: false`（打点自己接，叫 `H.on(拍)`） | 泷打工的意大利餐厅，晚上：两层高的大厅，左边吧台、绿凳子和一整面酒柜，右边回廊下的白桌布和拱窗、窗外是蓝色的街，尽头是明亮的开放厨房、旋转楼梯和门。路要一段斜着往前的密密小锯齿，最后接一段长直路出门；走道左右各 4.5 米没有硬东西。配 `keys: [[B0, ...DINNER]]`。每点一下点亮下一支蜡烛，每三下厨房递出一盘菜。还回 `taki` `okudera`（留给两个人的位置 `{ x, z, ry }`）、`at(X, Z)`、`L` |
 | `models/trattoria.js` | `new Goods(种子)`（比 `Desk` 多了 `pin disc glass light set`），`laid` 摆好的一桌、`chair stool clothTable roundTable bottle chandelier sconce globes railing winding drape lemonTree reception coatStand oven rack` | 餐厅里的东西，单位是分米。招牌、菜单、海报、画都是自己画的（`tex/src/trattoria.cjs`） |
 | `town.js` `town` | `time: 'morning' \| 'dusk' \| 'festival' \| 'night'`，`lake`（湖心在第几拍旁边） | 小镇的下坡路，右边是圆湖。还回灯的清单 `OUT`。`out: 拍`：山上变电所一闪，全镇的灯都灭，之后点亮的灯笼仍然亮；`out: 'already'` 一开始就黑。`people: false`：灯笼和摊子都在，一个人也没有。`torii: false`：不放大鸟居。`hall: 拍`：路左边台阶上的镇公所，`T.hall.userData.open()` 开门，灯光照下来；`office: false`：这一段路边没有镇公所，它的位置上是两座老屋 |
+| `guardrail.js` `guardrail` | `runs`（一串或几串 `[x, z]`），`side`（1 路在它左边，-1 在右边），`ends: false` 两头不卷 | 乡下路边的**波形钢护栏**，照电影：两道棱、七米二一块、接缝和螺栓、锈、圆立柱。`const G = guardrail([点], { side: 1 }); W.add(G.ribbon, G.x, G.z); W.many(G.posts, G.at)`。上沿 1.22 米，下面那道棱正好和线一样高，碰撞才认得出整条。比白路暗：夜里别给它加光。第 3 章的 `railing(W, edge(…), s)` 就是它 |
+| `lane.js` `oldRoad` | `oldRoad(L, b0, b1, { edge, colour })`，`edge(x, z, { b, r })` 是到路边还有几米（小于 0 就在路上） | 村里的老柏油路：铺过几回、补过几块、挖过一条水管又填上，裂缝很淡，边上碎了、长了青苔。路边的弧线由 `edge` 决定，和草地用同一个，所以两边对得上。放在高 0.012 米，白路盖在它上面。只要路面本身、不要草边，用 `strip(一行行的 [左边 x, z, 右边 x, z, 左边离路中线几米, 右边几米], 颜色)`：第 3 章干的湖边路（`vista.js` 的 `tarmac`）就是它 |
+| `models/shore.js` | `lampPost()`（木灯柱，顶上有个小两坡屋顶，照电影湖边那种，4.6 米，不发光）`nets(i)`（晾着的渔网）`floats(i)`（一串玻璃浮球）`boxes(i)` `oars(i)` `buoys(i)` `coil(i)` `bollard()`（系船的铁桩）`drying(i)`（晒鱼架）`rowboat(i)`（四种木船，`rowboat.eye` 是系绳子的地方） | 老渔村岸边的东西，第 3 章的船屋（`ch3/level/boats.js`）用。都是现成的一份：摆第二次先 `clone()`；`i` 换一种 |
 | `crater.js` `crater` | `time: 'noon' \| 'rain' \| 'dusk' \| 'autumn'`（秋天配 `light.gold`），`brook`（第几拍过小溪），`mouth` | 坑底：绿草、水、水里平石头、大石头上一棵树。还回 `{ C, pool, H }` |
 | `rim.js` `rim` | `tree`（树在第几拍旁边），`rain` | 坑沿：光秃的褐色岩脊，左边云海，右边整个大坑，坑底绿草、一圈水、中间一棵树。时刻跟着光走：brink（黄昏前，天从深蓝到淡紫到奶黄）、gold、twilight、afterglow、festival，雨天用 mist。多长都行。**要看见整个坑，配 `...shot('brink')`**：从坑外往里看，线贴着近处的坑沿走。沿着走用 wide。大太阳下写 `tilt: 0.25`：碎石几乎不歪，不然岩壁上一块黑一块亮，像迷彩。`until: 拍`：下一个地方已经盖过来了，这里的云海从那一拍起收掉，不然云头会从下一处的地面里冒出来 |
 | `crest.js` `crest` | `crest('dusk')` 或 `crest('noon')`，给出 `{ heath, lay, grown, surge }` | **坑沿第 2、3 章是同一个地方，别再各做各的。** 三步：`const R = yield* rim(W, b0, b1, { tree, autumn: true, heath, lay })`（草地的颜色和一块块石板路），`yield* grown(W, b0, b1, R, { cairns: [[拍, 边, 大小], …], rocks: [[拍, 边, 转, seed, { long, high, deep }], …] })`（草、石堆、裂开的大石），`surge(W, R, { … })`（云从对面山沿翻过来往下流）。换个钟点就在 `HOURS` 里加一行颜色，形状不动 |
@@ -330,8 +334,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 **水**（`engine/water.js`）：`W.add(water(宽, 深, { deep, clear, ripple, mirror, ... }), x, z, { y })`
 - `deep` 水自己的颜色，`clear` 从上往下看露出多少；`ripple` 波纹多粗（0.03 是静湖）；`rain`（0 到 1）雨点打在水上，一圈圈荡开（天上的雨另外写 `rain(W)`）；`windy` 多少水面被风吹皱（皱的地方映高处的天，彗星的光就落在那里；彗星的两个头各自在水上拖一条碎光，一白一红，一直到对岸，不用写）；`glint` 太阳的碎光；`haze: [从几米, 到几米, 最多几成]` 远处融进空气多少，不写就和后面的山一样。
 - 林子里的黑水（天只从一个口子照进来，树影比树更深）和「点一下荡开一圈、水上的叶子跟着起伏」，写法在 `ch2/level/climb.js` 的 `blackWater`、`afloat`、`RIPPLE`，样子看第 2 首 196–211 拍。
-- 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍。换景的那一刻，倒影自己归镜头正前面的那一处，而且是完整的，不用提前写；从一片湖换到另一片湖，那一行写 `early: 1, inward: true`，新的岸在第一拍上就是全的。
-- 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。
+- 岸上的东西要映进水里，写两处：水上 `mirror: 0.92`，再告诉它映什么：`reflects(W, [网格, ...], 从第几拍, 到第几拍, 水面高度)`（`engine/mirror.js`，用歌的拍数，自己数拍子的地方用 `O.t(b)`）。被挡住看不见的水不要写，一写就要多画一遍；只露面一两拍的水加 `{ ahead: 0, after: 0 }`，前后就不多画。跟着地面一起从脚下滑过去的湖（第 1 章飞行）写 `rides: true`，波纹才留在水里。换景的那一刻，倒影自己归镜头正前面的那一处，而且是完整的，不用提前写；从一片湖换到另一片湖，那一行写 `early: 1, inward: true`，新的岸在第一拍上就是全的。
+- 糸守的大湖由 `vale.js` 统一放好，四周的山、树、村子和灯火已经映在里面。伸进湖里的那道石崖在 `bluff.js`（一块块岩石、石台上的树和灌木），四章共用一份，不要在别处另做。
 - 天上有彗星时，每一片湖自己就会映出那道光：平静处是清楚的倒影，起风处散成碎光，不用写。别的光（坠落的碎块、一排灯）要自己报：`const line = lightLine()`，`water({ line })`，每拍写 `line.a`（亮的一头）、`line.b`、`line.c`（颜色乘亮度，黑色是关）、`line.wide.value`。夜里从高处看湖用 `clear: 0.55, deep: 0x0e2c48`，水深一些，光才亮。
 - 湖上荡开一圈水波：`const ring = { value: new THREE.Vector4(x, z, 0, 0) }`，`water({ ring })`（`vale` 的写进 `wat`），每拍写 `ring.value.z`（最前面一圈走了几米）和 `ring.value.w`（多陡，0.2 看得很清楚，0 是没有）。它自己不发光，只是把水里的倒影推斜，样子看第 1 章 192 拍；不要在水面上叠发光的圆环。
 
@@ -427,7 +431,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 
 ## 糸守的房子和院子（places/homes.js、dooryard.js、spire.js、rubble.js；`town()` 里已经用上）
 
-- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼。正面朝 +z，`userData.size` 是宽、高、深。近处 2300 到 5200 个三角形，影子由一个看不见的简单外壳来投（一两百个）；`plain: true` 给离镜头 30 米以外的，两三百个。瓦的起伏是一张法线贴图（`relief`），不要改回写在顶点里：远处每片瓦会变成一个闪的亮点。
+- `homestead({ kind, seed, roof, plain })`：long 两层、整面木格窗、长坡瓦顶（近处的主角） · low 一层，长屋檐盖过廊子 · iron 一层，蓝铁皮顶 · store 白仓库 · bank 圆拱窗小楼 · boat 船屋（两层，下面深色木板，上面白墙木骨，后半截站在水里的木桩上，朝水开一个黑洞洞的船口）· slip 它旁边的铁皮小棚。正面朝 +z，`userData.size` 是宽、高、深。近处 2300 到 5200 个三角形，影子由一个看不见的简单外壳来投（一两百个）；`plain: true` 给离镜头 30 米以外的，两三百个。瓦的起伏是一张法线贴图（`relief`），不要改回写在顶点里：远处每片瓦会变成一个闪的亮点。
 - `clockTower()`：褐色木板墙、菱形铜瓦、钟形绿顶的钟楼，约 3700 个三角形。`town(..., { spire: 拍 })` 决定它立在第几拍旁边（湖边那一侧），默认在湖打开之前；`spire: false` 不要。`T.spire` 是它本身。
 - 参考图 `itomori` 的角度：镜头放在 `T.spire` 的 +x 15.6、+y 34、-z 28.6，看向它的 +x 6、+y 17、+z 26，视角 38 度（方向是世界坐标）。
 - `hall({ bays, floors, lit, waits, empty, time })`（`places/hall.js`）：镇公所，正面朝 +z。村道边 5 间宽、2 层，约 1.4 万个三角形；第 3 章 9 间、3 层，放大 1.45 倍，约 2.3 万个。窗里是真的看得进去的房间（一张图加着色器，不多花三角形）。`lit` 屋里多亮（演的时候用 `userData.light(k)`），`empty` 几成房间没开灯，`waits` 开门前门里透出多少光，`time` 钟上几点。`userData.open(秒)` 开门。
@@ -467,6 +471,7 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
   祭典里大约每十二个大人自动有一个背着孩子，街上很少（`tired: 0..1` 自己定，0 是没有；表在 `folkpairs.js` 的 `TIRED`）。
 - **包不用管：** 有的人斜挎包、背双肩包、肩上挂托特包、手里提包。斜挎包的那只手会从包外面摆，挂托特包的人握着包带；牵着手、插着口袋的人，包会自动换到不碍事的地方。
 - `wear`：town 平常 · summer 夏天 · festival 祭典 · office 上班 · winter 冬天 · school 校服 · class 夏季校服。
+- **不会有双胞胎，老人不会太多：** 一起走或站得近的两个人，发型、包、走法不会一样；`wear: 'town'` 里老人最多十个里一个（自己写了 `who: 'oldM'`、`'oldF'` 的不算）。
 - `do`（站着的人做什么）：stand · talk 两人说话（会自动配一个人）· phone 看手机 · photo 举手机拍（老人和小孩没有手机，会自己换成看天或指天）· sky 看天 · point 指天 · turn 回头 · wave 招手。`hurry: true` 时走的人都在跑。
 - **到某一拍一起抬头：** `up: { at: [176, 178], way: 0.96 }`。这两拍之间，他们先是一两个，然后一片，先后停下、转向 `way`（弧度，从 +x 转向 +z）、抬头看天，之后一直看着，不再走动。手机在手里的接着拍，有人这时才掏出手机，有一两个孩子伸手指；牵着手的、背着孩子的一起停一起转。走的人只停在不挡线、旁边没有别人的地方，找不到这种地方的人就不出现。摔倒重来不用管：全由时间算出来，退回那一拍之前，他们又照旧走。不写 `at` 就是早已经在看了：都站着，朝着 `way`。样子看 `?show=up`。
 - **和线同一条路、同一个方向走的人**（第 3 章夜里全村往上走）：
@@ -479,14 +484,17 @@ person({ who: 'yukataF', pose: 'sky', a: 0xf6ebe6, b: 0x9a3a62, print: 4, hair: 
   ```
   步速是真人的（每秒 4.2 米），线一个一个追上他们、超过去。路线自己算好：在石板和路边之间，从膝盖到头顶都不碰柱子、屋檐、挂着的灯笼，不穿过线的路，不撞别人；会把下一个拐角挡住超过 0.2 秒的位置不用。只有左手伸出来的姿势（`run`）能提灯笼，不提的用 `jog`。
 - **自己带着一个人跑：** 他身上有 `userData.ran(跑了多少米)`（和主角一样），每一拍告诉他就行，脚不会打滑。真人跑步每秒 4 到 5 米，再快就像在飞。
+- **他沿着线自己的路跑：** 用 `roadside(b0, b1).bank(拍, 离路中间几米)`（`folkroad.js`），一直在柏油路上，不会在拐弯的地方抄到草地上；`W` 的 `side` 只保证离线有多远。第 3 章的 `runs(…, { road: 柏油路比石板宽出几米 })` 就是这样跑的。
 - **下雨下雪撑伞：** `crowd(W, 名单, { umbrellas: 0.8 })`，八成的人撑伞；`wear: 'winter'` 时伞顶有一点雪。黑、深蓝、灰和透明塑料伞最多，偶尔一把暗红或米色。左手举伞，右手照旧（插兜、提包、看手机）；站着说话的两个人各撑一把、站得开一点，情侣合撑一把。跑的、坐着的、牵着小孩的、背着人的不撑。走路让人按伞的宽度算（一把伞约 1.9 米宽），伞不碰伞、不碰树枝；放不下的地方那个人就没有伞。自己挑地方让两个撑伞的人站着，要隔开 1.9 米以上。
   指定一个人写在第六项：`umbrella: 'red'`（颜色名在 `folkpaint.js` 的 `HUES`）或 `umbrella: false`；两个人同撑一把：`{ who: 'coatM', pose: 'walk', how: 'share', umbrella: 'red', with: { who: 'coatF' } }`。返回的那一份要交给 `inTheWet(W, [...])`，湿地面里才有他们的倒影。
 - **别站进别人身体里：** 自己挑地方摆人的时候，`whoIsThere(W)` 给出已经有人的位置 `[[x, z], ...]`（祭典的路上 `town()` 已经放了一批）。
 - **手和包不会伸进别人身体里：** 两个人站得近、擦肩而过的时候，世界建好那一刻先把两个人每一刻的姿势算出来，手、包、脚要是会伸进对方身体 2 厘米以上、又看得出来，就只留一个（`folkclose.js`，约 0.1 到 0.2 秒）。一起来的人（牵手、说话、背着的）和并排坐着的人不算。想自己看一遍，用 `tools/close.cjs`。
+- **头不会伸进树叶里：** 树冠把一个人的头整个埋住时，那个人就不出现；走着的人看得见的一路上有一步是这样，也不出现（`folkclose.js` 的 `leafed`）。想留住树下的人，树冠最低处离地至少 3.4 米。想自己看一遍，用 `tools/stuck.cjs --leaves`。
 - **手机屏幕自己会亮：** 白天是一块浅色，天一黑就亮起来；举过头顶拍的时候，屏幕上是夜空。
 - **风不用管：** 头发、裙摆、宽袖子和围巾跟着这一处的风动，和树、草、花瓣是同一阵（`look.js` 每种光里的 `wind`：白天 1，室内和静的夜里 0，只剩一点点动静）。风只把衣服从身上掀开，不往身体里压。
 - **单独站着的人**（`pose`，不写就自己选）：`stand` · `easy` 重心放在一条腿上 · `front`、`hands` 一只手搭着另一只，放在身前 · `back` 手背在身后 · `folded` 抱着手臂 · `akimbo` 叉腰 · `inPockets` 两手插兜 · `listen` 听人说话 · `heed` 听人说话，一只手插兜 · `laugh` 笑，手挡在嘴前 · `bent` 腰有点弯的老人 · `glance` 听见有人来，从左肩回头看（`acts(W, 她, [[拍, 'toGlance']])` 从 `hands` 转过去）。
 - **车里：** `sit`（多半看手机，有人手放腿上）、`rest` 手放腿上看着前面、`doze` 打瞌睡、`read` 看书（写法 `{ pose: 'sit' }`；站的位置是脚，朝 +z，座面离地 0.42 米、靠背在身后 0.45 米，都是真人的米，再乘 1.8）；`strap` 抓吊环（吊环离地 1.80 米）。
+- **公园长椅：** 椅子（`makeBench`）放好以后 `onBench(椅子, e, { who, pose })` 给出名单里的一项，e 从 -1（看过去的左头）到 1，两个人坐就写 -0.75 和 0.75。`bask` 靠着抬头看花、看星星 · `read` · `rest` · `sit` 看手机 · `doze`；两个人说话，左边的 `tells`、右边的 `harksR`（反过来是 `harks`、`tellsR`）。椅子放低 4.5 厘米，高度才和人的腿合得上。写法看 `ch4/level/blossom.js`。
 - **教室里：** 学生 `{ who: 'summerSchoolF' | 'summerSchoolM', pose: 'write' }` 低头写字，`chin` 左手托腮看左边（`chinR` 看右边），`attend` 直着听课。那一点是脚，朝 +z；椅面中心在脚后 0.25 米，桌子中心在脚前 0.28 米、桌面高 0.70 米，本子中心在脚前 0.25 米。老师 `person({ who: 'teacher', pose: 'board' })` 右手写黑板、左手拿书，黑板面在她脚前 0.50 米；`acts(W, 老师, [[12, 'toClass'], [20, 'toBoard']])` 让她在第 12 拍迈步转过来讲课，第 20 拍转回去，摔倒、拖进度条以后也对。都是真人的米，再乘 1.8；照抄 `bench/level/people.js`。
 - **桌边：** 坐着 `chat` 说话（一只手比划）· `hear` 两手捧着杯子听 · `sip` 端起来喝一口 · `wine` 举酒杯 · `dine` 用叉子吃 · `glee` 笑。那一点是脚，朝 +z 对着桌子；椅面高 0.42、椅背在脚后 0.45，桌面高 0.70、桌边离脚不超过 0.10（`SEAT`、`SEATBACK`、`DESK` 可以从 `folk.js` 引）。杯子、酒杯、叉子是他们自己带的，桌上别再给他们摆一份；盘子和菜由场景摆，盘心在脚前 0.235。街角咖啡馆 `cafe.js` 就是这么用的。
 - **餐厅里干活的人：** `{ who: 'cook', pose: 'cook' }` 厨师站在 0.90 高的台子后面（`COUNTER`，台边在脚前 0.17），轮流是 `plate` 摆盘和 `stir` 端着平底锅翻炒；`{ who: 'waiterM' | 'waiterF', pose: 'tray' }` 托着盘子站，走动的自动托着盘子走，酒和菜在盘子上。a 是上衣或背心，b 是裤子和围裙，`trim` 是领巾。样子看 `?show=table`。
