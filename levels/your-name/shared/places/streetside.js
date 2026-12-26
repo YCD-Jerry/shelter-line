@@ -67,7 +67,7 @@ export function zelkovas(W, list, { seed, leaves, height = 7.6, near = 15 }) { c
 const WINDOW = () => once('drinks window', () => canvasTex(256, 264, (g) => { const f = g.createLinearGradient(0, 0, 0, 264); f.addColorStop(0, '#ffffff'); f.addColorStop(1, '#cfe2f6'); g.fillStyle = f; g.fillRect(0, 0, 256, 264); for (const [j, v] of [0.677, 0.363, 0.049].entries()) { const y = 264 * (1 - v); g.fillStyle = '#b9c4cf'; g.fillRect(0, y - 9, 256, 15); for (let i = 0; i < 7; i++) { const x = 256 * (0.16 + i * 0.23) / 1.7; g.fillStyle = (i + j * 3) % 7 < 2 ? '#e0443a' : '#2f7fd6'; g.fillRect(x - 13, y - 7, 26, 8); g.fillStyle = '#7dffb0'; g.fillRect(x - 3, y + 2, 6, 4); } } }));
 export function machines(W, lit = null) {
   if (!lit) return () => vending().clone(); const m = new THREE.MeshStandardMaterial({ color: 0x20242a, roughness: 0.4, emissive: 0xffffff, emissiveMap: WINDOW() }), pane = new THREE.PlaneGeometry(1.7, 1.75); W.each(() => { m.emissiveIntensity = 1.05 * lit.value; });
-  return () => { const o = vending().clone(); for (const x of [-1.1, 1.1]) { const w = mesh(pane, m, x * SELLS, 2.75 * SELLS, 0.735 * SELLS, false); w.scale.setScalar(SELLS); w.name = 'lit window'; o.add(w); } return o; };
+  return () => { const o = vending().clone(); for (const x of [-1.1, 1.1]) { const w = mesh(pane, m, x * SELLS, 2.75 * SELLS, 0.76 * SELLS, false); w.scale.setScalar(SELLS); w.name = 'lit window'; o.add(w); } return o; };
 }
 
 // ---------------------------------------------------------------- cars
