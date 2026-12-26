@@ -13,6 +13,8 @@ import { skin } from '../engine/skinset.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), KEPT = /^your-name/, SHOWN = 6;      // (so many pictures it goes along unseen)
 const film = (what, ...a) => { try { if (parent !== window && parent.film) { return parent.film[what](...a) || true; } } catch { /* somebody else's page */ } return false; };
+// (whether a page round this one takes over when the song is over. A song put on the web by itself ends on its own card: ../../index.html, ONE)
+const follows = () => { try { return parent !== window && !!parent.film.next; } catch { return false; } };
 const music = new Music({ mute: Q.has('mute') }), coarse = matchMedia('(pointer: coarse)').matches; let given, now, next = null, handing = false, waiting = false, goal = null, tune, heard = 0, over = false;
 
 const clock = () => { const n = performance.now(), k = music.clock; return { n, clock: { ...k }, off: k.mode === 'ctx' ? music.off ?? music.heard(n) - n / 1000 : 0, rate: music.rate, lat: music.latency }; };
@@ -35,7 +37,7 @@ class Runner {
   async hear(d) {
     if (this.dead) return; const answer = (v) => { if (!this.dead) this.w.postMessage({ k: 'answer', id: d.id, v }); }, mine = this === now;
     switch (d.k) {
-      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), place: this.o.place || null, until: this.o.until, behind: this.o.behind }, [c]); this.say('heard', { v: heard }); break; }
+      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, behind: this.o.behind }, [c]); this.say('heard', { v: heard }); break; }
       case 'answer': { const f = this.asked.get(d.id); this.asked.delete(d.id); if (f) f(d.v); break; }
       case 'at': if (mine && next) kind(d, this.st); this.st = d; for (const f of this.bells.splice(0)) f(); break;
       case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting || waiting && this === next) ui.loading(this.k, this.secs); if (this === next && next && !now.ready && performance.now() - this.told > 200) { this.told = performance.now(); now.say('behind', { secs: this.guess }); } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;

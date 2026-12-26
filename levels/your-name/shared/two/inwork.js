@@ -26,7 +26,8 @@ set({ window: here, __here: { search: G.search, href: G.page + G.search }, inner
 // the film page round the chapter: main.js film()
 const film = {}; for (const k of ['playing', 'paused', 'title', 'sheet']) film[k] = (v) => { far.say('film', { f: k, v }); };
 film.ready = (play, auto) => { far.say('ready', { auto }); return G.film; }; film.place = () => G.place; film.leap = () => 'here'; film.chapters = () => null;
-film.next = (cv, got) => { cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 }).catch(() => null).then(b => far.say('next', { b, got })); return G.film; };
+// (nobody there to take over: there is no next, and main.js shows the result itself)
+if (G.follows) film.next = (cv, got) => { cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 }).catch(() => null).then(b => far.say('next', { b, got })); return G.film; };
 set({ parent: { film } });
 
 // pictures: the page fetches them (../bring.js: once for all, from the device if they lie there)
