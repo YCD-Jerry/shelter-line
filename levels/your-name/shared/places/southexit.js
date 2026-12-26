@@ -151,7 +151,7 @@ function* farHalf(W, { at, put, RY, X, KERB, WALL, seen, seed }) {
   for (const [i, a, own] of [[0, -2.0, { who: 'oldF', pose: 'sit' }], [0, 2.5, { who: 'officeM', pose: 'read' }], [3, 0.6, { who: 'casualF', pose: 'sit' }], [3, -0.4, { who: 'schoolF', pose: 'read' }]]) { const q = at(T[i][0], T[i][1]); list.push([q.x + sin(a) * 2.62, q.z + cos(a) * 2.62, a, 0, 1, own, 0]); }
   { const [u, s] = [X + 43.5, KERB + 2.6], q = at(u, s); list.push(...busker(W, q.x, q.z, RY - PI / 2 - 0.42, { crowd: 11, from: -0.15, to: 1.75, seed: seed + 2 })); keep.push([u + 1, s + 3, 9]); }      // (the ring is open toward us)
   { const u = X + 32.5, s = KERB + 2.6; seen.push(put(flowerCart(), u, s, 0, -PI / 2, { solid: true })); keep.push([u, s, 3.4]); const q = at(u + 3.4, s + 0.5); list.push([q.x, q.z, RY - PI / 2 - 0.5, 0, 1, { who: 'cook', pose: 'stand' }, 0]); } yield;
-  const flocks = [[X + 24, KERB + 7.4, 8], [X + 51, WALL - 13.5, 6]].map(([u, s, n], i) => { const q = at(u, s), o = birds(W, q.x, q.z, { n, seed: seed + i, y: 0.02 }); o.scale.setScalar(LIFE * 0.82); keep.push([u, s, 3]); return { o, u }; });
+  const flocks = [[X + 24, KERB + 7.4, 8], [X + 51, WALL - 13.5, 6]].map(([u, s, n], i) => { const q = at(u, s), o = birds(W, q.x, q.z, { n, seed: seed + i, y: 0.02 }); o.scale.setScalar(0.85); keep.push([u, s, 3]); return { o, u }; });
   return { list, keep, flocks };
 }
 const dim = (m, c) => { m.color.set(c); return m; };       // (whatever is not lit from within goes back by so much)
