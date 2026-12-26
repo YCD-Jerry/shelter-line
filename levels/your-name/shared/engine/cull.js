@@ -147,6 +147,8 @@ export class Culler {
       const o = all[i]; if (o.visible === false) continue;
       const q = this.rec.get(o) || this.record(o); if (q.clip && shut(q.clip)) continue;
       if (o.isInstancedMesh && !q.strips && q.r !== ALWAYS && o.frustumCulled === false && (o.userData.cullV !== o.instanceMatrix.version || o.userData.cullC !== o.count)) this.measure(q);
+      // (a big figure stands in a group of his own, world.js uncut(): the group stays where it is, and he is put somewhere else in it. Without this he is gone until his ball's turn comes round, up to a dozen pictures)
+      const h = o.userData.holds; if (h && (h.visible !== q.hv || h.position.x !== q.hx || h.position.y !== q.hy || h.position.z !== q.hz)) { q.hv = h.visible; q.hx = h.position.x; q.hy = h.position.y; q.hz = h.position.z; this.measure(q); }
       if (q.r !== ALWAYS || q.strips) {
         const p = o.position, s = o.scale, k = o.quaternion;
         if (q.moving > 0 || q.kids !== o.children.length || q.sx !== s.x || q.sy !== s.y || q.sz !== s.z || q.rx !== k.x || q.ry !== k.y || q.rz !== k.z) this.measure(q);
