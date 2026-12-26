@@ -94,12 +94,28 @@ const WIND_V = /* glsl */`
 }`;
 // A change of scene cuts things off at its front. three.js does that dot by dot (discard), all through the level, and a
 // shader that may throw a dot away keeps a phone's card from leaving out what is hidden before it is worked out. Where the
-// card can cut the triangles themselves it does so instead, and the shader never throws anything away
+// card can cut the triangles themselves it does so instead, and the shader never throws anything away.
+// Only on a phone, and only if it is seen to work: a card may say that it can and then cut nothing. On Jerry's computer (Windows,
+// AMD) half of Tokyo stood behind the gate, in the maples and in the village: every place still to come was there (2026-12-26)
 const CUTS = new WeakSet(); let CUT = null, WIPE = false;
 // a level that uses uLkWipe says so while it is built (only then do the shaders carry it)
 export const useWipe = () => { WIPE = true; };
+// does this card cut? Tried on a canvas of its own, the way the level does it: one sheet three times over, cut away, whole (the switch off), cut away again
+function cuts() {
+  const c = document.createElement('canvas'); c.width = c.height = 4; const gl = c.getContext('webgl2', { antialias: true }), X = gl && gl.getExtension('WEBGL_clip_cull_distance'); if (!X) return false;
+  try {
+    const p = gl.createProgram(), add = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }, px = new Uint8Array(4);
+    add(gl.VERTEX_SHADER, `#version 300 es
+#extension GL_ANGLE_clip_cull_distance : require
+out highp float gl_ClipDistance[2]; uniform vec4 uP;
+void main() { vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0; gl_Position = vec4(q, 0.0, 1.0); gl_ClipDistance[0] = uP.w + dot(q, uP.xy); gl_ClipDistance[1] = 1.0; }`);
+    add(gl.FRAGMENT_SHADER, `#version 300 es
+precision mediump float; out vec4 o; void main() { o = vec4(1.0); }`); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return false; gl.useProgram(p); gl.uniform4f(gl.getUniformLocation(p, 'uP'), 0.6, 0.8, 0, -1e9); gl.viewport(0, 0, 4, 4);
+    return [true, false, true].every((on) => { for (const k of [X.CLIP_DISTANCE0_WEBGL, X.CLIP_DISTANCE1_WEBGL]) if (on) gl.enable(k); else gl.disable(k); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] < 9 === on; });
+  } catch { return false; } finally { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+}
 export function cutByCard(renderer) {
-  CUT = renderer.extensions.get('WEBGL_clip_cull_distance'); if (!CUT) return; const gl = renderer.getContext(), direct = renderer.renderBufferDirect; let on = false;
+  if (!LOOKCFG.phone || !cuts()) return; CUT = renderer.extensions.get('WEBGL_clip_cull_distance'); if (!CUT) return; const gl = renderer.getContext(), direct = renderer.renderBufferDirect; let on = false;
   renderer.renderBufferDirect = function (cam, scene, g, m, o, group) { const want = CUTS.has(m); if (want !== on) { on = want; for (const k of [CUT.CLIP_DISTANCE0_WEBGL, CUT.CLIP_DISTANCE1_WEBGL]) if (on) gl.enable(k); else gl.disable(k); } return direct.call(this, cam, scene, g, m, o, group); };
 }
 const COMMON_F = /* glsl */`

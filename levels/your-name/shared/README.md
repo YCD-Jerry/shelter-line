@@ -204,7 +204,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
   - 哪件东西远看不对，就给它写 `userData.whole = true`，它就一直画全的。自检：`__twinsOff = true` 全用原来的，画面应该看不出差别。
   - 自动省不下来的形状（人的衣服、脸）可以自己带轻的几份：`geometry.userData.twins = [{ g: 轻的几何, e: 省掉的东西有几米 }, …]`，从细到粗，引擎就用这几份。样子看 `ch1/level/p_void.js` 的 `coarse`。
 - 涂色也要力气。`tools/paint.cjs --url … [--beats 40-100]` 按手机的画面，逐拍数每个点平均算了几遍、哪几样最费。
-  - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边交给显卡（`look.js` 的 `cutByCard`）。都不用管。
+  - 影子由显卡自己比（`engine/shadow.js`）；不透明的先画近的、后画远的，被挡住的点就不用算；换景时的切边在手机上交给显卡，开局先试一次它真的会切才用（`look.js` 的 `cutByCard`、`cuts`）；电脑一律在着色器里切：Jerry 的电脑说会、其实没切，后面几段的楼全露了出来（2026-12-26）。都不用管。
+- 两张贴得太近的面会来回闪。`tools/fight.cjs --url … --ch 4 --from -36 --to 0 [--portrait]` 把同一幕用几种近处切面各画一遍，列出会闪的是哪两件东西。
   - 自己写的材质不要随手写 `discard`；要用换景前沿那道光（`lkWiped`）就先叫一次 `useWipe()`。
 - 手机的贴图（`engine/smaller.js`）：大于 512×512 的贴图在手机上自动减半，一章省 50 到 170 MB。场景代码不用管；要贴着镜头读的字，给那张贴图写 `texture.userData.whole = true`。自检：网址加 `?whole` 就不减。
 - 加载慢：`tools/load.cjs --url …/ch2/` 列出从打开到标题页每一步的秒数；`--url …/your-name/ --from mid1` 量换幕（从 mid1 换到下一段）；`--net 50` 按 50 Mbps 的网速算，`--top 12` 再列出最花时间的脚本和函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
