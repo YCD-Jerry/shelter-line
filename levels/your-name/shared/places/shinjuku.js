@@ -29,7 +29,7 @@ import { inTheWet } from './damp.js';
 import { crowd } from './folk.js';
 import { way } from './way.js';
 import { Skin, skinMat, sunMap, sunRun, WIDE, TALL, PLATE, BANNER, PLAIN, TILE, PANEL, SHOP, LED } from './cityskin.js';
-import { wall, office, framed, hanging, FH, G0 } from './blocks.js';
+import { IN, setBack, wall, office, framed, hanging, FH, G0 } from './blocks.js';
 import { signal, lamp, guard, boxes } from './streetkit.js';
 import { sunOf, eyeAt, ground, ROAD, SLABS, worn, paint, row, parked, zelkovas, machines } from './streetside.js';
 
@@ -64,10 +64,10 @@ function drumHouse(dark) {
 function bank(L, sd) {
   const k = new Skin(), r = rng(sd), n = Math.round(L / 9), c = L / n; k.on(PI / 2, YW / 2);
   for (let i = 0; i < n; i++) { const a = (i + 0.5) * c - L / 2; k.seed = i * 3 + sd; k.box(a, 0, -1, c - 0.08, UP, 1, r() < 0.5 ? 0xa8a298 : 0x9c978f, PANEL, { ao: 0.2 }); k.box(a - c / 2, 0, -1, 0.9, UP - 0.5, 1.4, 0xb1aca1, PANEL, { ao: 0.2 }); for (const y of [1.1, 2.9]) for (const e of [-0.28, 0.28]) k.box(a + e * c, y, -0.02, 0.24, 0.24, 0.10, 0x4a4844); }
-  k.box(0, UP, -1.3, L, 0.42, 1.8, 0xc3bfb4, PANEL); k.box(0, UP - 1.0, 0, L, 0.22, 0.24, 0x6d7276); k.box(0, UP - 1.35, 0, L, 0.14, 0.16, 0x4d5256); k.on(PI, L / 2); k.box(0, 0, -1, YW, UP, 1, 0xa39d93, PANEL); k.on(0, L / 2); k.box(0, 0, -1, YW, UP, 1, 0xa39d93, PANEL); k.on(-PI / 2, YW / 2); k.box(0, 0, -1, L, UP, 1, 0xa39d93, PANEL); return k;
+  k.box(0, UP, -1.3, L, 0.42, 1.8, 0xc3bfb4, PANEL); k.box(0, UP - 1.0, 0, L, 0.22, 0.24, 0x6d7276); k.box(0, UP - 1.35, 0, L, 0.14, 0.16, 0x4d5256); for (const ry of [PI, 0]) { k.on(ry, L / 2); k.box(0, 0, -1, YW - 2 * IN, UP, 1, 0xa39d93, PANEL); } k.on(-PI / 2, YW / 2); k.box(0, 0, -1, L - 2 * IN, UP, 1, 0xa39d93, PANEL); return k;
 }
 // a tower of the other side, close enough for its windows: floors of one long window each
-function highRise(i) { const k = new Skin(), [w, d, n, kind, col] = [[30, 24, 19, 'ribbon', 0xd8d2c8], [26, 26, 23, 'curtain', 0x8fa3b0], [34, 20, 17, 'grid', 0xb39c86], [24, 28, 21, 'ribbon', 0x7d8891], [32, 22, 18, 'curtain', 0xa9b8bf]][i % 5], fh = 5.2; k.seed = i * 7 + 2; for (const [ry, o, l] of [[0, d / 2, w], [-PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); wall(k, l, 0, n, rng(i + 3), { kind, col, skin: PANEL, bay: kind === 'grid' ? 4.2 : 6.4, junk: 0, fh }); } for (const [ry, o, l] of [[PI, d / 2, w], [PI / 2, w / 2, d]]) { k.on(ry, o - 0.42); k.box(0, 0, 0, l, n * fh, 0.42, col, PANEL); } k.on(0, 0); k.box(0, n * fh, -d / 2, w, 1.6, d, col, PANEL); k.box(-2, n * fh + 1.6, -d * 0.3, w * 0.5, 5, d * 0.5, 0xbfc4c4, PANEL); return { k, w, d, H: n * fh }; }
+function highRise(i) { const k = new Skin(), [w, d, n, kind, col] = [[30, 24, 19, 'ribbon', 0xd8d2c8], [26, 26, 23, 'curtain', 0x8fa3b0], [34, 20, 17, 'grid', 0xb39c86], [24, 28, 21, 'ribbon', 0x7d8891], [32, 22, 18, 'curtain', 0xa9b8bf]][i % 5], fh = 5.2; k.seed = i * 7 + 2; const [right_, left_, back_] = setBack(w, d); for (const [ry, o, l] of [[0, d / 2, w], left_]) { k.on(ry, o - 0.42); wall(k, l, 0, n, rng(i + 3), { kind, col, skin: PANEL, bay: kind === 'grid' ? 4.2 : 6.4, junk: 0, fh }); } for (const [ry, o, l] of [back_, right_]) { k.on(ry, o - 0.42); k.box(0, 0, 0, l, n * fh, 0.42, col, PANEL); } k.on(0, 0); k.box(0, n * fh, -d / 2, w, 1.6, d, col, PANEL); k.box(-2, n * fh + 1.6, -d * 0.3, w * 0.5, 5, d * 0.5, 0xbfc4c4, PANEL); return { k, w, d, H: n * fh }; }
 
 export function* shinjuku(W, B0, B1, { time = 'day', gate = 0.6, seed = 21, sun = sunOf(W), hour = null, puddles = 0, until = B1 } = {}) {
   const T = puddles ? { ...TIMES[time], wet: puddles, dry: 1 } : TIMES[time], dark = T.dark, shine = hour ? 1 : dark, night = dark > 0.5, r = rng(seed), seen = [], { t: step } = clock(B0, B1), uCut = held({ value: 0 }), uBeat = { value: 0 }; W.each((b) => { uBeat.value = b; });
