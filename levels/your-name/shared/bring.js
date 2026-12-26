@@ -38,7 +38,8 @@
   window.fetch = (what, how) => { const u = typeof what === 'string' || what instanceof URL ? full(what) : ''; if (!PICTURE.test(u)) { const b = u && film ? film.handed(u) : null; return b ? Promise.resolve(new Response(b)) : own(what, how); } return known(u).then(b => b ? new Response(b) : own(what, how), () => own(what, how)); };
   const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
   Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { const u = full(v); if (!PICTURE.test(u) || !u.startsWith(root.href)) { src.set.call(this, v); return; } const plain = () => src.set.call(this, v);
-    known(u).then(b => { if (!b) return plain(); const a = URL.createObjectURL(b), off = () => { URL.revokeObjectURL(a); this.removeEventListener('load', off); this.removeEventListener('error', off); }; this.addEventListener('load', off); this.addEventListener('error', off); src.set.call(this, a); }, plain); } });
+    known(u).then(b => { if (!b) return plain(); const a = URL.createObjectURL(b), off = (e) => { URL.revokeObjectURL(a); this.removeEventListener('load', off, true); this.removeEventListener('error', off, true); if (e.type === 'error') { e.stopImmediatePropagation(); plain(); } };
+      this.addEventListener('load', off, true); this.addEventListener('error', off, true); src.set.call(this, a); }, plain); } });      // (a page that may not show a blob: from its own address, and nobody hears of it)
 
   // what this opening took: files asked for, megabytes really downloaded (a file the browser had itself counts nothing), megabytes that lay on the device
   function sum() { const R = performance.getEntriesByType('resource'); return { files: R.length, down: R.reduce((a, r) => a + r.transferSize, 0) / 1e6, had: (me.bytes + R.reduce((a, r) => a + (r.transferSize ? 0 : r.encodedBodySize), 0)) / 1e6, laid: me.laid, handed: me.handed }; }
