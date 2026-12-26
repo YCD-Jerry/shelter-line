@@ -54,6 +54,6 @@ const her = mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['calm'
       act((then) => taki({ look: 'suit', pose: 'run', then }), HE, taki({ look: 'suit', pose: 'reach', face: 'wide', faces: ['call', 'smile'] }), { feet: [...Array.from({ length: 17 }, (_, j) => [step(j - 1), high(j - 1)]), [step(15), high(15)]], up: true, l, since: t0, before, round: going(t1, stop + 6.4, 0.6, 8), turn: stop + 8, look: UP, by: PI - 0.05, i1: FI + 9.72, face: (o, b) => o.userData.face(b < stop + 9 ? 'wide' : b < stop + 12.5 ? 'call' : 'smile', b) }); }
     // she: down the whole flight, lightly
     act((then) => mitsuha({ look: 'adult', pose: 'run', then }), SHE, mitsuha({ look: 'adult', pose: 'stand', face: 'wide', faces: ['tears'] }), { feet: [...Array.from({ length: 44 }, (_, j) => [step(43 - j), high(43 - j)]), [FI - 0.38, 0], [FI - 0.87, 0], [FI - 0.87, 0]], up: false, l: FL + 0.95, since: stop - 7, round: going(stop - 7, stop + 6.8, 0.7, 2), turn: stop + 9.4, look: UP + PI, by: PI - 0.30, i1: FI - 0.75, face: (o, b) => o.userData.face(b < stop + 12 ? 'wide' : 'tears', b) });
-    const h = at(FL + 0.35, FI - 0.65), q = at(FL - 2.75, FI + 8.8); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 9.9) + 1.2 * S, q.z], across: [Math.SQRT1_2, -Math.SQRT1_2] };
+    const h = at(FL + 0.35, FI - 0.65), q = at(FL - 2.75, FI + 8.8); return { hers: [h.x, 2.2, h.z], his: [q.x, ground(FI + 9.9) + 1.2 * S, q.z], across: [-Math.SQRT1_2, Math.SQRT1_2] };
   },
 };

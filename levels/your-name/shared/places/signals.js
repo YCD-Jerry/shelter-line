@@ -14,7 +14,8 @@
 //     hour    { N, O, U, L, G }: { value } each, how far the shops, the rooms, the far towers, the street lamps and the signs burn (day.js).
 //             Left out, it is read off the sky, so that the keys of the light are enough. So is the rain: the road is wet at night and dries, but for the puddles
 //   Gives back { at(u, s), RY, put(o, u, s, y, ry), home, beam, hours }      u: metres along the street from the line's middle at b0, s to its right; ry 0 looks along u
-//   RINGHOURS            [[k, light, finish], ...], k 0..1 from deep night to a clear morning; ringKeys(from, to): the same in beats; RINGLIGHT: { night, dawn, day } one by one
+//   ringDay(from, to)    deep night to a clear morning, running on evenly (lapse.js): { keys, wind, k }; ringKeys(from, to): its keys alone; RINGLIGHT: { night, dawn, rise, day } one by one
+import { lapse } from './lapse.js';
 import * as THREE from 'three';
 import { Kit, craft, mesh, held, once, METAL, GLAZE, PAINT } from 'models/core.js';
 import { skyUniforms } from '../engine/skies.js';
@@ -79,12 +80,17 @@ const of = ([L, F], o, f, q) => [{ ...L, ...o, film: { ...L.film, ...f } }, { ..
 // (it rises ahead of us and climbs into the gap between the two towers at the end of the avenue: anywhere else at this height a tower would stand before it. The road shines, and all that
 // stands on it throws its shade toward us)
 export const RINGLIGHT = {
-  night: of(light.cityNight, { sun: sun(-70, 34, 0x9fb0d0, 0.22, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 0.84, air: 0x24344a, fog: [140, 900], exposure: 1.05, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.35, heapAt: 0.325, heapWide: 2, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
-  dawn: of(light.cityDawn, { sun: sun(14, 5, 0xffc4a0, 2.4, 1.3), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.95, air: 0x66709a, fog: [160, 1100], exposure: 1.08, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.5, heapAt: 0.325, heapWide: 2, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.12, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
-  day: of(light.crossing, { sun: sun(0.4, 17, 0xffd9a8, 6.6, 0.6), sky: 0xa8c0f0, ground: 0x9a94a0, hemi: 1.12, air: 0xc8d6ea, fog: [220, 1500], bloom: 0.5, con: 1.14, sat: 1.10 }, { zen: 0x1f5fb8, mid: 0x74b0e6, hor: 0xe6ecf4, disc: 1, flare: 0.5, cum: 1, heapAt: 0.325, heapWide: 2, high: 0.2 }, {}),
+  night: of(light.cityNight, { sun: sun(0.4, 7, 0x9fb0d0, 0.40, 2.4), sky: 0x4a5a70, ground: 0x30363e, hemi: 1.05, air: 0x24344a, fog: [140, 900], exposure: 1.10, bloom: 0.62, con: 1.08, sat: 1.0 }, { zen: 0x0d1424, mid: 0x182438, hor: 0x2e4258, lit: 0x5a6474, sh: 0x141c2a, star: 0.55, cum: 0.5, deck: 0.15, heapAt: 0.325, heapWide: 2, high: 0.35 }, { shade: [0.92, 0.98, 1.06], lift: 0.16, rimK: 0.5 }),
+  dawn: of(light.cityDawn, { sun: sun(0.4, 7, 0xffc4a0, 1.5, 1.3), sky: 0x90a4d0, ground: 0x30323c, hemi: 0.95, air: 0x66709a, fog: [160, 1100], exposure: 1.08, bloom: 0.6, con: 1.1, sat: 1.04 }, { zen: 0x04182c, mid: 0x223c62, hor: 0xf4d6d2, squeeze: 0.56, lit: 0xe6c8c4, sh: 0x5a6890, sunC: 0xffcf9a, sunE: 0.03, disc: 0, flare: 0, star: 0.05, cum: 0.7, deck: 0.35, heapAt: 0.325, heapWide: 2, high: 0.12 }, { shade: [0.86, 0.94, 1.10], lift: 0.12, rim: [1, 0.80, 0.78], rimK: 0.25, air: 0.03, leak: 0 }),
+  // (the minute it comes over the edge: gold low down, rose on the clouds, blue still over us)
+  rise: of(light.cityDawn, { sun: sun(0.4, 8, 0xffb070, 4.6, 0.9), sky: 0x94a6dc, ground: 0x5c5058, hemi: 1.0, air: 0xb098a8, fog: [170, 1200], exposure: 1.06, bloom: 0.62, con: 1.12, sat: 1.10 }, { zen: 0x16407e, mid: 0x6c8cc4, hor: 0xffc890, squeeze: 1.0, lit: 0xffc8b0, sh: 0x7478ac, sunC: 0xffc070, disc: 1, flare: 0.8, star: 0, cum: 0.9, deck: 0.5, heapAt: 0.325, heapWide: 2, high: 0.3 }, { shade: [0.86, 0.90, 1.12], lift: 0.14, rim: [1, 0.78, 0.54], rimK: 0.9, air: 0.03, leak: 0 }),
+  day: of(light.crossing, { sun: sun(0.4, 17, 0xffd9a8, 6.6, 0.6), sky: 0xa8c0f0, ground: 0x9a94a0, hemi: 1.12, air: 0xc8d6ea, fog: [220, 1500], bloom: 0.5, con: 1.14, sat: 1.10 }, { zen: 0x1f5fb8, mid: 0x74b0e6, hor: 0xe6ecf4, disc: 1, flare: 0.5, cum: 1, deck: 0.42, heapAt: 0.325, heapWide: 2, high: 0.2 }, {}),
 };
-export const RINGHOURS = [[0, ...RINGLIGHT.night], [0.30, ...RINGLIGHT.night], [0.52, ...RINGLIGHT.dawn], [0.66, ...RINGLIGHT.dawn], [1, ...RINGLIGHT.day]];
-export const ringKeys = (from, to) => RINGHOURS.map(([k, ...light]) => [from + (to - from) * k, ...light]);
+export const RINGHOURS = [[0, ...RINGLIGHT.night], [0.14, ...RINGLIGHT.night], [0.34, ...RINGLIGHT.dawn], [0.50, ...RINGLIGHT.rise], [0.62, ...RINGLIGHT.rise], [0.90, ...RINGLIGHT.day], [1, ...RINGLIGHT.day]];
+// One night, sunrise and morning without a halt: the sun comes up out of the gap at the end of the avenue and climbs all the time, the clouds race. For place() its keys, for W.rush() its wind
+export const RISING = (k) => [45.4, 24 * k - 7.5];
+export const ringDay = (from, to) => lapse(from, to, RINGHOURS, { path: RISING, wind: 3400 });
+export const ringKeys = (from, to) => ringDay(from, to).keys;
 
 // ---------------------------------------------------------------- the tall ones by hand. s: how much of their true height they have: one looks up at them with a lens that must also show the line
 function nomura(k, s) { return highrise(k, { w: 53.4, d: 35.6, n: 50, fh: 3.75 * s, g: 17 * s, seed: 4, kind: 'bands', share: 6, bay: 2.05, pier: [0.62, 0.26], sill: [1.86 * s, 0.20], head: 0.14, ledge: 0, deep: 0.55, corner: 3.4, col: 0x5a6068, trim: 0x6a7078, tint: 0xd4dee8, edge: 0x9a938c, crown: 5, ends: { kind: 'fins', bay: 1.75, pier: [0.62, 0.85], sill: [1.7 * s, 0.30], ledge: 0.1, deep: 0.85, col: 0xb4aca4, trim: 0x8c867f, tint: 0xb9c4d0 }, shaft: [10.4, 2.6, 184 * s, 0xe6dccd] }); }
