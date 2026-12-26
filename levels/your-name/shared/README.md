@@ -445,15 +445,13 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 手绘的那一段（`shared/vision/`）：建场景时调一次 `vision(W, B0)`，从 `B0` 起 46.6 秒整幅画面都是它，世界不画。画在 `src/plates.html`，上色用 `src/paint.py`，单独看用 `bench/vision.html?at=秒`。红绳的走法写在 `vision.js` 的 `SCRIPT` 里，竖屏用 `tall` 给两个点就会顺着绳子移过去。
 - **中场休息**（`index.html`）：歌和 `ACTS` 里写了名字的安静段，前面停一下：上一段最后一幅画留着，风声不断，浮出名字，点一下才开始。其余的自己接着走。所以每段最后一幅画要站得住，中间偏下留空。
 
-## 等候画面（`wait/`，2026-12-25）
+## 等候画面（`wait/`，2026-12-26 重做）
 
-歌在装的时候看到的：从山上看圆湖，黄昏慢慢变成星夜，红线和蓝线从两岸走向彼此，装好的那一刻碰上。点一下，两条线都拐弯，水上多一盏纸灯。
+Jerry：“加载界面尽可能简约一些……就一个最简单的加载界面，但又足够有美感，比方说可以把那个流星放上去，纯 2D 的。” 所以只有：平涂的夜空、几颗星、一颗彗星、歌名、一行“百分之几，还有几秒”。不要再加线、纸灯、句子或别的进度条，彗星飞到哪里就是装到哪里。
 
-- `wait.js` 是接口（总页面 `index.html` 用），`lake.js` 画会动的东西。它在 worker 里画，页面忙着建场景时照样动；浏览器没有 worker 就退回页面里画。
-- 倒计时：把这一章上次装到每个十分之一用了几秒记在浏览器里（`your-name.wait.chN`），和这次比着估。只减不增。两条线走多远用的是同一个数。进度只认 `ui.loading(k)`。
-- 成绩卡点一下就能走：下一首还没装好，就先到湖边等，碰上以后自己开始。
-- 四张底图重拍：`node levels/your-name/shared/rest/src/lesson.cjs --studio shared/wait/src --name lake --only dusk-wide,night-wide --at 17 --n 24 --scale 0.75 --out levels/your-name/shared/wait`。改了 `src/level/plan.js` 的机位，`lake.js` 开头的 `VIEW` 要一起改。
-- **发布时传 `shared/wait/*.js` 和四张 webp，`wait/src` 不用传。**
+- `wait.js` 是接口（总页面 `index.html` 用），`comet.js` 画画面。它在 worker 里画，页面忙着建场景时照样动；浏览器没有 worker 就退回页面里画。没有图片，不用下载。
+- 倒计时：把这一章上次装到每个十分之一用了几秒记在浏览器里（`your-name.wait.chN`），和这次比着估。只减不增。进度只认 `ui.loading(k)`。
+- 成绩卡点一下就能走：下一首还没装好，就先看着彗星等，它飞出画面以后自己开始。
 
 ## 两首歌之间的那张画（`rest.js`，2026-12-25）
 第一首歌的结算卡后面，一秒以后换成放学后的教室：黑板上写着“黄昏時”，她的笔记本摊在桌上，十二秒里从下午慢慢变成黄昏。第二首歌照常在后面加载，不多等，也不多加载一次。
