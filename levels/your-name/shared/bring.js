@@ -28,7 +28,7 @@
     const s = mark && await place(), r = s && await s.match(`${u}?${mark}`).catch(() => null); if (r) { const b = await r.blob(); if (b.size) { me.kept++; me.bytes += b.size; return b; } }
     const f = await own(u, { priority: 'low' }); if (!f.ok) throw new Error(f.status); const b = await f.blob(), how = f.headers.get('cache-control') || '', age = /max-age=(\d+)/.exec(how); if (/no-store|no-cache/.test(how) || age && +age[1] < 3600) lay(u, mark, b); return b;
   }
-  const place = () => shelf || (shelf = 'caches' in window ? Promise.race([caches.open('your-name'), new Promise(r => setTimeout(r, 1000, null))]).catch(() => null) : Promise.resolve(null));
+  const place = () => shelf || (shelf = (async () => { try { return await Promise.race([caches.open('your-name'), new Promise(r => setTimeout(r, 1000, null))]); } catch { return null; } })());
   const lay = async (u, mark, b) => { try { const s = mark && await place(); if (!s) return; await s.put(`${u}?${mark}`, new Response(b, { headers: { 'content-type': b.type } })); me.laid++; } catch { shelf = Promise.resolve(null); } };
   // what has another mark by now, or belongs to nothing any more
   async function tidy() { try { const s = marks && marks.size && await place(); if (s) for (const q of await s.keys()) { const [u, m] = q.url.split('?'); if (marks.get(u) !== m) await s.delete(q); } } catch { /* next time */ } }

@@ -71,6 +71,7 @@ export class Twins {
     const me = { g, too: [] }; if (!g.userData.crown) this.kept.set(P, [...L, me]);
     this.jobs.push(HELP.ask(bare(g)).then(F => { if (!F.length) return; const fam = F.map(t => ({ g: shape(g, t), e: t.e, tri: t.tri })); this.made += fam.length; for (const h of [g, ...me.too]) FAMILY.set(h, fam); }));
   }
-  async end(walk) { await walk(HELP.rest()); let all = false; const done = Promise.all(this.jobs).then(() => { all = true; }); while (!all) { await Promise.race([done, new Promise(r => setTimeout(r, 500))]); if (!all) await walk(HELP.rest()); }
+  async end(walk) { await walk(HELP.rest()); let all = false; const done = Promise.all(this.jobs).then(() => { all = true; }); let had = -1, since = performance.now();
+    while (!all) { await Promise.race([done, new Promise(r => setTimeout(r, 300))]); if (all) break; if (HELP.done !== had) { had = HELP.done; since = performance.now(); } else if (performance.now() - since > 4000) for (const w of [...HELP.all]) HELP.lost(w); await walk(HELP.rest()); }      // (a helper that is silent for so long is given up)
     if (window.__twinLog) console.log(`twins: ${this.made} of ${this.jobs.length} shapes, ${HELP.done} beside the page, after ${Math.round(performance.now() - this.t0)} ms`); HELP.end(); }
 }
