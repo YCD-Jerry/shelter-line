@@ -1,7 +1,7 @@
 // Where chapter 3 goes, in the beats of the cut song (STORY.md). All of it stands in shared/places/; here is only
 // the order, the hour, and what only this chapter has.
 import * as THREE from 'three';
-import { glow, tween, ease, Kit, craft, PAINT, METAL, mesh } from 'models/core.js';
+import { glow, glowTex, tween, ease, Kit, craft, PAINT, METAL, mesh } from 'models/core.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
@@ -29,7 +29,7 @@ import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
 import { LIFE } from 'places/size.js';
-import { person, crowd, lantern, whoIsThere } from 'places/folk.js';
+import { person, crowd, lantern, handLantern, whoIsThere } from 'places/folk.js';
 import { alongRoad } from 'places/folkroad.js';
 import { blaze } from 'places/blaze.js';
 import { reflects } from 'engine/mirror.js';
@@ -138,19 +138,25 @@ function* goingUp(W, b0, b1, { at = b0, first = 6, every = 1.35, last = 13, lit 
       const one = F.add(person({ who, pose: lamp ? 'run' : 'jog', seed: 3 + 5 * k + i, lacks: ['ears', 'mask'] }), { at, lead: lead - back, side: k % 2 ? 1 : -1, from: b0 - 2.2, to: b1 + 2.2, out, size, beside: head, name: 'they go up' }); if (one && lamp) lantern(W, one, lit === null ? {} : { from: lit + every * k }); head ||= one; }); yield; }
 }
 
-// they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat, a few still burning; others hang
-// where somebody put them down on the rail
-function fallen(W, b0, b1) {
-  const L = midline(b0, b1, { w: 5 }), r = rng(19), c = new THREE.Color(), E = new THREE.Euler(), n = new THREE.Object3D(), flat = [], round = [], hung = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall|steps of/.test(o.name)), room = (q) => W.gap(q.x, q.z) > 2.3 && !stand.some(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) < (o.name === 'stall' ? 3 : /steps/.test(o.name) ? 6 : 1.1)) && ![...flat, ...round].some(p => Math.hypot(p.x - q.x, p.z - q.z) < 1.1);
-  for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), (r() < 0.55 ? -1 : 1) * (4 + 3 * r() ** 0.6)); if (room(q)) flat.push(q); }
-  for (let i = 0; i < 400 && round.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.4 * r())); if (room(q)) round.push(q); }
-  for (let b = b0 + 1; b < b1; b += 1.4 + 2.6 * r()) hung.push(L.bank(b, 6.96));
-  // the paper body with its ribs, the two black rings, a wire to hold it by
-  const model = (h, lit) => { const k = new Kit(6), P = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.sin(Math.PI * (0.14 + 0.72 * t)); P.push(new THREE.Vector2(0.36 * a + 0.012 * (i % 2), (t - 0.5) * h)); } k.add(new THREE.LatheGeometry(P, 18), 0xffffff, PAINT); for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), 0x1c1a20, PAINT, 0, s * h * 0.5, 0); k.add(new THREE.TorusGeometry(0.15, 0.012, 5, 14, Math.PI), 0x1c1a20, METAL, 0, h * 0.5, 0); const o = craft(k.geo(0)); if (lit) o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff8a3c); m.material.emissiveIntensity = 0.9; } }); return o; };
-  const set = (o, list, put, name) => { o.updateMatrixWorld(true); const all = []; o.traverse(m => { if (!m.isMesh) return; const im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((q, i) => { put(q, i, n); n.updateMatrix(); im.setMatrixAt(i, n.matrix); im.setColorAt(i, c.set([0xd0523e, 0xf2e4cc, 0xe0954c, 0xf2e4cc][i % 4])); }); im.name = name; im.castShadow = true; im.computeBoundingSphere(); W.add(im); all.push(im); }); return all; };
-  hard(W, set(model(0.24, false), flat, (q, i, n) => { n.position.set(q.x, 0.1, q.z); n.rotation.set(0.16 * (r() - 0.5), r() * 6, 0.24 * (r() - 0.5)); n.scale.set(1.15 + 0.3 * r(), 0.7, 0.85 + 0.2 * r()); }, 'lanterns on the ground'));
-  hard(W, set(model(0.8, true), round, (q, i, n) => { n.position.set(q.x, 0.36, q.z); n.rotation.set(1.35 + 0.2 * r(), r() * 6, 0.2 * r(), 'YXZ'); n.scale.setScalar(1); }, 'lanterns still burning')); for (const q of round) W.lamp(q.x, q.z, { colour: 0xff9a4c, reach: 5, k: 0.8, on: true });
-  for (const m of set(model(0.74, false), hung, (q, i, n) => { n.position.set(q.x, 0.62, q.z); n.rotation.set(0.06, r() * 6, 0.1 * (r() - 0.5)); n.scale.setScalar(0.95); }, 'lanterns on the rail')) { m.userData.hangs = 'on the rail'; m.castShadow = false; }
+// they left in a hurry: paper lanterns lie along the edges of the lane, most of them trodden flat; a few somebody let fall still burn, with
+// a little light round them; others stand where they were put down, leaning on the rail. L: the lane as the town laid it out, in its own
+// beats, the rail RAIL metres from its middle. Beside every pole a way stays free for whoever runs there
+const RAIL = 7.1;
+function fallen(W, L, b0, b1) {
+  [b0, b1] = [b0, b1].map(b => { const p = posAt(b); return L.loc(p.x, p.z).b; });
+  const r = rng(19), c = new THREE.Color(), n = new THREE.Object3D(), rail = [], flat = [], burn = [], stand = W.root.children.filter(o => o.userData.place === W.places.indexOf(W.cur) && /lanternPole|stall|steps of/.test(o.name)), off = (list, q, d) => list.every(p => Math.hypot(p.x - q.x, p.z - q.z) > d);
+  const room = (q) => W.gap(q.x, q.z) > 2.3 && stand.every(o => Math.hypot(o.position.x - q.x, o.position.z - q.z) > (o.name === 'stall' ? 3 : /steps/.test(o.name) ? 6 : 2)) && off([...rail, ...flat, ...burn], q, 1.5);
+  for (let b = b0 + 1; b < b1;) { const q = L.bank(b, RAIL - 0.38); if (W.gap(q.x, q.z) > 2.4 && off(stand.map(o => o.position), q, 1.1)) { rail.push(q); b += 1.4 + 2.6 * r(); } else b += 0.2; }
+  for (let i = 0; i < 400 && flat.length < 26; i++) { const q = L.bank(b0 - 2 + r() * (b1 - b0 + 4), r() < 0.55 ? -4 - 3 * r() ** 0.6 : 4 + 2.4 * r() ** 0.6); if (room(q)) flat.push(q); }
+  for (let i = 0; i < 400 && burn.length < 11; i++) { const q = L.bank(b0 + (i % 11) * (b1 - b0) / 10 + 2 * (r() - 0.5), (r() < 0.5 ? -1 : 1) * (4 + 2.3 * r())); if (room(q)) burn.push(q); }
+  // the paper body with its ribs, the two black rings, a wire to hold it by; `lies`: on its side, along x
+  const model = (h, lies = 0) => { const k = new Kit(6), P = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = Math.sin(Math.PI * (0.14 + 0.72 * t)); P.push(new THREE.Vector2(0.36 * a + 0.012 * (i % 2), (t - 0.5) * h)); }
+    k.at(0, 0, 0, { rz: lies * Math.PI / 2 }, k => { k.add(new THREE.LatheGeometry(P, 18), 0xffffff, PAINT, 0, 0, 0, { tint: (x, y) => Math.round((y / h + 0.5) * 24) % 2 ? 1 : 0.72 }); for (const s of [-1, 1]) k.add(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), 0x1c1a20, PAINT, 0, s * h * 0.5, 0); k.add(new THREE.TorusGeometry(0.15, 0.012, 5, 14, Math.PI), 0x1c1a20, METAL, 0, h * 0.5, 0); }); return craft(k.geo(0)); };
+  const PAPER = [0xd0523e, 0xf2e4cc, 0xe0954c, 0xf2e4cc], set = (o, list, put, name, { tints = PAPER, shade = true } = {}) => { o.updateMatrixWorld(true); const all = []; o.traverse(m => { if (!m.isMesh) return; const im = new THREE.InstancedMesh(m.geometry, m.material, list.length); list.forEach((q, i) => { put(q, i, n); n.updateMatrix(); im.setMatrixAt(i, n.matrix); im.setColorAt(i, c.set(tints[i % tints.length])); }); im.name = name; im.castShadow = shade; im.renderOrder = m.renderOrder; im.computeBoundingSphere(); W.add(im); all.push(im); }); return all; };
+  hard(W, set(model(0.8, 1), flat, (q, i, n) => { n.position.set(q.x, 0.075, q.z); n.rotation.set(0.10 * (r() - 0.5), r() * 6, 0.14 * (r() - 0.5)); n.scale.set(0.9 + 0.2 * r(), 0.16 + 0.10 * r(), 1.15 + 0.2 * r()); }, 'lanterns on the ground'));
+  { const o = handLantern(), pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xff8a3c, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); o.geometry = o.geometry.clone().rotateZ(Math.PI / 2).translate(-0.21, 0, 0); pool.renderOrder = 5;
+    hard(W, set(o, burn, (q, i, n) => { n.position.set(q.x, 0.21, q.z); n.rotation.set(2 * r() - 1, r() * 6, 0.3 * (r() - 0.5), 'YZX'); n.scale.setScalar(LIFE); }, 'lanterns still burning', { tints: [0xffffff], shade: false })); set(pool, burn, (q, i, n) => { n.position.set(q.x, 0.022, q.z); n.rotation.set(0, 0, 0); n.scale.setScalar(3.4); }, 'light round a lantern', { tints: [0xffffff], shade: false }); for (const q of burn) W.lamp(q.x, q.z, { colour: 0xff9a4c, reach: 4, k: 2.2, on: true }); }
+  hard(W, set(model(0.74), rail, (q, i, n) => { n.position.set(q.x, 0.42, q.z); n.rotation.set(0, q.ry + 0.4 * (r() - 0.5), 0.22); n.scale.setScalar(0.95); }, 'lanterns by the rail', { shade: false }));
 }
 
 // forest.js measures the way in steps from where it begins: the same by this song's beats
@@ -170,7 +176,7 @@ export const PLACES = [
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 4, ...BARE], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
-    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, more: [4, 27], at: { round: -45 } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
+    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, more: [4, 27], at: { round: -45, vale: { wat: { windy: 0.09, stars: 1.7 } } } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
   { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
@@ -191,7 +197,7 @@ export const PLACES = [
   { id: 'hamlet', from: ON - 1, keys: [[ON - 1, ...byIt(CLEARER, 2.2, 2.2, 9)], [305, ...byIt(CLEARER, 2.2, 2.2, 9)], [313, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON - 0.92, STEEP, { r: 3.6, road: 2.9, back: 2, gain: 4, H: S.H }); yield* goingUp(W, ON, STEEP, { lit: ON + 9, H: S.H, her: h }); } },
   { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 3.6, road: 2.9, back: 1, gain: 4, H: S.H }); yield* goingUp(W, STEEP, TOWN, { at: ON, last: 17, lit: ON + 9, H: S.H, her: h }); } },
   { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
-    *build(W) { yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385, office: false }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, TOWN, SQUARE); { const her = runs(W, null, 379, 396, { r: 4.2, road: 4, back: -0.5, gain: 7 }); yield* goingUp(W, TOWN, SQUARE, { at: 372, first: 5, last: 15, edge: 4, her }); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
+    *build(W) { const T = yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385, office: false }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, T.L, TOWN, SQUARE); { const her = runs(W, null, 379, 396, { r: 4.2, road: 4, back: -0.5, gain: 7 }); yield* goingUp(W, TOWN, SQUARE, { at: 372, first: 5, last: 15, edge: 4, her }); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
   { id: 'square', from: SQUARE, keys: [[SQUARE, ...redder(0)], ...[416, 424, 432, 440, 448].flatMap((b, i) => [[b - 1, ...redder(i / 5)], [b + 1.5, ...redder((i + 1) / 5)]]), [FROM - 0.01, ...redder(1)], ...fallKeys(FROM, PIERCE, ROUND, STRIKE - 0.31), [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, BLANK, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const L = midline(SQUARE, BLANK, { w: 5 }), m = L.mid(FROM + 9.7), door = (S.hall.updateMatrixWorld(), S.hall.localToWorld(new THREE.Vector3(1.1, 0, 2.4))), run = her(W, L, SQUARE + 1.5, THERE, { r: 3.4, back: 2, gain: FROM + 9.7 - THERE, end: { x: door.x, z: door.z, from: FROM + 3.5 } }), q = run?.userData.where(THERE - 0.01) ?? m, o = mitsuha({ look: 'night', pose: 'reach' }); o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: Math.atan2(m.dx, m.dz) }); W.each((b) => { o.visible = b >= THERE; }); }
       yield* fall(W, { from: FROM, pierce: PIERCE, lake: ROUND, hit: STRIKE - 0.6, to: STRIKE });

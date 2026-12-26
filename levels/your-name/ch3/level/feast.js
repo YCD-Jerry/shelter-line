@@ -18,6 +18,7 @@ import { goods, lanternGeo } from './stalls.js';
 // (the warm ones first: they are taken more often)
 const CLOTH = [0xe8c040, 0xc8662a, 0xe2a030, 0x86c060, 0xb85a2a, 0xe04c9c, 0xd89038, 0xa4bcd8, 0xc84a30, 0x9aa848, 0xe8d8a8, 0x4f9a88];
 const DEEP = 4.9, HIGH = 4.05, LOW = 3.35;                       // a roof: how deep, how high at the way, how high at the back
+const KEEPS = ['talk', 'hands', 'talk', 'folded', 'akimbo', 'talk', 'back'];                       // how those who sell stand behind their counters: they look over it at whoever comes by
 
 // one light for all of it: 1 lit, 0 out
 const lit = held({ value: 1 });
@@ -53,7 +54,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
     // poles, a counter with its wares, a row of paper lanterns under the edge
     for (const [b, f] of [[a, fa], [z, fb]]) for (const [d, y] of [[0.05, HIGH], [DEEP - 0.05, LOW]]) { const q = L.bank(b, s * (f + d)); POSTS.push([q.x, q.z]); frame.add(box(0.11, y, 0.11, 0.02), 0x8a8f98, METAL, q.x - o.x, y / 2 + up * 0.5, q.z - o.z); }
     const m = (a + z) / 2, fm = (fa + fb) / 2, q = L.bank(m, s * (fm + 0.95)); frame.add(box(2.9, 1.05, 0.95, 0.04), [0xb8442e, 0xe9e0cc, 0x3f6a8c, 0xc98a2e][Math.floor(r() * 4)], PAINT, q.x - o.x, 0.53, q.z - o.z, { ry: q.ry + PI / 2 });
-    const g8 = Math.floor(i / 7) + (s > 0 ? 99 : 0); goods(WARES[g8] ??= new Kit(32 + g8), no++, (u, v) => { const q = L.bank(lerp(a, z, u), s * (lerp(fa, fb, u) + v)); return { x: q.x - o.x, z: q.z - o.z, ry: q.ry }; }, q3); { const w = L.bank(m + 0.12 * (q3() - 0.5), s * (fm + 1.62)); if (i % 3 !== 1) sellers.push([w.x, w.z, w.ry - s * PI / 2, 0, 0.76]); }
+    const g8 = Math.floor(i / 7) + (s > 0 ? 99 : 0); goods(WARES[g8] ??= new Kit(32 + g8), no++, (u, v) => { const q = L.bank(lerp(a, z, u), s * (lerp(fa, fb, u) + v)); return { x: q.x - o.x, z: q.z - o.z, ry: q.ry }; }, q3); { const w = L.bank(m + 0.12 * (q3() - 0.5), s * (fm + 1.95)); if (i % 3 !== 1) sellers.push([w.x, w.z, w.ry + s * PI / 2, 0, 0.76, { pose: KEEPS[sellers.length % KEEPS.length], lacks: ['pack', 'shoulder', 'tote', 'mask', 'ears'] }]); }
     for (let k = 0; k < 3; k++) { const w = L.bank(lerp(a, z, (k + 0.5) / 3), s * (lerp(fa, fb, (k + 0.5) / 3) - 0.12)); bulbs.push([w.x, HIGH + up - 0.74, w.z, k]); }
     lamps.push([m, W.lamp(...Object.values((({ x, z }) => ({ x, z }))(L.bank(m, s * (fm - 0.6)))), { colour: 0xff9444, reach: 7.5, k: 0.95, on: true })]); if (i % 4 === 3) yield;
   }
@@ -72,7 +73,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
   { const list = [], q2 = rng(seed + 3); for (let b = b0 - 1; b < b1; b += 0.26) { const s = q2() < 0.5 ? -1 : 1, v = (b - b0 + 1.5) / st, F = Math.min(...[Math.floor(v), Math.ceil(v)].map(i => front[(s + 1) / 2][clamp(i, 0, N)])), q = L.bank(b, s * (F - 0.6 - 1.1 * q2())); if (W.gap(q.x, q.z) > 2.2 && !poles.some(p => Math.hypot(p.x - q.x, p.z - q.z) < 0.8) && !POSTS.some(p => Math.hypot(p[0] - q.x, p[1] - q.z) < 0.75)) list.push([q.x, q.z, q.ry + (q2() < 0.7 ? s * PI / 2 : q2() < 0.5 ? 0 : PI) + q2() * 0.5, 0, 0.78 + q2() * 0.1]); }
     // nobody has his head in a paper lantern, nor whoever may come to stand at his side (folk.js puts that one 0.9 to 1.2 m to the left or right)
     for (const p of list) for (const [x, , z] of bulbs) for (const side of [0, -1, 1]) { const X = p[0] + side * 1.05 * Math.cos(p[2]) - x, Z = p[1] - side * 1.05 * Math.sin(p[2]) - z, d = Math.hypot(X, Z), k = 0.6 / (d || 1) - 1; if (d < 0.6 && W.gap(p[0] + X * k, p[1] + Z * k) > 2.2) { p[0] += X * k; p[1] += Z * k; } }
-    crowd(W, sellers, { seed: 21, wear: 'festival', fine: 30, do: ['stand', 'talk', 'stand'] }); crowd(W, list, { seed: 9, wear: 'festival', fine: 30, do: ['talk', 'sky', 'stand', 'photo', 'talk', 'point', 'turn'] }); posts(W, list); } yield;
+    crowd(W, sellers, { seed: 21, wear: 'festival', fine: 30 }); crowd(W, list, { seed: 9, wear: 'festival', fine: 30, do: ['talk', 'sky', 'stand', 'photo', 'talk', 'point', 'turn'] }); posts(W, list); } yield;
   lamps.push(...yield* shrineWood(W, { L, H, b0, b1, seed, from: (b, s) => front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP, lit: {} })); yield;
   { const h = len / 2 + 26; grass(W, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.0, reach: 40, season: 'autumn', kinds: ['turf', 'low'], flowers: null, h: H, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
 
