@@ -37,7 +37,7 @@ function list(cam, k, g) { const key = (cam.userData.thin === undefined ? 0 : 4)
 const nearer = (a, b) => a.far - b.far, beyond = (p, x, y, z, r) => p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r;
 function fill(w, cam, root) {
   const P = w.parts; for (const o of P) { o.userData.blank ||= o.geometry; } if (cam.layers.mask !== SHOWN) return;      // (warm.js draws its samples on a layer of its own)
-  for (let q = w.parent; ; q = q.parent) { if (!q || !q.visible) return; if (q.parent === root) { if (!root.children.includes(q)) return; break; } }
+  for (let q = w.parent; ; q = q.parent) { if (!q || q === root || !q.visible) return; if (root.children.includes(q)) break; }      // (a mirror lays what it shows straight into the root's list, from however deep down it comes)
   const A = P[0].matrixWorld, k = A.getMaxScaleOnAxis(), S = w.seen; S.length = 0; F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(A), cam.coordinateSystem); E.copy(cam.position).applyMatrix4(INV.copy(A).invert()); const planes = F.planes, cut = w.m.clippingPlanes, thin = cam.userData.thin ?? 1;
   for (const t of w.tiles) { if (!t.o.visible) continue; let out = false; for (let i = 0; i < 6 && !out; i++) out = beyond(planes[i], t.x, t.y, t.z, t.r); if (out) continue;
     if (cut && cut.length) { C.set(t.x, t.y, t.z).applyMatrix4(A); for (let i = 0; i < cut.length && !out; i++) out = beyond(cut[i], C.x, C.y, C.z, t.r * k); if (out) continue; }

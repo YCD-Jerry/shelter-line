@@ -32,7 +32,8 @@ function unaware(m) {
 const KNOWN = new WeakMap(), fits = (m) => { let k = KNOWN.get(m); if (k === undefined) KNOWN.set(m, k = !Array.isArray(m) && (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshDepthMaterial) && !m.transparent && !unaware(m)); return k; };
 // The hooks round a thing's drawing that are known here. crown (plants.js lightShade); tiers (models/leaves.js levels): several versions
 // in one shape, [first corner, how many, up to how many metres], a single thing takes the one for how far it stands, its shadow the one
-// the shape is set to; shade (leaves.js lighter): a part of it throws its shadow. What has any other is drawn by itself
+// the shape is set to; shade (leaves.js lighter): a part of it throws its shadow, if the hook still knows the shape (once pack.js has
+// given the thing another one it does not, and all of it throws one: `whole`). What has any other is drawn by itself
 const crownOf = (o) => o.onBeforeRender.crown || null, tiersOf = (o) => !o.isInstancedMesh && o.onBeforeRender.levels || null, shadeOf = (o) => o.onBeforeShadow.shade || null, own = (o, ...K) => K.some(k => o[k] !== PLAIN[k]);
 const hooked = (o) => !crownOf(o) && (!tiersOf(o) && own(o, 'onBeforeRender', 'onAfterRender') || !shadeOf(o) && own(o, 'onBeforeShadow', 'onAfterShadow'));
 // may it be drawn with others like it, as instances of a list?
@@ -63,7 +64,7 @@ export class Batches {
     for (const top of root.children) top.traverse(o => {
       if (!o.isMesh || o === top && culler.rec.get(o)?.strips) return; if (!joins(o) || o.isInstancedMesh && o.instanceMatrix.count > FEW && !swarm(o)) { solo(o, top); return; }
       const g = o.geometry, cw = o.matrixWorld.determinant() < 0, tint = !!(o.isInstancedMesh && o.instanceColor), crown = crownOf(o), tiers = tiersOf(o), shade = shadeOf(o), k = `${g.id}|${o.material.id}|${o.castShadow}|${o.receiveShadow}|${cw}|${tint}|${o.customDepthMaterial ? o.customDepthMaterial.id : ''}|${crown ? crown.part.count : ''}|${tiers ? 'T' : ''}|${shade ? shade.start : ''}`;
-      let G = by.get(k); if (!G) by.set(k, G = { g, m: o.material, d: o.customDepthMaterial, cast: o.castShadow, recv: o.receiveShadow, cw, tint, crown, tiers, shade, all: [] }); G.all.push([o, top]);
+      let G = by.get(k); if (!G) by.set(k, G = { g, m: o.material, d: o.customDepthMaterial, cast: o.castShadow, recv: o.receiveShadow, cw, tint, crown, tiers, shade, whole: !!shade && o.onBeforeShadow.of !== g, all: [] }); G.all.push([o, top]);
     });
     // a material goes over as a whole: drawn both ways it would need two programs
     const worth = new Set(); for (const G of by.values()) if (G.all.length > 1 || swarm(G.all[0][0])) worth.add(G.m);
@@ -77,7 +78,7 @@ export class Batches {
         im.count = 1; im.castShadow = G.cast; im.receiveShadow = G.recv; if (G.d) im.customDepthMaterial = G.d; im.frustumCulled = false; im.matrixAutoUpdate = false; im.boundingSphere = new THREE.Sphere(); im.name = name; im.userData.batch = true;
         if (G.cw) { im.matrix.elements[0] = -1; im.matrixWorld.copy(im.matrix); }                  // (mirrored things: the whole group is mirrored, and each place back again)
         // a: in the view and throwing a shadow; b: in the view only; c: a shadow only (fill). (A crown throws a lighter shadow than itself: plants.js)
-        q.seen = q.shade = 1; const less = G.shade ? G.shade : G.tiers ? G.g.drawRange : G.crown && q.g.index === G.g.index ? G.crown.shade : partsOf(G.g) ? G.g.userData.parts.few || G.g.userData.parts.far : null; let was = null;
+        q.seen = q.shade = 1; const less = G.shade ? G.whole ? null : G.shade : G.tiers ? G.g.drawRange : G.crown && q.g.index === G.g.index ? G.crown.shade : partsOf(G.g) ? G.g.userData.parts.few || G.g.userData.parts.far : null; let was = null;
         im.onBeforeShadow = () => { im.count = q.shade; if (less && q.g.drawRange.count !== 0) { was = q.g.drawRange; q.g.drawRange = less; } }; im.onAfterShadow = () => { if (was) { q.g.drawRange = was; was = null; } }; im.onBeforeRender = () => { im.count = q.seen; };
         q.a = []; q.b = []; q.c = []; q.was = []; q.stamps = []; q.near = Infinity; q.big = 0;
       });
