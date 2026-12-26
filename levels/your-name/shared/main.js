@@ -342,7 +342,7 @@ async function rehearse(T, onStep) {
 // than the whole chapter still needs by the look of it, and a good deal over, for a guess may be wrong and a stop in the middle of the song is the last thing anybody wants
 let behindSecs = Infinity; if (FIRST) far.on('behind', ({ secs }) => { behindSecs = secs; });
 function enough(from) {
-  const b = from - 4.01; if (b > UNTIL) return true; if (b < START + 40) return false; const own = (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin)
+  const b = from - 4.01; if (b > UNTIL) return true; if (secAt(b) - secAt(OPEN) < 38) return false; const own = (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin)
   if (own + secAt(b) - secAt(OPEN) < behindSecs * 1.35 + 10) return false; UNTIL = b; return true;
 }
 let built = 0, swept = 0; const sweep = () => { const n = performance.now(); if (n - swept > 6000) { if (swept) tidy(); swept = n; } };

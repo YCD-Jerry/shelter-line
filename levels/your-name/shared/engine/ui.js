@@ -48,7 +48,6 @@ export const stopped = (pct) => save('stopped', pct >= 99 ? 0 : pct);
 // how long this opening took, step by step, and how much came over the net: a picture of this row says where a device is slow (../bring.js)
 function opened() {
   const T = window.__bring && window.__bring.took; $('openedRow').hidden = !T; if (!T) return; const n = (v) => v < 10 ? v.toFixed(1) : Math.round(v); $('openedIn').textContent = t('openedIn', { s: Math.round(T.secs), m: n(T.down) });
-  $('openedOf').textContent = [...T.steps.filter(([, s]) => s >= 0.05).map(([k, s]) => `${t(k === 'song' ? 'tune' : k)} ${n(s)}`), ...(T.had >= 0.05 ? [t('openedHad', { m: n(T.had) })] : [])].join(' · ');
 }
 // auto play on, off or at another speed, at any moment
 let markAuto = () => {};

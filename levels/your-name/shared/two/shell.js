@@ -22,7 +22,7 @@ const size = () => ({ w: innerWidth, h: innerHeight, dots: devicePixelRatio }), 
 class Runner {
   constructor(o) {
     this.o = o; this.st = { state: 'load', b: OPEN, alive: true, drawn: 0, late: 0 }; this.asked = new Map(); this.no = 0; this.said = 0; this.k = 0; this.secs = -1; this.guess = 60; this.told = 0; this.ready = false; this.bells = []; this.kept = null;
-    this.canvas = o.canvas; this.w = new Worker(given.play, { type: 'module' }); this.w.onmessage = ({ data }) => this.hear(data); this.w.onerror = (e) => { e.preventDefault(); lost(this, e.message); }; this.w.onmessageerror = () => lost(this, 'message');
+    this.canvas = o.canvas; this.w = o.w || new Worker(given.play, { type: 'module' }); this.w.onmessage = ({ data }) => this.hear(data); this.w.onerror = (e) => { e.preventDefault(); lost(this, e.message); }; this.w.onmessageerror = () => lost(this, 'message'); if (o.w) this.hear({ k: 'here' });
   }
   say(k, o = {}, give = []) { this.said++; this.w.postMessage({ ...o, k }, give); }
   post(o) { this.w.postMessage(o); }
@@ -68,7 +68,7 @@ export async function run(o) {
   document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; ui.show('title');
   tune = music.prepare((v) => { heard = v; for (const r of [now, next]) if (r) r.say('heard', { v }); });
   bar = ui.bar(OPEN, END, secAt, (b, done) => { flush(); now.say('scrub', { b: next ? Math.min(b, given.until - 8) : b, done }); }, (on) => film(on ? 'title' : stands() === 'play' ? 'playing' : 'paused'));
-  const whole = !o.until || far; now = new Runner({ canvas: $('cv'), until: whole ? 0 : o.until, behind: false, place: at || null }); pair = !whole; if (pair && MANY) behind(); hands(); requestAnimationFrame(turn);
+  const whole = !o.until || far; now = new Runner({ w: o.first, canvas: $('cv'), until: whole ? 0 : o.until, behind: false, place: at || null }); pair = !whole; if (pair && MANY) behind(); hands(); requestAnimationFrame(turn);
 }
 // (a processor with few cores: the first stretch is built first, and only what comes after that goes on side by side)
 const MANY = (navigator.hardwareConcurrency || 4) > 5; let pair = false;
