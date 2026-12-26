@@ -5,7 +5,7 @@
 //
 //   const air = country(W, { floor: -74 });                       the light and the air of a landscape, shared by all that stands in it
 //   const wood = new Wood(); wood.add(kind, x, y, z, height, colour, { nx, nz, sun, sky });      CEDAR + 0..3, BROAD + 0..4, PINE
-//   W.add(wood.group(air), 0, 0);                                 in tiles, each drawn only when it is in the picture
+//   W.add(wood.group(air), 0, 0);                                 in tiles, each drawn only when it is in the picture (all by one call: engine/woods.js)
 //   aired(material, air), inThisAir(object, air)                  whatever else stands in that landscape, in the same air
 //
 // For whatever stands more than some thirty metres away. Nearer than that use a real tree (models/plants.js, places/canopy.js).
@@ -79,9 +79,18 @@ export const inThisAir = (o, air) => { let m = COPIES.get(air); if (!m) COPIES.s
 // ---------------------------------------------------------------- the trees
 const V = /* glsl */`#include <common>
 #include <clipping_planes_pars_vertex>
-attribute vec3 aP, aC; attribute vec4 aK, aG; varying vec2 vNext; varying vec3 vUv, vR, vF, vW, vC, vZ, vD; varying vec4 vG; varying float vFlip;
+#ifdef LISTED
+attribute uint aI; uniform highp usampler2D tT;      // (one of all the trees there are: engine/woods.js)
+vec4 bytes(uint v) { return vec4(uvec4(v, v >> 8, v >> 16, v >> 24) & 255u) / 255.0; }
+#else
+attribute vec3 aP, aC; attribute vec4 aK, aG;
+#endif
+varying vec2 vNext; varying vec3 vUv, vR, vF, vW, vC, vZ, vD; varying vec4 vG; varying float vFlip;
 ${AIR}
 void main() {
+  #ifdef LISTED
+  ivec2 at = ivec2(int(aI & 1023u) * 2, int(aI >> 10)); uvec4 t0 = texelFetch(tT, at, 0), t1 = texelFetch(tT, at + ivec2(1, 0), 0); vec3 aP = uintBitsToFloat(t0.xyz), aC = bytes(t1.y).xyz; vec4 aK = bytes(t0.w), aG = bytes(t1.x);
+  #endif
   float kind = floor(aK.x * 255.0 + 0.5), H = aK.y * HIGHEST * (1.0 + 0.40 * smoothstep(260.0, 620.0, distance(cameraPosition, (modelMatrix * vec4(aP, 1.0)).xyz))), flip = aK.z > 0.5 ? -1.0 : 1.0, w = kind < 3.5 ? 0.5 : 1.0;
   vec3 foot = (modelMatrix * vec4(aP, 1.0)).xyz, c = foot + vec3(0.0, H * 0.5, 0.0), z = cameraPosition - c; z /= length(z);
   vec3 r = normalize(vec3(z.z, 0.0, -z.x)), u = cross(z, r); float e = asin(clamp(z.y, -0.999, 0.999)), g = e * 57.2958 + (aK.w - 0.5) * 12.0, row = g < 29.0 ? 0.0 : 1.0, th = (row < 0.5 ? 8.0 : 28.0) * 0.0174533, next = (row < 0.5 ? 28.0 : 52.0) * 0.0174533;
@@ -148,7 +157,7 @@ export class Wood {
     const G = new THREE.Group(), at = new THREE.Vector3(); G.name = name; QUAD ||= new THREE.PlaneGeometry(1, 1);
     for (const t of this.T.values()) { const g = new THREE.InstancedBufferGeometry(), n = t.p.length / 3; { let q = 7; for (let i = n - 1; i > 0; i--) { q = (q * 16807) % 2147483647; const j = q % (i + 1); for (const [A, s] of [[t.p, 3], [t.k, 4], [t.g, 4], [t.c, 4]]) for (let a = 0; a < s; a++) { const x = A[i * s + a]; A[i * s + a] = A[j * s + a]; A[j * s + a] = x; } } } g.index = QUAD.index; g.setAttribute('position', QUAD.attributes.position); g.instanceCount = n;
       for (const [k, A, s] of [['aP', new Float32Array(t.p), 3], ['aK', new Uint8Array(t.k), 4], ['aG', new Uint8Array(t.g), 4], ['aC', new Uint8Array(t.c), 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(A, s, s === 4));
-      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o);
+      const b = new THREE.Box3().setFromArray(t.p); b.min.y -= 1; b.max.y += t.h; b.expandByScalar(t.h * 0.6); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); g.userData.tile = { thin }; const o = new THREE.Mesh(g, mat); o.name = name; o.castShadow = o.receiveShadow = false; G.add(o);      // (tile: in a level the tiles are drawn together, engine/woods.js)
       o.onBeforeRender = (r, s, cam) => { const d = at.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(cam.position), f = Math.min(1, Math.max(0, (d - 260) / 360)); g.instanceCount = Math.ceil(n * thin * (cam.userData.thin ?? 1) * (1 - 0.5 * f * f * (3 - 2 * f))); }; }      // (cam.userData.thin: a camera may ask for fewer trees, the mirror of a lake does)
     return G;
   }

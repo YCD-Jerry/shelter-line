@@ -21,7 +21,7 @@ const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and w
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
 const onCard = (g) => { const l = g._listeners && g._listeners.dispose; return !!(l && l.length); };        // (three.js listens for the end of every shape it has sent)
-const texBytes = (t) => { const i = t.image; return i && i.width ? i.width * i.height * 4 : 0; };
+const texBytes = (t) => { const i = t.image; return i && i.width ? Math.max(i.width * i.height * 4, i.data ? i.data.byteLength : 0) : 0; };
 function pictures(o, out, prop) {
   for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) {
     for (const k in m) if (m[k] && m[k].isTexture) out.add(m[k]);

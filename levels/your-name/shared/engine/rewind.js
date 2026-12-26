@@ -22,6 +22,11 @@ const same = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i] &&
 // numbers in a row: was anything written? (as whole words of memory: the same few steps for all of them, so it is quick)
 const words = (a) => a.byteLength % 4 || a.byteOffset % 4 ? a : new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4);
 function wrote(a, b) { for (let i = 0, n = a.length; i < n; i++) if (a[i] !== b[i]) return true; return false; }
+// The numbers of a matrix are put back here and nowhere else. A browser keeps a list of numbers as plain numbers, a list of other things boxed one by one; a line
+// of code that has written into both kinds makes the next list of numbers it meets a boxed one too, and then every line that writes into that matrix does the
+// same to all the others it meets. One matrix put back by the line that serves all lists, and soon five thousand of them were boxed: each picture's script
+// took a fifth longer, and left some 300 KB more to be cleared away
+const numbers = (e, v) => { for (let j = 0; j < v.length; j++) e[j] = v[j]; };
 const wide = (v) => ArrayBuffer.isView(v) && !(v instanceof DataView);
 
 export class Rewind {
@@ -30,7 +35,7 @@ export class Rewind {
   // write everything down; in steps, as the building is
   *take() {
     const seen = new Set(this.apart), todo = [...this.roots, ...HELD, ...KNOWN.map(f => f())], shapes = new Map();
-    this.things = []; this.kids = []; this.bare = []; this.props = []; this.lists = []; this.maps = []; this.sets = []; this.rows = []; this.data = []; this.fixed = []; this.mats = []; this.open = new Set(); this.seen = seen;
+    this.things = []; this.kids = []; this.bare = []; this.props = []; this.lists = []; this.maps = []; this.sets = []; this.rows = []; this.data = []; this.fixed = []; this.still = []; this.mats = []; this.open = new Set(); this.seen = seen;
     const go = (v) => { if (v !== null && typeof v === 'object' && !seen.has(v)) { seen.add(v); todo.push(v); } };
     const props = (o) => {                                  // every property of its own, as it is now
       const all = Object.keys(o), ks = [], skip = skipOf(o); for (const k of all) if (!skip.has(k)) ks.push(k);
@@ -43,6 +48,7 @@ export class Rewind {
       if (++n % 1500 === 0) yield;
       const o = todo.pop(); if (!o || typeof o !== 'object') continue;
       if (Array.isArray(o)) { this.lists.push(o, o.slice()); for (const v of o) go(v); continue; }
+      if (o.isMatrix4 || o.isMatrix3) { this.fixed.push(o, o.elements.slice()); continue; }
       if (wide(o)) { const v = o.slice(); this.rows.push([o, v, words(o), words(v)]); continue; }
       if (o instanceof Map) { const L = [...o]; this.maps.push(o, L); for (const [k, v] of L) { go(k); go(v); } continue; }
       if (o instanceof Set) { const L = [...o]; this.sets.push(o, L); L.forEach(go); continue; }
@@ -53,7 +59,7 @@ export class Rewind {
       if (o.isInterleavedBuffer) { if (o.usage !== THREE.StaticDrawUsage) attr(o); continue; }
       if (o.isObject3D) {
         this.things.push(o); if (o.children.length) this.kids.push(o, o.children.slice()); else this.bare.push(o); for (const c of o.children) go(c);
-        if (!o.matrixAutoUpdate) this.fixed.push(o.matrix, o.matrix.elements.slice(), o);
+        if (!o.matrixAutoUpdate) this.fixed.push(o.matrix, o.matrix.elements.slice()), this.still.push(o);
         if (o.isInstancedMesh) { attr(o.instanceMatrix); attr(o.instanceColor); }
         if ((o.isPoints || o.isLine) && o.geometry) for (const k in o.geometry.attributes) attr(o.geometry.attributes[k]);
       } else if (o.isMaterial) { this.mats.push(o, o.version); if (o.uniforms) this.open.add(o.uniforms); }          // (building its program adds uniforms of its own: those stay)
@@ -72,7 +78,7 @@ export class Rewind {
     };
     for (let i = 0; i < K.length; i += 2) kids(K[i], K[i + 1]); for (const o of this.bare) if (o.children.length) kids(o, []);      // (what held nothing then holds nothing again)
     for (let i = 0, k = 0; i < T.length; i++) { const o = T[i], p = o.position, q = o.quaternion, e = o.rotation, s = o.scale; p.x = at[k++]; p.y = at[k++]; p.z = at[k++]; q._x = at[k++]; q._y = at[k++]; q._z = at[k++]; q._w = at[k++]; e._x = at[k++]; e._y = at[k++]; e._z = at[k++]; s.x = at[k++]; s.y = at[k++]; s.z = at[k++]; }
-    for (let i = 0; i < F.length; i += 3) { F[i].elements.splice(0, 16, ...F[i + 1]); F[i + 2].matrixWorldNeedsUpdate = true; }
+    for (let i = 0; i < F.length; i += 2) numbers(F[i].elements, F[i + 1]); for (const o of this.still) o.matrixWorldNeedsUpdate = true;
     yield;
     for (let i = 0; i < Q.length; i += 3) {
       if (i % 24000 === 0) yield;
