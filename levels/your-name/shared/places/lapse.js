@@ -3,7 +3,7 @@
 // All of it is a function of the beat alone, so a tap that is missed doesn't stop the day.
 //
 //   const C = lapse(from, to, hours, { path, soft, wind })
-//     hours    [[k, light, finish], ...], k 0..1: what the light is then (lights.js). Few are enough: the rest is worked out between them
+//     hours    [[k, light, finish], ...], k 0..1: what the light is then (lights.js). Few are enough: the rest is worked out between them. An hour may leave out its finish: then that runs on from the one before to the one after
 //     path     (k) => [az, el]: where the sun of the sky stands, in degrees round the world (0 = +x, 90 = +z) and over the horizon. Left out: the hours' own suns
 //     soft     over how much of the time the hours run into each other
 //     wind     [ahead, how far the clouds have come in the end]: 1000 is about 20 degrees for the great heaps, 35 for those over us
@@ -18,7 +18,7 @@ const blend = (a, b, f, key = '') => Array.isArray(a) ? a.map((v, i) => blend(v,
 
 export function lapse(from, to, hours, { path = null, soft = 0.08, wind = 3000 } = {}) {
   hours = hours.map(([k, L, F]) => [k, hills(L), F]);
-  const k = (b) => clamp((b - from) / (to - from)), n = Math.ceil((to - from) / EVERY), part = (v, j) => { let i = 0; while (i < hours.length - 2 && hours[i + 1][0] <= v) i++; const a = hours[i], b = hours[i + 1]; return blend(a[j], b[j], clamp((v - a[0]) / (b[0] - a[0]))); };
+  const k = (b) => clamp((b - from) / (to - from)), n = Math.ceil((to - from) / EVERY), of = [, hours, hours.filter(h => h[2])], part = (v, j) => { const H = of[j]; let i = 0; while (i < H.length - 2 && H[i + 1][0] <= v) i++; const a = H[i], b = H[i + 1]; return blend(a[j], b[j], clamp((v - a[0]) / (b[0] - a[0]))); };
   // (straight from one hour to the next, and then the mean of what lies round it: so no hour is a halt)
   const at = (v, j) => { let m = part(clamp(v - soft / 2), j); [-0.25, 0, 0.25, 0.5].forEach((s, i) => { m = blend(m, part(clamp(v + s * soft), j), 1 / (i + 2)); }); return m; };
   const keys = Array.from({ length: n + 1 }, (_, i) => { const v = i / n, L = at(v, 1); L.even = true; L.film = { ...L.film, even: true }; if (path) { const [az, el] = path(v); L.film.sunE = Math.sin(el * RAD); L.film.sunX = Math.cos(az * RAD) * 40; L.film.sunZ = Math.sin(az * RAD) * 40; } return [lerp(from, to, v), L, { ...at(v, 2), even: true }]; });
