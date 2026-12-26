@@ -97,15 +97,16 @@ export function sow(W, { x0, z0, w, d, S = 1.5, keep, tone, h = () => 0, kinds =
     for (const [im, list, blooms] of all) { let any = false; list.forEach(([x, , z], j) => { const k = inside(x, z) ? 0 : left(X, x, z, blooms); if (k > 0.999) return; im.getMatrixAt(j, m); if (k < 0.05) m.scale(m0.set(0, 0, 0)); else for (let i = 4; i < 7; i++) m.elements[i] *= k; im.setMatrixAt(j, m); any = true; }); if (any) im.instanceMatrix.needsUpdate = true; } });
   return all.map(([im]) => im);
 }
-// everybody who stands in the world, as stretches of ground from their feet toward the eye (it comes along the way: from four places), and the percent signs: [x, z, dx, dz, how long, how much of the height is left there]
+// everybody who stands in the world, as stretches of ground from their feet toward the eye (it comes along the way: from four places), and the percent signs: [x, z, dx, dz, how long, how much of the height is left there, how far round about]
 const LAID = new WeakMap(), v0 = new THREE.Vector3();
 function trodden(W) {
   if (LAID.has(W)) return LAID.get(W); const S = [], X = []; for (const o of W.root.children) { let on = false; o.traverse(q => { on = on || /^(taki|mitsuha|person)$/.test(q.name); }); if (on) S.push([o.position.x, o.position.z]); } for (const q of W.taken || []) if (q.H > 5) S.push([q.x, q.z]);
   for (const [x, z] of S) for (const back of [4, 3, 2, 1]) { const b = beatNear(x, z) - back, p = poseAt(focusAt(b, false), 0, b, false).p, d = Math.hypot(p[0] - x, p[2] - z) || 1; X.push([x, z, (p[0] - x) / d, (p[2] - z) / d, 4, 0.42]); }
-  for (const { g } of W.signs.list) { g.updateMatrixWorld(); const l = (g.geometry.userData.w || 3) * 0.36; for (const a of [-l, 0, l]) { g.localToWorld(v0.set(a, 0, 0)); X.push([v0.x, v0.z, 0, 0, 0, 0]); } }
+  // (a tuft is a step and a half wide: none within 1.8 m of the middle of the words, and low ones between them and the eye, which looks along the ground)
+  for (const { g } of W.signs.list) { g.updateMatrixWorld(); const l = (g.geometry.userData.w || 3) / 2 - 0.25, b = beatNear(g.position.x, g.position.z) - 1.5, p = poseAt(focusAt(b, false), 0, b, false).p, d = Math.hypot(p[0] - g.position.x, p[2] - g.position.z) || 1, dx = (p[0] - g.position.x) / d, dz = (p[2] - g.position.z) / d; for (const a of [-1, -0.5, 0, 0.5, 1]) { g.localToWorld(v0.set(a * l, 0, 0)); X.push([v0.x, v0.z, 0, 0, 0, 0, 1.8], [v0.x, v0.z, dx, dz, 3.2, 0.3, 1.0]); } }
   LAID.set(W, X); return X;
 }
-const left = (X, x, z, blooms) => { let k = 1; for (const [a, b, dx, dz, l, low] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - 0.8) / 1.4))); } return k; };
+const left = (X, x, z, blooms) => { let k = 1; for (const [a, b, dx, dz, l, low, R = 0.8] of X) { const t = clamp((x - a) * dx + (z - b) * dz, 0, l), q = Math.hypot(x - a - dx * t, z - b - dz * t); k = min(k, blooms ? (q < 1.9 ? 0 : 1) : lerp(low, 1, smooth((q - R) / 1.4))); } return k; };
 // (W.late.push(() => clearing(W, posies)): takes away those which would stand before somebody)
 export const clearing = (W, all) => { for (const o of all) if (left(trodden(W), o.position.x, o.position.z, true) < 1) o.removeFromParent(); };
 // is this spot under, or closer than so many metres to, one of the things that stand here?

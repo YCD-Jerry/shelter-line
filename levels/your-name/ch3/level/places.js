@@ -24,7 +24,7 @@ import { alone } from './alone.js';
 import { crest } from 'places/crest.js';
 import { lakeside } from './lakeside.js';
 import { boats } from './boats.js';
-import { hamlet } from './hamlet.js';
+import { hamlet, signsBy } from './hamlet.js';
 import { square } from './square.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { stand } from 'places/stand.js';
@@ -125,10 +125,14 @@ const theyStand = (W, who, o) => W.solids.add(stand(W, who, o), W.cur, { fix: tr
 
 // One lamp lights another: whoever lives there is on the way up by now, one family after another, with a paper lantern or two. They run as people run, so the line comes up with one after another and
 // leaves them behind; those ahead are a string of lights along the road. From place to place they are the same ones, and they make way for her (folkroad.js)
+// (while a percent sign beside the road is read, nobody runs over it or between it and the lens: to them that bit of ground is taken, and they pass on the other side)
 //   at, first: at this beat the first of them are so many beats ahead of the line;  lit: from this beat on the lanterns come on, the nearest first (without it they all burn)
 const HOMES = [['yukataF', 'kidYukata'], ['summerM', 'oldF'], ['yukataM', 'summerF', 'kidM'], ['casualF'], ['oldM', 'summerF'], ['casualM', 'yukataF', 'kidF'], ['yukataM'], ['casualF', 'summerM']];
+const kept = (b0, b1) => signsBy(b0, b1).flatMap(({ b, at }) => {
+  const L = []; for (let f = -7; f <= 3; f += 2) for (let r = -3; r <= 3; r += 2) L.push(at(f, r)); return L.map(q => ({ userData: { where: (t) => t > b - 4 && t < b + 0.8 ? q : null } }));
+});
 function* goingUp(W, b0, b1, { at = b0, first = 6, every = 1.35, last = 13, lit = null, edge = 2.9, H, her } = {}) {
-  const F = alongRoad(W, Math.min(at, b0) - 6, b1 + 14, { edge, H, others: [her] });
+  const F = alongRoad(W, Math.min(at, b0) - 6, b1 + 14, { edge, H, others: [her, ...kept(b0, b1)] });
   for (let k = 0; ; k++) { const r = rng(23 + 7 * k), lead = first + every * (k + 0.7 * (r() - 0.5)); if (lead - 0.37 * (b1 - at) > last) break; if (lead - 0.37 * (b0 - at) < -1) continue;
     let head = null; HOMES[k % HOMES.length].forEach((who, i) => { const back = 0.36 * i + 0.12 * r(), out = 0.9 + (i % 2 ? 1.2 : 0) + 0.4 * r(), size = LIFE * (0.96 + 0.08 * r()), lamp = i === 0 || (i === 1 && !/^kid/.test(who) && r() < 0.4); if (i && !head) return;      // (a child is there with somebody or not at all)
       const one = F.add(person({ who, pose: lamp ? 'run' : 'jog', seed: 3 + 5 * k + i, lacks: ['ears', 'mask'] }), { at, lead: lead - back, side: k % 2 ? 1 : -1, from: b0 - 2.2, to: b1 + 2.2, out, size, beside: head, name: 'they go up' }); if (one && lamp) lantern(W, one, lit === null ? {} : { from: lit + every * k }); head ||= one; }); yield; }
