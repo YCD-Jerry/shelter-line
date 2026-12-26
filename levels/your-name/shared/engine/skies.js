@@ -18,6 +18,7 @@ const TAU = Math.PI * 2;
 
 export const SKY = {
   zen: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, lit: { value: new THREE.Color() }, sh: { value: new THREE.Color() }, sunC: { value: new THREE.Color() },
+  far: { value: new THREE.Color() }, foot: { value: new THREE.Color() },      // what the air of a landscape takes from the things in it (places/grove.js): a hill far off, and the furthest of all. They are mid and hor, unless the row says otherwise: at dusk hills turn blue-grey, not the colour of the sky
   sunV: { value: new THREE.Vector3(0.6, 0.3, 0.6) }, amt: { value: new THREE.Vector4(0.6, 0.5, 0, 0) },      // heaped, high, stars, sun disc
   fleece: { value: new THREE.Vector4(0, 0, 0, 0) }, fleeceC: { value: new THREE.Color() },      // little clouds in rows: how much, where their light comes from, which part of the field; the colour of that light
   ho: { value: 0 }, oo: { value: 0 }, hw: { value: 1 }, sq: { value: 1 }, behind: { value: 0 }, deck: { value: 0 }, column: { value: 0 }, beams: { value: 0 }, fine: { value: 1 }, t: { value: 0 }, noise: { value: null }, torn: { value: null },
@@ -31,8 +32,8 @@ export const SKY = {
 // The sky is drawn after everything that stands, and only where nothing does: so a room or a street pays for no sky. What lies behind all that stands but
 // before the sky (mountains at the horizon, land far below) and leaves no depth takes an order of BACK + 1 or more
 export const BACK = 900;
-const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'fleeceC'];
-export const film = (f) => { const o = { behind: 0, sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, fleece: 0, fleeceTo: 0, fleeceAt: [0, 0], ...f }; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); if (f.fleeceC === undefined) o.fleeceC.copy(o.lit); return o; };
+const COLS = ['zen', 'mid', 'hor', 'lit', 'sh', 'sunC', 'fleeceC', 'far', 'foot'];
+export const film = (f) => { const o = { behind: 0, sunE: 0.4, squeeze: 1, heapAt: 0, heapWide: 1, overAt: 0, cum: 0.6, high: 0.5, deck: 0, star: 0, disc: 1, flare: 0, column: 0, beams: 0, fleece: 0, fleeceTo: 0, fleeceAt: [0, 0], ...f }; o.far ??= o.mid; o.foot ??= o.hor; for (const k of COLS) o[k] = new THREE.Color(o[k] ?? 0xffffff); if (f.litK) o.lit.multiplyScalar(f.litK); if (f.fleeceC === undefined) o.fleeceC.copy(o.lit); return o; };
 held(Object.values(SKY));
 
 // soft noise that tiles: r clouds (four octaves), g heaps (round bumps), b fine, a coarse
@@ -65,13 +66,34 @@ function tornTex() {
 export const skyUniforms = () => { SKY.noise.value ||= noiseTex(); SKY.torn.value ||= tornTex(); return { ...cloudUniforms(), skT2: SKY.torn, skTn: SKY.train, skZen: SKY.zen, skMid: SKY.mid, skHor: SKY.hor, skLit: SKY.lit, skSh: SKY.sh, skSunC: SKY.sunC, skSunV: SKY.sunV, skAmt: SKY.amt, skT: SKY.t, skHo: SKY.ho, skOo: SKY.oo, skHw: SKY.hw, skSq: SKY.sq, skBh: SKY.behind, skDk: SKY.deck, skSC: SKY.column, skBe: SKY.beams, skFi: SKY.fine, skN: SKY.noise, skCo: SKY.comet, skCh: SKY.cHead, skCd: SKY.cDir, skPc: SKY.cPiece, skMo: SKY.moon, skRf: SKY.roof, skFl: SKY.fleece, skFc: SKY.fleeceC }; };
 
 export const SKY_GLSL = /* glsl */`
-uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skCo, skMo, skPc, skFl; uniform vec2 skCh, skCd, skTn; uniform float skT, skHw, skHo, skOo, skSq, skBh, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
+uniform vec3 skZen, skMid, skHor, skLit, skSh, skSunC, skSunV, skFc; uniform vec4 skAmt, skPc; uniform vec2 skCh, skCd, skTn; uniform float skT, skHw, skHo, skOo, skSq, skBh, skDk, skSC, skBe, skFi, skRf; uniform sampler2D skN, skT2;
+// What the sky over a water never has in it is left out of the water's shader (water({ bare })): a phone pays for all that stands there, also for what is never asked for
+#ifdef SK_NO_COMET
+const vec4 skCo = vec4(0.0, 0.0, 0.0, 1.0);
+#else
+uniform vec4 skCo;
+#endif
+#ifdef SK_NO_MOON
+const vec4 skMo = vec4(0.0);
+#else
+uniform vec4 skMo;
+#endif
+#ifdef SK_NO_FLEECE
+const vec4 skFl = vec4(0.0);
+#else
+uniform vec4 skFl;
+#endif
 vec2 skSoft = vec2(0.005);      // how far what is seen is drawn out, sideways and up and down, in radians; a rough mirror (water.js) sets it before it asks
 float skTail = 1.0;            // how much of the comet is drawn (rough water shows it in its own way, as broken light: water.js)
 // What several of them ask is worked out once for a dot (skyCol), or when the first one asks. skCs: where the comet's head stands, as cosine and sine round us and up; skW: the way of the
 // look, round us (1: a third of the circle) and up (radians), and how long it is along the ground; skLw, skLo: the comet as a lamp for the clouds (skLamp)
-// skMi: this sky is seen in a mirror (water, a pane)
-vec4 skCs, skLw; vec3 skW; float skLo; bool skLs = false, skMi = false;
+vec4 skCs, skLw; vec3 skW; float skLo; bool skLs = false;
+// skMi: this sky is seen in a mirror (water, a pane, a car): everywhere but in the sky itself (SK_DOME)
+#ifdef SK_DOME
+const bool skMi = false;
+#else
+const bool skMi = true;
+#endif
 float skHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // What came off together with the piece. Whatever breaks up there strings out along its own way, not to the sides (Peekskill 1992: more than 20 km long, 1 km wide): all of it
 // goes where the piece goes, the smaller a bit the more it is held back and the sooner it is out, and each draws a thin trail of its own.
@@ -164,7 +186,7 @@ vec3 skyCol(vec3 d, float sharp) {
   if (d.y < -0.03) return max(skHor, 0.0);
   if (sharp > 0.5) skSoft = vec2(clamp(length(fwidth(d)) * 0.7, 0.0003, 0.004)); float up = max(d.y, 0.0), sun = max(dot(d, skSunV), 0.0); vec3 c = skAir(d, sun); if (d.y > skRf) return max(c, 0.0);
   if (skAmt.z > 0.01 && sharp > 0.5 && up > 0.02) c += skStars(d, up) * (1.0 - 0.85 * skBh * smoothstep(0.80, 0.995, sun));
-  skLs = false; skMi = sharp < 0.5; if (skCo.x > 0.001) skCs = vec4(cos(skCh.x), sin(skCh.x), cos(skCh.y), sin(skCh.y)); if (skAmt.x > 0.01 || skDk > 0.01) skW = vec3(atan(d.z, d.x) * 0.4774648, asin(clamp(d.y, -1.0, 1.0)), max(length(d.xz), 1e-4));
+  skLs = false; if (skCo.x > 0.001) skCs = vec4(cos(skCh.x), sin(skCh.x), cos(skCh.y), sin(skCh.y)); if (skAmt.x > 0.01 || skDk > 0.01) skW = vec3(atan(d.z, d.x) * 0.4774648, asin(clamp(d.y, -1.0, 1.0)), max(length(d.xz), 1e-4));
   // the comet, before the clouds: they pass in front of it, and take its light on their near sides (coL)
   vec3 coL = vec3(0.0), tail = vec3(0.0); float open = 0.0; if (skCo.x * skTail > 0.001) { vec3 c0 = c; skComet(d, sharp, c, coL, open); c = mix(c0, c, skTail); tail = max(c - c0, 0.0); }
   // a moon a few days old, as thin as it is by then: its lower right edge is lit, the rest of it gets a little light back from the earth. (gap: how near the moon or the comet is; high clouds are thin there)
@@ -208,7 +230,7 @@ export class FilmSky {
     const side = ([, { film: q, sun }]) => { const x = q.sunX ?? sun.x, z = q.sunZ ?? sun.z, c = Math.sqrt(Math.max(0, 1 - q.sunE * q.sunE)) / (Math.hypot(x, z) || 1); return new THREE.Vector3(x * c, q.sunE, z * c); }, K = W.K;
     for (let i = 2; i < K.length; i++) if (K[i][1] !== K[i - 1][1] && K[i - 1][1] === K[i - 2][1]) { const from = side(K[i - 1]), to = side(K[i]); if (from.angleTo(to) > 0.07) K[i][1].film.turns = { from, to }; }
     this.W = W; const m = W.sky; m.geometry = new THREE.SphereGeometry(400, 32, 20); m.renderOrder = BACK;
-    m.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...skyUniforms(), earth: this.ground = { value: new THREE.Vector4() } }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', fragmentShader: 'varying vec3 d; uniform vec4 earth;' + SKY_GLSL + 'void main() { vec3 n = normalize(d); gl_FragColor = vec4(mix(skyCol(n, 1.0), earth.rgb, earth.a * smoothstep(0.012, -0.012, n.y)), 1.0); }' });
+    m.material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...skyUniforms(), earth: this.ground = { value: new THREE.Vector4() } }, vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w; }', fragmentShader: '#define SK_DOME\nvarying vec3 d; uniform vec4 earth;' + SKY_GLSL + 'void main() { vec3 n = normalize(d); gl_FragColor = vec4(mix(skyCol(n, 1.0), earth.rgb, earth.a * smoothstep(0.012, -0.012, n.y)), 1.0); }' });
     // the sun in the lens: a row of soft spots across the picture, only while the sun is in it
     const g = this.flare = new THREE.Group(); g.userData.keep = true; g.frustumCulled = false; this.spots = [];
     for (const [k, s, c, o] of [[0, 0.42, 0xffe2b0, 0.42], [0, 1.5, 0xffb070, 0.10], [0.42, 0.10, 0x9fe8c8, 0.20], [0.62, 0.05, 0xffd0a0, 0.3], [0.8, 0.16, 0x8fb8ff, 0.15], [1.25, 0.09, 0xffa0c0, 0.22], [1.5, 0.26, 0x9fd8ff, 0.13], [1.85, 0.13, 0xffe0a0, 0.16]]) {

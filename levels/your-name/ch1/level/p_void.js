@@ -9,7 +9,7 @@ import { once, held, mesh, canvasTex } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { skyUniforms } from 'engine/skies.js';
 import { water, tapRings, alongWay } from 'engine/water.js';
-import { reflects } from 'engine/mirror.js';
+import { reflects, mirrorSky } from 'engine/mirror.js';
 import { LIFE } from 'places/size.js';
 import { corners, midline, posAt, rng, smooth, clamp, PI, TAU } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
@@ -41,7 +41,7 @@ export function strangers(W, list, name = 'strangers', wet = false) {        // 
 
 export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0xffffff, edge = 0x4a3c8c, crowd = [], dense = 1, room = 3.2, keep = null, seed = 5, dawn = null, wet = null } = {}) {
   const r = rng(seed), L = midline(B0, B1, { w: 4 }), m0 = L.mid((B0 + B1) / 2), F = new THREE.Color(far), taps = wet && tapRings();
-  const g = wet ? water(1100, 1100, { deep: ground, clear: 0.5, ripple: 0.012, mirror: 0.92, open: 700, glint: 0, taps, way: alongWay(B0 - 1, B1 + 2), name: 'the wet floor', ...wet }) : mesh(new THREE.PlaneGeometry(1100, 1100, 8, 8).rotateX(-PI / 2), groundMat(`{ float d = length(vViewPosition); c = mix(c, vec3(${F.r.toFixed(3)}, ${F.g.toFixed(3)}, ${F.b.toFixed(3)}), smoothstep(14.0, 130.0, d)); rough = 0.95; }`, { colour: ground, name: 'empty' + ground + far }), 0, 0, 0, false); g.receiveShadow = !wet; g.name = 'the empty floor'; W.add(g, m0.x, m0.z);
+  const g = wet ? water(1100, 1100, { deep: ground, clear: 0.5, ripple: 0.012, mirror: 0.92, open: 700, glint: 0, bare: ['comet', 'moon', 'fleece'], skyIn: true, taps, way: alongWay(B0 - 1, B1 + 2), name: 'the wet floor', ...wet }) : mesh(new THREE.PlaneGeometry(1100, 1100, 8, 8).rotateX(-PI / 2), groundMat(`{ float d = length(vViewPosition); c = mix(c, vec3(${F.r.toFixed(3)}, ${F.g.toFixed(3)}, ${F.b.toFixed(3)}), smoothstep(14.0, 130.0, d)); rough = 0.95; }`, { colour: ground, name: 'empty' + ground + far }), 0, 0, 0, false); g.receiveShadow = !wet; g.name = 'the empty floor'; W.add(g, m0.x, m0.z);
   if (dawn) { const a = new THREE.Color(ground), z = new THREE.Color(dawn[2]), c = wet ? g.material.uniforms.wDeep.value : g.material.color; W.each((b) => c.lerpColors(a, z, smooth((b - dawn[0]) / (dawn[1] - dawn[0])))); }
   way(W, B0 - 1, B1 + 2, { kind: 'light', line, edge, glow: 0.35, half: 0.92 }); yield;
   // crowd: [[from, to], ...] in beats. They are there from a beat before to a beat after, then they thin out like smoke
@@ -50,7 +50,7 @@ export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0x
   W.each((b) => { if (b < B0 - 3 || b > B1 + 3) return; let g = 1; for (const [c0, c1] of crowd) if (b < c1 + 1.6) { g = Math.min(g, Math.max(b > c1 ? (b - c1) / 1.4 : 0, 1 - smooth((b - c0 + 3) / 1.6))); break; } GONE.value = g; }); yield;
   const lit = stretch(W, B0, B1, { colour: 0xff9ab0, power: 0.7, half: 0.7 });
   for (const q of corners(B0, B1)) W.onTap(q.beat, () => { lit.go(q); if (wet) taps.tap(q.x, q.z); });
-  if (wet) { const me = W.places.indexOf(W.cur), no = /the way|floor|spots|sign|stretch|lit|crown|gem|strangers$/; const list = W.root.children.filter(o => o.userData.place === me && !no.test(o.name)); reflects(W, [...list, W.sun, W.sun.target, W.hemi], B0 - 1, B1 + 0.5, 0.001, { ahead: 1, after: 1 }); }
+  if (wet) { const me = W.places.indexOf(W.cur), no = /the way|floor|spots|sign|stretch|lit|crown|gem|strangers$/; const list = W.root.children.filter(o => o.userData.place === me && !no.test(o.name)); reflects(W, [...list, ...mirrorSky(W), W.sun, W.sun.target, W.hemi], B0 - 1, B1 + 0.5, 0.001, { ahead: 1, after: 1 }); }
   yield; return { L };
 }
 

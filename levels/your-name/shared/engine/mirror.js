@@ -3,7 +3,9 @@
 // is in a place that has wet ground. One mirror for the level, at one height at a time: a street lies at height 0, a lake
 // further down. (What reaches under that height, like the hills that go on under a lake, is cut off there.)
 import * as THREE from 'three';
-import { held } from 'models/core.js';
+import { held, once } from 'models/core.js';
+import { skyUniforms, SKY_GLSL, BACK } from './skies.js';
+import { LOOKCFG } from './look.js';
 
 const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType, samples: 0 }), vc = new THREE.PerspectiveCamera(), CLEAR = new THREE.Color(0, 0, 0);
 vc.userData.thin = 0.6;      // (woods by the ten thousand: in a picture this small, and moved by the waves, so many of their trees do)
@@ -28,6 +30,7 @@ function draw(W, S, r, cam, scene) {
   // (while one place goes over into the next, P into P + 1, the mirror belongs to the one that lies before the camera: with a front that comes from the horizon that is the old one till late)
   const P = (W.fronts || []).findIndex(F => Math.abs(F.pNew.constant) < 1e8), own = P < 0 ? -1 : W.reach(W.fronts[P], b)[0] > (W.fronts[P].way < 0 ? 0.62 : 0.42) ? P + 1 : P, at = (s) => s.list.find(o => o.userData.place !== undefined)?.userData.place ?? -1;
   const out = (s) => P >= 0 && (at(s) === P || at(s) === P + 1) ? (at(s) === own ? 0 : 1) : Math.max(s.a - b, b - s.b, 0), Y = near.reduce((m, s) => out(s) < out(m) || out(s) === out(m) && s.a > m.a ? s : m).y, on = near.filter(s => s.y === Y);
+  if (LOOKCFG.phone && rt.height > rt.width !== cam.aspect < 1) rt.setSize(rt.height, rt.width);      // (held upright, a phone has it upright too: as many dots, and none of them three times as high as wide)
   _p.setFromMatrixPosition(cam.matrixWorld); _r.extractRotation(cam.matrixWorld); _f.set(0, 0, -1).applyMatrix4(_r).add(_p); _t.set(_f.x, 2 * Y - _f.y, _f.z);
   vc.position.set(_p.x, 2 * Y - _p.y, _p.z); vc.up.set(0, 1, 0).applyMatrix4(_r); vc.up.y *= -1; vc.lookAt(_t); vc.updateMatrixWorld(); vc.projectionMatrix.copy(cam.projectionMatrix); vc.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
   MIRROR.mrM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
@@ -46,5 +49,11 @@ vec3 mirrored(vec3 w, vec2 rip, vec3 sky) { vec4 c = mirrorAt(w, rip); return mi
 // The picture ends at the far shore. What a wave would look up beyond that line (+y) is not the sky: it takes what stands right before it
 vec4 mirrorOf(vec3 w, vec2 move, float drawn) { if (mrK < 0.5) return vec4(0.0); vec4 q = mrM * vec4(w, 1.0); vec2 at = q.xy / q.w, uv = at + move; vec4 m = texture2D(mrT, uv); if (move.y > 0.0 && m.a < 0.5) { vec4 n = texture2D(mrT, at); if (n.a > m.a) m = n; }
   vec4 s = m * 0.28; for (int i = -2; i < 3; i++) if (i != 0) { float k = float(i); vec4 n = texture2D(mrT, uv + vec2(0.0, k * 0.62 * drawn)); if (i > 0 && n.a < m.a) n = m; s += n * (abs(k) < 1.5 ? 0.23 : 0.13); } s.a = min(s.a, 1.0); return s; }`;
+// The sky, for a phone's wide still water (water({ skyIn: true })): clouds are the dearest thing in a water, and there each dot of it worked them out once more. In this small picture they are worked out
+// for a tenth of the dots, and the waves pull at them anyway. It lies behind everything, as far away as a sky is, and leaves the picture open there (a 0): only what stands in it counts as standing. On a computer: nothing
+export function mirrorSky(W) {
+  if (!LOOKCFG.phone) return []; while (W.raw) W = W.raw; const m = once('sky in the water', () => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyUniforms(), vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position.z = gl_Position.w; }', fragmentShader: '#define SK_NO_COMET\n#define SK_NO_MOON\n#define SK_NO_FLEECE\nvarying vec3 d; ' + SKY_GLSL + ' void main() { gl_FragColor = vec4(skyCol(normalize(d), 0.0), 0.0); }' }));
+  const o = new THREE.Mesh(once('sky in the water, its dome', () => new THREE.SphereGeometry(300, 32, 20)), m); o.name = 'sky in the water'; o.frustumCulled = false; o.renderOrder = BACK; o.visible = false; o.userData.double = true; o.userData.place = W.places.indexOf(W.cur); W.root.add(o); return [o];
+}
 // the light copies: the same places, another model
 export const double = (W, o, places) => W.many(o, places, { shadow: false }).map(m => { m.visible = false; m.userData.double = true; return m; });
