@@ -213,7 +213,7 @@ function start(S) {
   // Nor does anybody stand between the player and the corner he comes to next: whoever would hide one for 0.3 of the last 1.3 seconds before its tap is not there
   const { blinds } = sight(S.W), L = S.W.places; for (const C of S.crowds) { if (C.aboard) continue; const o = C.all[0].position, i = C.all[0].userData.place, from = (L[i]?.from ?? START) - 0.5, to = L[i + 1]?.from ?? END, spot = (p) => (b) => { if (C.when && !C.when.some(([a, z]) => b > a && b < z)) return null; if (p.go) where(p, clockAt(S.W, b), at); else { at.x = p.x; at.y = 0; at.z = p.z; } return { x: at.x + o.x, y: p.y + at.y + o.y, z: at.z + o.z, tall: p.tall }; };
     for (const p of C.P) if (!p.gone && !p.rides && blinds(spot(p), from, to, 18) > 0.3) leave(C, p); }
-  // Nor anybody with his head in the leaves of a tree
+  // Nor anybody whose head is in the leaves of a tree, or comes through them on his way
   for (const p of leafed(S)) leave(p.crowd, p);
   // And of two who would reach into one another, if only with a hand or a bag, one is not there: first whoever does it with most of the others, and rather one who is out by himself
   for (let L = close(S, moved); (L = L.filter(([p, q]) => !p.gone && !q.gone)).length;) { const n = new Map(); for (const [a, b] of L) for (const p of [a, b]) n.set(p, (n.get(p) ?? 0.3 - 0.3 * circle(p.crowd, p).length) + 1); const [p] = [...n].reduce((a, b) => (b[1] > a[1] ? b : a)); leave(p.crowd, p); }

@@ -3,14 +3,15 @@
 //   close(S, name)     S: the stage of folk.js;  name(p): his way of moving, with what he carries (moved in folk.js)
 //                      -> [[p, q, how deep in metres of their own when it begins], ...]: those of whom one would see it, on a wide screen or an upright phone. Who sits side by side on a bench may touch,
 //                      and so may two who belong together: they were posed for each other (tools/close.cjs looks at them too)
-//   leafed(S)          -> [p, ...]: who stands or sits with his head in the leaves of a tree (tools/stuck.cjs --leaves): from where we are he has none
+//   leafed(S)          -> [p, ...]: whose head is in the leaves of a tree, where he stands or sits, or somewhere on his way (tools/stuck.cjs --leaves): from where we are he has none
 // Each is a dozen rounded sticks between his joints, as he is posed at that very moment, a little thinner than he is drawn: cloth may touch cloth.
 import * as THREE from 'three';
 import { once } from 'models/core.js';
 import { J, MOVES, joined, rig } from './folkrig.js';
 import { KIT } from './folkbody.js';
 import { figure } from './folkwear.js';
-import { halted, heading, inIt, sights, where } from './folklanes.js';
+import { halted, heading, inIt, long, sights, where } from './folklanes.js';
+import { LANE } from './folkpaint.js';
 
 const { abs, ceil, cos, floor, hypot, max, min, sin } = Math;
 const LEAST = 0.02, SEEN = 2;                             // from how deep on (metres of their own), and from how many dots on a screen 1080 high
@@ -62,16 +63,19 @@ export function close(S, name) {
   return out;
 }
 
-// The sprays of a tree turn toward us, each about its middle (aMid: models/leaves.js). At the edge of a crown two or three of them are nearer to the middle of a head than a quarter of his height, inside it ten and more
-const MANY = 5, M = new THREE.Matrix4(), I = new THREE.Matrix4(), V = new THREE.Vector3();
+// The sprays of a tree turn toward us, each about its middle (aMid: models/leaves.js). At the edge of a crown two or three of them are nearer to the middle of a head than a quarter of his height, inside it ten and more.
+// Who walks is asked at every pace he makes in the picture
+const MANY = 5, PACE = 0.4, M = new THREE.Matrix4(), I = new THREE.Matrix4(), V = new THREE.Vector3();
 export function leafed(S) {
-  const L = S.crowds.filter(C => !C.aboard).flatMap((C) => { const { position: o, userData: { place } } = C.all[0]; return C.P.filter(p => !p.gone && !p.go && !p.rides).map(p => ({ p, place, n: 0, head: new THREE.Vector3(p.x + o.x, p.y + o.y + p.tall * (MOVES[p.move].sit === undefined ? 0.93 : 0.70), p.z + o.z) })); });
+  const eyes = new Map(), L = S.crowds.filter(C => !C.aboard).flatMap((C) => { const { position: o, userData: { place } } = C.all[0]; return C.P.filter(p => !p.gone && !p.rides).map((p) => { const up = p.tall * (MOVES[p.move].sit === undefined ? 0.93 : 0.70); return { p, o, place, up, n: 0, mid: new THREE.Vector3(p.x + o.x, p.y + o.y + up, p.z + o.z), far: p.go ? (long(p) / 2 + LANE.R) * p.s * p.wide : 0 }; }); });
+  const heads = (w) => { const { p, o, up } = w; if (w.heads) return w.heads; if (!p.go) return w.heads = [w.mid]; if (!eyes.has(w.place)) eyes.set(w.place, sights(S.W, w.place)); w.heads = [];
+    for (const { t, d, eyes: E } of eyes.get(w.place)) { where(p, t, at); const x = at.x + o.x, y = p.y + at.y + o.y, z = at.z + o.z; if (E.some(e => inIt(e, x, y + 1.5, z, 0.4))) for (let k = 0, n = ceil(p.go * p.s * d / PACE); k < n; k++) { where(p, t + d * k / n, at); w.heads.push(new THREE.Vector3(at.x + o.x, p.y + at.y + o.y + up, at.z + o.z)); } } return w.heads; };
   S.W.root.traverse((m) => {
     const mid = m.isMesh && m.geometry.attributes.aMid; if (!mid) return; let q = m; while (q && q.userData.place === undefined) q = q.parent;
     const here = L.filter(w => !q || w.place === q.userData.place), a = mid.array; if (!here.length) return; if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); m.updateWorldMatrix(true, false); const ball = m.geometry.boundingSphere;
     for (let i = 0; i < (m.isInstancedMesh ? m.count : 1); i++) {
-      if (m.isInstancedMesh) { m.getMatrixAt(i, M); M.premultiply(m.matrixWorld); } else M.copy(m.matrixWorld); const k = M.getMaxScaleOnAxis(); V.copy(ball.center).applyMatrix4(M);
-      const N = here.filter(w => w.head.distanceTo(V) < ball.radius * k + 1); if (!N.length) continue; I.copy(M).invert(); const Q = N.map(w => ({ w, r: (0.26 * w.p.tall / k) ** 2, n: 0, ...w.head.clone().applyMatrix4(I) }));
+      if (m.isInstancedMesh) { m.getMatrixAt(i, M); M.premultiply(m.matrixWorld); } else M.copy(m.matrixWorld); const k = M.getMaxScaleOnAxis(), R = ball.radius * k + 1; V.copy(ball.center).applyMatrix4(M); I.copy(M).invert();
+      const Q = here.filter(w => w.n <= MANY && w.mid.distanceTo(V) < R + w.far).flatMap(w => heads(w).filter(h => h.distanceTo(V) < R).map(h => ({ w, r: (0.26 * w.p.tall / k) ** 2, n: 0, ...h.clone().applyMatrix4(I) }))); if (!Q.length) continue;
       for (let j = 0; j < a.length; j += 3) if (!j || a[j] !== a[j - 3] || a[j + 1] !== a[j - 2] || a[j + 2] !== a[j - 1]) for (const h of Q) if ((a[j] - h.x) ** 2 + (a[j + 1] - h.y) ** 2 + (a[j + 2] - h.z) ** 2 < h.r) h.n++;
       for (const h of Q) h.w.n = max(h.w.n, h.n); } });
   return L.filter(w => w.n > MANY).map(w => w.p);
