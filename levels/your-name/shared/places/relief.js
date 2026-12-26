@@ -11,11 +11,13 @@ export function* relief({ u0, v0, nu, nv, cell, base, lift, seed = 1, steps = 70
   const n = nu * nv, h = new Float32Array(n), held = new Uint8Array(n), U = new Float32Array(n), r = rnd(seed * 7919), rcv = new Int32Array(n), dist = new Float32Array(n), A = new Float32Array(n), K = new Float32Array(n);
   const jx = new Float32Array(n), jy = new Float32Array(n);
   for (let i = 0, k = 0; i < nu; i++) for (let j = 0; j < nv; j++, k++) { jx[k] = (r() - 0.5) * 0.72; jy[k] = (r() - 0.5) * 0.72; const u = u0 + (i + jx[k]) * cell, v = v0 + (j + jy[k]) * cell, b = base(u, v); U[k] = lift(u, v); K[k] = 0.75 + 0.5 * r(); if (b !== null) { held[k] = 1; h[k] = b; } else h[k] = r() * 1.5; }
-  const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], dt = 1 / steps, first = new Int32Array(n + 1), donors = new Int32Array(n), stack = new Int32Array(n), fill = new Int32Array(n);
+  // (its eight neighbours, and how far off each one is: that never changes)
+  const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], to = new Int32Array(n * 8).fill(-1), off = new Float64Array(n * 8); for (let i = 0, k = 0; i < nu; i++) for (let j = 0; j < nv; j++, k++) for (let e = 0; e < 8; e++) { const [a, b] = N8[e], p = i + a, q = j + b; if (p < 0 || q < 0 || p >= nu || q >= nv) continue; const m = to[k * 8 + e] = p * nv + q; off[k * 8 + e] = Math.hypot(a + jx[m] - jx[k], b + jy[m] - jy[k]) * cell; }
+  const dt = 1 / steps, first = new Int32Array(n + 1), donors = new Int32Array(n), stack = new Int32Array(n), fill = new Int32Array(n);
   for (let s = 0; s < steps; s++) {
     for (let k = 0; k < n; k++) if (!held[k]) h[k] += U[k] * dt;
     first.fill(0);
-    for (let i = 0, k = 0; i < nu; i++) for (let j = 0; j < nv; j++, k++) { rcv[k] = k; dist[k] = 1; if (held[k]) continue; let best = 0; for (const [a, b] of N8) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= nu || q >= nv) continue; const m = p * nv + q, d = Math.hypot(a + jx[m] - jx[k], b + jy[m] - jy[k]) * cell, sl = (h[k] - h[m]) / d; if (sl > best) { best = sl; rcv[k] = m; dist[k] = d; } } }
+    for (let k = 0; k < n; k++) { rcv[k] = k; dist[k] = 1; if (held[k]) continue; const y = h[k]; let best = 0; for (let e = k * 8; e < k * 8 + 8; e++) { const m = to[e]; if (m < 0) continue; const sl = (y - h[m]) / off[e]; if (sl > best) { best = sl; rcv[k] = m; dist[k] = off[e]; } } }
     for (let k = 0; k < n; k++) if (rcv[k] !== k) first[rcv[k] + 1]++; for (let k = 0; k < n; k++) { first[k + 1] += first[k]; fill[k] = first[k]; } for (let k = 0; k < n; k++) if (rcv[k] !== k) donors[fill[rcv[k]]++] = k;
     let top = 0; for (let k = 0; k < n; k++) if (rcv[k] === k) { stack[top++] = k; } for (let a = 0; a < top; a++) { const k = stack[a]; for (let d = first[k]; d < first[k + 1]; d++) stack[top++] = donors[d]; }
     A.fill(1); for (let a = top - 1; a >= 0; a--) { const k = stack[a]; if (rcv[k] !== k) A[rcv[k]] += A[k]; }

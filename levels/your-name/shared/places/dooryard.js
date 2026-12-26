@@ -20,13 +20,15 @@ import { homestead } from './homes.js';
 import { bicycle } from './kerbside.js';
 import { rng, PI } from './land.js';
 
-const { cos, sin, abs, max, min, hypot } = Math, BOX = new THREE.Box3(), V = new THREE.Vector3();
+const { cos, sin, abs, max, min, hypot, floor } = Math, BOX = new THREE.Box3(), V = new THREE.Vector3();
 // how large a thing is, standing as it was made
 const size = (o) => o.userData.lies ?? (o.userData.lies = (o.updateMatrixWorld(true), BOX.setFromObject(o, true), { hw: max(-BOX.min.x, BOX.max.x), hd: max(-BOX.min.z, BOX.max.z), H: BOX.max.y, low: max(0, BOX.min.y) }));
 const copy = (o) => { const q = o.clone(); q.userData = { ...o.userData }; return q; };
-export const taken = (L, x, z, m = 0) => L.some(t => abs(t.c * (x - t.x) - t.s * (z - t.z)) < t.hw + m && abs(t.s * (x - t.x) + t.c * (z - t.z)) < t.hd + m);
+export const taken = (L, x, z, m = 0) => { for (let i = 0; i < L.length; i++) { const t = L[i], a = x - t.x, b = z - t.z; if (abs(t.c * a - t.s * b) < t.hw + m && abs(t.s * a + t.c * b) < t.hd + m) return true; } return false; };
+// the same for a list that is asked thousands of times and does not change meanwhile: (x, z) => is something there? It knows what stands in each four metres of the ground
+const among = (L, m) => { const G = new Map(), C = 4, key = (i, j) => i * 65536 + j; for (const t of L) { const r = hypot(t.hw + m, t.hd + m); for (let i = floor((t.x - r) / C); i <= floor((t.x + r) / C); i++) for (let j = floor((t.z - r) / C); j <= floor((t.z + r) / C); j++) { const k = key(i, j), l = G.get(k); l ? l.push(t) : G.set(k, [t]); } } return (x, z) => { const l = G.get(key(floor(x / C), floor(z / C))); return l !== undefined && taken(l, x, z, m); }; };
 // grass that was sown before a yard was laid out there
-export function mown(meshes, L, m = 0.25) { const M = new THREE.Matrix4(), none = new THREE.Matrix4(); for (const o of meshes) { if (!o.isInstancedMesh) continue; let any = false; o.updateMatrixWorld(true); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); V.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (!taken(L, V.x, V.z, m)) continue; const e = M.elements; o.setMatrixAt(i, none.makeScale(0, 0, 0).setPosition(e[12], e[13] - 40, e[14])); any = true; } if (any) o.instanceMatrix.needsUpdate = true; } }
+export function mown(meshes, L, m = 0.25) { const there = among(L, m), M = new THREE.Matrix4(), none = new THREE.Matrix4(); for (const o of meshes) { if (!o.isInstancedMesh) continue; let any = false; o.updateMatrixWorld(true); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); V.setFromMatrixPosition(M).applyMatrix4(o.matrixWorld); if (!there(V.x, V.z)) continue; const e = M.elements; o.setMatrixAt(i, none.makeScale(0, 0, 0).setPosition(e[12], e[13] - 40, e[14])); any = true; } if (any) o.instanceMatrix.needsUpdate = true; } }
 
 // ---------------------------------------------------------------- before the door
 // flowers in pots in a row, their wall behind them at z 0
@@ -66,13 +68,15 @@ export const SETS = {
   stand: () => [[stand(0), 0, 0, 0]] };
 const ORDER = ['garden', 'field', 'truck', 'tree', 'beds', 'rice', 'shed', 'bed', 'tree2', 'field2', 'parked', 'rice2'], MOST = { truck: 1, parked: 1, shed: 1, stand: 1, rice: 1, rice2: 1, tree: 2, tree2: 2, washing: 1, washing2: 1, tub: 1 };
 export function* lots(W, spots, { room = 3.5, H = () => 0, seed = 5, day = false, flat = 0.35, reach = 3.2, keep = [], not = () => false, most = MOST, sight = 0, what = day ? ['garden', 'washing', 'field', 'truck', 'tree', 'beds', 'rice', 'washing2', 'shed', 'tree2', 'bed', 'field2', 'parked'] : ORDER, tries = 6, name = '' } = {}) {
-  const T = W.taken || (W.taken = []), out = [], used = {}, left = [...what];
+  const T = W.taken || (W.taken = []), out = [], used = {}, left = [...what], kept = among(keep, 0.25);
+  // (round a spot, the nearest place first: the first that will do is the one)
+  const round = []; for (let i = -reach; i <= reach; i += 0.55) for (let j = -reach; j <= reach; j += 0.55) { const d = i * i + j * j; if (d <= reach * reach) round.push([i, j, d]); } round.sort((a, b) => a[2] - b[2]);
   for (const p of spots) { let done = null; const ry = p.ry, c = cos(ry), s = sin(ry);
     // (what has waited longest comes first; what doesn't fit here waits for the next spot)
-    for (let t = 0; t < min(tries, left.length) && !done; t++) { const key = left[t], L = SETS[key]().map(([o, x, z, a = 0]) => ({ o, dx: c * x + s * z, dz: -s * x + c * z, ry: ry + a, ...size(o) })); let best = null, bd = 1e9;
+    for (let t = 0; t < min(tries, left.length) && !done; t++) { const key = left[t], L = SETS[key]().map(([o, x, z, a = 0]) => ({ o, dx: c * x + s * z, dz: -s * x + c * z, ry: ry + a, ...size(o) })); let best = null;
       const level = (q, x, z) => { const a = cos(q.ry), b = sin(q.ry), h = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => H(x + a * u * q.hw + b * v * q.hd, z - b * u * q.hw + a * v * q.hd)); q.y = min(...h) * 0.5 + h[0] * 0.5; return max(...h) - min(...h) < flat; };
-      const meets = (q, x, z) => { const a = cos(q.ry), b = sin(q.ry), u = max(2, Math.ceil(q.hw)), v = max(2, Math.ceil(q.hd)); for (let i = -u; i <= u; i++) for (let j = -v; j <= v; j++) { const X = x + a * i / u * q.hw + b * j / v * q.hd, Z = z - b * i / u * q.hw + a * j / v * q.hd; if (taken(keep, X, Z, 0.25) || taken(out, X, Z, 0.25) || not(X, Z)) return true; } return false; };
-      for (let i = -reach; i <= reach; i += 0.55) for (let j = -reach; j <= reach; j += 0.55) { const d = i * i + j * j; if (d >= bd || d > reach * reach) continue; const X = p.x + i, Z = p.z + j; if (L.every(q => level(q, X + q.dx, Z + q.dz) && !meets(q, X + q.dx, Z + q.dz) && W.fits(q, X + q.dx, Z + q.dz, room, T))) { best = [X, Z]; bd = d; } }
+      const meets = (q, x, z) => { const a = cos(q.ry), b = sin(q.ry), u = max(2, Math.ceil(q.hw)), v = max(2, Math.ceil(q.hd)); for (let i = -u; i <= u; i++) for (let j = -v; j <= v; j++) { const X = x + a * i / u * q.hw + b * j / v * q.hd, Z = z - b * i / u * q.hw + a * j / v * q.hd; if (kept(X, Z) || taken(out, X, Z, 0.25) || not(X, Z)) return true; } return false; };
+      for (const [i, j] of round) { const X = p.x + i, Z = p.z + j; if (L.every(q => level(q, X + q.dx, Z + q.dz) && !meets(q, X + q.dx, Z + q.dz) && W.fits(q, X + q.dx, Z + q.dz, room, T))) { best = [X, Z]; break; } }
       if (!best) continue; done = key; left.splice(t, 1); used[key] = (used[key] || 0) + 1; if (used[key] < (most[key] ?? 4)) left.push(key);
       for (const q of L) { const x = best[0] + q.dx, z = best[1] + q.dz; level(q, x, z); const o = copy(q.o); if (sight || q.H < 1.3 && q.hw < 1.6) o.userData.reach = sight || 72; W.add(o, x, z, { ry: q.ry, y: q.y - 0.02, solid: true }); const t = { x, z, c: cos(q.ry), s: sin(q.ry), hw: q.hw, hd: q.hd, H: q.H, low: q.low, place: W.cur, o }; T.push(t); out.push(/tree/.test(o.name) ? { ...t, hw: 0.7, hd: 0.7 } : t); } }
     yield; }

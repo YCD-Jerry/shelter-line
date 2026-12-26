@@ -29,9 +29,11 @@ const K = MAP.lake, K2 = MAP.second, BL = MAP.bluff;
 const edge = (s, r) => 7 * (wave(s, r, 0.021, 1) - 0.5) + 2.4 * (wave(s, r, 0.09, 4) - 0.5);
 // (d: metres to the middle of the tongue, less its width)
 const tongue = (s, r) => { const [a, b] = BL.from, [c, e] = BL.to, x = c - a, z = e - b, t = clamp(((s - a) * x + (r - b) * z) / (x * x + z * z)); return hypot(s - a - x * t, r - b - z * t) - BL.wide * (0.78 + 0.5 * wave(s, r, 0.017, 8)); };
-export const shore = (s, r, gone = false) => { const d = max(hypot(s - K.s, r - K.r) - K.R + edge(s, r), -tongue(s, r)); return gone ? min(d, hypot(s - K2.s, r - K2.r) - K2.R + 0.7 * edge(s + 40, r)) : d; };
+// (the same place is asked about again and again, one question after the other)
+const last = { s: NaN, r: NaN, t: 0, d: 0 }, know = (s, r) => { if (s !== last.s || r !== last.r) { last.s = s; last.r = r; last.t = tongue(s, r); last.d = max(hypot(s - K.s, r - K.r) - K.R + edge(s, r), -last.t); } return last; };
+export const shore = (s, r, gone = false) => { const { d } = know(s, r); return gone ? min(d, hypot(s - K2.s, r - K2.r) - K2.R + 0.7 * edge(s + 40, r)) : d; };
 // how much of the bare bluff is here, 0..1
-export const bluff = (s, r) => smooth((10 - tongue(s, r)) / 14) * smooth((388 - s) / 40);
+export const bluff = (s, r) => s >= 388 ? 0 : smooth((10 - know(s, r).t) / 14) * smooth((388 - s) / 40);
 // from the wall on the hill's side down to the water: the lane, and four terraces under it
 export const terrace = (r) => { if (r < 0) { const u = -r; return u < 8.4 ? 0 : 2.3 * smooth((u - 9.2) / 0.5) + 0.24 * max(0, u - 17); } return r < 7.6 ? 0 : -4 * smooth((r - 7.6) / 3.8) - 4 * smooth((r - 22) / 3) - 4.5 * smooth((r - 36) / 3.5) - 5 * smooth((r - 50) / 4) - 5 * smooth((r - 61) / 5); };
 

@@ -8,7 +8,7 @@ import { once } from 'models/core.js';
 import { SKY } from '../engine/skies.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
-const pw = (t, e) => Math.sign(t) * Math.pow(Math.abs(t), e), cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+const pw = (t, e) => e === 1 ? t : Math.sign(t) * Math.pow(Math.abs(t), e), cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 // a smooth sheet through rings. ring: { c: middle, x: half its width as a vector, z: half its depth as a vector, e: 2 round .. 4 nearly square, k: turn -> factor }
 // u goes round (0 the +x side, 0.25 the front, 0.5 the -x side, 0.75 the back), v from the first ring to the last
 export function loft(rings) {

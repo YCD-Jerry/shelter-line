@@ -12,27 +12,15 @@
 import * as THREE from 'three';
 import { LOOK, LOOKCFG } from '../engine/look.js';
 import { SKY } from '../engine/skies.js';
+import { sheet } from './pictures.js';
 
 export const CEDAR = 0, BROAD = 4, PINE = 9;
 // ---------------------------------------------------------------- the pictures
-const CELL = 256, WIDE = 2048, TALL = 768, COLS = [0, 128, 256, 384, 512, 768, 1024, 1280, 1536, 1792, 2048];
-export const dots = async (n) => { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height); };
-// Smaller and smaller copies, made cell by cell: no tree runs into its neighbour, and none gets thinner the further off it is
-// (each copy keeps as much leaf as the first one has). Colours are weighed by how much leaf there is
-function copies(im, solid) {
-  const { width: W, height: H } = im, A = im.data, D = new Uint8Array(W * H * 4), out = [], cell = CELL * W / WIDE; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = ((H - 1 - y) * W + x) * 4, d = (y * W + x) * 4, a = solid ? 1 : A[s + 3] / 255; for (let k = 0; k < 3; k++) D[d + k] = A[s + k] * a; D[d + 3] = solid ? 255 : A[s + 3]; } out.push({ data: D, width: W, height: H });
-  const cols = COLS.map(c => c * W / WIDE), full = []; let P = D, w = W, h = H;
-  const share = (Q, w, h, i, r, t) => { const f = w / W, x0 = Math.round(cols[i] * f), x1 = Math.round(cols[i + 1] * f), n = Math.round(cell * f); let s = 0; for (let y = r * n; y < (r + 1) * n; y++) for (let x = x0; x < x1; x++) if (Q[(y * w + x) * 4 + 3] >= t) s++; return s / ((x1 - x0) * n); };
-  if (!solid) for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) full.push(share(D, W, H, i, r, 118));
-  while (w * CELL / WIDE * (WIDE / W) > 0 && cell * w / W > 4) { const w2 = w >> 1, h2 = h >> 1, Q = new Uint8Array(w2 * h2 * 4); for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) for (let k = 0; k < 4; k++) { const o = (y * 2 * w + x * 2) * 4 + k; Q[(y * w2 + x) * 4 + k] = (P[o] + P[o + 4] + P[o + w * 4] + P[o + w * 4 + 4] + 2) >> 2; }
-    if (!solid) for (let r = 0; r < 3; r++) for (let i = 0; i < 10; i++) { const want = full[r * 10 + i]; let lo = 8, hi = 118; for (let q = 0; q < 6; q++) { const m = (lo + hi) / 2; share(Q, w2, h2, i, r, m) > want ? lo = m : hi = m; } const g = 118 / ((lo + hi) / 2), f = w2 / W, x0 = Math.round(cols[i] * f), x1 = Math.round(cols[i + 1] * f), n = Math.round(cell * f); if (g > 1.01) for (let y = r * n; y < (r + 1) * n; y++) for (let x = x0; x < x1; x++) { const o = (y * w2 + x) * 4, a = Q[o + 3], b = Math.min(255, a * g); if (a) { for (let k = 0; k < 3; k++) Q[o + k] = Math.min(255, Q[o + k] * b / a); Q[o + 3] = b; } } }
-    out.push({ data: Q, width: w2, height: h2 }); P = Q; w = w2; h = h2; }
-  const t = new THREE.DataTexture(D, W, H); t.mipmaps = out; t.generateMipmaps = false; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
-}
-const grey = () => new THREE.DataTexture(new Uint8Array([128, 180, 128, 255]), 1, 1);
-const TREES = typeof window === 'undefined' ? [null, null] : await Promise.all([dots('trees').then(i => copies(i, false)), dots('trees_n').then(i => copies(i, true))]).catch(e => { console.warn('no pictures of trees', e); return [0, 1].map(() => { const t = grey(); t.needsUpdate = true; return t; }); });
+// (smaller and smaller copies, made cell by cell: picturemath.js, stands)
+const NONE = typeof window === 'undefined', grey = (a) => { const t = new THREE.DataTexture(new Uint8Array(a), 1, 1); t.needsUpdate = true; return t; }, empty = () => new THREE.DataTexture(null, 1, 1);
+const TREES = NONE ? [null, null] : await Promise.all([sheet('trees', empty(), 'stands'), sheet('trees_n', empty(), 'stands', { solid: true })]).catch(e => { console.warn('no pictures of trees', e); return [0, 1].map(() => grey([128, 180, 128, 255])); });
 // one patch of sprays (tex/src/trees_near.py) for the trees one comes near to: r, g the cedar's, b, a the broad leaves': how light, and which lies uppermost
-const SPRAYS = typeof window === 'undefined' ? null : await dots('trees_near').then((i) => { const n = i.height, D = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = ((n - 1 - y) * n + x) * 4, a = (y * 2 * n + x) * 4, b = a + n * 4; D[d] = i.data[a]; D[d + 1] = i.data[a + 1]; D[d + 2] = i.data[b]; D[d + 3] = i.data[b + 1]; } const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; }).catch(e => { console.warn('no sprays for the near trees', e); const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.needsUpdate = true; return t; });
+const SPRAYS = NONE ? null : await sheet('trees_near', empty(), 'patch').then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; return t; }).catch(e => { console.warn('no sprays for the near trees', e); return grey([128, 128, 128, 128]); });
 
 // ---------------------------------------------------------------- light and air
 // One air over a whole landscape. It takes nothing from what is near; then the darks go blue first, as they do outdoors, and the

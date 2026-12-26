@@ -50,11 +50,12 @@ function massTex(cols, kind, seed) {
     const r = rngOf(seed * 613 + 7), P = cols;
     const dark = new THREE.Color(paint(P[0])).lerp(new THREE.Color(0x1c2a18), kind === 'blossom' ? 0.15 : kind === 'fine' ? 0.12 : 0.45);
     g.fillStyle = '#' + dark.getHexString(); g.fillRect(0, 0, W, W);
-    const wrap = (f) => { for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) f(dx, dy); };
+    // (what is drawn at x, y and reaches R from there comes in again on the other side; the copies that lie wholly outside the tile are not drawn)
+    const wrap = (x, y, R, f) => { for (const dx of [-W, 0, W]) for (const dy of [-W, 0, W]) if (x + dx > -R && x + dx < W + R && y + dy > -R && y + dy < W + R) f(dx, dy); };
     if (kind === 'blossom') {
       for (let i = 0; i < 520; i++) {
         const x = r() * W, y = r() * W, R = 12 + r() * 10, c0 = P[Math.floor(r() * P.length)], lit = (r() - 0.5) * 0.12, rot = r() * 6.28;
-        wrap((dx, dy) => { for (let k = 0; k < 5; k++) { g.save(); g.translate(x + dx, y + dy); g.rotate(rot + k * 1.2566);
+        wrap(x, y, R * 1.2, (dx, dy) => { for (let k = 0; k < 5; k++) { g.save(); g.translate(x + dx, y + dy); g.rotate(rot + k * 1.2566);
           const gr = g.createRadialGradient(R * 0.5, 0, 0, R * 0.5, 0, R * 0.7); gr.addColorStop(0, shade(c0, lit + 0.07)); gr.addColorStop(1, shade(c0, lit - 0.06)); g.fillStyle = gr;
           g.beginPath(); g.ellipse(R * 0.52, 0, R * 0.55, R * 0.4, 0, 0, 6.283); g.fill(); g.restore(); }
           g.fillStyle = 'rgba(200,80,110,0.7)'; g.beginPath(); g.arc(x + dx, y + dy, R * 0.16, 0, 6.283); g.fill(); });
@@ -64,7 +65,7 @@ function massTex(cols, kind, seed) {
     const n = kind === 'fine' ? 1500 : kind === 'small' ? 2000 : 2600, L0 = kind === 'fine' ? 30 : kind === 'small' ? 17 : 15;
     for (let pass = 0; pass < 3; pass++) for (let i = 0; i < n / 3; i++) {
       const x = r() * W, y = r() * W, len = L0 + r() * L0 * 0.5, a = r() * 6.283, base = P[Math.floor(r() * P.length)], lit = (pass - 1) * 0.05 + (r() - 0.5) * 0.08;
-      wrap((dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, shade(base, lit - 0.06), shade(base, lit + 0.06), pass === 2));
+      const c0 = shade(base, lit - 0.06), c1 = shade(base, lit + 0.06); wrap(x, y, len * 1.2, (dx, dy) => leaf(g, x + dx, y + dy, len, len * 0.36, a, c0, c1, pass === 2));
     }
   }));
   t.userData.solid = true; t.userData.thin = kind === 'blossom' ? 0.20 : 0.0; t.userData.sprig = sprigTex(cols, kind, seed); return t;

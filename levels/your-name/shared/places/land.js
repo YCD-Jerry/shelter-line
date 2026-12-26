@@ -25,7 +25,9 @@ export function midline(b0, b1, { w = 4, more = 14 } = {}) {
   for (let b = A; b <= B; b += H) { let x = 0, z = 0; const n = w * 4; for (let i = -n; i <= n; i++) { const p = at(b + i / 4 * K); x += p.x; z += p.z; } L.push([x / (2 * n + 1), z / (2 * n + 1)]); }
   const mid = (b) => { const t = clamp((b - A) / H, 0, L.length - 1.001), i = Math.floor(t), k = t - i, p = L[i], q = L[i + 1], u = L[Math.max(0, i - 3)], v = L[Math.min(L.length - 1, i + 4)], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return { x: lerp(p[0], q[0], k), z: lerp(p[1], q[1], k), dx: (v[0] - u[0]) / l, dz: (v[1] - u[1]) / l }; };
   const bank = (b, r) => { const m = mid(b); return { x: m.x - m.dz * r, z: m.z + m.dx * r, ry: Math.atan2(m.dx, m.dz) }; };
-  const loc = (x, z) => { let d = 1e9, k = 0; for (let i = 0; i < L.length; i++) { const q = (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2; if (q < d) { d = q; k = i; } } const m = mid(A + k * H), s = -(x - m.x) * m.dz + (z - m.z) * m.dx; return { b: A + k * H, r: Math.sign(s) * Math.sqrt(d), d: Math.sqrt(d) }; };
+  // (asked a million times: from a point far off no nearer one can come for as many steps as it is farther than the nearest so far)
+  const LX = Float64Array.from(L, p => p[0]), LZ = Float64Array.from(L, p => p[1]); let gap = 1e-6; for (let i = 1; i < L.length; i++) gap = Math.max(gap, Math.hypot(LX[i] - LX[i - 1], LZ[i] - LZ[i - 1])); gap = 1 / (gap * 1.0001);
+  const loc = (x, z) => { let d = 1e9, r = 31622.8, k = 0; for (let i = 0; i < LX.length;) { const a = LX[i] - x, b = LZ[i] - z, q = a * a + b * b; if (q < d) { d = q; r = Math.sqrt(q); k = i++; } else i += Math.max(1, (Math.sqrt(q) - r) * gap | 0); } const m = mid(A + k * H), s = -(x - m.x) * m.dz + (z - m.z) * m.dx; return { b: A + k * H, r: Math.sign(s) * Math.sqrt(d), d: Math.sqrt(d) }; };
   return { mid, bank, loc, off: (x, z) => loc(x, z).d, L, A, B };
 }
 // the corners between two beats: { beat, x, z, dir: where the line was going, ahead(f, s): f metres straight on, s to the side it turns to }

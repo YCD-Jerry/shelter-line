@@ -11,10 +11,11 @@
 import * as THREE from 'three';
 import { held, smooth } from 'models/core.js';
 import { BACK } from '../engine/skies.js';
-import { country, dots, AIR } from './grove.js';
+import { country, AIR } from './grove.js';
+import { sheet } from './pictures.js';
 
 const HALF = 0.875, LOW = -0.075, HIGH = 0.175, R = 900;      // (as in tex/src/ranges.mjs)
-const [PIC, NRM] = typeof window === 'undefined' ? [null, null] : await Promise.all(['ranges', 'ranges_n'].map(n => dots(n).then(i => { const { width: w, height: h, data: a } = i, d = new Uint8Array(a.length); for (let y = 0; y < h; y++) d.set(a.subarray(y * w * 4, (y + 1) * w * 4), (h - 1 - y) * w * 4); const t = new THREE.DataTexture(d, w, h); t.wrapS = THREE.MirroredRepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }).catch(e => { console.warn('no picture of mountains', e); const t = new THREE.DataTexture(new Uint8Array([0, 0, 200, 0]), 1, 1); t.needsUpdate = true; return t; })));
+const [PIC, NRM] = typeof window === 'undefined' ? [null, null] : await Promise.all(['ranges', 'ranges_n'].map(n => sheet(n, new THREE.DataTexture(null, 1, 1), 'whole').then(t => { t.wrapS = THREE.MirroredRepeatWrapping; t.generateMipmaps = true; return t; }).catch(e => { console.warn('no picture of mountains', e); const t = new THREE.DataTexture(new Uint8Array([0, 0, 200, 0]), 1, 1); t.needsUpdate = true; return t; })));
 const V = /* glsl */`#include <common>
 #include <clipping_planes_pars_vertex>
 varying vec2 vUv; varying vec3 vR, vA; varying float vE;

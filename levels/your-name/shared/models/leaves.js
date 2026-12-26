@@ -252,12 +252,14 @@ export class Leaves {
 }
 // how much sky each spray sees between the others, from what lies over it; the crown's rim and its top are redder than what grew in the shade
 export function settle(all, { dark = 0.05, red = 0.20, deep = 0.9, top, foot }) {
-  const P = [], A = []; for (const L of all) L.mid.forEach((p, i) => { P.push(p); A.push(L.size[i][0] ** 2 * 3.2); }); const cell = 1.6, G = new Map(), key = (x, z) => floor(x / cell) * 4096 + floor(z / cell); P.forEach((p, i) => { const k = key(p.x, p.z); G.has(k) ? G.get(k).push(i) : G.set(k, [i]); });
-  // (all sprays of one cell look at the same nine cells: what stands there is laid out once, four numbers each, and gone through for each of them)
-  const S = new Array(P.length); for (const own of G.values()) { const o = P[own[0]], cx = floor(o.x / cell), cz = floor(o.z / cell), near = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = G.get((cx + a) * 4096 + cz + b); if (l) near.push(l); }
-    const Q = new Float64Array(near.reduce((n, l) => n + l.length, 0) * 4); let n = 0; for (const l of near) for (const j of l) { const q = P[j]; Q[n++] = q.x; Q[n++] = q.y; Q[n++] = q.z; Q[n++] = A[j]; }
-    for (const i of own) { const { x: px, y: py, z: pz } = P[i]; let s = 0; for (let j = 0; j < n; j += 4) { const y = Q[j + 1] - py; if (y < 0.05 || y > 5) continue; const x = Q[j] - px, z = Q[j + 2] - pz, d2 = x * x + y * y + z * z, c = y / sqrt(d2); s += Q[j + 3] * c * c / (d2 + 0.16); } S[i] = s; } }
-  const mid = [...S].sort((a, b) => a - b)[S.length >> 1] || 1; S.forEach((s, i) => S[i] = Math.exp(-s / mid * deep));       // (half of a crown's leaves see less than 0.4 of the sky, however thick it is)
+  const P = [], A = []; for (const L of all) L.mid.forEach((p, i) => { P.push(p); A.push(L.size[i][0] ** 2 * 3.2); });
+  // (a spray sees what lies in the nine cells round it, from 5 cm to 5 m above itself. The cells are laid out one behind the other, each from its lowest spray to its highest: so one goes up through a cell and keeps two marks in every one round it, and nothing outside those is ever looked at)
+  const N = P.length, cell = 1.6, G = new Map(), key = (x, z) => floor(x / cell) * 4096 + floor(z / cell), Q = new Float64Array(N * 4), at = new Int32Array(N), S = new Float64Array(N);
+  for (const i of Int32Array.from(P, (_, i) => i).sort((a, b) => P[a].y - P[b].y)) { const k = key(P[i].x, P[i].z), l = G.get(k); l ? l.push(i) : G.set(k, [i]); }
+  { let o = 0; for (const [k, l] of G) { G.set(k, [o, o + l.length]); for (const i of l) { at[o] = i; Q[o * 4] = P[i].x; Q[o * 4 + 1] = P[i].y; Q[o * 4 + 2] = P[i].z; Q[o++ * 4 + 3] = A[i]; } } }
+  for (const [k, [a0, a1]] of G) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = G.get(k + a * 4096 + b); if (!l) continue; const end = l[1] * 4; let lo = l[0] * 4, hi = lo;
+    for (let i = a0; i < a1; i++) { const px = Q[i * 4], py = Q[i * 4 + 1], pz = Q[i * 4 + 2]; while (lo < end && Q[lo + 1] - py < 0.05) lo += 4; while (hi < end && Q[hi + 1] - py <= 5) hi += 4; let s = 0; for (let j = lo; j < hi; j += 4) { const x = Q[j] - px, z = Q[j + 2] - pz, y = Q[j + 1] - py, y2 = y * y, d2 = x * x + y2 + z * z; s += Q[j + 3] * y2 / (d2 * (d2 + 0.16)); } S[at[i]] += s; } }
+  const mid = S.slice().sort()[N >> 1] || 1; for (let i = 0; i < N; i++) S[i] = Math.exp(-S[i] / mid * deep);       // (half of a crown's leaves see less than 0.4 of the sky, however thick it is)
   let o = 0; for (const L of all) { let v = 0; L.size.forEach(([, n], i) => { const s = S[o + i], k = lerp(dark, 1, smooth(s * 1.05)), h = red * (s - 0.62) + 0.10 * (clamp((L.mid[i].y - foot) / (top - foot)) - 0.5); for (let j = 0; j < 2 * n; j++, v++) { L.c[v * 3] = k; L.c[v * 3 + 1] = clamp(L.c[v * 3 + 1] + h); } }); o += L.size.length; }
 }
 export class Wood {

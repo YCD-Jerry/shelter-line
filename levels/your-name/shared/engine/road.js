@@ -20,9 +20,9 @@ const mid = new Float32Array(N), [LO, HI] = (() => {
 const at = (F, i) => { const k = Math.max(0, Math.min(N - 1.001, i)), a = Math.floor(k); return F[a] + (F[a + 1] - F[a]) * (k - a); };
 // how far (x, z) is outside the road's edge; inside it is negative. (near enough: an edge never runs steeper than the route)
 export function offRoad(x, z) {
-  const [u, v] = uv(x, z), i = (u - U0) / H; if (i < 0 || i > N - 1) return 1e3; let best = -1e9, d = 1e9;
+  const [u, v] = uv(x, z), i = (u - U0) / H; if (i < 0 || i > N - 1) return 1e3; let best = -1e9, d = 1e18;
   if (v <= at(HI, i) && v >= at(LO, i)) { for (const [F, s] of [[HI, 1], [LO, -1]]) best = Math.max(best, s * (v - at(F, i)) * 0.8); return best; }
-  for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j > N - 1) continue; const a = at(LO, j), b = at(HI, j), dv = v > b ? v - b : v < a ? a - v : 0; d = Math.min(d, Math.hypot(dv, k * H)); } return d;
+  for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j > N - 1) continue; const a = at(LO, j), b = at(HI, j), dv = v > b ? v - b : v < a ? a - v : 0, q = dv * dv + k * k * H * H; if (q < d) d = q; } return Math.sqrt(d);
 }
 // its cross-sections from beat b0 to b1: [{ u, lo, hi }], every half metre
 export function sections(b0, b1) {

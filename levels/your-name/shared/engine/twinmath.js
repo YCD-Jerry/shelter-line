@@ -1,5 +1,5 @@
 // How a lighter twin of a shape is made (what for, and by which rules: twins.js). Nothing but lists of numbers, no three.js: it runs
-// beside the page (twinwork.js) while the page goes on with the level, or in the page itself where that is not allowed.
+// beside the page (beside.js) while the page goes on with the level, or in the page itself where that is not allowed.
 // A shape here: { P: places, n: corners, I: whole numbers in threes or null, R: how far it reaches, crown (plants.js) or null,
 // at: { name: { A: numbers, s: how many from one corner to the next, o: where a corner's own begin, size, whole: written as whole numbers for 0..1 or -1..1 } } }
 const WORTH = 0.65, FINE = 0.4;          // a twin has at most this part of the triangles of the one before it; no cell is larger (metres: what it leaves out is one dot 300 m off, few things are seen from there)
