@@ -37,7 +37,7 @@ export class Progress {
     this.top = Math.max(this.top, clamp(1 - Math.max(rest, more) / all, 0, 0.9999));
     // the seconds: what is left of this stage, as much faster or slower as this stage goes; and of those after it, as the whole has gone until now. Both begin with "as the last time" and believe
     // the new only as it comes to weigh something: one stage that is ten times as long today says little about the others
-    const l = this.lanes[this.i], own = l.done(), pace = (took, want, all) => (took + 0.3 * all) / (want + 0.3 * all), here = (l.secs - own) * pace(t - this.t, own, l.secs), then = (rest - l.secs + own) * pace(t, done, this.sum), tune = more * pace(t - this.ts, this.tune.done(), this.tune.secs);
+    const l = this.lanes[this.i], own = l.done(), pace = (took, want, all) => (took + all) / (want + all), here = (l.secs - own) * pace(t - this.t, own, l.secs), then = (rest - l.secs + own) * pace(t, done, this.sum), tune = more * pace(t - this.ts, this.tune.done(), this.tune.secs);
     this.show(this.top, this.known ? Math.max(here + then, tune) : -1);
   }
   // keep: false, if the page was opened by a tool and left something out: that says nothing about the next time
