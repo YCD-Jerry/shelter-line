@@ -6,6 +6,8 @@
 //     top     the beat over which the town hall stands, high above the last roofs, with light in its windows
 import { THREE, country, hard, STONE, DARK, MOSS, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, seesPast } from './vista.js';
 import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
+import { CHART } from 'engine/chart.js';
+import { posAt, beatOf } from 'engine/path.js';
 import { homestead } from 'places/homes.js';
 import { corners, midline, grass } from 'places/land.js';
 import { matsu, conifers } from 'places/conifers.js';
@@ -39,6 +41,12 @@ const pines = (W, l) => [0, 1].flatMap(i => conifers(W, matsu({ seed: 6 + i, hei
 // do two houses stand in each other, seen from above: { x, z, c, s: how it is turned, hw, hd: half as wide, half as deep }
 const into = (a, b, room = 0.4) => { const X = b.x - a.x, Z = b.z - a.z, half = (o, x, z) => o.hw * Math.abs(o.c * x - o.s * z) + o.hd * Math.abs(o.s * x + o.c * z); return [[a.c, -a.s], [a.s, a.c], [b.c, -b.s], [b.s, b.c]].every(([x, z]) => Math.abs(X * x + Z * z) < half(a, x, z) + half(b, x, z) + room); };
 
+// the percent signs beside this stretch of the way: b, when the line comes by there; at(f, r), the ground so many metres ahead and to the right of the word's middle.
+// What lies between seven metres before it and three behind it is kept clear, or one can't read it from the lens
+export const signsBy = (b0, b1) => CHART.signs.flatMap(({ percent, at: q = beatOf(percent), forward, right }) => {
+  const a = posAt(q), s = Math.SQRT1_2, at = (f, r) => ({ x: a.x + s * (forward + f - right - r), z: a.z + s * (forward + f + right + r) }), on = a.x + a.z + 2 * s * forward;
+  let b = b0; while (b < b1 && posAt(b).x + posAt(b).z < on) b += 0.1; return b === b0 || b >= b1 ? [] : [{ b, at }];
+});
 export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null } = {}) {
   const M = midline(b0, b1, { w: 5 }), T = top === null ? null : M.mid(top), LAKE = -9, tan = Math.tan(steep * PI / 180), sink = (b) => tan * 5.82 * clamp(b - b0 + 2, 0, b1 - b0 + 14);
   const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -Math.min(6.6, 1.0 + 0.4 * sink(b)) * smooth((r - 9) / 7) - 9 * smooth((r - 30) / 14) - 5 * smooth((r - 44) / 16);
@@ -74,6 +82,7 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
     // where the next place comes, its windows go out, and it leaves as a whole: a house of this size cut open shows that there is nothing in it
     const all = W.root.children.slice(n0);
     W.each((b) => { const u = smooth((b - b1 + 0.5) / 0.75); h.userData.light(0.9 * (1 - u)); g.material.opacity = 0.32 * (1 - u); for (const o of all) o.visible = b < b1 + 0.4; }); } yield;
+  for (const { at } of signsBy(b0, b1)) (W.taken ||= []).push({ ...at(-2, 0), c: Math.SQRT1_2, s: Math.SQRT1_2, hw: 3, hd: 5, H: 3, place: W.cur });      // (no lamp stands before the word)
   // the lamp by the corner; a tap: the windows of whoever sleeps nearest
   const air = motes(W, { colour: 0xffc890, seed: 9, size: 0.09, n: 110, op: 0.7, drift: [0.1, 0.35, 0.1] });
   corners(b0, b1).forEach((c, i) => { const p = c.ahead(3.0), [o, paper] = andon(i % 4), a = W.group([[o, 0, 0, i * 0.7]], 0, 0, 0, { spot: p, room: 0.8, reach: 2.4, maybe: true }), g = a ? glow(WARM, 3.4, 0) : null; if (g) { g.name = 'its light'; W.add(g, a.x, a.z, { y: 1.95 }); }

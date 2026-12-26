@@ -145,6 +145,19 @@ node levels/your-name/tools/road.cjs --ch ch2 [--only 91,103]
 - 路面上画的箭头它量不到：顺着街看，左半边的箭头朝前，右半边的朝自己；停止线画在开过来的那半边。
 - 百分号离路不到 0.35 米也会列出来。改 `chart.json` 里 `signs` 的 `forward`（往前几米）和 `right`（往右几米）。
 
+### 百分号看不看得清：`tools/signs.cjs`
+
+```
+node levels/your-name/tools/signs.cjs --ch ch2 --out /tmp/p/                          # 一章九个，横屏竖屏各玩一遍，约五分钟
+node levels/your-name/tools/signs.cjs --ch ch2 --percent 20,70 --out /tmp/p/          # 只看这几个，只造它旁边那一段，一个不到一分钟
+node levels/your-name/tools/signs.cjs --ch ch2 --percent 20 --find [--bare] --step 1  # 在附近找横屏竖屏都空的地方
+```
+
+- 每半拍量一次：字是不是整个在画面里、有多少被别的东西盖住（草、人、车、线，什么都算）、离路中间几米、和地面差多少亮。`free` 是整个露在外面的秒数，**1.2 秒以上才算看得清**；字还没到 16 个点高的时候不算。
+- 挪了一段的路、换了镜头、加了人或者房子，就把那几拍的百分号再量一遍。`--find` 列出十二个好位置，把 `chart.json` 里那一个的 `forward`、`right`、`way`、`up` 改成它写的数。
+- 草地上的百分号：字底下和字前面的草自己会踩平（`models/meadow.js` 的 `trodden`），找地方时写 `--bare`，当作没有草。
+- 字的样子和大小不要改，能改的只有位置和颜色（`ink`：浅色地用深色，深色地用浅色）。
+
 ### 一闪一闪：`tools/blink.cjs`
 
 停着拍看不出来的毛病：某样东西冒出来一两张画面又没了，一秒十几次，玩家看着像穿模。
