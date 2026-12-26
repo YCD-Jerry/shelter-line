@@ -21,7 +21,7 @@ export const CURTAIN = { down: false };
 
 export class Rehearsal {
   constructor(renderer, post) {
-    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0; this.kinds = 0; this.news = { kinds: [], shapes: [] };
+    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0; this.kinds = 0; this.had = 0; this.news = { kinds: [], shapes: [] };
     const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
     const direct = this.direct = renderer.renderBufferDirect, me = this;
     this.draw = function (cam, scene, g, m, o, group) {
@@ -32,8 +32,8 @@ export class Rehearsal {
       const was = g.drawRange; ONE.start = group ? group.start : 0; g.drawRange = ONE; try { direct.call(this, cam, scene, g, m, o, group); } finally { g.drawRange = was; }
     };
   }
-  // stride i has been laid out; made, kinds: what there was before it
-  note(i, made, kinds) { if (this.kinds > kinds) this.news.kinds.push(i); else if (this.made > made) this.news.shapes.push(i); }
+  // stride i has been laid out; made, kinds: what there was before it. (used: a shape that only throws a shadow is not made, but it is needed as well: stream.js, only)
+  note(i, made, kinds) { const n = this.used.size + this.worn.size; if (this.kinds > kinds) this.news.kinds.push(i); else if (this.made > made || n > this.had) this.news.shapes.push(i); this.had = n; }
   // one stride's picture: before: what is drawn ahead of it (mirrors, lamps)
   picture(scene, cam, culler, before) {
     const r = this.r; this.calls = this.tris = 0; this.on = true; r.renderBufferDirect = this.draw; r.shadowMap.needsUpdate = culler.shadowNow = true;
