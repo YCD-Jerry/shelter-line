@@ -6,6 +6,7 @@ import { seen } from 'places/stand.js';
 import { eight } from 'places/touches.js';
 import { cord, beside } from './p_void.js';
 import { poseAt, focusAt } from 'engine/camera.js';
+import { skyUniforms } from 'engine/skies.js';
 import { spot } from './spot.js';
 import { LAST } from './level.js';
 import { midline, corners } from 'places/land.js';
@@ -53,7 +54,7 @@ const tied = (o) => { const p = new THREE.Vector3(); return () => o.userData.at(
 export function backToBack(W) {
   const L = midline(57, 74, { w: 3 }), RT = rightward(63), k = 9.0, spot = (b, d) => { const q = tall() ? L.bank(b + 2.9, 6.6) : L.bank(b + 1.4, 9.8); return { x: q.x + Math.sin(RT) * d * k, z: q.z + Math.cos(RT) * d * k }; };
   const make = (f, side) => { const one = f('stand'), two = f('run'), st = { p: [0, 0, 0] }; for (const o of [one, two]) { giant(o, k); W.add(o, spot(60, 0).x, spot(60, 0).z, { ry: RT + (side < 0 ? Math.PI : 0) }); }
-    const at = (b) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36)), d = b > 65.8 ? side * ASIDE * k : 0; return { x: q.x + Math.cos(RT) * d, z: q.z - Math.sin(RT) * d }; };
+    const at = (b) => { const q = spot(b, side * (0.17 + Math.max(0, b - 65.8) * 0.36 + Math.max(0, b - 69.8) ** 2 * 0.6)), d = b > 65.8 ? side * ASIDE * k : 0; return { x: q.x + Math.cos(RT) * d, z: q.z - Math.sin(RT) * d }; };
     W.each((b) => { const q = at(b); one.visible = b > 57.8 && b <= 65.8; two.visible = b > 65.8 && b < 71.7; for (const o of [one, two]) { o.position.x = q.x; o.position.z = q.z; } two.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return tied(two); };
   const A = make((s) => him('uniform', s), -1), C = make((s) => her('uniform', s), 1), e = new THREE.Group(); W.add(e, 0, 0);
   const o0 = spot(62, 0), E = eight(W, [o0.x, 1.0 * k, o0.z], { from: 59, takes: 2.6, till: 64.4, size: 1.12 * k, width: 0.026 * k, deep: 0.27 * k, turn: [Math.sin(RT), Math.cos(RT)] }); const parts = W.root.children.filter(q => q.name === 'the eight' && q.userData.place === W.places.indexOf(W.cur)), home = parts.map(q => q.position.clone());
@@ -86,7 +87,7 @@ export const reaching = (W) => put(W, him('uniform', 'wave'), { b: 147.8, x: 0.7
 // a place in the picture: x to the right and y down, as parts of it, d metres in front of the camera
 const lens = (b) => { const T = tall(), c = poseAt(focusAt(b, T), 0, b, T), f = [0, 1, 2].map(i => c.t[i] - c.p[i]), l = Math.hypot(...f), F = f.map(v => v / l), n = Math.hypot(F[0], F[2]), R = [-F[2] / n, 0, F[0] / n], U = [-R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1]], h = Math.tan(c.fov * Math.PI / 360), w = h * innerWidth / innerHeight;
   return { right: Math.atan2(R[0], R[2]), away: Math.atan2(F[0], F[2]), at: (x, y, d) => [0, 1, 2].map(i => c.p[i] + d * (F[i] + R[i] * (2 * x - 1) * w + U[i] * (1 - 2 * y) * h)) }; };
-export function apart(W, from, to) {
+export function apart(W, from, to, wet = false) {
   const [SIDE, HERS, HIS, ABOVE, OVER] = LAST, L = midline(from, to, { w: 3 }), RT = rightward((from + SIDE) / 2), k = 15, D = (b) => 8.2 + 1.2 * (b - from) / (SIDE - from) + 9 * Math.max(0, b - SIDE + 1.1) ** 2;
   const feet = (b, d) => { const q = tall() ? L.bank(b + 3.0, 4.6) : L.bank(b + 1.8, 7.0); if (tall()) d *= 0.56; return [q.x + Math.sin(RT) * d, 0, q.z + Math.cos(RT) * d]; }, t = (b, a, e) => Math.min(1, Math.max(0, (b - a) / (e - a)));
   // side: -1 she, who runs to the left, 1 he, to the right. Where each is at beat b: [x, y, z, turn, size]
@@ -99,10 +100,12 @@ export function apart(W, from, to) {
     const u = t(b, OVER, to); return [...on(0.5 + side * (P ? 0.27 : 0.20), 0.5, 27 + 26 * u), c.away + side * 0.30, 5.2]; };        // (whole from head to foot, from the first moment: never a body right before the lens)
   const make = (f, side) => { const o = giant(f('uniform', 'run'), k), S = []; W.add(o, 0, 0); o.traverse(m => { if (m.isMesh && m.castShadow) S.push(m); });
     W.each((b) => { const q = b > from && b < to && where(b, side); if (!(o.visible = !!q)) return; o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[4]); const near = b >= HERS && b < ABOVE; for (const m of S) m.castShadow = !near; o.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return tied(o); };
-  // upright, face by face: where the floor cuts them off, a low band of light, as far away as they are
-  const low = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 v; void main() { gl_FragColor = vec4(mix(vec3(0.56, 0.22, 0.34), vec3(0.65, 0.29, 0.25), smoothstep(0.05, 0.75, v.y)), smoothstep(1.0, 0.45, v.y) * smoothstep(0.0, 0.10, v.y) * smoothstep(0.0, 0.2, v.x) * smoothstep(1.0, 0.8, v.x)); }' }));
-  low.frustumCulled = false; low.renderOrder = 3; low.name = 'light at the edge of the floor'; W.add(low, 0, 0);
-  W.each((b) => { if (!(low.visible = tall() && b >= HERS && b < ABOVE)) return; const c = lens(b), q = c.at(0.5, 0.52, 60), l = c.at(0, 0.52, 60), t0 = c.at(0.5, 0.44, 60); low.position.set(q[0], q[1], q[2]); low.rotation.y = c.away + Math.PI; low.scale.set(2 * Math.hypot(l[0] - q[0], l[2] - q[2]), 2 * Math.abs(t0[1] - q[1]), 1); });
+  // upright, face by face: where the floor cuts them off, a low band of light, as far away as they are. On water a bank of evening mist lies there instead, in the colours of this sky, and the water shows it too
+  const low = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: wet ? skyUniforms() : {}, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: !wet ? 'varying vec2 v; void main() { gl_FragColor = vec4(mix(vec3(0.56, 0.22, 0.34), vec3(0.65, 0.29, 0.25), smoothstep(0.05, 0.75, v.y)), smoothstep(1.0, 0.45, v.y) * smoothstep(0.0, 0.10, v.y) * smoothstep(0.0, 0.2, v.x) * smoothstep(1.0, 0.8, v.x)); }' : `varying vec2 v; uniform sampler2D skN; uniform float skT; uniform vec3 skHor, skLit, skSh; void main() { vec2 p = vec2(v.x * 0.42 + skT * 0.0012, v.y * 0.11); float n = texture2D(skN, p).a * 0.55 + texture2D(skN, p * 2.7 + 0.31).r * 0.30 + texture2D(skN, p * vec2(7.3, 9.0) + 0.7).b * 0.15, top = 0.70 + 0.75 * (n - 0.5), up = v.y / top;
+      gl_FragColor = vec4(mix(skHor, mix(skHor, skLit, 0.75), smoothstep(0.35, 0.95, up)), smoothstep(1.0, 0.55, up) * smoothstep(0.0, 0.10, v.x) * smoothstep(1.0, 0.90, v.x)); }` }));
+  low.frustumCulled = false; low.renderOrder = 3; low.name = wet ? 'mist on the water' : 'light at the edge of the floor'; W.add(low, 0, 0);
+  W.each((b) => { if (!(low.visible = tall() && b >= HERS && b < ABOVE)) return; const c = lens(b), q = c.at(0.5, 0.52, 60), l = c.at(0, 0.52, 60), t0 = c.at(0.5, 0.44, 60); low.position.set(q[0], q[1], q[2]); low.rotation.y = c.away + Math.PI; low.scale.set((wet ? 2.5 : 2) * Math.hypot(l[0] - q[0], l[2] - q[2]), 2 * Math.abs(t0[1] - q[1]), 1); });
   const A = make(her, -1), C = make(him, 1), tight = (b) => b >= SIDE ? 1 : 0;
   cord(W, A, C, { from, to: HERS, sag: (b) => tight(b) ? 0 : 6.4 - 1.4 * (b - from) / (SIDE - from), loop: (b) => (1.5 + 0.2 * Math.sin(b)) * (1 - tight(b)), wave: (b) => tight(b) ? 0.10 : 0.4, width: 0.13 });
   cord(W, A, C, { from: ABOVE, to: OVER, sag: () => 0, wave: () => 0.03, width: 0.10 });
