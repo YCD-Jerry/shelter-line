@@ -13,7 +13,7 @@
 //                                bay lets the sun through. { seen, shade }: `shade` is never drawn itself, it only throws the roof's shadow (for a camera above the roof, which must not see it)
 //   uprights(b, n)               what carries that roof, for somebody who looks along it: a row of posts a little in from its edge, one under every beam, and one beyond the track
 import * as THREE from 'three';
-import { Kit, craft, box, rboxLite, lathe, mesh, once, GLAZE, PAINT as FLAT } from './core.js';
+import { Kit, craft, box, rboxLite, lathe, mesh, once, GLAZE, PAINT as FLAT, stuckOn } from './core.js';
 import { Pics } from './study.js';
 
 const { PI, max } = Math, load = (n) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(`../places/tex/${n}.webp`, import.meta.url).href; });
@@ -22,7 +22,7 @@ export const RIDE = { name: [0, 0, 512, 192], next: [512, 0, 512, 192], track2: 
   fingers: [864, 584, 160, 60], priority: [864, 644, 160, 60], car4: [0, 704, 256, 128], kana: [256, 704, 256, 64], fire: [256, 768, 160, 64], two: [416, 768, 64, 64], clock: [512, 704, 160, 160], way: [672, 704, 160, 80], car6: [832, 704, 192, 80], change: [672, 784, 352, 80], strip: (i) => [i * 256 + 2, 866, 252, 156] };
 export const POSTER = (i) => i < 4 ? [i % 2 * 512, (i >> 1) * 288, 512, 288] : [(i - 4) * 256, 576, 256, 448];             // (0..3 lie, 4..7 stand)
 // printed: lit by the sun like everything else, and a little by itself. (glow: how much; what has lamps in it: 0.8)
-const paper = (n, glow) => once(`ride print ${n} ${glow}`, () => { const t = once('ride tex ' + n, () => { const q = new THREE.Texture(SHEET[n]); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.needsUpdate = !!SHEET[n]; return q; }); return new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.5 }); });
+const paper = (n, glow) => once(`ride print ${n} ${glow}`, () => { const t = once('ride tex ' + n, () => { const q = new THREE.Texture(SHEET[n]); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.needsUpdate = !!SHEET[n]; return q; }); return stuckOn(new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.5 })); });
 const M0 = new THREE.Matrix4(), M1 = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), E0 = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1), V0 = new THREE.Vector3(), slim = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 export class Stand {
   constructor(seed = 1) { this.k = new Kit(seed); this.lists = {}; }
