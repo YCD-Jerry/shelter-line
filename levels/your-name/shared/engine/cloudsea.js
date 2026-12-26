@@ -27,8 +27,11 @@ const fan = () => once('cloud fan', () => {
 });
 const MEAN = ['vec3(0.322, 0.731, 0.417)', 'vec3(0.417)'];      // (what the two pictures come to on the whole)
 const SENDS = 'float seaFall(vec3 s, vec3 a, vec3 b) { vec3 w = s * s; return w.x * (s.x > 0.0 ? a.b : b.r) + w.y * a.g + w.z * (s.z > 0.0 ? b.g : b.b); }';
-// (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world)
-const NEARER = 'vec3 seaNear(vec3 w) { vec3 v = w - cameraPosition; float d = length(v); return cameraPosition + (d > 400.0 ? v * ((400.0 + 200.0 * (1.0 - exp((400.0 - d) / 200.0))) / d) : v); }';
+// (what lies more than 400 metres off is drawn less than 600 off, in its place in the picture: so it comes before the ranges at the end of the world.
+//  The logarithm keeps every row of heads far off some forty centimetres behind the one before it: were they all at 600, depth could not tell them apart and the line where the sea ends would shimmer.
+//  Whatever goes in and out of a sea has to be drawn by the same rule: NEARER in a shader, seaNear(d) = by how much a distance shrinks)
+export const NEARER = 'vec3 seaNear(vec3 w) { vec3 v = w - cameraPosition; float d = length(v); return cameraPosition + (d > 400.0 ? v * ((550.0 - 150.0 * exp((400.0 - d) / 150.0) + 11.0 * log(d / 400.0)) / d) : v); }';
+export const seaNear = (d) => d > 400 ? (550 - 150 * Math.exp((400 - d) / 150) + 11 * Math.log(d / 400)) / d : 1;
 const LAY = /* glsl */`uniform sampler2D seA, seB; uniform vec2 seK; uniform vec4 seO, seP, cE, seF; uniform vec2 seQ, cF, seV; uniform float seE; const mat2 ASLANT = mat2(0.8253, -0.5646, 0.5646, 0.8253);
   // a place over the ground -> where it lies in the pictures, laid down as large as a heap (xy) and four times as large (zw)
   vec4 seaAt(vec2 w) { return vec4(w / seK.y + vec2(skT * 0.0009, 0.0), ASLANT * w / (seK.y * 4.3) + vec2(0.37, 0.61 + skT * 0.0002)); }
