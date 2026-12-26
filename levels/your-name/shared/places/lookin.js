@@ -6,8 +6,9 @@
 //   const g = new Skin(), seats = [];                 g: the glass.  seats: who is in there, { x, z, ry, y, pose } in the house's own frame
 //   cafe(k, g, seats, a, c, inner, { y, top, o, deep, lit, r })      one bay of it, c wide at the wall, its middle at a.  inner(o): how wide the bay is o metres out (a corner narrows toward the inside)
 //     y, top    its floor and its ceiling          o     where the glass hangs, deep: where the wall at the back stands (both less than 0: behind the front)
-//     lit       how bright it is in there          r     its own numbers: who sits where          busy: how many of the stools are taken (0.7; 0: none)
+//     lit       how bright it is in there          r     its own numbers: who sits where          busy: how many of the stools are taken (0.7; 0: none)          door: in this bay is the way in, no counter
 //   books(k, g, seats, a, c, inner, { y, top, o, deep, lit, r, i, door })      the same for the bookshop; i: which bay (each shows other books), door: the way in
+//     plate     what is written across the doors (the shop at Shibuya; null: nothing)          poster: which one hangs in this window (0: a book that comes out in August, 1: a red umbrella; null: none)
 //   back(k, 'cafe' | 'books', a, y, o, w, h, lit)     the wall at the back, w wide: as often as it goes, never stretched by more than a tenth
 //   end(k, a, y, o, deep, h, e, lit)                  where the room stops: a plain wall across it at a, which looks along the front (e: 1 or -1). Without it one looks out through the side of the house
 //   guests(W, [{ seats, x, z, ry, y }, ...], { seed, wear })         the people, once the houses stand: every house with where it stands and how it is turned
@@ -42,9 +43,14 @@ export const end = (k, a, y, o, deep, h, e, lit) => { const A = [[a, y, o], [a, 
 // ---------------------------------------------------------------- the café
 const RAIL = 0.63, STOOL = 0.756, BAR = 1.26;      // (0.35, 0.42 and 0.70 of a real metre: how high the feet rest, and the seat and the counter over them)
 const SAID = ['chin', 'sip', 'attend', 'chat', 'hear', 'chinR', 'write', 'sip', 'glee', 'hear', 'attend', 'chin'];
-export function cafe(k, g, seats, a, c, inner, { y, top, o = -0.5, deep = -6, lit, r, busy = 0.7 }) {
+export function cafe(k, g, seats, a, c, inner, { y, top, o = -0.5, deep = -6, lit, r, busy = 0.7, door = false }) {
   const edge = o - 0.95, feet = edge - 0.09, sit = edge - 0.42, h = y + RAIL + BAR, w = inner(feet), n = max(1, floor(w / 1.1));
-  g.pane(a, y + 0.2, o, c, top - y - 0.2, GLASS); level(k, a, y, o, c, deep, inner(deep), 0, 0.6 * lit, { pic: PLANKS }); level(k, a, top, o, c, deep, inner(deep), CREAM, 0.62 * lit, { up: false, t: 1 });
+  if (!door) g.pane(a, y + 0.2, o, c, top - y - 0.2, GLASS); level(k, a, y, o, c, deep, inner(deep), 0, 0.6 * lit, { pic: PLANKS }); level(k, a, top, o, c, deep, inner(deep), CREAM, 0.62 * lit, { up: false, t: 1 });
+  if (door) { // the way in: a leaf of dark wood, its upper two thirds glass, a long handle of brass; over it a light; a mat; one lamp hangs behind it
+    const l = min(c - 0.24, 2.0), H = min(3.9, top - y - 0.4), P = 0.55 * lit; for (const e of [-1, 1]) { block(k, a + e * (l / 2 - 0.11), y, o - 0.07, 0.22, H, 0.10, WALNUT, P); const m = (c - l) / 2; if (m > 0.02) block(k, a + e * (c - m) / 2, y, o - 0.12, m, H, 0.20, DARK, 0.4 * lit); }
+    for (const [h0, h1] of [[0, 1.05], [H - 0.24, H]]) block(k, a, y + h0, o - 0.06, l - 0.44, h1 - h0, 0.08, WALNUT, P); block(k, a, y + 0.22, o + 0.02, l - 0.76, 0.62, 0.02, OAK, P); block(k, a, y + H, o - 0.12, c, 0.14, 0.20, DARK, 0.4 * lit); g.pane(a, y + 1.05, o - 0.02, l - 0.44, H - 1.29, GLASS); g.pane(a, y + H + 0.14, o - 0.02, c, top - y - H - 0.14, GLASS);
+    k.add(cyl(0.035, 0.035, 0.85, 8), a + l / 2 - 0.13, y + 1.85, o + 0.13, 0xffffff, lamp(HONEY, 0.7 * lit)); for (const e of [-1, 1]) block(k, a + l / 2 - 0.13, y + 1.85 + e * 0.34 - 0.02, o + 0.02, 0.04, 0.04, 0.11, HONEY, 0.5 * lit); block(k, a - l * 0.1, y + 2.62, o + 0.01, 0.62, 0.30, 0.02, PAPER, 0.8 * lit); block(k, a - l * 0.1, y + 2.73, o + 0.02, 0.44, 0.07, 0.02, RED, 0.6 * lit); level(k, a, y + 0.012, o - 0.35, l * 0.9, o - 1.7, l * 0.9, GREEN, 0.35 * lit);
+    k.add(ball(12), a, top - 0.95, o - 1.5, 0xffffff, { s: 0.24, ...lamp(WARM, 0.9 + 1.5 * lit) }); block(k, a, top - 0.72, o - 1.51, 0.03, 0.72, 0.03, BLACK, 0.1); return; }
   // over the counter the ceiling comes down a little, and from there the lamps hang; behind that, lamps let into it
   level(k, a, top - 0.36, o, c, o - 1.7, inner(o - 1.7), OAK, 0.6 * lit, { up: false, t: 0.9 }); quad(k, [[a + inner(o - 1.7) / 2, top - 0.36, o - 1.7], [a - inner(o - 1.7) / 2, top - 0.36, o - 1.7], [a - inner(o - 1.7) / 2, top, o - 1.7], [a + inner(o - 1.7) / 2, top, o - 1.7]], [0, 0, -1], OAK, 0.5 * lit); for (const q of [-2.9, -4.4]) if (inner(q) > 1) level(k, a, top - 0.02, q + 0.16, min(1.2, inner(q) * 0.5), q - 0.16, min(1.2, inner(q) * 0.5), WHITE, 0.7 + 1.3 * lit, { up: false, t: 1 });
   for (let i = 0, m = max(1, round(c / 2.1)); i < m; i++) { const x = a + ((i + 0.5) / m - 0.5) * inner(o - 0.62); block(k, x, top - 0.92, o - 0.63, 0.03, 0.56, 0.03, BLACK, 0.1); k.add(cyl(0.05, 0.09, 0.12, 8), x, top - 0.90, o - 0.62, 0xffffff, lamp(HONEY, 0.4 * lit)); k.add(ball(12), x, top - 1.09, o - 0.62, 0xffffff, { s: 0.18, ...lamp(WARM, 0.9 + 1.5 * lit) }); }
@@ -64,15 +70,15 @@ const mug = (k, x, y, o, lit) => { k.add(cyl(0.17, 0.13, 0.025, 12), x, y + 0.01
 
 // ---------------------------------------------------------------- the bookshop
 const STANDS = ['phone', 'back', 'easy', 'phone', 'bag', 'hands', 'phone'];
-export function books(k, g, seats, a, c, inner, { y = 0.07, top, o = -1.2, deep = -6, lit, r, i = 0, door = false, busy = 0.5 }) {
+export function books(k, g, seats, a, c, inner, { y = 0.07, top, o = -1.2, deep = -6, lit, r, i = 0, door = false, busy = 0.5, plate = DOOR, poster = i % 3 === 1 ? floor(i / 3) : null }) {
   const w = inner(o - 0.5), P = lit; g.pane(a, door ? y : y + 0.43, o, c, top - y - (door ? 0 : 0.43), GLASS); level(k, a, y, o + 0.1, c, deep, inner(deep), PINE, 0.42 * P); level(k, a, top, o, c, deep, inner(deep), PAPER, 0.62 * P, { up: false, t: 1 });
   for (const q of [-2.5, -3.9, -5.2]) if (inner(q) > 0.8) level(k, a, top - 0.02, q + 0.12, inner(q) * 0.72, q - 0.12, inner(q) * 0.72, WHITE, 0.8 + 1.2 * lit, { up: false, t: 1 });
   if (door) { // two leaves of glass that slide, a strip across them that says what is behind, a mat
-    for (const e of [-1, 0, 1]) block(k, a + e * (c / 2 - 0.05), y, o - 0.06, 0.09, top - y - 1.0, 0.12, SILVER, 0.35 * P); block(k, a, top - 1.05, o - 0.08, c, 0.12, 0.16, SILVER, 0.35 * P); k.pic(a, y + 2.0, o - 0.03, min(c - 0.3, 2.0), 0.5, DOOR, 0.55 * P); level(k, a, y + 0.012, o - 0.3, c * 0.86, o - 1.9, c * 0.86, GREEN, 0.3 * P); }
+    for (const e of [-1, 0, 1]) block(k, a + e * (c / 2 - 0.05), y, o - 0.06, 0.09, top - y - 1.0, 0.12, SILVER, 0.35 * P); block(k, a, top - 1.05, o - 0.08, c, 0.12, 0.16, SILVER, 0.35 * P); if (plate) k.pic(a, y + 2.0, o - 0.03, min(c - 0.3, 2.0), 0.5, plate, 0.55 * P); level(k, a, y + 0.012, o - 0.3, c * 0.86, o - 1.9, c * 0.86, GREEN, 0.3 * P); }
   else { // in the window: a step in two heights, and on it what is new, its cover to the street; here and there a poster as tall as whoever looks at it
     const n = max(1, floor(w / 0.76)); block(k, a, y, o - 1.0, w, 0.95, 0.80, OAK, 0.45 * P); block(k, a, y + 0.95, o - 1.0, inner(o - 0.8), 0.42, 0.36, OAK, 0.45 * P);
     for (let j = 0; j < n; j++) { const x = a + ((j + 0.5) / n - 0.5) * w * 0.98; for (const [h, z, q] of [[0.95, o - 0.48, 0], [1.37, o - 0.80, 5]]) { if (r() < 0.12) continue; const m = i * 3 + j * 2 + q, b = 0.54, t = 0.75; block(k, x, y + h, z - 0.07, b, t, 0.06, PAPER, 0.4 * P); k.pic(x, y + h, z, b, t, COVER(m), 0.62 * P); } }
-    if (i % 3 === 1) k.pic(a, y + 2.15, o - 0.08, 1.75, 2.52, POSTER(floor(i / 3)), 0.5 * P); }
+    if (poster !== null) k.pic(a, y + 2.15, o - 0.08, 1.75, 2.52, POSTER(poster), 0.5 * P); }
   // further in: a table with piles on it, over it a board that says what one finds there
   if (inner(-3.9) > 1.6) { const l = inner(-3.9) * 0.62; block(k, a, y, -4.4, l, 1.32, 1.0, PINE, 0.5 * P); k.pic(a, y + 0.08, -3.39, l - 0.1, 1.15, PILES, 0.55 * P); for (let x = -l / 2 + 0.24; x < l / 2 - 0.1; x += 0.46) for (const z of [-4.12, -3.68]) { const h = 0.12 + r() * 0.42; block(k, a + x, y + 1.32, z - 0.27, 0.38, h, 0.5, [RED, HONEY, PAPER, GREEN, 14, PAPER][floor(r() * 6)], 0.5 * P); level(k, a + x, y + 1.325 + h, z + 0.22, 0.36, z - 0.26, 0.36, 0, 0.6 * P, { pic: COVER(floor(r() * 12)) }); }
     const b = min(2.0, inner(-3) * 0.8); for (const e of [-1, 1]) block(k, a + e * b * 0.4, top - 0.75, -3.02, 0.025, 0.75, 0.025, BLACK, 0.1); k.pic(a, top - 0.75 - b * 0.39, -3.0, b, b * 0.39, KIND(i + 1), 0.6 * P); }
