@@ -3,7 +3,6 @@
 // and shadows are as soft as the sun is wide. With a server in the repository's folder (python3 -m http.server 8765), from anywhere:
 //   node lesson.cjs [--only dusk-wide,day-tall] [--n 48] [--scale 1] [--q 0.82] [--out folder] [--url http://localhost:8765]        about four minutes a picture
 // What is seen, out of focus, behind the desk the line runs over: node lesson.cjs --only desk-room --out /tmp --q 0.98 (then ../../../ch2/level/tex/src/room.py)
-// Another studio, the lake of the wait (../../wait/src): node lesson.cjs --studio shared/wait/src --name lake --only dusk-wide,night-wide,dusk-tall,night-tall --at 17 --out ../../wait
 const fs = require('fs'), path = require('path'), C = require('../../../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const f = C.flags(process.argv.slice(2), { only: 'day-wide,dusk-wide,day-tall,dusk-tall', n: '48', scale: '1', q: '0.82', out: path.join(__dirname, '..'), url: 'http://localhost:8765', studio: 'shared/rest/src', name: 'lesson', at: '6' });
 const SIZE = { wide: [2560, 1440], tall: [1080, 2160], room: [2046, 1364] }, SUN = 0.011;      // (dots; how far the sun is moved, in radians)

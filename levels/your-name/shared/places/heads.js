@@ -26,7 +26,7 @@ const PLACE = { her: [0.0402, 0.0850], him: [0.0396, 0.0860], grown: [0.0400, 0.
 export const MOODS = {
   calm: {}, wide: { open: 1.20, iris: 0.86, brow: [4.5, 3.5], mouth: 'gasp' }, call: { open: 1.10, iris: 0.92, brow: [3.5, -1.0], mouth: 'call' }, smile: { open: 0.92, low: 2.0, brow: [2.0, 0.5], mouth: 'smile', blush: 2.0 },
   tears: { open: 0.94, low: 1.8, iris: 1.06, brow: [4.8, -2.2], mouth: 'tremble', wet: true, blush: 2.6 }, closed: { shut: true, brow: [0.5, -1.2] },
-  shout: { open: 1.0, iris: 0.76, brow: [-11.5, 3.0], glare: 8.0, mouth: 'shout', blush: 2.2 },
+  shout: { open: 1.08, iris: 0.92, brow: [-9.6, 1.6], glare: 6.2, mouth: 'shout', blush: 3.4 },
 };
 // everything is drawn twice, once in its colours over skin and once in white over black: the second is how much of it covers
 function paintFace(who, skin, mood) {
@@ -46,8 +46,8 @@ function paintFace(who, skin, mood) {
     const mouth = (top, low, teeth, tongue) => { const T = curve(on(top, 0, ly)), L = curve(on(low, 0, ly)); c.save(); path([...T, ...L]); c.closePath(); c.fillStyle = ink(tongue > 1 ? '#8a3029' : '#6a2622'); c.fill(); c.clip(); if (tongue) { c.beginPath(); c.ellipse(X(0), Y(ly + (low[Math.floor(low.length / 2)][1] - 0.6) * 0.001), (tongue > 1 ? 14 : 7) * wm * 0.001 * MM, (tongue > 1 ? 0.0125 : 0.0040) * MM, 0, 0, TAU); c.fillStyle = ink(tongue > 1 ? '#d2705c' : '#c26a5c'); c.fill(); } if (teeth) { path([...T, ...T.slice().reverse().map(([x, y]) => [x, y - teeth * 0.001])]); c.closePath(); c.fillStyle = ink('#f7f1ee'); c.fill(); } c.restore(); stroke(on(top, 0, ly), 0.0016, E.mouth); stroke(on(low, 0, ly), 0.0012, E.mouth); };
     if (F.mouth === 'gasp') { mouth([[-9.5 * wm, -0.6], [-4.6, 2.6], [0, 3.4], [4.6, 2.6], [9.5 * wm, -0.6]], [[9.5 * wm, -0.6], [5.6, -4.2], [0, -5.2], [-5.6, -4.2], [-9.5 * wm, -0.6]], 2.4); under(-10); }
     else if (F.mouth === 'call') { mouth([[-12.5 * wm, 1.0], [-7, 5.6], [0, 6.2], [7, 5.6], [12.5 * wm, 1.0]], [[12.5 * wm, 1.0], [11.5 * wm, -6.4], [6.5, -9.4], [0, -9.9], [-6.5, -9.4], [-11.5 * wm, -6.4], [-12.5 * wm, 1.0]], 3.6, true); under(-14.5, 6.5); }
-    // shouting: the jaw as far down as it goes, both rows of teeth, the cheeks drawn into a fold on either side, two creases between the brows
-    else if (F.mouth === 'shout') { const k = girl ? 1.22 : 1.30; mouth([[-15.5, 0.6], [-12.2, 7.4], [-4.5, 9.8], [0, 9.0], [4.5, 9.8], [12.2, 7.4], [15.5, 0.6]].map(([x, y]) => [x * k, y]), [[15.5, 0.6], [14.6, -9.6], [10.4, -18.0], [4.6, -21.4], [0, -21.8], [-4.6, -21.4], [-10.4, -18.0], [-14.6, -9.6], [-15.5, 0.6]].map(([x, y]) => [x * k, y]), 4.6, 2); under(-24.4, 5.5); for (const s of [1, -1]) { stroke(on([[s * 19.5, 19.0], [s * 25.0, 12.0], [s * 24.6, 2.0]], 0, ly), 0.0014, E.deep); stroke([[s * 0.0044, cy + 0.0170], [s * 0.0030, cy + 0.0125], [s * 0.0046, cy + 0.0085]], 0.0011, E.deep); } }
+    // shouting: a wide mouth with a round foot, the upper teeth, the tongue. No folds beside it and no creases between the brows: on so few lines each of them makes a face thirty years older
+    else if (F.mouth === 'shout') { const k = girl ? 1.0 : 1.12; mouth([[-13.6, 2.4], [-9.6, 7.4], [0, 8.4], [9.6, 7.4], [13.6, 2.4]].map(([x, y]) => [x * k, y]), [[13.6, 2.4], [13.0, -6.6], [8.6, -13.2], [0, -15.2], [-8.6, -13.2], [-13.0, -6.6], [-13.6, 2.4]].map(([x, y]) => [x * k, y]), 3.4, 1); under(-19.2, 4.0); }
     else if (F.mouth === 'tremble') { mouth([[-10.5 * wm, 2.8], [-5.5, 0.6], [0, 1.0], [5.5, 0.6], [10.5 * wm, 2.8]], [[10.5 * wm, 2.8], [6, -2.0], [0, -3.4], [-6, -2.0], [-10.5 * wm, 2.8]], 2.0); under(-7.4); }
     else if (F.mouth === 'smile') { lip([[-14 * wm, 3.0], [-7.0, 0.1], [0, -0.7], [7.0, 0.1], [14 * wm, 3.0]], 0.0019); under(-7.2); }
     else { lip([[-13 * wm, 0.7], [-5.6, -0.1], [0, 0.4], [5.6, -0.1], [13 * wm, 0.7]], 0.0019); under(-7.6); }
@@ -66,7 +66,7 @@ function paintFace(who, skin, mood) {
         const L = E.lash * 0.001, end = U[6]; stroke(M([...U, [end[0] + 1.4, end[1] - 2.2]]), L, '#2a1a1c', (t) => 0.34 + 0.86 * Math.pow(Math.min(1, t * 1.3), 0.9) * (t > 0.86 ? Math.max(0.02, (1 - t) / 0.14) : 1)); if (girl) { stroke(M([[9.6, U[4][1] - 0.6], [13.4, U[4][1] - 1.6], [17.0, U[4][1] - 0.2]]), 0.0018, '#2a1a1c', (t) => 1 - t * 0.96); stroke(M([[12.8, U[5][1] + 0.2], [16.0, U[5][1] - 1.4], [19.0, U[5][1] - 1.4]]), 0.0017, '#2a1a1c', (t) => 1 - t * 0.96); }
         stroke(M(Lw.slice(0, 4)), girl ? 0.0012 : 0.0011, girl ? '#8a5a50' : '#7a4c3c', (t) => 1.15 - t);
         if (F.wet) { stroke(M([[9.0, -11.0], [10.6, -17], [10.2, -26], [7.6, -36]]), 0.0015, '#e2f0fa', (t) => 0.45 + 0.55 * t); fill(M(Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU; return [7.4 + Math.cos(a) * 1.2, -37.0 + Math.sin(a) * 1.9]; })), '#f2f9ff'); } }
-      stroke(M(E.brow.map(([x, y], i) => [x, y + mix(b0, b1, i / 3)])), E.thick * (F.glare ? 1.35 : 1) * 0.001, girl ? '#43302f' : '#3c2a24', girl ? undefined : (t) => t < 0.72 ? 0.80 + 0.28 * t : (1 - t) * 3.58); }
+      stroke(M(E.brow.map(([x, y], i) => [x, y + mix(b0, b1, i / 3)])), E.thick * (F.glare ? girl ? 1.3 : 1.12 : 1) * 0.001, girl ? '#43302f' : '#3c2a24', girl ? undefined : (t) => t < 0.72 ? 0.80 + 0.28 * t : (1 - t) * 3.58); }
     return c.getImageData(0, 0, PX, PX).data; };
   const a = run(false), m = run(true), d = new Uint8Array(PX * PX * 4); for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) { const i = (y * PX + x) * 4, o = ((PX - 1 - y) * PX + x) * 4; d[o] = a[i]; d[o + 1] = a[i + 1]; d[o + 2] = a[i + 2]; d[o + 3] = m[i]; }
   return texture(d, PX, PX, THREE.SRGBColorSpace);

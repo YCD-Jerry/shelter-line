@@ -7,9 +7,9 @@
 // paint on the road and the trees were measured on its photograph from the air; the nearest towers are drawn by hand. The pavements lie at height 0, the road a kerb lower, and where one
 // walks over it the road rises to them, as at a level zebra.
 //
-//   place('city', T.CITY, ringKeys(T.CITY + 1, 47.5), (W) => signals(W, T.CITY, T.BACK + 2, { change: 36.3 }))
-//     change  at this beat the lights change, once for the whole crossing: ours go from green to red, the others stay red, and from then on only those on foot go. Nothing that is tapped
-//             changes a light, and what the lamps throw on the road never changes but with the hour
+//   place('city', T.CITY, ringKeys(T.CITY + 1, 47.5), (W) => signals(W, T.CITY, T.BACK + 2))
+//   Hours go by in seconds here (Jerry, 26 Dec): the lights change every beat or two, and cars stream past the line on both sides without end (rushhour.js). Nothing that is tapped changes a
+//   light, and what the lamps throw on the road never changes but with the hour
 //     apart   [[u, s, metres], ...]: where no passer-by comes, round whoever the chapter puts there
 //     hour    { N, O, U, L, G }: { value } each, how far the shops, the rooms, the far towers, the street lamps and the signs burn (day.js).
 //             Left out, it is read off the sky, so that the keys of the light are enough. So is the rain: the road is wet at night and dries, but for the puddles
@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { Kit, craft, mesh, held, once, METAL, GLAZE, PAINT } from 'models/core.js';
 import { skyUniforms } from '../engine/skies.js';
-import { focusAt } from '../engine/camera.js';
+import { focusAt, poseAt } from '../engine/camera.js';
 import { groundMat } from '../engine/ground.js';
 import { rng, posAt, K, PI, TAU, lerp, smooth, clamp } from './land.js';
 import { arrow, manholes } from './tokyoparts.js';
@@ -43,12 +43,14 @@ import { cityBus } from './citybus.js';
 import { walkLight, busStop, strolls } from './kerbside.js';
 import { birds } from './city.js';
 import { country, Wood, BROAD } from './grove.js';
+import { rushhour, Trails } from './rushhour.js';
 import { roundBeam, ringAt, RING } from './roundbeam.js';
 import { light } from './lights.js';
 
 const { sin, cos, max, min, abs, hypot, floor, round, ceil } = Math, RAD = PI / 180, S2 = Math.SQRT1_2, LEAD = 3.5 /* how far before the line's middle the camera's focus lies, camera.js */, plain = (w, h, d) => once(`flat box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
 // M: a metre of the survey here; E: where a spot of the survey lies before the line's middle at b0; KERB: how much lower the road lies than the pavements; TALL: how much of their height the houses keep
 const M = 1.9, E = ([u, s]) => [72.5 + M * u, M * s - 4], KERB = 0.24, TALL = 0.86;
+const CYCLE = 4;      // (so many beats from green to green)
 
 // The green of the place, in metres of the survey. TREES: [ahead, right, size], where the crowns are on the photograph from the air; rows at a kerb leave the lamps between them free.
 // BEDS: dark ground under them; GREENS: what is clipped low, [width, height in our metres, corner, corner, ...]
@@ -107,7 +109,7 @@ function carpet(at, U, S, high) { const P = [], I = [], n = S.length; U.forEach(
 const hall = (skin) => { const g = new THREE.Group(), k = new Skin(), R = 25, n = 36, H = 15, w = 2 * R * Math.tan(PI / n); k.dirt = 0.4; for (let i = 0; i < n; i++) { k.on(i / n * TAU, R); k.box(0, 0, -0.5, w, 1.2, 0.5, 0x8d8379, PANEL); k.pane(0, 1.2, -0.4, w - 0.5, H - 4, OFFICE, 3 + (i >> 2)); k.box(0, H - 2.8, -0.5, w, 2.8, 0.7, 0xb5aa9c, PANEL); k.box(w / 2, 0, -0.5, 0.55, H, 1.2, 0x9b9083, PANEL); } g.add(k.mesh('the round hall', skin));
   const q = new Kit(3); q.add(new THREE.CylinderGeometry(R + 1.6, R + 1.6, 0.6, 72), 0x8aa79b, PAINT, 0, H + 0.3, 0); q.add(new THREE.ConeGeometry(R + 1.5, 8.5, 72), 0x9dbbae, PAINT, 0, H + 4.8, 0); for (let i = 0; i < 48; i++) q.add(plain(0.12, 0.14, hypot(R + 1.5, 8.5)), 0x86a598, PAINT, sin(i / 48 * TAU) * (R + 1.5) / 2, H + 4.9, cos(i / 48 * TAU) * (R + 1.5) / 2, { ry: i / 48 * TAU, rx: Math.atan2(8.5, R + 1.5) }); g.add(craft(q.geo(0))); g.name = 'the round hall'; return g; };
 
-export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3, apart = [] } = {}) {
+export function* signals(W, B0, B1, { seed = 23, hour = null, apart = [] } = {}) {
   const r = rng(seed), RY = PI / 4, f0 = focusAt(B0, false, {}), home = { x: f0.x - LEAD * S2, z: f0.z - LEAD * S2 }, at = (u, s) => ({ x: home.x + (u - s) * S2, z: home.z + (u + s) * S2 }), put = (o, u, s, y = 0, ry = 0, solid = false) => { const q = at(u, s); W.add(o, q.x, q.z, { y, ry: RY + ry, solid }); return o; };
   const L = []; for (let b = B0 - 3 * K; b < B1 + 2 * K; b += 0.25 * K) { const p = posAt(b), x = p.x - home.x, z = p.z - home.z; L.push([(x + z) * S2, (z - x) * S2]); } const near = nearTo(L), level = [[[-19.2, -9.05], [10.6, -9.05]], [[16.9, 20.8], [-5.2, 28.8]]].map((q) => nearTo(q.map(E))), high = (u, s) => { let m = near(u, s); for (let i = 0; i < level.length; i++) m = min(m, level[i](u, s) - 4); return lerp(-0.015, -KERB, smooth(clamp((m - 4.2) / 5.5))); };
   // may something so wide and so high stand here? Off the way, not between the line and whoever looks, not big before the lens
@@ -170,32 +172,47 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
     const air = country(W, { clear: 60, reach: 700, most: 0.5, floor: -6, mist: 0 }), wood = new Wood(120, 24), D = [0x3f5c3a, 0x35523a, 0x4c6a3c, 0x2f4a36, 0x58743f], add = (u, s, h) => wood.add(BROAD + floor(r() * 5), -s, -0.6, u, h, D[floor(r() * 5)], { seed: r() });
     for (let i = 0; i < 260; i++) { const u = 200 + r() * 420, e = r() < 0.5 ? -1 : 1; add(u, 2 + e * (24 + r() ** 1.5 * 150), 14 + r() * 10); } for (let i = 0; i < 90; i++) { const [u, s] = off(RIGHT.T.at(120 + r() * 160), r() < 0.5 ? 24 + r() * 60 : -34 - r() * 50); add(u, s, 13 + r() * 9); } set.add(wood.group(air, { name: 'trees at their feet' })); } yield;
 
-  // ---- the traffic, a function of the beat. Ours drive until the lights change: whoever is over his line by then drives on, the next ones stop. The other two arms wait all the time, and so
-  // does the far end of the road ahead; nobody drives any more when the line comes to where they were
-  const cars = []; { const PACE = 8, all = [['taxi', 0x1c2340], ['car', 0xe9ebea], ['taxi', 0xf0b41c, { mark: 0xd8382a }], ['van', 0xf1f2f0], ['car', 0x20242a], ['taxi', 0x1c2340], ['car', 0x8d1f28], ['van', 0x9fb3bd], ['car', 0x5c6470]], one = (T, left, d, i, kind) => { const o = (kind || car(...all[i % all.length])).clone(), big = !!kind; W.add(o); o.traverse((m) => { m.frustumCulled = true; }); cars.push({ o, T, left, d, wide: big ? 1.9 : 1.12, long: big ? 10.3 : 4.05, up: big ? 1.5 : 1.3, f: [glow.next(), glow.next()], g: strokes.next() }); };
-    // T: a way through the whole crossing, stop: where on it one stops, last: when the last one is over it, then one every few beats before that
-    const through = (P, stop, last, every, n, i0, wait = 0) => { const T = track(P); for (let i = 0; i < n; i++) { const pass = last - i * every - 0.7 * r() * (i ? 1 : 0); one(T, 0, (b) => stop + (b - pass) * PACE, i0 + i); } for (let i = 0; i < wait; i++) { const rest = stop - 0.8 - i * 11.6, come = change + 1.2 + i * 1.5; one(T, 0, (b) => { const x = rest + (b - come) * PACE, e = 9; return x < rest - e ? x : rest - e * Math.exp(-(x - rest + e) / e); }, i0 + 5 + i); } };
-    const nearLane = (d, o) => off(NEAR.T.at(d), o).slice(0, 2), farLane = (d, o) => off(AHEAD.T.at(d), o).slice(0, 2);      // (o: metres left of the middle of the road, seen from the crossing. Every row of cars keeps its own lane, on this side and on that)
-    const OUT = (o, l) => [...[150, 110, 70, 40, 16].map((d) => nearLane(d, -o)), E([-6, 8.4 - 0.43 * o]), E([10, 5.07 - 0.445 * o]), ...[14, 70, 160, 320, 580].map((d) => farLane(d, l))], IN = (l, s, o) => [...[440, 250, 120, 54, 20].map((d) => farLane(d, -l)), E([8, s + 3.4]), E([-6, s + 7]), ...[4, 20, 45, 90, 140].map((d) => nearLane(d, o))];
-    const lineOf = (P, x) => { const T = track(P); let best = 0, b = 1e9; for (let d = 0; d < T.L; d += 0.5) { const [u, s] = T.at(d), q = hypot(u - x[0], s - x[1]); if (q < b) { b = q; best = d; } } return best; };
-    // (the lane next to the middle goes on along the yellow way: its last car is far ahead before the line comes there)
-    { const P = OUT(4.2, 3.9); through(P, lineOf(P, nearLane(11.6, -4.2)) - 5, change - 5.4, 4.4, 3, 0, 1); } { const P = OUT(10.5, 11.5); through(P, lineOf(P, nearLane(11.6, -10.5)) - 5, change - 2.4, 2.7, 5, 3, 1); } { const P = IN(4.2, 5.5, 4.6); through(P, lineOf(P, farLane(20.6, -4.2)) - 5, change - 0.9, 3.6, 4, 6); } { const P = IN(12.3, 9.8, 11); through(P, lineOf(P, farLane(20.6, -12.3)) - 5, change - 3.0, 5.2, 2, 1); }
-    const queue = ({ T }, from, o, list) => { let d = from; for (const i of list) { const big = i === 'bus', h = big ? 10.6 : 5; d += h; const at_ = d; one({ L: T.L, at: (x) => { const [u, s, hu, hs] = T.at(x); return [u, s, -hu, -hs]; } }, o, () => at_, big ? 0 : i, big ? cityBus({ night: 0.9, band: 0x2f7f9a, no: '宿75', to: '新宿駅西口', ad: 'ナナホシ 24h' }) : null); d += h + 0.8 + r() * 0.8; } };
-    queue(LEFT, 5.8, 3.9, [1, 8, 7]); queue(LEFT, 5.8, 10.1, [2, 3]); queue(LEFT, 5.8, 16.1, ['bus', 7]); queue(RIGHT, 28.8, 4.6, [1, 0, 3]); queue(RIGHT, 28.8, 10.8, [8, 7]); queue(RIGHT, 28.8, 17, [6, 2, 1]); } yield;
+  // ---- the traffic (rushhour.js): a night, a sunrise and a morning go by in fifteen beats, and so do the cars. The two streets take turns every two beats, as their lights do; once the line is
+  // over the middle, only those beside it are left: with it on its left and its right, and toward it. o, l: metres left of the middle of the road, seen from the crossing
+  const nearLane = (d, o) => off(NEAR.T.at(d), o).slice(0, 2), farLane = (d, o) => off(AHEAD.T.at(d), o).slice(0, 2), arm_ = (A, d, o) => off(A.T.at(d), o).slice(0, 2), turnOf = (b) => ((b - B0) % CYCLE + CYCLE) % CYCLE, ours = (b) => b > B0 + 13.6 || turnOf(b) < 1.7, theirs = (b) => turnOf(b) > 2.1 && turnOf(b) < 3.7, hub = [80, 1];
+  const KINDS = [['taxi', 0x1c2340], ['car', 0xe9ebea], ['taxi', 0xf0b41c, { mark: 0xd8382a }], ['van', 0xf1f2f0], ['car', 0x20242a], ['taxi', 0x2f6b56], ['car', 0x8d1f28], ['van', 0x9fb3bd], ['car', 0x5c6470]];
+  const LANES = (() => { const N = (o) => [150, 110, 70, 40, 18].map((d) => nearLane(d, o)), A = (l) => [22, 60, 140, 260, 400].map((d) => farLane(d, l)), fromL = (o) => [170, 120, 70, 36, 14].map((d) => arm_(LEFT, d, o)), toR = (o) => [26, 60, 110, 190].map((d) => arm_(RIGHT, d, o)), back = (P) => [...P].reverse();
+    return [
+      { P: [...N(-4.6), [66, 3.5], ...A(3.7)], open: ours, pace: 19 }, { P: [...back(A(-4.4)), [84, 9.5], [62, 11], ...back(N(4.6))], open: ours, pace: 17 }, { P: [...back(A(-12)), [86, 17.5], [64, 19], ...back(N(12))], open: ours, pace: 15, bus: 0.12 },
+      // out of the street on the left and round into the road ahead: right beside the line
+      { P: [...fromL(-13.4), [82, -20], ...A(12.6)], open: (b) => b > B0 + 9.5 || ours(b), near: [82, -20], pace: 18 },
+      { P: [...fromL(-6.6), [76, 0], ...toR(6)], open: theirs, pace: 17 }, { P: [...back(toR(-6)), [66, 4], [54, -14], ...back(fromL(6.6))], open: theirs, pace: 18 }, { P: [...back(toR(-13)), [60, 4], [47, -14], ...back(fromL(13.6))], open: theirs, pace: 15, bus: 0.15 },
+      { P: [...N(-11), [50, 0], [47, -14], ...back(fromL(13.6))], open: (b) => turnOf(b) < 1.7, near: [50, 0], pace: 15 },
+      // the last that come toward us find the lights red, and halt behind their line
+      ...[-4.4, -12].map((l) => ({ P: [...back(A(l)), farLane(8, l)], stop: farLane(24, l), most: 5, pace: 15 })),
+    ].map((q) => ({ near: hub, ...q })); })();
+  const way_ = []; for (let b = B0 - 3; b < B1 + 3; b += 0.125) { const p = posAt(b), x = p.x - home.x, z = p.z - home.z; way_.push([b, (x + z) * S2, (z - x) * S2]); }
+  const eyes = (b) => [false, true].map((tall) => { const p = poseAt(focusAt(b, tall, {}), 0, b, tall).p, x = p[0] - home.x, z = p[2] - home.z; return [(x + z) * S2, (z - x) * S2, p[1]]; });
+  const cars = yield* rushhour({ lanes: LANES, way: way_, eyes, B0: B0 - 1.2, B1: B1 + 0.6, kinds: KINDS.map((k) => k[0]), seed });
+  // those near the camera with all they have, those further off as small ones (rails.js); one draw for each kind
+  const fleet = new THREE.Group(), X = new THREE.Matrix4(), swarm = (o, n, name, shadow) => { const im = new THREE.InstancedMesh(o.geometry, o.material, n); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = name; im.frustumCulled = false; im.castShadow = shadow; const q = at(120, 0); for (let i = 0; i < n; i++) im.setMatrixAt(i, X.makeTranslation(q.x, -40, q.z)); fleet.add(im); return im; };
+  const FULL = 14, MANY = 90, FAR_ = 62, fullOnes = KINDS.map((k) => swarm(car(...k), FULL, k[0], true)), small_ = swarm(farCar('car'), MANY, 'cars further off', true), tint = new THREE.Color(), buses = Array.from({ length: 5 }, () => { const o = cityBus({ night: 0.9, band: 0x2f7f9a, no: '宿75', to: '新宿駅西口', ad: 'ナナホシ 24h' }).clone(); o.traverse((m) => { m.frustumCulled = true; }); const q = at(120, 0); o.position.set(q.x, -40, q.z); fleet.add(o); return o; });
+  for (let i = 0; i < MANY; i++) small_.setColorAt(i, tint.set(0xffffff)); fleet.name = 'cars'; W.add(fleet, 0, 0); const lampOf = Array.from({ length: 60 }, () => ({ f: [glow.next(), glow.next()], g: strokes.next() })), trails = new Trails(W, 520); yield;
   // (those that wait at the next lights, far down the road ahead: with their tails toward us)
   const far = farCar('car'), away = []; for (const [T, o, from] of [[AHEAD.T, 7.6, 190], [RIGHT.T, 4.8, 150], [RIGHT.T, 11, 150], [LEFT.T, 4.6, 150]]) for (let i = 0; i < 4; i++) { const [u, s, hu, hs] = off(T.at(from + i * 11.5 + r()), o), q = at(u, s), ry = RY + turn(hu, hs); away.push({ ...q, ry, f: [glow.next(), glow.next()] }); } { const im = new THREE.InstancedMesh(far.geometry, far.material, away.length), X = new THREE.Matrix4(), c = new THREE.Color(), COL = [0xc9cdd1, 0x1c1f26, 0xe9ebea, 0x2a3f6a, 0x8d1f28, 0x50565e]; away.forEach((q, i) => { im.setMatrixAt(i, X.makeRotationY(q.ry).setPosition(q.x, -KERB, q.z)); im.setColorAt(i, c.set(COL[i % 6])); }); im.name = 'cars far off'; im.castShadow = false; W.add(im); } yield;
   // ---- the lights that glow by themselves, and what they draw on the wet road
-  W.each((b, dt, t, head) => { const l = H.L.value, w = l * wet.value; beam.show(b < change ? 0 : b < change + 1.2 ? 1 : 3); beam.update();
+  W.each((b, dt, t, head) => { const l = H.L.value, w = l * wet.value; { const c = turnOf(b); beam.show(c < 1.6 ? 0 : c < 2.1 ? 1 : 2); } beam.update();
     for (const h of halos) h.f(h.x, h.y, h.z, h.size, h.colour, h.k()); for (const q of reds) q.f(q.x, q.y, q.z, 6.4, 0xff2a20, 0.9 * l); for (const q of tops) { q.f(q.x, 14.1, q.z, 3.4, 0xffd9a0, 0.75 * l); if (q.g) q.g(q.x, 14, q.z, 0.8, 0xffd2a0, 0.7 * w); } for (const q of under) { q.l.k = 0.5 * l; if (q.f) q.f(q.x, 10, q.z, 1.3, 0xffb478, 0.75 * w); }
     for (const q of away) for (const i of [0, 1]) q.f[i](q.x - 4.15 * sin(q.ry) + (i ? 1.08 : -1.08) * cos(q.ry), 1.26 - KERB, q.z - 4.15 * cos(q.ry) - (i ? 1.08 : -1.08) * sin(q.ry), 1.6, 0xff3020, 0.9 * l);
-    for (const c of cars) { const d = c.d(b), on = d > 1 && d < c.T.L - 1, [u, s, hu, hs] = off(c.T.at(d), c.left), q = at(u, s), ry = RY + turn(hu, hs), y = high(u, s); c.o.visible = on; c.o.position.set(q.x, y, q.z); c.o.rotation.y = ry;
-      const fx = sin(ry), fz = cos(ry), back = (head.x - q.x) * fx + (head.z - q.z) * fz < 0, z = back ? -c.long - 0.1 : c.long + 0.15, k = on ? l : 0; [-c.wide, c.wide].forEach((x, i) => c.f[i](q.x + fx * z + fz * x, y + c.up, q.z + fz * z - fx * x, back ? 1.7 : 2.8, back ? 0xff2a1a : 0xfff0d4, (back ? 1.0 : 1.35) * k)); c.g(q.x + fx * z, y + c.up, q.z + fz * z, back ? 1.1 : 1.6, back ? 0xff3020 : 0xffe6c0, (back ? 0.6 : 0.8) * k * wet.value); } });
+    const n = KINDS.map(() => 0), eye = eyes(b)[innerHeight > innerWidth ? 1 : 0]; let m = 0, bus = 0, lamp = 0; cars.each(b, (c, [u, s, hu, hs], _, d) => {
+      const q = at(u, s), ry = RY + turn(hu, hs), y = high(u, s), away_ = hypot(u - eye[0], s - eye[1]), full = c.i >= 0 && away_ < FAR_ && n[c.i] < FULL; if (away_ > 330) return; X.makeRotationY(ry).setPosition(q.x, y, q.z);
+      if (c.i < 0) { if (bus < buses.length) { const o = buses[bus++]; o.position.set(q.x, y, q.z); o.rotation.y = ry; } } else if (full) fullOnes[c.i].setMatrixAt(n[c.i]++, X); else if (m < MANY) { small_.setMatrixAt(m, X); small_.setColorAt(m++, tint.set(KINDS[c.i][1])); }
+      if (l < 0.02) return; const fx = sin(ry), fz = cos(ry), wide = c.i < 0 ? 1.9 : 1.12, long = c.i < 0 ? 10.3 : 4.05, up = c.i < 0 ? 1.5 : 1.3, back = (eye[0] - u) * hu + (eye[1] - s) * hs < 0, z = back ? -long - 0.1 : long + 0.15, L = lampOf[lamp++];
+      if (L) { [-wide, wide].forEach((x, i) => L.f[i](q.x + fx * z + fz * x, y + up, q.z + fz * z - fx * x, back ? 1.7 : 2.8, back ? 0xff2a1a : 0xfff0d4, (back ? 1.0 : 1.35) * l)); L.g(q.x + fx * z, y + up, q.z + fz * z, back ? 1.1 : 1.6, back ? 0xff3020 : 0xffe6c0, (back ? 0.6 : 0.8) * w); }
+      // (the way it came in the last beat, drawn in the light of its lamps: a film that shows an hour in a second leaves its shutter open)
+      if (away_ < 210) { let a = null; for (let i = 0; i < 4; i++) { const [pu, ps, au, as] = c.T.at(max(0, c.d(b - i * 0.42) + (back ? -long : long))), p = at(pu, ps), y = high(pu, ps) + up, x = (as + au) * S2 * wide, z = (as - au) * S2 * wide, v = [[p.x + x, y, p.z + z], [p.x - x, y, p.z - z]]; if (a) for (const e of [0, 1]) trails.add(a[e], v[e], 0.34, back ? 0xff3a1c : 0xffe2b4, (1 - (i - 1) / 3) ** 1.5 * 1.1 * l, (1 - i / 3) ** 1.5 * 1.1 * l); a = v; } } });
+    fullOnes.forEach((o, i) => { o.count = n[i]; o.visible = n[i] > 0; o.instanceMatrix.needsUpdate = true; }); small_.count = m; small_.visible = m > 0; small_.instanceMatrix.needsUpdate = small_.instanceColor.needsUpdate = true; buses.forEach((o, i) => { o.visible = i < bus; }); for (let i = lamp; i < lampOf.length; i++) { for (const f of lampOf[i].f) f(0, -50, 0, 0, 0, 0); lampOf[i].g(0, -50, 0, 0, 0, 0); } trails.done(); });
 
   const lights = [];
   // ---- what stands at the kerbs: rails between the zebras, small lights for those on foot, where the bus stops
   { const rails = [], rail = (P, solid = false) => { for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], l = hypot(b[0] - a[0], b[1] - a[1]), n = floor(l / 4), hu = (b[0] - a[0]) / l, hs = (b[1] - a[1]) / l; for (let j = 0; j < n; j++) { const d = (l - n * 4) / 2 + j * 4 + 2, u = a[0] + hu * d, s = a[1] + hs * d; if (near(u, s) < 4.2 || !W.clear(at(u, s).x, at(u, s).z, { hw: 2, H: 1.9 })) continue; if (near(u, s) < 7) put(guard().clone(), u, s, 0, turn(hu, hs) + PI / 2, true); else { const q = at(u, s); rails.push([q.x, 0, q.z, RY + turn(hu, hs) + PI / 2]); } } } }, side = ({ T, left, right }, e, from, till) => { const P = []; for (let d = from; d <= min(till, T.L); d += 12) P.push(off(T.at(d), e > 0 ? left + 0.9 : -right - 0.9).slice(0, 2)); rail(P); };
     rail([[24.2, -1.6], [27.8, -6.2]]); rail([[107.2, 32], [113.8, 23.4]]); rail([[49, 42.4], [58, 48.2]]); side(NEAR, -1, 16, 90); side(NEAR, 1, 14, 100); side(LEFT, 1, 20, 90); side(LEFT, -1, 88, 130); side(RIGHT, -1, 30, 54); side(RIGHT, 1, 30, 140); side(AHEAD, 1, 96, 170); side(AHEAD, -1, 138, 190); W.many(guard(), rails, { shadow: false });
-    const small = (u, s, hu, hs, free_) => { lights.push([u, s]); const [a, b] = [walkLight(0), walkLight(1)].map((o) => put(o.clone(), u, s, 0, turn(hu, hs))); W.each((t) => { const go = free_ === 1 || !free_ && t > change + 1.2; a.visible = !go; b.visible = go; }); };
+    const small = (u, s, hu, hs, free_) => { lights.push([u, s]); const [a, b] = [walkLight(0), walkLight(1)].map((o) => put(o.clone(), u, s, 0, turn(hu, hs))); W.each((t) => { const c = turnOf(t), go = free_ === 2 ? c > 2.3 && c < 3.6 : c < 1.4; a.visible = !go; b.visible = go; }); };
     small(33.6, -10.4, 1, 0, 1); small(98.6, -15.4, -1, 0, 1); small(107.6, 38.6, -0.94, 0.34, 1); small(58.8, 51.4, 0.94, -0.34, 1); small(21.6, 2.8, 0.41, 0.91, 0); small(47.6, 41.6, -0.41, -0.91, 0); small(117.4, -13.4, 0, 1, 2); small(118.4, 22.4, 0, -1, 2); put(busStop('警察署裏').clone(), 83.7, -52, 0, PI / 2); lights.push([83.7, -52]); const lids = manholes(at, RY, r, -30, 190, () => 6); lids.material.roughness = 1; lids.material.metalness = 0; W.add(lids, 0, 0, { y: 0.03 - KERB }); } yield;
   // ---- who is out at this hour: some wait at the kerb, some walk over the two zebras where one may, some along the pavements. Nobody comes between the line and whoever looks, and nobody
   // walks through a rail, a hedge or a tree: whoever is on foot stays on his plot, on the road only between two kerbs
@@ -206,9 +223,10 @@ export function* signals(W, B0, B1, { seed = 23, hour = null, change = B0 + 4.3,
     const one = (u, s, hu, hs, go, road = 0) => { const p = at(u, s), t = RY + turn(hu, hs); if (near(u, s) < 2.6 || !(go ? [-9.4, -7, -4.7, -2.3, 0, 2.3, 4.7, 7, 9.4] : [0]).every((l) => clearOf(u + hu * l, s + hs * l, road, go ? 1.7 : 0.8)) || !strolls(W, p.x, p.z, t, go) || P.some((f) => hypot(f[0] - p.x, f[1] - p.z) < 1.5)) return 0; P.push([p.x, p.z, t, go, 0.86, undefined, road ? -0.015 : 0]); return 1; }, some = (n, tries, f) => { for (let i = 0, k = 0; i < tries && k < n; i++) k += f(i); };
     for (const [u, s] of [[21.6, 0.4], [23.2, -1.8], [18.8, 1.4], [21.2, 2.4], [20.6, -2.8]]) one(u, s, 0.41 + 0.3 * (q() - 0.5), 0.91, 0); for (const [u, s] of [[41, 41.2], [43.6, 42.4], [39.4, 42.8], [45, 41.2]]) one(u, s, -0.41, -0.91 + 0.3 * q(), 0);
     some(6, 30, () => one(104.5 + q() * 10, -12.8 - q() * 3.4, 0.2 * (q() - 0.5), 1, 0)); some(5, 40, () => one(107 + q() * 10, 22.4 + q() * 5, 0.2 * (q() - 0.5), -1, 0)); some(4, 30, () => one(106.4 + q() * 3, 34 + q() * 12, -1, 0.3 * (q() - 0.5), 0)); some(5, 12, (i) => one(83.6 + 0.6 * q(), -55 - i * 2.2, -1, 0.3 * (q() - 0.5), 0));
-    some(6, 60, () => one(46 + q() * 6, -22.4 + q() * 8, q() < 0.5 ? 1 : -1, 0, 1, 1)); some(8, 90, () => one(75 + q() * 10, -28.2 + q() * 12, q() < 0.5 ? 1 : -1, 0, 1, 1)); some(11, 60, () => { const t = 0.24 + 0.52 * q(), o = (q() - 0.5) * 11, f = q() < 0.5 ? 1 : -1; return one(lerp(104.6, 62.6, t) + 0.34 * o, lerp(35.5, 50.7, t) + 0.94 * o, -0.94 * f, 0.34 * f, 1, 1); });
+    // (nobody is on the stripes: whoever wants to cross stands at the kerb and waits, while an hour goes by)
+    some(9, 90, () => one(43 + q() * 11, -34 - q() * 5, 0.3 * (q() - 0.5), 1, 0)); some(9, 90, () => one(80 + q() * 8, -29 - q() * 5, 0.3 * (q() - 0.5), 1, 0)); some(8, 90, () => one(98 + q() * 9, 38 + q() * 5, -1, 0.3 * (q() - 0.5), 0));
     some(34, 260, (i) => { const [A, e] = [[LEFT, -1], [RIGHT, -1], [RIGHT, 1], [AHEAD, 1], [AHEAD, -1], [AHEAD, 1]][i % 6], [u, s, hu, hs] = off(A.T.at(18 + q() * 120), e > 0 ? A.left + 2 + q() * 9 : -A.right - 2 - q() * 9), f = q() < 0.5 ? 1 : -1; return one(u, s, hu * f, hs * f, 1); });
     folk = crowd(W, P, { seed, wear: 'office' }); } yield;
-  inTheWet(W, [set, ...cars.map((c) => c.o), ...folk], B0 - 1, B1 + 1, { y: -KERB });
+  inTheWet(W, [set, fleet, ...folk], B0 - 1, B1 + 1, { y: -KERB });
   return { at, RY, put, home, beam, hours: H };
 }

@@ -13,7 +13,8 @@ import { SIDE, met } from './engine/side.js';
 import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, BENDS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
-import { lineMat, piece, place, GHOST, LINETURN, lineTurn } from './engine/linelook.js';
+import { Skins } from './engine/skins.js';
+import { lineMat, piece, place, SKINU, GHOST, LINETURN, lineTurn } from './engine/linelook.js';
 import { OTHERS, lineColour } from './engine/two.js';
 import { focusAt, poseAt, heroAt, heroPose, leadPose, breath } from './engine/camera.js';
 import { World } from './engine/world.js';
@@ -115,15 +116,17 @@ function drawLine() {
   const L = R.steer.pts, n = L.length, h = R.head, on = !!tail && R.cp.b <= START; if (tail) tail.visible = on;
   while (bars.length < n - 1) { const i = bars.length, a = L[i], b = L[i + 1], m = piece(LINE); if (b.gap) m.visible = false; else place(m, a.x, a.z, b.x, b.z, a.y, (i > 0 || on) && !a.gap); lineGroup.add(m); bars.push(m); }
   const a = L[n - 1]; if (hopAt(R.beat) && R.alive) place(live, h.x, h.z, h.x, h.z, h.y); else place(live, a.x, a.z, h.x, h.z, a.y, (n > 1 || on) && !a.gap);
+  LINE.userData.head.value.set(h.x, h.y + LINE_W / 2, h.z); if (R.alive && lineGroup.visible) skins.at(0, h.x, h.y, h.z, h.dir === 'A', lineColour(R.beat)); else skins.off(0);
 }
 // the other line (two.js), a hair higher, where they cross
-const OTHER = OTHERS.map(L => { const m = lineMat(LEVEL.who || LEVEL.line, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g }; });
+const OTHER = OTHERS.map(L => { const m = lineMat(LEVEL.who || LEVEL.line, true), g = new THREE.Group(); g.visible = false; g.userData.keep = true; for (let i = 1; i < L.pts.length; i++) g.add(piece(m)); scene.add(g); return { ...L, g, m }; });
+const skins = new Skins(scene, lineGroup, 1 + OTHER.length, LEVEL.who ? [LEVEL.who.a, LEVEL.who.b] : [LEVEL.line]);      // what the heads wear
 function drawOther(b) {
   LINETURN.value = lineTurn(LEVEL.who, b);
-  for (const L of OTHER) {
-    const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) continue; GHOST.value = L.k * clamp((b - L.from) / L.fade) * (1 - clamp((b - L.to - 0.2) / Math.max(0.1, L.gone - L.to - 0.2)));
+  for (const [n, L] of OTHER.entries()) {
+    const on = b > L.from && b < L.gone; if (L.g.visible !== on) L.g.visible = on; if (!on) { skins.off(n + 1); continue; } GHOST.value = L.k * clamp((b - L.from) / L.fade) * (1 - clamp((b - L.to - 0.2) / Math.max(0.1, L.gone - L.to - 0.2)));
     const now = L.stop && b > L.to - 0.8 ? L.to - 0.8 * Math.exp(-(b - L.to + 0.8) / 0.8) : Math.min(b, L.to);      // (stop: it slows down and rests so many metres before its last point, and what it has drawn stays lying there)
-    for (let i = 0; i < L.g.children.length; i++) { const p = L.pts[i], q = L.pts[i + 1], m = L.g.children[i], e = Math.min(now, q.beat - (i === L.pts.length - 2 && L.stop ? L.stop / MPB : 0)); if (e <= p.beat || q.beat < (L.stop ? now : b) - 9) { m.visible = false; continue; } m.visible = true; const k = (e - p.beat) / (q.beat - p.beat); place(m, p.x, p.z, p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, 0.012, i > 0); m.scale.y += 0.012; }
+    for (let i = 0; i < L.g.children.length; i++) { const p = L.pts[i], q = L.pts[i + 1], m = L.g.children[i], e = Math.min(now, q.beat - (i === L.pts.length - 2 && L.stop ? L.stop / MPB : 0)); if (e <= p.beat || q.beat < (L.stop ? now : b) - 9) { m.visible = false; continue; } m.visible = true; const k = (e - p.beat) / (q.beat - p.beat); const x = p.x + (q.x - p.x) * k, z = p.z + (q.z - p.z) * k; place(m, p.x, p.z, x, z, 0.012, i > 0); m.scale.y += 0.012; L.m.userData.head.value.set(x, LINE_W / 2, z); skins.at(n + 1, x, 0, z, Math.abs(q.x - p.x) > Math.abs(q.z - p.z), lineColour(b) === LEVEL.who?.a ? LEVEL.who.b : LEVEL.who?.a ?? LEVEL.line, GHOST.value); }
   }
 }
 // a fall: the head breaks into a few small blocks of the line's own colour
@@ -220,11 +223,11 @@ function tapAt(bt) {
   }
   S.leave(bt, true);
 }
-function turn(b) { const k = R.steer.turn(b), p = R.steer.pts.at(-1); world.tap(k); guide.hit(k, p.x, p.y, p.z, Math.abs(b - P[k].beat) < CLEAN); }
+function turn(b) { const k = R.steer.turn(b), p = R.steer.pts.at(-1); world.tap(k); skins.tap(); guide.hit(k, p.x, p.y, p.z, Math.abs(b - P[k].beat) < CLEAN); }
 function stepLine(b) {
   if (b < START) { R.beat = b; return; } opened = true;      // (before the song: pictures only)
   const S = R.steer, x0 = R.head.x, z0 = R.head.z, b0 = R.beat; if (!R.alive) return;
-  while (R.hop < HOPS.length && HOPS[R.hop].a <= b) { const h = HOPS[R.hop]; if (!R.up) { S.bend(h.a, false); R.up = true; } if (h.b > b) break; S.bend(h.b, true); R.up = false; R.hop++; }
+  while (R.hop < HOPS.length && HOPS[R.hop].a <= b) { const h = HOPS[R.hop]; if (!R.up) { S.bend(h.a, false); R.up = true; } if (h.b > b) break; S.bend(h.b, true); skins.tap(); R.up = false; R.hop++; }
   const self = SET.auto || WATCH; if (SET.auto) R.auto = true; if (self || b < R.own + 1) while (S.next <= LASTC && P[S.next].beat <= b && (self || P[S.next].beat < R.own - 1e-3)) turn(P[S.next].beat);      // (after a revive the run-up plays itself)
   if (!self && !S.free && S.next <= LASTC && judge.over(b, P[S.next].beat, GRACE)) S.leave(P[S.next].beat, false);
   S.head(b, R.head); R.beat = b; const h = R.head; if (self || b > END) return;
@@ -274,7 +277,7 @@ function frame(now, blind = false) {
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   if (ACTS) ui.ask(state === 'play' && acts.long); ui.passing(state === 'play' && (WATCH || b < START)); if (SCORE) { if (b < CUTB - 3) cutNow = false; music.score(state === 'play' && b >= SCORE.beat && b < CUTB && !cutNow ? (b - SCORE.beat) * SPB : null); } music.ambient(state === 'play' ? b : null); if (LEVEL.says) ui.say(state === 'play' ? (LEVEL.says.find(q => b >= q[0] && b < q[1]) || [])[2] || null : null);
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (sum.perfect) save('perfect', true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  SKINU.uSkP.value.x += dt; drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (sum.perfect) save('perfect', true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
@@ -342,7 +345,7 @@ async function load() {
 }
 
 window.__review = {
-  THREE, scene, camera: cam, renderer, post, world, music, frame, fall, home, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, open: OPEN, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g)],
+  THREE, scene, camera: cam, renderer, post, world, music, frame, fall, home, lineWidth: LINE_W, bpm: BPM, taps: TAPS, start: START, open: OPEN, end: END, line: lineGroup, ignore: [lineGroup, guide.g, world.sky, ...OTHER.map(o => o.g), ...skins.on.map(o => o.g)],
   beat: () => R ? R.beat : START, state: () => state === 'dead' ? 'fail' : state === 'card' ? 'fail' : state, head: () => ({ ...R.head }), pathAt: (b) => { const p = lineAt(b); return { x: p.x, y: yAt(b), z: p.z }; },
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
   run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, culler: () => culler, stream: () => stream, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },

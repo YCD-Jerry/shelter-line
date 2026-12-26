@@ -1,15 +1,14 @@
-// The last picture of the song, late in the evening. Left of the line his street, right of it her garden: two houses, one lit
-// window in each, and over each its own sky, cut off from the other along the middle of the picture. Each of them has stepped
-// outside and looks up. Then the camera puts its head back, the cut is gone, and it is one sky, with more stars at every tap.
-//   yield* lastsky(W, b0, b1, { one: [238, 243] })      one: the beats in which the two skies become one
+// The last picture of the song, late in the evening. Left of the line his street after the rain, right of it her garden: two houses,
+// one lit window in each. One comet goes over both. Over his house it is whole, and he never sees it otherwise; past the middle, where
+// it is her sky, it comes apart (Jerry, 26 Dec: it splits for one of the two only, for they do not live in the same time).
+//   yield* lastsky(W, b0, b1)
 // Everything stands where it stands: once the last tap is over the camera halts before the two houses (level.js `still`), and the
 // line runs on between them, away from us. (They went along with the camera before, and poles and walls passed through their rooms.)
 import * as THREE from 'three';
-import { Kit, glow, craft, box, lathe, rod, mesh, once, canvasTex, rng, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
+import { Kit, glow, craft, box, lathe, rod, mesh, once, canvasTex, rng, held, clamp, WOOD, METAL, GLAZE, PAINT as FLAT } from 'models/core.js';
 import { Faces, wall, slope, skirt, ridge, band, wallMat, roofMat, homestead, PLAIN } from 'places/homes.js';
 import { groundMat } from 'engine/ground.js';
 import { SKY } from 'engine/skies.js';
-import { load, picture } from 'engine/clouds.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { corners, ring, smooth, grass, wave, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
@@ -22,17 +21,21 @@ import { posAt } from 'engine/path.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { way } from 'places/way.js';
 import { stage } from './stage.js';
+import { comet } from 'places/comet.js';
+import { damp, inTheWet } from 'places/damp.js';
 import { HALT, LENS } from './level.js';
 
 // where the houses stand in the picture of the halted camera: across it, how many metres into it, how far turned to the lane
 const WIDE = [[0.17, 32, 0.46], [0.85, 33, -0.46]], TALL = [[-0.02, 44, 0.62], [1.04, 46, -0.62]], LAMPS = [50, 70, 92, 118], LIGHTS = [45, 58, 73, 90, 110];
+// the comet's way over both skies: where its head stands at first and at the end, and where the piece has come to by then: radians right of the gap between the houses, and up. It is whole as long as it is over his house; past the middle it comes apart
+const SPLIT = 420.5, PATHS = { wide: [[-0.62, 0.36], [0.13, 0.60], [0.23, 0.33]], tall: [[-0.34, 0.50], [0.06, 0.80], [0.12, 0.52]] };
 const BIG = 1.8, frame = (a, e) => `vec2 d = p - 500.0 - vec2(${a[0].toFixed(2)}, ${a[1].toFixed(2)}); vec2 e = vec2(${e[0].toFixed(5)}, ${e[1].toFixed(5)}); float u = dot(d, e), s = dot(d, vec2(-e.y, e.x));`;
 // ---- the lane: asphalt as far as the middle, from there on raked gravel with grass at its edge
 const GLOW = ['16.0', '-7.0', '15.0', '9.0'];      // where it falls, in metres along the lane from the last tap and across it: his, hers
 const LANE = (a, e, lamps) => `{ ${frame(a, e)} float g = gN(p * 5.0) * 0.5 + gN(p * 19.0) * 0.5; vec3 road = vec3(0.30, 0.33, 0.42) * (0.82 + 0.30 * g) * (0.9 + 0.2 * gN(p * 0.25)); float white = smoothstep(0.13, 0.09, abs(s + 7.4)) * step(0.25, gN(p * 3.0) + 0.1); road = mix(road, vec3(0.80, 0.82, 0.86), white * 0.8); float patch_ = step(0.80, gN(floor(vec2(u * 0.14, s * 0.22)) + 3.0)); road *= 1.0 - 0.16 * patch_;
-  float rake = sin(s * 9.0 + 0.8 * sin(u * 0.35)); vec3 sand = vec3(0.62, 0.60, 0.56) * (0.86 + 0.10 * rake * fine + 0.20 * (gN(p * 23.0) - 0.5)); float turf = smoothstep(6.0, 6.7, s + 1.2 * (gN(p * 0.9) - 0.5)); sand = mix(sand, vec3(0.20, 0.32, 0.22) * (0.7 + 0.7 * gN(p * 7.0)), turf);
+  float rake = sin(s * 9.0 + 0.8 * sin(u * 0.35)); vec3 sand = vec3(0.46, 0.47, 0.50) * (0.86 + 0.10 * rake * fine + 0.20 * (gN(p * 23.0) - 0.5)); float turf = smoothstep(6.0, 6.7, s + 1.2 * (gN(p * 0.9) - 0.5)); sand = mix(sand, vec3(0.20, 0.32, 0.22) * (0.7 + 0.7 * gN(p * 7.0)), turf);
   c = s < 0.0 ? road : sand; float kerb = smoothstep(0.24, 0.20, abs(s)); c = mix(c, vec3(0.60, 0.62, 0.66) * (0.9 + 0.2 * step(0.04, abs(fract(u / 1.8) - 0.5) - 0.0)), kerb); rough = s < 0.0 ? 0.62 : 0.95;
-  { vec2 a = (vec2(u, s) - vec2(${GLOW[0]}, ${GLOW[1]})) / vec2(9.0, 7.5), b = (vec2(u, s) - vec2(${GLOW[2]}, ${GLOW[3]})) / vec2(10.0, 11.0); float w = exp(-dot(a, a)) * 0.9 + exp(-dot(b, b)) * 1.3; c = mix(c, c * vec3(2.1, 1.18, 0.46), min(1.0, w)) * (1.0 + 1.5 * w);
+  { vec2 a = (vec2(u, s) - vec2(${GLOW[0]}, ${GLOW[1]})) / vec2(9.0, 7.5), b = (vec2(u, s) - vec2(${GLOW[2]}, ${GLOW[3]})) / vec2(10.0, 11.0); float w = exp(-dot(a, a)) * 0.35 + exp(-dot(b, b)) * 0.7; c = mix(c, c * vec3(2.1, 1.18, 0.46), min(1.0, w)) * (1.0 + 1.5 * w);
   w = 0.0; float g2 = 0.0; ${lamps.map(([q, side]) => `{ vec2 a = (vec2(u, s) - vec2(${q.toFixed(1)}, ${side < 0 ? '-6.6' : '7.6'})) / vec2(${side < 0 ? '7.0, 5.5' : '5.0, 4.2'}); ${side < 0 ? 'w' : 'g2'} += exp(-dot(a, a)); }`).join(' ')} c *= 1.0 + w * vec3(1.5, 1.35, 1.0) + g2 * vec3(2.2, 1.1, 0.35); } }`;      // (the light of the windows, where it falls on the ground)
 
 // ---- the lit panes. One picture each: his curtains, her paper doors
@@ -99,54 +102,55 @@ function hers() {
 
 // ---- how far the two of them live from each other: behind him the towers, behind her the hills. Painted, both on their half
 const FAR = {
-  city: () => canvasTex(2048, 512, (g, w, h) => { const r = rng(12), T = (x, top, a, col, n) => { g.fillStyle = col; g.fillRect(x, top, a, h - top); for (let y = top + 10; y < h - 8; y += 9) for (let q = x + 5; q < x + a - 6; q += 8) if (r() < n) { g.fillStyle = r() < 0.75 ? 'rgba(255,220,150,.9)' : 'rgba(200,226,255,.8)'; g.fillRect(q, y, 4, 4); } }; g.clearRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { const a = 40 + r() * 70; T(r() * w, 330 + r() * 110, a, '#3f3a68', 0.10); } for (const [x, t, a] of [[150, 130, 96], [262, 190, 70], [420, 90, 60], [470, 90, 60], [640, 210, 110], [820, 160, 84], [990, 240, 90], [1180, 120, 88], [1330, 200, 74], [1480, 170, 100], [1660, 230, 80], [1800, 140, 76], [1930, 250, 90]]) T(x, t, a, '#322f5a', 0.26); T(424, 60, 102, '#322f5a', 0); T(420, 40, 40, '#322f5a', 0); T(490, 40, 40, '#322f5a', 0); { const l = g.createLinearGradient(0, 150, 0, h); l.addColorStop(0, 'rgba(120,84,140,0)'); l.addColorStop(1, 'rgba(168,110,140,.55)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = l; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
-    for (let i = 0; i < 80; i++) { const a = 26 + r() * 74; T(r() * w, 340 + r() * 110, a, ['#2b2a52', '#25244a', '#302c58'][i % 3], 0.30); } for (let i = 0; i < 60; i++) { const a = 40 + r() * 80; T(r() * w, 430 + r() * 40, a, '#1d1d3c', 0.34); }
-    for (const [x, t] of [[198, 128], [450, 38], [1224, 118], [860, 158], [1838, 138]]) { const q = g.createRadialGradient(x, t, 0, x, t, 13); q.addColorStop(0, 'rgba(255,120,110,1)'); q.addColorStop(0.3, 'rgba(255,60,60,.8)'); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 13, t - 13, 26, 26); } }),
+  // (three depths of it, the farther the more of the haze it takes; towards its ends it sinks to roofs and is gone before the hills begin)
+  city: () => canvasTex(2048, 512, (g, w, h) => { const r = rng(12), low = (x) => smooth(Math.min(x, w - x) / 330); g.clearRect(0, 0, w, h);
+    const T = (x, top, a, far, mid, near, lit) => { const k = low(x + a / 2); top = h - (h - top) * (0.10 + 0.90 * k); const l = g.createLinearGradient(0, top, 0, h); l.addColorStop(0, near); l.addColorStop(1, mid); g.fillStyle = l; g.fillRect(x, top, a, h - top); g.fillStyle = far; g.fillRect(x + a * 0.70, top, a * 0.30, h - top);      // (one side of it stands in the light of the town)
+      if (!lit) return; const warm = r() < 0.6; for (let y = top + 7, floor = 0; y < h - 5; y += 5, floor++) { const full = r() < 0.16; for (let q = x + 3; q < x + a - 4; q += 4) { if (Math.abs(q - x - a * 0.70) < 2.5 || r() > (full ? 0.86 : lit)) continue; g.globalAlpha = 0.45 + 0.55 * r(); g.fillStyle = (r() < 0.8) === warm ? '#ffdca0' : '#d4e6ff'; g.fillRect(q, y, 2.2, 2.6); } } g.globalAlpha = 1; };
+    for (let i = 0; i < 90; i++) { const a = 26 + r() * 54; T(r() * (w - a), 250 + r() * 170, a, '#7a5c96', '#8a6090', '#5d4f8a', 0.05); }
+    for (const [x, t, a] of [[150, 130, 70], [262, 190, 56], [420, 84, 46], [474, 96, 46], [640, 210, 84], [820, 160, 62], [905, 236, 50], [990, 240, 72], [1090, 190, 44], [1180, 120, 66], [1330, 200, 58], [1420, 236, 46], [1480, 150, 72], [1590, 70, 50], [1660, 176, 58], [1750, 120, 44], [1812, 40, 52], [1880, 130, 46], [1936, 210, 40]]) { T(x, t, a, '#4b4380', '#5a4680', '#322f62', 0.20); if (a > 60) T(x + a * 0.2, t - 12, a * 0.45, '#4b4380', '#463e78', '#322f62', 0); }
+    for (let i = 0; i < 110; i++) { const a = 18 + r() * 52; T(r() * (w - a), 330 + r() * 120, a, '#37336a', '#3c3468', ['#2b2a56', '#25244c', '#302c5c'][i % 3], 0.24); } for (let i = 0; i < 90; i++) { const a = 26 + r() * 60; T(r() * (w - a), 436 + r() * 44, a, '#25244c', '#24224a', '#1d1d40', 0.30); }
+    for (const [x, t] of [[185, 128], [444, 82], [1213, 118], [851, 158], [1615, 68], [1838, 38], [1903, 130]]) { const y = h - (h - t) * (0.10 + 0.90 * low(x)), q = g.createRadialGradient(x, y, 0, x, y, 9); q.addColorStop(0, 'rgba(255,130,120,1)'); q.addColorStop(0.3, 'rgba(255,60,60,.8)'); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 9, y - 9, 18, 18); }
+    { const l = g.createLinearGradient(0, h * 0.72, 0, h); l.addColorStop(0, 'rgba(206,120,150,0)'); l.addColorStop(1, 'rgba(206,120,150,.38)'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = l; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } }),
   // (at its ends the range runs out into the plain: there it meets the town)
   hills: () => canvasTex(2048, 512, (g, w, h) => { const r = rng(5); g.clearRect(0, 0, w, h); for (const [y, a, f, p, c, tree] of [[190, 90, 0.0032, 1, '#2c3f66', 0], [270, 70, 0.0046, 4, '#22335a', 3], [370, 50, 0.0062, 2, '#182748', 9]]) { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 4) { const low = 1 - smooth(Math.min(x, w - x) / 620), e = y + (h + 40 - y) * low * low - a * (0.6 * Math.sin(x * f + p) + 0.4 * Math.sin(x * f * 2.7 + p * 3)) - tree * (0.4 + r()) * (Math.floor(x / 4) % 2 ? 1.6 : 0.2); g.lineTo(x, e); } g.lineTo(w, h); g.fill(); } for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(255,214,140,.9)'; g.fillRect(640 + r() * 760, 430 + r() * 50, 5, 4); } }),
 };
-const MILKY = typeof window === 'undefined' ? null : await load('milky');      // (made by tools/clouds/milky.py)
 const CLIPV = '#include <clipping_planes_pars_vertex>', CLIPF = '#include <clipping_planes_pars_fragment>';
-// both skies on one sheet far behind everything. What it draws lies over the sky of the hour: on the left his, violet, with the glow
-// of the city in it, as long as uCut is 1; the band of the Milky Way right across, as uOne comes; and the stars, a few more at each tap
-const heaven = (uB, uIn, uCut, uOne) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uB, uIn, uCut, uOne, t: SKY.t, uM: { value: picture(MILKY, 'milky') } },
+// what differs between the two skies, on one sheet far behind everything and laid over the sky of the hour with its comet (places/comet.js):
+// over his town a warm haze that drowns the small stars, over her hills the clear dark with all of them. No edge between the two: the comet goes across both
+const ON = '411.0, 421.0';      // (the beats in which they come out)
+const heaven = (uB, uIn) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, clipping: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uB, uIn, t: SKY.t },
   vertexShader: `${CLIPV}\nvarying vec2 q; void main() { q = position.xy / 330.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}`,
-  fragmentShader: `${CLIPF}\nvarying vec2 q; uniform float uB, uIn, uCut, uOne, t; uniform sampler2D uM;
+  fragmentShader: `${CLIPF}\nvarying vec2 q; uniform float uB, uIn, t;
   float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
   float fb(vec2 p) { return n(p) * 0.5 + n(p * 2.1 + 7.0) * 0.27 + n(p * 4.3 + 3.0) * 0.15 + n(p * 9.0) * 0.08; }
-  // where in the band a place lies: x along it, y across
-  vec2 band(vec2 p) { vec2 d = vec2(0.80, 0.60), w = p - vec2(-0.05, 0.60); return vec2(dot(w, d) + 0.30, dot(w, vec2(-d.y, d.x))); }
-  // one layer of stars: a cell holds one, it comes at a beat of its own, and there are more of them in the band. Few are bright, only
-  // those have a glow, and it ends before the cell does. What belongs to a star is asked of its cell, never of the single dot
-  vec3 stars(vec2 off, float cell, float much, float more, float first, float last, float big) {
-    vec2 g = (q + off) * cell, i = floor(g), f = fract(g) - 0.5; float a = h(i + 0.5), v = band((i + 0.5) / cell - off).y; if (a > much + more * exp(-14.0 * v * v)) return vec3(0.0);
+  // one layer of stars: a cell holds one, it comes at a beat of its own. Few are bright, only those have a glow, and it ends before
+  // the cell does. What belongs to a star is asked of its cell, never of the single dot
+  vec3 stars(vec2 off, float cell, float much, float first, float last, float big) {
+    vec2 g = (q + off) * cell, i = floor(g), f = fract(g) - 0.5; float a = h(i + 0.5); if (a > much) return vec3(0.0);
     float b = h(i + 17.3), c = h(i + 41.7), m = h(i + 71.0); m *= m; m *= m; vec2 o = (vec2(b, c) - 0.5) * 0.64 * (1.0 - 0.6 * m); float s = max(big * (0.60 + 1.2 * m) * cell, fwidth(g.y) * 0.66), l = length(f - o), r = l / s, e = 0.5 - max(abs(o.x), abs(o.y)), w = max(0.0, 1.0 - l * l / (e * e));
     float k = uB - mix(first, last, h(i + 93.0)), on = smoothstep(0.0, 0.35, k) * (1.0 + 2.2 * exp(-max(k, 0.0) * 1.6)); return mix(vec3(0.72, 0.85, 1.0), vec3(1.0, 0.82, 0.62), smoothstep(0.45, 0.95, h(i + 11.3))) * (on * w * w * (exp(-1.4 * r * r) + 0.06 * m * exp(-0.45 * r)) * (0.20 + 1.6 * m) * (0.82 + 0.18 * sin(t * (1.0 + 2.4 * b) + 40.0 * c))); }
   void main() {\n#include <clipping_planes_fragment>\n
-    float up = q.y, left = step(0.0, -q.x), cut = left * uCut; // (the sheet is seen from its front, so its left is our left)
-    // his evening: the town throws its light up into the haze
-    vec3 his = mix(vec3(0.42, 0.22, 0.34), vec3(0.15, 0.125, 0.30), smoothstep(0.0, 0.28, up)); his = mix(his, vec3(0.030, 0.050, 0.135), smoothstep(0.20, 0.85, up)); float c = fb(vec2(q.x * 2.2 + t * 0.004, up * 7.0) + 3.0 * n(q * 1.7)); c = smoothstep(0.50, 0.72, c) * smoothstep(0.04, 0.22, up) * smoothstep(1.3, 0.5, up); his = mix(his, mix(vec3(0.46, 0.25, 0.36), vec3(0.10, 0.11, 0.24), smoothstep(0.05, 0.6, up)), c * 0.8);
-    // the band, from low on the left to high on the right
-    vec2 w = band(q); vec3 mw = texture2D(uM, clamp(vec2(w.x / 3.4 + 0.5, 0.5 - w.y / 1.168), 0.0, 1.0)).rgb, milk = mw * mw * vec3(0.92, 0.94, 1.08) * uOne * 0.78;
-    float hz = smoothstep(0.02, 0.25, up); milk *= hz;
-    vec3 S = stars(vec2(0.0), 17.0, 0.42, 0.0, 229.0, 246.5, 0.0026) * 1.6 + stars(vec2(3.1), 41.0, 0.20, 0.22, 231.0, 247.0, 0.0017) + stars(vec2(7.7), 96.0, 0.10, 0.34, 236.0, 247.0, 0.0011) * 0.8 * uOne; S *= hz * (1.0 - cut * (0.55 + 0.45 * c)) * smoothstep(3.7, 1.9, abs(q.x));      // (fewer towards the ends of the sheet: while the camera comes round one looks past its right end)
-    vec3 col = his * cut + milk * (1.0 - cut) + S; gl_FragColor = vec4(col * uIn, cut * uIn); }` });
+    float up = q.y, his = smoothstep(0.20, -0.45, q.x);
+    float c = fb(vec2(q.x * 1.6 + t * 0.004, up * 7.0) + 2.4 * n(q * 1.7)); c = smoothstep(0.46, 0.74, c) * smoothstep(0.02, 0.16, up) * smoothstep(0.75, 0.25, up);      // (thin streaks of cloud over the town, lit from below)
+    vec3 haze = vec3(0.50, 0.20, 0.36) * exp(-max(up, 0.0) * 6.0) + vec3(0.10, 0.07, 0.20) * exp(-max(up, 0.0) * 2.2) + vec3(0.30, 0.16, 0.34) * c * 0.55; float a = his * (0.55 * exp(-max(up, 0.0) * 5.0) + 0.35 * c);
+    vec3 S = stars(vec2(0.0), 17.0, 0.30, ${ON}, 0.0026) * 1.3 + (stars(vec2(3.1), 41.0, 0.24, ${ON}, 0.0017) + stars(vec2(7.7), 96.0, 0.16, ${ON}, 0.0011) * 0.8) * (1.0 - 0.88 * his); S *= smoothstep(0.02, 0.25, up) * smoothstep(3.7, 1.9, abs(q.x)) * (1.0 - his * c * 0.8);      // (fewer towards the ends of the sheet: while the camera comes round one looks past its right end)
+    gl_FragColor = vec4((haze * his + S) * uIn, a * uIn); }` });
 
-export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
+export function* lastsky(W, b0, b1) {
   // the lane runs with the last leg of the way, which is straight: from the last tap to the end nobody has to do anything any more
   const last = corners(b0, b1).pop().beat, A = posAt(last + 0.01), B = posAt(b1), len = Math.hypot(B.x - A.x, B.z - A.z), E = [(B.x - A.x) / len, (B.z - A.z) / len], RY = Math.atan2(E[0], E[1]), per = len / (b1 - last);
   const at = (b, s) => ({ x: A.x + E[0] * (b - last) * per - E[1] * s, z: A.z + E[1] * (b - last) * per + E[0] * s }), deep = (d) => HALT + (d - LENS) / per, out = (d) => (deep(d) - last) * per, put = (o, b, s, { ry = 0, y = 0, solid = true } = {}) => { const q = at(b, s); return W.add(o, q.x, q.z, { ry: RY + ry, y, solid }); }, m = at((b0 + b1) / 2, 0);
-  const top = mesh(new THREE.PlaneGeometry(460, 460).rotateX(-PI / 2), groundMat(LANE([A.x, A.z], E, [...LAMPS.map((d) => [out(d), -1]), ...LIGHTS.map((d) => [out(d), 1])]), { colour: 0xffffff, name: 'lane of two' }), 0, -0.02, 0, false); top.receiveShadow = true; top.name = 'lane'; W.add(top, m.x, m.z); way(W, b0 - 0.5, b1 + 1, { kind: 'light', tint: 0x7ab4ff, inlay: false }); yield;
+  const wet = held({ value: 1 }), top = mesh(new THREE.PlaneGeometry(460, 460).rotateX(-PI / 2), damp(groundMat(LANE([A.x, A.z], E, [...LAMPS.map((d) => [out(d), -1]), ...LIGHTS.map((d) => [out(d), 1])]), { colour: 0xffffff, name: 'lane of two' }), wet, { slush: true }), 0, -0.02, 0, false); top.receiveShadow = true; top.name = 'lane'; W.add(top, m.x, m.z); way(W, b0 - 0.5, b1 + 1, { kind: 'light', tint: 0x7ab4ff, inlay: false }); yield;
   // ---- the walls of the lane. They stand still, we go by: blocks and a grating on his side, a hedge over old stones on hers
   const f0 = last - 0.6, N = Math.round((deep(16.6) - f0) * per / 7.2), SL = -9.6, SR = 9.8; { const g = once('lastsky blocks', () => { const k = new Kit(4); for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) k.add(box(0.385 * 2, 0.36, 0.3, 0.02), [0x9aa2ae, 0x8d95a2, 0xa4acb6][(i * 5 + j * 3) % 3], FLAT, -3.2 + i * 0.8 + (j % 2 ? 0.4 : 0) - 0.2, 0.19 + j * 0.37, 0); k.add(box(7.3, 0.14, 0.42, 0.03), 0xb0b6be, FLAT, 0, 1.92, 0); return k.geo(0.03); }); for (let i = 0; i < N; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + (i + 0.5) * 7.2 / per, SL, { ry: -PI / 2 }); }
     for (let i = 0; i < 6; i++) { const o = craft(g); o.name = 'block wall'; put(o, f0 + 0.1 / per, SL - 3.7 - i * 7.2); } const k = new Kit(6); k.add(box(0.95, 2.2, 0.95, 0.04), 0x949cab, FLAT, 0, 1.1, 0); k.add(box(1.15, 0.16, 1.15, 0.04), 0xb0b6be, FLAT, 0, 2.26, 0); const o = craft(k.geo(0.03)); o.name = 'gate post'; put(o, f0 + 0.1 / per, SL); } yield;      // (at its near end it turns the corner, round the plots behind it)
   { const f1 = f0 - 26 / per, P = []; for (let b = f1, z = deep(18.6); b <= z + 1e-6; b += (z - f1) / 6) { const q = at(b, SR + 1.9); P.push([q.x, q.z]); } const w = dryWall({ L: 8.4, h: 1.1, t: 1.2, size: 0.8, moss: 0.5, grass: 1.2, seed: 5 }); for (let i = 0, n = Math.round((deep(19.2) - f1) * per / 8.2); i < n; i++) put(i ? w.clone() : w, f1 + (i + 0.5) * 8.2 / per, SR, { ry: i % 2 ? PI / 2 : -PI / 2 }); const h = hedge(P.map(([x, z]) => [x - m.x, z - m.z]), { h: 2.3, w: 2.2, seed: 7 }); W.add(h, m.x, m.z); } yield;
+  const lit = [];
   // what one goes past: poles with their lamps on his side, stone lanterns with a flame on hers
   put(makeUtilityPole({ seed: 1 }), deep(4), SL + 1.0, { ry: -PI / 2 }).scale.multiplyScalar(1.7); for (const [d, i] of [[-4, 0], [12.5, 1]]) { const l = put(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 + i }), deep(d), SR - 1.6); l.name = 'lantern'; }
   // and on past the houses, down to where the two halves of the picture meet: lamp after lamp on his side, flame after flame on hers
   { const on = (d, s, ry, k) => { const q = at(deep(d), s); return [q.x, 0, q.z, RY + ry, k]; }; W.many(makeUtilityPole({ seed: 1 }), LAMPS.map((d) => on(d, SL + 1.0, -PI / 2, 1.7)), { shadow: false }); W.many(oldLantern({ height: 3.6, moss: 0.5, light: 1, seed: 2 }), LIGHTS.map((d) => on(d, SR - 1.6, 0, 1)), { shadow: false });
-    for (const d of [4, ...LAMPS]) { const q = at(deep(d), SL + 1.0 + 2.3), g = glow(0xffe2b0, 3.2, 0.8); g.name = 'lamp light'; W.add(g, q.x, q.z, { y: 9.9, solid: false }); } } yield;
+    for (const d of [4, ...LAMPS]) { const q = at(deep(d), SL + 1.0 + 2.3), g = glow(0xffe2b0, 3.2, 0.8); g.name = 'lamp light'; lit.push(g); W.add(g, q.x, q.z, { y: 9.9, solid: false }); } } yield;
 
   // ---- what lies round them, so that neither house stands on an empty field: behind his wall roof after roof of the same small houses,
   // behind her hedge the grass of a garden, then fields as far as the wood, with a farm here and there
@@ -162,17 +166,24 @@ export function* lastsky(W, b0, b1, { one = [238, 243.5] } = {}) {
   const G = stage(W, { mid: HALT + 0.4, from: b0, to: b1, goes: 0 }), X = {}, set = (o, k) => { o.traverse((q) => { q.frustumCulled = false; }); G.S.add(o); X[k] = o; return o; };
   const H1 = set(his(), 'his'); yield; const H2 = set(hers(), 'hers'); yield; for (const o of [H1, H2]) { o.scale.setScalar(BIG); o.userData.entire = true; } H1.name = 'his house'; H2.name = 'her house';      // (as the city goes they come as whole houses, or a piece of roof hangs in the sky)
   // the two of them, before their lit windows. They have come out, and each looks up on the same tap
-  for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = one[0] - 2.2; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
+  for (const [H, make, turn] of [[H1, taki, 0.35], [H2, mitsuha, -0.35]]) { const [x, y, z] = H.userData.at, two = ['stand', 'up'].map((pose) => { const o = make({ pose }); o.position.set(x, y, z); o.rotation.y = turn; o.traverse((q) => { q.frustumCulled = false; }); H.add(o); return o; }); const look = SPLIT + 0.6; W.each((b) => { const on = b > b0 - 0.4 && b < b1 + 8; two[0].visible = on && b < look; two[1].visible = on && b >= look; }); } yield;
   const pine = set(matsu({ seed: 4, height: 9, kind: 'black', lean: 0.5, wide: 5 }), 'pine');
   G.on((tall) => { const spot = (o, sx, d, ry, y = 0) => { const [x, z] = G.at(sx, d, tall); o.position.set(x, y, z); o.rotation.y = PI + ry; };
     if (tall) { spot(H1, ...TALL[0]); spot(H2, ...TALL[1]); spot(pine, 1.75, 23, 0); } else { spot(H1, ...WIDE[0]); spot(H2, ...WIDE[1]); spot(pine, 1.36, 19, 0); } });
   // the far things and both skies
-  const uB = { value: 0 }, uIn = { value: 0 }, uCut = { value: 1 }, uOne = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2000), heaven(uB, uIn, uCut, uOne)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
+  const uB = { value: 0 }, uIn = { value: 0 }, sky = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2000), heaven(uB, uIn)); sky.position.set(0, 0, 330); sky.rotation.y = PI; sky.renderOrder = -2; sky.name = 'two skies'; set(sky, 'sky');
   const far = Object.entries(FAR).map(([k, f], i) => { const g = new THREE.PlaneGeometry(840, 105), t = f(); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.position.set(i ? -420 : 420, 38, 300 + i); o.rotation.y = PI; o.renderOrder = -1; o.name = 'far ' + k; return set(o, k); }); yield;
-  const f_ = {}; W.each((b) => { uB.value = b; uIn.value = smooth((b - b0 + 0.2) / 1.6); uOne.value = smooth((b - one[0]) / (one[1] - one[0])); uCut.value = 1 - uOne.value; for (const o of far) o.material.opacity = uIn.value; sky.visible = b > b0 - 0.4;
+  const f_ = {}; W.each((b) => { uB.value = b; uIn.value = smooth((b - b0 + 0.2) / 1.6); for (const o of far) o.material.opacity = uIn.value; sky.visible = b > b0 - 0.4;
     // (the cut between the two skies, and between the town and the hills, always stands behind the gap between the houses, also while the camera still comes round)
     const tall = G.tall, q = G.k(tall), p = poseAt(focusAt(b, tall, f_), 0, b, tall).p, dx = p[0] - G.S.position.x, dz = p[2] - G.S.position.z, x = dx * Math.cos(q.a) - dz * Math.sin(q.a), z = dx * Math.sin(q.a) + dz * Math.cos(q.a), [gx, gz] = G.at(tall ? 0.52 : 0.5, 28, tall), cut = (d) => x + (gx - x) * (d - z) / (gz - z); sky.position.x = cut(330); far.forEach((o, i) => { o.position.x = cut(300 + i) + (i ? -420 : 420); }); });
 
+  comet(W, { come: b0 - 1, split: SPLIT, size: 1.7, dir: [-0.93, 0.44] });
+  // where it stands, counted from the gap between the two houses (g), radians to the right and up; the piece leaves it over her side and comes down toward her hills
+  const st = held({ on: false }), gap = new THREE.Vector3(); W.each((b) => {
+    if (b < b0 - 1.4 || b > b1 + 3) { if (st.on) { st.on = false; SKY.cPiece.value.w = 0; SKY.train.value.set(0, 0); } return; } st.on = true;
+    const p = poseAt(focusAt(b, G.tall, f_), 0, b, G.tall).p; sky.getWorldPosition(gap); const g = Math.atan2(gap.z - p[2], gap.x - p[0]), u = 1 - (1 - clamp((b - b0 + 1) / 17)) ** 1.7, [a, z, to] = G.tall ? PATHS.tall : PATHS.wide, x = a[0] + (z[0] - a[0]) * u, y = a[1] + (z[1] - a[1]) * u, T = b - SPLIT, v = clamp(T / 11);
+    SKY.cDir.value.set(-1.58, 0.30 + 0.42 * u); SKY.cHead.value.set(g + x, y); SKY.cPiece.value.set(g + x + 0.02 + (to[0] - x - 0.02) * v ** 0.8, y - 0.01 + (to[1] - y) * v ** 1.25, 1 + 0.7 * v, T > 0 ? 1 : 0); SKY.train.value.set(Math.max(0, T), T > 0 ? 1 : 0); });
+  inTheWet(W, [H1, H2, pine, ...lit], b0 - 0.4, b1 + 3, { y: -0.02, wet });
   const air = motes(W, { colour: 0xd8e6ff, seed: 6, size: 0.09 }); for (const q of corners(b0 + 0.3, b1)) { const o = ring(W, q.x, q.z, { R: 5.5, colour: 0x9cc8ff, power: 0.5 }), p = q.ahead(2.6); W.onTap(q.beat, () => { o.go(); air.burst(p.x, 0.5, p.z, 8); }); }
   return { at, RY };
 }
