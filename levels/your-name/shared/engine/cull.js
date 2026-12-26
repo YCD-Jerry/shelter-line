@@ -14,7 +14,7 @@
 // written anew as it goes) is always kept. To check it: window.__cullOff = true draws everything.
 import * as THREE from 'three';
 import { LOOKCFG } from './look.js';
-import { Batches, swarm, step } from './batch.js';
+import { Batches, swarm, groves, step } from './batch.js';
 import { twins, level, dots } from './twins.js';
 
 const V = new THREE.Vector3(), S = new THREE.Sphere(), M = new THREE.Matrix4(), PV = new THREE.Matrix4();
@@ -94,6 +94,8 @@ export class Culler {
       for (let i = 0; i < part.length; i++) idx[i0 + i] = part[i];
       cuts.splice(c + 1, 0, ...more);
     }
+    // trees that batch.js draws, each by itself: only how far off each counts as being is taken from here, from the ball round its strip
+    if (groves(im)) { q.strips = null; q.balls = []; if (g.boundingSphere === null) g.computeBoundingSphere(); for (let c = 0; c < cuts.length - 1; c++) { const b = new THREE.Sphere().makeEmpty(); for (let i = cuts[c]; i < cuts[c + 1]; i++) { b.union(S.copy(g.boundingSphere).applyMatrix4(M.fromArray(A, idx[i] * 16))); q.balls[idx[i]] = b; } b.radius += 2; } return; }
     const take = (a, i0, i1) => { const k = a.itemSize, B = new a.array.constructor((i1 - i0) * k); for (let i = i0; i < i1; i++) for (let j = 0, s = idx[i] * k, d = (i - i0) * k; j < k; j++) B[d + j] = a.array[s + j]; return new THREE.InstancedBufferAttribute(B, k, a.normalized, a.meshPerAttribute); };
     if (g.boundingSphere === null) g.computeBoundingSphere(); const T = twins(g);
     for (let c = 0; c < cuts.length - 1; c++) {

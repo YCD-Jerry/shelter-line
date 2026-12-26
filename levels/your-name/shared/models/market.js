@@ -42,10 +42,10 @@ class Heap {
 const heap = (key, seed, fill, ao = 0.3) => once('nmHeap' + key, () => { const h = new Heap(seed); fill(h); return [h.K.geo(ao, 0.6), h.L.I.length ? h.L.geo(0) : null]; });
 // the lamps' surface. st.on.value counts how many are lit, so they can come on one after another; off: the colour of a pane with nobody behind it
 const lampMat = (st, e = 1.5, off = null) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: e }), V = off ? off.map(v => v.toFixed(3)).join() : '';
-  m.onBeforeCompile = (sh) => { sh.uniforms.uOn = st.on; sh.vertexShader = 'attribute vec4 aG; varying float vN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN = aG.w;');
-    sh.fragmentShader = 'uniform float uOn; varying float vN;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n float lampK = clamp(uOn - floor(vN + 0.5), 0.0, 1.0); diffuseColor.rgb = mix(${off ? `vec3(${V}) * dot(diffuseColor.rgb, vec3(0.4))` : 'diffuseColor.rgb'}, diffuseColor.rgb, lampK);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb * lampK;'); };
-  m.customProgramCacheKey = () => 'nmLamp' + V; return m; };
-const lampMesh = (g, st, e, off) => { const m = mesh(g, lampMat(st, e, off), 0, 0, 0, false); m.receiveShadow = false; return m; };
+  m.onBeforeCompile = (sh) => { sh.uniforms.uOn = st.on; sh.vertexShader = '#ifdef USE_INSTANCING\nattribute float aOwn;\n#define uOn aOwn\n#else\nuniform float uOn;\n#endif\nattribute vec4 aG; varying float vN; varying float vOn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vN = aG.w; vOn = uOn;');
+    sh.fragmentShader = 'varying float vN; varying float vOn;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n float lampK = clamp(vOn - floor(vN + 0.5), 0.0, 1.0); diffuseColor.rgb = mix(${off ? `vec3(${V}) * dot(diffuseColor.rgb, vec3(0.4))` : 'diffuseColor.rgb'}, diffuseColor.rgb, lampK);`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb * lampK;'); };
+  m.customProgramCacheKey = () => 'nmLamp' + V; m.userData.like = `lamps ${e} ${V}`; return m; };      // (like, own: engine/batch.js draws all lamps of one shape together, each with its own number of lit ones)
+const lampMesh = (g, st, e, off) => { const m = mesh(g, lampMat(st, e, off), 0, 0, 0, false); m.receiveShadow = false; m.userData.own = st.on; return m; };
 // a paper lantern on its ribs, hung by the top at (x, y, z)
 const PAPER_C = [0xffa850, 0xe8442e, 0xffd494];
 function lantern(h, x, y, z, s, col, n, M = 10) {      // M: how many ribs
