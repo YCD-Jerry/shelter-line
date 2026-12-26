@@ -13,6 +13,11 @@ function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.s
 // part has to be tapped before it may sound. Its clock counts from when that page was opened, ours from later: AHEAD
 let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && parent.film.sound) { OUTER = parent.film; AHEAD = performance.timeOrigin - parent.performance.timeOrigin; } } catch { /* somebody else's page */ }
 
+// a file, and while it comes how much of it is there: heard(0..0.9); the last tenth is for reading it as sound
+async function bytes(url, heard) {
+  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0;
+  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); } const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } heard(0.9); return out.buffer;
+}
 export class Music {
   constructor({ mute = false } = {}) {
     this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
@@ -20,11 +25,12 @@ export class Music {
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
   // give away). Without one, the tune is made on the spot: level/music.js
-  async prepare() {
-    if (this.mute) return;
-    const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return;       // (the song this player chose last time)
+  async prepare(heard = () => {}) {
+    if (this.mute) return heard(1);
+    const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return heard(1);       // (the song this player chose last time)
     try { const f = CHART.audio.file, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
-      if (f) this.buffer = await C.decodeAudioData(await (await fetch(f)).arrayBuffer()); else { const m = await import('level/music.js'); if (m.ambient) this.place = new Ambient(m.ambient); this.buffer = await m.render(OFFSET); } } catch (e) { console.warn('no music, the clock runs without it', e); }
+      if (f) this.buffer = await C.decodeAudioData(await bytes(f, heard)); else { const m = await import('level/music.js'); if (m.ambient) this.place = new Ambient(m.ambient); this.buffer = await m.render(OFFSET); } } catch (e) { console.warn('no music, the clock runs without it', e); }
+    heard(1);
   }
   // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
   async use(bytes) {

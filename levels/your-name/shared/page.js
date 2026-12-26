@@ -37,7 +37,11 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
   <p class="note credits" data-t="credits"></p>
 </div></div>
 <button id="demoTag" data-label="speed" hidden></button>
+<button id="gear" class="sign" data-label="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
 <button id="pauseBtn" data-label="pause"></button>
+<!-- the paused picture alone, and back from it -->
+<button id="look" class="sign" data-label="look"><svg viewBox="0 0 24 24"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.7 18.5 12 18.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
+<button id="unlook" class="sign" data-label="back"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
 <div id="bar"><span id="barNow"></span><input id="barAt" type="range" min="0" max="1000" step="1" value="0" data-label="where"><span id="barAll"></span></div>
 <button id="skipBtn" data-t="skip"></button>
 <p id="ask" data-t="ask"></p>

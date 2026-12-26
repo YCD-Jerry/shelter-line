@@ -9,7 +9,7 @@
 // ?one: without all this, for comparing. ?times: how long the opening took and how much was really downloaded, on the title (the settings say it too, in the player's words).
 (() => {
   const Q = new URLSearchParams(location.search), root = new URL('..', document.baseURI), part = document.baseURI.split(/[?#]/)[0].split('/').slice(-2)[0], own = window.fetch.bind(window), PICTURE = /\.(?:webp|jpe?g|png)$/;
-  const me = window.__bring = { kept: 0, handed: 0, laid: 0, bytes: 0, took: null, end() { got.clear(); done = true; tidy(); const L = steps(); me.took = { secs: L.reduce((a, q) => a + q[1], 0), steps: L, ...sum() }; }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
+  const share = (() => { try { return JSON.parse(localStorage.getItem(`${part.replace('ch', 'your-name-')}.share`)) || 0.06; } catch { return 0.06; } })(), me = window.__bring = { k: 0, kept: 0, handed: 0, laid: 0, bytes: 0, took: null, end() { got.clear(); done = true; tidy(); const L = steps(); me.took = { secs: L.reduce((a, q) => a + q[1], 0), steps: L, ...sum() }; }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
   try { performance.setResourceTimingBufferSize(2000); } catch { /* counted as far as it goes */ }
   if (Q.has('one')) return; me.on = true;
   const film = (() => { try { return parent !== window && parent.film && parent.film.handed ? parent.film : null; } catch { return null; } })();       // (null: somebody else's page around this one)
@@ -19,7 +19,7 @@
     const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), pictures = mine.filter(([u]) => PICTURE.test(u)); marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]]));
     let here = 0, going = false; const line = pictures.slice(), go = () => { if (going) return; going = true; for (let i = 0; i < 8; i++) one(); }, one = () => { const q = line.shift(); if (q) take(q[0]).then(one, one); };
     if (!document.createElement('link').relList.supports('modulepreload')) return go();
-    for (const [u] of code) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.onload = l.onerror = () => { l.remove(); if (++here > code.length * 0.85) go(); }; document.head.append(l); } setTimeout(go, 2500);
+    for (const [u] of code) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.onload = l.onerror = () => { l.remove(); me.k = Math.max(me.k, share * (here + 1) / code.length); if (++here > code.length * 0.85) go(); }; document.head.append(l); } setTimeout(go, 2500);
   }
   // a picture: on its way already, or it sets out now
   const take = (u) => { let p = got.get(u); if (!p) { p = find(u, marks && marks.get(u)); if (!done) got.set(u, p); p.catch(() => got.delete(u)); } return p; };

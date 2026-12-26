@@ -2,35 +2,28 @@
 // is, it goes on out of the picture. Nothing else (Jerry, 12-26: as simple as can be, flat, and still beautiful). It runs in a worker, so that it goes on evenly while the page is
 // busy; where a browser has no such thing, on the page itself.
 //
-//   const C = new Comet(canvas, tell)      tell({ marks }) once a song is there: the seconds each tenth of it took; tell({ met: true }) when the comet has left the picture
+//   const C = new Comet(canvas, tell)      tell({ met: true }) when the comet has left the picture
 //   C.say({ size, words, begin, k, secs, done, show })      see `say`
 //
-// THE SECONDS. `begin` brings what the same song took the last time: `past`, the seconds at which each tenth of it was there. How this time compares with it says how long the rest will
-// take. The number only ever goes down: faster or slower toward the truth, and it waits at the end. The comet goes by the share that is there, and so do the hundredths: never back, never still.
-const { min, max, sqrt, sin, PI, floor, ceil } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
-// how a wait usually goes when nothing is known of this device: the share of the time that is over at each tenth
-const USUAL = [0, 0.07, 0.14, 0.22, 0.31, 0.42, 0.54, 0.66, 0.78, 0.90, 1];
+// The hundredths and the seconds are what the song says of itself (../engine/progress.js), nothing is added: no creeping on while nothing happens, no holding back. Between two words of the
+// song the seconds go by like seconds. No seconds known (-1): none are shown.
+const { min, max, sqrt, sin, PI, floor } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 
 export class Comet {
-  constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.size(1280, 720, 1); this.begin({}); }
+  constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.size(1280, 720, 1); this.begin(); }
   say(m) {
     if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { left (with {n}), x, y, size, font }
-    if (m.begin) this.begin(m.begin); if ('k' in m) this.got(m.k, m.secs); if (m.done) this.done = this.done || this.now();
+    if (m.begin) this.begin(); if ('k' in m) this.got(m.k, m.secs); if (m.done) this.done = this.done || this.now();
     if ('show' in m && m.show !== this.on) { this.on = m.show; this.was = 0; }
   }
   now() { return performance.now() / 1000; }
-  begin({ past = null }) {
-    this.told = null; this.wrong = false;      // (wrong: it takes much longer than was thought. Then no seconds at all, the comet says it)
-    this.known = !!past; this.ref = past || USUAL.map(v => v * 24); this.t0 = this.now(); this.k = 0; this.tk = 0; this.marks = [0]; this.left = this.ref[10]; this.x = 0; this.done = 0; this.out = 0; this.over = false;
-  }
-  got(k, secs) { this.told = Number.isFinite(secs) && secs >= 0 ? { secs, t: this.now() - this.t0 } : null; if (k <= this.k) return; const t = this.now() - this.t0; this.k = k; this.tk = t; while (this.marks.length <= 10 && k >= this.marks.length / 10 - 1e-6) this.marks.push(t); if (k >= 1) this.tell({ marks: this.marks.map(v => +v.toFixed(2)) }); }
-  // the seconds still to go, as well as it can be told
-  rest(t) { if (this.told) return max(0.6, this.told.secs - (t - this.told.t)); const R = this.ref, i = min(9, floor(this.k * 10)), c = R[i] + (R[i + 1] - R[i]) * (this.k * 10 - i), T = R[10], sure = clamp(c / T / 0.25), pace = c > 0.3 ? 1 + (this.tk / c - 1) * sure : 1; return max(0.6, (T - c) * clamp(pace, 0.15, 8) - (t - this.tk) * 0.8); }
+  begin() { this.k = 0; this.x = 0; this.secs = -1; this.t = 0; this.left = -1; this.done = 0; this.out = 0; this.over = false; }
+  got(k, secs) { this.k = max(this.k, k); this.secs = Number.isFinite(secs) ? secs : -1; this.t = this.now(); }
   step(t, dt) {
-    if (this.done) this.left = max(0, this.left - dt * max(1.6, this.left / 0.35)); else { const R = this.rest(t - this.t0); if (this.k > 0.1 && R > this.left * 1.5 + 3) this.wrong = true; this.left = max(0.05, this.left - dt * clamp(this.left / R, 0.2, 5)); }
-    // how much is there: after the true share, softly. Where that one stands still for a while (the page is busy) it goes on by itself, slower and slower, never far ahead of it
-    const k = this.done ? 1.02 : min(0.99, this.k), gap = k - this.x; this.x = min(this.done ? 1 : 0.99, this.x + dt * (gap > 0 ? max(0.012, gap * (this.done ? 5 : 1.3)) : 0.012 * max(0.15, 1 + gap / 0.07)));
-    if (this.done && this.x >= 1) { this.out += dt / 0.9; if (this.out >= 1 && !this.over) { this.over = true; this.tell({ met: true }); } }
+    // (a number only changes when it is no longer the right one, else it would flicker between two)
+    const s = this.secs < 0 ? -1 : max(1, this.secs - (t - this.t)); if (s < 0 || this.left < 0 || Math.abs(s - this.left) > 0.7) this.left = s < 0 ? -1 : max(1, Math.round(s));
+    this.x += (this.k - this.x) * (1 - Math.exp(-dt * 9));      // (the comet is where the number is, a tenth of a second behind it)
+    if (this.done) { this.out += dt / 0.9; if (this.out >= 1 && !this.over) { this.over = true; this.tell({ met: true }); } }
   }
   // ---- the picture. What does not move is painted once for each size
   size(w, h, dots) {
@@ -56,7 +49,7 @@ export class Comet {
     // its tail: one wide veil, in it three strands that part from each other, a rose one under them, and the bright thread
     this.ribbon(q, long, 170 * U, 8 * U, '48,104,226', 0.40); this.ribbon(q, long * 0.96, 118 * U, -52 * U, '88,176,255', 0.34); this.ribbon(q, long * 0.90, 64 * U, -22 * U, '110,205,255', 0.46); this.ribbon(q, long, -14 * U, 54 * U, '232,120,196', 0.44, 0.02); this.ribbon(q, long * 0.86, 24 * U, 9 * U, '232,249,255', 1);
     for (const [r, a] of [[90, 0.34], [26, 0.75]]) { const R = r * U, f = g.createRadialGradient(x, y, 0, x, y, R); for (let i = 0; i <= 6; i++) f.addColorStop(i / 6, `rgba(150,215,255,${(a * (1 - i / 6) ** 2.4).toFixed(3)})`); g.fillStyle = f; g.beginPath(); g.arc(x, y, R, 0, 2 * PI); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 6 * U, 0, 2 * PI); g.fill();
-    const S = this.words; if (!S) return; const n = ceil(this.left), say = !this.done && this.known && !this.wrong && this.left >= 1.2 && Number.isFinite(n) ? S.left.replace('{n}', n) : '', pct = `${floor(this.x * 100 + 1e-6)}%`;
+    const S = this.words; if (!S) return; const pct = `${floor(this.k * 100 + 1e-6)}%`, say = !this.done && this.left > 0 ? S.left.replace('{n}', this.left) : '';
     g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.fillText(say ? `${pct}　${say}` : pct, S.x + S.size * 0.06, S.y);
   }
   frame() { const t = this.now(), dt = this.was ? min(0.1, t - this.was) : 0; this.was = t; this.step(t, dt); if (this.on) this.draw(t); }

@@ -21,6 +21,9 @@ iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
 #sumRun svg { position: absolute; bottom: 10px; width: 22px; height: 22px; margin-left: -11px; opacity: .42; fill: none; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; } #sumRun svg.got { opacity: 1; fill: #fff; }
 #end { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; background: radial-gradient(ellipse, rgba(14,22,46,.6), rgba(14,22,46,.36) 80%); opacity: 0; visibility: hidden; transition: opacity 1.2s; } #end.on { opacity: 1; visibility: visible; } #end h1 { margin: 0; font-weight: 200; font-size: clamp(40px, 6vw, 76px); letter-spacing: .3em; margin-right: -.3em; } #end p { margin: 0; letter-spacing: .1em; } #end button { min-height: 48px; padding: 0 24px; border: 0; background: none; font: inherit; color: inherit; letter-spacing: .12em; cursor: pointer; }
 /* on a pale picture the name and the line are dark */
+/* the settings, from any screen: the chapter's own sheet, seen over this page (the frame is clear while a chapter is being built) */
+#gear { position: fixed; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 48px; height: 48px; padding: 0; border: 0; background: none; display: none; place-items: center; opacity: .86; cursor: pointer; } #gear:hover { opacity: 1; } #gear svg { width: 24px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; } .on:is(#wait, #sum, #end) ~ #gear { display: grid; }
+body.sheet iframe { z-index: 9; } body.sheet :is(#sum, #act, #end) { opacity: 0; visibility: hidden; transition: none; }
 body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 0 4px rgba(255,255,255,.6); } body.pale #act h2 { font-weight: 300; }
 </style>
 </head>
@@ -31,16 +34,17 @@ body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 
 <div id="sum" tabindex="-1"><p id="sumName"></p><b>100%</b><p id="sumWord"></p><div id="sumRun"></div><p id="sumGems"></p></div>
 <div id="act"><h2></h2><p></p></div>
 <div id="end"><h1 id="endName"></h1><p id="endSum"></p><button id="endAgain"></button></div>
+<button id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
 <script>
 const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new URLSearchParams(location.search);
-const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
-const SAY = { zh: { names: ['梦灯笼', '前前前世', '火花', '没什么大不了'], film: '你的名字', go: '点一下继续', left: '还有 {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream Lantern', 'Zenzenzense', 'Sparkle', 'Nandemonaiya'], film: 'Your Name', go: 'Tap to go on', left: '{n} seconds', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢灯籠', '前前前世', 'スパークル', 'なんでもないや'], film: '君の名は', go: 'タップして続ける', left: 'あと {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
+const lang = () => { try { const v = JSON.parse(localStorage.getItem('your-name.lang')); if (WORDS[v]) return v; } catch { /* the browser's own */ } const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; };
+const WORDS = { zh: { names: ['梦灯笼', '前前前世', '火花', '没什么大不了'], film: '你的名字', go: '点一下继续', left: '还有 {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream Lantern', 'Zenzenzense', 'Sparkle', 'Nandemonaiya'], film: 'Your Name', go: 'Tap to go on', left: '{n} seconds', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢灯籠', '前前前世', 'スパークル', 'なんでもないや'], film: '君の名は', go: 'タップして続ける', left: 'あと {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }; let SAY = WORDS[lang()];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
 const PARTS = ['ch1', 'ch2', 'ch3', 'ch4'],
    song = (i) => +PARTS[i].slice(2), LASTP = PARTS.length - 1,
    name = (i) => SAY.names[song(i) - 1];
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, place = null, shown = 0, picture = null, tick = 0, goOn = false; const checks = [];
-document.title = SAY.film; document.documentElement.lang = lang; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go;
+const speak = () => { SAY = WORDS[lang()]; document.title = SAY.film; document.documentElement.lang = lang(); $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go; $('wait').querySelector('h2').textContent = name(now); if (W) W.words({ left: SAY.left }); };
 
 // One sound card for the whole film, and a wind that is only heard while one part goes and the next is being built
 let card = null, wind = null;
@@ -77,13 +81,14 @@ async function ahead() {
 }
 
 // The wait: seen from the first moment, after a leap, and when somebody goes on from the card before the next song is there. W: shared/wait/wait.js, once it has come
-let W = null, seen = false, wants = false, last = 0; const waitIn = import('./shared/wait/wait.js').then(m => m.wait($('wait'), { left: SAY.left }, 'your-name.wait')).then(w => { W = w; W.begin(PARTS[now]); W.at(last); W.show(seen); }).catch(() => {});
+let W = null; speak(); let seen = false, wants = false, last = 0; const waitIn = import('./shared/wait/wait.js').then(m => m.wait($('wait'), { left: SAY.left })).then(w => { W = w; W.begin(); W.at(last); W.show(seen); }).catch(() => {});
 const wait = (on, at = false) => { if (on === seen) return; seen = on; $('wait').classList.toggle('at', at); $('wait').classList.toggle('on', on); if (on) { $('wait').querySelector('h2').textContent = name(now); focus(); } if (W) { if (on) W.show(true); else setTimeout(() => { if (!seen) W.show(false); }, 1000); } };
 // to: { pct }, where in that part to begin (0: at its beginning)
 function go(n, on = false, to = null) {
-  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('act').classList.remove('on', 'go'); if (W) W.begin(PARTS[n]); if (!shown) wait(true, !on); else early(); const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } $('end').classList.remove('on');
+  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('act').classList.remove('on', 'go'); if (W) W.begin(); if (!shown) wait(true, !on); else early(); const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
-  clearInterval(tick); tick = setInterval(() => { try { const f = $('chapter').contentDocument.getElementById('loadFill'), m = /scaleX\(([\d.]+)\)/.exec(f.style.transform); if (!m || +m[1] === last) return; last = +m[1]; $('wait').setAttribute('aria-valuenow', Math.round(last * 100)); if (W) W.at(last, f.dataset.secs ? +f.dataset.secs : undefined); } catch { /* the frame is between two pages */ } }, 100);
+  // (how far it is, every tenth of a second. Until the new page is there the frame still holds the old one, that is all loaded: that one is not asked)
+  old = $('chapter').contentDocument; let told = ''; clearInterval(tick); tick = setInterval(() => { try { const d = $('chapter').contentDocument; if (asked && d !== old && $('chapter').contentWindow.__settings) sheet(); const f = d.getElementById('loadFill'), m = f && /scaleX\(([\d.e-]+)\)/.exec(f.style.transform), B = $('chapter').contentWindow.__bring, k = m ? +m[1] : B ? B.k : 0, secs = m ? +f.dataset.secs : -1; if (d === old || k < last || told === k + ' ' + secs) return; told = k + ' ' + secs; last = k; $('wait').setAttribute('aria-valuenow', Math.floor(k * 100)); if (W) W.at(k, secs); } catch { /* the frame is between two pages */ } }, 100);
   $('chapter').contentWindow.location.replace(new URL(`${PARTS[n]}/index.html${q ? '?' + q : ''}`, document.baseURI).href);      // (in full: a chapter that calls this would have it looked up from its own place)
 }
 // from the card one may go on at once: if the next song is not there yet, one waits for it (#wait)
@@ -94,24 +99,29 @@ function sum(k, got) {
   shown = performance.now(); document.body.classList.remove('pale'); $('sumName').textContent = SAY.names[k - 1]; $('sumWord').textContent = got.word || ''; $('sumGems').textContent = `◆ ${got.gems} / ${got.all}`;
   $('sumRun').innerHTML = '<u></u>'; (got.marks || []).forEach((p, i) => { $('sumRun').insertAdjacentHTML('beforeend', CROWN); const c = $('sumRun').lastChild; c.style.left = p + '%'; if (i < got.crowns) c.classList.add('got'); }); void $('sumRun').offsetWidth; $('sum').classList.add('on');
 }
+// The settings belong to the chapter in the frame. Asked for before that one can show them: as soon as it can
+let old = null, asked = false; function sheet() { try { const w = $('chapter').contentWindow; if (w.document !== old && w.__settings) { asked = false; w.__settings(); return; } } catch { /* the frame is between two pages */ } asked = true; }
+$('gear').onclick = () => { $('gear').blur(); sheet(); }; $('gear').addEventListener('pointerdown', (e) => e.stopPropagation()); addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && document.querySelector('.on:is(#wait, #sum, #end)')) sheet(); });
+const signs = (v) => { for (const id of ['pauseBtn', 'gear']) { const e = $('chapter').contentDocument.getElementById(id); if (e) e.style.visibility = v ? '' : 'hidden'; } };
 // To any place (a chapter's settings): of one chapter, or, which = 0, of the whole film
 async function leap(which, pct) {
   let n = PARTS.indexOf('ch' + which), p = pct;
   if (!which) { try { list = list || await (await fetch('files.json')).json(); } catch { return; } const L = PARTS.map(q => list.secs[q]); let t = L.reduce((a, q) => a + q, 0) * pct / 100; n = 0; while (n < LASTP && t >= L[n]) t -= L[n++]; p = t / L[n] * 100; }
-  $('door').removeAttribute('src'); document.body.classList.remove('pale'); $('door').classList.add('on'); go(n, true, { pct: p });
+  act = null; shown = 0; $('sum').classList.remove('on'); if (rest) rest.hide(); document.body.classList.remove('sheet', 'pale'); $('door').removeAttribute('src'); $('door').classList.add('on'); go(n, true, { pct: p });
 }
 let act = null;      // what a tap in the interval sets going
 // behind the card after a song there may be a picture of its own (shared/rest.js): fetched while the song runs, left out if it is not here in time
 const REST = { ch1: 'lesson' }; let rest = null; const bring = () => { const n = REST[PARTS[now]]; if (n) setTimeout(() => import('./shared/rest.js').then(m => (rest = m).bring(n)).catch(() => {}), 6000); };
 // how light a picture is where the name and the line will stand on it (its lower half, the middle): 0..1
 const light = (img) => { try { const k = document.createElement('canvas'); k.width = k.height = 16; const g = k.getContext('2d'); g.drawImage(img, img.naturalWidth * 0.25, img.naturalHeight * 0.55, img.naturalWidth * 0.5, img.naturalHeight * 0.45, 0, 0, 16, 16); const d = g.getImageData(0, 0, 16, 16).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return a / 256 / 255; } catch { return 0; } };
-const unveil = () => { $('door').classList.toggle('slow', !song(now) && !shown); act = null; shown = 0; wants = false; wait(false); $('sum').classList.remove('on'); $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); if (rest) rest.hide(); };
+const unveil = () => { signs(true); $('end').classList.remove('on'); $('door').classList.toggle('slow', !song(now) && !shown); act = null; shown = 0; wants = false; wait(false); $('sum').classList.remove('on'); $('act').classList.remove('on', 'go'); $('door').classList.remove('on'); goOn = false; blow(false, 1.1); if (rest) rest.hide(); };
 // what a chapter calls (shared/main.js)
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
   ready(play, auto, secs) { const on = goOn; left = secs || null; ahead(); bring(); clearInterval(tick); if (W) W.at(1); const meet = (f) => (W && seen ? W.meet() : Promise.resolve()).then(() => { $('chapter').contentWindow.focus(); f(); }); if (checks.length) { unveil(); return 'check'; }
     if (wants || on && !shown) { meet(play); return 'rest'; } if (shown) { act = () => { $('chapter').contentWindow.focus(); play(); }; early(); return 'rest'; } meet(unveil); return true; },
+  sheet(on) { document.body.classList.toggle('sheet', on); if (on) return; speak(); if (seen || shown || $('end').classList.contains('on')) focus(); },
   title() { unveil(); }, paused() {}, playing() { unveil(); },
   // for the jump in the settings: the chapters' names and which one this is; where a part that was jumped to begins
   chapters: () => ({ names: SAY.names, at: song(now) }), place() { const p = place; place = null; return p; },
@@ -124,7 +134,7 @@ window.film = {
   next(canvas, got) {
     const k = song(now); if (k) { if (got.auto || got.part) delete S.got[k]; else S.got[k] = got; store.set(S); } const last = now === LASTP;
     if (k && !got.jump) { sum(k, got); if (rest && REST[PARTS[now]] && !last) rest.show(REST[PARTS[now]], $('sum'), $('door')); } else shown = 0;
-    if (last) { const end = () => { unveil(); const all = Object.values(S.got); $('endSum').textContent = all.length < SAY.names.length ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); const p = $('chapter').contentDocument.getElementById('pauseBtn'); if (p) p.style.visibility = 'hidden'; }; if (!shown) end(); else { focus(); $('sum').focus(); setTimeout(() => { act = end; $('act').firstChild.textContent = ''; $('act').classList.add('on', 'go'); }, 1600); } return; }
+    if (last) { const end = () => { unveil(); const all = Object.values(S.got); $('endSum').textContent = all.length < SAY.names.length ? '' : SAY.sum(all.reduce((a, g) => a + g.gems, 0), all.reduce((a, g) => a + g.all, 0)); $('end').classList.add('on'); signs(false); }; if (!shown) end(); else { focus(); $('sum').focus(); setTimeout(() => { act = end; $('act').firstChild.textContent = ''; $('act').classList.add('on', 'go'); }, 1600); } return; }
     blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } document.body.classList.toggle('pale', !shown && !!picture && light(d) > 0.62); d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
   },
 };

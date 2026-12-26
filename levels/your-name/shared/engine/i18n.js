@@ -11,7 +11,7 @@ const W = {
   song:    ['选择歌曲文件', 'Choose the song'], songOn: ['歌曲已就位', 'The song is in place'], songNo: ['这个文件对不上，换一个版本试试', 'This one does not fit. Try another version'], songRead: ['正在读这首歌', 'Reading the song'],
   songNote: ['歌要你自己放进来，只留在这台设备上。没有也能玩，会用一段简单的旋律代替。', 'Bring your own copy of the song; it stays on this device. Without it a simple tune plays instead.'],
   best:    ['最远到过 {p}%', 'Best run {p}%'],
-  paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], resume: ['继续', 'Resume'], skip: ['跳过', 'Skip'], ask: ['点一下', 'Tap'], his: ['看：他这边', 'Seen from: his side'], hers: ['看：她这边', 'Seen from: her side'], where: ['进度', 'Position'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
+  paused:  ['暂停', 'Paused'], pause: ['暂停', 'Pause'], look: ['只看画面', 'Only the picture'], resume: ['继续', 'Resume'], skip: ['跳过', 'Skip'], ask: ['点一下', 'Tap'], his: ['看：他这边', 'Seen from: his side'], hers: ['看：她这边', 'Seen from: her side'], where: ['进度', 'Position'], again: ['从头再来', 'From the start'], home: ['回到标题', 'Title'],
   leap:    ['跳到这一章的 {p}%', 'Go to {p}% of this chapter'], leapIn: ['跳到《{n}》的 {p}%', 'Go to {p}% of “{n}”'], leapAll: ['跳到整部的 {p}%', 'Go to {p}% of the whole'], all: ['整部', 'Whole'], leapGo: ['从这里开始', 'Start here'], lastly: ['接着上次，{p}%', 'Where you stopped, {p}%'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
   done:    ['走完了', 'You made it'], perfect: ['完美', 'Perfect'],
