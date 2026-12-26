@@ -171,6 +171,7 @@ function people(W, place, G, line, L, go, still, loose, who, st, shift, eyes) {
   for (const w of loose) { if (w.p.gone) continue; if (boxed(G, w)) { out(G, line, L, w, st); if (w.p.gone) continue; } if (G.room[G.at(w.x, w.z)] < 0.35) { if (w.p.holds) st.part(w.p); if (!step(G, line, L, w) && stuck(G, w)) { away(L, w, st); continue; } } stands(G, w); }
   for (const w of loose) if (!w.p.gone && w.p.pose !== 'strap' && G.hangs(w.p, G.at(w.x, w.z))) duck(G, line, L, w, st);
   for (const w of loose) for (const q of w.p.gone ? [] : circle(L, w)) if (loose.includes(q) && !w.p.gone && G.parts(w.x, w.z, q.x, q.z)) unite(G, line, L, w, q, st);
+  for (const w of loose) { const q = !w.p.gone && w.p.talks; if (q && !q.gone && loose.some(o => o.aside && (o === w || o.p === q))) { q.ry = atan2(w.p.x - q.x, w.p.z - q.z); w.p.ry = q.ry + Math.PI; } }      // (they still look at each other)
   for (const w of still) { if (w.p.gone) continue; G.post(w.x, w.z); const m = w.p.talks; if (m) for (let i = 1; i < 4; i++) G.post(w.x + (m.x - w.p.x) * i / 4, w.z + (m.z - w.p.z) * i / 4); } for (const q of who) G.post(q[0], q[1]);
   // the nearest to the line choose first
   for (const w of go) w.near = W.gap(w.x, w.z); go.sort((a, b) => a.near - b.near); const done = [];
@@ -225,9 +226,9 @@ function things(o, G, who) {
 }
 // For whoever leads somebody through a place himself (folkroad.js, clearPath in chapter 3): what stands there by now, as he would knock against it anywhere from his knees to his head, and where the ground is
 // higher than the road (y). spots: [[x, z, r], ...], the pieces that matter. What comes back: near(x, z), how many metres it is to the nearest of it: up to 1.3, and 9 where it is more
-export function groundAt(W, spots, { place = W.places.indexOf(W.cur), y = 0 } = {}) {
+export function groundAt(W, spots, { place = W.places.indexOf(W.cur), y = 0, soft = /^meadow/ } = {}) {
   const B = [1e9, 1e9, -1e9, -1e9]; for (const [x, z, r] of spots) { B[0] = min(B[0], x - r); B[1] = min(B[1], z - r); B[2] = max(B[2], x + r); B[3] = max(B[3], z + r); }
-  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of standing(W, place)) if (!o.userData.where && !/^meadow/.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
+  const G = new Ground(B[0], B[1], B[2], B[3], y, y); for (const q of spots) G.open(...q); for (const o of standing(W, place)) if (!o.userData.where && !soft.test(o.name)) { o.updateWorldMatrix(true, true); things(o, G, []); }      // (one runs through grass)
   for (let k = 0; k < G.hard.length; k++) if (G.over[k] || (G.floor[k] > y + 0.16 && G.floor[k] < y + FOOT)) G.hard[k] = 1; G.measure(); const { room, nx, nz } = G, of = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 1 : min(1, room[j * nx + i]);
   return (x, z) => { const u = (x - G.x0) / CELL - 0.5, v = (z - G.z0) / CELL - 0.5, i = floor(u), j = floor(v), a = u - i, b = v - j, d = (of(i, j) * (1 - a) + of(i + 1, j) * a) * (1 - b) + (of(i, j + 1) * (1 - a) + of(i + 1, j + 1) * a) * b; return d > 0.999 ? 9 : d + WIDTH; };
 }
@@ -237,9 +238,10 @@ function lineOf(W, G) {
   return (x, z) => { if (G.at(x, z) < 0) return 0; const d = far(x, z); return d > LINE + 2.4 ? d : near(x, z); };
 }
 // a step aside, to the nearest free spot: out of what he stands in, but not through anything else (he does not leave a train by its wall)
+const TALK = 1.4;      // so far apart at least are two who talk: a hand goes up now and then
 function step(G, line, L, w) {
   const own = min(2, line(w.x, w.z)), at0 = G.at(w.x, w.z), f0 = G.floor[at0], blocked = (x, z, n) => { let out = !G.hard[at0]; for (let i = 1; i <= n; i++) { const h = G.stop(w.x + (x - w.x) * (i - 1) / n, w.z + (z - w.z) * (i - 1) / n, w.x + (x - w.x) * i / n, w.z + (z - w.z) * i / n); if (h && out) return true; if (!h) out = true; } return false; };
-  for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || G.trod[k] || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < max(1.0, touch(q.p, w.p))) || G.hangs(w.p, k) && !G.hangs(w.p, at0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
+  for (let r = 0.2; r <= 1.8; r += 0.2) for (let a = 0; a < 16; a++) { const x = w.x + r * cos(a * 0.3927), z = w.z + r * sin(a * 0.3927), k = G.at(x, z); if (k < 0 || G.room[k] < 0.6 || G.trod[k] || line(x, z) < own || (f0 > -1e8 && abs(G.floor[k] - f0) > 0.12) || L.some(q => q !== w && q.p !== w.p && hypot(q.x - x, q.z - z) < max(q.p.talks === w.p || w.p.talks === q.p ? TALK : 1.0, touch(q.p, w.p))) || G.hangs(w.p, k) && !G.hangs(w.p, at0) || blocked(x, z, ceil(r * 10))) continue; w.p.x += x - w.x; w.p.z += z - w.z; w.x = x; w.z = z; w.aside = true; return true; } return false;
 }
 
 // what hangs so low that a grown-up has it in his face (a strap in a train, a paper lamp, the lowest branches of a cherry tree): he stands a little beside it. Where there is nothing but leaves for
