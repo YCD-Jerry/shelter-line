@@ -17,7 +17,7 @@ const USUAL = [0, 0.07, 0.14, 0.22, 0.31, 0.42, 0.54, 0.66, 0.78, 0.90, 1], sub 
 export class Lake {
   constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.sent = 0; this.size(1280, 720, 1); this.begin({}); }
   say(m) {
-    if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { soon, left (with {n}), x, y, size, font }
+    if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { left (with {n}), x, y, size, font }
     if (m.begin) this.begin(m.begin); if ('k' in m) this.got(m.k, m.secs); if (m.tap) this.tap(); if (m.done) this.done = this.done || this.now();
     if ('show' in m && m.show !== this.on) { this.on = m.show; if (m.show) this.was = 0; else this.g.clearRect(0, 0, this.c.width, this.c.height); }
   }
@@ -75,7 +75,7 @@ export class Lake {
     const g = this.g; g.setTransform(this.dots, 0, 0, this.dots, 0, 0); g.clearRect(0, 0, this.w, this.h); this.rings = this.rings.filter(q => t - q.t < (q.slow || 1.1)); g.lineCap = 'round';
     if (this.metAt) { const a = t - this.metAt, p = this.at(0, WATER, this.vNow), R = min(this.w, this.h) * 0.5, k = min(1, a / 0.18) * exp(-a * 1.6), f = g.createRadialGradient(...p, 0, ...p, R); f.addColorStop(0, `rgba(255,244,224,${0.75 * k})`); f.addColorStop(0.3, `rgba(255,214,176,${0.24 * k})`); f.addColorStop(1, 'rgba(255,200,160,0)'); g.fillStyle = f; g.beginPath(); g.ellipse(...p, R, R * 0.55, 0, 0, 2 * PI); g.fill(); }
     for (const q of this.rings) this.ring(q, t); for (const o of [...this.lamps].sort((a, b) => b.r - a.r)) if (o.r > this.vNow) this.lamp(o, t); this.line(1, RED); this.line(-1, BLUE); for (const o of this.lamps) if (o.r <= this.vNow) this.lamp(o, t);
-    const S = this.words; if (S) { const n = Math.ceil(this.left), sure = this.known && !this.wrong, say = this.done || this.left < 1.2 && this.x > 0.9 ? S.soon : sure && this.left >= 1.2 && Number.isFinite(n) ? S.left.replace('{n}', n) : S.near; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.textAlign = 'center'; g.shadowColor = 'rgba(10,16,40,.7)'; g.shadowBlur = 14 * this.dots; g.fillStyle = 'rgba(255,255,255,.94)'; g.fillText(say, S.x, S.y); this.bar(S); g.shadowBlur = 0; g.shadowColor = 'transparent'; }
+    const S = this.words; if (S) { const n = Math.ceil(this.left), sure = this.known && !this.wrong, say = !this.done && sure && this.left >= 1.2 && Number.isFinite(n) ? S.left.replace('{n}', n) : ''; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.textAlign = 'center'; g.shadowColor = 'rgba(10,16,40,.7)'; g.shadowBlur = 14 * this.dots; g.fillStyle = 'rgba(255,255,255,.94)'; g.fillText(say, S.x, S.y); this.bar(S); g.shadowBlur = 0; g.shadowColor = 'transparent'; }
   }
   // how far it is, in plain sight: a thin line under the words that fills from the left, and the hundredths
   bar(S) {

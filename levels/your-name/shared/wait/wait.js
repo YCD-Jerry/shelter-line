@@ -1,7 +1,7 @@
 // The wait, while a song is being built (../../index.html): the round lake from the hill, the evening going over into the night, and two lines that come toward each
 // other over the water (lake.js). They meet when the song is ready. A tap makes them turn, and sets a paper lantern on the water: whoever waits is already playing.
 //
-//   const w = await lake(box, words, KEY)      box: an element over the whole screen, clear when it is hidden; words: { left: '... {n} ...', soon, near };
+//   const w = await lake(box, words, KEY)      box: an element over the whole screen, clear when it is hidden; words: { left: '... {n} ...' };
 //   w.begin(id)      a song begins to be built (id: which, for how long it took the last time)      w.at(k, secs)   how much of it is there, 0..1, and the seconds still to go, if the song knows them (else they are reckoned from the last time)
 //   w.show(on)       to be seen or not. It goes on counting when it is not      w.tap()      await w.meet()   it is ready: resolves when the two have met
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: only not remembered */ } };

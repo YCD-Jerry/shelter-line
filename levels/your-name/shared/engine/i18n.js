@@ -6,8 +6,6 @@ import { LEVEL } from 'level/level.js';
 const L = ['zh', 'en'];
 const W = {
   title:   [LEVEL.title.zh, LEVEL.title.en],
-  sub:     [LEVEL.sub.zh, LEVEL.sub.en],
-  loading: ['戴上耳机，效果更好', 'Best with headphones'],
   touch:   ['点击屏幕开始', 'Tap to begin'],
   key:     ['按空格或 F 开始', 'Press Space or F to begin'],
   song:    ['选择歌曲文件', 'Choose the song'], songOn: ['歌曲已就位', 'The song is in place'], songNo: ['这个文件对不上，换一个版本试试', 'This one does not fit. Try another version'], songRead: ['正在读这首歌', 'Reading the song'],

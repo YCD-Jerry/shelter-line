@@ -4,9 +4,9 @@ document.body.dataset.ui = 'title';
 const DEMO = `<div class="demo"><span data-t="demo"></span><div class="seg"><button data-v="0" data-t="off"></button>${[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`;
 document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="title" class="layer">
-  <h1 data-t="title"></h1><p class="sub" data-t="sub"></p>
+  <h1 data-t="title"></h1>
   <div id="dock">
-    <div id="loadBox"><span data-t="loading"></span><div class="run"><div id="loadFill" class="fill"></div></div></div>
+    <div id="loadBox"><div class="run"><div id="loadFill" class="fill"></div></div></div>
     <div id="menu"><p id="hint"></p><div id="bestRow"></div><button id="lastly" class="word" hidden></button>${DEMO}<button id="song" class="word" hidden></button><p id="songNote" class="note" hidden></p><input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.flac,.ogg,.wav" hidden><button id="tSet" class="word" data-t="settings"></button></div>
   </div>
 </div>

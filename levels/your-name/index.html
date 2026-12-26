@@ -11,9 +11,9 @@
 @font-face { font-family: Jost; src: url(shared/vendor/jost.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 html, body { margin: 0; height: 100%; background: #0b1024; color: #fff; overflow: hidden; font: 300 17px/1.5 Jost, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; } #door { object-fit: cover; background: #0b1024; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } #door.slow { transition-duration: 1.8s, 0s; transition-delay: 0s, 1.8s; } #door.on { opacity: 1; visibility: visible; transition: none; }
-/* the wait (shared/wait): the lake, the name in its sky, the seconds under it, and at the foot what one can do meanwhile */
+/* the wait (shared/wait): the lake, the name in its sky, the seconds under it. No sentences (Jerry, 12-26) */
 #lake { position: fixed; inset: 0; background: #22305a; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; touch-action: none; text-align: center; text-shadow: 0 0 22px rgba(10,16,40,.7), 0 1px 3px rgba(10,16,40,.45); } #lake.on { opacity: 1; visibility: visible; transition: opacity .7s; } #lake.at { transition: none; }
-#lake > h2, #lake > p { z-index: 1; position: absolute; left: 0; right: 0; margin: 0; pointer-events: none; } #lake > h2 { top: calc(env(safe-area-inset-top, 0px) + 7vh); font-weight: 200; font-size: var(--name); line-height: 1.2; letter-spacing: .24em; margin-right: -.24em; } #lake { --name: min(clamp(38px, 7.4vh, 68px), 9.6vw); } html[lang=en] #lake > h2 { letter-spacing: .1em; margin-right: -.1em; } #lakeLeft { top: calc(env(safe-area-inset-top, 0px) + 7vh + var(--name) * 1.2 + 10px); height: 26px; font-size: 17px; visibility: hidden; } #lakeHint { bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); font-size: 15px; letter-spacing: .12em; opacity: .9; transition: opacity 1.2s; } #lake.played #lakeHint { opacity: 0; }
+#lake > h2, #lake > p { z-index: 1; position: absolute; left: 0; right: 0; margin: 0; pointer-events: none; } #lake > h2 { top: calc(env(safe-area-inset-top, 0px) + 7vh); font-weight: 200; font-size: var(--name); line-height: 1.2; letter-spacing: .24em; margin-right: -.24em; } #lake { --name: min(clamp(38px, 7.4vh, 68px), 9.6vw); } html[lang=en] #lake > h2 { letter-spacing: .1em; margin-right: -.1em; } #lakeLeft { top: calc(env(safe-area-inset-top, 0px) + 7vh + var(--name) * 1.2 + 10px); height: 26px; font-size: 17px; visibility: hidden; }
 #act { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); display: grid; justify-items: center; gap: 6px; text-align: center; opacity: 0; visibility: hidden; transition: opacity 1.4s, visibility 0s 1.4s; text-shadow: 0 0 22px rgba(10,16,40,.75), 0 1px 3px rgba(10,16,40,.5); pointer-events: none; } #act.on { opacity: 1; visibility: visible; transition: opacity 1.4s .5s; } #act h2 { margin: 0 -.3em 0 0; font-weight: 200; font-size: clamp(30px, 4.6vw, 54px); line-height: 1.2; letter-spacing: .3em; } #act p { margin: 0; letter-spacing: .12em; opacity: 0; transition: opacity .8s; } #act.go p { opacity: .92; animation: breathe 2.8s ease-in-out .8s infinite; } @keyframes breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { #act.go p { animation: none; } }
 /* after a song: how it went. The next part is built behind it, and nothing goes on before a tap */
 #sum { position: fixed; inset: 0; box-sizing: border-box; padding-bottom: 96px; display: grid; place-content: center; justify-items: center; text-align: center; background: radial-gradient(ellipse at 50% 45%, rgba(14,22,46,.66), rgba(14,22,46,.4) 80%); text-shadow: 0 1px 16px rgba(14,22,46,.7); opacity: 0; visibility: hidden; outline: none; transition: opacity .9s, visibility 0s .9s; } #sum.on { opacity: 1; visibility: visible; transition: opacity .6s; } #sum p { margin: 0; letter-spacing: .12em; }
@@ -27,20 +27,20 @@ body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 
 <body>
 <iframe id="chapter" title="你的名字" allow="fullscreen; autoplay"></iframe>
 <img id="door" alt="">
-<div id="lake" role="progressbar" aria-valuemin="0" aria-valuemax="100"><h2></h2><p id="lakeLeft" data-left></p><p id="lakeHint"></p></div>
+<div id="lake" role="progressbar" aria-valuemin="0" aria-valuemax="100"><h2></h2><p id="lakeLeft" data-left></p></div>
 <div id="sum" tabindex="-1"><p id="sumName"></p><b>100%</b><p id="sumWord"></p><div id="sumRun"></div><p id="sumGems"></p></div>
 <div id="act"><h2></h2><p></p></div>
 <div id="end"><h1 id="endName"></h1><p id="endSum"></p><button id="endAgain"></button></div>
 <script>
 const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new URLSearchParams(location.search);
 const lang = (() => { const l = (navigator.language || 'zh').toLowerCase(); return l.startsWith('ja') ? 'ja' : l.startsWith('zh') ? 'zh' : 'en'; })();
-const SAY = { zh: { names: ['梦灯笼', '前前前世', '火花', '没什么大不了'], film: '你的名字', go: '点一下继续', near: '红线和蓝线正走向对方', left: '离它们相遇还有 {n} 秒', soon: '马上就到', hint: ['点一下，它们就拐弯', '按 F 或点一下，它们就拐弯'], sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream Lantern', 'Zenzenzense', 'Sparkle', 'Nandemonaiya'], film: 'Your Name', go: 'Tap to go on', near: 'Two lines are on their way to each other', left: '{n} seconds until they meet', soon: 'Almost there', hint: ['Tap, and they turn', 'Press F or click, and they turn'], sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢灯籠', '前前前世', 'スパークル', 'なんでもないや'], film: '君の名は', go: 'タップして続ける', near: '赤い線と青い線が近づいています', left: '出会うまで あと {n} 秒', soon: 'もうすぐ', hint: ['タップすると曲がります', 'F キーかクリックで曲がります'], sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
+const SAY = { zh: { names: ['梦灯笼', '前前前世', '火花', '没什么大不了'], film: '你的名字', go: '点一下继续', left: '还有 {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '从头再来' }, en: { names: ['Dream Lantern', 'Zenzenzense', 'Sparkle', 'Nandemonaiya'], film: 'Your Name', go: 'Tap to go on', left: '{n} seconds', sum: (g, a) => `◆ ${g} / ${a}`, again: 'From the beginning' }, ja: { names: ['夢灯籠', '前前前世', 'スパークル', 'なんでもないや'], film: '君の名は', go: 'タップして続ける', left: 'あと {n} 秒', sum: (g, a) => `◆ ${g} / ${a}`, again: '最初から' } }[lang];
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
 const PARTS = ['ch1', 'ch2', 'ch3', 'ch4'],
    song = (i) => +PARTS[i].slice(2), LASTP = PARTS.length - 1,
    name = (i) => SAY.names[song(i) - 1];
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, place = null, shown = 0, picture = null, tick = 0, goOn = false; const checks = [];
-document.title = SAY.film; document.documentElement.lang = lang; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go; $('lakeHint').textContent = SAY.hint[matchMedia('(pointer: coarse)').matches ? 0 : 1];
+document.title = SAY.film; document.documentElement.lang = lang; $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go;
 
 // One sound card for the whole film, and a wind that is only heard while one part goes and the next is being built
 let card = null, wind = null;
@@ -77,9 +77,9 @@ async function ahead() {
 }
 
 // The wait: seen from the first moment, after a leap, and when somebody goes on from the card before the next song is there. W: shared/wait/wait.js, once it has come
-let W = null, seen = false, wants = false, last = 0; const lakeIn = import('./shared/wait/wait.js').then(m => m.lake($('lake'), { near: SAY.near, left: SAY.left, soon: SAY.soon }, 'your-name.wait')).then(w => { W = w; W.begin(PARTS[now]); W.at(last); W.show(seen); }).catch(() => {});
-const wait = (on, at = false) => { if (on === seen) return; seen = on; $('lake').classList.toggle('at', at); $('lake').classList.toggle('on', on); if (on) { $('lake').classList.remove('played'); $('lake').querySelector('h2').textContent = name(now); focus(); } if (W) { if (on) W.show(true); else setTimeout(() => { if (!seen) W.show(false); }, 1000); } };
-const turn = (e) => { if (!seen || !W || e.repeat || e.type === 'keydown' && !['KeyF', 'Space', 'Enter', 'ArrowUp'].includes(e.code)) return; e.preventDefault(); W.tap(); $('lake').classList.add('played'); };
+let W = null, seen = false, wants = false, last = 0; const lakeIn = import('./shared/wait/wait.js').then(m => m.lake($('lake'), { left: SAY.left }, 'your-name.wait')).then(w => { W = w; W.begin(PARTS[now]); W.at(last); W.show(seen); }).catch(() => {});
+const wait = (on, at = false) => { if (on === seen) return; seen = on; $('lake').classList.toggle('at', at); $('lake').classList.toggle('on', on); if (on) { $('lake').querySelector('h2').textContent = name(now); focus(); } if (W) { if (on) W.show(true); else setTimeout(() => { if (!seen) W.show(false); }, 1000); } };
+const turn = (e) => { if (!seen || !W || e.repeat || e.type === 'keydown' && !['KeyF', 'Space', 'Enter', 'ArrowUp'].includes(e.code)) return; e.preventDefault(); W.tap(); };
 $('lake').addEventListener('pointerdown', turn); addEventListener('keydown', turn);
 // to: { pct }, where in that part to begin (0: at its beginning)
 function go(n, on = false, to = null) {
