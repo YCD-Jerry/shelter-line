@@ -23,6 +23,7 @@ iframe, #door { position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
 /* on a pale picture the name and the line are dark */
 /* the settings, from any screen: the chapter's own sheet, seen over this page (the frame is clear while a chapter is being built) */
 #gear { position: fixed; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 48px; height: 48px; padding: 0; border: 0; background: none; display: none; place-items: center; opacity: .86; cursor: pointer; } #gear:hover { opacity: 1; } #gear svg { width: 24px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; } .on:is(#wait, #sum, #end) ~ #gear { display: grid; }
+.by { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); min-height: 44px; padding: 0 10px; display: none; align-items: center; color: #fff; text-decoration: none; font-size: 14px; letter-spacing: .06em; opacity: .8; text-shadow: 0 0 3px rgba(14,22,46,.8), 0 1px 10px rgba(14,22,46,.9); z-index: 2; } .by:hover { opacity: 1; } .by.l { left: calc(env(safe-area-inset-left, 0px) + 8px); } .by.r { right: calc(env(safe-area-inset-right, 0px) + 8px); } .on:is(#wait, #sum, #end) ~ .by { display: flex; } body.sheet .by { display: none; }
 body.sheet iframe { z-index: 9; } body.sheet :is(#sum, #act, #end) { opacity: 0; visibility: hidden; transition: none; }
 body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 0 4px rgba(255,255,255,.6); } body.pale #act h2 { font-weight: 300; }
 </style>
@@ -34,6 +35,7 @@ body.pale #act { color: #14224a; text-shadow: 0 0 22px rgba(255,255,255,.85), 0 
 <div id="sum" tabindex="-1"><p id="sumName"></p><b>100%</b><p id="sumWord"></p><div id="sumRun"></div><p id="sumGems"></p></div>
 <div id="act"><h2></h2><p></p></div>
 <div id="end"><h1 id="endName"></h1><p id="endSum"></p><button id="endAgain"></button></div>
+<a class="by l" href="https://x.com/ycdjry" target="_blank" rel="noopener">@ycdjry</a><a class="by r" href="https://ycdjry.com" target="_blank" rel="noopener">ycdjry.com</a>
 <button id="gear"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
 <script>
 const $ = (id) => document.getElementById(id), KEY = 'your-name.film', Q = new URLSearchParams(location.search);
@@ -85,7 +87,7 @@ let W = null; speak(); let seen = false, wants = false, last = 0; const waitIn =
 const wait = (on, at = false) => { if (on === seen) return; seen = on; $('wait').classList.toggle('at', at); $('wait').classList.toggle('on', on); if (on) { $('wait').querySelector('h2').textContent = name(now); focus(); } if (W) { if (on) W.show(true); else setTimeout(() => { if (!seen) W.show(false); }, 1000); } };
 // to: { pct }, where in that part to begin (0: at its beginning)
 function go(n, on = false, to = null) {
-  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('act').classList.remove('on', 'go'); if (W) W.begin(); if (!shown) wait(true, !on); else early(); const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } $('end').classList.remove('on');
+  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('wait').setAttribute('aria-valuenow', 0); $('act').classList.remove('on', 'go'); if (W) W.begin(); if (!shown) wait(true, !on); else early(); const k = song(n); if (k) { S.at = k; S.reached = Math.max(S.reached, k); store.set(S); } $('end').classList.remove('on');
   const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString();
   // (how far it is, every tenth of a second. Until the new page is there the frame still holds the old one, that is all loaded: that one is not asked)
   old = $('chapter').contentDocument; let told = ''; clearInterval(tick); tick = setInterval(() => { try { const d = $('chapter').contentDocument; if (asked && d !== old && $('chapter').contentWindow.__settings) sheet(); const f = d.getElementById('loadFill'), m = f && /scaleX\(([\d.e-]+)\)/.exec(f.style.transform), B = $('chapter').contentWindow.__bring, k = m ? +m[1] : B ? B.k : 0, secs = m ? +f.dataset.secs : -1; if (d === old || k < last || told === k + ' ' + secs) return; told = k + ' ' + secs; last = k; $('wait').setAttribute('aria-valuenow', Math.floor(k * 100)); if (W) W.at(k, secs); } catch { /* the frame is between two pages */ } }, 100);
@@ -102,6 +104,7 @@ function sum(k, got) {
 // The settings belong to the chapter in the frame. Asked for before that one can show them: as soon as it can
 let old = null, asked = false; function sheet() { try { const w = $('chapter').contentWindow; if (w.document !== old && w.__settings) { asked = false; w.__settings(); return; } } catch { /* the frame is between two pages */ } asked = true; }
 $('gear').onclick = () => { $('gear').blur(); sheet(); }; $('gear').addEventListener('pointerdown', (e) => e.stopPropagation()); addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && document.querySelector('.on:is(#wait, #sum, #end)')) sheet(); });
+for (const a of document.querySelectorAll('.by')) a.addEventListener('pointerdown', (e) => e.stopPropagation());
 const signs = (v) => { for (const id of ['pauseBtn', 'gear']) { const e = $('chapter').contentDocument.getElementById(id); if (e) e.style.visibility = v ? '' : 'hidden'; } };
 // To any place (a chapter's settings): of one chapter, or, which = 0, of the whole film
 async function leap(which, pct) {

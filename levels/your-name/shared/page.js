@@ -43,6 +43,8 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <button id="look" class="sign" data-label="look"><svg viewBox="0 0 24 24"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5S19 7.5 21.5 12C19 16.5 15.7 18.5 12 18.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button>
 <button id="unlook" class="sign" data-label="back"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg></button>
 <div id="bar"><span id="barNow"></span><input id="barAt" type="range" min="0" max="1000" step="1" value="0" data-label="where"><span id="barAll"></span></div>
+<!-- whose it is: on every screen but the running song -->
+<a class="by l" href="https://x.com/ycdjry" target="_blank" rel="noopener">@ycdjry</a><a class="by r" href="https://ycdjry.com" target="_blank" rel="noopener">ycdjry.com</a>
 <button id="skipBtn" data-t="skip"></button>
 <p id="ask" data-t="ask"></p>
 <p id="say"></p>
