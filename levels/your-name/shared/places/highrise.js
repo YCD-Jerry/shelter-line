@@ -33,7 +33,7 @@ const KIND = {
 // one wall of it, l wide, floors f0 to f1. rooms(f, x): which room lies behind x (0..1 along the wall) on floor f
 function sheer(k, K, l, y0, fh, f0, f1, rooms, slats, up = 0) {
   const C = K.corner, w = l - 2 * C, n = max(1, round(w / K.bay)), cw = w / n, [pw, po] = K.pier, [sh, so] = K.sill, H = (f1 - f0) * fh, y = (f) => y0 + (f - f0) * fh, pane = (cw - pw) / K.panes;
-  for (let i = 0; i <= n; i++) k.box(i * cw - w / 2, y0, 0, pw, H + up, po, K.col, K.skin, { ao: 0.30 });
+  for (let i = 1; i < n; i++) k.box(i * cw - w / 2, y0, 0, pw, H + up, po, K.col, K.skin, { ao: 0.30 });          // (the first and the last one are inside the strips beside the corners)
   for (const e of [-1, 1]) k.box(e * (l / 2 - (C + K.cut) / 2 - 0.01), y0, 0, C - K.cut + pw, H + up, K.deep, K.post ?? K.col, PANEL, { ao: 0.30 });
   for (let f = f0; f < f1; f++) {
     if (slats(f)) { k.box(0, y(f), 0, w, fh, so * 0.7, K.trim, LOUVRE, { ao: 0 }); continue; }                 // a floor for machines
@@ -61,7 +61,7 @@ export function highrise(k, { w = 36, d = 36, n = 40, kind = 'fins', seed = 1, f
   k.on(0, 0); k.box(-W * 0.08, H, -D * 0.22, W * 0.44, crown + 5, D * 0.44, K.col, PANEL, { back: true }); k.box(W * 0.24, H, -D * 0.16, W * 0.14, crown + 2.4, D * 0.3, 0xb6babb, LOUVRE, { back: true }); k.box(-W * 0.2, H + crown + 5, 0, 0.3, 11, 0.3, 0xd8d4d0, PLAIN, { back: true });
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lamps.push([x * (W / 2 - 0.6), H + crown + 1, z * (D / 2 - 0.6)]); if (steps.length) for (const [x, z] of [[-1, 1], [1, 1]]) lamps.push([x * (w / 2 - 0.6), g + steps[0][0] * fh + 2, z * (d / 2 - 0.6)]);
   // the hall at its foot: glass well behind a row of columns, always lit; a flat roof over the doors
-  if (hall) for (const [ry, o, l] of sides) { const out = (o === 'w' ? w : d) / 2, L = l === 'w' ? w : d, m = max(2, round(L / 7.2)), cw = L / m; k.on(ry, out); for (let i = 0; i <= m; i++) k.box(min(L / 2 - 0.7, max(-L / 2 + 0.7, (i - m / 2) * cw)), 0, -1.5, 1.3, g, 1.4, K.edge, PANEL); k.box(0, g - 1.4, -4.2, L, 1.4, 4.2, K.col, PANEL, { ao: 0 });
+  if (hall) for (const [ry, o, l] of sides) { const out = (o === 'w' ? w : d) / 2, L = l === 'w' ? w : d, m = max(2, round(L / 7.2)), cw = L / m; k.on(ry, out); for (let i = 0; i <= m; i++) k.box(min(L / 2 - 0.7, max(-L / 2 + 0.7, (i - m / 2) * cw)), 0, -1.5, 1.3, g, 1.4, K.edge, PANEL); const q = l === 'd' ? 0.03 : 0; k.box(0, g - 1.4 + q, -4.2, L - 2 * q, 1.4 - q, 4.2 - q, K.col, PANEL, { ao: 0 });
     for (let i = 0; i < m; i++) for (const j of [0, 1]) k.pane((i - m / 2 + 0.25 + j * 0.5) * cw, 0.7, -4.2, cw / 2 - 0.12, g - 2.6, OFFICE, 0, K.tint); k.box(0, 0, -4.3, L, 0.7, 0.5, 0x6f6b6c, PANEL); k.box(0, g * 0.56, -4.3, L, 0.22, 0.35, K.trim, PLAIN); if (!ry) { k.box(0, 5.2, -4.0, 13, 0.5, 7.4, K.trim, PLAIN); k.box(0, 5.7, 2.4, 12.6, 0.12, 0.9, K.edge, PLAIN); } }
   k.dirt = 1; return { H: H + crown, w, d, lamps };
 }
