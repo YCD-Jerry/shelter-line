@@ -22,7 +22,8 @@ import { Music } from './engine/audio.js';
 import { Post } from './engine/post.js';
 import { SKY } from './engine/skies.js';
 import { Guide } from './engine/guide.js';
-import { LOOK, LOOKCFG, GRADE, cutByCard } from './engine/look.js';
+import { LOOK, LOOKCFG, GRADE, cutByCard, cutting } from './engine/look.js';
+import { early } from './engine/early.js';
 import { sunShadow } from './engine/shadow.js';
 import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
@@ -129,7 +130,9 @@ function burst({ x, y, z }) {
 const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the guide line (settings; ?guide in the address): engine/guide.js. A corner within CLEAN of its beat lights the yellow square
 
 // ---------------------------------------------------------------- the run
-const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
+const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); if (!Q.has('dots')) cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
+// (the card's programs, translated while the level is built: engine/early.js)
+const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc');
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
@@ -323,7 +326,7 @@ async function load() {
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, 260, step('warm'), T);
   at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
   at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, step('fill')); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
-  at('song'); await tune; progress.end();
+  at('song'); await tune; if (ahead) ahead.end(); progress.end();
   mark('ready'); set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }

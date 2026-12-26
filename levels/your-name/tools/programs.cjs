@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Writes chN/programs.json: the texts of all programs (shaders) a chapter asks the graphics card for, so that the card can
+// translate them while the level is still being built (shared/engine/early.js). Run it before a page goes out, if anything about materials or shaders has changed;
+// a text that is out of date does no harm, it is only waited for as before.
+//   python3 -m http.server 8765                                       in the repository's root, first
+//   node levels/your-name/tools/programs.cjs [--ch 1,2,3,4] [--url http://localhost:8765/levels/your-name/] [--check]
+// Each chapter is opened three times, since three kinds of device ask for different texts: cut (a phone whose card can cut
+// triangles: look.js), dots (another phone), pc. Two at once, one to two minutes a chapter. --check writes nothing and says how many are missing (ends with 1 if more than one in ten).
+const fs = require('fs'), path = require('path'), { launch, flags } = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
+const o = flags(process.argv.slice(2), { ch: '1,2,3,4', url: 'http://localhost:8765/levels/your-name/' }), KINDS = { cut: [true, ''], dots: [true, '&dots'], pc: [false, ''] };
+(async () => {
+  const b = await launch(), texts = {}, jobs = []; for (const c of String(o.ch).split(',')) for (const k in KINDS) jobs.push([c, k]); let bad = 0;
+  const one = async ([c, k]) => {
+    const [phone, more] = KINDS[k], ctx = await b.newContext(phone ? { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true } : { viewport: { width: 960, height: 540 } }), page = await ctx.newPage(); await page.goto(`${o.url}ch${c}/?mute&fixed&record${more}`);
+    await page.waitForFunction(() => window.__review && ['title', 'play'].includes(window.__review.state()), null, { timeout: 900000, polling: 200 }); await page.waitForTimeout(1500);
+    texts[c + k] = await page.evaluate(() => window.__early.texts); await ctx.close(); if (Object.keys(KINDS).every(k => texts[c + k])) write(c);
+  };
+  const write = (c) => {
+    const lines = [], where = new Map(), T = new Map(), runs = [], programs = new Map(), sets = {}, file = path.join(__dirname, '..', 'ch' + c, 'programs.json');
+    // a text is a list of stretches of the lines already there, the longest that fit; what is nowhere yet (or only in crumbs) goes to the end of the lines
+    const text = (t) => { if (T.has(t)) return T.get(t); const R = [], L = t.split('\n'); let at = 0; const take = (a, n) => { if (n && a === at) R[R.length - 1] += n; else R.push(a - at, n); at = a + n; };
+      R.push(0, 0); for (let i = 0; i < L.length;) { let best = 0, from = 0; for (const a of where.get(L[i]) || []) { let n = 1; while (i + n < L.length && a + n < lines.length && lines[a + n] === L[i + n]) n++; if (n > best) { best = n; from = a; } }
+        if (best > 3 || best === L.length - i && best) { take(from, best); i += best; } else { if (!where.has(L[i])) where.set(L[i], []); const W = where.get(L[i]); if (W.length < 200) W.push(lines.length); lines.push(L[i]); take(lines.length - 1, 1); i++; } }
+      T.set(t, runs.push(R) - 1); return runs.length - 1; };
+    for (const k in KINDS) sets[k] = [...new Set(texts[c + k].map(([v, f, a]) => { const q = JSON.stringify([text(v), text(f), ...(a ? [a] : [])]); if (!programs.has(q)) programs.set(q, programs.size); return programs.get(q); }))];
+    const out = JSON.stringify({ note: 'made by tools/programs.cjs; do not edit', sets, programs: [...programs.keys()].map(q => JSON.parse(q)), texts: runs, lines }), say = Object.entries(sets).map(([k, S]) => `${k} ${S.length}`).join(', ');
+    if (o.check) { const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null, full = (D) => { const X = D.texts.map(R => { const L = []; let at = 0; for (let k = 0; k < R.length; k += 2) { at += R[k]; for (let j = 0; j < R[k + 1]; j++) L.push(D.lines[at++]); } return L.join('\n'); }); return (k) => D.sets[k].map(i => { const [v, f, a] = D.programs[i]; return X[v] + '\0' + X[f] + '\0' + (a || ''); }); };
+      const now = full(JSON.parse(out)), was = old && full(old); for (const k in KINDS) { const W = new Set(was ? was(k) : []), N = now(k), miss = N.filter(t => !W.has(t)).length; console.log(`ch${c} ${k}: ${miss} of ${N.length} not in the file`); if (miss > N.length / 10) bad = 1; } return; }
+    fs.writeFileSync(file, out); console.log(`ch${c}: ${say}; ${lines.length} lines, ${(out.length / 1000).toFixed(0)} KB, ${(require('zlib').gzipSync(out).length / 1000).toFixed(0)} packed`);
+  };
+  const run = async () => { while (jobs.length) await one(jobs.shift()); }; await Promise.all([run(), run()]); await b.close(); process.exit(bad);
+})().catch(e => { console.error(e); process.exit(1); });

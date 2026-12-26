@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Where the time goes between opening a chapter and its title, or from the end of one part to the beginning of the next.
-//   node load.cjs --url http://localhost:8765/levels/your-name/ch2/ [--net 50] [--again] [--top 12]
+//   node load.cjs --url http://localhost:8765/levels/your-name/ch2/ [--on phone] [--net 50] [--again] [--top 12]
 //   node load.cjs --url http://localhost:8765/levels/your-name/ --from ch1 [--net 50]          the change from ch1 to the part after it, in the film page
 //   --net 50     the net brings so many Mbit a second (and answers after 40 ms: --lag); without it, as fast as this machine
 //   --again      opened a second time, with what the first left in the browser
@@ -14,7 +14,7 @@ const { flags, launch, withFlags } = require('../../../skills/dancing-line-fan-l
 const STAGES = ['files', 'build', 'pack', 'programs', 'send', 'warm', 'rehearse', 'fill', 'song'], shown = () => window.__review && ['title', 'play', 'starting'].includes(window.__review.state());
 (async () => {
   const f = flags(process.argv.slice(2), { lag: '40', wait: '120' }); if (!f.url) { console.error('usage: node load.cjs --url URL [--net 50] [--again] [--top 12] [--from PART]'); process.exit(2); }
-  const more = process.env.CHROME_ARGS, browser = more ? await require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...more.split(' ')] }) : await launch(), ctx = await browser.newContext({ viewport: { width: 640, height: 360 } });
+  const more = process.env.CHROME_ARGS, browser = more ? await require('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', ...more.split(' ')] }) : await launch(), ctx = await browser.newContext(f.on === 'phone' ? { viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true } : { viewport: { width: 640, height: 360 } });
   const once = async (loud) => {
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page), net = new Map(); let bytes = 0, files = 0, last = 0; await cdp.send('Network.enable');
     if (f.net) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: +f.lag, downloadThroughput: f.net * 125000, uploadThroughput: f.net * 125000 });

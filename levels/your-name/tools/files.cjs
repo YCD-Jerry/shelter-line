@@ -18,7 +18,7 @@ function part(p) {
   const walk = (f) => { if (!add(f)) return; const s = text(f); if (!/vendor\//.test(rel(f))) code.push([f, s]); for (const m of s.matchAll(/(?:^|[;\s}])(?:import|export)\s*(?:[\w*{][^'"`;()]*?\s*from\s*)?['"]([^'"\n]+)['"]/g)) walk(find(m[1], f)); };
   for (const m of own.matchAll(/<script type="module" src="([^"]+)"/g)) walk(path.join(dir, m[1]));
   for (const m of own.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) { const css = path.join(dir, m[1]); add(css); for (const u of text(css).matchAll(/url\(([^)]+)\)/g)) add(path.join(path.dirname(css), u[1].replace(/['"]/g, ''))); }
-  add(find('level/chart.json', html));
+  add(find('level/chart.json', html)); add(path.join(dir, 'programs.json'));
   // the pictures
   const words = new Set(); for (const [, s] of code) for (const m of s.matchAll(/(['"`])([\w-]{2,40})\1/g)) words.add(m[2]);
   for (const [f, s] of code) for (const m of s.matchAll(/new URL\(\s*(['"`])([^'"`]+\.(?:webp|jpe?g|png))\1\s*,\s*import\.meta\.url\)/g)) {

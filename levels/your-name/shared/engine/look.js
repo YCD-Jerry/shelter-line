@@ -114,6 +114,7 @@ precision mediump float; out vec4 o; void main() { o = vec4(1.0); }`); gl.linkPr
     return [true, false, true].every((on) => { for (const k of [X.CLIP_DISTANCE0_WEBGL, X.CLIP_DISTANCE1_WEBGL]) if (on) gl.enable(k); else gl.disable(k); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[0] < 9 === on; });
   } catch { return false; } finally { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
+export const cutting = () => !!CUT;
 export function cutByCard(renderer) {
   if (!LOOKCFG.phone || !cuts()) return; CUT = renderer.extensions.get('WEBGL_clip_cull_distance'); if (!CUT) return; const gl = renderer.getContext(), direct = renderer.renderBufferDirect; let on = false;
   renderer.renderBufferDirect = function (cam, scene, g, m, o, group) { const want = CUTS.has(m); if (want !== on) { on = want; for (const k of [CUT.CLIP_DISTANCE0_WEBGL, CUT.CLIP_DISTANCE1_WEBGL]) if (on) gl.enable(k); else gl.disable(k); } return direct.call(this, cam, scene, g, m, o, group); };
