@@ -6,17 +6,31 @@ import * as THREE from 'three';
 import { Kit, craft, box, tube, lathe, ball, rod, cyl, mesh, held, once, canvasTex, soften, tween, ease, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
 import { posAt } from 'engine/path.js';
-import { taki, POSES } from 'places/duo.js';
+import { taki, POSES, HE, pinch, tips } from 'places/duo.js';
+import { V, limb } from 'places/ink.js';
 import { corners, ring, midline, smooth, wave, PI, TAU } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { way } from 'places/way.js';
 import { stage } from './stage.js';
 
-// bent over the cloth: the left holds it, the right draws the thread through and up. A tap goes from the one hold to the other
+// Bent over the work, in two holds; a tap goes from the one to the other. The left holds the cloth up by its edge, the right puts the needle in (A), and draws it out and up till the thread is
+// taut (B). Cloth, needle and thread are drawn with the hands that hold them, from where the fingers really are
 const legs = { legL: { t: [0.05, -1, 0], s: [0.02, -1, -0.03], toe: 0.2 }, legR: { t: [-0.05, -1, 0], s: [-0.02, -1, -0.03], toe: 0.2 } };
-const arm = (s, to, h, n) => ({ u: [s * 0.5, -1, 0.3], f: [-s * 0.4, 0.3, 0.8], to, pole: [s * 1, -0.5, -0.1], h, n, k: 'hold' });
-const hold = arm(1, [0.10, 0.17, 0.34], [-0.75, 0.15, 0.62], [-0.2, -0.95, 0.1]);
-Object.assign(POSES, { sewA: { him: { lean: 0.16, side: 0, twist: -0.04, head: [0.62, 0.05, 0.03], armL: hold, armR: arm(-1, [-0.06, 0.20, 0.35], [0.70, 0.1, 0.65], [0.3, -0.85, 0.2]), ...legs } }, sewB: { him: { lean: 0.13, side: 0, twist: -0.10, head: [0.52, -0.10, -0.03], armL: hold, armR: arm(-1, [-0.17, 0.31, 0.33], [0.62, 0.45, 0.6], [0.45, -0.6, 0.5]), ...legs } } });
+const EDGE = [0.085, 0.265, 0.285], hold = pinch(HE, 1, EDGE, [-0.80, 0.12, 0.42], [-0.30, -0.85, -0.25], [1, -0.55, -0.1]);
+const work = (up) => (b, K) => {
+  const L = tips(K, K.armL), R = tips(K, K.armR), on = (x, y, z) => V(x, HE.hipY + y, z).applyMatrix4(K.chest), Z = V(0, 0, 1).transformDirection(K.chest), low = 0.93;
+  // the cloth: from the fingers down on to the table, in folds that all begin at the fingers. Where the thread pulls it comes along a little
+  const eye = [0.30, 0.16], raw = (u, v) => { const X = (u - 0.45) * 2, w = 0.060 + 0.22 * v ** 0.8, y0 = L.y + 0.012 - 0.030 * X * X * (1 - v); return V(L.x - 0.030 * v + X * w, y0 + (low - y0) * v ** 0.85, L.z + 0.004 + 0.13 * v ** 1.2 + v ** 0.7 * (0.024 * Math.sin(X * 8.5 + 0.8) + 0.009 * Math.sin(X * 17 + 2 + 3 * v))); }, pull = (u, v) => (up ? 0.022 : 0.006) * Math.exp(-(((u - eye[0]) / 0.10) ** 2 + ((v - eye[1]) / 0.09) ** 2)), f = (u, v) => { const p = raw(u, v), k = pull(u, v); return p.addScaledVector(V().copy(R).sub(p).normalize(), k); };
+  b.surf(f, 60, 20, { col: [0x20304e, 0x5676a8], wrap: false, out: Z }); b.line(f, Array.from({ length: 9 }, (_, i) => [0.02 + 0.96 * i / 8, 0.035]), 0.0022, { col: 0x8fa8bc, blunt: true, n: 26 }); for (const [u, v0, v1, d] of [[0.62, 0.10, 0.55, 0.05], [0.42, 0.22, 0.75, -0.01], [0.20, 0.35, 0.85, -0.05], [0.80, 0.30, 0.8, 0.06]]) b.line(f, [[u, v0], [u + d * 0.4, (v0 + v1) / 2], [u + d, v1]], 0.0030);
+  for (let i = 0; i < 5; i++) b.line(f, [[eye[0] - 0.045 * (i + 1) - 0.006, eye[1] + 0.045 * (i + 1) - 0.010], [eye[0] - 0.045 * (i + 1) + 0.016, eye[1] + 0.045 * (i + 1) + 0.012]], 0.0050, { col: 0xf6b8c4, blunt: true, n: 2, lift: 0.0022 });      // (what is sewn already)
+  const q = f(...eye), pin = (a, z) => b.surf(limb([a, a.clone().lerp(z, 0.5), z], [[0, 0.0026], [0.8, 0.0021], [1, 0.0004]], Z, 4), 6, 6, { col: [0xaeb8c8, 0xffffff], line: false }), yarn = (P) => b.surf(limb(P, [[0, 0.0021], [1, 0.0021]], Z, 18), 5, 30, { col: [0xe07a90, 0xffc4d0], line: false });
+  if (up) { const d = V(0.25, 0.92, 0.12).normalize(), a = R.clone().addScaledVector(d, -0.016); pin(a, R.clone().addScaledVector(d, 0.050)); yarn([a, a.clone().lerp(q, 0.35).add(V(-0.006, -0.012, 0.010)), a.clone().lerp(q, 0.7).add(V(-0.005, -0.012, 0.008)), q]); }
+  else { const d = q.clone().sub(R).normalize(), a = R.clone().addScaledVector(d, -0.026); pin(a, q.clone().addScaledVector(d, 0.010)); yarn([a, a.clone().add(V(-0.040, 0.012, 0.02)), a.clone().add(V(-0.075, -0.045, 0.045)), a.clone().add(V(-0.045, -0.115, 0.07)), f(eye[0] - 0.05, eye[1] + 0.20), f(eye[0] - 0.045, eye[1] + 0.045)]); }
+};
+Object.assign(POSES, {
+  sewA: { him: { lean: 0.17, side: 0.02, twist: -0.03, head: [0.62, 0.12, 0.05], armL: hold, armR: pinch(HE, -1, [-0.035, 0.250, 0.33], [0.82, 0.10, 0.42], [0.30, -0.85, -0.10], [-1, -0.45, -0.1]), ...legs, held: work(false) } },
+  sewB: { him: { lean: 0.13, side: -0.02, twist: -0.08, head: [0.50, -0.14, -0.06], armL: hold, armR: pinch(HE, -1, [-0.200, 0.440, 0.27], [0.42, 0.80, 0.30], [0.62, -0.30, -0.55], [-1, -0.35, -0.2]), ...legs, held: work(true) } },
+});
 
 const HEDGE = [[0xf0c8a0, 0xd89a70], [0x9a6a44, 0x7c5234, 0xb98a5c], [0x5a8a50, 0x77a860, 0x4a7446]], PETAL = [[0xf6b8c4, 0xf08aa2], [0xfaf2e2, 0xf0dcb8], [0xf8d070, 0xf0b040], [0xa8c4f0, 0x7ea0dc]];
 // thread lying on cloth: x to the right, y up the picture, a the way it runs
@@ -79,8 +93,6 @@ export function* sew(W, b0, b1) {
   const P = ['sewA', 'sewB'].map((pose) => taki({ pose, face: 'smile', faces: ['closed'] })); yield;
   P.forEach((o, i) => { o.scale.setScalar(size); o.position.set(0, -1.0 * size + 1.5, D); o.rotation.y = PI; o.visible = !i; o.traverse((q) => { q.castShadow = false; q.frustumCulled = false; }); set.add(o); });
   W.each((b) => { const on = b >= b0 && b < b1 - 0.7; P[0].visible = on && st.n % 2 === 0; P[1].visible = on && st.n % 2 === 1; back.visible = b > b0 - 1 && b < b1 + 1.5; for (const o of P) o.userData.face('smile', b); });
-  // the needle in the right hand and the thread that runs from it into the cloth, one for either hold
-  const H = [[2.6, 9.7, D - 14.6], [7.0, 14.2, D - 13.8]].map(([x, y, z], i) => { const k = new Kit(2); rod(k, [x + 0.6, y + 1.6, z + 0.2], [x - 1.8, y - 3.4, z - 0.8], 0.16, 0xe8ecf2, METAL); k.add(tube(i ? [[x + 0.6, y + 1.6, z], [x + 1.6, y - 2, z - 0.6], [x - 1.0, y - 8, z - 1.2], [x - 4.4, 0.2, z - 2.4]] : [[x + 0.6, y + 1.6, z], [x + 3.4, y + 0.4, z - 1.2], [x + 2.6, y - 5, z - 2.0], [x - 1, 0.2, z - 3]], 0.17, 40, 6), 0xf6b8c4, CLOTH); const o = craft(k.geo(0)); o.castShadow = false; o.name = 'needle and thread'; set.add(o); return o; }); W.each(() => { H.forEach((o, i) => { o.visible = P[i].visible; }); });
   { const k = new Kit(4); k.add(tube([[34, -2, 6], [33, 30, 10], [30, 52, 8], [20, 63, 2], [13, 62, -2]], 0.9, 60, 10), 0x8a94a4, METAL); k.at(9, 57, -4, { rz: -0.35 }, () => { k.add(lathe([[1.6, 7], [2.2, 6.4], [2.6, 4.6], [8.6, -1.6], [8.9, -2.0], [8.4, -1.7], [2.3, 4.2], [0, 4.4]], 40), 0xd8a03c, GLAZE); k.add(ball(16), 0xfff4d8, FLAT, 0, 1.6, 0, { s: 2.2 }); }); const o = craft(k.geo(0)); o.castShadow = false; o.scale.setScalar(0.53); o.position.set(15.5, 0, D - 4); o.name = 'lamp'; o.userData.entire = true; set.add(o); const cup = new THREE.Group(), bulb = mesh(new THREE.CircleGeometry(8.1, 40).rotateX(PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe9b8, fog: false, side: THREE.DoubleSide }), 0, -1.3, 0, false); cup.position.set(9, 57, -4); cup.rotation.z = -0.35; bulb.name = 'lamp light'; cup.add(bulb); o.add(cup); }
   // the round of light on the cloth: outside it the evening
   { const t = canvasTex(256, 256, (g, w) => { const q = g.createRadialGradient(128, 128, 0, 128, 128, 128); q.addColorStop(0, 'rgba(8,10,30,0)'); q.addColorStop(0.34, 'rgba(8,10,30,0)'); q.addColorStop(0.46, 'rgba(8,10,30,.38)'); q.addColorStop(0.7, 'rgba(8,10,30,.66)'); q.addColorStop(1, 'rgba(8,10,30,0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), o = mesh(new THREE.PlaneGeometry(170, 150).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }), 0, 0.05, 27, false); o.renderOrder = 1; o.name = 'round of light'; G.S.add(o); W.each((b) => { o.visible = b > b0 - 1 && b < b1 + 1; }); }

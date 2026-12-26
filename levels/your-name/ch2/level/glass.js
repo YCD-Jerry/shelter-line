@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { Kit, craft, box, tube, lathe, ball, mesh, held, once, canvasTex, soften, rng, PAINT as FLAT, METAL, WOOD, CLOTH, GLAZE } from 'models/core.js';
 import { groundMat } from 'engine/ground.js';
-import { mitsuha, taki, POSES } from 'places/duo.js';
+import { mitsuha, taki, POSES, SHE, HE, pinch, tips, trunk } from 'places/duo.js';
+import { V, limb } from 'places/ink.js';
 import { corners, ring, midline, PI } from 'places/land.js';
 import { motes } from 'places/air.js';
 import { cord } from 'places/braids.js';
@@ -15,10 +16,16 @@ import { stage } from './stage.js';
 // ---- the hands. Each of them in two holds; a tap goes from the one to the other
 const both = (f) => ({ armL: f(1), armR: f(-1) }), legs = { legL: { t: [0.05, -1, 0], s: [0.02, -1, -0.03], toe: 0.2 }, legR: { t: [-0.05, -1, 0], s: [-0.02, -1, -0.03], toe: 0.2 } };
 const hair = (x, y, z) => both((s) => ({ u: [s * 0.9, 0.5, 0], f: [-s * 0.6, 0.7, -0.3], to: [s * x, y, z], pole: [s * 1, 0.25, 0.35], h: [-s * 0.75, 0.45, -0.35], n: [-s * 0.3, 0, 1], k: 'soft' }));
-const knot = (yL, yR) => both((s) => ({ u: [s * 0.4, -1, 0.2], f: [-s * 0.5, 0.6, 0.6], to: [s * 0.045, s > 0 ? yL : yR, 0.155], pole: [s * 1, -0.7, 0.1], h: [-s * 0.62, 0.72, 0.1], n: [-s * 0.25, 0.05, -1], k: 'hold' }));
+// B: the bow is made, and both ends of the cord are drawn tight, out to the sides
+const tight = (s) => pinch(SHE, s, [s * 0.215, 0.585, -0.045], [-s * 0.30, 0.80, -0.35], [-s * 0.75, 0.05, -0.55], [s * 1, 0.20, 0.30]);
+const ends = (b, K) => { for (const a of [K.armL, K.armR]) { const s = a.s, t = tips(K, a), on = (x, y, z) => V(x, SHE.hipY + y, z).applyMatrix4(K.chest), R = (P, r) => b.surf(limb(P, [[0, r], [1, r]], V(0, 0, 1), 14), 6, 22, { col: [0xa82a22, 0xf0523c] }); R([on(s * 0.030, 0.575, -0.135), on(s * 0.085, 0.590, -0.115), t.clone().lerp(on(s * 0.085, 0.590, -0.115), 0.45).add(V(0, -0.004, 0)), t], 0.0042); R([t, t.clone().add(V(s * 0.012, -0.030, 0.012)), t.clone().add(V(s * 0.004, -0.075, 0.016)), t.clone().add(V(s * 0.010, -0.112, 0.014))], 0.0042); b.lock([t.clone().add(V(s * 0.010, -0.108, 0.014)), t.clone().add(V(s * 0.013, -0.128, 0.014)), t.clone().add(V(s * 0.012, -0.150, 0.014))], 0.019, 0.012, V(0, 0, 1), { col: [0xa82a22, 0xf0523c], start: 0.4, fat: 0.8, tip: 0.7 }); } };
+// his tie. A: it hangs loose under the open collar, one hand at the knot, the other at the band below. B: the knot is up, the lower hand has drawn the band down
+const at = (s, to, h) => pinch(HE, s, to, h, [-s * 0.22, -0.22, -1], [s * 1, -0.75, 0.05]);
+const loose = (b, K) => { const f = trunk(K, HE.torso.map(([y, a, c]) => [y, a, c + 0.007])), Z = V(0, 0, 1).transformDirection(K.chest); for (const s of [1, -1]) b.lock([[0, 0.665], [0.030, 0.74], [0.062, 0.83], [0.085, 0.92]].map(([x, t]) => f(0.25 - s * x, t)), 0.024, 0.005, Z, { col: [0x235440, 0x347858], start: 0.75, fat: 0.9, tip: 0.8 }); };
 Object.assign(POSES, {
-  combA: { her: { lean: 0.03, side: 0, twist: 0.05, head: [0.20, 0.14, 0.05], ...hair(0.075, 0.555, -0.075), ...legs } }, combB: { her: { lean: 0.0, side: 0, twist: 0.05, head: [0.10, 0.06, 0.04], ...hair(0.15, 0.60, -0.06), ...legs } },
-  tieA: { him: { lean: 0.02, side: 0, twist: -0.05, head: [0.16, -0.10, 0], ...knot(0.40, 0.33), ...legs } }, tieB: { him: { lean: 0, side: 0, twist: -0.05, head: [0.02, -0.05, 0.03], ...knot(0.435, 0.25), ...legs } },
+  combA: { her: { lean: 0.03, side: 0, twist: 0.05, head: [0.24, 0.16, 0.05], ...hair(0.075, 0.555, -0.075), ...legs } }, combB: { her: { lean: 0.0, side: 0, twist: 0.05, head: [0.04, 0.02, -0.04], ...both(tight), ...legs, held: ends } },
+  tieA: { him: { lean: 0.02, side: 0.02, twist: -0.05, head: [0.26, -0.10, 0.02], armL: at(1, [0.014, 0.452, 0.118], [-0.78, 0.42, 0.25]), armR: at(-1, [-0.012, 0.335, 0.130], [0.84, 0.25, 0.20]), ...legs, knot: [0.63, 0.53, 0.38, 0.20, 0.05], held: loose } },
+  tieB: { him: { lean: -0.02, side: -0.02, twist: -0.05, head: [-0.06, -0.16, -0.05], armL: at(1, [0.016, 0.505, 0.090], [-0.70, 0.62, 0.20]), armR: at(-1, [-0.012, 0.290, 0.150], [0.86, 0.05, 0.25]), ...legs } },
 });
 
 // ---- the tops they stand on

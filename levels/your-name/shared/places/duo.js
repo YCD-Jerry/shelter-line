@@ -128,14 +128,18 @@ const legF = (K, l, r, n = 16) => limb(bent(l.hip, l.kn, l.an), r, l.front, n);
 const side = (q) => q.s > 0 ? 'L' : 'R', armsOf = (b, K, f) => { for (const a of [K.armL, K.armR]) b.as('arm' + side(a), () => f(a)); }, legsOf = (b, K, f, part = 'leg') => { for (const l of [K.legL, K.legR]) b.as(part + side(l), () => f(l)); };
 
 // ---------------------------------------------------------------- hands and feet
-const CURL = { soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0], loose: [0.70, 0.95, 0.60, 0], hold: [0.34, 0.50, 0.40, 0.03], grip: [0.10, 0.12, 0.10, 0.05], flat: [0.06, 0.04, 0.02, 0.13] };      // (grip: a flat thing lies on the fingers, none of them comes round to its front)
+const PINCH = [0.094, 0.030, 0.052];      // (where forefinger and thumb of a pinching hand meet: along the hand, toward the thumb, out of the palm)
+// an arm whose forefinger and thumb hold what is at `at` (metres from between the hips), the fingers toward h, the palm toward n. And where that is once the bones stand (for `held` of a pose, below)
+const pinch = (D, s, at, h, n, pole, o = {}) => { const d = V(...h).normalize(), m = V(...n).addScaledVector(d, -V(...n).dot(d)).normalize(), e = V().crossVectors(d, m).multiplyScalar(-s); return { u: [s * 0.5, -1, 0.2], f: [-s * 0.4, 0.3, 0.8], to: V(...at).addScaledVector(d, -PINCH[0] * D.hand).addScaledVector(e, -PINCH[1] * D.hand).addScaledVector(m, -PINCH[2] * D.hand).toArray(), pole, h: d.toArray(), n: m.toArray(), k: 'pinch', ...o }; };
+const tips = (K, a) => { const d = a.h.clone().normalize(), n = a.n.clone().addScaledVector(d, -a.n.dot(d)).normalize(), e = V().crossVectors(d, n).multiplyScalar(-a.s), q = K.D.hand; return a.wr.clone().addScaledVector(d, PINCH[0] * q).addScaledVector(e, PINCH[1] * q).addScaledVector(n, PINCH[2] * q); };
+const CURL = { pinch: [0.72, 0.85, 0.36, 0.07], soft: [0.32, 0.12, 0.35, 0.02], reach: [0.05, 0.42, 0.30, 0.05], touch: [0.42, 0.62, 0.42, 0.05], pocket: [0.2, 0.1, 0.2, 0], open: [-0.05, 0.02, 0.05, 0.21], fist: [1.1, 1.3, 0.9, 0], loose: [0.70, 0.95, 0.60, 0], hold: [0.34, 0.50, 0.40, 0.03], grip: [0.10, 0.12, 0.10, 0.05], flat: [0.06, 0.04, 0.02, 0.13] };      // (grip: a flat thing lies on the fingers, none of them comes round to its front)
 function hand(b, K, a, col) {
   if (a.k === 'spread') return palm(b, K, a, col);
   const q = K.D.hand, d = a.h.clone().normalize(), n = a.n.clone().addScaledVector(d, -a.n.dot(d)).normalize(), side = V().crossVectors(d, n).normalize().multiplyScalar(-a.s), at = (f, s, u) => a.wr.clone().addScaledVector(d, f * q).addScaledVector(side, s * q).addScaledVector(n, u * q), [c0, c1, c2, fan] = CURL[a.k] || CURL.soft;      // (side: toward the thumb)
   const sd = side.dot(V().crossVectors(d, n)) > 0 ? 1 : -1, pal = loft([[0, 0.022, 0.017], [0.022, 0.029, 0.018], [0.05, 0.037, 0.016], [0.078, 0.036, 0.012], [0.090, 0.028, 0.006]].map(([f, w, h]) => ({ c: at(f, 0, 0), x: side.clone().multiplyScalar(w * q), z: n.clone().multiplyScalar(h * q), e: 2.6 }))); b.surf(pal, 10, 6, { col });
   for (let i = 0; i < 4; i++) { const s = 0.0265 - i * 0.0178, L = [0.066, 0.074, 0.069, 0.054][i] * q, r = [0.0080, 0.0083, 0.0079, 0.0069][i] * q, lay = d.clone().applyAxisAngle(n, -sd * (1.5 - i) * fan), axis = V().crossVectors(lay, n).normalize(); let v = lay.clone(), p = at(0.078, s, 0); const pts = [p.clone()]; [c0 * (1 + i * 0.12), c1 * (1 + i * 0.1), c2].forEach((c, j) => { v.applyAxisAngle(axis, c); p = p.clone().addScaledVector(v, L * [0.44, 0.31, 0.25][j]); pts.push(p); });
     b.surf(limb(pts, [[0, r], [0.6, r * 0.92], [0.93, r * 0.72], [1, r * 0.25]], n, 6), 6, 5, { col }); }
-  const T = [at(0.018, 0.024, 0.004), at(0.042, 0.043, 0.012), at(0.066, 0.052, 0.020), at(0.090, 0.050, 0.026)]; b.surf(limb(T, [[0, 0.012 * q], [0.6, 0.0095 * q], [0.92, 0.0075 * q], [1, 0.002]], n, 7), 6, 7, { col });
+  const T = a.k === 'pinch' ? [at(0.018, 0.024, 0.004), at(0.044, 0.042, 0.018), at(0.071, 0.046, 0.034), at(0.093, 0.036, 0.047)] : [at(0.018, 0.024, 0.004), at(0.042, 0.043, 0.012), at(0.066, 0.052, 0.020), at(0.090, 0.050, 0.026)]; b.surf(limb(T, [[0, 0.012 * q], [0.6, 0.0095 * q], [0.92, 0.0075 * q], [1, 0.002]], n, 7), 6, 7, { col });
 }
 // the open hand held out to the camera: made to be looked at from close by. The fingers apart, the ball of the thumb, the lines of the palm
 function palm(b, K, a, col) {
@@ -308,7 +312,7 @@ const LOOKS = {
       const w = (y, r, t, k) => b.surf((u, v) => { const a = u * TAU, p = v * TAU; return V(Math.cos(a) * (r + Math.cos(p) * t), y + Math.sin(p) * t * 1.15 + k * Math.sin(a), Math.sin(a) * (r * 0.94 + Math.cos(p) * t) - 0.004).applyMatrix4(K.chest); }, 18, 8, { col: SCARF }); w(1.318, 0.066, 0.030, 0.006); w(1.350, 0.060, 0.027, -0.008); b.lock([[-0.03, 1.31, 0.095], [-0.045, 1.22, 0.128], [-0.050, 1.05, 0.130]].map(q => V(...q).applyMatrix4(K.chest)), 0.085, 0.022, V(0, 0, 1).transformDirection(K.chest), { col: SCARF, start: 0.7, fat: 0.95, sway: 0.008 }); },
   },
   him: {
-    uniform(b, K) { trousers(b, K, BLACK); shoes(b, K, [0x1f1d20, 0x5a5656], [0x121114, 0x343234], { w: 0.046 }); shirt(b, K, WHITE_T, { trim: GREEN, badge: true }); arms(b, K); tie(b, K, TIE, undefined, STRIPE); cordAt(b, K.armR, 0.030); head(b, K, 'him'); his(b, K); },
+    uniform(b, K) { trousers(b, K, BLACK); shoes(b, K, [0x1f1d20, 0x5a5656], [0x121114, 0x343234], { w: 0.046 }); shirt(b, K, WHITE_T, { trim: GREEN, badge: true }); arms(b, K); tie(b, K, TIE, K.p.knot, STRIPE); cordAt(b, K.armR, 0.030); head(b, K, 'him'); his(b, K); },
     dusk(b, K) { trousers(b, K, JEANS, { wide: 0.070, low: 0.02 }); shoes(b, K, BOOT, [0x17151a, 0x3f3a3c], { w: 0.049, top: 0.12 }); jacket(b, K); arms(b, K, 0.85); cordAt(b, K.armR, 0.034); head(b, K, 'him'); his(b, K); },
     hike(b, K) { LOOKS.him.dusk(b, K); pack(b, K); },
     rider(b, K) { trousers(b, K, BLACK, { wide: 0.056 }); shoes(b, K, BOOT, [0x17151a, 0x3f3a3c], { w: 0.047 }); jacket(b, K, { body: WORK, sleeve: WORK, panel: null, hood: false }); arms(b, K, 0.85); head(b, K, 'him'); helmet(b, K, [0x34302e, 0x7a706a]); },
@@ -343,7 +347,7 @@ function runner(who, look, face, faces, then) {
 }
 function one(who, D, look, pose, face, faces = [], then = []) {
   if (pose === 'run') return runner(who, look, face, faces, then);
-  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who], who === 'taki' ? 0.98 : 0.80); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.userData.low = q.boundingBox.min.y - (P[who].air || 0); q.translate(0, -q.userData.low, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
+  const g = once(`duo ${who} ${look} ${pose}`, () => { const P = POSES[pose], L = LOOKS[who][look]; if (!P || !L) throw new Error(`duo.js: no ${pose} or ${look}`); const b = new Ink(), K = bones(D, P[who]); b.X = []; L(b, K); if (P[who].held) P[who].held(b, K); if (P[who].umbrella) umbrella(b, K, UMBRELLA[who], who === 'taki' ? 0.98 : 0.80); if (P[who].phone) phone(b, K, K[P[who].phone], PHONE[who]); const q = b.geometry(); q.computeBoundingBox(); q.userData.low = q.boundingBox.min.y - (P[who].air || 0); q.translate(0, -q.userData.low, 0); q.computeBoundingBox(); q.computeBoundingSphere(); return q; });
   const back = look === 'kimono' || pose === 'ride', kind = kindOf(who, look), o = drawn(g, who === 'her' ? 'mitsuha' : 'taki', skinOf(kind, face, back)); o.userData.size = [0.6, g.boundingBox.max.y, 0.6]; o.userData.hip = D.hipY - g.userData.low; return looking(o, who, kind, faces, back);
 }
 // what lets a figure change its face
@@ -356,6 +360,6 @@ function looking(o, who, kind, faces, back) {
 export const mitsuha = ({ look = 'uniform', pose = 'back', face = 'calm', faces, then } = {}) => one('her', SHE, look, pose, face, faces, then);
 export const taki = ({ look = 'uniform', pose = 'back', face = 'calm', faces, then } = {}) => one('him', HE, look, pose, face, faces, then);
 // (folk.js makes the passers-by out of the same bones)
-export { bones, loftOf, armF, legF, slices, vOf, nearFace, rest, down, both, HER, HIM, FACE, HAIR, POSES, S, mix };
+export { pinch, tips, trunk, bones, loftOf, armF, legF, slices, vOf, nearFace, rest, down, both, HER, HIM, FACE, HAIR, POSES, S, mix };
 // (and mid3/level/cast.js puts the same clothes on somebody who moves by bones: rig.js)
 export { SHE, HE, LOOKS, trousers, shoe, shirt, coatOf, jacket, arms, bag, tie };
